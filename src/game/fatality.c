@@ -50,7 +50,7 @@ extern void stop_tunes(void);
 
 static MslSoundHandle fatality_loop_sound;
 int fatality_anim_slot;
-static unsigned int fatality_anim_script;
+static AniData* fatality_anim_script;
 
 typedef struct FatalityProjectilePdata {
     MkHdr hdr;
@@ -447,7 +447,7 @@ static inline void start_loading_fatality_anims(int secondary) {
         secondary ? definition->secondary_section : definition->primary_section);
     add_anim_section_async(
         fatality_anim_slot, section,
-        &fatality_state.player->fatality_palette, 1, 0);
+        (int*)&fatality_state.player->animation_data[PLYR_ANI_FATALITY], 1, 0);
 }
 
 static inline int fatality_bind_next_emitter(
@@ -672,7 +672,7 @@ float start_2nd_fatality(void) {
 
 float start_suicide(void) {
     FatalityBgndScriptView* section_script;
-    unsigned int camera_script;
+    AniData* camera_script;
     unsigned int camera_index;
 
     g_game_info.field_200 = 3;
@@ -705,23 +705,26 @@ float start_suicide(void) {
 
             if (plyr_pdata->character_id == 0x1B) {
                 if (plyr_pdata->sidekick_active == 0) {
-                    camera_index = is_pal_mode() != 0 ? 0x27 : 0x24;
+                    camera_index = is_pal_mode() != 0
+                                       ? PLYR_ANI_SUICIDE_CAMERA_MAIN_PAL
+                                       : PLYR_ANI_SUICIDE_CAMERA_MAIN_NTSC;
                 } else {
-                    camera_index = is_pal_mode() != 0 ? 0x28 : 0x26;
+                    camera_index = is_pal_mode() != 0
+                                       ? PLYR_ANI_SUICIDE_CAMERA_SIDEKICK_PAL
+                                       : PLYR_ANI_SUICIDE_CAMERA_SIDEKICK_NTSC;
                 }
             } else {
                 int pal_mode = is_pal_mode();
 
-                camera_index = 0x2F;
+                camera_index = PLYR_ANI_FATALITY_CAMERA_NTSC;
                 if (pal_mode != 0) {
-                    camera_index = 0x30;
+                    camera_index = PLYR_ANI_FATALITY_CAMERA_PAL;
                 }
             }
             camera_script = plyr_pdata->animation_data[camera_index];
             fatality_anim_script = camera_script;
             if (camera_script != 0) {
-                camera_init_animation(
-                    (void*)camera_script, p_animate_and_freeze);
+                camera_init_animation(camera_script, p_animate_and_freeze);
                 _create_mkproc_generic_tinystack(
                     0x6000, 0x1F, p_fatality_cam, 0, 0);
             }
@@ -816,7 +819,7 @@ static void run_fatality_sequence(
     unsigned int main_script, unsigned int victim_script) {
     FatalityBgndScriptView* section_script;
     CmdScript* victim_cmdscript;
-    unsigned int camera_script;
+    AniData* camera_script;
     MkObj* attacker;
     int pal_mode;
     unsigned int camera_index;
@@ -837,7 +840,7 @@ static void run_fatality_sequence(
     attacker = plyr_obj;
     his_obj->ang.y = attacker->ang.y + 3.1415927f;
     two_player_animation_blend(
-        plyr_pdata->fatality_animation, 1.0f, 0.0f,
+        plyr_pdata->animation_data[PLYR_ANI_FATALITY], 1.0f, 0.0f,
         0, fatality_state.mirror_camera);
     if (is_my_chest_to_screen() == 0) {
         plyr_anim_pdata->flags ^= 0x08;
@@ -858,15 +861,14 @@ static void run_fatality_sequence(
     his_obj->flags.launched = 1;
     his_obj->flags.bit09_6 = 1;
     pal_mode = is_pal_mode();
-    camera_index = 0x2F;
+    camera_index = PLYR_ANI_FATALITY_CAMERA_NTSC;
     if (pal_mode != 0) {
-        camera_index = 0x30;
+        camera_index = PLYR_ANI_FATALITY_CAMERA_PAL;
     }
     camera_script = plyr_pdata->animation_data[camera_index];
     fatality_anim_script = camera_script;
     if (fatality_anim_script != 0) {
-        camera_init_animation(
-            (void*)fatality_anim_script, p_animate_and_freeze);
+        camera_init_animation(fatality_anim_script, p_animate_and_freeze);
         _create_mkproc_generic_tinystack(
             0x6000, 0x1F, p_fatality_cam, 0, 0);
     }
@@ -2357,7 +2359,7 @@ void fat_goro_fold_arms(
         animation->obj = object;
         animation->obj_instance = object->hdr.instance;
         set_anim_script(
-            animation, player->goro_fold_animation, transition);
+            animation, player->animation_data[PLYR_ANI_GORO_FOLD], transition);
         animation->step = speed;
         set_root_and_obj_movement_weights(
             animation, 0.0f, 1.0f);
@@ -2389,7 +2391,7 @@ void ft_mileena_start_veil_ripoff(void) {
         animation->obj_instance = veil->hdr.instance;
         set_root_and_obj_movement_weights(animation, 0.0f, 1.0f);
         set_anim_script(
-            animation, plyr_pdata->mileena_veil_animation, 3);
+            animation, plyr_pdata->animation_data[PLYR_ANI_MILEENA_VEIL], 3);
         obj_match_pos_ang_to_src_obj(
             veil, fatality_state.attacker_object);
         bone_id = find_cloth_bone_id_from_tag(

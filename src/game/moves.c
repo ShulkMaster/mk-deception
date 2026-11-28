@@ -1092,7 +1092,8 @@ float big_boss_end_of_round(void) {
                 ani_1_frame(1);
                 moves_sleep(1.0f);
             }
-            blend_to_ani(plyr_pdata->turn_to_screen_animation, 3, 0.1f);
+            blend_to_ani(
+                plyr_pdata->animation_data[PLYR_ANI_TURN_TO_SCREEN], 3, 0.1f);
             set_ani_speed(1.2f);
             ticks = 30;
             while (--ticks > 0) {
@@ -1119,12 +1120,14 @@ float big_boss_end_of_round(void) {
         } else {
             snd_req(0x1B5);
         }
-        blend_to_ani(plyr_pdata->screen_taunt_animation, 3, 0.1f);
+        blend_to_ani(
+            plyr_pdata->animation_data[PLYR_ANI_SCREEN_TAUNT], 3, 0.1f);
         ani_to_blend_frame(20.0f);
         xfer_camera(p_camera_proc, 0);
 
         if (xz_distance_between_players() < 7.5f) {
-            blend_to_ani(plyr_pdata->turn_to_screen_animation, 3, 0.1f);
+            blend_to_ani(
+                plyr_pdata->animation_data[PLYR_ANI_TURN_TO_SCREEN], 3, 0.1f);
             set_ani_speed(1.2f);
             ticks = 30;
             while (--ticks > 0) {
@@ -1320,7 +1323,7 @@ float dizzy(void) {
     opponent->flags.tightrope_restricted = 0;
     dizzy_kill_pfx();
     if (plyr_pdata->character_id == 0x1E) {
-        blend_to_ani(plyr_pdata->dizzy_animation, 0, 0.1f);
+        blend_to_ani(plyr_pdata->animation_data[PLYR_ANI_DIZZY], 0, 0.1f);
     } else {
         blend_to_ani(shared_ani.dizzy, 0, 0.1f);
     }
@@ -1473,7 +1476,8 @@ float joy_dash_back(void) {
 
 static float drahmin_dash_back(void) {
     snd_req(0xD71);
-    blend_to_ani(plyr_pdata->turn_to_screen_animation, 0xB, 0.1f);
+    blend_to_ani(
+        plyr_pdata->animation_data[PLYR_ANI_TURN_TO_SCREEN], 0xB, 0.1f);
     plyr_anim_pdata->step = 1.4f;
     plyr_anim_pdata->weight_velocity = 0.0f;
     plyr_anim_pdata->weight = 1.5f;
@@ -1481,7 +1485,7 @@ static float drahmin_dash_back(void) {
     init_air_move();
     ani_to_frame_x(16.0f);
     snd_req(0xD71);
-    blend_to_ani(plyr_pdata->turn_to_screen_animation, 3, 0.1f);
+    blend_to_ani(plyr_pdata->animation_data[PLYR_ANI_TURN_TO_SCREEN], 3, 0.1f);
     init_ground_move();
     plyr_anim_pdata->step = 1.4f;
     plyr_anim_pdata->weight = 1.5f;
@@ -2639,7 +2643,7 @@ static float p_plyr_sidekick_charge(void) {
 
     anim->step = 0.75f;
     transition_to_anim_script(
-        anim, player->base_animations[0], transition | 3, 0.25f);
+        anim, player->animation_data[0], transition | 3, 0.25f);
     anim->step = 1.2f;
     sidekick->flags.bit09_6 = 1;
     while (anim->frame < 5.0f) {
@@ -2764,7 +2768,8 @@ static float p_plyr_noob_entrance(void) {
         destroy_mkprocs_pid(0xC029);
     }
     transition |= 3;
-    set_anim_script(anim, player->noob_entrance_animation, transition);
+    set_anim_script(
+        anim, player->animation_data[PLYR_ANI_NOOB_ENTRANCE], transition);
     moves_sleep(1.0f);
     unhide_obj(sidekick);
     anim->step = 0.6f;
@@ -2783,7 +2788,7 @@ static float p_plyr_noob_entrance(void) {
     shake_camera(2, 0.02f);
     sidekick->flags.head_tracking = 0;
     transition_to_anim_script(
-        anim, player->common_exit_animation, transition, 0.05f);
+        anim, player->animation_data[PLYR_ANI_COMMON_EXIT], transition, 0.05f);
     anim->step = 0.6f;
     moves_sleep(10000.0f);
     return -1.0f;
@@ -2893,7 +2898,8 @@ static float p_plyr_smoke_entrance(void) {
     }
     snd_req(0x333);
     set_anim_script(
-        anim, player->turn_to_screen_animation, transition | 0x40);
+        anim, player->animation_data[PLYR_ANI_TURN_TO_SCREEN],
+        transition | 0x40);
     moves_sleep(1.0f);
     unhide_obj(sidekick);
     anim->step = 1.0f;
@@ -2906,7 +2912,7 @@ static float p_plyr_smoke_entrance(void) {
         sidekick != 0 ? as_mkhdr(&sidekick->hdr) : 0);
     ground_me(sidekick != 0 ? as_mkhdr(&sidekick->hdr) : 0);
     transition_to_anim_script(
-        anim, player->smoke_land_animation, transition, 0.05f);
+        anim, player->animation_data[PLYR_ANI_SMOKE_LAND], transition, 0.05f);
     moves_sleep(24.0f);
     sidekick->flags.bit09_6 = 1;
     random_foot(2);
@@ -3048,7 +3054,7 @@ static float p_plyr_sidekick_projectile(void) {
     } else {
         destroy_mkprocs_pid(0xC029);
     }
-    set_anim_script(anim, actions->base_animations[7], transition);
+    set_anim_script(anim, actions->animation_data[7], transition);
     anim->step = 1.25f;
     moves_sleep(1.0f);
     unhide_obj(sidekick);
@@ -3071,7 +3077,8 @@ static float p_plyr_sidekick_projectile(void) {
 
     set_root_and_obj_movement_weights(anim, 0.0f, 0.5f);
     transition_to_anim_script(
-        anim, actions->common_exit_animation, transition | 3, 0.1f);
+        anim, actions->animation_data[PLYR_ANI_COMMON_EXIT],
+        transition | 3, 0.1f);
     anim->step = 2.0f;
     sidekick->flags.bit09_6 = 1;
     sidekick->flags.head_tracking = 0;
@@ -3214,10 +3221,10 @@ static float p_plyr_sidekick_intro(void) {
             player->plyr_info->slot.mirror_a,
             player->his_plyr_pdata->plyr_info->slot.mirror_a) != 0) {
         transition_to_anim_script(
-            anim, player->base_animations[0], 3, 0.25f);
+            anim, player->animation_data[0], 3, 0.25f);
     } else {
         transition_to_anim_script(
-            anim, player->base_animations[0], 0xB, 0.25f);
+            anim, player->animation_data[0], 0xB, 0.25f);
     }
     anim->step = 1.2f;
     sidekick->flags.bit09_6 = 1;
@@ -5305,10 +5312,10 @@ static float tug_in_spear(void) {
     }
     if (plyr_pdata->character_id != 0x19 &&
         plyr_pdata->character_id != 0x1A) {
-        blend_to_ani(plyr_pdata->base_animations[2], 3, 0.1f);
+        blend_to_ani(plyr_pdata->animation_data[2], 3, 0.1f);
     } else {
         blend_to_ani(
-            plyr_pdata->smoke_land_animation, 3, 0.1f);
+            plyr_pdata->animation_data[PLYR_ANI_SMOKE_LAND], 3, 0.1f);
     }
     plyr_anim_pdata->step = 0.5f;
     if (plyr_pdata->character_id == 0x19) {
@@ -5345,9 +5352,10 @@ float throw_spear(void) {
     }
 
     if (plyr_pdata->character_id != 0x19 && plyr_pdata->character_id != 0x1A) {
-        blend_to_ani(plyr_pdata->base_animations[0], 0x43, 0.1f);
+        blend_to_ani(plyr_pdata->animation_data[0], 0x43, 0.1f);
     } else {
-        blend_to_ani(plyr_pdata->common_exit_animation, 0x43, 0.1f);
+        blend_to_ani(
+            plyr_pdata->animation_data[PLYR_ANI_COMMON_EXIT], 0x43, 0.1f);
     }
     ani_to_frame_x(12.0f);
     if (plyr_pdata->character_id == 0x19 || plyr_pdata->character_id == 0x1A) {
@@ -5365,9 +5373,10 @@ float throw_spear(void) {
     plyr_pdata->spear_proc_instance = spear_proc->instance;
 
     if (plyr_pdata->character_id != 0x19 && plyr_pdata->character_id != 0x1A) {
-        blend_to_ani(plyr_pdata->base_animations[1], 0, 0.1f);
+        blend_to_ani(plyr_pdata->animation_data[1], 0, 0.1f);
     } else {
-        blend_to_ani(plyr_pdata->turn_to_screen_animation, 0, 0.1f);
+        blend_to_ani(
+            plyr_pdata->animation_data[PLYR_ANI_TURN_TO_SCREEN], 0, 0.1f);
     }
     ani_x_more_frames(10.0f);
     ani_to_end();
@@ -5408,7 +5417,7 @@ float throw_iceball(void) {
     trial_register_attack(plyr_pdata->plyr_num, 3, 0x33);
     play_sound_1(0xA1);
     plyr_anim_pdata->flags |= 0x40;
-    blend_to_ani(plyr_pdata->base_animations[5], 3, 0.1f);
+    blend_to_ani(plyr_pdata->animation_data[5], 3, 0.1f);
     plyr_anim_pdata->step = 2.0f;
     ani_to_end();
     attack_ticks = 7.1666665f;
@@ -5416,14 +5425,14 @@ float throw_iceball(void) {
     plyr_pdata->attack_counter++;
     set_my_state(0x1200);
     set_my_secondary_state(0x101);
-    blend_to_ani(plyr_pdata->base_animations[7], 3, 0.1f);
+    blend_to_ani(plyr_pdata->animation_data[7], 3, 0.1f);
     plyr_anim_pdata->step = 1.5f;
     ani_to_frame_x(18.0f);
     snd_req(0xA1);
     ani_to_end();
-    blend_to_ani(plyr_pdata->dizzy_animation, 0, 0.1f);
+    blend_to_ani(plyr_pdata->animation_data[PLYR_ANI_DIZZY], 0, 0.1f);
     ani_loop_more_frames(20.0f);
-    blend_to_ani(plyr_pdata->iceball_end_animation, 3, 0.1f);
+    blend_to_ani(plyr_pdata->animation_data[PLYR_ANI_ICEBALL_END], 3, 0.1f);
     ani_to_blend_frame(15.0f);
     blend_to_stance(0.15f);
     disable_this_move_exec(0x1205, 100);
@@ -5445,7 +5454,7 @@ float super_slide(void) {
     ejb_call(3);
     init_ground_move();
     plyr_obj->flags.face_opponent = 0;
-    attack_to_frame_x(plyr_pdata->base_animations[0], 10.0f, 0.1f, 0.8f, 1.0f,
+    attack_to_frame_x(plyr_pdata->animation_data[0], 10.0f, 0.1f, 0.8f, 1.0f,
                       0x10000, 0x80008, 3);
     ani_col_abort(16.0f, 8, 1.0f, 0.2f, 0x88, 0.08f, 4);
     if (plyr_pdata->collision_result == 2) {
@@ -5475,7 +5484,7 @@ float the_whip_switch(void) {
     init_3d_move();
     plyr_obj->flags.face_opponent = 1;
     plyr_obj->flags.still_move = 0;
-    blend_to_ani(plyr_pdata->base_animations[7], 3, 0.1f);
+    blend_to_ani(plyr_pdata->animation_data[7], 3, 0.1f);
     xfer_proc(plyr_anim_proc, p_animate);
     plyr_pdata->summon_position_x = 2.0f;
     if (am_i_flipped()) {
