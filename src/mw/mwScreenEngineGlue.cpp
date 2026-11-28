@@ -59,9 +59,11 @@ extern "C" {
 extern "C" {
 
 #include "game/acb.h"
+#include "game/menu.h"
 #include "game/pfxscript.h"
 #include "rw/rwframe.h"
 #include "runtime/mk_mem.h"
+#include "runtime/mk_pdata.h"
 #include "math/mk_math.h"
 #include "platform/io.h"
 #include "game/konquest_items.h"
@@ -152,11 +154,6 @@ public:
 typedef char ScreenEngineClientSizeCheck[sizeof(mkScreenEngineClient) == 0x80 ? 1 : -1];
 
 extern "C" {
-MkProc* _create_mkproc_generic_bigstack(int proc_id, int priority, void* proc_fn, int pdata_size,
-                                        void** pdata_out);
-MkProc* _create_mkproc_generic_nostack(int proc_id, int priority, void* proc_fn, int pdata_size,
-                                       void** pdata_out);
-
 void bg_pselect_set_stage(int player, int stage);
 void bg_pselect_set_character(int character);
 void pselect_player_canceled(int player);
@@ -454,24 +451,9 @@ extern char* game_settings_rounds_to_win_numbers[];
 extern char* number_strings[];
 extern int ui_sound_table[];
 
-struct GVStringMatrixIsland {
-    unsigned char pad000[0x6B0];
-    char* menu[6];
-    char* pselect[20];
-    char* wagerP1[6];
-    char* wagerP2[6];
-    char* profileTestA[7];
-    char* profileTestB[7];
-    char* viewProfileStats[9];
-    char* multiProfileP1[14];
-    char* multiProfileP2[14];
-};
-
 int wager_load_koin_count_string_array(PLYR_NUM player);
 
 extern "C" {
-void get_soundtrack_title_list(const char*** titles_out, unsigned int* count_out,
-                               int* stride_out);
 void get_storage_device_name_list(char** out);
 void konquest_set_current_inventory_item(int item);
 void kontent_set_current_selection(int item);
@@ -569,16 +551,6 @@ static inline StringObj* screen_text_live_string(const ScreenText* text);
 static inline ScreenObj* screen_poly_live_object(const ScreenPoly* poly);
 static inline MkObj* ScreenModelLive(const ScreenModel* self);
 
-struct SEObjectC {
-    unsigned int typeTag;
-    int pad04;
-    void* liveObject;
-    unsigned int flags;
-    void* events;
-    void* transform;
-    SEElements_t* children;
-};
-
 enum {
     kSeTagOBJ = 'OBJ ',
     kSeTagGROP = 'GROP',
@@ -587,8 +559,6 @@ enum {
     kSeTagPTCL = 'PTCL',
     kSeTagCHAR = 'CHAR'
 };
-
-#define SeEntryAt(list, i) (*(SEObjectC**)((char*)(list) + 4 + (i) * 4))
 
 static void _ChangeCase(SEElements_t* list, unsigned int toUpper);
 
@@ -930,13 +900,13 @@ void play_ui_sound(int sound) {
 
 void update_auto_screen_bgnd_tune_volume() {
     MkProc* proc;
-    MkHdr* pdata;
+    OptionsSoundPdata* pdata;
 
     proc = find_mkproc_pid(0x2001);
     if (proc != 0) {
-        pdata = pdata_of_proc(proc);
+        pdata = (OptionsSoundPdata*)pdata_of_proc(proc);
         if (pdata != 0) {
-            set_snd_vol(*(int*)((char*)pdata + 8), 0x1C0A, 1.0f);
+            set_snd_vol(pdata->sound_handle, 0x1C0A, 1.0f);
         }
     }
 }
@@ -1909,18 +1879,18 @@ void mkScreenEngineClient::HandleAction(ScreenMgr* mgr, const ScreenAction* acti
     case 0x2c88:
         {
             MkProc* proc;
-            MkHdr* pdata;
+            OptionsSoundPdata* pdata;
 
             reset_default_audio_settings();
             proc = find_mkproc_pid(0x2001);
             if (proc == 0) {
                 return;
             }
-            pdata = pdata_of_proc(proc);
+            pdata = (OptionsSoundPdata*)pdata_of_proc(proc);
             if (pdata == 0) {
                 return;
             }
-            set_snd_vol(*(int*)((char*)pdata + 8), 0x1c0a, 1.0f);
+            set_snd_vol(pdata->sound_handle, 0x1c0a, 1.0f);
         }
         break;
     case 0x32c8:
@@ -5781,22 +5751,21 @@ int wager_load_koin_count_string_array(PLYR_NUM player) {
 }
 
 int mkGameVariables::GetStringMatrixCollection(int id, char*** out, int& rows) {
-    GVStringMatrixIsland* matrices = (GVStringMatrixIsland*)ui_sound_table;
     unsigned int count = 0;
 
     switch (id) {
     case 1:
-        *out = matrices->menu;
+        *out = menu_string_matrix;
         rows = 1;
         count = 6;
         break;
     case 0x50:
-        *out = matrices->menu;
+        *out = menu_string_matrix;
         rows = 1;
         count = 5;
         break;
     case 4:
-        *out = matrices->menu;
+        *out = menu_string_matrix;
         rows = 1;
         count = 3;
         break;
@@ -5805,19 +5774,19 @@ int mkGameVariables::GetStringMatrixCollection(int id, char*** out, int& rows) {
         rows = 3;
         break;
     case 0x3c:
-        *out = matrices->pselect;
+        *out = pselect_string_matrix;
         rows = 10;
         count = 2;
         break;
     case 0x1fe4:
-        get_left_mcard_text_matrix(matrices->profileTestA);
-        *out = matrices->profileTestA;
+        get_left_mcard_text_matrix(profile_test_matrix_a);
+        *out = profile_test_matrix_a;
         rows = 1;
         count = 7;
         break;
     case 0x1fe5:
-        get_right_mcard_text_matrix(matrices->profileTestB);
-        *out = matrices->profileTestB;
+        get_right_mcard_text_matrix(profile_test_matrix_b);
+        *out = profile_test_matrix_b;
         rows = 1;
         count = 7;
         break;
@@ -5828,30 +5797,30 @@ int mkGameVariables::GetStringMatrixCollection(int id, char*** out, int& rows) {
         count = 2;
         break;
     case 0x300d:
-        get_profile_stats(matrices->viewProfileStats);
-        *out = matrices->viewProfileStats;
+        get_profile_stats(view_profile_stats);
+        *out = view_profile_stats;
         rows = 3;
         count = 3;
         break;
     case 0x1feb:
         rows = 1;
-        count = ppl_get_multi_profile_names_p1(matrices->multiProfileP1);
-        *out = matrices->multiProfileP1;
+        count = ppl_get_multi_profile_names_p1(multi_profile_names_p1);
+        *out = multi_profile_names_p1;
         if (count == 0) {
             count = 1;
         }
         break;
     case 0x1fec:
         rows = 1;
-        count = ppl_get_multi_profile_names_p2(matrices->multiProfileP2);
-        *out = matrices->multiProfileP2;
+        count = ppl_get_multi_profile_names_p2(multi_profile_names_p2);
+        *out = multi_profile_names_p2;
         if (count == 0) {
             count = 1;
         }
         break;
     case 0x1fef:
         if (wager_load_koin_count_string_array(PLYR_NUM_PLYR1) != 0) {
-            *out = matrices->wagerP1;
+            *out = wager_p1_koin_count_string_matrix;
             count = 6;
             rows = 1;
         } else {
@@ -5861,7 +5830,7 @@ int mkGameVariables::GetStringMatrixCollection(int id, char*** out, int& rows) {
         break;
     case 0x1ff0:
         if (wager_load_koin_count_string_array(PLYR_NUM_PLYR2) != 0) {
-            *out = matrices->wagerP2;
+            *out = wager_p2_koin_count_string_matrix;
             count = 6;
             rows = 1;
         } else {
@@ -5870,7 +5839,7 @@ int mkGameVariables::GetStringMatrixCollection(int id, char*** out, int& rows) {
         }
         break;
     case 0x1ff2:
-        get_soundtrack_title_list((const char***)out, &count, &rows);
+        get_soundtrack_title_list((const char***)out, (int*)&count, &rows);
         return count;
     case 0:
         return 0;
@@ -6144,7 +6113,7 @@ static float p_screen_engine_tick(void) {
 ScreenObj* create_screen_engine_render_obj() {
     ScreenObj* screen_obj;
 
-    screen_obj = (ScreenObj*)get_mkhdr(&vtbl_screen_engine, 0x8);
+    screen_obj = (ScreenObj*)get_mkhdr(&vtbl_screen_engine, sizeof(MkHdr));
     if (screen_obj != 0) {
         insert_2d_obj(screen_obj);
     }
@@ -6206,8 +6175,8 @@ void load_screen(const char* name, int slot, MkHdr* share_pdata, int unload_slot
 
     for (port = 0; port < 3; port++) {
         ctrl = _create_mkproc_generic_nostack(SCREEN_ENGINE_CTRL_PID, 0x1F,
-                                             p_handle_screen_engine_controller, 0x1C,
-                                             (void**)&ctrl_pdata);
+                                             p_handle_screen_engine_controller,
+                                             sizeof(ScreenCtrlPdata), (MkHdr**)&ctrl_pdata);
         if (ctrl != 0) {
             ctrl_pdata->port = port;
             ctrl_pdata->field0C = 0;
@@ -6476,9 +6445,8 @@ void check_edge_event(int port, int switches, int player, int switchIndex, int e
             destroy_mkprocs_pid(0x9020 + player);
             proc = _create_mkproc_generic_nostack(
                 0x9020 + player, 0x1F,
-                analog != 0 ? (void*)p_repeat_analog_stick_input :
-                              (void*)p_repeat_button_input,
-                sizeof(RepeatButtonPdata), (void**)&pdata);
+                analog != 0 ? p_repeat_analog_stick_input : p_repeat_button_input,
+                sizeof(RepeatButtonPdata), (MkHdr**)&pdata);
             if (proc != 0) {
                 pdata->port = port;
                 pdata->switchIndex = switchIndex;

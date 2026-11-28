@@ -1,36 +1,16 @@
 #ifndef GAME_MENU_H
 #define GAME_MENU_H
 
+#include "msl/msl_types.h"
 #include "mwScreenEngine/TextureCollection.h"
+#include "runtime/mk_struct.h"
+
+struct OptionsSoundPdata {
+    MkHdr hdr;
+    MslSoundHandle sound_handle;
+};
 
 extern int target_game_mode;
-
-/*
- * menu.o - NonMatching Midway menu (boot -> MAIN_MENU).
- *
- * Retail: Attract PRESS START exits via gamelogic_jump(6, p_main_menu).
- * Screen load name (retail @stringBase0+0x4D1):
- *   "common/main_menu/m_mode_select"
- *
- * Retail MUST RUN (p_main_menu / mode-select idle):
- *   set_section_memory_scheme(4)
- *   load_ssf(msel_art_file_table)          -- mk_fileinfo: "msel_art.ssf"
- *   add_art_section_by_name_async(0x90046, portrait_list[i].sec_name)
- *   get_modeselect_portrait_list -> load_named_tga / alpha ("MSEL_PORTRAIT")
- *   preload_screen_data("common/main_menu/m_mode_select", 0x90046)
- *   load_screen("common/main_menu/m_mode_select", 0x90046, 0, 0)
- *     -- LoadScreenSet opens screen_engine.ssf / scr_<leaf>.sec (see Screen.h)
- *   turn_camera_on()
- *   idle while target_game_mode == 0x18 (sentinel); sleep via mkproc
- *   Frame draw: render_2d_objs(0) via display / image / pfx2d -> ScreenMgr::Render
- *   Nav: ScreenEngine ctrl procs + pad edges -> FireEvent / focus /
- *     target_game_mode (confirm leave-menu)
- * Soft ceiling: pause / controller-config / soundtrack / profile UI deferred;
- *   empty bodies = unfinished decomp, not alternate semantics.
- *
- * See: docs/campaigns/index.md (B18d/B19),
- *      include/mw/mwScreenEngineGlue.h, include/runtime/asset.h.
- */
 
 extern int need_to_reload_systemart;
 const char* get_pause_menu_name(void);

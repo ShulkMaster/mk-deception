@@ -47,13 +47,16 @@ typedef struct ScreenFontCacheRow {
     PfxFontSlot font; /* +0x08 -- face + metrics */
 } ScreenFontCacheRow; /* 0x10 */
 
-/* Controller-handler pdata (0x1C) for p_handle_screen_engine_controller. */
 typedef struct ScreenCtrlPdata {
-    MkHdr hdr;   /* +0x00 */
-    int port;    /* +0x08 */
-    int field0C; /* +0x0C */
-    int field10; /* +0x10 */
+    MkHdr hdr;
+    int port;
+    int field0C;
+    int field10;
+    int field14;
+    int field18;
 } ScreenCtrlPdata;
+
+typedef char ScreenCtrlPdataSizeCheck[sizeof(ScreenCtrlPdata) == 0x1C ? 1 : -1];
 
 #ifdef __cplusplus
 extern "C" {
