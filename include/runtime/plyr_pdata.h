@@ -308,7 +308,7 @@ typedef struct PlyrPdata {
         struct {
             AniData* base_animations[8];
             AniData* dizzy_animation;
-            char pad33C[4];
+            AniData* iceball_end_animation;
             AniData* big_boss_taunt_animation;
             AniData* common_exit_animation;
             AniData* turn_to_screen_animation;

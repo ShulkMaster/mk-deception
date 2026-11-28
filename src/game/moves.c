@@ -5423,7 +5423,7 @@ float throw_iceball(void) {
     ani_to_end();
     blend_to_ani(plyr_pdata->dizzy_animation, 0, 0.1f);
     ani_loop_more_frames(20.0f);
-    blend_to_ani(*(AniData**)plyr_pdata->pad33C, 3, 0.1f);
+    blend_to_ani(plyr_pdata->iceball_end_animation, 3, 0.1f);
     ani_to_blend_frame(15.0f);
     blend_to_stance(0.15f);
     disable_this_move_exec(0x1205, 100);
