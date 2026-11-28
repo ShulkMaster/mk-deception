@@ -226,8 +226,8 @@ struct SfdHandle {
     unsigned char unknown_218C[4];
     unsigned char mps_work_storage[0x168];
     unsigned char unknown_22F8[0xA8];
-    unsigned char mpv_work_storage[0xF80];
-    unsigned char unknown_3320[0x154];
+    unsigned char mpv_work_storage[0x1020];
+    unsigned char unknown_33C0[0xB4];
     SfdAudioOutputCallbacks audio_output_callbacks;
     SfdUserOutputWork user_output_work;
     int field_34C4;

@@ -297,7 +297,9 @@ Core line only; detail = `## Hxx` in tier 2.
   N extra coalesced copies across a named web reproduce retail | add exactly N
   honest surviving copies in that range from the measured catalogue (hero-shape
   live helper, block-local call result in a multi-def helper, call result
-  passed twice, join with a call arm); plain hoists add none.
+  passed twice, join with a call arm, static-address argument through
+  unfolded pointer arithmetic); plain hoists add none. No catalogue fit ->
+  locate with the per-argument `opt_propagation off` probe.
 - **H32 Sweep lever** | saved homes swap, pop order needs a kind change or
   no pop order, no twin (H31), decl sweeps neutral | `numedge.py` Step A: the
   web is pushed at degree K-1 (or K) in its simplify sweep; one exact

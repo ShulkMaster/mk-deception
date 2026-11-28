@@ -1577,8 +1577,8 @@ static void render_konquest_shadow_objects(MkHdr* hdr) {
     }
 }
 
-/* TODO: [near miss] 99.81195%; one sphere helper for all four sites is instruction-exact; retail keeps that helper's
- * shape argument in an inline object created before its locals (joint/recorded sites), ours is an IRO loop temp at degree K. */
+/* TODO: [near miss] 99.81195%; one sphere helper at all four sites is instruction-exact but its joints/recorded hoisted
+ * centers get 29 interference neighbours (retail 28, replay-proven); preheader center/inv_cam addi tie; source lever not found. */
 static void render_player_joints(PlayerCollisionData* collision) {
     CollisionShape shape;
     unsigned int index;
@@ -3139,8 +3139,8 @@ static CollisionObj* convert_cdf_triangle_to_collision_cylinder(
     return collision;
 }
 
-/* TODO: [near miss] 98.80165%; retail's corner byte offset is a loop-carried inline local numbered just above `box`
- * (SR copy coalesced, not a new back-end vreg); ours is the SR vreg. One pre-RA scheduler tie (fsubs/fmuls z) follows it. */
+/* TODO: [near miss] 98.80165%; retail registers need the corner offset as an inline object stepping +16 (a hand byte offset
+ * gives them, dishonest); the index form's SR IV numbers after the sqrt temps. Then one preheader fsubs/fmuls scheduler tie. */
 static CollisionObj* convert_cdf_quad_to_collision_box(
     Vec* source, const Vec* angles, Vec* position) {
     CollisionObj* collision;

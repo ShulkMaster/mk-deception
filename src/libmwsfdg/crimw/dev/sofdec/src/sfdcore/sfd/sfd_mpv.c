@@ -12,26 +12,7 @@
 #include "runtime/cstring.h"
 #include <math.h>
 
-#include "runtime/asm_sequences.inc"
-
 typedef MPVPlaneSet SfdYccPlane;
-
-struct SfdMpvPictureUserData {
-    void* buffer;
-    int size;
-};
-
-typedef struct SfdMpvPictureUserBuffers {
-    void* base;
-    int buffer_count;
-    int buffer_size;
-    SfdMpvPictureUserData entries[17];
-} SfdMpvPictureUserBuffers;
-
-typedef struct SfdMpvAuxWork {
-    SfdMpvPictureUserBuffers picture_buffers;
-    long long picture_pts;
-} SfdMpvAuxWork;
 
 typedef struct SfdMpvPlaybackSettings {
     int width;
@@ -116,6 +97,12 @@ typedef struct SfdMpvTimerOverlay {
     int source_valid;
     SfdTimeCode source_timecode;
 } SfdMpvTimerOverlay;
+
+typedef enum SfdMpvDefectState {
+    SFMPV_DEFECT_SKIP_PB = 2,
+    SFMPV_DEFECT_SKIP_B = 3,
+    SFMPV_DEFECT_NONE = 5
+} SfdMpvDefectState;
 
 int sfmpv_discard_wsiz = 0;
 static int sfmpv_picusr_buf1siz = 0;
@@ -208,8 +195,7 @@ static inline int sfmpv_SetPicUsrBufSub(SfdHandle* handle,
                                         SfdMpvFrameWork* work, void* buffer,
                                         int buffer_count, int buffer_size)
 {
-    SfdMpvPictureUserBuffers* user =
-        &((SfdMpvAuxWork*)(work + 1))->picture_buffers;
+    SfdMpvPictureUserBuffers* user = &work->aux.picture_buffers;
     int count;
     int i;
     unsigned char* next_buffer = buffer;
@@ -856,11 +842,6 @@ static inline int sfmpv_SetMpvCondCore(SfdHandle* handle, int condition,
     return 0;
 }
 
-/* Retail keeps the compile-time layout checks as branches; level 4 folds
- * them into an unconditional return even with inlining disabled. */
-
-
-
 void SFD_SetMpvParaTbl(SfdMpvParameters* parameters,
                        void** reference_buffers,
                        void** frame_buffers)
@@ -1455,8 +1436,7 @@ static int sfmpv_DecodePicAtr(SfdHandle* handle, const SJCK* header,
     SfdMpvFrameWork* work =
         handle->transports[2].context;
     MPVContext* decoder = work->decoder;
-    SfdMpvAuxWork* aux =
-        (SfdMpvAuxWork*)((unsigned char*)work + sizeof(*work));
+    SfdMpvAuxWork* aux = &work->aux;
     SfdMpvDecodeTimer* timer = (SfdMpvDecodeTimer*)&handle->timer_state;
     MPVPictureInfo* picture = &work->picture_info;
     MPVPictureAttributes* attributes = picture;
@@ -2068,18 +2048,225 @@ static int sfmpv_ChkBufSiz(SfdHandle* handle,
     return 0;
 }
 
-#pragma push
-#pragma peephole off
-#pragma scheduling off
+static inline int sfmpv_IsSeekSkip(SfdHandle* handle)
+{
+    SfdMpvDecodeTimer* timer = (SfdMpvDecodeTimer*)&handle->timer_state;
+    SfdMpvTimeCodeSnapshot* current = &timer->current;
+    SfdMpvTimeCodeSnapshot* output_start = &timer->output_start;
+
+    if (handle->seek_state.request.position < 0) {
+        return 0;
+    }
+    if (output_start->valid != 0) {
+        return 0;
+    }
+    if (UTY_CmpTime(handle->seek_state.request.position,
+                    handle->seek_state.request.field_08,
+                    current->value, current->scale) != 0) {
+        return 0;
+    }
+    return 1;
+}
+
+static inline int sfmpv_IsPtypeSkip(SfdHandle* handle, int picture_type)
+{
+    int enabled;
+
+    switch (picture_type) {
+    case 1:
+        enabled = handle->conditions_primary[2];
+        break;
+    case 2:
+        enabled = handle->conditions_primary[3];
+        break;
+    case 3:
+        enabled = handle->conditions_primary[4];
+        break;
+    default:
+        return 1;
+    }
+    if (enabled == 0) {
+        return 1;
+    }
+    return 0;
+}
+
+static inline int sfmpv_IsEmptyBpic(SfdHandle* handle, int picture_type,
+                                    const SJCK* chunk)
+{
+    SfdMpvPlaybackSettings* settings =
+        (SfdMpvPlaybackSettings*)&handle->playback_settings;
+    int empty;
+
+    if (SFSET_GetCond(handle, 7) != 0) {
+        return 0;
+    }
+    if (picture_type == 3) {
+        empty = MPV_IsEmptyBpic(chunk->data, chunk->len,
+                                settings->macroblocks_per_row *
+                                    settings->macroblock_rows);
+        if (empty != 0) {
+            handle->playback_runtime.field_10++;
+        }
+        return empty;
+    }
+    if (picture_type == 2) {
+        empty = MPV_IsEmptyPpic(chunk->data, chunk->len,
+                                settings->macroblocks_per_row *
+                                    settings->macroblock_rows);
+        if (empty != 0) {
+            handle->playback_runtime.field_14++;
+        }
+        return empty;
+    }
+    return 0;
+}
+
+static inline int sfmpv_IsDefect(SfdHandle* handle, int picture_type)
+{
+    SfdMpvFrameWork* work =
+        handle->transports[2].context;
+    SfdMpvDefectState state = work->decode_state;
+    int skip = 0;
+
+    switch (state) {
+    case SFMPV_DEFECT_SKIP_PB:
+        if (picture_type == 2 || picture_type == 3) {
+            skip = 1;
+        }
+        break;
+    case SFMPV_DEFECT_SKIP_B:
+        if (picture_type == 3) {
+            skip = 1;
+        }
+        break;
+    case SFMPV_DEFECT_NONE:
+    default:
+        break;
+    }
+    return skip;
+}
+
+static inline int sfmpv_IsLate(SfdHandle* handle, int picture_type)
+{
+    SfdMpvFrameWork* work =
+        handle->transports[2].context;
+    int target;
+    int scale;
+    int value;
+    int current_scale;
+    SfdUserIsSkipFn callback;
+    SfdTimerState* timer = &handle->timer_state;
+
+    if (timer->elapsed_time.active == 0) {
+        target = 0;
+    } else {
+        target = timer->sample_history.fields_00[1] +
+                 (timer->field_00C0.value - timer->elapsed_time.value);
+    }
+    callback = timer->skip_state.callback;
+    scale = timer->field_00C0.scale;
+    if (callback != 0) {
+        return callback(handle, picture_type, target, scale);
+    }
+    if (picture_type == 1) {
+        SFTIM_UpdateItime(timer, target);
+    }
+    if (picture_type == 1 || picture_type == 2) {
+        target = SFTIM_GetNextItime(timer, target);
+    }
+    if (SFTIM_GetSpeed(handle) <= 1000 &&
+        work->field_084 >= handle->conditions_primary[38]) {
+        return 0;
+    }
+    SFTIM_GetTime(handle, &value, &current_scale);
+    if (value < 0) {
+        return 0;
+    }
+    target -= scale * handle->conditions_primary[42] /
+              handle->conditions_primary[43];
+    if (UTY_CmpTime(value, current_scale, target, scale) != 0) {
+        return 0;
+    }
+    work->field_084++;
+    return 1;
+}
+
+static inline void sfmpv_UpdateDefect(SfdHandle* handle,
+                                       MPVPictureInfo* picture, int skip)
+{
+    SfdMpvFrameWork* work =
+        handle->transports[2].context;
+    SfdTimerState* timer = &handle->timer_state;
+    MPVContext* decoder = work->decoder;
+    SfdMpvDefectState decode_state = work->decode_state;
+
+    if (work->field_110 != 0) {
+        int first;
+        int second;
+
+        MPV_GetLinkFlg(decoder, &first, &second);
+        if (first == 1) {
+            decode_state = SFMPV_DEFECT_NONE;
+        } else {
+            if (timer->elapsed_time.active == 0 &&
+                SFSET_GetCond(handle, 73) == 1) {
+                second = 1;
+            }
+            if (second == 1) {
+                decode_state = SFMPV_DEFECT_SKIP_PB;
+            }
+        }
+    }
+    if (skip == 1) {
+        if (picture->picture_type == 1 || picture->picture_type == 2) {
+            decode_state = SFMPV_DEFECT_SKIP_PB;
+        }
+    } else {
+        if (decode_state == SFMPV_DEFECT_SKIP_PB) {
+            decode_state = SFMPV_DEFECT_SKIP_B;
+        } else if (decode_state == SFMPV_DEFECT_SKIP_B) {
+            decode_state = SFMPV_DEFECT_NONE;
+        }
+    }
+    work->decode_state = decode_state;
+}
+
 static int sfmpv_IsSkip(SfdHandle* handle, const SJCK* chunk)
 {
-    u32 slot[4];
+    SfdMpvFrameWork* work =
+        handle->transports[2].context;
+    int picture_type;
+    int skip;
 
-    asm {
-        SEQ_sfmpv_IsSkip_Body()
+    if (SFSET_GetCond(handle, 47) == 1) {
+        return 1;
     }
+    if (SFSET_GetCond(handle, 39) == 1) {
+        return 0;
+    }
+    if ((signed char)work->picture_info.field_58 != 0) {
+        return work->frame_state[0];
+    }
+    picture_type = work->picture_info.picture_type;
+
+    if (sfmpv_IsSeekSkip(handle) != 0) {
+        skip = 1;
+    } else if (sfmpv_IsPtypeSkip(handle, picture_type) != 0) {
+        skip = 1;
+    } else if (sfmpv_IsEmptyBpic(handle, picture_type, chunk) != 0) {
+        skip = 1;
+    } else if (sfmpv_IsDefect(handle, picture_type) != 0) {
+        skip = 1;
+    } else if (sfmpv_IsLate(handle, picture_type) != 0) {
+        skip = 1;
+    } else {
+        skip = 0;
+    }
+
+    sfmpv_UpdateDefect(handle, &work->picture_info, skip);
+    return skip;
 }
-#pragma pop
 
 static int sfmpv_DecodeFrm(SfdHandle* handle, SJ* stream)
 {
@@ -2126,8 +2313,7 @@ static int sfmpv_DecodeFrm(SfdHandle* handle, SJ* stream)
     }
 
     {
-        SfdMpvAuxWork* aux =
-            (SfdMpvAuxWork*)((unsigned char*)work + sizeof(*work));
+        SfdMpvAuxWork* aux = &work->aux;
         SfdMpvPictureUserData* user_data = frame->picture_user_buffer;
         memcpy(user_data->buffer, aux->picture_buffers.entries[0].buffer,
                aux->picture_buffers.entries[0].size);
@@ -2188,8 +2374,7 @@ static int sfmpv_SetFrmPara(SfdHandle* handle,
 {
     SfdMpvFrameWork* work =
         handle->transports[2].context;
-    SfdMpvAuxWork* aux =
-        (SfdMpvAuxWork*)((unsigned char*)work + sizeof(*work));
+    SfdMpvAuxWork* aux = &work->aux;
     if (work->pending_frame != 0) {
         *output_frame = work->pending_frame;
     } else {
@@ -2399,7 +2584,7 @@ static int sfmpv_InitInf(SfdHandle* handle, SfdMpvFrameWork* work)
     work->pts_entry.data = 0;
     work->pts_entry.size = -1;
 
-    user = &((SfdMpvAuxWork*)(work + 1))->picture_buffers;
+    user = &work->aux.picture_buffers;
     user->base = 0;
     user->buffer_count = 0;
     user->buffer_size = 0;
@@ -2430,11 +2615,24 @@ static void sfmpv_ErrFn(SfdCallbackObject object, int error)
 
 static int SFMPV_Destroy(SfdHandle* handle)
 {
-    asm {
-        SEQ_SFMPV_Destroy_Entry()
-        SEQ_SFMPV_Destroy_Table()
-        SEQ_SFMPV_Destroy_Body()
+    SfdMpvFrameWork* work = handle->transports[2].context;
+    MPVContext* decoder = work->decoder;
+
+    if (decoder == 0) {
+        return 0;
     }
+    sfmpv_para = work->setup_values;
+    memcpy((void**)(sfmpv_rfb_adr_tbl + 2) - 2, work->saved_pair,
+           sizeof(sfmpv_rfb_adr_tbl));
+    memcpy(sfmpv_ta_adr_tbl, work->address_table, sizeof(sfmpv_ta_adr_tbl));
+    sfmpv_picusr_pbuf = work->aux.picture_buffers.base;
+    sfmpv_picusr_bufnum = work->aux.picture_buffers.buffer_count;
+    sfmpv_picusr_buf1siz = work->aux.picture_buffers.buffer_size;
+    if (MPV_Destroy(decoder) != 0) {
+        return SFLIB_SetErr(handle, 0xFF000F0C);
+    }
+    work->decoder = 0;
+    return 0;
 }
 
 static int SFMPV_Standby(SfdHandle* handle)
