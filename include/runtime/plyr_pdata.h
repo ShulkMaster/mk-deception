@@ -106,6 +106,34 @@ typedef struct PlyrProcLatch {
     unsigned int instance;
 } PlyrProcLatch;
 
+#define PLYR_ANI_DIZZY 8
+#define PLYR_ANI_ICEBALL_END 9
+#define PLYR_ANI_BIG_BOSS_TAUNT 10
+#define PLYR_ANI_COMMON_EXIT 11
+#define PLYR_ANI_TURN_TO_SCREEN 12
+#define PLYR_ANI_SMOKE_LAND 13
+#define PLYR_ANI_NOOB_ENTRANCE 17
+#define PLYR_ANI_REACTION 20
+#define PLYR_ANI_REACTION_A 21
+#define PLYR_ANI_REACTION_B 22
+#define PLYR_ANI_REACTION_C 23
+#define PLYR_ANI_ESP1_REACTION 24
+#define PLYR_ANI_SCREEN_TAUNT 25
+#define PLYR_ANI_SCORPION_SPEAR_HIT 25
+#define PLYR_ANI_SCORPION_SPEAR_PULL 26
+#define PLYR_ANI_GORO_FOLD 27
+#define PLYR_ANI_SCORPION_SPEAR_RECOVER 27
+#define PLYR_ANI_ICE_REACTION 29
+#define PLYR_ANI_FATALITY 35
+#define PLYR_ANI_MILEENA_VEIL 36
+#define PLYR_ANI_SUICIDE_CAMERA_MAIN_NTSC 36
+#define PLYR_ANI_SUICIDE_CAMERA_SIDEKICK_NTSC 38
+#define PLYR_ANI_SUICIDE_CAMERA_MAIN_PAL 39
+#define PLYR_ANI_SUICIDE_CAMERA_SIDEKICK_PAL 40
+#define PLYR_ANI_FATALITY_CAMERA_NTSC 47
+#define PLYR_ANI_FATALITY_CAMERA_PAL 48
+#define PLYR_ANI_COUNT 49
+
 typedef struct PlyrPdata {
     void* vtbl;
     unsigned int instance;
@@ -304,50 +332,7 @@ typedef struct PlyrPdata {
         PlyrMoveDisplayData* active_move_display;
         MovesetDefinition* global_moveset_definition;
     };
-    union {
-        struct {
-            AniData* base_animations[8];
-            AniData* dizzy_animation;
-            AniData* iceball_end_animation;
-            AniData* big_boss_taunt_animation;
-            AniData* common_exit_animation;
-            AniData* turn_to_screen_animation;
-            AniData* smoke_land_animation;
-            char pad350[0x0C];
-            AniData* noob_entrance_animation;
-            char pad360[8];
-            AniData* reaction_animation;
-            void* reaction_animation_a;
-            void* reaction_animation_b;
-            void* reaction_animation_c;
-            void* esp1_reaction_animation;
-            union {
-                AniData* screen_taunt_animation;
-                void* scorpion_spear_hit;
-            };
-            void* scorpion_spear_pull;
-            union {
-                AniData* goro_fold_animation;
-                void* scorpion_spear_recover;
-            };
-            char pad388[4];
-            AniData* ice_reaction_animation;
-            char pad390[0x14];
-            union {
-                AniData* fatality_animation;
-                int fatality_palette;
-            };
-            AniData* mileena_veil_animation;
-            char pad3AC[4];
-            unsigned int suicide_camera_sidekick_ntsc;
-            unsigned int suicide_camera_main_pal;
-            unsigned int suicide_camera_sidekick_pal;
-            char pad3BC[0x18];
-            unsigned int fatality_camera_ntsc;
-            unsigned int fatality_camera_pal;
-        };
-        int animation_data[49];
-    };
+    AniData* animation_data[PLYR_ANI_COUNT];
     AnimScript* face_animations[26];
     RwSphere shadow_sphere;
     Vec shadow_ground_point;

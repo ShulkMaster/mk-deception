@@ -1820,7 +1820,7 @@ static void load_player_anim_files(PlyrPdata* pdata) {
     section = find_section_by_name(section_name);
     if (section != 0 && section->name != 0) {
         add_anim_section_async(
-            slot, section, pdata->animation_data, 0, 0);
+            slot, section, (int*)pdata->animation_data, 0, 0);
     }
     if (mode_of_play == 6) {
         PlyrWeaponStyle* style = pdata->weapon_styles[0];
@@ -2570,7 +2570,7 @@ float sidekick_cool_vanish(PlyrPdata* pdata) {
     }
     if (pdata->sidekick_active == 0) {
         transition_to_anim_script(
-            animation, pdata->base_animations[0], 3, 0.25f);
+            animation, pdata->animation_data[0], 3, 0.25f);
         animation->step = 1.2f;
         sidekick->flags.bit09_6 = 1;
         while (animation->frame < 5.0f) {
@@ -2593,7 +2593,7 @@ float sidekick_cool_vanish(PlyrPdata* pdata) {
         sidekick->flags.moving = 0;
     } else {
         transition_to_anim_script(
-            animation, pdata->common_exit_animation, 3, 0.1f);
+            animation, pdata->animation_data[PLYR_ANI_COMMON_EXIT], 3, 0.1f);
         animation->step = 2.0f;
         sidekick->flags.bit09_6 = 1;
         while (animation->frame < 5.0f) {

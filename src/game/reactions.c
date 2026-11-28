@@ -1486,7 +1486,7 @@ static float r_shujinko_slam(void) {
     stop_me();
     plyr_obj->gravity = 0.0018f;
     xfer_proc(plyr_anim_proc, p_animate);
-    blend_to_ani(his_pdata->reaction_animation_a, 0, 0.1f);
+    blend_to_ani(his_pdata->animation_data[PLYR_ANI_REACTION_A], 0, 0.1f);
     aproc->vtbl->jump_sleep(r_complete_ermac_slam, 0.0f);
     return 0.0f;
 }
@@ -1498,7 +1498,7 @@ static float r_ermac_slam(void) {
     stop_me();
     plyr_obj->gravity = 0.0018f;
     xfer_proc(plyr_anim_proc, p_animate);
-    blend_to_ani(his_pdata->reaction_animation, 0, 0.1f);
+    blend_to_ani(his_pdata->animation_data[PLYR_ANI_REACTION], 0, 0.1f);
     aproc->vtbl->jump_sleep(r_complete_ermac_slam, 0.0f);
     return 0.0f;
 }
@@ -1511,7 +1511,7 @@ static float r_fan_lift(void) {
     plyr_pdata->blocking_disabled_2 = 1;
     plyr_pdata->blocking_disabled = 1;
     random_voice(5);
-    blend_to_ani(his_pdata->reaction_animation, 0, 0.1f);
+    blend_to_ani(his_pdata->animation_data[PLYR_ANI_REACTION], 0, 0.1f);
     plyr_anim_pdata->step = 1.0f;
     force_away(0.1f, 8, 0.85f, 8);
     _mkproc_sleep_ticks = 30.0f;
@@ -1949,7 +1949,7 @@ static float r_cyrax_blade(void) {
     shake_camera(6, 0.02f);
     start_blood_particles(0x18, 0x10, plyr_pdata, plyr_obj);
     random_voice(3);
-    blend_to_ani(his_pdata->reaction_animation, 3, 0.1f);
+    blend_to_ani(his_pdata->animation_data[PLYR_ANI_REACTION], 3, 0.1f);
     plyr_anim_pdata->weight = 0.0f;
     plyr_anim_pdata->step = 0.75f;
     xfer_proc(plyr_anim_proc, p_animate);
@@ -2491,9 +2491,9 @@ static float r_esp1_B(void) {
     random_voice(0xD);
     wall_eligible_on();
     myvel_his_angle_y(0.0f, -0.16f, -0.16f);
-    blend_to_ani(his_pdata->reaction_animation_a, 3, 0.1f);
+    blend_to_ani(his_pdata->animation_data[PLYR_ANI_REACTION_A], 3, 0.1f);
     ani_to_end();
-    blend_to_ani(his_pdata->reaction_animation_b, 0, 0.1f);
+    blend_to_ani(his_pdata->animation_data[PLYR_ANI_REACTION_B], 0, 0.1f);
     while (xz_distance_between_players() > 2.25 && ticks > 0) {
         ticks--;
         ani_1_frame();
@@ -2501,7 +2501,7 @@ static float r_esp1_B(void) {
         aproc->vtbl->sleep();
     }
     ani_loop_more_frames(7.0f);
-    blend_to_ani(his_pdata->reaction_animation_c, 3, 0.1f);
+    blend_to_ani(his_pdata->animation_data[PLYR_ANI_REACTION_C], 3, 0.1f);
     ani_to_frame_x(19.0f);
     got_hit_fx(4, 9, 1, 0, 0, 0.0f, 0);
     if (plyr_pdata != 0) {
@@ -2546,7 +2546,7 @@ static float r_esp1_A(void) {
     high_flash_check();
     face_opponent_now();
     got_hit_fx(2, 4, 0, 0, 0, 0.0f, 2);
-    blend_to_ani(his_pdata->esp1_reaction_animation, 3, 0.1f);
+    blend_to_ani(his_pdata->animation_data[PLYR_ANI_ESP1_REACTION], 3, 0.1f);
     plyr_obj->gravity = -0.0075f;
     plyr_anim_pdata->step = 0.8f;
     ani_to_blend_frame(10.0f);
@@ -2559,12 +2559,12 @@ static float r_summon_flames(void) {
     low_flash_check();
     face_opponent_now();
     random_voice(0x14);
-    blend_to_ani(his_pdata->reaction_animation_a, 3, 0.2f);
+    blend_to_ani(his_pdata->animation_data[PLYR_ANI_REACTION_A], 3, 0.2f);
     plyr_anim_pdata->step = 1.0f;
     ani_to_end();
-    blend_to_ani(his_pdata->reaction_animation_b, 3, 0.5f);
+    blend_to_ani(his_pdata->animation_data[PLYR_ANI_REACTION_B], 3, 0.5f);
     ani_to_end();
-    blend_to_ani(his_pdata->reaction_animation_c, 3, 0.1f);
+    blend_to_ani(his_pdata->animation_data[PLYR_ANI_REACTION_C], 3, 0.1f);
     ani_to_end();
     plyr_pdata->summon_position_x = 15.0f;
     (aproc->vtbl)
@@ -2630,15 +2630,18 @@ static float r_subzero_iceball(void) {
     init_ground_move();
     his_character = his_pdata->character_id;
     if (his_character == 3) {
-        blend_to_ani(his_pdata->reaction_animation, 3, 0.2f);
+        blend_to_ani(his_pdata->animation_data[PLYR_ANI_REACTION], 3, 0.2f);
     } else {
         my_character = plyr_pdata->character_id;
         if (my_character == 3) {
-            blend_to_ani(plyr_pdata->reaction_animation, 3, 0.2f);
+            blend_to_ani(
+                plyr_pdata->animation_data[PLYR_ANI_REACTION], 3, 0.2f);
         } else if (his_character == 0x19 || his_character == 0x1A) {
-            blend_to_ani(his_pdata->ice_reaction_animation, 3, 0.2f);
+            blend_to_ani(
+                his_pdata->animation_data[PLYR_ANI_ICE_REACTION], 3, 0.2f);
         } else if (my_character == 0x19 || my_character == 0x1A) {
-            blend_to_ani(plyr_pdata->ice_reaction_animation, 3, 0.2f);
+            blend_to_ani(
+                plyr_pdata->animation_data[PLYR_ANI_ICE_REACTION], 3, 0.2f);
         }
     }
     ani_to_end();
@@ -2765,11 +2768,13 @@ static float r_scorpion_spear_2(void) {
     MkVtableMkproc* vtable;
     int ticks;
 
-    blend_to_ani(his_pdata->scorpion_spear_pull, 3, 0.1f);
+    blend_to_ani(
+        his_pdata->animation_data[PLYR_ANI_SCORPION_SPEAR_PULL], 3, 0.1f);
     ani_to_end();
     snd_req(0xD70);
     myvel_his_angle_y(0.0f, -0.13f, -0.13f);
-    blend_to_ani(his_pdata->scorpion_spear_recover, 0, 0.1f);
+    blend_to_ani(
+        his_pdata->animation_data[PLYR_ANI_SCORPION_SPEAR_RECOVER], 0, 0.1f);
     plyr_anim_pdata->step = 0.75f;
     ticks = 0;
     while (xz_distance_between_players() > 1.0f && ticks < 0x50) {
@@ -2783,9 +2788,9 @@ static float r_scorpion_spear_2(void) {
     set_my_state(0x4204);
     if (his_pdata->character_id != 0x19 &&
         his_pdata->character_id != 0x1A) {
-        blend_to_ani(his_pdata->reaction_animation, 3, 0.2f);
+        blend_to_ani(his_pdata->animation_data[PLYR_ANI_REACTION], 3, 0.2f);
     } else {
-        blend_to_ani(his_pdata->reaction_animation_c, 3, 0.2f);
+        blend_to_ani(his_pdata->animation_data[PLYR_ANI_REACTION_C], 3, 0.2f);
     }
     plyr_anim_pdata->step = 1.2f;
     plyr_pdata->summon_position_x = 20.0f;
@@ -2802,7 +2807,8 @@ static float r_scorpion_spear_1(void) {
     set_my_state(0x603);
     got_hit_fx(2, 5, 1, 0, 0, 0.0f, 0);
     start_blood_particles(0x20, 9, plyr_pdata, plyr_obj);
-    blend_to_ani(his_pdata->scorpion_spear_hit, 3, 0.1f);
+    blend_to_ani(
+        his_pdata->animation_data[PLYR_ANI_SCORPION_SPEAR_HIT], 3, 0.1f);
     ani_to_frame_x(83.0f);
     set_my_state(0x604);
     ani_to_end();
@@ -2821,7 +2827,7 @@ static float r_judo_throw1(void) {
 }
 
 static float r_raiden_shocker_fall(void) {
-    blend_to_ani(his_pdata->reaction_animation, 0, 0.1f);
+    blend_to_ani(his_pdata->animation_data[PLYR_ANI_REACTION], 0, 0.1f);
     plyr_anim_pdata->step = 1.0f;
     xfer_proc(plyr_anim_proc, p_animate);
     _mkproc_sleep_ticks = 60.0f;

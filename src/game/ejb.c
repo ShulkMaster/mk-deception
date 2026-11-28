@@ -4116,7 +4116,7 @@ void impale_him(void) {
 
 static void temp_vomit(void) {
     transition_to_anim_script(
-        plyr_anim_pdata, his_pdata->reaction_animation, 0, 0.1f);
+        plyr_anim_pdata, his_pdata->animation_data[PLYR_ANI_REACTION], 0, 0.1f);
     _mkproc_sleep_ticks = 1.0f;
     aproc->vtbl->sleep();
 }
