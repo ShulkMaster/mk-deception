@@ -927,8 +927,8 @@ static inline int game_count_active_players(void) {
     return count;
 }
 
-/* TODO: [near miss] 99.91924%; fatality/deathtrap table-address colouring (addi r3/add r4, addi r4/add r4)
- * needs an r0-busy GPR web plus row base/index live past the add; no honest producer found yet. */
+/* TODO: [near miss] 99.91924%; only the fatality/deathtrap arms (PS2's dead Onaga check) colour off: GC form of that
+ * check must hold an r0 web (fatality also an r3 web) across the row ADDI/ADD during RA and vanish after; not found. */
 void do_win_effect(void) {
     PlyrInfo* victor;
     PlyrInfo* defeated;

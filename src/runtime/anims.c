@@ -4,24 +4,24 @@
 #include "runtime/section.h"
 #include "platform/main.h"
 
-extern char pz_shared_ani[];
-extern char shared_ani[];
-extern char bgnd_animations[];
+extern AniData* pz_shared_ani[];
+extern AniData* shared_ani[];
+extern AniData* bgnd_animations[];
 
 void load_pz_shared_anims(void) {
 
     load_ssf(puzzlefighter_file_table);
     unload_section_slot(0x70051);
-    add_anim_section_async(0x70051, &sec_pz_shared_anims, (int*)pz_shared_ani, 0, 1);
+    add_anim_section_async(0x70051, &sec_pz_shared_anims, pz_shared_ani, 0, 1);
     wait_for_slot_load(0x70051);
 }
 
 void load_reduced_shared_and_hand_anims(void) {
 
     load_ssf(puzzlefighter_file_table);
-    add_anim_section_async(0x7003A, &sec_reduced_shared_anims, (int*)shared_ani, 0, 1);
+    add_anim_section_async(0x7003A, &sec_reduced_shared_anims, shared_ani, 0, 1);
     load_ssf(misc_anims_list_file_table);
-    add_anim_section_async(0x7003A, &sec_hand_anims, (int*)(shared_ani + 0x380), 0, 1);
+    add_anim_section_async(0x7003A, &sec_hand_anims, &shared_ani[0xE0], 0, 1);
     wait_for_slot_load(0x7003A);
 }
 
@@ -38,7 +38,7 @@ void load_background_anims(const char* name, unsigned int bgnd_id) {
     if (bgnd_id == 0x16) {
         handle = 0x18006D;
     }
-    add_anim_section_by_name_async_pal(handle, name, (int*)bgnd_animations, 0, 1);
+    add_anim_section_by_name_async_pal(handle, name, bgnd_animations, 0, 1);
     wait_for_slot_load(handle);
 }
 
@@ -46,7 +46,7 @@ void load_shared_and_hand_anims(void) {
 
     load_ssf(misc_anims_list_file_table);
     unload_section_slot(0xF0006);
-    add_anim_section_async(0xF0006, &sec_shared_anims, (int*)shared_ani, 0, 1);
-    add_anim_section_async(0xF0006, &sec_hand_anims, (int*)(shared_ani + 0x380), 0, 1);
+    add_anim_section_async(0xF0006, &sec_shared_anims, shared_ani, 0, 1);
+    add_anim_section_async(0xF0006, &sec_hand_anims, &shared_ani[0xE0], 0, 1);
     wait_for_slot_load(0xF0006);
 }

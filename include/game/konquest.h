@@ -9,6 +9,7 @@ typedef struct KonquestPuiPfxSequenceRow KonquestPuiPfxSequenceRow;
 typedef struct KonquestInteriorRoom KonquestInteriorRoom;
 typedef struct KonquestRoomObject KonquestRoomObject;
 typedef struct KonquestRoomObjectTexture KonquestRoomObjectTexture;
+typedef struct AnimScript AniData;
 struct KonquestTriggerStruct;
 void vdestroy_trigger_struct(struct KonquestTriggerStruct* trigger);
 struct KonquestTriggerDefinition;
@@ -109,6 +110,7 @@ void start_konquest_interior(
 
 void resume_hero_state_process(void);
 void set_monk_position(float x, float y, float z, float angle);
+MkProc* load_hero_model(AniData* animation_script);
 int get_konquest_game_mode(void);
 void update_tile_grid(void);
 void konquest_show_hud(void);

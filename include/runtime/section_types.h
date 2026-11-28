@@ -12,6 +12,7 @@ typedef struct SectionPerSlotDef SectionPerSlotDef;
 typedef struct SecFileHeader SecFileHeader;
 typedef struct SecArtMember SecArtMember;
 typedef struct SsfReq SsfReq;
+typedef struct AnimScript AniData;
 
 #define SEC_FILE_TYPE_ART 1
 #define SEC_FILE_TYPE_ANIM 2
@@ -72,7 +73,7 @@ struct SecSlotFileEntry {
     int section_id;
     int member_count;
     SecArtMember* members;
-    int* palette_table;
+    AniData** palette_table;
     SecSlotFileEntry* next;
     union {
         unsigned char flags;

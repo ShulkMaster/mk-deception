@@ -1025,7 +1025,7 @@ static float r_pz_ermac_slam(void) {
     stop_me();
     plyr_obj->gravity = 0.0018f;
     xfer_proc(plyr_anim_proc, p_animate);
-    blend_to_ani(his_pdata->reaction_animation, 0, 0.1f);
+    blend_to_ani(his_pdata->animation_data[PLYR_ANI_REACTION], 0, 0.1f);
     _mkproc_sleep_ticks = 50.0f;
     aproc->vtbl->sleep();
     plyr_obj->gravity = -0.1f;

@@ -22,6 +22,7 @@
 #include "runtime/mk_pdata.h"
 #include "runtime/mk_proc.h"
 #include "runtime/mk_struct.h"
+#include "runtime/section.h"
 
 #ifdef VERSION_GQNE5D
 #define NIS_PROC_PRIORITY 0x1F
@@ -60,16 +61,11 @@ int gap_08_80510E74_sbss;
 static int nis_wait_override;
 #endif
 
-extern char bgnd_animations[];
+extern AniData* bgnd_animations[];
 
 struct FatalityFakeBoneMatcher;
 MkProc* get_fake_bone_matcher_proc(struct FatalityFakeBoneMatcher* matcher);
 void mkscripts_destroy_fk_bonematcher(MkHdr* bonematcher);
-void add_anim_section_by_name_async_pal(int slot, const char* name, void* bss, int arg4, int arg5);
-void wait_for_slot_load(int slot);
-void load_art_section_by_name(int slot, const char* name);
-void unload_section_slot(int slot);
-void set_section_memory_scheme(int scheme);
 
 static float p_fade_fullscreen_image(void);
 static float p_drop_kamidogu(void);
@@ -192,7 +188,7 @@ float p_konquest_ending(void) {
     display_load_meter(0x50014);
     turn_camera_on();
     load_background(0x22);
-    add_anim_section_by_name_async_pal(0x50014, "nx1_nis_1_anims.sec", &bgnd_animations[0x28], 0, 0);
+    add_anim_section_by_name_async_pal(0x50014, "nx1_nis_1_anims.sec", &bgnd_animations[10], 0, 0);
     wait_for_slot_load(0x50014);
     load_art_section_by_name(0x10005, "unlock_screen.sec");
     load_string_bank(0x20000, "nx1_dialog_text.mko");

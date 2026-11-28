@@ -366,7 +366,7 @@ typedef struct ChessGameDefinition {
     int enabled;
 } ChessGameDefinition;
 
-AniScript** mkc_animations;
+AniData** mkc_animations;
 extern int g_active_team;
 extern int G_BOARD_GAME_BIGSTACK_COUNTER;
 
@@ -396,8 +396,8 @@ struct ChessButtonsMessage {
     unsigned char spell_field_5c;
 };
 
-int mkc_anims[89];
-int mkc_in_fight_anims[89];
+AniData* mkc_anims[89];
+AniData* mkc_in_fight_anims[89];
 static struct ChessButtonsMessage __chess_buttons_msg;
 static struct ChessTeamMessage __chess_team_msg;
 static struct ChessTrapMessage __chess_trap_msg;
@@ -778,7 +778,7 @@ static inline unsigned int mk_chess_fetch_piece_script(ChessPiece* piece, int ev
         return g_board_game_controller.class_definitions[piece->type].event_script_words[1];
     if (g_board_game_controller.class_definitions[piece->type].event_script_words[event] != 0xABABAB00)
         return g_board_game_controller.class_definitions[piece->type].event_script_words[event];
-    return (unsigned int)g_board_game_controller.piece_art_rows[event];
+    return g_board_game_controller.piece_art_rows[event];
 }
 
 static int mk_chess_handle_attack_request(ChessPiece* piece, const unsigned char* attack, unsigned int* distance);
@@ -956,7 +956,7 @@ static inline void mk_chess_start_active_piece_script(void) {
     g_active_piece->flags.snap_into_stance = 1;
     cmdscript_setup_execution(
         g_board_game_controller.command_script,
-        (unsigned int)g_active_piece->normal_stance_script);
+        g_active_piece->normal_stance_script);
     cmdscript_execute(g_board_game_controller.command_script);
     g_active_piece->flags.unknown_bit4 = 1;
 }
@@ -5846,7 +5846,7 @@ void mk_chess_blend_to_ani(int animation, int flags, float blend, float speed) {
     g_active_piece->object->flags.pin_animation = 0;
     anim->step = speed;
     transition_to_anim_script(
-        blend, anim, (AniData*)mkc_animations[animation], flags);
+        blend, anim, mkc_animations[animation], flags);
     _mkproc_sleep_ticks = 1.0f;
     aproc->vtbl->sleep();
 }
@@ -5859,7 +5859,7 @@ void mk_chess_blend_to_ani_frame(int animation, int flags, float blend,
     g_active_piece->object->flags.pin_animation = 0;
     anim->step = speed;
     transition_to_anim_script_frame(
-        anim, (AniData*)mkc_animations[animation], flags, blend, frame);
+        anim, mkc_animations[animation], flags, blend, frame);
     _mkproc_sleep_ticks = 1.0f;
     aproc->vtbl->sleep();
 }
@@ -5873,7 +5873,7 @@ void mk_chess_glitch_to_ani_frame(int animation, int flags, float speed,
     g_active_piece->object->flags.pin_animation = 0;
     anim->step = speed;
     set_anim_script_frame(
-        anim, (AniData*)mkc_animations[animation], flags, frame);
+        anim, mkc_animations[animation], flags, frame);
 }
 
 
@@ -6134,7 +6134,7 @@ void mk_chess_launch_n_land_ani_with_xz(
     set_root_and_obj_movement_weights(current, 0.0f, 1.0f);
     g_active_piece->object->flags.pin_animation = 0;
     current->step = initial_speed;
-    transition_to_anim_script(blend, current, (AniData*)mkc_animations[animation_id], 0x43);
+    transition_to_anim_script(blend, current, mkc_animations[animation_id], 0x43);
     _mkproc_sleep_ticks = 1.0f;
     aproc->vtbl->sleep();
     _mkproc_sleep_ticks = 1.0f;
@@ -8638,7 +8638,7 @@ static float mk_chess_piece_proc_force_dead(void) {
 
 
 static float mk_chess_piece_handle_event(void) {
-    AniScript* requested;
+    unsigned int requested;
 
     g_active_piece->requested_script = 0;
     cmdscript_setup_execution(
@@ -8650,7 +8650,7 @@ static float mk_chess_piece_handle_event(void) {
     if (requested != 0) {
         g_active_piece->requested_script = 0;
         cmdscript_setup_execution(
-            g_board_game_controller.command_script, (unsigned int)requested);
+            g_board_game_controller.command_script, requested);
         cmdscript_execute(g_board_game_controller.command_script);
     }
     g_active_piece->flags.unknown_bit4 = 1;
@@ -11080,7 +11080,7 @@ static void mk_chess_create_piece(
     piece->animation->obj_instance = piece->object->hdr.instance;
     set_root_and_obj_movement_weights(piece->animation, 0.0f, 1.0f);
     set_anim_script_frame(
-        piece->animation, (AniData*)mkc_animations[0], 0,
+        piece->animation, mkc_animations[0], 0,
         (unsigned short)randu0(45));
     piece->animation->step = 1.0f;
     piece->proc_state = 0;
@@ -11117,7 +11117,7 @@ void mk_chess_shifter_switch(int animation_index, int flags, float speed, float 
     g_active_piece->object->flags.pin_animation = 0;
     animation->step = speed;
     set_anim_script_frame(
-        animation, (AniData*)mkc_animations[animation_index], flags, frame);
+        animation, mkc_animations[animation_index], flags, frame);
     g_active_piece->object->pos.value.x = x;
     g_active_piece->object->pos.value.y = y;
     g_active_piece->object->pos.value.z = z;
@@ -11147,7 +11147,7 @@ void mk_chess_set_piece_type_as(int type, int restoring) {
         g_active_piece_being_defined->side, type,
         &g_board_game_controller.piece_libraries[g_active_piece_being_defined->library_index]);
     g_active_piece_being_defined->type = type;
-    mk_chess_set_normal_stance_script((AniScript*)mk_chess_fetch_piece_script(
+    mk_chess_set_normal_stance_script(mk_chess_fetch_piece_script(
         g_active_piece_being_defined, 0));
     if (g_board_game_controller.class_definitions[type].flags.spellcaster) {
         ChessPieceSpellData* spells = (ChessPieceSpellData*)get_mkpdata_generic(sizeof(*spells));
@@ -11169,7 +11169,7 @@ void mk_chess_set_piece_type_as(int type, int restoring) {
 
 #pragma auto_inline on
 
-void mk_chess_set_normal_stance_script(AniScript* script) {
+void mk_chess_set_normal_stance_script(unsigned int script) {
     if (g_active_piece_being_defined == 0 && g_active_piece == 0) {
         return;
     }
@@ -12032,7 +12032,7 @@ static void mk_chess_load_common_data(void)
     unload_section_slot(0x12005E);
     add_anim_section_async(0x12005E, &sec_chess_fast_anims, mkc_anims, 0, 1);
     wait_for_slot_load(0x12005E);
-    mkc_animations = (AniScript**)mkc_anims;
+    mkc_animations = mkc_anims;
     mk_chess_load_common_cursor(-1, 0x0A430000, 0);
     mk_chess_load_common_cursor(2, 0x0A430000, 0);
     mk_chess_load_common_cursor(0, 0x0A430012, 1);

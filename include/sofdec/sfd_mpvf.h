@@ -6,7 +6,23 @@
 #include "sofdec/sfd_transport.h"
 
 typedef struct SfdVideoFrameState SfdVideoFrameState;
-typedef struct SfdMpvPictureUserData SfdMpvPictureUserData;
+
+typedef struct SfdMpvPictureUserData {
+    void* buffer;
+    int size;
+} SfdMpvPictureUserData;
+
+typedef struct SfdMpvPictureUserBuffers {
+    void* base;
+    int buffer_count;
+    int buffer_size;
+    SfdMpvPictureUserData entries[17];
+} SfdMpvPictureUserBuffers;
+
+typedef struct SfdMpvAuxWork {
+    SfdMpvPictureUserBuffers picture_buffers;
+    long long picture_pts;
+} SfdMpvAuxWork;
 
 typedef struct SfdMpvParameters {
     s32 chroma_width;
@@ -69,11 +85,12 @@ typedef struct SfdMpvFrameWork {
     int frame_count;
     int reserved_17C; /* 8-byte alignment for frames at +0x180. */
     SfdMpvFrame frames[16];
+    SfdMpvAuxWork aux;
 } SfdMpvFrameWork;
 
 typedef char SfdMpvFrameSizeCheck[sizeof(SfdMpvFrame) == 0xE0 ? 1 : -1];
 typedef char SfdMpvFrameWorkSizeCheck[
-    sizeof(SfdMpvFrameWork) == 0xF80 ? 1 : -1];
+    sizeof(SfdMpvFrameWork) == 0x1020 ? 1 : -1];
 
 void SFD_SetMpvParaTbl(SfdMpvParameters* parameters,
                        void** reference_buffers,

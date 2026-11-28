@@ -465,7 +465,7 @@ struct GroundCollTable npc_ground_colls[3] = {
     {-1, {0.0f, 0.0f, 0.0f}, 0.0f},
 };
 extern struct GroundCollTable npc_punched_ground_colls[5];
-int npc_fast_anims[175];
+AniData* npc_fast_anims[175];
 static struct KonquestNpcShadows npc_shadows;
 extern struct KonquestAnimations konquest_animations;
 extern struct KonquestNpcStateDef g_event_tbl[8];

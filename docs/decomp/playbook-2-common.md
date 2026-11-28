@@ -5347,10 +5347,35 @@ stream, N copies more or fewer; pop-order solver says "moves a parameter" or
     two loads = 0.
   - Inline helper that reassigns its parameter, called with a variable = +1
     (`floor` ticks helper: the same copy the member spelling already has).
+  - Call argument = address of a static, top node = pointer arithmetic the
+    front end did not fold = +1 on every web live at that call setup. Codegen
+    puts the object address in a new vreg, keeps the displacement apart, net
+    displacement 0 -> `ADDI t,base,[sym]; MR rArg,t`; t merges into rArg, no
+    instruction. Unfolded = explicit cast between two constant offsets, also a
+    same-type cast: `(void**)(tbl + 2) - 2`, `(char*)(tbl + 2) - sizeof(tbl)`.
+    Folded, adds none: `tbl`, `&tbl[0]`, `(void*)tbl`, `tbl + 0`, `(char*)tbl
+    + 4 - 4`, member at offset 0, row 0, constant-propagated index. Net
+    displacement != 0 = one more addi. Register-based addresses (`p->member`)
+    make no temp. Retail spelling not recoverable: all forms same bytes
+    (`SFMPV_Destroy`: memcpy destination `sfmpv_rfb_adr_tbl`, handle 28 -> 29
+    = K, plus `work` declared before `decoder`).
   - Adds nothing: field read through a local, typed copy of the same type,
     global snapshot, two-return helper returning loads, call result into an
     inline argument. `void*` param typed view = +1 only on other webs live at
     entry.
+- IF Step A / numedge say +1 copy anywhere in a web's range but no catalogue
+  source fits (straight-line body, one inline or none) | REQUIRE scratch only:
+  wrap the function in `#pragma opt_propagation off`, hold ONE call argument
+  in a named local right before its call (`a = arg; f(a)`), one probe per
+  argument position, try both declaration orders | 0 differing words names
+  the argument retail kept in a temp; then spell that argument so codegen
+  makes the temp without the pragma (bullet above). IRO folds every
+  same-block local at level 4 (address constants always; comma expressions
+  and reassigned inline parameters too), so spelling sweeps with locals
+  cannot contain this copy. A local initialised in another flow node
+  survives, but its addi lands in that node (`SFMPV_Destroy`: probes on the
+  memcpy destinations = 0 words, sources = 2 scheduling rows, others
+  neutral).
 - IF Step A finds no N and minus alone fails, but why.py REQUIRED wants a
   long-lived saved web to pop before a BE/SR vreg and lists a decl move |
   REQUIRE an existing coalesced copy live across that web (phantom report

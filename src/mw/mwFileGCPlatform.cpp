@@ -428,7 +428,7 @@ typedef void (*mwFileDeviceErrorCallback)(mwFileErrorState, mwFileError, const c
 class mwFileDevice {
 public:
     mwFileDevice() {}
-    virtual ~mwFileDevice();
+    virtual ~mwFileDevice() = 0;
     virtual void setErrorCallback(mwFileDeviceErrorCallback, void*) = 0;
     virtual void reportError(mwFileError, mwFileCommand*) = 0;
     virtual void revokeError(mwFileCommand*) = 0;

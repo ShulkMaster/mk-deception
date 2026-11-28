@@ -23,16 +23,17 @@ void load_art_section_language(int handle, MkFileInfo* info);
 void load_art_section(int handle, MkFileInfo* info);
 void load_art_section_async_language(int handle, MkFileInfo* info);
 void add_anim_section_by_name_async_pal(int handle, const char* name,
-                                        int* palette_table, int allow_duplicate,
-                                        int clear_palette);
+                                        AniData** palette_table,
+                                        int allow_duplicate, int clear_palette);
 void add_anim_section_async_pal(int handle, MkFileInfo* info,
-                                int* palette_table, int allow_duplicate,
+                                AniData** palette_table, int allow_duplicate,
                                 int clear_palette);
 void add_anim_section_by_name_async(int handle, const char* name,
-                                    int* palette_table, int allow_duplicate,
-                                    int clear_palette);
-int add_anim_section_async(int handle, MkFileInfo* info, int* palette_table,
-                           int allow_duplicate, int clear_palette);
+                                    AniData** palette_table,
+                                    int allow_duplicate, int clear_palette);
+int add_anim_section_async(int handle, MkFileInfo* info,
+                           AniData** palette_table, int allow_duplicate,
+                           int clear_palette);
 #ifdef __cplusplus
 extern "C"
 #endif

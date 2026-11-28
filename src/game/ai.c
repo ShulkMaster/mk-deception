@@ -706,7 +706,8 @@ static float dk_screen_taunt(void) {
     set_my_state(0x600);
     enable_all_my_blocking();
     if (!is_my_chest_to_screen()) {
-        blend_to_ani(plyr_pdata->turn_to_screen_animation, 3, 0.2f);
+        blend_to_ani(
+            plyr_pdata->animation_data[PLYR_ANI_TURN_TO_SCREEN], 3, 0.2f);
         set_ani_speed(2.0f);
         frames = 30;
         while (--frames != 0) {
@@ -721,7 +722,7 @@ static float dk_screen_taunt(void) {
     } else {
         snd_req(0x1B5);
     }
-    blend_to_ani(plyr_pdata->screen_taunt_animation, 3, 0.1f);
+    blend_to_ani(plyr_pdata->animation_data[PLYR_ANI_SCREEN_TAUNT], 3, 0.1f);
     set_ani_speed(1.0f);
     ani_to_blend_frame(20.0f);
     set_my_state(0);
@@ -800,10 +801,10 @@ float big_boss_taunt_cam_cut(void) {
     set_root_and_obj_movement_weights(plyr_anim_pdata, 0.0f, 1.0f);
     if (is_my_chest_to_screen() == 0) {
         blend_to_ani(
-            plyr_pdata->big_boss_taunt_animation, 0xB, 0.1f);
+            plyr_pdata->animation_data[PLYR_ANI_BIG_BOSS_TAUNT], 0xB, 0.1f);
     } else {
         blend_to_ani(
-            plyr_pdata->big_boss_taunt_animation, 3, 0.1f);
+            plyr_pdata->animation_data[PLYR_ANI_BIG_BOSS_TAUNT], 3, 0.1f);
     }
 
     ani_to_frame_x(15.0f);

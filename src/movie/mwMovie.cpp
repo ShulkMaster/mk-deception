@@ -731,5 +731,6 @@ void MOVPRINT(const char* format, ...)
 
     va_start(arguments, format);
     vsprintf(PrintBuff, format, arguments);
+    va_end(arguments);
     mwMovLog(PrintBuff);
 }

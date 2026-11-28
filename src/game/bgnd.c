@@ -2185,7 +2185,7 @@ void load_bgnd_style(int player, const char* script_name, void* script_args) {
                 moveset->definition->animation_section_name);
             add_anim_section_async_pal(
                 0x2001E, animation_section,
-                (int*)global_movesets[player + 6U].animation_data,
+                global_movesets[player + 6U].animation_data,
                 0, 1);
             wait_for_slot_load(0x2001E);
             load_bgnd_fstyle_sign(player);
@@ -3960,8 +3960,8 @@ void bgnd_rotate_xz_about_orgin_active_sobj(float angle) {
     g_active_sobj->ang.y = angle;
     update_mksobj(g_active_sobj);
 }
-/* TODO: [near miss] 99.60674%; item_id one interference short (r28, retail r31). PS2 split into stripped
- * bgnd_set_object_visual_position + bgnd_make_object_available_pickupable keeps it (98.82%); find the missing edge. */
+/* TODO: [near miss] 99.60674%; item_id is one coalesced copy short of K (deg 28; r28, retail r31). Retail shape is
+ * set_object_visual_position(get_item(id), &pos, 0) + available_pickupable(id) (MAP sizes exact) with the same gap. */
 void bgnd_make_displayed_item_pickupable_at_active_sobj_pos(int item_id) {
     BgndDisplayedItem* item;
     MkPtr** displayed_list;

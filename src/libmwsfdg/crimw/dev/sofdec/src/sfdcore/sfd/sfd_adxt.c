@@ -104,7 +104,7 @@ static SfdAdxtParameters sfadxt_para;
 
 static inline SfdAdxtWork* sfadxt_GetWorkStorage(SfdHandle* handle)
 {
-    return (SfdAdxtWork*)(handle->unknown_3320 + 0xA0);
+    return (SfdAdxtWork*)handle->unknown_33C0;
 }
 
 static inline SfdAdxtSeekInfo* sfadxt_GetHd(SfdHandle* handle)

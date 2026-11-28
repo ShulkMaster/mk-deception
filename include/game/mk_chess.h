@@ -20,7 +20,6 @@ float p_board_switch_2(void);
 #define MK_CHESS_CURSOR_COUNT 3
 
 typedef void (*ChessPieceEventScript)(void);
-typedef struct AniScript AniScript;
 typedef struct MkObj MkObj;
 typedef struct ScreenObj ScreenObj;
 struct CameraObj;
@@ -154,9 +153,9 @@ typedef struct ChessPiece {
     unsigned char cell_y;
     char pad2B;
     ChessPieceRuntime runtime;
-    AniScript* normal_stance_script;
-    AniScript* initial_stance_script;
-    AniScript* requested_script;
+    unsigned int normal_stance_script;
+    unsigned int initial_stance_script;
+    unsigned int requested_script;
     struct AnimPdata* animation;
     union { int proc_state; struct MkProc* proc; };
     int field_64;
@@ -460,7 +459,7 @@ typedef struct ChessBoardGameController {
         ChessBattlePieceRow* battle_piece_rows;
         struct ChessLibraryEntry* piece_libraries;
     };
-    AniScript** piece_art_rows;
+    unsigned int* piece_art_rows;
 } ChessBoardGameController;
 
 typedef struct ChessManagerInfo {
@@ -587,7 +586,7 @@ void mk_chess_set_piece_event_script(unsigned int event,
 void mk_chess_add_movement_skill(int move_type, unsigned int limit_a,
                                  unsigned int limit_b, int flags);
 void mk_chess_define_class_initial_power(float power);
-void mk_chess_set_normal_stance_script(AniScript* script);
+void mk_chess_set_normal_stance_script(unsigned int script);
 void mk_chess_spell_has_completed_but_wait_for_fight(void);
 void mk_chess_spell_has_completed(void);
 void mk_chess_spell_rescue_current_target(void);

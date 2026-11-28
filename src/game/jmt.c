@@ -339,7 +339,7 @@ void kabal_collision_control_victim(int falldown) {
 static float kabal_collide_victim_falldown(void) {
     MkVtableMkproc* proc_vtbl;
 
-    blend_to_ani(his_pdata->screen_taunt_animation, 3, 0.2f);
+    blend_to_ani(his_pdata->animation_data[PLYR_ANI_SCREEN_TAUNT], 3, 0.2f);
     ani_to_frame_x(6.0f);
     slow_ani_x(0.8f, 12.0f);
     stop_me();
@@ -365,7 +365,7 @@ static float kabal_collide_victim(void) {
     face_opponent_now();
     init_air_move();
     opponent = his_pdata;
-    blend_to_ani(opponent->esp1_reaction_animation, 3, 0.1f);
+    blend_to_ani(opponent->animation_data[PLYR_ANI_ESP1_REACTION], 3, 0.1f);
     plyr_anim_pdata->step = 2.0f;
     force_away(0.11f, 15, 0.975f, 6);
     ani_to_frame_x(15.0f);
@@ -383,7 +383,7 @@ static float kabal_collide_victim(void) {
         ticks++;
     } while (ticks < 50);
 
-    blend_to_ani(his_pdata->screen_taunt_animation, 3, 0.2f);
+    blend_to_ani(his_pdata->animation_data[PLYR_ANI_SCREEN_TAUNT], 3, 0.2f);
     ani_to_frame_x(20.0f);
     blend_to_ani(shared_ani.kabal_falldown, 3, 0.1f);
     ani_to_blend_frame(10.0f);

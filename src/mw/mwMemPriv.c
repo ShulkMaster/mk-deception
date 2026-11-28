@@ -65,14 +65,14 @@ int privGetAlignFromMwMemFlags(u32 flags) {
 
 void* privGetBlockFromUsedHdr(MwMemUsedHeader* header) {
     u8* block;
-    u32 alignment;
+    uptr alignment;
     MwMemBlockFlags flags;
 
     block = (u8*)(header + 1);
     flags.value = header->flags;
     alignment = flags.bits.alignment;
     alignment = (1 << alignment) - 1;
-    block = (u8*)(((u32)block + alignment) & ~alignment);
+    block = (u8*)(((uptr)block + alignment) & ~alignment);
     return block;
 }
 

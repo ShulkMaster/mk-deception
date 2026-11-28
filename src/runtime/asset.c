@@ -145,9 +145,9 @@ void annihilate_art_section_data(SecSlotFileEntry* entry) {
 void process_anim_section_data(SecSlotFileEntry* entry) {
     AnimScript* data;
     SecArtMember* palette_members;
-    int* palette;
+    AniData** palette;
     int i;
-    int* palette_table = entry->palette_table;
+    AniData** palette_table = entry->palette_table;
     SecFileHeader* sec = (SecFileHeader*)entry->buffer;
     if (sec->magic == SEC_MAGIC) {
         entry->members = sec_file_members(sec);
@@ -165,7 +165,7 @@ void process_anim_section_data(SecSlotFileEntry* entry) {
             while (palette_index < (int)sec->member_count) {
                 data = palette_members[palette_index].data_or_texture;
                 if (data != NULL) data->palette_index = palette_index;
-                *palette = (int)data;
+                *palette = data;
                 palette++;
                 palette_index++;
             }
