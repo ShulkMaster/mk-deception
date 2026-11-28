@@ -124,8 +124,8 @@ static inline int section_uses_pal_animation(void) {
 }
 
 void add_anim_section_by_name_async_pal(int handle, const char* name,
-                                        int* palette_table, int allow_duplicate,
-                                        int clear_palette) {
+                                        AniData** palette_table,
+                                        int allow_duplicate, int clear_palette) {
     MkFileInfo* info;
     get_sec_slot_from_handle(handle);
     info = find_section_by_name(name);
@@ -149,7 +149,7 @@ void add_anim_section_by_name_async_pal(int handle, const char* name,
 }
 
 void add_anim_section_async_pal(int handle, MkFileInfo* info,
-                                int* palette_table, int allow_duplicate,
+                                AniData** palette_table, int allow_duplicate,
                                 int clear_palette) {
     if (section_uses_pal_animation() != 0) {
         MkFileInfo* pal_info = 0;
@@ -166,8 +166,8 @@ void add_anim_section_async_pal(int handle, MkFileInfo* info,
 }
 
 void add_anim_section_by_name_async(int handle, const char* name,
-                                    int* palette_table, int allow_duplicate,
-                                    int clear_palette) {
+                                    AniData** palette_table,
+                                    int allow_duplicate, int clear_palette) {
     MkFileInfo* info;
     get_sec_slot_from_handle(handle);
     info = find_section_by_name(name);
@@ -177,8 +177,9 @@ void add_anim_section_by_name_async(int handle, const char* name,
     }
 }
 
-int add_anim_section_async(int handle, MkFileInfo* info, int* palette_table,
-                           int allow_duplicate, int clear_palette) {
+int add_anim_section_async(int handle, MkFileInfo* info,
+                           AniData** palette_table, int allow_duplicate,
+                           int clear_palette) {
     int existing;
     SecSlotFileEntry* file;
     int file_index;
@@ -288,7 +289,7 @@ static void release_slot_file_data(SecSlotFileEntry* file) {
             annihilate_art_section_data(file);
         } else if ((type == SEC_FILE_TYPE_ANIM) &
                    file->flag_bits.clear_palette) {
-            int* palette = file->palette_table;
+            AniData** palette = file->palette_table;
             int index;
             for (index = 0; index < file->member_count; index++) {
                 *palette = 0;

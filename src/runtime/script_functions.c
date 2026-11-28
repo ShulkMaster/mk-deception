@@ -799,12 +799,12 @@ void obj_setup_for_animation(MkObj* object, const int* tags, MkFlippedBoneMap* f
 void trial_add_required_attack(unsigned char attack, unsigned char count,
                                int flags);
 unsigned short randu0(unsigned short limit);
-extern void** bgnd_animation_table;
-extern void* pz_shared_ani[];
-extern void* npc_fast_anims[];
-extern void* konq_nis_anims[];
-extern void* konquest_animations[];
-extern void* shared_ani[];
+extern AniData** bgnd_animation_table;
+extern AniData* pz_shared_ani[];
+extern AniData* npc_fast_anims[];
+extern AniData* konq_nis_anims[];
+extern AniData* konquest_animations[];
+extern AniData* shared_ani[];
 void pz_fighter_attack(AniData* animation, PuzzleAttackParameters* attack, int reaction);
 void attack_opponent_with(
     AniData* animation, struct MovesAttackInfo* attack, int reaction);
@@ -2579,7 +2579,7 @@ static float j_call_player_script_function(void) {
 }
 
 void* get_animation(int animation_id) {
-    void** animations;
+    AniData** animations;
 
     if ((unsigned int)animation_id + 0x60000U == 0x4BFA) {
         return 0;
@@ -2603,19 +2603,19 @@ void* get_animation(int animation_id) {
         animations = konquest_animations;
         animation_id -= 700;
     } else if (animation_id >= 600) {
-        animations = (void**)&his_pdata->reaction_animation;
+        animations = &his_pdata->animation_data[PLYR_ANI_REACTION];
         animation_id -= 600;
     } else if (animation_id >= 500) {
-        animations = (void**)his_pdata->fighter_definition->alternate_animations;
+        animations = his_pdata->fighter_definition->alternate_animations;
         animation_id -= 500;
     } else if (animation_id >= 400) {
-        animations = (void**)plyr_pdata->animation_data;
+        animations = plyr_pdata->animation_data;
         animation_id -= 400;
     } else if (animation_id >= 100) {
         animations = shared_ani;
         animation_id -= 100;
     } else {
-        animations = (void**)plyr_pdata->fighter_definition->primary_animations;
+        animations = plyr_pdata->fighter_definition->primary_animations;
     }
 
     return animations[animation_id];

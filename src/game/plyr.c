@@ -1820,7 +1820,7 @@ static void load_player_anim_files(PlyrPdata* pdata) {
     section = find_section_by_name(section_name);
     if (section != 0 && section->name != 0) {
         add_anim_section_async(
-            slot, section, (int*)pdata->animation_data, 0, 0);
+            slot, section, pdata->animation_data, 0, 0);
     }
     if (mode_of_play == 6) {
         PlyrWeaponStyle* style = pdata->weapon_styles[0];
@@ -1828,7 +1828,7 @@ static void load_player_anim_files(PlyrPdata* pdata) {
         section = find_section_by_name(
             pdata->runtime_data->chess_animation_section);
         add_anim_section_async(
-            slot, section, (void*)style->animation_data, 0, 0);
+            slot, section, style->animation_data, 0, 0);
     } else {
         for (index = 0; index < 3; index++) {
             PlyrWeaponStyle* style = pdata->weapon_styles[index];
@@ -1840,7 +1840,7 @@ static void load_player_anim_files(PlyrPdata* pdata) {
                     style->definition->animation_header;
                 if (section != 0) {
                     add_anim_section_async(
-                        slot, section, (void*)style->animation_data, 1, 0);
+                        slot, section, style->animation_data, 1, 0);
                 }
             }
         }
