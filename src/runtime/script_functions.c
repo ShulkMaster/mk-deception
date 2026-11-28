@@ -6671,7 +6671,7 @@ static void _mk_chess_set_normal_stance_script(void) {
     struct ScriptRawArgs* args;
 
     args = (struct ScriptRawArgs*)current_args;
-    mk_chess_set_normal_stance_script(args->slots[0].pointer);
+    mk_chess_set_normal_stance_script(args->slots[0].u);
 }
 
 static void _bgnd_kill_fx(void) {

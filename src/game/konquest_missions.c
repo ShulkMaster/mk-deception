@@ -328,7 +328,6 @@ void plyr_weapon_hide(
 void plyr_weapon_show(
     PlyrPdata* player, int show_aux, PlyrMirrorSlots* slots);
 void end_music(void);
-MkProc* load_hero_model(AnimScript* animation);
 AniTextureControl* konquest_create_monk_face_ani_texture(MkObj* object);
 static void trial_load_monk(void);
 static void increment_required_moves_progress(

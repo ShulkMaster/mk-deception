@@ -778,7 +778,7 @@ static inline unsigned int mk_chess_fetch_piece_script(ChessPiece* piece, int ev
         return g_board_game_controller.class_definitions[piece->type].event_script_words[1];
     if (g_board_game_controller.class_definitions[piece->type].event_script_words[event] != 0xABABAB00)
         return g_board_game_controller.class_definitions[piece->type].event_script_words[event];
-    return (unsigned int)g_board_game_controller.piece_art_rows[event];
+    return g_board_game_controller.piece_art_rows[event];
 }
 
 static int mk_chess_handle_attack_request(ChessPiece* piece, const unsigned char* attack, unsigned int* distance);
@@ -956,7 +956,7 @@ static inline void mk_chess_start_active_piece_script(void) {
     g_active_piece->flags.snap_into_stance = 1;
     cmdscript_setup_execution(
         g_board_game_controller.command_script,
-        (unsigned int)g_active_piece->normal_stance_script);
+        g_active_piece->normal_stance_script);
     cmdscript_execute(g_board_game_controller.command_script);
     g_active_piece->flags.unknown_bit4 = 1;
 }
@@ -8638,7 +8638,7 @@ static float mk_chess_piece_proc_force_dead(void) {
 
 
 static float mk_chess_piece_handle_event(void) {
-    AniScript* requested;
+    unsigned int requested;
 
     g_active_piece->requested_script = 0;
     cmdscript_setup_execution(
@@ -8650,7 +8650,7 @@ static float mk_chess_piece_handle_event(void) {
     if (requested != 0) {
         g_active_piece->requested_script = 0;
         cmdscript_setup_execution(
-            g_board_game_controller.command_script, (unsigned int)requested);
+            g_board_game_controller.command_script, requested);
         cmdscript_execute(g_board_game_controller.command_script);
     }
     g_active_piece->flags.unknown_bit4 = 1;
@@ -11147,7 +11147,7 @@ void mk_chess_set_piece_type_as(int type, int restoring) {
         g_active_piece_being_defined->side, type,
         &g_board_game_controller.piece_libraries[g_active_piece_being_defined->library_index]);
     g_active_piece_being_defined->type = type;
-    mk_chess_set_normal_stance_script((AniScript*)mk_chess_fetch_piece_script(
+    mk_chess_set_normal_stance_script(mk_chess_fetch_piece_script(
         g_active_piece_being_defined, 0));
     if (g_board_game_controller.class_definitions[type].flags.spellcaster) {
         ChessPieceSpellData* spells = (ChessPieceSpellData*)get_mkpdata_generic(sizeof(*spells));
@@ -11169,7 +11169,7 @@ void mk_chess_set_piece_type_as(int type, int restoring) {
 
 #pragma auto_inline on
 
-void mk_chess_set_normal_stance_script(AniScript* script) {
+void mk_chess_set_normal_stance_script(unsigned int script) {
     if (g_active_piece_being_defined == 0 && g_active_piece == 0) {
         return;
     }

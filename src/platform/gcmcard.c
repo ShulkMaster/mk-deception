@@ -462,12 +462,12 @@ int format_card_and_create_mkda_file(int device) {
     return result;
 }
 
-static inline int mem_card_mount(int device) {
+static inline int mem_card_mount(int device, int slot, int check) {
     unsigned char* work;
     CARDCallback detach;
     s32 rc;
 
-    if (device < 0 || device >= 2)
+    if (device < 0 || device >= 2 || slot < 0 || slot >= 1)
         return -99;
     if (device == 0) {
         work = mc_workArea_0;
@@ -479,7 +479,7 @@ static inline int mem_card_mount(int device) {
     do {
         rc = CARDMount(device, work, detach);
     } while (rc == -1);
-    if (rc == 0 || rc == -6) {
+    if (check && (rc == 0 || rc == -6)) {
         do {
             rc = CARDCheck(device);
         } while (rc == -1);
@@ -614,7 +614,7 @@ int gc_format_procedure(int device) {
             goto fail;
         }
 
-        rc = mem_card_mount(chan);
+        rc = mem_card_mount(chan, slot, 1);
 
         if (rc != 0 && (unsigned int)(rc + 0x34) > 1) {
             goto fail;
@@ -652,7 +652,7 @@ int gc_delete_file(int device, const char* fileName) {
     }
 
     chan = device;
-    mapped = mem_card_mount(chan);
+    mapped = mem_card_mount(chan, 0, 1);
     if (mapped == 0) {
         do {
             rc = CARDDelete(chan, fileName);
@@ -671,10 +671,10 @@ int gc_delete_file(int device, const char* fileName) {
     return 0;
 }
 
-static inline int mem_card_open(int device, const char* fileName, CARDFileInfo* fileInfo) {
+static inline int mem_card_open(int device, int slot, const char* fileName, CARDFileInfo* fileInfo) {
     s32 rc;
 
-    if (device < 0 || device >= 2) {
+    if (device < 0 || device >= 2 || slot < 0 || slot >= 1) {
         return -99;
     }
     do {
@@ -698,6 +698,14 @@ static inline unsigned int get_gc_offset(unsigned int offset) {
         block = (offset - 0x28B8U) / 0x1F54U + 2;
     }
     return block;
+}
+
+static inline int mem_card_seek(CARDFileInfo* fileInfo, unsigned int offset, int mode) {
+    if (mode != 0) {
+        return -99;
+    }
+    gc_seek_position = get_gc_offset(offset);
+    return 0;
 }
 
 static inline int calc_data_checksum(unsigned char* buffer, unsigned int length) {
@@ -731,9 +739,8 @@ static inline int mem_card_close(CARDFileInfo* fileInfo) {
     }
 }
 
-/* TODO: [near miss] 99.76%; offset/checksumFailOut and fileName/chan-CSE saved homes swapped:
- * simplify stalls pick fileName then offset; model needs one more coalesced copy live across
- * checksumFailOut and the chan CSE temp after offset dies (none found). */
+/* TODO: [near miss] 99.76%; two saved-home swaps; one more coalesced copy in the checksum window (after size's
+ * last use, before *checksumFailOut = 1) fixes all 20 rows; no shared-helper or call-site spelling found. */
 int load_from_memcard2(const int device, int modeFlag, unsigned int offset, const char* unusedStr,
                        const char* fileName, void* buffer, int size, const char* unusedCardName,
                        int unusedNameLen, unsigned int* freeBlocks, int* freeBytes,
@@ -775,7 +782,7 @@ int load_from_memcard2(const int device, int modeFlag, unsigned int offset, cons
         goto done;
     }
 
-    status = mem_card_mount(chan);
+    status = mem_card_mount(chan, 0, 1);
     if (status != 0) {
         switch (status) {
         case -10: result = 1; goto done;
@@ -803,7 +810,7 @@ int load_from_memcard2(const int device, int modeFlag, unsigned int offset, cons
     }
     *freeBlocks = (*freeBlocks + 0x1FFF) >> 13;
 
-    status = mem_card_open(chan, fileName, &fileInfo);
+    status = mem_card_open(chan, 0, fileName, &fileInfo);
     if (status != 0) {
         switch (status) {
         case -2: result = 7; break;
@@ -818,7 +825,7 @@ int load_from_memcard2(const int device, int modeFlag, unsigned int offset, cons
         goto unmount_file;
     }
 
-    gc_seek_position = get_gc_offset(offset);
+    mem_card_seek(&fileInfo, offset, 0);
     rc = mem_card_read(&fileInfo, buffer, size);
     if (rc != 0) {
         switch (rc) {
@@ -960,8 +967,8 @@ int save_to_memcard2(const int device, int modeFlag, unsigned int offset, int cr
         goto done;
     }
 
-    gc_seek_position = get_gc_offset(offset);
-    status = mem_card_mount(chan);
+    mem_card_seek(&fileInfo, offset, 0);
+    status = mem_card_mount(chan, 0, 1);
     if (status != 0) {
         switch (status) {
         case -10: result = 1; goto done;
@@ -1036,7 +1043,7 @@ int save_to_memcard2(const int device, int modeFlag, unsigned int offset, int cr
             result = 4;
             goto unmount_file;
         }
-        status = mem_card_open(chan, fileName, &fileInfo);
+        status = mem_card_open(chan, 0, fileName, &fileInfo);
         if (status != 0) {
             switch (status) {
             case -2: result = 7; break;
@@ -1179,43 +1186,6 @@ void gc_mem_card_status_changes_for_one_device(int device) {
     }
 }
 
-static inline int gc_mount_for_serial(int device) {
-    unsigned char* workArea;
-    CARDCallback detach;
-    s32 rc;
-
-    if (device < 0 || device >= 2) {
-        return -99;
-    }
-    if (device == 0) {
-        workArea = mc_workArea_0;
-        detach = detached_slot_a;
-    } else {
-        workArea = mc_workArea_1;
-        detach = detached_slot_b;
-    }
-    do {
-        rc = CARDMount(device, workArea, detach);
-    } while (rc == CARD_RESULT_BUSY);
-    switch (rc) {
-    case CARD_RESULT_READY:
-        return 0;
-    case CARD_RESULT_NOCARD:
-        return -10;
-    case CARD_RESULT_WRONGDEVICE:
-        return -0x32;
-    case CARD_RESULT_BROKEN:
-        return -0x33;
-    case CARD_RESULT_ENCODING:
-        return -0x34;
-    case CARD_RESULT_BUSY:
-    case CARD_RESULT_IOERROR:
-    case CARD_RESULT_FATAL_ERROR:
-    default:
-        return -99;
-    }
-}
-
 static int gc_get_memcard_serial_number(int device, u64* out) {
     s32 serialRc;
     u64 serial;
@@ -1228,7 +1198,7 @@ static int gc_get_memcard_serial_number(int device, u64* out) {
     *out = 0;
 
     if (device > 0 || device < 2) {
-        mapped = gc_mount_for_serial(device);
+        mapped = mem_card_mount(device, 0, 0);
 
         switch (mapped) {
         case 0:
@@ -1276,11 +1246,7 @@ static int gc_get_memcard_serial_number(int device, u64* out) {
                 *out = 0;
                 break;
             }
-            if (device >= 0 && device < 2) {
-                do {
-                    serialRc = CARDUnmount(device);
-                } while (serialRc == CARD_RESULT_BUSY);
-            }
+            mem_card_unmount(device, 0);
         }
     }
     return result;

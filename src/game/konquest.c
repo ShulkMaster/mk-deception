@@ -1385,7 +1385,6 @@ static void hide_tile(KonquestTileRecord* tile);
 static void konquest_update_true_clipped_tiles(void);
 MkObj* get_pickup_object(void);
 void set_monk_position(float x, float y, float z, float angle);
-MkProc* load_hero_model(AniData* animation_script);
 static float p_konquest_open_door(void);
 static void remove_collisions_from_tile_and_tile_objects(
     KonquestTileRecord* tile);
