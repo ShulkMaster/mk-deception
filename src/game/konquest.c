@@ -1091,9 +1091,9 @@ extern struct KonquestPuiVtable vtbl_konquest_pui;
 static struct KonquestSobjVtable vtbl_konquest_sobj_struct;
 static struct KonquestObjectVtable vtbl_konquest_obj;
 extern struct KonquestDayOfWeek days_of_week[7];
-int konquest_animations[0x24];
+AniData* konquest_animations[0x24];
 struct KonquestSavedState konquest_save_data;
-int konq_nis_anims[0x14];
+AniData* konq_nis_anims[0x14];
 static PlyrPdata pdata_monk;
 
 static int konquest_save_on_exit = 1;
@@ -1385,7 +1385,7 @@ static void hide_tile(KonquestTileRecord* tile);
 static void konquest_update_true_clipped_tiles(void);
 MkObj* get_pickup_object(void);
 void set_monk_position(float x, float y, float z, float angle);
-MkProc* load_hero_model(int animation_script);
+MkProc* load_hero_model(AniData* animation_script);
 static float p_konquest_open_door(void);
 static void remove_collisions_from_tile_and_tile_objects(
     KonquestTileRecord* tile);
@@ -6615,11 +6615,11 @@ void turn_to_face_exterior_door(void) {
         if (turn_direction != 0) {
             transition_to_anim_script_frame(
                 konquest_pdata->hero_anim,
-                (AnimScript*)konquest_animations[30], 0, 0.05f, 0.0f);
+                konquest_animations[30], 0, 0.05f, 0.0f);
         } else {
             transition_to_anim_script_frame(
                 konquest_pdata->hero_anim,
-                (AnimScript*)konquest_animations[29], 0, 0.05f, 0.0f);
+                konquest_animations[29], 0, 0.05f, 0.0f);
         }
     }
 
@@ -7523,7 +7523,7 @@ static float p_load_hero_art_section(void) {
     return -1.0f;
 }
 
-MkProc* load_hero_model(int animation_script) {
+MkProc* load_hero_model(AniData* animation_script) {
     int slot;
     unsigned char hero_age;
     MkObj* hero;
@@ -7572,7 +7572,7 @@ MkProc* load_hero_model(int animation_script) {
         animation->obj_instance = hero->hdr.instance;
         set_root_and_obj_movement_weights(animation, 0.0f, 1.0f);
         animation->step = 1.0f;
-        set_anim_script(animation, (AniData*)animation_script, 0);
+        set_anim_script(animation, animation_script, 0);
     }
     insert_fgnd_mkobj(hero);
     insert_ground_me_mkobj(hero);
@@ -7790,20 +7790,20 @@ void set_monk_position(float x, float y, float z, float angle) {
 }
 
 inline void init_monk_state_anim_data(void) {
-    monk_state_data[0].animation = (AniData*)konquest_animations[0];
-    monk_state_data[1].animation = (AniData*)konquest_animations[1];
-    monk_state_data[2].animation = (AniData*)konquest_animations[2];
-    monk_state_data[3].animation = (AniData*)konquest_animations[4];
-    monk_state_data[4].animation = (AniData*)konquest_animations[5];
-    monk_state_data[5].animation = (AniData*)konquest_animations[6];
-    monk_state_data[6].animation = (AniData*)konquest_animations[5];
-    monk_state_data[7].animation = (AniData*)konquest_animations[6];
-    monk_state_data[8].animation = (AniData*)konquest_animations[7];
-    monk_state_data[9].animation = (AniData*)konquest_animations[8];
-    monk_state_data[10].animation = (AniData*)konquest_animations[9];
-    monk_state_data[11].animation = (AniData*)konquest_animations[10];
-    monk_state_data[12].animation = (AniData*)konquest_animations[11];
-    monk_state_data[13].animation = (AniData*)konquest_animations[12];
+    monk_state_data[0].animation = konquest_animations[0];
+    monk_state_data[1].animation = konquest_animations[1];
+    monk_state_data[2].animation = konquest_animations[2];
+    monk_state_data[3].animation = konquest_animations[4];
+    monk_state_data[4].animation = konquest_animations[5];
+    monk_state_data[5].animation = konquest_animations[6];
+    monk_state_data[6].animation = konquest_animations[5];
+    monk_state_data[7].animation = konquest_animations[6];
+    monk_state_data[8].animation = konquest_animations[7];
+    monk_state_data[9].animation = konquest_animations[8];
+    monk_state_data[10].animation = konquest_animations[9];
+    monk_state_data[11].animation = konquest_animations[10];
+    monk_state_data[12].animation = konquest_animations[11];
+    monk_state_data[13].animation = konquest_animations[12];
 }
 
 static float p_control_konquest_monk(void) {
@@ -8394,7 +8394,7 @@ static float p_monk_unconscious(void) {
 
     hero->flags.force_anim_speed = 0;
     transition_to_anim_script(
-        konquest_pdata->hero_anim, (AniData*)konquest_animations[13], 3,
+        konquest_pdata->hero_anim, konquest_animations[13], 3,
         0.05f);
     _mkproc_sleep_ticks = 1.0f;
     aproc->vtbl->sleep();
@@ -15303,7 +15303,7 @@ static float p_hero_teleport(void) {
 
     run_konquest_teleport_script("hero_do_teleport_start_effect");
     transition_to_anim_script(
-        konquest_pdata->hero_anim, (AniData*)konquest_animations[31], 3, 0.1f);
+        konquest_pdata->hero_anim, konquest_animations[31], 3, 0.1f);
     konquest_pdata->hero_anim->step = 0.75f;
     obj_set_all_sobjs_priority(hero, 0x13);
     while (konquest_pdata->hero_anim->frame <
@@ -15379,8 +15379,8 @@ static float p_hero_teleport(void) {
     hero->pos.value.z = pdata->target.z;
     run_konquest_teleport_script("hero_do_teleport_end_effect");
     transition_to_anim_script_frame(
-        konquest_pdata->hero_anim, (AnimScript*)konquest_animations[31], 3,
-        1.0f, ((AnimScript*)konquest_animations[31])->frame_count);
+        konquest_pdata->hero_anim, konquest_animations[31], 3,
+        1.0f, konquest_animations[31]->frame_count);
     konquest_pdata->hero_anim->step = -0.25f;
     while (konquest_pdata->hero_anim->frame > 0.0f) {
         grounding->camera_target->alpha = (
@@ -15583,7 +15583,7 @@ static float p_hero_use_portal(void) {
     look_at_target(&position);
 
     set_anim_script(
-        konquest_pdata->hero_anim, (AniData*)konquest_animations[1], 0);
+        konquest_pdata->hero_anim, konquest_animations[1], 0);
     konquest_pdata->hero_anim->step = 0.75f;
 
     position.x = pdata->target_offset.x + record->field_14.x;
@@ -15601,7 +15601,7 @@ static float p_hero_use_portal(void) {
     pfxhandle_spawn_at_bid_next(effect, hero, 0);
     snd_req(0x1591);
     transition_to_anim_script(
-        konquest_pdata->hero_anim, (AniData*)konquest_animations[31], 3,
+        konquest_pdata->hero_anim, konquest_animations[31], 3,
         0.1f);
     konquest_pdata->hero_anim->step = 0.5f;
     obj_set_all_sobjs_priority(hero, 0x13);
@@ -15878,7 +15878,7 @@ static float p_hero_portal_in(void) {
         hero, grounding->camera_target->alpha);
     obj_set_all_sobjs_priority(hero, 0x10);
 
-    script = (AnimScript*)konquest_animations[31];
+    script = konquest_animations[31];
     set_anim_script_frame(
         konquest_pdata->hero_anim, script, 3, script->frame_count);
     konquest_pdata->hero_anim->step = -0.25f;
@@ -15897,7 +15897,7 @@ static float p_hero_portal_in(void) {
     }
     transition_to_anim_script(
         konquest_pdata->hero_anim,
-        (AniData*)konquest_animations[1], 0, 0.1f);
+        konquest_animations[1], 0, 0.1f);
     konquest_pdata->hero_anim->step = 0.75f;
     _mkproc_sleep_ticks = 60.0f;
     aproc->vtbl->sleep();

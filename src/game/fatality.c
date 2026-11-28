@@ -447,7 +447,7 @@ static inline void start_loading_fatality_anims(int secondary) {
         secondary ? definition->secondary_section : definition->primary_section);
     add_anim_section_async(
         fatality_anim_slot, section,
-        (int*)&fatality_state.player->animation_data[PLYR_ANI_FATALITY], 1, 0);
+        &fatality_state.player->animation_data[PLYR_ANI_FATALITY], 1, 0);
 }
 
 static inline int fatality_bind_next_emitter(
