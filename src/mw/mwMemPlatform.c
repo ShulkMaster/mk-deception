@@ -41,5 +41,6 @@ void MEMPRINT(const char* format, ...) {
 
     va_start(args, format);
     vsprintf(printBuff, format, args);
+    va_end(args);
     mwMemUserConfigPrintf(printBuff);
 }
