@@ -42,8 +42,8 @@ extern "C" {
 #endif
 
 void i_ARQCALLBACK_ReturnArqAndUserStreamBuffer(
-    u32 request_address);
-void i_ARQCALLBACK_ReturnArq(u32 request_address);
+    uptr request_address);
+void i_ARQCALLBACK_ReturnArq(uptr request_address);
 mslARQRequest* mslGetArqRequest(void);
 void mslArqRequest_Init(void);
 

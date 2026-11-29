@@ -22,20 +22,20 @@ AXVPB* __AXPopCallbackStack(void);
 void __AXRemoveFromStack(AXVPB* voice);
 
 void __AXAuxInit(void);
-void __AXGetAuxAInput(u32* address);
-void __AXGetAuxAInputDpl2(u32* address);
-void __AXGetAuxAOutput(u32* address);
-void __AXGetAuxAOutputDpl2R(u32* address);
-void __AXGetAuxAOutputDpl2Ls(u32* address);
-void __AXGetAuxAOutputDpl2Rs(u32* address);
-void __AXGetAuxBInput(u32* address);
-void __AXGetAuxBOutput(u32* address);
-void __AXGetAuxBForDPL2(u32* address);
-void __AXGetAuxBOutputDPL2(u32* address);
+void __AXGetAuxAInput(uptr* address);
+void __AXGetAuxAInputDpl2(uptr* address);
+void __AXGetAuxAOutput(uptr* address);
+void __AXGetAuxAOutputDpl2R(uptr* address);
+void __AXGetAuxAOutputDpl2Ls(uptr* address);
+void __AXGetAuxAOutputDpl2Rs(uptr* address);
+void __AXGetAuxBInput(uptr* address);
+void __AXGetAuxBOutput(uptr* address);
+void __AXGetAuxBForDPL2(uptr* address);
+void __AXGetAuxBOutputDPL2(uptr* address);
 void __AXProcessAux(void);
 
 u32 __AXGetCommandListCycles(void);
-u32 __AXGetCommandListAddress(void);
+uptr __AXGetCommandListAddress(void);
 void __AXNextFrame(void* sbuffer, void* buffer);
 void __AXClInit(void);
 
@@ -46,7 +46,7 @@ void __AXOutInit(u32 output_buffer_mode);
 
 AXPROFILE* __AXGetCurrentProfile(void);
 
-u32 __AXGetStudio(void);
+uptr __AXGetStudio(void);
 void __AXPrintStudio(void);
 void __AXSPBInit(void);
 void __AXDepopVoice(AXPB* pb);

@@ -6,7 +6,7 @@
 #define ATTRIBUTE_ALIGN(n) __attribute__((aligned(n)))
 #define ASSERTLINE(line, condition) ((void)0)
 #define ASSERTMSGLINE(line, condition, message) ((void)0)
-#define OS_BUS_CLOCK (*(unsigned long*)0x800000F8)
+#define OS_BUS_CLOCK (*(u32*)0x800000F8)
 
 static u32 __AXSrcCycles[5] = {
     0x00000DF8,

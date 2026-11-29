@@ -1,9 +1,9 @@
-#include "dolphin/ax.h"
+#include "dolphin/ax_internal.h"
 
 static AXPROFILE* __AXProfile;
-static unsigned long __AXMaxProfiles;
-static unsigned long __AXCurrentProfile;
-static unsigned long __AXProfileInitialized;
+static u32 __AXMaxProfiles;
+static u32 __AXCurrentProfile;
+static u32 __AXProfileInitialized;
 
 AXPROFILE* __AXGetCurrentProfile(void)
 {

@@ -23,13 +23,13 @@ struct _mslBank {
 };
 
 struct _GameCubeFileEntry {
-    u32 name;
+    uptr name;
     u32 primary_aram_offset;
     s32 aram_size;
     SPSoundTable* sound_table;
     unsigned char pad10[8];
     int has_secondary;
-    u32 secondary_name;
+    uptr secondary_name;
     u32 secondary_aram_offset;
     u32 unknown24;
     SPSoundTable* secondary_sound_table;
@@ -55,11 +55,11 @@ public:
         void* buffer, u32 offset, int size, int error,
         int final_chunk, void* callback_data);
     static void i_ARQCALLBACK_ArqComplete_ReturnBuffer(
-        u32 request_address);
+        uptr request_address);
     static void i_ARQCALLBACK_ArqComplete(
-        u32 request_address);
+        uptr request_address);
     static void i_ARQCALLBACK_ArqComplete_LastRead(
-        u32 request_address);
+        uptr request_address);
     static SBPlayable_Stream* GetObject(void);
     SBPlayable_Stream();
     virtual ~SBPlayable_Stream();

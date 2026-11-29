@@ -711,7 +711,7 @@ int SBPlayable_Stream::iPlayPrepped(void) {
 }
 
 void SBPlayable_Stream::i_ARQCALLBACK_ArqComplete(
-    u32 request_address) {
+    uptr request_address) {
     mslARQRequest* request = (mslARQRequest*)request_address;
     SBPlayable_Stream* stream =
         (SBPlayable_Stream*)request->callback_data;
@@ -721,7 +721,7 @@ void SBPlayable_Stream::i_ARQCALLBACK_ArqComplete(
 }
 
 void SBPlayable_Stream::i_ARQCALLBACK_ArqComplete_ReturnBuffer(
-    u32 request_address) {
+    uptr request_address) {
     mslARQRequest* request = (mslARQRequest*)request_address;
     SBPlayable_Stream* stream =
         (SBPlayable_Stream*)request->callback_data;
@@ -731,7 +731,7 @@ void SBPlayable_Stream::i_ARQCALLBACK_ArqComplete_ReturnBuffer(
 }
 
 void SBPlayable_Stream::i_ARQCALLBACK_ArqComplete_LastRead(
-    u32 request_address) {
+    uptr request_address) {
     mslARQRequest* request = (mslARQRequest*)request_address;
     SBPlayable_Stream* stream =
         (SBPlayable_Stream*)request->callback_data;

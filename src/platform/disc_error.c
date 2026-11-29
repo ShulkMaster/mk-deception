@@ -81,8 +81,6 @@ static int (*async_error_handler)(int error, const char* text) = fs_error_handle
 static int in_error_handler;
 int disc_error_occurred;
 
-static __declspec(section ".sdata2") RwRGBA disc_clear_color = {0, 0, 0, 0xff};
-
 static inline void render_disc_message(PfxFontString* string, const char* text) {
     PfxFontSlot* font;
     int frame;
@@ -100,7 +98,7 @@ static inline void render_disc_message(PfxFontString* string, const char* text) 
     pfxfont_string_set(string, font, text, width, 1);
 
     for (frame = 0; frame < 3; frame++) {
-        RwRGBA clear_color = disc_clear_color;
+        RwRGBA clear_color = {0, 0, 0, 0xff};
 
         RwCameraClear(Camera, &clear_color, 7);
         RwCameraBeginUpdate(Camera);

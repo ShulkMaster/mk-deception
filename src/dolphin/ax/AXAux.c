@@ -2,27 +2,27 @@
 #include "dolphin/ax_internal.h"
 #include "dolphin/cache.h"
 
-static signed long __AXBufferAuxA[3][480] __attribute__((aligned(32)));
-static signed long __AXBufferAuxB[3][480] __attribute__((aligned(32)));
+static s32 __AXBufferAuxA[3][480] __attribute__((aligned(32)));
+static s32 __AXBufferAuxB[3][480] __attribute__((aligned(32)));
 static void (*__AXCallbackAuxA)(void*, void*);
 static void (*__AXCallbackAuxB)(void*, void*);
 static void* __AXContextAuxA;
 static void* __AXContextAuxB;
-static signed long* __AXAuxADspWrite;
-static signed long* __AXAuxADspRead;
-static signed long* __AXAuxBDspWrite;
-static signed long* __AXAuxBDspRead;
-static unsigned long __AXAuxDspWritePosition;
-static unsigned long __AXAuxDspReadPosition;
-static unsigned long __AXAuxDspWritePositionDpl2;
-static unsigned long __AXAuxDspReadPositionDpl2;
-static unsigned long __AXAuxCpuReadWritePosition;
+static s32* __AXAuxADspWrite;
+static s32* __AXAuxADspRead;
+static s32* __AXAuxBDspWrite;
+static s32* __AXAuxBDspRead;
+static u32 __AXAuxDspWritePosition;
+static u32 __AXAuxDspReadPosition;
+static u32 __AXAuxDspWritePositionDpl2;
+static u32 __AXAuxDspReadPositionDpl2;
+static u32 __AXAuxCpuReadWritePosition;
 
 void __AXAuxInit(void)
 {
     int i;
-    signed long* pA;
-    signed long* pB;
+    s32* pA;
+    s32* pB;
 
     __AXCallbackAuxA = 0;
     __AXCallbackAuxB = 0;
@@ -44,62 +44,62 @@ void __AXAuxInit(void)
     }
 }
 
-void __AXGetAuxAInput(unsigned long* p)
+void __AXGetAuxAInput(uptr* p)
 {
     if (__AXCallbackAuxA) {
-        *p = (unsigned long)&__AXBufferAuxA[__AXAuxDspWritePosition][0];
+        *p = (uptr)&__AXBufferAuxA[__AXAuxDspWritePosition][0];
     } else {
         *p = 0;
     }
 }
 
-void __AXGetAuxAInputDpl2(unsigned long* p)
+void __AXGetAuxAInputDpl2(uptr* p)
 {
-    *p = (unsigned long)&__AXBufferAuxB[__AXAuxDspWritePosition][320];
+    *p = (uptr)&__AXBufferAuxB[__AXAuxDspWritePosition][320];
 }
 
-void __AXGetAuxAOutput(unsigned long* p)
+void __AXGetAuxAOutput(uptr* p)
 {
-    *p = (unsigned long)&__AXBufferAuxA[__AXAuxDspReadPosition][0];
+    *p = (uptr)&__AXBufferAuxA[__AXAuxDspReadPosition][0];
 }
 
-void __AXGetAuxAOutputDpl2R(unsigned long* p)
+void __AXGetAuxAOutputDpl2R(uptr* p)
 {
-    *p = (unsigned long)&__AXBufferAuxA[__AXAuxDspReadPosition][160];
+    *p = (uptr)&__AXBufferAuxA[__AXAuxDspReadPosition][160];
 }
 
-void __AXGetAuxAOutputDpl2Ls(unsigned long* p)
+void __AXGetAuxAOutputDpl2Ls(uptr* p)
 {
-    *p = (unsigned long)&__AXBufferAuxA[__AXAuxDspReadPosition][320];
+    *p = (uptr)&__AXBufferAuxA[__AXAuxDspReadPosition][320];
 }
 
-void __AXGetAuxAOutputDpl2Rs(unsigned long* p)
+void __AXGetAuxAOutputDpl2Rs(uptr* p)
 {
-    *p = (unsigned long)&__AXBufferAuxB[__AXAuxDspReadPosition][320];
+    *p = (uptr)&__AXBufferAuxB[__AXAuxDspReadPosition][320];
 }
 
-void __AXGetAuxBInput(unsigned long* p)
+void __AXGetAuxBInput(uptr* p)
 {
     if (__AXCallbackAuxB) {
-        *p = (unsigned long)&__AXBufferAuxB[__AXAuxDspWritePosition][0];
+        *p = (uptr)&__AXBufferAuxB[__AXAuxDspWritePosition][0];
     } else {
         *p = 0;
     }
 }
 
-void __AXGetAuxBOutput(unsigned long* p)
+void __AXGetAuxBOutput(uptr* p)
 {
-    *p = (unsigned long)&__AXBufferAuxB[__AXAuxDspReadPosition][0];
+    *p = (uptr)&__AXBufferAuxB[__AXAuxDspReadPosition][0];
 }
 
-void __AXGetAuxBForDPL2(unsigned long* p)
+void __AXGetAuxBForDPL2(uptr* p)
 {
-    *p = (unsigned long)&__AXBufferAuxB[__AXAuxDspWritePositionDpl2][0];
+    *p = (uptr)&__AXBufferAuxB[__AXAuxDspWritePositionDpl2][0];
 }
 
-void __AXGetAuxBOutputDPL2(unsigned long* p)
+void __AXGetAuxBOutputDPL2(uptr* p)
 {
-    *p = (unsigned long)&__AXBufferAuxB[__AXAuxDspReadPositionDpl2][0];
+    *p = (uptr)&__AXBufferAuxB[__AXAuxDspReadPositionDpl2][0];
 }
 
 void __AXProcessAux(void)

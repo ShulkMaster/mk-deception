@@ -6,7 +6,7 @@ static AXVPB* __AXStackHead[AX_PRIORITY_STACKS];
 static AXVPB* __AXStackTail[AX_PRIORITY_STACKS];
 static AXVPB* __AXCallbackStack;
 
-AXVPB* __AXGetStackHead(unsigned long priority)
+AXVPB* __AXGetStackHead(u32 priority)
 {
     return __AXStackHead[priority];
 }
@@ -29,7 +29,7 @@ void __AXServiceCallbackStack(void)
 
 void __AXAllocInit(void)
 {
-    unsigned long i;
+    u32 i;
 
     __AXCallbackStack = 0;
     for (i = 0; i < AX_PRIORITY_STACKS; i++) {
@@ -73,7 +73,7 @@ AXVPB* __AXPopCallbackStack(void)
 
 void __AXRemoveFromStack(AXVPB* voice)
 {
-    unsigned long priority = voice->priority;
+    u32 priority = voice->priority;
     AXVPB* head = __AXStackHead[priority];
     AXVPB* tail = __AXStackTail[priority];
 
@@ -97,7 +97,7 @@ void __AXRemoveFromStack(AXVPB* voice)
     tail->prev = head;
 }
 
-static inline void __AXPushStackHead(AXVPB* voice, unsigned long priority)
+static inline void __AXPushStackHead(AXVPB* voice, u32 priority)
 {
     voice->next = __AXStackHead[priority];
     voice->prev = 0;
@@ -111,7 +111,7 @@ static inline void __AXPushStackHead(AXVPB* voice, unsigned long priority)
     voice->priority = priority;
 }
 
-static inline AXVPB* __AXPopStackFromBottom(unsigned long priority)
+static inline AXVPB* __AXPopStackFromBottom(u32 priority)
 {
     AXVPB* voice = 0;
 
@@ -130,7 +130,7 @@ static inline AXVPB* __AXPopStackFromBottom(unsigned long priority)
 
 void AXFreeVoice(AXVPB* voice)
 {
-    unsigned long interrupts = OSDisableInterrupts();
+    u32 interrupts = OSDisableInterrupts();
 
     __AXRemoveFromStack(voice);
     if (voice->pb.state == 1) {
@@ -141,12 +141,12 @@ void AXFreeVoice(AXVPB* voice)
     OSRestoreInterrupts(interrupts);
 }
 
-AXVPB* AXAcquireVoice(unsigned long priority, AXVoiceCallback callback,
-                      unsigned long user_context)
+AXVPB* AXAcquireVoice(u32 priority, AXVoiceCallback callback,
+                      uptr user_context)
 {
-    unsigned long interrupts;
+    u32 interrupts;
     AXVPB* voice;
-    unsigned long i;
+    u32 i;
 
     interrupts = OSDisableInterrupts();
     voice = __AXPopFreeStack();
@@ -174,9 +174,9 @@ AXVPB* AXAcquireVoice(unsigned long priority, AXVoiceCallback callback,
     return voice;
 }
 
-void AXSetVoicePriority(AXVPB* voice, unsigned long priority)
+void AXSetVoicePriority(AXVPB* voice, u32 priority)
 {
-    unsigned long interrupts = OSDisableInterrupts();
+    u32 interrupts = OSDisableInterrupts();
 
     __AXRemoveFromStack(voice);
     __AXPushStackHead(voice, priority);

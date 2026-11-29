@@ -5,7 +5,7 @@
 const char* __AXVersion =
     "<< Dolphin SDK - AX\trelease build: Apr  5 2004 04:15:05 (0x2301) >>";
 
-void AXInitEx(unsigned long outputBufferMode)
+void AXInitEx(u32 outputBufferMode)
 {
     OSRegisterVersion(__AXVersion);
     __AXAllocInit();

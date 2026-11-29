@@ -82,7 +82,7 @@ typedef struct _AXVPB {
     struct _AXVPB* next1;
     u32 priority;
     void (*callback)(void*);
-    u32 user_context;
+    uptr user_context;
     u32 index, sync, depop;
     u32 updateMS, updateCounter, updateTotal;
     unsigned short* updateWrite;
@@ -160,13 +160,13 @@ extern "C" {
 #endif
 
 AXVPB* AXAcquireVoice(u32 priority, AXVoiceCallback callback,
-                      u32 user_context);
+                      uptr user_context);
 void AXFreeVoice(AXVPB* voice);
 void AXSetVoicePriority(AXVPB* voice, u32 priority);
 void AXSetVoiceSrcType(AXVPB* voice, u32 type);
 void AXSetVoiceSrc(AXVPB* voice, AXPBSRC* source);
 void AXSetVoiceAdpcm(AXVPB* voice, AXPBADPCM* adpcm);
-void AXSetVoiceState(AXVPB* voice, unsigned short state);
+void AXSetVoiceState(AXVPB* voice, u16 state);
 void AXSetVoiceAddr(AXVPB* voice, AXPBADDR* address);
 void AXInitEx(u32 output_buffer_mode);
 void AXSetMode(u32 mode);
@@ -179,7 +179,7 @@ void MIXInitChannel(AXVPB* voice, u32 mode, int input, int aux_a,
                     int aux_b, int pan, int surround_pan, int fader);
 void MIXSetPan(AXVPB* voice, int pan);
 void MIXSetSPan(AXVPB* voice, int pan);
-void MIXSetInput(AXVPB* voice, s32 volume);
+void MIXSetInput(AXVPB* voice, s32 input);
 void MIXSetFader(AXVPB* voice, int volume);
 void MIXReleaseChannel(AXVPB* voice);
 

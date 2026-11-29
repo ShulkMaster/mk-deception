@@ -7,9 +7,9 @@
 extern "C" {
 #endif
 
-__declspec(section ".init") void* memcpy(void* destination, const void* source, size_t size);
-__declspec(section ".init") void __fill_mem(void* destination, int value, size_t size);
-__declspec(section ".init") void* memset(void* destination, int value, unsigned int size);
+void* memcpy(void* destination, const void* source, size_t size);
+void __fill_mem(void* destination, int value, size_t size);
+void* memset(void* destination, int value, unsigned int size);
 
 #ifdef __cplusplus
 }

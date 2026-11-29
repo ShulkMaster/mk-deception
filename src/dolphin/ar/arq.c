@@ -14,7 +14,7 @@ static ARQRequest* __ARQRequestPendingHi;
 static ARQRequest* __ARQRequestPendingLo;
 static ARQCallback __ARQCallbackHi;
 static ARQCallback __ARQCallbackLo;
-static unsigned long __ARQChunkSize;
+static u32 __ARQChunkSize;
 static int __ARQ_init_flag;
 
 void __ARQPopTaskQueueHi(void)
@@ -73,18 +73,18 @@ void __ARQServiceQueueLo(void)
     }
 }
 
-void __ARQCallbackHack(unsigned long requestAddress)
+void __ARQCallbackHack(uptr requestAddress)
 {
 }
 
 void __ARQInterruptServiceRoutine(void)
 {
     if (__ARQCallbackHi != 0) {
-        __ARQCallbackHi((unsigned long)__ARQRequestPendingHi);
+        __ARQCallbackHi((uptr)__ARQRequestPendingHi);
         __ARQRequestPendingHi = 0;
         __ARQCallbackHi = 0;
     } else if (__ARQCallbackLo != 0) {
-        __ARQCallbackLo((unsigned long)__ARQRequestPendingLo);
+        __ARQCallbackLo((uptr)__ARQRequestPendingLo);
         __ARQRequestPendingLo = 0;
         __ARQCallbackLo = 0;
     }
@@ -110,9 +110,9 @@ void ARQInit(void)
     }
 }
 
-void ARQPostRequest(ARQRequest* request, unsigned long owner, unsigned long type,
-                    unsigned long priority, unsigned long source,
-                    unsigned long destination, unsigned long length,
+void ARQPostRequest(ARQRequest* request, u32 owner, u32 type,
+                    u32 priority, uptr source,
+                    uptr destination, u32 length,
                     ARQCallback callback)
 {
     int enabled;

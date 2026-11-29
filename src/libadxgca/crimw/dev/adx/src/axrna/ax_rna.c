@@ -60,8 +60,8 @@ u32 RNARES_GetBufSize(RNAResource* resource);
 void RNARES_Init(void);
 void RNARES_Finish(void);
 void AXRNA_ExecHndl(AXRNAHandle* handle);
-void axrna_end_flash(unsigned long request_address);
-void axrna_end_trans(unsigned long request_address);
+void axrna_end_flash(uptr request_address);
+void axrna_end_trans(uptr request_address);
 void axrna_update_play(AXRNAHandle* handle);
 void AXRNA_SetPlaySw(AXRNAHandle* handle, int enabled);
 void AXRNA_SetTransSw(AXRNAHandle* handle, int enabled);
@@ -307,8 +307,8 @@ static inline void axrna_transfer_channels(AXRNAHandle* handle)
         handle->transfer_pending[channel] = 1;
         ARQPostRequest(
             &handle->requests[channel], handle->request_owners[channel], 0,
-            1, (unsigned long)input_chunk.data,
-            (unsigned long)buffer_chunk.data, transfer_size,
+            1, (uptr)input_chunk.data,
+            (uptr)buffer_chunk.data, transfer_size,
             axrna_end_trans);
         while (handle->transfer_pending[channel] != 0) {
         }
@@ -344,8 +344,8 @@ static inline void axrna_flash_channels(AXRNAHandle* handle)
         handle->flash_pending[channel] = 1;
         ARQPostRequest(
             &handle->requests[channel], handle->request_owners[channel], 0,
-            1, (unsigned long)axrna_zero_dat,
-            (unsigned long)flash_chunk.data, transfer_size,
+            1, (uptr)axrna_zero_dat,
+            (uptr)flash_chunk.data, transfer_size,
             axrna_end_flash);
         while (handle->flash_pending[channel] != 0) {
         }
@@ -370,7 +370,7 @@ void AXRNA_ExecHndl(AXRNAHandle* handle)
     }
 }
 
-void axrna_end_flash(unsigned long request_address)
+void axrna_end_flash(uptr request_address)
 {
     ARQRequest* request = (ARQRequest*)request_address;
     int owner = request->owner & 0x7FFFFFFF;
@@ -387,7 +387,7 @@ void axrna_end_flash(unsigned long request_address)
     }
 }
 
-void axrna_end_trans(unsigned long request_address)
+void axrna_end_trans(uptr request_address)
 {
     ARQRequest* request = (ARQRequest*)request_address;
     int owner = request->owner & 0x7FFFFFFF;

@@ -741,8 +741,7 @@ extern "C" int mslCmdsLoad(
                     bank_wave->owner_bank = bank;
                     bank_wave->wave->use_count = 1;
                 } else {
-                    if ((bank_wave->name.offset & 0xf0000000) ==
-                        0x20000000) {
+                    if (mslNameIsToken(bank_wave->name.offset)) {
                         mslDebugPrintf(
                             "Unable to load wave: [%08x]\n",
                             bank_wave->name.offset);

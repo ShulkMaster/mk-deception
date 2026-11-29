@@ -214,10 +214,9 @@ static inline void mslRunCallback(
 }
 
 static inline int mslSameCommandName(
-    u32 marker_name, u32 command_name) {
+    uptr marker_name, uptr command_name) {
     if (marker_name != 0 && command_name != 0) {
-        if ((marker_name & 0xF0000000) == 0x20000000 ||
-            (command_name & 0xF0000000) == 0x20000000) {
+        if (mslNameIsToken(marker_name) || mslNameIsToken(command_name)) {
             if (marker_name == command_name)
                 return 1;
         } else if (stricmp((const char*)marker_name,
