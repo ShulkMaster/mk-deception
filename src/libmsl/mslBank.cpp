@@ -43,7 +43,7 @@ extern "C" mslAssetWave* mslBankFileEntryFind(
     u32 name_length;
     int i;
 
-    if (((uptr)name & 0xf0000000) == 0x20000000) {
+    if (mslNameIsToken((uptr)name)) {
         name_length = 0;
     } else {
         name_length = strlen(name);
@@ -51,7 +51,7 @@ extern "C" mslAssetWave* mslBankFileEntryFind(
 
     wave = bank->asset_info->waves + 1;
     for (i = 1; i <= bank->wave_count; wave++, i++) {
-        if ((wave->name.offset & 0xf0000000) == 0x20000000) {
+        if (mslNameIsToken(wave->name.offset)) {
             if ((sptr)name == wave->name.token) {
                 return wave;
             }
@@ -232,8 +232,7 @@ extern "C" void* mslBankUpdatePtrs(mslLoadedBank* bank) {
                 if (((bank->flags & 0x10) == 0 ||
                      command_item->type == 5 ||
                      command_item->type == 6) &&
-                    ((uptr)command_item->source.pointer & 0xf0000000) !=
-                        0x20000000) {
+                    !mslNameIsToken((uptr)command_item->source.pointer)) {
                     command_item->source.pointer =
                         (char*)command_item->source.pointer +
                         bank->string_table.offset;
@@ -387,7 +386,7 @@ static void mslBankReadAssetHeaderComplete(
 
     wave = asset_info->waves;
     for (i = 0; i < async_bank->entry_count; wave++, i++) {
-        if ((wave->name.offset & 0xf0000000) != 0x20000000) {
+        if (!mslNameIsToken(wave->name.offset)) {
             wave->name.pointer = next_name;
             next_name = strchr(next_name, 0) + 1;
         }
@@ -397,8 +396,7 @@ static void mslBankReadAssetHeaderComplete(
     for (secondary_index = 0; secondary_index < async_bank->entry_count;
          secondary_wave++, secondary_index++) {
         if (secondary_wave->has_secondary != 0 &&
-            (secondary_wave->secondary_name.offset & 0xf0000000) !=
-                0x20000000) {
+            !mslNameIsToken(secondary_wave->secondary_name.offset)) {
             secondary_wave->secondary_name.pointer = next_name;
             next_name = strchr(next_name, 0) + 1;
         }

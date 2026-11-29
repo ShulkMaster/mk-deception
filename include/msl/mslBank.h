@@ -43,6 +43,10 @@ union mslRelocPtr {
     T* pointer;
 };
 
+static inline int mslNameIsToken(uptr name) {
+    return (name & 0xf0000000) == 0x20000000;
+}
+
 enum _mslError_e {
     MSL_ERROR_NONE = 0,
     MSL_ERROR_MEMORY = 1,
