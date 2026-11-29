@@ -267,33 +267,28 @@ struct MPVContext {
     u8 field_1374[0x0C];
 };
 
-typedef char MPVMCContextSizeCheck[sizeof(MPVMCContext) == 0x44 ? 1 : -1];
-typedef char MPVPlaneSetSizeCheck[sizeof(MPVPlaneSet) == 0x10 ? 1 : -1];
-typedef char MPVBlockOffsetsSizeCheck[
-    sizeof(MPVBlockOffsets) == 0x08 ? 1 : -1];
-typedef char MPVOutputBlockSizeCheck[
-    sizeof(MPVOutputBlock) == 0x08 ? 1 : -1];
-typedef char MPVOutputBlocksSizeCheck[
-    sizeof(MPVOutputBlocks) == 0x34 ? 1 : -1];
-typedef char MPVMacroblockSourcesSizeCheck[
-    sizeof(MPVMacroblockSources) == 0x10 ? 1 : -1];
-typedef char MPVYccPlaneSizeCheck[sizeof(MPVYccPlane) == 0x10 ? 1 : -1];
-typedef char MPVMotionInfoSizeCheck[
-    sizeof(MPVMotionInfo) == 0x24 ? 1 : -1];
-typedef char MPVConditionStateSizeCheck[
-    sizeof(MPVConditionState) == 0xC0 ? 1 : -1];
-typedef char MPVPictureAttributesSizeCheck[
-    sizeof(MPVPictureAttributes) == 0x80 ? 1 : -1];
-typedef char MPVPictureInfoSizeCheck[
-    sizeof(MPVPictureInfo) == 0x80 ? 1 : -1];
-typedef char MPVTransformWorkspaceSizeCheck[
-    sizeof(MPVTransformWorkspace) == 0x900 ? 1 : -1];
-typedef char MPVCodingWorkspaceSizeCheck[
-    sizeof(MPVCodingWorkspace) == 0x34 ? 1 : -1];
-typedef char MPVUserStreamSizeCheck[sizeof(MPVUserStream) == 0x0C ? 1 : -1];
-typedef char MPVPictureUserBufferSizeCheck[
-    sizeof(MPVPictureUserBuffer) == 0x0C ? 1 : -1];
-typedef char MPVContextSizeCheck[sizeof(MPVContext) == 0x1380 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(MPVMCContextSizeCheck, sizeof(MPVMCContext) == 0x44);
+RETAIL_LAYOUT_CHECK(MPVPlaneSetSizeCheck, sizeof(MPVPlaneSet) == 0x10);
+RETAIL_LAYOUT_CHECK(MPVBlockOffsetsSizeCheck, sizeof(MPVBlockOffsets) == 0x08);
+RETAIL_LAYOUT_CHECK(MPVOutputBlockSizeCheck, sizeof(MPVOutputBlock) == 0x08);
+RETAIL_LAYOUT_CHECK(MPVOutputBlocksSizeCheck, sizeof(MPVOutputBlocks) == 0x34);
+RETAIL_LAYOUT_CHECK(MPVMacroblockSourcesSizeCheck,
+    sizeof(MPVMacroblockSources) == 0x10);
+RETAIL_LAYOUT_CHECK(MPVYccPlaneSizeCheck, sizeof(MPVYccPlane) == 0x10);
+RETAIL_LAYOUT_CHECK(MPVMotionInfoSizeCheck, sizeof(MPVMotionInfo) == 0x24);
+RETAIL_LAYOUT_CHECK(MPVConditionStateSizeCheck,
+    sizeof(MPVConditionState) == 0xC0);
+RETAIL_LAYOUT_CHECK(MPVPictureAttributesSizeCheck,
+    sizeof(MPVPictureAttributes) == 0x80);
+RETAIL_LAYOUT_CHECK(MPVPictureInfoSizeCheck, sizeof(MPVPictureInfo) == 0x80);
+RETAIL_LAYOUT_CHECK(MPVTransformWorkspaceSizeCheck,
+    sizeof(MPVTransformWorkspace) == 0x900);
+RETAIL_LAYOUT_CHECK(MPVCodingWorkspaceSizeCheck,
+    sizeof(MPVCodingWorkspace) == 0x34);
+RETAIL_LAYOUT_CHECK(MPVUserStreamSizeCheck, sizeof(MPVUserStream) == 0x0C);
+RETAIL_LAYOUT_CHECK(MPVPictureUserBufferSizeCheck,
+    sizeof(MPVPictureUserBuffer) == 0x0C);
+RETAIL_LAYOUT_CHECK(MPVContextSizeCheck, sizeof(MPVContext) == 0x1380);
 
 int MPV_GetCond(MPVContext* handle, int index, int* value);
 int MPV_SetCond(MPVContext* handle, int index, int value);

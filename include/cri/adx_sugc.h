@@ -1,12 +1,13 @@
 #ifndef CRI_ADX_SUGC_H
 #define CRI_ADX_SUGC_H
 
+#include "dolphin/types.h"
+
 typedef struct ADXGC_DVDFS_PRM {
     int read_mode;
 } ADXGC_DVDFS_PRM;
 
-typedef char ADXGC_DVDFS_PRMSizeCheck[
-    sizeof(ADXGC_DVDFS_PRM) == 4 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(ADXGC_DVDFS_PRMSizeCheck, sizeof(ADXGC_DVDFS_PRM) == 4);
 
 #ifdef __cplusplus
 extern "C" {

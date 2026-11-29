@@ -130,12 +130,11 @@ typedef struct RwGlobals {
     unsigned int resArenaInitSize;           /* +0x154 */
 } RwGlobals;
 
-typedef char RWbafsysUnk00SizeCheck[
-    sizeof(RWbafsysUnk00) == 0x2C ? 1 : -1];
-typedef char RwStringFunctionsSizeCheck[
-    sizeof(RwStringFunctions) == 0x44 ? 1 : -1];
-typedef char RwDeviceSizeCheck[sizeof(RwDevice) == 0x38 ? 1 : -1];
-typedef char RwGlobalsSizeCheck[sizeof(RwGlobals) == 0x158 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(RWbafsysUnk00SizeCheck, sizeof(RWbafsysUnk00) == 0x2C);
+RETAIL_LAYOUT_CHECK(RwStringFunctionsSizeCheck,
+    sizeof(RwStringFunctions) == 0x44);
+RETAIL_LAYOUT_CHECK(RwDeviceSizeCheck, sizeof(RwDevice) == 0x38);
+RETAIL_LAYOUT_CHECK(RwGlobalsSizeCheck, sizeof(RwGlobals) == 0x158);
 
 extern RwGlobals* RwEngineInstance;
 

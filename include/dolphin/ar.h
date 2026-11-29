@@ -15,7 +15,7 @@ typedef struct ARQRequest {
     u32 length;
     ARQCallback callback;
 } ARQRequest;
-typedef char ARQRequestSizeCheck[sizeof(ARQRequest) == 0x20 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(ARQRequestSizeCheck, sizeof(ARQRequest) == 0x20);
 
 #ifdef __cplusplus
 extern "C" {

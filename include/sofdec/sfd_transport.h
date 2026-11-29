@@ -1,6 +1,7 @@
 #ifndef MKD_SOFDEC_SFD_TRANSPORT_H
 #define MKD_SOFDEC_SFD_TRANSPORT_H
 
+#include "dolphin/types.h"
 #include "cri/sj.h"
 #include "sofdec/sfd_error.h"
 #include "sofdec/sfd_header.h"
@@ -235,44 +236,39 @@ struct SfdHandle {
     SfdTimerSummary timer_summaries[6];
 };
 
-typedef char SfdTransportInterfaceSizeCheck[
-    sizeof(SfdTransportInterface) == 0x38 ? 1 : -1];
-typedef char SfdBufferChannelSizeCheck[
-    sizeof(SfdBufferChannel) == 0x10 ? 1 : -1];
-typedef char SfdPtsQueueSizeCheck[sizeof(SfdPtsQueue) == 0x14 ? 1 : -1];
-typedef char SfdPtsEntrySizeCheck[sizeof(SfdPtsEntry) == 0x10 ? 1 : -1];
-typedef char SfdBufferRingWorkSizeCheck[
-    sizeof(SfdBufferRingWork) == 0x3C ? 1 : -1];
-typedef char SfdBufferTransferSizeCheck[
-    sizeof(SfdBufferTransfer) == 0x1C ? 1 : -1];
-typedef char SfdBufferSupplySizeCheck[
-    sizeof(SfdBufferSupply) == 0x18 ? 1 : -1];
-typedef char SfdBufferVideoWorkSizeCheck[
-    sizeof(SfdBufferVideoWork) == 0x14 ? 1 : -1];
-typedef char SfdBufferAudioWorkSizeCheck[
-    sizeof(SfdBufferAudioWork) == 0x30 ? 1 : -1];
-typedef char SfdBufferWorkSizeCheck[
-    sizeof(SfdBufferWork) == 0x3C ? 1 : -1];
-typedef char SfdBufferStateSizeCheck[
-    sizeof(SfdBufferState) == 0x74 ? 1 : -1];
-typedef char SfdVideoFrameStateSizeCheck[
-    sizeof(SfdVideoFrameState) == 0x88 ? 1 : -1];
-typedef char SfdTransportStateSizeCheck[
-    sizeof(SfdTransportState) == 0x44 ? 1 : -1];
-typedef char SfdUserOutputWorkSizeCheck[
-    sizeof(SfdUserOutputWork) == 0x34 ? 1 : -1];
-typedef char SfdTransportSetupSizeCheck[
-    sizeof(SfdTransportSetup) == 0x24 ? 1 : -1];
-typedef char SfdBufferCreateConfigSizeCheck[
-    sizeof(SfdBufferCreateConfig) == 0x2C ? 1 : -1];
-typedef char SfdCreateConfigSizeCheck[
-    sizeof(SfdCreateConfig) == 0x44 ? 1 : -1];
-typedef char SfdTransportRegistrySizeCheck[
-    sizeof(SfdTransportRegistry) == 0x3C ? 1 : -1];
-typedef char SfdAudioOutputCallbacksSizeCheck[
-    sizeof(SfdAudioOutputCallbacks) == 0x1C ? 1 : -1];
-typedef char SfdHandleSizeCheck[
-    sizeof(SfdHandle) == 0x3598 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(SfdTransportInterfaceSizeCheck,
+    sizeof(SfdTransportInterface) == 0x38);
+RETAIL_LAYOUT_CHECK(SfdBufferChannelSizeCheck,
+    sizeof(SfdBufferChannel) == 0x10);
+RETAIL_LAYOUT_CHECK(SfdPtsQueueSizeCheck, sizeof(SfdPtsQueue) == 0x14);
+RETAIL_LAYOUT_CHECK(SfdPtsEntrySizeCheck, sizeof(SfdPtsEntry) == 0x10);
+RETAIL_LAYOUT_CHECK(SfdBufferRingWorkSizeCheck,
+    sizeof(SfdBufferRingWork) == 0x3C);
+RETAIL_LAYOUT_CHECK(SfdBufferTransferSizeCheck,
+    sizeof(SfdBufferTransfer) == 0x1C);
+RETAIL_LAYOUT_CHECK(SfdBufferSupplySizeCheck, sizeof(SfdBufferSupply) == 0x18);
+RETAIL_LAYOUT_CHECK(SfdBufferVideoWorkSizeCheck,
+    sizeof(SfdBufferVideoWork) == 0x14);
+RETAIL_LAYOUT_CHECK(SfdBufferAudioWorkSizeCheck,
+    sizeof(SfdBufferAudioWork) == 0x30);
+RETAIL_LAYOUT_CHECK(SfdBufferWorkSizeCheck, sizeof(SfdBufferWork) == 0x3C);
+RETAIL_LAYOUT_CHECK(SfdBufferStateSizeCheck, sizeof(SfdBufferState) == 0x74);
+RETAIL_LAYOUT_CHECK(SfdVideoFrameStateSizeCheck,
+    sizeof(SfdVideoFrameState) == 0x88);
+RETAIL_LAYOUT_CHECK(SfdTransportStateSizeCheck,
+    sizeof(SfdTransportState) == 0x44);
+RETAIL_LAYOUT_CHECK(SfdUserOutputWorkSizeCheck,
+    sizeof(SfdUserOutputWork) == 0x34);
+RETAIL_LAYOUT_CHECK(SfdTransportSetupSizeCheck,
+    sizeof(SfdTransportSetup) == 0x24);
+RETAIL_LAYOUT_CHECK(SfdBufferCreateConfigSizeCheck,
+    sizeof(SfdBufferCreateConfig) == 0x2C);
+RETAIL_LAYOUT_CHECK(SfdCreateConfigSizeCheck, sizeof(SfdCreateConfig) == 0x44);
+RETAIL_LAYOUT_CHECK(SfdTransportRegistrySizeCheck,
+    sizeof(SfdTransportRegistry) == 0x3C);
+RETAIL_LAYOUT_CHECK(SfdAudioOutputCallbacksSizeCheck,
+    sizeof(SfdAudioOutputCallbacks) == 0x1C);
+RETAIL_LAYOUT_CHECK(SfdHandleSizeCheck, sizeof(SfdHandle) == 0x3598);
 
 void SFPTS_InitPtsQue(SfdPtsQueue* queue);
 int SFPTS_IsPtsQueFull(SfdHandle* handle, int buffer_index);

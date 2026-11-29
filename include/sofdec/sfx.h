@@ -65,9 +65,8 @@ typedef struct SFXFrameInfo {
     u8 reserved_7C[0x0C];
 } SFXFrameInfo;
 
-typedef char SFXHandleSizeCheck[sizeof(SFXHandle) == 0x78 ? 1 : -1];
-typedef char SFXFrameInfoSizeCheck[
-    sizeof(SFXFrameInfo) == 0x88 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(SFXHandleSizeCheck, sizeof(SFXHandle) == 0x78);
+RETAIL_LAYOUT_CHECK(SFXFrameInfoSizeCheck, sizeof(SFXFrameInfo) == 0x88);
 
 int SFXINF_GetStmInf(const SFXFrameInfo* frame, const char* field);
 int SFX_GetTypeCcs(SFXHandle* handle);

@@ -39,7 +39,7 @@ typedef struct LSCObject {
     LSCStreamInfo stream_info[16];
 } LSCObject;
 
-typedef char LSCStreamInfoSizeCheck[sizeof(LSCStreamInfo) == 0x20 ? 1 : -1];
-typedef char LSCObjectSizeCheck[sizeof(LSCObject) == 0x238 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(LSCStreamInfoSizeCheck, sizeof(LSCStreamInfo) == 0x20);
+RETAIL_LAYOUT_CHECK(LSCObjectSizeCheck, sizeof(LSCObject) == 0x238);
 
 #endif

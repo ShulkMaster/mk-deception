@@ -1,6 +1,8 @@
 #ifndef MKD_SOFDEC_MWS_YCC_H
 #define MKD_SOFDEC_MWS_YCC_H
 
+#include "dolphin/types.h"
+
 typedef struct MwsYccPlane {
     void* y;
     void* cb;
@@ -10,7 +12,7 @@ typedef struct MwsYccPlane {
     int cr_pitch;
 } MwsYccPlane;
 
-typedef char MwsYccPlaneSizeCheck[sizeof(MwsYccPlane) == 0x18 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(MwsYccPlaneSizeCheck, sizeof(MwsYccPlane) == 0x18);
 
 void mwPlyCalcYccPlane(void* buffer, int width, int height, MwsYccPlane* output);
 

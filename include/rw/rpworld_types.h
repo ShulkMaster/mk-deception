@@ -1,6 +1,7 @@
 #ifndef RW_RPWORLD_TYPES_H
 #define RW_RPWORLD_TYPES_H
 
+#include "dolphin/types.h"
 #include "rw/rwobject.h"
 #include "rw/rwcore_types.h"
 
@@ -59,7 +60,7 @@ typedef struct RpMeshHeader {
     unsigned int totalIndices;
     unsigned int firstMeshOffset;
 } RpMeshHeader;
-typedef char RpMeshHeaderSizeCheck[sizeof(RpMeshHeader) == 0x10 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(RpMeshHeaderSizeCheck, sizeof(RpMeshHeader) == 0x10);
 
 typedef struct RpBuildMeshTriangle {
     RxVertexIndex vertIndex[3];
@@ -81,7 +82,7 @@ struct RpMesh {
     unsigned int numIndices;
     RpMaterial* material;
 };
-typedef char RpMeshSizeCheck[sizeof(RpMesh) == 0x0C ? 1 : -1];
+RETAIL_LAYOUT_CHECK(RpMeshSizeCheck, sizeof(RpMesh) == 0x0C);
 
 typedef RpMesh* (*RpMeshCallBack)(RpMesh*, RpMeshHeader*, void*);
 typedef RpMaterial* (*RpMaterialCallBack)(RpMaterial*, void*);
@@ -90,7 +91,7 @@ struct RpTriangle {
     unsigned short vertIndex[3];
     unsigned short matIndex;
 };
-typedef char RpTriangleSizeCheck[sizeof(RpTriangle) == 0x08 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(RpTriangleSizeCheck, sizeof(RpTriangle) == 0x08);
 
 typedef struct RpSurfaceProperties {
     float ambient;
@@ -106,7 +107,7 @@ typedef struct RpMaterial {
     short refCount;
     short pad;
 } RpMaterial;
-typedef char RpMaterialSizeCheck[sizeof(RpMaterial) == 0x1C ? 1 : -1];
+RETAIL_LAYOUT_CHECK(RpMaterialSizeCheck, sizeof(RpMaterial) == 0x1C);
 
 typedef RpAtomic* (*RpAtomicCallBackRender)(RpAtomic* atomic);
 typedef RpAtomic* (*RpAtomicCallBack)(RpAtomic* atomic, void* data);
@@ -149,8 +150,7 @@ typedef struct RpMaterialList {
     int numMaterials;
     int space;
 } RpMaterialList;
-typedef char RpMaterialListSizeCheck[
-    sizeof(RpMaterialList) == 0x0C ? 1 : -1];
+RETAIL_LAYOUT_CHECK(RpMaterialListSizeCheck, sizeof(RpMaterialList) == 0x0C);
 
 RpMaterialList* _rpMaterialListDeinitialize(RpMaterialList* materialList);
 RpMaterialList* _rpMaterialListInitialize(RpMaterialList* materialList);
@@ -218,7 +218,7 @@ struct RpAtomic {
     RwLinkList worldSectorsInAtomic;
     RxPipeline* pipeline;
 };
-typedef char RpAtomicSizeCheck[sizeof(RpAtomic) == 0x70 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(RpAtomicSizeCheck, sizeof(RpAtomic) == 0x70);
 
 static inline RpAtomic* rpAtomicFromClumpNode(RwLLLink* link)
 {
@@ -261,7 +261,7 @@ typedef struct RpGeometry {
     RwResEntry* repEntry;
     struct RpMorphTarget* morphTarget;
 } RpGeometry;
-typedef char RpGeometrySizeCheck[sizeof(RpGeometry) == 0x60 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(RpGeometrySizeCheck, sizeof(RpGeometry) == 0x60);
 
 int RpGeometryAddMorphTargets(RpGeometry* geometry, int count);
 int RpGeometryAddMorphTarget(RpGeometry* geometry);
@@ -290,8 +290,7 @@ typedef struct RpMorphTarget {
     void* verts;
     void* normals;
 } RpMorphTarget;
-typedef char RpMorphTargetSizeCheck[
-    sizeof(RpMorphTarget) == 0x1C ? 1 : -1];
+RETAIL_LAYOUT_CHECK(RpMorphTargetSizeCheck, sizeof(RpMorphTarget) == 0x1C);
 
 typedef struct RpClump {
     RwObject object;
@@ -301,7 +300,7 @@ typedef struct RpClump {
     RwLLLink inWorldLink;
     RpClumpCallBack callback;
 } RpClump;
-typedef char RpClumpSizeCheck[sizeof(RpClump) == 0x2C ? 1 : -1];
+RETAIL_LAYOUT_CHECK(RpClumpSizeCheck, sizeof(RpClump) == 0x2C);
 
 RpAtomic* AtomicDefaultRenderCallBack(RpAtomic* atomic);
 void _rpAtomicResyncInterpolatedSphere(RpAtomic* atomic);
@@ -385,9 +384,9 @@ struct RpWorld {
     RxPipeline* pipeline;
 };
 
-typedef char RpWorldDirectionalLightListOffsetCheck[
-    RW_OFFSET_OF(RpWorld, directionalLightList) == 0x3C ? 1 : -1];
-typedef char RpWorldSizeCheck[sizeof(RpWorld) == 0x70 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(RpWorldDirectionalLightListOffsetCheck,
+    RW_OFFSET_OF(RpWorld, directionalLightList) == 0x3C);
+RETAIL_LAYOUT_CHECK(RpWorldSizeCheck, sizeof(RpWorld) == 0x70);
 
 RpWorld* RpWorldLock(RpWorld* world);
 RpWorld* RpWorldUnlock(RpWorld* world);

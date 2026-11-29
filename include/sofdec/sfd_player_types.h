@@ -1,6 +1,8 @@
 #ifndef MKD_SOFDEC_SFD_PLAYER_TYPES_H
 #define MKD_SOFDEC_SFD_PLAYER_TYPES_H
 
+#include "dolphin/types.h"
+
 typedef void* SfdCallbackObject;
 typedef int SfdConditionValue;
 typedef int SfdTransportValue;
@@ -197,31 +199,28 @@ typedef struct SfdSeekState {
     SfdSeekRequest request;
 } SfdSeekState;
 
-typedef char SfdPlaybackSettingsSizeCheck[
-    sizeof(SfdPlaybackSettings) == 0x40 ? 1 : -1];
-typedef char SfdPlaybackRuntimeSizeCheck[
-    sizeof(SfdPlaybackRuntime) == 0xA0 ? 1 : -1];
-typedef char SfdTimerTimeUnitSizeCheck[
-    sizeof(SfdTimerTimeUnit) == 0x2C ? 1 : -1];
-typedef char SfdTimerSkipStateSizeCheck[
-    sizeof(SfdTimerSkipState) == 0x24 ? 1 : -1];
-typedef char SfdTimerStreamTimeUnitSizeCheck[
-    sizeof(SfdTimerStreamTimeUnit) == 0x2C ? 1 : -1];
-typedef char SfdTimerSampleHistorySizeCheck[
-    sizeof(SfdTimerSampleHistory) == 0x8C ? 1 : -1];
-typedef char SfdTimerSampleWindowSizeCheck[
-    sizeof(SfdTimerSampleWindow) == 0x90 ? 1 : -1];
-typedef char SfdFrameTimeSizeCheck[sizeof(SfdFrameTime) == 0x1C ? 1 : -1];
-typedef char SfdPtsManagerSizeCheck[sizeof(SfdPtsManager) == 0x0C ? 1 : -1];
-typedef char SfdTimerTestTimeSizeCheck[
-    sizeof(SfdTimerTestTime) == 0x10 ? 1 : -1];
-typedef char SfdTimerTestWorkSizeCheck[
-    sizeof(SfdTimerTestWork) == 0x1C0 ? 1 : -1];
-typedef char SfdTimerStateSizeCheck[
-    sizeof(SfdTimerState) == 0x5E0 ? 1 : -1];
-typedef char SfdSeekStateSizeCheck[
-    sizeof(SfdSeekState) == 0x10 ? 1 : -1];
-typedef char SfdSeekRequestSizeCheck[
-    sizeof(SfdSeekRequest) == 0xC ? 1 : -1];
+RETAIL_LAYOUT_CHECK(SfdPlaybackSettingsSizeCheck,
+    sizeof(SfdPlaybackSettings) == 0x40);
+RETAIL_LAYOUT_CHECK(SfdPlaybackRuntimeSizeCheck,
+    sizeof(SfdPlaybackRuntime) == 0xA0);
+RETAIL_LAYOUT_CHECK(SfdTimerTimeUnitSizeCheck,
+    sizeof(SfdTimerTimeUnit) == 0x2C);
+RETAIL_LAYOUT_CHECK(SfdTimerSkipStateSizeCheck,
+    sizeof(SfdTimerSkipState) == 0x24);
+RETAIL_LAYOUT_CHECK(SfdTimerStreamTimeUnitSizeCheck,
+    sizeof(SfdTimerStreamTimeUnit) == 0x2C);
+RETAIL_LAYOUT_CHECK(SfdTimerSampleHistorySizeCheck,
+    sizeof(SfdTimerSampleHistory) == 0x8C);
+RETAIL_LAYOUT_CHECK(SfdTimerSampleWindowSizeCheck,
+    sizeof(SfdTimerSampleWindow) == 0x90);
+RETAIL_LAYOUT_CHECK(SfdFrameTimeSizeCheck, sizeof(SfdFrameTime) == 0x1C);
+RETAIL_LAYOUT_CHECK(SfdPtsManagerSizeCheck, sizeof(SfdPtsManager) == 0x0C);
+RETAIL_LAYOUT_CHECK(SfdTimerTestTimeSizeCheck,
+    sizeof(SfdTimerTestTime) == 0x10);
+RETAIL_LAYOUT_CHECK(SfdTimerTestWorkSizeCheck,
+    sizeof(SfdTimerTestWork) == 0x1C0);
+RETAIL_LAYOUT_CHECK(SfdTimerStateSizeCheck, sizeof(SfdTimerState) == 0x5E0);
+RETAIL_LAYOUT_CHECK(SfdSeekStateSizeCheck, sizeof(SfdSeekState) == 0x10);
+RETAIL_LAYOUT_CHECK(SfdSeekRequestSizeCheck, sizeof(SfdSeekRequest) == 0xC);
 
 #endif

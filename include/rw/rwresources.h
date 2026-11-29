@@ -28,8 +28,8 @@ typedef struct RwGameCubeResEntryHeader {
     RwGameCubeVertexBuffer vertexBuffer;
 } RwGameCubeResEntryHeader;
 
-typedef char RwGameCubeResEntryHeaderSizeCheck[
-    sizeof(RwGameCubeResEntryHeader) == 0x2C ? 1 : -1];
+RETAIL_LAYOUT_CHECK(RwGameCubeResEntryHeaderSizeCheck,
+    sizeof(RwGameCubeResEntryHeader) == 0x2C);
 
 typedef struct RwResourcesGlobals {
     unsigned int arenaSize;

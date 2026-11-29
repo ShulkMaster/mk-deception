@@ -72,6 +72,6 @@ typedef struct ADXTHandle {
     s32 pending_file_sectors;
 } ADXTHandle;
 
-typedef char ADXTHandleSizeCheck[sizeof(ADXTHandle) == 0xC0 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(ADXTHandleSizeCheck, sizeof(ADXTHandle) == 0xC0);
 
 #endif

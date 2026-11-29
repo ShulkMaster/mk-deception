@@ -1,6 +1,8 @@
 #ifndef MKD_SOFDEC_MPV_ERROR_H
 #define MKD_SOFDEC_MPV_ERROR_H
 
+#include "dolphin/types.h"
+
 typedef struct MPVContext MPVContext;
 typedef void (*MPVErrorCallback)(void* object, int error);
 
@@ -17,7 +19,6 @@ int MPV_SetErrFunc(MPVContext* handle, MPVErrorCallback callback, void* object);
 void MPVERR_InitErrInf(MPVErrorInfo* info);
 void MPVERR_Init(void);
 
-typedef char MPVErrorInfoSizeCheck[
-    sizeof(MPVErrorInfo) == 0x14 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(MPVErrorInfoSizeCheck, sizeof(MPVErrorInfo) == 0x14);
 
 #endif

@@ -1,6 +1,8 @@
 #ifndef RW_RWPLCORE_H
 #define RW_RWPLCORE_H
 
+#include "dolphin/types.h"
+
 typedef union RwSplitBits {
     float nReal;
     volatile int nInt;
@@ -17,10 +19,10 @@ typedef struct RwSphere {
     RwV3d center;
     float radius;
 } RwSphere;
-typedef char RwV2dSizeCheck[sizeof(RwV2d) == 0x08 ? 1 : -1];
-typedef char RwV3dSizeCheck[sizeof(RwV3d) == 0x0C ? 1 : -1];
-typedef char RwBBoxSizeCheck[sizeof(RwBBox) == 0x18 ? 1 : -1];
-typedef char RwSphereSizeCheck[sizeof(RwSphere) == 0x10 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(RwV2dSizeCheck, sizeof(RwV2d) == 0x08);
+RETAIL_LAYOUT_CHECK(RwV3dSizeCheck, sizeof(RwV3d) == 0x0C);
+RETAIL_LAYOUT_CHECK(RwBBoxSizeCheck, sizeof(RwBBox) == 0x18);
+RETAIL_LAYOUT_CHECK(RwSphereSizeCheck, sizeof(RwSphere) == 0x10);
 typedef struct RwPluginRegEntry RwPluginRegEntry;
 typedef struct RwStream RwStream;
 typedef struct RwPluginRegistry {

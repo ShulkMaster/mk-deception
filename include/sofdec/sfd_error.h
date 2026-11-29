@@ -1,6 +1,7 @@
 #ifndef MKD_SOFDEC_SFD_ERROR_H
 #define MKD_SOFDEC_SFD_ERROR_H
 
+#include "dolphin/types.h"
 #include "sofdec/sfd_player_types.h"
 typedef void (*SfdErrorCallback)(SfdCallbackObject object, int error);
 
@@ -12,8 +13,7 @@ typedef struct SfdErrorInfo {
     int field_10;
 } SfdErrorInfo;
 
-typedef char SfdErrorInfoSizeCheck[
-    sizeof(SfdErrorInfo) == 0x14 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(SfdErrorInfoSizeCheck, sizeof(SfdErrorInfo) == 0x14);
 
 void SFLIB_InitErrInf(SfdErrorInfo* info);
 int SFLIB_CheckHn(SfdHandle* handle);

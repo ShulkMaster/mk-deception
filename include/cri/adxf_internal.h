@@ -33,9 +33,9 @@ typedef struct ADXFFile {
     u8 reserved_2C[0x18];
 } ADXFFile;
 
-typedef char ADXFCommandRecordSizeCheck[
-    sizeof(ADXFCommandRecord) == 0x10 ? 1 : -1];
-typedef char ADXFFileSizeCheck[sizeof(ADXFFile) == 0x44 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(ADXFCommandRecordSizeCheck,
+    sizeof(ADXFCommandRecord) == 0x10);
+RETAIL_LAYOUT_CHECK(ADXFFileSizeCheck, sizeof(ADXFFile) == 0x44);
 
 void ADXF_CloseAll(void);
 
