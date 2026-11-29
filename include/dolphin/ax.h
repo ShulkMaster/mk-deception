@@ -82,7 +82,7 @@ typedef struct _AXVPB {
     struct _AXVPB* next1;
     u32 priority;
     void (*callback)(void*);
-    u32 user_context;
+    uptr user_context;
     u32 index, sync, depop;
     u32 updateMS, updateCounter, updateTotal;
     unsigned short* updateWrite;
@@ -160,7 +160,7 @@ extern "C" {
 #endif
 
 AXVPB* AXAcquireVoice(u32 priority, AXVoiceCallback callback,
-                      u32 user_context);
+                      uptr user_context);
 void AXFreeVoice(AXVPB* voice);
 void AXSetVoicePriority(AXVPB* voice, u32 priority);
 void AXSetVoiceSrcType(AXVPB* voice, u32 type);

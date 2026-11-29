@@ -181,7 +181,7 @@ extern "C" mslARQRequest* mslGetArqRequest(void) {
     return request;
 }
 
-extern "C" void i_ARQCALLBACK_ReturnArq(u32 request_address) {
+extern "C" void i_ARQCALLBACK_ReturnArq(uptr request_address) {
     mslARQRequest* request = (mslARQRequest*)request_address;
     memset(request, 0, sizeof(mslARQRequest));
     request->next_free = mslARQ_Req_FreeList;
@@ -189,7 +189,7 @@ extern "C" void i_ARQCALLBACK_ReturnArq(u32 request_address) {
 }
 
 extern "C" void i_ARQCALLBACK_ReturnArqAndUserStreamBuffer(
-    u32 request_address) {
+    uptr request_address) {
     mslARQRequest* request = (mslARQRequest*)request_address;
     mslStreamFile_ReturnBuffer_FromInterrupt(
         request->stream_buffer);

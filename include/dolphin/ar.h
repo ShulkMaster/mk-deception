@@ -3,7 +3,7 @@
 
 #include "dolphin/types.h"
 
-typedef void (*ARQCallback)(u32 request_address);
+typedef void (*ARQCallback)(uptr request_address);
 typedef void (*ARDMACallback)(void);
 typedef struct ARQRequest {
     struct ARQRequest* next;

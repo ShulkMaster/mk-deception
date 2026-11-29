@@ -73,18 +73,18 @@ void __ARQServiceQueueLo(void)
     }
 }
 
-void __ARQCallbackHack(unsigned long requestAddress)
+void __ARQCallbackHack(uptr requestAddress)
 {
 }
 
 void __ARQInterruptServiceRoutine(void)
 {
     if (__ARQCallbackHi != 0) {
-        __ARQCallbackHi((unsigned long)__ARQRequestPendingHi);
+        __ARQCallbackHi((uptr)__ARQRequestPendingHi);
         __ARQRequestPendingHi = 0;
         __ARQCallbackHi = 0;
     } else if (__ARQCallbackLo != 0) {
-        __ARQCallbackLo((unsigned long)__ARQRequestPendingLo);
+        __ARQCallbackLo((uptr)__ARQRequestPendingLo);
         __ARQRequestPendingLo = 0;
         __ARQCallbackLo = 0;
     }

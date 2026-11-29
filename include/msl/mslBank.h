@@ -38,7 +38,7 @@ struct mslSysInitParam {
 
 template <class T>
 union mslRelocPtr {
-    u32 offset;
+    uptr offset;
     s32 token;
     T* pointer;
 };
@@ -111,7 +111,7 @@ struct mslAsyncBank {
     u32 string_offset;
     u32 wave_offset;
     u32 wave_size;
-    u32 read_state;
+    uptr read_state;
 };
 
 struct mslBankSoundEntry {

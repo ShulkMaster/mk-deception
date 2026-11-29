@@ -643,7 +643,7 @@ fail:
     return 0;
 }
 
-extern "C" void MSL_ClearVolatileFlag(u32 request_address) {
+extern "C" void MSL_ClearVolatileFlag(uptr request_address) {
     g_MSL_volatile_flag = 0;
 }
 

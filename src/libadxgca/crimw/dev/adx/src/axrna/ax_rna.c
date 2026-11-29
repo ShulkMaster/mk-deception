@@ -60,8 +60,8 @@ u32 RNARES_GetBufSize(RNAResource* resource);
 void RNARES_Init(void);
 void RNARES_Finish(void);
 void AXRNA_ExecHndl(AXRNAHandle* handle);
-void axrna_end_flash(unsigned long request_address);
-void axrna_end_trans(unsigned long request_address);
+void axrna_end_flash(uptr request_address);
+void axrna_end_trans(uptr request_address);
 void axrna_update_play(AXRNAHandle* handle);
 void AXRNA_SetPlaySw(AXRNAHandle* handle, int enabled);
 void AXRNA_SetTransSw(AXRNAHandle* handle, int enabled);
@@ -370,7 +370,7 @@ void AXRNA_ExecHndl(AXRNAHandle* handle)
     }
 }
 
-void axrna_end_flash(unsigned long request_address)
+void axrna_end_flash(uptr request_address)
 {
     ARQRequest* request = (ARQRequest*)request_address;
     int owner = request->owner & 0x7FFFFFFF;
@@ -387,7 +387,7 @@ void axrna_end_flash(unsigned long request_address)
     }
 }
 
-void axrna_end_trans(unsigned long request_address)
+void axrna_end_trans(uptr request_address)
 {
     ARQRequest* request = (ARQRequest*)request_address;
     int owner = request->owner & 0x7FFFFFFF;

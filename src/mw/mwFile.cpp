@@ -120,17 +120,17 @@ public:
     int initialize(unsigned short);
 
 private:
-    u32 field_0x00;
+    uptr field_0x00;
     unsigned char field_0x04[0x64];
 };
 
 union mwFileServerManagerStorage {
-    u32 alignment;
+    uptr alignment;
     unsigned char bytes[0x8C];
 };
 
 union mwFileMutexStorage {
-    u32 alignment;
+    uptr alignment;
     unsigned char bytes[0x18];
 };
 

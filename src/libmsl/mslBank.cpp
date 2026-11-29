@@ -232,7 +232,7 @@ extern "C" void* mslBankUpdatePtrs(mslLoadedBank* bank) {
                 if (((bank->flags & 0x10) == 0 ||
                      command_item->type == 5 ||
                      command_item->type == 6) &&
-                    ((u32)command_item->source.pointer & 0xf0000000) !=
+                    ((uptr)command_item->source.pointer & 0xf0000000) !=
                         0x20000000) {
                     command_item->source.pointer =
                         (char*)command_item->source.pointer +
@@ -284,7 +284,7 @@ static void mslBankLoadResidentARamUploadComplete(void* callback_data) {
 }
 
 static void i_ARQCALLBACK_BankLoadResidentARamUpload_Complete(
-    u32 request_address);
+    uptr request_address);
 
 static inline void mslBankCompleteResidentRead(
     void* buffer, u32 offset, int size, int final_chunk,
@@ -335,7 +335,7 @@ void mslBankLoadResidentWaveChunkDone(
 }
 
 static void i_ARQCALLBACK_BankLoadResidentARamUpload_Complete(
-    u32 request_address) {
+    uptr request_address) {
     mslARQRequest* request = (mslARQRequest*)request_address;
     void* callback_data = request->callback_data;
 

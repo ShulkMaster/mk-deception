@@ -12,7 +12,7 @@ void MSL_GCN_AXUserCallback(void);
 #endif
 
 u32 mslMainRamUsed(void);
-void MSL_ClearVolatileFlag(u32 request_address);
+void MSL_ClearVolatileFlag(uptr request_address);
 
 extern volatile int g_bMSL_GCN_BREAK;
 extern volatile u32 g_MSL_volatile_flag;

@@ -142,7 +142,7 @@ void AXFreeVoice(AXVPB* voice)
 }
 
 AXVPB* AXAcquireVoice(unsigned long priority, AXVoiceCallback callback,
-                      unsigned long user_context)
+                      uptr user_context)
 {
     unsigned long interrupts;
     AXVPB* voice;
