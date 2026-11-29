@@ -130,8 +130,8 @@ MfCiObject* mfCiOpenEntry(int entry, int mode)
     return handle;
 }
 
-typedef char MfCiObjectSizeCheck[sizeof(MfCiObject) == 0x38 ? 1 : -1];
-typedef char CvFsInterfaceSizeCheck[sizeof(CvFsInterface) == 0x68 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(MfCiObjectSizeCheck, sizeof(MfCiObject) == 0x38);
+RETAIL_LAYOUT_CHECK(CvFsInterfaceSizeCheck, sizeof(CvFsInterface) == 0x68);
 
 static inline int mfci_ByteToSct(int sector_length, int byte_count)
 {

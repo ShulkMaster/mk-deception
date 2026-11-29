@@ -53,14 +53,12 @@ struct SfdSeeWork {
     unsigned char unknown_0DE8[0x520];
 };
 
-typedef char SfdSeeSourcePrefixSizeCheck[
-    sizeof(SfdSeeSourcePrefix) == 0x44 ? 1 : -1];
-typedef char SfdSeeHeadSnapshotSizeCheck[
-    sizeof(SfdSeeHeadSnapshot) == 0x0C ? 1 : -1];
-typedef char SfdSeeWorkSizeCheck[
-    sizeof(SfdSeeWork) == 0x1308 ? 1 : -1];
-typedef char SfdSeeTimingSizeCheck[
-    sizeof(SfdSeeTiming) == 0xC0 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(SfdSeeSourcePrefixSizeCheck,
+    sizeof(SfdSeeSourcePrefix) == 0x44);
+RETAIL_LAYOUT_CHECK(SfdSeeHeadSnapshotSizeCheck,
+    sizeof(SfdSeeHeadSnapshot) == 0x0C);
+RETAIL_LAYOUT_CHECK(SfdSeeWorkSizeCheck, sizeof(SfdSeeWork) == 0x1308);
+RETAIL_LAYOUT_CHECK(SfdSeeTimingSizeCheck, sizeof(SfdSeeTiming) == 0xC0);
 
 extern int SFHDS_GetMuxVerNum(SfdHandle* handle);
 

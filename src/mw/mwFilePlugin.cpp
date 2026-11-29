@@ -70,9 +70,9 @@ private:
     volatile int signal_state;
 };
 
-typedef char mwFileCommandSizeCheck[sizeof(mwFileCommand) == 0x20 ? 1 : -1];
-typedef char mwFileCommandPluginBaseSizeCheck[
-    sizeof(mwFileCommandPluginBase) == 0x28 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(mwFileCommandSizeCheck, sizeof(mwFileCommand) == 0x20);
+RETAIL_LAYOUT_CHECK(mwFileCommandPluginBaseSizeCheck,
+    sizeof(mwFileCommandPluginBase) == 0x28);
 
 extern void _mwFileTickEx(bool);
 

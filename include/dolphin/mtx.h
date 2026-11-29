@@ -1,11 +1,13 @@
 #ifndef DOLPHIN_MTX_H
 #define DOLPHIN_MTX_H
 
+#include "dolphin/types.h"
+
 typedef float Mtx[3][4];
 typedef float Mtx44[4][4];
 typedef float (*MtxPtr)[4];
-typedef char MtxSizeCheck[sizeof(Mtx) == 0x30 ? 1 : -1];
-typedef char Mtx44SizeCheck[sizeof(Mtx44) == 0x40 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(MtxSizeCheck, sizeof(Mtx) == 0x30);
+RETAIL_LAYOUT_CHECK(Mtx44SizeCheck, sizeof(Mtx44) == 0x40);
 
 #include "math/gxVect.h"
 

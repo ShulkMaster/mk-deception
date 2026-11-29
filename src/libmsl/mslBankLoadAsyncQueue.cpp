@@ -326,6 +326,6 @@ extern "C" void mslBankLoadAsync(
     okToEnter = 1;
 }
 
-typedef char async_request_size_must_be_0x118[
-    sizeof(asyncRequest) == 0x118 ? 1 : -1];
-typedef char qnode_size_must_be_0x0c[sizeof(qNode) == 0x0C ? 1 : -1];
+RETAIL_LAYOUT_CHECK(async_request_size_must_be_0x118,
+    sizeof(asyncRequest) == 0x118);
+RETAIL_LAYOUT_CHECK(qnode_size_must_be_0x0c, sizeof(qNode) == 0x0C);

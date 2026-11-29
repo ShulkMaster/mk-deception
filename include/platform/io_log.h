@@ -1,6 +1,8 @@
 #ifndef PLATFORM_IO_LOG_H
 #define PLATFORM_IO_LOG_H
 
+#include "dolphin/types.h"
+
 struct SwitchLogEntry {
     int switch_index;
     int tick;
@@ -9,7 +11,7 @@ struct SwitchLogEntry {
     int mapped_index;
 };
 
-typedef char check_SwitchLogEntry_size[(sizeof(struct SwitchLogEntry) == 0x14) ? 1 : -1];
+RETAIL_LAYOUT_CHECK(check_SwitchLogEntry_size, (sizeof(struct SwitchLogEntry) == 0x14));
 
 extern struct SwitchLogEntry p1_switch_log[30];
 extern struct SwitchLogEntry p2_switch_log[30];

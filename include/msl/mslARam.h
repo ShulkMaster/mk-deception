@@ -12,8 +12,7 @@ struct mslARQRequest {
     void* callback_data;
 };
 
-typedef char MslARQRequestSize[
-    sizeof(mslARQRequest) == 0x28 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(MslARQRequestSize, sizeof(mslARQRequest) == 0x28);
 
 class MSLGCN_ARamBlock {
 public:

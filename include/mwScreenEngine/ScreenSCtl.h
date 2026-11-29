@@ -180,7 +180,7 @@ public:
     int wrap;
     int hasLinkNode;
 };
-typedef char check_ImageList_layout[
+RETAIL_LAYOUT_CHECK(check_ImageList_layout,
     (sizeof(ScreenControl) == 0xA4 && __alignof__(ImageList) == 4 &&
      sizeof(ImageList) == 0x114 &&
      (uptr)&((ImageList*)0)->m_collectionId == 0x90 &&
@@ -199,7 +199,7 @@ typedef char check_ImageList_layout[
      (uptr)&((ImageList*)0)->focusIndex == 0x104 &&
      (uptr)&((ImageList*)0)->itemCount == 0x108 &&
      (uptr)&((ImageList*)0)->wrap == 0x10C &&
-     (uptr)&((ImageList*)0)->hasLinkNode == 0x110) ? 1 : -1];
+     (uptr)&((ImageList*)0)->hasLinkNode == 0x110));
 
 class WifImage : public ScreenControl {
 public:
@@ -257,7 +257,7 @@ public:
     int hasParamB0;
     int unkD4;
 };
-typedef char check_TextList_layout[
+RETAIL_LAYOUT_CHECK(check_TextList_layout,
     (sizeof(ScreenControl) == 0xA4 && __alignof__(TextList) == 4 &&
      sizeof(TextList) == 0xD8 &&
      (uptr)&((TextList*)0)->m_collectionId == 0x90 &&
@@ -277,6 +277,6 @@ typedef char check_TextList_layout[
      (uptr)&((TextList*)0)->wrap == 0xC8 &&
      (uptr)&((TextList*)0)->hasLinkedNode == 0xCC &&
      (uptr)&((TextList*)0)->hasParamB0 == 0xD0 &&
-     (uptr)&((TextList*)0)->unkD4 == 0xD4) ? 1 : -1];
+     (uptr)&((TextList*)0)->unkD4 == 0xD4));
 
 #endif

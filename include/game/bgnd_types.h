@@ -1,6 +1,7 @@
 #ifndef MKD_BGND_TYPES_H
 #define MKD_BGND_TYPES_H
 
+#include "dolphin/types.h"
 #include "math/gxVect.h"
 
 /*
@@ -27,7 +28,7 @@ typedef struct BgndMisc {
     unsigned int script; /* +0x64 - MKO function index */
     float mirror_plane_offset; /* +0x68 */
 } BgndMisc;
-typedef char BgndMiscSizeCheck[(sizeof(BgndMisc) == 0x6C) ? 1 : -1];
+RETAIL_LAYOUT_CHECK(BgndMiscSizeCheck, (sizeof(BgndMisc) == 0x6C));
 
 /*
  * Per-arena data table from cmdscript (retail get_data_table).

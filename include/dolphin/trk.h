@@ -160,12 +160,11 @@ typedef struct TRKExceptionStatus {
     u8 exception_detected;
 } TRKExceptionStatus;
 
-typedef char MessageBufferSizeCheck[sizeof(MessageBuffer) == 0x890 ? 1 : -1];
-typedef char TRKEventSizeCheck[sizeof(TRKEvent) == 0xC ? 1 : -1];
-typedef char TRKCPUStateSizeCheck[sizeof(TRKCPUState) == 0x430 ? 1 : -1];
-typedef char TRKExceptionStatusSizeCheck[sizeof(TRKExceptionStatus) == 0x10 ? 1 : -1];
-typedef char TRKTargetStateSizeCheck[
-    sizeof(TRKTargetState) == 0xA4 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(MessageBufferSizeCheck, sizeof(MessageBuffer) == 0x890);
+RETAIL_LAYOUT_CHECK(TRKEventSizeCheck, sizeof(TRKEvent) == 0xC);
+RETAIL_LAYOUT_CHECK(TRKCPUStateSizeCheck, sizeof(TRKCPUState) == 0x430);
+RETAIL_LAYOUT_CHECK(TRKExceptionStatusSizeCheck, sizeof(TRKExceptionStatus) == 0x10);
+RETAIL_LAYOUT_CHECK(TRKTargetStateSizeCheck, sizeof(TRKTargetState) == 0xA4);
 
 extern BOOL gTRKBigEndian;
 extern TRKTargetState gTRKState;

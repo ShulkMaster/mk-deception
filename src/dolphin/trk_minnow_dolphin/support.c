@@ -55,14 +55,14 @@ enum {
     TRK_WRITE_FILE_RETRIES = 5,
 };
 
-typedef char TRKAccessFileRequestSizeCheck[
-    sizeof(struct TRKAccessFileRequest) == 0x40 ? 1 : -1];
-typedef char TRKOpenFileRequestSizeCheck[
-    sizeof(struct TRKOpenFileRequest) == 0x40 ? 1 : -1];
-typedef char TRKCloseFileRequestSizeCheck[
-    sizeof(struct TRKCloseFileRequest) == 0x40 ? 1 : -1];
-typedef char TRKPositionFileRequestSizeCheck[
-    sizeof(struct TRKPositionFileRequest) == 0x40 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(TRKAccessFileRequestSizeCheck,
+    sizeof(struct TRKAccessFileRequest) == 0x40);
+RETAIL_LAYOUT_CHECK(TRKOpenFileRequestSizeCheck,
+    sizeof(struct TRKOpenFileRequest) == 0x40);
+RETAIL_LAYOUT_CHECK(TRKCloseFileRequestSizeCheck,
+    sizeof(struct TRKCloseFileRequest) == 0x40);
+RETAIL_LAYOUT_CHECK(TRKPositionFileRequestSizeCheck,
+    sizeof(struct TRKPositionFileRequest) == 0x40);
 
 DSError TRKSuppAccessFile(u32 file_handle, u8* data, u32* count, DSIOResult* io_result,
                           BOOL need_reply, BOOL read)

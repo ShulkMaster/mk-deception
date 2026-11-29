@@ -1,6 +1,7 @@
 #ifndef MKD_GAME_INFO_H
 #define MKD_GAME_INFO_H
 
+#include "dolphin/types.h"
 #include "game/bgnd_types.h"
 typedef struct SwitchMapEntry SwitchMapEntry;
 #include "math/gxVect.h"
@@ -229,7 +230,7 @@ typedef struct GameInfo {
     int field_218;
 } GameInfo;
 
-typedef char GameInfoSizeCheck[sizeof(GameInfo) == 0x21C ? 1 : -1];
+RETAIL_LAYOUT_CHECK(GameInfoSizeCheck, sizeof(GameInfo) == 0x21C);
 
 extern GameInfo g_game_info;
 

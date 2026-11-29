@@ -1,6 +1,7 @@
 #ifndef LIBMKPARTICLE_TEXTURE_ANIM_H
 #define LIBMKPARTICLE_TEXTURE_ANIM_H
 
+#include "dolphin/types.h"
 #include "libmkparticle/vm.h"
 
 typedef struct PfxTextureAnim {
@@ -12,7 +13,7 @@ typedef struct PfxTextureAnim {
     PfxTextureFrame* frames;
 } PfxTextureAnim;
 
-typedef char PfxTextureAnimSizeCheck[(sizeof(PfxTextureAnim) == 0x14) ? 1 : -1];
+RETAIL_LAYOUT_CHECK(PfxTextureAnimSizeCheck, (sizeof(PfxTextureAnim) == 0x14));
 
 void pfx_texture_animate(PfxVm* vm,
                          int texture_width, int frame_width, int frame_height,

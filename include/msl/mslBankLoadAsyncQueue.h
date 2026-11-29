@@ -13,7 +13,7 @@ struct _mslAsyncResponse {
     void* result;
 };
 
-typedef char MslAsyncResponseSizeCheck[sizeof(_mslAsyncResponse) == 0xC ? 1 : -1];
+RETAIL_LAYOUT_CHECK(MslAsyncResponseSizeCheck, sizeof(_mslAsyncResponse) == 0xC);
 
 #ifdef __cplusplus
 void mslAsyncBegin(_mslAsyncResponse* response, void* user_data);

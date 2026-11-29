@@ -151,9 +151,9 @@ private:
     bool completed;
 };
 
-typedef char mwFileCommandSizeCheck[sizeof(mwFileCommand) == 0x20 ? 1 : -1];
-typedef char mwFileFailCommandSizeCheck[
-    sizeof(mwFileFailCommand<0, -9>) == 0x24 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(mwFileCommandSizeCheck, sizeof(mwFileCommand) == 0x20);
+RETAIL_LAYOUT_CHECK(mwFileFailCommandSizeCheck,
+    sizeof(mwFileFailCommand<0, -9>) == 0x24);
 
 extern mwFileServer* mwFileGetGenericCommandServer();
 extern void _mwFileNoOp(...);

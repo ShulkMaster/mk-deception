@@ -10,7 +10,7 @@ struct TRKReplyPacket {
     u8 field_0x09[0x37];
 };
 
-typedef char TRKReplyPacketSizeCheck[sizeof(struct TRKReplyPacket) == 0x40 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(TRKReplyPacketSizeCheck, sizeof(struct TRKReplyPacket) == 0x40);
 
 extern void __TRK_copy_vectors(void);
 extern void __TRK_reset(void);

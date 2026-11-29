@@ -16,4 +16,8 @@ typedef unsigned long size_t;
 typedef unsigned long uptr;
 typedef signed long sptr;
 
+#ifndef RETAIL_LAYOUT_CHECK
+#define RETAIL_LAYOUT_CHECK(name, condition) typedef char name[(condition) ? 1 : -1]
+#endif
+
 #endif

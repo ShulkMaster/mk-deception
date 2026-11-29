@@ -328,7 +328,7 @@ struct PfxBankVtable {
     MkVtblFn fn3;
     void (*destroy)(struct PfxBank* owner);
 };
-typedef char check_PfxBankVtable_size[(sizeof(struct PfxBankVtable) == sizeof(MkVtable5)) ? 1 : -1];
+RETAIL_LAYOUT_CHECK(check_PfxBankVtable_size, (sizeof(struct PfxBankVtable) == sizeof(MkVtable5)));
 
 static struct PfxBankVtable vtbl_effectbank = {
     not_mkproc,

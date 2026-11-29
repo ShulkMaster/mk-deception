@@ -1,6 +1,7 @@
 #ifndef LIBMKPARTICLE_BEHAVIOR_H
 #define LIBMKPARTICLE_BEHAVIOR_H
 
+#include "dolphin/types.h"
 #include "libmkparticle/fields.h"
 #include "libmkparticle/range.h"
 
@@ -151,16 +152,16 @@ typedef struct PfxBehavior {
     void* link_0x384;
 } PfxBehavior;
 
-typedef char PfxVmFieldSizeCheck[(sizeof(PfxVmField) == 0xC) ? 1 : -1];
-typedef char PfxKillInstructionSizeCheck[
-    (sizeof(PfxKillInstruction) == 0x20) ? 1 : -1];
-typedef char PfxUpdateInstructionSizeCheck[
-    (sizeof(PfxUpdateInstruction) == 0x30) ? 1 : -1];
-typedef char PfxUpdateArgumentsSizeCheck[
-    (sizeof(PfxUpdateArguments) == 0x1C) ? 1 : -1];
-typedef char PfxInitInstructionSizeCheck[
-    (sizeof(PfxInitInstruction) == 0x18) ? 1 : -1];
-typedef char PfxBehaviorSizeCheck[(sizeof(PfxBehavior) == 0x388) ? 1 : -1];
+RETAIL_LAYOUT_CHECK(PfxVmFieldSizeCheck, (sizeof(PfxVmField) == 0xC));
+RETAIL_LAYOUT_CHECK(PfxKillInstructionSizeCheck,
+    (sizeof(PfxKillInstruction) == 0x20));
+RETAIL_LAYOUT_CHECK(PfxUpdateInstructionSizeCheck,
+    (sizeof(PfxUpdateInstruction) == 0x30));
+RETAIL_LAYOUT_CHECK(PfxUpdateArgumentsSizeCheck,
+    (sizeof(PfxUpdateArguments) == 0x1C));
+RETAIL_LAYOUT_CHECK(PfxInitInstructionSizeCheck,
+    (sizeof(PfxInitInstruction) == 0x18));
+RETAIL_LAYOUT_CHECK(PfxBehaviorSizeCheck, (sizeof(PfxBehavior) == 0x388));
 
 int pfx_num_behaviors(PfxVm* pfx);
 PfxBehavior* pfx_behavior(PfxVm* pfx, int index);

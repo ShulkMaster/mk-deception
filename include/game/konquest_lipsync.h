@@ -1,6 +1,7 @@
 #ifndef GAME_KONQUEST_LIPSYNC_H
 #define GAME_KONQUEST_LIPSYNC_H
 
+#include "dolphin/types.h"
 #include "game/konquest.h"
 #include "runtime/image.h"
 #include "runtime/anim_pdata.h"
@@ -33,11 +34,11 @@ typedef struct KonquestLipSyncPdata {
     int stop_requested;
 } KonquestLipSyncPdata;
 
-typedef char KonquestTextureLatchSizeCheck[
-    sizeof(struct KonquestTextureLatch) == 0x08 ? 1 : -1];
-typedef char KonquestLipSyncAnimationSizeCheck[
-    sizeof(struct KonquestLipSyncAnimation) == 0x08 ? 1 : -1];
-typedef char KonquestLipSyncPdataSizeCheck[
-    sizeof(KonquestLipSyncPdata) == 0x28 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(KonquestTextureLatchSizeCheck,
+    sizeof(struct KonquestTextureLatch) == 0x08);
+RETAIL_LAYOUT_CHECK(KonquestLipSyncAnimationSizeCheck,
+    sizeof(struct KonquestLipSyncAnimation) == 0x08);
+RETAIL_LAYOUT_CHECK(KonquestLipSyncPdataSizeCheck,
+    sizeof(KonquestLipSyncPdata) == 0x28);
 
 #endif

@@ -1,6 +1,7 @@
 #ifndef MKD_BONE_MATCHER_H
 #define MKD_BONE_MATCHER_H
 
+#include "dolphin/types.h"
 #include "runtime/mk_struct.h"
 #include "math/gxVect.h"
 #include "math/gxQuat.h"
@@ -69,7 +70,7 @@ typedef struct BoneMatcherState {
     char pad108[8];
 } __attribute__((aligned(16))) BoneMatcherState; /* 0x110 */
 
-typedef char BoneMatcherStateSize[(sizeof(BoneMatcherState) == 0x110) ? 1 : -1];
+RETAIL_LAYOUT_CHECK(BoneMatcherStateSize, (sizeof(BoneMatcherState) == 0x110));
 
 #ifdef __cplusplus
 extern "C" {

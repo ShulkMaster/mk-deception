@@ -45,9 +45,9 @@ struct SoundBufferUpdateList {
     SoundBuffer_Playable* last;
 };
 
-typedef char IRefCntResSize[sizeof(IRefCntRes) == 0x08 ? 1 : -1];
-typedef char SoundBufferDataSize[sizeof(SoundBuffer_Data) == 0x14 ? 1 : -1];
-typedef char SoundBufferPlayableSize[sizeof(SoundBuffer_Playable) == 0x38 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(IRefCntResSize, sizeof(IRefCntRes) == 0x08);
+RETAIL_LAYOUT_CHECK(SoundBufferDataSize, sizeof(SoundBuffer_Data) == 0x14);
+RETAIL_LAYOUT_CHECK(SoundBufferPlayableSize, sizeof(SoundBuffer_Playable) == 0x38);
 
 class SBPlayable_Stream : public SoundBuffer_Playable {
 public:
@@ -119,7 +119,7 @@ public:
     unsigned char block_headers[2][0x10];
 };
 
-typedef char SBPlayableStreamSize[sizeof(SBPlayable_Stream) == 0xCC ? 1 : -1];
+RETAIL_LAYOUT_CHECK(SBPlayableStreamSize, sizeof(SBPlayable_Stream) == 0xCC);
 
 SoundBufferUpdateList SoundBuffer_Playable::ms_UpdateList = {0, 0};
 

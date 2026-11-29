@@ -1,6 +1,7 @@
 #ifndef MKD_GAME_MOVESET_H
 #define MKD_GAME_MOVESET_H
 
+#include "dolphin/types.h"
 #include "runtime/plyr_info.h"
 #include "runtime/mk_struct.h"
 
@@ -153,10 +154,10 @@ typedef struct GlobalMoveset {
 typedef GlobalMoveset PlyrFighterDefinition;
 typedef GlobalMoveset PlyrWeaponStyle;
 
-typedef char GlobalMovesetSizeCheck[sizeof(GlobalMoveset) == 0x1AC ? 1 : -1];
+RETAIL_LAYOUT_CHECK(GlobalMovesetSizeCheck, sizeof(GlobalMoveset) == 0x1AC);
 #ifndef __cplusplus
-typedef char GlobalMovesetPrimaryCheck[(unsigned int)&((GlobalMoveset*)0)->primary_animations == 0x74 ? 1 : -1];
-typedef char GlobalMovesetAlternateCheck[(unsigned int)&((GlobalMoveset*)0)->alternate_animations == 0x158 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(GlobalMovesetPrimaryCheck, (unsigned int)&((GlobalMoveset*)0)->primary_animations == 0x74);
+RETAIL_LAYOUT_CHECK(GlobalMovesetAlternateCheck, (unsigned int)&((GlobalMoveset*)0)->alternate_animations == 0x158);
 #endif
 
 #define GLOBAL_MOVESET_COUNT 8

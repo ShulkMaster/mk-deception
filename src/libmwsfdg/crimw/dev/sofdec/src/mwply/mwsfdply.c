@@ -53,7 +53,7 @@ struct MwsPlayer {
     int sound_state;
 };
 
-typedef char MwsPlayerSizeCheck[sizeof(MwsPlayer) == 0x2B8 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(MwsPlayerSizeCheck, sizeof(MwsPlayer) == 0x2B8);
 
 extern void LSC_Stop(LSC* loader);
 extern int MWSFCRE_ResetSfdHn(MwsPlayer* player);

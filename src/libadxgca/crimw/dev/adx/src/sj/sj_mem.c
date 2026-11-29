@@ -21,8 +21,8 @@ typedef struct SJMemory {
     void* error_object;
 } SJMemory;
 
-typedef char SJMemoryUuidSizeCheck[sizeof(SJMemoryUuid) == 0x10 ? 1 : -1];
-typedef char SJMemorySizeCheck[sizeof(SJMemory) == 0x24 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(SJMemoryUuidSizeCheck, sizeof(SJMemoryUuid) == 0x10);
+RETAIL_LAYOUT_CHECK(SJMemorySizeCheck, sizeof(SJMemory) == 0x24);
 
 extern void SJCRS_Lock(void);
 extern void SJCRS_Unlock(void);

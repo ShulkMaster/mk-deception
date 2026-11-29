@@ -96,8 +96,8 @@ struct KonquestObjectState {
     Vec angles;
 };
 
-typedef char KonquestObjectStateSizeCheck[
-    sizeof(struct KonquestObjectState) == 0x34 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(KonquestObjectStateSizeCheck,
+    sizeof(struct KonquestObjectState) == 0x34);
 
 struct KonquestEnumerationEntry {
     union {
@@ -571,8 +571,8 @@ struct KonquestHeadTrackingPdata {
     float angle_y;
 };
 
-typedef char KonquestHeadTrackingPdataSizeCheck[
-    sizeof(struct KonquestHeadTrackingPdata) == 0x0C ? 1 : -1];
+RETAIL_LAYOUT_CHECK(KonquestHeadTrackingPdataSizeCheck,
+    sizeof(struct KonquestHeadTrackingPdata) == 0x0C);
 
 struct MonkStateData {
     int animation_event_count;
@@ -620,8 +620,8 @@ struct KonquestTileRecord {
     char pad34[0x11C];
 };
 
-typedef char KonquestTileRecordSizeCheck[
-    sizeof(KonquestTileRecord) == 0x150 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(KonquestTileRecordSizeCheck,
+    sizeof(KonquestTileRecord) == 0x150);
 
 struct KonquestUidObject {
     MkHdr hdr;
@@ -637,8 +637,8 @@ struct KonquestUidObject {
     TrackedSound* tracked_sound;
 };
 
-typedef char KonquestUidObjectSizeCheck[
-    sizeof(struct KonquestUidObject) == 0x54 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(KonquestUidObjectSizeCheck,
+    sizeof(struct KonquestUidObject) == 0x54);
 
 typedef struct KonquestRenderRecord KonquestRenderRecord;
 struct KonquestSobjInfo;
@@ -723,8 +723,8 @@ struct KonquestPuiDefinition {
     int kill_script_index;
 };
 
-typedef char KonquestPuiDefinitionSizeCheck[
-    sizeof(KonquestPuiDefinition) == 0x3C ? 1 : -1];
+RETAIL_LAYOUT_CHECK(KonquestPuiDefinitionSizeCheck,
+    sizeof(KonquestPuiDefinition) == 0x3C);
 
 struct KonquestCollisionDefinition {
     char pad00[0x2C];
@@ -793,8 +793,8 @@ struct KonquestObjectiveRow {
     int requirement_index;
 };
 
-typedef char KonquestTriggerDefinitionSizeCheck[
-    sizeof(struct KonquestTriggerDefinition) == 0x28 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(KonquestTriggerDefinitionSizeCheck,
+    sizeof(struct KonquestTriggerDefinition) == 0x28);
 
 struct KonquestTriggerFlags {
     unsigned char bit7 : 1;
@@ -860,8 +860,8 @@ struct KonquestAmbientFadePdata {
     float delay;
 };
 
-typedef char KonquestAmbientFadePdataSizeCheck[
-    sizeof(struct KonquestAmbientFadePdata) == 0x1C ? 1 : -1];
+RETAIL_LAYOUT_CHECK(KonquestAmbientFadePdataSizeCheck,
+    sizeof(struct KonquestAmbientFadePdata) == 0x1C);
 
 struct KonquestNisLoadPdata {
     MkHdr hdr;
@@ -898,8 +898,8 @@ struct KonquestWeatherPdata {
     MslSoundHandle sound;
 };
 
-typedef char KonquestWeatherPdataSizeCheck[
-    sizeof(struct KonquestWeatherPdata) == 0x40 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(KonquestWeatherPdataSizeCheck,
+    sizeof(struct KonquestWeatherPdata) == 0x40);
 
 struct KonquestTextWindowPdata {
     MkHdr hdr;
@@ -1010,8 +1010,8 @@ struct KonquestDynamicPuiPdata {
     int critical;
 };
 
-typedef char KonquestDynamicPuiPdataSizeCheck[
-    sizeof(struct KonquestDynamicPuiPdata) == 0x24 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(KonquestDynamicPuiPdataSizeCheck,
+    sizeof(struct KonquestDynamicPuiPdata) == 0x24);
 
 struct KonquestDoorPdata {
     MkHdr hdr;
@@ -1058,7 +1058,7 @@ struct KonquestPuiVtable {
     MkVtblFn fn3;
     void (*destroy)(KonquestPuiRuntime* owner);
 };
-typedef char check_KonquestPuiVtable_size[(sizeof(struct KonquestPuiVtable) == sizeof(MkVtable5)) ? 1 : -1];
+RETAIL_LAYOUT_CHECK(check_KonquestPuiVtable_size, (sizeof(struct KonquestPuiVtable) == sizeof(MkVtable5)));
 
 struct KonquestSobjVtable {
     MkVtableCastFn fn0;
@@ -1067,7 +1067,7 @@ struct KonquestSobjVtable {
     MkVtblFn fn3;
     void (*destroy)(struct KonquestSobj* owner);
 };
-typedef char check_KonquestSobjVtable_size[(sizeof(struct KonquestSobjVtable) == sizeof(MkVtable5)) ? 1 : -1];
+RETAIL_LAYOUT_CHECK(check_KonquestSobjVtable_size, (sizeof(struct KonquestSobjVtable) == sizeof(MkVtable5)));
 
 struct KonquestObjectVtable {
     MkVtableCastFn fn0;
@@ -1076,7 +1076,7 @@ struct KonquestObjectVtable {
     MkVtblFn fn3;
     void (*destroy)(struct KonquestObject* owner);
 };
-typedef char check_KonquestObjectVtable_size[(sizeof(struct KonquestObjectVtable) == sizeof(MkVtable5)) ? 1 : -1];
+RETAIL_LAYOUT_CHECK(check_KonquestObjectVtable_size, (sizeof(struct KonquestObjectVtable) == sizeof(MkVtable5)));
 
 struct KonquestDialogVtable {
     MkVtableCastFn fn0;
@@ -1085,7 +1085,7 @@ struct KonquestDialogVtable {
     MkVtblFn fn3;
     void (*destroy)(struct KonquestDialogPdata* owner);
 };
-typedef char check_KonquestDialogVtable_size[(sizeof(struct KonquestDialogVtable) == sizeof(MkVtable5)) ? 1 : -1];
+RETAIL_LAYOUT_CHECK(check_KonquestDialogVtable_size, (sizeof(struct KonquestDialogVtable) == sizeof(MkVtable5)));
 
 extern struct KonquestPuiVtable vtbl_konquest_pui;
 static struct KonquestSobjVtable vtbl_konquest_sobj_struct;
@@ -1259,8 +1259,8 @@ struct KonquestPuiRuntime {
     CollisionObj* collision_object;
 };
 
-typedef char KonquestPuiRuntimeSizeCheck[
-    sizeof(KonquestPuiRuntime) == 0x70 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(KonquestPuiRuntimeSizeCheck,
+    sizeof(KonquestPuiRuntime) == 0x70);
 
 struct KonquestPuiPfxSequenceRow {
     float delay;

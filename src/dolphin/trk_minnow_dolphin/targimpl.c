@@ -38,8 +38,8 @@ struct TRKStopInfoPacket {
     u8 reserved_14[0x2C];
 };
 
-typedef char TRKStopInfoPacketSizeCheck[
-    sizeof(struct TRKStopInfoPacket) == 0x40 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(TRKStopInfoPacketSizeCheck,
+    sizeof(struct TRKStopInfoPacket) == 0x40);
 
 typedef struct TRKMemoryRange {
     u8* start;

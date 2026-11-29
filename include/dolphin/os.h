@@ -46,7 +46,7 @@ typedef struct OSFontHeader {
     u32 sheetFullSize;
     unsigned char c0, c1, c2, c3;
 } OSFontHeader;
-typedef char OSExecParamsSizeCheck[sizeof(OSExecParams) == 0x1C ? 1 : -1];
+RETAIL_LAYOUT_CHECK(OSExecParamsSizeCheck, sizeof(OSExecParams) == 0x1C);
 typedef unsigned char __OSException;
 typedef unsigned short OSError;
 typedef u32 OSInterruptMask;
@@ -82,7 +82,7 @@ typedef struct OSMessageQueue {
     s32 firstIndex;
     s32 usedCount;
 } OSMessageQueue;
-typedef char OSMessageQueueSizeCheck[sizeof(OSMessageQueue) == 0x20 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(OSMessageQueueSizeCheck, sizeof(OSMessageQueue) == 0x20);
 typedef signed short __OSInterrupt;
 typedef void (*__OSInterruptHandler)(__OSInterrupt, OSContext*);
 typedef void (*OSExceptionHandler)(__OSException, OSContext*);

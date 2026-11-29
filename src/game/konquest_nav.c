@@ -13,15 +13,15 @@ struct NavPortalEntry {
     float normalX;
     float normalZ;
 };
-typedef char NavPortalEntrySizeCheck[
-    sizeof(struct NavPortalEntry) == 0x18 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(NavPortalEntrySizeCheck,
+    sizeof(struct NavPortalEntry) == 0x18);
 
 struct NavBoundary {
     float x;
     float z;
     float offset;
 };
-typedef char NavBoundarySizeCheck[sizeof(struct NavBoundary) == 0x0C ? 1 : -1];
+RETAIL_LAYOUT_CHECK(NavBoundarySizeCheck, sizeof(struct NavBoundary) == 0x0C);
 
 struct NavArea {
     int boundaryCount;
@@ -47,7 +47,7 @@ struct NavTile {
     int navigationAreas[70];
     int navigationCount;
 };
-typedef char NavTileSizeCheck[sizeof(struct NavTile) == 0x150 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(NavTileSizeCheck, sizeof(struct NavTile) == 0x150);
 
 struct KonquestPdata {
     char pad00[0x15C];
@@ -61,8 +61,8 @@ struct KonquestPdata {
     int* areaPredecessors;
     int* areaQueue;
 };
-typedef char KonquestPdataSizeCheck[
-    sizeof(struct KonquestPdata) == 0x404 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(KonquestPdataSizeCheck,
+    sizeof(struct KonquestPdata) == 0x404);
 
 extern struct KonquestPdata* konquest_pdata;
 extern float __float_max[];

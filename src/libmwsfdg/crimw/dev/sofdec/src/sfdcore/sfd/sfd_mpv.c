@@ -61,10 +61,10 @@ typedef struct SfdMpvRepeatTimer {
     SfdMpvRepeatEntry entries[64];
 } SfdMpvRepeatTimer;
 
-typedef char SfdMpvDecodeTimerSizeCheck[
-    sizeof(SfdMpvDecodeTimer) == 0x144 ? 1 : -1];
-typedef char SfdMpvRepeatTimerSizeCheck[
-    sizeof(SfdMpvRepeatTimer) == 0x5B0 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(SfdMpvDecodeTimerSizeCheck,
+    sizeof(SfdMpvDecodeTimer) == 0x144);
+RETAIL_LAYOUT_CHECK(SfdMpvRepeatTimerSizeCheck,
+    sizeof(SfdMpvRepeatTimer) == 0x5B0);
 
 /* The cached sequence-header bytes and their length are one seek-work record. */
 typedef struct SfdMpvRawHeader {
@@ -80,8 +80,7 @@ typedef struct SfdMpvSeekCache {
     SfdMpvRawHeader raw_header;
 } SfdMpvSeekCache;
 
-typedef char SfdMpvSeekCacheSizeCheck[
-    sizeof(SfdMpvSeekCache) == 0x23C ? 1 : -1];
+RETAIL_LAYOUT_CHECK(SfdMpvSeekCacheSizeCheck, sizeof(SfdMpvSeekCache) == 0x23C);
 
 typedef int (*SfdMpvSizeCallback)(SfdCallbackObject object, int width,
                                   int height);

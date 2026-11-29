@@ -62,7 +62,7 @@ static const char stringBase0[] =
     "string constructor: n > max_size\n\0"
     "mwFilePlatformHandle";
 
-typedef char stringBase0SizeCheck[sizeof(stringBase0) == 0x3FC ? 1 : -1];
+RETAIL_LAYOUT_CHECK(stringBase0SizeCheck, sizeof(stringBase0) == 0x3FC);
 
 enum {
     SLASH_STRING = 0x0,
@@ -496,7 +496,7 @@ protected:
     u32 flags;
 };
 
-typedef char mwFileSizeCheck[sizeof(mwFile) == 0x28 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(mwFileSizeCheck, sizeof(mwFile) == 0x28);
 
 namespace std {
 template <class T>

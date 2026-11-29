@@ -78,8 +78,8 @@ typedef struct SIPacket {
     SICallback callback;
     OSTime fire;
 } SIPacket;
-typedef char SIControlSizeCheck[sizeof(SIControl) == 0x14 ? 1 : -1];
-typedef char SIPacketSizeCheck[sizeof(SIPacket) == 0x20 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(SIControlSizeCheck, sizeof(SIControl) == 0x14);
+RETAIL_LAYOUT_CHECK(SIPacketSizeCheck, sizeof(SIPacket) == 0x20);
 
 int SIBusy(void);
 int SIIsChanBusy(s32 channel);

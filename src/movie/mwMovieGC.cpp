@@ -76,9 +76,9 @@ typedef struct mwMovieSetup {
     int cri_error;
 } mwMovieSetup;
 
-typedef char MwsFrameOutputSizeCheck[sizeof(MwsFrameOutput) == 0x88 ? 1 : -1];
-typedef char MwMoviePlayerSizeCheck[sizeof(_mwMovPlayer) == 0xB8 ? 1 : -1];
-typedef char MwMovieSetupSizeCheck[sizeof(mwMovieSetup) == 0x30 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(MwsFrameOutputSizeCheck, sizeof(MwsFrameOutput) == 0x88);
+RETAIL_LAYOUT_CHECK(MwMoviePlayerSizeCheck, sizeof(_mwMovPlayer) == 0xB8);
+RETAIL_LAYOUT_CHECK(MwMovieSetupSizeCheck, sizeof(mwMovieSetup) == 0x30);
 
 extern mwMovieSetup MoviePlayerSetup;
 

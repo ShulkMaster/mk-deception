@@ -96,12 +96,11 @@ typedef struct AdxSjeHandle {
     s32 cinf_length;
 } AdxSjeHandle;
 
-typedef char AdxSjeIirFilterSizeCheck[
-    sizeof(struct AdxSjeIirFilter) == 0x0C ? 1 : -1];
-typedef char AdxSjePredictorFilterSizeCheck[
-    sizeof(struct AdxSjePredictorFilter) == 0x90 ? 1 : -1];
-typedef char AdxSjeHandleSizeCheck[
-    sizeof(AdxSjeHandle) == 0x2F8 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(AdxSjeIirFilterSizeCheck,
+    sizeof(struct AdxSjeIirFilter) == 0x0C);
+RETAIL_LAYOUT_CHECK(AdxSjePredictorFilterSizeCheck,
+    sizeof(struct AdxSjePredictorFilter) == 0x90);
+RETAIL_LAYOUT_CHECK(AdxSjeHandleSizeCheck, sizeof(AdxSjeHandle) == 0x2F8);
 
 extern void ADXCRS_Lock(void);
 extern void ADXCRS_Unlock(void);

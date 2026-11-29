@@ -1,6 +1,7 @@
 #ifndef MW_SCREEN_ENGINE_GLUE_H
 #define MW_SCREEN_ENGINE_GLUE_H
 
+#include "dolphin/types.h"
 #include "runtime/mk_struct.h"
 
 /* Screen engine tick pid (also wait_for_screen_close). */
@@ -56,7 +57,7 @@ typedef struct ScreenCtrlPdata {
     int field18;
 } ScreenCtrlPdata;
 
-typedef char ScreenCtrlPdataSizeCheck[sizeof(ScreenCtrlPdata) == 0x1C ? 1 : -1];
+RETAIL_LAYOUT_CHECK(ScreenCtrlPdataSizeCheck, sizeof(ScreenCtrlPdata) == 0x1C);
 
 #ifdef __cplusplus
 extern "C" {

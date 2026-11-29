@@ -25,10 +25,9 @@ typedef struct SJRingBuffer {
     void* error_object;
 } SJRingBuffer;
 
-typedef char SJRingBufferUuidSizeCheck[
-    sizeof(SJRingBufferUuid) == 0x10 ? 1 : -1];
-typedef char SJRingBufferSizeCheck[
-    sizeof(SJRingBuffer) == 0x40 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(SJRingBufferUuidSizeCheck,
+    sizeof(SJRingBufferUuid) == 0x10);
+RETAIL_LAYOUT_CHECK(SJRingBufferSizeCheck, sizeof(SJRingBuffer) == 0x40);
 
 extern void SJCRS_Lock(void);
 extern void SJCRS_Unlock(void);

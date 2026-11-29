@@ -1,6 +1,8 @@
 #ifndef RUNTIME_ANIM_API_H
 #define RUNTIME_ANIM_API_H
 
+#include "dolphin/types.h"
+
 typedef struct AnimPdata AnimPdata;
 typedef struct MkHdr MkHdr;
 typedef struct MkObj MkObj;
@@ -11,7 +13,7 @@ struct MorphFrameHeader {
     unsigned char next_target;
     float position;
 };
-typedef char MorphFrameHeaderSize[(sizeof(struct MorphFrameHeader) == 8) ? 1 : -1];
+RETAIL_LAYOUT_CHECK(MorphFrameHeaderSize, (sizeof(struct MorphFrameHeader) == 8));
 
 typedef struct MorphScript {
     unsigned int frame_count;

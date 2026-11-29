@@ -1,6 +1,8 @@
 #ifndef MSL_RED_BLACK_TREE_H
 #define MSL_RED_BLACK_TREE_H
 
+#include "dolphin/types.h"
+
 typedef struct RedBlackNode {
     struct RedBlackNode* parent; /* +0x00 */
     struct RedBlackNode* left;   /* +0x04 */
@@ -9,8 +11,7 @@ typedef struct RedBlackNode {
     unsigned char pad0D[3];
 } RedBlackNode;
 
-typedef char RedBlackNodeSize[
-    sizeof(RedBlackNode) == 0x10 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(RedBlackNodeSize, sizeof(RedBlackNode) == 0x10);
 
 typedef int (*RedBlackNodeCompare)(
     const RedBlackNode* node, const RedBlackNode* existing);
@@ -23,8 +24,7 @@ typedef struct RedBlackTree {
     RedBlackKeyCompare compare_key;    /* +0x08 */
 } RedBlackTree;
 
-typedef char RedBlackTreeSize[
-    sizeof(RedBlackTree) == 0x0C ? 1 : -1];
+RETAIL_LAYOUT_CHECK(RedBlackTreeSize, sizeof(RedBlackTree) == 0x0C);
 
 int RBTK_GetPrevNextToKey(
     RedBlackTree* tree, const void* key,

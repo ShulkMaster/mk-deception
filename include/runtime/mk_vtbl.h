@@ -1,6 +1,8 @@
 #ifndef MK_VTBL_H
 #define MK_VTBL_H
 
+#include "dolphin/types.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -36,7 +38,7 @@ typedef struct MkVtableMkxMem {
     MkVtblFn fn3;
     void (*destroy)(struct MkxMem* owner);
 } MkVtableMkxMem;
-typedef char check_MkVtableMkxMem_size[(sizeof(MkVtableMkxMem) == sizeof(MkVtable5)) ? 1 : -1];
+RETAIL_LAYOUT_CHECK(check_MkVtableMkxMem_size, (sizeof(MkVtableMkxMem) == sizeof(MkVtable5)));
 
 struct MkxRpLight;
 typedef struct MkVtableMkxRpLight {
@@ -46,7 +48,7 @@ typedef struct MkVtableMkxRpLight {
     MkVtblFn fn3;
     void (*destroy)(struct MkxRpLight* owner);
 } MkVtableMkxRpLight;
-typedef char check_MkVtableMkxRpLight_size[(sizeof(MkVtableMkxRpLight) == sizeof(MkVtable5)) ? 1 : -1];
+RETAIL_LAYOUT_CHECK(check_MkVtableMkxRpLight_size, (sizeof(MkVtableMkxRpLight) == sizeof(MkVtable5)));
 
 struct MkObj;
 typedef struct MkVtableMkobj {
@@ -56,7 +58,7 @@ typedef struct MkVtableMkobj {
     MkVtblFn fn3;
     void (*destroy)(struct MkObj* owner);
 } MkVtableMkobj;
-typedef char check_MkVtableMkobj_size[(sizeof(MkVtableMkobj) == sizeof(MkVtable5)) ? 1 : -1];
+RETAIL_LAYOUT_CHECK(check_MkVtableMkobj_size, (sizeof(MkVtableMkobj) == sizeof(MkVtable5)));
 
 struct PebbleData;
 typedef struct MkVtablePebble {
@@ -66,7 +68,7 @@ typedef struct MkVtablePebble {
     MkVtblFn fn3;
     void (*destroy)(struct PebbleData* owner);
 } MkVtablePebble;
-typedef char check_MkVtablePebble_size[(sizeof(MkVtablePebble) == sizeof(MkVtable5)) ? 1 : -1];
+RETAIL_LAYOUT_CHECK(check_MkVtablePebble_size, (sizeof(MkVtablePebble) == sizeof(MkVtable5)));
 
 struct MkPfx;
 typedef struct MkVtablePfx {
@@ -76,7 +78,7 @@ typedef struct MkVtablePfx {
     MkVtblFn fn3;
     void (*destroy)(struct MkPfx* owner);
 } MkVtablePfx;
-typedef char check_MkVtablePfx_size[(sizeof(MkVtablePfx) == sizeof(MkVtable5)) ? 1 : -1];
+RETAIL_LAYOUT_CHECK(check_MkVtablePfx_size, (sizeof(MkVtablePfx) == sizeof(MkVtable5)));
 
 struct PfxClone;
 typedef struct MkVtablePfxClone {
@@ -86,7 +88,7 @@ typedef struct MkVtablePfxClone {
     MkVtblFn fn3;
     void (*destroy)(struct PfxClone* owner);
 } MkVtablePfxClone;
-typedef char check_MkVtablePfxClone_size[(sizeof(MkVtablePfxClone) == sizeof(MkVtable5)) ? 1 : -1];
+RETAIL_LAYOUT_CHECK(check_MkVtablePfxClone_size, (sizeof(MkVtablePfxClone) == sizeof(MkVtable5)));
 
 struct AnimPdata;
 typedef struct MkVtableAnim {
@@ -96,7 +98,7 @@ typedef struct MkVtableAnim {
     MkVtblFn fn3;
     void (*destroy)(struct AnimPdata* owner);
 } MkVtableAnim;
-typedef char check_MkVtableAnim_size[(sizeof(MkVtableAnim) == sizeof(MkVtable5)) ? 1 : -1];
+RETAIL_LAYOUT_CHECK(check_MkVtableAnim_size, (sizeof(MkVtableAnim) == sizeof(MkVtable5)));
 
 struct AniTextureControl;
 typedef struct MkVtableAniTextureControl {
@@ -106,7 +108,7 @@ typedef struct MkVtableAniTextureControl {
     MkVtblFn fn3;
     void (*destroy)(struct AniTextureControl* owner);
 } MkVtableAniTextureControl;
-typedef char check_MkVtableAniTextureControl_size[(sizeof(MkVtableAniTextureControl) == sizeof(MkVtable5)) ? 1 : -1];
+RETAIL_LAYOUT_CHECK(check_MkVtableAniTextureControl_size, (sizeof(MkVtableAniTextureControl) == sizeof(MkVtable5)));
 
 struct KonquestTriggerStruct;
 typedef struct MkVtableTrigger {
@@ -116,7 +118,7 @@ typedef struct MkVtableTrigger {
     MkVtblFn fn3;
     void (*destroy)(struct KonquestTriggerStruct* owner);
 } MkVtableTrigger;
-typedef char check_MkVtableTrigger_size[(sizeof(MkVtableTrigger) == sizeof(MkVtable5)) ? 1 : -1];
+RETAIL_LAYOUT_CHECK(check_MkVtableTrigger_size, (sizeof(MkVtableTrigger) == sizeof(MkVtable5)));
 
 struct PlyrPdata;
 typedef struct MkVtablePlyr {
@@ -126,7 +128,7 @@ typedef struct MkVtablePlyr {
     MkVtblFn fn3;
     void (*destroy)(struct PlyrPdata* owner);
 } MkVtablePlyr;
-typedef char check_MkVtablePlyr_size[(sizeof(MkVtablePlyr) == sizeof(MkVtable5)) ? 1 : -1];
+RETAIL_LAYOUT_CHECK(check_MkVtablePlyr_size, (sizeof(MkVtablePlyr) == sizeof(MkVtable5)));
 
 struct CmdScript;
 typedef struct MkVtableCmdscript {
@@ -136,7 +138,7 @@ typedef struct MkVtableCmdscript {
     MkVtblFn fn3;
     void (*destroy)(struct CmdScript* owner);
 } MkVtableCmdscript;
-typedef char check_MkVtableCmdscript_size[(sizeof(MkVtableCmdscript) == sizeof(MkVtable5)) ? 1 : -1];
+RETAIL_LAYOUT_CHECK(check_MkVtableCmdscript_size, (sizeof(MkVtableCmdscript) == sizeof(MkVtable5)));
 
 typedef struct MkVtableMkproc {
     MkVtableCastFn fn0;

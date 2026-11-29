@@ -32,7 +32,7 @@ private:
     bool dirty;
 };
 
-typedef char mwFileBufferSizeCheck[sizeof(mwFileBuffer) == 0x18 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(mwFileBufferSizeCheck, sizeof(mwFileBuffer) == 0x18);
 
 extern void _mwFileNoOp(...);
 

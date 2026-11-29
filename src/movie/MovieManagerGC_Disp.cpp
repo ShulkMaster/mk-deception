@@ -40,11 +40,11 @@ struct NativeMovieProcessCtx {
     MwsFrameInfo frame;
 };
 
-typedef char UsrCamObjSizeCheck[sizeof(UsrCamObj) == 0x70 ? 1 : -1];
-typedef char UsrTexObjSizeCheck[sizeof(UsrTexObj) == 0x58 ? 1 : -1];
-typedef char SceneCtrlSizeCheck[sizeof(SceneCtrl) == 0x120 ? 1 : -1];
-typedef char NativeMovieProcessCtxSizeCheck[
-    sizeof(NativeMovieProcessCtx) == 0x0C ? 1 : -1];
+RETAIL_LAYOUT_CHECK(UsrCamObjSizeCheck, sizeof(UsrCamObj) == 0x70);
+RETAIL_LAYOUT_CHECK(UsrTexObjSizeCheck, sizeof(UsrTexObj) == 0x58);
+RETAIL_LAYOUT_CHECK(SceneCtrlSizeCheck, sizeof(SceneCtrl) == 0x120);
+RETAIL_LAYOUT_CHECK(NativeMovieProcessCtxSizeCheck,
+    sizeof(NativeMovieProcessCtx) == 0x0C);
 
 static SceneCtrl scn_ctrl;
 static unsigned char is_set_black;

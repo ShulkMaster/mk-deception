@@ -19,8 +19,7 @@ typedef struct FixedHeapConfig {
     u32 fixed512Count;  /**< Retail offset 0x2C. */
     u32 fixed1024Count; /**< Retail offset 0x30. */
 } FixedHeapConfig;
-typedef char FixedHeapConfigSizeCheck[
-    sizeof(FixedHeapConfig) == 0x34 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(FixedHeapConfigSizeCheck, sizeof(FixedHeapConfig) == 0x34);
 
 #ifdef __cplusplus
 extern "C" {

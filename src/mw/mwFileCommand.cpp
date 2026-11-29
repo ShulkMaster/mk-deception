@@ -78,7 +78,7 @@ private:
     void* callback_data;
 };
 
-typedef char mwFileCommandSizeCheck[sizeof(mwFileCommand) == 0x20 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(mwFileCommandSizeCheck, sizeof(mwFileCommand) == 0x20);
 
 unsigned short mwFileCommand::sRetries = 10;
 

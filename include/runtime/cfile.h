@@ -28,9 +28,9 @@ typedef struct FileState {
     u8 error;
 } FileState;
 
-typedef char FileModeSizeCheck[sizeof(FileMode) == 0x04 ? 1 : -1];
-typedef char FileModeWordSizeCheck[sizeof(FileModeWord) == 0x04 ? 1 : -1];
-typedef char FileStateSizeCheck[sizeof(FileState) == 0x04 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(FileModeSizeCheck, sizeof(FileMode) == 0x04);
+RETAIL_LAYOUT_CHECK(FileModeWordSizeCheck, sizeof(FileModeWord) == 0x04);
+RETAIL_LAYOUT_CHECK(FileStateSizeCheck, sizeof(FileState) == 0x04);
 
 typedef void (*IdleProc)(void);
 typedef int (*PositionProc)(file_handle handle, file_position* position, int mode,
@@ -63,7 +63,7 @@ typedef struct FILE {
     struct FILE* next_file;
 } FILE;
 
-typedef char MSLFileSizeCheck[sizeof(FILE) == 0x50 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(MSLFileSizeCheck, sizeof(FILE) == 0x50);
 
 extern FILE __files[4];
 

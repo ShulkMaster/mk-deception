@@ -1,6 +1,8 @@
 #ifndef MKD_RUNTIME_CLOCALE_H
 #define MKD_RUNTIME_CLOCALE_H
 
+#include "dolphin/types.h"
+
 struct lconv {
     char* decimal_point;
     char* thousands_sep;
@@ -28,7 +30,7 @@ struct lconv {
     char int_n_sign_posn;
 };
 
-typedef char LConvSizeCheck[sizeof(struct lconv) == 0x38 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(LConvSizeCheck, sizeof(struct lconv) == 0x38);
 
 extern struct lconv __lconv;
 

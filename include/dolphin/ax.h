@@ -106,8 +106,8 @@ typedef struct AXSPB {
     unsigned short dpopBSHi, dpopBSLo; short dpopBSDelta;
 } AXSPB;
 
-typedef char AXVPBLayoutSize[sizeof(AXVPB) == 0x22C ? 1 : -1];
-typedef char AXPBLayoutSize[sizeof(AXPB) == 0xF4 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(AXVPBLayoutSize, sizeof(AXVPB) == 0x22C);
+RETAIL_LAYOUT_CHECK(AXPBLayoutSize, sizeof(AXPB) == 0xF4);
 
 typedef AXPBSRC AXVoiceSrc;
 
@@ -119,7 +119,7 @@ typedef struct _AXPROFILE {
 
 typedef struct AX_AUX_DATA { s32* l; s32* r; s32* s; } AX_AUX_DATA;
 typedef struct AX_AUX_DATA_DPL2 { s32* l; s32* r; s32* ls; s32* rs; } AX_AUX_DATA_DPL2;
-typedef char AXPROFILELayoutSize[sizeof(AXPROFILE) == 0x38 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(AXPROFILELayoutSize, sizeof(AXPROFILE) == 0x38);
 
 typedef void (*AXVoiceCallback)(void* callback_data);
 typedef void (*AXCallback)(void);

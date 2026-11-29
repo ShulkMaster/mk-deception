@@ -1,6 +1,7 @@
 #ifndef GAME_PLYRPROFILE_H
 #define GAME_PLYRPROFILE_H
 
+#include "dolphin/types.h"
 #include "mwScreenEngine/TextureCollection.h"
 
 #include "game/profile_unlock.h"
@@ -59,7 +60,7 @@ struct ProfilePuzzleStats {
     char pad1C[4];
     unsigned int best_counter_drop;
 };
-typedef char check_ProfilePuzzleStats_size[(sizeof(struct ProfilePuzzleStats) == 0x24) ? 1 : -1];
+RETAIL_LAYOUT_CHECK(check_ProfilePuzzleStats_size, (sizeof(struct ProfilePuzzleStats) == 0x24));
 
 typedef struct PlayerProfile {
     unsigned char active; /* +0x00 */
@@ -110,7 +111,7 @@ typedef struct PlayerProfile {
     int idChecksum; /* +0x5B8 */
     unsigned char pad5BC[0x5C0 - 0x5BC];
 } PlayerProfile; /* 0x5C0 */
-typedef char check_PlayerProfile_size[(sizeof(PlayerProfile) == PROFILE_SIZE) ? 1 : -1];
+RETAIL_LAYOUT_CHECK(check_PlayerProfile_size, (sizeof(PlayerProfile) == PROFILE_SIZE));
 
 extern PlayerProfile p1_profile;
 extern PlayerProfile p2_profile;

@@ -1,6 +1,7 @@
 #ifndef MKD_ANIM_TYPES_H
 #define MKD_ANIM_TYPES_H
 
+#include "dolphin/types.h"
 #include "math/gxVect.h"
 #include "runtime/mk_proc.h"
 
@@ -123,6 +124,6 @@ typedef struct AnimPdata {
     char pad100[4];
 } AnimPdata;
 
-typedef char AnimPdataSizeCheck[sizeof(AnimPdata) == 0x104 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(AnimPdataSizeCheck, sizeof(AnimPdata) == 0x104);
 
 #endif

@@ -105,9 +105,9 @@ const char* volatile gcg_ci_build_ptr;
 extern int gcg_ci_rdmode[1];
 extern char gcg_ci_root_dir[256];
 
-typedef char GcCiObjectSizeCheck[sizeof(GcCiObject) == 0x64 ? 1 : -1];
-typedef char GcCiDebugSizeCheck[sizeof(GcCiDebug) == 0x0C ? 1 : -1];
-typedef char CvFsInterfaceSizeCheck[sizeof(CvFsInterface) == 0x68 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(GcCiObjectSizeCheck, sizeof(GcCiObject) == 0x64);
+RETAIL_LAYOUT_CHECK(GcCiDebugSizeCheck, sizeof(GcCiDebug) == 0x0C);
+RETAIL_LAYOUT_CHECK(CvFsInterfaceSizeCheck, sizeof(CvFsInterface) == 0x68);
 
 void gcCiInit(void)
 {

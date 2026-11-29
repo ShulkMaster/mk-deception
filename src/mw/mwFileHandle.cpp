@@ -114,7 +114,7 @@ private:
     u32 flags;
 };
 
-typedef char mwFileSizeCheck[sizeof(mwFile) == 0x28 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(mwFileSizeCheck, sizeof(mwFile) == 0x28);
 
 extern void _mwFileNoOp(...);
 extern int _mwFilePlatformInterlockedIncrement(volatile int&);

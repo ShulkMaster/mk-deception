@@ -1,6 +1,7 @@
 #ifndef MKD_PLYR_PDATA_H
 #define MKD_PLYR_PDATA_H
 
+#include "dolphin/types.h"
 #include "msl/msl_types.h"
 #include "runtime/image.h"
 #include "game/moveset.h"
@@ -29,9 +30,9 @@ typedef struct AiFightstyleAttackTable {
     AiFightstyleAttack attacks[25];
 } AiFightstyleAttackTable;
 
-typedef char PlyrStyleDefinitionSizeCheck[sizeof(PlyrStyleDefinition) == 0xF0 ? 1 : -1];
-typedef char AiFightstyleAttackSizeCheck[sizeof(AiFightstyleAttack) == 0x08 ? 1 : -1];
-typedef char AiFightstyleAttackTableSizeCheck[sizeof(AiFightstyleAttackTable) == 0x1B8 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(PlyrStyleDefinitionSizeCheck, sizeof(PlyrStyleDefinition) == 0xF0);
+RETAIL_LAYOUT_CHECK(AiFightstyleAttackSizeCheck, sizeof(AiFightstyleAttack) == 0x08);
+RETAIL_LAYOUT_CHECK(AiFightstyleAttackTableSizeCheck, sizeof(AiFightstyleAttackTable) == 0x1B8);
 
 typedef struct PlyrWeaponImpactData {
     char pad00[0x20];

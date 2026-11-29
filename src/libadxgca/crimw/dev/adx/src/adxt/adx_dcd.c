@@ -7,7 +7,7 @@
 extern float __float_nan;
 extern double __frsqrte(double value);
 
-typedef char AdxFloatWordSizeCheck[sizeof(float) == sizeof(unsigned int) ? 1 : -1];
+RETAIL_LAYOUT_CHECK(AdxFloatWordSizeCheck, sizeof(float) == sizeof(unsigned int));
 
 static inline int classify_float(float value)
 {

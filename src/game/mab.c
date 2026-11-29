@@ -25,10 +25,10 @@ struct LightningPdata {
     PlyrInfo* owner;
 };
 
-typedef char LightningAlphaStepSizeCheck[
-    sizeof(struct LightningAlphaStep) == 0x08 ? 1 : -1];
-typedef char LightningPdataSizeCheck[
-    sizeof(struct LightningPdata) == 0x18 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(LightningAlphaStepSizeCheck,
+    sizeof(struct LightningAlphaStep) == 0x08);
+RETAIL_LAYOUT_CHECK(LightningPdataSizeCheck,
+    sizeof(struct LightningPdata) == 0x18);
 
 static const char STR_BOLT_OBJECT[] = "BOLT_OBJECT";
 

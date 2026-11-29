@@ -48,8 +48,7 @@ typedef struct AdxSjdHandle {
     s32 pending_trailing_samples;
 } AdxSjdHandle;
 
-typedef char AdxSjdHandleSizeCheck[
-    sizeof(AdxSjdHandle) == 0xA8 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(AdxSjdHandleSizeCheck, sizeof(AdxSjdHandle) == 0xA8);
 
 extern void ADXCRS_Lock(void);
 extern void ADXCRS_Unlock(void);

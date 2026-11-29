@@ -1,6 +1,7 @@
 #ifndef GAME_CLOTH_H
 #define GAME_CLOTH_H
 
+#include "dolphin/types.h"
 #include "runtime/mk_obj.h"
 #include "game/cloth_wind.h"
 
@@ -18,7 +19,7 @@ struct ClothInitEntry {
     float table_scale;
     float field_24;
 };
-typedef char ClothInitEntrySizeCheck[sizeof(ClothInitEntry) == 0x28 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(ClothInitEntrySizeCheck, sizeof(ClothInitEntry) == 0x28);
 
 extern int shadow_bones[37];
 extern MkPtr* weapon_trail_mkobj_list;
@@ -63,7 +64,7 @@ typedef struct ClothCollisionVolume {
     unsigned int bone_settings[13];
     unsigned char reserved_84[0xBC];
 } ClothCollisionVolume;
-typedef char ClothCollisionVolumeSizeCheck[sizeof(ClothCollisionVolume) == 0x140 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(ClothCollisionVolumeSizeCheck, sizeof(ClothCollisionVolume) == 0x140);
 
 void mks_bgnd_obj_enable_cloth_update(int model_index, int enabled);
 void mks_npc_disable_ground_y_all_cloth_bones(int model_index);

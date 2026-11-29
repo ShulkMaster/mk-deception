@@ -151,7 +151,7 @@ public:
     int share_instance;
 };
 
-typedef char ScreenEngineClientSizeCheck[sizeof(mkScreenEngineClient) == 0x80 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(ScreenEngineClientSizeCheck, sizeof(mkScreenEngineClient) == 0x80);
 
 extern "C" {
 void bg_pselect_set_stage(int player, int stage);

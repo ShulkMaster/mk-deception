@@ -1,6 +1,7 @@
 #ifndef GX_QUAT_H
 #define GX_QUAT_H
 
+#include "dolphin/types.h"
 #include "dolphin/mtx.h"
 
 typedef struct Quat {
@@ -9,7 +10,7 @@ typedef struct Quat {
     float z;
     float w;
 } Quat;
-typedef char QuatSizeCheck[sizeof(Quat) == 0x10 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(QuatSizeCheck, sizeof(Quat) == 0x10);
 
 typedef struct Mat33 Mat33;
 

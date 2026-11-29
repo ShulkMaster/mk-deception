@@ -70,10 +70,10 @@ typedef struct OSCond {
     OSThreadQueue queue;
 } OSCond;
 
-typedef char OSContextSizeCheck[sizeof(OSContext) == 0x2C8 ? 1 : -1];
-typedef char OSMutexSizeCheck[sizeof(OSMutex) == 0x18 ? 1 : -1];
-typedef char OSThreadSizeCheck[sizeof(OSThread) == 0x318 ? 1 : -1];
-typedef char OSCondSizeCheck[sizeof(OSCond) == 0x08 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(OSContextSizeCheck, sizeof(OSContext) == 0x2C8);
+RETAIL_LAYOUT_CHECK(OSMutexSizeCheck, sizeof(OSMutex) == 0x18);
+RETAIL_LAYOUT_CHECK(OSThreadSizeCheck, sizeof(OSThread) == 0x318);
+RETAIL_LAYOUT_CHECK(OSCondSizeCheck, sizeof(OSCond) == 0x08);
 struct OSAlarm {
     void (*handler)(struct OSAlarm* alarm, OSContext* context);
     u32 tag;
@@ -84,5 +84,5 @@ struct OSAlarm {
     signed long long start;
 };
 typedef struct OSAlarm OSAlarm;
-typedef char OSAlarmSizeCheck[sizeof(OSAlarm) == 0x28 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(OSAlarmSizeCheck, sizeof(OSAlarm) == 0x28);
 #endif
