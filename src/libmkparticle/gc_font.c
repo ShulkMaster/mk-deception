@@ -33,11 +33,12 @@ static float fn_stub2(float x) {
     return (int)(0.5f + x);
 }
 
+static const unsigned int alignment_mask = 0xFFFFFFE0u;
+
 static int fn_stub3(NativeFontInstance* inst) {
+    inst->size &= alignment_mask;
     return 0;
 }
-
-__declspec(section ".sdata2") static unsigned int alignment_mask = 0xFFFFFFE0u;
 
 void nativefont_string_render(NativeFontString* ctx, float x, float y) {
     NativeFontInstance* inst;
@@ -97,7 +98,7 @@ void nativefont_instance_lock(NativeFontInstance* inst) {
     inst->dl = (void*)(((uptr)inst->verts + 0x20) & ~(uptr)0x1F);
     inst->size = (unsigned int)inst->verts_bytes - 0x60u;
     inst->size = inst->size + 0x1Fu;
-    inst->size = inst->size & alignment_mask;
+    inst->size &= alignment_mask;
     inst->size = inst->size + 0x20u;
 
     DCInvalidateRange(inst->dl, inst->size);

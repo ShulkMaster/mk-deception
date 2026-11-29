@@ -1,4 +1,6 @@
 #include "dolphin/types.h"
+
+#pragma section code_type ".init"
 #include "runtime/__mem.h"
 
 void* memset(void* destination, int value, unsigned int size)
