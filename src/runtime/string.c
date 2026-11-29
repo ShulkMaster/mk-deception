@@ -24,9 +24,9 @@ char* strstr(const char* string, const char* substring)
 {
     const unsigned char* current = (const unsigned char*)string - 1;
     const unsigned char* pattern = (const unsigned char*)substring - 1;
-    unsigned long first;
-    unsigned long string_byte;
-    unsigned long pattern_byte;
+    u32 first;
+    u32 string_byte;
+    u32 pattern_byte;
 
     if (substring == 0 || (first = *++pattern) == 0)
         return (char*)string;
@@ -90,8 +90,8 @@ char* strrchr(const char* string, int character)
 {
     const unsigned char* current = (const unsigned char*)string - 1;
     const unsigned char* found = 0;
-    unsigned long wanted = (unsigned long)character & 0xFFU;
-    unsigned long value;
+    u32 wanted = (u32)character & 0xFFU;
+    u32 value;
 
     while ((value = *++current) != 0) {
         if (value == wanted)
@@ -105,8 +105,8 @@ char* strrchr(const char* string, int character)
 char* strchr(const char* string, int character)
 {
     const unsigned char* current = (const unsigned char*)string - 1;
-    unsigned long wanted = (unsigned long)character & 0xFFU;
-    unsigned long value;
+    u32 wanted = (u32)character & 0xFFU;
+    u32 value;
 
     while ((value = *++current) != 0) {
         if (value == wanted)
@@ -119,8 +119,8 @@ int strncmp(const char* lhs, const char* rhs, size_t count)
 {
     const unsigned char* left = (const unsigned char*)lhs - 1;
     const unsigned char* right = (const unsigned char*)rhs - 1;
-    unsigned long left_byte;
-    unsigned long right_byte;
+    u32 left_byte;
+    u32 right_byte;
 
     ++count;
     while (--count != 0) {
@@ -138,16 +138,16 @@ int strcmp(const char* lhs, const char* rhs)
 {
     const unsigned char* left = (const unsigned char*)lhs;
     const unsigned char* right = (const unsigned char*)rhs;
-    unsigned long alignment;
-    unsigned long left_byte = *left;
-    unsigned long left_word;
-    unsigned long right_word;
+    uptr alignment;
+    u32 left_byte = *left;
+    u32 left_word;
+    u32 right_word;
     int result = (int)left_byte - (int)*right;
 
     if (result != 0)
         return result;
-    if ((alignment = (unsigned long)left & 3U) ==
-        ((unsigned long)right & 3U)) {
+    if ((alignment = (uptr)left & 3U) ==
+        ((uptr)right & 3U)) {
         if (alignment != 0) {
             if (left_byte == 0)
                 return 0;
@@ -162,14 +162,14 @@ int strcmp(const char* lhs, const char* rhs)
             ++left;
             ++right;
         }
-        left_word = *(const unsigned long*)left;
-        right_word = *(const unsigned long*)right;
+        left_word = *(const u32*)left;
+        right_word = *(const u32*)right;
         if (!HAS_ZERO_BYTE(left_word)) {
             while (left_word == right_word) {
-                left += sizeof(unsigned long);
-                right += sizeof(unsigned long);
-                left_word = *(const unsigned long*)left;
-                right_word = *(const unsigned long*)right;
+                left += sizeof(u32);
+                right += sizeof(u32);
+                left_word = *(const u32*)left;
+                right_word = *(const u32*)right;
                 if (HAS_ZERO_BYTE(left_word))
                     goto compare_current_bytes;
             }
@@ -244,11 +244,11 @@ char* strcpy(char* destination, const char* source)
 {
     unsigned char* to = (unsigned char*)destination;
     const unsigned char* from = (const unsigned char*)source;
-    unsigned long alignment;
+    uptr alignment;
 
-    if ((alignment = (unsigned long)from & 3U) ==
-        ((unsigned long)to & 3U)) {
-        unsigned long word;
+    if ((alignment = (uptr)from & 3U) ==
+        ((uptr)to & 3U)) {
+        u32 word;
 
         if (alignment != 0) {
             if ((*to = *from) == 0)
@@ -260,10 +260,10 @@ char* strcpy(char* destination, const char* source)
             ++to;
             ++from;
         }
-        word = *(const unsigned long*)from;
+        word = *(const u32*)from;
         if (!HAS_ZERO_BYTE(word)) {
-            unsigned long* word_to = (unsigned long*)to - 1;
-            const unsigned long* word_from = (const unsigned long*)from;
+            u32* word_to = (u32*)to - 1;
+            const u32* word_from = (const u32*)from;
             do {
                 *++word_to = word;
                 word = *++word_from;
