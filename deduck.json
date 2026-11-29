@@ -1,0 +1,43 @@
+{
+  "project": {
+    "name": "Mortal Kombat: Deception",
+    "shortName": "MK Deception",
+    "description": "A work-in-progress matching decompilation of Mortal Kombat: Deception (Midway, 2005). DeDuck documents how each retail function and global was identified, using retail evidence only: link maps, symbol tables, debug strings and cross-platform builds.",
+    "repository": "https://github.com/ShulkMaster/mk-deception",
+    "decompDev": "https://decomp.dev/ShulkMaster/mk-deception",
+    "art": {
+      "url": "https://decomp.dev/images/e3c187dfc30e661295dcfbd56e7e375eb602586979c7de3d25e2def0207adff8.jpg?w=1024&h=256",
+      "alt": "Mortal Kombat: Deception header art",
+      "source": "decomp.dev"
+    }
+  },
+  "configure": "configure.py",
+  "defaultBuild": "GQNE5D",
+  "builds": [
+    {
+      "id": "GQNE5D",
+      "platform": "gc",
+      "platformName": "GameCube",
+      "region": "USA",
+      "symbols": "config/GQNE5D/symbols.txt",
+      "splits": "config/GQNE5D/splits.txt",
+      "report": "build/GQNE5D/report.json",
+      "retail": {
+        "map": "orig/GQNE5D/files/mk6gc_release.MAP",
+        "elf": "orig/GQNE5D/files/mk6gc_release.elf"
+      }
+    },
+    {
+      "id": "SLUS_208.81",
+      "platform": "ps2",
+      "platformName": "PlayStation 2",
+      "region": "USA",
+      "symbols": "config/SLUS_208.81/symbols.txt",
+      "splits": "config/SLUS_208.81/splits.txt",
+      "report": "build/SLUS_208.81/report.json",
+      "retail": {
+        "elf": "orig/SLUS_208.81/SLUS_208.81"
+      }
+    }
+  ]
+}

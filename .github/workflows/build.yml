@@ -161,3 +161,77 @@ jobs:
             version: '${{ matrix.version }}',
             dir: 'build/${{ matrix.version }}/github_comments',
           });
+
+  pages:
+    # Documentation site (DeDuck), built from main only.
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    container:
+      image: ghcr.io/shulkmaster/mk-da-build:main
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+        submodules: recursive
+
+    - name: Git config
+      run: git config --global --add safe.directory '*'
+
+    - name: Prepare game files
+      run: cp -a /orig .
+
+    - name: Download progress reports
+      uses: actions/download-artifact@v4
+      with:
+        pattern: "*_report"
+        path: reports
+
+    - name: Place progress reports
+      run: |
+        for v in GQNE5D SLUS_208.81; do
+          mkdir -p "build/$v"
+          cp "reports/${v}_report/report.json" "build/$v/report.json"
+        done
+
+    # The image is Alpine (musl) with Node 22 from apk; actions/setup-node
+    # installs glibc builds, so it is not used here.
+    - name: Build the DeDuck site
+      env:
+        NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      run: |
+        echo "@shulkmaster:registry=https://npm.pkg.github.com" >> ~/.npmrc
+        echo "//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}" >> ~/.npmrc
+        npx -y @shulkmaster/deduck@0.1.1 build \
+            --config deduck.json \
+            --base "/${{ github.event.repository.name }}/" \
+            --out _site
+
+    - name: Upload Pages artifact
+      uses: actions/upload-pages-artifact@v3
+      with:
+        path: _site
+
+  deploy:
+    needs: pages
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: true
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+    - name: Deploy to GitHub Pages
+      id: deployment
+      uses: actions/deploy-pages@v4
