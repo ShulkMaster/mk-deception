@@ -1,29 +1,29 @@
-#include "dolphin/ax.h"
+#include "dolphin/ax_internal.h"
 #include "dolphin/cache.h"
 
 static AXSPB __AXStudio __attribute__((aligned(32)));
-static signed long __AXSpbAL;
-static signed long __AXSpbAR;
-static signed long __AXSpbAS;
-static signed long __AXSpbAAL;
-static signed long __AXSpbAAR;
-static signed long __AXSpbAAS;
-static signed long __AXSpbABL;
-static signed long __AXSpbABR;
-static signed long __AXSpbABS;
+static s32 __AXSpbAL;
+static s32 __AXSpbAR;
+static s32 __AXSpbAS;
+static s32 __AXSpbAAL;
+static s32 __AXSpbAAR;
+static s32 __AXSpbAAS;
+static s32 __AXSpbABL;
+static s32 __AXSpbABR;
+static s32 __AXSpbABS;
 
-unsigned long __AXGetStudio(void)
+uptr __AXGetStudio(void)
 {
-    return (unsigned long)&__AXStudio;
+    return (uptr)&__AXStudio;
 }
 
-static inline void __AXDepopFade(signed long* host_sum,
-                                 signed long* dsp_volume, short* dsp_delta)
+static inline void __AXDepopFade(s32* host_sum,
+                                 s32* dsp_volume, short* dsp_delta)
 {
     int frames = *host_sum / 160;
 
     if (frames) {
-        signed long delta = *host_sum / 160;
+        s32 delta = *host_sum / 160;
         if (delta > 0x14) {
             delta = 0x14;
         }

@@ -10,8 +10,8 @@ extern "C" {
 
 void ARQInit(void);
 void ARQPostRequest(ARQRequest* request, u32 owner, u32 type,
-                    u32 priority, u32 source,
-                    u32 destination, u32 length,
+                    u32 priority, uptr source,
+                    uptr destination, u32 length,
                     ARQCallback callback);
 void __ARQPopTaskQueueHi(void);
 

@@ -307,8 +307,8 @@ static inline void axrna_transfer_channels(AXRNAHandle* handle)
         handle->transfer_pending[channel] = 1;
         ARQPostRequest(
             &handle->requests[channel], handle->request_owners[channel], 0,
-            1, (unsigned long)input_chunk.data,
-            (unsigned long)buffer_chunk.data, transfer_size,
+            1, (uptr)input_chunk.data,
+            (uptr)buffer_chunk.data, transfer_size,
             axrna_end_trans);
         while (handle->transfer_pending[channel] != 0) {
         }
@@ -344,8 +344,8 @@ static inline void axrna_flash_channels(AXRNAHandle* handle)
         handle->flash_pending[channel] = 1;
         ARQPostRequest(
             &handle->requests[channel], handle->request_owners[channel], 0,
-            1, (unsigned long)axrna_zero_dat,
-            (unsigned long)flash_chunk.data, transfer_size,
+            1, (uptr)axrna_zero_dat,
+            (uptr)flash_chunk.data, transfer_size,
             axrna_end_flash);
         while (handle->flash_pending[channel] != 0) {
         }

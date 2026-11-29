@@ -32,7 +32,7 @@ static void __AXDSPResumeCallback(DSPTaskInfo* task);
 static void __AXDSPDoneCallback(DSPTaskInfo* task);
 
 void __AXOutNewFrame(u32 lessDspCycles) {
-    u32 cl;
+    uptr cl;
     AXPROFILE* profile;
     u8* src;
     u8* dest;

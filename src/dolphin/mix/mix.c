@@ -391,7 +391,7 @@ void MIXReleaseChannel(AXVPB* voice)
     __MIXChannel[voice->index].voice = 0;
 }
 
-void MIXSetInput(AXVPB* voice, long input)
+void MIXSetInput(AXVPB* voice, s32 input)
 {
     struct MIXChannel* channel = &__MIXChannel[voice->index];
 
