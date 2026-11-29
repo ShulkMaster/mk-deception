@@ -188,13 +188,11 @@ static mwFileTickCallback spTickCallback;
 mwFileMutexStorage mwFileMultithreadedMemTraits::sMutexStorage;
 mwFileMutex* mwFileMultithreadedMemTraits::spMemMutex;
 
-typedef char mwFileSizeCheck[sizeof(mwFile) == 0x28 ? 1 : -1];
-typedef char mwFileInitParamSizeCheck[
-    sizeof(mwFileInitParam) == 0x1C ? 1 : -1];
-typedef char mwFileServerSizeCheck[
-    sizeof(mwFileServerNotQueued) == 0x68 ? 1 : -1];
-typedef char mwFileMutexSizeCheck[
-    sizeof(mwFileMutex) == 0x18 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(mwFileSizeCheck, sizeof(mwFile) == 0x28);
+RETAIL_LAYOUT_CHECK(mwFileInitParamSizeCheck, sizeof(mwFileInitParam) == 0x1C);
+RETAIL_LAYOUT_CHECK(mwFileServerSizeCheck,
+    sizeof(mwFileServerNotQueued) == 0x68);
+RETAIL_LAYOUT_CHECK(mwFileMutexSizeCheck, sizeof(mwFileMutex) == 0x18);
 static inline void setDefaultInitParam(mwFileInitParam* parameters)
 {
     if (parameters != 0) {

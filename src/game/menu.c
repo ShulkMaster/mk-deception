@@ -75,11 +75,6 @@ struct VersionCodePdata {
     unsigned int ticks;
 };
 
-struct OptionsSoundPdata {
-    MkHdr hdr;
-    MslSoundHandle sound_handle;
-};
-
 struct PauseMenuPdata {
     MkHdr hdr;
     int player;

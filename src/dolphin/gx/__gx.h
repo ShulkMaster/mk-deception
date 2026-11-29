@@ -388,8 +388,8 @@ typedef struct GXData {
     u32 dirtyState;
 } GXData;
 
-typedef char GXData_size_must_be_0x5B0[(sizeof(GXData) == 0x5B0) ? 1 : -1];
-typedef char GXFifo_size_must_be_0x24[(sizeof(__GXFifoObj) == 0x24) ? 1 : -1];
+RETAIL_LAYOUT_CHECK(GXData_size_must_be_0x5B0, (sizeof(GXData) == 0x5B0));
+RETAIL_LAYOUT_CHECK(GXFifo_size_must_be_0x24, (sizeof(__GXFifoObj) == 0x24));
 
 extern GXData* const __GXData;
 extern void* __piReg;

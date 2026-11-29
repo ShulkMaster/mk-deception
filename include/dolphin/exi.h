@@ -50,7 +50,7 @@ typedef struct EXIControl {
         EXICallback callback;
     } queue[3];
 } EXIControl;
-typedef char EXIControlSizeCheck[sizeof(EXIControl) == 0x40 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(EXIControlSizeCheck, sizeof(EXIControl) == 0x40);
 
 EXICallback EXISetExiCallback(s32 chan, EXICallback callback);
 void EXIInit(void);

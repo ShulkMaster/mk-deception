@@ -1,6 +1,6 @@
 #include "math/gxMat.h"
 
-typedef char Mat33SizeMustBe0x30[(sizeof(Mat33) == 0x30) ? 1 : -1];
+RETAIL_LAYOUT_CHECK(Mat33SizeMustBe0x30, (sizeof(Mat33) == 0x30));
 
 void gxMat33Tx31(Vec* out, Vec* v, Mat33* m) {
     out->x = v->x * m->col0[0] + v->y * m->col1[0] + v->z * m->col2[0];

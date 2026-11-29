@@ -1,6 +1,7 @@
 #ifndef MKD_SOFDEC_SFD_TIMER_H
 #define MKD_SOFDEC_SFD_TIMER_H
 
+#include "dolphin/types.h"
 #include "sofdec/sfd_player_types.h"
 
 extern const int SFTIM_prate[9];
@@ -34,11 +35,10 @@ typedef struct SfdTimeCode {
 typedef void (*SfdTimeCodeConvertFn)(int rate, SfdTimeCode* timecode,
                                      int* value, int* scale);
 
-typedef char SfdTimerSummarySizeCheck[
-    sizeof(SfdTimerSummary) == 0x20 ? 1 : -1];
-typedef char SfdTimerLibraryWorkSizeCheck[
-    sizeof(SfdTimerLibraryWork) == 0x0C ? 1 : -1];
-typedef char SfdTimeCodeSizeCheck[sizeof(SfdTimeCode) == 0x20 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(SfdTimerSummarySizeCheck, sizeof(SfdTimerSummary) == 0x20);
+RETAIL_LAYOUT_CHECK(SfdTimerLibraryWorkSizeCheck,
+    sizeof(SfdTimerLibraryWork) == 0x0C);
+RETAIL_LAYOUT_CHECK(SfdTimeCodeSizeCheck, sizeof(SfdTimeCode) == 0x20);
 
 void SFTMR_AddTsum(SfdTimerSummary* summary, long long elapsed);
 void SFTMR_InitTsum(SfdTimerSummary* summary);

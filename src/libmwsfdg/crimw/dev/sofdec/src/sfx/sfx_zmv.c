@@ -38,8 +38,8 @@ typedef struct SFXZWork {
     SFXZObject objects[8];
 } SFXZWork;
 
-typedef char SFXZObjectSizeCheck[sizeof(SFXZObject) == 0x4C ? 1 : -1];
-typedef char SFXZWorkSizeCheck[sizeof(SFXZWork) == 0x26C ? 1 : -1];
+RETAIL_LAYOUT_CHECK(SFXZObjectSizeCheck, sizeof(SFXZObject) == 0x4C);
+RETAIL_LAYOUT_CHECK(SFXZWorkSizeCheck, sizeof(SFXZWork) == 0x26C);
 
 /* These diagnostics belong to retail sfx_zmv.o even though the corresponding
  * validation paths are disabled for this platform build. */

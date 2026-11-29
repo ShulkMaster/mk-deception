@@ -1284,5 +1284,5 @@ void asyncLoadSound(
     }
 }
 
-typedef char msl_async_bank_size_must_be_0x134[
-    sizeof(mslAsyncBank) == 0x134 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(msl_async_bank_size_must_be_0x134,
+    sizeof(mslAsyncBank) == 0x134);

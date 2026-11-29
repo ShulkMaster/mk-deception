@@ -1,6 +1,8 @@
 #ifndef GAME_KONQUEST_TIME_H
 #define GAME_KONQUEST_TIME_H
 
+#include "dolphin/types.h"
+
 typedef struct KonquestTime {
     int year;
     int month;
@@ -18,8 +20,8 @@ typedef struct KonquestTimedEvent {
     int path_id;
 } KonquestTimedEvent;
 
-typedef char KonquestTimeSizeCheck[sizeof(KonquestTime) == 0x18 ? 1 : -1];
-typedef char KonquestTimedEventSizeCheck[sizeof(KonquestTimedEvent) == 0x28 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(KonquestTimeSizeCheck, sizeof(KonquestTime) == 0x18);
+RETAIL_LAYOUT_CHECK(KonquestTimedEventSizeCheck, sizeof(KonquestTimedEvent) == 0x28);
 
 #ifdef __cplusplus
 extern "C" {

@@ -271,8 +271,8 @@ int ScreenEnableAction::Update(ScreenMgr* mgr, ScreenActionStack&,
     return 1;
 }
 
-/* TODO: [near miss] 99.00944%; sole link blocker (-sym on sections exact): retail colours `this` r31
- * first, needing two more interference edges at K=29; decl-order/local-merge sweeps flat; stop. */
+/* TODO: [near miss] 99.00944%; `this` is two nodes short of K (deg 27; retail r31 first). Only a call result held in
+ * a local and passed as a later argument adds one (SetStage GetInt(1), bytes equal); one more is missing. */
 int ScreenUserConfirmAction::Update(ScreenMgr* mgr, ScreenActionStack&,
                                     int) {
     int confirmId;

@@ -1,6 +1,8 @@
 #ifndef LIBMKPARTICLE_PFX_MEMORY_H
 #define LIBMKPARTICLE_PFX_MEMORY_H
 
+#include "dolphin/types.h"
+
 typedef struct PfxVm PfxVm;
 typedef struct PfxBehavior PfxBehavior;
 
@@ -55,10 +57,10 @@ typedef struct PfxParticleMemory {
     int stride;
 } PfxParticleMemory;
 
-typedef char PfxBuildInfoSizeCheck[(sizeof(PfxBuildInfo) == 0x1C) ? 1 : -1];
-typedef char PfxEstimateSizeCheck[(sizeof(PfxEstimate) == 0x50) ? 1 : -1];
-typedef char PfxParticleMemorySizeCheck[
-    (sizeof(PfxParticleMemory) == 0x20) ? 1 : -1];
+RETAIL_LAYOUT_CHECK(PfxBuildInfoSizeCheck, (sizeof(PfxBuildInfo) == 0x1C));
+RETAIL_LAYOUT_CHECK(PfxEstimateSizeCheck, (sizeof(PfxEstimate) == 0x50));
+RETAIL_LAYOUT_CHECK(PfxParticleMemorySizeCheck,
+    (sizeof(PfxParticleMemory) == 0x20));
 
 void pfx_estimate_size(PfxVm* pfx, PfxEstimate* estimate,
                        PfxBuildInfo* build);

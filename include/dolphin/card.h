@@ -207,13 +207,13 @@ typedef struct CARDDecParam {
     u8* outputAddr;
 } CARDDecParam;
 
-typedef char CARDFileInfoSizeCheck[sizeof(CARDFileInfo) == 0x14 ? 1 : -1];
-typedef char CARDDirSizeCheck[sizeof(CARDDir) == 0x40 ? 1 : -1];
-typedef char CARDStatSizeCheck[sizeof(CARDStat) == 0x6C ? 1 : -1];
-typedef char CARDDirCheckSizeCheck[sizeof(CARDDirCheck) == 0x40 ? 1 : -1];
-typedef char CARDIDSizeCheck[sizeof(CARDID) == 0x200 ? 1 : -1];
-typedef char CARDControlSizeCheck[sizeof(CARDControl) == 0x110 ? 1 : -1];
-typedef char CARDDecParamSizeCheck[sizeof(CARDDecParam) == 0x10 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(CARDFileInfoSizeCheck, sizeof(CARDFileInfo) == 0x14);
+RETAIL_LAYOUT_CHECK(CARDDirSizeCheck, sizeof(CARDDir) == 0x40);
+RETAIL_LAYOUT_CHECK(CARDStatSizeCheck, sizeof(CARDStat) == 0x6C);
+RETAIL_LAYOUT_CHECK(CARDDirCheckSizeCheck, sizeof(CARDDirCheck) == 0x40);
+RETAIL_LAYOUT_CHECK(CARDIDSizeCheck, sizeof(CARDID) == 0x200);
+RETAIL_LAYOUT_CHECK(CARDControlSizeCheck, sizeof(CARDControl) == 0x110);
+RETAIL_LAYOUT_CHECK(CARDDecParamSizeCheck, sizeof(CARDDecParam) == 0x10);
 
 #ifdef __cplusplus
 extern "C" {

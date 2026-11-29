@@ -68,10 +68,10 @@ OSThread adxm_fs_thread;
 OSThread adxm_vsync_thread;
 OSThread adxm_mwidle_thread;
 
-typedef char ADXMThreadParamsSizeCheck[
-    sizeof(ADXMThreadParams) == 0x18 ? 1 : -1];
-typedef char ADXMSleepCallbackSizeCheck[
-    sizeof(ADXMSleepCallback) == 0x8 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(ADXMThreadParamsSizeCheck,
+    sizeof(ADXMThreadParams) == 0x18);
+RETAIL_LAYOUT_CHECK(ADXMSleepCallbackSizeCheck,
+    sizeof(ADXMSleepCallback) == 0x8);
 void ADXM_ShutdownThrd(void);
 int ADXM_IsSetupThrd(void);
 void ADXM_SetCbErr(SVMErrorFunction function, void* object);

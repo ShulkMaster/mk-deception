@@ -1,6 +1,7 @@
 #ifndef MKD_GAME_CONSTRAIN_H
 #define MKD_GAME_CONSTRAIN_H
 
+#include "dolphin/types.h"
 #include "math/gxVect.h"
 #include "runtime/mk_struct.h"
 
@@ -22,8 +23,8 @@ typedef struct BgndObstacleEventData {
     }; /* +0x10 */
 } BgndObstacleEventData;
 
-typedef char BgndObstacleEventDataSizeCheck[
-    (sizeof(BgndObstacleEventData) == 0x14) ? 1 : -1];
+RETAIL_LAYOUT_CHECK(BgndObstacleEventDataSizeCheck,
+    (sizeof(BgndObstacleEventData) == 0x14));
 typedef int (*ArenaObstacleCallback)(BgndObstacleEventData* event);
 
 typedef struct ConstrainInfo {

@@ -1,5 +1,6 @@
 #ifndef GAME_BLOOD_ASSET_H
 #define GAME_BLOOD_ASSET_H
+#include "dolphin/types.h"
 #include "math/gxVect.h"
 typedef struct BloodSurface BloodSurface;
 
@@ -18,7 +19,7 @@ typedef struct BloodSurfaceRecord {
     struct BloodSurfaceEdge edges[3];
 } BloodSurfaceRecord;
 
-typedef char check_BloodSurfaceRecord_size[(sizeof(BloodSurfaceRecord) == 0x80) ? 1 : -1];
+RETAIL_LAYOUT_CHECK(check_BloodSurfaceRecord_size, (sizeof(BloodSurfaceRecord) == 0x80));
 
 typedef struct BloodSurfaceVertex {
     int tag;

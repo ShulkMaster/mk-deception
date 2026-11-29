@@ -1,6 +1,7 @@
 #ifndef RW_RWRESENTRY_H
 #define RW_RWRESENTRY_H
 
+#include "dolphin/types.h"
 #include "rw/rwcore_types.h"
 
 typedef struct RwResEntry RwResEntry;
@@ -13,6 +14,6 @@ struct RwResEntry {
     RwResEntry** ownerRef;
     RwResEntryDestroyNotify destroyNotify;
 };
-typedef char RwResEntrySizeCheck[sizeof(RwResEntry) == 0x18 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(RwResEntrySizeCheck, sizeof(RwResEntry) == 0x18);
 
 #endif

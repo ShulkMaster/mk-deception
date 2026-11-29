@@ -43,8 +43,8 @@ typedef struct SoundBankData {
     int bank_index;
 } SoundBankData;
 
-typedef char SoundBankCallbackSizeCheck[sizeof(struct SoundBankCallback) == 0x10 ? 1 : -1];
-typedef char SoundBankDataSizeCheck[sizeof(SoundBankData) == 0x24 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(SoundBankCallbackSizeCheck, sizeof(struct SoundBankCallback) == 0x10);
+RETAIL_LAYOUT_CHECK(SoundBankDataSizeCheck, sizeof(SoundBankData) == 0x24);
 
 typedef struct LoadedSoundBank {
     int bank_index;

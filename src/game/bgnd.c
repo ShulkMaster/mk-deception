@@ -88,8 +88,8 @@ typedef struct ShBloodPebbleControl {
     float angle_step;
     int state;
 } ShBloodPebbleControl;
-typedef char ShBloodPebbleControlSize[
-    (sizeof(ShBloodPebbleControl) == 0x40) ? 1 : -1];
+RETAIL_LAYOUT_CHECK(ShBloodPebbleControlSize,
+    (sizeof(ShBloodPebbleControl) == 0x40));
 typedef struct BgndDangerZone {
     int shape_type;
     unsigned int obstacle_id;
@@ -101,7 +101,7 @@ typedef struct BgndDangerZone {
     ArenaObstacle* obstacle;
     unsigned int collision_script_function;
 } BgndDangerZone;
-typedef char BgndDangerZoneSize[(sizeof(BgndDangerZone) == 0x2C) ? 1 : -1];
+RETAIL_LAYOUT_CHECK(BgndDangerZoneSize, (sizeof(BgndDangerZone) == 0x2C));
 
 typedef struct BgndDisplayedItem {
     MkHdr hdr;
@@ -134,8 +134,7 @@ typedef struct BgndDisplayedItem {
         };
     };
 } BgndDisplayedItem;
-typedef char BgndDisplayedItemSize[
-    (sizeof(BgndDisplayedItem) == 0x88) ? 1 : -1];
+RETAIL_LAYOUT_CHECK(BgndDisplayedItemSize, (sizeof(BgndDisplayedItem) == 0x88));
 
 typedef struct BgndUvScrollControlItem {
     UvScrollControl* control;
@@ -219,8 +218,7 @@ typedef struct BlBeetleControl {
     int fast_motion;
     int surface;
 } BlBeetleControl;
-typedef char BlBeetleControlSize[
-    (sizeof(BlBeetleControl) == 0x78) ? 1 : -1];
+RETAIL_LAYOUT_CHECK(BlBeetleControlSize, (sizeof(BlBeetleControl) == 0x78));
 
 void bgnd_delete_danger_zone(unsigned int zone_index);
 void bgnd_enable_danger_zone(unsigned int zone_index, int enabled);
@@ -294,7 +292,7 @@ typedef struct BgndNpc {
     float field_CC;
     float field_D0;
 } BgndNpc;
-typedef char BgndNpcSize[(sizeof(BgndNpc) == 0xD4) ? 1 : -1];
+RETAIL_LAYOUT_CHECK(BgndNpcSize, (sizeof(BgndNpc) == 0xD4));
 
 typedef struct BgndNpcAuxData {
     MkHdr hdr;
@@ -323,8 +321,8 @@ typedef struct BgndNpcCollisionTrackData {
     float radius;
     float offset_y;
 } BgndNpcCollisionTrackData;
-typedef char BgndNpcCollisionTrackDataSize[
-    (sizeof(BgndNpcCollisionTrackData) == 0x18) ? 1 : -1];
+RETAIL_LAYOUT_CHECK(BgndNpcCollisionTrackDataSize,
+    (sizeof(BgndNpcCollisionTrackData) == 0x18));
 
 
 struct BgndWallHiderRuntime {
@@ -728,7 +726,7 @@ typedef struct SlaughterhouseVtable {
     MkVtblFn fn3;
     void (*destroy)(SlaughterhouseData* owner);
 } SlaughterhouseVtable;
-typedef char check_SlaughterhouseVtable_size[(sizeof(SlaughterhouseVtable) == sizeof(MkVtable5)) ? 1 : -1];
+RETAIL_LAYOUT_CHECK(check_SlaughterhouseVtable_size, (sizeof(SlaughterhouseVtable) == sizeof(MkVtable5)));
 
 void vdestroy_slaughterhouse_pdata(SlaughterhouseData* pdata);
 SlaughterhouseVtable vtbl_slaughterhouse_pdata = {

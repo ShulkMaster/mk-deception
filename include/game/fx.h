@@ -1,6 +1,7 @@
 #ifndef GAME_FX_H
 #define GAME_FX_H
 
+#include "dolphin/types.h"
 #include "game/moveset.h"
 #include "runtime/mk_particle.h"
 
@@ -36,7 +37,7 @@ struct FxPfxDefinition {
     PfxInitCb initialize;
 };
 
-typedef char FxPfxDefinitionSizeCheck[sizeof(struct FxPfxDefinition) == 0x7C ? 1 : -1];
+RETAIL_LAYOUT_CHECK(FxPfxDefinitionSizeCheck, sizeof(struct FxPfxDefinition) == 0x7C);
 
 typedef struct FxHdrLatch {
     MkHdr* object;

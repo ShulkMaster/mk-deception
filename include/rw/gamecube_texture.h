@@ -26,10 +26,10 @@ typedef struct RwGameCubeRasterExt {
     unsigned char lockedMipLevel;
 } RwGameCubeRasterExt;
 
-typedef char RwGameCubeTextureExtSizeCheck[
-    sizeof(RwGameCubeTextureExt) == 0x24 ? 1 : -1];
-typedef char RwGameCubeRasterExtSizeCheck[
-    sizeof(RwGameCubeRasterExt) == 0x34 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(RwGameCubeTextureExtSizeCheck,
+    sizeof(RwGameCubeTextureExt) == 0x24);
+RETAIL_LAYOUT_CHECK(RwGameCubeRasterExtSizeCheck,
+    sizeof(RwGameCubeRasterExt) == 0x34);
 
 int _rwDlTextureSetRaster(void* texture, void* raster, int unused);
 

@@ -1,6 +1,7 @@
 #ifndef MKD_GAME_COLLISION_H
 #define MKD_GAME_COLLISION_H
 
+#include "dolphin/types.h"
 #include "math/gxVect.h"
 #include "runtime/mk_struct.h"
 #include "runtime/plyr_info.h"
@@ -26,8 +27,8 @@ typedef struct CollisionCylinder {
     float height;
 } __attribute__((aligned(16))) CollisionCylinder;
 
-typedef char CollisionCylinderSizeCheck[
-    sizeof(CollisionCylinder) == 0x30 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(CollisionCylinderSizeCheck,
+    sizeof(CollisionCylinder) == 0x30);
 
 typedef struct CollisionBox {
     CollisionPaddedVec corners[4];
@@ -43,8 +44,7 @@ typedef struct CollisionBox {
     float bounding_radius;
 } __attribute__((aligned(16))) CollisionBox;
 
-typedef char CollisionBoxSizeCheck[
-    sizeof(CollisionBox) == 0x80 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(CollisionBoxSizeCheck, sizeof(CollisionBox) == 0x80);
 
 typedef struct CollisionShape {
     union {
@@ -96,12 +96,12 @@ struct PlayerCollisionData {
     float attack_radius; /* +0x940C */
 };
 
-typedef char CollisionPaddedVecSizeCheck[sizeof(CollisionPaddedVec) == 0x10 ? 1 : -1];
-typedef char CollisionSphereSizeCheck[sizeof(CollisionSphere) == 0x10 ? 1 : -1];
-typedef char CollisionQuadSizeCheck[sizeof(CollisionQuad) == 0x40 ? 1 : -1];
-typedef char CollisionShapeSizeCheck[sizeof(CollisionShape) == 0x90 ? 1 : -1];
-typedef char PlayerCollisionNodeSizeCheck[sizeof(PlayerCollisionNode) == 0x130 ? 1 : -1];
-typedef char PlayerCollisionDataSizeCheck[sizeof(PlayerCollisionData) == 0x9410 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(CollisionPaddedVecSizeCheck, sizeof(CollisionPaddedVec) == 0x10);
+RETAIL_LAYOUT_CHECK(CollisionSphereSizeCheck, sizeof(CollisionSphere) == 0x10);
+RETAIL_LAYOUT_CHECK(CollisionQuadSizeCheck, sizeof(CollisionQuad) == 0x40);
+RETAIL_LAYOUT_CHECK(CollisionShapeSizeCheck, sizeof(CollisionShape) == 0x90);
+RETAIL_LAYOUT_CHECK(PlayerCollisionNodeSizeCheck, sizeof(PlayerCollisionNode) == 0x130);
+RETAIL_LAYOUT_CHECK(PlayerCollisionDataSizeCheck, sizeof(PlayerCollisionData) == 0x9410);
 
 typedef void (*GlobalCollisionCallback)(const unsigned int* obstacle_id);
 

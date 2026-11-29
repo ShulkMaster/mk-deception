@@ -1,6 +1,8 @@
 #ifndef MKD_SOFDEC_SFD_HEADER_H
 #define MKD_SOFDEC_SFD_HEADER_H
 
+#include "dolphin/types.h"
+
 typedef struct SfdHandle SfdHandle;
 
 typedef struct SfdHeaderAudioInfo {
@@ -53,8 +55,7 @@ typedef struct SfdHeaderState {
     unsigned char raw_header[0x800];
 } SfdHeaderState;
 
-typedef char SfdHeaderStateSizeCheck[
-    sizeof(SfdHeaderState) == 0x894 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(SfdHeaderStateSizeCheck, sizeof(SfdHeaderState) == 0x894);
 
 void SFHDS_InitFhd(SfdHeaderState* state);
 void SFHDS_FinishFhd(SfdHeaderState* state);

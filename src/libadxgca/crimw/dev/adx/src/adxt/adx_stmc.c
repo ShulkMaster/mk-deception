@@ -51,7 +51,7 @@ struct ADXStream {
     u32 transfer_limit;
 };
 
-typedef char ADXStreamSizeCheck[sizeof(ADXStream) == 0x60 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(ADXStreamSizeCheck, sizeof(ADXStream) == 0x60);
 
 extern s32 SVM_TestAndSet(s32* value);
 extern void SVM_Lock(void);

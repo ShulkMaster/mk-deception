@@ -1,6 +1,7 @@
 #ifndef LIBMKPARTICLE_VM_H
 #define LIBMKPARTICLE_VM_H
 
+#include "dolphin/types.h"
 #include "libmkparticle/color.h"
 #include "libmkparticle/pfxmath.h"
 
@@ -311,13 +312,13 @@ struct PfxVm {
     int total_birth_count;
 };
 
-typedef char PfxEmitterInstructionSizeCheck[
-    (sizeof(PfxEmitterInstruction) == 0x54) ? 1 : -1];
-typedef char PfxSpawnArgumentsSizeCheck[
-    (sizeof(PfxSpawnArguments) == 0x20) ? 1 : -1];
-typedef char PfxEmitterTransferSizeCheck[
-    (sizeof(PfxEmitterTransfer) == 0x10) ? 1 : -1];
-typedef char PfxVmEmitterSizeCheck[(sizeof(PfxVmEmitter) == 0x2EC) ? 1 : -1];
-typedef char PfxVmSizeCheck[(sizeof(PfxVm) == 0x240) ? 1 : -1];
+RETAIL_LAYOUT_CHECK(PfxEmitterInstructionSizeCheck,
+    (sizeof(PfxEmitterInstruction) == 0x54));
+RETAIL_LAYOUT_CHECK(PfxSpawnArgumentsSizeCheck,
+    (sizeof(PfxSpawnArguments) == 0x20));
+RETAIL_LAYOUT_CHECK(PfxEmitterTransferSizeCheck,
+    (sizeof(PfxEmitterTransfer) == 0x10));
+RETAIL_LAYOUT_CHECK(PfxVmEmitterSizeCheck, (sizeof(PfxVmEmitter) == 0x2EC));
+RETAIL_LAYOUT_CHECK(PfxVmSizeCheck, (sizeof(PfxVm) == 0x240));
 
 #endif

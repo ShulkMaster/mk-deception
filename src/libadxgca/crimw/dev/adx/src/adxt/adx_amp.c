@@ -19,7 +19,7 @@ typedef struct ADX_AMP {
 
 typedef ADX_AMP* ADXAMP;
 
-typedef char ADXAMPSizeCheck[sizeof(ADX_AMP) == 0x30 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(ADXAMPSizeCheck, sizeof(ADX_AMP) == 0x30);
 
 extern void ADXCRS_Lock(void);
 extern void ADXCRS_Unlock(void);

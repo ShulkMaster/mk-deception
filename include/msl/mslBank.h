@@ -76,8 +76,7 @@ struct _mslSystem {
     u32 flags;
 };
 
-typedef char MslSystemSize[
-    sizeof(_mslSystem) == 0x218 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(MslSystemSize, sizeof(_mslSystem) == 0x218);
 
 #ifdef __cplusplus
 extern "C" {

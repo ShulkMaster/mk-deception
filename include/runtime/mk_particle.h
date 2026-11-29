@@ -1,6 +1,7 @@
 #ifndef MK_PARTICLE_H
 #define MK_PARTICLE_H
 
+#include "dolphin/types.h"
 #include "runtime/mk_obj.h"
 #include "runtime/mk_proc.h"
 #include "runtime/mk_struct.h"
@@ -159,12 +160,11 @@ struct MkPfx {
     int field_2BC;
 };
 
-typedef char PfxNameObjPrefixSizeCheck[
-    sizeof(PfxNameObj) == 0x358 ? 1 : -1];
-typedef char PfxSlotSizeCheck[sizeof(PfxSlot) == 0x0C ? 1 : -1];
-typedef char PfxCloneSizeCheck[sizeof(PfxClone) == 0x2C ? 1 : -1];
+RETAIL_LAYOUT_CHECK(PfxNameObjPrefixSizeCheck, sizeof(PfxNameObj) == 0x358);
+RETAIL_LAYOUT_CHECK(PfxSlotSizeCheck, sizeof(PfxSlot) == 0x0C);
+RETAIL_LAYOUT_CHECK(PfxCloneSizeCheck, sizeof(PfxClone) == 0x2C);
 #ifndef __cplusplus
-typedef char MkPfxSizeCheck[sizeof(MkPfx) == 0x2C0 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(MkPfxSizeCheck, sizeof(MkPfx) == 0x2C0);
 #endif
 
 void mkpfx_get_origin(MkPfx* pfx, float origin[3]);

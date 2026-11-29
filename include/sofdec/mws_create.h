@@ -1,6 +1,8 @@
 #ifndef SOFDEC_MWS_CREATE_H
 #define SOFDEC_MWS_CREATE_H
 
+#include "dolphin/types.h"
+
 typedef struct MwsCreateParams {
     int file_type;
     int maximum_bps;
@@ -16,7 +18,7 @@ typedef struct MwsCreateParams {
     int field_2C;
 } MwsCreateParams;
 
-typedef char MwsCreateParamsSizeCheck[sizeof(MwsCreateParams) == 0x30 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(MwsCreateParamsSizeCheck, sizeof(MwsCreateParams) == 0x30);
 
 #ifdef __cplusplus
 extern "C" {

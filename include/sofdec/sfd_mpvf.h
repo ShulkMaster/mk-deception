@@ -36,8 +36,8 @@ typedef struct SfdMpvParameters {
     s32 frame_buffer;
 } SfdMpvParameters;
 
-typedef char SfdMpvParametersSizeCheck[
-    sizeof(SfdMpvParameters) == 0x24 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(SfdMpvParametersSizeCheck,
+    sizeof(SfdMpvParameters) == 0x24);
 
 typedef struct SfdMpvFrame {
     int state;
@@ -88,9 +88,9 @@ typedef struct SfdMpvFrameWork {
     SfdMpvAuxWork aux;
 } SfdMpvFrameWork;
 
-typedef char SfdMpvFrameSizeCheck[sizeof(SfdMpvFrame) == 0xE0 ? 1 : -1];
-typedef char SfdMpvFrameWorkSizeCheck[
-    sizeof(SfdMpvFrameWork) == 0x1020 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(SfdMpvFrameSizeCheck, sizeof(SfdMpvFrame) == 0xE0);
+RETAIL_LAYOUT_CHECK(SfdMpvFrameWorkSizeCheck,
+    sizeof(SfdMpvFrameWork) == 0x1020);
 
 void SFD_SetMpvParaTbl(SfdMpvParameters* parameters,
                        void** reference_buffers,

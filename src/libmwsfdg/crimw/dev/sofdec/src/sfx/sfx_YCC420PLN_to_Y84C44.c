@@ -10,8 +10,7 @@ typedef struct CFTYcc420Planar {
     s32 reserved_18[4];
 } CFTYcc420Planar;
 
-typedef char CFTYcc420PlanarSizeCheck[
-    sizeof(CFTYcc420Planar) == 0x28 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(CFTYcc420PlanarSizeCheck, sizeof(CFTYcc420Planar) == 0x28);
 
 extern void CFT_Ycc420plnToY84C44(const CFTYcc420Planar* src, u8* dst_y, u8* dst_c, s32 dst_y_stride, s32 height);
 

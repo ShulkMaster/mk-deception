@@ -126,24 +126,24 @@ typedef struct RwGameCubeVertexDescriptor {
     unsigned char pad_0x1D[3]; /* Four-byte structure alignment. */
 } RwGameCubeVertexDescriptor;
 
-typedef char RwGameCubeVtxFmtSizeCheck[
-    sizeof(RwGameCubeVtxFmt) == 0x18 ? 1 : -1];
-typedef char RpGameCubeVtxFmtSizeCheck[
-    sizeof(RpGameCubeVtxFmt) == 0x18 ? 1 : -1];
-typedef char RwGameCubeVertexDescriptorSizeCheck[
-    sizeof(RwGameCubeVertexDescriptor) == 0x20 ? 1 : -1];
-typedef char RwGameCubeVertexArraySizeCheck[
-    sizeof(RwGameCubeVertexArray) == 8 ? 1 : -1];
-typedef char RwGameCubeDisplayListSizeCheck[
-    sizeof(RwGameCubeDisplayList) == 8 ? 1 : -1];
-typedef char RpGameCubeVtxFmtSetupDataSizeCheck[
-    sizeof(RpGameCubeVtxFmtSetupData) == 0x0C ? 1 : -1];
-typedef char RwGameCubeVertexDataSizeCheck[
-    sizeof(RwGameCubeVertexData) == 0xD0 ? 1 : -1];
-typedef char RwGameCubeIndexDataSizeCheck[
-    sizeof(RwGameCubeIndexData) == 0x54 ? 1 : -1];
-typedef char RwGameCubeVertexBufferSizeCheck[
-    sizeof(RwGameCubeVertexBuffer) == 0x14 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(RwGameCubeVtxFmtSizeCheck,
+    sizeof(RwGameCubeVtxFmt) == 0x18);
+RETAIL_LAYOUT_CHECK(RpGameCubeVtxFmtSizeCheck,
+    sizeof(RpGameCubeVtxFmt) == 0x18);
+RETAIL_LAYOUT_CHECK(RwGameCubeVertexDescriptorSizeCheck,
+    sizeof(RwGameCubeVertexDescriptor) == 0x20);
+RETAIL_LAYOUT_CHECK(RwGameCubeVertexArraySizeCheck,
+    sizeof(RwGameCubeVertexArray) == 8);
+RETAIL_LAYOUT_CHECK(RwGameCubeDisplayListSizeCheck,
+    sizeof(RwGameCubeDisplayList) == 8);
+RETAIL_LAYOUT_CHECK(RpGameCubeVtxFmtSetupDataSizeCheck,
+    sizeof(RpGameCubeVtxFmtSetupData) == 0x0C);
+RETAIL_LAYOUT_CHECK(RwGameCubeVertexDataSizeCheck,
+    sizeof(RwGameCubeVertexData) == 0xD0);
+RETAIL_LAYOUT_CHECK(RwGameCubeIndexDataSizeCheck,
+    sizeof(RwGameCubeIndexData) == 0x54);
+RETAIL_LAYOUT_CHECK(RwGameCubeVertexBufferSizeCheck,
+    sizeof(RwGameCubeVertexBuffer) == 0x14);
 
 unsigned int rwGCNPosGetSize(
     const RwGameCubeVertexDescriptor* descriptor);

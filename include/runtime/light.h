@@ -1,6 +1,7 @@
 #ifndef LIGHT_H
 #define LIGHT_H
 
+#include "dolphin/types.h"
 #include "rw/rplight.h"
 #include "runtime/mk_proc.h"
 #include "runtime/mk_struct.h"
@@ -48,9 +49,9 @@ struct MkxRpLight {
     unsigned int obj_instance;  /* +0x10 */
 };
 
-typedef char LightDefSizeCheck[sizeof(LightDef) == 0x3C ? 1 : -1];
-typedef char LightPdataSizeCheck[sizeof(LightPdata) == 0x14 ? 1 : -1];
-typedef char MkxRpLightSizeCheck[sizeof(MkxRpLight) == 0x14 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(LightDefSizeCheck, sizeof(LightDef) == 0x3C);
+RETAIL_LAYOUT_CHECK(LightPdataSizeCheck, sizeof(LightPdata) == 0x14);
+RETAIL_LAYOUT_CHECK(MkxRpLightSizeCheck, sizeof(MkxRpLight) == 0x14);
 
 /* Both wrappers embed MkHdr at offset zero; keep the container conversion local. */
 #define MKX_RPLIGHT_FROM_HDR(hdr_) ((MkxRpLight*)(hdr_))

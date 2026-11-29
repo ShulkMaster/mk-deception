@@ -87,9 +87,9 @@ struct DVDFileInfo {
     u32 length;
     DVDCallback callback;
 };
-typedef char DVDDiskIDSizeCheck[sizeof(DVDDiskID) == 0x20 ? 1 : -1];
-typedef char DVDCommandBlockSizeCheck[sizeof(DVDCommandBlock) == 0x30 ? 1 : -1];
-typedef char DVDFileInfoSizeCheck[sizeof(DVDFileInfo) == 0x3C ? 1 : -1];
+RETAIL_LAYOUT_CHECK(DVDDiskIDSizeCheck, sizeof(DVDDiskID) == 0x20);
+RETAIL_LAYOUT_CHECK(DVDCommandBlockSizeCheck, sizeof(DVDCommandBlock) == 0x30);
+RETAIL_LAYOUT_CHECK(DVDFileInfoSizeCheck, sizeof(DVDFileInfo) == 0x3C);
 
 typedef struct DVDBB2 {
     u32 boot_file_position;
@@ -101,8 +101,8 @@ typedef struct DVDBB2 {
     u32 user_length;
     u32 padding0;
 } DVDBB2;
-typedef char DVDBB2SizeCheck[sizeof(DVDBB2) == 0x20 ? 1 : -1];
-typedef char DVDDriveInfoSizeCheck[sizeof(DVDDriveInfo) == 0x20 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(DVDBB2SizeCheck, sizeof(DVDBB2) == 0x20);
+RETAIL_LAYOUT_CHECK(DVDDriveInfoSizeCheck, sizeof(DVDDriveInfo) == 0x20);
 
 #ifdef __cplusplus
 extern "C" {

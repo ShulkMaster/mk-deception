@@ -1,6 +1,8 @@
 #ifndef CRI_MPS_H
 #define CRI_MPS_H
 
+#include "dolphin/types.h"
+
 typedef void* MpsCallbackObject;
 
 typedef struct MpsPackHeader {
@@ -106,19 +108,16 @@ typedef struct MpsLibWork {
     MpsHandle handles[1];
 } MpsLibWork;
 
-typedef char MpsPackHeaderSizeCheck[sizeof(MpsPackHeader) == 0x10 ? 1 : -1];
-typedef char MpsSystemHeaderSizeCheck[
-    sizeof(MpsSystemHeader) == 0x20 ? 1 : -1];
-typedef char MpsPacketHeaderSizeCheck[
-    sizeof(MpsPacketHeader) == 0x28 ? 1 : -1];
-typedef char MpsSystemStreamSizeCheck[
-    sizeof(MpsSystemStream) == 0x04 ? 1 : -1];
-typedef char MpsSystemCallbackInfoSizeCheck[
-    sizeof(MpsSystemCallbackInfo) == 0xD8 ? 1 : -1];
-typedef char MpsDecodedHeadersSizeCheck[
-    sizeof(MpsDecodedHeaders) == 0xB8 ? 1 : -1];
-typedef char MpsHandleSizeCheck[sizeof(MpsHandle) == 0x100 ? 1 : -1];
-typedef char MpsLibWorkSizeCheck[sizeof(MpsLibWork) == 0x110 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(MpsPackHeaderSizeCheck, sizeof(MpsPackHeader) == 0x10);
+RETAIL_LAYOUT_CHECK(MpsSystemHeaderSizeCheck, sizeof(MpsSystemHeader) == 0x20);
+RETAIL_LAYOUT_CHECK(MpsPacketHeaderSizeCheck, sizeof(MpsPacketHeader) == 0x28);
+RETAIL_LAYOUT_CHECK(MpsSystemStreamSizeCheck, sizeof(MpsSystemStream) == 0x04);
+RETAIL_LAYOUT_CHECK(MpsSystemCallbackInfoSizeCheck,
+    sizeof(MpsSystemCallbackInfo) == 0xD8);
+RETAIL_LAYOUT_CHECK(MpsDecodedHeadersSizeCheck,
+    sizeof(MpsDecodedHeaders) == 0xB8);
+RETAIL_LAYOUT_CHECK(MpsHandleSizeCheck, sizeof(MpsHandle) == 0x100);
+RETAIL_LAYOUT_CHECK(MpsLibWorkSizeCheck, sizeof(MpsLibWork) == 0x110);
 
 int MPS_GetPketHd(MpsHandle* handle, MpsPacketHeader* out);
 int MPS_GetLastSysHd(MpsHandle* handle, MpsSystemHeader* out);

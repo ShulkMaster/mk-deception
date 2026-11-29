@@ -31,7 +31,7 @@ struct MovelistVtable {
     MkVtblFn fn3;
     void (*destroy)(MovelistPdata* owner);
 };
-typedef char check_MovelistVtable_size[(sizeof(struct MovelistVtable) == sizeof(MkVtable5)) ? 1 : -1];
+RETAIL_LAYOUT_CHECK(check_MovelistVtable_size, (sizeof(struct MovelistVtable) == sizeof(MkVtable5)));
 
 static void vdestroy_movelist(MovelistPdata* pdata);
 

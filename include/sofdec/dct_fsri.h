@@ -26,10 +26,8 @@ void DCT_FsriInitPa(DctFsriParams* params);
 void DCT_FsriInit(void);
 void DCT_FsriInitScaleTbl(float scale_table[64]);
 
-typedef char DctFsriBlockSizeCheck[
-    sizeof(DctFsriBlock) == 0x80 ? 1 : -1];
-typedef char DctFsriParamsSizeCheck[
-    sizeof(DctFsriParams) == 0x54 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(DctFsriBlockSizeCheck, sizeof(DctFsriBlock) == 0x80);
+RETAIL_LAYOUT_CHECK(DctFsriParamsSizeCheck, sizeof(DctFsriParams) == 0x54);
 
 extern void DCT_FsriTransCbp(DctFsriParams* params);
 extern void DCT_FsriSetGqr(void);

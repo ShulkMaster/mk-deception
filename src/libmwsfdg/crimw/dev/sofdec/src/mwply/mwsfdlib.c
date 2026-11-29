@@ -38,9 +38,9 @@ typedef struct MwsLibraryWork {
     MwsPlayerSlot players[8];
 } MwsLibraryWork;
 
-typedef char MwsInitParamSizeCheck[sizeof(MwsInitParam) == 0x20 ? 1 : -1];
-typedef char MwsPlayerSlotSizeCheck[sizeof(MwsPlayerSlot) == 0x2B8 ? 1 : -1];
-typedef char MwsLibraryWorkSizeCheck[sizeof(MwsLibraryWork) == 0x162C ? 1 : -1];
+RETAIL_LAYOUT_CHECK(MwsInitParamSizeCheck, sizeof(MwsInitParam) == 0x20);
+RETAIL_LAYOUT_CHECK(MwsPlayerSlotSizeCheck, sizeof(MwsPlayerSlot) == 0x2B8);
+RETAIL_LAYOUT_CHECK(MwsLibraryWorkSizeCheck, sizeof(MwsLibraryWork) == 0x162C);
 
 extern const SfdTransportInterface SFD_tr_sd_mps;
 extern const SfdTransportInterface SFD_tr_vd_mpv;

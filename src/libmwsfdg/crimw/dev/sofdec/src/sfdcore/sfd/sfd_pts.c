@@ -8,8 +8,7 @@ typedef struct SfdPtsBufferHn {
     SfdBufferState buffer;
 } SfdPtsBufferHn;
 
-typedef char SfdPtsBufferHnSizeCheck[
-    sizeof(SfdPtsBufferHn) == 0x137C ? 1 : -1];
+RETAIL_LAYOUT_CHECK(SfdPtsBufferHnSizeCheck, sizeof(SfdPtsBufferHn) == 0x137C);
 
 static int sfpts_Wrap(int index, int capacity)
 {

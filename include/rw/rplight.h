@@ -1,6 +1,7 @@
 #ifndef RW_RPLIGHT_H
 #define RW_RPLIGHT_H
 
+#include "dolphin/types.h"
 #include "rw/rwtypehf.h"
 
 typedef enum RpLightType {
@@ -23,9 +24,9 @@ typedef struct RpLight {
     unsigned short reserved3E;
 } RpLight;
 
-typedef char RpLightInWorldOffsetCheck[
-    RW_OFFSET_OF(RpLight, inWorld) == 0x34 ? 1 : -1];
-typedef char RpLightSizeCheck[sizeof(RpLight) == 0x40 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(RpLightInWorldOffsetCheck,
+    RW_OFFSET_OF(RpLight, inWorld) == 0x34);
+RETAIL_LAYOUT_CHECK(RpLightSizeCheck, sizeof(RpLight) == 0x40);
 
 static inline int rpLightObjectType(const RpLight* light)
 {

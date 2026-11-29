@@ -1,5 +1,6 @@
 #ifndef CRI_ADX_BASIC_H
 #define CRI_ADX_BASIC_H
+#include "dolphin/types.h"
 #include "cri/adx_xpnd.h"
 typedef struct AdxDecodeParams {
     const unsigned short* input;
@@ -55,10 +56,8 @@ typedef struct AdxBasicDecoder {
     short codec_type;
 } AdxBasicDecoder;
 
-typedef char AdxDecodeParamsSizeCheck[
-    sizeof(AdxDecodeParams) == 0x2C ? 1 : -1];
-typedef char AdxBasicDecoderSizeCheck[
-    sizeof(AdxBasicDecoder) == 0xA0 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(AdxDecodeParamsSizeCheck, sizeof(AdxDecodeParams) == 0x2C);
+RETAIL_LAYOUT_CHECK(AdxBasicDecoderSizeCheck, sizeof(AdxBasicDecoder) == 0xA0);
 
 typedef struct AhxDecoder AhxDecoder;
 typedef void (*AdxDecodeNotify)(void*, int, int);
@@ -87,8 +86,8 @@ typedef struct AdxBasicDecoderExt {
     void* notify_object;
 } AdxBasicDecoderExt;
 
-typedef char AdxBasicDecoderExtSizeCheck[
-    sizeof(AdxBasicDecoderExt) == 0xF8 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(AdxBasicDecoderExtSizeCheck,
+    sizeof(AdxBasicDecoderExt) == 0xF8);
 
 void ADXB_ExecOneAiff(AdxBasicDecoder*);
 void ADXB_ExecOneAu(AdxBasicDecoder*);

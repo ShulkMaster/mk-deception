@@ -77,8 +77,8 @@ typedef struct MwsLibraryWork {
     MwsPlayer players[8];
 } MwsLibraryWork;
 
-typedef char MwsPlayerSizeCheck[sizeof(MwsPlayer) == 0x2B8 ? 1 : -1];
-typedef char MwsLibraryWorkSizeCheck[sizeof(MwsLibraryWork) == 0x162C ? 1 : -1];
+RETAIL_LAYOUT_CHECK(MwsPlayerSizeCheck, sizeof(MwsPlayer) == 0x2B8);
+RETAIL_LAYOUT_CHECK(MwsLibraryWorkSizeCheck, sizeof(MwsLibraryWork) == 0x162C);
 
 extern int mwsfd_init_flag;
 

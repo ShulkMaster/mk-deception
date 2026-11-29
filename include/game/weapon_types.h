@@ -1,6 +1,7 @@
 #ifndef GAME_WEAPON_TYPES_H
 #define GAME_WEAPON_TYPES_H
 
+#include "dolphin/types.h"
 #include "math/gxVect.h"
 #include "game/weapon.h"
 
@@ -42,6 +43,6 @@ struct WeaponDefinition {
 };
 
 typedef WeaponDefinition MkObjItemAttachData;
-typedef char WeaponDefinitionSizeCheck[sizeof(WeaponDefinition) == 0x70 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(WeaponDefinitionSizeCheck, sizeof(WeaponDefinition) == 0x70);
 
 #endif

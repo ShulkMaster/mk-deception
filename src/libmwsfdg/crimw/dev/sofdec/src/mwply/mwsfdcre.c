@@ -28,8 +28,8 @@ typedef struct MwsPictureUserWork {
     unsigned char element_buffer[0x7C0];
 } MwsPictureUserWork;
 
-typedef char MwsPictureUserWorkSizeCheck[
-    sizeof(MwsPictureUserWork) == 0x800 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(MwsPictureUserWorkSizeCheck,
+    sizeof(MwsPictureUserWork) == 0x800);
 
 
 struct MwsPlayer {
@@ -142,10 +142,10 @@ typedef struct MwsPlayerInterface {
     void (*start_memory)(MwsPlayer*, void*, int);
 } MwsPlayerInterface;
 
-typedef char MwsCreateParamsSizeCheck[sizeof(MwsCreateParams) == 0x30 ? 1 : -1];
-typedef char MwsPlayerSizeCheck[sizeof(MwsPlayer) == 0x2B8 ? 1 : -1];
-typedef char MwsLibraryWorkSizeCheck[sizeof(MwsLibraryWork) == 0x162C ? 1 : -1];
-typedef char MwsPlayerInterfaceSizeCheck[sizeof(MwsPlayerInterface) == 0x44 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(MwsCreateParamsSizeCheck, sizeof(MwsCreateParams) == 0x30);
+RETAIL_LAYOUT_CHECK(MwsPlayerSizeCheck, sizeof(MwsPlayer) == 0x2B8);
+RETAIL_LAYOUT_CHECK(MwsLibraryWorkSizeCheck, sizeof(MwsLibraryWork) == 0x162C);
+RETAIL_LAYOUT_CHECK(MwsPlayerInterfaceSizeCheck, sizeof(MwsPlayerInterface) == 0x44);
 
 typedef struct SfdCreateInfo {
     signed char creatable;

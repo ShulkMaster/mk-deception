@@ -1,6 +1,7 @@
 #ifndef MKD_SOFDEC_SFD_PLAYER_H
 #define MKD_SOFDEC_SFD_PLAYER_H
 
+#include "dolphin/types.h"
 #include "sofdec/sfd_library.h"
 
 typedef void (*SfdPlayerRecordFrameFn)(SfdHandle* handle, void* frame);
@@ -23,8 +24,8 @@ typedef struct SfdAdxtParameters {
     void* decoder_buffer;
 } SfdAdxtParameters;
 
-typedef char SfdAdxtParametersSizeCheck[
-    sizeof(SfdAdxtParameters) == 0x1C ? 1 : -1];
+RETAIL_LAYOUT_CHECK(SfdAdxtParametersSizeCheck,
+    sizeof(SfdAdxtParameters) == 0x1C);
 
 SfdConditionValue SFSET_GetCond(SfdHandle* handle, int condition);
 int SFD_GetTrHn(SfdHandle* handle, int transport_index, void** output);

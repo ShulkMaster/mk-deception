@@ -84,8 +84,8 @@ struct FixedHeapConfigStorage {
     FixedHeapConfig heaps;
     u32 field_0x34;
 };
-typedef char FixedHeapConfigStorageSizeCheck[
-    sizeof(struct FixedHeapConfigStorage) == 0x38 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(FixedHeapConfigStorageSizeCheck,
+    sizeof(struct FixedHeapConfigStorage) == 0x38);
 
 static int game_state_stack[8];
 static struct FixedHeapConfigStorage current_heap_block_counts;

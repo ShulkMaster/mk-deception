@@ -47,10 +47,10 @@ typedef struct MwsFrameInfo {
     void* table_source;
 } MwsFrameInfo;
 
-typedef char MwsPlayerSfxOffsetCheck[
-    (unsigned long)&((MwsPlayer*)0)->sfx == 0xAC ? 1 : -1];
-typedef char MwsPlayerAdditionalInfoOffsetCheck[
-    (unsigned long)&((MwsPlayer*)0)->additional_info_sj == 0x190 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(MwsPlayerSfxOffsetCheck,
+    (unsigned long)&((MwsPlayer*)0)->sfx == 0xAC);
+RETAIL_LAYOUT_CHECK(MwsPlayerAdditionalInfoOffsetCheck,
+    (unsigned long)&((MwsPlayer*)0)->additional_info_sj == 0x190);
 
 extern int mwPlyGetFxType(MwsPlayer* player);
 extern int MWSFD_IsEnableHndl(MwsPlayer* player);

@@ -1,6 +1,7 @@
 #ifndef RW_RWCORE_TYPES_H
 #define RW_RWCORE_TYPES_H
 
+#include "dolphin/types.h"
 #include "rw/rwobject.h"
 #include "rw/rtquat.h"
 
@@ -95,7 +96,7 @@ typedef struct RwTexture {
     int ref_count;
 } RwTexture;
 
-typedef char RwTextureSizeCheck[sizeof(RwTexture) == 0x58 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(RwTextureSizeCheck, sizeof(RwTexture) == 0x58);
 
 #define rwTextureWriteFilterMode(texture, filterMode)                         \
     (((texture)->filter_flags =                                               \

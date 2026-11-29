@@ -44,7 +44,7 @@ struct MorphState {
     void (*frame_callback)(struct MorphState*, float*);
     MkPtr* field_3C;
 };
-typedef char MorphStateSize[(sizeof(struct MorphState) == 0x40) ? 1 : -1];
+RETAIL_LAYOUT_CHECK(MorphStateSize, (sizeof(struct MorphState) == 0x40));
 
 static int set_morph_frameno(struct MorphState* morph);
 static unsigned short* morph_find_frame(
@@ -104,9 +104,9 @@ struct AnimMatrixFrame {
     struct AnimPackedXY packed_xy;
     struct AnimPackedYZW packed_yzw;
 };
-typedef char AnimPackedQuatFrameSize[
-    (sizeof(struct AnimPackedQuatFrame) == 8) ? 1 : -1];
-typedef char AnimMatrixFrameSize[(sizeof(struct AnimMatrixFrame) == 12) ? 1 : -1];
+RETAIL_LAYOUT_CHECK(AnimPackedQuatFrameSize,
+    (sizeof(struct AnimPackedQuatFrame) == 8));
+RETAIL_LAYOUT_CHECK(AnimMatrixFrameSize, (sizeof(struct AnimMatrixFrame) == 12));
 
 struct AnimScalarFrame {
     unsigned short frame;

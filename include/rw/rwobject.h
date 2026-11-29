@@ -1,6 +1,8 @@
 #ifndef RW_RWOBJECT_H
 #define RW_RWOBJECT_H
 
+#include "dolphin/types.h"
+
 
 typedef struct RwObject {
     unsigned char type;
@@ -55,7 +57,7 @@ typedef struct RwStreamMemory {
     unsigned char* start;
 } RwStreamMemory;
 
-typedef char RwStreamMemorySizeCheck[sizeof(RwStreamMemory) == 0x0C ? 1 : -1];
+RETAIL_LAYOUT_CHECK(RwStreamMemorySizeCheck, sizeof(RwStreamMemory) == 0x0C);
 
 
 typedef struct RwStream {

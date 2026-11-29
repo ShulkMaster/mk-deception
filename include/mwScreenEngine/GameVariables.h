@@ -1,6 +1,8 @@
 #ifndef MWSCREENENGINE_GAMEVARIABLES_H
 #define MWSCREENENGINE_GAMEVARIABLES_H
 
+#include "dolphin/types.h"
+
 typedef struct GMTextureInfo_t GMTextureInfo_t;
 
 class ScreenMgr;
@@ -54,7 +56,7 @@ public:
     GameVariables* m_next; /* +0x18 -- dispatcher chain */
 };
 
-typedef char GameVariablesSizeCheck[sizeof(GameVariables) == 0x1C ? 1 : -1];
+RETAIL_LAYOUT_CHECK(GameVariablesSizeCheck, sizeof(GameVariables) == 0x1C);
 
 class GameVariableDispatcher {
 public:

@@ -48,7 +48,7 @@ typedef struct PADStatus {
     unsigned char padding;
 } PADStatus;
 
-typedef char PADStatusSizeCheck[sizeof(PADStatus) == 0x0C ? 1 : -1];
+RETAIL_LAYOUT_CHECK(PADStatusSizeCheck, sizeof(PADStatus) == 0x0C);
 
 #ifdef __cplusplus
 extern "C" {

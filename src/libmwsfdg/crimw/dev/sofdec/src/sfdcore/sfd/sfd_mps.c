@@ -47,11 +47,11 @@ typedef struct SfmpsSeekSnapshot {
     SfmpsSavedSystemHeaders system_headers;
 } SfmpsSeekSnapshot;
 
-typedef char SfmpsWorkSizeCheck[sizeof(SfmpsWork) == 0x168 ? 1 : -1];
-typedef char SfmpsSeekSnapshotSizeCheck[
-    sizeof(SfmpsSeekSnapshot) == 0x198 ? 1 : -1];
-typedef char SfmpsSavedSystemHeadersSizeCheck[
-    sizeof(SfmpsSavedSystemHeaders) == 0x168 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(SfmpsWorkSizeCheck, sizeof(SfmpsWork) == 0x168);
+RETAIL_LAYOUT_CHECK(SfmpsSeekSnapshotSizeCheck,
+    sizeof(SfmpsSeekSnapshot) == 0x198);
+RETAIL_LAYOUT_CHECK(SfmpsSavedSystemHeadersSizeCheck,
+    sizeof(SfmpsSavedSystemHeaders) == 0x168);
 
 int copy_sj_error;
 static unsigned char sfmps_libwork[0x10 + 8 * sizeof(MpsHandle)];

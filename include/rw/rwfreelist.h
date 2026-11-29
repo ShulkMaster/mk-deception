@@ -1,6 +1,7 @@
 #ifndef RW_RWFREELIST_H
 #define RW_RWFREELIST_H
 
+#include "dolphin/types.h"
 #include "rw/rwcore_types.h"
 #include "rw/rwdevice.h"
 #include "rw/rwplcore.h"
@@ -16,7 +17,7 @@ typedef struct RwFreeList {
     unsigned int flags;
     RwLLLink link;
 } RwFreeList;
-typedef char RwFreeListSizeCheck[sizeof(RwFreeList) == 0x24 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(RwFreeListSizeCheck, sizeof(RwFreeList) == 0x24);
 typedef void (*RwFreeListCallBack)(void*, void*);
 
 void _rwFreeListEnable(int enable);

@@ -1,6 +1,8 @@
 #ifndef MKD_PLYR_INFO_H
 #define MKD_PLYR_INFO_H
 
+#include "dolphin/types.h"
+
 /*
  * Per-port player info in g_game_info (stride 0x6C @ +0xA4 / +0x110).
  * init_plyr_info_struct / set_player_state / plyr_pdata_get_plyr_info.
@@ -201,9 +203,9 @@ struct FighterRuntimeData {
     unsigned int pain_voice; /* +0x140 */
 };
 
-typedef char FighterAiMoveRowSizeCheck[sizeof(FighterAiMoveRow) == 0x40 ? 1 : -1];
-typedef char FighterAiTableSizeCheck[sizeof(FighterAiTable) == 0x08 ? 1 : -1];
-typedef char FighterRuntimeDataSizeCheck[sizeof(FighterRuntimeData) == 0x144 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(FighterAiMoveRowSizeCheck, sizeof(FighterAiMoveRow) == 0x40);
+RETAIL_LAYOUT_CHECK(FighterAiTableSizeCheck, sizeof(FighterAiTable) == 0x08);
+RETAIL_LAYOUT_CHECK(FighterRuntimeDataSizeCheck, sizeof(FighterRuntimeData) == 0x144);
 
 
 /* global_player_data[] stride 0x10 (movelist_get_character_name). */

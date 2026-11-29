@@ -38,7 +38,7 @@ typedef struct SFHStreamRecord {
     unsigned char trailing[0x18];
 } SFHStreamRecord;
 
-typedef char SFHStreamRecordSizeCheck[sizeof(SFHStreamRecord) == 0x40 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(SFHStreamRecordSizeCheck, sizeof(SFHStreamRecord) == 0x40);
 
 const char SFH_sbver_str[] =
     "\nCRI SFH/GC Ver.1.19 Build:Sep  3 2004 11:38:52\n";

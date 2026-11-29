@@ -47,7 +47,7 @@ typedef struct AXRNAHandle {
     ARQRequest requests[AXRNA_MAX_CHANNELS];
 } AXRNAHandle;
 
-typedef char AXRNAHandleSizeCheck[sizeof(AXRNAHandle) == 0xE8 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(AXRNAHandleSizeCheck, sizeof(AXRNAHandle) == 0xE8);
 
 void GCRNA_LockCs(void);
 void GCRNA_UnlockCs(void);

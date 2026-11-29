@@ -122,13 +122,13 @@ struct mwMovieSetup {
     int cri_error;
 };
 
-typedef char MwsInitParamSizeCheck[sizeof(MwsInitParam) == 0x20 ? 1 : -1];
-typedef char MwsCreateParamsSizeCheck[sizeof(MwsCreateParams) == 0x30 ? 1 : -1];
-typedef char MwsFrameOutputSizeCheck[sizeof(MwsFrameOutput) == 0x88 ? 1 : -1];
-typedef char MwMovieCreateParamsSizeCheck[
-    sizeof(MwMovieCreateParams) == 0x18 ? 1 : -1];
-typedef char MwMoviePlayerSizeCheck[sizeof(_mwMovPlayer) == 0xB8 ? 1 : -1];
-typedef char MwMovieSetupSizeCheck[sizeof(mwMovieSetup) == 0x30 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(MwsInitParamSizeCheck, sizeof(MwsInitParam) == 0x20);
+RETAIL_LAYOUT_CHECK(MwsCreateParamsSizeCheck, sizeof(MwsCreateParams) == 0x30);
+RETAIL_LAYOUT_CHECK(MwsFrameOutputSizeCheck, sizeof(MwsFrameOutput) == 0x88);
+RETAIL_LAYOUT_CHECK(MwMovieCreateParamsSizeCheck,
+    sizeof(MwMovieCreateParams) == 0x18);
+RETAIL_LAYOUT_CHECK(MwMoviePlayerSizeCheck, sizeof(_mwMovPlayer) == 0xB8);
+RETAIL_LAYOUT_CHECK(MwMovieSetupSizeCheck, sizeof(mwMovieSetup) == 0x30);
 
 extern "C" {
 void mwPlyInitSfdFx(MwsInitParam*);

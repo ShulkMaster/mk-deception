@@ -483,7 +483,7 @@ struct KonquestNpcVtable {
     MkVtblFn fn3;
     void (*destroy)(KonquestNpc* owner);
 };
-typedef char check_KonquestNpcVtable_size[(sizeof(struct KonquestNpcVtable) == sizeof(MkVtable5)) ? 1 : -1];
+RETAIL_LAYOUT_CHECK(check_KonquestNpcVtable_size, (sizeof(struct KonquestNpcVtable) == sizeof(MkVtable5)));
 
 struct KonquestPathVtable {
     MkVtableCastFn fn0;
@@ -492,7 +492,7 @@ struct KonquestPathVtable {
     MkVtblFn fn3;
     void (*destroy)(struct KonquestPathData* owner);
 };
-typedef char check_KonquestPathVtable_size[(sizeof(struct KonquestPathVtable) == sizeof(MkVtable5)) ? 1 : -1];
+RETAIL_LAYOUT_CHECK(check_KonquestPathVtable_size, (sizeof(struct KonquestPathVtable) == sizeof(MkVtable5)));
 
 struct KonquestNpcVtable vtbl_konquest_npc_struct = {
     not_mkproc,

@@ -16,8 +16,7 @@ typedef struct MslCriticalSection {
     struct MslCriticalSection* dependencies[10]; /* +0xA4 */
 } MslCriticalSection; /* 0xCC */
 
-typedef char MslCriticalSectionSize[
-    sizeof(MslCriticalSection) == 0xCC ? 1 : -1];
+RETAIL_LAYOUT_CHECK(MslCriticalSectionSize, sizeof(MslCriticalSection) == 0xCC);
 
 #ifdef __cplusplus
 extern "C" {

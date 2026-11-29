@@ -47,9 +47,8 @@ typedef struct SfdAdxtWork {
     int field_4C;
 } SfdAdxtWork;
 
-typedef char SfdAdxtSeekInfoSizeCheck[
-    sizeof(SfdAdxtSeekInfo) == 0x18 ? 1 : -1];
-typedef char SfdAdxtWorkSizeCheck[sizeof(SfdAdxtWork) == 0x50 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(SfdAdxtSeekInfoSizeCheck, sizeof(SfdAdxtSeekInfo) == 0x18);
+RETAIL_LAYOUT_CHECK(SfdAdxtWorkSizeCheck, sizeof(SfdAdxtWork) == 0x50);
 
 extern int SFHDS_GetMuxVerNum(SfdHandle* handle);
 

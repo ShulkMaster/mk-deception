@@ -75,7 +75,7 @@ struct EjbSharedAnimationsView {
     AniData* pad25C[5];
     AniData* reverse_to_stance;
 };
-typedef char EjbSharedAnimationsViewSizeCheck[sizeof(struct EjbSharedAnimationsView) == (628 / 4) * sizeof(AniData*) ? 1 : -1];
+RETAIL_LAYOUT_CHECK(EjbSharedAnimationsViewSizeCheck, sizeof(struct EjbSharedAnimationsView) == (628 / 4) * sizeof(AniData*));
 
 extern AnimPdata* anim_pdata;
 

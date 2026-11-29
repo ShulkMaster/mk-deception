@@ -110,7 +110,7 @@ struct ReactionSharedAnimations {
     AniData* counter_caught_9;
     AniData* combo_breaker;
 };
-typedef char ReactionSharedAnimationsSizeCheck[sizeof(struct ReactionSharedAnimations) == (804 / 4) * sizeof(AniData*) ? 1 : -1];
+RETAIL_LAYOUT_CHECK(ReactionSharedAnimationsSizeCheck, sizeof(struct ReactionSharedAnimations) == (804 / 4) * sizeof(AniData*));
 
 struct ReactionImageFaderPdata {
     MkHdr hdr;

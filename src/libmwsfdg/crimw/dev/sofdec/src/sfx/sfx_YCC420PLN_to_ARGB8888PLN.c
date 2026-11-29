@@ -17,10 +17,9 @@ typedef struct CFTArgb8888Output {
     s32 reserved_14;
 } CFTArgb8888Output;
 
-typedef char CFTYcc420PlanarSizeCheck[
-    sizeof(CFTYcc420Planar) == 0x1C ? 1 : -1];
-typedef char CFTArgb8888OutputSizeCheck[
-    sizeof(CFTArgb8888Output) == 0x18 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(CFTYcc420PlanarSizeCheck, sizeof(CFTYcc420Planar) == 0x1C);
+RETAIL_LAYOUT_CHECK(CFTArgb8888OutputSizeCheck,
+    sizeof(CFTArgb8888Output) == 0x18);
 
 extern void CFT_Ycc420plnToArgb8888(const CFTYcc420Planar* source,
                                     const CFTArgb8888Output* destination,

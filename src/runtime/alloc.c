@@ -50,13 +50,13 @@ typedef struct __mem_pool {
     void* reserved[14];
 } __mem_pool;
 
-typedef char BlockSizeCheck[sizeof(Block) == 0x10 ? 1 : -1];
-typedef char SubBlockSizeCheck[sizeof(SubBlock) == 0x10 ? 1 : -1];
-typedef char FixBlockSizeCheck[sizeof(FixBlock) == 0x14 ? 1 : -1];
-typedef char FixSubBlockSizeCheck[sizeof(FixSubBlock) == 0x08 ? 1 : -1];
-typedef char FixStartSizeCheck[sizeof(FixStart) == 0x08 ? 1 : -1];
-typedef char MemPoolObjSizeCheck[sizeof(MemPoolObj) == 0x34 ? 1 : -1];
-typedef char MemPoolSizeCheck[sizeof(__mem_pool) == 0x38 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(BlockSizeCheck, sizeof(Block) == 0x10);
+RETAIL_LAYOUT_CHECK(SubBlockSizeCheck, sizeof(SubBlock) == 0x10);
+RETAIL_LAYOUT_CHECK(FixBlockSizeCheck, sizeof(FixBlock) == 0x14);
+RETAIL_LAYOUT_CHECK(FixSubBlockSizeCheck, sizeof(FixSubBlock) == 0x08);
+RETAIL_LAYOUT_CHECK(FixStartSizeCheck, sizeof(FixStart) == 0x08);
+RETAIL_LAYOUT_CHECK(MemPoolObjSizeCheck, sizeof(MemPoolObj) == 0x34);
+RETAIL_LAYOUT_CHECK(MemPoolSizeCheck, sizeof(__mem_pool) == 0x38);
 
 static const unsigned long fix_pool_sizes[] = {4, 12, 20, 36, 52, 68};
 

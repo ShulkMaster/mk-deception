@@ -7,7 +7,7 @@ struct GXLightObjPriv {
     u32 reserved[3], color;
     f32 a[3], k[3], position[3], direction[3];
 };
-typedef char GXLightObjPriv_size[(sizeof(struct GXLightObjPriv) == 0x40) ? 1 : -1];
+RETAIL_LAYOUT_CHECK(GXLightObjPriv_size, (sizeof(struct GXLightObjPriv) == 0x40));
 #define GXCOLOR_AS_U32(color) (*(u32*)&(color))
 
 void GXInitLightAttn(GXLightObj* light, f32 a0, f32 a1, f32 a2, f32 k0, f32 k1, f32 k2) {

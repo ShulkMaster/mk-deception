@@ -1,6 +1,7 @@
 #ifndef MKD_SOFDEC_SFD_LIBRARY_H
 #define MKD_SOFDEC_SFD_LIBRARY_H
 
+#include "dolphin/types.h"
 #include "sofdec/sfd_transport.h"
 
 typedef struct SfdLibraryConfig {
@@ -22,10 +23,9 @@ typedef struct SfdLibraryWork {
     SfdHandle* handles[8];
 } SfdLibraryWork;
 
-typedef char SfdLibraryWorkSizeCheck[
-    sizeof(SfdLibraryWork) == 0x224 ? 1 : -1];
-typedef char SfdLibraryConfigSizeCheck[
-    sizeof(SfdLibraryConfig) == 0x08 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(SfdLibraryWorkSizeCheck, sizeof(SfdLibraryWork) == 0x224);
+RETAIL_LAYOUT_CHECK(SfdLibraryConfigSizeCheck,
+    sizeof(SfdLibraryConfig) == 0x08);
 
 extern SfdLibraryWork SFLIB_libwork;
 extern int sflib_sizeof_sfdhn;

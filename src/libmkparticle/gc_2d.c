@@ -53,8 +53,8 @@ void native2d_reset_renderstate(void) {
 }
 
 #pragma optimization_level 2
-/* TODO: [breakthrough needed] 97.94521%; late MR forwarding changes alpha base;
- * original pass/FIFO ownership is missing; SDK position helper drops EXTSH. */
+/* TODO: [breakthrough needed] 97.94521%; retail has peephole off (unit flag would drop all three pragmas) and
+ * exactly one int->short extsh on y per vertex; at -O4 nopeephole every helper/typing gives 0 or 2. */
 void native2d_draw(Pfx2dObj* obj) {
     int y;
     int x;

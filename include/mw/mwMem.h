@@ -189,23 +189,20 @@ struct _mwMemHeap {
   void *originalBuffer;
 };
 
-typedef char MwMemFreeHeaderSizeCheck[
-    sizeof(MwMemFreeHeader) == 0x10 ? 1 : -1];
-typedef char MwMemUsedHeaderSizeCheck[
-    sizeof(MwMemUsedHeader) == 0x10 ? 1 : -1];
-typedef char MwMemHeapCreateParamsSizeCheck[
-    sizeof(MwMemHeapCreateParams) == 0x1C ? 1 : -1];
-typedef char MwMemHeapParamsSizeCheck[
-    sizeof(MwMemHeapParams) == 0x14 ? 1 : -1];
-typedef char MwMemMallocRequestSizeCheck[
-    sizeof(MwMemMallocRequest) == 0x30 ? 1 : -1];
-typedef char MwMemOverflowInfoSizeCheck[
-    sizeof(MwMemOverflowInfo) == 0x44 ? 1 : -1];
-typedef char MwMemHeaderlessParamsSizeCheck[
-    sizeof(MwMemHeaderlessParams) == 0x10 ? 1 : -1];
-typedef char MwMemFixedParamsSizeCheck[
-    sizeof(MwMemFixedParams) == 0x14 ? 1 : -1];
-typedef char MwMemHeapSizeCheck[sizeof(_mwMemHeap) == 0x80 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(MwMemFreeHeaderSizeCheck, sizeof(MwMemFreeHeader) == 0x10);
+RETAIL_LAYOUT_CHECK(MwMemUsedHeaderSizeCheck, sizeof(MwMemUsedHeader) == 0x10);
+RETAIL_LAYOUT_CHECK(MwMemHeapCreateParamsSizeCheck,
+    sizeof(MwMemHeapCreateParams) == 0x1C);
+RETAIL_LAYOUT_CHECK(MwMemHeapParamsSizeCheck, sizeof(MwMemHeapParams) == 0x14);
+RETAIL_LAYOUT_CHECK(MwMemMallocRequestSizeCheck,
+    sizeof(MwMemMallocRequest) == 0x30);
+RETAIL_LAYOUT_CHECK(MwMemOverflowInfoSizeCheck,
+    sizeof(MwMemOverflowInfo) == 0x44);
+RETAIL_LAYOUT_CHECK(MwMemHeaderlessParamsSizeCheck,
+    sizeof(MwMemHeaderlessParams) == 0x10);
+RETAIL_LAYOUT_CHECK(MwMemFixedParamsSizeCheck,
+    sizeof(MwMemFixedParams) == 0x14);
+RETAIL_LAYOUT_CHECK(MwMemHeapSizeCheck, sizeof(_mwMemHeap) == 0x80);
 
 #ifdef __cplusplus
 extern "C" {

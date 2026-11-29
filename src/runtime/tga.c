@@ -39,9 +39,9 @@ struct TgaHeaderValues {
   int descriptor;
 };
 
-typedef char TgaHeaderSizeCheck[sizeof(struct TgaHeader) == 0x12 ? 1 : -1];
-typedef char TgaHeaderValuesSizeCheck[
-    sizeof(struct TgaHeaderValues) == 0x30 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(TgaHeaderSizeCheck, sizeof(struct TgaHeader) == 0x12);
+RETAIL_LAYOUT_CHECK(TgaHeaderValuesSizeCheck,
+    sizeof(struct TgaHeaderValues) == 0x30);
 
 RwImage *tgaImageWriteUncompressed24bitRGB(MkHwFileRequest *file, RwImage *image,
                                            struct TgaHeaderValues values) {

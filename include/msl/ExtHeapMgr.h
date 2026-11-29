@@ -13,8 +13,8 @@ typedef struct ExternalHeapBlockState {
     unsigned char pad0E[2];
 } ExternalHeapBlockState;
 
-typedef char ExternalHeapBlockStateSize[
-    sizeof(ExternalHeapBlockState) == 0x10 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(ExternalHeapBlockStateSize,
+    sizeof(ExternalHeapBlockState) == 0x10);
 
 typedef struct ExternalHeapBlock {
     union {
@@ -29,8 +29,7 @@ typedef struct ExternalHeapBlock {
     u32 size;
 } ExternalHeapBlock;
 
-typedef char ExternalHeapBlockSize[
-    sizeof(ExternalHeapBlock) == 0x28 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(ExternalHeapBlockSize, sizeof(ExternalHeapBlock) == 0x28);
 
 typedef struct ExternalHeap {
     u32 base;
@@ -49,8 +48,7 @@ typedef struct ExternalHeap {
     ExternalHeapBlock* blocks;
 } ExternalHeap;
 
-typedef char ExternalHeapSize[
-    sizeof(ExternalHeap) == 0x48 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(ExternalHeapSize, sizeof(ExternalHeap) == 0x48);
 
 typedef void (*ExternalHeapMutexRoutine)(void* mutex);
 typedef void* (*ExternalHeapMallocRoutine)(unsigned int size);

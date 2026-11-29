@@ -1,12 +1,14 @@
 #ifndef GX_VECT_H
 #define GX_VECT_H
 
+#include "dolphin/types.h"
+
 typedef struct Vec {
     float x;
     float y;
     float z;
 } Vec;
-typedef char VecSizeCheck[sizeof(Vec) == 0x0C ? 1 : -1];
+RETAIL_LAYOUT_CHECK(VecSizeCheck, sizeof(Vec) == 0x0C);
 
 static inline void gxVectCopy(Vec* destination, const Vec* source) {
     destination->x = source->x;

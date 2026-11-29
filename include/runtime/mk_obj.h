@@ -1,6 +1,7 @@
 #ifndef MK_OBJ_H
 #define MK_OBJ_H
 
+#include "dolphin/types.h"
 #include "rw/rpworld_types.h"
 #include "rw/rtquat.h"
 #include "math/gxVect.h"
@@ -88,9 +89,9 @@ typedef struct MkBone {
     };
 } MkBone;
 
-typedef char MkBoneSizeCheck[sizeof(MkBone) == 0x110 ? 1 : -1];
-typedef char MkBoneTrailMatrixSizeCheck[
-    sizeof(((MkBone*)0)->trail_matrix) == 0x40 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(MkBoneSizeCheck, sizeof(MkBone) == 0x110);
+RETAIL_LAYOUT_CHECK(MkBoneTrailMatrixSizeCheck,
+    sizeof(((MkBone*)0)->trail_matrix) == 0x40);
 
 typedef struct ClothBoneFlags30 {
     unsigned char use_ground_y : 1;
@@ -361,19 +362,19 @@ static inline MkBone* mk_obj_get_bone(MkObj* object, unsigned int index) {
 }
 
 #ifndef __cplusplus
-typedef char MkFlippedBoneMapSizeCheck[
-    sizeof(MkFlippedBoneMap) == 0x08 ? 1 : -1];
-typedef char MkBoneSizeCheck[sizeof(MkBone) == 0x110 ? 1 : -1];
-typedef char ClothCollisionPointSizeCheck[
-    sizeof(ClothCollisionPoint) == 0x10 ? 1 : -1];
-typedef char ClothBoneSizeCheck[sizeof(ClothBone) == 0x130 ? 1 : -1];
-typedef char MkxMemSizeCheck[sizeof(MkxMem) == 0x0C ? 1 : -1];
-typedef char MkSobjSizeCheck[sizeof(MkSobj) == 0x84 ? 1 : -1];
-typedef char MksobjPluginDataSizeCheck[
-    sizeof(MksobjPluginData) == 0x10 ? 1 : -1];
-typedef char MkObjItemAttachDataSizeCheck[
-    sizeof(MkObjItemAttachData) == 0x70 ? 1 : -1];
-typedef char MkObjSizeCheck[sizeof(MkObj) == 0x100 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(MkFlippedBoneMapSizeCheck,
+    sizeof(MkFlippedBoneMap) == 0x08);
+RETAIL_LAYOUT_CHECK(MkBoneSizeCheck, sizeof(MkBone) == 0x110);
+RETAIL_LAYOUT_CHECK(ClothCollisionPointSizeCheck,
+    sizeof(ClothCollisionPoint) == 0x10);
+RETAIL_LAYOUT_CHECK(ClothBoneSizeCheck, sizeof(ClothBone) == 0x130);
+RETAIL_LAYOUT_CHECK(MkxMemSizeCheck, sizeof(MkxMem) == 0x0C);
+RETAIL_LAYOUT_CHECK(MkSobjSizeCheck, sizeof(MkSobj) == 0x84);
+RETAIL_LAYOUT_CHECK(MksobjPluginDataSizeCheck,
+    sizeof(MksobjPluginData) == 0x10);
+RETAIL_LAYOUT_CHECK(MkObjItemAttachDataSizeCheck,
+    sizeof(MkObjItemAttachData) == 0x70);
+RETAIL_LAYOUT_CHECK(MkObjSizeCheck, sizeof(MkObj) == 0x100);
 #endif
 
 #ifdef __cplusplus

@@ -1,6 +1,8 @@
 #ifndef CRI_SJ_H
 #define CRI_SJ_H
 
+#include "dolphin/types.h"
+
 typedef struct SJCK {
     unsigned char* data;
     long len;
@@ -30,8 +32,8 @@ struct SJ {
     const SJInterface* interface;
 };
 
-typedef char SJChunkSizeCheck[sizeof(SJCK) == 0x08 ? 1 : -1];
-typedef char SJInterfaceSizeCheck[sizeof(SJInterface) == 0x30 ? 1 : -1];
+RETAIL_LAYOUT_CHECK(SJChunkSizeCheck, sizeof(SJCK) == 0x08);
+RETAIL_LAYOUT_CHECK(SJInterfaceSizeCheck, sizeof(SJInterface) == 0x30);
 
 SJ* SJRBF_Create(void* buffer, int buffer_size, int extra_size);
 int SJRBF_GetFlowCnt(SJ* sj, int channel, int counter);
