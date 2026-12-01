@@ -22,21 +22,21 @@ typedef struct GcCiObject {
     unsigned char reserved_03;
     unsigned char reserved_04[4];
     void* transfer_buffer;
-    long dvd_status;
-    long sector_length;
-    long file_size;
-    long sector_count;
-    long sector_position;
-    long transfer_length;
-    long request_sectors;
+    s32 dvd_status;
+    s32 sector_length;
+    s32 file_size;
+    s32 sector_count;
+    s32 sector_position;
+    s32 transfer_length;
+    s32 request_sectors;
     DVDFileInfo file_info;
 } GcCiObject;
 
 typedef struct GcCiDebug {
-    long dvd_status;
+    s32 dvd_status;
     signed char transfer_status;
     unsigned char reserved_05[3];
-    long canceling;
+    s32 canceling;
 } GcCiDebug;
 
 typedef void (*GcCiErrorCallback)(void* object, const char* message,
@@ -71,7 +71,7 @@ typedef struct CvFsInterface {
     int (*OptFn2)(void* object, int arg1, int arg2, int arg3);
 } CvFsInterface;
 
-void gcci_rd_cbfn(long result, DVDFileInfo* file_info);
+void gcci_rd_cbfn(s32 result, DVDFileInfo* file_info);
 int gcCiGetNumTr(void* object);
 void gcCiSetSctLen(void* object, int sector_length);
 int gcCiGetSctLen(void* object);
@@ -116,7 +116,7 @@ void gcCiInit(void)
     gcg_ci_err_func = 0;
 }
 
-void gcci_rd_cbfn(long result, DVDFileInfo* file_info)
+void gcci_rd_cbfn(s32 result, DVDFileInfo* file_info)
 {
 }
 
@@ -218,9 +218,9 @@ void gcCiStopTr(void* object)
 {
     GcCiObject* handle;
     int cancel_result;
-    unsigned long start;
-    unsigned long current;
-    unsigned long elapsed;
+    u32 start;
+    u32 current;
+    u32 elapsed;
 
     handle = object;
     if (handle == 0) {
@@ -304,9 +304,9 @@ static inline void gcci_update_transfer(GcCiObject* handle)
     }
 }
 
-static inline long gcci_is_any_transferring(GcCiObject* table)
+static inline s32 gcci_is_any_transferring(GcCiObject* table)
 {
-    long index;
+    s32 index;
 
     for (index = 0; index < GCCI_MAX_HANDLES; index++) {
         if (table[index].used == 1 &&
@@ -319,7 +319,7 @@ static inline long gcci_is_any_transferring(GcCiObject* table)
 
 static inline void gcci_update_table(GcCiObject* table)
 {
-    long index;
+    s32 index;
 
     for (index = 0; index < GCCI_MAX_HANDLES; index++) {
         gcci_update_transfer(&table[index]);
@@ -424,7 +424,7 @@ int gcCiTell(void* object)
 int gcCiSeek(void* object, int offset, int origin)
 {
     GcCiObject* handle = object;
-    long position;
+    s32 position;
 
     if (handle == 0) {
         gcci_call_error("E0092912:handl is null.", 0);
@@ -464,8 +464,8 @@ void gcCiClose(void* object)
 static inline void gcci_make_path(char* path, const char* filename)
 {
     char* current;
-    unsigned long length;
-    unsigned long index;
+    u32 length;
+    u32 index;
 
     strcpy(path, gcg_ci_root_dir);
     strcat(path, filename);

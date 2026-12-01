@@ -4,7 +4,7 @@
 static void* SaveStart;
 static void* SaveEnd;
 
-void __OSReboot(unsigned long reset_code, unsigned long boot_dol)
+void __OSReboot(u32 reset_code, u32 boot_dol)
 {
     OSContext context;
     char* argv;

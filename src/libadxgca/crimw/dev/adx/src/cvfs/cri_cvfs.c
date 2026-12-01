@@ -227,8 +227,8 @@ static inline void cvFsError(const char* message)
 
 static inline void toUpperStr(char* string)
 {
-    unsigned long i;
-    unsigned long length = strlen(string);
+    u32 i;
+    u32 length = strlen(string);
 
     for (i = 0; i < length + 1; i++) {
         if (string[i] >= 'a' && string[i] <= 'z') {
@@ -246,7 +246,7 @@ static void prefixDeviceName(char* file, const char* device)
 static inline CvFsInterface* getDevice(const char* name)
 {
     unsigned int length = strlen(name);
-    unsigned long i;
+    u32 i;
 
     for (i = 0; i < 32; i++) {
         if (strncmp(name, cvfs_tbl[i].name, length) == 0) {
@@ -270,7 +270,7 @@ static inline int isExistingDevice(const char* name, int length)
 
 static inline void getDefaultDevice(char* name)
 {
-    unsigned long length = strlen(cvfs_defdev);
+    u32 length = strlen(cvfs_defdev);
 
     if (cvfs_defdev[0] == '\0') {
         name[0] = '\0';
@@ -621,7 +621,7 @@ CvFsObject* cvFsOpen(const char* filename, void* parameter, int mode)
 
 void cvFsSetDefDev(char* name)
 {
-    unsigned long length;
+    u32 length;
 
     if (name == NULL) {
         cvFsError(set_default_bad_device);

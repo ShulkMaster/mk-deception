@@ -161,7 +161,7 @@ const short skg_prim_tbl[1024] = {
 };
 
 static inline void ADXB_CopySamples(short* output, const short* extra,
-                                    long count)
+                                    s32 count)
 {
     for (; count > 0; count--) {
         *output++ = *extra++;
@@ -173,8 +173,8 @@ void ADXB_ExecOneAdx(AdxBasicDecoderExt*);
 void ADXB_EvokeDecode(AdxBasicDecoderExt*);
 int ADXB_DecodeHeaderAdx(AdxBasicDecoderExt*, signed char*, int);
 void ADXB_Destroy(AdxBasicDecoderExt*);
-void adxb_DefAddWr(void*, long, long);
-short* adxb_DefGetWr(void*, long*, long*, long*);
+void adxb_DefAddWr(void*, s32, s32);
+short* adxb_DefGetWr(void*, s32*, s32*, s32*);
 
 void ADXB_ExecHndl(AdxBasicDecoderExt* decoder)
 {
@@ -215,17 +215,17 @@ static inline void ADXB_FinishDecode(AdxBasicDecoderExt* decoder)
 {
     AdxBasicDecoder* base = &decoder->base;
     AdxDecodeParams* params = &base->decode;
-    long block_samples;
-    long block_size;
-    long loop_samples;
+    s32 block_samples;
+    s32 block_size;
+    s32 loop_samples;
     short* pcm_buffer;
-    long write_position;
-    long pcm_size;
-    long pcm_distance;
-    long decoded_blocks;
-    long decoded_samples;
-    long trailing_samples;
-    long copy_count;
+    s32 write_position;
+    s32 pcm_size;
+    s32 pcm_distance;
+    s32 decoded_blocks;
+    s32 decoded_samples;
+    s32 trailing_samples;
+    s32 copy_count;
     short* copy_source;
 
     block_samples = params->samples_per_block;
@@ -275,8 +275,8 @@ void ADXB_ExecOneAdx(AdxBasicDecoderExt* decoder)
 {
     AdxBasicDecoder* base = &decoder->base;
     AdxDecodeParams* params = &base->decode;
-    long i;
-    long offset;
+    s32 i;
+    s32 offset;
 
     if (base->status == 1 && ADXPD_GetStat(base->expander) == 0) {
         base->get_write_info(base->get_write_object, &params->write_position,
@@ -591,7 +591,7 @@ static int adxb_MakeEncryptionKey(int sample_count, short* state,
     return 0;
 }
 
-static long adxb_get_key(AdxBasicDecoderExt* decoder,
+static s32 adxb_get_key(AdxBasicDecoderExt* decoder,
                                             unsigned char version,
                                             unsigned char revision,
                                             int sample_count,
@@ -636,7 +636,7 @@ int ADXB_DecodeHeaderAdx(AdxBasicDecoderExt* decoder, signed char* input,
     short delay_right[2];
     unsigned char version;
     unsigned char revision;
-    long status;
+    s32 status;
 
     base->header_decoded = 1;
     if (ADX_DecodeInfo((AdxHeader*)input, length, &data_length, &base->encoding,
@@ -749,15 +749,15 @@ AdxBasicDecoderExt* ADXB_Create(int max_channels, short* pcm_buffer,
     return decoder;
 }
 
-void adxb_DefAddWr(void* object, long data_length, long samples)
+void adxb_DefAddWr(void* object, s32 data_length, s32 samples)
 {
     AdxBasicDecoderExt* decoder = object;
     decoder->base.current_write_position += samples;
     decoder->base.total_decoded_samples += samples;
 }
 
-short* adxb_DefGetWr(void* object, long* write_position, long* room,
-                     long* loop_samples)
+short* adxb_DefGetWr(void* object, s32* write_position, s32* room,
+                     s32* loop_samples)
 {
     AdxBasicDecoderExt* decoder = object;
     *write_position = decoder->base.current_write_position;

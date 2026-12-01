@@ -5,12 +5,12 @@
 #ifdef __MWERKS__
 #define OS_MEMORY_AT_ADDRESS(address) : (address)
 volatile unsigned short __MEMRegs[64] OS_MEMORY_AT_ADDRESS(0xCC004000);
-unsigned long __OSPhysicalMemSize OS_MEMORY_AT_ADDRESS(0x80000028);
-unsigned long __OSSimulatedMemSize OS_MEMORY_AT_ADDRESS(0x800000F0);
+u32 __OSPhysicalMemSize OS_MEMORY_AT_ADDRESS(0x80000028);
+u32 __OSSimulatedMemSize OS_MEMORY_AT_ADDRESS(0x800000F0);
 #else
 #define __MEMRegs ((volatile unsigned short*)0xCC004000)
-#define __OSPhysicalMemSize (*(unsigned long*)0x80000028)
-#define __OSSimulatedMemSize (*(unsigned long*)0x800000F0)
+#define __OSPhysicalMemSize (*(u32*)0x80000028)
+#define __OSSimulatedMemSize (*(u32*)0x800000F0)
 #endif
 
 #define FALSE 0
@@ -21,7 +21,7 @@ static int OnReset(int final);
 static void MEMIntrruptHandler(__OSInterrupt interrupt, OSContext* context);
 static void Config24MB(void);
 static void Config48MB(void);
-static void RealMode(unsigned long address);
+static void RealMode(u32 address);
 
 static OSResetFunctionInfo ResetFunctionInfo = {
     OnReset,
@@ -30,11 +30,11 @@ static OSResetFunctionInfo ResetFunctionInfo = {
     0,
 };
 
-static inline unsigned long OSGetPhysicalMemSize(void) {
+static inline u32 OSGetPhysicalMemSize(void) {
     return __OSPhysicalMemSize;
 }
 
-static inline unsigned long OSGetConsoleSimulatedMemSize(void) {
+static inline u32 OSGetConsoleSimulatedMemSize(void) {
     return __OSSimulatedMemSize;
 }
 
@@ -47,11 +47,11 @@ static int OnReset(int final) {
 }
 
 static void MEMIntrruptHandler(__OSInterrupt interrupt, OSContext* context) {
-    unsigned long addr;
-    unsigned long cause;
+    u32 addr;
+    u32 cause;
 
     cause = __MEMRegs[0xF];
-    addr = ((unsigned long)(__MEMRegs[0x12] & 0x3FF) << 16) | __MEMRegs[0x11];
+    addr = ((u32)(__MEMRegs[0x12] & 0x3FF) << 16) | __MEMRegs[0x11];
     __MEMRegs[0x10] = 0;
 
     if (__OSErrorTable[__OS_EXCEPTION_MEMORY_PROTECTION]) {
@@ -66,16 +66,16 @@ static asm void Config24MB(void) { SEQ_Config24MB(); }
 
 static asm void Config48MB(void) { SEQ_Config48MB(); }
 
-static asm void RealMode(unsigned long address)
+static asm void RealMode(u32 address)
 {
     SEQ_RealMode();
 }
 
 void __OSInitMemoryProtection(void) {
-    unsigned long padding[9];
-    unsigned long temp;
+    u32 padding[9];
+    u32 temp;
     int enabled;
-    unsigned long size;
+    u32 size;
 
     size = OSGetConsoleSimulatedMemSize();
     enabled = OSDisableInterrupts();
@@ -98,9 +98,9 @@ void __OSInitMemoryProtection(void) {
     }
 
     if (size <= 0x01800000) {
-        RealMode((unsigned long)&Config24MB);
+        RealMode((uptr)&Config24MB);
     } else if (size <= 0x03000000) {
-        RealMode((unsigned long)&Config48MB);
+        RealMode((uptr)&Config48MB);
     }
 
     __OSUnmaskInterrupts(0x08000000);

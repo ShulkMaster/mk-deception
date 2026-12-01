@@ -7,7 +7,7 @@ struct SISamplingParameters {
     unsigned char count;
 };
 
-static unsigned long SamplingRate;
+static u32 SamplingRate;
 
 static struct SISamplingParameters XYNTSC[12] = {
     {0x00F6, 0x02}, {0x000E, 0x13}, {0x001E, 0x09}, {0x002C, 0x06},
@@ -21,7 +21,7 @@ static struct SISamplingParameters XYPAL[12] = {
     {0x0068, 0x03}, {0x0068, 0x03}, {0x0068, 0x03}, {0x009C, 0x02},
 };
 
-void SISetSamplingRate(unsigned long milliseconds)
+void SISetSamplingRate(u32 milliseconds)
 {
     struct SISamplingParameters* parameters;
     int progressive;

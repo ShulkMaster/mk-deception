@@ -11,16 +11,16 @@ typedef struct SJRingBufferUuid {
 
 typedef struct SJRingBuffer {
     const SJInterface* interface;
-    long used;
+    s32 used;
     const SJRingBufferUuid* uuid;
-    long data_size;
-    long free_size;
-    long write_position;
-    long read_position;
+    s32 data_size;
+    s32 free_size;
+    s32 write_position;
+    s32 read_position;
     u8* buffer;
-    long buffer_size;
-    long extra_size;
-    long flow_count[2][2];
+    s32 buffer_size;
+    s32 extra_size;
+    s32 flow_count[2][2];
     SJErrorCallback error_callback;
     void* error_object;
 } SJRingBuffer;
@@ -40,7 +40,7 @@ int SJRBF_IsGetChunk(
     SJ* sj, int channel, int size, int* available);
 void SJRBF_UngetChunk(SJ* sj, int channel, SJCK* chunk);
 void SJRBF_PutChunk(SJ* sj, int channel, SJCK* chunk);
-void SJRBF_GetChunk(SJ* sj, long channel, long max_size, SJCK* chunk);
+void SJRBF_GetChunk(SJ* sj, s32 channel, s32 max_size, SJCK* chunk);
 int SJRBF_GetNumData(SJ* sj, int channel);
 void SJRBF_Reset(SJ* sj);
 void SJRBF_EntryErrFunc(
@@ -165,7 +165,7 @@ int SJRBF_IsGetChunk(
     SJ* sj, int channel, int size, int* available)
 {
     SJRingBuffer* ring = (SJRingBuffer*)sj;
-    long chunk_size;
+    s32 chunk_size;
 
     SJCRS_Lock();
     if (ring == 0) {
@@ -327,9 +327,9 @@ void SJRBF_PutChunk(SJ* sj, int channel, SJCK* chunk)
 }
 
 static void sjrbf_GetChunk(
-    SJRingBuffer* ring, long channel, long max_size, SJCK* chunk)
+    SJRingBuffer* ring, s32 channel, s32 max_size, SJCK* chunk)
 {
-    long chunk_size;
+    s32 chunk_size;
 
     if (ring == 0) {
         SJERR_CallErr("E2004090211 : NULL pointer is specified.");
@@ -386,7 +386,7 @@ static void sjrbf_GetChunk(
 }
 
 void SJRBF_GetChunk(
-    SJ* sj, long channel, long max_size, SJCK* chunk)
+    SJ* sj, s32 channel, s32 max_size, SJCK* chunk)
 {
     SJCRS_Lock();
     sjrbf_GetChunk((SJRingBuffer*)sj, channel, max_size, chunk);

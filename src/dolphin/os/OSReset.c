@@ -10,12 +10,12 @@ struct OSResetFunctionQueue {
 };
 
 static struct OSResetFunctionQueue ResetFunctionQueue;
-static unsigned long bootThisDol;
+static u32 bootThisDol;
 
 #define __OSActiveThreadQueue (*(OSThreadQueue*)0x800000DC)
 
 volatile unsigned short __VIRegs[] : 0xCC002000;
-volatile unsigned long __PIRegs[] : 0xCC003000;
+volatile u32 __PIRegs[] : 0xCC003000;
 
 void OSRegisterResetFunction(OSResetFunctionInfo* info)
 {
@@ -53,7 +53,7 @@ int __OSCallResetFunctions(int final)
 {
     OSResetFunctionInfo* info;
     int error = 0;
-    unsigned long priority = 0;
+    u32 priority = 0;
 
     for (info = ResetFunctionQueue.head; info != 0; info = info->next) {
         if (error != 0 && priority != info->priority) {
@@ -69,7 +69,7 @@ int __OSCallResetFunctions(int final)
     return 1;
 }
 
-static asm void Reset(unsigned long resetCode)
+static asm void Reset(u32 resetCode)
 {
     SEQ_Reset();
 }
@@ -90,7 +90,7 @@ static void KillThreads(void)
     }
 }
 
-void __OSDoHotReset(unsigned long resetCode)
+void __OSDoHotReset(u32 resetCode)
 {
     OSDisableInterrupts();
     __VIRegs[1] = 0;
@@ -117,7 +117,7 @@ static void ShutdownDevices(int recalibrate)
     KillThreads();
 }
 
-void OSResetSystem(int reset, unsigned long resetCode, int forceMenu)
+void OSResetSystem(int reset, u32 resetCode, int forceMenu)
 {
     OSSram* sram;
     unsigned char unused[8];

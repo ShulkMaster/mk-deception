@@ -16,15 +16,15 @@ typedef struct MfCiObject {
     signed char used;
     signed char status;
     unsigned char reserved_02[2];
-    long sector_length;
-    long file_size;
-    long sector_count;
-    long sector_position;
-    long transfer_length;
-    long request_sectors;
+    s32 sector_length;
+    s32 file_size;
+    s32 sector_count;
+    s32 sector_position;
+    s32 transfer_length;
+    s32 request_sectors;
     char filename[20];
-    long source_offset;
-    long request_length;
+    s32 source_offset;
+    s32 request_length;
 } MfCiObject;
 
 typedef void (*MfCiErrorCallback)(void* object, const char* message,
@@ -160,7 +160,7 @@ static unsigned char* mfci_get_adr_size(const char* filename,
                                         int* file_size)
 {
     char* end;
-    unsigned long address;
+    uptr address;
 
     if (strlen(filename) != 17) {
         sprintf(mfci_err_str, mfci_bad_filename_length, filename);
@@ -453,7 +453,7 @@ void mfCiEntryErrFunc(MfCiErrorCallback callback, void* object)
  * bounded loop forms and no-peephole fail; stop pending compiler-phase evidence. */
 void mfCiExecServer(void)
 {
-    long index;
+    s32 index;
 
     for (index = 0; index < MFCI_MAX_HANDLES; index++) {
     }

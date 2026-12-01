@@ -52,7 +52,7 @@ u8 TRK_Use_BBA;
 
 struct DBCommTable gDBCommTable = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
 
-void TRKEXICallBack(signed long interrupt, OSContext* context)
+void TRKEXICallBack(s32 interrupt, OSContext* context)
 {
     OSEnableScheduler();
     TRKLoadContext(context, 0x500);

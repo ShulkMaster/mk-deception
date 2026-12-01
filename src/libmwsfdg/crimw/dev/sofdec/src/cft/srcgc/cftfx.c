@@ -118,7 +118,7 @@ void CFT_Argb420ToArgb8(const void* source, void* destination,
     y0 = planes.y;
     chroma_base = planes.cb;
     y1 = (u8*)planes.y +
-        ((((unsigned long)chroma_base - (unsigned long)planes.y) >> 1) & ~3UL);
+        ((((uptr)chroma_base - (uptr)planes.y) >> 1) & ~3UL);
     cb = chroma_base;
     cr = planes.cr;
     output0 = destination;

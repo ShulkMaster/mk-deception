@@ -16,8 +16,8 @@ void __OSInitSystemCall(void)
     void* address = OSPhysicalToCached(0xC00);
 
     memcpy(address, __OSSystemCallVectorStart,
-           (unsigned long)&__OSSystemCallVectorEnd -
-               (unsigned long)&__OSSystemCallVectorStart);
+           (uptr)&__OSSystemCallVectorEnd -
+               (uptr)&__OSSystemCallVectorStart);
     DCFlushRangeNoSync(address, 0x100);
     __sync();
     ICInvalidateRange(address, 0x100);

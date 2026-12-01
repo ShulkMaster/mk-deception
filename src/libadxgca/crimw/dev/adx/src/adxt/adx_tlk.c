@@ -423,7 +423,7 @@ s32 ADXT_GetErrCode(ADXTHandle* handle)
 
 void ADXT_ExecServer(void)
 {
-    long index;
+    s32 index;
 
     ADXCRS_Lock();
     if (adxt_tsvr_enter_cnt != 0) {

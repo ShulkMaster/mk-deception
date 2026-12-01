@@ -6,7 +6,7 @@
 
 struct SramControl {
     unsigned char sram[SRAM_SIZE];
-    unsigned long offset;
+    u32 offset;
     int interrupts_enabled;
     int locked;
     int synchronized;
@@ -15,19 +15,19 @@ struct SramControl {
 
 static struct SramControl Scb __attribute__((aligned(32)));
 
-static int WriteSram(void* buffer, unsigned long offset, unsigned long size);
+static int WriteSram(void* buffer, u32 offset, u32 size);
 
-static void WriteSramCallback(signed long channel, OSContext* context)
+static void WriteSramCallback(s32 channel, OSContext* context)
 {
     Scb.synchronized =
         WriteSram(&Scb.sram[Scb.offset], Scb.offset, SRAM_SIZE - Scb.offset);
     if (Scb.synchronized) Scb.offset = SRAM_SIZE;
 }
 
-static int WriteSram(void* buffer, unsigned long offset, unsigned long size)
+static int WriteSram(void* buffer, u32 offset, u32 size)
 {
     int error;
-    unsigned long command;
+    u32 command;
 
     if (!EXILock(0, 1, WriteSramCallback)) return 0;
     if (!EXISelect(0, 1, 3)) {
@@ -47,7 +47,7 @@ static int WriteSram(void* buffer, unsigned long offset, unsigned long size)
 
 static inline int ReadSram(void* buffer)
 {
-    unsigned long command;
+    u32 command;
     int error;
 
     DCInvalidateRange(buffer, SRAM_SIZE);
@@ -75,7 +75,7 @@ void __OSInitSram(void)
     OSSetGbsMode(OSGetGbsMode());
 }
 
-static inline void* LockSram(unsigned long offset)
+static inline void* LockSram(u32 offset)
 {
     int enabled = OSDisableInterrupts();
     if (Scb.locked) {
@@ -90,7 +90,7 @@ static inline void* LockSram(unsigned long offset)
 OSSram* __OSLockSram(void) { return LockSram(0); }
 OSSramEx* __OSLockSramEx(void) { return LockSram(sizeof(OSSram)); }
 
-static int UnlockSram(int commit, unsigned long offset)
+static int UnlockSram(int commit, u32 offset)
 {
     unsigned short* word;
 
@@ -126,10 +126,10 @@ int __OSUnlockSram(int commit) { return UnlockSram(commit, 0); }
 int __OSUnlockSramEx(int commit) { return UnlockSram(commit, sizeof(OSSram)); }
 int __OSSyncSram(void) { return Scb.synchronized; }
 
-int __OSReadROM(void* buffer, signed long length, signed long offset)
+int __OSReadROM(void* buffer, s32 length, s32 offset)
 {
     int error;
-    unsigned long command;
+    u32 command;
 
     DCInvalidateRange(buffer, length);
     if (!EXILock(0, 1, 0)) return 0;
@@ -179,7 +179,7 @@ unsigned char OSGetLanguage(void)
     return language;
 }
 
-unsigned short OSGetWirelessID(signed long channel)
+unsigned short OSGetWirelessID(s32 channel)
 {
     OSSramEx* sram = __OSLockSramEx();
     unsigned short id = sram->wirelessPadID[channel];
@@ -187,7 +187,7 @@ unsigned short OSGetWirelessID(signed long channel)
     return id;
 }
 
-void OSSetWirelessID(signed long channel, unsigned short id)
+void OSSetWirelessID(s32 channel, unsigned short id)
 {
     OSSramEx* sram = __OSLockSramEx();
     if (sram->wirelessPadID[channel] != id) {
