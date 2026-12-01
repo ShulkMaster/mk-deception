@@ -24,7 +24,7 @@ RETAIL_LAYOUT_CHECK(MwsCreateParamsSizeCheck, sizeof(MwsCreateParams) == 0x30);
 extern "C" {
 #endif
 
-long MWSFTAG_IsUseAinfSj(const MwsCreateParams* create);
+s32 MWSFTAG_IsUseAinfSj(const MwsCreateParams* create);
 
 #ifdef __cplusplus
 }

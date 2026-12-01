@@ -14,7 +14,7 @@ void __DSPHandler(__OSInterrupt interrupt, OSContext* context)
     unsigned char unused[4];
     OSContext callback_context;
     unsigned short control;
-    unsigned long mail;
+    u32 mail;
 
     control = DSP_REGS[5];
     DSP_REGS[5] = (control & ~0x28) | 0x80;
@@ -139,7 +139,7 @@ void __DSPHandler(__OSInterrupt interrupt, OSContext* context)
 void __DSP_exec_task(DSPTaskInfo* current, DSPTaskInfo* next)
 {
     if (current) {
-        DSPSendMailToDSP((unsigned long)current->dramMemoryAddress);
+        DSPSendMailToDSP((uptr)current->dramMemoryAddress);
         while (DSPCheckMailToDSP()) {}
         DSPSendMailToDSP(current->dramLength);
         while (DSPCheckMailToDSP()) {}
@@ -151,7 +151,7 @@ void __DSP_exec_task(DSPTaskInfo* current, DSPTaskInfo* next)
         DSPSendMailToDSP(0); while (DSPCheckMailToDSP()) {}
     }
 
-    DSPSendMailToDSP((unsigned long)next->iramMemoryAddress);
+    DSPSendMailToDSP((uptr)next->iramMemoryAddress);
     while (DSPCheckMailToDSP()) {}
     DSPSendMailToDSP(next->iramLength);
     while (DSPCheckMailToDSP()) {}
@@ -165,7 +165,7 @@ void __DSP_exec_task(DSPTaskInfo* current, DSPTaskInfo* next)
         DSPSendMailToDSP(0); while (DSPCheckMailToDSP()) {}
     } else {
         DSPSendMailToDSP(next->resumeVector); while (DSPCheckMailToDSP()) {}
-        DSPSendMailToDSP((unsigned long)next->dramMemoryAddress);
+        DSPSendMailToDSP((uptr)next->dramMemoryAddress);
         while (DSPCheckMailToDSP()) {}
         DSPSendMailToDSP(next->dramLength); while (DSPCheckMailToDSP()) {}
         DSPSendMailToDSP(next->dramAddress); while (DSPCheckMailToDSP()) {}
@@ -174,12 +174,12 @@ void __DSP_exec_task(DSPTaskInfo* current, DSPTaskInfo* next)
 
 void __DSP_boot_task(DSPTaskInfo* task)
 {
-    volatile unsigned long mail;
+    volatile u32 mail;
 
     while (!DSPCheckMailFromDSP()) {}
     mail = DSPReadMailFromDSP();
     DSPSendMailToDSP(0x80F3A001); while (DSPCheckMailToDSP()) {}
-    DSPSendMailToDSP((unsigned long)task->iramMemoryAddress);
+    DSPSendMailToDSP((uptr)task->iramMemoryAddress);
     while (DSPCheckMailToDSP()) {}
     DSPSendMailToDSP(0x80F3C002); while (DSPCheckMailToDSP()) {}
     DSPSendMailToDSP(task->iramAddress & 0xFFFF); while (DSPCheckMailToDSP()) {}
@@ -250,7 +250,7 @@ void __DSP_add_task(DSPTaskInfo* task)
     }
 
     task->state = 0;
-    __DSP_debug_printf("__DSP_add_task() : Added task    : 0x%08X\n", (unsigned long)task);
+    __DSP_debug_printf("__DSP_add_task() : Added task    : 0x%08X\n", (uptr)task);
 }
 
 void __DSP_remove_task(DSPTaskInfo* task)

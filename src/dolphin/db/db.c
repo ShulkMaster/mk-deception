@@ -15,7 +15,7 @@ void DBInit(void)
 
 void __DBExceptionDestinationAux(void)
 {
-    unsigned long* context_address = (unsigned long*)0xC0;
+    u32* context_address = (u32*)0xC0;
     OSContext* context = OSPhysicalToCached(*context_address);
 
     OSReport("DBExceptionDestination\n");
@@ -30,7 +30,7 @@ asm void __DBExceptionDestination(void)
 
 int __DBIsExceptionMarked(__OSException exception)
 {
-    unsigned long mask = 1 << exception;
+    u32 mask = 1 << exception;
 
     return __DBInterface->exception_mask & mask;
 }
