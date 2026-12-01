@@ -1192,7 +1192,7 @@ float pfx_sh_grinder_crush_chunks(void) {
                         destination_velocities->x *= 0.4f;
                         destination_velocities->z *= 0.4f;
                         spawn_bld_splat(
-                            "blsplat", apfx->decal_owner, source_positions);
+                            "blsplat", apfx->blood_owner, source_positions);
                     } else {
                         destination_velocities->z = 0.0f;
                         destination_velocities->y = 0.0f;
@@ -1249,7 +1249,7 @@ void sh_start_grinder_crush_chunks(Vec* position, PlyrPdata* player) {
         pfx_get_emitter((PfxVm*)&effect->matrix, 0)->birth_rate = 5.0f;
         effect->field_90 = 0x12C;
         effect->depth_bias = -50.0f;
-        effect->decal_owner = (FighterMirror*)player;
+        effect->blood_owner = player;
         emitter_position = &((MkObj*)pfx_get_emitter_obj(effect, 0))->pos.value;
         emitter_position->x = position->x;
         emitter_position->y = position->y;
@@ -1513,7 +1513,7 @@ void sh_start_grinder_chunk_spew(Vec* position, PlyrPdata* player) {
         effect->field_90 = 0x82;
         effect->depth_bias = -50.0f;
         effect->field_298 = 120.0f;
-        effect->decal_owner = (FighterMirror*)player;
+        effect->blood_owner = player;
         emitter_object = (MkObj*)pfx_get_emitter_obj(effect, 0);
         emitter_object->pos.value.x = position->x;
         emitter_object->pos.value.y = position->y;
@@ -1749,7 +1749,7 @@ void sh_start_grinder_meat_spew(Vec* position, PlyrPdata* player) {
         effect->field_90 = 0x82;
         effect->depth_bias = -50.0f;
         effect->field_298 = 120.0f;
-        effect->decal_owner = (FighterMirror*)player;
+        effect->blood_owner = player;
         emitter_object = (MkObj*)pfx_get_emitter_obj(effect, 0);
         emitter_object->pos.value.x = position->x;
         emitter_object->pos.value.y = position->y;

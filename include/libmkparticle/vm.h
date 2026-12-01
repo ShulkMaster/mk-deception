@@ -250,9 +250,7 @@ struct PfxVm {
     unsigned char flag151_02 : 1;
     unsigned char : 1;
     char pad152[2];
-    float light_attenuation_k0;
-    float light_attenuation_k1;
-    float light_attenuation_k2;
+    float light_attenuation[3];
     PfxColor light_color;
     PfxVec3 light_position;
     float z_bias;

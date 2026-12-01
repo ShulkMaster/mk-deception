@@ -8,13 +8,13 @@ extern "C" {
 #endif
 
 void mslWaveUpdateVolPanPitch(
-    _mslSystem* system, mslRuntimeSound* sound,
+    _mslSystem* system, _mslSound* sound,
     mslRuntimeWave* wave, int play_state);
 
 int PlayStatic(
     _mslSystem* system, mslRuntimeWave* wave, int allow_voice);
 int PlayStream(
-    _mslSystem* system, mslRuntimeSound* sound,
+    _mslSystem* system, _mslSound* sound,
     mslRuntimeWave* wave, int allow_voice);
 int ContinueStatic(_mslSystem* system, mslRuntimeWave* wave);
 int ContinueStream(_mslSystem* system, mslRuntimeWave* wave);
@@ -26,20 +26,20 @@ void UnCopyStaticWave(_mslSystem* system, mslRuntimeWave* wave);
 void UnCopyStreamWave(_mslSystem* system, mslRuntimeWave* wave);
 
 mslRuntimeWave* CopyStaticWave(
-    _mslSystem* system, mslLoadedBank* bank,
+    _mslSystem* system, _mslBank* bank,
     const mslRuntimeWave* source, int create_playable);
 mslRuntimeWave* CopyStreamWave(
-    _mslSystem* system, mslLoadedBank* bank,
+    _mslSystem* system, _mslBank* bank,
     const char* name, const mslRuntimeWave* source, int create_playable);
 mslRuntimeWave* LoadStaticWaveFile(
-    _mslSystem* system, mslLoadedBank* bank,
+    _mslSystem* system, _mslBank* bank,
     const char* name, u32 create_playable);
 mslRuntimeWave* LoadStreamWaveFile(
-    _mslSystem* system, mslLoadedBank* bank,
+    _mslSystem* system, _mslBank* bank,
     const char* name, u32 flags);
 
 int mslWavePlay(
-    _mslSystem* system, mslRuntimeSound* sound,
+    _mslSystem* system, _mslSound* sound,
     mslRuntimeWave* wave, int play_state);
 int mslWaveUnLoad(_mslSystem* system, mslRuntimeWave* wave);
 int mslWaveUnPause(_mslSystem* system, mslRuntimeWave* wave);
@@ -48,9 +48,9 @@ void mslWaveStop(_mslSystem* system, mslRuntimeWave* wave);
 void mslWaveUnCopy(_mslSystem* system, mslRuntimeWave* wave);
 mslRuntimeWave* mslWaveCopy(
     _mslSystem* system, mslRuntimeWave* source,
-    mslLoadedBank* bank, const char* name, int copy_flags);
+    _mslBank* bank, const char* name, int copy_flags);
 mslRuntimeWave* mslWaveLoad(
-    _mslSystem* system, mslLoadedBank* bank,
+    _mslSystem* system, _mslBank* bank,
     const char* name, u32 flags);
 int mslWaveSetPitch(mslRuntimeWave* wave, float pitch);
 int mslWaveSetPan(mslRuntimeWave* wave, float pan);

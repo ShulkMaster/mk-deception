@@ -3,6 +3,7 @@
 #include "game/konquest.h"
 #include "game/konquest_time.h"
 #include "game/konquest_items.h"
+#include "game/konquest_npc.h"
 #include "math/gxVect.h"
 #include "runtime/cam.h"
 #include "runtime/mk_obj.h"
@@ -121,53 +122,6 @@ typedef struct KonquestTrigger {
     int save_state;
 } KonquestTrigger;
 
-typedef struct PathData {
-    char pad00[8];
-    void* path_ref;
-    int path_id;
-    int path_kind;
-    char pad14[8];
-    float param_a;
-    float field_20;
-    float param_b;
-    char pad28[8];
-    int field_30;
-    int field_34;
-    char pad38[4];
-    int field_3C;
-} PathData;
-
-typedef struct KonquestNpcTransform {
-    char pad00[0x4C];
-    union {
-        struct {
-            float field_4C;
-            char pad50[4];
-            float field_54;
-        };
-        Vec tile_position;
-    };
-    float field_58;
-} KonquestNpcTransform;
-
-typedef struct KonquestNpcEventSlot {
-    int enabled;
-    char pad04[8];
-} KonquestNpcEventSlot;
-
-typedef struct KonquestNpc {
-    MkHdr hdr;
-    char pad08[4];
-    KonquestNpcTransform* transform;
-    PathData* path_data;
-    char pad14[8];
-    int flags;
-    char pad20[0x20];
-    int tile_index;
-    char pad44[0x18C];
-    KonquestNpcEventSlot event_slots[7];
-} KonquestNpc;
-
 extern KonquestProfileSave* p1_profile_konquest;
 extern KonquestProfileSave* p2_profile_konquest;
 extern KonquestPdata* konquest_pdata;
@@ -177,7 +131,6 @@ KonquestTrigger* find_trigger_by_id(unsigned int id);
 int spawn_dynamic_pui_at_pos(
     PuiItem* item, int source_type, const Vec* position, void* source,
     int critical);
-PathData* get_new_path_data_struct(void);
 int get_tile_from_position(const Vec* position);
 void* get_data_table(void* table, int id);
 int get_row_count_for_table(void* table, int row);
@@ -431,54 +384,54 @@ int load_konq_memory_from_krd_buffer(void) {
                 continue;
             }
             if (npc != 0) {
-                npc->transform->field_58 = buffer->npc_entries[npc_index].pos_x;
-                npc->transform->field_4C = buffer->npc_entries[npc_index].pos_y;
-                npc->transform->field_54 = buffer->npc_entries[npc_index].pos_z;
+                npc->data->angle_y = buffer->npc_entries[npc_index].pos_x;
+                npc->data->position.x = buffer->npc_entries[npc_index].pos_y;
+                npc->data->position.z = buffer->npc_entries[npc_index].pos_z;
                 npc->tile_index =
-                    get_tile_from_position(&npc->transform->tile_position);
+                    get_tile_from_position(&npc->data->position);
                 npc->flags = buffer->npc_entries[npc_index].flags & 0x02110000;
-                if (npc->path_data == 0) {
-                    npc->path_data = get_new_path_data_struct();
+                if (npc->path == 0) {
+                    npc->path = get_new_path_data_struct();
                 }
-                if (npc->path_data != 0) {
+                if (npc->path != 0) {
                     if (buffer->npc_entries[npc_index].path_id == -2) {
-                        npc->path_data->path_ref = 0;
-                        npc->path_data->path_kind = 0;
+                        npc->path->waypoints = 0;
+                        npc->path->waypoint_count = 0;
                     } else if (buffer->npc_entries[npc_index].path_id == -1) {
-                        npc->path_data->path_ref = 0;
-                        npc->path_data->param_a =
+                        npc->path->waypoints = 0;
+                        npc->path->destination.x =
                             buffer->npc_entries[npc_index].path_param_a;
-                        npc->path_data->field_20 = kPathDefaultFloat;
-                        npc->path_data->param_b =
+                        npc->path->destination.y = kPathDefaultFloat;
+                        npc->path->destination.z =
                             buffer->npc_entries[npc_index].path_param_b;
-                        npc->path_data->path_kind = 1;
+                        npc->path->waypoint_count = 1;
                     } else if (buffer->npc_entries[npc_index].path_id == 0) {
-                        npc->path_data->path_ref = 0;
-                        npc->path_data->path_kind = 1;
+                        npc->path->waypoints = 0;
+                        npc->path->waypoint_count = 1;
                     } else if ((unsigned int)buffer->npc_entries[npc_index]
                                    .path_id >= 0x10000000U) {
-                        npc->path_data->path_ref = get_door_path(
+                        npc->path->waypoints = get_door_path(
                             buffer->npc_entries[npc_index].path_id);
-                        npc->path_data->path_kind = 4;
+                        npc->path->waypoint_count = 4;
                     } else {
-                        npc->path_data->path_ref = get_data_table(
+                        npc->path->waypoints = get_data_table(
                             konquest_pdata->data_table_root,
                             buffer->npc_entries[npc_index].path_id);
-                        npc->path_data->path_kind = get_row_count_for_table(
+                        npc->path->waypoint_count = get_row_count_for_table(
                             konquest_pdata->data_table_root,
                             buffer->npc_entries[npc_index].path_id);
                     }
-                    npc->path_data->path_id =
+                    npc->path->table_index =
                         buffer->npc_entries[npc_index].path_id;
-                    npc->path_data->field_34 =
+                    npc->path->target_waypoint =
                         buffer->npc_entries[npc_index].path_field34;
-                    npc->path_data->field_30 =
+                    npc->path->current_waypoint =
                         buffer->npc_entries[npc_index].path_field30;
-                    npc->path_data->field_3C =
+                    npc->path->step_direction =
                         buffer->npc_entries[npc_index].path_field3C;
                 }
                 for (flag_index = 0; flag_index < 7; flag_index++) {
-                    npc->event_slots[flag_index].enabled =
+                    npc->events[flag_index].enabled =
                         (buffer->npc_entries[npc_index].path_flags &
                          (1U << flag_index)) != 0;
                 }
@@ -586,21 +539,21 @@ int save_konq_memory_to_krd_buffer(int region) {
                 continue;
             }
             if (npc_count < 0x96 && npc != 0) {
-                buffer->npc_entries[npc_count].pos_x = npc->transform->field_58;
-                buffer->npc_entries[npc_count].pos_y = npc->transform->field_4C;
-                buffer->npc_entries[npc_count].pos_z = npc->transform->field_54;
+                buffer->npc_entries[npc_count].pos_x = npc->data->angle_y;
+                buffer->npc_entries[npc_count].pos_y = npc->data->position.x;
+                buffer->npc_entries[npc_count].pos_z = npc->data->position.z;
                 buffer->npc_entries[npc_count].flags = npc->flags;
                 buffer->npc_entries[npc_count].flag_bits.cleared_flag = 0;
-                if (npc->path_data != 0) {
-                    buffer->npc_entries[npc_count].path_id = npc->path_data->path_id;
+                if (npc->path != 0) {
+                    buffer->npc_entries[npc_count].path_id = npc->path->table_index;
                     buffer->npc_entries[npc_count].path_field30 =
-                        npc->path_data->field_30;
+                        npc->path->current_waypoint;
                     buffer->npc_entries[npc_count].path_field34 =
-                        npc->path_data->field_34;
+                        npc->path->target_waypoint;
                     buffer->npc_entries[npc_count].path_field3C =
-                        npc->path_data->field_3C;
-                    buffer->npc_entries[npc_count].path_param_a = npc->path_data->param_a;
-                    buffer->npc_entries[npc_count].path_param_b = npc->path_data->param_b;
+                        npc->path->step_direction;
+                    buffer->npc_entries[npc_count].path_param_a = npc->path->destination.x;
+                    buffer->npc_entries[npc_count].path_param_b = npc->path->destination.z;
                 } else {
                     buffer->npc_entries[npc_count].path_id = 0;
                     buffer->npc_entries[npc_count].path_field30 = 0;
@@ -612,7 +565,7 @@ int save_konq_memory_to_krd_buffer(int region) {
                 packed_flags = &buffer->npc_entries[npc_count].path_flags;
                 *packed_flags = 0;
                 for (flag_index = 0; flag_index < 7; flag_index++) {
-                    if (npc->event_slots[flag_index].enabled != 0) {
+                    if (npc->events[flag_index].enabled != 0) {
                         *packed_flags |= 1U << flag_index;
                     }
                 }

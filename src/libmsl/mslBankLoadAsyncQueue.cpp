@@ -220,7 +220,7 @@ void mslBankLoadAsyncInternalCallback(_mslAsyncResponse* response) {
         status = request->response->status;
 
         if (completed_state == 3 && result != 0) {
-            mslBankUnLoad((mslLoadedBank*)result);
+            mslBankUnLoad((_mslBank*)result);
         }
 
         node = qHead;

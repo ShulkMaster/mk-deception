@@ -31,15 +31,15 @@ extern "C" int mslTrackIsPlaying(int track)
     return 0;
 }
 
-extern "C" int mslBankFindSoundID(mslLoadedBank* bank, const char* name)
+extern "C" int mslBankFindSoundID(_mslBank* bank, const char* name)
 {
     mslDebugPrintf("mslBankFindSoundID not active, MSL_SKIP_SOUND_NAMES defined.\n");
     return -1;
 }
 
-extern "C" mslAssetWave* mslBankFileEntryFind(
-    mslLoadedBank* bank, const char* name) {
-    mslAssetWave* wave;
+extern "C" _GameCubeFileEntry* mslBankFileEntryFind(
+    _mslBank* bank, const char* name) {
+    _GameCubeFileEntry* wave;
     u32 name_length;
     int i;
 
@@ -70,7 +70,7 @@ extern "C" mslAssetWave* mslBankFileEntryFind(
 }
 
 extern "C" mslBankWaveEntry* mslBankWavesFind(
-    mslLoadedBank* bank, const char* name) {
+    _mslBank* bank, const char* name) {
     int i;
     mslBankWaveEntry* wave;
 
@@ -91,7 +91,7 @@ extern "C" mslBankWaveEntry* mslBankWavesFind(
     return 0;
 }
 
-static inline void mslBankStopAndUnloadSounds(mslLoadedBank* bank)
+static inline void mslBankStopAndUnloadSounds(_mslBank* bank)
 {
     _mslSound* sound;
     _ListNode* node;
@@ -128,7 +128,7 @@ static inline void mslBankStopAndUnloadSounds(mslLoadedBank* bank)
     bank->system = 0;
 }
 
-extern "C" void* mslBankUnLoad(mslLoadedBank* bank) {
+extern "C" void* mslBankUnLoad(_mslBank* bank) {
     if (bank == 0) {
         return 0;
     }
@@ -164,7 +164,7 @@ extern "C" void* mslBankUnLoad(mslLoadedBank* bank) {
     return 0;
 }
 
-extern "C" void* mslBankUpdatePtrs(mslLoadedBank* bank) {
+extern "C" void* mslBankUpdatePtrs(_mslBank* bank) {
     mslBankWaveEntry* wave;
     int i;
     mslBankSoundEntry* sound_entry;
@@ -257,7 +257,7 @@ extern "C" void* mslBankUpdatePtrs(mslLoadedBank* bank) {
 static void mslBankLoadResidentARamUploadComplete(void* callback_data) {
     _mslAsyncResponse* response;
     mslAsyncBank* async_bank = (mslAsyncBank*)callback_data;
-    mslLoadedBank* bank = async_bank->bank_data;
+    _mslBank* bank = async_bank->bank_data;
     int use_failed = 0;
 
     response = async_bank->response;
@@ -346,10 +346,10 @@ static void i_ARQCALLBACK_BankLoadResidentARamUpload_Complete(
 static void mslBankReadAssetHeaderComplete(
     mwFileCommand* command, _mwFileAsyncResult result, void* callback_data) {
     mslAsyncBank* async_bank = (mslAsyncBank*)callback_data;
-    mslLoadedBank* bank;
+    _mslBank* bank;
     mslAssetInfo* asset_info;
-    mslAssetWave* wave;
-    mslAssetWave* secondary_wave;
+    _GameCubeFileEntry* wave;
+    _GameCubeFileEntry* secondary_wave;
     char* next_name;
     u32 resident_base;
     int resident_index;
@@ -465,7 +465,7 @@ static void mslBankReadWavesComplete(
             result_ptr->error);
         mslBankLoadAsyncFailed(bank, MSL_ERROR_ASYNC_READ);
     } else {
-        mslLoadedBank* loaded_bank = bank->bank_data;
+        _mslBank* loaded_bank = bank->bank_data;
 
         if (bank->asset_version != 2) {
             mslDebugPrintf(
@@ -517,7 +517,7 @@ static void mslBankReadSoundsComplete(
                 "mslBankReadSoundsComplete: Could not kick of asset header read\n");
             mslBankLoadAsyncFailed(bank, MSL_ERROR_ASYNC_READ);
         } else {
-            mslLoadedBank* loaded_bank = bank->bank_data;
+            _mslBank* loaded_bank = bank->bank_data;
 
             loaded_bank->waves_file = bank->waves_file;
             bank->waves_file = 0;
@@ -582,11 +582,11 @@ void mslBankOpenSoundsComplete(
         int file_size = mwFileGetSize(sounds_file);
 
         if (file_size > 0) {
-            mslLoadedBank* bank_data;
+            _mslBank* bank_data;
 
             bank->sounds_file = sounds_file;
             bank->sounds_size = file_size;
-            bank_data = (mslLoadedBank*)_mwMemMalloc(
+            bank_data = (_mslBank*)_mwMemMalloc(
                 MWSOUND_HEAP, bank->sounds_size, 3, 0, 0, 0);
             if (bank_data != 0) {
                 mslDebugPrintf(
@@ -665,7 +665,7 @@ void mslBankLoadAsyncInternal(
 static void mslBankLoadAsyncFailed(
     mslAsyncBank* async_bank, _mslError_e error) {
     _mslAsyncResponse* response;
-    mslLoadedBank* bank;
+    _mslBank* bank;
 
     if (async_bank == 0) {
         mslDebugPrintf(
@@ -728,7 +728,7 @@ static void mslBankLoadAsyncFailed(
 }
 
 static inline mslBankSoundEntry* mslBankFindID(
-    mslLoadedBank* bank, int sound_id) {
+    _mslBank* bank, int sound_id) {
     if (bank == 0) {
         mslDebugPrintf("mslBankFindID NULL bank\n");
         return 0;
@@ -779,12 +779,12 @@ static inline _ListNode* mslBankSoundUseInline(
                 "mslBankSoundUse sound array exhausted: \"%s\"\n",
                 name);
         } else {
-            mslRuntimeSound* copy =
-                (mslRuntimeSound*)ListNodeData(0, node);
-            mslRuntimeSound* source;
+            _mslSound* copy =
+                (_mslSound*)ListNodeData(0, node);
+            _mslSound* source;
 
             copy->flags = bank_sound->flags;
-            source = (mslRuntimeSound*)bank_sound->sound;
+            source = bank_sound->sound;
             source->bank_ref_count++;
         }
     } else if ((bank_sound->flags & 2) != 0) {
@@ -794,8 +794,8 @@ static inline _ListNode* mslBankSoundUseInline(
                 "mslBankSoundUse sound array exhausted: \"%s\"\n",
                 name);
         } else {
-            mslRuntimeSound* copy =
-                (mslRuntimeSound*)ListNodeData(0, node);
+            _mslSound* copy =
+                (_mslSound*)ListNodeData(0, node);
             copy->flags = bank_sound->flags;
         }
     } else {
@@ -809,10 +809,10 @@ static inline _ListNode* mslBankSoundUseInline(
 static inline int mslBankSoundUnUseInline(
     mslBankSoundEntry* bank_sound) {
     int unloaded = 0;
-    mslRuntimeSound* sound;
+    _mslSound* sound;
     char* name = mslBankSoundGetNameInline(bank_sound);
 
-    sound = (mslRuntimeSound*)bank_sound->sound;
+    sound = bank_sound->sound;
     if (sound == 0) {
         mslDebugPrintf(
             "mslBankSoundUnUse ERROR:  bank sound [%s] already UnLoaded!\n",
@@ -821,7 +821,7 @@ static inline int mslBankSoundUnUseInline(
     }
 
     sound->bank_ref_count--;
-    sound = (mslRuntimeSound*)bank_sound->sound;
+    sound = bank_sound->sound;
     if (sound->bank_ref_count > 0) {
         return unloaded;
     }
@@ -841,15 +841,14 @@ static inline int mslBankSoundUnUseInline(
 static inline void mslBankFinishPlayInline(
     bool loaded, mslBankSoundEntry* bank_sound, void* data) {
     _ListNode* node = (_ListNode*)data;
-    mslRuntimeSound* copy =
-        (mslRuntimeSound*)ListNodeData(0, node);
+    _mslSound* copy =
+        (_mslSound*)ListNodeData(0, node);
     u32 error_id =
         ListNodeID(&g_listPoolSound, node);
 
     if (loaded) {
         if ((copy->flags & 0x10) != 0) {
-            mslRuntimeSound* source =
-                (mslRuntimeSound*)bank_sound->sound;
+            _mslSound* source = bank_sound->sound;
             mslCmdItem* command = source->definition->commands;
 
             while (command->type != 7) {
@@ -861,8 +860,7 @@ static inline void mslBankFinishPlayInline(
         }
 
         if (mslSoundAttach(copy, bank_sound) == 0) {
-            copy->owner_bank =
-                ((mslRuntimeSound*)bank_sound->sound)->owner_bank;
+            copy->owner_bank = bank_sound->sound->owner_bank;
             loaded = mslSoundPlayNow(node) != 0;
             if (loaded) {
                 return;
@@ -878,7 +876,7 @@ static inline void mslBankFinishPlayInline(
     }
 }
 
-extern "C" u32 mslBankPlayQ(mslLoadedBank* bank, int sound_id, int track)
+extern "C" u32 mslBankPlayQ(_mslBank* bank, int sound_id, int track)
 {
     if (bank == 0) {
         mslDebugPrintf("mslBankPlayQ: NULL bank pointer.\n");
@@ -894,7 +892,7 @@ extern "C" u32 mslBankPlayQ(mslLoadedBank* bank, int sound_id, int track)
     return 0;
 }
 
-extern "C" u32 mslBankPlayPrep(mslLoadedBank* bank, int sound_id)
+extern "C" u32 mslBankPlayPrep(_mslBank* bank, int sound_id)
 {
     mslBankSoundEntry* bank_sound;
     _ListNode* node;
@@ -921,7 +919,7 @@ extern "C" u32 mslBankPlayPrep(mslLoadedBank* bank, int sound_id)
 }
 
 extern "C" u32 mslBankPlayVol(
-    mslLoadedBank* bank, int sound_id, u32 play_arg0,
+    _mslBank* bank, int sound_id, u32 play_arg0,
     u32 play_arg1, float volume, u32 play_flags) {
     mslBankSoundEntry* bank_sound;
     _ListNode* node;
@@ -936,8 +934,8 @@ extern "C" u32 mslBankPlayVol(
     if (bank_sound != 0) {
         node = mslBankSoundUseInline(bank_sound, gMsi);
         if (node != 0) {
-            mslRuntimeSound* copy =
-                (mslRuntimeSound*)ListNodeData(0, node);
+            _mslSound* copy =
+                (_mslSound*)ListNodeData(0, node);
 
             u32 handle = ListNodeID(&g_listPoolSound, node);
             copy->flags |= play_flags;
@@ -954,8 +952,8 @@ extern "C" u32 mslBankPlayVol(
                     system, bank, bank_sound->definition, bank_sound->flags);
                 if (loaded_sound != 0) {
                     bank_sound->sound = loaded_sound;
-                    ((mslRuntimeSound*)bank_sound->sound)->bank_ref_count = 1;
-                    ((mslRuntimeSound*)bank_sound->sound)->owner_bank = bank;
+                    bank_sound->sound->bank_ref_count = 1;
+                    bank_sound->sound->owner_bank = bank;
                 } else {
                     mslDebugPrintf("Unable to load async sound.\n");
                 }
@@ -971,7 +969,7 @@ extern "C" u32 mslBankPlayVol(
 }
 
 extern "C" u32 mslBankPlayVolPanPitch(
-    mslLoadedBank* bank, int sound_id, u32 play_arg0,
+    _mslBank* bank, int sound_id, u32 play_arg0,
     u32 play_arg1, float volume, float pan, float pitch,
     u32 play_flags) {
     mslBankSoundEntry* bank_sound;
@@ -987,8 +985,8 @@ extern "C" u32 mslBankPlayVolPanPitch(
     if (bank_sound != 0) {
         _ListNode* node = mslBankSoundUseInline(bank_sound, gMsi);
         if (node != 0) {
-            mslRuntimeSound* copy =
-                (mslRuntimeSound*)ListNodeData(0, node);
+            _mslSound* copy =
+                (_mslSound*)ListNodeData(0, node);
 
             handle = ListNodeID(&g_listPoolSound, node);
             copy->flags |= play_flags;
@@ -1007,8 +1005,8 @@ extern "C" u32 mslBankPlayVolPanPitch(
                     system, bank, bank_sound->definition, bank_sound->flags);
                 if (loaded_sound != 0) {
                     bank_sound->sound = loaded_sound;
-                    ((mslRuntimeSound*)bank_sound->sound)->bank_ref_count = 1;
-                    ((mslRuntimeSound*)bank_sound->sound)->owner_bank = bank;
+                    bank_sound->sound->bank_ref_count = 1;
+                    bank_sound->sound->owner_bank = bank;
                 } else {
                     mslDebugPrintf("Unable to load async sound.\n");
                 }
@@ -1024,7 +1022,7 @@ extern "C" u32 mslBankPlayVolPanPitch(
     return 0;
 }
 
-extern "C" u32 mslBankPlay(mslLoadedBank* bank, int sound_id)
+extern "C" u32 mslBankPlay(_mslBank* bank, int sound_id)
 {
     if (bank == 0) {
         mslDebugPrintf("mslBankPlay: NULL bank pointer.\n");
@@ -1034,7 +1032,7 @@ extern "C" u32 mslBankPlay(mslLoadedBank* bank, int sound_id)
     return 0;
 }
 
-extern "C" int mslBankGetNumSounds(mslLoadedBank* bank)
+extern "C" int mslBankGetNumSounds(_mslBank* bank)
 {
     if (bank == 0) {
         mslDebugPrintf("mslBankGetNumSounds NULL bank\n");
@@ -1043,7 +1041,7 @@ extern "C" int mslBankGetNumSounds(mslLoadedBank* bank)
     return bank->sound_count;
 }
 
-extern "C" int mslBankGetIDs(mslLoadedBank* bank, int max_ids)
+extern "C" int mslBankGetIDs(_mslBank* bank, int max_ids)
 {
     if (bank == 0) {
         mslDebugPrintf("mslBankGetIDs error:  NULL bank pointer.\n");
@@ -1100,10 +1098,10 @@ extern "C" int mslBankSoundPrep(mslBankSoundEntry* bank_sound, const char* name)
 
 int mslBankSoundUnUse(mslBankSoundEntry* bank_sound) {
     int unloaded = 0;
-    mslRuntimeSound* sound;
+    _mslSound* sound;
     char* name = mslBankSoundGetNameInline(bank_sound);
 
-    sound = (mslRuntimeSound*)bank_sound->sound;
+    sound = bank_sound->sound;
     if (sound == 0) {
         mslDebugPrintf(
             "mslBankSoundUnUse ERROR:  bank sound [%s] already UnLoaded!\n",
@@ -1112,7 +1110,7 @@ int mslBankSoundUnUse(mslBankSoundEntry* bank_sound) {
     }
 
     sound->bank_ref_count--;
-    sound = (mslRuntimeSound*)bank_sound->sound;
+    sound = bank_sound->sound;
     if (sound->bank_ref_count <= 0) {
         if (sound->bank_ref_count < 0) {
             mslDebugPrintf(
@@ -1141,12 +1139,12 @@ _ListNode* mslBankSoundUse(
                 "mslBankSoundUse sound array exhausted: \"%s\"\n",
                 name);
         } else {
-            mslRuntimeSound* copy =
-                (mslRuntimeSound*)ListNodeData(0, node);
-            mslRuntimeSound* source;
+            _mslSound* copy =
+                (_mslSound*)ListNodeData(0, node);
+            _mslSound* source;
 
             copy->flags = bank_sound->flags;
-            source = (mslRuntimeSound*)bank_sound->sound;
+            source = bank_sound->sound;
             source->bank_ref_count++;
         }
     } else if ((bank_sound->flags & 2) != 0) {
@@ -1156,8 +1154,8 @@ _ListNode* mslBankSoundUse(
                 "mslBankSoundUse sound array exhausted: \"%s\"\n",
                 name);
         } else {
-            mslRuntimeSound* copy =
-                (mslRuntimeSound*)ListNodeData(0, node);
+            _mslSound* copy =
+                (_mslSound*)ListNodeData(0, node);
             copy->flags = bank_sound->flags;
         }
     } else {
@@ -1169,7 +1167,7 @@ _ListNode* mslBankSoundUse(
 }
 
 extern "C" int mslBankUse(
-    _mslSystem* system, mslLoadedBank* bank) {
+    _mslSystem* system, _mslBank* bank) {
     int i;
     int command_index;
     mslBankSoundEntry* sound;
@@ -1210,8 +1208,7 @@ extern "C" int mslBankUse(
                 system, bank, load_sound->definition, load_sound->flags);
         }
         if (load_sound->sound != 0) {
-            mslRuntimeSound* runtime =
-                (mslRuntimeSound*)load_sound->sound;
+            _mslSound* runtime = load_sound->sound;
             runtime->owner_bank = bank;
         } else {
             mslDebugPrintf(
@@ -1225,15 +1222,14 @@ extern "C" int mslBankUse(
 void callbackPlay(
     bool loaded, mslBankSoundEntry* bank_sound, void* data) {
     _ListNode* node = (_ListNode*)data;
-    mslRuntimeSound* copy =
-        (mslRuntimeSound*)ListNodeData(0, node);
+    _mslSound* copy =
+        (_mslSound*)ListNodeData(0, node);
     u32 error_id =
         ListNodeID(&g_listPoolSound, node);
 
     if (loaded) {
         if ((copy->flags & 0x10) != 0) {
-            mslRuntimeSound* source =
-                (mslRuntimeSound*)bank_sound->sound;
+            _mslSound* source = bank_sound->sound;
             mslCmdItem* command = source->definition->commands;
 
             while (command->type != 7) {
@@ -1245,8 +1241,7 @@ void callbackPlay(
         }
 
         if (mslSoundAttach(copy, bank_sound) == 0) {
-            copy->owner_bank =
-                ((mslRuntimeSound*)bank_sound->sound)->owner_bank;
+            copy->owner_bank = bank_sound->sound->owner_bank;
             loaded = mslSoundPlayNow(node) != 0;
             if (loaded) {
                 return;
@@ -1263,7 +1258,7 @@ void callbackPlay(
 }
 
 void asyncLoadSound(
-    _mslSystem* system, mslLoadedBank* bank,
+    _mslSystem* system, _mslBank* bank,
     mslBankSoundEntry* bank_sound, mslAsyncSoundCallback callback,
     void* data) {
     if (bank_sound->sound != 0) {
@@ -1273,8 +1268,8 @@ void asyncLoadSound(
             system, bank, bank_sound->definition, bank_sound->flags);
         if (loaded != 0) {
             bank_sound->sound = loaded;
-            ((mslRuntimeSound*)bank_sound->sound)->bank_ref_count = 1;
-            ((mslRuntimeSound*)bank_sound->sound)->owner_bank = bank;
+            bank_sound->sound->bank_ref_count = 1;
+            bank_sound->sound->owner_bank = bank;
         } else {
             mslDebugPrintf("Unable to load async sound.\n");
         }

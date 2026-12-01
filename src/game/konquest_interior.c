@@ -617,7 +617,7 @@ void set_interior_cam_pos_and_ang(void) {
     Vec position = {0.0f, 0.0f, 0.0f};
     Vec angle = {0.0f, 0.0f, 0.0f};
     Vec angle_offset = {0.0f, 0.0f, 0.0f};
-    CameraObj* camera;
+    MkObj* camera;
 
     camera = camera_item.node;
     camera = MK_HDR_LIVE(camera, camera_item.instance);

@@ -11,13 +11,13 @@
 #include "msl/mslqueue.h"
 
 struct _mslSound;
-struct mslLoadedBank;
+struct _mslBank;
 struct mslBankWaveEntry;
 struct mslBankSoundDefinition;
 struct mslCmdItem;
 struct mslWave;
 struct mslRuntimeWave;
-struct mslAssetWave;
+struct _GameCubeFileEntry;
 class SoundBuffer_Playable;
 typedef SoundBuffer_Playable mslPlayable;
 
@@ -106,7 +106,7 @@ struct mslAsyncBank {
     _mwFile* sounds_file;
     _mwFile* waves_file;
     u32 sounds_size;
-    mslLoadedBank* bank_data;
+    _mslBank* bank_data;
     _mslAsyncResponse* response;
     _mslSystem* system;
     u32 asset_version;
@@ -121,16 +121,11 @@ struct mslAsyncBank {
 struct mslBankSoundEntry {
     mslBankSoundDefinition* definition;
     _mslSound* sound;
-    mslLoadedBank* owner_bank;
+    _mslBank* owner_bank;
     u32 flags;
 };
 
 struct _mslSound {
-    unsigned char pad00[0x30];
-    mslLoadedBank* owner_bank;
-};
-
-struct mslRuntimeSound {
     mslBankSoundDefinition* definition;
     mslCmdItem* current_command;
     float end_time;
@@ -143,7 +138,7 @@ struct mslRuntimeSound {
     float pan_offset;
     float pitch_scale;
     mslRuntimeWave* waves;
-    mslLoadedBank* owner_bank;
+    _mslBank* owner_bank;
     mslBankSoundEntry* bank_sound_entry;
     _ListNode* adjustments;
     _mslSystem* system;
@@ -161,13 +156,13 @@ struct mslWave {
 struct mslRuntimeWave {
     u32 flags;
     mslPlayable* playable;
-    mslAssetWave* file_entry;
+    _GameCubeFileEntry* file_entry;
     int use_count;
     u32 unknown10;
     float volume;
     float pan;
     float pitch;
-    mslRuntimeSound* sound;
+    _mslSound* sound;
     mslRuntimeWave** previous_link;
     mslRuntimeWave* next;
     int command_value;
@@ -175,10 +170,10 @@ struct mslRuntimeWave {
     u32 unknown34;
 };
 
-struct mslAssetWave {
+struct _GameCubeFileEntry {
     mslRelocPtr<char> name;
     u32 primary_aram_offset;
-    u32 aram_size;
+    s32 aram_size;
     mslRelocPtr<SPSoundTable> sound_table;
     unsigned char pad10[4];
     int resident;
@@ -193,7 +188,7 @@ struct mslAssetWave {
 struct mslAssetInfo {
     unsigned char pad00[0x18];
     void* temporary_names;
-    mslAssetWave waves[1];
+    _GameCubeFileEntry waves[1];
 
     char* At(u32 offset) {
         return (char*)this + offset;
@@ -202,7 +197,7 @@ struct mslAssetInfo {
 
 struct mslBankWaveEntry {
     mslRuntimeWave* wave;
-    mslLoadedBank* owner_bank;
+    _mslBank* owner_bank;
     mslRelocPtr<char> name;
     unsigned char pad0C[0x14];
     u32 flags;
@@ -244,7 +239,7 @@ struct mslAdjustment {
     float end_pitch;
     u32 flags;
     mslRuntimeWave* wave;
-    mslRuntimeSound* sound;
+    _mslSound* sound;
 };
 
 struct mslBankSoundDefinition {
@@ -253,7 +248,7 @@ struct mslBankSoundDefinition {
     mslCmdItem* commands;
 };
 
-struct mslLoadedBank {
+struct _mslBank {
     int version;
     unsigned int flags;
     short wave_count;
@@ -269,8 +264,8 @@ struct mslLoadedBank {
     mslRelocPtr<char> string_table;
     unsigned char pad2C[4];
     _mslSystem* system;
-    mslLoadedBank* next;
-    mslLoadedBank* previous;
+    _mslBank* next;
+    _mslBank* previous;
     _mwFile* waves_file;
     mslAssetInfo* asset_info;
     MSLGCN_ARamBlock* resident_aram_block;
@@ -293,28 +288,28 @@ _ListNode* mslBankSoundUse(
 void callbackPlay(
     bool loaded, mslBankSoundEntry* bank_sound, void* data);
 void asyncLoadSound(
-    _mslSystem* system, mslLoadedBank* bank,
+    _mslSystem* system, _mslBank* bank,
     mslBankSoundEntry* bank_sound, mslAsyncSoundCallback callback,
     void* data);
-void* mslBankUnLoad(mslLoadedBank* bank);
-void* mslBankUpdatePtrs(mslLoadedBank* bank);
-int mslBankUse(_mslSystem* system, mslLoadedBank* bank);
-mslAssetWave* mslBankFileEntryFind(
-    mslLoadedBank* bank, const char* name);
+void* mslBankUnLoad(_mslBank* bank);
+void* mslBankUpdatePtrs(_mslBank* bank);
+int mslBankUse(_mslSystem* system, _mslBank* bank);
+_GameCubeFileEntry* mslBankFileEntryFind(
+    _mslBank* bank, const char* name);
 mslBankWaveEntry* mslBankWavesFind(
-    mslLoadedBank* bank, const char* name);
+    _mslBank* bank, const char* name);
 
 _ListNode* mslSoundNew(_mslSystem* system, int priority);
 _mslSound* mslSoundLoad(
-    _mslSystem* system, mslLoadedBank* bank,
+    _mslSystem* system, _mslBank* bank,
     mslBankSoundDefinition* definition, u32 flags);
 int mslSoundAttach(
-    mslRuntimeSound* sound, mslBankSoundEntry* bank_sound);
+    _mslSound* sound, mslBankSoundEntry* bank_sound);
 int mslSoundPlayNow(_ListNode* node);
 int mslSoundEnd(_mslSound* sound);
 int mslSoundIsReady(_mslSound* sound);
 int mslCmdsLoad(
-    _mslSystem* system, mslLoadedBank* bank,
+    _mslSystem* system, _mslBank* bank,
     mslBankSoundDefinition* definition, u32 flags);
 void mslSoundUnCopy(_ListNode* node);
 void mslSoundUncommit(_mslSound* sound);

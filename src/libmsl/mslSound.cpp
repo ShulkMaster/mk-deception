@@ -10,7 +10,7 @@
 #include "mw/mwMemHeap.h"
 static void mslSoundDeactivate(_mslSound* sound, int immediate);
 
-extern mslRuntimeSound* currentUpdateSound;
+extern _mslSound* currentUpdateSound;
 
 
 static const char* s_mslSoundGetResourceError =
@@ -25,8 +25,8 @@ extern "C" int mslSoundIsValid(u32 handle) {
         return 0;
     }
 
-    mslRuntimeSound* sound =
-        (mslRuntimeSound*)ListNodeData(0, node);
+    _mslSound* sound =
+        (_mslSound*)ListNodeData(0, node);
 
     if (sound == 0 || sound->definition == 0 ||
         sound->definition->command_count == 0) {
@@ -35,7 +35,7 @@ extern "C" int mslSoundIsValid(u32 handle) {
     return 1;
 }
 
-static inline int mslSoundIsPlaying(mslRuntimeSound* sound) {
+static inline int mslSoundIsPlaying(_mslSound* sound) {
     int is_playing;
 
     if (sound == 0) {
@@ -59,16 +59,14 @@ extern "C" void mslUpdateTracks(_mslSystem* system) {
     system->sound_list_guard = 0;
     for (track_index = 0; track_index < system->track_count;
          track_index++) {
-        mslRuntimeSound* sound =
-            (mslRuntimeSound*)system->tracks[track_index].sound;
+        _mslSound* sound = system->tracks[track_index].sound;
 
         if (sound != 0) {
             if (mslSoundIsPlaying(sound) != 0) {
                 continue;
             }
             priority = sound->priority;
-            mslSoundDeactivate(
-                (_mslSound*)sound, sound->flags & 1);
+            mslSoundDeactivate(sound, sound->flags & 1);
         }
 
         mslBankSoundEntry* bank_sound =
@@ -79,8 +77,8 @@ extern "C" void mslUpdateTracks(_mslSystem* system) {
                 mslBankSoundUse(bank_sound, system);
 
             if (node != 0) {
-                mslRuntimeSound* next_sound =
-                    (mslRuntimeSound*)ListNodeData(0, node);
+                _mslSound* next_sound =
+                    (_mslSound*)ListNodeData(0, node);
 
                 next_sound->flags |= 1;
                 next_sound->priority = priority;
@@ -100,9 +98,8 @@ extern "C" void mslUpdateTracks(_mslSystem* system) {
 }
 
 extern "C" int mslSoundEnd(_mslSound* sound) {
-    mslRuntimeSound* runtime_sound = (mslRuntimeSound*)sound;
 
-    mslSoundDeactivate(sound, runtime_sound->flags & 1);
+    mslSoundDeactivate(sound, sound->flags & 1);
     return 0;
 }
 
@@ -113,9 +110,9 @@ void _mslSoundStop(_mslSound* sound) {
 static inline void mslSoundUnCopyInline(_ListNode* node) {
     int i;
     mslCmdItem* command;
-    mslRuntimeSound* sound;
+    _mslSound* sound;
 
-    sound = (mslRuntimeSound*)ListNodeData(0, node);
+    sound = (_mslSound*)ListNodeData(0, node);
 
     if (sound == currentUpdateSound) {
         currentUpdateSound = 0;
@@ -147,48 +144,46 @@ static inline void mslSoundUnCopyInline(_ListNode* node) {
 }
 
 static void mslSoundDeactivate(_mslSound* sound, int immediate) {
-    mslRuntimeSound* runtime_sound = (mslRuntimeSound*)sound;
     _ListNode* sound_node = 0;
-    mslRuntimeWave* wave = runtime_sound->waves;
+    mslRuntimeWave* wave = sound->waves;
     _ListNode* adjustment;
 
     while (wave != 0) {
         mslRuntimeWave* next = wave->next;
 
-        mslWaveStop(runtime_sound->system, wave);
+        mslWaveStop(sound->system, wave);
         wave = next;
     }
-    runtime_sound->waves = 0;
+    sound->waves = 0;
 
-    adjustment = runtime_sound->adjustments;
+    adjustment = sound->adjustments;
     while (adjustment != 0) {
         ListNodeFree(
             &g_listPoolAdjust, ListRemove(&adjustment));
     }
-    runtime_sound->adjustments = 0;
+    sound->adjustments = 0;
 
     if (immediate != 0) {
-        if (runtime_sound->track >= 0) {
-            runtime_sound->system->tracks[
-                runtime_sound->track].sound = 0;
-            runtime_sound->track = -1;
+        if (sound->track >= 0) {
+            sound->system->tracks[sound->track].sound = 0;
+            sound->track = -1;
         }
 
         ListPool* pool = &g_listPoolSound;
-        int index = runtime_sound - (mslRuntimeSound*)pool->elements;
+        int index = sound - (_mslSound*)pool->elements;
 
         sound_node = &pool->nodes[index];
         sound_node = ListRemove(&sound_node);
     }
 
-    runtime_sound->flags &= ~0x8000;
-    if (runtime_sound->system->sound_list_guard != 0) {
-        mslUpdate(runtime_sound->system);
+    sound->flags &= ~0x8000;
+    if (sound->system->sound_list_guard != 0) {
+        mslUpdate(sound->system);
     }
 
     if (immediate != 0) {
         mslBankSoundEntry* bank_sound =
-            runtime_sound->bank_sound_entry;
+            sound->bank_sound_entry;
         mslSoundUnCopyInline(sound_node);
 
         if (bank_sound != 0) {
@@ -201,72 +196,70 @@ static void mslSoundDeactivate(_mslSound* sound, int immediate) {
 
 
 void _mslSoundUnPause(_mslSound* sound) {
-    mslRuntimeSound* runtime_sound = (mslRuntimeSound*)sound;
     int is_playing;
 
-    if (runtime_sound == 0) {
+    if (sound == 0) {
         mslDebugPrintf("mslSoundIsPlaying: NULL sound\n");
         is_playing = 0;
-    } else if ((runtime_sound->flags & 0x8000) != 0) {
+    } else if ((sound->flags & 0x8000) != 0) {
         is_playing = 1;
     } else {
         is_playing = 0;
     }
 
     if (is_playing != 0 &&
-        runtime_sound->update_time != 0.0f) {
+        sound->update_time != 0.0f) {
         float current_time = mslGetTime();
-        mslRuntimeWave* wave = runtime_sound->waves;
+        mslRuntimeWave* wave = sound->waves;
         _ListNode* adjustment;
 
         while (wave != 0) {
-            mslWaveUnPause(runtime_sound->system, wave);
+            mslWaveUnPause(sound->system, wave);
             wave = wave->next;
         }
 
-        runtime_sound->end_time +=
-            current_time - runtime_sound->update_time;
+        sound->end_time +=
+            current_time - sound->update_time;
 
-        adjustment = runtime_sound->adjustments;
+        adjustment = sound->adjustments;
         while (adjustment != 0) {
             mslAdjustment* adjust =
                 (mslAdjustment*)ListNodeData(0, adjustment);
 
             adjust->start_time +=
-                current_time - runtime_sound->update_time;
+                current_time - sound->update_time;
             adjust->end_time +=
-                current_time - runtime_sound->update_time;
+                current_time - sound->update_time;
             ListNext(&adjustment);
         }
 
-        runtime_sound->update_time = 0.0f;
+        sound->update_time = 0.0f;
     }
 }
 
 
 void _mslSoundPause(_mslSound* sound) {
-    mslRuntimeSound* runtime_sound = (mslRuntimeSound*)sound;
     int is_playing;
 
-    if (runtime_sound == 0) {
+    if (sound == 0) {
         mslDebugPrintf("mslSoundIsPlaying: NULL sound\n");
         is_playing = 0;
-    } else if ((runtime_sound->flags & 0x8000) != 0) {
+    } else if ((sound->flags & 0x8000) != 0) {
         is_playing = 1;
     } else {
         is_playing = 0;
     }
 
     if (is_playing != 0) {
-        float update_time = runtime_sound->update_time;
+        float update_time = sound->update_time;
 
         if (!update_time) {
             mslRuntimeWave* wave;
 
-            runtime_sound->update_time = mslGetTime();
-            wave = runtime_sound->waves;
+            sound->update_time = mslGetTime();
+            wave = sound->waves;
             while (wave != 0) {
-                mslWavePause(runtime_sound->system, wave);
+                mslWavePause(sound->system, wave);
                 wave = wave->next;
             }
         }
@@ -292,7 +285,7 @@ static const char* s_mslSoundKickInvalid =
 static const char* s_mslSoundKickTrackRange =
     "Kick'd on invalid track %d\n";
 
-static inline int select_sound_track(mslRuntimeSound* sound, u32 play_flags) {
+static inline int select_sound_track(_mslSound* sound, u32 play_flags) {
     if (sound->track == -1) {
         int track;
 
@@ -314,14 +307,13 @@ static inline int select_sound_track(mslRuntimeSound* sound, u32 play_flags) {
         }
         if ((play_flags & 8) == 0) {
             int replace_result;
-            mslRuntimeSound* current =
-                (mslRuntimeSound*)sound->system->tracks[sound->track].sound;
+            _mslSound* current = sound->system->tracks[sound->track].sound;
 
             if (current != 0) {
                 if (current->priority > sound->priority) {
                     replace_result = -1;
                 } else {
-                    mslSoundDeactivate((_mslSound*)current, current->flags & 1);
+                    mslSoundDeactivate(current, current->flags & 1);
                     sound->system->tracks[sound->track].sound = 0;
                     replace_result = 1;
                 }
@@ -337,8 +329,8 @@ static inline int select_sound_track(mslRuntimeSound* sound, u32 play_flags) {
 }
 
 extern "C" int mslSoundPlayNow(_ListNode* node) {
-    mslRuntimeSound* sound =
-        (mslRuntimeSound*)ListNodeData(0, node);
+    _mslSound* sound =
+        (_mslSound*)ListNodeData(0, node);
 
     if (select_sound_track(sound, sound->flags & ~8) < 0) {
         return 0;
@@ -355,8 +347,8 @@ extern "C" int mslSoundPlayNow(_ListNode* node) {
 
     if ((sound->flags & 8) == 0) {
         _ListNode* active_node = node;
-        mslRuntimeSound* active_sound =
-            (mslRuntimeSound*)ListNodeData(0, node);
+        _mslSound* active_sound =
+            (_mslSound*)ListNodeData(0, node);
 
         active_sound->end_time =
             active_sound->current_command->value + mslGetTime();
@@ -364,9 +356,7 @@ extern "C" int mslSoundPlayNow(_ListNode* node) {
         active_node = ListRemove(&active_node);
         ListInsert(
             &active_sound->system->active_sounds, active_node);
-        active_sound->system->tracks[
-            active_sound->track].sound =
-            (_mslSound*)active_sound;
+        active_sound->system->tracks[active_sound->track].sound = active_sound;
         active_sound->flags |= 0x8000;
     } else {
         mslWavePlay(
@@ -381,9 +371,9 @@ extern "C" int mslSoundPlayNow(_ListNode* node) {
 }
 
 extern "C" int mslSoundAttach(
-    mslRuntimeSound* sound, mslBankSoundEntry* bank_sound) {
+    _mslSound* sound, mslBankSoundEntry* bank_sound) {
     mslCmdItem* wave_command;
-    const mslRuntimeSound* base_sound;
+    const _mslSound* base_sound;
     mslBankSoundDefinition* definition;
     mslCmdItem* source_command;
     int i;
@@ -392,7 +382,7 @@ extern "C" int mslSoundAttach(
         return 0;
     }
 
-    base_sound = (const mslRuntimeSound*)bank_sound->sound;
+    base_sound = (const _mslSound*)bank_sound->sound;
     sound->end_time = 0.0f;
     sound->bank_sound_entry = bank_sound;
     sound->adjustments = 0;
@@ -490,14 +480,13 @@ failure_cleanup:
 
 
 extern "C" int mslSoundIsReady(_mslSound* sound) {
-    mslRuntimeSound* runtime_sound = (mslRuntimeSound*)sound;
     mslBankSoundDefinition* definition;
     int command_count;
     mslCmdItem* command;
 
-    if (runtime_sound == 0 ||
-        runtime_sound->bank_sound_entry == 0 ||
-        (definition = runtime_sound->definition) == 0 ||
+    if (sound == 0 ||
+        sound->bank_sound_entry == 0 ||
+        (definition = sound->definition) == 0 ||
         definition->commands == 0) {
         return 0;
     }
@@ -531,9 +520,9 @@ extern "C" int mslSoundIsReady(_mslSound* sound) {
 extern "C" void mslSoundUnCopy(_ListNode* node) {
     int i;
     mslCmdItem* command;
-    mslRuntimeSound* sound;
+    _mslSound* sound;
 
-    sound = (mslRuntimeSound*)ListNodeData(0, node);
+    sound = (_mslSound*)ListNodeData(0, node);
 
     if (sound == currentUpdateSound) {
         currentUpdateSound = 0;
@@ -565,11 +554,10 @@ extern "C" void mslSoundUnCopy(_ListNode* node) {
 }
 
 extern "C" void mslSoundUncommit(_mslSound* sound) {
-    mslRuntimeSound* runtime_sound = (mslRuntimeSound*)sound;
     int i;
-    mslCmdItem* command = runtime_sound->definition->commands;
+    mslCmdItem* command = sound->definition->commands;
 
-    for (i = 0; i < runtime_sound->definition->command_count;
+    for (i = 0; i < sound->definition->command_count;
          i++, command++) {
         if (command->type == 1 && command->attached_wave != 0) {
             command->attached_wave->flags &= ~0x40;
@@ -578,16 +566,15 @@ extern "C" void mslSoundUncommit(_mslSound* sound) {
 }
 
 extern "C" int mslSoundUnLoad(_mslSound* sound) {
-    mslRuntimeSound* runtime_sound = (mslRuntimeSound*)sound;
     mslCmdItem* command;
     int i;
     _mslSystem* system;
-    mslLoadedBank* bank;
+    _mslBank* bank;
     mslBankSoundDefinition* definition;
 
-    definition = runtime_sound->definition;
-    bank = runtime_sound->owner_bank;
-    system = runtime_sound->system;
+    definition = sound->definition;
+    bank = sound->owner_bank;
+    system = sound->system;
     command = definition->commands;
 
     for (i = 0; i < definition->command_count; i++, command++) {
@@ -625,7 +612,7 @@ extern "C" int mslSoundUnLoad(_mslSound* sound) {
     }
 
     ListPool* pool = &g_listPoolSound;
-    int index = runtime_sound - (mslRuntimeSound*)pool->elements;
+    int index = sound - (_mslSound*)pool->elements;
     _ListNode* node = &pool->nodes[index];
 
     ListNodeFree(
@@ -634,7 +621,7 @@ extern "C" int mslSoundUnLoad(_mslSound* sound) {
 }
 
 static inline void mslCmdsRollback(
-    _mslSystem* system, mslLoadedBank* bank,
+    _mslSystem* system, _mslBank* bank,
     mslBankSoundDefinition* definition) {
     int i;
     mslCmdItem* command = definition->commands;
@@ -673,8 +660,8 @@ static inline void mslCmdsRollback(
 
 static inline void mslSoundInit(_ListNode* node, _mslSystem* system) {
     if (node != 0) {
-        mslRuntimeSound* sound =
-            (mslRuntimeSound*)ListNodeData(0, node);
+        _mslSound* sound =
+            (_mslSound*)ListNodeData(0, node);
 
         sound->system = system;
         sound->definition = 0;
@@ -704,7 +691,7 @@ extern "C" _ListNode* mslSoundNew(_mslSystem* system, int unused) {
 
 
 extern "C" int mslCmdsLoad(
-    _mslSystem* system, mslLoadedBank* bank,
+    _mslSystem* system, _mslBank* bank,
     mslBankSoundDefinition* definition, u32 flags) {
     int lod_flags = flags & 2;
     int i;
@@ -780,9 +767,9 @@ extern "C" int mslCmdsLoad(
 
 
 extern "C" _mslSound* mslSoundLoad(
-    _mslSystem* system, mslLoadedBank* bank,
+    _mslSystem* system, _mslBank* bank,
     mslBankSoundDefinition* definition, u32 flags) {
-    mslRuntimeSound* result = 0;
+    _mslSound* result = 0;
 
     if (mslCmdsLoad(system, bank, definition, flags) == 0) {
         return 0;
@@ -791,12 +778,12 @@ extern "C" _mslSound* mslSoundLoad(
     _ListNode* node = mslSoundNew(system, 0);
 
     if (node != 0) {
-        result = (mslRuntimeSound*)ListNodeData(0, node);
+        result = (_mslSound*)ListNodeData(0, node);
         result->definition = definition;
         result->current_command = result->definition->commands;
         result->flags = flags;
     }
-    return (_mslSound*)result;
+    return result;
 }
 
 static const char* s_mslSoundSetDuckPitchFormat =
@@ -820,7 +807,7 @@ extern "C" void mslSoundSetPan(u32 handle, float pan) {
             "%s failed (%s == %08x).\n", "mslSoundSetPan",
             "WRAPPED_ARG", handle);
     } else {
-        ((mslRuntimeSound*)ListNodeData(0, node))->pan = pan;
+        ((_mslSound*)ListNodeData(0, node))->pan = pan;
     }
 }
 
@@ -832,7 +819,7 @@ extern "C" void mslSoundSetVol(u32 handle, float volume) {
             "%s failed (%s == %08x).\n", "mslSoundSetVol",
             "WRAPPED_ARG", handle);
     } else {
-        ((mslRuntimeSound*)ListNodeData(0, node))->volume = volume;
+        ((_mslSound*)ListNodeData(0, node))->volume = volume;
     }
 }
 

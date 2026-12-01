@@ -16,10 +16,6 @@
 #include "mw/mwMemHeap.h"
 #include "runtime/cstring.h"
 
-struct _mslBank;
-struct _GameCubeFileEntry;
-
-
 struct mslTickCallback {
     void (*callback)(void*);
     void* data;
@@ -112,7 +108,7 @@ extern "C" void StopStream(
 }
 
 extern "C" int PlayStream(
-    _mslSystem* system, mslRuntimeSound* sound,
+    _mslSystem* system, _mslSound* sound,
     mslRuntimeWave* wave, int allow_voice) {
     int result = -1;
     int loop;
@@ -155,7 +151,7 @@ extern "C" void UnCopyStreamWave(
 }
 
 extern "C" mslRuntimeWave* CopyStreamWave(
-    _mslSystem* system, mslLoadedBank* bank, const char* name,
+    _mslSystem* system, _mslBank* bank, const char* name,
     const mslRuntimeWave* source, int create_playable) {
     mslPlayable* playable = 0;
     mslRuntimeWave* copy =
@@ -183,8 +179,7 @@ extern "C" mslRuntimeWave* CopyStreamWave(
 
     if (create_playable != 0) {
         playable = SoundBuffer::CreatePlayableStreamBuffer(
-            (_mslBank*)bank,
-            (_GameCubeFileEntry*)copy->file_entry);
+            bank, copy->file_entry);
         if (playable == 0) {
             _mwMemFree(copy, 0, 0);
             return 0;
@@ -197,9 +192,9 @@ extern "C" mslRuntimeWave* CopyStreamWave(
 }
 
 extern "C" mslRuntimeWave* LoadStreamWaveFile(
-    _mslSystem* system, mslLoadedBank* bank, const char* name,
+    _mslSystem* system, _mslBank* bank, const char* name,
     u32 flags) {
-    mslAssetWave* entry = mslBankFileEntryFind(bank, name);
+    _GameCubeFileEntry* entry = mslBankFileEntryFind(bank, name);
     mslRuntimeWave* wave;
 
     if (entry == 0) {
@@ -305,7 +300,7 @@ extern "C" void UnCopyStaticWave(
 }
 
 extern "C" mslRuntimeWave* CopyStaticWave(
-    _mslSystem* system, mslLoadedBank* bank,
+    _mslSystem* system, _mslBank* bank,
     const mslRuntimeWave* source, int create_playable) {
     mslPlayable* playable = 0;
     mslRuntimeWave* copy =
@@ -332,10 +327,8 @@ extern "C" mslRuntimeWave* CopyStaticWave(
     copy->unknown34 = source->unknown34;
 
     if (create_playable != 0) {
-        playable =
-            SoundBuffer::CreatePlayableStaticBuffer(
-                (_mslBank*)bank,
-                (_GameCubeFileEntry*)copy->file_entry);
+        playable = SoundBuffer::CreatePlayableStaticBuffer(
+            bank, copy->file_entry);
         if (playable == 0) {
             _mwMemFree(copy, 0, 0);
             return 0;
@@ -351,9 +344,9 @@ extern "C" mslRuntimeWave* CopyStaticWave(
 }
 
 extern "C" mslRuntimeWave* LoadStaticWaveFile(
-    _mslSystem* system, mslLoadedBank* bank, const char* name,
+    _mslSystem* system, _mslBank* bank, const char* name,
     u32 flags) {
-    mslAssetWave* entry = mslBankFileEntryFind(bank, name);
+    _GameCubeFileEntry* entry = mslBankFileEntryFind(bank, name);
     mslRuntimeWave* wave;
 
     if (entry == 0) {

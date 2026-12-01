@@ -369,9 +369,9 @@ static inline void init_tombstone_common(PfxVm* pfx, int particle_count, float s
 
     pfx->flag150_08 = 1;
 
-    pfx->light_attenuation_k0 = 1.0f;
-    pfx->light_attenuation_k1 = 0.0f;
-    pfx->light_attenuation_k2 = 0.0125f;
+    pfx->light_attenuation[0] = 1.0f;
+    pfx->light_attenuation[1] = 0.0f;
+    pfx->light_attenuation[2] = 0.0125f;
     pfx_native_set_rgba(&pfx->light_color, 255.0f, 255.0f, 255.0f, 0.0f);
 
     set_pfx_texture(pfx, 0x00140064, tex_name);
@@ -990,7 +990,7 @@ int load_pix_section(
 }
 
 static float p_follow_camera(void) {
-    CameraObj* camera;
+    MkObj* camera;
     struct KryptCameraFollowPdata* pdata;
     MkObj* obj;
 
@@ -1008,31 +1008,31 @@ static float p_follow_camera(void) {
     }
 
     if (pdata != 0 && obj != 0 && camera != 0) {
-        obj->pos.value.x = camera->pos.x;
-        obj->pos.value.y = camera->pos.y;
-        obj->pos.value.z = camera->pos.z;
+        obj->pos.value.x = camera->pos.value.x;
+        obj->pos.value.y = camera->pos.value.y;
+        obj->pos.value.z = camera->pos.value.z;
 
         if (krypt_pdata->pfx_koins != 0) {
-            krypt_pdata->pfx_koins->camera_follow_position.x = camera->pos.x;
+            krypt_pdata->pfx_koins->camera_follow_position.x = camera->pos.value.x;
             krypt_pdata->pfx_koins->camera_follow_position.y = 2.0f;
-            krypt_pdata->pfx_koins->camera_follow_position.z = camera->pos.z - 3.0f;
+            krypt_pdata->pfx_koins->camera_follow_position.z = camera->pos.value.z - 3.0f;
         }
         if (krypt_pdata->pfx_numbers != 0) {
-            krypt_pdata->pfx_numbers->camera_follow_position.x = camera->pos.x;
+            krypt_pdata->pfx_numbers->camera_follow_position.x = camera->pos.value.x;
             krypt_pdata->pfx_numbers->camera_follow_position.y = 2.0f;
-            krypt_pdata->pfx_numbers->camera_follow_position.z = camera->pos.z - 3.0f;
+            krypt_pdata->pfx_numbers->camera_follow_position.z = camera->pos.value.z - 3.0f;
         }
         if (krypt_pdata->pfx_letters != 0) {
-            krypt_pdata->pfx_letters->camera_follow_position.x = camera->pos.x;
+            krypt_pdata->pfx_letters->camera_follow_position.x = camera->pos.value.x;
             krypt_pdata->pfx_letters->camera_follow_position.y = 2.0f;
-            krypt_pdata->pfx_letters->camera_follow_position.z = camera->pos.z - 3.0f;
+            krypt_pdata->pfx_letters->camera_follow_position.z = camera->pos.value.z - 3.0f;
         }
     }
     return 1.0f;
 }
 
 static float p_fog_follow_camera(void) {
-    CameraObj* camera;
+    MkObj* camera;
     MkObjLatch* pdata;
     MkSobj* fog;
 
@@ -1042,7 +1042,7 @@ static float p_fog_follow_camera(void) {
     if (pdata != 0 && camera != 0) {
         fog = MK_HDR_LIVE((MkSobj*)pdata->obj, pdata->obj_instance);
         if (fog != 0) {
-            fog->pos.z = camera->pos.z;
+            fog->pos.z = camera->pos.value.z;
         }
     }
     return 1.0f;

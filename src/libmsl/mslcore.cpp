@@ -5,7 +5,7 @@
 #include "runtime/cstring.h"
 #include "msl/mslcore.h"
 
-mslRuntimeSound* currentUpdateSound;
+_mslSound* currentUpdateSound;
 
 extern "C" void mslDoCallback(
     _mslSystem* system, const char* name, const char* argument) {
@@ -102,7 +102,7 @@ int mslDoAdjust(
 void mslDoPlay(_mslSound* sound, mslCmdItem* command);
 
 static inline void updateWaveValues(
-    _mslSystem* system, mslRuntimeSound* sound, mslRuntimeWave* wave) {
+    _mslSystem* system, _mslSound* sound, mslRuntimeWave* wave) {
     float volume;
     float pan;
     float pitch;
@@ -169,8 +169,8 @@ extern "C" int mslUpdate(_mslSystem* system) {
 
     node = system->active_sounds;
     while (node != 0) {
-        mslRuntimeSound* sound =
-            (mslRuntimeSound*)ListNodeData(0, node);
+        _mslSound* sound =
+            (_mslSound*)ListNodeData(0, node);
         if (sound->update_time == 0.0f) {
             _ListNode* adjustment;
             mslRuntimeWave* next;
@@ -230,18 +230,18 @@ static inline int mslSameCommandName(
 _ListNode* mslUpdateSound(
     _mslSystem* system, _ListNode* node, float now) {
     _ListNode* next = node;
-    mslRuntimeSound* sound;
+    _mslSound* sound;
     int skip_wait = 0;
 
     if (node->state == 0) {
         ListNext(&next);
     } else {
-        sound = (mslRuntimeSound*)ListNodeData(0, node);
+        sound = (_mslSound*)ListNodeData(0, node);
         ListNext(&next);
         currentUpdateSound = sound;
 
         if (sound->update_time == 0.0f && sound->callback_data != 0) {
-            if (mslSoundIsReady((_mslSound*)sound)) {
+            if (mslSoundIsReady(sound)) {
                 sound->end_time = now;
                 sound->callback_data = 0;
             } else
@@ -287,7 +287,7 @@ _ListNode* mslUpdateSound(
                 break;
             case 2:
                 mslDoAdjust(
-                    (_mslSound*)sound, (_mslCmdItem*)command, now);
+                    sound, (_mslCmdItem*)command, now);
                 break;
             case 3: {
                 const char* name;
@@ -344,7 +344,7 @@ _ListNode* mslUpdateSound(
             case 7:
                 system->sound_list_guard = 0;
                 sound->current_command = 0;
-                mslSoundEnd((_mslSound*)sound);
+                mslSoundEnd(sound);
                 system->sound_list_guard = 1;
                 sound = 0;
                 break;
@@ -377,7 +377,7 @@ _ListNode* mslUpdateSound(
 }
 
 extern "C" void mslWaveUpdateVolPanPitch(
-    _mslSystem* system, mslRuntimeSound* sound,
+    _mslSystem* system, _mslSound* sound,
     mslRuntimeWave* wave, int) {
     updateWaveValues(system, sound, wave);
 }
@@ -441,8 +441,7 @@ _ListNode* mslUpdateAdjust(
 }
 
 int mslDoAdjust(
-    _mslSound* sound_arg, _mslCmdItem* command_arg, float now) {
-    mslRuntimeSound* sound = (mslRuntimeSound*)sound_arg;
+    _mslSound* sound, _mslCmdItem* command_arg, float now) {
     mslCmdItem* command = (mslCmdItem*)command_arg;
     float start_volume;
     float start_pan;
@@ -504,8 +503,7 @@ int mslDoAdjust(
     return 0;
 }
 
-void mslDoPlay(_mslSound* sound_view, mslCmdItem* command) {
-    mslRuntimeSound* sound = (mslRuntimeSound*)sound_view;
+void mslDoPlay(_mslSound* sound, mslCmdItem* command) {
 
     if (command->attached_wave == 0) {
         mslDebugPrintf(

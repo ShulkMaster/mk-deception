@@ -88,9 +88,9 @@ static inline void set_alt_costume_weapon_zbias(
     RpMaterial* material;
 
     if (player_object->oid == 0x1001) {
-        player = (PlyrPdata*)g_game_info.plyr0.slot.fighter;
+        player = g_game_info.plyr0.slot.pdata;
     } else if (player_object->oid == 0x1002) {
-        player = (PlyrPdata*)g_game_info.plyr1.slot.fighter;
+        player = g_game_info.plyr1.slot.pdata;
     } else {
         return;
     }

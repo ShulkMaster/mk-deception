@@ -843,7 +843,7 @@ float big_boss_taunt_cam_cut(void) {
 }
 
 static float p_lookat_cam(void) {
-    CameraObj* camera;
+    MkObj* camera;
     MkObj* target;
     Vec saved_position;
     Vec saved_target;
@@ -869,9 +869,9 @@ static float p_lookat_cam(void) {
         return 0.0f;
     }
 
-    saved_position.x = camera->pos.x;
-    saved_position.y = camera->pos.y;
-    saved_position.z = camera->pos.z;
+    saved_position.x = camera->pos.value.x;
+    saved_position.y = camera->pos.value.y;
+    saved_position.z = camera->pos.value.z;
     saved_target.x = camera->ang.x;
     saved_target.y = camera->ang.y;
     saved_target.z = camera->ang.z;
@@ -886,9 +886,9 @@ static float p_lookat_cam(void) {
         offset_x = sine * at_cam_data.distance;
         offset_z = cosine * at_cam_data.distance;
         while (at_cam_data.ticks != 0) {
-            camera->pos.x = target->pos.value.x + offset_x;
-            camera->pos.y = target->pos.value.y + position_y_offset;
-            camera->pos.z = target->pos.value.z + offset_z;
+            camera->pos.value.x = target->pos.value.x + offset_x;
+            camera->pos.value.y = target->pos.value.y + position_y_offset;
+            camera->pos.value.z = target->pos.value.z + offset_z;
             look_target.x = target->pos.value.x;
             look_target.y = target->pos.value.y;
             look_target.z = target->pos.value.z;
@@ -905,9 +905,9 @@ static float p_lookat_cam(void) {
         show_player(g_game_info.plyr0.slot.pdata);
     }
     if (at_cam_data.active != 0) {
-        camera->pos.x = saved_position.x;
-        camera->pos.y = saved_position.y;
-        camera->pos.z = saved_position.z;
+        camera->pos.value.x = saved_position.x;
+        camera->pos.value.y = saved_position.y;
+        camera->pos.value.z = saved_position.z;
         camera->ang.x = saved_target.x;
         camera->ang.y = saved_target.y;
         camera->ang.z = saved_target.z;

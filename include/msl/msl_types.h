@@ -8,6 +8,6 @@
 typedef unsigned int MslSoundHandle;
 
 typedef struct _mslSystem _mslSystem;
-typedef struct mslLoadedBank mslLoadedBank;
+typedef struct _mslBank _mslBank;
 
 #endif

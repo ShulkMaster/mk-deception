@@ -5,7 +5,6 @@ typedef struct Vec Vec;
 
 typedef struct GusherPdata GusherPdata;
 typedef struct MkObj MkObj;
-typedef struct FighterMirror FighterMirror;
 
 struct BloodVelocityState;
 struct BloodSpawnStep;
@@ -14,7 +13,7 @@ struct PlyrPdata;
 
 
 
-void spawn_bld_splat(const char* name, FighterMirror* owner, Vec* position);
+void spawn_bld_splat(const char* name, struct PlyrPdata* owner, Vec* position);
 
 typedef struct GusherStep {
     const char* blood_type;

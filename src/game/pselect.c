@@ -23,6 +23,7 @@
 #include "runtime/light.h"
 #include "runtime/mk_fileinfo.h"
 #include "runtime/mk_cmdscript.h"
+#include "runtime/mk_obj.h"
 #include "runtime/mk_pdata.h"
 #include "runtime/mk_proc.h"
 #include "runtime/mk_struct.h"
@@ -2678,7 +2679,7 @@ static void pselect_init(void) {
     psel_p2_handicap = 100;
     load_lights(pselect_light_list, &bgnd_light_list);
 
-    camera_obj->pos.z = 7.0f;
+    camera_obj->pos.value.z = 7.0f;
     camera_obj->ang.y = 3.1415927f;
 
     g_game_info.bgnd_id = 0x23;

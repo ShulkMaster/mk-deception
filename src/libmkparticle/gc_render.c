@@ -251,8 +251,8 @@ static void setup_lights(PfxVm* vm) {
         GXInitLightColor(&light, color);
         GXInitLightPos(&light, position.x, position.y, position.z);
         GXInitLightAttn(&light, 1.0f, 0.0f, 0.0f,
-                       vm->light_attenuation_k0, vm->light_attenuation_k1,
-                       vm->light_attenuation_k2);
+                       vm->light_attenuation[0], vm->light_attenuation[1],
+                       vm->light_attenuation[2]);
         GXLoadLightObjImm(&light, 1);
         GXSetNumChans(1);
         GXSetChanCtrl(4, 1, 1, 0,

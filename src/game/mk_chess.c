@@ -4243,7 +4243,7 @@ int mk_chess_allow_setting_of_viewing_quadrant(void) {
 }
 
 
-void mk_chess_set_viewing_quadrant(CameraObj* camera) {
+void mk_chess_set_viewing_quadrant(MkObj* camera) {
     RwV2d facing;
     RwV2d direction;
     RwV2d right;
@@ -9554,7 +9554,7 @@ static void mk_chess_set_up_fight_cam(Vec* first, Vec* second, Vec* near_point, 
     Vec axis;
     Vec normal = {0.0f, 0.0f, 0.0f};
     Vec center;
-    CameraObj* camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
+    MkObj* camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
     ChessCameraInfo* info = mk_chess_pdata != 0 ? &mk_chess_pdata->camera : 0;
     float inverse_length;
     float normal_x, normal_z, approach_x, approach_z, dot;
@@ -9576,9 +9576,9 @@ static void mk_chess_set_up_fight_cam(Vec* first, Vec* second, Vec* near_point, 
     normal.z = -axis.x;
     normal.x = -1.0f * normal.x;
     normal.z = -1.0f * normal.z;
-    from.x = camera->pos.x;
-    from.y = camera->pos.y;
-    from.z = camera->pos.z;
+    from.x = camera->pos.value.x;
+    from.y = camera->pos.value.y;
+    from.z = camera->pos.value.z;
     delta_z = far_point->z - near_point->z;
     delta_x = far_point->x - near_point->x;
     to.x = 1.5f * delta_x;
@@ -9596,8 +9596,8 @@ static void mk_chess_set_up_fight_cam(Vec* first, Vec* second, Vec* near_point, 
     inverse_length = gxMathFastInvSqrt(mk_chess_length_sq_xz(&normal));
     normal_x = normal.x * inverse_length;
     normal_z = normal.z * inverse_length;
-    approach_x = center.x - camera->pos.x;
-    approach_z = center.z - camera->pos.z;
+    approach_x = center.x - camera->pos.value.x;
+    approach_z = center.z - camera->pos.value.z;
     inverse_length = gxMathFastInvSqrt(approach_x * approach_x + approach_z * approach_z);
     approach_z *= inverse_length;
     approach_x *= inverse_length;
@@ -9609,13 +9609,13 @@ static void mk_chess_set_up_fight_cam(Vec* first, Vec* second, Vec* near_point, 
         camera_side = 2;
     }
     camera_type = 4;
-    if (camera->pos.y < 22.5f) {
+    if (camera->pos.value.y < 22.5f) {
         camera_type = 3;
-    } else if (camera->pos.y > 34.8f) {
+    } else if (camera->pos.value.y > 34.8f) {
         camera_type = 5;
     }
     timing = mk_chess_choose_middle_control_points_for_fight_cam(&normal, &axis,
-        &camera->pos, &center, camera_side, camera_type, &from, &middle_0, &middle_1, &to);
+        &camera->pos.value, &center, camera_side, camera_type, &from, &middle_0, &middle_1, &to);
     info->desired_look_at.x = center.x;
     info->desired_look_at.y = center.y;
     info->desired_look_at.z = center.z;
@@ -9795,7 +9795,7 @@ static void mk_chess_set_up_zoom_cam(Vec* target) {
     Vec middle_1;
     Vec middle_2;
     Vec to;
-    CameraObj* camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
+    MkObj* camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
     ChessCameraInfo* info = mk_chess_pdata != 0 ? &mk_chess_pdata->camera : 0;
     ChessManagerInfo* manager = mk_chess_pdata != 0 ? &mk_chess_pdata->manager : 0;
     int side_sign = -1;
@@ -9811,9 +9811,9 @@ static void mk_chess_set_up_zoom_cam(Vec* target) {
     if (manager->active_side == 0) {
         side_sign = 1;
     }
-    from.x = camera->pos.x;
-    from.y = camera->pos.y;
-    from.z = camera->pos.z;
+    from.x = camera->pos.value.x;
+    from.y = camera->pos.value.y;
+    from.z = camera->pos.value.z;
     target_x = target->x;
     to.x = target_x;
     target_z = target->z;
@@ -9825,9 +9825,9 @@ static void mk_chess_set_up_zoom_cam(Vec* target) {
     to_inverse_length = mk_chess_inverse_xz_length(to_x, to_z);
     to_x *= to_inverse_length;
     to_z *= to_inverse_length;
-    camera_z = camera->pos.z;
+    camera_z = camera->pos.value.z;
     from_z = target_z - camera_z;
-    from_x = target_x - camera->pos.x;
+    from_x = target_x - camera->pos.value.x;
     from_inverse_length = mk_chess_inverse_xz_length(from_x, from_z);
     from_z *= from_inverse_length;
     from_x *= from_inverse_length;
@@ -9838,10 +9838,10 @@ static void mk_chess_set_up_zoom_cam(Vec* target) {
         position_class = 2;
     }
     height_class = 4;
-    if (camera->pos.y > 33.8f) {
+    if (camera->pos.value.y > 33.8f) {
         height_class = 5;
     }
-    timing = mk_chess_choose_middle_control_points_for_zoom_cam(&camera->pos,
+    timing = mk_chess_choose_middle_control_points_for_zoom_cam(&camera->pos.value,
         position_class, height_class, &from, &middle_1, &middle_2, &to);
     info->desired_look_at.x = target->x;
     info->desired_look_at.y = target->y;
@@ -10002,13 +10002,13 @@ static void mk_chess_set_up_zoom_cam_return(Vec* destination) {
     Vec to;
     int position_class;
     int return_class;
-    CameraObj* camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
+    MkObj* camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
     ChessCameraInfo* info = mk_chess_pdata != 0 ? &mk_chess_pdata->camera : 0;
     int timing;
 
-    from.x = camera->pos.x;
-    from.y = camera->pos.y;
-    from.z = camera->pos.z;
+    from.x = camera->pos.value.x;
+    from.y = camera->pos.value.y;
+    from.z = camera->pos.value.z;
     to.x = destination->x;
     to.y = destination->y;
     to.z = destination->z;
@@ -10722,7 +10722,7 @@ static float mk_chess_request_piece_fight(ChessPiece* piece, unsigned char x,
     ChessModeState* owner = mk_chess_pdata;
     ChessCameraInfo* camera = owner != 0 ? &owner->camera : 0;
     ChessManagerInfo* manager = owner != 0 ? &owner->manager : 0;
-    CameraObj* camera_object = camera_item.node;
+    MkObj* camera_object = camera_item.node;
     CmdScript* script;
     CmdScript* previous_script;
     MkPtr* link;
@@ -10737,9 +10737,9 @@ static float mk_chess_request_piece_fight(ChessPiece* piece, unsigned char x,
     turn_controllers_off();
     mk_chess_pdata->manager.saved_field_110 = mk_chess_pdata->manager.clock;
     if (camera->field_4C == 0 && camera->field_50 == 0) {
-        camera->saved_position.x = camera_object->pos.x;
-        camera->saved_position.y = camera_object->pos.y;
-        camera->saved_position.z = camera_object->pos.z;
+        camera->saved_position.x = camera_object->pos.value.x;
+        camera->saved_position.y = camera_object->pos.value.y;
+        camera->saved_position.z = camera_object->pos.value.z;
     }
     mk_chess_set_game_mode(3);
     if (((ChessTableHeader*)g_game_info.mode_table)->fight_function != 0) {
@@ -12043,25 +12043,25 @@ static void mk_chess_load_common_data(void)
 
 void mk_chess_camera_init(void) {
     Vec target = {0.0f, 0.0f, 0.0f};
-    CameraObj* initial_camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
+    MkObj* initial_camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
 
     CameraSize(Camera, 0, gxMathTan(0.28797933f), DEFAULT_ASPECTRATIO);
     if (board_game_save_data.restore_pending != 0) {
-        initial_camera->pos.x = board_game_save_data.camera_position.x;
-        initial_camera->pos.y = board_game_save_data.camera_position.y;
-        initial_camera->pos.z = board_game_save_data.camera_position.z;
+        initial_camera->pos.value.x = board_game_save_data.camera_position.x;
+        initial_camera->pos.value.y = board_game_save_data.camera_position.y;
+        initial_camera->pos.value.z = board_game_save_data.camera_position.z;
     } else {
         ChessManagerInfo* manager = mk_chess_pdata != 0 ? &mk_chess_pdata->manager : 0;
-        CameraObj* camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
+        MkObj* camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
         Vec origin;
 
-        camera->pos.y = 30.2f;
+        camera->pos.value.y = 30.2f;
         if (manager->active_side == 1) {
-            camera->pos.x = 0.0f;
-            camera->pos.z = 33.2f;
+            camera->pos.value.x = 0.0f;
+            camera->pos.value.z = 33.2f;
         } else {
-            camera->pos.z = -33.2f;
-            camera->pos.x = 0.0f;
+            camera->pos.value.z = -33.2f;
+            camera->pos.value.x = 0.0f;
         }
         origin.z = 0.0f;
         origin.y = 0.0f;
@@ -12085,14 +12085,14 @@ void mk_chess_camera_init(void) {
 
 
 static void mk_chess_camera_init_for_place_traps(void) {
-    CameraObj* camera;
+    MkObj* camera;
     Vec target;
 
     mk_chess_camera_init();
     camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
-    camera->pos.x = -38.45f;
-    camera->pos.y = 24.8f;
-    camera->pos.z = 0.0f;
+    camera->pos.value.x = -38.45f;
+    camera->pos.value.y = 24.8f;
+    camera->pos.value.z = 0.0f;
     target.z = 0.0f;
     target.y = 0.0f;
     target.x = 0.0f;
@@ -12105,7 +12105,7 @@ static void mk_chess_camera_init_for_place_traps(void) {
 /* TODO: [provisional] linker-stripped (MAP UNUSED 0x128); body inferred from mk_chess_camera_init, compiles to 0x114. */
 void mk_chess_arttool_camera_init(void) {
     Vec target = {0.0f, 0.0f, 0.0f};
-    CameraObj* camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
+    MkObj* camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
 
     CameraSize(Camera, 0, gxMathTan(0.28797933f), DEFAULT_ASPECTRATIO);
     mk_chess_pdata->camera.completion = 0;
@@ -12291,7 +12291,7 @@ void mk_chess_game_just_ended(void)
 
 
 int mk_chess_fake_demo_cam(float* camera_speed) {
-    if (camera_obj->pos.z > 20.3f) {
+    if (camera_obj->pos.value.z > 20.3f) {
         return 0;
     }
     *camera_speed = 0.1f;
@@ -13468,7 +13468,7 @@ static float x_chess_4(void) {
 
 static float x_chess_r2(void) {
     ChessManagerInfo* manager;
-    CameraObj* camera;
+    MkObj* camera;
     Vec target;
 
     if (mk_chess_pdata == 0) {
@@ -13483,13 +13483,13 @@ static float x_chess_r2(void) {
         snd_req(0x379);
         manager = mk_chess_pdata != 0 ? &mk_chess_pdata->manager : 0;
         camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
-        camera->pos.y = 30.2f;
+        camera->pos.value.y = 30.2f;
         if (manager->active_side == 1) {
-            camera->pos.x = 0.0f;
-            camera->pos.z = 33.2f;
+            camera->pos.value.x = 0.0f;
+            camera->pos.value.z = 33.2f;
         } else {
-            camera->pos.z = -33.2f;
-            camera->pos.x = 0.0f;
+            camera->pos.value.z = -33.2f;
+            camera->pos.value.x = 0.0f;
         }
         target.z = 0.0f;
         target.y = 0.0f;
@@ -13509,7 +13509,7 @@ static float x_chess_r2(void) {
 static float mk_chess_zoom_completed(void) {
     ChessCameraInfo* camera_info =
         mk_chess_pdata != 0 ? &mk_chess_pdata->camera : 0;
-    CameraObj* camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
+    MkObj* camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
 
     camera_info->viewing_camera = camera_info->zoom_camera;
     camera_info->current_look_at.x = camera_info->desired_look_at.x;
@@ -13524,7 +13524,7 @@ static float mk_chess_zoom_completed(void) {
 
 
 static float mk_chess_zoom_return_completed(void) {
-    CameraObj* camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
+    MkObj* camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
 
     if (camera != 0) {
         mk_chess_set_viewing_quadrant(camera);
@@ -13551,7 +13551,7 @@ static void mk_chess_monitor_cam_zoom_scenerios(ChessInputPdata* input) {
         info->field_4C = 0;
         if (info->field_50 == 0) {
             Vec target = {0.0f, 0.0f, 0.0f};
-            CameraObj* camera = camera_item.node;
+            MkObj* camera = camera_item.node;
             camera = MK_HDR_LIVE(camera, camera_item.instance);
             set_camera_position(&info->saved_position);
             if (camera != 0) mk_chess_set_viewing_quadrant(camera);
@@ -13565,7 +13565,7 @@ static void mk_chess_monitor_cam_zoom_scenerios(ChessInputPdata* input) {
     if (info->field_50 == 0 && info->field_4C == 0) {
         if (!((float)mk_chess_pdata->turn_timeout < 660.0f * game_speed) && check_switch(pad, 1) != 0) {
             ChessManagerInfo* current = mk_chess_pdata != 0 ? &mk_chess_pdata->manager : 0;
-            CameraObj* camera = camera_item.node;
+            MkObj* camera = camera_item.node;
             ChessPiece* piece = mk_chess_piece_at_cursor(
                 &mk_chess_pdata->cursors[current->active_side]);
             ChessCameraInfo* completion_info;
@@ -13575,9 +13575,9 @@ static void mk_chess_monitor_cam_zoom_scenerios(ChessInputPdata* input) {
                 mk_chess_pdata->turn_timeout = -(5.0f * game_speed - (float)mk_chess_pdata->turn_timeout);
             }
             if (manager->input_state != 6U) {
-                info->saved_position.x = camera->pos.x;
-                info->saved_position.y = camera->pos.y;
-                info->saved_position.z = camera->pos.z;
+                info->saved_position.x = camera->pos.value.x;
+                info->saved_position.y = camera->pos.value.y;
+                info->saved_position.z = camera->pos.value.z;
             }
             mk_chess_set_up_zoom_cam(&piece->object->pos.value);
             current = mk_chess_pdata != 0 ? &mk_chess_pdata->manager : 0;

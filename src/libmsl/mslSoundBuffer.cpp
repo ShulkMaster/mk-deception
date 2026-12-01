@@ -15,27 +15,6 @@
 #include "runtime/cmath.h"
 #include "mw/mwMemHeap.h"
 
-struct _mslBank {
-    unsigned char pad00[0x3C];
-    _mwFile* stream_context;
-    unsigned char pad40[4];
-    MSLGCN_ARamBlock* resident_aram_block;
-};
-
-struct _GameCubeFileEntry {
-    uptr name;
-    u32 primary_aram_offset;
-    s32 aram_size;
-    SPSoundTable* sound_table;
-    unsigned char pad10[8];
-    int has_secondary;
-    uptr secondary_name;
-    u32 secondary_aram_offset;
-    u32 unknown24;
-    SPSoundTable* secondary_sound_table;
-    u32 unknown2C;
-};
-
 struct mslStreamFileRequest;
 
 class SoundBuffer_Playable;
@@ -424,8 +403,8 @@ int SoundBuffer_Data::GetNumChannels(void) {
 SPSoundEntry* SoundBuffer_Data::GetSoundEntryLeft(void) {
     SPSoundEntry* sound = 0;
 
-    if (file_entry->sound_table != 0) {
-        sound = SPGetSoundEntry(file_entry->sound_table, 0);
+    if (file_entry->sound_table.pointer != 0) {
+        sound = SPGetSoundEntry(file_entry->sound_table.pointer, 0);
     }
     return sound;
 }
@@ -433,8 +412,8 @@ SPSoundEntry* SoundBuffer_Data::GetSoundEntryLeft(void) {
 SPSoundEntry* SoundBuffer_Data::GetSoundEntryRight(void) {
     SPSoundEntry* sound = 0;
 
-    if (file_entry->secondary_sound_table != 0) {
-        sound = SPGetSoundEntry(file_entry->secondary_sound_table, 0);
+    if (file_entry->secondary_sound_table.pointer != 0) {
+        sound = SPGetSoundEntry(file_entry->secondary_sound_table.pointer, 0);
     }
     return sound;
 }
@@ -1003,7 +982,7 @@ SoundBuffer_Playable* SoundBuffer::CreatePlayableStreamBuffer(
 
         stream->bank = bank;
         stream->file_entry = entry;
-        stream->stream_context = bank->stream_context;
+        stream->stream_context = bank->waves_file;
         stream->primary_offset = entry->primary_aram_offset;
         if (stream->file_entry->has_secondary != 0) {
             stream->aligned_size =
@@ -1018,7 +997,7 @@ SoundBuffer_Playable* SoundBuffer::CreatePlayableStreamBuffer(
             stream->segment_size = 0x4000;
         }
         stream->segment_shift = mslIntLog2(stream->segment_size);
-        sound = SPGetSoundEntry(entry->sound_table, 0);
+        sound = SPGetSoundEntry(entry->sound_table.pointer, 0);
         stream->initial_position =
             sound->end_address & (stream->segment_size * 2 - 1);
         stream->PrepForPlay();

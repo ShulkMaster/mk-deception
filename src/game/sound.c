@@ -7,6 +7,7 @@
 #include "math/mk_math.h"
 #include "platform/gcARam.h"
 #include "runtime/cam.h"
+#include "runtime/mk_obj.h"
 #include "runtime/mk_pdata.h"
 #include "runtime/mk_proc.h"
 #include "runtime/utils.h"
@@ -20,7 +21,7 @@ struct SoundRequest {
     int sound_id;
     int apply_group_volume;
     float volume;
-    mslLoadedBank* bank;
+    _mslBank* bank;
 };
 
 typedef struct SoundCallTable {
@@ -34,7 +35,7 @@ struct SoundBankCallback {
 };
 
 typedef struct SoundBankData {
-    mslLoadedBank* handle;
+    _mslBank* handle;
     int async_state;
     unsigned char active;
     char pad09[3];
@@ -88,10 +89,10 @@ enum { SOUND_BANK_COUNT = sizeof(sbank_data) / sizeof(sbank_data[0]) };
 static int snd_calculate_volume(struct SoundRequest* request);
 
 MslSoundHandle mslBankPlayVol(
-    mslLoadedBank* bank, int sound, int field_0c, int priority, float volume,
+    _mslBank* bank, int sound, int field_0c, int priority, float volume,
     int flags);
 MslSoundHandle mslBankPlayVolPanPitch(
-    mslLoadedBank* bank, int sound, int field_0c, int priority, float volume,
+    _mslBank* bank, int sound, int field_0c, int priority, float volume,
     float pan, float pitch,
     int field_18);
 int mslSoundIsValid(MslSoundHandle handle);
@@ -121,7 +122,7 @@ static int get_indirect_bank(unsigned int bank);
 static void unload_banks_not_on_list(int mode);
 static void load_banks_on_list_async(int mode);
 static void unload_slots_not_on_list(int slot_list);
-void mslBankUnLoad(mslLoadedBank* bank);
+void mslBankUnLoad(_mslBank* bank);
 float mslGetVol(_mslSystem* system);
 void mslSetVol(_mslSystem* system, float volume);
 _mslSystem* mslInit(struct MslInitParam* init, struct MslSystemInit* system_init);
@@ -310,7 +311,7 @@ static inline void update_tracked_sound(TrackedSound* sound,
 
 float p_track_sound(void) {
     SoundTrackerPdata* pdata;
-    CameraObj* camera;
+    MkObj* camera;
     RwFrame* camera_frame;
     TrackedSound* sound;
     MkPtr* node;
@@ -987,7 +988,7 @@ static int get_indirect_bank(unsigned int indirect_bank) {
 }
 
 static inline void sound_publish_bank_response(int bank, _mslAsyncResponse* response) {
-    mslLoadedBank* handle;
+    _mslBank* handle;
 
     handle = response->result;
     switch (response->status) {
@@ -1336,7 +1337,7 @@ MslSoundHandle snd_req(int sound_id) {
 static int snd_calculate_volume(struct SoundRequest* request) {
     int result = 0;
     int sound_id;
-    mslLoadedBank* bank;
+    _mslBank* bank;
     unsigned char subgroup_index;
     unsigned char setting_index;
     int bank_index;

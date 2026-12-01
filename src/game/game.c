@@ -1023,7 +1023,7 @@ void do_win_effect(void) {
             player_name = global_player_data[25].name;
         } else {
             player_name = global_player_data[victor->player_index].name;
-            sound_id = victor->slot.fighter->runtime_data->win_sound_id;
+            sound_id = victor->slot.pdata->runtime_data->win_sound_id;
         }
         format = get_string_by_id(0x10004);
         sprintf(message, format, player_name);

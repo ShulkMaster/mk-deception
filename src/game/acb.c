@@ -224,7 +224,7 @@ static void init_movelist(MovelistPdata* movelist_pdata) {
     MovelistStyleSlot* style;
     int style_slot;
     GameInfoPlyr* screen_wrapper;
-    FighterMirror* char_data;
+    PlyrPdata* char_data;
     MovelistRow* move_table;
     MovelistPdata* screen_pdata;
     MovelistRow* row;
@@ -246,10 +246,10 @@ static void init_movelist(MovelistPdata* movelist_pdata) {
     int row_special_arg;
 
     screen_wrapper = movelist_pdata->plyr;
-    char_data = screen_wrapper->slot.fighter;
+    char_data = screen_wrapper->slot.pdata;
     cmo = char_data->cmo;
-    movelist_pdata->style_idx = char_data->style_idx;
-    table_container = char_data->move_table_container;
+    movelist_pdata->style_idx = char_data->player_slot;
+    table_container = char_data->runtime_data;
     move_table = table_container->move_table;
     if (move_table != 0) {
         row_count = get_row_count_for_table_by_pointer(cmo, move_table);
@@ -291,10 +291,10 @@ static void init_movelist(MovelistPdata* movelist_pdata) {
         }
     }
     for (style_slot = 0; style_slot < 3; style_slot++) {
-        FighterStyleScreen* screen;
+        ScreenObj* screen;
         Pfx2dObj* pfx2d;
 
-        screen = MK_LIVE(char_data->style_objs[style_slot]->screen, char_data->style_objs[style_slot]->screen_inst);
+        screen = MK_LIVE(char_data->weapon_styles[style_slot]->style_sign, char_data->weapon_styles[style_slot]->style_sign_instance);
 
         if (screen != 0) {
             pfx2d = screen->pfx2d;
@@ -304,7 +304,7 @@ static void init_movelist(MovelistPdata* movelist_pdata) {
                 movelist_pdata->styles[style_slot].pfx_obj = pfx_obj;
                 movelist_pdata->styles[style_slot].pfx_inst = pfx_obj->instance;
                 mk_insert((MkHdr*)pfx_obj, &movelist_pdata->obj_list);
-                half_obj_w = char_data->style_objs[style_slot]->layout->width / 2;
+                half_obj_w = char_data->weapon_styles[style_slot]->definition->style_sign_width / 2;
                 half_screen_w = screen_width / 2;
                 pfx_obj->x = half_screen_w - half_obj_w;
                 pfx_obj->y = screen_height - 0x188;
