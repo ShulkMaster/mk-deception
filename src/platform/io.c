@@ -358,7 +358,7 @@ void log_switch(int player, int switch_index, int tick,
             p1_switch_log[p1_log_index].tick = tick;
             p1_switch_log[p1_log_index].label = label;
             p1_switch_log[p1_log_index].mapped_index = mapped_index;
-            if (g_game_info.plyr0.slot.fighter != 0)
+            if (g_game_info.plyr0.slot.pdata != 0)
                 p1_switch_log[p1_log_index].joy_state = joypad_state_5(g_game_info.plyr0.slot.pdata);
             else
                 p1_switch_log[p1_log_index].joy_state = 0;
@@ -384,7 +384,7 @@ void log_switch(int player, int switch_index, int tick,
             p2_switch_log[p2_log_index].tick = tick;
             p2_switch_log[p2_log_index].label = label;
             p2_switch_log[p2_log_index].mapped_index = mapped_index;
-            if (g_game_info.plyr1.slot.fighter != 0)
+            if (g_game_info.plyr1.slot.pdata != 0)
                 p2_switch_log[p2_log_index].joy_state = joypad_state_5(g_game_info.plyr1.slot.pdata);
             else
                 p2_switch_log[p2_log_index].joy_state = 0;

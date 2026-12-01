@@ -8,7 +8,7 @@
 int DBMap[101];
 
 extern "C" int mslWavePlay(
-    _mslSystem* system, mslRuntimeSound* sound,
+    _mslSystem* system, _mslSound* sound,
     mslRuntimeWave* wave, int play_state) {
     wave->sound = sound;
     if ((wave->flags & 2) != 0) {
@@ -133,7 +133,7 @@ extern "C" void mslWaveUnCopy(
 
 extern "C" mslRuntimeWave* mslWaveCopy(
     _mslSystem* system, mslRuntimeWave* source,
-    mslLoadedBank* bank, const char* name, int copy_flags) {
+    _mslBank* bank, const char* name, int copy_flags) {
     if (source == 0) {
         return 0;
     }
@@ -145,7 +145,7 @@ extern "C" mslRuntimeWave* mslWaveCopy(
 }
 
 extern "C" mslRuntimeWave* mslWaveLoad(
-    _mslSystem* system, mslLoadedBank* bank,
+    _mslSystem* system, _mslBank* bank,
     const char* name, u32 flags) {
     mslRuntimeWave* wave;
 

@@ -88,12 +88,12 @@ void end_first_pass_render(void) {
 
 
 void start_first_pass_render(void) {
-    CameraObj* camera_object = MK_HDR_LIVE(camera_item.node, camera_item.instance);
+    MkObj* camera_object = MK_HDR_LIVE(camera_item.node, camera_item.instance);
 
     if (camera_object != 0) {
-        camera_object->pos.x = 0.0f;
-        camera_object->pos.y = 0.0f;
-        camera_object->pos.z = -50.0f;
+        camera_object->pos.value.x = 0.0f;
+        camera_object->pos.value.y = 0.0f;
+        camera_object->pos.value.z = -50.0f;
         camera_object->ang.x = 0.0f;
         camera_object->ang.y = 0.0f;
         camera_object->ang.z = 0.0f;
@@ -460,13 +460,13 @@ void Render(void) {
                 render_konquest_shadows();
             }
             if (get_bgnd_flags() & 1) {
-                FighterMirror* fighter = g_game_info.plyr0.slot.fighter;
+                PlyrPdata* fighter = g_game_info.plyr0.slot.pdata;
                 if (fighter != 0 && g_game_info.plyr0.slot.mirror_a != 0 &&
                     g_game_info.plyr0.slot.mirror_b != 0) {
-                    MkObj* flag_obj = fighter->flag_obj;
+                    MkObj* flag_obj = fighter->shadowbox;
 
                     if (flag_obj != 0) {
-                        MkObj* shadow_obj = MK_HDR_LIVE(fighter->shadow_obj, fighter->shadow_obj_instance);
+                        MkObj* shadow_obj = MK_HDR_LIVE(fighter->tracked_obj, fighter->tracked_obj_instance);
 
                         if (shadow_obj == 0) {
                             plyr_turn_off_mirrorguy(&g_game_info.plyr0);
@@ -483,13 +483,13 @@ void Render(void) {
                         }
                     }
                 }
-                fighter = g_game_info.plyr1.slot.fighter;
+                fighter = g_game_info.plyr1.slot.pdata;
                 if (fighter != 0 && g_game_info.plyr1.slot.mirror_a != 0 &&
                     g_game_info.plyr1.slot.mirror_b != 0) {
-                    MkObj* flag_obj = fighter->flag_obj;
+                    MkObj* flag_obj = fighter->shadowbox;
 
                     if (flag_obj != 0) {
-                        MkObj* shadow_obj = MK_HDR_LIVE(fighter->shadow_obj, fighter->shadow_obj_instance);
+                        MkObj* shadow_obj = MK_HDR_LIVE(fighter->tracked_obj, fighter->tracked_obj_instance);
 
                         if (shadow_obj == 0) {
                             plyr_turn_off_mirrorguy(&g_game_info.plyr1);
@@ -656,7 +656,7 @@ int set_render_state(int state, int value) {
 
 
 void update_camera_facing_matrix(void) {
-    CameraObj* camera_object = MK_HDR_LIVE(camera_item.node, camera_item.instance);
+    MkObj* camera_object = MK_HDR_LIVE(camera_item.node, camera_item.instance);
 
     if (camera_object != 0) {
         Vec angles;

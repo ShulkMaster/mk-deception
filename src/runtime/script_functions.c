@@ -589,7 +589,7 @@ struct Gore2PebbleArgs {
     unsigned int object_id;
     int bone;
     MkObj* source;
-    FighterMirror* decal_owner;
+    PlyrPdata* decal_owner;
     Vec* velocity;
     const Vec* rotation;
     Vec* scale;
@@ -1227,7 +1227,7 @@ void obj_sobj_cam_frustum_test_into_transparent(
 void open_chest_and_give_item_to_player(
     KonquestPuiDefinition*, KonquestPuiDefinition*);
 MslSoundHandle pan_vol_pitch_snd_req( int sound_id, float pan, float volume, float pitch);
-void plyr_start_script_in_plyr_pdata_proc(FighterMirror* fighter, int proc_id, unsigned int function);
+void plyr_start_script_in_plyr_pdata_proc(PlyrPdata* fighter, int proc_id, unsigned int function);
 void plyr_weapon_grab(PlyrPdata* player, MkObj* item);
 void pui_set_color(
     unsigned int, unsigned char, unsigned char, unsigned char, unsigned char);
@@ -1338,7 +1338,7 @@ int single_frame_collision_check(
     float reaction_rate);
 void start_gore2_pebbles(
     unsigned int object_id, int bone, MkObj* source,
-    FighterMirror* decal_owner, Vec* velocity,
+    PlyrPdata* decal_owner, Vec* velocity,
     const Vec* rotation, Vec* scale,
     Vec* position_offset, float vertical_acceleration,
     float bounce_scale, int bounce_count);
@@ -1405,7 +1405,7 @@ static void _start_gusher(void) {
 
     args = (struct ScriptRawArgs*)current_args;
     ((struct ScriptRawResult*)active_cmdscript)->value.i = (int)start_gusher(
-        heart_beat, (FighterMirror*)args->slots[0].i,
+        heart_beat, (PlyrPdata*)args->slots[0].i,
         (MkObj*)args->slots[1].i, args->slots[2].i,
         (Vec*)args->slots[3].i,
         (Vec*)args->slots[4].i);

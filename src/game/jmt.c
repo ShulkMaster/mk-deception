@@ -1241,7 +1241,7 @@ MkHdr* mks_start_gusher(
         info = &g_game_info.plyr0;
     }
     gusher = (MkHdr*)start_gusher(
-        heart_beat, info->slot.fighter, info->slot.mirror_a, bone,
+        heart_beat, info->slot.pdata, info->slot.mirror_a, bone,
         &direction, &velocity);
     if (gusher != 0) {
         mk_insert(gusher, &gusher_list);

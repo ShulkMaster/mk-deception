@@ -3320,7 +3320,7 @@ void* limb_sever_find_limbset(void* obj, int id) {
 
 void limb_sever_reset_limbs(PlyrInfo* player) {
     struct LimbSet* limb_set;
-    FighterMirror* fighter;
+    PlyrPdata* fighter;
     MkObj* limb;
     MkSobj* sobj;
     MkBone* bone;
@@ -3331,7 +3331,7 @@ void limb_sever_reset_limbs(PlyrInfo* player) {
     int i;
 
     limb_set = 0;
-    fighter = player->slot.fighter;
+    fighter = player->slot.pdata;
     if (player->slot.mirror_a != 0) {
         sobj = (MkSobj*)first_mkhdr(&player->slot.mirror_a->sobj_list);
         if (sobj != 0) {
@@ -3346,12 +3346,12 @@ void limb_sever_reset_limbs(PlyrInfo* player) {
     }
 
     for (i = 0; i < 15; i++) {
-        hdr = MK_LIVE((MkHdr*)fighter->severed_limbs[i].object,
+        hdr = MK_LIVE((MkHdr*)fighter->severed_limbs[i].obj,
                       fighter->severed_limbs[i].instance);
         if (hdr != 0 && hdr->instance != 0) {
             hdr->typed_vtbl->destroy(hdr);
         }
-        fighter->severed_limbs[i].object = 0;
+        fighter->severed_limbs[i].obj = 0;
         fighter->severed_limbs[i].instance = 0;
         if (limb_set != 0) {
             limb_set->moved_bones &= ~(1U << i);

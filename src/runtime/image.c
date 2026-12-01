@@ -43,8 +43,6 @@ static inline float s32_to_float(int v) {
 
 #define mkmaterial_plugin(mat) \
     ((MkmaterialPluginData*)((char*)(mat) + MkmaterialLocalOffset))
-#define mkobj_clump_ext(clump) \
-    (*(ImageClumpExt**)((char*)(clump) + MkobjLocalOffset))
 
 static inline AniTextureControl* image_allocate_ani_texture_control(void) {
     AniTextureControl* atc;
@@ -122,7 +120,7 @@ AniTextureControl* append_texture_by_name_to_atomic_material_id(int slot, char* 
                                                                  int material_id,
                                                                  int flag) {
     RpClump* clump;
-    ImageClumpExt* clump_ext;
+    MkObj* owner;
     AniTextureControl* atc;
     RwTexture* tex;
     RwRaster* raster;
@@ -133,8 +131,8 @@ AniTextureControl* append_texture_by_name_to_atomic_material_id(int slot, char* 
     if (clump == 0) {
         return 0;
     }
-    clump_ext = mkobj_clump_ext(clump);
-    if (clump_ext == 0) {
+    owner = MK_CLUMP_PLUGIN(clump)->owner;
+    if (owner == 0) {
         return 0;
     }
     atc = image_allocate_ani_texture_control();
@@ -180,7 +178,7 @@ AniTextureControl* append_texture_by_name_to_atomic_material_id(int slot, char* 
     }
     atc->textures[0] = material_get_texture_pointer(atc->materials[0], flag);
     mk_insert((MkHdr*)atc, &ani_texture_control_list);
-    mk_insert((MkHdr*)atc, &clump_ext->atc_list);
+    mk_insert((MkHdr*)atc, &owner->child_list);
     return atc;
 }
 
@@ -209,15 +207,15 @@ static float fn_stub1(void) {
     return 1.0f;
 }
 
-AniTextureControl* attach_named_wiff_to_first_material(int slot, char* name, ImageMkSobj* mkobj) {
+AniTextureControl* attach_named_wiff_to_first_material(int slot, char* name, MkSobj* sobj) {
     AniTextureControl* atc;
-    ImageClumpExt* clump_ext;
+    MkObj* owner;
     AtcFlagBits* fbits;
     RpAtomic* atomic;
 
-    clump_ext = mkobj->clump_ext;
-    atomic = mkobj->atomic;
-    if (clump_ext == 0) {
+    owner = sobj->owner;
+    atomic = sobj->atomic;
+    if (owner == 0) {
         return 0;
     }
     atc = load_named_wiff_from_slot(slot, name);
@@ -239,7 +237,7 @@ AniTextureControl* attach_named_wiff_to_first_material(int slot, char* name, Ima
     }
     set_wiff_material_textures(atc);
     mk_insert((MkHdr*)atc, &ani_texture_control_list);
-    mk_insert((MkHdr*)atc, &clump_ext->atc_list);
+    mk_insert((MkHdr*)atc, &owner->child_list);
     return atc;
 }
 
@@ -267,7 +265,7 @@ static inline void set_atc_material_frame(AniTextureControl* atc) {
 AniTextureControl* attach_wiff_to_atomic_material(
     int slot, unsigned int art_oid, RpAtomic* atomic, char* tex_name) {
     AniTextureControl* atc;
-    ImageClumpExt* clump_ext;
+    MkObj* owner;
     AtcFlagBits* fbits;
     RpClump* clump;
 
@@ -275,8 +273,8 @@ AniTextureControl* attach_wiff_to_atomic_material(
     if (clump == 0) {
         return 0;
     }
-    clump_ext = mkobj_clump_ext(clump);
-    if (clump_ext == 0) {
+    owner = MK_CLUMP_PLUGIN(clump)->owner;
+    if (owner == 0) {
         return 0;
     }
     atc = get_wiff_atc_block(slot, art_oid);
@@ -299,7 +297,7 @@ AniTextureControl* attach_wiff_to_atomic_material(
     }
     set_atc_material_frame(atc);
     mk_insert((MkHdr*)atc, &ani_texture_control_list);
-    mk_insert((MkHdr*)atc, &clump_ext->atc_list);
+    mk_insert((MkHdr*)atc, &owner->child_list);
     return atc;
 }
 
@@ -316,13 +314,13 @@ AniTextureControl* attach_wiff_to_atomic_material(
 AniTextureControl* append_wiff_to_clump_material(int slot, unsigned int art_oid, RpClump* clump,
                                                  const char* tex_name) {
     AniTextureControl* atc;
-    ImageClumpExt* clump_ext;
+    MkObj* owner;
     int n;
     RpMaterial* mat;
     int i;
 
-    clump_ext = mkobj_clump_ext(clump);
-    if (clump_ext == 0) {
+    owner = MK_CLUMP_PLUGIN(clump)->owner;
+    if (owner == 0) {
         return 0;
     }
     atc = get_wiff_atc_block(slot, art_oid);
@@ -345,21 +343,21 @@ AniTextureControl* append_wiff_to_clump_material(int slot, unsigned int art_oid,
     IMAGE_SHIFT_WIFF_FRAMES(atc, i, 0)
     atc->textures[0] = mat->texture;
     mk_insert((MkHdr*)atc, &ani_texture_control_list);
-    mk_insert((MkHdr*)atc, &clump_ext->atc_list);
+    mk_insert((MkHdr*)atc, &owner->child_list);
     return atc;
 }
 
 AniTextureControl* append_wiff_to_clump_material_id(int slot, unsigned int art_oid, RpClump* clump,
                                                     unsigned short material_id) {
     AniTextureControl* atc;
-    ImageClumpExt* clump_ext;
+    MkObj* owner;
     int n;
     int i;
     RpMaterial* mat;
     RwTexture* alpha;
 
-    clump_ext = mkobj_clump_ext(clump);
-    if (clump_ext == 0) {
+    owner = MK_CLUMP_PLUGIN(clump)->owner;
+    if (owner == 0) {
         return 0;
     }
     atc = get_wiff_atc_block(slot, art_oid);
@@ -388,7 +386,7 @@ AniTextureControl* append_wiff_to_clump_material_id(int slot, unsigned int art_o
         atc->alpha_textures[0] = alpha;
     }
     mk_insert((MkHdr*)atc, &ani_texture_control_list);
-    mk_insert((MkHdr*)atc, &clump_ext->atc_list);
+    mk_insert((MkHdr*)atc, &owner->child_list);
     return atc;
 }
 
