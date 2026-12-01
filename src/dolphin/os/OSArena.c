@@ -1,7 +1,7 @@
 #include "dolphin/os_alloc.h"
 
 #define ROUND(address, alignment) \
-    (((unsigned long)(address) + (alignment)-1) & ~((alignment)-1))
+    (((uptr)(address) + (alignment)-1) & ~((alignment)-1))
 
 static void* __OSArenaHi;
 static void* __OSArenaLo = (void*)-1;
@@ -22,7 +22,7 @@ void OSSetArenaLo(void* newLo) {
     __OSArenaLo = newLo;
 }
 
-void* OSAllocFromArenaLo(unsigned long size, unsigned long align) {
+void* OSAllocFromArenaLo(u32 size, u32 align) {
     void* ptr;
     unsigned char* arenaLo;
 

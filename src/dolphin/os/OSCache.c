@@ -9,23 +9,23 @@ asm void DCEnable(void) {
     SEQ_DCEnable();
 }
 
-asm void DCInvalidateRange(void* addr, unsigned long nBytes) {
+asm void DCInvalidateRange(void* addr, u32 nBytes) {
     SEQ_DCInvalidateRange();
 }
 
-asm void DCFlushRange(void* addr, unsigned long nBytes) {
+asm void DCFlushRange(void* addr, u32 nBytes) {
     SEQ_DCFlushRange();
 }
 
-asm void DCStoreRange(void* addr, unsigned long nBytes) {
+asm void DCStoreRange(void* addr, u32 nBytes) {
     SEQ_DCStoreRange();
 }
 
-asm void DCFlushRangeNoSync(void* addr, unsigned long nBytes) {
+asm void DCFlushRangeNoSync(void* addr, u32 nBytes) {
     SEQ_DCFlushRangeNoSync();
 }
 
-asm void ICInvalidateRange(void* addr, unsigned long nBytes) {
+asm void ICInvalidateRange(void* addr, u32 nBytes) {
     SEQ_ICInvalidateRange();
 }
 
@@ -60,7 +60,7 @@ void L2GlobalInvalidate(void) {
 }
 
 void DMAErrorHandler(OSError error, OSContext* context, ...) {
-    unsigned long hid2 = PPCMfhid2();
+    u32 hid2 = PPCMfhid2();
 
     OSReport("Machine check received\n");
     OSReport("HID2 = 0x%x   SRR1 = 0x%x\n", hid2, context->srr1);
@@ -90,7 +90,7 @@ void DMAErrorHandler(OSError error, OSContext* context, ...) {
 }
 
 static inline void L2Init(void) {
-    unsigned long oldMSR = PPCMfmsr();
+    u32 oldMSR = PPCMfmsr();
 
     __sync();
     PPCMtmsr(0x30);

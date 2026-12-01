@@ -1,15 +1,15 @@
 #include "dolphin/exi.h"
 #include "dolphin/os.h"
 
-static signed long Chan;
-static unsigned long Dev;
-static unsigned long Enabled;
-static unsigned long BarnacleEnabled;
+static s32 Chan;
+static u32 Dev;
+static u32 Enabled;
+static u32 BarnacleEnabled;
 
-static int ProbeBarnacle(signed long chan, unsigned long dev,
-                         unsigned long* revision)
+static int ProbeBarnacle(s32 chan, u32 dev,
+                         u32* revision)
 {
-    unsigned long command;
+    u32 command;
     int error;
 
     if (chan != 2 && dev == 0 && !EXIAttach(chan, 0)) {
@@ -44,9 +44,9 @@ static int ProbeBarnacle(signed long chan, unsigned long dev,
     return 0;
 }
 
-void __OSEnableBarnacle(signed long chan, unsigned long dev)
+void __OSEnableBarnacle(s32 chan, u32 dev)
 {
-    unsigned long id;
+    u32 id;
 
     if (!EXIGetID(chan, dev, &id)) {
         return;
@@ -85,7 +85,7 @@ void __OSEnableBarnacle(signed long chan, unsigned long dev)
     }
 }
 
-int InitializeUART(unsigned long baudRate)
+int InitializeUART(u32 baudRate)
 {
     if (BarnacleEnabled == 0xA5FF005A) {
         return 0;
@@ -104,7 +104,7 @@ int InitializeUART(unsigned long baudRate)
 
 static int QueueLength(void)
 {
-    unsigned long command;
+    u32 command;
 
     if (!EXISelect(Chan, Dev, EXI_FREQ_8M)) {
         return -1;
@@ -119,10 +119,10 @@ static int QueueLength(void)
     return 16 - (command >> 24);
 }
 
-int WriteUARTN(void* buffer, unsigned long length)
+int WriteUARTN(void* buffer, u32 length)
 {
-    unsigned long command;
-    unsigned long transfer_length;
+    u32 command;
+    u32 transfer_length;
     int queue_length;
     char* pointer;
     int locked;
@@ -138,7 +138,7 @@ int WriteUARTN(void* buffer, unsigned long length)
     }
     pointer = buffer;
 
-    while ((unsigned long)(pointer - (char*)buffer) < length) {
+    while ((u32)(pointer - (char*)buffer) < length) {
         if (*(signed char*)pointer == '\n') {
             *pointer = '\r';
         }

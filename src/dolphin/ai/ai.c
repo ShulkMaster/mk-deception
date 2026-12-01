@@ -3,7 +3,7 @@
 #include "runtime/asm_sequences.inc"
 
 volatile unsigned short DSP_REGS[] : 0xCC005000;
-volatile unsigned long AI_REGS[8] : 0xCC006C00;
+volatile u32 AI_REGS[8] : 0xCC006C00;
 #define AI_STREAM_STOP 0
 #define AI_STREAM_START 1
 #define AI_SAMPLERATE_32KHZ 0
@@ -12,7 +12,7 @@ volatile unsigned long AI_REGS[8] : 0xCC006C00;
     (((reg) >> (shift)) & ((1UL << (size)) - 1))
 #define SET_REG_FIELD(reg, size, shift, value) \
     ((reg) = ((reg) & ~(((1UL << (size)) - 1) << (shift))) | \
-             ((unsigned long)(value) << (shift)))
+             ((u32)(value) << (shift)))
 
 const char* __AIVersion =
     "<< Dolphin SDK - AI\trelease build: Apr  5 2004 04:15:02 (0x2301) >>";
@@ -29,7 +29,7 @@ static OSTime min_wait;
 static OSTime max_wait;
 static OSTime buffer;
 
-static void __AI_set_stream_sample_rate(unsigned long rate);
+static void __AI_set_stream_sample_rate(u32 rate);
 static void __AIDHandler(__OSInterrupt interrupt, OSContext* context);
 static void __AISHandler(__OSInterrupt interrupt, OSContext* context);
 static void __AICallbackStackSwitch(AIDCallback callback);
@@ -47,7 +47,7 @@ AIDCallback AIRegisterDMACallback(AIDCallback callback)
     return old_callback;
 }
 
-void AIInitDMA(unsigned long start_address, unsigned long length)
+void AIInitDMA(u32 start_address, u32 length)
 {
     int old;
 
@@ -66,7 +66,7 @@ void AIStartDMA(void)
     DSP_REGS[27] = DSP_REGS[27] | 0x8000;
 }
 
-void AISetStreamPlayState(unsigned long state)
+void AISetStreamPlayState(u32 state)
 {
     int old;
     unsigned char vol_left;
@@ -91,16 +91,16 @@ void AISetStreamPlayState(unsigned long state)
     }
 }
 
-unsigned long AIGetStreamPlayState(void)
+u32 AIGetStreamPlayState(void)
 {
     return AI_REGS[0] & 1;
 }
 
-void AISetDSPSampleRate(unsigned long rate)
+void AISetDSPSampleRate(u32 rate)
 {
     int old;
-    unsigned long play_state;
-    unsigned long stream_rate;
+    u32 play_state;
+    u32 stream_rate;
     unsigned char vol_left;
     unsigned char vol_right;
 
@@ -126,18 +126,18 @@ void AISetDSPSampleRate(unsigned long rate)
     }
 }
 
-unsigned long AIGetDSPSampleRate(void)
+u32 AIGetDSPSampleRate(void)
 {
     return GET_REG_FIELD(AI_REGS[0], 1, 6) ^ 1;
 }
 
-static void __AI_set_stream_sample_rate(unsigned long rate)
+static void __AI_set_stream_sample_rate(u32 rate)
 {
     int old;
-    unsigned long play_state;
+    u32 play_state;
     unsigned char vol_left;
     unsigned char vol_right;
-    unsigned long dsp_state;
+    u32 dsp_state;
 
     if (rate != AIGetStreamSampleRate()) {
         play_state = AIGetStreamPlayState();
@@ -159,7 +159,7 @@ static void __AI_set_stream_sample_rate(unsigned long rate)
     }
 }
 
-unsigned long AIGetStreamSampleRate(void)
+u32 AIGetStreamSampleRate(void)
 {
     return GET_REG_FIELD(AI_REGS[0], 1, 1);
 }
@@ -259,10 +259,10 @@ static void __AI_SRC_INIT(void)
     OSTime difference = 0;
     OSTime t1 = 0;
     OSTime temp;
-    unsigned long sample_32khz;
-    unsigned long sample_48khz;
-    unsigned long done = 0;
-    unsigned long walking = 0;
+    u32 sample_32khz;
+    u32 sample_48khz;
+    u32 done = 0;
+    u32 walking = 0;
 
     walking = 0;
     temp = 0;

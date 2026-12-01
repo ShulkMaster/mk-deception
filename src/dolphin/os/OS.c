@@ -11,9 +11,9 @@
 #include "dolphin/pad.h"
 
 extern void EnableMetroTRKInterrupts(void);
-extern unsigned long __DVDLongFileNameFlag;
+extern u32 __DVDLongFileNameFlag;
 unsigned short __OSDeviceCode : 0x800030E6;
-volatile unsigned long __DIRegs[] : 0xCC006000;
+volatile u32 __DIRegs[] : 0xCC006000;
 extern unsigned char __ArenaLo[], __ArenaHi[];
 extern char _stack_addr[];
 
@@ -26,8 +26,8 @@ static DVDDriveInfo DriveInfo __attribute__((aligned(32)));
 static DVDCommandBlock DriveBlock;
 OSExecParams __OSRebootParams;
 static OSBootInfo* BootInfo;
-static unsigned long* BI2DebugFlag;
-static unsigned long BI2DebugFlagHolder;
+static u32* BI2DebugFlag;
+static u32 BI2DebugFlagHolder;
 __declspec(weak) int __OSIsGcam = 0;
 static double ZeroF;
 static float ZeroPS[2];
@@ -39,7 +39,7 @@ int __OSInIPL;
 /* Architectural register initialization is not expressible in portable C. */
 asm void __OSFPRInit(void) { SEQ___OSFPRInit(); }
 
-unsigned long OSGetConsoleType(void)
+u32 OSGetConsoleType(void)
 {
     if (BootInfo == 0 || BootInfo->console_type == 0) return OS_CONSOLE_ARTHUR;
     return BootInfo->console_type;
@@ -52,34 +52,34 @@ static void ClearArena(void)
 {
     if (!((OSGetResetCode() & 0x80000000) ? 1 : 0)) {
         memset(OSGetArenaLo(), 0,
-               (unsigned long)OSGetArenaHi() - (unsigned long)OSGetArenaLo());
+               (uptr)OSGetArenaHi() - (uptr)OSGetArenaLo());
         return;
     }
 
-    if ((unsigned long)__OSRebootParams.region_start == 0) {
+    if ((uptr)__OSRebootParams.region_start == 0) {
         memset(OSGetArenaLo(), 0,
-               (unsigned long)OSGetArenaHi() - (unsigned long)OSGetArenaLo());
+               (uptr)OSGetArenaHi() - (uptr)OSGetArenaLo());
         return;
     }
 
-    if ((unsigned long)OSGetArenaLo() < (unsigned long)__OSRebootParams.region_start) {
-        if ((unsigned long)OSGetArenaHi() <= (unsigned long)__OSRebootParams.region_start) {
+    if ((uptr)OSGetArenaLo() < (uptr)__OSRebootParams.region_start) {
+        if ((uptr)OSGetArenaHi() <= (uptr)__OSRebootParams.region_start) {
             memset(OSGetArenaLo(), 0,
-                   (unsigned long)OSGetArenaHi() - (unsigned long)OSGetArenaLo());
+                   (uptr)OSGetArenaHi() - (uptr)OSGetArenaLo());
             return;
         }
 
         memset(OSGetArenaLo(), 0,
-               (unsigned long)__OSRebootParams.region_start - (unsigned long)OSGetArenaLo());
+               (uptr)__OSRebootParams.region_start - (uptr)OSGetArenaLo());
 
-        if ((unsigned long)OSGetArenaHi() > (unsigned long)__OSRebootParams.region_end) {
+        if ((uptr)OSGetArenaHi() > (uptr)__OSRebootParams.region_end) {
             memset(__OSRebootParams.region_end, 0,
-                   (unsigned long)OSGetArenaHi() - (unsigned long)__OSRebootParams.region_end);
+                   (uptr)OSGetArenaHi() - (uptr)__OSRebootParams.region_end);
         }
     }
 }
 
-static void InquiryCallback(long result, DVDCommandBlock* block)
+static void InquiryCallback(s32 result, DVDCommandBlock* block)
 {
     switch (block->state) {
     case 0:
@@ -98,7 +98,7 @@ static inline void DisableWriteGatherPipe(void)
 
 void OSInit(void)
 {
-    unsigned long console_type;
+    u32 console_type;
     void* bi2;
 
     if (AreWeInitialized == 0) {
@@ -123,8 +123,8 @@ void OSInit(void)
 
         bi2 = *(void**)0x800000F4;
         if (bi2) {
-            BI2DebugFlag = (unsigned long*)((char*)bi2 + 0xC);
-            __PADSpec = ((unsigned long*)bi2)[9];
+            BI2DebugFlag = (u32*)((char*)bi2 + 0xC);
+            __PADSpec = ((u32*)bi2)[9];
             *(volatile unsigned char*)0x800030E8 = *BI2DebugFlag;
             *(volatile unsigned char*)0x800030E9 = __PADSpec;
         } else if (BootInfo->arena_hi) {
@@ -221,7 +221,7 @@ void OSInit(void)
     }
 }
 
-static unsigned long __OSExceptionLocations[OS_EXCEPTION_COUNT] = {
+static u32 __OSExceptionLocations[OS_EXCEPTION_COUNT] = {
     0x100, 0x200, 0x300, 0x400, 0x500, 0x600, 0x700, 0x800,
     0x900, 0xC00, 0xD00, 0xF00, 0x1300, 0x1400, 0x1700
 };
@@ -237,18 +237,18 @@ void __OSDBJUMPEND(void);
 
 static void OSExceptionInit(void)
 {
-    unsigned long* location;
-    unsigned long jump_size;
+    u32* location;
+    u32 jump_size;
     __OSException exception;
-    unsigned long* opcode = (unsigned long*)__OSEVSetNumber;
-    unsigned long old_opcode = *opcode;
+    u32* opcode = (u32*)__OSEVSetNumber;
+    u32 old_opcode = *opcode;
     unsigned char* handler = (unsigned char*)__OSEVStart;
-    unsigned long handler_size =
+    u32 handler_size =
         (unsigned char*)__OSEVEnd - (unsigned char*)__OSEVStart;
     void* destination = (void*)0x80000060;
 
-    if (*(unsigned long*)destination == 0) {
-        unsigned long size;
+    if (*(u32*)destination == 0) {
+        u32 size;
 
         DBPrintf("Installing OSDBIntegrator\n");
         size = (unsigned char*)__OSDBJUMPSTART -
@@ -262,7 +262,7 @@ static void OSExceptionInit(void)
     jump_size = (unsigned char*)__OSDBJUMPEND -
                 (unsigned char*)__OSDBJUMPSTART;
     for (exception = 0; exception < OS_EXCEPTION_COUNT; location++, exception++) {
-        unsigned long offset;
+        u32 offset;
         if (BI2DebugFlag && *BI2DebugFlag >= 2 &&
             __DBIsExceptionMarked(exception)) {
             DBPrintf(">>> OSINIT: exception %d commandeered by TRK\n", exception);
@@ -273,7 +273,7 @@ static void OSExceptionInit(void)
             DBPrintf(">>> OSINIT: exception %d vectored to debugger\n", exception);
             memcpy((void*)__DBVECTOR, (void*)__OSDBJUMPSTART, jump_size);
         } else {
-            unsigned long* db_vector = (unsigned long*)__DBVECTOR;
+            u32* db_vector = (u32*)__DBVECTOR;
             for (offset = 0; offset < jump_size; offset += sizeof(*db_vector)) {
                 *db_vector++ = NOP_INSTRUCTION;
             }
@@ -327,5 +327,5 @@ asm void __OSPSInit(void)
     SEQ___OSPSInit();
 }
 
-unsigned long __OSGetDIConfig(void) { return __DIRegs[9] & 0xFF; }
+u32 __OSGetDIConfig(void) { return __DIRegs[9] & 0xFF; }
 void OSRegisterVersion(const char* version) { OSReport("%s\n", version); }

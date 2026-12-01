@@ -7,19 +7,19 @@ volatile OSContext* __OSFPUContext : 0x800000D8;
 
 #define OS_CURRENT_CONTEXT __OSCurrentContext
 #define OS_FPU_CONTEXT __OSFPUContext
-#define OS_CURRENT_CONTEXT_PHYSICAL (*(volatile unsigned long*)0x800000C0)
+#define OS_CURRENT_CONTEXT_PHYSICAL (*(volatile u32*)0x800000C0)
 #define OS_CONTEXT_STATE_FPSAVED 1u
 #define OS_CONTEXT_STATE_EXCEPTION 2
 
 extern char _SDA2_BASE_[];
 extern char _SDA_BASE_[];
 
-static asm void __OSLoadFPUContext(unsigned long exception, OSContext* context)
+static asm void __OSLoadFPUContext(u32 exception, OSContext* context)
 {
     SEQ___OSLoadFPUContext();
 }
 
-static asm void __OSSaveFPUContext(unsigned long exception, unsigned long unused,
+static asm void __OSSaveFPUContext(u32 exception, u32 unused,
                                    OSContext* context)
 {
     SEQ___OSSaveFPUContext();
@@ -40,7 +40,7 @@ OSContext* OSGetCurrentContext(void)
     return (OSContext*)OS_CURRENT_CONTEXT;
 }
 
-asm unsigned long OSSaveContext(OSContext* context)
+asm u32 OSSaveContext(OSContext* context)
 {
     SEQ_OSSaveContext();
 }
@@ -64,16 +64,16 @@ void OSClearContext(OSContext* context)
     }
 }
 
-asm void OSInitContext(OSContext* context, unsigned long program_counter,
-                       unsigned long stack_pointer)
+asm void OSInitContext(OSContext* context, u32 program_counter,
+                       u32 stack_pointer)
 {
     SEQ_OSInitContext();
 }
 
 void OSDumpContext(OSContext* context)
 {
-    unsigned long index;
-    unsigned long* frame;
+    u32 index;
+    u32* frame;
 
     OSReport("------------------------- Context 0x%08x -------------------------\n",
              context);
@@ -103,14 +103,14 @@ void OSDumpContext(OSContext* context)
         OSReport("\n\nFPRs----------\n");
         for (index = 0; index < 32; index += 2) {
             OSReport("fr%d \t= %d \t fr%d \t= %d\n", index,
-                     (unsigned long)context->fpr[index], index + 1,
-                     (unsigned long)context->fpr[index + 1]);
+                     (u32)context->fpr[index], index + 1,
+                     (u32)context->fpr[index + 1]);
         }
         OSReport("\n\nPSFs----------\n");
         for (index = 0; index < 32; index += 2) {
             OSReport("ps%d \t= 0x%x \t ps%d \t= 0x%x\n", index,
-                     (unsigned long)context->psf[index], index + 1,
-                     (unsigned long)context->psf[index + 1]);
+                     (u32)context->psf[index], index + 1,
+                     (u32)context->psf[index + 1]);
         }
         OSClearContext(&temporary_context);
         OSSetCurrentContext(current_context);
@@ -118,9 +118,9 @@ void OSDumpContext(OSContext* context)
     }
 
     OSReport("\nAddress:      Back Chain    LR Save\n");
-    for (index = 0, frame = (unsigned long*)context->gpr[1];
-         frame && (unsigned long)frame != 0xFFFFFFFF && index++ < 16;
-         frame = (unsigned long*)frame[0]) {
+    for (index = 0, frame = (u32*)context->gpr[1];
+         frame && (uptr)frame != 0xFFFFFFFF && index++ < 16;
+         frame = (u32*)frame[0]) {
         OSReport("0x%08x:   0x%08x    0x%08x\n", frame, frame[0], frame[1]);
     }
 }

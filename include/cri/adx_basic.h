@@ -4,19 +4,19 @@
 #include "cri/adx_xpnd.h"
 typedef struct AdxDecodeParams {
     const unsigned short* input;
-    long input_blocks;
-    long channel_count;
-    long block_size;
-    long samples_per_block;
+    s32 input_blocks;
+    s32 channel_count;
+    s32 block_size;
+    s32 samples_per_block;
     short* pcm_buffer;
-    long pcm_size;
-    long pcm_distance;
-    long write_position;
-    long room;
-    long loop_samples;
+    s32 pcm_size;
+    s32 pcm_distance;
+    s32 write_position;
+    s32 room;
+    s32 loop_samples;
 } AdxDecodeParams;
-typedef short* (*AdxGetWriteInfo)(void*, long*, long*, long*);
-typedef void (*AdxAddWriteInfo)(void*, long, long);
+typedef short* (*AdxGetWriteInfo)(void*, s32*, s32*, s32*);
+typedef void (*AdxAddWriteInfo)(void*, s32, s32);
 typedef struct AdxBasicDecoder {
     short used;
     short header_decoded;
@@ -39,18 +39,18 @@ typedef struct AdxBasicDecoder {
     int loop_end_offset;
     int max_channels;
     short* pcm_buffer;
-    long pcm_size;
-    long pcm_distance;
+    s32 pcm_size;
+    s32 pcm_distance;
     AdxDecodeParams decode;
     int field_74;
     AdxGetWriteInfo get_write_info;
     void* get_write_object;
     AdxAddWriteInfo add_write_info;
     void* add_write_object;
-    long total_decoded_samples;
-    long current_write_position;
-    long decoded_samples;
-    long decoded_data_length;
+    s32 total_decoded_samples;
+    s32 current_write_position;
+    s32 decoded_samples;
+    s32 decoded_data_length;
     short format_type;
     short raw_format_type;
     short codec_type;

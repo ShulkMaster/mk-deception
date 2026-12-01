@@ -29,7 +29,7 @@ static BOOL DBGRead(u32 count, u32* buffer, s32 size);
 static BOOL DBGWrite(u32 count, const void* buffer, s32 size);
 static BOOL DBGReadStatus(u32* value);
 static void DBGHandler(__OSInterrupt interrupt, OSContext* context);
-static void MWCallback(signed long channel, OSContext* context);
+static void MWCallback(s32 channel, OSContext* context);
 
 inline void DBGEXIInit(void)
 {
@@ -201,7 +201,7 @@ static void DBGHandler(__OSInterrupt interrupt, OSContext* context)
     }
 }
 
-static void MWCallback(signed long channel, OSContext* context)
+static void MWCallback(s32 channel, OSContext* context)
 {
     EXIInputFlag = 1;
     if (MTRCallback != 0) {
