@@ -403,8 +403,7 @@ static RwObject* rwobject_set_true_clip_flag(RwObject* object, int flag) {
         plugin = MK_ATOMIC_PLUGIN(object);
         sobj = plugin->sobj;
         if (sobj != 0) {
-            sobj->flags09 =
-                (sobj->flags09 & ~4) | ((flag & 1) << 2);
+            sobj->flags09_bits.bit2 = flag;
         }
     }
     return object;

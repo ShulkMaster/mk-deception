@@ -19,7 +19,7 @@ typedef struct SEPoly_t {
     unsigned int typeTag;        /* +0x00 -- 'POLY' */
     int reserved04;              /* +0x04 */
     ScreenPoly* liveObject;      /* +0x08 -- after instancing */
-    unsigned int flags;          /* +0x0C -- bit0 selects linear filtering */
+    unsigned int flags;          /* +0x0C -- bit1 selects linear filtering */
     SEPolyPosition positions[4]; /* +0x10 */
     unsigned char colors[4][4];  /* +0x40 */
     float uvs[4][2];             /* +0x50 */
@@ -33,11 +33,6 @@ typedef struct ScreenPolyVert {
     float v; /* +0x0C */
     unsigned char rgba[4]; /* +0x10 */
 } ScreenPolyVert; /* 0x14 */
-
-/* These are byte masks, independent of compiler bitfield allocation order. */
-enum {
-    SCREEN_POLY_LINEAR = 0x40
-};
 
 typedef struct ScreenPolyFilterBits {
     unsigned char hidden : 1; /* bit7 */
@@ -73,10 +68,9 @@ public:
     RwTexture* colorTex; /* +0x70 */
     RwTexture* alphaTex; /* +0x74 */
     union {
-        unsigned char filterFlags;
+        unsigned int filterWord;
         ScreenPolyFilterBits filterBits;
     };
-    unsigned char pad79[3];
 }; /* 0x7C */
 
 /* Retail vert index remap used by CreatePoly. */

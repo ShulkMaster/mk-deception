@@ -155,7 +155,7 @@ PfxEmitterInstruction* add_emitter_insn(PfxVmEmitter* emitter,
     PfxEmitterInstruction* instruction;
     int index;
 
-    if (emitter->flags.bits.emission_enabled != 0) {
+    if (emitter->flags.emission_enabled != 0) {
         return 0;
     }
     if (opcode != 12) {
@@ -359,7 +359,7 @@ void __pfxvm_execute_spawn(PfxVm* pfx, PfxVmEmitter* emitter)
     PfxVec3 transformed;
 
     pfx->field_0x1E0 = 0;
-    if (emitter->flags.bits.emission_enabled == 0) {
+    if (emitter->flags.emission_enabled == 0) {
         return;
     }
     instruction = emitter->instructions;

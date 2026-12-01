@@ -95,7 +95,7 @@ static void check_for_deterministic_spawn(PfxVm* pfx)
     PfxVmEmitter* emitter = pfx_get_emitter(pfx, 0);
     int i;
 
-    emitter->flags.bits.flag_0x20 = 0;
+    emitter->flags.flag_0x20 = 0;
     for (i = 0; i < emitter->instruction_count; i++) {
         PfxEmitterInstruction* instruction = &emitter->instructions[i];
 
@@ -104,7 +104,7 @@ static void check_for_deterministic_spawn(PfxVm* pfx)
             return;
         }
     }
-    emitter->flags.bits.flag_0x20 = 1;
+    emitter->flags.flag_0x20 = 1;
 }
 
 void pfxvm_compile(PfxVm* pfx)

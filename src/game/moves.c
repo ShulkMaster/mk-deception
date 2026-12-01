@@ -1141,7 +1141,7 @@ float big_boss_end_of_round(void) {
             set_ani_speed(1.0f);
             blend_to_fstance(0.05f);
         }
-        if (do_i_have_life_left() == 0 && (g_game_info.flags & 1) != 0) {
+        if (do_i_have_life_left() == 0 && g_game_info.flag_bits.field_bit0 != 0) {
             moves_jump(j_stay_down_dead);
             return 0.0f;
         }
@@ -2941,8 +2941,7 @@ void smoke_victory_entrance(void) {
 }
 
 int noobsmoke_fire_projectile_request(void) {
-    unsigned char flags = plyr_pdata->state_flags.raw;
-    int requested = flags & 1;
+    int requested = plyr_pdata->state_flags.bits.projectile_request;
 
     plyr_pdata->state_flags.bits.projectile_request = 0;
     return requested;

@@ -74,15 +74,12 @@ typedef struct PfxTextureFrame {
     float v;
 } PfxTextureFrame;
 
-typedef union PfxEmitterFlags {
-    unsigned char value;
-    struct {
-        unsigned char cycle_paused : 1;
-        unsigned char emission_enabled : 1;
-        unsigned char flag_0x20 : 1;
-        unsigned char constant_rate : 1;
-        unsigned char flags_0x0F : 4;
-    } bits;
+typedef struct PfxEmitterFlags {
+    unsigned char cycle_paused : 1;
+    unsigned char emission_enabled : 1;
+    unsigned char flag_0x20 : 1;
+    unsigned char constant_rate : 1;
+    unsigned char flags_0x0F : 4;
 } PfxEmitterFlags;
 
 typedef union PfxSpawnArguments {

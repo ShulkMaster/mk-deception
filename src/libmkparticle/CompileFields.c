@@ -47,5 +47,5 @@ void _pfx_emitter_compile(PfxVmEmitter* emitter,
         }
         }
     }
-    emitter->flags.bits.emission_enabled = 1;
+    emitter->flags.emission_enabled = 1;
 }

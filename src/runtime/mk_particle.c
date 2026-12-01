@@ -755,7 +755,7 @@ void render_pfx(MkPfx* pfx) {
         }
     }
 
-    if (((pfx->flags >> 4) & 1) == 0) {
+    if (pfx->flag_bits.visible == 0) {
         return;
     }
 
@@ -767,7 +767,7 @@ void render_pfx(MkPfx* pfx) {
 
     zero = kZero;
     one = kOne;
-    if (((pfx->flags80 >> 5) & 1) != 0) {
+    if (pfx->f80.camera_facing != 0) {
         inv = inverse_camera_matrix;
         pfx->matrix[0] = inv[0];
         pfx->matrix[1] = inv[1];
@@ -817,7 +817,7 @@ void render_pfx_clone(PfxClone* clone) {
     mat[2][3] = zero;
     mat[3][3] = one;
 
-    if (((pfx->flags80 >> 5) & 1) != 0) {
+    if (pfx->f80.camera_facing != 0) {
         inv = inverse_camera_matrix;
         pfx->matrix[0] = inv[0];
         pfx->matrix[1] = inv[1];

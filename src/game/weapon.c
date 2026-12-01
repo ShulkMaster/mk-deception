@@ -668,13 +668,13 @@ static int plyr_obj_item_grab(PlyrPdata* player,
         matcher->mirrored_parent_translation.z = child_offset->z;
         matcher->mirrored_parent_translation.x *= -1.0f;
         if (insert_at_head) {
-            matcher->flags_08.bits.inactive = 0;
-            matcher->flags_08.bits.preserve_bone_matrix = 1;
-            matcher->flags_08.bits.copy_parent_angles = 1;
-            matcher->flags_08.bits.blend_child_transform = 1;
-            matcher->flags_09.bits.copy_child_flip = 1;
+            matcher->flags_08.inactive = 0;
+            matcher->flags_08.preserve_bone_matrix = 1;
+            matcher->flags_08.copy_parent_angles = 1;
+            matcher->flags_08.blend_child_transform = 1;
+            matcher->flags_09.copy_child_flip = 1;
         } else {
-            matcher->flags_08.bits.copy_bone_matrix = 1;
+            matcher->flags_08.copy_bone_matrix = 1;
         }
 
         if (secondary_latch != 0) {
