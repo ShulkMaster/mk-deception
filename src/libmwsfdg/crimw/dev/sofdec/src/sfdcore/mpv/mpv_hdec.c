@@ -104,7 +104,7 @@ static void mpvhdec_DecSlice(MPVContext* context, SJ* stream)
 
     stream->interface->get_chunk(
         stream, 1, 0x7FFFFFFF, &context->header_chunk);
-    words = (const u32*)((unsigned long)context->header_chunk.data & ~3UL);
+    words = (const u32*)((uptr)context->header_chunk.data & ~3UL);
     bit_offset = (context->header_chunk.data - (const u8*)words) * 8;
     second_word = words[1];
     first_bits = words[0];
@@ -371,8 +371,8 @@ static inline void mpvhdec_ConsumeDelim(MPVContext* context, SJ* stream)
 
     stream->interface->get_chunk(
         stream, 1, 0x7FFFFFFF, &context->header_chunk);
-    bit_offset = ((unsigned long)context->header_chunk.data -
-                  (unsigned long)(aligned = (u32*)((unsigned long)context->header_chunk.data & ~3UL))) * 8;
+    bit_offset = ((uptr)context->header_chunk.data -
+                  (uptr)(aligned = (u32*)((uptr)context->header_chunk.data & ~3UL))) * 8;
     consumed = ((u8*)(aligned + 1) + ((bit_offset + 7) >> 3)) -
                context->header_chunk.data;
     SJ_SplitChunk(&context->header_chunk, consumed,
@@ -433,12 +433,12 @@ static int mpvhdec_DecSeqUdsc(MPVContext* context, const u8* data, int length)
     return result;
 }
 
-static int mpvhdec_AnalyUd(MPVContext* context, const u8* data, long length)
+static int mpvhdec_AnalyUd(MPVContext* context, const u8* data, s32 length)
 {
     int delimiter_result;
     int sequence_result;
     int index;
-    long copy_size;
+    s32 copy_size;
     SJ* user_sj;
     SJCK first;
     SJCK second;
@@ -505,8 +505,8 @@ static inline void mpvhdec_ConsumeUserData(MPVContext* context, SJ* stream)
 
     stream->interface->get_chunk(
         stream, 1, 0x7FFFFFFF, &context->header_chunk);
-    bit_offset = ((unsigned long)context->header_chunk.data -
-                  (unsigned long)(aligned = (u32*)((unsigned long)context->header_chunk.data & ~3UL))) * 8;
+    bit_offset = ((uptr)context->header_chunk.data -
+                  (uptr)(aligned = (u32*)((uptr)context->header_chunk.data & ~3UL))) * 8;
     mpvhdec_AnalyUd(
         context, context->header_chunk.data, context->header_chunk.len);
     consumed = ((u8*)(aligned + 1) + ((bit_offset + 7) >> 3)) -
@@ -544,7 +544,7 @@ static int mpvhdec_DecPscSj(MPVContext* context, SJ* stream)
     stream->interface->get_chunk(
         stream, 1, 0x7FFFFFFF, &context->header_chunk);
 
-    words = (const u32*)((unsigned long)context->header_chunk.data & ~3UL);
+    words = (const u32*)((uptr)context->header_chunk.data & ~3UL);
     bit_offset = (context->header_chunk.data - (const u8*)words) * 8;
     next_bits = words[1];
     if (bit_offset != 0) {
@@ -641,7 +641,7 @@ static int mpvhdec_DecGscSj(MPVContext* context, SJ* stream)
     stream->interface->get_chunk(
         stream, 1, 0x7FFFFFFF, &context->header_chunk);
 
-    words = (const u32*)((unsigned long)context->header_chunk.data & ~3UL);
+    words = (const u32*)((uptr)context->header_chunk.data & ~3UL);
     bit_offset = (context->header_chunk.data - (const u8*)words) * 8;
     bits = mpvhdec_AlignSequenceWindow(words[1], bit_offset);
     next_bits = words[2];
@@ -717,7 +717,7 @@ static int mpvhdec_DecShcSj(MPVContext* context, SJ* stream)
     stream->interface->get_chunk(
         stream, 1, 0x7FFFFFFF, &context->header_chunk);
 
-    words = (const u32*)((unsigned long)context->header_chunk.data & ~3UL);
+    words = (const u32*)((uptr)context->header_chunk.data & ~3UL);
     bit_offset = (context->header_chunk.data - (const u8*)words) * 8;
     bits = mpvhdec_AlignSequenceWindow(words[1], bit_offset);
     next_bits = words[2];

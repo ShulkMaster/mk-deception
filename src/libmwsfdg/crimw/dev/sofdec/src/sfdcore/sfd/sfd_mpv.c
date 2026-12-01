@@ -235,8 +235,8 @@ static inline const unsigned char* sfmpv_SearchTransferDelimiter(
 {
     unsigned char boundary[8];
     const unsigned char* delimiter;
-    long tail;
-    long head;
+    s32 tail;
+    s32 head;
     int i;
     int found_code;
 
@@ -297,8 +297,8 @@ static inline const unsigned char* sfmpv_BsearchTransferDelimiter(
 
     if (transfer->chunks[1].len != 0) {
         unsigned char boundary[8];
-        long tail;
-        long head;
+        s32 tail;
+        s32 head;
         int i;
 
         delimiter = MPV_BsearchDelim(
@@ -851,13 +851,13 @@ void SFD_SetMpvParaTbl(SfdMpvParameters* parameters,
     sfmpv_para.reference_buffer = 0;
     sfmpv_para.frame_buffer = 0;
     sfmpv_rfb_adr_tbl[0] =
-        (void*)(((unsigned long)reference_buffers[0] + 31) & ~31UL);
+        (void*)(((uptr)reference_buffers[0] + 31) & ~31UL);
     sfmpv_rfb_adr_tbl[1] =
-        (void*)(((unsigned long)reference_buffers[1] + 31) & ~31UL);
+        (void*)(((uptr)reference_buffers[1] + 31) & ~31UL);
     for (i = 0; i < 16; i++) {
         if (i < parameters->frame_count) {
             sfmpv_ta_adr_tbl[i] =
-                (void*)(((unsigned long)frame_buffers[i] + 31) & ~31UL);
+                (void*)(((uptr)frame_buffers[i] + 31) & ~31UL);
         } else {
             sfmpv_ta_adr_tbl[i] = 0;
         }
@@ -1168,11 +1168,11 @@ static int sfmpv_NeedSafeDlmRefresh(SfdBufferTransfer* transfer,
     if (delimiter == transfer->chunks[0].data) {
         return 1;
     }
-    if ((unsigned long)delimiter >= (unsigned long)transfer->chunks[0].data &&
-        (unsigned long)delimiter <
-            (unsigned long)transfer->chunks[0].data + transfer->chunks[0].len) {
-        int overflow = (unsigned long)delimiter + 4 -
-                       ((unsigned long)transfer->chunks[0].data +
+    if ((uptr)delimiter >= (uptr)transfer->chunks[0].data &&
+        (uptr)delimiter <
+            (uptr)transfer->chunks[0].data + transfer->chunks[0].len) {
+        int overflow = (uptr)delimiter + 4 -
+                       ((uptr)transfer->chunks[0].data +
                         transfer->chunks[0].len);
         if (overflow > 0) {
             if (overflow > transfer->chunks[1].len) {
@@ -1184,11 +1184,11 @@ static int sfmpv_NeedSafeDlmRefresh(SfdBufferTransfer* transfer,
         } else {
             memcpy(delimiter_bytes, delimiter, 4);
         }
-    } else if ((unsigned long)delimiter >= (unsigned long)transfer->chunks[1].data &&
-               (unsigned long)delimiter < (unsigned long)transfer->chunks[1].data +
+    } else if ((uptr)delimiter >= (uptr)transfer->chunks[1].data &&
+               (uptr)delimiter < (uptr)transfer->chunks[1].data +
                                transfer->chunks[1].len) {
-        int overflow = (unsigned long)delimiter + 4 -
-                       ((unsigned long)transfer->chunks[1].data +
+        int overflow = (uptr)delimiter + 4 -
+                       ((uptr)transfer->chunks[1].data +
                         transfer->chunks[1].len);
         if (overflow > 0) {
             return 1;
@@ -1699,8 +1699,8 @@ static int sfmpv_DecodePicAtr(SfdHandle* handle, const SJCK* header,
         if (cache != 0 && cache->valid == 0) {
             SfdMpvRawHeader* raw_header = &cache->raw_header;
 
-            long copy_size;
-            long header_size;
+            s32 copy_size;
+            s32 header_size;
 
             header_size = header->len;
             copy_size = sizeof(raw_header->data);
@@ -1749,7 +1749,7 @@ static void sfmpv_CalcRepeatField(SfdHandle* handle,
     SfdMpvRepeatEntry* entries = repeat_timer->entries;
     int index;
     int entry_index;
-    long i;
+    s32 i;
 
     timer->current_timecode.frame_rate_code = picture->frame_rate_code;
     timer->current_timecode.drop_frame = picture->drop_frame_flag;
@@ -2466,16 +2466,16 @@ static int sfmpv_GoDdelim(SfdHandle* handle, SJ* stream,
     if (delimiter == 0) {
         int remaining = transfer.chunks[0].len + transfer.chunks[1].len;
         consumed = (remaining -= 3) > 0 ? remaining : 0;
-    } else if ((unsigned long)transfer.chunks[0].data <=
-                   (unsigned long)delimiter &&
-               (unsigned long)delimiter <
-                   (unsigned long)(transfer.chunks[0].data +
+    } else if ((uptr)transfer.chunks[0].data <=
+                   (uptr)delimiter &&
+               (uptr)delimiter <
+                   (uptr)(transfer.chunks[0].data +
                                    transfer.chunks[0].len)) {
         consumed = delimiter - transfer.chunks[0].data;
-    } else if ((unsigned long)transfer.chunks[1].data <=
-                   (unsigned long)delimiter &&
-               (unsigned long)delimiter <
-                   (unsigned long)(transfer.chunks[1].data +
+    } else if ((uptr)transfer.chunks[1].data <=
+                   (uptr)delimiter &&
+               (uptr)delimiter <
+                   (uptr)(transfer.chunks[1].data +
                                    transfer.chunks[1].len)) {
         consumed = transfer.chunks[0].len +
                    (delimiter - transfer.chunks[1].data);

@@ -373,11 +373,11 @@ static SfdHandle* sfply_InitHn(SfdCreateConfig* create,
     }
     sfply_last_hnctrl_wksiz = work_size;
     UTY_MemsetDword((unsigned int*)work, 0, work_words);
-    handle = (SfdHandle*)(((unsigned long)work + 0x1F) & ~0x1FUL);
+    handle = (SfdHandle*)(((uptr)work + 0x1F) & ~0x1FUL);
     handle->requested_state = 0;
     handle->playback_state = 0;
     create->buffer.memory = (unsigned char*)
-        (((unsigned long)create->buffer.memory + 0x1F) & ~0x1FUL);
+        (((uptr)create->buffer.memory + 0x1F) & ~0x1FUL);
     handle->create_config = *create;
     handle->field_0044 = 1;
     handle->field_0050 = 0;

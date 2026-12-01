@@ -231,7 +231,7 @@ void MPVMC16_OneRefV2_TuneC(MPVMCContext* context)
     output = (u32*)context->destination;
     stride = context->reference_stride;
     __dcbt((void*)reference1, 0);
-    switch ((unsigned long)reference0 & 3) {
+    switch ((uptr)reference0 & 3) {
     case 0:
         for (row = 0; row < 16; row++) {
             __dcbt((void*)reference1, stride);

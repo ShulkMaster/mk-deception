@@ -123,7 +123,7 @@ static inline void privAddFreeHdrSorted(_mwMemHeap* heap, MwMemFreeHeader* block
         block->previous = previous;
     } else {
         for (; current != 0; current = current->next) {
-            if ((u32)block > (u32)current) {
+            if ((uptr)block > (uptr)current) {
                 previous = current;
             } else {
                 next = current;

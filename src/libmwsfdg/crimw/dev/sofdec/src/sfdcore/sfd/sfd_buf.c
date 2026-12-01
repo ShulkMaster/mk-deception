@@ -567,7 +567,7 @@ static inline int sfbuf_InitRing(SfdBufferState* buffer,
 static inline void sfbuf_InitVideo(SfdHandle* handle, SfdBufferState* buffer,
                                    unsigned int* address, int* size)
 {
-    long index;
+    s32 index;
     int active;
 
     active = *size != 0;

@@ -113,7 +113,7 @@ int MPV_IsEmptyPpic(const u8* data, int length, int macroblock_count)
     int delimiter_type;
     const u32* words;
 
-    words = (const u32*)((unsigned long)data & ~3UL);
+    words = (const u32*)((uptr)data & ~3UL);
     bit_offset = (data - (const u8*)words) * 8;
     bits = *words++;
     bits <<= bit_offset;
@@ -228,7 +228,7 @@ int MPV_IsEmptyBpic(const u8* data, int length, int macroblock_count)
     int offset;
     const u8* end;
 
-    aligned = (const u32*)((unsigned long)data & ~3UL);
+    aligned = (const u32*)((uptr)data & ~3UL);
     byte_offset = data - (const u8*)aligned;
     shifted_first = aligned[0];
     bit_offset = byte_offset * 8;

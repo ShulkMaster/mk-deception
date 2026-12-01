@@ -114,7 +114,7 @@ static inline int sfh_read_header_s16(const SFHHandle* handle, int offset,
 static inline const SFHStreamRecord* sfh_find_stream(
     const unsigned char* header, unsigned int stream_id)
 {
-    long i;
+    s32 i;
     const SFHStreamRecord* candidate;
     const SFHStreamRecord* stream;
 
