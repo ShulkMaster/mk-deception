@@ -4,8 +4,6 @@
 #include "dolphin/card.h"
 
 extern CARDControl __CARDBlock[2];
-extern DVDDiskID __CARDDiskNone;
-extern u8 __CARDPermMask;
 extern u16 __CARDVendorID;
 #define __gUnknown800030E3 (*(volatile u8*)0x800030E3)
 
@@ -40,16 +38,12 @@ void __CARDCheckSum(void* data, int length, u16* checksum,
                     u16* checksumInverse);
 s32 __CARDVerify(CARDControl* card);
 void __CARDMountCallback(s32 chan, s32 result);
-s32 __CARDFreeBlock(s32 chan, u16 startBlock, CARDCallback callback);
 void* __CARDGetFatBlock(CARDControl* card);
 s32 __CARDAllocBlock(s32 chan, u32 size, CARDCallback callback);
 s32 __CARDUpdateFatBlock(s32 chan, u16* fat, CARDCallback callback);
-s32 __CARDGetFileNo(CARDControl* card, const char* fileName, s32* fileNo);
 BOOL __CARDCompareFileName(CARDDir* dir, const char* fileName);
-s32 __CARDAccess(CARDControl* card, CARDDir* dir);
 s32 __CARDIsReadable(CARDControl* card, CARDDir* dir);
 s32 __CARDIsWritable(CARDControl* card, CARDDir* dir);
-BOOL __CARDIsOpened(CARDControl* card, s32 fileNo);
 s32 __CARDGetStatusEx(s32 chan, s32 fileNo, CARDDir* status);
 s32 __CARDSetStatusExAsync(s32 chan, s32 fileNo, CARDDir* status,
                            CARDCallback callback);
