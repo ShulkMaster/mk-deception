@@ -1708,7 +1708,7 @@ static void plyr_direction_to_normal(PlyrPdata* player, Vec* normal);
 void mks_xfer_collision_info_plyr_to_bgnd_script( PlyrPdata* player, int script_function);
 
 void mks_xfer_collision_info_plyr_to_script(int script_function, int player);
-void xfer_player_proc_to_script_manual_messaging( FighterMirror* fighter, MkObj* object, int function);
+void xfer_player_proc_to_script_manual_messaging( PlyrPdata* fighter, MkObj* object, int function);
 void xfer_player_proc_to_script(MkObj* object, int function);
 void bgnd_rotate_sobj(unsigned int object_id, void* script, float x, float y, float z);
 float bgnd_blood_control(int player, int enabled, void* script, float value);
@@ -2276,9 +2276,9 @@ MkObj* bgnd_place_point_light_for_ticks(
         perpendicular.x = tightrope_perp_uv.x;
         perpendicular.z = tightrope_perp_uv.z;
         light_x = light_def->field20;
-        if (perpendicular.x * (light_x - camera_obj->pos.x) +
+        if (perpendicular.x * (light_x - camera_obj->pos.value.x) +
                 perpendicular.z *
-                    (light_def->field28 - camera_obj->pos.z) >
+                    (light_def->field28 - camera_obj->pos.value.z) >
             0.0f) {
             perpendicular.x = -1.0f * perpendicular.x;
             perpendicular.z = -1.0f * perpendicular.z;
@@ -3060,7 +3060,7 @@ void xfer_player_proc_to_script(MkObj* object, int function) {
     xfer_player_proc(process, bgnd_call_script_function);
 }
 void xfer_player_proc_to_script_manual_messaging(
-    FighterMirror* fighter, MkObj* object, int function) {
+    PlyrPdata* fighter, MkObj* object, int function) {
     MkProc* process;
 
     (void)fighter;
@@ -4203,17 +4203,17 @@ float bgnd_process_collision_info(
     }
 
     case 0xD: {
-        CameraObj* camera = camera_item.node;
+        MkObj* camera = camera_item.node;
         Vec target;
         float delta_x;
         float delta_z;
         camera = MK_HDR_LIVE(camera, camera_item.instance);
         get_current_target(&target);
-        target.x -= camera->pos.x;
-        target.z -= camera->pos.z;
+        target.x -= camera->pos.value.x;
+        target.z -= camera->pos.value.z;
         sh_normalize_xz(&target);
-        delta_x = plyr_obj->pos.value.x - camera->pos.x;
-        delta_z = plyr_obj->pos.value.z - camera->pos.z;
+        delta_x = plyr_obj->pos.value.x - camera->pos.value.x;
+        delta_z = plyr_obj->pos.value.z - camera->pos.value.z;
         if (delta_x * target.z + delta_z * -target.x > 0.0f) {
             result = 1.0f;
         }
@@ -4988,7 +4988,7 @@ void bgnd_place_object_at_position(
 static float p_hide_walls(void) {
     BgndWallHiderData* hider;
     BgndWallHiderRuntime* runtime;
-    CameraObj* camera;
+    MkObj* camera;
     MkPtr* link;
     MkPtr* next;
     Vec forward = {0.0f, 0.0f, 1.0f};
@@ -5015,9 +5015,9 @@ static float p_hide_walls(void) {
     }
 
     camera_radius_squared =
-        camera->pos.x * camera->pos.x +
-        camera->pos.y * camera->pos.y +
-        camera->pos.z * camera->pos.z;
+        camera->pos.value.x * camera->pos.value.x +
+        camera->pos.value.y * camera->pos.value.y +
+        camera->pos.value.z * camera->pos.value.z;
     hide_distance = hider->hide_distance;
     rotate_xz(&forward, &forward, camera->ang.y);
 
@@ -8927,7 +8927,7 @@ static float p_beetle_lair_downstairs_wall_break_cam_control(void) {
     Vec endpoint = {3.0f, -8.4543f, 35.572f};
     Vec target = {0.4512f, -0.5f, 18.8713f};
     Vec cut_target = {0.0f, 0.0f, 18.8713f};
-    CameraObj* camera;
+    MkObj* camera;
     MkObj* opponent;
     Vec current_target;
     Vec movement;
@@ -8997,9 +8997,9 @@ static float p_beetle_lair_downstairs_wall_break_cam_control(void) {
            --move_ticks > 0) {
         Vec angle = {-0.33f, 3.1415927f, 0.0f};
         opponent = data->player->his_plyr_pdata->plyr_info->slot.mirror_a;
-        delta_y = camera->pos.y - opponent->pos.value.y;
-        delta_z = camera->pos.z - opponent->pos.value.z;
-        delta_x = camera->pos.x - opponent->pos.value.x;
+        delta_y = camera->pos.value.y - opponent->pos.value.y;
+        delta_z = camera->pos.value.z - opponent->pos.value.z;
+        delta_x = camera->pos.value.x - opponent->pos.value.x;
         angle.y = 3.1415927f + gxMathArcTanYX(delta_x, delta_z);
         pitch = gxMathArcTanYX(delta_y, delta_z);
         if (pitch > -0.33f) {
@@ -9031,7 +9031,7 @@ static float p_beetle_lair_front_wall_breaking(void) {
     Vec effect_offset = {0.0f, 0.0f, 0.6f};
     Vec wall_offset = {1.5f, 0.75f, 0.0f};
     BlWallBreakControllerData* data;
-    CameraObj* camera;
+    MkObj* camera;
     MkObj* player_object;
     MkSobj* wall;
 
@@ -9074,10 +9074,10 @@ static float p_beetle_lair_front_wall_breaking(void) {
 
     _mkproc_sleep_ticks = 10.0f;
     aproc->vtbl->sleep();
-    camera_velocity.x = (camera->pos.x - effect_position.x) / 40.0f;
+    camera_velocity.x = (camera->pos.value.x - effect_position.x) / 40.0f;
     camera_velocity.y =
-        (camera->pos.y - effect_position.y + 0.2f) / 40.0f;
-    camera_velocity.z = (camera->pos.z - effect_position.z) / 40.0f;
+        (camera->pos.value.y - effect_position.y + 0.2f) / 40.0f;
+    camera_velocity.z = (camera->pos.value.z - effect_position.z) / 40.0f;
     bl_front_wall_effect_at(
         "at_cam_explosion", effect_position.x, effect_position.y,
         effect_position.z);
@@ -10670,7 +10670,7 @@ static int beetle_squashed(
             *squashing_player = &g_game_info.plyr1;
         }
 
-        if ((*squashing_player)->slot.fighter->active != 0) {
+        if ((*squashing_player)->slot.pdata->state != 0) {
             if (xz_dist_to_plyr_bid_squared(
                     *squashing_player, 0, &beetle->position) < 1.0f) {
                 if (dist_to_plyr_bid_squared(
@@ -11918,8 +11918,8 @@ static float p_sh_fatality_body_parts(void) {
                 }
                 if (control->position.z > 21.65f) {
                     control->position.z = 21.65f;
-                    control->velocity.x = camera_obj->pos.x - control->position.x;
-                    control->velocity.z = camera_obj->pos.z - control->position.z;
+                    control->velocity.x = camera_obj->pos.value.x - control->position.x;
+                    control->velocity.z = camera_obj->pos.value.z - control->position.z;
                     sh_normalize_blood_xz(&control->velocity);
                     control->velocity.x = 0.07f * control->velocity.x;
                     control->velocity.z = 0.07f * control->velocity.z;

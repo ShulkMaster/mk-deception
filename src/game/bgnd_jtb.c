@@ -74,7 +74,7 @@ void bgnd_npc_add_collision_shape(
     int npc_id, int shape_id, int shape_type, float radius, float height,
     float offset_y, float offset_z);
 void xfer_player_proc_to_script_manual_messaging(
-    FighterMirror* fighter, MkObj* object, int message);
+    PlyrPdata* fighter, MkObj* object, int message);
 MkProc* get_player_proc(MkObj* object);
 int is_my_chest_to_screen(void);
 int spad_set_vector(int index, int source);
@@ -120,7 +120,7 @@ static void restore_to_orig_coord_sys(Vec* v, Vec* orig_x, Vec* orig_z) {
 }
 
 static int is_behind_relative_to_cam(MkObj* object, MkObj* reference) {
-    CameraObj* camera;
+    MkObj* camera;
     float camera_to_reference_z;
     float camera_x;
     float camera_to_reference_x;
@@ -128,9 +128,9 @@ static int is_behind_relative_to_cam(MkObj* object, MkObj* reference) {
     float camera_to_object_x;
 
     camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
-    camera_to_object_z = camera->pos.z - object->pos.value.z;
-    camera_to_reference_z = camera->pos.z - reference->pos.value.z;
-    camera_x = camera->pos.x;
+    camera_to_object_z = camera->pos.value.z - object->pos.value.z;
+    camera_to_reference_z = camera->pos.value.z - reference->pos.value.z;
+    camera_x = camera->pos.value.x;
     camera_to_object_x = camera_x - object->pos.value.x;
     camera_to_reference_x = camera_x - reference->pos.value.x;
     if (camera_to_object_x * camera_to_object_x +
@@ -600,7 +600,7 @@ static int nb_which_side(
 static int nb_npc_hurt_player(
     struct NbNpcState* hit, unsigned int player_index, float impact) {
     MkObj* player_object;
-    FighterMirror* fighter;
+    PlyrPdata* fighter;
     struct NbFighterHurtView* fighter_view;
     Vec facing;
     Vec direction;
@@ -609,10 +609,10 @@ static int nb_npc_hurt_player(
     float alignment;
 
     player_object = g_game_info.plyr0.slot.mirror_a;
-    fighter = g_game_info.plyr0.slot.fighter;
+    fighter = g_game_info.plyr0.slot.pdata;
     if (player_index == 1) {
         player_object = g_game_info.plyr1.slot.mirror_a;
-        fighter = g_game_info.plyr1.slot.fighter;
+        fighter = g_game_info.plyr1.slot.pdata;
     }
     fighter_view = (struct NbFighterHurtView*)fighter;
 

@@ -8500,7 +8500,7 @@ static Vec puzzle_cam_start_pos = {0.0f, 1.9f, 2.85f};
 static Vec puzzle_cam_start_ang = {0.1f, 3.1415927f, 0.0f};
 
 static float p_puzzle_fighter_real_one(void) {
-    CameraObj* camera;
+    MkObj* camera;
     int pause_slot;
 
     g_fatality_sound = 0;
@@ -8523,9 +8523,9 @@ static float p_puzzle_fighter_real_one(void) {
 
     camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
 
-    camera->pos.x = puzzle_cam_start_pos.x;
-    camera->pos.y = puzzle_cam_start_pos.y;
-    camera->pos.z = puzzle_cam_start_pos.z;
+    camera->pos.value.x = puzzle_cam_start_pos.x;
+    camera->pos.value.y = puzzle_cam_start_pos.y;
+    camera->pos.value.z = puzzle_cam_start_pos.z;
     camera->ang.x = puzzle_cam_start_ang.x;
     camera->ang.y = puzzle_cam_start_ang.y;
     camera->ang.z = puzzle_cam_start_ang.z;

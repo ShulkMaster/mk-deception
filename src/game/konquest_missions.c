@@ -2634,7 +2634,7 @@ void drone_do_special_move(int player, int script_function) {
 }
 
 void drone_change_to_style(int player, int style) {
-    FighterMirror* fighter;
+    PlyrPdata* fighter;
     int timeout;
     int attempts;
     PlyrInfo* info;
@@ -2647,7 +2647,7 @@ void drone_change_to_style(int player, int style) {
     } else {
         info = mission_state->drone;
     }
-    fighter = info->slot.fighter;
+    fighter = info->slot.pdata;
     timeout = 0xF0;
     if ((player == 0 && mission_state->fight->field_04 == 0) ||
         (player == 1 && mission_state->fight->field_04 == 1)) {
@@ -2656,7 +2656,7 @@ void drone_change_to_style(int player, int style) {
         idle_process = g_game_info.plyr1.idle_proc;
     }
     wait_for_drone_getup(idle_process, &timeout);
-    while (fighter->style_idx != style && attempts < 5) {
+    while (fighter->player_slot != style && attempts < 5) {
         struct KonquestSwitchPdata* pdata;
         MkProc* process = _create_mkproc_generic_tinystack(
             0x3002, 6, switch_proc_advance_moveset,
@@ -3558,7 +3558,7 @@ void trial_restart_round(void) {
     stop_tunes();
     bgnd_music_ptr1 = snd_req(
         g_game_info.section->music_id_round_0_1);
-    set_camera_destination(&camera_obj->pos);
+    set_camera_destination(&camera_obj->pos.value);
     set_camera_target_angle(&camera_obj->ang);
     force_midpoint_calculation_update = 0;
     xfer_camera(p_camera_proc, 1);
@@ -4007,11 +4007,11 @@ void drone_start_bleeding(int player, float rate) {
         (player == 1 && state->fight->field_04 == 1)) {
         direction.x = 1.0f;
         mirror = g_game_info.plyr0.slot.mirror_a;
-        fighter = (MkObj*)g_game_info.plyr0.slot.fighter;
+        fighter = (MkObj*)g_game_info.plyr0.slot.pdata;
     } else {
         direction.x = -1.0f;
         mirror = g_game_info.plyr1.slot.mirror_a;
-        fighter = (MkObj*)g_game_info.plyr1.slot.fighter;
+        fighter = (MkObj*)g_game_info.plyr1.slot.pdata;
     }
 
     start_gusher(

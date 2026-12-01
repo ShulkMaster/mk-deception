@@ -110,7 +110,7 @@ extern void advance_active_moveset(PlyrPdata* pdata);
 extern void load_player_fstyle_signs(PlyrPdata* pdata);
 extern MkFileInfo cmo_script_reactions;
 extern void plyr_obj_load_bld_data(
-    FighterMirror* pdata, BloodModelData* blood_data, MkObj* object,
+    PlyrPdata* pdata, BloodModelData* blood_data, MkObj* object,
     const char* path_name);
 
 GlobalPlayerEntry global_player_data[44] = {
@@ -368,7 +368,7 @@ static float p_plyr_script_in_proc(void) {
 }
 
 void plyr_start_script_in_plyr_pdata_proc(
-    FighterMirror* fighter, int proc_id, unsigned int function) {
+    PlyrPdata* fighter, int proc_id, unsigned int function) {
     struct PlyrScriptProcPdata* pdata;
     MkProc* proc;
 
@@ -487,10 +487,10 @@ PlyrPdata* get_his_plyr_pdata(void) {
 
 PlyrPdata* get_plyr_pdata_plyr_num(int player) {
     if (player == 0) {
-        return (PlyrPdata*)g_game_info.plyr0.slot.fighter;
+        return g_game_info.plyr0.slot.pdata;
     }
     if (player == 1) {
-        return (PlyrPdata*)g_game_info.plyr1.slot.fighter;
+        return g_game_info.plyr1.slot.pdata;
     }
     return 0;
 }
@@ -1038,9 +1038,9 @@ void show_player(PlyrPdata* player) {
     }
     info = player->plyr_info;
     if ((g_game_info.section->flags70 & 1) != 0 &&
-        info->slot.fighter != 0 &&
-        info->slot.fighter->flag_obj != 0) {
-        unhide_obj(info->slot.fighter->flag_obj);
+        info->slot.pdata != 0 &&
+        info->slot.pdata->shadowbox != 0) {
+        unhide_obj(info->slot.pdata->shadowbox);
     }
 }
 
@@ -1066,7 +1066,7 @@ void hide_player(PlyrPdata* player, int hide_weapons) {
         hide_obj(player->plyr_info->slot.mirror_b);
     }
     if (player->plyr_info->slot.mirror_b != 0) {
-        hide_obj(player->plyr_info->slot.fighter->flag_obj);
+        hide_obj(player->plyr_info->slot.pdata->shadowbox);
     }
 }
 
@@ -1573,14 +1573,14 @@ float p_plyr_start(void) {
 }
 
 void plyr_turn_on_shadowbox(PlyrInfo* player) {
-    FighterMirror* fighter;
+    PlyrPdata* fighter;
 
     if ((g_game_info.section->flags70 & 1) == 0) {
         return;
     }
-    fighter = player->slot.fighter;
-    if (fighter != 0 && fighter->flag_obj != 0) {
-        unhide_obj(fighter->flag_obj);
+    fighter = player->slot.pdata;
+    if (fighter != 0 && fighter->shadowbox != 0) {
+        unhide_obj(fighter->shadowbox);
     }
 }
 
@@ -2103,14 +2103,14 @@ void create_player(int player_index, PlyrInfo* player) {
                         player->slot.pdata->runtime_data
                             ->alternate_bone_tags);
         plyr_obj_load_bld_data(
-            player->slot.fighter, &player->slot.pdata->blood_model,
+            player->slot.pdata, &player->slot.pdata->blood_model,
             player->slot.mirror_a, "ALT_BLOODPATH");
     } else {
         build_bones_tbl(player->slot.mirror_a,
                         player->slot.pdata->runtime_data
                             ->primary_bone_tags);
         plyr_obj_load_bld_data(
-            player->slot.fighter, &player->slot.pdata->blood_model,
+            player->slot.pdata, &player->slot.pdata->blood_model,
             player->slot.mirror_a, "BLOODPATH");
     }
     if (mode_of_play == 6) {
@@ -2651,7 +2651,7 @@ static float p_plyr_sidekick(void) {
 int is_sidekick_active(PlyrInfo* player) {
     PlyrPdata* pdata;
 
-    pdata = (PlyrPdata*)player->slot.fighter;
+    pdata = player->slot.pdata;
     if (pdata->sidekick_available != 0) {
         return pdata->sidekick_active;
     }
@@ -2898,12 +2898,12 @@ PlyrPdata* get_mkpdata_plyr(void) {
         pdata->reserved_124[2] = 0;
         pdata->reserved_124[3] = 0;
         pdata->active_weapon_links = 0;
-        pdata->reserved_138[0] = 0;
-        pdata->reserved_138[1] = 0;
-        pdata->reserved_138[2] = 0;
+        pdata->limb_update_proc = 0;
+        pdata->limb_update_proc_instance = 0;
+        pdata->attach_proc_list = 0;
         for (index = 0; index < 15; index++) {
-            pdata->reserved_obj_latches[index].obj = 0;
-            pdata->reserved_obj_latches[index].instance = 0;
+            pdata->severed_limbs[index].obj = 0;
+            pdata->severed_limbs[index].instance = 0;
         }
         pdata->held_by_player = 0;
         pdata->hold_state = 0;
@@ -3177,7 +3177,7 @@ void swap_active_plyr_proc(void) {
 void init_plyr_info_struct(PlyrInfo* player) {
     player->player_index = 0x2C;
     player->field_0C = 1.0f;
-    player->slot.fighter = 0;
+    player->slot.pdata = 0;
     player->field_14 = 0;
     player->slot.mirror_a = 0;
     player->slot.mirror_b = 0;

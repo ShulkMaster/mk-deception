@@ -5,12 +5,10 @@
 #include "rw/rtquat.h"
 #include "runtime/mk_proc.h"
 #include "runtime/mk_struct.h"
-#include "runtime/mk_obj_flags.h"
 #include "runtime/anim_types.h"
 
 typedef struct MkSobj MkSobj;
 typedef struct MkObj MkObj;
-typedef struct RwFrame RwFrame;
 typedef struct RwCamera RwCamera;
 void CameraDestroy(RwCamera* camera);
 int player_is_stationary(struct PlyrPdata* player);
@@ -36,27 +34,8 @@ typedef struct VictoryCameraConfig {
 
 typedef Vec CamVec3;
 
-typedef struct CameraObj {
-    MkHdr hdr;
-    MkObjFlags flags;
-    char pad0C[0x14];
-    RwFrame* frame;
-    RwMatrix* field_24;
-    MkPtr* child_list;
-    char pad2C[0x44];
-    float ground_plane;
-    char pad74[0x2C];
-    CamVec3 pos;
-    char padAC[4];
-    Vec velocity;
-    char padBC[0x14];
-    Vec ang;
-    char padDC[4];
-    Vec ang_velocity;
-} CameraObj;
-
 typedef struct CameraItem {
-    CameraObj* node;
+    MkObj* node;
     unsigned int instance;
 } CameraItem;
 
@@ -249,7 +228,7 @@ void get_current_target(Vec* target);
 extern RwMatrix* camera_mat;
 extern CameraInfo camera_info;
 extern CameraItem camera_item;
-extern CameraObj* camera_obj;
+extern MkObj* camera_obj;
 extern int force_midpoint_calculation_update;
 
 float konquest_camera_loop(void);

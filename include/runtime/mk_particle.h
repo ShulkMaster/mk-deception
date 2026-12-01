@@ -10,7 +10,6 @@
 
 typedef void (*PfxInitCb)(void* vm);
 typedef void (*PfxTransformCb)(void);
-typedef struct FighterMirror FighterMirror;
 typedef struct PfxColor PfxColor;
 typedef struct PfxMetrics PfxMetrics;
 struct BloodParticleDefinition;
@@ -153,7 +152,6 @@ struct MkPfx {
     Vec effect_center;
     union {
         int field_2B8;
-        FighterMirror* decal_owner;
         struct PlyrPdata* blood_owner;
         PfxColor* glass_alphas;
     };

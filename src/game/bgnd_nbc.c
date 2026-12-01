@@ -16,18 +16,18 @@ void fx_resume_emit(unsigned int handle);
 void nbc_script_debug_point(int arg0, int arg1, float arg2) {}
 
 float bgnd_get_camera_z_pos(void) {
-    CameraObj* cam;
+    MkObj* cam;
 
     cam = camera_item.node;
     cam = MK_HDR_LIVE(cam, camera_item.instance);
     if (cam != 0) {
-        return cam->pos.z;
+        return cam->pos.value.z;
     }
     return zero;
 }
 
 float bgnd_get_camera_y_angle(void) {
-    CameraObj* cam;
+    MkObj* cam;
 
     cam = camera_item.node;
     cam = MK_HDR_LIVE(cam, camera_item.instance);

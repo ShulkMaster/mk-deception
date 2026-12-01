@@ -501,7 +501,7 @@ int assign_player(int port) {
         g_game_info.pads[port].player = player;
         g_game_info.pads[port].player->pad_index = port;
         if (g_game_info.pads[port].player != 0 &&
-            g_game_info.pads[port].player->slot.fighter != 0) {
+            g_game_info.pads[port].player->slot.pdata != 0) {
             g_game_info.pads[port].player->slot.pdata->controller_port = port;
         }
         if (player == &g_game_info.plyr0) {

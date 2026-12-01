@@ -222,8 +222,10 @@ typedef struct PlyrPdata {
     unsigned int foot_print_proc_instance;
     unsigned int reserved_124[4];
     MkPtr* active_weapon_links;
-    unsigned int reserved_138[3];
-    PlyrMirrorObjLatch reserved_obj_latches[15];
+    struct MkProc* limb_update_proc;
+    unsigned int limb_update_proc_instance;
+    MkPtr* attach_proc_list;
+    PlyrMirrorObjLatch severed_limbs[15];
     union {
         PlyrMirrorObjLatch held_by_object_latch;
         struct {

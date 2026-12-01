@@ -242,7 +242,7 @@ static const char fx_string_base[228] =
 
 static int cam_to_sun_blocked(
     struct FxRayPlane** planes, int count) {
-    CameraObj* camera;
+    MkObj* camera;
     Vec direction;
     int index;
     int blocked;
@@ -256,9 +256,9 @@ static int cam_to_sun_blocked(
     if (camera == 0) {
         return 0;
     }
-    uv_v3_to_v3(&direction, &camera->pos, &sun);
+    uv_v3_to_v3(&direction, &camera->pos.value, &sun);
     for (index = 0, plane = *planes; index < count; index++, plane++) {
-        blocked = rayintersection(&camera->pos, &direction, plane);
+        blocked = rayintersection(&camera->pos.value, &direction, plane);
         if (blocked) {
             break;
         }
@@ -267,11 +267,11 @@ static int cam_to_sun_blocked(
 }
 
 static void calc_angle_cam_to_sun(Vec* angles) {
-    CameraObj* camera;
+    MkObj* camera;
     Vec direction;
 
     camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
-    uv_v3_to_v3(&direction, &camera->pos, &sun);
+    uv_v3_to_v3(&direction, &camera->pos.value, &sun);
     v3_to_xy_ang(angles, &direction);
     angles->x -= camera->ang.x;
     angles->y -= camera->ang.y;
@@ -353,7 +353,7 @@ static void update_flare_position(int index, float horizontal,
 float lensflare_proc2(void) {
     int index;
     struct LensflarePdata* pdata;
-    CameraObj* camera;
+    MkObj* camera;
     Vec angles;
     float vertical;
     float horizontal;

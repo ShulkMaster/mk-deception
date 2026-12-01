@@ -336,12 +336,12 @@ void snd_stop(MslSoundHandle handle);
 void freeze_player(void);
 
 static inline MkObj* fatality_get_severed_limb(
-    FighterMirror* fighter, int index) {
-    FighterObjectRef* latch;
+    PlyrPdata* fighter, int index) {
+    PlyrMirrorObjLatch* latch;
     MkObj* object;
 
     latch = &fighter->severed_limbs[index];
-    object = latch->object;
+    object = latch->obj;
     if (object != 0 && object->hdr.instance != latch->instance) {
         object = 0;
     }
@@ -387,7 +387,7 @@ void start_blood_particles(
     int script, int bone_id, PlyrPdata* player, MkObj* object);
 
 static inline void fatality_spawn_limb_blood(
-    FighterMirror* fighter, PlyrPdata* player, int limb_index,
+    PlyrPdata* fighter, PlyrPdata* player, int limb_index,
     int script, int bone_id) {
     MkObj* limb;
 
@@ -550,7 +550,7 @@ static inline void clone_secondary_weapon(
 
 static inline void fatality_adjust_to_radius(
     float radius, float attacker_distance_sq, const Vec* selected) {
-    CameraObj* camera;
+    MkObj* camera;
     float correction;
     float x;
     float z;
@@ -563,10 +563,10 @@ static inline void fatality_adjust_to_radius(
     fatality_state.attacker_object->pos.value.z += z;
     fatality_state.victim_object->pos.value.x += x;
     fatality_state.victim_object->pos.value.z += z;
-    camera = (CameraObj*)MK_HDR_LIVE(camera_item.node, camera_item.instance);
+    camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
     if (camera != 0) {
-        camera->pos.x += x;
-        camera->pos.z += z;
+        camera->pos.value.x += x;
+        camera->pos.value.z += z;
     }
 
 }
@@ -1836,7 +1836,7 @@ static float p_fatality_cam(void) {
     angle.y -= 1.5707964f;
     camera_set_animation_parent_angle(&angle, 0);
     gxVectCopy(&position, &fatality_state.attacker_object->pos.value);
-    position.y = camera_obj->ground_plane;
+    position.y = camera_obj->ground_colls_y;
     camera_set_animation_parent_position(&position);
     if (fatality_state.mirror_camera != 0) {
         camera_set_animation_mirror_plane(2);
@@ -2020,29 +2020,29 @@ void fatality_explode_victim(PlyrInfo* player_info, float arg1, float arg2) {
     limb_sever_explode_apart(player_info, arg1, arg2, 0.25f, 3);
     spawn_pfx_on_bone("meatchunk", player_info->slot.mirror_a, 0xD);
 
-    limb = MK_HDR_LIVE(player_info->slot.fighter->severed_limbs[0].object,
-                       player_info->slot.fighter->severed_limbs[0].instance);
+    limb = MK_HDR_LIVE(player_info->slot.pdata->severed_limbs[0].obj,
+                       player_info->slot.pdata->severed_limbs[0].instance);
     if (limb != 0) {
         auto_calc_limbobj_bone_world_pos(limb, 0x10);
         start_blood_particles(0x18, 0x10, player_info->slot.pdata, limb);
     }
 
-    limb = MK_HDR_LIVE(player_info->slot.fighter->severed_limbs[13].object,
-                       player_info->slot.fighter->severed_limbs[13].instance);
+    limb = MK_HDR_LIVE(player_info->slot.pdata->severed_limbs[13].obj,
+                       player_info->slot.pdata->severed_limbs[13].instance);
     if (limb != 0) {
         bone_id = limb->bones[3] != 0 ? 3 : 0;
         auto_calc_limbobj_bone_world_pos(limb, bone_id);
         start_blood_particles(0x18, bone_id, player_info->slot.pdata, limb);
         start_blood_particles(2, bone_id, player_info->slot.pdata, limb);
     }
-    limb = MK_HDR_LIVE(player_info->slot.fighter->severed_limbs[3].object,
-                       player_info->slot.fighter->severed_limbs[3].instance);
+    limb = MK_HDR_LIVE(player_info->slot.pdata->severed_limbs[3].obj,
+                       player_info->slot.pdata->severed_limbs[3].instance);
     if (limb != 0) {
         auto_calc_limbobj_bone_world_pos(limb, 0x13);
         start_blood_particles(2, 0x13, player_info->slot.pdata, limb);
     }
-    limb = MK_HDR_LIVE(player_info->slot.fighter->severed_limbs[11].object,
-                       player_info->slot.fighter->severed_limbs[11].instance);
+    limb = MK_HDR_LIVE(player_info->slot.pdata->severed_limbs[11].obj,
+                       player_info->slot.pdata->severed_limbs[11].instance);
     if (limb != 0) {
         auto_calc_limbobj_bone_world_pos(limb, 4);
         start_blood_particles(2, 4, player_info->slot.pdata, limb);
@@ -2050,33 +2050,33 @@ void fatality_explode_victim(PlyrInfo* player_info, float arg1, float arg2) {
 
     FATALITY_SLEEP(10.0f);
 
-    limb = MK_HDR_LIVE(player_info->slot.fighter->severed_limbs[14].object,
-                       player_info->slot.fighter->severed_limbs[14].instance);
+    limb = MK_HDR_LIVE(player_info->slot.pdata->severed_limbs[14].obj,
+                       player_info->slot.pdata->severed_limbs[14].instance);
     if (limb != 0) {
         auto_calc_limbobj_bone_world_pos(limb, 0xF);
         start_blood_particles(0x18, 0xF, player_info->slot.pdata, limb);
     }
-    limb = MK_HDR_LIVE(player_info->slot.fighter->severed_limbs[8].object,
-                       player_info->slot.fighter->severed_limbs[8].instance);
+    limb = MK_HDR_LIVE(player_info->slot.pdata->severed_limbs[8].obj,
+                       player_info->slot.pdata->severed_limbs[8].instance);
     if (limb != 0) {
         auto_calc_limbobj_bone_world_pos(limb, 5);
         start_blood_particles(0x18, 5, player_info->slot.pdata, limb);
     }
-    limb = MK_HDR_LIVE(player_info->slot.fighter->severed_limbs[14].object,
-                       player_info->slot.fighter->severed_limbs[14].instance);
+    limb = MK_HDR_LIVE(player_info->slot.pdata->severed_limbs[14].obj,
+                       player_info->slot.pdata->severed_limbs[14].instance);
     if (limb != 0) {
         bone_id = limb->bones[13] != 0 ? 0xD : 9;
         auto_calc_limbobj_bone_world_pos(limb, bone_id);
         start_blood_particles(1, bone_id, player_info->slot.pdata, limb);
     }
-    limb = MK_HDR_LIVE(player_info->slot.fighter->severed_limbs[12].object,
-                       player_info->slot.fighter->severed_limbs[12].instance);
+    limb = MK_HDR_LIVE(player_info->slot.pdata->severed_limbs[12].obj,
+                       player_info->slot.pdata->severed_limbs[12].instance);
     if (limb != 0) {
         auto_calc_limbobj_bone_world_pos(limb, 1);
         start_blood_particles(1, 1, player_info->slot.pdata, limb);
     }
-    limb = MK_HDR_LIVE(player_info->slot.fighter->severed_limbs[9].object,
-                       player_info->slot.fighter->severed_limbs[9].instance);
+    limb = MK_HDR_LIVE(player_info->slot.pdata->severed_limbs[9].obj,
+                       player_info->slot.pdata->severed_limbs[9].instance);
     if (limb != 0) {
         auto_calc_limbobj_bone_world_pos(limb, 2);
         start_blood_particles(1, 2, player_info->slot.pdata, limb);
@@ -3452,7 +3452,7 @@ Vec sz_ice_chunk_pos_fix[15] = {
 static float p_subzero_ice_chunk(void) {
     FatalityIceChunkPdata* data;
     int chunk_index;
-    FighterMirror* fighter;
+    PlyrPdata* fighter;
     MkObj* limb;
     MkObj* owner;
     MkObj* model;
@@ -3483,12 +3483,12 @@ static float p_subzero_ice_chunk(void) {
                  matrix_index++) {
                 bone_index = sz_hk_icechunk_map_array[fix_index];
                 if (owner == g_game_info.plyr0.slot.mirror_a) {
-                    fighter = g_game_info.plyr0.slot.fighter;
+                    fighter = g_game_info.plyr0.slot.pdata;
                 } else {
-                    fighter = g_game_info.plyr1.slot.fighter;
+                    fighter = g_game_info.plyr1.slot.pdata;
                 }
                 limb = MK_HDR_LIVE(
-                    fighter->severed_limbs[bone_index].object,
+                    fighter->severed_limbs[bone_index].obj,
                     fighter->severed_limbs[bone_index].instance);
                 if (limb == 0) {
                     goto cleanup;

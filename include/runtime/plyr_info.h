@@ -11,11 +11,9 @@
 typedef struct MkObj MkObj;
 typedef struct Vec Vec;
 typedef struct PlayerCollisionData PlayerCollisionData;
-typedef struct ScriptSlot ScriptSlot;
 typedef struct FighterRuntimeData FighterAiTableContainer;
 typedef struct FighterRuntimeData FighterRuntimeData;
 typedef struct MkProc MkProc;
-typedef struct MkPtr MkPtr;
 typedef struct MkFileEntry MkFileEntry;
 typedef struct ShadowObject ShadowObject;
 typedef struct ShadowboxObject ShadowboxObject;
@@ -24,43 +22,6 @@ typedef struct LinkedNode {
     void* data;
     void* link; /* +0x04 - owner / next sentinel */
 } LinkedNode;
-
-typedef struct MirrorObj {
-    void* field00;
-    union {
-        void* field04;
-        int owner_index; /* +0x04 - blood decal effect owner */
-    };
-} MirrorObj;
-
-/* Width source for movelist style icon centering (style_obj+4). */
-typedef struct FighterStyleLayout {
-    char pad00[0x10];
-    int width; /* +0x10 */
-} FighterStyleLayout;
-
-/*
- * ScreenObj-shaped latch on FighterStyleObj (+0x6C / +0x70).
- * pfx2d @ +0x34 matches ScreenObj.pfx2d (Pfx2dObj*).
- */
-typedef struct FighterStyleScreen {
-    void* vtbl;            /* +0x00 */
-    unsigned int instance; /* +0x04 */
-    char pad08[0x2C];
-    void* pfx2d; /* +0x34 - Pfx2dObj* */
-} FighterStyleScreen;
-
-/*
- * Per-style UI parent on FighterMirror.style_objs[].
- * screen is a validated ScreenObj latch (+0x6C / +0x70).
- */
-typedef struct FighterStyleObj {
-    char pad00[4];
-    FighterStyleLayout* layout; /* +0x04 */
-    char pad08[0x64];
-    FighterStyleScreen* screen;      /* +0x6C */
-    unsigned int screen_inst;        /* +0x70 */
-} FighterStyleObj;
 
 typedef struct FighterObjectRef {
     MkObj* object;
@@ -89,54 +50,6 @@ typedef struct PlyrFightingLightState {
     PlyrScreenLatch green;
     PlyrScreenLatch airborne;
 } PlyrFightingLightState; /* 0x24 */
-
-typedef struct FighterMirror {
-    char pad00[0x18];
-    MirrorObj* blood_owner;            /* +0x18 - owner index source */
-    char pad1C[0x14];
-    MkObj* shadow_obj;              /* +0x30 - validated shadow owner */
-    unsigned int shadow_obj_instance; /* +0x34 */
-    char pad38[0x24];
-    MkProc* anim_proc;                  /* +0x5C */
-    unsigned int anim_proc_instance;    /* +0x60 */
-    char pad64[0xB8];
-    MkProc* foot_print_proc;             /* +0x11C */
-    unsigned int foot_print_proc_instance; /* +0x120 */
-    char pad124[0x14];
-    MkProc* limb_update_proc;             /* +0x138 */
-    unsigned int limb_update_proc_instance; /* +0x13C */
-    MkPtr* attach_proc_list;              /* +0x140 - limb attachment processes */
-    union {
-        FighterObjectRef severed_limbs[15]; /* +0x144 */
-        struct {
-            char pad144[0x70];
-            MkObj* severed_half_obj;            /* +0x1B4 */
-            unsigned int severed_half_instance; /* +0x1B8 */
-        };
-    };
-    char pad1BC[0x88];
-    int active; /* +0x244 - nonzero while fighter object is active */
-    char pad248[0x80];
-    int field_2C8; /* +0x2C8 - set when a trial changes drone player state */
-    char pad2CC[0x30];
-    FighterStyleObj* style_objs[3]; /* +0x2FC - movelist style pfx parents */
-    int style_idx;                  /* +0x308 - movelist starting style */
-    int active_moveset;             /* +0x30C - current style/moveset */
-    char pad310[0x160];
-    MkObj* flag_obj; /* +0x470 - hide_flags @ +0x0A */
-    char pad474[4];
-    ScriptSlot* cmo; /* +0x478 */
-    char pad47C[0x248];
-    float facial_damage; /* +0x6C4 */
-    char pad6C8[0x30];
-    union {
-        FighterAiTableContainer* ai_tables;
-        FighterRuntimeData* runtime_data;
-        void* move_table_container;
-    }; /* +0x6F8 */
-    char pad6FC[0x40];
-    int limb_material_bank; /* +0x73C - nonzero selects material ids +0x400 */
-} FighterMirror;
 
 typedef struct FighterAiMoveRow {
     union {
@@ -227,7 +140,6 @@ typedef struct FighterSlot {
      * an anonymous union: MWCC 2.7 C++ gives that wrapper size 1, shrinking
      * PlyrInfo and moving g_game_info.plyr1 from retail +0x110 to +0x108. */
     union {
-        FighterMirror* fighter;
         struct PlyrPdata* pdata;
         ShadowObject* shadow;
     }; /* +0x00 */

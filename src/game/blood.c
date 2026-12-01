@@ -64,7 +64,7 @@ struct GusherPdata {
 
 struct BleedGroundWatcherPdata {
     MkHdr hdr;
-    FighterMirror* decal_owner;
+    PlyrPdata* decal_owner;
     MkObj* blood_object;
     unsigned int blood_object_instance;
     unsigned int effect_handle;
@@ -76,7 +76,7 @@ struct FootPrintPdata {
     MkHdr hdr;
     MkObj* object;
     unsigned int object_instance;
-    FighterMirror* decal_owner;
+    PlyrPdata* decal_owner;
     Vec bone_offset;
     int use_right_foot;
     Vec left_position;
@@ -1222,19 +1222,19 @@ extern MkPtr* gusher_list;
 extern const char* mkpfx_ncs_decal_array[7];
 
 void spawn_decal_emitter(
-    const char* name, FighterMirror* owner, Vec* position,
+    const char* name, PlyrPdata* owner, Vec* position,
     const MKMATRIX* orientation,
     float angle);
 void start_blood_splat_watcher(void);
 void spawn_bld_fall(
     const char* blood_type, MkBone* bone, Vec* position,
-    Vec* velocity, FighterMirror* owner);
+    Vec* velocity, PlyrPdata* owner);
 void plyr_bleed_small_cycle_ext(
     PlyrPdata* pdata, int bone, PlyrPdata* owner);
 void plyr_bleed_large_ext(PlyrPdata* pdata, int bone, PlyrPdata* owner);
 void plyr_bleed_medium_cycle(PlyrPdata* pdata, int bone);
 void plyr_obj_load_bld_data(
-    FighterMirror* fighter, BloodModelData* model, MkObj* object,
+    PlyrPdata* fighter, BloodModelData* model, MkObj* object,
     char* path_name);
 void fx_resume_emit(unsigned int emitter);
 int obj_get_bid_for_tid(MkObj* object, int tag);
@@ -1505,7 +1505,7 @@ static inline float blood_splat_distance(const struct BloodSplat* splat, const M
 
 void spawn_bld_fall(
     const char* blood_type, MkBone* bone, Vec* position,
-    Vec* velocity, FighterMirror* owner) {
+    Vec* velocity, PlyrPdata* owner) {
     struct BleedGroundWatcherPdata* watcher;
     MkObj* object;
     MkPfx* pfx;
@@ -1702,7 +1702,7 @@ static float p_watch_bleed_obj_for_gnd_coll(void) {
 }
 
 static MkProc* start_footprint_proc(
-    MkObj* object, FighterMirror* fighter) {
+    MkObj* object, PlyrPdata* fighter) {
     MkProc* foot_proc;
     struct FootPrintPdata* foot_pdata;
 
@@ -1788,12 +1788,12 @@ static float p_foot_print(void) {
 }
 
 void spawn_bld_splat(
-    const char* name, FighterMirror* owner, Vec* position) {
+    const char* name, PlyrPdata* owner, Vec* position) {
     spawn_decal_emitter(name, owner, position, 0, 0.0f);
 }
 
 void spawn_decal_emitter(
-    const char* name, FighterMirror* owner, Vec* position,
+    const char* name, PlyrPdata* owner, Vec* position,
     const MKMATRIX* orientation, float angle) {
     int index;
     MkProc* watcher_proc;
@@ -1861,7 +1861,7 @@ void spawn_decal_emitter(
     if (owner != 0) {
         int owner_index;
 
-        owner_index = owner->blood_owner->owner_index;
+        owner_index = owner->plyr_info->controller_slot;
         emitter = fx_by_owner(name, 1 << owner_index);
     } else {
         emitter = fx_by_owner(name, 4);
@@ -2007,21 +2007,17 @@ void bleed_restart(void) {
     blood_start_processes();
 
     foot_proc = start_footprint_proc(
-        g_game_info.plyr0.slot.mirror_a, g_game_info.plyr0.slot.fighter);
+        g_game_info.plyr0.slot.mirror_a, g_game_info.plyr0.slot.pdata);
     if (foot_proc != 0) {
-        ((PlyrPdata*)g_game_info.plyr0.slot.fighter)->foot_print_proc =
-            foot_proc;
-        ((PlyrPdata*)g_game_info.plyr0.slot.fighter)->foot_print_proc_instance =
-            foot_proc->instance;
+        g_game_info.plyr0.slot.pdata->foot_print_proc = foot_proc;
+        g_game_info.plyr0.slot.pdata->foot_print_proc_instance = foot_proc->instance;
     }
 
     foot_proc = start_footprint_proc(
-        g_game_info.plyr1.slot.mirror_a, g_game_info.plyr1.slot.fighter);
+        g_game_info.plyr1.slot.mirror_a, g_game_info.plyr1.slot.pdata);
     if (foot_proc != 0) {
-        ((PlyrPdata*)g_game_info.plyr1.slot.fighter)->foot_print_proc =
-            foot_proc;
-        ((PlyrPdata*)g_game_info.plyr1.slot.fighter)->foot_print_proc_instance =
-            foot_proc->instance;
+        g_game_info.plyr1.slot.pdata->foot_print_proc = foot_proc;
+        g_game_info.plyr1.slot.pdata->foot_print_proc_instance = foot_proc->instance;
     }
 }
 
@@ -2043,7 +2039,7 @@ void bleed_init(void) {
 }
 
 void plyr_obj_load_bld_data(
-    FighterMirror* fighter, BloodModelData* model, MkObj* object,
+    PlyrPdata* fighter, BloodModelData* model, MkObj* object,
     char* path_name) {
     BloodPathFile* file;
     BloodSurface* source_surface;
@@ -2521,7 +2517,7 @@ static void do_pfx_bleed(MkHdr* hdr) {
                     removed_count += obj_spawn_bld(
                         apfx_render_obj, state, 1, state->step, state->path,
                         state->point_index, &source->position, apfx->field_288,
-                        (PlyrPdata*)apfx->decal_owner);
+                        apfx->blood_owner);
                 }
 
                 destination->position.x =
@@ -2590,8 +2586,8 @@ ground_fall:
                                 coordinate.y -= 0.002f;
                                 spawn_bld_fall("bleedfall", apfx->bone_mat,
                                                &destination->position, &coordinate,
-                                               apfx->decal_owner);
-                                owner = (PlyrPdata*)apfx->decal_owner;
+                                               apfx->blood_owner);
+                                owner = apfx->blood_owner;
                                 foot_proc =
                                     MK_HDR_LIVE(owner->foot_print_proc,
                                                 owner->foot_print_proc_instance);
@@ -2657,7 +2653,7 @@ ground_fall:
                                             apfx_render_obj, 0, 1, state->step,
                                             state->path, point_index,
                                             &destination->position, apfx->field_288,
-                                            (PlyrPdata*)apfx->decal_owner);
+                                            apfx->blood_owner);
                                     }
                                 }
                                 goto remove_particle;

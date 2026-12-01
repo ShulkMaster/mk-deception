@@ -13,8 +13,7 @@ extern "C" {
 typedef struct AniTextureControl AniTextureControl;
 typedef struct AniTextureControlItem AniTextureControlItem;
 typedef struct ScreenObj ScreenObj;
-typedef struct ImageClumpExt ImageClumpExt;
-typedef struct ImageMkSobj ImageMkSobj;
+typedef struct MkSobj MkSobj;
 typedef struct StringObj StringObj;
 
 typedef struct ScreenObjVtable {
@@ -90,19 +89,6 @@ struct AniTextureControl {
     RwTexture* alpha_textures[44];
 };
 
-struct ImageClumpExt {
-    char pad00[0x28];
-    MkPtr* atc_list;
-};
-
-struct ImageMkSobj {
-    MkHdr hdr;
-    char pad08[0x0C];
-    RpAtomic* atomic;
-    void* frame;
-    ImageClumpExt* clump_ext;
-};
-
 struct ScreenObj {
     union {
         MkVtable5* vtbl;
@@ -143,7 +129,7 @@ AniTextureControl* ck_ani_texture_control_item(AniTextureControlItem* item);
 
 AniTextureControl* append_texture_by_name_to_atomic_material_id(
     int slot, char* name, RpAtomic* atomic, int material_id, int flag);
-AniTextureControl* attach_named_wiff_to_first_material(int slot, char* name, ImageMkSobj* mkobj);
+AniTextureControl* attach_named_wiff_to_first_material(int slot, char* name, MkSobj* sobj);
 AniTextureControl* attach_wiff_to_atomic_material(
     int slot, unsigned int art_oid, RpAtomic* atomic, char* tex_name);
 AniTextureControl* append_wiff_to_clump_material(int slot, unsigned int art_oid, RpClump* clump, const char* tex_name);

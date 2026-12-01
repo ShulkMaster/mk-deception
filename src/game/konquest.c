@@ -595,13 +595,6 @@ struct KonquestObject {
     MkHdr* owned_object;
 };
 
-struct KonquestSobj {
-    MkHdr hdr;
-    char pad08[0x40];
-    MkHdr* owned_object;
-    unsigned int owned_object_instance;
-};
-
 struct KonquestTileRecord {
     int index;
     int visible;
@@ -1065,7 +1058,7 @@ struct KonquestSobjVtable {
     MkVtableCastFn fn1;
     MkVtableCastFn fn2;
     MkVtblFn fn3;
-    void (*destroy)(struct KonquestSobj* owner);
+    void (*destroy)(KonquestRenderRecord* owner);
 };
 RETAIL_LAYOUT_CHECK(check_KonquestSobjVtable_size, (sizeof(struct KonquestSobjVtable) == sizeof(MkVtable5)));
 
@@ -1449,7 +1442,7 @@ void npc_make_invisible(union KonquestNpc* npc);
 void make_damashi_npc(MkObj* object);
 void vdestroy_konquest_pui(struct KonquestPuiRuntime* pui);
 static void vdestroy_konquest_sobj_info(MkHdr* object);
-static void vdestroy_konquest_sobj(struct KonquestSobj* object);
+static void vdestroy_konquest_sobj(KonquestRenderRecord* object);
 static void vdestroy_konquest_obj(struct KonquestObject* object);
 static int is_in_range(struct KonquestTriggerStruct* trigger);
 static int is_button_pressed(struct KonquestTriggerStruct* button);
@@ -3202,9 +3195,9 @@ float p_setup_konquest_map(void) {
         hero = MK_HDR_LIVE(konquest_pdata->hero_object, konquest_pdata->hero_instance);
 
         if (hero != 0 && camera_obj != 0) {
-            camera_obj->pos.x = hero->pos.value.x;
-            camera_obj->pos.y = hero->pos.value.y;
-            camera_obj->pos.z = hero->pos.value.z;
+            camera_obj->pos.value.x = hero->pos.value.x;
+            camera_obj->pos.value.y = hero->pos.value.y;
+            camera_obj->pos.value.z = hero->pos.value.z;
             _mkproc_sleep_ticks = 1.0f;
             aproc->vtbl->sleep();
             update_tile_grid();
@@ -4094,8 +4087,7 @@ void attach_wiff_to_konquest_object_by_uid(
             binding = record->binding;
             render_object = MK_HDR_LIVE(binding->object, binding->object_instance);
             if (render_object != 0) {
-                control = attach_named_wiff_to_first_material(
-                    0x60029, name, (ImageMkSobj*)render_object);
+                control = attach_named_wiff_to_first_material(0x60029, name, render_object);
                 set_ani_texture_framerate(control, frame_rate);
             }
         }
@@ -4492,7 +4484,7 @@ static void init_heads_up_display(void) {
 }
 
 static float p_adjust_compass(void) {
-    CameraObj* camera;
+    MkObj* camera;
     ScreenObj* compass;
     int index;
 
@@ -4578,7 +4570,7 @@ static float p_adjust_objective_arrow_and_beam(void) {
     struct KonquestPdata* pdata = konquest_pdata;
     MkObj* hero = konquest_live_hero(pdata);
     Vec forward = {0.0f, 0.0f, 1.0f};
-    CameraObj* camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
+    MkObj* camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
     Vec rotated;
     Vec target_position = {0.0f, 0.0f, 0.0f};
     ScreenObj* arrow = konquest_pdata_live_hud_objects_2_object(pdata);
@@ -7198,8 +7190,8 @@ static void konquest_update_true_clipped_tiles(void) {
             float dz;
             float distance_squared;
 
-            dx = camera_obj->pos.x - tile->position.x;
-            dz = camera_obj->pos.z - tile->position.z;
+            dx = camera_obj->pos.value.x - tile->position.x;
+            dz = camera_obj->pos.value.z - tile->position.z;
             distance_squared = dx * dx + dz * dz;
             if (tile->scene != 0) {
                 int true_clipped;
@@ -7462,7 +7454,7 @@ void set_hero_punched_ground_collisions(int punched) {
 
 void render_konquest_shadows(void) {
     struct KonquestPdata* pdata;
-    CameraObj* camera;
+    MkObj* camera;
     MkObj* candidate;
     MkObj* hero;
     int game_mode;
@@ -9159,7 +9151,7 @@ void handle_controller_input(void) {
 
 static void handle_monk_input(void) {
     MkObj* hero;
-    CameraObj* camera;
+    MkObj* camera;
     Vec direction;
     float horizontal;
     float vertical;
@@ -11578,7 +11570,7 @@ inline void start_head_tracking(void) {
 
 static float p_head_tracking(void) {
     struct KonquestHeadTrackingPdata* pdata;
-    CameraObj* camera;
+    MkObj* camera;
     MkObj* hero;
     RwMatrix* head_matrix;
     MKMATRIX rotation;
@@ -15150,16 +15142,16 @@ static void vdestroy_konquest_obj(struct KonquestObject* object) {
 }
 
 #pragma opt_common_subs off
-static void vdestroy_konquest_sobj(struct KonquestSobj* object) {
+static void vdestroy_konquest_sobj(KonquestRenderRecord* object) {
     MkHdr* owned_object =
-        MK_LIVE(object->owned_object, object->owned_object_instance);
+        MK_LIVE(object->state_object, object->state_object_instance);
 
     if (owned_object != 0) {
-        if (object->owned_object->instance != 0) {
-            object->owned_object->typed_vtbl->destroy(object->owned_object);
+        if (object->state_object->instance != 0) {
+            object->state_object->typed_vtbl->destroy(object->state_object);
         }
-        object->owned_object = 0;
-        object->owned_object_instance = 0;
+        object->state_object = 0;
+        object->state_object_instance = 0;
     }
     object->hdr.instance = 0;
     mkhdr_memfree(&object->hdr);

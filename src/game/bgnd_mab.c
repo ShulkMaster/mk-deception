@@ -148,20 +148,10 @@ struct ObjectMonitorConfig {
     void (*callback)(MkSobj* object);
 };
 
-struct FishObjectLatch {
-    char pad00[0x10];
-    MkObj* object;
-    unsigned int instance;
-    char pad18[0x18];
-    unsigned int flags;
-    char pad34[4];
-    float field_38;
-};
-
 struct YinyangFishPair {
     MkObj* good_fish;
     MkObj* bad_fish;
-    struct FishObjectLatch* active_fish;
+    AnimPdata* active_fish;
 };
 
 static struct MkObjRef debug_p1_axis_item;
@@ -176,8 +166,8 @@ static CollisionShape fortress_exclusion_zone;
 
 void snd_stop(MslSoundHandle handle);
 MslSoundHandle plyr_snd_req(int sound_id);
-int is_weapon_style(int style);
-void advance_active_moveset(FighterMirror* fighter);
+int is_weapon_style(PlyrFighterDefinition* style);
+void advance_active_moveset(PlyrPdata* fighter);
 static float p_player_body_explode(void);
 static float p_xpd_obj_monitor(void);
 MkObj* obj_sever_limb(
@@ -322,18 +312,18 @@ void skytemple_player_explode(
     init_plyr_severed_limb_list(player);
 
     limb_sever_show_z_meat_chunks_all(player->slot.mirror_a);
-    anim_proc = MK_HDR_LIVE(player->slot.fighter->anim_proc, player->slot.fighter->anim_proc_instance);
+    anim_proc = MK_HDR_LIVE(player->slot.pdata->anim_proc, player->slot.pdata->anim_proc_instance);
 
     xfer_proc(anim_proc, p_anim_idle);
 
-    saved_facial_damage = player->slot.fighter->facial_damage;
+    saved_facial_damage = player->slot.pdata->facial_damage;
     add_facial_damage(1.0f);
 
     limb_y = y + 0.35f;
     for (limb_index = 0; limb_index < 15; limb_index++) {
         limb = MK_HDR_LIVE(
-            player->slot.fighter->severed_limbs[limb_index].object,
-            player->slot.fighter->severed_limbs[limb_index].instance);
+            player->slot.pdata->severed_limbs[limb_index].obj,
+            player->slot.pdata->severed_limbs[limb_index].instance);
         if (limb == 0) {
             continue;
         }
@@ -349,7 +339,7 @@ void skytemple_player_explode(
 
         if (limb_index == 0) {
             struct CameraBouncePdata* bounce_pdata;
-            CameraObj* camera;
+            MkObj* camera;
             MkObj* bounce_object;
             Vec gusher_position;
             Vec gusher_direction;
@@ -373,9 +363,9 @@ void skytemple_player_explode(
 
             camera = camera_obj;
             if (camera != 0 && bounce_object != 0) {
-                camera_delta_y = camera->pos.y - bounce_object->pos.value.y;
-                camera_delta_z = camera->pos.z - bounce_object->pos.value.z;
-                camera_delta_x = camera->pos.x - bounce_object->pos.value.x;
+                camera_delta_y = camera->pos.value.y - bounce_object->pos.value.y;
+                camera_delta_z = camera->pos.value.z - bounce_object->pos.value.z;
+                camera_delta_x = camera->pos.value.x - bounce_object->pos.value.x;
                 bounce_object->pos_vel.x = camera_delta_x * direction_scale;
                 bounce_object->pos_vel.y = camera_delta_y * direction_scale;
                 bounce_object->pos_vel.z = camera_delta_z * direction_scale;
@@ -402,7 +392,7 @@ void skytemple_player_explode(
             gusher_direction.y = -1.0f;
             gusher_direction.z = 0.0f;
             gusher = (MkHdr*)start_gusher(
-                heart_beat, player->slot.fighter, limb, 0x10,
+                heart_beat, player->slot.pdata, limb, 0x10,
                 &gusher_position, &gusher_direction);
             if (gusher != 0) {
                 mk_insert(gusher, &gusher_list);
@@ -469,8 +459,8 @@ void skytemple_player_explode(
         aproc->vtbl->sleep();
     }
 
-    limb = MK_HDR_LIVE(player->slot.fighter->severed_limbs[0].object,
-        player->slot.fighter->severed_limbs[0].instance);
+    limb = MK_HDR_LIVE(player->slot.pdata->severed_limbs[0].obj,
+        player->slot.pdata->severed_limbs[0].instance);
     if (limb != 0) {
         ScreenObj* effect;
 
@@ -491,7 +481,7 @@ void skytemple_player_explode(
 
     _mkproc_sleep_ticks = 120.0f;
     aproc->vtbl->sleep();
-    player->slot.fighter->facial_damage = saved_facial_damage;
+    player->slot.pdata->facial_damage = saved_facial_damage;
 }
 
 static float p_cam_bounce_monitor(void) {
@@ -509,14 +499,14 @@ static float p_cam_bounce_monitor(void) {
     }
 
     distance = dist_v3_to_v3(
-        &camera_obj->pos, &object->pos.value);
+        &camera_obj->pos.value, &object->pos.value);
     while (__fabs(distance) > pdata->trigger_distance) {
         object = MK_HDR_LIVE(pdata->object, pdata->object_instance);
         if (object == 0) {
             return -1.0f;
         }
         distance = dist_v3_to_v3(
-            &camera_obj->pos, &object->pos.value);
+            &camera_obj->pos.value, &object->pos.value);
         _mkproc_sleep_ticks = 1.0f;
         aproc->vtbl->sleep();
     }
@@ -599,7 +589,7 @@ static float p_xpd_obj_monitor(void) {
         for (limb = 0; limb < 15; limb++) {
             MkObj* object;
 
-            object = MK_HDR_LIVE(pdata->player->slot.fighter->severed_limbs[limb].object, pdata->player->slot.fighter->severed_limbs[limb].instance);
+            object = MK_HDR_LIVE(pdata->player->slot.pdata->severed_limbs[limb].obj, pdata->player->slot.pdata->severed_limbs[limb].instance);
 
             if (object != 0) {
                 if (object->pos.value.y < 0.35f + g_game_info.field_34) {
@@ -800,14 +790,14 @@ void yinyang_make_fish_jump(struct YinyangFishPair* fish, int count) {
     camera_direction.y = 0.0f;
     camera_direction.z = camera_at->z;
     ray_cyl_intersection(
-        &camera_obj->pos, &camera_direction,
+        &camera_obj->pos.value, &camera_direction,
         &cylinder_position, &cylinder_axis,
         29.0f + sfrand(2.0f), &intersection_a, &intersection_b);
     intersection = intersection_a > 0.0f ? intersection_a : intersection_b;
 
-    camera_position.x = camera_obj->pos.x;
+    camera_position.x = camera_obj->pos.value.x;
     camera_position.y = 0.0f;
-    camera_position.z = camera_obj->pos.z;
+    camera_position.z = camera_obj->pos.value.z;
     scale_xz(&jump_position, &camera_direction, intersection);
     v3_add_v3(&jump_position, &jump_position, &camera_position);
     uv_v3_to_v3(
@@ -839,7 +829,7 @@ void yinyang_make_fish_jump(struct YinyangFishPair* fish, int count) {
         current->good_fish->flags.angular_velocity_enabled = 1;
         current->good_fish->flags.airborne = 1;
 
-        current->active_fish->field_38 = 0.0f;
+        current->active_fish->frame = 0.0f;
         current->active_fish->flags |= 3;
         jump_position.y = 2.0f;
         current->bad_fish->pos.value = current->good_fish->pos.value;
@@ -848,7 +838,7 @@ void yinyang_make_fish_jump(struct YinyangFishPair* fish, int count) {
         current->bad_fish->flags_word_08 =
             current->good_fish->flags_word_08;
         current->bad_fish->flags.hidden = bad_hidden;
-        current->active_fish->field_38 = 0.0f;
+        current->active_fish->frame = 0.0f;
     }
 }
 
@@ -873,8 +863,8 @@ void yinyang_set_good_fish_hide_flag(
             object->flags.hidden = hide;
         }
         if (hide == 0) {
-            fish[index].active_fish->object = fish[index].good_fish;
-            fish[index].active_fish->instance =
+            fish[index].active_fish->obj = fish[index].good_fish;
+            fish[index].active_fish->obj_instance =
                 fish[index].good_fish->hdr.instance;
         }
     }
@@ -891,8 +881,8 @@ void yinyang_set_bad_fish_hide_flag(
             object->flags.hidden = hide;
         }
         if (hide == 0) {
-            fish[index].active_fish->object = fish[index].bad_fish;
-            fish[index].active_fish->instance =
+            fish[index].active_fish->obj = fish[index].bad_fish;
+            fish[index].active_fish->obj_instance =
                 fish[index].bad_fish->hdr.instance;
         }
     }
@@ -903,17 +893,17 @@ void init_plyr_severed_limb_list(PlyrInfo* player) {
 
     for (limb_index = 0; limb_index < 15; limb_index++) {
         MkObj* limb = MK_HDR_LIVE(
-            player->slot.fighter->severed_limbs[limb_index].object,
-            player->slot.fighter->severed_limbs[limb_index].instance);
+            player->slot.pdata->severed_limbs[limb_index].obj,
+            player->slot.pdata->severed_limbs[limb_index].instance);
 
         if (limb == 0) {
             limb = obj_sever_limb(
                 player->slot.mirror_a, limb_index,
-                player->slot.fighter->runtime_data->half_sever_velocities, 1);
+                player->slot.pdata->runtime_data->half_sever_velocities, 1);
             if (limb != 0) {
-                player->slot.fighter->severed_limbs[limb_index].object =
+                player->slot.pdata->severed_limbs[limb_index].obj =
                     limb;
-                player->slot.fighter->severed_limbs[limb_index].instance =
+                player->slot.pdata->severed_limbs[limb_index].instance =
                     limb->hdr.instance;
             }
         }
@@ -959,17 +949,17 @@ static inline void sever_missing_limbs(PlyrInfo* player) {
 
     for (limb_index = 0; limb_index < 15; limb_index++) {
         MkObj* limb = MK_HDR_LIVE(
-            player->slot.fighter->severed_limbs[limb_index].object,
-            player->slot.fighter->severed_limbs[limb_index].instance);
+            player->slot.pdata->severed_limbs[limb_index].obj,
+            player->slot.pdata->severed_limbs[limb_index].instance);
 
         if (limb == 0) {
             limb = obj_sever_limb(
                 player->slot.mirror_a, limb_index,
-                player->slot.fighter->runtime_data->half_sever_velocities, 1);
+                player->slot.pdata->runtime_data->half_sever_velocities, 1);
             if (limb != 0) {
-                player->slot.fighter->severed_limbs[limb_index].object =
+                player->slot.pdata->severed_limbs[limb_index].obj =
                     limb;
-                player->slot.fighter->severed_limbs[limb_index].instance =
+                player->slot.pdata->severed_limbs[limb_index].instance =
                     limb->hdr.instance;
             }
         }
@@ -992,15 +982,15 @@ static float p_player_body_explode(void) {
     sever_missing_limbs(player);
 
     limb_sever_show_z_meat_chunks_all(player->slot.mirror_a);
-    anim_proc = MK_LIVE(player->slot.fighter->anim_proc, player->slot.fighter->anim_proc_instance);
+    anim_proc = MK_LIVE(player->slot.pdata->anim_proc, player->slot.pdata->anim_proc_instance);
 
     xfer_proc(anim_proc, p_anim_idle);
 
     for (body_part = 0; body_part < 15; body_part++) {
-        FighterMirror* fighter;
+        PlyrPdata* fighter;
 
-        fighter = player->slot.fighter;
-        object = MK_HDR_LIVE(fighter->severed_limbs[body_part].object,
+        fighter = player->slot.pdata;
+        object = MK_HDR_LIVE(fighter->severed_limbs[body_part].obj,
             fighter->severed_limbs[body_part].instance);
         if (object != 0) {
             object->flags.gravity_enabled = 1;
@@ -1199,7 +1189,7 @@ static float p_fish_attack(void) {
 
     while (pdata->lifetime > 0) {
         PlyrInfo* player;
-        FighterMirror* fighter;
+        PlyrPdata* fighter;
         MkObj* severed_object;
 
         target = MK_HDR_LIVE(pdata->target, pdata->target_instance);
@@ -1340,9 +1330,9 @@ static float p_fish_attack(void) {
                     }
                 }
                 v3_to_xy_ang(&fish->ang, &fish->pos_vel);
-                fighter = player->slot.fighter;
+                fighter = player->slot.pdata;
                 severed_object =
-                    MK_HDR_LIVE(fighter->severed_limbs[fish_index].object, fighter->severed_limbs[fish_index].instance);
+                    MK_HDR_LIVE(fighter->severed_limbs[fish_index].obj, fighter->severed_limbs[fish_index].instance);
                 if (severed_object != 0 && pdata->state_ticks < 20) {
                     fish->pos.value.y -= 0.1f;
                 }
@@ -1483,15 +1473,15 @@ MkObj* cut_player_in_half(MkObj* player_object) {
 
     severed = obj_sever_limb(
         player_object, 0xE,
-        player->slot.fighter->runtime_data->half_sever_velocities, 1);
+        player->slot.pdata->runtime_data->half_sever_velocities, 1);
     if (severed != 0) {
         limb_sever_show_z_meat_chunks(player_object, 0xE, 1);
         severed->flags.airborne = 1;
         severed->flags.gravity_enabled = 1;
         severed->flags.angular_velocity_enabled = 1;
         severed->flags.rotation_enabled = 1;
-        player->slot.fighter->severed_half_obj = severed;
-        player->slot.fighter->severed_half_instance = severed->hdr.instance;
+        player->slot.pdata->severed_limbs[0xE].obj = severed;
+        player->slot.pdata->severed_limbs[0xE].instance = severed->hdr.instance;
         return severed;
     }
     return 0;
@@ -1621,7 +1611,7 @@ void fortress_setup_exclusion_zone(
 
 void ck_put_weapon_away(PlyrInfo* player) {
     if (player != 0 &&
-        is_weapon_style(player->slot.fighter->active_moveset) != 0) {
-        advance_active_moveset(g_game_info.active_player->slot.fighter);
+        is_weapon_style(player->slot.pdata->fighter_definition) != 0) {
+        advance_active_moveset(g_game_info.active_player->slot.pdata);
     }
 }
