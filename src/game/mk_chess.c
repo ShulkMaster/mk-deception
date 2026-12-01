@@ -8534,7 +8534,7 @@ static void mk_chess_bottom_hud_transition_update(ChessSideHudState* hud)
     ChessPiece* piece;
     ScreenObj* image;
     int x;
-    if ((unsigned int)(hud->flags & 1) == 1u) step = (-6.0f * game_speed);
+    if (hud->flag_bits.slide_out == 1) step = (-6.0f * game_speed);
     piece = hud->saved_piece;
     image = mk_chess_live_screen(&mk_chess_pdata->sides[piece->side]->portraits[piece->type]);
     mk_chess_slide_bottom_image(hud, image, 61, step);
@@ -8546,7 +8546,7 @@ static void mk_chess_bottom_hud_transition_update(ChessSideHudState* hud)
         hud->flag_bits.slide_active = 0;
         return;
     }
-    if ((unsigned int)(hud->flags & 1) == 1u && (x < -130 || x > screen_width + 10)) {
+    if (hud->flag_bits.slide_out == 1 && (x < -130 || x > screen_width + 10)) {
         piece = hud->saved_piece;
         if (piece != 0) {
             image = mk_chess_live_screen(&mk_chess_pdata->sides[piece->side]->portraits[piece->type]);
@@ -10338,9 +10338,9 @@ static void mk_chess_count_p2_power_squares(unsigned int x, unsigned int y) {
 
 int mk_chess_get_current_difficulty_for_ai(unsigned int side) {
     if (side == 0) {
-        return (board_game_save_data.ai_settings[0] >> 3) & 0xF;
+        return board_game_save_data.ai_bits.p1_difficulty;
     }
-    return (board_game_save_data.ai_settings[1] >> 2) & 0xF;
+    return board_game_save_data.ai_bits.p2_difficulty;
 }
 
 
@@ -12268,15 +12268,15 @@ void mk_chess_game_just_ended(void)
         ((round_winner == 1 && p1_profile_status == 1) ||
          (round_winner == 2 && p2_profile_status == 1))) {
         if (round_winner == 1) {
-            g_game_info.pselect.field_1ec = get_chess_coin_award((board_game_save_data.ai_settings_word >> 14) & 15);
+            g_game_info.pselect.field_1ec = get_chess_coin_award(board_game_save_data.ai_word_bits.p2_type);
             if (board_game_save_data.ai_bits.p1_king_fight)
                 g_game_info.pselect.field_1ec += get_chess_leader_won_coin_award();
-            get_rnd_chess_koin_type((board_game_save_data.ai_settings_word >> 14) & 15);
+            get_rnd_chess_koin_type(board_game_save_data.ai_word_bits.p2_type);
         } else {
-            g_game_info.pselect.field_1ec = get_chess_coin_award((board_game_save_data.ai_settings_halves[0] >> 7) & 15);
+            g_game_info.pselect.field_1ec = get_chess_coin_award(board_game_save_data.ai_half_bits.p1_type);
             if (board_game_save_data.ai_bits.p2_king_fight)
                 g_game_info.pselect.field_1ec += get_chess_leader_won_coin_award();
-            get_rnd_chess_koin_type((board_game_save_data.ai_settings_halves[0] >> 7) & 15);
+            get_rnd_chess_koin_type(board_game_save_data.ai_half_bits.p1_type);
         }
         name = MK_LIVE((ScreenObj*)winner_info->name_latch.object, winner_info->name_latch.instance);
         award_y = name != 0 ? 88 : 63;
@@ -12491,7 +12491,7 @@ static float p_mk_chess_game_restore(void)
     board_game_save_data.restore_pending = 0;
     g_game_info.flag_bits.load_complete = 1;
     turn_camera_off();
-    while ((g_game_info.flags >> 7) & 1) {
+    while (g_game_info.flag_bits.high_res_path) {
         _mkproc_sleep_ticks = 1.0f;
         aproc->vtbl->sleep();
     }
@@ -12868,10 +12868,10 @@ void mk_chess_set_breaker_value(void) {
 
     if (plyr_pdata->plyr_num == 0) {
         difficulty =
-            (board_game_save_data.ai_settings_halves[0] >> 7) & 0xF;
+            board_game_save_data.ai_half_bits.p1_type;
     } else {
         difficulty =
-            (board_game_save_data.ai_settings_word >> 14) & 0xF;
+            board_game_save_data.ai_word_bits.p2_type;
     }
 
     switch (difficulty) {

@@ -1357,7 +1357,7 @@ void mks_bgnd_pfx_bind_to_sobj(
             restart_effect_ppfx(effect);
             pfx = effect;
             pfx_bind_emitter_to_sobj(pfx, sobj, 0);
-            pfx_get_emitter((PfxVm*)pfx->matrix, 0)->flags.bits.cycle_paused = 0;
+            pfx_get_emitter((PfxVm*)pfx->matrix, 0)->flags.cycle_paused = 0;
         }
     }
 }

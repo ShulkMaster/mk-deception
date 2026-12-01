@@ -3992,7 +3992,7 @@ void bgnd_make_displayed_item_pickupable_at_active_sobj_pos(int item_id) {
                 mk_pull_discard(&list_item->hdr, displayed_list);
                 if (list_item->obstacle != 0 &&
                         !g_game_info.feature_flags.bits.online_game) {
-                    list_item->obstacle->flags.bits.disabled = 0;
+                    list_item->obstacle->flags.disabled = 0;
                 }
                 mk_insert(&list_item->hdr, &g_game_info.field_64);
                 if (list_item->sobj_id != 0) {
@@ -4651,7 +4651,7 @@ void enable_bgnd_obj_repel(BgndDisplayedItem* item) {
 
     obstacle = item->obstacle;
     if (obstacle != 0 && !g_game_info.feature_flags.bits.online_game) {
-        obstacle->flags.bits.disabled = 0;
+        obstacle->flags.disabled = 0;
     }
 }
 void disable_bgnd_obj_repel(BgndDisplayedItem* item) {
@@ -4659,7 +4659,7 @@ void disable_bgnd_obj_repel(BgndDisplayedItem* item) {
 
     obstacle = item->obstacle;
     if (obstacle != 0 && !g_game_info.feature_flags.bits.online_game) {
-        obstacle->flags.bits.disabled = 1;
+        obstacle->flags.disabled = 1;
     }
 }
 BgndDisplayedItem* bgnd_get_item_from_displayed_list(int item_id) {
@@ -4838,7 +4838,7 @@ void bgnd_place_weapon_at_position(
             if (item != 0) {
                 if (item->obstacle != 0 &&
                     !g_game_info.feature_flags.bits.online_game) {
-                    item->obstacle->flags.bits.disabled = 0;
+                    item->obstacle->flags.disabled = 0;
                 }
                 mk_insert(&item->hdr, &g_game_info.field_64);
                 if (item->primary_object != 0) {
@@ -4863,7 +4863,7 @@ void bgnd_place_weapon_at_position(
         } else {
             if (item->obstacle != 0 &&
                 !g_game_info.feature_flags.bits.online_game) {
-                item->obstacle->flags.bits.disabled = 1;
+                item->obstacle->flags.disabled = 1;
             }
             mk_insert(&item->hdr, &g_game_info.displayed_items);
             if (item->primary_object != 0) {
@@ -4960,7 +4960,7 @@ void bgnd_place_object_at_position(
         if (item != 0) {
             if (item->obstacle != 0 &&
                 !g_game_info.feature_flags.bits.online_game) {
-                item->obstacle->flags.bits.disabled = 0;
+                item->obstacle->flags.disabled = 0;
             }
             mk_insert(&item->hdr, &g_game_info.field_64);
             if (item->primary_object != 0) {
@@ -8344,12 +8344,12 @@ static inline ArenaObstacle* rebuild_bgnd_danger_zone_obstacle(unsigned int zone
         break;
     case 2:
         obstacle = build_bgnd_danger_zone_cylinder(&special_cylinder_shape, zone_index);
-        obstacle->flags.bits.inverted = 1;
+        obstacle->flags.inverted = 1;
         break;
     default:
         return 0;
     }
-    obstacle->flags.bits.danger_zone = 1;
+    obstacle->flags.danger_zone = 1;
     return obstacle;
 }
 

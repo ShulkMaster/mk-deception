@@ -2955,7 +2955,7 @@ static float p_sc_spear2(void) {
             return 25.0f;
         }
         pdata_sc_spear->bonematcher->child_offset.z = 0.25f;
-        pdata_sc_spear->bonematcher->flags_08.bits.copy_bone_matrix = 1;
+        pdata_sc_spear->bonematcher->flags_08.copy_bone_matrix = 1;
         (aproc->vtbl)->jump_sleep(
             player_sleep_forever, 1.0f);
         return 1.0f;

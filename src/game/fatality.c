@@ -1192,8 +1192,8 @@ BoneMatcherState* regrab_weapon(
         attachment->parent_obj = bound_object;
         attachment->parent_instance = bound_object->hdr.instance;
         attachment->parent_bid = bone_id;
-        attachment->flags_08.bits.copy_bone_matrix = 1;
-        attachment->flags_08.bits.blend_child_transform = 0;
+        attachment->flags_08.copy_bone_matrix = 1;
+        attachment->flags_08.blend_child_transform = 0;
     }
     return attachment;
 }
@@ -1222,7 +1222,7 @@ done:
 void bone_matcher_set_ang_pos(
     BoneMatcherState* matcher, MkObj* object, int bone_index,
     const Vec* angles, Vec* offset, int copy_bone_matrix) {
-    matcher->flags_08.bits.copy_bone_matrix = copy_bone_matrix;
+    matcher->flags_08.copy_bone_matrix = copy_bone_matrix;
     if (angles != 0) {
         YXZ_angles_to_MKMATRIX(
             angles,
@@ -2335,7 +2335,7 @@ MkObj* fatality_boraicho_get_jug(Vec* angles, Vec* offset) {
             0,
             0.0f);
         fatality_state.range34.fields34.bone_matcher = &matcher->hdr;
-        matcher->flags_08.bits.copy_bone_matrix = 1;
+        matcher->flags_08.copy_bone_matrix = 1;
         YXZ_angles_to_MKMATRIX(
             angles, jug->bones[0]->parent_matrix);
         YXZ_angles_to_quat(angles, &jug->bones[0]->rotation);

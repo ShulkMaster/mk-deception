@@ -5009,7 +5009,7 @@ static int pzsm_rain_dance(struct PuzzlePlayerState* player,
             MkPfx* storm = pfx_from_handle(storm_handle);
 
             pfx_get_emitter((PfxVm*)storm->matrix, 0)
-                ->flags.bits.cycle_paused = 0;
+                ->flags.cycle_paused = 0;
             pfx_get_emitter((PfxVm*)storm->matrix, 0)
                 ->pfx_transform->elements[3][0] = 1.55f * opponent->sound_pan;
         }

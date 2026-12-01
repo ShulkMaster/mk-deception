@@ -2271,7 +2271,7 @@ float drone_ai_watcher(void) {
             drone->decision_ready = 0;
             return 1.0f;
         }
-        if (((g_game_info.flags >> 5) & 1) == 0) {
+        if (g_game_info.flag_bits.lens_flare_enabled == 0) {
             return 1.0f;
         }
 
@@ -3452,7 +3452,7 @@ static int drone_ai_check_obstacles(struct DroneAI* request) {
                 obstacle_item = discard_stale_mkptr_and_advance(obstacle_item);
                 continue;
             }
-            if (!obstacle->flags.bits.disabled && &obstacle->shapes != 0) {
+            if (!obstacle->flags.disabled && &obstacle->shapes != 0) {
                 shape_item = obstacle->shapes;
                 while (shape_item != 0) {
                     shape = (CollisionObj*)shape_item->hdr;
@@ -7392,7 +7392,7 @@ static float drone_loop(void) {
     drone = get_player_number(plyr_obj) == 0
                 ? &g_DroneAI1 : &g_DroneAI2;
     end_of_round_check();
-    if ((g_game_info.flags & 1) != 0) {
+    if (g_game_info.flag_bits.field_bit0 != 0) {
         AI_TRANSFER(drone_entry);
     }
     if (!ai_watcher_can_act()) {

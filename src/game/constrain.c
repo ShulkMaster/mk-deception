@@ -123,7 +123,7 @@ void set_background_obstacle_disable_flag(
                 link = next;
             } else {
                 if ((int)obstacle->obstacle_id == obstacle_id) {
-                    obstacle->flags.bits.disabled = disabled;
+                    obstacle->flags.disabled = disabled;
                 }
                 link = link->next;
             }
@@ -147,7 +147,7 @@ void set_background_obstacle_repel_flag(
                 link = next;
             } else {
                 if ((int)obstacle->obstacle_id == obstacle_id) {
-                    obstacle->flags.bits.repel = repel_disabled == 0;
+                    obstacle->flags.repel = repel_disabled == 0;
                 }
                 link = link->next;
             }

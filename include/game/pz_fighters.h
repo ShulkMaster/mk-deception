@@ -38,14 +38,8 @@ typedef struct PuzzleFighterMove {
     union {
         unsigned int policy_word;
         struct {
-            union {
-                unsigned char policy_flags;
-                PuzzleAttackPolicyFlags policy_bits;
-            };
-            union {
-                unsigned char runtime_flags;
-                PuzzleAttackRuntimeFlags runtime_bits;
-            };
+            PuzzleAttackPolicyFlags policy_bits;
+            PuzzleAttackRuntimeFlags runtime_bits;
         };
     };
     unsigned int continuation_move;

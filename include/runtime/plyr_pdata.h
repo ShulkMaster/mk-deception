@@ -63,7 +63,6 @@ typedef struct PlyrStateFlagBits {
 } PlyrStateFlagBits;
 
 typedef union PlyrStateFlags {
-    unsigned char raw;
     unsigned int raw_word;
     PlyrStateFlagBits bits;
 } PlyrStateFlags;

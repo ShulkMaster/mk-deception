@@ -1370,7 +1370,7 @@ float p_plyr_aux(void) {
 
 float p_plyr_aux2(void) {
     if (plyr_pdata->postround_value != 0.0f &&
-        (g_game_info.flags & 1) == 0 &&
+        g_game_info.flag_bits.field_bit0 == 0 &&
         !g_game_info.pause_flag_bits.fatality_window) {
         if (plyr_pdata->plyr_num == 0) {
             damage_p1(-1.0f * plyr_pdata->postround_value);
@@ -3127,9 +3127,9 @@ MkHdr* plyr_grab_other_flip_states(
         matcher->child_offset.z = 0.0f;
         matcher->child_offset.y = 0.0f;
         matcher->child_offset.x = 0.0f;
-        matcher->flags_08.bits.preserve_bone_matrix = 1;
-        matcher->flags_08.bits.flip_parent_angle_y = 1;
-        matcher->flags_08.bits.release_parent_weight = 1;
+        matcher->flags_08.preserve_bone_matrix = 1;
+        matcher->flags_08.flip_parent_angle_y = 1;
+        matcher->flags_08.release_parent_weight = 1;
         matcher->child_weight = 0.75f;
         plyr_pdata->hold_proc = (MkProc*)matcher;
         plyr_pdata->hold_proc_instance = matcher->hdr.instance;

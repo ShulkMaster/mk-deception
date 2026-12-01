@@ -28,10 +28,7 @@ struct PfxSlotFlagBits {
 typedef struct PfxSlot {
     MkHdr* hdr;
     unsigned int instance;
-    union {
-        unsigned char flags;
-        struct PfxSlotFlagBits flag_bits;
-    };
+    struct PfxSlotFlagBits flag_bits;
     unsigned char pad09[3];
 } PfxSlot;
 
@@ -50,7 +47,6 @@ typedef struct PfxClone {
     MkHdr hdr;
     union {
         unsigned int flags_word;
-        unsigned char flags;
         struct PfxCloneFlagBits flag_bits;
     };
     MkPfx* parent;
@@ -83,7 +79,6 @@ struct MkPfx {
     MkHdr hdr;
     union {
         unsigned int flags_word;
-        unsigned char flags;
         struct MkPfxFlagBits flag_bits;
     };
     MkHdr* proc;
@@ -100,10 +95,7 @@ struct MkPfx {
     float accum_38;
     void* mem;
     float matrix[16];
-    union {
-        unsigned char flags80;
-        struct MkPfxRenderFlagBits f80;
-    };
+    struct MkPfxRenderFlagBits f80;
     char pad81[0x0F];
     int field_90;
     int field_94;

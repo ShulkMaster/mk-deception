@@ -117,7 +117,16 @@ typedef struct KonquestTrigger {
     char pad0C[0x08];
     int trigger_id;
     char pad18[0x0C];
-    unsigned char flags24;
+    struct {
+        unsigned char bit7 : 1;
+        unsigned char pressed : 1;
+        unsigned char bit5 : 1;
+        unsigned char bit4 : 1;
+        unsigned char bit3 : 1;
+        unsigned char bit2 : 1;
+        unsigned char bit1 : 1;
+        unsigned char bit0 : 1;
+    } flag_bits;
     char pad25[0x1B];
     int save_state;
 } KonquestTrigger;
@@ -350,7 +359,7 @@ int load_konq_memory_from_krd_buffer(void) {
         }
         trigger = find_trigger_by_id(
             buffer->trigger_entries[trigger_index].trigger_id);
-        if (trigger != 0 && ((trigger->flags24 & 1) == 0)) {
+        if (trigger != 0 && trigger->flag_bits.bit0 == 0) {
             trigger->userdata->active =
                 buffer->trigger_entries[trigger_index].bits.active;
         }
@@ -476,7 +485,7 @@ int save_konq_memory_to_krd_buffer(int region) {
                 node = trigger_next;
                 continue;
             }
-            if (trigger != 0 && ((trigger->flags24 >> 4) & 1) == 0) {
+            if (trigger != 0 && trigger->flag_bits.bit4 == 0) {
                 if (trigger_count >= 0xC8) {
                     break;
                 }

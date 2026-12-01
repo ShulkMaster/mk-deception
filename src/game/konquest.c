@@ -267,19 +267,16 @@ union KonquestNpc {
             struct KonquestNpcAnimationState* animation_state;
         };
         MkHdr* animation;
-        union {
-            unsigned char flags;
-            struct {
-                unsigned char flags_bit7 : 1;
-                unsigned char flags_bit6 : 1;
-                unsigned char flags_bit5 : 1;
-                unsigned char flags_bit4 : 1;
-                unsigned char flags_bit3 : 1;
-                unsigned char flags_bit2 : 1;
-                unsigned char flags_bit1 : 1;
-                unsigned char flags_bit0 : 1;
-            } flag_bits;
-        };
+        struct {
+            unsigned char flags_bit7 : 1;
+            unsigned char flags_bit6 : 1;
+            unsigned char flags_bit5 : 1;
+            unsigned char flags_bit4 : 1;
+            unsigned char flags_bit3 : 1;
+            unsigned char flags_bit2 : 1;
+            unsigned char flags_bit1 : 1;
+            unsigned char flags_bit0 : 1;
+        } flag_bits;
         struct KonquestNpcStateFlags state_flag_bits;
         char pad1E[2];
         char pad20[0x38];
@@ -309,14 +306,9 @@ struct KonquestNpcRuntime {
     char pad10[4];
     struct KonquestNpcSceneState* scene_state;
     char pad18[4];
-    union {
-        unsigned char flags;
-        struct {
-            unsigned char flags_bit7 : 1;
-            unsigned char nis_controlled : 1;
-            unsigned char flags_rest : 6;
-        };
-    };
+    unsigned char flags_bit7 : 1;
+    unsigned char nis_controlled : 1;
+    unsigned char flags_rest : 6;
     struct KonquestNpcStateFlags state_flag_bits;
     char pad1E[0x3A];
     int type;
@@ -465,10 +457,7 @@ struct KonquestAmbientLightDef {
 struct KonquestPdata {
     char pad00[8];
     MkProc* region_load_proc;
-    union {
-        unsigned char flags;
-        struct KonquestPdataFlags flag_bits;
-    };
+    struct KonquestPdataFlags flag_bits;
     char pad0d[3];
     int game_modes[4];
     int game_mode_index;
@@ -823,10 +812,7 @@ struct KonquestTriggerStruct {
     int tile_index;
     MkProc* script_proc;
     unsigned int script_proc_instance;
-    union {
-        unsigned char flags;
-        struct KonquestTriggerFlags flag_bits;
-    };
+    struct KonquestTriggerFlags flag_bits;
     char pad25[3];
     KonquestTime action_time;
     int timed_action;
@@ -3377,7 +3363,7 @@ static void load_sky(void) {
 
 int check_skip_conversation_flag(void) {
     if (konquest_pdata != 0) {
-        return (konquest_pdata->flags >> 4) & 1;
+        return konquest_pdata->flag_bits.bit4;
     }
     return 0;
 }
@@ -5625,7 +5611,7 @@ KonquestWaypoint* get_door_path(int door_id) {
 }
 
 void vdestroy_trigger_struct(struct KonquestTriggerStruct* trigger) {
-    if (((trigger->flags >> 4) & 1) && trigger->owned_data != 0) {
+    if (trigger->flag_bits.bit4 && trigger->owned_data != 0) {
         free_mem(trigger->owned_data);
     }
     trigger->hdr.instance = 0;
@@ -11060,7 +11046,7 @@ MkProc* konquest_set_dialog_text(
     text_length = strlen(text);
     switch (get_mode_of_play()) {
     case 7:
-        if (((g_active_npc->fields.flags >> 4) & 1) == 0) {
+        if (g_active_npc->fields.flag_bits.flags_bit4 == 0) {
             return 0;
         }
         if (lip_sync_keyframes != 0) {
@@ -11452,14 +11438,14 @@ static float p_konquest_nis_housekeeping(void) {
 }
 
 void wait_for_region_load(void) {
-    while (((konquest_pdata->flags >> 7) & 1) == 0) {
+    while (konquest_pdata->flag_bits.region_loaded == 0) {
         _mkproc_sleep_ticks = 1.0f;
         aproc->vtbl->sleep();
     }
 }
 
 void nis_wait_for_region_load(void) {
-    while (((konquest_pdata->flags >> 7) & 1) == 0) {
+    while (konquest_pdata->flag_bits.region_loaded == 0) {
         _mkproc_sleep_ticks = 1.0f;
         aproc->vtbl->sleep();
     }

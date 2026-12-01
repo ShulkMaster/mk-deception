@@ -1193,7 +1193,7 @@ static inline PlayerCollisionNode* add_attack_collision_node(
     if (index >= 36U) {
         return 0;
     }
-    if ((g_game_info.pause_flags & 1) != 0 &&
+    if (g_game_info.pause_flag_bits.paused != 0 &&
         g_game_info.switch_input_flags.field_bit5 == 0 &&
         storage->recorded_count >= 36U) {
         return 0;
@@ -1207,7 +1207,7 @@ static inline PlayerCollisionNode* add_attack_collision_node(
     }
     storage->field_93F4++;
 
-    if ((g_game_info.pause_flags & 1) != 0 &&
+    if (g_game_info.pause_flag_bits.paused != 0 &&
         g_game_info.switch_input_flags.field_bit5 == 0) {
         recorded = storage->recorded_shapes;
         recorded[storage->recorded_count] = storage->attacks[index].world_shape;
@@ -1399,7 +1399,7 @@ void set_plyr_attack_region(
     int index;
 
     collision = plyr_pdata->plyr_info->collision_data;
-    if ((g_game_info.pause_flags & 1) != 0 &&
+    if (g_game_info.pause_flag_bits.paused != 0 &&
         g_game_info.switch_input_flags.field_bit5 == 0) {
         collision->render_recorded = 0;
         collision->recorded_count = 0;
@@ -1536,9 +1536,9 @@ static void render_danger_zone_collision_obj(MkHdr* hdr) {
 }
 
 static void render_obstacle(ArenaObstacle* obstacle) {
-    if (obstacle->flags.bits.disabled) {
+    if (obstacle->flags.disabled) {
         apply_to_mklist(render_disabled_collision_obj, &obstacle->shapes);
-    } else if (obstacle->flags.bits.danger_zone) {
+    } else if (obstacle->flags.danger_zone) {
         apply_to_mklist(render_danger_zone_collision_obj, &obstacle->shapes);
     } else {
         apply_to_mklist(render_collision_obj, &obstacle->shapes);
@@ -1546,11 +1546,11 @@ static void render_obstacle(ArenaObstacle* obstacle) {
 }
 
 static void render_bgnd_danger_zone_obstacle(ArenaObstacle* obstacle) {
-    if (!obstacle->flags.bits.danger_zone) {
+    if (!obstacle->flags.danger_zone) {
         return;
     }
 
-    if (obstacle->flags.bits.disabled) {
+    if (obstacle->flags.disabled) {
         apply_to_mklist(render_disabled_collision_obj, &obstacle->shapes);
     } else {
         apply_to_mklist(render_danger_zone_collision_obj, &obstacle->shapes);
@@ -1648,7 +1648,7 @@ void render_collision_regions(void) {
     int saved_state_6;
     int saved_state_8;
 
-    if ((g_game_info.pause_flags & 1) == 0) {
+    if (g_game_info.pause_flag_bits.paused == 0) {
         return;
     }
 
@@ -1998,7 +1998,7 @@ static int test_collision_vs_obstacles(
                 continue;
             }
             obstacle = (ArenaObstacle*)obstacle_header;
-            if (!obstacle->flags.bits.disabled && &obstacle->shapes != 0) {
+            if (!obstacle->flags.disabled && &obstacle->shapes != 0) {
                 shape_item = obstacle->shapes;
                 while (shape_item != 0) {
                     collision_object = (CollisionObj*)shape_item->hdr;
@@ -2105,7 +2105,7 @@ static int collide_shape_vs_plyr(
     unsigned int region_index;
 
     collision = player->collision_data;
-    if ((g_game_info.pause_flags & 1) != 0 &&
+    if (g_game_info.pause_flag_bits.paused != 0 &&
         g_game_info.switch_input_flags.field_bit5 == 0) {
         if (collision->render_recorded != 0) {
             collision->recorded_count = 0;
@@ -3848,9 +3848,9 @@ static int repel_shape_against_obstacle_list(
             }
             obstacle = (ArenaObstacle*)obstacle_header;
             if (step_index == 0) {
-                obstacle->flags.bits.callback_handled = 0;
+                obstacle->flags.callback_handled = 0;
             }
-            if (!obstacle->flags.bits.disabled &&
+            if (!obstacle->flags.disabled &&
                 &obstacle->shapes != 0) {
                 collision_item = obstacle->shapes;
                 while (collision_item != 0) {
@@ -3879,7 +3879,7 @@ static int repel_shape_against_obstacle_list(
                             collided = 1;
                         }
                     }
-                    if (obstacle->flags.bits.inverted == 1) {
+                    if (obstacle->flags.inverted == 1) {
                         if (collided != 0) {
                             test_position->x = original_x;
                             test_position->y = original_y;
@@ -3898,7 +3898,7 @@ static int repel_shape_against_obstacle_list(
                             callback_data.impact_vector = movement;
                             movement->y = 0.0f;
                             callback_data.player_pdata = player->slot.pdata;
-                            if (!obstacle->flags.bits.callback_handled) {
+                            if (!obstacle->flags.callback_handled) {
                                 if (constrain_info.callback(
                                         &callback_data) != 0) {
                                     if (obstacle->hdr.instance != 0) {
@@ -3907,10 +3907,10 @@ static int repel_shape_against_obstacle_list(
                                     }
                                     break;
                                 }
-                                obstacle->flags.bits.callback_handled = 1;
+                                obstacle->flags.callback_handled = 1;
                             }
                         }
-                        if (!obstacle->flags.bits.repel) {
+                        if (!obstacle->flags.repel) {
                             float push_x;
                             float push_y;
                             float push_z;
@@ -4141,7 +4141,7 @@ int segment_against_obstacle_list(
                 continue;
             }
 
-            if (!obstacle->flags.bits.disabled && !obstacle->flags.bits.danger_zone &&
+            if (!obstacle->flags.disabled && !obstacle->flags.danger_zone &&
                 &obstacle->shapes != 0) {
                 collision_item = obstacle->shapes;
                 while (collision_item != 0) {

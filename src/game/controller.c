@@ -625,7 +625,7 @@ void update_cnt_removed_controller_state(void) {
     if (proc != 0) {
         pdata = (struct ControllerRemovedPdata*)pdata_of_proc(proc);
         if (pdata != 0) {
-            pdata->controllers_disabled = (g_game_info.pause_flags >> 1) & 1;
+            pdata->controllers_disabled = g_game_info.pause_flag_bits.controllers_disabled;
         }
     }
 
@@ -633,7 +633,7 @@ void update_cnt_removed_controller_state(void) {
     if (proc != 0) {
         pdata = (struct ControllerRemovedPdata*)pdata_of_proc(proc);
         if (pdata != 0) {
-            pdata->controllers_disabled = (g_game_info.pause_flags >> 1) & 1;
+            pdata->controllers_disabled = g_game_info.pause_flag_bits.controllers_disabled;
         }
     }
 }
@@ -657,7 +657,7 @@ void update_pause_menu_controller_state(void) {
     if (proc != 0) {
         pdata = (struct ControllerRemovedPdata*)pdata_of_proc(proc);
         if (pdata != 0) {
-            pdata->controllers_disabled = (g_game_info.pause_flags >> 1) & 1;
+            pdata->controllers_disabled = g_game_info.pause_flag_bits.controllers_disabled;
         }
     }
 }

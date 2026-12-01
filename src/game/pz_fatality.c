@@ -168,7 +168,9 @@ struct PuzzleFighterMove {
 
 struct PuzzleFighterPhysics {
     char pad00[0x0A];
-    unsigned char flags_0A;
+    unsigned char bit0A_7 : 1;
+    unsigned char bit0A_6 : 1;
+    unsigned char : 6;
     char pad0B[0xC9];
     float facing_angle;
 };
@@ -3668,7 +3670,7 @@ static void pz_fighter_fatality_launch_eyes(void) {
         fighter = (struct PuzzleFighterPhysics*)g_game_info.plyr1.slot.mirror_a;
     }
 
-    if (((fighter->flags_0A >> 6) & 1) != 0) {
+    if (fighter->bit0A_6 != 0) {
         angle_offset = 1.5707964f;
     } else {
         angle_offset = -1.5707964f;

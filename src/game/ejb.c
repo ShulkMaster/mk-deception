@@ -3867,7 +3867,7 @@ float j_stay_down_dead(void) {
     life = aproc->pid == 0x1001
         ? g_game_info.plyr0.field_0C
         : g_game_info.plyr1.field_0C;
-    if (life == 0.0f && (g_game_info.flags & 1) != 0) {
+    if (life == 0.0f && g_game_info.flag_bits.field_bit0 != 0) {
         plyr_obj->flags.head_tracking = 0;
         plyr_obj->flags.tightrope_restricted = 0;
         if (getup_should_stay_down() == 0) {
@@ -4236,8 +4236,7 @@ static void scorpion_summon_collide(void) {
     delta_z = his_obj->pos.value.z - plyr_pdata->summon_position_z;
     distance_x = delta_x * delta_x;
     distance_z = delta_z * delta_z;
-    summon_state = his_pdata->state_flags.raw >> 1;
-    summon_state &= 1U;
+    summon_state = his_pdata->state_flags.bits.projectile_invulnerable;
     if (summon_state != 1U) {
         if (local_collision_allowed_plyr_pdata() != 0 &&
             distance_x + distance_z < 0.25f) {
@@ -4675,7 +4674,7 @@ float end_of_round_check(void) {
     MkHdr* object_hdr;
 
     winner = 0;
-    if ((g_game_info.flags & 1) == 0) {
+    if (g_game_info.flag_bits.field_bit0 == 0) {
         return 0.0f;
     }
     if (round_winner == 1 && aproc->pid == 0x1001) {

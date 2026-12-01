@@ -79,17 +79,6 @@ extern int pause_player;
 static char timer_string[10];
 int update_game_timer(void);
 
-struct GameInfoInitFlagBits {
-    unsigned char pad_7 : 1;
-    unsigned char flag_6 : 1;
-    unsigned char pad_5_0 : 6;
-};
-
-union GameInfoInitPrefix {
-    int word;
-    struct GameInfoInitFlagBits bits;
-};
-
 struct BgndAnimationsView {
     char pad00[0x78];
     void* intro_path;
@@ -2087,7 +2076,7 @@ static float p_load_screen(void) {
 }
 
 int is_load_meter_active(void) {
-    return (g_game_info.flags >> 7) & 1;
+    return g_game_info.flag_bits.high_res_path;
 }
 
 #pragma dont_inline reset
@@ -2844,8 +2833,8 @@ float p_gamelogic(void) {
 }
 
 void init_game_info_struct(void) {
-    ((union GameInfoInitPrefix*)&g_game_info)->word = 0;
-    ((union GameInfoInitPrefix*)&g_game_info)->bits.flag_6 = 0;
+    g_game_info.flags_word = 0;
+    g_game_info.flag_bits.field_bit6 = 0;
 }
 
 GameInfo g_game_info;

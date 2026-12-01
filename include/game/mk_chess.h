@@ -200,26 +200,22 @@ typedef struct ChessSideHudState {
     MkHdr hdr;
     union {
         struct {
-            unsigned char flags;
-            union {
-                unsigned char flags_09;
-                struct {
-                    unsigned char sliding : 1;
-                    unsigned char slide_out : 1;
-                    unsigned char turn_forfeit : 1;
-                    unsigned char : 5;
-                } team_art_bits;
-            };
+            struct {
+                unsigned char cursor_update : 1;
+                unsigned char cursor_scaling : 1;
+                unsigned char cursor_moving : 1;
+                unsigned char cursor_mode : 2;
+                unsigned char cursor_hidden : 1;
+                unsigned char slide_active : 1;
+                unsigned char slide_out : 1;
+            } flag_bits;
+            struct {
+                unsigned char sliding : 1;
+                unsigned char slide_out : 1;
+                unsigned char turn_forfeit : 1;
+                unsigned char : 5;
+            } team_art_bits;
         };
-        struct {
-            unsigned char cursor_update : 1;
-            unsigned char cursor_scaling : 1;
-            unsigned char cursor_moving : 1;
-            unsigned char cursor_mode : 2;
-            unsigned char cursor_hidden : 1;
-            unsigned char slide_active : 1;
-            unsigned char slide_out : 1;
-        } flag_bits;
         unsigned int flags_word;
     };
     unsigned int side;
@@ -391,8 +387,6 @@ typedef struct ChessBoardSave {
         };
     };
     union {
-        unsigned char ai_settings[4];
-        unsigned short ai_settings_halves[2];
         unsigned int ai_settings_word;
         struct {
             unsigned char p1_king_fight : 1;

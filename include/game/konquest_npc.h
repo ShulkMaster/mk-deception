@@ -67,42 +67,27 @@ typedef struct KonquestNpc {
     union {
         int flags;
         struct {
-            union {
-                unsigned char flags_1C;
-                struct {
-                    unsigned char flags_1C_bit7 : 1;
-                    unsigned char reaction_active : 1;
-                    unsigned char flags_1C_bit5 : 1;
-                    unsigned char model_visible : 1;
-                    unsigned char ignore_events : 1;
-                    unsigned char flags_1C_field_bit2 : 1;
-                    unsigned char flags_1C_field_bit1 : 1;
-                    unsigned char flags_1C_field_bit0 : 1;
-                };
-            };
-            union {
-                unsigned char flags_1D;
-                struct {
-                    unsigned char flags_1D_bit7 : 1;
-                    unsigned char flags_1D_bit6 : 1;
-                    unsigned char flags_1D_bit5 : 1;
-                    unsigned char skip_visibility : 1;
-                    unsigned char flags_1D_pad_mid : 1;
-                    unsigned char reaction_mode : 1;
-                    unsigned char flags_1D_field_bit1 : 1;
-                    unsigned char flags_1D_field_bit0 : 1;
-                };
-            };
-            union {
-                unsigned char timed_event_flags;
-                struct {
-                    unsigned char animation_override : 1;
-                    unsigned char wait_for_animation : 1;
-                    unsigned char state_change_pending : 1;
-                    unsigned char reset_timed_events : 1;
-                    unsigned char timed_event_pad_low : 4;
-                };
-            };
+            unsigned char flags_1C_bit7 : 1;
+            unsigned char reaction_active : 1;
+            unsigned char flags_1C_bit5 : 1;
+            unsigned char model_visible : 1;
+            unsigned char ignore_events : 1;
+            unsigned char flags_1C_field_bit2 : 1;
+            unsigned char flags_1C_field_bit1 : 1;
+            unsigned char flags_1C_field_bit0 : 1;
+            unsigned char flags_1D_bit7 : 1;
+            unsigned char flags_1D_bit6 : 1;
+            unsigned char flags_1D_bit5 : 1;
+            unsigned char skip_visibility : 1;
+            unsigned char flags_1D_pad_mid : 1;
+            unsigned char reaction_mode : 1;
+            unsigned char flags_1D_field_bit1 : 1;
+            unsigned char flags_1D_field_bit0 : 1;
+            unsigned char animation_override : 1;
+            unsigned char wait_for_animation : 1;
+            unsigned char state_change_pending : 1;
+            unsigned char reset_timed_events : 1;
+            unsigned char timed_event_pad_low : 4;
         };
     };
     union {
