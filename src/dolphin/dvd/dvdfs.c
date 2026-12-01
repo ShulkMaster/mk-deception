@@ -3,9 +3,9 @@
 #include "ctype.h"
 
 struct FSTEntry {
-    unsigned long type_and_name_offset;
-    unsigned long parent_or_position;
-    unsigned long next_or_length;
+    u32 type_and_name_offset;
+    u32 parent_or_position;
+    u32 next_or_length;
 };
 
 #define ENTRY_IS_DIRECTORY(entry) \
@@ -16,20 +16,20 @@ struct FSTEntry {
 #define ENTRY_NEXT(entry) (FstStart[(entry)].next_or_length)
 #define FILE_POSITION(entry) (FstStart[(entry)].parent_or_position)
 #define FILE_LENGTH(entry) (FstStart[(entry)].next_or_length)
-extern volatile unsigned long __DIRegs[] : 0xCC006000;
+extern volatile u32 __DIRegs[] : 0xCC006000;
 #define DI_REGS __DIRegs
 
 static OSBootInfo* BootInfo;
 static struct FSTEntry* FstStart;
 static char* FstStringStart;
-static unsigned long MaxEntryNum;
-static unsigned long currentDirectory;
+static u32 MaxEntryNum;
+static u32 currentDirectory;
 
 OSThreadQueue __DVDThreadQueue;
-unsigned long __DVDLongFileNameFlag;
+u32 __DVDLongFileNameFlag;
 
-static void cbForReadAsync(long result, DVDCommandBlock* block);
-static void cbForReadSync(long result, DVDCommandBlock* block);
+static void cbForReadAsync(s32 result, DVDCommandBlock* block);
+static void cbForReadSync(s32 result, DVDCommandBlock* block);
 
 void __DVDFSInit(void)
 {
@@ -52,14 +52,14 @@ static int isSame(const char* path, const char* name)
     return 0;
 }
 
-long DVDConvertPathToEntrynum(const char* path)
+s32 DVDConvertPathToEntrynum(const char* path)
 {
     const char* component_end;
     char* name;
     int wants_directory;
-    unsigned long component_length;
-    unsigned long directory;
-    unsigned long entry;
+    u32 component_length;
+    u32 directory;
+    u32 entry;
     const char* original_path = path;
     const char* extension_start;
     int illegal;
@@ -147,9 +147,9 @@ long DVDConvertPathToEntrynum(const char* path)
     }
 }
 
-int DVDFastOpen(long entry_number, DVDFileInfo* file_info)
+int DVDFastOpen(s32 entry_number, DVDFileInfo* file_info)
 {
-    if (entry_number < 0 || (unsigned long)entry_number >= MaxEntryNum ||
+    if (entry_number < 0 || (u32)entry_number >= MaxEntryNum ||
         ENTRY_IS_DIRECTORY(entry_number)) return 0;
     file_info->start_address = FILE_POSITION(entry_number);
     file_info->length = FILE_LENGTH(entry_number);
@@ -160,7 +160,7 @@ int DVDFastOpen(long entry_number, DVDFileInfo* file_info)
 
 int DVDOpen(const char* file_name, DVDFileInfo* file_info)
 {
-    long entry;
+    s32 entry;
     char current_directory[128];
 
     entry = DVDConvertPathToEntrynum(file_name);
@@ -184,10 +184,10 @@ int DVDClose(DVDFileInfo* file_info)
     return 1;
 }
 
-static unsigned long copyName(char* destination, const char* source,
-                              unsigned long max_length)
+static u32 copyName(char* destination, const char* source,
+                              u32 max_length)
 {
-    unsigned long remaining = max_length;
+    u32 remaining = max_length;
     while (remaining && *source) {
         *destination++ = *source++;
         remaining--;
@@ -195,10 +195,10 @@ static unsigned long copyName(char* destination, const char* source,
     return max_length - remaining;
 }
 
-static unsigned long entryToPath(unsigned long entry, char* path,
-                                 unsigned long max_length)
+static u32 entryToPath(u32 entry, char* path,
+                                 u32 max_length)
 {
-    unsigned long position;
+    u32 position;
     const char* name;
 
     if (!entry) return 0;
@@ -210,10 +210,10 @@ static unsigned long entryToPath(unsigned long entry, char* path,
     return position;
 }
 
-static int DVDConvertEntrynumToPath(long entry, char* path,
-                                    unsigned long max_length)
+static int DVDConvertEntrynumToPath(s32 entry, char* path,
+                                    u32 max_length)
 {
-    unsigned long position = entryToPath(entry, path, max_length);
+    u32 position = entryToPath(entry, path, max_length);
 
     if (position == max_length) {
         path[max_length - 1] = 0;
@@ -230,13 +230,13 @@ static int DVDConvertEntrynumToPath(long entry, char* path,
     return 1;
 }
 
-int DVDGetCurrentDir(char* path, unsigned long max_length)
+int DVDGetCurrentDir(char* path, u32 max_length)
 {
     return DVDConvertEntrynumToPath(currentDirectory, path, max_length);
 }
 
-int DVDReadAsyncPrio(DVDFileInfo* file_info, void* address, long length,
-                     long offset, DVDCallback callback, long priority)
+int DVDReadAsyncPrio(DVDFileInfo* file_info, void* address, s32 length,
+                     s32 offset, DVDCallback callback, s32 priority)
 {
     if (!(0 <= offset && offset <= file_info->length)) {
         OSPanic("dvdfs.c", 750,
@@ -254,20 +254,20 @@ int DVDReadAsyncPrio(DVDFileInfo* file_info, void* address, long length,
     return 1;
 }
 
-static void cbForReadAsync(long result, DVDCommandBlock* block)
+static void cbForReadAsync(s32 result, DVDCommandBlock* block)
 {
     DVDFileInfo* file_info = (DVDFileInfo*)block;
     if (file_info->callback) file_info->callback(result, file_info);
 }
 
-long DVDReadPrio(DVDFileInfo* file_info, void* address, long length,
-                 long offset, long priority)
+s32 DVDReadPrio(DVDFileInfo* file_info, void* address, s32 length,
+                 s32 offset, s32 priority)
 {
-    long result;
+    s32 result;
     DVDCommandBlock* block;
-    long state;
+    s32 state;
     int enabled;
-    long retVal;
+    s32 retVal;
 
     if (!(0 <= offset && offset <= file_info->length)) {
         OSPanic("dvdfs.c", 820,
@@ -304,14 +304,14 @@ long DVDReadPrio(DVDFileInfo* file_info, void* address, long length,
     return retVal;
 }
 
-static void cbForReadSync(long result, DVDCommandBlock* block)
+static void cbForReadSync(s32 result, DVDCommandBlock* block)
 {
     OSWakeupThread(&__DVDThreadQueue);
 }
 
-long DVDGetTransferredSize(DVDFileInfo* file_info)
+s32 DVDGetTransferredSize(DVDFileInfo* file_info)
 {
-    long bytes;
+    s32 bytes;
     DVDCommandBlock* block = &file_info->cb;
 
     switch (block->state) {

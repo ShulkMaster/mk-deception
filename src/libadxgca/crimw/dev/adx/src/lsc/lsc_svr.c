@@ -77,9 +77,9 @@ static inline void lsc_StatEnd(LSCObject* lsc)
 
 static inline u32 lsc_GetFilenameChecksum(const char* filename)
 {
-    unsigned long length;
+    u32 length;
     u32 checksum;
-    unsigned long index;
+    u32 index;
 
     length = strlen(filename);
     checksum = 0;

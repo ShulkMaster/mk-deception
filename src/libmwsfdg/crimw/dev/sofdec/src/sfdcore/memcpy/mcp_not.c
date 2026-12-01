@@ -1,5 +1,5 @@
 #include "runtime/cstring.h"
 
-void* MEM_Copy(void* destination, const void* source, unsigned long size) {
+void* MEM_Copy(void* destination, const void* source, u32 size) {
     return memcpy(destination, source, size);
 }

@@ -168,9 +168,9 @@ OSTime __OSGetSystemTime(void);
 OSTime __OSTimeToSystemTime(OSTime time);
 void OSRegisterVersion(const char* version);
 void OSRegisterResetFunction(OSResetFunctionInfo* info);
-#define OSPhysicalToUncached(address) ((void*)((unsigned long)(address) + 0xC0000000UL))
-#define OSPhysicalToCached(address) ((void*)((unsigned long)(address) + 0x80000000UL))
-#define OSUncachedToPhysical(address) ((unsigned long)(address) - 0xC0000000UL)
+#define OSPhysicalToUncached(address) ((void*)((uptr)(address) + 0xC0000000UL))
+#define OSPhysicalToCached(address) ((void*)((uptr)(address) + 0x80000000UL))
+#define OSUncachedToPhysical(address) ((uptr)(address) - 0xC0000000UL)
 void OSClearContext(OSContext* context);
 void OSDumpContext(OSContext* context);
 void OSSetCurrentContext(OSContext* context);
@@ -252,9 +252,9 @@ OSSramEx* __OSLockSramEx(void);
 int __OSUnlockSramEx(int commit);
 OSSram* __OSLockSram(void);
 int __OSUnlockSram(int commit);
-#define OSRoundUp32B(value) (((unsigned long)(value) + 31) & ~31)
-#define OSRoundDown32B(value) ((unsigned long)(value) & ~31)
-#define OSCachedToPhysical(address) ((unsigned long)(address) - 0x80000000UL)
+#define OSRoundUp32B(value) (((uptr)(value) + 31) & ~31)
+#define OSRoundDown32B(value) ((uptr)(value) & ~31)
+#define OSCachedToPhysical(address) ((uptr)(address) - 0x80000000UL)
 extern int __OSIsGcam;
 extern int __OSInIPL;
 extern OSTime __OSStartTime;

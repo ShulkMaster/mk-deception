@@ -4,11 +4,11 @@
 #include "runtime/cstring.h"
 
 static unsigned char bb2Buffer[63];
-static unsigned long status;
+static u32 status;
 static DVDBB2* bb2;
 static DVDDiskID* temporary_id;
 
-static void cb(long result, DVDCommandBlock* block)
+static void cb(s32 result, DVDCommandBlock* block)
 {
     if (result > 0) {
         switch (status) {

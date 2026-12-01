@@ -48,9 +48,9 @@ typedef struct MwsFrameInfo {
 } MwsFrameInfo;
 
 RETAIL_LAYOUT_CHECK(MwsPlayerSfxOffsetCheck,
-    (unsigned long)&((MwsPlayer*)0)->sfx == 0xAC);
+    (uptr)&((MwsPlayer*)0)->sfx == 0xAC);
 RETAIL_LAYOUT_CHECK(MwsPlayerAdditionalInfoOffsetCheck,
-    (unsigned long)&((MwsPlayer*)0)->additional_info_sj == 0x190);
+    (uptr)&((MwsPlayer*)0)->additional_info_sj == 0x190);
 
 extern int mwPlyGetFxType(MwsPlayer* player);
 extern int MWSFD_IsEnableHndl(MwsPlayer* player);
@@ -301,7 +301,7 @@ SJ* MWSFTAG_CreateAinfSj(MwsPlayer* player)
     return sj;
 }
 
-long MWSFTAG_IsUseAinfSj(const MwsCreateParams* create)
+s32 MWSFTAG_IsUseAinfSj(const MwsCreateParams* create)
 {
     if (create->composition_mode == 0 || create->composition_mode == 0x101) {
         return 1;

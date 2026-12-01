@@ -6,7 +6,7 @@ static int LastState;
 static OSTime HoldUp;
 static OSTime HoldDown;
 
-volatile unsigned long __PIRegs[] : 0xCC003000;
+volatile u32 __PIRegs[] : 0xCC003000;
 unsigned char __gUnknown800030E3 : 0x800030E3;
 
 void __OSResetSWInterruptHandler(__OSInterrupt interrupt, OSContext* context)
@@ -35,7 +35,7 @@ int OSGetResetButtonState(void)
 {
     int enabled;
     int state;
-    unsigned long reg;
+    u32 reg;
     OSTime now;
 
     enabled = OSDisableInterrupts();

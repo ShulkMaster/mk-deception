@@ -2,7 +2,7 @@
 #include "dolphin/os.h"
 #include "dolphin/types.h"
 
-typedef signed long OSPriority;
+typedef s32 OSPriority;
 
 #define TRUE 1
 #define FALSE 0
@@ -25,7 +25,7 @@ extern OSThreadQueue __OSActiveThreadQueue : 0x800000DC;
 #define ASSERTMSGLINE(line, condition, message) ((void)0)
 #define ASSERTMSG1LINE(line, condition, format, value) ((void)0)
 
-extern unsigned long __OSFpscrEnableBits;
+extern u32 __OSFpscrEnableBits;
 
 #define ENQUEUE_THREAD(thread, queue, link)       \
     do {                                          \

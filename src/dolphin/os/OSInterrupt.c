@@ -17,15 +17,15 @@
 #define LOCAL_MASK (*(volatile OSInterruptMask*)0x800000C8)
 volatile unsigned short MEM_REGS[] : 0xCC004000;
 volatile unsigned short DSP_REGS[] : 0xCC005000;
-volatile unsigned long AI_REGS[] : 0xCC006C00;
-volatile unsigned long EXI_REGS[] : 0xCC006800;
-volatile unsigned long PI_REGS[] : 0xCC003000;
+volatile u32 AI_REGS[] : 0xCC006C00;
+volatile u32 EXI_REGS[] : 0xCC006800;
+volatile u32 PI_REGS[] : 0xCC003000;
 
 static __OSInterruptHandler* InterruptHandlerTable;
 
 volatile OSTime __OSLastInterruptTime;
 volatile __OSInterrupt __OSLastInterrupt;
-volatile unsigned long __OSLastInterruptSrr0;
+volatile u32 __OSLastInterruptSrr0;
 
 static OSInterruptMask InterruptPrioTable[] = {
     0x00000100, 0x00000040, 0xF8000000, 0x00000200,
@@ -78,7 +78,7 @@ void __OSInterruptInit(void)
 static OSInterruptMask SetInterruptMask(OSInterruptMask mask,
                                         OSInterruptMask current)
 {
-    unsigned long reg;
+    u32 reg;
 
     switch (__cntlzw(mask)) {
     case 0: case 1: case 2: case 3: case 4:
@@ -197,8 +197,8 @@ OSInterruptMask __OSUnmaskInterrupts(OSInterruptMask global)
 
 void __OSDispatchInterrupt(__OSException exception, OSContext* context)
 {
-    unsigned long interrupt_status;
-    unsigned long reg;
+    u32 interrupt_status;
+    u32 reg;
     OSInterruptMask cause;
     OSInterruptMask unmasked;
     OSInterruptMask* priority;

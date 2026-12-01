@@ -1,6 +1,8 @@
 #ifndef CRI_ADX_XPND_H
 #define CRI_ADX_XPND_H
 
+#include "dolphin/types.h"
+
 typedef struct AdxXpndParams {
     int channel_count;
     const signed char* input;
@@ -14,7 +16,7 @@ typedef struct AdxXpnd {
     int index;
     int mode;
     int status;
-    long num_decoded_blocks;
+    s32 num_decoded_blocks;
     AdxXpndParams params;
     short delay[2][2];
     short coefficients[2];

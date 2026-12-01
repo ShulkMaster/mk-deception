@@ -160,10 +160,10 @@ void AXRNA_SetBitPerSmpl(AXRNAHandle* handle, int bits)
     }
 }
 
-void AXRNA_SetOutPan(AXRNAHandle* handle, long channel, long pan)
+void AXRNA_SetOutPan(AXRNAHandle* handle, s32 channel, s32 pan)
 {
     AXVPB* voice;
-    long clamped_pan;
+    s32 clamped_pan;
 
     if (handle != 0) {
         if (channel < handle->allocated_channels) {
@@ -270,7 +270,7 @@ static inline void axrna_transfer_channels(AXRNAHandle* handle)
     int channel;
 
     for (channel = 0; channel < handle->num_channels; channel++) {
-        long transfer_size;
+        s32 transfer_size;
 
         if (handle->voices[channel] == 0 ||
             handle->transfer_pending[channel] != 0) {
@@ -322,7 +322,7 @@ static inline void axrna_flash_channels(AXRNAHandle* handle)
     int channel;
 
     for (channel = 0; channel < handle->num_channels; channel++) {
-        long transfer_size;
+        s32 transfer_size;
 
         if (handle->flash_pending[channel] != 0) {
             continue;
@@ -413,7 +413,7 @@ void axrna_update_play(AXRNAHandle* handle)
     int current_position;
     int previous_position;
     int channel;
-    long release_bytes;
+    s32 release_bytes;
     int played;
 
     voice = handle->voices[handle->num_channels - 1];
@@ -546,9 +546,9 @@ void AXRNA_SetPlaySw(AXRNAHandle* handle, int enabled)
 
 void AXRNA_SetTransSw(AXRNAHandle* handle, int enabled)
 {
-    long channel;
-    long retry;
-    long spin;
+    s32 channel;
+    s32 retry;
+    s32 spin;
 
     if (handle == 0) {
         return;
@@ -631,7 +631,7 @@ void AXRNA_Destroy(AXRNAHandle* handle)
     memset(handle, 0, sizeof(AXRNAHandle));
 }
 
-AXRNAHandle* AXRNA_Create(SJ** inputs, long max_channels)
+AXRNAHandle* AXRNA_Create(SJ** inputs, s32 max_channels)
 {
     AXRNAHandle* handle;
     unsigned int handle_index;
@@ -762,7 +762,7 @@ void AXRNA_Init(void)
         RNARES_Init();
         memset(axrna_obj, 0, sizeof(axrna_obj));
         axrna_zero_dat = (unsigned char*)
-            (((unsigned long)axrna_zero_dat_real + 31) & ~31UL);
+            (((uptr)axrna_zero_dat_real + 31) & ~31UL);
     }
     axrna_init_cnt++;
 }

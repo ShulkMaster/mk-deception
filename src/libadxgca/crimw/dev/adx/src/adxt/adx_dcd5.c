@@ -1,13 +1,14 @@
+#include "dolphin/types.h"
 #include "runtime/asm_sequences.inc"
 
 extern int adx_decode_output_mono_flag;
 
-static const long AdxQtbl[16] = {
+static const s32 AdxQtbl[16] = {
     0, 1, 2, 3, 4, 5, 6, 7,
     -8, -7, -6, -5, -4, -3, -2, -1,
 };
 
-long ADX_DecodeSte4AsSte(signed char*, long, short*, short*, short*,
+s32 ADX_DecodeSte4AsSte(signed char*, s32, short*, short*, short*,
                         short*, short, short, short*, short, short);
 int ADX_DecodeSte4AsMono(signed char*, int, short*, short*, short*,
                          short*, short, short, short*, short, short);
@@ -28,7 +29,7 @@ int ADX_DecodeSte4(const signed char* input, int numBlocks,
         randomMultiplier, randomIncrement);
 }
 
-asm long ADX_DecodeSte4AsSte(signed char* input, long numBlocks,
+asm s32 ADX_DecodeSte4AsSte(signed char* input, s32 numBlocks,
                              short* outputLeft, short delayLeft[2],
                              short* outputRight, short delayRight[2],
                              short coefficient0, short coefficient1,
@@ -52,16 +53,16 @@ int ADX_DecodeMono4(const signed char* input, int numBlocks, short* output,
                     short delay[2], short coefficient0, short coefficient1,
                     short* randomState, short randomMultiplier,
                     short randomIncrement) {
-    long block;
-    long older;
-    long previous;
-    long sample;
-    long code;
-    long key;
+    s32 block;
+    s32 older;
+    s32 previous;
+    s32 sample;
+    s32 code;
+    s32 key;
     short gain;
-    long packed;
-    long decoded;
-    long quantized;
+    s32 packed;
+    s32 decoded;
+    s32 quantized;
 
     previous = delay[0];
     older = delay[1];

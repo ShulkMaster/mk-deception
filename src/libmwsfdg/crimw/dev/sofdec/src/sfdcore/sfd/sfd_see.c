@@ -8,7 +8,7 @@ typedef struct SfdSeeSourcePrefix {
     int field_08;
     int field_0C;
     int fields_10[2];
-    long field_18;
+    s32 field_18;
     unsigned char unknown_001C[0x24];
     int field_40;
 } SfdSeeSourcePrefix;

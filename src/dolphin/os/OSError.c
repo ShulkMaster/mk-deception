@@ -26,19 +26,19 @@ extern int vprintf(const char* format, __va_list arguments);
 #define OS_FPU_CONTEXT (*(volatile OSContext**)0x800000D8)
 #ifdef __MWERKS__
 volatile unsigned short DSP_REGS[] : 0xCC005000;
-volatile unsigned long DI_REGS[] : 0xCC006000;
+volatile u32 DI_REGS[] : 0xCC006000;
 #else
 #define DSP_REGS ((volatile unsigned short*)0xCC005000)
-#define DI_REGS ((volatile unsigned long*)0xCC006000)
+#define DI_REGS ((volatile u32*)0xCC006000)
 #endif
 
 #define __OSActiveThreadQueue (*(OSThreadQueue*)0x800000DC)
-extern volatile unsigned long __OSLastInterruptSrr0;
+extern volatile u32 __OSLastInterruptSrr0;
 extern volatile signed short __OSLastInterrupt;
 extern volatile OSTime __OSLastInterruptTime;
 
 OSErrorHandler __OSErrorTable[OS_ERROR_COUNT];
-unsigned long __OSFpscrEnableBits = FPSCR_ENABLE;
+u32 __OSFpscrEnableBits = FPSCR_ENABLE;
 
 void OSReport(const char* message, ...)
 {
@@ -52,8 +52,8 @@ void OSReport(const char* message, ...)
 void OSPanic(const char* file, int line, const char* message, ...)
 {
     __va_list arguments;
-    unsigned long count;
-    unsigned long* frame;
+    u32 count;
+    u32* frame;
 
     OSDisableInterrupts();
     va_start(arguments, message);
@@ -63,8 +63,8 @@ void OSPanic(const char* file, int line, const char* message, ...)
     OSReport("\nAddress:      Back Chain    LR Save\n");
 
     for (count = 0, frame = OSGetStackPointer();
-         frame && (unsigned long)frame != 0xFFFFFFFF && count++ < 16;
-         frame = (unsigned long*)frame[0]) {
+         frame && (uptr)frame != 0xFFFFFFFF && count++ < 16;
+         frame = (u32*)frame[0]) {
         OSReport("0x%08x:   0x%08x    0x%08x\n", frame, frame[0], frame[1]);
     }
     PPCHalt();
@@ -74,8 +74,8 @@ void OSPanic(const char* file, int line, const char* message, ...)
 OSErrorHandler OSSetErrorHandler(OSError error, OSErrorHandler handler)
 {
     OSErrorHandler previous;
-    unsigned long msr;
-    unsigned long fpscr;
+    u32 msr;
+    u32 fpscr;
     OSThread* thread;
     int enabled;
     int index;
@@ -128,11 +128,11 @@ OSErrorHandler OSSetErrorHandler(OSError error, OSErrorHandler handler)
 }
 
 void __OSUnhandledException(__OSException exception, OSContext* context,
-                            unsigned long dsisr, unsigned long dar)
+                            u32 dsisr, u32 dar)
 {
     OSTime now;
-    unsigned long fpscr;
-    unsigned long msr;
+    u32 fpscr;
+    u32 msr;
 
     now = OSGetTime();
     if (!(context->srr1 & MSR_RI)) {

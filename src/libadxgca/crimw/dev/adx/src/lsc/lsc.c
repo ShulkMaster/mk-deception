@@ -141,8 +141,8 @@ s32 LSC_EntryFileRange(LSCObject* lsc, const char* filename,
                        void* directory, s32 offset, s32 sector_count)
 {
     LSCStreamInfo* info;
-    unsigned long filename_length;
-    unsigned long i;
+    u32 filename_length;
+    u32 i;
     s32 stream_id;
 
     if (lsc == 0) {

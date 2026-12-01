@@ -146,7 +146,7 @@ static inline void sfpts_SetupPtsQue(SfdPtsQueue* queue, unsigned char* memory,
 {
     unsigned char* aligned;
 
-    aligned = (unsigned char*)(((unsigned long)memory + 7) & ~7UL);
+    aligned = (unsigned char*)(((uptr)memory + 7) & ~7UL);
     size -= aligned - memory;
     memset(aligned, 0, size);
     queue->entries = (SfdPtsEntry*)aligned;

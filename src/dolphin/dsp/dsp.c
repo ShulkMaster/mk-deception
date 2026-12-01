@@ -7,22 +7,22 @@ const char* __DSPVersion =
 
 static int __DSP_init_flag;
 
-unsigned long DSPCheckMailToDSP(void)
+u32 DSPCheckMailToDSP(void)
 {
     return (DSP_REGISTERS[0] & 0x8000) >> 15;
 }
 
-unsigned long DSPCheckMailFromDSP(void)
+u32 DSPCheckMailFromDSP(void)
 {
     return (DSP_REGISTERS[2] & 0x8000) >> 15;
 }
 
-unsigned long DSPReadMailFromDSP(void)
+u32 DSPReadMailFromDSP(void)
 {
     return (DSP_REGISTERS[2] << 16) | DSP_REGISTERS[3];
 }
 
-void DSPSendMailToDSP(unsigned long mail)
+void DSPSendMailToDSP(u32 mail)
 {
     DSP_REGISTERS[0] = mail >> 16;
     DSP_REGISTERS[1] = mail & 0xFFFF;

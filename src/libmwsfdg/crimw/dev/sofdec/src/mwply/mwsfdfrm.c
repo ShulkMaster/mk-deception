@@ -89,11 +89,11 @@ typedef struct MwsPictureUserData {
 
 RETAIL_LAYOUT_CHECK(MwsSfhInfoSizeCheck, sizeof(MwsSfhInfo) == 0x14);
 RETAIL_LAYOUT_CHECK(MwsPlayerHeaderOffsetCheck,
-    (unsigned long)&((MwsPlayer*)0)->headers == 0xC4);
+    (uptr)&((MwsPlayer*)0)->headers == 0xC4);
 RETAIL_LAYOUT_CHECK(MwsPlayerPictureUserOffsetCheck,
-    (unsigned long)&((MwsPlayer*)0)->picture_user_internal == 0x164);
+    (uptr)&((MwsPlayer*)0)->picture_user_internal == 0x164);
 RETAIL_LAYOUT_CHECK(MwsPlayerPreviousOrderOffsetCheck,
-    (unsigned long)&((MwsPlayer*)0)->previous_picture_order == 0x1A4);
+    (uptr)&((MwsPlayer*)0)->previous_picture_order == 0x1A4);
 
 extern int MWSFD_IsEnableHndl(MwsPlayer* player);
 extern void MWSFSVM_Error(const char* message, ...);

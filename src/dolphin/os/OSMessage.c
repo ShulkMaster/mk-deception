@@ -1,6 +1,6 @@
 #include "dolphin/os.h"
 
-void OSInitMessageQueue(OSMessageQueue* queue, OSMessage* messages, signed long count)
+void OSInitMessageQueue(OSMessageQueue* queue, OSMessage* messages, s32 count)
 {
     OSInitThreadQueue(&queue->queueSend);
     OSInitThreadQueue(&queue->queueReceive);
@@ -10,10 +10,10 @@ void OSInitMessageQueue(OSMessageQueue* queue, OSMessage* messages, signed long 
     queue->usedCount = 0;
 }
 
-int OSSendMessage(OSMessageQueue* queue, OSMessage message, signed long flags)
+int OSSendMessage(OSMessageQueue* queue, OSMessage message, s32 flags)
 {
     int enabled;
-    signed long lastIndex;
+    s32 lastIndex;
 
     enabled = OSDisableInterrupts();
     while (queue->msgCount <= queue->usedCount) {
@@ -32,7 +32,7 @@ int OSSendMessage(OSMessageQueue* queue, OSMessage message, signed long flags)
     return 1;
 }
 
-int OSReceiveMessage(OSMessageQueue* queue, OSMessage* message, signed long flags)
+int OSReceiveMessage(OSMessageQueue* queue, OSMessage* message, s32 flags)
 {
     int enabled = OSDisableInterrupts();
 
@@ -54,7 +54,7 @@ int OSReceiveMessage(OSMessageQueue* queue, OSMessage* message, signed long flag
     return 1;
 }
 
-int OSJamMessage(OSMessageQueue* queue, OSMessage message, signed long flags)
+int OSJamMessage(OSMessageQueue* queue, OSMessage message, s32 flags)
 {
     int enabled = OSDisableInterrupts();
 

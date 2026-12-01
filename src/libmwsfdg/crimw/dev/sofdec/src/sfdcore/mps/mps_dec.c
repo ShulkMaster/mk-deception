@@ -1,7 +1,7 @@
 #include "cri/mps.h"
 
 #define MPSDEC_INIT_BITS(position)                                            \
-    words = (const unsigned int*)((unsigned long)(position) & ~3UL);      \
+    words = (const unsigned int*)((uptr)(position) & ~3UL);      \
     word_offset = ((position) - (const unsigned char*)words) * 8;         \
     current = words[0] << word_offset;                                    \
     following = words[1];                                                 \
@@ -282,7 +282,7 @@ static void mpsdec_DecPackHd(MpsHandle* handle, const unsigned char* data,
     unsigned int low;
     unsigned int mux_rate;
 
-    words = (const unsigned int*)((unsigned long)(data + 4) & ~3UL);
+    words = (const unsigned int*)((uptr)(data + 4) & ~3UL);
     word_offset = ((data + 4) - (const unsigned char*)words) * 8;
     current = words[0];
     following = words[1];

@@ -1,16 +1,16 @@
 #include "dolphin/dvd.h"
 #include "dolphin/os.h"
 
-static unsigned long ErrorTable[18] = {
+static u32 ErrorTable[18] = {
     0x00000000, 0x00023A00, 0x00062800, 0x00030200, 0x00031100,
     0x00052000, 0x00052001, 0x00052100, 0x00052400, 0x00052401,
     0x00052402, 0x000B5A01, 0x00056300, 0x00020401, 0x00020400,
     0x00040800, 0x00100007, 0x00000000,
 };
 
-static unsigned char ErrorCode2Num(unsigned long error_code)
+static unsigned char ErrorCode2Num(u32 error_code)
 {
-    unsigned long index;
+    u32 index;
 
     for (index = 0; index < sizeof(ErrorTable) / sizeof(ErrorTable[0]); index++) {
         if (error_code == ErrorTable[index]) {
@@ -25,10 +25,10 @@ static unsigned char ErrorCode2Num(unsigned long error_code)
     return 29;
 }
 
-static inline unsigned char ConvertError(unsigned long error)
+static inline unsigned char ConvertError(u32 error)
 {
-    unsigned long status_code;
-    unsigned long error_code;
+    u32 status_code;
+    u32 error_code;
     unsigned char error_number;
 
     if (error == 0x01234567) {
@@ -48,7 +48,7 @@ static inline unsigned char ConvertError(unsigned long error)
     return status_code * 30 + error_number;
 }
 
-void __DVDStoreErrorCode(unsigned long error)
+void __DVDStoreErrorCode(u32 error)
 {
     OSSramEx* sram;
     unsigned char error_number;

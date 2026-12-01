@@ -185,14 +185,14 @@ static unsigned char* AIFF_GetInfo(unsigned char* header, int* rate,
     unsigned char* p;
     unsigned char* end;
     unsigned char* data;
-    signed long id;
+    s32 id;
     int size;
-    signed long form;
+    s32 form;
     int have_comm;
     int have_ssnd;
     unsigned short exp;
     unsigned short mant;
-    unsigned long offset;
+    u32 offset;
 
     p = header + 12;
     have_comm = 0;
@@ -228,7 +228,7 @@ static unsigned char* AIFF_GetInfo(unsigned char* header, int* rate,
             exp = SWAP16((unsigned short)(p[8] | (p[9] << 8)));
             mant = SWAP16((unsigned short)(p[10] | (p[11] << 8)));
             p += 0x12;
-            *rate = (signed long)mant >> (0x400E - exp);
+            *rate = (s32)mant >> (0x400E - exp);
             if (have_ssnd != 0)
                 return data;
             break;

@@ -10,7 +10,7 @@ static struct DVDWaitingQueue WaitingQueue[4];
 
 void __DVDClearWaitingQueue(void)
 {
-    unsigned long priority;
+    u32 priority;
     DVDCommandBlock* queue;
 
     for (priority = 0; priority < sizeof(WaitingQueue) / sizeof(WaitingQueue[0]); priority++) {
@@ -52,7 +52,7 @@ static inline DVDCommandBlock* PopWaitingQueuePriority(int priority)
 
 DVDCommandBlock* __DVDPopWaitingQueue(void)
 {
-    unsigned long priority;
+    u32 priority;
     int enabled;
     DVDCommandBlock* queue;
 
@@ -71,7 +71,7 @@ DVDCommandBlock* __DVDPopWaitingQueue(void)
 
 int __DVDCheckWaitingQueue(void)
 {
-    unsigned long priority;
+    u32 priority;
     int enabled;
     DVDCommandBlock* queue;
 

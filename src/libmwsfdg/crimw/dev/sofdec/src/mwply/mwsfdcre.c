@@ -262,11 +262,11 @@ static SfdCreateConfig mwsfd_vonlysfd_crepara = {
 static SfdMpvParameters mwsfd_mpvpara = {
     0xC0, 0xF0, 0x160, 0x1E0, 0, 0x160, 0x1E0, 4, 0};
 static SfdAdxtParameters mwsfd_adxtpara = {0x5DCC, 0x120, 0, 2, 0xBB80, 0xC1C0, 0};
-static long mwsfd_packsize = 0x800;
+static s32 mwsfd_packsize = 0x800;
 
 
-static long mwsfdcre_bufnum;
-static long mwsfdcre_bufsize;
+static s32 mwsfdcre_bufnum;
+static s32 mwsfdcre_bufsize;
 static void* mwsfdcre_bufptr[16];
 
 static int adxibuf;
@@ -275,18 +275,18 @@ static int tab;
 static int rfb;
 static int aib;
 static int vib;
-static long sib;
+static s32 sib;
 static int sjb;
 static unsigned char* mwsfd_sisjadr;
 
-static inline void* mwsfcre_UsrMalloc(long size)
+static inline void* mwsfcre_UsrMalloc(s32 size)
 {
     MwsLibraryWork* work = MWSFLIB_GetLibWorkPtr();
 
     return work->malloc_fn(work->allocator_object, size);
 }
 
-static inline void* mwsfcre_OrgMalloc(MwsPlayer* player, long size)
+static inline void* mwsfcre_OrgMalloc(MwsPlayer* player, s32 size)
 {
     void* memory;
 
@@ -301,7 +301,7 @@ static inline void* mwsfcre_OrgMalloc(MwsPlayer* player, long size)
 }
 
 /* TODO: [provisional] linker-stripped (MAP UNUSED 0xE8); body of the copies inlined in this unit, compiles to 0xE8. */
-void* MWSFD_Malloc(MwsPlayer* player, long size)
+void* MWSFD_Malloc(MwsPlayer* player, s32 size)
 {
     void* memory;
     if (player->allocation_count >= 32) {
@@ -491,7 +491,7 @@ void mwSfdDestroy(MWPLY handle)
 static int mwsfcre_MallocCompoWork(MwsPlayer* player)
 {
     const MwsCreateParams* create = &player->create;
-    long size = MWSFSFX_CalcHnWorkSiz(player->create.width, player->create.height);
+    s32 size = MWSFSFX_CalcHnWorkSiz(player->create.width, player->create.height);
     void* memory = MWSFD_Malloc(player, size);
     if (memory == 0) {
         MWSFSVM_Error("E2053003: not enough work: sfx_wk");
@@ -570,7 +570,7 @@ static inline int mwsfcre_ChkMallocFn(const MwsCreateParams* params)
 static inline void mwsfcre_InitCompoWork(MwsPlayer* player,
                                         const MwsCreateParams* params)
 {
-    long index;
+    s32 index;
 
     player->arena = params->work;
     player->arena_size = params->work_size;
@@ -843,9 +843,9 @@ static inline int mwsfcre_MallocFrmTbl(MwsPlayer* player,
 }
 
 
-static inline void* mwsfcre_MallocWk(MwsPlayer* player, long work_size)
+static inline void* mwsfcre_MallocWk(MwsPlayer* player, s32 work_size)
 {
-    long size = work_size;
+    s32 size = work_size;
 
     return MWSFD_Malloc(player, size);
 }

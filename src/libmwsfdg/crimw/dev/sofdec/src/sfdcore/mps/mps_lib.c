@@ -6,7 +6,7 @@
 static MpsHandle* mpslib_hn_last;
 static const char* cri_verstr_ptr;
 MpsLibWork* MPSLIB_libwork;
-static long mpslib_init_cnt;
+static s32 mpslib_init_cnt;
 
 const char MPSLIB_version_str[] =
     "\nCRI MPS/GC Ver.1.924 Build:Sep  3 2004 11:38:25\n\0"
@@ -203,8 +203,8 @@ void MPS_Finish(void) {
     MPSGET_Finish();
 }
 
-static inline long mpslib_clear_handles(MpsHandle* handles, long count) {
-    long i;
+static inline s32 mpslib_clear_handles(MpsHandle* handles, s32 count) {
+    s32 i;
 
     for (i = 0; i < count; i++) {
         handles[i].state = 1;
@@ -215,7 +215,7 @@ static inline long mpslib_clear_handles(MpsHandle* handles, long count) {
 int MPS_Init(int handle_count, MpsLibWork* work) {
     static const unsigned int test_wrok = 0x01020304;
     MpsLibWork* libwork;
-    long result;
+    s32 result;
 
     cri_verstr_ptr = MPSLIB_version_str;
     if (*(const unsigned char*)&test_wrok != 1) {

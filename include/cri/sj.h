@@ -5,7 +5,7 @@
 
 typedef struct SJCK {
     unsigned char* data;
-    long len;
+    s32 len;
 } SJCK;
 
 void SJRBF_Init(void);
@@ -20,7 +20,7 @@ struct SJInterface {
     void (*destroy)(SJ* sj);
     const void* (*get_uuid)(SJ* sj);
     void (*reset)(SJ* sj);
-    void (*get_chunk)(SJ* sj, long channel, long max_size, SJCK* chunk);
+    void (*get_chunk)(SJ* sj, s32 channel, s32 max_size, SJCK* chunk);
     void (*unget_chunk)(SJ* sj, int channel, SJCK* chunk);
     void (*put_chunk)(SJ* sj, int channel, SJCK* chunk);
     int (*get_num_data)(SJ* sj, int channel);
@@ -42,6 +42,6 @@ int SJMEM_GetBufSize(SJ* sj);
 
 unsigned char* SJ_SearchTag(
     SJCK* source, const char* tag, const char* terminator, SJCK* result);
-void SJ_SplitChunk(const SJCK* source, long nbyte, SJCK* first, SJCK* remainder);
+void SJ_SplitChunk(const SJCK* source, s32 nbyte, SJCK* first, SJCK* remainder);
 
 #endif

@@ -14,12 +14,12 @@ int EXI2_Poll(void)
     return 0;
 }
 
-AmcExiError EXI2_ReadN(void* bytes, unsigned long length)
+AmcExiError EXI2_ReadN(void* bytes, u32 length)
 {
     return AMC_EXI_NO_ERROR;
 }
 
-AmcExiError EXI2_WriteN(const void* bytes, unsigned long length)
+AmcExiError EXI2_WriteN(const void* bytes, u32 length)
 {
     return AMC_EXI_NO_ERROR;
 }

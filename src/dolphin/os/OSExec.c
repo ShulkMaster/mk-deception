@@ -7,13 +7,13 @@
 #include "runtime/cstring.h"
 #include "runtime/cstdio.h"
 
-#define BOOT_REGION_START (*(volatile unsigned long*)0x812FDFF0)
-#define BOOT_REGION_END (*(volatile unsigned long*)0x812FDFEC)
+#define BOOT_REGION_START (*(volatile u32*)0x812FDFF0)
+#define BOOT_REGION_END (*(volatile u32*)0x812FDFEC)
 #define BOOT_FLAG (*(volatile unsigned char*)0x800030E2)
 extern OSExecParams* __OSExecParams : 0x800030F0;
 #define OS_EXEC_PARAMS __OSExecParams
-#define OS_APPLOADER_OFFSET (*(volatile long*)0x800030F4)
-extern volatile unsigned long __PIRegs[] : 0xCC003000;
+#define OS_APPLOADER_OFFSET (*(volatile s32*)0x800030F4)
+extern volatile u32 __PIRegs[] : 0xCC003000;
 #define PI_REGISTERS __PIRegs
 
 
@@ -25,13 +25,13 @@ static int PackArgs(void* address, int argc, char** argv)
     char* boot_info;
     char* cursor;
     char** list;
-    unsigned long i;
+    u32 i;
 
     boot_info = (char*)address;
     memset(boot_info, 0, 0x2000);
 
     if (argc == 0) {
-        *(unsigned long*)(boot_info + 8) = 0;
+        *(u32*)(boot_info + 8) = 0;
     } else {
         argument_count = argc;
         cursor = boot_info + 0x2000;
@@ -48,9 +48,9 @@ static int PackArgs(void* address, int argc, char** argv)
             list[i] = argv[i];
         }
 
-        cursor -= sizeof(unsigned long);
-        *(unsigned long*)cursor = argument_count;
-        *(unsigned long*)(boot_info + 8) = cursor - boot_info;
+        cursor -= sizeof(u32);
+        *(u32*)cursor = argument_count;
+        *(u32*)(boot_info + 8) = cursor - boot_info;
     }
 
     return 1;
@@ -63,7 +63,7 @@ static asm void Run(void* entry_point)
     SEQ_Run();
 }
 
-static void ReadDisc(void* address, signed long length, signed long offset)
+static void ReadDisc(void* address, s32 length, s32 offset)
 {
     DVDCommandBlock block;
 
@@ -75,14 +75,14 @@ static void ReadDisc(void* address, signed long length, signed long offset)
     }
 }
 
-static void Callback(long result, DVDCommandBlock* block)
+static void Callback(s32 result, DVDCommandBlock* block)
 {
     Prepared = 1;
 }
 
 void __OSGetExecParams(OSExecParams* params)
 {
-    if (0x80000000 <= (unsigned long)OS_EXEC_PARAMS) {
+    if (0x80000000 <= (uptr)OS_EXEC_PARAMS) {
         memcpy(params, OS_EXEC_PARAMS, sizeof(OSExecParams));
     } else {
         params->valid = 0;
@@ -91,9 +91,9 @@ void __OSGetExecParams(OSExecParams* params)
 
 static int GetApploaderPosition(void)
 {
-    static long apploaderPosition;
-    unsigned long* tgc_header;
-    long offset;
+    static s32 apploaderPosition;
+    u32* tgc_header;
+    s32 offset;
 
     if (apploaderPosition != 0) {
         return apploaderPosition;
@@ -113,14 +113,14 @@ static int GetApploaderPosition(void)
 
 typedef struct AppLoaderHeader {
     char date[16];
-    unsigned long entry;
-    unsigned long size;
-    unsigned long reboot_size;
-    unsigned long reserved;
+    u32 entry;
+    u32 size;
+    u32 reboot_size;
+    u32 reserved;
 } AppLoaderHeader;
 
 typedef void (*AppInitCallback)(void (*report)(const char*, ...));
-typedef int (*AppGetNextCallback)(void**, unsigned long*, unsigned long*);
+typedef int (*AppGetNextCallback)(void**, u32*, u32*);
 typedef void* (*AppGetEntryCallback)(void);
 typedef void (*AppLoaderCallback)(AppInitCallback*, AppGetNextCallback*,
                                   AppGetEntryCallback*);
@@ -185,8 +185,8 @@ static inline void* LoadDol(const OSExecParams* params,
     AppGetNextCallback app_get_next;
     AppGetEntryCallback app_get_entry;
     void* address;
-    unsigned long length;
-    unsigned long offset;
+    u32 length;
+    u32 offset;
     OSExecParams* working;
 
     get_interface(&app_init, &app_get_next, &app_get_entry);
@@ -209,7 +209,7 @@ static inline int IsNewApploader(const AppLoaderHeader* header)
     return 0;
 }
 
-void __OSBootDolSimple(unsigned long dol_offset, unsigned long restart_code,
+void __OSBootDolSimple(u32 dol_offset, u32 restart_code,
                        void* region_start, void* region_end,
                        int args_use_default, int argc, char** argv)
 {
@@ -255,8 +255,8 @@ void __OSBootDolSimple(unsigned long dol_offset, unsigned long restart_code,
         dol_entry = LoadDol(params, (AppLoaderCallback)header->entry);
         StartDol(params, dol_entry);
     } else {
-        BOOT_REGION_START = (unsigned long)region_start;
-        BOOT_REGION_END = (unsigned long)region_end;
+        BOOT_REGION_START = (uptr)region_start;
+        BOOT_REGION_END = (uptr)region_end;
         BOOT_FLAG = 1;
         ReadDisc((void*)0x81300000, OSRoundUp32B(header->reboot_size),
                  GetApploaderPosition() + sizeof(AppLoaderHeader) + header->size);
@@ -268,7 +268,7 @@ void __OSBootDolSimple(unsigned long dol_offset, unsigned long restart_code,
     }
 }
 
-void __OSBootDol(unsigned long dol_offset, unsigned long restart_code, char** argv)
+void __OSBootDol(u32 dol_offset, u32 restart_code, char** argv)
 {
     char dol_offset_string[20];
     int argument_count;

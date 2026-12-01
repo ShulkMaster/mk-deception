@@ -1,10 +1,12 @@
 #ifndef MKD_SOFDEC_UTY_MEM_H
 #define MKD_SOFDEC_UTY_MEM_H
 
+#include "dolphin/types.h"
+
 void UTY_MemcpyDword(unsigned int* destination,
                      unsigned int* source, unsigned int count);
 void UTY_MemsetDword(unsigned int* destination, unsigned int value,
                      unsigned int count);
-void* MEM_Copy(void* destination, const void* source, unsigned long size);
+void* MEM_Copy(void* destination, const void* source, u32 size);
 
 #endif

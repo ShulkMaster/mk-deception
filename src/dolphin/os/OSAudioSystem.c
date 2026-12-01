@@ -21,7 +21,7 @@ void __OSInitAudioSystem(void)
 {
     unsigned char errFlag;
     unsigned short reg16;
-    unsigned long startTick;
+    u32 startTick;
 
     memcpy((unsigned char*)OSGetArenaHi() - sizeof(DSPInitCode), DSP_WORK_BUFFER, sizeof(DSPInitCode));
     memcpy(DSP_WORK_BUFFER, DSPInitCode, sizeof(DSPInitCode));
@@ -34,9 +34,9 @@ void __OSInitAudioSystem(void)
     __DSPRegs[0] = 0;
     while (((__DSPRegs[2] << 16) | __DSPRegs[3]) & 0x80000000) {}
 
-    *(volatile unsigned long*)&__DSPRegs[16] = 0x01000000;
-    *(volatile unsigned long*)&__DSPRegs[18] = 0;
-    *(volatile unsigned long*)&__DSPRegs[20] = 0x20;
+    *(volatile u32*)&__DSPRegs[16] = 0x01000000;
+    *(volatile u32*)&__DSPRegs[18] = 0;
+    *(volatile u32*)&__DSPRegs[20] = 0x20;
     reg16 = __DSPRegs[5];
     while (!(reg16 & 0x20)) {
         reg16 = __DSPRegs[5];
@@ -44,11 +44,11 @@ void __OSInitAudioSystem(void)
     __DSPRegs[5] = reg16;
 
     startTick = OSGetTick();
-    while ((signed long)(OSGetTick() - startTick) < 0x892) {}
+    while ((s32)(OSGetTick() - startTick) < 0x892) {}
 
-    *(volatile unsigned long*)&__DSPRegs[16] = 0x01000000;
-    *(volatile unsigned long*)&__DSPRegs[18] = 0;
-    *(volatile unsigned long*)&__DSPRegs[20] = 0x20;
+    *(volatile u32*)&__DSPRegs[16] = 0x01000000;
+    *(volatile u32*)&__DSPRegs[18] = 0;
+    *(volatile u32*)&__DSPRegs[20] = 0x20;
     reg16 = __DSPRegs[5];
     while (!(reg16 & 0x20)) {
         reg16 = __DSPRegs[5];
@@ -65,7 +65,7 @@ void __OSInitAudioSystem(void)
         reg16 = __DSPRegs[2];
     }
     /* Retail evaluates the DSP reply check but its assertion body is compiled out. */
-    (void)(((unsigned long)((reg16 << 16) | __DSPRegs[3])) != 0x80544348);
+    (void)(((u32)((reg16 << 16) | __DSPRegs[3])) != 0x80544348);
 
     __DSPRegs[5] |= 4;
     __DSPRegs[5] = 0x8AC;
@@ -78,7 +78,7 @@ void __OSInitAudioSystem(void)
 void __OSStopAudioSystem(void)
 {
     unsigned short reg16;
-    unsigned long startTick;
+    u32 startTick;
 
     __DSPRegs[5] = 0x804;
     reg16 = __DSPRegs[27];
@@ -96,7 +96,7 @@ void __OSStopAudioSystem(void)
     while (((__DSPRegs[2] << 16) | __DSPRegs[3]) & 0x80000000) {}
 
     startTick = OSGetTick();
-    while ((signed long)(OSGetTick() - startTick) < 0x2C) {}
+    while ((s32)(OSGetTick() - startTick) < 0x2C) {}
 
     reg16 = __DSPRegs[5];
     __DSPRegs[5] = reg16 | 1;

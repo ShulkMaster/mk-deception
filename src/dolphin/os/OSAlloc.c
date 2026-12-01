@@ -6,19 +6,19 @@
 #define ALIGNMENT 32
 #define HEADERSIZE 32U
 #define MINOBJSIZE 64U
-#define OFFSET(address, alignment) ((unsigned long)(address) & ((alignment)-1))
+#define OFFSET(address, alignment) ((uptr)(address) & ((alignment)-1))
 #define InRange(cell, arenaStart, arenaEnd) \
-    ((unsigned long)(arenaStart) <= (unsigned long)(cell) && \
-     (unsigned long)(cell) < (unsigned long)(arenaEnd))
+    ((uptr)(arenaStart) <= (uptr)(cell) && \
+     (uptr)(cell) < (uptr)(arenaEnd))
 
 struct Cell {
     struct Cell* prev;
     struct Cell* next;
-    long size;
+    s32 size;
 };
 
 struct HeapDesc {
-    long size;
+    s32 size;
     struct Cell* free;
     struct Cell* allocated;
 };
@@ -98,7 +98,7 @@ void* OSAllocFromHeap(OSHeapHandle heap, u32 size) {
     size = (size + ALIGNMENT - 1) & ~(ALIGNMENT - 1);
 
     for (cell = hd->free; cell != NULL; cell = cell->next) {
-        if ((long)size <= cell->size) {
+        if ((s32)size <= cell->size) {
             break;
         }
     }
@@ -149,7 +149,7 @@ OSHeapHandle OSSetCurrentHeap(OSHeapHandle heap) {
 }
 
 void* OSInitAlloc(void* arenaStart, void* arenaEnd, int maxHeaps) {
-    unsigned long arraySize;
+    u32 arraySize;
     int i;
     struct HeapDesc* hd;
 
@@ -164,9 +164,9 @@ void* OSInitAlloc(void* arenaStart, void* arenaEnd, int maxHeaps) {
     }
     __OSCurrHeap = -1;
     arenaStart = (char*)HeapArray + arraySize;
-    arenaStart = (void*)(((unsigned long)arenaStart + ALIGNMENT - 1) & ~(ALIGNMENT - 1));
+    arenaStart = (void*)(((uptr)arenaStart + ALIGNMENT - 1) & ~(ALIGNMENT - 1));
     ArenaStart = arenaStart;
-    ArenaEnd = (void*)((unsigned long)arenaEnd & ~(ALIGNMENT - 1));
+    ArenaEnd = (void*)((uptr)arenaEnd & ~(ALIGNMENT - 1));
     return arenaStart;
 }
 
@@ -175,8 +175,8 @@ OSHeapHandle OSCreateHeap(void* start, void* end) {
     struct HeapDesc* hd;
     struct Cell* cell;
 
-    start = (void*)(((unsigned long)start + ALIGNMENT - 1) & ~(ALIGNMENT - 1));
-    end = (void*)((unsigned long)end & ~(ALIGNMENT - 1));
+    start = (void*)(((uptr)start + ALIGNMENT - 1) & ~(ALIGNMENT - 1));
+    end = (void*)((uptr)end & ~(ALIGNMENT - 1));
 
     for (heap = 0; heap < NumHeaps; heap++) {
         hd = &HeapArray[heap];
@@ -203,8 +203,8 @@ OSHeapHandle OSCreateHeap(void* start, void* end) {
 int OSCheckHeap(OSHeapHandle heap) {
     struct HeapDesc* hd;
     struct Cell* cell;
-    long total = 0;
-    long free = 0;
+    s32 total = 0;
+    s32 free = 0;
 
     ASSERTREPORT(898, HeapArray);
     ASSERTREPORT(899, 0 <= heap && heap < NumHeaps);

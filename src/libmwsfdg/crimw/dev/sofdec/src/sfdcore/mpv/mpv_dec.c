@@ -29,7 +29,7 @@ static inline void mpvdec_InitMacroblockReader(const u8* data, int extra_offset,
                                         const u32** words, u32* bits,
                                         u32* next_bits, int* bit_offset)
 {
-    *words = (const u32*)((unsigned long)data & ~3UL);
+    *words = (const u32*)((uptr)data & ~3UL);
     *bit_offset = (data - (const u8*)*words) * 8;
     *bits = (*words)[0];
     *next_bits = (*words)[1];

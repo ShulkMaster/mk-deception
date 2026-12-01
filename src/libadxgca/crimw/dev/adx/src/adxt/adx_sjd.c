@@ -106,8 +106,8 @@ AdxSjdSetFrequency pl2setsfreqfunc = 0;
 void ADXSJD_ExecHndl(AdxSjdHandle* handle);
 void adxsjd_decexec_start(AdxSjdHandle* handle);
 short* adxsjd_get_wr(
-    void* object, long* write_position, long* writable_samples,
-    long* limit_samples);
+    void* object, s32* write_position, s32* writable_samples,
+    s32* limit_samples);
 void adxsjd_decode_prep(AdxSjdHandle* handle);
 
 void ADXSJD_RestoreSnapshot(AdxSjdHandle* handle)
@@ -431,8 +431,8 @@ asm void adxsjd_decexec_start(AdxSjdHandle* handle)
 }
 
 short* adxsjd_get_wr(
-    void* object, long* write_position, long* writable_samples,
-    long* limit_samples)
+    void* object, s32* write_position, s32* writable_samples,
+    s32* limit_samples)
 {
     AdxSjdHandle* handle = object;
     SJ* first_output = handle->output[0];

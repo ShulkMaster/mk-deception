@@ -1,36 +1,36 @@
 #include "dolphin/dvd.h"
 #include "dolphin/os.h"
 
-volatile unsigned long __DIRegs[] : 0xCC006000;
-volatile unsigned long __PIRegs[] : 0xCC003000;
+volatile u32 __DIRegs[] : 0xCC006000;
+volatile u32 __PIRegs[] : 0xCC003000;
 
 static int FirstRead = 1;
 static volatile int StopAtNextInt;
-static unsigned long LastLength;
+static u32 LastLength;
 static DVDLowCallback Callback;
 static DVDLowCallback ResetCoverCallback;
 static volatile OSTime LastResetEnd;
-static volatile unsigned long ResetOccurred;
+static volatile u32 ResetOccurred;
 static volatile int WaitingCoverClose;
 static volatile int Breaking;
-static volatile unsigned long WorkAroundType;
-static unsigned long WorkAroundSeekLocation;
+static volatile u32 WorkAroundType;
+static u32 WorkAroundSeekLocation;
 static volatile OSTime LastReadFinished;
 static OSTime LastReadIssued;
 static volatile int LastCommandWasRead;
-static volatile unsigned long NextCommandNumber;
+static volatile u32 NextCommandNumber;
 
 struct DVDBuffer {
     void* address;
-    unsigned long length;
-    unsigned long offset;
+    u32 length;
+    u32 offset;
 };
 
 struct DVDLowCommand {
-    signed long command;
+    s32 command;
     void* address;
-    unsigned long length;
-    unsigned long offset;
+    u32 length;
+    u32 offset;
     DVDLowCallback callback;
 };
 
@@ -41,7 +41,7 @@ static OSAlarm AlarmForBreak;
 static struct DVDBuffer Prev;
 static struct DVDBuffer Curr;
 
-static void Read(void*, unsigned long, unsigned long, DVDLowCallback);
+static void Read(void*, u32, u32, DVDLowCallback);
 
 void __DVDInitWA(void)
 {
@@ -53,7 +53,7 @@ void __DVDInitWA(void)
 
 static inline int ProcessNextCommand(void)
 {
-    signed long number = NextCommandNumber;
+    s32 number = NextCommandNumber;
     if (CommandList[number].command == 1) {
         NextCommandNumber++;
         Read(CommandList[number].address, CommandList[number].length,
@@ -72,10 +72,10 @@ void __DVDInterruptHandler(__OSInterrupt interrupt, OSContext* context)
 {
     DVDLowCallback callback;
     OSContext exception_context;
-    unsigned long cause = 0;
-    unsigned long reg;
-    unsigned long pending;
-    unsigned long mask;
+    u32 cause = 0;
+    u32 reg;
+    u32 pending;
+    u32 mask;
 
     if (LastCommandWasRead) {
         LastReadFinished = __OSGetSystemTime();
@@ -165,7 +165,7 @@ static inline void SetTimeoutAlarm(OSTime timeout)
     OSSetAlarm(&AlarmForTimeout, timeout, AlarmHandlerForTimeout);
 }
 
-static void Read(void* address, unsigned long length, unsigned long offset,
+static void Read(void* address, u32 length, u32 offset,
                  DVDLowCallback callback)
 {
     StopAtNextInt = 0;
@@ -175,7 +175,7 @@ static void Read(void* address, unsigned long length, unsigned long offset,
     __DIRegs[2] = 0xA8000000;
     __DIRegs[3] = offset / 4;
     __DIRegs[4] = length;
-    __DIRegs[5] = (unsigned long)address;
+    __DIRegs[5] = (uptr)address;
     __DIRegs[6] = length;
     LastLength = length;
     __DIRegs[7] = 3;
@@ -199,10 +199,10 @@ static inline int AudioBufferOn(void)
 
 static inline int HitCache(const struct DVDBuffer* current, const struct DVDBuffer* previous)
 {
-    unsigned long previous_end =
+    u32 previous_end =
         (previous->offset + previous->length - 1) >> 15;
-    unsigned long current_start = current->offset >> 15;
-    unsigned long cache_blocks = AudioBufferOn() ? 5 : 15;
+    u32 current_start = current->offset >> 15;
+    u32 cache_blocks = AudioBufferOn() ? 5 : 15;
     if (current_start > previous_end - 2 ||
         current_start < previous_end + cache_blocks + 3) {
         return 1;
@@ -210,18 +210,18 @@ static inline int HitCache(const struct DVDBuffer* current, const struct DVDBuff
     return 0;
 }
 
-static inline void DoJustRead(void* address, unsigned long length,
-                       unsigned long offset, DVDLowCallback callback)
+static inline void DoJustRead(void* address, u32 length,
+                       u32 offset, DVDLowCallback callback)
 {
     CommandList[0].command = -1;
     NextCommandNumber = 0;
     Read(address, length, offset, callback);
 }
 
-static void SeekTwiceBeforeRead(void* address, unsigned long length,
-                                unsigned long offset, DVDLowCallback callback)
+static void SeekTwiceBeforeRead(void* address, u32 length,
+                                u32 offset, DVDLowCallback callback)
 {
-    unsigned long new_offset =
+    u32 new_offset =
         (offset & ~0x7FFF) == 0 ? 0 :
         (offset & ~0x7FFF) + WorkAroundSeekLocation;
     CommandList[0].command = 2;
@@ -237,8 +237,8 @@ static void SeekTwiceBeforeRead(void* address, unsigned long length,
     DVDLowSeek(new_offset, callback);
 }
 
-static inline void WaitBeforeRead(void* address, unsigned long length,
-                           unsigned long offset, DVDLowCallback callback,
+static inline void WaitBeforeRead(void* address, u32 length,
+                           u32 offset, DVDLowCallback callback,
                            OSTime wait)
 {
     CommandList[0].command = 1;
@@ -252,10 +252,10 @@ static inline void WaitBeforeRead(void* address, unsigned long length,
     OSSetAlarm(&AlarmForWA, wait, AlarmHandler);
 }
 
-int DVDLowRead(void* address, unsigned long length, unsigned long offset,
+int DVDLowRead(void* address, u32 length, u32 offset,
                DVDLowCallback callback)
 {
-    unsigned long previous_end;
+    u32 previous_end;
     OSTime elapsed;
     __DIRegs[6] = length;
     Curr.address = address;
@@ -288,7 +288,7 @@ int DVDLowRead(void* address, unsigned long length, unsigned long offset,
     return 1;
 }
 
-int DVDLowSeek(unsigned long offset, DVDLowCallback callback)
+int DVDLowSeek(u32 offset, DVDLowCallback callback)
 {
     Callback = callback;
     StopAtNextInt = 0;
@@ -315,14 +315,14 @@ int DVDLowReadDiskID(DVDDiskID* id, DVDLowCallback callback)
     __DIRegs[2] = 0xA8000040;
     __DIRegs[3] = 0;
     __DIRegs[4] = sizeof(DVDDiskID);
-    __DIRegs[5] = (unsigned long)id;
+    __DIRegs[5] = (uptr)id;
     __DIRegs[6] = sizeof(DVDDiskID);
     __DIRegs[7] = 3;
     SetTimeoutAlarm(OSSecondsToTicks(10));
     return 1;
 }
 
-static inline int IssueImmediate(unsigned long command, DVDLowCallback callback)
+static inline int IssueImmediate(u32 command, DVDLowCallback callback)
 {
     Callback = callback;
     StopAtNextInt = 0;
@@ -348,15 +348,15 @@ int DVDLowInquiry(DVDDriveInfo* info, DVDLowCallback callback)
     StopAtNextInt = 0;
     __DIRegs[2] = 0x12000000;
     __DIRegs[4] = sizeof(DVDDriveInfo);
-    __DIRegs[5] = (unsigned long)info;
+    __DIRegs[5] = (uptr)info;
     __DIRegs[6] = sizeof(DVDDriveInfo);
     __DIRegs[7] = 3;
     SetTimeoutAlarm(OSSecondsToTicks(10));
     return 1;
 }
 
-int DVDLowAudioStream(unsigned long subcommand, unsigned long length,
-                      unsigned long offset, DVDLowCallback callback)
+int DVDLowAudioStream(u32 subcommand, u32 length,
+                      u32 offset, DVDLowCallback callback)
 {
     Callback = callback;
     StopAtNextInt = 0;
@@ -368,12 +368,12 @@ int DVDLowAudioStream(unsigned long subcommand, unsigned long length,
     return 1;
 }
 
-int DVDLowRequestAudioStatus(unsigned long subcommand, DVDLowCallback callback)
+int DVDLowRequestAudioStatus(u32 subcommand, DVDLowCallback callback)
 {
     return IssueImmediate(0xE2000000 | subcommand, callback);
 }
 
-int DVDLowAudioBufferConfig(int enable, unsigned long size,
+int DVDLowAudioBufferConfig(int enable, u32 size,
                             DVDLowCallback callback)
 {
     return IssueImmediate(0xE4000000 | (enable ? 0x10000 : 0) | size, callback);
@@ -381,7 +381,7 @@ int DVDLowAudioBufferConfig(int enable, unsigned long size,
 
 void DVDLowReset(void)
 {
-    unsigned long reg;
+    u32 reg;
     OSTime start;
     __DIRegs[1] = 2;
     reg = __PIRegs[9];
@@ -410,7 +410,7 @@ DVDLowCallback DVDLowClearCallback(void)
     return old;
 }
 
-void __DVDLowSetWAType(unsigned long type, signed long seek_location)
+void __DVDLowSetWAType(u32 type, s32 seek_location)
 {
     int enabled = OSDisableInterrupts();
     WorkAroundType = type;
