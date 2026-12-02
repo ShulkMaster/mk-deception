@@ -1012,7 +1012,7 @@ float go_into_twitch_death(void) {
         tightrope_restrictions_off();
         plyr_anim_pdata->step = 1.0f;
         plyr_anim_pdata->transition_weight = 0.5f;
-        transition_to_anim_script(0.05f, plyr_anim_pdata, shared_ani.twitch_death, 0);
+        transition_to_anim_script(plyr_anim_pdata, shared_ani.twitch_death, 0, 0.05f);
         AI_SLEEP(1.0f);
         ani_to_frame_x(2.0f);
         plyr_obj->flags.launched = 0;
@@ -1036,7 +1036,7 @@ float go_into_major_pain(void) {
             init_ground_move_no_aniproc();
             plyr_anim_pdata->step = 0.6f;
             plyr_anim_pdata->transition_weight = 0.5f;
-            transition_to_anim_script(0.05f, plyr_anim_pdata, shared_ani.major_pain_a, 0);
+            transition_to_anim_script(plyr_anim_pdata, shared_ani.major_pain_a, 0, 0.05f);
             AI_SLEEP(1.0f);
             ani_to_frame_x(7.0f);
             plyr_obj->flags.launched = 0;
@@ -1045,7 +1045,7 @@ float go_into_major_pain(void) {
             plyr_anim_pdata->step = 1.0f;
             plyr_anim_pdata->transition_weight = 0.5f;
             plyr_anim_pdata->flags |= 0x40;
-            transition_to_anim_script(0.05f, plyr_anim_pdata, shared_ani.twitch_death, 0);
+            transition_to_anim_script(plyr_anim_pdata, shared_ani.twitch_death, 0, 0.05f);
             ani_to_frame_x(2.0f);
             plyr_obj->flags.launched = 0;
         }
@@ -1077,7 +1077,7 @@ float go_into_major_pain(void) {
                     plyr_pdata->status_data->pain_voice);
             }
             plyr_anim_pdata->transition_weight = 0.5f;
-            transition_to_anim_script(0.05f, plyr_anim_pdata, shared_ani.major_pain_b, 0);
+            transition_to_anim_script(plyr_anim_pdata, shared_ani.major_pain_b, 0, 0.05f);
             AI_SLEEP(1.0f);
             ani_to_frame_x(2.0f);
             init_air_move();
@@ -1127,7 +1127,7 @@ float getup_from_ground(void) {
 
         plyr_anim_pdata->step = 0.6f;
         plyr_anim_pdata->transition_weight = 0.5f;
-        transition_to_anim_script(0.05f, plyr_anim_pdata, shared_ani.field_338, 3);
+        transition_to_anim_script(plyr_anim_pdata, shared_ani.field_338, 3, 0.05f);
         AI_SLEEP(1.0f);
         ani_to_frame_x(2.0f);
         plyr_obj->flags.launched = 0;
@@ -1168,13 +1168,13 @@ float getup_from_ground(void) {
         if ((unsigned short)randu0(100) < 50 ||
             g_game_info.feature_flags.bits.online_game) {
             plyr_anim_pdata->transition_weight = 0.5f;
-            transition_to_anim_script(0.05f, plyr_anim_pdata, shared_ani.field_33C, 3);
+            transition_to_anim_script(plyr_anim_pdata, shared_ani.field_33C, 3, 0.05f);
             AI_SLEEP(1.0f);
             ani_to_frame_x(80.0f);
             init_ground_move();
         } else {
             plyr_anim_pdata->transition_weight = 0.5f;
-            transition_to_anim_script(0.05f, plyr_anim_pdata, shared_ani.field_340, 3);
+            transition_to_anim_script(plyr_anim_pdata, shared_ani.field_340, 3, 0.05f);
             AI_SLEEP(1.0f);
             ani_to_frame_x(100.0f);
             init_ground_move();
@@ -1183,7 +1183,7 @@ float getup_from_ground(void) {
         init_ground_move_no_aniproc();
         plyr_anim_pdata->step = 0.6f;
         plyr_anim_pdata->transition_weight = 0.5f;
-        transition_to_anim_script(0.05f, plyr_anim_pdata, shared_ani.field_344, 3);
+        transition_to_anim_script(plyr_anim_pdata, shared_ani.field_344, 3, 0.05f);
         AI_SLEEP(1.0f);
     } else if (plyr_pdata->death_type == 4) {
         init_ground_move_no_aniproc();
@@ -1197,7 +1197,7 @@ float getup_from_ground(void) {
 
         plyr_anim_pdata->step = 0.6f;
         plyr_anim_pdata->transition_weight = 0.5f;
-        transition_to_anim_script(0.05f, plyr_anim_pdata, shared_ani.field_348, 3);
+        transition_to_anim_script(plyr_anim_pdata, shared_ani.field_348, 3, 0.05f);
         AI_SLEEP(1.0f);
         ani_to_frame_x(2.0f);
         ani_to_frame_x(88.0f);
@@ -1206,31 +1206,31 @@ float getup_from_ground(void) {
         init_ground_move_no_aniproc();
         plyr_anim_pdata->step = 0.6f;
         plyr_anim_pdata->transition_weight = 0.5f;
-        transition_to_anim_script(0.05f, plyr_anim_pdata, shared_ani.back_getup_9, 3);
+        transition_to_anim_script(plyr_anim_pdata, shared_ani.back_getup_9, 3, 0.05f);
         AI_SLEEP(1.0f);
     } else if (plyr_pdata->death_type == 3) {
         init_ground_move_no_aniproc();
         plyr_anim_pdata->step = 0.6f;
         if ((plyr_anim_pdata->flags & 8) != 0) {
             plyr_anim_pdata->transition_weight = 0.5f;
-            transition_to_anim_script(0.05f, plyr_anim_pdata, shared_ani.back_getup_9, 3);
+            transition_to_anim_script(plyr_anim_pdata, shared_ani.back_getup_9, 3, 0.05f);
             AI_SLEEP(1.0f);
         } else {
             plyr_anim_pdata->transition_weight = 0.5f;
-            transition_to_anim_script(0.05f, plyr_anim_pdata, shared_ani.back_getup_3, 3);
+            transition_to_anim_script(plyr_anim_pdata, shared_ani.back_getup_3, 3, 0.05f);
             AI_SLEEP(1.0f);
         }
     } else if (plyr_pdata->death_type == 6) {
         init_ground_move_no_aniproc();
         plyr_anim_pdata->step = 0.6f;
         plyr_anim_pdata->transition_weight = 0.5f;
-        transition_to_anim_script(0.05f, plyr_anim_pdata, shared_ani.sit_getup_12, 3);
+        transition_to_anim_script(plyr_anim_pdata, shared_ani.sit_getup_12, 3, 0.05f);
         AI_SLEEP(1.0f);
     } else if (plyr_pdata->death_type == 5) {
         init_ground_move_no_aniproc();
         plyr_anim_pdata->step = 0.6f;
         plyr_anim_pdata->transition_weight = 0.5f;
-        transition_to_anim_script(0.05f, plyr_anim_pdata, shared_ani.sit_getup_6, 3);
+        transition_to_anim_script(plyr_anim_pdata, shared_ani.sit_getup_6, 3, 0.05f);
         AI_SLEEP(1.0f);
     } else if (plyr_pdata->death_type == 10) {
         init_ground_move_no_aniproc();

@@ -10,7 +10,11 @@
 typedef struct MkSobj MkSobj;
 typedef struct MkObj MkObj;
 typedef struct RwCamera RwCamera;
+struct ScriptSlot;
+
 void CameraDestroy(RwCamera* camera);
+void run_camera_script(
+    struct ScriptSlot* script_slot, unsigned int function_index, int flags);
 int player_is_stationary(struct PlyrPdata* player);
 typedef struct RpAtomic RpAtomic;
 typedef struct CameraAnimEvent CameraAnimEvent;

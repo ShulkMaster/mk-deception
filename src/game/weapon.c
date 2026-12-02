@@ -52,7 +52,6 @@ void plyr_weapon_trail_hide(PlyrMirrorSlots* slots);
 void obj_unhide_material_by_id(MkObj* object, int id);
 void obj_hide_material_by_id(MkObj* object, int id);
 static void start_weapon_trail(MkObj* weapon, MkObj* trail_model);
-void sobj_use_material_color(void* sobj);
 void obj_set_material_fade(
     MkObj* object, unsigned int material_id, signed char alpha);
 MkProc* fade_material(float delta, MkObj* object, unsigned int sobj_id,

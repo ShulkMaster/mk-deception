@@ -1,4 +1,5 @@
 #include "game/collision.h"
+#include "game/moves.h"
 #include "runtime/anim_api_ext.h"
 #include "game/blood.h"
 #include "game/game_info.h"
@@ -125,16 +126,6 @@ struct FishAttackData {
     float field_18;
 };
 
-struct MabSkinnedLightDef {
-    int type;
-    MkProcEntryFn proc;
-    int flags;
-    float color[4];
-    float field_1c;
-    float field_20;
-    float field_24;
-};
-
 struct MabGenericPositionPdata {
     MkHdr hdr;
     char pad08[0x10];
@@ -217,16 +208,8 @@ static int yy_evil_time_active;
 struct MiscBgndData misc_bgnd_data;
 static CollisionShape fortress_exclusion_zone;
 
-void snd_stop(MslSoundHandle handle);
-MslSoundHandle plyr_snd_req(int sound_id);
-int is_weapon_style(PlyrFighterDefinition* style);
-void advance_active_moveset(PlyrPdata* fighter);
 static float p_player_body_explode(void);
 static float p_xpd_obj_monitor(void);
-MkObj* obj_sever_limb(
-    MkObj* object, int limb, Vec* limb_velocities, int include_children);
-void limb_sever_show_z_meat_chunks(
-    MkObj* object, int limb, int include_children);
 void bgnd_hide_mirror_guys(void);
 extern MkPtr* gusher_list;
 static float p_monitor_objs_sobjs(void);
@@ -240,8 +223,6 @@ static float p_fish_attack_scream_sounds(void);
 static float p_skytemple_bodysplat(void);
 void init_plyr_severed_limb_list(PlyrInfo* player);
 void reflection_vector(Vec* vector, Vec* normal);
-void bgnd_launch_fx_at_position(
-    const char* effect, float x, float y, float z);
 
 const char* rock_xpd_effects[6] = {
     "rock_explode_effect", "rock_explode_effect1", "rock_explode_effect2",
@@ -268,10 +249,10 @@ struct FishAttackData fish_data_tbl[13] = {
     {0, 0x0E, 0xFF, -0.25f, 1.57f, 0.0f, 0.0f},
 };
 
-static struct MabSkinnedLightDef skinned_obj_light_def = {
+static struct LightDefDirectional skinned_obj_light_def = {
     3, p_track_cam_ang_y_light, 0,
     {1.0f, 1.0f, 1.0f, 1.0f},
-    6.010f, 3.190f, 0.0f,
+    {6.010f, 3.190f, 0.0f},
 };
 
 int fish_bones[2] = {1, 0};

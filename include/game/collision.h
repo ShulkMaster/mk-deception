@@ -103,11 +103,14 @@ RETAIL_LAYOUT_CHECK(CollisionShapeSizeCheck, sizeof(CollisionShape) == 0x90);
 RETAIL_LAYOUT_CHECK(PlayerCollisionNodeSizeCheck, sizeof(PlayerCollisionNode) == 0x130);
 RETAIL_LAYOUT_CHECK(PlayerCollisionDataSizeCheck, sizeof(PlayerCollisionData) == 0x9410);
 
-typedef void (*GlobalCollisionCallback)(const unsigned int* obstacle_id);
+typedef int (*GlobalCollisionCallback)(unsigned int* collision_id);
 
 struct ConstrainInfo;
 
 void generate_obstacles(int handle, char* name, MkPtr** obstacle_list);
+void generate_collision_objects(
+    int handle, unsigned int art_oid, Vec* position,
+    const Vec* angles, MkPtr** secondary_list);
 CollisionObj* get_collision_obj(void);
 float repel_check_plyrs(void);
 int repel_against_global_collision_list(
@@ -152,6 +155,12 @@ void remove_collision_list_from_konquest_shadow_lists(MkHdr* collision_list);
 void insert_collision_list_on_konquest_shadow_lists(MkHdr* collision_list);
 void purge_global_collision_list(void);
 CollisionObjList* get_collision_obj_list(void);
+void insert_on_collision_obj_list(MkHdr* object, CollisionObjList* list);
+int collide_segment_against_global_collision_list_quads(
+    Vec* start, Vec* end, Vec* hit_point);
+void set_global_collision_callback(GlobalCollisionCallback callback);
+void exclusive_or_flags_for_all_collisions(MkPtr** list, unsigned int flags);
+int is_point_inside_shadow_exclusion_zone(const Vec* point, float radius);
 void generate_shadow_collision_objects(int handle, unsigned int art_id);
 void render_col_shape(CollisionShape* shape, const unsigned int* color);
 void set_collision_render_state(int enabled);

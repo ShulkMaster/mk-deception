@@ -1,6 +1,8 @@
 #include "game/ncs.h"
 #include "game/projectile.h"
 #include "game/ejb.h"
+#include "game/blood.h"
+#include "game/weapon.h"
 #include "game/bgnd.h"
 #include "game/pfxscript.h"
 #include "libmkparticle/fields.h"
@@ -63,8 +65,6 @@ extern int blood_type_list[12];
 
 static void trigger_blood_glops(
     PlyrPdata* player, int bone, MkObj* source, int blood_type);
-MkObj* obj_sever_limb(
-    MkObj* object, int limb, Vec* limb_velocities, int include_children);
 
 
 struct NcsLimbSet;
@@ -297,32 +297,16 @@ static struct Gore2ObjectType pbl_gore2_obj_list[10] = {
     {0x00020010, 15, 0.1f},
 };
 
-struct NcsAmbientLightDef {
-    int type;
-    MkProcEntryFn proc;
-    int flags;
-    float color[4];
-};
-
-struct NcsDirectLightDef {
-    int type;
-    MkProcEntryFn proc;
-    int flags;
-    float color[4];
-    float field_1C;
-    float field_20;
-    float field_24;
-};
 
 
-struct NcsAmbientLightDef pbl_gore2_ambient_light = {
+struct LightDefAmbient pbl_gore2_ambient_light = {
     1, 0, 3, {0.1f, 0.1f, 0.1f, 0.0f},
 };
 
-struct NcsDirectLightDef pbl_gore2_direct_light = {
+struct LightDefDirectional pbl_gore2_direct_light = {
     3, p_track_cam_ang_y_light, 1,
     {0.75f, 0.75f, 0.75f, 1.0f},
-    0.6f, 2.89f, 0.0f,
+    {0.6f, 2.89f, 0.0f},
 };
 
 LightDef* pbl_gore2_lights[3] = {
@@ -397,29 +381,19 @@ struct NcsCameraWallPdata {
     int special_alpha_initialized;
 };
 
-void plyr_aux_weapon_grab(PlyrPdata* player, MkObj* item);
-void start_decal_emitter_watcher(void);
 void fx_resume_emit(unsigned int handle);
-void mkobj_get_matrix_at(void* obj, void* out);
-void mkobj_get_matrix_right(void* obj, void* out);
-void* limb_sever_find_limbset(PlyrInfo* player);
 void pz_fighter_reaction_xfer_him(int reaction);
 int reaction_xfer_him(int reaction, float rate, int strength);
-void plyr_aux_weapon_release(PlyrPdata* player);
 void obj_for_all_atomics_set_material_alpha(MkObj* object, int alpha);
 MKMATRIX* force_calc_bone_world_mat(MkObj* object, int bone);
 void init_plyr_severed_limb_list(PlyrInfo* player);
 void spawn_decal_emitter(
     const char* name, PlyrPdata* owner, Vec* position,
     const MKMATRIX* orientation, float angle);
-void limb_sever_show_z_meat_chunks(
-    MkObj* object, int limb, int include_children);
 MkProc* fire_sc_spear(
     PlyrPdata* player, Vec* velocity, int field_34,
     int flag_40, MkHdr* bound_object, int flag_20);
-float p_sc_spear_kill(void);
 static float p_sc_spear_blocked(void);
-float p_sc_spear_retract(void);
 static float p_sc_spear_retract_victory(void);
 static float p_pfx_sc_spear(void);
 static float p_sc_spear2(void);
@@ -438,10 +412,6 @@ struct NcsLimbUpdatePdata* limb_sever_find_existing_update_proc(
     PlyrInfo* player, int limb, int proc_id);
 void limb_sever_explode_apart(
     PlyrInfo* player, float arg1, float arg2, float strength, int mode);
-void spawn_bld_splat(
-    const char* name, void* owner, Vec* position);
-MslSoundHandle plyr_snd_req(int sound);
-MslSoundHandle random_voice(int sound);
 
 static float p_mkpfx_fadingrun(void);
 static float p_sc_spear1(void);

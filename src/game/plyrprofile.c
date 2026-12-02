@@ -157,10 +157,9 @@ static inline void spawn_ppwls_timeout_proc(void) {
                                      PPWLS_TIMEOUT_PROC_PDATA, &pdata);
 }
 
-#define KONQUEST_FIELD_68 0x68
 #define PROFILE_DEFAULT_UNLOCK_CAT7_LO 0x15804FB
 #define PROFILE_DEFAULT_UNLOCK_CAT5 0x3FF
-#define PROFILE_KONQUEST_FIELD_68 10
+#define PROFILE_DEFAULT_LAST_CHARACTER_TRAINED_WITH 10
 #define PPWLS_TIMEOUT_TICKS 600
 #define NBC_DEFAULT_PROFILE_NAME 7
 #define NBC_DEFAULT_PROFILE_SUB 1
@@ -188,7 +187,7 @@ static inline void clear_storage_in_use(int device, int slot) {
 }
 
 static inline void set_profile_to_default_impl(PlayerProfile* profile) {
-    unsigned char* konquest;
+    struct KonquestProfileSave* konquest;
 
     memset(profile, 0, sizeof(*profile));
     profile->active = 1;
@@ -196,9 +195,10 @@ static inline void set_profile_to_default_impl(PlayerProfile* profile) {
         profile->name,
         nbc_find_text(NBC_DEFAULT_PROFILE_NAME, NBC_DEFAULT_PROFILE_SUB));
     copy_profile_switch_defaults(profile);
-    konquest = profile->konquest;
+    konquest = &profile->konquest;
     memset(konquest, 0, sizeof(profile->konquest));
-    *(int*)(konquest + KONQUEST_FIELD_68) = PROFILE_KONQUEST_FIELD_68;
+    konquest->last_character_trained_with =
+        PROFILE_DEFAULT_LAST_CHARACTER_TRAINED_WITH;
     profile->unlock_cat7.value = PROFILE_DEFAULT_UNLOCK_CAT7_LO;
     profile->unlock_cat6 = PROFILE_DEFAULT_UNLOCK_CAT5;
 }
@@ -899,8 +899,8 @@ void init_player_profiles(void) {
     p2_profile_slot = -1;
     p1_profile_common = p1_profile.name;
     p2_profile_common = p2_profile.name;
-    p1_profile_konquest = p1_profile.konquest;
-    p2_profile_konquest = p2_profile.konquest;
+    p1_profile_konquest = &p1_profile.konquest;
+    p2_profile_konquest = &p2_profile.konquest;
 }
 
 void unload_player_profiles(void) {
@@ -931,7 +931,7 @@ void unload_p2_player_profile(void) {
 }
 
 void set_profile_to_default(PlayerProfile* profile) {
-    unsigned char* konquest;
+    struct KonquestProfileSave* konquest;
     int i;
 
     memset(profile, 0, sizeof(*profile));
@@ -942,9 +942,10 @@ void set_profile_to_default(PlayerProfile* profile) {
     for (i = 0; i < PROFILE_SWITCHMAP_COUNT; i++) {
         profile->switch_map[i] = default_switch_map[i].mask;
     }
-    konquest = profile->konquest;
+    konquest = &profile->konquest;
     memset(konquest, 0, sizeof(profile->konquest));
-    *(int*)(konquest + KONQUEST_FIELD_68) = PROFILE_KONQUEST_FIELD_68;
+    konquest->last_character_trained_with =
+        PROFILE_DEFAULT_LAST_CHARACTER_TRAINED_WITH;
     profile->unlock_cat7.value = PROFILE_DEFAULT_UNLOCK_CAT7_LO;
     profile->unlock_cat6 = PROFILE_DEFAULT_UNLOCK_CAT5;
 }

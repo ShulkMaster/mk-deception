@@ -6,6 +6,16 @@ typedef struct MkObj MkObj;
 typedef struct WeaponDefinition WeaponDefinition;
 
 void init_weapon_trails(void);
+void reload_fan(struct PlyrPdata* player);
+void unimpale_victim(struct PlyrPdata* victim);
+void plyr_aux_weapon_release(struct PlyrPdata* player);
+void plyr_aux_weapon_grab(struct PlyrPdata* player, MkObj* item);
+void plyr_weapon2_grab(struct PlyrPdata* player, MkObj* item);
+void plyr_weapon_grab(struct PlyrPdata* player, MkObj* item);
+void plyr_weapon_show(
+    struct PlyrPdata* player, int show_aux, struct PlyrMirrorSlots* slots);
+void plyr_weapon_hide(
+    struct PlyrPdata* player, int show_aux, struct PlyrMirrorSlots* slots);
 
 MkObj* load_weapon(WeaponDefinition* definition, MkObj* player_object);
 MkObj* load_weapon_reflection(

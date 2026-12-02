@@ -9,7 +9,7 @@ extern "C" {
 #endif
 
 void transition_to_anim_script(
-    float transition_frames, AnimPdata* anim, AnimScript* script, unsigned int flags);
+    AnimPdata* anim, AnimScript* script, unsigned int flags, float transition_frames);
 
 #ifdef __cplusplus
 }

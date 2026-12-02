@@ -2761,10 +2761,10 @@ int transition_to_anim_script_frame(
 }
 
 void transition_to_anim_script(
-    float transition_frames,
     AnimPdata* anim,
     AnimScript* script,
-    unsigned int flags) {
+    unsigned int flags,
+    float transition_frames) {
     transition_to_anim_script_frame(
         anim, script, flags, transition_frames, 0.0f);
 }

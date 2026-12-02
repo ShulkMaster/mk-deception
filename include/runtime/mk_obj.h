@@ -401,6 +401,11 @@ void unhide_obj(void* obj);
 MkSobj* obj_first_sobj(MkObj* obj);
 void sobj_disable_blending(void* sobj);
 void obj_create_sobjs(MkObj* obj);
+void sobj_use_material_color(MkSobj* sobj);
+void sobj_swap_material_texture(
+    MkSobj* sobj, unsigned int material_id, RwTexture* texture);
+void obj_apply_to_sobj_with_id(
+    MkObj* obj, unsigned int id, void (*callback)(MkSobj*));
 RpMaterial* obj_find_material_with_texture(MkObj* obj,
                                            const char* texture_name);
 void sobj_set_transl_flag(MkSobj* sobj);
@@ -503,6 +508,9 @@ void sobj_get_pos(MkSobj* sobj, Vec* out);
 void obj_turn_gravity_off(MkObj* obj);
 Quat* obj_get_bone_rot_quat(void* obj, int bone);
 void obj_set_sobj_pos(MkObj* obj, unsigned int id, Vec* pos);
+void* limb_sever_find_limbset(PlyrInfo* player);
+void auto_calc_limbobj_bone_world_pos(MkObj* obj, int bone);
+void obj_set_bone_collapse_flag(MkObj* obj, int bone);
 void limb_sever_reset_limbs(PlyrInfo* player);
 void sobj_get_ang_vel(MkSobj* sobj, Vec* out);
 void* start_scale_proc(void* obj, void* script);
@@ -516,7 +524,11 @@ void sobj_set_pos_vel(MkSobj* sobj, void* value);
 void obj_get_scale(MkObj* obj, Vec* out);
 void mks_start_goro_arms_fixup(void);
 void delete_light_lists(void);
-void mkobj_get_matrix_pos(void* out, void* object);
+void mkobj_get_matrix_pos(MkObj* obj, Vec* pos);
+void mkobj_get_matrix_right(MkObj* obj, Vec* right);
+void mkobj_get_matrix_at(MkObj* obj, Vec* at);
+MkObj* obj_sever_limb(
+    MkObj* obj, int limb, Vec* limb_velocities, int include_children);
 void obj_get_ang_vel(MkObj* obj, Vec* out);
 void sobj_set_alpha(void* sobj, int alpha);
 int is_sobj_hidden(void* sobj);

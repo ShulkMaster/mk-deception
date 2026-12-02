@@ -38,6 +38,8 @@
 #include "rw/rwtypehf.h"
 #include "game/ejb.h"
 #include "game/konquest.h"
+#include "game/konquest_npc.h"
+#include "game/konquest_pdata.h"
 
 union ScriptedCameraRadialValue {
     int radial_movement;
@@ -279,43 +281,10 @@ struct SpecialMoveCameraData {
     int total_ticks;
 };
 
-struct ActiveNpcCameraView {
-    char pad00[0x1D];
-    unsigned char field_1D;
-};
-
-struct KonquestCameraPdataView {
-    char pad00[0x24];
-    void* camera_script;
-    char pad28[0x1C];
-    int widescreen_bars_active;
-    char pad48[0xB0];
-    MkObj* hero_object;
-    unsigned int hero_instance;
-    char pad100[0xF8];
-    struct InteractionNpc* movement_npc;
-    unsigned int movement_npc_instance;
-    char pad200[0x0C];
-    int conversation_mode_b;
-};
-
 struct WidescreenBarPdata {
     MkHdr hdr;
     float step;
     int direction;
-};
-
-struct InteractionNpcTargetInfo {
-    char pad00[0x0C];
-    MkObj* object;
-};
-
-struct InteractionNpc {
-    MkHdr hdr;
-    char pad08[0x0C];
-    struct InteractionNpcTargetInfo* target_info;
-    char pad1C[0x84];
-    Vec pos;
 };
 
 union AttractCameraReference {
@@ -376,8 +345,6 @@ struct CameraScriptPdata {
     int flags;
 };
 
-extern struct ActiveNpcCameraView* g_active_npc;
-extern struct KonquestCameraPdataView* konquest_pdata;
 
 static Vec unit_z;
 
@@ -647,7 +614,6 @@ static inline void make_interaction_camera_position(
 int interaction_cam_glitched(void);
 void special_move_cam_end(void);
 void cam_calc_right_at_up_offsets(const Vec* position, float* forward_offset, float* right_offset, float* up_offset);
-void run_camera_script(int script, int argument, int flags);
 
 static inline int rotate_to_game_angle(Vec* angles, float rate, int snap) {
     MkObj* camera;
@@ -3355,7 +3321,8 @@ static float p_run_camera_script(void) {
     return -1.0f;
 }
 
-void run_camera_script(int script, int argument, int flags) {
+void run_camera_script(
+    ScriptSlot* script_slot, unsigned int function_index, int flags) {
     MkHdr* pdata_hdr;
     MkProc* monitor = camera_script_monitor_item.node;
     MkProc* process;
@@ -3374,9 +3341,9 @@ void run_camera_script(int script, int argument, int flags) {
 
         camera_script_monitor_item.node = process;
         camera_script_monitor_item.instance = process->instance;
-        ((struct CameraScriptPdata*)pdata_hdr)->script_slot = (ScriptSlot*)script;
+        ((struct CameraScriptPdata*)pdata_hdr)->script_slot = script_slot;
         ((struct CameraScriptPdata*)pdata_hdr)->function_index =
-            argument;
+            function_index;
         ((struct CameraScriptPdata*)pdata_hdr)->flags = flags;
         old_camera_function = camera_info.proc->entry;
         set_process_as_scriptable(process);
@@ -4189,7 +4156,7 @@ void interaction_cam_set_target_info(
     float angle_a, float field_14, float field_18, float angle_b,
     float field_20, float field_24, int duration) {
     MkObj* hero;
-    struct InteractionNpc* movement_npc;
+    KonquestNpc* movement_npc;
     MkObj* target;
     float normalized_angle_a;
     float normalized_angle_b;
@@ -4217,7 +4184,7 @@ void interaction_cam_set_target_info(
         g_ic_data.ticks = 1;
         g_ic_data.glitched = 1;
     }
-    target = movement_npc->target_info->object;
+    target = movement_npc->animation->object;
     g_ic_data.target = target;
     g_ic_data.target_instance = target->hdr.instance;
     g_ic_data.hero = hero;
@@ -4245,7 +4212,7 @@ void run_interaction_camera_script(void* owner, void* script) {
     MkHdr* process_data_header;
 
     if (g_active_npc != 0 &&
-        ((g_active_npc->field_1D >> 6) & 1) != 0) {
+        g_active_npc->flags_1D_bit6 != 0) {
         return;
     }
 
@@ -5118,7 +5085,7 @@ static float p_animate_camera_move(void) {
                                              event->argument, 0);
                         break;
                     case 3:
-                        one_shot_script_func(konquest_pdata->camera_script,
+                        one_shot_script_func(konquest_pdata->script_owner,
                                              event->argument, 0);
                         break;
                     }

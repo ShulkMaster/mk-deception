@@ -868,7 +868,6 @@ void update_lerp_color(int color_field, int age_field, float duration,
 void update_fade_alpha2(int color_field, int age_field, float start_time,
                         float duration, int start_alpha, int end_alpha);
 void fx_resume_emit(unsigned int handle);
-void reset_effect(void);
 void emit_from_pos_clamp_y(int a, int b, float c, float d, float e, float f,
                            float g, float h);
 void emit_spherical_section(int a, float b, float c, float d, float e,
@@ -879,8 +878,6 @@ void emit_cylindrical(int a, float b, float c, float d, float e, float f,
 void emit_cartesian(int a, float b, float c, float d, float e, float f,
                     float g);
 void parametric_update(const struct PfxParametricEffectDescription* value);
-void mkobj_get_matrix_right(void* out, void* object);
-void mkobj_get_matrix_at(void* out, void* object);
 MkBone* force_calc_bone_world_mat(MkObj* obj, int bone);
 typedef struct BoneMatcherState BoneMatcherState;
 void bone_matcher_child_set_offset(BoneMatcherState* matcher, Vec* offset);
@@ -913,14 +910,12 @@ MkObj* fatality_boraicho_get_torch(const Vec* parent_offset, const Vec* rotation
 MkObj* fatality_ashrah_get_doll(const Vec* parent_offset, const Vec* child_offset, const Vec* rotation);
 void pfx_spawn_at_bid(const char* name, MkObj* object, int bone_id);
 void* limb_sever_throw_away(int a, int b, int c);
-void auto_calc_limbobj_bone_world_pos(void* a, void* b);
 int attach_gore2_obj(MkObj* owner, int bone, unsigned int object_id,
                      const Vec* offset, const Vec* rotation);
 void fatality_explode_victim(PlyrInfo* player_info, float arg1, float arg2);
 void kill_gusher(MkProc* proc);
 
 void start_sweat_particles(int particle_mask, int bone, PlyrPdata* player, MkObj* object);
-void* start_blood_particles(int a, int b, int c, int d);
 void mks_spawn_blood_pool_at_bid(PlyrInfo* source, MkObj* object, int bone, int large);
 void spawn_blood_pool_at_bid(PlyrInfo* source, int bone, int large);
 MkObj* plyr_weapon2_release(PlyrPdata* player);
@@ -1235,7 +1230,6 @@ void pz_fighter_force_reaction_in_ticks(int reaction, int ticks);
 void pz_fighter_register_move(int move, int table, int parameter1, int parameter2, int character);
 void random_snd_req_delay(int group, int delay);
 void rd_set_impact_vector(float scale);
-void run_camera_script(int script, int argument, int flags);
 void slow_ani_x(float, float);
 void snd_req_delay(int sound_id, int delay);
 void spad_set_vector(int index, unsigned int source);
@@ -2916,8 +2910,7 @@ static void _fx_restart_emit(void) {
 }
 
 static void _reset_effect(void) {
-    get_script_string_arg(1);
-    reset_effect();
+    reset_effect(get_script_string_arg(1));
 }
 
 static void _resume_effect(void) {
@@ -3838,7 +3831,7 @@ static void _limb_sever_throw_away(void) {
 static void _auto_calc_limbobj_bone_world_pos(void) {
     auto_calc_limbobj_bone_world_pos(
         ((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-        ((struct ScriptRawArgs*)current_args)->slots[1].pointer);
+        ((struct ScriptRawArgs*)current_args)->slots[1].i);
 }
 
 static void _limb_sever_show_z_meat_chunks(void) {
@@ -3936,9 +3929,9 @@ static void _start_sweat_particles(void) {
 }
 
 static void _start_blood_particles(void) {
-    ((struct ScriptRawResult*)active_cmdscript)->value.pointer =
+    ((struct ScriptRawResult*)active_cmdscript)->value.u =
         start_blood_particles(((struct ScriptRawArgs*)current_args)->slots[0].i, ((struct ScriptRawArgs*)current_args)->slots[1].i,
-                              ((struct ScriptRawArgs*)current_args)->slots[2].i, ((struct ScriptRawArgs*)current_args)->slots[3].i);
+                              ((struct ScriptRawArgs*)current_args)->slots[2].pointer, ((struct ScriptRawArgs*)current_args)->slots[3].pointer);
 }
 
 static void _mks_spawn_blood_pool_at_bid(void) {
@@ -8786,7 +8779,7 @@ static void _run_camera_script(void) {
     struct ScriptRawArgs* args;
 
     args = (struct ScriptRawArgs*)current_args;
-    run_camera_script(args->slots[0].i, args->slots[1].i, args->slots[2].i);
+    run_camera_script(args->slots[0].pointer, args->slots[1].i, args->slots[2].i);
 }
 
 static void _am_i_airborn_check_in_reaction(void) {
@@ -10217,7 +10210,7 @@ static void _konquest_run_camera_script(void) {
     struct ScriptRawArgs* args;
 
     args = (struct ScriptRawArgs*)current_args;
-    konquest_run_camera_script(args->slots[0].pointer, args->slots[1].i);
+    konquest_run_camera_script(args->slots[0].i, args->slots[1].i);
 }
 
 static void _set_hero_punched_ground_collisions(void) {

@@ -2140,12 +2140,11 @@ void obj_set_material_fade(MkObj* obj, unsigned int id, signed char alpha) {
     }
 }
 
-void sobj_use_material_color(void* sobj) {
-    MkSobj* object = sobj;
-    if (object->atomic->geometry == 0) {
+void sobj_use_material_color(MkSobj* sobj) {
+    if (sobj->atomic->geometry == 0) {
         return;
     }
-    object->atomic->geometry->flags |= 0x40;
+    sobj->atomic->geometry->flags |= 0x40;
 }
 
 static inline void obj_create_default_sobjs(MkObj* obj) {
@@ -2370,13 +2369,14 @@ static RpAtomic* atomic_null_texture_pointers(
 static RpMaterial* material_null_texture_pointer(
     RpMaterial* material, void* data);
 
-void sobj_swap_material_texture(void* sobj, void* a, void* b) {
+void sobj_swap_material_texture(
+    MkSobj* sobj, unsigned int material_id, RwTexture* texture) {
     struct MaterialTextureSwap swap;
     RpGeometry* geometry;
 
-    swap.material_id = (unsigned int)a;
-    swap.texture = b;
-    geometry = ((MkSobj*)sobj)->atomic->geometry;
+    swap.material_id = material_id;
+    swap.texture = texture;
+    geometry = sobj->atomic->geometry;
     if (geometry != 0) {
         RpGeometryForAllMaterials(geometry, material_set_texture, &swap);
     }
@@ -3301,13 +3301,13 @@ static float p_scale(void) {
     return 1.0f;
 }
 
-void* limb_sever_find_limbset(void* obj, int id) {
+void* limb_sever_find_limbset(PlyrInfo* player) {
     MkObj* limb_obj;
     MkSobj* sobj;
     void* result;
 
     result = 0;
-    limb_obj = ((MkObj*)obj)->field_5C;
+    limb_obj = player->slot.mirror_a;
     if (limb_obj != 0) {
         sobj = (MkSobj*)first_mkhdr(&limb_obj->sobj_list);
         if (sobj != 0) {
@@ -4302,31 +4302,22 @@ void hide_obj(void* obj_arg) {
     obj->flags.hidden = 1;
 }
 
-void mkobj_get_matrix_pos(void* obj, void* out) {
-    MkObj* mkobj = obj;
-    Vec* pos = out;
-
-    pos->x = mkobj->field_24->pos.x;
-    pos->y = mkobj->field_24->pos.y;
-    pos->z = mkobj->field_24->pos.z;
+void mkobj_get_matrix_pos(MkObj* obj, Vec* pos) {
+    pos->x = obj->field_24->pos.x;
+    pos->y = obj->field_24->pos.y;
+    pos->z = obj->field_24->pos.z;
 }
 
-void mkobj_get_matrix_right(void* obj, void* out) {
-    MkObj* mkobj = obj;
-    Vec* right = out;
-
-    right->x = mkobj->field_24->right.x;
-    right->y = mkobj->field_24->right.y;
-    right->z = mkobj->field_24->right.z;
+void mkobj_get_matrix_right(MkObj* obj, Vec* right) {
+    right->x = obj->field_24->right.x;
+    right->y = obj->field_24->right.y;
+    right->z = obj->field_24->right.z;
 }
 
-void mkobj_get_matrix_at(void* obj, void* out) {
-    MkObj* mkobj = obj;
-    Vec* at = out;
-
-    at->x = mkobj->field_24->at.x;
-    at->y = mkobj->field_24->at.y;
-    at->z = mkobj->field_24->at.z;
+void mkobj_get_matrix_at(MkObj* obj, Vec* at) {
+    at->x = obj->field_24->at.x;
+    at->y = obj->field_24->at.y;
+    at->z = obj->field_24->at.z;
 }
 
 void* mkobj_get_matrix(void* obj) {

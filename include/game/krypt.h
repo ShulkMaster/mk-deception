@@ -52,11 +52,6 @@ typedef struct ProfileCommon {
     unsigned char coffin_bits[0x4B]; /* +0xB0: profile bit helpers accept 600 bits. */
 } ProfileCommon;
 
-typedef struct KryptProfileKonquest {
-    unsigned char pad00[0x291];
-    unsigned char key_bits[]; /* +0x291: extent comes from the Konquest item table. */
-} KryptProfileKonquest;
-
 struct MkPfx;
 
 /*
@@ -117,7 +112,7 @@ typedef struct KryptPdata {
     TrackedSound* fire_pot_sounds[6]; /* +0x12C..+0x140 */
     struct PlayerProfile* player_profile; /* +0x144 */
     ProfileCommon* profile_common;    /* +0x148 */
-    KryptProfileKonquest* profile_konquest; /* +0x14C */
+    struct KonquestProfileSave* profile_konquest; /* +0x14C */
 } KryptPdata;
 
 /* Mode shell */
