@@ -2894,7 +2894,7 @@ config.libs = [
     DolphinLib(
         "odenotstub",
         [
-            Object(Matching, "dvd.a/dvdfs.o", source="dolphin/dvd/dvdfs.c"),
+            SdkObject(Matching, "dvd.a/dvdfs.o", "dolphin/dvd/dvdfs.c"),
             Object(
                 Matching,
                 "odenotstub.a/odenotstub.o",
@@ -2915,28 +2915,13 @@ config.libs = [
     DolphinLib(
         "dvd",
         [
-            Object(Matching, "dvd.a/dvd.o", source="dolphin/dvd/dvd.c"),
-            Object(Matching, "dvd.a/dvdlow.o", source="dolphin/dvd/dvdlow.c", extra_cflags=["-inline noauto"]),
-            Object(
-                Matching,
-                "dvd.a/dvdFatal.o",
-                source="dolphin/dvd/dvdFatal.c",
-                extra_cflags=["-char signed"],
-            ),
-            Object(
-                Matching,
-                "dvd.a/dvdidutils.o",
-                source="dolphin/dvd/dvdidutils.c",
-                extra_cflags=["-char signed"],
-            ),
-            Object(Matching, "dvd.a/dvderror.o", source="dolphin/dvd/dvderror.c"),
-            Object(Matching, "dvd.a/dvdqueue.o", source="dolphin/dvd/dvdqueue.c"),
-            Object(
-                Matching,
-                "dvd.a/fstload.o",
-                source="dolphin/dvd/fstload.c",
-                extra_cflags=["-char signed"],
-            ),
+            SdkObject(Matching, "dvd.a/dvd.o", "dolphin/dvd/dvd.c"),
+            SdkObject(Matching, "dvd.a/dvdlow.o", "dolphin/dvd/dvdlow.c"),
+            SdkObject(Matching, "dvd.a/dvdFatal.o", "dolphin/dvd/dvdfatal.c"),
+            SdkObject(Matching, "dvd.a/dvdidutils.o", "dolphin/dvd/dvdidutils.c"),
+            SdkObject(Matching, "dvd.a/dvderror.o", "dolphin/dvd/dvderror.c"),
+            SdkObject(Matching, "dvd.a/dvdqueue.o", "dolphin/dvd/dvdqueue.c"),
+            SdkObject(Matching, "dvd.a/fstload.o", "dolphin/dvd/fstload.c"),
         ],
     ),
     DolphinLib(
