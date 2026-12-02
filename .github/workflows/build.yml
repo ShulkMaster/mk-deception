@@ -88,6 +88,7 @@ jobs:
             --binutils /binutils --compilers /compilers \
             --dtk /tools/dtk --objdiff /tools/objdiff-cli \
             --wrapper /tools/wibo --sjiswrap /tools/sjiswrap.exe
+        ninja -t cleandead
         ninja all_source progress build/${{ matrix.version }}/report.json
 
     - name: Upload maps
