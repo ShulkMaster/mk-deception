@@ -154,10 +154,9 @@ typedef struct FighterSlot {
 } FighterSlot; /* 0x0C */
 
 typedef struct PlyrInfoFlags14 {
-    unsigned char alternate_costume : 1;
-    unsigned char alternate_palette : 1;
-    unsigned char pad : 6;
-    unsigned char pad15[3];
+    unsigned int alternate_costume : 1;
+    unsigned int alternate_palette : 1;
+    unsigned int pad : 6;
 } PlyrInfoFlags14;
 
 /*

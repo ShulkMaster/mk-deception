@@ -47,14 +47,15 @@ typedef struct GcPadSlot {
 } GcPadSlot;
 
 typedef struct GamePauseFlags {
-    unsigned char fatality_window : 1;
-    unsigned char pad_bit6 : 1;
-    unsigned char ladder_complete : 1;
-    unsigned char rumble_stopped_for_pause : 1;
-    unsigned char shared_hand_anims_loaded : 1;
-    unsigned char controller_disable_guard : 1;
-    unsigned char controllers_disabled : 1;
-    unsigned char paused : 1;
+    unsigned int : 8;
+    unsigned int fatality_window : 1;
+    unsigned int pad_bit6 : 1;
+    unsigned int ladder_complete : 1;
+    unsigned int rumble_stopped_for_pause : 1;
+    unsigned int shared_hand_anims_loaded : 1;
+    unsigned int controller_disable_guard : 1;
+    unsigned int controllers_disabled : 1;
+    unsigned int paused : 1;
 } GamePauseFlags;
 
 typedef struct GameSwitchInputFlags {
@@ -132,9 +133,9 @@ typedef struct GameInfo {
     union {
         unsigned int flags_word;
         GameInfoFlags flag_bits;
+        GamePauseFlags pause_flag_bits;
         struct {
-            char pad00;
-            GamePauseFlags pause_flag_bits;
+            char pad00[2];
             GameSwitchInputFlags switch_input_flags;
             char pad03;
         }

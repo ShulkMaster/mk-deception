@@ -66,25 +66,25 @@ void set_memcard_popup_message_type(int type) {
 void set_memcard_popup_message_options_text(const char* text) {
     if ((int)strlen(text) >= 0x80) {
         set_popup_options_text(STR_UNINITIALIZED);
-    } else {
-        set_popup_options_text(text);
+        return;
     }
+    set_popup_options_text(text);
 }
 
 void set_memcard_popup_message_body_text(const char* text) {
     if (strlen(text) >= 0x200) {
         set_popup_message_text(STR_UNINITIALIZED);
-    } else {
-        set_popup_message_text(text);
+        return;
     }
+    set_popup_message_text(text);
 }
 
 void set_memcard_popup_message_title_text(const char* text) {
     if (strlen(text) >= 0x100) {
         set_popup_title_text(STR_UNINITIALIZED);
-    } else {
-        set_popup_title_text(text);
+        return;
     }
+    set_popup_title_text(text);
 }
 
 void fire_up_memcard_mesage_screen(void) {

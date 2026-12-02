@@ -46,6 +46,28 @@
 #include "game/ai.h"
 #include "game/ncs.h"
 
+#ifdef VERSION_GQNE5D
+#define SND_TRIAL_ROUND_WON 0x15E8
+#define SND_TRIAL_PROGRESS 0x15EB
+#define SND_KOIN_AWARD 0x15EC
+#define SND_TEXT_WINDOW_SELECT 0x15ED
+#define SND_MONK_TRANSFORM 0x15EF
+#define TRIAL_PROC_PRIORITY 0x1F
+#define MOVE_PARAM_Y 0x16C
+#define MOVE_PARAM_BOX_Y 0x166
+#endif
+
+#ifdef VERSION_SLUS_208_81
+#define SND_TRIAL_ROUND_WON 0x163C
+#define SND_TRIAL_PROGRESS 0x163F
+#define SND_KOIN_AWARD 0x1640
+#define SND_TEXT_WINDOW_SELECT 0x1641
+#define SND_MONK_TRANSFORM 0x1643
+#define TRIAL_PROC_PRIORITY 0x1E
+#define MOVE_PARAM_Y 0x156
+#define MOVE_PARAM_BOX_Y 0x152
+#endif
+
 struct KonquestMissionTuneEntry {
     int round_one_music;
     int later_round_music;
@@ -192,7 +214,12 @@ struct KonquestMissionSaveData {
 };
 
 struct KonquestMissionRegion {
+#ifdef VERSION_GQNE5D
     char pad00[0x24];
+#endif
+#ifdef VERSION_SLUS_208_81
+    char pad00[0x20];
+#endif
     int background_id;
 };
 
@@ -449,7 +476,6 @@ static inline struct KonquestMissionState* get_mission_state(void) {
 
 static inline MkObj* get_mission_monk(void) {
     struct KonquestMissionState* state = get_mission_state();
-    MkObj* raw;
     MkObj* live;
 
     mission_state = state;
@@ -504,6 +530,9 @@ void drone_lip_synch(int sound_id, LipSyncKeyframe* keyframes);
 static float fn_stub2(void);
 void trial_register_special_move(unsigned int move);
 void trial_register_script_function(unsigned int function);
+static int trial_do_failure(void);
+static void trial_do_success(void);
+static void trial_announce_success(void);
 int trial_show_standard_fight_messages(void);
 
 void trial_set_next_mission(int mission, int pair_a_low, int pair_a_high, int pair_b_low,
@@ -536,60 +565,17 @@ void trial_set_num_rounds(int rounds);
 static float p_flip_move_description(void);
 void drone_set_special_directions(int unused, int flags);
 
-static inline void wait_for_current_drone_getup(void) {
-    MkProc* idle_process;
-    int timeout = 0xF0;
-
-    if (mission_state->fight->field_04 == 1) {
-        idle_process = g_game_info.plyr0.idle_proc;
-    } else {
-        idle_process = g_game_info.plyr1.idle_proc;
-    }
-    if (idle_process == 0) {
-        return;
-    }
-    while (timeout != 0 && idle_process->entry == getup_from_ground) {
-        _mkproc_sleep_ticks = 1.0f;
-        timeout--;
-        aproc->vtbl->sleep();
-    }
-}
 void drone_set_difficulty_level(int difficulty);
 void trial_set_next_setup_function(int setup_function);
 void drone_blend_to_ani(AnimScript* animation, int transition, float blend);
 void drone_face_monk(void);
 float trial_run_loser_animation_script(void);
 
-static inline MkProc* mission_script_process_live(struct KonquestMissionState* state)
-{
-    MkProc* process = state->script_process;
-    MkProc* live;
-    if (process != 0) {
-        if (process->instance == state->script_process_instance) {
-            live = process;
-        } else {
-            live = 0;
-        }
-    } else {
-        live = 0;
-    }
-    return live;
-}
 void drone_set_script(int player, int script_function);
 void drone_apply_damage(int player, float damage);
 void drone_set_health(int player, float health);
 void drone_set_position(int player, float x, float y, float z);
 
-static inline void wait_for_drone_getup(MkProc* process, int* timeout) {
-    if (process == 0) {
-        return;
-    }
-    while (*timeout != 0 && process->entry == getup_from_ground) {
-        _mkproc_sleep_ticks = 1.0f;
-        (*timeout)--;
-        aproc->vtbl->sleep();
-    }
-}
 void drone_change_to_style(int player, int style);
 void drone_do_special_move(int player, int script_function);
 void drone_dispatch_switches(int player);
@@ -605,6 +591,7 @@ void trial_register_attack(int player, unsigned char attack_type, unsigned char 
 void trial_set_type(int type);
 int trial_check_state(void);
 void trial_add_success_condition(int index, int value, int required_count);
+static void trial_reset_state(void);
 void trial_state_collision_check(int collision_result, int player);
 static int register_condition(const struct KonquestMissionCondition* condition);
 void trial_increment_state_value(int player, int state_index, int opponent_event);
@@ -627,25 +614,6 @@ static inline struct TrialWrapupEntry* wrapup_select_entry(
     return table;
 }
 
-static inline void trial_transform_monk_into_player(struct KonquestMissionState* state,
-                                                    MkObj* monk) {
-    MkProc* script_process;
-
-    if (monk != 0) {
-        script_process = MK_LIVE(state->script_process, state->script_process_instance);
-        if (script_process == 0) {
-            return;
-        }
-        if (state->transform_complete == 0) {
-            xfer_proc(script_process, p_transform_into_player);
-            while (script_process->entry == p_transform_into_player) {
-                _mkproc_sleep_ticks = 1.0f;
-                aproc->vtbl->sleep();
-            }
-        }
-    }
-    mission_state->transform_complete = 1;
-}
 void trial_round_init(void);
 void trial_game_init(void);
 PlyrInfo* trial_get_drone_info(void);
@@ -657,20 +625,12 @@ void konquest_map_setup_fight(int mission, int pair_a_low, int pair_a_high, int 
 
 MkObj* trial_get_monk(void) {
     struct KonquestMissionState* state = get_mission_state();
-    MkObj* monk;
 
     mission_state = state;
     if (state == 0) {
         return 0;
     }
-    monk = state->monk;
-    if (monk != 0) {
-        if (monk->hdr.instance != state->monk_instance) {
-            return 0;
-        }
-        return monk;
-    }
-    return 0;
+    return MK_HDR_LIVE(state->monk, state->monk_instance);
 }
 
 void konquest_map_setup_fight(
@@ -770,7 +730,7 @@ static void trial_load_monk(void) {
             monk->flags.bit09_6 = 1;
         }
 
-        script_process = _create_mkproc_generic_bigstack(0x9007, 0x1F, p_idle, 0, 0);
+        script_process = _create_mkproc_generic_bigstack(0x9007, TRIAL_PROC_PRIORITY, p_idle, 0, 0);
         if (script_process != 0) {
             set_process_as_scriptable(script_process);
             mission_state->script_process = script_process;
@@ -997,7 +957,7 @@ static float p_transform_into_player(void) {
             0.05f, animation,
             bgnd_animations.monk_transform_animation, 0x43);
         animpdata_ani_to_frame_x(animation, 32.0f);
-        snd_req(0x15EF);
+        snd_req(SND_MONK_TRANSFORM);
         player_process = mission_state->fight->idle_proc;
         xfer_player_proc(player_process, p_finish_transform_player);
         while (player_process->entry == p_finish_transform_player) {
@@ -1032,7 +992,7 @@ static float p_transform_into_monk(void) {
             _mkproc_sleep_ticks = 1.0f;
             aproc->vtbl->sleep();
         }
-        snd_req(0x15EF);
+        snd_req(SND_MONK_TRANSFORM);
         xfer_proc(script_process, p_finish_transform_monk);
         while (script_process->entry == p_finish_transform_monk) {
             animpdata_ani_1_frame(animation);
@@ -1043,6 +1003,42 @@ static float p_transform_into_monk(void) {
     aproc->vtbl
         ->jump_sleep(j_exit_blend_stance, 0.0f);
     return 0.0f;
+}
+
+static void trial_transform_monk(int into_monk) {
+    MkObj* monk;
+    struct KonquestMissionState* state;
+    MkProc* process;
+
+    monk = get_mission_monk();
+    state = get_mission_state();
+    mission_state = state;
+    if (state == 0) {
+        return;
+    }
+    if (monk != 0) {
+        if (into_monk == 0) {
+            process = MK_LIVE(state->script_process, state->script_process_instance);
+            if (process == 0) {
+                return;
+            }
+            if (state->transform_complete == 0) {
+                xfer_proc(process, p_transform_into_player);
+                while (process->entry == p_transform_into_player) {
+                    _mkproc_sleep_ticks = 1.0f;
+                    aproc->vtbl->sleep();
+                }
+            }
+        } else {
+            process = state->fight->idle_proc;
+            xfer_proc(process, p_transform_into_monk);
+            while (process->entry == p_transform_into_monk) {
+                _mkproc_sleep_ticks = 1.0f;
+                aproc->vtbl->sleep();
+            }
+        }
+    }
+    mission_state->transform_complete = 1;
 }
 
 void trial_setup_fight(void) {
@@ -1084,67 +1080,67 @@ void trial_game_init(void) {
         &vtbl_mkpdata_generic, sizeof(struct KonquestMissionState));
 
     mission_state = state;
-    if (state != 0) {
-        konquest_save_data.passed_last_mission = 0;
-        konquest_save_data.progression = 0;
-        zero_pdata_payload(sizeof(*state), &state->hdr);
-        mission_state_item.state = mission_state;
-        mission_state_item.instance = mission_state->hdr.instance;
-        if (g_game_info.plyr0.player_state == 2) {
-            mission_state->fight =
-                &g_game_info.plyr0;
-            mission_state->drone =
-                &g_game_info.plyr1;
-        } else {
-            mission_state->fight =
-                &g_game_info.plyr1;
-            mission_state->drone =
-                &g_game_info.plyr0;
-        }
-        unassign_player(mission_state->drone);
-        g_game_info.pads[2].flag_bits.connected = 1;
-        assign_player(2);
-        g_game_info.pads[2].flag_bits.connected = 0;
-        set_game_switch_maps();
-        mission_state->display_flags =
-            (unsigned int)konquest_save_data.next_value_a | 4;
-        mission_state->drone_difficulty = konquest_save_data.next_value_b;
-        mission_state->mission_index = konquest_save_data.next_mission;
-        mission_state->current_setup_function = 1;
-        mission_state->damage_scale[0] = 1.0f;
-        mission_state->damage_scale[1] = 1.0f;
-        if (mission_state->display_flags & 1) {
-            mission_state->trial_type = 2;
-        }
-        load_ssf(konquest_region_data[konquest_save_data.region_index].art_files);
-        load_string_bank(
-            0x20000,
-            konquest_region_data[konquest_save_data.region_index].string_bank);
-        sprintf(
-            mission_name, "mission_%03d.mko",
-            mission_state->mission_index);
-        mission_state->tick_script =
-            cmdscript_loadfile_by_name(0x10, mission_name);
-        trial_load_monk();
-        add_art_section_by_name_async_language(
-            0x2001E, "trial_sprites.sec");
-        wait_for_slot_load(0x2001E);
-        load_font(6);
-        load_font(7);
-        mission_state->tune_table =
-            get_data_table_by_name("bgnd_music");
-        g_game_info.plyr0.field_0C = 1.0f;
-        g_game_info.plyr1.field_0C = 1.0f;
-        g_game_info.plyr0.field_10 = 1.0f;
-        g_game_info.plyr1.field_10 = 1.0f;
+    if (state == 0) {
+        return;
     }
+    konquest_save_data.passed_last_mission = 0;
+    konquest_save_data.progression = 0;
+    zero_pdata_payload(sizeof(*state), &state->hdr);
+    mission_state_item.state = mission_state;
+    mission_state_item.instance = mission_state->hdr.instance;
+    if (g_game_info.plyr0.player_state == 2) {
+        mission_state->fight =
+            &g_game_info.plyr0;
+        mission_state->drone =
+            &g_game_info.plyr1;
+    } else {
+        mission_state->fight =
+            &g_game_info.plyr1;
+        mission_state->drone =
+            &g_game_info.plyr0;
+    }
+    unassign_player(mission_state->drone);
+    g_game_info.pads[2].flag_bits.connected = 1;
+    assign_player(2);
+    g_game_info.pads[2].flag_bits.connected = 0;
+    set_game_switch_maps();
+    mission_state->display_flags =
+        (unsigned int)konquest_save_data.next_value_a | 4;
+    mission_state->drone_difficulty = konquest_save_data.next_value_b;
+    mission_state->mission_index = konquest_save_data.next_mission;
+    mission_state->current_setup_function = 1;
+    mission_state->damage_scale[0] = 1.0f;
+    mission_state->damage_scale[1] = 1.0f;
+    if (mission_state->display_flags & 1) {
+        mission_state->trial_type = 2;
+    }
+    load_ssf(konquest_region_data[konquest_save_data.region_index].art_files);
+    load_string_bank(
+        0x20000,
+        konquest_region_data[konquest_save_data.region_index].string_bank);
+    sprintf(
+        mission_name, "mission_%03d.mko",
+        mission_state->mission_index);
+    mission_state->tick_script =
+        cmdscript_loadfile_by_name(0x10, mission_name);
+    trial_load_monk();
+    add_art_section_by_name_async_language(
+        0x2001E, "trial_sprites.sec");
+    wait_for_slot_load(0x2001E);
+    load_font(6);
+    load_font(7);
+    mission_state->tune_table =
+        get_data_table_by_name("bgnd_music");
+    g_game_info.plyr0.field_0C = 1.0f;
+    g_game_info.plyr1.field_0C = 1.0f;
+    g_game_info.plyr0.field_10 = 1.0f;
+    g_game_info.plyr1.field_10 = 1.0f;
 }
 
 void trial_round_init(void) {
     struct KonquestMissionState* state = get_mission_state();
     int i;
     struct KonquestRequiredSequenceList* sequences;
-    MkObj* monk;
     MkProc* process;
     int flipped;
 
@@ -1163,7 +1159,7 @@ void trial_round_init(void) {
             if (mission_state->transform_complete == 0) {
                 fade_from_black(20, 0);
             }
-        } else if (mission_state->display_flags & 1) {
+        } else if (trial_show_standard_fight_messages()) {
             _mkproc_sleep_ticks = 90.0f;
             aproc->vtbl->sleep();
         }
@@ -1171,19 +1167,7 @@ void trial_round_init(void) {
 
     push_game_state(6);
 
-    state = get_mission_state();
-    mission_state = state;
-    if (state == 0) {
-        monk = 0;
-    } else {
-        monk = MK_HDR_LIVE(state->monk, state->monk_instance);
-    }
-
-    state = get_mission_state();
-    mission_state = state;
-    if (state != 0) {
-        trial_transform_monk_into_player(state, monk);
-    }
+    trial_transform_monk(0);
 
     mission_state->player_one_wrapup_state = 0;
     mission_state->player_two_wrapup_state = 0;
@@ -1210,7 +1194,7 @@ void trial_round_init(void) {
             mission_state->tick_script,
             mission_state->current_setup_function);
         cmdscript_execute(mission_state->tick_script);
-        if (mission_state->display_flags & 1) {
+        if (trial_show_standard_fight_messages()) {
             turn_controllers_off();
         }
         init_pwr_bars();
@@ -1247,7 +1231,7 @@ void trial_round_init(void) {
     }
     if (mission_state->display_item_c != 0) {
         _create_mkproc_generic_nostack(
-            0x9004, 0x1F, p_flip_move_description, 0, 0);
+            0x9004, TRIAL_PROC_PRIORITY, p_flip_move_description, 0, 0);
         state = get_mission_state();
         mission_state = state;
         if (state != 0) {
@@ -1551,9 +1535,6 @@ void skip_end_of_trial_wrapup(void) {
 #pragma ppc_unroll_instructions_limit 1
 int trial_end_round(void) {
     struct KonquestMissionState* state;
-    struct KonquestRequiredSequenceList* sequences;
-    MkObj* monk;
-    MkProc* player_process;
     int drone_round_limit;
     int player_rounds;
     int drone_rounds;
@@ -1607,10 +1588,10 @@ int trial_end_round(void) {
     g_game_info.plyr1.slot.mirror_a->pos_vel.y = 0.0f;
     g_game_info.plyr1.slot.mirror_a->pos_vel.x = 0.0f;
 
-    if (mission_state->display_flags & 1) {
+    if (trial_show_standard_fight_messages()) {
         end_music();
     }
-    if (!(mission_state->display_flags & 1)) {
+    if (!trial_show_standard_fight_messages()) {
         while ((mission_state->player_one_wrapup_state < 2 ||
                 mission_state->player_two_wrapup_state < 2) &&
                i != 0) {
@@ -1622,68 +1603,26 @@ int trial_end_round(void) {
 
     player_rounds = mission_state->fight->field_40;
     drone_rounds = mission_state->drone->field_40;
-    if (mission_state->display_flags & 1) {
+    if (trial_show_standard_fight_messages()) {
         update_plyr_medals();
         do_win_effect();
     }
     if (player_rounds >= mission_state->num_rounds ||
         drone_rounds >= drone_round_limit) {
-        winner = round_winner != 1;
+        if (round_winner == 1) {
+            winner = 0;
+        } else {
+            winner = 1;
+        }
         g_game_info.pause_flag_bits.fatality_window = 1;
     }
     f_fatality_finished = 1;
 
-    if (!(mission_state->display_flags & 1)) {
+    if (!trial_show_standard_fight_messages()) {
         if (player_won_round != 0 &&
             player_rounds < mission_state->num_rounds) {
-            if (!(mission_state->display_flags & 1)) {
-                unsigned int sign_index;
-                ScreenObj* sign;
-
-                _mkproc_sleep_ticks = 15.0f;
-                aproc->vtbl->sleep();
-                snd_req(0x15E8);
-                sign_index = randu0(3);
-                sign = load_2d_pfxobj_xy(
-                    0x2001E, 0x9009,
-                    get_trial_sign_list()[sign_index & 0xFFFF], 0,
-                    ((screen_width - 0x280) / 2) + 0xC0,
-                    0x138, 0x24);
-                if (sign != 0) {
-                    unsigned char fade_in_alpha = 0;
-                    unsigned char fade_out_alpha;
-                    while (fade_in_alpha < 0xF0) {
-                        pfx_2d_obj_set_alpha(sign, fade_in_alpha);
-                        _mkproc_sleep_ticks = 1.0f;
-                        aproc->vtbl->sleep();
-                        fade_in_alpha += 8;
-                    }
-                    _mkproc_sleep_ticks = 60.0f;
-                    aproc->vtbl->sleep();
-                    fade_out_alpha = 0xF0;
-                    while (fade_out_alpha != 0) {
-                        pfx_2d_obj_set_alpha(sign, fade_out_alpha);
-                        _mkproc_sleep_ticks = 1.0f;
-                        aproc->vtbl->sleep();
-                        fade_out_alpha -= 8;
-                    }
-                    if (sign->instance != 0) {
-                        sign->typed_vtbl->destroy(sign);
-                    }
-                }
-                _mkproc_sleep_ticks = 30.0f;
-                aproc->vtbl->sleep();
-            }
-            state = get_mission_state();
-            mission_state = state;
-            if (state != 0) {
-                konquest_save_data.passed_last_mission = 1;
-                if (state->winner_end_function != 0) {
-                    cmdscript_setup_execution(
-                        state->tick_script, state->winner_end_function);
-                    cmdscript_execute(mission_state->tick_script);
-                }
-            }
+            trial_announce_success();
+            trial_do_success();
         }
         f_fatality_finished = 1;
     }
@@ -1697,32 +1636,9 @@ int trial_end_round(void) {
         }
         set_konq_profile_value(5, mission_state->mission_index, value);
 
-        state = get_mission_state();
-        mission_state = state;
-        if (state != 0) {
-            konquest_save_data.passed_last_mission = 1;
-            if (state->winner_end_function != 0) {
-                cmdscript_setup_execution(
-                    state->tick_script, state->winner_end_function);
-                cmdscript_execute(mission_state->tick_script);
-            }
-        }
+        trial_do_success();
 
-        monk = get_mission_monk();
-
-        state = get_mission_state();
-        mission_state = state;
-        if (state != 0) {
-            if (monk != 0) {
-                player_process = state->fight->idle_proc;
-                xfer_proc(player_process, p_transform_into_monk);
-                while (player_process->entry == p_transform_into_monk) {
-                    _mkproc_sleep_ticks = 1.0f;
-                    aproc->vtbl->sleep();
-                }
-            }
-            mission_state->transform_complete = 1;
-        }
+        trial_transform_monk(1);
         _mkproc_sleep_ticks = 30.0f;
         aproc->vtbl->sleep();
         return 0;
@@ -1730,29 +1646,7 @@ int trial_end_round(void) {
 
     if (drone_rounds >= drone_round_limit) {
         turn_controllers_on();
-        konquest_save_data.passed_last_mission = 0;
-        _mkproc_sleep_ticks = 60.0f;
-        aproc->vtbl->sleep();
-        if (mission_state->loser_end_function != 0) {
-            cmdscript_setup_execution(
-                mission_state->tick_script,
-                mission_state->loser_end_function);
-            cmdscript_execute(mission_state->tick_script);
-        }
-        if (text_window_state == 1) {
-            if (mission_state->display_flags & 1) {
-                g_game_info.plyr1.field_40 = 0;
-                g_game_info.plyr0.field_40 = 0;
-                g_game_info.pselect.field_1f4 = 1;
-                g_game_info.flag_bits.level_fatality_done = 1;
-                update_plyr_medals();
-            } else {
-                mission_state->drone->field_40 = 0;
-            }
-            retry = 0;
-        } else {
-            retry = 1;
-        }
+        retry = trial_do_failure();
         turn_controllers_off();
         if (retry != 0) {
             mission_state->field_2E8 = 2;
@@ -1762,39 +1656,15 @@ int trial_end_round(void) {
         mission_state->display_flags |= 4;
     }
 
-    if (!(mission_state->display_flags & 1)) {
+    if (!trial_show_standard_fight_messages()) {
         mission_state->display_flags |= 4;
     }
     if (mission_state->display_flags & 4) {
         destroy_onscreen_fight_2d_objects();
     }
 
-    state = get_mission_state();
-    mission_state = state;
-    if (state != 0) {
-        if (state->trial_type == 0) {
-            for (i = 0; i < 35; i++) {
-                mission_state->success_conditions[i].current_count = 0;
-            }
-        } else if (state->trial_type == 1) {
-            for (i = 0; i < 12; i++) {
-                sequences = &mission_state->required_sequences;
-                if (sequences->entries[i].first == 0) {
-                    break;
-                }
-                sequences->entries[i].current = sequences->entries[i].first;
-            }
-            sequences = &mission_state->required_sequences;
-            sequences->current_sequence = 0;
-        } else if (state->trial_type == 3) {
-            state->combo_complete = 0;
-        }
-        mission_state->condition_active = 0;
-        mission_state->progress_count = 0;
-        mission_state->move_message = 0;
-        mission_state->move_message_param = 0;
-    }
-    if ((mission_state->display_flags & 1) ||
+    trial_reset_state();
+    if (trial_show_standard_fight_messages() ||
         (mission_state->display_flags & 8)) {
         reset_fight(1);
     } else {
@@ -1877,9 +1747,13 @@ void trial_increment_state_value(
         !g_game_info.flag_bits.lens_flare_enabled) {
         return;
     }
-    if ((opponent_event != 0 || player == state->fight->field_04) &&
-        (opponent_event != 1 || player != state->fight->field_04) &&
-        state->trial_type == 0) {
+    if (opponent_event == 0 && player != state->fight->field_04) {
+        return;
+    }
+    if (opponent_event == 1 && player == state->fight->field_04) {
+        return;
+    }
+    if (state->trial_type == 0) {
         conditions = state->success_conditions;
         entry = &conditions[state_index];
         if (entry->required_count <= 0 ||
@@ -2043,6 +1917,37 @@ void trial_state_collision_check(int collision_result, int player) {
     }
 }
 
+static void trial_reset_state(void) {
+    struct KonquestMissionState* state;
+    int i;
+
+    state = get_mission_state();
+    mission_state = state;
+    if (state == 0) {
+        return;
+    }
+    if (state->trial_type == 0) {
+        for (i = 0; i < 35; i++) {
+            mission_state->success_conditions[i].current_count = 0;
+        }
+    } else if (state->trial_type == 1) {
+        for (i = 0; i < 12; i++) {
+            if (mission_state->required_sequences.entries[i].first == 0) {
+                break;
+            }
+            mission_state->required_sequences.entries[i].current =
+                mission_state->required_sequences.entries[i].first;
+        }
+        mission_state->required_sequences.current_sequence = 0;
+    } else if (state->trial_type == 3) {
+        state->combo_complete = 0;
+    }
+    mission_state->condition_active = 0;
+    mission_state->progress_count = 0;
+    mission_state->move_message = 0;
+    mission_state->move_message_param = 0;
+}
+
 void trial_add_success_condition(int index, int value, int required_count) {
     struct KonquestMissionState* state = get_mission_state();
 
@@ -2147,14 +2052,15 @@ void trial_set_type(int type) {
     struct KonquestMissionState* state = get_mission_state();
 
     mission_state = state;
-    if (state != 0) {
-        state->trial_type = type;
-        if (type == 2) {
-            struct KonquestMissionState* active_state = mission_state;
+    if (state == 0) {
+        return;
+    }
+    state->trial_type = type;
+    if (type == 2) {
+        struct KonquestMissionState* active_state = mission_state;
 
-            active_state->display_flags = 9;
-            mission_state->randomized_side = (unsigned short)randu0(2);
-        }
+        active_state->display_flags = 9;
+        mission_state->randomized_side = (unsigned short)randu0(2);
     }
 }
 
@@ -2319,7 +2225,10 @@ void trial_clear_provision(void) {
     struct KonquestMissionState* state = get_mission_state();
 
     mission_state = state;
-    if (state != 0 && plyr_obj == state->fight->slot.mirror_a) {
+    if (state == 0) {
+        return;
+    }
+    if (plyr_obj == state->fight->slot.mirror_a) {
         state->condition_active = 0;
     }
 }
@@ -2447,18 +2356,32 @@ static void trial_show_move_message(void) {
         if (string != 0) {
             update_string_obj(string, 6, mission_state->move_message);
         } else {
+#ifdef VERSION_GQNE5D
             string = string_left_xy(
                 0x9007, 6, mission_state->move_message,
                 0x28, 0x16E, 0x22);
+#endif
+#ifdef VERSION_SLUS_208_81
+            string = string_center_xy(
+                0x9007, 6, mission_state->move_message,
+                screen_width / 2, 0x158, 0x22);
+#endif
             if (string != 0) {
                 mission_state->move_string.object = string;
                 mission_state->move_string.instance = string->instance;
             }
         }
         if (*mission_state->move_message != ' ') {
+#ifdef VERSION_GQNE5D
             show_background_box(
                 1, 0x1E, 0x16C, 0x24,
                 string->text_w + 0x14, 0x1A);
+#endif
+#ifdef VERSION_SLUS_208_81
+            show_background_box(
+                1, screen_width / 2 - string->text_w / 2 - 10, 0x156, 0x24,
+                string->text_w + 0x14, 0x1A);
+#endif
         } else {
             hide_background_box(&mission_state->background_boxes[1]);
         }
@@ -2477,7 +2400,7 @@ static void trial_show_move_message(void) {
         } else {
             string = string_right_xy(
                 0x9007, 7, text, screen_width - 0x28,
-                0x16C, 0x22);
+                MOVE_PARAM_Y, 0x22);
             if (string != 0) {
                 mission_state->move_param_string.object = string;
                 mission_state->move_param_string.instance = string->instance;
@@ -2486,7 +2409,7 @@ static void trial_show_move_message(void) {
         if (*mission_state->move_message_param != ' ') {
             show_background_box(
                 0, (screen_width - 0x32) - string->text_w,
-                0x166, 0x24, string->text_w + 0x14, 0x22);
+                MOVE_PARAM_BOX_Y, 0x24, string->text_w + 0x14, 0x22);
         } else {
             hide_background_box(&mission_state->background_boxes[0]);
         }
@@ -2504,36 +2427,45 @@ static void increment_progress_count(unsigned char increment) {
         mission_state->progress_count =
             mission_state->progress_required;
     }
-    if (increment != 0) {
-        snd_req(0x15EB);
+    if (increment > 0) {
+        snd_req(SND_TRIAL_PROGRESS);
     }
-    if (increment != 0 && (mission_state->display_flags & 2)) {
+    if (increment > 0 && (mission_state->display_flags & 2)) {
         mission_state->drone->field_0C = 1.0f;
     }
-    if (mission_state->display_item_a == 0) {
-        return;
-    }
-
-    sprintf(
-        text, mission_state->display_format,
-        mission_state->progress_count,
-        mission_state->progress_required);
-    string = MK_LIVE(mission_state->progress_string,
-        mission_state->progress_string_instance);
-    if (string != 0) {
-        update_string_obj(string, 6, text);
-    } else {
-        string = string_right_xy(
-            0x9007, 6, text, screen_width - 0x28,
-            0x146, 0x22);
+    if (mission_state->display_item_a != 0) {
+        sprintf(
+            text, mission_state->display_format,
+            mission_state->progress_count,
+            mission_state->progress_required);
+        string = MK_LIVE(mission_state->progress_string,
+            mission_state->progress_string_instance);
         if (string != 0) {
-            mission_state->progress_string = string;
-            mission_state->progress_string_instance = string->instance;
+            update_string_obj(string, 6, text);
+        } else {
+#ifdef VERSION_GQNE5D
+            string = string_right_xy(
+                0x9007, 6, text, screen_width - 0x28,
+                0x146, 0x22);
+#endif
+#ifdef VERSION_SLUS_208_81
+            string = string_left_xy(0x9007, 6, text, 0x28, 0x159, 0x22);
+#endif
+            if (string != 0) {
+                mission_state->progress_string = string;
+                mission_state->progress_string_instance = string->instance;
+            }
         }
+#ifdef VERSION_GQNE5D
+        show_background_box(
+            2, (screen_width - 0x32) - string->text_w,
+            0x144, 0x24, string->text_w + 0x14, 0x1C);
+#endif
+#ifdef VERSION_SLUS_208_81
+        show_background_box(
+            2, 0x1E, 0x152, 0x24, string->text_w + 0x14, 0x22);
+#endif
     }
-    show_background_box(
-        2, (screen_width - 0x32) - string->text_w,
-        0x144, 0x24, string->text_w + 0x14, 0x1C);
 }
 #pragma dont_inline reset
 
@@ -2566,9 +2498,9 @@ void drone_set_switch_state(int player, unsigned int switch_state) {
         second = g_game_info.plyr0.slot.mirror_a;
     }
     if (is_a_to_the_right_of_b(first, second) != 0) {
-        *stored_state = ((switch_state * 4) & 0x8000) |
-            ((switch_state & 0xFFFF5FFF) |
-             ((switch_state >> 2) & 0x2000));
+        *stored_state = (switch_state & 0xFFFF5FFF) |
+            ((switch_state & 0x8000) >> 2) |
+            ((switch_state & 0x2000) << 2);
         return;
     }
     *stored_state = switch_state;
@@ -2607,6 +2539,26 @@ void drone_dispatch_switches(int player) {
     }
 }
 
+static void wait_for_player_to_stand(int player) {
+    MkProc* idle_process;
+    int timeout = 0xF0;
+
+    if ((player == 0 && mission_state->fight->field_04 == 0) ||
+        (player == 1 && mission_state->fight->field_04 == 1)) {
+        idle_process = g_game_info.plyr0.idle_proc;
+    } else {
+        idle_process = g_game_info.plyr1.idle_proc;
+    }
+    if (idle_process == 0) {
+        return;
+    }
+    while (timeout && idle_process->entry == getup_from_ground) {
+        _mkproc_sleep_ticks = 1.0f;
+        timeout--;
+        aproc->vtbl->sleep();
+    }
+}
+
 static float p_run_special_move(void) {
     cmdscript_reset_stack();
     cmdscript_setup_execution(
@@ -2634,11 +2586,9 @@ void drone_do_special_move(int player, int script_function) {
 }
 
 void drone_change_to_style(int player, int style) {
-    PlyrPdata* fighter;
-    int timeout;
     int attempts;
     PlyrInfo* info;
-    MkProc* idle_process;
+    int* fighter_style;
 
     attempts = 0;
     if ((player == 0 && mission_state->fight->field_04 == 0) ||
@@ -2647,16 +2597,9 @@ void drone_change_to_style(int player, int style) {
     } else {
         info = mission_state->drone;
     }
-    fighter = info->slot.pdata;
-    timeout = 0xF0;
-    if ((player == 0 && mission_state->fight->field_04 == 0) ||
-        (player == 1 && mission_state->fight->field_04 == 1)) {
-        idle_process = g_game_info.plyr0.idle_proc;
-    } else {
-        idle_process = g_game_info.plyr1.idle_proc;
-    }
-    wait_for_drone_getup(idle_process, &timeout);
-    while (fighter->player_slot != style && attempts < 5) {
+    fighter_style = &info->slot.pdata->player_slot;
+    wait_for_player_to_stand(player);
+    while (*fighter_style != style && attempts < 5) {
         struct KonquestSwitchPdata* pdata;
         MkProc* process = _create_mkproc_generic_tinystack(
             0x3002, 6, switch_proc_advance_moveset,
@@ -2708,9 +2651,9 @@ void drone_apply_damage(int player, float damage) {
     if ((player == 0 && mission_state->fight->field_04 == 0) ||
         (player == 1 && mission_state->fight->field_04 == 1)) {
         adjust_p1_life(damage);
-        return;
+    } else {
+        adjust_p2_life(damage);
     }
-    adjust_p2_life(damage);
 }
 
 static float call_mission_script(void) {
@@ -2741,27 +2684,24 @@ void drone_set_script(int player, int script_function) {
         return;
     }
     if (player == 2) {
-        process = mission_script_process_live(state);
+        process = MK_LIVE(state->script_process, state->script_process_instance);
         if (process != 0) {
             script = get_cmdscript_for_proc(process);
             script->unk28 = script_function;
             xfer_proc(process, call_mission_script);
         }
-        return;
-    }
-
-    if ((player == 0 && state->fight->field_04 == 0) ||
-        (player == 1 && state->fight->field_04 == 1)) {
+    } else if ((player == 0 && state->fight->field_04 == 0) ||
+               (player == 1 && state->fight->field_04 == 1)) {
         process = g_game_info.plyr0.idle_proc;
         script = get_cmdscript_for_proc(process);
         script->unk28 = script_function;
         xfer_player_proc(process, call_mission_script);
-        return;
+    } else {
+        process = g_game_info.plyr1.idle_proc;
+        script = get_cmdscript_for_proc(process);
+        script->unk28 = script_function;
+        xfer_player_proc(process, call_mission_script);
     }
-    process = g_game_info.plyr1.idle_proc;
-    script = get_cmdscript_for_proc(process);
-    script->unk28 = script_function;
-    xfer_player_proc(process, call_mission_script);
 }
 
 float trial_run_loser_animation_script(void) {
@@ -2781,7 +2721,7 @@ void trial_show_monk(int show) {
     MkObj* monk = get_mission_monk();
 
     if (monk != 0) {
-        monk->flags.hidden = show == 0;
+        monk->flags.hidden = !show;
     }
 }
 
@@ -2814,18 +2754,19 @@ void trial_set_next_setup_function(int setup_function) {
 void drone_set_difficulty_level(int difficulty) {
     PlyrInfo* drone = mission_state->drone;
     PlyrPdata* fighter = drone->slot.pdata;
+    int* state = &drone->player_state;
 
-    wait_for_current_drone_getup();
+    wait_for_player_to_stand(1);
     if (difficulty == 8) {
         if (drone->player_state == 0) {
             fighter->drone_handoff_pending = 1;
         }
-        drone->player_state = 3;
+        *state = 3;
     } else if (difficulty != 8) {
         if (drone->player_state == 3) {
             fighter->drone_handoff_pending = 1;
         }
-        drone->player_state = 0;
+        *state = 0;
     }
     mission_state->drone_difficulty = difficulty;
 }
@@ -2930,7 +2871,7 @@ void trial_show_text_window(
         pdata->visible_item_count = 0;
         pdata->top = 0;
         pdata->left = left;
-        pdata->bottom = 480.0f - (480.0f * y);
+        pdata->bottom = DISPLAY_HEIGHT - (DISPLAY_HEIGHT * y);
         pdata->priority = 0x24;
         pdata->width = width;
         pdata->prompt_flags = flags | 0x10;
@@ -3031,7 +2972,7 @@ void trial_start_countdown(int countdown, float x, float y) {
         text[0] = (char)countdown + '0';
         text[1] = '\0';
         screen_x = (float)screen_width * x;
-        screen_y = 480.0f * y;
+        screen_y = DISPLAY_HEIGHT * y;
         change = -countdown;
         load_font(1);
         destroy_mkprocs_pid(0x900D);
@@ -3048,7 +2989,7 @@ void trial_start_countdown(int countdown, float x, float y) {
         }
 
         if (_create_mkproc_generic_tinystack(
-                0x900D, 0x1F, p_finish_countdown, 0, 0) == 0) {
+                0x900D, TRIAL_PROC_PRIORITY, p_finish_countdown, 0, 0) == 0) {
             destroy_current_countdown_string();
         }
     }
@@ -3113,13 +3054,13 @@ void trial_set_next_mission(
     int mission, int pair_a_low, int pair_a_high,
     int pair_b_low, int pair_b_high, int value_a, int value_b,
     int background_root) {
-    konquest_save_data.next_mission = mission;
     konquest_save_data.mission_pair_a =
         (unsigned int)pair_a_low | ((unsigned int)pair_a_high << 16);
     konquest_save_data.mission_pair_b =
         (unsigned int)pair_b_low | ((unsigned int)pair_b_high << 16);
     konquest_save_data.next_value_a = value_a;
     konquest_save_data.next_value_b = value_b;
+    konquest_save_data.next_mission = mission;
     konquest_save_data.background_and_flags =
         (konquest_save_data.background_and_flags & 0xFFFF) |
         ((unsigned int)background_root << 16);
@@ -3157,18 +3098,18 @@ float p_show_text_window(void) {
                  (window->prompt_flags & 4)) &&
                 check_switch_edge(window->controller_port, 6)) {
                 result = 1;
-                snd_req(0x15ED);
+                snd_req(SND_TEXT_WINDOW_SELECT);
             }
             if ((window->prompt_flags & 0x80) &&
                 check_switch_edge(window->controller_port, 6)) {
                 result = 1;
-                snd_req(0x15ED);
+                snd_req(SND_TEXT_WINDOW_SELECT);
             }
             if (((window->prompt_flags & 8) ||
                  (window->prompt_flags & 2)) &&
                 check_switch_edge(window->controller_port, 7)) {
                 result = 2;
-                snd_req(0x15ED);
+                snd_req(SND_TEXT_WINDOW_SELECT);
             }
             if (window->timeout > 0) {
                 window->timeout--;
@@ -3444,7 +3385,101 @@ void load_window_frame(void) {
 }
 
 int trial_show_standard_fight_messages(void) {
-    return mission_state->display_flags & 1;
+    if (mission_state->display_flags & 1) {
+        return 1;
+    }
+    return 0;
+}
+
+static inline void sign_fade_in(ScreenObj* sign) {
+    unsigned char fade_in_alpha = 0;
+
+    while (fade_in_alpha < 0xF0) {
+        pfx_2d_obj_set_alpha(sign, fade_in_alpha);
+        _mkproc_sleep_ticks = 1.0f;
+        aproc->vtbl->sleep();
+        fade_in_alpha += 8;
+    }
+}
+
+static inline void sign_fade_out(ScreenObj* sign) {
+    unsigned char fade_out_alpha = 0xF0;
+
+    while (fade_out_alpha != 0) {
+        pfx_2d_obj_set_alpha(sign, fade_out_alpha);
+        _mkproc_sleep_ticks = 1.0f;
+        aproc->vtbl->sleep();
+        fade_out_alpha -= 8;
+    }
+}
+
+static void trial_announce_success(void) {
+    unsigned int sign_index;
+    ScreenObj* sign;
+
+    if (trial_show_standard_fight_messages()) {
+        return;
+    }
+
+    _mkproc_sleep_ticks = 15.0f;
+    aproc->vtbl->sleep();
+    snd_req(SND_TRIAL_ROUND_WON);
+    sign_index = randu0(3);
+    sign = load_2d_pfxobj_xy(
+        0x2001E, 0x9009,
+        get_trial_sign_list()[sign_index & 0xFFFF], 0,
+        ((screen_width - 0x280) / 2) + 0xC0,
+        0x138, 0x24);
+    if (sign != 0) {
+        sign_fade_in(sign);
+        _mkproc_sleep_ticks = 60.0f;
+        aproc->vtbl->sleep();
+        sign_fade_out(sign);
+        if (sign->instance != 0) {
+            sign->typed_vtbl->destroy(sign);
+        }
+    }
+    _mkproc_sleep_ticks = 30.0f;
+    aproc->vtbl->sleep();
+}
+
+static void trial_do_success(void) {
+    struct KonquestMissionState* state = get_mission_state();
+
+    mission_state = state;
+    if (state != 0) {
+        konquest_save_data.passed_last_mission = 1;
+        if (state->winner_end_function != 0) {
+            cmdscript_setup_execution(
+                state->tick_script, state->winner_end_function);
+            cmdscript_execute(mission_state->tick_script);
+        }
+    }
+}
+
+static int trial_do_failure(void) {
+    konquest_save_data.passed_last_mission = 0;
+    _mkproc_sleep_ticks = 60.0f;
+    aproc->vtbl->sleep();
+    if (mission_state->loser_end_function != 0) {
+        cmdscript_setup_execution(
+            mission_state->tick_script,
+            mission_state->loser_end_function);
+        cmdscript_execute(mission_state->tick_script);
+    }
+    if (text_window_state == 1) {
+        if (trial_show_standard_fight_messages()) {
+            g_game_info.plyr1.field_40 = 0;
+            g_game_info.plyr0.field_40 = 0;
+            g_game_info.flag_bits.level_fatality_done = 1;
+            g_game_info.pselect.field_1f4 = 1;
+            update_plyr_medals();
+        } else {
+            mission_state->drone->field_40 = 0;
+        }
+        return 0;
+    }
+    return 1;
 }
 
 void trial_register_script_function(unsigned int function) {
@@ -3455,11 +3490,13 @@ void trial_register_script_function(unsigned int function) {
         !g_game_info.flag_bits.lens_flare_enabled) {
         return;
     }
-    if ((aproc->pid == 0x1001 || aproc->pid == 0x1002) &&
-        plyr_pdata != 0) {
+    if (aproc->pid != 0x1001 && aproc->pid != 0x1002) {
+        return;
+    }
+    if (plyr_pdata != 0) {
         trial_register_attack(
-            plyr_pdata->plyr_num,
-            plyr_pdata->player_slot, function);
+                plyr_pdata->plyr_num,
+                plyr_pdata->player_slot, function);
     }
 }
 
@@ -3471,8 +3508,10 @@ void trial_register_special_move(unsigned int move) {
         !g_game_info.flag_bits.lens_flare_enabled) {
         return;
     }
-    if ((aproc->pid == 0x1001 || aproc->pid == 0x1002) &&
-        plyr_pdata != 0) {
+    if (aproc->pid != 0x1001 && aproc->pid != 0x1002) {
+        return;
+    }
+    if (plyr_pdata != 0) {
         trial_register_attack(plyr_pdata->plyr_num, 3, move);
     }
 }
@@ -3484,7 +3523,7 @@ static float fn_stub2(void) {
 void drone_lip_synch(int sound_id, LipSyncKeyframe* keyframes) {
     KonquestLipSyncPdata* lip;
     MkProc* process = _create_mkproc_generic_nostack(
-        0x8232, 0x1F, p_do_lip_synch, sizeof(*lip), (MkHdr**)&lip);
+        0x8232, TRIAL_PROC_PRIORITY, p_do_lip_synch, sizeof(*lip), (MkHdr**)&lip);
 
     if (process == 0) {
         return;
@@ -3629,54 +3668,55 @@ void trial_start_tunes(void) {
     unsigned int function;
 
     mission_state = state;
-    if (state != 0) {
-        function = check_script_function_exists(
-            state->tick_script, "use_scene_music");
-        if (function != 0) {
-            cmdscript_setup_execution(mission_state->tick_script, function);
-            cmdscript_execute(mission_state->tick_script);
-            music = active_cmdscript->regs[0];
-        }
+    if (state == 0) {
+        return;
+    }
+    function = check_script_function_exists(
+        state->tick_script, "use_scene_music");
+    if (function != 0) {
+        cmdscript_setup_execution(mission_state->tick_script, function);
+        cmdscript_execute(mission_state->tick_script);
+        music = active_cmdscript->regs[0];
+    }
 
-        if (music != 0) {
-            music = mission_state->tune_table->script_music;
-            if (music >= 0) {
-                if (bgnd_music_ptr1 != 0) {
-                    snd_stop(bgnd_music_ptr1);
-                }
-                bgnd_music_ptr1 = snd_req(music);
+    if (music != 0) {
+        music = mission_state->tune_table->script_music;
+        if (music >= 0) {
+            if (bgnd_music_ptr1 != 0) {
+                snd_stop(bgnd_music_ptr1);
             }
-        } else if (mission_state->display_flags & 1) {
-            if (g_game_info.pselect.field_1f4 == 1) {
-                mission_state->randomized_side = (unsigned short)randu0(2);
-                music = mission_state->tune_table
-                    ->entries[mission_state->randomized_side].round_one_music;
-                if (music >= 0) {
-                    if (bgnd_music_ptr1 != 0) {
-                        snd_stop(bgnd_music_ptr1);
-                    }
-                    bgnd_music_ptr1 = snd_req(music);
-                }
-            } else {
-                music = mission_state->tune_table
-                    ->entries[mission_state->randomized_side].later_round_music;
-                if (music >= 0) {
-                    if (bgnd_music_ptr1 != 0) {
-                        snd_stop(bgnd_music_ptr1);
-                    }
-                    bgnd_music_ptr1 = snd_req(music);
-                }
-            }
-        } else if (g_game_info.pselect.field_1f4 == 1) {
-            mission_state->randomized_side = (unsigned short)randu0(3);
+            bgnd_music_ptr1 = snd_req(music);
+        }
+    } else if (trial_show_standard_fight_messages()) {
+        if (g_game_info.pselect.field_1f4 == 1) {
+            mission_state->randomized_side = (unsigned short)randu0(2);
             music = mission_state->tune_table
-                ->basic_round_one_music[mission_state->randomized_side];
+                ->entries[mission_state->randomized_side].round_one_music;
             if (music >= 0) {
                 if (bgnd_music_ptr1 != 0) {
                     snd_stop(bgnd_music_ptr1);
                 }
                 bgnd_music_ptr1 = snd_req(music);
             }
+        } else {
+            music = mission_state->tune_table
+                ->entries[mission_state->randomized_side].later_round_music;
+            if (music >= 0) {
+                if (bgnd_music_ptr1 != 0) {
+                    snd_stop(bgnd_music_ptr1);
+                }
+                bgnd_music_ptr1 = snd_req(music);
+            }
+        }
+    } else if (g_game_info.pselect.field_1f4 == 1) {
+        mission_state->randomized_side = (unsigned short)randu0(3);
+        music = mission_state->tune_table
+            ->basic_round_one_music[mission_state->randomized_side];
+        if (music >= 0) {
+            if (bgnd_music_ptr1 != 0) {
+                snd_stop(bgnd_music_ptr1);
+            }
+            bgnd_music_ptr1 = snd_req(music);
         }
     }
 }
@@ -3689,7 +3729,7 @@ void trial_end_tunes(void) {
     if (state == 0) {
         return;
     }
-    if (!(state->display_flags & 1)) {
+    if (!trial_show_standard_fight_messages()) {
         return;
     }
     music = state->tune_table->entries[state->randomized_side].end_music;
@@ -3728,12 +3768,13 @@ void trial_set_round_health_restoration(float restoration) {
     struct KonquestMissionState* state = get_mission_state();
 
     mission_state = state;
-    if (state != 0) {
-        if (restoration < -1.0 || restoration > 1.0) {
-            restoration = 1.0f;
-        }
-        state->round_health_restoration = restoration;
+    if (state == 0) {
+        return;
     }
+    if (restoration < -1.0 || restoration > 1.0) {
+        restoration = 1.0f;
+    }
+    state->round_health_restoration = restoration;
 }
 
 void konquest_run_ending(void) {
@@ -3760,7 +3801,7 @@ void give_koin_award(int amount, int type) {
     duck_sounds(0.5f);
     _mkproc_sleep_ticks = 15.0f;
     aproc->vtbl->sleep();
-    snd_req(0x15EC);
+    snd_req(SND_KOIN_AWARD);
     add_to_konq_profile_value(type + 7, amount);
     sign = load_2d_pfxobj_xy(
         0x2001E, 0x9008, 0x0A930012, 0,
@@ -3843,7 +3884,7 @@ void show_text(
         pdata->visible_item_count = 0;
         pdata->top = 0;
         pdata->left = (float)screen_width * x;
-        pdata->bottom = 480.0f - (480.0f * y);
+        pdata->bottom = DISPLAY_HEIGHT - (DISPLAY_HEIGHT * y);
         pdata->priority = 4;
         pdata->width = (float)screen_width * scale;
         pdata->prompt_flags = prompt_flags;
@@ -3875,9 +3916,9 @@ void drone_set_damage_multiplier(int player, float multiplier) {
     if ((player == 0 && state->fight->field_04 == 0) ||
         (player == 1 && state->fight->field_04 == 1)) {
         state->damage_scale[0] = multiplier;
-        return;
+    } else {
+        state->damage_scale[1] = multiplier;
     }
-    state->damage_scale[1] = multiplier;
 }
 
 float trial_damage_callback(
@@ -4018,7 +4059,7 @@ void drone_start_bleeding(int player, float rate) {
         heart_beat, fighter, mirror, 9, &velocity, &direction);
 
     if (_create_mkproc_generic_nostack(
-            0x501B, 0x1F, p_blood_rush,
+            0x501B, TRIAL_PROC_PRIORITY, p_blood_rush,
             sizeof(struct KonquestBloodRushPdata), (MkHdr**)&pdata) != 0) {
         pdata->player = ((PlyrPdata*)fighter)->plyr_num;
         pdata->rate = -1.0f * rate;

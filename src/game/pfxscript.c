@@ -25,6 +25,14 @@
 #include "platform/main.h"
 #include "rw/rwcore_types.h"
 
+#ifdef VERSION_GQNE5D
+#define PFX_UPDATE_PROC_PRIORITY 0x2E
+#endif
+
+#ifdef VERSION_SLUS_208_81
+#define PFX_UPDATE_PROC_PRIORITY 0x2D
+#endif
+
 struct PfxSpawnTableSlot {
     int type;
     int row_count;
@@ -73,10 +81,10 @@ struct PfxOrientationFlags {
 };
 
 struct PfxLifecycleFlags {
-    unsigned char pad_bits7_5 : 3;
-    unsigned char restart_cycle : 1;
-    unsigned char owner_special : 1;
-    unsigned char pad_bits2_0 : 3;
+    unsigned int pad_bits31_29 : 3;
+    unsigned int restart_cycle : 1;
+    unsigned int owner_special : 1;
+    unsigned int pad_bits26_0 : 27;
 };
 
 struct PfxZTestFlags {
@@ -94,52 +102,11 @@ struct PfxParametricFlags {
 struct PfxScriptEffect {
     MkHdr hdr;
     struct PfxLifecycleFlags lifecycle_flags;
-    char pad09[0x1F];
+    char pad0C[0x1C];
     float effect_value;
     int render_priority;
     char pad30[0x10];
-    unsigned char emitters[0x110];
-    struct PfxScriptEffectFlags flags;
-    struct PfxOrientationFlags orientation_flags;
-    char pad152[2];
-    float light_direction_components[3];
-    PfxColor light_color;
-    Vec light_position;
-    float z_bias;
-    RwTexture* texture;
-    char pad178[0x0A];
-    short texture_animation_enabled;
-    char pad184[0x0C];
-    struct PfxZTestFlags ztest_flags;
-    struct PfxParametricFlags parametric_flags;
-    char pad192[2];
-    float decal_plane[6];
-    float aspect_x;
-    float aspect_y;
-    PfxColor vertex_color;
-    float particle_size;
-    float bounding_radius;
-    unsigned int behavior_target;
-    char pad1C4[0x10];
-    unsigned int runtime_flags;
-    char pad1D8[0x28];
-    int emitter_count;
-    PfxVmEmitter* emitter;
-    char pad208[4];
-    int behavior_count;
-    PfxBehavior** behavior_list;
-    char pad214[8];
-    const char* metrics_name;
-    char pad220[4];
-    PfxMetrics* load_metrics;
-    float kill_plane;
-    int initialization_mode;
-    char pad230[0x2C];
-    const char* effect_name;
-    int effect_id;
-    PfxMetrics* metrics;
-    int field268;
-    int parametric;
+    PfxVm vm;
 };
 
 struct PfxVertexColorArgs {
@@ -314,13 +281,13 @@ static inline void scan_effect_emitter_fields(struct PfxScriptEffect** effect) {
     PfxFieldSet scan_fields = { 0, 0 };
 
     pfx_emitter_scan_for_fields(
-        pfx_get_emitter((PfxVm*)(*effect)->emitters, 0),
+        pfx_get_emitter(&(*effect)->vm, 0),
         &scan_fields);
     if ((scan_fields.render_flags & 0x40) != 0) {
-        (*effect)->parametric_flags.scan_flag_40 = 1;
+        (*effect)->vm.flag151_40 = 1;
     }
     if ((scan_fields.render_flags & 0x20) != 0) {
-        (*effect)->parametric_flags.scan_flag_20 = 1;
+        (*effect)->vm.flag151_20 = 1;
     }
 }
 
@@ -363,9 +330,9 @@ void texture_animation(float horizontal_scale, int vertical_frames, float speed)
 static inline void bank_destroy(MkHdr* bank);
 struct PfxScriptEffect* find_pfx_by_name(const char* name);
 void restart_effect_ppfx(struct PfxScriptEffect* effect);
-static inline struct PfxScriptEffect* resolve_effect_handle(unsigned int handle) {
+static inline struct PfxScriptEffect* resolve_effect_handle(int handle) {
     struct PfxResolvedHandle resolved;
-    int kind = (handle >> 14) & 3;
+    int kind = (handle & 0xC000) >> 14;
 
     if (kind != 1 && kind != 2) {
         return 0;
@@ -415,7 +382,7 @@ void fxsys_set_v3(
 }
 
 int emitter_id_from_handle(unsigned int handle) {
-    return (handle >> 16) & 0xF;
+    return (handle & 0xF0000) >> 16;
 }
 
 MkPfx* pfx_from_handle(unsigned int handle) {
@@ -431,7 +398,7 @@ unsigned int fx_next_emitter(unsigned int handle) {
     int type;
     int emitter_index;
 
-    type = (handle >> 14) & 3;
+    type = (handle & 0xC000) >> 14;
     if (type != 1 && type != 2) {
         effect = 0;
     } else {
@@ -444,16 +411,16 @@ unsigned int fx_next_emitter(unsigned int handle) {
     }
 
     for (emitter_index = 0;
-        emitter_index < effect->emitter_count;
+        emitter_index < effect->vm.emitter_count;
          emitter_index++) {
         if (pfx_emitter_exhausted(
-                &effect->emitter[emitter_index]) ||
+                &effect->vm.emitters[emitter_index]) ||
             pfx_emitter_unused(
-                &effect->emitter[emitter_index])) {
+                &effect->vm.emitters[emitter_index])) {
             unsigned int emitter_handle;
 
             pfx_emitter_reset(
-                &effect->emitter[emitter_index]);
+                &effect->vm.emitters[emitter_index]);
             emitter_handle = (handle & 0xFFFF3FFF) | 0x8000;
             emitter_handle &= 0xFFF0FFFF;
             emitter_handle |= (emitter_index & 0xF) << 16;
@@ -467,7 +434,7 @@ MkPfx* pfx_from_emitter(unsigned int handle) {
     struct PfxResolvedHandle resolved;
     int type;
 
-    type = (handle >> 14) & 3;
+    type = (handle & 0xC000) >> 14;
     if (type != 1 && type != 2) {
         return 0;
     }
@@ -503,7 +470,7 @@ unsigned int fx_by_id(int effect_id, unsigned int owner) {
                 effect = MK_HDR_LIVE(bank->effects[effect_index].effect,
                                      bank->effects[effect_index].effect_instance);
 
-                if (effect != 0 && effect->effect_id == effect_id) {
+                if (effect != 0 && effect->vm.effect_id == effect_id) {
                     return fx_to_handle(bank, effect_index);
                 }
             }
@@ -579,8 +546,8 @@ static inline unsigned int bank_find_fx(struct PfxBank* bank, const char* name) 
         if (effect == 0) {
             continue;
         }
-        if (effect != 0 && effect->effect_name != 0 &&
-            strcmp(name, effect->effect_name) == 0) {
+        if (effect != 0 && effect->vm.name != 0 &&
+            strcmp(name, effect->vm.name) == 0) {
             return fx_to_handle(bank, effect_index);
         }
     }
@@ -622,7 +589,7 @@ void fx_hide(unsigned int handle, int hidden) {
 
     resolve_pfx_handle(handle, &resolved);
     if (resolved.effect != 0) {
-        ((PfxVm*)resolved.effect->emitters)->frame_flag_bits.disabled = hidden;
+        resolved.effect->vm.frame_flag_bits.disabled = hidden;
     }
 }
 
@@ -633,7 +600,7 @@ void fx_set(unsigned int handle, int field, float value) {
 
     resolve_pfx_handle(handle, &resolved);
     if (resolved.effect != 0) {
-        emitters = (PfxVm*)resolved.effect->emitters;
+        emitters = &resolved.effect->vm;
 
         if ((field & 0xF00) == 0x200) {
             destination = pfx_get_field(emitters, -2, field);
@@ -651,7 +618,7 @@ void fx_get_v3(unsigned int handle, int field, Vec* value) {
 
     resolve_pfx_handle(handle, &resolved);
     if (resolved.effect != 0) {
-        emitters = (PfxVm*)resolved.effect->emitters;
+        emitters = &resolved.effect->vm;
 
         if ((field & 0xF00) == 0x200) {
             source = pfx_get_field(emitters, -2, field);
@@ -679,11 +646,11 @@ void fx_set_param_v3(
                 int emitter_index;
 
                 effect = resolve_effect_handle(handle);
-                runtime = (PfxVm*)effect->emitters;
+                runtime = &effect->vm;
                 if (runtime == 0) {
                     emitter = 0;
                 } else {
-                    emitter_index = (handle >> 16) & 0xF;
+                    emitter_index = (handle & 0xF0000) >> 16;
                     if (emitter_index < 0 || emitter_index >= runtime->emitter_count) {
                         emitter = 0;
                     } else {
@@ -695,7 +662,7 @@ void fx_set_param_v3(
                 }
             } else {
                 target = pfx_get_field(
-                    (PfxVm*)effect->emitters, -2, parameter);
+                    &effect->vm, -2, parameter);
             }
             if (target != 0) {
                 target->x = x;
@@ -711,7 +678,7 @@ void fx_disable_ztest(unsigned int handle, int disabled) {
 
     resolve_pfx_handle(handle, &resolved);
     if (resolved.effect != 0) {
-        resolved.effect->ztest_flags.disabled = disabled;
+        resolved.effect->vm.flag150_01 = disabled;
     }
 }
 
@@ -1394,35 +1361,35 @@ static void build_step_effect(
     environment = active_pfx_environment();
     if (environment->emitter != 0) {
         for (emitter_index = 0;
-             emitter_index < effect->emitter_count;
+             emitter_index < effect->vm.emitter_count;
              emitter_index++) {
             environment = active_pfx_environment();
             emitter_source = environment->emitter;
-            emitter = pfx_get_emitter((PfxVm*)effect->emitters, emitter_index);
+            emitter = pfx_get_emitter(&effect->vm, emitter_index);
             copy_emitter_keep_transform(emitter, emitter_source);
         }
-        active_pfx_environment()->emitter = effect->emitter;
+        active_pfx_environment()->emitter = effect->vm.emitters;
     }
     g_pfx_cmo = 0;
 
     for (emitter_index = 0; emitter_index < 2; emitter_index++) {
         if (active_pfx_environment()->spawn_tables[emitter_index].type != 0) {
             pfx_register_table(
-                (PfxTableRegistry*)effect->emitters, emitter_index,
+                (PfxTableRegistry*)&effect->vm, emitter_index,
                 active_pfx_environment()->spawn_tables[emitter_index].table);
         }
     }
-    pfx_copy_behavior_list((PfxVm*)effect->emitters, build.behavior_count, behavior_buffer);
+    pfx_copy_behavior_list(&effect->vm, build.behavior_count, behavior_buffer);
     for (behavior_index = 0; behavior_index < 10; behavior_index++) {
         behavior_targets[behavior_index] =
             &behavior_buffer[behavior_index];
     }
     pfx_behaviors_fixup_targets(
-        effect->behavior_list, behavior_targets, build.behavior_count);
+        effect->vm.behavior_list, behavior_targets, build.behavior_count);
     for (behavior_index = 0;
-         behavior_index < effect->behavior_count;
+         behavior_index < effect->vm.behavior_count;
          behavior_index++) {
-        behavior = pfx_behavior((PfxVm*)effect->emitters, behavior_index);
+        behavior = pfx_behavior(&effect->vm, behavior_index);
         if (behavior != 0) {
             for (instruction_index = 0;
                  instruction_index <
@@ -1430,14 +1397,14 @@ static void build_step_effect(
                  instruction_index++) {
                 instruction = &behavior->update_instructions[instruction_index];
                 if (instruction->opcode == 0xE) {
-                    instruction->target = &effect->behavior_target;
+                    instruction->target = &effect->vm.texture_frame_count;
                 }
             }
         }
     }
-    pfxvm_compile((PfxVm*)effect->emitters);
+    pfxvm_compile(&effect->vm);
 
-    first_emitter = pfx_get_emitter((PfxVm*)effect->emitters, 0);
+    first_emitter = pfx_get_emitter(&effect->vm, 0);
     first_emitter->position.x = description->emitter->origin.x;
     first_emitter->position.y = description->emitter->origin.y;
     first_emitter->position.z = description->emitter->origin.z;
@@ -1456,18 +1423,18 @@ static void build_step_effect(
             description->emitter->origin.z;
     }
     effect->effect_value = description->effect_value;
-    runtime = (PfxVm*)effect->emitters;
+    runtime = &effect->vm;
     first_emitter->flags.cycle_paused = 1;
     effect->lifecycle_flags.restart_cycle = 0;
     active_pfx_environment()->source_effect = (MkPfx*)effect;
     runtime->effect_id = description->effect_id;
     first_emitter->birth_rate = description->emitter_lifetime;
     for (emitter_index = 1;
-         emitter_index < effect->emitter_count;
+         emitter_index < effect->vm.emitter_count;
          emitter_index++) {
         copy_emitter_keep_transform(
-            pfx_get_emitter((PfxVm*)effect->emitters, emitter_index),
-            pfx_get_emitter((PfxVm*)effect->emitters, 0));
+            pfx_get_emitter(&effect->vm, emitter_index),
+            pfx_get_emitter(&effect->vm, 0));
     }
 
     script_runtime = runtime;
@@ -1508,7 +1475,7 @@ static inline void pfx_reset_behavior_particles(PfxVm* runtime)
 }
 
 static inline void pfx_reset_effect_emitters(struct PfxScriptEffect* effect) {
-    PfxVm* runtime = (PfxVm*)effect->emitters;
+    PfxVm* runtime = &effect->vm;
     PfxVmEmitter* emitter;
     int emitter_index;
     effect->lifecycle_flags.restart_cycle = 0;
@@ -1526,7 +1493,7 @@ void reset_effect(const char* name) {
 
     effect = find_pfx_by_name(name);
     if (effect != 0) {
-        runtime = (PfxVm*)effect->emitters;
+        runtime = &effect->vm;
         pfx_reset_effect_emitters(effect);
 
         if (runtime->parametric != 0) {
@@ -1548,7 +1515,7 @@ void reset_effect_ppfx(struct PfxScriptEffect* effect) {
     PfxVmEmitter* emitter;
     int emitter_index;
 
-    runtime = (PfxVm*)effect->emitters;
+    runtime = &effect->vm;
     effect->lifecycle_flags.restart_cycle = 0;
     for (emitter_index = 0;
          emitter_index < runtime->emitter_count;
@@ -1583,7 +1550,7 @@ void fx_reset(unsigned int handle) {
         return;
     }
 
-    runtime = (PfxVm*)effect->emitters;
+    runtime = &effect->vm;
     fx_reset_emit(handle);
     if (runtime->parametric != 0) {
         memset(
@@ -1600,22 +1567,19 @@ void fx_reset(unsigned int handle) {
 
 static inline PfxVmEmitter* emitter_from_runtime(PfxVm* runtime, int index);
 
-static inline PfxVmEmitter* emitter_from_handle(unsigned int handle) {
-    PfxVm* runtime = (PfxVm*)resolve_effect_handle(handle)->emitters;
-    return emitter_from_runtime(runtime, (handle >> 16) & 0xF);
+static inline PfxVmEmitter* emitter_from_handle(int handle) {
+    PfxVm* runtime = &resolve_effect_handle(handle)->vm;
+    return emitter_from_runtime(runtime, (handle & 0xF0000) >> 16);
 }
 
 static inline PfxVmEmitter* emitter_from_runtime(PfxVm* runtime, int index) {
-    PfxVmEmitter* emitter;
-
     if (runtime == 0) {
-        emitter = 0;
-    } else if (index < 0 || index >= runtime->emitter_count) {
-        emitter = 0;
-    } else {
-        emitter = &runtime->emitters[index];
+        return 0;
     }
-    return emitter;
+    if (index < 0 || index >= runtime->emitter_count) {
+        return 0;
+    }
+    return &runtime->emitters[index];
 }
 
 void fx_restart_emit(unsigned int handle) {
@@ -1650,7 +1614,7 @@ void restart_effect(const char* name) {
 
     effect = find_pfx_by_name(name);
     if (effect != 0) {
-        emitter = effect->emitter;
+        emitter = effect->vm.emitters;
         effect->lifecycle_flags.restart_cycle = 1;
         emitter->flags.cycle_paused = 0;
         emitter->cycle_index = 0;
@@ -1659,7 +1623,7 @@ void restart_effect(const char* name) {
 }
 
 void restart_effect_ppfx(struct PfxScriptEffect* effect) {
-    PfxVmEmitter* emitter = effect->emitter;
+    PfxVmEmitter* emitter = effect->vm.emitters;
 
     effect->lifecycle_flags.restart_cycle = 1;
     emitter->flags.cycle_paused = 0;
@@ -1672,7 +1636,7 @@ void resume_effect(const char* name) {
     effect = find_pfx_by_name(name);
     if (effect != 0) {
         effect->lifecycle_flags.restart_cycle = 1;
-        pfx_get_emitter((PfxVm*)effect->emitters, 0)->flags.cycle_paused = 0;
+        pfx_get_emitter(&effect->vm, 0)->flags.cycle_paused = 0;
     }
 }
 
@@ -2082,6 +2046,7 @@ void emit_value_i(int field, int value) {
     }
 }
 
+#ifdef VERSION_GQNE5D
 void emit_constant_rate(void) {
     struct PfxScriptEnvironment* environment;
     PfxVmEmitter* emitter;
@@ -2092,6 +2057,7 @@ void emit_constant_rate(void) {
         emitter->flags.constant_rate = 1;
     }
 }
+#endif
 
 void emit_roundrobin_mechanism(int field, int source) {
     struct PfxScriptEnvironment* environment = active_pfx_environment();
@@ -2537,20 +2503,20 @@ static void build_parametric_effect_from_table(
 
     if (environment->emitter != 0) {
         for (emitter_index = 0;
-             emitter_index < effect->emitter_count;
+             emitter_index < effect->vm.emitter_count;
              emitter_index++) {
             PfxVmEmitter* emitter_source;
             emitter_source = environment->emitter;
             emitter = pfx_get_emitter(
-                (PfxVm*)effect->emitters, emitter_index);
+                &effect->vm, emitter_index);
             copy_emitter_keep_transform(emitter, emitter_source);
         }
-        environment->emitter = effect->emitter;
+        environment->emitter = effect->vm.emitters;
     }
     for (emitter_index = 0; emitter_index < 2; emitter_index++) {
         if (environment->spawn_tables[emitter_index].type != 0) {
             pfx_register_table(
-                (PfxTableRegistry*)effect->emitters,
+                (PfxTableRegistry*)&effect->vm,
                 emitter_index,
                 environment->spawn_tables[emitter_index].table);
         }
@@ -2559,10 +2525,10 @@ static void build_parametric_effect_from_table(
     g_pfx_cmo = 0;
 
     scan_effect_emitter_fields(&effect);
-    pfxvm_compile((PfxVm*)effect->emitters);
+    pfxvm_compile(&effect->vm);
 
     first_emitter = pfx_get_emitter(
-        (PfxVm*)effect->emitters, 0);
+        &effect->vm, 0);
     first_emitter->position.x = description->emitter->origin.x;
     first_emitter->position.y = description->emitter->origin.y;
     first_emitter->position.z = description->emitter->origin.z;
@@ -2582,8 +2548,8 @@ static void build_parametric_effect_from_table(
     }
 
     effect->effect_value = description->effect_value;
-    runtime = (PfxVm*)effect->emitters;
-    effect->effect_id = description->effect_id;
+    runtime = &effect->vm;
+    effect->vm.effect_id = description->effect_id;
     if (current_effect_bank->owner_flags == 8) {
         environment->source_effect->flag_bits.skip_translucent_sort = 1;
     }
@@ -2605,11 +2571,11 @@ static void build_parametric_effect_from_table(
     runtime->parametric->lifetime = description->field34;
     first_emitter->birth_rate = description->emitter_lifetime;
     for (emitter_index = 1;
-         emitter_index < effect->emitter_count;
+         emitter_index < effect->vm.emitter_count;
          emitter_index++) {
         copy_emitter_keep_transform(
-            pfx_get_emitter((PfxVm*)effect->emitters, emitter_index),
-            pfx_get_emitter((PfxVm*)effect->emitters, 0));
+            pfx_get_emitter(&effect->vm, emitter_index),
+            pfx_get_emitter(&effect->vm, 0));
     }
 
     color_table = description->color_table;
@@ -2786,7 +2752,7 @@ void pfxscript_initialize(void) {
     cached_handle = 0;
     flags.bits.no_destroy = 1;
 
-    create_mkproc(0x2E, get_mkproc_nostack(flags), 0x7777,
+    create_mkproc(PFX_UPDATE_PROC_PRIORITY, get_mkproc_nostack(flags), 0x7777,
                   p_update_effects, 0);
 }
 
@@ -2855,7 +2821,7 @@ static void bank_run_fx(struct PfxBank* bank) {
             continue;
         }
 
-        runtime = (PfxVm*)effect->emitters;
+        runtime = &effect->vm;
         if (runtime->field_0x22C != 0) {
             runtime->elapsed_time += game_speed;
             if (pfx_frame_begin(runtime) == 0) {
@@ -2872,7 +2838,7 @@ static void bank_run_fx(struct PfxBank* bank) {
                     bank->effect_owners[effect_index], &transfer);
                 if (transfer.effect != 0) {
                     pfxvm_create_transfer(
-                        (PfxVm*)transfer.effect->emitters,
+                        &transfer.effect->vm,
                         runtime);
                     transfer.effect->lifecycle_flags.restart_cycle = 1;
                 }
@@ -2957,9 +2923,9 @@ static void resolve_pfx_handle(
     }
 
     bank_index = handle & 0xF;
-    generation = (unsigned int)handle >> 24;
-    effect_index = (handle >> 4) & 0x3FF;
-    handle_type = (handle >> 14) & 3;
+    generation = (handle & 0xFF000000) >> 24;
+    effect_index = (handle & 0x3FF0) >> 4;
+    handle_type = (handle & 0xC000) >> 14;
     if (handle_type != 1 || bank_index < 1 || bank_index > 15 ||
         effect_index < 0) {
         return;

@@ -3267,13 +3267,13 @@ static float p_mkpfx_fadingrun(void) {
     }
 
     quad->verts[0].a =
-        fading_screen.alpha;
+        (unsigned char)fading_screen.alpha;
     quad->verts[1].a =
-        fading_screen.alpha;
+        (unsigned char)fading_screen.alpha;
     quad->verts[2].a =
-        fading_screen.alpha;
+        (unsigned char)fading_screen.alpha;
     quad->verts[3].a =
-        fading_screen.alpha;
+        (unsigned char)fading_screen.alpha;
     return 1.0f;
 }
 

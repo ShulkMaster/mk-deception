@@ -73,8 +73,16 @@ typedef struct PlyrWeaponMirrorSlot {
     };
 } PlyrWeaponMirrorSlot;
 
+#ifdef VERSION_GQNE5D
+#define PLYR_WEAPON_SLOT_COUNT 4
+#endif
+
+#ifdef VERSION_SLUS_208_81
+#define PLYR_WEAPON_SLOT_COUNT 2
+#endif
+
 typedef struct PlyrMirrorSlots {
-    PlyrWeaponMirrorSlot weapon[4];
+    PlyrWeaponMirrorSlot weapon[PLYR_WEAPON_SLOT_COUNT];
 } PlyrMirrorSlots;
 
 typedef struct GlobalMoveset {
@@ -91,7 +99,12 @@ typedef struct GlobalMoveset {
             PlyrMirrorObjLatch weapon_latch_1C;
             MkObj* secondary_weapon;
             unsigned int secondary_weapon_instance;
+#ifdef VERSION_GQNE5D
             PlyrMirrorObjLatch weapon_latches_2C[8];
+#endif
+#ifdef VERSION_SLUS_208_81
+            PlyrMirrorObjLatch weapon_latches_2C[2];
+#endif
         };
     };
     ScreenObj* style_sign;
@@ -154,10 +167,20 @@ typedef struct GlobalMoveset {
 typedef GlobalMoveset PlyrFighterDefinition;
 typedef GlobalMoveset PlyrWeaponStyle;
 
+#ifdef VERSION_GQNE5D
 RETAIL_LAYOUT_CHECK(GlobalMovesetSizeCheck, sizeof(GlobalMoveset) == 0x1AC);
 #ifndef __cplusplus
 RETAIL_LAYOUT_CHECK(GlobalMovesetPrimaryCheck, (unsigned int)&((GlobalMoveset*)0)->primary_animations == 0x74);
 RETAIL_LAYOUT_CHECK(GlobalMovesetAlternateCheck, (unsigned int)&((GlobalMoveset*)0)->alternate_animations == 0x158);
+#endif
+#endif
+
+#ifdef VERSION_SLUS_208_81
+RETAIL_LAYOUT_CHECK(GlobalMovesetSizeCheck, sizeof(GlobalMoveset) == 0x17C);
+#ifndef __cplusplus
+RETAIL_LAYOUT_CHECK(GlobalMovesetPrimaryCheck, (unsigned int)&((GlobalMoveset*)0)->primary_animations == 0x44);
+RETAIL_LAYOUT_CHECK(GlobalMovesetAlternateCheck, (unsigned int)&((GlobalMoveset*)0)->alternate_animations == 0x128);
+#endif
 #endif
 
 #define GLOBAL_MOVESET_COUNT 8

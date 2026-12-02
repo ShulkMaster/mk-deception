@@ -29,6 +29,22 @@
 #include "game/plyr.h"
 
 #define YINYANG_LENSFLARE_PID 0x3019
+
+#ifdef VERSION_GQNE5D
+#define FX_PROC_PRIORITY 0x20
+#define FX_FREEZE_PROC_PRIORITY 0x1F
+#define FSTYLE_SIGN_Y 0x20
+#define FX_SND_FREEZE_FEMALE 0x314
+#define FX_SND_FREEZE 0x348
+#endif
+
+#ifdef VERSION_SLUS_208_81
+#define FX_PROC_PRIORITY 0x1F
+#define FX_FREEZE_PROC_PRIORITY 0x1E
+#define FSTYLE_SIGN_Y 0xF
+#define FX_SND_FREEZE_FEMALE 0x2EB
+#define FX_SND_FREEZE 0x31F
+#endif
 #define FREEZE_TEXTURE_HANDLE 0x10005
 #define FREEZE_TEXTURE_OID 0x2003B
 
@@ -244,8 +260,8 @@ static int cam_to_sun_blocked(
     struct FxRayPlane** planes, int count) {
     MkObj* camera;
     Vec direction;
-    int index;
     int blocked;
+    int index;
     struct FxRayPlane* plane;
 
     blocked = 0;
@@ -316,10 +332,10 @@ static void set_flare_alpha(ScreenObj* object, float opacity) {
     float alpha_value;
 
     alpha_value = 255.0f * opacity;
-    object->pfx2d->verts[0].a = alpha_value;
-    object->pfx2d->verts[1].a = alpha_value;
-    object->pfx2d->verts[2].a = alpha_value;
-    object->pfx2d->verts[3].a = alpha_value;
+    object->pfx2d->verts[0].a = (unsigned char)alpha_value;
+    object->pfx2d->verts[1].a = (unsigned char)alpha_value;
+    object->pfx2d->verts[2].a = (unsigned char)alpha_value;
+    object->pfx2d->verts[3].a = (unsigned char)alpha_value;
     object->pfx2d->mirror = 1;
 }
 
@@ -391,6 +407,7 @@ float lensflare_proc2(void) {
 }
 
 float lensflare_proc(void) {
+    Vec* sun_position;
     struct LensflarePdata* pdata;
     struct LensFlareEntry* flare;
     const struct LensFlareDefinition* definition;
@@ -402,9 +419,10 @@ float lensflare_proc(void) {
     }
 
     definition = pdata->lens_data;
-    sun.x = pdata->sun_position->x;
-    sun.y = pdata->sun_position->y;
-    sun.z = pdata->sun_position->z;
+    sun_position = pdata->sun_position;
+    sun.x = sun_position->x;
+    sun.y = sun_position->y;
+    sun.z = sun_position->z;
     count = 0;
     while (definition->texture_name != 0 && count < 10) {
         flare = &flare_data.entries[count];
@@ -436,7 +454,7 @@ static void start_lensflare(Vec* sun_position,
     struct LensflarePdata* pdata;
 
     _create_mkproc_generic_tinystack(
-        YINYANG_LENSFLARE_PID, 0x20, lensflare_proc, sizeof(*pdata),
+        YINYANG_LENSFLARE_PID, FX_PROC_PRIORITY, lensflare_proc, sizeof(*pdata),
         (MkHdr**)&pdata);
     pdata->sun_position = sun_position;
     pdata->lens_data = lens_data;
@@ -526,7 +544,7 @@ void show_fighting_style(GlobalMoveset* moveset, int player) {
     }
 
     proc = _create_mkproc_generic_bigstack(
-        pid, 0x20, fighting_style_sign_proc, sizeof(*pdata),
+        pid, FX_PROC_PRIORITY, fighting_style_sign_proc, sizeof(*pdata),
         (MkHdr**)&pdata);
     if (proc != 0) {
         pdata->moveset = moveset;
@@ -746,13 +764,13 @@ static float fighting_style_sign_proc(void) {
                 pull_screen_obj(player_fstyle_sign[0]);
                 player_fstyle_sign[0] = sign;
                 sign->x = FSTYLE_LFT_START_X - 0x9D;
-                player_fstyle_sign[0]->y = 0x20;
+                player_fstyle_sign[0]->y = FSTYLE_SIGN_Y;
             }
         } else {
             f_p1_showing_fatatality = 0;
             player_fstyle_sign[0]->x =
                 FSTYLE_LFT_START_X - moveset->definition->style_sign_width;
-            player_fstyle_sign[0]->y = 0x20;
+            player_fstyle_sign[0]->y = FSTYLE_SIGN_Y;
         }
         while (player_fstyle_sign[0]->x < FSTYLE_LFT_END_X) {
             player_fstyle_sign[0]->x += 0x1E;
@@ -800,7 +818,7 @@ static float fighting_style_sign_proc(void) {
             }
         }
         player_fstyle_sign[1]->x = FSTYLE_RGHT_START_X;
-        player_fstyle_sign[1]->y = 0x20;
+        player_fstyle_sign[1]->y = FSTYLE_SIGN_Y;
         width = f_p2_showing_fatatality != 0
             ? 0x9D : moveset->definition->style_sign_width;
         while (player_fstyle_sign[1]->x + width > FSTYLE_RGHT_END_X) {
@@ -982,12 +1000,12 @@ RpAtomic* set_atomic_material_specular(RpAtomic* atomic,
 static RpMaterial* material_set_specular(RpMaterial* material,
                                          void* data) {
     unsigned int specular = (unsigned int)data;
+    RpSurfaceProperties* current = &material->surface;
     RpSurfaceProperties surface;
 
-    surface.ambient = material->surface.ambient;
-    surface.specular =
-        ((float)specular / 255.0f) * material->surface.specular;
-    surface.diffuse = material->surface.diffuse;
+    surface.ambient = current->ambient;
+    surface.specular = ((float)specular / 255.0f) * current->specular;
+    surface.diffuse = current->diffuse;
     material->surface = surface;
     return material;
 }
@@ -1042,7 +1060,6 @@ static float p_freeze_light(void) {
 void unfreeze_player(void) {
     MkObj* player_object;
     PlyrPdata* player;
-    PlyrMirrorObjLatch* object_latch;
     PlyrMirrorObjLatch* light_latch;
     FxHdrLatch* proc_latch;
     MkObj* object;
@@ -1078,8 +1095,8 @@ void unfreeze_player(void) {
         restore_specular_texture_atomic_callback, 0);
     player->state_flags.bits.frozen = 0;
 
-    object_latch = &player->mirror_slots->weapon[0].primary;
-    object = MK_HDR_LIVE(object_latch->obj, object_latch->instance);
+    object = MK_HDR_LIVE(player->mirror_slots->weapon[0].primary.obj,
+                         player->mirror_slots->weapon[0].primary.instance);
 
     if (object != 0) {
         object->flags.special_texture = 0;
@@ -1087,8 +1104,8 @@ void unfreeze_player(void) {
             object->clump, restore_specular_texture_atomic_callback, 0);
     }
 
-    object_latch = &player->mirror_slots->weapon[1].primary;
-    object = MK_HDR_LIVE(object_latch->obj, object_latch->instance);
+    object = MK_HDR_LIVE(player->mirror_slots->weapon[1].primary.obj,
+                         player->mirror_slots->weapon[1].primary.instance);
 
     if (object != 0) {
         object->flags.special_texture = 0;
@@ -1096,8 +1113,8 @@ void unfreeze_player(void) {
             object->clump, restore_specular_texture_atomic_callback, 0);
     }
 
-    object_latch = &player->aux_weapon_latch;
-    object = MK_HDR_LIVE(object_latch->obj, object_latch->instance);
+    object = MK_HDR_LIVE(player->aux_weapon_latch.obj,
+                         player->aux_weapon_latch.instance);
 
     if (object != 0) {
         object->flags.special_texture = 0;
@@ -1147,7 +1164,6 @@ static void apply_special_fx_to_player(void* texture) {
     int proc_id;
     FxHdrLatch* proc_latch;
     struct FreezeLightPdata* proc_data;
-    PlyrMirrorObjLatch* object_latch;
     MkObj* object;
     MkObj* light;
     MkProc* proc;
@@ -1179,8 +1195,8 @@ static void apply_special_fx_to_player(void* texture) {
         swap_specular_texture_atomic_callback, texture);
     plyr_pdata->state_flags.bits.frozen = 1;
 
-    object_latch = &plyr_pdata->mirror_slots->weapon[0].primary;
-    object = MK_HDR_LIVE(object_latch->obj, object_latch->instance);
+    object = MK_HDR_LIVE(plyr_pdata->mirror_slots->weapon[0].primary.obj,
+                         plyr_pdata->mirror_slots->weapon[0].primary.instance);
 
     if (object != 0) {
         object->flags.special_texture = 1;
@@ -1188,8 +1204,8 @@ static void apply_special_fx_to_player(void* texture) {
             object->clump, swap_specular_texture_atomic_callback, texture);
     }
 
-    object_latch = &plyr_pdata->mirror_slots->weapon[1].primary;
-    object = MK_HDR_LIVE(object_latch->obj, object_latch->instance);
+    object = MK_HDR_LIVE(plyr_pdata->mirror_slots->weapon[1].primary.obj,
+                         plyr_pdata->mirror_slots->weapon[1].primary.instance);
 
     if (object != 0) {
         object->flags.special_texture = 1;
@@ -1197,8 +1213,8 @@ static void apply_special_fx_to_player(void* texture) {
             object->clump, swap_specular_texture_atomic_callback, texture);
     }
 
-    object_latch = &plyr_pdata->aux_weapon_latch;
-    object = MK_HDR_LIVE(object_latch->obj, object_latch->instance);
+    object = MK_HDR_LIVE(plyr_pdata->aux_weapon_latch.obj,
+                         plyr_pdata->aux_weapon_latch.instance);
 
     if (object != 0) {
         object->flags.special_texture = 1;
@@ -1212,7 +1228,7 @@ static void apply_special_fx_to_player(void* texture) {
         light_latch->obj = light;
         light_latch->instance = light->hdr.instance;
         proc = _create_mkproc_generic_tinystack(
-            proc_id, 0x1F, p_freeze_light, sizeof(*proc_data),
+            proc_id, FX_FREEZE_PROC_PRIORITY, p_freeze_light, sizeof(*proc_data),
             (MkHdr**)&proc_data);
         if (proc != 0) {
             proc_latch->object = &proc->hdr;
@@ -1223,9 +1239,9 @@ static void apply_special_fx_to_player(void* texture) {
             player_object->light_flags = 0x20;
             if (his_pdata->character_id == 0x19 ||
                 his_pdata->character_id == 0x1A) {
-                snd_req(0x314);
+                snd_req(FX_SND_FREEZE_FEMALE);
             } else {
-                snd_req(0x348);
+                snd_req(FX_SND_FREEZE);
             }
         }
     }

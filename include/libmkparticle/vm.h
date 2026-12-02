@@ -188,13 +188,15 @@ typedef struct PfxVmEmitter {
 #ifdef VERSION_SLUS_208_81
     char pad048[8];
     int instruction_count;
+    int emission_enabled;
 #endif
     PfxEmitterInstruction instructions[8];
 #ifdef VERSION_GQNE5D
     int instruction_count;
 #endif
 #ifdef VERSION_SLUS_208_81
-    char pad360[0x10];
+    int flag_0x20;
+    char pad364[0xC];
 #endif
     union {
         void* user_data;

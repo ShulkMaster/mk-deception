@@ -32,10 +32,18 @@ typedef struct Pfx2dVert {
     float y;
     float u;
     float v;
+#ifdef VERSION_GQNE5D
     unsigned char r;
     unsigned char g;
     unsigned char b;
     unsigned char a;
+#endif
+#ifdef VERSION_SLUS_208_81
+    int r;
+    int g;
+    int b;
+    int a;
+#endif
 } Pfx2dVert; /* 0x14 */
 
 typedef struct Pfx2dGpuVtx {
