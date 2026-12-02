@@ -5,6 +5,7 @@
 #include "rw/rplight.h"
 #include "runtime/mk_proc.h"
 #include "runtime/mk_struct.h"
+#include "math/gxVect.h"
 
 typedef struct MkObj MkObj;
 typedef struct LightDef LightDef;
@@ -16,6 +17,14 @@ struct LightDefAmbient {
     MkProcEntryFn procFn;
     int flags;
     RwRGBAReal color;
+};
+
+struct LightDefDirectional {
+    int type;
+    MkProcEntryFn procFn;
+    int flags;
+    RwRGBAReal color;
+    Vec angles;
 };
 
 struct LightDef {

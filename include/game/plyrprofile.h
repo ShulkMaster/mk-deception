@@ -6,6 +6,7 @@
 
 #include "game/profile_unlock.h"
 #include "game/profile_code.h"
+#include "game/konquest_save.h"
 #include "runtime/mk_proc.h"
 
 typedef struct StorageProfileSlot StorageProfileSlot;
@@ -40,7 +41,6 @@ extern int profile_code_state[2];
 
 #define PROFILE_SIZE 0x5C0
 #define PROFILE_SWITCHMAP_COUNT 16
-#define PROFILE_KONQUEST_SIZE 0x36C
 
 /*
  * Runtime / on-card profile blob (sizeof 0x5C0). Layout shared with
@@ -97,7 +97,7 @@ typedef struct PlayerProfile {
     ProfileUnlockBits64 unlock_cat9; /* +0x180 */
     unsigned int unlock_cat10; /* +0x188 */
     unsigned int pad18C; /* +0x18C */
-    unsigned char konquest[PROFILE_KONQUEST_SIZE]; /* +0x190 */
+    struct KonquestProfileSave konquest; /* +0x190 */
     unsigned int chess_local_ai_wins;
     unsigned int chess_local_ai_losses;
     unsigned int chess_local_human_wins;

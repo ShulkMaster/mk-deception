@@ -5,6 +5,7 @@
 extern "C" {
 #endif
 
+struct MkObj* trial_get_monk(void);
 int trial_show_standard_fight_messages(void);
 void trial_state_collision_check(int collision_result, int player);
 int trial_block_callback(int player);

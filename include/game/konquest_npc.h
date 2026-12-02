@@ -3,12 +3,31 @@
 
 #include "dolphin/types.h"
 #include "game/konquest.h"
+#include "game/konquest_lipsync.h"
 #include "game/konquest_time.h"
 #include "runtime/mk_obj_flags.h"
 #include "runtime/mk_proc.h"
 #include "runtime/mk_struct.h"
 
-struct KonquestNpcAnimState;
+struct CollisionObj;
+struct KonquestDialogAnimation;
+struct KonquestNpc;
+
+struct KonquestNpcAnimState {
+    MkHdr hdr;
+    int state_08;
+    MkObj* object;
+    struct CollisionObj* editor_object;
+    struct KonquestTextureLatch texture_latch;
+    union {
+        int dialog_anim;
+        struct KonquestDialogAnimation* dialog_sequence;
+    };
+    MkProc* proc;
+    struct KonquestNpc* owner_npc;
+    char pad28[4];
+    unsigned int alpha;
+};
 
 struct KonquestPathData {
     MkHdr hdr;
@@ -67,27 +86,27 @@ typedef struct KonquestNpc {
     union {
         int flags;
         struct {
-            unsigned char flags_1C_bit7 : 1;
-            unsigned char reaction_active : 1;
-            unsigned char flags_1C_bit5 : 1;
-            unsigned char model_visible : 1;
-            unsigned char ignore_events : 1;
-            unsigned char flags_1C_field_bit2 : 1;
-            unsigned char flags_1C_field_bit1 : 1;
-            unsigned char flags_1C_field_bit0 : 1;
-            unsigned char flags_1D_bit7 : 1;
-            unsigned char flags_1D_bit6 : 1;
-            unsigned char flags_1D_bit5 : 1;
-            unsigned char skip_visibility : 1;
-            unsigned char flags_1D_pad_mid : 1;
-            unsigned char reaction_mode : 1;
-            unsigned char flags_1D_field_bit1 : 1;
-            unsigned char flags_1D_field_bit0 : 1;
-            unsigned char animation_override : 1;
-            unsigned char wait_for_animation : 1;
-            unsigned char state_change_pending : 1;
-            unsigned char reset_timed_events : 1;
-            unsigned char timed_event_pad_low : 4;
+            unsigned int flags_1C_bit7 : 1;
+            unsigned int reaction_active : 1;
+            unsigned int flags_1C_bit5 : 1;
+            unsigned int model_visible : 1;
+            unsigned int ignore_events : 1;
+            unsigned int flags_1C_field_bit2 : 1;
+            unsigned int flags_1C_field_bit1 : 1;
+            unsigned int flags_1C_field_bit0 : 1;
+            unsigned int flags_1D_bit7 : 1;
+            unsigned int flags_1D_bit6 : 1;
+            unsigned int flags_1D_bit5 : 1;
+            unsigned int skip_visibility : 1;
+            unsigned int flags_1D_pad_mid : 1;
+            unsigned int reaction_mode : 1;
+            unsigned int flags_1D_field_bit1 : 1;
+            unsigned int flags_1D_field_bit0 : 1;
+            unsigned int animation_override : 1;
+            unsigned int wait_for_animation : 1;
+            unsigned int state_change_pending : 1;
+            unsigned int reset_timed_events : 1;
+            unsigned int timed_event_pad_low : 4;
         };
     };
     union {
@@ -107,7 +126,7 @@ typedef struct KonquestNpc {
     int data_table_index;
     Vec initial_position;
     float current_waypoint_angle;
-    int state_58;
+    int state;
     AniData* queued_animation;
     float queued_animation_frame;
     unsigned int animation_flags;
@@ -135,6 +154,43 @@ typedef struct KonquestNpc {
     unsigned int art_id;
 } KonquestNpc;
 
+extern KonquestNpc* g_active_npc;
+
 struct KonquestPathData* get_new_path_data_struct(void);
+void add_npc(KonquestNpcData* data);
+void remove_npc(KonquestNpcData* data);
+void cleanup_npc_manager(void);
+void initialize_npc_data(void);
+void start_running_npcs(void);
+void npc_update(int update_all);
+void npc_reset_all_timed_events(void);
+int npc_collision_callback(unsigned int* collision_id);
+KonquestNpc* find_npc_by_data(KonquestNpcData* data);
+KonquestNpc* konquest_make_monk_an_npc(void);
+int is_this_the_monk_npc(KonquestNpc* npc);
+void make_damashi_npc(MkObj* object);
+void npc_make_visible(KonquestNpc* npc);
+void npc_make_invisible(KonquestNpc* npc);
+void npc_force_state_for_npc(KonquestNpc* npc, int next_state);
+void npc_xfer(KonquestNpc* npc, MkProcEntryFn entry, int next_state);
+void npc_signal_event(KonquestNpc* npc, int event_index);
+int npc_hit_by_punch(
+    KonquestNpc* npc, float maximum_distance, float maximum_angle);
+void npc_take_control_of_him(
+    KonquestNpcData* data, unsigned int script_function);
+void npc_restart_his_normal_behavior(KonquestNpcData* data);
+void npc_set_wait_ticks(float ticks);
+void npc_suspend_cmdscript(void);
+void npc_ani_1_frame(void);
+void npc_blend_to_ani(
+    int animation_id, unsigned int flags, float blend, float speed);
+float p_npc_idle(void);
+void npc_shadow_init(void);
+void npc_shadow_teardown(void);
+void npc_shadow_set_alpha(int alpha);
+void npc_shadow_set_light_angle(Vec* angles);
+void kill_lip_sync_procs(void);
+float duration_of_lip_sync(const LipSyncKeyframe* keyframes);
+float p_do_lip_synch(void);
 
 #endif

@@ -67,6 +67,7 @@ typedef struct ArenaObstacle {
 
 struct CollisionShape;
 
+void start_constrain_proc(void);
 void set_constrain_last_pos(int player, Vec* position);
 void set_constrain_last_pos_pdata(Vec* position);
 ArenaObstacle* add_shape_to_background_obstacle_list(

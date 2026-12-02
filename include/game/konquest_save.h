@@ -1,6 +1,41 @@
 #ifndef KONQUEST_SAVE_H
 #define KONQUEST_SAVE_H
 
+#include "dolphin/types.h"
+#include "math/gxVect.h"
+#include "game/konquest_time.h"
+
+struct KonquestProfileSave {
+    int profile_valid;
+    int profile_serial;
+    int portal_entry_pending;
+    KonquestTime common_time;
+    unsigned char flags_300[38];
+    char pad4A[2];
+    Vec monk_pos;
+    float monk_angle;
+    unsigned char hero_age;
+    unsigned char active_region;
+    unsigned char previous_region;
+    unsigned char regions_dirty;
+    unsigned char regions_loaded_mask;
+    char pad61[3];
+    int objective_index;
+    int last_character_trained_with;
+    unsigned char trained_characters[0x1C2];
+    unsigned char konquest_bytes[0x18];
+    unsigned char flags_200_a[25];
+    unsigned char flags_200_b[25];
+    unsigned char flags_200_c[25];
+    unsigned char inventory_bits[0xDB];
+};
+
+RETAIL_LAYOUT_CHECK(KonquestProfileSaveSizeCheck,
+    sizeof(struct KonquestProfileSave) == 0x36C);
+
+extern struct KonquestProfileSave* p1_profile_konquest;
+extern struct KonquestProfileSave* p2_profile_konquest;
+
 extern int f_writing_konquest_profile;
 
 void profile_region_change(void);

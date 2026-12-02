@@ -86,8 +86,6 @@ void remove_mu(int device, int arg1, int arg2);
 extern StorageDevice storage_status[STORAGE_MAX_DEVICES];
 extern void* p1_profile_common;
 extern void* p2_profile_common;
-extern void* p1_profile_konquest;
-extern void* p2_profile_konquest;
 extern int g_bMemCardScreensDisabled;
 extern int mu_access_progress;
 
