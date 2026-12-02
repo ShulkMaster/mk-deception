@@ -5,7 +5,7 @@
 #include "movie/mwsfx.h"
 
 struct RwMovieProcessCtx {
-    int handle;
+    MwsPlayer* player_handle;
     int field_0x04;
     MwsFrameInfo frame;
 };
@@ -25,8 +25,8 @@ void MovieManager_RW_ProcessFrame(void* context, int unused, int width, int heig
     ctx = (RwMovieProcessCtx*)context;
     pixels = RwRasterLock(TargetRaster, 0, 0xd);
     raster = TargetRaster;
-    mwPlyFxSetOutBufPitchHeight(ctx->handle, raster->width << 2, raster->height);
-    mwPlyFxCnvFrmARGB8888(ctx->handle, &ctx->frame, pixels);
+    mwPlyFxSetOutBufPitchHeight(ctx->player_handle, raster->width << 2, raster->height);
+    mwPlyFxCnvFrmARGB8888(ctx->player_handle, &ctx->frame, pixels);
     DCFlushRangeNoSync(pixels, (width * height) << 2);
     RwRasterUnlock(TargetRaster);
 }

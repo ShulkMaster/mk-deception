@@ -35,7 +35,7 @@ struct SceneCtrl {
 };
 
 struct NativeMovieProcessCtx {
-    int handle;
+    MwsPlayer* player_handle;
     int field_0x04;
     MwsFrameInfo frame;
 };
@@ -116,8 +116,8 @@ void MovieManager_Default_ProcessFrame(void* ctx, int unused, int width, int hei
     if (tex->bufY == 0) {
         allocTexMem(tex, width, height);
     }
-    mwPlyFxSetOutBufPitchHeight(proc->handle, tex->width, tex->height);
-    mwPlyFxCnvFrmY84C44(proc->handle, &proc->frame, tex->bufY, tex->bufC);
+    mwPlyFxSetOutBufPitchHeight(proc->player_handle, tex->width, tex->height);
+    mwPlyFxCnvFrmY84C44(proc->player_handle, &proc->frame, tex->bufY, tex->bufC);
     DCStoreRange(tex->bufY, tex->sizeY);
     DCStoreRange(tex->bufC, tex->sizeC);
     GXPixModeSync();

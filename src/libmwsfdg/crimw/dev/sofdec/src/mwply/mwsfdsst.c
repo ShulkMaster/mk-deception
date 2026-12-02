@@ -1,7 +1,6 @@
 #include "cri/sj.h"
 #include "sofdec/mws_sound.h"
-
-typedef struct SfdHandle SfdHandle;
+#include "sofdec/sfd_player.h"
 
 typedef struct MwsStManagerInterface {
     void* reserved_00;
@@ -31,8 +30,6 @@ typedef struct MwsStManager {
 } MwsStManager;
 
 extern void MWSFSVM_GotoIdleBorder(void);
-extern int SFD_SetElementOutSj(SfdHandle* handle, int element_id, SJ* stream,
-                               int channel, int flags);
 
 MwsStManager mwsstmng = {0, 0};
 

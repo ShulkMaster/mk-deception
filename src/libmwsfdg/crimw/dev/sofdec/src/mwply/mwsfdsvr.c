@@ -44,9 +44,9 @@ struct MwsPlayer {
     const char* filename;
     int filename_capacity;
     int start_requested;
+    void* directory;
     int file_offset;
-    int file_length;
-    int file_end_position;
+    int file_sectors;
     MwsSupply* supply;
     unsigned char reserved_1D4[0xC0];
     MwsStHandle sound;
@@ -94,8 +94,9 @@ extern int MWSFSVM_TestAndSet(int* value);
 extern int MWSTM_GetStat(ADXStream* stream);
 extern int MWSTM_IsFsStatErr(ADXStream* stream);
 extern int MWSTM_ReqStart(ADXStream* stream);
-extern void MWSTM_SetFileRange(ADXStream* stream, const char* filename, int offset,
-                               int length, int end_position);
+extern void MWSTM_SetFileRange(ADXStream* stream, const char* filename,
+                               void* directory, int file_offset,
+                               int file_sectors);
 extern void mwPlyChkSupply(MwsPlayer* player);
 extern void mwPlyRestoreRsc(void);
 extern void mwPlySaveRsc(void);
@@ -332,8 +333,8 @@ static int mwSfdExecDecSvrHndl(MwsPlayer* player)
                     player->supply->interface->start(player->supply);
                 }
                 MWSTM_SetFileRange(player->stream, player->filename,
-                                   player->file_offset, player->file_length,
-                                   player->file_end_position);
+                                   player->directory, player->file_offset,
+                                   player->file_sectors);
                 if (MWSTM_ReqStart(player->stream) == -1) {
                     player->status = 4;
                     MWSFLIB_SetErrCode(-0x66);

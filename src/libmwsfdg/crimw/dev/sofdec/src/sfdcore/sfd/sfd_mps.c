@@ -4,8 +4,6 @@
 #include "sofdec/sfd_transport.h"
 #include "sofdec/uty_mem.h"
 
-typedef void (*SfmpsElementCallback)(void* argument, int element_id);
-
 typedef struct SfmpsWork {
     MpsHandle* decoder;
     int max_video_bound;

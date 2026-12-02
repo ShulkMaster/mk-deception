@@ -1149,7 +1149,6 @@ void bgnd_pebble_burst_set_value(int, unsigned int, unsigned int, int, void *,
 void bgnd_pebble_burst_set_value_min_max(int, unsigned int, unsigned int, int,
                                          void *, float, float);
 void bgnd_set_active_sobj_in_obj(int, unsigned int);
-void bgnd_set_active_sobj_pos(void *, float, float, float);
 void bgnd_set_collision_plane_for_launched_sobj(int, unsigned int,
                                                  unsigned int);
 void bgnd_set_launch_velocity_based_on_sobj_pos(
@@ -1239,7 +1238,6 @@ void rd_set_impact_vector(float scale);
 void run_camera_script(int script, int argument, int flags);
 void slow_ani_x(float, float);
 void snd_req_delay(int sound_id, int delay);
-void spad_scale_vector(int, unsigned int, void *, float);
 void spad_set_vector(int index, unsigned int source);
 void spad_sub_vectors(int destination, int first, int second);
 
@@ -1307,7 +1305,6 @@ void bgnd_place_weapon_at_position(
     int, int, int, int, int,
     float, float, float, float, float, float, float, float,
     float, float, float, float, int, float, float, float, float, float, int);
-MkObj* bgnd_preload_named_model(const char*, unsigned int);
 void bgnd_set_sobj_uv_scroll_abs_values(
     float, float, float, float, unsigned int);
 void bgnd_set_sobj_uv_scroll_rate_values(
@@ -7730,7 +7727,7 @@ static void _bgnd_set_active_sobj_pos(void) {
     struct ScriptRawArgs* args;
 
     args = (struct ScriptRawArgs*)current_args;
-    bgnd_set_active_sobj_pos(current_args, args->slots[0].f, args->slots[1].f, args->slots[2].f);
+    bgnd_set_active_sobj_pos(args->slots[0].f, args->slots[1].f, args->slots[2].f);
 }
 
 static void _bgnd_set_active_sobj_pos_vel(void) {
@@ -7772,7 +7769,7 @@ static void _spad_scale_vector(void) {
     struct ScriptRawArgs* args;
 
     args = (struct ScriptRawArgs*)current_args;
-    spad_scale_vector(args->slots[0].i, args->slots[1].i, current_args, args->slots[2].f);
+    spad_scale_vector(args->slots[0].i, args->slots[1].i, args->slots[2].f);
 }
 
 static void _spad_set_vector_y(void) {
