@@ -1229,7 +1229,7 @@ config.libs = [
                    extra_cflags=["-O4,s", "-use_lmw_stmw on", "-str reuse,pool,readonly", "-inline auto,deferred,level=2"]),
             Object(Matching("GQNE5D"), "konquest_time.o",
                    source="game/konquest_time.c",
-                   extra_cflags=["-O4,s", "-use_lmw_stmw on"]),
+                   extra_cflags=["-O4,s", "-use_lmw_stmw on", "-inline auto,deferred,level=2"]),
             Object(Matching("GQNE5D"), "cam.o", source="runtime/cam.c",
                    extra_cflags=["-O4,s", "-use_lmw_stmw on", "-str reuse,pool,readonly", "-inline auto,deferred"]),
             Object(Matching, "krypt.o", source="game/krypt.c",
@@ -3340,6 +3340,7 @@ ps2_game_units = [
     ("konquest_items.o", "game/konquest_items.c", ["-str reuse,pool,readonly"]),
     ("bgnd_mab.o", "game/bgnd_mab.c", ["-str reuse,pool,readonly", "-inline auto,deferred"]),
     ("nis.o", "game/nis.c", ["-O3,p"]),
+    ("konquest_time.o", "game/konquest_time.c", ["-inline auto,deferred,level=3"]),
 ]
 ps2_config = ps2_project.Ps2ProjectConfig(
     version=config.version,

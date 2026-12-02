@@ -3,6 +3,8 @@
 
 #include "sofdec/sfx.h"
 
+typedef struct MwsPlayer MwsPlayer;
+
 typedef struct MwsFrameInfo {
     void* frame; /* +0x00 */
 } MwsFrameInfo;
@@ -13,13 +15,15 @@ typedef SFXFrameInfo SfxFrameInfo;
 extern "C" {
 #endif
 
-void mwPlyFxCnvFrmARGB8888(int handle, MwsFrameInfo* frame, void* output);
-void mwPlyFxCnvFrmY84C44(int handle, MwsFrameInfo* frame, void* y, void* c);
-void mwPlyFxSetOutBufPitchHeight(int handle, int pitch, int height);
-int MWSFD_IsEnableHndl(int handle);
+void mwPlyFxCnvFrmARGB8888(MwsPlayer* player, MwsFrameInfo* frame,
+                           void* output);
+void mwPlyFxCnvFrmY84C44(MwsPlayer* player, MwsFrameInfo* frame, void* y,
+                         void* c);
+void mwPlyFxSetOutBufPitchHeight(MwsPlayer* player, int pitch, int height);
+int MWSFD_IsEnableHndl(MwsPlayer* player);
 void MWSFSVM_Error(const char* message, ...);
-SFXHandle* MWSFSFX_GetSfxHn(int handle);
-void MWSFSFX_CnvFrmInfToSfx(int handle, MwsFrameInfo* frame,
+SFXHandle* MWSFSFX_GetSfxHn(MwsPlayer* player);
+void MWSFSFX_CnvFrmInfToSfx(MwsPlayer* player, MwsFrameInfo* frame,
                             SfxFrameInfo* output);
 void SFX_CnvFrmARGB8888(SFXHandle* handle,
                         SfxFrameInfo* frame_info, void* output);

@@ -544,6 +544,7 @@ void force_exterior_doors_open(void) {
     void* building;
     struct KonquestChildObject* door;
     struct KonquestChildObject* partner;
+    int partner_uid;
 
     door_enum = get_door_enum_from_exterior_door_bits(
         konq_interior_save_data.exterior_door_bits);
@@ -559,20 +560,19 @@ void force_exterior_doors_open(void) {
     if (door == 0 || door->definition == 0) {
         return;
     }
-    if (konquest_pdata->region_table
-            ->enumerations[door->definition->enumeration_index]
-            .partner_uid == -1) {
-        return;
-    }
-
-    partner = find_door_partner_sobj(door);
-    if (partner != 0 && partner->definition != 0) {
-        konquest_set_object_to_state(
-            konq_interior_save_data.building_id,
-            konquest_pdata->region_table
-                ->enumerations[partner->definition->enumeration_index]
-                .enumeration,
-            1);
+    partner_uid = konquest_pdata->region_table
+                      ->enumerations[door->definition->enumeration_index]
+                      .partner_uid;
+    if (partner_uid != -1) {
+        partner = find_door_partner_sobj(door);
+        if (partner != 0 && partner->definition != 0) {
+            konquest_set_object_to_state(
+                konq_interior_save_data.building_id,
+                konquest_pdata->region_table
+                    ->enumerations[partner->definition->enumeration_index]
+                    .enumeration,
+                1);
+        }
     }
 }
 
@@ -1091,6 +1091,7 @@ void close_exterior_doors(int building_id, int door_bits) {
     void* building;
     struct KonquestChildObject* door;
     struct KonquestChildObject* partner;
+    int partner_uid;
 
     door_enum = get_door_enum_from_exterior_door_bits(door_bits);
     konquest_transition_object_to_state(building_id, door_enum, 0);
@@ -1103,20 +1104,19 @@ void close_exterior_doors(int building_id, int door_bits) {
     if (door == 0 || door->definition == 0) {
         return;
     }
-    if (konquest_pdata->region_table
-            ->enumerations[door->definition->enumeration_index]
-            .partner_uid == -1) {
-        return;
-    }
-
-    partner = find_door_partner_sobj(door);
-    if (partner != 0 && partner->definition != 0) {
-        konquest_transition_object_to_state(
-            building_id,
-            konquest_pdata->region_table
-                ->enumerations[partner->definition->enumeration_index]
-                .enumeration,
-            0);
+    partner_uid = konquest_pdata->region_table
+                      ->enumerations[door->definition->enumeration_index]
+                      .partner_uid;
+    if (partner_uid != -1) {
+        partner = find_door_partner_sobj(door);
+        if (partner != 0 && partner->definition != 0) {
+            konquest_transition_object_to_state(
+                building_id,
+                konquest_pdata->region_table
+                    ->enumerations[partner->definition->enumeration_index]
+                    .enumeration,
+                0);
+        }
     }
 }
 

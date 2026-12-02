@@ -879,7 +879,7 @@ static inline void npc_find_next_timed_event(KonquestNpc* npc) {
     KonquestTimedEvent* event = npc->data->timed_events;
     int count = get_row_count_for_table_by_pointer(
         konquest_pdata->waypoint_script, event);
-    const KonquestTime* current = &konquest_pdata->current_time;
+    KonquestTime* current = &konquest_pdata->current_time;
     KonquestTime next_time;
     KonquestTime previous_next_time;
 

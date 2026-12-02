@@ -13,6 +13,7 @@ typedef struct SfdPlayerPtsInfo {
 } SfdPlayerPtsInfo;
 typedef int (*SfdPlayerSetPtsInfoFn)(SfdPtsManager* state,
                                      const SfdPlayerPtsInfo* info);
+typedef void (*SfmpsElementCallback)(void* argument, int element_id);
 
 typedef struct SfdAdxtParameters {
     int stream_buffer_size;
@@ -62,6 +63,9 @@ int SFMPV_SaveCond(SfdHandle* handle, int* conditions, int buffer_size);
 void SFMPV_RestoreCond(SfdHandle* handle, const int* conditions, int count);
 
 int SFD_SetSupplySj(SfdHandle* handle, SfdBufferSupply* supply);
+int SFD_SetElementOutSj(SfdHandle* handle, int element_id, SJ* stream,
+                        SfmpsElementCallback callback,
+                        void* callback_argument);
 void SFD_RelFrm(SfdHandle* handle, void* frame);
 int SFD_GetFrm(SfdHandle* handle, void** frame);
 int SFD_TermSupply(SfdHandle* handle);

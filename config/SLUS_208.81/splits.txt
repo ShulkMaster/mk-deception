@@ -54,3 +54,6 @@ bgnd_mab.o:
 
 nis.o:
 	.text       start:0x003C6C90 end:0x003C7744
+
+konquest_time.o:
+	.text       start:0x003DF5D0 end:0x003E1DB0
