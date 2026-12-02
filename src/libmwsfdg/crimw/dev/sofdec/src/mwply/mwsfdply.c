@@ -32,9 +32,9 @@ struct MwsPlayer {
     char* filename;
     int filename_capacity;
     int start_requested;
+    void* directory;
     int file_offset;
-    int file_length;
-    int file_end_position;
+    int file_sectors;
     SJ* supply_sj;
     SJ* input_sj;
     void* input_buffer;
@@ -298,9 +298,9 @@ void mwSfdStartFnameSub(MwsPlayer* player, const char* filename, int offset,
     mwSfdStopDec(player);
     mwSfdPrepareStart(player);
     MWSFPLY_RecordFname(player, filename);
+    player->directory = 0;
     player->file_offset = 0;
-    player->file_length = 0;
-    player->file_end_position = 0xFFFFF;
+    player->file_sectors = 0xFFFFF;
     player->start_requested = 1;
     MWSFSEE_StartFnameSub1(player, offset, length, 0xFFFFF);
     MWSFSEE_StartFnameSub2(player, offset, length);

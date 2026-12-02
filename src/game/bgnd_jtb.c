@@ -59,9 +59,7 @@ struct NbFighterHurtView {
 };
 
 static float p_npc_on_pendulum_rope(void);
-int bgnd_preload_named_model(const char* model_name, int slot);
 void bgnd_set_active_sobj_in_obj(int model_index, int object_id);
-void bgnd_set_active_sobj_pos(float x, float y, float z);
 void bgnd_create_named_npc_in_slot(
     int npc_id, const char* model_name, int model_id, int flags);
 void bgnd_add_brains_to_npc(int npc_id, MkProcEntryFn brains);
@@ -81,7 +79,6 @@ int spad_set_vector(int index, int source);
 float spad_get_pos(int index, int component);
 int spad_sub_vectors(int lhs, int rhs, int out);
 int spad_norm_vector(int index);
-int spad_scale_vector(int destination, int source, float scale);
 int reaction_fetch_current_power_level(int player_index);
 int reaction_fetch_current_flags(int player_index);
 void bgnd_launch_fx_at_bid_of_mkobj(

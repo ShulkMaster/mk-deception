@@ -175,36 +175,34 @@ typedef struct MkxMem {
 } MkxMem;
 
 typedef struct MkSobjFlags09 {
-    unsigned char bit7 : 1;
-    unsigned char bit6 : 1;
-    unsigned char bit5 : 1;
-    unsigned char bit4 : 1;
-    unsigned char bit3 : 1;
-    unsigned char bit2 : 1;
-    unsigned char has_pebbles : 1;
-    unsigned char bit0 : 1;
+    unsigned int : 8;
+    unsigned int bit7 : 1;
+    unsigned int bit6 : 1;
+    unsigned int bit5 : 1;
+    unsigned int bit4 : 1;
+    unsigned int bit3 : 1;
+    unsigned int bit2 : 1;
+    unsigned int has_pebbles : 1;
+    unsigned int bit0 : 1;
 } MkSobjFlags09;
 
 typedef struct MkSobjFlags08 {
-    unsigned char bit7 : 1;
-    unsigned char bit6 : 1;
-    unsigned char bit5 : 1;
-    unsigned char bit4 : 1;
-    unsigned char bit3 : 1;
-    unsigned char angular_velocity_enabled : 1;
-    unsigned char scale_dirty : 1;
-    unsigned char bit0 : 1;
+    unsigned int bit7 : 1;
+    unsigned int bit6 : 1;
+    unsigned int bit5 : 1;
+    unsigned int bit4 : 1;
+    unsigned int bit3 : 1;
+    unsigned int angular_velocity_enabled : 1;
+    unsigned int scale_dirty : 1;
+    unsigned int bit0 : 1;
 } MkSobjFlags08;
 
 typedef struct MkSobj {
     MkHdr hdr;
     union {
         unsigned int flags_word_08;
-        struct {
-            MkSobjFlags08 flags_08_bits;
-            MkSobjFlags09 flags09_bits;
-            char pad0A[2];
-        };
+        MkSobjFlags08 flags_08_bits;
+        MkSobjFlags09 flags09_bits;
     };
     unsigned int id_flags;
     int priority;

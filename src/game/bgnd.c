@@ -1593,7 +1593,6 @@ void bgnd_launch_plyr_blood_fx(int effect, int bone_id);
 void bgnd_launch_fx_at_plyr_pos_and_y(const char* name, float y);
 MkObj* ncs_bgnd_preload_named_model( const char* section_name, const char* model_name, int object_type, int transl, Vec* position, Vec* angles, Vec* scale);
 void bgnd_enable_obj_pos_and_ang_setting( MkObj* object, Vec* position, Vec* angles);
-MkObj* bgnd_preload_named_model(const char* model_name, unsigned int model_index);
 MkObj* bgnd_get_preload_obj(int model_index);
 void bgnd_start_preload_sobj_morph( int model_index, int sobj_id, unsigned int script_id, unsigned int flags);
 void bgnd_start_preload_sobj_uv_scroll( int model_index, int object_id, float u1, float v1, float u2, float v2);
@@ -1672,7 +1671,6 @@ float spad_get_pos(int index, unsigned int component);
 void spad_sub_vectors(int destination, int first, int second);
 void spad_add_vector(int index, void* script, float x, float y, float z);
 float spad_xz_cos_two_vectors(int first, int second);
-void spad_scale_vector(int destination, unsigned int source, void* script, float scale);
 void mks_xfer_plyr_to_STYLE_r_make_attacker_prone_in_stance( PlyrPdata* player);
 void dont_fence_plyr_in(int disabled);
 void bgnd_move_player(unsigned int player, int position_index, int angle_index);
@@ -1687,7 +1685,6 @@ void bgnd_set_active_sobj_pos_vel(void* script, float x, float y, float z);
 void bgnd_set_active_sobj_rop(int priority);
 void bgnd_set_active_sobj_scale(void* script, float x, float y, float z);
 void bgnd_set_active_sobj_ang(void* script, float x, float y, float z);
-void bgnd_set_active_sobj_pos(void* script, float x, float y, float z);
 void bgnd_reset_sobj(int object_id);
 void bgnd_update_active_mksobj(void);
 void bgnd_set_active_sobj_zoffset(void* script, float z_offset);
@@ -3896,8 +3893,7 @@ void bgnd_reset_sobj(int object_id) {
     object->ang_vel.y = 0.0f;
     object->ang_vel.x = 0.0f;
 }
-void bgnd_set_active_sobj_pos(void* script, float x, float y, float z) {
-    (void)script;
+void bgnd_set_active_sobj_pos(float x, float y, float z) {
     g_active_sobj->flags_08_bits.bit6 = 1;
     g_active_sobj->pos.x = x;
     g_active_sobj->pos.y = y;
@@ -4352,12 +4348,10 @@ void bgnd_xfer_attacker(int script_function) {
     script->unk28 = script_function;
     xfer_player_proc(process, bgnd_call_script_function);
 }
-void spad_scale_vector(int destination, unsigned int source, void* script,
-                       float scale) {
+void spad_scale_vector(int destination, unsigned int source, float scale) {
     Vec* input;
     Vec* output;
 
-    (void)script;
     output = &g_bgnd_scratch_pad_vectors[destination];
     if (source == 0xF0) {
         input = &g_game_info.impact_vector;

@@ -39,7 +39,7 @@ int is_time_a_greater_than_time_b(
     const KonquestTime* time_a, const KonquestTime* time_b);
 int calc_next_occurrence_of_event(
     KonquestTime* result, KonquestTime* event_time,
-    const KonquestTime* current);
+    KonquestTime* current);
 void add_minutes_to_time(KonquestTime* time, int minutes);
 void add_hours_to_time(KonquestTime* time, int hours);
 void add_days_to_time(KonquestTime* time, int days);
