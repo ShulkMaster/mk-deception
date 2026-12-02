@@ -6,9 +6,17 @@
 #include "mw/mwMemPlatform.h"
 #include "mw/mwMemPriv.h"
 #include "mw/mwMem_MultiThread.h"
+#include "runtime/cstdlib.h"
 #include "runtime/cstring.h"
 #include "dolphin/os.h"
 #include "dolphin/os_alloc.h"
+
+#ifdef VERSION_GQNE5D
+#define MW_MEM_LINE(gc, ps2) (gc)
+#endif
+#ifdef VERSION_SLUS_208_81
+#define MW_MEM_LINE(gc, ps2) (ps2)
+#endif
 
 static const char* mwMemVersion = "1.5 rev 1";
 
@@ -41,6 +49,7 @@ static void privSetupHeap(_mwMemHeap* heap, _mwMemHeap* parent, u32 arenaSize, c
 static void privFreeHeapHierarchy(_mwMemHeap* heap);
 static void privFreeVirtual(_mwMemHeap* heap);
 static void privFreeHeap(_mwMemHeap* heap);
+static void privRemoveHeapFromHeapList(_mwMemHeap* heap);
 static void privWipeHeapHierarchy(_mwMemHeap* heap);
 static void privWipeVirtual(_mwMemHeap* virtualHeap);
 static void privWipeHeap(_mwMemHeap* heap);
@@ -116,7 +125,7 @@ static inline u32 mwMemAllocStatSize(_mwMemHeap* heap, void* block) {
     }
 }
 
-static inline void privAttemptingOverflowCallBack(MwMemMallocRequest* request, void* ptr) {
+static void privAttemptingOverflowCallBack(MwMemMallocRequest* request, void* ptr) {
     MwMemOverflowInfo info;
 
     info.reason = 0;
@@ -139,7 +148,7 @@ static inline void privAttemptingOverflowCallBack(MwMemMallocRequest* request, v
     mwMemUserConfigAttemptingOverflowHeapCallback(&info);
 }
 
-static inline void privOutOfMemoryCallBack(MwMemMallocRequest* request, u32 reason, void* ptr) {
+static void privOutOfMemoryCallBack(MwMemMallocRequest* request, u32 reason, void* ptr) {
     MwMemOverflowInfo info;
 
     info.reason = reason;
@@ -321,15 +330,15 @@ int mwMemHeapWipe(_mwMemHeap* heap) {
 
 int mwMemSystemSetHeap(int which, _mwMemHeap* heap) {
     switch (which) {
-    case 0:
+    case MW_MEM_SYSTEM_HEAP_MAIN:
         return 0;
-    case 1:
+    case MW_MEM_SYSTEM_HEAP_OVERFLOW:
         mwMemSystemOverflowHeap = heap;
         return 1;
-    case 2:
+    case MW_MEM_SYSTEM_HEAP_NEW_DEFAULT:
         newWrapperDefaultHeap = heap;
         return 1;
-    case 3:
+    case MW_MEM_SYSTEM_HEAP_FORCE_32BIT:
     default:
         return 0;
     }
@@ -505,13 +514,13 @@ void* _mwMemRealloc(void* ptr, _mwMemHeap* heap, u32 size, u32 flags,
         if (newBlock != 0) {
             copySize = copySize > oldSize ? oldSize : copySize;
             newBlock = memcpy(newBlock, ptr, copySize);
-            _mwMemFreeVirtual(ptr, "mwMem.c", 0x867);
+            _mwMemFreeVirtual(ptr, "mwMem.c", MW_MEM_LINE(0x867, 0x864));
         } else {
             privOutOfMemoryCallBack(&request, 3, ptr);
         }
     } else {
         newBlock = 0;
-        _mwMemFreeVirtual(ptr, "mwMem.c", 0x878);
+        _mwMemFreeVirtual(ptr, "mwMem.c", MW_MEM_LINE(0x878, 0x875));
     }
     return newBlock;
 }
@@ -749,8 +758,8 @@ void* mwMemHeapStrategyCallback(u32 size, _mwMemHeap* heap, u32 flags,
         break;
     case MW_MEM_STRATEGY_FORCE_32BIT:
     default:
-        if (mwMemUserConfigAssert("MEM_ALWAYS_FAIL", "mwMem.c", 0x1060) != 0) {
-            OSPanic("mwMem.c", 0x1060, "Assertion failure: MEM_ALWAYS_FAIL");
+        if (mwMemUserConfigAssert("MEM_ALWAYS_FAIL", "mwMem.c", MW_MEM_LINE(0x1060, 0x1050)) != 0) {
+            OSPanic("mwMem.c", MW_MEM_LINE(0x1060, 0x1050), "Assertion failure: MEM_ALWAYS_FAIL");
         }
         result = 0;
         break;
@@ -876,39 +885,35 @@ static void privAddHeapToHeapList(_mwMemHeap* heap, _mwMemHeap* parent) {
         heap->hierFirstChild = 0;
         heap->hierNext = 0;
         HeapList = heap;
-        return;
-    }
-
-    heap->listPrev = HeapList;
-    heap->listNext = 0;
-    HeapList->listNext = heap;
-    HeapList = heap;
-
-    if (parent == 0) {
-        if (SystemHeap->hierNext == 0) {
-            heap->hierFirstChild = 0;
-            heap->hierPrev = 0;
-            heap->hierNext = 0;
-            SystemHeap->hierNext = heap;
-        } else {
-            heap->hierFirstChild = 0;
-            heap->hierNext = SystemHeap->hierNext;
-            heap->hierPrev = 0;
-            SystemHeap->hierNext = heap;
-        }
-        return;
-    }
-
-    if (parent->hierFirstChild == 0) {
-        parent->hierFirstChild = heap;
-        heap->hierFirstChild = 0;
-        heap->hierNext = 0;
-        heap->hierPrev = parent;
     } else {
-        heap->hierPrev = parent;
-        heap->hierFirstChild = 0;
-        heap->hierNext = parent->hierFirstChild;
-        parent->hierFirstChild = heap;
+        heap->listPrev = HeapList;
+        heap->listNext = 0;
+        HeapList->listNext = heap;
+        HeapList = heap;
+
+        if (parent == 0) {
+            if (SystemHeap->hierNext == 0) {
+                heap->hierFirstChild = 0;
+                heap->hierPrev = 0;
+                heap->hierNext = 0;
+                SystemHeap->hierNext = heap;
+            } else {
+                heap->hierFirstChild = 0;
+                heap->hierNext = SystemHeap->hierNext;
+                heap->hierPrev = 0;
+                SystemHeap->hierNext = heap;
+            }
+        } else if (parent->hierFirstChild == 0) {
+            parent->hierFirstChild = heap;
+            heap->hierFirstChild = 0;
+            heap->hierNext = 0;
+            heap->hierPrev = parent;
+        } else {
+            heap->hierPrev = parent;
+            heap->hierFirstChild = 0;
+            heap->hierNext = parent->hierFirstChild;
+            parent->hierFirstChild = heap;
+        }
     }
 }
 
@@ -916,17 +921,18 @@ static void privAddHeapToHeapList(_mwMemHeap* heap, _mwMemHeap* parent) {
 static void privFreeHeapHierarchy(_mwMemHeap* heap) {
     _mwMemHeap* cursor;
 
-    if (heap != 0 && heap->magic + 0x41550000 == 0xBEAB) {
-        if (heap->strategy == MW_MEM_STRATEGY_VIRTUAL) {
-            privFreeVirtual(heap);
-            return;
-        }
+    if (heap == 0) {
+        return;
+    }
+    if (heap->magic != MW_MEM_HEAP_MAGIC_VALID) {
+        return;
+    }
 
-        if (heap->hierFirstChild == 0) {
-            privFreeHeap(heap);
-            return;
-        }
-
+    if (heap->strategy == MW_MEM_STRATEGY_VIRTUAL) {
+        privFreeVirtual(heap);
+    } else if (heap->hierFirstChild == 0) {
+        privFreeHeap(heap);
+    } else {
         do {
             cursor = heap;
             while (cursor->hierFirstChild != 0) {
@@ -951,8 +957,6 @@ static void privFreeHeap(_mwMemHeap* heap) {
     _mwMemHeap* parent;
     _mwMemHeap* hier_next;
     _mwMemHeap* sibling;
-    _mwMemHeap* next;
-    _mwMemHeap* prev;
 
     if (heap == 0) {
         return;
@@ -961,7 +965,7 @@ static void privFreeHeap(_mwMemHeap* heap) {
     heapCount--;
     heapIndexArray[heap->heapIndex] = 0;
 
-    if (heap->magic + 0x41550000 != 0xBEAB) {
+    if (heap->magic != MW_MEM_HEAP_MAGIC_VALID) {
         return;
     }
 
@@ -983,10 +987,26 @@ static void privFreeHeap(_mwMemHeap* heap) {
         }
     }
 
+    privRemoveHeapFromHeapList(heap);
+
+    heap->magic = MW_MEM_HEAP_MAGIC_FREED;
+    _mwMemFreeVirtual(heap, "mwMem.c", MW_MEM_LINE(0x14F2, 0x14E2));
+}
+
+#pragma dont_inline reset
+static void privRemoveHeapFromHeapList(_mwMemHeap* heap) {
+    _mwMemHeap* next;
+    _mwMemHeap* prev;
+
     next = heap->listNext;
     if (next == 0 && heap->listPrev == 0) {
         HeapList = 0;
+#ifdef VERSION_GQNE5D
         OSFreeToHeap(GameCubeSystemHeap, heap);
+#endif
+#ifdef VERSION_SLUS_208_81
+        free(heap);
+#endif
     } else if (next == 0 && heap->listPrev != 0) {
         prev = heap->listPrev;
         HeapList = prev;
@@ -998,37 +1018,43 @@ static void privFreeHeap(_mwMemHeap* heap) {
         next->listPrev = prev;
         prev->listNext = next;
     }
-
-    heap->magic = MW_MEM_HEAP_MAGIC_FREED;
-    _mwMemFreeVirtual(heap, "mwMem.c", 0x14F2);
 }
 
+#pragma dont_inline on
 static void privWipeHeapHierarchy(_mwMemHeap* heap) {
     _mwMemHeap* cursor;
 
-    if (heap != 0 && heap->magic + 0x41550000 == 0xBEAB) {
-        if (heap->strategy == MW_MEM_STRATEGY_VIRTUAL) {
-            privWipeVirtual(heap);
-        } else if (heap->hierFirstChild == 0) {
-            privWipeHeap(heap);
-        } else {
-            do {
-                cursor = heap;
+    if (heap == 0) {
+        return;
+    }
+    if (heap->magic != MW_MEM_HEAP_MAGIC_VALID) {
+        return;
+    }
+
+    if (heap->strategy == MW_MEM_STRATEGY_VIRTUAL) {
+        privWipeVirtual(heap);
+        return;
+    }
+
+    if (heap->hierFirstChild == 0) {
+        privWipeHeap(heap);
+    } else {
+        do {
+            cursor = heap;
+            while (cursor->hierFirstChild != 0 &&
+                   cursor->hierFirstChild->dirty == 0) {
                 while (cursor->hierFirstChild != 0 &&
                        cursor->hierFirstChild->dirty == 0) {
-                    while (cursor->hierFirstChild != 0 &&
-                           cursor->hierFirstChild->dirty == 0) {
-                        cursor = cursor->hierFirstChild;
-                    }
-                    while (cursor->hierNext != 0 && cursor->hierNext->dirty == 0) {
-                        cursor = cursor->hierNext;
-                    }
+                    cursor = cursor->hierFirstChild;
                 }
-                if (cursor->dirty == 0) {
-                    privWipeHeap(cursor);
+                while (cursor->hierNext != 0 && cursor->hierNext->dirty == 0) {
+                    cursor = cursor->hierNext;
                 }
-            } while (cursor != heap);
-        }
+            }
+            if (cursor->dirty == 0) {
+                privWipeHeap(cursor);
+            }
+        } while (cursor != heap);
     }
 }
 
@@ -1038,19 +1064,24 @@ static void privWipeVirtual(_mwMemHeap* virtualHeap) {
     MwMemUsedHeader* nextHdr;
     void* block;
 
-    if (virtualHeap != 0 && virtualHeap->magic + 0x41550000 == 0xBEAB) {
-        for (heap = HeapList; heap != 0; heap = heap->listPrev) {
-            if (heap->virtAllocCount != 0) {
-                usedHdr = heap->usedList;
-                while (usedHdr != 0) {
-                    nextHdr = usedHdr->next;
-                    if (usedHdr->heapIndex == virtualHeap->heapIndex) {
-                        block = privGetBlockFromUsedHdr(usedHdr);
-                        _mwMemFreeVirtual(block, "mwMem.c", 0x15CA);
-                        heap->virtAllocCount--;
-                    }
-                    usedHdr = nextHdr;
+    if (virtualHeap == 0) {
+        return;
+    }
+    if (virtualHeap->magic != MW_MEM_HEAP_MAGIC_VALID) {
+        return;
+    }
+
+    for (heap = HeapList; heap != 0; heap = heap->listPrev) {
+        if (heap->virtAllocCount != 0) {
+            usedHdr = heap->usedList;
+            while (usedHdr != 0) {
+                nextHdr = usedHdr->next;
+                if (usedHdr->heapIndex == virtualHeap->heapIndex) {
+                    block = privGetBlockFromUsedHdr(usedHdr);
+                    _mwMemFreeVirtual(block, "mwMem.c", MW_MEM_LINE(0x15CA, 0x15BA));
+                    heap->virtAllocCount--;
                 }
+                usedHdr = nextHdr;
             }
         }
     }
@@ -1063,7 +1094,7 @@ static void privWipeHeap(_mwMemHeap* heap) {
     _mwMemHeap* sibling;
     void* block;
 
-    if (heap != 0 && heap->magic + 0x41550000 == 0xBEAB) {
+    if (heap != 0 && heap->magic == MW_MEM_HEAP_MAGIC_VALID) {
         usedHdr = heap->usedList;
         while (usedHdr != 0) {
             block = privGetBlockFromUsedHdr(usedHdr);
@@ -1080,7 +1111,7 @@ static void privWipeHeap(_mwMemHeap* heap) {
                 }
             }
             if (keepBlock) {
-                _mwMemFreeVirtual(block, "mwMem.c", 0x1625);
+                _mwMemFreeVirtual(block, "mwMem.c", MW_MEM_LINE(0x1625, 0x1615));
                 usedHdr = heap->usedList;
             } else {
                 usedHdr = usedHdr->next;

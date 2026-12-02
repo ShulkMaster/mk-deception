@@ -4,6 +4,7 @@
 #include "dolphin/types.h"
 #include "libmkparticle/color.h"
 #include "libmkparticle/pfxmath.h"
+#include "math/gxVect.h"
 
 typedef struct PfxMetrics PfxMetrics;
 typedef struct PfxBehavior PfxBehavior;
@@ -16,7 +17,7 @@ typedef struct PfxVec3 {
     float x;
     float y;
     float z;
-} PfxVec3;
+} PFX_VECTOR_ALIGN PfxVec3;
 
 typedef struct PfxParametricParticle {
     PfxVec3 position;
@@ -24,7 +25,9 @@ typedef struct PfxParametricParticle {
     float birth_time;
     float size;
     float texture;
+#ifdef VERSION_GQNE5D
     PfxColor color;
+#endif
 } PfxParametricParticle;
 
 struct PfxParametricState {
@@ -53,7 +56,7 @@ typedef struct PfxTransform {
         PfxMatrix matrix;
         struct {
             char pad00[0x30];
-            PfxVec3 position;
+            Vec position;
             char pad3C[4];
         };
     };
@@ -75,11 +78,16 @@ typedef struct PfxTextureFrame {
 } PfxTextureFrame;
 
 typedef struct PfxEmitterFlags {
+#ifdef VERSION_GQNE5D
     unsigned char cycle_paused : 1;
     unsigned char emission_enabled : 1;
     unsigned char flag_0x20 : 1;
     unsigned char constant_rate : 1;
     unsigned char flags_0x0F : 4;
+#endif
+#ifdef VERSION_SLUS_208_81
+    int cycle_paused;
+#endif
 } PfxEmitterFlags;
 
 typedef union PfxSpawnArguments {
@@ -137,7 +145,12 @@ typedef struct PfxEmitterInstruction {
     int field_description;
     int storage_type;
     int field_offset;
+#ifdef VERSION_GQNE5D
     char pad10[0x24];
+#endif
+#ifdef VERSION_SLUS_208_81
+    char pad10[0x20];
+#endif
     union {
         PfxSpawnArguments spawn;
         union {
@@ -160,7 +173,9 @@ typedef struct PfxVmEmitter {
     float age;
     float lifetime;
     PfxEmitterFlags flags;
+#ifdef VERSION_GQNE5D
     char pad01D[3];
+#endif
     float cycle_length;
     float cycle_length_variation;
     int birth_limit;
@@ -170,8 +185,19 @@ typedef struct PfxVmEmitter {
     int birth_count;
     int cycle_index;
     int field_40;
-    PfxEmitterInstruction instructions[8];
+#ifdef VERSION_SLUS_208_81
+    char pad048[8];
     int instruction_count;
+    int emission_enabled;
+#endif
+    PfxEmitterInstruction instructions[8];
+#ifdef VERSION_GQNE5D
+    int instruction_count;
+#endif
+#ifdef VERSION_SLUS_208_81
+    int flag_0x20;
+    char pad364[0xC];
+#endif
     union {
         void* user_data;
         void* transform;
@@ -193,21 +219,20 @@ struct PfxVm {
     union {
         PfxMatrix matrix;
         struct {
-            PfxVec3 basis0;
+            Vec basis0;
             char pad00C[4];
-            PfxVec3 basis1;
+            Vec basis1;
             char pad01C[0x24];
         };
     };
     struct {
-        unsigned char disabled : 1;
-        unsigned char cull_enabled : 1;
-        unsigned char visible : 1;
-        unsigned char bit4 : 1;
-        unsigned char frame_end_pending : 1;
-        unsigned char low_bits : 3;
+        unsigned int disabled : 1;
+        unsigned int cull_enabled : 1;
+        unsigned int visible : 1;
+        unsigned int bit4 : 1;
+        unsigned int frame_end_pending : 1;
+        unsigned int low_bits : 3;
     } frame_flag_bits;
-    char pad041[3];
     union {
         void* runtime_buffer_a;
         PfxRuntimeBuffer* typed_runtime_buffer_a;
@@ -231,28 +256,32 @@ struct PfxVm {
         void* name_obj;
     };
     char pad14C[4];
-    unsigned char flag150_80 : 1;
-    unsigned char flag150_40 : 1;
-    unsigned char flag150_20 : 1;
-    unsigned char flag150_10 : 1;
-    unsigned char flag150_08 : 1;
-    unsigned char flag150_04 : 1;
-    unsigned char flag150_02 : 1;
-    unsigned char flag150_01 : 1;
-    unsigned char flag151_80 : 1;
-    unsigned char flag151_40 : 1;
-    unsigned char flag151_20 : 1;
-    unsigned char flag151_10 : 1;
-    unsigned char : 2;
-    unsigned char flag151_02 : 1;
-    unsigned char : 1;
-    char pad152[2];
-    float light_attenuation[3];
+#ifdef VERSION_SLUS_208_81
+    char pad150[4];
+#endif
+    unsigned int flag150_80 : 1;
+    unsigned int flag150_40 : 1;
+    unsigned int flag150_20 : 1;
+    unsigned int flag150_10 : 1;
+    unsigned int flag150_08 : 1;
+    unsigned int flag150_04 : 1;
+    unsigned int flag150_02 : 1;
+    unsigned int flag150_01 : 1;
+    unsigned int flag151_80 : 1;
+    unsigned int flag151_40 : 1;
+    unsigned int flag151_20 : 1;
+    unsigned int flag151_10 : 1;
+    unsigned int : 2;
+    unsigned int flag151_02 : 1;
+    unsigned int : 1;
+    float light_attenuation[3] PFX_VECTOR_ALIGN;
     PfxColor light_color;
     PfxVec3 light_position;
     float z_bias;
     struct RwTexture* render_texture;
+#ifdef VERSION_GQNE5D
     struct RwTexture* alpha_texture;
+#endif
     int render_blend_mode;
     short texture_frame_count;
     short texture_mode;
@@ -267,6 +296,9 @@ struct PfxVm {
     PfxColor color1B4;
     float billboard_size;
     float cull_radius;
+#ifdef VERSION_SLUS_208_81
+    char pad1F8[8];
+#endif
     int emitter_count;
     PfxVmEmitter* emitters;
     PfxEmitterTransfer* emitter_transfers;
@@ -294,6 +326,9 @@ struct PfxVm {
     PfxVec3 field_0x1FC;
     float field_0x208;
     void* tables[2];
+#ifdef VERSION_SLUS_208_81
+    char pad26C[4];
+#endif
     void (*transform_callback)(void);
     PfxSpawnCallback spawn_callback;
     char* name;
@@ -307,13 +342,25 @@ struct PfxVm {
     int total_birth_count;
 };
 
+RETAIL_LAYOUT_CHECK(PfxEmitterTransferSizeCheck,
+    (sizeof(PfxEmitterTransfer) == 0x10));
+#ifdef VERSION_GQNE5D
 RETAIL_LAYOUT_CHECK(PfxEmitterInstructionSizeCheck,
     (sizeof(PfxEmitterInstruction) == 0x54));
 RETAIL_LAYOUT_CHECK(PfxSpawnArgumentsSizeCheck,
     (sizeof(PfxSpawnArguments) == 0x20));
-RETAIL_LAYOUT_CHECK(PfxEmitterTransferSizeCheck,
-    (sizeof(PfxEmitterTransfer) == 0x10));
 RETAIL_LAYOUT_CHECK(PfxVmEmitterSizeCheck, (sizeof(PfxVmEmitter) == 0x2EC));
 RETAIL_LAYOUT_CHECK(PfxVmSizeCheck, (sizeof(PfxVm) == 0x240));
+#endif
+#ifdef VERSION_SLUS_208_81
+RETAIL_LAYOUT_CHECK(PfxEmitterInstructionSizeCheck,
+    (sizeof(PfxEmitterInstruction) == 0x60));
+RETAIL_LAYOUT_CHECK(PfxVmEmitterSizeCheck, (sizeof(PfxVmEmitter) == 0x380));
+RETAIL_LAYOUT_CHECK(PfxVmSizeCheck, (sizeof(PfxVm) == 0x2A0));
+RETAIL_LAYOUT_CHECK(PfxParametricParticleSizeCheck,
+    (sizeof(PfxParametricParticle) == 0x30));
+RETAIL_LAYOUT_CHECK(PfxParametricStateSizeCheck,
+    (sizeof(PfxParametricState) == 0x660));
+#endif
 
 #endif

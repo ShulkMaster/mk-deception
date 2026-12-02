@@ -26,10 +26,10 @@ jdn.o:
 	.text       start:0x0025BBB0 end:0x0025CFC8
 
 ncs.o:
-	.text       start:0x0025D5C0 end:0x00264ED0
+	.text       start:0x0025D5C0 end:0x00264ED4
 
 acb.o:
-	.text       start:0x00264EE0 end:0x00265800
+	.text       start:0x00264EE0 end:0x00265938
 
 fatality.o:
 	.text       start:0x00267200 end:0x0026E7B8

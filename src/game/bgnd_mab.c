@@ -22,6 +22,50 @@
 #include "game/bgnd.h"
 #include "runtime/anim_pdata.h"
 
+#ifdef VERSION_GQNE5D
+#define MAB_PROC_PRIORITY 0x1F
+#define MAB_SND_ROCK_BOUNCE_1 0x12C
+#define MAB_SND_ROCK_BOUNCE_2 0x12D
+#define MAB_SND_ROCK_BOUNCE_3 0x12E
+#define MAB_SND_ROCK_BOUNCE_4 0x12F
+#define MAB_SND_FISH_SPLASH_1 0x14D
+#define MAB_SND_FISH_SPLASH_2 0x14E
+#define MAB_SND_FISH_ATTACK 0x154
+#define MAB_SND_YY_GOOD_TUNE_1 0x1BEC
+#define MAB_SND_YY_GOOD_TUNE_2 0x1BED
+#define MAB_SND_YY_GOOD_TUNE_3 0x1BEE
+#define MAB_SND_YY_GOOD_TUNE_4 0x1BEF
+#define MAB_SND_YY_GOOD_FINISH 0x1BF0
+#define MAB_SND_YY_GOOD_STOP 0x1BF1
+#define MAB_SND_YY_EVIL_TUNE_1 0x1BF3
+#define MAB_SND_YY_EVIL_TUNE_2 0x1BF4
+#define MAB_SND_YY_EVIL_TUNE_3 0x1BF5
+#define MAB_SND_YY_EVIL_FINISH 0x1BF6
+#define MAB_SND_YY_EVIL_STOP 0x1BF7
+#endif
+
+#ifdef VERSION_SLUS_208_81
+#define MAB_PROC_PRIORITY 0x1E
+#define MAB_SND_ROCK_BOUNCE_1 0x143
+#define MAB_SND_ROCK_BOUNCE_2 0x144
+#define MAB_SND_ROCK_BOUNCE_3 0x145
+#define MAB_SND_ROCK_BOUNCE_4 0x146
+#define MAB_SND_FISH_SPLASH_1 0x164
+#define MAB_SND_FISH_SPLASH_2 0x165
+#define MAB_SND_FISH_ATTACK 0x16B
+#define MAB_SND_YY_GOOD_TUNE_1 0x1B5E
+#define MAB_SND_YY_GOOD_TUNE_2 0x1B5F
+#define MAB_SND_YY_GOOD_TUNE_3 0x1B60
+#define MAB_SND_YY_GOOD_TUNE_4 0x1B61
+#define MAB_SND_YY_GOOD_FINISH 0x1B62
+#define MAB_SND_YY_GOOD_STOP 0x1B63
+#define MAB_SND_YY_EVIL_TUNE_1 0x1B65
+#define MAB_SND_YY_EVIL_TUNE_2 0x1B66
+#define MAB_SND_YY_EVIL_TUNE_3 0x1B67
+#define MAB_SND_YY_EVIL_FINISH 0x1B68
+#define MAB_SND_YY_EVIL_STOP 0x1B69
+#endif
+
 struct MiscBgndData {
     int collision_object_id;
     int collision_object_id2;
@@ -107,6 +151,15 @@ struct CameraBouncePdata {
     float direction_scale;
 };
 
+struct CameraBounceConfig {
+    MkObj* object;
+    unsigned int object_instance;
+    float saved_gravity;
+    float trigger_distance;
+    float velocity_scale;
+    float direction_scale;
+};
+
 struct SkyTempleExplodeMonitorPdata {
     MkHdr hdr;
     PlyrInfo* player;
@@ -182,6 +235,7 @@ static float p_fish_attack_sounds(void);
 static float p_fish_attack(void);
 static float p_fish_attack_bloodsplat(void);
 static float p_cam_bounce_monitor(void);
+void bounce_obj_off_camera(struct CameraBounceConfig* config);
 static float p_fish_attack_scream_sounds(void);
 static float p_skytemple_bodysplat(void);
 void init_plyr_severed_limb_list(PlyrInfo* player);
@@ -222,8 +276,13 @@ static struct MabSkinnedLightDef skinned_obj_light_def = {
 
 int fish_bones[2] = {1, 0};
 
-int evil_tune_tbl[3] = {0x1BF3, 0x1BF4, 0x1BF5};
-int good_tune_tbl[4] = {0x1BEC, 0x1BED, 0x1BEE, 0x1BEF};
+int evil_tune_tbl[3] = {
+    MAB_SND_YY_EVIL_TUNE_1, MAB_SND_YY_EVIL_TUNE_2, MAB_SND_YY_EVIL_TUNE_3,
+};
+int good_tune_tbl[4] = {
+    MAB_SND_YY_GOOD_TUNE_1, MAB_SND_YY_GOOD_TUNE_2,
+    MAB_SND_YY_GOOD_TUNE_3, MAB_SND_YY_GOOD_TUNE_4,
+};
 
 void init_misc_bgnd_data(void) {
     misc_bgnd_data.collision_object_id = 0;
@@ -248,7 +307,7 @@ void misc_data_set_col_obj_id2(int object_id) {
 }
 
 void misc_data_set_test_u32(unsigned int value) {
-    char message[112];
+    char message[120];
 
     misc_bgnd_data.test_value = value;
     sprintf(message, "Test u32 value is: %d", value);
@@ -256,7 +315,7 @@ void misc_data_set_test_u32(unsigned int value) {
 }
 
 void misc_data_set_test_float(float value) {
-    char message[112];
+    char message[120];
 
     misc_bgnd_data.test_float = value;
     sprintf(message, "Test float value is: %f", value);
@@ -288,7 +347,6 @@ void skytemple_player_explode(
     MkObj* limb;
     struct SkyTempleExplodeMonitorPdata* monitor_pdata;
     ScreenObj* splat_effect;
-    float saved_gravity;
     float limb_y;
     float saved_facial_damage;
 
@@ -338,16 +396,9 @@ void skytemple_player_explode(
         limb->gravity = -0.003f;
 
         if (limb_index == 0) {
-            struct CameraBouncePdata* bounce_pdata;
-            MkObj* camera;
-            MkObj* bounce_object;
+            struct CameraBounceConfig bounce;
             Vec gusher_position;
             Vec gusher_direction;
-            float camera_delta_y;
-            float camera_delta_z;
-            float camera_delta_x;
-            float direction_scale = 0.025f;
-            unsigned int limb_instance;
             MkHdr* gusher;
 
             mkobj_zero_bone_rots(limb);
@@ -356,34 +407,13 @@ void skytemple_player_explode(
             limb->ang.x = 3.1415927f;
             limb->ang.y = 3.1415927f;
             limb->ang.z = 0.0f;
-            saved_gravity = limb->gravity;
-
-            limb_instance = limb->hdr.instance;
-            bounce_object = MK_HDR_LIVE(limb, limb_instance);
-
-            camera = camera_obj;
-            if (camera != 0 && bounce_object != 0) {
-                camera_delta_y = camera->pos.value.y - bounce_object->pos.value.y;
-                camera_delta_z = camera->pos.value.z - bounce_object->pos.value.z;
-                camera_delta_x = camera->pos.value.x - bounce_object->pos.value.x;
-                bounce_object->pos_vel.x = camera_delta_x * direction_scale;
-                bounce_object->pos_vel.y = camera_delta_y * direction_scale;
-                bounce_object->pos_vel.z = camera_delta_z * direction_scale;
-                if (_create_mkproc_generic_tinystack(
-                        0x2092, 0x1F, p_cam_bounce_monitor,
-                        sizeof(struct CameraBouncePdata),
-                        (MkHdr**)&bounce_pdata) != 0) {
-                    bounce_pdata->object = bounce_object;
-                    bounce_pdata->object_instance =
-                        bounce_object->hdr.instance;
-                    bounce_pdata->trigger_distance = 0.59f;
-                    bounce_pdata->saved_gravity = saved_gravity;
-                    bounce_pdata->direction_scale = 0.025f;
-                    bounce_pdata->velocity_scale = 0.95f;
-                    bounce_pdata->saved_gravity = bounce_object->gravity;
-                    bounce_object->gravity = 0.0f;
-                }
-            }
+            bounce.trigger_distance = 0.59f;
+            bounce.saved_gravity = limb->gravity;
+            bounce.direction_scale = 0.025f;
+            bounce.velocity_scale = 0.95f;
+            bounce.object = limb;
+            bounce.object_instance = limb->hdr.instance;
+            bounce_obj_off_camera(&bounce);
 
             gusher_position.x = 0.0f;
             gusher_position.y = 0.0f;
@@ -422,7 +452,7 @@ void skytemple_player_explode(
     }
 
     if (_create_mkproc_generic_tinystack(
-            0x208E, 0x1F, p_xpd_obj_monitor,
+            0x208E, MAB_PROC_PRIORITY, p_xpd_obj_monitor,
             sizeof(struct SkyTempleExplodeMonitorPdata),
             (MkHdr**)&monitor_pdata) == 0) {
         return;
@@ -484,6 +514,39 @@ void skytemple_player_explode(
     player->slot.pdata->facial_damage = saved_facial_damage;
 }
 
+void bounce_obj_off_camera(struct CameraBounceConfig* config) {
+    struct CameraBouncePdata* bounce_pdata;
+    MkObj* camera;
+    MkObj* object;
+    float camera_delta_y;
+    float camera_delta_z;
+    float camera_delta_x;
+
+    object = MK_HDR_LIVE(config->object, config->object_instance);
+    camera = camera_obj;
+    if (camera != 0 && object != 0) {
+        camera_delta_y = camera->pos.value.y - object->pos.value.y;
+        camera_delta_z = camera->pos.value.z - object->pos.value.z;
+        camera_delta_x = camera->pos.value.x - object->pos.value.x;
+        object->pos_vel.x = camera_delta_x * config->direction_scale;
+        object->pos_vel.y = camera_delta_y * config->direction_scale;
+        object->pos_vel.z = camera_delta_z * config->direction_scale;
+        if (_create_mkproc_generic_tinystack(
+                0x2092, MAB_PROC_PRIORITY, p_cam_bounce_monitor,
+                sizeof(struct CameraBouncePdata),
+                (MkHdr**)&bounce_pdata) != 0) {
+            bounce_pdata->object = object;
+            bounce_pdata->object_instance = object->hdr.instance;
+            bounce_pdata->trigger_distance = config->trigger_distance;
+            bounce_pdata->saved_gravity = config->saved_gravity;
+            bounce_pdata->direction_scale = config->direction_scale;
+            bounce_pdata->velocity_scale = config->velocity_scale;
+            bounce_pdata->saved_gravity = object->gravity;
+            object->gravity = 0.0f;
+        }
+    }
+}
+
 static float p_cam_bounce_monitor(void) {
     struct CameraBouncePdata* pdata;
     MkObj* object;
@@ -520,7 +583,7 @@ static float p_cam_bounce_monitor(void) {
     saved_angular_velocity = object->ang_vel;
     zero_v3(&object->pos_vel);
     zero_v3(&object->ang_vel);
-    snd_req(0x12F);
+    snd_req(MAB_SND_ROCK_BOUNCE_4);
     _mkproc_sleep_ticks = 4.0f;
     aproc->vtbl->sleep();
     object->pos_vel = saved_velocity;
@@ -554,7 +617,9 @@ static float p_skytemple_bodysplat(void) {
         object->pos.value.z = pdata->position.z;
         object->flags.scale_active = 1;
         object->scale.x = 1.0f;
+#ifdef VERSION_GQNE5D
         object->scale.y = 1.0f;
+#endif
         object->scale.z = 1.0f;
         splat.instance = object->hdr.instance;
     }
@@ -575,6 +640,7 @@ static float p_skytemple_bodysplat(void) {
 
 static float p_xpd_obj_monitor(void) {
     Vec ground_normal = {0.0f, 1.0f, 0.0f};
+    int limb;
     int frame;
     int sound_delay;
     struct SkyTempleExplodeMonitorPdata* pdata;
@@ -584,8 +650,6 @@ static float p_xpd_obj_monitor(void) {
     sound_delay = 0;
 
     do {
-        int limb;
-
         for (limb = 0; limb < 15; limb++) {
             MkObj* object;
 
@@ -630,13 +694,13 @@ static float p_xpd_obj_monitor(void) {
                 sound_delay = randu0(30) & 0xFFFF;
                 sound = (unsigned short)randu0(4);
                 if (sound == 0) {
-                    snd_req(0x12C);
+                    snd_req(MAB_SND_ROCK_BOUNCE_1);
                 } else if (sound == 1) {
-                    snd_req(0x12D);
+                    snd_req(MAB_SND_ROCK_BOUNCE_2);
                 } else if (sound == 2) {
-                    snd_req(0x12E);
+                    snd_req(MAB_SND_ROCK_BOUNCE_3);
                 } else {
-                    snd_req(0x12F);
+                    snd_req(MAB_SND_ROCK_BOUNCE_4);
                 }
             }
         }
@@ -691,7 +755,7 @@ void do_yinyang_statue_explosion(MkHdr* statue) {
     config.callback = p_statue_xpd_callback;
 
     if (_create_mkproc_generic_nostack(
-            0x2095, 0x1F, p_monitor_objs_sobjs,
+            0x2095, MAB_PROC_PRIORITY, p_monitor_objs_sobjs,
             sizeof(struct ObjectMonitorPdata), (MkHdr**)&pdata) != 0) {
         pdata->velocity_scale = config.velocity_scale;
         pdata->target = config.target;
@@ -934,7 +998,7 @@ void player_body_explode(
     struct PlayerBodyExplodePdata* pdata;
 
     if (_create_mkproc_generic_nostack(
-            0x2097, 0x1F, p_player_body_explode,
+            0x2097, MAB_PROC_PRIORITY, p_player_body_explode,
             sizeof(struct PlayerBodyExplodePdata), (MkHdr**)&pdata) != 0) {
         pdata->player = player;
         pdata->direction.x = direction->x;
@@ -1019,7 +1083,7 @@ void start_fish_attack(MkObj* target, int attack_kind, int target_kind) {
 
     for (fish_index = 0; fish_index < 13; fish_index++) {
         if (_create_mkproc_generic_nostack(
-                0x209A, 0x1F, p_fish_attack,
+                0x209A, MAB_PROC_PRIORITY, p_fish_attack,
                 sizeof(struct FishAttackPdata),
                 (MkHdr**)&fish_pdata) != 0) {
             fish_pdata->use_good_fish = target_kind;
@@ -1032,7 +1096,7 @@ void start_fish_attack(MkObj* target, int attack_kind, int target_kind) {
     }
 
     blood_proc = proc_create(p_fish_attack_bloodsplat, 0x209C);
-    snd_req(0x154);
+    snd_req(MAB_SND_FISH_ATTACK);
     if (blood_proc != 0) {
         ((struct MabGenericPositionPdata*)mab_generic_pdata)->position.x =
             target->pos.value.x;
@@ -1042,7 +1106,7 @@ void start_fish_attack(MkObj* target, int attack_kind, int target_kind) {
     }
 
     if (_create_mkproc_generic_tinystack(
-            0x209A, 0x1F, p_fish_attack_sounds, 0x28,
+            0x209A, MAB_PROC_PRIORITY, p_fish_attack_sounds, 0x28,
             (MkHdr**)&scream_pdata) != 0) {
         if (target == g_game_info.plyr0.slot.mirror_a) {
             scream_pdata->player_index = 0;
@@ -1058,7 +1122,7 @@ static float p_fish_attack_sounds(void) {
 
     scream_pdata = (struct FishScreamPdata*)apdata;
     if (_create_mkproc_generic_tinystack(
-            0x209A, 0x1F, p_fish_attack_scream_sounds, 0x28,
+            0x209A, MAB_PROC_PRIORITY, p_fish_attack_scream_sounds, 0x28,
             (MkHdr**)&scream_pdata) != 0) {
         if (plyr_obj == g_game_info.plyr0.slot.mirror_a) {
             scream_pdata->player_index = 0;
@@ -1067,7 +1131,7 @@ static float p_fish_attack_sounds(void) {
         }
     }
 
-    snd_req(0x14E);
+    snd_req(MAB_SND_FISH_SPLASH_2);
     _mkproc_sleep_ticks = 15.0f;
     aproc->vtbl->sleep();
 
@@ -1078,9 +1142,9 @@ static float p_fish_attack_sounds(void) {
         delay = (unsigned short)randu0(10) + 15;
         elapsed_ticks += delay;
         if ((unsigned short)randu0(2) == 0) {
-            snd_req(0x14D);
+            snd_req(MAB_SND_FISH_SPLASH_1);
         } else {
-            snd_req(0x14E);
+            snd_req(MAB_SND_FISH_SPLASH_2);
         }
         _mkproc_sleep_ticks = delay;
         aproc->vtbl->sleep();
@@ -1443,11 +1507,11 @@ int get_offset_of_closest_fence_section(
         if (apply_offset != 0) {
             fence_position.x = sections[section_index].x;
             if (sections[section_index].offset_x != 0.0f) {
-                fence_position.x = 1.2f + sections[section_index].x;
+                fence_position.x = 1.2f + fence_position.x;
             }
             fence_position.z = sections[section_index].z;
             if (sections[section_index].offset_z != 0.0f) {
-                fence_position.z = 1.2f + sections[section_index].z;
+                fence_position.z = 1.2f + fence_position.z;
             }
         }
 
@@ -1464,12 +1528,11 @@ int get_offset_of_closest_fence_section(
 }
 
 MkObj* cut_player_in_half(MkObj* player_object) {
-    PlyrInfo* player = &g_game_info.plyr1;
+    PlyrInfo* player;
     MkObj* severed;
 
-    if (player_object == g_game_info.plyr0.slot.mirror_a) {
-        player = &g_game_info.plyr0;
-    }
+    player = player_object == g_game_info.plyr0.slot.mirror_a
+        ? &g_game_info.plyr0 : &g_game_info.plyr1;
 
     severed = obj_sever_limb(
         player_object, 0xE,
@@ -1532,9 +1595,9 @@ void yinyang_stop_music(void) {
     }
 
     if (yy_evil_time_active != 0) {
-        snd_req(0x1BF7);
+        snd_req(MAB_SND_YY_EVIL_STOP);
     } else {
-        snd_req(0x1BF1);
+        snd_req(MAB_SND_YY_GOOD_STOP);
     }
 }
 
@@ -1545,14 +1608,14 @@ void yinyang_finish_music(void) {
     }
 
     if (yy_evil_time_active != 0) {
-        snd_req(0x1BF7);
+        snd_req(MAB_SND_YY_EVIL_STOP);
     } else {
-        snd_req(0x1BF1);
+        snd_req(MAB_SND_YY_GOOD_STOP);
     }
     if (yy_evil_time_active != 0) {
-        yinyang_current_music = snd_req(0x1BF6);
+        yinyang_current_music = snd_req(MAB_SND_YY_EVIL_FINISH);
     } else {
-        yinyang_current_music = snd_req(0x1BF0);
+        yinyang_current_music = snd_req(MAB_SND_YY_GOOD_FINISH);
     }
 }
 

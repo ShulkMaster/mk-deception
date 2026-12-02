@@ -14,10 +14,9 @@ typedef struct PebbleRenderData {
 typedef union PebbleFlags {
     unsigned int word;
     struct {
-        signed char visible : 1;
-        unsigned char partly_visible : 1;
-        unsigned char pad_high : 6;
-        unsigned char pad[3];
+        int visible : 1;
+        unsigned int partly_visible : 1;
+        unsigned int pad_high : 6;
     } bits;
 } PebbleFlags;
 

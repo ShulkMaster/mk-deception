@@ -17,7 +17,15 @@
 #define STR_PAUSE_POPUP "pause_menu/pause_generic_popup"
 
 #define GAME_STATE_MCARD_HAULT 0x1A
+
+#ifdef VERSION_GQNE5D
 #define MCARD_MSG_ROUTINE_MAX 0x2E
+#endif
+
+#ifdef VERSION_SLUS_208_81
+#define MCARD_MSG_ROUTINE_MAX 0x3A
+#endif
+
 #define POPUP_TYPE_DEFAULT 2
 #define POPUP_TYPE_COUNT 0xD
 
@@ -42,10 +50,10 @@ int get_p2_pad(void) {
 }
 
 int get_p1_pad(void) {
-    if (memcard_online_save_port != -1) {
-        return memcard_online_save_port;
+    if (memcard_online_save_port == -1) {
+        return g_game_info.plyr0.pad_index;
     }
-    return g_game_info.plyr0.pad_index;
+    return memcard_online_save_port;
 }
 
 void set_memcard_popup_message_type(int type) {
@@ -58,25 +66,25 @@ void set_memcard_popup_message_type(int type) {
 void set_memcard_popup_message_options_text(const char* text) {
     if ((int)strlen(text) >= 0x80) {
         set_popup_options_text(STR_UNINITIALIZED);
-    } else {
-        set_popup_options_text(text);
+        return;
     }
+    set_popup_options_text(text);
 }
 
 void set_memcard_popup_message_body_text(const char* text) {
     if (strlen(text) >= 0x200) {
         set_popup_message_text(STR_UNINITIALIZED);
-    } else {
-        set_popup_message_text(text);
+        return;
     }
+    set_popup_message_text(text);
 }
 
 void set_memcard_popup_message_title_text(const char* text) {
     if (strlen(text) >= 0x100) {
         set_popup_title_text(STR_UNINITIALIZED);
-    } else {
-        set_popup_title_text(text);
+        return;
     }
+    set_popup_title_text(text);
 }
 
 void fire_up_memcard_mesage_screen(void) {

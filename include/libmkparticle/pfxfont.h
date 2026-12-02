@@ -71,7 +71,9 @@ typedef struct PfxFontInstance {
     /* +0x18 -- word or per-channel RGBA (pfxfont tags / ScreenText). */
     union {
         unsigned int color;
+#ifdef VERSION_GQNE5D
         PfxColor native_color;
+#endif
         unsigned char rgba[4];
     };
     int char_count;               /* +0x1C */

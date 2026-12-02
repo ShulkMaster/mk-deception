@@ -17,6 +17,14 @@
 #include "runtime/utils.h"
 #include "runtime/cstring.h"
 
+#ifdef VERSION_GQNE5D
+#define GLASS_ART_BASE 0x013D0000
+#endif
+
+#ifdef VERSION_SLUS_208_81
+#define GLASS_ART_BASE 0x00FF0000
+#endif
+
 static float pfx_glass_break_run(void);
 static void mkpfx_spawnupdate_glass_break(void* vm);
 
@@ -88,7 +96,7 @@ MkPfx* start_pfx_glass_shards(
 
         set_pfx_texture(
             (PfxVm*)glass->matrix, 0x2001E, art_id);
-        if ((unsigned int)(art_id - 0x013D0000) == 8) {
+        if (art_id == GLASS_ART_BASE + 8) {
             for (index = 0; index <= sizeof(glass_fragment_alphas) / sizeof(glass_fragment_alphas[0]) - 1; index++) {
                 pfx_native_set_rgba(&glass_fragment_alphas[index], 90.0f, 130.0f,
                     90.0f, 255.0f - 255.0f * (float)index / 181.0f);
@@ -97,7 +105,7 @@ MkPfx* start_pfx_glass_shards(
             glass->field_29C *= 1.35f;
             pfx_texture_animate((PfxVm*)glass->matrix,
                                 0x80, 0x20, 0x20, 0x10, 3.0f);
-        } else if ((unsigned int)(art_id - 0x013D0000) == 9) {
+        } else if (art_id == GLASS_ART_BASE + 9) {
             pfx_texture_animate((PfxVm*)glass->matrix,
                                 0x80, 0x20, 0x20, 0x10, 5.0f);
         } else {

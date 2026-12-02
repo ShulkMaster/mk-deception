@@ -36,6 +36,28 @@
 #include "game/game.h"
 #include "game/konquest_missions.h"
 
+#ifdef VERSION_GQNE5D
+#define NCS_PROC_PRIORITY 0x1F
+#define NCS_SPEAR_PRIORITY 0x2D
+#define NCS_FADE_PRIORITY 0x2E
+#define NCS_GORE2_UPDATE_PID 0x603F
+#define NCS_PRISON_GRAB_PID 0x603D
+#define NCS_SND_SPEAR_THROW 0x2CC
+#define NCS_SND_SPEAR_HIT 0x30B
+#define NCS_SND_SPEAR_PULL 0x30C
+#endif
+
+#ifdef VERSION_SLUS_208_81
+#define NCS_PROC_PRIORITY 0x1E
+#define NCS_SPEAR_PRIORITY 0x2C
+#define NCS_FADE_PRIORITY 0x2D
+#define NCS_GORE2_UPDATE_PID 0x603A
+#define NCS_PRISON_GRAB_PID 0x6038
+#define NCS_SND_SPEAR_THROW 0x2C7
+#define NCS_SND_SPEAR_HIT 0x2E2
+#define NCS_SND_SPEAR_PULL 0x2E3
+#endif
+
 extern LightDef* pbl_gore2_lights[3];
 extern int blood_type_list[12];
 
@@ -96,11 +118,11 @@ struct NcsLimbSet {
 };
 
 struct SpearProcFlagBits {
-    unsigned char bit7 : 1;
-    unsigned char no_hit_reaction : 1;
-    unsigned char getup : 1;
-    unsigned char victory : 1;
-    unsigned char pad_3_0 : 4;
+    unsigned int bit7 : 1;
+    unsigned int no_hit_reaction : 1;
+    unsigned int getup : 1;
+    unsigned int victory : 1;
+    unsigned int pad_3_0 : 4;
 };
 
 struct SpearProcPdata {
@@ -310,13 +332,12 @@ LightDef* pbl_gore2_lights[3] = {
 };
 
 struct Gore2FlagBits {
-    signed char settled : 1;
-    signed char has_rotation : 1;
-    signed char has_scale : 1;
-    signed char has_translation : 1;
-    signed char attached : 1;
-    signed char pad_high : 3;
-    unsigned char pad[3];
+    int settled : 1;
+    int has_rotation : 1;
+    int has_scale : 1;
+    int has_translation : 1;
+    int attached : 1;
+    int pad_high : 3;
 };
 
 union Gore2Flags {
@@ -435,7 +456,7 @@ unsigned int start_blood_particles(
 void limb_sever_destroy_existing_attach_proc(PlyrInfo* player, int limb);
 
 static inline MkProc* ncs_create_attach_proc(
-    PlyrInfo* player, struct NcsLimbAttachPdata** pdata) {
+    PlyrInfo* player, int proc_id, struct NcsLimbAttachPdata** pdata) {
     struct NcsLimbSet* limbset;
     MkProc* process;
 
@@ -444,7 +465,7 @@ static inline MkProc* ncs_create_attach_proc(
         return 0;
     }
     process = _create_mkproc_generic_nostack(
-        0x6017, 0x1F, p_limb_sever_attach,
+        proc_id, NCS_PROC_PRIORITY, p_limb_sever_attach,
         sizeof(struct NcsLimbAttachPdata), (MkHdr**)pdata);
     if (process == 0) {
         return 0;
@@ -456,38 +477,6 @@ static inline MkProc* ncs_create_attach_proc(
     return process;
 }
 
-static inline struct NcsLimbAttachPdata* ncs_find_attach_pdata(
-    PlyrInfo* player, int limb) {
-    MkPtr** list;
-    MkPtr* link;
-    MkProc* process;
-    struct NcsLimbAttachPdata* pdata;
-
-    list = &player->slot.pdata->attach_proc_list;
-    if (list != 0) {
-        link = *list;
-        while (link != 0) {
-            process = (MkProc*)link->hdr;
-            if (link->instance != process->instance) {
-                link = discard_stale_mkptr_and_advance(link);
-            } else {
-                if (process != 0 &&
-                    (pdata = (struct NcsLimbAttachPdata*)pdata_of_proc(process)) != 0 &&
-                    pdata->limb == limb) {
-                    return pdata;
-                }
-                link = link->next;
-            }
-        }
-    }
-    process = ncs_create_attach_proc(player, &pdata);
-    if (process == 0) {
-        return 0;
-    }
-    mk_insert(&process->hdr, &player->slot.pdata->attach_proc_list);
-    return pdata;
-}
-
 static inline MkProc* limb_sever_create_update_proc(
     PlyrInfo* player, int proc_id, struct NcsLimbUpdatePdata** pdata) {
     MkProc* proc;
@@ -497,7 +486,7 @@ static inline MkProc* limb_sever_create_update_proc(
         return 0;
     }
     proc = _create_mkproc_generic_nostack(
-        proc_id, 0x1F, p_limb_sever_update,
+        proc_id, NCS_PROC_PRIORITY, p_limb_sever_update,
         sizeof(struct NcsLimbUpdatePdata), (MkHdr**)pdata);
     if (proc == 0) {
         return 0;
@@ -940,6 +929,52 @@ struct NcsLimbUpdatePdata* limb_sever_find_existing_update_proc(
 }
 
 #pragma auto_inline on
+struct NcsLimbAttachPdata* limb_sever_find_existing_attach_proc(
+    PlyrInfo* player, int limb, int proc_id) {
+    PlyrPdata* fighter;
+    MkProc* process;
+    MkPtr** list;
+    MkPtr* link;
+    struct NcsLimbAttachPdata* pdata;
+
+    fighter = player->slot.pdata;
+    process = MK_HDR_LIVE(
+        fighter->limb_update_proc, fighter->limb_update_proc_instance);
+    if (process != 0) {
+        struct NcsLimbUpdatePdata* update =
+            (struct NcsLimbUpdatePdata*)pdata_of_proc(process);
+
+        if (update != 0) {
+            update->severed_mask &= ~(1 << limb);
+        }
+    }
+    list = &player->slot.pdata->attach_proc_list;
+    if (list != 0) {
+        link = *list;
+        while (link != 0) {
+            process = (MkProc*)link->hdr;
+            if (link->instance != process->instance) {
+                link = discard_stale_mkptr_and_advance(link);
+            } else {
+                if (process != 0 &&
+                    (pdata = (struct NcsLimbAttachPdata*)pdata_of_proc(process)) != 0 &&
+                    pdata->limb == limb) {
+                    return pdata;
+                }
+                link = link->next;
+            }
+        }
+    }
+    process = ncs_create_attach_proc(player, proc_id, &pdata);
+    if (process == 0) {
+        return 0;
+    }
+    mk_insert(&process->hdr, &player->slot.pdata->attach_proc_list);
+    return pdata;
+}
+#pragma auto_inline reset
+
+#pragma auto_inline on
 void limb_sever_destroy_existing_attach_proc(
     PlyrInfo* player, int limb) {
     MkHdr* object;
@@ -1178,23 +1213,10 @@ void limb_sever_bone_attach(
     Vec* offset, Vec* rotation,
     PlyrInfo* owner_player, int limb, int target_bone,
     int include_children) {
-    PlyrPdata* fighter;
     struct NcsLimbAttachPdata* pdata;
-    MkProc* process;
     MkObj* severed;
 
-    fighter = owner_player->slot.pdata;
-    process = MK_HDR_LIVE(
-        fighter->limb_update_proc, fighter->limb_update_proc_instance);
-    if (process != 0) {
-        struct NcsLimbUpdatePdata* update =
-            (struct NcsLimbUpdatePdata*)pdata_of_proc(process);
-
-        if (update != 0) {
-            update->severed_mask &= ~(1 << limb);
-        }
-    }
-    pdata = ncs_find_attach_pdata(owner_player, limb);
+    pdata = limb_sever_find_existing_attach_proc(owner_player, limb, 0x6017);
     if (pdata == 0) {
         return;
     }
@@ -1402,7 +1424,7 @@ static void trigger_blood_glops(
 
     if (effect != 0 && (particle = pfx_from_emitter(effect)) != 0 &&
         _create_mkproc_generic_nostack(
-            0x601B, 0x1F, p_watch_obj_for_gnd_coll,
+            0x601B, NCS_PROC_PRIORITY, p_watch_obj_for_gnd_coll,
             sizeof(struct NcsGroundCollisionWatchPdata),
             (MkHdr**)&watcher) != 0) {
         zero_pdata_payload(
@@ -1413,8 +1435,6 @@ static void trigger_blood_glops(
             if (glop != 0) {
                 Vec bone_at;
                 Vec bone_right;
-                float speed;
-                float direction;
 
                 effect = fx_next_emitter(effect);
                 if (effect == 0) {
@@ -1452,13 +1472,9 @@ static void trigger_blood_glops(
                     }
                 }
                 mkobj_get_matrix_right(source, &bone_right);
-                speed = 0.02f + frand(0.03f);
-                direction = gxMathSin(angle);
-                glop->pos_vel.x = direction * speed;
+                glop->pos_vel.x = gxMathSin(angle) * (0.02f + frand(0.03f));
                 glop->pos_vel.y = frand(0.005f);
-                speed = 0.02f + frand(0.03f);
-                direction = gxMathCos(angle);
-                glop->pos_vel.z = direction * speed;
+                glop->pos_vel.z = gxMathCos(angle) * (0.02f + frand(0.03f));
                 glop->gravity = -0.002f;
                 update_mkobj(glop);
                 watcher->objects[index].object = glop;
@@ -1557,18 +1573,19 @@ void start_sweat_particles(
     for (type = 0; type < 3; type++) {
         unsigned int emitter;
 
-        if (((particle_mask >> type) & 1) != 0) {
-            emitter = fx_by_owner(
-                mkpfx_ncs_sweat_type_map_array[type],
-                1 << player->plyr_info->controller_slot);
-            emitter = fx_next_emitter(emitter);
-            if (emitter != 0) {
-                fx_resume_emit(emitter);
-                particle = pfx_from_emitter(emitter);
-                pfx_bind_emitter_num_to_obj_bone(
-                    particle, object, bone,
-                    emitter_id_from_handle(emitter));
-            }
+        if (((particle_mask >> type) & 1) == 0) {
+            continue;
+        }
+        emitter = fx_by_owner(
+            mkpfx_ncs_sweat_type_map_array[type],
+            1 << player->plyr_info->controller_slot);
+        emitter = fx_next_emitter(emitter);
+        if (emitter != 0) {
+            fx_resume_emit(emitter);
+            particle = pfx_from_emitter(emitter);
+            pfx_bind_emitter_num_to_obj_bone(
+                particle, object, bone,
+                emitter_id_from_handle(emitter));
         }
     }
     active_cmdscript = saved_script;
@@ -1696,7 +1713,7 @@ void start_gore2_update(void) {
 
     pdata = 0;
     if (_create_mkproc_generic_nostack(
-            0x603F, 0x1F, p_gore2_update,
+            NCS_GORE2_UPDATE_PID, NCS_PROC_PRIORITY, p_gore2_update,
             sizeof(struct Gore2UpdatePdata), (MkHdr**)&pdata) != 0) {
         zero_pdata_payload(sizeof(struct Gore2UpdatePdata), &pdata->hdr);
         load_light(pbl_gore2_lights[1], &gore2_light_list, 0);
@@ -2098,7 +2115,7 @@ void ncs_camera_wall_show_hide_alpha(
     }
     if (process == 0) {
         process = _create_mkproc_generic_nostack(
-            0x6008, 0x1F, p_camera_wall_show_hide_alpha,
+            0x6008, NCS_PROC_PRIORITY, p_camera_wall_show_hide_alpha,
             sizeof(struct NcsCameraWallPdata), &pdata);
         if (process == 0) {
             return;
@@ -2266,8 +2283,8 @@ struct PrisonGrabPdata* start_prison_grab_proc(
 
     pdata = 0;
     if (_create_mkproc_generic_nostack(
-            0x603D, 0x1F, p_prison_grab, sizeof(struct PrisonGrabPdata),
-            (MkHdr**)&pdata) != 0) {
+            NCS_PRISON_GRAB_PID, NCS_PROC_PRIORITY, p_prison_grab,
+            sizeof(struct PrisonGrabPdata), (MkHdr**)&pdata) != 0) {
         zero_pdata_payload(sizeof(struct PrisonGrabPdata), &pdata->hdr);
         pdata->object = object;
         pdata->object_instance = object->hdr.instance;
@@ -2299,13 +2316,13 @@ struct PrisonGrabPdata* start_prison_grab_proc(
 void stop_prison_grab_proc(void) {
     MkProc* proc;
 
-    proc = find_mkproc_pid(0x603D);
+    proc = find_mkproc_pid(NCS_PRISON_GRAB_PID);
     if (proc != 0 && g_game_info.bgnd_id == 2) {
         do {
             if (proc->instance != 0) {
                 proc->hdr.typed_vtbl->destroy(&proc->hdr);
             }
-            proc = find_mkproc_pid(0x603D);
+            proc = find_mkproc_pid(NCS_PRISON_GRAB_PID);
         } while (proc != 0);
         one_shot_script_func(g_game_info.cmdscript, 0x27, 0);
     }
@@ -2931,7 +2948,7 @@ static float p_sc_spear2(void) {
     case 1:
         if (pdata_sc_spear->owner->character_id == 0x19 ||
             pdata_sc_spear->owner->character_id == 0x1A) {
-            snd_req(0x30B);
+            snd_req(NCS_SND_SPEAR_HIT);
         } else {
             snd_req(0x2CD);
         }
@@ -2962,7 +2979,7 @@ static float p_sc_spear2(void) {
     case 3:
         if (pdata_sc_spear->owner->character_id == 0x19 ||
             pdata_sc_spear->owner->character_id == 0x1A) {
-            snd_req(0x30C);
+            snd_req(NCS_SND_SPEAR_PULL);
         } else {
             snd_req(0x2CE);
         }
@@ -3035,7 +3052,7 @@ static float p_sc_spear1(void) {
             p_sc_spear_kill, 0.0f);
         return 0.0f;
     }
-    mkproc_change_priority(effect_proc, 0x2D);
+    mkproc_change_priority(effect_proc, NCS_SPEAR_PRIORITY);
     pdata_sc_spear->effect = effect;
     pdata_sc_spear->effect_instance = effect->hdr.instance;
     pfx_bind_emitter_to_obj((MkPfx*)effect, sc_spear_obj, 0);
@@ -3066,7 +3083,7 @@ static float p_sc_spear1(void) {
     effect->active = 5;
     effect->field_290 = 1;
     effect->field_28 = -50.0f;
-    snd_req(0x2CC);
+    snd_req(NCS_SND_SPEAR_THROW);
 
     if (pdata_sc_spear->flag_bits.getup) {
         (aproc->vtbl)->jump_sleep(
@@ -3250,13 +3267,13 @@ static float p_mkpfx_fadingrun(void) {
     }
 
     quad->verts[0].a =
-        fading_screen.alpha;
+        (unsigned char)fading_screen.alpha;
     quad->verts[1].a =
-        fading_screen.alpha;
+        (unsigned char)fading_screen.alpha;
     quad->verts[2].a =
-        fading_screen.alpha;
+        (unsigned char)fading_screen.alpha;
     quad->verts[3].a =
-        fading_screen.alpha;
+        (unsigned char)fading_screen.alpha;
     return 1.0f;
 }
 
@@ -3288,7 +3305,7 @@ void start_mkpfx_FadeSnapShot(void) {
     fading_screen.fade_obj->x = 0;
     fading_screen.fade_obj->y = 0;
     if (_create_mkproc_generic_nostack(
-            0x6007, 0x2E, p_mkpfx_fadingrun, 0, 0) == 0) {
+            0x6007, NCS_FADE_PRIORITY, p_mkpfx_fadingrun, 0, 0) == 0) {
         DeleteCameraSnapShot();
     }
 }

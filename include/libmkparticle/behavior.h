@@ -3,6 +3,7 @@
 
 #include "dolphin/types.h"
 #include "libmkparticle/fields.h"
+#include "libmkparticle/pfxmath.h"
 #include "libmkparticle/range.h"
 
 typedef struct PfxVm PfxVm;
@@ -24,7 +25,7 @@ typedef union PfxUpdateArguments {
         float y;
         float z;
         float scale;
-    } vector;
+    } PFX_VECTOR_ALIGN vector;
     struct {
         void* table;
         PfxVmField index_field;
@@ -155,13 +156,22 @@ typedef struct PfxBehavior {
 RETAIL_LAYOUT_CHECK(PfxVmFieldSizeCheck, (sizeof(PfxVmField) == 0xC));
 RETAIL_LAYOUT_CHECK(PfxKillInstructionSizeCheck,
     (sizeof(PfxKillInstruction) == 0x20));
+RETAIL_LAYOUT_CHECK(PfxInitInstructionSizeCheck,
+    (sizeof(PfxInitInstruction) == 0x18));
+#ifdef VERSION_GQNE5D
 RETAIL_LAYOUT_CHECK(PfxUpdateInstructionSizeCheck,
     (sizeof(PfxUpdateInstruction) == 0x30));
 RETAIL_LAYOUT_CHECK(PfxUpdateArgumentsSizeCheck,
     (sizeof(PfxUpdateArguments) == 0x1C));
-RETAIL_LAYOUT_CHECK(PfxInitInstructionSizeCheck,
-    (sizeof(PfxInitInstruction) == 0x18));
 RETAIL_LAYOUT_CHECK(PfxBehaviorSizeCheck, (sizeof(PfxBehavior) == 0x388));
+#endif
+#ifdef VERSION_SLUS_208_81
+RETAIL_LAYOUT_CHECK(PfxUpdateInstructionSizeCheck,
+    (sizeof(PfxUpdateInstruction) == 0x40));
+RETAIL_LAYOUT_CHECK(PfxUpdateArgumentsSizeCheck,
+    (sizeof(PfxUpdateArguments) == 0x20));
+RETAIL_LAYOUT_CHECK(PfxBehaviorSizeCheck, (sizeof(PfxBehavior) == 0x460));
+#endif
 
 int pfx_num_behaviors(PfxVm* pfx);
 PfxBehavior* pfx_behavior(PfxVm* pfx, int index);

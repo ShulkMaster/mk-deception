@@ -26,10 +26,10 @@ typedef struct MkProcEntryVtable {
 } MkProcEntryVtable;
 
 typedef struct MkProcCreateFlagBits {
-    unsigned char has_pdata : 1;
-    unsigned char animation_pdata : 1;
-    unsigned char no_destroy : 1;
-    unsigned char pad : 5;
+    unsigned int has_pdata : 1;
+    unsigned int animation_pdata : 1;
+    unsigned int no_destroy : 1;
+    unsigned int pad : 29;
 } MkProcCreateFlagBits;
 
 typedef struct MkProcInitFlags {
@@ -152,14 +152,13 @@ struct MkProc {
             unsigned char flags_pad_bytes[3];
         };
         struct {
-            unsigned char one_shot : 1;
-            unsigned char defer_run : 1;
-            unsigned char no_destroy : 1;
-            unsigned char use_game_speed : 1;
-            unsigned char skip_if_paused : 1;
-            unsigned char game_info : 1;
-            unsigned char pad_low : 2;
-            unsigned char pad[3];
+            unsigned int one_shot : 1;
+            unsigned int defer_run : 1;
+            unsigned int no_destroy : 1;
+            unsigned int use_game_speed : 1;
+            unsigned int skip_if_paused : 1;
+            unsigned int game_info : 1;
+            unsigned int pad_low : 2;
         } flags_bits;
     };
     int priority;

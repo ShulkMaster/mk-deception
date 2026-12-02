@@ -43,6 +43,13 @@ typedef enum MwMemStrategy {
   MW_MEM_STRATEGY_FORCE_32BIT = 0x7FFFFFFF
 } MwMemStrategy;
 
+typedef enum MwMemSystemHeapId {
+  MW_MEM_SYSTEM_HEAP_MAIN = 0,
+  MW_MEM_SYSTEM_HEAP_OVERFLOW = 1,
+  MW_MEM_SYSTEM_HEAP_NEW_DEFAULT = 2,
+  MW_MEM_SYSTEM_HEAP_FORCE_32BIT = 0x7FFFFFFF
+} MwMemSystemHeapId;
+
 typedef enum mwMemFlags {
   MWMEM_DEFAULT = 0
 } mwMemFlags;

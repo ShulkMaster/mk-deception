@@ -60,12 +60,12 @@ typedef struct PfxClone {
 } PfxClone;
 
 struct MkPfxFlagBits {
-    unsigned char destroyed : 1;
-    unsigned char owns_bind : 1;
-    unsigned char flags_bit5 : 1;
-    unsigned char visible : 1;
-    unsigned char skip_translucent_sort : 1;
-    unsigned char flags_low : 3;
+    unsigned int destroyed : 1;
+    unsigned int owns_bind : 1;
+    unsigned int flags_bit5 : 1;
+    unsigned int visible : 1;
+    unsigned int skip_translucent_sort : 1;
+    unsigned int flags_low : 3;
 };
 
 struct MkPfxRenderFlagBits {
@@ -104,25 +104,45 @@ struct MkPfx {
     int field_A0;
     char padA4[0x0C];
     PfxTransform transforms[3];
+#ifdef VERSION_GQNE5D
     char pad188[0x1C];
+#endif
+#ifdef VERSION_SLUS_208_81
+    char pad188[0x38];
+#endif
     Vec camera_follow_position;
     char pad1B0[0x12];
     unsigned short emitter_enabled;
+#ifdef VERSION_GQNE5D
     char pad1C4[0x3C];
+#endif
+#ifdef VERSION_SLUS_208_81
+    char pad1C4[0x60];
+#endif
     int slot_count;
     PfxEmitter* emitter_scratch;
     char pad208[4];
     int behaviors_active;
     char pad210[4];
     int field_214;
+#ifdef VERSION_GQNE5D
     char pad218[0x3C];
+#endif
+#ifdef VERSION_SLUS_208_81
+    char pad218[0x58];
+#endif
     PfxTransformCb transform_cb;
     char pad258[4];
     char* name_dst;
     char pad260[4];
     PfxMetrics* metrics_handle;
     float scale;
+#ifdef VERSION_GQNE5D
     char pad26C[0x14];
+#endif
+#ifdef VERSION_SLUS_208_81
+    char pad26C[0x18];
+#endif
     MkObj* tracked_object;
     unsigned int tracked_object_instance;
     union {
@@ -154,7 +174,12 @@ RETAIL_LAYOUT_CHECK(PfxNameObjPrefixSizeCheck, sizeof(PfxNameObj) == 0x358);
 RETAIL_LAYOUT_CHECK(PfxSlotSizeCheck, sizeof(PfxSlot) == 0x0C);
 RETAIL_LAYOUT_CHECK(PfxCloneSizeCheck, sizeof(PfxClone) == 0x2C);
 #ifndef __cplusplus
+#ifdef VERSION_GQNE5D
 RETAIL_LAYOUT_CHECK(MkPfxSizeCheck, sizeof(MkPfx) == 0x2C0);
+#endif
+#ifdef VERSION_SLUS_208_81
+RETAIL_LAYOUT_CHECK(MkPfxSizeCheck, sizeof(MkPfx) == 0x320);
+#endif
 #endif
 
 void mkpfx_get_origin(MkPfx* pfx, float origin[3]);
