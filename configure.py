@@ -1226,7 +1226,7 @@ config.libs = [
                                  "-inline noauto,deferred"]),
             Object(Matching("GQNE5D"), "konquest_interior.o",
                    source="game/konquest_interior.c",
-                   extra_cflags=["-O4,s", "-use_lmw_stmw on", "-str reuse,pool,readonly", "-inline noauto,deferred"]),
+                   extra_cflags=["-O4,s", "-use_lmw_stmw on", "-str reuse,pool,readonly", "-inline auto,deferred,level=2"]),
             Object(Matching("GQNE5D"), "konquest_time.o",
                    source="game/konquest_time.c",
                    extra_cflags=["-O4,s", "-use_lmw_stmw on"]),
@@ -3335,6 +3335,9 @@ ps2_game_units = [
     ("pfxscript.o", "game/pfxscript.c", ["-inline noauto"]),
     ("konquest_missions.o", "game/konquest_missions.c", ["-str reuse,pool,readonly",
                                                          "-inline auto,deferred"]),
+    ("konquest_interior.o", "game/konquest_interior.c", ["-str reuse,pool,readonly",
+                                                         "-inline auto,deferred,level=3"]),
+    ("konquest_items.o", "game/konquest_items.c", ["-str reuse,pool,readonly"]),
     ("bgnd_mab.o", "game/bgnd_mab.c", ["-str reuse,pool,readonly", "-inline auto,deferred"]),
     ("nis.o", "game/nis.c", ["-O3,p"]),
 ]
