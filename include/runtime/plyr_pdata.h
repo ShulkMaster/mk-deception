@@ -52,14 +52,14 @@ typedef struct PlyrMirrorBoneMap {
 } PlyrMirrorBoneMap;
 
 typedef struct PlyrStateFlagBits {
-    unsigned char pad_bit7 : 1;
-    unsigned char frozen : 1;
-    unsigned char pad_bit5 : 1;
-    unsigned char dizzy : 1;
-    unsigned char bit3 : 1;
-    unsigned char pad_bit2 : 1;
-    unsigned char projectile_invulnerable : 1;
-    unsigned char projectile_request : 1;
+    unsigned int pad_bit7 : 1;
+    unsigned int frozen : 1;
+    unsigned int pad_bit5 : 1;
+    unsigned int dizzy : 1;
+    unsigned int bit3 : 1;
+    unsigned int pad_bit2 : 1;
+    unsigned int projectile_invulnerable : 1;
+    unsigned int projectile_request : 1;
 } PlyrStateFlagBits;
 
 typedef union PlyrStateFlags {
@@ -132,7 +132,18 @@ typedef struct PlyrProcLatch {
 #define PLYR_ANI_SUICIDE_CAMERA_SIDEKICK_PAL 40
 #define PLYR_ANI_FATALITY_CAMERA_NTSC 47
 #define PLYR_ANI_FATALITY_CAMERA_PAL 48
+
+#ifdef VERSION_GQNE5D
 #define PLYR_ANI_COUNT 49
+#define PLYR_DISABLED_MOVE_COUNT 4
+#define PLYR_PDATA_SIZE 0x74C
+#endif
+
+#ifdef VERSION_SLUS_208_81
+#define PLYR_ANI_COUNT 48
+#define PLYR_DISABLED_MOVE_COUNT 2
+#define PLYR_PDATA_SIZE 0x714
+#endif
 
 typedef struct PlyrPdata {
     void* vtbl;
@@ -202,7 +213,9 @@ typedef struct PlyrPdata {
     PlyrProcLatch field_7C;
     PlyrProcLatch field_84;
     PlyrProcLatch field_8C;
+#ifdef VERSION_GQNE5D
     PlyrProcLatch goro_hand_anim[4];
+#endif
     struct MkProc* transient_proc;
     unsigned int transient_proc_instance;
     unsigned int reserved_BC[8];
@@ -259,7 +272,7 @@ typedef struct PlyrPdata {
     int attack_disable_tick_p2;
     int dodge_sound_played;
     char pad208[4];
-    PlyrDisabledMove disabled_moves[4];
+    PlyrDisabledMove disabled_moves[PLYR_DISABLED_MOVE_COUNT];
     int special_move_disabled;
     int f_constrained;
     int field_234;
@@ -358,7 +371,12 @@ typedef struct PlyrPdata {
     char pad5F4[8];
     float saved_anim_low_frame;
     float saved_anim_high_frame;
+#ifdef VERSION_GQNE5D
     char pad604[0xC0];
+#endif
+#ifdef VERSION_SLUS_208_81
+    char pad604[0xBC];
+#endif
     float facial_damage;
     int attack_region;
     int attack_type;
@@ -400,7 +418,8 @@ typedef struct PlyrPdata {
     int taunts_performed;
 } PlyrPdata;
 
-#define PLYR_PDATA_SIZE 0x74C
+RETAIL_LAYOUT_CHECK(PlyrPdataSizeCheck, sizeof(PlyrPdata) == PLYR_PDATA_SIZE);
+
 #define PLYR_PDATA_POOL_COUNT 2
 
 extern PlyrPdata* plyr_pdata;

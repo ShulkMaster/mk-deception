@@ -42,6 +42,56 @@
 #include "game/plyr_globals.h"
 #include "game/ncs.h"
 
+#ifdef VERSION_GQNE5D
+#define FAT_PROC_PRIORITY 0x1F
+#define FAT_FACE_PRIORITY 0x1E
+#define FAT_RAIDEN_BOLT_PID 0x602B
+#define FAT_RAIDEN_SCROLL_PID 0x602C
+#define FAT_SONIC_WAVES_PID 0x6030
+#define FAT_ICEBLOCK_SCALAR_PID 0x6035
+#define FAT_ICEBLOCK_ALPHA_PID 0x6036
+#define FAT_ICE_CHUNK_PID 0x6037
+#define FAT_SND_BOUNCE_1 0xD94
+#define FAT_SND_BOUNCE_2 0xD95
+#define FAT_SND_BOUNCE_3 0xD96
+#define FAT_SND_BOUNCE_4 0xD97
+#define FAT_SND_BOUNCE_5 0xD9A
+#define FAT_SND_LOOP 0x1A9B
+#define FAT_SND_FINAL 0x1A9C
+#define FAT_SND_LOOP_ALT 0x1A9D
+#define FAT_SND_FINAL_ALT 0x1A9E
+#define FAT_SND_SONIC_WAVES 0x31B
+#define FAT_SND_SONIC_SCREAM 0x327
+#define FAT_SND_SONIC_LOOP 0x328
+#define FAT_SND_FREEZE 0x348
+#define FAT_SND_TINKLE 0x353
+#endif
+
+#ifdef VERSION_SLUS_208_81
+#define FAT_PROC_PRIORITY 0x1E
+#define FAT_FACE_PRIORITY 0x1D
+#define FAT_RAIDEN_BOLT_PID 0x6027
+#define FAT_RAIDEN_SCROLL_PID 0x6028
+#define FAT_SONIC_WAVES_PID 0x602C
+#define FAT_ICEBLOCK_SCALAR_PID 0x6030
+#define FAT_ICEBLOCK_ALPHA_PID 0x6031
+#define FAT_ICE_CHUNK_PID 0x6032
+#define FAT_SND_BOUNCE_1 0xDC9
+#define FAT_SND_BOUNCE_2 0xDCA
+#define FAT_SND_BOUNCE_3 0xDCB
+#define FAT_SND_BOUNCE_4 0xDCC
+#define FAT_SND_BOUNCE_5 0xDCF
+#define FAT_SND_LOOP 0x1B12
+#define FAT_SND_FINAL 0x1B13
+#define FAT_SND_LOOP_ALT 0x1B14
+#define FAT_SND_FINAL_ALT 0x1B15
+#define FAT_SND_SONIC_WAVES 0x2F2
+#define FAT_SND_SONIC_SCREAM 0x2FE
+#define FAT_SND_SONIC_LOOP 0x2FF
+#define FAT_SND_FREEZE 0x31F
+#define FAT_SND_TINKLE 0x32A
+#endif
+
 extern float xz_distance_between_players(void);
 extern void unimpale_victim(PlyrPdata* victim);
 extern void reload_fan(PlyrPdata* player);
@@ -65,11 +115,6 @@ typedef struct FatalityProjectilePdata {
     unsigned int object_instance;
     float max_ticks;
 } FatalityProjectilePdata;
-
-typedef union FatalityDistancePdataRef {
-    MkHdr* hdr;
-    FatalityProjectilePdata* projectile;
-} FatalityDistancePdataRef;
 
 typedef struct FatalityFakeBoneMatcher FatalityFakeBoneMatcher;
 
@@ -162,16 +207,15 @@ typedef struct FatalityBodySplatPdata {
 typedef struct FatalityObjectScalarPdata {
     MkHdr hdr;
     union {
-        unsigned char flags;
+        unsigned int flags;
         struct {
-            signed char stop_when_complete : 1;
-            signed char multiply : 1;
-            signed char ping_pong : 1;
-            signed char swap_limits : 1;
-            signed char pad_low : 4;
+            int stop_when_complete : 1;
+            int multiply : 1;
+            int ping_pong : 1;
+            int swap_limits : 1;
+            int pad_low : 4;
         } flag_bits;
     };
-    char pad09[3];
     MkObj* object;
     unsigned int object_instance;
     Vec start;
@@ -182,10 +226,10 @@ typedef struct FatalityObjectScalarPdata {
 typedef struct FatalityFacingController {
     char pad00[0x20];
     struct {
-        unsigned char bit7 : 1;
-        unsigned char reserved : 7;
+        unsigned int bit7 : 1;
+        unsigned int reserved : 7;
     } flags_bits;
-    char pad21[7];
+    char pad24[4];
     Vec angles;
 } FatalityFacingController;
 
@@ -201,13 +245,13 @@ typedef struct FatalityFaceObjectPdata {
 } FatalityFaceObjectPdata;
 
 typedef union FatalityFakeMatcherFlags {
-    unsigned char value;
+    unsigned int value;
     struct {
-        signed char has_parent_offset : 1;
-        signed char has_child_offset : 1;
-        signed char has_rotation : 1;
-        signed char mode : 1;
-        unsigned char pad_low : 4;
+        int has_parent_offset : 1;
+        int has_child_offset : 1;
+        int has_rotation : 1;
+        int mode : 1;
+        unsigned int pad_low : 4;
     } bits;
 } FatalityFakeMatcherFlags;
 
@@ -220,7 +264,6 @@ struct FatalityFakeBoneMatcher {
     MkObj* child;
     unsigned int child_instance;
     FatalityFakeMatcherFlags flags;
-    char pad21[3];
     int child_bone;
     Vec parent_offset;
     Vec child_offset;
@@ -508,18 +551,18 @@ static inline void fatality_ground_bounce_sound(int count) {
     if (count != 0) {
         if (count > 2) {
             if ((unsigned short)randu0(2) != 0) {
-                snd_req(0xD9A);
+                snd_req(FAT_SND_BOUNCE_5);
             } else {
-                snd_req(0xD95);
+                snd_req(FAT_SND_BOUNCE_2);
             }
         } else {
-            snd_req(0xD94);
+            snd_req(FAT_SND_BOUNCE_1);
         }
     } else {
         if ((unsigned short)randu0(2) != 0) {
-            snd_req(0xD96);
+            snd_req(FAT_SND_BOUNCE_3);
         } else {
-            snd_req(0xD97);
+            snd_req(FAT_SND_BOUNCE_4);
         }
     }
 }
@@ -592,9 +635,9 @@ static inline void post_init_fatality_world(void) {
     }
     stop_tunes();
     if (g_game_info.field_200 == 3) {
-        fatality_loop_sound = snd_req(0x1A9D);
+        fatality_loop_sound = snd_req(FAT_SND_LOOP_ALT);
     } else {
-        fatality_loop_sound = snd_req(0x1A9B);
+        fatality_loop_sound = snd_req(FAT_SND_LOOP);
     }
     fatality_state.mirror_camera =
         is_a_to_the_right_of_b(
@@ -726,7 +769,7 @@ float start_suicide(void) {
             if (camera_script != 0) {
                 camera_init_animation(camera_script, p_animate_and_freeze);
                 _create_mkproc_generic_tinystack(
-                    0x6000, 0x1F, p_fatality_cam, 0, 0);
+                    0x6000, FAT_PROC_PRIORITY, p_fatality_cam, 0, 0);
             }
             FATALITY_SLEEP(1.0f);
             fatality_state.player_info = fatality_state.context;
@@ -870,7 +913,7 @@ static void run_fatality_sequence(
     if (fatality_anim_script != 0) {
         camera_init_animation(fatality_anim_script, p_animate_and_freeze);
         _create_mkproc_generic_tinystack(
-            0x6000, 0x1F, p_fatality_cam, 0, 0);
+            0x6000, FAT_PROC_PRIORITY, p_fatality_cam, 0, 0);
     }
 
     FATALITY_SLEEP(1.0f);
@@ -1199,19 +1242,18 @@ BoneMatcherState* regrab_weapon(
 }
 
 MkObj* weapon_bm_ignore(int weapon, int ignored) {
-    PlyrMirrorObjLatch* latch;
     MkObj* object;
 
     if (weapon == 0) {
-        latch = &plyr_pdata->mirror_slots->weapon[0].secondary;
-        object = MK_HDR_LIVE(latch->obj, latch->instance);
+        object = MK_HDR_LIVE(plyr_pdata->mirror_slots->weapon[0].secondary.obj,
+                             plyr_pdata->mirror_slots->weapon[0].secondary.instance);
         if (object != 0) {
             object->flags.bit08_7 = ignored;
             goto done;
         }
     }
-    latch = &plyr_pdata->mirror_slots->weapon[1].secondary;
-    object = MK_HDR_LIVE(latch->obj, latch->instance);
+    object = MK_HDR_LIVE(plyr_pdata->mirror_slots->weapon[1].secondary.obj,
+                         plyr_pdata->mirror_slots->weapon[1].secondary.instance);
     if (object != 0) {
         object->flags.bit08_7 = ignored;
     }
@@ -1308,7 +1350,7 @@ void obj_match_obj_pos(
     FatalityObjectMatcherPdata* data;
 
     if (_create_mkproc_generic_nostack(
-            0x6009, 0x1F, p_obj_pos_matcher,
+            0x6009, FAT_PROC_PRIORITY, p_obj_pos_matcher,
             sizeof(FatalityObjectMatcherPdata),
             (MkHdr**)&data) != 0) {
         zero_pdata_payload(
@@ -1432,7 +1474,7 @@ void start_obj_scalar_proc(
     FatalityObjectScalarPdata* data;
 
     if (_create_mkproc_generic_nostack(
-            0x600A, 0x1F, p_obj_scalar_proc,
+            0x600A, FAT_PROC_PRIORITY, p_obj_scalar_proc,
             sizeof(FatalityObjectScalarPdata),
             (MkHdr**)&data) != 0) {
         zero_pdata_payload(
@@ -1496,7 +1538,7 @@ void obj_grnd_bounce(
     FatalityGroundBouncePdata* data;
 
     if (_create_mkproc_generic_nostack(
-            0x600B, 0x1F, p_obj_grnd_bounce,
+            0x600B, FAT_PROC_PRIORITY, p_obj_grnd_bounce,
             sizeof(FatalityGroundBouncePdata),
             (MkHdr**)&data) != 0) {
         zero_pdata_payload(
@@ -1616,7 +1658,7 @@ FatalityFakeBoneMatcher* ft_fake_bone_matcher(
 
     matcher = 0;
     process = _create_mkproc_generic_nostack(
-        0x600C, 0x1F, p_fake_bone_matcher_proc,
+        0x600C, FAT_PROC_PRIORITY, p_fake_bone_matcher_proc,
         sizeof(FatalityFakeBoneMatcher), (MkHdr**)&matcher);
     if (process != 0) {
         zero_pdata_payload(
@@ -1769,7 +1811,7 @@ void fkbm_obj_face_obj(
     FatalityFaceObjectPdata* data;
 
     if (_create_mkproc_generic_nostack(
-            0x600D, 0x1E, p_face_obj,
+            0x600D, FAT_FACE_PRIORITY, p_face_obj,
             sizeof(FatalityFaceObjectPdata),
             (MkHdr**)&data) != 0) {
         zero_pdata_payload(
@@ -1852,9 +1894,9 @@ void play_final_fatality_music(void) {
         snd_stop(fatality_loop_sound);
     }
     if (g_game_info.field_200 == 3) {
-        snd_req(0x1A9E);
+        snd_req(FAT_SND_FINAL_ALT);
     } else {
-        snd_req(0x1A9C);
+        snd_req(FAT_SND_FINAL);
     }
 }
 
@@ -2114,7 +2156,7 @@ void start_bodyslam_bodysplat(
     int slot;
 
     if (_create_mkproc_generic_nostack(
-            0x601D, 0x1F, p_bodyslam_bodysplat,
+            0x601D, FAT_PROC_PRIORITY, p_bodyslam_bodysplat,
             sizeof(FatalityBodySplatPdata),
             (MkHdr**)&data) == 0) {
         return;
@@ -2132,7 +2174,9 @@ void start_bodyslam_bodysplat(
         object->pos.value.z = z;
         object->flags.scale_active = 1;
         object->scale.x = 1.0f;
+#ifdef VERSION_GQNE5D
         object->scale.y = 1.0f;
+#endif
         object->scale.z = 1.0f;
         data->current_scale = scale;
         data->target_scale = target_scale;
@@ -2405,11 +2449,11 @@ void ft_mileena_start_veil_ripoff(void) {
 }
 
 void fix_axe_angle(const Vec* angles) {
-    PlyrMirrorObjLatch* latch;
     MkObj* axe;
 
-    latch = &fatality_state.player->mirror_slots->weapon[0].secondary;
-    axe = MK_HDR_LIVE(latch->obj, latch->instance);
+    axe = MK_HDR_LIVE(
+        fatality_state.player->mirror_slots->weapon[0].secondary.obj,
+        fatality_state.player->mirror_slots->weapon[0].secondary.instance);
 
     if (axe != 0) {
         YXZ_angles_to_quat(angles, &axe->orientation_quat);
@@ -2523,7 +2567,7 @@ RaidenLightningBoltPdata* ft_raiden_summon_lightning_bolt(
 
     data = 0;
     process = _create_mkproc_generic_nostack(
-        0x602B, 0x1F, p_raiden_summon_lightning_bolt,
+        FAT_RAIDEN_BOLT_PID, FAT_PROC_PRIORITY, p_raiden_summon_lightning_bolt,
         sizeof(RaidenLightningBoltPdata), (MkHdr**)&data);
     if (process == 0) {
         return 0;
@@ -2601,7 +2645,7 @@ static float p_raiden_lightning_scrolling(void) {
     data->scalar_target.x = data->scaling->x[data->frame + 1];
     data->scalar_step.x = data->scaling->y[data->frame];
     if (_create_mkproc_generic_nostack(
-            0x600A, 0x1F, p_obj_scalar_proc,
+            0x600A, FAT_PROC_PRIORITY, p_obj_scalar_proc,
             sizeof(FatalityObjectScalarPdata),
             &scalar.hdr) != 0) {
         zero_pdata_payload(
@@ -2668,7 +2712,7 @@ void start_raiden_lightning_scroll(
     scroll_data = 0;
     flash_data = 0;
     if (_create_mkproc_generic_nostack(
-            0x602C, 0x1F, p_raiden_lightning_scrolling,
+            FAT_RAIDEN_SCROLL_PID, FAT_PROC_PRIORITY, p_raiden_lightning_scrolling,
             sizeof(FatalityLightningScrollPdata),
             (MkHdr**)&scroll_data) == 0) {
         return;
@@ -2688,7 +2732,7 @@ void start_raiden_lightning_scroll(
         return;
     }
     if (_create_mkproc_generic_nostack(
-            0x602C, 0x1F, p_raiden_lightning_flash,
+            FAT_RAIDEN_SCROLL_PID, FAT_PROC_PRIORITY, p_raiden_lightning_flash,
             sizeof(FatalityLightningFlashPdata),
             (MkHdr**)&flash_data) != 0) {
         zero_pdata_payload(
@@ -2947,7 +2991,7 @@ FatalitySonicWavePdata* sindel_sonic_waves(float duration) {
     data = 0;
     angle = 0.0f;
     if (_create_mkproc_generic_nostack(
-            0x6030, 0x1F, p_sd_sonic_waves,
+            FAT_SONIC_WAVES_PID, FAT_PROC_PRIORITY, p_sd_sonic_waves,
             sizeof(FatalitySonicWavePdata),
             (MkHdr**)&data) != 0) {
         zero_pdata_payload(sizeof(FatalitySonicWavePdata), &data->hdr);
@@ -3007,10 +3051,10 @@ FatalitySonicWavePdata* sindel_sonic_waves(float duration) {
             data->player_mask =
                 1 << plyr_pdata->plyr_info->controller_slot;
             if (f_fatality_was_done != 0) {
-                data->sound = snd_req(0x327);
-                data->loop_sound = snd_req(0x328);
+                data->sound = snd_req(FAT_SND_SONIC_SCREAM);
+                data->loop_sound = snd_req(FAT_SND_SONIC_LOOP);
             } else {
-                data->sound = snd_req(0x31B);
+                data->sound = snd_req(FAT_SND_SONIC_WAVES);
                 data->loop_sound = 0;
             }
             return data;
@@ -3060,7 +3104,7 @@ static float subzero_rx_freeze(void) {
     MkVtableMkproc* vtable;
 
     freeze_player();
-    snd_req(0x348);
+    snd_req(FAT_SND_FREEZE);
     vtable = aproc->vtbl;
     vtable->jump_sleep(player_sleep_forever, 0.0f);
     return 0.0f;
@@ -3069,7 +3113,7 @@ static float subzero_rx_freeze(void) {
 float subzero_his_tinkle_snd(void) {
     _mkproc_sleep_ticks = 60.0f;
     aproc->vtbl->sleep();
-    snd_req(0x353);
+    snd_req(FAT_SND_TINKLE);
     aproc->vtbl->jump_sleep(player_sleep_forever, 0.0f);
     return 0.0f;
 }
@@ -3107,15 +3151,15 @@ static float p_3d_distance_handler(void) {
 #pragma opt_common_subs reset
 
 static float sz_kill_myself(void) {
-    FatalityDistancePdataRef data;
+    FatalityProjectilePdata* data;
     MkVtableMkproc* vtable;
 
-    data.hdr = apdata;
-    if (data.hdr == 0) {
+    data = (FatalityProjectilePdata*)apdata;
+    if (data == 0) {
         return -1.0f;
     }
 
-    data.projectile->max_ticks = 13.0f;
+    data->max_ticks = 13.0f;
     vtable = aproc->vtbl;
     vtable->jump_sleep(p_3d_distance_handler, 0.0f);
     return 0.0f;
@@ -3272,7 +3316,7 @@ MkObj* subzero_start_iceblock(void) {
         iceblock->scale.y = 0.05f;
         iceblock->scale.z = 1.0f;
         if (_create_mkproc_generic_nostack(
-                0x6035, 0x1F, p_sz2_iceblock_scalar,
+                FAT_ICEBLOCK_SCALAR_PID, FAT_PROC_PRIORITY, p_sz2_iceblock_scalar,
                 sizeof(FatalityScalePdata),
                 (MkHdr**)&scale_data) != 0) {
             scale_data->object = iceblock;
@@ -3361,7 +3405,7 @@ MkObj* subzero_start_iceman(void) {
     fatality_state.player->plyr_num, 1);
     if (iceman != 0) {
         if (_create_mkproc_generic_nostack(
-        0x6036, 0x1F, p_subzero_iceblock_alpha,
+        FAT_ICEBLOCK_ALPHA_PID, FAT_PROC_PRIORITY, p_subzero_iceblock_alpha,
         sizeof(FatalityIceblockAlphaPdata),
         (MkHdr**)&alpha_data) == 0) {
             if (iceman->hdr.instance != 0) {
@@ -3540,7 +3584,7 @@ void subzero_start_ice_chunks(PlyrPdata* player) {
 
     model = 0;
     process = (MkHdr*)_create_mkproc_generic_nostack(
-        0x6037, 0x1F, p_subzero_ice_chunk,
+        FAT_ICE_CHUNK_PID, FAT_PROC_PRIORITY, p_subzero_ice_chunk,
         sizeof(FatalityIceChunkPdata), (MkHdr**)&data);
     if (process != 0) {
         zero_pdata_payload(sizeof(FatalityIceChunkPdata), &data->hdr);
