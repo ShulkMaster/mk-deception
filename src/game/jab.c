@@ -455,7 +455,7 @@ void jab_attach_drink_obj_to_hand(
     matcher = start_bone_matcher(
         player, 0x19, drink, 0, 0.0f);
     if (matcher != 0) {
-        matcher->flags_08.bits.copy_bone_matrix = 1;
+        matcher->flags_08.copy_bone_matrix = 1;
         YXZ_angles_to_MKMATRIX(angles, drink->bones[0]->parent_matrix);
         YXZ_angles_to_quat(angles, &drink->bones[0]->rotation);
         bone_matcher_parent_set_offset(matcher, offset);

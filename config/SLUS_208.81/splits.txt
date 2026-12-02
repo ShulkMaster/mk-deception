@@ -43,6 +43,12 @@ pfxscript.o:
 konquest_missions.o:
 	.text       start:0x003A3BD0 end:0x003ACCC8
 
+konquest_interior.o:
+	.text       start:0x003ACCD0 end:0x003AE994
+
+konquest_items.o:
+	.text       start:0x003AE9A0 end:0x003AF444
+
 bgnd_mab.o:
 	.text       start:0x003C0430 end:0x003C3C0C
 

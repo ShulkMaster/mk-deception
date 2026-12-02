@@ -1664,7 +1664,7 @@ static void _trial_add_required_attack(void) {
 }
 
 static void _pz_fighter_should_continue_move(void) {
-    ((struct ScriptRawResult*)active_cmdscript)->value.i = (g_pz_fighters_engine.fighter_move.policy_flags >> 2) & 1;
+    ((struct ScriptRawResult*)active_cmdscript)->value.i = g_pz_fighters_engine.fighter_move.policy_bits.continuation_pending;
 }
 
 static void _set_background_color(void) {

@@ -32,18 +32,13 @@ typedef struct ConstrainInfo {
     ArenaObstacleCallback callback;
 } ConstrainInfo;
 
-struct ArenaObstacleFlagBits {
+typedef struct ArenaObstacleFlags {
     unsigned char repel : 1;
     unsigned char disabled : 1;
     unsigned char danger_zone : 1;
     unsigned char inverted : 1;
     unsigned char callback_handled : 1;
     unsigned char pad : 3;
-};
-
-typedef union ArenaObstacleFlags {
-    unsigned char value;
-    struct ArenaObstacleFlagBits bits;
 } ArenaObstacleFlags;
 
 struct ArenaObstacleInternalBits {

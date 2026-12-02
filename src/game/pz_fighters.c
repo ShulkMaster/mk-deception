@@ -1892,8 +1892,7 @@ void pz_fighter_anim_object_to(
             motion->velocity_y = velocity->y;
         }
 
-        motion->object->flags =
-            (motion->object->flags & ~0x20) | ((mirror << 5) & 0x20);
+        motion->object->flag_bits.bit5 = mirror;
         if (mirror == 1 && motion->object->scale_x > 0.0f) {
             motion->object->scale_x *= -1.0f;
             motion->object->pfx2d->mirror = 1;

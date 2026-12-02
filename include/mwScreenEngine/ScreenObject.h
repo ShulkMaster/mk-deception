@@ -172,7 +172,7 @@ struct SETextElement_t {
  *
  * Layout (ILP32 packed -- do not insert native pointers inside the blob):
  *   +0x00 typeTag 'POLY'
- *   +0x0C flags (bit0 -> ScreenPoly filterFlags bit6 linear)
+ *   +0x0C flags (bit1 -> ScreenPoly filterBits.linear)
  *   +0x10 positions[4] SEVec3
  *   +0x40 colors[4][4]
  *   +0x50 uvs[4][2]

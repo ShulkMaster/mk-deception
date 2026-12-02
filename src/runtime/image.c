@@ -455,7 +455,7 @@ ScreenObj* load_wiff_screen_pfxobj(int a, int b, int oid, AniTextureControl** ou
     atc->screen_obj = obj;
     atc->screen_obj_instance = obj->instance;
     mk_insert((MkHdr*)atc, &ani_texture_control_list);
-    if ((obj->flags >> 5) & 1) {
+    if (obj->flag_bits.bit5) {
         obj->pfx2d->scale_x = -1.0f;
         obj->pfx2d->mirror = 1;
     }
@@ -483,7 +483,7 @@ RpMaterial* MaterialFindAniTexture(RpMaterial* material, void* data) {
                 return material;
             }
         } else {
-            mid = ((atc->flags >> 3) & 0xff);
+            mid = atc->material_id_bits.material_id;
             if (mid != 0) {
                 mat_plugin = mkmaterial_plugin(material);
                 mat_id = mat_plugin->flags & 0xfff;
@@ -503,7 +503,7 @@ RpMaterial* MaterialFindAniTexture(RpMaterial* material, void* data) {
 }
 
 void ani_texture_has_alpha_frames(AniTextureControl* atc) {
-    atc->alpha_flag_bits.alpha_frames = 1;
+    atc->flag_bits.alpha = 1;
 }
 
 void set_ani_texture_framerate(AniTextureControl* atc, float rate) {
@@ -688,14 +688,14 @@ void render_2d_objs(int layer) {
                     screen = 0;
                 }
                 if (screen != 0) {
-                    if (layer == ((obj->flags >> 2) & 1)) {
+                    if (layer == obj->flag_bits.bit2) {
                         set_render_state(6, 0);
                         set_render_state(8, 0);
                         set_render_state(7, 2);
                         pfx2d_begin_render();
                         hflags = &obj->flag_bits;
                         if (hflags->hidden == 0
-                            && (suppress_normal_2d_items == 0 || ((obj->flags >> 1) & 1) != 0)
+                            && (suppress_normal_2d_items == 0 || obj->flag_bits.bit1 != 0)
                             && obj->pfx2d != 0) {
                             if (obj->blend != 0) {
                                 set_render_state(0xa, (obj->blend >> 16));

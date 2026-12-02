@@ -885,8 +885,8 @@ static void projectile_impale(struct ProjectilePdata* pdata, MkObj* victim) {
         return;
     }
 
-    matcher->flags_08.bits.copy_bone_matrix = 1;
-    matcher->flags_08.bits.preserve_bone_matrix = 1;
+    matcher->flags_08.copy_bone_matrix = 1;
+    matcher->flags_08.preserve_bone_matrix = 1;
     matcher->child_offset.x = pdata->impale_info->child_offset.x;
     matcher->child_offset.y = pdata->impale_info->child_offset.y;
     matcher->child_offset.z = pdata->impale_info->child_offset.z;

@@ -723,7 +723,7 @@ static float p_bone_matcher(void) {
     if (matcher == 0) {
         mkproc_die();
     }
-    if (matcher->flags_08.bits.inactive != 0) {
+    if (matcher->flags_08.inactive != 0) {
         return 1.0f;
     }
 
@@ -739,7 +739,7 @@ static float p_bone_matcher(void) {
         mkproc_die();
     }
 
-    if (matcher->flags_09.bits.copy_child_flip != 0) {
+    if (matcher->flags_09.copy_child_flip != 0) {
         child_obj->flags.bit0A_6 = parent_obj->flags.bit0A_6;
     }
 
@@ -755,7 +755,7 @@ static float p_bone_matcher(void) {
 
     parent_offset = matcher->parent_offset;
     parent_bid = matcher->parent_bid;
-    if (matcher->flags_09.bits.use_unmirrored_parent == 0 &&
+    if (matcher->flags_09.use_unmirrored_parent == 0 &&
         parent_obj->flags.bit0A_6 != 0) {
         parent_offset.x *= -1.0f;
         bone_map = parent_obj->flipped_bone_map;
@@ -763,7 +763,7 @@ static float p_bone_matcher(void) {
             mapped_bid = bone_map->bone_indices[parent_bid];
             if (parent_bid != mapped_bid) {
                 parent_bid = mapped_bid;
-                if (matcher->flags_08.bits.preserve_bone_matrix == 0) {
+                if (matcher->flags_08.preserve_bone_matrix == 0) {
                     child_bone = child_obj->bones[child_bid];
                     if (child_bone != 0 &&
                         child_bone->parent_matrix != 0) {
@@ -775,7 +775,7 @@ static float p_bone_matcher(void) {
                 }
             }
         }
-    } else if (matcher->flags_08.bits.preserve_bone_matrix == 0) {
+    } else if (matcher->flags_08.preserve_bone_matrix == 0) {
         child_bone = child_obj->bones[child_bid];
         if (child_bone != 0 && child_bone->parent_matrix != 0) {
             memcpy(
@@ -791,7 +791,7 @@ static float p_bone_matcher(void) {
         mkproc_die();
     }
 
-    if (matcher->flags_08.bits.copy_clone_matrix != 0) {
+    if (matcher->flags_08.copy_clone_matrix != 0) {
         clone_obj = MK_HDR_LIVE(matcher->clone_obj, matcher->clone_instance);
 
         if (clone_obj == 0) {
@@ -801,7 +801,7 @@ static float p_bone_matcher(void) {
         RwFrameUpdateObjects(clone_obj->frame);
     }
 
-    if (matcher->flags_08.bits.copy_parent_angles != 0) {
+    if (matcher->flags_08.copy_parent_angles != 0) {
         child_obj->ang.x = parent_obj->ang.x;
         child_obj->ang.y = parent_obj->ang.y;
         child_obj->ang.z = parent_obj->ang.z;
@@ -809,7 +809,7 @@ static float p_bone_matcher(void) {
         update_mkobj(
             child_obj != 0 ? as_mkhdr(&child_obj->hdr) : 0);
     }
-    if (matcher->flags_08.bits.flip_parent_angle_y != 0) {
+    if (matcher->flags_08.flip_parent_angle_y != 0) {
         child_obj->ang.x = parent_obj->ang.x;
         child_obj->ang.y = parent_obj->ang.y;
         child_obj->ang.z = parent_obj->ang.z;
@@ -819,7 +819,7 @@ static float p_bone_matcher(void) {
             child_obj != 0 ? as_mkhdr(&child_obj->hdr) : 0);
     }
 
-    if (matcher->flags_08.bits.copy_bone_matrix != 0) {
+    if (matcher->flags_08.copy_bone_matrix != 0) {
         child_matrix = child_obj->field_24;
         memcpy(child_matrix, parent_bone, 0x30);
         if (parent_bone->flags_55_bits.collision_deferred != 0) {
@@ -830,7 +830,7 @@ static float p_bone_matcher(void) {
         RwFrameUpdateObjects(child_obj->frame);
     }
 
-    if (matcher->flags_08.bits.blend_child_transform != 0 &&
+    if (matcher->flags_08.blend_child_transform != 0 &&
         child_bone->update_tick != (unsigned int)exec_tick_ctr) {
         if (child_obj->flags.bit0A_6 != 0) {
             target_rotation = &matcher->mirrored_parent_rotation;
@@ -859,7 +859,7 @@ static float p_bone_matcher(void) {
             child_obj != 0 ? as_mkhdr(&child_obj->hdr) : 0);
     }
 
-    if (matcher->flags_09.bits.snap_child_transform != 0 &&
+    if (matcher->flags_09.snap_child_transform != 0 &&
         child_bone->update_tick != (unsigned int)exec_tick_ctr) {
         if (child_obj->flags.bit0A_6 != 0) {
             target_rotation = &matcher->mirrored_parent_rotation;
@@ -911,7 +911,7 @@ static float p_bone_matcher(void) {
         correction.y *= fraction;
         correction.z *= fraction;
     } else {
-        if (matcher->flags_08.bits.release_parent_weight != 0) {
+        if (matcher->flags_08.release_parent_weight != 0) {
             matcher->child_weight = 0.0f;
         }
     }
@@ -1784,13 +1784,13 @@ int pose_anim(AnimPdata* anim, int update_object) {
                     }
                     if (pose != 0) {
                         if (group == 3 && pass_weight < 1.0f) {
-                            pose->flags_08.bits.inactive = 1;
+                            pose->flags_08.inactive = 1;
                         } else {
                             BoneMatcherState* selected_pose;
                             struct AnimPoseFrame* previous;
                             struct AnimPoseFrame* next;
 
-                            pose->flags_08.bits.inactive = 0;
+                            pose->flags_08.inactive = 0;
                             previous = (struct AnimPoseFrame*)mka_prev_fp;
                             next = (struct AnimPoseFrame*)mka_next_fp;
                             unpack_bonematcher_frame(&previous_pose, previous);
@@ -2075,11 +2075,11 @@ int pose_anim(AnimPdata* anim, int update_object) {
                     }
                     if (pose != 0) {
                         if (group == 3 && pass_weight < 1.0f) {
-                            pose->flags_08.bits.inactive = 1;
+                            pose->flags_08.inactive = 1;
                         } else {
                             struct AnimPoseFrame* frame =
                                 (struct AnimPoseFrame*)sample;
-                            pose->flags_08.bits.inactive = 0;
+                            pose->flags_08.inactive = 0;
                             unpack_bonematcher_frame(pose, frame);
                         }
                     }

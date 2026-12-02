@@ -125,6 +125,9 @@ jobs:
             --output build/${{ matrix.version }}/report_changes.json
         python3 tools/github_report.py \
             build/${{ matrix.version }}/report_changes.json \
+            --report build/${{ matrix.version }}/baseline.json \
+            --report build/${{ matrix.version }}/report.json \
+            --symbols config/${{ matrix.version }}/symbols.txt \
             --title "Objdiff report · ${{ matrix.version }}" \
             --output build/${{ matrix.version }}/github_report.md \
             --comments-dir build/${{ matrix.version }}/github_comments

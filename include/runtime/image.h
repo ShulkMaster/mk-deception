@@ -55,12 +55,6 @@ typedef struct AtcMaterialIdBits {
     unsigned short : 3;
 } AtcMaterialIdBits;
 
-typedef struct AtcAlphaFlag {
-    unsigned char pad0 : 1;
-    unsigned char alpha_frames : 1;
-    unsigned char pad1 : 6;
-} AtcAlphaFlag;
-
 struct AniTextureControlItem {
     AniTextureControl* atc;
     int instance;
@@ -73,8 +67,6 @@ struct AniTextureControl {
     union {
         unsigned int flags_word;
         AtcFlagBits flag_bits;
-        AtcAlphaFlag alpha_flag_bits;
-        unsigned short flags;
         AtcMaterialIdBits material_id_bits;
     };
     float frame_f;
@@ -100,7 +92,6 @@ struct ScreenObj {
         unsigned int flags_word;
         struct {
             union {
-                unsigned char flags;
                 ScreenObjFlags flag_bits;
                 ScreenObjDrawFlags draw_flags;
             };

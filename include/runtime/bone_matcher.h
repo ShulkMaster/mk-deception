@@ -10,7 +10,7 @@
 typedef struct MkObj MkObj;
 typedef struct MkSobj MkSobj;
 
-typedef struct BoneMatcherFlags08Bits {
+typedef struct BoneMatcherFlags08 {
     unsigned char inactive : 1;                 /* bit7 */
     unsigned char copy_bone_matrix : 1;         /* bit6 */
     unsigned char copy_clone_matrix : 1;        /* bit5 */
@@ -19,23 +19,13 @@ typedef struct BoneMatcherFlags08Bits {
     unsigned char flip_parent_angle_y : 1;      /* bit2 */
     unsigned char release_parent_weight : 1;    /* bit1 */
     unsigned char blend_child_transform : 1;    /* bit0 */
-} BoneMatcherFlags08Bits;
-
-typedef union BoneMatcherFlags08 {
-    unsigned char raw;
-    BoneMatcherFlags08Bits bits;
 } BoneMatcherFlags08;
 
-typedef struct BoneMatcherFlags09Bits {
+typedef struct BoneMatcherFlags09 {
     unsigned char use_unmirrored_parent : 1;    /* bit7 */
     unsigned char copy_child_flip : 1;          /* bit6 */
     unsigned char snap_child_transform : 1;     /* bit5 */
     unsigned char pad : 5;
-} BoneMatcherFlags09Bits;
-
-typedef union BoneMatcherFlags09 {
-    unsigned char raw;
-    BoneMatcherFlags09Bits bits;
 } BoneMatcherFlags09;
 
 typedef struct BoneMatcherState {

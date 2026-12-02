@@ -1308,8 +1308,7 @@ ScreenPoly* mkScreenEngineClient::CreatePoly(SEPoly_t* se) {
 
     poly = new ScreenPoly;
 
-    poly->filterFlags = ((se->flags << 5) & SCREEN_POLY_LINEAR) |
-                        (poly->filterFlags & ~SCREEN_POLY_LINEAR);
+    poly->filterBits.linear = se->flags >> 1;
     poly->offsetX = 0.0f;
     poly->offsetY = 0.0f;
 
@@ -2445,7 +2444,7 @@ ScreenPoly::ScreenPoly() {
     screenObj = 0;
     screenObjInstance = 0;
     m_flags = 0;
-    *(unsigned int*)&filterFlags = 0;
+    filterWord = 0;
     offsetY = 0.0f;
     offsetX = 0.0f;
     colorTex = 0;

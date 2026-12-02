@@ -1457,7 +1457,7 @@ static void build_step_effect(
     }
     effect->effect_value = description->effect_value;
     runtime = (PfxVm*)effect->emitters;
-    first_emitter->flags.bits.cycle_paused = 1;
+    first_emitter->flags.cycle_paused = 1;
     effect->lifecycle_flags.restart_cycle = 0;
     active_pfx_environment()->source_effect = (MkPfx*)effect;
     runtime->effect_id = description->effect_id;
@@ -1484,7 +1484,7 @@ static void build_step_effect(
                                description->texture->animation_speed);
     }
 
-    if (pfx_verify((struct PfxVerifyView*)runtime) != 0) {
+    if (pfx_verify(runtime) != 0) {
         (*remaining_effects)--;
         bank_record_effect(effect);
         for (emitter_index = 0;
@@ -1514,7 +1514,7 @@ static inline void pfx_reset_effect_emitters(struct PfxScriptEffect* effect) {
     effect->lifecycle_flags.restart_cycle = 0;
     for (emitter_index = 0; emitter_index < runtime->emitter_count; emitter_index++) {
         emitter = pfx_get_emitter(runtime, emitter_index);
-        emitter->flags.bits.cycle_paused = 1;
+        emitter->flags.cycle_paused = 1;
         emitter->cycle_index = 0;
         pfx_emitter_reset(emitter);
     }
@@ -1554,7 +1554,7 @@ void reset_effect_ppfx(struct PfxScriptEffect* effect) {
          emitter_index < runtime->emitter_count;
          emitter_index++) {
         emitter = pfx_get_emitter(runtime, emitter_index);
-        emitter->flags.bits.cycle_paused = 1;
+        emitter->flags.cycle_paused = 1;
         emitter->cycle_index = 0;
         pfx_emitter_reset(emitter);
     }
@@ -1626,7 +1626,7 @@ void fx_restart_emit(unsigned int handle) {
     effect = resolve_effect_handle(handle);
     if (emitter != 0) {
         effect->lifecycle_flags.restart_cycle = 1;
-        emitter->flags.bits.cycle_paused = 0;
+        emitter->flags.cycle_paused = 0;
         emitter->cycle_index = 0;
         pfx_emitter_restart_cycle(emitter);
     }
@@ -1638,7 +1638,7 @@ void fx_reset_emit(unsigned int handle) {
     emitter = emitter_from_handle(handle);
     resolve_effect_handle(handle);
     if (emitter != 0) {
-        emitter->flags.bits.cycle_paused = 1;
+        emitter->flags.cycle_paused = 1;
         emitter->cycle_index = 0;
         pfx_emitter_reset(emitter);
     }
@@ -1652,7 +1652,7 @@ void restart_effect(const char* name) {
     if (effect != 0) {
         emitter = effect->emitter;
         effect->lifecycle_flags.restart_cycle = 1;
-        emitter->flags.bits.cycle_paused = 0;
+        emitter->flags.cycle_paused = 0;
         emitter->cycle_index = 0;
         pfx_emitter_restart_cycle(emitter);
     }
@@ -1662,7 +1662,7 @@ void restart_effect_ppfx(struct PfxScriptEffect* effect) {
     PfxVmEmitter* emitter = effect->emitter;
 
     effect->lifecycle_flags.restart_cycle = 1;
-    emitter->flags.bits.cycle_paused = 0;
+    emitter->flags.cycle_paused = 0;
     emitter->cycle_index = 0;
     pfx_emitter_restart_cycle(emitter);
 }
@@ -1672,7 +1672,7 @@ void resume_effect(const char* name) {
     effect = find_pfx_by_name(name);
     if (effect != 0) {
         effect->lifecycle_flags.restart_cycle = 1;
-        pfx_get_emitter((PfxVm*)effect->emitters, 0)->flags.bits.cycle_paused = 0;
+        pfx_get_emitter((PfxVm*)effect->emitters, 0)->flags.cycle_paused = 0;
     }
 }
 
@@ -1682,7 +1682,7 @@ void fx_pause_emit(unsigned int handle) {
     emitter = emitter_from_handle(handle);
     resolve_effect_handle(handle);
     if (emitter != 0) {
-        emitter->flags.bits.cycle_paused = 1;
+        emitter->flags.cycle_paused = 1;
     }
 }
 
@@ -1693,7 +1693,7 @@ void fx_resume_emit(unsigned int handle) {
     emitter = emitter_from_handle(handle);
     effect = resolve_effect_handle(handle);
     if (emitter != 0) {
-        emitter->flags.bits.cycle_paused = 0;
+        emitter->flags.cycle_paused = 0;
         effect->lifecycle_flags.restart_cycle = 1;
     }
 }
@@ -2089,7 +2089,7 @@ void emit_constant_rate(void) {
     environment = active_pfx_environment();
     emitter = environment->emitter;
     if (emitter != 0) {
-        emitter->flags.bits.constant_rate = 1;
+        emitter->flags.constant_rate = 1;
     }
 }
 
@@ -2590,7 +2590,7 @@ static void build_parametric_effect_from_table(
     for (emitter_index = 0;
          emitter_index < runtime->emitter_count;
          emitter_index++) {
-        pfx_get_emitter(runtime, emitter_index)->flags.bits.cycle_paused = 1;
+        pfx_get_emitter(runtime, emitter_index)->flags.cycle_paused = 1;
     }
     effect->lifecycle_flags.restart_cycle = 0;
     environment->source_effect = (MkPfx*)effect;
@@ -2680,7 +2680,7 @@ static void build_parametric_effect_from_table(
     runtime->parametric->damping = environment->drag_coefficient;
     runtime->parametric->texture_rate = environment->growth_coefficient;
 
-    if (pfx_verify((struct PfxVerifyView*)runtime) != 0) {
+    if (pfx_verify(runtime) != 0) {
         (*remaining_effects)--;
         bank_record_effect(effect);
         for (emitter_index = 0;

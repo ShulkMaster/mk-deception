@@ -10,7 +10,8 @@ from argparse import ArgumentParser
 from dataclasses import dataclass
 import json
 from pathlib import Path
-from typing import Any
+import re
+from typing import Any, Optional
 
 # GitHub rejects comments longer than 65536 characters. Larger reports are
 # split across several comments; leave room for the workflow's marker line.
@@ -56,27 +57,99 @@ def mood(after: float) -> str:
     return "🌱"
 
 
-def collect(changes: dict[str, Any]) -> tuple[list[FunctionChange], int]:
+GENERATED_NAME = re.compile(r"^(?:func|fn|lbl)_([0-9A-Fa-f]{8})$")
+SYMBOL_LINE = re.compile(r"^(\S+)\s*=\s*(?:\.?[\w.]+:)?0x([0-9A-Fa-f]+);")
+
+
+@dataclass
+class Addresses:
+    """Resolves a function's address, so that symbols which moved to another
+    unit or were renamed (a new split carved out of auto_* units, a renamed
+    function) still pair up between the baseline and the PR."""
+
+    reports: dict[tuple[str, str], int]
+    symbols: dict[str, Optional[int]]
+
+    def lookup(self, unit: str, name: str) -> Optional[int]:
+        address = self.reports.get((unit, name))
+        if address is not None:
+            return address
+        match = GENERATED_NAME.match(name)
+        if match:
+            return int(match.group(1), 16)
+        return self.symbols.get(name)
+
+
+def report_addresses(paths: list[Path]) -> dict[tuple[str, str], int]:
+    addresses = {}
+    for path in paths:
+        with path.open(encoding="utf-8") as source:
+            report = json.load(source)
+        for unit in report.get("units", []):
+            for function in unit.get("functions", []):
+                address = (function.get("metadata") or {}).get("virtual_address")
+                if address is not None:
+                    addresses[(unit["name"], function["name"])] = int(address)
+    return addresses
+
+
+def symbol_addresses(paths: list[Path]) -> dict[str, Optional[int]]:
+    """Map each symbol name to its address; a name listed at more than one
+    address maps to None, so it never pairs."""
+    addresses: dict[str, Optional[int]] = {}
+    for path in paths:
+        for line in path.read_text(encoding="utf-8").splitlines():
+            match = SYMBOL_LINE.match(line)
+            if not match:
+                continue
+            name, address = match.group(1), int(match.group(2), 16)
+            if name in addresses and addresses[name] != address:
+                addresses[name] = None
+            else:
+                addresses[name] = address
+    return addresses
+
+
+def change_row(unit: str, name: str, before: dict[str, Any], after: dict[str, Any]) -> FunctionChange:
+    return FunctionChange(
+        unit=unit_name(unit),
+        name=name,
+        size=int(after.get("size", before.get("size", 0))),
+        before=float(before.get("fuzzy_match_percent", 0.0)),
+        after=float(after.get("fuzzy_match_percent", 0.0)),
+    )
+
+
+def collect(
+    changes: dict[str, Any], addresses: Optional[Addresses] = None
+) -> tuple[list[FunctionChange], int]:
     rows = []
+    removed: dict[int, list[tuple[str, str, dict[str, Any]]]] = {}
+    added: list[tuple[str, str, dict[str, Any]]] = []
     unpaired = 0
     for unit in changes.get("units", []):
         for function in unit.get("functions", []):
             before = function.get("from")
             after = function.get("to")
-            if before is None or after is None:
-                # Added or removed symbols (renames, new splits) have no
-                # meaningful before/after pair.
-                unpaired += 1
+            if before is not None and after is not None:
+                rows.append(change_row(unit["name"], function["name"], before, after))
                 continue
-            rows.append(
-                FunctionChange(
-                    unit=unit_name(unit["name"]),
-                    name=function["name"],
-                    size=int(after.get("size", before.get("size", 0))),
-                    before=float(before.get("fuzzy_match_percent", 0.0)),
-                    after=float(after.get("fuzzy_match_percent", 0.0)),
-                )
-            )
+            address = addresses.lookup(unit["name"], function["name"]) if addresses else None
+            if address is None:
+                # No address to pair a rename or a move by.
+                unpaired += 1
+            elif after is None:
+                removed.setdefault(address, []).append((unit["name"], function["name"], before))
+            else:
+                added.append((unit["name"], function["name"], after))
+    for unit, name, after in added:
+        candidates = removed.get(addresses.lookup(unit, name)) if addresses else None
+        if candidates and len(candidates) == 1:
+            _, _, before = candidates.pop()
+            rows.append(change_row(unit, name, before, after))
+        else:
+            unpaired += 1
+    unpaired += sum(len(candidates) for candidates in removed.values())
     return [row for row in rows if row.before != row.after], unpaired
 
 
@@ -126,8 +199,10 @@ class Section:
     open_: bool
 
 
-def build(changes: dict[str, Any], title: str) -> tuple[list[str], list[Section]]:
-    rows, unpaired = collect(changes)
+def build(
+    changes: dict[str, Any], title: str, addresses: Optional[Addresses] = None
+) -> tuple[list[str], list[Section]]:
+    rows, unpaired = collect(changes, addresses)
     matches = sorted(
         (row for row in rows if row.after == 100.0),
         key=lambda row: (-row.size, row.unit, row.name),
@@ -290,10 +365,27 @@ def main() -> None:
         help="directory for comment-N.md bodies sized for GitHub comments",
     )
     parser.add_argument("--title", default="Objdiff report", help="report heading")
+    parser.add_argument(
+        "--report",
+        type=Path,
+        action="append",
+        default=[],
+        help="full objdiff report (baseline or PR) whose function addresses pair moved symbols",
+    )
+    parser.add_argument(
+        "--symbols",
+        type=Path,
+        action="append",
+        default=[],
+        help="symbols.txt whose addresses pair moved symbols the reports do not locate",
+    )
     args = parser.parse_args()
 
+    addresses = None
+    if args.report or args.symbols:
+        addresses = Addresses(report_addresses(args.report), symbol_addresses(args.symbols))
     with args.changes.open(encoding="utf-8") as source:
-        summary, sections = build(json.load(source), args.title)
+        summary, sections = build(json.load(source), args.title, addresses)
 
     output = format_report(summary, sections)
     if args.output:

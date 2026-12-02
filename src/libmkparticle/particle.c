@@ -448,7 +448,7 @@ void pfx_parametric_spawn(PfxVm* pfx, float frame_time) {
                     memcpy(&particle->position, &transformed, sizeof(transformed));
                 }
                 pfx->particle_cursor = cursor;
-                if (emitter->flags.bits.emission_enabled) {
+                if (emitter->flags.emission_enabled) {
                     __pfxvm_execute_spawn(pfx, emitter);
                 }
                 particle++;
@@ -722,10 +722,7 @@ void pfxsystem_set_global(int id, float value) {
 }
 
 void pfx_set_renderstate(PfxRenderView* pfx) {
-    unsigned int flags;
-
-    flags = pfx->flags;
-    if (((flags >> 3) & 1) != 0 && ((flags >> 2) & 1) != 0) {
+    if (pfx->field_0x150_08 != 0 && pfx->field_0x150_04 != 0) {
         pfx->render_x = pfx->source_x;
         pfx->render_y = pfx->source_y;
         pfx->render_z = pfx->source_z;
@@ -763,16 +760,14 @@ PfxVmEmitter* pfx_get_emitter(PfxVm* pfx, int index) {
     return &pfx->emitters[index];
 }
 
-int pfx_verify(PfxVerifyView* pfx) {
+int pfx_verify(PfxVm* pfx) {
     int flags;
-    unsigned int byte_flags;
 
-    flags = pfx->flags;
+    flags = pfx->flags_0x1D4;
     if ((flags & 0x100) != 0 && (flags & 0x200) != 0) {
         return 0;
     }
-    byte_flags = pfx->byte_flags;
-    if (((byte_flags >> 5) & 1) == 0) {
+    if (pfx->flag150_20 == 0) {
         return 0;
     }
     return 1;

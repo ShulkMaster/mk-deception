@@ -91,7 +91,12 @@ struct KonquestEnumerationEntry {
 struct KonquestRegionTable {
     char pad00[4];
     const char* interior_art_name;
+#ifdef VERSION_GQNE5D
     char pad08[0x2C];
+#endif
+#ifdef VERSION_SLUS_208_81
+    char pad08[0x28];
+#endif
     struct KonquestEnumerationEntry* enumerations;
 };
 
@@ -101,16 +106,13 @@ struct KonquestChildObject {
     struct KonquestChildDefinition* definition;
 };
 
-struct KonquestNpcFlags {
-    unsigned char bit7 : 1;
-    unsigned char in_interior : 1;
-    unsigned char pad : 6;
-};
-
 struct KonquestNpcRecord {
     char pad00[0x1C];
-    struct KonquestNpcFlags flags_bits;
-    struct KonquestNpcFlags flags_1D_bits;
+    unsigned int flags_1C_bit7 : 1;
+    unsigned int flags_1C_bit6 : 1;
+    unsigned int : 6;
+    unsigned int flags_1D_bit7 : 1;
+    unsigned int flags_1D_bit6 : 1;
 };
 
 struct KonquestTile {
@@ -245,95 +247,51 @@ void konquest_set_object_to_state(
 
 void set_interior_cam_pos_and_ang(void);
 void add_standard_ir_triggers(void);
+void hide_all_interior_pieces(MkObj* object);
+void place_interior_room_npcs(void);
+const char* get_objects_col_ID(unsigned int id);
+void remove_interior_room_collisions(KonquestRoomObject* rec);
+void setup_interior_room_lighting(void);
+void restore_from_interior_room_lighting(void);
 
-static inline void konq_interior_apply_fight_objects(
-    MkObj* object, KonquestRoomObject* rec) {
-    MkSobj* sobj;
-    KonquestRoomObjectTexture* tex;
-
-    if (object != 0) {
-        for (; rec->id != 0; rec++) {
-            sobj = obj_find_sobj_by_id(object, rec->id);
-
-            if (sobj == 0) {
-                continue;
-            }
-            unhide_sobj(sobj);
-            sobj->pos.x = rec->position.x;
-            sobj->pos.y = rec->position.y;
-            sobj->pos.z = rec->position.z;
-            sobj->ang.z = 0.0f;
-            sobj->ang.y = 0.0f;
-            sobj->ang.x = 0.0f;
-            sobj->ang.y = sobj->ang.y + rec->angle;
-            sobj->flags_08_bits.bit7 = 1;
-            sobj->flags_08_bits.bit4 = 1;
-            tex = rec->textures;
-            if (tex != 0) {
-                for (; tex->material_id != 0; tex++) {
-                    RwTexture* texture =
-                        load_named_tga_from_slot(0xA002F, tex->name);
-
-                    if (texture != 0) {
-                        sobj_swap_material_texture(
-                            sobj, tex->material_id, texture);
-                    }
-                }
-            }
-            sobj_set_priority(sobj, rec->priority);
-        }
-    }
-}
-
-static inline void konq_interior_hide_room_sobjs(MkObj* object) {
-    struct KonquestRoomSobj* entry = room_sobj_list;
-
-    if (object != 0) {
-        for (; entry->id != 0; entry++) {
-            MkSobj* sobj = obj_find_sobj_by_id(object, entry->id);
-
-            if (sobj != 0) {
-                hide_sobj(sobj);
-            }
-        }
-    }
-}
-
-static inline const char* room_sobj_name(unsigned int id) {
-    struct KonquestRoomSobj* entry;
-
-    for (entry = room_sobj_list; entry->id != 0; entry++) {
-        if (entry->id == id) {
-            return entry->name;
-        }
-    }
-    return 0;
-}
 static void place_interior_room_objects(KonquestRoomObject* rec);
 
-static inline void clear_interior_collision_lists(KonquestRoomObject* rec) {
-    if (rec != 0) {
-        while (rec->id != 0) {
-            if (rec->collision_list != 0) {
-                destroy_list(&rec->collision_list);
-                rec->collision_list = 0;
-            }
-            rec++;
+static float p_konq_interior_loop(void);
+static float p_konq_interior_entry_point(void);
+
+void initialize_konquest_interior(void) {
+    konq_interior_save_data.interior_object = 0;
+    konq_interior_save_data.interior_object_instance = 0;
+}
+
+void load_room_obj(void) {
+    MkObj* interior_object;
+    MkObj* model;
+
+    if (konquest_pdata->region_table->interior_art_name == 0) {
+        return;
+    }
+    wait_for_slot_load(0xA002F);
+    interior_object = MK_HDR_LIVE(konq_interior_save_data.interior_object, konq_interior_save_data.interior_object_instance);
+
+    if (interior_object == 0) {
+        model = load_named_model_from_slot(
+            0xA002F, "BACKGROUND", 0x301E, 0);
+        if (model != 0) {
+            konq_interior_save_data.interior_object = model;
+            konq_interior_save_data.interior_object_instance =
+                model->hdr.instance;
+            obj_create_sobjs(model);
+            model->pos.value.x = konquest_pdata->fallback_tile_position.x;
+            model->pos.value.y = konquest_pdata->fallback_tile_position.y;
+            model->pos.value.z = konquest_pdata->fallback_tile_position.z;
+            hide_all_interior_pieces(model);
+            model->light_flags = 1;
         }
     }
 }
 
-static inline void clear_current_interior_collisions(void) {
-    clear_interior_collision_lists(
-        konq_interior_save_data.current_interior->room_objects);
-    clear_interior_collision_lists(
-        konq_interior_save_data.current_interior->script_objects);
-}
-static float p_konq_interior_loop(void);
-static float p_konq_interior_entry_point(void);
-static inline void load_interior_art(void);
-
-static inline int konq_interior_id_in_list(unsigned int* list, unsigned int id) {
+int is_sobj_on_texture_replace_list(unsigned int* list, unsigned int id) {
     if (list != 0) {
         for (; *list != 0; list++) {
             if (*list == id) {
@@ -344,22 +302,16 @@ static inline int konq_interior_id_in_list(unsigned int* list, unsigned int id) 
     return 0;
 }
 
-static inline void konq_interior_apply_textures(
+void replace_room_obj_texture_list(
     KonquestRoomObject* robj, KonquestRoomObjectTexture* table,
     unsigned int* list) {
     if (table != 0 && robj != 0) {
         for (; robj->id != 0; robj++) {
-            if (konq_interior_id_in_list(list, robj->id) != 0) {
+            if (is_sobj_on_texture_replace_list(list, robj->id) != 0) {
                 robj->textures = table;
             }
         }
     }
-}
-
-
-void initialize_konquest_interior(void) {
-    konq_interior_save_data.interior_object = 0;
-    konq_interior_save_data.interior_object_instance = 0;
 }
 
 void start_konquest_interior(
@@ -412,7 +364,7 @@ void start_konquest_interior(
     if (table == 0) {
         return;
     }
-    konq_interior_apply_textures(interior->room_objects, table, wall_id_list);
+    replace_room_obj_texture_list(interior->room_objects, table, wall_id_list);
 
     table = floor_textures != 0
                 ? floor_textures
@@ -420,7 +372,7 @@ void start_konquest_interior(
     if (table == 0) {
         return;
     }
-    konq_interior_apply_textures(interior->room_objects, table, floor_id_list);
+    replace_room_obj_texture_list(interior->room_objects, table, floor_id_list);
 
     proc = find_mkproc_pid(0x2001);
     if (proc != 0) {
@@ -435,14 +387,6 @@ static float p_konq_interior_entry_point(void) {
     Vec monk_angles = {0.0f, 0.0f, 0.0f};
     Vec monk_angle_base = {0.0f, 0.0f, 0.0f};
     MkObj* interior_object;
-    int* npc_data;
-    unsigned int npc_count;
-    unsigned int index;
-    struct KonquestTile* tile;
-    float trigger_x;
-    float trigger_y;
-    float trigger_z;
-    int function;
 
     push_game_state(0x14);
     turn_controllers_off();
@@ -465,9 +409,7 @@ static float p_konq_interior_entry_point(void) {
     }
     fade_to_black(4, 0);
 
-    if (konquest_pdata->region_table->interior_art_name != 0) {
-        load_interior_art();
-    }
+    load_room_obj();
     pause_weather_effects();
 
     if (hero != 0) {
@@ -482,7 +424,7 @@ static float p_konq_interior_entry_point(void) {
         konq_interior_save_data.hero_angle.y = hero->ang.y;
         konq_interior_save_data.hero_angle.z = hero->ang.z;
         konq_interior_save_data.hero_angle.y =
-            norm_angle(3.1415927f + hero->ang.y);
+            norm_angle(konq_interior_save_data.hero_angle.y + 3.1415927f);
         monk_position.x =
             konquest_pdata->fallback_tile_position.x +
             konq_interior_save_data.current_interior->monk_position.x;
@@ -511,13 +453,7 @@ static float p_konq_interior_entry_point(void) {
     set_interior_cam_pos_and_ang();
 
     xfer_camera(p_konquest_interior_camera_proc, 1);
-    konq_interior_save_data.background_lights = bgnd_light_list;
-    konq_interior_save_data.special_lights = special_light_list;
-    bgnd_light_list = 0;
-    special_light_list = 0;
-    load_lights(
-        konq_interior_save_data.current_interior->light_defs,
-        &bgnd_light_list);
+    setup_interior_room_lighting();
 
     interior_object = MK_HDR_LIVE(konq_interior_save_data.interior_object, konq_interior_save_data.interior_object_instance);
 
@@ -527,45 +463,16 @@ static float p_konq_interior_entry_point(void) {
             interior_object != 0 ? as_mkhdr(&interior_object->hdr) : 0);
     }
     konquest_hide_hud(1);
-    konq_interior_hide_room_sobjs(interior_object);
+    hide_all_interior_pieces(interior_object);
     place_interior_room_objects(
         konq_interior_save_data.current_interior->room_objects);
     place_interior_room_objects(
         konq_interior_save_data.current_interior->script_objects);
 
-    tile = get_nth_tile_struct(
-        konquest_pdata->tile_width * konquest_pdata->tile_height);
-    trigger_x =
-        konq_interior_save_data.current_interior->trigger_position.x +
-        tile->position.x;
-    trigger_y =
-        konq_interior_save_data.current_interior->trigger_position.y +
-        tile->position.y;
-    trigger_z =
-        konq_interior_save_data.current_interior->trigger_position.z +
-        tile->position.z;
-    function = get_script_function_by_name(
-        konquest_pdata->script_owner, "standard_ir_exit");
-
-    add_temporary_trigger(
-        0x1FE, 1, 1, 1, function, trigger_x, trigger_y, trigger_z,
-        1.0f);
+    add_standard_ir_triggers();
     update_tile_grid();
 
-    npc_data = konq_interior_save_data.current_interior->npc_data;
-    if (npc_data != 0) {
-        npc_count = get_row_count_for_table_by_pointer(
-            konquest_pdata->script_owner, npc_data);
-        for (index = 0; index < npc_count; index++, npc_data++) {
-            struct KonquestNpcRecord* npc;
-
-            add_npc(*npc_data);
-            npc = find_npc_by_data(*npc_data);
-            if (npc != 0) {
-                npc->flags_1D_bits.in_interior = 1;
-            }
-        }
-    }
+    place_interior_room_npcs();
 
     _mkproc_sleep_ticks = 1.0f;
     aproc->vtbl->sleep();
@@ -588,31 +495,6 @@ static float p_konq_interior_entry_point(void) {
     return 0.0f;
 }
 
-static inline void load_interior_art(void) {
-    MkObj* interior_object;
-    MkObj* model;
-
-    wait_for_slot_load(0xA002F);
-    interior_object = MK_HDR_LIVE(konq_interior_save_data.interior_object, konq_interior_save_data.interior_object_instance);
-
-    if (interior_object == 0) {
-        model = load_named_model_from_slot(
-            0xA002F, "BACKGROUND", 0x301E, 0);
-        if (model != 0) {
-            konq_interior_save_data.interior_object = model;
-            konq_interior_save_data.interior_object_instance =
-                model->hdr.instance;
-            obj_create_sobjs(model);
-            model->pos.value.x = konquest_pdata->fallback_tile_position.x;
-            model->pos.value.y = konquest_pdata->fallback_tile_position.y;
-            model->pos.value.z = konquest_pdata->fallback_tile_position.z;
-            konq_interior_hide_room_sobjs(model);
-            model->light_flags = 1;
-        }
-    }
-}
-
-#pragma auto_inline on
 void set_interior_cam_pos_and_ang(void) {
     Vec position = {0.0f, 0.0f, 0.0f};
     Vec angle = {0.0f, 0.0f, 0.0f};
@@ -646,7 +528,6 @@ void set_interior_cam_pos_and_ang(void) {
         update_mkobj(camera != 0 ? as_mkhdr(&camera->hdr) : 0);
     }
 }
-#pragma auto_inline reset
 
 static float p_konq_interior_loop(void) {
     if (get_konquest_game_mode() == 0) {
@@ -658,17 +539,56 @@ static float p_konq_interior_loop(void) {
     return 1.0f;
 }
 
+void force_exterior_doors_open(void) {
+    int door_enum;
+    void* building;
+    struct KonquestChildObject* door;
+    struct KonquestChildObject* partner;
+
+    door_enum = get_door_enum_from_exterior_door_bits(
+        konq_interior_save_data.exterior_door_bits);
+    konquest_set_object_to_state(
+        konq_interior_save_data.building_id, door_enum, 1);
+
+    building = find_konquest_object_struct_by_uid(
+        konq_interior_save_data.building_id);
+    if (building == 0) {
+        return;
+    }
+    door = find_child_subobject_by_enumeration(building, door_enum);
+    if (door == 0 || door->definition == 0) {
+        return;
+    }
+    if (konquest_pdata->region_table
+            ->enumerations[door->definition->enumeration_index]
+            .partner_uid == -1) {
+        return;
+    }
+
+    partner = find_door_partner_sobj(door);
+    if (partner != 0 && partner->definition != 0) {
+        konquest_set_object_to_state(
+            konq_interior_save_data.building_id,
+            konquest_pdata->region_table
+                ->enumerations[partner->definition->enumeration_index]
+                .enumeration,
+            1);
+    }
+}
+
 static float p_konq_interior_exit_point(void) {
     MkObj* hero;
     MkObj* interior_object;
     CameraPdata* camera;
+#ifdef VERSION_GQNE5D
     int door_enum;
-    unsigned int index;
-    int* npc_data;
-    unsigned int npc_count;
     void* building;
     struct KonquestChildObject* door;
     struct KonquestChildObject* partner;
+#endif
+    unsigned int index;
+    int* npc_data;
+    unsigned int npc_count;
 
     hero = MK_HDR_LIVE(konquest_pdata->hero_object, konquest_pdata->hero_instance);
 
@@ -697,10 +617,7 @@ static float p_konq_interior_exit_point(void) {
         update_mkobj(hero != 0 ? as_mkhdr(&hero->hdr) : 0);
     }
 
-    destroy_list(&bgnd_light_list);
-    destroy_list(&special_light_list);
-    bgnd_light_list = konq_interior_save_data.background_lights;
-    special_light_list = konq_interior_save_data.special_lights;
+    restore_from_interior_room_lighting();
 
     if (interior_object != 0) {
         remove_fgnd_mkobj(interior_object);
@@ -726,7 +643,7 @@ static float p_konq_interior_exit_point(void) {
             struct KonquestNpcRecord* npc = find_npc_by_data(*npc_data);
 
             if (npc != 0) {
-                npc->flags_bits.in_interior = 0;
+                npc->flags_1C_bit6 = 0;
                 remove_npc(*npc_data);
             }
         }
@@ -737,6 +654,7 @@ static float p_konq_interior_exit_point(void) {
         konquest_pdata->tile_width * konquest_pdata->tile_height);
     update_tile_grid();
 
+#ifdef VERSION_GQNE5D
     door_enum = get_door_enum_from_exterior_door_bits(
         konq_interior_save_data.exterior_door_bits);
     konquest_set_object_to_state(
@@ -762,6 +680,10 @@ static float p_konq_interior_exit_point(void) {
             }
         }
     }
+#endif
+#ifdef VERSION_SLUS_208_81
+    force_exterior_doors_open();
+#endif
 
     start_time_passing();
     konquest_show_hud();
@@ -796,6 +718,44 @@ void interior_exit_button_script(void) {
     }
 }
 
+void setup_interior_room_lighting(void) {
+    konq_interior_save_data.background_lights = bgnd_light_list;
+    konq_interior_save_data.special_lights = special_light_list;
+    bgnd_light_list = 0;
+    special_light_list = 0;
+    load_lights(
+        konq_interior_save_data.current_interior->light_defs,
+        &bgnd_light_list);
+}
+
+void restore_from_interior_room_lighting(void) {
+    destroy_list(&bgnd_light_list);
+    destroy_list(&special_light_list);
+    bgnd_light_list = konq_interior_save_data.background_lights;
+    special_light_list = konq_interior_save_data.special_lights;
+}
+
+void hide_all_interior_pieces(MkObj* object) {
+    struct KonquestRoomSobj* entry = room_sobj_list;
+
+    if (object != 0) {
+        for (; entry->id != 0; entry++) {
+            MkSobj* sobj = obj_find_sobj_by_id(object, entry->id);
+
+            if (sobj != 0) {
+                hide_sobj(sobj);
+            }
+        }
+    }
+}
+
+static inline void clear_current_interior_collisions(void) {
+    remove_interior_room_collisions(
+        konq_interior_save_data.current_interior->room_objects);
+    remove_interior_room_collisions(
+        konq_interior_save_data.current_interior->script_objects);
+}
+
 static void remove_interior_room_objects(void) {
     MkObj* interior_object = MK_HDR_LIVE(
         konq_interior_save_data.interior_object,
@@ -804,7 +764,19 @@ static void remove_interior_room_objects(void) {
     clear_current_interior_collisions();
 
     if (interior_object != 0) {
-        konq_interior_hide_room_sobjs(interior_object);
+        hide_all_interior_pieces(interior_object);
+    }
+}
+
+void remove_interior_room_collisions(KonquestRoomObject* rec) {
+    if (rec != 0) {
+        while (rec->id != 0) {
+            if (rec->collision_list != 0) {
+                destroy_list(&rec->collision_list);
+                rec->collision_list = 0;
+            }
+            rec++;
+        }
     }
 }
 
@@ -871,9 +843,9 @@ static void place_interior_room_objects(KonquestRoomObject* rec) {
                     angle.x = base_angle.x;
                     angle.y = base_angle.y;
                     angle.z = base_angle.z;
-                    angle.y = base_angle.y + rec->angle;
+                    angle.y = angle.y + rec->angle;
                     rec->collision_list = 0;
-                    name = room_sobj_name(rec->id);
+                    name = get_objects_col_ID(rec->id);
                     if (name != 0) {
                         artid = get_artid_of_named_item_in_slot(
                             0xA002F, name, 1);
@@ -892,9 +864,9 @@ static void place_interior_room_objects(KonquestRoomObject* rec) {
 
 void add_standard_ir_triggers(void) {
     struct KonquestTile* tile;
-    float trigger_x;
-    float trigger_y;
     float trigger_z;
+    float trigger_y;
+    float trigger_x;
     int function;
 
     tile = get_nth_tile_struct(
@@ -914,6 +886,38 @@ void add_standard_ir_triggers(void) {
     add_temporary_trigger(
         0x1FE, 1, 1, 1, function, trigger_x, trigger_y, trigger_z,
         1.0f);
+}
+
+const char* get_objects_col_ID(unsigned int id) {
+    struct KonquestRoomSobj* entry;
+
+    for (entry = room_sobj_list; entry->id != 0; entry++) {
+        if (entry->id == id) {
+            return entry->name;
+        }
+    }
+    return 0;
+}
+
+void place_interior_room_npcs(void) {
+    int* npc_data;
+    unsigned int npc_count;
+    unsigned int index;
+
+    npc_data = konq_interior_save_data.current_interior->npc_data;
+    if (npc_data != 0) {
+        npc_count = get_row_count_for_table_by_pointer(
+            konquest_pdata->script_owner, npc_data);
+        for (index = 0; index < npc_count; index++, npc_data++) {
+            struct KonquestNpcRecord* npc;
+
+            add_npc(*npc_data);
+            npc = find_npc_by_data(*npc_data);
+            if (npc != 0) {
+                npc->flags_1D_bit6 = 1;
+            }
+        }
+    }
 }
 
 float get_ir_cam_pos_x(int include_offset) {
@@ -979,6 +983,44 @@ float get_ir_cam_ang_z(void) {
     return angle;
 }
 
+void place_fighting_arena_walls(MkObj* object, KonquestRoomObject* rec) {
+    MkSobj* sobj;
+    KonquestRoomObjectTexture* tex;
+
+    if (object != 0) {
+        for (; rec->id != 0; rec++) {
+            sobj = obj_find_sobj_by_id(object, rec->id);
+
+            if (sobj == 0) {
+                continue;
+            }
+            unhide_sobj(sobj);
+            sobj->pos.x = rec->position.x;
+            sobj->pos.y = rec->position.y;
+            sobj->pos.z = rec->position.z;
+            sobj->ang.z = 0.0f;
+            sobj->ang.y = 0.0f;
+            sobj->ang.x = 0.0f;
+            sobj->ang.y = sobj->ang.y + rec->angle;
+            sobj->flags_08_bits.bit7 = 1;
+            sobj->flags_08_bits.bit4 = 1;
+            tex = rec->textures;
+            if (tex != 0) {
+                for (; tex->material_id != 0; tex++) {
+                    RwTexture* texture =
+                        load_named_tga_from_slot(0xA002F, tex->name);
+
+                    if (texture != 0) {
+                        sobj_swap_material_texture(
+                            sobj, tex->material_id, texture);
+                    }
+                }
+            }
+            sobj_set_priority(sobj, rec->priority);
+        }
+    }
+}
+
 void setup_interior_fighting_arena(void) {
     KonquestRoomObject* rec;
 
@@ -991,9 +1033,9 @@ void setup_interior_fighting_arena(void) {
     }
     obj_create_sobjs(g_game_info.bgnd_obj);
 
-    konq_interior_hide_room_sobjs(g_game_info.bgnd_obj);
+    hide_all_interior_pieces(g_game_info.bgnd_obj);
 
-    konq_interior_apply_fight_objects(g_game_info.bgnd_obj, rec);
+    place_fighting_arena_walls(g_game_info.bgnd_obj, rec);
 }
 
 static float fn_stub1(void) {
@@ -1085,8 +1127,6 @@ void turn_to_face_interior_door(void) {
     MkObj* hero;
     struct KonquestTrigger* trigger;
     float len_sq;
-    float x_squared;
-    float y_squared;
     float normalization_factor;
 
     hero = MK_HDR_LIVE(konquest_pdata->hero_object, konquest_pdata->hero_instance);
@@ -1098,10 +1138,7 @@ void turn_to_face_interior_door(void) {
 
     delta.x = trigger->data->position.x - hero->pos.value.x;
     delta.z = trigger->data->position.z - hero->pos.value.z;
-    x_squared = delta.x * delta.x;
-    y_squared = delta.y * delta.y;
-    len_sq = delta.z * delta.z;
-    len_sq = len_sq + (x_squared + y_squared);
+    len_sq = delta.x * delta.x + delta.y * delta.y + delta.z * delta.z;
 
     normalization_factor = gxMathFastInvSqrt(len_sq);
 

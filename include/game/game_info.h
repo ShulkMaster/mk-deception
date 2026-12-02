@@ -29,10 +29,6 @@ typedef struct GcPadSlot {
     union {
         unsigned int flags_word;
         GcPadFlags flag_bits;
-        struct {
-            unsigned char flags;
-            unsigned char pad_01[3];
-        };
     };
     SwitchMapEntry* switch_map;
     PlyrInfo* player;
@@ -95,9 +91,6 @@ typedef struct GameInfoFlags {
     unsigned int field_bit0 : 1;
 } GameInfoFlags;
 
-#define GC_PAD_FLAG_DISABLED 0x80
-#define GC_PAD_FLAG_CONNECTED 0x40
-#define GC_PAD_FLAG_STICK_DISPATCH 0x20
 #define GC_PAD_SLOT_STRIDE 0x1C
 #define GC_PAD_SLOTS_OFF 0x17C
 
@@ -137,13 +130,11 @@ typedef struct BgndWallHiderData {
 
 typedef struct GameInfo {
     union {
+        unsigned int flags_word;
         GameInfoFlags flag_bits;
         struct {
-            unsigned char flags;
-            union {
-                unsigned char pause_flags;
-                GamePauseFlags pause_flag_bits;
-            };
+            char pad00;
+            GamePauseFlags pause_flag_bits;
             GameSwitchInputFlags switch_input_flags;
             char pad03;
         }

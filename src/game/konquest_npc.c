@@ -3154,7 +3154,7 @@ static inline void npc_manager_update_potential_npc_list(void) {
                         mk_insert(
                             &npc->hdr,
                             &konquest_pdata->visible_npc_list);
-                    } else if (((npc->flags_1C >> 5) & 1) != 0) {
+                    } else if (npc->flags_1C_bit5 != 0) {
                         mk_insert(
                             &npc->hdr,
                             &konquest_pdata->visible_npc_list);
@@ -3614,10 +3614,10 @@ static void npc_post_sleep(void) {
                 update_collision_obj_pos(
                     animation->editor_object, &collision_position);
             }
-            if (((g_active_npc->flags_1C >> 7) & 1) != 0) {
+            if (g_active_npc->flags_1C_bit7 != 0) {
                 animation->object->flags.pin_animation = 0;
             }
-            if (((g_active_npc->flags_1D >> 2) & 1) != 0) {
+            if (g_active_npc->reaction_mode != 0) {
                 KonquestNpcData* active_data = g_active_npc->data;
                 MkObj* moving_object = animation->object;
 
@@ -3661,7 +3661,7 @@ static void npc_post_sleep(void) {
                 }
             }
         }
-        if (((animation->owner_npc->flags_1D >> 1) & 1) != 0) {
+        if (animation->owner_npc->flags_1D_field_bit1 != 0) {
             animation->object->flags.launched = 0;
         } else {
             animation->object->flags.launched = 1;
@@ -5445,7 +5445,7 @@ void npc_start_goro_bone_match(KonquestNpcData* data) {
     matcher->parent_offset.x = -0.04f;
     matcher->parent_offset.y = 0.1f;
     matcher->parent_offset.z = -0.15f;
-    matcher->flags_08.bits.copy_parent_angles = 1;
+    matcher->flags_08.copy_parent_angles = 1;
 }
 
 void npc_stop_goro_bone_match(void) {
@@ -5646,7 +5646,7 @@ void npc_play_two_player_one_shot_anims(int npc_animation_id,
         int blocked;
 
         if (npc_event_has_active_animation(g_active_npc) == 1) {
-            blocked = !((g_active_npc->timed_event_flags >> 6) & 1);
+            blocked = !g_active_npc->wait_for_animation;
         } else {
             blocked = 1;
         }

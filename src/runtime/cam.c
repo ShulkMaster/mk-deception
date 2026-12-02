@@ -1858,7 +1858,7 @@ static int radial_move_to_game_position(Vec* target_position,
 }
 
 int intro_done(void) {
-    return (g_game_info.pause_flags >> 6) & 1;
+    return g_game_info.pause_flag_bits.pad_bit6;
 }
 
 void skip_camera_intro(void) {

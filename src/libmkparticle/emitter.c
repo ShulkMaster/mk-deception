@@ -44,7 +44,7 @@ int pfx_emitter_unused(PfxVmEmitter* emitter)
     if (emitter->cycle_index != 0) {
         return 0;
     }
-    if (emitter->flags.bits.cycle_paused == 0) {
+    if (emitter->flags.cycle_paused == 0) {
         return 0;
     }
     return emitter->birth_count == 0;
@@ -60,7 +60,7 @@ int pfx_emitter_restart_cycle(PfxVmEmitter* emitter)
     }
     pfx_emitter_reset(emitter);
     emitter->cycle_index = cycle_index;
-    emitter->flags.bits.cycle_paused = 0;
+    emitter->flags.cycle_paused = 0;
     return 1;
 }
 
@@ -77,7 +77,7 @@ void pfx_emitter_reset(PfxVmEmitter* emitter)
     cycle_length = emitter->cycle_length;
     emitter->current_cycle_length =
         rnd_between(cycle_length - variation, cycle_length + variation);
-    emitter->flags.bits.cycle_paused = 1;
+    emitter->flags.cycle_paused = 1;
 }
 
 int _pfx_emitter_get_birthcount(PfxVmEmitter* emitter, float frame_time,
@@ -87,7 +87,7 @@ int _pfx_emitter_get_birthcount(PfxVmEmitter* emitter, float frame_time,
     int birth_count;
     int available;
 
-    if (emitter->flags.bits.cycle_paused != 0) {
+    if (emitter->flags.cycle_paused != 0) {
         return 0;
     }
     if (pfx_emitter_exhausted(emitter) != 0) {
@@ -119,7 +119,7 @@ int _pfx_emitter_get_birthcount(PfxVmEmitter* emitter, float frame_time,
         return 0;
     }
 
-    if (emitter->flags.bits.constant_rate != 0) {
+    if (emitter->flags.constant_rate != 0) {
         birth_count = emitter->birth_rate;
     } else {
         emitter->partial_birth += emitter->birth_rate * cycle_time;
@@ -162,7 +162,7 @@ void pfx_emitter_run_frame(PfxVm* pfx, int emitter_index, float frame_time)
 
     available = pfx->particle_capacity - pfx->particle_cursor;
     emitter = pfx_get_emitter(pfx, emitter_index);
-    if (emitter->flags.bits.emission_enabled != 0) {
+    if (emitter->flags.emission_enabled != 0) {
         PfxEmitterTransfer* transfer;
 
         birth_count =

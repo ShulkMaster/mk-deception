@@ -201,14 +201,8 @@ typedef struct MkSobj {
     union {
         unsigned int flags_word_08;
         struct {
-            union {
-                unsigned char flags_08;
-                MkSobjFlags08 flags_08_bits;
-            };
-            union {
-                unsigned char flags09;
-                MkSobjFlags09 flags09_bits;
-            };
+            MkSobjFlags08 flags_08_bits;
+            MkSobjFlags09 flags09_bits;
             char pad0A[2];
         };
     };
@@ -258,8 +252,7 @@ typedef struct MkObj {
         unsigned int flags_word_08;
         MkObjFlags flags;
         struct {
-            unsigned char flags_08;
-            char pad09;
+            char pad08[2];
             unsigned char hide_flags;
             char pad0B;
         };

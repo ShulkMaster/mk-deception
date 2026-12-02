@@ -64,10 +64,6 @@ static inline unsigned char rp_light_type(RpLight* light) {
     return light->object.object.subType;
 }
 
-static inline void mkobj_or_flag(MkObj* obj, unsigned char bit) {
-    obj->flags_08 = obj->flags_08 | bit;
-}
-
 static inline void clear_light_low_flags(RpLight* light) {
     light->object.object.flags =
         light->object.object.flags & 0xFC;
