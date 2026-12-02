@@ -33,6 +33,7 @@
 #include "runtime/cam_shake.h"
 #include "game/game.h"
 #include "game/mk_chess.h"
+#include "runtime/anim_transition.h"
 
 struct EjbPlyrForcePdata {
     MkHdr hdr;
@@ -83,8 +84,6 @@ int check_switch(SwitchData* data, int switch_id);
 int is_plyr_blocking(PlyrPdata* pdata);
 int is_my_chest_to_screen(void);
 MslSoundHandle random_voice(int group);
-void transition_to_anim_script(
-    AnimPdata* anim, AniData* animation, int transition, float blend_rate);
 void set_plyr_attack_region(
     int use_body, float radius, float extension);
 static float p_wall_monitor(void);

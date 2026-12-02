@@ -1,5 +1,7 @@
 #include "game/game_info.h"
 #include "game/konquest.h"
+#include "game/konquest_npc.h"
+#include "game/konquest_pdata.h"
 #include "math/gxMath.h"
 #include "math/gxVect.h"
 #include "math/mk_math.h"
@@ -39,7 +41,7 @@ struct KonquestInteriorRoom {
     Vec camera_position;
     Vec camera_angle;
     LightDef** light_defs;
-    int* npc_data;
+    KonquestNpcData** npc_data;
     int field_50;
     int field_54;
     unsigned int exit_script_index;
@@ -65,22 +67,6 @@ struct KonquestInteriorSaveData {
     Vec trigger_position;
 };
 
-struct KonquestInteriorPdata {
-    char pad00[0x24];
-    ScriptSlot* script_owner;
-    struct KonquestRegionTable* region_table;
-    char pad2C[0xCC];
-    MkObj* hero_object;
-    unsigned int hero_instance;
-    char pad100[0x20];
-    int npc_interaction_state;
-    char pad124[0x58];
-    int tile_width;
-    int tile_height;
-    char pad184[8];
-    Vec fallback_tile_position;
-};
-
 struct KonquestEnumerationEntry {
     int partner_index;
     int partner_uid;
@@ -104,20 +90,6 @@ struct KonquestChildObject {
     MkHdr hdr;
     char pad08[8];
     struct KonquestChildDefinition* definition;
-};
-
-struct KonquestNpcRecord {
-    char pad00[0x1C];
-    unsigned int flags_1C_bit7 : 1;
-    unsigned int flags_1C_bit6 : 1;
-    unsigned int : 6;
-    unsigned int flags_1D_bit7 : 1;
-    unsigned int flags_1D_bit6 : 1;
-};
-
-struct KonquestTile {
-    char pad00[8];
-    Vec position;
 };
 
 struct KonquestTriggerData {
@@ -222,30 +194,15 @@ unsigned int floor_id_list[] = {1, 0};
 
 static char global_fight_data_table_name[0x80];
 
-extern struct KonquestInteriorPdata* konquest_pdata;
 
 static int get_door_enum_from_exterior_door_bits(int door_bits);
 static float p_konq_interior_exit_point(void);
-void npc_update(int force);
-void konquest_transition_object_to_state(
-    int object_uid, int enumeration, int state);
 struct KonquestChildObject* find_child_subobject_by_enumeration(
     void* object, int enumeration);
 struct KonquestTrigger* find_trigger_by_id(unsigned int id);
-void sobj_swap_material_texture(
-    MkSobj* sobj, unsigned int material_id, RwTexture* texture);
-void generate_collision_objects(
-    int handle, unsigned int art_oid, const Vec* position, const Vec* angles,
-    MkPtr** secondary_list);
-void add_npc(int npc_data);
-struct KonquestNpcRecord* find_npc_by_data(int npc_data);
-void remove_npc(int npc_data);
 static void remove_interior_room_objects(void);
-void konquest_set_object_to_state(
-    int object_uid, int enumeration, int state);
 
 
-void set_interior_cam_pos_and_ang(void);
 void add_standard_ir_triggers(void);
 void hide_all_interior_pieces(MkObj* object);
 void place_interior_room_npcs(void);
@@ -316,7 +273,7 @@ void replace_room_obj_texture_list(
 
 void start_konquest_interior(
     KonquestInteriorRoom* interior, KonquestRoomObject* script_objects,
-    const void** items, int* npc_data,
+    const void** items, KonquestNpcData** npc_data,
     KonquestRoomObjectTexture* wall_textures,
     KonquestRoomObjectTexture* floor_textures, int door_bits) {
     MkObjLatch* pdata;
@@ -587,7 +544,7 @@ static float p_konq_interior_exit_point(void) {
     struct KonquestChildObject* partner;
 #endif
     unsigned int index;
-    int* npc_data;
+    KonquestNpcData** npc_data;
     unsigned int npc_count;
 
     hero = MK_HDR_LIVE(konquest_pdata->hero_object, konquest_pdata->hero_instance);
@@ -640,10 +597,10 @@ static float p_konq_interior_exit_point(void) {
         npc_count = get_row_count_for_table_by_pointer(
             konquest_pdata->script_owner, npc_data);
         for (index = 0; index < npc_count; index++, npc_data++) {
-            struct KonquestNpcRecord* npc = find_npc_by_data(*npc_data);
+            KonquestNpc* npc = find_npc_by_data(*npc_data);
 
             if (npc != 0) {
-                npc->flags_1C_bit6 = 0;
+                npc->reaction_active = 0;
                 remove_npc(*npc_data);
             }
         }
@@ -863,7 +820,7 @@ static void place_interior_room_objects(KonquestRoomObject* rec) {
 }
 
 void add_standard_ir_triggers(void) {
-    struct KonquestTile* tile;
+    KonquestTileRecord* tile;
     float trigger_z;
     float trigger_y;
     float trigger_x;
@@ -900,7 +857,7 @@ const char* get_objects_col_ID(unsigned int id) {
 }
 
 void place_interior_room_npcs(void) {
-    int* npc_data;
+    KonquestNpcData** npc_data;
     unsigned int npc_count;
     unsigned int index;
 
@@ -909,7 +866,7 @@ void place_interior_room_npcs(void) {
         npc_count = get_row_count_for_table_by_pointer(
             konquest_pdata->script_owner, npc_data);
         for (index = 0; index < npc_count; index++, npc_data++) {
-            struct KonquestNpcRecord* npc;
+            KonquestNpc* npc;
 
             add_npc(*npc_data);
             npc = find_npc_by_data(*npc_data);

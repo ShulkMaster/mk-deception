@@ -1,9 +1,12 @@
 #include "game/konquest_save.h"
+#include "game/memcard.h"
+#include "runtime/mk_cmdscript.h"
 #include "game/storage_types.h"
 #include "game/konquest.h"
 #include "game/konquest_time.h"
 #include "game/konquest_items.h"
 #include "game/konquest_npc.h"
+#include "game/konquest_pdata.h"
 #include "math/gxVect.h"
 #include "runtime/cam.h"
 #include "runtime/mk_obj.h"
@@ -14,41 +17,6 @@
 #include "runtime/utils.h"
 #include "runtime/cstring.h"
 #include "game/plyrprofile.h"
-
-typedef struct KonquestProfileSave {
-    int profile_valid;
-    int profile_serial;
-    char pad08[4];
-    KonquestTime common_time;
-    char pad24[0x28];
-    float monk_pos_x;
-    float monk_pos_y;
-    float monk_pos_z;
-    float monk_pos_w;
-    char pad5c;
-    unsigned char active_region;
-    unsigned char region_arg;
-    unsigned char regions_dirty;
-    unsigned char regions_loaded_mask;
-    char pad61[0x37];
-} KonquestProfileSave;
-
-typedef struct KonquestPdata {
-    char pad00[0x24];
-    void* data_table_root;
-    char pad28[8];
-    MkPtr* triggers;
-    MkPtr* temporary_triggers;
-    int npc_count;
-    MkPtr* npcs;
-    char pad40[0xB8];
-    MkObj* monk_obj;
-    unsigned int monk_instance;
-    char pad100[0x38];
-    KonquestTime current_time;
-    char pad150[0x1A4];
-    MkPtr* pui_list;
-} KonquestPdata;
 
 typedef struct KonquestPuiSaveEntry {
     int inventory_bit;
@@ -131,21 +99,12 @@ typedef struct KonquestTrigger {
     int save_state;
 } KonquestTrigger;
 
-extern KonquestProfileSave* p1_profile_konquest;
-extern KonquestProfileSave* p2_profile_konquest;
-extern KonquestPdata* konquest_pdata;
 extern StorageDevice storage_status[STORAGE_MAX_DEVICES];
 int f_writing_konquest_profile;
 KonquestTrigger* find_trigger_by_id(unsigned int id);
 int spawn_dynamic_pui_at_pos(
     PuiItem* item, int source_type, const Vec* position, void* source,
     int critical);
-int get_tile_from_position(const Vec* position);
-void* get_data_table(void* table, int id);
-int get_row_count_for_table(void* table, int row);
-int load_konquest_region_from_memcard_w_error(
-    int device, int slot, int arg, int region, void* buffer, char* card_name,
-    int name_len, unsigned int* free_blocks, int* free_bytes);
 
 KonquestRegionBuffer konq_region_data_buffer;
 static const float kPathDefaultFloat = 0.0f;
@@ -155,21 +114,21 @@ static inline int is_mkptr_list_valid(MkPtr** list) {
 }
 
 void profile_region_change(void) {
-    full_konquest_save_to_memcard(p1_profile_konquest->region_arg, 0, 8);
+    full_konquest_save_to_memcard(p1_profile_konquest->previous_region, 0, 8);
 }
 
 static inline void copy_common_konquest_profile_data(
-    KonquestProfileSave* profile) {
+    struct KonquestProfileSave* profile) {
     MkObj* monk;
 
     memcpy(&profile->common_time, &konquest_pdata->current_time,
         sizeof(profile->common_time));
-    monk = MK_HDR_LIVE(konquest_pdata->monk_obj, konquest_pdata->monk_instance);
+    monk = MK_HDR_LIVE(konquest_pdata->hero_object, konquest_pdata->hero_instance);
     if (monk != 0) {
-        profile->monk_pos_x = monk->pos.value.x;
-        profile->monk_pos_y = monk->pos.value.y;
-        profile->monk_pos_z = monk->pos.value.z;
-        profile->monk_pos_w = monk->ang.y;
+        profile->monk_pos.x = monk->pos.value.x;
+        profile->monk_pos.y = monk->pos.value.y;
+        profile->monk_pos.z = monk->pos.value.z;
+        profile->monk_angle = monk->ang.y;
     }
     profile->profile_valid = 1;
     profile->profile_serial = 1;
@@ -228,7 +187,7 @@ int full_konquest_save_to_memcard(int region, int profile_valid, int arg) {
 #pragma opt_common_subs reset
 
 void full_konquest_load_from_memcard(void) {
-    KonquestProfileSave* profile;
+    struct KonquestProfileSave* profile;
     KonquestRegionBuffer* buffer;
     CameraPdata* camera_pdata;
     MkObj* monk;
@@ -240,10 +199,10 @@ void full_konquest_load_from_memcard(void) {
         set_current_time(&profile->common_time);
     }
     if (profile->profile_valid != 0) {
-        monk = MK_HDR_LIVE(konquest_pdata->monk_obj, konquest_pdata->monk_instance);
+        monk = MK_HDR_LIVE(konquest_pdata->hero_object, konquest_pdata->hero_instance);
         if (monk != 0) {
-            set_monk_position(profile->monk_pos_x, profile->monk_pos_y,
-                              profile->monk_pos_z, profile->monk_pos_w);
+            set_monk_position(profile->monk_pos.x, profile->monk_pos.y,
+                              profile->monk_pos.z, profile->monk_angle);
             if (camera_pdata != 0) {
                 camera_pdata->flags_bits.konquest_mode = 1;
             }
@@ -267,7 +226,7 @@ int load_krd_buffer_from_memcard(int player, int arg) {
     int device;
     int status;
     unsigned char region;
-    KonquestProfileSave* profile;
+    struct KonquestProfileSave* profile;
     int slot;
 
     buffer = &konq_region_data_buffer;
@@ -317,7 +276,7 @@ int load_krd_buffer_from_memcard(int player, int arg) {
 }
 
 int load_konq_memory_from_krd_buffer(void) {
-    KonquestProfileSave* profile;
+    struct KonquestProfileSave* profile;
     KonquestRegionBuffer* buffer;
     int region;
     int bit;
@@ -381,7 +340,7 @@ int load_konq_memory_from_krd_buffer(void) {
     if (buffer->npc_count != konquest_pdata->npc_count) {
         return 0;
     }
-    npc_list = &konquest_pdata->npcs;
+    npc_list = &konquest_pdata->npc_list;
     if (is_mkptr_list_valid(npc_list)) {
         node = *npc_list;
         while (node != 0) {
@@ -424,10 +383,10 @@ int load_konq_memory_from_krd_buffer(void) {
                         npc->path->waypoint_count = 4;
                     } else {
                         npc->path->waypoints = get_data_table(
-                            konquest_pdata->data_table_root,
+                            konquest_pdata->script_owner,
                             buffer->npc_entries[npc_index].path_id);
                         npc->path->waypoint_count = get_row_count_for_table(
-                            konquest_pdata->data_table_root,
+                            konquest_pdata->script_owner,
                             buffer->npc_entries[npc_index].path_id);
                     }
                     npc->path->table_index =
@@ -532,7 +491,7 @@ int save_konq_memory_to_krd_buffer(int region) {
     }
     buffer->pui_count = pui_count;
     npc_count = 0;
-    trigger_list = &konquest_pdata->npcs;
+    trigger_list = &konquest_pdata->npc_list;
     if (is_mkptr_list_valid(trigger_list)) {
         npc_node = *trigger_list;
         while (npc_node != 0) {
@@ -597,7 +556,7 @@ void save_konq_common_data_to_buffer(void) {
 }
 
 int validate_region_buffer(int region) {
-    KonquestProfileSave* profile;
+    struct KonquestProfileSave* profile;
     KonquestRegionBuffer* buffer;
     int loaded;
 

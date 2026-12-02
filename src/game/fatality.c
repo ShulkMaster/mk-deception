@@ -22,6 +22,9 @@
 #include "game/game_info.h"
 #include "game/fatality.h"
 #include "game/moves.h"
+#include "game/ejb.h"
+#include "game/fx.h"
+#include "game/pfxscript_api.h"
 #include "game/mab.h"
 #include "game/plyr.h"
 #include "game/cloth.h"
@@ -92,11 +95,7 @@
 #define FAT_SND_TINKLE 0x32A
 #endif
 
-extern float xz_distance_between_players(void);
-extern void unimpale_victim(PlyrPdata* victim);
-extern void reload_fan(PlyrPdata* player);
 extern void run_reaction_cleanup_function(PlyrPdata* player);
-extern void stop_tunes(void);
 
 static MslSoundHandle fatality_loop_sound;
 int fatality_anim_slot;
@@ -206,16 +205,13 @@ typedef struct FatalityBodySplatPdata {
 
 typedef struct FatalityObjectScalarPdata {
     MkHdr hdr;
-    union {
-        unsigned int flags;
-        struct {
-            int stop_when_complete : 1;
-            int multiply : 1;
-            int ping_pong : 1;
-            int swap_limits : 1;
-            int pad_low : 4;
-        } flag_bits;
-    };
+    struct {
+        int stop_when_complete : 1;
+        int multiply : 1;
+        int ping_pong : 1;
+        int swap_limits : 1;
+        int pad_low : 4;
+    } flag_bits;
     MkObj* object;
     unsigned int object_instance;
     Vec start;
@@ -244,15 +240,12 @@ typedef struct FatalityFaceObjectPdata {
     int target_bone;
 } FatalityFaceObjectPdata;
 
-typedef union FatalityFakeMatcherFlags {
-    unsigned int value;
-    struct {
-        int has_parent_offset : 1;
-        int has_child_offset : 1;
-        int has_rotation : 1;
-        int mode : 1;
-        unsigned int pad_low : 4;
-    } bits;
+typedef struct FatalityFakeMatcherFlags {
+    int has_parent_offset : 1;
+    int has_child_offset : 1;
+    int has_rotation : 1;
+    int mode : 1;
+    unsigned int pad_low : 4;
 } FatalityFakeMatcherFlags;
 
 struct FatalityFakeBoneMatcher {
@@ -374,9 +367,6 @@ MkFlippedBoneMap veil_flipped_bones = {
 static FatalityState fatality_state;
 
 static float p_3d_distance_handler(void);
-MslSoundHandle plyr_snd_req(int sound_offset);
-void snd_stop(MslSoundHandle handle);
-void freeze_player(void);
 
 static inline MkObj* fatality_get_severed_limb(
     PlyrPdata* fighter, int index) {
@@ -393,13 +383,6 @@ static inline MkObj* fatality_get_severed_limb(
 
 static void start_3d_projectile_iceball(MkProcEntryFn entry);
 static float subzero_freeze_victim(void);
-int is_weapon_style(PlyrFighterDefinition* fighter);
-void advance_active_moveset(PlyrPdata* player);
-int is_my_chest_to_screen(void);
-void head_tracking_off(void);
-float two_player_animation_blend(
-    AniData* animation, float attacker_step, float victim_frame,
-    int attacker_mode, int victim_mode);
 static float p_face_obj(void);
 FatalityFakeBoneMatcher* ft_fake_bone_matcher(
     MkObj* parent, MkObj* child, int child_bone,
@@ -419,15 +402,7 @@ static void sindel_load_projectile_obj_for_sonic_waves(
 void update_mkobj_pdata(MkObj* object, MkHdr* pdata);
 void bone_matcher_parent_set_offset(
     BoneMatcherState* matcher, Vec* offset);
-void obj_set_bone_collapse_flag(MkObj* object, int bone_id);
-void glitch_to_stance(float blend);
-void face_opponent_now(void);
 void obj_for_all_atomics_set_material_alpha(MkObj* object, int alpha);
-void limb_sever_explode_apart(
-    PlyrInfo* player, float arg1, float arg2, float strength, int mode);
-void auto_calc_limbobj_bone_world_pos(MkObj* object, int bone_id);
-void start_blood_particles(
-    int script, int bone_id, PlyrPdata* player, MkObj* object);
 
 static inline void fatality_spawn_limb_blood(
     PlyrPdata* fighter, PlyrPdata* player, int limb_index,
@@ -441,10 +416,6 @@ static inline void fatality_spawn_limb_blood(
     }
 }
 
-void mkobj_get_matrix_at(MkObj* object, Vec* out);
-void mkobj_get_matrix_right(MkObj* object, Vec* out);
-void plyr_weapon_grab(PlyrPdata* player, MkObj* weapon);
-void plyr_weapon2_grab(PlyrPdata* player, MkObj* weapon);
 float sqrtf(float value);
 static float p_subzero_ice_chunk(void);
 static float p_subzero_iceblock_alpha(void);
@@ -460,7 +431,6 @@ static float call_fatality_script_function(void);
 
 extern void fx_resume_emit(unsigned int handle);
 extern MkPfx* find_pfx_by_name(const char* name);
-extern void reset_effect(const char* name);
 
 #define FATALITY_SLEEP(ticks)                                                \
     do {                                                                     \
@@ -1603,8 +1573,8 @@ static float p_fake_bone_matcher_proc(void) {
         child_matrix = &child->bones[matcher->child_bone]->matrix;
     }
     parent_matrix = parent->field_24;
-    if (matcher->flags.bits.has_parent_offset) {
-        if (matcher->flags.bits.mode) {
+    if (matcher->flags.has_parent_offset) {
+        if (matcher->flags.mode) {
             YXZ_angles_to_MKMATRIX(
                 &matcher->parent_offset, &rotation_matrix);
             mat_x_mat(parent_matrix, &rotation_matrix, child_matrix);
@@ -1612,14 +1582,14 @@ static float p_fake_bone_matcher_proc(void) {
             YXZ_angles_to_MKMATRIX(
                 &matcher->parent_offset, parent_matrix);
         }
-    } else if (matcher->flags.bits.mode) {
+    } else if (matcher->flags.mode) {
         memcpy(parent_matrix, child_matrix, 0x30);
     }
-    if (matcher->flags.bits.has_child_offset) {
+    if (matcher->flags.has_child_offset) {
         mat_scaled_by_v3(
             parent_matrix, parent_matrix, &matcher->child_offset);
     }
-    if (matcher->flags.bits.has_rotation) {
+    if (matcher->flags.has_rotation) {
         v3_x_mat_add_v3(
             &position, &matcher->rotation, child_matrix,
             &child_matrix->pos_vec);
@@ -1673,21 +1643,21 @@ FatalityFakeBoneMatcher* ft_fake_bone_matcher(
             matcher->parent_offset.x = parent_offset->x;
             matcher->parent_offset.y = parent_offset->y;
             matcher->parent_offset.z = parent_offset->z;
-            matcher->flags.bits.has_parent_offset = 1;
+            matcher->flags.has_parent_offset = 1;
         }
         if (child_offset != 0) {
             matcher->child_offset.x = child_offset->x;
             matcher->child_offset.y = child_offset->y;
             matcher->child_offset.z = child_offset->z;
-            matcher->flags.bits.has_child_offset = 1;
+            matcher->flags.has_child_offset = 1;
         }
         if (rotation != 0) {
             matcher->rotation.x = rotation->x;
             matcher->rotation.y = rotation->y;
             matcher->rotation.z = rotation->z;
-            matcher->flags.bits.has_rotation = 1;
+            matcher->flags.has_rotation = 1;
         }
-        matcher->flags.bits.mode = mode;
+        matcher->flags.mode = mode;
         matcher->child_bone = child_bone;
         if (child->bones[matcher->child_bone] == 0) {
             if (matcher->hdr.instance != 0) {
@@ -1730,19 +1700,19 @@ void reset_fake_bone_matcher(
         matcher->parent_offset.x = parent_offset->x;
         matcher->parent_offset.y = parent_offset->y;
         matcher->parent_offset.z = parent_offset->z;
-        matcher->flags.bits.has_parent_offset = 1;
+        matcher->flags.has_parent_offset = 1;
     }
     if (child_offset != 0) {
         matcher->child_offset.x = child_offset->x;
         matcher->child_offset.y = child_offset->y;
         matcher->child_offset.z = child_offset->z;
-        matcher->flags.bits.has_child_offset = 1;
+        matcher->flags.has_child_offset = 1;
     }
     if (rotation != 0) {
         matcher->rotation.x = rotation->x;
         matcher->rotation.y = rotation->y;
         matcher->rotation.z = rotation->z;
-        matcher->flags.bits.has_rotation = 1;
+        matcher->flags.has_rotation = 1;
     }
     matcher->child_bone = child_bone;
     if (child->bones[matcher->child_bone] == 0) {
@@ -2626,10 +2596,7 @@ FatalityLightningScaling raiden_scaling_data[3] = {
 
 static float p_raiden_lightning_scrolling(void) {
     FatalityLightningScrollPdata* data;
-    union {
-        MkHdr* hdr;
-        FatalityObjectScalarPdata* data;
-    } scalar;
+    FatalityObjectScalarPdata* scalar;
     MkObj* object;
 
     data = (FatalityLightningScrollPdata*)apdata;
@@ -2647,21 +2614,21 @@ static float p_raiden_lightning_scrolling(void) {
     if (_create_mkproc_generic_nostack(
             0x600A, FAT_PROC_PRIORITY, p_obj_scalar_proc,
             sizeof(FatalityObjectScalarPdata),
-            &scalar.hdr) != 0) {
+            (MkHdr**)&scalar) != 0) {
         zero_pdata_payload(
-            sizeof(FatalityObjectScalarPdata), scalar.hdr);
-        scalar.data->object = object;
-        scalar.data->object_instance = object->hdr.instance;
+            sizeof(FatalityObjectScalarPdata), &scalar->hdr);
+        scalar->object = object;
+        scalar->object_instance = object->hdr.instance;
         object->flags.scale_active = 1;
-        scalar.data->start.x = data->scalar_start.x;
-        scalar.data->start.y = data->scalar_start.y;
-        scalar.data->start.z = data->scalar_start.z;
-        scalar.data->target.x = data->scalar_target.x;
-        scalar.data->target.y = data->scalar_target.y;
-        scalar.data->target.z = data->scalar_target.z;
-        scalar.data->step.x = data->scalar_step.x;
-        scalar.data->step.y = data->scalar_step.y;
-        scalar.data->step.z = data->scalar_step.z;
+        scalar->start.x = data->scalar_start.x;
+        scalar->start.y = data->scalar_start.y;
+        scalar->start.z = data->scalar_start.z;
+        scalar->target.x = data->scalar_target.x;
+        scalar->target.y = data->scalar_target.y;
+        scalar->target.z = data->scalar_target.z;
+        scalar->step.x = data->scalar_step.x;
+        scalar->step.y = data->scalar_step.y;
+        scalar->step.z = data->scalar_step.z;
         object->scale.x = data->scalar_start.x;
         object->scale.y = data->scalar_start.y;
         object->scale.z = data->scalar_start.z;

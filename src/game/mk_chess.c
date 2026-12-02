@@ -5846,7 +5846,7 @@ void mk_chess_blend_to_ani(int animation, int flags, float blend, float speed) {
     g_active_piece->object->flags.pin_animation = 0;
     anim->step = speed;
     transition_to_anim_script(
-        blend, anim, mkc_animations[animation], flags);
+        anim, mkc_animations[animation], flags, blend);
     _mkproc_sleep_ticks = 1.0f;
     aproc->vtbl->sleep();
 }
@@ -6134,7 +6134,7 @@ void mk_chess_launch_n_land_ani_with_xz(
     set_root_and_obj_movement_weights(current, 0.0f, 1.0f);
     g_active_piece->object->flags.pin_animation = 0;
     current->step = initial_speed;
-    transition_to_anim_script(blend, current, mkc_animations[animation_id], 0x43);
+    transition_to_anim_script(current, mkc_animations[animation_id], 0x43, blend);
     _mkproc_sleep_ticks = 1.0f;
     aproc->vtbl->sleep();
     _mkproc_sleep_ticks = 1.0f;
