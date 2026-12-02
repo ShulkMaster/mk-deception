@@ -7,6 +7,14 @@ typedef struct PlyrPdata PlyrPdata;
 typedef struct Vec Vec;
 
 int is_plyr_airborn(MkObj* object, PlyrPdata* player);
+void face_opponent_now(void);
+int is_my_chest_to_screen(void);
+void head_tracking_off(void);
+void glitch_to_stance(float blend_rate);
+void set_ani_speed(float speed);
+void ani_to_blend_frame(float blend_frames);
+void animpdata_ani_1_frame(struct AnimPdata* anim);
+void animpdata_ani_to_frame_x(struct AnimPdata* anim, float frame);
 int am_i_blocking(void);
 int joypad_state_5(PlyrPdata* pdata);
 int am_i_flipped_or_turned(void);

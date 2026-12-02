@@ -43,6 +43,7 @@
 #include "game/ejb.h"
 #include "game/fx.h"
 #include "game/pz_fighters.h"
+#include "runtime/anim_transition.h"
 
 #define LOAD_PLYR_MODEL_PID 0x9032
 
@@ -195,8 +196,6 @@ unsigned char goro_hand_to_hand2_remapping[0x56] = {
 };
 extern float r_call_script_function(void);
 extern void term_player_collision(PlyrInfo* player);
-extern void transition_to_anim_script(
-    AnimPdata* animation, AniData* script, int flags, float blend);
 extern void snd_req_delay(int sound, int delay);
 extern void animpdata_ani_to_frame_x(
     AnimPdata* animation, float frame);

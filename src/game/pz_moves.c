@@ -845,7 +845,7 @@ static float r_pz_fighter_dizzyfall3_with_holdface(void) {
         tightrope_restrictions_off();
         plyr_anim_pdata->step = 0.6f;
         plyr_anim_pdata->transition_weight = 0.5f;
-        transition_to_anim_script(0.05f, plyr_anim_pdata, shared_ani.dizzyfall_recover, 0);
+        transition_to_anim_script(plyr_anim_pdata, shared_ani.dizzyfall_recover, 0, 0.05f);
         _mkproc_sleep_ticks = 1.0f;
         aproc->vtbl->sleep();
         ani_to_frame_x(2.0f);

@@ -54,6 +54,7 @@ extern "C" {
 #endif
 
 void kill_all_fstyle_signs(void);
+void freeze_player(void);
 MkPfx* create_pfx(
     int bind_source, int process_id, MkProcEntryFn entry,
     MkPfx** effect_out, const struct FxPfxDefinition* definition,

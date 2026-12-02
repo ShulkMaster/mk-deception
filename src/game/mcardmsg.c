@@ -4,6 +4,7 @@
 #include "runtime/mk_proc.h"
 #include "runtime/cstring.h"
 #include "runtime/section.h"
+#include "runtime/utils.h"
 #include "platform/io.h"
 #include "platform/gcmcardmsg.h"
 #include "game/controller.h"
@@ -36,11 +37,6 @@ int gap_08_80510DFC_sbss;
 int f_writing_to_memcard;
 int mcard_hault_msg_active;
 int mcard_msg_active;
-
-
-int get_game_state(void);
-void pop_game_state(int state);
-void push_game_state(int state);
 
 int get_p2_pad(void) {
     if (memcard_online_save_port == -1) {

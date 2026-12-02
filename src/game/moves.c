@@ -224,8 +224,6 @@ static float block_a_intro_glitch(void);
 void dead_liukang_snd_chain_check(
     PlyrPdata* player, int base_delay, int delay_range,
     unsigned int likelihood);
-void transition_to_anim_script(
-    AnimPdata* anim, AniData* animation, int transition, float blend_rate);
 static void do_pickup(struct MovesPickup* pickup, Vec* offset, int take);
 static float j_flying_kick1_early(void);
 static float j_flying_kick2_early(void);
@@ -298,6 +296,7 @@ float do_my_suicide(void);
 #include "game/ncs.h"
 #include "game/fx.h"
 #include "game/fatality.h"
+#include "runtime/anim_transition.h"
 
 struct MovesWeaponGrabEntry weapon_grab_table[9] = {
     {15.0f, 0.0f, 3.0f, 3.0f, 1.5f},

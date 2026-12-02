@@ -884,7 +884,7 @@ static int scan_for_next_available_key_coffin(void) {
         entry = &coffin_data[index];
         if ((unsigned int)entry->prize_kind == 6) {
             key_bit = get_konquest_key_bit(entry->cost);
-            if (get_u8_bit(krypt_pdata->profile_konquest->key_bits,
+            if (get_u8_bit(krypt_pdata->profile_konquest->inventory_bits,
                            krypt_pdata->konquest_key_bit_count, key_bit) != 0) {
                 opened = coffin_n_already_opened(index);
                 if (opened == 0) {
@@ -1342,10 +1342,10 @@ static int deduct_koins(int amount, unsigned int koin_type) {
         if (amount < 0) {
             return 0;
         }
-        set_u8_bit(krypt_pdata->profile_konquest->key_bits,
+        set_u8_bit(krypt_pdata->profile_konquest->inventory_bits,
                    krypt_pdata->konquest_key_bit_count, amount, 0);
         if (save_profile(menu_player, 2) == 0) {
-            set_u8_bit(krypt_pdata->profile_konquest->key_bits,
+            set_u8_bit(krypt_pdata->profile_konquest->inventory_bits,
                        krypt_pdata->konquest_key_bit_count, amount, 1);
             return 0;
         }
@@ -1606,7 +1606,7 @@ static float handle_controller_input(void) {
                 key_bit = get_konquest_key_bit(cost);
                 if (key_bit < 0) {
                     available = 0;
-                } else if (get_u8_bit(krypt_pdata->profile_konquest->key_bits,
+                } else if (get_u8_bit(krypt_pdata->profile_konquest->inventory_bits,
                                       krypt_pdata->konquest_key_bit_count,
                                       key_bit) != 0) {
                     available = 1;
@@ -2878,7 +2878,7 @@ void set_krypt_character_anim_script(
 void transition_to_krypt_character_anim_script(
     int animation_id, int flags, int step) {
     krypt_pdata->footstep_frame_index = 0;
-    transition_to_anim_script(0.1f, krypt_pdata->anim_pdata, get_animation(animation_id), flags);
+    transition_to_anim_script(krypt_pdata->anim_pdata, get_animation(animation_id), flags, 0.1f);
     krypt_pdata->anim_pdata->step = step;
 }
 

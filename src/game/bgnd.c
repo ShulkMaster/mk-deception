@@ -52,7 +52,7 @@
 #include "game/ai.h"
 #include "game/fx.h"
 #include "game/mk_chess.h"
-
+#include "runtime/anim_transition.h"
 
 
 typedef struct SlaughterhouseData {
@@ -530,16 +530,11 @@ extern void sh_start_grinder_crush_chunks(Vec* position, PlyrPdata* player);
 extern void sh_start_grinder_meat_spew(Vec* position, PlyrPdata* player);
 extern void sh_start_grinder_chunk_spew(Vec* position, PlyrPdata* player);
 extern void set_ani_speed(float speed);
-extern int random_voice(int group);
 extern unsigned char shared_ani[];
-extern void transition_to_anim_script(
-    AnimPdata* animation, AnimScript* script, int flags,
-    float transition_frames);
 extern RpAtomic* set_atomic_material_alpha(RpAtomic* atomic,
                                             unsigned int alpha);
 extern RpAtomic* set_atomic_material_specular(RpAtomic* atomic,
                                                unsigned int specular);
-extern void run_camera_script(ScriptSlot* script, int argument, int flags);
 extern void force_forward(float force, int duration, float damping,
                           int animation);
 
@@ -1177,7 +1172,6 @@ extern void ani_loop_more_frames(float frames);
 extern MslSoundHandle plyr_snd_req(int sound_offset);
 extern void ani_1_frame(void);
 extern void damage_me(float amount);
-extern int random_voice(int group);
 extern void head_tracking_off(void);
 extern void ani_to_end(void);
 extern void init_ground_move_no_aniproc(void);

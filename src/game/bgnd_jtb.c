@@ -941,7 +941,7 @@ void lower_mines_ani_to_point(
     float height_term;
 
     plyr_anim_pdata->flags |= 0x40;
-    transition_to_anim_script(transition, plyr_anim_pdata, script, 0x43);
+    transition_to_anim_script(plyr_anim_pdata, script, 0x43, transition);
 
     _mkproc_sleep_ticks = 1.0f;
     aproc->vtbl->sleep();

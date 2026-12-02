@@ -39,11 +39,6 @@ struct PfxSpawnTableSlot {
     PfxSpawnTable* table;
 };
 
-union PfxScriptRowState {
-    float texture_rate;
-    int behavior_count;
-};
-
 struct PfxScriptEnvironment {
     int active;
     int field04;
@@ -58,26 +53,9 @@ struct PfxScriptEnvironment {
     float drag_coefficient;
     float growth_coefficient;
     float damping;
-    union PfxScriptRowState row_state;
+    int behavior_count;
     PfxBehavior* behavior;
     PfxBehavior* next_behavior;
-};
-
-struct PfxScriptEffectFlags {
-    unsigned char vertex_color_enabled : 1;
-    unsigned char particle_size_enabled : 1;
-    unsigned char textured : 1;
-    unsigned char decal_plane_enabled : 1;
-    unsigned char light_enabled : 1;
-    unsigned char light_mode : 1;
-    unsigned char pad_bits1_0 : 2;
-};
-
-struct PfxOrientationFlags {
-    unsigned char face_y : 1;
-    unsigned char pad_bits6_5 : 2;
-    unsigned char rotation_enabled : 1;
-    unsigned char pad_bits3_0 : 4;
 };
 
 struct PfxLifecycleFlags {
@@ -85,18 +63,6 @@ struct PfxLifecycleFlags {
     unsigned int restart_cycle : 1;
     unsigned int owner_special : 1;
     unsigned int pad_bits26_0 : 27;
-};
-
-struct PfxZTestFlags {
-    unsigned char pad : 7;
-    unsigned char disabled : 1;
-};
-
-struct PfxParametricFlags {
-    unsigned char pad_bit7 : 1;
-    unsigned char scan_flag_40 : 1;
-    unsigned char scan_flag_20 : 1;
-    unsigned char pad_bits4_0 : 5;
 };
 
 struct PfxScriptEffect {
@@ -326,7 +292,6 @@ void load_effect_bank_with_context(char* name, LoadBgndCtx* context);
 static void resolve_pfx_handle(
     int handle, struct PfxResolvedHandle* resolved);
 static void initialize_effect(PfxVm* effect);
-void texture_animation(float horizontal_scale, int vertical_frames, float speed);
 static inline void bank_destroy(MkHdr* bank);
 struct PfxScriptEffect* find_pfx_by_name(const char* name);
 void restart_effect_ppfx(struct PfxScriptEffect* effect);
@@ -1275,11 +1240,11 @@ static void build_step_effect(
     active_pfx_environment()->emitter = 0;
     g_pfx_cmo = 0;
 
-    active_pfx_environment()->row_state.behavior_count =
+    active_pfx_environment()->behavior_count =
         get_row_count_for_table_by_pointer(
             script, description->behavior_scripts);
     environment = active_pfx_environment();
-    build.behavior_count = environment->row_state.behavior_count;
+    build.behavior_count = environment->behavior_count;
     if (build.behavior_count == 0) {
         return;
     }
@@ -2484,8 +2449,8 @@ static void build_parametric_effect_from_table(
         build.flag_bits.emitter_user_data = 1;
     }
 
-    build.behavior_count = environment->row_state.behavior_count;
-    environment->row_state.behavior_count = 0;
+    build.behavior_count = environment->behavior_count;
+    environment->behavior_count = 0;
     build.behavior_count = 0;
     g_effect_description = description;
     g_pfx_cmo = script;

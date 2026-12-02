@@ -1,6 +1,12 @@
 #ifndef GAME_MOVES_H
 #define GAME_MOVES_H
 
+struct GlobalMoveset;
+struct PlyrPdata;
+
+int is_weapon_style(struct GlobalMoveset* style);
+void advance_active_moveset(struct PlyrPdata* player);
+
 float joy_dash_back(void);
 float p_block(void);
 float p_swap_levels(void);

@@ -1,5 +1,7 @@
 #include "game/konquest_items.h"
 #include "game/konquest.h"
+#include "game/konquest_pdata.h"
+#include "game/konquest_save.h"
 
 #include "game/nbc.h"
 #include "game/plyrprofile.h"
@@ -20,27 +22,7 @@ struct CommonProfileSave {
     int secrets;
 };
 
-struct KonquestProfileSave {
-    char pad00[0x24];
-    unsigned char flags_300[38];
-    char pad4A[0x1E];
-    int last_character_trained_with;
-    unsigned char trained_characters[0x1C2];
-    unsigned char konquest_bytes[0x18];
-    unsigned char flags_200_a[25];
-    unsigned char flags_200_b[25];
-    unsigned char flags_200_c[25];
-    unsigned char inventory_bits[];
-};
-
-struct KonquestPdata {
-    char pad00[0x308];
-    unsigned char pui_status_bits[];
-};
-
 extern struct CommonProfileSave* p1_profile_common;
-extern struct KonquestProfileSave* p1_profile_konquest;
-extern struct KonquestPdata* konquest_pdata;
 
 #ifdef VERSION_GQNE5D
 #define TRAINER_CHARACTER_COUNT 0x2C
@@ -448,7 +430,7 @@ void set_pui_status(PuiItem* item, int status) {
     if (bit_index < 0 || bit_index >= get_num_puis()) {
         return;
     }
-    set_u8_bit(konquest_pdata->pui_status_bits, get_num_puis(), bit_index, status);
+    set_u8_bit(konquest_pdata->pui_inventory_bits, get_num_puis(), bit_index, status);
 }
 
 int get_pui_status(PuiItem* item) {
@@ -458,5 +440,5 @@ int get_pui_status(PuiItem* item) {
     if (bit_index < 0 || bit_index >= get_num_puis()) {
         return 0;
     }
-    return get_u8_bit(konquest_pdata->pui_status_bits, get_num_puis(), bit_index);
+    return get_u8_bit(konquest_pdata->pui_inventory_bits, get_num_puis(), bit_index);
 }

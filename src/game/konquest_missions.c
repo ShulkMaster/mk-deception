@@ -4,6 +4,7 @@
 #include "runtime/anim_api.h"
 #include "game/pfxscript_api.h"
 #include "game/konquest_missions.h"
+#include "game/konquest_pdata.h"
 #include "game/pwrbar.h"
 #include "game/game_info.h"
 #include "game/blood.h"
@@ -35,7 +36,10 @@
 #include "runtime/utils.h"
 #include "platform/main.h"
 #include "game/memcard.h"
+#include "game/konquest_save.h"
 #include "game/ejb.h"
+#include "game/constrain.h"
+#include "game/weapon.h"
 #include "game/plyr.h"
 #include "game/moves.h"
 #include "game/nis.h"
@@ -198,22 +202,7 @@ struct KonquestMissionState {
     unsigned int restriction_flags;
 };
 
-struct KonquestMissionSaveData {
-    char pad00[0x0C];
-    int region_index;
-    char pad10[0x28];
-    char fight_name[0x40];
-    unsigned int mission_pair_a;
-    unsigned int mission_pair_b;
-    int next_value_a;
-    int next_value_b;
-    int next_mission;
-    unsigned int background_and_flags;
-    int passed_last_mission;
-    int progression;
-};
-
-struct KonquestMissionRegion {
+struct KonquestRegionTable {
 #ifdef VERSION_GQNE5D
     char pad00[0x24];
 #endif
@@ -223,10 +212,6 @@ struct KonquestMissionRegion {
     int background_id;
 };
 
-struct KonquestMissionPdata {
-    char pad00[0x28];
-    struct KonquestMissionRegion* region;
-};
 
 struct KonquestMissionStateLatch {
     struct KonquestMissionState* state;
@@ -250,11 +235,6 @@ struct KonquestRequiredMove {
     struct KonquestRequiredMove* sentinel;
     int message;
     int message_parameter;
-};
-
-struct KonquestRequiredMoveProgress {
-    unsigned char required;
-    unsigned char current;
 };
 
 struct KonquestTrialScriptAttrs {
@@ -334,36 +314,17 @@ struct TrialWrapupEntry generic_char_failure_table[5] = {
 struct TrialWrapupData generic_char_wrapup_data = {
     0, generic_char_success_table, 0, generic_char_failure_table
 };
-extern struct KonquestMissionSaveData konquest_save_data;
 extern MslSoundHandle bgnd_music_ptr1;
-extern struct KonquestMissionPdata* konquest_pdata;
 extern struct KonquestTrialAnimations bgnd_animations;
 int text_window_state;
 
-void snd_stop(MslSoundHandle sound);
-void set_ani_speed(float speed);
 static float p_run_special_move(void);
 static float call_mission_script(void);
-int is_weapon_style(PlyrFighterDefinition* fighter);
-MkProc* konquest_set_dialog_text(
-    const char* text, const LipSyncKeyframe* lip_sync_keyframes);
-void duck_sounds(float volume);
 float duration_of_lip_sync(const LipSyncKeyframe* keyframes);
-MslSoundHandle plyr_snd_req(int sound_id);
-void plyr_weapon_hide(
-    PlyrPdata* player, int show_aux, PlyrMirrorSlots* slots);
-void plyr_weapon_show(
-    PlyrPdata* player, int show_aux, PlyrMirrorSlots* slots);
-void end_music(void);
-AniTextureControl* konquest_create_monk_face_ani_texture(MkObj* object);
 static void trial_load_monk(void);
 static void increment_required_moves_progress(
     struct KonquestRequiredSequence* sequence,
     struct KonquestRequiredSequenceList* list);
-MkObj* trial_get_monk(void);
-void trial_show_monk(int show);
-void trial_show_text_window(
-    int string_id, float x, float y, float scale, int style, int flags);
 static float failed_trial_drone_wrapup(void);
 static float successful_trial_drone_wrapup(void);
 static float successful_trial_player_wrapup(void);
@@ -371,7 +332,6 @@ static float p_finish_countdown(void);
 void load_window_frame(void);
 void text_window_fade_in(unsigned char ticks);
 void create_string_objects(void);
-float p_show_text_window(void);
 static float p_transform_into_monk(void);
 static float p_transform_into_player(void);
 static void set_prompt_items(struct KonquestTrialWindowPdata* unused);
@@ -385,13 +345,7 @@ static void ps_konquest_trial_monk(void);
 static void pw_konquest_trial_monk(void);
 static float p_finish_transform_monk(void);
 static float p_finish_transform_player(void);
-void face_opponent_now(void);
-void ani_to_blend_frame(float frame);
 float p_do_lip_synch(void);
-void start_constrain_proc(void);
-void stop_tunes(void);
-void animpdata_ani_1_frame(AnimPdata* animation);
-void animpdata_ani_to_frame_x(AnimPdata* animation, float frame);
 static void start_hero_transform_effect(MkObj* object);
 static float p_blood_rush(void);
 
@@ -494,52 +448,20 @@ static inline unsigned int* get_trial_sign_list(void) {
 
     return sign_list;
 }
-int trial_never_passed_this_mission(void);
-void drone_set_handicap(int player, float handicap);
-void drone_start_bleeding(int player, float rate);
 int trial_invisible_callback(PlyrPdata* player);
-int trial_change_style_callback(int player);
-int trial_block_callback(int player);
-void trial_set_special_restrictions(unsigned int restrictions);
-float trial_damage_callback(int player, int damage_type, float damage);
-void drone_set_damage_multiplier(int player, float multiplier);
-void show_text(int font, unsigned int color, unsigned int string_id, float x, float y, float scale,
-               unsigned int prompt_flags, int duration);
 void trial_debug_mission_list(void);
-int trial_get_background_root(void);
 static float fn_stub1(void);
-void give_koin_award(int amount, int type);
-void konquest_run_ending(void);
-void trial_set_round_health_restoration(float restoration);
-void cleanup_mission_state(void);
-void trial_mirror_anims_if_needed(void);
-int konquest_passed_last_mission(void);
-void drone_set_anim_step(float step);
-void trial_end_tunes(void);
-void trial_start_tunes(void);
-void play_background_music(int sound);
-
-void trial_setup_nis_scene(int setup);
-void trial_restart_round(void);
-int current_player_is_drone(void);
 
 static inline void set_monk_lip_synch_texture(KonquestLipSyncPdata* lip) {
     lip->texture_latch = mission_state->monk_face_texture;
 }
 void drone_lip_synch(int sound_id, LipSyncKeyframe* keyframes);
 static float fn_stub2(void);
-void trial_register_special_move(unsigned int move);
-void trial_register_script_function(unsigned int function);
 static int trial_do_failure(void);
 static void trial_do_success(void);
 static void trial_announce_success(void);
-int trial_show_standard_fight_messages(void);
 
-void trial_set_next_mission(int mission, int pair_a_low, int pair_a_high, int pair_b_low,
-                            int pair_b_high, int value_a, int value_b, int background_root);
 int trial_get_drone_difficulty(void);
-int trial_get_round_length(void);
-void trial_set_tick_function(unsigned int script_enabled);
 void trial_setup_onscreen_display_items(int item_c, int enabled, const char* format);
 
 static inline void destroy_current_countdown_string(void) {
@@ -554,55 +476,15 @@ static inline void destroy_current_countdown_string(void) {
         mission_state->countdown_string_instance = 0;
     }
 }
-void trial_start_countdown(int countdown, float x, float y);
-void trial_do_dialog(int unused, int string_id, float unused_x, float unused_y, float unused_scale,
-                     unsigned int ticks, int wait);
-void trial_show_spoken_text_window(int string_id, float x, float y, float scale, int style,
-                                   int sound, int unused0, int unused1, int flags);
-void trial_set_ending_functions(int winner_function, int loser_function);
-void trial_set_round_timer(int ticks);
-void trial_set_num_rounds(int rounds);
 static float p_flip_move_description(void);
-void drone_set_special_directions(int unused, int flags);
 
-void drone_set_difficulty_level(int difficulty);
-void trial_set_next_setup_function(int setup_function);
 void drone_blend_to_ani(AnimScript* animation, int transition, float blend);
-void drone_face_monk(void);
-float trial_run_loser_animation_script(void);
 
-void drone_set_script(int player, int script_function);
-void drone_apply_damage(int player, float damage);
-void drone_set_health(int player, float health);
-void drone_set_position(int player, float x, float y, float z);
-
-void drone_change_to_style(int player, int style);
-void drone_do_special_move(int player, int script_function);
-void drone_dispatch_switches(int player);
-void drone_set_switch_state(int player, unsigned int switch_state);
-int get_konquest_drone_switch_state(int player);
-void trial_set_move_message(const char* message, const char* parameter);
-void trial_clear_provision(void);
 void trial_register_combo(int player, int hit_count, PlyrPdata* pdata, float damage);
-void trial_set_combo_requirement(int hits, float damage);
 void trial_add_required_attack(unsigned char attack, unsigned char count, int flags);
-void trial_add_required_sequence(const char* message, const char* message_parameter);
-void trial_register_attack(int player, unsigned char attack_type, unsigned char attack_value);
-void trial_set_type(int type);
-int trial_check_state(void);
-void trial_add_success_condition(int index, int value, int required_count);
 static void trial_reset_state(void);
-void trial_state_collision_check(int collision_result, int player);
 static int register_condition(const struct KonquestMissionCondition* condition);
-void trial_increment_state_value(int player, int state_index, int opponent_event);
-float p_konquest_register_bleeding(void);
 static float p_trial_tick(void);
-void trial_start_new_round(void);
-
-int trial_end_round(void);
-void skip_end_of_trial_wrapup(void);
-float end_of_trial_wrapup(int winner);
-
 
 static inline struct TrialWrapupEntry* wrapup_select_entry(
     struct TrialWrapupEntry* table, unsigned short choice) {
@@ -614,10 +496,6 @@ static inline struct TrialWrapupEntry* wrapup_select_entry(
     return table;
 }
 
-void trial_round_init(void);
-void trial_game_init(void);
-PlyrInfo* trial_get_drone_info(void);
-void trial_setup_fight(void);
 static const char* fn_stub3(void);
 void konquest_map_setup_fight(int mission, int pair_a_low, int pair_a_high, int pair_b_low,
                               int pair_b_high, int value_a, int value_b, int background_root,
@@ -637,20 +515,20 @@ void konquest_map_setup_fight(
     int mission, int pair_a_low, int pair_a_high,
     int pair_b_low, int pair_b_high, int value_a, int value_b,
     int background_root, const char* fight_name) {
-    konquest_save_data.mission_pair_a =
+    konquest_save_data.player_a =
         (unsigned int)pair_a_low | ((unsigned int)pair_a_high << 16);
-    konquest_save_data.mission_pair_b =
+    konquest_save_data.player_b =
         (unsigned int)pair_b_low | ((unsigned int)pair_b_high << 16);
-    konquest_save_data.next_value_a = value_a;
-    konquest_save_data.next_value_b = value_b;
+    konquest_save_data.display_flags = value_a;
+    konquest_save_data.drone_difficulty = value_b;
     konquest_save_data.next_mission = mission;
     konquest_save_data.background_and_flags =
-        (unsigned int)konquest_pdata->region->background_id |
+        (unsigned int)konquest_pdata->region_table->background_id |
         ((unsigned int)background_root << 16);
     if (fight_name != 0) {
-        strncpy(konquest_save_data.fight_name, fight_name, 0x40);
+        strncpy(konquest_save_data.script_name, fight_name, 0x40);
     } else {
-        konquest_save_data.fight_name[0] = '\0';
+        konquest_save_data.script_name[0] = '\0';
     }
 }
 
@@ -745,7 +623,6 @@ static void trial_load_monk(void) {
         }
     }
 }
-
 
 static void start_hero_transform_effect(MkObj* hero) {
     unsigned int emitter;
@@ -886,7 +763,7 @@ static float p_finish_transform_monk(void) {
     animation->step = 1.0f;
     xfer_proc(monk_process, p_animate);
     transition_to_anim_script(
-        0.1f, animation, bgnd_animations.monk_animation, 0x40);
+        animation, bgnd_animations.monk_animation, 0x40, 0.1f);
     aproc->vtbl
         ->jump_sleep(p_idle, 0.0f);
     return 0.0f;
@@ -954,8 +831,7 @@ static float p_transform_into_player(void) {
         animation->step = 0.8f;
         xfer_proc(monk_process, p_anim_idle);
         transition_to_anim_script(
-            0.05f, animation,
-            bgnd_animations.monk_transform_animation, 0x43);
+            animation, bgnd_animations.monk_transform_animation, 0x43, 0.05f);
         animpdata_ani_to_frame_x(animation, 32.0f);
         snd_req(SND_MONK_TRANSFORM);
         player_process = mission_state->fight->idle_proc;
@@ -1053,13 +929,13 @@ void trial_setup_fight(void) {
         drone = &g_game_info.plyr1;
     }
     drone->player_index =
-        (unsigned short)konquest_save_data.mission_pair_a;
+        (unsigned short)konquest_save_data.player_a;
     drone->field_14 =
-        (int)konquest_save_data.mission_pair_a >> 16;
+        (int)konquest_save_data.player_a >> 16;
     player->player_index =
-        (unsigned short)konquest_save_data.mission_pair_b;
+        (unsigned short)konquest_save_data.player_b;
     player->field_14 =
-        (int)konquest_save_data.mission_pair_b >> 16;
+        (int)konquest_save_data.player_b >> 16;
     force_bgnd_num =
         (unsigned short)konquest_save_data.background_and_flags;
 }
@@ -1105,8 +981,8 @@ void trial_game_init(void) {
     g_game_info.pads[2].flag_bits.connected = 0;
     set_game_switch_maps();
     mission_state->display_flags =
-        (unsigned int)konquest_save_data.next_value_a | 4;
-    mission_state->drone_difficulty = konquest_save_data.next_value_b;
+        (unsigned int)konquest_save_data.display_flags | 4;
+    mission_state->drone_difficulty = konquest_save_data.drone_difficulty;
     mission_state->mission_index = konquest_save_data.next_mission;
     mission_state->current_setup_function = 1;
     mission_state->damage_scale[0] = 1.0f;
@@ -1114,10 +990,10 @@ void trial_game_init(void) {
     if (mission_state->display_flags & 1) {
         mission_state->trial_type = 2;
     }
-    load_ssf(konquest_region_data[konquest_save_data.region_index].art_files);
+    load_ssf(konquest_region_data[konquest_save_data.region].art_files);
     load_string_bank(
         0x20000,
-        konquest_region_data[konquest_save_data.region_index].string_bank);
+        konquest_region_data[konquest_save_data.region].string_bank);
     sprintf(
         mission_name, "mission_%03d.mko",
         mission_state->mission_index);
@@ -1329,7 +1205,7 @@ static float successful_trial_drone_wrapup(void) {
     }
     if (animation != 0 && plyr_anim_pdata != 0) {
         transition_to_anim_script(
-            0.1f, plyr_anim_pdata, animation, 0x4003);
+            plyr_anim_pdata, animation, 0x4003, 0.1f);
         animation_duration =
             animation->frame_count;
         if (animation_duration > 10.0f) {
@@ -1439,7 +1315,7 @@ static float failed_trial_drone_wrapup(void) {
     }
     if (animation != 0 && plyr_anim_pdata != 0) {
         transition_to_anim_script(
-            0.1f, plyr_anim_pdata, animation, 3);
+            plyr_anim_pdata, animation, 3, 0.1f);
         animation_duration =
             animation->frame_count;
         if (animation_duration > 10.0f) {
@@ -2736,7 +2612,7 @@ void drone_face_monk(void) {
 void drone_blend_to_ani(
     AnimScript* animation, int transition, float blend) {
     transition_to_anim_script(
-        blend, current_anim_pdata, animation, transition);
+        current_anim_pdata, animation, transition, blend);
     _mkproc_sleep_ticks = 1.0f;
     aproc->vtbl->sleep();
 }
@@ -3040,7 +2916,7 @@ int trial_get_drone_difficulty(void) {
     if (state->drone_difficulty == 9) {
         completed = 0;
         for (index = 0; index < 0x1C2; index++) {
-            if (((unsigned char*)p1_profile_konquest)[index + 0x6C] != 0) {
+            if (p1_profile_konquest->trained_characters[index] != 0) {
                 completed++;
             }
         }
@@ -3054,12 +2930,12 @@ void trial_set_next_mission(
     int mission, int pair_a_low, int pair_a_high,
     int pair_b_low, int pair_b_high, int value_a, int value_b,
     int background_root) {
-    konquest_save_data.mission_pair_a =
+    konquest_save_data.player_a =
         (unsigned int)pair_a_low | ((unsigned int)pair_a_high << 16);
-    konquest_save_data.mission_pair_b =
+    konquest_save_data.player_b =
         (unsigned int)pair_b_low | ((unsigned int)pair_b_high << 16);
-    konquest_save_data.next_value_a = value_a;
-    konquest_save_data.next_value_b = value_b;
+    konquest_save_data.display_flags = value_a;
+    konquest_save_data.drone_difficulty = value_b;
     konquest_save_data.next_mission = mission;
     konquest_save_data.background_and_flags =
         (konquest_save_data.background_and_flags & 0xFFFF) |

@@ -18,6 +18,7 @@
 #include "math/mk_math.h"
 #include "runtime/fonts.h"
 #include "runtime/mk_cmdscript.h"
+#include "game/ncs.h"
 #include "runtime/mk_obj.h"
 #include "runtime/mk_pdata.h"
 #include "runtime/mk_proc.h"
@@ -65,7 +66,6 @@ extern AniData* bgnd_animations[];
 
 struct FatalityFakeBoneMatcher;
 MkProc* get_fake_bone_matcher_proc(struct FatalityFakeBoneMatcher* matcher);
-void mkscripts_destroy_fk_bonematcher(MkHdr* bonematcher);
 
 static float p_fade_fullscreen_image(void);
 static float p_drop_kamidogu(void);

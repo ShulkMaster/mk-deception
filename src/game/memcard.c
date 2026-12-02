@@ -36,8 +36,8 @@ static int gap_08_80510D6C_sbss;
 int mu_access_progress;
 static int wls_device_cursor;
 int g_bMemCardScreensDisabled;
-void* p2_profile_konquest;
-void* p1_profile_konquest;
+struct KonquestProfileSave* p2_profile_konquest;
+struct KonquestProfileSave* p1_profile_konquest;
 void* p2_profile_common;
 void* p1_profile_common;
 
@@ -47,11 +47,6 @@ static const float kThree = 3.0f;
 #define SAVE_CHUNK_SIZE 0x1F54
 #define SAVE_PROFILE_STRIDE 0xFAA0
 #define SAVE_EVENT_PROGRESS 0x1FBB
-
-struct KonquestRegionStateView {
-    unsigned char pad00[0x5D];
-    unsigned char field_0x5D;
-};
 
 static inline char* storage_device_name(int device) {
     char* name = (char*)STR_SPACE;
@@ -542,7 +537,7 @@ int load_konquest_region_from_memcard_w_error(
             }
             if (result == 0 &&
                 validate_region_buffer(
-                    ((struct KonquestRegionStateView*)p1_profile_konquest)->field_0x5D) == 0) {
+                    p1_profile_konquest->active_region) == 0) {
                 mcard_msg_cant_enter_konquest(p1_profile_device, p1_profile.name);
                 if (msg_cant_enter_konquest_answer == 2) {
                     mcard_msg_end();

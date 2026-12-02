@@ -154,7 +154,6 @@ static int f_p1_showing_fatatality;
 static int f_p2_showing_fatatality;
 static int f_p1_show_fatality_off;
 static int f_p2_show_fatality_off;
-extern void kill_fstyle_signs_for_plyr(PlyrInfo* player);
 static RpMaterial* material_set_specular(RpMaterial* material,
                                          void* data);
 int FSTYLE_LFT_START_X;
@@ -164,20 +163,10 @@ int FSTYLE_RGHT_START_X = 0x280;
 int SKEWER_LEFT_OVERHANG = 0x14;
 int SKEWER_RIGHT_OVERHANG = 0xA;
 
-struct FxFreezeLightDefinition {
-    int type;
-    MkProcEntryFn proc;
-    union FxScreenLoadFlags flags;
-    float color[4];
-    float field_1C;
-    float field_20;
-    float field_24;
-};
-
-struct FxFreezeLightDefinition plyr_freeze_light = {
+struct LightDefDirectional plyr_freeze_light = {
     3, 0, 0x20,
     { 1.0f, 1.0f, 1.0f, 1.0f },
-    0.0f, 0.0f, 0.0f,
+    { 0.0f, 0.0f, 0.0f },
 };
 Vec sun = { 0.0f, 0.0f, 0.0f };
 Vec yinyang_sun_pos = { -97.4000015f, 58.0f, -29.0f };

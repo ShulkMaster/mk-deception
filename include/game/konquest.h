@@ -14,6 +14,8 @@ struct KonquestTriggerStruct;
 void vdestroy_trigger_struct(struct KonquestTriggerStruct* trigger);
 struct KonquestTriggerDefinition;
 struct MkObj;
+struct KonquestNpcData;
+struct KonquestTileRecord;
 struct KonquestTime;
 void set_current_time(struct KonquestTime* time);
 
@@ -104,7 +106,7 @@ void add_object_to_tile(
     float angle);
 void start_konquest_interior(
     KonquestInteriorRoom* interior, KonquestRoomObject* script_objects,
-    const void** items, int* npc_data,
+    const void** items, struct KonquestNpcData** npc_data,
     KonquestRoomObjectTexture* wall_textures,
     KonquestRoomObjectTexture* floor_textures, int door_bits);
 
@@ -120,7 +122,18 @@ void stop_hero_collisions(void);
 void hero_stop_moving(void);
 void suspend_hero_grounding(void);
 void konquest_hide_hud(int mode);
-void* get_nth_tile_struct(int index);
+struct KonquestTileRecord* get_nth_tile_struct(int index);
+void konquest_set_object_to_state(int uid, int enumeration, int state);
+void initialize_konquest_interior(void);
+void set_interior_cam_pos_and_ang(void);
+int is_pui_in_current_interior(const void* pui);
+int get_building_id_for_exterior(void);
+int get_primary_door_enum_for_exterior(void);
+int get_tile_from_position(Vec* position);
+MkProc* konquest_set_dialog_text(
+    const char* text, const LipSyncKeyframe* lip_sync_keyframes);
+struct AniTextureControl* konquest_create_monk_face_ani_texture(
+    struct MkObj* object);
 void start_time_passing(void);
 void start_hero_collisions(void);
 void suspend_hero_state_process(void);
@@ -197,7 +210,7 @@ int is_game_mode_in_stack(int mode);
 void konquest_fade_to_black(int ticks, int event);
 int spawn_dynamic_pui_critical(KonquestPuiDefinition* item);
 int konquest_nis_anims_loaded(void);
-void konquest_run_camera_script(void* script, int flags);
+void konquest_run_camera_script(unsigned int script, int flags);
 void set_hero_punched_ground_collisions(int punched);
 int get_monk_age(void);
 void mini_mission_completed(int mission);

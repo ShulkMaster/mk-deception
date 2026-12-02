@@ -5,10 +5,18 @@ struct MkObj;
 struct PlyrInfo;
 struct Vec;
 struct NcsLimbUpdatePdata;
+struct PlyrPdata;
+struct MkHdr;
 
 typedef struct NcsCameraWallRegion NcsCameraWallRegion;
 
 unsigned int start_blood_particles_scripts(int particle_mask, unsigned int bone);
+unsigned int start_blood_particles(
+    int particle_mask, unsigned int bone, struct PlyrPdata* player,
+    struct MkObj* object);
+void limb_sever_explode_apart(
+    struct PlyrInfo* player, float arg1, float arg2, float strength, int mode);
+void mkscripts_destroy_fk_bonematcher(struct MkHdr* bonematcher);
 void ncs_camera_wall_show_hide_alpha(NcsCameraWallRegion* regions);
 float mkobj_pos_pos_dot_normal_xz(
     struct MkObj* from, const struct MkObj* to, const struct Vec* normal);

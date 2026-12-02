@@ -14,6 +14,7 @@ struct PlyrPdata;
 
 
 void spawn_bld_splat(const char* name, struct PlyrPdata* owner, Vec* position);
+void start_decal_emitter_watcher(void);
 
 typedef struct GusherStep {
     const char* blood_type;

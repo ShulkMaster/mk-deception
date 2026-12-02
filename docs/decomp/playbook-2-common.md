@@ -1518,8 +1518,8 @@ settings. Verify emitted calls, helper symbols, every consumer.
   (`bgnd_set_danger_zone_y_angle`).
 - Keep callee out of line while explicit helpers still expand: scoped
   `auto_inline off` at callee def (`LSC_EntryFileRange`). Static helper
-  retail calls under `-inline auto`: object `-inline noauto` (dvdlow
-  `SeekTwiceBeforeRead`, `__OSCacheInit`); recheck every function.
+  retail calls under `-inline auto`: object `-inline noauto`
+  (`__OSCacheInit`); recheck every function.
 - Deleting nested `static inline` lowers enclosing cost; `-inline auto` may
   then expand it into callers (`plyr_weapon_trail_hide` 4x). Check callers'
   instruction counts.

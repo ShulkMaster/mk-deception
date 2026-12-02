@@ -7,6 +7,8 @@ typedef struct AnimPdata AnimPdata;
 typedef struct MkHdr MkHdr;
 typedef struct MkObj MkObj;
 
+float anim_script_lastframe(struct AnimScript* script);
+
 struct MorphFrameHeader {
     unsigned short frame;
     unsigned char target;

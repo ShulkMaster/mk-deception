@@ -1,3 +1,5 @@
+#include "game/konquest_nav.h"
+#include "game/konquest_pdata.h"
 #include "math/mk_math.h"
 #include "math/gxMath.h"
 #include "platform/io.h"
@@ -38,39 +40,11 @@ struct KonquestNavData {
     struct NavArea* areas[1];
 };
 
-struct NavTile {
-    char pad00[8];
-    float x;
-    char pad0C[4];
-    float z;
-    char pad14[0x20];
-    int navigationAreas[70];
-    int navigationCount;
-};
-RETAIL_LAYOUT_CHECK(NavTileSizeCheck, sizeof(struct NavTile) == 0x150);
-
-struct KonquestPdata {
-    char pad00[0x15C];
-    struct NavTile* navTiles;
-    char pad160[0x1C];
-    int navTileWidth;
-    int navTileHeight;
-    char pad184[0x270];
-    struct KonquestNavData* navData;
-    char pad3F8[4];
-    int* areaPredecessors;
-    int* areaQueue;
-};
-RETAIL_LAYOUT_CHECK(KonquestPdataSizeCheck,
-    sizeof(struct KonquestPdata) == 0x404);
-
-extern struct KonquestPdata* konquest_pdata;
 extern float __float_max[];
 
 static const char konquestNavStrings[] =
     "NAV\0No navigation data for this konquest level";
 
-int get_tile_from_position(const Vec* position);
 
 static void setup_per_tile_navigations(void);
 
@@ -92,17 +66,17 @@ static inline int nav_begin_area_search(struct KonquestNavData* nav, int startAr
         return -1;
     }
     areaCount = nav->areaCount;
-    if (konquest_pdata->areaQueue == 0 ||
-        konquest_pdata->areaPredecessors == 0) {
+    if (konquest_pdata->area_queue == 0 ||
+        konquest_pdata->area_predecessors == 0) {
         return -1;
     }
     if (startArea < 0 || startArea >= areaCount) {
         return -1;
     }
     for (i = 0; i < areaCount; i++) {
-        konquest_pdata->areaPredecessors[i] = -1;
+        konquest_pdata->area_predecessors[i] = -1;
     }
-    konquest_pdata->areaPredecessors[startArea] = startArea;
+    konquest_pdata->area_predecessors[startArea] = startArea;
     return areaCount;
 }
 
@@ -124,9 +98,9 @@ static inline int is_point_in_this_area(struct NavArea* area, const Vec* positio
     return 1;
 }
 
-static inline int nav_find_area_for_point(const Vec* position) {
+static inline int nav_find_area_for_point(Vec* position) {
     int tileIndex = get_tile_from_position(position);
-    struct NavTile* tile;
+    KonquestTileRecord* tile;
     int i;
     int areaOffset;
 
@@ -135,16 +109,16 @@ static inline int nav_find_area_for_point(const Vec* position) {
     }
     i = 0;
     areaOffset = 0;
-    tile = &konquest_pdata->navTiles[tileIndex];
-    while (i < tile->navigationCount) {
-        int areaIndex = tile->navigationAreas[areaOffset];
-        int areaCount = konquest_pdata->navData->areaCount;
+    tile = &konquest_pdata->tile_structs[tileIndex];
+    while (i < tile->navigation_count) {
+        int areaIndex = tile->navigation_areas[areaOffset];
+        int areaCount = konquest_pdata->nav_data->areaCount;
         struct NavArea* area;
 
         if (areaIndex < 0 || areaIndex >= areaCount) {
             area = 0;
         } else {
-            area = konquest_pdata->navData->areas[areaIndex];
+            area = konquest_pdata->nav_data->areas[areaIndex];
         }
         if (is_point_in_this_area(area, position)) {
             return areaIndex;
@@ -157,14 +131,14 @@ static inline int nav_find_area_for_point(const Vec* position) {
 
 void nav_get_unit_vector_to_nav_portal(Vec* out, Vec* pos, int areaIndex, int portalId) {
     struct KonquestPdata* pdata = konquest_pdata;
-    struct KonquestNavData* nav = pdata->navData;
+    struct KonquestNavData* nav = pdata->nav_data;
     struct NavArea* area;
     unsigned char* portalCursor;
     struct NavPortalEntry* portal;
     int areaCount = nav->areaCount;
     int remaining;
 
-    if (pdata->areaQueue == 0 || pdata->areaPredecessors == 0) {
+    if (pdata->area_queue == 0 || pdata->area_predecessors == 0) {
         return;
     }
     if (areaIndex < 0 || areaIndex >= areaCount) {
@@ -232,7 +206,7 @@ int nav_which_area_is_next(int fromArea, int toArea) {
     int nextArea;
 
     found = 0;
-    areaCount = nav_begin_area_search(konquest_pdata->navData, fromArea);
+    areaCount = nav_begin_area_search(konquest_pdata->nav_data, fromArea);
     if (toArea < 0 || toArea >= areaCount) {
         return -1;
     }
@@ -242,15 +216,15 @@ int nav_which_area_is_next(int fromArea, int toArea) {
 
     i = 0;
     queuedCount = 0;
-    konquest_pdata->areaQueue[queuedCount++] = fromArea;
+    konquest_pdata->area_queue[queuedCount++] = fromArea;
     while (queuedCount != i && found == 0) {
         struct NavArea* area;
         int portalCount;
         int portalIndex;
         int currentArea;
 
-        currentArea = konquest_pdata->areaQueue[i++];
-        area = nav_get_area(konquest_pdata->navData, currentArea);
+        currentArea = konquest_pdata->area_queue[i++];
+        area = nav_get_area(konquest_pdata->nav_data, currentArea);
         portalCursor = (unsigned char*)area->boundaries;
         portalCursor += area->boundaryCount * sizeof(struct NavBoundary);
         portalCount = ((struct NavPortalList*)portalCursor)->count;
@@ -259,9 +233,9 @@ int nav_which_area_is_next(int fromArea, int toArea) {
              portalIndex++, portalCursor += sizeof(struct NavPortalEntry)) {
             nextArea = ((struct NavPortalEntry*)portalCursor)->adjacentArea;
 
-            if (konquest_pdata->areaPredecessors[nextArea] == -1) {
-                konquest_pdata->areaQueue[queuedCount++] = nextArea;
-                konquest_pdata->areaPredecessors[nextArea] = currentArea;
+            if (konquest_pdata->area_predecessors[nextArea] == -1) {
+                konquest_pdata->area_queue[queuedCount++] = nextArea;
+                konquest_pdata->area_predecessors[nextArea] = currentArea;
             }
             if (nextArea == toArea) {
                 found = 1;
@@ -274,7 +248,7 @@ int nav_which_area_is_next(int fromArea, int toArea) {
     }
     do {
         result = toArea;
-        toArea = konquest_pdata->areaPredecessors[toArea];
+        toArea = konquest_pdata->area_predecessors[toArea];
     } while (toArea != fromArea);
     return result;
 }
@@ -306,7 +280,7 @@ void nav_get_unit_vector_to_closest_area(Vec* out, Vec* pos) {
     int areaIndex;
 
     selectedNearZ = 0.0f;
-    nav = konquest_pdata->navData;
+    nav = konquest_pdata->nav_data;
     selectedNearX = 0.0f;
     selectedNearestDistance = __float_max[0];
     selectedFarthestDistance = __float_max[0];
@@ -360,7 +334,7 @@ void nav_get_unit_vector_to_area(int areaIndex, Vec* out, Vec* pos) {
     float inverseLength;
     float lengthSquared;
 
-    nav = konquest_pdata->navData;
+    nav = konquest_pdata->nav_data;
     area = nav_get_area(nav, areaIndex);
     if (area == 0) {
         out->x = out->y = out->z = 0.0f;
@@ -446,10 +420,10 @@ int nav_what_area_is_point_in(Vec* pos, int hintArea) {
     int portalCount;
     int areaCount;
 
-    if (konquest_pdata->navData == 0) {
+    if (konquest_pdata->nav_data == 0) {
         return -1;
     }
-    nav = konquest_pdata->navData;
+    nav = konquest_pdata->nav_data;
     if (hintArea < 0) {
         return nav_find_area_for_point(pos);
     }
@@ -468,7 +442,7 @@ int nav_what_area_is_point_in(Vec* pos, int hintArea) {
     for (portalIndex = 0; portalIndex < portalCount;
          portalCursor += sizeof(struct NavPortalEntry), portalIndex++) {
         int adjacentAreaIndex = ((struct NavPortalEntry*)portalCursor)->adjacentArea;
-        struct NavArea* adjacentArea = nav_get_area(konquest_pdata->navData,
+        struct NavArea* adjacentArea = nav_get_area(konquest_pdata->nav_data,
                                              adjacentAreaIndex);
 
         if (is_point_in_this_area(adjacentArea, pos)) {
@@ -487,12 +461,12 @@ void konquest_nav_init(void) {
     if (artId != 0) {
         nav = get_nav_data(0x60029, artId);
         if (nav != 0) {
-            konquest_pdata->navData = nav;
+            konquest_pdata->nav_data = nav;
             allocationSize = nav->areaCount * (int)sizeof(int);
-            konquest_pdata->areaQueue = get_mem(allocationSize);
-            if (konquest_pdata->areaQueue != 0) {
-                konquest_pdata->areaPredecessors = get_mem(allocationSize);
-                if (konquest_pdata->areaPredecessors != 0) {
+            konquest_pdata->area_queue = get_mem(allocationSize);
+            if (konquest_pdata->area_queue != 0) {
+                konquest_pdata->area_predecessors = get_mem(allocationSize);
+                if (konquest_pdata->area_predecessors != 0) {
                     setup_per_tile_navigations();
                 }
             }
@@ -502,16 +476,16 @@ void konquest_nav_init(void) {
     }
 }
 
-static inline void calc_tile_points(struct NavTile* tile, Vec* corners) {
+static inline void calc_tile_points(KonquestTileRecord* tile, Vec* corners) {
     float minZ;
     float minX;
     float maxZ;
     float maxX;
 
-    minX = tile->x - 30.6f;
-    maxX = tile->x + 30.6f;
-    minZ = tile->z - 30.6f;
-    maxZ = tile->z + 30.6f;
+    minX = tile->position.x - 30.6f;
+    maxX = tile->position.x + 30.6f;
+    minZ = tile->position.z - 30.6f;
+    maxZ = tile->position.z + 30.6f;
 
     corners[0].x = minX;
     corners[0].y = 0.0f;
@@ -574,12 +548,12 @@ static inline struct NavBoundary* calculate_vertices_of_nav_area(
 }
 
 static inline void add_nav_area_to_tile(
-    struct NavTile* tile, int areaIndex, int* most_navigation_per_tile) {
-    if (tile->navigationCount < 70) {
-        tile->navigationAreas[tile->navigationCount] = areaIndex;
-        tile->navigationCount++;
-        if (tile->navigationCount > *most_navigation_per_tile) {
-            *most_navigation_per_tile = tile->navigationCount;
+    KonquestTileRecord* tile, int areaIndex, int* most_navigation_per_tile) {
+    if (tile->navigation_count < 70) {
+        tile->navigation_areas[tile->navigation_count] = areaIndex;
+        tile->navigation_count++;
+        if (tile->navigation_count > *most_navigation_per_tile) {
+            *most_navigation_per_tile = tile->navigation_count;
         }
     }
 }
@@ -598,10 +572,10 @@ static void setup_per_tile_navigations(void) {
     int tileIndex;
 
     areaIndex = 0;
-    tileCount = konquest_pdata->navTileWidth * konquest_pdata->navTileHeight;
-    areaCount = konquest_pdata->navData->areaCount;
+    tileCount = konquest_pdata->tile_width * konquest_pdata->tile_height;
+    areaCount = konquest_pdata->nav_data->areaCount;
     for (; areaIndex < areaCount; areaIndex++) {
-        struct NavArea* area = nav_get_area(konquest_pdata->navData, areaIndex);
+        struct NavArea* area = nav_get_area(konquest_pdata->nav_data, areaIndex);
 
         calculate_vertices_of_nav_area(area, intersections, &boundaryCount);
 
@@ -619,9 +593,9 @@ static void setup_per_tile_navigations(void) {
             int allTileCornersInsideArea = 1;
             int boundaryIndex;
             int vertexIndex;
-            struct NavTile* tile;
+            KonquestTileRecord* tile;
 
-            tile = &konquest_pdata->navTiles[tileIndex];
+            tile = &konquest_pdata->tile_structs[tileIndex];
             calc_tile_points(tile, tileCorners);
             minX = tileCorners[0].x;
             maxX = tileCorners[2].x;

@@ -46,6 +46,7 @@
 #include "game/fatality.h"
 #include "game/ejb.h"
 #include "game/konquest.h"
+#include "game/konquest_pdata.h"
 
 void run_reaction_cleanup_function(PlyrPdata* player);
 
@@ -116,16 +117,6 @@ struct DeathtrapEndingTiming {
     float intro;
     float hold;
     float tail;
-};
-
-struct KonquestLoadingPdataView {
-    char pad00[0x158];
-    unsigned int region;
-};
-
-struct KonquestLoadingSaveView {
-    char pad00[0xC];
-    unsigned int region;
 };
 
 struct LoadingScreenEntry {
@@ -404,8 +395,6 @@ extern void reset_fight(int death_trap);
 extern unsigned int round_numbers_tbl[];
 extern int char_for_ending;
 extern int winner_for_ending;
-extern struct KonquestLoadingPdataView* konquest_pdata;
-extern unsigned char konquest_save_data[];
 extern char bgnd_animations[];
 extern MkProc* get_player_proc(MkObj* player);
 extern MkFileInfo sec_fightingart;
@@ -1922,9 +1911,9 @@ static struct LoadingScreenEntry* get_loading_table(void) {
     case 7:
     case 8:
         if ((int)mode == 7) {
-            region = konquest_pdata->region;
+            region = konquest_pdata->region_index;
         } else {
-            region = ((struct KonquestLoadingSaveView*)konquest_save_data)->region;
+            region = konquest_save_data.region;
         }
 
         switch (region) {
