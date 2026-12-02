@@ -1035,7 +1035,7 @@ dvd.a/dvderror.o:
 dvd.a/dvdidutils.o:
 	.text       start:0x801E23C0 end:0x801E24B8
 
-dvd.a/dvdFatal.o:
+dvd.a/dvdfatal.o:
 	.text       start:0x801E24B8 end:0x801E24E8
 	.sbss       start:0x80511070 end:0x80511078
 
