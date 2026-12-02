@@ -2917,7 +2917,7 @@ config.libs = [
         [
             SdkObject(Matching, "dvd.a/dvd.o", "dolphin/dvd/dvd.c"),
             SdkObject(Matching, "dvd.a/dvdlow.o", "dolphin/dvd/dvdlow.c"),
-            SdkObject(Matching, "dvd.a/dvdFatal.o", "dolphin/dvd/dvdfatal.c"),
+            SdkObject(Matching, "dvd.a/dvdfatal.o", "dolphin/dvd/dvdfatal.c"),
             SdkObject(Matching, "dvd.a/dvdidutils.o", "dolphin/dvd/dvdidutils.c"),
             SdkObject(Matching, "dvd.a/dvderror.o", "dolphin/dvd/dvderror.c"),
             SdkObject(Matching, "dvd.a/dvdqueue.o", "dolphin/dvd/dvdqueue.c"),

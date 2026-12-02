@@ -79,8 +79,8 @@ jobs:
           build
           .ninja_deps
           .ninja_log
-        key: ${{ runner.os }}-${{ matrix.version }}-${{ github.sha }}
-        restore-keys: ${{ runner.os }}-${{ matrix.version }}-
+        key: ${{ runner.os }}-${{ matrix.version }}-v2-${{ github.sha }}
+        restore-keys: ${{ runner.os }}-${{ matrix.version }}-v2-
 
     - name: Build
       run: |
@@ -88,7 +88,6 @@ jobs:
             --binutils /binutils --compilers /compilers \
             --dtk /tools/dtk --objdiff /tools/objdiff-cli \
             --wrapper /tools/wibo --sjiswrap /tools/sjiswrap.exe
-        ninja -t cleandead
         ninja all_source progress build/${{ matrix.version }}/report.json
 
     - name: Upload maps
