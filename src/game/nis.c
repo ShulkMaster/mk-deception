@@ -108,7 +108,7 @@ static float p_fade_fullscreen_image(void) {
     mkproc_sleep();
     sleep_ticks = 1.0f;
     alpha = 0xFF;
-    while ((alpha & 0xFF) > 2) {
+    while ((unsigned char)alpha > 2) {
         pfx_2d_obj_set_alpha_by_id(0x7F01, alpha);
         _mkproc_sleep_ticks = sleep_ticks;
         mkproc_sleep();

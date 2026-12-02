@@ -14,14 +14,15 @@
 #include "game/weapon_types.h"
 
 typedef struct  {
-    unsigned char collision_disabled : 1;
-    unsigned char collision_deferred : 1;
-    unsigned char scale_controlled : 1;
-    unsigned char pad_bit4 : 1;
-    unsigned char pad_bit3 : 1;
-    unsigned char reparent_toggle : 1;
-    unsigned char preserve_rotation : 1;
-    unsigned char pad_bit0 : 1;
+    unsigned int : 8;
+    unsigned int collision_disabled : 1;
+    unsigned int collision_deferred : 1;
+    unsigned int scale_controlled : 1;
+    unsigned int pad_bit4 : 1;
+    unsigned int pad_bit3 : 1;
+    unsigned int reparent_toggle : 1;
+    unsigned int preserve_rotation : 1;
+    unsigned int pad_bit0 : 1;
 } MkBoneFlags55;
 
 typedef struct MkFlippedBoneMap {
@@ -30,14 +31,14 @@ typedef struct MkFlippedBoneMap {
 } MkFlippedBoneMap;
 
 typedef struct MkBoneFlags54 {
-    unsigned char transform_parented : 1;
-    unsigned char tag_1000 : 1;
-    unsigned char cloth_candidate : 1;
-    unsigned char calculation_locked : 1;
-    unsigned char field_bit3 : 1;
-    unsigned char hierarchy_driven : 1;
-    unsigned char pose_matrix_applied : 1;
-    unsigned char has_children : 1;
+    unsigned int transform_parented : 1;
+    unsigned int tag_1000 : 1;
+    unsigned int cloth_candidate : 1;
+    unsigned int calculation_locked : 1;
+    unsigned int field_bit3 : 1;
+    unsigned int hierarchy_driven : 1;
+    unsigned int pose_matrix_applied : 1;
+    unsigned int has_children : 1;
 } MkBoneFlags54;
 
 typedef struct MkBone {
@@ -48,11 +49,8 @@ typedef struct MkBone {
     int limb_id;
     int bone_index;
     union {
-        struct {
-            MkBoneFlags54 flags_54_bits;
-            MkBoneFlags55 flags_55_bits;
-            char pad56[2];
-        };
+        MkBoneFlags54 flags_54_bits;
+        MkBoneFlags55 flags_55_bits;
         unsigned int flags_word_54;
     };
     struct ClothBone* cloth_link;

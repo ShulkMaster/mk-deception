@@ -14,6 +14,9 @@ typedef struct MovelistRow {
     int field4;
     const char* button_text;
     char* rewrite_src;
+#ifdef VERSION_SLUS_208_81
+    char* rewrite_buf;
+#endif
     int special_arg;
 } MovelistRow;
 
