@@ -6,7 +6,7 @@
 #include "platform/gprofile_gcn.h"
 #include "runtime/mk_obj.h"
 
-#include "dolphin/cache.h"
+#include "dolphin/os/OSCache.h"
 #include "dolphin/gx.h"
 #include "dolphin/os.h"
 #include "dolphin/pad.h"
@@ -73,7 +73,7 @@ static inline int timed_out_10s(OSTime start) {
 static inline int font_string_width(char* s) {
     int lineW;
     int maxW;
-    int charW;
+    s32 charW;
 
     if (FontData == 0) {
         return 0;
@@ -209,7 +209,7 @@ static inline void DrawRectangle(int left, int top, int width, int height, GXCol
 }
 
 static inline char* font_accumulate_glyph_width(char* s, int* width) {
-    int charW;
+    s32 charW;
     char* next;
 
     next = OSGetFontWidth(s, &charW);
@@ -1100,10 +1100,10 @@ void gc_native_display_render_text(char* text) {
 }
 
 int romfont_puts(int x, int y, char* text) {
-    int charW;
+    s32 charW;
     void* sheet;
-    int sheetX;
-    int sheetY;
+    s32 sheetX;
+    s32 sheetY;
     unsigned short cellW;
     int penX;
     GXTexObj texObj;

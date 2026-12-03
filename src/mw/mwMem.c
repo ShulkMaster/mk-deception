@@ -9,7 +9,7 @@
 #include "runtime/cstdlib.h"
 #include "runtime/cstring.h"
 #include "dolphin/os.h"
-#include "dolphin/os_alloc.h"
+#include "dolphin/os/OSAlloc.h"
 
 #ifdef VERSION_GQNE5D
 #define MW_MEM_LINE(gc, ps2) (gc)

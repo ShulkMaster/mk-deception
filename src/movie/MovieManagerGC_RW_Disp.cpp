@@ -1,6 +1,6 @@
 #include "movie/MovieManagerGC_RW_Disp.h"
 
-#include "dolphin/cache.h"
+#include "dolphin/os/OSCache.h"
 #include "rw/rwcore_types.h"
 #include "movie/mwsfx.h"
 

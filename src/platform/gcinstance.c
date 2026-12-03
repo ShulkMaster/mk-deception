@@ -14,7 +14,7 @@
 #include "gameware/baerr.h"
 #include "rw/batextur.h"
 #include "runtime/instance.h"
-#include "dolphin/cache.h"
+#include "dolphin/os/OSCache.h"
 
 static unsigned char* AlignPointer4(const void* pointer) {
     return (unsigned char*)(((uptr)pointer + 3) & ~(uptr)3);

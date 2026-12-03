@@ -2,7 +2,7 @@
 #include "msl/mslPlayable.h"
 #include "dolphin/ax.h"
 #include "dolphin/os.h"
-#include "dolphin/cache.h"
+#include "dolphin/os/OSCache.h"
 #include "dolphin/arq.h"
 #include "msl/mslsupport.h"
 #include "msl/mslStreamCache.h"

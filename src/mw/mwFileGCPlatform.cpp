@@ -1,6 +1,6 @@
 #include "dolphin/os.h"
 #include "dolphin/dvd.h"
-#include "dolphin/cache.h"
+#include "dolphin/os/OSCache.h"
 #include "ctype.h"
 #include "runtime/cstring.h"
 #include "mw/mwFileGCPlatform.h"

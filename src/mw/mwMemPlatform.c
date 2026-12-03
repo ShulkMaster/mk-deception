@@ -2,7 +2,8 @@
 
 #include "mw/mwMemHeap.h"
 #include "dolphin/os.h"
-#include "dolphin/os_alloc.h"
+#include "dolphin/os/OSAlloc.h"
+#include "dolphin/os/OSArena.h"
 #include "runtime/cstdarg.h"
 #include "runtime/cstdio.h"
 
