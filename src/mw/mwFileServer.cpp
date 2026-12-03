@@ -1,59 +1,39 @@
-#include "mw/mwFile.h"
-#include "mw/mwFileQueue.h"
+#include "mw/mwFileServer.h"
+#include "mw/mwFileMount.h"
 
 #include "runtime/cstring.h"
-
-struct mwFileTypeInfo {
-};
-
-class mwFileServer;
-class mwFileServerManagerMultiThreaded;
 
 struct mwFileServerEraseRange {
     mwFileServer** first;
     mwFileServer** last;
 };
 
-inline void _mwFileNoOp(...)
-{
-}
+struct mwFileServerQueued::QueueItem {
+    QueueItem() {}
+    QueueItem(mwFileCommand* c, unsigned char p) : command(c), priority(p), sequence(0) {}
 
-class mwFileQueryable {
-public:
-    virtual unsigned char isA(mwFileTypeInfo* type, void*& object)
+    bool operator<(const QueueItem& x) const
     {
-        const void* const_object;
-        if (isA(type, const_object)) {
-            object = const_cast<void*>(const_object);
+        if ((priority & 3u) < (x.priority & 3u)) {
             return true;
+        }
+        if ((priority & 3u) == (x.priority & 3u)) {
+            return sequence < x.sequence;
         }
         return false;
     }
-    virtual unsigned char isA(mwFileTypeInfo*, const void*& object) const
-    {
-        object = 0;
-        return 0;
-    }
+    bool operator>(const QueueItem& x) const { return x < *this; }
+
+    mwFileCommand* command;
+    unsigned char priority;
+    s32 sequence;
 };
 
-class mwFileCommand : public mwFileQueryable {
-public:
-    mwFileCommand(mwFileCallback, void*, mwFile*);
-    virtual ~mwFileCommand();
+struct mwFileServerQueued::Queue {
+    Queue() : sequence(0), queue(mwFileMemAllocator<QueueItem, 3>()) {}
 
-    virtual unsigned char isCompleted(mwFileAsyncResult&) const = 0;
-    virtual unsigned char isAborted() const = 0;
-    virtual mwFileAsyncResult waitForCompletion() const = 0;
-    virtual int abort() = 0;
-    virtual int service() = 0;
-    virtual void serviceCallback() = 0;
-    virtual void deleteSelf() = 0;
-    virtual int close() = 0;
-
-    void serviceCallbackAndPendingDelete();
-    void handleCompletion(mwFileAsyncResult);
-
-    static void* operator new(size_t size, mwTargetMemAlign alignment, const char* name)
+    static void* operator new(size_t size, mwTargetMemAlign alignment,
+                              const char* name)
     {
         return mwFileMultithreadedMemTraits::allocate(size, alignment, name);
     }
@@ -65,228 +45,31 @@ public:
         }
     }
 
-protected:
-    mwFile* file;
-    int error;
-    unsigned char callback_depth;
-    unsigned char pending_delete;
-    volatile int reference_count;
-    mwFileServer* server;
-    mwFileCallback callback;
-    void* callback_data;
+    void reserve(size_t n) { queue.reserve(n); }
+    bool empty() const { return queue.empty(); }
+    const QueueItem& top() const { return queue.top(); }
+    void pop() { queue.pop(); }
 
-    friend class mwFileServerQueued;
-    friend class mwFileServerNotQueued;
-};
-
-template <u32 ResultValue, int ResultError>
-class mwFileFailCommand : public mwFileCommand {
-public:
-    mwFileFailCommand(mwFileCallback completion_callback, void* completion_data,
-                      mwFile* owning_file)
-        : mwFileCommand(completion_callback, completion_data, owning_file), completed(false)
+    void push(QueueItem item)
     {
+        item.sequence = sequence++;
+        queue.push(item);
     }
 
-    virtual ~mwFileFailCommand() {}
-
-    virtual unsigned char isCompleted(mwFileAsyncResult& result) const
-    {
-        result.value.bytes = ResultValue;
-        result.error = ResultError;
-        return completed;
-    }
-
-    virtual unsigned char isAborted() const { return 0; }
-
-    virtual mwFileAsyncResult waitForCompletion() const
-    {
-        mwFileAsyncResult result;
-        while (!isCompleted(result)) {
-            mwFileTick();
-        }
-        return result;
-    }
-
-    virtual int abort() { return 0; }
-    virtual int service() { return 2; }
-
-    virtual void serviceCallback()
-    {
-        completed = true;
-        handleCompletion(waitForCompletion());
-    }
-
-    virtual void deleteSelf()
-    {
-        if (!completed || callback_depth != 0) {
-            pending_delete = 1;
-        } else {
-            close();
-            delete this;
-        }
-    }
-
-    virtual int close() { return 0; }
-
-private:
-    bool completed;
+    s32 sequence;
+    reserve_priority_queue<QueueItem, std::greater<QueueItem> > queue;
 };
 
-class mwFileDevice {
-public:
-    static void serviceCallbacks();
-};
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x48); rebuilt from the class layout (manager cleared, mutex built), compiles to 0x48. */
+mwFileServer::mwFileServer() : manager(0)
+{
+}
 
-extern bool _mwFilePlatformIsInServiceThread();
-extern void _mwFilePlatformYieldTimeSlice();
-
-class mwFileServer {
-public:
-    mwFileServer() : manager(0) {}
-    virtual ~mwFileServer() {}
-    virtual bool isInitialized() const = 0;
-    virtual int service() = 0;
-    virtual int addCommand(mwFileCommand*, unsigned char) = 0;
-    virtual bool isActive() const = 0;
-    virtual bool queryActive() const = 0;
-
-    void setManager(mwFileServerManagerMultiThreaded* value);
-    void notify(bool active);
-    void notifyCommandActive(mwFileCommand* command);
-    void notifyCommandAdded();
-    void queueCommandCallback(mwFileCommand* command);
-
-protected:
-    mwFileServerManagerMultiThreaded* manager;
-    mutable mwFileMutex mutex;
-
-    friend class mwFileServerManagerBase;
-};
-
-class mwFileServerQueued : public mwFileServer {
-public:
-    struct QueueItem {
-        QueueItem() {}
-        QueueItem(mwFileCommand* c, unsigned char p) : command(c), priority(p), sequence(0) {}
-
-        bool operator<(const QueueItem& x) const
-        {
-            if ((priority & 3u) < (x.priority & 3u)) {
-                return true;
-            }
-            if ((priority & 3u) == (x.priority & 3u)) {
-                return sequence < x.sequence;
-            }
-            return false;
-        }
-        bool operator>(const QueueItem& x) const { return x < *this; }
-
-        mwFileCommand* command;
-        unsigned char priority;
-        s32 sequence;
-    };
-
-    struct Queue {
-        Queue() : sequence(0), queue(mwFileMemAllocator<QueueItem, 3>()) {}
-
-        static void* operator new(size_t size, mwTargetMemAlign alignment,
-                                  const char* name)
-        {
-            return mwFileMultithreadedMemTraits::allocate(size, alignment, name);
-        }
-
-        static void operator delete(void* object)
-        {
-            if (object != 0) {
-                mwFileMultithreadedMemTraits::deallocate(object);
-            }
-        }
-
-        void reserve(size_t n) { queue.reserve(n); }
-        bool empty() const { return queue.empty(); }
-        const QueueItem& top() const { return queue.top(); }
-        void pop() { queue.pop(); }
-
-        void push(QueueItem item)
-        {
-            item.sequence = sequence++;
-            queue.push(item);
-        }
-
-        s32 sequence;
-        reserve_priority_queue<QueueItem, std::greater<QueueItem> > queue;
-    };
-
-    mwFileServerQueued();
-    virtual ~mwFileServerQueued();
-    virtual bool isInitialized() const;
-    virtual int service();
-    virtual int addCommand(mwFileCommand*, unsigned char);
-    virtual bool isActive() const;
-    virtual bool queryActive() const;
-
-    int initialize(unsigned short command_count);
-    void shutdown();
-
-private:
-    mwFileCommand* active[3];
-    Queue* pending;
-    Queue* ready;
-    int active_count;
-    bool servicing;
-};
-
-class mwFileServerNotQueued : public mwFileServer {
-public:
-    mwFileServerNotQueued();
-    virtual ~mwFileServerNotQueued();
-    virtual bool isInitialized() const;
-    virtual int service();
-    virtual int addCommand(mwFileCommand*, unsigned char);
-    virtual bool isActive() const;
-    virtual bool queryActive() const;
-
-    int initialize(unsigned short command_count);
-
-private:
-    mwProducerConsumerQueue<mwFileCommand*> pending_commands;
-    std::vector<mwFileCommand*, mwFileMemAllocator<mwFileCommand*, 3> > active_commands;
-    bool initialized;
-    bool servicing;
-};
-
-class mwFileServerManagerBase {
-public:
-    mwFileServerManagerBase();
-
-    void addServer(mwFileServer* server);
-    void removeServer(mwFileServer* server);
-
-protected:
-    std::vector<mwFileServer*, mwFileMemAllocator<mwFileServer*, 3> > servers;
-    mwFileMutex mutex;
-};
-
-class mwFileServerManagerMultiThreaded : public mwFileServerManagerBase {
-public:
-    mwFileServerManagerMultiThreaded();
-
-    void initialize(u32 callback_count);
-    void service();
-    void serviceThread();
-    bool isActive() const;
-    void serviceCommands();
-    void notifyServerActivityChange(bool active);
-    void queueCommandCallback(mwFileCommand* command);
-
-private:
-    mwFileCondition condition;
-    mwFileEvent finished;
-    bool quit;
-    bool running;
-    mwProducerConsumerQueue<mwFileCommand*> callbacks;
-};
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x08); body inferred from the name (stores manager), compiles to 0x08. */
+void mwFileServer::setManager(mwFileServerManagerMultiThreaded* value)
+{
+    manager = value;
+}
 
 void mwFileServer::queueCommandCallback(mwFileCommand* command)
 {
@@ -315,6 +98,19 @@ mwFileServerManagerBase::mwFileServerManagerBase()
     servers.reserve(10);
 }
 
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x5c); empty body, member destructors only, compiles to 0x5c. */
+mwFileServerManagerBase::~mwFileServerManagerBase()
+{
+}
+
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x50); rebuilt as clear plus swap with an empty vector, no donor, compiles to 0x50. */
+void mwFileServerManagerBase::shutdown()
+{
+    std::vector<mwFileServer*, mwFileMemAllocator<mwFileServer*, 3> > empty;
+    servers.clear();
+    servers.swap(empty);
+}
+
 void mwFileServerManagerBase::addServer(mwFileServer* server)
 {
     mwFileMutexLock lock(mutex);
@@ -339,11 +135,25 @@ mwFileServerManagerMultiThreaded::mwFileServerManagerMultiThreaded()
 {
 }
 
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x74); empty body, member and base destructors only, compiles to 0x74. */
+mwFileServerManagerMultiThreaded::~mwFileServerManagerMultiThreaded()
+{
+}
+
 void mwFileServerManagerMultiThreaded::initialize(u32 callback_count)
 {
     quit = false;
     finished.reset();
     callbacks.resize(callback_count);
+}
+
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x70); rebuilt from the quit/condition/finished protocol of serviceThread, no donor, compiles to 0x48 (0x28 short, missing step unknown). */
+void mwFileServerManagerMultiThreaded::shutdown()
+{
+    quit = true;
+    condition.signal();
+    finished.wait();
+    mwFileServerManagerBase::shutdown();
 }
 
 void mwFileServerManagerMultiThreaded::service()
@@ -440,6 +250,14 @@ int mwFileServerNotQueued::initialize(unsigned short command_count)
     active_commands.reserve(command_count);
     initialized = true;
     return 0;
+}
+
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x58); rebuilt as clear plus swap with an empty vector, no donor, compiles to 0x50 (0x8 short). */
+void mwFileServerNotQueued::shutdown()
+{
+    std::vector<mwFileCommand*, mwFileMemAllocator<mwFileCommand*, 3> > empty;
+    active_commands.clear();
+    active_commands.swap(empty);
 }
 
 bool mwFileServerNotQueued::isInitialized() const
@@ -587,9 +405,14 @@ int mwFileServerQueued::addCommand(mwFileCommand* command, unsigned char priorit
     return 0;
 }
 
-static void fn_stub1(void)
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x2a0); rebuilt around the pooled "TestCommand" FailCommand<0,0> and a local server, compiles to 0x114 (rest unknown). */
+void mwFileServerQueued::test()
 {
-    new (MW_TARGET_MEM_ALIGN_32, "TestCommand") mwFileFailCommand<0, 0>(0, 0, 0);
+    mwFileCommand* command = new (MW_TARGET_MEM_ALIGN_32, "TestCommand") mwFileFailCommand<0, 0>(0, 0, 0);
+    mwFileServerQueued server;
+    mwFileFailCommand<0, 0> local(0, 0, 0);
+    server.initialize(10);
+    server.addCommand(command, 0);
 }
 
 int mwFileServerQueued::service()

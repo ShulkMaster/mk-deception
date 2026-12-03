@@ -1,40 +1,6 @@
-#include "mw/mwFile.h"
-#include "runtime/cstring.h"
-
-class mwFileMultithreadedMemTraits {
-public:
-    static void* allocate(size_t size, mwTargetMemAlign alignment,
-                          const char* name);
-    static void deallocate(void* memory);
-};
-
-template <class T>
-bool mwFileMemAlloc(T*& memory, size_t size,
-                    mwTargetMemAlign alignment, const char* name);
-
-class mwFileBuffer {
-public:
-    mwFileBuffer();
-    ~mwFileBuffer();
-
-    u32 readInRange(unsigned char*& destination,
-                              u32& length,
-                              unsigned long long& position);
-    void reset(unsigned long long position, u32 length);
-    void shutdown();
-    int initialize(u32 size, mwTargetMemAlign alignment);
-
-private:
-    unsigned long long file_position;
-    u32 capacity;
-    unsigned char* buffer;
-    unsigned char* buffer_end;
-    bool dirty;
-};
+#include "mw/mwFileXPHandle.h"
 
 RETAIL_LAYOUT_CHECK(mwFileBufferSizeCheck, sizeof(mwFileBuffer) == 0x18);
-
-extern void _mwFileNoOp(...);
 
 u32 mwFileBuffer::readInRange(unsigned char*& destination,
                                         u32& length,
@@ -129,13 +95,4 @@ mwFileBuffer::~mwFileBuffer()
 mwFileBuffer::mwFileBuffer()
     : file_position(~0ULL), capacity(0), buffer(0), buffer_end(0), dirty(false)
 {
-}
-
-template <class T>
-bool mwFileMemAlloc(T*& memory, size_t size,
-                    mwTargetMemAlign alignment, const char* name)
-{
-    memory = static_cast<T*>(
-        mwFileMultithreadedMemTraits::allocate(size, alignment, name));
-    return memory != 0;
 }
