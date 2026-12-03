@@ -162,6 +162,7 @@ Tools:
 | Retail compares value with itself before shared inlined loop; unfolded `li r0,1; cmpwi r0,0; beq` | H07 |
 | Pointer+instance latch diamond | H08, H25 |
 | Loop entry/latch, CTR; preheader after final return | H09 |
+| `-O4,p` unit: retail straight-line copies + local-array `stfs` to r1, ours hand-unrolled scalars (or CTR vs unrolled) | H09 constant-trip loop |
 | Prologue order differs, loop body exact | H09, H27 |
 | Entry copies `r4` param before `r3`, literal base in own reg, one load feeds two arg regs (`lwz r4; mr r5,r4`) | H01 enum member + enum/int params (two loads reach backend) |
 | GC ops exact with a home swap, PS2 score of same source far lower (`movz` vs `sltu`) | H21 select spelling from PS2 |
@@ -184,10 +185,12 @@ Tools:
 | Lone web wants r3/f1 (return/arg reg), no order fixes it | H01 return type/arg, H15 |
 | Add/or operands commuted in one row | H15, H22 |
 | Call result move order | H16 |
+| C++: retail copies returned object (stack/own web), ours reads through its address, or reverse | H16 accessor return/binding |
 | Residue in `-opt off` TU | H17, M01 |
 | Fixed address `0x800000xx` / `0xCC00xxxx` | H18 |
 | Inlined state struct colored late | H20 |
 | Table base rematerialized; object owned by this unit | H23 |
+| Retail `lwz rX,sym@sda21(r13)` of unit `.sdata` word, ours `li rX,K` (or reverse) | H23 sdata operand |
 | Compact saves, `divw`, Boolean lowering TU-wide; `_savegpr` vs `stmw` | M01 |
 | Scheduling-only residue across one library | M01 |
 | Control-word or publication order | M02 |
@@ -202,7 +205,7 @@ Tools:
 | Runtime scratch faults after object growth | N07 |
 | Byte-swap folding, float word view, uninit stack | N08-N10 |
 | Asm-sequence ICE | N12 |
-| Several honest byte-neutral edits, no single fix | N13 |
+| Several honest byte-neutral edits, no single fix | N13 (`gsweep.py --graph`) |
 | Saved homes swap, phantomsearch says no twin, decl/spelling sweeps neutral | H32 sweep lever |
 | why.py "every pop order moves a PARAMETER", object param revalidated in a loop, PS2 copies it after the null test | H21 latch aggregate, then `?:` result local type |
 | Only coloring left, permuter | tier 4 |
@@ -235,7 +238,8 @@ Core line only; detail = `## Hxx` in tier 2.
   reads, no call | typed accessor returning validated ptr or null; reuse
   existing.
 - **H09 Loop** | entry/latch differs | zero-trip behavior, test/update order |
-  recover while/do/for; snapshot CTR bound; no one-trip dummy loop.
+  recover while/do/for; snapshot CTR bound; no one-trip dummy loop. `-O4,p`
+  fully unrolls constant trips <= 16: copies may be a real `for`.
 - **H10 Switch** | dispatch differs | full case/default/fallthrough set + text
   order | every routed value; case order; check jump table `.data`.
 - **H11 Join** | return/cleanup join differs | branch targets + effect
@@ -252,6 +256,7 @@ Core line only; detail = `## Hxx` in tier 2.
   and staging first, then max one honest lifetime/decl insight, then stop.
 - **H16 Producer/consumer** | result move order | real returned object +
   consumer ABI | nest single-use result; `g = f(); use(g);` forwards store.
+  C++: accessor `T` vs `const T&` return, `T x = f()` vs `const T& x`.
 - **H17 `-opt off`** | residue in opt-off TU | TU really opt off | unread
   stores = source evidence; nonvolatile homes rank by ref count.
 - **H18 Absolute address** | fixed-address access scheduled/CSE'd different |
@@ -271,7 +276,8 @@ Core line only; detail = `## Hxx` in tier 2.
 - **H22 One-row residue** | operand/constant/copy residue in one row |
   single row | try one listed spelling at a time.
 - **H23 Unit-owned data** | base rematerialized each use | symbol in this
-  object | define in unit, retail constness + order.
+  object | define in unit, retail constness + order. Operand `lwz @sda21`
+  = non-const `static T k = K;`; `li` = const/enum.
 - **H24 Inline frame slots** | body exact, frame larger N x k | N expansions
   of one helper | single-exit result local of right type in helper.
 - **H25 Latch macro arg** | macro replacing thin latch wrapper regresses |
@@ -299,7 +305,8 @@ Core line only; detail = `## Hxx` in tier 2.
   live helper, block-local call result in a multi-def helper, call result
   passed twice, join with a call arm, static-address argument through
   unfolded pointer arithmetic); plain hoists add none. No catalogue fit ->
-  locate with the per-argument `opt_propagation off` probe.
+  `copyfit.py` ranked graph ops, then the per-argument
+  `opt_propagation off` probe.
 - **H32 Sweep lever** | saved homes swap, pop order needs a kind change or
   no pop order, no twin (H31), decl sweeps neutral | `numedge.py` Step A: the
   web is pushed at degree K-1 (or K) in its simplify sweep; one exact

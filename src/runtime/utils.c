@@ -2379,7 +2379,7 @@ int play_movie(int movie_id, MovieTapoutFn tapout_cb) {
     int extra;
     char buf[0x100];
     const char* open_path;
-    _mwFile* file;
+    mwFile* file;
     unsigned int play_type;
     const char* path;
 

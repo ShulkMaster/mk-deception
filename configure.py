@@ -263,7 +263,6 @@ asm_sequence_inputs = [
         "os.a/OSMemory.s",
         "os.a/OSReset.s",
         "rpskin.a/skingcnasm.s",
-        "gx.a/GXLight.s",
     ]
 ]
 config.custom_build_rules = [
@@ -2277,7 +2276,7 @@ config.libs = [
         "progress_category": "midway",
         "objects": [
             Object(
-                NonMatching,
+                Matching,
                 "libmwfile.a/mk6/mwFile/build/gcn/mwfile_gcn_Data/GAMECUBE_HW2_Rel/mwFileServer.o",
                 source="mw/mwFileServer.cpp",
                 extra_cflags=["-use_lmw_stmw on", "-O4,s", "-inline auto,deferred,level=2", "-str reuse,pool,readonly"],
@@ -2319,13 +2318,13 @@ config.libs = [
                 extra_cflags=["-use_lmw_stmw on", "-O4,s", "-str reuse,pool,readonly"],
             ),
             Object(
-                NonMatching,
+                Matching,
                 "libmwfile.a/mk6/mwFile/build/gcn/mwfile_gcn_Data/GAMECUBE_HW2_Rel/mwFileMount.o",
                 source="mw/mwFileMount.cpp",
                 extra_cflags=["-use_lmw_stmw on", "-O4,s", "-inline auto,deferred,level=2", "-str reuse,pool,readonly"],
             ),
             Object(
-                NonMatching,
+                Matching,
                 "libmwfile.a/mk6/mwFile/build/gcn/mwfile_gcn_Data/GAMECUBE_HW2_Rel/mwFileGCPlatform.o",
                 source="mw/mwFileGCPlatform.cpp",
                 extra_cflags=["-use_lmw_stmw on", "-O4,s", "-inline auto,deferred,level=2", "-str reuse,pool,readonly"],
@@ -3097,22 +3096,19 @@ config.libs = [
         "objects": [
             Object(Matching, "gx.a/GXInit.o", source="dolphin/gx/GXInit.c",
                    extra_cflags=["-DSDK_REVISION=1", '-pragma "peephole off"']),
-            Object(Matching, "gx.a/GXFifo.o", source="dolphin/gx/GXFifo.c",
-                   extra_cflags=["-DSDK_REVISION=1"]),
-            Object(Matching, "gx.a/GXMisc.o", source="dolphin/gx/GXMisc.c"),
-            Object(Matching, "gx.a/GXAttr.o", source="dolphin/gx/GXAttr.c"),
-            Object(Matching, "gx.a/GXBump.o", source="dolphin/gx/GXBump.c"),
-            Object(Matching, "gx.a/GXGeometry.o", source="dolphin/gx/GXGeometry.c"),
-            Object(Matching, "gx.a/GXFrameBuf.o", source="dolphin/gx/GXFrameBuf.c"),
-            Object(Matching, "gx.a/GXLight.o", source="dolphin/gx/GXLight.c",
-                   extra_cflags=["-fp_contract off"]),
-            Object(Matching, "gx.a/GXTev.o", source="dolphin/gx/GXTev.c"),
-            Object(Matching, "gx.a/GXTransform.o", source="dolphin/gx/GXTransform.c",
-                   extra_cflags=["-fp_contract off"]),
+            SdkObject(Matching, "gx.a/GXFifo.o", "dolphin/gx/GXFifo.c"),
+            SdkObject(Matching, "gx.a/GXMisc.o", "dolphin/gx/GXMisc.c"),
+            SdkObject(Matching, "gx.a/GXAttr.o", "dolphin/gx/GXAttr.c"),
+            SdkObject(Matching, "gx.a/GXBump.o", "dolphin/gx/GXBump.c"),
+            SdkObject(Matching, "gx.a/GXGeometry.o", "dolphin/gx/GXGeometry.c"),
+            SdkObject(Matching, "gx.a/GXFrameBuf.o", "dolphin/gx/GXFrameBuf.c"),
+            SdkObject(Matching, "gx.a/GXLight.o", "dolphin/gx/GXLight.c"),
+            SdkObject(Matching, "gx.a/GXTev.o", "dolphin/gx/GXTev.c"),
+            SdkObject(Matching, "gx.a/GXTransform.o", "dolphin/gx/GXTransform.c"),
             Object(Matching, "gx.a/GXTexture.o", source="dolphin/gx/GXTexture.c"),
-            Object(Matching, "gx.a/GXPerf.o", source="dolphin/gx/GXPerf.c"),
-            Object(Matching, "gx.a/GXPixel.o", source="dolphin/gx/GXPixel.c"),
-            Object(Matching, "gx.a/GXDisplayList.o", source="dolphin/gx/GXDisplayList.c"),
+            SdkObject(Matching, "gx.a/GXPerf.o", "dolphin/gx/GXPerf.c"),
+            SdkObject(Matching, "gx.a/GXPixel.o", "dolphin/gx/GXPixel.c"),
+            SdkObject(Matching, "gx.a/GXDisplayList.o", "dolphin/gx/GXDisplayList.c"),
         ],
     },
     RenderWareLib(

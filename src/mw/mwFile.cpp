@@ -1,177 +1,20 @@
-/* TODO: [review] header ownership: include mw/mwFile.h instead of the local copies of
- * mwFileAsyncValue, mwFileAsyncResult (retail tag _mwFileAsyncResult, not mwFileAsyncResult),
- * mwFileCallback, _mwFileInitParam and the extern "C" prototypes. Blockers: mwFileGetSize and
- * mwFileTell return unsigned long long here but long long in the header (check caller
- * comparisons), and the extern "C" definitions may reorder once the header prototypes precede
- * them (playbook M17). */
-class mwFile;
-class mwFileCommand;
-class mwFileServer;
-
+#include "mw/mwFileHandle.h"
 #include "mw/mwFileMemTraits.h"
-#include "mw/mwFileMutex.h"
+#include "mw/mwFileMount.h"
+#include "mw/mwFileServer.h"
 #include "runtime/cstring.h"
 
-enum mwFileSeekOrigin {
-    MWF_SEEK_START,
-    MWF_SEEK_CURRENT,
-    MWF_SEEK_END
-};
-
-union mwFileAsyncValue {
-    void* pointer;
-    mwFile* file;
-    u32 bytes;
-};
-
-struct mwFileAsyncResult {
-    mwFileAsyncValue value;
-    int error;
-};
-
-typedef void (*mwFileCallback)(
-    mwFileCommand*, mwFileAsyncResult, void*);
 typedef void (*mwFileTickCallback)(int);
-
-struct _mwFileInitParam {
-    u32 file_handle_tracking_size;
-    unsigned short max_open_files;
-    unsigned short field_0x06;
-    unsigned short max_commands;
-    unsigned short field_0x0A;
-    u32 flags;
-    unsigned short command_retries;
-    unsigned short field_0x12;
-    void* allocator_context;
-    u32 field_0x18;
-};
-
-typedef _mwFileInitParam mwFileInitParam;
-
-struct mwFileTypeInfo {
-};
-
-class mwFileQueryable {
-public:
-    virtual unsigned char isA(mwFileTypeInfo*, void*&);
-    virtual unsigned char isA(mwFileTypeInfo*, const void*&) const;
-};
-
-class mwFile : public mwFileQueryable {
-public:
-    int seek(long long, mwFileSeekOrigin);
-
-    const unsigned long long& getSize() const
-    {
-        return size;
-    }
-
-    unsigned long long getPosition() const
-    {
-        return position;
-    }
-
-    void setError(int value)
-    {
-        error = value;
-    }
-
-private:
-    u32 field_0x04;
-    unsigned long long size;
-    unsigned long long position;
-    int field_0x18;
-    int error;
-    void* mount_point;
-    u32 flags;
-};
-
-class mwFileCommand {
-public:
-    static unsigned short sRetries;
-};
-
-class mwFileDevice {
-public:
-    static void initializeCallbacks(u32);
-};
-
-class mwFileServer {
-};
-
-class mwFileServerManagerBase {
-public:
-    void addServer(mwFileServer*);
-    void removeServer(mwFileServer*);
-};
-
-class mwFileServerManagerMultiThreaded : public mwFileServerManagerBase {
-public:
-    mwFileServerManagerMultiThreaded();
-    void initialize(u32);
-    void service();
-    void serviceThread();
-};
-
-class mwFileServerNotQueued : public mwFileServer {
-public:
-    mwFileServerNotQueued();
-    ~mwFileServerNotQueued();
-    int initialize(unsigned short);
-
-private:
-    uptr field_0x00;
-    unsigned char field_0x04[0x64];
-};
 
 union mwFileServerManagerStorage {
     uptr alignment;
-    unsigned char bytes[0x8C];
+    unsigned char bytes[sizeof(mwFileServerManagerMultiThreaded)];
 };
 
-union mwFileMutexStorage {
-    uptr alignment;
-    unsigned char bytes[0x18];
-};
-
-class mwFileMultithreadedMemTraits {
-public:
-    static void deallocate(void*);
-    static void* allocate(
-        size_t, mwTargetMemAlign, const char*);
-    static mwFileMutex* getMutex();
-
-private:
-    static mwFileMutexStorage sMutexStorage;
-    static mwFileMutex* spMemMutex;
-};
-
-inline void* operator new(size_t, void* storage)
-{
-    return storage;
-}
-
-extern void _mwFileNoOp(...);
 static inline u32 _mwFileInitHandleTracking(mwFileInitParam* parameters)
 {
     return parameters->file_handle_tracking_size;
 }
-extern void _mwFilePlatformTick();
-extern bool _mwFilePlatformIsInServiceThread();
-extern int _mwFilePlatformInit(_mwFileInitParam* param);
-extern int _mwFileMountInit();
-
-extern "C" mwFileCommand* mwFileCloseAsync(
-    mwFile*, mwFileCallback, void*);
-extern "C" mwFileCommand* mwFileOpenAsync(
-    const char*, int, mwFileCallback, void*);
-extern "C" mwFileAsyncResult mwFileWaitForCompletion(mwFileCommand*);
-extern "C" void mwFileFreeCommand(mwFileCommand*);
-
-extern "C" {
-int mwFileClose(mwFile* file);
-}
-
 enum {
     MWF_OPEN_WRITE_MODE = 0x1A,
     MWF_OPEN_APPEND_MODE = 0x16
@@ -192,6 +35,8 @@ RETAIL_LAYOUT_CHECK(mwFileSizeCheck, sizeof(mwFile) == 0x28);
 RETAIL_LAYOUT_CHECK(mwFileInitParamSizeCheck, sizeof(mwFileInitParam) == 0x1C);
 RETAIL_LAYOUT_CHECK(mwFileServerSizeCheck,
     sizeof(mwFileServerNotQueued) == 0x68);
+RETAIL_LAYOUT_CHECK(mwFileServerManagerSizeCheck,
+    sizeof(mwFileServerManagerMultiThreaded) == 0x8C);
 RETAIL_LAYOUT_CHECK(mwFileMutexSizeCheck, sizeof(mwFileMutex) == 0x18);
 static inline void setDefaultInitParam(mwFileInitParam* parameters)
 {
@@ -213,12 +58,12 @@ extern "C" void mwFileEnumerateProfileData(void)
     _mwFileNoOp("mwFile: WARNING - profile data only available on metrics builds of mwFile\n");
 }
 
-extern "C" unsigned long long mwFileGetSize(mwFile* file)
+extern "C" long long mwFileGetSize(mwFile* file)
 {
     return file->getSize();
 }
 
-extern "C" unsigned long long mwFileTell(mwFile* file)
+extern "C" long long mwFileTell(mwFile* file)
 {
     return file->getPosition();
 }
@@ -302,8 +147,6 @@ extern "C" int mwFileOpenModeToFlags(const char* mode)
     }
     return flags;
 }
-
-extern "C" void mwFileGetDefaultInitParam(mwFileInitParam*);
 
 extern "C" int mwFileInit(mwFileInitParam* parameters)
 {

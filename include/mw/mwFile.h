@@ -4,9 +4,8 @@
 #ifdef __cplusplus
 class mwFile;
 class mwFileCommand;
-typedef mwFile _mwFile;
 #else
-typedef struct _mwFile _mwFile;
+typedef struct mwFile mwFile;
 typedef struct mwFileCommand mwFileCommand;
 #endif
 
@@ -26,21 +25,41 @@ typedef struct _mwFileInitParam {
     u32 field_0x18;
 } mwFileInitParam;
 
-typedef void (*mwFileErrorCallback)(int operation, int error, const char* path,
-                                    mwFileCommand* command, void* context);
+typedef enum mwFileSeekOrigin {
+    MWF_SEEK_START,
+    MWF_SEEK_CURRENT,
+    MWF_SEEK_END
+} mwFileSeekOrigin;
+
+typedef enum mwFileError {
+    MWFILE_ERROR_NONE = 0,
+    MWFILE_ERROR_ABORTED = -16,
+    MWFILE_ERROR_COVER_OPEN = -19,
+    MWFILE_ERROR_NO_DISK = -20,
+    MWFILE_ERROR_WRONG_DISK = -21,
+    MWFILE_ERROR_DRIVE = -22,
+    MWFILE_ERROR_FATAL = -23
+} mwFileError;
+
+typedef enum mwFileErrorState {
+    MWFILE_ERROR_STATE_RAISED = 0,
+    MWFILE_ERROR_STATE_CLEARED = 1
+} mwFileErrorState;
+
+typedef void (*mwFileErrorCallback)(mwFileErrorState state, mwFileError error,
+                                    const char* path, mwFileCommand* command,
+                                    void* context);
 
 typedef union mwFileAsyncValue {
     void* pointer;
-    _mwFile* file;
+    mwFile* file;
     u32 bytes;
 } mwFileAsyncValue;
 
 typedef struct _mwFileAsyncResult {
     mwFileAsyncValue value;
     int error;
-} _mwFileAsyncResult;
-
-typedef _mwFileAsyncResult mwFileAsyncResult;
+} mwFileAsyncResult;
 
 typedef void (*mwFileCallback)(mwFileCommand* command, mwFileAsyncResult result,
                                void* arg);
@@ -52,29 +71,30 @@ extern "C" {
 void mwFileGetDefaultInitParam(mwFileInitParam* param);
 int mwFileInit(mwFileInitParam* param);
 int mwFileMountPath(const char* mount, const char* path);
+int mwFileUnmount(const char* mount);
 int mwFileSetErrorCallback(const char* mount, mwFileErrorCallback callback,
                            void* arg);
 void mwFileTick(void);
-int mwFileClose(_mwFile* file);
-_mwFile* mwFileOpen(const char* path, int flags);
+int mwFileClose(mwFile* file);
+mwFile* mwFileOpen(const char* path, int flags);
 mwFileCommand* mwFileOpenAsync(const char* path, int flags,
                                mwFileCallback callback, void* arg);
-mwFileCommand* mwFileCloseAsync(_mwFile* file, mwFileCallback callback,
+mwFileCommand* mwFileCloseAsync(mwFile* file, mwFileCallback callback,
                                 void* arg);
-mwFileCommand* mwFileReadAsync(_mwFile* file, unsigned long long offset, void* buffer,
-                               u32 length, int priority,
+mwFileCommand* mwFileReadAsync(mwFile* file, unsigned long long offset, void* buffer,
+                               u32 length, unsigned char priority,
                                mwFileCallback callback, void* arg);
-mwFileCommand* mwFileWriteAsync(_mwFile* file, long long offset, void* buffer,
-                                u32 length, int priority,
+mwFileCommand* mwFileWriteAsync(mwFile* file, long long offset, void* buffer,
+                                u32 length, unsigned char priority,
                                 mwFileCallback callback, void* arg);
 unsigned char mwFileIsCommandCompleted(mwFileCommand* command,
                                        mwFileAsyncResult* result);
 mwFileAsyncResult mwFileWaitForCompletion(mwFileCommand* command);
 int mwFileAbortCommand(mwFileCommand* command);
 void mwFileFreeCommand(mwFileCommand* command);
-long long mwFileTell(_mwFile* file);
-long long mwFileSeek(_mwFile* file, long long offset, int origin);
-long long mwFileGetSize(_mwFile* file);
+long long mwFileTell(mwFile* file);
+long long mwFileSeek(mwFile* file, long long offset, int origin);
+long long mwFileGetSize(mwFile* file);
 int mwFileOpenModeToFlags(const char* mode);
 
 #ifdef __cplusplus

@@ -10,68 +10,6 @@
 namespace std {
 
 template <class T, class Allocator>
-class __vector_deleter {
-public:
-    typedef Allocator allocator_type;
-    typedef size_t size_type;
-    typedef T* pointer;
-
-    __vector_deleter(const allocator_type& a) : cap_(a, 0), size_(0), data_(0) {}
-    ~__vector_deleter();
-
-    void clear();
-    void swap(__vector_deleter& x);
-
-    allocator_type& alloc() { return cap_.first(); }
-    const allocator_type& alloc() const { return cap_.first(); }
-    size_type& cap() { return cap_.second(); }
-    pointer data() const { return data_; }
-
-    Metrowerks::compressed_pair<allocator_type, size_type> cap_;
-    size_type size_;
-    pointer data_;
-};
-
-template <class T, class Allocator>
-__vector_deleter<T, Allocator>::~__vector_deleter()
-{
-    clear();
-    if (data_ != 0) {
-        alloc().deallocate(data_, cap());
-    }
-}
-
-template <class T, class Allocator>
-void __vector_deleter<T, Allocator>::clear()
-{
-    pointer first = data_;
-    for (pointer e = first + size_; e > first;) {
-        alloc().destroy(--e);
-    }
-    size_ = 0;
-}
-
-template <class T, class Allocator>
-inline void swap(__vector_deleter<T, Allocator>& x, __vector_deleter<T, Allocator>& y)
-{
-    if (&x != &y) {
-        Metrowerks::swap(x.cap_, y.cap_);
-        T* tmp_data = x.data_;
-        x.data_ = y.data_;
-        y.data_ = tmp_data;
-        size_t tmp_size = x.size_;
-        x.size_ = y.size_;
-        y.size_ = tmp_size;
-    }
-}
-
-template <class T, class Allocator>
-void __vector_deleter<T, Allocator>::swap(__vector_deleter& x)
-{
-    std::swap(*this, x);
-}
-
-template <class T, class Allocator>
 class __vector_pod {
 public:
     typedef Allocator allocator_type;
@@ -111,6 +49,20 @@ public:
     iterator insert(iterator position, const value_type& x);
     iterator erase(iterator position);
     iterator erase(iterator first, iterator last);
+
+    void swap(__vector_pod& x)
+    {
+        if (this != &x) {
+            Metrowerks::swap(cap_, x.cap_);
+            pointer tmp_data = data_;
+            data_ = x.data_;
+            x.data_ = tmp_data;
+            size_type tmp_size = size_;
+            size_ = x.size_;
+            x.size_ = tmp_size;
+        }
+    }
+    void clear() { size_ = 0; }
 
     allocator_type& alloc() { return cap_.first(); }
     const allocator_type& alloc() const { return cap_.first(); }
@@ -247,6 +199,65 @@ template <class T, class Allocator, bool IsPOD>
 class __vector_imp;
 
 template <class T, class Allocator>
+class __vector_deleter;
+
+template <class T, class Allocator>
+inline void swap(__vector_deleter<T, Allocator>& x, __vector_deleter<T, Allocator>& y)
+{
+    if (&x != &y) {
+        Metrowerks::swap(x.cap_, y.cap_);
+        T* tmp_data = x.data_;
+        x.data_ = y.data_;
+        y.data_ = tmp_data;
+        size_t tmp_size = x.size_;
+        x.size_ = y.size_;
+        y.size_ = tmp_size;
+    }
+}
+
+template <class T, class Allocator>
+class __vector_deleter {
+public:
+    typedef Allocator allocator_type;
+    typedef size_t size_type;
+    typedef T* pointer;
+
+    __vector_deleter(const allocator_type& a) : cap_(a, 0), size_(0), data_(0) {}
+    ~__vector_deleter();
+
+    void clear();
+    void swap(__vector_deleter& x) { std::swap(*this, x); }
+
+    allocator_type& alloc() { return cap_.first(); }
+    const allocator_type& alloc() const { return cap_.first(); }
+    size_type& cap() { return cap_.second(); }
+    pointer data() const { return data_; }
+
+    Metrowerks::compressed_pair<allocator_type, size_type> cap_;
+    size_type size_;
+    pointer data_;
+};
+
+template <class T, class Allocator>
+__vector_deleter<T, Allocator>::~__vector_deleter()
+{
+    clear();
+    if (data_ != 0) {
+        alloc().deallocate(data_, cap());
+    }
+}
+
+template <class T, class Allocator>
+void __vector_deleter<T, Allocator>::clear()
+{
+    pointer first = data_;
+    for (pointer e = first + size_; e > first;) {
+        alloc().destroy(--e);
+    }
+    size_ = 0;
+}
+
+template <class T, class Allocator>
 class __vector_imp<T, Allocator, false> : public __vector_deleter<T, Allocator> {
     typedef __vector_deleter<T, Allocator> base;
 
@@ -279,7 +290,6 @@ public:
 
     void reserve(size_type n);
     void resize(size_type sz);
-    iterator erase(iterator first, iterator last);
     void push_back(const value_type& x) { insert(end(), 1, x); }
     void pop_back()
     {
@@ -287,6 +297,7 @@ public:
         this->alloc().destroy(this->data_ + this->size_);
     }
     void insert(iterator position, size_type n, const value_type& x);
+    iterator erase(iterator first, iterator last);
 
     template <class ForwardIterator>
     void init(ForwardIterator first, ForwardIterator last, forward_iterator_tag);
@@ -460,6 +471,8 @@ public:
     {
         return (iterator)base::erase((uptr*)first, (uptr*)last);
     }
+    void swap(__vector_imp& x) { base::swap(x); }
+    void clear() { base::clear(); }
 };
 
 template <class T, class Allocator>
@@ -517,6 +530,8 @@ public:
     void push_back(const value_type& x) { base::push_back(x); }
     iterator insert(iterator position, const value_type& x) { return base::insert(position, x); }
     void resize(size_type sz) { base::resize(sz); }
+    void swap(vector& x) { base::swap(x); }
+    void clear() { base::clear(); }
 };
 
 }

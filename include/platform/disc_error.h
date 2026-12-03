@@ -7,7 +7,7 @@
 extern "C" {
 #endif
 
-void mwfile_error_callback(int operation, int error, const char* path,
+void mwfile_error_callback(mwFileErrorState state, mwFileError error, const char* path,
                            mwFileCommand* command, void* context);
 void check_handle_disc_error(void);
 

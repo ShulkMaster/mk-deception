@@ -31,7 +31,7 @@ struct mslDSB_PendingAsyncRead {
     mslDSB_PendingAsyncRead* next;
     mslDSB_PendingFileRead* first_read;
     mslDSB_PendingFileRead* last_read;
-    _mwFile* file;
+    mwFile* file;
     unsigned char priority;
     unsigned char pad11[3];
     unsigned int request_offset;
@@ -495,7 +495,7 @@ void mslDSB_ServiceNextRead(void) {
 }
 
 static mslDSB_PendingAsyncRead* mslDSB_ReadAsync(
-    _mwFile* file, unsigned long long offset, unsigned int size,
+    mwFile* file, unsigned long long offset, unsigned int size,
     unsigned char priority, mslStreamFileCallback callback,
     void* callback_data, int from_interrupt) {
     mslDSB_PendingAsyncRead* request;
@@ -595,7 +595,7 @@ static void* internal_mslStreamFile_ConvertHandleToRequest(
 }
 
 extern "C" mslStreamFileRequest* mslStreamFile_QueueRequest(
-    _mwFile* file, u32 offset, u32 size, int priority,
+    mwFile* file, u32 offset, u32 size, int priority,
     mslStreamFileCallback callback, void* callback_data) {
     mslDSB_PendingAsyncRead* request = mslDSB_ReadAsync(
         file, offset, size, priority, callback, callback_data, 0);
@@ -609,7 +609,7 @@ extern "C" mslStreamFileRequest* mslStreamFile_QueueRequest(
 /* TODO: [provisional] linker-stripped (MAP UNUSED 0x1ac); QueueRequest body with from_interrupt 1 plus a tick-queued
  * mslDSB_Service_TickCallback (ReturnBuffer_FromInterrupt pattern), compiles to 0x1ac; queue call placement unverified. */
 extern "C" mslStreamFileRequest* mslStreamFile_QueueRequest_FromInterrupt(
-    _mwFile* file, u32 offset, u32 size, int priority,
+    mwFile* file, u32 offset, u32 size, int priority,
     mslStreamFileCallback callback, void* callback_data) {
     mslDSB_PendingAsyncRead* request = mslDSB_ReadAsync(
         file, offset, size, priority, callback, callback_data, 1);

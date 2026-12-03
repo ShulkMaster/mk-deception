@@ -550,7 +550,7 @@ static void mslBankReadSoundsComplete(
 void mslBankOpenWavesComplete(
     mwFileCommand* command, _mwFileAsyncResult result, void* callback_data) {
     mslAsyncBank* bank = (mslAsyncBank*)callback_data;
-    _mwFile* waves_file = result.value.file;
+    mwFile* waves_file = result.value.file;
 
     mwFileFreeCommand(command);
     if (waves_file != 0) {
@@ -575,7 +575,7 @@ void mslBankOpenSoundsComplete(
     mwFileCommand* command, _mwFileAsyncResult result, void* callback_data) {
     char filename[0x100];
     mslAsyncBank* bank = (mslAsyncBank*)callback_data;
-    _mwFile* sounds_file = result.value.file;
+    mwFile* sounds_file = result.value.file;
 
     mwFileFreeCommand(command);
     if (sounds_file != 0) {

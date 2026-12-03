@@ -217,6 +217,15 @@ joint sweep of recorded neutrals before any soft ceiling.
   each with the unit flags, scores target + every sibling, then sweeps pairs
   of the byte-neutral ones and hill-climbs. `results.json` keeps the neutral
   pool for a later subset sweep.
+- Graph-aware sweep `[prime]`: byte-neutral is not allocator-neutral.
+  `gsweep_pool.py SYMBOL -o POOL.py` (spellsearch + levergen ops, plus
+  `splitinit`/`joininit`/`constptr`/`ptrconst`), then `gsweep.py SYMBOL
+  POOL.py --staged --graph --order`: SAME+GRAPH = same bytes, changed
+  interference graph or vreg order; only those combine into a flip (Prime
+  CSamusHud `UpdateHudDynamicLights`: `* const`, hoisted `const CLight*
+  areaLight;`, getter locals, 1fcd7563). `--fit 1` replays copyfit per
+  variant: `fit=base` = same missing copy, not the lever. Bytes-only SAME
+  edits leave the allocator input unchanged: drop them from subsets.
 - Exemplar: `_mwMemRealloc`: MAP-helper restore (`privGeneralGetHeapFromPtr`
   + `privGetUserSizeFromBlock`) alone byte-identical; `unsigned int copySize`
   alone still off; both -> exact.

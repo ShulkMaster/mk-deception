@@ -9,7 +9,7 @@ static MkHwFileRequest handle_data[10];
 static int last_error;
 static int hwfile_initialized;
 
-static _mwFile* async_to_mwFile(MkHwFileRequest* request);
+static mwFile* async_to_mwFile(MkHwFileRequest* request);
 static void open_callback(mwFileCommand* command, mwFileAsyncResult result,
                           void* arg);
 static void require_file_opened(MkHwFileRequest* request);
@@ -72,7 +72,7 @@ static void open_callback(mwFileCommand* command, mwFileAsyncResult result,
     }
 }
 
-static _mwFile* async_to_mwFile(MkHwFileRequest* request) {
+static mwFile* async_to_mwFile(MkHwFileRequest* request) {
     require_file_opened(request);
     return request->mwFile;
 }
@@ -221,7 +221,7 @@ void mk_hwfile_cancel(void** command) {
 
 int mk_hwfile_seek(MkHwFileRequest* request, int offset, int origin) {
     int result;
-    _mwFile* file;
+    mwFile* file;
     if (request == 0) {
         return -1;
     }

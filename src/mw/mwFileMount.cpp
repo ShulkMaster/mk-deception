@@ -1,102 +1,7 @@
 #include "runtime/cstring.h"
-#include "mw/mwFile.h"
-#include "mw/mwFileContainers.h"
-#include "mw/mwFileMutex.h"
-
-class mwFileServer;
-
-struct mwFileTypeInfo {
-};
-
-template <class T>
-class mwFileClassTypeInfo {
-public:
-    static mwFileTypeInfo sTypeInfo;
-};
-
-extern void _mwFileNoOp(...);
-
-extern "C" int mwFileUnmount(const char* mount);
-
-class mwFileQueryable {
-public:
-    virtual unsigned char isA(mwFileTypeInfo*, void*&);
-    virtual unsigned char isA(mwFileTypeInfo*, const void*&) const;
-};
-
-class mwFileMountPoint : public mwFileQueryable {
-public:
-    mwFileMountPoint(const char* name);
-    mwFileMountPoint(const char* first, const char* last);
-    virtual ~mwFileMountPoint();
-    virtual int startOpenFileCommand(mwFileCommand*&, const char*,
-                                     u32, mwFileCallback, void*) = 0;
-    virtual int convertToPlatformPath(char*, const char*, u32,
-                                      u32&) = 0;
-    virtual const char* getInternalPath() const = 0;
-    virtual mwFileServer* getServer() = 0;
-
-    static void* operator new(size_t size, mwTargetMemAlign alignment,
-                              const char* name)
-    {
-        return mwFileMultithreadedMemTraits::allocate(size, alignment, name);
-    }
-
-    static void operator delete(void* object)
-    {
-        if (object != 0) {
-            mwFileMultithreadedMemTraits::deallocate(object);
-        }
-    }
-
-protected:
-    friend class mwFileMountTable;
-    friend struct pointer_less<mwFileMountPoint>;
-    char name[36];
-    volatile int mount_count;
-
-public:
-    volatile int& referenceCount()
-    {
-        return mount_count;
-    }
-};
-
-
-extern mwFileServer* mwFileGetGenericCommandServer();
-
-class mwFileMountTable {
-public:
-    static mwFileMountTable& get();
-    static int initialize();
-
-    static void* operator new(size_t size, mwTargetMemAlign alignment,
-                              const char* name)
-    {
-        return mwFileMultithreadedMemTraits::allocate(size, alignment, name);
-    }
-
-    int getMountPointFromName(mwFileMountPoint*& mount_point,
-                              const char* name);
-    int getMountPointFromName(mwFileMountPoint*& mount_point,
-                              const char* first, const char* last) const;
-    int getMountPointFromPath(mwFileMountPoint*& mount_point,
-                              const char*& remainder, const char* path) const;
-    int addMountPoint(mwFileMountPoint* mount_point);
-    int removeMountPoint(mwFileMountPoint* mount_point);
-    mwFileMountTable();
-    ~mwFileMountTable();
-
-private:
-    std::vector<mwFileMountPoint*, mwFileMemAllocator<mwFileMountPoint*, 3> > mounts;
-    mutable mwFileMutex mutex;
-
-public:
-    static mwFileMountTable* spTable;
-};
-
-extern int _mwFilePlatformInterlockedIncrement(volatile int& value);
-extern int _mwFilePlatformInterlockedDecrement(volatile int& value);
+#include "mslcpp/string.h"
+#include "mw/mwFileMount.h"
+#include "mw/mwFileServer.h"
 
 namespace {
 class mwFileDirectoryMountPoint : public mwFileMountPoint {
@@ -108,7 +13,7 @@ public:
     virtual int convertToPlatformPath(char*, const char*, u32,
                                       u32&);
     virtual const char* getInternalPath() const;
-    virtual mwFileServer* getServer();
+    virtual mwFileServer& getServer();
     int initialize(const char* path);
 
 private:
@@ -135,63 +40,18 @@ public:
     virtual int convertToPlatformPath(char*, const char*, u32,
                                       u32&);
     virtual const char* getInternalPath() const;
-    virtual mwFileServer* getServer();
+    virtual mwFileServer& getServer();
 };
 }
-
-enum mwFileError {
-    MWFILE_ERROR_NONE = 0,
-    MWFILE_ERROR_ABORTED = -16,
-    MWFILE_ERROR_COVER_OPEN = -19,
-    MWFILE_ERROR_NO_DISK = -20,
-    MWFILE_ERROR_WRONG_DISK = -21,
-    MWFILE_ERROR_DRIVE = -22,
-    MWFILE_ERROR_FATAL = -23
-};
-
-class mwFileDevice {
-public:
-    virtual ~mwFileDevice() = 0;
-    virtual void setErrorCallback(mwFileErrorCallback, void*) = 0;
-    virtual void reportError(mwFileError, mwFileCommand*) = 0;
-    virtual void revokeError(mwFileCommand*) = 0;
-
-    struct Callback {
-        Callback() {}
-
-        void (*function)(u32, u32, u32,
-                         u32, void*);
-        void* callback_data;
-        u32 arguments[4];
-
-        Callback& operator=(const Callback& other)
-        {
-            function = other.function;
-            callback_data = other.callback_data;
-            arguments[0] = other.arguments[0];
-            arguments[1] = other.arguments[1];
-            arguments[2] = other.arguments[2];
-            arguments[3] = other.arguments[3];
-            return *this;
-        }
-    };
-
-    static void serviceCallbacks();
-    static void queueErrorCallback(const Callback& callback);
-    static void initializeCallbacks(u32 size);
-
-private:
-    static mwProducerConsumerQueue<Callback> sQueue;
-};
 
 mwProducerConsumerQueue<mwFileDevice::Callback> mwFileDevice::sQueue;
 
 mwFileMountTable* mwFileMountTable::spTable;
 
 namespace {
-mwFileServer* mwFileDummyMountPoint::getServer()
+mwFileServer& mwFileDummyMountPoint::getServer()
 {
-    return mwFileGetGenericCommandServer();
+    return *mwFileGetGenericCommandServer();
 }
 }
 
@@ -429,8 +289,7 @@ void mwFileDevice::serviceCallbacks()
     Callback callback;
 
     while (sQueue.consumeNonBlocking(callback)) {
-        callback.function(callback.arguments[0], callback.arguments[1],
-                          callback.arguments[2], callback.arguments[3],
+        callback.function(callback.state, callback.error, callback.path, callback.command,
                           callback.callback_data);
     }
 }
@@ -543,7 +402,7 @@ int mwFileDirectoryMountPoint::convertToPlatformPath(
     return mount_point->convertToPlatformPath(buffer, path, size, required);
 }
 
-mwFileServer* mwFileDirectoryMountPoint::getServer()
+mwFileServer& mwFileDirectoryMountPoint::getServer()
 {
     return parent->getServer();
 }
