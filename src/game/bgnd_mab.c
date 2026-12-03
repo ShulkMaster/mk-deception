@@ -21,6 +21,7 @@
 #include "runtime/sound.h"
 #include "runtime/light.h"
 #include "game/bgnd.h"
+#include "game/bgnd_mab.h"
 #include "runtime/anim_pdata.h"
 
 #ifdef VERSION_GQNE5D
@@ -303,8 +304,8 @@ void misc_data_set_test_float(float value) {
     debug_print_message(message);
 }
 
-void mab_script_trace_func(void) {
-    debug_print_message();
+void mab_script_trace_func(const char* message) {
+    debug_print_message(message);
 }
 
 void* misc_data_get_obj_ptr1(void) {
@@ -315,7 +316,7 @@ void misc_data_set_obj_ptr1(void* object) {
     misc_bgnd_data.object = object;
 }
 
-void skytemple_make_scream_sound(void) {
+void skytemple_make_scream_sound(int player) {
     plyr_snd_req(0x46);
 }
 

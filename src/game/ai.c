@@ -27,6 +27,8 @@
 #include "platform/io.h"
 #include "runtime/image.h"
 #include "runtime/sound.h"
+#include "game/reactions.h"
+#include "game/blood.h"
 
 struct DroneAI {
     int movement_state;
@@ -435,7 +437,6 @@ MslSoundHandle pan_vol_pitch_snd_req(
 void run_reaction_cleanup_function(PlyrPdata* player);
 float r_call_script_function(void);
 void init_air_move(void);
-void plyr_bleed_large_ext(PlyrPdata* pdata, int bone, PlyrPdata* owner);
 unsigned int start_blood_particles(int particle_mask, unsigned int bone, PlyrPdata* player, MkObj* object);
 void start_sweat_particles(int particle_mask, int bone, PlyrPdata* player, MkObj* object);
 void face_bleed_me(int size);
@@ -544,8 +545,6 @@ void drone_step_LR_true(
 ScreenObj* display_image_by_plyr(
     int slot, const char* image_name, PlyrInfo* source,
     int unused, float y_offset);
-void fight_fx_im_hit_with_breaker_flash(
-    int player, MkObj* object, int bone, int use_bone, float y_offset);
 extern int f_fatality_was_done;
 extern struct AiFightStyleRestrictionTable fight_style_restriction_table;
 int get_game_state(void);
@@ -7532,7 +7531,7 @@ static int drone_ai_force_change_style(struct DroneAI* drone, int style) {
     return 1;
 }
 
-int drone_ai_check_next_block_state(void) {
+int drone_ai_check_next_block_state(unsigned int tick) {
     struct DroneAI* drone;
     Vec facing;
     Vec to_opponent;

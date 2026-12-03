@@ -524,11 +524,6 @@ extern float r_call_script_function(void);
 float bgnd_process_collision_info(
     unsigned int operation, float value1, float value2, float value3,
     float value4, float value5, float value6, float value7, float value8);
-extern void sh_start_grinder_crush_blood(Vec* position, PlyrPdata* player,
-                                         MkObj* object);
-extern void sh_start_grinder_crush_chunks(Vec* position, PlyrPdata* player);
-extern void sh_start_grinder_meat_spew(Vec* position, PlyrPdata* player);
-extern void sh_start_grinder_chunk_spew(Vec* position, PlyrPdata* player);
 extern void set_ani_speed(float speed);
 extern unsigned char shared_ani[];
 extern RpAtomic* set_atomic_material_alpha(RpAtomic* atomic,
@@ -1480,8 +1475,8 @@ float bgnd_npc_idle(void);
 void bgnd_create_named_npc_in_slot( unsigned int npc_id, const char* model_name, unsigned int animation_id, unsigned int bone_table);
 void bgnd_npc_start_ani( unsigned int npc_id, unsigned int animation_id, unsigned int flags, float transition_frames, float speed);
 void bgnd_set_launch_velocity_based_on_sobj_pos( int velocity_index, unsigned int source_id, unsigned int target_id, void* script, float horizontal_velocity, float vertical_velocity);
-void bgnd_set_sobj_launch_params_exact( int velocity_index, int angle_index, void* script, float impact_scale, float angle_x, float angle_y, float angle_z, float vertical_velocity, float heading);
-void bgnd_set_sobj_launch_params( int velocity_index, int angle_index, unsigned int angle_source, void* script, float impact_scale, float angle_scale, float random_x, float random_y, float random_z, float vertical_velocity, float heading);
+void bgnd_set_sobj_launch_params_exact( int velocity_index, int angle_index, float impact_scale, float angle_x, float angle_y, float angle_z, float vertical_velocity, float heading);
+void bgnd_set_sobj_launch_params( int velocity_index, int angle_index, unsigned int angle_source, float impact_scale, float angle_scale, float random_x, float random_y, float random_z, float vertical_velocity, float heading);
 
 #define BGND_MODEL_BACKGROUND ((int)0xDDDDEEEE)
 void bgnd_launch_sobj( int model_index, unsigned int object_id, unsigned int position_index, unsigned int velocity_index, unsigned int angular_velocity_index, unsigned int angle_index, float parameter, unsigned int scale_index);
@@ -1499,11 +1494,11 @@ void pebble_turn_culling_off(int player);
 void pebble_turn_culling_on(int player);
 void pebble_unhide_me(int player, int index);
 void pebble_hide_me(int player, int index);
-void bgnd_pebble_burst_at_pos(int unused, int first, int second, void* script, float x, float y, float z);
+void bgnd_pebble_burst_at_pos(int unused, int first, int second, float x, float y, float z);
 void bgnd_pebble_burst_at_pebble_pos(int unused, int first, int second);
 void bgnd_pebble_burst_at_chunk_pos(int player, int first, int end);
 void bgnd_pebble_burst_set_end_state(int player, unsigned int first, unsigned int end, int state);
-void bgnd_pebble_burst_set_value_min_max(int player, unsigned int first, unsigned int end, int field, void* script, float minimum, float maximum);
+void bgnd_pebble_burst_set_value_min_max(int player, unsigned int first, unsigned int end, int field, float minimum, float maximum);
 static inline void bgnd_set_randomized_component(float* destination,
                                                   float value, float spread) {
     if (value != 555599.6f) {
@@ -1514,7 +1509,7 @@ static inline void bgnd_set_randomized_component(float* destination,
         }
     }
 }
-void bgnd_pebble_burst_set_value(int player, unsigned int first, unsigned int end, int field, void* script, float x, float y, float z, float x_spread, float y_spread, float z_spread);
+void bgnd_pebble_burst_set_value(int player, unsigned int first, unsigned int end, int field, float x, float y, float z, float x_spread, float y_spread, float z_spread);
 float bgnd_pebble_fetch_current_info(unsigned int field);
 void bgnd_pebble_change_current_end_behavior(int end_behavior);
 void bgnd_pebble_change_current_behavior_to_bounce( float velocity_x, float velocity_y, float velocity_z, float angular_x, float angular_y, float angular_z, unsigned int ticks, int bounce_param);
@@ -1566,7 +1561,7 @@ static inline MkSobj* bgnd_lookup_sobj(int model_index, unsigned int object_id) 
 MkObj* bgnd_fetch_obj(int model_id);
 void bgnd_unhide_pebbles(int player);
 void bgnd_hide_pebbles(int player);
-void bgnd_pebble_rand_scale(int player, void* script, float base, float range);
+void bgnd_pebble_rand_scale(int player, float base, float range);
 void bgnd_start_cracks(void);
 void bgnd_remove_cracks(void);
 void bgnd_init_cracks(void);
@@ -1647,7 +1642,7 @@ void bgnd_collision_if_disable_col(int list_index, unsigned int collision_id);
 float bgnd_move_plyrs_to_initial_pos(void);
 void bgnd_set_player_shadow_ground_plane(int player, float ground_y);
 void bgnd_enable_wall_hider(unsigned int enabled);
-void bgnd_set_wall_hide_distance(void* script, float distance);
+void bgnd_set_wall_hide_distance(float distance);
 void bgnd_place_object_at_position( int object_id, int sobj_id, Vec* position, Vec* angles, int flags);
 void bgnd_place_weapon_at_position( int primary_object_id, int secondary_object_id, int primary_sobj_id, int secondary_sobj_id, int paired, float primary_x, float primary_y, float primary_z, float primary_angle_x, float primary_angle_y, float primary_angle_z, float secondary_x, float secondary_y, float secondary_z, float secondary_angle_x, float secondary_angle_y, float secondary_angle_z, int pickup_sobj_id, float radius, float height, float collision_x, float collision_y, float collision_z, int permanent);
 BgndDisplayedItem* bgnd_get_item_from_displayed_list(int item_id);
@@ -1659,13 +1654,13 @@ int bgnd_get_exec_tick_ctr(void);
 void bgnd_run_camera_script(int argument, int flags);
 void* ncs_bgnd_OBSTACLE_EVENT_get_plyr_pdata(void);
 void spad_norm_vector(int index);
-void spad_rotate_xz_vector(int index, void* script, float angle);
+void spad_rotate_xz_vector(int index, float angle);
 float spad_xz_dot_xz(int first, int second);
 void spad_set_vector(int index, unsigned int source);
 float spad_xz_length_vector(int index);
 float spad_get_pos(int index, unsigned int component);
 void spad_sub_vectors(int destination, int first, int second);
-void spad_add_vector(int index, void* script, float x, float y, float z);
+void spad_add_vector(int index, float x, float y, float z);
 float spad_xz_cos_two_vectors(int first, int second);
 void mks_xfer_plyr_to_STYLE_r_make_attacker_prone_in_stance( PlyrPdata* player);
 void dont_fence_plyr_in(int disabled);
@@ -1676,14 +1671,14 @@ void bgnd_rotate_xz_about_orgin_active_sobj(float angle);
 void bgnd_hide_active_sobj(void);
 void bgnd_unhide_active_sobj(void);
 void bgnd_get_active_sobj_pos(Vec* position);
-void bgnd_apply_active_sobj_pos_vel_drag(void* script, float x, float y, float z);
-void bgnd_set_active_sobj_pos_vel(void* script, float x, float y, float z);
+void bgnd_apply_active_sobj_pos_vel_drag(float x, float y, float z);
+void bgnd_set_active_sobj_pos_vel(float x, float y, float z);
 void bgnd_set_active_sobj_rop(int priority);
-void bgnd_set_active_sobj_scale(void* script, float x, float y, float z);
-void bgnd_set_active_sobj_ang(void* script, float x, float y, float z);
+void bgnd_set_active_sobj_scale(float x, float y, float z);
+void bgnd_set_active_sobj_ang(float x, float y, float z);
 void bgnd_reset_sobj(int object_id);
 void bgnd_update_active_mksobj(void);
-void bgnd_set_active_sobj_zoffset(void* script, float z_offset);
+void bgnd_set_active_sobj_zoffset(float z_offset);
 void bgnd_active_sobj_no_ztest(void);
 void bgnd_active_sobj_no_zwrite(void);
 void bgnd_set_active_sobj_in_obj(int model_index, unsigned int object_id);
@@ -1703,13 +1698,13 @@ void mks_xfer_collision_info_plyr_to_bgnd_script( PlyrPdata* player, int script_
 void mks_xfer_collision_info_plyr_to_script(int script_function, int player);
 void xfer_player_proc_to_script_manual_messaging( PlyrPdata* fighter, MkObj* object, int function);
 void xfer_player_proc_to_script(MkObj* object, int function);
-void bgnd_rotate_sobj(unsigned int object_id, void* script, float x, float y, float z);
-float bgnd_blood_control(int player, int enabled, void* script, float value);
+void bgnd_rotate_sobj(unsigned int object_id, float x, float y, float z);
+float bgnd_blood_control(int player, int enabled, float value);
 void bgnd_shadow_control(unsigned int enabled);
 void bgnd_always_face_y(unsigned int object_id);
 void bgnd_no_z_test(unsigned int object_id);
 void bgnd_no_z_write(unsigned int object_id);
-void bgnd_apply_zoffset(unsigned int object_id, void* script, float z_offset);
+void bgnd_apply_zoffset(unsigned int object_id, float z_offset);
 void bgnd_sobj_set_priority(unsigned int object_id, int priority);
 void bgnd_set_sobj_uv_scroll_abs_values( float u1, float v1, float u2, float v2, unsigned int index);
 void bgnd_set_sobj_uv_scroll_rate_values( float u1, float v1, float u2, float v2, unsigned int index);
@@ -1749,29 +1744,27 @@ static inline unsigned int bgnd_uv_scroll_control_slot_available(unsigned int in
 }
 int bgnd_start_sobj_uv_scroll_w_control( int sobj_id, float u1, float v1, float u2, float v2, unsigned int translucent, unsigned int index);
 void bgnd_restore_player(void);
-void bgnd_force_plyr_ground_plane( unsigned int player_index, void* script, float height);
-void bgnd_force_ground_to(void* script, float height);
+void bgnd_force_plyr_ground_plane( unsigned int player_index, float height);
+void bgnd_force_ground_to(float height);
 int bgnd_launch_plyr_up_and_forward_running(void);
 void bgnd_launch_plyr_up_and_forward( float ground_y, float gravity, float vertical_velocity, float forward_velocity, int duration, float damping, int animation);
-void bgnd_turn_off_backface_culling(void);
-void bgnd_turn_on_backface_culling(void);
 void bgnd_allow_dirty_floor(void);
-void bgnd_set_plyr_gravity(void* script, float gravity);
+void bgnd_set_plyr_gravity(float gravity);
 void bgnd_clean_up_floor(void);
-void bgnd_sobj_set_rel_pos(unsigned int object_id, void* script, float x, float y, float z);
+void bgnd_sobj_set_rel_pos(unsigned int object_id, float x, float y, float z);
 void bgnd_unhide_sobj_and_children(unsigned int object_id);
 void bgnd_hide_sobj_and_children(unsigned int object_id);
 void bgnd_unhide_sobj(unsigned int object_id);
 void bgnd_hide_sobj(unsigned int object_id);
 void bgnd_sobj_get_ang(unsigned int object_id, Vec* angles);
-void bgnd_sobj_set_ang(unsigned int object_id, void* script, float x, float y, float z);
-void bgnd_sobj_set_pos_vel(unsigned int object_id, void* script, float x, float y, float z);
+void bgnd_sobj_set_ang(unsigned int object_id, float x, float y, float z);
+void bgnd_sobj_set_pos_vel(unsigned int object_id, float x, float y, float z);
 float bgnd_sobj_get_z_pos(int object_id);
 float bgnd_sobj_get_y_pos(int object_id);
 float bgnd_sobj_get_x_pos(int object_id);
-void bgnd_sobj_set_pos(unsigned int object_id, void* script, float x, float y, float z);
+void bgnd_sobj_set_pos(unsigned int object_id, float x, float y, float z);
 float bgnd_get_sobj_ang_y(int object_id);
-void bgnd_sobj_set_ani_framerate(unsigned int object_id, unsigned int material_id, void* script, float rate);
+void bgnd_sobj_set_ani_framerate(unsigned int object_id, unsigned int material_id, float rate);
 void bgnd_sobj_set_ani_frame(unsigned int object_id, unsigned int material_id, int frame);
 void bgnd_sobj_set_alpha(unsigned int object_id, unsigned int alpha);
 float bgnd_get_float(int value_id);
@@ -1779,10 +1772,10 @@ unsigned int bgnd_get_u32(int value_id);
 void bgnd_clear_face_opponent_flags(void);
 int bgnd_get_int(int value_id);
 void bgnd_create_sobjs(void);
-float degrees_to_rad(void* script, float degrees);
-float rad_to_degrees(void* script, float radians);
+float degrees_to_rad(float degrees);
+float rad_to_degrees(float radians);
 float int_to_float(int value);
-int float_to_int(void* script, float value);
+int float_to_int(float value);
 void obj_sobj_set_material(MkSobj* object, unsigned int alpha);
 RpAtomic* force_atomic_material_alpha(RpAtomic* atomic, void* alpha);
 void ncs_bgnd_nuke_collision_to_script_interface(void);
@@ -2123,12 +2116,11 @@ void ncs_bgnd_nuke_collision_to_script_interface(void) {
     bgnd_clear_collision_to_script_state();
 }
 
-void load_bgnd_style(int player, const char* script_name, void* script_args) {
+void load_bgnd_style(int player, const char* script_name) {
     GlobalMoveset* moveset;
     MkFileInfo* animation_section;
     MkObj* weapon;
 
-    (void)script_args;
     if (player < 2) {
         moveset = &global_movesets[player + 6];
         moveset->script =
@@ -2218,17 +2210,14 @@ void obj_sobj_set_material(MkSobj* object, unsigned int alpha) {
     set_atomic_material_alpha(atomic, alpha);
     set_atomic_material_specular(object->atomic, alpha);
 }
-int float_to_int(void* script, float value) {
-    (void)script;
+int float_to_int(float value) {
     return value;
 }
 float int_to_float(int value) { return value; }
-float rad_to_degrees(void* script, float radians) {
-    (void)script;
+float rad_to_degrees(float radians) {
     return 180.0f * radians / 3.1415927f;
 }
-float degrees_to_rad(void* script, float degrees) {
-    (void)script;
+float degrees_to_rad(float degrees) {
     return 3.1415927f * degrees / 180.0f;
 }
 static float p_bgnd_point_light_life_span(void) {
@@ -2366,12 +2355,11 @@ void bgnd_sobj_set_ani_frame(unsigned int object_id,
     }
 }
 void bgnd_sobj_set_ani_framerate(unsigned int object_id,
-                                 unsigned int material_id, void* script,
+                                 unsigned int material_id,
                                  float rate) {
     AniTextureControl* control;
     MkSobj* object;
 
-    (void)script;
     if (g_game_info.bgnd_obj != 0) {
         object = obj_find_sobj_by_id(g_game_info.bgnd_obj, object_id);
         if (object != 0) {
@@ -2463,11 +2451,10 @@ float bgnd_get_sobj_ang_y(int object_id) {
     }
     return object->ang.y;
 }
-void bgnd_sobj_set_pos(unsigned int object_id, void* script, float x,
+void bgnd_sobj_set_pos(unsigned int object_id, float x,
                        float y, float z) {
     MkSobj* object;
 
-    (void)script;
     object = obj_create_sobjs_by_id(g_game_info.bgnd_obj, object_id);
     if (object != 0) {
         object->flags_08_bits.bit6 = 1;
@@ -2503,11 +2490,10 @@ float bgnd_sobj_get_z_pos(int object_id) {
     }
     return 0.0f;
 }
-void bgnd_sobj_set_pos_vel(unsigned int object_id, void* script, float x,
+void bgnd_sobj_set_pos_vel(unsigned int object_id, float x,
                            float y, float z) {
     MkSobj* object;
 
-    (void)script;
     object = obj_create_sobjs_by_id(g_game_info.bgnd_obj, object_id);
     if (object != 0) {
         object->flags_08_bits.bit5 = 1;
@@ -2516,11 +2502,10 @@ void bgnd_sobj_set_pos_vel(unsigned int object_id, void* script, float x,
         object->pos_vel.z = z;
     }
 }
-void bgnd_sobj_set_ang(unsigned int object_id, void* script, float x,
+void bgnd_sobj_set_ang(unsigned int object_id, float x,
                        float y, float z) {
     MkSobj* object;
 
-    (void)script;
     object = obj_create_sobjs_by_id(g_game_info.bgnd_obj, object_id);
     if (object != 0) {
         object->flags_08_bits.bit3 = 1;
@@ -2649,11 +2634,10 @@ void bgnd_unhide_sobj_and_children(unsigned int object_id) {
         }
     }
 }
-void bgnd_sobj_set_rel_pos(unsigned int object_id, void* script, float x,
+void bgnd_sobj_set_rel_pos(unsigned int object_id, float x,
                            float y, float z) {
     MkSobj* object;
 
-    (void)script;
     object = obj_find_sobj_by_id(g_game_info.bgnd_obj, object_id);
     if (object != 0) {
         object->flags_08_bits.bit6 = 1;
@@ -2665,16 +2649,15 @@ void bgnd_sobj_set_rel_pos(unsigned int object_id, void* script, float x,
 void bgnd_clean_up_floor(void) {
     g_game_info.floor_flags.clean_floor = 1;
 }
-void bgnd_set_plyr_gravity(void* script, float gravity) {
-    (void)script;
+void bgnd_set_plyr_gravity(float gravity) {
     plyr_obj->gravity = gravity;
     plyr_obj->flags.moving = 1;
 }
 void bgnd_allow_dirty_floor(void) {
     g_game_info.floor_flags.clean_floor = 0;
 }
-void bgnd_turn_on_backface_culling(void) {}
-void bgnd_turn_off_backface_culling(void) {}
+void bgnd_turn_on_backface_culling(int unused) {}
+void bgnd_turn_off_backface_culling(int unused) {}
 void bgnd_launch_plyr_up_and_forward(
     float ground_y, float gravity, float vertical_velocity,
     float forward_velocity, int duration, float damping, int animation) {
@@ -2698,15 +2681,13 @@ int bgnd_launch_plyr_up_and_forward_running(void) {
     }
     return 0;
 }
-void bgnd_force_ground_to(void* script, float height) {
-    (void)script;
+void bgnd_force_ground_to(float height) {
     g_game_info.field_34 = height;
 }
 void bgnd_force_plyr_ground_plane(
-    unsigned int player_index, void* script, float height) {
+    unsigned int player_index, float height) {
     MkObj* object;
 
-    (void)script;
     object = g_game_info.plyr0.slot.mirror_a;
     if (player_index == 1) {
         object = g_game_info.plyr1.slot.mirror_a;
@@ -2804,10 +2785,9 @@ void bgnd_sobj_set_priority(unsigned int object_id, int priority) {
     }
 }
 
-void bgnd_apply_zoffset(unsigned int object_id, void* script, float z_offset) {
+void bgnd_apply_zoffset(unsigned int object_id, float z_offset) {
     MkSobj* object;
 
-    (void)script;
     obj_create_sobjs_by_id(g_game_info.bgnd_obj, object_id);
     if (g_game_info.bgnd_obj != 0) {
         object = obj_find_sobj_by_id(g_game_info.bgnd_obj, object_id);
@@ -2864,8 +2844,7 @@ void bgnd_shadow_control(unsigned int enabled) {
     plyr_turn_on_mirrorguy(&g_game_info.plyr1);
     plyr_turn_on_shadowbox(&g_game_info.plyr1);
 }
-float bgnd_blood_control(int player, int enabled, void* script, float value) {
-    (void)script;
+float bgnd_blood_control(int player, int enabled, float value) {
     (void)value;
     switch (player) {
     case 0:
@@ -2930,11 +2909,10 @@ void bgnd_replace_tex_with_wiff_and_ani(
         }
     }
 }
-void bgnd_rotate_sobj(unsigned int object_id, void* script, float x, float y,
+void bgnd_rotate_sobj(unsigned int object_id, float x, float y,
                       float z) {
     MkSobj* object;
 
-    (void)script;
     object = obj_create_sobjs_by_id(g_game_info.bgnd_obj, object_id);
     if (object != 0) {
         object->flags_08_bits.angular_velocity_enabled = 1;
@@ -3869,8 +3847,7 @@ void bgnd_active_sobj_no_zwrite(void) {
 void bgnd_active_sobj_no_ztest(void) {
     g_active_sobj->flags09_bits.bit6 = 1;
 }
-void bgnd_set_active_sobj_zoffset(void* script, float z_offset) {
-    (void)script;
+void bgnd_set_active_sobj_zoffset(float z_offset) {
     g_active_sobj->z_offset = z_offset;
 }
 void bgnd_update_active_mksobj(void) {
@@ -3895,15 +3872,13 @@ void bgnd_set_active_sobj_pos(float x, float y, float z) {
     g_active_sobj->pos.y = y;
     g_active_sobj->pos.z = z;
 }
-void bgnd_set_active_sobj_ang(void* script, float x, float y, float z) {
-    (void)script;
+void bgnd_set_active_sobj_ang(float x, float y, float z) {
     g_active_sobj->flags_08_bits.bit3 = 1;
     g_active_sobj->ang.x = x;
     g_active_sobj->ang.y = y;
     g_active_sobj->ang.z = z;
 }
-void bgnd_set_active_sobj_scale(void* script, float x, float y, float z) {
-    (void)script;
+void bgnd_set_active_sobj_scale(float x, float y, float z) {
     g_active_sobj->flags_08_bits.scale_dirty = 1;
     g_active_sobj->scale.x = x;
     g_active_sobj->scale.y = y;
@@ -3912,8 +3887,7 @@ void bgnd_set_active_sobj_scale(void* script, float x, float y, float z) {
 void bgnd_set_active_sobj_rop(int priority) {
     sobj_set_priority(g_active_sobj, priority);
 }
-void bgnd_set_active_sobj_pos_vel(void* script, float x, float y, float z) {
-    (void)script;
+void bgnd_set_active_sobj_pos_vel(float x, float y, float z) {
     g_active_sobj->flags_08_bits.bit5 = 1;
     if (x != 555999.6f) {
         g_active_sobj->pos_vel.x = x;
@@ -3925,9 +3899,8 @@ void bgnd_set_active_sobj_pos_vel(void* script, float x, float y, float z) {
         g_active_sobj->pos_vel.z = z;
     }
 }
-void bgnd_apply_active_sobj_pos_vel_drag(void* script, float x, float y,
+void bgnd_apply_active_sobj_pos_vel_drag(float x, float y,
                                          float z) {
-    (void)script;
     g_active_sobj->pos_vel.x *= x;
     g_active_sobj->pos_vel.y *= y;
     g_active_sobj->pos_vel.z *= z;
@@ -3974,8 +3947,7 @@ void bgnd_move_player(unsigned int player, int position_index,
     move_player(object, position, angles);
 }
 float bgnd_process_active_sobj_info(
-    int info_id, void* script_args, float angle_component, float offset) {
-    (void)script_args;
+    int info_id, float angle_component, float offset) {
     switch (info_id) {
     case 6:
         g_active_sobj->flags_08_bits.bit3 = 1;
@@ -4353,10 +4325,9 @@ void spad_set_vector_y(int index, float y) {
     vector = &g_bgnd_scratch_pad_vectors[index];
     vector->y = y;
 }
-void spad_add_vector(int index, void* script, float x, float y, float z) {
+void spad_add_vector(int index, float x, float y, float z) {
     Vec* vector;
 
-    (void)script;
     vector = &g_bgnd_scratch_pad_vectors[index];
     vector->x += x;
     vector->y += y;
@@ -4491,10 +4462,9 @@ float spad_xz_dot_xz(int first, int second) {
     b = &g_bgnd_scratch_pad_vectors[second];
     return a->z * b->z + (a->x * b->x + a->y * b->y);
 }
-void spad_rotate_xz_vector(int index, void* script, float angle) {
+void spad_rotate_xz_vector(int index, float angle) {
     Vec* vector;
 
-    (void)script;
     vector = &g_bgnd_scratch_pad_vectors[index];
     rotate_xz(vector, vector, angle);
 }
@@ -4569,12 +4539,11 @@ static float p_act_at_time(void) {
     cmdscript_execute(g_game_info.cmdscript);
     return -1.0f;
 }
-void bgnd_act_at_time(int ticks, int script_function, void* script,
+void bgnd_act_at_time(int ticks, int script_function,
                       float x, float y, float z) {
     BgndActAtTimeData* data;
     MkProc* process;
 
-    (void)script;
     data = 0;
     process = _create_mkproc_generic_tinystack(
         0xC013, 0x2E, p_act_at_time, sizeof(BgndActAtTimeData),
@@ -5151,11 +5120,10 @@ void bgnd_start_wall_hider(int unused) {
     }
 }
 void bgnd_add_new_normal_check_for_hider(
-    void* script_args, float normal_x, float normal_y, float normal_z,
+    float normal_x, float normal_y, float normal_z,
     float distance) {
     BgndWallHiderRuntime* runtime;
 
-    (void)script_args;
     runtime = (BgndWallHiderRuntime*)get_mkhdr_generic(
         sizeof(BgndWallHiderRuntime));
     runtime->normal.z = 0.0f;
@@ -5233,8 +5201,7 @@ void bgnd_add_fx_to_hide(const char* effect_name) {
         }
     }
 }
-void bgnd_set_wall_hide_distance(void* script, float distance) {
-    (void)script;
+void bgnd_set_wall_hide_distance(float distance) {
     g_game_info.wall_hider->hide_distance = distance;
 }
 void bgnd_enable_wall_hider(unsigned int enabled) {
@@ -5260,8 +5227,7 @@ void bgnd_set_player_shadow_ground_plane(int player, float ground_y) {
             g_game_info.plyr1.slot.shadow_ground, ground_y);
     }
 }
-void bgnd_set_new_ground_plane(void* script, float ground_y) {
-    (void)script;
+void bgnd_set_new_ground_plane(float ground_y) {
     if (g_game_info.bgnd_id >= 0) {
         g_game_info.field_34 = ground_y;
     }
@@ -6614,25 +6580,23 @@ static inline void bgnd_init_pebble_range(unsigned int player, unsigned int firs
 void bgnd_init_pebbles(int player, unsigned int first, unsigned int end) {
     bgnd_init_pebble_range(player, first, end);
 }
-void bgnd_pebble_gravity(int player, void* script, float gravity) {
+void bgnd_pebble_gravity(int player, float gravity) {
     BgndPebbleControl* pebbles;
     unsigned int index;
 
-    (void)script;
     pebbles = g_pebbles[player]->pebbles;
     for (index = 0; index < g_pebbles_pdata[player]->count;
          index++) {
         pebbles[index].gravity = gravity;
     }
 }
-void bgnd_pebble_rand_scale(int player, void* script, float base,
+void bgnd_pebble_rand_scale(int player, float base,
                             float range) {
     BgndPebbleControl* pebble;
     BgndPebbleControl* pebbles;
     float scale;
     unsigned int index;
 
-    (void)script;
     pebbles = g_pebbles[player]->pebbles;
     for (index = 0; index < g_pebbles_pdata[player]->count;
          index++) {
@@ -7081,7 +7045,7 @@ static void bgnd_pebble_burst_at(int player, const Vec* position,
 }
 
 void bgnd_pebble_burst_set_value(int player, unsigned int first,
-                                 unsigned int end, int field, void* script,
+                                 unsigned int end, int field,
                                  float x, float y, float z, float x_spread,
                                  float y_spread, float z_spread) {
     BgndPebbleCollection* collection;
@@ -7089,7 +7053,6 @@ void bgnd_pebble_burst_set_value(int player, unsigned int first,
     unsigned int index;
     Vec* value;
 
-    (void)script;
     if (first >= g_pebbles_pdata[player]->count ||
         end > g_pebbles_pdata[player]->count || first >= end) {
         return;
@@ -7128,8 +7091,7 @@ void bgnd_pebble_burst_set_value(int player, unsigned int first,
     }
 }
 void bgnd_pebble_burst_set_value_min_max(int player, unsigned int first,
-                                         unsigned int end, int field,
-                                         void* script, float minimum,
+                                         unsigned int end, int field, float minimum,
                                          float maximum) {
     BgndPebbleCollection* collection;
     BgndPebbleControl* pebbles;
@@ -7138,7 +7100,6 @@ void bgnd_pebble_burst_set_value_min_max(int player, unsigned int first,
     Vec direction;
     float magnitude;
 
-    (void)script;
     if (first >= g_pebbles_pdata[player]->count ||
         end > g_pebbles_pdata[player]->count || first >= end) {
         return;
@@ -7217,12 +7178,11 @@ void bgnd_pebble_burst_at_chunk_pos(int player, int first, int end) {
 void bgnd_pebble_burst_at_pebble_pos(int unused, int first, int second) {
     bgnd_pebble_burst_at(unused, 0, first, second);
 }
-void bgnd_pebble_burst_at_pos(int unused, int first, int second, void* script,
+void bgnd_pebble_burst_at_pos(int unused, int first, int second,
                               float x, float y, float z) {
     Vec position;
 
     (void)unused;
-    (void)script;
     position.x = x;
     position.y = y;
     position.z = z;
@@ -7753,8 +7713,7 @@ void bgnd_launch_sobj(
     }
 }
 void bgnd_set_sobj_launch_params(
-    int velocity_index, int angle_index, unsigned int angle_source,
-    void* script, float impact_scale, float angle_scale,
+    int velocity_index, int angle_index, unsigned int angle_source, float impact_scale, float angle_scale,
     float random_x, float random_y, float random_z,
     float vertical_velocity, float heading) {
     Vec* angles;
@@ -7764,7 +7723,6 @@ void bgnd_set_sobj_launch_params(
     float y_offset;
     float z_offset;
 
-    (void)script;
     velocity = &g_bgnd_scratch_pad_vectors[velocity_index];
     angles = &g_bgnd_scratch_pad_vectors[angle_index];
     source = &g_game_info.impact_vector;
@@ -7789,13 +7747,12 @@ void bgnd_set_sobj_launch_params(
     rotate_xz(velocity, velocity, heading);
 }
 void bgnd_set_sobj_launch_params_exact(
-    int velocity_index, int angle_index, void* script, float impact_scale,
+    int velocity_index, int angle_index, float impact_scale,
     float angle_x, float angle_y, float angle_z, float vertical_velocity,
     float heading) {
     Vec* velocity;
     Vec* angles;
 
-    (void)script;
     velocity = &g_bgnd_scratch_pad_vectors[velocity_index];
     angles = &g_bgnd_scratch_pad_vectors[angle_index];
     velocity->x = g_game_info.impact_vector.x * impact_scale;

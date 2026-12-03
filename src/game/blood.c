@@ -13,6 +13,7 @@
 #include "game/game_info.h"
 #include "game/blood.h"
 #include "game/blood_asset.h"
+#include "game/ncs.h"
 #include "libmkparticle/color.h"
 #include "libmkparticle/emitter.h"
 #include "libmkparticle/fields.h"
@@ -1225,14 +1226,9 @@ void spawn_decal_emitter(
     const char* name, PlyrPdata* owner, Vec* position,
     const MKMATRIX* orientation,
     float angle);
-void start_blood_splat_watcher(void);
 void spawn_bld_fall(
     const char* blood_type, MkBone* bone, Vec* position,
     Vec* velocity, PlyrPdata* owner);
-void plyr_bleed_small_cycle_ext(
-    PlyrPdata* pdata, int bone, PlyrPdata* owner);
-void plyr_bleed_large_ext(PlyrPdata* pdata, int bone, PlyrPdata* owner);
-void plyr_bleed_medium_cycle(PlyrPdata* pdata, int bone);
 void plyr_obj_load_bld_data(
     PlyrPdata* fighter, BloodModelData* model, MkObj* object,
     char* path_name);
@@ -1255,8 +1251,7 @@ static void obj_bld_surface_build_polys(
 static void bloodfx_init(void* userdata);
 
 static inline Vec* blood_surface_point(BloodSurfaceRecord* record, int corner) {
-    return (Vec*)((unsigned char*)record +
-        (int)&((BloodSurfaceRecord*)0)->points + corner * (int)sizeof(Vec));
+    return &record->points[corner];
 }
 
 static inline void blood_interpolate_direction(
