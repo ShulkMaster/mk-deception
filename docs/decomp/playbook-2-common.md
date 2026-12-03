@@ -1797,6 +1797,14 @@ Loops. REQUIRE zero-trip behavior + test/update order.
   TRY moving the stride-4 array stores (`idx[i] = -1; link[i] = 0;`) above
   the `node = &nodes[i]` derivation, or the reverse, until retail's first
   increment matches (`process_obj_bones`).
+- Compiler-unrolled loop `[prime]`. IF `-O4,p` unit and retail has K
+  straight-line component copies plus stores of a local array to r1 (frame
+  kept) where ours hand-unrolls scalars, or retail is unrolled where ours keeps
+  a CTR loop | REQUIRE constant trip count, same element order | TRY
+  `for (i = 0; i < K; i++) c[i] = a[i];`. GC/2.7 lab: speed mode fully unrolls
+  trips 2-16 (and 24), dead array stores survive; 32/64 = 16x body + CTR;
+  17/33 = CTR + remainder; `-O4,s` keeps CTR (3 trips). Reverse: hand-unroll
+  when retail has no array stores. Prime 1b4aebbf `CAreaFog::Update`.
 
 - Retail-only dead `b X` after the final return (`lfs f1,..; b epilogue; b X`,
   X = in-line preheader of constants): header has two outside predecessors, so
@@ -3047,6 +3055,18 @@ Nest single-use result; keep original callback owner at untyped boundary.
 
 - Nested single-use handle: `emitter = fx_next_emitter(fx_by_owner(...))`
   closed `start_hero_transform_effect` (intermediate handle lifetime).
+- C++ accessor return and result binding `[prime]`. IF a getter/call result
+  feeds a consumer and retail copies the object (stack copy, own FPR/GPR web,
+  reload from the copy) where ours reads members through its address, or the
+  reverse | REQUIRE every consumer of the accessor agrees (inline header
+  accessor = all units), mangled names of out-of-line copies unchanged (return
+  type is not mangled) | TRY one at a time, scratch-compile each:
+  `const T& Get() const` <-> `T Get() const`; `T x = f();` <-> `const T& x =
+  f();`; by-value sub-object of a by-value result (`T s = f().Sub();`) instead
+  of naming the whole temporary. Prime: 1fcd7563 (`const float&
+  GetDamageLightXfXAngle`), 020478fa (`CMotionState motion =
+  PredictMotion(dt)` + by-value `Translation()`), 52b7b328 (`CVector3f
+  velocity = GetVelocityWR()`).
 
 ## H17
 
@@ -3076,6 +3096,14 @@ spell SDK tick macros per use.
   width and order; compare all siblings. Unknown-pointer float stores and the
   absolute object can carry different alias facts. Missing byte masks that
   fold later in constant propagation are a separate boundary, not another cast.
+- GX writer args keep exactly one int->short `extsh` (2nd of two s16 args),
+  or a short local def wrongly sinks to its use: REQUIRE `include/dolphin/
+  gx_vert.h` inlines. Writers take `const T` params (real SDK form; MKDD,
+  bfbb, SFA agree). Const param = distinct type -> each arg gets own cast
+  temp, no plain copy (`native2d_draw` exact, unit `-opt nopeephole`).
+  Plain local arg: the casts CSE, the local goes single-use, expression
+  propagation sinks `neg = -half` past the calls -> type local `const short`
+  so arg type == param type (`drawTex` drawQuad). Recheck every includer.
 
 ## H19
 
@@ -4361,6 +4389,17 @@ folds bases for same-unit objects (mixer tables in `__MIXSetPan`,
 (size, address, reloc targets), check byte-for-byte vs DOL; never regenerate
 from formula or pull unrelated upstream tables.
 
+- Sdata operand `[prime]`. IF retail loads a call argument or operand with
+  `lwz rX,sym@sda21(r13)` where ours has `li rX,K` (or the reverse) | REQUIRE
+  the relocation names a 4-byte `.sdata` object (not `.sdata2`) owned by this
+  unit in `symbols.txt`/splits, its split bytes = K, no store to it anywhere |
+  TRY file-scope non-const `static T name = K;` used as the operand (one per
+  unit; a header `static` gives each including unit its own word); keep M15/M16
+  data order. GC/2.7 lab: `static int k = 3; use(k)` = `lwz r3,k@sda21`;
+  `static const int` and enum = `li r3,3`. Reverse: retail `li` -> literal or
+  enum. Prime 74b69af1 (`static EMaterialTypes SolidMaterial = kMT_Solid;`),
+  23acfd5d (reverse).
+
 ## H24
 
 MWCC 1.2.5 reserves one stack slot per inline expansion when helper returns
@@ -5376,6 +5415,15 @@ stream, N copies more or fewer; pop-order solver says "moves a parameter" or
   survives, but its addi lands in that node (`SFMPV_Destroy`: probes on the
   memcpy destinations = 0 words, sources = 2 scheduling rows, others
   neutral).
+- Graph-op locator (`copyfit.py`, prime port). IF Step A has no catalogue fit
+  | REQUIRE validated capture (`validate_cap.py SYMBOL` PASS) + why.py json |
+  `copyfit.py CAP --why WHY.json [--depth 2] [--webs A,B]` replays the
+  allocator with ranked edits: `-cP` drop copy, `+cP`/`+wT`/`+wT-X` add a copy
+  live across T, `+rX` re-read X beside a local, `+dT`/`-dT`, `-eT-X`, `-xX`.
+  A FIT names the copy source; realise it from the catalogue above. "every op
+  leaves the colours unchanged" = numbering/pop order: go H32, not here
+  (`load_from_memcard2`: 9 single `+r` fits, all one copy across the checksum
+  window; `render_player_joints`: none, why.py scan solves by creation order).
 - IF Step A finds no N and minus alone fails, but why.py REQUIRED wants a
   long-lived saved web to pop before a BE/SR vreg and lists a decl move |
   REQUIRE an existing coalesced copy live across that web (phantom report
@@ -5437,6 +5485,9 @@ at that moment; its whole long-lived cluster follows (velocity x6 + ticks in
     two members in the IR walk (IroVars.c `record_var_part_use`); CSE temp =
     first repeated read; inline object = text order of the inline calls
     (H30); codegen temp = emission order (statement, operand left to right).
+    Read what IRO kept, forwarded or CSE'd before editing:
+    `iro_dump.py SYMBOL --grep VAR --stages REGEX` prints each IRO stage as
+    source-like statements (GC/2.7 + GC/1.3.2; prime iro132 port).
     Split temp vs original (`iro_split_probe.py`): IRO_SplitLifetimes keeps
     the ORIGINAL Object for the entry pseudo-def and for the EARLIEST
     surviving def (components run latest -> earliest); only middle defs get
@@ -5490,3 +5541,16 @@ at that moment; its whole long-lived cluster follows (velocity x6 + ticks in
   the block order). Widening an `int` read (`(long)x`) keeps the CSE. An
   enum-typed member passed to an `int` parameter is retyped the same way
   (H01 two-argument bullet).
+- `[fable]` IF the web scanned at degree K is a hoisted loop-invariant
+  temp (low band) inside an inlined helper, every row is fixed by `-1` on
+  that web alone, and no edge, copy or numbering change on the web itself is
+  honest | REQUIRE the helper holds an element address in a named local
+  (`p = &a[i]`; inliner object, numbered ABOVE the loop temp, so still
+  present when the web is scanned) | TRY changing the NEIGHBOUR's kind, not
+  the web's: drop `p`, write `a[i].member` at each use. The address becomes
+  an IRO CSE temp, numbered below loop-invariant temps and pushed before
+  the web is scanned: scan degree K-1, web stays in sweep 1 and pops after
+  the helper's other objects. Then delete helper twins that only dodged the
+  residue: one helper at every site (`render_player_joints`: `vertex =
+  &vertices[index]` -> `vertices[index]`; indexed twin with a `center`
+  local removed, four sites exact).
