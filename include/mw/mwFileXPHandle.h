@@ -40,23 +40,6 @@ private:
     bool dirty;
 };
 
-template <class T, class H>
-class mwFileXPCommand : public mwFileCommandPlugin<T> {
-public:
-    mwFileXPCommand(mwFileCallback completion_callback, void* completion_data,
-                    mwFile* owning_file)
-        : mwFileCommandPlugin<T>(completion_callback, completion_data, owning_file)
-    {
-    }
-
-    virtual ~mwFileXPCommand();
-};
-
-template <class T, class H>
-mwFileXPCommand<T, H>::~mwFileXPCommand()
-{
-}
-
 template <class H>
 class mwFileXPHandle : public mwFile {
 public:

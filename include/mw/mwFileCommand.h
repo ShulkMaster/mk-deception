@@ -68,6 +68,12 @@ public:
     {
     }
 
+    mwFileFailCommand(mwFileCallback completion_callback, void* completion_data,
+                      mwFile* owning_file, unsigned long long, void*, u32, unsigned char)
+        : mwFileCommand(completion_callback, completion_data, owning_file), completed(false)
+    {
+    }
+
     virtual ~mwFileFailCommand() {}
 
     virtual unsigned char isCompleted(mwFileAsyncResult& result) const

@@ -19,6 +19,14 @@ public:
     allocator(const allocator<U>& x) : __allocator_base(x) {}
 };
 
+template <class T1, class T2>
+class _EmptyMemberOpt : public T1 {
+public:
+    _EmptyMemberOpt(const T1& a) : T1(a), m_(0) {}
+
+    T2 m_;
+};
+
 }
 
 #endif

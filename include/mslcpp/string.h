@@ -48,10 +48,10 @@ public:
     basic_string(const charT* s, const allocator_type& a = allocator_type());
     ~basic_string();
 
-    basic_string& operator=(const charT* s);
-
     iterator begin();
     iterator end();
+
+    basic_string& operator=(const charT* s);
 
     size_type length() const { return size_; }
     size_type max_size() const;
@@ -93,7 +93,7 @@ private:
 };
 
 template <class charT, class traits, class Allocator>
-basic_string<charT, traits, Allocator>::basic_string(const allocator_type& a)
+inline basic_string<charT, traits, Allocator>::basic_string(const allocator_type& a)
     : size_(0), capacity_(a)
 {
     data_ = 0;
