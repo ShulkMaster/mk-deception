@@ -890,7 +890,7 @@ float get_ir_cam_pos_x(int include_offset) {
     return position;
 }
 
-float get_ir_cam_pos_y(void) {
+float get_ir_cam_pos_y(int include_offset) {
     float position = 0.0f;
 
     if (get_game_state() == 0x14) {
@@ -913,7 +913,7 @@ float get_ir_cam_pos_z(int include_offset) {
     return position;
 }
 
-float get_ir_cam_ang_x(void) {
+float get_ir_cam_ang_x(int include_offset) {
     float angle = 0.0f;
 
     if (get_game_state() == 0x14) {
@@ -922,7 +922,7 @@ float get_ir_cam_ang_x(void) {
     return angle;
 }
 
-float get_ir_cam_ang_y(void) {
+float get_ir_cam_ang_y(int include_offset) {
     float angle = 0.0f;
 
     if (get_game_state() == 0x14) {
@@ -931,7 +931,7 @@ float get_ir_cam_ang_y(void) {
     return angle;
 }
 
-float get_ir_cam_ang_z(void) {
+float get_ir_cam_ang_z(int include_offset) {
     float angle = 0.0f;
 
     if (get_game_state() == 0x14) {

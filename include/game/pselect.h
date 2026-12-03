@@ -18,8 +18,8 @@ int is_pselect_mode(void);
 int is_char_locked(int char_id, int alt_bit);
 
 void send_player_status_msg(PlyrInfo* player);
-void pselect_handicap_update(void);
-void pselect_handicap_show(void);
+void pselect_handicap_update(int player, int value);
+void pselect_handicap_show(int player, int show);
 void pselect_bgnd_select_done(void);
 
 int pselect_bgnd_has_weapon(void);

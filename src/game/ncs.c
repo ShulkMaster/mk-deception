@@ -468,7 +468,7 @@ static inline MkProc* limb_sever_create_update_proc(
     return proc;
 }
 
-void ncs_script_debug_quickie(int command, float value) {
+void ncs_script_debug_quickie(int command, float value, int unused) {
     if (command != -1) {
         return;
     }
@@ -568,8 +568,8 @@ void mkscripts_set_anim_check_flag(int zone_check, int grab_check) {
 }
 
 void animpdata_ani_to_frame_x_with_flag_check(
-    AnimPdata* animation, int zone_check, int grab_check,
-    float target_frame) {
+    AnimPdata* animation, float target_frame, int zone_check,
+    int grab_check) {
     MkVtableMkproc* proc_vtbl;
 
     if (target_frame > animation->high_frame) {

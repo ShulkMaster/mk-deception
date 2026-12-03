@@ -6,6 +6,7 @@ struct PlyrPdata;
 
 int is_weapon_style(struct GlobalMoveset* style);
 void advance_active_moveset(struct PlyrPdata* player);
+void start_special_weapon_monitor(int unused);
 
 float joy_dash_back(void);
 float p_block(void);

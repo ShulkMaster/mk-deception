@@ -9,6 +9,7 @@
 #include "libmkparticle/emitter.h"
 #include "libmkparticle/behavior.h"
 #include "libmkparticle/gc_render.h"
+#include "libmkparticle/particle.h"
 #include "runtime/mk_mem.h"
 #include "runtime/asset.h"
 #include "runtime/cstring.h"
@@ -20,7 +21,6 @@
 #include "rw/rwengine.h"
 #include "rw/rwframe.h"
 
-void pfx_reset_renderstate(void* vm);
 
 static void apfx_set_transform_matrix(void);
 static int pfxmetrics_stop_timer(int id);

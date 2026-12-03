@@ -1,3 +1,4 @@
+#include "game/reactions.h"
 #include "game/pwrbar.h"
 #include "game/pfxscript_api.h"
 #include "game/ncs.h"
@@ -424,7 +425,6 @@ void fight_fx_im_hit_with_breaker_flash(
     MkObj* object,
     int bone,
     int use_bone,
-    void* script_args,
     float y_offset) {
     fight_fx_flash(player, object, "breaker_hit_fx", bone, use_bone, y_offset);
 }
@@ -1614,7 +1614,7 @@ static float r_combo_broken_part2(void) {
     int index;
 
     fight_fx_im_hit_with_breaker_flash(
-        plyr_pdata->plyr_num, plyr_obj, 0x10, 0, 0, 1.7f);
+        plyr_pdata->plyr_num, plyr_obj, 0x10, 0, 1.7f);
     image = display_image_by_plyr(
         0x10005, "BREAKER", plyr_pdata->plyr_info, 0, 1.7f);
     if (image != 0 && his_pdata->breaker_strength == 0) {

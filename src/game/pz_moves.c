@@ -31,6 +31,7 @@
 #include "game/jab.h"
 #include "game/moves.h"
 #include "game/minigames.h"
+#include "game/blood.h"
 
 struct PuzzlePresentState {
     MkHdr hdr;
@@ -292,7 +293,6 @@ void force_forward(
     float force, int duration, float damping, int animation);
 void ani_to_blend_frame(float frame);
 void ani_to_frame_x(float frame);
-void plyr_bleed_medium_cycle(PlyrPdata* pdata, int bone);
 void pz_fighter_attack(
     AniData* animation, PuzzleAttackParameters* attack, int reaction);
 PuzzleFighterMove* pz_get_fighter_move(void);

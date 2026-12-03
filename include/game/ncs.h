@@ -7,6 +7,7 @@ struct Vec;
 struct NcsLimbUpdatePdata;
 struct PlyrPdata;
 struct MkHdr;
+struct AnimPdata;
 
 typedef struct NcsCameraWallRegion NcsCameraWallRegion;
 
@@ -17,7 +18,12 @@ unsigned int start_blood_particles(
 void limb_sever_explode_apart(
     struct PlyrInfo* player, float arg1, float arg2, float strength, int mode);
 void mkscripts_destroy_fk_bonematcher(struct MkHdr* bonematcher);
+void animpdata_ani_to_frame_x_with_flag_check(
+    struct AnimPdata* animation, float target_frame, int zone_check,
+    int grab_check);
+void ncs_script_debug_quickie(int command, float value, int unused);
 void ncs_camera_wall_show_hide_alpha(NcsCameraWallRegion* regions);
+void start_blood_splat_watcher(void);
 float mkobj_pos_pos_dot_normal_xz(
     struct MkObj* from, const struct MkObj* to, const struct Vec* normal);
 struct MkObj* limb_sever_set_motion(
