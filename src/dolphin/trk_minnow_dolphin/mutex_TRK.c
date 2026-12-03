@@ -1,4 +1,4 @@
-#include "dolphin/trk.h"
+#include "PowerPC_EABI_Support/MetroTRK/trk.h"
 
 DSError TRKInitializeMutex(void* mutex)
 {

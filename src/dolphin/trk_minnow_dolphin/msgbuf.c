@@ -1,4 +1,4 @@
-#include "dolphin/trk.h"
+#include "PowerPC_EABI_Support/MetroTRK/trk.h"
 
 enum {
     DS_NoError = 0,
@@ -7,14 +7,14 @@ enum {
     DS_MessageBufferReadError = 0x302,
 };
 
-MessageBuffer gTRKMsgBufs[3];
+TRKBuffer gTRKMsgBufs[3];
 
 enum {
     TRK_MESSAGE_BUFFER_COUNT = sizeof(gTRKMsgBufs) / sizeof(gTRKMsgBufs[0]),
 };
 
-static inline void TRKSetBufferUsed(MessageBuffer* message, BOOL used) {
-    message->is_in_use = used;
+static inline void TRKSetBufferUsed(TRKBuffer* message, BOOL used) {
+    message->isInUse = used;
 }
 
 DSError TRKInitializeMessageBuffers(void) {
@@ -29,15 +29,15 @@ DSError TRKInitializeMessageBuffers(void) {
     return DS_NoError;
 }
 
-DSError TRKGetFreeBuffer(MessageBufferID* buffer_id, MessageBuffer** output) {
+DSError TRKGetFreeBuffer(MessageBufferID* buffer_id, TRKBuffer** output) {
     DSError error = DS_NoMessageBufferAvailable;
     int index;
 
     *output = 0;
     for (index = 0; index < TRK_MESSAGE_BUFFER_COUNT; index++) {
-        MessageBuffer* message = TRKGetBuffer(index);
+        TRKBuffer* message = TRKGetBuffer(index);
         TRKAcquireMutex(message);
-        if (!message->is_in_use) {
+        if (!message->isInUse) {
             TRKResetBuffer(message, 1);
             TRKSetBufferUsed(message, 1);
             error = DS_NoError;
@@ -53,8 +53,8 @@ DSError TRKGetFreeBuffer(MessageBufferID* buffer_id, MessageBuffer** output) {
     return error;
 }
 
-MessageBuffer* TRKGetBuffer(MessageBufferID buffer_id) {
-    MessageBuffer* message = 0;
+TRKBuffer* TRKGetBuffer(MessageBufferID buffer_id) {
+    TRKBuffer* message = 0;
     if (buffer_id >= 0 && buffer_id < TRK_MESSAGE_BUFFER_COUNT) {
         message = &gTRKMsgBufs[buffer_id];
     }
@@ -63,14 +63,14 @@ MessageBuffer* TRKGetBuffer(MessageBufferID buffer_id) {
 
 void TRKReleaseBuffer(MessageBufferID buffer_id) {
     if (buffer_id != -1 && buffer_id >= 0 && buffer_id < TRK_MESSAGE_BUFFER_COUNT) {
-        MessageBuffer* message = &gTRKMsgBufs[buffer_id];
+        TRKBuffer* message = &gTRKMsgBufs[buffer_id];
         TRKAcquireMutex(message);
         TRKSetBufferUsed(message, 0);
         TRKReleaseMutex(message);
     }
 }
 
-void TRKResetBuffer(MessageBuffer* message, BOOL keep_data) {
+void TRKResetBuffer(TRKBuffer* message, BOOL keep_data) {
     message->length = 0;
     message->position = 0;
     if (!keep_data) {
@@ -78,7 +78,7 @@ void TRKResetBuffer(MessageBuffer* message, BOOL keep_data) {
     }
 }
 
-DSError TRKSetBufferPosition(MessageBuffer* message, u32 position) {
+DSError TRKSetBufferPosition(TRKBuffer* message, u32 position) {
     DSError error = DS_NoError;
     if (position > sizeof(message->data)) {
         error = DS_MessageBufferOverflow;
@@ -91,7 +91,7 @@ DSError TRKSetBufferPosition(MessageBuffer* message, u32 position) {
     return error;
 }
 
-DSError TRKAppendBuffer(MessageBuffer* message, const void* data, u32 length) {
+DSError TRKAppendBuffer(TRKBuffer* message, const void* data, u32 length) {
     DSError error = DS_NoError;
     u32 bytes_left;
 
@@ -113,7 +113,7 @@ DSError TRKAppendBuffer(MessageBuffer* message, const void* data, u32 length) {
     return error;
 }
 
-DSError TRKReadBuffer(MessageBuffer* message, void* data, u32 length) {
+DSError TRKReadBuffer(TRKBuffer* message, void* data, u32 length) {
     DSError error = DS_NoError;
     unsigned int bytes_left;
 
@@ -130,7 +130,7 @@ DSError TRKReadBuffer(MessageBuffer* message, void* data, u32 length) {
     return error;
 }
 
-static inline DSError TRKAppendBuffer1_ui8(MessageBuffer* message, u8 value) {
+static inline DSError TRKAppendBuffer1_ui8(TRKBuffer* message, u8 value) {
     if (message->position >= sizeof(message->data)) {
         return DS_MessageBufferOverflow;
     }
@@ -139,7 +139,7 @@ static inline DSError TRKAppendBuffer1_ui8(MessageBuffer* message, u8 value) {
     return DS_NoError;
 }
 
-static inline DSError TRKAppendBuffer1_ui32(MessageBuffer* message, u32 value) {
+static inline DSError TRKAppendBuffer1_ui32(TRKBuffer* message, u32 value) {
     u8* big_endian_data;
     u8* byte_data;
     u8 swap_buffer[sizeof(value)];
@@ -157,7 +157,7 @@ static inline DSError TRKAppendBuffer1_ui32(MessageBuffer* message, u32 value) {
     return TRKAppendBuffer(message, big_endian_data, sizeof(value));
 }
 
-DSError TRKAppendBuffer1_ui64(MessageBuffer* message, u64 value) {
+DSError TRKAppendBuffer1_ui64(TRKBuffer* message, u64 value) {
     u8* big_endian_data;
     u8* byte_data;
     u8 swap_buffer[sizeof(value)];
@@ -178,7 +178,7 @@ DSError TRKAppendBuffer1_ui64(MessageBuffer* message, u64 value) {
     return TRKAppendBuffer(message, big_endian_data, sizeof(value));
 }
 
-DSError TRKAppendBuffer_ui8(MessageBuffer* message, const u8* data, int count) {
+DSError TRKAppendBuffer_ui8(TRKBuffer* message, const u8* data, int count) {
     DSError error;
     int index;
 
@@ -189,7 +189,7 @@ DSError TRKAppendBuffer_ui8(MessageBuffer* message, const u8* data, int count) {
     return error;
 }
 
-DSError TRKAppendBuffer_ui32(MessageBuffer* message, const u32* data, int count) {
+DSError TRKAppendBuffer_ui32(TRKBuffer* message, const u32* data, int count) {
     DSError error;
     int index;
 
@@ -200,11 +200,11 @@ DSError TRKAppendBuffer_ui32(MessageBuffer* message, const u32* data, int count)
     return error;
 }
 
-static inline DSError TRKReadBuffer1_ui8(MessageBuffer* message, u8* value) {
+static inline DSError TRKReadBuffer1_ui8(TRKBuffer* message, u8* value) {
     return TRKReadBuffer(message, value, 1);
 }
 
-static inline DSError TRKReadBuffer1_ui32(MessageBuffer* message, u32* value) {
+static inline DSError TRKReadBuffer1_ui32(TRKBuffer* message, u32* value) {
     DSError error;
     u8* big_endian_data;
     u8* byte_data;
@@ -226,7 +226,7 @@ static inline DSError TRKReadBuffer1_ui32(MessageBuffer* message, u32* value) {
     return error;
 }
 
-DSError TRKReadBuffer1_ui64(MessageBuffer* message, u64* value) {
+DSError TRKReadBuffer1_ui64(TRKBuffer* message, u64* value) {
     DSError error;
     u8* big_endian_data;
     u8* byte_data;
@@ -252,7 +252,7 @@ DSError TRKReadBuffer1_ui64(MessageBuffer* message, u64* value) {
     return error;
 }
 
-DSError TRKReadBuffer_ui8(MessageBuffer* message, u8* data, int count) {
+DSError TRKReadBuffer_ui8(TRKBuffer* message, u8* data, int count) {
     DSError error;
     int index;
 
@@ -263,7 +263,7 @@ DSError TRKReadBuffer_ui8(MessageBuffer* message, u8* data, int count) {
     return error;
 }
 
-DSError TRKReadBuffer_ui32(MessageBuffer* message, u32* data, int count) {
+DSError TRKReadBuffer_ui32(TRKBuffer* message, u32* data, int count) {
     DSError error;
     int index;
 

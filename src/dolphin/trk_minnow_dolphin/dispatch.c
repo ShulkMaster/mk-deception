@@ -1,4 +1,4 @@
-#include "dolphin/msghndlr.h"
+#include "TRK_MINNOW_DOLPHIN/MetroTRK/Portable/msghndlr.h"
 
 static const char dispatch_command[] = "Dispatch command 0x%08x\n";
 static const char dispatch_complete[] = "Dispatch complete err = %ld\n";
@@ -8,7 +8,7 @@ DSError TRKInitializeDispatcher(void)
     return 0;
 }
 
-DSError TRKDispatchMessage(MessageBuffer* message)
+DSError TRKDispatchMessage(TRKBuffer* message)
 {
     DSError error = 0x500;
 

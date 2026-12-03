@@ -1,7 +1,7 @@
-#include "dolphin/amc_exi2.h"
+#include "dolphin/amc/AmcExi2Comm.h"
 #include "dolphin/EXI2_DDH_GCN.h"
-#include "dolphin/circle_buffer.h"
-#include "dolphin/trk.h"
+#include "TRK_MINNOW_DOLPHIN/MetroTRK/Portable/circle_buffer.h"
+#include "PowerPC_EABI_Support/MetroTRK/trk.h"
 
 #define DDH_BUFFER_SIZE 0x800
 #define DDH_ERR_NOT_INITIALIZED -0x2711

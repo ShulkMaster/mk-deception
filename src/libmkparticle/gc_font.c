@@ -3,7 +3,7 @@
 #include "libmkparticle/texture_bridge.h"
 #include "dolphin/types.h"
 #include "dolphin/gx.h"
-#include "dolphin/cache.h"
+#include "dolphin/os/OSCache.h"
 #include "math/gxQuat.h"
 
 #include "platform/display_metrics.h"

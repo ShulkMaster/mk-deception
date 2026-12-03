@@ -1,5 +1,5 @@
-#include "dolphin/trk.h"
-#include "dolphin/dolphin_trk_glue.h"
+#include "PowerPC_EABI_Support/MetroTRK/trk.h"
+#include "TRK_MINNOW_DOLPHIN/Os/dolphin/dolphin_trk_glue.h"
 
 struct TRKFramingState {
     int message_buffer_id;
@@ -31,10 +31,10 @@ static const char packet_result[] = "TestForPacket returning %ld\n";
 
 MessageBufferID TRKTestForPacket(void)
 {
-    u8 payload[0x880];
+    u8 payload[TRKMSGBUF_SIZE];
     union PacketHeader header;
     int buffer_id;
-    MessageBuffer* buffer;
+    TRKBuffer* buffer;
     MessageBufferID result;
 
     if (TRKPollUART() <= 0)

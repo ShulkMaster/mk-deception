@@ -51,7 +51,7 @@ static OSAlarm Alarm[SI_MAX_CHAN];
 static u32 Type[SI_MAX_CHAN] = { SI_ERROR_NO_RESPONSE, SI_ERROR_NO_RESPONSE, SI_ERROR_NO_RESPONSE, SI_ERROR_NO_RESPONSE };
 static OSTime TypeTime[SI_MAX_CHAN];
 static OSTime XferTime[SI_MAX_CHAN];
-static SITypeCallback TypeCallback[SI_MAX_CHAN][SI_MAX_TYPE];
+static SITypeAndStatusCallback TypeCallback[SI_MAX_CHAN][SI_MAX_TYPE];
 static __OSInterruptHandler RDSTHandler[4];
 static BOOL InputBufferValid[SI_MAX_CHAN];
 static u32 InputBuffer[SI_MAX_CHAN][2];
@@ -566,7 +566,7 @@ BOOL SITransfer(s32 chan, void* output, u32 outputBytes, void* input, u32 inputB
 }
 
 static void CallTypeAndStatusCallback(s32 chan, u32 type) {
-    SITypeCallback callback;
+    SITypeAndStatusCallback callback;
     int i;
 
     for (i = 0; i < SI_MAX_TYPE; i++) {
@@ -681,7 +681,7 @@ u32 SIGetType(s32 chan) {
     return type;
 }
 
-u32 SIGetTypeAsync(s32 chan, SITypeCallback callback) {
+u32 SIGetTypeAsync(s32 chan, SITypeAndStatusCallback callback) {
     BOOL enabled;
     u32 type;
     int i;

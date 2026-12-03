@@ -1,11 +1,11 @@
-#include "dolphin/trk.h"
-#include "dolphin/targimpl.h"
+#include "PowerPC_EABI_Support/MetroTRK/trk.h"
+#include "TRK_MINNOW_DOLPHIN/ppc/Generic/targimpl.h"
 
 DSError TRKDoNotifyStopped(MessageCommandID command)
 {
     int request_id;
     int buffer_id;
-    MessageBuffer* message;
+    TRKBuffer* message;
     DSError error;
 
     error = TRKGetFreeBuffer(&buffer_id, &message);

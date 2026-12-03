@@ -1,5 +1,5 @@
 #pragma section code_type ".init"
-#include "dolphin/trk.h"
+#include "PowerPC_EABI_Support/MetroTRK/trk.h"
 #pragma section code_type ".text"
 
 static void TRK_fill_mem(void* destination, int value, u32 size);

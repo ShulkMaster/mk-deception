@@ -3,7 +3,7 @@
 
 #include "dolphin/os.h"
 #include "dolphin/dvd.h"
-#include "dolphin/cache.h"
+#include "dolphin/os/OSCache.h"
 #include "mw/mwFileHandle.h"
 #include "mw/mwFileMount.h"
 

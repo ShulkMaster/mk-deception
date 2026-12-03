@@ -1,4 +1,4 @@
-#include "dolphin/cache.h"
+#include "dolphin/os/OSCache.h"
 
 void ADXF_Ocbi(void* address, u32 size)
 {

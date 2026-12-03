@@ -1,4 +1,4 @@
-#include "dolphin/trk.h"
+#include "PowerPC_EABI_Support/MetroTRK/trk.h"
 #include "runtime/cstring.h"
 
 struct TRKAccessFileRequest {
@@ -69,10 +69,10 @@ DSError TRKSuppAccessFile(u32 file_handle, u8* data, u32* count, DSIOResult* io_
 {
     DSError error;
     MessageBufferID reply_id;
-    MessageBuffer* reply_buffer;
+    TRKBuffer* reply_buffer;
     u32 length;
     MessageBufferID request_id;
-    MessageBuffer* request_buffer;
+    TRKBuffer* request_buffer;
     u32 done;
     u8 reply_io_result;
     u32 reply_length;
@@ -155,11 +155,11 @@ DSError TRKSuppAccessFile(u32 file_handle, u8* data, u32* count, DSIOResult* io_
     return error;
 }
 
-DSError TRKRequestSend(MessageBuffer* request, MessageBufferID* reply_id,
+DSError TRKRequestSend(TRKBuffer* request, MessageBufferID* reply_id,
                        int retries, int timeout, BOOL blocking)
 {
     DSError error = 0;
-    MessageBuffer* reply_buffer;
+    TRKBuffer* reply_buffer;
     u32 poll_count;
     int attempts;
     u8 reply_command;
@@ -243,8 +243,8 @@ DSError HandleOpenFileSupportRequest(const char* path, u8 mode, u32* handle,
     DSError error;
     MessageBufferID reply_id;
     MessageBufferID request_id;
-    MessageBuffer* reply_buffer;
-    MessageBuffer* request_buffer;
+    TRKBuffer* reply_buffer;
+    TRKBuffer* request_buffer;
     struct TRKOpenFileRequest request;
 
     memset(&request, 0, sizeof(request));
@@ -285,8 +285,8 @@ DSError HandleCloseFileSupportRequest(u32 handle, DSIOResult* io_result)
     MessageBufferID reply_id;
     MessageBufferID request_id;
     DSError error;
-    MessageBuffer* request_buffer;
-    MessageBuffer* reply_buffer;
+    TRKBuffer* request_buffer;
+    TRKBuffer* reply_buffer;
 
     memset(&request, 0, sizeof(request));
     request.command = TRK_MSG_CLOSE_FILE;
@@ -320,8 +320,8 @@ DSError HandlePositionFileSupportRequest(u32 handle, u32* position, u8 mode,
     DSError error;
     MessageBufferID reply_id;
     MessageBufferID request_id;
-    MessageBuffer* request_buffer;
-    MessageBuffer* reply_buffer;
+    TRKBuffer* request_buffer;
+    TRKBuffer* reply_buffer;
     struct TRKPositionFileRequest request;
 
     memset(&request, 0, sizeof(request));
