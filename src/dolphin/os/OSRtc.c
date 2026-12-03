@@ -1,4 +1,4 @@
-#include "dolphin/cache.h"
+#include "dolphin/os/OSCache.h"
 #include "dolphin/exi.h"
 #include "dolphin/os.h"
 
@@ -148,7 +148,7 @@ int __OSReadROM(void* buffer, s32 length, s32 offset)
     return !error;
 }
 
-unsigned int OSGetProgressiveMode(void)
+u32 OSGetProgressiveMode(void)
 {
     OSSram* sram = __OSLockSram();
     unsigned int enabled = (sram->flags & 0x80) >> 7;
@@ -156,7 +156,7 @@ unsigned int OSGetProgressiveMode(void)
     return enabled;
 }
 
-void OSSetProgressiveMode(unsigned int enabled)
+void OSSetProgressiveMode(u32 enabled)
 {
     OSSram* sram;
 

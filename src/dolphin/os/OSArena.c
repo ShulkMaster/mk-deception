@@ -1,4 +1,4 @@
-#include "dolphin/os_alloc.h"
+#include "dolphin/os/OSArena.h"
 
 #define ROUND(address, alignment) \
     (((uptr)(address) + (alignment)-1) & ~((alignment)-1))

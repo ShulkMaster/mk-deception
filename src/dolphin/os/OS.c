@@ -1,10 +1,10 @@
 #include "dolphin/base/PPCArch.h"
-#include "dolphin/cache.h"
+#include "dolphin/os/OSCache.h"
 #include "dolphin/db.h"
 #include "dolphin/dvd.h"
 #include "dolphin/exi.h"
 #include "dolphin/os.h"
-#include "dolphin/os_alloc.h"
+#include "dolphin/os/OSArena.h"
 #include "dolphin/si.h"
 #include "runtime/cstring.h"
 #include "runtime/asm_sequences.inc"
@@ -32,7 +32,7 @@ __declspec(weak) int __OSIsGcam = 0;
 static double ZeroF;
 static float ZeroPS[2];
 static int AreWeInitialized = 0;
-static OSExceptionHandler* OSExceptionTable;
+static __OSExceptionHandler* OSExceptionTable;
 OSTime __OSStartTime;
 int __OSInIPL;
 
@@ -284,7 +284,7 @@ static void OSExceptionInit(void)
         __sync();
         ICInvalidateRange(destination, handler_size);
     }
-    OSExceptionTable = (OSExceptionHandler*)0x80003000;
+    OSExceptionTable = (__OSExceptionHandler*)0x80003000;
     for (exception = 0; exception < OS_EXCEPTION_COUNT; exception++) {
         __OSSetExceptionHandler(exception, OSDefaultExceptionHandler);
     }
@@ -300,15 +300,15 @@ static asm void __OSDBJump(void) {
     SEQ___OSDBJump();
 }
 
-OSExceptionHandler __OSSetExceptionHandler(__OSException exception,
-                                            OSExceptionHandler handler)
+__OSExceptionHandler __OSSetExceptionHandler(__OSException exception,
+                                            __OSExceptionHandler handler)
 {
-    OSExceptionHandler old = OSExceptionTable[exception];
+    __OSExceptionHandler old = OSExceptionTable[exception];
     OSExceptionTable[exception] = handler;
     return old;
 }
 
-OSExceptionHandler __OSGetExceptionHandler(__OSException exception)
+__OSExceptionHandler __OSGetExceptionHandler(__OSException exception)
 {
     return OSExceptionTable[exception];
 }

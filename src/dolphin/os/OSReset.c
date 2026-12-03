@@ -1,4 +1,4 @@
-#include "dolphin/cache.h"
+#include "dolphin/os/OSCache.h"
 #include "dolphin/os.h"
 #include "dolphin/pad.h"
 #include "runtime/cstring.h"
@@ -155,7 +155,7 @@ void OSResetSystem(int reset, u32 resetCode, int forceMenu)
     memset(OSPhysicalToCached(0x30E2), 0, 1);
 }
 
-unsigned int OSGetResetCode(void)
+u32 OSGetResetCode(void)
 {
     if (__OSRebootParams.valid) {
         return 0x80000000 | __OSRebootParams.restart_code;
