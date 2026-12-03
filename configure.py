@@ -2586,7 +2586,7 @@ config.libs = [
                 extra_cflags=["-O4,s", "-use_lmw_stmw on", "-inline auto,level=1"],
             ),
             Object(
-                NonMatching,
+                Matching,
                 "mwScreenEngineGCrelease.a/mk6/mwScreenEngine/mwScreenEngineGC_Data/release/ScreenMiscAction.o",
                 source="mwScreenEngine/ScreenMiscAction.cpp",
                 extra_cflags=["-O4,s", "-use_lmw_stmw on", "-inline off"],
@@ -2772,10 +2772,10 @@ config.libs = [
                 extra_cflags=["-O4,s", "-inline on,noauto", "-schedule off", "-fp_contract off", "-opt nopeephole"],
             ),
             Object(
-                NonMatching,
+                Matching,
                 "libmkparticle_release.a/mk6/particles/build/gc/mkparticle_gc_Data/release/gc_2d.o",
                 source="libmkparticle/gc_2d.c",
-                extra_cflags=["-use_lmw_stmw on", "-schedule off", "-fp_contract off", "-pragma \"optimize_for_size on\""],
+                extra_cflags=["-use_lmw_stmw on", "-schedule off", "-fp_contract off", "-pragma \"optimize_for_size on\"", "-opt nopeephole"],
             ),
             Object(
                 Matching,

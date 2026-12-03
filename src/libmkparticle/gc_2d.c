@@ -1,26 +1,15 @@
 /* BUILD: -schedule off: keep source-order i2f/fctiwz closer to retail. -fp_contract off: retail
- * uses fmuls+fadds (not fmadds) in geometry. */
+ * uses fmuls+fadds (not fmadds) in geometry. -opt nopeephole: retail peephole off, as in the
+ * sibling gc_render/gc_font units. */
 
 #include "libmkparticle/gc_2d.h"
 #include "libmkparticle/gc_state.h"
 #include "dolphin/gx.h"
+#include "dolphin/gx_vert.h"
 #include "platform/display_metrics.h"
 #include "rw/dltextur.h"
 #include "runtime/cstring.h"
 #include "rw/rwcore_types.h"
-
-/* WGPIPE at 0xCC008000 -- mixed short/word/float FIFO writes. */
-union Native2dFifo {
-    unsigned short u16;
-    unsigned int u32;
-    float f32;
-};
-
-volatile union Native2dFifo native2d_fifo : 0xCC008000;
-
-#define WGPIPE_U16 native2d_fifo.u16
-#define WGPIPE_U32 native2d_fifo.u32
-#define WGPIPE_F32 native2d_fifo.f32
 
 int native2d_init(int pool_size) {
     return 1;
@@ -52,15 +41,7 @@ void native2d_reset_renderstate(void) {
     reset_tev_stages();
 }
 
-#pragma optimization_level 2
-/* TODO: [breakthrough needed] 97.94521%; retail has peephole off (unit flag would drop all three pragmas) and
- * exactly one int->short extsh on y per vertex; at -O4 nopeephole every helper/typing gives 0 or 2. */
 void native2d_draw(Pfx2dObj* obj) {
-    int y;
-    int x;
-    float u;
-    float vt;
-
     if (obj->alpha_texture != 0) {
         GXSetNumTevStages(2);
         _rwDlTextureSet(obj->alpha_texture, 1);
@@ -71,48 +52,20 @@ void native2d_draw(Pfx2dObj* obj) {
 
     GXBegin(0x80, 0, 4); /* GX_QUADS */
 
-    y = obj->gpu[0].y;
-    x = obj->gpu[0].x;
-    WGPIPE_U16 = (unsigned short)x;
-    WGPIPE_U16 = (unsigned short)(short)y;
-    WGPIPE_U32 = obj->gpu[0].color;
-    vt = obj->gpu[0].v;
-    u = obj->gpu[0].u;
-    WGPIPE_F32 = u;
-    WGPIPE_F32 = vt;
-
-    y = obj->gpu[1].y;
-    x = obj->gpu[1].x;
-    WGPIPE_U16 = (unsigned short)x;
-    WGPIPE_U16 = (unsigned short)(short)y;
-    WGPIPE_U32 = obj->gpu[1].color;
-    vt = obj->gpu[1].v;
-    u = obj->gpu[1].u;
-    WGPIPE_F32 = u;
-    WGPIPE_F32 = vt;
-
-    y = obj->gpu[2].y;
-    x = obj->gpu[2].x;
-    WGPIPE_U16 = (unsigned short)x;
-    WGPIPE_U16 = (unsigned short)(short)y;
-    WGPIPE_U32 = obj->gpu[2].color;
-    vt = obj->gpu[2].v;
-    u = obj->gpu[2].u;
-    WGPIPE_F32 = u;
-    WGPIPE_F32 = vt;
-
-    y = obj->gpu[3].y;
-    x = obj->gpu[3].x;
-    WGPIPE_U16 = (unsigned short)x;
-    WGPIPE_U16 = (unsigned short)(short)y;
-    WGPIPE_U32 = obj->gpu[3].color;
-    vt = obj->gpu[3].v;
-    u = obj->gpu[3].u;
-    WGPIPE_F32 = u;
-    WGPIPE_F32 = vt;
+    GXPosition2s16(obj->gpu[0].x, obj->gpu[0].y);
+    GXColor1u32(obj->gpu[0].color);
+    GXTexCoord2f32(obj->gpu[0].u, obj->gpu[0].v);
+    GXPosition2s16(obj->gpu[1].x, obj->gpu[1].y);
+    GXColor1u32(obj->gpu[1].color);
+    GXTexCoord2f32(obj->gpu[1].u, obj->gpu[1].v);
+    GXPosition2s16(obj->gpu[2].x, obj->gpu[2].y);
+    GXColor1u32(obj->gpu[2].color);
+    GXTexCoord2f32(obj->gpu[2].u, obj->gpu[2].v);
+    GXPosition2s16(obj->gpu[3].x, obj->gpu[3].y);
+    GXColor1u32(obj->gpu[3].color);
+    GXTexCoord2f32(obj->gpu[3].u, obj->gpu[3].v);
 }
 
-#pragma optimization_level 4
 void native2d_instance_geometry(Pfx2dObj* obj) {
     float u_scale;
     float v_scale;
@@ -141,8 +94,8 @@ void native2d_instance_geometry(Pfx2dObj* obj) {
 
         float fx = (float)obj->x + obj->scale_x * obj->verts[i].x;
 
-        gpu_base[i].x = (int)fx;
-        gpu_base[i].y = (int)fy;
+        gpu_base[i].x = fx;
+        gpu_base[i].y = fy;
 
         gpu_base[i].u = inv_w * (half + u_scale * obj->verts[i].u);
 
@@ -156,9 +109,7 @@ void native2d_instance_geometry(Pfx2dObj* obj) {
     }
 }
 
-#pragma peephole off
 void native2d_init_object(Pfx2dObj* obj) {
     memset(obj->gpu, 0,
            RW_OFFSET_OF(Pfx2dObj, padB8) - RW_OFFSET_OF(Pfx2dObj, gpu));
 }
-#pragma peephole reset
