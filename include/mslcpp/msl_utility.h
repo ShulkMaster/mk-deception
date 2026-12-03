@@ -52,4 +52,16 @@ inline void swap(compressed_pair<T1, T2>& x, compressed_pair<T1, T2>& y)
 
 }
 
+namespace std {
+
+template <class T1, class T2>
+class _EmptyMemberOpt : public T1 {
+public:
+    _EmptyMemberOpt(const T1& a) : T1(a), m_(0) {}
+
+    T2 m_;
+};
+
+}
+
 #endif

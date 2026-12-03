@@ -3,6 +3,9 @@
 
 #include "runtime/cstring.h"
 #include "mslcpp/msl_error.h"
+#include "mslcpp/iterator.h"
+#include "mslcpp/memory.h"
+#include "mslcpp/msl_utility.h"
 
 extern "C" void* memmove(void* destination, const void* source, size_t size);
 
@@ -31,15 +34,6 @@ struct char_traits<char> {
     }
 };
 
-template <class T1, class T2>
-class _EmptyMemberOpt : public T1 {
-public:
-    _EmptyMemberOpt(const T1& a) : T1(a), m_(0) {}
-
-
-    T2 m_;
-};
-
 template <class charT, class traits, class Allocator>
 class basic_string {
 public:
@@ -50,6 +44,8 @@ public:
     typedef charT* iterator;
 
     explicit basic_string(const allocator_type& a = allocator_type());
+    basic_string(const basic_string& str);
+    basic_string(const charT* s, const allocator_type& a = allocator_type());
     ~basic_string();
 
     basic_string& operator=(const charT* s);
@@ -72,7 +68,22 @@ public:
     const charT* data() const;
     allocator_type get_allocator() const;
 
+    const charT* c_str() const
+    {
+        static const charT __nullstring = charT();
+        if (data_ == 0) {
+            return &__nullstring;
+        }
+        return data_;
+    }
+
 private:
+    void init(const charT* first, const charT* last, const allocator_type& a)
+    {
+        init(first, last, a, random_access_iterator_tag());
+    }
+    void init(const charT* first, const charT* last, const allocator_type& a,
+              random_access_iterator_tag);
     static size_type __round(size_type n) { return n + 3 - (n & 3); }
     void change_size(size_type n, bool keep);
 
@@ -87,6 +98,42 @@ basic_string<charT, traits, Allocator>::basic_string(const allocator_type& a)
 {
     data_ = 0;
     capacity_.m_ = 0;
+}
+
+template <class charT, class traits, class Allocator>
+basic_string<charT, traits, Allocator>::basic_string(const basic_string& str)
+    : capacity_(str.capacity_)
+{
+    init(str.data_, str.data_ + str.size_, get_allocator());
+}
+
+template <class charT, class traits, class Allocator>
+basic_string<charT, traits, Allocator>::basic_string(const charT* s, const allocator_type& a)
+    : capacity_(a)
+{
+    size_t length = strlen(s);
+    if (length > (size_t)-2) {
+        __msl_error("string constructor: n > max_size\n");
+    }
+    init(s, s + length, a, random_access_iterator_tag());
+}
+
+template <class charT, class traits, class Allocator>
+void basic_string<charT, traits, Allocator>::init(const charT* first, const charT* last,
+                                                  const allocator_type& a,
+                                                  random_access_iterator_tag)
+{
+    data_ = 0;
+    size_ = 0;
+    capacity_.m_ = 0;
+    if (first != last) {
+        size_type n = last - first;
+        capacity_.m_ = n + 3 - n % 4;
+        data_ = capacity_.allocate(capacity_.m_ + 1);
+        memcpy(data_, first, n);
+        size_ = n;
+        traits::assign(data_[n], charT());
+    }
 }
 
 template <class charT, class traits, class Allocator>

@@ -69,7 +69,7 @@ public:
     u32 cache_buffers[2];
     s32 cache_buffer_size;
     s32 cache_buffer1_size;
-    _mwFile* stream_context;
+    mwFile* stream_context;
     u32 primary_offset;
     u32 aligned_size;
     u32 segment_size;

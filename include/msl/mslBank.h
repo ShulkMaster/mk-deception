@@ -103,8 +103,8 @@ struct mslTrack {
 
 struct mslAsyncBank {
     char filename[0x100];
-    _mwFile* sounds_file;
-    _mwFile* waves_file;
+    mwFile* sounds_file;
+    mwFile* waves_file;
     u32 sounds_size;
     _mslBank* bank_data;
     _mslAsyncResponse* response;
@@ -266,7 +266,7 @@ struct _mslBank {
     _mslSystem* system;
     _mslBank* next;
     _mslBank* previous;
-    _mwFile* waves_file;
+    mwFile* waves_file;
     mslAssetInfo* asset_info;
     MSLGCN_ARamBlock* resident_aram_block;
 

@@ -18,7 +18,7 @@ void mslStreamFile_Initialize(void);
 void mslStreamFile_ReturnBuffer_FromInterrupt(void* buffer);
 int mslStreamFile_ReturnBuffer(void* buffer);
 mslStreamFileRequest* mslStreamFile_QueueRequest(
-    _mwFile* file, u32 offset, u32 size, int priority,
+    mwFile* file, u32 offset, u32 size, int priority,
     mslStreamFileCallback callback, void* callback_data);
 
 #ifdef __cplusplus
