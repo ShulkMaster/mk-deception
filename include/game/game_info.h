@@ -19,10 +19,10 @@ typedef struct SkyMkobj {
 } SkyMkobj;
 
 typedef struct GcPadFlags {
-    unsigned char disabled : 1;
-    unsigned char connected : 1;
-    unsigned char stick_dispatch : 1;
-    unsigned char pad : 5;
+    unsigned int disabled : 1;
+    unsigned int connected : 1;
+    unsigned int stick_dispatch : 1;
+    unsigned int pad : 5;
 } GcPadFlags;
 
 typedef struct GcPadSlot {

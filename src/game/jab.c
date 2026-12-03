@@ -139,11 +139,6 @@ struct FlashScreenPdata {
     float duration;
 };
 
-union FlashScreenPdataRef {
-    MkHdr* hdr;
-    struct FlashScreenPdata* flash;
-};
-
 struct JabObjectRef {
     MkHdr* object;
     unsigned int instance;
@@ -292,16 +287,16 @@ float p_jab_point_light_tracker(void) {
 }
 
 void jab_flash_screen(int color, float intensity, float duration) {
-    union FlashScreenPdataRef pdata;
+    struct FlashScreenPdata* pdata;
 
     if (_create_mkproc_generic_tinystack(
             FLASH_SCREEN_PID, 0x1F, p_flash_screen, sizeof(struct FlashScreenPdata),
-            &pdata.hdr) != 0 &&
-        pdata.hdr != 0) {
-        zero_pdata_payload(sizeof(struct FlashScreenPdata), pdata.hdr);
-        pdata.flash->color = color;
-        pdata.flash->intensity = intensity;
-        pdata.flash->duration = duration;
+            (MkHdr**)&pdata) != 0 &&
+        pdata != 0) {
+        zero_pdata_payload(sizeof(struct FlashScreenPdata), &pdata->hdr);
+        pdata->color = color;
+        pdata->intensity = intensity;
+        pdata->duration = duration;
     }
 }
 
@@ -1470,7 +1465,7 @@ float pfx_sh_grinder_crush_blood(void) {
     return 1.0f;
 }
 
-void sh_start_grinder_crush_blood(Vec* position) {
+void sh_start_grinder_crush_blood(Vec* position, PlyrPdata* player, MkObj* object) {
     MkPfx* effect;
     MkObj* emitter_object;
 

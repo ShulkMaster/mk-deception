@@ -449,7 +449,6 @@ static inline unsigned int* get_trial_sign_list(void) {
     return sign_list;
 }
 int trial_invisible_callback(PlyrPdata* player);
-void trial_debug_mission_list(void);
 static float fn_stub1(void);
 
 static inline void set_monk_lip_synch_texture(KonquestLipSyncPdata* lip) {
@@ -3745,7 +3744,7 @@ int trial_get_background_root(void) {
     return (int)konquest_save_data.background_and_flags >> 16;
 }
 
-void trial_debug_mission_list(void) {
+void trial_debug_mission_list(int unused) {
 }
 
 void show_text(
