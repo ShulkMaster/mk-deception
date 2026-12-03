@@ -69,7 +69,7 @@ void pfx_parametric_spawn(PfxVm* pfx, float frame_time);
 void pfx_parametric_update(PfxVm* pfx, float frame_time);
 void pfx_run(PfxVm* pfx, float frame_time);
 void update_live_particles(PfxVm* pfx);
-void pfx_reset_renderstate(void);
+void pfx_reset_renderstate(PfxVm* pfx);
 int pfx_verify(PfxVm* pfx);
 int get_field_size(int type);
 int pfx_field_get_type(int field);

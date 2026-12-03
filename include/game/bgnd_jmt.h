@@ -13,6 +13,7 @@ extern RopeProcLatch sobj_ctrl_proc_item;
 
 void bgnd_preload_obj_attach_rope(int model_index);
 void bgnd_attach_rope_to_bgnd_obj(int rope_model_index, int target_model_index, int object_id);
+void bgnd_rope_adjust_length(int model_index, int preserve_shape, float length);
 void mks_blend_start_update_by_group(int group_id, int blend_ticks);
 void start_cliff_watcher(float wait_ticks);
 void mks_removehide_by_group(int group_id, int remove_hide);

@@ -26,6 +26,8 @@
 #include "game/jab.h"
 #include "game/jmt.h"
 #include "game/mab.h"
+#include "game/bgnd_mab.h"
+#include "game/reactions.h"
 #include "game/plyr.h"
 #include "game/game_info.h"
 #include "math/gxVect.h"
@@ -798,7 +800,6 @@ int printf(const char* format, ...);
 void obj_setup_for_animation(MkObj* object, const int* tags, MkFlippedBoneMap* flipped_bone_map, void* ground_colls);
 void trial_add_required_attack(unsigned char attack, unsigned char count,
                                int flags);
-unsigned short randu0(unsigned short limit);
 extern AniData** bgnd_animation_table;
 extern AniData* pz_shared_ani[];
 extern AniData* npc_fast_anims[];
@@ -809,10 +810,7 @@ void pz_fighter_attack(AniData* animation, PuzzleAttackParameters* attack, int r
 void attack_opponent_with(
     AniData* animation, struct MovesAttackInfo* attack, int reaction);
 static float j_call_player_script_function(void);
-void glitch_to_ani_frame(void* animation, int flags,
-                         struct ScriptAnimationArgs* args, float frame);
 void glitch_to_ani(AniData* animation, int transition);
-void reaction_xfer_him_nohit(void* entry);
 int am_i_airborn(void);
 int is_my_chest_to_screen(void);
 void load_and_set_refl_on_weapon(void);
@@ -836,7 +834,6 @@ MkObj* ncs_bgnd_preload_named_model(
     int transl, Vec* position, Vec* angles, Vec* scale);
 void attach_pfx_to_object_by_uid(
     int object_uid, const char* effect_name, const Vec* offset, int flags);
-void bgnd_create_named_npc_in_slot(unsigned int npc_id, const char* model_name, unsigned int animation_id, unsigned int bone_table);
 void bgnd_launch_fx_at_active_sobj_pos_with_offset(
     const char* effect_name, float x, float y, float z);
 void bgnd_launch_fx_at_bid_of_mkobj(
@@ -858,7 +855,6 @@ MkObj* load_cloth_boned_model(const char* name, int object_id, int slot, int fla
 void konquest_map_setup_fight(
     int first, int second, int third, int fourth, int fifth, int sixth,
     int seventh, int eighth, const char* arena_name);
-void fxsys_set_v3(int parameter, float x, float y, float z);
 void fx_bind_render_to_sobj(unsigned int handle, MkSobj* object);
 void fx_get_v3(unsigned int handle, int field, Vec* value);
 struct PfxScriptColorRow;
@@ -872,7 +868,6 @@ void emit_from_pos_clamp_y(int a, int b, float c, float d, float e, float f,
                            float g, float h);
 void emit_spherical_section(int a, float b, float c, float d, float e,
                             float f, float g, float h);
-void texture_animation_with_vsize(float a, float b, int c, float d);
 void emit_cylindrical(int a, float b, float c, float d, float e, float f,
                       float g, float h);
 void emit_cartesian(int a, float b, float c, float d, float e, float f,
@@ -883,8 +878,6 @@ typedef struct BoneMatcherState BoneMatcherState;
 void bone_matcher_child_set_offset(BoneMatcherState* matcher, Vec* offset);
 void bone_matcher_parent_set_offset(BoneMatcherState* matcher, Vec* offset);
 void* get_fatality_state_ptr(void);
-void animpdata_ani_to_frame_x_with_flag_check(void* anim, float frame,
-                                               int flag, int value);
 void mkscripts_mkobj_insert_mkobj_cleanuplist(MkHdr* object, MkObj* owner);
 void mkscripts_destroy_gusher(MkHdr* gusher);
 void mkscripts_destroy_fk_bonematcher(MkHdr* bonematcher);
@@ -964,7 +957,6 @@ void ncs_dkp_camera_konqchar_show_hide_alpha(int character_index, MkObj* charact
 void fkbm_obj_face_obj(int a, int b, int c, int d, int e);
 int obj_get_bid_for_tid(MkObj* obj, int tag);
 void* pfx_plyr_bankowner(int a);
-void ncs_script_debug_quickie(int a, float b, int c);
 void ck_put_weapon_away(PlyrInfo* player);
 MkObj* find_obj_by_id(int id);
 void yinyang_reset_music_index(void);
@@ -1002,8 +994,6 @@ void reset_severed_limbs(int player);
 void set_far_clip_plane(float dist);
 void skytemple_player_explode(
     unsigned int player, float x, float y, float z);
-void skytemple_make_scream_sound(int player);
-void mab_script_trace_func(char* message);
 void bgnd_launch_fx_at_sobj_pos(
     const char* name, unsigned int sobj_id, float y_offset);
 int bgnd_get_first_shape_center_for_obstacle_id(int obstacle_id,
@@ -1033,8 +1023,6 @@ void bgnd_end_the_game_and_restart(void);
 void bgnd_hide_mirror_guys(void);
 void bgnd_reset_players_animation_height(void);
 void bgnd_restore_player(void);
-int bgnd_turn_off_backface_culling(int);
-int bgnd_turn_on_backface_culling(int);
 void bgnd_unhide_mirror_guys(void);
 void configure_iceball(MkObj* iceball);
 void conversation_init(int mode);
@@ -1119,12 +1107,9 @@ void set_ani_speed(float);
 void setup_interior_fighting_arena(void);
 void snd_major_hit_voice(void);
 void snd_stop(MslSoundHandle handle);
-void spad_norm_vector(int);
 void start_constrain_proc(void);
-int start_special_weapon_monitor(int);
 void stop_me(void);
 void suspend_in_midair(float ticks);
-int trial_debug_mission_list(int);
 void turn_to_face_interior_door(void);
 void unfreeze_player(void);
 
@@ -1139,20 +1124,18 @@ void bgnd_enable_obj_pos_and_ang_setting(
 void bgnd_jtb_debug_info(float arg0, float arg1, float arg2);
 void bgnd_npc_start_ani(
     unsigned int, unsigned int, unsigned int, float, float);
-void bgnd_pebble_burst_set_value(int, unsigned int, unsigned int, int, void *,
+void bgnd_pebble_burst_set_value(int, unsigned int, unsigned int, int,
                                  float, float, float, float, float, float);
-void bgnd_pebble_burst_set_value_min_max(int, unsigned int, unsigned int, int,
-                                         void *, float, float);
-void bgnd_set_active_sobj_in_obj(int, unsigned int);
+void bgnd_pebble_burst_set_value_min_max(int, unsigned int, unsigned int, int, float, float);
 void bgnd_set_collision_plane_for_launched_sobj(int, unsigned int,
                                                  unsigned int);
 void bgnd_set_launch_velocity_based_on_sobj_pos(
     int velocity_index, unsigned int source_id, unsigned int target_id,
     void* script, float horizontal_velocity, float vertical_velocity);
-void bgnd_set_sobj_launch_params(int, int, unsigned int, void *, float, float,
+void bgnd_set_sobj_launch_params(int, int, unsigned int, float, float,
                                  float, float, float, float, float);
 void bgnd_set_sobj_launch_params_exact(
-    int velocity_index, int angle_index, void* script, float impact_scale,
+    int velocity_index, int angle_index, float impact_scale,
     float angle_x, float angle_y, float angle_z, float vertical_velocity,
     float heading);
 void bgnd_sobj_cam_frustum_test_into_transparent(
@@ -1232,8 +1215,6 @@ void random_snd_req_delay(int group, int delay);
 void rd_set_impact_vector(float scale);
 void slow_ani_x(float, float);
 void snd_req_delay(int sound_id, int delay);
-void spad_set_vector(int index, unsigned int source);
-void spad_sub_vectors(int destination, int first, int second);
 
 
 float bgnd_get_camera_y_angle(void);
@@ -1243,12 +1224,6 @@ KonquestNpcData* get_active_npc_data(void);
 int get_building_id_for_exterior(void);
 int get_doors_for_exterior(void);
 void* get_general_pebble_data(PebbleData* pebble_data);
-float get_ir_cam_ang_x(int);
-float get_ir_cam_ang_y(int);
-float get_ir_cam_ang_z(int);
-float get_ir_cam_pos_x(int);
-float get_ir_cam_pos_y(int);
-float get_ir_cam_pos_z(int);
 int get_mode_of_play(void);
 MkObj* get_pickup_object(void);
 MkSobj* get_tile_sobj_by_id(int);
@@ -1276,7 +1251,6 @@ PebbleData* ncs_create_pebbles_with_sobj(MkSobj* object, unsigned int count);
 int npc_get_his_flag_state(KonquestNpcData* data, int flags);
 MslSoundHandle pan_vol_pitch_random_hit(int, float, float, float);
 MslSoundHandle pan_vol_snd_req(int sound_id, float pan, float volume);
-float spad_get_pos(int, unsigned int);
 
 
 void ani_to_fall_to_frame(
@@ -1715,7 +1689,7 @@ static void _randu0(void) {
     unsigned short value;
 
     args = (struct ScriptSingleIntArgs*)current_args;
-    value = randu0(args->value);
+    value = randu0((unsigned short)args->value);
     script = (struct ScriptIntResult*)active_cmdscript;
     script->value = value;
 }
@@ -1855,7 +1829,7 @@ static void _check_his_state(void) {
 }
 
 static void _drone_xfer_him(void) {
-    reaction_xfer_him_nohit(((struct ScriptRawArgs*)current_args)->slots[0].pointer);
+    reaction_xfer_him_nohit(((struct ScriptRawArgs*)current_args)->slots[0].i);
 }
 
 static void _drone_super_combo(void) {
@@ -2259,8 +2233,7 @@ static void _glitch_to_ani_frame(void) {
     script->animation = animation;
     args = (struct ScriptAnimationArgs*)current_args;
     script = (struct ScriptCommandView*)active_cmdscript;
-    glitch_to_ani_frame(script->animation, args->flags,
-                        args, args->frame);
+    glitch_to_ani_frame(script->animation, args->flags, args->frame);
 }
 
 static void _blend_to_ani_frame(void) {
@@ -2533,7 +2506,7 @@ static void _true_branch(void) {
 
 static void _true_xfer_him(void) {
     int condition = ((struct ScriptRawResult*)active_cmdscript)->value.i;
-    void* reaction = ((struct ScriptRawArgs*)current_args)->slots[0].pointer;
+    int reaction = ((struct ScriptRawArgs*)current_args)->slots[0].i;
 
     if (condition != 0) {
         reaction_xfer_him_nohit(reaction);
@@ -5802,7 +5775,7 @@ static void _load_bgnd_style(void) {
     const char* name = get_script_string_arg(2);
 
     load_bgnd_style(((struct ScriptRawArgs*)current_args)->slots[0].i,
-                    name, current_args);
+                    name);
 }
 
 static void _mks_set_cb1_target_bone_cb2(void) {
@@ -6987,14 +6960,14 @@ static void _bgnd_pebble_burst_set_value(void) {
     struct ScriptRawArgs* args;
 
     args = (struct ScriptRawArgs*)current_args;
-    bgnd_pebble_burst_set_value(args->slots[0].i, args->slots[1].i, args->slots[2].i, args->slots[3].i, current_args, args->slots[4].f, args->slots[5].f, args->slots[6].f, args->slots[7].f, args->slots[8].f, args->slots[9].f);
+    bgnd_pebble_burst_set_value(args->slots[0].i, args->slots[1].i, args->slots[2].i, args->slots[3].i, args->slots[4].f, args->slots[5].f, args->slots[6].f, args->slots[7].f, args->slots[8].f, args->slots[9].f);
 }
 
 static void _bgnd_pebble_burst_set_value_min_max(void) {
     struct ScriptRawArgs* args;
 
     args = (struct ScriptRawArgs*)current_args;
-    bgnd_pebble_burst_set_value_min_max(args->slots[0].i, args->slots[1].i, args->slots[2].i, args->slots[3].i, current_args, args->slots[4].f, args->slots[5].f);
+    bgnd_pebble_burst_set_value_min_max(args->slots[0].i, args->slots[1].i, args->slots[2].i, args->slots[3].i, args->slots[4].f, args->slots[5].f);
 }
 
 static void _bgnd_pebble_change_current_behavior_to_bounce(void) {
@@ -7040,7 +7013,7 @@ static void _bgnd_set_active_sobj_zoffset(void) {
     struct ScriptRawArgs* args;
 
     args = (struct ScriptRawArgs*)current_args;
-    bgnd_set_active_sobj_zoffset(current_args, args->slots[0].f);
+    bgnd_set_active_sobj_zoffset(args->slots[0].f);
 }
 
 static void _face_point(void) {
@@ -7076,7 +7049,7 @@ static void _bgnd_pebble_burst_at_pos(void) {
     struct ScriptRawArgs* args;
 
     args = (struct ScriptRawArgs*)current_args;
-    bgnd_pebble_burst_at_pos(args->slots[0].i, args->slots[1].i, args->slots[2].i, current_args, args->slots[3].f, args->slots[4].f, args->slots[5].f);
+    bgnd_pebble_burst_at_pos(args->slots[0].i, args->slots[1].i, args->slots[2].i, args->slots[3].f, args->slots[4].f, args->slots[5].f);
 }
 
 static void _nb_place_slave_in_bgnd(void) {
@@ -7136,7 +7109,7 @@ static void _bgnd_pebble_rand_scale(void) {
     struct ScriptRawArgs* args;
 
     args = (struct ScriptRawArgs*)current_args;
-    bgnd_pebble_rand_scale(args->slots[0].i, current_args, args->slots[1].f, args->slots[2].f);
+    bgnd_pebble_rand_scale(args->slots[0].i, args->slots[1].f, args->slots[2].f);
 }
 
 static void _bgnd_pebble_burst_at_chunk_pos(void) {
@@ -7171,14 +7144,14 @@ static void _degrees_to_rad(void) {
     struct ScriptRawArgs* args;
 
     args = (struct ScriptRawArgs*)current_args;
-    ((struct ScriptRawResult*)active_cmdscript)->value.f = degrees_to_rad(current_args, args->slots[0].f);
+    ((struct ScriptRawResult*)active_cmdscript)->value.f = degrees_to_rad(args->slots[0].f);
 }
 
 static void _rad_to_degrees(void) {
     struct ScriptRawArgs* args;
 
     args = (struct ScriptRawArgs*)current_args;
-    ((struct ScriptRawResult*)active_cmdscript)->value.f = rad_to_degrees(current_args, args->slots[0].f);
+    ((struct ScriptRawResult*)active_cmdscript)->value.f = rad_to_degrees(args->slots[0].f);
 }
 
 static void _bgnd_pebble_set_current_info(void) {
@@ -7216,7 +7189,7 @@ static void _bgnd_pebble_gravity(void) {
     struct ScriptRawArgs* args;
 
     args = (struct ScriptRawArgs*)current_args;
-    bgnd_pebble_gravity(args->slots[0].i, current_args, args->slots[1].f);
+    bgnd_pebble_gravity(args->slots[0].i, args->slots[1].f);
 }
 
 static void _get_sobj_pebble_obj(void) {
@@ -7308,7 +7281,7 @@ static void _bgnd_set_active_sobj_ang(void) {
     struct ScriptRawArgs* args;
 
     args = (struct ScriptRawArgs*)current_args;
-    bgnd_set_active_sobj_ang(current_args, args->slots[0].f, args->slots[1].f, args->slots[2].f);
+    bgnd_set_active_sobj_ang(args->slots[0].f, args->slots[1].f, args->slots[2].f);
 }
 
 static void _build_sine_table_for_scripts(void) {
@@ -7363,7 +7336,7 @@ static void _bgnd_set_sobj_launch_params_exact(void) {
     struct ScriptRawArgs* args;
 
     args = (struct ScriptRawArgs*)current_args;
-    bgnd_set_sobj_launch_params_exact(args->slots[0].i, args->slots[1].i, current_args, args->slots[2].f, args->slots[3].f, args->slots[4].f, args->slots[5].f, args->slots[6].f, args->slots[7].f);
+    bgnd_set_sobj_launch_params_exact(args->slots[0].i, args->slots[1].i, args->slots[2].f, args->slots[3].f, args->slots[4].f, args->slots[5].f, args->slots[6].f, args->slots[7].f);
 }
 
 static void _load_script_as_reaction(void) {
@@ -7496,7 +7469,7 @@ static void _bgnd_force_plyr_ground_plane(void) {
     struct ScriptRawArgs* args;
 
     args = (struct ScriptRawArgs*)current_args;
-    bgnd_force_plyr_ground_plane(args->slots[0].i, current_args, args->slots[1].f);
+    bgnd_force_plyr_ground_plane(args->slots[0].i, args->slots[1].f);
 }
 
 static void _bgnd_set_launch_velocity_based_on_sobj_pos(void) {
@@ -7521,7 +7494,7 @@ static void _bgnd_set_plyr_gravity(void) {
     struct ScriptRawArgs* args;
 
     args = (struct ScriptRawArgs*)current_args;
-    bgnd_set_plyr_gravity(current_args, args->slots[0].f);
+    bgnd_set_plyr_gravity(args->slots[0].f);
 }
 
 static void _bgnd_move_player(void) {
@@ -7542,7 +7515,7 @@ static void _bgnd_act_at_time(void) {
     struct ScriptRawArgs* args;
 
     args = (struct ScriptRawArgs*)current_args;
-    bgnd_act_at_time(args->slots[0].i, args->slots[1].i, current_args, args->slots[2].f, args->slots[3].f, args->slots[4].f);
+    bgnd_act_at_time(args->slots[0].i, args->slots[1].i, args->slots[2].f, args->slots[3].f, args->slots[4].f);
 }
 
 static void _bgnd_xfer_attacker(void) {
@@ -7570,7 +7543,7 @@ static void _spad_add_vector(void) {
     struct ScriptRawArgs* args;
 
     args = (struct ScriptRawArgs*)current_args;
-    spad_add_vector(args->slots[0].i, current_args, args->slots[1].f, args->slots[2].f, args->slots[3].f);
+    spad_add_vector(args->slots[0].i, args->slots[1].f, args->slots[2].f, args->slots[3].f);
 }
 
 static void _bgnd_launch_fx_at_plyr_pos_and_y(void) {
@@ -7631,7 +7604,7 @@ static void _bgnd_force_ground_to(void) {
     struct ScriptRawArgs* args;
 
     args = (struct ScriptRawArgs*)current_args;
-    bgnd_force_ground_to(current_args, args->slots[0].f);
+    bgnd_force_ground_to(args->slots[0].f);
 }
 
 static void _camera_set_lookat_offset_explicit(void) {
@@ -7666,14 +7639,14 @@ static void _bgnd_process_active_sobj_info(void) {
     struct ScriptRawArgs* args;
 
     args = (struct ScriptRawArgs*)current_args;
-    ((struct ScriptRawResult*)active_cmdscript)->value.f = bgnd_process_active_sobj_info(args->slots[0].i, current_args, args->slots[1].f, args->slots[2].f);
+    ((struct ScriptRawResult*)active_cmdscript)->value.f = bgnd_process_active_sobj_info(args->slots[0].i, args->slots[1].f, args->slots[2].f);
 }
 
 static void _bgnd_blood_control(void) {
     struct ScriptRawArgs* args;
 
     args = (struct ScriptRawArgs*)current_args;
-    ((struct ScriptRawResult*)active_cmdscript)->value.f = bgnd_blood_control(args->slots[0].i, args->slots[1].i, current_args, args->slots[2].f);
+    ((struct ScriptRawResult*)active_cmdscript)->value.f = bgnd_blood_control(args->slots[0].i, args->slots[1].i, args->slots[2].f);
 }
 
 static void _delete_obstacle_from_background_by_id(void) {
@@ -7713,7 +7686,7 @@ static void _bgnd_set_active_sobj_scale(void) {
     struct ScriptRawArgs* args;
 
     args = (struct ScriptRawArgs*)current_args;
-    bgnd_set_active_sobj_scale(current_args, args->slots[0].f, args->slots[1].f, args->slots[2].f);
+    bgnd_set_active_sobj_scale(args->slots[0].f, args->slots[1].f, args->slots[2].f);
 }
 
 static void _bgnd_set_active_sobj_pos(void) {
@@ -7727,14 +7700,14 @@ static void _bgnd_set_active_sobj_pos_vel(void) {
     struct ScriptRawArgs* args;
 
     args = (struct ScriptRawArgs*)current_args;
-    bgnd_set_active_sobj_pos_vel(current_args, args->slots[0].f, args->slots[1].f, args->slots[2].f);
+    bgnd_set_active_sobj_pos_vel(args->slots[0].f, args->slots[1].f, args->slots[2].f);
 }
 
 static void _bgnd_apply_active_sobj_pos_vel_drag(void) {
     struct ScriptRawArgs* args;
 
     args = (struct ScriptRawArgs*)current_args;
-    bgnd_apply_active_sobj_pos_vel_drag(current_args, args->slots[0].f, args->slots[1].f, args->slots[2].f);
+    bgnd_apply_active_sobj_pos_vel_drag(args->slots[0].f, args->slots[1].f, args->slots[2].f);
 }
 
 static void _int_to_float(void) {
@@ -7748,14 +7721,14 @@ static void _float_to_int(void) {
     struct ScriptRawArgs* args;
 
     args = (struct ScriptRawArgs*)current_args;
-    ((struct ScriptRawResult*)active_cmdscript)->value.i = float_to_int(current_args, args->slots[0].f);
+    ((struct ScriptRawResult*)active_cmdscript)->value.i = float_to_int(args->slots[0].f);
 }
 
 static void _bgnd_set_sobj_launch_params(void) {
     struct ScriptRawArgs* args;
 
     args = (struct ScriptRawArgs*)current_args;
-    bgnd_set_sobj_launch_params(args->slots[0].i, args->slots[1].i, args->slots[2].i, current_args, args->slots[3].f, args->slots[4].f, args->slots[5].f, args->slots[6].f, args->slots[7].f, args->slots[8].f, args->slots[9].f);
+    bgnd_set_sobj_launch_params(args->slots[0].i, args->slots[1].i, args->slots[2].i, args->slots[3].f, args->slots[4].f, args->slots[5].f, args->slots[6].f, args->slots[7].f, args->slots[8].f, args->slots[9].f);
 }
 
 static void _spad_scale_vector(void) {
@@ -7797,7 +7770,7 @@ static void _spad_rotate_xz_vector(void) {
     struct ScriptRawArgs* args;
 
     args = (struct ScriptRawArgs*)current_args;
-    spad_rotate_xz_vector(args->slots[0].i, current_args, args->slots[1].f);
+    spad_rotate_xz_vector(args->slots[0].i, args->slots[1].f);
 }
 
 static void _spad_xz_dot_xz(void) {
@@ -7957,7 +7930,7 @@ static void _bgnd_add_new_normal_check_for_hider(void) {
     struct ScriptRawArgs* args;
 
     args = (struct ScriptRawArgs*)current_args;
-    bgnd_add_new_normal_check_for_hider(current_args, args->slots[0].f, args->slots[1].f, args->slots[2].f, args->slots[3].f);
+    bgnd_add_new_normal_check_for_hider(args->slots[0].f, args->slots[1].f, args->slots[2].f, args->slots[3].f);
 }
 
 static void _bgnd_remove_wall_from_hider(void) {
@@ -8024,21 +7997,21 @@ static void _bgnd_rotate_sobj(void) {
     struct ScriptRawArgs* args;
 
     args = (struct ScriptRawArgs*)current_args;
-    bgnd_rotate_sobj(args->slots[0].i, current_args, args->slots[1].f, args->slots[2].f, args->slots[3].f);
+    bgnd_rotate_sobj(args->slots[0].i, args->slots[1].f, args->slots[2].f, args->slots[3].f);
 }
 
 static void _bgnd_set_wall_hide_distance(void) {
     struct ScriptRawArgs* args;
 
     args = (struct ScriptRawArgs*)current_args;
-    bgnd_set_wall_hide_distance(current_args, args->slots[0].f);
+    bgnd_set_wall_hide_distance(args->slots[0].f);
 }
 
 static void _bgnd_set_new_ground_plane(void) {
     struct ScriptRawArgs* args;
 
     args = (struct ScriptRawArgs*)current_args;
-    bgnd_set_new_ground_plane(current_args, args->slots[0].f);
+    bgnd_set_new_ground_plane(args->slots[0].f);
 }
 
 static void _bgnd_place_weapon_at_position(void) {
@@ -8149,7 +8122,7 @@ static void _bgnd_sobj_set_ani_framerate(void) {
     struct ScriptRawArgs* args;
 
     args = (struct ScriptRawArgs*)current_args;
-    bgnd_sobj_set_ani_framerate(args->slots[0].i, args->slots[1].i, current_args, args->slots[2].f);
+    bgnd_sobj_set_ani_framerate(args->slots[0].i, args->slots[1].i, args->slots[2].f);
 }
 
 static void _bgnd_sobj_set_ani_frame(void) {
@@ -8170,14 +8143,14 @@ static void _bgnd_sobj_set_rel_pos(void) {
     struct ScriptRawArgs* args;
 
     args = (struct ScriptRawArgs*)current_args;
-    bgnd_sobj_set_rel_pos(args->slots[0].i, current_args, args->slots[1].f, args->slots[2].f, args->slots[3].f);
+    bgnd_sobj_set_rel_pos(args->slots[0].i, args->slots[1].f, args->slots[2].f, args->slots[3].f);
 }
 
 static void _bgnd_sobj_set_ang(void) {
     struct ScriptRawArgs* args;
 
     args = (struct ScriptRawArgs*)current_args;
-    bgnd_sobj_set_ang(args->slots[0].i, current_args, args->slots[1].f, args->slots[2].f, args->slots[3].f);
+    bgnd_sobj_set_ang(args->slots[0].i, args->slots[1].f, args->slots[2].f, args->slots[3].f);
 }
 
 static void _bgnd_sobj_get_ang(void) {
@@ -8191,14 +8164,14 @@ static void _bgnd_sobj_set_pos_vel(void) {
     struct ScriptRawArgs* args;
 
     args = (struct ScriptRawArgs*)current_args;
-    bgnd_sobj_set_pos_vel(args->slots[0].i, current_args, args->slots[1].f, args->slots[2].f, args->slots[3].f);
+    bgnd_sobj_set_pos_vel(args->slots[0].i, args->slots[1].f, args->slots[2].f, args->slots[3].f);
 }
 
 static void _bgnd_sobj_set_pos(void) {
     struct ScriptRawArgs* args;
 
     args = (struct ScriptRawArgs*)current_args;
-    bgnd_sobj_set_pos(args->slots[0].i, current_args, args->slots[1].f, args->slots[2].f, args->slots[3].f);
+    bgnd_sobj_set_pos(args->slots[0].i, args->slots[1].f, args->slots[2].f, args->slots[3].f);
 }
 
 static void _bgnd_sobj_get_z_pos(void) {
@@ -8363,7 +8336,7 @@ static void _bgnd_apply_zoffset(void) {
     struct ScriptRawArgs* args;
 
     args = (struct ScriptRawArgs*)current_args;
-    bgnd_apply_zoffset(args->slots[0].i, current_args, args->slots[1].f);
+    bgnd_apply_zoffset(args->slots[0].i, args->slots[1].f);
 }
 
 static void _bgnd_start_sobj_uv_scroll(void) {

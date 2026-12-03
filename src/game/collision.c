@@ -737,7 +737,6 @@ static inline float collision_plane_penetration(
 static inline void collision_render_sphere_outline(
     CollisionShape* shape, const unsigned char* color_channels) {
     RwIm3DVertex vertices[16];
-    RwIm3DVertex* vertex;
     unsigned char* vertex_colors;
     Vec transformed;
     Vec radial;
@@ -755,15 +754,14 @@ static inline void collision_render_sphere_outline(
         v3_x_mat_add_v3(
             &transformed, &radial, &inv_cam_rot_mat,
             &shape->sphere.center);
-        vertex = &vertices[index];
-        vertex_colors = (unsigned char*)&vertex->color;
+        vertex_colors = (unsigned char*)&vertices[index].color;
         vertex_colors[0] = color_channels[0];
         vertex_colors[1] = color_channels[1];
         vertex_colors[2] = color_channels[2];
         vertex_colors[3] = color_channels[3];
-        vertex->position.x = transformed.x;
-        vertex->position.y = transformed.y;
-        vertex->position.z = transformed.z;
+        vertices[index].position.x = transformed.x;
+        vertices[index].position.y = transformed.y;
+        vertices[index].position.z = transformed.z;
     }
     if (RwIm3DTransform(vertices, 16, 0, 2) != 0) {
         RwIm3DRenderPrimitive(2);
@@ -774,7 +772,6 @@ static inline void collision_render_sphere_outline(
 static inline void render_col_shape_as_sphere(
     CollisionShape* shape, const unsigned int* color) {
     RwIm3DVertex vertices[16];
-    RwIm3DVertex* vertex;
     unsigned char* vertex_colors;
     Vec transformed;
     Vec radial;
@@ -798,8 +795,7 @@ static inline void render_col_shape_as_sphere(
         v3_x_mat_add_v3(
             &transformed, &radial, &inv_cam_rot_mat,
             &shape->sphere.center);
-        vertex = &vertices[index];
-        vertex_colors = (unsigned char*)&vertex->color;
+        vertex_colors = (unsigned char*)&vertices[index].color;
         green = channels->green;
         blue = channels->blue;
         alpha = channels->alpha;
@@ -808,48 +804,9 @@ static inline void render_col_shape_as_sphere(
         vertex_colors[1] = green;
         vertex_colors[2] = blue;
         vertex_colors[3] = alpha;
-        vertex->position.x = transformed.x;
-        vertex->position.y = transformed.y;
-        vertex->position.z = transformed.z;
-    }
-    if (RwIm3DTransform(vertices, 16, 0, 2) != 0) {
-        RwIm3DRenderPrimitive(2);
-        RwIm3DEnd();
-    }
-}
-
-static inline void collision_render_indexed_sphere_outline(
-    CollisionShape* shape, const unsigned char* color_channels) {
-    RwIm3DVertex vertices[16];
-    RwIm3DVertex* vertex;
-    unsigned char* vertex_colors;
-    Vec transformed;
-    Vec radial;
-    Vec* center;
-    int index;
-    float angle;
-
-    center = &shape->sphere.center;
-    for (index = 0; index <= 15; index++) {
-        angle = 3.1415927f * ((float)index / 7.5f);
-        transformed.x = shape->sphere.radius *
-            gxMathCos(angle);
-        transformed.y = shape->sphere.radius *
-            gxMathSin(angle);
-        transformed.z = 0.0f;
-        gxVectCopy(&radial, &transformed);
-        v3_x_mat_add_v3(
-            &transformed, &radial, &inv_cam_rot_mat,
-            center);
-        vertex = &vertices[index];
-        vertex_colors = (unsigned char*)&vertex->color;
-        vertex_colors[0] = color_channels[0];
-        vertex_colors[1] = color_channels[1];
-        vertex_colors[2] = color_channels[2];
-        vertex_colors[3] = color_channels[3];
-        vertex->position.x = transformed.x;
-        vertex->position.y = transformed.y;
-        vertex->position.z = transformed.z;
+        vertices[index].position.x = transformed.x;
+        vertices[index].position.y = transformed.y;
+        vertices[index].position.z = transformed.z;
     }
     if (RwIm3DTransform(vertices, 16, 0, 2) != 0) {
         RwIm3DRenderPrimitive(2);
@@ -918,29 +875,11 @@ static inline int collide_cylinder_and_box(
     return 0;
 }
 
-static inline void render_player_collision_shape(
+static inline void render_col_shape_inline(
     CollisionShape* shape, const unsigned int* color) {
     switch (shape->type & 7) {
     case 1:
         collision_render_sphere_outline(shape, (const unsigned char*)color);
-        break;
-    case 3:
-        render_col_shape_as_box(shape, color);
-        break;
-    case 4:
-        render_col_shape_as_quad(shape, color);
-        break;
-    case 2:
-        render_col_shape_as_cylinder(shape, color);
-        break;
-    }
-}
-
-static inline void render_indexed_player_collision_shape(
-    CollisionShape* shape, const unsigned int* color) {
-    switch (shape->type & 7) {
-    case 1:
-        collision_render_indexed_sphere_outline(shape, (const unsigned char*)color);
         break;
     case 3:
         render_col_shape_as_box(shape, color);
@@ -1464,21 +1403,7 @@ void set_plyr_attack_region(
 static void render_collision_obj(MkHdr* hdr) {
     CollisionObj* object = (CollisionObj*)hdr;
 
-    switch (object->shape.type & 7) {
-    case 1:
-        collision_render_sphere_outline(
-            &object->shape, (const unsigned char*)&rgba_blue);
-        break;
-    case 3:
-        render_col_shape_as_box(&object->shape, &rgba_blue);
-        break;
-    case 4:
-        render_col_shape_as_quad(&object->shape, &rgba_blue);
-        break;
-    case 2:
-        render_col_shape_as_cylinder(&object->shape, &rgba_blue);
-        break;
-    }
+    render_col_shape_inline(&object->shape, &rgba_blue);
 }
 
 static void render_konquest_collision_obj(MkHdr* hdr) {
@@ -1498,41 +1423,13 @@ static void render_konquest_collision_obj(MkHdr* hdr) {
 static void render_disabled_collision_obj(MkHdr* hdr) {
     CollisionObj* object = (CollisionObj*)hdr;
 
-    switch (object->shape.type & 7) {
-    case 1:
-        collision_render_sphere_outline(
-            &object->shape, (const unsigned char*)&rgba_cyan);
-        break;
-    case 3:
-        render_col_shape_as_box(&object->shape, &rgba_cyan);
-        break;
-    case 4:
-        render_col_shape_as_quad(&object->shape, &rgba_cyan);
-        break;
-    case 2:
-        render_col_shape_as_cylinder(&object->shape, &rgba_cyan);
-        break;
-    }
+    render_col_shape_inline(&object->shape, &rgba_cyan);
 }
 
 static void render_danger_zone_collision_obj(MkHdr* hdr) {
     CollisionObj* object = (CollisionObj*)hdr;
 
-    switch (object->shape.type & 7) {
-    case 1:
-        collision_render_sphere_outline(
-            &object->shape, (const unsigned char*)&rgba_white);
-        break;
-    case 3:
-        render_col_shape_as_box(&object->shape, &rgba_white);
-        break;
-    case 4:
-        render_col_shape_as_quad(&object->shape, &rgba_white);
-        break;
-    case 2:
-        render_col_shape_as_cylinder(&object->shape, &rgba_white);
-        break;
-    }
+    render_col_shape_inline(&object->shape, &rgba_white);
 }
 
 static void render_obstacle(ArenaObstacle* obstacle) {
@@ -1560,25 +1457,9 @@ static void render_bgnd_danger_zone_obstacle(ArenaObstacle* obstacle) {
 static void render_konquest_shadow_objects(MkHdr* hdr) {
     CollisionObj* object = (CollisionObj*)hdr;
 
-    switch (object->shape.type & 7) {
-    case 1:
-        collision_render_sphere_outline(
-            &object->shape, (const unsigned char*)&rgba_yellow);
-        break;
-    case 3:
-        render_col_shape_as_box(&object->shape, &rgba_yellow);
-        break;
-    case 4:
-        render_col_shape_as_quad(&object->shape, &rgba_yellow);
-        break;
-    case 2:
-        render_col_shape_as_cylinder(&object->shape, &rgba_yellow);
-        break;
-    }
+    render_col_shape_inline(&object->shape, &rgba_yellow);
 }
 
-/* TODO: [near miss] 99.81195%; one sphere helper at all four sites is instruction-exact but its joints/recorded hoisted
- * centers get 29 interference neighbours (retail 28, replay-proven); preheader center/inv_cam addi tie; source lever not found. */
 static void render_player_joints(PlayerCollisionData* collision) {
     CollisionShape shape;
     unsigned int index;
@@ -1586,25 +1467,25 @@ static void render_player_joints(PlayerCollisionData* collision) {
 
     if (collision->joints != 0) {
         for (index = 0; index < collision->joint_count; index++) {
-            render_indexed_player_collision_shape(
+            render_col_shape_inline(
                 &collision->joints[index].world_shape, &rgba_yellow);
         }
 
         for (index = 0; index < collision->active_count; index++) {
             shape = collision->active_nodes[index].world_shape;
             shape.sphere.radius *= collision->active_scale;
-            render_player_collision_shape(&shape, &rgba_blue);
+            render_col_shape_inline(&shape, &rgba_blue);
         }
 
         if (collision->recorded_count != 0) {
             collision->render_recorded = 1;
             for (index = 0; index < collision->recorded_count; index++) {
-                render_indexed_player_collision_shape(
+                render_col_shape_inline(
                     &collision->recorded_shapes[index], &rgba_red);
             }
         }
     }
-    render_player_collision_shape(
+    render_col_shape_inline(
         &collision->body_shape,
         &rgba_green);
 }
@@ -1619,21 +1500,7 @@ static void render_players_joints(void) {
 }
 
 static void render_hero_collision(void) {
-    switch (konquest_hero_collision_shape.type & 7) {
-    case 1:
-        collision_render_sphere_outline(
-            &konquest_hero_collision_shape, (const unsigned char*)&rgba_white);
-        break;
-    case 3:
-        render_col_shape_as_box(&konquest_hero_collision_shape, &rgba_white);
-        break;
-    case 4:
-        render_col_shape_as_quad(&konquest_hero_collision_shape, &rgba_white);
-        break;
-    case 2:
-        render_col_shape_as_cylinder(&konquest_hero_collision_shape, &rgba_white);
-        break;
-    }
+    render_col_shape_inline(&konquest_hero_collision_shape, &rgba_white);
 }
 
 void render_collision_regions(void) {
@@ -3139,8 +3006,8 @@ static CollisionObj* convert_cdf_triangle_to_collision_cylinder(
     return collision;
 }
 
-/* TODO: [near miss] 98.80165%; retail registers need the corner offset as an inline object stepping +16 (a hand byte offset
- * gives them, dishonest); the index form's SR IV numbers after the sqrt temps. Then one preheader fsubs/fmuls scheduler tie. */
+/* TODO: [near miss] 98.80165%; radius loop: retail offset web numbers between helper local `box` and the sqrt temps (an FE
+ * object declared after box, +16 per trip; probe = 2 rows); index form gets a back-end SR vreg (pops first). fsubs/fmuls tie open. */
 static CollisionObj* convert_cdf_quad_to_collision_box(
     Vec* source, const Vec* angles, Vec* position) {
     CollisionObj* collision;

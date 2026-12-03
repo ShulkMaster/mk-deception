@@ -18,6 +18,7 @@
 #include "rw/rwframe.h"
 #include "rw/rpworld_types.h"
 #include "game/ai.h"
+#include "game/minigames.h"
 
 struct AniScript;
 struct MkFlippedBoneMap;
@@ -363,7 +364,6 @@ struct PuzzleProcess* pz_fighter_get_player_proc(int player);
 struct PuzzleFighterMove* pz_get_fighter_move(void);
 PlyrPdata* pz_get_pdata_by_id(int player);
 void xfer_proc(struct PuzzleProcess* process, PuzzleFatalityProcessFn entry);
-void minigame_event(int* event);
 float xz_distance_between_players(void);
 MslSoundHandle pan_snd_req(int sound_id, float pan);
 MslSoundHandle pan_vol_snd_req(int sound_id, float pan, float volume);

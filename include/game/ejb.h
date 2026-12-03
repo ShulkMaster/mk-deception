@@ -9,6 +9,8 @@ typedef struct Vec Vec;
 int is_plyr_airborn(MkObj* object, PlyrPdata* player);
 void face_opponent_now(void);
 int is_my_chest_to_screen(void);
+void ani_to_frame_x(float frame);
+void glitch_to_ani_frame(AniData* animation, int flags, float frame);
 void head_tracking_off(void);
 void glitch_to_stance(float blend_rate);
 void set_ani_speed(float speed);

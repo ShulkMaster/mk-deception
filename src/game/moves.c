@@ -260,7 +260,6 @@ MslSoundHandle random_foot(int group);
 void setup_to_match_land_frame(
     float vertical_velocity, float gravity, float frames);
 void head_tracking_off(void);
-int drone_ai_check_next_block_state(unsigned int tick);
 
 float rotate_toward_j_exit(void);
 static float walk_backward(void);
@@ -828,7 +827,6 @@ static inline void moves_activate_style_weapons(PlyrPdata* const* const player_o
         player->baraka_moveset_callback(player, slots);
     }
 }
-void start_special_weapon_monitor(void);
 void attack_opponent_with( AniData* animation, struct MovesAttackInfo* info, int reaction);
 void scorpion_teleport_position(void);
 void kenshi_teleport_position(void);
@@ -5674,7 +5672,7 @@ static float p_watch_weapon(void) {
     return 1.0f;
 }
 
-void start_special_weapon_monitor(void) {
+void start_special_weapon_monitor(int unused) {
     struct MovesWeaponWatchPdata* pdata;
     MkProc* monitor;
 

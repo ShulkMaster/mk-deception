@@ -334,8 +334,7 @@ void fxsys_set(int field, float value) {
     }
 }
 
-void fxsys_set_v3(
-    int field, float x, float y, float z, int unused) {
+void fxsys_set_v3(int field, float x, float y, float z) {
     Vec* destination;
 
     destination = pfx_get_field(0, 0, field);
@@ -1743,7 +1742,7 @@ void set_rotation(float angle, float variance) {
 }
 
 void texture_animation_with_vsize(
-    int vertical_frames, float horizontal_scale, float vertical_scale,
+    float horizontal_scale, float vertical_scale, int vertical_frames,
     float speed) {
     struct PfxScriptEnvironment* environment;
     PfxVm* effect;

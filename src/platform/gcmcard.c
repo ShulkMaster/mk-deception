@@ -739,8 +739,8 @@ static inline int mem_card_close(CARDFileInfo* fileInfo) {
     }
 }
 
-/* TODO: [near miss] 99.76%; two saved-home swaps; one more coalesced copy in the checksum window (after size's
- * last use, before *checksumFailOut = 1) fixes all 20 rows; no shared-helper or call-site spelling found. */
+/* TODO: [near miss] 99.76%; replay: exactly one more coalesced copy between `size - 4` and `*checksumFailOut = 1`
+ * (+1 chan CSE web, 0 on size) fixes all 20 rows; a copy inside the shared checksum loop breaks exact save: call-site lever open. */
 int load_from_memcard2(const int device, int modeFlag, unsigned int offset, const char* unusedStr,
                        const char* fileName, void* buffer, int size, const char* unusedCardName,
                        int unusedNameLen, unsigned int* freeBlocks, int* freeBytes,
@@ -876,10 +876,7 @@ int load_from_memcard2(const int device, int modeFlag, unsigned int offset, cons
     return status;
 
 close_file:
-    gc_seek_position = 0;
-    do {
-        rc = CARDClose(&fileInfo);
-    } while (rc == -1);
+    mem_card_close(&fileInfo);
 unmount_file:
     mem_card_unmount(chan, 0);
 done:
@@ -1118,10 +1115,7 @@ unmount_only:
     return result;
 
 close_file:
-    gc_seek_position = 0;
-    do {
-        rc = CARDClose(&fileInfo);
-    } while (rc == -1);
+    mem_card_close(&fileInfo);
 unmount_file:
     mem_card_unmount(chan, 0);
 unload_buffer:

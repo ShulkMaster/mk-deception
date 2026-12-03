@@ -271,13 +271,11 @@ int ScreenEnableAction::Update(ScreenMgr* mgr, ScreenActionStack&,
     return 1;
 }
 
-/* TODO: [near miss] 99.00944%; `this` is two nodes short of K (deg 27; retail r31 first). Only a call result held in
- * a local and passed as a later argument adds one (SetStage GetInt(1), bytes equal); one more is missing. */
 int ScreenUserConfirmAction::Update(ScreenMgr* mgr, ScreenActionStack&,
                                     int) {
-    int confirmId;
     ScreenParams* params;
     int stageIndex;
+    int confirmId;
     int value;
     int flag;
 
@@ -291,7 +289,8 @@ int ScreenUserConfirmAction::Update(ScreenMgr* mgr, ScreenActionStack&,
         } else {
             stageIndex = m_flags;
             if (params->GetInt(0) != 0) {
-                stageIndex = params->GetInt(0);
+                int index = params->GetInt(0);
+                stageIndex = index;
             }
 
             switch (m_arg) {
@@ -303,7 +302,8 @@ int ScreenUserConfirmAction::Update(ScreenMgr* mgr, ScreenActionStack&,
                 }
                 break;
             case kArgSetStage:
-                mgr->SetStage(stageIndex, params->GetInt(1));
+                value = params->GetInt(1);
+                mgr->SetStage(stageIndex, value);
                 break;
             case kArgIncStage:
                 mgr->SetStage(stageIndex, mgr->GetStage(stageIndex) + 1);

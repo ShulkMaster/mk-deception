@@ -28,18 +28,12 @@ int char_for_ending = 0x2C;
 extern MkFileInfo sec_ending_champion;
 static int champion_bad_guys[2] = {0x1D, 0};
 void snd_stop_all(void);
-void run_ending(int fighter);
 float p_character_ending_sequence(void);
 
 struct EndingScriptPdata {
     MkHdr hdr;
     unsigned int func_index;
     ScriptSlot* script;
-};
-
-union EndingScriptPdataOut {
-    MkHdr* hdr;
-    struct EndingScriptPdata* script;
 };
 
 struct EndingTextWindowPdata {
@@ -714,7 +708,7 @@ void run_ending(int fighter) {
     ScreenObj* image;
     ScriptSlot* script;
     MkProc* ending_proc;
-    union EndingScriptPdataOut pdata;
+    struct EndingScriptPdata* pdata;
     int script_function;
     int screen_x;
     int index;
@@ -808,16 +802,16 @@ void run_ending(int fighter) {
     script = cmdscript_loadfile_by_name(0x10, "endings.mko");
     script_function =
         get_script_function_by_name(script, ending_data_table[index].script_function);
-    pdata.hdr = 0;
+    pdata = 0;
     ending_proc = _create_mkproc_generic_bigstack(
         0x20A0,
         0x1F,
         p_ending_script_in_proc,
         sizeof(struct EndingScriptPdata),
-        &pdata.hdr);
-    if (ending_proc != 0 && pdata.script != 0) {
-        pdata.script->func_index = script_function;
-        pdata.script->script = script;
+        (MkHdr**)&pdata);
+    if (ending_proc != 0 && pdata != 0) {
+        pdata->func_index = script_function;
+        pdata->script = script;
         set_process_as_scriptable(ending_proc);
     }
 

@@ -4,6 +4,7 @@
 typedef struct Vec Vec;
 
 typedef struct MkObj MkObj;
+typedef struct PlyrPdata PlyrPdata;
 typedef struct LightDef LightDef;
 
 MkObj* jab_spawn_point_light_at_world_pos(LightDef* definition, Vec* position);
@@ -23,4 +24,8 @@ void jab_release_jade_boomerang(struct JabObjectRef* proc_ref);
 MkObj* jab_attach_point_light_to_obj_bone(LightDef* definition, MkObj* object, int bone);
 extern void sh_spawn_grinder_crush_pfx(void);
 extern void sh_set_grinder_speed(float speed);
+void sh_start_grinder_crush_blood(Vec* position, PlyrPdata* player, MkObj* object);
+void sh_start_grinder_crush_chunks(Vec* position, PlyrPdata* player);
+void sh_start_grinder_chunk_spew(Vec* position, PlyrPdata* player);
+void sh_start_grinder_meat_spew(Vec* position, PlyrPdata* player);
 #endif

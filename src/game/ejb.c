@@ -33,6 +33,7 @@
 #include "runtime/cam_shake.h"
 #include "game/game.h"
 #include "game/mk_chess.h"
+#include "game/blood.h"
 #include "runtime/anim_transition.h"
 
 struct EjbPlyrForcePdata {
@@ -94,11 +95,6 @@ int is_weapon_style(PlyrFighterDefinition* style);
 int reaction_xfer_him(int reaction, float rate, int strength);
 void plyr_weapon_trail_hide(PlyrMirrorSlots* slots);
 void plyr_weapon_trail_show(PlyrMirrorSlots* slots);
-void plyr_bleed_small_cycle_ext(
-    PlyrPdata* pdata, int bone, PlyrPdata* owner);
-void plyr_bleed_medium_cycle(PlyrPdata* pdata, int bone);
-void plyr_bleed_large_ext(
-    PlyrPdata* pdata, int bone, PlyrPdata* owner);
 void dead_liukang_snd_chain_check(
     PlyrPdata* player, int base_delay, int delay_range,
     unsigned int likelihood);

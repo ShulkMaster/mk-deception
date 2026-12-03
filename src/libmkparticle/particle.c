@@ -744,7 +744,7 @@ void pfx_set_renderstate(PfxRenderView* pfx) {
     }
 }
 
-void pfx_reset_renderstate(void) {
+void pfx_reset_renderstate(PfxVm* pfx) {
     RwRenderStateSet_SRCBLEND_DESTBLEND(srcBlend, dstBlend);
     RwRenderStateSet_rwRENDERSTATECULLMODE(cullmode);
 }

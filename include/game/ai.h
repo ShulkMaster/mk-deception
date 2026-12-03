@@ -3,11 +3,15 @@
 
 typedef struct PlyrPdata PlyrPdata;
 typedef struct GlobalMoveset PlyrWeaponStyle;
+typedef struct MkObj MkObj;
+typedef struct MkProc MkProc;
 
 void drone_ai_finished_request(void);
+MkProc* get_player_proc(MkObj* player);
 float drone_start(void);
 void cleanup_drone_ai(void);
 int drone_ai_check_switching_to(int command);
+int drone_ai_check_next_block_state(unsigned int tick);
 void generate_ai_table_player(PlyrPdata* player);
 void generate_ai_table_moveset(PlyrWeaponStyle* moveset);
 

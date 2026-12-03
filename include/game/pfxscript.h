@@ -59,6 +59,10 @@ void kill_on_greater(int object, float value);
 void udpate_roundrobin(int value);
 void update_texanim_hold(int object, int texture, float value, int first, int last);
 void fxsys_set(int parameter, float value);
+void fxsys_set_v3(int field, float x, float y, float z);
+void texture_animation_with_vsize(
+    float horizontal_scale, float vertical_scale, int vertical_frames,
+    float speed);
 void emit_constant_rate(void);
 void initial_set_float(int object, float x, float y);
 void change_on_less(int object, float value);

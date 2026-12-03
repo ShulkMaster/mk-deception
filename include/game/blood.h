@@ -14,6 +14,11 @@ struct PlyrPdata;
 
 
 void spawn_bld_splat(const char* name, struct PlyrPdata* owner, Vec* position);
+void plyr_bleed_small_cycle_ext(
+    struct PlyrPdata* pdata, int bone, struct PlyrPdata* owner);
+void plyr_bleed_large_ext(
+    struct PlyrPdata* pdata, int bone, struct PlyrPdata* owner);
+void plyr_bleed_medium_cycle(struct PlyrPdata* pdata, int bone);
 void start_decal_emitter_watcher(void);
 
 typedef struct GusherStep {

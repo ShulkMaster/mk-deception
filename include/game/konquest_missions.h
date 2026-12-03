@@ -11,6 +11,7 @@ void trial_state_collision_check(int collision_result, int player);
 int trial_block_callback(int player);
 float end_of_trial_wrapup(int winner);
 int trial_change_style_callback(int player);
+void trial_debug_mission_list(int unused);
 void skip_end_of_trial_wrapup(void);
 float p_konquest_register_bleeding(void);
 extern int trial_end_round(void);

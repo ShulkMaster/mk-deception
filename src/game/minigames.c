@@ -1255,7 +1255,6 @@ static inline void puzzle_rotation_fallback_up(struct PuzzlePlayerState* player)
     }
 }
 
-void minigame_event(void);
 float puzzle_fighter_get_super_bar_level(unsigned int player);
 
 static inline void pz_pick_random_character(PlyrInfo* plyr) {
@@ -8668,7 +8667,7 @@ float puzzle_fighter_get_super_bar_level(unsigned int player) {
     return level;
 }
 
-void minigame_event(void) {
+void minigame_event(int* event) {
 }
 
 void minigame_get_bgnd_y_value(int* player1_y, int* player2_y) {

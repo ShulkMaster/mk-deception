@@ -16,8 +16,8 @@
 #include "runtime/utils.h"
 #include "game/ejb.h"
 #include "game/bgnd_jmt.h"
-
-void ani_to_frame_x(float frame);
+#include "game/ai.h"
+#include "game/reactions.h"
 
 struct NbNpcState {
     MkHdr hdr;
@@ -59,32 +59,9 @@ struct NbFighterHurtView {
 };
 
 static float p_npc_on_pendulum_rope(void);
-void bgnd_set_active_sobj_in_obj(int model_index, int object_id);
-void bgnd_create_named_npc_in_slot(
-    int npc_id, const char* model_name, int model_id, int flags);
-void bgnd_add_brains_to_npc(int npc_id, MkProcEntryFn brains);
-struct NbNpcState* bgnd_fetch_npc(int npc_id);
-void bgnd_attach_rope_to_bgnd_obj(
-    int rope_model_index, int target_model_index, int object_id);
-void bgnd_rope_adjust_length(
-    int model_index, int preserve_shape, float length);
-void bgnd_npc_add_collision_shape(
-    int npc_id, int shape_id, int shape_type, float radius, float height,
-    float offset_y, float offset_z);
-void xfer_player_proc_to_script_manual_messaging(
-    PlyrPdata* fighter, MkObj* object, int message);
-MkProc* get_player_proc(MkObj* object);
-int is_my_chest_to_screen(void);
-int spad_set_vector(int index, int source);
-float spad_get_pos(int index, int component);
-int spad_sub_vectors(int lhs, int rhs, int out);
-int spad_norm_vector(int index);
-int reaction_fetch_current_power_level(int player_index);
-int reaction_fetch_current_flags(int player_index);
 void bgnd_launch_fx_at_bid_of_mkobj(
     const char* effect_name, MkObj* object, int bone);
-
-float r_chest2_stumble(void);
+struct NbNpcState* bgnd_fetch_npc(int npc_id);
 
 void bgnd_jtb_debug_info(float arg0, float arg1, float arg2) {
 }

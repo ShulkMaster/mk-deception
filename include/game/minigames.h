@@ -9,6 +9,7 @@ typedef struct PuzzleFighterEvent {
 } PuzzleFighterEvent;
 
 void pz_fighter_event(PuzzleFighterEvent* event);
+void minigame_event(int* event);
 float p_puzzle_switch_4(void);
 float p_puzzle_switch_3(void);
 float p_puzzle_switch_1(void);

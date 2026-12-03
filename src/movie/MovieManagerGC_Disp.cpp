@@ -203,10 +203,10 @@ static void drawQuad(UsrCamObj* cam) {
     Mtx tmp;
     float tex_zero = 0.0f;
     float tex_one = 1.0f;
-    short halfW = screen_width / 2;
-    short halfH = screen_height / 2;
-    short negW = -halfW;
-    short negH = -halfH;
+    const short halfW = screen_width / 2;
+    const short halfH = screen_height / 2;
+    const short negW = -halfW;
+    const short negH = -halfH;
 
     PSMTXTrans(model, 0.0f, 0.0f, 0.0f);
     PSMTXConcat(cam->view, model, tmp);
