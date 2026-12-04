@@ -1,7 +1,7 @@
 #include "cri/sj.h"
 #include "dolphin/arq.h"
 #include "dolphin/ax.h"
-#include "dolphin/cache.h"
+#include "dolphin/os/OSCache.h"
 #include "runtime/cstring.h"
 
 #define AXRNA_MAX_HANDLES 16

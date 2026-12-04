@@ -1,5 +1,5 @@
 #include "dolphin/os.h"
-#include "dolphin/os_alloc.h"
+#include "dolphin/os/OSAlloc.h"
 #include "dolphin/types.h"
 
 #define NULL ((void*)0)
@@ -200,7 +200,7 @@ OSHeapHandle OSCreateHeap(void* start, void* end) {
         return -1;               \
     }
 
-int OSCheckHeap(OSHeapHandle heap) {
+long OSCheckHeap(OSHeapHandle heap) {
     struct HeapDesc* hd;
     struct Cell* cell;
     s32 total = 0;

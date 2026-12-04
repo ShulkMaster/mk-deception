@@ -184,7 +184,7 @@ unsigned char AIGetStreamVolRight(void)
     return GET_REG_FIELD(AI_REGS[1], 8, 8);
 }
 
-void AIInit(void* callback_stack)
+void AIInit(u8* callback_stack)
 {
     if (__AI_init_flag != 1) {
         OSRegisterVersion(__AIVersion);

@@ -1,7 +1,7 @@
 #include "mw/mwMem_MultiThread.h"
 
 #include "platform/os_types.h"
-#include "dolphin/mutex.h"
+#include "dolphin/os/OSMutex.h"
 
 OSMutex MemGC_SysMutex;
 int gap_08_80510EA4_sbss;

@@ -1,6 +1,6 @@
-#include "dolphin/circle_buffer.h"
-#include "dolphin/debugger_driver.h"
-#include "dolphin/trk.h"
+#include "TRK_MINNOW_DOLPHIN/MetroTRK/Portable/circle_buffer.h"
+#include "OdemuExi2/odemuexi/DebuggerDriver.h"
+#include "PowerPC_EABI_Support/MetroTRK/trk.h"
 
 #define GDEV_BUFFER_SIZE 0x500
 #define GDEV_ERR_NOT_INITIALIZED -0x2711

@@ -1,6 +1,6 @@
-#include "dolphin/cache.h"
+#include "dolphin/os/OSCache.h"
 #include "dolphin/os.h"
-#include "dolphin/os_alloc.h"
+#include "dolphin/os/OSArena.h"
 #include "dolphin/types.h"
 #include "dolphin/vm.h"
 #include "runtime/asm_sequences.inc"

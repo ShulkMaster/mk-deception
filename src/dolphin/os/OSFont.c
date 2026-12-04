@@ -1,4 +1,4 @@
-#include "dolphin/cache.h"
+#include "dolphin/os/OSCache.h"
 #include "dolphin/types.h"
 #include "dolphin/gx.h"
 #include "dolphin/os.h"
@@ -549,7 +549,7 @@ int OSInitFont(OSFontHeader* fontData) {
     return 1;
 }
 
-char* OSGetFontTexture(const char* string, void** image, int* x, int* y, int* width) {
+char* OSGetFontTexture(const char* string, void** image, s32* x, s32* y, s32* width) {
     OSFontHeader* font;
     u16 encode;
     int fontCode;
@@ -574,7 +574,7 @@ char* OSGetFontTexture(const char* string, void** image, int* x, int* y, int* wi
     return (char*)string;
 }
 
-char* OSGetFontWidth(const char* string, int* width) {
+char* OSGetFontWidth(const char* string, s32* width) {
     OSFontHeader* font;
     u16 encode;
     int fontCode;

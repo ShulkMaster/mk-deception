@@ -1,8 +1,8 @@
 #include "movie/MovieManagerGC_Disp.h"
 
 #include "dolphin/gx.h"
-#include "dolphin/gx_vert.h"
-#include "dolphin/cache.h"
+#include "dolphin/gx/GXVert.h"
+#include "dolphin/os/OSCache.h"
 #include "dolphin/mtx.h"
 #include "dolphin/os.h"
 #include "dolphin/vi.h"

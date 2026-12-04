@@ -1,5 +1,5 @@
-#ifndef DOLPHIN_DEBUGGER_DRIVER_H
-#define DOLPHIN_DEBUGGER_DRIVER_H
+#ifndef ODEMUEXI_DEBUGGER_DRIVER_H
+#define ODEMUEXI_DEBUGGER_DRIVER_H
 
 #include "dolphin/exi.h"
 #include "dolphin/types.h"

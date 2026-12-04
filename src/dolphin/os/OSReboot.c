@@ -1,5 +1,5 @@
 #include "dolphin/os.h"
-#include "dolphin/os_alloc.h"
+#include "dolphin/os/OSArena.h"
 
 static void* SaveStart;
 static void* SaveEnd;

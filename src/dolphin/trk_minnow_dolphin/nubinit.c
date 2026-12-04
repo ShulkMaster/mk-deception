@@ -1,4 +1,4 @@
-#include "dolphin/trk.h"
+#include "PowerPC_EABI_Support/MetroTRK/trk.h"
 
 union EndianTest {
     u8 bytes[4];

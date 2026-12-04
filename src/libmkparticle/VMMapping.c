@@ -1,5 +1,5 @@
 #include "dolphin/base/PPCArch.h"
-#include "dolphin/os_alloc.h"
+#include "dolphin/os/OSArena.h"
 #include "dolphin/types.h"
 #include "dolphin/vm.h"
 #include "runtime/cstdio.h"

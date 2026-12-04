@@ -1,5 +1,5 @@
-#ifndef DOLPHIN_CIRCLE_BUFFER_H
-#define DOLPHIN_CIRCLE_BUFFER_H
+#ifndef _TRK_CIRCLE_BUFFER_H
+#define _TRK_CIRCLE_BUFFER_H
 
 #include "dolphin/types.h"
 

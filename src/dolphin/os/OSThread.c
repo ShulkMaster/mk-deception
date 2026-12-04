@@ -2,7 +2,6 @@
 #include "dolphin/os.h"
 #include "dolphin/types.h"
 
-typedef s32 OSPriority;
 
 #define TRUE 1
 #define FALSE 0
@@ -196,7 +195,7 @@ static inline BOOL __OSIsThreadActive(OSThread* thread) {
     return FALSE;
 }
 
-int OSDisableScheduler(void) {
+s32 OSDisableScheduler(void) {
     BOOL enabled;
     int count;
 
@@ -207,7 +206,7 @@ int OSDisableScheduler(void) {
     return count;
 }
 
-int OSEnableScheduler(void) {
+s32 OSEnableScheduler(void) {
     BOOL enabled;
     int count;
 
@@ -555,7 +554,7 @@ int OSJoinThread(OSThread* thread, void** val) {
     return 0;
 }
 
-int OSResumeThread(OSThread* thread) {
+s32 OSResumeThread(OSThread* thread) {
     BOOL enabled = OSDisableInterrupts();
     int suspendCount;
 
@@ -586,7 +585,7 @@ int OSResumeThread(OSThread* thread) {
     return suspendCount;
 }
 
-int OSSuspendThread(OSThread* thread) {
+s32 OSSuspendThread(OSThread* thread) {
     BOOL enabled = OSDisableInterrupts();
     int suspendCount;
 

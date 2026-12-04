@@ -1,7 +1,7 @@
-#include "dolphin/targimpl.h"
+#include "TRK_MINNOW_DOLPHIN/ppc/Generic/targimpl.h"
 #include "runtime/cstring.h"
 #include "runtime/asm_sequences.inc"
-#include "dolphin/dolphin_trk_glue.h"
+#include "TRK_MINNOW_DOLPHIN/Os/dolphin/dolphin_trk_glue.h"
 
 #define INSTR_NOP 0x60000000
 #define INSTR_BLR 0x4E800020
@@ -186,7 +186,7 @@ DSError TRKTargetReadInstruction(u32* instruction, u32 address)
 }
 
 DSError TRKTargetAccessDefault(u32 first_register, u32 last_register,
-                               MessageBuffer* message, u32* registers_length,
+                               TRKBuffer* message, u32* registers_length,
                                BOOL read)
 {
     DSError error;
@@ -221,7 +221,7 @@ DSError TRKTargetAccessDefault(u32 first_register, u32 last_register,
 }
 
 DSError TRKTargetAccessFP(u32 first_register, u32 last_register,
-                          MessageBuffer* message, u32* registers_length,
+                          TRKBuffer* message, u32* registers_length,
                           BOOL read)
 {
     u64 value;
@@ -262,7 +262,7 @@ DSError TRKTargetAccessFP(u32 first_register, u32 last_register,
 }
 
 DSError TRKTargetAccessExtended1(u32 first_register, u32 last_register,
-                                 MessageBuffer* message, u32* registers_length,
+                                 TRKBuffer* message, u32* registers_length,
                                  BOOL read)
 {
     TRKExceptionStatus saved_status;
@@ -310,7 +310,7 @@ DSError TRKTargetAccessExtended1(u32 first_register, u32 last_register,
 }
 
 DSError TRKTargetAccessExtended2(u32 first_register, u32 last_register,
-                                 MessageBuffer* message, u32* registers_length,
+                                 TRKBuffer* message, u32* registers_length,
                                  BOOL read)
 {
     TRKExceptionStatus saved_status;
@@ -407,7 +407,7 @@ DSError TRKTargetInterrupt(TRKEvent* event)
     return error;
 }
 
-void TRKTargetAddStopInfo(MessageBuffer* message)
+void TRKTargetAddStopInfo(TRKBuffer* message)
 {
     struct TRKStopInfoPacket packet;
     u32 instruction;
@@ -422,7 +422,7 @@ void TRKTargetAddStopInfo(MessageBuffer* message)
     TRKAppendBuffer_ui8(message, (u8*)&packet, sizeof(packet));
 }
 
-void TRKTargetAddExceptionInfo(MessageBuffer* message)
+void TRKTargetAddExceptionInfo(TRKBuffer* message)
 {
     struct TRKStopInfoPacket packet;
     u32 instruction;

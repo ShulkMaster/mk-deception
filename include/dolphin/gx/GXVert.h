@@ -1,8 +1,8 @@
-#ifndef DOLPHIN_GX_VERT_H
-#define DOLPHIN_GX_VERT_H
+#ifndef _DOLPHIN_GXVERT
+#define _DOLPHIN_GXVERT
 
-#include "dolphin/gx_fifo.h"
 #include "dolphin/types.h"
+#include "dolphin/gx/GXFifo.h"
 
 #ifdef __cplusplus
 extern "C" {

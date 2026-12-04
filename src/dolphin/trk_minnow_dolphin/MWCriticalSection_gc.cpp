@@ -1,4 +1,4 @@
-#include "dolphin/circle_buffer.h"
+#include "TRK_MINNOW_DOLPHIN/MetroTRK/Portable/circle_buffer.h"
 #include "dolphin/os.h"
 
 void MWInitializeCriticalSection(u32* section)

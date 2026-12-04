@@ -1,5 +1,5 @@
-#ifndef DOLPHIN_DOLPHIN_TRK_GLUE_H
-#define DOLPHIN_DOLPHIN_TRK_GLUE_H
+#ifndef OS_DOLPHIN_DOLPHIN_TRK_GLUE_H
+#define OS_DOLPHIN_DOLPHIN_TRK_GLUE_H
 
 #include "dolphin/types.h"
 

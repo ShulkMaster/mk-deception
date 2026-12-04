@@ -179,7 +179,7 @@ void MIXInitChannel(AXVPB* voice, u32 mode, int input, int aux_a,
                     int aux_b, int pan, int surround_pan, int fader);
 void MIXSetPan(AXVPB* voice, int pan);
 void MIXSetSPan(AXVPB* voice, int pan);
-void MIXSetInput(AXVPB* voice, s32 input);
+void MIXSetInput(AXVPB* p, s32 dB);
 void MIXSetFader(AXVPB* voice, int volume);
 void MIXReleaseChannel(AXVPB* voice);
 

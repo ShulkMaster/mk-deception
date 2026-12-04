@@ -10,7 +10,7 @@ extern "C" {
 typedef void (*AIDCallback)(void);
 typedef void (*AISCallback)(u32 sample_count);
 
-void AIInit(void* callback_stack);
+void AIInit(u8* stack);
 AIDCallback AIRegisterDMACallback(AIDCallback callback);
 void AIInitDMA(u32 start_address, u32 length);
 void AIStartDMA(void);

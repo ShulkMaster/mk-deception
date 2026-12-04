@@ -1,6 +1,6 @@
-#include "dolphin/trk.h"
-#include "dolphin/dolphin_trk_glue.h"
-#include "dolphin/targimpl.h"
+#include "PowerPC_EABI_Support/MetroTRK/trk.h"
+#include "TRK_MINNOW_DOLPHIN/Os/dolphin/dolphin_trk_glue.h"
+#include "TRK_MINNOW_DOLPHIN/ppc/Generic/targimpl.h"
 
 
 DSError TRKTargetContinue(void)

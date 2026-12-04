@@ -1,4 +1,4 @@
-#include "dolphin/amc_exi2.h"
+#include "amcstubs/AmcExi2Stubs.h"
 
 void EXI2_Init(volatile unsigned char** inputPendingPtrRef,
                EXICallback monitorCallback)

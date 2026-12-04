@@ -85,7 +85,7 @@ typedef struct OSMessageQueue {
 RETAIL_LAYOUT_CHECK(OSMessageQueueSizeCheck, sizeof(OSMessageQueue) == 0x20);
 typedef signed short __OSInterrupt;
 typedef void (*__OSInterruptHandler)(__OSInterrupt, OSContext*);
-typedef void (*OSExceptionHandler)(__OSException, OSContext*);
+typedef void (*__OSExceptionHandler)(__OSException exception, OSContext* context);
 typedef void (*OSErrorHandler)(OSError error, OSContext* context, ...);
 typedef int (*OSResetFunction)(int final);
 struct OSResetFunctionInfo {
@@ -137,6 +137,9 @@ void __OSModuleInit(void);
 void __OSInterruptInit(void);
 void __OSContextInit(void);
 void __OSCacheInit(void);
+void DCEnable(void);
+void ICEnable(void);
+void L2GlobalInvalidate(void);
 void __OSPSInit(void);
 void __OSFPRInit(void);
 void __RAS_OSDisableInterrupts_begin(void);
@@ -159,9 +162,9 @@ int OSEnableInterrupts(void);
 int OSRestoreInterrupts(int enabled);
 unsigned short OSGetFontEncode(void);
 int OSInitFont(OSFontHeader* font_data);
-char* OSGetFontWidth(const char* string, int* width);
-char* OSGetFontTexture(const char* string, void** image, int* x, int* y,
-                       int* width);
+char* OSGetFontWidth(const char* string, s32* width);
+char* OSGetFontTexture(const char* string, void** image, s32* x, s32* y,
+                       s32* width);
 OSTime OSGetTime(void);
 OSTick OSGetTick(void);
 OSTime __OSGetSystemTime(void);
@@ -188,38 +191,33 @@ void OSInitMessageQueue(OSMessageQueue* queue, OSMessage* messages, s32 count);
 int OSSendMessage(OSMessageQueue* queue, OSMessage message, s32 flags);
 int OSReceiveMessage(OSMessageQueue* queue, OSMessage* message, s32 flags);
 int OSJamMessage(OSMessageQueue* queue, OSMessage message, s32 flags);
+typedef s32 OSPriority;
+
 OSThread* OSGetCurrentThread(void);
-int OSSuspendThread(OSThread* thread);
-int OSResumeThread(OSThread* thread);
-int OSDisableScheduler(void);
-int OSEnableScheduler(void);
+s32 OSSuspendThread(OSThread* thread);
+s32 OSResumeThread(OSThread* thread);
+s32 OSDisableScheduler(void);
+s32 OSEnableScheduler(void);
 void __OSReschedule(void);
 void OSYieldThread(void);
 int OSCreateThread(OSThread* thread, void* (*entry)(void*), void* parameter,
                    void* stack, u32 stack_size,
-                   s32 priority, unsigned short attributes);
+                   OSPriority priority, unsigned short attributes);
 void OSExitThread(void* value);
 void OSCancelThread(OSThread* thread);
 int OSJoinThread(OSThread* thread, void** value);
-int OSSetThreadPriority(OSThread* thread, s32 priority);
-s32 OSGetThreadPriority(OSThread* thread);
+int OSSetThreadPriority(OSThread* thread, OSPriority priority);
+OSPriority OSGetThreadPriority(OSThread* thread);
 void OSClearStack(unsigned char value);
-void __OSPromoteThread(OSThread* thread, s32 priority);
-s32 __OSGetEffectivePriority(OSThread* thread);
-void OSInitMutex(OSMutex* mutex);
-void OSLockMutex(OSMutex* mutex);
-void OSUnlockMutex(OSMutex* mutex);
+void __OSPromoteThread(OSThread* thread, OSPriority priority);
+OSPriority __OSGetEffectivePriority(OSThread* thread);
 void __OSUnlockAllMutex(OSThread* thread);
-int OSTryLockMutex(OSMutex* mutex);
-void OSInitCond(OSCond* condition);
-void OSWaitCond(OSCond* condition, OSMutex* mutex);
-void OSSignalCond(OSCond* condition);
 __OSInterruptHandler __OSSetInterruptHandler(__OSInterrupt interrupt,
                                              __OSInterruptHandler handler);
 __OSInterruptHandler __OSGetInterruptHandler(__OSInterrupt interrupt);
-OSExceptionHandler __OSGetExceptionHandler(__OSException exception);
-OSExceptionHandler __OSSetExceptionHandler(__OSException exception,
-                                           OSExceptionHandler handler);
+__OSExceptionHandler __OSGetExceptionHandler(__OSException exception);
+__OSExceptionHandler __OSSetExceptionHandler(__OSException exception,
+                                             __OSExceptionHandler handler);
 OSInterruptMask __OSMaskInterrupts(OSInterruptMask mask);
 OSInterruptMask __OSUnmaskInterrupts(OSInterruptMask mask);
 OSErrorHandler OSSetErrorHandler(OSError error, OSErrorHandler handler);
@@ -227,9 +225,9 @@ void __OSUnhandledException(__OSException exception, OSContext* context,
                             u32 cause, u32 address);
 extern OSErrorHandler __OSErrorTable[17];
 extern unsigned short __OSDeviceCode : 0x800030E6;
-unsigned int OSGetResetCode(void);
-unsigned int OSGetProgressiveMode(void);
-void OSSetProgressiveMode(unsigned int mode);
+u32 OSGetResetCode(void);
+u32 OSGetProgressiveMode(void);
+void OSSetProgressiveMode(u32 on);
 unsigned char OSGetLanguage(void);
 unsigned short OSGetWirelessID(s32 channel);
 void OSSetWirelessID(s32 channel, unsigned short id);
@@ -263,5 +261,10 @@ extern OSExecParams __OSRebootParams;
 #ifdef __cplusplus
 }
 #endif
+
+#include "dolphin/os/OSAlloc.h"
+#include "dolphin/os/OSArena.h"
+#include "dolphin/os/OSCache.h"
+#include "dolphin/os/OSMutex.h"
 
 #endif

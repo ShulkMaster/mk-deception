@@ -1,10 +1,10 @@
-#include "dolphin/trk.h"
-#include "dolphin/targimpl.h"
+#include "PowerPC_EABI_Support/MetroTRK/trk.h"
+#include "TRK_MINNOW_DOLPHIN/ppc/Generic/targimpl.h"
 
 
 void TRKNubMainLoop(void)
 {
-    MessageBuffer* message;
+    TRKBuffer* message;
     TRKEvent event;
     int shutdown_requested;
     int new_input;

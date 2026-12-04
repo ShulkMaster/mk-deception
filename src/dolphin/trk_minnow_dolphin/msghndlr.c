@@ -1,5 +1,5 @@
-#include "dolphin/msghndlr.h"
-#include "dolphin/targimpl.h"
+#include "TRK_MINNOW_DOLPHIN/MetroTRK/Portable/msghndlr.h"
+#include "TRK_MINNOW_DOLPHIN/ppc/Generic/targimpl.h"
 #include "runtime/cstring.h"
 
 struct TRKReplyPacket {
@@ -40,7 +40,7 @@ void SetTRKConnected(u32 connected)
     IsTRKConnected = connected;
 }
 
-DSError TRKSendACK(MessageBuffer* message)
+DSError TRKSendACK(TRKBuffer* message)
 {
     DSError error;
 
@@ -50,7 +50,7 @@ DSError TRKSendACK(MessageBuffer* message)
     return error;
 }
 
-DSError TRKStandardACK(MessageBuffer* message, MessageCommandID command,
+DSError TRKStandardACK(TRKBuffer* message, MessageCommandID command,
                        int reply_error)
 {
     struct TRKReplyPacket reply;
@@ -63,13 +63,13 @@ DSError TRKStandardACK(MessageBuffer* message, MessageCommandID command,
     return 0;
 }
 
-DSError TRKDoConnect(MessageBuffer* message)
+DSError TRKDoConnect(TRKBuffer* message)
 {
     IsTRKConnected = 1;
     return TRKStandardACK(message, 0x80, 0);
 }
 
-DSError TRKDoDisconnect(MessageBuffer* message)
+DSError TRKDoDisconnect(TRKBuffer* message)
 {
     TRKEvent event;
 
@@ -80,31 +80,31 @@ DSError TRKDoDisconnect(MessageBuffer* message)
     return 0;
 }
 
-DSError TRKDoReset(MessageBuffer* message)
+DSError TRKDoReset(TRKBuffer* message)
 {
     TRKStandardACK(message, 0x80, 0);
     __TRK_reset();
     return 0;
 }
 
-DSError TRKDoOverride(MessageBuffer* message)
+DSError TRKDoOverride(TRKBuffer* message)
 {
     TRKStandardACK(message, 0x80, 0);
     __TRK_copy_vectors();
     return 0;
 }
 
-DSError TRKDoVersions(MessageBuffer* message)
+DSError TRKDoVersions(TRKBuffer* message)
 {
     return 0;
 }
 
-DSError TRKDoSupportMask(MessageBuffer* message)
+DSError TRKDoSupportMask(TRKBuffer* message)
 {
     return 0;
 }
 
-DSError TRKDoReadMemory(MessageBuffer* message)
+DSError TRKDoReadMemory(TRKBuffer* message)
 {
     u8 buffer[0x820] __attribute__((aligned(32)));
     u32 transfer_length;
@@ -178,7 +178,7 @@ DSError TRKDoReadMemory(MessageBuffer* message)
     return TRKSendACK(message);
 }
 
-DSError TRKDoWriteMemory(MessageBuffer* message)
+DSError TRKDoWriteMemory(TRKBuffer* message)
 {
     u8 buffer[0x820] __attribute__((aligned(32)));
     u32 transfer_length;
@@ -249,7 +249,7 @@ DSError TRKDoWriteMemory(MessageBuffer* message)
     return TRKSendACK(message);
 }
 
-DSError TRKDoReadRegisters(MessageBuffer* message)
+DSError TRKDoReadRegisters(TRKBuffer* message)
 {
     DSError error;
     u8 options;
@@ -328,7 +328,7 @@ DSError TRKDoReadRegisters(MessageBuffer* message)
     }
 }
 
-DSError TRKDoWriteRegisters(MessageBuffer* message)
+DSError TRKDoWriteRegisters(TRKBuffer* message)
 {
     DSError error;
     int reply_error;
@@ -420,7 +420,7 @@ void TRKDoFlushCache(void)
     MWTRACE(1, "DoFlushCache unimplemented!!!\n");
 }
 
-DSError TRKDoContinue(MessageBuffer* message)
+DSError TRKDoContinue(TRKBuffer* message)
 {
     MWTRACE(1, "DoContinue\n");
     if (!TRKTargetStopped()) {
@@ -431,7 +431,7 @@ DSError TRKDoContinue(MessageBuffer* message)
     return TRKTargetContinue();
 }
 
-DSError TRKDoStep(MessageBuffer* message)
+DSError TRKDoStep(TRKBuffer* message)
 {
     DSError result;
     u8 mode;
@@ -482,7 +482,7 @@ DSError TRKDoStep(MessageBuffer* message)
     return result;
 }
 
-DSError TRKDoStop(MessageBuffer* message)
+DSError TRKDoStop(TRKBuffer* message)
 {
     int reply_error;
 
@@ -508,7 +508,7 @@ DSError TRKDoStop(MessageBuffer* message)
     return 0;
 }
 
-DSError TRKDoSetOption(MessageBuffer* message)
+DSError TRKDoSetOption(TRKBuffer* message)
 {
     u8 enable = message->data[0x0C];
 

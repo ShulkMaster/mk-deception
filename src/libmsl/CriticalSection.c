@@ -1,6 +1,6 @@
 #include "msl/CriticalSection.h"
 #include "dolphin/os.h"
-#include "dolphin/mutex.h"
+#include "dolphin/os/OSMutex.h"
 #include "msl/mslsupport.h"
 
 int s_CriticalSectionDebug_SystemMutexInitialized;

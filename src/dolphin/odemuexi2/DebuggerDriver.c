@@ -1,4 +1,4 @@
-#include "dolphin/debugger_driver.h"
+#include "OdemuExi2/odemuexi/DebuggerDriver.h"
 #include "dolphin/os.h"
 
 #ifdef __MWERKS__

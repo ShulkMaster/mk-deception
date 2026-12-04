@@ -1,7 +1,4 @@
-/* BUILD: Retail emits in source order (no -inline deferred) and sizes the open-mode enum to a
- * byte (-enum min, as mainloop.o). */
-
-#include "dolphin/trk.h"
+#include "PowerPC_EABI_Support/MetroTRK/trk.h"
 #include "runtime/cfile.h"
 
 extern u8 TRKAccessFile(u8 command, file_handle handle, size_t* count, u8* buffer);

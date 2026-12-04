@@ -1,5 +1,5 @@
-#ifndef DOLPHIN_TRK_H
-#define DOLPHIN_TRK_H
+#ifndef __METROTRK_TRK_H__
+#define __METROTRK_TRK_H__
 
 #include "dolphin/types.h"
 
@@ -16,13 +16,15 @@ typedef enum TRKFileCommand {
     TRK_MSG_POSITION_FILE = 0xD4
 } TRKFileCommand;
 
-typedef struct MessageBuffer {
+#define TRKMSGBUF_SIZE (0x800 + 0x80)
+
+typedef struct TRKBuffer {
     u32 mutex;
-    BOOL is_in_use;
+    BOOL isInUse;
     u32 length;
     u32 position;
-    u8 data[0x880];
-} MessageBuffer;
+    u8 data[TRKMSGBUF_SIZE];
+} TRKBuffer;
 
 typedef struct TRKEvent {
     int event_type;
@@ -160,7 +162,7 @@ typedef struct TRKExceptionStatus {
     u8 exception_detected;
 } TRKExceptionStatus;
 
-RETAIL_LAYOUT_CHECK(MessageBufferSizeCheck, sizeof(MessageBuffer) == 0x890);
+RETAIL_LAYOUT_CHECK(TRKBufferSizeCheck, sizeof(TRKBuffer) == 0x890);
 RETAIL_LAYOUT_CHECK(TRKEventSizeCheck, sizeof(TRKEvent) == 0xC);
 RETAIL_LAYOUT_CHECK(TRKCPUStateSizeCheck, sizeof(TRKCPUState) == 0x430);
 RETAIL_LAYOUT_CHECK(TRKExceptionStatusSizeCheck, sizeof(TRKExceptionStatus) == 0x10);
@@ -183,25 +185,25 @@ DSError TRKPostEvent(TRKEvent* event);
 void TRKConstructEvent(TRKEvent* event, int event_type);
 void TRKDestructEvent(TRKEvent* event);
 
-DSError TRKGetFreeBuffer(MessageBufferID* buffer_id, MessageBuffer** buffer);
-MessageBuffer* TRKGetBuffer(MessageBufferID buffer_id);
+DSError TRKGetFreeBuffer(MessageBufferID* buffer_id, TRKBuffer** buffer);
+TRKBuffer* TRKGetBuffer(MessageBufferID buffer_id);
 void TRKReleaseBuffer(MessageBufferID buffer_id);
 void* TRK_memcpy(void* destination, const void* source, u32 size);
 void* TRK_memset(void* destination, int value, u32 size);
 void TRK_flush_cache(u32 address, u32 size);
 DSError TRKInitializeMessageBuffers(void);
-void TRKResetBuffer(MessageBuffer* buffer, BOOL keep_data);
-DSError TRKSetBufferPosition(MessageBuffer* buffer, u32 position);
-DSError TRKAppendBuffer(MessageBuffer* buffer, const void* data, u32 length);
-DSError TRKReadBuffer(MessageBuffer* buffer, void* data, u32 length);
-DSError TRKAppendBuffer_ui8(MessageBuffer* buffer, const u8* data, int count);
-DSError TRKAppendBuffer_ui32(MessageBuffer* buffer, const u32* data, int count);
-DSError TRKAppendBuffer1_ui64(MessageBuffer* buffer, u64 value);
-DSError TRKReadBuffer_ui8(MessageBuffer* buffer, u8* data, int count);
-DSError TRKReadBuffer_ui32(MessageBuffer* buffer, u32* data, int count);
-DSError TRKReadBuffer1_ui64(MessageBuffer* buffer, u64* value);
-DSError TRKMessageSend(MessageBuffer* message);
-DSError TRKRequestSend(MessageBuffer* request, MessageBufferID* reply_id,
+void TRKResetBuffer(TRKBuffer* buffer, BOOL keep_data);
+DSError TRKSetBufferPosition(TRKBuffer* buffer, u32 position);
+DSError TRKAppendBuffer(TRKBuffer* buffer, const void* data, u32 length);
+DSError TRKReadBuffer(TRKBuffer* buffer, void* data, u32 length);
+DSError TRKAppendBuffer_ui8(TRKBuffer* buffer, const u8* data, int count);
+DSError TRKAppendBuffer_ui32(TRKBuffer* buffer, const u32* data, int count);
+DSError TRKAppendBuffer1_ui64(TRKBuffer* buffer, u64 value);
+DSError TRKReadBuffer_ui8(TRKBuffer* buffer, u8* data, int count);
+DSError TRKReadBuffer_ui32(TRKBuffer* buffer, u32* data, int count);
+DSError TRKReadBuffer1_ui64(TRKBuffer* buffer, u64* value);
+DSError TRKMessageSend(TRKBuffer* message);
+DSError TRKRequestSend(TRKBuffer* request, MessageBufferID* reply_id,
                        int retries, int timeout, BOOL blocking);
 MessageBufferID TRKTestForPacket(void);
 DSError TRKSuppAccessFile(u32 file_handle, u8* data, u32* count,
@@ -219,7 +221,7 @@ void TRKProcessInput(int buffer_id);
 void OutputData(const u8* data, s32 length);
 
 DSError TRKInitializeDispatcher(void);
-DSError TRKDispatchMessage(MessageBuffer* message);
+DSError TRKDispatchMessage(TRKBuffer* message);
 
 DSError TRKInitializeSerialHandler(void);
 DSError TRKTerminateSerialHandler(void);

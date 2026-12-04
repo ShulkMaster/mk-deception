@@ -1,4 +1,4 @@
-#include "dolphin/cache.h"
+#include "dolphin/os/OSCache.h"
 #include "dolphin/base/PPCArch.h"
 #include "dolphin/os.h"
 #include "runtime/asm_sequences.inc"

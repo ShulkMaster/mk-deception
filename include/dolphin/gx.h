@@ -3,7 +3,7 @@
 
 #include "dolphin/types.h"
 #include "dolphin/mtx.h"
-#include "dolphin/gx_fifo.h"
+#include "dolphin/gx/GXFifo.h"
 
 typedef struct GXColor {
     unsigned char r;
@@ -213,6 +213,10 @@ void GXSetCurrentMtx(u32 id);
 void GXBegin(int primitive, int format, unsigned short vertex_count);
 GXFifoObj* GXInit(void* fifo_base, u32 fifo_size);
 void GXDrawDone(void);
+typedef void (*GXDrawSyncCallback)(u16 token);
+typedef void (*GXDrawDoneCallback)(void);
+GXDrawDoneCallback GXSetDrawDoneCallback(GXDrawDoneCallback cb);
+void GXSetDrawDone(void);
 void GXSetScissor(u32 left, u32 top,
                   u32 width, u32 height);
 void GXSetDispCopySrc(unsigned short left, unsigned short top,

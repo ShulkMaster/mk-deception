@@ -1,6 +1,6 @@
-#include "dolphin/trk.h"
+#include "PowerPC_EABI_Support/MetroTRK/trk.h"
 #include "runtime/asm_sequences.inc"
-#include "dolphin/targimpl.h"
+#include "TRK_MINNOW_DOLPHIN/ppc/Generic/targimpl.h"
 
 
 asm void TRKSaveExtended1Block(void)

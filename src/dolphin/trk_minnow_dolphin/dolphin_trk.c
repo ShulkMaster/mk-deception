@@ -1,10 +1,10 @@
 #include "dolphin/ar.h"
 #include "dolphin/os.h"
-#include "dolphin/trk.h"
-#include "dolphin/main_TRK.h"
-#include "dolphin/dolphin_trk_glue.h"
+#include "PowerPC_EABI_Support/MetroTRK/trk.h"
+#include "TRK_MINNOW_DOLPHIN/MetroTRK/Portable/main_TRK.h"
+#include "TRK_MINNOW_DOLPHIN/Os/dolphin/dolphin_trk_glue.h"
 #include "runtime/asm_sequences.inc"
-#include "dolphin/targimpl.h"
+#include "TRK_MINNOW_DOLPHIN/ppc/Generic/targimpl.h"
 
 extern void TRKSaveExtended1Block(void);
 extern char _db_stack_addr[];

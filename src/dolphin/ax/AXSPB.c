@@ -1,5 +1,5 @@
-#include "dolphin/ax_internal.h"
-#include "dolphin/cache.h"
+#include "dolphin/ax/__ax.h"
+#include "dolphin/os/OSCache.h"
 
 static AXSPB __AXStudio __attribute__((aligned(32)));
 static s32 __AXSpbAL;

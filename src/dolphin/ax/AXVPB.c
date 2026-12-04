@@ -1,6 +1,6 @@
 #include "dolphin/ax.h"
-#include "dolphin/ax_internal.h"
-#include "dolphin/cache.h"
+#include "dolphin/ax/__ax.h"
+#include "dolphin/os/OSCache.h"
 #include "dolphin/os.h"
 
 #define ATTRIBUTE_ALIGN(n) __attribute__((aligned(n)))

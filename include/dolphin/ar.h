@@ -4,7 +4,7 @@
 #include "dolphin/types.h"
 
 typedef void (*ARQCallback)(uptr request_address);
-typedef void (*ARDMACallback)(void);
+typedef void (*ARCallback)(void);
 typedef struct ARQRequest {
     struct ARQRequest* next;
     u32 owner;
@@ -27,7 +27,7 @@ u32 ARGetBaseAddress(void);
 u32 ARAlloc(u32 length);
 u32 ARFree(u32* length);
 BOOL ARCheckInit(void);
-ARDMACallback ARRegisterDMACallback(ARDMACallback callback);
+ARCallback ARRegisterDMACallback(ARCallback callback);
 u32 ARGetDMAStatus(void);
 void ARStartDMA(u32 type, u32 main_memory,
                 u32 aram, u32 length);

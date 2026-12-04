@@ -254,10 +254,6 @@ asm_sequence_inputs = [
         "TRK_MINNOW_DOLPHIN.a/MetroTRK/Processor/ppc/Export/targsupp.s",
         "TRK_MINNOW_DOLPHIN.a/MetroTRK/Processor/ppc/Generic/__exception.s",
         "os.a/__start.s",
-        "mtx.a/mtx.s",
-        "mtx.a/mtxvec.s",
-        "mtx.a/quat.s",
-        "mtx.a/vec.s",
         "os.a/OS.s",
         "os.a/OSContext.s",
         "os.a/OSMemory.s",
@@ -3010,20 +3006,11 @@ config.libs = [
     DolphinLib(
         "mtx",
         [
-            Object(
-                Matching,
-                "mtx.a/mtxvec.o",
-                source="dolphin/mtx/mtxvec.c",
-            ),
-            Object(Matching, "mtx.a/quat.o", source="dolphin/mtx/quat.c"),
-            Object(Matching, "mtx.a/mtx44.o", source="dolphin/mtx/mtx44.c"),
-            Object(Matching, "mtx.a/vec.o", source="dolphin/mtx/vec.c"),
-            Object(
-                Matching,
-                "mtx.a/mtx.o",
-                source="dolphin/mtx/mtx.c",
-                extra_cflags=["-fp_contract off"],
-            ),
+            SdkObject(Matching, "mtx.a/mtxvec.o", "dolphin/mtx/mtxvec.c"),
+            SdkObject(Matching, "mtx.a/quat.o", "dolphin/mtx/quat.c"),
+            SdkObject(Matching, "mtx.a/mtx44.o", "dolphin/mtx/mtx44.c"),
+            SdkObject(Matching, "mtx.a/vec.o", "dolphin/mtx/vec.c"),
+            SdkObject(Matching, "mtx.a/mtx.o", "dolphin/mtx/mtx.c"),
         ],
     ),
     DolphinLib(
@@ -3064,12 +3051,9 @@ config.libs = [
         ],
         mw_version="GC/2.7",
     ),
-    {
-        "lib": "card",
-        "mw_version": "GC/1.2.5n",
-        "cflags": [*cflags_base, "-i src/dolphin/card"],
-        "progress_category": "sdk",
-        "objects": [
+    DolphinLib(
+        "card",
+        [
             SdkObject(Matching, "card.a/CARDBios.o", "dolphin/card/CARDBios.c"),
             SdkObject(Matching, "card.a/CARDUnlock.o", "dolphin/card/CARDUnlock.c"),
             SdkObject(Matching, "card.a/CARDBlock.o", "dolphin/card/CARDBlock.c"),
@@ -3087,7 +3071,7 @@ config.libs = [
             SdkObject(Matching, "card.a/CARDStat.o", "dolphin/card/CARDStat.c"),
             SdkObject(Matching, "card.a/CARDNet.o", "dolphin/card/CARDNet.c"),
         ],
-    },
+    ),
     {
         "lib": "gx",
         "mw_version": "GC/1.2.5n",

@@ -1,11 +1,7 @@
-/* BUILD: -schedule off: keep source-order i2f/fctiwz closer to retail. -fp_contract off: retail
- * uses fmuls+fadds (not fmadds) in geometry. -opt nopeephole: retail peephole off, as in the
- * sibling gc_render/gc_font units. */
-
 #include "libmkparticle/gc_2d.h"
 #include "libmkparticle/gc_state.h"
 #include "dolphin/gx.h"
-#include "dolphin/gx_vert.h"
+#include "dolphin/gx/GXVert.h"
 #include "platform/display_metrics.h"
 #include "rw/dltextur.h"
 #include "runtime/cstring.h"

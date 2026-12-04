@@ -1,6 +1,6 @@
 #include "msl/mslBank.h"
 #include "dolphin/arq.h"
-#include "dolphin/cache.h"
+#include "dolphin/os/OSCache.h"
 #include "mw/mwMemHeap.h"
 #include "msl/mslsupport.h"
 #include "msl/mslStreamFile.h"

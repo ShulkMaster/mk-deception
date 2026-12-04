@@ -1,6 +1,6 @@
 #include "dolphin/ax.h"
-#include "dolphin/ax_internal.h"
-#include "dolphin/cache.h"
+#include "dolphin/ax/__ax.h"
+#include "dolphin/os/OSCache.h"
 
 static s32 __AXBufferAuxA[3][480] __attribute__((aligned(32)));
 static s32 __AXBufferAuxB[3][480] __attribute__((aligned(32)));
