@@ -1,7 +1,7 @@
 #include "dolphin/ai.h"
 #include "dolphin/ax.h"
-#include "dolphin/ax_internal.h"
-#include "dolphin/cache.h"
+#include "dolphin/ax/__ax.h"
+#include "dolphin/os/OSCache.h"
 #include "dolphin/dsp.h"
 #include "dolphin/os.h"
 

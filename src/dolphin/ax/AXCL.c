@@ -1,6 +1,6 @@
 #include "dolphin/ax.h"
-#include "dolphin/ax_internal.h"
-#include "dolphin/cache.h"
+#include "dolphin/ax/__ax.h"
+#include "dolphin/os/OSCache.h"
 
 static unsigned short __AXCommandList[2][384];
 static u32 __AXCommandListPosition;

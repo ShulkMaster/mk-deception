@@ -1,5 +1,5 @@
-#ifndef DOLPHIN_AX_INTERNAL_H
-#define DOLPHIN_AX_INTERNAL_H
+#ifndef _DOLPHIN_AX_INTERNAL_H_
+#define _DOLPHIN_AX_INTERNAL_H_
 
 #include "dolphin/ax.h"
 

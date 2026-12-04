@@ -1,4 +1,4 @@
-#include "dolphin/ax_internal.h"
+#include "dolphin/ax/__ax.h"
 
 static AXPROFILE* __AXProfile;
 static u32 __AXMaxProfiles;

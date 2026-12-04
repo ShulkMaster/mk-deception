@@ -1,5 +1,5 @@
 #include "dolphin/ax.h"
-#include "dolphin/ax_internal.h"
+#include "dolphin/ax/__ax.h"
 #include "dolphin/os.h"
 
 static AXVPB* __AXStackHead[AX_PRIORITY_STACKS];

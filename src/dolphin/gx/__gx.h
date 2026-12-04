@@ -2,7 +2,7 @@
 #define DOLPHIN_GX_INTERNAL_H
 
 #include "dolphin/gx.h"
-#include "dolphin/gx_fifo.h"
+#include "dolphin/gx/GXFifo.h"
 
 #define GX_MT_XF_FLUSH 1
 #define GX_MT_DL_SAVE_CONTEXT 2

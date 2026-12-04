@@ -59,7 +59,7 @@ extern "C" {
 #define SI_GC_STEERING SI_TYPE_GC
 
 typedef void (*SICallback)(s32 channel, u32 status, OSContext* context);
-typedef void (*SITypeCallback)(s32 channel, u32 type);
+typedef void (*SITypeAndStatusCallback)(s32 channel, u32 type);
 
 typedef struct SIControl {
     s32 chan;
@@ -97,7 +97,7 @@ int SITransfer(s32 channel, void* output, u32 outputBytes,
                void* input, u32 inputBytes, SICallback callback,
                OSTime delay);
 u32 SIGetType(s32 channel);
-u32 SIGetTypeAsync(s32 channel, SITypeCallback callback);
+u32 SIGetTypeAsync(s32 channel, SITypeAndStatusCallback callback);
 u32 SIDecodeType(u32 type);
 u32 SIProbe(s32 channel);
 extern u32 __PADFixBits;
