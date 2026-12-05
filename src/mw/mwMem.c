@@ -199,9 +199,9 @@ static inline u32 privGetUserSizeFromBlock(_mwMemHeap* heap, void* block) {
 }
 
 static inline u32 privGetNewValidHeapIndex(void) {
-    u32 index;
+    int index;
 
-    for (index = 0; index < sizeof(heapIndexArray); index++) {
+    for (index = 0; index < 0x100; index++) {
         if (heapIndexArray[index] == 0) {
             heapIndexArray[index] = 1;
             break;
@@ -220,6 +220,42 @@ _mwMemHeap* mwMemExtSystemHeapCreate(_mwMemHeap* parent, void* buffer, u32 size,
 
     privSystemCreateFromBuffer(buffer, size, &heap, name);
     return heap;
+}
+
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x11C); body from PS2 retail, GC compiles to 0x1A4. */
+int mwMemExtSystemHeapDestroy(_mwMemHeap* heap, void** outBuffer) {
+    _mwMemHeap* previous;
+    _mwMemHeap* cursor;
+
+    while (heap->hierFirstChild != 0) {
+        mwMemHeapDestroy(heap->hierFirstChild);
+    }
+    if (HeapList != 0) {
+        if (heap != 0) {
+            privWipeHeapHierarchy(heap);
+        } else {
+            cursor = HeapList;
+            do {
+                _mwMemHeap* listPrev = cursor->listPrev;
+                if (cursor != SystemHeap) {
+                    privWipeHeapHierarchy(cursor);
+                }
+                cursor = listPrev;
+            } while (cursor != 0);
+        }
+    }
+    cursor = SystemHeap;
+    previous = SystemHeap;
+    while (cursor != heap) {
+        previous = cursor;
+        cursor = cursor->hierNext;
+    }
+    previous->hierNext = cursor->hierNext;
+    privRemoveHeapFromHeapList(heap);
+    heapCount--;
+    heapIndexArray[heap->heapIndex] = 0;
+    *outBuffer = heap->originalBuffer;
+    return 1;
 }
 
 int mwMemSystemCreateSystemHeap(void* buffer, u32 size, MwMemSystemParams* params) {
@@ -252,11 +288,21 @@ static int privSystemCreateAutomated(u32 size, _mwMemHeap** outHeap, const char*
     int available;
 
     privConsoleMemSystemInit();
+#ifdef VERSION_GQNE5D
     probe = OSAllocFromHeap(GameCubeSystemHeap, size);
+#endif
+#ifdef VERSION_SLUS_208_81
+    probe = malloc(size);
+#endif
     if (probe == 0) {
         available = 0;
     } else {
+#ifdef VERSION_GQNE5D
         OSFreeToHeap(GameCubeSystemHeap, probe);
+#endif
+#ifdef VERSION_SLUS_208_81
+        free(probe);
+#endif
         available = 1;
     }
     if (!available) {
@@ -284,11 +330,11 @@ u32 mwMemVirtualHeapGetHeapSize(void) {
 
 int mwMemHeapDestroy(_mwMemHeap* heap) {
     _mwMemHeap* cursor;
+    int result;
 
     if (HeapList == 0) {
-        return 1;
-    }
-    if (heap == 0) {
+        result = 1;
+    } else if (heap == 0) {
         cursor = HeapList;
         do {
             _mwMemHeap* previous = cursor->listPrev;
@@ -298,13 +344,14 @@ int mwMemHeapDestroy(_mwMemHeap* heap) {
             cursor = previous;
         } while (cursor != 0);
         HeapList = 0;
-        return 1;
+        result = 1;
+    } else if (heap->hierPrev == 0) {
+        result = 0;
+    } else {
+        privFreeHeapHierarchy(heap);
+        result = 1;
     }
-    if (heap->hierPrev == 0) {
-        return 0;
-    }
-    privFreeHeapHierarchy(heap);
-    return 1;
+    return result;
 }
 
 int mwMemHeapWipe(_mwMemHeap* heap) {
@@ -456,13 +503,15 @@ void* _mwMemCalloc(_mwMemHeap* heap, u32 nmemb, u32 size, u32 flags,
     void* result;
     int align;
     u32 aligned_total;
+    u32* request_size;
 
     total = nmemb * size;
     request.heap = heap;
     request.file = file;
     request.function = function;
     request.line = line;
-    request.size = total;
+    request_size = &request.size;
+    *request_size = total;
     request.flags = flags;
     align = privGetAlignFromMwMemFlags(flags);
     if (align == 4) {
@@ -472,7 +521,7 @@ void* _mwMemCalloc(_mwMemHeap* heap, u32 nmemb, u32 size, u32 flags,
         aligned_total = (total + (1U << align) + 0xF) & ~0xFU;
     }
 
-    request.size = aligned_total;
+    *request_size = aligned_total;
     result = _mwMemMallocVirtual(&request);
     if (result != 0) {
         result = memset(result, 0, aligned_total);
@@ -604,7 +653,9 @@ void _mwMemFree(void* ptr, const char* file, u32 line) {
 }
 
 static void* _mwMemMallocVirtual(MwMemMallocRequest* request) {
+#ifdef VERSION_GQNE5D
     static u32 StrategyAllocationActive;
+#endif
     void* result;
     _mwMemHeap* heap;
     u32 statSize;
@@ -625,9 +676,13 @@ static void* _mwMemMallocVirtual(MwMemMallocRequest* request) {
     request->prefixSize = 0;
 
     if (heap->strategyCallback != 0) {
+#ifdef VERSION_GQNE5D
         StrategyAllocationActive = 1;
+#endif
         result = heap->strategyCallback(request->size, heap, request->flags, request);
+#ifdef VERSION_GQNE5D
         StrategyAllocationActive = 0;
+#endif
     } else {
         strategy = heap->strategy;
         switch (strategy) {
@@ -758,9 +813,16 @@ void* mwMemHeapStrategyCallback(u32 size, _mwMemHeap* heap, u32 flags,
         break;
     case MW_MEM_STRATEGY_FORCE_32BIT:
     default:
-        if (mwMemUserConfigAssert("MEM_ALWAYS_FAIL", "mwMem.c", MW_MEM_LINE(0x1060, 0x1050)) != 0) {
-            OSPanic("mwMem.c", MW_MEM_LINE(0x1060, 0x1050), "Assertion failure: MEM_ALWAYS_FAIL");
+#ifdef VERSION_GQNE5D
+        if (mwMemUserConfigAssert("MEM_ALWAYS_FAIL", "mwMem.c", 0x1060) != 0) {
+            OSPanic("mwMem.c", 0x1060, "Assertion failure: MEM_ALWAYS_FAIL");
         }
+#endif
+#ifdef VERSION_SLUS_208_81
+        if (mwMemUserConfigAssert("MEM_ALWAYS_FAIL", "mwMem.c", 0x1050) != 0) {
+            exit(-1);
+        }
+#endif
         result = 0;
         break;
     }
@@ -859,7 +921,7 @@ static int privInitSystemHeap(u32 arenaSize, u8* buffer, u32 strategyType,
     return 1;
 }
 
-static inline void privSetupHeap(_mwMemHeap* heap, _mwMemHeap* parent, u32 arenaSize,
+static void privSetupHeap(_mwMemHeap* heap, _mwMemHeap* parent, u32 arenaSize,
                                  const char* name, int strategy) {
     if (heap != 0) {
         heap->heapEnd = (heap->heapStart = (u8*)heap + sizeof(*heap)) + arenaSize;
@@ -1007,7 +1069,9 @@ static void privRemoveHeapFromHeapList(_mwMemHeap* heap) {
 #ifdef VERSION_SLUS_208_81
         free(heap);
 #endif
-    } else if (next == 0 && heap->listPrev != 0) {
+        return;
+    }
+    if (next == 0 && heap->listPrev != 0) {
         prev = heap->listPrev;
         HeapList = prev;
         prev->listNext = 0;

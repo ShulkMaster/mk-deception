@@ -7,6 +7,7 @@
 #include "game/konquest_items.h"
 #include "game/konquest_npc.h"
 #include "game/konquest_pdata.h"
+#include "game/konquest_trigger.h"
 #include "math/gxVect.h"
 #include "runtime/cam.h"
 #include "runtime/mk_obj.h"
@@ -74,34 +75,8 @@ typedef struct KonquestRegionBuffer {
     char tail[4];
 } KonquestRegionBuffer;
 
-typedef struct KonquestTriggerRuntime {
-    char pad00[0x1C];
-    unsigned int active;
-} KonquestTriggerRuntime;
-
-typedef struct KonquestTrigger {
-    MkHdr hdr;
-    KonquestTriggerRuntime* userdata;
-    char pad0C[0x08];
-    int trigger_id;
-    char pad18[0x0C];
-    struct {
-        KonquestFlagUnit bit7 : 1;
-        KonquestFlagUnit pressed : 1;
-        KonquestFlagUnit bit5 : 1;
-        KonquestFlagUnit bit4 : 1;
-        KonquestFlagUnit bit3 : 1;
-        KonquestFlagUnit bit2 : 1;
-        KonquestFlagUnit bit1 : 1;
-        KonquestFlagUnit bit0 : 1;
-    } flag_bits;
-    char pad25[0x1B];
-    int save_state;
-} KonquestTrigger;
-
 extern StorageDevice storage_status[STORAGE_MAX_DEVICES];
 int f_writing_konquest_profile;
-KonquestTrigger* find_trigger_by_id(unsigned int id);
 int spawn_dynamic_pui_at_pos(
     PuiItem* item, int source_type, const Vec* position, void* source,
     int critical);
@@ -137,6 +112,7 @@ void clear_region_buffer(void) {
 int validate_region_buffer(int region) {
     struct KonquestProfileSave* profile;
     KonquestRegionBuffer* buffer;
+#ifdef VERSION_GQNE5D
     int loaded;
 
     profile = p1_profile_konquest;
@@ -148,6 +124,21 @@ int validate_region_buffer(int region) {
          buffer->region_id != region)) {
         return 0;
     }
+#endif
+#ifdef VERSION_SLUS_208_81
+    int bit;
+
+    buffer = &konq_region_data_buffer;
+    bit = 1 << (region - 1);
+    profile = p1_profile_konquest;
+    if ((profile->regions_dirty & bit) &&
+        (buffer->header_valid == 0 ||
+         buffer->loaded_snapshot !=
+             ((profile->regions_loaded_mask & bit) != 0) ||
+         buffer->region_id != region)) {
+        return 0;
+    }
+#endif
     return 1;
 }
 
@@ -165,7 +156,7 @@ int save_konq_memory_to_krd_buffer(int region) {
     MkPtr* trigger_next;
     MkPtr* pui_node;
     MkPtr* pui_next;
-    KonquestTrigger* trigger;
+    struct KonquestTriggerStruct* trigger;
     const struct KonquestPuiRuntime* pui;
     MkPtr* npc_next;
     Vec pui_position;
@@ -181,7 +172,7 @@ int save_konq_memory_to_krd_buffer(int region) {
     if (is_mkptr_list_valid(trigger_list)) {
         node = *trigger_list;
         while (node != 0) {
-            trigger = (KonquestTrigger*)node->hdr;
+            trigger = (struct KonquestTriggerStruct*)node->hdr;
             if (node->instance != trigger->hdr.instance) {
                 trigger_next = node->next;
                 discard_stale_mkptr(node);
@@ -192,14 +183,14 @@ int save_konq_memory_to_krd_buffer(int region) {
                 if (trigger_count >= 0xC8) {
                     break;
                 }
-                if (trigger->save_state == 2) {
+                if (trigger->timed_action == 2) {
                     buffer->trigger_entries[trigger_count].bits.active = 0;
-                } else if (trigger->save_state == 1) {
+                } else if (trigger->timed_action == 1) {
                     buffer->trigger_entries[trigger_count].bits.active = 1;
                 } else {
-                    buffer->trigger_entries[trigger_count].bits.active = trigger->userdata->active != 0;
+                    buffer->trigger_entries[trigger_count].bits.active = trigger->owned_data->state != 0;
                 }
-                buffer->trigger_entries[trigger_count].trigger_id = trigger->trigger_id;
+                buffer->trigger_entries[trigger_count].trigger_id = trigger->id;
                 trigger_count++;
             }
             node = node->next;
@@ -304,7 +295,7 @@ int load_konq_memory_from_krd_buffer(void) {
     int valid;
     int trigger_index;
     int pui_index;
-    KonquestTrigger* trigger;
+    struct KonquestTriggerStruct* trigger;
     PuiItem* item;
     Vec pos;
     MkPtr** npc_list;
@@ -339,7 +330,7 @@ int load_konq_memory_from_krd_buffer(void) {
         trigger = find_trigger_by_id(
             buffer->trigger_entries[trigger_index].trigger_id);
         if (trigger != 0 && trigger->flag_bits.bit0 == 0) {
-            trigger->userdata->active =
+            trigger->owned_data->state =
                 buffer->trigger_entries[trigger_index].bits.active;
         }
     }
@@ -545,7 +536,7 @@ void full_konquest_load_from_memcard(void) {
             update_tile_grid();
         }
     }
-    if (p1_profile_konquest->active_region != 0) {
+    if (p1_profile_konquest->active_region > 0) {
         if (buffer->region_id != p1_profile_konquest->active_region) {
             if (load_krd_buffer_from_memcard(0, 1) != 0) {
                 load_konq_memory_from_krd_buffer();
@@ -582,12 +573,13 @@ int full_konquest_save_to_memcard(int region, int profile_valid, int arg) {
     f_writing_konquest_profile = 0;
 #endif
 #ifdef VERSION_SLUS_208_81
-    result = save_profile(0, arg);
-    if (result == 0) {
+    if (save_profile(0, arg) == 0) {
         return 0;
     }
     result = save_konq_memory_to_krd_buffer(region);
-    result = result == 0 ? 0 : save_krd_buffer_to_memcard(0, arg);
+    if (result != 0) {
+        result = save_krd_buffer_to_memcard(0, arg);
+    }
     if (result == 0) {
         return 0;
     }

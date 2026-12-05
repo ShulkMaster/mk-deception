@@ -1,7 +1,26 @@
 #ifndef GAME_KONQUEST_OBJECTS_H
 #define GAME_KONQUEST_OBJECTS_H
 
+#include "dolphin/types.h"
 #include "game/konquest.h"
+#include "runtime/sound_tracker.h"
+
+struct KonquestObject {
+    MkHdr hdr;
+    int uid;
+    int tile_index;
+    int hidden;
+    unsigned int collision_art_id;
+    MkPtr* collisions;
+    char attached_pfx_name[0x20];
+    int attached_pfx_state;
+    Vec attached_pfx_position;
+    MkPtr* render_records;
+    TrackedSound* tracked_sound;
+};
+
+RETAIL_LAYOUT_CHECK(KonquestObjectSizeCheck,
+    sizeof(struct KonquestObject) == 0x54);
 
 typedef struct KonquestChildObject KonquestChildObject;
 struct KonquestChildObject {

@@ -3319,6 +3319,8 @@ ps2_game_units = [
     ("konquest_npc.o", "game/konquest_npc.c", ["-str reuse,pool,readonly", "-inline auto,deferred,bottomup"]),
     ("konquest_nav.o", "game/konquest_nav.c", ["-str reuse,pool,readonly", "-inline auto,deferred,bottomup"]),
     ("konquest_save.o", "game/konquest_save.c", ["-str reuse,pool,readonly", "-inline auto,deferred,bottomup"]),
+    ("krypt.o", "game/krypt.c", ["-str reuse,pool,readonly", "-inline auto,deferred"]),
+    ("mk_mem.o", "runtime/mk_mem.c", []),
 ]
 ps2_config = ps2_project.Ps2ProjectConfig(
     version=config.version,
@@ -3339,7 +3341,7 @@ ps2_config = ps2_project.Ps2ProjectConfig(
         ps2_project.Ps2Object(
             "mwMem.o",
             "mw/mwMem.c",
-            extra_cflags=["-inline on", "-str reuse,pool,readonly"],
+            extra_cflags=["-inline on", "-str reuse,pool,readonly", "-O3,p"],
             progress_category="game",
         ),
         *(

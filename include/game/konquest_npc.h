@@ -154,6 +154,14 @@ typedef struct KonquestNpc {
     unsigned int art_id;
 } KonquestNpc;
 
+#ifdef VERSION_GQNE5D
+#define KONQUEST_NPC_FLAG_IGNORE_EVENTS 0x08000000
+#endif
+
+#ifdef VERSION_SLUS_208_81
+#define KONQUEST_NPC_FLAG_IGNORE_EVENTS 0x00000010
+#endif
+
 extern KonquestNpc* g_active_npc;
 
 struct KonquestPathData* get_new_path_data_struct(void);

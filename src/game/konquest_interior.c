@@ -1,7 +1,10 @@
 #include "game/game_info.h"
 #include "game/konquest.h"
 #include "game/konquest_npc.h"
+#include "game/konquest_objects.h"
 #include "game/konquest_pdata.h"
+#include "game/konquest_region.h"
+#include "game/konquest_trigger.h"
 #include "math/gxMath.h"
 #include "math/gxVect.h"
 #include "math/mk_math.h"
@@ -65,48 +68,6 @@ struct KonquestInteriorSaveData {
     unsigned int exit_script_index;
     unsigned int entry_script_index;
     Vec trigger_position;
-};
-
-struct KonquestEnumerationEntry {
-    int partner_index;
-    int partner_uid;
-    int enumeration;
-    char pad0C[0x10];
-};
-
-struct KonquestRegionTable {
-    char pad00[4];
-    const char* interior_art_name;
-#ifdef VERSION_GQNE5D
-    char pad08[0x2C];
-#endif
-#ifdef VERSION_SLUS_208_81
-    char pad08[0x28];
-#endif
-    struct KonquestEnumerationEntry* enumerations;
-};
-
-struct KonquestChildObject {
-    MkHdr hdr;
-    char pad08[8];
-    struct KonquestChildDefinition* definition;
-};
-
-struct KonquestTriggerData {
-    char pad00[8];
-    Vec position;
-};
-
-struct KonquestTriggerBuilding {
-    char pad00[8];
-    int uid;
-};
-
-struct KonquestTrigger {
-    MkHdr hdr;
-    struct KonquestTriggerData* data;
-    char pad0C[4];
-    struct KonquestTriggerBuilding* building;
 };
 
 struct KonquestRoomSobj {
@@ -197,7 +158,6 @@ static char global_fight_data_table_name[0x80];
 
 static int get_door_enum_from_exterior_door_bits(int door_bits);
 static float p_konq_interior_exit_point(void);
-struct KonquestTrigger* find_trigger_by_id(unsigned int id);
 static void remove_interior_room_objects(void);
 
 
@@ -275,7 +235,7 @@ void start_konquest_interior(
     KonquestRoomObjectTexture* wall_textures,
     KonquestRoomObjectTexture* floor_textures, int door_bits) {
     MkObjLatch* pdata;
-    struct KonquestTrigger* trigger;
+    struct KonquestTriggerStruct* trigger;
     KonquestRoomObjectTexture* table;
     MkProc* proc;
 
@@ -283,14 +243,14 @@ void start_konquest_interior(
     if (pdata == 0) {
         return;
     }
-    trigger = (struct KonquestTrigger*)pdata->obj;
+    trigger = (struct KonquestTriggerStruct*)pdata->obj;
     trigger = MK_HDR_LIVE(trigger, pdata->obj_instance);
     if (trigger == 0) {
         return;
     }
 
-    if (trigger->building != 0) {
-        konq_interior_save_data.building_id = trigger->building->uid;
+    if (trigger->object != 0) {
+        konq_interior_save_data.building_id = trigger->object->uid;
         konq_interior_save_data.exterior_door_bits = door_bits;
     } else {
         konq_interior_save_data.building_id = 0;
@@ -303,11 +263,11 @@ void start_konquest_interior(
     konq_interior_save_data.entry_script_index =
         interior->entry_script_index;
     konq_interior_save_data.trigger_position.x =
-        trigger->data->position.x;
+        trigger->owned_data->position.x;
     konq_interior_save_data.trigger_position.y =
-        trigger->data->position.y;
+        trigger->owned_data->position.y;
     konq_interior_save_data.trigger_position.z =
-        trigger->data->position.z;
+        trigger->owned_data->position.z;
     interior->script_objects = script_objects;
     interior->items = items;
     interior->npc_data = npc_data;
@@ -500,6 +460,7 @@ void force_exterior_doors_open(void) {
     struct KonquestChildObject* door;
     struct KonquestChildObject* partner;
     int partner_uid;
+    int index;
 
     door_enum = get_door_enum_from_exterior_door_bits(
         konq_interior_save_data.exterior_door_bits);
@@ -515,17 +476,15 @@ void force_exterior_doors_open(void) {
     if (door == 0 || door->definition == 0) {
         return;
     }
-    partner_uid = konquest_pdata->region_table
-                      ->enumerations[door->definition->enumeration_index]
-                      .partner_uid;
+    index = door->definition->enumeration_index;
+    partner_uid = konquest_pdata->region_table->enumerations[index].partner_uid;
     if (partner_uid != -1) {
         partner = find_door_partner_sobj(door);
         if (partner != 0 && partner->definition != 0) {
+            index = partner->definition->enumeration_index;
             konquest_set_object_to_state(
                 konq_interior_save_data.building_id,
-                konquest_pdata->region_table
-                    ->enumerations[partner->definition->enumeration_index]
-                    .enumeration,
+                konquest_pdata->region_table->enumerations[index].enumeration,
                 1);
         }
     }
@@ -726,7 +685,7 @@ static void remove_interior_room_objects(void) {
 void remove_interior_room_collisions(KonquestRoomObject* rec) {
     if (rec != 0) {
         while (rec->id != 0) {
-            if (rec->collision_list != 0) {
+            if (rec->collision_list) {
                 destroy_list(&rec->collision_list);
                 rec->collision_list = 0;
             }
@@ -736,86 +695,76 @@ void remove_interior_room_collisions(KonquestRoomObject* rec) {
 }
 
 static void place_interior_room_objects(KonquestRoomObject* rec) {
-    MkObj* interior_object = konq_interior_save_data.interior_object;
+    MkObj* interior_object = MK_HDR_LIVE(
+        konq_interior_save_data.interior_object,
+        konq_interior_save_data.interior_object_instance);
+    Vec base_angle = {0.0f, 0.0f, 0.0f};
+    Vec position = {0.0f, 0.0f, 0.0f};
+    Vec angle = {0.0f, 0.0f, 0.0f};
+    MkSobj* sobj;
+    KonquestRoomObjectTexture* tex;
+    const char* name;
 
     if (interior_object != 0) {
-        interior_object =
-            (interior_object->hdr.instance ==
-             konq_interior_save_data.interior_object_instance)
-                ? interior_object
-                : 0;
-    } else {
-        interior_object = 0;
-    }
+        if (rec != 0) {
+            for (; rec->id != 0; rec++) {
+                unsigned int artid;
 
-    {
-        Vec base_angle = {0.0f, 0.0f, 0.0f};
-        Vec position = {0.0f, 0.0f, 0.0f};
-        Vec angle = {0.0f, 0.0f, 0.0f};
-        MkSobj* sobj;
-        KonquestRoomObjectTexture* tex;
-        const char* name;
+                sobj = obj_find_sobj_by_id(interior_object, rec->id);
 
-        if (interior_object != 0) {
-            if (rec != 0) {
-                for (; rec->id != 0; rec++) {
-                    unsigned int artid;
+                if (sobj == 0) {
+                    continue;
+                }
+                sobj_set_priority(sobj, rec->priority);
+                tex = rec->textures;
+                if (tex != 0) {
+                    for (; tex->material_id != 0; tex++) {
+                        RwTexture* texture =
+                            load_named_tga_from_slot(0xA002F, tex->name);
 
-                    sobj = obj_find_sobj_by_id(interior_object, rec->id);
-
-                    if (sobj == 0) {
-                        continue;
-                    }
-                    sobj_set_priority(sobj, rec->priority);
-                    tex = rec->textures;
-                    if (tex != 0) {
-                        for (; tex->material_id != 0; tex++) {
-                            RwTexture* texture =
-                                load_named_tga_from_slot(0xA002F, tex->name);
-
-                            if (texture != 0) {
-                                sobj_swap_material_texture(
-                                    sobj, tex->material_id, texture);
-                            }
+                        if (texture != 0) {
+                            sobj_swap_material_texture(
+                                sobj, tex->material_id, texture);
                         }
                     }
-                    unhide_sobj(sobj);
-                    sobj->pos.x = rec->position.x;
-                    sobj->pos.y = rec->position.y;
-                    sobj->pos.z = rec->position.z;
-                    sobj->ang.z = 0.0f;
-                    sobj->ang.y = 0.0f;
-                    sobj->ang.x = 0.0f;
-                    sobj->ang.y = sobj->ang.y + rec->angle;
-                    sobj->flags_08_bits.bit7 = 1;
-                    sobj->flags_08_bits.bit4 = 1;
-                    position.x =
-                        konquest_pdata->fallback_tile_position.x + rec->position.x;
-                    position.y =
-                        konquest_pdata->fallback_tile_position.y + rec->position.y;
-                    position.z =
-                        konquest_pdata->fallback_tile_position.z + rec->position.z;
-                    angle.x = base_angle.x;
-                    angle.y = base_angle.y;
-                    angle.z = base_angle.z;
-                    angle.y = angle.y + rec->angle;
-                    rec->collision_list = 0;
-                    name = get_objects_col_ID(rec->id);
-                    if (name != 0) {
-                        artid = get_artid_of_named_item_in_slot(
-                            0xA002F, name, 1);
-                        generate_collision_objects(
-                            0xA002F, artid, &position, &angle,
-                            &rec->collision_list);
-                        set_flag_for_all_collisions(
-                            &rec->collision_list, 0x80000000);
-                    }
+                }
+                unhide_sobj(sobj);
+                sobj->pos.x = rec->position.x;
+                sobj->pos.y = rec->position.y;
+                sobj->pos.z = rec->position.z;
+                sobj->ang.z = 0.0f;
+                sobj->ang.y = 0.0f;
+                sobj->ang.x = 0.0f;
+                sobj->ang.y = sobj->ang.y + rec->angle;
+                sobj->flags_08_bits.bit7 = 1;
+                sobj->flags_08_bits.bit4 = 1;
+                position.x =
+                    konquest_pdata->fallback_tile_position.x + rec->position.x;
+                position.y =
+                    konquest_pdata->fallback_tile_position.y + rec->position.y;
+                position.z =
+                    konquest_pdata->fallback_tile_position.z + rec->position.z;
+                angle.x = base_angle.x;
+                angle.y = base_angle.y;
+                angle.z = base_angle.z;
+                angle.y = angle.y + rec->angle;
+                rec->collision_list = 0;
+                name = get_objects_col_ID(rec->id);
+                if (name != 0) {
+                    artid = get_artid_of_named_item_in_slot(
+                        0xA002F, name, 1);
+                    generate_collision_objects(
+                        0xA002F, artid, &position, &angle,
+                        &rec->collision_list);
+                    set_flag_for_all_collisions(
+                        &rec->collision_list, 0x80000000);
                 }
             }
         }
     }
     interior_object->flags.bit08_7 = 1;
 }
+
 
 void add_standard_ir_triggers(void) {
     KonquestTileRecord* tile;
@@ -1047,6 +996,7 @@ void close_exterior_doors(int building_id, int door_bits) {
     struct KonquestChildObject* door;
     struct KonquestChildObject* partner;
     int partner_uid;
+    int index;
 
     door_enum = get_door_enum_from_exterior_door_bits(door_bits);
     konquest_transition_object_to_state(building_id, door_enum, 0);
@@ -1059,17 +1009,15 @@ void close_exterior_doors(int building_id, int door_bits) {
     if (door == 0 || door->definition == 0) {
         return;
     }
-    partner_uid = konquest_pdata->region_table
-                      ->enumerations[door->definition->enumeration_index]
-                      .partner_uid;
+    index = door->definition->enumeration_index;
+    partner_uid = konquest_pdata->region_table->enumerations[index].partner_uid;
     if (partner_uid != -1) {
         partner = find_door_partner_sobj(door);
         if (partner != 0 && partner->definition != 0) {
+            index = partner->definition->enumeration_index;
             konquest_transition_object_to_state(
                 building_id,
-                konquest_pdata->region_table
-                    ->enumerations[partner->definition->enumeration_index]
-                    .enumeration,
+                konquest_pdata->region_table->enumerations[index].enumeration,
                 0);
         }
     }
@@ -1080,7 +1028,7 @@ void turn_to_face_interior_door(void) {
     Vec direction;
     Vec angles;
     MkObj* hero;
-    struct KonquestTrigger* trigger;
+    struct KonquestTriggerStruct* trigger;
     float len_sq;
     float normalization_factor;
 
@@ -1091,8 +1039,8 @@ void turn_to_face_interior_door(void) {
         return;
     }
 
-    delta.x = trigger->data->position.x - hero->pos.value.x;
-    delta.z = trigger->data->position.z - hero->pos.value.z;
+    delta.x = trigger->owned_data->position.x - hero->pos.value.x;
+    delta.z = trigger->owned_data->position.z - hero->pos.value.z;
     len_sq = delta.x * delta.x + delta.y * delta.y + delta.z * delta.z;
 
     normalization_factor = gxMathFastInvSqrt(len_sq);

@@ -41,6 +41,44 @@
 #include "game/memcard.h"
 #include "game/ending.h"
 
+#ifdef VERSION_GQNE5D
+#define KRYPT_PROC_PRIORITY 0x1F
+#define KRYPT_MODE_PROC_PRIORITY 0x23
+#define KRYPT_FIRE_POT_SOUND 0x3C3
+#define KRYPT_COUNTING_SOUND 0x3BA
+#define KRYPT_SINGLE_FOOTSTEP_SOUND 0x2B
+#define KRYPT_SINGLE_FOOTSTEP_END_SOUND 0x3CC
+#define KRYPT_RUNNING_FOOTSTEP_SOUND 0x2A
+#define KONTENT_ITEM_COUNT 0x1B7
+#define KRYPT_CHARACTER_COUNT 0x2C
+#define KRYPT_TOMBSTONE_TEXTURE 0x012A0000
+#define KRYPT_DIALOG_PRIORITY 0x4C
+#define KRYPT_DIALOG_BUTTON_PRIORITY 0x4B
+#define KRYPT_DIALOG_FONT 9
+#define KRYPT_DIALOG_PROMPT_SOUND 0x1AA4
+#define KRYPT_DIALOG_OK_SOUND 0x1AA8
+#define KRYPT_DIALOG_CLOSE_SOUND 0x1AA5
+#endif
+
+#ifdef VERSION_SLUS_208_81
+#define KRYPT_PROC_PRIORITY 0x1E
+#define KRYPT_MODE_PROC_PRIORITY 0x22
+#define KRYPT_FIRE_POT_SOUND 0x39C
+#define KRYPT_COUNTING_SOUND 0x393
+#define KRYPT_SINGLE_FOOTSTEP_SOUND 0x28
+#define KRYPT_SINGLE_FOOTSTEP_END_SOUND 0x3A5
+#define KRYPT_RUNNING_FOOTSTEP_SOUND 0x27
+#define KONTENT_ITEM_COUNT 0x1B5
+#define KRYPT_CHARACTER_COUNT 0x29
+#define KRYPT_TOMBSTONE_TEXTURE 0x012C0000
+#define KRYPT_DIALOG_PRIORITY 0x4A
+#define KRYPT_DIALOG_BUTTON_PRIORITY 0x49
+#define KRYPT_DIALOG_FONT 0x10
+#define KRYPT_DIALOG_PROMPT_SOUND 0x1B6B
+#define KRYPT_DIALOG_OK_SOUND 0x1B6F
+#define KRYPT_DIALOG_CLOSE_SOUND 0x1B6C
+#endif
+
 static void init_tombstone_koins(void* pfx);
 static void init_tombstone_letters(void* pfx);
 static void init_tombstone_numbers(void* pfx);
@@ -50,6 +88,7 @@ static float p_setup_krypt(void);
 static float update_tombstone_koins(void);
 static float update_tombstone_letters(void);
 static float update_tombstone_numbers(void);
+static void func_003ED070(PfxVm* pfx);
 
 char* get_ending_thumbnail_name(int fighter);
 MslSoundHandle pan_snd_req(int sound_id, float pan);
@@ -59,7 +98,7 @@ struct KontentPdata {
     MkHdr hdr;
     int current_selection;
     int item_count;
-    int items[0x1B7];
+    int items[KONTENT_ITEM_COUNT];
     int category;
     int player_port;
     PlayerProfile* profile;
@@ -255,6 +294,19 @@ static inline StringObj* kontent_bio_text_live(void) {
     return live;
 }
 
+static inline char* gallery_coffin_blurb(int coffin) {
+    CoffinEntry* entries;
+
+    entries = coffin_data;
+    if (gallery_data_loaded == 0) {
+        return 0;
+    }
+    if (coffin < 0 || coffin > KONTENT_ITEM_COUNT) {
+        return 0;
+    }
+    return entries[coffin].blurb;
+}
+
 static inline char* gallery_coffin_long_description(int coffin) {
     CoffinEntry* entries;
 
@@ -262,7 +314,7 @@ static inline char* gallery_coffin_long_description(int coffin) {
     if (gallery_data_loaded == 0) {
         return 0;
     }
-    if (coffin < 0 || coffin > 0x1B7) {
+    if (coffin < 0 || coffin > KONTENT_ITEM_COUNT) {
         return 0;
     }
     return entries[coffin].long_description;
@@ -284,7 +336,7 @@ static inline int coffin_matches_kontent_category(CoffinEntry* entry) {
 static inline void rebase_coffin_strings(char* strings) {
     int i;
 
-    for (i = 0; i < 0x1B7; i++) {
+    for (i = 0; i < KONTENT_ITEM_COUNT; i++) {
         coffin_data[i].blurb = strings + (unsigned int)coffin_data[i].blurb;
         coffin_data[i].long_description =
             strings + (unsigned int)coffin_data[i].long_description;
@@ -301,9 +353,9 @@ static inline void krypt_load_gallery_data(void) {
         stringLength = mk_file_length(file) - 0x4498;
         strings = get_mem(stringLength);
         if (strings != 0) {
-            coffin_data = get_mem(sizeof(CoffinEntry) * 0x1B7);
+            coffin_data = get_mem(sizeof(CoffinEntry) * KONTENT_ITEM_COUNT);
             if (coffin_data != 0) {
-                mk_file_read(coffin_data, sizeof(CoffinEntry), 0x1B7, file);
+                mk_file_read(coffin_data, sizeof(CoffinEntry), KONTENT_ITEM_COUNT, file);
                 mk_file_read(strings, 1, stringLength, file);
                 mk_file_close(file);
                 rebase_coffin_strings(strings);
@@ -313,36 +365,12 @@ static inline void krypt_load_gallery_data(void) {
     }
 }
 
-static inline float update_tombstone_common(void (*rebuild)(PfxVm* pfx)) {
-    PfxVm* pfx;
-    Vec* src_position;
-    Vec* dst_position;
-    float* dst_f;
-    float* src_f;
-    int stride_f;
-    int position_stride;
-    int i;
-
-    pfx = (PfxVm*)apfx->matrix;
+static inline float update_tombstone_common(PfxVm* pfx, void (*rebuild)(PfxVm* pfx)) {
     if (krypt_pdata->tombstone_hud_ticks != 0) {
         rebuild(pfx);
         krypt_pdata->tombstone_hud_ticks -= 1;
     } else {
-        dst_f = pfx_get_field(pfx, -2, 0x301);
-        src_f = pfx_get_field(pfx, -1, 0x301);
-        stride_f = pfx_get_struct_size(pfx, 0x301);
-        src_position = pfx_get_field(pfx, -1, 0x100);
-        dst_position = pfx_get_field(pfx, -2, 0x100);
-        position_stride = pfx_get_struct_size(pfx, 0x100);
-
-        for (i = 0; i < pfx->particle_cursor; i++) {
-            *dst_position = *src_position;
-            src_position = (Vec*)((char*)src_position + position_stride);
-            dst_position = (Vec*)((char*)dst_position + position_stride);
-            *dst_f = *src_f;
-            src_f = (float*)((char*)src_f + stride_f);
-            dst_f = (float*)((char*)dst_f + stride_f);
-        }
+        func_003ED070(pfx);
     }
     return 1.0f;
 }
@@ -350,6 +378,8 @@ static inline float update_tombstone_common(void (*rebuild)(PfxVm* pfx)) {
 static inline void init_tombstone_common(PfxVm* pfx, int particle_count, float scale,
                                   unsigned int tex_name, int anim_a, int anim_b, int anim_c,
                                   int anim_d) {
+    PfxVm* vm;
+
     pfx->particle_capacity = particle_count;
     pfx->particle_cursor = particle_count;
 
@@ -366,17 +396,18 @@ static inline void init_tombstone_common(PfxVm* pfx, int particle_count, float s
     pfx->geometry_axis1.y = 1.0f;
     pfx->geometry_axis1.z = 0.0f;
     pfx_native_set_rgba(&pfx->color1B4, 0.0f, 0.0f, 0.0f, 255.0f);
+    vm = pfx;
 
-    pfx->flag150_08 = 1;
+    vm->flag150_08 = 1;
 
-    pfx->light_attenuation[0] = 1.0f;
-    pfx->light_attenuation[1] = 0.0f;
-    pfx->light_attenuation[2] = 0.0125f;
-    pfx_native_set_rgba(&pfx->light_color, 255.0f, 255.0f, 255.0f, 0.0f);
+    vm->light_attenuation[0] = 1.0f;
+    vm->light_attenuation[1] = 0.0f;
+    vm->light_attenuation[2] = 0.0125f;
+    pfx_native_set_rgba(&vm->light_color, 255.0f, 255.0f, 255.0f, 0.0f);
 
-    set_pfx_texture(pfx, 0x00140064, tex_name);
-    pfx_texture_animate(pfx, anim_a, anim_b, anim_c, anim_d, 1.0f);
-    pfx->texture_mode = 0;
+    set_pfx_texture(vm, 0x00140064, tex_name);
+    pfx_texture_animate(vm, anim_a, anim_b, anim_c, anim_d, 1.0f);
+    vm->texture_mode = 0;
 }
 
 static inline void tombstone_viewport_origin(int* out_row, int* out_col) {
@@ -618,7 +649,7 @@ static inline void award_koins(void) {
         mkproc_sleep();
     } else {
         _create_mkproc_generic_tinystack(
-            0x8246, 0x1F, p_counting_sound, sizeof(MkHdr), &empty_pdata);
+            0x8246, KRYPT_PROC_PRIORITY, p_counting_sound, sizeof(MkHdr), &empty_pdata);
         wallet_text = MK_LIVE(krypt_pdata->wallet_text[koin_type].obj, krypt_pdata->wallet_text[koin_type].obj_instance);
         display_numerical_change(
             wallet_text, 0, old_total, amount, 1, 0x14);
@@ -677,7 +708,7 @@ static inline void move_krypt_selection(CameraPdata* camera, int direction) {
 
 static inline void start_move_footstep(
     int pid, MkProcEntryFn entry, MkHdr** pdata) {
-    _create_mkproc_generic_tinystack(pid, 0x1F, entry, sizeof(MkHdr), pdata);
+    _create_mkproc_generic_tinystack(pid, KRYPT_PROC_PRIORITY, entry, sizeof(MkHdr), pdata);
 }
 
 static inline void handle_held_krypt_direction(
@@ -691,7 +722,7 @@ static inline void handle_held_krypt_direction(
             if (find_mkproc_pid(0x8243) == 0 &&
                 krypt_pdata->field_0x108 == 0) {
                 _create_mkproc_generic_tinystack(
-                    0x8243, 0x1F, p_running_footstep_proc, sizeof(MkHdr), running_pdata);
+                    0x8243, KRYPT_PROC_PRIORITY, p_running_footstep_proc, sizeof(MkHdr), running_pdata);
             }
         }
     } else {
@@ -702,7 +733,7 @@ static inline void handle_held_krypt_direction(
             krypt_pdata->field_0x108 == 0) {
             *release_pdata = 0;
             _create_mkproc_generic_tinystack(
-                0x8242, 0x1F, p_single_move_footstep_proc, sizeof(MkHdr), release_pdata);
+                0x8242, KRYPT_PROC_PRIORITY, p_single_move_footstep_proc, sizeof(MkHdr), release_pdata);
         }
         krypt_pdata->field_0x108 = 0;
     }
@@ -717,7 +748,7 @@ float p_krypt_mode(void) {
 
     set_section_memory_scheme(7);
     proc = _create_mkproc_generic_bigstack(
-        0x2001, 0x23, p_init_krypt_mode, sizeof(KryptPdata),
+        0x2001, KRYPT_MODE_PROC_PRIORITY, p_init_krypt_mode, sizeof(KryptPdata),
         (MkHdr**)&krypt_pdata);
     if (proc != 0) {
         set_process_as_scriptable(proc);
@@ -778,9 +809,9 @@ static float p_setup_krypt(void) {
             string_len = file_len - 0x4498;
             string_pool = get_mem(string_len);
             if (string_pool != 0) {
-                coffin_data = get_mem(sizeof(CoffinEntry) * 0x1B7);
+                coffin_data = get_mem(sizeof(CoffinEntry) * KONTENT_ITEM_COUNT);
                 if (coffin_data != 0) {
-                    mk_file_read(coffin_data, sizeof(CoffinEntry), 0x1B7, file);
+                    mk_file_read(coffin_data, sizeof(CoffinEntry), KONTENT_ITEM_COUNT, file);
                     mk_file_read(string_pool, 1, string_len, file);
                     mk_file_close(file);
                     rebase_coffin_strings(string_pool);
@@ -794,7 +825,7 @@ static float p_setup_krypt(void) {
     wait_for_sound_banks_to_load();
     start_tunes();
     _create_mkproc_generic_tinystack(
-        0x823E, 0x1F, p_play_random_noise, sizeof(MkHdr), &random_noise_pdata);
+        0x823E, KRYPT_PROC_PRIORITY, p_play_random_noise, sizeof(MkHdr), &random_noise_pdata);
 
     load_string_bank(0x20000, "krypt_strings_eng.mko");
     setup_tombstones();
@@ -838,7 +869,7 @@ static float p_setup_krypt(void) {
     init_heads_up_display();
     monitor_pdata = 0;
     if (_create_mkproc_generic_bigstack(
-            0x8241, 0x1F, p_monitor_krypt_characters,
+            0x8241, KRYPT_PROC_PRIORITY, p_monitor_krypt_characters,
             sizeof(struct KryptCharacterMonitorPdata), (MkHdr**)&monitor_pdata) != 0 &&
         monitor_pdata != 0) {
         monitor_pdata->elapsed_ticks = 0;
@@ -935,6 +966,7 @@ int load_binary_data(
     MkFileInfo* file_info, CoffinEntry** entries, char* strings,
     int* loaded, int entry_count) {
     int strings_size;
+    int file_length;
     const MkFileEntry* file;
     int i;
 
@@ -946,7 +978,8 @@ int load_binary_data(
             return 0;
         }
 
-        strings_size = mk_file_length(file) - entry_count * sizeof(CoffinEntry);
+        file_length = mk_file_length(file);
+        strings_size = file_length - entry_count * sizeof(CoffinEntry);
         strings = get_mem(strings_size);
         if (strings == 0) {
             return 0;
@@ -1078,7 +1111,7 @@ static void position_fire_pots(void) {
         krypt_pdata->fire_pot_sounds[i]->pos_y = pots->pebbles[i].matrix.pos.y;
         krypt_pdata->fire_pot_sounds[i]->pos_z = pots->pebbles[i].matrix.pos.z;
         krypt_pdata->fire_pot_sounds[i]->pos_y = 1.0f;
-        krypt_pdata->fire_pot_sounds[i]->sound_id = 0x3C3;
+        krypt_pdata->fire_pot_sounds[i]->sound_id = KRYPT_FIRE_POT_SOUND;
         krypt_pdata->fire_pot_sounds[i]->min_dist = 5.0f;
         krypt_pdata->fire_pot_sounds[i]->max_dist = 20.0f;
         krypt_pdata->fire_pot_sounds[i]->positional_pan = 1;
@@ -1319,7 +1352,7 @@ static float p_counting_sound(void) {
 
     if (counter <= 0) {
         counter = 5;
-        snd_req(0x3BA);
+        snd_req(KRYPT_COUNTING_SOUND);
     } else {
         counter--;
     }
@@ -1368,7 +1401,7 @@ static int deduct_koins(int amount, unsigned int koin_type) {
     }
 
     _create_mkproc_generic_tinystack(
-        0x8246, 0x1F, p_counting_sound, sizeof(MkHdr), &empty_pdata);
+        0x8246, KRYPT_PROC_PRIORITY, p_counting_sound, sizeof(MkHdr), &empty_pdata);
     wallet_text = MK_LIVE(krypt_pdata->wallet_text[koin_type].obj, krypt_pdata->wallet_text[koin_type].obj_instance);
     display_numerical_change(wallet_text, 0, old_total, -amount, 1, 0x14);
     destroy_mkprocs_pid(0x8246);
@@ -1377,13 +1410,13 @@ static int deduct_koins(int amount, unsigned int koin_type) {
     return 1;
 }
 static float p_single_move_footstep_proc(void) {
-    random_snd_req(0x2B);
+    random_snd_req(KRYPT_SINGLE_FOOTSTEP_SOUND);
     _mkproc_sleep_ticks = 19.0f;
     mkproc_sleep();
-    random_snd_req(0x2B);
+    random_snd_req(KRYPT_SINGLE_FOOTSTEP_SOUND);
     _mkproc_sleep_ticks = 17.0f;
     mkproc_sleep();
-    snd_req(0x3CC);
+    snd_req(KRYPT_SINGLE_FOOTSTEP_END_SOUND);
     return -1.0f;
 }
 static float p_running_footstep_proc(void) {
@@ -1393,7 +1426,7 @@ static float p_running_footstep_proc(void) {
         if (krypt_pdata->field_0x108 != 0) {
             break;
         }
-        random_snd_req(0x2A);
+        random_snd_req(KRYPT_RUNNING_FOOTSTEP_SOUND);
         _mkproc_sleep_ticks = 14.0f;
         mkproc_sleep();
     }
@@ -1401,7 +1434,7 @@ static float p_running_footstep_proc(void) {
     if (find_mkproc_pid(0x8242) == 0) {
         footstep_pdata = 0;
         _create_mkproc_generic_tinystack(
-            0x8242, 0x1F, p_single_move_footstep_proc, sizeof(MkHdr),
+            0x8242, KRYPT_PROC_PRIORITY, p_single_move_footstep_proc, sizeof(MkHdr),
             &footstep_pdata);
     }
     return -1.0f;
@@ -1422,10 +1455,10 @@ static int do_dialog(int dialog_type) {
     hud_icon_a = MK_LIVE(krypt_pdata->open_button.obj, krypt_pdata->open_button.obj_instance);
     hud_icon_b = MK_LIVE(krypt_pdata->exit_button.obj, krypt_pdata->exit_button.obj_instance);
     message = 0;
-    dialog_left = load_named_2d_pfxobj(0x140066, 0x830F, "DIALOG_LEFT", 0, 0x4C);
+    dialog_left = load_named_2d_pfxobj(0x140066, 0x830F, "DIALOG_LEFT", 0, KRYPT_DIALOG_PRIORITY);
     dialog_left->x = screen_width / 2 - 0xC0;
     dialog_left->y = screen_height / 2 + 0x32;
-    dialog_right = load_named_2d_pfxobj(0x140066, 0x830F, "DIALOG_RIGHT", 0, 0x4C);
+    dialog_right = load_named_2d_pfxobj(0x140066, 0x830F, "DIALOG_RIGHT", 0, KRYPT_DIALOG_PRIORITY);
     dialog_right->x = dialog_left->x + 0x100;
     dialog_right->y = dialog_left->y;
     eat_switch_edge(krypt_pdata->player_port, 6);
@@ -1435,42 +1468,42 @@ static int do_dialog(int dialog_type) {
     switch (dialog_type) {
     case 0:
         dialog_bottom = load_named_2d_pfxobj(
-            0x140066, 0x830F, "DIALOG_BOTTOM", 0, 0x4C);
+            0x140066, 0x830F, "DIALOG_BOTTOM", 0, KRYPT_DIALOG_PRIORITY);
         dialog_bottom->x = dialog_left->x;
         dialog_bottom->y = dialog_left->y - 7;
-        yes_button = load_named_2d_pfxobj(0x140066, 0x830F, "YES_BUTTON", 0, 0x4B);
+        yes_button = load_named_2d_pfxobj(0x140066, 0x830F, "YES_BUTTON", 0, KRYPT_DIALOG_BUTTON_PRIORITY);
         yes_button->x = dialog_left->x + 0x163 - yes_button->pfx2d->tex_w;
         yes_button->y = dialog_left->y - 3;
-        no_button = load_named_2d_pfxobj(0x140066, 0x830F, "NO_BUTTON", 0, 0x4B);
+        no_button = load_named_2d_pfxobj(0x140066, 0x830F, "NO_BUTTON", 0, KRYPT_DIALOG_BUTTON_PRIORITY);
         no_button->x = dialog_left->x + 0x1C;
         no_button->y = dialog_left->y - 3;
         message = get_string_by_id(0x20018);
-        snd_req(0x1AA4);
+        snd_req(KRYPT_DIALOG_PROMPT_SOUND);
         break;
     case 1:
-        ok_button = load_named_2d_pfxobj(0x140066, 0x830F, "OK_BUTTON", 0, 0x4B);
+        ok_button = load_named_2d_pfxobj(0x140066, 0x830F, "OK_BUTTON", 0, KRYPT_DIALOG_BUTTON_PRIORITY);
         if (ok_button != 0) {
             ok_button->x = dialog_left->x + 0x163 - ok_button->pfx2d->tex_w;
             ok_button->y = dialog_left->y - 3;
         }
         message = get_string_by_id(0x20019);
-        snd_req(0x1AA8);
+        snd_req(KRYPT_DIALOG_OK_SOUND);
         break;
     case 2:
-        ok_button = load_named_2d_pfxobj(0x140066, 0x830F, "OK_BUTTON", 0, 0x4B);
+        ok_button = load_named_2d_pfxobj(0x140066, 0x830F, "OK_BUTTON", 0, KRYPT_DIALOG_BUTTON_PRIORITY);
         if (ok_button != 0) {
             ok_button->x = dialog_left->x + 0x163 - ok_button->pfx2d->tex_w;
             ok_button->y = dialog_left->y - 3;
         }
         message = get_string_by_id(0x2001A);
-        snd_req(0x1AA8);
+        snd_req(KRYPT_DIALOG_OK_SOUND);
         break;
     }
     dialog_text = create_wrapped_string(
-        0x8310, load_font(9), message, screen_width / 2 - 0x96,
+        0x8310, load_font(KRYPT_DIALOG_FONT), message, screen_width / 2 - 0x96,
         dialog_left->y + 0x5A, 0x12C, 0, 1, 0);
     if (dialog_text != 0) {
-        dialog_text->priority = 0x4B;
+        dialog_text->priority = KRYPT_DIALOG_BUTTON_PRIORITY;
         insert_2d_obj((ScreenObj*)dialog_text);
     }
     hide_screen_obj(hud_icon_a);
@@ -1479,9 +1512,9 @@ static int do_dialog(int dialog_type) {
     for (;;) {
         if (check_switch_edge(krypt_pdata->player_port, 6) != 0) {
             if (dialog_type == 0) {
-                snd_req(0x1AA5);
+                snd_req(KRYPT_DIALOG_CLOSE_SOUND);
             } else {
-                snd_req(0x1AA5);
+                snd_req(KRYPT_DIALOG_CLOSE_SOUND);
                 unhide_screen_obj(hud_icon_a);
                 unhide_screen_obj(hud_icon_b);
             }
@@ -1661,7 +1694,7 @@ static float handle_controller_input(void) {
                                            entry->movie_kind, entry->unlock_or_movie);
                         }
                     }
-                    snd_req(0x1AA4);
+                    snd_req(KRYPT_DIALOG_PROMPT_SOUND);
                     if (open_button != 0) unhide_screen_obj(open_button);
                     if (exit_button != 0) unhide_screen_obj(exit_button);
                     return 0.0f;
@@ -1960,7 +1993,7 @@ static float p_move_camera_and_open_coffin(void) {
 
     fade_out_pdata = 0;
     if (_create_mkproc_generic_tinystack(
-            0x823F, 0x1F, p_fade_fog, sizeof(struct KryptFogFadePdata),
+            0x823F, KRYPT_PROC_PRIORITY, p_fade_fog, sizeof(struct KryptFogFadePdata),
             (MkHdr**)&fade_out_pdata) != 0 && fade_out_pdata != 0) {
         fade_out_pdata->alpha_step = -8;
     }
@@ -2077,7 +2110,7 @@ static float p_move_camera_and_open_coffin(void) {
     shake_camera(8, 0.0075f);
     fade_in_pdata = 0;
     if (_create_mkproc_generic_tinystack(
-            0x823F, 0x1F, p_fade_fog, sizeof(struct KryptFogFadePdata),
+            0x823F, KRYPT_PROC_PRIORITY, p_fade_fog, sizeof(struct KryptFogFadePdata),
             (MkHdr**)&fade_in_pdata) != 0 && fade_in_pdata != 0) {
         fade_in_pdata->alpha_step = 8;
     }
@@ -2584,27 +2617,62 @@ static void set_letter_positions_and_values(PfxVm* pfx) {
 }
 
 static void init_tombstone_koins(void* pfx) {
-    init_tombstone_common(pfx, 0x24, 0.4f, 0x012a0004, 0x80, 0x2a, 0x2a, 0x8);
+    init_tombstone_common(pfx, 0x24, 0.4f, KRYPT_TOMBSTONE_TEXTURE + 0x4, 0x80, 0x2a, 0x2a, 0x8);
 }
 
 static void init_tombstone_numbers(void* pfx) {
-    init_tombstone_common(pfx, 0x90, 0.18f, 0x012a0006, 0x80, 0x20, 0x2a, 0xa);
+    init_tombstone_common(pfx, 0x90, 0.18f, KRYPT_TOMBSTONE_TEXTURE + 0x6, 0x80, 0x20, 0x2a, 0xa);
 }
 
 static void init_tombstone_letters(void* pfx) {
-    init_tombstone_common(pfx, 0x48, 0.3f, 0x012a0005, 0x100, 0x20, 0x20, 0x40);
+    init_tombstone_common(pfx, 0x48, 0.3f, KRYPT_TOMBSTONE_TEXTURE + 0x5, 0x100, 0x20, 0x20, 0x40);
+}
+
+static void func_003ED070(PfxVm* pfx) {
+    Vec* src_position;
+    Vec* dst_position;
+    float* dst_f;
+    float* src_f;
+    int stride_f;
+    int position_stride;
+    int i;
+
+    dst_f = pfx_get_field(pfx, -2, 0x301);
+    src_f = pfx_get_field(pfx, -1, 0x301);
+    stride_f = pfx_get_struct_size(pfx, 0x301);
+    src_position = pfx_get_field(pfx, -1, 0x100);
+    dst_position = pfx_get_field(pfx, -2, 0x100);
+    position_stride = pfx_get_struct_size(pfx, 0x100);
+
+    for (i = 0; i < pfx->particle_cursor; i++) {
+        *dst_position = *src_position;
+        src_position = (Vec*)((char*)src_position + position_stride);
+        dst_position = (Vec*)((char*)dst_position + position_stride);
+        *dst_f = *src_f;
+        src_f = (float*)((char*)src_f + stride_f);
+        dst_f = (float*)((char*)dst_f + stride_f);
+    }
 }
 
 static float update_tombstone_koins(void) {
-    return update_tombstone_common(set_koin_positions_and_colors);
+    PfxVm* pfx;
+
+    pfx = (PfxVm*)apfx->matrix;
+    return update_tombstone_common(pfx, set_koin_positions_and_colors);
 }
 
 static float update_tombstone_numbers(void) {
-    return update_tombstone_common(set_number_positions_and_values);
+    PfxVm* pfx;
+
+    pfx = (PfxVm*)apfx->matrix;
+    return update_tombstone_common(pfx, set_number_positions_and_values);
 }
 
 static float update_tombstone_letters(void) {
-    return update_tombstone_common(set_letter_positions_and_values);
+    PfxVm* pfx;
+
+    pfx = (PfxVm*)apfx->matrix;
+    return update_tombstone_common(pfx, set_letter_positions_and_values);
 }
 static float p_play_random_noise(void) {
     static unsigned short number_of_sounds_left = 35;
@@ -2619,7 +2687,8 @@ static float p_play_random_noise(void) {
     last_sound = background_sounds[number_of_sounds_left - 1];
     background_sounds[number_of_sounds_left - 1] = background_sounds[index];
     background_sounds[index] = last_sound;
-    if (--number_of_sounds_left == 0) {
+    number_of_sounds_left--;
+    if (number_of_sounds_left == 0) {
         number_of_sounds_left = 35;
     }
 
@@ -2658,7 +2727,7 @@ static float p_monitor_krypt_characters(void) {
             script_index = character_scripts[script_row];
             animation_pdata = 0;
             proc = _create_mkproc_generic_bigstack(
-                0x8240, 0x1F, p_run_character_animation,
+                0x8240, KRYPT_PROC_PRIORITY, p_run_character_animation,
                 sizeof(struct KryptCharacterAnimProcPdata),
                 (MkHdr**)&animation_pdata);
             if (proc != 0 && animation_pdata != 0) {
@@ -2913,7 +2982,7 @@ float p_kontent(void) {
     MkProc* proc;
 
     set_section_memory_scheme(7);
-    proc = _create_mkproc_generic_bigstack(0x2001, 0x23, p_kontent_setup, sizeof(struct KontentPdata),
+    proc = _create_mkproc_generic_bigstack(0x2001, KRYPT_MODE_PROC_PRIORITY, p_kontent_setup, sizeof(struct KontentPdata),
                                            (MkHdr**)&kontent_pdata);
     if (proc != 0) {
         return -1.0f;
@@ -2978,7 +3047,7 @@ int get_number_kontent_items(void) {
     kontent_pdata->item_count = 0;
     switch (kontent_pdata->category) {
     case 2:
-        for (i = 0; i < 0x2C; i++) {
+        for (i = 0; i < KRYPT_CHARACTER_COUNT; i++) {
             if (is_mark_as_unlocked(kontent_pdata->profile, 6, i) != 0 &&
                 get_ending_thumbnail_name(i) != 0) {
                 kontent_pdata->items[kontent_pdata->item_count] = i;
@@ -2989,7 +3058,7 @@ int get_number_kontent_items(void) {
     case 0:
     case 1:
     case 4:
-        for (i = 400; i < 439; i++) {
+        for (i = 400; i < KONTENT_ITEM_COUNT; i++) {
             entry = &coffin_data[i];
             valid = coffin_matches_kontent_category(entry);
             if (valid != 0) {
@@ -2998,7 +3067,9 @@ int get_number_kontent_items(void) {
             }
         }
     default:
+#ifdef VERSION_GQNE5D
     case 3:
+#endif
         for (i = 0; i < 400; i++) {
             if (get_coffin_bit(kontent_pdata->profile_common->coffin_bits, i) != 0) {
                 entry = &coffin_data[i];
@@ -3028,7 +3099,7 @@ void create_gallery_image_list(GVTexturePair out, int count) {
             coffin = kontent_pdata->items[i];
             if (gallery_data_loaded == 0) {
                 oid = 0;
-            } else if (coffin < 0 || coffin > 0x1B7) {
+            } else if (coffin < 0 || coffin > KONTENT_ITEM_COUNT) {
                 oid = 0;
             } else {
                 oid = (unsigned int)coffin_data[coffin].gallery_art | 0x03E90000;
@@ -3067,7 +3138,9 @@ void start_loading_kontent_image(void) {
         if (kontent_pdata->current_selection < kontent_pdata->item_count) {
             pause_screen_engine(1);
             run_ending(coffin);
+#ifdef VERSION_GQNE5D
             eat_switch_edge(kontent_pdata->player_port, 6);
+#endif
             pause_screen_engine(0);
             fade_from_black(8, 1);
         }
@@ -3077,7 +3150,7 @@ void start_loading_kontent_image(void) {
     entries = coffin_data;
     if (gallery_data_loaded == 0) {
         type = -1;
-    } else if (coffin < 0 || coffin > 0x1B7) {
+    } else if (coffin < 0 || coffin > KONTENT_ITEM_COUNT) {
         type = -1;
     } else {
         type = coffin_data[coffin].kontent_type;
@@ -3085,7 +3158,7 @@ void start_loading_kontent_image(void) {
     if (type == 5 || type == 9) {
         if (gallery_data_loaded == 0) {
             movie = -1;
-        } else if (coffin < 0 || coffin > 0x1B7) {
+        } else if (coffin < 0 || coffin > KONTENT_ITEM_COUNT) {
             movie = -1;
         } else if ((unsigned int)entries[coffin].movie_kind == 0x14U) {
             movie = entries[coffin].unlock_or_movie;
@@ -3150,7 +3223,6 @@ void create_fullscreen_gallery_image_list(GVTexturePair out, int count) {
 char* get_coffin_blurb(void) {
     int selection;
     int coffin;
-    CoffinEntry* entries;
 
     selection = kontent_pdata->current_selection;
     coffin = kontent_pdata->items[selection];
@@ -3158,14 +3230,7 @@ char* get_coffin_blurb(void) {
         if (kontent_pdata->category == 2) {
             return global_player_data[coffin].name;
         }
-        entries = coffin_data;
-        if (gallery_data_loaded == 0) {
-            return 0;
-        }
-        if (coffin < 0 || coffin > 0x1B7) {
-            return 0;
-        }
-        return entries[coffin].blurb;
+        return gallery_coffin_blurb(coffin);
     }
     return "";
 }

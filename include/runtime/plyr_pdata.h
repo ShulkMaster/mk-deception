@@ -142,7 +142,7 @@ typedef struct PlyrProcLatch {
 #ifdef VERSION_SLUS_208_81
 #define PLYR_ANI_COUNT 48
 #define PLYR_DISABLED_MOVE_COUNT 2
-#define PLYR_PDATA_SIZE 0x714
+#define PLYR_PDATA_SIZE 0x710
 #endif
 
 typedef struct PlyrPdata {
@@ -415,7 +415,9 @@ typedef struct PlyrPdata {
     int sidekick_active;
     int sidekick_available;
     int angle_jump_pending;
+#ifdef VERSION_GQNE5D
     int taunts_performed;
+#endif
 } PlyrPdata;
 
 RETAIL_LAYOUT_CHECK(PlyrPdataSizeCheck, sizeof(PlyrPdata) == PLYR_PDATA_SIZE);
