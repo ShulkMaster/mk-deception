@@ -41,7 +41,7 @@ pfxscript.o:
 	.text       start:0x00366520 end:0x0036C420
 
 konquest_missions.o:
-	.text       start:0x003A3BD0 end:0x003ACCC8
+	.text       start:0x003A3BD0 end:0x003ACCCC
 
 konquest_interior.o:
 	.text       start:0x003ACCD0 end:0x003AE994
@@ -57,3 +57,15 @@ nis.o:
 
 konquest_time.o:
 	.text       start:0x003DF5D0 end:0x003E1DB0
+
+konquest.o:
+	.text       start:0x002E9940 end:0x00309FB4
+
+konquest_npc.o:
+	.text       start:0x0032A640 end:0x00339CA0
+
+konquest_nav.o:
+	.text       start:0x003E5AE0 end:0x003E7030
+
+konquest_save.o:
+	.text       start:0x003F3D10 end:0x003F4C54

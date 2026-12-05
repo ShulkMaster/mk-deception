@@ -357,7 +357,9 @@ static inline void hide_screen_latch(struct KonquestScreenLatch* latch) {
     }
 }
 
-static inline void hide_background_box(struct KonquestBackgroundBox* box) {
+static void hide_background_box(int style) {
+    struct KonquestBackgroundBox* box =
+        &mission_state->background_boxes[style];
     int index;
 
     for (index = 0; index < 5; index++) {
@@ -515,15 +517,15 @@ void konquest_map_setup_fight(
     int pair_b_low, int pair_b_high, int value_a, int value_b,
     int background_root, const char* fight_name) {
     konquest_save_data.player_a =
-        (unsigned int)pair_a_low | ((unsigned int)pair_a_high << 16);
+        pair_a_low | (pair_a_high << 16);
     konquest_save_data.player_b =
-        (unsigned int)pair_b_low | ((unsigned int)pair_b_high << 16);
+        pair_b_low | (pair_b_high << 16);
     konquest_save_data.display_flags = value_a;
     konquest_save_data.drone_difficulty = value_b;
     konquest_save_data.next_mission = mission;
     konquest_save_data.background_and_flags =
-        (unsigned int)konquest_pdata->region_table->background_id |
-        ((unsigned int)background_root << 16);
+        konquest_pdata->region_table->background_id |
+        (background_root << 16);
     if (fight_name != 0) {
         strncpy(konquest_save_data.script_name, fight_name, 0x40);
     } else {
@@ -620,6 +622,7 @@ static void trial_load_monk(void) {
             mission_state->monk_face_texture.texture = face_texture;
             mission_state->monk_face_texture.instance = face_texture->instance;
         }
+        return;
     }
 }
 
@@ -705,7 +708,6 @@ static void start_hero_transform_effect(MkObj* hero) {
     fx_restart_emit(emitter);
 }
 
-#pragma opt_propagation off
 static float p_finish_transform_monk(void) {
     Vec position = {4000.0f, 0.0f, 4000.0f};
     Vec angles = {0.0f, 0.0f, 0.0f};
@@ -715,12 +717,13 @@ static float p_finish_transform_monk(void) {
     AnimPdata* animation;
     MkObj* player_object;
     struct KonquestMissionState* state = mission_state;
-    PlyrPdata* fighter = state->fight->slot.pdata;
+    PlyrPdata* fighter;
 
     player_object = state->fight->slot.mirror_a;
+    fighter = state->fight->slot.pdata;
 
     sidekick = MK_HDR_LIVE(fighter->sidekick_obj, fighter->sidekick_instance);
-    monk_process = MK_LIVE(state->monk_process, state->monk_process_instance);
+    monk_process = (MkProc*)MK_LIVE(state->monk_process, state->monk_process_instance);
     if (monk_process != 0) {
         animation = (AnimPdata*)pdata_of_proc(monk_process);
         animation->step = -0.8f;
@@ -767,7 +770,6 @@ static float p_finish_transform_monk(void) {
         ->jump_sleep(p_idle, 0.0f);
     return 0.0f;
 }
-#pragma opt_propagation reset
 
 static float p_finish_transform_player(void) {
     struct KonquestMissionState* state = get_mission_state();
@@ -980,7 +982,7 @@ void trial_game_init(void) {
     g_game_info.pads[2].flag_bits.connected = 0;
     set_game_switch_maps();
     mission_state->display_flags =
-        (unsigned int)konquest_save_data.display_flags | 4;
+        konquest_save_data.display_flags | 4;
     mission_state->drone_difficulty = konquest_save_data.drone_difficulty;
     mission_state->mission_index = konquest_save_data.next_mission;
     mission_state->current_setup_function = 1;
@@ -1358,7 +1360,6 @@ static float failed_trial_drone_wrapup(void) {
     return 0.0f;
 }
 
-#pragma opt_propagation off
 float end_of_trial_wrapup(int winner) {
     int process_side;
 
@@ -1367,7 +1368,8 @@ float end_of_trial_wrapup(int winner) {
         mission_state->player_two_wrapup_state = 2;
         return 0.0f;
     }
-    process_side = aproc->pid != 0x1001;
+    process_side = aproc->pid;
+    process_side = process_side != 0x1001;
     if (mission_state->fight->field_04 == process_side) {
         if (mission_state->player_one_wrapup_state != 0) {
             mission_state->player_one_wrapup_state = 2;
@@ -1397,7 +1399,6 @@ float end_of_trial_wrapup(int winner) {
         ->jump_sleep(successful_trial_drone_wrapup, 0.0f);
     return 0.0f;
 }
-#pragma opt_propagation reset
 
 void skip_end_of_trial_wrapup(void) {
     if ((aproc->pid == 0x1001 ? 0 : 1) ==
@@ -1407,7 +1408,6 @@ void skip_end_of_trial_wrapup(void) {
     }
     mission_state->player_two_wrapup_state = 2;
 }
-#pragma ppc_unroll_instructions_limit 1
 int trial_end_round(void) {
     struct KonquestMissionState* state;
     int drone_round_limit;
@@ -1547,7 +1547,6 @@ int trial_end_round(void) {
     }
     return 1;
 }
-#pragma ppc_unroll_instructions_limit 40
 
 void trial_start_new_round(void) {
     g_game_info.flag_bits.field_bit0 = 0;
@@ -1581,7 +1580,6 @@ static float p_trial_tick(void) {
     return 1.0f;
 }
 
-#pragma dont_inline on
 float p_konquest_register_bleeding(void) {
     struct KonquestMissionState* state = MK_HDR_LIVE(mission_state_item.state,
                                                 mission_state_item.instance);
@@ -1608,9 +1606,7 @@ float p_konquest_register_bleeding(void) {
     trial_increment_state_value(plyr_pdata->plyr_num, 0x18, 1);
     return 30.0f;
 }
-#pragma dont_inline reset
 
-#pragma dont_inline on
 void trial_increment_state_value(
     int player, int state_index, int opponent_event) {
     struct KonquestMissionState* state = get_mission_state();
@@ -1641,9 +1637,7 @@ void trial_increment_state_value(
         }
     }
 }
-#pragma dont_inline reset
 
-#pragma dont_inline on
 static void increment_required_moves_progress(
     struct KonquestRequiredSequence* sequence,
     struct KonquestRequiredSequenceList* list) {
@@ -1673,7 +1667,6 @@ static void increment_required_moves_progress(
         trial_show_move_message();
     }
 }
-#pragma dont_inline reset
 
 static int register_condition(
     const struct KonquestMissionCondition* condition) {
@@ -1752,10 +1745,10 @@ void trial_state_collision_check(int collision_result, int player) {
             airborne = is_pX_airborn(player);
             if (player == 0) {
                 boost_active = g_game_info.plyr1.slot.pdata
-                    ->damage_boost_until > (unsigned int)game_tick_ctr;
+                    ->damage_boost_until > game_tick_ctr;
             } else {
                 boost_active = g_game_info.plyr0.slot.pdata
-                    ->damage_boost_until > (unsigned int)game_tick_ctr;
+                    ->damage_boost_until > game_tick_ctr;
             }
             condition_mode = mission_state->condition_mode;
             if ((condition_mode == 1 && collision_result == 1) ||
@@ -1782,6 +1775,7 @@ void trial_state_collision_check(int collision_result, int player) {
                     if (mission_state->condition_ticks == 0) {
                         sequence->current = sequence->first;
                         mission_state->condition_active = 0;
+                        return;
                     }
                 } else {
                     increment_required_moves_progress(sequence, list);
@@ -2105,6 +2099,7 @@ void trial_clear_provision(void) {
     }
     if (plyr_obj == state->fight->slot.mirror_a) {
         state->condition_active = 0;
+        return;
     }
 }
 
@@ -2114,109 +2109,45 @@ void trial_set_move_message(
     mission_state->move_message_param = parameter;
 }
 
+static void create_backdrop_item(
+    struct KonquestScreenLatch* latch, unsigned int art_id, int x, int y,
+    int priority, int width, int height) {
+    ScreenObj* object = MK_LIVE(latch->object, latch->instance);
+
+    if (object == 0) {
+        object = load_2d_pfxobj(0x2001E, 0x9006, art_id, 0, priority);
+        if (object != 0) {
+            latch->object = object;
+            latch->instance = object->instance;
+        }
+    }
+    if (object != 0) {
+        object->x = x;
+        object->y = y;
+        object->flag_bits.scaled = 1;
+        object->flag_bits.hidden = 0;
+        object->scale_x = width;
+        object->scale_y = height;
+        pfx_2d_obj_set_alpha(object, 0xA5);
+    }
+}
+
 static void show_background_box(
     int style, int x, int y, int priority, int width, int height) {
     struct KonquestBackgroundBox* box =
         &mission_state->background_boxes[style];
-    ScreenObj* object;
 
-    object = box->pieces[0].object;
-    object = (object != 0)
-        ? (box->pieces[0].object->instance == box->pieces[0].instance ? object : 0)
-        : 0;
-    if (object == 0) {
-        object = load_2d_pfxobj(
-            0x2001E, 0x9006, 0x0A93000D, 0, priority);
-        if (object != 0) {
-            box->pieces[0].object = object;
-            box->pieces[0].instance = object->instance;
-        }
-    }
-    if (object != 0) {
-        object->x = x + 1;
-        object->y = y + 1;
-        object->flag_bits.scaled = 1;
-        object->flag_bits.hidden = 0;
-        object->scale_x = width - 2;
-        object->scale_y = height - 2;
-        pfx_2d_obj_set_alpha(object, 0xA5);
-    }
-
-    object = MK_LIVE(box->pieces[1].object, box->pieces[1].instance);
-    if (object == 0) {
-        object = load_2d_pfxobj(
-            0x2001E, 0x9006, 0x0A93000E, 0, priority);
-        if (object != 0) {
-            box->pieces[1].object = object;
-            box->pieces[1].instance = object->instance;
-        }
-    }
-    if (object != 0) {
-        object->x = x;
-        object->y = y;
-        object->flag_bits.scaled = 1;
-        object->flag_bits.hidden = 0;
-        object->scale_x = width;
-        object->scale_y = 1.0f;
-        pfx_2d_obj_set_alpha(object, 0xA5);
-    }
-
-    object = MK_LIVE(box->pieces[2].object, box->pieces[2].instance);
-    if (object == 0) {
-        object = load_2d_pfxobj(
-            0x2001E, 0x9006, 0x0A93000E, 0, priority);
-        if (object != 0) {
-            box->pieces[2].object = object;
-            box->pieces[2].instance = object->instance;
-        }
-    }
-    if (object != 0) {
-        object->x = x;
-        object->y = y + height;
-        object->flag_bits.scaled = 1;
-        object->flag_bits.hidden = 0;
-        object->scale_x = width;
-        object->scale_y = 1.0f;
-        pfx_2d_obj_set_alpha(object, 0xA5);
-    }
-
-    object = MK_LIVE(box->pieces[3].object, box->pieces[3].instance);
-    if (object == 0) {
-        object = load_2d_pfxobj(
-            0x2001E, 0x9006, 0x0A93000E, 0, priority);
-        if (object != 0) {
-            box->pieces[3].object = object;
-            box->pieces[3].instance = object->instance;
-        }
-    }
-    if (object != 0) {
-        object->x = x;
-        object->y = y;
-        object->flag_bits.scaled = 1;
-        object->flag_bits.hidden = 0;
-        object->scale_x = 1.0f;
-        object->scale_y = height;
-        pfx_2d_obj_set_alpha(object, 0xA5);
-    }
-
-    object = MK_LIVE(box->pieces[4].object, box->pieces[4].instance);
-    if (object == 0) {
-        object = load_2d_pfxobj(
-            0x2001E, 0x9006, 0x0A93000E, 0, priority);
-        if (object != 0) {
-            box->pieces[4].object = object;
-            box->pieces[4].instance = object->instance;
-        }
-    }
-    if (object != 0) {
-        object->x = x + width;
-        object->y = y;
-        object->flag_bits.scaled = 1;
-        object->flag_bits.hidden = 0;
-        object->scale_x = 1.0f;
-        object->scale_y = height;
-        pfx_2d_obj_set_alpha(object, 0xA5);
-    }
+    create_backdrop_item(
+        &box->pieces[0], 0x0A93000D, x + 1, y + 1, priority, width - 2,
+        height - 2);
+    create_backdrop_item(
+        &box->pieces[1], 0x0A93000E, x, y, priority, width, 1);
+    create_backdrop_item(
+        &box->pieces[2], 0x0A93000E, x, y + height, priority, width, 1);
+    create_backdrop_item(
+        &box->pieces[3], 0x0A93000E, x, y, priority, 1, height);
+    create_backdrop_item(
+        &box->pieces[4], 0x0A93000E, x + width, y, priority, 1, height);
 }
 
 static void trial_show_move_message(void) {
@@ -2226,41 +2157,52 @@ static void trial_show_move_message(void) {
     if (mission_state->display_item_c == 0) {
         return;
     }
+#ifdef VERSION_GQNE5D
     if (mission_state->move_message != 0) {
         string = MK_LIVE(mission_state->move_string.object, mission_state->move_string.instance);
         if (string != 0) {
             update_string_obj(string, 6, mission_state->move_message);
         } else {
-#ifdef VERSION_GQNE5D
             string = string_left_xy(
                 0x9007, 6, mission_state->move_message,
                 0x28, 0x16E, 0x22);
-#endif
-#ifdef VERSION_SLUS_208_81
-            string = string_center_xy(
-                0x9007, 6, mission_state->move_message,
-                screen_width / 2, 0x158, 0x22);
-#endif
             if (string != 0) {
                 mission_state->move_string.object = string;
                 mission_state->move_string.instance = string->instance;
             }
         }
         if (*mission_state->move_message != ' ') {
-#ifdef VERSION_GQNE5D
             show_background_box(
                 1, 0x1E, 0x16C, 0x24,
                 string->text_w + 0x14, 0x1A);
+        } else {
+            hide_background_box(1);
+        }
+    }
 #endif
 #ifdef VERSION_SLUS_208_81
+    if (mission_state->move_message != 0) {
+        string = MK_LIVE(mission_state->move_string.object, mission_state->move_string.instance);
+        if (string != 0) {
+            update_string_obj(string, 6, mission_state->move_message);
+        } else {
+            string = string_center_xy(
+                0x9007, 6, mission_state->move_message,
+                screen_width / 2, 0x158, 0x22);
+            if (string != 0) {
+                mission_state->move_string.object = string;
+                mission_state->move_string.instance = string->instance;
+            }
+        }
+        if (*mission_state->move_message != ' ') {
             show_background_box(
                 1, screen_width / 2 - string->text_w / 2 - 10, 0x156, 0x24,
                 string->text_w + 0x14, 0x1A);
-#endif
         } else {
-            hide_background_box(&mission_state->background_boxes[1]);
+            hide_background_box(1);
         }
     }
+#endif
 
     if (mission_state->move_message_param != 0) {
         strcpy(text, mission_state->move_message_param);
@@ -2286,12 +2228,11 @@ static void trial_show_move_message(void) {
                 0, (screen_width - 0x32) - string->text_w,
                 MOVE_PARAM_BOX_Y, 0x24, string->text_w + 0x14, 0x22);
         } else {
-            hide_background_box(&mission_state->background_boxes[0]);
+            hide_background_box(0);
         }
     }
 }
 
-#pragma dont_inline on
 static void increment_progress_count(unsigned char increment) {
     StringObj* string;
     char text[48];
@@ -2315,34 +2256,37 @@ static void increment_progress_count(unsigned char increment) {
             mission_state->progress_required);
         string = MK_LIVE(mission_state->progress_string,
             mission_state->progress_string_instance);
+#ifdef VERSION_GQNE5D
         if (string != 0) {
             update_string_obj(string, 6, text);
         } else {
-#ifdef VERSION_GQNE5D
             string = string_right_xy(
                 0x9007, 6, text, screen_width - 0x28,
                 0x146, 0x22);
-#endif
-#ifdef VERSION_SLUS_208_81
-            string = string_left_xy(0x9007, 6, text, 0x28, 0x159, 0x22);
-#endif
             if (string != 0) {
                 mission_state->progress_string = string;
                 mission_state->progress_string_instance = string->instance;
             }
         }
-#ifdef VERSION_GQNE5D
         show_background_box(
             2, (screen_width - 0x32) - string->text_w,
             0x144, 0x24, string->text_w + 0x14, 0x1C);
 #endif
 #ifdef VERSION_SLUS_208_81
+        if (string != 0) {
+            update_string_obj(string, 6, text);
+        } else {
+            string = string_left_xy(0x9007, 6, text, 0x28, 0x159, 0x22);
+            if (string != 0) {
+                mission_state->progress_string = string;
+                mission_state->progress_string_instance = string->instance;
+            }
+        }
         show_background_box(
             2, 0x1E, 0x152, 0x24, string->text_w + 0x14, 0x22);
 #endif
     }
 }
-#pragma dont_inline reset
 
 int get_konquest_drone_switch_state(int player) {
     struct KonquestMissionState* state = get_mission_state();
@@ -2741,8 +2685,8 @@ void trial_show_text_window(
 
         zero_pdata_payload(sizeof(*pdata), &pdata->hdr);
         text_window_state = 0;
-        left = (float)screen_width * x;
-        width = (float)screen_width * scale;
+        left = screen_width * x;
+        width = screen_width * scale;
         pdata->visible_item_count = 0;
         pdata->top = 0;
         pdata->left = left;
@@ -2783,6 +2727,7 @@ void trial_show_spoken_text_window(
     trial_show_text_window(string_id, x, y, scale, style, flags);
     if (voice != 0) {
         snd_stop(voice);
+        return;
     }
 }
 
@@ -2792,7 +2737,7 @@ void trial_do_dialog(
     unsigned int ticks, int wait) {
     unsigned int instance;
     MkProc* dialog;
-    int scaled_ticks = (float)ticks * inverse_game_speed;
+    int scaled_ticks = ticks * inverse_game_speed;
 
     dialog = konquest_set_dialog_text(
         get_string_by_id(string_id), 0);
@@ -2846,7 +2791,7 @@ void trial_start_countdown(int countdown, float x, float y) {
 
         text[0] = (char)countdown + '0';
         text[1] = '\0';
-        screen_x = (float)screen_width * x;
+        screen_x = screen_width * x;
         screen_y = DISPLAY_HEIGHT * y;
         change = -countdown;
         load_font(1);
@@ -2920,7 +2865,7 @@ int trial_get_drone_difficulty(void) {
             }
         }
         state->drone_difficulty =
-            7.0f * ((float)completed / 106.0f) + 0.5f;
+            7.0f * (completed / 106.0f) + 0.5f;
     }
     return mission_state->drone_difficulty;
 }
@@ -2930,15 +2875,15 @@ void trial_set_next_mission(
     int pair_b_low, int pair_b_high, int value_a, int value_b,
     int background_root) {
     konquest_save_data.player_a =
-        (unsigned int)pair_a_low | ((unsigned int)pair_a_high << 16);
+        pair_a_low | (pair_a_high << 16);
     konquest_save_data.player_b =
-        (unsigned int)pair_b_low | ((unsigned int)pair_b_high << 16);
+        pair_b_low | (pair_b_high << 16);
     konquest_save_data.display_flags = value_a;
     konquest_save_data.drone_difficulty = value_b;
     konquest_save_data.next_mission = mission;
     konquest_save_data.background_and_flags =
         (konquest_save_data.background_and_flags & 0xFFFF) |
-        ((unsigned int)background_root << 16);
+        (background_root << 16);
     fade_to_black(8, 1);
     gamelogic_jump(2, p_gamelogic);
 }
@@ -3041,9 +2986,9 @@ void text_window_fade_in(unsigned char ticks) {
         if (pdata->prompt_flags & 0x10) {
             pfx_2d_obj_set_alpha_by_id(0x9004, target);
         }
+        return;
     }
 }
-#pragma ppc_unroll_instructions_limit 1
 static void text_window_fade_out(unsigned char ticks) {
     struct KonquestTrialWindowPdata* pdata =
         (struct KonquestTrialWindowPdata*)apdata;
@@ -3093,7 +3038,6 @@ static void text_window_fade_out(unsigned char ticks) {
         aproc->vtbl->sleep();
     }
 }
-#pragma ppc_unroll_instructions_limit 40
 
 void plot_and_show_window_frame(struct KonquestTrialWindowPdata* unused) {
     struct KonquestTrialWindowPdata* pdata =
@@ -3114,8 +3058,8 @@ void plot_and_show_window_frame(struct KonquestTrialWindowPdata* unused) {
     right = pdata->left + pdata->width + 0xF;
     bottom = pdata->bottom + font_height + 3;
     top = (pdata->bottom - pdata->top) - font_height / 2;
-    width_scale = (float)((right - left) - 3) / 16.0f;
-    height_scale = (float)((bottom - top) - 3) / 16.0f;
+    width_scale = ((right - left) - 3) / 16.0f;
+    height_scale = ((bottom - top) - 3) / 16.0f;
 
     place_frame_piece(&pdata->frame[0], left, bottom, 1.0f, 1.0f, 0);
     place_frame_piece(
@@ -3758,10 +3702,10 @@ void show_text(
         zero_pdata_payload(sizeof(*pdata), &pdata->hdr);
         pdata->visible_item_count = 0;
         pdata->top = 0;
-        pdata->left = (float)screen_width * x;
+        pdata->left = screen_width * x;
         pdata->bottom = DISPLAY_HEIGHT - (DISPLAY_HEIGHT * y);
         pdata->priority = 4;
-        pdata->width = (float)screen_width * scale;
+        pdata->width = screen_width * scale;
         pdata->prompt_flags = prompt_flags;
         pdata->font = font;
         pdata->color = color;
@@ -3769,7 +3713,7 @@ void show_text(
         pdata->swap_buttons = 0;
         pdata->art_slot = 0x2001E;
         if (prompt_flags & 0x400) {
-            duration = (float)duration * inverse_game_speed;
+            duration = duration * inverse_game_speed;
         }
         pdata->timeout = duration - 0x18;
         strcpy(pdata->text, get_string_by_id(string_id));
@@ -3908,7 +3852,7 @@ float p_blood_rush(void) {
 void drone_start_bleeding(int player, float rate) {
     struct KonquestBloodRushPdata* pdata;
     struct KonquestMissionState* state;
-    MkObj* fighter;
+    PlyrPdata* fighter;
     MkObj* mirror;
     Vec velocity = {0.0f, 0.0f, 0.0f};
     Vec direction = {1.0f, 0.0f, 0.0f};
@@ -3923,11 +3867,11 @@ void drone_start_bleeding(int player, float rate) {
         (player == 1 && state->fight->field_04 == 1)) {
         direction.x = 1.0f;
         mirror = g_game_info.plyr0.slot.mirror_a;
-        fighter = (MkObj*)g_game_info.plyr0.slot.pdata;
+        fighter = g_game_info.plyr0.slot.pdata;
     } else {
         direction.x = -1.0f;
         mirror = g_game_info.plyr1.slot.mirror_a;
-        fighter = (MkObj*)g_game_info.plyr1.slot.pdata;
+        fighter = g_game_info.plyr1.slot.pdata;
     }
 
     start_gusher(
@@ -3936,8 +3880,9 @@ void drone_start_bleeding(int player, float rate) {
     if (_create_mkproc_generic_nostack(
             0x501B, TRIAL_PROC_PRIORITY, p_blood_rush,
             sizeof(struct KonquestBloodRushPdata), (MkHdr**)&pdata) != 0) {
-        pdata->player = ((PlyrPdata*)fighter)->plyr_num;
+        pdata->player = fighter->plyr_num;
         pdata->rate = -1.0f * rate;
+        return;
     }
 }
 

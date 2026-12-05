@@ -134,7 +134,7 @@ typedef struct KonquestNpc {
     int punch_count;
     float wait_ticks;
     float animation_speed;
-    unsigned int saved_script_position;
+    unsigned int* saved_script_position;
     char saved_script_state[0x140];
     unsigned int saved_script_stack_depth;
     unsigned int saved_event_script;

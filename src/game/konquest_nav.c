@@ -42,13 +42,7 @@ struct KonquestNavData {
 
 extern float __float_max[];
 
-static const char konquestNavStrings[] =
-    "NAV\0No navigation data for this konquest level";
-
-
-static void setup_per_tile_navigations(void);
-
-static inline struct NavArea* nav_get_area(struct KonquestNavData* nav, int areaIndex) {
+static struct NavArea* nav_get_area(struct KonquestNavData* nav, int areaIndex) {
     int areaCount = nav->areaCount;
 
     if (areaIndex < 0 || areaIndex >= areaCount) {
@@ -57,451 +51,7 @@ static inline struct NavArea* nav_get_area(struct KonquestNavData* nav, int area
     return nav->areas[areaIndex];
 }
 
-
-static inline int nav_begin_area_search(struct KonquestNavData* nav, int startArea) {
-    int areaCount;
-    int i;
-
-    if (nav == 0) {
-        return -1;
-    }
-    areaCount = nav->areaCount;
-    if (konquest_pdata->area_queue == 0 ||
-        konquest_pdata->area_predecessors == 0) {
-        return -1;
-    }
-    if (startArea < 0 || startArea >= areaCount) {
-        return -1;
-    }
-    for (i = 0; i < areaCount; i++) {
-        konquest_pdata->area_predecessors[i] = -1;
-    }
-    konquest_pdata->area_predecessors[startArea] = startArea;
-    return areaCount;
-}
-
-static inline int is_point_in_this_area(struct NavArea* area, const Vec* position) {
-    struct NavBoundary* boundary = area->boundaries;
-    int i;
-
-    for (i = 0; i < area->boundaryCount; i++) {
-        float boundaryZ = boundary->z;
-        float boundaryX = boundary->x;
-        float boundaryOffset = boundary->offset;
-
-        boundary++;
-        if (boundaryX * position->x + boundaryZ * position->z >
-            0.35f + boundaryOffset) {
-            return 0;
-        }
-    }
-    return 1;
-}
-
-static inline int nav_find_area_for_point(Vec* position) {
-    int tileIndex = get_tile_from_position(position);
-    KonquestTileRecord* tile;
-    int i;
-    int areaOffset;
-
-    if (tileIndex < 0) {
-        return -1;
-    }
-    i = 0;
-    areaOffset = 0;
-    tile = &konquest_pdata->tile_structs[tileIndex];
-    while (i < tile->navigation_count) {
-        int areaIndex = tile->navigation_areas[areaOffset];
-        int areaCount = konquest_pdata->nav_data->areaCount;
-        struct NavArea* area;
-
-        if (areaIndex < 0 || areaIndex >= areaCount) {
-            area = 0;
-        } else {
-            area = konquest_pdata->nav_data->areas[areaIndex];
-        }
-        if (is_point_in_this_area(area, position)) {
-            return areaIndex;
-        }
-        i++;
-        areaOffset++;
-    }
-    return -1;
-}
-
-void nav_get_unit_vector_to_nav_portal(Vec* out, Vec* pos, int areaIndex, int portalId) {
-    struct KonquestPdata* pdata = konquest_pdata;
-    struct KonquestNavData* nav = pdata->nav_data;
-    struct NavArea* area;
-    unsigned char* portalCursor;
-    struct NavPortalEntry* portal;
-    int areaCount = nav->areaCount;
-    int remaining;
-
-    if (pdata->area_queue == 0 || pdata->area_predecessors == 0) {
-        return;
-    }
-    if (areaIndex < 0 || areaIndex >= areaCount) {
-        return;
-    }
-    if (portalId < 0 || portalId >= areaCount) {
-        return;
-    }
-    area = nav_get_area(nav, areaIndex);
-    portalCursor = (unsigned char*)area->boundaries;
-    portalCursor += area->boundaryCount * sizeof(struct NavBoundary);
-    remaining = ((struct NavPortalList*)portalCursor)->count;
-    portalCursor += sizeof(((struct NavPortalList*)0)->count);
-    while (remaining > 0) {
-        portal = (struct NavPortalEntry*)portalCursor;
-        if (portal->adjacentArea == portalId) {
-            float dx;
-            float midpointX;
-            float dz;
-            float normalX;
-            float normalZ;
-            float length;
-            float halfLength;
-            float quarterLength;
-            float side;
-
-            length = portal->length;
-            halfLength = 0.5f * length;
-            dz = portal->z;
-            normalZ = portal->normalZ;
-            quarterLength = 0.25f * length;
-            midpointX = portal->x;
-            normalX = portal->normalX;
-            dz = normalZ * halfLength + dz;
-            midpointX = normalX * halfLength + midpointX;
-            dx = pos->x;
-            dx = midpointX - dx;
-            dz -= pos->z;
-            side = normalX * dx + normalZ * dz;
-
-            if (side >= quarterLength || side <= -0.25f * length) {
-                out->x = dx;
-                out->z = dz;
-                normalize_xz(out);
-                out->y = 0.0f;
-            } else {
-                out->x = normalZ;
-                out->y = 0.0f;
-                out->z = -normalX;
-            }
-            return;
-        }
-        portalCursor += sizeof(struct NavPortalEntry);
-        remaining--;
-    }
-}
-
-int nav_which_area_is_next(int fromArea, int toArea) {
-    int areaCount;
-    unsigned char* portalCursor;
-    int i;
-    int queuedCount;
-    int found;
-    int result;
-    int nextArea;
-
-    found = 0;
-    areaCount = nav_begin_area_search(konquest_pdata->nav_data, fromArea);
-    if (toArea < 0 || toArea >= areaCount) {
-        return -1;
-    }
-    if (fromArea == toArea) {
-        return fromArea;
-    }
-
-    i = 0;
-    queuedCount = 0;
-    konquest_pdata->area_queue[queuedCount++] = fromArea;
-    while (queuedCount != i && found == 0) {
-        struct NavArea* area;
-        int portalCount;
-        int portalIndex;
-        int currentArea;
-
-        currentArea = konquest_pdata->area_queue[i++];
-        area = nav_get_area(konquest_pdata->nav_data, currentArea);
-        portalCursor = (unsigned char*)area->boundaries;
-        portalCursor += area->boundaryCount * sizeof(struct NavBoundary);
-        portalCount = ((struct NavPortalList*)portalCursor)->count;
-        portalCursor += sizeof(((struct NavPortalList*)0)->count);
-        for (portalIndex = 0; portalIndex < portalCount;
-             portalIndex++, portalCursor += sizeof(struct NavPortalEntry)) {
-            nextArea = ((struct NavPortalEntry*)portalCursor)->adjacentArea;
-
-            if (konquest_pdata->area_predecessors[nextArea] == -1) {
-                konquest_pdata->area_queue[queuedCount++] = nextArea;
-                konquest_pdata->area_predecessors[nextArea] = currentArea;
-            }
-            if (nextArea == toArea) {
-                found = 1;
-                break;
-            }
-        }
-    }
-    if (found == 0) {
-        return -1;
-    }
-    do {
-        result = toArea;
-        toArea = konquest_pdata->area_predecessors[toArea];
-    } while (toArea != fromArea);
-    return result;
-}
-
-static struct NavArea* unit_vector_to_area(struct NavArea* area, Vec* nearestNormal,
-                                    float* nearestDistance,
-                                    Vec* farthestNormal,
-                                    float* farthestDistance,
-                                    Vec* position);
-
-void nav_get_unit_vector_to_closest_area(Vec* out, Vec* pos) {
-    struct KonquestNavData* nav;
-    struct NavArea* area;
-    Vec nearestNormal;
-    Vec farthestNormal;
-    float farthestDistance;
-    float nearestDistance;
-    float selectedNearZ;
-    float selectedNearX;
-    float selectedFarZ;
-    float selectedFarX;
-    float selectedNearestDistance;
-    float selectedFarthestDistance;
-    float ratio;
-    float blend;
-    float lengthSquared;
-    float inverseLength;
-    int count;
-    int areaIndex;
-
-    selectedNearZ = 0.0f;
-    nav = konquest_pdata->nav_data;
-    selectedNearX = 0.0f;
-    selectedNearestDistance = __float_max[0];
-    selectedFarthestDistance = __float_max[0];
-    selectedFarZ = 0.0f;
-    selectedFarX = 0.0f;
-    if (nav == 0) {
-        out->x = out->y = out->z = 0.0f;
-        return;
-    }
-    count = nav->areaCount;
-    area = (struct NavArea*)&nav->areas[count];
-    for (areaIndex = 0; areaIndex < count; areaIndex++) {
-        area = unit_vector_to_area(area, &nearestNormal, &nearestDistance,
-                                   &farthestNormal, &farthestDistance, pos);
-        if (area == 0) {
-            out->x = out->y = out->z = 0.0f;
-            return;
-        }
-        if (farthestDistance < selectedFarthestDistance) {
-            selectedFarthestDistance = farthestDistance;
-            selectedNearestDistance = nearestDistance;
-            selectedNearX = nearestNormal.x;
-            selectedNearZ = nearestNormal.z;
-            selectedFarX = farthestNormal.x;
-            selectedFarZ = farthestNormal.z;
-        }
-    }
-    ratio = selectedNearestDistance / selectedFarthestDistance;
-    selectedNearZ *= ratio;
-    blend = 1.0f - ratio;
-    selectedNearX *= ratio;
-    selectedNearZ += selectedFarZ * blend;
-    selectedNearX += selectedFarX * blend;
-    lengthSquared = selectedNearX * selectedNearX + selectedNearZ * selectedNearZ;
-    inverseLength = gxMathFastInvSqrt(lengthSquared);
-    out->x = selectedNearX * inverseLength;
-    out->z = selectedNearZ * inverseLength;
-    out->x = -out->x;
-    out->z = -out->z;
-    out->y = 0.0f;
-}
-
-void nav_get_unit_vector_to_area(int areaIndex, Vec* out, Vec* pos) {
-    struct KonquestNavData* nav;
-    struct NavArea* area;
-    float nearestDistance;
-    float farthestDistance;
-    Vec farthestNormal;
-    Vec nearestNormal;
-    float ratio;
-    float inverseLength;
-    float lengthSquared;
-
-    nav = konquest_pdata->nav_data;
-    area = nav_get_area(nav, areaIndex);
-    if (area == 0) {
-        out->x = out->y = out->z = 0.0f;
-        return;
-    }
-    if (unit_vector_to_area(area, &nearestNormal, &nearestDistance,
-                            &farthestNormal, &farthestDistance, pos) == 0) {
-        out->x = out->y = out->z = 0.0f;
-        return;
-    }
-    ratio = nearestDistance / farthestDistance;
-    nearestNormal.x *= ratio;
-    nearestNormal.z *= ratio;
-    nearestNormal.x += farthestNormal.x * (1.0f - ratio);
-    nearestNormal.z += farthestNormal.z * (1.0f - ratio);
-    lengthSquared = nearestNormal.x * nearestNormal.x +
-                    nearestNormal.z * nearestNormal.z;
-    inverseLength = gxMathFastInvSqrt(lengthSquared);
-    out->x = nearestNormal.x * inverseLength;
-    out->z = nearestNormal.z * inverseLength;
-    out->x = -out->x;
-    out->z = -out->z;
-    out->y = 0.0f;
-}
-
-static struct NavArea* unit_vector_to_area(struct NavArea* area, Vec* nearestNormal,
-                                    float* nearestDistance,
-                                    Vec* farthestNormal,
-                                    float* farthestDistance,
-                                    Vec* position) {
-    int inside;
-    unsigned char* cursor;
-    int i;
-    int count;
-
-    cursor = (unsigned char*)area->boundaries;
-    inside = 1;
-    *farthestDistance = 0.0f;
-    *nearestDistance = __float_max[0];
-    nearestNormal->x = nearestNormal->y = nearestNormal->z = 0.0f;
-    farthestNormal->x = farthestNormal->y = farthestNormal->z = 0.0f;
-    count = area->boundaryCount;
-    for (i = 0; i < count; i++) {
-        struct NavBoundary* boundary = (struct NavBoundary*)cursor;
-        float nx;
-        float nz;
-        float distance;
-
-        nz = boundary->z;
-        nx = boundary->x;
-        distance = boundary->offset;
-        distance = nx * position->x + nz * position->z - (0.35f + distance);
-        cursor += sizeof(struct NavBoundary);
-
-        if (distance > 0.0f) {
-            inside = 0;
-            if (distance > *farthestDistance) {
-                farthestNormal->x = nx;
-                farthestNormal->z = nz;
-                *farthestDistance = distance;
-            }
-            if (distance < *nearestDistance) {
-                nearestNormal->x = nx;
-                nearestNormal->z = nz;
-                *nearestDistance = distance;
-            }
-        }
-    }
-    count = ((struct NavPortalList*)cursor)->count;
-    cursor += sizeof(((struct NavPortalList*)0)->count);
-    cursor += count * sizeof(struct NavPortalEntry);
-    if (inside != 0) {
-        return 0;
-    }
-    return (struct NavArea*)cursor;
-}
-
-int nav_what_area_is_point_in(Vec* pos, int hintArea) {
-    struct KonquestNavData* nav;
-    struct NavArea* area;
-    int portalIndex;
-    unsigned char* portalCursor;
-    int portalCount;
-    int areaCount;
-
-    if (konquest_pdata->nav_data == 0) {
-        return -1;
-    }
-    nav = konquest_pdata->nav_data;
-    if (hintArea < 0) {
-        return nav_find_area_for_point(pos);
-    }
-    area = nav_get_area(nav, hintArea);
-    if (is_point_in_this_area(area, pos)) {
-        return hintArea;
-    }
-    areaCount = nav_begin_area_search(nav, hintArea);
-    if (areaCount < 0) {
-        return -1;
-    }
-    portalCursor = (unsigned char*)area->boundaries;
-    portalCursor += area->boundaryCount * sizeof(struct NavBoundary);
-    portalCount = ((struct NavPortalList*)portalCursor)->count;
-    portalCursor += sizeof(((struct NavPortalList*)0)->count);
-    for (portalIndex = 0; portalIndex < portalCount;
-         portalCursor += sizeof(struct NavPortalEntry), portalIndex++) {
-        int adjacentAreaIndex = ((struct NavPortalEntry*)portalCursor)->adjacentArea;
-        struct NavArea* adjacentArea = nav_get_area(konquest_pdata->nav_data,
-                                             adjacentAreaIndex);
-
-        if (is_point_in_this_area(adjacentArea, pos)) {
-            return adjacentAreaIndex;
-        }
-    }
-    return nav_find_area_for_point(pos);
-}
-
-void konquest_nav_init(void) {
-    unsigned int artId;
-    struct KonquestNavData* nav;
-    int allocationSize;
-
-    artId = get_artid_of_named_item_in_slot(0x60029, konquestNavStrings, 0);
-    if (artId != 0) {
-        nav = get_nav_data(0x60029, artId);
-        if (nav != 0) {
-            konquest_pdata->nav_data = nav;
-            allocationSize = nav->areaCount * (int)sizeof(int);
-            konquest_pdata->area_queue = get_mem(allocationSize);
-            if (konquest_pdata->area_queue != 0) {
-                konquest_pdata->area_predecessors = get_mem(allocationSize);
-                if (konquest_pdata->area_predecessors != 0) {
-                    setup_per_tile_navigations();
-                }
-            }
-        } else {
-            debug_print_message(&konquestNavStrings[4]);
-        }
-    }
-}
-
-static inline void calc_tile_points(KonquestTileRecord* tile, Vec* corners) {
-    float minZ;
-    float minX;
-    float maxZ;
-    float maxX;
-
-    minX = tile->position.x - 30.6f;
-    maxX = tile->position.x + 30.6f;
-    minZ = tile->position.z - 30.6f;
-    maxZ = tile->position.z + 30.6f;
-
-    corners[0].x = minX;
-    corners[0].y = 0.0f;
-    corners[0].z = minZ;
-    corners[1].x = minX;
-    corners[1].y = 0.0f;
-    corners[1].z = maxZ;
-    corners[2].x = maxX;
-    corners[2].y = 0.0f;
-    corners[2].z = maxZ;
-    corners[3].x = maxX;
-    corners[3].y = 0.0f;
-    corners[3].z = minZ;
-}
-
-static inline struct NavBoundary* calculate_vertices_of_nav_area(
+static struct NavBoundary* calculate_vertices_of_nav_area(
     struct NavArea* area, Vec* intersections, int* boundaryCount) {
     Vec previous;
     Vec first;
@@ -547,7 +97,7 @@ static inline struct NavBoundary* calculate_vertices_of_nav_area(
     return boundary;
 }
 
-static inline void add_nav_area_to_tile(
+static void add_nav_area_to_tile(
     KonquestTileRecord* tile, int areaIndex, int* most_navigation_per_tile) {
     if (tile->navigation_count < 70) {
         tile->navigation_areas[tile->navigation_count] = areaIndex;
@@ -556,6 +106,31 @@ static inline void add_nav_area_to_tile(
             *most_navigation_per_tile = tile->navigation_count;
         }
     }
+}
+
+static void calc_tile_points(Vec* corners, KonquestTileRecord* tile) {
+    float minZ;
+    float minX;
+    float maxZ;
+    float maxX;
+
+    minX = tile->position.x - 30.6f;
+    maxX = tile->position.x + 30.6f;
+    minZ = tile->position.z - 30.6f;
+    maxZ = tile->position.z + 30.6f;
+
+    corners[0].x = minX;
+    corners[0].y = 0.0f;
+    corners[0].z = minZ;
+    corners[1].x = minX;
+    corners[1].y = 0.0f;
+    corners[1].z = maxZ;
+    corners[2].x = maxX;
+    corners[2].y = 0.0f;
+    corners[2].z = maxZ;
+    corners[3].x = maxX;
+    corners[3].y = 0.0f;
+    corners[3].z = minZ;
 }
 
 static void setup_per_tile_navigations(void) {
@@ -596,7 +171,7 @@ static void setup_per_tile_navigations(void) {
             KonquestTileRecord* tile;
 
             tile = &konquest_pdata->tile_structs[tileIndex];
-            calc_tile_points(tile, tileCorners);
+            calc_tile_points(tileCorners, tile);
             minX = tileCorners[0].x;
             maxX = tileCorners[2].x;
             minZ = tileCorners[0].z;
@@ -728,5 +303,418 @@ static void setup_per_tile_navigations(void) {
         next_tile:
             tileIndex++;
         }
+    }
+}
+
+void konquest_nav_init(void) {
+    unsigned int artId;
+    struct KonquestNavData* nav;
+    int allocationSize;
+
+    artId = get_artid_of_named_item_in_slot(0x60029, "NAV", 0);
+    if (artId != 0) {
+        nav = get_nav_data(0x60029, artId);
+        if (nav != 0) {
+            konquest_pdata->nav_data = nav;
+            allocationSize = nav->areaCount * sizeof(int);
+            konquest_pdata->area_queue = get_mem(allocationSize);
+            if (konquest_pdata->area_queue != 0) {
+                konquest_pdata->area_predecessors = get_mem(allocationSize);
+                if (konquest_pdata->area_predecessors != 0) {
+                    setup_per_tile_navigations();
+                }
+            }
+        } else {
+            debug_print_message("No navigation data for this konquest level");
+        }
+        return;
+    }
+}
+
+static int init_nav_visited_array(struct KonquestNavData* nav, int startArea) {
+    int areaCount;
+    int i;
+
+    if (nav == 0) {
+        return -1;
+    }
+    areaCount = nav->areaCount;
+    if (konquest_pdata->area_queue == 0 ||
+        konquest_pdata->area_predecessors == 0) {
+        return -1;
+    }
+    if (startArea < 0 || startArea >= areaCount) {
+        return -1;
+    }
+    for (i = 0; i < areaCount; i++) {
+        konquest_pdata->area_predecessors[i] = -1;
+    }
+    konquest_pdata->area_predecessors[startArea] = startArea;
+    return areaCount;
+}
+
+static int is_point_in_this_area(struct NavArea* area, const Vec* position) {
+    struct NavBoundary* boundary = area->boundaries;
+    int i;
+
+    for (i = 0; i < area->boundaryCount; i++) {
+        float boundaryZ = boundary->z;
+        float boundaryX = boundary->x;
+        float boundaryOffset = boundary->offset;
+
+        boundary++;
+        if (boundaryX * position->x + boundaryZ * position->z >
+            0.35f + boundaryOffset) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+static int nav_find_area_for_point(Vec* position) {
+    int tileIndex = get_tile_from_position(position);
+    KonquestTileRecord* tile;
+    int i;
+    int areaOffset;
+
+    if (tileIndex < 0) {
+        return -1;
+    }
+    i = 0;
+    areaOffset = 0;
+    tile = &konquest_pdata->tile_structs[tileIndex];
+    while (i < tile->navigation_count) {
+        int areaIndex = tile->navigation_areas[areaOffset];
+        int areaCount = konquest_pdata->nav_data->areaCount;
+        struct NavArea* area;
+
+        if (areaIndex < 0 || areaIndex >= areaCount) {
+            area = 0;
+        } else {
+            area = konquest_pdata->nav_data->areas[areaIndex];
+        }
+        if (is_point_in_this_area(area, position)) {
+            return areaIndex;
+        }
+        i++;
+        areaOffset++;
+    }
+    return -1;
+}
+
+int nav_what_area_is_point_in(Vec* pos, int hintArea) {
+    struct KonquestNavData* nav;
+    struct NavArea* area;
+    int portalIndex;
+    unsigned char* portalCursor;
+    int portalCount;
+    int areaCount;
+
+    if (konquest_pdata->nav_data == 0) {
+        return -1;
+    }
+    nav = konquest_pdata->nav_data;
+    if (hintArea < 0) {
+        return nav_find_area_for_point(pos);
+    }
+    area = nav_get_area(nav, hintArea);
+    if (is_point_in_this_area(area, pos)) {
+        return hintArea;
+    }
+    areaCount = init_nav_visited_array(nav, hintArea);
+    if (areaCount < 0) {
+        return -1;
+    }
+    portalCursor = (unsigned char*)area->boundaries;
+    portalCursor += area->boundaryCount * sizeof(struct NavBoundary);
+    portalCount = ((struct NavPortalList*)portalCursor)->count;
+    portalCursor += sizeof(((struct NavPortalList*)0)->count);
+    for (portalIndex = 0; portalIndex < portalCount;
+         portalCursor += sizeof(struct NavPortalEntry), portalIndex++) {
+        int adjacentAreaIndex = ((struct NavPortalEntry*)portalCursor)->adjacentArea;
+        struct NavArea* adjacentArea = nav_get_area(konquest_pdata->nav_data,
+                                             adjacentAreaIndex);
+
+        if (is_point_in_this_area(adjacentArea, pos)) {
+            return adjacentAreaIndex;
+        }
+    }
+    return nav_find_area_for_point(pos);
+}
+
+static struct NavArea* unit_vector_to_area(struct NavArea* area, Vec* nearestNormal,
+                                    float* nearestDistance,
+                                    Vec* farthestNormal,
+                                    float* farthestDistance,
+                                    Vec* position) {
+    int inside;
+    unsigned char* cursor;
+    int i;
+    int count;
+
+    cursor = (unsigned char*)area->boundaries;
+    inside = 1;
+    *farthestDistance = 0.0f;
+    *nearestDistance = __float_max[0];
+    nearestNormal->x = nearestNormal->y = nearestNormal->z = 0.0f;
+    farthestNormal->x = farthestNormal->y = farthestNormal->z = 0.0f;
+    count = area->boundaryCount;
+    for (i = 0; i < count; i++) {
+        struct NavBoundary* boundary = (struct NavBoundary*)cursor;
+        float nx;
+        float nz;
+        float distance;
+
+        nz = boundary->z;
+        nx = boundary->x;
+        distance = boundary->offset;
+        distance = nx * position->x + nz * position->z - (0.35f + distance);
+        cursor += sizeof(struct NavBoundary);
+
+        if (distance > 0.0f) {
+            inside = 0;
+            if (distance > *farthestDistance) {
+                farthestNormal->x = nx;
+                farthestNormal->z = nz;
+                *farthestDistance = distance;
+            }
+            if (distance < *nearestDistance) {
+                nearestNormal->x = nx;
+                nearestNormal->z = nz;
+                *nearestDistance = distance;
+            }
+        }
+    }
+    count = ((struct NavPortalList*)cursor)->count;
+    cursor += sizeof(((struct NavPortalList*)0)->count);
+    cursor += count * sizeof(struct NavPortalEntry);
+    if (inside != 0) {
+        return 0;
+    }
+    return (struct NavArea*)cursor;
+}
+
+void nav_get_unit_vector_to_area(int areaIndex, Vec* out, Vec* pos) {
+    struct KonquestNavData* nav;
+    struct NavArea* area;
+    float nearestDistance;
+    float farthestDistance;
+    Vec farthestNormal;
+    Vec nearestNormal;
+    float ratio;
+    float inverseLength;
+    float lengthSquared;
+
+    nav = konquest_pdata->nav_data;
+    area = nav_get_area(nav, areaIndex);
+    if (area == 0) {
+        out->x = out->y = out->z = 0.0f;
+        return;
+    }
+    if (unit_vector_to_area(area, &nearestNormal, &nearestDistance,
+                            &farthestNormal, &farthestDistance, pos) == 0) {
+        out->x = out->y = out->z = 0.0f;
+        return;
+    }
+    ratio = nearestDistance / farthestDistance;
+    nearestNormal.x *= ratio;
+    nearestNormal.z *= ratio;
+    nearestNormal.x += farthestNormal.x * (1.0f - ratio);
+    nearestNormal.z += farthestNormal.z * (1.0f - ratio);
+    lengthSquared = nearestNormal.x * nearestNormal.x +
+                    nearestNormal.z * nearestNormal.z;
+    inverseLength = gxMathFastInvSqrt(lengthSquared);
+    out->x = nearestNormal.x * inverseLength;
+    out->z = nearestNormal.z * inverseLength;
+    out->x = -out->x;
+    out->z = -out->z;
+    out->y = 0.0f;
+}
+
+void nav_get_unit_vector_to_closest_area(Vec* out, Vec* pos) {
+    struct KonquestNavData* nav;
+    struct NavArea* area;
+    Vec nearestNormal;
+    Vec farthestNormal;
+    float farthestDistance;
+    float nearestDistance;
+    float selectedNearZ;
+    float selectedNearX;
+    float selectedFarZ;
+    float selectedFarX;
+    float selectedNearestDistance;
+    float selectedFarthestDistance;
+    float ratio;
+    float blend;
+    float lengthSquared;
+    float inverseLength;
+    int count;
+    int areaIndex;
+
+    selectedNearZ = 0.0f;
+    nav = konquest_pdata->nav_data;
+    selectedNearX = 0.0f;
+    selectedNearestDistance = __float_max[0];
+    selectedFarthestDistance = __float_max[0];
+    selectedFarZ = 0.0f;
+    selectedFarX = 0.0f;
+    if (nav == 0) {
+        out->x = out->y = out->z = 0.0f;
+        return;
+    }
+    count = nav->areaCount;
+    area = (struct NavArea*)&nav->areas[count];
+    for (areaIndex = 0; areaIndex < count; areaIndex++) {
+        area = unit_vector_to_area(area, &nearestNormal, &nearestDistance,
+                                   &farthestNormal, &farthestDistance, pos);
+        if (area == 0) {
+            out->x = out->y = out->z = 0.0f;
+            return;
+        }
+        if (farthestDistance < selectedFarthestDistance) {
+            selectedFarthestDistance = farthestDistance;
+            selectedNearestDistance = nearestDistance;
+            selectedNearX = nearestNormal.x;
+            selectedNearZ = nearestNormal.z;
+            selectedFarX = farthestNormal.x;
+            selectedFarZ = farthestNormal.z;
+        }
+    }
+    ratio = selectedNearestDistance / selectedFarthestDistance;
+    selectedNearZ *= ratio;
+    blend = 1.0f - ratio;
+    selectedNearX *= ratio;
+    selectedNearZ += selectedFarZ * blend;
+    selectedNearX += selectedFarX * blend;
+    lengthSquared = selectedNearX * selectedNearX + selectedNearZ * selectedNearZ;
+    inverseLength = gxMathFastInvSqrt(lengthSquared);
+    out->x = selectedNearX * inverseLength;
+    out->z = selectedNearZ * inverseLength;
+    out->x = -out->x;
+    out->z = -out->z;
+    out->y = 0.0f;
+}
+
+int nav_which_area_is_next(int fromArea, int toArea) {
+    int areaCount;
+    unsigned char* portalCursor;
+    int i;
+    int queuedCount;
+    int found;
+    int result;
+    int nextArea;
+
+    found = 0;
+    areaCount = init_nav_visited_array(konquest_pdata->nav_data, fromArea);
+    if (toArea < 0 || toArea >= areaCount) {
+        return -1;
+    }
+    if (fromArea == toArea) {
+        return fromArea;
+    }
+
+    i = 0;
+    queuedCount = 0;
+    konquest_pdata->area_queue[queuedCount++] = fromArea;
+    while (queuedCount != i && found == 0) {
+        struct NavArea* area;
+        int portalCount;
+        int portalIndex;
+        int currentArea;
+
+        currentArea = konquest_pdata->area_queue[i++];
+        area = nav_get_area(konquest_pdata->nav_data, currentArea);
+        portalCursor = (unsigned char*)area->boundaries;
+        portalCursor += area->boundaryCount * sizeof(struct NavBoundary);
+        portalCount = ((struct NavPortalList*)portalCursor)->count;
+        portalCursor += sizeof(((struct NavPortalList*)0)->count);
+        for (portalIndex = 0; portalIndex < portalCount;
+             portalIndex++, portalCursor += sizeof(struct NavPortalEntry)) {
+            nextArea = ((struct NavPortalEntry*)portalCursor)->adjacentArea;
+
+            if (konquest_pdata->area_predecessors[nextArea] == -1) {
+                konquest_pdata->area_queue[queuedCount++] = nextArea;
+                konquest_pdata->area_predecessors[nextArea] = currentArea;
+            }
+            if (nextArea == toArea) {
+                found = 1;
+                break;
+            }
+        }
+    }
+    if (found == 0) {
+        return -1;
+    }
+    do {
+        result = toArea;
+        toArea = konquest_pdata->area_predecessors[toArea];
+    } while (toArea != fromArea);
+    return result;
+}
+
+void nav_get_unit_vector_to_nav_portal(Vec* out, Vec* pos, int areaIndex, int portalId) {
+    struct KonquestPdata* pdata = konquest_pdata;
+    struct KonquestNavData* nav = pdata->nav_data;
+    struct NavArea* area;
+    unsigned char* portalCursor;
+    struct NavPortalEntry* portal;
+    int areaCount = nav->areaCount;
+    int remaining;
+
+    if (pdata->area_queue == 0 || pdata->area_predecessors == 0) {
+        return;
+    }
+    if (areaIndex < 0 || areaIndex >= areaCount) {
+        return;
+    }
+    if (portalId < 0 || portalId >= areaCount) {
+        return;
+    }
+    area = nav_get_area(nav, areaIndex);
+    portalCursor = (unsigned char*)area->boundaries;
+    portalCursor += area->boundaryCount * sizeof(struct NavBoundary);
+    remaining = ((struct NavPortalList*)portalCursor)->count;
+    portalCursor += sizeof(((struct NavPortalList*)0)->count);
+    while (remaining > 0) {
+        portal = (struct NavPortalEntry*)portalCursor;
+        if (portal->adjacentArea == portalId) {
+            float dx;
+            float midpointX;
+            float dz;
+            float normalX;
+            float normalZ;
+            float length;
+            float halfLength;
+            float quarterLength;
+            float side;
+
+            length = portal->length;
+            halfLength = 0.5f * length;
+            dz = portal->z;
+            normalZ = portal->normalZ;
+            quarterLength = 0.25f * length;
+            midpointX = portal->x;
+            normalX = portal->normalX;
+            dz = normalZ * halfLength + dz;
+            midpointX = normalX * halfLength + midpointX;
+            dx = pos->x;
+            dx = midpointX - dx;
+            dz -= pos->z;
+            side = normalX * dx + normalZ * dz;
+
+            if (side >= quarterLength || side <= -0.25f * length) {
+                out->x = dx;
+                out->z = dz;
+                normalize_xz(out);
+                out->y = 0.0f;
+            } else {
+                out->x = normalZ;
+                out->y = 0.0f;
+                out->z = -normalX;
+            }
+            return;
+        }
+        portalCursor += sizeof(struct NavPortalEntry);
+        remaining--;
     }
 }
