@@ -2,7 +2,6 @@
 #include "sofdec/sfd_error.h"
 #include "sofdec/sfd_transport.h"
 
-/* Buffer n is addressed from the player base with its 0x74-byte stride. */
 typedef struct SfdPtsBufferHn {
     unsigned char player_prefix[0x1308];
     SfdBufferState buffer;
@@ -10,15 +9,7 @@ typedef struct SfdPtsBufferHn {
 
 RETAIL_LAYOUT_CHECK(SfdPtsBufferHnSizeCheck, sizeof(SfdPtsBufferHn) == 0x137C);
 
-static int sfpts_Wrap(int index, int capacity)
-{
-    int wrapped = index - capacity;
-
-    if (index < capacity) {
-        wrapped = index;
-    }
-    return wrapped;
-}
+#define SFPTS_WRAP(n, num) (((n) < (num)) ? (n) : (n) - (num))
 
 int SFPTS_IsPtsQueFull(SfdHandle* handle, int buffer_index)
 {
@@ -29,71 +20,80 @@ int SFPTS_IsPtsQueFull(SfdHandle* handle, int buffer_index)
            handle->buffers[buffer_index].work.ring.pts_queue.capacity;
 }
 
-/* TODO: [breakthrough needed] 98.49397%; found-arm `b` = inlined MAP statics (Search 0xac, Sub 0x108 shapes found,
- * CFG exact) but then hn must number above the search counter (36 words); no source gives an inliner-level base. */
+static int sfpts_SearchPtsQue(SfdPtsQueue* queue, unsigned int position,
+                              unsigned int buffer_start, unsigned int buffer_size)
+{
+    SfdPtsEntry* entry;
+    int index;
+    int offset;
+    int capacity;
+    unsigned int buffer_end;
+    unsigned int data;
+
+    buffer_end = buffer_start + buffer_size;
+    capacity = queue->capacity;
+    index = queue->read_index;
+    for (offset = 0; offset < queue->count; offset++) {
+        entry = &queue->entries[index];
+        data = (unsigned int)entry->data;
+        if (data + entry->size <= buffer_end) {
+            if (data <= position &&
+                position < data + entry->size) {
+                return offset;
+            }
+        } else if ((data <= position &&
+                    position < buffer_end) ||
+                   (buffer_start <= position &&
+                    position < data + entry->size -
+                                   buffer_size)) {
+            return offset;
+        }
+        index = SFPTS_WRAP(index + 1, capacity);
+    }
+    return -1;
+}
+
+static void sfpts_ReadPtsQueSub(SfdPtsQueue* queue, unsigned int position,
+                                SfdPtsEntry* output, unsigned int buffer_start,
+                                unsigned int buffer_size)
+{
+    int offset;
+    int index;
+
+    if (queue->count == 0) {
+        return;
+    }
+    offset = sfpts_SearchPtsQue(queue, position, buffer_start, buffer_size);
+    if (offset != -1) {
+        index = SFPTS_WRAP(queue->read_index + offset, queue->capacity);
+        queue->count -= offset;
+        queue->read_index = index;
+        *output = queue->entries[index];
+    }
+}
+
 int SFPTS_ReadPtsQue(SfdHandle* handle, int buffer_index,
                      unsigned int position, SfdPtsEntry* output)
 {
-    int index;
     SfdPtsBufferHn* hn;
-    int offset;
-    SfdPtsEntry* entry;
-    unsigned int buffer_end;
     SfdPtsEntry* entries;
-    int read_index;
-    int capacity;
     unsigned int buffer_start;
     unsigned int buffer_size;
-    int count;
-    int next;
 
     output->pts = -1;
+    buffer_start = (unsigned int)handle->buffers[buffer_index].work.ring.supply.buffer;
     hn = (SfdPtsBufferHn*)((unsigned char*)handle +
                            buffer_index * sizeof(SfdBufferState));
     entries = hn->buffer.work.ring.pts_queue.entries;
-    buffer_start = (unsigned int)hn->buffer.work.ring.supply.buffer;
     buffer_size = hn->buffer.work.ring.supply.buffer_size;
     if (entries == 0) {
         return 0;
     }
-    buffer_end = buffer_start + buffer_size;
-    if (position >= buffer_end) {
+    if (position >= buffer_start + buffer_size) {
         position -= buffer_size;
     }
-    count = hn->buffer.work.ring.pts_queue.count;
-    if (count != 0) {
-        capacity = hn->buffer.work.ring.pts_queue.capacity;
-        read_index = hn->buffer.work.ring.pts_queue.read_index;
-        index = read_index;
-        for (offset = 0; offset < count; offset++) {
-            entry = &entries[index];
-            if ((unsigned int)entry->data + entry->size <= buffer_end) {
-                if ((unsigned int)entry->data <= position &&
-                    position < (unsigned int)entry->data + entry->size) {
-                    goto found;
-                }
-            } else if (((unsigned int)entry->data <= position &&
-                        position < buffer_end) ||
-                       (buffer_start <= position &&
-                        position < (unsigned int)entry->data + entry->size -
-                                       buffer_size)) {
-                goto found;
-            }
-            next = index + 1;
-            index = next - capacity;
-            if (next < capacity) {
-                index = next;
-            }
-        }
-        offset = -1;
-    found:
-        if (offset != -1) {
-            index = sfpts_Wrap(read_index + offset, capacity);
-            hn->buffer.work.ring.pts_queue.count -= offset;
-            hn->buffer.work.ring.pts_queue.read_index = index;
-            *output = hn->buffer.work.ring.pts_queue.entries[index];
-        }
-    }
+    sfpts_ReadPtsQueSub(&hn->buffer.work.ring.pts_queue, position, output,
+                        buffer_start, buffer_size);
     return 0;
 }
 
