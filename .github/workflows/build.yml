@@ -166,7 +166,6 @@ jobs:
           });
 
   pages:
-    # Documentation site (DeDuck), built from main only.
     needs: build
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -204,15 +203,13 @@ jobs:
           cp "reports/${v}_report/report.json" "build/$v/report.json"
         done
 
-    # The image is Alpine (musl) with Node 22 from apk; actions/setup-node
-    # installs glibc builds, so it is not used here.
     - name: Build the DeDuck site
       env:
         NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       run: |
         echo "@shulkmaster:registry=https://npm.pkg.github.com" >> ~/.npmrc
         echo "//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}" >> ~/.npmrc
-        npx -y @shulkmaster/deduck@0.1.1 build \
+        npx -y @shulkmaster/deduck@0.4.0 build \
             --config deduck.json \
             --base "/${{ github.event.repository.name }}/" \
             --out _site
