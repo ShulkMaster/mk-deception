@@ -5,8 +5,8 @@
 
 int RwRasterRegisterPlugin(
     int size, unsigned int pluginID,
-    RwPluginObjectConstructor constructCB,
-    RwPluginObjectDestructor destructCB, RwPluginObjectCopy copyCB);
+    RWCBPluginDefaultConstructor constructCB,
+    RWCBPluginDefaultDestructor destructCB, RwPluginObjectCopy copyCB);
 void* _rwRasterOpen(void* instance, int offset, int size);
 void* _rwRasterClose(void* instance, int offset, int size);
 

@@ -56,8 +56,8 @@ RwCamera* RwCameraSetFarClipPlane(RwCamera* camera, float distance);
 RwCamera* RwCameraClear(RwCamera* camera, RwRGBA* color, int clearMode);
 RwCamera* RwCameraSetProjection(RwCamera* camera, int projection);
 int RwCameraRegisterPlugin(int size, unsigned int pluginID,
-                           RwPluginObjectConstructor constructCB,
-                           RwPluginObjectDestructor destructCB,
+                           RWCBPluginDefaultConstructor constructCB,
+                           RWCBPluginDefaultDestructor destructCB,
                            RwPluginObjectCopy copyCB);
 int RwCameraFrustumTestSphere(const RwCamera* camera,
                               const RwSphere* sphere);

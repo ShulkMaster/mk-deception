@@ -316,7 +316,7 @@ static RpGeometry* inplaceGeometryStreamRead(RwStream* stream) {
     int morph_index;
     RpMorphTargetChunkInfo morph_info;
     RpMorphTarget* morph_target;
-    const RwPluginRegistry* plugin_result;
+    RWbatkregUnk00* plugin_result;
     void* inplace_pointer;
 
     if (!RwStreamFindChunk(stream, 1, 0, &version)) {
@@ -466,7 +466,7 @@ RpGeometry* inplaceGeometryCreate_80056E98(int num_vertices, int num_triangles,
         }
         return 0;
     }
-    plugin_size = geometryTKList.sizeOfStruct;
+    plugin_size = geometryTKList.unk00;
     format_flags = format & 0xFF;
     if ((format & 0xFF0000) != 0) {
         num_tex_coord_sets = (format & 0xFF0000) >> 16;

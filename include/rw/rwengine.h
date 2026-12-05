@@ -3,6 +3,7 @@
 
 #include "runtime/cstdarg.h"
 #include "rw/rwcore_types.h"
+#include "gameware/bamemory.h"
 #include "gameware/bafsys.h"
 
 typedef struct RwStringFunctions {
@@ -49,9 +50,6 @@ typedef int (*RwIm3DRenderIndexedPrimitiveCall)(int primitiveType,
                                                 int numIndices);
 typedef RwSystemCall RwSystemFunc;
 typedef RwStandardCall RwStandardFunc;
-typedef struct RwFreeList RwFreeList;
-typedef void* (*RwFreeListAllocCall)(RwFreeList* freelist, unsigned int hint);
-typedef RwFreeList* (*RwFreeListFreeCall)(RwFreeList* freelist, void* entry);
 typedef void (*RwStringCopyCall)(char* destination, const char* source,
                                  unsigned int size);
 typedef unsigned int (*RwStringLengthCall)(const char* string);
@@ -117,14 +115,12 @@ typedef struct RwGlobals {
     RwLinkList dirtyFrameList;              /* +0x0BC */
     RWbafsysUnk00 unkC4;                    /* +0x0C4 */
     RwStringFunctions stringFuncs;          /* +0x0F0 */
-    void* (*fpMalloc)(unsigned long size, unsigned int hint); /* +0x134 */
-    void (*fpFree)(void* memory);            /* +0x138 */
-    void* (*fpRealloc)(void* memory, unsigned long size,
-                       unsigned int hint);   /* +0x13C */
-    void* (*fpCalloc)(unsigned long count, unsigned long size,
-                      unsigned int hint);    /* +0x140 */
-    RwFreeListAllocCall fpFreeListAlloc;     /* +0x144 */
-    RwFreeListFreeCall fpFreeListFree;       /* +0x148 */
+    RWCBMalloc fpMalloc;
+    RWCBFree fpFree;
+    RWCBRealloc fpRealloc;
+    RWCBCalloc fpCalloc;
+    RWCBFreeListAlloc fpFreeListAlloc;
+    RWCBFreeListFree fpFreeListFree;
     void* metrics;                           /* +0x14C */
     int engineStatus;                        /* +0x150 */
     unsigned int resArenaInitSize;           /* +0x154 */

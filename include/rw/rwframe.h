@@ -32,8 +32,8 @@ RwFrame* RwFrameForAllObjects(RwFrame* frame, RwObjectCallBack callback,
                               void* data);
 int RwFrameRegisterPlugin(
     int size, unsigned int pluginID,
-    RwPluginObjectConstructor constructCB,
-    RwPluginObjectDestructor destructCB, RwPluginObjectCopy copyCB);
+    RWCBPluginDefaultConstructor constructCB,
+    RWCBPluginDefaultDestructor destructCB, RwPluginObjectCopy copyCB);
 int RwFrameRegisterPluginStream(
     unsigned int pluginID, RwPluginDataChunkReadCallBack readCB,
     RwPluginDataChunkWriteCallBack writeCB,

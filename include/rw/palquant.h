@@ -1,9 +1,8 @@
 #ifndef RW_PALQUANT_H
 #define RW_PALQUANT_H
 
+#include "gameware/bamemory.h"
 #include "rw/rwcore_types.h"
-
-typedef struct RwFreeList RwFreeList;
 
 typedef struct PalQuantColorBox {
     int col0[4];
@@ -33,7 +32,7 @@ typedef struct RwPalQuant {
     float variances[256];
     PalQuantLeaf volumes[256];
     PalQuantNode* root;
-    RwFreeList* cubeFreeList;
+    RWbamemoryUnk00* cubeFreeList;
 } RwPalQuant;
 
 int RwPalQuantInit(RwPalQuant* quantizer);

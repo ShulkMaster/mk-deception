@@ -436,6 +436,16 @@ def DolphinLib(
     }
 
 
+cflags_gameware_gcn = [
+    "-DGW_RW_VERSION=0x36003",
+    "-DGW_PLATFORM_GCN",
+]
+
+cflags_game = [
+    *cflags_base,
+    *cflags_gameware_gcn,
+]
+
 cflags_renderware = [
     *cflags_base,
     "-lang=c",
@@ -445,8 +455,7 @@ cflags_renderware = [
     "-str reuse",
     "-common off",
     "-O4,p",
-    "-DGW_RW_VERSION=0x36003",
-    "-DGW_PLATFORM_GCN",
+    *cflags_gameware_gcn,
 ]
 
 
@@ -989,7 +998,7 @@ config.libs = [
     {
         "lib": "game",
         "mw_version": game_mw_version,
-        "cflags": cflags_base,
+        "cflags": cflags_game,
         "progress_category": "game",
         "objects": [
             Object(Matching, "debug_file.o", source="runtime/debug_file.c"),
@@ -2625,7 +2634,7 @@ config.libs = [
     {
         "lib": "libmkparticle",
         "mw_version": game_mw_version,
-        "cflags": cflags_base,
+        "cflags": cflags_game,
         "progress_category": "game",
         "objects": [
             Object(
@@ -3299,6 +3308,8 @@ cflags_ps2_game = [
     "-RTTI off",
     "-str reuse",
     "-DBUILD_VERSION=0",
+    "-DGW_RW_VERSION=0x36003",
+    "-DGW_PLATFORM_PS2",
     "-lang=c",
 ]
 ps2_game_units = [
