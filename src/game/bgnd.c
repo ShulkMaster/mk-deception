@@ -1647,7 +1647,7 @@ void bgnd_place_object_at_position( int object_id, int sobj_id, Vec* position, V
 void bgnd_place_weapon_at_position( int primary_object_id, int secondary_object_id, int primary_sobj_id, int secondary_sobj_id, int paired, float primary_x, float primary_y, float primary_z, float primary_angle_x, float primary_angle_y, float primary_angle_z, float secondary_x, float secondary_y, float secondary_z, float secondary_angle_x, float secondary_angle_y, float secondary_angle_z, int pickup_sobj_id, float radius, float height, float collision_x, float collision_y, float collision_z, int permanent);
 BgndDisplayedItem* bgnd_get_item_from_displayed_list(int item_id);
 void bgnd_set_object_visual_position(BgndDisplayedItem* item, Vec* position, Vec* secondary_position);
-int bgnd_make_object_available_pickupable(int item_id);
+void bgnd_make_object_available_pickupable(int item_id);
 void disable_bgnd_obj_repel(BgndDisplayedItem* item);
 void enable_bgnd_obj_repel(BgndDisplayedItem* item);
 int bgnd_get_exec_tick_ctr(void);
@@ -4578,48 +4578,40 @@ void disable_bgnd_obj_repel(BgndDisplayedItem* item) {
     }
 }
 
-/* TODO: [provisional] linker-stripped (MAP UNUSED 0xFC); body = retail inlined copy + PS2, out-of-line 0x100 (head reload); return unverified. */
-int bgnd_make_object_available_pickupable(int item_id) {
-    MkPtr** displayed_list;
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0xFC); body = retail inlined copy + PS2 body; compiles to 0xFC. */
+void bgnd_make_object_available_pickupable(int item_id) {
     MkPtr* link;
 
-    displayed_list = &g_game_info.displayed_items;
-    if (displayed_list != 0) {
+    if (&g_game_info.displayed_items != 0) {
         link = g_game_info.displayed_items;
         while (link != 0) {
             BgndDisplayedItem* item;
             item = (BgndDisplayedItem*)link->hdr;
-            if (link->instance != item->hdr.instance) {
+            if (link->instance != link->hdr->instance) {
                 MkPtr* next = link->next;
                 discard_stale_mkptr(link);
                 link = next;
             } else if (item->type == item_id) {
-                mk_pull_discard(&item->hdr, displayed_list);
-                if (item->obstacle != 0 &&
-                        !g_game_info.feature_flags.bits.online_game) {
-                    item->obstacle->flags.disabled = 0;
-                }
+                mk_pull_discard(&item->hdr, &g_game_info.displayed_items);
+                enable_bgnd_obj_repel(item);
                 mk_insert(&item->hdr, &g_game_info.field_64);
                 if (item->sobj_id != 0) {
                     unhide_sobj(obj_create_sobjs_by_id(
                         g_game_info.bgnd_obj, item->sobj_id));
                 }
-                break;
+                return;
             } else {
                 link = link->next;
             }
         }
     }
-    return 0;
 }
 BgndDisplayedItem* bgnd_get_item_from_displayed_list(int item_id) {
     BgndDisplayedItem* item;
-    MkPtr** list;
     MkPtr* link;
 
-    list = &g_game_info.displayed_items;
-    if (list != 0) {
-        link = *list;
+    if (&g_game_info.displayed_items != 0) {
+        link = g_game_info.displayed_items;
         while (link != 0) {
             item = (BgndDisplayedItem*)link->hdr;
             if (link->instance != item->hdr.instance) {
@@ -4634,7 +4626,7 @@ BgndDisplayedItem* bgnd_get_item_from_displayed_list(int item_id) {
     }
     return 0;
 }
-/* TODO: [provisional] linker-stripped (MAP UNUSED 0xE0); PS2 body, compiles to 0xE0; secondary arm (0x40 member) unverified on GC. */
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0xE0); body = PS2 body, primary arm also in the retail inlined copy; compiles to 0xE0. */
 void bgnd_set_object_visual_position(BgndDisplayedItem* item, Vec* position, Vec* secondary_position) {
     if (item != 0) {
         if (position != 0 && item->display_sobj != 0) {
