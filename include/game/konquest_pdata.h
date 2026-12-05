@@ -44,15 +44,22 @@ typedef struct KonquestTileRecord {
 RETAIL_LAYOUT_CHECK(KonquestTileRecordSizeCheck,
     sizeof(KonquestTileRecord) == 0x150);
 
+#ifdef VERSION_GQNE5D
+typedef unsigned char KonquestFlagUnit;
+#endif
+#ifdef VERSION_SLUS_208_81
+typedef unsigned int KonquestFlagUnit;
+#endif
+
 struct KonquestPdataFlags {
-    unsigned char region_loaded : 1;
-    unsigned char triggers_active : 1;
-    unsigned char bit5 : 1;
-    unsigned char bit4 : 1;
-    unsigned char bit3 : 1;
-    unsigned char bit2 : 1;
-    unsigned char bit1 : 1;
-    unsigned char bit0 : 1;
+    KonquestFlagUnit region_loaded : 1;
+    KonquestFlagUnit triggers_active : 1;
+    KonquestFlagUnit bit5 : 1;
+    KonquestFlagUnit bit4 : 1;
+    KonquestFlagUnit bit3 : 1;
+    KonquestFlagUnit bit2 : 1;
+    KonquestFlagUnit bit1 : 1;
+    KonquestFlagUnit bit0 : 1;
 };
 
 struct KonquestObjectiveState {
@@ -75,7 +82,9 @@ struct KonquestPdata {
     MkHdr hdr;
     MkProc* region_load_proc;
     struct KonquestPdataFlags flag_bits;
+#ifdef VERSION_GQNE5D
     char pad0d[3];
+#endif
     int game_modes[4];
     int game_mode_index;
     struct ScriptSlot* script_owner;
@@ -88,13 +97,18 @@ struct KonquestPdata {
     MkPtr* visible_npc_list;
     int widescreen_bars_active;
     int hud_visible;
-    MkHdrLatch hud_objects[7];
+    KryptScreenObjLatch hud_objects[7];
     KryptScreenObjLatch award_picture;
-    MkHdrLatch hud_labels[6];
+    struct KonquestStringLatch hud_hour_label;
+    struct KonquestStringLatch hud_minute_label;
+    struct KonquestStringLatch hud_period_label;
+    KryptScreenObjLatch hud_day_art;
+    KryptScreenObjLatch hud_region_art;
+    struct KonquestStringLatch hud_tile_label;
     char padBC[0x20];
-    MkHdrLatch hud_extra_label;
-    MkHdrLatch award_text;
-    MkHdrLatch award_art;
+    struct KonquestStringLatch hud_date_label;
+    struct KonquestStringLatch award_text;
+    KryptScreenObjLatch award_art;
     MkProc* collision_proc;
     struct MkObj* hero_object;
     unsigned int hero_instance;
@@ -118,9 +132,10 @@ struct KonquestPdata {
     int region_index;
     KonquestTileRecord* tile_structs;
     MkPtr* sobj_infos;
-    MkHdr* tile_objects;
+    struct MkObj* tile_objects;
     unsigned int tile_objects_instance;
-    MkHdrLatch tile_model;
+    struct MkObj* tile_model;
+    unsigned int tile_model_instance;
     float field_174;
     unsigned int visible_tile_bits;
     int tile_width;
@@ -140,7 +155,8 @@ struct KonquestPdata {
     int conversation_event;
     struct KonquestRandomDialogSequence random_dialog_sequences[20];
     int random_dialog_sequence_count;
-    MkHdrLatch objective_beam;
+    struct MkObj* objective_beam;
+    unsigned int objective_beam_instance;
     struct KonquestObjectiveState objective;
     int objective_field_2F0;
     MkPtr* pui_list;

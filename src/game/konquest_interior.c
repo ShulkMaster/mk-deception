@@ -197,8 +197,6 @@ static char global_fight_data_table_name[0x80];
 
 static int get_door_enum_from_exterior_door_bits(int door_bits);
 static float p_konq_interior_exit_point(void);
-struct KonquestChildObject* find_child_subobject_by_enumeration(
-    void* object, int enumeration);
 struct KonquestTrigger* find_trigger_by_id(unsigned int id);
 static void remove_interior_room_objects(void);
 
@@ -498,7 +496,7 @@ static float p_konq_interior_loop(void) {
 
 void force_exterior_doors_open(void) {
     int door_enum;
-    void* building;
+    struct KonquestObject* building;
     struct KonquestChildObject* door;
     struct KonquestChildObject* partner;
     int partner_uid;
@@ -539,7 +537,7 @@ static float p_konq_interior_exit_point(void) {
     CameraPdata* camera;
 #ifdef VERSION_GQNE5D
     int door_enum;
-    void* building;
+    struct KonquestObject* building;
     struct KonquestChildObject* door;
     struct KonquestChildObject* partner;
 #endif
@@ -1045,7 +1043,7 @@ int get_primary_door_enum_for_exterior(void) {
 
 void close_exterior_doors(int building_id, int door_bits) {
     int door_enum;
-    void* building;
+    struct KonquestObject* building;
     struct KonquestChildObject* door;
     struct KonquestChildObject* partner;
     int partner_uid;

@@ -6,7 +6,7 @@
 typedef struct KonquestChildObject KonquestChildObject;
 struct KonquestChildObject {
     MkHdr hdr;
-    struct KonquestUidObject* owner;
+    struct KonquestObject* owner;
     int matrix_index;
     union {
         struct KonquestChildDefinition* definition;

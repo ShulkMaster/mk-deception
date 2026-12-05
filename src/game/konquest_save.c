@@ -42,9 +42,9 @@ typedef struct KonquestNpcSaveEntry {
     union {
         int flags;
         struct {
-            unsigned char pad_flags0 : 3;
-            unsigned char cleared_flag : 1;
-            unsigned char pad_flags1 : 4;
+            KonquestFlagUnit pad_flags0 : 3;
+            KonquestFlagUnit cleared_flag : 1;
+            KonquestFlagUnit pad_flags1 : 4;
             unsigned char flags_rest[3];
         } flag_bits;
     };
@@ -86,14 +86,14 @@ typedef struct KonquestTrigger {
     int trigger_id;
     char pad18[0x0C];
     struct {
-        unsigned char bit7 : 1;
-        unsigned char pressed : 1;
-        unsigned char bit5 : 1;
-        unsigned char bit4 : 1;
-        unsigned char bit3 : 1;
-        unsigned char bit2 : 1;
-        unsigned char bit1 : 1;
-        unsigned char bit0 : 1;
+        KonquestFlagUnit bit7 : 1;
+        KonquestFlagUnit pressed : 1;
+        KonquestFlagUnit bit5 : 1;
+        KonquestFlagUnit bit4 : 1;
+        KonquestFlagUnit bit3 : 1;
+        KonquestFlagUnit bit2 : 1;
+        KonquestFlagUnit bit1 : 1;
+        KonquestFlagUnit bit0 : 1;
     } flag_bits;
     char pad25[0x1B];
     int save_state;
@@ -113,10 +113,6 @@ static inline int is_mkptr_list_valid(MkPtr** list) {
     return list != 0;
 }
 
-void profile_region_change(void) {
-    full_konquest_save_to_memcard(p1_profile_konquest->previous_region, 0, 8);
-}
-
 static inline void copy_common_konquest_profile_data(
     struct KonquestProfileSave* profile) {
     MkObj* monk;
@@ -134,281 +130,29 @@ static inline void copy_common_konquest_profile_data(
     profile->profile_serial = 1;
 }
 
-#pragma opt_common_subs off
-int full_konquest_save_to_memcard(int region, int profile_valid, int arg) {
-    unsigned int bit;
-    int result;
-    int device;
-    int card_slot;
-    StorageDevice* status;
-
-    copy_common_konquest_profile_data(p1_profile_konquest);
-    p1_profile_konquest->profile_valid = profile_valid;
-    if (region > 0 && region < 9) {
-        bit = 1 << (region - 1);
-        p1_profile_konquest->regions_dirty |= bit;
-        p1_profile_konquest->regions_loaded_mask ^= bit;
-    }
-    f_writing_konquest_profile = 1;
-    result = save_profile(0, arg);
-    if (result == 0) {
-        return 0;
-    }
-    result = save_konq_memory_to_krd_buffer(region);
-    if (result == 0) {
-        result = 0;
-    } else if (p1_profile_status != 1) {
-        result = 0;
-        f_writing_to_memcard = 0;
-    } else if (validate_konq_save_location(0) == 0) {
-        result = 0;
-        f_writing_to_memcard = 0;
-    } else {
-        device = p1_profile_device;
-        card_slot = p1_profile_slot;
-        if (device < 0 || device >= 2) {
-            result = 0;
-            f_writing_to_memcard = 0;
-        } else {
-            status = &storage_status[device];
-            result = save_konquest_region_to_memcard_w_error(
-                device, card_slot, arg, nbc_find_text(0x30, 1),
-                (unsigned char)konq_region_data_buffer.region_id,
-                &konq_region_data_buffer, 0, &status->freeBlocks,
-                &status->freeBytes);
-        }
-    }
-    if (result == 0) {
-        return 0;
-    }
-    f_writing_konquest_profile = 0;
-    return 1;
-}
-#pragma opt_common_subs reset
-
-void full_konquest_load_from_memcard(void) {
-    struct KonquestProfileSave* profile;
-    KonquestRegionBuffer* buffer;
-    CameraPdata* camera_pdata;
-    MkObj* monk;
-
-    profile = p1_profile_konquest;
-    buffer = &konq_region_data_buffer;
-    camera_pdata = get_pdata_of_camera();
-    if (profile->profile_serial != 0) {
-        set_current_time(&profile->common_time);
-    }
-    if (profile->profile_valid != 0) {
-        monk = MK_HDR_LIVE(konquest_pdata->hero_object, konquest_pdata->hero_instance);
-        if (monk != 0) {
-            set_monk_position(profile->monk_pos.x, profile->monk_pos.y,
-                              profile->monk_pos.z, profile->monk_angle);
-            if (camera_pdata != 0) {
-                camera_pdata->flags_bits.konquest_mode = 1;
-            }
-            update_tile_grid();
-        }
-    }
-    if (p1_profile_konquest->active_region != 0) {
-        if (buffer->region_id != p1_profile_konquest->active_region) {
-            if (load_krd_buffer_from_memcard(0, 1) != 0) {
-                load_konq_memory_from_krd_buffer();
-            }
-        } else {
-            load_konq_memory_from_krd_buffer();
-        }
-    }
+void clear_region_buffer(void) {
+    memset(&konq_region_data_buffer, 0, 0x1F54);
 }
 
-int load_krd_buffer_from_memcard(int player, int arg) {
-    StorageDevice* card_status;
-    KonquestRegionBuffer* buffer;
-    int device;
-    int status;
-    unsigned char region;
-    struct KonquestProfileSave* profile;
-    int slot;
-
-    buffer = &konq_region_data_buffer;
-
-    if (player == 0) {
-        status = p1_profile_status;
-        profile = p1_profile_konquest;
-    } else {
-        status = p2_profile_status;
-        profile = p2_profile_konquest;
-    }
-    region = profile->active_region;
-    if (region == 0) {
-        return 1;
-    }
-    if (region == 0 || region >= 9) {
-        return 0;
-    }
-    if (buffer->region_id != region &&
-        (profile->regions_dirty & (1 << (region - 1)))) {
-        if (status != 1) {
-            f_writing_to_memcard = 0;
-            return 0;
-        }
-        if (validate_konq_load_location(player) == 0) {
-            mcard_msg_card_inaccessable_in_konq();
-            quit_from_konquest();
-        }
-        if (player == 0) {
-            device = p1_profile_device;
-            slot = p1_profile_slot;
-        } else {
-            device = p2_profile_device;
-            slot = p2_profile_slot;
-        }
-        if (device < 0 || device >= 2) {
-            f_writing_to_memcard = 0;
-            return 0;
-        }
-        card_status = &storage_status[device];
-        return load_konquest_region_from_memcard_w_error(
-            device, slot, arg, profile->active_region, &konq_region_data_buffer,
-            card_status->name, STORAGE_NAME_LEN, &card_status->freeBlocks,
-            &card_status->freeBytes);
-    }
-    return 1;
-}
-
-int load_konq_memory_from_krd_buffer(void) {
+int validate_region_buffer(int region) {
     struct KonquestProfileSave* profile;
     KonquestRegionBuffer* buffer;
-    int region;
-    int bit;
     int loaded;
-    int valid;
-    int trigger_index;
-    int pui_index;
-    KonquestTrigger* trigger;
-    PuiItem* item;
-    Vec pos;
-    MkPtr** npc_list;
-    KonquestNpc* npc;
-    MkPtr* node;
-    MkPtr* next;
-    int npc_index;
-    int flag_index;
 
     profile = p1_profile_konquest;
     buffer = &konq_region_data_buffer;
-    region = profile->active_region;
-    loaded = (profile->regions_loaded_mask & (bit = 1 << (region - 1))) != 0;
-    if ((profile->regions_dirty & bit) != 0 &&
-        (buffer->header_valid == 0 || buffer->loaded_snapshot != loaded ||
+    loaded = (profile->regions_loaded_mask & (1 << (region - 1))) != 0;
+    if ((profile->regions_dirty & (1 << (region - 1))) &&
+        (buffer->header_valid == 0 ||
+         buffer->loaded_snapshot != loaded ||
          buffer->region_id != region)) {
-        valid = 0;
-    } else {
-        valid = 1;
-    }
-    if (valid == 0) {
         return 0;
-    }
-    if (buffer->header_valid == 0 ||
-        buffer->region_id != profile->active_region) {
-        return 1;
-    }
-    for (trigger_index = 0; trigger_index < 0xC8; trigger_index++) {
-        if (buffer->trigger_entries[trigger_index].trigger_id == -1) {
-            break;
-        }
-        trigger = find_trigger_by_id(
-            buffer->trigger_entries[trigger_index].trigger_id);
-        if (trigger != 0 && trigger->flag_bits.bit0 == 0) {
-            trigger->userdata->active =
-                buffer->trigger_entries[trigger_index].bits.active;
-        }
-    }
-    for (pui_index = 0; pui_index < buffer->pui_count; pui_index++) {
-        item = get_pui_item_at_inv_bit_index(
-            buffer->pui_entries[pui_index].inventory_bit);
-        if (item != 0) {
-            pos.x = buffer->pui_entries[pui_index].pos_x;
-            pos.y = buffer->pui_entries[pui_index].pos_y;
-            pos.z = buffer->pui_entries[pui_index].pos_z;
-            spawn_dynamic_pui_at_pos(item, 3, &pos, 0, 1);
-        }
-    }
-    if (profile->profile_valid == 0) {
-        return 1;
-    }
-    npc_index = 0;
-    if (buffer->npc_count != konquest_pdata->npc_count) {
-        return 0;
-    }
-    npc_list = &konquest_pdata->npc_list;
-    if (is_mkptr_list_valid(npc_list)) {
-        node = *npc_list;
-        while (node != 0) {
-            npc = (KonquestNpc*)node->hdr;
-            if (node->instance != npc->hdr.instance) {
-                next = node->next;
-                discard_stale_mkptr(node);
-                node = next;
-                continue;
-            }
-            if (npc != 0) {
-                npc->data->angle_y = buffer->npc_entries[npc_index].pos_x;
-                npc->data->position.x = buffer->npc_entries[npc_index].pos_y;
-                npc->data->position.z = buffer->npc_entries[npc_index].pos_z;
-                npc->tile_index =
-                    get_tile_from_position(&npc->data->position);
-                npc->flags = buffer->npc_entries[npc_index].flags & 0x02110000;
-                if (npc->path == 0) {
-                    npc->path = get_new_path_data_struct();
-                }
-                if (npc->path != 0) {
-                    if (buffer->npc_entries[npc_index].path_id == -2) {
-                        npc->path->waypoints = 0;
-                        npc->path->waypoint_count = 0;
-                    } else if (buffer->npc_entries[npc_index].path_id == -1) {
-                        npc->path->waypoints = 0;
-                        npc->path->destination.x =
-                            buffer->npc_entries[npc_index].path_param_a;
-                        npc->path->destination.y = kPathDefaultFloat;
-                        npc->path->destination.z =
-                            buffer->npc_entries[npc_index].path_param_b;
-                        npc->path->waypoint_count = 1;
-                    } else if (buffer->npc_entries[npc_index].path_id == 0) {
-                        npc->path->waypoints = 0;
-                        npc->path->waypoint_count = 1;
-                    } else if ((unsigned int)buffer->npc_entries[npc_index]
-                                   .path_id >= 0x10000000U) {
-                        npc->path->waypoints = get_door_path(
-                            buffer->npc_entries[npc_index].path_id);
-                        npc->path->waypoint_count = 4;
-                    } else {
-                        npc->path->waypoints = get_data_table(
-                            konquest_pdata->script_owner,
-                            buffer->npc_entries[npc_index].path_id);
-                        npc->path->waypoint_count = get_row_count_for_table(
-                            konquest_pdata->script_owner,
-                            buffer->npc_entries[npc_index].path_id);
-                    }
-                    npc->path->table_index =
-                        buffer->npc_entries[npc_index].path_id;
-                    npc->path->target_waypoint =
-                        buffer->npc_entries[npc_index].path_field34;
-                    npc->path->current_waypoint =
-                        buffer->npc_entries[npc_index].path_field30;
-                    npc->path->step_direction =
-                        buffer->npc_entries[npc_index].path_field3C;
-                }
-                for (flag_index = 0; flag_index < 7; flag_index++) {
-                    npc->events[flag_index].enabled =
-                        (buffer->npc_entries[npc_index].path_flags &
-                         (1U << flag_index)) != 0;
-                }
-            }
-            node = node->next;
-            npc_index++;
-        }
     }
     return 1;
+}
+
+void save_konq_common_data_to_buffer(void) {
+    copy_common_konquest_profile_data(p1_profile_konquest);
 }
 
 int save_konq_memory_to_krd_buffer(int region) {
@@ -551,27 +295,311 @@ int save_konq_memory_to_krd_buffer(int region) {
     return 1;
 }
 
-void save_konq_common_data_to_buffer(void) {
-    copy_common_konquest_profile_data(p1_profile_konquest);
-}
-
-int validate_region_buffer(int region) {
+int load_konq_memory_from_krd_buffer(void) {
     struct KonquestProfileSave* profile;
     KonquestRegionBuffer* buffer;
+    int region;
+    int bit;
     int loaded;
+    int valid;
+    int trigger_index;
+    int pui_index;
+    KonquestTrigger* trigger;
+    PuiItem* item;
+    Vec pos;
+    MkPtr** npc_list;
+    KonquestNpc* npc;
+    MkPtr* node;
+    MkPtr* next;
+    int npc_index;
+    int flag_index;
 
     profile = p1_profile_konquest;
     buffer = &konq_region_data_buffer;
-    loaded = (profile->regions_loaded_mask & (1 << (region - 1))) != 0;
-    if ((profile->regions_dirty & (1 << (region - 1))) &&
-        (buffer->header_valid == 0 ||
-         buffer->loaded_snapshot != loaded ||
+    region = profile->active_region;
+    loaded = (profile->regions_loaded_mask & (bit = 1 << (region - 1))) != 0;
+    if ((profile->regions_dirty & bit) != 0 &&
+        (buffer->header_valid == 0 || buffer->loaded_snapshot != loaded ||
          buffer->region_id != region)) {
+        valid = 0;
+    } else {
+        valid = 1;
+    }
+    if (valid == 0) {
         return 0;
+    }
+    if (buffer->header_valid == 0 ||
+        buffer->region_id != profile->active_region) {
+        return 1;
+    }
+    for (trigger_index = 0; trigger_index < 0xC8; trigger_index++) {
+        if (buffer->trigger_entries[trigger_index].trigger_id == -1) {
+            break;
+        }
+        trigger = find_trigger_by_id(
+            buffer->trigger_entries[trigger_index].trigger_id);
+        if (trigger != 0 && trigger->flag_bits.bit0 == 0) {
+            trigger->userdata->active =
+                buffer->trigger_entries[trigger_index].bits.active;
+        }
+    }
+    for (pui_index = 0; pui_index < buffer->pui_count; pui_index++) {
+        item = get_pui_item_at_inv_bit_index(
+            buffer->pui_entries[pui_index].inventory_bit);
+        if (item != 0) {
+            pos.x = buffer->pui_entries[pui_index].pos_x;
+            pos.y = buffer->pui_entries[pui_index].pos_y;
+            pos.z = buffer->pui_entries[pui_index].pos_z;
+            spawn_dynamic_pui_at_pos(item, 3, &pos, 0, 1);
+        }
+    }
+    if (profile->profile_valid == 0) {
+        return 1;
+    }
+    npc_index = 0;
+    if (buffer->npc_count != konquest_pdata->npc_count) {
+        return 0;
+    }
+    npc_list = &konquest_pdata->npc_list;
+    if (is_mkptr_list_valid(npc_list)) {
+        node = *npc_list;
+        while (node != 0) {
+            npc = (KonquestNpc*)node->hdr;
+            if (node->instance != npc->hdr.instance) {
+                next = node->next;
+                discard_stale_mkptr(node);
+                node = next;
+                continue;
+            }
+            if (npc != 0) {
+                npc->data->angle_y = buffer->npc_entries[npc_index].pos_x;
+                npc->data->position.x = buffer->npc_entries[npc_index].pos_y;
+                npc->data->position.z = buffer->npc_entries[npc_index].pos_z;
+                npc->tile_index =
+                    get_tile_from_position(&npc->data->position);
+                npc->flags = buffer->npc_entries[npc_index].flags & 0x02110000;
+                if (npc->path == 0) {
+                    npc->path = get_new_path_data_struct();
+                }
+                if (npc->path != 0) {
+                    if (buffer->npc_entries[npc_index].path_id == -2) {
+                        npc->path->waypoints = 0;
+                        npc->path->waypoint_count = 0;
+                    } else if (buffer->npc_entries[npc_index].path_id == -1) {
+                        npc->path->waypoints = 0;
+                        npc->path->destination.x =
+                            buffer->npc_entries[npc_index].path_param_a;
+                        npc->path->destination.y = kPathDefaultFloat;
+                        npc->path->destination.z =
+                            buffer->npc_entries[npc_index].path_param_b;
+                        npc->path->waypoint_count = 1;
+                    } else if (buffer->npc_entries[npc_index].path_id == 0) {
+                        npc->path->waypoints = 0;
+                        npc->path->waypoint_count = 1;
+                    } else if ((unsigned int)buffer->npc_entries[npc_index]
+                                   .path_id >= 0x10000000U) {
+                        npc->path->waypoints = get_door_path(
+                            buffer->npc_entries[npc_index].path_id);
+                        npc->path->waypoint_count = 4;
+                    } else {
+                        npc->path->waypoints = get_data_table(
+                            konquest_pdata->script_owner,
+                            buffer->npc_entries[npc_index].path_id);
+                        npc->path->waypoint_count = get_row_count_for_table(
+                            konquest_pdata->script_owner,
+                            buffer->npc_entries[npc_index].path_id);
+                    }
+                    npc->path->table_index =
+                        buffer->npc_entries[npc_index].path_id;
+                    npc->path->target_waypoint =
+                        buffer->npc_entries[npc_index].path_field34;
+                    npc->path->current_waypoint =
+                        buffer->npc_entries[npc_index].path_field30;
+                    npc->path->step_direction =
+                        buffer->npc_entries[npc_index].path_field3C;
+                }
+                for (flag_index = 0; flag_index < 7; flag_index++) {
+                    npc->events[flag_index].enabled =
+                        (buffer->npc_entries[npc_index].path_flags &
+                         (1U << flag_index)) != 0;
+                }
+            }
+            node = node->next;
+            npc_index++;
+        }
     }
     return 1;
 }
 
-void clear_region_buffer(void) {
-    memset(&konq_region_data_buffer, 0, 0x1F54);
+int save_krd_buffer_to_memcard(int player, int arg) {
+    int device;
+    int status;
+    int slot;
+
+    if (player == 0) {
+        status = p1_profile_status;
+    } else {
+        status = p2_profile_status;
+    }
+    if (status != 1) {
+        f_writing_to_memcard = 0;
+        return 0;
+    }
+    if (validate_konq_save_location(player) == 0) {
+        f_writing_to_memcard = 0;
+        return 0;
+    }
+    if (player == 0) {
+        device = p1_profile_device;
+        slot = p1_profile_slot;
+    } else {
+        device = p2_profile_device;
+        slot = p2_profile_slot;
+    }
+    if (device < 0 || device >= 2) {
+        f_writing_to_memcard = 0;
+        return 0;
+    }
+    return save_konquest_region_to_memcard_w_error(
+        device, slot, arg, nbc_find_text(0x30, 1),
+        konq_region_data_buffer.region_id,
+        &konq_region_data_buffer, 0, &storage_status[device].freeBlocks,
+        &storage_status[device].freeBytes);
+}
+
+int load_krd_buffer_from_memcard(int player, int arg) {
+    StorageDevice* card_status;
+    KonquestRegionBuffer* buffer;
+    int device;
+    int status;
+    unsigned char region;
+    struct KonquestProfileSave* profile;
+    int slot;
+
+    buffer = &konq_region_data_buffer;
+
+    if (player == 0) {
+        status = p1_profile_status;
+        profile = p1_profile_konquest;
+    } else {
+        status = p2_profile_status;
+        profile = p2_profile_konquest;
+    }
+    region = profile->active_region;
+    if (region == 0) {
+        return 1;
+    }
+    if (region == 0 || region >= 9) {
+        return 0;
+    }
+    if (buffer->region_id != region &&
+        (profile->regions_dirty & (1 << (region - 1)))) {
+        if (status != 1) {
+            f_writing_to_memcard = 0;
+            return 0;
+        }
+        if (validate_konq_load_location(player) == 0) {
+            mcard_msg_card_inaccessable_in_konq();
+            quit_from_konquest();
+        }
+        if (player == 0) {
+            device = p1_profile_device;
+            slot = p1_profile_slot;
+        } else {
+            device = p2_profile_device;
+            slot = p2_profile_slot;
+        }
+        if (device < 0 || device >= 2) {
+            f_writing_to_memcard = 0;
+            return 0;
+        }
+        card_status = &storage_status[device];
+        return load_konquest_region_from_memcard_w_error(
+            device, slot, arg, profile->active_region, &konq_region_data_buffer,
+            card_status->name, STORAGE_NAME_LEN, &card_status->freeBlocks,
+            &card_status->freeBytes);
+    }
+    return 1;
+}
+
+void full_konquest_load_from_memcard(void) {
+    struct KonquestProfileSave* profile;
+    KonquestRegionBuffer* buffer;
+    CameraPdata* camera_pdata;
+    MkObj* monk;
+
+    profile = p1_profile_konquest;
+    buffer = &konq_region_data_buffer;
+    camera_pdata = get_pdata_of_camera();
+    if (profile->profile_serial != 0) {
+        set_current_time(&profile->common_time);
+    }
+    if (profile->profile_valid != 0) {
+        monk = MK_HDR_LIVE(konquest_pdata->hero_object, konquest_pdata->hero_instance);
+        if (monk != 0) {
+            set_monk_position(profile->monk_pos.x, profile->monk_pos.y,
+                              profile->monk_pos.z, profile->monk_angle);
+            if (camera_pdata != 0) {
+                camera_pdata->flags_bits.konquest_mode = 1;
+            }
+            update_tile_grid();
+        }
+    }
+    if (p1_profile_konquest->active_region != 0) {
+        if (buffer->region_id != p1_profile_konquest->active_region) {
+            if (load_krd_buffer_from_memcard(0, 1) != 0) {
+                load_konq_memory_from_krd_buffer();
+            }
+        } else {
+            load_konq_memory_from_krd_buffer();
+            return;
+        }
+    }
+}
+
+int full_konquest_save_to_memcard(int region, int profile_valid, int arg) {
+    unsigned int bit;
+    int result;
+
+    save_konq_common_data_to_buffer();
+    p1_profile_konquest->profile_valid = profile_valid;
+    if (region > 0 && region < 9) {
+        bit = 1 << (region - 1);
+        p1_profile_konquest->regions_dirty |= bit;
+        p1_profile_konquest->regions_loaded_mask ^= bit;
+    }
+#ifdef VERSION_GQNE5D
+    f_writing_konquest_profile = 1;
+    result = save_profile(0, arg);
+    if (result == 0) {
+        return 0;
+    }
+    result = save_konq_memory_to_krd_buffer(region);
+    result = result == 0 ? 0 : save_krd_buffer_to_memcard(0, arg);
+    if (result == 0) {
+        return 0;
+    }
+    f_writing_konquest_profile = 0;
+#endif
+#ifdef VERSION_SLUS_208_81
+    result = save_profile(0, arg);
+    if (result == 0) {
+        return 0;
+    }
+    result = save_konq_memory_to_krd_buffer(region);
+    result = result == 0 ? 0 : save_krd_buffer_to_memcard(0, arg);
+    if (result == 0) {
+        return 0;
+    }
+#endif
+    return 1;
+}
+
+void profile_region_change(void) {
+#ifdef VERSION_GQNE5D
+    full_konquest_save_to_memcard(p1_profile_konquest->previous_region, 0, 8);
+#endif
+#ifdef VERSION_SLUS_208_81
+    full_konquest_save_to_memcard(p1_profile_konquest->previous_region, 0, 2);
+#endif
 }
