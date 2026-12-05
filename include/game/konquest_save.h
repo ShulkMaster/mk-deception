@@ -38,8 +38,17 @@ extern struct KonquestProfileSave* p2_profile_konquest;
 
 extern int f_writing_konquest_profile;
 
+#ifdef VERSION_GQNE5D
+#define KONQUEST_SAVE_MODE_EXIT 7
+#define KONQUEST_SAVE_MODE_REGION_CHANGE 8
+#endif
+#ifdef VERSION_SLUS_208_81
+#define KONQUEST_SAVE_MODE_EXIT 1
+#define KONQUEST_SAVE_MODE_REGION_CHANGE 2
+#endif
+
 void profile_region_change(void);
-int full_konquest_save_to_memcard(int region, int slot, int arg);
+int full_konquest_save_to_memcard(int region, int profile_valid, int arg);
 void full_konquest_load_from_memcard(void);
 int load_krd_buffer_from_memcard(int player, int arg);
 int save_krd_buffer_to_memcard(int player, int arg);

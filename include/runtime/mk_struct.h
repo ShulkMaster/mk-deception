@@ -28,9 +28,9 @@ struct MkHdr {
     unsigned int instance;
 };
 
-#define MK_LIVE(p, inst) ((p) != 0 ? ((p)->instance == (inst) ? (p) : 0) : 0)
+#define MK_LIVE(p, inst) ((p) ? ((p)->instance == (inst) ? (p) : 0) : 0)
 #define MK_HDR_LIVE(p, inst) \
-    ((p) != 0 ? (((MkHdr*)(p))->instance == (inst) ? (p) : 0) : 0)
+    ((p) ? (((MkHdr*)(p))->instance == (inst) ? (p) : 0) : 0)
 
 typedef struct MkHdrLatch {
     MkHdr* hdr;

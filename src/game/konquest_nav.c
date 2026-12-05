@@ -1,5 +1,6 @@
 #include "game/konquest_nav.h"
 #include "game/konquest_pdata.h"
+#include "math/mk_float_limits.h"
 #include "math/mk_math.h"
 #include "math/gxMath.h"
 #include "platform/io.h"
@@ -40,8 +41,6 @@ struct KonquestNavData {
     struct NavArea* areas[1];
 };
 
-extern float __float_max[];
-
 static struct NavArea* nav_get_area(struct KonquestNavData* nav, int areaIndex) {
     int areaCount = nav->areaCount;
 
@@ -78,7 +77,7 @@ static struct NavBoundary* calculate_vertices_of_nav_area(
     first.y = previous.y;
     first.z = previous.z;
     firstOffset = previousOffset;
-    boundary++;
+    boundary = area->boundaries + 1;
     for (boundaryIndex = 1; boundaryIndex < *boundaryCount; boundaryIndex++) {
         current.x = boundary->x;
         current.y = 0.0f;
@@ -447,18 +446,19 @@ static struct NavArea* unit_vector_to_area(struct NavArea* area, Vec* nearestNor
                                     Vec* farthestNormal,
                                     float* farthestDistance,
                                     Vec* position) {
+    int i;
     int inside;
     unsigned char* cursor;
-    int i;
     int count;
 
-    cursor = (unsigned char*)area->boundaries;
+    cursor = (unsigned char*)area;
     inside = 1;
     *farthestDistance = 0.0f;
-    *nearestDistance = __float_max[0];
+    *nearestDistance = MK_FLT_MAX;
     nearestNormal->x = nearestNormal->y = nearestNormal->z = 0.0f;
     farthestNormal->x = farthestNormal->y = farthestNormal->z = 0.0f;
-    count = area->boundaryCount;
+    count = ((struct NavArea*)cursor)->boundaryCount;
+    cursor += sizeof(int);
     for (i = 0; i < count; i++) {
         struct NavBoundary* boundary = (struct NavBoundary*)cursor;
         float nx;
@@ -554,8 +554,8 @@ void nav_get_unit_vector_to_closest_area(Vec* out, Vec* pos) {
     selectedNearZ = 0.0f;
     nav = konquest_pdata->nav_data;
     selectedNearX = 0.0f;
-    selectedNearestDistance = __float_max[0];
-    selectedFarthestDistance = __float_max[0];
+    selectedNearestDistance = MK_FLT_MAX;
+    selectedFarthestDistance = MK_FLT_MAX;
     selectedFarZ = 0.0f;
     selectedFarX = 0.0f;
     if (nav == 0) {

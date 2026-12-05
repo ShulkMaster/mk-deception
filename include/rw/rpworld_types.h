@@ -115,21 +115,21 @@ typedef RpClump* (*RpClumpCallBack)(RpClump* clump, void* data);
 
 int RpAtomicRegisterPlugin(
     int size, unsigned int pluginID,
-    RwPluginObjectConstructor constructCB,
-    RwPluginObjectDestructor destructCB, RwPluginObjectCopy copyCB);
+    RWCBPluginDefaultConstructor constructCB,
+    RWCBPluginDefaultDestructor destructCB, RwPluginObjectCopy copyCB);
 int RpAtomicRegisterPluginStream(
     unsigned int pluginID, RwPluginDataChunkReadCallBack readCB,
     RwPluginDataChunkWriteCallBack writeCB,
     RwPluginDataChunkGetSizeCallBack getSizeCB);
 int RpAtomicSetStreamAlwaysCallBack(
-    unsigned int pluginID, RwPluginDataChunkAlwaysCallBack callback);
+    unsigned int pluginID, RWCBSkinAtomicAlways callback);
 int RpAtomicSetStreamRightsCallBack(
-    unsigned int pluginID, RwPluginDataChunkRightsCallBack callback);
+    unsigned int pluginID, RWCBSkinAtomicRights callback);
 int RpAtomicGetPluginOffset(unsigned int pluginID);
 int RpClumpRegisterPlugin(
     int size, unsigned int pluginID,
-    RwPluginObjectConstructor constructCB,
-    RwPluginObjectDestructor destructCB, RwPluginObjectCopy copyCB);
+    RWCBPluginDefaultConstructor constructCB,
+    RWCBPluginDefaultDestructor destructCB, RwPluginObjectCopy copyCB);
 int RpClumpRegisterPluginStream(
     unsigned int pluginID, RwPluginDataChunkReadCallBack readCB,
     RwPluginDataChunkWriteCallBack writeCB,
@@ -274,8 +274,8 @@ RpGeometry* RpGeometryCreate(int numVertices, int numTriangles,
 RpGeometry* _rpGeometryAddRef(RpGeometry* geometry);
 int RpGeometryDestroy(RpGeometry* geometry);
 int RpGeometryRegisterPlugin(int size, unsigned int pluginID,
-                                 RwPluginObjectConstructor constructCB,
-                                 RwPluginObjectDestructor destructCB,
+                                 RWCBPluginDefaultConstructor constructCB,
+                                 RWCBPluginDefaultDestructor destructCB,
                                  RwPluginObjectCopy copyCB);
 int RpGeometryRegisterPluginStream(
     unsigned int pluginID, RwPluginDataChunkReadCallBack readCB,
@@ -401,8 +401,8 @@ RpWorld* RpWorldRemoveClump(RpWorld* world, RpClump* clump);
 RpWorld* RpClumpGetWorld(const RpClump* clump);
 RpWorld* RpWorldForAllWorldSectors(RpWorld*, RpWorldSectorCallBack, void*);
 RpWorld* RpWorldForAllLights(RpWorld*, RpLightCallBack, void*);
-int RpWorldRegisterPlugin(int, unsigned int, RwPluginObjectConstructor,
-                              RwPluginObjectDestructor, RwPluginObjectCopy);
+int RpWorldRegisterPlugin(int, unsigned int, RWCBPluginDefaultConstructor,
+                              RWCBPluginDefaultDestructor, RwPluginObjectCopy);
 int RpWorldPluginAttach(void);
 
 #endif

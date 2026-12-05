@@ -59,7 +59,7 @@ konquest_time.o:
 	.text       start:0x003DF5D0 end:0x003E1DB0
 
 konquest.o:
-	.text       start:0x002E9940 end:0x00309FB4
+	.text       start:0x002E9940 end:0x0030A0A8
 
 konquest_npc.o:
 	.text       start:0x0032A640 end:0x00339CA0
@@ -69,3 +69,9 @@ konquest_nav.o:
 
 konquest_save.o:
 	.text       start:0x003F3D10 end:0x003F4C54
+
+krypt.o:
+	.text       start:0x003EB510 end:0x003F3D0C
+
+mk_mem.o:
+	.text       start:0x0012BFB0 end:0x0012C1D8

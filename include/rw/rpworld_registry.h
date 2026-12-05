@@ -1,11 +1,11 @@
 #ifndef RW_RPWORLD_REGISTRY_H
 #define RW_RPWORLD_REGISTRY_H
 
-#include "rw/rwplcore.h"
+#include "gameware/batkreg.h"
 
-extern RwPluginRegistry atomicTKList;
-extern RwPluginRegistry clumpTKList;
-extern RwPluginRegistry geometryTKList;
+extern RWbatkregUnk00 atomicTKList;
+extern RWbatkregUnk00 clumpTKList;
+extern RWbatkregUnk00 geometryTKList;
 extern unsigned int lastSeenExtraData;
 extern unsigned int lastSeenRightsPluginId;
 

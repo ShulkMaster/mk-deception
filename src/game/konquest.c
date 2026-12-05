@@ -64,6 +64,8 @@
 #include "game/konquest_nav.h"
 #include "game/konquest_npc.h"
 #include "game/konquest_pdata.h"
+#include "game/konquest_region.h"
+#include "game/konquest_trigger.h"
 
 #ifdef VERSION_GQNE5D
 #define KONQUEST_PROC_PRIORITY 0x1F
@@ -101,10 +103,18 @@
 #define RSND_KONQUEST_HIT_VOICE 0x7D
 #define RSND_KONQUEST_FOOTSTEP_STATE_1 0x84
 #define RSND_KONQUEST_FOOTSTEP_STATE_2 0x85
+#define KONQUEST_SKIP_MESSAGE_STRING 0x10001
+#define KONQUEST_SKIP_MESSAGE_Y 0x1A1
+#define KONQUEST_ARENA_SIZE 0x48000
+#define KONQUEST_MODE_PROC_PRIORITY 0x23
+#define KONQUEST_FIGHT_ARENA_SIZE 0x48000
+#define KONQUEST_REFRESH_IS_60HZ() (refresh_rate() == 60)
+#define KONQUEST_DROPPED_PUI_TIMER_STEP game_speed
 #endif
 
 #ifdef VERSION_SLUS_208_81
 #define KONQUEST_PROC_PRIORITY 0x1E
+#define KONQUEST_REFRESH_IS_60HZ() 1
 #define KONQUEST_HUD_FADE_PROC_PRIORITY 0x2D
 #define KONQUEST_INTERACTION_PROC_PRIORITY 0x18
 #define SND_KONQUEST_DAMASHI_START 0x15DD
@@ -139,86 +149,19 @@
 #define RSND_KONQUEST_HIT_VOICE 0x78
 #define RSND_KONQUEST_FOOTSTEP_STATE_1 0x7F
 #define RSND_KONQUEST_FOOTSTEP_STATE_2 0x80
+#define KONQUEST_SKIP_MESSAGE_STRING 0x10000
+#define KONQUEST_SKIP_MESSAGE_Y 0x185
+#define KONQUEST_ARENA_SIZE 0x40000
+#define KONQUEST_MODE_PROC_PRIORITY 0x22
+#define KONQUEST_FIGHT_ARENA_SIZE 0x100000
+#define KONQUEST_DROPPED_PUI_TIMER_STEP 1.0f
+void func_003F61C0(void);
 #endif
 
 struct KonquestCommonProfile {
     char pad00[0x140];
-    unsigned int character_bits[2];
-    unsigned int alternate_character_bits[2];
-};
-
-typedef struct KonquestColorRow KonquestColorRow;
-
-struct KonquestObjectState {
-    int sound;
-    Vec position_speed;
-    Vec position;
-    Vec angle_speed;
-    Vec angles;
-};
-
-RETAIL_LAYOUT_CHECK(KonquestObjectStateSizeCheck,
-    sizeof(struct KonquestObjectState) == 0x34);
-
-struct KonquestEnumerationEntry {
-    union {
-        int partner_index;
-        int locator_uid;
-        int field_00;
-    };
-    union {
-        int partner_uid;
-        int field_04;
-    };
-    int enumeration;
-    struct KonquestObjectState* states;
-    float angle;
-    float trigger_offset;
-    float trigger_radius;
-};
-
-struct KonquestRegionTable {
-    void* region_asset;
-    const char* interior_art_name;
-    const char* map_art_name;
-    char* art_section_name;
-    char* animation_section_name;
-#ifdef VERSION_GQNE5D
-    char pad14[4];
-#endif
-    const char* supplemental_art_name;
-    char* effect_bank_name;
-    int weather_enabled;
-    int background_id;
-    unsigned int setup_function;
-    char* string_bank_name;
-    struct KonquestDialogDefinition* dialog_definitions;
-    struct KonquestEnumerationEntry* enumerations;
-    char pad38[4];
-    float far_clip_distance;
-    float fog_distance;
-    float fog_density;
-    KonquestColorRow* directional_light_table;
-    KonquestColorRow* ambient_light_table;
-    KonquestColorRow* sky_ambient_light_table;
-    KonquestColorRow* sky_table;
-    char pad58[8];
-    int ambient_sound_a;
-    int ambient_sound_b;
-    int ambient_sound;
-    int ambient_effect_a;
-    int ambient_effect_b;
-    int time_chime_sound;
-    Vec map_portal_position;
-    void* pui_header;
-    void* pui_footer;
-    void* pui_event_table;
-};
-
-struct KonquestColorRow {
-    int hour;
-    float alpha;
-    RwRGBAReal color;
+    ProfileUnlockBits64 character_bits;
+    ProfileUnlockBits64 alternate_character_bits;
 };
 
 struct KonquestTransitionPdata {
@@ -330,23 +273,6 @@ struct MonkStateData {
     MkProcEntryFn control_proc;
 };
 
-struct KonquestObject {
-    MkHdr hdr;
-    int uid;
-    int tile_index;
-    int hidden;
-    unsigned int collision_art_id;
-    MkPtr* collisions;
-    char attached_pfx_name[0x20];
-    int attached_pfx_state;
-    Vec attached_pfx_position;
-    MkPtr* render_records;
-    TrackedSound* tracked_sound;
-};
-
-RETAIL_LAYOUT_CHECK(KonquestObjectSizeCheck,
-    sizeof(struct KonquestObject) == 0x54);
-
 struct KonquestSobjInfo;
 
 struct KonquestMatrixPalette {
@@ -444,27 +370,6 @@ struct KonquestRemoveCollisionPdata {
     unsigned int owner_instance;
 };
 
-struct KonquestTriggerScriptArgument {
-    char pad00[0x10];
-    int field_10;
-};
-
-typedef struct KonquestPuiRuntime KonquestPuiRuntime;
-
-struct KonquestTriggerDefinition {
-    int type;
-    unsigned int flags;
-    Vec position;
-    float radius;
-    unsigned int script_index;
-    int state;
-    int field_20;
-    union {
-        struct KonquestTriggerScriptArgument* field_24;
-        KonquestPuiRuntime* pui;
-    };
-};
-
 struct KonquestObjectiveRow {
     int target_type;
     KonquestNpcData* npc_data;
@@ -472,42 +377,6 @@ struct KonquestObjectiveRow {
     Vec target_offset;
     int requirement_type;
     int requirement_index;
-};
-
-RETAIL_LAYOUT_CHECK(KonquestTriggerDefinitionSizeCheck,
-    sizeof(struct KonquestTriggerDefinition) == 0x28);
-
-struct KonquestTriggerFlags {
-    KonquestFlagUnit bit7 : 1;
-    KonquestFlagUnit pressed : 1;
-    KonquestFlagUnit bit5 : 1;
-    KonquestFlagUnit bit4 : 1;
-    KonquestFlagUnit bit3 : 1;
-    KonquestFlagUnit bit2 : 1;
-    KonquestFlagUnit bit1 : 1;
-    KonquestFlagUnit bit0 : 1;
-};
-
-typedef struct KonquestTriggerRequirement KonquestTriggerRequirement;
-
-struct KonquestTriggerStruct {
-    MkHdr hdr;
-    union {
-        struct KonquestTriggerDefinition* owned_data;
-        KonquestTriggerRequirement* requirement;
-    };
-    char* table_name;
-    struct KonquestObject* object;
-    unsigned int id;
-    int tile_index;
-    MkProc* script_proc;
-    unsigned int script_proc_instance;
-    struct KonquestTriggerFlags flag_bits;
-#ifdef VERSION_GQNE5D
-    char pad25[3];
-#endif
-    KonquestTime action_time;
-    int timed_action;
 };
 
 struct KonquestTriggerScriptPdata {
@@ -701,8 +570,8 @@ extern MkFileInfo sec_konquestdata;
 extern MkFileInfo sec_konquest_map_common;
 static struct MonkStateData monk_state_data[29];
 extern struct KonquestCommonProfile* p1_profile_common;
-extern unsigned long long default_char_bits;
-extern unsigned long long default_alt_char_bits;
+extern ProfileUnlockBits64 default_char_bits;
+extern ProfileUnlockBits64 default_alt_char_bits;
 extern int konquest_human_bones[17];
 extern MkFlippedBoneMap flipped_konquest_human_bones;
 struct KonquestPuiVtable {
@@ -813,14 +682,14 @@ struct KonquestInventoryScreenPdata {
 };
 
 struct KonquestPuiFlags {
-    KonquestFlagUnit bit7 : 1;
-    KonquestFlagUnit bit6 : 1;
-    KonquestFlagUnit bit5 : 1;
-    KonquestFlagUnit bit4 : 1;
-    KonquestFlagUnit bit3 : 1;
-    KonquestFlagUnit bit2 : 1;
-    KonquestFlagUnit saved : 1;
-    KonquestFlagUnit bit0 : 1;
+    unsigned int bit7 : 1;
+    unsigned int bit6 : 1;
+    unsigned int bit5 : 1;
+    unsigned int bit4 : 1;
+    unsigned int bit3 : 1;
+    unsigned int bit2 : 1;
+    unsigned int saved : 1;
+    unsigned int bit0 : 1;
 };
 
 typedef struct KonquestPuiPfxSequenceRow KonquestPuiPfxSequenceRow;
@@ -857,7 +726,6 @@ struct KonquestPuiRuntime {
                 unsigned char flags;
                 struct KonquestPuiFlags flag_bits;
             };
-            char flags_pad[3];
         };
     };
     int alpha;
@@ -907,8 +775,6 @@ void nis_end_scene(void);
 float p_adjust_directional_light(void);
 float p_adjust_sky_ambient_light(void);
 float p_adjust_ambient_light(void);
-void execute_trigger(struct KonquestTriggerStruct* trigger);
-struct KonquestTriggerStruct* find_trigger_by_id(unsigned int id);
 int check_range_for_npc_interaction(float distance, float facing_angle);
 static RpAtomic* hide_an_atomic(RpAtomic* atomic, void* data);
 static void set_objective_beam_scale(float distance);
@@ -989,7 +855,6 @@ static void object_transition_to_state(
     KonquestChildObject* object, int state, int play_sound);
 static void object_set_state(KonquestChildObject* record, int state);
 void fx_resume_emit(int effect);
-void obj_for_all_atomics_set_material_alpha(MkObj* object, int alpha);
 static void exit_meditation(void);
 static float p_cross_fade_ambient_sounds(void);
 static float p_head_tracking(void);
@@ -1003,6 +868,8 @@ static void setup_konquest_pui(KonquestPuiRuntime* pui);
 static void update_time_screen_objs(int update_all);
 static int adjust_light_for_new_time_of_day(
     RpLight* light, KonquestColorRow* light_table, int last_row);
+static void turn_to_desired_angle_at_rate(MkObj* hero, float target_angle,
+                                          float rate);
 static float p_control_konquest_monk(void);
 static float p_monk_unconscious(void);
 static float p_monk_getup(void);
@@ -1227,14 +1094,12 @@ static int konquest_fade_off_tick(struct KonquestFadePdata* pdata) {
     ScreenObj* object;
     float volume_step;
     float volume;
-    int alpha;
 
     volume_step = 1.0f / (255.0f / pdata->ticks);
-    alpha = pdata->alpha - (unsigned char)pdata->ticks;
-    if (alpha < 0) {
+    if (pdata->alpha - (unsigned char)pdata->ticks < 0) {
         pdata->alpha = 0;
     } else {
-        pdata->alpha = alpha;
+        pdata->alpha = pdata->alpha - (unsigned char)pdata->ticks;
     }
 
     object = MK_LIVE(pdata->object, pdata->object_instance);
@@ -1337,18 +1202,6 @@ const char* locate_inventory_text(int mode);
 void konquest_set_current_inventory_item(int item);
 static float p_weather(void);
 
-static inline KonquestNpc* konquest_live_hero_npc(struct KonquestPdata* owner) {
-    KonquestNpc* object = owner->hero_npc;
-    if (object != 0) {
-        if (object->hdr.instance == owner->hero_npc_instance) {
-            return object;
-        }
-        object = 0;
-    } else {
-        object = 0;
-    }
-    return object;
-}
 
 static inline MkObj* konquest_live_damashi(struct KonquestPdata* owner) {
     MkObj* object = owner->damashi_object;
@@ -1437,34 +1290,6 @@ static inline int konquest_num_puis(void) {
 }
 
 static void update_dropped_pui(struct KonquestPuiRuntime* pui);
-
-static inline struct KonquestPuiRuntime* find_pui_runtime_by_numeric_id(
-    unsigned int id) {
-    MkPtr* link;
-
-    if (konquest_has_list(&konquest_pdata->pui_list)) {
-        link = konquest_pdata->pui_list;
-        while (link != 0) {
-            struct KonquestPuiRuntime* pui;
-
-            pui = (struct KonquestPuiRuntime*)link->hdr;
-            if (link->instance != pui->hdr.instance) {
-                MkPtr* next;
-
-                next = link->next;
-                discard_stale_mkptr(link);
-                link = next;
-            } else {
-                if (pui != 0 && pui->id == id) {
-                    return pui;
-                }
-                link = link->next;
-            }
-        }
-    }
-    return 0;
-}
-void pui_set_color( unsigned int id, unsigned char red, unsigned char green, unsigned char blue, unsigned char alpha);
 
 static inline int find_pui_inventory_index(void* pui) {
     unsigned int table_index;
@@ -1625,36 +1450,6 @@ static inline struct KonquestCollisionVolume* find_collision_volume_by_uid(int u
     }
     return 0;
 }
-static inline KonquestChildObject* find_object_child_by_enumeration(
-    struct KonquestObject* object, int enumeration) {
-    MkPtr* link;
-
-    if (konquest_has_list(&object->render_records)) {
-        link = object->render_records;
-        while (link != 0) {
-            KonquestChildObject* child;
-
-            child = (KonquestChildObject*)link->hdr;
-            if (link->instance != child->hdr.instance) {
-                MkPtr* next;
-
-                next = link->next;
-                discard_stale_mkptr(link);
-                link = next;
-                continue;
-            }
-            if (child->definition->enumeration_index >= 0 &&
-                enumeration ==
-                    konquest_pdata->region_table
-                        ->enumerations[child->definition->enumeration_index]
-                        .enumeration) {
-                return child;
-            }
-            link = link->next;
-        }
-    }
-    return 0;
-}
 static void calc_closest_point_on_line(
     Vec* out, Vec* point, Vec* start, Vec* end) {
     float length;
@@ -1685,38 +1480,39 @@ static void pui_fire_pfx(
     MkSobj* child;
     MkObj* emitter_object;
     RwSphere sphere;
+    float radius;
     unsigned int emitter;
     MkPfx* effect;
 
     object = MK_HDR_LIVE(pui->render_object, pui->render_object_instance);
     owner = MK_HDR_LIVE(pui->owner, pui->owner_instance);
-    if (object != 0 && owner != 0) {
-        float radius = owner->interaction->radius;
-        sphere.center.x = object->pos.value.x;
-        sphere.center.y = object->pos.value.y;
-        sphere.center.z = object->pos.value.z;
-        sphere.radius = radius;
-        if (konquest_sphere_visible(&sphere)) {
-            effect = pfx_from_handle(handle);
-            emitter = fx_next_emitter(handle);
-            if (emitter != 0) {
-                emitter_object = (MkObj*)pfx_get_emitter_obj(
-                    effect, emitter_id_from_handle(emitter));
-                child = obj_find_sobj_by_id(object, 1);
-                emitter_object->pos.value.x =
-                    object->pos.value.x + child->pos.x;
-                emitter_object->pos.value.y =
-                    object->pos.value.y + child->pos.y;
-                emitter_object->pos.value.z =
-                    object->pos.value.z + child->pos.z;
-                update_mkobj(emitter_object);
-                fx_restart_emit(emitter);
-                fx_resume_emit(emitter);
-            }
-        }
+    if (object == 0 || owner == 0) {
         return;
     }
+    radius = owner->interaction->radius;
+    sphere.center.x = object->pos.value.x;
+    sphere.center.y = object->pos.value.y;
+    sphere.center.z = object->pos.value.z;
+    sphere.radius = radius;
+    if (!konquest_sphere_visible(&sphere)) {
+        return;
+    }
+    effect = pfx_from_handle(handle);
+    emitter = fx_next_emitter(handle);
+    if (emitter == 0) {
+        return;
+    }
+    emitter_object = (MkObj*)pfx_get_emitter_obj(
+        effect, emitter_id_from_handle(emitter));
+    child = obj_find_sobj_by_id(object, 1);
+    emitter_object->pos.value.x = object->pos.value.x + child->pos.x;
+    emitter_object->pos.value.y = object->pos.value.y + child->pos.y;
+    emitter_object->pos.value.z = object->pos.value.z + child->pos.z;
+    update_mkobj(emitter_object);
+    fx_restart_emit(emitter);
+    fx_resume_emit(emitter);
 }
+
 
 static void pui_fire_pfx_sequence(
     KonquestPuiRuntime* pui, int unused_mode,
@@ -1726,31 +1522,36 @@ static void pui_fire_pfx_sequence(
     MkSobj* child;
     struct KonquestPuiPfxSequencePdata* pdata;
     RwSphere sphere;
+    float radius;
 
     object = MK_HDR_LIVE(pui->render_object, pui->render_object_instance);
     owner = MK_HDR_LIVE(pui->owner, pui->owner_instance);
-    if (object != 0 && owner != 0) {
-        float radius = owner->interaction->radius;
-        sphere.center.x = object->pos.value.x;
-        sphere.center.y = object->pos.value.y;
-        sphere.center.z = object->pos.value.z;
-        sphere.radius = radius;
-        if (konquest_sphere_visible(&sphere) &&
-            _create_mkproc_generic_nostack(
-                0xA01D, KONQUEST_PROC_PRIORITY, p_pui_pfx_sequence,
-                sizeof(*pdata), (MkHdr**)&pdata) != 0) {
-            zero_pdata_payload(sizeof(*pdata), &pdata->hdr);
-            pdata->sequence = sequence;
-            pdata->index = 0;
-            pdata->delay = pdata->sequence->delay;
-            child = obj_find_sobj_by_id(object, 1);
-            pdata->position.x = object->pos.value.x + child->pos.x;
-            pdata->position.y = object->pos.value.y + child->pos.y;
-            pdata->position.z = object->pos.value.z + child->pos.z;
-        }
+    if (object == 0 || owner == 0) {
         return;
     }
+    radius = owner->interaction->radius;
+    sphere.center.x = object->pos.value.x;
+    sphere.center.y = object->pos.value.y;
+    sphere.center.z = object->pos.value.z;
+    sphere.radius = radius;
+    if (!konquest_sphere_visible(&sphere)) {
+        return;
+    }
+    if (_create_mkproc_generic_nostack(
+            0xA01D, KONQUEST_PROC_PRIORITY, p_pui_pfx_sequence,
+            sizeof(*pdata), (MkHdr**)&pdata) == 0) {
+        return;
+    }
+    zero_pdata_payload(sizeof(*pdata), &pdata->hdr);
+    pdata->sequence = sequence;
+    pdata->index = 0;
+    pdata->delay = pdata->sequence->delay;
+    child = obj_find_sobj_by_id(object, 1);
+    pdata->position.x = object->pos.value.x + child->pos.x;
+    pdata->position.y = object->pos.value.y + child->pos.y;
+    pdata->position.z = object->pos.value.z + child->pos.z;
 }
+
 static void remove_trigger_from_monitor_list(
     struct KonquestTriggerStruct* trigger) {
     if (trigger != 0) {
@@ -1908,11 +1709,6 @@ static struct KonquestSobjInfo* find_konquest_sobj_info_by_id(int uid) {
     return 0;
 }
 
-static inline MkObj* konquest_live_tile_model_object(struct KonquestPdata* owner) {
-    MkObj* object = owner->tile_model;
-    return MK_HDR_LIVE(object, owner->tile_model_instance);
-}
-
 static inline int find_enumeration_index(int uid) {
     unsigned int row_count;
     unsigned int index;
@@ -2025,11 +1821,14 @@ static void create_konquest_heaps(void) {
 }
 
 float p_konquest_mode(void) {
+#ifdef VERSION_SLUS_208_81
+    func_003F61C0();
+#endif
     set_section_memory_scheme(1);
     create_konquest_heaps();
 
     if (_create_mkproc_generic_bigstack(
-            0x2001, 0x23, p_init_konquest_mode, sizeof(*konquest_pdata),
+            0x2001, KONQUEST_MODE_PROC_PRIORITY, p_init_konquest_mode, sizeof(*konquest_pdata),
             (MkHdr**)&konquest_pdata) != 0) {
         return -1.0f;
     }
@@ -2060,12 +1859,13 @@ static inline void konquest_set_ambient_light_def(
 }
 
 static float p_init_konquest_mode(void) {
-    PlyrInfo* player;
     int index;
-    unsigned int bit;
+    int bit;
 
-    RwResourcesSetArenaSize(0x48000);
+    RwResourcesSetArenaSize(KONQUEST_ARENA_SIZE);
+#ifdef VERSION_GQNE5D
     gc_setup_feedback_buffer_for_konquest();
+#endif
     zero_pdata_payload(sizeof(*konquest_pdata), &konquest_pdata->hdr);
     nis_participants = 0;
     konquest_pdata->tile_width = 5;
@@ -2086,20 +1886,21 @@ static float p_init_konquest_mode(void) {
     konquest_pdata->region_load_proc = aproc;
     konquest_pdata->sky_color_multiplier = 1.0f;
     konquest_data_loaded = 0;
+#ifdef VERSION_GQNE5D
     in_exit_meditation = 0;
+#endif
     set_mode_of_play(7);
     push_game_state(0x13);
     turn_controllers_off();
-    player = &g_game_info.plyr0;
-    konquest_pdata->input_port = player->pad_index;
+    konquest_pdata->input_port = g_game_info.plyr0.pad_index;
     menu_player = 0;
-    set_player_state(player, 2);
+    set_player_state(&g_game_info.plyr0, 2);
     set_player_state(&g_game_info.plyr1, 0);
     set_default_konquest_light_values();
     konquest_pdata->animation_event_index = 0;
     original_game_speed = game_speed;
     g_game_info.field_34 = 0.0f;
-    for (bit = 0; bit < sizeof(konquest_pdata->pui_inventory_bits); bit++) {
+    for (bit = 0; bit < (int)sizeof(konquest_pdata->pui_inventory_bits); bit++) {
         konquest_pdata->pui_inventory_bits[bit] = 0;
     }
     set_global_collision_callback(npc_collision_callback);
@@ -2131,6 +1932,7 @@ MkObj* get_konquest_tile_objects_obj(void) {
     return object;
 }
 
+#ifdef VERSION_GQNE5D
 static MkSobj* obj_find_nth_sobj_by_id(MkObj* model, unsigned int id,
                                                    unsigned int nth) {
     MkPtr* link;
@@ -2148,6 +1950,7 @@ static MkSobj* obj_find_nth_sobj_by_id(MkObj* model, unsigned int id,
     }
     return 0;
 }
+#endif
 
 MkSobj* get_tile_sobj_by_id(int id) {
     MkObj* model = get_konquest_tiles_obj();
@@ -2155,9 +1958,11 @@ MkSobj* get_tile_sobj_by_id(int id) {
         return 0;
     }
 
+#ifdef VERSION_GQNE5D
     if (id == 0x4F) {
         return obj_find_nth_sobj_by_id(model, id, 3);
     }
+#endif
     return obj_find_sobj_by_id(model, id);
 }
 
@@ -2519,7 +2324,13 @@ static void load_and_init_konquest_common_data(void) {
     load_font(0);
     load_font(6);
     load_font(0xE);
+#ifdef VERSION_GQNE5D
     load_font(9);
+#endif
+#ifdef VERSION_SLUS_208_81
+    load_font_in_slot(0x10, 0x60030, 0xA8C0021, 0xA8C0001);
+    load_font_in_slot(0xF, 0x60030, 0xA8C0022, 0xA8C0002);
+#endif
     load_string_bank(0x30000, "konquest_item_descriptions_eng.mko");
     load_string_bank(0x40000, "konquest_info_box_descriptions_eng.mko");
     load_string_bank(0x50000, "krypt_strings_eng.mko");
@@ -2850,13 +2661,7 @@ void trigger_update(int force) {
 }
 
 float p_konquest_loop(void) {
-    CameraPdata* camera;
     MkObj* hero;
-    float vertical;
-    float horizontal;
-    float horizontal_input;
-    float vertical_input;
-    float magnitude;
     int update_all;
 
     update_all = 0;
@@ -2881,46 +2686,7 @@ float p_konquest_loop(void) {
     }
     update_time_screen_objs(update_all);
 
-    hero = MK_HDR_LIVE(konquest_pdata->hero_object, konquest_pdata->hero_instance);
-    if (konquest_current_game_mode() == 0 ||
-        konquest_current_game_mode() == 4) {
-        if (get_game_state() != 0x14 && get_game_state() != 0x15) {
-            if (check_switch(konquest_pdata->input_port, 2) != 0) {
-                correct_camera_angle(hero, 1);
-            }
-            if (get_stick_pos(
-                    konquest_pdata->input_port, 1, &horizontal,
-                    &vertical) != 0) {
-                horizontal_input = horizontal;
-                magnitude = horizontal_input >= 0.0f
-                                ? horizontal_input
-                                : -horizontal_input;
-                if (magnitude > 0.01f) {
-                    camera = get_pdata_of_camera();
-                    if (camera != 0) {
-                        camera->target_ang.y = norm_angle(
-                            camera->target_ang.y -
-                            0.035f * horizontal_input);
-                        if (konquest_pdata->hero_state == 0 &&
-                            konquest_pdata->npc_interaction_state == 0) {
-                            konquest_pdata->npc_interaction_state = 1;
-                        }
-                    }
-                }
-                vertical_input = vertical;
-                camera = get_pdata_of_camera();
-                if (camera != 0) {
-                    int hero_state = konquest_pdata->hero_state;
-                    if (!(hero_state != 0 && hero_state != 4 &&
-                          hero_state != 5 && hero_state != 6 &&
-                          hero_state != 7 && hero_state != 9)) {
-                        camera->target_ang.x =
-                            norm_angle(0.3f * vertical_input + 0.17f);
-                    }
-                }
-            }
-        }
-    }
+    handle_controller_input();
     update_tile_grid();
     npc_update(0);
     trigger_update(0);
@@ -3255,17 +3021,19 @@ void hide_konquest_object_by_uid(int uid) {
 
 void unhide_konquest_object_by_uid(int uid) {
     struct KonquestObject* object;
+    KonquestTileRecord* tile;
 
     object = find_konquest_object_struct_by_uid(uid);
-    if (object != 0 && object->hidden != 0) {
-        KonquestTileRecord* tile;
-
-        object->hidden = 0;
-        tile = get_nth_tile_struct(object->tile_index);
-        if (tile->visible != 0) {
-            show_konquest_object(object);
-        }
+    if (object == 0) {
         return;
+    }
+    if (object->hidden == 0) {
+        return;
+    }
+    object->hidden = 0;
+    tile = get_nth_tile_struct(object->tile_index);
+    if (tile->visible != 0) {
+        show_konquest_object(object);
     }
 }
 
@@ -3275,14 +3043,16 @@ void set_konquest_object_face_y_by_uid(int uid) {
     MkSobj* render_object;
 
     object = find_konquest_object_struct_by_uid(uid);
-    if (object != 0) {
-        record = (KonquestChildObject*)first_mkhdr(&object->render_records);
-        if (record != 0) {
-            render_object = MK_HDR_LIVE(record->binding->object, record->binding->object_instance);
-            if (render_object != 0) {
-                render_object->flags09_bits.bit5 = 1;
-            }
-        }
+    if (object == 0) {
+        return;
+    }
+    record = (KonquestChildObject*)first_mkhdr(&object->render_records);
+    if (record == 0) {
+        return;
+    }
+    render_object = MK_HDR_LIVE(record->binding->object, record->binding->object_instance);
+    if (render_object != 0) {
+        render_object->flags09_bits.bit5 = 1;
     }
 }
 
@@ -3292,14 +3062,16 @@ void disable_konquest_object_zwrite_by_uid(int uid) {
     MkSobj* render_object;
 
     object = find_konquest_object_struct_by_uid(uid);
-    if (object != 0) {
-        record = (KonquestChildObject*)first_mkhdr(&object->render_records);
-        if (record != 0) {
-            render_object = MK_HDR_LIVE(record->binding->object, record->binding->object_instance);
-            if (render_object != 0) {
-                render_object->flags09_bits.bit7 = 1;
-            }
-        }
+    if (object == 0) {
+        return;
+    }
+    record = (KonquestChildObject*)first_mkhdr(&object->render_records);
+    if (record == 0) {
+        return;
+    }
+    render_object = MK_HDR_LIVE(record->binding->object, record->binding->object_instance);
+    if (render_object != 0) {
+        render_object->flags09_bits.bit7 = 1;
     }
 }
 
@@ -3332,16 +3104,18 @@ void attach_wiff_to_konquest_object_by_uid(
     AniTextureControl* control;
 
     object = find_konquest_object_struct_by_uid(uid);
-    if (object != 0) {
-        record = (KonquestChildObject*)first_mkhdr(&object->render_records);
-        if (record != 0) {
-            binding = record->binding;
-            render_object = MK_HDR_LIVE(binding->object, binding->object_instance);
-            if (render_object != 0) {
-                control = attach_named_wiff_to_first_material(0x60029, name, render_object);
-                set_ani_texture_framerate(control, frame_rate);
-            }
-        }
+    if (object == 0) {
+        return;
+    }
+    record = (KonquestChildObject*)first_mkhdr(&object->render_records);
+    if (record == 0) {
+        return;
+    }
+    binding = record->binding;
+    render_object = MK_HDR_LIVE(binding->object, binding->object_instance);
+    if (render_object != 0) {
+        control = attach_named_wiff_to_first_material(0x60029, name, render_object);
+        set_ani_texture_framerate(control, frame_rate);
     }
 }
 
@@ -3845,7 +3619,7 @@ static float p_adjust_objective_arrow_and_beam(void) {
         return -1.0f;
     }
 
-    if (pdata->objective.table != 0) {
+    if (pdata->objective.table) {
         check_objective_table();
     }
 
@@ -3853,7 +3627,7 @@ static float p_adjust_objective_arrow_and_beam(void) {
         return 1.0f;
     }
 
-    if (konquest_pdata->objective_field_2F0 != 0) {
+    if (konquest_pdata->objective_field_2F0) {
         ScreenObj* current_arrow;
         MkObj* beam;
         switch (pdata->objective.target_type) {
@@ -3892,9 +3666,9 @@ static float p_adjust_objective_arrow_and_beam(void) {
 
         beam = konquest_pdata_live_objective_beam_object(konquest_pdata);
 
-        if (current_arrow != 0 && beam != 0 &&
+        if (current_arrow && beam &&
             get_game_state() != 0x14) {
-            if (konquest_pdata->hud_visible != 0) {
+            if (konquest_pdata->hud_visible) {
                 unhide_screen_obj(current_arrow);
             }
             unhide_obj(beam);
@@ -3924,9 +3698,9 @@ static float p_adjust_objective_arrow_and_beam(void) {
 
         beam = konquest_pdata_live_objective_beam_object(konquest_pdata);
 
-        if (current_arrow != 0 && beam != 0 &&
+        if (current_arrow && beam &&
             get_game_state() != 0x14) {
-            if (konquest_pdata->hud_visible != 0) {
+            if (konquest_pdata->hud_visible) {
                 unhide_screen_obj(current_arrow);
             }
             unhide_obj(beam);
@@ -4640,8 +4414,13 @@ KonquestChildObject* find_door_partner_sobj(KonquestChildObject* door) {
     return 0;
 }
 
-static inline struct KonquestTriggerStruct* find_trigger_by_owned_id(int id) {
+static struct KonquestTriggerStruct* func_00304770(
+    unsigned int uid, unsigned int enumeration) {
+    int id;
     MkPtr* link;
+
+    id = uid;
+    id |= enumeration << 28;
 
     if (konquest_has_list(&konquest_pdata->triggers)) {
         link = konquest_pdata->triggers;
@@ -4650,15 +4429,17 @@ static inline struct KonquestTriggerStruct* find_trigger_by_owned_id(int id) {
 
             trigger = (struct KonquestTriggerStruct*)link->hdr;
             if (link->instance != trigger->hdr.instance) {
-                MkPtr* next = link->next;
+                MkPtr* next;
+
+                next = link->next;
                 discard_stale_mkptr(link);
                 link = next;
-            } else {
-                if (trigger->owned_data->field_20 == id) {
-                    return trigger;
-                }
-                link = link->next;
+                continue;
             }
+            if (trigger->owned_data->source_type == id) {
+                return trigger;
+            }
+            link = link->next;
         }
     }
     return 0;
@@ -4674,11 +4455,11 @@ static void generate_door_trigger(
 
     owner = door->owner;
     door_uid = owner->uid;
-    trigger = find_trigger_by_owned_id(
-        door_uid |
-        ((enumeration = konquest_pdata->region_table
-                            ->enumerations[door->definition->enumeration_index]
-                            .enumeration) << 28));
+    trigger = func_00304770(
+        door_uid,
+        enumeration = konquest_pdata->region_table
+                          ->enumerations[door->definition->enumeration_index]
+                          .enumeration);
 
     if (trigger == 0) {
         sprintf(script_name, "trigger_%i_door_%i", door_uid, enumeration);
@@ -4696,36 +4477,8 @@ static void generate_door_trigger(
             z = position->z;
             y = position->y;
             x = position->x;
-            trigger = (struct KonquestTriggerStruct*)get_mkhdr(
-                &vtbl_trigger_struct, sizeof(*trigger));
-            if (trigger != 0) {
-                zero_pdata_payload(sizeof(*trigger), &trigger->hdr);
-            }
-            trigger->owned_data = get_mem(
-                sizeof(*trigger->owned_data));
-            trigger->id = id;
-            trigger->owned_data->type = 3;
-            trigger->owned_data->position.x = x;
-            trigger->owned_data->position.y = y;
-            trigger->owned_data->position.z = z;
-            trigger->tile_index =
-                get_tile_from_position(&trigger->owned_data->position);
-            trigger->owned_data->radius = radius;
-            trigger->owned_data->state = 1;
-            trigger->owned_data->flags = 3;
-            trigger->owned_data->script_index = script_index;
-            trigger->owned_data->field_24 = 0;
-            trigger->object = 0;
-            trigger->script_proc = 0;
-            trigger->script_proc_instance = 0;
-            trigger->flag_bits.bit7 = 0;
-            trigger->flag_bits.pressed = 0;
-            trigger->flag_bits.bit5 = 0;
-            trigger->flag_bits.bit1 = 0;
-            trigger->flag_bits.bit4 = 1;
-            trigger->flag_bits.bit3 = 0;
-            trigger->flag_bits.bit2 = 0;
-            mk_insert(&trigger->hdr, &konquest_pdata->triggers);
+            trigger = add_temporary_trigger(
+                id, 3, 3, 1, script_index, x, y, z, radius);
             if (trigger != 0) {
                 trigger->object = owner;
             }
@@ -4941,7 +4694,7 @@ void set_tile_visibility(int tile_index, int state) {
     float origin;
 
     tile = &konquest_pdata->tile_structs[tile_index];
-    tile_model = konquest_live_tile_model_object(konquest_pdata);
+    tile_model = MK_HDR_LIVE(konquest_pdata->tile_model, konquest_pdata->tile_model_instance);
 
     if (tile_model == 0) {
         return;
@@ -4987,7 +4740,7 @@ static KonquestChildObject* create_konquest_sobj_for_konquest_obj(
 
     record = _mwMemMalloc(
         konquest_subobjects_heap, sizeof(*record), 0x80, 0, 0, 0);
-    if (record != 0) {
+    if (record) {
         record->hdr.vtbl = MK_VTABLE_ADDRESS(vtbl_konquest_sobj_struct);
         mk_set_instance(&record->hdr.instance);
         zero_pdata_payload(sizeof(*record), &record->hdr);
@@ -4996,7 +4749,7 @@ static KonquestChildObject* create_konquest_sobj_for_konquest_obj(
     record->info = find_konquest_sobj_info_by_id(uid);
     record->owner = owner;
     record->matrix_index = -1;
-    if (owner->render_records != 0) {
+    if (owner->render_records) {
         MKMATRIX rotation;
         int enumeration_index;
 
@@ -5035,7 +4788,7 @@ static KonquestChildObject* create_konquest_sobj_for_konquest_obj(
     record->state_object_instance = 0;
     record->path_waypoints = 0;
 
-    if (owner->render_records != 0) {
+    if (owner->render_records) {
         mk_append_after_mkptr(&record->hdr, owner->render_records);
     } else {
         mk_insert(&record->hdr, &owner->render_records);
@@ -5262,7 +5015,18 @@ void delete_triggers_from_tile(int tile_index) {
             if (trigger->tile_index == tile_index &&
                 trigger->flag_bits.bit4 &&
                 trigger->owned_data->type != 2) {
+#ifdef VERSION_GQNE5D
                 remove_trigger_from_monitor_list(trigger);
+#endif
+#ifdef VERSION_SLUS_208_81
+                if (trigger != 0) {
+                    remove_trigger_from_monitor_list(trigger);
+                    mk_pull_discard(
+                        &trigger->hdr,
+                        &konquest_pdata->temporary_triggers);
+                    trigger->flag_bits.bit2 = 0;
+                }
+#endif
                 if (trigger->hdr.instance != 0) {
                     trigger->hdr.typed_vtbl->destroy(&trigger->hdr);
                 }
@@ -5863,16 +5627,16 @@ void turn_to_face_exterior_door(void) {
     turn_direction = 1;
     done = 0;
     building = find_konquest_object_struct_by_uid(get_building_id_for_exterior());
-    if (building == 0) {
+    if (!building) {
         return;
     }
     door = find_child_subobject_by_enumeration(
         building, get_primary_door_enum_for_exterior());
-    if (door == 0) {
+    if (!door) {
         return;
     }
     path = door->path_waypoints;
-    if (path == 0) {
+    if (!path) {
         return;
     }
 
@@ -5906,7 +5670,7 @@ void turn_to_face_exterior_door(void) {
         }
     }
 
-    while (done == 0) {
+    while (!done) {
         int turning;
 
         turning = 0;
@@ -5942,7 +5706,7 @@ void turn_to_face_exterior_door(void) {
         }
         if (distance_squared > previous_distance_squared) {
             hero_stop_moving();
-            if (turning == 0) {
+            if (!turning) {
                 done = 1;
             }
         }
@@ -5973,7 +5737,7 @@ void konquest_transition_object_to_state(
         MkProc* proc;
         KonquestChildObject* child;
 
-        child = find_object_child_by_enumeration(object, enumeration);
+        child = find_child_subobject_by_enumeration(object, enumeration);
 
         proc = _create_mkproc_generic_tinystack(
             0x8231, KONQUEST_PROC_PRIORITY, p_konquest_transition_to_state,
@@ -6153,7 +5917,7 @@ void enable_trigger(struct KonquestTriggerDefinition* definition, int state) {
     struct KonquestTriggerStruct* trigger;
 
     if (konquest_pdata->flag_bits.triggers_active) {
-        if (konquest_pdata->triggers != 0) {
+        if (konquest_pdata->triggers) {
             trigger = find_trigger_by_data(definition);
             if (trigger != 0) {
                 trigger->flag_bits.bit0 = 1;
@@ -6274,9 +6038,17 @@ void check_objective_table(void) {
     table = konquest_pdata->objective.table;
     if (table != 0) {
         row = &table[p1_profile_konquest->objective_index];
-        if (p1_profile_konquest->objective_index <
+        if (
+#ifdef VERSION_GQNE5D
+            p1_profile_konquest->objective_index <
                 (int)get_row_count_for_table_by_pointer(
                     konquest_pdata->script_owner, table) &&
+#endif
+#ifdef VERSION_SLUS_208_81
+            (int)get_row_count_for_table_by_pointer(
+                konquest_pdata->script_owner, table) >
+                p1_profile_konquest->objective_index &&
+#endif
             (row->requirement_type == -1 ||
              get_konq_profile_value(
                  row->requirement_type, row->requirement_index) != 0)) {
@@ -6330,29 +6102,30 @@ void scan_for_current_objective(void) {
     int objective_index;
 
     objective_table = konquest_pdata->objective.table;
-    if (objective_table != 0) {
-        objective_index = get_row_count_for_table_by_pointer(
-                              konquest_pdata->script_owner, objective_table) -
-                          1;
-
-        while (objective_index >= 0) {
-            objective_row = &konquest_pdata->objective.table[objective_index];
-            if (objective_row->requirement_type == -1 ||
-                get_konq_profile_value(
-                    objective_row->requirement_type,
-                    objective_row->requirement_index) != 0) {
-                break;
-            }
-            objective_index--;
-        }
-
-        if (objective_index < 0) {
-            objective_index = 0;
-        }
-        p1_profile_konquest->objective_index = objective_index;
+    if (objective_table == 0) {
         return;
     }
+    objective_index = get_row_count_for_table_by_pointer(
+                          konquest_pdata->script_owner, objective_table) -
+                      1;
+
+    while (objective_index >= 0) {
+        objective_row = &konquest_pdata->objective.table[objective_index];
+        if (objective_row->requirement_type == -1 ||
+            get_konq_profile_value(
+                objective_row->requirement_type,
+                objective_row->requirement_index) != 0) {
+            break;
+        }
+        objective_index--;
+    }
+
+    if (objective_index < 0) {
+        objective_index = 0;
+    }
+    p1_profile_konquest->objective_index = objective_index;
 }
+
 
 void play_beam_advance_sound(int delay) {
     snd_req_delay(SND_KONQUEST_BEAM_ADVANCE, delay);
@@ -6562,25 +6335,31 @@ void update_tile_grid(void) {
 int get_tile_from_position(Vec* position) {
     int row;
     int column;
+    int tile;
+    float x;
+    float z;
 
     if (position->x >= 1000.0f) {
         return konquest_pdata->tile_width * konquest_pdata->tile_height;
     }
-    row = ((position->z + konquest_pdata->tile_origin_z) / 60.0f);
+    z = position->z + konquest_pdata->tile_origin_z;
+    row = z / 60.0f;
     if (row < 0) {
         return -1;
     }
     if (row >= konquest_pdata->tile_height) {
         return -1;
     }
-    column = ((position->x + konquest_pdata->tile_origin_x) / 60.0f);
+    x = position->x + konquest_pdata->tile_origin_x;
+    column = x / 60.0f;
     if (column < 0) {
         return -1;
     }
     if (column >= konquest_pdata->tile_width) {
         return -1;
     }
-    return column + row * konquest_pdata->tile_width;
+    tile = column + row * konquest_pdata->tile_width;
+    return tile;
 }
 
 static void update_map_coords(void) {
@@ -6702,7 +6481,7 @@ static float p_load_hero_art_section(void) {
 
 MkProc* load_hero_model(AniData* animation_script) {
     int slot;
-    unsigned char hero_age;
+    int hero_age;
     MkObj* hero;
     AnimPdata* animation;
     MkProc* created;
@@ -6716,9 +6495,10 @@ MkProc* load_hero_model(AniData* animation_script) {
         aproc->vtbl->sleep();
     } while (find_mkproc_pid(0x4003) != 0);
 
-    slot = 0xB002A;
     if (mode_of_play == 8) {
         slot = 0x2001E;
+    } else {
+        slot = 0xB002A;
     }
     sprintf(model_name, "KON_HERO_%02d", hero_age + 1);
     hero = load_named_model_from_slot(slot, model_name, 0x9003, 0);
@@ -6766,18 +6546,25 @@ static void setup_hero_model(void) {
 
     hero = MK_HDR_LIVE(konquest_pdata->hero_object, konquest_pdata->hero_instance);
 
-    if (hero == 0 && konquest_pdata->hero_anim == 0 &&
-        (hero_proc = load_hero_model(konquest_animations[0])) != 0) {
-        hero_anim = (AnimPdata*)pdata_of_proc(hero_proc);
-        hero = MK_HDR_LIVE(hero_anim->obj, hero_anim->obj_instance);
-        if (hero != 0) {
-            konquest_pdata->hero_object = hero;
-            konquest_pdata->hero_instance = hero->hdr.instance;
-        }
-        konquest_pdata->hero_anim = hero_anim;
-        konquest_pdata->hero_state = 0;
-        hero->flags.still_move = 1;
+    if (hero) {
+        return;
     }
+    if (konquest_pdata->hero_anim) {
+        return;
+    }
+    hero_proc = load_hero_model(konquest_animations[0]);
+    if (hero_proc == 0) {
+        return;
+    }
+    hero_anim = (AnimPdata*)pdata_of_proc(hero_proc);
+    hero = MK_HDR_LIVE(hero_anim->obj, hero_anim->obj_instance);
+    if (hero != 0) {
+        konquest_pdata->hero_object = hero;
+        konquest_pdata->hero_instance = hero->hdr.instance;
+    }
+    konquest_pdata->hero_anim = hero_anim;
+    konquest_pdata->hero_state = 0;
+    hero->flags.still_move = 1;
 }
 
 static void load_konquest_monk(void) {
@@ -6798,7 +6585,6 @@ void change_monk_age(int age) {
     AniTextureControl* face_texture;
     unsigned int face_art;
     CameraPdata* camera;
-    MkProc* hero_proc;
     float x;
     float y;
     float z;
@@ -6851,21 +6637,7 @@ void change_monk_age(int age) {
         TearDownShadow((ShadowObject*)&pdata_monk);
         xfer_camera(p_idle, 1);
 
-        hero = MK_HDR_LIVE(konquest_pdata->hero_object, konquest_pdata->hero_instance);
-
-        if (hero == 0 && konquest_pdata->hero_anim == 0 &&
-            (hero_proc = load_hero_model(konquest_animations[0])) != 0) {
-            animation = (AnimPdata*)pdata_of_proc(hero_proc);
-            hero = MK_HDR_LIVE(animation->obj, animation->obj_instance);
-
-            if (hero != 0) {
-                konquest_pdata->hero_object = hero;
-                konquest_pdata->hero_instance = hero->hdr.instance;
-            }
-            konquest_pdata->hero_anim = animation;
-            konquest_pdata->hero_state = 0;
-            hero->flags.still_move = 1;
-        }
+        setup_hero_model();
 
         grounding = MK_HDR_LIVE(konquest_pdata->hero_grounding, konquest_pdata->grounding_instance);
 
@@ -6991,7 +6763,7 @@ static float p_control_konquest_monk(void) {
     }
 
     hero = MK_HDR_LIVE(konquest_pdata->hero_object, konquest_pdata->hero_instance);
-    if (hero == 0) {
+    if (!hero) {
         return -1.0f;
     }
 
@@ -7136,9 +6908,9 @@ static float p_monk_meditate(void) {
                     if (_create_mkproc_generic_tinystack(
                             0x8233, KONQUEST_PROC_PRIORITY, ramp_game_speed,
                             sizeof(*speed_pdata),
-                            (MkHdr**)&speed_pdata) != 0 &&
+                            (MkHdr**)&speed_pdata) &&
                         speed_pdata != 0) {
-                        if (refresh_rate() == 60) {
+                        if (KONQUEST_REFRESH_IS_60HZ()) {
                             speed_pdata->multiplier = 2.0f;
                             speed_pdata->target_scale =
                                 pow(2.0, 5.0);
@@ -7264,7 +7036,7 @@ static void exit_meditation(void) {
                 0x8233, KONQUEST_PROC_PRIORITY, ramp_game_speed, sizeof(*pdata),
                 (MkHdr**)&pdata) != 0 &&
             pdata != 0) {
-            if (refresh_rate() == 60) {
+            if (KONQUEST_REFRESH_IS_60HZ()) {
                 pdata->multiplier = 0.5f;
                 pdata->target_scale = 1.0f;
             } else {
@@ -7365,29 +7137,12 @@ static float p_monk_punch(void) {
                 npc_object = npc->animation->object;
                 if (npc_object != 0) {
                     float target_angle;
-                    float difference;
-                    float magnitude;
 
                     direction.x = npc_object->pos.value.x - hero->pos.value.x;
                     direction.y = npc_object->pos.value.y - hero->pos.value.y;
                     direction.z = npc_object->pos.value.z - hero->pos.value.z;
                     target_angle = norm_angle(xz_to_y_ang(&direction));
-                    difference = hero->ang.y - target_angle;
-                    magnitude = difference >= 0.0f ? difference : -difference;
-                    if (magnitude <= 0.2f) {
-                        hero->ang.y = target_angle;
-                    } else if (difference < 0.0f) {
-                        if (difference < -3.1415927f) {
-                            hero->ang.y -= 0.2f;
-                        } else {
-                            hero->ang.y += 0.2f;
-                        }
-                    } else if (difference > 3.1415927f) {
-                        hero->ang.y += 0.2f;
-                    } else {
-                        hero->ang.y -= 0.2f;
-                    }
-                    update_mkobj(hero != 0 ? as_mkhdr(&hero->hdr) : 0);
+                    turn_to_desired_angle_at_rate(hero, target_angle, 0.2f);
                 }
             }
         }
@@ -7537,7 +7292,7 @@ static float p_monk_unconscious(void) {
             0x8233, KONQUEST_PROC_PRIORITY, ramp_game_speed, sizeof(*speed_pdata),
             (MkHdr**)&speed_pdata) != 0 &&
         speed_pdata != 0) {
-        if (refresh_rate() == 60) {
+        if (KONQUEST_REFRESH_IS_60HZ()) {
             speed_pdata->multiplier = 2.0f;
             speed_pdata->target_scale = pow(2.0, 5.0);
         } else {
@@ -7561,7 +7316,7 @@ static float p_monk_unconscious(void) {
             0x8233, KONQUEST_PROC_PRIORITY, ramp_game_speed, sizeof(*speed_pdata),
             (MkHdr**)&speed_pdata) != 0 &&
         speed_pdata != 0) {
-        if (refresh_rate() == 60) {
+        if (KONQUEST_REFRESH_IS_60HZ()) {
             speed_pdata->multiplier = 0.5f;
             speed_pdata->target_scale = 1.0f;
         } else {
@@ -7807,7 +7562,7 @@ float p_adjust_directional_light(void) {
         return -1.0f;
     }
 
-    while (pdata != 0 && object != 0) {
+    while (pdata && object) {
         Vec angles;
         current_index = adjust_light_for_new_time_of_day(
             pdata->light, light_table, last_row);
@@ -8186,6 +7941,7 @@ static int adjust_light_for_new_time_of_day(
     int current_index;
     int previous_index;
     int hour_span;
+    float interval;
     RwRGBAReal delta;
     RwRGBAReal color;
 
@@ -8199,8 +7955,9 @@ static int adjust_light_for_new_time_of_day(
         hour_span = light_table[current_index].hour -
                     light_table[previous_index].hour;
     }
+    interval = hour_span;
     get_new_color_delta(&delta, light_table, current_index, previous_index,
-                        hour_span);
+                        interval);
     get_new_color(light_table, previous_index, &delta, &color.red);
     RpLightSetColor(light, &color);
     return current_index;
@@ -8366,14 +8123,14 @@ static void stop_moving(MkObj* hero) {
 
 static void hero_stop_moving_no_sleep(void) {
     MkObj* hero;
-    struct MonkStateData* state;
 
     hero = MK_HDR_LIVE(konquest_pdata->hero_object, konquest_pdata->hero_instance);
     stop_moving(hero);
 
-    state = &monk_state_data[konquest_pdata->hero_state];
     transition_to_anim_script(
-        konquest_pdata->hero_anim, state->animation, state->transition, 0.1f);
+        konquest_pdata->hero_anim,
+        monk_state_data[konquest_pdata->hero_state].animation,
+        monk_state_data[konquest_pdata->hero_state].transition, 0.1f);
 }
 
 void hero_stop_moving(void) {
@@ -8606,16 +8363,16 @@ float p_konquest_switch_R1(void) {
     SwitchPdata* pdata;
     MkProc* proc;
 
-    if (konquest_current_game_mode() != 0) {
+    if (konquest_current_game_mode()) {
         return -1.0f;
     }
-    if (find_mkproc_pid(0x2098) != 0) {
+    if (find_mkproc_pid(0x2098)) {
         return -1.0f;
     }
-    if (find_mkproc_pid(0x8239) != 0) {
+    if (find_mkproc_pid(0x8239)) {
         return -1.0f;
     }
-    if (find_mkproc_pid(0x208C) != 0) {
+    if (find_mkproc_pid(0x208C)) {
         return -1.0f;
     }
     pdata = (SwitchPdata*)apdata;
@@ -8624,7 +8381,7 @@ float p_konquest_switch_R1(void) {
             g_game_info.pads[konquest_pdata->input_port].player) {
         return -1.0f;
     }
-    if (konquest_pdata->region_table->map_art_name == 0) {
+    if (!konquest_pdata->region_table->map_art_name) {
         return -1.0f;
     }
     proc = _create_mkproc_generic_bigstack(
@@ -8813,9 +8570,9 @@ float p_konquest_switch_4(void) {
 void npc_show_skip_message(void) {
     char* text;
 
-    text = get_string_by_id(0x10001);
+    text = get_string_by_id(KONQUEST_SKIP_MESSAGE_STRING);
     load_font(6);
-    string_center_xy(0x900f, 6, text, screen_width / 2, 0x1a1, 0xb);
+    string_center_xy(0x900f, 6, text, screen_width / 2, KONQUEST_SKIP_MESSAGE_Y, 0xb);
 }
 
 void npc_hide_skip_message(void) {
@@ -8862,14 +8619,9 @@ static float p_konquest_pause_menu(void) {
     if (target_game_mode == 5) {
         save_succeeded = 1;
         if (konquest_save_on_exit != 0) {
-#ifdef VERSION_GQNE5D
             save_succeeded = full_konquest_save_to_memcard(
-                p1_profile_konquest->active_region, 1, 7);
-#endif
-#ifdef VERSION_SLUS_208_81
-            save_succeeded = full_konquest_save_to_memcard(
-                p1_profile_konquest->active_region, 1, 1);
-#endif
+                p1_profile_konquest->active_region, 1,
+                KONQUEST_SAVE_MODE_EXIT);
         } else {
             unload_player_profiles();
         }
@@ -9051,11 +8803,11 @@ static float p_konquest_map_screen(void) {
     map_scale_x = 1.0f;
     map_scale_z = 1.0f;
 
-    if (konquest_current_game_mode() != 0) {
+    if (konquest_current_game_mode()) {
         pause_procs(0);
         return -1.0f;
     }
-    if (find_mkproc_pid(0x8239) != 0) {
+    if (find_mkproc_pid(0x8239)) {
         pause_procs(0);
         return -1.0f;
     }
@@ -9166,7 +8918,7 @@ static float p_konquest_map_screen(void) {
         }
     }
 
-    if (get_konq_profile_value(0, 1) != 0) {
+    if (get_konq_profile_value(0, 1)) {
         load_named_2d_pfxobj_xy(
             0x60027, 0x8313, "KAMI_EARTH", 0,
             right_panel->x + 0x10, screen_height - 0x66, 0x20);
@@ -9175,7 +8927,7 @@ static float p_konquest_map_screen(void) {
             0x60027, 0x8313, "KAMI_EARTH_OFF", 0,
             right_panel->x + 0x10, screen_height - 0x66, 0x20);
     }
-    if (get_konq_profile_value(0, 2) != 0) {
+    if (get_konq_profile_value(0, 2)) {
         load_named_2d_pfxobj_xy(
             0x60027, 0x8313, "KAMI_NETHER", 0,
             right_panel->x + 0x39, screen_height - 0x66, 0x20);
@@ -9184,7 +8936,7 @@ static float p_konquest_map_screen(void) {
             0x60027, 0x8313, "KAMI_NETHER_OFF", 0,
             right_panel->x + 0x39, screen_height - 0x66, 0x20);
     }
-    if (get_konq_profile_value(0, 5) != 0) {
+    if (get_konq_profile_value(0, 5)) {
         load_named_2d_pfxobj_xy(
             0x60027, 0x8313, "KAMI_CHAOS", 0,
             right_panel->x + 0x10, screen_height - 0x8E, 0x20);
@@ -9193,7 +8945,7 @@ static float p_konquest_map_screen(void) {
             0x60027, 0x8313, "KAMI_CHAOS_OFF", 0,
             right_panel->x + 0x10, screen_height - 0x8E, 0x20);
     }
-    if (get_konq_profile_value(0, 6) != 0) {
+    if (get_konq_profile_value(0, 6)) {
         load_named_2d_pfxobj_xy(
             0x60027, 0x8313, "KAMI_ORDER", 0,
             right_panel->x + 0x39, screen_height - 0x8E, 0x20);
@@ -9202,7 +8954,7 @@ static float p_konquest_map_screen(void) {
             0x60027, 0x8313, "KAMI_ORDER_OFF", 0,
             right_panel->x + 0x39, screen_height - 0x8E, 0x20);
     }
-    if (get_konq_profile_value(0, 3) != 0) {
+    if (get_konq_profile_value(0, 3)) {
         load_named_2d_pfxobj_xy(
             0x60027, 0x8313, "KAMI_OUTWORLD", 0,
             right_panel->x + 0x10, screen_height - 0xB7, 0x20);
@@ -9211,7 +8963,7 @@ static float p_konquest_map_screen(void) {
             0x60027, 0x8313, "KAMI_OUTWORLD_OFF", 0,
             right_panel->x + 0x10, screen_height - 0xB7, 0x20);
     }
-    if (get_konq_profile_value(0, 4) != 0) {
+    if (get_konq_profile_value(0, 4)) {
         load_named_2d_pfxobj_xy(
             0x60027, 0x8313, "KAMI_EDENIA", 0,
             right_panel->x + 0x39, screen_height - 0xB7, 0x20);
@@ -9258,7 +9010,7 @@ static float p_konquest_map_screen(void) {
 
 static float p_transition_to_fight(void) {
     fade_to_black(8, 1);
-    RwResourcesSetArenaSize(0x48000);
+    RwResourcesSetArenaSize(KONQUEST_FIGHT_ARENA_SIZE);
     mode_of_play = 8;
     gamelogic_jump(2, p_gamelogic);
     return -1.0f;
@@ -9474,7 +9226,7 @@ static float p_display_konquest_title(void) {
     title->y = screen_height / 4;
     pfx_2d_obj_set_alpha(title, 0);
 
-    if (refresh_rate() == 60) {
+    if (KONQUEST_REFRESH_IS_60HZ()) {
         _mkproc_sleep_ticks = 600.0f;
         aproc->vtbl->sleep();
     } else {
@@ -9488,7 +9240,7 @@ static float p_display_konquest_title(void) {
         aproc->vtbl->sleep();
     }
 
-    if (refresh_rate() == 60) {
+    if (KONQUEST_REFRESH_IS_60HZ()) {
         _mkproc_sleep_ticks = 100.0f;
         aproc->vtbl->sleep();
     } else {
@@ -9516,10 +9268,11 @@ void display_konquest_title(void) {
         proc = _create_mkproc_generic_tinystack(
             0x8228, KONQUEST_PROC_PRIORITY, p_display_konquest_title,
             sizeof(*pdata), &pdata);
+#ifdef VERSION_GQNE5D
         if (proc != 0) {
             proc->flags_bits.use_game_speed = 1;
-            return;
         }
+#endif
     }
 }
 
@@ -9802,7 +9555,7 @@ void konquest_start_npc_interaction(void) {
         return;
     }
 
-    if (konquest_game_mode_in_stack(1) != 0) {
+    if (konquest_game_mode_in_stack(1)) {
         npc_blend_to_ani(
             g_active_npc->data->idle_animation,
             0, 0.1f, 1.0f);
@@ -9810,7 +9563,7 @@ void konquest_start_npc_interaction(void) {
             _mkproc_sleep_ticks = 1.0f;
             aproc->vtbl->sleep();
             npc_ani_1_frame();
-        } while (konquest_game_mode_in_stack(1) != 0);
+        } while (konquest_game_mode_in_stack(1));
 
         hero = MK_HDR_LIVE(konquest_pdata->hero_object, konquest_pdata->hero_instance);
         if (hero != 0) {
@@ -9854,7 +9607,7 @@ void konquest_start_npc_interaction(void) {
     }
     if (_create_mkproc_generic_tinystack(
             0x822B, KONQUEST_PROC_PRIORITY, p_fade_ambient_sounds, sizeof(*fade),
-            (MkHdr**)&fade) != 0) {
+            (MkHdr**)&fade)) {
         fade->step = -0.013333333f;
         fade->current_volume = 1.0f;
         fade->target_volume = 0.6f;
@@ -10082,7 +9835,7 @@ void konquest_start_npc_nis(void) {
     }
     if (_create_mkproc_generic_tinystack(
             0x822B, KONQUEST_PROC_PRIORITY, p_fade_ambient_sounds, sizeof(*fade),
-            (MkHdr**)&fade) != 0) {
+            (MkHdr**)&fade)) {
         fade->step = -0.013333333f;
         fade->current_volume = 1.0f;
         fade->target_volume = 0.6f;
@@ -10668,14 +10421,14 @@ static float p_konquest_nis_housekeeping(void) {
 }
 
 void wait_for_region_load(void) {
-    while (konquest_pdata->flag_bits.region_loaded == 0) {
+    while (!konquest_pdata->flag_bits.region_loaded) {
         _mkproc_sleep_ticks = 1.0f;
         aproc->vtbl->sleep();
     }
 }
 
 void nis_wait_for_region_load(void) {
-    while (konquest_pdata->flag_bits.region_loaded == 0) {
+    while (!konquest_pdata->flag_bits.region_loaded) {
         _mkproc_sleep_ticks = 1.0f;
         aproc->vtbl->sleep();
     }
@@ -10751,10 +10504,11 @@ AniTextureControl* konquest_create_monk_face_ani_texture(MkObj* object) {
     int slot;
     AniTextureControl* texture;
 
-    slot = 0xB002A;
     texture = 0;
     if (mode_of_play == 8) {
         slot = 0x2001E;
+    } else {
+        slot = 0xB002A;
     }
 
     if (konquest_editor_mode_on == 0) {
@@ -11262,34 +11016,35 @@ void kill_pui(KonquestPuiDefinition* item) {
     if (valid != 0) {
         inventory_index = find_pui_inventory_index(item);
         if (inventory_index >= 0) {
-            if (pui_exists_in_world(item) != 0) {
-                pui = find_konquest_pui(item);
-                if (pui != 0 && pui->hdr.instance != 0) {
-                    pui->hdr.typed_vtbl->destroy(&pui->hdr);
-                }
+            if (pui_exists_in_world(item) == 0) {
+                return;
+            }
+            pui = find_konquest_pui(item);
+            if (pui != 0 && pui->hdr.instance != 0) {
+                pui->hdr.typed_vtbl->destroy(&pui->hdr);
+            }
+            inventory_index = find_pui_inventory_index(item);
+            if (inventory_index >= 0) {
+                set_u8_bit(
+                    konquest_pdata->pui_inventory_bits,
+                    (konquest_pdata->pui_end -
+                     konquest_pdata->pui_begin) - 1,
+                    inventory_index, 0);
+            }
+            if (item->clear_inventory_for_unique_event != 0) {
                 inventory_index = find_pui_inventory_index(item);
                 if (inventory_index >= 0) {
                     set_u8_bit(
-                        konquest_pdata->pui_inventory_bits,
+                        p1_profile_konquest->inventory_bits,
                         (konquest_pdata->pui_end -
                          konquest_pdata->pui_begin) - 1,
                         inventory_index, 0);
                 }
-                if (item->clear_inventory_for_unique_event != 0) {
-                    inventory_index = find_pui_inventory_index(item);
-                    if (inventory_index >= 0) {
-                        set_u8_bit(
-                            p1_profile_konquest->inventory_bits,
-                            (konquest_pdata->pui_end -
-                             konquest_pdata->pui_begin) - 1,
-                            inventory_index, 0);
-                    }
-                }
             }
-            return;
         }
     }
 }
+
 
 void kill_dynamic_pui(KonquestPuiDefinition* item) {
     unsigned int table_index;
@@ -11852,7 +11607,7 @@ static KonquestPuiRuntime* create_new_konquest_pui(
 
     obj_set_all_sobjs_priority(object, 0x13);
     obj_create_sobjs(object);
-    trigger->owned_data->field_20 = 4;
+    trigger->owned_data->source_type = 4;
     trigger->owned_data->pui = pui;
     object->pos.value.x = trigger->owned_data->position.x;
     object->pos.value.y = trigger->owned_data->position.y;
@@ -12004,10 +11759,14 @@ void pui_delay_spawn(KonquestPuiDefinition* item, float delay) {
     struct KonquestPuiRuntime* object;
 
     object = find_konquest_pui(item);
-    if (object != 0 && !(delay <= 0.0f)) {
-        object->flag_bits.bit5 = 1;
-        object->spawn_delay = delay;
+    if (object == 0) {
+        return;
     }
+    if (delay <= 0.0f) {
+        return;
+    }
+    object->flag_bits.bit5 = 1;
+    object->spawn_delay = delay;
 }
 
 void pui_set_kill_time(
@@ -12035,6 +11794,7 @@ void pui_set_kill_time(
             add_years_to_time(&object->kill_time, amount);
             break;
         }
+        return;
     }
 }
 
@@ -12090,14 +11850,14 @@ void pui_play_pfx_sequence(
             pui->flag_bits.bit4 = 0;
             pui->effect_sequence = sequence;
             return;
-        case 1:
-            break;
         case 4:
             pui_fire_pfx_sequence(pui, mode, sequence);
             break;
         case 5:
             pui_fire_pfx_sequence(pui, mode, sequence);
             return;
+        case 1:
+            break;
         }
     }
 }
@@ -12148,13 +11908,13 @@ static float p_show_koin_award_text(void) {
 }
 
 void pui_set_color(
-    unsigned int id, unsigned char red, unsigned char green,
+    KonquestPuiDefinition* item, unsigned char red, unsigned char green,
     unsigned char blue, unsigned char alpha) {
     struct KonquestPuiRuntime* object;
     MkObj* render_object;
     RwRGBA color;
 
-    object = find_pui_runtime_by_numeric_id(id);
+    object = find_konquest_pui(item);
 
     if (object != 0) {
         render_object = MK_HDR_LIVE(object->object, object->object_instance);
@@ -12200,62 +11960,6 @@ void pickup_dynamic_pui(KonquestPuiDefinition* item) {
     cmdscript_execute(konquest_pdata->script_owner);
 }
 
-static inline void player_add_item_to_inventory_inline(KonquestPuiDefinition* item) {
-    int index;
-    unsigned int table_index;
-    int value;
-
-    if (item == 0) {
-        index = -1;
-    } else {
-        table_index =
-            get_table_index_by_pointer(konquest_pdata->script_owner, item);
-        if (table_index <= konquest_pdata->pui_begin ||
-            table_index >= konquest_pdata->pui_end) {
-            index = -1;
-        } else {
-            index = table_index - (konquest_pdata->pui_begin + 1);
-        }
-    }
-    if (index < 0) {
-        return;
-    }
-
-    set_u8_bit(
-        p1_profile_konquest->inventory_bits, konquest_num_puis(), index, 1);
-    if (item == 0) {
-        return;
-    }
-
-    switch (item->type) {
-    case 3:
-        value = item->value + get_konq_profile_value(7, 0);
-        set_konq_profile_value(7, 0, value);
-        return;
-    case 4:
-        value = item->value + get_konq_profile_value(8, 0);
-        set_konq_profile_value(8, 0, value);
-        return;
-    case 5:
-        value = item->value + get_konq_profile_value(9, 0);
-        set_konq_profile_value(9, 0, value);
-        return;
-    case 6:
-        value = item->value + get_konq_profile_value(10, 0);
-        set_konq_profile_value(10, 0, value);
-        return;
-    case 7:
-        value = item->value + get_konq_profile_value(11, 0);
-        set_konq_profile_value(11, 0, value);
-        return;
-    case 8:
-        value = item->value + get_konq_profile_value(12, 0);
-        set_konq_profile_value(12, 0, value);
-        return;
-    default:
-        return;
-    }
-}
 
 static inline StringObj* konquest_live_award_text(struct KonquestPdata* owner) {
     StringObj* object = owner->award_text.object;
@@ -12288,51 +11992,18 @@ void pickup_pui(KonquestPuiDefinition* item) {
     struct KonquestKoinAwardPdata* award;
     StringObj* object;
     ScreenObj* art_object;
-    unsigned int table_index;
-    unsigned int first;
-    int inventory_index;
 
     pui = find_konquest_pui(item);
     if (pui == 0) {
         return;
     }
 
-    if (item == 0) {
-        inventory_index = -1;
-    } else {
-        table_index = get_table_index_by_pointer(
-            konquest_pdata->script_owner, item);
-        first = konquest_pdata->pui_begin;
-        if (table_index <= first || table_index >= konquest_pdata->pui_end) {
-            inventory_index = -1;
-        } else {
-            inventory_index = table_index - (first + 1);
-        }
-    }
-    if (inventory_index < 0) {
+    if (find_pui_inventory_index(item) < 0) {
         return;
     }
 
-    if (item == 0) {
-        inventory_index = -1;
-    } else {
-        table_index = get_table_index_by_pointer(
-            konquest_pdata->script_owner, item);
-        first = konquest_pdata->pui_begin;
-        if (table_index <= first || table_index >= konquest_pdata->pui_end) {
-            inventory_index = -1;
-        } else {
-            inventory_index = table_index - (first + 1);
-        }
-    }
-    if (inventory_index >= 0) {
-        set_u8_bit(
-            konquest_pdata->pui_inventory_bits,
-            (konquest_pdata->pui_end - konquest_pdata->pui_begin) - 1,
-            inventory_index, 0);
-    }
-
-    player_add_item_to_inventory_inline(item);
+    pui_remove_from_world(item);
+    player_add_item_to_inventory(item);
 
     if (item->type >= 3 && item->type <= 8) {
         award = 0;
@@ -12568,7 +12239,7 @@ static void update_dropped_pui(struct KonquestPuiRuntime* pui) {
         return;
     }
 
-    pui->drop_timer -= game_speed;
+    pui->drop_timer -= KONQUEST_DROPPED_PUI_TIMER_STEP;
     if (pui->drop_timer < 0.0f) {
         owner->interaction->closed = 1;
         pui->drop_timer = 0.0f;
@@ -12611,8 +12282,10 @@ static void update_dropped_pui(struct KonquestPuiRuntime* pui) {
                 settled_object->pos_vel.y = 0.005f;
             }
             pui->state = 1;
+#ifdef VERSION_GQNE5D
             owner->interaction->closed = 1;
             pui->drop_timer = 0.0f;
+#endif
         }
     }
     owner->interaction->position.x = object->pos.value.x;
@@ -12664,14 +12337,48 @@ void player_remove_item_from_inventory(void* item) {
 }
 
 void player_add_item_to_inventory(KonquestPuiDefinition* item) {
-    player_add_item_to_inventory_inline(item);
+    int index;
+    int value;
+
+    index = find_pui_inventory_index(item);
+    if (index >= 0) {
+        set_u8_bit(
+            p1_profile_konquest->inventory_bits, konquest_num_puis(), index, 1);
+        if (item != 0) {
+            switch (item->type) {
+            case 3:
+                value = item->value + get_konq_profile_value(7, 0);
+                set_konq_profile_value(7, 0, value);
+                break;
+            case 4:
+                value = item->value + get_konq_profile_value(8, 0);
+                set_konq_profile_value(8, 0, value);
+                break;
+            case 5:
+                value = item->value + get_konq_profile_value(9, 0);
+                set_konq_profile_value(9, 0, value);
+                break;
+            case 6:
+                value = item->value + get_konq_profile_value(10, 0);
+                set_konq_profile_value(10, 0, value);
+                break;
+            case 7:
+                value = item->value + get_konq_profile_value(11, 0);
+                set_konq_profile_value(11, 0, value);
+                break;
+            case 8:
+                value = item->value + get_konq_profile_value(12, 0);
+                set_konq_profile_value(12, 0, value);
+                break;
+            }
+        }
+    }
 }
 
 PuiItem* get_pui_item_at_inv_bit_index(int index) {
     unsigned int table_index;
 
-    table_index = konquest_pdata->pui_begin + 1;
-    table_index = index + table_index;
+    table_index = index + konquest_pdata->pui_begin + 1;
     if (table_index >= konquest_pdata->pui_end) {
         return 0;
     }
@@ -12711,24 +12418,35 @@ void mini_mission_inactive(int mission) {
 
 int is_character_unlocked_in_profile(
     int character, int alternate) {
-    unsigned int high;
-    unsigned int low;
     unsigned long long bits;
     unsigned long long mask;
+#ifdef VERSION_GQNE5D
+    unsigned int high;
+    unsigned int low;
 
     if (alternate != 0) {
-        high = p1_profile_common->alternate_character_bits[0];
-        low = p1_profile_common->alternate_character_bits[1];
-        high |= default_alt_char_bits >> 32;
-        low |= default_alt_char_bits;
+        high = p1_profile_common->alternate_character_bits.words[0];
+        low = p1_profile_common->alternate_character_bits.words[1];
+        high |= default_alt_char_bits.value >> 32;
+        low |= default_alt_char_bits.value;
     } else {
-        high = p1_profile_common->character_bits[0];
-        low = p1_profile_common->character_bits[1];
-        high |= default_char_bits >> 32;
-        low |= default_char_bits;
+        high = p1_profile_common->character_bits.words[0];
+        low = p1_profile_common->character_bits.words[1];
+        high |= default_char_bits.value >> 32;
+        low |= default_char_bits.value;
     }
     bits = ((unsigned long long)high << 32) | low;
-    mask = (unsigned long long)1 << character;
+#endif
+#ifdef VERSION_SLUS_208_81
+    if (alternate != 0) {
+        bits = p1_profile_common->alternate_character_bits.value |
+               default_alt_char_bits.value;
+    } else {
+        bits = p1_profile_common->character_bits.value |
+               default_char_bits.value;
+    }
+#endif
+    mask = (unsigned long long)1 << (long long)character;
     if ((bits & mask) != 0) {
         return 1;
     }
@@ -12926,10 +12644,10 @@ static float p_display_award_image(void) {
 
     pdata = (struct KonquestAwardArtPdata*)pdata_of_proc(aproc);
     alpha = 0.0f;
-    if (pdata == 0) {
+    if (!pdata) {
         return -1.0f;
     }
-    while (g_game_info.flag_bits.load_complete == 0) {
+    while (!g_game_info.flag_bits.load_complete) {
         _mkproc_sleep_ticks = 1.0f;
         aproc->vtbl->sleep();
     }
@@ -13004,7 +12722,7 @@ static float p_display_award_image(void) {
     }
 
     set_award_art_alpha(pdata, 1.0f);
-    if (pdata->mode == 0) {
+    if (!pdata->mode) {
         display_prize_description(
             chest_data, pdata->value, 0x49, konquest_data_loaded,
             0x50000, KONQUEST_LAYER_AWARD_IMAGE);
@@ -13021,7 +12739,7 @@ static float p_display_award_image(void) {
         aproc->vtbl->sleep();
     }
 
-    if (pdata->mode == 0) {
+    if (!pdata->mode) {
         remove_prize_description();
     }
     pdata->complete = 1;
@@ -13064,57 +12782,8 @@ static MkProc* konquest_display_award_tga(
     KonquestPuiDefinition* item, int value, int display_mode) {
     struct KonquestAwardArtPdata* pdata;
     MkProc* proc;
-    unsigned int table_index;
-    unsigned int first;
-    int inventory_index;
-    int current_value;
 
-    if (item == 0) {
-        inventory_index = -1;
-    } else {
-        table_index = get_table_index_by_pointer(
-            konquest_pdata->script_owner, item);
-        first = konquest_pdata->pui_begin;
-        if (table_index <= first || table_index >= konquest_pdata->pui_end) {
-            inventory_index = -1;
-        } else {
-            inventory_index = table_index - (first + 1);
-        }
-    }
-    if (inventory_index >= 0) {
-        set_u8_bit(
-            p1_profile_konquest->inventory_bits,
-            (konquest_pdata->pui_end - konquest_pdata->pui_begin) - 1,
-            inventory_index, 1);
-        if (item != 0) {
-            switch (item->type) {
-            case 3:
-                current_value = item->value + get_konq_profile_value(7, 0);
-                set_konq_profile_value(7, 0, current_value);
-                break;
-            case 4:
-                current_value = item->value + get_konq_profile_value(8, 0);
-                set_konq_profile_value(8, 0, current_value);
-                break;
-            case 5:
-                current_value = item->value + get_konq_profile_value(9, 0);
-                set_konq_profile_value(9, 0, current_value);
-                break;
-            case 6:
-                current_value = item->value + get_konq_profile_value(10, 0);
-                set_konq_profile_value(10, 0, current_value);
-                break;
-            case 7:
-                current_value = item->value + get_konq_profile_value(11, 0);
-                set_konq_profile_value(11, 0, current_value);
-                break;
-            case 8:
-                current_value = item->value + get_konq_profile_value(12, 0);
-                set_konq_profile_value(12, 0, current_value);
-                break;
-            }
-        }
-    }
+    player_add_item_to_inventory(item);
 
     if ((konquest_pdata->game_mode_index < 0 ||
          konquest_current_game_mode() != 6) &&
@@ -13123,7 +12792,12 @@ static MkProc* konquest_display_award_tga(
         konquest_pdata->game_modes[konquest_pdata->game_mode_index] = 6;
     }
 
-    if (display_mode >= 3 || display_mode < 0) {
+    switch (display_mode) {
+    case 1:
+    case 0:
+    case 2:
+        break;
+    default:
         return 0;
     }
     proc = _create_mkproc_generic_bigstack(
@@ -13153,12 +12827,8 @@ void open_chest_and_give_item_to_player(
     AnimPdata* animation;
     MkProc* proc;
     KonquestNpc* grounding;
-    unsigned int table_index;
-    unsigned int first;
-    int inventory_index;
     int interior;
     int mode_index;
-    int mode;
 
     interior = get_game_state() == 0x14;
     mode_index = konquest_pdata->game_mode_index;
@@ -13186,70 +12856,18 @@ void open_chest_and_give_item_to_player(
 
     chest_proc = pui_set_chest_state(chest_item, 0);
     chest_proc_instance = chest_proc->instance;
-    while (MK_LIVE(chest_proc, chest_proc_instance) != 0 ||
-           (find_mkproc_pid(0x9006) != 0 &&
-            camera_is_pos_move_done() == 0)) {
+    while (MK_HDR_LIVE(chest_proc, chest_proc_instance) ||
+           (find_mkproc_pid(0x9006) && !camera_is_pos_move_done())) {
         _mkproc_sleep_ticks = 1.0f;
         aproc->vtbl->sleep();
     }
 
-    if (chest_item == 0) {
-        inventory_index = -1;
-    } else {
-        table_index = get_table_index_by_pointer(
-            konquest_pdata->script_owner, chest_item);
-        first = konquest_pdata->pui_begin;
-        if (table_index <= first || table_index >= konquest_pdata->pui_end) {
-            inventory_index = -1;
-        } else {
-            inventory_index = table_index - (first + 1);
-        }
-    }
-    if (inventory_index >= 0) {
-        set_u8_bit(
-            p1_profile_konquest->inventory_bits,
-            (konquest_pdata->pui_end - konquest_pdata->pui_begin) - 1,
-            inventory_index, 1);
-        if (chest_item != 0) {
-            switch (chest_item->type) {
-            case 3: {
-                int total = chest_item->value + get_konq_profile_value(7, 0);
-                set_konq_profile_value(7, 0, total);
-                break;
-            }
-            case 4: {
-                int total = chest_item->value + get_konq_profile_value(8, 0);
-                set_konq_profile_value(8, 0, total);
-                break;
-            }
-            case 5: {
-                int total = chest_item->value + get_konq_profile_value(9, 0);
-                set_konq_profile_value(9, 0, total);
-                break;
-            }
-            case 6: {
-                int total = chest_item->value + get_konq_profile_value(10, 0);
-                set_konq_profile_value(10, 0, total);
-                break;
-            }
-            case 7: {
-                int total = chest_item->value + get_konq_profile_value(11, 0);
-                set_konq_profile_value(11, 0, total);
-                break;
-            }
-            case 8: {
-                int total = chest_item->value + get_konq_profile_value(12, 0);
-                set_konq_profile_value(12, 0, total);
-                break;
-            }
-            }
-        }
-    }
+    player_add_item_to_inventory(chest_item);
 
     notice = konquest_display_award_tga(reward_item, 0, 1);
     notice_instance = notice->instance;
     notice_pdata = (struct KonquestAwardArtPdata*)pdata_of_proc(notice);
-    while (MK_LIVE(notice, notice_instance) != 0) {
+    while (MK_HDR_LIVE(notice, notice_instance)) {
         if (notice_pdata->complete != 0) {
             break;
         }
@@ -13296,10 +12914,6 @@ void open_chest_and_unlock_kontent(
     AnimPdata* animation;
     MkProc* proc;
     KonquestNpc* grounding;
-    unsigned int table_index;
-    unsigned int first;
-    int inventory_index;
-    int current_value;
     int interior;
     int mode_index;
 
@@ -13330,64 +12944,18 @@ void open_chest_and_unlock_kontent(
 
     chest_proc = pui_set_chest_state(item, 0);
     chest_proc_instance = chest_proc->instance;
-    while (MK_LIVE(chest_proc, chest_proc_instance) != 0 ||
-           (find_mkproc_pid(0x9006) != 0 &&
-            camera_is_pos_move_done() == 0)) {
+    while (MK_HDR_LIVE(chest_proc, chest_proc_instance) ||
+           (find_mkproc_pid(0x9006) && !camera_is_pos_move_done())) {
         _mkproc_sleep_ticks = 1.0f;
         aproc->vtbl->sleep();
     }
 
-    if (item == 0) {
-        inventory_index = -1;
-    } else {
-        table_index = get_table_index_by_pointer(
-            konquest_pdata->script_owner, item);
-        first = konquest_pdata->pui_begin;
-        if (table_index <= first || table_index >= konquest_pdata->pui_end) {
-            inventory_index = -1;
-        } else {
-            inventory_index = table_index - (first + 1);
-        }
-    }
-    if (inventory_index >= 0) {
-        set_u8_bit(
-            p1_profile_konquest->inventory_bits,
-            (konquest_pdata->pui_end - konquest_pdata->pui_begin) - 1,
-            inventory_index, 1);
-        if (item != 0) {
-            switch (item->type) {
-            case 3:
-                current_value = item->value + get_konq_profile_value(7, 0);
-                set_konq_profile_value(7, 0, current_value);
-                break;
-            case 4:
-                current_value = item->value + get_konq_profile_value(8, 0);
-                set_konq_profile_value(8, 0, current_value);
-                break;
-            case 5:
-                current_value = item->value + get_konq_profile_value(9, 0);
-                set_konq_profile_value(9, 0, current_value);
-                break;
-            case 6:
-                current_value = item->value + get_konq_profile_value(10, 0);
-                set_konq_profile_value(10, 0, current_value);
-                break;
-            case 7:
-                current_value = item->value + get_konq_profile_value(11, 0);
-                set_konq_profile_value(11, 0, current_value);
-                break;
-            case 8:
-                current_value = item->value + get_konq_profile_value(12, 0);
-                set_konq_profile_value(12, 0, current_value);
-                break;
-            }
-        }
-    }
+    player_add_item_to_inventory(item);
 
     notice = konquest_display_award_tga(item, award_arg, 0);
     notice_instance = notice->instance;
     notice_pdata = (struct KonquestAwardArtPdata*)pdata_of_proc(notice);
-    while (MK_LIVE(notice, notice_instance) != 0) {
+    while (MK_HDR_LIVE(notice, notice_instance)) {
         if (notice_pdata->complete != 0) {
             break;
         }
@@ -13491,7 +13059,7 @@ void give_krypt_key_to_player(KonquestPuiDefinition* award, int arg) {
 
     notice = konquest_display_award_tga(award, arg, 0);
     notice_instance = notice->instance;
-    while (MK_LIVE(notice, notice_instance) != 0) {
+    while (MK_HDR_LIVE(notice, notice_instance)) {
         _mkproc_sleep_ticks = 1.0f;
         aproc->vtbl->sleep();
     }
@@ -13544,11 +13112,11 @@ void konquest_start_nis_anims_load(
 }
 
 int konquest_nis_anims_loaded(void) {
-    return find_mkproc_pid(0x901b) == 0;
+    return !find_mkproc_pid(0x901b);
 }
 
 void konquest_load_interior_art(void) {
-    if (konquest_pdata->region_table->interior_art_name != 0) {
+    if (konquest_pdata->region_table->interior_art_name) {
         unload_section_slot(0xA002F);
         load_ssf(konquest_region_data[konquest_pdata->region_index].fight_files);
         add_art_section_by_name_async(
@@ -13568,7 +13136,7 @@ static void display_time_progression_text(
 
     if (_create_mkproc_generic_bigstack(
             0x9002, aproc->priority + 1, p_show_text_window,
-            sizeof(*window), (MkHdr**)&window) != 0) {
+            sizeof(*window), (MkHdr**)&window)) {
         zero_pdata_payload(sizeof(*window), &window->hdr);
         window->left = screen_width * left_fraction;
         window->bottom = screen_height - screen_height * bottom_fraction;
@@ -13724,7 +13292,7 @@ void konquest_hide_damashi(void) {
     unsigned int effect;
     int die_effect;
 
-    npc = konquest_live_hero_npc(konquest_pdata);
+    npc = MK_HDR_LIVE(konquest_pdata->hero_npc, konquest_pdata->hero_npc_instance);
 
     effect = fx_by_owner("damashi_spawn", 4);
     if (effect != 0) {
@@ -13795,17 +13363,17 @@ void konquest_hide_damashi(void) {
 }
 
 void set_konquest_region_number(int region) {
-    if (p1_profile_konquest->active_region == region) {
-        return;
+    if (p1_profile_konquest->active_region != region) {
+        p1_profile_konquest->previous_region = p1_profile_konquest->active_region;
+        p1_profile_konquest->active_region = region;
+        p1_profile_konquest->objective_index = 0;
+        game_settings.konquest_loading_image = 0;
     }
-    p1_profile_konquest->previous_region = p1_profile_konquest->active_region;
-    p1_profile_konquest->active_region = region;
-    p1_profile_konquest->objective_index = 0;
-    game_settings.konquest_loading_image = 0;
+    return;
 }
 
 int get_previous_konquest_region_number(void) {
-    return p1_profile_konquest->previous_region;
+    return p1_profile_konquest->previous_region < 0 ? 0 : p1_profile_konquest->previous_region;
 }
 
 void transition_to_region(int region) {
@@ -14522,7 +14090,7 @@ void konquest_teleport_hero_to_location(Vec* target) {
             teleport_pdata->target.z = target->z;
         }
 
-        while (MK_LIVE(teleport.hdr, teleport.instance) != 0) {
+        while (MK_LIVE(teleport.hdr, teleport.instance)) {
             _mkproc_sleep_ticks = 1.0f;
             aproc->vtbl->sleep();
         }
@@ -14733,7 +14301,7 @@ void konquest_use_portal(
     MkProc* animation_proc;
     MkHdrLatch portal;
 
-    if (!(konquest_current_game_mode() != 0 ||
+    if (!(konquest_current_game_mode() ||
         konquest_game_mode_in_stack(9) != 0)) {
         if (konquest_pdata->game_mode_index < 0 ||
             konquest_current_game_mode() != 9) {
@@ -14810,7 +14378,7 @@ void konquest_use_portal(
             portal_pdata->field_24 = direction_mode;
         }
 
-        while (MK_LIVE(portal.hdr, portal.instance) != 0) {
+        while (MK_LIVE(portal.hdr, portal.instance)) {
             _mkproc_sleep_ticks = 1.0f;
             aproc->vtbl->sleep();
         }
@@ -14992,7 +14560,7 @@ void konquest_hero_portal_in(void) {
     struct KonquestPortalPdata* portal_pdata;
     struct KonquestPortalRow* row;
 
-    if (!(konquest_current_game_mode() != 0 ||
+    if (!(konquest_current_game_mode() ||
         konquest_game_mode_in_stack(9) != 0 ||
         konquest_pdata->current_portal_uid == 0)) {
         p1_profile_konquest->portal_entry_pending = 0;
@@ -15073,7 +14641,7 @@ void konquest_hero_portal_in(void) {
             }
         }
 
-        while (MK_LIVE(portal.hdr, portal.instance) != 0) {
+        while (MK_LIVE(portal.hdr, portal.instance)) {
             _mkproc_sleep_ticks = 1.0f;
             aproc->vtbl->sleep();
         }
@@ -15178,13 +14746,8 @@ static float p_konquest_fade_screen(void) {
 static void konquest_fade_screen(
     int ticks, int white, int fade_sound, int to_black) {
     struct KonquestFadePdata* pdata;
-    struct KonquestFadePdata* fade;
     ScreenObj* object;
     MkProc* proc;
-    float volume_step;
-    float volume;
-    int alpha;
-    int step;
 
     if (find_mkproc_pid(0x2098) != 0) {
         return;
@@ -15235,48 +14798,10 @@ static void konquest_fade_screen(
     object->scale_x = 50.0f;
     object->scale_y = 40.0f;
 
-    fade = pdata;
-    if (fade->to_black != 0) {
-        volume_step = 1.0f / (255.0f / fade->ticks);
-        alpha = fade->alpha + (unsigned char)fade->ticks;
-        if (alpha > 0xFF) {
-            fade->alpha = 0xFF;
-        } else {
-            fade->alpha = alpha;
-        }
-        object = MK_LIVE(fade->object, fade->object_instance);
-        if (object != 0) {
-            pfx_2d_obj_set_alpha(object, fade->alpha);
-            if (fade->fade_sound != 0) {
-                volume = snd_get_game_vol() - volume_step;
-                if (volume > 0.0f) {
-                    snd_set_game_vol(volume);
-                } else {
-                    snd_set_game_vol(0.0f);
-                }
-            }
-        }
+    if (pdata->to_black) {
+        konquest_fade_on_tick(pdata);
     } else {
-        volume_step = 1.0f / (255.0f / fade->ticks);
-        step = fade->ticks;
-        if (fade->alpha - (unsigned char)fade->ticks < 0) {
-            fade->alpha = 0;
-        } else {
-            fade->alpha = fade->alpha - (unsigned char)step;
-        }
-        object = MK_LIVE(fade->object, fade->object_instance);
-        if (object != 0) {
-            pfx_2d_obj_set_alpha(object, fade->alpha);
-            if (fade->fade_sound != 0) {
-                volume = snd_get_game_vol();
-                volume += volume_step;
-                if (volume < game_volume) {
-                    snd_set_game_vol(volume);
-                } else {
-                    snd_set_game_vol(game_volume);
-                }
-            }
-        }
+        konquest_fade_off_tick(pdata);
     }
 }
 

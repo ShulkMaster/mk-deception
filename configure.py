@@ -145,7 +145,7 @@ parser.add_argument(
 )
 args = parser.parse_args()
 
-if not Path("extern/gameware/rw3.6.0.3/src").is_dir():
+if not Path("extern/gameware/src").is_dir():
     try:
         subprocess.run(["git", "submodule", "update", "--init", "--recursive"], check=True)
     except (OSError, subprocess.CalledProcessError) as e:
@@ -346,7 +346,7 @@ cflags_base = [
     "-multibyte",  # For Wii compilers, replace with `-enc SJIS`
     "-i include",
     f"-i build/{config.version}/include",
-    "-i extern/gameware/rw3.6.0.3/include",
+    "-i extern/gameware/include",
     f"-DBUILD_VERSION={version_num}",
     f"-DVERSION_{config.version}",
 ]
@@ -436,6 +436,16 @@ def DolphinLib(
     }
 
 
+cflags_gameware_gcn = [
+    "-DGW_RW_VERSION=0x36003",
+    "-DGW_PLATFORM_GCN",
+]
+
+cflags_game = [
+    *cflags_base,
+    *cflags_gameware_gcn,
+]
+
 cflags_renderware = [
     *cflags_base,
     "-lang=c",
@@ -445,6 +455,7 @@ cflags_renderware = [
     "-str reuse",
     "-common off",
     "-O4,p",
+    *cflags_gameware_gcn,
 ]
 
 
@@ -452,7 +463,7 @@ def RenderWareLib(lib_name: str, objects: List[Object]) -> Dict[str, Any]:
     return {
         "lib": lib_name,
         "mw_version": "GC/1.3.2",
-        "src_dir": "extern/gameware/rw3.6.0.3/src",
+        "src_dir": "extern/gameware/src",
         "cflags": cflags_renderware,
         "progress_category": "renderware",
         "objects": objects,
@@ -987,7 +998,7 @@ config.libs = [
     {
         "lib": "game",
         "mw_version": game_mw_version,
-        "cflags": cflags_base,
+        "cflags": cflags_game,
         "progress_category": "game",
         "objects": [
             Object(Matching, "debug_file.o", source="runtime/debug_file.c"),
@@ -1256,7 +1267,7 @@ config.libs = [
                                  "-inline noauto,deferred",
                                  "-str reuse,pool,readonly"]),
             Object(Matching, "settings.o", source="game/settings.c", extra_cflags=["-use_lmw_stmw on"]),
-            Object(Matching("GQNE5D"), "nis.o", source="game/nis.c", extra_cflags=["-use_lmw_stmw on", "-O3,p", "-str reuse,pool,readonly"]),
+            Object(Matching("GQNE5D"), "nis.o", source="game/nis.c", extra_cflags=(["-use_lmw_stmw on", "-O3,s", "-str reuse,pool,readonly"] if config.version == "GQNE5D" else (["-use_lmw_stmw on", "-O3,p", "-str reuse,pool,readonly"]))),
             Object(Matching("GQNE5D"), "attract.o", source="game/attract.c", extra_cflags=["-O4,s", "-use_lmw_stmw on", "-str reuse,pool,readonly"]),
             Object(Matching, "menu.o", source="game/menu.c",
                    extra_cflags=["-O4,s", "-use_lmw_stmw on", "-str reuse,pool,readonly"]),
@@ -2623,7 +2634,7 @@ config.libs = [
     {
         "lib": "libmkparticle",
         "mw_version": game_mw_version,
-        "cflags": cflags_base,
+        "cflags": cflags_game,
         "progress_category": "game",
         "objects": [
             Object(
@@ -3147,8 +3158,8 @@ config.libs = [
             Object(Matching, "rwcore.a/babbox.obj", source="babbox.c", extra_cflags=["-opt", "off", "-opt", "space"]),
             Object(NonMatching, "rwcore.a/badevice.obj", source="badevice.c"),
             Object(NonMatching, "rwcore.a/baframe.obj", source="baframe.c"),
-            Object(NonMatching, "rwcore.a/batkbin.obj", source="batkbin.c"),
-            Object(NonMatching, "rwcore.a/batkreg.obj", source="batkreg.c"),
+            Object(Matching, "rwcore.a/batkbin.obj", source="batkbin.c", extra_cflags=["-opt", "off", "-opt", "space", "-inline", "noauto"]),
+            Object(Matching, "rwcore.a/batkreg.obj", source="batkreg.c", extra_cflags=["-opt", "off", "-opt", "space"]),
             Object(NonMatching, "rwcore.a/rwstring.obj", source="rwstring.c"),
             Object(NonMatching, "rwcore.a/babinary.obj", source="babinary.c"),
             Object(NonMatching, "rwcore.a/bamemory.obj", source="bamemory.c"),
@@ -3287,7 +3298,7 @@ config.progress_report_args = [
 
 cflags_ps2_game = [
     "-i build/GQNE5D/include",
-    "-i extern/gameware/rw3.6.0.3/include",
+    "-i extern/gameware/include",
     "-enum int",
     "-Cpp_exceptions off",
     "-O4,p",
@@ -3297,6 +3308,8 @@ cflags_ps2_game = [
     "-RTTI off",
     "-str reuse",
     "-DBUILD_VERSION=0",
+    "-DGW_RW_VERSION=0x36003",
+    "-DGW_PLATFORM_PS2",
     "-lang=c",
 ]
 ps2_game_units = [
@@ -3319,6 +3332,8 @@ ps2_game_units = [
     ("konquest_npc.o", "game/konquest_npc.c", ["-str reuse,pool,readonly", "-inline auto,deferred,bottomup"]),
     ("konquest_nav.o", "game/konquest_nav.c", ["-str reuse,pool,readonly", "-inline auto,deferred,bottomup"]),
     ("konquest_save.o", "game/konquest_save.c", ["-str reuse,pool,readonly", "-inline auto,deferred,bottomup"]),
+    ("krypt.o", "game/krypt.c", ["-str reuse,pool,readonly", "-inline auto,deferred"]),
+    ("mk_mem.o", "runtime/mk_mem.c", []),
 ]
 ps2_config = ps2_project.Ps2ProjectConfig(
     version=config.version,
@@ -3339,7 +3354,7 @@ ps2_config = ps2_project.Ps2ProjectConfig(
         ps2_project.Ps2Object(
             "mwMem.o",
             "mw/mwMem.c",
-            extra_cflags=["-inline on", "-str reuse,pool,readonly"],
+            extra_cflags=["-inline on", "-str reuse,pool,readonly", "-O3,p"],
             progress_category="game",
         ),
         *(

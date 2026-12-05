@@ -7,8 +7,8 @@ void _rpMaterialSetDefaultSurfaceProperties(
     const RpSurfaceProperties* surface);
 int RpMaterialRegisterPlugin(
     int size, unsigned int pluginID,
-    RwPluginObjectConstructor constructCB,
-    RwPluginObjectDestructor destructCB,
+    RWCBPluginDefaultConstructor constructCB,
+    RWCBPluginDefaultDestructor destructCB,
     RwPluginObjectCopy copyCB);
 int RpMaterialRegisterPluginStream(
     unsigned int pluginID, RwPluginDataChunkReadCallBack readCB,

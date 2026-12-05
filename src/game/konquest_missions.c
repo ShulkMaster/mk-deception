@@ -5,6 +5,7 @@
 #include "game/pfxscript_api.h"
 #include "game/konquest_missions.h"
 #include "game/konquest_pdata.h"
+#include "game/konquest_region.h"
 #include "game/pwrbar.h"
 #include "game/game_info.h"
 #include "game/blood.h"
@@ -59,6 +60,15 @@
 #define TRIAL_PROC_PRIORITY 0x1F
 #define MOVE_PARAM_Y 0x16C
 #define MOVE_PARAM_BOX_Y 0x166
+#define MOVE_MESSAGE_STRING(message) \
+    string_left_xy(0x9007, 6, message, 0x28, 0x16E, 0x22)
+#define MOVE_MESSAGE_BOX_X(text_w) 0x1E
+#define MOVE_MESSAGE_BOX_Y 0x16C
+#define PROGRESS_STRING(text) \
+    string_right_xy(0x9007, 6, text, screen_width - 0x28, 0x146, 0x22)
+#define PROGRESS_BOX_X(text_w) ((screen_width - 0x32) - (text_w))
+#define PROGRESS_BOX_Y 0x144
+#define PROGRESS_BOX_H 0x1C
 #endif
 
 #ifdef VERSION_SLUS_208_81
@@ -70,6 +80,14 @@
 #define TRIAL_PROC_PRIORITY 0x1E
 #define MOVE_PARAM_Y 0x156
 #define MOVE_PARAM_BOX_Y 0x152
+#define MOVE_MESSAGE_STRING(message) \
+    string_center_xy(0x9007, 6, message, screen_width / 2, 0x158, 0x22)
+#define MOVE_MESSAGE_BOX_X(text_w) (screen_width / 2 - (text_w) / 2 - 10)
+#define MOVE_MESSAGE_BOX_Y 0x156
+#define PROGRESS_STRING(text) string_left_xy(0x9007, 6, text, 0x28, 0x159, 0x22)
+#define PROGRESS_BOX_X(text_w) 0x1E
+#define PROGRESS_BOX_Y 0x152
+#define PROGRESS_BOX_H 0x22
 #endif
 
 struct KonquestMissionTuneEntry {
@@ -128,13 +146,17 @@ struct KonquestRequiredSequenceList {
     int attack_count;
 };
 
+struct KonquestComboRequirement {
+    int hits;
+    float damage;
+    int complete;
+};
+
 struct KonquestMissionState {
     MkHdr hdr;
     union {
         struct {
-            int combo_hits;
-            float combo_damage;
-            int combo_complete;
+            struct KonquestComboRequirement combo;
             char pad014[0x17C];
             int bleeding_required;
             char pad194[0x11C];
@@ -200,16 +222,6 @@ struct KonquestMissionState {
     int restriction_phase;
     float damage_scale[2];
     unsigned int restriction_flags;
-};
-
-struct KonquestRegionTable {
-#ifdef VERSION_GQNE5D
-    char pad00[0x24];
-#endif
-#ifdef VERSION_SLUS_208_81
-    char pad00[0x20];
-#endif
-    int background_id;
 };
 
 
@@ -424,14 +436,8 @@ static inline void destroy_screen_latch(struct KonquestScreenLatch* latch) {
     }
 }
 
-static inline struct KonquestMissionState* get_mission_state(void) {
-    struct KonquestMissionState* state = mission_state_item.state;
-
-    return MK_HDR_LIVE(state, mission_state_item.instance);
-}
-
 static inline MkObj* get_mission_monk(void) {
-    struct KonquestMissionState* state = get_mission_state();
+    struct KonquestMissionState* state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);
     MkObj* live;
 
     mission_state = state;
@@ -503,7 +509,7 @@ void konquest_map_setup_fight(int mission, int pair_a_low, int pair_a_high, int 
                               const char* fight_name);
 
 MkObj* trial_get_monk(void) {
-    struct KonquestMissionState* state = get_mission_state();
+    struct KonquestMissionState* state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);
 
     mission_state = state;
     if (state == 0) {
@@ -534,7 +540,7 @@ void konquest_map_setup_fight(
 }
 
 static void pw_konquest_trial_monk(void) {
-    struct KonquestMissionState* state = get_mission_state();
+    struct KonquestMissionState* state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);
     MkProc* process;
 
     mission_state = state;
@@ -556,7 +562,7 @@ static const char* fn_stub3(void) {
 }
 
 static void trial_load_monk(void) {
-    struct KonquestMissionState* state = get_mission_state();
+    struct KonquestMissionState* state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);
     const Vec* position;
     const Vec* angles;
     MkProc* monk_process;
@@ -772,7 +778,7 @@ static float p_finish_transform_monk(void) {
 }
 
 static float p_finish_transform_player(void) {
-    struct KonquestMissionState* state = get_mission_state();
+    struct KonquestMissionState* state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);
     MkProc* animation_process;
     AnimPdata* animation;
     MkObj* monk;
@@ -888,7 +894,7 @@ static void trial_transform_monk(int into_monk) {
     MkProc* process;
 
     monk = get_mission_monk();
-    state = get_mission_state();
+    state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);
     mission_state = state;
     if (state == 0) {
         return;
@@ -942,7 +948,7 @@ void trial_setup_fight(void) {
 }
 
 PlyrInfo* trial_get_drone_info(void) {
-    struct KonquestMissionState* state = get_mission_state();
+    struct KonquestMissionState* state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);
 
     mission_state = state;
     if (state == 0) {
@@ -953,16 +959,14 @@ PlyrInfo* trial_get_drone_info(void) {
 
 void trial_game_init(void) {
     char mission_name[64];
-    struct KonquestMissionState* state = (struct KonquestMissionState*)get_mkhdr(
+    mission_state = (struct KonquestMissionState*)get_mkhdr(
         &vtbl_mkpdata_generic, sizeof(struct KonquestMissionState));
-
-    mission_state = state;
-    if (state == 0) {
+    if (mission_state == 0) {
         return;
     }
     konquest_save_data.passed_last_mission = 0;
     konquest_save_data.progression = 0;
-    zero_pdata_payload(sizeof(*state), &state->hdr);
+    zero_pdata_payload(sizeof(*mission_state), &mission_state->hdr);
     mission_state_item.state = mission_state;
     mission_state_item.instance = mission_state->hdr.instance;
     if (g_game_info.plyr0.player_state == 2) {
@@ -1015,7 +1019,7 @@ void trial_game_init(void) {
 }
 
 void trial_round_init(void) {
-    struct KonquestMissionState* state = get_mission_state();
+    struct KonquestMissionState* state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);
     int i;
     struct KonquestRequiredSequenceList* sequences;
     MkProc* process;
@@ -1026,7 +1030,7 @@ void trial_round_init(void) {
         return;
     }
 
-    state = get_mission_state();
+    state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);
     mission_state = state;
     if (state != 0) {
         turn_camera_on();
@@ -1109,7 +1113,7 @@ void trial_round_init(void) {
     if (mission_state->display_item_c != 0) {
         _create_mkproc_generic_nostack(
             0x9004, TRIAL_PROC_PRIORITY, p_flip_move_description, 0, 0);
-        state = get_mission_state();
+        state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);
         mission_state = state;
         if (state != 0) {
             flipped = is_a_to_the_right_of_b(
@@ -1431,7 +1435,7 @@ int trial_end_round(void) {
     mission_state->player_two_switch_state = 0;
     mission_state->field_30C = 0;
 
-    state = get_mission_state();
+    state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);
     mission_state = state;
     if (state == 0) {
         drone_round_limit = 0;
@@ -1565,7 +1569,7 @@ void trial_start_new_round(void) {
 }
 
 static float p_trial_tick(void) {
-    struct KonquestMissionState* state = get_mission_state();
+    struct KonquestMissionState* state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);
 
     mission_state = state;
     if (state == 0) {
@@ -1609,7 +1613,7 @@ float p_konquest_register_bleeding(void) {
 
 void trial_increment_state_value(
     int player, int state_index, int opponent_event) {
-    struct KonquestMissionState* state = get_mission_state();
+    struct KonquestMissionState* state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);
     struct KonquestSuccessCondition* conditions;
     struct KonquestSuccessCondition* entry;
 
@@ -1641,7 +1645,7 @@ void trial_increment_state_value(
 static void increment_required_moves_progress(
     struct KonquestRequiredSequence* sequence,
     struct KonquestRequiredSequenceList* list) {
-    struct KonquestMissionState* state = get_mission_state();
+    struct KonquestMissionState* state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);
 
     mission_state = state;
     if (state == 0) {
@@ -1670,7 +1674,7 @@ static void increment_required_moves_progress(
 
 static int register_condition(
     const struct KonquestMissionCondition* condition) {
-    struct KonquestMissionState* state = get_mission_state();
+    struct KonquestMissionState* state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);
 
     mission_state = state;
     if (state == 0) {
@@ -1720,7 +1724,7 @@ static int register_condition(
 }
 
 void trial_state_collision_check(int collision_result, int player) {
-    struct KonquestMissionState* state = get_mission_state();
+    struct KonquestMissionState* state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);
     int airborne;
     int boost_active;
     int condition_mode;
@@ -1790,7 +1794,7 @@ static void trial_reset_state(void) {
     struct KonquestMissionState* state;
     int i;
 
-    state = get_mission_state();
+    state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);
     mission_state = state;
     if (state == 0) {
         return;
@@ -1809,7 +1813,7 @@ static void trial_reset_state(void) {
         }
         mission_state->required_sequences.current_sequence = 0;
     } else if (state->trial_type == 3) {
-        state->combo_complete = 0;
+        state->combo.complete = 0;
     }
     mission_state->condition_active = 0;
     mission_state->progress_count = 0;
@@ -1818,20 +1822,20 @@ static void trial_reset_state(void) {
 }
 
 void trial_add_success_condition(int index, int value, int required_count) {
-    struct KonquestMissionState* state = get_mission_state();
+    struct KonquestMissionState* state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);
 
     mission_state = state;
     if (state != 0) {
         state->success_conditions[index].required_count = required_count;
         mission_state->success_conditions[index].condition.type = value;
         mission_state->success_conditions[index].condition.value = index;
-        mission_state->progress_required += (unsigned char)required_count;
+        mission_state->progress_required = mission_state->progress_required + (unsigned char)required_count;
     }
 }
 
 int trial_check_state(void) {
     int complete = 0;
-    struct KonquestMissionState* state = get_mission_state();
+    struct KonquestMissionState* state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);
     int index;
     int result;
     float fight_health;
@@ -1873,7 +1877,7 @@ int trial_check_state(void) {
         }
         break;
     case 3:
-        complete = state->combo_complete;
+        complete = state->combo.complete;
         break;
     }
     if (mission_state->field_2E8 != 2) {
@@ -1918,7 +1922,7 @@ int trial_check_state(void) {
 }
 
 void trial_set_type(int type) {
-    struct KonquestMissionState* state = get_mission_state();
+    struct KonquestMissionState* state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);
 
     mission_state = state;
     if (state == 0) {
@@ -1935,7 +1939,7 @@ void trial_set_type(int type) {
 
 void trial_register_attack(
     int player, unsigned char attack_type, unsigned char attack_value) {
-    struct KonquestMissionState* state = get_mission_state();
+    struct KonquestMissionState* state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);
     int trial_type;
 
     mission_state = state;
@@ -1961,30 +1965,27 @@ void trial_register_attack(
         if (sequence == 0 || required_attack == 0 || list == 0) {
             return;
         }
-        if (required_attack->type != attack_type &&
-            required_attack->type != 0xFF) {
-            return;
-        }
-        if (required_attack->value != attack_value &&
-            required_attack->value != 0xFF) {
-            return;
-        }
-        if (required_attack->flags == 0) {
-            increment_required_moves_progress(sequence, list);
-            return;
-        }
-        state->condition_value = sequence_index;
-        mission_state->condition_player =
-            mission_state->drone->field_04;
-        mission_state->condition_mode = 1;
-        mission_state->condition_active = 1;
-        if (active_cmdscript != 0 && active_cmdscript->attrs_table != 0) {
-            struct KonquestTrialScriptAttrs* attrs =
-                active_cmdscript->attrs_table;
+        if ((required_attack->type == attack_type ||
+             required_attack->type == 0xFF) &&
+            (required_attack->value == attack_value ||
+             required_attack->value == 0xFF)) {
+            if (required_attack->flags == 0) {
+                increment_required_moves_progress(sequence, list);
+            } else {
+                state->condition_value = sequence_index;
+                mission_state->condition_player =
+                    mission_state->drone->field_04;
+                mission_state->condition_mode = 1;
+                mission_state->condition_active = 1;
+                if (active_cmdscript != 0 && active_cmdscript->attrs_table != 0) {
+                    struct KonquestTrialScriptAttrs* attrs =
+                        active_cmdscript->attrs_table;
 
-            mission_state->condition_ticks = attrs->condition_ticks;
-        } else {
-            mission_state->condition_ticks = 1;
+                    mission_state->condition_ticks = attrs->condition_ticks;
+                } else {
+                    mission_state->condition_ticks = 1;
+                }
+            }
         }
     } else if (trial_type == 0 &&
                player == state->fight->field_04) {
@@ -2035,13 +2036,13 @@ void trial_add_required_attack(
 }
 
 void trial_set_combo_requirement(int hits, float damage) {
-    mission_state->combo_hits = hits;
-    mission_state->combo_damage = damage;
+    mission_state->combo.hits = hits;
+    mission_state->combo.damage = damage;
 }
 
 void trial_register_combo(
     int player, int hit_count, PlyrPdata* pdata, float damage) {
-    struct KonquestMissionState* state = get_mission_state();
+    struct KonquestMissionState* state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);
     PlyrInfo* fight;
     int complete;
 
@@ -2061,37 +2062,37 @@ void trial_register_combo(
         return;
     }
     if (state->trial_type == 3) {
+        struct KonquestComboRequirement* combo;
+
         complete = 0;
-        if (state->combo_damage > 0.0f && damage >= state->combo_damage) {
+        combo = &state->combo;
+        if (combo->damage > 0.0f && damage >= combo->damage) {
             complete = 1;
         }
-        if (state->combo_hits > 0) {
-            if (hit_count >= state->combo_hits) {
+        if (combo->hits > 0) {
+            if (hit_count >= combo->hits) {
                 complete = 1;
             } else {
                 complete = 0;
             }
         }
-        state->combo_complete = complete;
-        return;
-    }
-    if (state->trial_type != 1) {
-        return;
-    }
-    if (player != fight->field_04) {
-        struct KonquestRequiredSequenceList* list =
-            &state->required_sequences;
-        struct KonquestRequiredSequence* sequence =
-            &list->entries[list->current_sequence];
+        combo->complete = complete;
+    } else if (state->trial_type == 1) {
+        if (player != fight->field_04) {
+            struct KonquestRequiredSequenceList* list =
+                &state->required_sequences;
+            struct KonquestRequiredSequence* sequence =
+                &list->entries[list->current_sequence];
 
-        if (sequence != 0) {
-            sequence->current = sequence->first;
+            if (sequence != 0) {
+                sequence->current = sequence->first;
+            }
         }
     }
 }
 
 void trial_clear_provision(void) {
-    struct KonquestMissionState* state = get_mission_state();
+    struct KonquestMissionState* state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);
 
     mission_state = state;
     if (state == 0) {
@@ -2157,15 +2158,12 @@ static void trial_show_move_message(void) {
     if (mission_state->display_item_c == 0) {
         return;
     }
-#ifdef VERSION_GQNE5D
     if (mission_state->move_message != 0) {
         string = MK_LIVE(mission_state->move_string.object, mission_state->move_string.instance);
         if (string != 0) {
             update_string_obj(string, 6, mission_state->move_message);
         } else {
-            string = string_left_xy(
-                0x9007, 6, mission_state->move_message,
-                0x28, 0x16E, 0x22);
+            string = MOVE_MESSAGE_STRING(mission_state->move_message);
             if (string != 0) {
                 mission_state->move_string.object = string;
                 mission_state->move_string.instance = string->instance;
@@ -2173,36 +2171,12 @@ static void trial_show_move_message(void) {
         }
         if (*mission_state->move_message != ' ') {
             show_background_box(
-                1, 0x1E, 0x16C, 0x24,
+                1, MOVE_MESSAGE_BOX_X(string->text_w), MOVE_MESSAGE_BOX_Y, 0x24,
                 string->text_w + 0x14, 0x1A);
         } else {
             hide_background_box(1);
         }
     }
-#endif
-#ifdef VERSION_SLUS_208_81
-    if (mission_state->move_message != 0) {
-        string = MK_LIVE(mission_state->move_string.object, mission_state->move_string.instance);
-        if (string != 0) {
-            update_string_obj(string, 6, mission_state->move_message);
-        } else {
-            string = string_center_xy(
-                0x9007, 6, mission_state->move_message,
-                screen_width / 2, 0x158, 0x22);
-            if (string != 0) {
-                mission_state->move_string.object = string;
-                mission_state->move_string.instance = string->instance;
-            }
-        }
-        if (*mission_state->move_message != ' ') {
-            show_background_box(
-                1, screen_width / 2 - string->text_w / 2 - 10, 0x156, 0x24,
-                string->text_w + 0x14, 0x1A);
-        } else {
-            hide_background_box(1);
-        }
-    }
-#endif
 
     if (mission_state->move_message_param != 0) {
         strcpy(text, mission_state->move_message_param);
@@ -2237,7 +2211,7 @@ static void increment_progress_count(unsigned char increment) {
     StringObj* string;
     char text[48];
 
-    mission_state->progress_count += increment;
+    mission_state->progress_count = mission_state->progress_count + increment;
     if (mission_state->progress_count >=
         mission_state->progress_required) {
         mission_state->progress_count =
@@ -2256,40 +2230,23 @@ static void increment_progress_count(unsigned char increment) {
             mission_state->progress_required);
         string = MK_LIVE(mission_state->progress_string,
             mission_state->progress_string_instance);
-#ifdef VERSION_GQNE5D
         if (string != 0) {
             update_string_obj(string, 6, text);
         } else {
-            string = string_right_xy(
-                0x9007, 6, text, screen_width - 0x28,
-                0x146, 0x22);
+            string = PROGRESS_STRING(text);
             if (string != 0) {
                 mission_state->progress_string = string;
                 mission_state->progress_string_instance = string->instance;
             }
         }
         show_background_box(
-            2, (screen_width - 0x32) - string->text_w,
-            0x144, 0x24, string->text_w + 0x14, 0x1C);
-#endif
-#ifdef VERSION_SLUS_208_81
-        if (string != 0) {
-            update_string_obj(string, 6, text);
-        } else {
-            string = string_left_xy(0x9007, 6, text, 0x28, 0x159, 0x22);
-            if (string != 0) {
-                mission_state->progress_string = string;
-                mission_state->progress_string_instance = string->instance;
-            }
-        }
-        show_background_box(
-            2, 0x1E, 0x152, 0x24, string->text_w + 0x14, 0x22);
-#endif
+            2, PROGRESS_BOX_X(string->text_w), PROGRESS_BOX_Y, 0x24,
+            string->text_w + 0x14, PROGRESS_BOX_H);
     }
 }
 
 int get_konquest_drone_switch_state(int player) {
-    struct KonquestMissionState* state = get_mission_state();
+    struct KonquestMissionState* state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);
 
     mission_state = state;
     if (state == 0) {
@@ -2335,12 +2292,12 @@ void drone_dispatch_switches(int player) {
     if ((player == 0 && mission_state->fight->field_04 == 0) ||
         (player == 1 && mission_state->fight->field_04 == 1)) {
         switch_map = g_game_info.pads[0].switch_map;
-        player_info = &g_game_info.plyr0;
         switch_state = mission_state->player_one_switch_state;
+        player_info = &g_game_info.plyr0;
     } else {
         switch_map = g_game_info.pads[1].switch_map;
-        player_info = &g_game_info.plyr1;
         switch_state = mission_state->player_two_switch_state;
+        player_info = &g_game_info.plyr1;
     }
     for (index = 0, mask = 1; index < 16; index++, mask <<= 1) {
         if ((switch_state & mask) != 0) {
@@ -2494,7 +2451,7 @@ static float call_mission_script(void) {
 }
 
 void drone_set_script(int player, int script_function) {
-    struct KonquestMissionState* state = get_mission_state();
+    struct KonquestMissionState* state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);
     MkProc* process;
     CmdScript* script;
 
@@ -2561,7 +2518,7 @@ void drone_blend_to_ani(
 }
 
 void trial_set_next_setup_function(int setup_function) {
-    struct KonquestMissionState* state = get_mission_state();
+    struct KonquestMissionState* state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);
 
     mission_state = state;
     if (state != 0) {
@@ -2605,7 +2562,7 @@ static float p_flip_move_description(void) {
     if (mission_state->display_item_c == 0) {
         return -1.0f;
     }
-    state = get_mission_state();
+    state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);
     mission_state = state;
     if (state != 0) {
         flipped = is_a_to_the_right_of_b(
@@ -2622,7 +2579,7 @@ static float p_flip_move_description(void) {
 }
 
 void trial_set_num_rounds(int rounds) {
-    struct KonquestMissionState* state = get_mission_state();
+    struct KonquestMissionState* state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);
 
     mission_state = state;
     if (state != 0) {
@@ -2631,7 +2588,7 @@ void trial_set_num_rounds(int rounds) {
 }
 
 void trial_set_round_timer(int ticks) {
-    struct KonquestMissionState* state = get_mission_state();
+    struct KonquestMissionState* state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);
 
     mission_state = state;
     if (state != 0) {
@@ -2641,7 +2598,7 @@ void trial_set_round_timer(int ticks) {
 
 void trial_set_ending_functions(
     int winner_function, int loser_function) {
-    struct KonquestMissionState* state = get_mission_state();
+    struct KonquestMissionState* state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);
 
     mission_state = state;
     if (state != 0) {
@@ -2658,14 +2615,14 @@ void trial_show_text_window(
     int swap_buttons = 0;
     int drone_is_right;
 
-    state = get_mission_state();
+    state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);
     mission_state = state;
     if (state == 0) {
         return;
     }
 
     text = get_string_by_id(style);
-    state = get_mission_state();
+    state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);
     mission_state = state;
     if (state != 0) {
         drone_is_right = is_a_to_the_right_of_b(
@@ -2779,7 +2736,7 @@ static float p_finish_countdown(void) {
 }
 
 void trial_start_countdown(int countdown, float x, float y) {
-    struct KonquestMissionState* state = get_mission_state();
+    struct KonquestMissionState* state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);
 
     mission_state = state;
     if (state != 0) {
@@ -2817,7 +2774,7 @@ void trial_start_countdown(int countdown, float x, float y) {
 
 void trial_setup_onscreen_display_items(
     int item_c, int enabled, const char* format) {
-    struct KonquestMissionState* state = get_mission_state();
+    struct KonquestMissionState* state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);
 
     mission_state = state;
     if (state != 0) {
@@ -2828,7 +2785,7 @@ void trial_setup_onscreen_display_items(
 }
 
 void trial_set_tick_function(unsigned int script_enabled) {
-    struct KonquestMissionState* state = get_mission_state();
+    struct KonquestMissionState* state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);
 
     mission_state = state;
     if (state != 0) {
@@ -2837,7 +2794,7 @@ void trial_set_tick_function(unsigned int script_enabled) {
 }
 
 int trial_get_round_length(void) {
-    struct KonquestMissionState* state = get_mission_state();
+    struct KonquestMissionState* state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);
 
     mission_state = state;
     if (state == 0) {
@@ -2851,7 +2808,7 @@ int trial_get_drone_difficulty(void) {
     struct KonquestMissionState* state;
     int completed;
 
-    state = get_mission_state();
+    state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);
 
     mission_state = state;
     if (state == 0) {
@@ -2990,22 +2947,22 @@ void text_window_fade_in(unsigned char ticks) {
     }
 }
 static void text_window_fade_out(unsigned char ticks) {
-    struct KonquestTrialWindowPdata* pdata =
-        (struct KonquestTrialWindowPdata*)apdata;
     int alpha = 0xFF;
     unsigned char alpha_step = 0xFF / ticks;
+    struct KonquestTrialWindowPdata* pdata =
+        (struct KonquestTrialWindowPdata*)apdata;
     ScreenObj* object;
     int index;
 
     if (pdata != 0) {
-        while (ticks != 0) {
+        while (ticks) {
             pfx_2d_obj_set_alpha_by_id(0x9002, alpha);
             if (pdata->prompt_flags & 0x10) {
                 pfx_2d_obj_set_alpha_by_id(0x9004, alpha);
             }
-            _mkproc_sleep_ticks = 1.0f;
             alpha = (alpha - alpha_step) & 0xFF;
             ticks--;
+            _mkproc_sleep_ticks = 1.0f;
             aproc->vtbl->sleep();
         }
         if (pdata->prompt_flags & 0x10) {
@@ -3148,9 +3105,7 @@ void set_prompt_items(struct KonquestTrialWindowPdata* unused) {
 void create_string_objects(void) {
     int alignment;
     StringObj* string;
-    unsigned int color;
-    unsigned char* color_bytes;
-    unsigned int packed_color;
+    PfxColor color;
     struct KonquestTrialWindowPdata* pdata;
 
     pdata = (struct KonquestTrialWindowPdata*)apdata;
@@ -3167,14 +3122,11 @@ void create_string_objects(void) {
             pdata->left, pdata->bottom, pdata->width,
             0, alignment, 2);
         string->priority = pdata->priority - 2;
-        packed_color = pdata->color;
-        color_bytes = (unsigned char*)&color;
-        color_bytes[0] = packed_color >> 24;
-        color_bytes[1] = packed_color >> 16;
-        color_bytes[2] = packed_color >> 8;
-        color_bytes[3] = packed_color;
-        pfxfont_set_string_color(
-            &string->pfx, &color);
+        color.r = (unsigned char)((pdata->color & 0xFF000000) >> 24);
+        color.g = (unsigned char)((pdata->color & 0x00FF0000) >> 16);
+        color.b = (unsigned char)((pdata->color & 0x0000FF00) >> 8);
+        color.a = (unsigned char)pdata->color;
+        pfxfont_set_string_color(&string->pfx, (unsigned int*)&color);
         pdata->top = string->text_h;
         mk_insert((MkHdr*)string, &aproc->pdata_list_b);
         insert_2d_obj((ScreenObj*)string);
@@ -3263,7 +3215,7 @@ static void trial_announce_success(void) {
 }
 
 static void trial_do_success(void) {
-    struct KonquestMissionState* state = get_mission_state();
+    struct KonquestMissionState* state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);
 
     mission_state = state;
     if (state != 0) {
@@ -3302,7 +3254,7 @@ static int trial_do_failure(void) {
 }
 
 void trial_register_script_function(unsigned int function) {
-    struct KonquestMissionState* state = get_mission_state();
+    struct KonquestMissionState* state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);
 
     mission_state = state;
     if (state == 0 || mode_of_play != 8 ||
@@ -3320,7 +3272,7 @@ void trial_register_script_function(unsigned int function) {
 }
 
 void trial_register_special_move(unsigned int move) {
-    struct KonquestMissionState* state = get_mission_state();
+    struct KonquestMissionState* state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);
 
     mission_state = state;
     if (state == 0 || mode_of_play != 8 ||
@@ -3352,7 +3304,7 @@ void drone_lip_synch(int sound_id, LipSyncKeyframe* keyframes) {
     lip->keyframes = keyframes;
 
     if (aproc->pid == 0x9007) {
-        mission_state = get_mission_state();
+        mission_state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);
         if (mission_state == 0) {
             return;
         }
@@ -3440,7 +3392,7 @@ void trial_setup_nis_scene(int setup) {
     }
 
     if (setup != 0) {
-        struct KonquestMissionState* state = get_mission_state();
+        struct KonquestMissionState* state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);
         MkObj* raw;
         MkObj* monk;
 
@@ -3483,7 +3435,7 @@ void play_background_music(int sound) {
 
 void trial_start_tunes(void) {
     int music = 0;
-    struct KonquestMissionState* state = get_mission_state();
+    struct KonquestMissionState* state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);
     unsigned int function;
 
     mission_state = state;
@@ -3541,7 +3493,7 @@ void trial_start_tunes(void) {
 }
 
 void trial_end_tunes(void) {
-    struct KonquestMissionState* state = get_mission_state();
+    struct KonquestMissionState* state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);
     int music;
 
     mission_state = state;
@@ -3584,7 +3536,7 @@ void cleanup_mission_state(void) {
 }
 
 void trial_set_round_health_restoration(float restoration) {
-    struct KonquestMissionState* state = get_mission_state();
+    struct KonquestMissionState* state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);
 
     mission_state = state;
     if (state == 0) {
@@ -3726,7 +3678,7 @@ void show_text(
 }
 
 void drone_set_damage_multiplier(int player, float multiplier) {
-    struct KonquestMissionState* state = get_mission_state();
+    struct KonquestMissionState* state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);
 
     mission_state = state;
     if (state == 0) {
@@ -3743,7 +3695,7 @@ void drone_set_damage_multiplier(int player, float multiplier) {
 float trial_damage_callback(
     int player, int damage_type, float damage) {
     int player_side = player == 0;
-    struct KonquestMissionState* state = get_mission_state();
+    struct KonquestMissionState* state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);
 
     mission_state = state;
     if (state == 0) {
@@ -3780,7 +3732,7 @@ float trial_damage_callback(
 }
 
 void trial_set_special_restrictions(unsigned int restrictions) {
-    struct KonquestMissionState* state = get_mission_state();
+    struct KonquestMissionState* state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);
 
     mission_state = state;
     if (state != 0) {
@@ -3789,7 +3741,7 @@ void trial_set_special_restrictions(unsigned int restrictions) {
 }
 
 int trial_block_callback(int player) {
-    struct KonquestMissionState* state = get_mission_state();
+    struct KonquestMissionState* state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);
 
     mission_state = state;
     if (state == 0) {
@@ -3804,7 +3756,7 @@ int trial_block_callback(int player) {
 }
 
 int trial_change_style_callback(int player) {
-    struct KonquestMissionState* state = get_mission_state();
+    struct KonquestMissionState* state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);
 
     mission_state = state;
     if (state == 0) {
@@ -3820,7 +3772,7 @@ int trial_change_style_callback(int player) {
 
 int trial_invisible_callback(PlyrPdata* player) {
     int player_number = player->plyr_num;
-    struct KonquestMissionState* state = get_mission_state();
+    struct KonquestMissionState* state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);
 
     mission_state = state;
     if (state == 0) {
@@ -3857,7 +3809,7 @@ void drone_start_bleeding(int player, float rate) {
     Vec velocity = {0.0f, 0.0f, 0.0f};
     Vec direction = {1.0f, 0.0f, 0.0f};
 
-    state = get_mission_state();
+    state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);
     mission_state = state;
     if (state == 0) {
         return;
@@ -3865,13 +3817,13 @@ void drone_start_bleeding(int player, float rate) {
 
     if ((player == 0 && state->fight->field_04 == 0) ||
         (player == 1 && state->fight->field_04 == 1)) {
-        direction.x = 1.0f;
         mirror = g_game_info.plyr0.slot.mirror_a;
         fighter = g_game_info.plyr0.slot.pdata;
+        direction.x = 1.0f;
     } else {
-        direction.x = -1.0f;
         mirror = g_game_info.plyr1.slot.mirror_a;
         fighter = g_game_info.plyr1.slot.pdata;
+        direction.x = -1.0f;
     }
 
     start_gusher(
@@ -3882,12 +3834,11 @@ void drone_start_bleeding(int player, float rate) {
             sizeof(struct KonquestBloodRushPdata), (MkHdr**)&pdata) != 0) {
         pdata->player = fighter->plyr_num;
         pdata->rate = -1.0f * rate;
-        return;
     }
 }
 
 void drone_set_handicap(int player, float handicap) {
-    struct KonquestMissionState* state = get_mission_state();
+    struct KonquestMissionState* state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);
 
     mission_state = state;
     if (state == 0) {
@@ -3908,7 +3859,7 @@ void drone_set_handicap(int player, float handicap) {
 }
 
 int trial_never_passed_this_mission(void) {
-    struct KonquestMissionState* state = get_mission_state();
+    struct KonquestMissionState* state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);
 
     mission_state = state;
     if (state == 0) {

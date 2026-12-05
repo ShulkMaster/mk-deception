@@ -1,6 +1,8 @@
 #ifndef RW_RWSTREAM_H
 #define RW_RWSTREAM_H
 
+#include "gameware/babinary.h"
+#include "gameware/bastream.h"
 #include "rw/rwobject.h"
 #include "rw/rwplcore.h"
 
@@ -16,9 +18,6 @@ unsigned int RwStreamRead(RwStream* stream, void* buffer,
                           unsigned int length);
 RwStream* RwStreamWrite(RwStream* stream, const void* buffer,
                         unsigned int length);
-RwStream* RwStreamSkip(RwStream* stream, unsigned int offset);
-int RwStreamFindChunk(RwStream* stream, unsigned int type,
-                         unsigned int* length, unsigned int* version);
 void RwMemNative32(void* memory, unsigned int size);
 void RwMemLittleEndian32(void* memory, unsigned int size);
 void RwMemLittleEndian16(void* memory, unsigned int size);

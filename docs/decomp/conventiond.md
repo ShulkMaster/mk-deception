@@ -10,7 +10,7 @@ code; it does not override retail ASM, call sites, symbols, or object layout.
    library wrapper.
 2. Use the family patterns below to form a source hypothesis.
 3. Confirm it from calls, loads/stores, branches, and relocations.
-4. Only then use the ranked mechanical playbooks for a localized mismatch.
+4. Only then diagnose a localized mismatch with the tiered matching rules.
 
 Do not copy a convention merely because it looks idiomatic. This codebase often
 keeps source order, repeated tests, direct global access, and narrow types because
@@ -209,7 +209,7 @@ problem.
 Midway's own game and library code rarely uses `const`. A `const` qualifier in
 a reconstructed Midway signature, local or table is a guess until a match
 supports it; removing it changes alias analysis and is a common fix for near
-misses (playbook M12).
+misses (matching rule M12).
 
 ### Graphics setup is ordered state publication
 

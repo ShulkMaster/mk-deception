@@ -43,20 +43,13 @@ typedef struct CameraItem {
     unsigned int instance;
 } CameraItem;
 
-#ifdef VERSION_GQNE5D
-typedef unsigned char CameraPdataFlagUnit;
-#endif
-#ifdef VERSION_SLUS_208_81
-typedef unsigned int CameraPdataFlagUnit;
-#endif
-
 typedef struct CameraPdataFlags {
-    CameraPdataFlagUnit pos_done : 1;
-    CameraPdataFlagUnit konquest_mode : 1;
-    CameraPdataFlagUnit animation_mirror : 1;
-    CameraPdataFlagUnit pad4_3 : 2;
-    CameraPdataFlagUnit parent_relative : 1;
-    CameraPdataFlagUnit pad1_0 : 2;
+    unsigned int pos_done : 1;
+    unsigned int konquest_mode : 1;
+    unsigned int animation_mirror : 1;
+    unsigned int pad4_3 : 2;
+    unsigned int parent_relative : 1;
+    unsigned int pad1_0 : 2;
 } CameraPdataFlags;
 
 typedef struct CameraPdata {
@@ -78,12 +71,9 @@ typedef struct CameraPdata {
     AniData* anim_path;
     struct CameraAnimEvent* aux_data;
     union {
-        CameraPdataFlagUnit flags;
+        unsigned int flags;
         CameraPdataFlags flags_bits;
     };
-#ifdef VERSION_GQNE5D
-    char pad_6d[3];
-#endif
     float pause_ticks;
     void* intro_path;
     char pad_78[8];

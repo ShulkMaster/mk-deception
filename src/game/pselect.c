@@ -33,6 +33,18 @@
 #include "runtime/sound.h"
 #include "game/minigames.h"
 
+#ifdef VERSION_GQNE5D
+#define PSELECT_HEAD_COUNT 0x1B
+#define PSELECT_HEAD_COLORS(out) ((out).colors)
+#define PSELECT_HEAD_SET_ALPHA(out, i, tex) ((out).alphas[i] = (tex))
+#endif
+
+#ifdef VERSION_SLUS_208_81
+#define PSELECT_HEAD_COUNT 0x18
+#define PSELECT_HEAD_COLORS(out) (out)
+#define PSELECT_HEAD_SET_ALPHA(out, i, tex)
+#endif
+
 
 struct PselectCharEntry {
     int char_id;
@@ -1491,8 +1503,7 @@ void get_bg_pselect_team_textures(PselectTexOut out, int team) {
     pselect_update_team_preview(team);
 }
 
-#ifdef VERSION_GQNE5D
-void get_pselect_head_textures(PselectTexOut out) {
+void get_pselect_head_textures(PselectHeadTexOut out) {
     int n;
     int i;
     struct PselectCharEntry* tbl;
@@ -1501,54 +1512,23 @@ void get_pselect_head_textures(PselectTexOut out) {
         n = 0xC;
         tbl = pselect_pz_char_tbl;
     } else {
-        n = 0x1B;
+        n = PSELECT_HEAD_COUNT;
         tbl = pselect_char_tbl;
     }
 
     for (i = 0; i < n; i++) {
         if (is_char_locked(get_char_from_tbl(i), 0)) {
-            out.colors[i] = load_named_tga_from_slot(PSELECT_SEC_SLOT, tbl[i].head_lock);
-            out.alphas[i] =
-                load_named_alpha_texture_from_slot(PSELECT_SEC_SLOT, tbl[i].head_lock);
-        } else {
-            if (tbl[i].head_name != 0) {
-                out.colors[i] = load_named_tga_from_slot(
-                    PSELECT_SEC_SLOT, tbl[i].head_name);
-                out.alphas[i] = load_named_alpha_texture_from_slot(
-                    PSELECT_SEC_SLOT, tbl[i].head_name);
-            } else {
-                out.colors[i] = 0;
-                out.alphas[i] = 0;
-            }
-        }
-    }
-}
-#endif
-#ifdef VERSION_SLUS_208_81
-void get_pselect_head_textures(RwTexture** out) {
-    int n;
-    int i;
-    struct PselectCharEntry* tbl;
-
-    if (pselect_mode == 2) {
-        n = 0xC;
-        tbl = pselect_pz_char_tbl;
-    } else {
-        n = 0x18;
-        tbl = pselect_char_tbl;
-    }
-
-    for (i = 0; i < n; i++) {
-        if (is_char_locked(get_char_from_tbl(i), 0)) {
-            out[i] = load_named_tga_from_slot(PSELECT_SEC_SLOT, tbl[i].head_lock);
+            PSELECT_HEAD_COLORS(out)[i] = load_named_tga_from_slot(PSELECT_SEC_SLOT, tbl[i].head_lock);
+            PSELECT_HEAD_SET_ALPHA(out, i, load_named_alpha_texture_from_slot(PSELECT_SEC_SLOT, tbl[i].head_lock));
         } else if (tbl[i].head_name != 0) {
-            out[i] = load_named_tga_from_slot(PSELECT_SEC_SLOT, tbl[i].head_name);
+            PSELECT_HEAD_COLORS(out)[i] = load_named_tga_from_slot(PSELECT_SEC_SLOT, tbl[i].head_name);
+            PSELECT_HEAD_SET_ALPHA(out, i, load_named_alpha_texture_from_slot(PSELECT_SEC_SLOT, tbl[i].head_name));
         } else {
-            out[i] = 0;
+            PSELECT_HEAD_COLORS(out)[i] = 0;
+            PSELECT_HEAD_SET_ALPHA(out, i, 0);
         }
     }
 }
-#endif
 
 char* pselect_get_style_name(int player, int style_idx) {
     int pos;

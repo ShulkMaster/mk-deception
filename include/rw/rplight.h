@@ -45,8 +45,8 @@ RpLight* RpLightSetRadius(RpLight* light, float radius);
 float RpLightGetConeAngle(const RpLight* light);
 RpLight* RpLightSetConeAngle(RpLight* light, float angle);
 int RpLightRegisterPlugin(int size, unsigned int pluginID,
-                              RwPluginObjectConstructor constructCB,
-                              RwPluginObjectDestructor destructCB,
+                              RWCBPluginDefaultConstructor constructCB,
+                              RWCBPluginDefaultDestructor destructCB,
                               RwPluginObjectCopy copyCB);
 void* _rpLightOpen(void* instance, int offset, int size);
 void* _rpLightClose(void* instance, int offset, int size);

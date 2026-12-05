@@ -260,6 +260,7 @@ int mwMemSystemCreateSystemHeap(void *buffer, u32 size,
                                 MwMemSystemParams *params);
 _mwMemHeap *mwMemExtSystemHeapCreate(_mwMemHeap *parent, void *buffer, u32 size,
                                      const char *name);
+int mwMemExtSystemHeapDestroy(_mwMemHeap *heap, void **outBuffer);
 int mwMemSystemIsCreated(void);
 
 #ifdef __cplusplus

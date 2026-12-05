@@ -1,6 +1,7 @@
 #ifndef RW_RWSTREAM_INTERNAL_H
 #define RW_RWSTREAM_INTERNAL_H
 
+#include "gameware/babinary.h"
 #include "rw/rwcore_types.h"
 #include "rw/rwplcore.h"
 
@@ -26,10 +27,4 @@ RpMaterialList* _rpMaterialListInitialize(RpMaterialList* materialList);
 int _rwStringStreamGetSize(const char* string);
 const char* _rwStringStreamWrite(const char* string, RwStream* stream);
 char* _rwStringStreamFindAndRead(char* string, RwStream* stream);
-RwStream* _rwStreamWriteVersionedChunkHeader(
-    RwStream* stream, int type, int size, unsigned int version,
-    unsigned int buildNum);
-int _rwStreamReadChunkHeader(RwStream* stream, unsigned int* type,
-                                unsigned int* length, unsigned int* version,
-                                unsigned int* buildNum);
 #endif

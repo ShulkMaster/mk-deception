@@ -2,6 +2,7 @@
 #define RW_RXPIPELINE_H
 
 #include "rw/rwengine.h"
+#include "gameware/bamemory.h"
 #include "gameware/bapipe.h"
 
 typedef int RwTextureAddressMode;
@@ -23,7 +24,6 @@ typedef struct RxClusterDefinition RxClusterDefinition;
 typedef struct RxClusterRef RxClusterRef;
 typedef struct RxOutputSpec RxOutputSpec;
 typedef struct rxReq rxReq;
-typedef struct RwFreeList RwFreeList;
 typedef struct RxPipelineCluster RxPipelineCluster;
 typedef struct RxPipelineRequiresCluster RxPipelineRequiresCluster;
 typedef RxPipeline RxLockedPipe;
@@ -209,7 +209,7 @@ struct RxPacket {
 RETAIL_LAYOUT_CHECK(RxPacketSizeCheck, sizeof(RxPacket) == 0x30);
 
 typedef struct RxPipelinePlatformGlobals {
-    RwFreeList* pipesFreeList;
+    RWbamemoryUnk00* pipesFreeList;
     RxRenderStateVector defaultRenderState;
     RwLinkList allPipelines;
     unsigned int maxNodesPerPipe;
