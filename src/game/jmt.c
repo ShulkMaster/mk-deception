@@ -106,7 +106,6 @@ extern MkPtr* gusher_list;
 void drone_ai_set_avoidance_area(Vec* position, float duration);
 void fx_resume_emit(unsigned int effect);
 int pfx_plyr_bankowner(PlyrInfo* player);
-void obj_for_all_atomics_set_material_alpha(MkObj* object, unsigned int alpha);
 
 
 int player_area_collision_check(

@@ -43,9 +43,9 @@ typedef struct KonquestNpcSaveEntry {
     union {
         int flags;
         struct {
-            KonquestFlagUnit pad_flags0 : 3;
-            KonquestFlagUnit cleared_flag : 1;
-            KonquestFlagUnit pad_flags1 : 4;
+            unsigned int pad_flags0 : 3;
+            unsigned int cleared_flag : 1;
+            unsigned int pad_flags1 : 4;
             unsigned char flags_rest[3];
         } flag_bits;
     };
@@ -561,37 +561,29 @@ int full_konquest_save_to_memcard(int region, int profile_valid, int arg) {
     }
 #ifdef VERSION_GQNE5D
     f_writing_konquest_profile = 1;
-    result = save_profile(0, arg);
-    if (result == 0) {
-        return 0;
-    }
-    result = save_konq_memory_to_krd_buffer(region);
-    result = result == 0 ? 0 : save_krd_buffer_to_memcard(0, arg);
-    if (result == 0) {
-        return 0;
-    }
-    f_writing_konquest_profile = 0;
 #endif
-#ifdef VERSION_SLUS_208_81
     if (save_profile(0, arg) == 0) {
         return 0;
     }
     result = save_konq_memory_to_krd_buffer(region);
+#ifdef VERSION_GQNE5D
+    result = result == 0 ? 0 : save_krd_buffer_to_memcard(0, arg);
+#endif
+#ifdef VERSION_SLUS_208_81
     if (result != 0) {
         result = save_krd_buffer_to_memcard(0, arg);
     }
+#endif
     if (result == 0) {
         return 0;
     }
+#ifdef VERSION_GQNE5D
+    f_writing_konquest_profile = 0;
 #endif
     return 1;
 }
 
 void profile_region_change(void) {
-#ifdef VERSION_GQNE5D
-    full_konquest_save_to_memcard(p1_profile_konquest->previous_region, 0, 8);
-#endif
-#ifdef VERSION_SLUS_208_81
-    full_konquest_save_to_memcard(p1_profile_konquest->previous_region, 0, 2);
-#endif
+    full_konquest_save_to_memcard(p1_profile_konquest->previous_region, 0,
+                                  KONQUEST_SAVE_MODE_REGION_CHANGE);
 }

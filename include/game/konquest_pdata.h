@@ -44,22 +44,15 @@ typedef struct KonquestTileRecord {
 RETAIL_LAYOUT_CHECK(KonquestTileRecordSizeCheck,
     sizeof(KonquestTileRecord) == 0x150);
 
-#ifdef VERSION_GQNE5D
-typedef unsigned char KonquestFlagUnit;
-#endif
-#ifdef VERSION_SLUS_208_81
-typedef unsigned int KonquestFlagUnit;
-#endif
-
 struct KonquestPdataFlags {
-    KonquestFlagUnit region_loaded : 1;
-    KonquestFlagUnit triggers_active : 1;
-    KonquestFlagUnit bit5 : 1;
-    KonquestFlagUnit bit4 : 1;
-    KonquestFlagUnit bit3 : 1;
-    KonquestFlagUnit bit2 : 1;
-    KonquestFlagUnit bit1 : 1;
-    KonquestFlagUnit bit0 : 1;
+    unsigned int region_loaded : 1;
+    unsigned int triggers_active : 1;
+    unsigned int bit5 : 1;
+    unsigned int bit4 : 1;
+    unsigned int bit3 : 1;
+    unsigned int bit2 : 1;
+    unsigned int bit1 : 1;
+    unsigned int bit0 : 1;
 };
 
 struct KonquestObjectiveState {
@@ -82,9 +75,6 @@ struct KonquestPdata {
     MkHdr hdr;
     MkProc* region_load_proc;
     struct KonquestPdataFlags flag_bits;
-#ifdef VERSION_GQNE5D
-    char pad0d[3];
-#endif
     int game_modes[4];
     int game_mode_index;
     struct ScriptSlot* script_owner;

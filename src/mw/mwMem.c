@@ -13,9 +13,15 @@
 
 #ifdef VERSION_GQNE5D
 #define MW_MEM_LINE(gc, ps2) (gc)
+#define MW_MEM_SYS_ALLOC(size) OSAllocFromHeap(GameCubeSystemHeap, size)
+#define MW_MEM_SYS_FREE(ptr) OSFreeToHeap(GameCubeSystemHeap, ptr)
+#define MW_MEM_PANIC(file, line, msg) OSPanic(file, line, msg)
 #endif
 #ifdef VERSION_SLUS_208_81
 #define MW_MEM_LINE(gc, ps2) (ps2)
+#define MW_MEM_SYS_ALLOC(size) malloc(size)
+#define MW_MEM_SYS_FREE(ptr) free(ptr)
+#define MW_MEM_PANIC(file, line, msg) exit(-1)
 #endif
 
 static const char* mwMemVersion = "1.5 rev 1";
@@ -201,7 +207,7 @@ static inline u32 privGetUserSizeFromBlock(_mwMemHeap* heap, void* block) {
 static inline u32 privGetNewValidHeapIndex(void) {
     int index;
 
-    for (index = 0; index < 0x100; index++) {
+    for (index = 0; index < (int)sizeof(heapIndexArray); index++) {
         if (heapIndexArray[index] == 0) {
             heapIndexArray[index] = 1;
             break;
@@ -288,21 +294,11 @@ static int privSystemCreateAutomated(u32 size, _mwMemHeap** outHeap, const char*
     int available;
 
     privConsoleMemSystemInit();
-#ifdef VERSION_GQNE5D
-    probe = OSAllocFromHeap(GameCubeSystemHeap, size);
-#endif
-#ifdef VERSION_SLUS_208_81
-    probe = malloc(size);
-#endif
+    probe = MW_MEM_SYS_ALLOC(size);
     if (probe == 0) {
         available = 0;
     } else {
-#ifdef VERSION_GQNE5D
-        OSFreeToHeap(GameCubeSystemHeap, probe);
-#endif
-#ifdef VERSION_SLUS_208_81
-        free(probe);
-#endif
+        MW_MEM_SYS_FREE(probe);
         available = 1;
     }
     if (!available) {
@@ -813,16 +809,9 @@ void* mwMemHeapStrategyCallback(u32 size, _mwMemHeap* heap, u32 flags,
         break;
     case MW_MEM_STRATEGY_FORCE_32BIT:
     default:
-#ifdef VERSION_GQNE5D
-        if (mwMemUserConfigAssert("MEM_ALWAYS_FAIL", "mwMem.c", 0x1060) != 0) {
-            OSPanic("mwMem.c", 0x1060, "Assertion failure: MEM_ALWAYS_FAIL");
+        if (mwMemUserConfigAssert("MEM_ALWAYS_FAIL", "mwMem.c", MW_MEM_LINE(0x1060, 0x1050)) != 0) {
+            MW_MEM_PANIC("mwMem.c", MW_MEM_LINE(0x1060, 0x1050), "Assertion failure: MEM_ALWAYS_FAIL");
         }
-#endif
-#ifdef VERSION_SLUS_208_81
-        if (mwMemUserConfigAssert("MEM_ALWAYS_FAIL", "mwMem.c", 0x1050) != 0) {
-            exit(-1);
-        }
-#endif
         result = 0;
         break;
     }
@@ -1063,12 +1052,7 @@ static void privRemoveHeapFromHeapList(_mwMemHeap* heap) {
     next = heap->listNext;
     if (next == 0 && heap->listPrev == 0) {
         HeapList = 0;
-#ifdef VERSION_GQNE5D
-        OSFreeToHeap(GameCubeSystemHeap, heap);
-#endif
-#ifdef VERSION_SLUS_208_81
-        free(heap);
-#endif
+        MW_MEM_SYS_FREE(heap);
         return;
     }
     if (next == 0 && heap->listPrev != 0) {

@@ -285,15 +285,6 @@ static inline MkHdr* krypt_object_header(MkObj* object) {
     return 0;
 }
 
-static inline StringObj* kontent_bio_text_live(void) {
-    StringObj* raw;
-    StringObj* live;
-
-    raw = kontent_pdata->bio_text;
-    live = MK_LIVE(raw, kontent_pdata->bio_text_instance);
-    return live;
-}
-
 static inline char* gallery_coffin_blurb(int coffin) {
     CoffinEntry* entries;
 
@@ -619,7 +610,7 @@ static inline void show_coffin_award(int selected) {
         coffin_data, selected, 0x190, krypt_data_loaded, 0x20000, 0x4A);
 }
 
-static inline void award_koins(void) {
+static void award_koins(void) {
     CoffinEntry* entry;
     unsigned int koin_type;
     int amount;
@@ -3247,7 +3238,7 @@ void get_gallery_page_number_string(char* out) {
 void kill_kontent_bio_text(void) {
     StringObj* text;
 
-    text = kontent_bio_text_live();
+    text = MK_LIVE(kontent_pdata->bio_text, kontent_pdata->bio_text_instance);
     if (text != 0) {
         if (text->instance != 0) {
             text->typed_vtbl->destroy(text);
@@ -3260,7 +3251,7 @@ void kill_kontent_bio_text(void) {
 void unhide_kontent_bio_text(void) {
     StringObj* text;
 
-    text = kontent_bio_text_live();
+    text = MK_LIVE(kontent_pdata->bio_text, kontent_pdata->bio_text_instance);
     if (text != 0) {
         unhide_string_obj(text);
     }
@@ -3269,7 +3260,7 @@ void unhide_kontent_bio_text(void) {
 void hide_kontent_bio_text(void) {
     StringObj* text;
 
-    text = kontent_bio_text_live();
+    text = MK_LIVE(kontent_pdata->bio_text, kontent_pdata->bio_text_instance);
     if (text != 0) {
         hide_string_obj(text);
     }

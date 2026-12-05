@@ -48,11 +48,15 @@
 #ifdef VERSION_GQNE5D
 #define KONQUEST_NPC_PROC_PRIORITY 0x1F
 #define RSND_KONQUEST_ATTACK 0x7A
+#define NPC_PATH_SPEED_SCALE(speed) (speed)
+#define NPC_WAYPOINT_SPEED(scale, path) ((scale) * (path)->speed * game_speed)
 #endif
 
 #ifdef VERSION_SLUS_208_81
 #define KONQUEST_NPC_PROC_PRIORITY 0x1E
 #define RSND_KONQUEST_ATTACK 0x75
+#define NPC_PATH_SPEED_SCALE(speed) ((speed) * game_speed)
+#define NPC_WAYPOINT_SPEED(scale, path) ((scale) * (path)->speed)
 #endif
 
 struct KonquestDialogAnimation {
@@ -181,24 +185,16 @@ struct TurnAndFacePdata {
     } target;
 };
 
-#ifdef VERSION_GQNE5D
-typedef signed char KonquestShadowFlagUnit;
-#endif
-#ifdef VERSION_SLUS_208_81
-typedef int KonquestShadowFlagUnit;
-#endif
-
 struct KonquestNpcShadows {
     char pad00[0x10];
     Vec light_direction;
     char pad1C[4];
     MKMATRIX projection;
     MkObj* objects[15];
-    KonquestShadowFlagUnit initialized : 1;
-    KonquestShadowFlagUnit update_disabled : 1;
-    KonquestShadowFlagUnit render_disabled : 1;
-    KonquestShadowFlagUnit pad_flags : 5;
-    char pad9D[3];
+    int initialized : 1;
+    int update_disabled : 1;
+    int render_disabled : 1;
+    int pad_flags : 5;
     int alpha;
     float scales[15];
     RpMaterial* materials[15];
@@ -280,7 +276,6 @@ int mslSoundIsValid(unsigned int sound_handle);
 static float p_wait_for_dialog(void);
 float p_npc_proc(void);
 void fx_resume_emit(unsigned int effect);
-void obj_for_all_atomics_set_material_alpha(MkObj* object, unsigned int alpha);
 
 void npc_ani_to_frame_x(float frame);
 void npc_ani_to_blend_frame(float blend_frames);
@@ -1700,12 +1695,7 @@ static void npc_set_path(
     npc->path->table_index = table_index;
     npc->path->waypoint_count = row_count;
     npc->path->step_direction = 1;
-#ifdef VERSION_GQNE5D
-    npc->path->speed = 1.0f;
-#endif
-#ifdef VERSION_SLUS_208_81
-    npc->path->speed = game_speed;
-#endif
+    npc->path->speed = NPC_PATH_SPEED_SCALE(1.0f);
 
     if (waypoint >= row_count) {
         if (waypoint == 0x10000000 || waypoint == 0x40000000) {
@@ -3399,12 +3389,7 @@ KonquestNpc* find_npc_by_data(KonquestNpcData* data) {
 
 void npc_change_path_speed(float speed) {
     if (g_active_npc->path != 0) {
-#ifdef VERSION_GQNE5D
-        g_active_npc->path->speed = (int)speed;
-#endif
-#ifdef VERSION_SLUS_208_81
-        g_active_npc->path->speed = (int)(speed * game_speed);
-#endif
+        g_active_npc->path->speed = (int)NPC_PATH_SPEED_SCALE(speed);
     }
 }
 void make_collision_volume_for_npc(KonquestNpc* npc) {
@@ -4524,19 +4509,9 @@ static int npc_reached_next_waypoint(void) {
         target.y = 0.0f;
         distance = dist_xz_to_xz(&g_active_npc->data->position, &target);
         if (g_active_npc->path->travel_mode == 0) {
-#ifdef VERSION_GQNE5D
-            speed = 0.03f * g_active_npc->path->speed * game_speed;
-#endif
-#ifdef VERSION_SLUS_208_81
-            speed = 0.03f * g_active_npc->path->speed;
-#endif
+            speed = NPC_WAYPOINT_SPEED(0.03f, g_active_npc->path);
         } else {
-#ifdef VERSION_GQNE5D
-            speed = 0.0525f * g_active_npc->path->speed * game_speed;
-#endif
-#ifdef VERSION_SLUS_208_81
-            speed = 0.0525f * g_active_npc->path->speed;
-#endif
+            speed = NPC_WAYPOINT_SPEED(0.0525f, g_active_npc->path);
         }
         if (distance > 0.2f + speed) {
             return 0;
@@ -5516,19 +5491,9 @@ static int npc_update_pos_on_path(
     target.y = 0.0f;
 
     if (npc->path->travel_mode == 0) {
-#ifdef VERSION_GQNE5D
-        speed = 0.03f * npc->path->speed * game_speed;
-#endif
-#ifdef VERSION_SLUS_208_81
-        speed = 0.03f * npc->path->speed;
-#endif
+        speed = NPC_WAYPOINT_SPEED(0.03f, npc->path);
     } else {
-#ifdef VERSION_GQNE5D
-        speed = 0.0525f * npc->path->speed * game_speed;
-#endif
-#ifdef VERSION_SLUS_208_81
-        speed = 0.0525f * npc->path->speed;
-#endif
+        speed = NPC_WAYPOINT_SPEED(0.0525f, npc->path);
     }
 
     if (dist_xz_to_xz(&npc->data->position, &target) > 0.1f + speed) {
@@ -5872,11 +5837,7 @@ KonquestNpc* konquest_make_monk_an_npc(void) {
             animation->editor_object = 0;
             animation->dialog_anim = 0;
             monk_animation = konquest_pdata->hero_anim;
-            animation_proc = monk_animation->proc != 0
-                ? (monk_animation->proc->instance ==
-                   konquest_pdata->hero_anim->proc_instance
-                       ? monk_animation->proc : 0)
-                : 0;
+            animation_proc = MK_LIVE(monk_animation->proc, konquest_pdata->hero_anim->proc_instance);
 
             animation->proc = animation_proc;
         }

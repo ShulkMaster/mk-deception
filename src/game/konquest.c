@@ -109,6 +109,7 @@
 #define KONQUEST_MODE_PROC_PRIORITY 0x23
 #define KONQUEST_FIGHT_ARENA_SIZE 0x48000
 #define KONQUEST_REFRESH_IS_60HZ() (refresh_rate() == 60)
+#define KONQUEST_DROPPED_PUI_TIMER_STEP game_speed
 #endif
 
 #ifdef VERSION_SLUS_208_81
@@ -153,6 +154,8 @@
 #define KONQUEST_ARENA_SIZE 0x40000
 #define KONQUEST_MODE_PROC_PRIORITY 0x22
 #define KONQUEST_FIGHT_ARENA_SIZE 0x100000
+#define KONQUEST_DROPPED_PUI_TIMER_STEP 1.0f
+void func_003F61C0(void);
 #endif
 
 struct KonquestCommonProfile {
@@ -679,14 +682,14 @@ struct KonquestInventoryScreenPdata {
 };
 
 struct KonquestPuiFlags {
-    KonquestFlagUnit bit7 : 1;
-    KonquestFlagUnit bit6 : 1;
-    KonquestFlagUnit bit5 : 1;
-    KonquestFlagUnit bit4 : 1;
-    KonquestFlagUnit bit3 : 1;
-    KonquestFlagUnit bit2 : 1;
-    KonquestFlagUnit saved : 1;
-    KonquestFlagUnit bit0 : 1;
+    unsigned int bit7 : 1;
+    unsigned int bit6 : 1;
+    unsigned int bit5 : 1;
+    unsigned int bit4 : 1;
+    unsigned int bit3 : 1;
+    unsigned int bit2 : 1;
+    unsigned int saved : 1;
+    unsigned int bit0 : 1;
 };
 
 typedef struct KonquestPuiPfxSequenceRow KonquestPuiPfxSequenceRow;
@@ -723,7 +726,6 @@ struct KonquestPuiRuntime {
                 unsigned char flags;
                 struct KonquestPuiFlags flag_bits;
             };
-            char flags_pad[3];
         };
     };
     int alpha;
@@ -853,7 +855,6 @@ static void object_transition_to_state(
     KonquestChildObject* object, int state, int play_sound);
 static void object_set_state(KonquestChildObject* record, int state);
 void fx_resume_emit(int effect);
-void obj_for_all_atomics_set_material_alpha(MkObj* object, int alpha);
 static void exit_meditation(void);
 static float p_cross_fade_ambient_sounds(void);
 static float p_head_tracking(void);
@@ -1290,8 +1291,6 @@ static inline int konquest_num_puis(void) {
 
 static void update_dropped_pui(struct KonquestPuiRuntime* pui);
 
-void pui_set_color( KonquestPuiDefinition* item, unsigned char red, unsigned char green, unsigned char blue, unsigned char alpha);
-
 static inline int find_pui_inventory_index(void* pui) {
     unsigned int table_index;
 
@@ -1710,11 +1709,6 @@ static struct KonquestSobjInfo* find_konquest_sobj_info_by_id(int uid) {
     return 0;
 }
 
-static inline MkObj* konquest_live_tile_model_object(struct KonquestPdata* owner) {
-    MkObj* object = owner->tile_model;
-    return MK_HDR_LIVE(object, owner->tile_model_instance);
-}
-
 static inline int find_enumeration_index(int uid) {
     unsigned int row_count;
     unsigned int index;
@@ -1828,8 +1822,6 @@ static void create_konquest_heaps(void) {
 
 float p_konquest_mode(void) {
 #ifdef VERSION_SLUS_208_81
-    void func_003F61C0(void);
-
     func_003F61C0();
 #endif
     set_section_memory_scheme(1);
@@ -4702,7 +4694,7 @@ void set_tile_visibility(int tile_index, int state) {
     float origin;
 
     tile = &konquest_pdata->tile_structs[tile_index];
-    tile_model = konquest_live_tile_model_object(konquest_pdata);
+    tile_model = MK_HDR_LIVE(konquest_pdata->tile_model, konquest_pdata->tile_model_instance);
 
     if (tile_model == 0) {
         return;
@@ -8627,14 +8619,9 @@ static float p_konquest_pause_menu(void) {
     if (target_game_mode == 5) {
         save_succeeded = 1;
         if (konquest_save_on_exit != 0) {
-#ifdef VERSION_GQNE5D
             save_succeeded = full_konquest_save_to_memcard(
-                p1_profile_konquest->active_region, 1, 7);
-#endif
-#ifdef VERSION_SLUS_208_81
-            save_succeeded = full_konquest_save_to_memcard(
-                p1_profile_konquest->active_region, 1, 1);
-#endif
+                p1_profile_konquest->active_region, 1,
+                KONQUEST_SAVE_MODE_EXIT);
         } else {
             unload_player_profiles();
         }
@@ -9138,7 +9125,7 @@ static float p_fade_konquest_hud(void) {
 
     for (;;) {
         alpha += step;
-        object = konquest_pdata->hud_objects[2].obj ? (konquest_pdata->hud_objects[2].obj->instance == konquest_pdata->hud_objects[2].obj_instance ? konquest_pdata->hud_objects[2].obj : 0) : 0;
+        object = MK_LIVE(konquest_pdata->hud_objects[2].obj, konquest_pdata->hud_objects[2].obj_instance);
         if (object != 0) set_screen_obj_alpha(object, alpha);
         object = MK_LIVE(konquest_pdata->hud_objects[0].obj, konquest_pdata->hud_objects[0].obj_instance);
         if (object != 0) set_screen_obj_alpha(object, alpha);
@@ -12252,12 +12239,7 @@ static void update_dropped_pui(struct KonquestPuiRuntime* pui) {
         return;
     }
 
-#ifdef VERSION_GQNE5D
-    pui->drop_timer -= game_speed;
-#endif
-#ifdef VERSION_SLUS_208_81
-    pui->drop_timer -= 1.0f;
-#endif
+    pui->drop_timer -= KONQUEST_DROPPED_PUI_TIMER_STEP;
     if (pui->drop_timer < 0.0f) {
         owner->interaction->closed = 1;
         pui->drop_timer = 0.0f;
@@ -12436,14 +12418,12 @@ void mini_mission_inactive(int mission) {
 
 int is_character_unlocked_in_profile(
     int character, int alternate) {
+    unsigned long long bits;
+    unsigned long long mask;
 #ifdef VERSION_GQNE5D
     unsigned int high;
     unsigned int low;
-#endif
-    unsigned long long bits;
-    unsigned long long mask;
 
-#ifdef VERSION_GQNE5D
     if (alternate != 0) {
         high = p1_profile_common->alternate_character_bits.words[0];
         low = p1_profile_common->alternate_character_bits.words[1];

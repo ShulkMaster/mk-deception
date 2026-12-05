@@ -1097,15 +1097,11 @@ static void ps_anim(void) {
 
 static void pw_anim(void) {
     anim_pdata = (AnimPdata*)apdata;
-    anim_obj = (anim_pdata->obj != 0)
-                   ? ((anim_pdata->obj->hdr.instance == anim_pdata->obj_instance) ? anim_pdata->obj : 0)
-                   : 0;
+    anim_obj = MK_HDR_LIVE(anim_pdata->obj, anim_pdata->obj_instance);
     if (anim_obj == 0) {
         mkproc_die();
     }
-    plyr_pdata = (anim_pdata->owner != 0)
-                     ? ((anim_pdata->owner->instance == anim_pdata->owner_instance) ? anim_pdata->owner : 0)
-                     : 0;
+    plyr_pdata = MK_LIVE(anim_pdata->owner, anim_pdata->owner_instance);
 }
 
 int advance_anim(AnimPdata* anim) {

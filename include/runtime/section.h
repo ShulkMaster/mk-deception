@@ -22,12 +22,10 @@ void add_art_section(int handle, MkFileInfo* info);
 #ifdef VERSION_GQNE5D
 void load_art_section_language(int handle, MkFileInfo* info);
 #endif
-void load_art_section(int handle, MkFileInfo* info);
 #ifdef VERSION_SLUS_208_81
-static inline void load_art_section_language(int handle, MkFileInfo* info) {
-    load_art_section(handle, info);
-}
+#define load_art_section_language(handle, info) load_art_section(handle, info)
 #endif
+void load_art_section(int handle, MkFileInfo* info);
 void load_art_section_async_language(int handle, MkFileInfo* info);
 void add_anim_section_by_name_async_pal(int handle, const char* name,
                                         AniData** palette_table,

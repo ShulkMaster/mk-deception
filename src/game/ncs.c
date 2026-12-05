@@ -384,7 +384,6 @@ struct NcsCameraWallPdata {
 void fx_resume_emit(unsigned int handle);
 void pz_fighter_reaction_xfer_him(int reaction);
 int reaction_xfer_him(int reaction, float rate, int strength);
-void obj_for_all_atomics_set_material_alpha(MkObj* object, int alpha);
 MKMATRIX* force_calc_bone_world_mat(MkObj* object, int bone);
 void init_plyr_severed_limb_list(PlyrInfo* player);
 void spawn_decal_emitter(

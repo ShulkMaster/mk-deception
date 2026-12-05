@@ -198,6 +198,8 @@ void kill_dynamic_pui(KonquestPuiDefinition* item);
 int is_mini_mission_completed(int);
 void restore_collision_volume_on_object(void);
 void pui_set_kill_time(KonquestPuiDefinition*, int, int);
+void pui_set_color(KonquestPuiDefinition* item, unsigned char red, unsigned char green,
+                   unsigned char blue, unsigned char alpha);
 void start_mini_mission(int mission);
 void set_interaction_camera_script(void*);
 void handle_controller_input(void);

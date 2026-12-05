@@ -977,7 +977,6 @@ int get_offset_of_closest_fence_section(const Vec* point,
                                         int start_index, int mirrored);
 void start_fish_attack(MkHdr* player, int direction, int flags);
 void debug_create_axis_indicator(MkHdr* player, int axis);
-void obj_for_all_atomics_set_material_alpha(MkObj* object, int alpha);
 void mab_test(void);
 void player_body_explode(MkHdr* player, const Vec* position, float velocity);
 void yinyang_set_bad_fish_hide_flag(struct YinyangFishPair* fish, int hide, int count);
@@ -1207,7 +1206,7 @@ MslSoundHandle pan_vol_pitch_snd_req( int sound_id, float pan, float volume, flo
 void plyr_start_script_in_plyr_pdata_proc(PlyrPdata* fighter, int proc_id, unsigned int function);
 void plyr_weapon_grab(PlyrPdata* player, MkObj* item);
 void pui_set_color(
-    unsigned int, unsigned char, unsigned char, unsigned char, unsigned char);
+    KonquestPuiDefinition*, unsigned char, unsigned char, unsigned char, unsigned char);
 void pz_fighter_check_to_toggle_obj_and_ani_flips(unsigned int expected_player);
 void pz_fighter_force_reaction_in_ticks(int reaction, int ticks);
 void pz_fighter_register_move(int move, int table, int parameter1, int parameter2, int character);
@@ -10270,7 +10269,7 @@ static void _pui_set_color(void) {
     struct ScriptRawArgs* args;
 
     args = (struct ScriptRawArgs*)current_args;
-    pui_set_color(args->slots[0].i, args->slots[1].i, args->slots[2].i, args->slots[3].i, args->slots[4].i);
+    pui_set_color(args->slots[0].pointer, args->slots[1].i, args->slots[2].i, args->slots[3].i, args->slots[4].i);
 }
 
 static void _pui_delay_spawn(void) {

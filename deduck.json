@@ -39,5 +39,19 @@
         "elf": "orig/SLUS_208.81/SLUS_208.81"
       }
     }
+  ],
+  "dependencies": [
+    {
+      "path": "extern/gameware",
+      "name": "gameware (RenderWare)",
+      "repository": "https://github.com/ShulkMaster/gameware",
+      "site": "https://shulkmaster.github.io/gameware/",
+      "version": "3.6.0.3"
+    },
+    {
+      "path": "extern/sdk",
+      "name": "Dolphin SDK (PrimeDecomp)",
+      "repository": "https://github.com/PrimeDecomp/sdk"
+    }
   ]
 }

@@ -2095,7 +2095,7 @@ static float p_fade_material(void) {
     return advance_material_fade(pdata, obj);
 }
 
-void obj_for_all_atomics_set_material_alpha(MkObj* obj, int alpha) {
+void obj_for_all_atomics_set_material_alpha(MkObj* obj, unsigned int alpha) {
     RpClump* clump;
     int i;
 

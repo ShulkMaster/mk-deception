@@ -30,6 +30,7 @@
 #define NIS_SKIP_STRING 0x10001
 #define NIS_SKIP_TEXT_Y 0x1A1
 #define NIS_KAMIDOGU_DROP_SOUND 0x1789
+#define NIS_WAIT_OVERRIDE_ACTIVE (nis_wait_override != 0)
 #endif
 
 #ifdef VERSION_SLUS_208_81
@@ -37,6 +38,7 @@
 #define NIS_SKIP_STRING 0x10000
 #define NIS_SKIP_TEXT_Y 0x185
 #define NIS_KAMIDOGU_DROP_SOUND 0x17E7
+#define NIS_WAIT_OVERRIDE_ACTIVE 0
 #endif
 
 struct NisPdata {
@@ -78,9 +80,6 @@ static void mkproc_sleep(void) {
     aproc->vtbl->sleep();
 }
 
-#ifdef VERSION_GQNE5D
-#pragma optimize_for_size on
-#endif
 void show_shujinko_unlock_screen(int string_id) {
     int x_pos;
     StringObj* str_obj;
@@ -95,10 +94,6 @@ void show_shujinko_unlock_screen(int string_id) {
     mkproc_sleep();
     _create_mkproc_generic_tinystack(0x9031, NIS_PROC_PRIORITY, p_fade_fullscreen_image, 0, 0);
 }
-
-#ifdef VERSION_GQNE5D
-#pragma optimize_for_size reset
-#endif
 
 static float p_fade_fullscreen_image(void) {
     float sleep_ticks;
@@ -120,10 +115,6 @@ static float p_fade_fullscreen_image(void) {
     delete_screen_obj_oid(0x7F01);
     return -1.0f;
 }
-
-#ifdef VERSION_GQNE5D
-#pragma optimize_for_size on
-#endif
 
 void release_kamidogu(MkObj* owner, void* bonematcher) {
     MkProc* matcher_proc;
@@ -175,10 +166,6 @@ static float p_drop_kamidogu(void) {
     }
     return 1.0f;
 }
-
-#ifdef VERSION_GQNE5D
-#pragma optimize_for_size reset
-#endif
 
 float p_konquest_ending(void) {
     GameInfo* info;
@@ -255,9 +242,6 @@ void nis_show_cancel_message(void) {
     }
 }
 
-#ifdef VERSION_GQNE5D
-#pragma optimize_for_size on
-#endif
 static float p_init_skip_nis(void) {
     const char* text;
     StringObj* str_obj;
@@ -271,10 +255,6 @@ static float p_init_skip_nis(void) {
     aproc->vtbl->jump_sleep(p_check_skip_nis, 0.0f);
     return 0.0f;
 }
-
-#ifdef VERSION_GQNE5D
-#pragma optimize_for_size reset
-#endif
 
 static float p_check_skip_nis(void) {
     MkProc* parent_proc;
@@ -333,11 +313,6 @@ void nis_signal_event(unsigned int event) {
     nis_event_list[event] |= 1 << bit_index;
 }
 
-#ifdef VERSION_GQNE5D
-#pragma optimize_for_size on
-#endif
-
-#ifdef VERSION_GQNE5D
 void nis_wait_for_event(int event, int timeout) {
     unsigned int* event_word;
     int bit_index;
@@ -346,8 +321,7 @@ void nis_wait_for_event(int event, int timeout) {
     sleep_ticks = 1.0f;
     event_word = &nis_event_list[(unsigned int)event >> 5];
     bit_index = event & 0x1F;
-    while (nis_wait_override != 0 ||
-           (*event_word & (1U << bit_index)) == 0) {
+    while (NIS_WAIT_OVERRIDE_ACTIVE || (*event_word & (1U << bit_index)) == 0) {
         if (timeout == 0) {
             break;
         }
@@ -358,40 +332,12 @@ void nis_wait_for_event(int event, int timeout) {
         mkproc_sleep();
     }
 }
-#endif
-
-#ifdef VERSION_SLUS_208_81
-void nis_wait_for_event(int event, int timeout) {
-    unsigned int mask;
-    unsigned int* event_word;
-    float sleep_ticks;
-
-    sleep_ticks = 1.0f;
-    event_word = &nis_event_list[(unsigned int)event >> 5];
-    mask = 1U << (event & 0x1F);
-    if ((*event_word & mask) == 0) {
-        do {
-            if (timeout == 0) {
-                break;
-            }
-            if (timeout > 0) {
-                timeout--;
-            }
-            _mkproc_sleep_ticks = sleep_ticks;
-            mkproc_sleep();
-        } while ((*event_word & mask) == 0);
-    }
-}
-#endif
 
 void nis_init(ScriptSlot* cmdscript, unsigned int scene_func, unsigned int cancel_func) {
     MkProc* proc;
     struct NisPdata* pdata;
 
-    memset(nis_event_list, 0, sizeof(nis_event_list));
-#ifdef VERSION_GQNE5D
-    nis_wait_override = 0;
-#endif
+    nis_clear_event_list();
     push_game_state(0x16);
     proc = _create_mkproc_generic_bigstack(0x900C, NIS_PROC_PRIORITY, p_run_nis_scene, sizeof(struct NisPdata), (MkHdr**)&pdata);
     if (proc == 0) {
@@ -406,10 +352,6 @@ void nis_init(ScriptSlot* cmdscript, unsigned int scene_func, unsigned int cance
 #endif
     set_process_as_scriptable(proc);
 }
-
-#ifdef VERSION_GQNE5D
-#pragma optimize_for_size reset
-#endif
 
 static float p_run_nis_scene(void) {
     struct NisPdata* pdata;

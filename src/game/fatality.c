@@ -402,7 +402,6 @@ static void sindel_load_projectile_obj_for_sonic_waves(
 void update_mkobj_pdata(MkObj* object, MkHdr* pdata);
 void bone_matcher_parent_set_offset(
     BoneMatcherState* matcher, Vec* offset);
-void obj_for_all_atomics_set_material_alpha(MkObj* object, int alpha);
 
 static inline void fatality_spawn_limb_blood(
     PlyrPdata* fighter, PlyrPdata* player, int limb_index,
@@ -2838,7 +2837,7 @@ static float p_sd_sonic_waves(void) {
 
             fade = 1.0f - data->wave_progress[index] / 20.0f;
             obj_for_all_atomics_set_material_alpha(
-                wave, 185.0f * fade + 70.0f);
+                wave, (int)(185.0f * fade + 70.0f));
             MKMatrixSetIdentity(&data->pebble->pebbles[index].matrix);
             y_angle_to_MKMATRIX(&data->pebble->pebbles[index].matrix, owner->ang.y);
             scale_step = data->wave_offsets[index].x;

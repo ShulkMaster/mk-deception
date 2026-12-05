@@ -67,18 +67,11 @@ typedef struct GameSwitchInputFlags {
     unsigned char pad_2_0 : 3;
 } GameSwitchInputFlags;
 
-#ifdef VERSION_GQNE5D
-typedef unsigned char GameFeatureFlagUnit;
-#endif
-#ifdef VERSION_SLUS_208_81
-typedef unsigned int GameFeatureFlagUnit;
-#endif
-
 typedef struct GameFeatureFlagBits {
-    GameFeatureFlagUnit online_game : 1;
-    GameFeatureFlagUnit field_bit6 : 1;
-    GameFeatureFlagUnit powerbars_locked : 1;
-    GameFeatureFlagUnit pad_4_0 : 5;
+    unsigned int online_game : 1;
+    unsigned int field_bit6 : 1;
+    unsigned int powerbars_locked : 1;
+    unsigned int pad_4_0 : 5;
 } GameFeatureFlagBits;
 
 typedef union GameFeatureFlags {

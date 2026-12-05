@@ -145,7 +145,7 @@ parser.add_argument(
 )
 args = parser.parse_args()
 
-if not Path("extern/gameware/rw3.6.0.3/src").is_dir():
+if not Path("extern/gameware/src").is_dir():
     try:
         subprocess.run(["git", "submodule", "update", "--init", "--recursive"], check=True)
     except (OSError, subprocess.CalledProcessError) as e:
@@ -346,7 +346,7 @@ cflags_base = [
     "-multibyte",  # For Wii compilers, replace with `-enc SJIS`
     "-i include",
     f"-i build/{config.version}/include",
-    "-i extern/gameware/rw3.6.0.3/include",
+    "-i extern/gameware/include",
     f"-DBUILD_VERSION={version_num}",
     f"-DVERSION_{config.version}",
 ]
@@ -445,6 +445,8 @@ cflags_renderware = [
     "-str reuse",
     "-common off",
     "-O4,p",
+    "-DGW_RW_VERSION=0x36003",
+    "-DGW_PLATFORM_GCN",
 ]
 
 
@@ -452,7 +454,7 @@ def RenderWareLib(lib_name: str, objects: List[Object]) -> Dict[str, Any]:
     return {
         "lib": lib_name,
         "mw_version": "GC/1.3.2",
-        "src_dir": "extern/gameware/rw3.6.0.3/src",
+        "src_dir": "extern/gameware/src",
         "cflags": cflags_renderware,
         "progress_category": "renderware",
         "objects": objects,
@@ -1256,7 +1258,7 @@ config.libs = [
                                  "-inline noauto,deferred",
                                  "-str reuse,pool,readonly"]),
             Object(Matching, "settings.o", source="game/settings.c", extra_cflags=["-use_lmw_stmw on"]),
-            Object(Matching("GQNE5D"), "nis.o", source="game/nis.c", extra_cflags=["-use_lmw_stmw on", "-O3,p", "-str reuse,pool,readonly"]),
+            Object(Matching("GQNE5D"), "nis.o", source="game/nis.c", extra_cflags=(["-use_lmw_stmw on", "-O3,s", "-str reuse,pool,readonly"] if config.version == "GQNE5D" else (["-use_lmw_stmw on", "-O3,p", "-str reuse,pool,readonly"]))),
             Object(Matching("GQNE5D"), "attract.o", source="game/attract.c", extra_cflags=["-O4,s", "-use_lmw_stmw on", "-str reuse,pool,readonly"]),
             Object(Matching, "menu.o", source="game/menu.c",
                    extra_cflags=["-O4,s", "-use_lmw_stmw on", "-str reuse,pool,readonly"]),
@@ -3287,7 +3289,7 @@ config.progress_report_args = [
 
 cflags_ps2_game = [
     "-i build/GQNE5D/include",
-    "-i extern/gameware/rw3.6.0.3/include",
+    "-i extern/gameware/include",
     "-enum int",
     "-Cpp_exceptions off",
     "-O4,p",

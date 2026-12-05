@@ -37,14 +37,14 @@ RETAIL_LAYOUT_CHECK(KonquestTriggerDefinitionSizeCheck,
     sizeof(struct KonquestTriggerDefinition) == 0x28);
 
 struct KonquestTriggerFlags {
-    KonquestFlagUnit bit7 : 1;
-    KonquestFlagUnit pressed : 1;
-    KonquestFlagUnit bit5 : 1;
-    KonquestFlagUnit bit4 : 1;
-    KonquestFlagUnit bit3 : 1;
-    KonquestFlagUnit bit2 : 1;
-    KonquestFlagUnit bit1 : 1;
-    KonquestFlagUnit bit0 : 1;
+    unsigned int bit7 : 1;
+    unsigned int pressed : 1;
+    unsigned int bit5 : 1;
+    unsigned int bit4 : 1;
+    unsigned int bit3 : 1;
+    unsigned int bit2 : 1;
+    unsigned int bit1 : 1;
+    unsigned int bit0 : 1;
 };
 
 struct KonquestTriggerStruct {
@@ -60,9 +60,6 @@ struct KonquestTriggerStruct {
     MkProc* script_proc;
     unsigned int script_proc_instance;
     struct KonquestTriggerFlags flag_bits;
-#ifdef VERSION_GQNE5D
-    char pad25[3];
-#endif
     KonquestTime action_time;
     int timed_action;
 };
