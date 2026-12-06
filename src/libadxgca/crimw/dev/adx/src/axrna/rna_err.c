@@ -1,4 +1,5 @@
 #include "runtime/cstring.h"
+#include "cri/ax_rna.h"
 
 typedef void (*RNAErrCallback)(void* object, const char* message);
 

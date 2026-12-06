@@ -1,3 +1,4 @@
+#include "cri/adx_sfa.h"
 int sfa_init_cnt;
 
 void SFA_Finish(void) {

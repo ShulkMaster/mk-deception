@@ -2,6 +2,7 @@
 #include "dolphin/dvd.h"
 #include "dolphin/os.h"
 #include "runtime/cstring.h"
+#include "cri/gcci.h"
 
 #define GCCI_MAX_HANDLES 40
 #define GCCI_DEFAULT_SECTOR_LENGTH 0x800
@@ -71,20 +72,8 @@ typedef struct CvFsInterface {
     int (*OptFn2)(void* object, int arg1, int arg2, int arg3);
 } CvFsInterface;
 
-void gcci_rd_cbfn(s32 result, DVDFileInfo* file_info);
-int gcCiGetNumTr(void* object);
-void gcCiSetSctLen(void* object, int sector_length);
-int gcCiGetSctLen(void* object);
 GcCiStatus gcCiGetStat(void* object);
-void gcCiStopTr(void* object);
-int gcCiReqRd(void* object, int sectors, void* buffer);
-int gcCiTell(void* object);
-int gcCiSeek(void* object, int offset, int origin);
-void gcCiClose(void* object);
-void* gcCiOpen(const char* filename, void* parameter, int mode);
-int gcCiGetFileSize(const char* filename);
 void gcCiEntryErrFunc(GcCiErrorCallback callback, void* object);
-void gcCiExecServer(void);
 CvFsInterface* gcCiGetInterface(void);
 
 const char gcg_ci_build_str[] =

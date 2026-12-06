@@ -1,7 +1,5 @@
 #include "runtime/cstring.h"
-
-extern void SJCRS_Lock(void);
-extern void SJCRS_Unlock(void);
+#include "cri/sj.h"
 
 int sjuni_init_cnt;
 unsigned char sjuni_obj[0xC00];

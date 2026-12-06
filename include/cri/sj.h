@@ -44,4 +44,35 @@ unsigned char* SJ_SearchTag(
     SJCK* source, const char* tag, const char* terminator, SJCK* result);
 void SJ_SplitChunk(const SJCK* source, s32 nbyte, SJCK* first, SJCK* remainder);
 
+int SJRBF_GetXtrSize(SJ* sj);
+int SJRBF_GetBufSize(SJ* sj);
+u8* SJRBF_GetBufPtr(SJ* sj);
+int SJRBF_IsGetChunk(SJ* sj, int channel, int size, int* available);
+void SJRBF_UngetChunk(SJ* sj, int channel, SJCK* chunk);
+void SJRBF_PutChunk(SJ* sj, int channel, SJCK* chunk);
+void SJRBF_GetChunk(SJ* sj, s32 channel, s32 max_size, SJCK* chunk);
+int SJRBF_GetNumData(SJ* sj, int channel);
+void SJRBF_Reset(SJ* sj);
+void SJRBF_EntryErrFunc(SJ* sj, SJErrorCallback callback, void* object);
+const void* SJRBF_GetUuid(SJ* sj);
+void SJRBF_Destroy(SJ* sj);
+void SJRBF_Error(void* object, int error);
+int SJMEM_IsGetChunk(SJ* sj, int channel, int size, int* available);
+void SJMEM_UngetChunk(SJ* sj, int channel, SJCK* chunk);
+void SJMEM_PutChunk(SJ* sj, int channel, SJCK* chunk);
+void SJMEM_GetChunk(SJ* sj, s32 channel, s32 max_size, SJCK* chunk);
+int SJMEM_GetNumData(SJ* sj, int channel);
+void SJMEM_Reset(SJ* sj);
+void SJMEM_EntryErrFunc(SJ* sj, SJErrorCallback callback, void* object);
+const void* SJMEM_GetUuid(SJ* sj);
+void SJMEM_Destroy(SJ* sj);
+void SJMEM_Finish(void);
+void SJMEM_Init(void);
+void SJMEM_Error(void* object, int error);
+void SJUNI_Finish(void);
+void SJUNI_Init(void);
+void SJCRS_Unlock(void);
+void SJCRS_Lock(void);
+void SJERR_CallErr(const char* message);
+
 #endif

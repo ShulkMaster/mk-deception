@@ -1,5 +1,6 @@
 #include "runtime/cstdio.h"
 #include "runtime/cstring.h"
+#include "cri/cri_cvfs.h"
 
 #define NULL ((void*)0)
 
@@ -215,8 +216,6 @@ static char add_dev_tmp[297];
 static char cvfs_defdev[9];
 static CvFsDevice cvfs_tbl[32];
 static CvFsObject cvfs_obj[40];
-
-void cvFsCallUsrErrFn(void* object, const char* message, void* handle);
 
 static inline void cvFsError(const char* message)
 {

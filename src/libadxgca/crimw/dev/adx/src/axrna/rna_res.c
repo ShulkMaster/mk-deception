@@ -1,6 +1,7 @@
 #include "dolphin/ar.h"
 #include "dolphin/types.h"
 #include "runtime/cstring.h"
+#include "cri/ax_rna.h"
 
 #include "runtime/asm_sequences.inc"
 
@@ -9,8 +10,6 @@ typedef struct RNAResource {
     u32 buffer;
     u32 size;
 } RNAResource;
-
-void RNAERR_CallErrFunc(const char* message);
 
 u32 rnares_init_cnt = 0;
 u32 rnares_setup_fg = 0;

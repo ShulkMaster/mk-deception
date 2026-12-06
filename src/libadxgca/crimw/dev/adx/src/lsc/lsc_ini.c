@@ -1,9 +1,9 @@
 #include "cri/lsc_internal.h"
 #include "runtime/cstring.h"
+#include "cri/lsc.h"
 
 extern void LSC_LockCrs(void* state);
 extern void LSC_UnlockCrs(void* state);
-extern void LSC_Destroy(LSCObject* object);
 extern void LSC_EntryErrFunc(void* callback, void* callback_object);
 
 int lsc_init_cnt;

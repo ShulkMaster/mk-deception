@@ -24,12 +24,6 @@ static inline unsigned int ADXB_SwapWav32(unsigned int value)
            (value << 8 & 0xFF0000) | value << 24;
 }
 
-void ADXB_ExecOneWav4(AdxBasicDecoder* decoder);
-void ADXB_ExecOneWav8(AdxBasicDecoder* decoder);
-void ADXB_ExecOneWav16(AdxBasicDecoder* decoder);
-int ADX_DecodeInfoWav(unsigned char*, int, short*, signed char*, signed char*,
-                      signed char*, signed char*, int*, int*, int*, short*);
-
 void ADXB_ExecOneWav(AdxBasicDecoder* decoder)
 {
     if (decoder->codec_type == 2) {

@@ -1,26 +1,11 @@
 #include "cri/sj.h"
+#include "cri/ax_rna.h"
+#include "cri/adx_rna.h"
 
 typedef void (*ADXRNAErrorCallback)(void* object, const char* message);
 typedef struct AXRNAHandle AXRNAHandle;
 
-extern void AXRNA_SetAdjsfreqFlg(AXRNAHandle* rna, int enabled);
-extern int AXRNA_SetStmHdInfo(AXRNAHandle* handle, void* stream_header);
-extern int AXRNA_DiscardData(AXRNAHandle* rna, int samples);
-extern void AXRNA_SetBitPerSmpl(AXRNAHandle* rna, int bits);
-extern void AXRNA_SetOutPan(AXRNAHandle* rna, s32 channel, s32 pan);
-extern void AXRNA_SetOutVol(AXRNAHandle* rna, int volume);
-extern void AXRNA_SetSfreq(AXRNAHandle* rna, int frequency);
-extern void AXRNA_SetNumChan(AXRNAHandle* rna, int channels);
-extern void AXRNA_ExecServer(void);
-extern int AXRNA_GetNumRoom(AXRNAHandle* rna);
-extern int AXRNA_GetNumData(AXRNAHandle* rna);
-extern void AXRNA_SetPlaySw(AXRNAHandle* rna, int enabled);
-extern void AXRNA_SetTransSw(AXRNAHandle* rna, int enabled);
-extern void AXRNA_Destroy(AXRNAHandle* rna);
-extern AXRNAHandle* AXRNA_Create(SJ** streams, s32 max_channels);
 extern void AXRNA_EntryErrFunc(ADXRNAErrorCallback callback, void* object);
-extern void AXRNA_Finish(void);
-extern void AXRNA_Init(void);
 
 void ADXRNA_SetAdjsfreqFlg(AXRNAHandle* rna, int enabled)
 {

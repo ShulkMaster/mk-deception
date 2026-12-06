@@ -1,8 +1,8 @@
+#include "cri/adx_basic.h"
 typedef struct AhxDecoder AhxDecoder;
 typedef struct SjHandle SjHandle;
 
 typedef struct AdxBasicAhx {
-    /* The preceding ADXB fields are not accessed by this backend adapter. */
     unsigned char reserved_00[0xB4];
     AhxDecoder* decoder;
     int max_decoded_samples;

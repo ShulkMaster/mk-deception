@@ -1,8 +1,8 @@
-extern void ADXCRS_Lock(void);
-extern void ADXCRS_Unlock(void);
-extern void cvFsExecServer(void);
-extern void ADXSTM_ExecServer(void);
-extern void ADXF_ExecServer(void);
+#include "cri/adx_stm.h"
+#include "cri/adx_crs.h"
+#include "cri/adx_tlk.h"
+#include "cri/cri_cvfs.h"
+#include "cri/adxf_internal.h"
 
 int adxt_fssvr_enter_cnt;
 

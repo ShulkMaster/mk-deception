@@ -2,6 +2,7 @@
 #include "runtime/cstdio.h"
 #include "runtime/cstdlib.h"
 #include "runtime/cstring.h"
+#include "cri/mfci.h"
 
 #define MFCI_MAX_HANDLES 40
 #define MFCI_DEFAULT_SECTOR_LENGTH 0x800
@@ -59,19 +60,8 @@ typedef struct CvFsInterface {
     int (*OptFn2)(void* object, int arg1, int arg2, int arg3);
 } CvFsInterface;
 
-int mfCiGetNumTr(void* object);
-void mfCiSetSctLen(void* object, int sector_length);
-int mfCiGetSctLen(void* object);
 MfCiStatus mfCiGetStat(void* object);
-void mfCiStopTr(void* object);
-int mfCiReqRd(void* object, int sectors, void* buffer);
-int mfCiTell(void* object);
-int mfCiSeek(void* object, int offset, int origin);
-void mfCiClose(void* object);
-void* mfCiOpen(const char* filename, void* parameter, int mode);
-int mfCiGetFileSize(const char* filename);
 void mfCiEntryErrFunc(MfCiErrorCallback callback, void* object);
-void mfCiExecServer(void);
 CvFsInterface* mfCiGetInterface(void);
 
 const char* const volatile mfci_build =

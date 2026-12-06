@@ -62,8 +62,6 @@ RETAIL_LAYOUT_CHECK(AdxBasicDecoderSizeCheck, sizeof(AdxBasicDecoder) == 0xA0);
 typedef struct AhxDecoder AhxDecoder;
 typedef void (*AdxDecodeNotify)(void*, int, int);
 
-/* RE4's ADXB_OBJ confirms the +0xA0 keys and reserved +0xDA/+0xE0 spans;
- * MKD's decoder uses the same 0xF8 extent across ADXB and ADXSJD. */
 typedef struct AdxBasicDecoderExt {
     AdxBasicDecoder base;
     short default_key[3];
@@ -104,4 +102,54 @@ int ADXB_CheckSpsd(const signed char*);
 void ADXB_ExecOneSpsd(AdxBasicDecoder*);
 int ADXB_DecodeHeaderSpsd(AdxBasicDecoder*, signed char*, int);
 int ADX_DecodeInfoSpsd(signed char*, int, short*, signed char*, signed char*, signed char*, signed char*, int*, int*, int*, short*);
+
+void ADXB_ExecHndl(AdxBasicDecoderExt* decoder);
+void ADXB_ExecOneAdx(AdxBasicDecoderExt* decoder);
+void ADXB_EvokeDecode(AdxBasicDecoderExt* decoder);
+int ADXB_GetDecNumSmpl(AdxBasicDecoderExt* decoder);
+int ADXB_GetDecDtLen(AdxBasicDecoderExt* decoder);
+void ADXB_Reset(AdxBasicDecoderExt* decoder);
+void ADXB_Stop(AdxBasicDecoderExt* decoder);
+void ADXB_Start(AdxBasicDecoderExt* decoder);
+void ADXB_EntryData(AdxBasicDecoderExt* decoder, signed char* input, int length);
+int ADXB_GetStat(AdxBasicDecoderExt* decoder);
+void ADXB_RestoreSnapshot(AdxBasicDecoderExt* decoder);
+void ADXB_TakeSnapshot(AdxBasicDecoderExt* decoder);
+short ADXB_GetDefPan(AdxBasicDecoderExt* decoder, int channel);
+short ADXB_GetDefOutVol(AdxBasicDecoderExt* decoder);
+int ADXB_GetAinfLen(AdxBasicDecoderExt* decoder);
+int ADXB_GetLpEndOfst(AdxBasicDecoderExt* decoder);
+int ADXB_GetLpEndPos(AdxBasicDecoderExt* decoder);
+int ADXB_GetLpStartOfst(AdxBasicDecoderExt* decoder);
+int ADXB_GetLpStartPos(AdxBasicDecoderExt* decoder);
+int ADXB_GetNumLoop(AdxBasicDecoderExt* decoder);
+int ADXB_GetTotalNumSmpl(AdxBasicDecoderExt* decoder);
+int ADXB_GetBlkSmpl(AdxBasicDecoderExt* decoder);
+int ADXB_GetOutBps(AdxBasicDecoderExt* decoder);
+int ADXB_GetNumChan(AdxBasicDecoderExt* decoder);
+int ADXB_GetSfreq(AdxBasicDecoderExt* decoder);
+short* ADXB_GetPcmBuf(AdxBasicDecoderExt* decoder);
+void ADXB_EntryGetWrFunc(AdxBasicDecoderExt* decoder, AdxGetWriteInfo function, void* object);
+int ADXB_DecodeHeader(AdxBasicDecoderExt* decoder, signed char* input, int length);
+void ADXB_SetDefPrm(AdxBasicDecoderExt* decoder);
+int ADXB_DecodeHeaderAdx(AdxBasicDecoderExt* decoder, signed char* input, int length);
+void ADXB_Destroy(AdxBasicDecoderExt* decoder);
+AdxBasicDecoderExt* ADXB_Create(
+    int max_channels, short* pcm_buffer, int pcm_size, int pcm_distance);
+void adxb_DefAddWr(void* object, s32 data_length, s32 samples);
+short* adxb_DefGetWr(void* object, s32* write_position, s32* room, s32* loop_samples);
+void ADXB_Init(void);
+void ADXB_ExecOneWav4(AdxBasicDecoder* decoder);
+void ADXB_ExecOneWav8(AdxBasicDecoder* decoder);
+void ADXB_ExecOneWav16(AdxBasicDecoder* decoder);
+int ADX_DecodeInfoWav(
+    unsigned char* input, int input_length, short* data_length,
+    signed char* encoding, signed char* bits_per_sample,
+    signed char* block_length, signed char* channel_count, int* sample_rate,
+    int* total_samples, int* samples_per_block, short* codec_type);
+void ADXB_ExecOneAuUlaw(AdxBasicDecoder* d);
+void ADXB_ExecOneAu8(AdxBasicDecoder* d);
+void ADXB_ExecOneAu16(AdxBasicDecoder* d);
+void ADXB_ExecOneAiff8(AdxBasicDecoder* d);
+void ADXB_ExecOneAiff16(AdxBasicDecoder* d);
 #endif

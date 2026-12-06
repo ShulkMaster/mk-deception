@@ -1,22 +1,7 @@
 #include "cri/lsc_internal.h"
 #include "runtime/cstring.h"
-
-extern void LSC_CallErrFunc(const char* format, ...);
-extern void LSC_CallStatFunc(void);
-extern s32 LSC_EntryFileRange(LSCObject* lsc, const char* filename,
-                              void* directory, s32 offset, s32 sector_count);
-
-extern s32 ADXSTM_GetStat(ADXStream* stream);
-extern s32 ADXSTM_Tell(ADXStream* stream);
-extern void ADXSTM_StopNw(ADXStream* stream);
-extern void ADXSTM_ReleaseFileNw(ADXStream* stream);
-extern void ADXSTM_BindFileNw(ADXStream* stream, const char* filename,
-                              void* directory, s32 offset, s32 sector_count);
-extern void ADXSTM_SetEos(ADXStream* stream, s32 sector_count);
-extern s32 ADXSTM_SetBufSize(ADXStream* stream, s32 minimum_size,
-                             s32 buffer_size);
-extern s32 ADXSTM_Seek(ADXStream* stream, s32 position);
-extern s32 ADXSTM_Start(ADXStream* stream);
+#include "cri/adx_stm.h"
+#include "cri/lsc.h"
 
 static inline void lsc_StatRead(LSCObject* lsc)
 {

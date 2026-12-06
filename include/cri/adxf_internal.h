@@ -39,4 +39,10 @@ RETAIL_LAYOUT_CHECK(ADXFFileSizeCheck, sizeof(ADXFFile) == 0x44);
 
 void ADXF_CloseAll(void);
 
+void ADXF_Finish(void);
+void ADXF_Init(void);
+void ADXF_ExecServer(void);
+void ADXF_Close(ADXFFile* file);
+void ADXF_Ocbi(void* address, u32 size);
+
 #endif

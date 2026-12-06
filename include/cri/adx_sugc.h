@@ -2,6 +2,7 @@
 #define CRI_ADX_SUGC_H
 
 #include "dolphin/types.h"
+typedef struct ADXTHandle ADXTHandle;
 
 typedef struct ADXGC_DVDFS_PRM {
     int read_mode;
@@ -14,6 +15,9 @@ extern "C" {
 #endif
 
 void ADXGC_SetupDvdFs(const ADXGC_DVDFS_PRM* parameters);
+
+void ADXGC_SetAdjsfreqFlg(ADXTHandle* handle, int enabled);
+void adxgc_err_dvd(void* object, const char* message, void* handle);
 
 #ifdef __cplusplus
 }

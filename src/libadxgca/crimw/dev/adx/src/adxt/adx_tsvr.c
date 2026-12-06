@@ -5,6 +5,13 @@
 #include "runtime/cstring.h"
 #include "cri/adx_tlk.h"
 
+#include "cri/adx_sjd.h"
+#include "cri/adx_stm.h"
+#include "cri/adx_errs.h"
+#include "cri/adx_rna.h"
+#include "cri/lsc.h"
+#include "cri/adx_amp.h"
+
 #include "runtime/asm_sequences.inc"
 
 enum {
@@ -31,76 +38,17 @@ typedef void (*AdxtEndDecodeInfoCallback)(
 
 extern s32 adxt_vsync_cnt;
 
-extern void ADXERR_CallErrFunc1(const char* message);
-extern void ADXERR_CallErrFunc2(const char* message1, const char* message2);
-extern void ADXERR_ItoA2(
-    s32 value1, s32 value2, signed char* string, s32 length);
-
-extern s32 ADXSJD_GetStat(AdxSjdHandle* decoder);
-extern s32 ADXSJD_GetNumChan(AdxSjdHandle* decoder);
-extern s32 ADXSJD_GetBlkSmpl(AdxSjdHandle* decoder);
-extern s32 ADXSJD_GetSfreq(AdxSjdHandle* decoder);
-extern s32 ADXSJD_GetNumLoop(AdxSjdHandle* decoder);
-extern s32 ADXSJD_GetLpEndOfst(AdxSjdHandle* decoder);
-extern s32 ADXSJD_GetLpEndPos(AdxSjdHandle* decoder);
-extern s32 ADXSJD_GetLpStartOfst(AdxSjdHandle* decoder);
-extern s32 ADXSJD_GetLpStartPos(AdxSjdHandle* decoder);
-extern s32 ADXSJD_GetTotalNumSmpl(AdxSjdHandle* decoder);
-extern s32 ADXSJD_GetOutBps(AdxSjdHandle* decoder);
-extern s16 ADXSJD_GetDefOutVol(AdxSjdHandle* decoder);
-extern s16 ADXSJD_GetDefPan(AdxSjdHandle* decoder, s32 channel);
-extern s32 ADXSJD_GetFormat(AdxSjdHandle* decoder);
-extern u8* ADXSJD_GetSpsdInfo(AdxSjdHandle* decoder);
-extern s32 ADXSJD_GetDecNumSmpl(AdxSjdHandle* decoder);
-extern void ADXSJD_SetMaxDecSmpl(AdxSjdHandle* decoder, s32 samples);
-extern void ADXSJD_SetTrapNumSmpl(AdxSjdHandle* decoder, s32 samples);
-extern void ADXSJD_SetTrapDtLen(AdxSjdHandle* decoder, s32 length);
-extern void ADXSJD_SetTrapCnt(AdxSjdHandle* decoder, s32 count);
-extern void ADXSJD_SetDecPos(AdxSjdHandle* decoder, s32 position);
 extern void ADXSJD_EntryTrapFunc(
     AdxSjdHandle* decoder, void (*callback)(void* object), void* object);
-extern void ADXSJD_TermSupply(AdxSjdHandle* decoder);
-extern void ADXSJD_Stop(AdxSjdHandle* decoder);
-extern void ADXSJD_Start(AdxSjdHandle* decoder);
-extern void ADXSJD_ExecHndl(AdxSjdHandle* decoder);
-extern void ADXSJD_RestoreSnapshot(AdxSjdHandle* decoder);
-extern void ADXSJD_TakeSnapshot(AdxSjdHandle* decoder);
 
-extern s32 ADXSTM_GetStat(ADXStream* stream);
-extern void ADXSTM_SetEos(ADXStream* stream, s32 sector);
 extern void ADXSTM_EntryEosFunc(
     ADXStream* stream, void (*callback)(void* object), void* object);
-extern s32 ADXSTM_Seek(ADXStream* stream, s32 sector);
 
-extern int ADXRNA_GetNumData(AXRNAHandle* rna);
-extern int ADXRNA_GetNumRoom(AXRNAHandle* rna);
-extern void ADXRNA_SetPlaySw(AXRNAHandle* rna, s32 enabled);
-extern void ADXRNA_SetTransSw(AXRNAHandle* rna, s32 enabled);
-extern void ADXRNA_SetBitPerSmpl(AXRNAHandle* rna, s32 bits);
-extern void ADXRNA_SetSfreq(AXRNAHandle* rna, s32 sample_rate);
-extern void ADXRNA_SetNumChan(AXRNAHandle* rna, s32 channels);
-extern void ADXRNA_SetTotalNumSmpl(AXRNAHandle* rna, s32 samples);
-extern void ADXRNA_SetOutVol(AXRNAHandle* rna, s32 volume);
-extern void ADXRNA_SetOutPan(AXRNAHandle* rna, s32 channel, s32 pan);
-extern int ADXRNA_SetStmHdInfo(AXRNAHandle* rna, void* stream_header);
-
-extern void ADXT_GetTranspose(
-    ADXTHandle* handle, s32* transpose, s32* fine_transpose);
 extern void ADXT_SetTranspose(
     ADXTHandle* handle, s32 transpose, s32 fine_transpose);
-extern void adxt_start_stm(
-    ADXTHandle* handle, const char* filename, void* directory,
-    s32 file_offset, s32 file_sectors);
 
-extern void ADXAMP_SetSfreq(ADX_AMP* amplifier, s32 sample_rate);
-extern s32 LSC_GetStat(LSCObject* controller);
 
-void adxt_stat_decinfo(ADXTHandle* handle);
 void adxt_nlp_trap_entry(void* object);
-void adxt_set_outpan(ADXTHandle* handle);
-void adxt_eos_entry(void* object);
-void adxt_trap_entry(void* object);
-void adxt_trap_entry_lps(void* object);
 
 static const char adxt_exec_parameter_error[] =
     "E02080842 ADXT_ExecHndl: parameter error";

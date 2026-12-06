@@ -3,6 +3,7 @@
 #include "dolphin/ax.h"
 #include "dolphin/os/OSCache.h"
 #include "runtime/cstring.h"
+#include "cri/ax_rna.h"
 
 #define AXRNA_MAX_HANDLES 16
 #define AXRNA_MAX_CHANNELS 2
@@ -49,24 +50,12 @@ typedef struct AXRNAHandle {
 
 RETAIL_LAYOUT_CHECK(AXRNAHandleSizeCheck, sizeof(AXRNAHandle) == 0xE8);
 
-void GCRNA_LockCs(void);
-void GCRNA_UnlockCs(void);
-void RNAERR_CallErrFunc(const char* message);
 void RNAERR_EntryErrFunc(RNAErrorCallback callback, void* object);
 RNAResource* RNARES_Create(void);
 void RNARES_Destroy(RNAResource* resource);
 u32 RNARES_GetBuf(RNAResource* resource);
 u32 RNARES_GetBufSize(RNAResource* resource);
 void RNARES_Init(void);
-void RNARES_Finish(void);
-void AXRNA_ExecHndl(AXRNAHandle* handle);
-void axrna_end_flash(uptr request_address);
-void axrna_end_trans(uptr request_address);
-void axrna_update_play(AXRNAHandle* handle);
-void AXRNA_SetPlaySw(AXRNAHandle* handle, int enabled);
-void AXRNA_SetTransSw(AXRNAHandle* handle, int enabled);
-void AXRNA_Destroy(AXRNAHandle* handle);
-void axrna_voice_drop(void* voice);
 
 static const char axrna_build_string[] =
     "\nAXRNA Ver.1.04 Build:Sep  3 2004 17:49:08\n";

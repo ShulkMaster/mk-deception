@@ -17,8 +17,6 @@
 #define SWAP16(x) ((((x) >> 8) & 0xFF) | (((x) & 0xFF) << 8))
 
 static unsigned char* AIFF_GetInfo(unsigned char*, int*, int*, int*, int*);
-void ADXB_ExecOneAiff8(AdxBasicDecoder*);
-void ADXB_ExecOneAiff16(AdxBasicDecoder*);
 
 void ADXB_ExecOneAiff(AdxBasicDecoder* d)
 {

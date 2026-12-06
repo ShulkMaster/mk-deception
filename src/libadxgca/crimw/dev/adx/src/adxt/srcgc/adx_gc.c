@@ -1,6 +1,6 @@
 #include "cri/adxt_internal.h"
-
-extern void ADXRNA_SetAdjsfreqFlg(AXRNAHandle* rna, int enabled);
+#include "cri/adx_rna.h"
+#include "cri/adx_sugc.h"
 
 void ADXGC_SetAdjsfreqFlg(ADXTHandle* handle, int enabled)
 {

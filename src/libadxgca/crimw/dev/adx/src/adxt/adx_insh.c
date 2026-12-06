@@ -1,18 +1,17 @@
 #include "cri/adxt_internal.h"
 #include "cri/sj.h"
 #include "runtime/cstring.h"
+#include "cri/adx_sje.h"
+#include "cri/adx_tlk.h"
 
 typedef struct AdxSjeHandle AdxSjeHandle;
 
-extern void ADXSJE_Init(void);
-extern void ADXSJE_Finish(void);
 extern AdxSjeHandle* ADXSJE_Create(int count, SJ** inputs, SJ* output);
 extern void ADXSJE_Destroy(AdxSjeHandle* encoder);
 extern void ADXSJE_SetConfigSfa(AdxSjeHandle* encoder, int channels,
                                 int sample_rate, int sample_count);
 extern void ADXSJE_Start(AdxSjeHandle* encoder);
 extern void ADXSJE_Stop(AdxSjeHandle* encoder);
-extern void ADXSJE_ExecServer(void);
 
 extern unsigned char adxt_dmybuf[0x40];
 extern unsigned char adxt_hdbuf[0x400];

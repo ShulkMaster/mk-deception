@@ -1,4 +1,4 @@
-/* Explicit aggregate initialization preserves retail .data placement. */
+#include "cri/gcci.h"
 int gcg_ci_rdmode[1] = {0};
 char gcg_ci_root_dir[256];
 

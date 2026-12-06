@@ -24,21 +24,6 @@ typedef struct SJMemory {
 RETAIL_LAYOUT_CHECK(SJMemoryUuidSizeCheck, sizeof(SJMemoryUuid) == 0x10);
 RETAIL_LAYOUT_CHECK(SJMemorySizeCheck, sizeof(SJMemory) == 0x24);
 
-extern void SJCRS_Lock(void);
-extern void SJCRS_Unlock(void);
-extern void SJERR_CallErr(const char* message);
-
-void SJMEM_Destroy(SJ* sj);
-const void* SJMEM_GetUuid(SJ* sj);
-void SJMEM_Reset(SJ* sj);
-void SJMEM_GetChunk(SJ* sj, s32 channel, s32 max_size, SJCK* chunk);
-void SJMEM_UngetChunk(SJ* sj, int channel, SJCK* chunk);
-void SJMEM_PutChunk(SJ* sj, int channel, SJCK* chunk);
-int SJMEM_GetNumData(SJ* sj, int channel);
-int SJMEM_IsGetChunk(SJ* sj, int channel, int size, int* available);
-void SJMEM_EntryErrFunc(SJ* sj, SJErrorCallback callback, void* object);
-void SJMEM_Error(void* object, int error);
-
 static const SJMemoryUuid sjmem_uuid = {
     0xDD9EEE41,
     0x1679,
@@ -82,7 +67,6 @@ int SJMEM_GetBufSize(SJ* sj)
     return size;
 }
 
-/* Retail retains these diagnostics although SJMEM_GetBufPtr was dead-stripped. */
 static const char sjmem_get_buf_ptr_null_error[] =
     "E2004090249 : NULL pointer is specified.";
 static const char sjmem_get_buf_ptr_invalid_error[] =

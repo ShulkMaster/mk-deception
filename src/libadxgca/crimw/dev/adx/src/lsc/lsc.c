@@ -1,13 +1,12 @@
 #include "cri/lsc_internal.h"
 #include "runtime/cstring.h"
+#include "cri/adx_stm.h"
+#include "cri/lsc.h"
 
 typedef void (*LSCStatusCallback)(void* object1, void* object2);
 
-extern void LSC_CallErrFunc(const char* format, ...);
 extern void LSC_LockCrs(s32* state);
 extern void LSC_UnlockCrs(s32* state);
-extern void lsc_ExecHndl(LSCObject* lsc);
-extern void ADXSTM_Stop(ADXStream* stream);
 
 extern LSCObject lsc_obj[32];
 

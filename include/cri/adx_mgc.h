@@ -21,6 +21,14 @@ void ADXM_ExecMain(void);
 extern int ADXM_IsSetupThrd(void);
 extern void ADXM_WaitVsync(void);
 
+void adxm_lock(void* object);
+void adxm_unlock(void* object);
+void adxm_goto_mwidle_border(void* object);
+void adxm_safe_proc(void* argument);
+void adxm_vsync_proc(void* argument);
+void adxm_fs_proc(void* argument);
+void adxm_mwidle_proc(void* argument);
+
 #ifdef __cplusplus
 }
 #endif

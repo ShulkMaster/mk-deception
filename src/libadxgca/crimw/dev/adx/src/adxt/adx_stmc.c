@@ -1,6 +1,11 @@
 #include "cri/sj.h"
 #include "dolphin/types.h"
 #include "runtime/cstring.h"
+#include "cri/adx_stm.h"
+#include "cri/adx_errs.h"
+#include "cri/adx_crs.h"
+#include "cri/adx_tlk.h"
+#include "cri/cri_cvfs.h"
 
 enum {
     ADXSTM_STATUS_STOP = 1,
@@ -56,16 +61,11 @@ RETAIL_LAYOUT_CHECK(ADXStreamSizeCheck, sizeof(ADXStream) == 0x60);
 extern s32 SVM_TestAndSet(s32* value);
 extern void SVM_Lock(void);
 extern void SVM_Unlock(void);
-extern void ADXCRS_Lock(void);
-extern void ADXCRS_Unlock(void);
-extern void ADXT_ExecFsSvr(void);
-extern void ADXERR_CallErrFunc2(const char* message1, const char* message2);
 
 extern CvFsObject* cvFsOpen(const char* filename, void* directory, s32 mode);
 extern void cvFsClose(CvFsObject* file);
 extern int cvFsSeek(CvFsObject* handle, int offset, int origin);
 extern int cvFsTell(CvFsObject* handle);
-extern int cvFsGetFileSize(const char* filename);
 extern s32 cvFsGetStat(CvFsObject* file);
 extern int cvFsReqRd(CvFsObject* handle, int sectors, void* buffer);
 extern void cvFsStopTr(CvFsObject* file);
@@ -78,9 +78,6 @@ s32 adxstmf_execsvr_flg = 0;
 s32 adxstmf_num_rtry = 0;
 s32 adxstm_sj_internal_error_cnt = 0;
 ADXStream adxstmf_obj[ADXSTM_NUM_OBJECTS];
-
-void ADXSTMF_ExecHndl(ADXStream* stream);
-void adxstmf_stat_exec(ADXStream* stream);
 
 static inline s32 adxstm_Seek(ADXStream* stream, s32 position)
 {

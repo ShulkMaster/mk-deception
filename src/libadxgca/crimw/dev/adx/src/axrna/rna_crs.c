@@ -1,5 +1,5 @@
-extern void SJCRS_Unlock(void);
-extern void SJCRS_Lock(void);
+#include "cri/ax_rna.h"
+#include "cri/sj.h"
 
 void GCRNA_UnlockCs(void)
 {
