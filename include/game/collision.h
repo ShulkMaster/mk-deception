@@ -150,6 +150,8 @@ int collide_cylinder_vs_plyr(
 void start_plyr_attack(float scale);
 void init_collision_system(void);
 void set_flag_for_all_collisions(MkPtr** list, unsigned int flags);
+int segment_against_obstacle_list(
+    Vec* start, Vec* end, Vec* hit_point, MkPtr** obstacle_list);
 void destroy_konquest_shadow_collision_lists(void);
 void remove_collision_list_from_konquest_shadow_lists(MkHdr* collision_list);
 void insert_collision_list_on_konquest_shadow_lists(MkHdr* collision_list);

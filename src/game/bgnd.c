@@ -39,6 +39,7 @@
 #include "rw/rpmatfx.h"
 #include "rw/rwcamera_internal.h"
 #include "rw/rwframe.h"
+#include "rw/rwimage.h"
 #include "fdlibm.h"
 #include "runtime/cmath.h"
 #include "game/game.h"
@@ -583,7 +584,6 @@ GlobalBackgroundEntry global_background_data[] = {
     {kq_nexus_nis_file_table, "nexus_nis.mko", 0x00000000, 0x00000000},
 };
 
-void RwImageSetGamma(float gamma);
 int mslSoundIsValid(MslSoundHandle sound);
 int bgnd_cycle_tbl[22] = {
     0, 0x13, 0x12, 0xF, 6, 0xB, 0xC, 0xE, 7, 1, 8,
@@ -1368,7 +1368,6 @@ BgndNpc* bgnd_fetch_npc(unsigned int npc_id);
 static float bgnd_npc_play_ani(void);
 
 #define BGND_MODEL_BACKGROUND ((int)0xDDDDEEEE)
-BgndPebbleMonitor* ncs_create_pebble_monitor_proc( MkSobj* object, PebbleData* pebble_data, int mode, int count);
 static inline void bgnd_set_randomized_component(float* destination,
                                                   float value, float spread) {
     if (value != 555599.6f) {
@@ -1393,7 +1392,6 @@ static inline BgndPebbleCollection* bgnd_create_pebble_collection(
     }
     return collection;
 }
-BgndPebbleControl* bgnd_create_pebbles_with_sobj( MkSobj* object, unsigned int player, int mode, unsigned int count);
 
 static inline MkSobj* bgnd_lookup_sobj(int model_index, unsigned int object_id) {
     MkSobj* object;

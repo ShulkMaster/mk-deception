@@ -322,7 +322,7 @@ void RxHeapDestroy(RxHeap* heap);
 RxHeap* RxHeapCreate(unsigned int size);
 RxRenderStateVector* RxRenderStateVectorSetDefaultRenderStateVector(
     RxRenderStateVector* renderState);
-void _rx_rxRadixExchangeSort(unsigned char* base, unsigned int numEntries,
+void _rx_rxRadixExchangeSort(void* base, unsigned int numEntries,
                              unsigned int entrySize, unsigned int keyOffset,
                              unsigned int keyLowerBound,
                              unsigned int keyUpperBound);

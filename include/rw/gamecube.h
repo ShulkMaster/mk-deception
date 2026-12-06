@@ -4,6 +4,7 @@
 #include "dolphin/gx.h"
 #include "rw/gamecube_globals.h"
 #include "rw/rpworld_types.h"
+#include "gameware/setup.h"
 
 extern unsigned int _RwDlFifoSize;
 extern void* _RwDl_FIFO_XFB;
@@ -23,11 +24,6 @@ typedef struct RpInterpolator RpInterpolator;
 typedef struct RpWorld RpWorld;
 typedef struct RpWorldSector RpWorldSector;
 typedef struct RwMatrix RwMatrix;
-
-typedef void (*RwDlObjectRenderCallBack)(const RwRGBAReal* surface,
-                                         const GXColor* material,
-                                         RpMaterial* owner,
-                                         float intensity);
 
 typedef struct RwGameCubeVtxFmt {
     unsigned int reserved_0x00;
@@ -169,10 +165,6 @@ int _rwDlGetRenderState(int state, void* value);
 int _rwDlSetRenderState(int state, void* value);
 int _rwDlRenderStateFogEnable(int enable);
 void _rwDlSetRenderStateSrcDestBlend(int source, int destination);
-RwDlObjectRenderCallBack _rwDlObjectRenderSetup(unsigned int flags,
-                                                 unsigned int lightMask,
-                                                 int textureMode,
-                                                 int useAmbient);
 RpGameCubeVtxFmt* _rpGameCubeVtxFmtGetDefault(void);
 int _rpDlVtxFmtPluginAttach(void);
 void RpGameCubeVtxFmtSetPosition(RpGameCubeVtxFmt* format, unsigned int type,

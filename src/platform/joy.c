@@ -335,7 +335,7 @@ float p_joy_entry(void) {
     plyr_anim_pdata->transition_step = field_AC;
     rotate_towards_him(0.2f);
     waited = 0;
-    while (plyr_pdata->action_lock_a > game_tick_ctr) {
+    while (plyr_pdata->input_unlock_tick > game_tick_ctr) {
         waited++;
         if (waited > 60) {
             break;

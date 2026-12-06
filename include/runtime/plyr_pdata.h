@@ -246,14 +246,8 @@ typedef struct PlyrPdata {
     int blocking_disabled_2;
     unsigned int blocking_disable_tick_1;
     unsigned int blocking_disable_tick_2;
-    union {
-        int input_unlock_tick;
-        unsigned int action_lock_a;
-    };
-    union {
-        unsigned int attacks_disabled_until;
-        unsigned int action_lock_b;
-    };
+    unsigned int input_unlock_tick;
+    unsigned int attacks_disabled_until;
     int attack_disable_tick_p1;
     int attack_disable_tick_p2;
     int dodge_sound_played;

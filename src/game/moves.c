@@ -804,8 +804,6 @@ static inline CmdScript* moves_get_player_script(PlyrPdata* player, MkProc** pla
     *player_proc = proc;
     return script;
 }
-PlyrFighterDefinition* get_active_moveset_from_pdata(PlyrPdata* player);
-
 
 float rotate_toward_j_exit(void) {
     rotate_towards_him(0.2f);
