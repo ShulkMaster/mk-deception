@@ -49,7 +49,6 @@
 #define KRYPT_SINGLE_FOOTSTEP_SOUND 0x2B
 #define KRYPT_SINGLE_FOOTSTEP_END_SOUND 0x3CC
 #define KRYPT_RUNNING_FOOTSTEP_SOUND 0x2A
-#define KONTENT_ITEM_COUNT 0x1B7
 #define KRYPT_CHARACTER_COUNT 0x2C
 #define KRYPT_TOMBSTONE_TEXTURE 0x012A0000
 #define KRYPT_DIALOG_PRIORITY 0x4C
@@ -68,7 +67,6 @@
 #define KRYPT_SINGLE_FOOTSTEP_SOUND 0x28
 #define KRYPT_SINGLE_FOOTSTEP_END_SOUND 0x3A5
 #define KRYPT_RUNNING_FOOTSTEP_SOUND 0x27
-#define KONTENT_ITEM_COUNT 0x1B5
 #define KRYPT_CHARACTER_COUNT 0x29
 #define KRYPT_TOMBSTONE_TEXTURE 0x012C0000
 #define KRYPT_DIALOG_PRIORITY 0x4A
@@ -93,19 +91,6 @@ static void func_003ED070(PfxVm* pfx);
 char* get_ending_thumbnail_name(int fighter);
 MslSoundHandle pan_snd_req(int sound_id, float pan);
 char* strlwr(char* string);
-
-struct KontentPdata {
-    MkHdr hdr;
-    int current_selection;
-    int item_count;
-    int items[KONTENT_ITEM_COUNT];
-    int category;
-    int player_port;
-    PlayerProfile* profile;
-    ProfileCommon* profile_common;
-    StringObj* bio_text;
-    unsigned int bio_text_instance;
-};
 
 struct KryptFogFadePdata {
     MkHdr hdr;
@@ -136,7 +121,7 @@ extern int menu_player;
 extern AnimScript* bgnd_animations[];
 extern int konquest_human_bones[];
 extern MkFlippedBoneMap flipped_konquest_human_bones;
-extern char monk_ground_colls[];
+extern struct GroundCollisionEntry monk_ground_colls[];
 extern MkFileInfo sec_krypt_screen_art;
 extern MkFileInfo sec_krypt_award_art;
 extern MkFileInfo sec_kryptdata;

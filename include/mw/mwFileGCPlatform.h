@@ -3,7 +3,6 @@
 
 #include "mw/mwFileXPCommand.h"
 #include "mw/mwFileServer.h"
-#include "mw/mwFileGCIOMixIn.h"
 
 class mwFileGCHandle : public mwFileXPHandle<mwFileGCHandle> {
 public:
@@ -34,6 +33,41 @@ private:
     u32 field_0x104;
     int open_counts[3];
 };
+
+class mwFileGCServer : public mwFileServerQueued {
+public:
+    void queryErrorState();
+};
+
+class gcnDriver {
+public:
+    gcnDriver();
+    ~gcnDriver();
+
+    bool isInServiceThread() const;
+    static void* serviceThreadThunk(void*);
+    static void* wakeupThreadThunk(void*);
+    void wakeupThread();
+    void wakeupCommand(mwFileCommand* command);
+    static void unlockAndUnmount(const char* mount);
+
+    int initialize(_mwFileInitParam* param);
+    void shutdown();
+    void queryErrorState() { server.queryErrorState(); }
+
+    mwFileGCServer server;
+    OSThread service_thread;
+    unsigned char* service_stack;
+    OSThread wakeup_thread;
+    unsigned char* wakeup_stack;
+    OSMessageQueue wakeup_queue;
+    OSMessage wakeup_messages[32];
+    bool initialized;
+};
+
+extern gcnDriver& gcnGetDriver();
+
+#include "mw/mwFileGCIOMixIn.h"
 
 class mwFileGCCloseCommand : public mwFileXPCloseCommand<mwFileGCCloseCommand, mwFileGCHandle>,
                              public mwFileGCIOMixIn<mwFileGCCloseCommand> {
@@ -104,38 +138,5 @@ public:
         return false;
     }
 };
-
-class mwFileGCServer : public mwFileServerQueued {
-public:
-    void queryErrorState();
-};
-
-class gcnDriver {
-public:
-    gcnDriver();
-    ~gcnDriver();
-
-    bool isInServiceThread() const;
-    static void* serviceThreadThunk(void*);
-    static void* wakeupThreadThunk(void*);
-    void wakeupThread();
-    void wakeupCommand(mwFileCommand* command);
-    static void unlockAndUnmount(const char* mount);
-
-    int initialize(_mwFileInitParam* param);
-    void shutdown();
-    void queryErrorState() { server.queryErrorState(); }
-
-    mwFileGCServer server;
-    OSThread service_thread;
-    unsigned char* service_stack;
-    OSThread wakeup_thread;
-    unsigned char* wakeup_stack;
-    OSMessageQueue wakeup_queue;
-    OSMessage wakeup_messages[32];
-    bool initialized;
-};
-
-extern gcnDriver& gcnGetDriver();
 
 #endif

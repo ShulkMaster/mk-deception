@@ -7,10 +7,6 @@
 #include "mw/mwFileHandle.h"
 #include "mw/mwFileMount.h"
 
-class mwFileGCHandle;
-class gcnDriver;
-extern gcnDriver& gcnGetDriver();
-
 class mwFileGCErrorState {
 public:
     virtual void queryErrorState() = 0;

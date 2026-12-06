@@ -169,11 +169,11 @@ extern "C" void* mslBankUpdatePtrs(_mslBank* bank) {
     int i;
     mslBankSoundEntry* sound_entry;
     mslBankSoundDefinition* definition;
-    mslCmdItem* command_item;
+    _mslCmdItem* command_item;
     int j;
     mslBankSoundDefinition* sound_definition;
-    mslCmdItem** command_slot;
-    mslCmdItem* next_command;
+    _mslCmdItem** command_slot;
+    _mslCmdItem* next_command;
 
     bank->waves.pointer =
         (mslBankWaveEntry*)bank->At(bank->waves.offset);
@@ -182,7 +182,7 @@ extern "C" void* mslBankUpdatePtrs(_mslBank* bank) {
     bank->definitions.pointer =
         (mslBankSoundDefinition*)bank->At(bank->definitions.offset);
     bank->command_items.pointer =
-        (mslCmdItem*)bank->At(bank->command_items.offset);
+        (_mslCmdItem*)bank->At(bank->command_items.offset);
     bank->sound_ids.pointer = (short*)bank->At(bank->sound_ids.offset);
     bank->unknown24.pointer = bank->At(bank->unknown24.offset);
     bank->string_table.pointer = bank->At(bank->string_table.offset);
@@ -849,7 +849,7 @@ static inline void mslBankFinishPlayInline(
     if (loaded) {
         if ((copy->flags & 0x10) != 0) {
             _mslSound* source = bank_sound->sound;
-            mslCmdItem* command = source->definition->commands;
+            _mslCmdItem* command = source->definition->commands;
 
             while (command->type != 7) {
                 if (command->attached_wave != 0) {
@@ -1179,7 +1179,7 @@ extern "C" int mslBankUse(
     sound = bank->sounds.pointer;
     for (i = 0; i < bank->sound_count; i++, sound++) {
         if ((sound->flags & 2) != 0) {
-            mslCmdItem* command = sound->definition->commands;
+            _mslCmdItem* command = sound->definition->commands;
 
             for (command_index = 0;
                  command_index < sound->definition->command_count;
@@ -1230,7 +1230,7 @@ void callbackPlay(
     if (loaded) {
         if ((copy->flags & 0x10) != 0) {
             _mslSound* source = bank_sound->sound;
-            mslCmdItem* command = source->definition->commands;
+            _mslCmdItem* command = source->definition->commands;
 
             while (command->type != 7) {
                 if (command->attached_wave != 0) {

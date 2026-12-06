@@ -109,7 +109,7 @@ void _mslSoundStop(_mslSound* sound) {
 
 static inline void mslSoundUnCopyInline(_ListNode* node) {
     int i;
-    mslCmdItem* command;
+    _mslCmdItem* command;
     _mslSound* sound;
 
     sound = (_mslSound*)ListNodeData(0, node);
@@ -372,10 +372,10 @@ extern "C" int mslSoundPlayNow(_ListNode* node) {
 
 extern "C" int mslSoundAttach(
     _mslSound* sound, mslBankSoundEntry* bank_sound) {
-    mslCmdItem* wave_command;
+    _mslCmdItem* wave_command;
     const _mslSound* base_sound;
     mslBankSoundDefinition* definition;
-    mslCmdItem* source_command;
+    _mslCmdItem* source_command;
     int i;
 
     if (sound->bank_sound_entry == bank_sound) {
@@ -400,12 +400,12 @@ extern "C" int mslSoundAttach(
 
     definition->command_count =
         base_sound->definition->command_count;
-    definition->commands = (mslCmdItem*)_mwMemMalloc(
+    definition->commands = (_mslCmdItem*)_mwMemMalloc(
         MWSOUND_HEAP,
-        definition->command_count * sizeof(mslCmdItem),
+        definition->command_count * sizeof(_mslCmdItem),
         3, 0, 0, 0);
     if (definition->commands != 0) {
-        mslCmdItem* command;
+        _mslCmdItem* command;
         source_command = base_sound->definition->commands;
         command = definition->commands;
         for (i = 0; i < definition->command_count;
@@ -448,7 +448,7 @@ extern "C" int mslSoundAttach(
                     (const char*)wave_command->source.pointer, 1);
                 if (wave_command->attached_wave == 0) {
                     int j;
-                    mslCmdItem* rollback = sound->current_command;
+                    _mslCmdItem* rollback = sound->current_command;
 
                     for (j = 0; j < i; j++, rollback++) {
                         if (rollback->type == 1) {
@@ -482,7 +482,7 @@ failure_cleanup:
 extern "C" int mslSoundIsReady(_mslSound* sound) {
     mslBankSoundDefinition* definition;
     int command_count;
-    mslCmdItem* command;
+    _mslCmdItem* command;
 
     if (sound == 0 ||
         sound->bank_sound_entry == 0 ||
@@ -519,7 +519,7 @@ extern "C" int mslSoundIsReady(_mslSound* sound) {
 
 extern "C" void mslSoundUnCopy(_ListNode* node) {
     int i;
-    mslCmdItem* command;
+    _mslCmdItem* command;
     _mslSound* sound;
 
     sound = (_mslSound*)ListNodeData(0, node);
@@ -555,7 +555,7 @@ extern "C" void mslSoundUnCopy(_ListNode* node) {
 
 extern "C" void mslSoundUncommit(_mslSound* sound) {
     int i;
-    mslCmdItem* command = sound->definition->commands;
+    _mslCmdItem* command = sound->definition->commands;
 
     for (i = 0; i < sound->definition->command_count;
          i++, command++) {
@@ -566,7 +566,7 @@ extern "C" void mslSoundUncommit(_mslSound* sound) {
 }
 
 extern "C" int mslSoundUnLoad(_mslSound* sound) {
-    mslCmdItem* command;
+    _mslCmdItem* command;
     int i;
     _mslSystem* system;
     _mslBank* bank;
@@ -624,7 +624,7 @@ static inline void mslCmdsRollback(
     _mslSystem* system, _mslBank* bank,
     mslBankSoundDefinition* definition) {
     int i;
-    mslCmdItem* command = definition->commands;
+    _mslCmdItem* command = definition->commands;
 
     for (i = 0; i < definition->command_count; i++, command++) {
         if (command->type == 1 && command->attached_wave != 0) {
@@ -695,7 +695,7 @@ extern "C" int mslCmdsLoad(
     mslBankSoundDefinition* definition, u32 flags) {
     int lod_flags = flags & 2;
     int i;
-    mslCmdItem* command = definition->commands;
+    _mslCmdItem* command = definition->commands;
 
     for (i = 0; i < definition->command_count; i++, command++) {
         if (command->type == 1) {

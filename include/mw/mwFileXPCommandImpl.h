@@ -189,9 +189,8 @@ template <class T, class H>
 int mwFileXPReadUnbufferedCommand<T, H>::handleReadingState()
 {
     mwFileError result;
-    mwFileGCIOMixIn<T>& io = *this->derived();
 
-    if (!io.nativeContinueRead(result)) {
+    if (!this->derived()->nativeContinueRead(result)) {
         if (this->isAborted()) {
             bytes_read = 0;
             this->error = -16;
@@ -202,7 +201,7 @@ int mwFileXPReadUnbufferedCommand<T, H>::handleReadingState()
             bytes_read = 0;
             return 2;
         }
-        bytes_read = io.nativeProgress();
+        bytes_read = this->derived()->nativeProgress();
         return 2;
     }
     _mwFilePlatformInterlockedDecrement(this->reference_count);
