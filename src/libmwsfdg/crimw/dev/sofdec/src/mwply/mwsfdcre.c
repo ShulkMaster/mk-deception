@@ -184,7 +184,6 @@ extern const SfdTransportInterface SFD_tr_vd_mpv, SFD_tr_ad_adxt;
 extern const SfdTransportInterface SFD_tr_vo_manu, SFD_tr_ao_auto_p;
 extern MwsLibraryWork* MWSFLIB_GetLibWorkPtr(void);
 extern void MWSFLIB_SfdErrFunc(SfdCallbackObject, int);
-extern int MWSFSFX_CalcHnWorkSiz(int, int);
 extern LSC* LSC_Create(SJ*);
 extern void LSC_Destroy(LSC*);
 extern void LSC_SetStmHndl(LSC*, ADXStream*);

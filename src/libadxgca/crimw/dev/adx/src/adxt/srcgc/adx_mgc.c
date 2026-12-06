@@ -3,7 +3,7 @@
 #include "dolphin/os.h"
 #include "dolphin/vi.h"
 
-#include "cri/svm_callbacks.h"
+#include "cri/svm.h"
 #include "movie/mwMovie_platform.h"
 
 typedef struct ADXMSleepCallback {
@@ -11,18 +11,6 @@ typedef struct ADXMSleepCallback {
     void* object;
 } ADXMSleepCallback;
 
-extern void SVM_Init(const char* build);
-extern void SVM_Finish(void);
-extern void SVM_SetCbLock(SVMCallbackFunction function, void* object);
-extern void SVM_SetCbUnlock(SVMCallbackFunction function, void* object);
-extern void SVM_SetCbErr(SVMErrorFunction function, void* object);
-extern void SVM_SetCbBdr(int server_id, SVMCallbackFunction function,
-                         void* object);
-extern int SVM_ExecSvrMwIdle(int count);
-extern int SVM_ExecSvrFs(void);
-extern int SVM_ExecSvrVsync(void);
-extern int SVM_ExecSvrMain(void);
-extern void SVM_CallErr1(const char* message);
 extern int adxt_vsync_cnt;
 
 const char* const adxgc_build =
@@ -185,9 +173,9 @@ void adxm_mwidle_proc(void* argument)
     ADXMSleepCallback* sleep_callback = &adxm_mwidle_sleep_cb;
 
     while (adxm_mwidle_act == 1) {
-        int count = adxm_mwidle_cnt++;
+        adxm_mwidle_cnt++;
 
-        if (SVM_ExecSvrMwIdle(count) == 0 ||
+        if (SVM_ExecSvrMwIdle() == 0 ||
             adxm_goto_border_flag == 1) {
             if (adxm_goto_border_flag == 1) {
                 adxm_goto_border_flag = 0;
@@ -213,7 +201,7 @@ void ADXM_SetupThrd(ADXMThreadParams* params)
     const char* build = adxgc_build;
 
     if (adxm_init_level == 0) {
-        SVM_Init(build);
+        ((void (*)(const char*))SVM_Init)(build);
         SVM_SetCbLock(adxm_lock, 0);
         SVM_SetCbUnlock(adxm_unlock, 0);
 

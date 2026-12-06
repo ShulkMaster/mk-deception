@@ -2,8 +2,6 @@
 #include "runtime/cstring.h"
 #include "cri/lsc.h"
 
-extern void LSC_LockCrs(void* state);
-extern void LSC_UnlockCrs(void* state);
 extern void LSC_EntryErrFunc(void* callback, void* callback_object);
 
 int lsc_init_cnt;
@@ -14,7 +12,7 @@ const char* const volatile lsc_build =
 
 void LSC_Finish(void)
 {
-    int critical_state;
+    s32 critical_state;
     LSCObject* object;
     int i;
 
@@ -35,7 +33,7 @@ void LSC_Finish(void)
 
 void LSC_Init(void)
 {
-    int critical_state;
+    s32 critical_state;
 
     lsc_build;
     LSC_LockCrs(&critical_state);

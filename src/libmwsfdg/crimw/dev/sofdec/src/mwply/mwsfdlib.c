@@ -86,7 +86,6 @@ int mwsfd_init_flag;
 int mwsfd_init_cnt;
 
 extern int mwg_vcnt;
-extern void MWSFSVM_Init(int parameter);
 typedef int (*MwsServerFunction)(void* object);
 
 extern void MWSFSVM_EntryIdVfunc(int id, MwsServerFunction function,
@@ -136,7 +135,7 @@ void mwPlyInitSfdFx(MwsInitParam* parameter)
     local.svm_parameter = parameter->svm_parameter;
     sfd_parameter = &local;
     cri_verstr_ptr = mwsfd_ver_str;
-    MWSFSVM_Init(local.svm_parameter);
+    MWSFSVM_Init();
     local.decoder_count -= 2;
     if (local.decoder_count < 0) {
         local.decoder_count = 0;

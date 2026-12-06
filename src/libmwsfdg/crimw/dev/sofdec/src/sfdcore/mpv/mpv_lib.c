@@ -35,13 +35,6 @@ u8* mpv_clip_0_255_base;
 u8 mpv_clip_0_255_tbl[0x400];
 int mpvlib_use_lc;
 
-extern u32* mpvvlc_run_level_8;
-extern s16* mpvvlc_run_level_4;
-extern s16* mpvvlc_run_level_2;
-extern s16* mpvvlc_run_level_1;
-extern s16* mpvvlc_run_level_0a;
-extern s16* mpvvlc_run_level_0b;
-extern s16* mpvvlc_run_level_0c;
 extern u8* mpvvlc_y_dcsiz;
 extern u8* mpvvlc_c_dcsiz;
 

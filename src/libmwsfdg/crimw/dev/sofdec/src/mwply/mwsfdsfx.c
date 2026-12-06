@@ -510,7 +510,7 @@ SFXHandle* MWSFSFX_Create(void* buffer, int buffer_size,
     return SFX_Create(buffer, buffer_size);
 }
 
-int MWSFSFX_CalcHnWorkSiz(void)
+int MWSFSFX_CalcHnWorkSiz(int width, int height)
 {
     return 0x301F;
 }
