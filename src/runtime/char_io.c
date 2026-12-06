@@ -20,8 +20,6 @@ enum {
     BUFFER_MODE_UNBUFFERED,
 };
 
-int __put_char(int character, FILE* file);
-
 static inline int get_char(FILE* file) {
     u32 available;
     u8* current;

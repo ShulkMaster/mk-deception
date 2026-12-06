@@ -5,6 +5,8 @@
 #include "math/mk_math_types.h"
 #include "runtime/mk_proc.h"
 
+struct MaterialColorById;
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -147,6 +149,8 @@ typedef struct UsecTimerData {
 
 extern UsecTimerData usec_timer_data[9];
 extern int depth_of_field_active;
+
+RpAtomic* set_atomic_material_color_by_id(RpAtomic* atomic, struct MaterialColorById* color_by_id);
 
 #ifdef __cplusplus
 }

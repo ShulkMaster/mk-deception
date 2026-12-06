@@ -33,8 +33,6 @@ inline static int file_tell(FILE* file)
     return position;
 }
 
-int _fseek(FILE* file, u32 offset, int whence);
-
 int fseek(FILE* stream, u32 offset, int whence)
 {
     int code;

@@ -8,6 +8,7 @@ extern "C" {
 #endif
 
 void* memcpy(void* destination, const void* source, size_t size);
+void* memmove(void* destination, const void* source, size_t size);
 void* memset(void* destination, int value, unsigned int size);
 int memcmp(const void* lhs, const void* rhs, size_t size);
 char* strcpy(char* destination, const char* source);

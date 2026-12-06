@@ -110,7 +110,6 @@ static float left_frustum_plane_dist;
 static float right_frustum_plane_dist;
 int end_round_cam_done;
 static MkProcEntryFn old_camera_function;
-MslSoundHandle pan_vol_snd_req(int sound_id, float pan, float volume);
 
 Vec cam_ang_offset = {0.0f, 0.0f, 0.0f};
 Vec cam_pos_offset = {0.0f, 0.0f, 0.0f};
@@ -124,11 +123,6 @@ static float last_camera_distance = 2.6f;
 
 RwRaster* RwRasterSubRaster(RwRaster* raster, RwRaster* parent, RwRect* rect);
 
-void CameraSize(RwCamera* camera, RwRect* rect, float view_window, float aspect_ratio);
-float xz_ray_circle_intersection_dist(Vec* ray_origin,
-                                      const Vec* ray_direction,
-                                      float radius);
-float p_scripted_camera(void);
 static float p_run_camera_script(void);
 static float p_run_interaction_camera(void);
 static float p_interaction_cam(void);
@@ -136,10 +130,6 @@ static float p_special_move_cam(void);
 static float p_move_widescreen_bars(void);
 static void look_at_interaction_target(Vec* target, int snap_angles);
 static void check_reverse_interaction_cam_targets(void);
-void get_play_camera_position(Vec* position);
-int orbit_position_to_end_point(Vec* center, Vec* endpoint,
-                                float* initial_speed, float* final_speed,
-                                float time, unsigned int direction, int reset);
 
 static inline float normalize_interaction_angle(float angle) {
     int fixed_angle = 166886.1f * angle;
@@ -416,7 +406,6 @@ static inline void xfer_camera_impl(MkProcEntryFn entry, int reset_projection) {
 static float p_animate_camera_move(void);
 static float kick_camera(void);
 static float p_shake_camera(void);
-void kick_the_camera(void);
 
 static inline int kick_camera_move_to_position(const Vec* target) {
     MkObj* camera;
@@ -478,7 +467,6 @@ static inline void camera_capture_forward_look(Vec* const look_position,
     look_position->z += forward_step.z;
 }
 
-float p_mk_chess_cam_bezier_controller(void);
 void BezierCamera_SetOverallCameraTimeInTicks(struct BezierCamera* camera, float ticks);
 void BezierCamera_LinearAccelerateDeccelerate(struct BezierCamera* camera, float acceleration, float decel_step, float accel_end, float decel_start, float minimum_step, float maximum_step);
 void BezierCamera_Init(struct BezierCamera* camera, float step, Vec* p0, Vec* p1, Vec* p2, Vec* p3);
@@ -497,19 +485,13 @@ static inline void BezierCamera_Evaluate(struct BezierCamera* camera, float t, V
     point->z = camera->control[0].z * p0 + camera->control[1].z * p1 +
                camera->control[2].z * p2 + camera->control[3].z * t3;
 }
-float p_mk_chess_cam_chase_cursor(void);
-float p_mk_chess_cam_control(void);
-void remove_widescreen_bars(void);
 
 static inline CameraPdata* camera_pdata(void) {
     return camera_info.pdata;
 }
 static RpMaterial* set_material_alpha(RpMaterial* material, void* data);
 static int is_shape_in_frustum(Vec* position, CollisionShape* shape);
-void toggle_danger_zone(int index);
-int keep_camera_out_of_danger_zones(Vec* position);
 static float konquest_interior_camera_loop(void);
-float p_konquest_interior_camera_proc(void);
 
 static inline void set_camera_position_impl(const Vec* position) {
     MkObj* camera;
@@ -582,8 +564,6 @@ static inline int konquest_camera_turn_toward(const Vec* angles, float rate) {
     camera->ang.z = camera->ang.z + delta.z;
     return 0;
 }
-float konquest_camera_loop(void);
-void run_interaction_camera_script(void* owner, void* script);
 
 static Vec conversation_midpoint;
 
@@ -611,9 +591,6 @@ static inline void make_interaction_camera_position(
     out->y += midpoint->y;
     out->z += midpoint->z;
 }
-int interaction_cam_glitched(void);
-void special_move_cam_end(void);
-void cam_calc_right_at_up_offsets(const Vec* position, float* forward_offset, float* right_offset, float* up_offset);
 
 static inline int rotate_to_game_angle(Vec* angles, float rate, int snap) {
     MkObj* camera;
@@ -647,10 +624,8 @@ static inline int rotate_to_game_angle(Vec* angles, float rate, int snap) {
     camera->ang.z += delta.z;
     return 0;
 }
-void init_scripted_camera(void);
 
 
-float p_puzzle_game_camera_proc(void);
 static int radial_move_to_game_position(Vec* target_position, Vec* center, float rate);
 
 static inline float camera_fabs(float value) {

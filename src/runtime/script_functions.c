@@ -66,6 +66,9 @@
 #include "game/konquest_missions.h"
 #include "game/bgnd_jmt.h"
 #include "game/ending.h"
+#include "game/konquest_npc.h"
+#include "runtime/utils.h"
+#include "runtime/cstdio.h"
 extern unsigned char* current_args;
 extern unsigned char* active_cmdscript;
 extern PuzzleFightersEngine g_pz_fighters_engine;
@@ -786,7 +789,6 @@ union ScriptResultRef {
     struct ScriptCommandView* command;
 };
 
-KonquestNpc* find_npc_by_data(KonquestNpcData* data);
 void nb_place_slave_in_bgnd(
     int npc_id, int rope_model_index, const char* model_name, int model_id,
     float anchor_x, float anchor_y, float anchor_z, float rope_length,
@@ -794,85 +796,21 @@ void nb_place_slave_in_bgnd(
     float object_angle_x, float object_angle_y, float object_angle_z,
     float acceleration_divisor, float acceleration_scale, float field_8C);
 
-unsigned long long stop_usec_timer(int id);
-void start_usec_timer(int id);
-int printf(const char* format, ...);
 void obj_setup_for_animation(MkObj* object, const int* tags, MkFlippedBoneMap* flipped_bone_map, void* ground_colls);
-void trial_add_required_attack(unsigned char attack, unsigned char count,
-                               int flags);
 extern AniData** bgnd_animation_table;
 extern AniData* pz_shared_ani[];
 extern AniData* npc_fast_anims[];
 extern AniData* konq_nis_anims[];
 extern AniData* konquest_animations[];
 extern AniData* shared_ani[];
-void pz_fighter_attack(AniData* animation, PuzzleAttackParameters* attack, int reaction);
-void attack_opponent_with(
-    AniData* animation, struct MovesAttackInfo* attack, int reaction);
 static float j_call_player_script_function(void);
-void glitch_to_ani(AniData* animation, int transition);
-int am_i_airborn(void);
-int is_my_chest_to_screen(void);
-void load_and_set_refl_on_weapon(void);
-void advance_active_moveset(PlyrPdata* player);
 int get_active_moveset_from_pdata(void* pdata);
-void bgnd_force_specularity_off_for_material(
-    unsigned int object_id, unsigned int material_id);
-void bgnd_sobj_set_texture_kl_values(
-    unsigned int object_id, unsigned int material_id, int dual_texture,
-    float l, int k);
 char* get_script_string_arg(int argument);
-void jab_attach_wiff_to_sobj(
-    MkObj* object, int sobj_id, const char* wiff_name,
-    const char* texture_name, int section, float rate, int frame);
-void bgnd_chunk_explosion_match_velocity_with_params(
-    float velocity_scale, float vertical_velocity,
-    float random_vertical_velocity, char* shard_name, int bounce_limit,
-    unsigned int spawn_count, unsigned int scale_mode, int motion_mode);
-MkObj* ncs_bgnd_preload_named_model(
-    const char* section_name, const char* model_name, int object_type,
-    int transl, Vec* position, Vec* angles, Vec* scale);
-void attach_pfx_to_object_by_uid(
-    int object_uid, const char* effect_name, const Vec* offset, int flags);
-void bgnd_launch_fx_at_active_sobj_pos_with_offset(
-    const char* effect_name, float x, float y, float z);
 void bgnd_launch_fx_at_bid_of_mkobj(
     const char* effect_name, MkObj* object, int bone);
-void bgnd_launch_fx_at_position(
-    const char* effect_name, float x, float y, float z);
-unsigned int bgnd_pfxhandle_spawn_at_bid(
-    const char* effect_name, MkObj* object, int bone);
-void general_flash_fx(
-    int player, MkObj* object, const char* effect_name, int bone,
-    int use_bone, float y_offset);
-void mk_chess_launch_fx_at_active_piece_with_offset(
-    const char* effect_name, float x, float y, float z);
-unsigned int pfxhandle_bgnd_spawn_at_position(
-    const char* effect_name, float x, float y, float z);
-void trial_setup_onscreen_display_items(
-    int first_item, int item_count, const char* effect_name);
 MkObj* load_cloth_boned_model(const char* name, int object_id, int slot, int flags, const int* bone_tags, ClothInitEntry* cloth_table, int cloth_count);
-void konquest_map_setup_fight(
-    int first, int second, int third, int fourth, int fifth, int sixth,
-    int seventh, int eighth, const char* arena_name);
-void fx_bind_render_to_sobj(unsigned int handle, MkSobj* object);
-void fx_get_v3(unsigned int handle, int field, Vec* value);
 struct PfxScriptColorRow;
-void update_lerp_color(int color_field, int age_field, float duration,
-                       int color_count, int first_color,
-                       struct PfxScriptColorRow* table);
-void update_fade_alpha2(int color_field, int age_field, float start_time,
-                        float duration, int start_alpha, int end_alpha);
 void fx_resume_emit(unsigned int handle);
-void emit_from_pos_clamp_y(int a, int b, float c, float d, float e, float f,
-                           float g, float h);
-void emit_spherical_section(int a, float b, float c, float d, float e,
-                            float f, float g, float h);
-void emit_cylindrical(int a, float b, float c, float d, float e, float f,
-                      float g, float h);
-void emit_cartesian(int a, float b, float c, float d, float e, float f,
-                    float g);
-void parametric_update(const struct PfxParametricEffectDescription* value);
 MkBone* force_calc_bone_world_mat(MkObj* obj, int bone);
 typedef struct BoneMatcherState BoneMatcherState;
 void bone_matcher_child_set_offset(BoneMatcherState* matcher, Vec* offset);
@@ -880,7 +818,6 @@ void bone_matcher_parent_set_offset(BoneMatcherState* matcher, Vec* offset);
 void* get_fatality_state_ptr(void);
 void mkscripts_mkobj_insert_mkobj_cleanuplist(MkHdr* object, MkObj* owner);
 void mkscripts_destroy_gusher(MkHdr* gusher);
-void mkscripts_destroy_fk_bonematcher(MkHdr* bonematcher);
 void mkscripts_destroy_bonematcher(MkHdr* bonematcher);
 int dkp_check_plyr_state_for_grab(PlyrPdata* player);
 struct PrisonGrabPdata* start_prison_grab_proc(MkObj* object, Vec* direction, float angle, float strength);
@@ -906,23 +843,16 @@ void* limb_sever_throw_away(int a, int b, int c);
 int attach_gore2_obj(MkObj* owner, int bone, unsigned int object_id,
                      const Vec* offset, const Vec* rotation);
 void fatality_explode_victim(PlyrInfo* player_info, float arg1, float arg2);
-void kill_gusher(MkProc* proc);
 
 void start_sweat_particles(int particle_mask, int bone, PlyrPdata* player, MkObj* object);
 void mks_spawn_blood_pool_at_bid(PlyrInfo* source, MkObj* object, int bone, int large);
 void spawn_blood_pool_at_bid(PlyrInfo* source, int bone, int large);
-MkObj* plyr_weapon2_release(PlyrPdata* player);
-MkObj* plyr_weapon_release(PlyrPdata* player);
 void bone_matcher_reset_dest_mat_rot(MkObj* object, int bone_index);
 void bone_matcher_set_ang_pos(int a, int b, int c, int d, int e, int f);
 MkObj* weapon_bm_ignore(int weapon, int ignored);
 void weapon_reflection_show_hide(PlyrPdata* player, int secondary, int hidden);
 MkObj* show_single_weapon(PlyrPdata* player, int secondary);
 void advance_to_weapon_style(PlyrPdata* player);
-int is_weapon_style(PlyrFighterDefinition* style);
-int am_i_female(PlyrPdata* fighter);
-float sobj_set_bounding_sphere_radius(MkSobj* sobj, float radius);
-float sobj_get_bounding_sphere_radius(MkSobj* sobj);
 MslSoundHandle play_his_snd_req(int sound);
 MslSoundHandle play_his_random_voice(int sound);
 void obj_unhide_material_by_id(MkObj* object, int id);
@@ -935,9 +865,6 @@ void reset_fake_bone_matcher(struct FakeBoneMatcher* matcher,
 MkHdr* ft_fake_bone_matcher(MkHdr* parent, MkHdr* child, int bone_index,
                             const Vec* parent_offset, const Vec* child_offset,
                             const Vec* rotation, int mode, float blend);
-int get_game_state(void);
-int get_level_fatality_done_flag_state(void);
-void set_level_fatality_done_flag_state(int state);
 void limb_sever_destroy_existing_attach_proc(PlyrInfo* player, int limb);
 MkHdr* limb_sever_pop_head_up(PlyrInfo* player, float x_velocity, float y_velocity,
                               float z_velocity, float angular_velocity);
@@ -945,20 +872,10 @@ MkObj* mks_limb_sever(MkObj* object, int limb, int include_children);
 struct NcsLimbUpdatePdata* limb_sever_find_existing_update_proc(PlyrInfo* player, int limb, int proc_id);
 MkProc* proc_of_anim_pdata(AnimPdata* anim);
 void set_pdata_anim_step(AnimPdata* pdata, float step);
-void animpdata_ani_to_blend_frame(AnimPdata* anim, float blend_frames);
-void animpdata_ani_to_end_at1(AnimPdata* anim);
-void animpdata_ani_to_end(AnimPdata* anim);
-void animpdata_ani_x_more_frames(AnimPdata* anim, float frames);
-void animpdata_ani_loop_more_frames(AnimPdata* anim, float frames);
-void animpdata_ani_to_frame_x(AnimPdata* anim, float frame);
-void mks_animpdata_set_cur_frame(AnimPdata* anim, float frame);
-void animpdata_ani_1_frame(AnimPdata* anim);
 void ncs_dkp_camera_konqchar_show_hide_alpha(int character_index, MkObj* character);
 void fkbm_obj_face_obj(int a, int b, int c, int d, int e);
-int obj_get_bid_for_tid(MkObj* obj, int tag);
 void* pfx_plyr_bankowner(int a);
 void ck_put_weapon_away(PlyrInfo* player);
-MkObj* find_obj_by_id(int id);
 void yinyang_reset_music_index(void);
 void yinyang_play_evil_tune(void);
 void yinyang_play_good_tune(void);
@@ -968,9 +885,7 @@ void set_evil_swap_status(int a);
 int ok_to_do_evil_swap(void);
 void set_evil_condition(int a);
 int yy_is_evil_time_active(void);
-int are_death_traps_on(void);
 char* get_string_by_id(unsigned int id);
-void get_point_on_circle(float* center, float radius, float angle, float* out);
 MkHdr* cut_player_in_half(MkHdr* player);
 int get_offset_of_closest_fence_section(const Vec* point,
                                         const struct FenceSection* sections,
@@ -982,21 +897,12 @@ void player_body_explode(MkHdr* player, const Vec* position, float velocity);
 void yinyang_set_bad_fish_hide_flag(struct YinyangFishPair* fish, int hide, int count);
 void yinyang_set_good_fish_hide_flag(struct YinyangFishPair* fish, int hide, int count);
 void yinyang_make_fish_jump(int fish, int velocity);
-void destroy_mkobjs_oid(int oid);
 void do_yinyang_statue_explosion(MkHdr* statue);
 void misc_data_set_test_float(float value);
 void misc_data_set_test_u32(unsigned int value);
-int random_percent(float percent);
 void reset_collision_system(void);
-void pos_cam_for_current_level(void);
-void reset_severed_limbs(int player);
-void set_far_clip_plane(float dist);
 void skytemple_player_explode(
     unsigned int player, float x, float y, float z);
-void bgnd_launch_fx_at_sobj_pos(
-    const char* name, unsigned int sobj_id, float y_offset);
-int bgnd_get_first_shape_center_for_obstacle_id(int obstacle_id,
-                                                int scratch_index);
 void misc_data_set_obj_ptr1(void* object);
 void* misc_data_get_obj_ptr1(void);
 void misc_data_set_col_obj_id2(int object_id);
@@ -1004,87 +910,10 @@ int misc_data_get_col_obj_id2(void);
 void misc_data_set_col_obj_id(int object_id);
 int misc_data_get_col_obj_id(void);
 void run_reaction_cleanup_function(PlyrPdata* player);
-int reaction_xfer_him(int reaction, float rate, int strength);
-void mks_xfer_plyr_to_STYLE_r_make_attacker_prone_in_stance(
-    PlyrPdata* player);
-void mks_xfer_collision_info_plyr_to_bgnd_script(PlyrPdata* player,
-                                                  int script_function);
-void resume_effect_at_plyr_num_bid(
-    int player, int bone_id, unsigned int effect_handle,
-    int bind_mode, int blood_required);
 
-void add_npc_list_to_world(int* npc_ids);
-void ani_1_frame(void);
-void ani_to_blend_frame(float);
-void ani_to_end(void);
-void ani_to_frame_x(float);
-void bgnd_end_the_game_and_restart(void);
-void bgnd_hide_mirror_guys(void);
-void bgnd_reset_players_animation_height(void);
-void bgnd_restore_player(void);
-void bgnd_unhide_mirror_guys(void);
-void configure_iceball(MkObj* iceball);
-void conversation_init(int mode);
-void conversation_term(void);
-void damage_him(float amount);
-void damage_me(float amount);
-void face_bleed_me(int size);
-void face_opponent_now(void);
 typedef struct KonquestTriggerDefinition KonquestTriggerDefinition;
-void flash_hit_at_bid(int bone);
-void freeze_player(void);
-void head_tracking_off(void);
-void hero_handle_conversation(void);
-void hero_turn_to_face_position(const Vec* position);
-void high_flash_check(void);
-void init_air_move(void);
-void init_ground_move_no_aniproc(void);
-void interior_exit_button_script(void);
-void kill_lip_sync_procs(void);
-void low_flash_check(void);
-void medium_flash_check(void);
 void mk_chess_load_chess_table(void*);
 struct ChessSpellDefinition;
-void npc_ani_1_frame(void);
-void npc_ani_for_x_ticks(int ticks);
-void npc_ani_to_end(void);
-void npc_ani_to_frame_x(float frame);
-void npc_blend_to_ani_string(int* animation_ids);
-void npc_face_current_waypoint_angle(void);
-void npc_fire_trigger(unsigned int);
-void npc_ignore_events(int enabled);
-void npc_open_door_at_waypoint(void);
-void npc_play_random_dialog_sequence(void);
-void npc_prepare_for_unconscious_state(void);
-void npc_punch_reaction_standard_setup(void);
-void npc_punch_reaction_standard_shutdown(void);
-void npc_reset_my_timed_events(void);
-void npc_restart_his_normal_behavior(KonquestNpcData* data);
-void npc_run_shove_animation(int animation_id);
-void npc_set_ani_flags(unsigned int flags);
-void npc_set_ani_frame(float);
-void npc_set_ani_speed(float);
-void npc_set_dialog_anim(int animation);
-void npc_set_gravity(float gravity);
-void npc_set_my_ang_y(float angle);
-void npc_set_my_conversation_counter(int count);
-void npc_set_my_punch_counter(int count);
-void npc_set_pinanim_flag(int enabled);
-void npc_set_snap_to_ground(int enabled);
-void npc_shove_reaction_standard_setup(void);
-void npc_shove_reaction_standard_shutdown(void);
-void npc_sleep(float ticks);
-void npc_sleep_until_model_loaded(void);
-void npc_snap_to_face_monk(void);
-void npc_stand_still(void);
-void npc_start_blood_fall(void);
-void npc_start_goro_bone_match(KonquestNpcData* data);
-void npc_stop_goro_bone_match(void);
-void npc_switch_camera_focus(int focus_mode);
-void npc_turn_and_face_next_waypoint(void);
-void npc_turn_and_face_player(int turn_player);
-void npc_wait_for_state_change(void);
-void npc_wait_for_wake_up(void);
 void pz_fighter_allow_continuation(void);
 void pz_fighter_allow_easy_continuation(void);
 void pz_fighter_create_space_between_fighters(void);
@@ -1100,194 +929,30 @@ void pz_fighter_reset_continuation(void);
 void pz_fighter_shaking(void);
 void pz_fighter_step_throw_into_check(void);
 void pz_fighter_wipe_blood_off_hands(void);
-void remove_npc_list(KonquestNpcData* list);
 void retract_spear_from_camera(MkProc* proc);
-void set_ani_speed(float);
-void setup_interior_fighting_arena(void);
-void snd_major_hit_voice(void);
-void snd_stop(MslSoundHandle handle);
-void start_constrain_proc(void);
-void stop_me(void);
 void suspend_in_midair(float ticks);
-void turn_to_face_interior_door(void);
-void unfreeze_player(void);
 
-void ani_loop_more_frames(float);
-void bgnd_collison_if_monitor_col(
-    int, unsigned int, int, int, int, unsigned int, int);
-void bgnd_create_pebbles(
-    int model_index, unsigned int object_id, unsigned int player, int mode,
-    unsigned int count);
-void bgnd_enable_obj_pos_and_ang_setting(
-    MkObj* object, Vec* position, Vec* angles);
 void bgnd_jtb_debug_info(float arg0, float arg1, float arg2);
-void bgnd_npc_start_ani(
-    unsigned int, unsigned int, unsigned int, float, float);
-void bgnd_pebble_burst_set_value(int, unsigned int, unsigned int, int,
-                                 float, float, float, float, float, float);
-void bgnd_pebble_burst_set_value_min_max(int, unsigned int, unsigned int, int, float, float);
-void bgnd_set_collision_plane_for_launched_sobj(int, unsigned int,
-                                                 unsigned int);
-void bgnd_set_launch_velocity_based_on_sobj_pos(
-    int velocity_index, unsigned int source_id, unsigned int target_id,
-    void* script, float horizontal_velocity, float vertical_velocity);
-void bgnd_set_sobj_launch_params(int, int, unsigned int, float, float,
-                                 float, float, float, float, float);
-void bgnd_set_sobj_launch_params_exact(
-    int velocity_index, int angle_index, float impact_scale,
-    float angle_x, float angle_y, float angle_z, float vertical_velocity,
-    float heading);
-void bgnd_sobj_cam_frustum_test_into_transparent(
-    unsigned int, float, float);
-void bgnd_start_preload_sobj_uv_scroll(
-    int, int, float, float, float, float);
-void bgnd_start_script_in_proc_bigstack(
-    int process_id, unsigned int script_index);
-void close_exterior_doors(int building_id, int door_bits);
-void damage_player(PlyrPdata* source, float amount);
-void dk_voice_call(int voice_group, unsigned int cooldown_ticks);
-void drone_lip_synch(int, LipSyncKeyframe*);
-void fade_from_black(int frames, int flag);
-void fade_from_white(int frames, int flag);
-void fade_to_black(int frames, int flag);
-void fade_to_white(int frames, int flag);
-void fight_fx_im_hit_flash(int player, MkObj* object, int bone, int use_bone, void* script_args, float y_offset);
-void flash_hit_at_bid_with_y(int bone, float y_offset);
-void hf_bgnd_set_in_setup_zone(int* ptr, int value);
-void hf_bgnd_set_smasher_mode(int* ptr, int value);
-void load_script_as_reaction(unsigned int slot, int script);
 typedef struct ClothInitEntry ClothInitEntry;
 void nb_npc_slave_plyr_process_collision(unsigned int);
-void nbc_script_debug_point(int arg0, int arg1, float arg2);
-void ncs_set_pebble_pos(PebbleData* data, int index, Vec* position);
-void npc_ani_to_blend_frame(float blend_frames);
-void npc_assign_door_path(s32, int);
-void npc_assign_path(void* path, int flags, int travel_mode);
-void npc_assign_path_to_him(KonquestNpcData* data, void* path, int flags, int travel_mode);
-void npc_at_waypoint_set_flags(int flags, int enabled);
-void npc_attack(int attack_arg_a, int attack_arg_b);
-void npc_blend_to_ani( int animation_id, unsigned int flags, float blend, float speed);
-void npc_blend_to_ani_with_offset( int animation_id, int flags, float blend, float step);
-void npc_change_path_speed(float);
-void npc_enable_event(int event_index, int enabled);
-void npc_enable_his_event(KonquestNpcData* data, int event_index, int enabled);
-void npc_glitch_him_to_ani(KonquestNpcData* data, int animation_id, int flags);
-void npc_glitch_to_ani(int animation_id, int flags);
-void npc_ignore_his_events(KonquestNpcData* data, int enabled);
-void npc_lip_synch(int sound_id, LipSyncKeyframe* keyframes);
-void npc_play_conversation_part(int dialog_id, int animation_id, int conversation_mode);
-void npc_play_dialog_and_anim_sequence(int dialog_id, int animation_id);
-void npc_play_two_player_one_shot_anims(int npc_animation_id, int monk_animation_id);
-void npc_run_punch_animation(int animation_id, int flags, int unused, int use_blend, void* script_args, float gravity);
-void npc_set_flags(int flags, int enabled);
-void npc_set_his_ang_y(KonquestNpcData* data, float angle);
-void npc_set_his_conversation_counter(KonquestNpcData* data, int count);
-void npc_set_his_flags(KonquestNpcData* data, int flags, int enabled);
-void npc_set_his_punch_counter(KonquestNpcData* data, int count);
-void npc_set_his_world_pos( KonquestNpcData* data, float x, float y, float z);
-void npc_set_my_ground_level(float ground_level);
-void npc_set_my_movement_weight(float root_weight, float object_weight);
-void npc_set_my_pos(float x, float y, float z);
-void npc_set_my_world_pos(float x, float y, float z);
-void npc_set_random_dialog_and_anim_sequence(int, int);
-void npc_set_wake_up_time(int unit, int amount);
-void npc_start_fx_at_his_position(KonquestNpcData* data, const char* effect_name, const Vec* offset);
-void npc_start_fx_at_position(const char*, const Vec*);
-void npc_take_control_of_him(KonquestNpcData* data, unsigned int script_function);
-void npc_travel_path(int, int, int);
-void npc_travel_path_anim_override(int path_id, int path_arg, int animation, int travel_mode);
-void npc_travel_to_world_position(Vec* position, int travel_mode);
 int obj_set_z_offsets(int, void *, float);
-void obj_sobj_cam_frustum_test_into_transparent(
-    MkObj*, unsigned int, float, float);
-void open_chest_and_give_item_to_player(
-    KonquestPuiDefinition*, KonquestPuiDefinition*);
-MslSoundHandle pan_vol_pitch_snd_req( int sound_id, float pan, float volume, float pitch);
 void plyr_start_script_in_plyr_pdata_proc(PlyrPdata* fighter, int proc_id, unsigned int function);
-void plyr_weapon_grab(PlyrPdata* player, MkObj* item);
-void pui_set_color(
-    KonquestPuiDefinition*, unsigned char, unsigned char, unsigned char, unsigned char);
 void pz_fighter_check_to_toggle_obj_and_ani_flips(unsigned int expected_player);
 void pz_fighter_force_reaction_in_ticks(int reaction, int ticks);
 void pz_fighter_register_move(int move, int table, int parameter1, int parameter2, int character);
-void random_snd_req_delay(int group, int delay);
 void rd_set_impact_vector(float scale);
-void slow_ani_x(float, float);
-void snd_req_delay(int sound_id, int delay);
 
 
-float bgnd_get_camera_y_angle(void);
-float bgnd_get_camera_z_pos(void);
-float frand(float max);
-KonquestNpcData* get_active_npc_data(void);
-int get_building_id_for_exterior(void);
-int get_doors_for_exterior(void);
-void* get_general_pebble_data(PebbleData* pebble_data);
-int get_mode_of_play(void);
-MkObj* get_pickup_object(void);
-MkSobj* get_tile_sobj_by_id(int);
-int is_big_boss(PlyrPdata* fighter);
-int npc_get_collision_direction_in_script(void);
-int npc_get_conversation_count(void);
-int npc_get_flag_state(int);
-MkObj* npc_get_obj(KonquestNpcData* data);
-int npc_get_punch_count(void);
-int npc_punch_reaction_check_data(void);
-MslSoundHandle plyr_snd_req(int sound_offset);
 int pz_finish_him_request(void);
-MslSoundHandle random_foot(int group);
-MslSoundHandle random_voice(int group);
 int restart_effect(void);
-float sfrand(float max);
-int trial_invisible_callback(PlyrPdata* player);
 
 int bgnd_create_pebbles_with_sobj(int, int, int, int);
-float bgnd_get_anim_info(int arg, int arg1, float arg2);
 MkProc* fire_spear_at_camera(PlyrPdata* player, unsigned int ticks);
-MkObj* konquest_start_damashi(void*, float, float, float);
 int ncs_create_pebble_monitor_proc(int, int, int, int);
-PebbleData* ncs_create_pebbles_with_sobj(MkSobj* object, unsigned int count);
-int npc_get_his_flag_state(KonquestNpcData* data, int flags);
-MslSoundHandle pan_vol_pitch_random_hit(int, float, float, float);
-MslSoundHandle pan_vol_snd_req(int sound_id, float pan, float volume);
 
 
-void ani_to_fall_to_frame(
-    float landing_frame, int sound_id, float target_frame);
 AnimPdata* animate_obj(MkObj* object, AnimScript* script, const int* bone_tags, MkFlippedBoneMap* flipped_bones, void* ground_collisions, float playback_rate, int active);
-void bgnd_create_danger_zone(int, unsigned int, unsigned int,
-                             float, unsigned int);
-void bgnd_launch_plyr_up_and_forward(
-    float, float, float, float, int, float, int);
-void bgnd_launch_sobj(int, unsigned int, unsigned int, unsigned int,
-                      unsigned int, unsigned int, float, unsigned int);
-void bgnd_pebble_change_current_behavior(
-    float, float, float, float, float, float, unsigned int, int);
-void bgnd_pebble_change_current_behavior_to_bounce(
-    float, float, float, float, float, float, unsigned int, int);
-void bgnd_pebble_launch_at_time(
-    int, int, float, float, float, float, float, float, float, float, float,
-    unsigned int, int);
-void bgnd_place_weapon_at_position(
-    int, int, int, int, int,
-    float, float, float, float, float, float, float, float,
-    float, float, float, float, int, float, float, float, float, float, int);
-void bgnd_set_sobj_uv_scroll_abs_values(
-    float, float, float, float, unsigned int);
-void bgnd_set_sobj_uv_scroll_rate_values(
-    float, float, float, float, unsigned int);
-int bgnd_start_sobj_uv_scroll_w_control(
-    int, float, float, float, float, unsigned int, unsigned int);
-int display_konquest_text(
-    float, float, float, unsigned int, unsigned int);
 typedef struct AnimScript AnimScript;
-void drone_blend_to_ani(AnimScript*, int, float);
-void force_forward(float, int, float, int);
-void mk_chess_launch_n_land_ani_with_xz(
-    int animation_id, float launch_frame, float initial_speed,
-    float landing_frame, float vertical_speed, float gravity, float blend,
-    float start_x, float start_y, float target_x, float target_y, int turn,
-    unsigned int sound);
 void obj_grnd_bounce(MkObj* object, const Vec* velocity, float gravity,
                      float ground_offset, int bounces, float restitution);
 void obj_match_obj_pos(
@@ -1297,9 +962,6 @@ typedef struct NcsLimbOwner NcsLimbOwner;
 MkProc* plyr_spawn_his_anim_limb(PlyrInfo* player, int limb, int include_children, AniData* animation_script, int transition, MkProcEntryFn entry, float animation_step);
 float pz_fighter_inline_force_away_with_ani(
     float, unsigned int, float, unsigned int);
-int single_frame_collision_check(
-    int region, float radius, float height, int reaction, int strength,
-    float reaction_rate);
 void start_gore2_pebbles(
     unsigned int object_id, int bone, MkObj* source,
     PlyrPdata* decal_owner, Vec* velocity,
@@ -1309,19 +971,10 @@ void start_gore2_pebbles(
 
 
 
-void attack_to_frame_x(AniData*, float, float, float, float,
-                       unsigned int, unsigned int, int);
-void launch_n_land_ani(
-    AniData* animation, float launch_frame, float launch_step,
-    float landing_frame, int landing_animation, float velocity_y,
-    float gravity, float blend);
 void lower_mines_ani_to_point(
     void* script, float start_frame, float animation_step, float end_frame,
     int landing_sound, float vertical_velocity, float gravity,
     float transition, Vec* target, unsigned int frame_offset);
-void pz_fighter_startup_attack(AniData* animation, float frame1, float frame2, float frame3, float frame4, unsigned int field0C, unsigned int field10, int field14, unsigned int reaction_mode, float desired_distance);
-float two_player_animation_match_attacker(
-    AniData* animation, float attacker_step);
 void* get_function_attributes_table(struct ScriptDistanceSlot*, int);
 
 static void _script_hang(void) {
@@ -1760,7 +1413,7 @@ static void _pz_fighter_set_y_constrain(void) {
     struct PzConstrainArgs* args;
 
     args = (struct PzConstrainArgs*)current_args;
-    pz_fighter_set_y_constrain((MkObj*)plyr_obj, args->mode,
+    pz_fighter_set_y_constrain(plyr_obj, args->mode,
                                args->value);
 }
 
@@ -2185,12 +1838,12 @@ static void _set_player_hiframe(void) {
 }
 
 static void _set_player_movement_weight(void) {
-    ((AnimPdata*)plyr_anim_pdata)->weight =
+    plyr_anim_pdata->weight =
         ((struct ScriptRawArgs*)current_args)->slots[0].f;
 }
 
 static void _set_player_step(void) {
-    ((AnimPdata*)plyr_anim_pdata)->step =
+    plyr_anim_pdata->step =
         ((struct ScriptRawArgs*)current_args)->slots[0].f;
 }
 
