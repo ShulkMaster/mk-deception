@@ -29,6 +29,13 @@
 #include "runtime/sound.h"
 #include "game/reactions.h"
 #include "game/blood.h"
+#include "game/bgnd.h"
+#include "game/fx.h"
+#include "game/game.h"
+#include "game/konquest_missions.h"
+#include "game/mk_chess.h"
+#include "game/ncs.h"
+#include "runtime/cam_shake.h"
 
 struct DroneAI {
     int movement_state;
@@ -116,62 +123,21 @@ static int drone_ai_check_obstacles(struct DroneAI* request);
 static int drone_ai_is_dizzy_watcher(void);
 static void drone_ai_check_next_AIState(struct DroneAI* drone);
 static int drone_ai_process_scripted_cmd(void);
-int drone_ai_check_for_normal_blocking(struct DroneAI* drone);
-int drone_ai_check_for_special_move_reaction(struct DroneAI* drone);
-int drone_ai_reversal_watcher(void);
-int drone_ai_check_external_request_breakouts(struct DroneAI* drone);
-int drone_ai_handle_arena_collisions(struct DroneAI* drone);
-int drone_ai_process_background_states(struct DroneAI* drone);
-int drone_ai_check_external_requests(struct DroneAI* drone);
-int drone_ai_check_evade_arena(struct DroneAI* drone);
-int drone_ai_check_for_aggressive_throw(struct DroneAI* drone);
-int drone_ai_check_for_big_boss_aggressive_movement(struct DroneAI* drone);
-int drone_ai_check_for_big_boss_passive_movement(struct DroneAI* drone);
-int drone_ai_should_passive_state_switch(struct DroneAI* drone);
-float drone_ai_passive(void);
-float drone_ai_attack(void);
-float drone_ai_defend(void);
-float drone_ai_evade(void);
-float drone_ai_mass_attack(void);
-float drone_ai_berserk(void);
-float drone_ai_dodge_attack(void);
-float drone_ai_knockdown(void);
-float drone_ai_ducker(void);
+
 static float walk_forward_attackdist_close_with_jexit(void);
 static float walk_backward_walk_ticks_jexit(void);
 static float drone_ai_scripted_special_attack(void);
 static float drone_ai_scripted_change_style(void);
 static float drone_ai_perform_block(void);
-float drone_ai_perform_reversal(void);
 static float jump_towards_opponent_with_attack(void);
 static float jump_away_opponent_with_jexit(void);
-int drone_ai_attacker_reacting_watcher(void);
-int drone_ai_attacker_defenseless_watcher(void);
-int drone_ai_attacker_not_facing_watcher(void);
-int drone_ai_push_watcher(struct DroneAI* drone);
-int drone_ai_opponent_inair_watcher(void);
-int drone_ai_beating_the_snot_out_of_him_watcher(void);
-int drone_ai_victim_dizzy(void);
-int drone_ai_victim_frozen(void);
-int drone_ai_victim_speared(void);
-int drone_ai_victim_slipping_on_vomit(void);
-int drone_ai_victim_ducking(void);
 static int drone_ai_victim_avoid(void);
-void drone_ai_watcher_calculate_data(void);
 static int always_true(void);
-int drone_ai_check_reversal_restrictions(void);
-int drone_ai_check_escape_restrictions(void);
-int drone_ai_check_taunt_restrictions(void);
-int drone_ai_check_charge_up_restrictions(void);
-int drone_ai_check_throw_restrictions(void);
-void execute_rumble(int reaction, int flags);
-void execute_hit_voice_sound(int hit_type, int hit_group, int flags);
 
 struct DroneOverrideInfo {
     float likelihood_scale;
     unsigned int flags;
 };
-
 
 struct AiSharedAnimations {
     char pad000[0x210];
@@ -418,8 +384,7 @@ static unsigned int g_minBlockHiHeldTime[9] = {
 };
 
 extern struct AiSharedAnimations shared_ani;
-extern struct DroneAI g_DroneAI1;
-extern struct DroneAI g_DroneAI2;
+
 int g_game_number = 10;
 struct DroneOverrideInfo g_DroneOverrideInfo;
 int g_fatality_game_number;
@@ -428,64 +393,21 @@ int go_into_major_pain_please;
 int g_droneOverrideActiviated;
 int g_big_boss_intro_tap_out_f;
 extern unsigned int randu0(unsigned short max);
-extern void shake_camera(int ticks, float strength);
-MslSoundHandle random_voice(int group);
-void fight_fx_blades_clash(PlyrPdata* player);
 float frand(float range);
-MslSoundHandle pan_vol_pitch_snd_req(
-    int sound_id, float pan, float volume, float pitch);
-void run_reaction_cleanup_function(PlyrPdata* player);
-float r_call_script_function(void);
-void init_air_move(void);
-unsigned int start_blood_particles(int particle_mask, unsigned int bone, PlyrPdata* player, MkObj* object);
-void start_sweat_particles(int particle_mask, int bone, PlyrPdata* player, MkObj* object);
-void face_bleed_me(int size);
-void plyr_bleed_mouth(PlyrPdata* player);
 
-MkProc* get_player_proc(MkObj* player);
 static int drone_ai_im_dizzy(void);
-int drone_ai_check_for_berserker_movement(struct DroneAI* drone);
-int drone_ai_fetch_next_AIState(struct DroneAI* drone);
-int drone_ai_check_for_knockdown_movement(struct DroneAI* drone);
 static int drone_ai_change_attack_to_low(struct DroneAI* drone);
 static int drone_ai_should_be_attacking(
     struct DroneAI* drone, int* attack_state, int force);
-int handicap_get_current_difficulty(struct DroneAI* drone);
+
 static int InAttackRange(void);
 static int InAttackRange2(void);
 static int InAttackRange_close(void);
 static int always_false(void);
-void advance_cur_cmd_idx(void);
-void drone_ai_reset_ai_cmd(void);
-float side_step_to_center_with_jexit(void);
-void drone_walk_FB_true(int (*test)(void), unsigned int ticks, int forward,
-                        int allow_exit);
-int handicap_calc_min_time_in_block(struct DroneAI* drone);
-float drone_ai_watcher(void);
 static int drone_ai_force_change_style(struct DroneAI* drone, int style);
-void drone_ai_initialize(struct DroneAI* drone);
-float jump_away_opponent_with_j_exit(void);
-float drone_entry(void);
 static float drone_loop(void);
-float drone_ai_perform_combo_attack(void);
-int drone_ai_check_attack(struct DroneAI* drone, int force, int immediate);
-int is_weapon_style(PlyrFighterDefinition* fighter);
-int drone_ai_check_for_evade_attack(struct DroneAI* drone);
-int drone_ai_check_for_evade_movement(struct DroneAI* drone);
-int drone_ai_check_for_extreme_throw(struct DroneAI* drone);
-int drone_ai_check_for_throw(struct DroneAI* drone);
-int drone_ai_check_continue_combo(void);
-int drone_ai_check_for_passive_movement(struct DroneAI* drone);
 static int drone_ai_check_change_style(struct DroneAI* drone);
-int drone_ai_check_push(struct DroneAI* drone);
-int drone_ai_check_for_defend_movement(struct DroneAI* drone);
-int drone_ai_check_for_dodge_movement(struct DroneAI* drone);
-int drone_ai_check_for_ducker_movement(struct DroneAI* drone);
-int drone_ai_check_for_aggressive_movement(struct DroneAI* drone);
-int drone_ai_taunt_watcher(struct DroneAI* drone);
-int drone_ai_taunt_watcher_defense(struct DroneAI* drone);
 int is_big_boss(PlyrPdata* player);
-float drone_ai_perform_attack(void);
 static float side_step_to_center_attack_with_jexit(void);
 static float drone_ai_perform_push(void);
 static float drone_ai_perform_low_attack(void);
@@ -498,97 +420,41 @@ static float catch_opponent(void);
 static float drone_ai_attack_obstacle_now(void);
 static float drone_ai_counter_attack_now(void);
 static float side_step_to_center_long_with_jexit(void);
-float dash_back_with_jexit(void);
-float drone_walk_backwards_with_jexit(void);
-float drone_walk_backwards_further_with_jexit(void);
-float jump_towards_opponent_with_j_exit(void);
-float change_to_weapon_style_with_j_exit(void);
-void drone_ai_perform_jump_attack(struct DroneAI* request);
-unsigned int handicap_calc_likelihood_of_blocking(struct DroneAI* drone);
-int drone_ai_victim_speared_2(void);
-int drone_ai_attacker_defenseless(struct DroneAI* drone);
 static float drone_ai_avoid_danger_area_now(void);
-int drone_ai_can_push(struct DroneAI* drone);
 static float drone_ai_perform_knockdown(void);
-int am_i_airborn(void);
-void snd_req_delay(int sound, int delay);
-void init_ground_move_no_aniproc(void);
-void face_opponent_now(void);
-MslSoundHandle random_foot(int group);
-void ani_to_frame_x(float frame);
 static float dk_screen_taunt(void);
-float drone_ai_perform_script_attack(void);
 static float drone_ai_scripted_attack(void);
-float r_call_player_char_script_function(void);
 static int handicap_likelihood_for_combo_breaker(struct DroneAI* drone);
-float drone_ai_change_style(void);
-void bgnd_restore_player(void);
-int is_my_chest_to_screen(void);
-void set_ani_speed(float speed);
-void ani_loop_more_frames(float frames);
-void ani_to_blend_frame(float frame);
-void advance_active_moveset(PlyrPdata* player);
-void advance_sidekick_with_moveset(PlyrPdata* player);
 static AiFightstyleAttack* get_special_move(void);
 static int get_random_fightstyle_index(
     int attack_group, FighterAiTable* table, int selection_mode);
 static AiFightstyleAttack* get_random_fightstyle_attack(
     PlyrFighterDefinition* fighter, int attack_group, int flags);
-int drone_ai_enemy_inair_attack(struct DroneAI* drone);
+
 static AiFightstyleAttack* drone_ai_choose_move_from_category(
     unsigned int category, unsigned int likelihood, int* is_script);
 static float drone_ai_special_attack_now(void);
 int segment_against_obstacle_list(
     Vec* start, Vec* end, Vec* hit, ConstrainInfo* info);
-void drone_step_LR_true(
-    int (*test)(void), unsigned int ticks, int move_right);
-ScreenObj* display_image_by_plyr(
-    int slot, const char* image_name, PlyrInfo* source,
-    int unused, float y_offset);
-extern int f_fatality_was_done;
 extern struct AiFightStyleRestrictionTable fight_style_restriction_table;
 int get_game_state(void);
-int can_i_do_fatality_now(int player);
 static unsigned int handicap_calc_likelihood_of_blocking_in_reaction(
     struct DroneAI* drone);
-int drone_ai_should_be_blocking(struct DroneAI* drone, int reaction);
-int drone_ai_check_projectile_head_on(struct DroneAI* drone);
-int drone_ai_check_projectile_side(struct DroneAI* drone);
-int drone_ai_check_propel_attack(struct DroneAI* drone);
-int drone_ai_check_dont_touch_attack_phase1(struct DroneAI* drone);
-int drone_ai_check_dont_touch_attack_phase2(struct DroneAI* drone);
-int drone_ai_check_from_ground_attack_phase1(struct DroneAI* drone);
-int drone_ai_check_from_ground_attack_phase2(struct DroneAI* drone);
-int drone_ai_check_all_over_ground(struct DroneAI* drone);
-int drone_ai_check_all_over_ground_phase1(struct DroneAI* drone, int delay);
-int drone_ai_check_cant_dodge_attack(struct DroneAI* drone);
-int drone_ai_check_cant_dodge_attack2(struct DroneAI* drone);
-int drone_ai_check_avoid_danger_area(struct DroneAI* drone);
-int drone_ai_check_attack_from_above(struct DroneAI* drone);
-int drone_ai_check_mid_high_spinner(struct DroneAI* drone);
 static float drone_ai_dodge_3d_with_counter(void);
 static float drone_ai_duck_attack(void);
 static float drone_ai_duck_throw_attack(void);
-int drone_ai_check_for_side_step_counter_attack(struct DroneAI* drone);
 int drone_ai_should_evade_attack(struct DroneAI* drone);
-int drone_ai_charge_up_watcher(struct DroneAI* drone);
-int drone_ai_charge_up_watcher_defense(struct DroneAI* drone);
-float drone_ai_perform_charge_up(void);
-float drone_ai_perform_taunt(void);
-int trial_get_drone_difficulty(void);
-int mk_chess_get_current_difficulty_for_ai(unsigned int side);
-extern int g_GameLossesInARow;
 static float p_lookat_cam(void);
 static void ai_side_clearances(float* right, float* left);
 static float ai_backward_clearance(void);
 static int drone_ai_should_evade_attack(struct DroneAI* drone);
 static struct AiTauntCameraData at_cam_data;
 static float jump_towards_opponent_with_jexit(void);
-float walk_forward_attackdist_with_jexit(void);
+
 static float walk_forward_attackdist2_with_jexit(void);
 static float step_forward_with_jexit(void);
 static float step_backward_with_jexit(void);
-int drone_ai_victim_dizzy_2(void);
+
 static int drone_ai_victim_dizzy_3(void);
 static int drone_ai_victim_throw_attempt(void);
 
@@ -3425,8 +3291,6 @@ int drone_ai_check_for_aggressive_movement(struct DroneAI* drone) {
     }
     return 0;
 }
-
-
 
 static int drone_ai_check_obstacles(struct DroneAI* request) {
     ArenaObstacle* obstacle;
@@ -9654,7 +9518,6 @@ void drone_walk_FB_true(
     }
     blend_to_stance(0.1f);
 }
-
 
 void drone_step_LR_true(
     int (*test)(void), unsigned int ticks, int move_right) {

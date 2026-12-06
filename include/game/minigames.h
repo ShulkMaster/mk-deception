@@ -33,4 +33,8 @@ int puzzle_fighter_plyr_winning_big_based_on_points(void);
 void minigame_get_bgnd_y_value(int* first, int* second);
 extern int pz_loss_in_a_row;
 void minigame_set_bgnd_y_value(int first, int second);
+
+void puzzle_fighter_get_num_blocks_on_screen(unsigned int* player1_blocks,
+                                             unsigned int* player2_blocks);
+
 #endif

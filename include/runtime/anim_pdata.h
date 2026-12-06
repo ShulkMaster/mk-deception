@@ -3,6 +3,8 @@
 
 #include "runtime/anim_types.h"
 
+typedef struct MkBone MkBone;
+
 void set_anim_script(
     AnimPdata* animation, AniData* script, unsigned int flags);
 int set_anim_script_frame(
@@ -24,5 +26,14 @@ int transition_to_anim_script_frame(
     float transition_frames, float frame);
 AnimPdata* get_mkpdata_anim(void);
 void vdestroy_mkpdata_anim(AnimPdata* animation);
+
+void mkobj_destroy_bones(MkObj* obj);
+MkBone* alloc_bone(void);
+void mkbone_remove(MkBone* bone);
+void mkbone_insert_child_of_clone_parent(MkBone* bone, MkBone* parent);
+void mkbone_insert_child_of_parent(MkBone* child, MkBone* parent);
+void bone_make_parents_my_children(MkBone* bone);
+
+int obj_get_bid_for_tid(MkObj* obj, int tag);
 
 #endif

@@ -10,6 +10,9 @@ struct MkHdr;
 struct AnimPdata;
 
 typedef struct NcsCameraWallRegion NcsCameraWallRegion;
+typedef struct MkObj MkObj;
+typedef struct PlyrPdata PlyrPdata;
+typedef struct MkProc MkProc;
 
 unsigned int start_blood_particles_scripts(int particle_mask, unsigned int bone);
 unsigned int start_blood_particles(
@@ -49,4 +52,9 @@ void start_gore2_update(void);
 extern void start_mkpfx_FadeSnapShot(void);
 float p_sc_spear_retract(void);
 float p_sc_spear_kill(void);
+
+void start_sweat_particles(int particle_mask, int bone, PlyrPdata* player, MkObj* object);
+
+MkProc* start_scorpion_spear(int field_34);
+
 #endif

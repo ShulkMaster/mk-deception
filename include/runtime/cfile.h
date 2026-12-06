@@ -95,4 +95,8 @@ int fwide(FILE* file, int mode);
 int setvbuf(FILE* file, char* buffer, int mode, size_t size);
 void clearerr(FILE* file);
 
+int __put_char(int character, FILE* file);
+
+int _fseek(FILE* file, u32 offset, int whence);
+
 #endif

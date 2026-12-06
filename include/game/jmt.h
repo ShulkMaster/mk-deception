@@ -65,4 +65,11 @@ void plyr_set_gravity(float gravity);
 void mks_npc_build_bones_tbl(int model_id, const int* bone_tags);
 int is_reaction_xfer_him_allowed(void);
 void destroy_subzero_decoy(void);
+
+void resume_effect_at_plyr_num_bid(
+    int player_num, int bone, unsigned int handle, int bind_mode,
+    int requires_blood);
+int single_frame_collision_check(
+    int region, float radius, float height, int reaction, int strength,
+    float reaction_rate);
 #endif

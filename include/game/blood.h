@@ -10,6 +10,8 @@ struct BloodVelocityState;
 struct BloodSpawnStep;
 struct BloodPath;
 struct PlyrPdata;
+typedef struct MkProc MkProc;
+typedef struct PlyrPdata PlyrPdata;
 
 
 
@@ -39,4 +41,9 @@ void reset_blood_decals(void);
 extern void bleed_startup(void);
 void bleed_init(void);
 extern void bleed_restart(void);
+
+void kill_gusher(MkProc* proc);
+
+void plyr_bleed_mouth(PlyrPdata* pdata);
+
 #endif

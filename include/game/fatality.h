@@ -8,6 +8,7 @@ struct MkHdr;
 struct BoneMatcherState;
 struct FatalityRadiusCheck;
 struct FatalityEmitterBind;
+typedef struct MkObj MkObj;
 
 #ifdef __cplusplus
 extern "C" {
@@ -45,6 +46,8 @@ float start_fatality(void);
 extern void play_final_fatality_music(void);
 float start_suicide(void);
 float start_2nd_fatality(void);
+
+void pfx_spawn_at_bid(const char* name, MkObj* object, int bone_id);
 
 #ifdef __cplusplus
 }

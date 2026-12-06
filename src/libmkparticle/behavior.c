@@ -6,8 +6,6 @@
 #include "libmkparticle/update.h"
 #include "runtime/cstring.h"
 
-void* memmove(void* destination, const void* source, size_t size);
-
 int pfx_num_behaviors(PfxVm* pfx)
 {
     return pfx->behavior_count;

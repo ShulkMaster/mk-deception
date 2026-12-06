@@ -66,4 +66,6 @@ int get_pause_menu_ssh(void);
 float p_main_menu(void);
 void menu_init(void);
 
+extern int menu_player;
+
 #endif

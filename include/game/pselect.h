@@ -9,6 +9,7 @@ extern "C" {
 
 typedef struct RwTexture RwTexture;
 typedef struct PlyrInfo PlyrInfo;
+typedef union ProfileUnlockBits64 ProfileUnlockBits64;
 
 #define PSELECT_SEC_SLOT 0x17006A
 
@@ -55,6 +56,10 @@ extern int get_current_wager_koin(void);
 extern void ck_restore_kiddy(void);
 extern void award_bet(void);
 void pselect_update_profile_settings(void);
+
+extern ProfileUnlockBits64 default_char_bits;
+extern ProfileUnlockBits64 default_alt_char_bits;
+extern ProfileUnlockBits64 default_pz_char_bits;
 
 #ifdef __cplusplus
 }

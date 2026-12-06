@@ -7,6 +7,10 @@ typedef struct ScreenObj ScreenObj;
 typedef struct AniTextureControl AniTextureControl;
 typedef struct PuzzlePresentState PuzzlePresentState;
 typedef struct MkProc MkProc;
+typedef struct AnimScript AniData;
+typedef struct PuzzleAttackParameters PuzzleAttackParameters;
+typedef struct ScriptSlot ScriptSlot;
+typedef struct PuzzleFighterMove PuzzleFighterMove;
 
 typedef struct PuzzleAttackPolicyFlags {
     unsigned char bit7 : 1;
@@ -123,4 +127,29 @@ void pz_fighter_move_into_fighting_position(void);
 extern struct PuzzleFighterMoveTables g_pz_fighter_tables;
 void pz_fighter_force_repel_during_attack(void);
 extern float p_plyr_pz_fighter_start(void);
+
+void pz_fighter_attack(AniData* animation, PuzzleAttackParameters* attack, int reaction);
+void pz_fighter_startup_attack(
+    AniData* animation, float frame1, float frame2, float frame3, float frame4,
+    unsigned int field0C, unsigned int field10, int field14,
+    unsigned int reaction_mode, float desired_distance);
+
+extern PuzzleFightersEngine g_pz_fighters_engine;
+extern ScriptSlot* pz_shared_cmo;
+float p_plyr_pz_fighter_entry(void);
+PuzzleFighterMove* pz_get_fighter_move(void);
+int pz_fighter_close_enough_to_super_move(unsigned int player);
+void pz_fighters_calc_distance_to_desired_idle_pos_abs(float* player1_distance,
+                                                       float* player2_distance,
+                                                       float* player1_absolute,
+                                                       float* player2_absolute);
+void pz_fighters_calc_distance_to_desired_idle_pos(float* player1_distance,
+                                                   float* player2_distance);
+
+MkProc* pz_fighter_get_player_proc(unsigned int player);
+float pz_fighter_handle_distance_attack(PuzzleFighterMove* move);
+void pz_fighter_classify_move_8012260C(unsigned int block_count, int chain_count,
+                                       unsigned int* move, unsigned int* priority,
+                                       unsigned int event_type);
+
 #endif

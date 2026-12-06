@@ -1,6 +1,8 @@
 #ifndef MKD_GAME_PZ_FATALITY_H
 #define MKD_GAME_PZ_FATALITY_H
 
+typedef struct Vec Vec;
+
 typedef float (*PuzzleFatalityProcessFn)(void);
 
 typedef struct PuzzleAttackParameters {
@@ -48,4 +50,9 @@ float r_pz_fighter_rx_get_to_point(void);
 void pz_fighters_fatality_normal_fighting(int enabled);
 void pz_fighters_fatality_round_over(void);
 void pz_fighters_fatality_unload(void);
+
+void pz_fighter_get_grinder_post(int player, Vec* post);
+
+float pz_fighter_attempt_push_into_grinder(void);
+
 #endif

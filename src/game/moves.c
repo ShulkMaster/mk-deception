@@ -29,6 +29,7 @@
 #include "platform/io.h"
 #include "platform/joy.h"
 #include "platform/main.h"
+#include "game/reactions.h"
 
 static float p_scorpion_scale(void);
 
@@ -169,7 +170,6 @@ extern struct MovesSharedAnimations shared_ani;
 
 typedef MkProcEntryFn MovesEntryFn;
 
-
 static float x_pickup(void);
 static AniData* fetch_grab_anim_ptr(unsigned int grab_type);
 static float p_sidekick_watchdog_launcher(void);
@@ -181,10 +181,7 @@ static float p_plyr_noob_entrance(void);
 static float p_plyr_sidekick_charge(void);
 static float p_plyr_sidekick_switch(void);
 static float p_sidekick_exit_now(void);
-void init_ground_move_no_aniproc(void);
-void init_air_move(void);
-void face_opponent_now(void);
-void ani_loop_more_frames(float frames);
+
 int is_my_chest_to_screen();
 static float back_rollup_left(void);
 static float back_rollup_right(void);
@@ -193,78 +190,24 @@ static float front_rollup_right(void);
 static float rollup_finish(void);
 static float p_hide_and_die(void);
 static float p_watch_weapon(void);
-float x_attack_1(void);
-float x_attack_2(void);
-float x_attack_3(void);
-float x_attack_4(void);
-float x_attack_5(void);
-void advance_active_moveset(PlyrPdata* player);
-MslSoundHandle random_voice(int group);
-void ani_to_blend_frame(float frames);
-void stop_me(void);
-void ani_to_frame_x(float frame);
-void ani_to_end(void);
 void ani_1_frame();
-void reaction_xfer_him_nohit(int reaction);
-void glitch_to_ani(AniData* animation, int transition);
-int drone_ai_get_min_time_in_block(void);
-MkProc* start_scorpion_spear(int field_34);
-void attack_to_frame_x(AniData* animation, float frame, float blend_rate,
-                       float step, float weight, unsigned int voice_event,
-                       unsigned int whoosh_event, int transition);
 static float tug_in_spear(void);
 static float retract_spear(void);
-float fall_dead(void);
-float j_block_loop(void);
-float x_advance_fatality(void);
-float x_advance_moveset(void);
 static float blend_to_duck_block(void);
 static float block_a_intro(void);
 static float block_a_intro_glitch(void);
-void dead_liukang_snd_chain_check(
-    PlyrPdata* player, int base_delay, int delay_range,
-    unsigned int likelihood);
+
 static void do_pickup(struct MovesPickup* pickup, Vec* offset, int take);
 static float j_flying_kick1_early(void);
 static float j_flying_kick2_early(void);
 static float j_flying_punch_early(void);
-float j_flying_kick2(void);
-float j_flying_kick(void);
 static float j_flying_punch(void);
-int reaction_xfer_him(int reaction, float damage_scale, int block_type);
-void set_ani_speed(float speed);
-int am_i_airborn(void);
 static void set_grab_anim_weighting(Vec* offset, unsigned int grab_type);
-void plyr_weapon_hide(
-    PlyrPdata* player, int show_aux, PlyrMirrorSlots* mirror_slots);
-void plyr_weapon_show(
-    PlyrPdata* player, int show_aux, PlyrMirrorSlots* mirror_slots);
-void plyr_weapon_trail_hide(PlyrMirrorSlots* mirror_slots);
-void plyr_weapon_trail_show(PlyrMirrorSlots* mirror_slots);
-void plyr_weapon_grab(PlyrPdata* player, MkObj* weapon);
-void plyr_weapon2_grab(PlyrPdata* player, MkObj* weapon);
-void plyr_weapon3_grab(PlyrPdata* player, MkObj* weapon);
-void plyr_weapon4_grab(PlyrPdata* player, MkObj* weapon);
-MkObj* plyr_weapon_release(PlyrPdata* player);
-MkObj* plyr_weapon2_release(PlyrPdata* player);
 void enable_bgnd_obj_repel(MkHdr* object);
 void disable_bgnd_obj_repel(MkHdr* object);
-void plyr_going_to_attack_with(const AiFightstyleAttack* action);
-int is_weapon_style(PlyrFighterDefinition* style);
-float r_call_player_char_script_function(void);
-void select_fighter_voice_in_bank(int player, int alternate_voice);
-float r_call_script_function(void);
-int plyr_start_script_in_plyr_pdata_proc(
-    PlyrPdata* player, int pid, int function);
-MslSoundHandle random_foot(int group);
-void setup_to_match_land_frame(
-    float vertical_velocity, float gravity, float frames);
-void head_tracking_off(void);
 
-float rotate_toward_j_exit(void);
 static float walk_backward(void);
 static float walk_forward(void);
-float blend_to_stance_j_exit(void);
 static float blend_to_fstance_j_exit(void);
 static float weapon_block(void);
 static float block_a(void);
@@ -275,18 +218,12 @@ static float walk_left(void);
 static float walk_right(void);
 static float jump_away_opponent_j_exit(void);
 static float jump_towards_opponent_j_exit(void);
-float r_hit_wall(void);
-float throw_spear(void);
-float j_ass_rollup(void);
-float front_rollup(void);
 static float jump_landing_j_exit(void);
-float dizzy(void);
-float r_chest2_stumble(void);
 static float do_my_fatality_remote(void);
 static float x_attack_5_remote(void);
 static float do_my_suicide_remote(void);
 static float do_my_2nd_fatality_remote(void);
-float do_my_suicide(void);
+
 
 #include "src/game/moves_scan_tables.inc"
 #include "runtime/cam_shake.h"
@@ -311,7 +248,6 @@ struct MovesWeaponGrabEntry weapon_grab_table[9] = {
 
 static void check_for_suicide(void);
 static float p_blast(void);
-
 
 static inline int moves_his_state_is_not(int state) {
     return !(his_pdata->state == state);
@@ -774,13 +710,7 @@ static inline void moves_pre_attack_chores(void) {
     }
     xfer_proc(plyr_anim_proc, p_animate);
 }
-void kobra_teleport_position(void);
-void mileena_sky_set_position(void);
-void disable_mileena_collisions(int disable);
-void switch_plyr_positions(void);
-void start_scorpion_teleport_scale( void*, float scale_rate, float hold_ticks);
-void blast_effect_at_plyr(void);
-void configure_iceball(MkObj* iceball);
+
 
 static inline void moves_select_special_weapon_style(PlyrPdata* const player) {
     unsigned int style_index;
@@ -827,33 +757,7 @@ static inline void moves_activate_style_weapons(PlyrPdata* const* const player_o
         player->baraka_moveset_callback(player, slots);
     }
 }
-void attack_opponent_with( AniData* animation, struct MovesAttackInfo* info, int reaction);
-void scorpion_teleport_position(void);
-void kenshi_teleport_position(void);
-void kill_spear(void);
-float p_swap_levels(void);
-float p_block(void);
-float switch_proc_attack_5(void);
-float switch_proc_pickup(void);
-float switch_proc_attack_4(void);
-float switch_proc_attack_3(void);
-float switch_proc_attack_2(void);
-float switch_proc_attack_1(void);
-void drop_active_weapon_to_original_position(PlyrPdata* player);
-void pre_attack_chores(void);
-float do_my_2nd_fatality(void);
-float do_my_fatality(void);
-void advance_my_current_switch(void);
-void update_my_last_switch(void);
-float j_duck_block_loop(void);
-float x_block(void);
-void sidekick_intro_check(void);
-void noobsmoke_sidekick_projectile(void);
-int noobsmoke_fire_projectile_request(void);
-void smoke_victory_entrance(void);
-void noob_victory_entrance(void);
-void noobsmoke_sidekick_double_charge(void);
-void sidekick_switch_style_swap(float unread_arg, unsigned int count);
+
 
 static inline void moves_create_sidekick_exit_process(void) {
     MkHdr* exit_header;
@@ -874,8 +778,7 @@ static inline void moves_create_sidekick_exit_process(void) {
         ((struct MovesSidekickPdata*)exit_header)->player = player;
     }
 }
-int advance_my_sidekick_from_behind_with_moveset(void);
-void advance_sidekick_with_moveset(PlyrPdata* player);
+
 
 static inline void moves_launch_sidekick_watchdog(PlyrPdata* player) {
     struct MovesSidekickPdata* watchdog_pdata;
@@ -904,33 +807,7 @@ static inline CmdScript* moves_get_player_script(PlyrPdata* player, MkProc** pla
     return script;
 }
 PlyrFighterDefinition* get_active_moveset_from_pdata(PlyrPdata* player);
-void advance_my_moveset(void);
-float switch_proc_advance_moveset(void);
-void set_block_requirement(int requirement);
-void share_my_attack_info(float duration, float divisor);
-float jump_away_opponent(void);
-float jump_towards_opponent(void);
-float jump_towards_opponent_bgnd_transition(void);
-float step_backward(void);
-void forced_step_forward(void);
-float step_forward(void);
-float step_right(void);
-float step_left(void);
-int check_for_dead_movement(void);
-float glitch_to_stance_j_exit(void);
-float joy_dash_back(void);
-float victory(void);
-int get_victory_flip_flags(void);
-void idle_his_anim_proc(void);
-void clear_his_f_constrained(void);
-float big_boss_end_of_round(void);
-void big_boss_death(void);
-float wall_dodge(void);
-float j_front_roll_left(void);
-float j_front_roll_right(void);
-float j_back_rollup_OUT(void);
-float j_back_rollup_IN(void);
-int get_fatality_available_flag(void);
+
 
 float rotate_toward_j_exit(void) {
     rotate_towards_him(0.2f);

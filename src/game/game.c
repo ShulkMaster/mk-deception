@@ -47,8 +47,8 @@
 #include "game/ejb.h"
 #include "game/konquest.h"
 #include "game/konquest_pdata.h"
-
-void run_reaction_cleanup_function(PlyrPdata* player);
+#include "game/constrain.h"
+#include "game/reactions.h"
 
 struct GameObjectLatch {
     MkHdr* obj;
@@ -76,9 +76,7 @@ int round_winner;
 s32 display_off;
 int g_GameLossesInARow;
 
-extern int pause_player;
 static char timer_string[10];
-int update_game_timer(void);
 
 struct BgndAnimationsView {
     char pad00[0x78];
@@ -387,12 +385,8 @@ unsigned int round_numbers_tbl[] = {
     0x00020020, 0x00020021, 0x00020022,
     0x00020023, 0x00020024,
 };
-extern void finish_music(void);
-extern int char_for_ending;
-extern int winner_for_ending;
 extern char bgnd_animations[];
 extern MkFileInfo sec_fightingart;
-extern void start_constrain_proc(void);
 
 static void ck_do_fatality(void);
 
@@ -400,10 +394,6 @@ static inline void win_effect_sleep(float ticks) {
     _mkproc_sleep_ticks = ticks;
     aproc->vtbl->sleep();
 }
-
-
-
-
 
 static inline void center_fight_effect(ScreenObj* object) {
     object->x = (float)(screen_width / 2) -
@@ -1870,8 +1860,6 @@ int update_game_timer(void) {
     }
     return 1;
 }
-
-
 
 static float get_num_sections_to_load(void) {
     switch (mode_of_play) {

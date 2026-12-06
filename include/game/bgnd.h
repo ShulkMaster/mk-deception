@@ -8,6 +8,9 @@ typedef struct MkHdr MkHdr;
 typedef struct MkSobj MkSobj;
 typedef struct PlyrPdata PlyrPdata;
 typedef struct PlyrInfo PlyrInfo;
+typedef struct RpAtomic RpAtomic;
+typedef struct PebbleData PebbleData;
+typedef union ProfileUnlockBits64 ProfileUnlockBits64;
 
 typedef struct BgndUvScrollEntry {
     unsigned int object_id;
@@ -336,6 +339,125 @@ float int_to_float(int);
 void bgnd_npc_like_plyr(unsigned int);
 void bgnd_active_sobj_no_zwrite(void);
 void bgnd_hide_sobj(unsigned int);
+
+RpAtomic* force_atomic_material_alpha(RpAtomic* atomic, void* alpha);
+
+void bgnd_end_the_game_and_restart(void);
+void bgnd_hide_mirror_guys(void);
+void bgnd_reset_players_animation_height(void);
+void bgnd_unhide_mirror_guys(void);
+void hf_bgnd_set_in_setup_zone(int* ptr, int value);
+void hf_bgnd_set_smasher_mode(int* ptr, int value);
+void nbc_script_debug_point(int arg0, int arg1, float arg2);
+float bgnd_get_camera_y_angle(void);
+float bgnd_get_camera_z_pos(void);
+float bgnd_get_anim_info(int arg, int arg1, float arg2);
+
+void bgnd_force_specularity_off_for_material(unsigned int object_id, unsigned int material_id);
+void bgnd_sobj_set_texture_kl_values(
+    unsigned int object_id, unsigned int material_id, int dual_texture, float l,
+    int k);
+void bgnd_chunk_explosion_match_velocity_with_params(
+    float velocity_scale, float vertical_velocity,
+    float random_vertical_velocity, char* shard_name, int bounce_limit,
+    unsigned int spawn_count, unsigned int scale_mode, int motion_mode);
+MkObj* ncs_bgnd_preload_named_model(
+    const char* section_name, const char* model_name, int object_type,
+    int transl, Vec* position, Vec* angles, Vec* scale);
+void bgnd_launch_fx_at_active_sobj_pos_with_offset(
+    const char* name, float x_offset, float y_offset, float z_offset);
+unsigned int bgnd_pfxhandle_spawn_at_bid(const char* name, MkObj* object, int bone);
+unsigned int pfxhandle_bgnd_spawn_at_position(const char* name, float x, float y, float z);
+void bgnd_launch_fx_at_sobj_pos(const char* name, unsigned int object_id, float y_offset);
+int bgnd_get_first_shape_center_for_obstacle_id(int obstacle_id, int scratch_index);
+void mks_xfer_plyr_to_STYLE_r_make_attacker_prone_in_stance(PlyrPdata* player);
+void mks_xfer_collision_info_plyr_to_bgnd_script(PlyrPdata* player, int script_function);
+void bgnd_restore_player(void);
+void bgnd_collison_if_monitor_col(
+    int list_index, unsigned int collision_id, int monitor_mode, int bit7,
+    int bit6, unsigned int script_function, int return_result);
+void bgnd_create_pebbles(
+    int model_index, unsigned int object_id, unsigned int player, int mode,
+    unsigned int count);
+void bgnd_enable_obj_pos_and_ang_setting(MkObj* object, Vec* position, Vec* angles);
+void bgnd_npc_start_ani(
+    unsigned int npc_id, unsigned int animation_id, unsigned int flags,
+    float transition_frames, float speed);
+void bgnd_pebble_burst_set_value(
+    int player, unsigned int first, unsigned int end, int field, float x,
+    float y, float z, float x_spread, float y_spread, float z_spread);
+void bgnd_pebble_burst_set_value_min_max(
+    int player, unsigned int first, unsigned int end, int field, float minimum,
+    float maximum);
+void bgnd_set_collision_plane_for_launched_sobj(
+    int test_type, unsigned int function_index, unsigned int argument);
+void bgnd_set_launch_velocity_based_on_sobj_pos(
+    int velocity_index, unsigned int source_id, unsigned int target_id,
+    void* script, float horizontal_velocity, float vertical_velocity);
+void bgnd_set_sobj_launch_params(
+    int velocity_index, int angle_index, unsigned int angle_source,
+    float impact_scale, float angle_scale, float random_x, float random_y,
+    float random_z, float vertical_velocity, float heading);
+void bgnd_set_sobj_launch_params_exact(
+    int velocity_index, int angle_index, float impact_scale, float angle_x,
+    float angle_y, float angle_z, float vertical_velocity, float heading);
+void bgnd_sobj_cam_frustum_test_into_transparent(unsigned int sobj_id, float scale, float y_offset);
+void bgnd_start_preload_sobj_uv_scroll(
+    int model_index, int object_id, float u1, float v1, float u2, float v2);
+void bgnd_start_script_in_proc_bigstack(int process_id, unsigned int script_index);
+void ncs_set_pebble_pos(PebbleData* data, int index, Vec* position);
+void obj_sobj_cam_frustum_test_into_transparent(
+    MkObj* object, unsigned int sobj_id, float scale, float y_offset);
+void* get_general_pebble_data(PebbleData* pebble_data);
+PebbleData* ncs_create_pebbles_with_sobj(MkSobj* object, unsigned int count);
+void bgnd_create_danger_zone(
+    int shape_type, unsigned int zone_index, unsigned int obstacle_id,
+    float height, unsigned int collision_script_function);
+void bgnd_launch_plyr_up_and_forward(
+    float ground_y, float gravity, float vertical_velocity,
+    float forward_velocity, int duration, float damping, int animation);
+void bgnd_launch_sobj(
+    int model_index, unsigned int object_id, unsigned int position_index,
+    unsigned int velocity_index, unsigned int angular_velocity_index,
+    unsigned int angle_index, float parameter, unsigned int scale_index);
+void bgnd_pebble_change_current_behavior(
+    float velocity_x, float velocity_y, float velocity_z, float angular_x,
+    float angular_y, float angular_z, unsigned int ticks, int behavior_param);
+void bgnd_pebble_change_current_behavior_to_bounce(
+    float velocity_x, float velocity_y, float velocity_z, float angular_x,
+    float angular_y, float angular_z, unsigned int ticks, int bounce_param);
+void bgnd_pebble_launch_at_time(
+    int player, int index, float position_x, float position_y, float position_z,
+    float scale_x, float scale_y, float scale_z, float angle_x, float angle_y,
+    float angle_z, unsigned int delay, int behavior_param);
+void bgnd_place_weapon_at_position(
+    int primary_object_id, int secondary_object_id, int primary_sobj_id,
+    int secondary_sobj_id, int paired, float primary_x, float primary_y,
+    float primary_z, float primary_angle_x, float primary_angle_y,
+    float primary_angle_z, float secondary_x, float secondary_y,
+    float secondary_z, float secondary_angle_x, float secondary_angle_y,
+    float secondary_angle_z, int pickup_sobj_id, float radius, float height,
+    float collision_x, float collision_y, float collision_z, int permanent);
+void bgnd_set_sobj_uv_scroll_abs_values(float u1, float v1, float u2, float v2, unsigned int index);
+void bgnd_set_sobj_uv_scroll_rate_values(
+    float u1, float v1, float u2, float v2, unsigned int index);
+int bgnd_start_sobj_uv_scroll_w_control(
+    int sobj_id, float u1, float v1, float u2, float v2,
+    unsigned int translucent, unsigned int index);
+
+float p_bgnd_script_in_proc(void);
+float p_sh_throw_plyr_in_grinder(void);
+float r_beetle_lair_transition(void);
+float bgnd_launch_chunk(MkSobj* object, const Vec* position, const Vec* velocity,
+                        const Vec* angular_velocity, const Vec* angles, unsigned int end_mode,
+                        const Vec* scale, int field_0C, float vertical_accel, int field_10);
+float bgnd_npc_idle(void);
+void bgnd_make_object_available_pickupable(int item_id);
+
+extern int konquest_npc_bones[18];
+
+extern ProfileUnlockBits64 default_bgnd_bits;
+extern ProfileUnlockBits64 default_pz_bgnd_bits;
 
 #ifdef __cplusplus
 }

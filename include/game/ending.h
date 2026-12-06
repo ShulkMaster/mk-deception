@@ -12,6 +12,9 @@ void ending_show_text(int script_index, int duration);
 extern float p_champion_screen(void);
 void run_ending(int fighter);
 
+extern int char_for_ending;
+extern int winner_for_ending;
+
 #ifdef __cplusplus
 }
 #endif

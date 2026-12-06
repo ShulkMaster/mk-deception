@@ -690,4 +690,15 @@ MkObj* mk_chess_launch_fx_at_pos_with_obj_emit_based(unsigned int effect, float 
 void mk_chess_init_bgnd_for_fight_mode(void);
 void mk_chess_set_breaker_value(void);
 int mk_chess_did_the_king_just_lose(void);
+
+void mk_chess_launch_fx_at_active_piece_with_offset(
+    const char* effect_name, float x_offset, float y, float z_offset);
+void mk_chess_launch_n_land_ani_with_xz(
+    int animation_id, float launch_frame, float initial_speed,
+    float landing_frame, float vertical_speed, float gravity, float blend,
+    float start_x, float start_y, float target_x, float target_y, int turn,
+    unsigned int sound);
+
+int mk_chess_get_current_difficulty_for_ai(unsigned int side);
+
 #endif

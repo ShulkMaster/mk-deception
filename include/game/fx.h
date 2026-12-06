@@ -68,6 +68,12 @@ extern void load_bgnd_fstyle_sign(int player);
 RpAtomic* set_atomic_material_alpha(RpAtomic* atomic, unsigned int alpha);
 extern void kill_fstyle_signs_for_plyr(PlyrInfo* player);
 
+RpAtomic* set_atomic_material_specular(RpAtomic* atomic, unsigned int specular);
+
+int can_i_do_fatality_now(int player);
+
+void unfreeze_player(void);
+
 #ifdef __cplusplus
 }
 #endif
