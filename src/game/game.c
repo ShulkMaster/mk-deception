@@ -135,7 +135,6 @@ struct LoadScreenPdata {
     unsigned int meter_instance;
 };
 
-extern void snd_req_delay(int sound_id, int delay);
 struct EndingTiming plyr_ending_timings[] = {
     {7, 825.0f, 400.0f, 350.0f, 120.0f, 60.0f, 120.0f, 5.0f, 80.0f},
     {1, 590.0f, 370.0f, 400.0f, 120.0f, 60.0f, 120.0f, 5.0f, 120.0f},
@@ -389,18 +388,10 @@ unsigned int round_numbers_tbl[] = {
     0x00020023, 0x00020024,
 };
 extern void finish_music(void);
-extern void end_music(void);
-extern void do_win_effect(void);
-extern void reset_fight(int death_trap);
-extern unsigned int round_numbers_tbl[];
 extern int char_for_ending;
 extern int winner_for_ending;
 extern char bgnd_animations[];
-extern MkProc* get_player_proc(MkObj* player);
 extern MkFileInfo sec_fightingart;
-extern void unimpale_victim(PlyrPdata* player);
-extern void reload_fan(PlyrPdata* player);
-extern void advance_active_moveset(PlyrPdata* player);
 extern void start_constrain_proc(void);
 
 static void ck_do_fatality(void);
@@ -905,8 +896,6 @@ static inline int game_count_active_players(void) {
     return count;
 }
 
-/* TODO: [near miss] 99.91924%; only the fatality/deathtrap arms (PS2's dead Onaga check) colour off: GC form of that
- * check must hold an r0 web (fatality also an r3 web) across the row ADDI/ADD during RA and vanish after; not found. */
 void do_win_effect(void) {
     PlyrInfo* victor;
     PlyrInfo* defeated;
@@ -968,6 +957,11 @@ void do_win_effect(void) {
         hold_ticks = inverse_game_speed *
                      plyr_ending_timings[timing_index].fatality_hold;
         tail_ticks = 0.0f;
+        if (defeated->player_index != 0x1D) {
+            if (g_game_info.field_200 == 3) {
+            } else {
+            }
+        }
     } else if (get_level_fatality_done_flag_state() != 0) {
         deathtrap_index = 0;
         while (deathtrap_ending_timings[deathtrap_index].arena_id >= 0) {
@@ -983,6 +977,11 @@ void do_win_effect(void) {
                      deathtrap_ending_timings[deathtrap_index].hold;
         tail_ticks = inverse_game_speed *
                      deathtrap_ending_timings[deathtrap_index].tail;
+        if (defeated->player_index != 0x1D) {
+            if (g_game_info.field_200 == 3) {
+            } else {
+            }
+        }
     } else {
         intro_ticks = inverse_game_speed *
                       plyr_ending_timings[timing_index].normal_intro;

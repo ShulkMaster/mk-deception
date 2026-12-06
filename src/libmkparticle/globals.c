@@ -1,1 +1,3 @@
-/* TODO: Missing implementation for retail unit globals.c. */
+#include "libmkparticle/particle.h"
+
+PfxSystemGlobals pfxsystem_globals = {0};

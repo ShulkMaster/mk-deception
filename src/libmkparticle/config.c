@@ -1,1 +1,3 @@
-/* TODO: Missing implementation for retail unit config.c. */
+#include "libmkparticle/config.h"
+
+PfxConfig _pfx_config = {1};

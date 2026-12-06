@@ -373,8 +373,6 @@ static inline void mwsfsfx_SetPln(SFXPlaneBuffer* plane, void* pixels,
     plane->height = height;
 }
 
-/* TODO: [breakthrough] 99.92%; Cb staging locals match the whole unit only under object flag
- * -pragma "opt_propagation off" (not in configure.py yet); source alone leaves the Cb load rows. */
 void MWSFSFX_CnvFrmInfToSfx(MwsPlayer* player, MwsFrameInfo* input,
                             SFXFrameInfo* output)
 {
@@ -390,7 +388,7 @@ void MWSFSFX_CnvFrmInfToSfx(MwsPlayer* player, MwsFrameInfo* input,
     enum MwsChromaPosition chroma_position_h;
     enum MwsChromaPosition chroma_position_v;
 
-    frame_structure = (enum MwsFrameStructure)input->frame_structure;
+    frame_structure = input->frame_structure;
     switch (frame_structure) {
     case MWS_FRAME_STRUCTURE_1:
         converted = 1;
@@ -433,7 +431,7 @@ void MWSFSFX_CnvFrmInfToSfx(MwsPlayer* player, MwsFrameInfo* input,
     output->field_5C = 0;
 
     converted = 3;
-    picture_structure = (enum MwsPictureStructure)player->picture_structure;
+    picture_structure = player->picture_structure;
     switch (picture_structure) {
     case MWS_PICTURE_STRUCTURE_1:
         converted = 1;
@@ -451,7 +449,7 @@ void MWSFSFX_CnvFrmInfToSfx(MwsPlayer* player, MwsFrameInfo* input,
     output->picture_structure = converted;
 
     converted = 1;
-    chroma_format = (enum MwsChromaFormat)player->chroma_format;
+    chroma_format = player->chroma_format;
     switch (chroma_format) {
     case MWS_CHROMA_FORMAT_1:
         converted = 1;
@@ -472,7 +470,7 @@ void MWSFSFX_CnvFrmInfToSfx(MwsPlayer* player, MwsFrameInfo* input,
     output->field_6C = player->field_098;
     output->field_70 = player->field_09C;
     converted = 1;
-    chroma_position_h = (enum MwsChromaPosition)player->chroma_position_0;
+    chroma_position_h = player->chroma_position_0;
     switch (chroma_position_h) {
     case MWS_CHROMA_POSITION_0:
         converted = 0;
@@ -487,7 +485,7 @@ void MWSFSFX_CnvFrmInfToSfx(MwsPlayer* player, MwsFrameInfo* input,
     output->chroma_position_h = converted;
 
     converted = 1;
-    chroma_position_v = (enum MwsChromaPosition)player->chroma_position_1;
+    chroma_position_v = player->chroma_position_1;
     switch (chroma_position_v) {
     case MWS_CHROMA_POSITION_0:
         converted = 0;
