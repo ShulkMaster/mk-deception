@@ -5,6 +5,7 @@
 #include "game/konquest.h"
 #include "game/konquest_lipsync.h"
 #include "game/konquest_time.h"
+#include "runtime/mk_cmdscript_stack.h"
 #include "runtime/mk_obj_flags.h"
 #include "runtime/mk_proc.h"
 #include "runtime/mk_struct.h"
@@ -135,7 +136,7 @@ typedef struct KonquestNpc {
     float wait_ticks;
     float animation_speed;
     unsigned int* saved_script_position;
-    char saved_script_state[0x140];
+    CmdScriptStackFrame saved_script_state[4];
     unsigned int saved_script_stack_depth;
     unsigned int saved_event_script;
     float camera_distance_squared;

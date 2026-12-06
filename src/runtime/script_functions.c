@@ -254,15 +254,15 @@ struct ScriptFenceArgs {
 
 struct ScriptFishAttackArgs {
     unsigned int header;
-    MkHdr* player;
-    int direction;
-    int flags;
+    MkObj* target;
+    int attack_kind;
+    int target_kind;
 };
 
 struct ScriptAxisArgs {
     unsigned int header;
-    MkHdr* player;
-    int axis;
+    PlyrInfo* player;
+    Vec* position;
 };
 
 struct ScriptLightningArgs {
@@ -682,21 +682,6 @@ struct ScriptActiveState {
     ScriptSlot* state;
 };
 
-struct ScriptNpcCameraObjectView {
-    char pad00[0xA0];
-    Vec pos;
-};
-
-struct ScriptNpcBody {
-    char pad00[0x0C];
-    struct ScriptNpcCameraObjectView* camera_object;
-};
-
-struct ScriptNpcHandle {
-    char pad00[0x14];
-    struct ScriptNpcBody* body;
-};
-
 typedef struct KonquestNpc KonquestNpc;
 typedef struct KonquestNpcData KonquestNpcData;
 
@@ -803,7 +788,6 @@ extern AniData* konq_nis_anims[];
 extern AniData* konquest_animations[];
 extern AniData* shared_ani[];
 static float j_call_player_script_function(void);
-int get_active_moveset_from_pdata(void* pdata);
 char* get_script_string_arg(int argument);
 void bgnd_launch_fx_at_bid_of_mkobj(
     const char* effect_name, MkObj* object, int bone);
@@ -829,16 +813,10 @@ void subzero_start_ice_chunks(PlyrPdata* player);
 MkObj* subzero_start_iceman(void);
 MkObj* subzero_start_iceblock(void);
 struct FatalityObjectLatch;
-int sindel_sonic_waves(float value);
-void start_raiden_lightning_scroll(int a, float b, float c, int d, int e);
-void* ft_raiden_summon_lightning_bolt(int a, int b, char* name);
 void kill_raiden_summon_lightning_bolt(void* value);
-void fat_goro_fold_arms(int a, int b, float c, int d);
-void* fatality_boraicho_get_jug(int a, int b);
 MkObj* fatality_boraicho_get_torch(const Vec* parent_offset, const Vec* rotation);
 MkObj* fatality_ashrah_get_doll(const Vec* parent_offset, const Vec* child_offset, const Vec* rotation);
 void pfx_spawn_at_bid(const char* name, MkObj* object, int bone_id);
-void* limb_sever_throw_away(int a, int b, int c);
 int attach_gore2_obj(MkObj* owner, int bone, unsigned int object_id,
                      const Vec* offset, const Vec* rotation);
 void fatality_explode_victim(PlyrInfo* player_info, float arg1, float arg2);
@@ -847,7 +825,6 @@ void start_sweat_particles(int particle_mask, int bone, PlyrPdata* player, MkObj
 void mks_spawn_blood_pool_at_bid(PlyrInfo* source, MkObj* object, int bone, int large);
 void spawn_blood_pool_at_bid(PlyrInfo* source, int bone, int large);
 void bone_matcher_reset_dest_mat_rot(MkObj* object, int bone_index);
-void bone_matcher_set_ang_pos(int a, int b, int c, int d, int e, int f);
 MkObj* weapon_bm_ignore(int weapon, int ignored);
 void weapon_reflection_show_hide(PlyrPdata* player, int secondary, int hidden);
 MkObj* show_single_weapon(PlyrPdata* player, int secondary);
@@ -872,7 +849,6 @@ struct NcsLimbUpdatePdata* limb_sever_find_existing_update_proc(PlyrInfo* player
 MkProc* proc_of_anim_pdata(AnimPdata* anim);
 void set_pdata_anim_step(AnimPdata* pdata, float step);
 void ncs_dkp_camera_konqchar_show_hide_alpha(int character_index, MkObj* character);
-void fkbm_obj_face_obj(int a, int b, int c, int d, int e);
 void ck_put_weapon_away(PlyrInfo* player);
 void yinyang_reset_music_index(void);
 void yinyang_play_evil_tune(void);
@@ -888,13 +864,10 @@ MkHdr* cut_player_in_half(MkHdr* player);
 int get_offset_of_closest_fence_section(const Vec* point,
                                         const struct FenceSection* sections,
                                         int start_index, int mirrored);
-void start_fish_attack(MkHdr* player, int direction, int flags);
-void debug_create_axis_indicator(MkHdr* player, int axis);
 void mab_test(void);
 void player_body_explode(MkHdr* player, const Vec* position, float velocity);
 void yinyang_set_bad_fish_hide_flag(struct YinyangFishPair* fish, int hide, int count);
 void yinyang_set_good_fish_hide_flag(struct YinyangFishPair* fish, int hide, int count);
-void yinyang_make_fish_jump(int fish, int velocity);
 void do_yinyang_statue_explosion(MkHdr* statue);
 void misc_data_set_test_float(float value);
 void misc_data_set_test_u32(unsigned int value);
@@ -933,7 +906,6 @@ void suspend_in_midair(float ticks);
 void bgnd_jtb_debug_info(float arg0, float arg1, float arg2);
 typedef struct ClothInitEntry ClothInitEntry;
 void nb_npc_slave_plyr_process_collision(unsigned int);
-int obj_set_z_offsets(int, void *, float);
 void plyr_start_script_in_plyr_pdata_proc(PlyrPdata* fighter, int proc_id, unsigned int function);
 void pz_fighter_check_to_toggle_obj_and_ani_flips(unsigned int expected_player);
 void pz_fighter_force_reaction_in_ticks(int reaction, int ticks);
@@ -942,11 +914,8 @@ void rd_set_impact_vector(float scale);
 
 
 int pz_finish_him_request(void);
-int restart_effect(void);
 
-int bgnd_create_pebbles_with_sobj(int, int, int, int);
 MkProc* fire_spear_at_camera(PlyrPdata* player, unsigned int ticks);
-int ncs_create_pebble_monitor_proc(int, int, int, int);
 
 
 AnimPdata* animate_obj(MkObj* object, AnimScript* script, const int* bone_tags, MkFlippedBoneMap* flipped_bones, void* ground_collisions, float playback_rate, int active);
@@ -1516,7 +1485,7 @@ static void _camera_set_movement_focus(void) {
 static void _camera_setup_for_custom_orbit_to_relative_point(void) {
     struct ScriptNpcCameraArgs* args = (struct ScriptNpcCameraArgs*)current_args;
     KonquestNpcData* data = args->npc_data;
-    struct ScriptNpcHandle* npc;
+    KonquestNpc* npc;
     Vec movement;
     Vec lookat;
     float travel_time;
@@ -1536,10 +1505,10 @@ static void _camera_setup_for_custom_orbit_to_relative_point(void) {
     final_speed = args->final_speed;
     direction = args->rotation_direction;
     mode = args->movement_mode;
-    npc = (struct ScriptNpcHandle*)find_npc_by_data(data);
-    if (npc->body != 0) {
-        camera_set_movement_focus_obj((MkObj*)npc->body->camera_object);
-        camera_set_lookat_focus((MkObj*)npc->body->camera_object);
+    npc = find_npc_by_data(data);
+    if (npc->animation != 0) {
+        camera_set_movement_focus_obj(npc->animation->object);
+        camera_set_lookat_focus(npc->animation->object);
         camera_set_look_mode(8);
         camera_set_movement_mode(mode);
         camera_set_movement_offset(&movement);
@@ -1548,7 +1517,7 @@ static void _camera_setup_for_custom_orbit_to_relative_point(void) {
         camera_set_final_speed(final_speed);
         camera_set_rotation_direction(direction);
         camera_set_travel_time(travel_time);
-        camera_set_center_of_rotation(&npc->body->camera_object->pos);
+        camera_set_center_of_rotation(&npc->animation->object->pos.value);
         camera_set_radial_movement(1);
         camera_set_custom_camera_movement_flag(1);
     }
@@ -1557,7 +1526,7 @@ static void _camera_setup_for_custom_orbit_to_relative_point(void) {
 static void _camera_set_position_relative_to_npc(void) {
     struct ScriptNpcCameraArgs* args = (struct ScriptNpcCameraArgs*)current_args;
     KonquestNpcData* data = args->npc_data;
-    struct ScriptNpcHandle* npc;
+    KonquestNpc* npc;
     Vec movement;
     Vec lookat;
     int mode;
@@ -1569,10 +1538,10 @@ static void _camera_set_position_relative_to_npc(void) {
     lookat.x = 0.0f;
     lookat.y = args->lookat_y;
     mode = args->position_mode;
-    npc = (struct ScriptNpcHandle*)find_npc_by_data(data);
-    if (npc->body != 0) {
-        camera_set_movement_focus_obj((MkObj*)npc->body->camera_object);
-        camera_set_lookat_focus((MkObj*)npc->body->camera_object);
+    npc = find_npc_by_data(data);
+    if (npc->animation != 0) {
+        camera_set_movement_focus_obj(npc->animation->object);
+        camera_set_lookat_focus(npc->animation->object);
         camera_set_look_mode(9);
         camera_set_movement_mode(mode);
         camera_set_movement_offset(&movement);
@@ -1584,7 +1553,7 @@ static void _camera_set_position_relative_to_npc(void) {
 static void _camera_setup_for_tracking_npc(void) {
     struct ScriptNpcCameraArgs* args = (struct ScriptNpcCameraArgs*)current_args;
     KonquestNpcData* data = args->npc_data;
-    struct ScriptNpcHandle* npc;
+    KonquestNpc* npc;
     Vec movement;
     Vec lookat;
 
@@ -1594,10 +1563,10 @@ static void _camera_setup_for_tracking_npc(void) {
     lookat.z = 0.0f;
     lookat.x = 0.0f;
     lookat.y = args->lookat_y;
-    npc = (struct ScriptNpcHandle*)find_npc_by_data(data);
-    if (npc->body != 0) {
-        camera_set_movement_focus_obj((MkObj*)npc->body->camera_object);
-        camera_set_lookat_focus((MkObj*)npc->body->camera_object);
+    npc = find_npc_by_data(data);
+    if (npc->animation != 0) {
+        camera_set_movement_focus_obj(npc->animation->object);
+        camera_set_lookat_focus(npc->animation->object);
         camera_set_look_mode(0);
         camera_set_movement_mode(2);
         camera_set_movement_offset(&movement);
@@ -1611,7 +1580,7 @@ static void _camera_setup_for_orbiting_npc(void) {
     KonquestNpcData* data = args->npc_data;
     float speed = args->orbit_speed;
     int direction = args->orbit_direction;
-    struct ScriptNpcHandle* npc;
+    KonquestNpc* npc;
     Vec movement;
     Vec lookat;
 
@@ -1621,10 +1590,10 @@ static void _camera_setup_for_orbiting_npc(void) {
     lookat.z = 0.0f;
     lookat.x = 0.0f;
     lookat.y = args->lookat_y;
-    npc = (struct ScriptNpcHandle*)find_npc_by_data(data);
-    if (npc->body != 0) {
-        camera_set_movement_focus_obj((MkObj*)npc->body->camera_object);
-        camera_set_lookat_focus((MkObj*)npc->body->camera_object);
+    npc = find_npc_by_data(data);
+    if (npc->animation != 0) {
+        camera_set_movement_focus_obj(npc->animation->object);
+        camera_set_lookat_focus(npc->animation->object);
         camera_setup_simple_rotation(direction, speed);
         camera_set_look_mode(8);
         camera_set_movement_mode(7);
@@ -2249,7 +2218,7 @@ static void _advance_active_moveset(void) {
 }
 
 static void _get_active_moveset_from_pdata(void) {
-    ((struct ScriptRawResult*)active_cmdscript)->value.i =
+    ((struct ScriptRawResult*)active_cmdscript)->value.pointer =
         get_active_moveset_from_pdata(((struct ScriptRawArgs*)current_args)->slots[0].pointer);
 }
 
@@ -3344,11 +3313,11 @@ static void _sindel_scream_react_sound_start(void) { sindel_scream_react_sound_s
 static void _sindel_sonic_sounds(void) { sindel_sonic_sounds(((struct ScriptRawArgs*)current_args)->slots[0].pointer, ((struct ScriptRawArgs*)current_args)->slots[1].i); }
 
 static void _sindel_sonic_waves(void) {
-    ((struct ScriptRawResult*)active_cmdscript)->value.i = sindel_sonic_waves(((struct ScriptRawArgs*)current_args)->slots[0].f);
+    ((struct ScriptRawResult*)active_cmdscript)->value.pointer = sindel_sonic_waves(((struct ScriptRawArgs*)current_args)->slots[0].f);
 }
 
 static void _start_raiden_lightning_scroll(void) {
-    start_raiden_lightning_scroll(((struct ScriptRawArgs*)current_args)->slots[0].i,
+    start_raiden_lightning_scroll(((struct ScriptRawArgs*)current_args)->slots[0].pointer,
                                   ((struct ScriptRawArgs*)current_args)->slots[1].f,
                                   ((struct ScriptRawArgs*)current_args)->slots[2].f,
                                   ((struct ScriptRawArgs*)current_args)->slots[3].i,
@@ -3357,7 +3326,7 @@ static void _start_raiden_lightning_scroll(void) {
 
 static void _ft_raiden_summon_lightning_bolt(void) {
     ((struct ScriptRawResult*)active_cmdscript)->value.pointer =
-        ft_raiden_summon_lightning_bolt(((struct ScriptRawArgs*)current_args)->slots[0].i,
+        ft_raiden_summon_lightning_bolt(((struct ScriptRawArgs*)current_args)->slots[0].pointer,
                                         ((struct ScriptRawArgs*)current_args)->slots[1].i,
                                         get_script_string_arg(3));
 }
@@ -3369,14 +3338,14 @@ static void _fix_axe_angle(void) { fix_axe_angle(((struct ScriptRawArgs*)current
 static void _ft_mileena_start_veil_ripoff(void) { ft_mileena_start_veil_ripoff(); }
 
 static void _fat_goro_fold_arms(void) {
-    fat_goro_fold_arms(((struct ScriptRawArgs*)current_args)->slots[0].i, ((struct ScriptRawArgs*)current_args)->slots[1].i,
+    fat_goro_fold_arms(((struct ScriptRawArgs*)current_args)->slots[0].pointer, ((struct ScriptRawArgs*)current_args)->slots[1].pointer,
                        ((struct ScriptRawArgs*)current_args)->slots[2].f, ((struct ScriptRawArgs*)current_args)->slots[3].i);
 }
 
 static void _fatality_boraicho_get_jug(void) {
     ((struct ScriptRawResult*)active_cmdscript)->value.pointer =
-        fatality_boraicho_get_jug(((struct ScriptRawArgs*)current_args)->slots[0].i,
-                                  ((struct ScriptRawArgs*)current_args)->slots[1].i);
+        fatality_boraicho_get_jug(((struct ScriptRawArgs*)current_args)->slots[0].pointer,
+                                  ((struct ScriptRawArgs*)current_args)->slots[1].pointer);
 }
 
 static void _fatality_boraicho_light_fart_torch(void) {
@@ -3446,7 +3415,7 @@ static void _pfx_spawn_at_bid(void) {
 
 static void _limb_sever_throw_away(void) {
     ((struct ScriptRawResult*)active_cmdscript)->value.pointer =
-        limb_sever_throw_away(((struct ScriptRawArgs*)current_args)->slots[0].i,
+        limb_sever_throw_away(((struct ScriptRawArgs*)current_args)->slots[0].pointer,
                               ((struct ScriptRawArgs*)current_args)->slots[1].i,
                               ((struct ScriptRawArgs*)current_args)->slots[2].i);
 }
@@ -3587,9 +3556,9 @@ static void _plyr_weapon_release(void) {
 static void _bone_matcher_reset_dest_mat_rot(void) { bone_matcher_reset_dest_mat_rot(((struct ScriptRawArgs*)current_args)->slots[0].pointer, ((struct ScriptRawArgs*)current_args)->slots[1].i); }
 
 static void _bone_matcher_set_ang_pos(void) {
-    bone_matcher_set_ang_pos(((struct ScriptRawArgs*)current_args)->slots[0].i, ((struct ScriptRawArgs*)current_args)->slots[1].i,
-                             ((struct ScriptRawArgs*)current_args)->slots[2].i, ((struct ScriptRawArgs*)current_args)->slots[3].i,
-                             ((struct ScriptRawArgs*)current_args)->slots[4].i, ((struct ScriptRawArgs*)current_args)->slots[5].i);
+    bone_matcher_set_ang_pos(((struct ScriptRawArgs*)current_args)->slots[0].pointer, ((struct ScriptRawArgs*)current_args)->slots[1].pointer,
+                             ((struct ScriptRawArgs*)current_args)->slots[2].i, ((struct ScriptRawArgs*)current_args)->slots[3].pointer,
+                             ((struct ScriptRawArgs*)current_args)->slots[4].pointer, ((struct ScriptRawArgs*)current_args)->slots[5].i);
 }
 
 static void _weapon_bm_ignore(void) {
@@ -3869,8 +3838,8 @@ static void _retrieve_bgnd_obj(void) {
 }
 
 static void _fkbm_obj_face_obj(void) {
-    fkbm_obj_face_obj(((struct ScriptRawArgs*)current_args)->slots[0].i, ((struct ScriptRawArgs*)current_args)->slots[1].i,
-                      ((struct ScriptRawArgs*)current_args)->slots[2].i, ((struct ScriptRawArgs*)current_args)->slots[3].i,
+    fkbm_obj_face_obj(((struct ScriptRawArgs*)current_args)->slots[0].pointer, ((struct ScriptRawArgs*)current_args)->slots[1].pointer,
+                      ((struct ScriptRawArgs*)current_args)->slots[2].i, ((struct ScriptRawArgs*)current_args)->slots[3].pointer,
                       ((struct ScriptRawArgs*)current_args)->slots[4].i);
 }
 
@@ -4121,8 +4090,8 @@ static void _start_fish_attack(void) {
     struct ScriptFishAttackArgs* args;
 
     args = (struct ScriptFishAttackArgs*)current_args;
-    start_fish_attack(args->player, args->direction,
-                      args->flags);
+    start_fish_attack(args->target, args->attack_kind,
+                      args->target_kind);
 }
 
 static void _is_timer_off(void) {
@@ -4171,7 +4140,7 @@ static void _debug_create_axis_indicator(void) {
     struct ScriptAxisArgs* args;
 
     args = (struct ScriptAxisArgs*)current_args;
-    debug_create_axis_indicator(args->player, args->axis);
+    debug_create_axis_indicator(args->player, args->position);
 }
 
 static void _bgnd_level_fatality_end(void) {
@@ -4279,10 +4248,10 @@ static void _yinyang_set_good_fish_hide_flag(void) {
 }
 
 static void _yinyang_make_fish_jump(void) {
-    struct ScriptTwoIntArgs* args;
+    struct ScriptRawArgs* args;
 
-    args = (struct ScriptTwoIntArgs*)current_args;
-    yinyang_make_fish_jump(args->first, args->second);
+    args = (struct ScriptRawArgs*)current_args;
+    yinyang_make_fish_jump(args->slots[0].pointer, args->slots[1].i);
 }
 
 static void _destroy_mkobjs_oid(void) {
@@ -6862,7 +6831,7 @@ static void _ncs_create_pebble_monitor_proc(void) {
     struct ScriptRawArgs* args;
 
     args = (struct ScriptRawArgs*)current_args;
-    ((struct ScriptRawResult*)active_cmdscript)->value.i = ncs_create_pebble_monitor_proc(args->slots[0].i, args->slots[1].i, args->slots[2].i, args->slots[3].i);
+    ((struct ScriptRawResult*)active_cmdscript)->value.pointer = ncs_create_pebble_monitor_proc(args->slots[0].pointer, args->slots[1].pointer, args->slots[2].i, args->slots[3].i);
 }
 
 static void _ncs_set_pebble_pos(void) {
@@ -6885,7 +6854,7 @@ static void _bgnd_create_pebbles_with_sobj(void) {
     struct ScriptRawArgs* args;
 
     args = (struct ScriptRawArgs*)current_args;
-    ((struct ScriptRawResult*)active_cmdscript)->value.i = bgnd_create_pebbles_with_sobj(args->slots[0].i, args->slots[1].i, args->slots[2].i, args->slots[3].i);
+    ((struct ScriptRawResult*)active_cmdscript)->value.pointer = bgnd_create_pebbles_with_sobj(args->slots[0].pointer, args->slots[1].u, args->slots[2].i, args->slots[3].u);
 }
 
 static void _bgnd_create_pebbles(void) {
@@ -7321,8 +7290,7 @@ static void _bgnd_reset_sobj(void) {
 }
 
 static void _restart_effect(void) {
-    get_script_string_arg(1);
-    restart_effect();
+    restart_effect(get_script_string_arg(1));
 }
 
 static void _bgnd_set_active_sobj_rop(void) {
@@ -8255,7 +8223,7 @@ static void _obj_set_z_offsets(void) {
     struct ScriptRawArgs* args;
 
     args = (struct ScriptRawArgs*)current_args;
-    obj_set_z_offsets(args->slots[0].i, current_args, args->slots[1].f);
+    obj_set_z_offsets(args->slots[0].pointer, args->slots[1].f);
 }
 
 static void _get_my_plyr_num(void) {

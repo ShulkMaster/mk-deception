@@ -201,12 +201,6 @@ struct GoroArmsFixupEntry {
     int target_bone;
 };
 
-struct GroundCollisionEntry {
-    int bone;
-    Vec offset;
-    float radius;
-};
-
 struct GoroArmsFixupEntry goro_arms_fixup_map[12] = {
     {0x0C, 0x43}, {0x0F, 0x44}, {0x12, 0x45}, {0x14, 0x46},
     {0x16, 0x47}, {0x18, 0x48}, {0x0E, 0x50}, {0x11, 0x51},
@@ -2157,7 +2151,7 @@ static inline void obj_create_default_sobjs(MkObj* obj) {
     }
 }
 
-void obj_set_z_offsets(float offset, void* obj) {
+void obj_set_z_offsets(void* obj, float offset) {
     MkObj* mkobj;
     MkPtr* ptr;
     MkSobj* sobj;

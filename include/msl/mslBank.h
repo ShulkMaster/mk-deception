@@ -14,7 +14,7 @@ struct _mslSound;
 struct _mslBank;
 struct mslBankWaveEntry;
 struct mslBankSoundDefinition;
-struct mslCmdItem;
+struct _mslCmdItem;
 struct mslWave;
 struct mslRuntimeWave;
 struct _GameCubeFileEntry;
@@ -127,7 +127,7 @@ struct mslBankSoundEntry {
 
 struct _mslSound {
     mslBankSoundDefinition* definition;
-    mslCmdItem* current_command;
+    _mslCmdItem* current_command;
     float end_time;
     int track;
     int priority;
@@ -204,7 +204,7 @@ struct mslBankWaveEntry {
     unsigned char pad24[0x24];
 };
 
-struct mslCmdItem {
+struct _mslCmdItem {
     mslRelocPtr<void> source;
     mslRelocPtr<void> target;
     signed char type;
@@ -245,7 +245,7 @@ struct mslAdjustment {
 struct mslBankSoundDefinition {
     unsigned char pad00[8];
     int command_count;
-    mslCmdItem* commands;
+    _mslCmdItem* commands;
 };
 
 struct _mslBank {
@@ -258,7 +258,7 @@ struct _mslBank {
     mslRelocPtr<mslBankWaveEntry> waves;
     mslRelocPtr<mslBankSoundEntry> sounds;
     mslRelocPtr<mslBankSoundDefinition> definitions;
-    mslRelocPtr<mslCmdItem> command_items;
+    mslRelocPtr<_mslCmdItem> command_items;
     mslRelocPtr<short> sound_ids;
     mslRelocPtr<void> unknown24;
     mslRelocPtr<char> string_table;

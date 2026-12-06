@@ -30,6 +30,12 @@ typedef struct MkFlippedBoneMap {
     int* bone_indices;
 } MkFlippedBoneMap;
 
+struct GroundCollisionEntry {
+    int bone;
+    Vec offset;
+    float radius;
+};
+
 typedef struct MkBoneFlags54 {
     unsigned int transform_parented : 1;
     unsigned int tag_1000 : 1;
@@ -402,6 +408,7 @@ void unhide_obj(void* obj);
 MkSobj* obj_first_sobj(MkObj* obj);
 void sobj_disable_blending(void* sobj);
 void obj_create_sobjs(MkObj* obj);
+void obj_set_z_offsets(void* obj, float offset);
 void sobj_use_material_color(MkSobj* sobj);
 void sobj_swap_material_texture(
     MkSobj* sobj, unsigned int material_id, RwTexture* texture);

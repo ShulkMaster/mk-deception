@@ -2361,7 +2361,7 @@ MkObj* fatality_boraicho_get_jug(Vec* angles, Vec* offset) {
 
 void fat_goro_fold_arms(
     PlyrPdata* player, MkObj* object,
-    int transition, float speed) {
+    float speed, int transition) {
     AnimPdata* animation;
 
     if (player->character_id != 0x1E) {
@@ -2669,8 +2669,8 @@ static float p_raiden_lightning_flash(void) {
 }
 
 void start_raiden_lightning_scroll(
-    MkObj* object, int flash, int scaling_index,
-    float u_step, float scroll_step) {
+    MkObj* object, float u_step, float scroll_step,
+    int flash, int scaling_index) {
     FatalityLightningScrollPdata* scroll_data;
     FatalityLightningFlashPdata* flash_data;
     UvScrollControl* control;

@@ -470,7 +470,6 @@ static void mk_chess_set_default_chess_game(void);
 static void mk_chess_set_up_passed_in_chess_game(void);
 static void mk_chess_set_default_chess_demo_game(void);
 void mk_chess_camera_init(void);
-void obj_set_z_offsets(float offset, void* object);
 float p_monitor_chess_input(void);
 static float x_chess_4(void);
 static float x_chess_3(void);
@@ -1906,9 +1905,6 @@ static inline void mk_chess_choose_trap_region(unsigned int side, unsigned int* 
     }
 }
 
-struct BgndPebbleControl;
-struct BgndPebbleControl* bgnd_create_pebbles_with_sobj(
-    MkSobj* object, unsigned int player, int mode, unsigned int count);
 
 static inline MkSobj* mk_chess_prepare_team_pebbles(MkObj* object,
     unsigned int group, unsigned int count) {
@@ -11034,7 +11030,7 @@ static void mk_chess_create_piece_obj(
     piece->object->flags.launched = 1;
     piece->object->flags.bit09_6 = 1;
     piece->object->ground_colls = mk_chess_piece_ground_colls;
-    obj_set_z_offsets(25.0f, piece->object);
+    obj_set_z_offsets(piece->object, 25.0f);
     obj_create_sobjs(piece->object);
     bgnd_make_mkobj_transl(piece->object);
     piece->object->flags.scale_active = 1;

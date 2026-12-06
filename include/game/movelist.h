@@ -11,7 +11,7 @@
 
 typedef struct MovelistRow {
     int style_index;
-    int field4;
+    const char* name;
     const char* button_text;
     char* rewrite_src;
 #ifdef VERSION_SLUS_208_81
@@ -21,7 +21,7 @@ typedef struct MovelistRow {
 } MovelistRow;
 
 typedef struct MovelistMoveEntry {
-    int field_00;
+    const char* name;
     char* rewrite_src;
     const char* button_text;
 } MovelistMoveEntry;

@@ -76,7 +76,7 @@ extern MslSoundHandle bgnd_music_ptr2;
 
 extern int konquest_human_bones[17];
 extern MkFlippedBoneMap flipped_konquest_human_bones;
-extern unsigned char monk_ground_colls[];
+extern struct GroundCollisionEntry monk_ground_colls[];
 
 struct FixedHeapConfigStorage {
     FixedHeapConfig heaps;

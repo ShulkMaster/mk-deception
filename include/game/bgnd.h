@@ -410,6 +410,10 @@ void obj_sobj_cam_frustum_test_into_transparent(
     MkObj* object, unsigned int sobj_id, float scale, float y_offset);
 void* get_general_pebble_data(PebbleData* pebble_data);
 PebbleData* ncs_create_pebbles_with_sobj(MkSobj* object, unsigned int count);
+struct BgndPebbleControl* bgnd_create_pebbles_with_sobj(
+    MkSobj* object, unsigned int player, int mode, unsigned int count);
+struct BgndPebbleMonitor* ncs_create_pebble_monitor_proc(
+    MkSobj* object, PebbleData* pebble_data, int mode, int count);
 void bgnd_create_danger_zone(
     int shape_type, unsigned int zone_index, unsigned int obstacle_id,
     float height, unsigned int collision_script_function);

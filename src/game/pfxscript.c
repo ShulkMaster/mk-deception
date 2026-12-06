@@ -196,7 +196,7 @@ static struct PfxScriptEnvironment pfxscript_environment = {
     0.0f,
     0.0f,
     0.0f,
-    { 0.0f },
+    0,
     0,
     0,
 };

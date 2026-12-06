@@ -47,6 +47,8 @@ void done_prison_grab_proc(struct PrisonGrabPdata* pdata);
 void mkscripts_set_anim_check_flag(int zone_check, int grab_check);
 void destroy_gore2_obj(unsigned int object_id, int particle_index);
 void limb_sever_update_slide_end_coeff(struct NcsLimbUpdatePdata* limb, float coefficient);
+struct MkObj* limb_sever_throw_away(
+    struct PlyrInfo* player, int bone, int include_children);
 void start_sweat_particles_scripts(int a, int b);
 void start_gore2_update(void);
 extern void start_mkpfx_FadeSnapShot(void);

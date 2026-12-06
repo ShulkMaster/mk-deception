@@ -96,10 +96,9 @@ _ListNode* mslUpdateSound(
     _mslSystem* system, _ListNode* node, float now);
 _ListNode* mslUpdateAdjust(
     _mslSystem* system, _ListNode* node, float now);
-struct _mslCmdItem;
 int mslDoAdjust(
     _mslSound* sound, _mslCmdItem* command, float now);
-void mslDoPlay(_mslSound* sound, mslCmdItem* command);
+void mslDoPlay(_mslSound* sound, _mslCmdItem* command);
 
 static inline void updateWaveValues(
     _mslSystem* system, _mslSound* sound, mslRuntimeWave* wave) {
@@ -140,9 +139,9 @@ static inline void updateWaveValues(
 }
 
 static inline int FindPreviousMarker(
-    mslCmdItem* commands, int search_index) {
+    _mslCmdItem* commands, int search_index) {
     int marker_index = search_index - 1;
-    mslCmdItem* marker = commands + marker_index;
+    _mslCmdItem* marker = commands + marker_index;
 
     while (marker_index >= 0) {
         if (marker->type == 5) {
@@ -252,7 +251,7 @@ _ListNode* mslUpdateSound(
                sound->update_time == 0.0f &&
                (now >= sound->end_time ||
                 (sound->current_command->type & 0x80))) {
-            mslCmdItem* command = sound->current_command;
+            _mslCmdItem* command = sound->current_command;
             switch (command->type) {
             case 1:
                 if (command->attached_wave == 0) {
@@ -278,7 +277,7 @@ _ListNode* mslUpdateSound(
             case 8:
                 if (command->unknown0C <
                     sound->definition->command_count) {
-                    mslCmdItem* target =
+                    _mslCmdItem* target =
                         &sound->definition->commands[command->unknown0C];
                     if (!(target->type & 0x80) &&
                         target->attached_wave != 0)
@@ -287,7 +286,7 @@ _ListNode* mslUpdateSound(
                 break;
             case 2:
                 mslDoAdjust(
-                    sound, (_mslCmdItem*)command, now);
+                    sound, command, now);
                 break;
             case 3: {
                 const char* name;
@@ -312,7 +311,7 @@ _ListNode* mslUpdateSound(
                     while ((search_index = FindPreviousMarker(
                                 sound->definition->commands,
                                 search_index)) >= 0) {
-                        mslCmdItem* marker =
+                        _mslCmdItem* marker =
                             sound->definition->commands + search_index;
 
                         if (mslSameCommandName(
@@ -320,7 +319,7 @@ _ListNode* mslUpdateSound(
                                 sound->current_command->source.offset)) {
                             if (sound->current_command->value <= 0.0f &&
                                 marker->value <= 0.0f) {
-                                mslCmdItem* item;
+                                _mslCmdItem* item;
 
                                 skip_wait = 1;
                                 for (item = marker;
@@ -441,8 +440,7 @@ _ListNode* mslUpdateAdjust(
 }
 
 int mslDoAdjust(
-    _mslSound* sound, _mslCmdItem* command_arg, float now) {
-    mslCmdItem* command = (mslCmdItem*)command_arg;
+    _mslSound* sound, _mslCmdItem* command, float now) {
     float start_volume;
     float start_pan;
     float start_pitch;
@@ -476,7 +474,7 @@ int mslDoAdjust(
         if (command->unknown0C >= 0) {
             if (command->unknown0C <
                 sound->definition->command_count) {
-                mslCmdItem* wave_command =
+                _mslCmdItem* wave_command =
                     &sound->definition->commands[command->unknown0C];
                 if (wave_command->type & 0x80)
                     return 0;
@@ -503,7 +501,7 @@ int mslDoAdjust(
     return 0;
 }
 
-void mslDoPlay(_mslSound* sound, mslCmdItem* command) {
+void mslDoPlay(_mslSound* sound, _mslCmdItem* command) {
 
     if (command->attached_wave == 0) {
         mslDebugPrintf(

@@ -1251,7 +1251,7 @@ MkObj* limb_sever_pop_head_up(
     return head;
 }
 
-void limb_sever_throw_away(
+MkObj* limb_sever_throw_away(
     PlyrInfo* player, int bone, int include_children) {
     MkObj* object;
 
@@ -1262,6 +1262,7 @@ void limb_sever_throw_away(
         object->pos.value.y = -1000000.0f;
         object->pos.value.z = -1000000.0f;
     }
+    return object;
 }
 
 void start_blood_splat_watcher(void) {

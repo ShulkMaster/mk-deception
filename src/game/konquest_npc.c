@@ -86,16 +86,7 @@ struct KonquestAnimations {
     AniData* npc_attack;
 };
 
-struct NpcManagerPdata;
-struct NpcManagerObject;
 struct NpcManagerModelSlot;
-
-typedef void (*NpcManagerDestroyFn)(struct NpcManagerPdata* manager);
-
-struct NpcManagerObject {
-    char pad00[0x10];
-    NpcManagerDestroyFn destroy;
-};
 
 struct NpcManagerModelSlot {
     unsigned int art_id;
@@ -108,8 +99,7 @@ struct NpcManagerModelSlot {
 };
 
 struct NpcManagerPdata {
-    struct NpcManagerObject* object;
-    unsigned int object_instance;
+    MkHdr hdr;
     int visible_tile_set;
     int visible_count;
     int special_count;
@@ -117,27 +107,6 @@ struct NpcManagerPdata {
     KonquestNpc* visible_npcs[15];
     struct NpcManagerModelSlot special_models[2];
     struct NpcManagerModelSlot models[22];
-};
-
-struct GroundCollTable {
-    int bone;
-    Vec offset;
-    float radius;
-};
-
-struct KonquestReactionPdata {
-    MkHdr hdr;
-    char pad08[4];
-    MkObj* object;
-    char pad10[0x10];
-    MkProc* animation_proc;
-    KonquestNpc* npc;
-};
-
-struct KonquestModelLoadPdata {
-    MkHdr hdr;
-    char pad08[0x1C];
-    KonquestNpc* npc;
 };
 
 struct BloodFallObjectRef {
@@ -150,14 +119,6 @@ struct BloodFallPdata {
     float ground_y;
     struct BloodFallObjectRef objects[3];
     unsigned int emitters[3];
-};
-
-struct KonquestNpcProcessPdata {
-    MkHdr hdr;
-    char pad08[4];
-    unsigned int update_enabled;
-    char pad10[0x14];
-    KonquestNpc* npc;
 };
 
 struct KonquestWaypointScriptPdata {
@@ -215,12 +176,12 @@ int _flipped_konquest_human_bones[16] = {
 MkFlippedBoneMap flipped_konquest_human_bones = {
     16, _flipped_konquest_human_bones
 };
-struct GroundCollTable npc_ground_colls[3] = {
+struct GroundCollisionEntry npc_ground_colls[3] = {
     {7, {0.0f, 0.0f, 0.0f}, 0.1f},
     {8, {0.0f, 0.0f, 0.0f}, 0.1f},
     {-1, {0.0f, 0.0f, 0.0f}, 0.0f},
 };
-extern struct GroundCollTable npc_punched_ground_colls[5];
+extern struct GroundCollisionEntry npc_punched_ground_colls[5];
 AniData* npc_fast_anims[175];
 static struct KonquestNpcShadows npc_shadows;
 extern struct KonquestAnimations konquest_animations;
@@ -692,7 +653,7 @@ struct KonquestNpcStateDef g_event_tbl[8] = {
 
 static struct KonquestNpcShadows npc_shadows = {0};
 
-struct GroundCollTable npc_punched_ground_colls[5] = {
+struct GroundCollisionEntry npc_punched_ground_colls[5] = {
     {7, {0.0f, 0.0f, 0.0f}, 0.04f},
     {8, {0.0f, 0.0f, 0.0f}, 0.04f},
     {0, {0.0f, 0.0f, 0.0f}, 0.075f},
@@ -2759,7 +2720,7 @@ static MkProc* create_npc_manager_process(void) {
         proc = _create_mkproc_generic_nostack(
             0xA014, KONQUEST_NPC_PROC_PRIORITY, p_npc_manager, sizeof(*manager), (MkHdr**)&manager);
         if (proc != 0) {
-            zero_pdata_payload(sizeof(*manager), (MkHdr*)manager);
+            zero_pdata_payload(sizeof(*manager), &manager->hdr);
             manager->visible_tile_set = konquest_pdata->current_tile;
             manager->nearest_npc_distance = -1.0f;
             for (index = 0; index < 22; index++) {
@@ -2821,7 +2782,7 @@ static void npc_cmdscript_setup_execution(
         }
         if (g_active_npc->wait_ticks > 0.0f) {
             ScriptFuncDef* function;
-            unsigned int name_address;
+            char* name_address;
             unsigned int name_offset;
 
             memcpy(
@@ -2830,8 +2791,8 @@ static void npc_cmdscript_setup_execution(
                 sizeof(g_active_npc->saved_script_state));
             function = &slot->func_defs[script_function - 1];
             name_offset = function->name_offset - 1;
-            name_address = slot->string_reloc + name_offset;
-            active_cmdscript->func_name = (char*)name_address;
+            name_address = (char*)slot->string_reloc + name_offset;
+            active_cmdscript->func_name = name_address;
             active_cmdscript->pc = g_active_npc->saved_script_position;
             active_cmdscript->stack_sp =
                 &active_cmdscript->stack_mem[
@@ -3059,17 +3020,17 @@ static void npc_resolve_events(KonquestNpc* npc) {
 }
 
 static float p_npc_load_model(void) {
-    struct KonquestModelLoadPdata* pdata = (struct KonquestModelLoadPdata*)apdata;
+    struct KonquestNpcAnimState* pdata = (struct KonquestNpcAnimState*)apdata;
 
-    load_model_for_npc(pdata->npc);
+    load_model_for_npc(pdata->owner_npc);
     return -1.0f;
 }
 
 static void npc_pre_wake(void) {
-    struct KonquestNpcProcessPdata* process =
-        (struct KonquestNpcProcessPdata*)pdata_of_proc(aproc);
-    g_active_npc = process->npc;
-    if (process->update_enabled != 0) {
+    struct KonquestNpcAnimState* process =
+        (struct KonquestNpcAnimState*)pdata_of_proc(aproc);
+    g_active_npc = process->owner_npc;
+    if (process->object != 0) {
         npc_update_alpha(g_active_npc);
     }
     npc_resolve_events(g_active_npc);
@@ -3408,8 +3369,8 @@ static void npc_notify_nearby_npcs_that_player_hit_someone(
 }
 
 void npc_punch_reaction_standard_setup(void) {
-    struct KonquestReactionPdata* reaction =
-        (struct KonquestReactionPdata*)pdata_of_proc(aproc);
+    struct KonquestNpcAnimState* reaction =
+        (struct KonquestNpcAnimState*)pdata_of_proc(aproc);
 
     if (reaction->object != 0) {
         reaction->object->pos_vel.z = 0.0f;
@@ -3450,8 +3411,8 @@ void npc_punch_reaction_standard_shutdown(void) {
 }
 
 void npc_snap_to_face_monk(void) {
-    struct KonquestReactionPdata* reaction =
-        (struct KonquestReactionPdata*)pdata_of_proc(aproc);
+    struct KonquestNpcAnimState* reaction =
+        (struct KonquestNpcAnimState*)pdata_of_proc(aproc);
     MkObj* monk = MK_HDR_LIVE(konquest_pdata->hero_object, konquest_pdata->hero_instance);
 
     if (monk != 0 && reaction != 0 && reaction->object != 0) {
@@ -3465,11 +3426,11 @@ void npc_run_punch_animation(
     int animation_id, int flags, int unused, int use_blend,
     void* script_args, float gravity) {
     AnimPdata* animation_pdata;
-    struct KonquestReactionPdata* reaction =
-        (struct KonquestReactionPdata*)pdata_of_proc(aproc);
+    struct KonquestNpcAnimState* reaction =
+        (struct KonquestNpcAnimState*)pdata_of_proc(aproc);
 
     if (reaction != 0) {
-        animation_pdata = (AnimPdata*)pdata_of_proc(reaction->animation_proc);
+        animation_pdata = (AnimPdata*)pdata_of_proc(reaction->proc);
 
         if (animation_pdata != 0) {
             AniData* animation = get_animation(animation_id);
@@ -3504,14 +3465,14 @@ void npc_run_punch_animation(
 }
 
 int npc_punch_reaction_check_data(void) {
-    struct KonquestReactionPdata* reaction =
-        (struct KonquestReactionPdata*)pdata_of_proc(aproc);
+    struct KonquestNpcAnimState* reaction =
+        (struct KonquestNpcAnimState*)pdata_of_proc(aproc);
     MkObj* monk = (MkObj*)MK_HDR_LIVE(konquest_pdata->hero_object, konquest_pdata->hero_instance);
 
     if (reaction == 0 || monk == 0) {
         return 0;
     }
-    if (reaction->npc == 0 || reaction->object == 0) {
+    if (reaction->owner_npc == 0 || reaction->object == 0) {
         return 0;
     }
     return 1;
@@ -6407,10 +6368,8 @@ void make_damashi_npc(MkObj* object) {
 
 void cleanup_npc_manager(void) {
     if (npc_manager_pdata != 0) {
-        if (npc_manager_pdata->object_instance != 0) {
-            struct NpcManagerObject* object = npc_manager_pdata->object;
-
-            object->destroy(npc_manager_pdata);
+        if (npc_manager_pdata->hdr.instance != 0) {
+            npc_manager_pdata->hdr.typed_vtbl->destroy(&npc_manager_pdata->hdr);
         }
         npc_manager_pdata = 0;
     }

@@ -210,7 +210,7 @@ static void vdestroy_movelist(MovelistPdata* pdata) {
     mkhdr_memfree(&pdata->hdr);
 }
 
-static void add_move_desc(int style_index, int field4, const char* button_text,
+static void add_move_desc(int style_index, const char* name, const char* button_text,
                           char* rewrite_src, int special_arg) {
     MovelistPdata* screen_pdata;
     MovelistStyleSlot* style;
@@ -223,7 +223,7 @@ static void add_move_desc(int style_index, int field4, const char* button_text,
     style = &screen_pdata->styles[style_index];
     move_entry = screen_pdata->styles[style_index].moves;
     move_entry += style->max_move;
-    move_entry->field_00 = field4;
+    move_entry->name = name;
     move_entry->rewrite_src = rewrite_src;
     if (style_index >= screen_pdata->style_count) {
         screen_pdata->style_count = style_index + 1;
@@ -257,7 +257,7 @@ static void init_movelist(MovelistPdata* movelist_pdata) {
     MoveTableContainer* table_container;
     ScriptSlot* cmo;
     char* row_rewrite_src;
-    int row_field;
+    const char* row_name;
     const char* row_button_text;
     int row_style_index;
     int row_special_arg;
@@ -277,14 +277,14 @@ static void init_movelist(MovelistPdata* movelist_pdata) {
 #ifdef VERSION_SLUS_208_81
             row_rewrite_src = move_table[row_index].rewrite_buf;
 #endif
-            row_field = move_table[row_index].field4;
+            row_name = move_table[row_index].name;
             row_button_text = move_table[row_index].button_text;
             row_style_index = move_table[row_index].style_index;
             row_special_arg = move_table[row_index].special_arg;
 #ifdef VERSION_SLUS_208_81
             strcpy(row_rewrite_src, move_table[row_index].rewrite_src);
 #endif
-            add_move_desc(row_style_index, row_field, row_button_text, row_rewrite_src,
+            add_move_desc(row_style_index, row_name, row_button_text, row_rewrite_src,
                           row_special_arg);
         }
     }

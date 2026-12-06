@@ -21,11 +21,6 @@ struct KonquestTileRecord;
 struct KonquestTime;
 void set_current_time(struct KonquestTime* time);
 
-struct KonquestChildDefinition {
-    char pad00[0x0C];
-    int enumeration_index;
-};
-
 struct KonquestStringLatch {
     struct StringObj* object;
     unsigned int instance;

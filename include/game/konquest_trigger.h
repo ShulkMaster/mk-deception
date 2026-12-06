@@ -11,12 +11,6 @@ struct KonquestNpc;
 struct KonquestObject;
 
 typedef struct KonquestPuiRuntime KonquestPuiRuntime;
-typedef struct KonquestTriggerRequirement KonquestTriggerRequirement;
-
-struct KonquestTriggerScriptArgument {
-    char pad00[0x10];
-    int field_10;
-};
 
 struct KonquestTriggerDefinition {
     int type;
@@ -27,7 +21,6 @@ struct KonquestTriggerDefinition {
     int state;
     int source_type;
     union {
-        struct KonquestTriggerScriptArgument* field_24;
         KonquestPuiRuntime* pui;
         struct KonquestNpc* source_npc;
     };
@@ -49,10 +42,7 @@ struct KonquestTriggerFlags {
 
 struct KonquestTriggerStruct {
     MkHdr hdr;
-    union {
-        struct KonquestTriggerDefinition* owned_data;
-        KonquestTriggerRequirement* requirement;
-    };
+    struct KonquestTriggerDefinition* owned_data;
     char* table_name;
     struct KonquestObject* object;
     unsigned int id;

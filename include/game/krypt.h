@@ -52,6 +52,27 @@ typedef struct ProfileCommon {
     unsigned char coffin_bits[0x4B]; /* +0xB0: profile bit helpers accept 600 bits. */
 } ProfileCommon;
 
+#ifdef VERSION_GQNE5D
+#define KONTENT_ITEM_COUNT 0x1B7
+#endif
+
+#ifdef VERSION_SLUS_208_81
+#define KONTENT_ITEM_COUNT 0x1B5
+#endif
+
+typedef struct KontentPdata {
+    MkHdr hdr;
+    int current_selection;
+    int item_count;
+    int items[KONTENT_ITEM_COUNT];
+    int category;
+    int player_port;
+    struct PlayerProfile* profile;
+    ProfileCommon* profile_common;
+    StringObj* bio_text;
+    unsigned int bio_text_instance;
+} KontentPdata;
+
 struct MkPfx;
 
 /*
@@ -171,7 +192,6 @@ void set_krypt_character_pos(Vec* position);
 /* Sbss globals */
 extern int krypt_data_loaded;
 extern int gallery_data_loaded;
-typedef struct KontentPdata KontentPdata;
 extern KontentPdata* kontent_pdata;
 extern void* prize_description_block;
 extern CoffinEntry* coffin_data;
