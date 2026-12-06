@@ -101,7 +101,6 @@ static inline int sfpts_WritePtsQueSub(SfdPtsQueue* queue, SfdPtsEntry* entry,
                                 int* full)
 {
     int write_index;
-    int next;
 
     if (queue->count == queue->capacity) {
         *full = 1;
@@ -109,11 +108,7 @@ static inline int sfpts_WritePtsQueSub(SfdPtsQueue* queue, SfdPtsEntry* entry,
     }
     write_index = queue->write_index;
     queue->entries[write_index] = *entry;
-    next = write_index + 1;
-    write_index = next - queue->capacity;
-    if (next < queue->capacity) {
-        write_index = next;
-    }
+    write_index = SFPTS_WRAP(write_index + 1, queue->capacity);
     queue->count++;
     queue->write_index = write_index;
     if (queue->count >= queue->capacity) {

@@ -77,7 +77,6 @@ CvFsInterface* mfCiGetInterface(void);
 const char* const volatile mfci_build =
     "\nMFCI/GC Ver.1.09 Build:Sep  3 2004 17:48:35\n";
 
-/* Diagnostics retained by the retail entry-indexed memory-file API. */
 static const char mfci_bad_entry[] =
     "E1041001:invalid entry number.(mfCiOpenEntry)";
 static const char mfci_bad_entry_mode[] =
@@ -261,7 +260,6 @@ void mfCiStopTr(void* object)
     SVM_Unlock();
 }
 
-/* TODO: [near miss] 99.44%; callback/string bases remain exchanged across diagnostics. */
 int mfCiReqRd(void* object, int sectors, void* buffer)
 {
     MfCiObject* handle = object;
@@ -449,8 +447,6 @@ void mfCiEntryErrFunc(MfCiErrorCallback callback, void* object)
     mfci_err_obj = object;
 }
 
-/* TODO: [near miss] 33.33%; optimizer deletes retail's unused initial guard;
- * bounded loop forms and no-peephole fail; stop pending compiler-phase evidence. */
 void mfCiExecServer(void)
 {
     s32 index;

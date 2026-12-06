@@ -419,8 +419,6 @@ int gcCiTell(void* object)
     return handle->sector_position;
 }
 
-/* TODO: [near miss] 97.84%; seek and clamp operations agree;
- * lower-clamp branch polarity and extra retail jump remain. */
 int gcCiSeek(void* object, int offset, int origin)
 {
     GcCiObject* handle = object;
@@ -613,7 +611,6 @@ static inline void gcci_update_transfers(void)
     } while (index < GCCI_MAX_HANDLES);
 }
 
-/* TODO: [near miss] 97.87234%; loop and registers match; overflow subtraction schedules one slot early. */
 void gcCiExecServer(void)
 {
     gcci_update_transfers();
