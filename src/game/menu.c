@@ -1004,7 +1004,7 @@ float p_pause_menu_switch(void) {
 #pragma opt_common_subs off
 float p_main_menu(void) {
     int tries;
-    int portrait;
+    unsigned short portrait;
     unsigned int switchTime;
     int konquestPort;
     PlyrInfo* p1;
@@ -1069,7 +1069,7 @@ float p_main_menu(void) {
         unsigned char alternate;
 
         portrait = randu0(0x34);
-        flags = portrait_list[portrait & 0xFFFF].flags;
+        flags = portrait_list[portrait].flags;
         alternate = (flags >> 16) & 1;
         flags &= 0xFFFEFFFF;
         if (is_char_locked(flags, alternate) == 0) {
@@ -1082,7 +1082,7 @@ float p_main_menu(void) {
     }
 
     load_ssf(msel_art_file_table);
-    add_art_section_by_name_async(0x90046, portrait_list[portrait & 0xFFFF].sec_name);
+    add_art_section_by_name_async(0x90046, portrait_list[portrait].sec_name);
 
     watcherPdata = 0;
     _create_mkproc_generic_nostack(0x902F, 0x1F, p_controller_watcher,

@@ -327,7 +327,7 @@ static float pfx_glass_break_run(void) {
                 dst_vel->y = apfx->effect_center.y + frand(0.07f);
                 dst_vel->z = apfx->effect_center.z + sfrand(0.05f);
             }
-            *dst_time = (unsigned short)randu0(0x14);
+            *dst_time = randu0(0x14);
             *dst_scale = apfx->field_29C + frand(3.0f * apfx->field_2A0);
             *dst_color = color;
             *dst_state = 0;

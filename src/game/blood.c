@@ -1810,7 +1810,7 @@ void spawn_decal_emitter(
             }
         }
         if ((exec_tick_ctr - counter) >=
-            (unsigned short)randu0(75) + 25) {
+            randu0(75) + 25) {
             counter = exec_tick_ctr;
         }
     }

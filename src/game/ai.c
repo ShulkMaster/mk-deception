@@ -36,6 +36,7 @@
 #include "game/mk_chess.h"
 #include "game/ncs.h"
 #include "runtime/cam_shake.h"
+#include "runtime/utils.h"
 
 struct DroneAI {
     int movement_state;
@@ -392,8 +393,6 @@ int go_into_twitch_death_please;
 int go_into_major_pain_please;
 int g_droneOverrideActiviated;
 int g_big_boss_intro_tap_out_f;
-extern unsigned int randu0(unsigned short max);
-float frand(float range);
 
 static int drone_ai_im_dizzy(void);
 static int drone_ai_change_attack_to_low(struct DroneAI* drone);
@@ -549,7 +548,7 @@ static inline float ai_backward_clearance(void) {
 void liukang_in_fight_random_snd_check(void) {
     int character = plyr_pdata->character_id;
 
-    if ((character == 0x10 || character == 0x11) && (unsigned short)randu0(100) < 10) {
+    if ((character == 0x10 || character == 0x11) && randu0(100) < 10) {
         random_snd_req(0x23);
     }
 }
@@ -582,7 +581,7 @@ static float dk_screen_taunt(void) {
         set_ani_speed(1.0f);
         blend_to_fstance(0.1f);
     }
-    if ((unsigned short)randu0(100) < 50) {
+    if (randu0(100) < 50) {
         snd_req(0x1B4);
     } else {
         snd_req(0x1B5);
@@ -612,7 +611,7 @@ float big_boss_taunt_cam_cut(void) {
     unsigned int camera_roll;
     unsigned short sound_roll;
 
-    camera_roll = (unsigned short)randu0(100);
+    camera_roll = randu0(100);
     init_3d_move_no_aniproc();
     set_my_state(0x420A);
 
@@ -896,7 +895,7 @@ float go_into_major_pain(void) {
     tightrope_restrictions_off();
     switch (plyr_pdata->death_type) {
     case 4:
-        if ((unsigned short)randu0(100) < 75 ||
+        if (randu0(100) < 75 ||
             g_game_info.feature_flags.bits.online_game) {
             init_ground_move_no_aniproc();
             plyr_anim_pdata->step = 0.6f;
@@ -1030,7 +1029,7 @@ float getup_from_ground(void) {
     } else if (plyr_pdata->death_type == 2) {
         init_ground_move_no_aniproc();
         plyr_anim_pdata->step = 0.6f;
-        if ((unsigned short)randu0(100) < 50 ||
+        if (randu0(100) < 50 ||
             g_game_info.feature_flags.bits.online_game) {
             plyr_anim_pdata->transition_weight = 0.5f;
             transition_to_anim_script(plyr_anim_pdata, shared_ani.field_33C, 3, 0.05f);
@@ -1204,9 +1203,9 @@ void dead_liukang_snd_chain_check(
     } else {
         is_dead_liukang = 0;
     }
-    if (is_dead_liukang && (unsigned short)randu0(100) < likelihood) {
-        delay = base_delay + (unsigned short)randu0(delay_range);
-        snd_req_delay((unsigned short)randu0(5) + 0x27B, delay + 1);
+    if (is_dead_liukang && randu0(100) < likelihood) {
+        delay = base_delay + randu0(delay_range);
+        snd_req_delay(randu0(5) + 0x27B, delay + 1);
     }
 }
 
@@ -1223,7 +1222,7 @@ MslSoundHandle random_block_hit(
             (defender_style == 0 || defender_style == 2 ||
              defender_style == 1)) {
             if (heavy == 1 || defender_style == 1 || attacker_style == 1) {
-                if ((unsigned short)randu0(100) < 50) {
+                if (randu0(100) < 50) {
                     sound_id = 0xD95;
                 } else {
                     sound_id = 0xD9A;
@@ -1243,7 +1242,7 @@ MslSoundHandle random_block_hit(
             (defender_style == 3 &&
              (attacker_style == 0 || attacker_style == 1))) {
             if (heavy == 1) {
-                if ((unsigned short)randu0(100) < 50) {
+                if (randu0(100) < 50) {
                     sound_id = 0xD95;
                 } else {
                     sound_id = 0xD9A;
@@ -1814,7 +1813,7 @@ static inline int ai_watcher_postround_check(struct DroneAI* drone) {
             if (((drone->reaction_scale <= 0.55f &&
                   drone->player_health < 0.65f) ||
                  drone->player_health < 0.25f) &&
-                (unsigned short)randu0(100) < 30) {
+                randu0(100) < 30) {
                 drone->charge_cooldown_tick = exec_tick_ctr;
             }
             break;
@@ -1893,7 +1892,7 @@ static inline int ai_watcher_victim_duck(void) {
                                  drone->difficulty_index]) {
             likelihood = 100;
         }
-        if ((unsigned short)randu0(100) >= likelihood) {
+        if (randu0(100) >= likelihood) {
             result = 0;
         } else if (drone->opponent_distance < 9.733334f) {
             drone->duck_reaction_tick = 0;
@@ -2254,8 +2253,8 @@ float drone_ai_ducker(void) {
     if (drone->opponent_distance < 2.8103173f &&
         (drone->player->his_plyr_pdata->state & 0x1000) != 0 &&
         drone->player->his_plyr_pdata->block_requirement == 0 &&
-        (unsigned short)randu0(100) < 70) {
-        if ((drone->player->state & 0x100) != 0 || (unsigned short)randu0(100) < 10) {
+        randu0(100) < 70) {
+        if ((drone->player->state & 0x100) != 0 || randu0(100) < 10) {
             script = get_random_fightstyle_attack(
                 plyr_pdata->fighter_definition, 3, 0);
             if (script == 0 || !ai_is_state_1300_attack(script)) {
@@ -2273,11 +2272,11 @@ float drone_ai_ducker(void) {
     if (drone_ai_check_for_ducker_movement(drone) == 1) {
         return 0.0f;
     }
-    if ((unsigned short)randu0(100) < 20 &&
+    if (randu0(100) < 20 &&
         drone_ai_check_attack(drone, 0, 0) == 1) {
         return 0.0f;
     }
-    if ((unsigned short)randu0(1000) < 65) {
+    if (randu0(1000) < 65) {
         if (drone_ai_check_for_throw(drone) == 1) {
             return 0.0f;
         }
@@ -2329,7 +2328,7 @@ float drone_ai_mass_attack(void) {
         }
 
         ranged_move_available = ai_has_ranged_move(drone);
-        if (ranged_move_available == 1 && (unsigned short)randu0(100) < 2) {
+        if (ranged_move_available == 1 && randu0(100) < 2) {
             ai_transfer_active(drone_ai_perform_range_attack);
             return 1.0f;
         }
@@ -2339,27 +2338,27 @@ float drone_ai_mass_attack(void) {
                 if (drone_ai_check_attack(drone, 0, 0) == 1) {
                     return 0.0f;
                 }
-            } else if ((unsigned short)randu0(100) < 75 &&
+            } else if (randu0(100) < 75 &&
                        drone_ai_check_attack(drone, 0, 0) == 1) {
                 return 0.0f;
             }
-        } else if ((unsigned short)randu0(100) < 55 &&
+        } else if (randu0(100) < 55 &&
                    drone_ai_check_attack(drone, 0, 0) == 1) {
             return 0.0f;
         }
 
         if (drone->boss_stage != 0) {
-            if ((unsigned short)randu0(100) < 90 &&
+            if (randu0(100) < 90 &&
                 drone_ai_check_for_aggressive_throw(drone) == 1) {
                 return 0.0f;
             }
-        } else if ((unsigned short)randu0(100) < 70 &&
+        } else if (randu0(100) < 70 &&
                    drone_ai_check_for_aggressive_throw(drone) == 1) {
             return 0.0f;
         }
 
         ranged_move_available = ai_has_ranged_move(drone);
-        if (ranged_move_available == 1 && (unsigned short)randu0(100) < 5) {
+        if (ranged_move_available == 1 && randu0(100) < 5) {
             ai_transfer_active(drone_ai_perform_range_attack);
             return 1.0f;
         }
@@ -2394,7 +2393,7 @@ float drone_ai_defend(void) {
     struct DroneAI* drone;
 
     drone = get_player_number(plyr_obj) == 0 ? &g_DroneAI1 : &g_DroneAI2;
-    if ((unsigned short)randu0(100) < 60) {
+    if (randu0(100) < 60) {
         if (drone_ai_check_attack(drone, 0, 0) == 1) {
             return 0.0f;
         }
@@ -2417,7 +2416,7 @@ float drone_ai_dodge_attack(void) {
     if (drone_ai_check_change_style(drone) == 1) {
         return 0.0f;
     }
-    if ((unsigned short)randu0(8) == 0 &&
+    if (randu0(8) == 0 &&
         drone_ai_check_attack(drone, 1, 0) == 1) {
         return 0.0f;
     }
@@ -2443,7 +2442,7 @@ float drone_ai_berserk(void) {
     if (drone_ai_check_for_throw(drone) == 1) {
         return 0.0f;
     }
-    if ((unsigned short)randu0(100) < 50 && drone_ai_check_push(drone) == 1) {
+    if (randu0(100) < 50 && drone_ai_check_push(drone) == 1) {
         return 0.0f;
     }
     if (drone_ai_check_attack(drone, 1, 0) == 1) {
@@ -2466,10 +2465,10 @@ float drone_ai_knockdown(void) {
         return 0.0f;
     }
     if (drone->opponent_distance > 2.8103173f &&
-        (unsigned short)randu0(100) < 90) {
+        randu0(100) < 90) {
         return 0.0f;
     }
-    if ((unsigned short)randu0(100) < 50 && drone_ai_check_push(drone) == 1) {
+    if (randu0(100) < 50 && drone_ai_check_push(drone) == 1) {
         return 0.0f;
     }
     if (drone_ai_check_for_extreme_throw(drone) == 1) {
@@ -2575,14 +2574,14 @@ int drone_ai_check_block_at_reactions(void) {
         return 0;
     }
     if (his_pdata->repeated_action_count >
-        ((unsigned short)randu0(3) + 2)) {
+        (randu0(3) + 2)) {
         if (drone->boss_stage == 0) {
-            if (drone->stage > 4 && (unsigned short)randu0(100) < 40) {
+            if (drone->stage > 4 && randu0(100) < 40) {
                 return 1;
             }
         } else if (drone->stage < 3 &&
                    drone->boss_stage <= 2) {
-            if ((unsigned short)randu0(100) < 30) {
+            if (randu0(100) < 30) {
                 return 1;
             }
         } else {
@@ -2592,7 +2591,7 @@ int drone_ai_check_block_at_reactions(void) {
 
     likelihood =
         handicap_calc_likelihood_of_blocking_in_reaction(drone);
-    if ((unsigned short)randu0(100) >= likelihood) {
+    if (randu0(100) >= likelihood) {
         return 0;
     }
     player = plyr_pdata;
@@ -2609,13 +2608,13 @@ int drone_ai_check_block_at_reactions(void) {
 int drone_ai_should_ermac_fly_kick(void) {
     float distance = xz_distance_between_players();
 
-    if (distance > 5.9457946f && (unsigned short)randu0(100) < 30) {
+    if (distance > 5.9457946f && randu0(100) < 30) {
         return 0;
     }
-    if (distance < 5.9457946f && (unsigned short)randu0(100) < 30) {
+    if (distance < 5.9457946f && randu0(100) < 30) {
         return 1;
     }
-    if (distance < 14.6f && (unsigned short)randu0(100) < 10) {
+    if (distance < 14.6f && randu0(100) < 10) {
         return 1;
     }
     return 0;
@@ -2624,13 +2623,13 @@ int drone_ai_should_ermac_fly_kick(void) {
 int drone_ai_should_ermac_ground_slam(void) {
     float distance = xz_distance_between_players();
 
-    if (distance < 14.6f && (unsigned short)randu0(100) < 30) {
+    if (distance < 14.6f && randu0(100) < 30) {
         return 0;
     }
-    if (distance > 5.9457946f && (unsigned short)randu0(100) < 30) {
+    if (distance > 5.9457946f && randu0(100) < 30) {
         return 1;
     }
-    if ((unsigned short)randu0(100) < 10) {
+    if (randu0(100) < 10) {
         return 1;
     }
     return 0;
@@ -2651,11 +2650,11 @@ int drone_ai_reversal_watcher(void) {
     if (plyr_pdata->state != 0x4000) {
         return 0;
     }
-    if (drone->stage > 6 && (unsigned short)randu0(100) < 80) {
+    if (drone->stage > 6 && randu0(100) < 80) {
         drone->reversal_pending = 1;
-    } else if (drone->difficulty_index < 4 || (unsigned short)randu0(100) < 20) {
+    } else if (drone->difficulty_index < 4 || randu0(100) < 20) {
         drone->jump_attack_pending = 1;
-    } else if (drone->difficulty_index < 6 && (unsigned short)randu0(100) < 20) {
+    } else if (drone->difficulty_index < 6 && randu0(100) < 20) {
         drone->jump_attack_pending = 1;
     } else {
         drone->reversal_pending = 1;
@@ -2692,7 +2691,7 @@ int drone_ai_opponent_inair_watcher(void) {
     if (drone->boss_stage == 0) {
         likelihood = 5;
     }
-    can_attack = (unsigned short)randu0(100) < likelihood;
+    can_attack = randu0(100) < likelihood;
     if (can_attack != 0 && drone_ai_enemy_inair_attack(drone) != 0) {
         return 1;
     }
@@ -2721,8 +2720,7 @@ int drone_ai_enemy_inair_attack(struct DroneAI* drone) {
                 unsigned short row_index;
                 FighterAiMoveRow* row;
 
-                row_index = randu0(
-                    selection_tables[12].usable_row_count);
+                row_index = randu0(selection_tables[12].usable_row_count);
                 row = selection_tables[12].rows;
                 row += row_index;
                 active->ai_command = row->commands;
@@ -2737,7 +2735,7 @@ int drone_ai_enemy_inair_attack(struct DroneAI* drone) {
         }
     } else if (drone->opponent_distance > 2.8103173f) {
         if (plyr_pdata->ai_tables->tables[12].usable_row_count == 0 ||
-            (unsigned short)randu0(2) == 0) {
+            randu0(2) == 0) {
             script = get_random_fightstyle_attack(
                 plyr_pdata->fighter_definition, 12, 0);
             if (script == 0) {
@@ -2756,8 +2754,7 @@ int drone_ai_enemy_inair_attack(struct DroneAI* drone) {
                 unsigned short row_index;
                 FighterAiMoveRow* row;
 
-                row_index = randu0(
-                    selection_tables[12].usable_row_count);
+                row_index = randu0(selection_tables[12].usable_row_count);
                 row = selection_tables[12].rows;
                 row += row_index;
                 active->ai_command = row->commands;
@@ -2772,7 +2769,7 @@ int drone_ai_enemy_inair_attack(struct DroneAI* drone) {
         }
     } else {
         if (plyr_pdata->ai_tables->tables[0].usable_row_count == 0 ||
-            (unsigned short)randu0(2) == 0) {
+            randu0(2) == 0) {
             script = get_random_fightstyle_attack(
                 plyr_pdata->fighter_definition, 12, 1);
             if (script == 0) {
@@ -2795,8 +2792,7 @@ int drone_ai_enemy_inair_attack(struct DroneAI* drone) {
                 unsigned short row_index;
                 FighterAiMoveRow* row;
 
-                row_index = randu0(
-                    selection_tables[0].usable_row_count);
+                row_index = randu0(selection_tables[0].usable_row_count);
                 row = selection_tables[0].rows;
                 row += row_index;
                 active->ai_command = row->commands;
@@ -2862,11 +2858,11 @@ int drone_ai_check_for_throw(struct DroneAI* drone) {
         can_throw = 0;
     } else if (drone->boss_stage == 0) {
         can_throw = 0;
-    } else if ((unsigned short)randu0(100) < 70) {
+    } else if (randu0(100) < 70) {
         can_throw = 0;
     } else if (drone->block_hold_ticks > minimum_ticks) {
         can_throw = 1;
-    } else if ((unsigned short)randu0(100) <
+    } else if (randu0(100) <
                g_likelihoodToThrow[drone->difficulty_index]) {
         can_throw = 1;
     } else {
@@ -2967,7 +2963,7 @@ int drone_ai_check_for_aggressive_throw(struct DroneAI* drone) {
     if (drone->opponent_distance > 4.2958374f) {
         return 0;
     }
-    if ((unsigned short)randu0(100) < 70) {
+    if (randu0(100) < 70) {
         return 0;
     }
     min_hold_ticks = g_minBlockHeldTime[drone->difficulty_index];
@@ -3001,10 +2997,10 @@ int drone_ai_check_for_aggressive_throw(struct DroneAI* drone) {
         }
         if (can_throw == 0) {
             should_throw = 0;
-        } else if ((unsigned short)randu0(100) < 80 &&
+        } else if (randu0(100) < 80 &&
                    drone->block_hold_ticks > min_hold_ticks) {
             should_throw = 1;
-        } else if ((unsigned short)randu0(100) <
+        } else if (randu0(100) <
                    g_likelihoodToAggressiveThrow[drone->difficulty_index]) {
             should_throw = 1;
         } else {
@@ -3070,7 +3066,7 @@ int drone_ai_attacker_reacting_watcher(void) {
             if (drone->stage == 0) {
                 likelihood = 0;
             }
-            can_attack = (unsigned short)randu0(100) < likelihood;
+            can_attack = randu0(100) < likelihood;
             if (can_attack == 1) {
                 ai_transfer_active(drone_ai_special_attack_now);
             }
@@ -3090,7 +3086,7 @@ int drone_ai_check_for_evade_attack(struct DroneAI* drone) {
             has_clearance = 0;
         }
         if (has_clearance == 1) {
-            if ((unsigned short)randu0(3) == 0) {
+            if (randu0(3) == 0) {
                 if (drone_ai_check_for_side_step_counter_attack(drone) == 1) {
                     return 1;
                 }
@@ -3100,7 +3096,7 @@ int drone_ai_check_for_evade_attack(struct DroneAI* drone) {
                 return 1;
             }
         }
-    } else if ((unsigned short)randu0(2) != 0 &&
+    } else if (randu0(2) != 0 &&
                drone_ai_check_attack(drone, 0, 0) == 1) {
         return 1;
     }
@@ -3132,10 +3128,10 @@ int drone_ai_check_for_side_step_counter_attack(struct DroneAI* drone) {
         }
         likelihood += g_blockCounterAdjustor[drone->movement_state];
         if (drone->difficulty_index > 1) {
-            if ((unsigned short)randu0(100) < 50) {
-                likelihood += (unsigned short)randu0(15);
+            if (randu0(100) < 50) {
+                likelihood += randu0(15);
             } else {
-                likelihood -= (unsigned short)randu0(5);
+                likelihood -= randu0(5);
             }
         }
         if (is_big_boss(drone->player)) {
@@ -3144,7 +3140,7 @@ int drone_ai_check_for_side_step_counter_attack(struct DroneAI* drone) {
         if (likelihood < 0) {
             likelihood = 0;
         }
-        if ((unsigned short)randu0(100) < (unsigned int)likelihood) {
+        if (randu0(100) < (unsigned int)likelihood) {
             should_counter = 1;
         } else {
             should_counter = 0;
@@ -3165,35 +3161,35 @@ int drone_ai_check_for_side_step_counter_attack(struct DroneAI* drone) {
 int drone_ai_check_for_big_boss_aggressive_movement(struct DroneAI* drone) {
     drone->movement_attempt = 0;
     if (drone->opponent_distance > 14.6f) {
-        if ((unsigned short)randu0(6) == 0) {
+        if (randu0(6) == 0) {
             if (drone_ai_check_attack(drone, 1, 0) == 1) {
                 return 1;
             }
-        } else if ((unsigned short)randu0(8) == 0) {
+        } else if (randu0(8) == 0) {
             ai_transfer_active(walk_forward_attackdist_with_jexit);
             return 1;
         }
     } else if (drone->opponent_distance > 5.9457946f) {
-        if ((unsigned short)randu0(4) == 0) {
+        if (randu0(4) == 0) {
             if (drone_ai_check_attack(drone, 1, 0) == 1) {
                 return 1;
             }
         } else {
-            if ((unsigned short)randu0(50) == 0) {
+            if (randu0(50) == 0) {
                 ai_transfer_active(step_forward_with_jexit);
                 return 1;
             }
-            if ((unsigned short)randu0(50) == 0) {
+            if (randu0(50) == 0) {
                 ai_transfer_active(side_step_to_center_with_jexit);
                 return 1;
             }
         }
-    } else if ((unsigned short)randu0(50) == 0) {
+    } else if (randu0(50) == 0) {
         ai_transfer_active(side_step_to_center_with_jexit);
         return 1;
     }
 
-    if ((his_pdata->state & 0x400) != 0 && (unsigned short)randu0(60) == 0) {
+    if ((his_pdata->state & 0x400) != 0 && randu0(60) == 0) {
         ai_transfer_active(side_step_to_center_with_jexit);
         return 1;
     }
@@ -3209,29 +3205,29 @@ int drone_ai_check_for_aggressive_movement(struct DroneAI* drone) {
     drone->movement_attempt = 0;
     if (drone->opponent_distance > 28.451557f) {
         if (drone->opponent_distance > 14.6f) {
-            drone->charge_cooldown_tick += (unsigned short)randu0(25) + 5;
+            drone->charge_cooldown_tick += randu0(25) + 5;
         } else if (drone->opponent_distance > 5.9457946f) {
-            drone->charge_cooldown_tick += (unsigned short)randu0(3);
+            drone->charge_cooldown_tick += randu0(3);
         }
         if (plyr_pdata->ai_tables->tables[2].usable_row_count > 0) {
             has_special_moves = 1;
         } else {
             has_special_moves = 0;
         }
-        if (has_special_moves == 1 && (unsigned short)randu0(10) == 0) {
+        if (has_special_moves == 1 && randu0(10) == 0) {
             ai_transfer_active(catch_opponent);
             return 1;
         }
-        if (((unsigned short)randu0(25) == 0 && drone->difficulty_index < 6) ||
-            (unsigned short)randu0(100) == 0) {
+        if ((randu0(25) == 0 && drone->difficulty_index < 6) ||
+            randu0(100) == 0) {
             ai_transfer_active(jump_towards_opponent_with_jexit);
             return 1;
         }
-        if ((unsigned short)randu0(30) == 0) {
+        if (randu0(30) == 0) {
             ai_transfer_active(step_forward_with_jexit);
             return 1;
         }
-        if ((unsigned short)randu0(30) == 0) {
+        if (randu0(30) == 0) {
             drone->jump_attack_pending = 1;
             ai_transfer_active(walk_forward_attackdist_with_jexit);
             return 1;
@@ -3242,19 +3238,19 @@ int drone_ai_check_for_aggressive_movement(struct DroneAI* drone) {
         }
     } else if (drone->opponent_distance > 5.225796f) {
         if (drone->opponent_distance > 14.6f) {
-            drone->charge_cooldown_tick += (unsigned short)randu0(25) + 5;
+            drone->charge_cooldown_tick += randu0(25) + 5;
         } else if (drone->opponent_distance > 5.9457946f) {
-            drone->charge_cooldown_tick += (unsigned short)randu0(3);
+            drone->charge_cooldown_tick += randu0(3);
         }
-        if ((unsigned short)randu0(30) == 0) {
+        if (randu0(30) == 0) {
             ai_transfer_active(step_forward_with_jexit);
             return 1;
         }
-        if ((unsigned short)randu0(30) == 0) {
+        if (randu0(30) == 0) {
             ai_transfer_active(walk_forward_attackdist_with_jexit);
             return 1;
         }
-        if ((unsigned short)randu0(60) == 0 || retry == 1) {
+        if (randu0(60) == 0 || retry == 1) {
             if (drone->stage == 0 &&
                 drone->difficulty_index < 3) {
                 return 0;
@@ -3272,8 +3268,8 @@ int drone_ai_check_for_aggressive_movement(struct DroneAI* drone) {
         } else {
             has_clearance = 0;
         }
-        if (has_clearance == 1 && (unsigned short)randu0(22) == 0) {
-            if (drone->difficulty_index > 5 && (unsigned short)randu0(100) < 50) {
+        if (has_clearance == 1 && randu0(22) == 0) {
+            if (drone->difficulty_index > 5 && randu0(100) < 50) {
                 ai_transfer_active(dash_back_with_jexit);
                 drone->jump_attack_pending = 1;
             } else {
@@ -3285,7 +3281,7 @@ int drone_ai_check_for_aggressive_movement(struct DroneAI* drone) {
     if (drone->stage == 0 && drone->difficulty_index < 3) {
         return 0;
     }
-    if ((his_pdata->state & 0x400) != 0 && (unsigned short)randu0(60) == 0) {
+    if ((his_pdata->state & 0x400) != 0 && randu0(60) == 0) {
         ai_transfer_active(side_step_to_center_with_jexit);
         return 1;
     }
@@ -3448,7 +3444,7 @@ int drone_ai_check_for_ducker_movement(struct DroneAI* drone) {
 
     drone->movement_attempt = 0;
     if (drone->opponent_distance > 16.218693f &&
-        (unsigned short)randu0(100) < 33) {
+        randu0(100) < 33) {
         script = drone_ai_choose_move_from_category(2, 50, &is_script);
         if (script == 0) {
             return 0;
@@ -3464,9 +3460,9 @@ int drone_ai_check_for_ducker_movement(struct DroneAI* drone) {
     }
     if (drone->opponent_distance > 5.9457946f) {
         if (drone->opponent_distance > 14.6f) {
-            drone->charge_cooldown_tick += (unsigned short)randu0(25) + 5;
+            drone->charge_cooldown_tick += randu0(25) + 5;
         } else if (drone->opponent_distance > 5.9457946f) {
-            drone->charge_cooldown_tick += (unsigned short)randu0(3);
+            drone->charge_cooldown_tick += randu0(3);
         }
         moves = plyr_pdata->ai_tables;
         if (moves->tables[2].usable_row_count > 0) {
@@ -3474,7 +3470,7 @@ int drone_ai_check_for_ducker_movement(struct DroneAI* drone) {
         } else {
             has_special_moves = 0;
         }
-        if (has_special_moves == 1 && (unsigned short)randu0(10) == 0) {
+        if (has_special_moves == 1 && randu0(10) == 0) {
             ai_transfer_active(catch_opponent);
             return 1;
         } else {
@@ -3483,7 +3479,7 @@ int drone_ai_check_for_ducker_movement(struct DroneAI* drone) {
         }
     }
     if (drone->opponent_distance > 5.729021f) {
-        if ((unsigned short)randu0(100) < 20) {
+        if (randu0(100) < 20) {
             ai_transfer_active(side_step_to_center_attack_with_jexit);
             return 1;
         } else {
@@ -3493,13 +3489,13 @@ int drone_ai_check_for_ducker_movement(struct DroneAI* drone) {
     }
     if ((drone->player->state & 0x100) != 0) {
         if (game_tick_ctr - drone->duck_started_tick > 120 ||
-            ((unsigned short)randu0(1000) < 2 &&
+            (randu0(1000) < 2 &&
              game_tick_ctr - drone->duck_started_tick > 20)) {
             if ((drone->player->his_plyr_pdata->state & 0x1000) == 0) {
                 drone->player->field_728 = 1;
             }
         }
-    } else if ((unsigned short)randu0(1000) < 20) {
+    } else if (randu0(1000) < 20) {
         drone->duck_started_tick = game_tick_ctr;
         drone->player->field_728 = 0;
         ai_transfer_active(joy_duck_loop);
@@ -3514,16 +3510,16 @@ int drone_ai_check_for_berserker_movement(struct DroneAI* drone) {
     drone->movement_attempt = 0;
     if (drone->opponent_distance > 5.9457946f) {
         if (drone->opponent_distance > 14.6f) {
-            drone->charge_cooldown_tick += (unsigned short)randu0(25) + 5;
+            drone->charge_cooldown_tick += randu0(25) + 5;
         } else if (drone->opponent_distance > 5.9457946f) {
-            drone->charge_cooldown_tick += (unsigned short)randu0(3);
+            drone->charge_cooldown_tick += randu0(3);
         }
         if (plyr_pdata->ai_tables->tables[2].usable_row_count > 0) {
             has_special_moves = 1;
         } else {
             has_special_moves = 0;
         }
-        if (has_special_moves == 1 && (unsigned short)randu0(10) == 0) {
+        if (has_special_moves == 1 && randu0(10) == 0) {
             ai_transfer_active(catch_opponent);
             return 1;
         } else {
@@ -3532,7 +3528,7 @@ int drone_ai_check_for_berserker_movement(struct DroneAI* drone) {
         }
     }
     if (drone->opponent_distance > 2.8103173f) {
-        if ((unsigned short)randu0(100) < 20) {
+        if (randu0(100) < 20) {
             ai_transfer_active(side_step_to_center_attack_with_jexit);
             return 1;
         } else {
@@ -3540,7 +3536,7 @@ int drone_ai_check_for_berserker_movement(struct DroneAI* drone) {
             return 1;
         }
     }
-    if ((unsigned short)randu0(100) < 20) {
+    if (randu0(100) < 20) {
         ai_transfer_active(side_step_to_center_attack_with_jexit);
         return 1;
     }
@@ -3577,7 +3573,7 @@ int drone_ai_check_for_big_boss_passive_movement(struct DroneAI* drone) {
 
     drone->movement_attempt = 0;
     if (drone->opponent_distance < 5.225796f) {
-        if ((unsigned short)randu0(100) < 90) {
+        if (randu0(100) < 90) {
             return 0;
         }
         if (ai_backward_clearance() > 2.1336f) {
@@ -3586,7 +3582,7 @@ int drone_ai_check_for_big_boss_passive_movement(struct DroneAI* drone) {
             has_clearance = 0;
         }
         if (has_clearance == 1) {
-            if ((unsigned short)randu0(2) != 0) {
+            if (randu0(2) != 0) {
                 ai_transfer_active(drone_walk_backwards_with_jexit);
                 return 1;
             }
@@ -3595,15 +3591,15 @@ int drone_ai_check_for_big_boss_passive_movement(struct DroneAI* drone) {
             return 1;
         }
     } else if (drone->opponent_distance > 28.451557f) {
-        if ((unsigned short)randu0(100) < 5) {
+        if (randu0(100) < 5) {
             ai_transfer_active(step_forward_with_jexit);
             return 1;
         }
     } else {
-        if ((unsigned short)randu0(100) < 90) {
+        if (randu0(100) < 90) {
             return 0;
         }
-        if ((unsigned short)randu0(100) < 5) {
+        if (randu0(100) < 5) {
             ai_transfer_active(step_forward_with_jexit);
             return 1;
         }
@@ -3615,11 +3611,11 @@ int drone_ai_check_for_passive_movement(struct DroneAI* drone) {
     int has_clearance;
 
     drone->movement_attempt = 0;
-    if ((unsigned short)randu0(100) < 60) {
+    if (randu0(100) < 60) {
         return 0;
     }
     if (drone->opponent_distance < 5.225796f) {
-        if ((unsigned short)randu0(16) != 0) {
+        if (randu0(16) != 0) {
             return 0;
         }
         if (ai_backward_clearance() > 2.1336f) {
@@ -3628,12 +3624,12 @@ int drone_ai_check_for_passive_movement(struct DroneAI* drone) {
             has_clearance = 0;
         }
         if (has_clearance == 1) {
-            if ((unsigned short)randu0(2) != 0) {
+            if (randu0(2) != 0) {
                 ai_transfer_active(drone_walk_backwards_with_jexit);
                 return 1;
             }
-            if ((unsigned short)randu0(3) == 0) {
-                if ((unsigned short)randu0(2) == 0) {
+            if (randu0(3) == 0) {
+                if (randu0(2) == 0) {
                     ai_transfer_active(jump_away_opponent_with_jexit);
                     return 1;
                 }
@@ -3645,7 +3641,7 @@ int drone_ai_check_for_passive_movement(struct DroneAI* drone) {
             return 1;
         }
     } else if (drone->opponent_distance > 28.451557f) {
-        if ((unsigned short)randu0(4) != 0) {
+        if (randu0(4) != 0) {
             ai_transfer_active(jump_towards_opponent_with_jexit);
             return 1;
         } else {
@@ -3653,10 +3649,10 @@ int drone_ai_check_for_passive_movement(struct DroneAI* drone) {
             return 1;
         }
     } else {
-        if ((unsigned short)randu0(14) == 0) {
+        if (randu0(14) == 0) {
             return 0;
         }
-        if ((unsigned short)randu0(15) == 0) {
+        if (randu0(15) == 0) {
             ai_transfer_active(step_forward_with_jexit);
             return 1;
         }
@@ -3665,8 +3661,8 @@ int drone_ai_check_for_passive_movement(struct DroneAI* drone) {
         } else {
             has_clearance = 0;
         }
-        if (has_clearance == 1 && (unsigned short)randu0(30) == 0) {
-            if ((unsigned short)randu0(100) < 75) {
+        if (has_clearance == 1 && randu0(30) == 0) {
+            if (randu0(100) < 75) {
                 ai_transfer_active(step_backward_with_jexit);
                 return 1;
             }
@@ -3683,7 +3679,7 @@ int drone_ai_check_for_defend_movement(struct DroneAI* drone) {
 
     drone->movement_attempt = 0;
     if (drone->opponent_distance < 5.9457946f) {
-        if ((unsigned short)randu0(4) == 0) {
+        if (randu0(4) == 0) {
             return 0;
         }
         if (ai_backward_clearance() > 2.1336f) {
@@ -3692,14 +3688,14 @@ int drone_ai_check_for_defend_movement(struct DroneAI* drone) {
             has_clearance = 0;
         }
         if (has_clearance == 1) {
-            if ((unsigned short)randu0(10) == 0) {
+            if (randu0(10) == 0) {
                 ai_transfer_active(drone_walk_backwards_with_jexit);
-                if ((unsigned short)randu0(2) == 0) {
+                if (randu0(2) == 0) {
                     drone->jump_attack_pending = 1;
                 }
                 return 1;
             }
-            if ((unsigned short)randu0(25) == 0) {
+            if (randu0(25) == 0) {
                 ai_transfer_active(jump_away_opponent_with_jexit);
                 return 1;
             }
@@ -3713,12 +3709,12 @@ int drone_ai_check_for_defend_movement(struct DroneAI* drone) {
         } else {
             has_special_moves = 0;
         }
-        if (has_special_moves == 1 && (unsigned short)randu0(25) == 0) {
+        if (has_special_moves == 1 && randu0(25) == 0) {
             ai_transfer_active(catch_opponent);
             return 1;
         }
-        if (((unsigned short)randu0(10) != 0 && drone->difficulty_index < 6) ||
-            (unsigned short)randu0(50) == 0) {
+        if ((randu0(10) != 0 && drone->difficulty_index < 6) ||
+            randu0(50) == 0) {
             ai_transfer_active(jump_towards_opponent_with_jexit);
             return 1;
         } else {
@@ -3726,17 +3722,17 @@ int drone_ai_check_for_defend_movement(struct DroneAI* drone) {
             return 1;
         }
     } else if (drone->opponent_distance > 14.6f) {
-        if ((unsigned short)randu0(12) == 0) {
+        if (randu0(12) == 0) {
             return 0;
         }
         ai_transfer_active(step_forward_with_jexit);
         return 1;
     } else {
-        if ((unsigned short)randu0(50) == 0) {
+        if (randu0(50) == 0) {
             ai_transfer_active(step_forward_with_jexit);
             return 1;
         }
-        if ((unsigned short)randu0(200) == 0) {
+        if (randu0(200) == 0) {
             if (drone->stage == 0 &&
                 drone->difficulty_index < 3) {
                 return 0;
@@ -3744,11 +3740,11 @@ int drone_ai_check_for_defend_movement(struct DroneAI* drone) {
             ai_transfer_active(side_step_to_center_long_with_jexit);
             return 1;
         }
-        if ((unsigned short)randu0(700) == 0) {
+        if (randu0(700) == 0) {
             ai_transfer_active(jump_towards_opponent_with_jexit);
             return 1;
         }
-        if ((unsigned short)randu0(500) == 0) {
+        if (randu0(500) == 0) {
             if (ai_backward_clearance() > 2.1336f) {
                 has_clearance = 1;
             } else {
@@ -3768,7 +3764,7 @@ int drone_ai_check_for_evade_movement(struct DroneAI* drone) {
 
     drone->movement_attempt = 0;
     if (drone->opponent_distance < 5.9457946f) {
-        if ((unsigned short)randu0(4) == 0) {
+        if (randu0(4) == 0) {
             return 0;
         }
         if (ai_backward_clearance() > 2.1336f) {
@@ -3777,15 +3773,15 @@ int drone_ai_check_for_evade_movement(struct DroneAI* drone) {
             has_clearance = 0;
         }
         if (has_clearance == 1) {
-            if ((unsigned short)randu0(10) == 0) {
+            if (randu0(10) == 0) {
                 ai_transfer_active(drone_walk_backwards_with_jexit);
                 return 1;
             }
-            if ((unsigned short)randu0(4) == 0) {
+            if (randu0(4) == 0) {
                 ai_transfer_active(side_step_to_center_attack_with_jexit);
                 return 1;
             }
-            if ((unsigned short)randu0(10) == 0) {
+            if (randu0(10) == 0) {
                 ai_transfer_active(jump_away_opponent_with_jexit);
                 return 1;
             }
@@ -3795,36 +3791,36 @@ int drone_ai_check_for_evade_movement(struct DroneAI* drone) {
         }
     } else if (drone->opponent_distance > 28.451557f) {
         if (drone->opponent_distance > 14.6f) {
-            drone->charge_cooldown_tick += (unsigned short)randu0(25) + 5;
+            drone->charge_cooldown_tick += randu0(25) + 5;
         } else if (drone->opponent_distance > 5.9457946f) {
-            drone->charge_cooldown_tick += (unsigned short)randu0(3);
+            drone->charge_cooldown_tick += randu0(3);
         }
-        if ((unsigned short)randu0(10) != 0) {
+        if (randu0(10) != 0) {
             ai_transfer_active(jump_towards_opponent_with_jexit);
             return 1;
         }
         ai_transfer_active(step_forward_with_jexit);
         return 1;
     } else if (drone->opponent_distance > 14.6f) {
-        if ((unsigned short)randu0(12) == 0) {
+        if (randu0(12) == 0) {
             return 0;
         }
         ai_transfer_active(step_forward_with_jexit);
         return 1;
     } else {
-        if ((unsigned short)randu0(50) == 0) {
+        if (randu0(50) == 0) {
             ai_transfer_active(step_forward_with_jexit);
             return 1;
         }
-        if ((unsigned short)randu0(200) == 0) {
+        if (randu0(200) == 0) {
             ai_transfer_active(side_step_to_center_long_with_jexit);
             return 1;
         }
-        if ((unsigned short)randu0(700) == 0) {
+        if (randu0(700) == 0) {
             ai_transfer_active(jump_towards_opponent_with_jexit);
             return 1;
         }
-        if ((unsigned short)randu0(500) == 0) {
+        if (randu0(500) == 0) {
             if (ai_backward_clearance() > 2.1336f) {
                 has_clearance = 1;
             } else {
@@ -3892,7 +3888,7 @@ int drone_ai_check_for_special_move_reaction(struct DroneAI* drone) {
         } else if (plyr_pdata->secondary_state == 0x110) {
             result = drone_ai_check_attack_from_above(drone);
         } else if (opponent_state == 0x111) {
-            drone->special_reaction_ticks = (unsigned short)randu0(10) + 5;
+            drone->special_reaction_ticks = randu0(10) + 5;
             drone->special_reaction_state = 0x110;
             drone->block_subtype = 0x201;
             drone->special_reaction_active = 1;
@@ -3909,7 +3905,7 @@ int drone_ai_check_all_over_ground(struct DroneAI* drone) {
     drone->special_reaction_active = 1;
     drone->attack_pending = 1;
     if (drone->opponent_distance < 2.8103173f) {
-        if ((unsigned short)randu0(100) < 50) {
+        if (randu0(100) < 50) {
             ai_transfer_active(drone_ai_counter_attack_now);
             return 1;
         } else {
@@ -3920,7 +3916,7 @@ int drone_ai_check_all_over_ground(struct DroneAI* drone) {
 
     if (drone->opponent_distance >= 2.8103173f ||
         drone->opponent_distance < 5.9457946f) {
-        if ((unsigned short)randu0(100) < 50) {
+        if (randu0(100) < 50) {
             ai_transfer_active(jump_towards_opponent_with_j_exit);
             return 1;
         } else {
@@ -3964,7 +3960,7 @@ int drone_ai_check_avoid_danger_area(struct DroneAI* drone) {
     drone->special_reaction_active = 1;
     drone->danger_area_active = 0;
     drone->danger_area_counter = 0;
-    if ((unsigned short)randu0(100) < 5 || drone->difficulty_index < 2) {
+    if (randu0(100) < 5 || drone->difficulty_index < 2) {
         return 0;
     }
 
@@ -3978,7 +3974,7 @@ int drone_ai_check_avoid_danger_area(struct DroneAI* drone) {
         ai_transfer_active(side_step_to_center_with_jexit);
         return 1;
     }
-    if (ai_count_taunt_moves() > 0 && (unsigned short)randu0(100) < 75) {
+    if (ai_count_taunt_moves() > 0 && randu0(100) < 75) {
         ai_transfer_active(drone_ai_perform_taunt);
         return 1;
     } else {
@@ -4001,7 +3997,7 @@ static inline int ai_should_block_super_move(struct DroneAI* drone) {
         return 0;
     }
     if (his_pdata->repeated_action_count >
-        ((unsigned short)randu0(3) + 2)) {
+        (randu0(3) + 2)) {
         return 1;
     }
 
@@ -4015,7 +4011,7 @@ static inline int ai_should_block_super_move(struct DroneAI* drone) {
     }
     likelihood =
         (float)likelihood * g_DroneOverrideInfo.likelihood_scale;
-    if ((unsigned short)randu0(100) < likelihood) {
+    if (randu0(100) < likelihood) {
         return 1;
     }
     return 0;
@@ -4027,9 +4023,9 @@ static inline void ai_update_block_retry(struct DroneAI* drone) {
     }
     if (drone->boss_stage == 4) {
         drone->block_retry_tick = 0;
-    } else if (drone->difficulty_index > 5 && (unsigned short)randu0(100) < 70) {
+    } else if (drone->difficulty_index > 5 && randu0(100) < 70) {
         drone->block_retry_tick = 0;
-    } else if (drone->difficulty_index > 2 && (unsigned short)randu0(100) < 50) {
+    } else if (drone->difficulty_index > 2 && randu0(100) < 50) {
         drone->block_retry_tick = 0;
     } else {
         drone->block_retry_tick = 800;
@@ -4071,7 +4067,7 @@ int drone_ai_check_all_over_ground_phase1(
     ai_update_block_retry(drone);
     drone->attack_pending = 1;
     if (drone->opponent_distance < 5.9457946f &&
-        (drone->difficulty_index > 5 || (unsigned short)randu0(100) < 20)) {
+        (drone->difficulty_index > 5 || randu0(100) < 20)) {
         ai_transfer_active(drone_ai_counter_attack_now);
         return 1;
     }
@@ -4135,7 +4131,7 @@ int drone_ai_check_propel_attack(struct DroneAI* drone) {
     }
     ai_update_block_retry(drone);
     drone->attack_pending = 1;
-    if ((unsigned short)randu0(100) < 85) {
+    if (randu0(100) < 85) {
         ai_transfer_active(drone_ai_perform_block);
     } else {
         ai_transfer_active(drone_ai_dodge_3d_with_counter);
@@ -4158,7 +4154,7 @@ int drone_ai_check_projectile_side(struct DroneAI* drone) {
         return 1;
     }
     if (distance > 23.783178f) {
-        if ((unsigned short)randu0(100) < 50) {
+        if (randu0(100) < 50) {
             ai_transfer_active(drone_ai_perform_taunt);
         } else {
             ai_transfer_active(drone_ai_perform_charge_up);
@@ -4174,13 +4170,13 @@ int drone_ai_check_from_ground_attack_phase2(struct DroneAI* drone) {
     unsigned int roll;
 
     if (drone->opponent_distance < 2.8103173f &&
-        (unsigned short)randu0(100) < 75) {
+        randu0(100) < 75) {
         ai_transfer_active(drone_ai_dodge_3d_with_counter);
         drone->block_subtype = 0;
         return 1;
     }
     if (drone->opponent_distance >= 3.3445094f) {
-        roll = (unsigned short)randu0(100);
+        roll = randu0(100);
         if (roll < 50 ||
             (roll < 75 && drone->difficulty_index < 3)) {
             ai_transfer_active(jump_towards_opponent_with_j_exit);
@@ -4203,7 +4199,7 @@ int drone_ai_check_from_ground_attack_phase1(struct DroneAI* drone) {
     ai_update_block_retry(drone);
     drone->attack_pending = 1;
     if (drone->opponent_distance < 5.9457946f &&
-        (drone->difficulty_index > 5 || (unsigned short)randu0(100) < 20)) {
+        (drone->difficulty_index > 5 || randu0(100) < 20)) {
         ai_transfer_active(drone_ai_counter_attack_now);
         return 1;
     }
@@ -4216,7 +4212,7 @@ int drone_ai_check_from_ground_attack_phase1(struct DroneAI* drone) {
 int drone_ai_check_projectile_head_on(struct DroneAI* drone) {
     int duck_reaction_active;
     unsigned int roll;
-    unsigned short random_roll;
+    unsigned int random_roll;
     int should_block;
     float projectile_distance;
     float delta_z;
@@ -4249,7 +4245,7 @@ int drone_ai_check_projectile_head_on(struct DroneAI* drone) {
             should_block = 1;
         }
         if (ai_not_facing() == 1 &&
-            (drone->difficulty_index > 5 || (unsigned short)randu0(100) < 20)) {
+            (drone->difficulty_index > 5 || randu0(100) < 20)) {
             ai_transfer_active(drone_ai_counter_attack_now);
             return 1;
         }
@@ -4257,7 +4253,7 @@ int drone_ai_check_projectile_head_on(struct DroneAI* drone) {
             ai_transfer_active(drone_ai_perform_block);
             return 1;
         }
-        if ((unsigned short)randu0(100) < 40) {
+        if (randu0(100) < 40) {
             ai_transfer_active(drone_ai_duck_attack);
         } else {
             ai_transfer_active(drone_ai_dodge_3d_with_counter);
@@ -4273,11 +4269,11 @@ int drone_ai_check_projectile_head_on(struct DroneAI* drone) {
         }
         ai_update_block_retry(drone);
         drone->attack_pending = 1;
-        if ((unsigned short)randu0(100) < 25) {
+        if (randu0(100) < 25) {
             ai_transfer_active(drone_ai_counter_attack_now);
             return 1;
         }
-        if ((unsigned short)randu0(100) < 25) {
+        if (randu0(100) < 25) {
             ai_transfer_active(drone_ai_duck_attack);
             return 1;
         }
@@ -4312,7 +4308,7 @@ int drone_ai_check_dont_touch_attack_phase1(struct DroneAI* drone) {
     ai_update_block_retry(drone);
 
     if (drone->opponent_distance < 5.9457946f) {
-        if (ai_has_backward_clearance() == 0 || (unsigned short)randu0(100) < 5) {
+        if (ai_has_backward_clearance() == 0 || randu0(100) < 5) {
             ai_close_dont_touch_attack(drone);
             return 1;
         }
@@ -4369,12 +4365,12 @@ int drone_ai_check_dont_touch_attack_phase2(struct DroneAI* drone) {
     }
 
     range_count = ai_range_move_count(drone);
-    if ((range_count == 0 || (unsigned short)randu0(100) < 20) &&
+    if ((range_count == 0 || randu0(100) < 20) &&
         drone->opponent_distance < 5.225796f) {
         ai_transfer_active(drone_ai_perform_weapon_attack);
         return 1;
     }
-    if ((unsigned short)randu0(100) < 10) {
+    if (randu0(100) < 10) {
         return 1;
     }
     range_count = ai_range_move_count(drone);
@@ -4392,11 +4388,11 @@ int drone_ai_check_dont_touch_attack_phase2(struct DroneAI* drone) {
 #pragma opt_propagation reset
 
 int drone_ai_charge_up_watcher(struct DroneAI* drone) {
-    if ((unsigned short)randu0(100) < 20 &&
+    if (randu0(100) < 20 &&
         (his_pdata->state & 0x1000) == 0) {
         if (ai_count_charge_moves() > 0 &&
             drone->opponent_distance > 14.6f &&
-            (unsigned short)randu0(20) < 100 &&
+            randu0(20) < 100 &&
             drone->difficulty_index > 2) {
             ai_transfer_active(drone_ai_perform_charge_up);
             return 1;
@@ -4409,17 +4405,17 @@ int drone_ai_charge_up_watcher_defense(struct DroneAI* drone) {
     if (his_pdata->state != 0x4209) {
         return 0;
     }
-    if (drone->difficulty_index > 2 || (unsigned short)randu0(100) < 50) {
+    if (drone->difficulty_index > 2 || randu0(100) < 50) {
         his_pdata->state = 0x4206;
         if (ai_count_taunt_moves() > 0 &&
             drone->opponent_distance > 13.378037f &&
             drone->reaction_scale >= 0.65f &&
-            (unsigned short)randu0(100) < 90) {
+            randu0(100) < 90) {
             ai_transfer_active(drone_ai_perform_taunt);
             return 1;
         }
         if (ai_count_charge_moves() > 0 &&
-            (unsigned short)randu0(100) < 30 &&
+            randu0(100) < 30 &&
             drone->opponent_distance > 5.9457946f) {
             ai_transfer_active(drone_ai_perform_charge_up);
             return 1;
@@ -4429,7 +4425,7 @@ int drone_ai_charge_up_watcher_defense(struct DroneAI* drone) {
 }
 
 int drone_ai_taunt_watcher(struct DroneAI* drone) {
-    if ((unsigned short)randu0(100) < 20 &&
+    if (randu0(100) < 20 &&
         (his_pdata->state & 0x1000) == 0 &&
         ai_count_taunt_moves() > 0) {
         if (drone->opponent_distance > 26.84898f &&
@@ -4457,14 +4453,14 @@ int drone_ai_push_watcher(struct DroneAI* drone) {
         drone->opponent_distance < 4.378056f) {
         if (drone->block_hold_ticks > minimum_ticks &&
             (his_pdata->state & 0x100) == 0 &&
-            (unsigned short)randu0(100) < 60) {
+            randu0(100) < 60) {
             ai_transfer_active(drone_ai_perform_push);
             return 1;
         }
         if (drone->reaction_scale >= 0.65f &&
             drone->difficulty_index < 8 &&
             drone->push_attempts > 0 &&
-            (unsigned short)randu0(100) < 15) {
+            randu0(100) < 15) {
             --drone->push_attempts;
             if (drone->push_attempts < 0) {
                 drone->push_attempts = 0;
@@ -4480,9 +4476,9 @@ int drone_ai_taunt_watcher_defense(struct DroneAI* drone) {
     if (his_pdata->state != 0x420A) {
         return 0;
     }
-    if (drone->difficulty_index > 2 || (unsigned short)randu0(100) < 50) {
+    if (drone->difficulty_index > 2 || randu0(100) < 50) {
         if (ai_count_charge_moves() > 0 &&
-            (unsigned short)randu0(100) < 75 &&
+            randu0(100) < 75 &&
             drone->opponent_distance > 2.8103173f) {
             ai_transfer_active(drone_ai_perform_charge_up);
             return 1;
@@ -4520,7 +4516,7 @@ static inline int ai_find_reversal_style(void) {
 int drone_ai_check_for_normal_blocking(struct DroneAI* drone) {
     unsigned int reversal_likelihood;
     unsigned int roll;
-    unsigned short random_roll;
+    unsigned int random_roll;
     int reversal_count;
     int do_reversal;
     int hit_strength;
@@ -4555,12 +4551,12 @@ int drone_ai_check_for_normal_blocking(struct DroneAI* drone) {
                 g_DroneOverrideInfo.likelihood_scale;
         }
         do_reversal =
-            (unsigned short)randu0(100) < reversal_likelihood;
+            randu0(100) < reversal_likelihood;
         if (do_reversal == 1) {
             reversal_count =
                 ai_weapon_style_move_count(plyr_pdata->fighter_definition, 5);
-            if ((unsigned short)randu0(100) < 20 ||
-                (drone->difficulty_index > 4 && (unsigned short)randu0(100) < 60)) {
+            if (randu0(100) < 20 ||
+                (drone->difficulty_index > 4 && randu0(100) < 60)) {
                 if (ai_find_reversal_style() >= 0) {
                     reversal_count = 1;
                 }
@@ -4582,9 +4578,9 @@ int drone_ai_check_for_normal_blocking(struct DroneAI* drone) {
         if (drone->player->his_plyr_pdata->field_234 != 0) {
             if (drone->boss_stage == 4) {
                 drone->block_retry_tick = 0;
-            } else if (drone->difficulty_index > 5 && (unsigned short)randu0(100) < 70) {
+            } else if (drone->difficulty_index > 5 && randu0(100) < 70) {
                 drone->block_retry_tick = 0;
-            } else if (drone->difficulty_index > 2 && (unsigned short)randu0(100) < 50) {
+            } else if (drone->difficulty_index > 2 && randu0(100) < 50) {
                 drone->block_retry_tick = 0;
             } else {
                 drone->block_retry_tick = 800;
@@ -4594,7 +4590,7 @@ int drone_ai_check_for_normal_blocking(struct DroneAI* drone) {
 
         if (his_pdata->state == 0x1219) {
             if (drone->opponent_distance < 2.8103173f &&
-                drone->difficulty_index > 3 && (unsigned short)randu0(100) < 50) {
+                drone->difficulty_index > 3 && randu0(100) < 50) {
                 ai_transfer_active(drone_ai_dodge_3d_with_counter);
             } else {
                 ai_transfer_active(drone_ai_perform_block);
@@ -4607,11 +4603,11 @@ int drone_ai_check_for_normal_blocking(struct DroneAI* drone) {
             hit_strength = his_pdata->pending_hit_strength;
             if (hit_strength == 1 || hit_strength == 8 ||
                 hit_strength == 9 || hit_strength == 5) {
-                if ((unsigned short)randu0(100) < 80) {
+                if (randu0(100) < 80) {
                     plyr_pdata->field_728 = 2;
                     return 1;
                 }
-            } else if (hit_strength == 4 && (unsigned short)randu0(100) < 60) {
+            } else if (hit_strength == 4 && randu0(100) < 60) {
                 plyr_pdata->field_728 = 3;
                 return 1;
             }
@@ -4712,16 +4708,16 @@ int drone_ai_attacker_not_facing_watcher(void) {
     } else if (drone->movement_state == 2) {
         likelihood -= 10;
     }
-    if ((unsigned short)randu0(100) < 50) {
-        likelihood += (unsigned short)randu0(20);
+    if (randu0(100) < 50) {
+        likelihood += randu0(20);
     }
     if (likelihood < 0) {
         likelihood = 0;
     }
-    if ((unsigned short)randu0(100) >= (unsigned int)likelihood) {
+    if (randu0(100) >= (unsigned int)likelihood) {
         if (drone_ai_can_push(drone) == 1 &&
             drone->opponent_distance < 4.378056f &&
-            (unsigned short)randu0(500) < 5 &&
+            randu0(500) < 5 &&
             drone->reaction_scale > 0.05f) {
             ai_transfer_active(drone_ai_perform_push);
             return 1;
@@ -4730,7 +4726,7 @@ int drone_ai_attacker_not_facing_watcher(void) {
     }
     if (drone_ai_can_push(drone) == 1 &&
         drone->opponent_distance < 4.378056f &&
-        (unsigned short)randu0(100) < 3 &&
+        randu0(100) < 3 &&
         drone->reaction_scale > 0.05f) {
         ai_transfer_active(drone_ai_perform_push);
         return 1;
@@ -4783,7 +4779,7 @@ int drone_ai_beating_the_snot_out_of_him_watcher(void) {
     if (can_act == 0 && am_i_airborn() != 0) {
         return 0;
     }
-    if ((unsigned short)randu0(100) < 75 && drone->difficulty_index < 5) {
+    if (randu0(100) < 75 && drone->difficulty_index < 5) {
         result = 1;
         his_pdata->hit_streak = 0;
         drone->movement_state = 0;
@@ -4804,11 +4800,11 @@ int drone_ai_beating_the_snot_out_of_him_watcher(void) {
         if (drone->boss_stage == 4) {
             likelihood -= 20;
         }
-        if ((unsigned short)randu0(100) < likelihood) {
+        if (randu0(100) < likelihood) {
             ai_transfer_active(dash_back_with_jexit);
             result = 1;
             his_pdata->hit_streak = 0;
-        } else if ((unsigned short)randu0(100) < 75) {
+        } else if (randu0(100) < 75) {
             his_pdata->hit_streak = 0;
         }
     }
@@ -4857,7 +4853,7 @@ int drone_ai_attacker_defenseless(struct DroneAI* drone) {
     PlyrFighterDefinition* combo_fighter;
     AiFightstyleAttack* script;
     unsigned int category;
-    unsigned short roll;
+    unsigned int roll;
     int is_script;
     int knockdown_count;
     int distant_count;
@@ -4920,18 +4916,18 @@ int drone_ai_attacker_defenseless(struct DroneAI* drone) {
         if (category == 14 && knockdown_count > 0) {
             category = 9;
         }
-        if (knockdown_count > 0 && (unsigned short)randu0(100) < 30) {
+        if (knockdown_count > 0 && randu0(100) < 30) {
             category = 9;
         }
         if (category == 14 && category_move != 0) {
             category = 11;
         }
-        if (category_move != 0 && (unsigned short)randu0(100) < 30 &&
+        if (category_move != 0 && randu0(100) < 30 &&
             drone->opponent_distance < 4.378056f) {
             category = 11;
         }
 
-        if (drone->difficulty_index >= 4 && (unsigned short)randu0(100) < 40 &&
+        if (drone->difficulty_index >= 4 && randu0(100) < 40 &&
             drone->opponent_distance < 4.378056f &&
             his_pdata->state != 0x4203) {
             AiFightstyleAttack* combo_script;
@@ -4944,11 +4940,11 @@ int drone_ai_attacker_defenseless(struct DroneAI* drone) {
                     combo_fighter, 3, 1);
             } else if ((unsigned int)close_count > 6U &&
                        xz_distance_between_players() < 7.1883736f &&
-                       (unsigned short)randu0(100) < 30) {
+                       randu0(100) < 30) {
                 combo_script = get_random_fightstyle_attack(
                     combo_fighter, 0, 1);
             } else if ((unsigned int)distant_count > 6U &&
-                       (unsigned short)randu0(100) < 30) {
+                       randu0(100) < 30) {
                 combo_script = get_random_fightstyle_attack(
                     combo_fighter, 10, 1);
             } else {
@@ -4971,7 +4967,7 @@ int drone_ai_attacker_defenseless(struct DroneAI* drone) {
                 drone->script_attack_ready = 2;
             }
         } else if (category != 14) {
-            if (category == 10 && (unsigned short)randu0(100) < 50 &&
+            if (category == 10 && randu0(100) < 50 &&
                 drone->difficulty_index > 4) {
                 drone->jump_attack_pending = 1;
             }
@@ -5104,7 +5100,7 @@ int drone_ai_process_background_states(struct DroneAI* request) {
     switch (request->background_attack_active) {
     case 0:
         distance = 1.5f;
-        if ((unsigned short)randu0(100) < 50) {
+        if (randu0(100) < 50) {
             distance = 2.5f;
         }
         if (request->opponent_distance < distance * distance &&
@@ -5205,18 +5201,18 @@ int drone_ai_check_attack(struct DroneAI* drone, int force, int immediate) {
         if (stage < 2 || (stage == 2 && drone->stage < 4)) {
             allow_special = 0;
         } else if (elapsed < 15) {
-            if (stage == 4 && (unsigned short)randu0(100) < 70) {
+            if (stage == 4 && randu0(100) < 70) {
                 allow_special = 1;
             } else {
                 allow_special = 0;
             }
         } else if (elapsed > 120) {
             allow_special = 1;
-        } else if (drone->boss_stage == 2 && (unsigned short)randu0(100) < 20) {
+        } else if (drone->boss_stage == 2 && randu0(100) < 20) {
             allow_special = 1;
-        } else if (drone->boss_stage == 3 && (unsigned short)randu0(100) < 40) {
+        } else if (drone->boss_stage == 3 && randu0(100) < 40) {
             allow_special = 1;
-        } else if (drone->boss_stage == 4 && (unsigned short)randu0(100) < 50) {
+        } else if (drone->boss_stage == 4 && randu0(100) < 50) {
             allow_special = 1;
         } else {
             allow_special = 0;
@@ -5253,9 +5249,9 @@ int drone_ai_check_attack(struct DroneAI* drone, int force, int immediate) {
             script = get_random_fightstyle_attack(fighter, 3, 1);
         } else if (state1_special_count > 6 &&
                    xz_distance_between_players() < 7.1883736f &&
-                   (unsigned short)randu0(100) < 30) {
+                   randu0(100) < 30) {
             script = get_random_fightstyle_attack(fighter, 0, 1);
-        } else if (state1_fightstyle_count > 6 && (unsigned short)randu0(100) < 30) {
+        } else if (state1_fightstyle_count > 6 && randu0(100) < 30) {
             script = get_random_fightstyle_attack(fighter, 10, 1);
         } else {
             script = get_random_fightstyle_attack(fighter, 1, 1);
@@ -5286,7 +5282,7 @@ int drone_ai_check_attack(struct DroneAI* drone, int force, int immediate) {
     if (attack_state == 0 || attack_state == 2) {
         attack_flags = 0;
         if (his_pdata->state != 0x600 &&
-            (drone->difficulty_index >= 2 || (unsigned short)randu0(100) < 65)) {
+            (drone->difficulty_index >= 2 || randu0(100) < 65)) {
             attack_flags |= 0x100;
         }
         if (drone->opponent_distance > 14.6f) {
@@ -5354,12 +5350,12 @@ int drone_ai_check_attack(struct DroneAI* drone, int force, int immediate) {
 
             attack_flags |= 1;
             category = 0;
-            if ((unsigned short)randu0(100) < 10) {
+            if (randu0(100) < 10) {
                 attack_flags |= 2;
                 category = 1;
             } else if (low_attack == 1 &&
                        (drone->movement_state == 8 ||
-                        (unsigned short)randu0(100) < 30)) {
+                        randu0(100) < 30)) {
                 attack_flags |= 1;
                 category = 3;
             }
@@ -5385,7 +5381,7 @@ int drone_ai_check_attack(struct DroneAI* drone, int force, int immediate) {
             if (special_count != 0) {
                 if (fightstyle_count == 0 && special_count != 0 &&
                     his_pdata->state != 0x600 &&
-                    (unsigned short)randu0(3) == 0) {
+                    randu0(3) == 0) {
                     allow_special = 0;
                 } else {
                     allow_special = 1;
@@ -5451,10 +5447,10 @@ float drone_ai_perform_combo_attack(void) {
         script = get_random_fightstyle_attack(fighter, 3, 1);
     } else if (close_count > 6 &&
                xz_distance_between_players() < 7.1883736f &&
-               (unsigned short)randu0(100) < 30) {
+               randu0(100) < 30) {
         script = get_random_fightstyle_attack(fighter, 0, 1);
     } else if (distant_count > 6 &&
-               (unsigned short)randu0(100) < 30) {
+               randu0(100) < 30) {
         script = get_random_fightstyle_attack(fighter, 10, 1);
     } else {
         script = get_random_fightstyle_attack(fighter, 1, 1);
@@ -5476,7 +5472,7 @@ int drone_ai_check_combo_breaker(void) {
     drone = get_player_number(plyr_obj) == 0
                 ? &g_DroneAI1 : &g_DroneAI2;
     likelihood = handicap_likelihood_for_combo_breaker(drone);
-    if ((int)(unsigned short)randu0(100) < likelihood) {
+    if ((int)randu0(100) < likelihood) {
         return 1;
     }
     return 0;
@@ -5496,7 +5492,7 @@ int drone_ai_check_push(struct DroneAI* request) {
 
     if (drone_ai_can_push(request) == 1 &&
         request->opponent_distance < 4.378056f &&
-        (unsigned short)randu0(100) < 8) {
+        randu0(100) < 8) {
         drone = get_player_number(plyr_obj) == 0
                     ? &g_DroneAI1 : &g_DroneAI2;
         player_proc = get_player_number(plyr_obj) == 0
@@ -5537,14 +5533,14 @@ int drone_ai_victim_ducking(void) {
     }
     if (drone->opponent_distance >= 7.3f &&
         drone->opponent_distance < 14.6f &&
-        (unsigned short)randu0(100) < 25 &&
+        randu0(100) < 25 &&
         dist_behind_me() > 1.0f) {
         ai_transfer_active(drone_walk_backwards_further_with_jexit);
         return 1;
     }
     if (drone->opponent_distance > 14.6f &&
         ai_count_taunt_moves() > 0 &&
-        (unsigned short)randu0(100) < 15) {
+        randu0(100) < 15) {
         ai_transfer_active(drone_ai_perform_taunt);
         return 1;
     }
@@ -5589,7 +5585,7 @@ static int drone_ai_victim_throw_attempt(void) {
     struct DroneAI* drone;
     AiFightstyleAttack* script;
     unsigned int likelihood;
-    unsigned short roll;
+    unsigned int roll;
     int is_script;
 
     drone = get_player_number(plyr_obj) == 0
@@ -5633,14 +5629,14 @@ static int drone_ai_victim_throw_attempt(void) {
     }
 
     if (likelihood < 50 && drone->field_150 == 0) {
-        likelihood = (unsigned short)randu0(30) + 50;
+        likelihood = randu0(30) + 50;
     } else if (likelihood < 50 && likelihood > 5 &&
                drone->field_150 > 3) {
         likelihood = 5;
     }
     if (roll < likelihood) {
         drone->field_150++;
-        if ((unsigned short)randu0(100) < 10) {
+        if (randu0(100) < 10) {
             drone->attack_pending = 1;
             drone->reaction_watcher = 0;
             ai_transfer_active(drone_ai_perform_block);
@@ -5651,11 +5647,11 @@ static int drone_ai_victim_throw_attempt(void) {
         return 0;
     }
 
-    if (drone->boss_stage < 4 && (unsigned short)randu0(100) < 7) {
+    if (drone->boss_stage < 4 && randu0(100) < 7) {
         drone->field_150 = 0;
     }
     if (xz_distance_between_players() < 4.84f) {
-        if (drone->difficulty_index > 3 && (unsigned short)randu0(100) < 33) {
+        if (drone->difficulty_index > 3 && randu0(100) < 33) {
             script =
                 drone_ai_choose_move_from_category(11, 75, &is_script);
             if (script != 0) {
@@ -5749,12 +5745,12 @@ int drone_ai_victim_dizzy(void) {
     }
     switch (drone->fatality_decision) {
     case 0:
-        if ((unsigned short)randu0(100) < 80 ||
+        if (randu0(100) < 80 ||
             !can_i_do_fatality_now(plyr_pdata->plyr_num) ||
             g_game_info.feature_flags.bits.powerbars_locked != 0) {
             drone->fatality_decision = 1;
         } else if (g_game_number > g_fatality_game_number + 6 &&
-                   (unsigned short)randu0(100) < 30) {
+                   randu0(100) < 30) {
             g_fatality_game_number = g_game_number;
             drone->fatality_decision = 2;
         } else {
@@ -5794,7 +5790,7 @@ int drone_ai_victim_dizzy(void) {
         if (delta < range) {
             if (delta > -2.0f) {
                 drone->fatality_decision = 3;
-                if ((unsigned short)randu0(100) < 95) {
+                if (randu0(100) < 95) {
                     ai_transfer_active(do_my_fatality);
                 } else {
                     ai_transfer_active(do_my_2nd_fatality);
@@ -5832,7 +5828,7 @@ static int drone_ai_im_dizzy(void) {
     case 0:
         if (get_fatality_available_flag() == 1) {
             if (g_game_number > g_fatality_game_number + 6 &&
-                (unsigned short)randu0(100) < 30) {
+                randu0(100) < 30) {
                 g_fatality_game_number = g_game_number;
                 drone->fatality_decision = 2;
             } else {
@@ -6003,7 +5999,7 @@ int drone_ai_victim_speared(void) {
         drone->reaction_watcher = 0;
         return 0;
     }
-    if ((unsigned short)randu0(3) == 0) {
+    if (randu0(3) == 0) {
         ai_transfer_active(change_to_weapon_style_with_j_exit);
     }
     drone->reaction_watcher = drone_ai_victim_speared_2;
@@ -6059,13 +6055,13 @@ float drone_ai_perform_script_attack(void) {
         if (drone->boss_stage < 2) {
             should_side_step = 0;
         } else if (drone->boss_stage == 2 &&
-                   drone->stage > 3 && (unsigned short)randu0(100) < 35) {
+                   drone->stage > 3 && randu0(100) < 35) {
             should_side_step = 1;
         } else if (drone->boss_stage == 3 &&
-                   (unsigned short)randu0(100) < 60) {
+                   randu0(100) < 60) {
             should_side_step = 1;
         } else if (drone->boss_stage == 4 &&
-                   (unsigned short)randu0(100) < 85) {
+                   randu0(100) < 85) {
             should_side_step = 1;
         } else {
             should_side_step = 0;
@@ -6131,10 +6127,10 @@ float jump_away_opponent_with_j_exit(void) {
         ai_side_clearances(&right_clearance, &left_clearance);
         if (right_clearance > left_clearance) {
             drone_step_LR_true(
-                always_false, ((unsigned short)randu0(3) + 1) * 30, 0);
+                always_false, (randu0(3) + 1) * 30, 0);
         } else {
             drone_step_LR_true(
-                always_false, ((unsigned short)randu0(3) + 1) * 30, 1);
+                always_false, (randu0(3) + 1) * 30, 1);
         }
     }
     drone->attack_pending = 0;
@@ -6473,10 +6469,10 @@ static float side_step_to_center_long_with_jexit(void) {
     ai_side_clearances(&right_clearance, &left_clearance);
     if (right_clearance > left_clearance) {
         drone_step_LR_true(
-            always_false, ((unsigned short)randu0(3) + 1) * 60, 0);
+            always_false, (randu0(3) + 1) * 60, 0);
     } else {
         drone_step_LR_true(
-            always_false, ((unsigned short)randu0(3) + 1) * 60, 1);
+            always_false, (randu0(3) + 1) * 60, 1);
     }
     AI_TRANSFER(j_exit);
     return 0.0f;
@@ -6489,10 +6485,10 @@ static float side_step_to_center_attack_with_jexit(void) {
     ai_side_clearances(&right_clearance, &left_clearance);
     if (right_clearance > left_clearance) {
         drone_step_LR_true(
-            HeIsNotFacing, ((unsigned short)randu0(3) + 1) * 30, 0);
+            HeIsNotFacing, (randu0(3) + 1) * 30, 0);
     } else {
         drone_step_LR_true(
-            HeIsNotFacing, ((unsigned short)randu0(3) + 1) * 30, 1);
+            HeIsNotFacing, (randu0(3) + 1) * 30, 1);
     }
     AI_TRANSFER(j_exit);
     return 0.0f;
@@ -6505,10 +6501,10 @@ float side_step_to_center_with_jexit(void) {
     ai_side_clearances(&right_clearance, &left_clearance);
     if (right_clearance > left_clearance) {
         drone_step_LR_true(
-            always_false, ((unsigned short)randu0(3) + 1) * 25, 0);
+            always_false, (randu0(3) + 1) * 25, 0);
     } else {
         drone_step_LR_true(
-            always_false, ((unsigned short)randu0(3) + 1) * 25, 1);
+            always_false, (randu0(3) + 1) * 25, 1);
     }
     AI_TRANSFER(j_exit);
     return 0.0f;
@@ -6663,10 +6659,10 @@ static float drone_ai_dodge_3d_with_counter(void) {
     ai_side_clearances(&right_clearance, &left_clearance);
     if (right_clearance > left_clearance) {
         drone_step_LR_true(
-            HeIsNotFacing, ((unsigned short)randu0(3) + 1) * 20, 0);
+            HeIsNotFacing, (randu0(3) + 1) * 20, 0);
     } else {
         drone_step_LR_true(
-            HeIsNotFacing, ((unsigned short)randu0(3) + 1) * 20, 1);
+            HeIsNotFacing, (randu0(3) + 1) * 20, 1);
     }
 
     if ((g_DroneOverrideInfo.flags & 0x20) != 0) {
@@ -6679,10 +6675,10 @@ static float drone_ai_dodge_3d_with_counter(void) {
         }
         likelihood += g_blockCounterAdjustor[drone->movement_state];
         if (drone->difficulty_index > 1) {
-            if ((unsigned short)randu0(100) < 50) {
-                likelihood += (unsigned short)randu0(15);
+            if (randu0(100) < 50) {
+                likelihood += randu0(15);
             } else {
-                likelihood -= (unsigned short)randu0(5);
+                likelihood -= randu0(5);
             }
         }
         if (is_big_boss(drone->player)) {
@@ -6691,7 +6687,7 @@ static float drone_ai_dodge_3d_with_counter(void) {
         if (likelihood < 0) {
             likelihood = 0;
         }
-        if ((unsigned short)randu0(100) < (unsigned int)likelihood) {
+        if (randu0(100) < (unsigned int)likelihood) {
             counter = 1;
         } else {
             counter = 0;
@@ -6726,10 +6722,10 @@ static float drone_ai_avoid_danger_area_now(void) {
     drone->danger_area_request = 0;
     if (ai_backward_clearance() > 1.524f) {
         if (drone->opponent_distance < 14.6f) {
-            if ((unsigned short)randu0(100) < 35) {
+            if (randu0(100) < 35) {
                 AI_TRANSFER(side_step_to_center_with_jexit);
                 return 0.0f;
-            } else if ((unsigned short)randu0(100) < 40) {
+            } else if (randu0(100) < 40) {
                 AI_TRANSFER(dash_back_with_jexit);
                 return 0.0f;
             } else {
@@ -6737,7 +6733,7 @@ static float drone_ai_avoid_danger_area_now(void) {
                 return 0.0f;
             }
         }
-        if ((unsigned short)randu0(100) < 15) {
+        if (randu0(100) < 15) {
             jump_towards_opponent();
         } else {
             AI_TRANSFER(side_step_to_center_with_jexit);
@@ -6760,7 +6756,7 @@ float drone_walk_backwards_further_with_jexit(void) {
 }
 
 float drone_walk_backwards_with_jexit(void) {
-    drone_walk_FB_true(always_false, ((unsigned short)randu0(3) + 1) * 10, 0, 1);
+    drone_walk_FB_true(always_false, (randu0(3) + 1) * 10, 0, 1);
     aproc->vtbl->jump_sleep(j_exit, 0.0f);
     return 0.0f;
 }
@@ -6812,7 +6808,7 @@ static inline float ai_finish_duck_throw_reaction(struct DroneAI* drone) {
             exposed_ticks = 0;
         }
     }
-    AI_SLEEP(2.0f + (float)(unsigned short)randu0(10));
+    AI_SLEEP(2.0f + (float)randu0(10));
     drone->attack_pending = 0;
     script =
         drone_ai_choose_move_from_category(11, 75, &is_script);
@@ -6875,7 +6871,7 @@ static float drone_ai_duck_attack(void) {
             exposed_ticks = 0;
         }
     }
-    if ((unsigned short)randu0(100) < 10) {
+    if (randu0(100) < 10) {
         scripts = (AiFightstyleAttackTable*)
             plyr_pdata->fighter_definition->move_blend_data;
         attacks = scripts->attacks;
@@ -6885,7 +6881,7 @@ static float drone_ai_duck_attack(void) {
             return 0.0f;
         }
     }
-    AI_SLEEP(2.0f + (float)(unsigned short)randu0(10));
+    AI_SLEEP(2.0f + (float)randu0(10));
     drone->attack_pending = 0;
     drone_ai_check_attack(drone, 1, 1);
     set_my_state(0);
@@ -6922,7 +6918,7 @@ static int drone_ai_check_change_style(struct DroneAI* drone) {
         return 0;
     }
     if (drone->player->character_id == 0x1B) {
-        if ((unsigned short)randu0(100) < 10) {
+        if (randu0(100) < 10) {
             random_ticks = randu0(2);
             deadline = random_ticks * 60;
             deadline += exec_tick_ctr;
@@ -6930,7 +6926,7 @@ static int drone_ai_check_change_style(struct DroneAI* drone) {
             drone->next_style_change_tick = deadline;
             return 0;
         }
-        drone->next_style_change_tick += 60 + (unsigned short)randu0(2) * 60;
+        drone->next_style_change_tick += 60 + randu0(2) * 60;
     }
 
     ai_transfer_active(drone_ai_change_style);
@@ -6988,7 +6984,7 @@ float drone_ai_change_style(void) {
     struct DroneAI* drone;
 
     drone = get_player_number(plyr_obj) == 0 ? &g_DroneAI1 : &g_DroneAI2;
-    drone_ai_force_change_style(drone, (unsigned short)randu0(3));
+    drone_ai_force_change_style(drone, randu0(3));
     aproc->vtbl->jump_sleep(drone_entry, 0.0f);
     return 0.0f;
 }
@@ -7090,7 +7086,7 @@ void drone_ai_initialize(struct DroneAI* drone) {
         deadline += 120;
         drone->charge_cooldown_tick = deadline;
         drone->difficulty_index = 0;
-    } else if ((unsigned short)randu0(100) < 50) {
+    } else if (randu0(100) < 50) {
         drone->movement_state = 3;
     } else {
         drone->movement_state = 1;
@@ -7228,7 +7224,7 @@ float drone_entry(void) {
         set_my_state(0x100);
         drone->player->field_728 = 0;
         drone->duck_started_tick =
-            game_tick_ctr - 20 - (unsigned short)randu0(40);
+            game_tick_ctr - 20 - randu0(40);
         AI_TRANSFER(joy_duck_loop);
         return 0.0f;
     }
@@ -7263,7 +7259,7 @@ static float drone_loop(void) {
     }
     difficulty = drone->difficulty_index;
     ticks = g_minDecisionBaseWaitTime[difficulty];
-    ticks += (unsigned short)randu0(g_randomDecisionBaseWaitTime[difficulty]);
+    ticks += randu0(g_randomDecisionBaseWaitTime[difficulty]);
     return ticks;
 }
 
@@ -7279,10 +7275,10 @@ static inline int ai_should_counter_after_block(struct DroneAI* drone) {
     }
     likelihood += g_blockCounterAdjustor[drone->movement_state];
     if (drone->difficulty_index > 1) {
-        if ((unsigned short)randu0(100) < 50) {
-            likelihood += (unsigned short)randu0(15);
+        if (randu0(100) < 50) {
+            likelihood += randu0(15);
         } else {
-            likelihood -= (unsigned short)randu0(5);
+            likelihood -= randu0(5);
         }
     }
     if (is_big_boss(drone->player)) {
@@ -7291,7 +7287,7 @@ static inline int ai_should_counter_after_block(struct DroneAI* drone) {
     if (likelihood < 0) {
         likelihood = 0;
     }
-    if ((unsigned short)randu0(100) < (unsigned int)likelihood) {
+    if (randu0(100) < (unsigned int)likelihood) {
         return 1;
     } else {
         return 0;
@@ -7313,18 +7309,18 @@ float drone_blocking_done(void) {
         if (drone->difficulty_index < 2) {
             drone->jump_attack_pending = 1;
         } else if (drone->difficulty_index < 4) {
-            if ((unsigned short)randu0(100) < 40 && plyr_pdata->combo_depth > 4) {
+            if (randu0(100) < 40 && plyr_pdata->combo_depth > 4) {
                 drone->reversal_pending = 1;
-            } else if ((unsigned short)randu0(100) < 15 &&
+            } else if (randu0(100) < 15 &&
                        plyr_pdata->combo_depth > 1) {
                 drone->reversal_pending = 1;
             } else {
                 drone->jump_attack_pending = 1;
             }
         } else if (drone->difficulty_index < 6) {
-            if ((unsigned short)randu0(100) < 70 && plyr_pdata->combo_depth > 3) {
+            if (randu0(100) < 70 && plyr_pdata->combo_depth > 3) {
                 drone->reversal_pending = 1;
-            } else if ((unsigned short)randu0(100) < 35 &&
+            } else if (randu0(100) < 35 &&
                        plyr_pdata->combo_depth > 1) {
                 drone->reversal_pending = 1;
             } else {
@@ -7334,12 +7330,12 @@ float drone_blocking_done(void) {
             if (plyr_pdata->combo_depth > 5) {
                 drone->reversal_pending = 1;
             } else if (plyr_pdata->combo_depth > 3) {
-                if ((unsigned short)randu0(100) < 90) {
+                if (randu0(100) < 90) {
                     drone->reversal_pending = 1;
                 } else {
                     drone->jump_attack_pending = 1;
                 }
-            } else if ((unsigned short)randu0(100) < 55 &&
+            } else if (randu0(100) < 55 &&
                        plyr_pdata->combo_depth > 1) {
                 drone->reversal_pending = 1;
             } else {
@@ -7424,7 +7420,7 @@ int drone_ai_check_next_block_state(unsigned int tick) {
         if (drone->opponent_distance > 14.6f) {
             likelihood += 20;
         }
-        if ((unsigned short)randu0(100) < likelihood) {
+        if (randu0(100) < likelihood) {
             drone->attack_latched = 1;
             plyr_pdata->blocking_disable_tick_1 =
                 game_tick_ctr +
@@ -7444,7 +7440,7 @@ int drone_ai_check_next_block_state(unsigned int tick) {
     if (drone->boss_stage == 3) {
         likelihood += 5;
     }
-    if ((unsigned short)randu0(100) < likelihood) {
+    if (randu0(100) < likelihood) {
         return 0;
     }
     if (drone->boss_stage == 4) {
@@ -7536,7 +7532,7 @@ static int drone_ai_change_attack_to_low(struct DroneAI* drone) {
     roll = random_value;
     if (drone->movement_state == 8 &&
         (drone->player->state & 0x100) != 0 &&
-        (unsigned short)randu0(100) < 80) {
+        randu0(100) < 80) {
         return 1;
     }
 
@@ -7685,7 +7681,7 @@ static int drone_ai_should_be_attacking(struct DroneAI* drone, int* attack_state
     } else if (drone->movement_state == 1 && drone->difficulty_index > 1) {
         attack_chance += 10;
     }
-    if ((unsigned short)randu0(100) < 50) {
+    if (randu0(100) < 50) {
         unsigned short adjustment = randu0(10);
         attack_chance += adjustment;
     } else {
@@ -7695,7 +7691,7 @@ static int drone_ai_should_be_attacking(struct DroneAI* drone, int* attack_state
     if (drone->stage == 0) {
         attack_chance = 10;
     }
-    if ((unsigned short)randu0(1000) < attack_chance || force == 1) {
+    if (randu0(1000) < attack_chance || force == 1) {
         unsigned int distance_chance;
         int combo_chance;
         int popup_chance;
@@ -7716,7 +7712,7 @@ static int drone_ai_should_be_attacking(struct DroneAI* drone, int* attack_state
                     combo_chance += 2;
                 }
             }
-            if ((unsigned short)randu0(100) < 50) {
+            if (randu0(100) < 50) {
                 unsigned short adjustment = randu0(2);
                 combo_chance += adjustment;
             } else {
@@ -7740,7 +7736,7 @@ static int drone_ai_should_be_attacking(struct DroneAI* drone, int* attack_state
                 combo_chance = 1;
             }
         }
-        if ((unsigned short)randu0(100) < combo_chance &&
+        if (randu0(100) < combo_chance &&
             drone->opponent_distance < attack_distance) {
             *attack_state = 1;
         }
@@ -7758,7 +7754,7 @@ static int drone_ai_should_be_attacking(struct DroneAI* drone, int* attack_state
                     popup_chance += 2;
                 }
             }
-            if ((unsigned short)randu0(100) < 50) {
+            if (randu0(100) < 50) {
                 unsigned short adjustment = randu0(2);
                 popup_chance += adjustment;
             } else {
@@ -7775,7 +7771,7 @@ static int drone_ai_should_be_attacking(struct DroneAI* drone, int* attack_state
                 popup_chance = 1;
             }
         }
-        if ((unsigned short)randu0(100) < popup_chance &&
+        if (randu0(100) < popup_chance &&
             drone->opponent_distance < attack_distance) {
             *attack_state = 5;
         }
@@ -7793,7 +7789,7 @@ static int drone_ai_should_be_attacking(struct DroneAI* drone, int* attack_state
             if (special_chance < 0) {
                 special_chance = 1;
             }
-            if ((unsigned short)randu0(100) < 50) {
+            if (randu0(100) < 50) {
                 unsigned short adjustment = randu0(3);
                 special_chance += adjustment;
             } else {
@@ -7807,9 +7803,9 @@ static int drone_ai_should_be_attacking(struct DroneAI* drone, int* attack_state
                 special_chance -= 4;
             }
         }
-        if (((unsigned short)randu0(100) < (unsigned int)special_chance ||
+        if ((randu0(100) < (unsigned int)special_chance ||
              drone->force_attack == 1) &&
-            ((his_pdata->state & 0x800) == 0 || (unsigned short)randu0(100) < 20)) {
+            ((his_pdata->state & 0x800) == 0 || randu0(100) < 20)) {
             *attack_state = 2;
             if (drone->difficulty_index < 2 && drone->stage == 0) {
                 *attack_state = 0;
@@ -7818,7 +7814,7 @@ static int drone_ai_should_be_attacking(struct DroneAI* drone, int* attack_state
         if (drone->opponent_distance > 6.74f &&
             drone->opponent_distance < 11.0f && !is_big_boss(drone->player)) {
             distance_chance = drone->movement_state == 3 ? 2 : 7;
-            if ((unsigned short)randu0(100) < distance_chance && drone->difficulty_index < 7) {
+            if (randu0(100) < distance_chance && drone->difficulty_index < 7) {
                 *attack_state = 3;
             }
         }
@@ -7836,15 +7832,15 @@ static int drone_ai_should_evade_attack(struct DroneAI* drone) {
     }
     likelihood =
         g_likelihoodOfEvadeAttacking[drone->difficulty_index];
-    if ((unsigned short)randu0(100) < 50) {
-        likelihood += (unsigned short)randu0(25);
+    if (randu0(100) < 50) {
+        likelihood += randu0(25);
     } else {
-        likelihood -= (unsigned short)randu0(25);
+        likelihood -= randu0(25);
     }
     if (is_big_boss(drone->player)) {
         likelihood += 100;
     }
-    if ((unsigned short)randu0(1000) < likelihood) {
+    if (randu0(1000) < likelihood) {
         return 1;
     }
     return 0;
@@ -7891,7 +7887,7 @@ static inline int ai_state_weight(struct DroneAI* drone, int state) {
 int drone_ai_fetch_next_AIState(struct DroneAI* drone) {
     GameInfo* game;
     unsigned int total;
-    unsigned short roll;
+    unsigned int roll;
     int state;
 
     game = &g_game_info;
@@ -7914,15 +7910,15 @@ int drone_ai_fetch_next_AIState(struct DroneAI* drone) {
     for (state = 0; state < 9; state++) {
         total += ai_state_weight(drone, state);
         if (roll < total) {
-            drone->charge_cooldown_tick = (unsigned short)randu0(3) * 60 + 120;
+            drone->charge_cooldown_tick = randu0(3) * 60 + 120;
             if (state == 0 && drone->difficulty_index > 2) {
-                drone->charge_cooldown_tick -= (unsigned short)randu0(60);
+                drone->charge_cooldown_tick -= randu0(60);
             } else if (state == 7) {
-                drone->charge_cooldown_tick += (unsigned short)randu0(60) + 60;
+                drone->charge_cooldown_tick += randu0(60) + 60;
             } else if (state == 1 || state == 6 || state == 5) {
-                drone->charge_cooldown_tick += (unsigned short)randu0(60) + 60;
+                drone->charge_cooldown_tick += randu0(60) + 60;
                 if (drone->difficulty_index > 5) {
-                    drone->charge_cooldown_tick += (unsigned short)randu0(2) * 60 + 30;
+                    drone->charge_cooldown_tick += randu0(2) * 60 + 30;
                 }
             }
             if (drone->charge_cooldown_tick < 60) {
@@ -7996,32 +7992,32 @@ int drone_ai_should_be_blocking(struct DroneAI* drone, int reaction) {
                 return 1;
             }
             if (his_pdata->repeated_action_count >
-                ((unsigned short)randu0(3) + 2)) {
+                (randu0(3) + 2)) {
                 if (drone->boss_stage == 0) {
-                    if (drone->stage > 5 && (unsigned short)randu0(100) < 50) {
+                    if (drone->stage > 5 && randu0(100) < 50) {
                         return 1;
                     }
                 } else if (drone->stage < 3 &&
                            drone->boss_stage <= 2) {
-                    if ((unsigned short)randu0(100) < 30) {
+                    if (randu0(100) < 30) {
                         return 1;
                     }
                 } else {
                     if (drone->difficulty_index > 1 &&
-                        (unsigned short)randu0(100) < 90) {
+                        randu0(100) < 90) {
                         return 1;
                     }
-                    if ((unsigned short)randu0(100) < 50) {
+                    if (randu0(100) < 50) {
                         return 1;
                     }
                 }
             }
             likelihood = handicap_calc_likelihood_of_blocking(drone);
-            if ((unsigned short)randu0(100) < likelihood) {
+            if (randu0(100) < likelihood) {
                 if ((unsigned int)drone->hit_active >=
                     (unsigned int)(
                         g_maximumNumBlocksInARow[drone->difficulty_index] +
-                        (unsigned short)randu0(2))) {
+                        randu0(2))) {
                     return 0;
                 }
                 drone->hit_active++;
@@ -8048,7 +8044,7 @@ int drone_ai_should_roll(int aggressive) {
     if (aggressive == 1) {
         likelihood += 10;
     }
-    if ((unsigned short)randu0(100) < 50) {
+    if (randu0(100) < 50) {
         unsigned short adjustment;
 
         adjustment = randu0(10);
@@ -8062,7 +8058,7 @@ int drone_ai_should_roll(int aggressive) {
     if (likelihood < 0) {
         likelihood = 0;
     }
-    if ((unsigned short)randu0(100) < (unsigned int)likelihood) {
+    if (randu0(100) < (unsigned int)likelihood) {
         return 1;
     }
     return 0;
@@ -8362,7 +8358,7 @@ static inline int ai_should_break_out_of_combo(struct DroneAI* drone) {
     int facing_away;
 
     if ((his_pdata->state & 0x800) != 0 &&
-        his_pdata->state != 0xA00 && (unsigned short)randu0(100) < 5) {
+        his_pdata->state != 0xA00 && randu0(100) < 5) {
         return 1;
     }
     uv_to_opponent(&opponent_direction);
@@ -8375,13 +8371,13 @@ static inline int ai_should_break_out_of_combo(struct DroneAI* drone) {
     }
     if (facing_away == 1) {
         likelihood = ai_combo_breakout_likelihood(drone);
-        if ((int)(unsigned short)randu0(100) < likelihood) {
+        if ((int)randu0(100) < likelihood) {
             return 1;
         }
     }
     if (drone->opponent_distance > 5.9457946f) {
         likelihood = ai_combo_breakout_likelihood(drone);
-        if ((int)(unsigned short)randu0(100) < likelihood + 30) {
+        if ((int)randu0(100) < likelihood + 30) {
             return 1;
         }
     }
@@ -8568,8 +8564,8 @@ int drone_ai_check_block_fakeout(void) {
         if (drone->movement_state == 2) {
             likelihood += 10;
         }
-        if ((unsigned short)randu0(100) < 50) {
-            likelihood += (unsigned short)randu0(10);
+        if (randu0(100) < 50) {
+            likelihood += randu0(10);
         }
         if (drone->boss_stage == 4) {
             likelihood = 5;
@@ -8581,7 +8577,7 @@ int drone_ai_check_block_fakeout(void) {
             likelihood = 0;
         }
     }
-    if ((unsigned short)randu0(100) < (unsigned int)likelihood) {
+    if (randu0(100) < (unsigned int)likelihood) {
         return 1;
     }
     return 0;
@@ -8737,7 +8733,7 @@ static int get_random_fightstyle_index(
     struct DroneAI* drone;
     float lower_scale;
     float upper_scale;
-    unsigned short roll;
+    unsigned int roll;
     int count;
     unsigned int lower;
     int upper;
@@ -8819,7 +8815,7 @@ static int get_random_fightstyle_index(
             }
             if (drone->stage > 3 &&
                 drone->boss_stage > 1 &&
-                (unsigned short)randu0(100) < 5) {
+                randu0(100) < 5) {
                 lower = 0;
                 upper = table->usable_row_count;
             }
@@ -8846,10 +8842,10 @@ static int get_random_fightstyle_index(
     }
 
     if ((unsigned int)upper < lower) {
-        return (unsigned short)randu0(lower);
+        return randu0(lower);
     }
     return (int)lower +
-           (unsigned short)randu0((unsigned int)upper - lower);
+           randu0((unsigned int)upper - lower);
 }
 
 void drone_ai_increase_big_boss_stage(PlyrPdata* victim) {
@@ -8932,20 +8928,20 @@ int drone_ai_should_passive_state_switch(struct DroneAI* drone) {
     if (drone->danger_area_state < 0) {
         if (drone->big_boss_block_state == 1) {
             drone->big_boss_block_state = 0;
-            drone->danger_area_state = (unsigned short)randu0(5) * 15 + 180;
+            drone->danger_area_state = randu0(5) * 15 + 180;
             drone->decision_ready = 1;
             return 1;
         }
         if (drone->reaction_scale > 0.45f) {
             likelihood =
                 g_likelihoodOfPassiveSwitch[drone->difficulty_index];
-            if ((unsigned short)randu0(100) < likelihood) {
-                drone->danger_area_state = (unsigned short)randu0(5) * 15 + 120;
+            if (randu0(100) < likelihood) {
+                drone->danger_area_state = randu0(5) * 15 + 120;
                 drone->big_boss_block_state = 1;
                 drone->decision_ready = 0;
             } else {
                 drone->big_boss_block_state = 0;
-                drone->danger_area_state = (unsigned short)randu0(5) * 15 + 120;
+                drone->danger_area_state = randu0(5) * 15 + 120;
                 drone->decision_ready = 1;
             }
             return 1;
@@ -8953,14 +8949,14 @@ int drone_ai_should_passive_state_switch(struct DroneAI* drone) {
         if (drone->difficulty_index < 7 &&
             (drone->reaction_scale > -0.3f ||
              drone->player_health > 0.5f)) {
-            if ((unsigned short)randu0(100) < 4) {
-                drone->danger_area_state = (unsigned short)randu0(5) * 15 + 80;
+            if (randu0(100) < 4) {
+                drone->danger_area_state = randu0(5) * 15 + 80;
                 drone->big_boss_block_state = 1;
                 drone->decision_ready = 0;
             }
         } else if (drone->difficulty_index < 5 &&
-                   (unsigned short)randu0(100) < 3) {
-            drone->danger_area_state = (unsigned short)randu0(5) * 10 + 80;
+                   randu0(100) < 3) {
+            drone->danger_area_state = randu0(5) * 10 + 80;
             drone->big_boss_block_state = 1;
             drone->decision_ready = 0;
         }
@@ -8993,10 +8989,10 @@ static unsigned int handicap_calc_likelihood_of_blocking_in_reaction(
     if (drone->movement_state == 3) {
         likelihood += 3;
     }
-    if ((unsigned short)randu0(100) < 50) {
-        likelihood += (unsigned short)randu0(3);
+    if (randu0(100) < 50) {
+        likelihood += randu0(3);
     } else {
-        likelihood -= (unsigned short)randu0(3);
+        likelihood -= randu0(3);
     }
     if (likelihood < 0) {
         likelihood = 0;
@@ -9066,10 +9062,10 @@ unsigned int handicap_calc_likelihood_of_blocking(struct DroneAI* drone) {
             }
         }
     }
-    if ((unsigned short)randu0(100) < 50) {
-        likelihood += (unsigned short)randu0(5);
+    if (randu0(100) < 50) {
+        likelihood += randu0(5);
     } else {
-        likelihood -= (unsigned short)randu0(5);
+        likelihood -= randu0(5);
     }
     if (likelihood < 0) {
         likelihood = 0;
@@ -9122,34 +9118,34 @@ unsigned int handicap_calc_likelihood_of_blocking(struct DroneAI* drone) {
 
 int handicap_calc_min_time_in_block(struct DroneAI* drone) {
     int minimum_ticks;
-    unsigned short roll;
+    unsigned int roll;
 
     minimum_ticks = g_minTimeInBlock[drone->difficulty_index];
     roll = randu0(100);
     if (drone->boss_stage == 0) {
-        if ((unsigned short)randu0(100) < 33) {
-            minimum_ticks += (unsigned short)randu0(20) + 30;
+        if (randu0(100) < 33) {
+            minimum_ticks += randu0(20) + 30;
         }
     } else if (drone->boss_stage == 1) {
-        if ((unsigned short)randu0(100) < 20) {
-            minimum_ticks += (unsigned short)randu0(15) + 25;
+        if (randu0(100) < 20) {
+            minimum_ticks += randu0(15) + 25;
         }
     } else if (((drone->stage < 4 &&
                  drone->boss_stage == 2) ||
                 drone->stage < 2) &&
-               (unsigned short)randu0(100) < 10) {
-        minimum_ticks += (unsigned short)randu0(10) + 20;
+               randu0(100) < 10) {
+        minimum_ticks += randu0(10) + 20;
     }
 
     if (drone->movement_state == 2 || drone->movement_state == 3) {
-        minimum_ticks += (unsigned short)randu0(3);
+        minimum_ticks += randu0(3);
         minimum_ticks += 5;
     }
     if (roll < 25) {
-        minimum_ticks += (unsigned short)randu0(8);
+        minimum_ticks += randu0(8);
         minimum_ticks += 4;
     } else if (roll < 50) {
-        minimum_ticks += (unsigned short)randu0(4);
+        minimum_ticks += randu0(4);
         minimum_ticks += 8;
         if (minimum_ticks < 12) {
             minimum_ticks = 12;
@@ -9217,7 +9213,7 @@ static int handicap_likelihood_for_combo_breaker(struct DroneAI* drone) {
 
 int drone_ai_check_continue_combo(void) {
     struct DroneAI* drone;
-    unsigned short combo_roll;
+    unsigned int combo_roll;
     int stop_combo;
 
     drone = get_player_number(plyr_obj) == 0
@@ -9245,7 +9241,7 @@ int drone_ai_check_continue_combo(void) {
         }
         return drone->difficulty_index >= 4;
     }
-    if ((unsigned short)randu0(100) < 5) {
+    if (randu0(100) < 5) {
         return 0;
     }
     if (drone->boss_stage == 4) {
@@ -9437,8 +9433,8 @@ void drone_walk_FB_true(
     } else {
         walk_voice_eligible = 0;
     }
-    if (walk_voice_eligible && (unsigned short)randu0(100) < 15) {
-        snd_req_delay((unsigned short)randu0(5) + 0x27B, (unsigned short)randu0(20) + 1);
+    if (walk_voice_eligible && randu0(100) < 15) {
+        snd_req_delay(randu0(5) + 0x27B, randu0(20) + 1);
     }
     if (ticks == 0) {
         blend_to_stance(0.1f);
@@ -9532,11 +9528,11 @@ void drone_step_LR_true(
     } else {
         walk_voice_eligible = 0;
     }
-    if (walk_voice_eligible && (unsigned short)randu0(100) < 15) {
+    if (walk_voice_eligible && randu0(100) < 15) {
         unsigned int delay;
 
-        delay = (unsigned short)randu0(20);
-        snd_req_delay((unsigned short)randu0(5) + 0x27B, delay + 1);
+        delay = randu0(20);
+        snd_req_delay(randu0(5) + 0x27B, delay + 1);
     }
 
     init_3d_move_no_aniproc();
@@ -9749,7 +9745,7 @@ static AiFightstyleAttack* drone_ai_choose_move_from_category(
 
     *is_script = 1;
     script = drone_ai_choose_table_move(category);
-    if (script == 0 || (unsigned short)randu0(100) < likelihood) {
+    if (script == 0 || randu0(100) < likelihood) {
         fightstyle_script = get_random_fightstyle_attack(
             plyr_pdata->fighter_definition, category, 0);
         if (fightstyle_script != 0) {

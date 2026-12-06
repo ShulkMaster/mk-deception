@@ -45,13 +45,6 @@ static const u8 group_tbl[32] = {
 extern u8 mpvbdec_dfl_iqm[64];
 extern u8 mpvbdec_zigzag[64];
 
-extern s16* mpvvlc_run_level_4;
-extern s16* mpvvlc_run_level_2;
-extern s16* mpvvlc_run_level_1;
-extern s16* mpvvlc_run_level_0a;
-extern s16* mpvvlc_run_level_0b;
-extern s16* mpvvlc_run_level_0c;
-
 
 void MPVBDEC_Init(MPVBDECContextView* context)
 {

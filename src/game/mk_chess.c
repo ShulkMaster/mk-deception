@@ -628,7 +628,7 @@ static inline void mk_chess_announce_restored_king_win(void)
 {
     unsigned short roll;
     snd_req_delay(12, 15);
-    if ((unsigned short)randu0(100) < 100) {
+    if (randu0(100) < 100) {
         roll = randu0(100);
         if (roll < 20) snd_req_delay(1, 260);
         else if (roll < 40) snd_req_delay(2, 260);
@@ -859,7 +859,7 @@ static inline int mk_chess_choose_king_neighbor(ChessPiece* king,
             if (distance == 1) {
                 candidate = mk_chess_pdata->board[x].cells[y].piece;
                 if (candidate != 0 && side == candidate->side &&
-                    (found != 1 || (unsigned short)randu0(100) >= 50)) {
+                    (found != 1 || randu0(100) >= 50)) {
                     *selected_x = x;
                     *selected_y = y;
                     found = 1;
@@ -1061,7 +1061,7 @@ typedef struct ChessPowerCellEvent {
 
 static inline void mk_chess_power_cell_announcement(void)
 {
-    if ((unsigned short)randu0(100) < 100) {
+    if (randu0(100) < 100) {
         unsigned short choice = randu0(100);
         if (choice < 20) snd_req_delay(1, 30);
         else if (choice < 40) snd_req_delay(2, 30);
@@ -1430,7 +1430,7 @@ static inline int mk_chess_save_handicap(ChessPiece* piece, ChessPiece* opponent
     if (rating > 7) {
         return minimum;
     }
-    return minimum + (unsigned short)randu0((unsigned short)(handicap - minimum + 1));
+    return minimum + randu0(handicap - minimum + 1);
 }
 
 static inline void mk_chess_save_fighter_handicaps(ChessPiece* first, ChessPiece* second) {
@@ -1593,10 +1593,10 @@ static inline void mk_chess_select_best_attack(
             link = next;
         } else {
             if ((info->attack_rating > best_rating ||
-                 (info->attack_rating == best_rating && (unsigned short)randu0(100) < 30)) &&
+                 (info->attack_rating == best_rating && randu0(100) < 30)) &&
                 (mk_chess_pdata->sides[side]->desired_x != info->cell_x ||
                  mk_chess_pdata->sides[side]->desired_y != info->cell_y ||
-                 ((unsigned short)randu0(100) < 10 && game_settings.arcade_difficulty < 3))) {
+                 (randu0(100) < 10 && game_settings.arcade_difficulty < 3))) {
                 best_rating = info->attack_rating;
                 *result = info;
             }
@@ -1620,10 +1620,10 @@ static inline void mk_chess_select_best_attack_from_list(
                 link = next;
             } else {
                 if ((info->attack_rating > best_rating ||
-                     (info->attack_rating == best_rating && (unsigned short)randu0(100) < 30)) &&
+                     (info->attack_rating == best_rating && randu0(100) < 30)) &&
                     (mk_chess_pdata->sides[side]->desired_x != info->cell_x ||
                      mk_chess_pdata->sides[side]->desired_y != info->cell_y ||
-                     ((unsigned short)randu0(100) < 10 && game_settings.arcade_difficulty < 3))) {
+                     (randu0(100) < 10 && game_settings.arcade_difficulty < 3))) {
                     best_rating = info->attack_rating;
                     *result = info;
                 }
@@ -1645,10 +1645,10 @@ static inline unsigned int mk_chess_select_vulnerability_attack(
             link = next;
         } else {
             if ((info->attack_rating > best ||
-                 (info->attack_rating == best && (unsigned short)randu0(100) < 30)) &&
+                 (info->attack_rating == best && randu0(100) < 30)) &&
                 (mk_chess_pdata->sides[side]->desired_x != info->cell_x ||
                  mk_chess_pdata->sides[side]->desired_y != info->cell_y ||
-                 ((unsigned short)randu0(100) < 10 && game_settings.arcade_difficulty < 3))) {
+                 (randu0(100) < 10 && game_settings.arcade_difficulty < 3))) {
                 best = info->attack_rating;
                 *selected = info->piece;
             }
@@ -1890,18 +1890,18 @@ static float p_magic_rings_fx(void);
 
 static inline void mk_chess_choose_trap_region(unsigned int side, unsigned int* x,
     unsigned int* y, unsigned int wide_threshold, unsigned int middle_threshold) {
-    unsigned int draw = (unsigned short)randu0(100);
+    unsigned int draw = randu0(100);
     if (draw < wide_threshold) {
-        *x = (unsigned short)randu0(10);
-        *y = (unsigned short)randu0(5);
+        *x = randu0(10);
+        *y = randu0(5);
         if (side == 1) *y += 5;
     } else if (draw < middle_threshold) {
-        *y = 4 - (unsigned short)randu0(2);
+        *y = 4 - randu0(2);
         if (side == 1) *y += 2;
-        *x = (unsigned short)randu0(7) + 1;
+        *x = randu0(7) + 1;
     } else {
-        *x = (unsigned short)randu0(3) + 3;
-        *y = (unsigned short)randu0(2);
+        *x = randu0(3) + 3;
+        *y = randu0(2);
         if (side == 1) *y += 8;
     }
 }
@@ -2611,10 +2611,10 @@ static inline int mk_chess_drone_handle_attack_strategy(ChessDroneState* drone) 
         }
     }
     target = 0;
-    if (strong_count != 0 && (randu0(100) & 0xFFFF) < 75) {
-        target = strong_targets[randu0((unsigned short)strong_count) & 0xFFFF];
+    if (strong_count != 0 && randu0(100) < 75) {
+        target = strong_targets[randu0(strong_count)];
     } else if (other_count != 0) {
-        target = other_targets[randu0((unsigned short)other_count) & 0xFFFF];
+        target = other_targets[randu0(other_count)];
     }
     if (target != 0 && mk_chess_drone_get_close_to_piece(drone, target, &selected, &x, &y) != 0) {
         mk_chess_drone_request_move(
@@ -2729,7 +2729,7 @@ static inline int mk_chess_determine_open_surrounding_spot_near_piece(
     if (count == 0) {
         return 0;
     }
-    index = randu0((unsigned short)count) & 0xFFFF;
+    index = randu0(count);
     *selected_x = candidate_x[index];
     *selected_y = candidate_y[index];
     return 1;
@@ -2926,7 +2926,7 @@ static inline void mk_chess_randomize_team_characters(
         attempts = 50;
         while (!accepted) {
             accepted = 1;
-            definition->teams[side].characters[slot] = available_chess_chars[(unsigned short)randu0(26)];
+            definition->teams[side].characters[slot] = available_chess_chars[randu0(26)];
             for (prior = 0; prior < slot; prior++) {
                 if (definition->teams[side].characters[prior] == definition->teams[side].characters[slot]) {
                     accepted = 0;
@@ -2957,7 +2957,7 @@ static inline void mk_chess_choose_default_character(
     attempts = 50;
     while (!accepted) {
         accepted = 1;
-        *selected_character = available_chess_chars[(unsigned short)randu0(26)];
+        *selected_character = available_chess_chars[randu0(26)];
         for (prior = 0; prior < slot; prior++) {
             int prior_character = characters[prior];
             if (prior_character == *selected_character) {
@@ -5696,7 +5696,7 @@ void mk_chess_snd_request(unsigned int event) {
         if (variant != 0) { snd_req(0x386); } else { snd_req(0x387); }
         break;
     case 6:
-        switch ((unsigned short)randu0(4)) {
+        switch (randu0(4)) {
         case 0: snd_req(0x3A1); break;
         case 1: snd_req(0x3A2); break;
         case 2: snd_req(0x3A3); break;
@@ -8828,7 +8828,7 @@ static int mk_chess_handle_attack_request(
 
 
 static void mk_chess_handle_guy_falling_from_sky_event(ChessPiece* piece) {
-    unsigned short available = 0;
+    int available = 0;
     unsigned int selection;
     unsigned char x, y;
     if (mk_chess_piece_is_in_live_roster(piece) == 1) {
@@ -8842,7 +8842,7 @@ static void mk_chess_handle_guy_falling_from_sky_event(ChessPiece* piece) {
             }
         }
     }
-    selection = randu0(available) & 0xFFFFU;
+    selection = randu0(available);
     for (x = 3; x < 7; x++) {
         for (y = 3; y < 7; y++) {
             if (mk_chess_pdata->board[x].cells[y].piece == 0 &&
@@ -9101,35 +9101,35 @@ static void mk_chess_piece_type_to_piece_script(
 static void mk_chess_random_specials_positive_reaction(void) {
     unsigned int occurrence;
     for (occurrence = 0; occurrence < 2; occurrence++) {
-        if ((randu0(100) & 0xFFFF) < 50) {
+        if (randu0(100) < 50) {
             mk_chess_piece_type_to_piece_script(
                 g_active_piece->side == 0, 1, occurrence, 0x1D);
         }
-        if ((randu0(100) & 0xFFFF) < 50) {
+        if (randu0(100) < 50) {
             mk_chess_piece_type_to_piece_script(
                 g_active_piece->side == 0, 3, occurrence, 0x1D);
         }
-        if ((randu0(100) & 0xFFFF) < 50) {
+        if (randu0(100) < 50) {
             mk_chess_piece_type_to_piece_script(
                 g_active_piece->side == 0, 4, occurrence, 0x1D);
         }
-        if ((randu0(100) & 0xFFFF) < 50) {
+        if (randu0(100) < 50) {
             mk_chess_piece_type_to_piece_script(
                 g_active_piece->side == 0, 2, occurrence, 0x1D);
         }
-        if ((randu0(100) & 0xFFFF) < 50) {
+        if (randu0(100) < 50) {
             mk_chess_piece_type_to_piece_script(
                 g_active_piece->side, 1, occurrence, 0x1D);
         }
-        if ((randu0(100) & 0xFFFF) < 50) {
+        if (randu0(100) < 50) {
             mk_chess_piece_type_to_piece_script(
                 g_active_piece->side, 3, occurrence, 0x1D);
         }
-        if ((randu0(100) & 0xFFFF) < 50) {
+        if (randu0(100) < 50) {
             mk_chess_piece_type_to_piece_script(
                 g_active_piece->side, 4, occurrence, 0x1D);
         }
-        if ((randu0(100) & 0xFFFF) < 50) {
+        if (randu0(100) < 50) {
             mk_chess_piece_type_to_piece_script(
                 g_active_piece->side, 2, occurrence, 0x1D);
         }
@@ -11081,7 +11081,7 @@ static void mk_chess_create_piece(
     set_root_and_obj_movement_weights(piece->animation, 0.0f, 1.0f);
     set_anim_script_frame(
         piece->animation, mkc_animations[0], 0,
-        (unsigned short)randu0(45));
+        randu0(45));
     piece->animation->step = 1.0f;
     piece->proc_state = 0;
     piece->movement = (ChessPieceMovement*)get_mkpdata_generic(sizeof(*piece->movement));
@@ -11767,7 +11767,7 @@ static void mk_chess_load_team_art(unsigned int side_index) {
 
 static void mk_chess_team_init(int side) {
     unsigned int index;
-    unsigned short roll = randu0(100);
+    unsigned int roll = randu0(100);
 
     mk_chess_pdata->sides[side]->live_piece_count = 0;
     mk_chess_pdata->sides[side]->captured_piece_count = 0;
@@ -12507,7 +12507,7 @@ static float p_mk_chess_game_restore(void)
         board_game_save_data.sides[attacker->side].fight_stat_714++;
         square_type_slot = &mk_chess_pdata->board[board_game_save_data.destination_x].cells[board_game_save_data.destination_y].square_type;
         if (*square_type_slot == 1) {
-            if ((unsigned short)randu0(100) < 100) {
+            if (randu0(100) < 100) {
                 roll = randu0(100);
                 if (roll < 20) snd_req_delay(1, 15);
                 else if (roll < 40) snd_req_delay(2, 15);
@@ -12661,7 +12661,7 @@ static void mk_chess_set_up_passed_in_chess_game(void) {
     unsigned int side;
 
     if ((unsigned int)g_chess_definition_info.background >= 35) {
-        g_chess_definition_info.background = available_chess_bgnds[(unsigned short)randu0(5)];
+        g_chess_definition_info.background = available_chess_bgnds[randu0(5)];
     }
     definition = &g_chess_definition_info;
     for (side = 0; side < 2; side++) {
@@ -12679,7 +12679,7 @@ static void mk_chess_set_default_chess_demo_game(void) {
     unsigned int side;
     unsigned int slot;
 
-    int background = available_chess_bgnds[(unsigned short)randu0(5)];
+    int background = available_chess_bgnds[randu0(5)];
 
     definition = &g_chess_definition_info;
     definition->teams[0].type = 1;
@@ -12693,7 +12693,7 @@ static void mk_chess_set_default_chess_demo_game(void) {
             attempts = 50;
             while (!accepted) {
                 accepted = 1;
-                definition->teams[side].characters[slot] = available_chess_chars[(unsigned short)randu0(26)];
+                definition->teams[side].characters[slot] = available_chess_chars[randu0(26)];
                 for (prior = 0; prior < slot; prior++) {
                     if (definition->teams[side].characters[prior] == definition->teams[side].characters[slot]) {
                         accepted = 0;
@@ -14383,7 +14383,7 @@ void mk_chess_launch_special_fx(unsigned int kind, unsigned int mode, unsigned i
     case 3:
         cell = &mk_chess_pdata->board[piece->cell_x].cells[piece->cell_y];
         mk_chess_special_emitter("kill_flames", &cell->position, "kill_flames", 19);
-        if ((unsigned short)randu0(100) < 2) snd_req_delay(0x373, 30);
+        if (randu0(100) < 2) snd_req_delay(0x373, 30);
         return;
     case 4: {
         ChessCell* effect_cell = &mk_chess_pdata->board[piece->cell_x].cells[piece->cell_y];
@@ -14566,7 +14566,6 @@ static int mk_chess_drone_random_piece_move_with_definition(
         unsigned int roll = randu0(100);
         unsigned char side;
 
-        roll = (unsigned short)roll;
         side = drone->piece->side;
 
         if (side == 1 &&
@@ -14582,17 +14581,17 @@ static int mk_chess_drone_random_piece_move_with_definition(
             return 0;
         }
         if (direction != 0 && direction != 4 &&
-            (unsigned short)randu0(100) < 20) {
+            randu0(100) < 20) {
             return 0;
         }
     }
-    if ((unsigned short)randu0(100) < 50 ||
-        (piece->type == 0 && (unsigned short)randu0(100) < 25)) {
+    if (randu0(100) < 50 ||
+        (piece->type == 0 && randu0(100) < 25)) {
         x = target->cell_x;
         y = target->cell_y;
     } else {
         unsigned char old_x;
-        int steps = (unsigned short)randu0((unsigned short)distance) + 1;
+        int steps = randu0(distance) + 1;
         int step_x;
         unsigned char old_y;
         int step_y;
@@ -14630,9 +14629,9 @@ static int mk_chess_drone_random_piece_move(ChessDroneState* drone) {
     int found = 0;
     drone->field_144 = 2;
     while (found == 0) {
-        piece = drone->pieces[(unsigned short)randu0((unsigned short)drone->live_piece_count)];
+        piece = drone->pieces[randu0(drone->live_piece_count)];
         if (mk_chess_pdata->board[piece->cell_x].cells[piece->cell_y].square_type == 1 &&
-            (unsigned short)randu0(100) < 80) {
+            randu0(100) < 80) {
             continue;
         }
         if (board_game_save_data.input_flags.input_locked == 0 &&
@@ -14647,14 +14646,14 @@ static int mk_chess_drone_random_piece_move(ChessDroneState* drone) {
             unsigned int choice;
             drone->target_0_x = piece->cell_x;
             drone->target_0_y = piece->cell_y;
-            choice = (unsigned short)randu0((unsigned short)piece->move_map->target_count);
+            choice = randu0(piece->move_map->target_count);
             if (piece->move_map->targets[choice].kind == 0) {
                 if (mk_chess_drone_random_piece_move_with_definition(
                         drone, piece, &piece->move_map->targets[choice]) != 0) {
                     found = 1;
                 }
             } else if ((piece->type != 5 && piece->type != 3 && piece->type != 4) ||
-                       ((unsigned short)randu0(100) < 10 && game_settings.arcade_difficulty < 3)) {
+                       (randu0(100) < 10 && game_settings.arcade_difficulty < 3)) {
                 unsigned int* restriction = mk_chess_piece_restriction(piece, 0);
                 unsigned int clock;
                 if (*restriction < (clock = manager->clock)) {
@@ -14663,7 +14662,7 @@ static int mk_chess_drone_random_piece_move(ChessDroneState* drone) {
                         piece->move_map->targets[choice].cell_y].piece;
                     if (*mk_chess_piece_restriction(defender, 2) < clock &&
                         (mk_chess_drone_calc_fight_favorability_rating(piece, defender) > 4 ||
-                         (unsigned short)randu0(100) < 10)) {
+                         randu0(100) < 10)) {
                         found = 1;
                         drone->target_1_x = piece->move_map->targets[choice].cell_x;
                         drone->target_1_y = piece->move_map->targets[choice].cell_y;
@@ -14699,7 +14698,7 @@ static int mk_chess_drone_fetch_non_king_vulnerable_matchup(ChessDroneState* dro
         mk_chess_pdata->board[piece->cell_x].cells[piece->cell_y].piece = piece;
         mk_chess_recalculate_all_piece_moves();
         threatened = mk_chess_piece_is_attacked(!drone->piece->side, king);
-        if (threatened == 0 && (found == 0 || (randu0(100) & 0xFFFF) < 30)) {
+        if (threatened == 0 && (found == 0 || randu0(100) < 30)) {
             found = 1;
             *selected_attacker = attackers[index];
             *selected_defender = defenders[index];
@@ -14735,7 +14734,7 @@ static int mk_chess_drone_force_a_fight(ChessDroneState* drone, int mode) {
     ChessPiece* attacker;
     ChessMoveTarget* target;
 
-    if ((randu0(100) & 0xFFFF) < 10) {
+    if (randu0(100) < 10) {
         return 0;
     }
     for (index = 0; index < drone->live_piece_count; index++) {
@@ -14753,7 +14752,7 @@ static int mk_chess_drone_force_a_fight(ChessDroneState* drone, int mode) {
                             high_defenders[high_count] = defender;
                             high_count++;
                         } else {
-                            slot = randu0(6) & 0xFFFF;
+                            slot = randu0(6);
                             if (slot < 3) {
                                 high_attackers[slot] = drone->pieces[index];
                                 high_defenders[slot] = defender;
@@ -14767,7 +14766,7 @@ static int mk_chess_drone_force_a_fight(ChessDroneState* drone, int mode) {
                                 medium_defenders[medium_count] = defender;
                                 medium_count++;
                             } else {
-                                slot = randu0(6) & 0xFFFF;
+                                slot = randu0(6);
                                 if (slot < 3) {
                                     medium_attackers[slot] = drone->pieces[index];
                                     medium_defenders[slot] = defender;
@@ -14782,7 +14781,7 @@ static int mk_chess_drone_force_a_fight(ChessDroneState* drone, int mode) {
                                 low_defenders[low_count] = defender;
                                 low_count++;
                             } else {
-                                slot = randu0(6) & 0xFFFF;
+                                slot = randu0(6);
                                 if (slot < 3) {
                                     low_attackers[slot] = drone->pieces[index];
                                     low_defenders[slot] = defender;
@@ -14797,16 +14796,16 @@ static int mk_chess_drone_force_a_fight(ChessDroneState* drone, int mode) {
     defender = 0;
     attacker = 0;
     if (mode == 0) {
-        if (medium_count != 0 && (randu0(100) & 0xFFFF) < 50) {
-            slot = randu0((unsigned short)medium_count) & 0xFFFF;
+        if (medium_count != 0 && randu0(100) < 50) {
+            slot = randu0(medium_count);
             defender = medium_defenders[slot];
             attacker = medium_attackers[slot];
-        } else if (high_count != 0 && (randu0(100) & 0xFFFF) < 80) {
-            slot = randu0((unsigned short)high_count) & 0xFFFF;
+        } else if (high_count != 0 && randu0(100) < 80) {
+            slot = randu0(high_count);
             defender = high_defenders[slot];
             attacker = high_attackers[slot];
         } else if (low_count != 0) {
-            slot = randu0((unsigned short)low_count) & 0xFFFF;
+            slot = randu0(low_count);
             defender = low_defenders[slot];
             attacker = low_attackers[slot];
         }
@@ -14871,7 +14870,7 @@ static int mk_chess_drone_heal_ai_casting(ChessDroneState* drone) {
     while (--attempts != 0) {
         ChessPiece* piece;
 
-        index = randu0((unsigned short)drone->live_piece_count) & 0xFFFF;
+        index = randu0(drone->live_piece_count);
         drone->target_0_x = drone->pieces[index]->cell_x;
         drone->target_0_y = drone->pieces[index]->cell_y;
         piece = drone->pieces[index];
@@ -14927,7 +14926,7 @@ static int mk_chess_find_my_smart_piece(ChessDroneState* drone,
     if (count == 0) {
         return 0;
     }
-    *selected = candidates[randu0((unsigned short)count) & 0xFFFF];
+    *selected = candidates[randu0(count)];
     return 1;
 }
 
@@ -15086,7 +15085,7 @@ static int mk_chess_drone_imprison_ai_casting(ChessDroneState* drone) {
     for (index = 0; index < enemies->live_piece_count; index++) {
         enemy = enemies->pieces[index];
         if ((enemy->type == 3 || enemy->type == 4) &&
-            (randu0(100) & 0xFFFF) < 25) {
+            randu0(100) < 25) {
             target = enemy;
             break;
         }
@@ -15181,7 +15180,7 @@ static int mk_chess_drone_exchange_ai_casting(ChessDroneState* drone) {
         if (count == 0) {
             return 0;
         }
-        piece = candidates[randu0((unsigned short)count) & 0xFFFF];
+        piece = candidates[randu0(count)];
         drone->target_1_x = piece->cell_x;
         drone->target_1_y = piece->cell_y;
         return 1;
@@ -15208,7 +15207,7 @@ static int mk_chess_drone_sacrifice_ai_casting(ChessDroneState* drone) {
                 } else if (donor->health > piece->health) {
                     donor = piece;
                 } else if (donor->health == piece->health &&
-                    (randu0(100) & 0xFFFF) < 20) {
+                    randu0(100) < 20) {
                     donor = drone->pieces[index];
                 }
             }
@@ -15404,9 +15403,9 @@ static int mk_chess_drone_attempt_to_cast_spell_with_random_targets(
 static int mk_chess_drone_cast_random_spell(ChessDroneState* drone) {
     unsigned int target;
 
-    target = randu0(2) & 0xFFFF;
+    target = randu0(2);
     return mk_chess_drone_attempt_to_cast_spell_with_random_targets(
-        drone, target, randu0(4) & 0xFFFF);
+        drone, target, randu0(4));
 }
 
 
@@ -15538,10 +15537,10 @@ static void mk_chess_calc_all_attackers_for(
             if (existing != 0) {
                 counterattack = mk_chess_best_counterattack_rating(piece, target);
                 if (counterattack < existing->counterattack_rating &&
-                    (unsigned short)randu0(100) < 100) {
+                    randu0(100) < 100) {
                     update = 1;
                 } else if (counterattack == existing->counterattack_rating &&
-                    (unsigned short)randu0(100) < 100) {
+                    randu0(100) < 100) {
                     update = 1;
                 }
                 info = existing;
@@ -15864,7 +15863,7 @@ static int mk_chess_drone_move_piece_out_of_danger(unsigned int side, ChessPiece
                 mk_chess_calc_all_attackers_in_turn(piece, 0, &attackers, &rating, 1);
                 destroy_list(&attackers);
                 if (best_rating > rating ||
-                    (best_rating == rating && (unsigned short)randu0(100) < 100)) {
+                    (best_rating == rating && randu0(100) < 100)) {
                     best_rating = rating;
                     best_x = x;
                     best_y = y;
@@ -15904,7 +15903,7 @@ static int mk_chess_deal_with_minor_threat_to(
     drone = (ChessDroneState*)mk_chess_pdata->sides[side];
     for (remaining_attempts = 8; remaining_attempts != 0;) {
         remaining_attempts--;
-        roll = randu0(100) & 0xFFFF;
+        roll = randu0(100);
         if (roll < 20) {
             if (threatened != 0 &&
                 mk_chess_drone_attempt_to_cast_spell(
@@ -15953,7 +15952,7 @@ static int mk_chess_deal_with_threat_to(
     attempt = 8;
     while (attempt != 0) {
         attempt--;
-        roll = randu0(100) & 0xFFFF;
+        roll = randu0(100);
         if (roll < 10) {
             if (mk_chess_drone_attempt_to_cast_spell(
                     drone, 0, 1, attacker->cell_x, attacker->cell_y,
@@ -16023,7 +16022,7 @@ static unsigned int mk_chess_drone_prepare_high_priority_items(unsigned int side
     ChessPiece* enemy_attacker = 0;
     ChessPiece* enemy_setup_attacker = 0;
     int own_immediate, own_setup, enemy_immediate, enemy_setup;
-    unsigned short roll;
+    unsigned int roll;
     ChessPiece* selected;
     unsigned int target_x, target_y;
     unsigned int rating;
@@ -16055,19 +16054,19 @@ static unsigned int mk_chess_drone_prepare_high_priority_items(unsigned int side
         chance = 30;
         if ((unsigned int)mk_chess_pdata->manager.clock > 40) chance = 70;
         if (((ChessDroneState*)mk_chess_pdata->sides[side])->strategy == 1) chance = 90;
-        if ((unsigned short)randu0(100) < chance && mk_chess_drone_move_best_matchup_against_piece(side, enemy_king, 1) == 1) return 1;
+        if (randu0(100) < chance && mk_chess_drone_move_best_matchup_against_piece(side, enemy_king, 1) == 1) return 1;
     }
     if (own_3 != 0) {
         rating = mk_chess_priority_attacker(own_3, &selected);
-        if (rating >= 4 && (unsigned short)randu0(100) < 50 && mk_chess_deal_with_minor_threat_to(side, own_3, selected)) return 1;
+        if (rating >= 4 && randu0(100) < 50 && mk_chess_deal_with_minor_threat_to(side, own_3, selected)) return 1;
     }
     if (own_4 != 0) {
         rating = mk_chess_priority_attacker(own_4, &selected);
-        if (rating >= 4 && (unsigned short)randu0(100) < 50 && mk_chess_deal_with_minor_threat_to(side, own_4, selected)) return 1;
+        if (rating >= 4 && randu0(100) < 50 && mk_chess_deal_with_minor_threat_to(side, own_4, selected)) return 1;
     }
     if (enemy_3 != 0) {
         rating = mk_chess_priority_attacker(enemy_3, &selected);
-        if (rating >= 7 && (unsigned short)randu0(100) < 50) {
+        if (rating >= 7 && randu0(100) < 50) {
             mk_chess_drone_request_move(
                 (ChessDroneState*)mk_chess_pdata->sides[side],
                 selected->cell_x, selected->cell_y, enemy_3->cell_x, enemy_3->cell_y); return 1;
@@ -16075,7 +16074,7 @@ static unsigned int mk_chess_drone_prepare_high_priority_items(unsigned int side
     }
     if (enemy_4 != 0) {
         rating = mk_chess_priority_attacker(enemy_4, &selected);
-        if (rating >= 7 && (unsigned short)randu0(100) < 50) {
+        if (rating >= 7 && randu0(100) < 50) {
             mk_chess_drone_request_move(
                 (ChessDroneState*)mk_chess_pdata->sides[side],
                 selected->cell_x, selected->cell_y, enemy_4->cell_x, enemy_4->cell_y); return 1;
@@ -16155,7 +16154,7 @@ static int mk_chess_drone_piece_best_path_to(
                             *next_x = x;
                             *next_y = y;
                         }
-                    } else if (found == 0 || *rating != 255 || (unsigned short)randu0(100) >= 35) {
+                    } else if (found == 0 || *rating != 255 || randu0(100) >= 35) {
                         *capture = 0;
                         found = 1;
                         *rating = 255;
@@ -16186,13 +16185,13 @@ static int mk_chess_drone_best_path_to(
             if (board_game_save_data.input_flags.input_locked == 0) {
                 ChessPiece* king = mk_chess_drone_pick_piece_by_type_on_team(drone->piece->side, 5);
                 if (mk_chess_is_piece_near_piece(piece, king) != 0 &&
-                    (unsigned short)randu0(100) < 90) {
+                    randu0(100) < 90) {
                     continue;
                 }
             }
             if (mk_chess_drone_piece_best_path_to(piece, x, y,
                     &candidate_capture, &candidate_rating, &candidate_x, &candidate_y) != 0 &&
-                (found == 0 || *rating != 255 || (unsigned short)randu0(100) >= 35)) {
+                (found == 0 || *rating != 255 || randu0(100) >= 35)) {
                 if (piece->health < 1.0f && piece->type != 1 && candidate_capture == 0) {
                     *capture = 0;
                     found = 1;
@@ -16255,7 +16254,7 @@ static int mk_chess_drone_handle_power_cell_strategy(ChessDroneState* drone)
         &selected[1], &capture[1], &rating[1], &next_x[1], &next_y[1]);
     threatened[1] = mk_chess_drone_opponent_can_get_to_next_turn(drone, 8, 5,
         &attackers[1], &attacker_count[1]);
-    choice = (unsigned short)randu0(2);
+    choice = randu0(2);
     if (reachable[choice] != 0 && threatened[choice] == 0) {
         mk_chess_drone_request_move(drone, selected[choice]->cell_x,
             selected[choice]->cell_y, next_x[choice], next_y[choice]);
@@ -16297,7 +16296,7 @@ static int mk_chess_drone_get_close_to_piece(ChessDroneState* drone,
         if (board_game_save_data.input_flags.input_locked == 0 && drone->live_piece_count > 6) {
             ChessPiece* king = mk_chess_drone_pick_piece_by_type_on_team(drone->piece->side, 5);
             if (mk_chess_is_piece_near_piece(drone->pieces[index], king) != 0 &&
-                (unsigned short)randu0(100) < 100) {
+                randu0(100) < 100) {
                 continue;
             }
         }
@@ -16308,13 +16307,13 @@ static int mk_chess_drone_get_close_to_piece(ChessDroneState* drone,
                 if (move != 0 &&
                     (mk_chess_pdata->sides[target->side]->desired_x != x ||
                      mk_chess_pdata->sides[target->side]->desired_y != y ||
-                     (unsigned short)randu0(100) >= 90)) {
+                     randu0(100) >= 90)) {
                     int dx = (int)target->cell_x - (int)x;
                     int dy = (int)target->cell_y - (int)y;
                     unsigned int distance;
                     mk_chess_event_direction(dy, dx, &distance);
                     if ((distance < best_distance ||
-                         (distance == best_distance && (unsigned short)randu0(100) < 20)) &&
+                         (distance == best_distance && randu0(100) < 20)) &&
                         (prefer_capture != 0 || move != 2 ||
                          (distance != best_distance + 1 && distance <= 4))) {
                         best_distance = distance;
@@ -16335,7 +16334,7 @@ static int mk_chess_drone_get_close_to_piece(ChessDroneState* drone,
         }
     }
     if (count != 0) {
-        unsigned int choice = (unsigned short)randu0(count & 0xFFFF);
+        unsigned int choice = randu0(count);
         *selected = candidates[choice].piece;
         *next_x = candidates[choice].cell_x;
         *next_y = candidates[choice].cell_y;
@@ -16354,7 +16353,7 @@ static int mk_chess_drone_handle_get_the_king_strategy(ChessDroneState* drone)
     int retry = 4;
     int spell_available = mk_chess_drone_check_spell(drone, 0, 1);
     if (spell_available == 1 && mk_chess_first_empty_king_neighbor(king, &x, &y) &&
-        (unsigned short)randu0(100) < 75) {
+        randu0(100) < 75) {
         selected = mk_chess_drone_opening_target(drone, 1);
         if (selected == 0) selected = mk_chess_drone_opening_target(drone, 2);
         if (selected != 0 && mk_chess_drone_attempt_to_cast_spell(drone, 0, 1,
@@ -16417,7 +16416,7 @@ static void mk_chess_drone_handle_power_cell_change_strategy(
     }
 
     if (owned_cells == 2) {
-        roll = randu0(100) & 0xFFFF;
+        roll = randu0(100);
         if (roll < 25) {
             drone->strategy = 3;
         } else if (roll < 50) {
@@ -16426,7 +16425,7 @@ static void mk_chess_drone_handle_power_cell_change_strategy(
             drone->strategy = 1;
         }
     } else if (owned_cells == 1) {
-        roll = randu0(100) & 0xFFFF;
+        roll = randu0(100);
         if (game_settings.arcade_difficulty < 3) {
             if (roll < 3) {
                 drone->strategy = 1;
@@ -16442,7 +16441,7 @@ static void mk_chess_drone_handle_power_cell_change_strategy(
         }
     }
 
-    if (drone->live_piece_count < 7 && (randu0(100) & 0xFFFF) < 30) {
+    if (drone->live_piece_count < 7 && randu0(100) < 30) {
         drone->strategy = 1;
     }
 }
@@ -16460,7 +16459,7 @@ static int mk_chess_drone_teleport_weak_side_piece_to(
             if ((piece->type == 0 || piece->type == 1) &&
                 (piece->cell_x <= 1 || piece->cell_x >= 9)) {
                 if (mk_chess_pdata->board[piece[index].cell_x].cells[piece[index].cell_y].square_type != 1 &&
-                    (found == 0 || (unsigned short)randu0(100) < 70)) {
+                    (found == 0 || randu0(100) < 70)) {
                     found = 1;
                     selected = piece;
                 }
@@ -16501,7 +16500,7 @@ static int mk_chess_drone_handle_defend_the_king_strategy(ChessDroneState* drone
                 return 1;
             }
         }
-        if (drone->captured_piece_count > 1 && (unsigned short)randu0(100) < 20 &&
+        if (drone->captured_piece_count > 1 && randu0(100) < 20 &&
             mk_chess_drone_attempt_to_cast_spell_with_random_targets(
                 drone, first_caster, 2) != 0) {
             return 1;
@@ -16569,7 +16568,7 @@ static int mk_chess_drone_handle_strategy(ChessDroneState* drone) {
         break;
     case 1:
         if (mk_chess_drone_owned_power_cells(drone) == 0 &&
-            (randu0(100) & 0xFFFF) < 10) {
+            randu0(100) < 10) {
             drone->strategy = 2;
         }
         break;
@@ -16583,14 +16582,14 @@ static int mk_chess_drone_handle_strategy(ChessDroneState* drone) {
         piece_advantage = own_count - enemy_count;
         if (own_count < 8) {
             if (enemy_count > 8) {
-                roll = (unsigned short)randu0(100);
+                roll = randu0(100);
                 if (roll < 20) {
                     drone->strategy = 2;
                 } else if (roll < 30) {
                     drone->strategy = 1;
                 }
             } else {
-                roll = (unsigned short)randu0(100);
+                roll = randu0(100);
                 if (roll < 10) {
                     drone->strategy = 2;
                 } else if (roll < 20) {
@@ -16598,7 +16597,7 @@ static int mk_chess_drone_handle_strategy(ChessDroneState* drone) {
                 }
             }
         } else if (piece_advantage > 5) {
-            roll = (unsigned short)randu0(100);
+            roll = randu0(100);
             if (roll < 20) {
                 drone->strategy = 2;
             } else if (roll < 40) {
@@ -16662,9 +16661,9 @@ static void mk_chess_drone_select_cell_for_trap(unsigned int side,
             break;
         case 5:
             *x = 1;
-            if ((unsigned short)randu0(100) < 50) *x = 9 - *x;
-            *y = (unsigned short)randu0(2);
-            if (side == 1) *y = (unsigned short)randu0(2) + 8;
+            if (randu0(100) < 50) *x = 9 - *x;
+            *y = randu0(2);
+            if (side == 1) *y = randu0(2) + 8;
             break;
         }
     } while (mk_chess_pdata->board[*x].cells[*y].square_type != 0);
@@ -16674,14 +16673,14 @@ static void mk_chess_drone_select_cell_for_trap(unsigned int side,
 static void mk_chess_drone_setup_your_traps(ChessDroneState* drone) {
     if (board_game_save_data.sides[0].input_flags.input_locked) {
         drone->controller->flags.trap_placement_active = 1;
-        drone->placement_countdown = (randu0(2) & 0xFFFF) + 1;
+        drone->placement_countdown = randu0(2) + 1;
         drone->field_168 = 1;
-        drone->trap_countdown = randu0((unsigned short)drone->placement_countdown) & 0xFFFF;
+        drone->trap_countdown = randu0(drone->placement_countdown);
     } else {
         drone->controller->flags.trap_placement_active = 1;
-        drone->placement_countdown = (randu0(4) & 0xFFFF) + 6;
+        drone->placement_countdown = randu0(4) + 6;
         drone->field_168 = 1;
-        drone->trap_countdown = randu0((unsigned short)drone->placement_countdown) & 0xFFFF;
+        drone->trap_countdown = randu0(drone->placement_countdown);
     }
     mk_chess_drone_select_cell_for_trap(
         drone->piece->side, &drone->desired_x, &drone->desired_y);
@@ -16703,7 +16702,7 @@ static void mk_chess_drone_think_in_trap_placement(ChessDroneState* drone) {
         drone->placement_countdown = -1;
         return;
     }
-    if (drone->placement_countdown >= -(int)(randu0(5) & 0xFFFF)) {
+    if (drone->placement_countdown >= -(int)randu0(5)) {
         drone->action_state = 15;
         drone->cooldown = 5;
         mk_chess_drone_select_cell_for_trap(
@@ -16735,7 +16734,7 @@ static int mk_chess_drone_handle_the_big_chill_opening_move(ChessDroneState* dro
         target = mk_chess_opening_target(enemy_side, 0);
         if (mk_chess_drone_attempt_to_cast_spell(drone, 1, 0, target->cell_x, target->cell_y, 255, 255)) return 1;
     }
-    if ((unsigned short)randu0(100) < 20) drone->strategy = 2;
+    if (randu0(100) < 20) drone->strategy = 2;
     else drone->strategy = 1;
     return 0;
 }
@@ -16766,7 +16765,7 @@ static int mk_chess_drone_think(ChessDroneState* drone) {
         return 1;
     }
     if (drone->captured_piece_count != 0) {
-        roll = randu0(100) & 0xFFFF;
+        roll = randu0(100);
         if (roll < 20 || (board_game_save_data.sides[0].input_flags.input_locked && roll < 25)) {
             if (mk_chess_drone_attempt_to_cast_spell_with_random_targets(drone,
                     mk_chess_drone_spellcaster_ordinal(drone, 0), 2) != 0) {
@@ -16774,7 +16773,7 @@ static int mk_chess_drone_think(ChessDroneState* drone) {
             }
         }
     }
-    if ((randu0(100) & 0xFFFF) < 10 && mk_chess_drone_cast_random_spell(drone) != 0) {
+    if (randu0(100) < 10 && mk_chess_drone_cast_random_spell(drone) != 0) {
         return 1;
     }
     if ((unsigned int)mk_chess_pdata->manager.clock > 65) {
@@ -16811,11 +16810,11 @@ static void mk_chess_drone_cursor_movement_to_target(
         case 2: xfer_proc(drone->proc, x_chess_right); break;
         case 6: xfer_proc(drone->proc, x_chess_left); break;
         }
-        drone->cooldown = moving_delay + (unsigned short)randu0(8);
+        drone->cooldown = moving_delay + randu0(8);
         return;
     }
     drone->action_state = arrived_state;
-    drone->cooldown = arrived_delay + (unsigned short)randu0(15);
+    drone->cooldown = arrived_delay + randu0(15);
 }
 
 

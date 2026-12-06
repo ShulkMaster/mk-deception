@@ -529,10 +529,10 @@ static float p_random_player_select(void) {
     }
 
     attempts = 0;
-    slot = randu0(pdata->num_chars & 0xFFFF) & 0xFFFF;
+    slot = randu0(pdata->num_chars & 0xFFFF);
     char_id = get_char_from_tbl(slot);
     while (pselect_character_locked_impl(char_id, 0) || char_id == 0x20) {
-        slot = randu0(pdata->num_chars & 0xFFFF) & 0xFFFF;
+        slot = randu0(pdata->num_chars & 0xFFFF);
         char_id = get_char_from_tbl(slot);
         attempts += 1;
         if (attempts > 0x32) {

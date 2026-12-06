@@ -140,7 +140,7 @@ void dk_voice_call(int voice_group, unsigned int cooldown_ticks) {
     unsigned int choice;
     int sound_id;
 
-    choice = randu0(3) & 0xFFFF;
+    choice = randu0(3);
     if (!can_big_boss_make_special_vo_call(cooldown_ticks)) {
         return;
     }
@@ -1458,7 +1458,7 @@ MslSoundHandle random_foot(int group) {
         int count = foot_call_table[group].count;
 
         if (sounds != 0 && count > 0) {
-            unsigned int choice = randu0((unsigned short)count) & 0xFFFF;
+            unsigned int choice = randu0(count);
 
             handle = foot_snd_req(sounds[choice]);
         }
@@ -1474,7 +1474,7 @@ MslSoundHandle random_voice(int group) {
         int count = voice_call_table[group].count;
 
         if (sounds != 0 && count > 0) {
-            unsigned int choice = randu0((unsigned short)count) & 0xFFFF;
+            unsigned int choice = randu0(count);
 
             handle = plyr_snd_req(sounds[choice]);
         }
@@ -1568,7 +1568,7 @@ MslSoundHandle pan_vol_pitch_random_snd_req(int group, float pan, float volume, 
                     previous = 0;
                     random_sound_request[group].previous = 0;
                 }
-                choice = randu0((unsigned short)(count - 1)) & 0xFFFF;
+                choice = randu0(count - 1);
                 if (choice >= previous) {
                     choice++;
                 }
@@ -1639,7 +1639,7 @@ MslSoundHandle pan_vol_pitch_random_hit(
 
         if (sounds != 0 && count > 0) {
             MslSoundHandle handle;
-            choice = randu0((unsigned short)count) & 0xFFFF;
+            choice = randu0(count);
             sound_id = sounds[choice];
             handle = play_random_sound(sound_id, pan, volume, pitch);
             result = handle;

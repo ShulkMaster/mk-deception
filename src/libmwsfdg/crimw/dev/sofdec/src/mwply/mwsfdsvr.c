@@ -85,7 +85,6 @@ extern int mwsfd_init_flag;
 
 extern int LSC_GetNumStm(LSC* loader);
 extern MwsLibraryWork* MWSFLIB_GetLibWorkPtr(void);
-extern void MWSFSEE_ChkSupply(MwsPlayer* player);
 extern int MWSFLSC_IsFsStatErr(LSC* loader);
 
 static int mwSfdExecDecSvrHndl(MwsPlayer* player);

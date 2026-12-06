@@ -114,7 +114,7 @@ int random_percent(float percent);
 float sfrand(float max);
 float frand(float max);
 int signrand(unsigned short range);
-unsigned int randu0(unsigned int max);
+unsigned short randu0(unsigned short max);
 unsigned int random(void);
 int get_mode_of_play(void);
 void set_mode_of_play(int mode);

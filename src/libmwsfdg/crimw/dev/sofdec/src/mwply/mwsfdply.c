@@ -59,9 +59,6 @@ RETAIL_LAYOUT_CHECK(MwsPlayerSizeCheck, sizeof(MwsPlayer) == 0x2B8);
 
 extern void LSC_Stop(LSC* loader);
 extern void* MWSFLIB_GetLibWorkPtr(void);
-extern void MWSFSEE_StartFnameSub1(MwsPlayer* player, int offset, int length,
-                                  int end_position);
-extern void MWSFSEE_StartFnameSub2(MwsPlayer* player, int offset, int length);
 
 
 static const char range_handle_invalid[] =

@@ -2742,7 +2742,7 @@ float r_hit_wall(void) {
     ani_to_frame_x(7.0f);
     plyr_obj->gravity = -0.0075f;
     if (plyr_pdata->drone_request != 0) {
-        plyr_pdata->script_exit_value_int = (randu0(2) & 0xFFFF) + 1;
+        plyr_pdata->script_exit_value_int = randu0(2) + 1;
         aproc->vtbl->jump_sleep(wall_dodge, 0.0f);
         return 0.0f;
     }

@@ -2814,7 +2814,7 @@ void start_konquest_ambient_sounds(void) {
         fade->step_b = 0.0f;
         fade->volume_a = 0.0f;
         fade->volume_b = 0.0f;
-        fade->delay = ((unsigned short)randu0(0x384) + 0x12C);
+        fade->delay = (randu0(0x384) + 0x12C);
     }
 }
 
@@ -2831,7 +2831,7 @@ static void init_ambient_sounds(void) {
         fade->step_b = 0.0f;
         fade->volume_a = 0.0f;
         fade->volume_b = 0.0f;
-        fade->delay = ((unsigned short)randu0(0x384) + 0x12C);
+        fade->delay = (randu0(0x384) + 0x12C);
     }
 }
 
@@ -3351,7 +3351,7 @@ static float p_cross_fade_ambient_sounds(void) {
             pan = sfrand(2.0f);
             volume = 0.5f + frand(0.4f);
             pdata->delay =
-                ((unsigned short)randu0(0x384) + 0x12C);
+                (randu0(0x384) + 0x12C);
             sound = konquest_pdata->ambient_sound_a != 0
                         ? konquest_pdata->region_table->ambient_effect_a
                         : konquest_pdata->region_table->ambient_effect_b;
@@ -13453,7 +13453,7 @@ static float p_weather(void) {
             }
         } else {
             int duration_hours;
-            duration_hours = (unsigned short)randu0(6) + 3;
+            duration_hours = randu0(6) + 3;
             pdata->end_time = konquest_pdata->current_time;
             add_hours_to_time(&pdata->end_time, duration_hours);
             weather_object = obj_find_sobj_by_id(g_game_info.sky, 0x3C);

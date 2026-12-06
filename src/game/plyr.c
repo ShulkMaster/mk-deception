@@ -860,7 +860,7 @@ static float p_baraka_jaw_controller(void) {
     }
     if (pdata->active_movement == 0) {
         if (pdata->pending_movement == 0) {
-            if ((unsigned short)randu0(1000) < 10) {
+            if (randu0(1000) < 10) {
                 pdata->active_movement = idle_jaw_movement;
                 pdata->movement_index = 0;
                 pdata->movement_ticks = idle_jaw_movement->ticks;
@@ -1991,8 +1991,8 @@ void create_player(int player_index, PlyrInfo* player) {
     player->field_04 = player_index;
     if (player->player_index == 0x2C) {
         do {
-            player->player_index = (unsigned short)randu0(0x2C);
-            if ((unsigned short)randu0(0x19) == 0) {
+            player->player_index = randu0(0x2C);
+            if (randu0(0x19) == 0) {
                 player->flags_14_bits.alternate_costume = 1;
             } else {
                 player->flags_14_bits.alternate_costume = 0;
@@ -2672,8 +2672,8 @@ static inline void randomize_player(PlyrInfo* player) {
     int alternate;
 
     do {
-        character = (unsigned short)randu0(0x2C);
-        alternate = (unsigned short)randu0(4) == 0;
+        character = randu0(0x2C);
+        alternate = randu0(4) == 0;
         attempts++;
     } while (is_char_locked(character, alternate) != 0 && attempts < 50);
     if (attempts >= 50) {

@@ -47,6 +47,7 @@ void MWSFSFX_SetFxType(MwsPlayer* player, int type);
 void MWSFSFX_SetCompoMode(MwsPlayer* player, int mode);
 void MWSFSFX_Destroy(SFXHandle* sfx);
 SFXHandle* MWSFSFX_Create(void* buffer, int buffer_size, int width, int height);
+int MWSFSFX_CalcHnWorkSiz(int width, int height);
 void MWSFSFX_Finish(void);
 void MWSFSFX_Init(void);
 

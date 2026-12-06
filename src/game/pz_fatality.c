@@ -349,7 +349,7 @@ struct PuzzleFatalityEngine g_pz_fighter_fatality_engine;
 extern PlyrPdata* his_pdata;
 extern struct PuzzleFighterRenderObject* plyr_obj;
 
-unsigned int randu0(unsigned int max);
+unsigned short randu0(unsigned short max);
 int pz_fighter_close_enough_to_super_move(unsigned int player);
 void pz_fighter_attack(struct AniScript* animation, PuzzleAttackParameters* attack,
                        int move);
@@ -898,7 +898,7 @@ static inline void pz_chomper_update_state(
                 g_pz_fighter_fatality_engine.controller
                     ->hazard_initialized[side] = 5;
                 g_pz_fighter_fatality_engine.controller->preround_timer =
-                    (int)(randu0(250) & 0xFFFF) + 250;
+                    (int)randu0(250) + 250;
             } else {
                 g_pz_fighter_fatality_engine.controller
                     ->hazard_initialized[side] = 0;
@@ -1627,7 +1627,7 @@ static float p_grinder_noise(void) {
         return -1.0f;
     }
     if ((noise->timer % 20) == 0) {
-        snd_req_vol((randu0(3) & 0xFFFF) + 0x1AEB, 1.0f);
+        snd_req_vol(randu0(3) + 0x1AEB, 1.0f);
     }
     return 1.0f;
 }
@@ -1848,7 +1848,7 @@ static float pz_fighters_grinder_fatality_preround(void) {
     g_pz_fighter_fatality_engine.controller->phase_time = 0.3f;
     g_pz_fighter_fatality_engine.controller->preround_timer = 120;
 
-    delay = (unsigned short)randu0(10) + 10;
+    delay = randu0(10) + 10;
     direction_random = randu0(100);
     direction = (unsigned int)(direction_random - 50) >> 31;
     meat_controller = 0;
@@ -2068,9 +2068,9 @@ static float p_chomper_controller(void) {
     if (g_pz_fighter_fatality_engine.controller->phase == 1) {
         if (g_pz_fighter_fatality_engine.controller->hazard_initialized[0] == 0 &&
             g_pz_fighter_fatality_engine.controller->hazard_initialized[1] == 0 &&
-            (randu0(1000) & 0xFFFF) < 10) {
-            if ((randu0(100) & 0xFFFF) < 50) {
-                if ((randu0(100) & 0xFFFF) < 5) {
+            randu0(1000) < 10) {
+            if (randu0(100) < 50) {
+                if (randu0(100) < 5) {
                     bird_start_right.x = 640.0f;
                     bird_start_right.y = 230.0f;
                     bird_target_right.x = 50.0f;
@@ -2086,7 +2086,7 @@ static float p_chomper_controller(void) {
                     g_pz_fighter_fatality_engine.controller->hazard_initialized[1] = 1;
                     motion_changed = 1;
                 }
-            } else if ((randu0(100) & 0xFFFF) < 5) {
+            } else if (randu0(100) < 5) {
                 bird_start_left.x = 0.0f;
                 bird_start_left.y = 230.0f;
                 bird_target_left.x = 580.0f;
@@ -2366,7 +2366,7 @@ static float pz_fighters_chomper_fatality_prep(void) {
         }
         g_pz_fighter_fatality_engine.active_effect = 2;
         g_pz_fighters_engine.fatality_active = 1;
-        if ((randu0(100) & 0xFFFF) < 30) {
+        if (randu0(100) < 30) {
             g_pz_fighters_engine.fatality_motion = 1.0f;
             g_pz_fighters_engine.fatality_timer = 315;
         } else {
@@ -2571,7 +2571,7 @@ static float pz_fighters_chomper_fatality_in_progress(void) {
             spike->motion = 0.3f;
             g_pz_fighters_engine.fatality_piece->external_force.y = 0.206f;
             unhide_obj(g_pz_fighters_engine.fatality_piece);
-            if ((randu0(100) & 0xFFFF) < 70) {
+            if (randu0(100) < 70) {
                 Vec velocity = {0.0f, -0.001f, 0.0f};
                 attacker_data =
                     pz_get_pdata_by_id(
@@ -2584,7 +2584,7 @@ static float pz_fighters_chomper_fatality_in_progress(void) {
             spike->motion = 0.17f;
             g_pz_fighters_engine.fatality_piece->external_force.y = 0.138f;
             flesh_path_timer = 5.0f;
-            if ((randu0(100) & 0xFFFF) < 70) {
+            if (randu0(100) < 70) {
                 Vec velocity = {0.0f, -0.001f, 0.0f};
                 attacker_data =
                     pz_get_pdata_by_id(
@@ -2602,7 +2602,7 @@ static float pz_fighters_chomper_fatality_in_progress(void) {
                 pz_launch_chomper_flesh_path();
                 g_pz_fighter_fatality_engine.active_effect = 6;
             }
-            if ((randu0(100) & 0xFFFF) < 40) {
+            if (randu0(100) < 40) {
                 Vec velocity = {0.0f, -0.001f, 0.0f};
                 attacker_data =
                     pz_get_pdata_by_id(
@@ -2615,7 +2615,7 @@ static float pz_fighters_chomper_fatality_in_progress(void) {
         break;
 
     case 6:
-        if ((randu0(100) & 0xFFFF) < 8) {
+        if (randu0(100) < 8) {
             Vec velocity = {0.0f, -0.001f, 0.0f};
             attacker_data =
                 pz_get_pdata_by_id(g_pz_fighters_engine.fatality_attacker);
@@ -2809,9 +2809,9 @@ static float p_chomper2_controller(void) {
     if (g_pz_fighter_fatality_engine.controller->phase == 1) {
         if (g_pz_fighter_fatality_engine.controller->hazard_initialized[0] == 0 &&
             g_pz_fighter_fatality_engine.controller->hazard_initialized[1] == 0 &&
-            (randu0(1000) & 0xFFFF) < 10) {
-            if ((randu0(100) & 0xFFFF) < 50) {
-                if ((randu0(100) & 0xFFFF) < bird_chance) {
+            randu0(1000) < 10) {
+            if (randu0(100) < 50) {
+                if (randu0(100) < bird_chance) {
                     bird_start_right.x = 640.0f;
                     bird_start_right.y = 230.0f;
                     bird_target_right.x = 50.0f;
@@ -2827,7 +2827,7 @@ static float p_chomper2_controller(void) {
                     g_pz_fighter_fatality_engine.controller->hazard_initialized[1] = 1;
                     motion_changed = 1;
                 }
-            } else if ((randu0(100) & 0xFFFF) < bird_chance) {
+            } else if (randu0(100) < bird_chance) {
                 bird_start_left.x = 0.0f;
                 bird_start_left.y = 230.0f;
                 bird_target_left.x = 580.0f;
@@ -3719,7 +3719,7 @@ static float pz_fighter_objects_falling_victim_crushed(void) {
 static inline float pz_fatality_set_random_hazard_phase(int active) {
     if (active == 1) {
         g_pz_fighter_fatality_engine.controller->preround_active = 0;
-        if ((randu0(100) & 0xFFFF) < 50) {
+        if (randu0(100) < 50) {
             g_pz_fighter_fatality_engine.controller
                 ->hazard_initialized[0] = 0;
         } else {
@@ -4035,9 +4035,9 @@ static float p_lightning_controller(void) {
         }
         g_pz_fighter_fatality_engine.controller->preround_active = 0;
     } else if (g_pz_fighter_fatality_engine.controller->phase == 1 &&
-               (randu0(10000) & 0xFFFF) < 15) {
+               randu0(10000) < 15) {
         position.x = screen_width > 650 ? -2.2f : -1.9f;
-        if ((randu0(100) & 0xFFFF) < 50) {
+        if (randu0(100) < 50) {
             position.x *= -1.0f;
         }
         bolt = do_pz_fatality_lightning_strike(&position);
@@ -4298,13 +4298,13 @@ static float pz_fighter_lightning_strike_victim_1(void) {
     snd_req(0x1ABF);
 
     for (; cycle < 100; cycle++) {
-        _mkproc_sleep_ticks = (float)(randu0(30) & 0xFFFF) + 60.0f;
+        _mkproc_sleep_ticks = (float)randu0(30) + 60.0f;
         aproc->vtbl->sleep();
-        frame = (randu0(3) & 0xFFFF) + 0x1ABE;
+        frame = randu0(3) + 0x1ABE;
         volume = 0.5f + frand(0.5f);
-        if ((randu0(100) & 0xFFFF) < 50) {
+        if (randu0(100) < 50) {
             snd_req_vol(frame, volume);
-        } else if ((randu0(100) & 0xFFFF) < 50) {
+        } else if (randu0(100) < 50) {
             pan_vol_snd_req(frame, -0.7f, volume);
         } else {
             pan_vol_snd_req(frame, 0.7f, volume);
@@ -4832,7 +4832,7 @@ static void pz_fighter_snake_entering_fatality(
 
 #pragma opt_propagation off
 static float p_burn_controller(void) {
-    unsigned short event;
+    unsigned int event;
     float x;
 
     if (g_pz_fighter_fatality_engine.controller->unload_requested == 1) {
@@ -5321,7 +5321,7 @@ int pz_fighter_check_fatality_random_event(void) {
                 pz_fighter_process_random_fatality_event(
                     event, pz_fighter_attempt_push_into_grinder);
                 engine->random_event_cooldown =
-                    (randu0(120) & 0xFFFF) + 180;
+                    randu0(120) + 180;
                 return 1;
             }
             if (g_pz_fighters_engine.balance > 0.65f) {
@@ -5330,7 +5330,7 @@ int pz_fighter_check_fatality_random_event(void) {
                 pz_fighter_process_random_fatality_event(
                     event, pz_fighter_attempt_push_into_grinder);
                 engine->random_event_cooldown =
-                    (randu0(120) & 0xFFFF) + 180;
+                    randu0(120) + 180;
                 return 1;
             }
         }

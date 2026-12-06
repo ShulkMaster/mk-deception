@@ -989,7 +989,7 @@ float big_boss_end_of_round(void) {
             moves_sleep(1.0f);
         }
         camera_idle();
-        if ((unsigned short)randu0(100) < 50) {
+        if (randu0(100) < 50) {
             snd_req(0x1B4);
         } else {
             snd_req(0x1B5);
@@ -3088,7 +3088,7 @@ static float p_plyr_sidekick_intro(void) {
     wrapped_angle = 0.000005992112f * (float)((int)(166886.1f * wrapped_angle) & 0xFFFFF);
     gxMathSin(wrapped_angle);
     gxMathCos(wrapped_angle);
-    moves_sleep(120.0f + (float)(unsigned short)randu0(30));
+    moves_sleep(120.0f + (float)randu0(30));
     sidekick->flags.head_tracking = 0;
     if (am_i_on_the_left2(
             player->plyr_info->slot.mirror_a,
@@ -5315,7 +5315,7 @@ float throw_iceball(void) {
 
 /* TODO: [provisional] linker-stripped (MAP UNUSED 0x1C4); MK:DA body ported, compiles to 0x1CC. */
 float super_slide(void) {
-    if ((randu0(100) & 0xFFFF) < 50) {
+    if (randu0(100) < 50) {
         trial_increment_state_value(plyr_pdata->plyr_num, 6, 0);
         plyr_pdata->block_requirement = 0;
     } else {
