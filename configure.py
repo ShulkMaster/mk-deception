@@ -521,6 +521,11 @@ config.libs = [
             ),
             Object(
                 Matching,
+                "Runtime.PPCEABI.H.a/__init_cpp_exceptions.o",
+                source="runtime/__init_cpp_exceptions.cpp",
+            ),
+            Object(
+                Matching,
                 "Runtime.PPCEABI.H.a/global_destructor_chain.o",
                 source="runtime/global_destructor_chain.c",
             ),
@@ -907,11 +912,21 @@ config.libs = [
                 "MSL_C.PPCEABI.bare.H.a/MSL/MSL_C/MSL_Common/Src/string.o",
                 source="runtime/string.c",
             ),
+            SdkObject(
+                Matching,
+                "MSL_C.PPCEABI.bare.H.a/MSL/MSL_C/MSL_Common/Src/float.o",
+                "Runtime/float.c",
+            ),
             Object(
                 Matching("GQNE5D"),
                 "MSL_C.PPCEABI.bare.H.a/MSL/MSL_C/MSL_Common/Src/alloc.o",
                 source="runtime/alloc.c",
                 extra_cflags=["-use_lmw_stmw on", "-str reuse,pool,readonly"],
+            ),
+            SdkObject(
+                Matching,
+                "MSL_C.PPCEABI.bare.H.a/MSL/MSL_C/MSL_Common/Src/errno.o",
+                "Runtime/errno.c",
             ),
             Object(
                 Matching,
@@ -1201,7 +1216,7 @@ config.libs = [
                    extra_cflags=["-use_lmw_stmw on", "-O4,s", "-str reuse,pool,readonly"]),
             Object(Matching, "mk_particle.o", source="runtime/mk_particle.c",
                    extra_cflags=["-use_lmw_stmw on", "-O4,s", "-inline auto,deferred"]),
-            Object(NonMatching, "bgnd.o", source="game/bgnd.c",
+            Object(Matching("GQNE5D"), "bgnd.o", source="game/bgnd.c",
                    extra_cflags=["-use_lmw_stmw on", "-O4,s", "-str", "reuse,pool,readonly", "-inline auto,deferred,level=2"]),
             Object(Matching("GQNE5D"), "bgnd_mab.o", source="game/bgnd_mab.c",
                    extra_cflags=(["-O4,s", "-use_lmw_stmw on", "-str reuse,pool,readonly", "-inline auto,deferred"] if config.version == "GQNE5D" else (["-O4,s", "-use_lmw_stmw on",
@@ -1252,9 +1267,9 @@ config.libs = [
             Object(Matching, "gcmcicon.o", source="platform/gcmcicon.c",
                    extra_cflags=["-use_lmw_stmw on", "-O4,s",
                                  "-str reuse,pool,readonly", "-inline deferred"]),
-            Object(NonMatching, "gcmcard.o", source="platform/gcmcard.c",
+            Object(Matching("GQNE5D"), "gcmcard.o", source="platform/gcmcard.c",
                    extra_cflags=["-O4,s", "-use_lmw_stmw on",
-                                 "-str reuse,pool,readonly"]),
+                                 "-str reuse,pool,readonly", "-inline auto,deferred"]),
             Object(Matching("GQNE5D"), "gcmcardmsg.o", source="platform/gcmcardmsg.c",
                    extra_cflags=["-O4,s", "-use_lmw_stmw on", "-opt nocse",
                                  "-inline noauto,deferred", "-str reuse,pool,readonly"]),
@@ -2186,7 +2201,7 @@ config.libs = [
                 extra_cflags=["-sdata", "0", "-use_lmw_stmw on"],
             ),
             Object(
-                NonMatching,
+                Matching,
                 "libmwsfdg.a//crimw/dev/sofdec/src/sfdcore/sfd/sfd_pts.o",
                 source="libmwsfdg/crimw/dev/sofdec/src/sfdcore/sfd/sfd_pts.c",
                 extra_cflags=["-use_lmw_stmw on"],
@@ -2764,6 +2779,11 @@ config.libs = [
             ),
             Object(
                 Matching,
+                "libmkparticle_release.a/mk6/particles/build/gc/mkparticle_gc_Data/release/globals.o",
+                source="libmkparticle/globals.c",
+            ),
+            Object(
+                Matching,
                 "libmkparticle_release.a/mk6/particles/build/gc/mkparticle_gc_Data/release/texture_bridge.o",
                 source="libmkparticle/texture_bridge.c",
                 extra_cflags=["-O4,s", "-inline off", "-schedule off", "-opt nopeephole"],
@@ -2773,6 +2793,11 @@ config.libs = [
                 "libmkparticle_release.a/mk6/particles/build/gc/mkparticle_gc_Data/release/metrics.o",
                 source="libmkparticle/metrics.c",
                 extra_cflags=["-O4,s", "-inline off", "-schedule off", "-opt nopeephole", "-pooldata off"],
+            ),
+            Object(
+                Matching,
+                "libmkparticle_release.a/mk6/particles/build/gc/mkparticle_gc_Data/release/config.o",
+                source="libmkparticle/config.c",
             ),
             Object(
                 Matching,

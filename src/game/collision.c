@@ -615,8 +615,8 @@ static inline void calculate_radius_for_vertical_box(CollisionShape* shape) {
 
     if ((int)shape->type == 3) {
         CollisionBox* box;
-        get_center_for_box(&center, &shape->box);
         box = &shape->box;
+        get_center_for_box(&center, &shape->box);
         for (index = 0; index < 4; index++) {
             dx = center.x - box->corners[index].value.x;
             dz = center.z - box->corners[index].value.z;
@@ -3006,8 +3006,8 @@ static CollisionObj* convert_cdf_triangle_to_collision_cylinder(
     return collision;
 }
 
-/* TODO: [near miss] 98.80165%; radius loop: retail offset web numbers between helper local `box` and the sqrt temps (an FE
- * object declared after box, +16 per trip; probe = 2 rows); index form gets a back-end SR vreg (pops first). fsubs/fmuls tie open. */
+/* TODO: [near miss] 98.80165%; radius loop: retail offset is a front-end object (byte-offset probe leaves only the fsubs/fmuls
+ * tie); index form gets a back-end SR IV that pops first (r3 vs r5). Tie lever lies outside PS2-pinned get_center_for_box. */
 static CollisionObj* convert_cdf_quad_to_collision_box(
     Vec* source, const Vec* angles, Vec* position) {
     CollisionObj* collision;
