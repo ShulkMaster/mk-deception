@@ -159,10 +159,10 @@ struct MovesWeaponGrabEntry {
     float weighting;
 };
 
-unsigned int scan_freak_4[1] = {(unsigned int)-1};
+unsigned int scan_freak_4[1] = {0xFFFFFFFF};
 AiFightstyleAttack temp_throw_switch = {4, 0x8F};
 
-int g_min_time_in_block_for_drone = 0;
+unsigned int g_min_time_in_block_for_drone = 0;
 static int victory_proper_flip_flags = 0;
 int g_drone_faked_out = 0;
 int g_drone_blocking_in_reaction = 0;
@@ -182,7 +182,6 @@ static float p_plyr_sidekick_charge(void);
 static float p_plyr_sidekick_switch(void);
 static float p_sidekick_exit_now(void);
 
-int is_my_chest_to_screen();
 static float back_rollup_left(void);
 static float back_rollup_right(void);
 static float front_rollup_left(void);
@@ -190,7 +189,6 @@ static float front_rollup_right(void);
 static float rollup_finish(void);
 static float p_hide_and_die(void);
 static float p_watch_weapon(void);
-void ani_1_frame();
 static float tug_in_spear(void);
 static float retract_spear(void);
 static float blend_to_duck_block(void);
@@ -921,7 +919,7 @@ float wall_dodge(void) {
     init_3d_move();
     side = 1 - plyr_pdata->script_exit_value_int;
     use_b = side != 0;
-    if (is_my_chest_to_screen(side) == 0) {
+    if (is_my_chest_to_screen() == 0) {
         use_b ^= 1;
     }
     if (use_b != 0) {
@@ -963,7 +961,7 @@ float big_boss_end_of_round(void) {
             ticks = 30;
             while (--ticks > 0) {
                 force_midpoint_calculation_update = 1;
-                ani_1_frame(1);
+                ((void (*)(int))ani_1_frame)(1);
                 moves_sleep(1.0f);
             }
             blend_to_ani(
@@ -972,7 +970,7 @@ float big_boss_end_of_round(void) {
             ticks = 30;
             while (--ticks > 0) {
                 force_midpoint_calculation_update = 1;
-                ani_1_frame(1);
+                ((void (*)(int))ani_1_frame)(1);
                 moves_sleep(1.0f);
             }
             ani_to_blend_frame(40.0f);
@@ -985,7 +983,7 @@ float big_boss_end_of_round(void) {
         ticks = 30;
         while (--ticks > 0) {
             force_midpoint_calculation_update = 1;
-            ani_1_frame(1);
+            ((void (*)(int))ani_1_frame)(1);
             moves_sleep(1.0f);
         }
         camera_idle();
@@ -1006,7 +1004,7 @@ float big_boss_end_of_round(void) {
             ticks = 30;
             while (--ticks > 0) {
                 force_midpoint_calculation_update = 1;
-                ani_1_frame(1);
+                ((void (*)(int))ani_1_frame)(1);
                 moves_sleep(1.0f);
             }
             ani_to_blend_frame(40.0f);
@@ -1990,8 +1988,7 @@ void attack_to_frame_x(AniData* animation, float frame, float blend_rate,
             if (voice_frame > 0.0f) {
                 ani_to_frame_x(voice_frame);
             }
-            if (exec_tick_ctr - (unsigned int)plyr_pdata->field_26C >
-                30U) {
+            if (exec_tick_ctr - plyr_pdata->field_26C > 30U) {
                 random_voice((unsigned short)voice_event);
                 plyr_pdata->field_26C = exec_tick_ctr;
             }
@@ -2008,8 +2005,7 @@ void attack_to_frame_x(AniData* animation, float frame, float blend_rate,
             if (voice_frame > 0.0f) {
                 ani_to_frame_x(voice_frame);
             }
-            if (exec_tick_ctr - (unsigned int)plyr_pdata->field_26C >
-                30U) {
+            if (exec_tick_ctr - plyr_pdata->field_26C > 30U) {
                 random_voice((unsigned short)voice_event);
                 plyr_pdata->field_26C = exec_tick_ctr;
             }
@@ -2019,8 +2015,7 @@ void attack_to_frame_x(AniData* animation, float frame, float blend_rate,
                 ani_to_frame_x(whoosh_frame);
             }
             whoosh_fx((unsigned short)whoosh_event);
-            if (exec_tick_ctr - (unsigned int)plyr_pdata->field_26C >
-                30U) {
+            if (exec_tick_ctr - plyr_pdata->field_26C > 30U) {
                 random_voice((unsigned short)voice_event);
                 plyr_pdata->field_26C = exec_tick_ctr;
             }
@@ -3088,7 +3083,7 @@ static float p_plyr_sidekick_intro(void) {
     wrapped_angle = 0.000005992112f * (float)((int)(166886.1f * wrapped_angle) & 0xFFFFF);
     gxMathSin(wrapped_angle);
     gxMathCos(wrapped_angle);
-    moves_sleep(120.0f + (float)randu0(30));
+    moves_sleep(120.0f + randu0(30));
     sidekick->flags.head_tracking = 0;
     if (am_i_on_the_left2(
             player->plyr_info->slot.mirror_a,
@@ -3297,7 +3292,7 @@ float x_block(void) {
     stop_me();
     random_hit(7);
     dead_liukang_snd_chain_check(plyr_pdata, 4, 8, 0x32);
-    if ((unsigned int)(exec_tick_ctr - plyr_pdata->field_6DC) > 10U) {
+    if (exec_tick_ctr - plyr_pdata->field_6DC > 10U) {
         plyr_pdata->combo_depth = 0;
     }
     random_voice(9);
@@ -3368,8 +3363,7 @@ float j_block_loop(void) {
                 g_min_time_in_block_for_drone =
                     exec_tick_ctr + drone_ai_get_min_time_in_block();
             }
-            if ((unsigned int)g_min_time_in_block_for_drone <
-                (unsigned int)exec_tick_ctr) {
+            if (g_min_time_in_block_for_drone < exec_tick_ctr) {
                 if (plyr_pdata->state == 0xA00) {
                     plyr_pdata->combo_depth = 0;
                 }
@@ -3377,7 +3371,7 @@ float j_block_loop(void) {
                 moves_jump(drone_blocking_done);
                 return 0.0f;
             }
-            if (timeout < (unsigned int)exec_tick_ctr) {
+            if (timeout < exec_tick_ctr) {
                 if (plyr_pdata->state == 0xA00) {
                     plyr_pdata->combo_depth = 0;
                 }
@@ -3500,8 +3494,7 @@ float j_duck_block_loop(void) {
             }
             if (((opponent_state & 0x1000) == 0 ||
                  his_pdata->throw_restriction == 3) &&
-                (unsigned int)g_min_time_in_block_for_drone <
-                    (unsigned int)exec_tick_ctr &&
+                g_min_time_in_block_for_drone < exec_tick_ctr &&
                 (plyr_pdata->his_plyr_pdata)
                         ->duck_reaction_active == 0) {
                 set_my_state(0x101);
@@ -3509,7 +3502,7 @@ float j_duck_block_loop(void) {
                 moves_jump(drone_blocking_done);
                 return 0.0f;
             }
-            if (timeout < (unsigned int)exec_tick_ctr) {
+            if (timeout < exec_tick_ctr) {
                 opponent_block =
                     plyr_pdata->his_plyr_pdata;
                 opponent_block->duck_reaction_active = 0;
@@ -4039,8 +4032,7 @@ float x_attack_1(void) {
         return 0.0f;
     }
 
-    action = ((AiFightstyleAttackTable*)
-        plyr_pdata->fighter_definition->move_blend_data)->attacks;
+    action = plyr_pdata->fighter_definition->move_blend_data->attacks;
     joy_state = my_joypad_state_5();
     if (joy_state == 2) {
         init_ground_move();
@@ -4198,8 +4190,7 @@ float x_attack_2(void) {
         return 0.0f;
     }
 
-    action = &((AiFightstyleAttackTable*)
-        plyr_pdata->fighter_definition->move_blend_data)->attacks[5];
+    action = &plyr_pdata->fighter_definition->move_blend_data->attacks[5];
     joy_state = my_joypad_state_5();
     if (joy_state == 2) {
         init_ground_move();
@@ -4332,8 +4323,7 @@ float x_attack_3(void) {
         return 0.0f;
     }
 
-    action = &((AiFightstyleAttackTable*)
-        plyr_pdata->fighter_definition->move_blend_data)->attacks[10];
+    action = &plyr_pdata->fighter_definition->move_blend_data->attacks[10];
     joy_state = my_joypad_state_5();
     if (joy_state == 2) {
         init_ground_move();
@@ -4463,8 +4453,7 @@ float x_attack_4(void) {
         return 0.0f;
     }
 
-    action = &((AiFightstyleAttackTable*)
-        plyr_pdata->fighter_definition->move_blend_data)->attacks[15];
+    action = &plyr_pdata->fighter_definition->move_blend_data->attacks[15];
     joy_state = my_joypad_state_5();
     if (joy_state == 2) {
         init_ground_move();
@@ -4894,8 +4883,7 @@ float switch_proc_attack_1(void) {
         if ((player->slot.pdata->state & 0x800) != 0) {
             mkproc_die();
         }
-        if ((unsigned int)player->slot.pdata->attacks_disabled_until >
-            (unsigned int)game_tick_ctr) {
+        if (player->slot.pdata->attacks_disabled_until > game_tick_ctr) {
             mkproc_die();
         }
         if (player->field_0C == 0.0f) {
@@ -4926,8 +4914,7 @@ float switch_proc_attack_2(void) {
         if ((player->slot.pdata->state & 0x800) != 0) {
             mkproc_die();
         }
-        if ((unsigned int)player->slot.pdata->attacks_disabled_until >
-            (unsigned int)game_tick_ctr) {
+        if (player->slot.pdata->attacks_disabled_until > game_tick_ctr) {
             mkproc_die();
         }
         if (player->field_0C == 0.0f) {
@@ -4958,8 +4945,7 @@ float switch_proc_attack_3(void) {
         if ((player->slot.pdata->state & 0x800) != 0) {
             mkproc_die();
         }
-        if ((unsigned int)player->slot.pdata->attacks_disabled_until >
-            (unsigned int)game_tick_ctr) {
+        if (player->slot.pdata->attacks_disabled_until > game_tick_ctr) {
             mkproc_die();
         }
         if (player->field_0C == 0.0f) {
@@ -4990,8 +4976,7 @@ float switch_proc_attack_4(void) {
         if ((player->slot.pdata->state & 0x800) != 0) {
             mkproc_die();
         }
-        if ((unsigned int)player->slot.pdata->attacks_disabled_until >
-            (unsigned int)game_tick_ctr) {
+        if (player->slot.pdata->attacks_disabled_until > game_tick_ctr) {
             mkproc_die();
         }
         if (player->field_0C == 0.0f) {
@@ -5042,8 +5027,7 @@ float switch_proc_pickup(void) {
                 if ((target->slot.pdata->state & 0x800) != 0) {
                     mkproc_die();
                 }
-                if ((unsigned int)target->slot.pdata->attacks_disabled_until >
-                    (unsigned int)game_tick_ctr) {
+                if (target->slot.pdata->attacks_disabled_until > game_tick_ctr) {
                     mkproc_die();
                 }
                 if (target->field_0C == 0.0f) {
@@ -5075,8 +5059,7 @@ float switch_proc_attack_5(void) {
         if ((player->slot.pdata->state & 0x800) != 0) {
             mkproc_die();
         }
-        if ((unsigned int)player->slot.pdata->attacks_disabled_until >
-            (unsigned int)game_tick_ctr) {
+        if (player->slot.pdata->attacks_disabled_until > game_tick_ctr) {
             mkproc_die();
         }
         if (player->field_0C == 0.0f) {
@@ -5120,8 +5103,7 @@ float p_block(void) {
             if ((player->slot.pdata->state & 0x800) != 0) {
                 mkproc_die();
             }
-            if ((unsigned int)player->slot.pdata->attacks_disabled_until >
-                (unsigned int)game_tick_ctr) {
+            if (player->slot.pdata->attacks_disabled_until > game_tick_ctr) {
                 mkproc_die();
             }
             if (player->field_0C == 0.0f) {
@@ -5638,16 +5620,16 @@ static float p_blast(void) {
 
     interval = data->end_tick - data->current_tick;
     if (interval == 0.0f) {
-        color.alpha = (signed char)data->start_alpha;
+        color.alpha = data->start_alpha;
     } else {
-        fraction = (float)data->current_tick / interval;
+        fraction = data->current_tick / interval;
         if (fraction > 1.0f) {
             fraction = 1.0f;
         } else if (fraction < 0.0f) {
             fraction = 0.0f;
         }
-        color.alpha = (signed char)(data->start_alpha * fraction +
-                                    data->end_alpha * (1.0f - fraction));
+        color.alpha = data->start_alpha * fraction +
+                      data->end_alpha * (1.0f - fraction);
     }
     obj_set_color_for_all_materials(object, &color);
     data->current_tick--;
