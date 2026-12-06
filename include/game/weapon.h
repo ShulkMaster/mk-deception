@@ -4,6 +4,8 @@
 typedef struct PlyrInfo PlyrInfo;
 typedef struct MkObj MkObj;
 typedef struct WeaponDefinition WeaponDefinition;
+typedef struct PlyrPdata PlyrPdata;
+typedef struct PlyrMirrorSlots PlyrMirrorSlots;
 
 void init_weapon_trails(void);
 void reload_fan(struct PlyrPdata* player);
@@ -30,4 +32,14 @@ void player_impale(MkObj* source, MkObj* target);
 extern MkObj* load_weapon_from_slot(WeaponDefinition* definition, int slot);
 void mks_start_goro_xtra_weapons(void);
 extern MkObj* load_bgnd_weapon_reflection(WeaponDefinition* definition);
+
+MkObj* plyr_weapon2_release(PlyrPdata* player);
+MkObj* plyr_weapon_release(PlyrPdata* player);
+
+void plyr_weapon_trail_hide(PlyrMirrorSlots* slots);
+
+void plyr_weapon_trail_show(PlyrMirrorSlots* slots);
+void plyr_weapon3_grab(PlyrPdata* player, MkObj* item);
+void plyr_weapon4_grab(PlyrPdata* player, MkObj* item);
+
 #endif

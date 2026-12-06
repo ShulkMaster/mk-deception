@@ -11,6 +11,8 @@ typedef struct KonquestRoomObject KonquestRoomObject;
 typedef struct KonquestRoomObjectTexture KonquestRoomObjectTexture;
 typedef struct AnimScript AniData;
 struct KonquestTriggerStruct;
+typedef struct MkObj MkObj;
+typedef struct MkSobj MkSobj;
 void vdestroy_trigger_struct(struct KonquestTriggerStruct* trigger);
 struct KonquestTriggerDefinition;
 struct MkObj;
@@ -259,4 +261,20 @@ void get_current_time(void* value);
 extern float p_konquest_mode(void);
 void* get_konquest_region_table(void);
 extern void konquest_transition_from_fight(void);
+
+void attach_pfx_to_object_by_uid(
+    int uid, const char* effect_name, const Vec* offset, int keep_attached);
+void interior_exit_button_script(void);
+void setup_interior_fighting_arena(void);
+void turn_to_face_interior_door(void);
+void close_exterior_doors(int building_id, int door_bits);
+void open_chest_and_give_item_to_player(
+    KonquestPuiDefinition* chest_item, KonquestPuiDefinition* reward_item);
+int get_doors_for_exterior(void);
+MkObj* get_pickup_object(void);
+MkSobj* get_tile_sobj_by_id(int id);
+MkObj* konquest_start_damashi(void* unused, float x, float y, float z);
+int display_konquest_text(
+    float left_fraction, float bottom_fraction, float width_fraction,
+    unsigned int string_id, unsigned int prompt_flags);
 #endif

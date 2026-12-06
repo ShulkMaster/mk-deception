@@ -351,14 +351,11 @@ extern struct PuzzleFighterRenderObject* plyr_obj;
 
 unsigned int randu0(unsigned int max);
 int pz_fighter_close_enough_to_super_move(unsigned int player);
-float pz_fighter_attempt_push_into_grinder(void);
 void pz_fighter_attack(struct AniScript* animation, PuzzleAttackParameters* attack,
                        int move);
 void ani_to_end(void);
 float pz_fighter_long_exit(void);
 void unload_pz_fighter_fatality_banks(void);
-void snd_req_delay(int sound, int delay);
-void snd_stop(MslSoundHandle handle);
 struct PuzzleFighterRenderObject* pz_fighter_get_player_obj(int player);
 struct PuzzleProcess* pz_fighter_get_player_proc(int player);
 struct PuzzleFighterMove* pz_get_fighter_move(void);
@@ -366,9 +363,6 @@ PlyrPdata* pz_get_pdata_by_id(int player);
 void xfer_proc(struct PuzzleProcess* process, PuzzleFatalityProcessFn entry);
 float xz_distance_between_players(void);
 MslSoundHandle pan_snd_req(int sound_id, float pan);
-MslSoundHandle pan_vol_snd_req(int sound_id, float pan, float volume);
-MslSoundHandle plyr_snd_req(int sound_offset);
-void snd_major_hit_voice(void);
 void snd_death_voice(void);
 void plyr_bleed_mouth(PlyrPdata* player_data);
 void face_bleed_me(int amount);
@@ -400,7 +394,6 @@ void obj_set_bone_collapse_flag(
     struct PuzzleFighterRenderObject* object, int bone);
 void calc_bone_world_mat(struct PuzzleFighterRenderObject* object, int bone);
 float pz_fighter_clear_out_external_forces(void);
-MslSoundHandle random_voice(int group);
 void bgnd_launch_fx_at_bid_of_mkobj(
     const char* effect, struct PuzzleFighterRenderObject* object, int bone);
 void resume_effect_at_obj_bid(
@@ -439,7 +432,6 @@ static int dropped_heart_snd_cb(void);
 float pz_fighter_completely_prone(void);
 float p_anim_idle(void);
 float p_plyr_pz_fighter_entry(void);
-float r_pz_fighter_grinding(void);
 static float r_pz_fighter_burn(void);
 static float r_pz_fighter_summon_burn(void);
 float pz_fighter_disgusted_with_grinding(void);
@@ -633,15 +625,7 @@ struct PuzzleFatalityDefinitions g_fatalityTable = {
         {pz_fighter_load_and_place_initial_burn, 100, 0},
     }
 };
-int pz_fighter_check_fatality_random_event(void);
-int pz_fighter_fatality_during_round_stuff_over(void);
-void pz_fighters_fatality_preround_event(void);
-void pz_fighters_fatality_prep_chores(void);
-void pz_fighters_fatality_in_progress(void);
 void pz_fighter_load_place_fatality_elements(int fatality);
-void pz_fighters_fatality_round_over(void);
-void pz_fighters_fatality_normal_fighting(int enabled);
-void pz_fighters_fatality_unload(void);
 void pz_fighters_fatality_start(int attacker, int victim);
 
 #define SETUP_SNAKE_EFFECT(name, object, pause_after_setup)                  \
@@ -930,9 +914,6 @@ static inline void pz_grinder_scale_launch_vector(
     output->y = scale * input->y;
     output->z = scale * input->z;
 }
-
-void pz_fighter_get_grinder_post(int player, Vec* post);
-float r_pz_fighter_rx_get_to_point(void);
 
 static struct PuzzleFleshchunkPdata* pdata_fleshchunk = 0;
 static struct PuzzleFighterRenderObject* fleshchunk_obj = 0;
@@ -2777,7 +2758,6 @@ static inline float pz_fatality_unload_banks(void) {
 static float pz_fighter_chomper_unload(void) {
     return pz_fatality_unload_banks();
 }
-
 
 static void pz_fighter_chomper_entering_fatality(
     int attacker, int victim) {

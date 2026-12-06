@@ -44,6 +44,7 @@
 #include "rw/rplight.h"
 #include "rw/rwengine.h"
 #include "game/blood.h"
+#include "game/bgnd.h"
 
 #ifdef VERSION_GQNE5D
 #define KONQUEST_NPC_PROC_PRIORITY 0x1F
@@ -159,7 +160,6 @@ struct KonquestNpcProcessPdata {
     KonquestNpc* npc;
 };
 
-
 struct KonquestWaypointScriptPdata {
     MkHdr hdr;
     unsigned int function_index;
@@ -225,11 +225,7 @@ AniData* npc_fast_anims[175];
 static struct KonquestNpcShadows npc_shadows;
 extern struct KonquestAnimations konquest_animations;
 extern struct KonquestNpcStateDef g_event_tbl[8];
-extern MkFileInfo sec_konquest_common_art;
-extern int konquest_npc_bones[];
 static char* dialog_text;
-void vdestroy_path_data_struct(struct KonquestPathData* path);
-void vdestroy_konquest_npc_struct(KonquestNpc* npc);
 
 struct KonquestNpcVtable {
     MkVtableCastFn fn0;
@@ -265,21 +261,10 @@ struct KonquestPathVtable vtbl_path_data_struct = {
     vdestroy_path_data_struct,
 };
 
-void npc_play_dialog_and_anim_sequence(int dialog, int animation);
-void npc_wait_for_dialog(void);
-void npc_turn_and_face_angle(KonquestNpc* npc, float angle);
-void nav_get_unit_vector_to_nav_portal(
-    Vec* out, Vec* position, int area_index, int portal_id);
-void npc_travel_path(int path_id, int path_arg, int travel_mode);
-void npc_set_his_flags(KonquestNpcData* data, int flags, int enabled);
 int mslSoundIsValid(unsigned int sound_handle);
 static float p_wait_for_dialog(void);
-float p_npc_proc(void);
 void fx_resume_emit(unsigned int effect);
 
-void npc_ani_to_frame_x(float frame);
-void npc_ani_to_blend_frame(float blend_frames);
-void npc_switch_camera_focus(int focus_mode);
 static void npc_set_state_for_npc(KonquestNpc* npc, int event_index);
 static void npc_set_path(
     KonquestNpc* npc, KonquestWaypoint* path, int table_index, int row_count,
@@ -288,7 +273,6 @@ static RpMaterial* MaterialFindTextureWithRootString(
     RpMaterial* material, void* root_string);
 static RpMaterial* hide_npc_materials(
     RpMaterial* material, void* material_ids);
-void npc_shadow_update(void);
 static void set_shadow_bones(
     MkObj* shadow, MkObj* source, float scale);
 static void append_oblique_projection(
@@ -297,7 +281,6 @@ static float p_update_npc_shadows(void);
 static float p_npc_waypoint_script(void);
 static float p_npc_load_model(void);
 static void npc_resolve_events(KonquestNpc* npc);
-float p_npc_manager(void);
 static RpAtomic* shadow_render_callback(RpAtomic* atomic);
 static void npc_invisible_update(KonquestNpc* npc);
 static void npc_pre_wake(void);
@@ -666,31 +649,7 @@ static inline void npc_copy_time(
     *destination = *source;
 }
 
-void npc_sleep_until_model_loaded(void);
-
-void npc_wait_for_wake_up(void);
-void npc_set_wake_up_time(int unit, int amount);
-void npc_set_my_conversation_counter(int count);
-void npc_set_his_conversation_counter( KonquestNpcData* data, int count);
-void npc_set_my_punch_counter(int count);
-void npc_set_his_punch_counter(KonquestNpcData* data, int count);
-void npc_start_fx_at_his_position( KonquestNpcData* data, const char* effect_name, const Vec* offset);
-MkObj* npc_get_obj(KonquestNpcData* data);
-
-void npc_start_blood_fall(void);
-void npc_start_fx_at_position( const char* effect_name, const Vec* offset);
-void npc_reset_my_timed_events(void);
-void npc_glitch_to_ani(int animation_id, int flags);
-void npc_glitch_him_to_ani( KonquestNpcData* data, int animation_id, int flags);
-int npc_get_punch_count(void);
-int npc_get_conversation_count(void);
-void npc_fire_trigger(unsigned int trigger_id);
-KonquestNpcData* get_active_npc_data(void);
-
-void npc_play_random_dialog_sequence(void);
-void npc_set_random_dialog_and_anim_sequence(int dialog, int animation);
 static int npc_dialog_wait_for_widescreen_bars(void);
-void npc_attack(int attack_arg_a, int attack_arg_b);
 
 static inline MkObj* konquest_npc_pdata_live_monk(struct KonquestPdata* owner) {
     MkObj* object = owner->hero_object;
@@ -705,72 +664,12 @@ static inline MkObj* konquest_npc_pdata_live_monk(struct KonquestPdata* owner) {
     return object;
 }
 
-void npc_set_gravity(float gravity);
-void npc_set_my_ground_level(float ground_level);
-void remove_npc_list(KonquestNpcData* list);
-int npc_get_his_flag_state(KonquestNpcData* data, int flags);
-int npc_get_flag_state(int flags);
-void npc_open_door_at_waypoint(void);
-void npc_at_waypoint_set_flags(int flags, int enabled);
-void npc_ignore_his_events(KonquestNpcData* data, int enabled);
-void npc_ignore_events(int enabled);
-void npc_set_flags(int flags, int enabled);
 static int npc_update_pos_on_path( KonquestNpc* npc, int destination_type, int destination);
-void npc_set_dialog_anim(int animation);
-void hero_handle_conversation(void);
 
-void npc_play_conversation_part( int dialog_id, int animation_id, int conversation_mode);
-void conversation_term(void);
-void conversation_init(int mode);
-
-
-void npc_play_two_player_one_shot_anims(int npc_animation_id, int monk_animation_id);
-void npc_stop_goro_bone_match(void);
-void npc_start_goro_bone_match(KonquestNpcData* data);
-void npc_set_his_ang_y(KonquestNpcData* data, float angle);
-void npc_set_my_ang_y(float angle);
-void npc_set_his_world_pos( KonquestNpcData* data, float x, float y, float z);
-void npc_set_my_world_pos(float x, float y, float z);
-void npc_set_my_pos(float x, float y, float z);
-
-
-void npc_lip_synch(int sound_id, LipSyncKeyframe* keyframes);
 static void npc_update_current_direction( KonquestNpc* npc, const Vec* navigation_direction);
-void npc_face_current_waypoint_angle(void);
-void npc_travel_to_world_position(Vec* position, int travel_mode);
-void npc_travel_path_anim_override( int path_id, int path_arg, int animation, int travel_mode);
 static int is_npc_at_destination( KonquestNpc* npc, int destination_type, int destination);
-void npc_set_my_movement_weight(float root_weight, float object_weight);
-void npc_set_snap_to_ground(int enabled);
-void npc_sleep(float ticks);
-void npc_ani_to_end(void);
-void npc_ani_for_x_ticks(int ticks);
-void npc_blend_to_ani_string(int* animation_ids);
-void npc_set_ani_frame(float frame);
-void npc_set_ani_flags(unsigned int flags);
-void npc_blend_to_ani_with_offset( int animation_id, int flags, float blend, float step);
-void npc_wait_for_state_change(void);
 static float p_turn_and_face(void);
-void npc_turn_and_face_next_waypoint(void);
-void npc_set_pinanim_flag(int enabled);
 
-void hero_turn_to_face_position(const Vec* position);
-
-void npc_turn_and_face_player(int turn_player);
-int npc_get_collision_direction_in_script(void);
-void npc_shove_reaction_standard_shutdown(void);
-void npc_run_shove_animation(int animation_id);
-void npc_shove_reaction_standard_setup(void);
-int npc_punch_reaction_check_data(void);
-void npc_run_punch_animation( int animation_id, int flags, int unused, int use_blend, void* script_args, float gravity);
-void npc_snap_to_face_monk(void);
-void npc_punch_reaction_standard_shutdown(void);
-void npc_prepare_for_unconscious_state(void);
-void npc_punch_reaction_standard_setup(void);
-void npc_stand_still(void);
-void npc_set_ani_speed(float speed);
-void npc_change_path_speed(float speed);
-void add_npc_list_to_world(int* npc_ids);
 static void npc_shoved_setup(KonquestNpc* npc);
 static void npc_shoved_cleanup(KonquestNpc* npc);
 static void npc_override_cleanup(KonquestNpc* npc);
@@ -779,8 +678,6 @@ static void npc_punched_setup(KonquestNpc* npc);
 static void npc_plyr_violent_setup(KonquestNpc* npc);
 static int plyr_leave_area_check(float distance);
 static int plyr_near_check(float distance);
-void npc_enable_event(int event_index, int enabled);
-void npc_enable_his_event( KonquestNpcData* data, int event_index, int enabled);
 
 struct KonquestNpcStateDef g_event_tbl[8] = {
     {0, 0, 0},
@@ -803,9 +700,6 @@ struct GroundCollTable npc_punched_ground_colls[5] = {
     {-1, {0.0f, 0.0f, 0.0f}, 0.0f},
 };
 static int is_this_a_current_event_for_today( const KonquestTime* event);
-void npc_assign_door_path(s32 door_id, int travel_mode);
-void npc_assign_path_to_him( KonquestNpcData* data, void* path, int flags, int travel_mode);
-void npc_assign_path(void* path, int flags, int travel_mode);
 
 static inline AniTextureControl* npc_get_lip_texture(
     struct KonquestNpcAnimState* animation) {
@@ -5456,7 +5350,6 @@ static inline void npc_launch_waypoint_script(KonquestNpc* npc, int waypoint_ind
         pdata->npc = npc;
     }
 }
-
 
 static int npc_update_pos_on_path(
     KonquestNpc* npc, int destination_type, int destination) {

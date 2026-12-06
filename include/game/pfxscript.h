@@ -4,6 +4,9 @@
 #include "game/pfxscript_api.h"
 
 struct PfxStepEffectDescription;
+typedef struct MkSobj MkSobj;
+typedef struct Vec Vec;
+struct PfxScriptColorRow;
 void create_step_fx(struct PfxStepEffectDescription* effect, char* name);
 void create_multiemit_step_fx(struct PfxStepEffectDescription* effect,
                               char* name, int emitter_count);
@@ -96,4 +99,24 @@ void update_add(int object, int value);
 void emit_from_point(float a, float b, float c);
 void reset_effect_ppfx(struct PfxScriptEffect* effect);
 void pfxscript_initialize(void);
+
+void fx_bind_render_to_sobj(unsigned int handle, MkSobj* object);
+void fx_get_v3(unsigned int handle, int field, Vec* value);
+void update_lerp_color(
+    int color_field, int age_field, float duration, int color_count,
+    int first_color, struct PfxScriptColorRow* table);
+void update_fade_alpha2(
+    int color_field, int age_field, float start_time, float duration,
+    int start_alpha, int end_alpha);
+void emit_from_pos_clamp_y(
+    int field, int source, float x, float y, float z, float minimum_length,
+    float length_range, float clamped_y);
+void emit_spherical_section(
+    int field, float x, float y, float z, float radius, float radius_spread,
+    float angle, float angle_spread);
+void emit_cylindrical(
+    int field, float x, float y, float z, float radius, float height,
+    float start, float end);
+void emit_cartesian(int field, float x, float y, float z, float width, float height, float depth);
+void parametric_update(struct PfxParametricEffectDescription* effect);
 #endif

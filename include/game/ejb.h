@@ -5,6 +5,8 @@ typedef struct MkObj MkObj;
 typedef struct AnimScript AniData;
 typedef struct PlyrPdata PlyrPdata;
 typedef struct Vec Vec;
+typedef struct AnimPdata AnimPdata;
+typedef struct AiFightstyleAttack AiFightstyleAttack;
 
 int is_plyr_airborn(MkObj* object, PlyrPdata* player);
 void face_opponent_now(void);
@@ -202,4 +204,31 @@ extern void player_initialize_chores(void);
 extern void create_wall_monitor(void);
 extern void player_postround_chores(void);
 extern void init_debug_variables(void);
+
+void glitch_to_ani(AniData* animation, int transition);
+int am_i_airborn(void);
+void animpdata_ani_to_blend_frame(AnimPdata* anim, float blend_frames);
+void animpdata_ani_to_end_at1(AnimPdata* anim);
+void animpdata_ani_to_end(AnimPdata* anim);
+void animpdata_ani_x_more_frames(AnimPdata* anim, float frames);
+void animpdata_ani_loop_more_frames(AnimPdata* anim, float frames);
+void mks_animpdata_set_cur_frame(AnimPdata* anim, float frame);
+void ani_1_frame(void);
+void ani_to_end(void);
+void face_bleed_me(int size);
+void init_air_move(void);
+void init_ground_move_no_aniproc(void);
+void stop_me(void);
+void ani_loop_more_frames(float frames);
+void slow_ani_x(float speed, float frame);
+void ani_to_fall_to_frame(float landing_frame, int sound_id, float target_frame);
+void force_forward(float force, int duration, float damping, int animation);
+float two_player_animation_match_attacker(AniData* animation, float attacker_step);
+
+void plyr_going_to_attack_with(const AiFightstyleAttack* action_ref);
+void setup_to_match_land_frame(float vertical_velocity, float gravity, float frames);
+
+void blend_to_ani_INOUT(AniData* in_animation, AniData* out_animation, float blend_rate,
+                        float in_speed, float out_speed);
+
 #endif

@@ -211,6 +211,8 @@ extern MkFileInfo sec_demo_logo;
 extern MkFileInfo sec_sysart;
 extern int num_files_loaded;
 
+extern MkFileInfo sec_konquest_common_art;
+
 #ifdef __cplusplus
 }
 #endif

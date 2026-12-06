@@ -25,6 +25,11 @@ int sprintf(char* output, const char* format, ...);
 int vsprintf(char* output, const char* format, __va_list args);
 int snprintf(char* output, size_t size, const char* format, ...);
 
+int printf(const char* format, ...);
+
+void* __FileWrite(void* pFile, const char* pBuffer, size_t char_num);
+void* __StringWrite(void* pCtrl, const char* pBuffer, size_t char_num);
+
 #ifdef __cplusplus
 }
 #endif

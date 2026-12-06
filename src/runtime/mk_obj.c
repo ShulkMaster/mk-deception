@@ -32,6 +32,9 @@
 #include "game/plyr.h"
 #include "game/fx.h"
 #include "game/pfxscript.h"
+#include "game/bgnd.h"
+#include "runtime/anim_pdata.h"
+#include "game/fatality.h"
 
 #define RW_OBJECT_FROM_FRAME_LINK(link_)                                      \
     ((RwObject*)((unsigned char*)(link_) - sizeof(RwObject)))
@@ -110,8 +113,6 @@ static void trackhead_postsleep(void);
 static void trackhead_prewake(void);
 void limb_sever_show_z_meat_chunks_all(MkObj* obj);
 
-RpAtomic* force_atomic_material_alpha(RpAtomic* atomic, void* alpha);
-void mkobj_destroy_bones(MkObj* obj);
 float obj_game_speed;
 MkPtr* fgnd_mkobj_list;
 MkPtr* particle_mkobj_list;
@@ -221,14 +222,6 @@ static float p_obj(void);
 static float p_bone_hierarchy(void);
 static void limb_bone_calc_world_pos(MkHdr* data);
 static void set_bone_world_pos_xz(MkObj* obj, int bone, Vec* pos);
-void set_bone_world_pos(void* obj, int bone, void* pos);
-
-MkBone* alloc_bone(void);
-void mkbone_remove(MkBone* bone);
-void mkbone_insert_child_of_clone_parent(MkBone* bone, MkBone* parent);
-void mkbone_insert_child_of_parent(MkBone* bone, MkBone* parent);
-void pfx_spawn_at_bid(const char* name, MkObj* object, int bone_id);
-void bone_make_parents_my_children(MkBone* bone);
 
 static void rwframe_set_true_clip_flag_on_objects_and_children(
     RwFrame* frame, int flag);

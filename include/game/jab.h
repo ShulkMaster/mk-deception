@@ -28,4 +28,8 @@ void sh_start_grinder_crush_blood(Vec* position, PlyrPdata* player, MkObj* objec
 void sh_start_grinder_crush_chunks(Vec* position, PlyrPdata* player);
 void sh_start_grinder_chunk_spew(Vec* position, PlyrPdata* player);
 void sh_start_grinder_meat_spew(Vec* position, PlyrPdata* player);
+
+void jab_attach_wiff_to_sobj(
+    MkObj* object, int sobj_id, const char* wiff_name, const char* texture_name,
+    int section, float rate, int frame);
 #endif

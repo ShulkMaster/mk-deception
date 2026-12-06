@@ -13,8 +13,7 @@
 #include "libmkparticle/streams.h"
 #include "platform/fast_rw.h"
 #include "runtime/cstring.h"
-
-int printf(const char* format, ...);
+#include "runtime/cstdio.h"
 
 static const float s_zero = 0.0f;
 

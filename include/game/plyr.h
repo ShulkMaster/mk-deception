@@ -5,6 +5,7 @@
 #include "runtime/mk_proc.h"
 
 typedef struct AnimPdata AnimPdata;
+typedef struct PlyrPdata PlyrPdata;
 
 PlyrPdata* get_mkpdata_plyr(void);
 void vdestroy_mkpdata_plyr(PlyrPdata* pdata);
@@ -107,4 +108,7 @@ void show_baraka_one_blade_only(PlyrPdata* pdata, int first_blade);
 void plyr_start_script_in_proc(int proc_id, unsigned int function);
 void stop_vomit_slip_sound(void);
 int plyr_in_spin_react(PlyrPdata* pdata);
+
+void plyr_start_script_in_plyr_pdata_proc(PlyrPdata* fighter, int proc_id, unsigned int function);
+
 #endif

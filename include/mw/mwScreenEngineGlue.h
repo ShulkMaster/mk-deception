@@ -94,6 +94,8 @@ int get_multi_profile_cursor_p1(void);
 void ppc_set_stage_value(int stage);
 int ppc_get_stage_value(void);
 
+extern int pause_player;
+
 #ifdef __cplusplus
 }
 #endif

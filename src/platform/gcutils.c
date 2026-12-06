@@ -57,7 +57,6 @@ static inline void fill_gamma_filter(struct GcFilter* filter) {
     filter->values[6] = low;
 }
 
-void* do_gamecube_reset(void* argument);
 static void reset_watch(OSAlarm* alarm, OSContext* context);
 
 int use_feedback_effect = 0;

@@ -240,4 +240,6 @@ extern "C"
 #endif
 char* get_heros_name(int which);
 
+int move_to_profile(int count, unsigned char* code, int* devicePtr, int* slotPtr);
+
 #endif

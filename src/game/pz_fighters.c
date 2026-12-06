@@ -21,6 +21,8 @@
 #include "runtime/cstring.h"
 #include "runtime/utils.h"
 #include "fdlibm.h"
+#include "game/moves.h"
+#include "game/pz_moves.h"
 
 #define PZ_FIGHTER_DISTANCE_FIXED 0x04
 
@@ -85,7 +87,6 @@ struct PuzzleFighterMoveTables {
 struct PuzzleSharedAnimations pz_shared_ani;
 PuzzleFightersEngine g_pz_fighters_engine;
 struct PuzzleFighterMoveTables g_pz_fighter_tables;
-extern struct PuzzleProjectile* g_global_projectile;
 ScriptSlot* pz_shared_cmo;
 
 static void check_fighter_constraints(void);
@@ -100,35 +101,11 @@ static float pz_fighters_handle_next_pending_move_simplified(void);
 static void pz_fighter_calculate_start_pos(void);
 static float p_puzzle_fighter_master(void);
 void load_effect_bank_with_context(char* name, LoadBgndCtx* context);
-float pz_fighter_exit(void);
-float p_plyr_pz_fighter_entry(void);
-float pz_fighter_dizzy(void);
 static float p_plyr_pz_fighter_loop(void);
 static float pz_fighter_move_into_desired_position(void);
-float pz_fighter_laugh_small(void);
-float pz_fighter_random_taunt(void);
-float pz_fighter_round_victory(void);
-float pz_fighter_round_failure(void);
-float pz_fighter_round_whew(void);
-float pz_fighter_round_ground_pound(void);
-float pz_fighter_WTF(void);
-float pz_fighter_showoff_warmup1(void);
-float pz_fighter_showoff_warmup2(void);
-float pz_fighter_active_warmup1(void);
-float pz_fighter_active_warmup2(void);
-float pz_fighter_bow_warmup(void);
-float r_pz_call_script_function(void);
 static float pz_fighter_move_into_fighting_position_now(void);
-int pz_fighter_walk_until_fight_distance(void);
-int pz_fighter_walk_until_danger_or_in_wrong_direction(void);
-void pz_fighter_walk_FB_true(
-    int (*test)(void), unsigned int duration, int forward);
 static void pz_fighter_snap_to_distance(
     float desired_distance_squared, float current_distance_squared);
-void pz_fighter_reaction_xfer_him(int reaction);
-MkProc* pz_fighter_get_player_proc(unsigned int player);
-void pz_fighter_set_y_constrain(MkObj* fighter, int enabled, float y);
-float p_plyr_pz_fighter_start(void);
 
 static inline MkProc* pz_fighter_player_proc(unsigned int player) {
     if (player == 0) {
@@ -136,20 +113,11 @@ static inline MkProc* pz_fighter_player_proc(unsigned int player) {
     }
     return g_game_info.plyr1.idle_proc;
 }
-void attack_to_frame_x(
-    AniData* animation, float frame1, float frame2, float frame3,
-    float frame4, unsigned int field0C, unsigned int field10, int field14);
-void force_forward(float velocity, int duration, float damping, int interval);
-void puzzle_fighter_get_num_blocks_on_screen(
-    unsigned int* player1_blocks, unsigned int* player2_blocks);
-void face_opponent_now(void);
-void glitch_to_stance(float blend);
 static float pz_fighter_handle_dual_off_center_Move(PuzzleFighterMove* move);
 static float pz_fighter_handle_center_pos_minor_adjustment(PuzzleFighterMove* move);
 static float pz_fighter_handle_center_pos_single_close_move(PuzzleFighterMove* move);
 static float pz_fighter_handle_center_pos_single_range_move(PuzzleFighterMove* move);
 static float pz_fighter_handle_center_pos_range_attack(PuzzleFighterMove* move);
-float pz_fighter_handle_distance_attack(PuzzleFighterMove* move);
 static float pz_fighter_handle_off_wall_attack(PuzzleFighterMove* move);
 static float pz_fighter_handle_winning_big_based_on_score_move(
     PuzzleFighterMove* move);
@@ -161,35 +129,6 @@ static float pz_fighter_handle_peak_move(PuzzleFighterMove* move);
 static float pz_fighter_handle_relief_move(PuzzleFighterMove* move);
 static float pz_fighter_handle_special_move(PuzzleFighterMove* move);
 static float pz_fighter_handle_move(PuzzleFighterMove* move);
-float pz_fighter_light_propell(void);
-float pz_fighter_dummy_propell(void);
-float pz_fighter_smart_flippy(void);
-float pz_fighter_perform_center_pos_minor_adjustement(void);
-float pz_fighter_perform_center_pos_single_close_move(void);
-float pz_fighter_perform_center_pos_single_range_move(void);
-float pz_fighter_perform_center_pos_range_attack(void);
-float pz_fighter_perform_dist_attack(void);
-float pz_fighter_perform_off_wall_attack(void);
-float pz_fighter_give_present(void);
-float pz_fighter_perform_super_move_just_enabled(void);
-float pz_fighter_perform_other_guy_super_move_just_enabled(void);
-float pz_fighter_perform_ohyeah_move(void);
-float pz_fighter_perform_other_guy_ohyeah(void);
-float pz_fighter_perform_holding_onto_super_move(void);
-float pz_fighter_perform_other_guy_holding_onto_super_move(void);
-float pz_fighter_perform_ohno_move(void);
-float pz_fighter_perform_other_guy_ohno(void);
-float pz_fighter_perform_peak_move(void);
-float pz_fighter_perform_relief_move(void);
-float pz_fighter_perform_special_move(void);
-float pz_fighter_perform_scripted_move(void);
-int pz_fighter_should_handle_special_move(
-    unsigned int player, unsigned int move);
-void pz_fighter_disallow_continuation(void);
-float pz_fighters_react_to_bomb_explosion(void);
-float pz_fighter_big_time_happy(void);
-float pz_fighter_whatever2(void);
-void pz_fighter_shake_camera(int duration, float strength);
 static void pz_fighter_perform_end_of_round_anims(
     unsigned int player, unsigned int other_player);
 static float p_objects_moving(void);
@@ -202,16 +141,6 @@ void pz_fighter_anim_object_to(
 void pz_fighters_fatality_start(
     unsigned int victim, unsigned int attacker);
 void pz_fighter_load_place_fatality_elements(unsigned int fatality);
-void pz_fighter_kill_present(void);
-void pz_fighter_kill_global_projectile(void);
-void pz_fighters_calc_distance_to_desired_idle_pos_abs(
-    float* player1_distance, float* player2_distance,
-    float* player1_absolute, float* player2_absolute);
-void pz_fighters_calc_distance_to_desired_idle_pos(
-    float* player1_distance, float* player2_distance);
-void pz_fighter_classify_move_8012260C(
-    unsigned int block_count, int chain_count, unsigned int* move,
-    unsigned int* priority, unsigned int event_type);
 static void pz_fighter_buffer_new_move(
     unsigned int event_type, unsigned int player, unsigned int move,
     unsigned int priority);
@@ -219,9 +148,6 @@ static void pz_fighter_fight_request(
     unsigned int player, unsigned int block_count, int chain_count,
     unsigned int event_type);
 static void pz_fighter_first_block_has_been_placed(unsigned int player);
-float pz_fighter_back_and_forth_showoff(void);
-float pz_fighter_punch_dizzyfall(void);
-float pz_fighter_footstomp(void);
 
 static struct FirstMoveMadeTable fistMoveMadeTable = {
     3,
@@ -2779,11 +2705,6 @@ float pz_fighter_process_random_fatality_event(
 void pz_fighter_force_repel_during_attack(void) {
     g_pz_fighters_engine.force_repel = 1;
 }
-
-void pz_fighter_startup_attack(
-    AniData* animation, float frame1, float frame2, float frame3,
-    float frame4, unsigned int field0C, unsigned int field10, int field14,
-    unsigned int reaction_mode, float desired_distance);
 
 void pz_fighter_attack(
     AniData* animation, PuzzleAttackParameters* attack, int reaction) {

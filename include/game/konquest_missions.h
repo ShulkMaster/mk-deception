@@ -1,6 +1,10 @@
 #ifndef GAME_KONQUEST_MISSIONS_H
 #define GAME_KONQUEST_MISSIONS_H
 
+typedef struct LipSyncKeyframe LipSyncKeyframe;
+typedef struct PlyrPdata PlyrPdata;
+typedef struct AnimScript AnimScript;
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -71,6 +75,18 @@ void trial_set_combo_requirement(int hits, float damage);
 float trial_damage_callback(int player, int damage_type, float damage);
 void trial_mirror_anims_if_needed(void);
 void play_background_music(int sound);
+
+void trial_add_required_attack(unsigned char attack, unsigned char count, int flags);
+void trial_setup_onscreen_display_items(int item_c, int enabled, const char* format);
+void konquest_map_setup_fight(
+    int mission, int pair_a_low, int pair_a_high, int pair_b_low,
+    int pair_b_high, int value_a, int value_b, int background_root,
+    const char* fight_name);
+void drone_lip_synch(int sound_id, LipSyncKeyframe* keyframes);
+int trial_invisible_callback(PlyrPdata* player);
+void drone_blend_to_ani(AnimScript* animation, int transition, float blend);
+
+int trial_get_drone_difficulty(void);
 
 #ifdef __cplusplus
 }

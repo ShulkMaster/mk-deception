@@ -38,6 +38,8 @@ extern int old_use_feedback_effect;
 extern int display_offset_x;
 extern int display_offset_y;
 
+void* do_gamecube_reset(void* argument);
+
 #ifdef __cplusplus
 }
 #endif

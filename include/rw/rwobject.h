@@ -35,40 +35,4 @@ typedef enum RwStreamAccessType {
     rwSTREAMAPPEND = 3
 } RwStreamAccessType;
 
-typedef void (*RwStreamCloseCallBack)(void* data);
-typedef unsigned int (*RwStreamReadCallBack)(void* data, void* buffer,
-                                             unsigned int length);
-typedef int (*RwStreamWriteCallBack)(void* data, const void* buffer,
-                                     unsigned int length);
-typedef int (*RwStreamSkipCallBack)(void* data, unsigned int offset);
-
-typedef struct RwStreamCustom {
-    RwStreamCloseCallBack close;
-    RwStreamReadCallBack read;
-    RwStreamWriteCallBack write;
-    RwStreamSkipCallBack skip;
-    void* data;
-} RwStreamCustom;
-
-typedef struct RwStreamMemory {
-    unsigned int position;
-    unsigned int length;
-    unsigned char* start;
-} RwStreamMemory;
-
-RETAIL_LAYOUT_CHECK(RwStreamMemorySizeCheck, sizeof(RwStreamMemory) == 0x0C);
-
-
-typedef struct RwStream {
-    RwStreamType type;
-    RwStreamAccessType accessType;
-    unsigned int reserved;
-    union {
-        struct { void* file; } file;
-        RwStreamMemory memory;
-        RwStreamCustom custom;
-    } data;
-    int owned;
-} RwStream;
-
 #endif

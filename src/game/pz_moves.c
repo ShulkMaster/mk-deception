@@ -32,6 +32,10 @@
 #include "game/moves.h"
 #include "game/minigames.h"
 #include "game/blood.h"
+#include "game/fx.h"
+#include "game/ncs.h"
+#include "game/pz_moves.h"
+#include "game/reactions.h"
 
 struct PuzzlePresentState {
     MkHdr hdr;
@@ -208,103 +212,37 @@ struct PuzzleSpacingTable {
     struct PuzzleSpacingChoice choices[15];
 };
 
-extern PuzzleFightersEngine g_pz_fighters_engine;
+
 int g_pz_cam_already_shaking;
 struct PuzzleProjectile* g_global_projectile;
 extern struct PuzzleSharedAnimations pz_shared_ani;
 extern struct PuzzleSharedCombatAnimations shared_ani;
-extern ScriptSlot* pz_shared_cmo;
 
-float pz_fighter_laugh(void);
-float pz_fighter_whatever2(void);
 static float pz_fighter_beg(void);
 static float pz_fighter_workthecrowd(void);
 static float pz_fighter_select_taunt_1(void);
 static float pz_fighter_select_taunt_2(void);
 static float pz_fighter_select_taunt_3(void);
 static float pz_fighter_peak(void);
-void pz_fighter_shaking(void);
 static float pz_fighter_fast_look(void);
-float pz_fighter_big_time_happy(void);
-float pz_fighter_round_whew(void);
-float pz_fighter_WTF(void);
-float pz_fighter_WTF2(void);
 static float pz_fighter_execute_distracts_and_hit(void);
-float pz_fighter_execute_point_reaction_no_space(void);
 static float pz_fighter_far_propell(void);
 static float pz_fighter_go_get_him(void);
 static float pz_fighter_one_arm_swing(void);
 static float pz_fighter_gaydance(void);
 static float pz_fighter_dont_get_me(void);
-float pz_fighter_light_propell(void);
-float pz_fighter_superman_move(void);
 static float pz_fighter_propell(void);
-float r_pz_call_script_function(void);
 static float r_call_player_script_function(void);
 static float r_call_character_cmo_function(void);
 static float r_call_other_pz_player_char_script_function(void);
-float pz_fighter_one_arm_victory(void);
-float pz_fighter_one_arm_victory2(void);
 static float pz_fighter_double_arm_victory(void);
-float p_plyr_pz_fighter_entry(void);
-float pz_fighter_exit(void);
-float pz_fighter_long_exit(void);
 static float pz_fighter_shove_brush_back(void);
 static float pz_fighter_uppercut_brush_back(void);
-void face_opponent_now(void);
-void head_tracking_off(void);
 void toggle_obj_and_ani_flips(AnimPdata* animation);
-void pz_fighter_reaction_xfer_him(int reaction);
 static float p_force_reaction(void);
 static float p_pz_shake_camera(void);
 
-void set_ani_speed(float speed);
-void stop_me(void);
-MslSoundHandle random_foot(int group);
-void snd_major_hit_voice(void);
-void blend_to_ani_INOUT(
-    AniData* animation, AniData* next, float blend,
-    float in_weight, float out_weight);
-void shake_hit_voice(
-    int shake_ticks, float rumble_scale, int hit_voice, int fighter_voice);
 MslSoundHandle pan_snd_req(int sound_id, float pan);
-void snd_req_delay(int sound, int delay);
-void pz_fighter_get_grinder_post(int player, Vec* post);
-void bgnd_launch_fx_at_position(
-    const char* effect, float x, float y, float z);
-MkProc* start_scorpion_spear(int field_34);
-void snd_stop(MslSoundHandle sound);
-void unfreeze_player(void);
-void run_reaction_cleanup_function(PlyrPdata* pdata);
-void init_ground_move_no_aniproc(void);
-void init_air_move(void);
-void ani_loop_more_frames(float frames);
-void ani_1_frame(void);
-void pz_fighter_set_y_constrain(
-    MkObj* fighter, int enabled, float height);
-void pz_fighter_startup_attack(
-    AniData* animation, float attack_frame, float blend,
-    float speed, float force, unsigned int start_flags,
-    unsigned int attack_flags, int blend_flags, unsigned int reaction,
-    float damping);
-MslSoundHandle random_voice(int group);
-void glitch_to_ani(AniData* animation, int frame);
-void force_forward(
-    float force, int duration, float damping, int animation);
-void ani_to_blend_frame(float frame);
-void ani_to_frame_x(float frame);
-void pz_fighter_attack(
-    AniData* animation, PuzzleAttackParameters* attack, int reaction);
-PuzzleFighterMove* pz_get_fighter_move(void);
-void slow_ani_x(float speed, float frame);
-void ani_to_end(void);
-int pz_fighter_close_enough_to_super_move(unsigned int player);
-MkProc* get_player_proc(MkObj* fighter);
-void pz_fighters_calc_distance_to_desired_idle_pos_abs(
-    float* player1_distance, float* player2_distance,
-    float* player1_absolute, float* player2_absolute);
-void pz_fighters_calc_distance_to_desired_idle_pos(
-    float* player1_distance, float* player2_distance);
 static float pz_fighter_present_explode(void);
 static float pz_fighter_present_given(void);
 static float pz_fighter_present_on_attackers_hand(void);
@@ -487,58 +425,7 @@ static inline int select_scripted_move(
     }
     return table->moves[0].script_move;
 }
-int pz_fighter_should_handle_special_move(unsigned int player, unsigned int move);
-float pz_fighter_perform_special_move(void);
-int pz_finish_him_request(void);
 
-void pz_fighter_check_to_toggle_obj_and_ani_flips(unsigned int expected_player);
-float pz_fighters_react_to_bomb_explosion(void);
-float pz_fighter_perform_ohyeah_move(void);
-float pz_fighter_perform_super_move_just_enabled(void);
-float pz_fighter_perform_other_guy_super_move_just_enabled(void);
-float pz_fighter_perform_ohno_move(void);
-float pz_fighter_perform_center_pos_minor_adjustement(void);
-float pz_fighter_perform_center_pos_single_close_move(void);
-float pz_fighter_smart_flippy(void);
-float pz_fighter_perform_center_pos_single_range_move(void);
-float pz_fighter_perform_center_pos_range_attack(void);
-float pz_fighter_perform_dist_attack(void);
-float pz_fighter_perform_off_wall_attack(void);
-float pz_fighter_random_taunt(void);
-float pz_fighter_perform_other_guy_ohno(void);
-float pz_fighter_perform_other_guy_ohyeah(void);
-float pz_fighter_perform_other_guy_holding_onto_super_move(void);
-float pz_fighter_perform_holding_onto_super_move(void);
-float pz_fighter_perform_peak_move(void);
-float pz_fighter_perform_relief_move(void);
-float pz_fighter_dummy_propell(void);
-float pz_fighter_perform_scripted_move(void);
-void pz_fighter_walk_FB_true( int (*continue_test)(void), unsigned int duration, int forward);
-void pz_fighter_shake_camera(int duration, float strength);
-int pz_fighter_walk_until_danger_or_in_wrong_direction(void);
-int pz_fighter_walk_until_fight_distance(void);
-float pz_fighter_showoff_warmup2(void);
-float pz_fighter_showoff_warmup1(void);
-float pz_fighter_active_warmup2(void);
-float pz_fighter_active_warmup1(void);
-float pz_fighter_bow_warmup(void);
-void pz_fighter_kill_global_projectile(void);
-float pz_fighter_completely_prone(void);
-float pz_fighter_won2(void);
-float pz_fighter_wipe_blood_off(void);
-void pz_fighter_wipe_blood_off_hands(void);
-float pz_fighter_disgusted_with_grinding(void);
-float pz_fighter_round_ground_pound(void);
-float pz_fighter_round_failure(void);
-float pz_fighter_laugh_small(void);
-float pz_fighter_round_victory(void);
-void pz_fighter_register_move( int move, int table, int parameter1, int parameter2, int character);
-float pz_fighter_give_present(void);
-float pz_fighter_footstomp(void);
-float pz_fighter_punch_dizzyfall(void);
-float pz_fighter_back_and_forth_showoff(void);
-int pz_fighter_distance_check_wo_super_check(void);
-int pz_fighter_distance_check(void);
 
 #define PZ_RUN_SHARED_FIGHTER_SCRIPT(script_index)                              \
     do {                                                                        \
@@ -550,29 +437,7 @@ int pz_fighter_distance_check(void);
         aproc->vtbl->jump_sleep(pz_fighter_exit, 0.0f);                           \
     } while (0)
 float pz_fighter_execute_R_coming_down(void);
-float pz_fighter_execute_point_no_space_check(void);
-float pz_fighter_execute_point(void);
-float pz_fighter_perform_taunt(void);
-void pz_fighter_release_other_player(int reaction);
-void pz_fighter_step_throw_into_check(void);
-void pz_fighter_create_space_between_fighters(void);
-float pz_fighter_dash_back(void);
-void pz_fighter_create_space_between_fighters_for_special_moves(void);
-float pz_fighter_dizzy(void);
-float pz_fighter_backflip_and_point(void);
-float pz_fighter_just_backflip(void);
-float pz_fighter_shove(void);
-void pz_fighter_force_reaction_in_ticks(int reaction, int ticks);
-float pz_fighter_inline_force_away_with_ani( float velocity, unsigned int coast_ticks, float damping, unsigned int damping_ticks);
-void suspend_in_midair(float ticks);
-void pz_fighter_function(unsigned int function);
-void pz_fighter_kill_present(void);
-void pz_fighter_allow_easy_continuation(void);
-void pz_fighter_reset_continuation(void);
-void pz_fighter_disallow_continuation(void);
-void pz_fighter_allow_continuation(void);
-float pz_fighter_clear_out_external_forces(void);
-void pz_fighter_clear_out_all_external_forces( MkObj* fighter);
+
 
 float r_pz_call_script_function(void) {
     cmdscript_reset_stack();

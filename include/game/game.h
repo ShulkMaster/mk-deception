@@ -13,6 +13,9 @@ extern "C" {
 #endif
 float p_gamelogic(void);
 void display_load_meter(int section_slot);
+
+int update_game_timer(void);
+
 #ifdef __cplusplus
 }
 #endif

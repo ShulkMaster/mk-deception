@@ -5,6 +5,7 @@
 #include "runtime/critical_regions.h"
 #include "ctype.h"
 #include "math.h"
+#include "runtime/cstdio.h"
 
 typedef __va_list va_list;
 typedef unsigned short wchar_t;
@@ -69,8 +70,6 @@ static char* double2hex(long double num, char* buff, print_format format);
 static void round_decimal(decimal* dec, int new_length);
 static char* float2str(long double num, char* buff, print_format format);
 static int __pformatter(void* (*WriteProc)(void*, const char*, size_t), void* WriteProcArg, const char* format_str, va_list arg);
-void* __FileWrite(void* pFile, const char* pBuffer, size_t char_num);
-void* __StringWrite(void* pCtrl, const char* pBuffer, size_t char_num);
 
 static inline int vsnprintf(char* s, size_t n, const char* format, va_list arg)
 {

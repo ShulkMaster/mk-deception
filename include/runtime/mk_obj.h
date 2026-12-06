@@ -444,6 +444,10 @@ extern MkPtr* gore2_light_list;
 extern MkPtr* special_light_list;
 extern MkPtr* weapon_trail_light_list;
 
+void set_bone_world_pos(void* obj, int bone, void* pos);
+
+void destroy_mkobjs_oid(int oid);
+
 #ifdef __cplusplus
 }
 #endif

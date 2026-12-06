@@ -11,6 +11,7 @@ typedef struct MkSobj MkSobj;
 typedef struct MkObj MkObj;
 typedef struct RwCamera RwCamera;
 struct ScriptSlot;
+typedef struct RwRect RwRect;
 
 void CameraDestroy(RwCamera* camera);
 void run_camera_script(
@@ -247,4 +248,15 @@ float p_mk_chess_cam_bezier_controller(void);
 void toggle_danger_zone(int enabled);
 void run_interaction_camera_script(void* owner, void* script);
 void remove_widescreen_bars(void);
+
+void CameraSize(RwCamera* camera, RwRect* rect, float view_window, float aspect_ratio);
+float p_scripted_camera(void);
+void get_play_camera_position(Vec* position);
+int orbit_position_to_end_point(
+    Vec* center, Vec* endpoint, float* initial_speed, float* final_speed,
+    float time, unsigned int direction, int reset);
+int keep_camera_out_of_danger_zones(Vec* position);
+void cam_calc_right_at_up_offsets(
+    const Vec* position, float* forward_offset, float* right_offset,
+    float* up_offset);
 #endif

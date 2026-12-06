@@ -80,6 +80,7 @@ int get_obstacle_type_from_id(unsigned int obstacle_id);
 extern ConstrainInfo constrain_info;
 int local_obstacle_callback(ArenaObstacle* obstacle);
 struct PlyrPdata;
+typedef struct BgndDataTable BgndDataTable;
 int local_collision_allowed(struct PlyrPdata* player);
 void vdestroy_obstacle(ArenaObstacle* obstacle);
 
@@ -92,4 +93,9 @@ ArenaObstacle* get_obstacle(void);
 float dist_behind_me(void);
 void terminate_bgnd_collisions(void);
 void reset_obstacle_internal_id(void);
+
+float xz_ray_circle_intersection_dist(Vec* ray_origin, const Vec* ray_direction, float radius);
+
+void initialize_bgnd_collisions(BgndDataTable* background);
+
 #endif

@@ -8,6 +8,17 @@
 extern "C" {
 #endif
 extern _mslSystem* msi;
+
+void finish_music(void);
+
+void snd_major_hit_voice(void);
+void dk_voice_call(int voice_group, unsigned int cooldown_ticks);
+MslSoundHandle pan_vol_pitch_snd_req(int sound_id, float pan, float volume, float pitch);
+MslSoundHandle random_foot(int group);
+MslSoundHandle pan_vol_pitch_random_hit(int group, float pan, float volume, float pitch);
+
+void select_fighter_voice_in_bank(int player, int alternate_voice);
+
 #ifdef __cplusplus
 }
 #endif

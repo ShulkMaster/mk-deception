@@ -25,15 +25,14 @@
 #include "runtime/cstring.h"
 #include "runtime/cstdio.h"
 #include "game/mcardmsg.h"
+#include "game/bgnd.h"
 
 static void pne_set_players_name_to_default(char* name, int* charPos);
 static float p_player_profile_whats_loaded_screen(void);
 static void pv_recalculate_profiles_and_position(int* outDevice, int* outSlot,
                                                  int* outCount, int* outPosition);
 void move_player_name(const char* src, char* dst);
-void move_player_pin(const unsigned char* src, unsigned char* dst);
 
-extern int menu_player;
 extern char konq_region_data_buffer[];
 
 static char player_name[0xB];
@@ -113,12 +112,6 @@ struct ProfileCodeKey pne_kode_data_table[12] = {
     {12, 1}, {15, 2}, {14, 3}, {13, 4}, {2, 5}, {0, 6},
     {3, 7}, {1, 8}, {4, 9}, {7, 10}, {6, 11}, {5, 12},
 };
-
-extern ProfileUnlockBits64 default_char_bits;
-extern ProfileUnlockBits64 default_alt_char_bits;
-extern ProfileUnlockBits64 default_bgnd_bits;
-extern ProfileUnlockBits64 default_pz_char_bits;
-extern ProfileUnlockBits64 default_pz_bgnd_bits;
 
 #define PROFILE_MENU_SCREEN_SLOT 0x90046
 #define PROFILE_VIEW_SCREEN "common/player_profile/pp_view_profile"
@@ -228,7 +221,6 @@ static inline int find_device_display_status_impl(int device, int compact_no_fil
     }
     return 1;
 }
-void erase_player_profile(int device, int slot);
 
 static inline void delete_selected_profile(void) {
     int device;
@@ -274,12 +266,7 @@ static inline void delete_selected_profile(void) {
         mcard_msg_end();
     }
 }
-float p_delete_profile(void);
-void ppv_get_current_profile_koins(char* dest, int index);
 static inline void format_profile_stat_pair(char* result, unsigned int raw_first, unsigned int raw_second);
-void get_profile_stats(char** outs);
-void ppv_get_current_profile_arcade_finishes(char* dest);
-char* ppv_get_current_profile_name(void);
 
 static inline void advance_device_slot(int* device, int* slot) {
     if (*device < 0 || *device >= STORAGE_MAX_DEVICES || *slot < 0 || *slot >= STORAGE_MAX_SLOTS) {
@@ -331,7 +318,6 @@ static inline int profile_count_all(void) {
     }
     return total;
 }
-
 
 static inline void ppv_find_previous_present(int* device, int* slot) {
     int startDevice;
@@ -439,8 +425,6 @@ static inline StorageProfileSlot* ppv_profile_at(int device, int slot) {
     }
     return result;
 }
-void ppv_view_profile_icon_list(GVTexturePair out);
-void ppv_update_profile_cursor(int delta);
 
 static inline int begin_profile_view(void) {
     number_profiles = 0;
@@ -452,9 +436,6 @@ static inline int begin_profile_view(void) {
     pprofile_player = menu_player;
     return pprofile_player;
 }
-float p_view_profile(void);
-char* get_current_create_a_profile_name(void);
-int pne_is_name_already_used(void);
 
 static inline void initialize_player_name_entry(void)
 {
@@ -482,11 +463,6 @@ static inline void pp_store_player_name_char(unsigned char value, int position)
     }
     *out = value;
 }
-void pp_name_entry_proces_char_entry(const char* key_name);
-void ppc_set_button_answer(int answer);
-void ppc_set_current_icon_selection(int icon);
-int ppc_get_code_state(void);
-void ppc_transition_pause(int paused);
 
 static inline void create_profile_sleep(float ticks) {
     _mkproc_sleep_ticks = ticks;
@@ -568,23 +544,16 @@ static inline int find_free_profile_slot(StorageDevice* storage) {
     }
     return slot;
 }
-float p_create_profile(void);
-void format_value_to_display(char* dest, unsigned int value);
-char* get_heros_name(int which);
 
 static inline unsigned long long profile_unlock_bits_masked(
     ProfileUnlockBits64* bits, unsigned long long mask) {
     return bits->value & mask;
 }
-int is_mark_as_unlocked(PlayerProfile* profile, int category, int character);
-void mark_as_locked(PlayerProfile* profile, int category, int character);
 
 static inline void mark_bitset_unlocked(
     ProfileUnlockBits64* bits, unsigned long long mask) {
     bits->value |= mask;
 }
-void mark_as_unlocked(PlayerProfile* profile, int category, int character);
-void summarize_unlocked_items(void);
 
 static inline int profile_pins_equal(
     PlayerProfile* live, StorageProfileSlot* slot) {
@@ -628,7 +597,6 @@ static inline int profile_fully_matches(
     if (profile_names_equal(live, slot) == 0) return 0;
     return live->idChecksum == slot->idChecksum;
 }
-void check_new_mu_for_in_use_profiles(int device);
 
 /* TODO: [near miss] 99.67%; first profile_fully_matches swaps slot/pin temps r6/r8, coloring only. */
 static inline int profile_device_slot_fully_matches(
@@ -636,10 +604,6 @@ static inline int profile_device_slot_fully_matches(
     StorageProfileSlot* slot = &device->profiles[index];
     return profile_fully_matches(live, slot);
 }
-int validate_save_location(int player);
-int validate_konq_save_location(int player);
-int validate_konq_load_location(int player);
-void quit_from_konquest(void);
 
 static inline int multi_code_matches_slot(
     const unsigned char* code, StorageProfileSlot* slot) {
@@ -733,7 +697,6 @@ static inline void find_next_matching_slot(
     *device = -1;
     *slot = -1;
 }
-int move_to_profile(int count, unsigned char* code, int* devicePtr, int* slotPtr);
 
 #define PPL_LIST_PID_P1 0x9026
 #define PPL_LIST_PID_P2 0x9027
@@ -780,14 +743,9 @@ static inline int ppl_fill_matching_names(
     }
     return count;
 }
-int ppl_get_multi_profile_names_p2(char** out);
-int ppl_get_multi_profile_names_p1(char** out);
 
 static void ppl_get_multi_profile_icons(
     unsigned char* code, GVTexturePair* out, int count);
-void ppl_get_multi_profile_icon_p2(GVTexturePair out, int count);
-void ppl_get_multi_profile_icon_p1(GVTexturePair out, int count);
-int ppl_get_multi_profile_count(int player);
 
 static inline StorageProfileSlot* storage_profile_at(
     const int* devicePtr, const int* slotPtr) {
@@ -816,19 +774,6 @@ static inline void mark_profile_as_in_use_impl(int device, int slot) {
     }
     DEVICE_AT(device)->inUse[slot] = 1;
 }
-StorageProfileSlot* scan_storage_for_code(int* state, int player, int port, unsigned char* code, int* device, int* slot);
-void memory_save_profile(int player, PlayerProfile* dest);
-void memory_load_profile(int player, PlayerProfile* src);
-int move_profile_p2_to_p1(void);
-int move_profile_p1_to_p2(void);
-int count_all_profiles(void);
-void mark_profile_as_in_use(int device, int slot);
-int find_device_display_status(int device);
-float p_reset_ppwls_timeout(void);
-void reset_ppwls_timeout(void);
-void format_or_recreate_a_device(int device);
-void set_ppwls_input_done(void);
-float p_player_profile_boot_screen_entry_point(void);
 
 static inline int profile_name_text_equal(char* first, char* second) {
     int length;
@@ -877,16 +822,8 @@ static inline void profile_normalize_name(char* name) {
         name++;
     }
 }
-int does_name_already_exist(const char* name);
 
 #define COFFIN_BIT_COUNT 0x258
-void set_coffin_bit(unsigned char* bits, unsigned int index, int value);
-int get_coffin_bit(const unsigned char* bits, unsigned int index);
-void set_profile_to_default(PlayerProfile* profile);
-void unload_p2_player_profile(void);
-void unload_p1_player_profile(void);
-void unload_player_profiles(void);
-void init_player_profiles(void);
 
 void init_player_profiles(void) {
     set_profile_to_default_impl(&p1_profile);
@@ -2557,7 +2494,6 @@ static void pv_recalculate_profiles_and_position(int* outDevice, int* outSlot,
         }
     }
 }
-
 
 char* ppv_get_current_profile_name(void) {
     StorageProfileSlot* slot;

@@ -57,6 +57,9 @@ void create_right_mc_icon_list(GVTexturePair out, int count);
 void create_left_mc_icon_list(GVTexturePair out, int count);
 void get_right_mcard_text_matrix(char** out);
 void get_left_mcard_text_matrix(char** out);
+
+void move_player_pin(unsigned char* src, unsigned char* dest);
+
 #ifdef __cplusplus
 }
 #endif

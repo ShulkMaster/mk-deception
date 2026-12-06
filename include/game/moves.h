@@ -3,6 +3,10 @@
 
 struct GlobalMoveset;
 struct PlyrPdata;
+typedef struct AnimScript AniData;
+struct MovesAttackInfo;
+typedef struct MkObj MkObj;
+typedef struct PlyrPdata PlyrPdata;
 
 int is_weapon_style(struct GlobalMoveset* style);
 void advance_active_moveset(struct PlyrPdata* player);
@@ -81,4 +85,22 @@ void idle_his_anim_proc(void);
 extern float glitch_to_stance_j_exit(void);
 extern void big_boss_death(void);
 extern void sidekick_intro_check(void);
+
+void attack_opponent_with(AniData* animation, struct MovesAttackInfo* info, int reaction);
+void configure_iceball(MkObj* iceball);
+void attack_to_frame_x(
+    AniData* animation, float frame, float blend_rate, float step, float weight,
+    unsigned int voice_event, unsigned int whoosh_event, int transition);
+
+void advance_sidekick_with_moveset(PlyrPdata* player);
+
+float x_attack_1(void);
+float x_attack_2(void);
+float x_attack_3(void);
+float x_attack_4(void);
+float x_attack_5(void);
+float x_advance_moveset(void);
+float rotate_toward_j_exit(void);
+void drop_active_weapon_to_original_position(PlyrPdata* player);
+
 #endif
