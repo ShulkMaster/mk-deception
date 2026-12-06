@@ -6,30 +6,22 @@
 #include "rw/rwobject.h"
 #include "rw/rwplcore.h"
 
-typedef struct RwMemory {
-    void* start;
-    unsigned int length;
-} RwMemory;
-
-RwStream* RwStreamOpen(RwStreamType type, RwStreamAccessType accessType,
-                       void* data);
-int RwStreamClose(RwStream* stream, void* data);
-unsigned int RwStreamRead(RwStream* stream, void* buffer,
+RWbastreamUnk02* RwStreamOpen(int type, int accessType, void* data);
+int RwStreamClose(RWbastreamUnk02* stream, void* data);
+unsigned int RwStreamRead(RWbastreamUnk02* stream, void* buffer,
                           unsigned int length);
-RwStream* RwStreamWrite(RwStream* stream, const void* buffer,
-                        unsigned int length);
-void RwMemNative32(void* memory, unsigned int size);
-void RwMemLittleEndian32(void* memory, unsigned int size);
-void RwMemLittleEndian16(void* memory, unsigned int size);
-RwStream* RwStreamWriteReal(RwStream* stream, const float* values,
-                            unsigned int numBytes);
-RwStream* RwStreamWriteInt32(RwStream* stream, const void* values,
-                             unsigned int numBytes);
-RwStream* RwStreamReadReal(RwStream* stream, float* values,
-                           unsigned int numBytes);
-RwStream* RwStreamReadInt32(RwStream* stream, void* values,
-                            unsigned int numBytes);
-void* _rwStreamModuleOpen(void* instance, int offset, int size);
-void* _rwStreamModuleClose(void* instance, int offset, int size);
+RWbastreamUnk02* RwStreamWrite(RWbastreamUnk02* stream, const void* buffer,
+                               unsigned int length);
+void* RwMemNative32(void* memory, unsigned int size);
+void* RwMemLittleEndian32(void* memory, unsigned int size);
+void* RwMemLittleEndian16(void* memory, unsigned int size);
+void* RwStreamWriteReal(void* stream, const float* values,
+                        unsigned int numBytes);
+RWbastreamUnk02* RwStreamWriteInt32(RWbastreamUnk02* stream,
+                                    const void* values,
+                                    unsigned int numBytes);
+void* RwStreamReadReal(void* stream, float* values, unsigned int numBytes);
+RWbastreamUnk02* RwStreamReadInt32(RWbastreamUnk02* stream, void* values,
+                                   unsigned int numBytes);
 
 #endif

@@ -165,7 +165,7 @@ int _rpMaterialListFindMaterialIndex(const RpMaterialList* materialList,
 int RpMaterialDestroy(RpMaterial* material);
 RpMaterial* RpMaterialCreate(void);
 RpMaterial* RpMaterialSetTexture(RpMaterial* material, RwTexture* texture);
-RpMaterial* RpMaterialStreamRead(RwStream* stream);
+RpMaterial* RpMaterialStreamRead(RWbastreamUnk02* stream);
 void* _rpMaterialOpen(void* instance, int offset, int size);
 void* _rpMaterialClose(void* instance, int offset, int size);
 RpMeshHeader* _rpMeshHeaderCreate(unsigned int size);
@@ -189,9 +189,10 @@ RpBuildMesh* _rpBuildMeshAddTriangle(
     unsigned short rasterIndex, unsigned short pipelineIndex);
 RpMeshHeader* _rpMeshHeaderForAllMeshes(RpMeshHeader* meshHeader,
                                         RpMeshCallBack callback, void* data);
-RwStream* _rpMeshWrite(const RpMeshHeader* meshHeader, const void* object,
-                       RwStream* stream, const RpMaterialList* materialList);
-RpMeshHeader* _rpMeshRead(RwStream* stream, const void* object,
+RWbastreamUnk02* _rpMeshWrite(const RpMeshHeader* meshHeader,
+                              const void* object, RWbastreamUnk02* stream,
+                              const RpMaterialList* materialList);
+RpMeshHeader* _rpMeshRead(RWbastreamUnk02* stream, const void* object,
                           const RpMaterialList* materialList);
 int _rpMeshSize(const RpMeshHeader* meshHeader, const void* object);
 
@@ -281,7 +282,7 @@ int RpGeometryRegisterPluginStream(
     unsigned int pluginID, RwPluginDataChunkReadCallBack readCB,
     RwPluginDataChunkWriteCallBack writeCB,
     RwPluginDataChunkGetSizeCallBack getSizeCB);
-RpGeometry* RpGeometryStreamRead(RwStream* stream);
+RpGeometry* RpGeometryStreamRead(RWbastreamUnk02* stream);
 
 
 typedef struct RpMorphTarget {

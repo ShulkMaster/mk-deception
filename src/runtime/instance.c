@@ -21,22 +21,22 @@ struct RpAtomicChunkInfo {
     int unused;
 };
 
-static RpAtomic* inplaceClumpAtomicStreamRead(RwStream* stream,
+static RpAtomic* inplaceClumpAtomicStreamRead(RWbastreamUnk02* stream,
                                               RwFrameList* frame_list,
                                               RpGeometryList* geometry_list);
 static RpGeometryList* inplaceGeometryListStreamRead(
-    RwStream* stream, RpGeometryList* geometry_list);
-static RpGeometry* inplaceGeometryStreamRead(RwStream* stream);
+    RWbastreamUnk02* stream, RpGeometryList* geometry_list);
+static RpGeometry* inplaceGeometryStreamRead(RWbastreamUnk02* stream);
 static int inplaceGeometryAddMorphTargets(RpGeometry* geometry, int count);
 
-RpClump* inplaceClumpStreamRead(RwStream* input_stream) {
+RpClump* inplaceClumpStreamRead(RWbastreamUnk02* input_stream) {
     struct RpClumpChunkInfo chunk_info;
     unsigned int length;
     unsigned int version;
     unsigned int chunk_version;
     RpClump* clump;
     int index;
-    RwStream* stream = input_stream;
+    RWbastreamUnk02* stream = input_stream;
 
     if (!RwStreamFindChunk(stream, 1, &length, &version)) {
         RWbaerrUnk01 error;
@@ -146,7 +146,7 @@ RpClump* inplaceClumpStreamRead(RwStream* input_stream) {
     }
 }
 
-static RpAtomic* inplaceClumpAtomicStreamRead(RwStream* stream,
+static RpAtomic* inplaceClumpAtomicStreamRead(RWbastreamUnk02* stream,
                                               RwFrameList* frame_list,
                                               RpGeometryList* geometry_list) {
     struct RpAtomicChunkInfo chunk_info;
@@ -248,7 +248,7 @@ static RpAtomic* inplaceClumpAtomicStreamRead(RwStream* stream,
 }
 
 static RpGeometryList* inplaceGeometryListStreamRead(
-    RwStream* stream, RpGeometryList* geometry_list) {
+    RWbastreamUnk02* stream, RpGeometryList* geometry_list) {
     int count;
     unsigned int length;
     unsigned int version;
@@ -308,7 +308,7 @@ static RpGeometryList* inplaceGeometryListStreamRead(
     return geometry_list;
 }
 
-static RpGeometry* inplaceGeometryStreamRead(RwStream* stream) {
+static RpGeometry* inplaceGeometryStreamRead(RWbastreamUnk02* stream) {
     RpGeometryChunkInfo chunk_info;
     unsigned int version;
     RpGeometry* geometry;
@@ -351,8 +351,8 @@ static RpGeometry* inplaceGeometryStreamRead(RwStream* stream) {
 
         if (vertex_count != 0) {
             if (chunk_info.format & 8) {
-                inplace_pointer = stream->data.memory.start +
-                                  stream->data.memory.position;
+                inplace_pointer = stream->unk0C.span.unk08 +
+                                  stream->unk0C.span.unk00;
                 geometry->preLitLum = inplace_pointer;
                 RwStreamSkip(stream, vertex_count * sizeof(RwRGBA));
             }
@@ -362,8 +362,8 @@ static RpGeometry* inplaceGeometryStreamRead(RwStream* stream) {
 
                 tex_coord_index = 0;
                 while (tex_coord_index < geometry->numTexCoordSets) {
-                    inplace_pointer = stream->data.memory.start +
-                                      stream->data.memory.position;
+                    inplace_pointer = stream->unk0C.span.unk08 +
+                                      stream->unk0C.span.unk00;
                     geometry->texCoords[tex_coord_index] = inplace_pointer;
                     RwStreamSkip(stream, tex_coord_size);
                     tex_coord_index++;
@@ -372,8 +372,8 @@ static RpGeometry* inplaceGeometryStreamRead(RwStream* stream) {
             if (geometry->numTriangles != 0) {
                 int triangle_count = geometry->numTriangles;
 
-                inplace_pointer = stream->data.memory.start +
-                                  stream->data.memory.position;
+                inplace_pointer = stream->unk0C.span.unk08 +
+                                  stream->unk0C.span.unk00;
                 geometry->triangles = inplace_pointer;
                 RwStreamSkip(stream, triangle_count * sizeof(RpTriangle));
             }
@@ -391,14 +391,14 @@ static RpGeometry* inplaceGeometryStreamRead(RwStream* stream) {
         RwMemNative32(&morph_info, sizeof(morph_info));
         morph_target->sphere = morph_info.sphere;
         if (morph_info.hasVertices != 0) {
-            inplace_pointer = stream->data.memory.start +
-                              stream->data.memory.position;
+            inplace_pointer = stream->unk0C.span.unk08 +
+                              stream->unk0C.span.unk00;
             morph_target->verts = inplace_pointer;
             RwStreamSkip(stream, geometry->numVertices * sizeof(RwV3d));
         }
         if (morph_info.hasNormals != 0) {
-            inplace_pointer = stream->data.memory.start +
-                              stream->data.memory.position;
+            inplace_pointer = stream->unk0C.span.unk08 +
+                              stream->unk0C.span.unk00;
             morph_target->normals = inplace_pointer;
             RwStreamSkip(stream, geometry->numVertices * sizeof(RwV3d));
         }
@@ -564,6 +564,6 @@ unsigned int PadSize32(unsigned int value) {
     return ((value + 0x1F) & ~0x1FU) - value;
 }
 
-int inplaceNativeTextureRead(RwStream* stream, RwTexture** texture) {
+int inplaceNativeTextureRead(RWbastreamUnk02* stream, RwTexture** texture) {
     return _inplaceNativeTextureRead(stream, texture);
 }

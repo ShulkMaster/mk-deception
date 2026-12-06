@@ -23,10 +23,10 @@ RwTexture* RwTexDictionaryFindNamedTexture(RwTexDictionary* dictionary,
 RwTexDictionary* RwTexDictionaryForAllTextures(
     RwTexDictionary* dictionary,
     RwTexture* (*callback)(RwTexture*, void*), void* data);
-RwTexture* RwTextureStreamRead(RwStream* stream);
+RwTexture* RwTextureStreamRead(RWbastreamUnk02* stream);
 unsigned int RwTextureStreamGetSize(const RwTexture* texture);
 const RwTexture* RwTextureStreamWrite(const RwTexture* texture,
-                                      RwStream* stream);
+                                      RWbastreamUnk02* stream);
 RwTexture* RwTextureRead(const char* name, const char* maskName);
 int RwTextureSetMipmapping(int enable);
 int RwTextureGetMipmapping(void);

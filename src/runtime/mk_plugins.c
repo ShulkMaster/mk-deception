@@ -25,9 +25,9 @@ static void* ColorSetGeometryConstructor(void* object, int offset, int size);
 static void* ColorSetOpen(void* object, int offset, int size);
 static void* ColorSetClose(void* object, int offset, int size);
 
-static RwStream* MkmaterialDataWriteStream(RwStream* stream, int length, const void* object,
+static RWbastreamUnk02* MkmaterialDataWriteStream(RWbastreamUnk02* stream, int length, const void* object,
                                            int offset, int size);
-static RwStream* MkmaterialDataReadStream(RwStream* stream, int length, void* object, int offset,
+static RWbastreamUnk02* MkmaterialDataReadStream(RWbastreamUnk02* stream, int length, void* object, int offset,
                                           int size);
 static int MkmaterialDataGetStreamSize(const void* object, int offset, int size);
 static void* MkmaterialDataCopier(void* destination, const void* source, int offset, int size);
@@ -36,9 +36,9 @@ static void* MkmaterialDataConstructor(void* object, int offset, int size);
 static void* MkmaterialGlobalDataDestructor(void* object, int offset, int size);
 static void* MkmaterialGlobalDataConstructor(void* object, int offset, int size);
 
-static RwStream* MksobjDataWriteStream(RwStream* stream, int length, const void* object, int offset,
+static RWbastreamUnk02* MksobjDataWriteStream(RWbastreamUnk02* stream, int length, const void* object, int offset,
                                        int size);
-static RwStream* MksobjDataReadStream(RwStream* stream, int length, void* object, int offset,
+static RWbastreamUnk02* MksobjDataReadStream(RWbastreamUnk02* stream, int length, void* object, int offset,
                                       int size);
 static int MksobjDataGetStreamSize(const void* object, int offset, int size);
 static void* MksobjDataCopier(void* destination, const void* source, int offset, int size);
@@ -47,9 +47,9 @@ static void* MksobjDataConstructor(void* object, int offset, int size);
 static void* MksobjGlobalDataDestructor(void* object, int offset, int size);
 static void* MksobjGlobalDataConstructor(void* object, int offset, int size);
 
-static RwStream* MkobjDataWriteStream(RwStream* stream, int length, const void* object, int offset,
+static RWbastreamUnk02* MkobjDataWriteStream(RWbastreamUnk02* stream, int length, const void* object, int offset,
                                       int size);
-static RwStream* MkobjDataReadStream(RwStream* stream, int length, void* object, int offset,
+static RWbastreamUnk02* MkobjDataReadStream(RWbastreamUnk02* stream, int length, void* object, int offset,
                                      int size);
 static int MkobjDataGetStreamSize(const void* object, int offset, int size);
 static void* MkobjDataCopier(void* destination, const void* source, int offset, int size);
@@ -156,7 +156,7 @@ int RpMaterialMkmaterialPluginAttach(void) {
            0;
 }
 
-static RwStream* MkmaterialDataWriteStream(RwStream* stream, int length, const void* object,
+static RWbastreamUnk02* MkmaterialDataWriteStream(RWbastreamUnk02* stream, int length, const void* object,
                                            int offset, int size) {
     const MkmaterialExtra* extra;
     const MkmaterialUvScroll* vec4;
@@ -200,7 +200,7 @@ static RwStream* MkmaterialDataWriteStream(RwStream* stream, int length, const v
     return stream;
 }
 
-static RwStream* MkmaterialDataReadStream(RwStream* stream, int length, void* object, int offset,
+static RWbastreamUnk02* MkmaterialDataReadStream(RWbastreamUnk02* stream, int length, void* object, int offset,
                                           int size) {
     MkmaterialUvScroll vec4_values;
     int consumed;
@@ -392,7 +392,7 @@ int RpAtomicMksobjPluginAttach(void) {
            0;
 }
 
-static RwStream* MksobjDataWriteStream(RwStream* stream, int length, const void* object, int offset,
+static RWbastreamUnk02* MksobjDataWriteStream(RWbastreamUnk02* stream, int length, const void* object, int offset,
                                        int size) {
     int version = 3;
     int field_0C;
@@ -407,7 +407,7 @@ static RwStream* MksobjDataWriteStream(RwStream* stream, int length, const void*
     return stream;
 }
 
-static RwStream* MksobjDataReadStream(RwStream* stream, int length, void* object, int offset,
+static RWbastreamUnk02* MksobjDataReadStream(RWbastreamUnk02* stream, int length, void* object, int offset,
                                       int size) {
     int version;
     int stream_version;
@@ -488,12 +488,12 @@ int RpClumpMkobjPluginAttach(void) {
            0;
 }
 
-static RwStream* MkobjDataWriteStream(RwStream* stream, int length, const void* object, int offset,
+static RWbastreamUnk02* MkobjDataWriteStream(RWbastreamUnk02* stream, int length, const void* object, int offset,
                                       int size) {
     return stream;
 }
 
-static RwStream* MkobjDataReadStream(RwStream* stream, int length, void* object, int offset,
+static RWbastreamUnk02* MkobjDataReadStream(RWbastreamUnk02* stream, int length, void* object, int offset,
                                      int size) {
     if (length > 0) {
         RwStreamSkip(stream, length);

@@ -3,7 +3,6 @@
 
 #include "dolphin/types.h"
 
-
 typedef struct RwObject {
     unsigned char type;
     unsigned char subType;

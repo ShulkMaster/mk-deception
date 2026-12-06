@@ -8,32 +8,30 @@
 #include "platform/io.h"
 #include "platform/display_metrics.h"
 
-static void* _rwDolphinHeapRealloc(void* memory, unsigned long size,
+static void* _rwDolphinHeapRealloc(void* memory, unsigned int size,
                                     unsigned int hint);
-static void* _rwDolphinHeapCalloc(unsigned long count, unsigned long size,
-                                  unsigned int hint);
-static void* _rwDolphinHeapAlloc(unsigned long size, unsigned int hint);
+static void* _rwDolphinHeapCalloc(unsigned int count, unsigned int size);
+static void* _rwDolphinHeapAlloc(unsigned int size, unsigned int hint);
 static void _rwDolphinHeapFree(void* memory);
 
-RwMemoryFunctions* setup_memory_functions(void) {
-    mem_funcs.alloc = _rwDolphinHeapAlloc;
-    mem_funcs.calloc = _rwDolphinHeapCalloc;
-    mem_funcs.realloc = _rwDolphinHeapRealloc;
-    mem_funcs.free = _rwDolphinHeapFree;
+RWbamemoryUnk02* setup_memory_functions(void) {
+    mem_funcs.unk00 = _rwDolphinHeapAlloc;
+    mem_funcs.unk0C = _rwDolphinHeapCalloc;
+    mem_funcs.unk08 = _rwDolphinHeapRealloc;
+    mem_funcs.unk04 = _rwDolphinHeapFree;
     return &mem_funcs;
 }
 
-static void* _rwDolphinHeapRealloc(void* memory, unsigned long size,
+static void* _rwDolphinHeapRealloc(void* memory, unsigned int size,
                                     unsigned int hint) {
     return _mwMemRealloc(memory, permanent_heap, size, 3, 0, 0, 0);
 }
 
-static void* _rwDolphinHeapCalloc(unsigned long count, unsigned long size,
-                                  unsigned int hint) {
+static void* _rwDolphinHeapCalloc(unsigned int count, unsigned int size) {
     return _mwMemCalloc(permanent_heap, count, size, 3, 0, 0, 0);
 }
 
-static void* _rwDolphinHeapAlloc(unsigned long size, unsigned int hint) {
+static void* _rwDolphinHeapAlloc(unsigned int size, unsigned int hint) {
     return _mwMemMalloc(permanent_heap, size, 3, 0, 0, 0);
 }
 

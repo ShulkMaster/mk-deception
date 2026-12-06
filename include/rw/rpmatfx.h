@@ -18,12 +18,12 @@ typedef struct RpGameCubeMTEntry60 RpGameCubeMTEntry60;
 typedef struct RpGameCubeMTEntry20 RpGameCubeMTEntry20;
 typedef struct RpGameCubeMTEntry40 RpGameCubeMTEntry40;
 
-typedef RpMTEffect* (*RpMTEffectStreamReadCallBack)(RwStream* stream,
+typedef RpMTEffect* (*RpMTEffectStreamReadCallBack)(RWbastreamUnk02* stream,
                                                     int type,
                                                     unsigned int version,
                                                     int length);
 typedef const RpMTEffect* (*RpMTEffectStreamWriteCallBack)(
-    const RpMTEffect* effect, RwStream* stream);
+    const RpMTEffect* effect, RWbastreamUnk02* stream);
 typedef int (*RpMTEffectStreamGetSizeCallBack)(const RpMTEffect* effect);
 typedef void (*RpMTEffectDestroyCallBack)(RpMTEffect* effect);
 
@@ -103,7 +103,7 @@ RpMTEffect* RpMTEffectDictFindNamedEffect(RpMTEffectDict* dictionary,
                                           const char* name);
 RpMTEffect* RpMTEffectCreateDummy(void);
 void RpMTEffectDestroy(RpMTEffect* effect);
-RpMTEffect* RpMTEffectStreamRead(RwStream* stream);
+RpMTEffect* RpMTEffectStreamRead(RWbastreamUnk02* stream);
 RpMTEffect* RpMTEffectFind(const char* name);
 RpMTEffect* RpMTEffectSetName(RpMTEffect* effect, const char* name);
 void RpMTEffectAddRef(RpMTEffect* effect);

@@ -23,7 +23,7 @@ struct GcFilter {
 
 
 
-RwMemoryFunctions mem_funcs;
+RWbamemoryUnk02 mem_funcs;
 static OSAlarm reset_watch_alarm;
 static OSThread reset_thread;
 static OSMutex gp_mutex;

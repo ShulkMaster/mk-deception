@@ -20,10 +20,10 @@ static unsigned char* AlignPointer4(const void* pointer) {
     return (unsigned char*)(((uptr)pointer + 3) & ~(uptr)3);
 }
 
-static void* _rpNativeRead(RwStream* stream, void* owner, RwResEntry** entry,
+static void* _rpNativeRead(RWbastreamUnk02* stream, void* owner, RwResEntry** entry,
                            unsigned int mesh_count);
 
-RwStream* inplaceSkinGeometryNativeRead(RwStream* stream, RpGeometry* geometry) {
+RWbastreamUnk02* inplaceSkinGeometryNativeRead(RWbastreamUnk02* stream, RpGeometry* geometry) {
     unsigned int version;
     unsigned int chunk_length;
     unsigned int packed_counts;
@@ -126,7 +126,7 @@ RwStream* inplaceSkinGeometryNativeRead(RwStream* stream, RpGeometry* geometry) 
     return stream;
 }
 
-RpGeometry* inplaceGeometryNativeRead(RwStream* stream, RpGeometry* geometry) {
+RpGeometry* inplaceGeometryNativeRead(RWbastreamUnk02* stream, RpGeometry* geometry) {
     return _rpNativeRead(stream, geometry, &geometry->repEntry,
                          geometry->meshHeader->numMeshes);
 }
@@ -147,7 +147,7 @@ static void _inplaceNativeOffset2Pointer(GameCubeNativeMeshHeader* native,
     }
 }
 
-static void* _rpNativeRead(RwStream* stream, void* owner, RwResEntry** entry,
+static void* _rpNativeRead(RWbastreamUnk02* stream, void* owner, RwResEntry** entry,
                            unsigned int mesh_count) {
     unsigned int version;
     unsigned int chunk_length;
@@ -198,9 +198,9 @@ static void* _rpNativeRead(RwStream* stream, void* owner, RwResEntry** entry,
         return 0;
     }
 
-    padding = PadSize32(stream->data.memory.position);
+    padding = PadSize32(stream->unk0C.span.unk00);
     RwStreamSkip(stream, padding);
-    stream_data = stream->data.memory.start + stream->data.memory.position;
+    stream_data = stream->unk0C.span.unk08 + stream->unk0C.span.unk00;
     RwStreamSkip(stream, display_list_size - padding);
 
     extra_meshes = (GameCubeNativeMesh*)(native_header + 1) +
@@ -220,7 +220,7 @@ static void* _rpNativeRead(RwStream* stream, void* owner, RwResEntry** entry,
     return owner;
 }
 
-int _inplaceNativeTextureRead(RwStream* stream, RwTexture** texture) {
+int _inplaceNativeTextureRead(RWbastreamUnk02* stream, RwTexture** texture) {
     RwTexture* result;
     unsigned int chunk_length;
     unsigned int version;
@@ -267,16 +267,16 @@ int _inplaceNativeTextureRead(RwStream* stream, RwTexture** texture) {
         sizeof(image_size)) {
         return 0;
     }
-    padding = PadSize32(stream->data.memory.position);
+    padding = PadSize32(stream->unk0C.span.unk00);
     RwStreamSkip(stream, padding);
     image_size -= padding;
-    stream_data = stream->data.memory.start + stream->data.memory.position;
+    stream_data = stream->unk0C.span.unk08 + stream->unk0C.span.unk00;
     RwStreamSkip(stream, image_size);
     extension->imageData = stream_data;
     DCFlushRange(extension->imageData, image_size);
 
     if ((raster->format << 8) & 0x6000) {
-        stream_data = stream->data.memory.start + stream->data.memory.position;
+        stream_data = stream->unk0C.span.unk08 + stream->unk0C.span.unk00;
         RwStreamSkip(stream, (1 << raster->depth) * 2);
         extension->paletteData = stream_data;
         DCFlushRange(extension->paletteData, (1 << raster->depth) * 2);

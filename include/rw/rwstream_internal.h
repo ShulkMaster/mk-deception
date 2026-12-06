@@ -18,13 +18,13 @@ typedef struct RpGeometryList {
     int numGeometries;
 } RpGeometryList;
 
-RwFrameList* _rwFrameListStreamRead(RwStream* stream, RwFrameList* frameList);
+RwFrameList* _rwFrameListStreamRead(RWbastreamUnk02* stream, RwFrameList* frameList);
 RwFrameList* _rwFrameListDeinitialize(RwFrameList* frameList);
 RpGeometryList* GeometryListDeinitialize(RpGeometryList* geometryList);
-RpMaterialList* _rpMaterialListStreamRead(RwStream* stream,
+RpMaterialList* _rpMaterialListStreamRead(RWbastreamUnk02* stream,
                                           RpMaterialList* materialList);
 RpMaterialList* _rpMaterialListInitialize(RpMaterialList* materialList);
 int _rwStringStreamGetSize(const char* string);
-const char* _rwStringStreamWrite(const char* string, RwStream* stream);
-char* _rwStringStreamFindAndRead(char* string, RwStream* stream);
+const char* _rwStringStreamWrite(const char* string, RWbastreamUnk02* stream);
+char* _rwStringStreamFindAndRead(char* string, RWbastreamUnk02* stream);
 #endif
