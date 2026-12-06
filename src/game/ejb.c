@@ -83,48 +83,22 @@ extern AnimPdata* anim_pdata;
 
 int check_switch(SwitchData* data, int switch_id);
 int is_plyr_blocking(PlyrPdata* pdata);
-int is_my_chest_to_screen(void);
-MslSoundHandle random_voice(int group);
 void set_plyr_attack_region(
     int use_body, float radius, float extension);
 static float p_wall_monitor(void);
 static int check_button_and_pad(
     unsigned int button, unsigned int direction, int pad);
 
-int is_weapon_style(PlyrFighterDefinition* style);
 int reaction_xfer_him(int reaction, float rate, int strength);
-void plyr_weapon_trail_hide(PlyrMirrorSlots* slots);
-void plyr_weapon_trail_show(PlyrMirrorSlots* slots);
-void dead_liukang_snd_chain_check(
-    PlyrPdata* player, int base_delay, int delay_range,
-    unsigned int likelihood);
-MslSoundHandle random_foot(int group);
 void anim_set_hiframe(AnimPdata* anim, float frame);
-void init_3d_move(void);
-void init_air_move(void);
-void init_air_move_no_aniproc(void);
-void init_move(void);
-void ani_to_blend_frame(float blend_frames);
-void check_for_combo_message(void);
-float p_blend_to_stance_in_10(void);
-void wait_to_land(void);
-void wall_eligible_off(void);
-void glitch_to_stance(float blend_rate);
 void glitch_to_fstance(float blend_rate);
-int blend_to_fstance(float blend_rate);
-void setup_for_flip_ani(void);
 static inline void start_plyr_force(
     int duration, int animation, float damping);
 static inline float transfer_roll(MkProcEntryFn entry);
-float back_to_crouch(void);
 static inline void exit_reaction_common(void);
-void myvel_my_angle_y(float angle_offset, float velocity, float vertical);
 static float p_force_away(void);
 static void pw_plyr_force(void);
 static void ps_plyr_force(void);
-float two_player_animation_blend(
-    AniData* animation, float attacker_blend, float victim_blend,
-    int attacker_mode, int victim_mode);
 void plyr_match_weapon_flip_to_obj_flip(PlyrPdata* player);
 float r_jump_slambounce_final_hit(void);
 float r_jump_chin3_final_hit(void);
@@ -133,10 +107,6 @@ float j_counter_caught(void);
 float p_plyr_pz_fighter_entry(void);
 void trial_register_combo(
     int player, int hit_count, PlyrPdata* pdata, float damage);
-void force_away(float force, int duration, float damping, int animation);
-float ani_to_frame_x_col(
-    float frame, int attack_region, float x, float y, int reaction, float z,
-    int collision_ticks);
 int is_he_blocking_throw(void);
 
 extern struct EjbSharedAnimationsView shared_ani;
@@ -145,8 +115,6 @@ static void tremor_collision_check(void);
 static void scorpion_summon_read(void);
 static void scorpion_summon_collide(void);
 static void break_point(void);
-void auto_ani_on(void);
-void disable_both_repel_flags(void);
 static void taunt_raise_my_life_bar(void);
 static void gut_tumble_air_check(void);
 void impale_him(void);
@@ -209,7 +177,6 @@ static void (*ejb_function_pointers[0x35])(void) = {
     zero_my_hit_count,
     temp_vomit,
 };
-float j_stay_down_dead(void);
 static float ani_with_new_angle_y(
     AniData* animation, int transition, float frame,
     float step, float blend);

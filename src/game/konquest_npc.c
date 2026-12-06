@@ -45,6 +45,7 @@
 #include "rw/rwengine.h"
 #include "game/blood.h"
 #include "game/bgnd.h"
+#include "msl/mslSound.h"
 
 #ifdef VERSION_GQNE5D
 #define KONQUEST_NPC_PROC_PRIORITY 0x1F
@@ -222,7 +223,6 @@ struct KonquestPathVtable vtbl_path_data_struct = {
     vdestroy_path_data_struct,
 };
 
-int mslSoundIsValid(unsigned int sound_handle);
 static float p_wait_for_dialog(void);
 void fx_resume_emit(unsigned int effect);
 

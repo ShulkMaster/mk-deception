@@ -73,7 +73,7 @@ struct SpecDisplayHeader {
 };
 
 struct SpecDisplayResource {
-    RwResEntry resource_entry;
+    RWbaresourUnk03 resource_entry;
     struct SpecDisplayHeader header;
 };
 

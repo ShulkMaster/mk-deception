@@ -46,13 +46,6 @@ struct CollisionNodeDef {
     float joint_radius;
 };
 
-struct WeaponCollisionDef {
-    float radius;
-    Vec offset;
-};
-
-
-
 static const struct CollisionNodeDef col_def_list[28] = {
     {0x1001, 1, .35f, .225f, .225f},
     {0x1002, 2, .35f, .225f, .225f},
@@ -183,8 +176,6 @@ static void add_plyr_body_attack_nodes(
     int region_id, float radius, float extension);
 static void generate_weapon_collision_nodes(
     PlayerCollisionData* collision, MkObj* weapon, float radius);
-void get_weapon_collision_def(
-    MkObj* weapon, struct WeaponCollisionDef* definition);
 static float ray_intersection_with_shape(
     const CollisionShape* shape, const Vec* origin, Vec* direction);
 static float ray_intersection_with_quad(

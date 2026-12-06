@@ -2,12 +2,13 @@
 #define RW_BATEXTUR_H
 
 #include "rw/rwcore_types.h"
+#include "gameware/baimage.h"
 
 typedef RwTexture* (*RwTextureFindCallBack)(const char* name);
 typedef RwTexture* (*RwTextureReadCallBack)(const char* name,
                                             const char* maskName);
 typedef RwRaster* (*RwTextureMipmapGenerationCallBack)(RwRaster* raster,
-                                                       RwImage* image);
+                                                       RWbaimageUnk00* image);
 typedef int (*RwTextureMipmapNameCallBack)(char* name, char* maskName,
                                               unsigned char level, int format);
 
@@ -39,11 +40,11 @@ int RwTextureSetMipmapGenerationCallBack(
 int RwTextureSetMipmapNameCallBack(RwTextureMipmapNameCallBack callback);
 int RwTextureGenerateMipmapName(char* name, char* maskName, unsigned char level,
                                    int format);
-int RwTextureRasterGenerateMipmaps(RwRaster* raster, RwImage* image);
+int RwTextureRasterGenerateMipmaps(RwRaster* raster, RWbaimageUnk00* image);
 int RwTextureRegisterPlugin(
     int size, unsigned int pluginID,
     RWCBPluginDefaultConstructor constructCB,
-    RWCBPluginDefaultDestructor destructCB, RwPluginObjectCopy copyCB);
+    RWCBPluginDefaultDestructor destructCB, RWCBPluginDefaultCopy copyCB);
 void* _rwTextureOpen(void* instance, int offset, int size);
 void* _rwTextureClose(void* instance, int offset, int size);
 

@@ -135,11 +135,6 @@ static float jump_away_opponent_with_jexit(void);
 static int drone_ai_victim_avoid(void);
 static int always_true(void);
 
-struct DroneOverrideInfo {
-    float likelihood_scale;
-    unsigned int flags;
-};
-
 struct AiSharedAnimations {
     char pad000[0x210];
     AniData* back_getup_3;

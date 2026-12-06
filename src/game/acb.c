@@ -59,7 +59,6 @@ struct MovelistVtable vtbl_movelist = {
 
 static char space[] = " ";
 
-extern int pause_player;
 extern unsigned char p1_profile_switch_map[];
 
 

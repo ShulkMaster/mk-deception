@@ -415,7 +415,6 @@ static inline void fatality_spawn_limb_blood(
     }
 }
 
-float sqrtf(float value);
 static float p_subzero_ice_chunk(void);
 static float p_subzero_iceblock_alpha(void);
 static float p_sz2_iceblock_scalar(void);

@@ -211,7 +211,6 @@ static CollisionShape fortress_exclusion_zone;
 
 static float p_player_body_explode(void);
 static float p_xpd_obj_monitor(void);
-void bgnd_hide_mirror_guys(void);
 extern MkPtr* gusher_list;
 static float p_monitor_objs_sobjs(void);
 static void p_statue_xpd_callback(MkSobj* object);

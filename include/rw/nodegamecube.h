@@ -3,7 +3,7 @@
 
 #include "rw/rpworld_types.h"
 #include "rw/rxpipeline.h"
-#include "rw/rwresources.h"
+#include "gameware/baresour.h"
 
 typedef struct RwGameCubeLightingData {
     unsigned char reserved_0x00[0x0C];
@@ -13,7 +13,7 @@ typedef struct RwGameCubeLightingData {
     int lightIndex;
 } RwGameCubeLightingData;
 typedef struct RxGameCubeAtomicAllInOneInstanceData {
-    RwResEntry* resourceEntry;
+    RWbaresourUnk03* resourceEntry;
     RpMeshHeader* meshHeader;
     int geometryFlags;
     RwRGBAReal ambient;
@@ -24,7 +24,7 @@ typedef struct RxGameCubeAtomicAllInOneInstanceData {
 } RxGameCubeAtomicAllInOneInstanceData;
 
 typedef struct RxGameCubeWorldSectorAllInOneInstanceData {
-    RwResEntry* resourceEntry;
+    RWbaresourUnk03* resourceEntry;
     RpMeshHeader* meshHeader;
     unsigned int worldFlags;
     RwRGBAReal ambient;
@@ -40,14 +40,14 @@ void _rwGCLightsGlobalEnable(int flags,
 void _rwGCLightsLocalEnable(RpLight* light,
                             RwGameCubeLightingData* lighting);
 
-typedef void* (*RxGCAtomicInstanceCallBack)(void*, RwResEntry**);
+typedef void* (*RxGCAtomicInstanceCallBack)(void*, RWbaresourUnk03**);
 typedef RpAtomic* (*RxGCAtomicLightingCallBack)(
     RpAtomic*, RwGameCubeLightingData*);
 typedef void* (*RxGCAtomicRenderCallBack)(
     void*, RxGameCubeAtomicAllInOneInstanceData*);
 
 typedef RpWorldSector* (*RxGCSectorInstanceCallBack)(
-    RpWorldSector*, RwResEntry**);
+    RpWorldSector*, RWbaresourUnk03**);
 typedef RpWorldSector* (*RxGCSectorLightingCallBack)(
     RpWorldSector*, RwGameCubeLightingData*);
 typedef RpWorldSector* (*RxGCSectorRenderCallBack)(
@@ -59,8 +59,8 @@ RxPipeline* _rpDlAtomicPipelineCreate(
     RxGCAtomicInstanceCallBack reinstanceCallback,
     RxGCAtomicLightingCallBack lightingCallback,
     RxGCAtomicRenderCallBack renderCallback);
-void* _rxGCAtomicDefaultInstanceCallback(void*, RwResEntry**);
-void* _rxGCAtomicDefaultReinstanceCallback(void*, RwResEntry**);
+void* _rxGCAtomicDefaultInstanceCallback(void*, RWbaresourUnk03**);
+void* _rxGCAtomicDefaultReinstanceCallback(void*, RWbaresourUnk03**);
 RpAtomic* _rxGCAtomicDefaultLightingCallback(
     RpAtomic*, RwGameCubeLightingData*);
 void* _rxGCDefaultRenderCallback(
@@ -75,7 +75,7 @@ RxPipeline* _rpDlSectorPipelineCreate(
 RpWorldSector* _rxGCSectorDefaultLightingCallback(
     RpWorldSector* sector, RwGameCubeLightingData* lighting);
 RpWorldSector* _rxGCSectorDefaultInstanceCallback(
-    RpWorldSector* sector, RwResEntry** resourceEntry);
+    RpWorldSector* sector, RWbaresourUnk03** resourceEntry);
 RxNodeDefinition* RxNodeDefinitionGetGameCubeWorldSectorAllInOne(void);
 
 #endif

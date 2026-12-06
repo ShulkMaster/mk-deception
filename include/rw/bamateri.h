@@ -9,10 +9,10 @@ int RpMaterialRegisterPlugin(
     int size, unsigned int pluginID,
     RWCBPluginDefaultConstructor constructCB,
     RWCBPluginDefaultDestructor destructCB,
-    RwPluginObjectCopy copyCB);
+    RWCBPluginDefaultCopy copyCB);
 int RpMaterialRegisterPluginStream(
-    unsigned int pluginID, RwPluginDataChunkReadCallBack readCB,
-    RwPluginDataChunkWriteCallBack writeCB,
-    RwPluginDataChunkGetSizeCallBack getSizeCB);
+    unsigned int pluginID, RWCBStreamRead readCB,
+    RWCBStreamWrite writeCB,
+    RWCBStreamSize getSizeCB);
 
 #endif
