@@ -5,7 +5,7 @@
 static MPVMCFunction mpvumc_oneref_y[2][2][2];
 static MPVMCFunction mpvumc_oneref[2][2][2];
 
-void MPVUMC_BpicSkipped(MPVContext* context, s32 count)
+void MPVUMC_BpicSkipped(MPVContext* context, int count)
 {
     s32 end;
     s32 amount;
@@ -34,8 +34,6 @@ void MPVUMC_BpicSkipped(MPVContext* context, s32 count)
     }
 }
 
-/* Two chroma rows (one double each) or one luma row (two doubles), with and without
- * clearing the destination cache lines first. */
 #define MPVUMC_COPY_CHROMA_CLEAR(dst, src, pitch, first, second) \
     __dcbz(dst, 0);                                               \
     first = (src)[0];                                             \
@@ -148,7 +146,7 @@ static void mpvumc_PpicSkipMb(MPVBlockOffsets* offsets,
     }
 }
 
-void MPVUMC_PpicSkipped(MPVContext* context, s32 count)
+void MPVUMC_PpicSkipped(MPVContext* context, int count)
 {
     s32 end = context->macroblock_index;
     s32 amount = count - 1;
@@ -364,7 +362,7 @@ asm void MPVUMC_SetGqr(void)
     SEQ_MPVUMC_SetGqr();
 }
 
-void MPVUMC_EndOfFrame(void) {}
+void MPVUMC_EndOfFrame(MPVContext* context) {}
 
 void MPVUMC_InitOutRfb(MPVContext* context)
 {

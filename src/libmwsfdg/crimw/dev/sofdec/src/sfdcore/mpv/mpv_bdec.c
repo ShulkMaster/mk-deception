@@ -2,6 +2,7 @@
 #include "sofdec/uty_mem.h"
 #include "runtime/cstring.h"
 #include "sofdec/dct_fsri.h"
+#include "sofdec/mpv_mc.h"
 
 typedef struct MPVBDECVlcDescriptor {
     const s16* table;

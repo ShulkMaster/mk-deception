@@ -1,7 +1,6 @@
 #include <math.h>
 #include "fdlibm.h"
-
-const char* DCT_GetVerStr(void);
+#include "sofdec/dct_fsri.h"
 
 static double dctac_i_const[8][8];
 static double dctac_f_const[8][8];

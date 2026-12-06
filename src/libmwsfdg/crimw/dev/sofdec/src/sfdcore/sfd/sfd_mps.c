@@ -62,7 +62,6 @@ typedef struct SfmpsBufHn {
 #define SFMPS_BUF_HN(handle, n) \
     ((SfmpsBufHn*)((unsigned char*)(handle) + (n) * sizeof(SfdBufferState)))
 
-extern void SFHDS_ReprocessHdr(SfdHandle* handle);
 static int sfmps_ExecServerSub(SfdHandle* handle);
 static int SFMPS_Init(SfdHandle* handle);
 static int SFMPS_Finish(SfdHandle* handle);

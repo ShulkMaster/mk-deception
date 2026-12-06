@@ -2,6 +2,7 @@
 #include "sofdec/sfd_player.h"
 #include "sofdec/sfd_transport.h"
 #include "sofdec/uty_mem.h"
+#include "sofdec/sfh.h"
 
 #include "runtime/asm_sequences.inc"
 
@@ -48,9 +49,7 @@ extern int SFH_IsExistStmId(SFHHandle*, unsigned char, int*);
 extern int SFH_IsSfdHeader(SFHHandle*, int*);
 extern SFHHandle* SFH_Create(const void*, int);
 extern void SFH_Destroy(SFHHandle*);
-extern void SFH_Finish(void);
 extern void SFH_Init(int, void*);
-extern int SFMPS_GetConcatCnt(SfdHandle*);
 
 static unsigned char sfhds_sfhlib_work[0x204];
 

@@ -1,5 +1,6 @@
 #include "dolphin/types.h"
 #include "sofdec/uty_mem.h"
+#include "sofdec/mpv_mc.h"
 
 #define MPVVLC_VLC_AREA_SIZE 0x5B0
 

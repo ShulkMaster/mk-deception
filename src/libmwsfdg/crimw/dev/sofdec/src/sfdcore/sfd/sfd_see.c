@@ -39,7 +39,6 @@ typedef struct SfdSeeTiming {
     int current_total_time_scale;
 } SfdSeeTiming;
 
-/* A retained source handle doubles as the seek-analysis cache. */
 struct SfdSeeWork {
     SfdSeeSourcePrefix prefix;
     unsigned char unknown_0044[0x85C];
@@ -59,8 +58,6 @@ RETAIL_LAYOUT_CHECK(SfdSeeHeadSnapshotSizeCheck,
     sizeof(SfdSeeHeadSnapshot) == 0x0C);
 RETAIL_LAYOUT_CHECK(SfdSeeWorkSizeCheck, sizeof(SfdSeeWork) == 0x1308);
 RETAIL_LAYOUT_CHECK(SfdSeeTimingSizeCheck, sizeof(SfdSeeTiming) == 0xC0);
-
-extern int SFHDS_GetMuxVerNum(SfdHandle* handle);
 
 static inline SfdSeeWork* sfsee_GetSource(SfdHandle* handle)
 {

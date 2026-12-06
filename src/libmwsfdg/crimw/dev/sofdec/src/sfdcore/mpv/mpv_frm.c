@@ -1,17 +1,7 @@
 #include "sofdec/mpv_mc.h"
 #include "dolphin/types.h"
 
-extern int MPV_GoNextDelimSj(SJ* stream);
-extern int MPV_MoveChunk(SJ* stream, int channel, int size);
-extern int MPVHDEC_DecPicture(MPVContext* context, SJ* stream);
-extern int MPVM2V_DecodeFrm(MPVContext* context, SJ* stream,
-                            MPVFrameBuffers* buffers);
 extern void MPVUMC_SetGqr(void);
-extern void MPVUMC_InitOutRfb(MPVContext* context);
-extern void MPVCMC_InitMcOiRt(MPVContext* context);
-extern void MPVCMC_SetCcnt(MPVContext* context);
-extern void MPVCDEC_InitFrm(MPVContext* context);
-extern void MPVUMC_EndOfFrame(MPVContext* context);
 extern void UTY_PushGqr(u32 saved[8]);
 extern void UTY_PopGqr(u32 saved[8]);
 
