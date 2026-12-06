@@ -24,7 +24,4 @@ RpGeometryList* GeometryListDeinitialize(RpGeometryList* geometryList);
 RpMaterialList* _rpMaterialListStreamRead(RWbastreamUnk02* stream,
                                           RpMaterialList* materialList);
 RpMaterialList* _rpMaterialListInitialize(RpMaterialList* materialList);
-int _rwStringStreamGetSize(const char* string);
-const char* _rwStringStreamWrite(const char* string, RWbastreamUnk02* stream);
-char* _rwStringStreamFindAndRead(char* string, RWbastreamUnk02* stream);
 #endif

@@ -1,30 +1,10 @@
 #ifndef RW_RWENGINE_H
 #define RW_RWENGINE_H
 
-#include "runtime/cstdarg.h"
 #include "rw/rwcore_types.h"
 #include "gameware/bamemory.h"
 #include "gameware/bafsys.h"
-
-typedef struct RwStringFunctions {
-    int (*sprintf)(char*, const char*, ...);
-    int (*vsprintf)(char*, const char*, __va_list);
-    char* (*strcpy)(char*, const char*);
-    char* (*strncpy)(char*, const char*, unsigned long);
-    char* (*strcat)(char*, const char*);
-    char* (*strncat)(char*, const char*, unsigned long);
-    char* (*strrchr)(const char*, int);
-    char* (*strchr)(const char*, int);
-    char* (*strstr)(const char*, const char*);
-    int (*strcmp)(const char*, const char*);
-    int (*strncmp)(const char*, const char*, unsigned long);
-    int (*stricmp)(const char*, const char*);
-    unsigned long (*strlen)(const char*);
-    void (*strupr)(char*);
-    void (*strlwr)(char*);
-    char* (*strtok)(char*, const char*);
-    int (*sscanf)(const char*, const char*, ...);
-} RwStringFunctions;
+#include "gameware/rwstring.h"
 
 typedef int (*RwRasterDeviceCall)(void* result, void* raster, int flags);
 typedef int (*RwSystemCall)(int request, void* out, void* in_out, int value);
@@ -114,7 +94,7 @@ typedef struct RwGlobals {
     RwStandardFunc stdFunc[rwSTANDARDNUMOFSTANDARD]; /* +0x048 */
     RwLinkList dirtyFrameList;              /* +0x0BC */
     RWbafsysUnk00 unkC4;                    /* +0x0C4 */
-    RwStringFunctions stringFuncs;          /* +0x0F0 */
+    RWrwstringUnk00 stringFuncs;            /* +0x0F0 */
     RWCBMalloc fpMalloc;
     RWCBFree fpFree;
     RWCBRealloc fpRealloc;
@@ -127,8 +107,7 @@ typedef struct RwGlobals {
 } RwGlobals;
 
 RETAIL_LAYOUT_CHECK(RWbafsysUnk00SizeCheck, sizeof(RWbafsysUnk00) == 0x2C);
-RETAIL_LAYOUT_CHECK(RwStringFunctionsSizeCheck,
-    sizeof(RwStringFunctions) == 0x44);
+RETAIL_LAYOUT_CHECK(RWrwstringUnk00SizeCheck, sizeof(RWrwstringUnk00) == 0x44);
 RETAIL_LAYOUT_CHECK(RwDeviceSizeCheck, sizeof(RwDevice) == 0x38);
 RETAIL_LAYOUT_CHECK(RwGlobalsSizeCheck, sizeof(RwGlobals) == 0x158);
 

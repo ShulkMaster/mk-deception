@@ -5,14 +5,11 @@
 #include "gameware/bamemory.h"
 #include "gameware/bapipe.h"
 #include "gameware/p2renderstate.h"
+#include "gameware/p2heap.h"
 
 #include "rw/rwcore_types.h"
 #include "rw/rwplcore.h"
 
-typedef struct RxHeap RxHeap;
-typedef struct RxHeapBlock RxHeapBlock;
-typedef struct RxHeapFreeBlock RxHeapFreeBlock;
-typedef struct RxHeapSuperBlock RxHeapSuperBlock;
 typedef struct RxPipeline RxPipeline;
 typedef struct RxPipelineNode RxPipelineNode;
 typedef struct RxNodeDefinition RxNodeDefinition;
@@ -172,7 +169,7 @@ RETAIL_LAYOUT_CHECK(RxPipelineNodeTopSortDataSizeCheck,
 
 struct RxPipelineNodeParam {
     void* dataParam;
-    RxHeap* heap;
+    RWp2heapUnk01* heap;
 };
 RETAIL_LAYOUT_CHECK(RxPipelineNodeParamSizeCheck,
     sizeof(RxPipelineNodeParam) == 0x08);
@@ -216,43 +213,8 @@ typedef struct RxExecutionContext {
 RETAIL_LAYOUT_CHECK(RxExecutionContextSizeCheck,
     sizeof(RxExecutionContext) == 0x18);
 
-struct RxHeapFreeBlock {
-    unsigned int size;
-    RxHeapBlock* block;
-};
-RETAIL_LAYOUT_CHECK(RxHeapFreeBlockSizeCheck, sizeof(RxHeapFreeBlock) == 0x08);
-
-struct RxHeapBlock {
-    RxHeapBlock* prev;
-    RxHeapBlock* next;
-    unsigned int size;
-    RxHeapFreeBlock* freeEntry;
-    /* +0x10..+0x1F: unused header extent; keeps payload 0x20-byte aligned. */
-    unsigned int padding[4];
-};
-RETAIL_LAYOUT_CHECK(RxHeapBlockSizeCheck, sizeof(RxHeapBlock) == 0x20);
-
-struct RxHeapSuperBlock {
-    RxHeapBlock* start;
-    unsigned int size;
-    RxHeapSuperBlock* next;
-};
-RETAIL_LAYOUT_CHECK(RxHeapSuperBlockSizeCheck,
-    sizeof(RxHeapSuperBlock) == 0x0C);
-
-struct RxHeap {
-    unsigned int superBlockSize;
-    RxHeapSuperBlock* firstSuperBlock;
-    RxHeapBlock* firstBlock;
-    RxHeapFreeBlock* freeBlocks;
-    unsigned int freeBlocksAllocated;
-    unsigned int freeBlocksUsed;
-    int dirty;
-};
-RETAIL_LAYOUT_CHECK(RxHeapSizeCheck, sizeof(RxHeap) == 0x1C);
-
 extern RxExecutionContext _rxExecCtxGlobal;
-extern RxHeap* _rxHeapGlobal;
+extern RWp2heapUnk01* _rxHeapGlobal;
 
 #define rxPipelineGlobalField(field)                                           \
     (((RxPipelinePlatformGlobals*)((unsigned char*)RwEngineInstance +          \
@@ -274,7 +236,7 @@ void _rpWorldPipelineClose(void);
 int _rpWorldPipeAttach(void);
 RxPipeline* RxPipelineExecute(RxPipeline* pipeline, void* data,
                               int heapReset);
-RxHeap* RxHeapGetGlobalHeap(void);
+RWp2heapUnk01* RxHeapGetGlobalHeap(void);
 RxPipeline* RxPipelineCreate(void);
 void _rxPipelineDestroy(RxPipeline* pipeline);
 #define rxPipelineDestroyResult(pipeline) (_rxPipelineDestroy(pipeline), 1)
@@ -295,11 +257,6 @@ RxNodeInput RxPipelineNodeFindInput(RxPipelineNode* node);
 void* StalacTiteAlloc(int size);
 void* StalacMiteAlloc(int size);
 unsigned int PipelineCalcNumUniqueClusters(RxPipeline* pipeline);
-void RxHeapFree(RxHeap* heap, void* block);
-int _rxHeapReset(RxHeap* heap);
-#define rxHeapResetIfDirty(heap) ((!(heap)->dirty) ? 1 : _rxHeapReset(heap))
-void RxHeapDestroy(RxHeap* heap);
-RxHeap* RxHeapCreate(unsigned int size);
 int _rxWorldDevicePluginAttach(void);
 
 #endif
