@@ -5,6 +5,7 @@
 #include "game/pz_fatality.h"
 #include "game/bgnd.h"
 #include "game/pfxscript.h"
+#include "game/blood.h"
 #include "game/game_info.h"
 #include "runtime/cam_api.h"
 #include "platform/display_metrics.h"
@@ -408,9 +409,6 @@ RpMaterial* sobj_find_material_with_texture(
 
 float sfrand(float range);
 float frand(float range);
-void spawn_bld_fall(
-    const char* effect, int flags, float* position, Vec* velocity,
-    PlyrPdata* player_data);
 static struct PuzzleFleshchunkPdata* ft_create_flesh_path(
     struct PuzzleFighterRenderObject* object, Vec* position, int active,
     int flags,
@@ -2577,7 +2575,7 @@ static float pz_fighters_chomper_fatality_in_progress(void) {
                     pz_get_pdata_by_id(
                         g_pz_fighters_engine.fatality_attacker);
                 spawn_bld_fall(
-                    "gusher0", 0, &g_pz_fighters_engine.fatality_piece->position.x,
+                    "gusher0", 0, &g_pz_fighters_engine.fatality_piece->position,
                     &velocity, attacker_data);
             }
         } else if (spike->y < 3.95f) {
@@ -2590,7 +2588,7 @@ static float pz_fighters_chomper_fatality_in_progress(void) {
                     pz_get_pdata_by_id(
                         g_pz_fighters_engine.fatality_attacker);
                 spawn_bld_fall(
-                    "gusher0", 0, &g_pz_fighters_engine.fatality_piece->position.x,
+                    "gusher0", 0, &g_pz_fighters_engine.fatality_piece->position,
                     &velocity, attacker_data);
             }
         } else {
@@ -2608,7 +2606,7 @@ static float pz_fighters_chomper_fatality_in_progress(void) {
                     pz_get_pdata_by_id(
                         g_pz_fighters_engine.fatality_attacker);
                 spawn_bld_fall(
-                    "gusher0", 0, &g_pz_fighters_engine.fatality_piece->position.x,
+                    "gusher0", 0, &g_pz_fighters_engine.fatality_piece->position,
                     &velocity, attacker_data);
             }
         }
@@ -2620,12 +2618,12 @@ static float pz_fighters_chomper_fatality_in_progress(void) {
             attacker_data =
                 pz_get_pdata_by_id(g_pz_fighters_engine.fatality_attacker);
             spawn_bld_fall(
-                "gusher0", 0, &g_pz_fighters_engine.fatality_piece->position.x,
+                "gusher0", 0, &g_pz_fighters_engine.fatality_piece->position,
                 &velocity, attacker_data);
             velocity.x = sfrand(0.1f);
             velocity.z = sfrand(0.1f);
             spawn_bld_fall(
-                "gusher0", 0, &g_pz_fighters_engine.fatality_piece->position.x,
+                "gusher0", 0, &g_pz_fighters_engine.fatality_piece->position,
                 &velocity, attacker_data);
         }
         break;

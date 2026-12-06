@@ -3,6 +3,7 @@
 #include "dolphin/si.h"
 #include "dolphin/types.h"
 #include "dolphin/vi.h"
+#include "dolphin/sdk_build.h"
 
 #define TRUE 1
 #define FALSE 0
@@ -22,9 +23,9 @@ volatile u16 __VIRegs[] : 0xCC002000;
 #define VI_HORIZ_COUNT 23
 
 #ifdef DEBUG
-const char* __VIVersion = "<< Dolphin SDK - VI\tdebug build: Apr  7 2004 03:55:59 (0x2301) >>";
+const char* __VIVersion = "<< Dolphin SDK - VI\tdebug build: " VI_BUILD_DATE " " VI_DBUILD_TIME " (0x2301) >>";
 #else
-const char* __VIVersion = "<< Dolphin SDK - VI\trelease build: Apr  7 2004 04:13:59 (0x2301) >>";
+const char* __VIVersion = "<< Dolphin SDK - VI\trelease build: " VI_BUILD_DATE " " VI_RBUILD_TIME " (0x2301) >>";
 #endif
 
 struct VITimingInfo {

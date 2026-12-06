@@ -4,25 +4,16 @@
 #include <dolphin/vi.h>
 
 #include "__gx.h"
+#include "dolphin/sdk_build.h"
 
 #ifndef NULL
 #define NULL ((void*)0)
 #endif
 
-#if SDK_REVISION < 2
-#define BUILD_DATE  "Apr  5 2004"
-#define DBUILD_TIME "03:55:13"
-#define RBUILD_TIME "04:14:28"
-#else
-#define BUILD_DATE  "Nov 10 2004"
-#define DBUILD_TIME "06:08:50"
-#define RBUILD_TIME "06:27:12"
-#endif
-
 #ifdef DEBUG
-const char* __GXVersion = "<< Dolphin SDK - GX\tdebug build: "BUILD_DATE" "DBUILD_TIME" (0x2301) >>";
+const char* __GXVersion = "<< Dolphin SDK - GX\tdebug build: " GX_BUILD_DATE " " GX_DBUILD_TIME " (0x2301) >>";
 #else
-const char* __GXVersion = "<< Dolphin SDK - GX\trelease build: "BUILD_DATE" "RBUILD_TIME" (0x2301) >>";
+const char* __GXVersion = "<< Dolphin SDK - GX\trelease build: " GX_BUILD_DATE " " GX_RBUILD_TIME " (0x2301) >>";
 #endif
 
 static GXFifoObj FifoObj;

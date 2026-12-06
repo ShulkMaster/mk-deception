@@ -1,7 +1,7 @@
 #include "dolphin/os/OSArena.h"
 
 #define ROUND(address, alignment) \
-    (((uptr)(address) + (alignment)-1) & ~((alignment)-1))
+    (((uptr)(address) + (alignment)-1) & ~((uptr)(alignment)-1))
 
 static void* __OSArenaHi;
 static void* __OSArenaLo = (void*)-1;

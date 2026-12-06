@@ -1,9 +1,10 @@
 #include "dolphin/__dsp.h"
+#include "dolphin/sdk_build.h"
 
 volatile unsigned short DSP_REGISTERS[] : 0xCC005000;
 
 const char* __DSPVersion =
-    "<< Dolphin SDK - DSP\trelease build: Apr  5 2004 04:15:32 (0x2301) >>";
+    "<< Dolphin SDK - DSP\trelease build: " DSP_BUILD_DATE " " DSP_RBUILD_TIME " (0x2301) >>";
 
 static int __DSP_init_flag;
 
@@ -45,8 +46,8 @@ void DSPInit(void)
     int enabled;
     unsigned short control;
 
-    __DSP_debug_printf("DSPInit(): Build Date: %s %s\n", "Apr  5 2004",
-                       "04:15:32");
+    __DSP_debug_printf("DSPInit(): Build Date: %s %s\n", DSP_BUILD_DATE,
+                       DSP_RBUILD_TIME);
     if (__DSP_init_flag == 1) {
         return;
     }

@@ -2,6 +2,7 @@
 #include "dolphin/os.h"
 
 #include "dolphin/types.h"
+#include "dolphin/sdk_build.h"
 
 #define TRUE 1
 #define FALSE 0
@@ -39,9 +40,9 @@ volatile s32 __gUnknown800030C0[2] : 0x800030C0;
 #define EXI_0LENGTH_EXILENGTH_MASK 0x03FFFFE0
 
 #if DEBUG
-const char * __EXIVersion = "<< Dolphin SDK - EXI\tdebug build: Apr  5 2004 03:55:29 (0x2301) >>";
+const char * __EXIVersion = "<< Dolphin SDK - EXI\tdebug build: " EXI_BUILD_DATE " " EXI_DBUILD_TIME " (0x2301) >>";
 #else
-const char * __EXIVersion = "<< Dolphin SDK - EXI\trelease build: Apr  5 2004 04:14:14 (0x2301) >>";
+const char * __EXIVersion = "<< Dolphin SDK - EXI\trelease build: " EXI_BUILD_DATE " " EXI_RBUILD_TIME " (0x2301) >>";
 #endif
 
 static EXIControl Ecb[MAX_CHAN];

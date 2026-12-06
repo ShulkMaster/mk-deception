@@ -4,6 +4,7 @@
 #include "runtime/cstring.h"
 
 #include "dolphin/types.h"
+#include "dolphin/sdk_build.h"
 
 #define TRUE 1
 #define FALSE 0
@@ -15,9 +16,9 @@ u8 __gUnknown800030E3 : 0x800030E3;
 volatile u16 __OSWirelessPadFixMode : 0x800030E0;
 
 #if DEBUG
-const char* __PADVersion = "<< Dolphin SDK - PAD\tdebug build: Apr  5 2004 03:56:05 (0x2301) >>";
+const char* __PADVersion = "<< Dolphin SDK - PAD\tdebug build: " PAD_BUILD_DATE " " PAD_DBUILD_TIME " (0x2301) >>";
 #else
-const char* __PADVersion = "<< Dolphin SDK - PAD\trelease build: Apr  5 2004 04:14:49 (0x2301) >>";
+const char* __PADVersion = "<< Dolphin SDK - PAD\trelease build: " PAD_BUILD_DATE " " PAD_RBUILD_TIME " (0x2301) >>";
 #endif
 
 #define PAD_ALL            \

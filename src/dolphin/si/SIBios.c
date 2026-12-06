@@ -2,6 +2,7 @@
 #include "dolphin/vi.h"
 
 #include "dolphin/types.h"
+#include "dolphin/sdk_build.h"
 
 #define TRUE 1
 #define FALSE 0
@@ -13,9 +14,9 @@ volatile u32 __SIRegs[] : 0xCC006400;
 #define ROUND(n, a) (((u32)(n) + (a)-1) & ~((a)-1))
 
 #ifdef DEBUG
-const char* __SIVersion = "<< Dolphin SDK - SI\tdebug build: Apr  5 2004 03:55:31 (0x2301) >>";
+const char* __SIVersion = "<< Dolphin SDK - SI\tdebug build: " SI_BUILD_DATE " " SI_DBUILD_TIME " (0x2301) >>";
 #else
-const char* __SIVersion = "<< Dolphin SDK - SI\trelease build: Apr  5 2004 04:14:16 (0x2301) >>";
+const char* __SIVersion = "<< Dolphin SDK - SI\trelease build: " SI_BUILD_DATE " " SI_RBUILD_TIME " (0x2301) >>";
 #endif
 
 struct SIComCsrFields {

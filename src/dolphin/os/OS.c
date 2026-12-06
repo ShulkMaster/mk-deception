@@ -10,6 +10,7 @@
 #include "runtime/asm_sequences.inc"
 #include "dolphin/pad.h"
 #include "PowerPC_EABI_Support/MetroTRK/trk.h"
+#include "dolphin/sdk_build.h"
 
 extern u32 __DVDLongFileNameFlag;
 unsigned short __OSDeviceCode : 0x800030E6;
@@ -21,7 +22,7 @@ extern char _stack_addr[];
 #define NOP_INSTRUCTION 0x60000000
 
 const char* __OSVersion =
-    "<< Dolphin SDK - OS\trelease build: May 21 2004 09:28:09 (0x2301) >>";
+    "<< Dolphin SDK - OS\trelease build: " OS_BUILD_DATE " " OS_RBUILD_TIME " (0x2301) >>";
 static DVDDriveInfo DriveInfo __attribute__((aligned(32)));
 static DVDCommandBlock DriveBlock;
 OSExecParams __OSRebootParams;
@@ -161,7 +162,7 @@ void OSInit(void)
         }
 
         OSReport("\nDolphin OS\n");
-        OSReport("Kernel built : %s %s\n", "May 21 2004", "09:28:09");
+        OSReport("Kernel built : %s %s\n", OS_BUILD_DATE, OS_RBUILD_TIME);
         OSReport("Console Type : ");
 
         console_type = OSGetConsoleType();

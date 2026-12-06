@@ -651,7 +651,7 @@ int reaction_xfer_remote(
         cmdscript->unk28 = (unsigned int)dispatch_pair.entry;
         xfer_player_proc(idle_proc, r_call_other_player_char_script_function);
     } else if (dispatch_pair.call_type == 5) {
-        xfer_player_proc_to_script(object, dispatch_pair.entry);
+        xfer_player_proc_to_script(object, (int)dispatch_pair.entry);
     } else {
         xfer_player_proc(idle_proc, dispatch_pair.entry);
     }
@@ -1110,7 +1110,7 @@ int reaction_xfer_him(int reaction, float damage_scale, int block_type) {
                     opponent_proc, r_call_other_player_char_script_function);
             }
         } else if (dispatch_pair.call_type == 5) {
-            xfer_player_proc_to_script(victim_obj, dispatch_pair.entry);
+            xfer_player_proc_to_script(victim_obj, (int)dispatch_pair.entry);
         } else if (dispatch_pair.call_type == 1) {
             xfer_player_proc(opponent_proc, dispatch_pair.entry);
         } else if (dispatch_pair.call_type == 2) {
