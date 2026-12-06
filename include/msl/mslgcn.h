@@ -4,6 +4,10 @@
 #include "dolphin/types.h"
 #include "msl/mslgcn_break.h"
 
+#ifdef VERSION_GQNE5D
+#define MSL_VERSION_STRING "1.8.8"
+#endif
+
 #ifdef __cplusplus
 void MSL_GCN_AXUserCallback(void);
 extern "C" {

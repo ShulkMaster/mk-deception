@@ -541,7 +541,6 @@ enum {
 };
 
 extern "C" {
-extern void snd_stop_all(void);
 extern void fx_resume_emit(unsigned int handle);
 extern void pselect_start_code_entry(int player, int pad);
 extern int pselect_background_select_available(void);

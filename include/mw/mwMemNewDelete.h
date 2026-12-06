@@ -3,16 +3,10 @@
 
 #include "mw/mwMem.h"
 
-#ifdef __cplusplus
-
 void operator delete(void* pointer);
 void* operator new(size_t size);
 void* operator new(size_t size, _mwMemHeap* heap, mwMemFlags flags,
                    const char* file, const char* function,
                    unsigned int line);
 
-#endif
-
-void* __nw__FUl(size_t size);
-void __dl__FPv(void* p);
 #endif

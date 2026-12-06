@@ -19,10 +19,6 @@ MslSoundHandle pan_vol_pitch_random_hit(int group, float pan, float volume, floa
 
 void select_fighter_voice_in_bank(int player, int alternate_voice);
 
-#ifdef __cplusplus
-}
-#endif
-
 MslSoundHandle snd_req(int sound_id);
 MslSoundHandle snd_req_vol(int sound_id, float volume);
 MslSoundHandle random_snd_req(int group);
@@ -32,6 +28,7 @@ void snd_req_delay(int sound_id, int delay);
 void random_snd_req_delay(int group, int delay);
 MslSoundHandle pan_vol_snd_req(int sound_id, float pan, float volume);
 MslSoundHandle plyr_snd_req(int sound_offset);
+void snd_stop_all(void);
 void snd_stop(MslSoundHandle handle);
 void stop_tunes(void);
 void duck_sounds(float volume);
@@ -46,5 +43,9 @@ void pause_all_game_sounds(void);
 void unpause_all_game_sounds(void);
 float snd_get_game_vol(void);
 void snd_set_game_vol(float volume);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif

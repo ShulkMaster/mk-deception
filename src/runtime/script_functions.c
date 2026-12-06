@@ -77,7 +77,6 @@ struct FakeBoneMatcher;
 struct MkFlippedBoneMap;
 struct MovesAttackInfo;
 struct PebbleData;
-struct PuiItem;
 struct FenceSection;
 
 struct ScriptFlagWordView {
@@ -874,7 +873,6 @@ MkProc* proc_of_anim_pdata(AnimPdata* anim);
 void set_pdata_anim_step(AnimPdata* pdata, float step);
 void ncs_dkp_camera_konqchar_show_hide_alpha(int character_index, MkObj* character);
 void fkbm_obj_face_obj(int a, int b, int c, int d, int e);
-void* pfx_plyr_bankowner(int a);
 void ck_put_weapon_away(PlyrInfo* player);
 void yinyang_reset_music_index(void);
 void yinyang_play_evil_tune(void);
@@ -3945,8 +3943,8 @@ static void _unhide_obj(void) { unhide_obj(((struct ScriptRawArgs*)current_args)
 static void _hide_obj(void) { hide_obj(((struct ScriptRawArgs*)current_args)->slots[0].pointer); }
 
 static void _pfx_plyr_bankowner(void) {
-    ((struct ScriptRawResult*)active_cmdscript)->value.pointer =
-        pfx_plyr_bankowner(((struct ScriptRawArgs*)current_args)->slots[0].i);
+    ((struct ScriptRawResult*)active_cmdscript)->value.i =
+        pfx_plyr_bankowner(((struct ScriptRawArgs*)current_args)->slots[0].pointer);
 }
 
 static void _ncs_script_debug_quickie(void) {

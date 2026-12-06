@@ -8,10 +8,7 @@ typedef struct PfxFontSlot PfxFontSlot;
 typedef struct StringObj StringObj;
 struct _MKV3D;
 class ScreenText;
-
-#ifdef __cplusplus
 class ScreenAnimControl;
-#endif
 
 /* C view matching SETextElement_t (ScreenObject.h). */
 struct SEText_t {

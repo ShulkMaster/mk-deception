@@ -11,8 +11,8 @@ enum {
 
 static const char s_ctrlDataName[] = "SS-CtrlData";
 
-static GameVariableDispatcher s_staticDispatcher;
-GameVariableDispatcher* ScreenControl::m_pGameVariables = &s_staticDispatcher;
+static GameVariableDispatcher _staticDispatcher;
+GameVariableDispatcher* ScreenControl::m_pGameVariables = &_staticDispatcher;
 
 ScreenControl::ScreenControl() {
     m_collectionId = -1;

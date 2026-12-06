@@ -29,12 +29,18 @@ public:
     static MSLGCN_ARamBlock* CreateBankBlock(int size);
     static MSLGCN_ARamBlock* GetObject(void);
     static void FreeObject(MSLGCN_ARamBlock* block);
+    MSLGCN_ARamBlock();
     ~MSLGCN_ARamBlock();
+    void ResetValues(void);
     void FreeResources(void);
+    void AddRef(void);
     void Release(void);
     void SetParent(MSLGCN_ARamBlock* parent);
     void SetARamBuffers(int primary, int secondary, int size);
     void SetNumChannels(int channels);
+    int AllocateBuffers(int size);
+    int AllocateBuffers(int size, int channels);
+    int BankAllocateBuffers(int size);
 };
 
 #ifdef __cplusplus

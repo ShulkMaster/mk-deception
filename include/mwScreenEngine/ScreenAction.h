@@ -43,6 +43,4 @@ public:
     ScreenAction* m_next;
 };
 
-void __ct__12ScreenActionFv(void* action);
-void* __nw__12ScreenActionFUl(size_t size);
 #endif
