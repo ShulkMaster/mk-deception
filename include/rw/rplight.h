@@ -42,14 +42,7 @@ RpLight* RpLightCreate(int type);
 int RpLightDestroy(RpLight* light);
 RpLight* RpLightSetColor(RpLight* light, const RwRGBAReal* color);
 RpLight* RpLightSetRadius(RpLight* light, float radius);
-float RpLightGetConeAngle(const RpLight* light);
 RpLight* RpLightSetConeAngle(RpLight* light, float angle);
-int RpLightRegisterPlugin(int size, unsigned int pluginID,
-                              RWCBPluginDefaultConstructor constructCB,
-                              RWCBPluginDefaultDestructor destructCB,
-                              RWCBPluginDefaultCopy copyCB);
-void* _rpLightOpen(void* instance, int offset, int size);
-void* _rpLightClose(void* instance, int offset, int size);
 struct RpWorld* RpLightGetWorld(const RpLight* light);
 struct RpWorld* RpWorldAddLight(struct RpWorld* world, RpLight* light);
 struct RpWorld* RpWorldRemoveLight(struct RpWorld* world, RpLight* light);

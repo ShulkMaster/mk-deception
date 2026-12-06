@@ -59,6 +59,15 @@ void get_right_mcard_text_matrix(char** out);
 void get_left_mcard_text_matrix(char** out);
 
 void move_player_pin(unsigned char* src, unsigned char* dest);
+void get_storage_device_name_list(char** out);
+void format_or_recreate_right_device(void);
+void format_or_recreate_left_device(void);
+int get_right_storage_device_display_status(void);
+char* get_right_storage_device_name(void);
+int get_left_storage_device_status(void);
+char* get_left_storage_device_name(void);
+void set_memcard_cursor_for(int delta);
+void add_to_wls_left_cursor(int delta);
 
 #ifdef __cplusplus
 }

@@ -236,11 +236,6 @@ struct KonquestBloodRushPdata {
     float rate;
 };
 
-struct DroneOverrideInfo {
-    float likelihood_scale;
-    unsigned int flags;
-};
-
 struct KonquestRequiredMove {
     char pad00[8];
     struct KonquestRequiredMove* next;
@@ -456,20 +451,15 @@ static inline unsigned int* get_trial_sign_list(void) {
 
     return sign_list;
 }
-int trial_invisible_callback(PlyrPdata* player);
 static float fn_stub1(void);
 
 static inline void set_monk_lip_synch_texture(KonquestLipSyncPdata* lip) {
     lip->texture_latch = mission_state->monk_face_texture;
 }
-void drone_lip_synch(int sound_id, LipSyncKeyframe* keyframes);
 static float fn_stub2(void);
 static int trial_do_failure(void);
 static void trial_do_success(void);
 static void trial_announce_success(void);
-
-int trial_get_drone_difficulty(void);
-void trial_setup_onscreen_display_items(int item_c, int enabled, const char* format);
 
 static inline void destroy_current_countdown_string(void) {
     struct KonquestMissionState* state = mission_state;
@@ -485,10 +475,7 @@ static inline void destroy_current_countdown_string(void) {
 }
 static float p_flip_move_description(void);
 
-void drone_blend_to_ani(AnimScript* animation, int transition, float blend);
-
 void trial_register_combo(int player, int hit_count, PlyrPdata* pdata, float damage);
-void trial_add_required_attack(unsigned char attack, unsigned char count, int flags);
 static void trial_reset_state(void);
 static int register_condition(const struct KonquestMissionCondition* condition);
 static float p_trial_tick(void);
@@ -504,9 +491,6 @@ static inline struct TrialWrapupEntry* wrapup_select_entry(
 }
 
 static const char* fn_stub3(void);
-void konquest_map_setup_fight(int mission, int pair_a_low, int pair_a_high, int pair_b_low,
-                              int pair_b_high, int value_a, int value_b, int background_root,
-                              const char* fight_name);
 
 MkObj* trial_get_monk(void) {
     struct KonquestMissionState* state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);

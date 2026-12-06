@@ -1,8 +1,8 @@
 #ifndef RUNTIME_TGA_H
 #define RUNTIME_TGA_H
 
-#include "rw/rwcore_types.h"
+#include "gameware/baimage.h"
 
-RwImage *ImageWriteTGA(RwImage *image, const char *path);
+RWbaimageUnk00 *ImageWriteTGA(RWbaimageUnk00 *image, const char *path);
 
 #endif

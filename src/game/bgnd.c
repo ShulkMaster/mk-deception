@@ -1,4 +1,5 @@
 #include "game/bgnd.h"
+#include "msl/mslSound.h"
 #include "runtime/anim_api_ext.h"
 #include "game/pfxscript.h"
 #include "platform/display.h"
@@ -584,7 +585,6 @@ GlobalBackgroundEntry global_background_data[] = {
     {kq_nexus_nis_file_table, "nexus_nis.mko", 0x00000000, 0x00000000},
 };
 
-int mslSoundIsValid(MslSoundHandle sound);
 int bgnd_cycle_tbl[22] = {
     0, 0x13, 0x12, 0xF, 6, 0xB, 0xC, 0xE, 7, 1, 8,
     0x10, 0x14, 0x11, 9, 0x15, 2, 5, 3, 0xD, 0xA, -1

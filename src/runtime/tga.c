@@ -43,8 +43,8 @@ RETAIL_LAYOUT_CHECK(TgaHeaderSizeCheck, sizeof(struct TgaHeader) == 0x12);
 RETAIL_LAYOUT_CHECK(TgaHeaderValuesSizeCheck,
     sizeof(struct TgaHeaderValues) == 0x30);
 
-RwImage *tgaImageWriteUncompressed24bitRGB(MkHwFileRequest *file, RwImage *image,
-                                           struct TgaHeaderValues values) {
+RWbaimageUnk00 *tgaImageWriteUncompressed24bitRGB(MkHwFileRequest *file, RWbaimageUnk00 *image,
+                                                  struct TgaHeaderValues values) {
   int block_bytes;
   int row_bytes;
   unsigned char *pixels;
@@ -59,7 +59,7 @@ RwImage *tgaImageWriteUncompressed24bitRGB(MkHwFileRequest *file, RwImage *image
     return 0;
   }
   width = values.width;
-  pixels = image->pixels;
+  pixels = image->unk14;
   row_bytes = width * 3;
   row = values.height;
   block_bytes = values.width * 12;
@@ -82,8 +82,8 @@ RwImage *tgaImageWriteUncompressed24bitRGB(MkHwFileRequest *file, RwImage *image
   return image;
 }
 
-RwImage *ImageWriteTGA(RwImage *image, const char *path) {
-  RwImage *result;
+RWbaimageUnk00 *ImageWriteTGA(RWbaimageUnk00 *image, const char *path) {
+  RWbaimageUnk00 *result;
   MkHwFileRequest *file;
   struct TgaHeader header;
   struct TgaHeaderValues values;
@@ -98,8 +98,8 @@ RwImage *ImageWriteTGA(RwImage *image, const char *path) {
     values.color_map_depth = 0;
     values.origin_x = 0;
     values.origin_y = 0;
-    values.width = (unsigned short)image->width;
-    values.height = (unsigned short)image->height;
+    values.width = (unsigned short)image->unk04;
+    values.height = (unsigned short)image->unk08;
     values.pixel_depth = 24;
     values.descriptor = 0;
 

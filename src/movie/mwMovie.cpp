@@ -8,6 +8,7 @@
 #include "runtime/cstdio.h"
 #include "runtime/cstring.h"
 #include "sofdec/mws_alloc.h"
+#include "sofdec/mws_create.h"
 
 struct MwsPlayer;
 
@@ -39,96 +40,9 @@ struct MwsInitParam {
     int svm_parameter;
 };
 
-struct MwsCreateParams {
-    int file_type;
-    int maximum_bps;
-    int width;
-    int height;
-    int frame_count;
-    int decoder_count;
-    void* work;
-    int work_size;
-    int composition_mode;
-    int buffer_format;
-    int field_28;
-    int field_2C;
-};
-
-struct MwsTransportPair {
-    int first;
-    int second;
-};
-
-struct MwsTransportFrameInfo {
-    MwsTransportPair pairs[7];
-};
-
-struct MwsFrameOutput {
-    void* frame;
-    int frame_structure;
-    int width;
-    int height;
-    int macroblocks_per_row;
-    int macroblock_rows;
-    int picture_type;
-    int frame_rate;
-    int display_time;
-    int display_time_source;
-    int display_scale;
-    int picture_order;
-    int presentation_time;
-    int presentation_source;
-    int field_38;
-    int field_3C;
-    void* picture_user_data;
-    int picture_user_size;
-    int display_mode;
-    int reserved_4C;
-    MwsTransportFrameInfo transport;
-};
-
-struct _mwMovPlayer {
-    MwsPlayer* player_handle;
-    int reserved_04;
-    MwsFrameOutput frame;
-    int state;
-    MwMovieCreateParams create;
-    unsigned short fade_frame;
-    unsigned short reserved_AE;
-    int previous_frame;
-    int reserved_B4;
-};
-
-typedef int (*MovieTapoutCallback)(void);
-typedef void (*MovieStartCallback)(unsigned short, unsigned short);
-typedef void (*MovieStopCallback)(void);
-typedef void (*MovieVsyncCallback)(void);
-typedef void (*MovieProcessCallback)(_mwMovPlayer*, void*, int, int,
-                                     unsigned short, unsigned short, int);
-typedef void (*MovieDiscErrorCallback)(void);
-
-struct mwMovieSetup {
-    int once;
-    int initialized;
-    float refresh_rate;
-    float volume;
-    const char* path;
-    MovieTapoutCallback tapout;
-    MovieStartCallback start;
-    MovieStopCallback stop;
-    MovieVsyncCallback vsync;
-    MovieProcessCallback process;
-    MovieDiscErrorCallback disc_error;
-    int cri_error;
-};
-
 RETAIL_LAYOUT_CHECK(MwsInitParamSizeCheck, sizeof(MwsInitParam) == 0x20);
-RETAIL_LAYOUT_CHECK(MwsCreateParamsSizeCheck, sizeof(MwsCreateParams) == 0x30);
-RETAIL_LAYOUT_CHECK(MwsFrameOutputSizeCheck, sizeof(MwsFrameOutput) == 0x88);
 RETAIL_LAYOUT_CHECK(MwMovieCreateParamsSizeCheck,
     sizeof(MwMovieCreateParams) == 0x18);
-RETAIL_LAYOUT_CHECK(MwMoviePlayerSizeCheck, sizeof(_mwMovPlayer) == 0xB8);
-RETAIL_LAYOUT_CHECK(MwMovieSetupSizeCheck, sizeof(mwMovieSetup) == 0x30);
 
 extern "C" {
 void mwPlyInitSfdFx(MwsInitParam*);

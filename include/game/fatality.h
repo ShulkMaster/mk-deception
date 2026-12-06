@@ -12,6 +12,7 @@ struct FatalityFacingController;
 struct FatalitySonicWavePdata;
 struct PlyrPdata;
 struct RaidenLightningBoltPdata;
+struct FatalityState;
 typedef struct MkObj MkObj;
 
 #ifdef __cplusplus
@@ -67,6 +68,18 @@ void bone_matcher_set_ang_pos(
     const Vec* angles, Vec* offset, int copy_bone_matrix);
 
 void pfx_spawn_at_bid(const char* name, MkObj* object, int bone_id);
+
+MkObj* weapon_bm_ignore(int weapon, int ignored);
+void bone_matcher_reset_dest_mat_rot(MkObj* object, int bone_index);
+void obj_hide_material_by_id(MkObj* object, int id);
+void obj_unhide_material_by_id(MkObj* object, int id);
+MkObj* fatality_ashrah_get_doll(
+    const Vec* parent_offset, const Vec* child_offset, const Vec* rotation);
+MkObj* fatality_boraicho_get_torch(const Vec* parent_offset, const Vec* rotation);
+MkObj* subzero_start_iceblock(void);
+MkObj* subzero_start_iceman(void);
+struct FatalityState* get_fatality_state_ptr(void);
+void kill_raiden_summon_lightning_bolt(struct RaidenLightningBoltPdata* lightning);
 
 #ifdef __cplusplus
 }

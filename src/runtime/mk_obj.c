@@ -111,7 +111,6 @@ static float p_goro_arms_fixup(void);
 static float p_shadow_obj(void);
 static void trackhead_postsleep(void);
 static void trackhead_prewake(void);
-void limb_sever_show_z_meat_chunks_all(MkObj* obj);
 
 float obj_game_speed;
 MkPtr* fgnd_mkobj_list;

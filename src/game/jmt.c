@@ -102,23 +102,12 @@ struct JmtSharedAnimations {
 };
 
 extern struct JmtSharedAnimations shared_ani;
-extern int blood_type_list[12];
 extern MkPtr* gusher_list;
 void drone_ai_set_avoidance_area(Vec* position, float duration);
 void fx_resume_emit(unsigned int effect);
 
 
-int player_area_collision_check(
-    float radius, float height, int region, float depth, int flags);
-void ani_1_frame(void);
 int reaction_xfer_him(int reaction, float damage_scale, int block_type);
-void ani_to_frame_x(float frame);
-void slow_ani_x(float speed, float frame);
-void stop_me(void);
-void set_ani_speed(float speed);
-void ani_to_blend_frame(float frame);
-void face_opponent_now(void);
-void init_air_move(void);
 static float p_decoy_shrink(void);
 static float p_bow_ctrl(void);
 static float p_bow_retract(void);

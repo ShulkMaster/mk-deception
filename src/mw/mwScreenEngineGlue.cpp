@@ -156,31 +156,9 @@ public:
 RETAIL_LAYOUT_CHECK(ScreenEngineClientSizeCheck, sizeof(mkScreenEngineClient) == 0x80);
 
 extern "C" {
-void bg_pselect_set_stage(int player, int stage);
-void bg_pselect_set_character(int character);
-void pselect_player_canceled(int player);
-void pselect_player_selected(PlyrInfo* player);
-void bg_pselect_player_canceled(int player);
-void pselect_player_moved(int player);
-void pselect_set_arena(int arena);
-void pselect_bgnd_select_done(void);
-void pselect_handicap_update(int player, int value);
-int bg_pselect_get_stage(int player);
-int pselect_get_selbox_pos(int player);
-int bg_pselect_get_offender_class(int player);
-int pselect_get_arena_index(void);
-void add_to_wls_left_cursor(int value);
-void set_memcard_cursor_for(int value);
 void set_save_progress_flag(int value);
-int get_left_storage_device_status(void);
-int get_right_storage_device_display_status(void);
-int ok_to_bring_out_wager_screen(void);
-int pselect_bgnd_has_deathtrap(void);
-int pselect_bgnd_has_level_transition(void);
-int pselect_bgnd_has_weapon(void);
 int get_save_progress_flag(void);
 int konquest_is_save_allowed(void);
-int pselect_get_body_texture_index(int player);
 }
 
 static int check_allow_screen_engine_control(void);
@@ -189,8 +167,6 @@ static PausedStudioEvent paused_event_queue[12];
 static ScreenMgr screen_manager;
 static mkScreenEngineClient screen_engine_client;
 static mkGameVariables game_variables;
-
-extern int menu_player;
 
 static int button_repeat_time = 15;
 
@@ -391,11 +367,6 @@ static const float kGvFloatZero = 0.0f;
 
 extern "C" {
 void create_inventory_image_list(GVTexturePair out, int count);
-int get_num_pselect_body_textures(void);
-int get_num_selectable_bgnds(void);
-int get_number_kontent_items(void);
-void create_gallery_image_list(GVTexturePair out, int count);
-void create_fullscreen_gallery_image_list(GVTexturePair out, int count);
 }
 
 GVTextureCollection* AllocateTextureCache(unsigned int count);
@@ -407,24 +378,10 @@ extern int ui_sound_table[];
 int wager_load_koin_count_string_array(PLYR_NUM player);
 
 extern "C" {
-void get_storage_device_name_list(char** out);
 void konquest_set_current_inventory_item(int item);
-void kontent_set_current_selection(int item);
-
-extern int psel_p1_handicap;
-extern int psel_p2_handicap;
 
 char* get_controller_vibration_string(int player);
-char* pselect_get_player_name(int player);
 const char* locate_inventory_text(int mode);
-char* pselect_get_style_name(int player, int style);
-char* pselect_get_difficulty_level(int player);
-char* pselect_get_arena_name(void);
-char* get_left_storage_device_name(void);
-char* get_right_storage_device_name(void);
-void get_gallery_page_number_string(char* out);
-char* get_coffin_blurb(void);
-char* get_long_coffin_description(void);
 }
 
 enum { kMallocTagInit = 0x494E4954 };
@@ -542,21 +499,6 @@ enum {
 
 extern "C" {
 extern void fx_resume_emit(unsigned int handle);
-extern void pselect_start_code_entry(int player, int pad);
-extern int pselect_background_select_available(void);
-extern void format_or_recreate_left_device(void);
-extern void format_or_recreate_right_device(void);
-extern void bg_pselect_save_team(int player);
-extern void bg_pselect_load_team(int player);
-extern void wager_completed(void);
-extern void wager_cancelled(void);
-extern void ck_decrement_bet(void);
-extern void ck_decrement_wager_koin_type(void);
-extern void ck_increment_wager_koin_type(void);
-extern void ck_increment_bet(void);
-extern void pselect_random_select(int player);
-extern int pselect_is_random(int player);
-extern void pselect_init_arena_select(void);
 }
 static inline void ProcessActionSubActions(const ScreenAction* action);
 

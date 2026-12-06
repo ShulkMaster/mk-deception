@@ -185,23 +185,6 @@ struct PuzzleSharedAnimations {
     AniData* round_victory;
 };
 
-struct PuzzleRegisteredMove {
-    int script_move;
-    unsigned int chance;
-    unsigned int conditions;
-};
-
-struct PuzzleCharacterMoveTable {
-    unsigned int count;
-    struct PuzzleRegisteredMove moves[15];
-};
-
-struct PuzzleFighterMoveTables {
-    unsigned int common_count;
-    int common_moves[15];
-    struct PuzzleCharacterMoveTable characters[14];
-};
-
 struct PuzzleSpacingChoice {
     MkProcEntryFn entry;
     unsigned int threshold;
@@ -436,7 +419,6 @@ static inline int select_scripted_move(
         call_player_script_function(pz_shared_cmo);                             \
         aproc->vtbl->jump_sleep(pz_fighter_exit, 0.0f);                           \
     } while (0)
-float pz_fighter_execute_R_coming_down(void);
 
 
 float r_pz_call_script_function(void) {

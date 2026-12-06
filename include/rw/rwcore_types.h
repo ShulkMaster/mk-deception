@@ -40,16 +40,6 @@ struct RwObjectHasFrame {
 typedef struct RwTexDictionary RwTexDictionary;
 
 
-typedef struct RwImage {
-    int flags;
-    int width;
-    int height;
-    int depth;
-    int stride;
-    unsigned char* pixels;
-    unsigned char* palette;
-} RwImage;
-
 typedef struct RwRGBAReal {
     float red;
     float green;

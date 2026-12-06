@@ -82,8 +82,6 @@
 void preload_screen_data(const char* name, int slot);
 MslSoundHandle pan_snd_req(int sound_id, float pan);
 void wait_for_a_sound_bank_to_load(int bank);
-int pz_fighter_fatality_over(void);
-int pz_fighter_is_round_over(void);
 static void minigame_puzzlefighter_destroy(void);
 
 struct PuzzleBoardCellFlagBits {
@@ -736,7 +734,6 @@ int is_pz_net_master;
 int pz_loss_in_a_row;
 int __mini_game_display_ctrl;
 static struct PuzzleControl* puzzle_ctrl;
-extern PuzzleFightersEngine g_pz_fighters_engine;
 extern MkFileInfo sec_pz_bgnd_beetlelair;
 extern MkFileInfo sec_pz_bgnd_hellsfoundry;
 extern MkFileInfo sec_pz_bgnd_lukangtomb;
@@ -856,7 +853,6 @@ static int pzsm_invincible(struct PuzzlePlayerState* player,
 static int pzsm_kancel(struct PuzzlePlayerState* player,
                        struct PuzzlePlayerState* opponent);
 static void pzsm_rain_dance_cleanup(void);
-void minigame_set_bgnd_y_value(int player1_y, int player2_y);
 
 static int pzsm_lower_down(struct PuzzlePlayerState* player,
                            struct PuzzlePlayerState* opponent);
@@ -908,17 +904,11 @@ static void pz_ai_decide_match(struct PuzzlePlayerState* player);
 static void pz_ai_decide_quick_drop_tower(struct PuzzlePlayerState* player);
 static int pz_ai_decide_superbomb(struct PuzzlePlayerState* player);
 static int puzzle_fighter_find_superbreaker(struct PuzzlePlayerState* player);
-void minigame_get_bgnd_y_value(int* player1_y, int* player2_y);
 
 static int pz_ai_match_precalc(struct PuzzlePlayerState* player,
                                struct PuzzleAiPlacement placements[2][8]);
 static struct PuzzleMessagePdata*
 pz_display_supermove_msg_sideways(struct PuzzlePlayerState* player);
-void reset_effect(const char* effect_name);
-void snd_stop(MslSoundHandle sound_handle);
-void pfx_2d_obj_set_alpha(ScreenObj* object, unsigned char alpha);
-int get_blood_level(void);
-int get_puzzle_rounds_to_win(void);
 static float p_pz_mode_start(void);
 static float p_puzzle_music_fade(void);
 static int puzzle_fighter_mode_start(int message);
@@ -1244,8 +1234,6 @@ static inline void puzzle_rotation_fallback_up(struct PuzzlePlayerState* player)
     }
 }
 
-float puzzle_fighter_get_super_bar_level(unsigned int player);
-
 static inline void pz_pick_random_character(PlyrInfo* plyr) {
     int character;
     int alternate;
@@ -1269,8 +1257,6 @@ static inline void pz_pick_random_character(PlyrInfo* plyr) {
         plyr->flags_14_bits.alternate_costume = 0;
     }
 }
-float p_puzzle_fighter(void);
-void xfer_puzzle_exit(int request_exit);
 static float p_pz_mode_endofgame(void);
 
 static inline void pz_validate_network_sequence(void) {
@@ -1303,9 +1289,7 @@ static inline struct PuzzleBoardCell* puzzle_board_cell(struct PuzzlePlayerState
     return &player->board_rows[row][column];
 }
 
-void puzzle_fighter_get_num_blocks_on_screen(unsigned int* player1_blocks, unsigned int* player2_blocks);
 static void update_super_bar_verts(struct PuzzlePlayerState* player);
-int puzzle_fighter_plyr_winning_big_based_on_points(void);
 
 static inline void puzzle_message_release_player(struct PuzzleMessagePdata* pdata) {
     if (pdata->player != 0) {

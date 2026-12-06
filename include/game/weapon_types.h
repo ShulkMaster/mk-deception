@@ -21,6 +21,11 @@ typedef struct WeaponImpaleData {
     Vec gusher_direction;
 } WeaponImpaleData; /* 0x38 */
 
+struct WeaponCollisionDef {
+    float radius;
+    Vec offset;
+};
+
 struct WeaponDefinition {
     const char* model_name;       /* +0x00 */
     const int* bone_tags;         /* +0x04 */

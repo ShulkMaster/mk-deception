@@ -137,48 +137,18 @@ static ReactionXferAddress g_loadable_reaction_scripts[8] = {
     {{5, 0}, 0, 0, 0}, {{5, 0}, 0, 0, 0},
 };
 
-void low_flash_check(void);
-void face_opponent_now(void);
-MslSoundHandle random_voice(int group);
-void ani_to_end(void);
-int reaction_xfer_him(int reaction, float rate, int strength);
-void stop_me(void);
 static float j_block_common_reaction(void);
 static float chest_stumble_both(void);
 void freeze_player(void);
 void unfreeze_player(void);
-void glitch_to_ani(AniData* animation, int transition);
 
 extern struct ReactionSharedAnimations shared_ani;
 
-void ani_to_frame_x(float frame);
-void ani_to_blend_frame(float frame);
-void init_air_move(void);
-void snd_stop(MslSoundHandle handle);
-void init_ground_move_no_aniproc();
 void enable_bgnd_obj_repel();
-float r_call_script_function(void);
-float r_call_player_char_script_function(void);
 static float r_call_other_player_char_script_function(void);
-void run_reaction_cleanup_function(PlyrPdata* player);
 
 static float r_complete_ermac_slam(void);
 static float r_face3_onback(void);
-void set_ani_speed(float speed);
-void blend_to_ani_frame(
-    AniData* animation, int transition, float blend, float frame);
-void ani_to_fall_to_frame(
-    float landing_frame, int sound_id, float target_frame);
-void face_bleed_me(int size);
-void land_chores(
-    int land_sound, int second_sound,
-    float shake_ticks, float shake_strength);
-unsigned int start_blood_particles(int particle_mask, unsigned int bone, PlyrPdata* player, MkObj* object);
-void ani_1_frame(void);
-void ani_loop_more_frames(float frames);
-void blend_to_ani_INOUT(
-    AniData* in_animation, AniData* out_animation, float blend_rate,
-    float in_speed, float out_speed);
 
 static float r_counter_caught_abort(void);
 static void same_xz(void);

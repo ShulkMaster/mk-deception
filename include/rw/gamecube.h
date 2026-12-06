@@ -19,7 +19,6 @@ extern int _RwDlPixelFormat;
 extern GXRenderModeObj* _RwDlRenderMode;
 
 typedef struct RpSkin RpSkin;
-typedef struct RwResEntry RwResEntry;
 typedef struct RpInterpolator RpInterpolator;
 typedef struct RpWorld RpWorld;
 typedef struct RpWorldSector RpWorldSector;
@@ -46,7 +45,7 @@ typedef struct RpGameCubeVtxFmt {
 } RpGameCubeVtxFmt;
 
 typedef struct RpGameCubeVtxFmtSetupData {
-    RwResEntry* resourceEntry;
+    RWbaresourUnk03* resourceEntry;
     unsigned int field_0x04;
     int flags;
 } RpGameCubeVtxFmtSetupData;
@@ -150,7 +149,7 @@ unsigned int rwGCNClrGetSize(
 unsigned int rwGCNTexGetSize(
     const RwGameCubeVertexDescriptor* descriptor,
     unsigned char texCoordIndex);
-void _rxGCResEntryWaitDone(RwResEntry* entry);
+void _rxGCResEntryWaitDone(RWbaresourUnk03* entry);
 void _rxGCInstanceMorphUpdate(RpGeometry* geometry,
                               RwGameCubeVertexBuffer* vertexBuffer,
                               const RpInterpolator* interpolator);
@@ -236,19 +235,16 @@ void _rwGCNDisplayListFill(const RwGameCubeVertexDescriptor* descriptor,
                            int triangleStrip, unsigned int stride,
                            int optimize, unsigned char primitive,
                            const RwV3d* remap);
-RwResEntry* _rwDlGeometrySkinInstanceOptimized(RpGeometry* geometry,
-                                               void* owner,
-                                               RwResEntry** ownerRef);
-RwResEntry* _rwDlGeometrySkinInstanceFast(RpGeometry* geometry, void* owner,
-                                          RwResEntry** ownerRef);
-RwResEntry* _rwDlGeometryInstanceOptimized(RpGeometry* geometry, void* owner,
-                                           RwResEntry** ownerRef);
-RwResEntry* _rwDlGeometryInstanceFast(RpGeometry* geometry, void* owner,
-                                      RwResEntry** ownerRef);
-RwResEntry* _rwDlWorldSectorInstanceOptimized(RpWorld* world,
-                                              RpWorldSector* sector);
-RwResEntry* _rwDlWorldSectorInstanceFast(RpWorld* world,
-                                         RpWorldSector* sector, void* owner,
-                                         RwResEntry** ownerRef);
+RWbaresourUnk03* _rwDlGeometrySkinInstanceOptimized(RpGeometry* geometry, void* owner,
+                                                    RWbaresourUnk03** ownerRef);
+RWbaresourUnk03* _rwDlGeometrySkinInstanceFast(RpGeometry* geometry, void* owner,
+                                               RWbaresourUnk03** ownerRef);
+RWbaresourUnk03* _rwDlGeometryInstanceOptimized(RpGeometry* geometry, void* owner,
+                                                RWbaresourUnk03** ownerRef);
+RWbaresourUnk03* _rwDlGeometryInstanceFast(RpGeometry* geometry, void* owner,
+                                           RWbaresourUnk03** ownerRef);
+RWbaresourUnk03* _rwDlWorldSectorInstanceOptimized(RpWorld* world, RpWorldSector* sector);
+RWbaresourUnk03* _rwDlWorldSectorInstanceFast(RpWorld* world, RpWorldSector* sector, void* owner,
+                                              RWbaresourUnk03** ownerRef);
 
 #endif

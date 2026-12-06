@@ -164,6 +164,8 @@ typedef struct KonquestNpc {
 #endif
 
 extern KonquestNpc* g_active_npc;
+extern int konquest_human_bones[17];
+extern struct MkFlippedBoneMap flipped_konquest_human_bones;
 
 struct KonquestPathData* get_new_path_data_struct(void);
 void add_npc(KonquestNpcData* data);

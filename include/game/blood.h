@@ -38,6 +38,7 @@ typedef struct GusherStep {
 } GusherStep;
 
 extern GusherStep heart_beat[];
+extern int blood_type_list[12];
 
 GusherPdata* start_gusher(
     GusherStep* steps, void* owner, MkObj* object, int bone,

@@ -82,9 +82,6 @@ struct PauseMenuPdata {
 };
 
 extern const char* number_strings[];
-extern int pause_player;
-
-void snd_stop(MslSoundHandle handle);
 
 
 static float p_controller_watcher(void);

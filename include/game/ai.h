@@ -7,6 +7,11 @@ typedef struct MkObj MkObj;
 typedef struct MkProc MkProc;
 struct DroneAI;
 
+struct DroneOverrideInfo {
+    float likelihood_scale;
+    unsigned int flags;
+};
+
 void drone_ai_finished_request(void);
 MkProc* get_player_proc(MkObj* player);
 float drone_start(void);

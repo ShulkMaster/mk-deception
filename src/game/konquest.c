@@ -1,6 +1,6 @@
 #include "runtime/mk_struct.h"
 #include "runtime/mk_pdata.h"
-#include "rw/rwresources.h"
+#include "gameware/baresour.h"
 #include "game/bgnd.h"
 #include "game/nbc.h"
 #include "runtime/cstdio.h"
@@ -56,7 +56,7 @@
 #include "platform/io.h"
 #include "platform/fog.h"
 #include "platform/gcutils.h"
-#include "msl/msl_types.h"
+#include "msl/mslSound.h"
 #include "mw/mwMemHeap.h"
 #include "rw/rplight.h"
 #include "fdlibm.h"
@@ -451,8 +451,6 @@ struct KonquestDoorPdata {
 };
 
 extern AnimPdata* anim_pdata;
-extern int pause_player;
-extern MkFileInfo sec_konquest_common_art;
 extern MkFileInfo sec_konquest_monk_anims;
 extern MkFileInfo sec_konquestdata;
 extern MkFileInfo sec_konquest_map_common;
@@ -460,8 +458,6 @@ static struct MonkStateData monk_state_data[29];
 extern struct KonquestCommonProfile* p1_profile_common;
 extern ProfileUnlockBits64 default_char_bits;
 extern ProfileUnlockBits64 default_alt_char_bits;
-extern int konquest_human_bones[17];
-extern MkFlippedBoneMap flipped_konquest_human_bones;
 struct KonquestPuiVtable {
     MkVtableCastFn fn0;
     MkVtableCastFn fn1;
@@ -527,7 +523,6 @@ int konquest_data_loaded;
 int konquest_editor_mode_on;
 KonquestTime* g_pui_events;
 
-extern int menu_player;
 static Vec old_hero_position;
 
 static float p_konquest_fade_screen(void);
@@ -545,7 +540,6 @@ static void initialize_tile_patch_sobj(MkSobj* object);
 static void generate_door_paths(void);
 static void generate_door_trigger(
     KonquestChildObject* door, const Vec* position, float radius);
-int mslSoundIsValid(MslSoundHandle handle);
 static float p_konquest_kill_dialog_procs(void);
 static float p_konquest_dialog(void);
 static float p_konquest_pause_menu(void);
@@ -711,7 +705,6 @@ static void hide_tile_objects(KonquestTileRecord* tile);
 static void unhide_tile(KonquestTileRecord* tile);
 static void hide_tile(KonquestTileRecord* tile);
 static void konquest_update_true_clipped_tiles(void);
-MkObj* get_pickup_object(void);
 static float p_konquest_open_door(void);
 static void remove_collisions_from_tile_and_tile_objects(
     KonquestTileRecord* tile);
@@ -1091,8 +1084,6 @@ static inline MkObj* konquest_live_damashi(struct KonquestPdata* owner) {
     }
     return object;
 }
-MkObj* konquest_start_damashi( void* unused, float x, float y, float z);
-int display_konquest_text(float left_fraction, float bottom_fraction, float width_fraction, unsigned int string_id, unsigned int prompt_flags);
 static void display_time_progression_text(
     float left_fraction, float bottom_fraction, float width_fraction,
     unsigned int string_id, int duration);
@@ -1124,7 +1115,6 @@ static struct KonquestPuiRuntime* find_konquest_pui(
     }
     return 0;
 }
-void open_chest_and_give_item_to_player( KonquestPuiDefinition* chest_item, KonquestPuiDefinition* reward_item);
 
 static void set_award_art_alpha(
     struct KonquestAwardArtPdata* pdata, float alpha) {
@@ -1608,7 +1598,6 @@ static float p_adjust_objective_arrow_and_beam(void);
 
 static float p_adjust_compass(void);
 static void init_heads_up_display(void);
-void attach_pfx_to_object_by_uid( int uid, const char* effect_name, const Vec* offset, int keep_attached);
 
 static void remove_konquest_subobject_from_pebble_list(PebbleData* palette,
                                            KonquestChildObject* record,
@@ -1667,7 +1656,6 @@ static void load_sky(void);
 void load_konquest_data(void);
 void init_tile_layout(void);
 void insert_collision_on_proper_tile_list(CollisionObj* object);
-MkSobj* get_tile_sobj_by_id(int id);
 
 static void create_konquest_heaps(void) {
     MwMemFixedParams fixed;

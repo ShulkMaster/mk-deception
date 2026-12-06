@@ -12,6 +12,7 @@
 #include "runtime/mk_proc.h"
 #include "runtime/utils.h"
 #include "msl/mslcore.h"
+#include "msl/mslSound.h"
 #include "msl/mslBankLoadAsyncQueue.h"
 #include "runtime/cstring.h"
 #include "platform/io.h"
@@ -83,6 +84,7 @@ static struct MslSystemInit g_sysinitDefault = {sizeof(struct MslSystemInit), 0,
 #include "src/game/sound_bank_data.inc"
 #include "game/ai.h"
 #include "game/konquest.h"
+#include "game/bgnd_mab.h"
 
 enum { SOUND_BANK_COUNT = sizeof(sbank_data) / sizeof(sbank_data[0]) };
 
@@ -95,13 +97,6 @@ MslSoundHandle mslBankPlayVolPanPitch(
     _mslBank* bank, int sound, int field_0c, int priority, float volume,
     float pan, float pitch,
     int field_18);
-int mslSoundIsValid(MslSoundHandle handle);
-void mslSoundSetVol(MslSoundHandle handle, float volume);
-void mslSoundSetPan(MslSoundHandle handle, float pan);
-void mslSoundStop(MslSoundHandle handle);
-void mslSetDuckVol(_mslSystem* system, float volume);
-void mslUnPauseAll(_mslSystem* system);
-void mslPauseAll(_mslSystem* system);
 
 int gap_08_80510D94_sbss;
 static int last_sound_list_issued;
@@ -113,10 +108,6 @@ static int current_sound_shuffle_state;
 int sounds_muted;
 MslSoundHandle bgnd_music_ptr2;
 MslSoundHandle bgnd_music_ptr1;
-
-void yinyang_finish_music(void);
-void yinyang_stop_music(void);
-void yinyang_start_music(void);
 
 static int get_indirect_bank(unsigned int bank);
 static void unload_banks_not_on_list(int mode);

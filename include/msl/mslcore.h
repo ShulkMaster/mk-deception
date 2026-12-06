@@ -12,7 +12,10 @@ void mslStopAll(_mslSystem* system);
 int mslSuspendSpuDma(void);
 int mslResumeSpuDma(void);
 
+void mslSetDuckVol(_mslSystem* system, float volume);
 void mslUnDuckAll(_mslSystem* system);
+void mslUnPauseAll(_mslSystem* system);
+void mslPauseAll(_mslSystem* system);
 
 #ifdef __cplusplus
 }

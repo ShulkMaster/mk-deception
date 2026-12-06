@@ -135,15 +135,11 @@ struct BgPselectPdata {
     int focus1;
 };
 
-extern int menu_player;
 ProfileUnlockBits64 default_char_bits = {0xC97C4EFB};
 ProfileUnlockBits64 default_pz_char_bits = {0x16B};
 
 static void check_reset_player_selection(int player, int start_pos);
-void wager_cancelled(void);
-int get_current_wager_koin(void);
 static float p_enter_profile_code(void);
-void snd_req_delay(int sound_id, int delay);
 
 static float p_load_alternate_body(void);
 static float p_play_name_sound(void);

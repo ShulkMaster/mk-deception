@@ -60,4 +60,15 @@ void start_sweat_particles(int particle_mask, int bone, PlyrPdata* player, MkObj
 MkProc* start_scorpion_spear(int field_34);
 int pfx_plyr_bankowner(struct PlyrInfo* player);
 
+extern const char* mkpfx_ncs_decal_array[7];
+MkObj* mks_limb_sever(MkObj* object, int limb, int include_children);
+void ncs_dkp_camera_konqchar_show_hide_alpha(int character_index, MkObj* character);
+int dkp_check_plyr_state_for_grab(PlyrPdata* player);
+MkObj* get_spearobj_from_spearproc(MkProc* proc);
+void insert_mkobj_spearproc_parentobjitem(MkObj* parent, MkProc* proc);
+void destroy_spearproc_bonematcher(MkProc* proc);
+void xfer_spearproc_to_retract(MkProc* proc);
+void retract_spear_from_camera(MkProc* proc);
+MkProc* fire_spear_at_camera(PlyrPdata* player, unsigned int ticks);
+
 #endif

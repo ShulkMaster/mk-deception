@@ -19,40 +19,34 @@ int last_pipeline_used;
 int curr_pipeline_used;
 int ColorSetInstances;
 
-static void* ColorSetGeometryCopy(void* destination, const void* source, int offset, int size);
+static void* ColorSetGeometryCopy(void* destination, void* source, int offset, int size);
 static void* ColorSetGeometryDestructor(void* object, int offset, int size);
 static void* ColorSetGeometryConstructor(void* object, int offset, int size);
 static void* ColorSetOpen(void* object, int offset, int size);
 static void* ColorSetClose(void* object, int offset, int size);
 
-static RWbastreamUnk02* MkmaterialDataWriteStream(RWbastreamUnk02* stream, int length, const void* object,
-                                           int offset, int size);
-static RWbastreamUnk02* MkmaterialDataReadStream(RWbastreamUnk02* stream, int length, void* object, int offset,
-                                          int size);
-static int MkmaterialDataGetStreamSize(const void* object, int offset, int size);
-static void* MkmaterialDataCopier(void* destination, const void* source, int offset, int size);
+static void* MkmaterialDataWriteStream(void* stream, int length, void* object, int offset, int size);
+static void* MkmaterialDataReadStream(void* stream, int length, void* object, int offset, int size);
+static int MkmaterialDataGetStreamSize(void* object, int offset, int size);
+static void* MkmaterialDataCopier(void* destination, void* source, int offset, int size);
 static void* MkmaterialDataDestructor(void* object, int offset, int size);
 static void* MkmaterialDataConstructor(void* object, int offset, int size);
 static void* MkmaterialGlobalDataDestructor(void* object, int offset, int size);
 static void* MkmaterialGlobalDataConstructor(void* object, int offset, int size);
 
-static RWbastreamUnk02* MksobjDataWriteStream(RWbastreamUnk02* stream, int length, const void* object, int offset,
-                                       int size);
-static RWbastreamUnk02* MksobjDataReadStream(RWbastreamUnk02* stream, int length, void* object, int offset,
-                                      int size);
-static int MksobjDataGetStreamSize(const void* object, int offset, int size);
-static void* MksobjDataCopier(void* destination, const void* source, int offset, int size);
+static void* MksobjDataWriteStream(void* stream, int length, void* object, int offset, int size);
+static void* MksobjDataReadStream(void* stream, int length, void* object, int offset, int size);
+static int MksobjDataGetStreamSize(void* object, int offset, int size);
+static void* MksobjDataCopier(void* destination, void* source, int offset, int size);
 static void* MksobjDataDestructor(void* object, int offset, int size);
 static void* MksobjDataConstructor(void* object, int offset, int size);
 static void* MksobjGlobalDataDestructor(void* object, int offset, int size);
 static void* MksobjGlobalDataConstructor(void* object, int offset, int size);
 
-static RWbastreamUnk02* MkobjDataWriteStream(RWbastreamUnk02* stream, int length, const void* object, int offset,
-                                      int size);
-static RWbastreamUnk02* MkobjDataReadStream(RWbastreamUnk02* stream, int length, void* object, int offset,
-                                     int size);
-static int MkobjDataGetStreamSize(const void* object, int offset, int size);
-static void* MkobjDataCopier(void* destination, const void* source, int offset, int size);
+static void* MkobjDataWriteStream(void* stream, int length, void* object, int offset, int size);
+static void* MkobjDataReadStream(void* stream, int length, void* object, int offset, int size);
+static int MkobjDataGetStreamSize(void* object, int offset, int size);
+static void* MkobjDataCopier(void* destination, void* source, int offset, int size);
 static void* MkobjDataDestructor(void* object, int offset, int size);
 static void* MkobjDataConstructor(void* object, int offset, int size);
 static void* MkobjGlobalDataDestructor(void* object, int offset, int size);
@@ -69,7 +63,7 @@ int RpColorSetPluginAttach(void) {
                     ColorSetGeometryCopy)) >= 0;
 }
 
-static void* ColorSetGeometryCopy(void* destination, const void* source, int offset, int size) {
+static void* ColorSetGeometryCopy(void* destination, void* source, int offset, int size) {
     return destination;
 }
 
@@ -156,8 +150,7 @@ int RpMaterialMkmaterialPluginAttach(void) {
            0;
 }
 
-static RWbastreamUnk02* MkmaterialDataWriteStream(RWbastreamUnk02* stream, int length, const void* object,
-                                           int offset, int size) {
+static void* MkmaterialDataWriteStream(void* stream, int length, void* object, int offset, int size) {
     const MkmaterialExtra* extra;
     const MkmaterialUvScroll* vec4;
     int version = 5;
@@ -200,8 +193,7 @@ static RWbastreamUnk02* MkmaterialDataWriteStream(RWbastreamUnk02* stream, int l
     return stream;
 }
 
-static RWbastreamUnk02* MkmaterialDataReadStream(RWbastreamUnk02* stream, int length, void* object, int offset,
-                                          int size) {
+static void* MkmaterialDataReadStream(void* stream, int length, void* object, int offset, int size) {
     MkmaterialUvScroll vec4_values;
     int consumed;
     MkmaterialPluginData* data;
@@ -278,7 +270,7 @@ static RWbastreamUnk02* MkmaterialDataReadStream(RWbastreamUnk02* stream, int le
     return stream;
 }
 
-static int MkmaterialDataGetStreamSize(const void* object, int offset, int size) {
+static int MkmaterialDataGetStreamSize(void* object, int offset, int size) {
     const MkmaterialPluginData* data = MK_MATERIAL_PLUGIN(object);
     int stream_size = 0x1C;
     if (data->extra != 0) {
@@ -290,7 +282,7 @@ static int MkmaterialDataGetStreamSize(const void* object, int offset, int size)
     return stream_size;
 }
 
-static void* MkmaterialDataCopier(void* destination, const void* source, int offset, int size) {
+static void* MkmaterialDataCopier(void* destination, void* source, int offset, int size) {
     const MkmaterialExtra* source_extra;
     const MkmaterialUvScroll* source_scroll;
     MkmaterialExtra* extra_copy;
@@ -392,8 +384,7 @@ int RpAtomicMksobjPluginAttach(void) {
            0;
 }
 
-static RWbastreamUnk02* MksobjDataWriteStream(RWbastreamUnk02* stream, int length, const void* object, int offset,
-                                       int size) {
+static void* MksobjDataWriteStream(void* stream, int length, void* object, int offset, int size) {
     int version = 3;
     int field_0C;
     if (stream == 0 || object == 0) {
@@ -407,8 +398,7 @@ static RWbastreamUnk02* MksobjDataWriteStream(RWbastreamUnk02* stream, int lengt
     return stream;
 }
 
-static RWbastreamUnk02* MksobjDataReadStream(RWbastreamUnk02* stream, int length, void* object, int offset,
-                                      int size) {
+static void* MksobjDataReadStream(void* stream, int length, void* object, int offset, int size) {
     int version;
     int stream_version;
     int field_0C;
@@ -433,11 +423,11 @@ static RWbastreamUnk02* MksobjDataReadStream(RWbastreamUnk02* stream, int length
     return stream;
 }
 
-static int MksobjDataGetStreamSize(const void* object, int offset, int size) {
+static int MksobjDataGetStreamSize(void* object, int offset, int size) {
     return 0x10;
 }
 
-static void* MksobjDataCopier(void* destination, const void* source, int offset, int size) {
+static void* MksobjDataCopier(void* destination, void* source, int offset, int size) {
     MK_ATOMIC_PLUGIN(destination)->flags =
         MK_ATOMIC_PLUGIN(source)->flags;
     MK_ATOMIC_PLUGIN(destination)->field_04 =
@@ -488,24 +478,22 @@ int RpClumpMkobjPluginAttach(void) {
            0;
 }
 
-static RWbastreamUnk02* MkobjDataWriteStream(RWbastreamUnk02* stream, int length, const void* object, int offset,
-                                      int size) {
+static void* MkobjDataWriteStream(void* stream, int length, void* object, int offset, int size) {
     return stream;
 }
 
-static RWbastreamUnk02* MkobjDataReadStream(RWbastreamUnk02* stream, int length, void* object, int offset,
-                                     int size) {
+static void* MkobjDataReadStream(void* stream, int length, void* object, int offset, int size) {
     if (length > 0) {
         RwStreamSkip(stream, length);
     }
     return stream;
 }
 
-static int MkobjDataGetStreamSize(const void* object, int offset, int size) {
+static int MkobjDataGetStreamSize(void* object, int offset, int size) {
     return 0;
 }
 
-static void* MkobjDataCopier(void* destination, const void* source, int offset, int size) {
+static void* MkobjDataCopier(void* destination, void* source, int offset, int size) {
     MK_CLUMP_PLUGIN(destination)->owner = MK_CLUMP_PLUGIN(source)->owner;
     return destination;
 }

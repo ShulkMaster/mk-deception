@@ -75,7 +75,6 @@ typedef struct KonquestRegionBuffer {
     char tail[4];
 } KonquestRegionBuffer;
 
-extern StorageDevice storage_status[STORAGE_MAX_DEVICES];
 int f_writing_konquest_profile;
 
 KonquestRegionBuffer konq_region_data_buffer;

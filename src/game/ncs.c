@@ -61,7 +61,6 @@
 #endif
 
 extern LightDef* pbl_gore2_lights[3];
-extern int blood_type_list[12];
 
 static void trigger_blood_glops(
     PlyrPdata* player, int bone, MkObj* source, int blood_type);
@@ -409,8 +408,6 @@ static float p_limb_sever_attach(void);
 static float p_limb_sever_update(void);
 struct NcsLimbUpdatePdata* limb_sever_find_existing_update_proc(
     PlyrInfo* player, int limb, int proc_id);
-void limb_sever_explode_apart(
-    PlyrInfo* player, float arg1, float arg2, float strength, int mode);
 
 static float p_mkpfx_fadingrun(void);
 static float p_sc_spear1(void);
@@ -418,10 +415,6 @@ static void sc_spear_prewake(void);
 static void sc_spear_postsleep(void);
 static float p_prison_grab(void);
 static float p_watch_obj_for_gnd_coll(void);
-void start_sweat_particles(
-    int particle_mask, int bone, PlyrPdata* player, MkObj* object);
-unsigned int start_blood_particles(
-    int particle_mask, unsigned int bone, PlyrPdata* player, MkObj* object);
 void limb_sever_destroy_existing_attach_proc(PlyrInfo* player, int limb);
 
 static inline MkProc* ncs_create_attach_proc(

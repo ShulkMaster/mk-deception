@@ -44,6 +44,7 @@
 #include "game/ejb.h"
 #include "game/fx.h"
 #include "game/pz_fighters.h"
+#include "game/reactions.h"
 #include "runtime/anim_transition.h"
 
 #define LOAD_PLYR_MODEL_PID 0x9032
@@ -87,27 +88,13 @@ static float p_load_plyr_model_async(void);
 static float p_animate_weapon_rest_lp(void);
 static void load_player_anim_files(PlyrPdata* pdata);
 static void create_sidekick(int player_index, PlyrInfo* player);
-extern MslSoundHandle plyr_snd_req(int sound);
-extern void snd_stop(MslSoundHandle handle);
 static int baraka_advance_active_moveset(
     PlyrPdata* pdata, PlyrMirrorSlots* context);
 extern AnimPdata* anim_pdata;
 static float p_baraka_jaw_controller(void);
 static float p_baraka_blades_controller(void);
 extern int is_weapon_style(PlyrFighterDefinition* style);
-extern void plyr_weapon_show(
-    PlyrPdata* player, int show_aux, PlyrMirrorSlots* slots);
-extern void plyr_weapon_hide(
-    PlyrPdata* player, int show_aux, PlyrMirrorSlots* slots);
-extern MkObj* plyr_weapon_release(PlyrPdata* player);
-extern MkObj* plyr_weapon2_release(PlyrPdata* player);
-extern void plyr_weapon_grab(PlyrPdata* player, MkObj* weapon);
-extern void plyr_weapon2_grab(PlyrPdata* player, MkObj* weapon);
-extern void damage_p1(float damage);
-extern void damage_p2(float damage);
 extern float p_plyr_start(void);
-extern void plyr_aux_weapon_grab(PlyrPdata* pdata, MkObj* weapon);
-extern void select_fighter_voice_in_bank(int player, int alternate_voice);
 extern void advance_active_moveset(PlyrPdata* pdata);
 extern void load_player_fstyle_signs(PlyrPdata* pdata);
 extern MkFileInfo cmo_script_reactions;
@@ -192,14 +179,7 @@ unsigned char goro_hand_to_hand2_remapping[0x56] = {
     0x48, 0x49, 0x4A, 0x4B, 0x4C, 0x4D, 0x4E, 0x4F,
     0x50, 0x51, 0x52, 0x53, 0x54, 0x55,
 };
-extern float r_call_script_function(void);
 extern void term_player_collision(PlyrInfo* player);
-extern void snd_req_delay(int sound, int delay);
-extern void animpdata_ani_to_frame_x(
-    AnimPdata* animation, float frame);
-extern void animpdata_ani_loop_more_frames(
-    AnimPdata* animation, float frames);
-extern MslSoundHandle random_foot(int group);
 
 struct JawMovement {
     float delta;

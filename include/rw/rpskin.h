@@ -2,13 +2,13 @@
 #define RW_RPSKIN_H
 
 #include "rw/rwplcore.h"
+#include "gameware/baresour.h"
 
 typedef struct RpAtomic RpAtomic;
 typedef struct RpGeometry RpGeometry;
 typedef struct RpHAnimHierarchy RpHAnimHierarchy;
 typedef struct RpSkin RpSkin;
 typedef struct RwMatrix RwMatrix;
-typedef struct RwResEntry RwResEntry;
 typedef struct RxGameCubeAtomicAllInOneInstanceData
     RxGameCubeAtomicAllInOneInstanceData;
 typedef struct RxPipeline RxPipeline;
@@ -98,9 +98,9 @@ typedef struct RpSkinGlobals {
 
 extern RpSkinGlobals _rpSkinGlobals;
 
-void* _rpSkinInstanceCallback(void* object, RwResEntry** resourceEntry);
+void* _rpSkinInstanceCallback(void* object, RWbaresourUnk03** resourceEntry);
 void* _rpSkinAtomicReinstanceCallBack(void* object,
-                                      RwResEntry** resourceEntry);
+                                      RWbaresourUnk03** resourceEntry);
 void* _rpSkinRenderCallback(
     void* object, RxGameCubeAtomicAllInOneInstanceData* instanceData);
 

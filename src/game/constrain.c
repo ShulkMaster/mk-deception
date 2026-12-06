@@ -56,7 +56,6 @@ static struct ObstacleInfo obstacle_info_table[8] = {
 
 struct ConstrainState constrain_state;
 Vec tightrope_perp_uv;
-extern Vec tightrope_uv;
 static int tightrope_set_this_tick;
 static float tightrope_dist;
 ConstrainInfo constrain_info;
@@ -72,8 +71,6 @@ static int tightrope_set;
 
 static float dist_from_plyr_pos_to_arena_edge(
     Vec* position, const Vec* direction);
-float xz_ray_circle_intersection_dist(
-    Vec* ray_origin, const Vec* ray_direction, float radius);
 
 static float p_constrain_players(void);
 static void repel_players(void);

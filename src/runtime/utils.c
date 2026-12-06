@@ -18,6 +18,7 @@
 #include "movie/MovieManager.h"
 #include "mw/mwFile.h"
 #include "game/konquest.h"
+#include "game/konquest_npc.h"
 #include "game/mk_chess.h"
 #include "game/minigames.h"
 
@@ -65,7 +66,7 @@
 #include "rw/rpmatfx.h"
 #include "rw/rpskin.h"
 #include "gameware/bamemory.h"
-#include "rw/rwresources.h"
+#include "gameware/baresour.h"
 #include "game/collision.h"
 #include "game/blood.h"
 #include "game/constrain.h"
@@ -74,8 +75,6 @@
 extern MslSoundHandle bgnd_music_ptr1;
 extern MslSoundHandle bgnd_music_ptr2;
 
-extern int konquest_human_bones[17];
-extern MkFlippedBoneMap flipped_konquest_human_bones;
 extern struct GroundCollisionEntry monk_ground_colls[];
 
 struct FixedHeapConfigStorage {
@@ -463,7 +462,7 @@ int simple_3d_projectile_collision(
 
 void get_clean_system(void) {
     MkProc* proc;
-    RwBBox bounds;
+    RWbabboxUnk00 bounds;
 
     reset_game_speed();
     turn_camera_off();
@@ -527,12 +526,12 @@ void get_clean_system(void) {
     bgnd_music_ptr2 = 0;
     toggle_normal_2d_rendering(1);
     mcard_msg_active = 0;
-    bounds.inf.z = -100.0f;
-    bounds.inf.y = -100.0f;
-    bounds.inf.x = -100.0f;
-    bounds.sup.z = 100.0f;
-    bounds.sup.y = 100.0f;
-    bounds.sup.x = 100.0f;
+    bounds.unk0C.unk08 = -100.0f;
+    bounds.unk0C.unk04 = -100.0f;
+    bounds.unk0C.unk00 = -100.0f;
+    bounds.unk00.unk08 = 100.0f;
+    bounds.unk00.unk04 = 100.0f;
+    bounds.unk00.unk00 = 100.0f;
     World = RpWorldCreate(&bounds);
     init_collision_system();
     init_camera();

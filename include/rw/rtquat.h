@@ -45,8 +45,6 @@ RETAIL_LAYOUT_CHECK(RwMatrixSizeCheck, sizeof(RwMatrix) == 0x40);
 
 typedef int RwOpCombineType;
 
-float _rwSqrt(float num);
-
 int RtQuatConvertFromMatrix(Quat* qpQuat, const RwMatrix* mpMatrix);
 
 RwMatrix* RwMatrixTranslate(RwMatrix* matrix, const RwV3d* translation,
