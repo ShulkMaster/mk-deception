@@ -28,7 +28,6 @@ extern void CFT_Ycc420plnToA256V(const CFTYcc420Planar* source, const CFTArgb888
 extern void CFT_Argb420ToArgb8(const void* source, void* destination,
                                s32 width, s32 height);
 extern s32 SFX_DecideTableAlph3(SfxTagInfo* info, s32 composition_mode);
-extern s32 SFX_GetCcirFx(void);
 
 static inline SfxTagInfo* sfxcnv_GetTagInfo(SFXHandle* handle)
 {
