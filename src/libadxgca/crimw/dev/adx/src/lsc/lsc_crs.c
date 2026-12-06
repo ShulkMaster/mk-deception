@@ -1,5 +1,5 @@
-extern void SJCRS_Unlock(void);
-extern void SJCRS_Lock(void);
+#include "cri/sj.h"
+#include "cri/lsc.h"
 
 void LSC_UnlockCrs(void)
 {
