@@ -300,7 +300,7 @@ static inline void pz_fighter_begin_super_move(void) {
     pz_fighter_breakout_of_random_fatality();
     g_pz_fighters_engine.super_move_active = 1;
     g_pz_fighters_engine.super_move_request_pending =
-        (unsigned short)randu0(100) < 75;
+        randu0(100) < 75;
     pz_fighter_kill_present();
     pz_fighter_kill_global_projectile();
 }
@@ -571,10 +571,10 @@ void pz_fighter_event(PuzzleFighterEvent* event) {
         }
         break;
     case 5:
-        if ((randu0(100) & 0xFFFF) < 20) {
+        if (randu0(100) < 20) {
             pz_fighter_fight_request(
-                event->player, randu0(10) & 0xFFFF,
-                (randu0(4) & 0xFFFF) + 1, 1);
+                event->player, randu0(10),
+                randu0(4) + 1, 1);
         } else {
             pz_fighter_fight_request(event->player, 0, 0, 2);
         }
@@ -650,7 +650,7 @@ void pz_fighter_event(PuzzleFighterEvent* event) {
             xfer_proc(g_game_info.plyr0.idle_proc, pz_fighter_bow_warmup);
             xfer_proc(g_game_info.plyr1.idle_proc, pz_fighter_bow_warmup);
         } else if (g_pz_fighters_engine.event_block_count == 1) {
-            if ((unsigned short)randu0(100) < 50) {
+            if (randu0(100) < 50) {
                 xfer_proc(
                     g_game_info.plyr0.idle_proc,
                     pz_fighter_active_warmup1);
@@ -666,7 +666,7 @@ void pz_fighter_event(PuzzleFighterEvent* event) {
                     pz_fighter_active_warmup1);
             }
         } else if (g_pz_fighters_engine.event_block_count == 2) {
-            if ((unsigned short)randu0(100) < 50) {
+            if (randu0(100) < 50) {
                 xfer_proc(
                     g_game_info.plyr0.idle_proc,
                     pz_fighter_showoff_warmup1);
@@ -969,7 +969,7 @@ static void pz_fighter_buffer_new_move(
 void pz_fighter_classify_move_8012260C(
     unsigned int block_count, int chain_count, unsigned int* move,
     unsigned int* priority, unsigned int event_type) {
-    unsigned short roll;
+    unsigned int roll;
 
     if (event_type == 2) {
         *move = 13;
@@ -1019,7 +1019,7 @@ void pz_fighter_classify_move_8012260C(
                 *move = 4;
             } else {
                 *move = 8;
-                if ((unsigned short)randu0(100) < 25) {
+                if (randu0(100) < 25) {
                     (*move)++;
                 }
             }
@@ -1028,7 +1028,7 @@ void pz_fighter_classify_move_8012260C(
         }
         if (block_count <= 20) {
             *move = 8;
-            if ((unsigned short)randu0(100) < 25) {
+            if (randu0(100) < 25) {
                 (*move)++;
             }
             *priority = 8;
@@ -1036,7 +1036,7 @@ void pz_fighter_classify_move_8012260C(
         }
         if (block_count <= 30) {
             *move = 10;
-            if ((unsigned short)randu0(100) < 40) {
+            if (randu0(100) < 40) {
                 (*move)++;
             }
             *priority = 9;
@@ -1044,7 +1044,7 @@ void pz_fighter_classify_move_8012260C(
         }
         *priority = 13;
         *move = 11;
-        if ((unsigned short)randu0(100) < 70) {
+        if (randu0(100) < 70) {
             (*move)++;
         }
         return;
@@ -1446,7 +1446,7 @@ apply_control:
 
             if (player1_busy == 0 && player2_busy == 0) {
                 g_pz_fighters_engine.fighter_move.player =
-                    randu0(1) & 0xffff;
+                    randu0(1);
                 pz_fighter_handle_dual_off_center_Move(
                     &g_pz_fighters_engine.fighter_move);
                 result = 1;
@@ -1495,7 +1495,7 @@ static int pz_fighter_individual_plyr_do_something(
         signed_distance < 1.0f && signed_distance > -1.0f) {
         if (g_pz_fighters_engine.constraint_timer <= 0 &&
             other_state == 4 &&
-            (unsigned short)randu0(100) < 50) {
+            randu0(100) < 50) {
             if (player == 0) {
                 g_pz_fighters_engine.fighter_state[0] = 2;
             } else {
@@ -2286,7 +2286,7 @@ static void pz_fighter_perform_end_of_round_anims(
     PlyrPdata* pdata;
     CmdScript* script;
     PuzzleFightersEngine* engine;
-    unsigned short selection;
+    unsigned int selection;
 
     selection = randu0(100);
     if (selection < 20) {
@@ -2379,7 +2379,7 @@ static float pz_fighter_handle_dual_off_center_Move(PuzzleFighterMove* move) {
     float dx;
     float dz;
     float distance;
-    unsigned short roll;
+    unsigned int roll;
     unsigned int other_player;
 
     if (move->player == 0) {
@@ -2840,7 +2840,7 @@ void pz_fighter_startup_attack(
         reaction_mode != 2) {
         if (reaction_mode == 1 ||
             (reaction_mode == 4 &&
-             (randu0(100) & 0xFFFF) < 25)) {
+             randu0(100) < 25)) {
             pz_fighter_reaction_xfer_him(6);
         } else {
             pz_fighter_reaction_xfer_him(5);

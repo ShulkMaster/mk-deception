@@ -2030,7 +2030,7 @@ static void attract_setup_radial_sweep(struct AttractCameraState* state) {
 static void attract_setup_chase_cam(struct AttractCameraState* state) {
     state->field_44 = 0.2f;
     state->field_48 = 0.2f;
-    if ((unsigned short)randu0(2) == 0) {
+    if (randu0(2) == 0) {
         state->reference.target = g_game_info.plyr0.slot.mirror_a;
     } else {
         state->reference.target = g_game_info.plyr1.slot.mirror_a;
@@ -2426,13 +2426,13 @@ float p_attract_camera(void) {
 
     for (;;) {
         if (state.countdown == 0) {
-            state.countdown = (unsigned short)randu0(360) + 240;
+            state.countdown = randu0(360) + 240;
             use_glitch_move = 1;
             if (state.mode == -1) {
                 state.mode = 1;
             } else {
                 do {
-                    next_mode = (unsigned short)randu0(4);
+                    next_mode = randu0(4);
                 } while (next_mode == state.mode);
                 state.mode = next_mode;
             }

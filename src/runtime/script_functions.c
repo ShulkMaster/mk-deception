@@ -1341,7 +1341,7 @@ static void _randu0(void) {
     unsigned short value;
 
     args = (struct ScriptSingleIntArgs*)current_args;
-    value = randu0((unsigned short)args->value);
+    value = randu0(args->value);
     script = (struct ScriptIntResult*)active_cmdscript;
     script->value = value;
 }

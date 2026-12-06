@@ -709,7 +709,7 @@ static float p_limb_sever_update(void) {
                         (unsigned int)pdata->expire_tick) {
                     random_hit(0x0C);
                     g_game_info.field_218 =
-                        exec_tick_ctr + (unsigned short)randu0(10) + 15;
+                        exec_tick_ctr + randu0(10) + 15;
                 }
                 pdata->ground_mask &= ~(1U << limb);
             }

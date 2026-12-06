@@ -1273,7 +1273,7 @@ float pz_fighter_dash_back(void) {
 }
 
 void pz_fighter_create_space_between_fighters(void) {
-    unsigned int roll = (unsigned short)randu0(100);
+    unsigned int roll = randu0(100);
     float player_distance = xz_distance_between_players();
     float home_distance =
         pz_fighter_fetch_plyr_to_home_post_distance(plyr_pdata->plyr_num);
@@ -2508,7 +2508,7 @@ float pz_fighter_dummy_propell(void) {
 }
 
 float pz_fighter_perform_relief_move(void) {
-    if ((unsigned short)randu0(100) < 65 &&
+    if (randu0(100) < 65 &&
         pz_fighter_is_winning_big(plyr_pdata->plyr_num)) {
         aproc->vtbl->jump_sleep(pz_fighter_big_time_happy, 0.0f);
         return 0.0f;
@@ -2519,7 +2519,7 @@ float pz_fighter_perform_relief_move(void) {
 }
 
 float pz_fighter_perform_peak_move(void) {
-    if ((unsigned short)randu0(100) < 65) {
+    if (randu0(100) < 65) {
         aproc->vtbl->jump_sleep(pz_fighter_peak, 0.0f);
         return 0.0f;
     } else {
@@ -2610,7 +2610,7 @@ float pz_fighter_perform_center_pos_range_attack(void) {
 }
 
 float pz_fighter_perform_center_pos_single_range_move(void) {
-    if ((unsigned short)randu0(100) < 30) {
+    if (randu0(100) < 30) {
         aproc->vtbl->jump_sleep(pz_fighter_light_propell, 0.0f);
         return 0.0f;
     }

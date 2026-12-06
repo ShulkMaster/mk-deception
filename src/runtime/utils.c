@@ -707,7 +707,7 @@ unsigned int random(void) {
     return genlrand();
 }
 
-unsigned int randu0(unsigned int max) {
+unsigned short randu0(unsigned short max) {
     char message[80];
     unsigned int first_random;
     unsigned int limit;
@@ -717,7 +717,7 @@ unsigned int randu0(unsigned int max) {
     first_random = genlrand();
     random_value = (unsigned char)first_random |
                    ((unsigned char)genlrand() << 8);
-    limit = (unsigned short)max;
+    limit = max;
     result = limit * random_value;
     result >>= 16;
     if (limit != 0) {
@@ -733,7 +733,7 @@ unsigned int randu0(unsigned int max) {
         printf(message);
         result = 0;
     }
-    return (unsigned short)result;
+    return result;
 }
 
 int signrand(unsigned short range) {

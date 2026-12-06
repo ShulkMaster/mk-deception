@@ -1159,8 +1159,7 @@ public:
             eventIndex = this->m_eventIndex;
             if (event->HasSubActions(eventIndex) != 0) {
                 eventIndex +=
-                    (unsigned short)randu0((unsigned short)
-                        event->GetNumOfSubActions(eventIndex));
+                    randu0(event->GetNumOfSubActions(eventIndex));
                 actionType = event->GetAction(eventIndex);
                 params = event->GetParams(eventIndex);
                 created = ScreenActionStack::CreateAction(actionType);
@@ -5110,7 +5109,7 @@ int mkGameVariables::GetInt(int id) {
     case 0x1fa4:
         return mode_of_play;
     case 0x238c:
-        return (unsigned short)randu0((unsigned short)get_num_modeselect_portraits());
+        return randu0(get_num_modeselect_portraits());
     case 0x1fa5:
         return pause_player;
     case 0x1fa9:
