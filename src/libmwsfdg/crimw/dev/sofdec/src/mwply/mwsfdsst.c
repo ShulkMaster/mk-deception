@@ -1,6 +1,7 @@
 #include "cri/sj.h"
 #include "sofdec/mws_sound.h"
 #include "sofdec/sfd_player.h"
+#include "sofdec/mwsfd.h"
 
 typedef struct MwsStManagerInterface {
     void* reserved_00;
@@ -28,8 +29,6 @@ typedef struct MwsStManager {
     MwsStManagerInterface* interface;
     int active_count;
 } MwsStManager;
-
-extern void MWSFSVM_GotoIdleBorder(void);
 
 MwsStManager mwsstmng = {0, 0};
 

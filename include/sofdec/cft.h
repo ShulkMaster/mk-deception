@@ -26,4 +26,8 @@ RETAIL_LAYOUT_CHECK(CFTArgb8888OutputSizeCheck, sizeof(CFTArgb8888Output) == 0x1
 void CFT_MakeArgb8888ColAdjTbl(void* table);
 void CFT_MakeYcc422ColAdjTbl(void* table);
 
+void CFT_MakeArgb8888Alp3211Tbl(CFTArgbTable table, u8 alpha0, u8 alpha1, u8 alpha2);
+void CFT_MakeArgb8888Alp3110Tbl(CFTArgbTable table, u8 alpha0, u8 alpha1, u8 alpha2);
+void CFT_MakeArgb8888AlpLumiTbl(s32 reverse, s32 low, s32 high, CFTArgbTable table);
+
 #endif

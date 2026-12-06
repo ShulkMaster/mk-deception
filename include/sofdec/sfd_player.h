@@ -89,4 +89,12 @@ extern SfdPlayerSetPtsInfoFn SFPLY_SetPtsInfo;
 extern void (*SFPLY_ResetPtsm)(SfdPtsManager* pts);
 extern const unsigned int SFPLY_cond_dfl[101];
 
+int SFD_SetMpvCond(SfdHandle* handle, int condition, int value);
+int SFD_IsNextFrmReady(SfdHandle* handle);
+int SFD_SetPicUsrBuf(SfdHandle* handle, void* buffer, int buffer_count, int buffer_size);
+int SFD_SetAudioCh(SfdHandle* handle, int channel);
+int SFD_Standby(SfdHandle* handle);
+int SFD_Pause(SfdHandle* handle, int pause);
+void SFAOAP_SetSpeed(SfdHandle* handle, int speed);
+
 #endif

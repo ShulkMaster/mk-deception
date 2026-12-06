@@ -2,6 +2,8 @@
 #include "sofdec/uty_math.h"
 #include "runtime/cstring.h"
 #include "sofdec/mws_ycc.h"
+#include "sofdec/mwsfd.h"
+#include "movie/mwsfx.h"
 
 #include "runtime/asm_sequences.inc"
 
@@ -95,10 +97,6 @@ RETAIL_LAYOUT_CHECK(MwsPlayerPictureUserOffsetCheck,
 RETAIL_LAYOUT_CHECK(MwsPlayerPreviousOrderOffsetCheck,
     (uptr)&((MwsPlayer*)0)->previous_picture_order == 0x1A4);
 
-extern int MWSFD_IsEnableHndl(MwsPlayer* player);
-extern void MWSFSVM_Error(const char* message, ...);
-extern SfdHandle* mwPlyGetSfdHn(MwsPlayer* player);
-extern void MWSFSFX_SetColAdj(MwsPlayer* player, int adjustment);
 extern void SFD_CalcYccPlane(void* buffer, int width, int height,
                             SfdCalculatedPlane* plane);
 extern SFHHandle* SFH_Create(const void* data, int size);
@@ -111,16 +109,8 @@ extern int SFH_AnlyFtrColType(SFHHandle* header, unsigned char stream_id,
 extern int SFH_AnlyMaxFrmNum(SFHHandle* header, int* count);
 extern int SFH_AnlyFtrFxType(SFHHandle* header, unsigned char stream_id,
                             int* type);
-extern int MWSFD_GetUsePicUsr(void);
-extern int SFD_IsNextFrmReady(SfdHandle* handle);
 extern int SUD_SearchSudDat(const void* data, int size, void** result,
                            int* result_size);
-extern void MWSFSFX_SetPicUsrDat(MwsPlayer* player, const char* data, int size);
-extern int MWSFSFX_IsFrmCcs(MwsPlayer* player);
-extern int MWSFD_IsFrmDivField(MwsPlayer* player);
-extern void MWSFD_SetColAdj(MwsPlayer* player, int adjustment);
-extern void MWSFSFX_SetFxType(MwsPlayer* player, int type);
-extern void MWSFTAG_UpdateTagInf(MwsPlayer* player);
 
 static inline int mwsffrm_IsCurCcs(MwsPlayer* player)
 {

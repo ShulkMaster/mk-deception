@@ -4,9 +4,10 @@
 #include "sofdec/sfx.h"
 
 typedef struct MwsPlayer MwsPlayer;
+typedef struct SJ SJ;
 
 typedef struct MwsFrameInfo {
-    void* frame; /* +0x00 */
+    void* frame;
 } MwsFrameInfo;
 
 typedef SFXFrameInfo SfxFrameInfo;
@@ -29,6 +30,25 @@ void SFX_CnvFrmARGB8888(SFXHandle* handle,
                         SfxFrameInfo* frame_info, void* output);
 void SFX_CnvFrmY84C44(SFXHandle* handle,
                       SfxFrameInfo* frame_info, void* y, void* c);
+
+void MWSFSFX_DecideCompoMode(MwsPlayer* player);
+int MWSFD_IsFrmDivField(MwsPlayer* player);
+int MWSFSFX_IsFrmCcs(MwsPlayer* player);
+void MWSFSFX_SetPicUsrDat(MwsPlayer* player, const char* data, int size);
+void MWSFTAG_UpdateTagInf(MwsPlayer* player);
+void MWSFTAG_ResetAinfSj(MwsPlayer* player);
+void MWSFTAG_InitTagInf(MwsPlayer* player);
+int MWSFTAG_SetAinfSj(MwsPlayer* player);
+void MWSFTAG_DestroyAinfSj(MwsPlayer* player);
+SJ* MWSFTAG_CreateAinfSj(MwsPlayer* player);
+void MWSFD_SetColAdj(MwsPlayer* player, int adjustment);
+void MWSFSFX_SetColAdj(MwsPlayer* player, int adjustment);
+void MWSFSFX_SetFxType(MwsPlayer* player, int type);
+void MWSFSFX_SetCompoMode(MwsPlayer* player, int mode);
+void MWSFSFX_Destroy(SFXHandle* sfx);
+SFXHandle* MWSFSFX_Create(void* buffer, int buffer_size, int width, int height);
+void MWSFSFX_Finish(void);
+void MWSFSFX_Init(void);
 
 #ifdef __cplusplus
 }

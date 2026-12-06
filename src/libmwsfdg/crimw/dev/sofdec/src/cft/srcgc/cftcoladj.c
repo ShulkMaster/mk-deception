@@ -1,3 +1,4 @@
+#include "sofdec/cft.h"
 typedef float CFTMtx3D[3][3];
 typedef unsigned char CFTConvTable[256];
 

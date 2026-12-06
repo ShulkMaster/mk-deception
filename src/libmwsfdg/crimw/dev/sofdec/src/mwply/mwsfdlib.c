@@ -4,6 +4,7 @@
 #include "sofdec/sfd_error.h"
 #include "sofdec/sfd_library.h"
 #include "movie/mwsfx.h"
+#include "sofdec/mwsfd.h"
 
 typedef struct MwsInitParam {
     float frame_rate;
@@ -85,41 +86,21 @@ int mwsfd_init_flag;
 int mwsfd_init_cnt;
 
 extern int mwg_vcnt;
-extern SfdHandle* mwPlyGetSfdHn(void* player);
 extern void MWSFSVM_Init(int parameter);
-extern void MWSFSVM_Finish(void);
-extern void MWSFSVM_DeleteVfunc(void);
-extern void MWSFSVM_DeleteMainFunc(void);
-extern void MWSFSVM_DeleteIdleFunc(void);
 typedef int (*MwsServerFunction)(void* object);
 
 extern void MWSFSVM_EntryIdVfunc(int id, MwsServerFunction function,
                                  void* object);
 extern void MWSFSVM_EntryMainFunc(MwsServerFunction function, void* object);
 extern void MWSFSVM_EntryIdleFunc(MwsServerFunction function, void* object);
-extern void MWSFSVR_SetMwsfdSvrFlg(int enabled);
-extern int MWSFSVR_VsyncThrdProc(void* object);
-extern int MWSFSVR_MainThrdProc(void* object);
-extern int MWSFSVR_IdleThrdProc(void* object);
-extern void MWSFSFX_Init(void);
-extern void MWSFSFX_Finish(void);
 extern void mwSfdDestroy(MwsPlayerSlot* player);
 extern void ADXT_Init(void);
 extern void ADXT_Finish(void);
 extern void LSC_Init(void);
 extern void LSC_Finish(void);
 extern void LSC_EntryErrFunc(void (*function)(void*, const char*), void* object);
-extern int MWSTM_InitStatic(void);
-extern int MWSTM_FinishStatic(void);
-extern void SJMEM_Init(void);
-extern void SJMEM_Finish(void);
-extern void SJUNI_Init(void);
-extern void SJUNI_Finish(void);
-extern void MWSFD_SetCond(void* player, int condition, int value);
 
 void MWSFLIB_SfdErrFunc(SfdCallbackObject object, int error);
-
-int MWSFLIB_SetErrCode(int error);
 
 static int mwPlySfdInit(int timer_source);
 static void mwsflib_InitLibWork(MwsInitParam* parameter);

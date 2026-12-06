@@ -74,8 +74,6 @@ typedef struct SfdBufferAudioWork {
     int reserved_tail[3];
 } SfdBufferAudioWork;
 
-/* Retail select one of these overlapping 0x3C-byte layouts by mode.
- * Keep the typed union: a struct would move the mode-specific fields. */
 typedef union SfdBufferWork {
     SfdBufferRingWork ring;
     SfdBufferVideoWork video;
@@ -343,5 +341,7 @@ int SFD_SetUsrSj(SfdHandle* handle, int channel, SJ* stream_joint,
 
 extern const SfdTransportInterface SFD_tr_in_mem;
 extern const SfdTransportInterface SFD_tr_uo;
+
+int SFMPS_GetConcatCnt(SfdHandle* handle);
 
 #endif

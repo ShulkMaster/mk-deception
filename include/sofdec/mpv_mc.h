@@ -13,23 +13,21 @@ static inline u32 mpvmc_avg_words(u32 left, u32 right)
            (different & 0x01010101);
 }
 
-/* The decoder version ABI covers 0x1378 bytes; allocated handle slots are
- * sizeof(MPVContext) == 0x1380 bytes. Retail and RE4 distinguish the two. */
 #define MPV_DECODER_VERSION_SIZE 0x1378U
 
 typedef struct MPVMCContext MPVMCContext;
 typedef void (*MPVMCFunction)(MPVMCContext* context);
 
 struct MPVMCContext {
-    MPVMCFunction functions08[4]; /* +0x00 */
-    u8 field_10[8];               /* +0x10: unaccessed, purpose unknown */
-    u8* destination;              /* +0x18 */
-    u32 field_1c;                 /* +0x1C: unaccessed, purpose unknown */
-    s32 reference_stride;         /* +0x20 */
-    const u8* reference0;         /* +0x24 */
-    const u8* reference1;         /* +0x28 */
-    u8 field_2c[8];               /* +0x2C: unaccessed, purpose unknown */
-    MPVMCFunction functions16[4]; /* +0x34 */
+    MPVMCFunction functions08[4];
+    u8 field_10[8];
+    u8* destination;
+    u32 field_1c;
+    s32 reference_stride;
+    const u8* reference0;
+    const u8* reference1;
+    u8 field_2c[8];
+    MPVMCFunction functions16[4];
 };
 
 typedef struct MPVPlaneSet {
@@ -88,7 +86,7 @@ typedef struct MPVPictureAttributes {
     int frame_rate_code;
     int temporal_reference;
     int picture_type;
-    int drop_frame_flag;                       /* +0x1EC in MPVContext */
+    int drop_frame_flag;
     int time_code_hours;
     int time_code_minutes;
     int time_code_seconds;
@@ -120,7 +118,7 @@ typedef struct MPVPictureAttributes {
     u8 field_62;
     u8 field_63;
     u8 field_64;
-    u8 padding_65[0x1B]; /* +0x65..7F: unused tail of retail MPV_PICATR */
+    u8 padding_65[0x1B];
 } MPVPictureAttributes;
 
 typedef MPVPictureAttributes MPVPictureInfo;
@@ -142,13 +140,13 @@ typedef struct MPVBitReader {
 } MPVBitReader;
 
 typedef struct MPVConditionState {
-    int conditions[16];            /* +0x190: callback and argument at [8]/[9] */
-    MPVPictureAttributes picture;     /* +0x1D0: complete 0x80-byte record */
+    int conditions[16];
+    MPVPictureAttributes picture;
 } MPVConditionState;
 
 typedef struct MPVTransformWorkspace {
-    DctFsriBlock blocks[6];       /* +0x000: six 0x80-byte output blocks */
-    float coefficients[6][64];   /* +0x300: six 0x100-byte decoder blocks */
+    DctFsriBlock blocks[6];
+    float coefficients[6][64];
 } MPVTransformWorkspace;
 
 typedef struct MPVCodingBlock {
@@ -200,16 +198,16 @@ struct MPVContext {
     void* index_1280;
     u8* clip_base;
     MPVCodingWorkspace coding;
-    DctFsriParams dct_state;                   /* +0x078 */
-    MPVMCContext mc;                         /* +0x0CC */
-    MPVMacroblockSources sources;            /* +0x110 */
-    MPVOutputBlocks output_blocks;           /* +0x120 */
-    MPVOutputBlocks secondary_output_blocks; /* +0x154 */
-    s32 state;                                /* +0x188 */
+    DctFsriParams dct_state;
+    MPVMCContext mc;
+    MPVMacroblockSources sources;
+    MPVOutputBlocks output_blocks;
+    MPVOutputBlocks secondary_output_blocks;
+    s32 state;
     s32 field_18C;
-    MPVConditionState condition_state;        /* +0x190 */
-    MPVErrorInfo error_info;                  /* +0x250 */
-    MPVFrameBuffers frame_buffers;            /* +0x264 */
+    MPVConditionState condition_state;
+    MPVErrorInfo error_info;
+    MPVFrameBuffers frame_buffers;
     MPVYccPlane output;
     u32 aspect_ratio;
     s32 bit_rate;
@@ -218,7 +216,7 @@ struct MPVContext {
     s32 link_flag_0;
     s32 link_flag_1;
     s32 vbv_delay;
-    void (*decode_macroblock)(MPVContext*, SJ*); /* +0x2C0 */
+    void (*decode_macroblock)(MPVContext*, SJ*);
     void (*skip_macroblocks)(MPVContext*, int);
     s32 (*decode_intra_blocks)(MPVContext*);
     s32 (*decode_nonintra_blocks)(MPVContext*);
@@ -228,30 +226,30 @@ struct MPVContext {
     void (*motion_forward)(MPVContext*);
     void (*motion_bidirect)(MPVContext*);
     s32 field_2E4;
-    u32 quantizer_scale;                       /* +0x2E8 */
+    u32 quantizer_scale;
     MPVMotionInfo forward_motion;
     MPVMotionInfo backward_motion;
     s32 macroblock_index;
     s32 macroblock_row;
     s32 macroblock_column;
-    s32 last_macroblock_index;                 /* +0x340 */
+    s32 last_macroblock_index;
     u32 field_344;
     s32 cbp_mask;
     s32 dc_predictor_y;
     s32 dc_predictor_cb;
     s32 dc_predictor_cr;
     s32 field_358;
-    s32 stc_code_0;                            /* +0x35C */
+    s32 stc_code_0;
     s32 stc_code_1;
     s32 stc_code_2;
     DctFsriBlock* dct_output_blocks[6];
     MPVTransformWorkspace transform;
-    s8 intra_quant_matrix[64];                 /* +0xC80 */
-    s8 nonintra_quant_matrix[64];              /* +0xCC0 */
+    s8 intra_quant_matrix[64];
+    s8 nonintra_quant_matrix[64];
     u8 field_D00[0x600];
     s32 field_1300;
     s32 field_1304;
-    SJCK header_chunk;                         /* +0x1308 */
+    SJCK header_chunk;
     s32 field_1310;
     s32 field_1314;
     s32 (*decode_intra_block)(void*, void*);
@@ -260,10 +258,10 @@ struct MPVContext {
     s32 field_1324;
     u8* y_dc_size;
     u8* chroma_dc_size;
-    void* m2v_handle;                         /* +0x1330 */
-    s32 user_data_index;                        /* +0x1334 */
-    MPVUserStream user_streams[4];              /* +0x1338 */
-    MPVPictureUserBuffer picture_user;          /* +0x1368 */
+    void* m2v_handle;
+    s32 user_data_index;
+    MPVUserStream user_streams[4];
+    MPVPictureUserBuffer picture_user;
     u8 field_1374[0x0C];
 };
 
@@ -325,5 +323,46 @@ void MPVMC16_OneRefH2_TuneC(MPVMCContext* context);
 void MPVMC16_OneRefV2_TuneC(MPVMCContext* context);
 void MPVMC16_OneRef4p_TuneC(MPVMCContext* context);
 void MPVMC16_Init(MPVMCContext* context);
+
+void MPV_MbCbFn(void);
+int MPV_MoveChunk(SJ* stream, int channel, int size);
+int MPVHDEC_DecPicture(MPVContext* context, SJ* stream);
+int MPV_GoNextDelimSj(SJ* stream);
+void MPV_SetUsrSj(
+    MPVContext* context, int index, void* stream,
+    void (*callback)(void* argument, int index), void* callback_argument);
+void MPVHDEC_Init(void);
+void MPVFRM_Init(void);
+void MPVDEC_DecDpicMb(MPVContext* context, SJ* stream);
+void MPVDEC_DecBpicMb(MPVContext* context, SJ* stream);
+void MPVDEC_ResetDc(MPVContext* context);
+void MPVDEC_ResetMv(MPVMotionInfo* motion);
+void MPVDEC_DecPpicMb(MPVContext* context, SJ* stream);
+void MPVDEC_DecIpicMb(MPVContext* context, SJ* stream);
+int MPVDEC_CheckVersion(const char* version, int object_size, int picture_attribute_size);
+void MPVUMC_BpicSkipped(MPVContext* context, int count);
+void MPVUMC_PpicSkipped(MPVContext* context, int count);
+void MPVUMC_BiDirect(MPVContext* context);
+void MPVUMC_Backward(MPVContext* context);
+void MPVUMC_Forward(MPVContext* context);
+void MPVUMC_Intra(MPVContext* context);
+void MPVUMC_EndOfFrame(MPVContext* context);
+void MPVUMC_InitOutRfb(MPVContext* context);
+void MPVUMC_Finish(void);
+void MPVUMC_Init(void);
+int MPVM2V_DecodeFrm(MPVContext* context, SJ* stream, MPVFrameBuffers* buffers);
+int MPVM2V_DecodePicAtr(MPVContext* context, SJ* stream);
+void MPVM2V_SetCond(MPVContext* context, int index, int value);
+void MPVM2V_Destroy(MPVContext* context);
+void* MPVM2V_Create(void);
+void MPVM2V_Finish(void);
+void MPVM2V_Init(void);
+void MPVCMC_SetCcnt(MPVContext* object);
+void MPVCMC_InitMcOiRt(MPVContext* object);
+void MPVCMC_InitObj(MPVContext* object);
+void MPVCMC_Init(void);
+void MPVCDEC_InitFrm(MPVContext* context);
+s32 MPVVLC_IsVlcSizErr(void);
+void MPVVLC_Init(u8 *vlc, void *ixa);
 
 #endif

@@ -5,6 +5,7 @@
 #include "sofdec/sfx.h"
 #include "sofdec/mws_ycc.h"
 #include "sofdec/mws_create.h"
+#include "sofdec/mwsfd.h"
 
 typedef struct MwsPlayer {
     unsigned char reserved_000[0x0C];
@@ -52,16 +53,9 @@ RETAIL_LAYOUT_CHECK(MwsPlayerSfxOffsetCheck,
 RETAIL_LAYOUT_CHECK(MwsPlayerAdditionalInfoOffsetCheck,
     (uptr)&((MwsPlayer*)0)->additional_info_sj == 0x190);
 
-extern int mwPlyGetFxType(MwsPlayer* player);
 extern int MWSFD_IsEnableHndl(MwsPlayer* player);
 extern void MWSFSVM_Error(const char* message, ...);
 extern void mwSfdDestroy(MwsPlayer* player);
-
-extern void SFX_Destroy(SFXHandle* handle);
-extern SFXHandle* SFX_Create(void* buffer, int buffer_size);
-extern void SFX_Finish(void);
-extern void SFX_Init(void);
-extern void SFX_SetErrFn(SFXErrorCallback callback, void* object);
 
 #pragma force_active on
 static const char get_cnv_bottom_up_invalid[0x34] =
