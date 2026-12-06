@@ -31,23 +31,6 @@ typedef struct RpHAnimHierarchy {
     RtAnimInterpolator *currentAnim;
 } RpHAnimHierarchy;
 
-typedef struct RpHAnimKeyFrame {
-    struct RpHAnimKeyFrame *prevFrame;
-    float time;
-    Quat q;
-    RwV3d t;
-} RpHAnimKeyFrame;
-
-void RpHAnimKeyFrameApply(void *matrix, void *frame);
-void RpHAnimKeyFrameInterpolate(void *out, void *in1, void *in2, float time,
-                                void *customData);
-void RpHAnimKeyFrameBlend(void *out, void *in1, void *in2, float alpha);
-RtAnimAnimation *RpHAnimKeyFrameStreamRead(RWbastreamUnk02 *, RtAnimAnimation *);
-int RpHAnimKeyFrameStreamWrite(RtAnimAnimation *, RWbastreamUnk02 *);
-int RpHAnimKeyFrameStreamGetSize(RtAnimAnimation *);
-void RpHAnimKeyFrameMulRecip(void *frame, void *start);
-void RpHAnimKeyFrameAdd(void *out, void *in1, void *in2);
-
 int RpHAnimPluginAttach(void);
 RpHAnimHierarchy *RpHAnimHierarchyCreate(int numNodes, unsigned int *nodeFlags,
                                          int *nodeIDs,

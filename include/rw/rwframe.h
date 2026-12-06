@@ -25,10 +25,6 @@ RwFrame* RwFrameSetIdentity(RwFrame* frame);
 RwFrame* RwFrameOrthoNormalize(RwFrame* frame);
 RwFrame* RwFrameForAllObjects(RwFrame* frame, RwObjectCallBack callback,
                               void* data);
-int RwFrameRegisterPluginStream(
-    unsigned int pluginID, RWCBStreamRead readCB,
-    RWCBStreamWrite writeCB,
-    RWCBStreamSize getSizeCB);
 
 #ifdef __cplusplus
 }

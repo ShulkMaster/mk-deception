@@ -5,6 +5,7 @@
 #include "rw/gamecube_globals.h"
 #include "rw/rpworld_types.h"
 #include "gameware/setup.h"
+#include "gameware/vtxdesc.h"
 
 extern unsigned int _RwDlFifoSize;
 extern void* _RwDl_FIFO_XFB;
@@ -108,25 +109,10 @@ typedef struct RwGameCubeVertexBuffer {
     RwGameCubeVertexArray arrays[1];
 } RwGameCubeVertexBuffer;
 
-typedef struct RwGameCubeVertexDescriptor {
-    unsigned int vat;
-    unsigned int vatA;
-    unsigned int vatB;
-    unsigned int vatC;
-    unsigned int vcdLo;
-    unsigned int vcdHi;
-    /* Packed counts: colors [1:0], normal/NBT [3:2], texcoords [7:4]. */
-    unsigned int attributeCounts;
-    unsigned char numIndexedAttrs;
-    unsigned char pad_0x1D[3]; /* Four-byte structure alignment. */
-} RwGameCubeVertexDescriptor;
-
 RETAIL_LAYOUT_CHECK(RwGameCubeVtxFmtSizeCheck,
     sizeof(RwGameCubeVtxFmt) == 0x18);
 RETAIL_LAYOUT_CHECK(RpGameCubeVtxFmtSizeCheck,
     sizeof(RpGameCubeVtxFmt) == 0x18);
-RETAIL_LAYOUT_CHECK(RwGameCubeVertexDescriptorSizeCheck,
-    sizeof(RwGameCubeVertexDescriptor) == 0x20);
 RETAIL_LAYOUT_CHECK(RwGameCubeVertexArraySizeCheck,
     sizeof(RwGameCubeVertexArray) == 8);
 RETAIL_LAYOUT_CHECK(RwGameCubeDisplayListSizeCheck,
@@ -140,15 +126,6 @@ RETAIL_LAYOUT_CHECK(RwGameCubeIndexDataSizeCheck,
 RETAIL_LAYOUT_CHECK(RwGameCubeVertexBufferSizeCheck,
     sizeof(RwGameCubeVertexBuffer) == 0x14);
 
-unsigned int rwGCNPosGetSize(
-    const RwGameCubeVertexDescriptor* descriptor);
-unsigned int rwGCNNrmGetSize(
-    const RwGameCubeVertexDescriptor* descriptor);
-unsigned int rwGCNClrGetSize(
-    const RwGameCubeVertexDescriptor* descriptor, unsigned char colorIndex);
-unsigned int rwGCNTexGetSize(
-    const RwGameCubeVertexDescriptor* descriptor,
-    unsigned char texCoordIndex);
 void _rxGCResEntryWaitDone(RWbaresourUnk03* entry);
 void _rxGCInstanceMorphUpdate(RpGeometry* geometry,
                               RwGameCubeVertexBuffer* vertexBuffer,
@@ -178,57 +155,29 @@ void RpGameCubeVtxFmtDestroy(RpGameCubeVtxFmt* format);
 void RpGameCubeGeometrySetVtxFmt(RpGeometry* geometry,
                                  RpGameCubeVtxFmt* format);
 unsigned int _rwGCNDisplayListGetStride(
-    const RwGameCubeVertexDescriptor* format);
+    const RWvtxdescUnk00* format);
 unsigned int _rwGCNDisplayListGetSize(
-    const RwGameCubeVertexDescriptor* format, unsigned int numIndices,
+    const RWvtxdescUnk00* format, unsigned int numIndices,
                                   unsigned int numVertices);
 void _rwGCNDisplayListInitialize(RwGameCubeDisplayList* displayList,
                                  unsigned int index, unsigned int size, void* data);
-void _rwVertexDescriptorInit(RwGameCubeVertexDescriptor* descriptor);
-void _rwGCNVertexDescSetVAT(RwGameCubeVertexDescriptor* descriptor,
-                            unsigned int vat);
-void _rwGCNVertexDescSetElementAttr(RwGameCubeVertexDescriptor* descriptor,
-                                    unsigned int attr, int componentCount,
-                                    unsigned int componentType, unsigned char fraction);
-void _rwGCNVertexDescSetElementDesc(RwGameCubeVertexDescriptor* descriptor,
-                                    unsigned int attr, int type);
-void _rwGCNVertexDescSetNumIndexedAttr(
-    RwGameCubeVertexDescriptor* descriptor, unsigned char count);
 unsigned int _rwGCNVertexBufferHeaderGetSize(
-    const RwGameCubeVertexDescriptor* descriptor);
-unsigned int _rwGCNVtxFmtInstPos3D(void* destination, const RwV3d* source,
-                               int type, float scale, int count,
-                               unsigned int stride, const RwV3d* origin);
-unsigned int _rwGCNVtxFmtInstNrm(void* destination, const RwV3d* source,
-                             int type, int count, unsigned int stride);
-unsigned int _rwGCNVtxFmtInstNrmCmp(void* destination, const char* source,
-                                int type, int count,
-                                unsigned int stride);
-unsigned int _rwGCNVtxFmtInstNBT(void* destination, const RwV3d* source,
-                             int type, int count, unsigned int stride);
-unsigned int _rwGCNVtxFmtInstNBTCmp(void* destination, const char* source,
-                                int type, int count,
-                                unsigned int stride);
-unsigned int _rwGCNVtxFmtInstClr(void* destination, const RwRGBA* source,
-                             int type, int count, unsigned int stride);
-unsigned int _rwGCNVtxFmtInstTex(void* destination, const RwTexCoords* source,
-                             int type, float scale, int count,
-                             unsigned int stride);
+    const RWvtxdescUnk00* descriptor);
 unsigned int _rwGCNVertexBufferGetSize(
-    const RwGameCubeVertexDescriptor* descriptor,
+    const RWvtxdescUnk00* descriptor,
     const unsigned int* vertexCounts);
 void _rwGCNVertexBufferInitialize(
-    const RwGameCubeVertexDescriptor* descriptor,
+    const RWvtxdescUnk00* descriptor,
     RwGameCubeVertexBuffer* vertexBuffer, const unsigned int* vertexCounts,
     void* data);
-void _rwGCNVertexBufferFill(const RwGameCubeVertexDescriptor* descriptor,
+void _rwGCNVertexBufferFill(const RWvtxdescUnk00* descriptor,
                             const RwGameCubeVertexBuffer* vertexBuffer,
                             const RwGameCubeVertexData* vertexData,
                             int compressedNormals, const RwV3d* remap);
 void _rwGCNTriStripGetStats(unsigned short* indices, unsigned int numIndices,
                             unsigned int* numStrips, unsigned int* stripIndices,
                             int optimize);
-void _rwGCNDisplayListFill(const RwGameCubeVertexDescriptor* descriptor,
+void _rwGCNDisplayListFill(const RWvtxdescUnk00* descriptor,
                            RwGameCubeDisplayList* displayList,
                            const RwGameCubeIndexData* indexData,
                            unsigned int numIndices,

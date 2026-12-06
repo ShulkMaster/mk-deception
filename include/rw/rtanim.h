@@ -2,8 +2,8 @@
 #define RW_RTANIM_H
 
 #include "rw/rwplcore.h"
+#include "gameware/rtanim.h"
 
-typedef struct RtAnimAnimation RtAnimAnimation;
 typedef struct RtAnimInterpolator RtAnimInterpolator;
 
 typedef void (*RtAnimKeyFrameApplyCallBack)(void*, void*);
@@ -12,11 +12,11 @@ typedef void (*RtAnimKeyFrameInterpolateCallBack)(void*, void*, void*, float,
                                                    void*);
 typedef void (*RtAnimKeyFrameAddCallBack)(void*, void*, void*);
 typedef void (*RtAnimKeyFrameMulRecipCallBack)(void*, void*);
-typedef RtAnimAnimation* (*RtAnimKeyFrameStreamReadCallBack)(RWbastreamUnk02*,
-                                                             RtAnimAnimation*);
-typedef int (*RtAnimKeyFrameStreamWriteCallBack)(RtAnimAnimation*,
+typedef RWrtanimUnk00* (*RtAnimKeyFrameStreamReadCallBack)(RWbastreamUnk02*,
+                                                           RWrtanimUnk00*);
+typedef int (*RtAnimKeyFrameStreamWriteCallBack)(RWrtanimUnk00*,
                                                     RWbastreamUnk02*);
-typedef int (*RtAnimKeyFrameStreamGetSizeCallBack)(RtAnimAnimation*);
+typedef int (*RtAnimKeyFrameStreamGetSizeCallBack)(RWrtanimUnk00*);
 typedef RtAnimInterpolator* (*RtAnimCallBack)(RtAnimInterpolator*, void*);
 
 typedef struct RtAnimInterpolatorInfo {
@@ -34,17 +34,8 @@ typedef struct RtAnimInterpolatorInfo {
     int customDataSize;
 } RtAnimInterpolatorInfo;
 
-struct RtAnimAnimation {
-    RtAnimInterpolatorInfo* interpInfo;
-    int numFrames;
-    int flags;
-    float duration;
-    void* pFrames;
-    void* customData;
-};
-
 struct RtAnimInterpolator {
-    RtAnimAnimation* pCurrentAnim;
+    RWrtanimUnk00* pCurrentAnim;
     float currentTime;
     void* pNextFrame;
     RtAnimCallBack pAnimCallBack;

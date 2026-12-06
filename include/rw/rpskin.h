@@ -3,6 +3,7 @@
 
 #include "rw/rwplcore.h"
 #include "gameware/baresour.h"
+#include "gameware/bsplit.h"
 
 typedef struct RpAtomic RpAtomic;
 typedef struct RpGeometry RpGeometry;
@@ -47,25 +48,6 @@ typedef struct SkinAtomicState {
     void* normals;
 } SkinAtomicState;
 
-typedef struct RpSkinRLECount {
-    unsigned char start;
-    unsigned char size;
-} RpSkinRLECount;
-
-typedef struct RpSkinRLE {
-    unsigned char startBone;
-    unsigned char count;
-} RpSkinRLE;
-
-typedef struct RpSkinSplitData {
-    unsigned int boneLimit;
-    unsigned int numMeshes;
-    unsigned int rleSize;
-    unsigned char* remapIndices;
-    RpSkinRLECount* rleCount;
-    RpSkinRLE* rle;
-} RpSkinSplitData;
-
 struct RpSkin {
     unsigned int numBones;
     unsigned int numUsedBones;
@@ -79,7 +61,7 @@ struct RpSkin {
     void* platformWeights;
     void* platformIndices;
     unsigned int platformData;
-    RpSkinSplitData splitData;
+    RWbsplitUnk00 splitData;
     void* skinData;
 };
 
@@ -119,13 +101,6 @@ RpSkin* RpSkinDestroy(RpSkin* skin);
 RwMatrix* RpSkinGetSkinToBoneMatrices(RpSkin* skin);
 RpAtomic* RpSkinAtomicSetType(RpAtomic* atomic, RpSkinType type);
 RxPipeline* RpSkinGetGameCubePipeline(RpSkinType type);
-RpSkin* _rpSkinSplitDataCreate(RpSkin* skin, unsigned int boneLimit,
-                               unsigned int numBones, unsigned int numMeshes,
-                               unsigned int rleSize);
-int _rpSkinSplitDataDestroy(RpSkin* skin);
-RWbastreamUnk02* _rpSkinSplitDataStreamWrite(RWbastreamUnk02* stream, const RpSkin* skin);
-RWbastreamUnk02* _rpSkinSplitDataStreamRead(RWbastreamUnk02* stream, RpSkin* skin);
-unsigned int _rpSkinSplitDataStreamGetSize(const RpSkin* skin);
 unsigned int _rpSkinGeometryNativeSize(const RpGeometry* geometry);
 RWbastreamUnk02* _rpSkinGeometryNativeWrite(RWbastreamUnk02* stream,
                                             const RpGeometry* geometry);
