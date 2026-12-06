@@ -41,7 +41,6 @@ static struct PfxDiagnosticStrings diagnostic_strings = {
 };
 
 static void v3_x_mat_4(PfxVec3* out, PfxVec3* v, float (*m)[4]);
-/* Retail function order. */
 
 int get_propfield_size(int type) {
     int index;
@@ -282,7 +281,7 @@ void* pfx_get_field(PfxVm* pfx, int index, int field) {
     if (pfx->field_0x22C != 0 && (field & 0xF00) == 0x300) {
         switch (field) {
         case 0x300:
-            if ((int)(pfx->flags_0x60 & 1) != 0) {
+            if ((pfx->flags_0x60 & 1) != 0) {
                 return &pfx->parametric->particles[0].velocity;
             }
             return 0;
@@ -688,11 +687,8 @@ void pfxsystem_set_frame_info(int unused0, int unused1, const float* matrix,
            sizeof(pfxsystem_globals.camera_facing));
     for (i = 0; i < 4; i++) {
         row = &pfxsystem_globals.camera_facing[i * 4];
-        /* Retail zeros translation column slots at +0x8C stride 0x10. */
         row[3] = s_zero;
     }
-    /* camera_facing is at +0x80; +0x8C is element [0][3] of first row --- retail
-     * writes four floats at +0x8C,+0x9C,+0xAC,+0xBC (column 3 of each row). */
     pfxsystem_globals.camera = camera;
 }
 

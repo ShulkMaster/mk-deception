@@ -1,6 +1,5 @@
 #include "fdlibm.h"
-
-extern double __fabs(double value);
+#include "runtime/cmath.h"
 
 static const double atanhi[] = {
     4.63647609000806093515e-01,

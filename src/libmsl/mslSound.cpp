@@ -382,7 +382,7 @@ extern "C" int mslSoundAttach(
         return 0;
     }
 
-    base_sound = (const _mslSound*)bank_sound->sound;
+    base_sound = bank_sound->sound;
     sound->end_time = 0.0f;
     sound->bank_sound_entry = bank_sound;
     sound->adjustments = 0;

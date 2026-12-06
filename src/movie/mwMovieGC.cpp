@@ -83,8 +83,6 @@ RETAIL_LAYOUT_CHECK(MwMovieSetupSizeCheck, sizeof(mwMovieSetup) == 0x30);
 extern mwMovieSetup MoviePlayerSetup;
 
 extern "C" {
-void __mwMovie_startVideo(_mwMovPlayer* player);
-void displayMovieFrame(_mwMovPlayer* player);
 }
 
 

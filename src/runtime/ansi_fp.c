@@ -295,7 +295,7 @@ f64 __dec2num(const decimal* d)
 			u32 ival = 0;
 			int j;
 			f64 temp1, temp2;
-			int ndig = (int)(e - i) % 8;
+			int ndig = (e - i) % 8;
 
 			if (ndig == 0)
 				ndig = 8;

@@ -19,26 +19,13 @@ static u32* g_vmBaseVMReversePageTable;
 static struct VMPageTableEntry* g_vmBasePageTable;
 
 void __VMBASEClearPageFromTLB(u32 virtual_address);
-void __VMBASESetVirtualAddressForPageInMRAM(u32 physical_page,
-                                            u32 virtual_address);
-void VMBASESetPageLocked(u32 physical_page, BOOL locked);
-struct VMPageTableEntry* __VMBASEVirtualAddrToPageTableAddr(u32 virtual_address);
 void __VMBASEInvalidateEntireTLB(void);
-void __VMBASESetSwapPageCallback(void (*callback)(u32));
-void __VMBASEInitPageTable(void);
-void __VMBASEInvalidatePageTable(void);
-void __VMBASEInitLockedPageTable(void);
-void __VMBASEInitReversePageTable(void);
-void __VMBASEInvalidateReversePageTable(void);
-void __VMBASESetupExceptionHandlers(void);
 void __VMBASESetupVMRegisters(void);
 static void __VMBASESetupSDR1(u32 msr, u32 sdr1);
 static void __VMBASEDSIExceptionHandler(void);
 static void __VMBASEISIExceptionHandler(void);
 void __VMBASEDSIServiceExceptionPrep(void);
-void __VMBASEDSIServiceException(OSContext* context, u32 virtual_address);
 void __VMBASEISIServiceExceptionPrep(void);
-void __VMBASEISIServiceException(OSContext* context);
 void __VMBASESetupVMRegisters_SetSDR1(void);
 void __VMBASESetupVMRegisters_End(void);
 void __VMBASEDSIExceptionHandler_SetOriginalInstruction(void);

@@ -5133,7 +5133,7 @@ float p_animated_intro_done(void) {
 }
 
 float p_animate_and_freeze(void) {
-    ((MkObj*)camera_obj)->flags_word_08 = 0;
+    camera_obj->flags_word_08 = 0;
     while (1) {
         _mkproc_sleep_ticks = 60.0f;
         mkproc_sleep();

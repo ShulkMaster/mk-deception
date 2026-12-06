@@ -19,8 +19,8 @@ int setvbuf(FILE* file, char* buffer, int mode, size_t size)
     __begin_critical_region(2);
     file->mode.bits.buffer_mode = mode;
     file->state.free_buffer = 0;
-    file->buffer = (u8*)&file->char_buffer;
-    file->buffer_ptr = (u8*)&file->char_buffer;
+    file->buffer = &file->char_buffer;
+    file->buffer_ptr = &file->char_buffer;
     file->buffer_size = 1;
     file->buffer_length = 0;
     file->buffer_alignment = 0;

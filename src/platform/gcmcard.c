@@ -8,10 +8,6 @@
 #include "platform/gcmcicon.h"
 #include "runtime/cstring.h"
 
-void gc_mem_card_status_changes_for_one_device(int device);
-
-int mem_card_read(CARDFileInfo* fileInfo, void* buffer, int size);
-
 static void detached_slot_a(s32 chan, s32 result);
 static void detached_slot_b(s32 chan, s32 result);
 static int gc_get_memcard_serial_number(int device, u64* out);

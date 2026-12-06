@@ -9,8 +9,8 @@
 #include "runtime/cstring.h"
 #include "runtime/asm_sequences.inc"
 #include "dolphin/pad.h"
+#include "PowerPC_EABI_Support/MetroTRK/trk.h"
 
-extern void EnableMetroTRKInterrupts(void);
 extern u32 __DVDLongFileNameFlag;
 unsigned short __OSDeviceCode : 0x800030E6;
 volatile u32 __DIRegs[] : 0xCC006000;
@@ -36,7 +36,6 @@ static __OSExceptionHandler* OSExceptionTable;
 OSTime __OSStartTime;
 int __OSInIPL;
 
-/* Architectural register initialization is not expressible in portable C. */
 asm void __OSFPRInit(void) { SEQ___OSFPRInit(); }
 
 u32 OSGetConsoleType(void)

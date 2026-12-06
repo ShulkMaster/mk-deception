@@ -71,7 +71,6 @@ void __AXServiceVPB(AXVPB* pvpb) {
         return;
     }
     if (sync & AX_SYNC_FLAG_COPYALL) {
-        // copy the whole PB struct. (size: 0xF4)
         u32* src;
         u32* dst;
         src = (u32*)ppbUser;
@@ -161,7 +160,6 @@ void __AXServiceVPB(AXVPB* pvpb) {
     }
 
     if (sync & AX_SYNC_FLAG_COPYAXPBMIX) {
-        // copy AXPBMIX.
         u16* src;
         u16* dst;
         src = (u16*)&ppbUser->mix;
@@ -190,7 +188,6 @@ void __AXServiceVPB(AXVPB* pvpb) {
         ppbDsp->itd.targetShiftL = ppbUser->itd.targetShiftL;
         ppbDsp->itd.targetShiftR = ppbUser->itd.targetShiftR;
     } else if (sync & AX_SYNC_FLAG_COPYITD) {
-        // copy ITD struct.
         u16* src;
         u16* dst;
         u32* dst_;
@@ -224,7 +221,6 @@ void __AXServiceVPB(AXVPB* pvpb) {
     }
 
     if (sync & AX_SYNC_FLAG_COPYUPDATE) {
-        // copy UPDATE struct.
         u16* src;
         u16* dst;
         dst = (u16*)&ppbDsp->update;
@@ -250,7 +246,6 @@ void __AXServiceVPB(AXVPB* pvpb) {
     }
 
     if (sync & AX_SYNC_FLAG_COPYDPOP) {
-        // copy DPOP struct.
         u16* src;
         u16* dst;
         dst = (u16*)&ppbDsp->dpop;
@@ -275,7 +270,6 @@ void __AXServiceVPB(AXVPB* pvpb) {
     }
 
     if (sync & AX_SYNC_FLAG_COPYFIR) {
-        // copy FIR struct.
         u16* src;
         u16* dst;
         dst = (u16*)&ppbDsp->fir;
@@ -301,7 +295,6 @@ void __AXServiceVPB(AXVPB* pvpb) {
             *(u32*)&ppbUser->addr.currentAddressHi = *(u32*)&ppbDsp->addr.currentAddressHi;
         }
     } else if (sync & AX_SYNC_FLAG_COPYADDR) {
-        // copy ADDR struct.
         u32* src;
         u32* dst;
         dst = (u32*)&ppbDsp->addr;
@@ -316,7 +309,6 @@ void __AXServiceVPB(AXVPB* pvpb) {
     }
 
     if (sync & AX_SYNC_FLAG_COPYADPCM) {
-        // copy ADPCM struct.
         u32* src;
         u32* dst;
         dst = (u32*)&ppbDsp->adpcm;
@@ -337,7 +329,6 @@ void __AXServiceVPB(AXVPB* pvpb) {
         ppbDsp->src.ratioHi = ppbUser->src.ratioHi;
         ppbDsp->src.ratioLo = ppbUser->src.ratioLo;
     } else if (sync & AX_SYNC_FLAG_COPYSRC) {
-        // copy SRC struct.
         u16* src;
         u16* dst;
         dst = (u16*)&ppbDsp->src;
@@ -352,7 +343,6 @@ void __AXServiceVPB(AXVPB* pvpb) {
     }
 
     if (sync & AX_SYNC_FLAG_COPYADPCMLOOP) {
-        // copy ADPCMLOOP struct.
         u16* src;
         u16* dst;
         dst = (u16*)&ppbDsp->adpcmLoop;
@@ -369,7 +359,6 @@ void __AXServiceVPB(AXVPB* pvpb) {
     }
 
     if (sync & 0x200000) {
-        // copy AXPBLPF struct
         u16* src;
         u16* dst;
 

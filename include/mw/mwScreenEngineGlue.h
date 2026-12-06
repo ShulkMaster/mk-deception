@@ -4,9 +4,7 @@
 #include "dolphin/types.h"
 #include "runtime/mk_struct.h"
 
-/* Screen engine tick pid (also wait_for_screen_close). */
 #define SCREEN_ENGINE_PID 0x9011
-/* Per-port controller handler pids start at this id (ports 0..2). */
 #define SCREEN_ENGINE_CTRL_PID 0x901F
 
 #define SE_EVT_FOCUS_GAIN 0x3EC
@@ -15,12 +13,12 @@
 #define SE_EVT_DPAD_DOWN 0x3EF
 #define SE_EVT_DPAD_LEFT 0x3F0
 #define SE_EVT_DPAD_RIGHT 0x3F1
-#define SE_EVT_CONFIRM 0x3F2 /* A */
+#define SE_EVT_CONFIRM 0x3F2
 #define SE_EVT_FACE_Y 0x3F3
 #define SE_EVT_SELECT 0x3F4
 #define SE_EVT_START 0x3F5
 #define SE_EVT_FACE_X 0x3F6
-#define SE_EVT_BACK 0x3F7 /* B */
+#define SE_EVT_BACK 0x3F7
 #define SE_EVT_L1 0x3F8
 #define SE_EVT_L2 0x3F9
 #define SE_EVT_R1 0x3FA
@@ -30,23 +28,20 @@
 #define SE_EVT_CSTICK_UP 0x403
 #define SE_EVT_CSTICK_LEFT 0x404
 
-/* HandleAction m_arg: params GetInt(0) -> target_game_mode (+ player latch). */
 #define SE_ACT_SET_TARGET_GAME_MODE 0x1389
 
-/* Studio events deferred while paused / controller-removed (12 slots). */
 typedef struct PausedStudioEvent {
-    unsigned int event; /* +0x00 -- 0 = empty */
-    int flags;          /* +0x04 -- queued: -1/-2; live FireEvent pack */
+    unsigned int event;
+    int flags;
 } PausedStudioEvent;
 
 #include "libmkparticle/pfxfont.h"
 
-/* Font name cache row (stride 0x10) at ScreenEngineClient+0x08. */
 typedef struct ScreenFontCacheRow {
-    char* name; /* +0x00 */
-    int unloadId; /* +0x04 */
-    PfxFontSlot font; /* +0x08 -- face + metrics */
-} ScreenFontCacheRow; /* 0x10 */
+    char* name;
+    int unloadId;
+    PfxFontSlot font;
+} ScreenFontCacheRow;
 
 typedef struct ScreenCtrlPdata {
     MkHdr hdr;
@@ -67,29 +62,18 @@ void init_screen_engine(void);
 void pause_screen_engine(int paused);
 void wait_for_screen_close(void);
 void preload_screen_data(const char* name, int slot);
-/* share_pdata: optional MkHdr* shared across screens; unload_slot!=0 unloads slot. */
 void load_screen(const char* name, int slot, MkHdr* share_pdata, int unload_slot);
-/* Returns 1 if event was broadcast now, 0 if queued / skipped while deferred. */
 int broadcast_screen_studio_event(int event, int flag);
-/* Drain paused queue then ScreenMgr::Idle(0). */
 void screen_engine_process_events(void);
-/* Like broadcast but live path is FireEvent; simpler deferred flag pack. */
 void fire_screen_studio_event(int event, int flag);
 
 void screen_engine_render(void);
 void vdestroy_screen_engine(MkHdr* hdr);
 
-
 void screen_engine_fire_switches(int port, unsigned int switches, int plyr_idx);
 
-/*
- * Latch target_game_mode and (for modes 6..21) set_player_state side effects.
- * Same body as HandleAction SE_ACT_SET_TARGET_GAME_MODE without menu_player
- * rewrite from action flags. menu_player_arg: 0 = P1, 1 = P2.
- */
 void set_target_game_mode(int menu_player_arg, int mode);
 
-/* Returns share_pdata if instance still valid; else NULL. Callers cast. */
 void* get_screen_pdata(void);
 void screen_share_pdata(MkHdr* share);
 extern void screen_engine_cleanup(void);

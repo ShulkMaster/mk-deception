@@ -73,6 +73,8 @@ extern "C" {
 #include "game/konquest_missions.h"
 #include "game/plyr.h"
 #include "platform/main.h"
+#include "game/pselect.h"
+#include "game/krypt.h"
 
 int is_controller_removed(void);
 }
@@ -167,17 +169,10 @@ int bg_pselect_get_stage(int player);
 int pselect_get_selbox_pos(int player);
 int bg_pselect_get_offender_class(int player);
 int pselect_get_arena_index(void);
-void cconfig_set_current_cell(int player, int cell);
 void add_to_wls_left_cursor(int value);
 void set_memcard_cursor_for(int value);
-void controller_setup_save_to_profile(int player, int value);
-void controller_setup_p1_state(int value);
-void controller_setup_p2_state(int value);
-void adjust_brightness(int value);
 void set_save_progress_flag(int value);
-int controller_get_texture_index_for_button(int player, int button);
 int get_left_storage_device_status(void);
-int controller_get_player_last_button(int player);
 int get_right_storage_device_display_status(void);
 int ok_to_bring_out_wager_screen(void);
 int pselect_bgnd_has_deathtrap(void);
@@ -186,14 +181,6 @@ int pselect_bgnd_has_weapon(void);
 int get_save_progress_flag(void);
 int konquest_is_save_allowed(void);
 int pselect_get_body_texture_index(int player);
-int get_contrast_value(void);
-int get_brightness_value(void);
-int get_widescreen_state(void);
-int get_progressive_scan_state(void);
-int get_gamma_value(void);
-int get_color_red_value(void);
-int get_color_green_value(void);
-int get_color_blue_value(void);
 }
 
 static int check_allow_screen_engine_control(void);
@@ -203,7 +190,6 @@ static ScreenMgr screen_manager;
 static mkScreenEngineClient screen_engine_client;
 static mkGameVariables game_variables;
 
-extern int target_game_mode;
 extern int menu_player;
 
 static int button_repeat_time = 15;
@@ -368,33 +354,10 @@ char* multi_profile_names_p2[] = {
 char* create_profile_storage_location_name_list[2] = {"", ""};
 
 static unsigned int stick_bits[4] = {0, 0, 0, 0};
-int get_menu_mode_sub_var(void);
-
-char* get_current_screen_name(void);
-
-void refresh_active_screen(void);
-
-void refresh_screen_by_name(char* name);
-
-void screen_engine_cleanup(void);
-
-int get_gameoption_exitwithsave(void);
-
-int get_multi_profile_cursor_p2(void);
-
-int get_multi_profile_cursor_p1(void);
 
 extern "C" void free_string(void* string);
 
 int GetArtSlot(void);
-
-void set_default_button_repeat_time(void);
-
-void set_button_repeat_time(int ticks);
-
-void ppc_set_stage_value(int value);
-
-void set_popup_type(int type);
 
 int get_popup_type(void);
 
@@ -407,12 +370,6 @@ char* get_popup_message_text(void);
 void set_multi_profile_cursor_p1(int cursor);
 
 void set_multi_profile_cursor_p2(int cursor);
-
-void set_popup_options_text(const char* text);
-
-void set_popup_title_text(const char* text);
-
-void set_popup_message_text(const char* text);
 
 void queue_paused_event(unsigned int event, int flag, int arg);
 void handle_paused_events(void);
@@ -436,13 +393,9 @@ extern "C" {
 void create_inventory_image_list(GVTexturePair out, int count);
 int get_num_pselect_body_textures(void);
 int get_num_selectable_bgnds(void);
-int controller_get_num_adjustable_buttons(void);
-void cconfig_get_button_textures(GVTexturePair out);
 int get_number_kontent_items(void);
 void create_gallery_image_list(GVTexturePair out, int count);
 void create_fullscreen_gallery_image_list(GVTexturePair out, int count);
-int get_num_modeselect_portraits(void);
-void get_modeselect_portrait_list(GVTexturePair out);
 }
 
 GVTextureCollection* AllocateTextureCache(unsigned int count);
@@ -457,8 +410,6 @@ extern "C" {
 void get_storage_device_name_list(char** out);
 void konquest_set_current_inventory_item(int item);
 void kontent_set_current_selection(int item);
-void set_current_soundtrack(int index);
-int get_current_soundtrack(void);
 
 extern int psel_p1_handicap;
 extern int psel_p2_handicap;
@@ -469,21 +420,12 @@ const char* locate_inventory_text(int mode);
 char* pselect_get_style_name(int player, int style);
 char* pselect_get_difficulty_level(int player);
 char* pselect_get_arena_name(void);
-const char* get_p1_player_name(void);
-const char* get_p2_player_name(void);
 char* get_left_storage_device_name(void);
 char* get_right_storage_device_name(void);
 void get_gallery_page_number_string(char* out);
 char* get_coffin_blurb(void);
 char* get_long_coffin_description(void);
-const char* get_current_soundtrack_title(void);
-const char* get_current_soundtrack_composer(void);
-const char* get_current_soundtrack_description(void);
-const char* get_screens_online_options_newaccountname(void);
-const char* get_screens_online_options_newaccountpassword(void);
 }
-
-extern int need_to_reload_systemart;
 
 enum { kMallocTagInit = 0x494E4954 };
 
@@ -601,14 +543,10 @@ enum {
 extern "C" {
 extern void snd_stop_all(void);
 extern void fx_resume_emit(unsigned int handle);
-extern void pselect_update_selbox_pos(int player, int position);
-extern void send_player_status_msg(PlyrInfo* player);
 extern void pselect_start_code_entry(int player, int pad);
 extern int pselect_background_select_available(void);
 extern void format_or_recreate_left_device(void);
 extern void format_or_recreate_right_device(void);
-extern void pselect_handicap_show(int player, int show);
-extern void start_loading_kontent_image(void);
 extern void bg_pselect_save_team(int player);
 extern void bg_pselect_load_team(int player);
 extern void wager_completed(void);
@@ -618,14 +556,7 @@ extern void ck_decrement_wager_koin_type(void);
 extern void ck_increment_wager_koin_type(void);
 extern void ck_increment_bet(void);
 extern void pselect_random_select(int player);
-extern void play_current_soundtrack(void);
 extern int pselect_is_random(int player);
-extern void kill_kontent_bio_text(void);
-extern void unhide_kontent_bio_text(void);
-extern void hide_kontent_bio_text(void);
-extern void reset_video_defaults(void);
-extern void adjust_screen_reset(void);
-extern void adjust_screen_position(int direction);
 extern void pselect_init_arena_select(void);
 }
 static inline void ProcessActionSubActions(const ScreenAction* action);
@@ -640,12 +571,6 @@ static inline int SpreadSheetGetColState(SpreadSheet* self, int col);
 static inline void SpreadSheetCompareSubActions(SpreadSheet* self, const ScreenAction* action,
                                                 int lhs, int op, int rhs);
 
-void screen_engine_process_events(void);
-int broadcast_screen_studio_event(int event, int flag);
-
-void fire_screen_studio_event(int event, int flag);
-void vdestroy_screen_engine(MkHdr* hdr);
-
 void check_edge_event(int port, int switches, int player, int switchIndex, int eventId,
                       int repeat, int analog);
 unsigned int get_stick_bits(int port);
@@ -659,16 +584,7 @@ static inline void check_stick_edge_event(int port, int player, int switchIndex,
     check_edge_event(port, stick_bits[player - 1], player, switchIndex,
                      eventId, 1, 1);
 }
-void screen_engine_fire_switches(int port, unsigned int switches, int plyr_idx);
-void screen_engine_render(void);
-void* get_screen_pdata(void);
-void screen_share_pdata(MkHdr* share);
-void wait_for_screen_close(void);
-void preload_screen_data(const char* name, int slot);
-void load_screen(const char* name, int slot, MkHdr* share_pdata, int unload_slot);
-void pause_screen_engine(int paused);
 ScreenObj* create_screen_engine_render_obj();
-void init_screen_engine(void);
 
 void play_ui_sound(int sound);
 void ScreenItow(int value, char* destination);
@@ -884,8 +800,6 @@ static inline void ScreenTextRenderString(StringObj* obj, ScreenRenderInfo* info
         break;
     }
 }
-
-void set_target_game_mode(int menu_player_arg, int mode);
 
 void play_ui_sound(int sound) {
     if (sound >= sizeof(ui_sound_table) / sizeof(ui_sound_table[0])) {

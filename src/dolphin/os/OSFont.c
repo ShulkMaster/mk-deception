@@ -22,7 +22,6 @@ static OSFontHeader* FontDataSjis;
 static ParseStringCallback ParseString;
 static u16 FontEncode = 0xFFFF;
 
-// prototypes
 static char* ParseStringS(u16 encode, const u8* string, OSFontHeader** pfont, int* pfontCode);
 
 static u16 HankakuToCode[]
@@ -294,24 +293,19 @@ static void Decode(u8* s, u8* d) {
     p = sizeof(struct OSCompressedFontHeader);
 
     do {
-        // Get next mask
         if (flag == 0) {
             code = *(u32*)(s + p);
             p += sizeof(u32);
             flag = sizeof(u32) * 8;
         }
 
-        // Non-linked chunk
         if (code & 0x80000000) {
             d[q++] = s[literal_index++];
         }
-        // Linked chunk
         else {
-            // Read offset from link table
             j = s[link_index] << 8 | s[link_index + 1];
             link_index += sizeof(u16);
 
-            // Apply offset
             k = q - (j & 0x0FFF);
             cnt    = j >> 12;
             if (cnt == 0) {
@@ -320,13 +314,11 @@ static void Decode(u8* s, u8* d) {
                 cnt += 2;
             }
 
-            // Copy chunk
             for (i = 0; i < cnt; i++, q++, k++) {
                 d[q] = d[k - 1];
             }
         }
 
-        // Prepare next mask bit
         code <<= 1;
         flag--;
     } while (q < os);

@@ -254,4 +254,6 @@ u8 GetUseSerialIO(void);
 
 extern volatile u8* gTRKInputPendingPtr;
 
+void EnableMetroTRKInterrupts(void);
+
 #endif

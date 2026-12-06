@@ -15,7 +15,7 @@ void ScreenNode::SetComponent(ScreenAnimControl*, float*,
                               int) {}
 
 void* ScreenNode::operator new(size_t size) {
-    return ScreenUtil::Malloc(size, 0x494e4954, (char*)"SS-Node");
+    return ScreenUtil::Malloc(size, 0x494e4954, "SS-Node");
 }
 
 void ScreenNode::operator delete(void* p) {
