@@ -113,9 +113,6 @@ static inline int font_string_height(char* s) {
     lines *= (font->leading * FontSize) / font->cellWidth;
     return (lines + 0xF) / 0x10;
 }
-void feedback_effect(void);
-void gc_setup_feedback_buffer_for_konquest(void);
-void setup_post_effect_buffers(void);
 
 static inline void romfont_load_sheet(void* sheet, void* previousSheet, GXTexObj* texObj, Mtx texMtx) {
     float invW;
@@ -174,10 +171,6 @@ static inline void romfont_draw_glyph(int x, int y, int penX,
     wgPipe[0] = u0;
     wgPipe[0] = v1;
 }
-int romfont_puts(int x, int y, char* text);
-void gc_native_display_render_text(char* text);
-void gc_native_display_render_image(void);
-void gc_native_display_render_movie(void* ctx);
 
 static inline void DrawRectangle(int left, int top, int width, int height, GXColor color) {
     GXSetNumChans(1);
@@ -216,16 +209,11 @@ static inline char* font_accumulate_glyph_width(char* s, int* width) {
     *width += FontSpace + (FontSize * charW) / FontData->cellWidth;
     return next;
 }
-void gc_native_display_pass_to_RW(void);
-void gc_native_display_init(void);
-void pokeFilter(void* vfilter);
 
 static inline unsigned int changed_buttons(unsigned short previous, unsigned short current) {
     return previous ^ current;
 }
 int gc_prompt_for_refresh_rate(PADStatus* pads);
-void tile_image(unsigned char* dest);
-int is_progressive_scan_mode(void);
 
 int is_progressive_scan_mode(void) {
     return progscan_mode;

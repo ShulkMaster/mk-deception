@@ -1,6 +1,5 @@
 #include "fdlibm.h"
-
-extern double __fabs(double value);
+#include "runtime/cmath.h"
 
 static const double tiny = 1.0e-300;
 static const double zero = 0.0;

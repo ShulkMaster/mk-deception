@@ -78,8 +78,6 @@ extern int konquest_human_bones[17];
 extern MkFlippedBoneMap flipped_konquest_human_bones;
 extern unsigned char monk_ground_colls[];
 
-void mslUnDuckAll(_mslSystem* system);
-
 struct FixedHeapConfigStorage {
     FixedHeapConfig heaps;
     u32 field_0x34;

@@ -15,7 +15,6 @@
 #define SCREEN_ACTION_MATCH 0x424
 #define SCREEN_ACTION_ELSE 0x429
 
-/* Retail stores each constant rotation axis as four floats. */
 struct ScreenRotationAxis {
     Screen3DVector vector;
     float w;
@@ -27,8 +26,6 @@ static const ScreenRotationAxis s_identityAxes[3] = {
     { { 0.0f, 0.0f, 1.0f }, 0.0f },
 };
 
-/* Macros (not static fns): with -inline off, static helpers become out-of-line
- * symbols; retail inlines clamp at each site. */
 #define Clamp01(_p)                                                                            \
     do {                                                                                       \
         float* _vp = (_p);                                                                     \
@@ -42,7 +39,6 @@ static const ScreenRotationAxis s_identityAxes[3] = {
 ScreenObject::ScreenObject() {
     int i;
 
-    /* Retail store order: m_ext, m_parent, m_matrixStack, m_screen, m_flags. */
     m_ext = 0;
     m_parent = 0;
     m_matrixStack = 0;
@@ -53,7 +49,6 @@ ScreenObject::ScreenObject() {
     }
     typeTag = kScreenTagOBJ;
     m_objTag = kScreenTagOBJ;
-    /* Retail stfs order: +0x18, +0x14, +0x10. */
     m_extraTrans[2] = 0.0f;
     m_extraTrans[1] = 0.0f;
     m_extraTrans[0] = 0.0f;
@@ -64,7 +59,6 @@ ScreenObject::ScreenObject() {
 }
 
 ScreenObject::~ScreenObject() {
-    /* Retail: optional operator delete only; Dispose is separate. */
 }
 
 void ScreenObject::CreateMatrixStack() {
@@ -131,7 +125,6 @@ void ScreenObject::SetMatrixStack(ScreenMatrixStack* stack) {
     ext = m_ext;
     if (ext->transform != 0) {
         if (stack != 0) {
-            /* +0x18 AddChild: parent stack adopts this object's frame. */
             stack->AddChild(m_matrixStack);
         }
         stack = m_matrixStack;
@@ -158,7 +151,6 @@ void ScreenObject::SetColorScale(SEVec4_t* color) {
     xform->colorScale[1] = color->y;
     xform->colorScale[2] = color->z;
     xform->colorScale[3] = color->w;
-    /* Retail reloads transform from m_ext each clamp; keep same semantics. */
     Clamp01(&m_ext->transform->colorScale[0]);
     Clamp01(&m_ext->transform->colorScale[1]);
     Clamp01(&m_ext->transform->colorScale[2]);
@@ -232,7 +224,7 @@ ScreenEvent* ScreenObject::GetEvent(unsigned int index) {
     return 0;
 }
 
-void ScreenObject::HandleEvent(ScreenMgr* /*mgr*/, int /*event*/, int /*arg*/) {}
+void ScreenObject::HandleEvent(ScreenMgr*, int, int) {}
 
 ScreenObject* ScreenObject::GetFocus(int index) {
     return m_focus[index];
@@ -374,7 +366,6 @@ int ScreenObject::HasEvent(int eventId) {
     unsigned int i;
     ScreenEvent* event;
 
-    /* Decl order: this/eventId live across GetEvent (retail stmw r28). */
     numEvents = GetNumEvents();
     for (i = 0; i < numEvents; i++) {
         event = GetEvent(i);
@@ -472,7 +463,7 @@ ScreenObject* ScreenObject::FindNextFocusObject(int eventId) {
     return 0;
 }
 
-int ScreenObject::HandleAction(ScreenMgr* /*mgr*/, const ScreenAction* /*action*/) {
+int ScreenObject::HandleAction(ScreenMgr*, const ScreenAction*) {
     return 1;
 }
 
@@ -511,14 +502,13 @@ void ScreenObject::SetLastEvent(ScreenAnimControl* ctrl, int event) {
     }
 }
 
-void ScreenObject::SetComponent(ScreenAnimControl* ctrl, float* values, int /*unused*/) {
+void ScreenObject::SetComponent(ScreenAnimControl* ctrl, float* values, int) {
     SETransform* xform;
     unsigned int type;
     int last;
     int asInt;
 
     type = ctrl->type;
-    /* No early `type > 0x18` -- switch default covers it (avoids dual bgt). */
     switch (type) {
     case 0:
         xform = m_ext->transform;
@@ -557,11 +547,9 @@ void ScreenObject::SetComponent(ScreenAnimControl* ctrl, float* values, int /*un
         UpdateTransform();
         break;
     case 0x14:
-        /* Retail: fcmpu -> mfcr/extrwi EQ into SetVisible arg (no li 0/1). */
         SetVisible(values[0] == 1.0f);
         break;
     case 0x18:
-        /* Case body order: retail emits 0x18 before 0x15..0x17. */
         if (values[0] == 1.0f) {
             m_ext->flags |= 2;
         } else {
@@ -601,5 +589,3 @@ void ScreenObject::SetComponent(ScreenAnimControl* ctrl, float* values, int /*un
         break;
     }
 }
-
-/* SetVisible / IsVisible: weak bodies in Glue -- not emitted in this TU. */

@@ -63,12 +63,6 @@ static inline int flag_msb(unsigned char byte) {
 static inline PfxVm* pfx_vm(MkPfx* pfx) {
     return (PfxVm*)pfx->matrix;
 }
-void mkpfx_get_origin(MkPfx* pfx, float origin[3]);
-void mkpfx_camera_end(void);
-void mkpfx_camera_begin(void);
-void mkpfx_set_environment(void);
-MkHdr* pfx_get_emitter_obj(MkPfx* pfx, int index);
-void vdestroy_pfx_clone(PfxClone* clone);
 
 static inline void destroy_owned_pfx_slots(MkPfx* pfx) {
     if (pfx->slot_table != 0) {
@@ -84,26 +78,11 @@ static inline void destroy_owned_pfx_slots(MkPfx* pfx) {
         }
     }
 }
-void vdestroy_pfx(MkPfx* pfx);
-void render_pfx_clone(PfxClone* clone);
-void render_pfx(MkPfx* pfx);
-void hide_pfx(MkPfx* pfx, int hide);
-void pfx_end_batch(void);
-void pfx_start_batch(void);
-void insert_PFXlist_in_transl_tree(void);
-void set_pfx_texture(PfxVm* pfx, int handle, unsigned int art_oid);
-MkObj* pfx_clone_bind_render_to_new_obj(PfxClone* clone, int object_type);
-void pfx_bind_emitter_num_to_obj_bone(MkPfx* pfx, MkObj* obj, unsigned int bone, int emitter);
 
 static inline void update_bound_bone_world(MkObj* obj, const int* bone) {
     calc_bone_world_mat(obj, *bone);
     obj_set_bone_calc_world_mat_flag(obj, *bone);
 }
-void pfx_bind_emitter_to_obj_bone(MkPfx* pfx, MkObj* obj, int bone);
-void pfx_bind_render_to_obj_bone(MkPfx* pfx, MkObj* obj, int bone);
-void pfx_bind_emitter_num_to_sobj(MkPfx* pfx, MkSobj* sobj, int flag, int emitter);
-void pfx_bind_emitter_to_sobj(MkPfx* pfx, MkSobj* sobj, int flag);
-void pfx_bind_render_to_sobj(MkPfx* pfx, MkSobj* sobj, int flag);
 
 static inline MkObj* pfx_slot_bound_object(const PfxSlot* slot)
 {
@@ -152,7 +131,6 @@ static inline MkObj* pfx_acquire_bound_object(MkPfx* pfx, int object_type) {
     }
     return obj;
 }
-MkObj* pfx_bind_to_new_obj(MkPfx* pfx, int object_type);
 
 static inline void pfx_bind_owned_emitter(MkPfx* pfx, MkObj* obj, int emitter)
 {
@@ -168,12 +146,6 @@ static inline void pfx_bind_owned_emitter(MkPfx* pfx, MkObj* obj, int emitter)
         emitter_vm->transform = ltm;
     }
 }
-MkObj* pfx_bind_emitter_num_to_new_obj(MkPfx* pfx, int object_type, int emitter);
-void pfx_bind_emitter_to_obj(MkPfx* pfx, MkObj* obj, int flag);
-void pfx_bind_emitter_num_to_obj(MkPfx* pfx, MkObj* obj, int flag, int emitter);
-void pfx_bind_render_to_obj(MkPfx* pfx, MkObj* obj, int flag);
-PfxClone* pfx_create_clone(MkPfx* pfx);
-void* pfx_create_raw_userdata(int extra_size, int userdata_size, int field_90, int field_214, int field_a0, PfxInitCb init_cb, int pid, MkProcEntryFn entry, void** out_pfx);
 
 static inline void scan_pfx_emitter_fields(MkPfx* pfx, PfxEmitter* emitter)
 {
@@ -185,10 +157,6 @@ static inline void scan_pfx_emitter_fields(MkPfx* pfx, PfxEmitter* emitter)
 }
 static void copy_emitter(PfxEmitter* dst, PfxEmitter* src);
 static int alloc_pfx_memory(MkPfx* pfx, PfxBuildInfo* build);
-void* new_pfx_create_raw_userdata(PfxBuildInfo* build, int extra_size, int field_90, int field_214, int field_a0, PfxInitCb init_cb, int pid, MkProcEntryFn entry, void** out_pfx);
-void pfx_post_sleep(void);
-void pfx_pre_wake(void);
-int mkpfx_init(void);
 
 static void pfxmetrics_start_timer(int id) {
     start_usec_timer(id + 5);

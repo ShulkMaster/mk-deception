@@ -59,7 +59,7 @@ int sscanf(const char* input, const char* format_string, ...)
 
 int __StringRead(void* context, int character, int action)
 {
-    __InStrCtrl* control = (__InStrCtrl*)context;
+    __InStrCtrl* control = context;
     char result;
 
     switch (action) {
@@ -290,7 +290,7 @@ static int __sformatter(ScanReadProc read_proc, void* read_context,
                     c = rval;
 
                     if (format.argument_option == SCAN_WCHAR) {
-                        mbtowc(((unsigned short*)arg_ptr), (char*)(&c), 1);
+                        mbtowc(((unsigned short*)arg_ptr), (&c), 1);
                         arg_ptr++;
                     } else {
                         *arg_ptr++ = c;
@@ -343,7 +343,7 @@ static int __sformatter(ScanReadProc read_proc, void* read_context,
                 while (format.field_width-- && ((c = (read_proc(read_context, 0, __GetAChar))) != -1)
                        && TEST_SCAN_CHARACTER(format.character_set, c)) {
                     if (format.argument_option == SCAN_WCHAR) {
-                        mbtowc(((unsigned short*)arg_ptr), (char*)&c, 1);
+                        mbtowc(((unsigned short*)arg_ptr), &c, 1);
                         arg_ptr = (char*)((unsigned short*)arg_ptr + 1);
                     } else {
                         *arg_ptr++ = c;
@@ -398,7 +398,7 @@ static int __sformatter(ScanReadProc read_proc, void* read_context,
                     *(long*)arg_ptr = chars_read;
                     break;
                 case SCAN_CHAR:
-                    *(char*)arg_ptr = chars_read;
+                    *arg_ptr = chars_read;
                     break;
                 case SCAN_LONG_LONG:
                     *(long long*)arg_ptr = chars_read;

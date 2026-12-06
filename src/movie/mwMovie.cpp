@@ -141,8 +141,6 @@ void mwPlySetFrmSync(MwsPlayer*, int);
 void mwPlyStartFnameLp(MwsPlayer*, const char*);
 void mwPlyGetCurFrm(void*, void*);
 void mwPlyRelCurFrm(MwsPlayer*);
-void __mwMovie_startVideo(_mwMovPlayer*);
-void displayMovieFrame(_mwMovPlayer*);
 }
 
 static void errorCallback(void*, char*);

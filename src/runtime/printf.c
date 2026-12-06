@@ -52,14 +52,14 @@ enum argument_options {
 };
 
 typedef struct {
-	unsigned char justification_options; // _0
-	unsigned char sign_options;          // _1
-	unsigned char precision_specified;   // _2
-	unsigned char alternate_form;        // _3
-	unsigned char argument_options;      // _4
-	unsigned char conversion_char;       // _5
-	int field_width;                     // _8
-	int precision;                       // _C
+	unsigned char justification_options;
+	unsigned char sign_options;
+	unsigned char precision_specified;
+	unsigned char alternate_form;
+	unsigned char argument_options;
+	unsigned char conversion_char;
+	int field_width;
+	int precision;
 } print_format;
 
 static const char* parse_format(const char* format_string, va_list* arg, print_format* format);
@@ -157,7 +157,7 @@ int printf(const char* format, ...)
 void* __StringWrite(void* pCtrl, const char* pBuffer, size_t char_num)
 {
 	size_t chars;
-	__OutStrCtrl* ctrl = (__OutStrCtrl*)pCtrl;
+	__OutStrCtrl* ctrl = pCtrl;
 	void* res;
 
 	chars = ((ctrl->CharsWritten + char_num) <= ctrl->MaxCharCount) ? char_num : ctrl->MaxCharCount - ctrl->CharsWritten;
@@ -168,7 +168,7 @@ void* __StringWrite(void* pCtrl, const char* pBuffer, size_t char_num)
 
 void* __FileWrite(void* pFile, const char* pBuffer, size_t char_num)
 {
-	return (fwrite(pBuffer, 1, char_num, (FILE*)pFile) == char_num ? pFile : 0);
+	return (fwrite(pBuffer, 1, char_num, pFile) == char_num ? pFile : 0);
 }
 
 static int __pformatter(void* (*WriteProc)(void*, const char*, size_t), void* WriteProcArg, const char* format_str, va_list arg)
@@ -439,7 +439,6 @@ static int __pformatter(void* (*WriteProc)(void*, const char*, size_t), void* Wr
 	return chars_written;
 }
 
-
 static char* float2str(long double num, char* buff, print_format format)
 {
 	decimal dec;
@@ -671,7 +670,6 @@ zero:
 		return;
 	}
 
-	/* With no retained digits, tie parity reads the preceding length byte. */
 	p = (u8*)&dec->sig + sizeof(dec->sig.length) + new_length + 1;
 	c = *--p - '0';
 
@@ -1061,7 +1059,7 @@ static const char* parse_format(const char* format_string, va_list* arg, print_f
 	if ((c = *++s) == '%') {
 		f.conversion_char = c;
 		*format           = f;
-		return ((const char*)s + 1);
+		return (s + 1);
 	}
 
 	for (;;) {
@@ -1116,7 +1114,7 @@ static const char* parse_format(const char* format_string, va_list* arg, print_f
 	if (f.field_width > 509) {
 		f.conversion_char = 0xFF;
 		*format           = f;
-		return ((const char*)s + 1);
+		return (s + 1);
 	}
 
 	if (c == '.') {
@@ -1276,5 +1274,5 @@ static const char* parse_format(const char* format_string, va_list* arg, print_f
 	}
 
 	*format = f;
-	return ((const char*)s + 1);
+	return (s + 1);
 }

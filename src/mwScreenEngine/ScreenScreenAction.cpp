@@ -7,11 +7,10 @@
 
 #include "runtime/cstring.h"
 
-/* Exit/special: m_arg == 0x3EE drives DisposeSet + stage latch on mgr. */
 enum { kExitSpecialArg = 0x3EE };
 
 int ScreenOpenScreenAction::Update(ScreenMgr* mgr, ScreenActionStack& stack,
-                                   int /*dt*/) {
+                                   int) {
     ScreenParams* params;
     Screen* foundPhase0;
     Screen* found;
@@ -68,7 +67,7 @@ int ScreenOpenScreenAction::Update(ScreenMgr* mgr, ScreenActionStack& stack,
 }
 
 int ScreenExitScreenAction::Update(ScreenMgr* mgr, ScreenActionStack& stack,
-                                   int /*dt*/) {
+                                   int) {
     ScreenParams* params;
     Screen* found;
     Screen* top;
@@ -174,7 +173,7 @@ int ScreenExitScreenAction::Update(ScreenMgr* mgr, ScreenActionStack& stack,
 }
 
 int ScreenReplaceScreenAction::Update(ScreenMgr* mgr, ScreenActionStack& stack,
-                                      int /*dt*/) {
+                                      int) {
     ScreenParams* params;
     Screen* found;
     char* replaceName;
@@ -241,13 +240,11 @@ int ScreenReplaceScreenAction::Update(ScreenMgr* mgr, ScreenActionStack& stack,
 }
 
 ScreenTransitionScreenAction::ScreenTransitionScreenAction() {
-    /* Base ctor (inlined) zeros phase/flag/screen/loadResult and sets m_unk14.
-     * Retail then only latches m_blocksEvents after the Transition vtable. */
     m_blocksEvents = 1;
 }
 
 int ScreenTransitionScreenAction::Update(ScreenMgr* mgr,
-                                         ScreenActionStack& stack, int /*dt*/) {
+                                         ScreenActionStack& stack, int) {
     ScreenParams* params;
     Screen* foundPhase1;
     Screen* foundPhase3;
@@ -344,7 +341,7 @@ int ScreenTransitionScreenAction::Update(ScreenMgr* mgr,
 }
 
 int ScreenInsertScreenAction::Update(ScreenMgr* mgr, ScreenActionStack& stack,
-                                     int /*dt*/) {
+                                     int) {
     ScreenParams* params;
     Screen* insertScreen;
     Screen* anchor;
@@ -398,7 +395,7 @@ int ScreenInsertScreenAction::Update(ScreenMgr* mgr, ScreenActionStack& stack,
 }
 
 int ScreenCloseScreenAction::Update(ScreenMgr* mgr, ScreenActionStack& stack,
-                                    int /*dt*/) {
+                                    int) {
     ScreenParams* params;
     char* name;
 
@@ -411,7 +408,6 @@ int ScreenCloseScreenAction::Update(ScreenMgr* mgr, ScreenActionStack& stack,
         if (params != 0) {
             name = params->GetScreenName(0);
             mgr->FindScreen(name, &m_screen);
-            /* Shared fail path: null screen or not on stack. */
             if (m_screen != 0 && mgr->GetScreenIndex(m_screen) != -1) {
                 mgr->CloseScreen(m_screen);
             } else {
