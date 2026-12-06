@@ -29,26 +29,6 @@ RETAIL_LAYOUT_CHECK(SJRingBufferUuidSizeCheck,
     sizeof(SJRingBufferUuid) == 0x10);
 RETAIL_LAYOUT_CHECK(SJRingBufferSizeCheck, sizeof(SJRingBuffer) == 0x40);
 
-extern void SJCRS_Lock(void);
-extern void SJCRS_Unlock(void);
-extern void SJERR_CallErr(const char* message);
-
-int SJRBF_GetXtrSize(SJ* sj);
-int SJRBF_GetBufSize(SJ* sj);
-u8* SJRBF_GetBufPtr(SJ* sj);
-int SJRBF_IsGetChunk(
-    SJ* sj, int channel, int size, int* available);
-void SJRBF_UngetChunk(SJ* sj, int channel, SJCK* chunk);
-void SJRBF_PutChunk(SJ* sj, int channel, SJCK* chunk);
-void SJRBF_GetChunk(SJ* sj, s32 channel, s32 max_size, SJCK* chunk);
-int SJRBF_GetNumData(SJ* sj, int channel);
-void SJRBF_Reset(SJ* sj);
-void SJRBF_EntryErrFunc(
-    SJ* sj, SJErrorCallback callback, void* object);
-const void* SJRBF_GetUuid(SJ* sj);
-void SJRBF_Destroy(SJ* sj);
-void SJRBF_Error(void* object, int error);
-
 static const char sj_build[] =
     "\nSJ/GC Ver.6.25 Build:Sep  3 2004 17:48:17\n";
 
@@ -95,7 +75,6 @@ int SJRBF_GetFlowCnt(SJ* sj, int channel, int counter)
     return flow_count;
 }
 
-/* Diagnostics retained from a dead-stripped accessor in the retail object. */
 static const char sjrbf_unused_null_error[] =
     "E2004090227 : NULL pointer is specified.";
 static const char sjrbf_unused_invalid_error[] =

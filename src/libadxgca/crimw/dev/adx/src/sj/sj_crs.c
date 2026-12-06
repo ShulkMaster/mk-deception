@@ -1,4 +1,5 @@
 #include "dolphin/os.h"
+#include "cri/sj.h"
 
 volatile int sjcrs_lvl = 0;
 int sjcrs_msk = 0;
