@@ -71,7 +71,6 @@
 #include "runtime/cstdio.h"
 extern unsigned char* current_args;
 extern unsigned char* active_cmdscript;
-extern PuzzleFightersEngine g_pz_fighters_engine;
 
 struct FakeBoneMatcher;
 struct MkFlippedBoneMap;
@@ -816,12 +815,10 @@ struct FatalityObjectLatch;
 void kill_raiden_summon_lightning_bolt(void* value);
 MkObj* fatality_boraicho_get_torch(const Vec* parent_offset, const Vec* rotation);
 MkObj* fatality_ashrah_get_doll(const Vec* parent_offset, const Vec* child_offset, const Vec* rotation);
-void pfx_spawn_at_bid(const char* name, MkObj* object, int bone_id);
 int attach_gore2_obj(MkObj* owner, int bone, unsigned int object_id,
                      const Vec* offset, const Vec* rotation);
 void fatality_explode_victim(PlyrInfo* player_info, float arg1, float arg2);
 
-void start_sweat_particles(int particle_mask, int bone, PlyrPdata* player, MkObj* object);
 void mks_spawn_blood_pool_at_bid(PlyrInfo* source, MkObj* object, int bone, int large);
 void spawn_blood_pool_at_bid(PlyrInfo* source, int bone, int large);
 void bone_matcher_reset_dest_mat_rot(MkObj* object, int bone_index);
@@ -871,7 +868,6 @@ void yinyang_set_good_fish_hide_flag(struct YinyangFishPair* fish, int hide, int
 void do_yinyang_statue_explosion(MkHdr* statue);
 void misc_data_set_test_float(float value);
 void misc_data_set_test_u32(unsigned int value);
-void reset_collision_system(void);
 void skytemple_player_explode(
     unsigned int player, float x, float y, float z);
 void misc_data_set_obj_ptr1(void* object);
@@ -880,7 +876,6 @@ void misc_data_set_col_obj_id2(int object_id);
 int misc_data_get_col_obj_id2(void);
 void misc_data_set_col_obj_id(int object_id);
 int misc_data_get_col_obj_id(void);
-void run_reaction_cleanup_function(PlyrPdata* player);
 
 typedef struct KonquestTriggerDefinition KonquestTriggerDefinition;
 void mk_chess_load_chess_table(void*);
@@ -906,7 +901,6 @@ void suspend_in_midair(float ticks);
 void bgnd_jtb_debug_info(float arg0, float arg1, float arg2);
 typedef struct ClothInitEntry ClothInitEntry;
 void nb_npc_slave_plyr_process_collision(unsigned int);
-void plyr_start_script_in_plyr_pdata_proc(PlyrPdata* fighter, int proc_id, unsigned int function);
 void pz_fighter_check_to_toggle_obj_and_ani_flips(unsigned int expected_player);
 void pz_fighter_force_reaction_in_ticks(int reaction, int ticks);
 void pz_fighter_register_move(int move, int table, int parameter1, int parameter2, int character);

@@ -6,6 +6,7 @@ typedef struct MkObj MkObj;
 typedef struct WeaponDefinition WeaponDefinition;
 typedef struct PlyrPdata PlyrPdata;
 typedef struct PlyrMirrorSlots PlyrMirrorSlots;
+typedef struct WeaponCollisionDef WeaponCollisionDef;
 
 void init_weapon_trails(void);
 void reload_fan(struct PlyrPdata* player);
@@ -41,5 +42,6 @@ void plyr_weapon_trail_hide(PlyrMirrorSlots* slots);
 void plyr_weapon_trail_show(PlyrMirrorSlots* slots);
 void plyr_weapon3_grab(PlyrPdata* player, MkObj* item);
 void plyr_weapon4_grab(PlyrPdata* player, MkObj* item);
+void get_weapon_collision_def(MkObj* object, WeaponCollisionDef* collision);
 
 #endif

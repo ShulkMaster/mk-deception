@@ -115,6 +115,23 @@ typedef struct PuzzleFightersEngine {
     int reactions_disabled;
 } PuzzleFightersEngine;
 
+struct PuzzleRegisteredMove {
+    int script_move;
+    unsigned int chance;
+    unsigned int conditions;
+};
+
+struct PuzzleCharacterMoveTable {
+    unsigned int count;
+    struct PuzzleRegisteredMove moves[15];
+};
+
+struct PuzzleFighterMoveTables {
+    unsigned int common_count;
+    int common_moves[15];
+    struct PuzzleCharacterMoveTable characters[14];
+};
+
 float pz_fighter_check_breakout(void);
 void pz_fighter_dont_fudge_desired_distance(void);
 int pz_fighter_is_losing_big(unsigned int player);

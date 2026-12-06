@@ -7,7 +7,7 @@
 #include "rw/gamecube_texture.h"
 #include "rw/native_internal.h"
 #include "rw/rpskin.h"
-#include "rw/rwresentry.h"
+#include "gameware/baresour.h"
 #include "rw/rwengine.h"
 #include "rw/gamecube.h"
 #include "rw/rwstream.h"
@@ -20,7 +20,7 @@ static unsigned char* AlignPointer4(const void* pointer) {
     return (unsigned char*)(((uptr)pointer + 3) & ~(uptr)3);
 }
 
-static void* _rpNativeRead(RWbastreamUnk02* stream, void* owner, RwResEntry** entry,
+static void* _rpNativeRead(RWbastreamUnk02* stream, void* owner, RWbaresourUnk03** entry,
                            unsigned int mesh_count);
 
 RWbastreamUnk02* inplaceSkinGeometryNativeRead(RWbastreamUnk02* stream, RpGeometry* geometry) {
@@ -147,7 +147,7 @@ static void _inplaceNativeOffset2Pointer(GameCubeNativeMeshHeader* native,
     }
 }
 
-static void* _rpNativeRead(RWbastreamUnk02* stream, void* owner, RwResEntry** entry,
+static void* _rpNativeRead(RWbastreamUnk02* stream, void* owner, RWbaresourUnk03** entry,
                            unsigned int mesh_count) {
     unsigned int version;
     unsigned int chunk_length;
@@ -191,7 +191,7 @@ static void* _rpNativeRead(RWbastreamUnk02* stream, void* owner, RwResEntry** en
         return 0;
     }
 
-    *entry = RwEngineInstance->fpMalloc(resource_size + sizeof(RwResEntry),
+    *entry = RwEngineInstance->fpMalloc(resource_size + sizeof(RWbaresourUnk03),
                                          0x3050d);
     native_header = (GameCubeNativeMeshHeader*)((*entry) + 1);
     if (RwStreamRead(stream, native_header, resource_size) != resource_size) {
@@ -208,14 +208,14 @@ static void* _rpNativeRead(RWbastreamUnk02* stream, void* owner, RwResEntry** en
     _inplaceNativeOffset2Pointer(native_header, extra_meshes, mesh_count,
                                  stream_data);
 
-    (*entry)->link.next = 0;
-    (*entry)->link.prev = 0;
-    (*entry)->owner = owner;
-    (*entry)->size = chunk_length;
-    (*entry)->ownerRef = entry;
-    (*entry)->destroyNotify = _rxGCResEntryWaitDone;
+    (*entry)->unk00.unk00 = 0;
+    (*entry)->unk00.unk04 = 0;
+    (*entry)->unk0C = owner;
+    (*entry)->unk08 = chunk_length;
+    (*entry)->unk10 = entry;
+    (*entry)->unk14 = _rxGCResEntryWaitDone;
     native_header->token = _RwDlTokenCurrent;
-    DCFlushRange((*entry) + 1, (*entry)->size);
+    DCFlushRange((*entry) + 1, (*entry)->unk08);
     GXInvalidateVtxCache();
     return owner;
 }

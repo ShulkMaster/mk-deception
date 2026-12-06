@@ -61,6 +61,28 @@ extern ProfileUnlockBits64 default_char_bits;
 extern ProfileUnlockBits64 default_alt_char_bits;
 extern ProfileUnlockBits64 default_pz_char_bits;
 
+extern int psel_p1_handicap;
+extern int psel_p2_handicap;
+
+int pselect_background_select_available(void);
+int pselect_is_random(int player);
+void pselect_random_select(int player);
+void wager_cancelled(void);
+void wager_completed(void);
+void ck_decrement_wager_koin_type(void);
+void ck_increment_wager_koin_type(void);
+void ck_decrement_bet(void);
+void ck_increment_bet(void);
+int ok_to_bring_out_wager_screen(void);
+void pselect_start_code_entry(int player, int port);
+void pselect_set_arena(int new_pos);
+void pselect_init_arena_select(void);
+int get_num_selectable_bgnds(void);
+void bg_pselect_set_character(int team);
+void bg_pselect_set_stage(int team, int stage);
+void bg_pselect_save_team(int team);
+void bg_pselect_load_team(int team);
+
 #ifdef __cplusplus
 }
 #endif

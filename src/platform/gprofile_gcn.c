@@ -1,6 +1,6 @@
 #include "platform/gprofile_gcn.h"
 #include "dolphin/gx.h"
-#include "rw/dlbrkpt.h"
+#include "gameware/dlbrkpt.h"
 
 static void s_GProfile_GCN_GxDrawDone_Handler(void* userData);
 

@@ -245,7 +245,7 @@ static float _print_screen_to_tga(void) {
     RwRaster* capture_raster;
     RwRaster* image_raster;
     int height;
-    RwImage* image;
+    RWbaimageUnk00* image;
     RpWorld* camera_world;
 
     if (Camera->frameBuffer != 0) {
