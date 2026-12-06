@@ -1,0 +1,35 @@
+#ifndef DOLPHIN_SDK_BUILD_H
+#define DOLPHIN_SDK_BUILD_H
+
+#ifdef VERSION_GQNE5D
+#define AI_BUILD_DATE "Apr  5 2004"
+#define AI_RBUILD_TIME "04:15:02"
+#define AR_BUILD_DATE "Apr  5 2004"
+#define AR_DBUILD_TIME "03:56:19"
+#define AR_RBUILD_TIME "04:15:03"
+#define ARQ_BUILD_DATE "Apr  5 2004"
+#define ARQ_RBUILD_TIME "04:15:04"
+#define AX_BUILD_DATE "Apr  5 2004"
+#define AX_RBUILD_TIME "04:15:05"
+#define DSP_BUILD_DATE "Apr  5 2004"
+#define DSP_RBUILD_TIME "04:15:32"
+#define EXI_BUILD_DATE "Apr  5 2004"
+#define EXI_DBUILD_TIME "03:55:29"
+#define EXI_RBUILD_TIME "04:14:14"
+#define GX_BUILD_DATE "Apr  5 2004"
+#define GX_DBUILD_TIME "03:55:13"
+#define GX_RBUILD_TIME "04:14:28"
+#define OS_BUILD_DATE "May 21 2004"
+#define OS_RBUILD_TIME "09:28:09"
+#define PAD_BUILD_DATE "Apr  5 2004"
+#define PAD_DBUILD_TIME "03:56:05"
+#define PAD_RBUILD_TIME "04:14:49"
+#define SI_BUILD_DATE "Apr  5 2004"
+#define SI_DBUILD_TIME "03:55:31"
+#define SI_RBUILD_TIME "04:14:16"
+#define VI_BUILD_DATE "Apr  7 2004"
+#define VI_DBUILD_TIME "03:55:59"
+#define VI_RBUILD_TIME "04:13:59"
+#endif
+
+#endif

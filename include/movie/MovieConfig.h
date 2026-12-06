@@ -16,8 +16,6 @@ void* mwMovMalloc(size_t size);
 }
 
 void setMovieHeap(_mwMemHeap* heap);
-#else
-void setMovieHeap__FP10_mwMemHeap(_mwMemHeap* heap);
 #endif
 
 #endif

@@ -77,9 +77,6 @@ typedef struct KonquestRegionBuffer {
 
 extern StorageDevice storage_status[STORAGE_MAX_DEVICES];
 int f_writing_konquest_profile;
-int spawn_dynamic_pui_at_pos(
-    PuiItem* item, int source_type, const Vec* position, void* source,
-    int critical);
 
 KonquestRegionBuffer konq_region_data_buffer;
 static const float kPathDefaultFloat = 0.0f;
@@ -296,7 +293,7 @@ int load_konq_memory_from_krd_buffer(void) {
     int trigger_index;
     int pui_index;
     struct KonquestTriggerStruct* trigger;
-    PuiItem* item;
+    KonquestPuiDefinition* item;
     Vec pos;
     MkPtr** npc_list;
     KonquestNpc* npc;

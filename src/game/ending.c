@@ -27,7 +27,6 @@
 int char_for_ending = 0x2C;
 extern MkFileInfo sec_ending_champion;
 static int champion_bad_guys[2] = {0x1D, 0};
-void snd_stop_all(void);
 float p_character_ending_sequence(void);
 
 struct EndingScriptPdata {

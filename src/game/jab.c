@@ -16,6 +16,7 @@
 #include "math/mk_math.h"
 #include "game/game_info.h"
 #include "game/plyr.h"
+#include "game/ncs.h"
 #include "game/ejb.h"
 #include "runtime/mk_cmdscript.h"
 #include "runtime/image.h"
@@ -181,7 +182,6 @@ static float pfx_sh_grinder_crush_chunks(void);
 static float pfx_sh_grinder_meat_spew(void);
 static float pfx_kenshi_lift_smoke(void);
 static float pfx_react_falling_attach_smoke_to_bones_proc(void);
-int pfx_plyr_bankowner(PlyrInfo* player);
 
 static float p_flash_screen(void);
 static float p_jab_point_light_tracker(void);

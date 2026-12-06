@@ -149,7 +149,7 @@ void bgnd_collision_if_enable_col(int list_id, unsigned int collision_id);
 MkObj* bgnd_fetch_obj(int object_id);
 float bgnd_pebble_fetch_current_info(unsigned int field);
 void bgnd_unhide_pebbles(int group);
-void xfer_player_proc_to_script();
+void xfer_player_proc_to_script(MkObj* object, int function);
 void bgnd_hide_pebbles(int player);
 void bgnd_unhide_preload_obj(int model_index);
 void bgnd_unhide_active_sobj(void);

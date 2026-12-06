@@ -316,24 +316,6 @@ struct KonquestDayOfWeek {
     int flags;
 };
 
-struct KonquestPuiDefinition {
-    int type;
-    int clear_inventory_for_unique_event;
-    const char* model_name;
-    const char* award_art_name;
-    int value;
-    char pad14[8];
-    Vec position;
-    float angle_y;
-    float radius;
-    int spawn_script_index;
-    int pickup_script_index;
-    int kill_script_index;
-};
-
-RETAIL_LAYOUT_CHECK(KonquestPuiDefinitionSizeCheck,
-    sizeof(KonquestPuiDefinition) == 0x3C);
-
 struct KonquestCollisionDefinition {
     char pad00[0x2C];
     unsigned int art_id;
@@ -666,9 +648,6 @@ static struct KonquestDialogVtable vtbl_dialog_pdata;
 static float p_fade_ambient_sounds(void);
 static MkProc* create_dialog_proc(
     struct KonquestNpcAnimState* dialog_art, const char* text, int print_speed);
-int spawn_dynamic_pui_at_pos(
-    KonquestPuiDefinition* item, int source_type, const Vec* position,
-    void* source, int critical);
 static int is_it_safe_to_spawn_pui(KonquestPuiDefinition* item);
 
 struct KonquestInventoryImageList {
@@ -10778,7 +10757,7 @@ static float p_pui_timed_event_manager(void) {
     return 30.0f;
 }
 
-int get_pui_inventory_bit_index(void* item) {
+int get_pui_inventory_bit_index(KonquestPuiDefinition* item) {
     unsigned int table_index;
     unsigned int first;
 
@@ -12375,7 +12354,7 @@ void player_add_item_to_inventory(KonquestPuiDefinition* item) {
     }
 }
 
-PuiItem* get_pui_item_at_inv_bit_index(int index) {
+KonquestPuiDefinition* get_pui_item_at_inv_bit_index(int index) {
     unsigned int table_index;
 
     table_index = index + konquest_pdata->pui_begin + 1;

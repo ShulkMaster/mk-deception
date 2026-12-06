@@ -24,6 +24,7 @@ RwTexture* MovieNewTexture(int width, int height);
 int MovieIsPlaying(MoviePlayer* movie);
 int MovieUpdate(MoviePlayer* movie);
 void MovieStop(MoviePlayer* movie);
+void MoviePlay(MoviePlayer* movie, const char* path, int loop);
 void MovieDelete(MoviePlayer* movie);
 MoviePlayer* MovieNew(RwRaster* raster, int use_audio, int use_rw, int width, int height,
                       unsigned int composition_flag, unsigned int maximum_bps);

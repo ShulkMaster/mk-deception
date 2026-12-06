@@ -5,6 +5,7 @@
 #include "runtime/cstring.h"
 
 #include "dolphin/types.h"
+#include "dolphin/sdk_build.h"
 
 #define TRUE 1
 #define FALSE 0
@@ -25,9 +26,9 @@ volatile u16 __DSPRegs[] AR_AT_ADDRESS(0xCC005000);
 #define DSP_ARAM_DMA_SIZE_LO 21
 
 #ifdef DEBUG
-const char* __ARVersion = "<< Dolphin SDK - AR\tdebug build: Apr  5 2004 03:56:19 (0x2301) >>";
+const char* __ARVersion = "<< Dolphin SDK - AR\tdebug build: " AR_BUILD_DATE " " AR_DBUILD_TIME " (0x2301) >>";
 #else
-const char* __ARVersion = "<< Dolphin SDK - AR\trelease build: Apr  5 2004 04:15:03 (0x2301) >>";
+const char* __ARVersion = "<< Dolphin SDK - AR\trelease build: " AR_BUILD_DATE " " AR_RBUILD_TIME " (0x2301) >>";
 #endif
 
 static ARCallback __AR_Callback;

@@ -30,6 +30,7 @@
 #include "game/ai.h"
 #include "game/konquest_missions.h"
 #include "game/bgnd.h"
+#include "game/ncs.h"
 
 static inline void jmt_init_decoy_visuals(
     Vec* angles, RwRGBA* light, RwRGBA* dark) {
@@ -105,7 +106,6 @@ extern int blood_type_list[12];
 extern MkPtr* gusher_list;
 void drone_ai_set_avoidance_area(Vec* position, float duration);
 void fx_resume_emit(unsigned int effect);
-int pfx_plyr_bankowner(PlyrInfo* player);
 
 
 int player_area_collision_check(

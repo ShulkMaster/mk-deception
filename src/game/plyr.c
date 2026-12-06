@@ -4,6 +4,7 @@
 #include "game/game_info.h"
 #include "game/ai.h"
 #include "game/bgnd.h"
+#include "game/blood.h"
 #include "game/cloth.h"
 #include "game/constrain.h"
 #include "game/moveset.h"
@@ -110,9 +111,6 @@ extern void select_fighter_voice_in_bank(int player, int alternate_voice);
 extern void advance_active_moveset(PlyrPdata* pdata);
 extern void load_player_fstyle_signs(PlyrPdata* pdata);
 extern MkFileInfo cmo_script_reactions;
-extern void plyr_obj_load_bld_data(
-    PlyrPdata* pdata, BloodModelData* blood_data, MkObj* object,
-    const char* path_name);
 
 GlobalPlayerEntry global_player_data[44] = {
     {"SCORPION", scorpion_file_table, scorpion_alt_file_table,

@@ -63,7 +63,7 @@ void set_last_character_trained_with(int character) {
 }
 
 const char* get_konq_profile_value_item_name(int index) {
-    PuiItem* item;
+    KonquestPuiDefinition* item;
     const char* result;
     unsigned int string_id;
 
@@ -82,7 +82,7 @@ const char* get_konq_profile_value_item_name(int index) {
 }
 
 const char* get_konq_profile_value_item_description(int index) {
-    PuiItem* item;
+    KonquestPuiDefinition* item;
     const char* result;
     unsigned int string_id;
 
@@ -101,7 +101,7 @@ const char* get_konq_profile_value_item_description(int index) {
 }
 
 RwTexture* get_konq_profile_value_item_tga_alpha(int index) {
-    PuiItem* item;
+    KonquestPuiDefinition* item;
     RwTexture* result;
 
     result = 0;
@@ -109,14 +109,14 @@ RwTexture* get_konq_profile_value_item_tga_alpha(int index) {
         return result;
     }
     item = get_pui_item_at_inv_bit_index(index);
-    if (item != 0 && strcmp(item->filename, &konquest_items_string_base[1]) != 0) {
-        result = load_named_alpha_texture_from_slot(0x60025, item->filename);
+    if (item != 0 && strcmp(item->award_art_name, &konquest_items_string_base[1]) != 0) {
+        result = load_named_alpha_texture_from_slot(0x60025, item->award_art_name);
     }
     return result;
 }
 
 RwTexture* get_konq_profile_value_item_tga(int index) {
-    PuiItem* item;
+    KonquestPuiDefinition* item;
     RwTexture* result;
 
     result = 0;
@@ -124,8 +124,8 @@ RwTexture* get_konq_profile_value_item_tga(int index) {
         return result;
     }
     item = get_pui_item_at_inv_bit_index(index);
-    if (item != 0 && strcmp(item->filename, &konquest_items_string_base[1]) != 0) {
-        result = load_named_tga_from_slot(0x60025, item->filename);
+    if (item != 0 && strcmp(item->award_art_name, &konquest_items_string_base[1]) != 0) {
+        result = load_named_tga_from_slot(0x60025, item->award_art_name);
     }
     return result;
 }
@@ -423,7 +423,7 @@ void set_konq_profile_value(int type, int index, int value) {
     }
 }
 
-void set_pui_status(PuiItem* item, int status) {
+void set_pui_status(KonquestPuiDefinition* item, int status) {
     int bit_index;
 
     bit_index = get_pui_inventory_bit_index(item);
@@ -433,7 +433,7 @@ void set_pui_status(PuiItem* item, int status) {
     set_u8_bit(konquest_pdata->pui_inventory_bits, get_num_puis(), bit_index, status);
 }
 
-int get_pui_status(PuiItem* item) {
+int get_pui_status(KonquestPuiDefinition* item) {
     int bit_index;
 
     bit_index = get_pui_inventory_bit_index(item);

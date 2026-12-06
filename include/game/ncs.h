@@ -56,5 +56,6 @@ float p_sc_spear_kill(void);
 void start_sweat_particles(int particle_mask, int bone, PlyrPdata* player, MkObj* object);
 
 MkProc* start_scorpion_spear(int field_34);
+int pfx_plyr_bankowner(struct PlyrInfo* player);
 
 #endif

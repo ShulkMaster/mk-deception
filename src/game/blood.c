@@ -1226,12 +1226,6 @@ void spawn_decal_emitter(
     const char* name, PlyrPdata* owner, Vec* position,
     const MKMATRIX* orientation,
     float angle);
-void spawn_bld_fall(
-    const char* blood_type, MkBone* bone, Vec* position,
-    Vec* velocity, PlyrPdata* owner);
-void plyr_obj_load_bld_data(
-    PlyrPdata* fighter, BloodModelData* model, MkObj* object,
-    char* path_name);
 void fx_resume_emit(unsigned int emitter);
 int obj_get_bid_for_tid(MkObj* object, int tag);
 

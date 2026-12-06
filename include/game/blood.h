@@ -9,6 +9,8 @@ typedef struct MkObj MkObj;
 struct BloodVelocityState;
 struct BloodSpawnStep;
 struct BloodPath;
+struct BloodModelData;
+struct MkBone;
 struct PlyrPdata;
 typedef struct MkProc MkProc;
 typedef struct PlyrPdata PlyrPdata;
@@ -16,6 +18,12 @@ typedef struct PlyrPdata PlyrPdata;
 
 
 void spawn_bld_splat(const char* name, struct PlyrPdata* owner, Vec* position);
+void spawn_bld_fall(
+    const char* blood_type, struct MkBone* bone, Vec* position,
+    Vec* velocity, struct PlyrPdata* owner);
+void plyr_obj_load_bld_data(
+    struct PlyrPdata* fighter, struct BloodModelData* model, MkObj* object,
+    char* path_name);
 void plyr_bleed_small_cycle_ext(
     struct PlyrPdata* pdata, int bone, struct PlyrPdata* owner);
 void plyr_bleed_large_ext(

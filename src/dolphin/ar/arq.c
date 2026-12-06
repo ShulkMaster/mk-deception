@@ -1,8 +1,9 @@
 #include "dolphin/arq.h"
 #include "dolphin/os.h"
+#include "dolphin/sdk_build.h"
 
 const char* __ARQVersion =
-    "<< Dolphin SDK - ARQ\trelease build: Apr  5 2004 04:15:04 (0x2301) >>";
+    "<< Dolphin SDK - ARQ\trelease build: " ARQ_BUILD_DATE " " ARQ_RBUILD_TIME " (0x2301) >>";
 /* Retail SDK object has a four-byte terminal .sdata layout slot here. */
 unsigned char gap_07_8050FECC_sdata[4] = {0, 0, 0, 0};
 

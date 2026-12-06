@@ -512,7 +512,7 @@ void limb_sever_update_slide_end_coeff(
     }
 }
 
-int pfx_plyr_bankowner(const PlyrInfo* player) {
+int pfx_plyr_bankowner(PlyrInfo* player) {
     return 1 << player->controller_slot;
 }
 

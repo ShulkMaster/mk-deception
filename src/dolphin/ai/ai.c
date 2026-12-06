@@ -1,5 +1,6 @@
 #include "dolphin/ai.h"
 #include "dolphin/os.h"
+#include "dolphin/sdk_build.h"
 #include "runtime/asm_sequences.inc"
 
 volatile unsigned short DSP_REGS[] : 0xCC005000;
@@ -15,7 +16,7 @@ volatile u32 AI_REGS[8] : 0xCC006C00;
              ((u32)(value) << (shift)))
 
 const char* __AIVersion =
-    "<< Dolphin SDK - AI\trelease build: Apr  5 2004 04:15:02 (0x2301) >>";
+    "<< Dolphin SDK - AI\trelease build: " AI_BUILD_DATE " " AI_RBUILD_TIME " (0x2301) >>";
 
 static AISCallback __AIS_Callback;
 static AIDCallback __AID_Callback;

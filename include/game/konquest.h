@@ -49,6 +49,25 @@ typedef struct KonquestWaypoint {
     unsigned int script_function; /* +0x14 */
 } KonquestWaypoint;              /* 0x18 */
 
+struct KonquestPuiDefinition {
+    int type;
+    int clear_inventory_for_unique_event;
+    const char* model_name;
+    const char* award_art_name;
+    int value;
+    int name_id;
+    int desc_id;
+    Vec position;
+    float angle_y;
+    float radius;
+    int spawn_script_index;
+    int pickup_script_index;
+    int kill_script_index;
+};
+
+RETAIL_LAYOUT_CHECK(KonquestPuiDefinitionSizeCheck,
+    sizeof(KonquestPuiDefinition) == 0x3C);
+
 typedef struct LipSyncKeyframe {
     float time;
     int frame;
@@ -61,7 +80,10 @@ void get_konquest_pui_object_pos(
     Vec* position, const struct KonquestPuiRuntime* pui);
 
 int get_num_puis(void);
-int get_pui_inventory_bit_index(void* item);
+int get_pui_inventory_bit_index(KonquestPuiDefinition* item);
+int spawn_dynamic_pui_at_pos(
+    KonquestPuiDefinition* item, int source_type, const Vec* position,
+    void* source, int critical);
 
 void konquest_state_init(void);
 void cleanup_konquest(void);
