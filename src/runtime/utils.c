@@ -64,7 +64,7 @@
 #include "runtime/sound_bank.h"
 #include "rw/rpmatfx.h"
 #include "rw/rpskin.h"
-#include "rw/rwfreelist.h"
+#include "gameware/bamemory.h"
 #include "rw/rwresources.h"
 #include "game/collision.h"
 #include "game/blood.h"

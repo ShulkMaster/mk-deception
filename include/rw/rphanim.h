@@ -42,8 +42,8 @@ void RpHAnimKeyFrameApply(void *matrix, void *frame);
 void RpHAnimKeyFrameInterpolate(void *out, void *in1, void *in2, float time,
                                 void *customData);
 void RpHAnimKeyFrameBlend(void *out, void *in1, void *in2, float alpha);
-RtAnimAnimation *RpHAnimKeyFrameStreamRead(RwStream *, RtAnimAnimation *);
-int RpHAnimKeyFrameStreamWrite(RtAnimAnimation *, RwStream *);
+RtAnimAnimation *RpHAnimKeyFrameStreamRead(RWbastreamUnk02 *, RtAnimAnimation *);
+int RpHAnimKeyFrameStreamWrite(RtAnimAnimation *, RWbastreamUnk02 *);
 int RpHAnimKeyFrameStreamGetSize(RtAnimAnimation *);
 void RpHAnimKeyFrameMulRecip(void *frame, void *start);
 void RpHAnimKeyFrameAdd(void *out, void *in1, void *in2);

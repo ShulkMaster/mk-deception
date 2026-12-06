@@ -1,13 +1,7 @@
 #ifndef RW_RWDEVICE_H
 #define RW_RWDEVICE_H
 
-typedef struct RwMemoryFunctions {
-    void* (*alloc)(unsigned long size, unsigned int hint);
-    void (*free)(void* memory);
-    void* (*realloc)(void* memory, unsigned long size, unsigned int hint);
-    void* (*calloc)(unsigned long count, unsigned long size,
-                    unsigned int hint);
-} RwMemoryFunctions;
+#include "gameware/bamemory.h"
 
 typedef struct RwVideoMode {
     int width;
@@ -24,7 +18,7 @@ typedef struct RwEngineOpenParams {
 
 int RwEngineGetCurrentVideoMode(void);
 RwVideoMode* RwEngineGetVideoModeInfo(RwVideoMode* modeInfo, int mode);
-int RwEngineInit(const RwMemoryFunctions* memoryFunctions,
+int RwEngineInit(const RWbamemoryUnk02* memoryFunctions,
                  unsigned int initFlags, unsigned int resArenaSize);
 int RwEngineOpen(RwEngineOpenParams* params);
 int RwEngineClose(void);

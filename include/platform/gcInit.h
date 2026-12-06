@@ -3,9 +3,9 @@
 
 #include "rw/rwdevice.h"
 
-extern RwMemoryFunctions mem_funcs;
+extern RWbamemoryUnk02 mem_funcs;
 
-RwMemoryFunctions* setup_memory_functions(void);
+RWbamemoryUnk02* setup_memory_functions(void);
 int select_display_device(void);
 void init_debug_message_handler(void);
 int hardware_init(void);

@@ -123,13 +123,13 @@ RpSkin* _rpSkinSplitDataCreate(RpSkin* skin, unsigned int boneLimit,
                                unsigned int numBones, unsigned int numMeshes,
                                unsigned int rleSize);
 int _rpSkinSplitDataDestroy(RpSkin* skin);
-RwStream* _rpSkinSplitDataStreamWrite(RwStream* stream, const RpSkin* skin);
-RwStream* _rpSkinSplitDataStreamRead(RwStream* stream, RpSkin* skin);
+RWbastreamUnk02* _rpSkinSplitDataStreamWrite(RWbastreamUnk02* stream, const RpSkin* skin);
+RWbastreamUnk02* _rpSkinSplitDataStreamRead(RWbastreamUnk02* stream, RpSkin* skin);
 unsigned int _rpSkinSplitDataStreamGetSize(const RpSkin* skin);
 unsigned int _rpSkinGeometryNativeSize(const RpGeometry* geometry);
-RwStream* _rpSkinGeometryNativeWrite(RwStream* stream,
-                                     const RpGeometry* geometry);
-RwStream* _rpSkinGeometryNativeRead(RwStream* stream, RpGeometry* geometry);
+RWbastreamUnk02* _rpSkinGeometryNativeWrite(RWbastreamUnk02* stream,
+                                            const RpGeometry* geometry);
+RWbastreamUnk02* _rpSkinGeometryNativeRead(RWbastreamUnk02* stream, RpGeometry* geometry);
 unsigned int _rpSkinAtomicNativeSize(const RpAtomic* atomic);
 void _rpSkinMatrixBlendUpdateASM(RwMatrix* destination,
                                  const RwMatrix* skinToBone,

@@ -661,7 +661,7 @@ static AniTextureControl* _get_wiff(SecSlotFileEntry* entry,
 }
 
 void process_art_section_data(SecSlotFileEntry* entry) {
-    RwMemory mem;
+    RWbastreamUnk03 mem;
     SecFileHeader* sec;
     SecArtMember* member;
     unsigned int i;
@@ -673,7 +673,7 @@ void process_art_section_data(SecSlotFileEntry* entry) {
     int reloc_count;
     int reloc_index;
     int* reloc;
-    RwStream* stream;
+    RWbastreamUnk02* stream;
     int skip;
     unsigned char namelen;
     char name_buf[0x100];
@@ -681,9 +681,9 @@ void process_art_section_data(SecSlotFileEntry* entry) {
     unsigned int source_width;
     RwTexture* tex;
 
-    mem.length = entry->size_or_flag;
-    mem.start = entry->buffer;
-    sec = mem.start;
+    mem.unk04 = entry->size_or_flag;
+    mem.unk00 = entry->buffer;
+    sec = (SecFileHeader*)mem.unk00;
     if (sec->magic == SEC_MAGIC) {
         entry->member_count = sec->member_count;
         entry->section_id = sec->section_id;
@@ -728,7 +728,7 @@ void process_art_section_data(SecSlotFileEntry* entry) {
                             &entry->members[last_non_tex];
 
                         skip = texture_member->data_offset -
-                               (int)stream->data.memory.position;
+                               (int)stream->unk0C.span.unk00;
                         if (skip != 0) {
                             RwStreamSkip(stream, skip);
                         }
@@ -827,17 +827,17 @@ MkObj* load_named_model_from_slot(int slot, const char* name, int object_type,
 
 static RpClump* LoadDffFromSecInMemory(SecSlotFileEntry* entry,
                                        unsigned int offset) {
-    RwMemory memory;
+    RWbastreamUnk03 memory;
     struct AssetTextureRange texture_range;
     int texture_first;
     int texture_count;
-    RwStream* stream;
+    RWbastreamUnk02* stream;
     RwTexDictionary* dictionary = NULL;
     RwTexDictionary* saved_dictionary = RwTexDictionaryGetCurrent();
     RpClump* clump = NULL;
 
-    memory.start = entry->buffer;
-    memory.length = entry->size_or_flag;
+    memory.unk00 = entry->buffer;
+    memory.unk04 = entry->size_or_flag;
     stream = RwStreamOpen(rwSTREAMMEMORY, rwSTREAMREAD, &memory);
     if (stream != NULL) {
         RwStreamSkip(stream, offset);

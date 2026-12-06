@@ -25,12 +25,12 @@ RETAIL_LAYOUT_CHECK(RwV2dSizeCheck, sizeof(RwV2d) == 0x08);
 RETAIL_LAYOUT_CHECK(RwV3dSizeCheck, sizeof(RwV3d) == 0x0C);
 RETAIL_LAYOUT_CHECK(RwBBoxSizeCheck, sizeof(RwBBox) == 0x18);
 RETAIL_LAYOUT_CHECK(RwSphereSizeCheck, sizeof(RwSphere) == 0x10);
-typedef struct RwStream RwStream;
+typedef struct RWbastreamUnk02 RWbastreamUnk02;
 typedef void* (*RwPluginObjectCopy)(void*, const void*, int, int);
-typedef RwStream* (*RwPluginDataChunkReadCallBack)(RwStream*, int, void*, int,
-                                                   int);
-typedef RwStream* (*RwPluginDataChunkWriteCallBack)(RwStream*, int, const void*, int,
-                                                    int);
+typedef RWbastreamUnk02* (*RwPluginDataChunkReadCallBack)(RWbastreamUnk02*, int,
+                                                          void*, int, int);
+typedef RWbastreamUnk02* (*RwPluginDataChunkWriteCallBack)(RWbastreamUnk02*, int,
+                                                           const void*, int, int);
 typedef int (*RwPluginDataChunkGetSizeCallBack)(const void*, int, int);
 int RwEngineRegisterPlugin(int, unsigned int,
                                RWCBPluginDefaultConstructor,

@@ -12,10 +12,10 @@ typedef void (*RtAnimKeyFrameInterpolateCallBack)(void*, void*, void*, float,
                                                    void*);
 typedef void (*RtAnimKeyFrameAddCallBack)(void*, void*, void*);
 typedef void (*RtAnimKeyFrameMulRecipCallBack)(void*, void*);
-typedef RtAnimAnimation* (*RtAnimKeyFrameStreamReadCallBack)(RwStream*,
+typedef RtAnimAnimation* (*RtAnimKeyFrameStreamReadCallBack)(RWbastreamUnk02*,
                                                              RtAnimAnimation*);
 typedef int (*RtAnimKeyFrameStreamWriteCallBack)(RtAnimAnimation*,
-                                                    RwStream*);
+                                                    RWbastreamUnk02*);
 typedef int (*RtAnimKeyFrameStreamGetSizeCallBack)(RtAnimAnimation*);
 typedef RtAnimInterpolator* (*RtAnimCallBack)(RtAnimInterpolator*, void*);
 
