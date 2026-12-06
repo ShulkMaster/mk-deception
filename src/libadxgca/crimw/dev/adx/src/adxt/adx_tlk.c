@@ -7,6 +7,13 @@ extern "C" {
 #include "cri/sj.h"
 #include "dolphin/types.h"
 #include "runtime/cstring.h"
+#include "cri/adx_sjd.h"
+#include "cri/adx_stm.h"
+#include "cri/adx_errs.h"
+#include "cri/adx_crs.h"
+#include "cri/adx_rna.h"
+#include "cri/lsc.h"
+#include "cri/adx_amp.h"
 
 enum {
     ADXT_MAX_HANDLES = 16,
@@ -31,68 +38,13 @@ typedef void (*AdxtPl2DetachCallback)(ADXTHandle* handle);
 
 extern ADXTHandle adxt_obj[];
 extern s32 adxt_vsync_cnt;
-extern void ADXCRS_Lock(void);
-extern void ADXCRS_Unlock(void);
-extern void ADXERR_CallErrFunc1(const char* message);
 
-extern AdxSjdHandle* ADXSJD_Create(SJ* input, s32 channels, SJ** output);
-extern void ADXSJD_Destroy(AdxSjdHandle* decoder);
-extern void ADXSJD_ExecServer(void);
-extern void ADXSJD_SetInSj(AdxSjdHandle* decoder, SJ* input);
-extern void ADXSJD_SetLnkSw(AdxSjdHandle* decoder, s32 enabled);
-extern void ADXSJD_Start(AdxSjdHandle* decoder);
-extern void ADXSJD_Stop(AdxSjdHandle* decoder);
-extern void ADXSJD_TermSupply(AdxSjdHandle* decoder);
-extern s32 ADXSJD_GetNumChan(AdxSjdHandle* decoder);
-extern s32 ADXSJD_GetSfreq(AdxSjdHandle* decoder);
-extern s32 ADXSJD_GetTotalNumSmpl(AdxSjdHandle* decoder);
-extern s32 ADXSJD_GetOutBps(AdxSjdHandle* decoder);
-extern s32 ADXSJD_GetDecNumSmpl(AdxSjdHandle* decoder);
-extern s16 ADXSJD_GetDefOutVol(AdxSjdHandle* decoder);
-extern s16 ADXSJD_GetDefPan(AdxSjdHandle* decoder, s32 channel);
-
-extern ADXStream* ADXSTM_Create(SJ* sj, s32 priority);
-extern void ADXSTM_Destroy(ADXStream* stream);
-extern s32 ADXSTM_SetBufSize(
-    ADXStream* stream, s32 minimum_size, s32 maximum_size);
-extern void ADXSTM_SetEos(ADXStream* stream, s32 sector_count);
 extern void ADXSTM_EntryEosFunc(
     ADXStream* stream, void (*callback)(void* object), void* object);
-extern s32 ADXSTM_Seek(ADXStream* stream, s32 position);
-extern void ADXSTM_StopNw(ADXStream* stream);
-extern void ADXSTM_ReleaseFileNw(ADXStream* stream);
-extern void ADXSTM_BindFileNw(
-    ADXStream* stream, const char* filename, void* directory,
-    s32 offset, s32 sector_count);
-extern s32 ADXSTM_Start(ADXStream* stream);
 extern s32 ADXSTM_GetNumSctIbuf(ADXStream* stream);
-s32 ADXT_GetStat(ADXTHandle* handle);
-s32 ADXT_GetNumChan(ADXTHandle* handle);
 s32 ADXT_GetSfreq(ADXTHandle* handle);
 
-extern AXRNAHandle* ADXRNA_Create(
-    SJ** output, s32 maximum_channels, void* work);
-extern void ADXRNA_Destroy(AXRNAHandle* rna);
-extern void ADXRNA_ExecServer(void);
-extern int ADXRNA_DiscardData(AXRNAHandle* rna, int samples);
-extern int ADXRNA_GetNumData(AXRNAHandle* rna);
-extern void ADXRNA_SetPlaySw(AXRNAHandle* rna, s32 enabled);
-extern void ADXRNA_SetTransSw(AXRNAHandle* rna, s32 enabled);
-extern void ADXRNA_SetOutVol(AXRNAHandle* rna, s32 volume);
-extern void ADXRNA_SetOutPan(AXRNAHandle* rna, s32 channel, s32 pan);
 
-extern LSCObject* LSC_Create(SJ* sj);
-extern void LSC_Destroy(LSCObject* controller);
-extern void LSC_Stop(LSCObject* controller);
-extern void LSC_SetStmHndl(LSCObject* controller, ADXStream* stream);
-extern void ADXAMP_Start(ADX_AMP* amplifier);
-extern void ADXAMP_Stop(ADX_AMP* amplifier);
-extern void ADXAMP_Destroy(ADX_AMP* amplifier);
-extern void ADXT_ExecHndl(ADXTHandle* handle);
-
-void ADXT_GetTime(ADXTHandle* handle, s32* sample_count, s32* scale);
-void ADXT_Stop(ADXTHandle* handle);
-void ADXT_Destroy(ADXTHandle* handle);
 
 static const char adxt_set_key_error[] =
     "E02080860 ADXT_SetKeyString: parameter error";
@@ -282,8 +234,7 @@ static const char adxt_completed_error[] =
     "E02080802 ADXT_IsCompleted: parameter error";
 static const char adxt_input_safety_error[] =
     "E02080836 ADXT_IsIbufSafety: parameter error";
-/* TODO: [breakthrough needed] Donor body emits 0xF8 vs MAP 0x170;
- * recover original accessor inline boundaries. */
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x170); donor body compiles to 0xF8, accessor inline boundaries unverified. */
 f32 ADXT_GetIbufRemainTime(ADXTHandle* handle)
 {
     f32 remaining_time = 0.0f;
@@ -317,8 +268,7 @@ static const char adxt_get_input_sectors_error[] =
     "E02080834 ADXT_GetNumSctIbuf: parameter error";
 static const char adxt_set_reload_sectors_error[] =
     "E02080839 ADXT_SetReloadSct: parameter error";
-/* TODO: [breakthrough needed] Donor body emits 0x74 vs MAP 0x94;
- * verify the original reload accessor and conversion width. */
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x94); donor body compiles to 0x74, reload accessor and conversion width unverified. */
 void ADXT_ResetReloadTime(ADXTHandle* handle)
 {
     if (handle == 0) {

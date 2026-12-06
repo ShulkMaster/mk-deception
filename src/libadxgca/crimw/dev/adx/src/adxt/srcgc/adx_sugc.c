@@ -1,4 +1,7 @@
 #include "cri/adx_sugc.h"
+#include "cri/adx_errs.h"
+#include "cri/gcci.h"
+#include "cri/cri_cvfs.h"
 
 typedef struct CvFsInterface CvFsInterface;
 typedef void (*CvFsErrorCallback)(void* object, const char* message,
@@ -9,15 +12,9 @@ extern CvFsInterface* mfCiGetInterface(void);
 extern CvFsInterface* gcCiGetInterface(void);
 extern void cvFsEntryErrFunc(CvFsErrorCallback callback, void* object);
 extern void cvFsAddDev(char* name, CvFsInterfaceFactory factory, void* work);
-extern void cvFsSetDefDev(char* name);
-extern void gcCiSetRdMode(int drive, int mode, int retries,
-                          int read_mode);
-extern void ADXERR_CallErrFunc1(const char* message);
 
 const char* const volatile adxgcsdk_build =
     "\nADXGCSDK Ver.20Apr2004Patch1 Build:Sep  3 2004 17:49:26\n";
-
-void adxgc_err_dvd(void* object, const char* message, void* handle);
 
 void ADXGC_SetupDvdFs(const ADXGC_DVDFS_PRM* read_mode)
 {

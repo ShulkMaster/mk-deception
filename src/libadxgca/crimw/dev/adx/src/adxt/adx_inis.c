@@ -3,34 +3,18 @@
 #include "runtime/cstring.h"
 #include "cri/adx_mgc.h"
 #include "cri/adx_tlk.h"
+#include "cri/adx_sjd.h"
+#include "cri/adx_stm.h"
+#include "cri/adx_errs.h"
+#include "cri/adx_crs.h"
+#include "cri/adx_rna.h"
+#include "cri/lsc.h"
+#include "cri/adxf_internal.h"
 
 typedef void (*AdxErrorCallback)(void* object, const char* message);
 
-extern void ADXRNA_Finish(void);
-extern void ADXF_Finish(void);
-extern void ADXSTM_Finish(void);
-extern void LSC_Finish(void);
-extern void ADXCRS_Lock(void);
-extern void ADXCRS_Unlock(void);
-extern void ADXSJD_Finish(void);
-extern void ADXERR_Finish(void);
-extern void SJMEM_Finish(void);
-extern void SJUNI_Finish(void);
-extern void ADXCRS_Init(void);
-extern void SJUNI_Init(void);
-extern void SJMEM_Init(void);
-extern void ADXERR_Init(void);
-extern s32 ADXSTM_Init(void);
-extern void ADXSJD_Init(void);
-extern void ADXF_Init(void);
-extern void ADXRNA_Init(void);
-extern void LSC_Init(void);
 extern void ADXRNA_EntryErrFunc(AdxErrorCallback callback, void* object);
 extern void LSC_EntryErrFunc(AdxErrorCallback callback, void* object);
-extern void ADXT_SetDefSvrFreq(int frequency);
-extern void ADXT_ExecFsSvr(void);
-extern void LSC_ExecServer(void);
-extern void ADXERR_CallErrFunc1(const char* message);
 
 int adxt_init_cnt = 0;
 int adxt_svr_id = 0;
@@ -46,12 +30,8 @@ const char adxt_build[0x50] =
     "\nADXT/GC Ver.9.28 Build:Sep  3 2004 17:49:12\n\0"
     "Append: MW2407 GC20Apr2004Patch1\n";
 
-int adxt_exec_fssvr(void* object);
-int adxt_exec_tsvr(void* object);
 static int adxt_exec_main_nothrd(void* object);
 static int adxt_exec_main_thrd(void* object);
-void adxini_lscerr_cbfn(void* object, const char* message);
-void adxini_rnaerr_cbfn(void* object, const char* message);
 
 void ADXT_Finish(void)
 {

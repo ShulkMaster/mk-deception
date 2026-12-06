@@ -1,28 +1,8 @@
 #include "cri/sj.h"
 #include "dolphin/types.h"
 #include "runtime/cstring.h"
-
-typedef struct ADX_AMP {
-    s8 used;
-    s8 stat;
-    s8 maxnch;
-    s8 reserved_03;
-    SJ* sji[2];
-    SJ* sjo[2];
-    s32 total_exsmpl[2];
-    s32 nch;
-    s32 sfreq;
-    f32 frm_len;
-    f32 frm_prd;
-    s32 frm_no;
-} ADX_AMP;
-
-typedef ADX_AMP* ADXAMP;
-
-RETAIL_LAYOUT_CHECK(ADXAMPSizeCheck, sizeof(ADX_AMP) == 0x30);
-
-extern void ADXCRS_Lock(void);
-extern void ADXCRS_Unlock(void);
+#include "cri/adx_crs.h"
+#include "cri/adx_amp.h"
 
 void ADXAMP_SetSfreq(ADXAMP amp, s32 sfreq)
 {

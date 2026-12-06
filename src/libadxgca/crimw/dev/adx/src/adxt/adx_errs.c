@@ -1,7 +1,6 @@
-/* BUILD: Retail keeps the " " literal in .rodata (read-only strings, no .sdata2). */
-
 #include "runtime/cstring.h"
 #include "cri/svm.h"
+#include "cri/adx_errs.h"
 
 typedef void (*ADXErrorCallback)(void* object, const char* message);
 
@@ -37,7 +36,7 @@ static inline void adxerr_itoa(int value, signed char* string, int length)
     string[i] = '\0';
 }
 
-void ADXERR_ItoA2(int value1, int value2, signed char* string, int length)
+void ADXERR_ItoA2(s32 value1, s32 value2, signed char* string, s32 length)
 {
     adxerr_itoa(value1, string, length);
     strncat((char*)string, " ", length - strlen((const char*)string) - 1);

@@ -49,4 +49,14 @@ int ADX_ScanInfoCode(signed char* buffer, int buffer_len, short* data_len);
 void ADX_GetCoefficient(int cutoff, int sample_rate, short* coefficient0,
                         short* coefficient1);
 
+int ADX_DecodeSte4(
+    const signed char* input, int numBlocks, short* outputLeft,
+    short delayLeft[2], short* outputRight, short delayRight[2],
+    short coefficient0, short coefficient1, short* randomState,
+    short randomMultiplier, short randomIncrement);
+int ADX_DecodeMono4(
+    const signed char* input, int numBlocks, short* output, short delay[2],
+    short coefficient0, short coefficient1, short* randomState,
+    short randomMultiplier, short randomIncrement);
+
 #endif

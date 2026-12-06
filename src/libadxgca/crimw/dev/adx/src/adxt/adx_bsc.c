@@ -2,6 +2,8 @@
 #include "cri/adx_dcd.h"
 #include "runtime/cstdio.h"
 #include "runtime/cstring.h"
+#include "cri/adx_errs.h"
+#include "cri/adx_crs.h"
 
 typedef struct AdxBasicAhx AdxBasicAhx;
 typedef void (*AhxSetExtFunc)(AhxDecoder*, short*);
@@ -9,9 +11,6 @@ typedef void (*Pl2EncodeFunc)(AdxBasicDecoderExt*, short, short*, short*);
 typedef void (*Pl2ResetFunc)(AdxBasicDecoderExt*);
 
 extern void ADXB_ExecOneAhx(AdxBasicAhx*);
-extern void ADXCRS_Lock(void);
-extern void ADXCRS_Unlock(void);
-extern void ADXERR_CallErrFunc2(const char*, const char*);
 
 static int skg_init_count = 0;
 static void (*skg_err_func)(void*) = 0;
@@ -168,13 +167,6 @@ static inline void ADXB_CopySamples(short* output, const short* extra,
     }
 }
 
-
-void ADXB_ExecOneAdx(AdxBasicDecoderExt*);
-void ADXB_EvokeDecode(AdxBasicDecoderExt*);
-int ADXB_DecodeHeaderAdx(AdxBasicDecoderExt*, signed char*, int);
-void ADXB_Destroy(AdxBasicDecoderExt*);
-void adxb_DefAddWr(void*, s32, s32);
-short* adxb_DefGetWr(void*, s32*, s32*, s32*);
 
 void ADXB_ExecHndl(AdxBasicDecoderExt* decoder)
 {

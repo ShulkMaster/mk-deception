@@ -19,9 +19,6 @@ static short ulaw_exp_table[256] = { 0x8284, 0x8684, 0x8A84, 0x8E84, 0x9284, 0x9
 
 static unsigned char* AU_GetInfo(unsigned char*, int, int*, int*, int*, int*,
                                  int*);
-void ADXB_ExecOneAuUlaw(AdxBasicDecoder*);
-void ADXB_ExecOneAu8(AdxBasicDecoder*);
-void ADXB_ExecOneAu16(AdxBasicDecoder*);
 
 void ADXB_ExecOneAu(AdxBasicDecoder* d)
 {

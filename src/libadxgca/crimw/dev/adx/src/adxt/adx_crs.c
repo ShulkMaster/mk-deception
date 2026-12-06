@@ -1,4 +1,5 @@
 #include "cri/svm.h"
+#include "cri/adx_crs.h"
 
 int adxcrs_lvl = 0;
 int adxcrs_msk = 0;

@@ -2,6 +2,8 @@
 #include "cri/sj.h"
 #include "dolphin/types.h"
 #include "runtime/cstring.h"
+#include "cri/adx_crs.h"
+#include "cri/adx_sje.h"
 
 enum {
     ADXSJE_MAX_HANDLES = 8,
@@ -102,9 +104,6 @@ RETAIL_LAYOUT_CHECK(AdxSjePredictorFilterSizeCheck,
     sizeof(struct AdxSjePredictorFilter) == 0x90);
 RETAIL_LAYOUT_CHECK(AdxSjeHandleSizeCheck, sizeof(AdxSjeHandle) == 0x2F8);
 
-extern void ADXCRS_Lock(void);
-extern void ADXCRS_Unlock(void);
-
 static s32 AdxGainDataMax = 0x1000;
 static char* cri_str = "(c)CRI";
 
@@ -129,7 +128,6 @@ s32 adxsje_encode_data(AdxSjeHandle* encoder);
 s32 adxsje_output_sdata(AdxSjeHandle* encoder);
 void adxsje_set_rsig(AdxSjeHandle* encoder, s32 channel);
 s32 adxsje_calc_rsig(AdxSjeHandle* encoder, s32 channel);
-s32 adxsje_write68(void* source, s32 element_size, s32 count, SJ* output);
 
 static inline s32 adxsje_clamp_s16_range(s32 value)
 {

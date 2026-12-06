@@ -25,14 +25,6 @@ extern int SVM_ExecSvrMain(void);
 extern void SVM_CallErr1(const char* message);
 extern int adxt_vsync_cnt;
 
-void adxm_mwidle_proc(void* argument);
-void adxm_fs_proc(void* argument);
-void adxm_vsync_proc(void* argument);
-void adxm_safe_proc(void* argument);
-void adxm_goto_mwidle_border(void* object);
-void adxm_unlock(void* object);
-void adxm_lock(void* object);
-
 const char* const adxgc_build =
     "\nADXGC Ver.1.21 Build:Sep  3 2004 17:49:25\n";
 
@@ -72,10 +64,6 @@ RETAIL_LAYOUT_CHECK(ADXMThreadParamsSizeCheck,
     sizeof(ADXMThreadParams) == 0x18);
 RETAIL_LAYOUT_CHECK(ADXMSleepCallbackSizeCheck,
     sizeof(ADXMSleepCallback) == 0x8);
-void ADXM_ShutdownThrd(void);
-int ADXM_IsSetupThrd(void);
-void ADXM_SetCbErr(SVMErrorFunction function, void* object);
-void ADXM_WaitVsync(void);
 
 void ADXM_WaitVsync(void)
 {

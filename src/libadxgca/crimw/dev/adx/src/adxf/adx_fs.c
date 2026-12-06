@@ -1,22 +1,15 @@
 #include "cri/adxf_internal.h"
 #include "dolphin/types.h"
 #include "runtime/cstring.h"
+#include "cri/adx_stm.h"
+#include "cri/adx_errs.h"
+#include "cri/adx_crs.h"
 
 extern s32 adxf_hstry_no;
 extern u16 adxf_cmd_ncall[16];
 extern ADXFCommandRecord adxf_cmd_hstry[16];
 extern s32 adxf_ocbi_fg;
 extern ADXFFile adxf_obj[16];
-
-extern void ADXCRS_Lock(void);
-extern void ADXCRS_Unlock(void);
-extern s32 ADXSTM_GetStat(ADXStream* stream);
-extern s32 ADXSTM_Tell(ADXStream* stream);
-extern void ADXSTM_Stop(ADXStream* stream);
-extern void ADXSTM_ReleaseFile(ADXStream* stream);
-extern void ADXSTM_Destroy(ADXStream* stream);
-extern void ADXF_Ocbi(void* address, u32 size);
-extern void ADXERR_CallErrFunc1(const char* message);
 
 static inline void adxf_SetCmdHstry(s32 command, s32 phase, ADXFFile* file,
                                     s32 position, s32 length)
@@ -103,8 +96,6 @@ static inline s32 adxf_Stop(ADXFFile* file)
     adxf_SetCmdHstry(5, 1, file, -1, -1);
     return file->skpos;
 }
-
-void ADXF_Close(ADXFFile* file);
 
 void ADXF_ExecServer(void)
 {
