@@ -17,22 +17,8 @@ typedef struct AnimScript AnimScript;
 typedef struct GlobalMoveset GlobalMoveset;
 typedef struct WeaponDefinition WeaponDefinition;
 
-typedef struct AiFightstyleAttack {
-    int opcode;
-    union {
-        int argument;
-        float (*entry)(void);
-    };
-} AiFightstyleAttack;
-
-typedef struct AiFightstyleAttackTable {
-    PlyrMoveBlendData move_data;
-    AiFightstyleAttack attacks[25];
-} AiFightstyleAttackTable;
-
-RETAIL_LAYOUT_CHECK(PlyrStyleDefinitionSizeCheck, sizeof(PlyrStyleDefinition) == 0xF0);
+RETAIL_LAYOUT_CHECK(PlyrStyleDefinitionSizeCheck, sizeof(PlyrStyleDefinition) == 0x1B8);
 RETAIL_LAYOUT_CHECK(AiFightstyleAttackSizeCheck, sizeof(AiFightstyleAttack) == 0x08);
-RETAIL_LAYOUT_CHECK(AiFightstyleAttackTableSizeCheck, sizeof(AiFightstyleAttackTable) == 0x1B8);
 
 typedef struct PlyrWeaponImpactData {
     char pad00[0x20];
@@ -260,14 +246,8 @@ typedef struct PlyrPdata {
     int blocking_disabled_2;
     unsigned int blocking_disable_tick_1;
     unsigned int blocking_disable_tick_2;
-    union {
-        int input_unlock_tick;
-        unsigned int action_lock_a;
-    };
-    union {
-        int attacks_disabled_until;
-        unsigned int action_lock_b;
-    };
+    unsigned int input_unlock_tick;
+    unsigned int attacks_disabled_until;
     int attack_disable_tick_p1;
     int attack_disable_tick_p2;
     int dodge_sound_played;

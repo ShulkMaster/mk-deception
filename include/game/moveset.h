@@ -17,6 +17,14 @@ typedef struct MovesetReflectionOwner {
     MkPtr* reflections;
 } MovesetReflectionOwner;
 
+typedef struct AiFightstyleAttack {
+    int opcode;
+    union {
+        int argument;
+        float (*entry)(void);
+    };
+} AiFightstyleAttack;
+
 typedef struct PlyrStyleDefinition {
     unsigned int animation_header;
     WeaponDefinition* primary_weapon;
@@ -53,6 +61,7 @@ typedef struct PlyrStyleDefinition {
     float fields_6C_78[4];
     float camera_distance_offset;
     FighterAiTable ai_tables[14];
+    AiFightstyleAttack attacks[25];
 } PlyrStyleDefinition;
 
 typedef PlyrStyleDefinition PlyrMoveBlendData;

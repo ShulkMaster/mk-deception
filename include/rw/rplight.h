@@ -47,7 +47,7 @@ RpLight* RpLightSetConeAngle(RpLight* light, float angle);
 int RpLightRegisterPlugin(int size, unsigned int pluginID,
                               RWCBPluginDefaultConstructor constructCB,
                               RWCBPluginDefaultDestructor destructCB,
-                              RwPluginObjectCopy copyCB);
+                              RWCBPluginDefaultCopy copyCB);
 void* _rpLightOpen(void* instance, int offset, int size);
 void* _rpLightClose(void* instance, int offset, int size);
 struct RpWorld* RpLightGetWorld(const RpLight* light);
