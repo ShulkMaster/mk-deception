@@ -200,7 +200,7 @@ OSHeapHandle OSCreateHeap(void* start, void* end) {
         return -1;               \
     }
 
-long OSCheckHeap(OSHeapHandle heap) {
+s32 OSCheckHeap(OSHeapHandle heap) {
     struct HeapDesc* hd;
     struct Cell* cell;
     s32 total = 0;

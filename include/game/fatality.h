@@ -8,6 +8,10 @@ struct MkHdr;
 struct BoneMatcherState;
 struct FatalityRadiusCheck;
 struct FatalityEmitterBind;
+struct FatalityFacingController;
+struct FatalitySonicWavePdata;
+struct PlyrPdata;
+struct RaidenLightningBoltPdata;
 typedef struct MkObj MkObj;
 
 #ifdef __cplusplus
@@ -46,6 +50,21 @@ float start_fatality(void);
 extern void play_final_fatality_music(void);
 float start_suicide(void);
 float start_2nd_fatality(void);
+struct FatalitySonicWavePdata* sindel_sonic_waves(float duration);
+void start_raiden_lightning_scroll(
+    struct MkObj* object, float u_step, float scroll_step, int flash,
+    int scaling_index);
+struct RaidenLightningBoltPdata* ft_raiden_summon_lightning_bolt(
+    struct PlyrPdata* player, int bone_id, const char* model_name);
+void fat_goro_fold_arms(
+    struct PlyrPdata* player, struct MkObj* object, float speed, int transition);
+struct MkObj* fatality_boraicho_get_jug(Vec* angles, Vec* offset);
+void fkbm_obj_face_obj(
+    struct FatalityFacingController* controller, struct MkObj* source,
+    int source_bone, struct MkObj* target, int target_bone);
+void bone_matcher_set_ang_pos(
+    struct BoneMatcherState* matcher, struct MkObj* object, int bone_index,
+    const Vec* angles, Vec* offset, int copy_bone_matrix);
 
 void pfx_spawn_at_bid(const char* name, MkObj* object, int bone_id);
 

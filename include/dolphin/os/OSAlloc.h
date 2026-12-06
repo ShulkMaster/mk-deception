@@ -13,7 +13,7 @@ OSHeapHandle OSCreateHeap(void* start, void* end);
 OSHeapHandle OSSetCurrentHeap(OSHeapHandle heap);
 void* OSAllocFromHeap(OSHeapHandle heap, u32 size);
 void OSFreeToHeap(OSHeapHandle heap, void* ptr);
-long OSCheckHeap(OSHeapHandle heap);
+s32 OSCheckHeap(OSHeapHandle heap);
 
 extern volatile OSHeapHandle __OSCurrHeap;
 

@@ -79,7 +79,7 @@ struct KonquestPdata {
     int game_mode_index;
     struct ScriptSlot* script_owner;
     struct KonquestRegionTable* region_table;
-    int interior_active;
+    int game_speed_ramping;
     MkPtr* triggers;
     MkPtr* temporary_triggers;
     int npc_count;
@@ -150,7 +150,7 @@ struct KonquestPdata {
     struct KonquestObjectiveState objective;
     int objective_field_2F0;
     MkPtr* pui_list;
-    char pad2F8[4];
+    int selected_item;
     KonquestPuiDefinition* reference_pui;
     struct KonquestTriggerStruct* active_trigger;
     unsigned int active_trigger_instance;

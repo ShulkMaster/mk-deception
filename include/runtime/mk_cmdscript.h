@@ -3,15 +3,8 @@
 
 typedef struct MkFileEntry MkFileEntry;
 typedef struct MkFileInfo MkFileInfo;
+#include "runtime/mk_cmdscript_stack.h"
 #include "runtime/mk_proc.h"
-
-/*
- * MKO command-script interpreter (mk_cmdscript.o).
- * CmdScript is a 0x1B0 MkHdr subclass attached to MkProc::pdata_list.
- *
- * ScriptSlotEntry (0xA8) is one element of script_slot_list.
- * ScriptSlot is the loaded-MKO body at entry+0x10 (0x98); APIs take ScriptSlot*.
- */
 
 typedef struct ScriptTableDef {
     char* name;             /* +0x00 */
@@ -61,13 +54,6 @@ typedef struct ScriptSlotEntry {
     void* async_req;    /* +0x0c */
     ScriptSlot body;    /* +0x10 .. +0xA7 */
 } ScriptSlotEntry; /* 0xA8 */
-
-typedef struct CmdScriptStackFrame {
-    unsigned int* return_pc; /* +0x00 */
-    int keep_alive;      /* +0x04 */
-    unsigned int* saved_prev_pc; /* +0x08 */
-    int args[17];        /* +0x0c .. frame stride 0x50 */
-} CmdScriptStackFrame;
 
 typedef union CmdScriptRegister {
     unsigned int word;

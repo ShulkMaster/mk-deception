@@ -22,16 +22,24 @@ struct KonquestObject {
 RETAIL_LAYOUT_CHECK(KonquestObjectSizeCheck,
     sizeof(struct KonquestObject) == 0x54);
 
+struct KonquestSobjInfo {
+    MkHdr hdr;
+    int uid;
+    int enumeration_index;
+    struct PebbleData* pebbles;
+    MkSobj* object;
+    unsigned int object_instance;
+    int hidden;
+    Vec position;
+    unsigned int art_id;
+};
+
 typedef struct KonquestChildObject KonquestChildObject;
 struct KonquestChildObject {
     MkHdr hdr;
     struct KonquestObject* owner;
     int matrix_index;
-    union {
-        struct KonquestChildDefinition* definition;
-        struct KonquestSobjBinding* binding;
-        struct KonquestSobjInfo* info;
-    };
+    struct KonquestSobjInfo* info;
     Vec position;
     Vec angles;
     Vec base_position;
