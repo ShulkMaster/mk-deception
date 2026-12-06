@@ -5850,7 +5850,7 @@ void npc_play_random_dialog_sequence(void) {
     if (konquest_pdata->region_table->dialog_definitions != 0 &&
         npc_dialog_wait_for_widescreen_bars() != 0) {
         int dialog_animation;
-        unsigned short choice = randu0((unsigned short)count);
+        unsigned short choice = randu0(count);
         dialog =
             &konquest_pdata->region_table->dialog_definitions[
                 sequences[choice].dialog];

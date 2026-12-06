@@ -4494,7 +4494,7 @@ float front_rollup_check(void) {
         if (drone_ai_should_roll(0) == 0) {
             return 0.0f;
         }
-        choice = (unsigned short)randu0(3);
+        choice = randu0(3);
         if (choice == 0) {
             return transfer_roll(front_rollup);
         }
@@ -4548,7 +4548,7 @@ float back_rollup_check_reverse(void) {
         if (drone_ai_should_roll(0) == 0) {
             return 0.0f;
         }
-        choice = (unsigned short)randu0(3);
+        choice = randu0(3);
         if (choice == 0) {
             face_opponent_for_reverse_roll();
             return transfer_roll(j_ass_rollup);
@@ -4604,7 +4604,7 @@ float back_rollup_check(void) {
         if (drone_ai_should_roll(0) == 0) {
             return 0.0f;
         }
-        choice = (unsigned short)randu0(3);
+        choice = randu0(3);
         if (choice == 0) {
             return transfer_roll(j_ass_rollup);
         }

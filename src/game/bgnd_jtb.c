@@ -716,9 +716,9 @@ static void nb_npc_slave_hit_by_plyr(int npc_id) {
             blended_momentum.z = 0.205f * blended_momentum.z;
             npc->active |= 1;
             npc->swing_angle = 0.02f + frand(0.02f);
-        } else if (npc->swing_angle != 0.0f || (unsigned short)randu0(100) < 80) {
+        } else if (npc->swing_angle != 0.0f || randu0(100) < 80) {
             npc->swing_angle = 0.08f + frand(0.09f);
-            if ((unsigned short)randu0(100) < 50) {
+            if (randu0(100) < 50) {
                 npc->swing_angle *= -1.0f;
             }
         }
@@ -792,7 +792,7 @@ void nb_npc_slave_plyr_process_collision(unsigned int npc_id) {
             npc->object->pos.value.x = spad_get_pos(1, 0);
             npc->object->pos.value.z = spad_get_pos(1, 2);
         }
-        if (npc->swing_angle != 0.0f || (unsigned short)randu0(100) < 80) {
+        if (npc->swing_angle != 0.0f || randu0(100) < 80) {
             npc->swing_angle = 0.035f + frand(0.03f);
         }
         if (attack_flags != 0) {

@@ -386,7 +386,7 @@ static void atm_bio_screen(void) {
     g_game_info.field_1F8 = 0;
 
     if (next_bio_screen < 0) {
-        next_bio_screen = (randu0(0x1AU) & 0xFFFFU);
+        next_bio_screen = randu0(0x1AU);
     }
 
     primary_unlock_hi = (unsigned int)(gp_data.cat7.value >> 32);
@@ -395,7 +395,7 @@ static void atm_bio_screen(void) {
         primary_unlock_hi, primary_unlock_lo);
 
     use_alt = 0;
-    if ((randu0(2U) & 0xFFFFU) != 0) {
+    if (randu0(2U) != 0) {
         unlock_bit = bio_file_table[next_bio_screen].unlock_bit;
         if ((gp_data.cat8.value & (long long)(int)(1U << (unsigned int)unlock_bit)) != 0ull) {
             use_alt = 1;

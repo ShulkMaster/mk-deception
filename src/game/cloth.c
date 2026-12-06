@@ -1540,7 +1540,7 @@ static float p_wind(void) {
     pdata = (struct ClothWindPdata*)apdata;
     pdata->step_x = sfrand(pdata->random_scale);
     pdata->step_z = sfrand(pdata->random_scale);
-    pdata->ticks = (unsigned short)randu0(20);
+    pdata->ticks = randu0(20);
     pdata->ticks += 10;
     vtable = aproc->vtbl;
     vtable->jump_sleep(p_wind_lp, 0.0f);

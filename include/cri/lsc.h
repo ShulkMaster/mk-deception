@@ -7,6 +7,8 @@
 extern "C" {
 #endif
 
+void LSC_UnlockCrs(s32* state);
+void LSC_LockCrs(s32* state);
 void LSC_CallStatFunc(void);
 s32 LSC_GetStat(LSCObject* lsc);
 void LSC_ExecServer(void);

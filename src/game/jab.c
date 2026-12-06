@@ -1632,7 +1632,7 @@ float pfx_sh_grinder_meat_spew(void) {
                 destination_positions->z = 21.65f;
                 destination_velocities->z *= -0.2f;
                 destination_velocities->x *= 0.4f;
-                if ((unsigned short)randu0(100) < 15) {
+                if (randu0(100) < 15) {
                     particle_vector.x = destination_positions->x;
                     particle_vector.y = destination_positions->y;
                     particle_vector.z = destination_positions->z;

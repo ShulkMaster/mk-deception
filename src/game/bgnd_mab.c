@@ -673,8 +673,8 @@ static float p_xpd_obj_monitor(void) {
             if (sound_delay < 0) {
                 int sound;
 
-                sound_delay = randu0(30) & 0xFFFF;
-                sound = (unsigned short)randu0(4);
+                sound_delay = randu0(30);
+                sound = randu0(4);
                 if (sound == 0) {
                     snd_req(MAB_SND_ROCK_BOUNCE_1);
                 } else if (sound == 1) {
@@ -1121,9 +1121,9 @@ static float p_fish_attack_sounds(void) {
     while (elapsed_ticks < 180) {
         int delay;
 
-        delay = (unsigned short)randu0(10) + 15;
+        delay = randu0(10) + 15;
         elapsed_ticks += delay;
-        if ((unsigned short)randu0(2) == 0) {
+        if (randu0(2) == 0) {
             snd_req(MAB_SND_FISH_SPLASH_1);
         } else {
             snd_req(MAB_SND_FISH_SPLASH_2);
@@ -1213,7 +1213,7 @@ static float p_fish_attack(void) {
         pdata->state = 0;
         pdata->state_ticks = 15;
         pdata->turn_step = 0;
-        pdata->turn_limit = (unsigned short)randu0(10) + 5;
+        pdata->turn_limit = randu0(10) + 5;
         pdata->turning_left = 1;
 
         target = MK_HDR_LIVE(pdata->target, pdata->target_instance);

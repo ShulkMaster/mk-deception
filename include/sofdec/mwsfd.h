@@ -56,6 +56,11 @@ void MWSFSVM_DeleteMainFunc(void);
 void MWSFSVM_DeleteIdleFunc(void);
 void MWSFSVM_DeleteVfunc(void);
 void MWSFSVM_Finish(void);
+void MWSFSVM_Init(void);
+void MWSFSEE_ChkSupply(MwsPlayer* player);
+void MWSFSEE_StartFnameSub1(MwsPlayer* player, int offset, int length,
+                            int end_position);
+void MWSFSEE_StartFnameSub2(MwsPlayer* player, int offset, int length);
 int MWSTM_GetStat(ADXStream* stream);
 void MWSTM_ReqStop(ADXStream* stream);
 int MWSTM_ReqStart(ADXStream* stream);

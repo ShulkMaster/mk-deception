@@ -1162,8 +1162,7 @@ static float successful_trial_drone_wrapup(void) {
 
     if (wrapup != 0) {
         entry = wrapup->success_table;
-        choice = randu0(
-            (unsigned short)get_row_count_for_table_by_pointer(
+        choice = randu0(get_row_count_for_table_by_pointer(
                 plyr_pdata->cmo, entry));
         for (i = 0; i < choice; i++) {
             entry++;
@@ -1275,8 +1274,7 @@ static float failed_trial_drone_wrapup(void) {
 
     if (wrapup != 0) {
         entry = wrapup->failure_table;
-        choice = randu0(
-            (unsigned short)get_row_count_for_table_by_pointer(
+        choice = randu0(get_row_count_for_table_by_pointer(
                 plyr_pdata->cmo, entry));
         for (i = 0; i < choice; i++) {
             entry++;
@@ -1933,7 +1931,7 @@ void trial_set_type(int type) {
         struct KonquestMissionState* active_state = mission_state;
 
         active_state->display_flags = 9;
-        mission_state->randomized_side = (unsigned short)randu0(2);
+        mission_state->randomized_side = randu0(2);
     }
 }
 
@@ -3185,7 +3183,7 @@ static inline void sign_fade_out(ScreenObj* sign) {
 }
 
 static void trial_announce_success(void) {
-    unsigned int sign_index;
+    unsigned short sign_index;
     ScreenObj* sign;
 
     if (trial_show_standard_fight_messages()) {
@@ -3198,7 +3196,7 @@ static void trial_announce_success(void) {
     sign_index = randu0(3);
     sign = load_2d_pfxobj_xy(
         0x2001E, 0x9009,
-        get_trial_sign_list()[sign_index & 0xFFFF], 0,
+        get_trial_sign_list()[sign_index], 0,
         ((screen_width - 0x280) / 2) + 0xC0,
         0x138, 0x24);
     if (sign != 0) {
@@ -3460,7 +3458,7 @@ void trial_start_tunes(void) {
         }
     } else if (trial_show_standard_fight_messages()) {
         if (g_game_info.pselect.field_1f4 == 1) {
-            mission_state->randomized_side = (unsigned short)randu0(2);
+            mission_state->randomized_side = randu0(2);
             music = mission_state->tune_table
                 ->entries[mission_state->randomized_side].round_one_music;
             if (music >= 0) {
@@ -3480,7 +3478,7 @@ void trial_start_tunes(void) {
             }
         }
     } else if (g_game_info.pselect.field_1f4 == 1) {
-        mission_state->randomized_side = (unsigned short)randu0(3);
+        mission_state->randomized_side = randu0(3);
         music = mission_state->tune_table
             ->basic_round_one_music[mission_state->randomized_side];
         if (music >= 0) {

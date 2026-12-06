@@ -519,7 +519,7 @@ static inline void spawn_pfx_on_bone(
 static inline void fatality_ground_bounce_sound(int count) {
     if (count != 0) {
         if (count > 2) {
-            if ((unsigned short)randu0(2) != 0) {
+            if (randu0(2) != 0) {
                 snd_req(FAT_SND_BOUNCE_5);
             } else {
                 snd_req(FAT_SND_BOUNCE_2);
@@ -528,7 +528,7 @@ static inline void fatality_ground_bounce_sound(int count) {
             snd_req(FAT_SND_BOUNCE_1);
         }
     } else {
-        if ((unsigned short)randu0(2) != 0) {
+        if (randu0(2) != 0) {
             snd_req(FAT_SND_BOUNCE_3);
         } else {
             snd_req(FAT_SND_BOUNCE_4);
@@ -2438,7 +2438,7 @@ static float p_raiden_summon_lightning_bolt(void) {
     MkObj* bolt;
     MkObj* owner_object;
     CamVec3 camera_angle;
-    unsigned short random_ticks;
+    int random_ticks;
     int result;
 
     data = (RaidenLightningBoltPdata*)apdata;
@@ -2509,11 +2509,11 @@ static float p_raiden_summon_lightning_bolt(void) {
         if (data->alpha != 0) {
             data->alpha--;
             if (data->alpha == 0) {
-                data->fade_step = (unsigned short)randu0(7) + 0x14;
+                data->fade_step = randu0(7) + 0x14;
                 data->alpha = 0xFF;
             }
         } else {
-            data->alpha = (unsigned short)randu0(2) + 2;
+            data->alpha = randu0(2) + 2;
         }
     }
     data->frame++;
@@ -2658,7 +2658,7 @@ static float p_raiden_lightning_flash(void) {
     } else {
         object->flags.hidden = 0;
         if (data->scroll != 0) {
-            if ((unsigned short)randu0(3) == 0) {
+            if (randu0(3) == 0) {
                 data->scroll->rateU1 = -1.0f * data->scroll_step;
             } else {
                 data->scroll->rateU1 = data->scroll_step;

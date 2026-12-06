@@ -7074,7 +7074,7 @@ static float p_bgnd_launch_chunk_monitor(void) {
                         frand(0.1f);
                         frand(0.6f);
                         frand(0.9f);
-                        if ((unsigned short)randu0(100) < 50) {
+                        if (randu0(100) < 50) {
                             snd_req(0x92);
                         } else {
                             snd_req(0x93);
@@ -9525,9 +9525,9 @@ static inline void bl_init_beetle(
     beetle->personality = personality;
     beetle->movement_state = movement_state;
     beetle->personality_ticks = personality_ticks;
-    beetle->heading_degrees = (unsigned short)randu0(360);
+    beetle->heading_degrees = randu0(360);
     beetle->heading_step = 0.0f;
-    beetle->wall_ticks = (unsigned short)randu0(60);
+    beetle->wall_ticks = randu0(60);
     beetle->heading_ticks = 0;
     beetle->bounce_ticks = 0;
     beetle->field_68 = 3;
@@ -9551,32 +9551,32 @@ static void bl_init_beetle_pebbles_first_floor(BlBeetlePdata* data) {
     for (; index < 6; index++) {
         bl_init_beetle(
             &data->pebble_data->pebbles[index], &beetles[index], -1.0f + sfrand(0.8f), 0.0f,
-            1.99f + sfrand(0.8f), 1.0f, 1, 0, (unsigned short)randu0(180) + 180, 1.0f + frand(0.45f), 0, 0);
+            1.99f + sfrand(0.8f), 1.0f, 1, 0, randu0(180) + 180, 1.0f + frand(0.45f), 0, 0);
     }
     for (; index < 9; index++) {
         bl_init_beetle(
             &data->pebble_data->pebbles[index], &beetles[index], -4.0f + sfrand(0.15f), 0.0f,
-            5.0f + sfrand(0.15f), 1.0f, 0, 0, (unsigned short)randu0(180) + 180, 1.0f + frand(0.45f), 0, 0);
+            5.0f + sfrand(0.15f), 1.0f, 0, 0, randu0(180) + 180, 1.0f + frand(0.45f), 0, 0);
     }
     for (; index < 21; index++) {
         bl_init_beetle(
             &data->pebble_data->pebbles[index], &beetles[index], -1.0f + sfrand(0.25f), 0.0f,
-            1.99f + sfrand(0.25f), 0.55f, 4, 0, (unsigned short)randu0(180) + 180, 1.0f + frand(0.45f), 0,
+            1.99f + sfrand(0.25f), 0.55f, 4, 0, randu0(180) + 180, 1.0f + frand(0.45f), 0,
             0);
     }
     for (; index < 23; index++) {
         bl_init_beetle(
             &data->pebble_data->pebbles[index], &beetles[index], sfrand(7.0f), 0.0f, sfrand(7.0f), 9.0f, 2,
-            0, (unsigned short)randu0(180) + 180, 1.0f + frand(0.45f), 0, 0);
+            0, randu0(180) + 180, 1.0f + frand(0.45f), 0, 0);
     }
     for (; index < 27; index++) {
         bl_init_beetle(
             &data->pebble_data->pebbles[index], &beetles[index], sfrand(2.5f), 2.0f + sfrand(1.5f), 15.17f,
-            9.0f, 2, 5, (unsigned short)randu0(180) + 180, 1.0f + frand(0.45f), 0, 1);
+            9.0f, 2, 5, randu0(180) + 180, 1.0f + frand(0.45f), 0, 1);
     }
     for (; index < 31; index++) {
         float local_scale = 1.0f + frand(0.45f);
-        unsigned short random_ticks = randu0(60);
+        int random_ticks = randu0(60);
         bl_init_beetle(
             &data->pebble_data->pebbles[index], &beetles[index], sfrand(7.0f), 0.0f, sfrand(7.0f), 9.0f, 3,
             0, random_ticks, local_scale, 0, 0);
@@ -9593,25 +9593,25 @@ static void bl_init_beetle_pebbles_second_floor(BlBeetlePdata* data) {
     for (; index < 5; index++) {
         bl_init_beetle(
             &data->pebble_data->pebbles[index], &beetles[index], 0.2f + sfrand(1.4f), -10.0f,
-            37.0f + sfrand(1.4f), 1.0f, 5, 0, (unsigned short)randu0(180) + 180, 1.7f + frand(0.25f), 0x136,
+            37.0f + sfrand(1.4f), 1.0f, 5, 0, randu0(180) + 180, 1.7f + frand(0.25f), 0x136,
             0);
     }
     for (; index < 7; index++) {
         bl_init_beetle(
             &data->pebble_data->pebbles[index], &beetles[index], 0.2f + sfrand(0.85f), -9.9f,
-            40.0f + sfrand(0.25f), 0.5f, 2, 0, (unsigned short)randu0(180) + 180, 1.0f + frand(0.25f), 0,
+            40.0f + sfrand(0.25f), 0.5f, 2, 0, randu0(180) + 180, 1.0f + frand(0.25f), 0,
             0);
     }
     for (; index < 10; index++) {
         bl_init_beetle(
             &data->pebble_data->pebbles[index], &beetles[index], -0.03f + sfrand(0.05f), -10.0f,
-            34.25f + sfrand(0.45f), 0.5f, 2, 0, (unsigned short)randu0(180) + 180, 1.35f + frand(0.15f), 0,
+            34.25f + sfrand(0.45f), 0.5f, 2, 0, randu0(180) + 180, 1.35f + frand(0.15f), 0,
             0);
     }
     for (; index < 12; index++) {
         bl_init_beetle(
             &data->pebble_data->pebbles[index], &beetles[index], sfrand(2.5f), -7.0f + sfrand(1.5f), 47.9f,
-            2.0f, 2, 5, (unsigned short)randu0(180) + 180, 1.0f + frand(0.45f), 0, 1);
+            2.0f, 2, 5, randu0(180) + 180, 1.0f + frand(0.45f), 0, 1);
         beetles[index].movement_target.x = sfrand(0.5f);
         beetles[index].movement_target.y = -7.0f + sfrand(1.0f);
         beetles[index].movement_target.z = 47.9f;
@@ -9619,7 +9619,7 @@ static void bl_init_beetle_pebbles_second_floor(BlBeetlePdata* data) {
     for (; index < 14; index++) {
         bl_init_beetle(
             &data->pebble_data->pebbles[index], &beetles[index], 7.6f + sfrand(2.5f), -7.0f + sfrand(1.5f),
-            47.7f, 4.0f, 2, 5, (unsigned short)randu0(180) + 180, 1.0f + frand(0.45f), 0, 1);
+            47.7f, 4.0f, 2, 5, randu0(180) + 180, 1.0f + frand(0.45f), 0, 1);
         beetles[index].movement_target.x = 7.6f + sfrand(1.0f);
         beetles[index].movement_target.y = -7.0f + sfrand(1.0f);
         beetles[index].movement_target.z = 47.7f;
@@ -9627,7 +9627,7 @@ static void bl_init_beetle_pebbles_second_floor(BlBeetlePdata* data) {
     for (; index < 16; index++) {
         bl_init_beetle(
             &data->pebble_data->pebbles[index], &beetles[index], -7.6f + sfrand(2.5f), -7.0f + sfrand(1.5f),
-            47.7f, 4.0f, 2, 5, (unsigned short)randu0(180) + 180, 1.0f + frand(0.45f), 0, 1);
+            47.7f, 4.0f, 2, 5, randu0(180) + 180, 1.0f + frand(0.45f), 0, 1);
         beetles[index].movement_target.x = -7.6f + sfrand(1.0f);
         beetles[index].movement_target.y = -7.0f + sfrand(1.0f);
         beetles[index].movement_target.z = 47.7f;
@@ -9635,14 +9635,14 @@ static void bl_init_beetle_pebbles_second_floor(BlBeetlePdata* data) {
     for (; index < 19; index++) {
         bl_init_beetle(
             &data->pebble_data->pebbles[index], &beetles[index], 8.25f + sfrand(0.85f), -10.0f,
-            21.5f + sfrand(0.85f), 1.5f, 2, 6, (unsigned short)randu0(180) + 180, 1.0f + frand(0.45f), 0,
+            21.5f + sfrand(0.85f), 1.5f, 2, 6, randu0(180) + 180, 1.0f + frand(0.45f), 0,
             0);
         beetles[index].speed_scale = 0.5f + frand(0.25f);
     }
     for (; index < 21; index++) {
         bl_init_beetle(
             &data->pebble_data->pebbles[index], &beetles[index], 14.3f, -7.0f + sfrand(2.5f),
-            44.0f + sfrand(1.5f), 4.0f, 2, 7, (unsigned short)randu0(180) + 180, 1.0f + frand(0.45f), 0, 3);
+            44.0f + sfrand(1.5f), 4.0f, 2, 7, randu0(180) + 180, 1.0f + frand(0.45f), 0, 3);
         beetles[index].movement_target.x = 14.3f;
         beetles[index].movement_target.y = -7.0f;
         beetles[index].movement_target.z = 44.0f;
@@ -9650,7 +9650,7 @@ static void bl_init_beetle_pebbles_second_floor(BlBeetlePdata* data) {
     for (; index < 22; index++) {
         bl_init_beetle(
             &data->pebble_data->pebbles[index], &beetles[index], -14.0f, -7.0f + sfrand(2.5f),
-            44.0f + sfrand(1.5f), 4.0f, 2, 7, (unsigned short)randu0(180) + 180, 1.0f + frand(0.45f), 0, 4);
+            44.0f + sfrand(1.5f), 4.0f, 2, 7, randu0(180) + 180, 1.0f + frand(0.45f), 0, 4);
         beetles[index].movement_target.x = -14.0f;
         beetles[index].movement_target.y = -7.0f;
         beetles[index].movement_target.z = 44.0f;
@@ -9658,7 +9658,7 @@ static void bl_init_beetle_pebbles_second_floor(BlBeetlePdata* data) {
     for (; index < 24; index++) {
         bl_init_beetle(
             &data->pebble_data->pebbles[index], &beetles[index], 14.3f, -7.0f + sfrand(2.5f),
-            23.0f + sfrand(1.5f), 4.0f, 2, 7, (unsigned short)randu0(180) + 180, 1.0f + frand(0.45f), 0, 3);
+            23.0f + sfrand(1.5f), 4.0f, 2, 7, randu0(180) + 180, 1.0f + frand(0.45f), 0, 3);
         beetles[index].movement_target.x = 14.3f;
         beetles[index].movement_target.y = -7.0f;
         beetles[index].movement_target.z = 23.0f;
@@ -9666,7 +9666,7 @@ static void bl_init_beetle_pebbles_second_floor(BlBeetlePdata* data) {
     for (; index < 25; index++) {
         bl_init_beetle(
             &data->pebble_data->pebbles[index], &beetles[index], -14.0f, -7.0f + sfrand(2.5f),
-            23.0f + sfrand(1.5f), 4.0f, 2, 7, (unsigned short)randu0(180) + 180, 1.0f + frand(0.45f), 0, 4);
+            23.0f + sfrand(1.5f), 4.0f, 2, 7, randu0(180) + 180, 1.0f + frand(0.45f), 0, 4);
         beetles[index].movement_target.x = -14.0f;
         beetles[index].movement_target.y = -7.0f;
         beetles[index].movement_target.z = 23.0f;
@@ -9674,7 +9674,7 @@ static void bl_init_beetle_pebbles_second_floor(BlBeetlePdata* data) {
     for (; index < 28; index++) {
         bl_init_beetle(
             &data->pebble_data->pebbles[index], &beetles[index], -8.25f + sfrand(0.85f), -10.0f,
-            21.5f + sfrand(0.85f), 1.5f, 2, 6, (unsigned short)randu0(180) + 180, 1.0f + frand(0.45f), 0,
+            21.5f + sfrand(0.85f), 1.5f, 2, 6, randu0(180) + 180, 1.0f + frand(0.45f), 0,
             0);
         beetles[index].speed_scale = 0.5f + frand(0.25f);
     }
@@ -9693,7 +9693,7 @@ static void bl_process_general_movement(
     float y;
     float z;
 
-    direction_roll = (unsigned short)randu0(100);
+    direction_roll = randu0(100);
     if (--beetle->heading_ticks <= 0) {
         if (surface != 0u) {
             x = target->x - beetle->position.x;
@@ -9761,7 +9761,7 @@ static void bl_process_general_movement(
                     beetle->heading_step *= -1.0f;
                 }
             }
-            beetle->heading_ticks = (unsigned short)randu0(20) + 15;
+            beetle->heading_ticks = randu0(20) + 15;
         }
     }
 
@@ -9823,7 +9823,7 @@ static void bl_process_beetle_climb_a_wall(BlBeetleControl* beetle) {
             beetle->movement_target.x = 0.0f;
             beetle->movement_target.y = 4.5f;
             beetle->distance_limit_sq = 10.0f;
-            beetle->wall_ticks = (unsigned short)randu0(240) + 300;
+            beetle->wall_ticks = randu0(240) + 300;
             return;
         }
         bl_move_beetle_on_surface(beetle, -0.06f, -0.06f);
@@ -9899,7 +9899,7 @@ static void bl_process_beetle_track_plyr(BlBeetleControl* beetle) {
     float y;
     float z;
 
-    direction_roll = (unsigned short)randu0(100);
+    direction_roll = randu0(100);
     if (--beetle->heading_ticks <= 0) {
         if (beetle->movement_state == 2) {
             x = beetle->position.x -
@@ -9960,7 +9960,7 @@ static void bl_process_beetle_track_plyr(BlBeetleControl* beetle) {
                     beetle->heading_step *= -1.0f;
                 }
             }
-            beetle->heading_ticks = (unsigned short)randu0(20) + 15;
+            beetle->heading_ticks = randu0(20) + 15;
         }
     }
 
@@ -9983,7 +9983,7 @@ static void bl_process_beetle_chilling(BlBeetleControl* beetle) {
 
     changed = 0;
     if (--beetle->heading_ticks <= 0) {
-        beetle->wall_state = (unsigned short)randu0(3);
+        beetle->wall_state = randu0(3);
         changed = 1;
     }
 
@@ -10029,7 +10029,7 @@ static void bl_process_beetle_chilling(BlBeetleControl* beetle) {
 
             beetle->heading_step = -0.004f * gxMathSin(heading);
             beetle->movement_delta_a = -0.004f * gxMathCos(heading);
-            beetle->heading_ticks = (unsigned short)randu0(6) + 6;
+            beetle->heading_ticks = randu0(6) + 6;
         }
         beetle->position.x += beetle->heading_step;
         beetle->position.z += beetle->movement_delta_a;
@@ -10047,7 +10047,7 @@ static void bl_process_beetle_transition_personality(
 
     if (--beetle->transition_ticks == 0) {
         float scale = 1.1f + frand(0.45f);
-        unsigned int personality = (unsigned short)randu0(100);
+        unsigned int personality = randu0(100);
 
         beetle->scale.x = scale;
         beetle->scale.y = scale;
@@ -10063,12 +10063,12 @@ static void bl_process_beetle_transition_personality(
         } else if (personality < 30) {
             beetle->personality = 3;
             beetle->movement_state = 0;
-            beetle->personality_ticks = (unsigned short)randu0(60);
+            beetle->personality_ticks = randu0(60);
         } else if (personality < 40) {
             beetle->personality = 0;
             beetle->movement_state = 0;
             beetle->personality_ticks =
-                (unsigned short)randu0(180) + 180;
+                randu0(180) + 180;
         } else {
             beetle->movement_target.x = g_game_info.misc->beetle_target.x;
             beetle->movement_target.y = g_game_info.misc->beetle_target.y;
@@ -10077,7 +10077,7 @@ static void bl_process_beetle_transition_personality(
             beetle->personality = 2;
             beetle->movement_state = 6;
             beetle->personality_ticks =
-                (unsigned short)randu0(180) + 180;
+                randu0(180) + 180;
             beetle->speed_scale = 0.5f + frand(0.25f);
         }
         beetle->heading_ticks = 0;
@@ -10131,7 +10131,7 @@ static void bl_process_beetle_runaway_personality(
     distance_sq = delta.z * delta.z + (delta.x * delta.x + delta.y * delta.y);
     if (distance_sq < 4.0f) {
         beetle->movement_state = 1;
-        beetle->personality_ticks = (unsigned short)randu0(30) + 180;
+        beetle->personality_ticks = randu0(30) + 180;
         beetle->heading_ticks = 0;
         beetle->speed_scale = 1.35f + frand(0.2f);
         beetle->fast_motion = 1;
@@ -10143,13 +10143,13 @@ static void bl_process_beetle_runaway_personality(
         if (distance_sq < 4.0f) {
             beetle->movement_state = 1;
             beetle->personality_ticks =
-                (unsigned short)randu0(30) + 180;
+                randu0(30) + 180;
             beetle->heading_ticks = 0;
             beetle->speed_scale = 1.35f + frand(0.2f);
             beetle->fast_motion = 1;
         } else if (beetle->personality_ticks > 0) {
             if (--beetle->personality_ticks == 0) {
-                if ((unsigned short)randu0(100) < 3) {
+                if (randu0(100) < 3) {
                     beetle->personality = 3;
                     beetle->movement_state = 0;
                     beetle->personality_ticks = 30;
@@ -10181,7 +10181,7 @@ static void bl_process_beetle_under_glass_traveller_personality(
             beetle->personality_ticks = 300;
             beetle->heading_ticks = 0;
             beetle->speed_scale = 1.5f;
-        } else if ((unsigned short)randu0(600) < 1) {
+        } else if (randu0(600) < 1) {
             beetle->movement_state = 4;
             beetle->heading_ticks = 0;
             beetle->wall_state = 0;
@@ -10193,7 +10193,7 @@ static void bl_process_beetle_under_glass_traveller_personality(
         beetle->fast_motion = 1;
         if (beetle->personality_ticks > 0) {
             if (--beetle->personality_ticks == 0) {
-                personality = (unsigned short)randu0(100);
+                personality = randu0(100);
                 if (personality < 40) {
                     beetle->personality = 0;
                 } else if (personality < 75) {
@@ -10204,7 +10204,7 @@ static void bl_process_beetle_under_glass_traveller_personality(
                 beetle->movement_state = 0;
                 beetle->heading_ticks = 0;
                 beetle->personality_ticks =
-                    (unsigned short)randu0(300) + 180;
+                    randu0(300) + 180;
                 beetle->movement_target.x = beetle->position.x;
                 beetle->movement_target.y = beetle->position.y;
                 beetle->movement_target.z = beetle->position.z;
@@ -10234,7 +10234,7 @@ static void bl_process_beetle_under_glass_personality(
         beetle->fast_motion = 1;
         if (beetle->personality_ticks > 0) {
             if (--beetle->personality_ticks == 0) {
-                personality = (unsigned short)randu0(100);
+                personality = randu0(100);
                 if (personality < 30) {
                     beetle->personality = 0;
                 } else if (personality < 65) {
@@ -10245,7 +10245,7 @@ static void bl_process_beetle_under_glass_personality(
                 beetle->movement_state = 0;
                 beetle->heading_ticks = 0;
                 beetle->personality_ticks =
-                    (unsigned short)randu0(300) + 180;
+                    randu0(300) + 180;
                 beetle->movement_target.x = beetle->position.x;
                 beetle->movement_target.y = beetle->position.y;
                 beetle->movement_target.z = beetle->position.z;
@@ -10266,28 +10266,28 @@ static void bl_process_beetle_follow_plyr_personality(
 
     if (beetle->movement_state == 0) {
         if (--beetle->personality_ticks == 0) {
-            if ((unsigned short)randu0(100) < 50) {
+            if (randu0(100) < 50) {
                 beetle->movement_state = 2;
             } else {
                 beetle->movement_state = 3;
             }
             beetle->personality_ticks =
-                (unsigned short)randu0(300) + 180;
+                randu0(300) + 180;
             beetle->heading_ticks = 0;
             beetle->speed_scale = 0.95f + frand(0.3f);
         }
     } else {
         if (--beetle->personality_ticks == 0) {
-            personality_roll = (unsigned short)randu0(100);
+            personality_roll = randu0(100);
             beetle->heading_ticks = 0;
             if (personality_roll < 3) {
                 beetle->personality = 0;
                 beetle->personality_ticks =
-                    (unsigned short)randu0(300) + 180;
+                    randu0(300) + 180;
             } else if (personality_roll < 8) {
                 beetle->personality = 2;
                 beetle->personality_ticks =
-                    (unsigned short)randu0(300) + 180;
+                    randu0(300) + 180;
                 beetle->speed_scale = 0.6f;
             } else {
                 beetle->movement_state = 0;
@@ -11498,7 +11498,7 @@ static float p_sh_fatality_body_parts(void) {
                         control->position.z = 21.65f;
                         control->velocity.x *= 0.2f;
                         control->velocity.z *= -0.2f;
-                        if ((unsigned short)randu0(10) <= 2) {
+                        if (randu0(10) <= 2) {
 
                             gxVectCopy(&geometry, &control->position);
                             geometry.z = 21.65f;

@@ -365,4 +365,12 @@ void MPVCDEC_InitFrm(MPVContext* context);
 s32 MPVVLC_IsVlcSizErr(void);
 void MPVVLC_Init(u8 *vlc, void *ixa);
 
+extern u32* mpvvlc_run_level_8;
+extern s16* mpvvlc_run_level_4;
+extern s16* mpvvlc_run_level_2;
+extern s16* mpvvlc_run_level_1;
+extern s16* mpvvlc_run_level_0a;
+extern s16* mpvvlc_run_level_0b;
+extern s16* mpvvlc_run_level_0c;
+
 #endif

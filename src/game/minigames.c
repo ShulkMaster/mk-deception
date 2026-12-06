@@ -44,6 +44,7 @@
 #include "runtime/cstdio.h"
 #include "runtime/cstring.h"
 #include "runtime/sound.h"
+#include "runtime/utils.h"
 #include "game/blood.h"
 
 #define PUZZLE_FLAG_ACCEPT_INPUT 0x10
@@ -79,23 +80,11 @@
 #define PUZZLE_CENTER_EVENT_SPLIT 0x20
 
 void preload_screen_data(const char* name, int slot);
-int am_i_female(PlyrPdata* fighter);
 MslSoundHandle pan_snd_req(int sound_id, float pan);
 void wait_for_a_sound_bank_to_load(int bank);
-unsigned short randu0(int limit);
-float frand(float max);
-float sfrand(float max);
-void push_game_state(int state);
-int signrand(unsigned short range);
-int get_language(void);
-void set_string_obj_alpha(void* object, float alpha);
-void award_koins_to_player(int player, int amount, int koin_type);
-void show_koin_award(int player, int amount, int koin_type, int y);
 int pz_fighter_fatality_over(void);
 int pz_fighter_is_round_over(void);
 static void minigame_puzzlefighter_destroy(void);
-void fade_to_black(int frames, int flag);
-void pop_game_state(void);
 
 struct PuzzleBoardCellFlagBits {
     signed char matched : 1;
@@ -1701,7 +1690,7 @@ static void minigame_puzzlefighter_setup(void) {
     }
     if (puzzle_array_table_local[__pz_feed_rand_msg.array_index].sequence == 0) {
         __pz_feed_rand_msg.array_index =
-            randu0((unsigned short)__pz_feed_rand_msg.array_index);
+            randu0(__pz_feed_rand_msg.array_index);
     }
 
     if (puzzle_ctrl->sequence_bits.piece_sequence_owned != 0 &&
@@ -4774,8 +4763,7 @@ static int pzsm_jumble(struct PuzzlePlayerState* player,
 
             for (color = 0; color < 8; color++) {
                 if (color_counts[color] != 0) {
-                    random_value = randu0((unsigned short)(
-                        occupied_count + color_counts[color]));
+                    random_value = randu0(occupied_count + color_counts[color]);
                 } else {
                     random_value = -1;
                 }
@@ -7628,7 +7616,7 @@ static float pz_init_network_array(void) {
     }
     if (puzzle_array_table_local[__pz_feed_rand_msg.array_index].sequence == 0) {
         __pz_feed_rand_msg.array_index =
-            randu0((unsigned short)__pz_feed_rand_msg.array_index);
+            randu0(__pz_feed_rand_msg.array_index);
     }
 
     if (puzzle_ctrl->sequence_bits.piece_sequence_owned != 0 &&
@@ -8128,7 +8116,7 @@ static float p_pz_mode_fill(void) {
                     __pz_feed_rand_msg.array_index]
                     .sequence == 0) {
                 __pz_feed_rand_msg.array_index =
-                    randu0((unsigned short)__pz_feed_rand_msg.array_index);
+                    randu0(__pz_feed_rand_msg.array_index);
             }
             if (puzzle_ctrl->sequence_bits.piece_sequence_owned != 0 &&
                 puzzle_ctrl->piece_sequence != 0) {

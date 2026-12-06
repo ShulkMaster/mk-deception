@@ -2684,7 +2684,7 @@ static float p_play_random_noise(void) {
     }
 
     pan = sfrand(2.0f);
-    delay = (unsigned short)randu0(180) + 480;
+    delay = randu0(180) + 480;
     pan_snd_req(sound, pan);
     return delay;
 }
@@ -2709,10 +2709,9 @@ static float p_monitor_krypt_characters(void) {
         character_scripts =
             get_data_table_by_name("krypt_character_info_table");
         object = load_krypt_character(
-            character_names[(unsigned short)randu0((unsigned short)get_row_count_for_table_by_pointer(
+            character_names[randu0(get_row_count_for_table_by_pointer(
                 g_game_info.cmdscript, character_names))]);
-        script_row = (unsigned short)randu0(
-            (unsigned short)get_row_count_for_table_by_pointer(
+        script_row = randu0(get_row_count_for_table_by_pointer(
                 g_game_info.cmdscript, character_scripts));
         if (object != 0) {
             script_index = character_scripts[script_row];
@@ -2737,7 +2736,7 @@ static float p_monitor_krypt_characters(void) {
             _mkproc_sleep_ticks = 1.0f;
             mkproc_sleep();
         }
-        pdata->delay_ticks = (unsigned short)randu0(0x12C) + 0x12C;
+        pdata->delay_ticks = randu0(0x12C) + 0x12C;
         pdata->elapsed_ticks = 0;
     } else {
         pdata->elapsed_ticks++;

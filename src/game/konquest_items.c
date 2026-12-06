@@ -40,7 +40,7 @@ int get_last_character_trained_with(void) {
     if (get_konq_profile_value(0, 0) != 0) {
         count = 0;
         character = -1;
-        target = randu0(TRAINER_CHARACTER_COUNT) & 0xFFFF;
+        target = randu0(TRAINER_CHARACTER_COUNT);
         while (count < target) {
             character++;
             if (character >= TRAINER_CHARACTER_COUNT) {

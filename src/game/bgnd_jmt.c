@@ -489,8 +489,7 @@ void mks_shadow_scale(int group_id, int blend_ticks,
                 update->commands[slot_index].slot.blend_numerator = blend_ticks;
                 update->commands[slot_index].slot.blend_divisor = blend_ticks;
                 update->commands[slot_index].delay = g_ticks_delay +
-                    (unsigned short)randu0(
-                        (unsigned short)(g_delay_rnd + 1));
+                    randu0(g_delay_rnd + 1);
                 update->commands[slot_index].slot.field_34 = 0.0f;
                 update->commands[slot_index].slot.update_fn = update_func_shadow_scale;
                 update->commands[slot_index].slot_index = slot_index;
@@ -544,8 +543,7 @@ void mks_blend_start_update_by_group(int group_id, int blend_ticks) {
                 update->commands[slot_index].slot.blend_numerator = blend_ticks;
                 update->commands[slot_index].slot.blend_divisor = blend_ticks;
                 update->commands[slot_index].delay = g_ticks_delay +
-                    (unsigned short)randu0(
-                        (unsigned short)(g_delay_rnd + 1));
+                    randu0(g_delay_rnd + 1);
                 update->commands[slot_index].slot.field_34 = 0.0f;
                 update->commands[slot_index].slot.update_fn = update_func_blend_start;
                 update->commands[slot_index].slot_index = slot_index;
@@ -594,8 +592,7 @@ void mks_gravity_update_by_group(int group_id, int blend_ticks,
                 update->commands[slot_index].slot.blend_numerator = blend_ticks;
                 update->commands[slot_index].slot.blend_divisor = blend_ticks;
                 update->commands[slot_index].delay = g_ticks_delay +
-                    (unsigned short)randu0(
-                        (unsigned short)(g_delay_rnd + 1));
+                    randu0(g_delay_rnd + 1);
                 update->commands[slot_index].slot.field_34 = 0.0f;
                 update->commands[slot_index].slot.update_fn = update_func_fall;
                 update->commands[slot_index].slot_index = slot_index;
@@ -662,8 +659,7 @@ void mks_away_vel_update_by_group(int group_id, int blend_ticks,
                 command->slot.blend_numerator = blend_ticks;
                 command->slot.blend_divisor = blend_ticks;
                 command->delay = g_ticks_delay +
-                    (unsigned short)randu0(
-                        (unsigned short)(g_delay_rnd + 1));
+                    randu0(g_delay_rnd + 1);
                 command->slot.field_34 = 0.0f;
                 command->slot.update_fn = update_func_awayxz;
                 command->slot_index = slot_index;
@@ -739,8 +735,7 @@ void mks_set_sin_update_by_group(
                 update->commands[slot_index].slot.blend_numerator = blend_ticks;
                 update->commands[slot_index].slot.blend_divisor = blend_ticks;
                 update->commands[slot_index].delay = g_ticks_delay +
-                    (unsigned short)randu0(
-                        (unsigned short)(g_delay_rnd + 1));
+                    randu0(g_delay_rnd + 1);
                 update->commands[slot_index].slot.field_34 = 0.0f;
                 update->commands[slot_index].slot.update_fn = update_func_sin;
                 update->commands[slot_index].slot_index = slot_index;

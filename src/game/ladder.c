@@ -552,7 +552,7 @@ static inline int ladder_str_to_koin_type(const char* name) {
 static inline const char* get_rnd_ladder_koin_type(void) {
     const char* coin;
 
-    coin = ladder_koins[randu0(n_ladder_koins) & 0xFFFF];
+    coin = ladder_koins[randu0(n_ladder_koins)];
     g_game_info.pselect.field_1e4 = ladder_str_to_koin_type(coin);
     return coin;
 }
@@ -628,7 +628,7 @@ static inline const char* get_rnd_pz_ladder_koin_type(void)
 {
     const char* coin;
 
-    coin = pz_ladder_koins[randu0(n_pz_ladder_koins) & 0xFFFF];
+    coin = pz_ladder_koins[randu0(n_pz_ladder_koins)];
     g_game_info.pselect.field_1e4 = ladder_str_to_koin_type(coin);
     return coin;
 }
@@ -911,7 +911,7 @@ float p_ladder_select(void) {
             wait_for_cpu_opponent_download(opponent);
         }
         if (opponent->player_index == 27)
-            tag_team_activate_player(opponent->slot.mirror_a, (unsigned short)randu0(1));
+            tag_team_activate_player(opponent->slot.mirror_a, randu0(1));
         object = opponent->slot.mirror_a;
         if (object != 0) {
             placement_position = curr_ladder_pos;
@@ -1149,11 +1149,11 @@ void one_player_ladder_init(void) {
 
     if (mode_of_play == 6) {
         pz_loss_in_a_row = 0;
-        table_index = randu0(5) & 0xFFFF;
+        table_index = randu0(5);
         ladder_data_tbl_offset = table_index;
         current_ladder_tbl = pz_ladder_data_table_list[table_index];
     } else {
-        table_index = randu0(14) & 0xFFFF;
+        table_index = randu0(14);
         ladder_data_tbl_offset = table_index;
         current_ladder_tbl = ladder_data_table_list[table_index];
     }
@@ -1197,11 +1197,11 @@ int advance_ladder_position(void) {
 
         if (mode == 6) {
             pz_loss_in_a_row = 0;
-            table_index = randu0(5) & 0xFFFF;
+            table_index = randu0(5);
             ladder_data_tbl_offset = table_index;
             current_ladder_tbl = pz_ladder_data_table_list[table_index];
         } else {
-            table_index = randu0(14) & 0xFFFF;
+            table_index = randu0(14);
             ladder_data_tbl_offset = table_index;
             current_ladder_tbl = ladder_data_table_list[table_index];
         }
@@ -1265,7 +1265,7 @@ int get_chess_leader_won_coin_award(void) {
 const char* get_rnd_chess_koin_type(int difficulty) {
     const char* coin;
 
-    coin = chess_koins[randu0(n_chess_koins) & 0xFFFF];
+    coin = chess_koins[randu0(n_chess_koins)];
     g_game_info.pselect.field_1e4 = ladder_str_to_koin_type(coin);
     return coin;
 }

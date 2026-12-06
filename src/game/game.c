@@ -565,7 +565,7 @@ int check_for_winner(void) {
                 g_game_info.plyr0.field_0C == g_game_info.plyr0.field_10 &&
                 g_game_info.plyr1.field_0C == g_game_info.plyr1.field_10) {
                 winner = 3;
-            } else if ((randu0(2) & 0xFFFF) == 0) {
+            } else if (randu0(2) == 0) {
                 winner = 1;
                 g_game_info.plyr1.field_0C = 0.0f;
             } else {
@@ -577,7 +577,7 @@ int check_for_winner(void) {
         if (!g_game_info.flag_bits.level_fatality_active) {
             if (g_game_info.plyr0.field_0C == 0.0f &&
                 g_game_info.plyr1.field_0C == 0.0f) {
-                if ((randu0(2) & 0xFFFF) == 0) {
+                if (randu0(2) == 0) {
                     winner = 1;
                     g_game_info.plyr1.field_0C = 0.0f;
                 } else {
@@ -601,7 +601,7 @@ int check_for_winner(void) {
     }
 
     if (mode_of_play == 10 && winner == 3) {
-        if ((randu0(2) & 0xFFFF) == 0) {
+        if (randu0(2) == 0) {
             winner = 1;
             g_game_info.plyr1.field_0C = 0.0f;
         } else {
@@ -1430,7 +1430,7 @@ int round_over(void) {
         ck_do_fatality();
     } else {
         if (!g_game_info.flag_bits.level_fatality_done &&
-            (randu0(100) & 0xFFFF) < 75) {
+            randu0(100) < 75) {
             go_into_major_pain_please = 1;
         }
         end_music();
@@ -2338,7 +2338,7 @@ static void ck_do_fatality(void) {
                   (MkProcEntryFn)big_boss_death);
     } else if (!fatality_occurred) {
         end_music();
-        if ((randu0(100) & 0xFFFF) < 75) {
+        if (randu0(100) < 75) {
             go_into_twitch_death_please = 1;
         }
         f_fatality_finished = 1;
