@@ -2,15 +2,12 @@
 #include "sofdec/sfx.h"
 #include "sofdec/cft.h"
 
-extern s32 SFXA_IsNeedUpdateLumiTbl(SFXAObject* object);
 extern void SFXA_MakeAlp3110Tbl(SFXAObject* object, void* source,
                                 void* table);
 extern void SFXA_MakeAlp3211Tbl(SFXAObject* object, void* source,
                                 void* table);
 extern void SFXA_MakeAlpLumiTbl(SFXAObject* object, void* source,
                                 void* table);
-extern void SFXZ_MakeCnvZTbl(SFXZObject* object, void* source,
-                             void* table);
 
 static void sfxcnv_MakeLumiTbl(u8* table)
 {

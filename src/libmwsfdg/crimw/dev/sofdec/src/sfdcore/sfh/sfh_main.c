@@ -1,4 +1,5 @@
 #include "runtime/cstring.h"
+#include "sofdec/sfh.h"
 
 #include "runtime/asm_sequences.inc"
 

@@ -85,4 +85,22 @@ void SFX_MakeTable(SFXHandle* handle, SFXFrameInfo* frame,
 void SFX_SetBottomUpPlnBuf(SFXPlaneBuffer* plane);
 s32 sfxcnv_IsCnvUpHalf(const SFXHandle* handle);
 
+s32 SFX_GetCcirFx(void);
+void SFX_Destroy(SFXHandle* handle);
+SFXHandle* SFX_Create(void* buffer, s32 buffer_size);
+void SFX_SetErrFn(SFXErrorCallback callback, void* object);
+void SFX_Finish(void);
+void SFX_Init(void);
+s32 SFXA_IsNeedUpdateLumiTbl(SFXAObject* object);
+void SFXA_Destroy(SFXAObject* object);
+void SFXA_Finish(void);
+void SFXA_Init(void);
+void SFXZ_MakeCnvZTbl(SFXZObject* object, void* source, void* table);
+void SFXZ_Destroy(SFXZObject* object);
+SFXZObject* SFXZ_Create(void);
+void SFXZ_Finish(void);
+void SFXZ_Init(void);
+void SFXSUD_Finish(void);
+void SFXSUD_Init(void);
+
 #endif

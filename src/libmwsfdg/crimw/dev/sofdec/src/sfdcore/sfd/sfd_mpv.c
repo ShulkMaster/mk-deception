@@ -66,7 +66,6 @@ RETAIL_LAYOUT_CHECK(SfdMpvDecodeTimerSizeCheck,
 RETAIL_LAYOUT_CHECK(SfdMpvRepeatTimerSizeCheck,
     sizeof(SfdMpvRepeatTimer) == 0x5B0);
 
-/* The cached sequence-header bytes and their length are one seek-work record. */
 typedef struct SfdMpvRawHeader {
     unsigned char data[0x200];
     int size;
@@ -158,8 +157,6 @@ static const SfdMpvDropFrameConversion sfmpv_conv_59_94 = {
 static int sfmpv_InitInf(SfdHandle* handle, SfdMpvFrameWork* work);
 static void sfmpv_SetFrmInf(SfdHandle* handle, SfdMpvFrame* frame,
                             SfdVideoFrameInfo** output);
-int SFD_SetPicUsrBuf(SfdHandle* handle, void* buffer, int buffer_count,
-                     int buffer_size);
 void SFD_CalcYccPlane(void* buffer, int width, int height,
                       SfdYccPlane* output);
 static void sfmpv_ErrFn(SfdCallbackObject object, int error);
@@ -1426,7 +1423,6 @@ check_status:
     sfmpv_SkipEndcode(handle, stream);
     return 0;
 }
-
 
 static int sfmpv_DecodePicAtr(SfdHandle* handle, const SJCK* header,
                               SJ* stream, int delimiter_type,

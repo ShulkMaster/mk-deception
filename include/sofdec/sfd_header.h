@@ -28,7 +28,6 @@ typedef struct SfdHeaderVideoInfo {
     int gop_m;
 } SfdHeaderVideoInfo;
 
-/* SFHDS_FHD: parsed header fields followed by the raw 0x800-byte packet. */
 typedef struct SfdHeaderState {
     int processed;
     int mux_version_major;
@@ -64,5 +63,8 @@ int SFHDS_SetHdr(SfdHandle* handle, int stream_index,
 int SFHDS_GetColType(SfdHandle* handle);
 void SFHDS_Init(void);
 void SFHDS_Finish(void);
+
+int SFHDS_GetMuxVerNum(SfdHandle* handle);
+void SFHDS_ReprocessHdr(SfdHandle* handle);
 
 #endif

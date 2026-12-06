@@ -1,5 +1,6 @@
 #include "dolphin/types.h"
 #include "sofdec/sfd_player.h"
+#include "sofdec/mwsfd.h"
 
 typedef struct MwsfdPlayer {
     u8 reserved_00[0x40];

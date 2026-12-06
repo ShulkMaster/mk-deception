@@ -1,16 +1,6 @@
 #include "cri/adxt_internal.h"
-
-extern s32 ADXSTM_GetStat(ADXStream* stream);
-extern void ADXSTM_StopNw(ADXStream* stream);
-extern void ADXSTM_ReleaseFileNw(ADXStream* stream);
-extern s32 ADXSTM_Start(ADXStream* stream);
-extern void ADXSTM_BindFileNw(ADXStream* stream, const char* filename,
-                              void* directory, s32 file_offset,
-                              s32 file_sectors);
-extern void ADXSTM_SetEos(ADXStream* stream, s32 sector_count);
-extern void ADXSTM_Destroy(ADXStream* stream);
-extern ADXStream* ADXSTM_Create(SJ* sj, s32 priority);
-extern s32 ADXSTM_SetBufSize(ADXStream* stream, s32 minimum_size, s32 maximum_size);
+#include "cri/adx_stm.h"
+#include "sofdec/mwsfd.h"
 
 int MWSTM_GetStat(ADXStream* stream)
 {

@@ -3,7 +3,6 @@
 
 #include "dolphin/types.h"
 
-/* Each IDCT output block contains 64 signed samples. */
 typedef struct DctFsriBlock {
     s16 samples[64];
 } DctFsriBlock;
@@ -11,8 +10,8 @@ typedef struct DctFsriBlock {
 typedef struct DctFsriParams {
     s8 block_nonzero[6];
     u8 field_06[0x12];
-    s32 decoded; /* +0x18 */
-    s32 skipped; /* +0x1C */
+    s32 decoded;
+    s32 skipped;
     u8 field_20[8];
     int coded_block_pattern;
     float* coefficients;
@@ -33,4 +32,8 @@ extern void DCT_FsriTransCbp(DctFsriParams* params);
 extern void DCT_FsriSetGqr(void);
 extern void DCT_FsriTrans6Blk(DctFsriParams* params);
 extern void DCT_FsriInitScanTbl(const signed char source[64], signed char destination[64]);
+
+void DCT_AcIdctDouble(const double input[64], double output[64]);
+void DCT_AcInit(void);
+const char* DCT_GetVerStr(void);
 #endif

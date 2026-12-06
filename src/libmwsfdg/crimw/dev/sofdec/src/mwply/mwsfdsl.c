@@ -1,5 +1,7 @@
 #include "cri/sj.h"
 #include "sofdec/sfd_transport.h"
+#include "sofdec/mwsfd.h"
+#include "movie/mwsfx.h"
 
 typedef struct LSC LSC;
 typedef struct MwsSupply MwsSupply;
@@ -32,18 +34,12 @@ typedef struct MwsPlayer {
     SJ* input_sj;
 } MwsPlayer;
 
-extern int MWSFD_IsEnableHndl(MwsPlayer* player);
-extern void MWSFSVM_Error(const char* message, ...);
 extern void LSC_SetFlowLimit(LSC* loader, int minimum_buffer_size);
 extern int LSC_GetStat(LSC* loader);
 extern void LSC_Stop(LSC* loader);
 extern int LSC_EntryFname(LSC* loader, const char* filename);
 extern void LSC_SetLpFlg(LSC* loader, int loop);
 extern void LSC_Start(LSC* loader);
-extern void MWSFPLY_RecordFname(MwsPlayer* player, const char* filename);
-extern void mwSfdStartSj(MwsPlayer* player, SJ* stream);
-extern void MWSFPLY_SetFlowLimit(MwsPlayer* player);
-extern void MWSFCRE_SetSupplySj(MwsPlayer* player);
 
 static const char filename_format[] = "%08x.%08x";
 static const char start_invalid[] =

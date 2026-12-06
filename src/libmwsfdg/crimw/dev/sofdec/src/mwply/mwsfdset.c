@@ -2,6 +2,8 @@
 #include "cri/adxt_internal.h"
 #include "sofdec/sfd_player_types.h"
 #include "sofdec/sfd_player.h"
+#include "sofdec/mwsfd.h"
+#include "movie/mwsfx.h"
 
 typedef struct SfdHandle SfdHandle;
 typedef struct MwsLoader MwsLoader;
@@ -27,18 +29,12 @@ typedef struct MwsPlayer {
     MwsSound sst;
 } MwsPlayer;
 
-extern void MWSFSVM_Error(const char* message, ...);
-extern int MWSFLIB_SetErrCode(int error);
 extern int MWSFRNA_GetOutPan(MwsPlayer* player, int channel);
 extern void MWSFRNA_SetOutPan(MwsPlayer* player, int channel, int pan);
 extern int MWSFRNA_GetOutVol(MwsPlayer* player);
 extern void MWSFRNA_SetOutVol(MwsPlayer* player, int volume);
 extern int MWSST_GetOutVol(MwsSound* sound);
 extern void MWSST_SetOutVol(MwsSound* sound, int volume);
-extern int SFD_SetAudioCh(SfdHandle* handle, int channel);
-extern void MWSTM_SetFlowLimit(ADXStream* stream, int minimum_size,
-                               int maximum_size);
-extern void MWSFLSC_SetFlowLimit(MwsPlayer* player, int limit);
 
 static inline int mwsfd_IsEnabled(MwsPlayer* player)
 {

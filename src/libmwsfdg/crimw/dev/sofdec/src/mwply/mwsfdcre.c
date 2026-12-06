@@ -7,6 +7,7 @@
 #include "sofdec/sfd_mpvf.h"
 #include "sofdec/sfd_player.h"
 #include "movie/mwsfx.h"
+#include "sofdec/mwsfd.h"
 
 typedef struct LSC LSC;
 typedef struct SFXHandle SFXHandle;
@@ -182,48 +183,16 @@ extern const SfdTransportInterface SFD_tr_sd_mps;
 extern const SfdTransportInterface SFD_tr_vd_mpv, SFD_tr_ad_adxt;
 extern const SfdTransportInterface SFD_tr_vo_manu, SFD_tr_ao_auto_p;
 extern MwsLibraryWork* MWSFLIB_GetLibWorkPtr(void);
-extern int MWSFLIB_SetErrCode(int);
 extern void MWSFLIB_SfdErrFunc(SfdCallbackObject, int);
-extern int MWSFD_GetUsePicUsr(void);
-extern void MWSFPLY_SetFlowLimit(MwsPlayer*);
-extern void MWSFSVR_SetHnMwplySvrFlg(MwsPlayer*, int);
-extern void MWSFSVR_SetHnSfdSvrFlg(MwsPlayer*, int);
-extern void mwSfdStopDec(MwsPlayer*);
-extern void MWSFTAG_DestroyAinfSj(MwsPlayer*);
-extern SJ* MWSFTAG_CreateAinfSj(MwsPlayer*);
-extern int MWSFTAG_SetAinfSj(MwsPlayer*);
-extern void MWSFTAG_InitTagInf(MwsPlayer*);
-extern void MWSFFRM_InitSfhInfTable(MwsPlayer*);
-extern void MWSFFRM_SetShfCbFn(MwsPlayer*);
-extern SFXHandle* MWSFSFX_Create(void*, int, int, int);
-extern void MWSFSFX_Destroy(SFXHandle*);
 extern int MWSFSFX_CalcHnWorkSiz(int, int);
-extern void MWSFSFX_SetCompoMode(MwsPlayer*, int);
-extern ADXStream* MWSTM_Create(void* source);
-extern void MWSTM_Destroy(ADXStream*);
 extern LSC* LSC_Create(SJ*);
 extern void LSC_Destroy(LSC*);
 extern void LSC_SetStmHndl(LSC*, ADXStream*);
-extern int SFD_SetPicUsrBuf(SfdHandle*, void*, int, int);
-extern int SFD_SetMpvCond(SfdHandle*, int, int);
 extern void SFD_AnalyCreInf(void* data, int size, SfdCreateInfo* info);
 extern void MWSFFRM_AnalyTotalFrmNum(void* data, int size, MwsHeaderInfo* info);
 extern int mwPlyCalcWorkSfd(MwsCreateParams* params);
 
-extern void mwSfdVsync(void);
-extern int mwSfdExecSvrHndl(MwsPlayer*);
 extern void mwSfdDestroy(MWPLY);
-extern void mwSfdStartFname(MwsPlayer*, const char*);
-extern void mwSfdStop(MwsPlayer*);
-extern int mwSfdGetStat(MwsPlayer*);
-extern void mwSfdGetTime(MwsPlayer*, int*, int*);
-extern void mwSfdPause(MwsPlayer*, int);
-extern void mwSfdSetOutVol(MwsPlayer*, int);
-extern int mwSfdGetOutVol(MwsPlayer*);
-extern void mwSfdSetOutPan(MwsPlayer*, int, int);
-extern int mwSfdGetOutPan(MwsPlayer*, int);
-extern void mwSfdStartSj(MwsPlayer*, SJ*);
-extern void mwSfdStartMem(MwsPlayer*, void*, int);
 
 #pragma force_active on
 static const SfdTransportSetup mwsfd_mps_trsetup = {{

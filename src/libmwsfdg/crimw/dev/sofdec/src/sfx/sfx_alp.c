@@ -1,5 +1,7 @@
 #include "dolphin/types.h"
 #include "runtime/cstring.h"
+#include "sofdec/sfx.h"
+#include "sofdec/cft.h"
 
 #include "runtime/asm_sequences.inc"
 
@@ -22,13 +24,6 @@ typedef struct SFXAWork {
     s32 capacity;
     SFXAObject objects[8];
 } SFXAWork;
-
-extern void CFT_MakeArgb8888Alp3211Tbl(CFTArgbTable table, u8 alpha0,
-                                       u8 alpha1, u8 alpha2);
-extern void CFT_MakeArgb8888Alp3110Tbl(CFTArgbTable table, u8 alpha0,
-                                       u8 alpha1, u8 alpha2);
-extern void CFT_MakeArgb8888AlpLumiTbl(s32 reverse, s32 low, s32 high,
-                                       CFTArgbTable table);
 
 SFXAWork sfxa_work;
 

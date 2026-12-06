@@ -2,10 +2,6 @@
 #include "sofdec/dct_fsri.h"
 #include "runtime/asm_sequences.inc"
 
-const char* DCT_GetVerStr(void);
-void DCT_AcInit(void);
-void DCT_AcIdctDouble(const double input[64], double output[64]);
-
 static const double scale8[8] = {
     0.3535533905932738,
     0.4903926402016152,

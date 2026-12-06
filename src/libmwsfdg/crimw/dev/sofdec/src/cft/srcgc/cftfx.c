@@ -288,7 +288,7 @@ static void cnvDynamicYcc420plnToA256UserTable(
 
 void CFT_MakeYcc422ColAdjTbl(void* table)
 {
-    u32* alpha_high = (u32*)table;
+    u32* alpha_high = table;
     u32* alpha_low = alpha_high + 0x100;
     u32* chroma_high = alpha_low + 0x100;
     u32* chroma_low = chroma_high + 0x100;
@@ -332,7 +332,7 @@ void CFT_MakeArgb8888ColAdjTbl(void* buffer)
 {
     s32 index;
 
-    cft_ptr_y__rgb = (float*)buffer;
+    cft_ptr_y__rgb = buffer;
     cft_ptr_cb_rgb = (float*)((u8*)buffer + 0x1000);
     cft_ptr_cr_rgb = (float*)((u8*)buffer + 0x2000);
     CFT_MakeInvConvTableCustom(cft_conv_y_itbl, cft_conv_u_itbl,

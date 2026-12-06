@@ -1,4 +1,5 @@
 #include "runtime/cstring.h"
+#include "sofdec/sud.h"
 
 const char sud_ver_str[] =
     "\nCRI SUD/GC Ver.0.05 Build:Sep  3 2004 11:38:58\n";

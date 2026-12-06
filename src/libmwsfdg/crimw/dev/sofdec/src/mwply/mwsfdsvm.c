@@ -1,6 +1,7 @@
 #include "cri/svm.h"
 #include "dolphin/types.h"
 #include "runtime/cstdio.h"
+#include "sofdec/mwsfd.h"
 
 #undef va_start
 #define va_start(arguments, format) ((void)(format), __builtin_va_info(&(arguments)))

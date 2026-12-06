@@ -15,21 +15,8 @@ typedef void (*MPVMacroblockDecodeFunction)(MPVContext* context, SJ* stream);
 typedef void (*MPVMotionFunction)(MPVContext* context);
 typedef void (*MPVSkipFunction)(MPVContext* context, int count);
 
-extern void MPVDEC_DecIpicMb(MPVContext* context, SJ* stream);
-extern void MPVDEC_DecPpicMb(MPVContext* context, SJ* stream);
-extern void MPVDEC_DecBpicMb(MPVContext* context, SJ* stream);
-extern void MPVDEC_DecDpicMb(MPVContext* context, SJ* stream);
-extern void MPVUMC_PpicSkipped(MPVContext* context, int count);
-extern void MPVUMC_BpicSkipped(MPVContext* context, int count);
-extern void MPVUMC_Intra(MPVContext* context);
-extern void MPVUMC_Forward(MPVContext* context);
-extern void MPVUMC_Backward(MPVContext* context);
-extern void MPVUMC_BiDirect(MPVContext* context);
 extern u8 mpvbdec_dfl_iqm[64];
 extern u8 mpvbdec_zigzag[64];
-extern void MPVDEC_ResetDc(MPVContext* context);
-extern void MPVDEC_ResetMv(MPVMotionInfo* motion);
-extern int MPVM2V_DecodePicAtr(MPVContext* context, SJ* stream);
 
 #define MPVHDEC_READ_BITS(value, count)                                       \
     do {                                                                      \

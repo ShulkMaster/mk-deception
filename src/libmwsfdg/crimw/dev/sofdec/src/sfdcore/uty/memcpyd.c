@@ -1,7 +1,5 @@
 #include "sofdec/uty_mem.h"
 
-/* TODO: [blocked] 97.244896% under the unit's -O2,p override; this source is
- * instruction-exact at the library default -O4,p (drop extra_cflags in configure.py). */
 void UTY_MemcpyDword(unsigned int* destination, unsigned int* source,
                      unsigned int count) {
     unsigned int remainder = (count & 15) + 1;

@@ -15,8 +15,6 @@ struct MPVLibWork {
     MPVContext* handles;
 };
 
-void MPV_MbCbFn(void);
-
 const char MPVLIB_version_str[0x54] =
     "\nCRI MPV/GC Ver.1.933 Build:Sep  3 2004 11:38:28\n"
     "\0Append: MW2407 GC20Apr2004Patch1\n";
@@ -47,25 +45,7 @@ extern s16* mpvvlc_run_level_0c;
 extern u8* mpvvlc_y_dcsiz;
 extern u8* mpvvlc_c_dcsiz;
 
-extern void MPVM2V_SetCond(MPVContext* handle, int index, int value);
-extern void MPVM2V_Destroy(MPVContext* handle);
-extern void* MPVM2V_Create(void);
-extern void MPVM2V_Finish(void);
-extern void MPVM2V_Init(void);
-extern void MPVUMC_Finish(void);
-extern void MPVUMC_Init(void);
-extern void MPVCMC_InitObj(MPVContext* handle);
-extern void MPVCMC_Init(void);
-extern void MPVHDEC_Init(void);
-extern void MPVFRM_Init(void);
-extern s32 MPVVLC_IsVlcSizErr(void);
-extern void MPVVLC_Init(u8 *vlc, void *ixa);
 extern void MPVBDEC_Init(void* context);
-extern int MPVDEC_CheckVersion(const char* version, int object_size,
-                               int picture_attribute_size);
-extern void MPV_SetUsrSj(MPVContext* handle, int index, void* stream,
-                         void (*callback)(void* argument, int index),
-                         void* callback_argument);
 static MPVContext* mpvlib_InitHn(MPVContext* handle);
 static MPVContext* mpvlib_SearchFreeHn(void);
 static void mpvlib_InitPicAtr(MPVPictureAttributes* attributes);

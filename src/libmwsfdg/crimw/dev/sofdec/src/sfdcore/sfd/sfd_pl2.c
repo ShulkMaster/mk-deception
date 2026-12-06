@@ -3,8 +3,6 @@
 #include "sofdec/sfd_timer.h"
 #include "sofdec/sfd_transport.h"
 
-void SFAOAP_SetSpeed(SfdHandle* handle, int speed);
-
 static int sfpl2_PauseSub(SfdHandle* handle, int state)
 {
     int result;

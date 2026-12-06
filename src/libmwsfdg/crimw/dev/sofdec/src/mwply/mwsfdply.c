@@ -3,6 +3,8 @@
 #include "cri/adxt_internal.h"
 #include "runtime/cstring.h"
 #include "sofdec/sfd_player.h"
+#include "sofdec/mwsfd.h"
+#include "movie/mwsfx.h"
 
 typedef struct LSC LSC;
 typedef struct MwsPlayer MwsPlayer;
@@ -56,28 +58,10 @@ struct MwsPlayer {
 RETAIL_LAYOUT_CHECK(MwsPlayerSizeCheck, sizeof(MwsPlayer) == 0x2B8);
 
 extern void LSC_Stop(LSC* loader);
-extern int MWSFCRE_ResetSfdHn(MwsPlayer* player);
-extern void MWSFCRE_SetSupplySj(MwsPlayer* player);
-extern int MWSFD_GetPauseBdr(void);
-extern int MWSFD_IsEnableHndl(MwsPlayer* player);
-extern void MWSFD_SetFlowLimit(MwsPlayer* player, int limit,
-                               int maximum_size);
-extern void MWSFFRM_InitSfhInfTable(MwsPlayer* player);
 extern void* MWSFLIB_GetLibWorkPtr(void);
-extern int MWSFLIB_SetErrCode(int error);
 extern void MWSFSEE_StartFnameSub1(MwsPlayer* player, int offset, int length,
                                   int end_position);
 extern void MWSFSEE_StartFnameSub2(MwsPlayer* player, int offset, int length);
-extern void MWSFSVM_Error(const char* message, ...);
-extern void MWSFTAG_InitTagInf(MwsPlayer* player);
-extern void MWSFTAG_ResetAinfSj(MwsPlayer* player);
-extern int MWSFTAG_SetAinfSj(MwsPlayer* player);
-extern int MWSTM_GetStat(ADXStream* stream);
-extern void MWSTM_ReqStop(ADXStream* stream);
-extern int SFD_Pause(SfdHandle* handle, int paused);
-extern int SFD_Standby(SfdHandle* handle);
-extern void mwPlyLinkStm(MwsPlayer* player, int link);
-extern void mwlSfdSleepDecSvr(MwsPlayer* player);
 
 
 static const char range_handle_invalid[] =

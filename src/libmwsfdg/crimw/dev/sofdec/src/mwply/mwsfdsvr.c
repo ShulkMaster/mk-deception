@@ -4,6 +4,7 @@
 #include "sofdec/sfd_transport.h"
 #include "sofdec/sfd_player.h"
 #include "cri/adx_mgc.h"
+#include "sofdec/mwsfd.h"
 
 typedef struct LSC LSC;
 typedef struct SfdHandle SfdHandle;
@@ -84,24 +85,8 @@ extern int mwsfd_init_flag;
 
 extern int LSC_GetNumStm(LSC* loader);
 extern MwsLibraryWork* MWSFLIB_GetLibWorkPtr(void);
-extern int MWSFLIB_SetErrCode(int error);
-extern void MWSFCRE_SetSupplySj(MwsPlayer* player);
 extern void MWSFSEE_ChkSupply(MwsPlayer* player);
 extern int MWSFLSC_IsFsStatErr(LSC* loader);
-extern void MWSFSFX_DecideCompoMode(MwsPlayer* player);
-extern void MWSFSVM_GotoIdleBorder(void);
-extern int MWSFSVM_TestAndSet(int* value);
-extern int MWSTM_GetStat(ADXStream* stream);
-extern int MWSTM_IsFsStatErr(ADXStream* stream);
-extern int MWSTM_ReqStart(ADXStream* stream);
-extern void MWSTM_SetFileRange(ADXStream* stream, const char* filename,
-                               void* directory, int file_offset,
-                               int file_sectors);
-extern void mwPlyChkSupply(MwsPlayer* player);
-extern void mwPlyRestoreRsc(void);
-extern void mwPlySaveRsc(void);
-extern int mwPlySfdStart(MwsPlayer* player);
-extern void mwSfdPause(MwsPlayer* player, int paused);
 
 static int mwSfdExecDecSvrHndl(MwsPlayer* player);
 

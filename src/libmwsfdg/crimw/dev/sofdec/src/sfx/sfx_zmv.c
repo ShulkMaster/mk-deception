@@ -4,7 +4,6 @@
 #include "sofdec/sfx.h"
 
 extern int sscanf(const char* input, const char* format, ...);
-extern s32 SFX_GetCcirFx(void);
 
 typedef void (*SFXZConvertCallback)(u32* source, void* destination,
                                     f32 near_clip, f32 far_clip);
@@ -41,8 +40,6 @@ typedef struct SFXZWork {
 RETAIL_LAYOUT_CHECK(SFXZObjectSizeCheck, sizeof(SFXZObject) == 0x4C);
 RETAIL_LAYOUT_CHECK(SFXZWorkSizeCheck, sizeof(SFXZWork) == 0x26C);
 
-/* These diagnostics belong to retail sfx_zmv.o even though the corresponding
- * validation paths are disabled for this platform build. */
 static const char sfxzmv_invalid_zbit[] =
     "E201313: sfxcnv_CnvZbitToCft : zbit is invalid.";
 static const char sfxzmv_composition_tag[] = "COMPO";

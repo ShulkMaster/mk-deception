@@ -14,16 +14,7 @@ typedef struct SFXLibraryWork {
     u8 reserved_3d8[0x10];
 } SFXLibraryWork;
 
-extern SFXZObject* SFXZ_Create(void);
-extern void SFXZ_Destroy(SFXZObject* object);
-extern void SFXZ_Finish(void);
-extern void SFXZ_Init(void);
 extern SFXAObject* SFXA_Create(void);
-extern void SFXA_Destroy(SFXAObject* object);
-extern void SFXA_Finish(void);
-extern void SFXA_Init(void);
-extern void SFXSUD_Finish(void);
-extern void SFXSUD_Init(void);
 extern void CFT_Ycc420plnToArgb8888Init(void);
 
 const char sfx_ver_str[] =

@@ -1,9 +1,5 @@
 #include "sofdec/sfx.h"
-
-int SUD_AnalyTypeCcs(const char*, int);
-int SUD_AnalyTypeDivField(const char*, int);
-void SUD_Finish(void);
-void SUD_Init(void);
+#include "sofdec/sud.h"
 
 int SFX_GetTypeCcs(SFXHandle* decoder) {
     return SUD_AnalyTypeCcs(

@@ -9,9 +9,10 @@
 #include "sofdec/uty_mem.h"
 #include "sofdec/uty_timer.h"
 #include "fdlibm.h"
+#include "cri/adx_sugc.h"
+#include "cri/adx_sfa.h"
 
 #include "runtime/asm_sequences.inc"
-
 
 typedef SfdTimerTestWork SfdTestWork;
 typedef SfdTimerTestTime SfdTestTime;
@@ -32,7 +33,6 @@ typedef void (*SfdAdxtCopyFn)(SfdHandle* handle,
 typedef struct SfdAdxtWork {
     ADXTHandle* decoder;
     SJ* stream_joint;
-    /* This is the contiguous parameter block retained across reset. */
     SfdAdxtParameters para;
     int maximum_time_value;
     int maximum_time_scale;
@@ -50,15 +50,12 @@ typedef struct SfdAdxtWork {
 RETAIL_LAYOUT_CHECK(SfdAdxtSeekInfoSizeCheck, sizeof(SfdAdxtSeekInfo) == 0x18);
 RETAIL_LAYOUT_CHECK(SfdAdxtWorkSizeCheck, sizeof(SfdAdxtWork) == 0x50);
 
-extern int SFHDS_GetMuxVerNum(SfdHandle* handle);
-
 extern void ADXT_Init(void);
 extern void ADXT_Finish(void);
 extern ADXTHandle* ADXT_Create(int maximum_channels, void* buffer,
                                int buffer_size);
 extern void ADXT_Pause(ADXTHandle* decoder, int paused);
 extern void ADXT_SetAutoRcvr(ADXTHandle* decoder, int enabled);
-extern void ADXGC_SetAdjsfreqFlg(ADXTHandle* decoder, int enabled);
 extern int ADXT_GetErrCode(ADXTHandle* decoder);
 extern int ADXT_GetSfreq(ADXTHandle* decoder);
 extern int ADXT_GetNumSmpl(ADXTHandle* decoder);
@@ -76,9 +73,6 @@ extern int ADXT_GetOutVol(ADXTHandle* decoder);
 extern int ADXT_SetOutVol(ADXTHandle* decoder, int volume);
 extern int ADXT_GetOutPan(ADXTHandle* decoder, int channel);
 extern int ADXT_SetOutPan(ADXTHandle* decoder, int channel, int pan);
-
-extern void SFA_Init(void);
-extern void SFA_Finish(void);
 
 extern void SFTST_Create(SfdTestWork* work);
 extern void SFTST_Calc(SfdTestWork* work, SfdTestTime* master,

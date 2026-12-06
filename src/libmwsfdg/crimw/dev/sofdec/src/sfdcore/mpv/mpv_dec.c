@@ -12,7 +12,6 @@ extern s16* mpvvlc_mbai_b_1;
 extern s16* mpvvlc_p_mbtype;
 extern s16* mpvvlc_b_mbtype;
 extern s16* mpvvlc_cbp;
-extern int MPV_GoNextDelimSj(SJ* stream);
 
 static int mpvdec_MotionSub(MPVBitReader* reader, MPVMotionInfo* motion,
                             s32* output, s32* predictor);

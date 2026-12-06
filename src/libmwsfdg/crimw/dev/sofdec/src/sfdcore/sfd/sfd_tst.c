@@ -2,8 +2,8 @@
 #include "runtime/cstdio.h"
 #include "sofdec/sfd_player_types.h"
 #include "sofdec/uty_math.h"
+#include "sofdec/sfd_timer.h"
 
-/* Stream-time adjustment state is embedded in SfdTimerState's +0x2F0 work block. */
 typedef SfdTimerTestTime SFTST_Time;
 typedef SfdTimerTestWork SFTST_Work;
 
