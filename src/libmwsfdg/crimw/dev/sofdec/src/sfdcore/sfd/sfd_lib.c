@@ -3,10 +3,11 @@
 #include "sofdec/sfd_library.h"
 #include "sofdec/sfd_player.h"
 #include "sofdec/uty_mem.h"
+#include "cri/cri_build.h"
 
 const char SFLIB_version_str[0x54] =
-    "\nCRI SFD/GC Ver.1.940 Build:Sep  3 2004 11:38:48\n\0"
-    "Append: MW2407 GC20Apr2004Patch1\n";
+    "\nCRI SFD/GC Ver.1.940 Build:" SFD_BUILD_DATE " " SFD_BUILD_TIME "\n\0"
+    CRI_BUILD_APPEND;
 int sflib_sizeof_sfdhn = 0;
 void* SFD_pts_error_msg = 0;
 SfdHandle* sfd_hn_last = 0;

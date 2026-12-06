@@ -1,5 +1,6 @@
 #include "cri/adxf_internal.h"
 #include "runtime/cstring.h"
+#include "cri/cri_build.h"
 
 int adxf_init_cnt;
 int adxf_ldptnw_ptid;
@@ -13,7 +14,7 @@ void* adxf_ptinfo[0x100];
 ADXFFile adxf_obj[16];
 
 const char* const volatile adxf_build =
-    "\nADXF/GC Ver.7.17 Build:Sep  3 2004 17:48:09\n";
+    "\nADXF/GC Ver.7.17 Build:" ADXF_BUILD_DATE " " ADXF_BUILD_TIME "\n";
 
 int ADXF_GetNumCmd(int* calls)
 {

@@ -1,9 +1,10 @@
 #include "sofdec/cft.h"
+#include "cri/cri_build.h"
 
 #include "runtime/asm_sequences.inc"
 
 static const char cft_version_string[] =
-    "\nCRI CFT/GC Ver.1.57 Build:Sep  3 2004 11:38:10\n";
+    "\nCRI CFT/GC Ver.1.57 Build:" CFT_BUILD_DATE " " CFT_BUILD_TIME "\n";
 const char* CFT_version = cft_version_string;
 
 static u32 gqr_save = 0;

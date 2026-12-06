@@ -16,9 +16,6 @@
 #include "runtime/sound.h"
 #include "runtime/utils.h"
 
-
-extern "C" {
-
 static int mwMovie_initialized;
 static int mwMovie_num_players;
 
@@ -312,8 +309,4 @@ void Simple_MoviePlayFullScreen(const char* path, int width, int height,
         OSPanic("MovieManager.cpp", 0x2D8, "Assertion failed: 0");
     }
     mslResumeSpuDma();
-}
-
-
-
 }

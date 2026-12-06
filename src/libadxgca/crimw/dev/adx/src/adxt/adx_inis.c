@@ -10,6 +10,7 @@
 #include "cri/adx_rna.h"
 #include "cri/lsc.h"
 #include "cri/adxf_internal.h"
+#include "cri/cri_build.h"
 
 typedef void (*AdxErrorCallback)(void* object, const char* message);
 
@@ -27,8 +28,8 @@ static const char* cri_verstr_ptr;
 int adxt_vsync_svr_flag = 1;
 
 const char adxt_build[0x50] =
-    "\nADXT/GC Ver.9.28 Build:Sep  3 2004 17:49:12\n\0"
-    "Append: MW2407 GC20Apr2004Patch1\n";
+    "\nADXT/GC Ver.9.28 Build:" ADXT_BUILD_DATE " " ADXT_BUILD_TIME "\n\0"
+    CRI_BUILD_APPEND;
 
 static int adxt_exec_main_nothrd(void* object);
 static int adxt_exec_main_thrd(void* object);

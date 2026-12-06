@@ -10,36 +10,39 @@
 mslARQRequest mslARQ_Req_Pool[24];
 mslARQRequest* mslARQ_Req_FreeList;
 
-static inline MSLGCN_ARamBlock* allocate_block(void) {
-    MSLGCN_ARamBlock* block = (MSLGCN_ARamBlock*)
-        operator new(
-            sizeof(MSLGCN_ARamBlock), MWSOUND_HEAP, (mwMemFlags)0x10,
-            "MSLGCN_ARamBlock", 0, 0);
-
-    if (block != 0) {
-        block->parent = 0;
-        block->channel_count = 1;
-        block->unknown09 = 0;
-        block->allocation_kind = 0;
-        block->owns_buffers = 0;
-        block->buffer_size = 0;
-        block->base = 0;
-        block->secondary_base = 0;
-        block->reference_count = 1;
-    }
-    return block;
-}
-
 MSLGCN_ARamBlock* MSLGCN_ARamBlock::GetObject(void) {
-    return allocate_block();
+    return new (MWSOUND_HEAP, (mwMemFlags)0x10, "MSLGCN_ARamBlock", 0, 0)
+        MSLGCN_ARamBlock;
 }
 
 void MSLGCN_ARamBlock::FreeObject(MSLGCN_ARamBlock* block) {
     delete block;
 }
 
+void MSLGCN_ARamBlock::ResetValues(void) {
+    parent = 0;
+    channel_count = 1;
+    unknown09 = 0;
+    allocation_kind = 0;
+    owns_buffers = 0;
+    buffer_size = 0;
+    base = 0;
+    secondary_base = 0;
+}
+
+MSLGCN_ARamBlock::MSLGCN_ARamBlock() {
+    ResetValues();
+    reference_count = 1;
+}
+
 MSLGCN_ARamBlock::~MSLGCN_ARamBlock() {
     FreeResources();
+}
+
+void MSLGCN_ARamBlock::AddRef(void) {
+    u32 enabled = OSDisableInterrupts();
+    reference_count++;
+    OSRestoreInterrupts(enabled);
 }
 
 void MSLGCN_ARamBlock::Release(void) {
@@ -60,9 +63,7 @@ void MSLGCN_ARamBlock::Release(void) {
 void MSLGCN_ARamBlock::SetParent(MSLGCN_ARamBlock* new_parent) {
     if (parent != new_parent) {
         if (new_parent != 0) {
-            u32 enabled = OSDisableInterrupts();
-            new_parent->reference_count++;
-            OSRestoreInterrupts(enabled);
+            new_parent->AddRef();
         }
         if (parent != 0) {
             parent->Release();
@@ -96,60 +97,53 @@ void MSLGCN_ARamBlock::SetNumChannels(int channels) {
     }
 }
 
-void MSLGCN_ARamBlock::SetARamBuffers(
-    int primary, int secondary, int size) {
-    if (owns_buffers != 0) {
-        owns_buffers = 0;
-        if (base != 0) {
-            ExternalHeap_Free(g_MSL_GCN_ARAM_Heap, base);
-        }
-        if (secondary_base != 0) {
-            ExternalHeap_Free(g_MSL_GCN_ARAM_Heap, secondary_base);
+int MSLGCN_ARamBlock::AllocateBuffers(int size) {
+    FreeResources();
+    owns_buffers = 1;
+    buffer_size = size;
+    base = ExternalHeap_Alloc(g_MSL_GCN_ARAM_Heap, size);
+    if (base == 0) {
+        FreeResources();
+        return 0;
+    }
+    if (channel_count == 2) {
+        secondary_base = ExternalHeap_Alloc(g_MSL_GCN_ARAM_Heap, size);
+        if (secondary_base == 0) {
+            FreeResources();
+            return 0;
         }
     }
+    allocation_kind = 0;
+    return size;
+}
 
-    buffer_size = 0;
-    base = 0;
-    secondary_base = 0;
-    allocation_kind = 2;
+int MSLGCN_ARamBlock::AllocateBuffers(int size, int channels) {
+    SetNumChannels(channels);
+    return AllocateBuffers(size);
+}
+
+int MSLGCN_ARamBlock::BankAllocateBuffers(int size) {
+    int allocated_size = AllocateBuffers(size, 1);
+    if (allocated_size != 0) {
+        allocation_kind = 1;
+    }
+    return allocated_size;
+}
+
+void MSLGCN_ARamBlock::SetARamBuffers(
+    int primary, int secondary, int size) {
+    FreeResources();
     buffer_size = size;
     base = primary;
     secondary_base = secondary;
     allocation_kind = 0;
 }
 
-static inline int allocate_bank_buffers(
-    MSLGCN_ARamBlock* block, int size) {
-    block->channel_count = 1;
-    block->FreeResources();
-    block->owns_buffers = 1;
-    block->buffer_size = size;
-    block->base = ExternalHeap_Alloc(g_MSL_GCN_ARAM_Heap, size);
-    if (block->base == 0) {
-        block->FreeResources();
-        return 0;
-    }
-    if (block->channel_count == 2) {
-        block->secondary_base =
-            ExternalHeap_Alloc(g_MSL_GCN_ARAM_Heap, size);
-        if (block->secondary_base == 0) {
-            block->FreeResources();
-            return 0;
-        }
-    }
-    block->allocation_kind = 0;
-    return size;
-}
-
 MSLGCN_ARamBlock* MSLGCN_ARamBlock::CreateBankBlock(int size) {
-    MSLGCN_ARamBlock* block = allocate_block();
+    MSLGCN_ARamBlock* block = GetObject();
 
     if (block != 0) {
-        int allocated_size = allocate_bank_buffers(block, size);
-        if (allocated_size != 0) {
-            block->allocation_kind = 1;
-        }
-        if (allocated_size == 0) {
+        if (block->BankAllocateBuffers(size) == 0) {
             FreeObject(block);
             block = 0;
         }

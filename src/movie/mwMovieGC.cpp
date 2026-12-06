@@ -82,10 +82,6 @@ RETAIL_LAYOUT_CHECK(MwMovieSetupSizeCheck, sizeof(mwMovieSetup) == 0x30);
 
 extern mwMovieSetup MoviePlayerSetup;
 
-extern "C" {
-}
-
-
 static int mwMovie_video_initialized;
 
 extern "C" void __mwMovie_initVideo(void)

@@ -1,6 +1,7 @@
 #include "runtime/cstdio.h"
 #include "runtime/cstring.h"
 #include "cri/cri_cvfs.h"
+#include "cri/cri_build.h"
 
 #define NULL ((void*)0)
 
@@ -57,7 +58,7 @@ typedef struct CvFsDevice {
 } CvFsDevice;
 
 const char* const volatile cvfs_build =
-    "\nCVFS/GC Ver.2.35 Build:Sep  3 2004 17:47:58\n";
+    "\nCVFS/GC Ver.2.35 Build:" CVFS_BUILD_DATE " " CVFS_BUILD_TIME "\n";
 
 static const char path_format[8] = "%s:%s";
 static const char set_default_volume_bad_device[40] =

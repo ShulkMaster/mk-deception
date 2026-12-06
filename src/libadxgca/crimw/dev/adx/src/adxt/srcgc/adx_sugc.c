@@ -2,6 +2,7 @@
 #include "cri/adx_errs.h"
 #include "cri/gcci.h"
 #include "cri/cri_cvfs.h"
+#include "cri/cri_build.h"
 
 typedef struct CvFsInterface CvFsInterface;
 typedef void (*CvFsErrorCallback)(void* object, const char* message,
@@ -14,7 +15,7 @@ extern void cvFsEntryErrFunc(CvFsErrorCallback callback, void* object);
 extern void cvFsAddDev(char* name, CvFsInterfaceFactory factory, void* work);
 
 const char* const volatile adxgcsdk_build =
-    "\nADXGCSDK Ver.20Apr2004Patch1 Build:Sep  3 2004 17:49:26\n";
+    "\nADXGCSDK Ver.20Apr2004Patch1 Build:" ADXGCSDK_BUILD_DATE " " ADXGCSDK_BUILD_TIME "\n";
 
 void ADXGC_SetupDvdFs(const ADXGC_DVDFS_PRM* read_mode)
 {

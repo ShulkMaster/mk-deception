@@ -3,6 +3,7 @@
 #include "runtime/cstring.h"
 #include "dolphin/base/PPCArch.h"
 #include "sofdec/uty_mem.h"
+#include "cri/cri_build.h"
 #include "runtime/asm_sequences.inc"
 
 struct MPVLibWork {
@@ -16,8 +17,8 @@ struct MPVLibWork {
 };
 
 const char MPVLIB_version_str[0x54] =
-    "\nCRI MPV/GC Ver.1.933 Build:Sep  3 2004 11:38:28\n"
-    "\0Append: MW2407 GC20Apr2004Patch1\n";
+    "\nCRI MPV/GC Ver.1.933 Build:" MPV_BUILD_DATE " " MPV_BUILD_TIME "\n\0"
+    CRI_BUILD_APPEND;
 static const int mpvlib_cond_dfl[17] = {
     0, 1, 1, 0, 0, 0, 3, 0x7FFFFFFF, (int)MPV_MbCbFn,
     0, 0, 0, 0, 0, 0, 0, 0x5A5A5A5A

@@ -1,8 +1,9 @@
 #include "runtime/cstring.h"
 #include "sofdec/sud.h"
+#include "cri/cri_build.h"
 
 const char sud_ver_str[] =
-    "\nCRI SUD/GC Ver.0.05 Build:Sep  3 2004 11:38:58\n";
+    "\nCRI SUD/GC Ver.0.05 Build:" SUD_BUILD_DATE " " SUD_BUILD_TIME "\n";
 static const char sud_div_type[] = "D";
 static const char sud_ccs_type[] = "C";
 static const char sud_tag_prefix[] = "<";

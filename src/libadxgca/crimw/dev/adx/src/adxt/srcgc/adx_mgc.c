@@ -5,6 +5,7 @@
 
 #include "cri/svm.h"
 #include "movie/mwMovie_platform.h"
+#include "cri/cri_build.h"
 
 typedef struct ADXMSleepCallback {
     SVMCallbackFunction function;
@@ -14,7 +15,7 @@ typedef struct ADXMSleepCallback {
 extern int adxt_vsync_cnt;
 
 const char* const adxgc_build =
-    "\nADXGC Ver.1.21 Build:Sep  3 2004 17:49:25\n";
+    "\nADXGC Ver.1.21 Build:" ADXGC_BUILD_DATE " " ADXGC_BUILD_TIME "\n";
 
 static ADXMThreadParams adxm_save_tprm = {0, 0, 0, 0, 0, 0};
 ADXMSleepCallback adxm_mwidle_sleep_cb = {0, 0};

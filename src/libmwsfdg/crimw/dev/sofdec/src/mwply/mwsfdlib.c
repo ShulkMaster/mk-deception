@@ -5,6 +5,7 @@
 #include "sofdec/sfd_library.h"
 #include "movie/mwsfx.h"
 #include "sofdec/mwsfd.h"
+#include "cri/cri_build.h"
 
 typedef struct MwsInitParam {
     float frame_rate;
@@ -50,8 +51,8 @@ extern const SfdTransportInterface SFD_tr_ad_adxt;
 extern const SfdTransportInterface SFD_tr_ao_auto_p;
 
 const char mwsfd_ver_str[] =
-    "\nMWSFD/GC Ver.3.31 Build:Sep  3 2004 11:38:18\n\0"
-    "Append: MW2407 GC20Apr2004Patch1\n";
+    "\nMWSFD/GC Ver.3.31 Build:" MWSFD_BUILD_DATE " " MWSFD_BUILD_TIME "\n\0"
+    CRI_BUILD_APPEND;
 static const SfdTransportRegistry mwsfd_trentry = {{
     &SFD_tr_in_mem, &SFD_tr_sd_mps, &SFD_tr_vd_mpv, &SFD_tr_vo_manu,
     &SFD_tr_ad_adxt, &SFD_tr_ao_auto_p, &SFD_tr_uo,

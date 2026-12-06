@@ -1,5 +1,6 @@
 #include "cri/svm.h"
 #include "runtime/cstdio.h"
+#include "cri/cri_build.h"
 
 #undef va_start
 #define va_start(arguments, format) ((void)(format), __builtin_va_info(&(arguments)))
@@ -20,7 +21,7 @@ struct SVMErrorCallback {
 };
 
 const char* const svm_build =
-    "\nSVM/GC Ver.1.54 Build:Sep  3 2004 17:48:15\n";
+    "\nSVM/GC Ver.1.54 Build:" SVM_BUILD_DATE " " SVM_BUILD_TIME "\n";
 
 volatile int svm_init_level = 0;
 volatile int svm_lock_level = 0;

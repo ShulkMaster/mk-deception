@@ -4,6 +4,8 @@
 #include "movie/MovieManager.h"
 
 #include "mw/mwMemHeap.h"
+#include "mw/mwScreenEngineGlue.h"
+#include "runtime/asset.h"
 #include "runtime/cstring.h"
 #include "runtime/cstdio.h"
 #include "rw/rwcore_types.h"
@@ -11,12 +13,6 @@
 int GetArtSlot(void);
 RwTexture* GetScreenPolyTexture(void* screen_poly);
 void SetScreenPolyTexture(void* screen_poly, RwTexture* texture);
-
-extern "C" {
-
-#include "runtime/asset.h"
-#include "mw/mwScreenEngineGlue.h"
-
 
 static MkMovieTexPlayer _mmp_data[2] = {0};
 
@@ -176,6 +172,4 @@ void mkMovieTexInit(int index, void* screen_poly, int width, int height) {
             player->saved_texture = GetScreenPolyTexture(screen_poly);
         }
     }
-}
-
 }

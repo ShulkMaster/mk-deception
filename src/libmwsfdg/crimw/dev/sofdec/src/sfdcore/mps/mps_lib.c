@@ -1,5 +1,6 @@
 #include "cri/mps.h"
 #include "sofdec/uty_mem.h"
+#include "cri/cri_build.h"
 
 /* TODO: [review] link-exact .bss order relies on RE4-backed shape: unreferenced
  * mpslib_init_cnt, plain-static mpslib_check_handle, and stripped MPS_GetVerStr. */
@@ -9,8 +10,8 @@ MpsLibWork* MPSLIB_libwork;
 static s32 mpslib_init_cnt;
 
 const char MPSLIB_version_str[] =
-    "\nCRI MPS/GC Ver.1.924 Build:Sep  3 2004 11:38:25\n\0"
-    "Append: MW2407 GC20Apr2004Patch1\n";
+    "\nCRI MPS/GC Ver.1.924 Build:" MPS_BUILD_DATE " " MPS_BUILD_TIME "\n\0"
+    CRI_BUILD_APPEND;
 
 static int mpslib_check_handle(MpsHandle* handle) {
     mpslib_hn_last = handle;

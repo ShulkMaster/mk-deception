@@ -1,6 +1,7 @@
 #include "cri/sj.h"
 #include "dolphin/types.h"
 #include "runtime/cstring.h"
+#include "cri/cri_build.h"
 
 typedef struct SJRingBufferUuid {
     u32 time_low;
@@ -30,7 +31,7 @@ RETAIL_LAYOUT_CHECK(SJRingBufferUuidSizeCheck,
 RETAIL_LAYOUT_CHECK(SJRingBufferSizeCheck, sizeof(SJRingBuffer) == 0x40);
 
 static const char sj_build[] =
-    "\nSJ/GC Ver.6.25 Build:Sep  3 2004 17:48:17\n";
+    "\nSJ/GC Ver.6.25 Build:" SJ_BUILD_DATE " " SJ_BUILD_TIME "\n";
 
 static const SJRingBufferUuid sjrbf_uuid = {
     0x3B9A9E81,

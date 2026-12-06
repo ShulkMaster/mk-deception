@@ -3,6 +3,7 @@
 #include "dolphin/os.h"
 #include "runtime/cstring.h"
 #include "cri/gcci.h"
+#include "cri/cri_build.h"
 
 #define GCCI_MAX_HANDLES 40
 #define GCCI_DEFAULT_SECTOR_LENGTH 0x800
@@ -77,7 +78,7 @@ void gcCiEntryErrFunc(GcCiErrorCallback callback, void* object);
 CvFsInterface* gcCiGetInterface(void);
 
 const char gcg_ci_build_str[] =
-    "\nGCCI Ver.1.09 Build:Sep  3 2004 17:47:55\n";
+    "\nGCCI Ver.1.09 Build:" GCCI_BUILD_DATE " " GCCI_BUILD_TIME "\n";
 
 CvFsInterface gcg_ci_vtbl = {
     gcCiExecServer, gcCiEntryErrFunc, gcCiGetFileSize, 0,

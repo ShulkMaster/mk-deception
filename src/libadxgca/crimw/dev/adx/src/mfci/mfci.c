@@ -3,6 +3,7 @@
 #include "runtime/cstdlib.h"
 #include "runtime/cstring.h"
 #include "cri/mfci.h"
+#include "cri/cri_build.h"
 
 #define MFCI_MAX_HANDLES 40
 #define MFCI_DEFAULT_SECTOR_LENGTH 0x800
@@ -65,7 +66,7 @@ void mfCiEntryErrFunc(MfCiErrorCallback callback, void* object);
 CvFsInterface* mfCiGetInterface(void);
 
 const char* const volatile mfci_build =
-    "\nMFCI/GC Ver.1.09 Build:Sep  3 2004 17:48:35\n";
+    "\nMFCI/GC Ver.1.09 Build:" MFCI_BUILD_DATE " " MFCI_BUILD_TIME "\n";
 
 static const char mfci_bad_entry[] =
     "E1041001:invalid entry number.(mfCiOpenEntry)";

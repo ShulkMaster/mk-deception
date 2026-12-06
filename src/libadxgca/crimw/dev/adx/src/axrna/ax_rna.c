@@ -4,6 +4,7 @@
 #include "dolphin/os/OSCache.h"
 #include "runtime/cstring.h"
 #include "cri/ax_rna.h"
+#include "cri/cri_build.h"
 
 #define AXRNA_MAX_HANDLES 16
 #define AXRNA_MAX_CHANNELS 2
@@ -58,7 +59,7 @@ u32 RNARES_GetBufSize(RNAResource* resource);
 void RNARES_Init(void);
 
 static const char axrna_build_string[] =
-    "\nAXRNA Ver.1.04 Build:Sep  3 2004 17:49:08\n";
+    "\nAXRNA Ver.1.04 Build:" AXRNA_BUILD_DATE " " AXRNA_BUILD_TIME "\n";
 const char* const volatile axrna_build = axrna_build_string;
 static const char axrna_switch_off[] = "OFF";
 static const char axrna_switch_on[] = "ON ";

@@ -1,5 +1,6 @@
 #include "runtime/cstring.h"
 #include "sofdec/sfh.h"
+#include "cri/cri_build.h"
 
 #include "runtime/asm_sequences.inc"
 
@@ -42,7 +43,7 @@ typedef struct SFHStreamRecord {
 RETAIL_LAYOUT_CHECK(SFHStreamRecordSizeCheck, sizeof(SFHStreamRecord) == 0x40);
 
 const char SFH_sbver_str[] =
-    "\nCRI SFH/GC Ver.1.19 Build:Sep  3 2004 11:38:52\n";
+    "\nCRI SFH/GC Ver.1.19 Build:" SFH_BUILD_DATE " " SFH_BUILD_TIME "\n";
 static const char sfh_version_tag[] = "Ver.";
 
 static int sfh_init_cont = 0;

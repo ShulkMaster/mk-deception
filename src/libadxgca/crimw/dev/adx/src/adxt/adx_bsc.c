@@ -4,6 +4,7 @@
 #include "runtime/cstring.h"
 #include "cri/adx_errs.h"
 #include "cri/adx_crs.h"
+#include "cri/cri_build.h"
 
 typedef struct AdxBasicAhx AdxBasicAhx;
 typedef void (*AhxSetExtFunc)(AhxDecoder*, short*);
@@ -25,7 +26,7 @@ AdxBasicDecoderExt adxb_obj[16];
 
 static const char* SKG_GetVersion(void)
 {
-    return "\nSKG/GC Ver.0.64 Build:Sep  3 2004 17:49:16\n";
+    return "\nSKG/GC Ver.0.64 Build:" SKG_BUILD_DATE " " SKG_BUILD_TIME "\n";
 }
 
 const short skg_prim_tbl[1024] = {

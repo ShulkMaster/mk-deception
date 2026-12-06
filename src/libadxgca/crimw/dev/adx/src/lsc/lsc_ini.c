@@ -1,6 +1,7 @@
 #include "cri/lsc_internal.h"
 #include "runtime/cstring.h"
 #include "cri/lsc.h"
+#include "cri/cri_build.h"
 
 extern void LSC_EntryErrFunc(void* callback, void* callback_object);
 
@@ -8,7 +9,7 @@ int lsc_init_cnt;
 LSCObject lsc_obj[32];
 
 const char* const volatile lsc_build =
-    "\nLSC/GC Ver.2.17 Build:Sep  3 2004 17:47:55\n";
+    "\nLSC/GC Ver.2.17 Build:" LSC_BUILD_DATE " " LSC_BUILD_TIME "\n";
 
 void LSC_Finish(void)
 {

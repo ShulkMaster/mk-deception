@@ -1,6 +1,7 @@
 #include "dolphin/types.h"
 #include "runtime/cstring.h"
 #include "sofdec/sfx.h"
+#include "cri/cri_build.h"
 
 
 typedef struct SFXLibraryWork {
@@ -18,7 +19,7 @@ extern SFXAObject* SFXA_Create(void);
 extern void CFT_Ycc420plnToArgb8888Init(void);
 
 const char sfx_ver_str[] =
-    "\nCRI SFX/GC Ver.2.08 Build:Sep  3 2004 11:38:56\n";
+    "\nCRI SFX/GC Ver.2.08 Build:" SFX_BUILD_DATE " " SFX_BUILD_TIME "\n";
 
 s32 sfx_init_cnt = 0;
 s32 sfxcnv_forcesplit = 0;

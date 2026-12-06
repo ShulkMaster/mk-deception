@@ -498,7 +498,7 @@ extern "C" _mslSystem* mslInit(
         system_init->voice_count);
     mslDebugPrintf("MSL heap %d\n", mslMainRamUsed());
     mslCreateLogTable();
-    mslDebugPrintf("MSL version %s\n", "1.8.8");
+    mslDebugPrintf("MSL version %s\n", MSL_VERSION_STRING);
 
     system = (_mslSystem*)_mwMemMalloc(
         MWSOUND_HEAP, sizeof(_mslSystem), 3, 0, 0, 0);
