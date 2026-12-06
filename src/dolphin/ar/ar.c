@@ -39,7 +39,6 @@ static u32 __AR_FreeBlocks;
 static u32*  __AR_BlockLength;
 static BOOL __AR_init_flag;
 
-// prototypes
 static void __ARHandler(__OSInterrupt exception, OSContext* context);
 static void __ARWaitForDMA(void);
 static void __ARWriteDMA(u32 mmem_addr, u32 aram_addr, u32 length);
@@ -227,15 +226,12 @@ static void __ARWaitForDMA(void) {
 }
 
 static void __ARWriteDMA(u32 mmem_addr, u32 aram_addr, u32 length) {
-	// Main mem address
 	__DSPRegs[DSP_ARAM_DMA_MM_HI] = ((__DSPRegs[DSP_ARAM_DMA_MM_HI] & ~0x03ff) | (u16)(mmem_addr >> 16));
 	__DSPRegs[DSP_ARAM_DMA_MM_LO] = ((__DSPRegs[DSP_ARAM_DMA_MM_LO] & ~0xffe0) | (u16)(mmem_addr & 0xffff));
 
-	// ARAM address
 	__DSPRegs[DSP_ARAM_DMA_ARAM_HI] = ((__DSPRegs[DSP_ARAM_DMA_ARAM_HI] & ~0x03ff) | (u16)(aram_addr >> 16));
 	__DSPRegs[DSP_ARAM_DMA_ARAM_LO] = ((__DSPRegs[DSP_ARAM_DMA_ARAM_LO] & ~0xffe0) | (u16)(aram_addr & 0xffff));
 
-	// DMA buffer size
 	__DSPRegs[DSP_ARAM_DMA_SIZE_HI] = (__DSPRegs[DSP_ARAM_DMA_SIZE_HI] & ~0x8000);
 
 	__DSPRegs[DSP_ARAM_DMA_SIZE_HI] = ((__DSPRegs[DSP_ARAM_DMA_SIZE_HI] & ~0x03ff) | (u16)(length >> 16));
@@ -246,15 +242,12 @@ static void __ARWriteDMA(u32 mmem_addr, u32 aram_addr, u32 length) {
 }
 
 static void __ARReadDMA(u32 mmem_addr, u32 aram_addr, u32 length) {
-	// Main mem address
 	__DSPRegs[DSP_ARAM_DMA_MM_HI] = ((__DSPRegs[DSP_ARAM_DMA_MM_HI] & ~0x03ff) | (u16)(mmem_addr >> 16));
 	__DSPRegs[DSP_ARAM_DMA_MM_LO] = ((__DSPRegs[DSP_ARAM_DMA_MM_LO] & ~0xffe0) | (u16)(mmem_addr & 0xffff));
 
-	// ARAM address
 	__DSPRegs[DSP_ARAM_DMA_ARAM_HI] = ((__DSPRegs[DSP_ARAM_DMA_ARAM_HI] & ~0x03ff) | (u16)(aram_addr >> 16));
 	__DSPRegs[DSP_ARAM_DMA_ARAM_LO] = ((__DSPRegs[DSP_ARAM_DMA_ARAM_LO] & ~0xffe0) | (u16)(aram_addr & 0xffff));
 
-	// DMA buffer size
 	__DSPRegs[DSP_ARAM_DMA_SIZE_HI] = (__DSPRegs[DSP_ARAM_DMA_SIZE_HI] | 0x8000);
 
 	__DSPRegs[DSP_ARAM_DMA_SIZE_HI] = ((__DSPRegs[DSP_ARAM_DMA_SIZE_HI] & ~0x03ff) | (u16)(length >> 16));

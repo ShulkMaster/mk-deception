@@ -63,6 +63,9 @@ extern GXRenderModeObj GXEurgb60Hz480IntDf;
 #define VI_MPAL 2
 #define VI_EURGB60 5
 
+void __VIGetCurrentPosition(s16* x, s16* y);
+void __VIDisplayPositionToXY(u32 hct, u32 vct, s16* x, s16* y);
+
 #ifdef __cplusplus
 }
 #endif

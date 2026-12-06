@@ -12,6 +12,8 @@ void mslStopAll(_mslSystem* system);
 int mslSuspendSpuDma(void);
 int mslResumeSpuDma(void);
 
+void mslUnDuckAll(_mslSystem* system);
+
 #ifdef __cplusplus
 }
 #endif

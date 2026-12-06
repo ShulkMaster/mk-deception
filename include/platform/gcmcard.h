@@ -33,4 +33,7 @@ extern int force_insertions;
 extern int force_removals;
 extern const int mcmasks[2];
 
+void gc_mem_card_status_changes_for_one_device(int device);
+int mem_card_read(CARDFileInfo* fileInfo, void* buffer, int size);
+
 #endif

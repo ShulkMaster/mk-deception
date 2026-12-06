@@ -3,6 +3,9 @@
 
 #include "dolphin/types.h"
 
+struct VMPageTableEntry;
+typedef struct OSContext OSContext;
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -42,6 +45,25 @@ void __VMSetNextPageToSwap(u32 page);
 void __VMSetFreePagesExist(BOOL free_pages_exist);
 u32 __VMGetPageToReplace(void);
 void __VMAllocMRAMSwapSpace(void);
+
+void __VMSwapPageIn(u32 virtual_address);
+
+u32 __VMPageReplacementLRU(void);
+u32 __VMPageReplacementRandom(void);
+u32 __VMPageReplacementFIFO(void);
+
+void __VMBASESetVirtualAddressForPageInMRAM(u32 physical_page, u32 virtual_address);
+void VMBASESetPageLocked(u32 physical_page, BOOL locked);
+struct VMPageTableEntry* __VMBASEVirtualAddrToPageTableAddr(u32 virtual_address);
+void __VMBASESetSwapPageCallback(void (*callback)(u32));
+void __VMBASEInitPageTable(void);
+void __VMBASEInvalidatePageTable(void);
+void __VMBASEInitLockedPageTable(void);
+void __VMBASEInitReversePageTable(void);
+void __VMBASEInvalidateReversePageTable(void);
+void __VMBASESetupExceptionHandlers(void);
+void __VMBASEDSIServiceException(OSContext* context, u32 virtual_address);
+void __VMBASEISIServiceException(OSContext* context);
 
 #ifdef __cplusplus
 }

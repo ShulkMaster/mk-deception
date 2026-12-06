@@ -57,7 +57,6 @@ static PADStatus Origin[4];
 
 u32 __PADSpec;
 
-// prototypes
 static void PADTypeAndStatusCallback(s32 chan, u32 type);
 static void DoReset();
 static void PADEnable(s32 chan);
@@ -452,19 +451,14 @@ u32 PADRead(PADStatus* status) {
                 } else {
                     MakeStatus(chan, status, data);
 
-                    // Check and clear PAD_ORIGIN bit
                     if (status->button & 0x2000) {
                         status->err = PAD_ERR_TRANSFER;
                         memset(status, 0, offsetof(PADStatus, err));
 
-                        // Get origin. It is okay if the following transfer fails
-                        // since the PAD_ORIGIN bit remains until the read origin
-                        // command complete.
                         SITransfer(chan, &CmdReadOrigin, 1, &Origin[chan], 10, PADOriginUpdateCallback, 0);
                     } else {
                         status->err = PAD_ERR_NONE;
 
-                        // Clear PAD_INTERFERE bit
                         status->button &= ~0x0080;
                     }
                 }

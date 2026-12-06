@@ -64,7 +64,6 @@ typedef struct TRKStepStatus {
 
 typedef void (*TRKRegisterAccessFunction)(void* value, void* scratch);
 
-u32 __TRK_get_MSR(void);
 void __TRK_set_MSR(u32 msr);
 static void TRK_ppc_memcpy(void* destination, const void* source, int length,
                            u32 destination_msr, u32 source_msr);
@@ -100,7 +99,7 @@ DSError TRKValidMemory32(const void* address, u32 length, int access)
     const u8* end;
     s32 index;
 
-    start = (const u8*)address;
+    start = address;
     end = (const u8*)address + (length - 1);
 
     if (end < start) {

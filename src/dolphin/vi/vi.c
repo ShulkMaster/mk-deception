@@ -21,8 +21,6 @@ volatile u16 __VIRegs[] : 0xCC002000;
 #define VI_VERT_COUNT 22
 #define VI_HORIZ_COUNT 23
 
-void __VIGetCurrentPosition(s16* x, s16* y);
-
 #ifdef DEBUG
 const char* __VIVersion = "<< Dolphin SDK - VI\tdebug build: Apr  7 2004 03:55:59 (0x2301) >>";
 #else
@@ -146,12 +144,10 @@ static struct VIPositionInfo HorVer;
 static u32 FBSet;
 static struct VITimingInfo* timingExtra;
 
-// prototypes
 static u32 getCurrentFieldEvenOdd(void);
 struct VITimingInfo* __VISetExtraTiming(struct VITimingInfo* t);
 void __VIEnableRawPositionInterrupt(s16 x, s16 y, void (*callback)(s16, s16));
 void (*__VIDisableRawPositionInterrupt())(s16, s16);
-void __VIDisplayPositionToXY(u32 hct, u32 vct, s16* x, s16* y);
 void __VISetLatchMode(u32 mode);
 int __VIGetLatch0Position(s16* px, s16* py);
 int __VIGetLatch1Position(s16* px, s16* py);
@@ -360,7 +356,6 @@ void __VIInit(VITVMode mode) {
     tm = getTiming(mode);
     __VIRegs[1] = 2;
 
-    /* Allow the display interface to settle after disabling output. */
     for (a = 0; a < 1000; a++) {}
 
     __VIRegs[1] = 0;
@@ -1149,7 +1144,6 @@ void __VIGetAdjustingValues(s16* x, s16* y) {
     OSRestoreInterrupts(enabled);
 }
 
-// DEBUG NONMATCHING - wrong reg use, equivalent
 void __VIEnableRawPositionInterrupt(s16 x, s16 y, void (*callback)(s16, s16)) {
     BOOL enabled;
     u32 halfLine;

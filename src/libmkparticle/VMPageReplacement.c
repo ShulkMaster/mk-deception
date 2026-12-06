@@ -2,10 +2,6 @@
 #include "dolphin/types.h"
 #include "dolphin/vm.h"
 
-u32 __VMPageReplacementLRU(void);
-u32 __VMPageReplacementRandom(void);
-u32 __VMPageReplacementFIFO(void);
-
 static int g_vmFreePagesExist = 1;
 static int g_vmPageReplacementPolicy = 1;
 static u32 g_vmNextPageToSwap;

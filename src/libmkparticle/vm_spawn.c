@@ -516,7 +516,7 @@ void __pfxvm_execute_spawn(PfxVm* pfx, PfxVmEmitter* emitter)
                 end.x = ((PfxVec3*)source)->x;
                 end.y = ((PfxVec3*)source)->y;
                 end.z = ((PfxVec3*)source)->z;
-                transform = (PfxTransform*)emitter->transform;
+                transform = emitter->transform;
                 if (transform != 0) {
                     end.x -= transform->position.x;
                     end.y -= transform->position.y;
@@ -556,7 +556,7 @@ void __pfxvm_execute_spawn(PfxVm* pfx, PfxVmEmitter* emitter)
             ((PfxVec3*)destination)->y += emitter->position.y;
             ((PfxVec3*)destination)->z += emitter->position.z;
         }
-        transform = (PfxTransform*)emitter->transform;
+        transform = emitter->transform;
         if (transform != 0) {
             if (instruction->field_description == 0x100 ||
                 instruction->field_description == 0x400) {

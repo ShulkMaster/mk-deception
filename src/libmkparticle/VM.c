@@ -14,8 +14,6 @@ static u32 g_vmSizeVMARAM;
 static char* g_vmBaseVMMainMemory;
 static u32 g_vmSizeVMMainMemory;
 
-void __VMSwapPageIn(u32 virtual_address);
-
 #define VM_TIME_UNITS() \
     ((u32)((OSGetTime() * 8) / (OS_TIMER_CLOCK / 125000)))
 

@@ -51,7 +51,7 @@ void ExternalHeap_Free(
     }
 
     address_node = RBTK_FindQuickNodeEqualToKey(
-        &heap->address_tree, (const void*)(uptr)address);
+        &heap->address_tree, (const void*)address);
     if (address_node != 0) {
         ExternalHeapBlock* block =
             BLOCK_FROM_ADDRESS_NODE(address_node);
@@ -155,7 +155,7 @@ static u32 ExternalHeap_AlignAlloc(
     inverse_mask = ~mask;
     aligned_size = (size + mask) & inverse_mask;
     RBTK_GetPrevNextToKey(
-        &heap->size_tree, (const void*)(uptr)size,
+        &heap->size_tree, (const void*)size,
         &previous, &candidate_node);
     prefix_block = 0;
     while (result == 0 && (node = candidate_node) != 0) {

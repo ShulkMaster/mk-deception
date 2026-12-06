@@ -173,9 +173,6 @@ typedef struct PfxVmEmitter {
     float age;
     float lifetime;
     PfxEmitterFlags flags;
-#ifdef VERSION_GQNE5D
-    char pad01D[3];
-#endif
     float cycle_length;
     float cycle_length_variation;
     int birth_limit;

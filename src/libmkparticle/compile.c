@@ -53,7 +53,7 @@ static void check_update_code(PfxVm* pfx)
             &pfx_behavior(pfx, 0)->update_instructions[i];
 
         if (instruction->opcode == 10 &&
-            (int)instruction->arguments.table.index_field.description == 0x302) {
+            instruction->arguments.table.index_field.description == 0x302) {
             fixup_table_spawn(pfx, instruction->field.description);
             pfx->flags_0x60 |= 0x200;
         }
@@ -72,7 +72,7 @@ static void check_for_missing_spawns(PfxVm* pfx)
 {
     PfxVmEmitter* emitter;
 
-    if ((int)(pfx->flags_0x60 & 2) != 0) {
+    if ((pfx->flags_0x60 & 2) != 0) {
         emitter = pfx_get_emitter(pfx, 0);
         if (!has_spawncode_for(emitter, 0x301)) {
             pfxvm_spawn_value(pfx_get_emitter(pfx, 0), 0x301, 0.0f);
