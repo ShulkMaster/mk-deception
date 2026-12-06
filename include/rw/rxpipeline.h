@@ -4,9 +4,7 @@
 #include "rw/rwengine.h"
 #include "gameware/bamemory.h"
 #include "gameware/bapipe.h"
-
-typedef int RwTextureAddressMode;
-typedef int RwTextureFilterMode;
+#include "gameware/p2renderstate.h"
 
 #include "rw/rwcore_types.h"
 #include "rw/rwplcore.h"
@@ -31,25 +29,7 @@ typedef unsigned int* RxNodeOutput;
 typedef RxPipelineNode* RxNodeInput;
 typedef struct RxPacket RxPacket;
 
-typedef int RwShadeMode;
 typedef int RwBlendFunction;
-typedef int RwFogType;
-
-typedef struct RxRenderStateVector {
-    unsigned int Flags;
-    RwShadeMode ShadeMode;
-    RwBlendFunction SrcBlend;
-    RwBlendFunction DestBlend;
-    RwRaster* TextureRaster;
-    RwTextureAddressMode AddressModeU;
-    RwTextureAddressMode AddressModeV;
-    RwTextureFilterMode FilterMode;
-    RwRGBA BorderColor;
-    RwFogType FogType;
-    RwRGBA FogColor;
-} RxRenderStateVector;
-RETAIL_LAYOUT_CHECK(RxRenderStateVectorSizeCheck,
-    sizeof(RxRenderStateVector) == 0x2C);
 
 typedef int RxEmbeddedPacketState;
 
@@ -210,7 +190,7 @@ RETAIL_LAYOUT_CHECK(RxPacketSizeCheck, sizeof(RxPacket) == 0x30);
 
 typedef struct RxPipelinePlatformGlobals {
     RWbamemoryUnk00* pipesFreeList;
-    RxRenderStateVector defaultRenderState;
+    RWp2renderstateUnk00 defaultRenderState;
     RwLinkList allPipelines;
     unsigned int maxNodesPerPipe;
     RxPipeline* currentAtomicPipeline;
@@ -320,12 +300,6 @@ int _rxHeapReset(RxHeap* heap);
 #define rxHeapResetIfDirty(heap) ((!(heap)->dirty) ? 1 : _rxHeapReset(heap))
 void RxHeapDestroy(RxHeap* heap);
 RxHeap* RxHeapCreate(unsigned int size);
-RxRenderStateVector* RxRenderStateVectorSetDefaultRenderStateVector(
-    RxRenderStateVector* renderState);
-void _rx_rxRadixExchangeSort(void* base, unsigned int numEntries,
-                             unsigned int entrySize, unsigned int keyOffset,
-                             unsigned int keyLowerBound,
-                             unsigned int keyUpperBound);
 int _rxWorldDevicePluginAttach(void);
 
 #endif

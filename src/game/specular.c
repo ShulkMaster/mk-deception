@@ -14,6 +14,7 @@
 #include "rw/rwframe.h"
 #include "rw/rpskin.h"
 #include "rw/rpmatfx.h"
+#include "gameware/baimage.h"
 
 
 struct SpecularFlags {
@@ -78,7 +79,7 @@ static const float kHalf = 0.5f;
 
 RwMatrix SpecularMatrix;
 void* ImagePixels = loading_image;
-static RwImage* Image;
+static RWbaimageUnk00* Image;
 static int MKSpecularInstances;
 
 static RpMaterial* restore_specular_texture_material_callback(RpMaterial* material, void* data);

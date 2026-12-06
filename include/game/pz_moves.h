@@ -12,6 +12,7 @@ float pz_fighter_round_whew(void);
 float pz_fighter_WTF(void);
 float pz_fighter_WTF2(void);
 float pz_fighter_execute_point_reaction_no_space(void);
+float pz_fighter_execute_R_coming_down(void);
 float pz_fighter_light_propell(void);
 float pz_fighter_superman_move(void);
 float r_pz_call_script_function(void);

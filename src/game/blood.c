@@ -1220,7 +1220,6 @@ extern struct BloodProcLatch bleed_proc_item;
 extern struct BloodProcLatch bleed_pfx_proc_item;
 extern struct BloodProcLatch ncs_pfx_decal_emitter_proc;
 extern MkPtr* gusher_list;
-extern const char* mkpfx_ncs_decal_array[7];
 
 void spawn_decal_emitter(
     const char* name, PlyrPdata* owner, Vec* position,

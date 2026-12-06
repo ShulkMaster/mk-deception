@@ -18,11 +18,7 @@
 #include "game/cloth.h"
 #include "game/plyr.h"
 #include "game/moves.h"
-
-typedef struct WeaponCollisionDef {
-    float radius;
-    Vec offset;
-} WeaponCollisionDef;
+#include "game/fatality.h"
 
 #define RESOLVE_WEAPON_LATCH(result, latch)                               \
     do {                                                                  \
@@ -48,9 +44,6 @@ static int plyr_obj_item_grab(PlyrPdata* player, PlyrMirrorObjLatch* item_latch,
 static MkObj* plyr_obj_item_release(PlyrPdata* player,
                              PlyrMirrorObjLatch* item_latch,
                              PlyrMirrorObjLatch* secondary_latch);
-void plyr_weapon_trail_hide(PlyrMirrorSlots* slots);
-void obj_unhide_material_by_id(MkObj* object, int id);
-void obj_hide_material_by_id(MkObj* object, int id);
 static void start_weapon_trail(MkObj* weapon, MkObj* trail_model);
 void obj_set_material_fade(
     MkObj* object, unsigned int material_id, signed char alpha);

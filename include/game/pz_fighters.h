@@ -143,6 +143,8 @@ float pz_fighter_fetch_distance_to_center_pos(void);
 void pz_fighter_move_into_fighting_position(void);
 extern struct PuzzleFighterMoveTables g_pz_fighter_tables;
 void pz_fighter_force_repel_during_attack(void);
+int pz_fighter_fatality_over(void);
+int pz_fighter_is_round_over(void);
 extern float p_plyr_pz_fighter_start(void);
 
 void pz_fighter_attack(AniData* animation, PuzzleAttackParameters* attack, int reaction);

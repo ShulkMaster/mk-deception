@@ -2,6 +2,7 @@
 #define RW_RWCAMERA_INTERNAL_H
 
 #include "rw/rwcore_types.h"
+#include "gameware/babbox.h"
 
 typedef struct RwCamera RwCamera;
 struct RpWorld;
@@ -39,7 +40,7 @@ struct RwCamera {
     float zScale;
     float zShift;
     RwFrustumPlane frustumPlanes[6];
-    RwBBox frustumBoundBox;
+    RWbabboxUnk00 frustumBoundBox;
     RwV3d frustumCorners[8];
 };
 
@@ -58,7 +59,7 @@ RwCamera* RwCameraSetProjection(RwCamera* camera, int projection);
 int RwCameraRegisterPlugin(int size, unsigned int pluginID,
                            RWCBPluginDefaultConstructor constructCB,
                            RWCBPluginDefaultDestructor destructCB,
-                           RwPluginObjectCopy copyCB);
+                           RWCBPluginDefaultCopy copyCB);
 int RwCameraFrustumTestSphere(const RwCamera* camera,
                               const RwSphere* sphere);
 RwCamera* RwCameraSetViewWindow(RwCamera* camera,

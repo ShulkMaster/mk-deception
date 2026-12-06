@@ -20,6 +20,7 @@
 #include "rw/rpworld_types.h"
 #include "game/ai.h"
 #include "game/minigames.h"
+#include "game/pz_moves.h"
 
 struct AniScript;
 struct MkFlippedBoneMap;
@@ -355,7 +356,6 @@ int pz_fighter_close_enough_to_super_move(unsigned int player);
 void pz_fighter_attack(struct AniScript* animation, PuzzleAttackParameters* attack,
                        int move);
 void ani_to_end(void);
-float pz_fighter_long_exit(void);
 void unload_pz_fighter_fatality_banks(void);
 struct PuzzleFighterRenderObject* pz_fighter_get_player_obj(int player);
 struct PuzzleProcess* pz_fighter_get_player_proc(int player);
@@ -365,7 +365,6 @@ void xfer_proc(struct PuzzleProcess* process, PuzzleFatalityProcessFn entry);
 float xz_distance_between_players(void);
 MslSoundHandle pan_snd_req(int sound_id, float pan);
 void snd_death_voice(void);
-void plyr_bleed_mouth(PlyrPdata* player_data);
 void face_bleed_me(int amount);
 void mkproc_die(void);
 void face_opponent_now(void);
@@ -385,23 +384,17 @@ void ani_1_frame(void);
 void set_my_state(int state);
 void shake_hit_voice(
     int shake_ticks, float rumble_scale, int hit_voice, int fighter_voice);
-float pz_fighter_inline_force_away_with_ani(
-    float velocity, unsigned int coast_ticks, float damping,
-    unsigned int damping_ticks);
 void head_tracking_off(void);
 void force_forward(float force, int duration, float damping, int animation);
 void slow_ani_x(float speed, float frame);
 void obj_set_bone_collapse_flag(
     struct PuzzleFighterRenderObject* object, int bone);
 void calc_bone_world_mat(struct PuzzleFighterRenderObject* object, int bone);
-float pz_fighter_clear_out_external_forces(void);
 void bgnd_launch_fx_at_bid_of_mkobj(
     const char* effect, struct PuzzleFighterRenderObject* object, int bone);
 void resume_effect_at_obj_bid(
     struct PuzzleFighterRenderObject* object, int bone, unsigned int effect, int active,
     int flags);
-void pz_fighter_walk_FB_true(
-    int (*continue_test)(void), unsigned int duration, int forward);
 void unhide_obj(struct PuzzleFighterRenderObject* object);
 void hide_sobj(struct PuzzleFatalityHazardObject* object);
 RpMaterial* sobj_find_material_with_texture(
@@ -427,26 +420,14 @@ static float p_face_bleeding(void);
 static void pw_face_bleeding(void);
 static void ps_face_bleeding(void);
 static int dropped_heart_snd_cb(void);
-float pz_fighter_completely_prone(void);
 float p_anim_idle(void);
 float p_plyr_pz_fighter_entry(void);
 static float r_pz_fighter_burn(void);
 static float r_pz_fighter_summon_burn(void);
-float pz_fighter_disgusted_with_grinding(void);
 static float pz_fighter_fatality_good_solid_kick(void);
 static float pz_fighter_fatality_medium_shove(void);
 static float pz_fighter_fatality_huge_shove(void);
-float pz_fighter_dash_back(void);
-float pz_fighter_shove(void);
-float pz_fighter_execute_point_no_space_check(void);
-float pz_fighter_execute_point_reaction_no_space(void);
-float pz_fighter_execute_R_coming_down(void);
-float pz_fighter_backflip_and_point(void);
-float pz_fighter_execute_point(void);
-float pz_fighter_exit(void);
-float pz_fighter_perform_taunt(void);
 static float r_pz_fighter_eaten(void);
-float pz_fighter_just_backflip(void);
 static float pz_fighter_walk_forward(void);
 static float pz_fighter_fatality_victim_to_exact_spot(void);
 static float pz_fighter_lightning_strike_victim_1(void);
@@ -455,11 +436,7 @@ static float pz_fighter_chomper2_victim_crushed(void);
 static float pz_fighter_chomper_victim_crushed(void);
 static float pz_fighter_victim_head_poked(void);
 static float pz_fighter_victim_fatality_bouncy(void);
-float pz_fighter_one_arm_victory2(void);
-float pz_fighter_wipe_blood_off(void);
-float pz_fighter_won2(void);
 static void pz_fighter_fatality_launch_eyes(void);
-void pz_fighter_shake_camera(int duration, float strength);
 static void pz_fighters_fatality_bird_in_place(int x, int y);
 void pz_fighter_anim_object_to(
     unsigned int player, int mirror, int frame, Vec* start,
@@ -471,7 +448,6 @@ int transition_to_anim_script_frame(
     struct PuzzleAnimPdata* pdata, struct AniScript* animation,
     unsigned int flags, float transition_frames, float frame);
 void set_pdata_anim_step(struct PuzzleAnimPdata* pdata, float step);
-void pz_fighter_clear_out_all_external_forces(MkObj* fighter);
 static float p_grinder_meat_throw_controller(void);
 static float p_grinder_noise(void);
 void* _create_mkproc_generic_tinystack(

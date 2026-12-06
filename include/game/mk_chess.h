@@ -28,6 +28,7 @@ struct MkProc;
 struct ScriptSlot;
 struct ChessDirectionState;
 struct ChessSpellDefinition;
+struct ChessTableHeader;
 struct ChessLibraryEntry;
 struct AnimPdata;
 
@@ -673,6 +674,7 @@ float mk_chess_get_piece_event_data(int);
 void mk_chess_piece_temporarily_gone(void);
 void mk_chess_ani_idle(void);
 void mk_chess_set_piece_type_as(int, int);
+void mk_chess_load_chess_table(struct ChessTableHeader* table);
 void mk_chess_ani_until_reached_destination(float start_x, float start_y, float target_x, float target_y, float frames, int airborne);
 void mk_chess_ani_to_blend_frame(float blend_frames);
 int mk_chess_active_piece_near_edge(void);

@@ -37,7 +37,7 @@
 #include "runtime/section.h"
 #include "runtime/sound.h"
 #include "runtime/utils.h"
-#include "rw/rwresources.h"
+#include "gameware/baresour.h"
 #include "game/memcard.h"
 #include "game/ending.h"
 
@@ -117,7 +117,6 @@ struct KryptCharacterMonitorPdata {
     int elapsed_ticks;
 };
 
-extern int menu_player;
 extern AnimScript* bgnd_animations[];
 extern int konquest_human_bones[];
 extern MkFlippedBoneMap flipped_konquest_human_bones;
@@ -128,7 +127,6 @@ extern MkFileInfo sec_kryptdata;
 extern MkFileInfo sec_krypt_thumbs;
 extern MkFileInfo sec_ending_thumbs;
 extern MkFileInfo sec_eu_biofont;
-extern int winner_for_ending;
 
 int koin_position_offsets[6] = {0xE9, -0x8D, -0xE9, -0x2E, 0x2F, 0x8C};
 int tombstone_pattern[4][4] = {

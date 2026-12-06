@@ -41,4 +41,10 @@ ScreenObj* display_image_by_plyr(int slot, const char* image_name, PlyrInfo* sou
 
 float r_hit_wall(void);
 
+void damage_p2(float amount);
+void damage_p1(float amount);
+float j_counter_caught(void);
+float r_jump_slambounce_final_hit(void);
+float r_jump_chin3_final_hit(void);
+
 #endif

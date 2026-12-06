@@ -45,7 +45,7 @@
 #include "runtime/sound_tracker.h"
 #include "runtime/sound.h"
 #include "game/moves.h"
-#include "rw/rwresources.h"
+#include "gameware/baresour.h"
 #include "rw/rwcamera_internal.h"
 #include "game/pfxscript.h"
 #include "libmkparticle/pfx2d.h"
@@ -414,7 +414,6 @@ extern ChessBoardGameController g_board_game_controller;
 extern int g_loser_life_resolved;
 extern ChessBezierCameraState g_bezier_cam;
 
-void snd_req_delay(int sound_id, int delay);
 void fx_resume_emit(unsigned int effect);
 static void mk_chess_cursor_go_to_new_track(
     ChessPiece* piece, unsigned int axis, unsigned int direction, unsigned int track);
@@ -447,9 +446,6 @@ static ChessPiece* mk_chess_move_piece_from_deadpool_to(unsigned int side,
                                           unsigned int x, unsigned int y);
 static float mk_chess_request_piece_fight(ChessPiece* piece, unsigned char x,
                                   unsigned char y, int forced);
-void mk_chess_place_special_cell_at(
-    unsigned int x, unsigned int y, int type, float px, float py, float pz,
-    float scale, int restored);
 static void mk_chess_spell_hud_show_my_spells(ChessHudState* hud);
 static int mk_chess_place_spell_hud_cursor_at_open_slot(
     ScreenObj* cursor, int side, unsigned int slot);
@@ -458,8 +454,6 @@ static void mk_chess_remove_piece_from_team(ChessPiece* piece, int keep_active);
 static void mk_chess_activate_piece_properties(ChessPiece* piece);
 static void mk_chess_set_game_mode(int mode);
 static void mk_chess_timeout_msg(unsigned int message, unsigned int side);
-void snd_stop(MslSoundHandle handle);
-void end_music(void);
 static float p_mk_chess_start_fatality(void);
 MkProc* get_player_proc(MkObj* player);
 static float p_mk_chess_game_restore(void);
@@ -1116,9 +1110,6 @@ static inline ChessPiece* mk_chess_find_piece_on_board(unsigned int side) {
 }
 
 extern float DEFAULT_ASPECTRATIO;
-void CameraSize(RwCamera* camera, RwRect* rect, float view_window, float aspect_ratio);
-void mk_chess_set_piece_type_as(int type, int restoring);
-void mk_chess_launch_special_fx(unsigned int kind, unsigned int mode, unsigned int expiry);
 
 static inline void mk_chess_restore_piece_event(ChessSavedPiece* saved) {
     if (saved->event_pending == 1) {
@@ -1249,9 +1240,6 @@ static void update_x_cursor_position(int* x, int* y, int x_step, int y_step,
     int min_y, int max_y, int wrap);
 static void update_y_cursor_position(int* x, int* y, int x_step, int y_step,
     int min_y, int max_y, int wrap);
-
-void cam_calc_right_at_up_offsets(const Vec* position, float* forward_offset,
-    float* right_offset, float* up_offset);
 
 static inline unsigned char mk_chess_target_paper_alpha(ScreenObj* paper, int obscured)
 {
@@ -2387,9 +2375,6 @@ static inline void mk_chess_display_advantage(ScreenObj* image, unsigned int cen
 }
 
 
-MkObj* launch_fx_at_pos_with_obj(
-    unsigned int effect, float x, float y, float z);
-
 static inline void mk_chess_create_protection_blip(ChessPieceEffect** owner,
     ChessCell* cell, const char* name, float height)
 {
@@ -2548,7 +2533,6 @@ static void mk_chess_place_move_line_from_to(int group, int pebble, unsigned int
 static float p_mk_chess_attack_burst(void);
 static float p_mk_chess_show_my_side(void);
 static float p_mk_chess_apply_force(void);
-void mk_chess_snd_request(unsigned int event);
 static void mk_chess_deactivate_all_special_cells(int hidden);
 static void mk_chess_cursor_tracker_update(ChessSideHudState* hud);
 static void mk_chess_reset_cursors(void);
@@ -3669,7 +3653,6 @@ static inline void mk_chess_finish_trap_placement(ChessSideState* side) {
     side->controller->flags.trap_placement_active = 0;
     side->field_164 = 0;
 }
-void mk_chess_stop_me(void);
 
 static inline float mk_chess_compute_flight_time(
     float vertical_speed, float gravity, float initial_height)
@@ -3715,7 +3698,6 @@ static inline void mk_chess_run_landing_animation(
         if (animation->step * game_speed + animation->frame > landing_frame) break;
     }
 }
-void mk_chess_blend_into_cell_orgin_in_x_frames(float frames);
 
 static inline int mk_chess_request_special_piece_sound(unsigned int event) {
     switch (event) {

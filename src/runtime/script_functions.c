@@ -797,39 +797,24 @@ MkBone* force_calc_bone_world_mat(MkObj* obj, int bone);
 typedef struct BoneMatcherState BoneMatcherState;
 void bone_matcher_child_set_offset(BoneMatcherState* matcher, Vec* offset);
 void bone_matcher_parent_set_offset(BoneMatcherState* matcher, Vec* offset);
-void* get_fatality_state_ptr(void);
 void mkscripts_mkobj_insert_mkobj_cleanuplist(MkHdr* object, MkObj* owner);
 void mkscripts_destroy_gusher(MkHdr* gusher);
 void mkscripts_destroy_bonematcher(MkHdr* bonematcher);
-int dkp_check_plyr_state_for_grab(PlyrPdata* player);
 struct PrisonGrabPdata* start_prison_grab_proc(MkObj* object, Vec* direction, float angle, float strength);
-void xfer_spearproc_to_retract(MkProc* proc);
-void destroy_spearproc_bonematcher(MkProc* proc);
-void insert_mkobj_spearproc_parentobjitem(MkObj* parent, MkProc* proc);
-MkObj* get_spearobj_from_spearproc(MkProc* proc);
 MkProc* fire_sc_spear(PlyrPdata* player, Vec* velocity, int field_34, int flag_40, MkHdr* bound_object, int flag_20);
 void subzero_start_ice_chunks(PlyrPdata* player);
-MkObj* subzero_start_iceman(void);
-MkObj* subzero_start_iceblock(void);
 struct FatalityObjectLatch;
-void kill_raiden_summon_lightning_bolt(void* value);
-MkObj* fatality_boraicho_get_torch(const Vec* parent_offset, const Vec* rotation);
-MkObj* fatality_ashrah_get_doll(const Vec* parent_offset, const Vec* child_offset, const Vec* rotation);
 int attach_gore2_obj(MkObj* owner, int bone, unsigned int object_id,
                      const Vec* offset, const Vec* rotation);
 void fatality_explode_victim(PlyrInfo* player_info, float arg1, float arg2);
 
 void mks_spawn_blood_pool_at_bid(PlyrInfo* source, MkObj* object, int bone, int large);
 void spawn_blood_pool_at_bid(PlyrInfo* source, int bone, int large);
-void bone_matcher_reset_dest_mat_rot(MkObj* object, int bone_index);
-MkObj* weapon_bm_ignore(int weapon, int ignored);
 void weapon_reflection_show_hide(PlyrPdata* player, int secondary, int hidden);
 MkObj* show_single_weapon(PlyrPdata* player, int secondary);
 void advance_to_weapon_style(PlyrPdata* player);
 MslSoundHandle play_his_snd_req(int sound);
 MslSoundHandle play_his_random_voice(int sound);
-void obj_unhide_material_by_id(MkObj* object, int id);
-void obj_hide_material_by_id(MkObj* object, int id);
 void bm_force_fake_child_bid(BoneMatcherState* matcher, int bone_id);
 void reset_fake_bone_matcher(struct FakeBoneMatcher* matcher,
                              const Vec* parent_offset,
@@ -841,44 +826,19 @@ MkHdr* ft_fake_bone_matcher(MkHdr* parent, MkHdr* child, int bone_index,
 void limb_sever_destroy_existing_attach_proc(PlyrInfo* player, int limb);
 MkHdr* limb_sever_pop_head_up(PlyrInfo* player, float x_velocity, float y_velocity,
                               float z_velocity, float angular_velocity);
-MkObj* mks_limb_sever(MkObj* object, int limb, int include_children);
 struct NcsLimbUpdatePdata* limb_sever_find_existing_update_proc(PlyrInfo* player, int limb, int proc_id);
 MkProc* proc_of_anim_pdata(AnimPdata* anim);
 void set_pdata_anim_step(AnimPdata* pdata, float step);
-void ncs_dkp_camera_konqchar_show_hide_alpha(int character_index, MkObj* character);
-void ck_put_weapon_away(PlyrInfo* player);
-void yinyang_reset_music_index(void);
-void yinyang_play_evil_tune(void);
-void yinyang_play_good_tune(void);
-int is_point_in_fortress_exclusion_zone(const Vec* point);
-void fortress_setup_exclusion_zone(const Vec* center, float width, float height, float depth, float angle);
-void set_evil_swap_status(int a);
-int ok_to_do_evil_swap(void);
-void set_evil_condition(int a);
-int yy_is_evil_time_active(void);
 char* get_string_by_id(unsigned int id);
 MkHdr* cut_player_in_half(MkHdr* player);
 int get_offset_of_closest_fence_section(const Vec* point,
                                         const struct FenceSection* sections,
                                         int start_index, int mirrored);
-void mab_test(void);
 void player_body_explode(MkHdr* player, const Vec* position, float velocity);
-void yinyang_set_bad_fish_hide_flag(struct YinyangFishPair* fish, int hide, int count);
-void yinyang_set_good_fish_hide_flag(struct YinyangFishPair* fish, int hide, int count);
-void do_yinyang_statue_explosion(MkHdr* statue);
-void misc_data_set_test_float(float value);
-void misc_data_set_test_u32(unsigned int value);
 void skytemple_player_explode(
     unsigned int player, float x, float y, float z);
-void misc_data_set_obj_ptr1(void* object);
-void* misc_data_get_obj_ptr1(void);
-void misc_data_set_col_obj_id2(int object_id);
-int misc_data_get_col_obj_id2(void);
-void misc_data_set_col_obj_id(int object_id);
-int misc_data_get_col_obj_id(void);
 
 typedef struct KonquestTriggerDefinition KonquestTriggerDefinition;
-void mk_chess_load_chess_table(void*);
 struct ChessSpellDefinition;
 void pz_fighter_allow_continuation(void);
 void pz_fighter_allow_easy_continuation(void);
@@ -895,7 +855,6 @@ void pz_fighter_reset_continuation(void);
 void pz_fighter_shaking(void);
 void pz_fighter_step_throw_into_check(void);
 void pz_fighter_wipe_blood_off_hands(void);
-void retract_spear_from_camera(MkProc* proc);
 void suspend_in_midair(float ticks);
 
 void bgnd_jtb_debug_info(float arg0, float arg1, float arg2);
@@ -908,8 +867,6 @@ void rd_set_impact_vector(float scale);
 
 
 int pz_finish_him_request(void);
-
-MkProc* fire_spear_at_camera(PlyrPdata* player, unsigned int ticks);
 
 
 AnimPdata* animate_obj(MkObj* object, AnimScript* script, const int* bone_tags, MkFlippedBoneMap* flipped_bones, void* ground_collisions, float playback_rate, int active);

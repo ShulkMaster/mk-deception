@@ -102,7 +102,6 @@ struct JmtSharedAnimations {
 };
 
 extern struct JmtSharedAnimations shared_ani;
-extern int blood_type_list[12];
 extern MkPtr* gusher_list;
 void drone_ai_set_avoidance_area(Vec* position, float duration);
 void fx_resume_emit(unsigned int effect);

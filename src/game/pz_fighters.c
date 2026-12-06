@@ -67,23 +67,6 @@ struct PuzzleSharedAnimations {
     AniData* entries[149];
 };
 
-struct PuzzleRegisteredMove {
-    int script_move;
-    unsigned int chance;
-    unsigned int conditions;
-};
-
-struct PuzzleCharacterMoveTable {
-    unsigned int count;
-    struct PuzzleRegisteredMove moves[15];
-};
-
-struct PuzzleFighterMoveTables {
-    unsigned int common_count;
-    int common_moves[15];
-    struct PuzzleCharacterMoveTable characters[14];
-};
-
 struct PuzzleSharedAnimations pz_shared_ani;
 PuzzleFightersEngine g_pz_fighters_engine;
 struct PuzzleFighterMoveTables g_pz_fighter_tables;

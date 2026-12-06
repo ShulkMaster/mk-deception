@@ -34,6 +34,7 @@
 #include "game/game.h"
 #include "game/mk_chess.h"
 #include "game/blood.h"
+#include "game/reactions.h"
 #include "runtime/anim_transition.h"
 
 struct EjbPlyrForcePdata {
@@ -89,7 +90,6 @@ static float p_wall_monitor(void);
 static int check_button_and_pad(
     unsigned int button, unsigned int direction, int pad);
 
-int reaction_xfer_him(int reaction, float rate, int strength);
 void anim_set_hiframe(AnimPdata* anim, float frame);
 void glitch_to_fstance(float blend_rate);
 static inline void start_plyr_force(
@@ -100,10 +100,6 @@ static float p_force_away(void);
 static void pw_plyr_force(void);
 static void ps_plyr_force(void);
 void plyr_match_weapon_flip_to_obj_flip(PlyrPdata* player);
-float r_jump_slambounce_final_hit(void);
-float r_jump_chin3_final_hit(void);
-float r_hit_wall(void);
-float j_counter_caught(void);
 float p_plyr_pz_fighter_entry(void);
 void trial_register_combo(
     int player, int hit_count, PlyrPdata* pdata, float damage);
