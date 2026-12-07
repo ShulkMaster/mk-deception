@@ -75,3 +75,6 @@ krypt.o:
 
 mk_mem.o:
 	.text       start:0x0012BFB0 end:0x0012C1D8
+
+minigames.o:
+	.text       start:0x002D6DD0 end:0x002E993C

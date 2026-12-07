@@ -1146,7 +1146,7 @@ config.libs = [
             Object(Matching("GQNE5D"), "minigames.o", source="game/minigames.c",
                    extra_cflags=["-O4,s", "-use_lmw_stmw on",
                                  "-str reuse,pool,readonly",
-                                 "-inline noauto,deferred"]),
+                                 "-inline deferred,level=2"]),
             Object(Matching("GQNE5D"), "pz_moves.o", source="game/pz_moves.c",
                    extra_cflags=["-O4,s", "-use_lmw_stmw on", "-str reuse,pool,readonly",
                                  "-inline auto,deferred"]),
@@ -3358,6 +3358,7 @@ ps2_game_units = [
     ("konquest_save.o", "game/konquest_save.c", ["-str reuse,pool,readonly", "-inline auto,deferred,bottomup"]),
     ("krypt.o", "game/krypt.c", ["-str reuse,pool,readonly", "-inline auto,deferred"]),
     ("mk_mem.o", "runtime/mk_mem.c", []),
+    ("minigames.o", "game/minigames.c", ["-str reuse,pool,readonly", "-inline noauto,deferred"]),
 ]
 ps2_config = ps2_project.Ps2ProjectConfig(
     version=config.version,
