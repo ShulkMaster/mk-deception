@@ -3,6 +3,7 @@
 #include "sofdec/sfd_error.h"
 #include "sofdec/sfd_mpvf.h"
 #include "sofdec/sfd_player.h"
+#include "sofdec/sfd_see.h"
 #include "sofdec/sfd_timer.h"
 #include "sofdec/sfd_transport.h"
 #include "sofdec/uty_mem.h"
@@ -26,73 +27,10 @@ typedef struct SfdMpvPlaybackSettings {
     int values_24[7];
 } SfdMpvPlaybackSettings;
 
-typedef struct SfdMpvTimeCodeSnapshot {
-    int valid;
-    SfdTimeCode timecode;
-    int value;
-    int scale;
-} SfdMpvTimeCodeSnapshot;
-
-typedef struct SfdMpvDecodeTimer {
-    unsigned char reserved_000[0x1C];
-    SfdTimeCode current_timecode;
-    SfdMpvTimeCodeSnapshot initial;
-    SfdMpvTimeCodeSnapshot maximum;
-    SfdMpvTimeCodeSnapshot reserved_snapshot;
-    SfdMpvTimeCodeSnapshot current;
-    SfdMpvTimeCodeSnapshot previous;
-    SfdMpvTimeCodeSnapshot output_start;
-} SfdMpvDecodeTimer;
-
-typedef struct SfdMpvRepeatEntry {
-    short repeat;
-    short accumulated;
-} SfdMpvRepeatEntry;
-
-typedef struct SfdMpvRepeatTimer {
-    unsigned char reserved_000[0x13C];
-    int reference_time_origin;
-    unsigned char reserved_140[0x24];
-    int reference_time_offset;
-    unsigned char reserved_168[0x11C];
-    int maximum_reference_time;
-    int maximum_reference_scale;
-    unsigned char reserved_28C[0x224];
-    SfdMpvRepeatEntry entries[64];
-} SfdMpvRepeatTimer;
-
-RETAIL_LAYOUT_CHECK(SfdMpvDecodeTimerSizeCheck,
-    sizeof(SfdMpvDecodeTimer) == 0x144);
-RETAIL_LAYOUT_CHECK(SfdMpvRepeatTimerSizeCheck,
-    sizeof(SfdMpvRepeatTimer) == 0x5B0);
-
-typedef struct SfdMpvRawHeader {
-    unsigned char data[0x200];
-    int size;
-} SfdMpvRawHeader;
-
-typedef struct SfdMpvSeekCache {
-    int valid;
-    int byte_rate;
-    int byte_rate_valid;
-    SfdMpvTimeCodeSnapshot initial;
-    SfdMpvRawHeader raw_header;
-} SfdMpvSeekCache;
-
-RETAIL_LAYOUT_CHECK(SfdMpvSeekCacheSizeCheck, sizeof(SfdMpvSeekCache) == 0x23C);
-
 typedef int (*SfdMpvSizeCallback)(SfdCallbackObject object, int width,
                                   int height);
 typedef void (*SfdMpvHeaderCallback)(SfdCallbackObject object,
                                      const void* data, int size);
-
-typedef struct SfdMpvTimerOverlay {
-    unsigned char reserved_000[0x1C];
-    SfdTimeCode reformed_timecode;
-    unsigned char reserved_03C[0x2C];
-    int source_valid;
-    SfdTimeCode source_timecode;
-} SfdMpvTimerOverlay;
 
 typedef enum SfdMpvDefectState {
     SFMPV_DEFECT_SKIP_PB = 2,
@@ -424,7 +362,7 @@ static inline int sfmpv_SeekVhdr(SfdHandle* handle, int* restored)
 {
     SfdMpvFrameWork* work =
         handle->transports[2].context;
-    SfdMpvDecodeTimer* timer = (SfdMpvDecodeTimer*)&handle->timer_state;
+    SfdTimerState* timer = &handle->timer_state;
     SfdMpvSeekCache* cache;
     SfdMpvRawHeader* raw_header;
     MPVContext* decoder;
@@ -436,8 +374,7 @@ static inline int sfmpv_SeekVhdr(SfdHandle* handle, int* restored)
     } else if (work->field_088 > 0) {
         cache = 0;
     } else {
-        cache = (SfdMpvSeekCache*)((unsigned char*)
-                    handle->seek_state.work + 0xAD0);
+        cache = &handle->seek_state.work->video;
     }
     if (cache == 0) {
         return 0;
@@ -494,11 +431,11 @@ static inline s32 sfmpv_ChkPara(SfdMpvParameters* parameters)
 
 static inline void sfmpv_SetVofst(SfdHandle* handle)
 {
-    SfdMpvDecodeTimer* timer = (SfdMpvDecodeTimer*)&handle->timer_state;
-    SfdMpvTimeCodeSnapshot* initial = &timer->initial;
-    SfdMpvTimeCodeSnapshot* output_start = &timer->output_start;
+    SfdTimerState* timer = &handle->timer_state;
+    SfdTimerTimeUnit* initial = &timer->initial;
+    SfdTimerTimeUnit* output_start = &timer->output_start;
     int mode;
-    SfdMpvTimeCodeSnapshot* current = &timer->current;
+    SfdTimerTimeUnit* current = &timer->current;
 
     if (output_start->valid == 0) {
         SfdTimeCode timecode = current->timecode;
@@ -538,15 +475,14 @@ static inline void sfmpv_SetVofst(SfdHandle* handle)
 
 static inline void sfmpv_SetFrmTime(SfdHandle* handle, SfdMpvFrame* frame)
 {
-    SfdMpvRepeatTimer* timer = (SfdMpvRepeatTimer*)&handle->timer_state;
-    SfdMpvTimeCodeSnapshot* frame_time =
-        (SfdMpvTimeCodeSnapshot*)&frame->time_unit;
+    SfdTimerState* timer = &handle->timer_state;
+    SfdTimerTimeUnit* frame_time = &frame->time_unit;
 
     frame->display_time_scale = frame_time->scale;
-    frame->display_time_value = timer->reference_time_offset +
-        (frame_time->value - timer->reference_time_origin);
+    frame->display_time_value = timer->sample_history.concat_time +
+        (frame_time->value - timer->output_start.value);
     frame->field_4C = frame_time->value;
-    frame->field_50 = frame_time->value + timer->reference_time_offset;
+    frame->field_50 = frame_time->value + timer->sample_history.concat_time;
     if (timer->maximum_reference_time < frame->display_time_value) {
         timer->maximum_reference_time = frame->display_time_value;
         timer->maximum_reference_scale = frame->display_time_scale;
@@ -555,9 +491,8 @@ static inline void sfmpv_SetFrmTime(SfdHandle* handle, SfdMpvFrame* frame)
 
 static inline void sfmpv_SetFrmTtu(SfdHandle* handle, SfdMpvFrame* frame)
 {
-    SfdMpvDecodeTimer* timer = (SfdMpvDecodeTimer*)&handle->timer_state;
-    SfdMpvTimeCodeSnapshot* frame_time =
-        (SfdMpvTimeCodeSnapshot*)&frame->time_unit;
+    SfdTimerState* timer = &handle->timer_state;
+    SfdTimerTimeUnit* frame_time = &frame->time_unit;
 
     *frame_time = timer->current;
     sfmpv_SetFrmTime(handle, frame);
@@ -602,8 +537,8 @@ static inline void sfmpv_AddRtot(SfdHandle* handle, int consumed)
 
 static inline int sfmpv_ChkGopTc(SfdHandle* handle)
 {
-    SfdMpvDecodeTimer* timer = (SfdMpvDecodeTimer*)&handle->timer_state;
-    SfdMpvTimeCodeSnapshot* maximum = &timer->maximum;
+    SfdTimerState* timer = &handle->timer_state;
+    SfdTimerTimeUnit* maximum = &timer->maximum;
     SfdTimeCode current_timecode;
     int value;
     int stored_value;
@@ -683,17 +618,15 @@ static inline int sfmpv_SkipPic(SfdHandle* handle, SJ* stream)
 {
     SfdMpvFrameWork* work =
         handle->transports[2].context;
-    SfdMpvDecodeTimer* timer = (SfdMpvDecodeTimer*)&handle->timer_state;
-    SfdMpvRepeatTimer* repeat_timer =
-        (SfdMpvRepeatTimer*)&handle->timer_state;
-    SfdMpvTimeCodeSnapshot* current = &timer->current;
-    SfdMpvTimeCodeSnapshot* previous = &timer->previous;
+    SfdTimerState* timer = &handle->timer_state;
+    SfdTimerTimeUnit* current = &timer->current;
+    SfdTimerTimeUnit* previous = &timer->video_start_time;
     MPVContext* decoder = work->decoder;
     int flow_before;
     int consumed;
     int result;
 
-    if (current->value < repeat_timer->reference_time_origin) {
+    if (current->value < timer->output_start.value) {
         *previous = *current;
     }
     flow_before = SJRBF_GetFlowCnt(stream, 0, 1);
@@ -797,8 +730,7 @@ static inline int sfmpv_IsPrepared(SfdHandle* handle)
 
 static inline void sfmpv_ChkPrep(SfdHandle* handle)
 {
-    SfdMpvDecodeTimer* timer =
-        (SfdMpvDecodeTimer*)&handle->timer_state;
+    SfdTimerState* timer = &handle->timer_state;
     int output_buffer = handle->transports[2].output_buffer;
     int input_buffer = handle->transports[2].input_buffer;
 
@@ -1227,9 +1159,9 @@ static int sfmpv_DecodeOneUnit(SfdHandle* handle, int active_size,
                                int* processed)
 {
     int result;
-    SfdMpvTimeCodeSnapshot* total;
+    SfdTimerTimeUnit* total;
     SfdMpvFrameWork* work;
-    SfdMpvDecodeTimer* timer = (SfdMpvDecodeTimer*)&handle->timer_state;
+    SfdTimerState* timer = &handle->timer_state;
     int buffer_index;
     SJ* stream;
     int decode_result;
@@ -1254,7 +1186,7 @@ static int sfmpv_DecodeOneUnit(SfdHandle* handle, int active_size,
     if (delimiter_type == 0x80) {
         int endcode_buffer_index = handle->transports[2].input_buffer;
 
-        total = &timer->reserved_snapshot;
+        total = &timer->total_time;
         if (handle->transports[2].state < 0) {
             handle->transports[2].state =
                 SFBUF_GetRTot(handle, endcode_buffer_index) + 4;
@@ -1329,7 +1261,7 @@ static int sfmpv_DecodeOneUnit(SfdHandle* handle, int active_size,
 static int sfmpv_Concat(SfdHandle* handle, SJ* stream)
 {
     SfdMpvFrameWork* work = handle->transports[2].context;
-    SfdMpvDecodeTimer* timer = (SfdMpvDecodeTimer*)&handle->timer_state;
+    SfdTimerState* timer = &handle->timer_state;
     int concat_time;
     int rounded_rate;
     int field;
@@ -1348,8 +1280,8 @@ static int sfmpv_Concat(SfdHandle* handle, SJ* stream)
     int time_unit;
 
     if (SFSET_GetCond(handle, 6) == 0) {
-        SfdMpvTimeCodeSnapshot* maximum = &timer->maximum;
-        SfdMpvTimeCodeSnapshot* initial = &timer->initial;
+        SfdTimerTimeUnit* maximum = &timer->maximum;
+        SfdTimerTimeUnit* initial = &timer->initial;
         if (maximum->valid == 0) {
             concat_time = 0;
         } else {
@@ -1396,7 +1328,7 @@ static int sfmpv_Concat(SfdHandle* handle, SJ* stream)
         handle->timer_state.sample_window.total_samples += samples;
         concat_time = UTY_MulDiv(handle->timer_state.sample_window.total_samples,
                                 time_unit, sample_rate) -
-                      ((SfdMpvRepeatTimer*)&handle->timer_state)->reference_time_offset;
+                      handle->timer_state.sample_history.concat_time;
         if (concat_time < 0) {
             concat_time = 0;
         }
@@ -1410,8 +1342,8 @@ static int sfmpv_Concat(SfdHandle* handle, SJ* stream)
         SFCON_UpdateConcatTime(handle, concat_time);
         work->field_088++;
     }
-    SFTIM_InitTtu((SfdTimerTimeUnit*)&timer->initial, 0x7FFFFFFF);
-    SFTIM_InitTtu((SfdTimerTimeUnit*)&timer->maximum, -1);
+    SFTIM_InitTtu(&timer->initial, 0x7FFFFFFF);
+    SFTIM_InitTtu(&timer->maximum, -1);
     work->decode_mode = 0xC0;
     result = 0;
 check_status:
@@ -1430,7 +1362,7 @@ static int sfmpv_DecodePicAtr(SfdHandle* handle, const SJCK* header,
         handle->transports[2].context;
     MPVContext* decoder = work->decoder;
     SfdMpvAuxWork* aux = &work->aux;
-    SfdMpvDecodeTimer* timer = (SfdMpvDecodeTimer*)&handle->timer_state;
+    SfdTimerState* timer = &handle->timer_state;
     MPVPictureInfo* picture = &work->picture_info;
     MPVPictureAttributes* attributes = picture;
     SfdTimeCode initial_timecode;
@@ -1456,9 +1388,9 @@ static int sfmpv_DecodePicAtr(SfdHandle* handle, const SJCK* header,
     int new_group;
     int pts_buffer_index;
     SfdMpvFrameWork* pts_work;
-    SfdMpvTimeCodeSnapshot* initial_snapshot;
-    SfdMpvTimeCodeSnapshot* current_snapshot;
-    SfdMpvTimeCodeSnapshot* maximum_snapshot;
+    SfdTimerTimeUnit* initial_snapshot;
+    SfdTimerTimeUnit* current_snapshot;
+    SfdTimerTimeUnit* maximum_snapshot;
     SfdMpvPlaybackSettings* settings;
     SfdMpvFrameWork* cache_work;
     SfdMpvFrameWork* output_work;
@@ -1688,7 +1620,7 @@ static int sfmpv_DecodePicAtr(SfdHandle* handle, const SJCK* header,
         } else if (cache_work->field_088 > 0) {
             cache = 0;
         } else {
-            cache = (SfdMpvSeekCache*)((unsigned char*)seek_work + 0xAD0);
+            cache = &seek_work->video;
         }
         if (cache != 0 && cache->valid == 0) {
             SfdMpvRawHeader* raw_header = &cache->raw_header;
@@ -1737,10 +1669,8 @@ static void sfmpv_CalcRepeatField(SfdHandle* handle,
     SfdMpvFrame* reference_frame;
     SfdMpvFrameWork* work =
         handle->transports[2].context;
-    SfdMpvDecodeTimer* timer = (SfdMpvDecodeTimer*)&handle->timer_state;
-    SfdMpvRepeatTimer* repeat_timer =
-        (SfdMpvRepeatTimer*)&handle->timer_state;
-    SfdMpvRepeatEntry* entries = repeat_timer->entries;
+    SfdTimerState* timer = &handle->timer_state;
+    SfdMpvRepeatEntry* entries = timer->repeat_entries;
     int index;
     int entry_index;
     s32 i;
@@ -1795,17 +1725,17 @@ static void sfmpv_CalcRepeatField(SfdHandle* handle,
     timer->current_timecode.subframe = entries[index].accumulated;
 
     if (picture->picture_type == 3 && entries[index].repeat != 0) {
-        SfdMpvTimeCodeSnapshot* frame_time;
+        SfdTimerTimeUnit* frame_time;
         int scale;
         int value;
 
         entry_index = work->reference_frames[1]->picture_info.temporal_reference % 64;
         entries[entry_index].accumulated =
             entries[index].repeat + entries[index].accumulated;
-        ((SfdMpvTimeCodeSnapshot*)&work->reference_frames[1]->time_unit)
-            ->timecode.subframe = entries[entry_index].accumulated;
+        work->reference_frames[1]->time_unit.timecode.subframe =
+            entries[entry_index].accumulated;
         reference_frame = work->reference_frames[1];
-        frame_time = (SfdMpvTimeCodeSnapshot*)&reference_frame->time_unit;
+        frame_time = &reference_frame->time_unit;
         SFTIM_Tc2Time(&frame_time->timecode, &value, &scale);
         frame_time->value = value - timer->initial.value;
         frame_time->scale = scale;
@@ -1830,31 +1760,29 @@ static void sfmpv_DoReformTc(SfdHandle* handle,
     int minutes;
     int hours;
     int type;
-    SfdMpvTimerOverlay* timer =
-        (SfdMpvTimerOverlay*)&handle->timer_state;
+    SfdTimerState* timer = &handle->timer_state;
     int temporal_reference = picture->temporal_reference;
     int fields;
 
     if (group_changed != 0 && pts >= 0) {
         sfmpv_Pts2Tc(pts, frame_rate, drop_frame,
                      temporal_reference,
-                     &timer->reformed_timecode);
-    } else if (timer->source_valid == 0) {
+                     &timer->current_timecode);
+    } else if (timer->maximum.valid == 0) {
         if (handle->seek_state.work == 0) {
-            timer->reformed_timecode.frame_rate_code =
+            timer->current_timecode.frame_rate_code =
                 frame_rate;
-            timer->reformed_timecode.drop_frame = 0;
-            timer->reformed_timecode.hours = 0;
-            timer->reformed_timecode.minutes = 0;
-            timer->reformed_timecode.seconds = 0;
-            timer->reformed_timecode.frames = 0;
+            timer->current_timecode.drop_frame = 0;
+            timer->current_timecode.hours = 0;
+            timer->current_timecode.minutes = 0;
+            timer->current_timecode.seconds = 0;
+            timer->current_timecode.frames = 0;
         } else {
             return;
         }
     } else if (group_changed != 0) {
-        SfdTimeCode* source = &timer->source_timecode;
-        SfdTimeCode* output = &timer->reformed_timecode;
-        SfdMpvRepeatTimer* repeat_timer = (SfdMpvRepeatTimer*)timer;
+        SfdTimeCode* source = &timer->maximum.timecode;
+        SfdTimeCode* output = &timer->current_timecode;
 
         type = source->frame_rate_code;
         fps_round = sfmpv_fps_round[type];
@@ -1882,18 +1810,18 @@ static void sfmpv_DoReformTc(SfdHandle* handle,
         output->seconds = seconds;
         output->frames = frame;
         output->subframe = field;
-        repeat_timer->entries[0].accumulated = output->subframe;
-        repeat_timer->entries[temporal_reference].accumulated =
+        timer->repeat_entries[0].accumulated = output->subframe;
+        timer->repeat_entries[temporal_reference].accumulated =
             output->subframe;
     } else {
-        timer->reformed_timecode.frame_rate_code =
-            timer->source_timecode.frame_rate_code;
-        timer->reformed_timecode.drop_frame =
-            timer->source_timecode.drop_frame;
-        timer->reformed_timecode.hours = timer->source_timecode.hours;
-        timer->reformed_timecode.minutes = timer->source_timecode.minutes;
-        timer->reformed_timecode.seconds = timer->source_timecode.seconds;
-        timer->reformed_timecode.frames = timer->source_timecode.frames;
+        timer->current_timecode.frame_rate_code =
+            timer->maximum.timecode.frame_rate_code;
+        timer->current_timecode.drop_frame =
+            timer->maximum.timecode.drop_frame;
+        timer->current_timecode.hours = timer->maximum.timecode.hours;
+        timer->current_timecode.minutes = timer->maximum.timecode.minutes;
+        timer->current_timecode.seconds = timer->maximum.timecode.seconds;
+        timer->current_timecode.frames = timer->maximum.timecode.frames;
     }
 }
 static void sfmpv_Pts2Tc(long long pts, int frame_rate_code, int drop_frame,
@@ -2043,9 +1971,9 @@ static int sfmpv_ChkBufSiz(SfdHandle* handle,
 
 static int sfmpv_IsSeekSkip(SfdHandle* handle)
 {
-    SfdMpvDecodeTimer* timer = (SfdMpvDecodeTimer*)&handle->timer_state;
-    SfdMpvTimeCodeSnapshot* current = &timer->current;
-    SfdMpvTimeCodeSnapshot* output_start = &timer->output_start;
+    SfdTimerState* timer = &handle->timer_state;
+    SfdTimerTimeUnit* current = &timer->current;
+    SfdTimerTimeUnit* output_start = &timer->output_start;
 
     if (handle->seek_state.request.position < 0) {
         return 0;
@@ -2151,14 +2079,14 @@ static int sfmpv_IsLate(SfdHandle* handle, int picture_type)
     SfdUserIsSkipFn callback;
     SfdTimerState* timer = &handle->timer_state;
 
-    if (timer->elapsed_time.active == 0) {
+    if (timer->output_start.valid == 0) {
         target = 0;
     } else {
         target = timer->sample_history.concat_time +
-                 (timer->field_00C0.value - timer->elapsed_time.value);
+                 (timer->current.value - timer->output_start.value);
     }
-    callback = timer->skip_state.callback;
-    scale = timer->field_00C0.scale;
+    callback = timer->is_skip_callback;
+    scale = timer->current.scale;
     if (callback != 0) {
         return callback(handle, picture_type, target, scale);
     }
@@ -2202,7 +2130,7 @@ static void sfmpv_UpdateDefect(SfdHandle* handle,
         if (first == 1) {
             decode_state = SFMPV_DEFECT_NONE;
         } else {
-            if (timer->elapsed_time.active == 0 &&
+            if (timer->output_start.valid == 0 &&
                 SFSET_GetCond(handle, 73) == 1) {
                 second = 1;
             }
@@ -2320,8 +2248,8 @@ static int sfmpv_DecodeFrm(SfdHandle* handle, SJ* stream)
     consumed = SJRBF_GetFlowCnt(stream, 0, 1) - flow_before;
     SFTMR_AddTsum(&handle->timer_summaries[picture->picture_type],
                   UTY_GetTmr() - start);
-    handle->error_info.field_0C += buffers.decoded_dct_count;
-    handle->error_info.field_10 += buffers.skipped_dct_count;
+    handle->error_info.decoded_dct_count += buffers.decoded_dct_count;
+    handle->error_info.skipped_dct_count += buffers.skipped_dct_count;
     error = sfmpv_ChkDecRet(handle, result, consumed, 0xFF000F06);
     sfmpv_AddRtot(handle, consumed);
     if (error != 0) {

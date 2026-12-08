@@ -1,5 +1,3 @@
-/* BUILD: -inline auto,deferred: retail auto-inlines plain static helpers (MAP UNUSED
- * check_*_decoy, display_*_log, execute_scan_sequence_cmd) and init_switch_log. */
 #include "game/switch.h"
 #include "platform/io.h"
 

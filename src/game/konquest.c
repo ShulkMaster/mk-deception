@@ -30,6 +30,7 @@
 #include "runtime/cstring.h"
 #include "runtime/cmath.h"
 #include "runtime/mk_fileinfo.h"
+#include "runtime/mk_fileinfo_sections.h"
 #include "runtime/mk_mem.h"
 #include "runtime/section.h"
 #include "runtime/shadow.h"
@@ -66,6 +67,7 @@
 #include "game/konquest_pdata.h"
 #include "game/konquest_region.h"
 #include "game/konquest_trigger.h"
+#include "game/pselect.h"
 
 #ifdef VERSION_GQNE5D
 #define KONQUEST_PROC_PRIORITY 0x1F
@@ -349,26 +351,6 @@ struct KonquestWeatherPdata {
 RETAIL_LAYOUT_CHECK(KonquestWeatherPdataSizeCheck,
     sizeof(struct KonquestWeatherPdata) == 0x40);
 
-struct KonquestTextWindowPdata {
-    MkHdr hdr;
-    int left;
-    int bottom;
-    int priority;
-    int width;
-    int top;
-    unsigned int prompt_flags;
-    int timeout;
-    unsigned int color;
-    int font;
-    int controller_port;
-    const char* button_charmap;
-    int swap_buttons;
-    char text[0x4B0];
-    int visible_item_count;
-    int art_slot;
-    struct KonquestStringLatch objects[14];
-};
-
 struct AgeProgressionEntry {
     const MkFileEntry* file_table;
     const char* art_section;
@@ -450,14 +432,8 @@ struct KonquestDoorPdata {
     int play_sound;
 };
 
-extern AnimPdata* anim_pdata;
-extern MkFileInfo sec_konquest_monk_anims;
-extern MkFileInfo sec_konquestdata;
-extern MkFileInfo sec_konquest_map_common;
 static struct MonkStateData monk_state_data[29];
 extern struct KonquestCommonProfile* p1_profile_common;
-extern ProfileUnlockBits64 default_char_bits;
-extern ProfileUnlockBits64 default_alt_char_bits;
 struct KonquestPuiVtable {
     MkVtableCastFn fn0;
     MkVtableCastFn fn1;
@@ -12977,7 +12953,7 @@ void konquest_camera_return_to_normal(void) {
 static void display_time_progression_text(
     float left_fraction, float bottom_fraction, float width_fraction,
     unsigned int string_id, int duration) {
-    struct KonquestTextWindowPdata* window;
+    struct TextWindowPdata* window;
 
     if (_create_mkproc_generic_bigstack(
             0x9002, aproc->priority + 1, p_show_text_window,
@@ -13007,7 +12983,7 @@ static void display_time_progression_text(
 int display_konquest_text(
     float left_fraction, float bottom_fraction, float width_fraction,
     unsigned int string_id, unsigned int prompt_flags) {
-    struct KonquestTextWindowPdata* window;
+    struct TextWindowPdata* window;
     AnimPdata* animation;
     MkProc* animation_proc;
     KonquestNpc* grounding;

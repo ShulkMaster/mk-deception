@@ -234,6 +234,7 @@ extern CameraInfo camera_info;
 extern CameraItem camera_item;
 extern MkObj* camera_obj;
 extern int force_midpoint_calculation_update;
+extern int end_round_cam_done;
 
 float konquest_camera_loop(void);
 void kick_the_camera(void);

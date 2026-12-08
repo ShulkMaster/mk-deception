@@ -4,20 +4,6 @@
 #include "sofdec/dct_fsri.h"
 #include "sofdec/mpv_mc.h"
 
-typedef struct MPVBDECVlcDescriptor {
-    const s16* table;
-    s32 code_length;
-} MPVBDECVlcDescriptor;
-
-typedef struct MPVBDECContextView {
-    u8 field_0x0000[0x1100];
-    s16 dc_sign_masks[16];
-    s8 scan[64];
-    u8 scale[0x100];
-    u8 vlc_group[32];
-    MPVBDECVlcDescriptor vlc_desc[6];
-} MPVBDECContextView;
-
 static const s16 mpvbdec_bitmsk[16] = {
     -1, 0x7fff, 0x3fff, 0x1fff, 0x0fff, 0x07ff, 0x03ff, 0x01ff,
     0x00ff, 0x007f, 0x003f, 0x001f, 0x000f, 0x0007, 0x0003, 0x0001,
@@ -42,7 +28,7 @@ static const u8 group_tbl[32] = {
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 };
 
-void MPVBDEC_Init(MPVBDECContextView* context)
+void MPVBDEC_Init(MPVIndexWork* context)
 {
     s8 linear[64];
     s8 scan[64];

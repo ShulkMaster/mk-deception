@@ -11,7 +11,7 @@ struct MPVLibWork {
     int field_44;
     u32 flags;
     void* field_4C;
-    void* index_work;
+    MPVIndexWork* index_work;
     int handle_count;
     MPVContext* handles;
 };
@@ -25,7 +25,7 @@ static const int mpvlib_cond_dfl[17] = {
 };
 const int mpvlib_siz_mpvwork = sizeof(struct MPVLibWork);
 const int mpvlib_siz_mpvobj = MPV_DECODER_VERSION_SIZE;
-const int mpvlib_siz_mpvixa = 0x1C60;
+const int mpvlib_siz_mpvixa = sizeof(MPVIndexWork);
 
 static const char* cri_verstr_ptr;
 static struct MPVLibWork mpvlib_libwork;
@@ -36,7 +36,6 @@ u8* mpv_clip_0_255_base;
 u8 mpv_clip_0_255_tbl[0x400];
 int mpvlib_use_lc;
 
-extern void MPVBDEC_Init(void* context);
 static MPVContext* mpvlib_InitHn(MPVContext* handle);
 static MPVContext* mpvlib_SearchFreeHn(void);
 static void mpvlib_InitPicAtr(MPVPictureAttributes* attributes);
@@ -60,7 +59,7 @@ int MPV_Init(int handle_count, void* work)
     s32 siz_obj = sizeof(MPVContext);
     u8* after_handles;
     MPVContext* handles;
-    register u8* index_work;
+    register MPVIndexWork* index_work;
     register int i;
     u32 hid2;
     int error;
@@ -113,9 +112,9 @@ int MPV_Init(int handle_count, void* work)
     UTY_MemsetDword((unsigned int*)handles, 0,
                     (((u32)handle_count << 13) + 0x2000) >> 2);
     after_handles = (u8*)handles + handle_count * sizeof(MPVContext);
-    index_work = after_handles + 0x3A0;
+    index_work = (MPVIndexWork*)(after_handles + 0x3A0);
     if ((mpvlib_libwork.flags & 0x10000000) != 0) {
-        for (i = 0; i < 0x1C60; i += 0x20) {
+        for (i = 0; i < (int)sizeof(MPVIndexWork); i += 0x20) {
             asm { SEQ_MPV_Init_DcbiDcbzLine(index_work, i) }
         }
     }
@@ -131,7 +130,7 @@ int MPV_Init(int handle_count, void* work)
     MPVERR_Init();
     MPVHDEC_Init();
     MPVFRM_Init();
-    MPVVLC_Init(index_work + 0x12B0, (MPVContext*)index_work);
+    MPVVLC_Init(index_work->vlc, index_work);
     MPVBDEC_Init(index_work);
     MPVUMC_Init();
     MPVCMC_Init();
@@ -147,11 +146,11 @@ int MPV_Init(int handle_count, void* work)
         *clip++ = 0xFF;
     }
     mpv_clip_0_255_base = &mpv_clip_0_255_tbl[0x180];
-    if (index_work + 0x1860 != 0) {
-        UTY_MemcpyDword((unsigned int*)(index_work + 0x1860),
+    if (index_work->clip_tbl != 0) {
+        UTY_MemcpyDword((unsigned int*)index_work->clip_tbl,
                         (unsigned int*)mpv_clip_0_255_tbl,
                         sizeof(mpv_clip_0_255_tbl) / sizeof(unsigned int));
-        mpv_clip_0_255_base = index_work + 0x19E0;
+        mpv_clip_0_255_base = &index_work->clip_tbl[0x180];
     }
     count = mpvlib_libwork.handle_count;
     current = mpvlib_libwork.handles;
@@ -161,7 +160,7 @@ int MPV_Init(int handle_count, void* work)
     }
 
     DCT_FsriInit();
-    DCT_FsriInitScaleTbl((float*)(index_work + 0x1160));
+    DCT_FsriInitScaleTbl(index_work->coefficient_scale);
     MPVM2V_Init();
     return 0;
 }
@@ -213,13 +212,13 @@ static void mpvlib_InitPicAtr(MPVPictureAttributes* attributes)
 void MPV_Finish(void)
 {
     register int i;
-    register u8* index_work;
+    register MPVIndexWork* index_work;
 
     MPVUMC_Finish();
     MPVM2V_Finish();
     index_work = mpvlib_libwork.index_work;
     if ((mpvlib_libwork.flags & 0x10000000) != 0) {
-        for (i = 0; i < 0x1C60; i += 0x20) {
+        for (i = 0; i < (int)sizeof(MPVIndexWork); i += 0x20) {
             asm { SEQ_MPV_Finish_DcbiLine(index_work, i) }
         }
     }
@@ -263,7 +262,7 @@ static MPVContext* mpvlib_SearchFreeHn(void)
 
 static MPVContext* mpvlib_InitHn(MPVContext* handle)
 {
-    u8* index_work = mpvlib_libwork.index_work;
+    MPVIndexWork* index_work = mpvlib_libwork.index_work;
     DctFsriParams* dct_params;
     int index;
 
@@ -274,11 +273,11 @@ static MPVContext* mpvlib_InitHn(MPVContext* handle)
     handle->run_level_0a = mpvvlc_run_level_0a;
     handle->run_level_0b = mpvvlc_run_level_0b;
     handle->run_level_0c = mpvvlc_run_level_0c;
-    handle->index_1260 = index_work + 0x1260;
-    handle->index_1280 = index_work + 0x1280;
-    handle->scan = (s8*)(index_work + 0x1120);
-    handle->dc_sign_masks = (s16*)(index_work + 0x1100);
-    handle->coefficient_scale = (f32*)(index_work + 0x1160);
+    handle->vlc_group = index_work->vlc_group;
+    handle->vlc_desc = index_work->vlc_desc;
+    handle->scan = index_work->scan;
+    handle->dc_sign_masks = index_work->dc_sign_masks;
+    handle->coefficient_scale = index_work->coefficient_scale;
     handle->clip_base = mpv_clip_0_255_base;
 
     handle->sources.field_00 = handle->clip_base;
@@ -310,7 +309,7 @@ static MPVContext* mpvlib_InitHn(MPVContext* handle)
     handle->field_1304 = 0;
     handle->y_dc_size = mpvvlc_y_dcsiz;
     handle->chroma_dc_size = mpvvlc_c_dcsiz;
-    handle->field_358 = 0;
+    handle->m2v_mode = 0;
     handle->stc_code_0 = 0;
     handle->stc_code_1 = 0;
     handle->stc_code_2 = 0;

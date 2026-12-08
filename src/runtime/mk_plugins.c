@@ -189,7 +189,7 @@ static void* MkmaterialDataWriteStream(void* stream, int length, void* object, i
         RwStreamWriteReal(stream, &vec4->u2, sizeof(vec4->u2));
         RwStreamWriteReal(stream, &vec4->v2, sizeof(vec4->v2));
     }
-    RwStreamWriteInt32(stream, &MK_MATERIAL_PLUGIN(object)->field_20, sizeof(MK_MATERIAL_PLUGIN(object)->field_20));
+    RwStreamWriteInt32(stream, &MK_MATERIAL_PLUGIN(object)->pipeline_type, sizeof(MK_MATERIAL_PLUGIN(object)->pipeline_type));
     return stream;
 }
 
@@ -253,7 +253,7 @@ static void* MkmaterialDataReadStream(void* stream, int length, void* object, in
         }
     }
     if (stream_version > 4) {
-        RwStreamReadInt32(stream, &MK_MATERIAL_PLUGIN(object)->field_20, sizeof(MK_MATERIAL_PLUGIN(object)->field_20));
+        RwStreamReadInt32(stream, &MK_MATERIAL_PLUGIN(object)->pipeline_type, sizeof(MK_MATERIAL_PLUGIN(object)->pipeline_type));
     }
     data = MK_MATERIAL_PLUGIN(object);
     consumed = 0x1C;
@@ -299,8 +299,8 @@ static void* MkmaterialDataCopier(void* destination, void* source, int offset, i
         MK_MATERIAL_PLUGIN(source)->field_0C;
     MK_MATERIAL_PLUGIN(destination)->z_bias =
         MK_MATERIAL_PLUGIN(source)->z_bias;
-    MK_MATERIAL_PLUGIN(destination)->field_20 =
-        MK_MATERIAL_PLUGIN(source)->field_20;
+    MK_MATERIAL_PLUGIN(destination)->pipeline_type =
+        MK_MATERIAL_PLUGIN(source)->pipeline_type;
     source_extra = MK_MATERIAL_PLUGIN(source)->extra;
     if (source_extra != 0) {
         extra_allocation =
@@ -352,7 +352,7 @@ static void* MkmaterialDataConstructor(void* object, int offset, int size) {
         MK_MATERIAL_PLUGIN(object)->vec4 = 0;
         MK_MATERIAL_PLUGIN(object)->field_18 = 0;
         MK_MATERIAL_PLUGIN(object)->extra = 0;
-        MK_MATERIAL_PLUGIN(object)->field_20 = 0;
+        MK_MATERIAL_PLUGIN(object)->pipeline_type = 0;
     }
     return object;
 }
@@ -386,22 +386,22 @@ int RpAtomicMksobjPluginAttach(void) {
 
 static void* MksobjDataWriteStream(void* stream, int length, void* object, int offset, int size) {
     int version = 3;
-    int field_0C;
+    int pipeline_type;
     if (stream == 0 || object == 0) {
         return 0;
     }
     RwStreamWriteInt32(stream, &version, sizeof(version));
     RwStreamWriteInt32(stream, &MK_ATOMIC_PLUGIN(object)->flags, sizeof(MK_ATOMIC_PLUGIN(object)->flags));
     RwStreamWriteReal(stream, &MK_ATOMIC_PLUGIN(object)->field_04, sizeof(MK_ATOMIC_PLUGIN(object)->field_04));
-    field_0C = MK_ATOMIC_PLUGIN(object)->field_0C;
-    RwStreamWriteInt32(stream, &field_0C, sizeof(field_0C));
+    pipeline_type = MK_ATOMIC_PLUGIN(object)->pipeline_type;
+    RwStreamWriteInt32(stream, &pipeline_type, sizeof(pipeline_type));
     return stream;
 }
 
 static void* MksobjDataReadStream(void* stream, int length, void* object, int offset, int size) {
     int version;
     int stream_version;
-    int field_0C;
+    int pipeline_type;
     int remaining;
     if (stream == 0 || object == 0) {
         return 0;
@@ -413,8 +413,8 @@ static void* MksobjDataReadStream(void* stream, int length, void* object, int of
         RwStreamReadReal(stream, &MK_ATOMIC_PLUGIN(object)->field_04, sizeof(MK_ATOMIC_PLUGIN(object)->field_04));
     }
     if (stream_version > 2) {
-        RwStreamReadInt32(stream, &field_0C, sizeof(field_0C));
-        MK_ATOMIC_PLUGIN(object)->field_0C = field_0C;
+        RwStreamReadInt32(stream, &pipeline_type, sizeof(pipeline_type));
+        MK_ATOMIC_PLUGIN(object)->pipeline_type = pipeline_type;
     }
     remaining = length - 0x10;
     if (remaining > 0) {
@@ -432,8 +432,8 @@ static void* MksobjDataCopier(void* destination, void* source, int offset, int s
         MK_ATOMIC_PLUGIN(source)->flags;
     MK_ATOMIC_PLUGIN(destination)->field_04 =
         MK_ATOMIC_PLUGIN(source)->field_04;
-    MK_ATOMIC_PLUGIN(destination)->field_0C =
-        MK_ATOMIC_PLUGIN(source)->field_0C;
+    MK_ATOMIC_PLUGIN(destination)->pipeline_type =
+        MK_ATOMIC_PLUGIN(source)->pipeline_type;
     return destination;
 }
 
@@ -446,7 +446,7 @@ static void* MksobjDataConstructor(void* object, int offset, int size) {
         MK_ATOMIC_PLUGIN(object)->flags = 0;
         MK_ATOMIC_PLUGIN(object)->field_04 = 0.0f;
         MK_ATOMIC_PLUGIN(object)->sobj = 0;
-        MK_ATOMIC_PLUGIN(object)->field_0C = 0;
+        MK_ATOMIC_PLUGIN(object)->pipeline_type = 0;
     }
     return object;
 }

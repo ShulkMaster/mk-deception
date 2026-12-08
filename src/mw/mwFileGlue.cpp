@@ -5,13 +5,11 @@
 #include "platform/disc_error.h"
 #include "runtime/cstdlib.h"
 
-union mwFileInitFlagValue {
-    float value;
+struct mwFileInitFlagValue {
     unsigned int flags;
 };
 
-
-const mwFileInitFlagValue MWF_INIT_DVD = {4.484155085839415e-44f};
+const mwFileInitFlagValue MWF_INIT_DVD = {0x20};
 
 void mwfile_init_for_mk(void* allocator_context) {
     mwFileInitParam init;

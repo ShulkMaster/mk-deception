@@ -214,10 +214,10 @@ struct _mslCmdItem {
     int command_state;
     mslRuntimeWave* attached_wave;
     float value;
-    float unknown1C;
-    float unknown20;
-    float unknown24;
-    float unknown28;
+    float duration;
+    float volume;
+    float pan;
+    float pitch;
     u32 unknown2C;
 };
 
@@ -313,6 +313,9 @@ int mslCmdsLoad(
     mslBankSoundDefinition* definition, u32 flags);
 void mslSoundUnCopy(_ListNode* node);
 void mslSoundUncommit(_mslSound* sound);
+void mslCmdsUnLoad(
+    _mslSystem* system, _mslBank* bank,
+    mslBankSoundDefinition* definition);
 int mslSoundUnLoad(_mslSound* sound);
 void mslUpdateTracks(_mslSystem* system);
 int mslUpdate(_mslSystem* system);

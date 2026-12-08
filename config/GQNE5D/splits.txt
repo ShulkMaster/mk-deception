@@ -262,14 +262,14 @@ cam.o:
 	.data       start:0x8033C1B0 end:0x8033C340
 	.bss        start:0x803AFE80 end:0x803B19E8
 	.sdata      start:0x8050F928 end:0x8050F940
-	.sbss       start:0x805105A0 end:0x80510668
+	.sbss       start:0x805105A0 end:0x80510664
 	.sdata2     start:0x80511C88 end:0x80511DA0
 
 fog.o:
 	.text       start:0x80049410 end:0x80049508
 	.data       start:0x8033C340 end:0x8033C350
 	.sdata      start:0x8050F940 end:0x8050F950
-	.sbss       start:0x80510668 end:0x80510670
+	.sbss       start:0x80510668 end:0x8051066C
 	.sdata2     start:0x80511DA0 end:0x80511DA8
 
 constrain.o:
@@ -860,7 +860,7 @@ mwMemNormal.o:
 mwMemPlatform.o:
 	.text       start:0x801D4C54 end:0x801D4DCC
 	.bss        start:0x803DEBD8 end:0x803DEDE0
-	.sbss       start:0x80510ED0 end:0x80510ED8
+	.sbss       start:0x80510ED0 end:0x80510ED4
 
 mwMemPriv.o:
 	.text       start:0x801D4DCC end:0x801D5084

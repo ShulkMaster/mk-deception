@@ -91,8 +91,8 @@ void SFLIB_InitErrInf(SfdErrorInfo* info)
     info->callback = 0;
     info->callback_object = 0;
     info->first_error = 0;
-    info->field_0C = 0;
-    info->field_10 = 0;
+    info->decoded_dct_count = 0;
+    info->skipped_dct_count = 0;
 }
 
 static inline int sflib_CheckResult(int result)

@@ -9,8 +9,6 @@ static const ScreenRenderInfo s_renderInfoInit = {
     {0.0f, 0.0f, 0.0f, 0.0f},
 };
 
-#define SCREEN_IDLE_EVENT 0x405
-
 Screen::Screen() {
     strcpy(m_name, "");
     m_data = 0;
@@ -46,7 +44,7 @@ ScreenAnimScene* Screen::GetAnimScene(int index) {
     if (data != 0) {
         scenes = data->animScenes;
         if (index < scenes->count) {
-            return ScreenAnimSceneAt(scenes, index);
+            return &scenes->scenes[index];
         }
     }
     return 0;
@@ -67,7 +65,7 @@ void Screen::ShutoffAnimScenes() {
     }
     count = scenes->count;
     while (count-- != 0) {
-        ScreenAnimSceneAt(scenes, count)->Reset();
+        scenes->scenes[count].Reset();
     }
 }
 
@@ -96,7 +94,7 @@ void Screen::UpdateSceneAnimation(int dt) {
     }
     count = scenes->count;
     for (i = 0; i < count; i++) {
-        ScreenAnimSceneAt(scenes, i)->Process(dt);
+        scenes->scenes[i].Process(dt);
     }
 }
 
@@ -177,10 +175,10 @@ void Screen::ProcessIdleEvent(ScreenMgr* mgr) {
     while (node != 0) {
         if (node->typeTag == kScreenTagOBJ) {
             ScreenObject* obj = (ScreenObject*)node;
-            obj->HandleEvent(mgr, SCREEN_IDLE_EVENT, 0);
-            obj->ProcessEvent(mgr, SCREEN_IDLE_EVENT, 0);
+            obj->HandleEvent(mgr, SE_EVT_IDLE, 0);
+            obj->ProcessEvent(mgr, SE_EVT_IDLE, 0);
         } else {
-            node->ProcessEngineEvent(mgr, SCREEN_IDLE_EVENT);
+            node->ProcessEngineEvent(mgr, SE_EVT_IDLE);
         }
         node = node->next;
     }

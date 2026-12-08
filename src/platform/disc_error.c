@@ -6,6 +6,7 @@
 #include "dolphin/os.h"
 #include "dolphin/vi.h"
 #include "platform/display.h"
+#include "platform/gcdisplay.h"
 #include "platform/gcutils.h"
 #include "platform/main.h"
 #include "platform/display_metrics.h"
@@ -18,8 +19,6 @@ struct DiscErrorMapEntry {
     int error;
     int message;
 };
-
-extern void gc_native_display_render_text(const char* text);
 
 static int fs_error_handler(int error, const char* text);
 

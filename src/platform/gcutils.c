@@ -1,4 +1,3 @@
-/* BUILD: -inline noauto,deferred emits the reversed definitions in retail order. */
 #include "platform/gcutils.h"
 
 #include "dolphin/gx.h"
@@ -15,13 +14,9 @@
 #include "game/mcardmsg.h"
 #include "runtime/utils.h"
 
-#define OS_BUS_CLOCK (*(unsigned int*)0x800000F8)
-
 struct GcFilter {
     unsigned char values[7];
 };
-
-
 
 RWbamemoryUnk02 mem_funcs;
 static OSAlarm reset_watch_alarm;
@@ -43,20 +38,6 @@ int display_offset_x;
 int display_offset_y;
 int old_use_feedback_effect;
 
-static inline void fill_gamma_filter(struct GcFilter* filter) {
-    const struct GcFilter default_filter = {0};
-    int low = gc_screen_brightness - 2;
-
-    *filter = default_filter;
-    filter->values[0] = low;
-    filter->values[1] = low;
-    filter->values[2] = gc_screen_brightness;
-    filter->values[3] = gc_screen_brightness + 2;
-    filter->values[4] = gc_screen_brightness;
-    filter->values[5] = low;
-    filter->values[6] = low;
-}
-
 static void reset_watch(OSAlarm* alarm, OSContext* context);
 
 int use_feedback_effect = 0;
@@ -64,38 +45,22 @@ static int reset_watch_is_running = 0;
 static OSThread* game_main_thread = 0;
 static int gc_must_reset = 0;
 
-#define GC_THREAD_OWNER_IS_LIVE(owner) ((owner) != 0 && *(owner) != 0)
-
-
-
-
 void init_debug_timers(void) {
-    unsigned int bus_clock = OS_BUS_CLOCK >> 2;
-    ticks_per_msec = bus_clock / 1000;
-    ticks_per_usec = (bus_clock / 125000) >> 3;
+    ticks_per_msec = OSMillisecondsToTicks(1);
+    ticks_per_usec = OSMicrosecondsToTicks(1);
 }
 
 long long debug_get_msec_timer(void) {
-    return OSGetTime() / ((OS_BUS_CLOCK >> 2) / 1000);
+    return OSTicksToMilliseconds(OSGetTime());
 }
 
 long long debug_get_usec_timer(void) {
-    return (OSGetTime() * 8) /
-           ((OS_BUS_CLOCK >> 2) / 125000);
-}
-
-static inline void pathname_normalize_separators(char* path) {
-    int i;
-
-    for (i = 0; path[i] != '\0'; i++) {
-        if (path[i] == '\\') {
-            path[i] = '/';
-        }
-    }
+    return (OSGetTime() * 8) / (OS_TIMER_CLOCK / 125000);
 }
 
 char* pathname_create(const char* path, int prepend_art_path) {
     const char* art_path = "/art/";
+    int i;
 
     if (path != 0) {
         if (prepend_art_path != 0) {
@@ -106,7 +71,11 @@ char* pathname_create(const char* path, int prepend_art_path) {
         } else {
             strcpy(pathname_buffer, path);
         }
-        pathname_normalize_separators(pathname_buffer);
+        for (i = 0; pathname_buffer[i] != '\0'; i++) {
+            if (pathname_buffer[i] == '\\') {
+                pathname_buffer[i] = '/';
+            }
+        }
         return pathname_buffer;
     }
     return 0;
@@ -189,14 +158,19 @@ void adjust_display_offset(int x, int y, int reset) {
     VIWaitForRetrace();
 }
 
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x48); body from the inlined copies in do_gamecube_reset and handle_reset_switch, compiles to 0x44. */
+static void kill_thread_safely(OSThread** thread) {
+    if (thread != 0 && *thread != 0) {
+        OSCancelThread(*thread);
+        *thread = 0;
+    }
+}
+
 void* do_gamecube_reset(void* argument) {
     int progressive;
 
     OSLockMutex(&gp_mutex);
-    if (GC_THREAD_OWNER_IS_LIVE(&game_main_thread)) {
-        OSCancelThread(game_main_thread);
-        game_main_thread = 0;
-    }
+    kill_thread_safely(&game_main_thread);
     GXDrawDone();
     GXAbortFrame();
     GXDrawDone();
@@ -245,10 +219,7 @@ const char* get_movie_path(void) {
 void handle_reset_switch(void) {
     if (gc_must_reset != 0) {
         OSLockMutex(&gp_mutex);
-        if (GC_THREAD_OWNER_IS_LIVE(&game_main_thread)) {
-            OSCancelThread(game_main_thread);
-            game_main_thread = 0;
-        }
+        kill_thread_safely(&game_main_thread);
         GXDrawDone();
         GXAbortFrame();
         GXDrawDone();
@@ -296,16 +267,13 @@ void gc_release_renderpipe(void) {
 
 void gc_start_reset_watch(void) {
     if (reset_watch_is_running == 0) {
-        unsigned int bus_clock;
-
         OSInitMutex(&gp_mutex);
         game_main_thread = OSGetCurrentThread();
         OSCreateThread(&reset_thread, do_gamecube_reset, 0,
                        &reset_handler_stack[0x800], 0x800, 0, 1);
         OSCreateAlarm(&reset_watch_alarm);
-        bus_clock = OS_BUS_CLOCK >> 2;
-        OSSetPeriodicAlarm(&reset_watch_alarm, 0,
-                           (bus_clock / 1000) * 16, reset_watch);
+        OSSetPeriodicAlarm(&reset_watch_alarm, 0, OSMillisecondsToTicks(16),
+                           reset_watch);
         reset_watch_is_running = 1;
     }
 }
@@ -358,20 +326,24 @@ void set_gc_display_props(int brightness) {
 }
 
 void adjust_gamma(void) {
-    struct GcFilter filter;
+    struct GcFilter filter = {0};
 
-    fill_gamma_filter(&filter);
+    filter.values[0] = gc_screen_brightness - 2;
+    filter.values[1] = gc_screen_brightness - 2;
+    filter.values[2] = gc_screen_brightness;
+    filter.values[3] = gc_screen_brightness + 2;
+    filter.values[4] = gc_screen_brightness;
+    filter.values[5] = gc_screen_brightness - 2;
+    filter.values[6] = gc_screen_brightness - 2;
     pokeFilter(&filter);
 }
 
 void gc_setup_render_mode(unsigned int pixel_format) {
     static int count = 0;
-    struct GcFilter filter;
 
     count = ~count;
     GXSetPixelFmt(_RwDlPixelFormat = pixel_format != 0, 0);
-    fill_gamma_filter(&filter);
-    pokeFilter(&filter);
+    adjust_gamma();
 }
 
 void gc_enable_alpha_writes(unsigned int enable) {
@@ -382,5 +354,3 @@ void clear_alpha_channel(void) {}
 
 void set_texture_mipmap_KL_manual(RwTexture* texture, int k, float l) {
 }
-
-#undef GC_THREAD_OWNER_IS_LIVE

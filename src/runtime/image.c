@@ -28,22 +28,6 @@ MkPtr* screen_obj_list;
 MkPtr* ani_texture_control_list;
 int suppress_normal_2d_items;
 
-static const float kZero = 0.0f;
-static const float kOne = 1.0f;
-static const float kHalf = 0.5f;
-static const float kNegOne = -1.0f;
-
-static inline float u32_to_float(unsigned int v) {
-    return v;
-}
-
-static inline float s32_to_float(int v) {
-    return v;
-}
-
-#define mkmaterial_plugin(mat) \
-    ((MkmaterialPluginData*)((char*)(mat) + MkmaterialLocalOffset))
-
 static inline AniTextureControl* image_allocate_ani_texture_control(void) {
     AniTextureControl* atc;
 
@@ -51,9 +35,9 @@ static inline AniTextureControl* image_allocate_ani_texture_control(void) {
     if (atc != 0) {
         atc->frame = 0;
         atc->flags_word = 0;
-        atc->frame_f = kZero;
+        atc->frame_f = 0.0f;
         atc->numframes = 0;
-        atc->framerate = kZero;
+        atc->framerate = 0.0f;
         atc->name = 0;
         memset(atc->materials, 0, sizeof(atc->materials));
         atc->atomic = 0;
@@ -139,7 +123,7 @@ AniTextureControl* append_texture_by_name_to_atomic_material_id(int slot, char* 
     if (atc == 0) {
         return 0;
     }
-    atc->framerate = kZero;
+    atc->framerate = 0.0f;
     atc->numframes = 2;
     tex = load_named_tga_from_slot(slot, name);
     if (tex == 0) {
@@ -182,24 +166,24 @@ AniTextureControl* append_texture_by_name_to_atomic_material_id(int slot, char* 
     return atc;
 }
 
-static inline void set_wiff_material_textures(AniTextureControl* atc) {
+static void set_atc_materials_to_current_texture(AniTextureControl* atc) {
     AtcFlagBits* fbits;
     int i;
     int count;
     RwTexture* tex;
     RwTexture* alpha;
-
-    i = 0;
     fbits = &atc->flag_bits;
     count = fbits->count;
     tex = atc->textures[atc->frame];
     alpha = atc->alpha_textures[atc->frame];
-    for (; i < count; i += 1) {
+    i = 0;
+    while (i < count) {
         fbits = &atc->flag_bits;
         material_set_texture_pointer(atc->materials[i], tex, fbits->filter);
         if (fbits->alpha) {
             RpMaterialSetAlphaPassTexture(atc->materials[i], alpha);
         }
+        i += 1;
     }
 }
 
@@ -222,7 +206,7 @@ AniTextureControl* attach_named_wiff_to_first_material(int slot, char* name, MkS
     if (atc == 0) {
         return 0;
     }
-    atc->framerate = kHalf;
+    atc->framerate = 0.5f;
     if (atomic->geometry != 0) {
         RpGeometryForAllMaterials(atomic->geometry, MaterialFindAniTexture, atc);
         fbits = &atc->flag_bits;
@@ -235,31 +219,10 @@ AniTextureControl* attach_named_wiff_to_first_material(int slot, char* name, MkS
         mkhdr_memfree((MkHdr*)atc);
         return 0;
     }
-    set_wiff_material_textures(atc);
+    set_atc_materials_to_current_texture(atc);
     mk_insert((MkHdr*)atc, &ani_texture_control_list);
     mk_insert((MkHdr*)atc, &owner->child_list);
     return atc;
-}
-
-static inline void set_atc_material_frame(AniTextureControl* atc) {
-    AtcFlagBits* fbits;
-    int i;
-    int count;
-    RwTexture* tex;
-    RwTexture* alpha;
-    fbits = &atc->flag_bits;
-    count = fbits->count;
-    tex = atc->textures[atc->frame];
-    alpha = atc->alpha_textures[atc->frame];
-    i = 0;
-    while (i < count) {
-        fbits = &atc->flag_bits;
-        material_set_texture_pointer(atc->materials[i], tex, fbits->filter);
-        if (fbits->alpha) {
-            RpMaterialSetAlphaPassTexture(atc->materials[i], alpha);
-        }
-        i += 1;
-    }
 }
 
 AniTextureControl* attach_wiff_to_atomic_material(
@@ -282,7 +245,7 @@ AniTextureControl* attach_wiff_to_atomic_material(
         return 0;
     }
     atc->name = tex_name;
-    atc->framerate = kHalf;
+    atc->framerate = 0.5f;
     if (atomic->geometry != 0) {
         RpGeometryForAllMaterials(atomic->geometry, MaterialFindAniTexture, atc);
         fbits = &atc->flag_bits;
@@ -295,7 +258,7 @@ AniTextureControl* attach_wiff_to_atomic_material(
         mkhdr_memfree((MkHdr*)atc);
         return 0;
     }
-    set_atc_material_frame(atc);
+    set_atc_materials_to_current_texture(atc);
     mk_insert((MkHdr*)atc, &ani_texture_control_list);
     mk_insert((MkHdr*)atc, &owner->child_list);
     return atc;
@@ -329,7 +292,7 @@ AniTextureControl* append_wiff_to_clump_material(int slot, unsigned int art_oid,
     }
     atc->flag_bits.multi = 1;
     atc->name = tex_name;
-    atc->framerate = kZero;
+    atc->framerate = 0.0f;
     RpClumpForAllAtomics(clump, AtomicFindAniTexture, atc);
     mat = atc->materials[0];
     if (mat == 0) {
@@ -365,7 +328,7 @@ AniTextureControl* append_wiff_to_clump_material_id(int slot, unsigned int art_o
         return 0;
     }
     atc->material_id_bits.material_id = material_id;
-    atc->framerate = kZero;
+    atc->framerate = 0.0f;
     RpClumpForAllAtomics(clump, AtomicFindAniTexture, atc);
     mat = atc->materials[0];
     if (mat == 0) {
@@ -485,7 +448,7 @@ RpMaterial* MaterialFindAniTexture(RpMaterial* material, void* data) {
         } else {
             mid = atc->material_id_bits.material_id;
             if (mid != 0) {
-                mat_plugin = mkmaterial_plugin(material);
+                mat_plugin = MK_MATERIAL_PLUGIN(material);
                 mat_id = mat_plugin->flags & 0xfff;
                 if (mat_id != mid) {
                     return material;
@@ -511,7 +474,7 @@ void set_ani_texture_framerate(AniTextureControl* atc, float rate) {
 }
 
 void set_ani_texture_frame(AniTextureControl* atc, int frame) {
-    atc->frame_f = u32_to_float(frame);
+    atc->frame_f = (unsigned int)frame;
 }
 
 void set_ani_texture_rwtexture_a(AniTextureControl* atc, int index, RwTexture* tex) {
@@ -569,7 +532,7 @@ AniTextureControl* find_atc_for_atomic_material_id(RpAtomic* atomic, unsigned in
             } else {
                 mat = atc->materials[0];
                 if (mat != 0) {
-                    mat_plugin = mkmaterial_plugin(mat);
+                    mat_plugin = MK_MATERIAL_PLUGIN(mat);
                     mid = mat_plugin->flags & 0xfff;
                     if (atc->atomic == atomic && mid == material_id) {
                         return atc;
@@ -584,7 +547,7 @@ AniTextureControl* find_atc_for_atomic_material_id(RpAtomic* atomic, unsigned in
 
 static float p_animate_textures(void) {
     apply_to_mklist(update_atc_block, &ani_texture_control_list);
-    return kOne;
+    return 1.0f;
 }
 
 static inline void atc_update_materials(AniTextureControl* atc, int frame, RwTexture* tex) {
@@ -617,8 +580,8 @@ static void update_atc_block(MkHdr* hdr) {
     int frame;
 
     atc->frame_f = atc->framerate * game_speed + atc->frame_f;
-    if (atc->frame_f >= s32_to_float(atc->numframes)) {
-        atc->frame_f = fmod(atc->frame_f, s32_to_float(atc->numframes));
+    if (atc->frame_f >= (float)atc->numframes) {
+        atc->frame_f = fmod(atc->frame_f, (float)atc->numframes);
     }
     atc->frame = atc->frame_f;
     frame = atc->frame;
@@ -833,8 +796,8 @@ ScreenObj* load_2d_pfxobj_with_texture(int oid, RwTexture* texture, int flags, i
         obj->priority = 0;
         obj->field_0x20 = 0;
         obj->field_0x24 = 0;
-        obj->scale_x = kOne;
-        obj->scale_y = kOne;
+        obj->scale_x = 1.0f;
+        obj->scale_y = 1.0f;
         obj->blend = 0;
         obj->pfx2d = 0;
         mk_insert((MkHdr*)obj, &master_clean_up_list);

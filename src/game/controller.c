@@ -1,6 +1,7 @@
 #include "game/controller.h"
 
 #include "game/game_info.h"
+#include "game/menu.h"
 #include "game/mcardmsg.h"
 #include "game/plyrprofile.h"
 #include "game/switch.h"
@@ -14,6 +15,7 @@
 #include "runtime/mk_pdata.h"
 #include "runtime/mk_proc.h"
 #include "runtime/mk_vtbl.h"
+#include "runtime/sound.h"
 #include "runtime/utils.h"
 #include "runtime/cstdio.h"
 #include "platform/display_metrics.h"
@@ -52,10 +54,6 @@ SwitchMapEntry p1_temp_switch_map[PROFILE_SWITCHMAP_COUNT];
 SwitchMapEntry p2_temp_switch_map[PROFILE_SWITCHMAP_COUNT];
 SwitchMapEntry p1_profile_switch_map[PROFILE_SWITCHMAP_COUNT];
 SwitchMapEntry p2_profile_switch_map[PROFILE_SWITCHMAP_COUNT];
-extern int menu_player;
-extern int sounds_muted;
-extern void mute_all_game_sounds(void);
-extern void unmute_all_game_sounds(void);
 
 static float p_rumble_controller(void);
 static float p_do_controller_removed(void);

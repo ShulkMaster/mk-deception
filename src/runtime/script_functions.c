@@ -69,6 +69,7 @@
 #include "game/konquest_npc.h"
 #include "runtime/utils.h"
 #include "runtime/cstdio.h"
+#include "game/pz_moves.h"
 extern unsigned char* current_args;
 extern unsigned char* active_cmdscript;
 
@@ -793,7 +794,6 @@ void bgnd_launch_fx_at_bid_of_mkobj(
 MkObj* load_cloth_boned_model(const char* name, int object_id, int slot, int flags, const int* bone_tags, ClothInitEntry* cloth_table, int cloth_count);
 struct PfxScriptColorRow;
 void fx_resume_emit(unsigned int handle);
-MkBone* force_calc_bone_world_mat(MkObj* obj, int bone);
 typedef struct BoneMatcherState BoneMatcherState;
 void bone_matcher_child_set_offset(BoneMatcherState* matcher, Vec* offset);
 void bone_matcher_parent_set_offset(BoneMatcherState* matcher, Vec* offset);
@@ -849,7 +849,6 @@ void pz_fighter_disallow_continuation(void);
 float pz_fighter_exit(void);
 void pz_fighter_function(unsigned int);
 float pz_fighter_long_exit(void);
-void pz_fighter_reaction_xfer_him(int);
 void pz_fighter_release_other_player(int);
 void pz_fighter_reset_continuation(void);
 void pz_fighter_shaking(void);

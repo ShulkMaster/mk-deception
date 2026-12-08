@@ -19,7 +19,6 @@ enum {
     kMallocTag = 0x494E4954
 };
 
-#define SCREEN_IDLE_EVENT 0x405
 
 #define RelocateScreenOffset(slot, offset, relocated) \
     if ((offset) != 0) { (slot) = (relocated); }
@@ -197,7 +196,7 @@ ScreenObject* ScreenInstancer::CreateObject(ScreenMgr* mgr, Screen* screen,
     if (obj->m_objTag == kScreenTagSCTL) {
         screen->SetHeadControl(obj);
         screen->SetHeadIdle(obj);
-    } else if ((unsigned int)obj->HasEvent(SCREEN_IDLE_EVENT) != 0) {
+    } else if ((unsigned int)obj->HasEvent(SE_EVT_IDLE) != 0) {
         screen->SetHeadIdle(obj);
     }
 
@@ -488,7 +487,7 @@ void PatchAnims(SEAnimBlock_t* block, unsigned char* base) {
 
     i = 0;
     while (i < (unsigned int)block->count) {
-        scene = ScreenAnimSceneAt(block, i);
+        scene = &block->scenes[i];
 
         off = (unsigned int)scene->m_elements;
         if (off != 0) {
@@ -520,7 +519,7 @@ void PatchAnims(SEAnimBlock_t* block, unsigned char* base) {
         if ((int)(data->flags & 1) <= 0) {
             int trackIndex = 0;
             while (trackIndex < data->trackCount) {
-                track = SEAnimTrackAt(data, trackIndex);
+                track = &data->tracks[trackIndex];
                 off = (unsigned int)track->effects;
                 if (off != 0) {
                     track->effects =
@@ -569,14 +568,14 @@ void ProcessScreenData(Screen*, void* data, unsigned int,
             (SEStringTable_t*)((unsigned int)se->strings + base);
     }
 
-    if (SeAnimScenesOf(se) != 0) {
-        PatchAnims(SeAnimScenesOf(se), (unsigned char*)base);
+    if (se->animScenes != 0) {
+        PatchAnims(se->animScenes, (unsigned char*)base);
     }
 
-    if (SeStringsOf(se) != 0) {
+    if (se->strings != 0) {
         i = 0;
-        while (i < SeStringsOf(se)->count) {
-            strings = SeStringsOf(se);
+        while (i < se->strings->count) {
+            strings = se->strings;
             stringSlot = &strings->stringRefs[i];
             strOff = strings->stringRefs[i];
             if (strOff != 0) {
@@ -586,8 +585,8 @@ void ProcessScreenData(Screen*, void* data, unsigned int,
         }
     }
 
-    PatchScreenObject((SEObject_t*)SeObjectsOf(se), (unsigned char*)base,
-                      SeStringsOf(se));
+    PatchScreenObject((SEObject_t*)se->objects, (unsigned char*)base,
+                      se->strings);
 }
 
 int ScreenInstancer::LoadSetData(ScreenSet* set, void* data, unsigned int,

@@ -8,29 +8,6 @@ Vec Zaxis = {0.0f, 0.0f, 1.0f};
 Quat identity_quat = {0.0f, 0.0f, 0.0f, 1.0f};
 MKMATRIX tmp_matrix;
 
-static const float kZero = 0.0f;
-static const float kHalf = 0.5f;
-static const float kOne = 1.0f;
-static const float kTwo = 2.0f;
-static const float kThree = 3.0f;
-static const float kNegOne = -1.0f;
-static const float kEps = 0.001f;
-static const float kTiny = 0.00001f;
-static const float kInvSqrtScale = 0.0625f;
-static const float kNewton12 = 12.0f;
-static const float kPi = 3.1415927f;
-static const float kTwoPi = 6.2831855f;
-static const float kNegPi = -3.1415927f;
-static const float kHalfPi = 1.5707964f;
-static const float kNegHalfPi = -1.5707964f;
-static const float kRadToDeg = 57.29578f;
-static const float kSlerpDotThresh = 0.999f;
-static const float kSlerpNormDotThresh = 1.001f;
-static const float kV3ToQuatParallel = 0.9999f;
-static const float kV3ToQuatAntiParallel = -0.9999f;
-static const float kHugeNeg = -1.0e21f;
-static const float kHugePos = 1.0e21f;
-
 static inline float mk_inv_sqrt(float x) {
 #ifdef VERSION_GQNE5D
     union {
@@ -41,16 +18,16 @@ static inline float mk_inv_sqrt(float x) {
     float scaled_input;
     float correction;
 
-    if (x <= kZero) {
-        return kZero;
+    if (x <= 0.0f) {
+        return 0.0f;
     }
     pun.f = x;
     pun.u = 0x5F375A00U - (pun.u >> 1);
     guess = pun.f;
     scaled_input = guess * (x * guess);
-    correction = kThree - scaled_input;
-    guess = kInvSqrtScale * guess;
-    return guess * correction * (kNewton12 - (scaled_input * correction * correction));
+    correction = 3.0f - scaled_input;
+    guess = 0.0625f * guess;
+    return guess * correction * (12.0f - (scaled_input * correction * correction));
 #endif
 #ifdef VERSION_SLUS_208_81
     return gxMathFastInvSqrt(x);
@@ -78,13 +55,13 @@ int intersect_xz_lines(const Vec* p, const Vec* dir, Vec* out, float a, float b)
     bx = dx * b;
     bz = dz * b;
     cross = px * dz + pz * neg_dx;
-    if (cross == kZero) {
+    if (cross == 0.0f) {
         return 0;
     }
     t = -(neg_a + (px * bx + pz * bz)) / cross;
     out->x = dz * t + bx;
     out->z = neg_dx * t + bz;
-    out->y = kZero;
+    out->y = 0.0f;
     return 1;
 }
 
@@ -132,7 +109,7 @@ int ray_cyl_intersection(const Vec* origin, const Vec* dir, const Vec* cylPos, c
     lenN = n.x * n.x + n.y * n.y + n.z * n.z;
     invLen = gxMathFastSqrt(lenN);
 
-    if (invLen < kTiny) {
+    if (invLen < 0.00001f) {
         dist = displacement.x * cylAxis->x + displacement.y * cylAxis->y + displacement.z * cylAxis->z;
         perpendicular.x = cylAxis->x * -dist;
         perpendicular.y = cylAxis->y * -dist;
@@ -143,17 +120,17 @@ int ray_cyl_intersection(const Vec* origin, const Vec* dir, const Vec* cylPos, c
         lenO = perpendicular.x * perpendicular.x + perpendicular.y * perpendicular.y +
                perpendicular.z * perpendicular.z;
         dist = gxMathFastSqrt(lenO);
-        *tNear = kHugeNeg;
-        *tFar = kHugePos;
+        *tNear = -1.0e21f;
+        *tFar = 1.0e21f;
         return dist <= radius;
     }
 
-    invLen = kOne / invLen;
+    invLen = 1.0f / invLen;
     n.x *= invLen;
     n.y *= invLen;
     n.z *= invLen;
     dist = displacement.x * n.x + displacement.y * n.y + displacement.z * n.z;
-    if (dist < kZero) {
+    if (dist < 0.0f) {
         dist = -dist;
     }
     hit = (dist <= radius);
@@ -174,7 +151,7 @@ int ray_cyl_intersection(const Vec* origin, const Vec* dir, const Vec* cylPos, c
         denom = dir->x * vector.x + dir->y * vector.y + dir->z * vector.z;
         halfChord = gxMathFastSqrt(radius * radius - dist * dist);
         chordOffset = halfChord / denom;
-        if (chordOffset < kZero) {
+        if (chordOffset < 0.0f) {
             chordOffset = -chordOffset;
         }
         *tNear = tMid - chordOffset;
@@ -231,7 +208,7 @@ float xz_dot_xz(const Vec* a, const Vec* b) {
 float xz_unit_vector_recip(Vec* out, Vec* from, Vec* to) {
     float inv;
 
-    out->y = kZero;
+    out->y = 0.0f;
     out->x = to->x - from->x;
     out->z = to->z - from->z;
     inv = mk_inv_sqrt(out->x * out->x + out->z * out->z);
@@ -243,7 +220,7 @@ float xz_unit_vector_recip(Vec* out, Vec* from, Vec* to) {
 void xz_unit_vector(Vec* out, Vec* from, Vec* to) {
     float inv;
 
-    out->y = kZero;
+    out->y = 0.0f;
     out->x = to->x - from->x;
     out->z = to->z - from->z;
     inv = mk_inv_sqrt(out->x * out->x + out->z * out->z);
@@ -267,9 +244,9 @@ void scale_xz(Vec* out, const Vec* v, float s) {
 #pragma pop
 
 void midpoint_v3(Vec* out, Vec* a, Vec* b) {
-    out->x = kHalf * (a->x + b->x);
-    out->y = kHalf * (a->y + b->y);
-    out->z = kHalf * (a->z + b->z);
+    out->x = 0.5f * (a->x + b->x);
+    out->y = 0.5f * (a->y + b->y);
+    out->z = 0.5f * (a->z + b->z);
 }
 
 float dist2_v3_to_v3(const Vec* a, const Vec* b) {
@@ -285,7 +262,7 @@ float dist_v3_to_v3(Vec* a, Vec* b) {
 
 void uv_from_angle_y(Vec* out, float angY) {
     out->x = gxMathSin(angY);
-    out->y = kZero;
+    out->y = 0.0f;
     out->z = gxMathCos(angY);
 }
 
@@ -345,8 +322,8 @@ void v3_blend3(Vec* out, Vec* weights, Vec* a, Vec* b, Vec* c) {
 float normalize_v3_length(Vec* v) {
     float len = gxMathFastSqrt(v->x * v->x + v->y * v->y + v->z * v->z);
     float inv;
-    if (len > kZero) {
-        inv = kOne / len;
+    if (len > 0.0f) {
+        inv = 1.0f / len;
     } else {
         inv = len;
     }
@@ -364,9 +341,9 @@ void normalize_v3(Vec* v) {
 }
 
 void zero_v3(Vec* v) {
-    v->z = kZero;
-    v->y = kZero;
-    v->x = kZero;
+    v->z = 0.0f;
+    v->y = 0.0f;
+    v->x = 0.0f;
 }
 
 float length_v3(Vec* v) {
@@ -426,7 +403,7 @@ void scale_v3(Vec* out, const Vec* v, float s) {
 #pragma pop
 
 void interp_v3(Vec* out, Vec* a, Vec* b, float t) {
-    float s = kOne - t;
+    float s = 1.0f - t;
 
     out->x = a->x * t + b->x * s;
     out->y = a->y * t + b->y * s;
@@ -451,7 +428,7 @@ void v3_to_xz_ang(Vec* ang, Vec* v) {
     float len;
     float length_squared;
     ang->z = gxMathArcTanYX(v->y, v->x);
-    ang->y = kZero;
+    ang->y = 0.0f;
     length_squared = v->x * v->x + v->y * v->y;
     len = gxMathFastSqrt(length_squared);
     ang->x = gxMathArcTanYX(v->z, len);
@@ -459,7 +436,7 @@ void v3_to_xz_ang(Vec* ang, Vec* v) {
 
 void v3_to_xy_ang_high_freq(Vec* ang, Vec* v) {
     float len;
-    ang->z = kZero;
+    ang->z = 0.0f;
     len = gxMathFastSqrt(v->x * v->x + v->z * v->z);
     ang->y = atan2(v->x, v->z);
     ang->x = -(float)atan2(v->y, len);
@@ -467,7 +444,7 @@ void v3_to_xy_ang_high_freq(Vec* ang, Vec* v) {
 
 void v3_to_xy_ang(Vec* ang, Vec* v) {
     float len;
-    ang->z = kZero;
+    ang->z = 0.0f;
     ang->y = gxMathArcTanYX(v->x, v->z);
     len = gxMathFastSqrt(v->x * v->x + v->z * v->z);
     ang->x = -gxMathArcTanYX(v->y, len);
@@ -529,12 +506,12 @@ void set_mat(MKMATRIX* dst, const MKMATRIX* src) {
 
 float ang_sub_ang(float a, float b) {
     float d = a - b;
-    if (d > kPi) {
-        d -= kTwoPi;
+    if (d > 3.1415927f) {
+        d -= 6.2831855f;
         return d;
     }
-    if (d < kNegPi) {
-        d += kTwoPi;
+    if (d < -3.1415927f) {
+        d += 6.2831855f;
         return d;
     }
     return d;
@@ -545,24 +522,24 @@ float quat_extract_ang_y(Quat* q) {
     float yy = q->y * q->y;
     float zx = q->z * q->x;
     float wy = q->w * q->y;
-    float s = kTwo * (zx + wy);
-    float t = -(kTwo * (xx + yy) - kOne);
+    float s = 2.0f * (zx + wy);
+    float t = -(2.0f * (xx + yy) - 1.0f);
     float ang;
 
-    if (t >= kZero) {
-        if (t < kTiny) {
-            return kNegHalfPi;
+    if (t >= 0.0f) {
+        if (t < 0.00001f) {
+            return -1.5707964f;
         }
         ang = gxMathArcTan(s / t);
-        if (ang < kZero) {
-            ang = kTwoPi + ang;
+        if (ang < 0.0f) {
+            ang = 6.2831855f + ang;
         }
         return ang;
     } else {
-        if (-t < kTiny) {
-            return kHalfPi;
+        if (-t < 0.00001f) {
+            return 1.5707964f;
         }
-        return kPi + gxMathArcTan(s / t);
+        return 3.1415927f + gxMathArcTan(s / t);
     }
 }
 
@@ -584,30 +561,30 @@ void interp_quat(Quat* out, Quat* q1, Quat* q2, float t) {
     float len;
     float inv;
 
-    if (t < kZero) {
-        t = kZero;
+    if (t < 0.0f) {
+        t = 0.0f;
     }
-    if (t > kOne) {
-        t = kOne;
+    if (t > 1.0f) {
+        t = 1.0f;
     }
-    oneMinusT = kOne - t;
-    sign = kOne;
+    oneMinusT = 1.0f - t;
+    sign = 1.0f;
     dot = q1->x * q2->x + q1->y * q2->y + q1->z * q2->z + q1->w * q2->w;
-    if (dot < kZero) {
+    if (dot < 0.0f) {
         dot = -dot;
-        sign = kNegOne;
+        sign = -1.0f;
     }
-    if (dot < kSlerpDotThresh) {
+    if (dot < 0.999f) {
         theta = gxMathArcCos(dot);
-        invSin = kOne / gxMathSin(theta);
+        invSin = 1.0f / gxMathSin(theta);
         t = invSin * gxMathSin(t * theta);
         oneMinusT = invSin * gxMathSin(oneMinusT * theta);
     }
     oneMinusT *= sign;
     interpolate_quat_components(out, q1, q2, t, oneMinusT);
-    if (dot > kSlerpNormDotThresh) {
+    if (dot > 1.001f) {
         len = out->x * out->x + out->y * out->y + out->z * out->z + out->w * out->w;
-        if (len < kSlerpDotThresh || len > kSlerpNormDotThresh) {
+        if (len < 0.999f || len > 1.001f) {
             inv = mk_inv_sqrt(len);
             out->x *= inv;
             out->y *= inv;
@@ -644,21 +621,21 @@ void v3_v3_to_quat(Quat* out, Vec* v1, Vec* v2) {
     float inv;
     float w;
 
-    if (dot > kV3ToQuatParallel) {
-        out->x = kZero;
-        out->y = kZero;
-        out->z = kZero;
-        out->w = kOne;
+    if (dot > 0.9999f) {
+        out->x = 0.0f;
+        out->y = 0.0f;
+        out->z = 0.0f;
+        out->w = 1.0f;
         return;
     }
-    if (dot < kV3ToQuatAntiParallel) {
-        ax = kZero;
+    if (dot < -0.9999f) {
+        ax = 0.0f;
         ay = v1->x;
         az = -v1->y;
         len = gxMathFastSqrt(ay * ay + az * az);
-        if (len < kEps) {
+        if (len < 0.001f) {
             ax = -v1->z;
-            ay = kZero;
+            ay = 0.0f;
             az = v1->x;
         }
         inv = mk_inv_sqrt(ax * ax + ay * ay + az * az);
@@ -668,7 +645,7 @@ void v3_v3_to_quat(Quat* out, Vec* v1, Vec* v2) {
         out->x = ax;
         out->y = ay;
         out->z = az;
-        out->w = kZero;
+        out->w = 0.0f;
         return;
     }
     ax = v1->y * v2->z - v1->z * v2->y;
@@ -678,14 +655,14 @@ void v3_v3_to_quat(Quat* out, Vec* v1, Vec* v2) {
     ax *= inv;
     ay *= inv;
     az *= inv;
-    w = gxMathFastSqrt(kHalf * (kOne - dot));
+    w = gxMathFastSqrt(0.5f * (1.0f - dot));
     ax *= w;
     ay *= w;
     az *= w;
     out->x = ax;
     out->y = ay;
     out->z = az;
-    out->w = gxMathFastSqrt(kHalf * (kOne + dot));
+    out->w = gxMathFastSqrt(0.5f * (1.0f + dot));
 }
 
 void quat_to_mat(MKMATRIX* out, const Quat* q) {
@@ -712,18 +689,18 @@ void quat_to_mat(MKMATRIX* out, const Quat* q) {
     zx = z * x;
     wy = w * y;
 
-    out->right.x = -(kTwo * (yy + z * z) - kOne);
+    out->right.x = -(2.0f * (yy + z * z) - 1.0f);
     yz = y * z;
     wx = w * x;
-    out->right.y = kTwo * (xy + wz);
-    out->right.z = kTwo * (zx - wy);
-    out->up.x = kTwo * (xy - wz);
+    out->right.y = 2.0f * (xy + wz);
+    out->right.z = 2.0f * (zx - wy);
+    out->up.x = 2.0f * (xy - wz);
     xx = x * x;
-    out->up.y = -(kTwo * (xx + z * z) - kOne);
-    out->up.z = kTwo * (yz + wx);
-    out->at.x = kTwo * (zx + wy);
-    out->at.y = kTwo * (yz - wx);
-    out->at.z = -(kTwo * (xx + yy) - kOne);
+    out->up.y = -(2.0f * (xx + z * z) - 1.0f);
+    out->up.z = 2.0f * (yz + wx);
+    out->at.x = 2.0f * (zx + wy);
+    out->at.y = 2.0f * (yz - wx);
+    out->at.z = -(2.0f * (xx + yy) - 1.0f);
     out->flags = 3;
 }
 
@@ -808,18 +785,18 @@ void XYZ_angles_to_MKMATRIX(const Vec* angles, MKMATRIX* m) {
     float y_angle;
     float z_angle;
     saved = m->pos;
-    neg.x = kNegOne * saved.x;
-    neg.y = kNegOne * saved.y;
-    neg.z = kNegOne * saved.z;
+    neg.x = -1.0f * saved.x;
+    neg.y = -1.0f * saved.y;
+    neg.z = -1.0f * saved.z;
     RwMatrixTranslate(m, &neg, 2);
-    RwMatrixRotate(m, (const RwV3d*)&Xaxis, kRadToDeg * angles->x, 0);
+    RwMatrixRotate(m, (const RwV3d*)&Xaxis, 57.29578f * angles->x, 0);
     y_angle = angles->y;
     if (y_angle) {
-        RwMatrixRotate(m, (const RwV3d*)&Yaxis, kRadToDeg * y_angle, 1);
+        RwMatrixRotate(m, (const RwV3d*)&Yaxis, 57.29578f * y_angle, 1);
     }
     z_angle = angles->z;
     if (z_angle) {
-        RwMatrixRotate(m, (const RwV3d*)&Zaxis, kRadToDeg * z_angle, 1);
+        RwMatrixRotate(m, (const RwV3d*)&Zaxis, 57.29578f * z_angle, 1);
     }
     RwMatrixTranslate(m, &saved, 2);
 }
@@ -830,18 +807,18 @@ void ZYX_angles_to_MKMATRIX(const Vec* angles, MKMATRIX* m) {
     float angle_y;
     float angle_x;
     saved = m->pos;
-    neg.x = kNegOne * saved.x;
-    neg.y = kNegOne * saved.y;
-    neg.z = kNegOne * saved.z;
+    neg.x = -1.0f * saved.x;
+    neg.y = -1.0f * saved.y;
+    neg.z = -1.0f * saved.z;
     RwMatrixTranslate(m, &neg, 2);
-    RwMatrixRotate(m, (const RwV3d*)&Zaxis, kRadToDeg * angles->z, 0);
+    RwMatrixRotate(m, (const RwV3d*)&Zaxis, 57.29578f * angles->z, 0);
     angle_y = angles->y;
     if (angle_y) {
-        RwMatrixRotate(m, (const RwV3d*)&Yaxis, kRadToDeg * angle_y, 1);
+        RwMatrixRotate(m, (const RwV3d*)&Yaxis, 57.29578f * angle_y, 1);
     }
     angle_x = angles->x;
     if (angle_x) {
-        RwMatrixRotate(m, (const RwV3d*)&Xaxis, kRadToDeg * angle_x, 1);
+        RwMatrixRotate(m, (const RwV3d*)&Xaxis, 57.29578f * angle_x, 1);
     }
     RwMatrixTranslate(m, &saved, 2);
 }
@@ -866,13 +843,13 @@ void y_angle_to_MKMATRIX(MKMATRIX* m, float angY) {
     float s;
     gxMathCosSin(&c, &s, angY);
     m->right.x = c;
-    m->right.y = kZero;
+    m->right.y = 0.0f;
     m->right.z = -s;
-    m->up.x = kZero;
-    m->up.y = kOne;
-    m->up.z = kZero;
+    m->up.x = 0.0f;
+    m->up.y = 1.0f;
+    m->up.z = 0.0f;
     m->at.x = s;
-    m->at.y = kZero;
+    m->at.y = 0.0f;
     m->at.z = c;
     m->flags = 3;
 }
@@ -899,18 +876,18 @@ MKMATRIX* MKMatrixRotatXZYScaleTranslate(MKMATRIX* m, float angX, float angZ, fl
 }
 
 void MKMatrixSetIdentity(MKMATRIX* m) {
-    m->at.z = kOne;
-    m->up.y = kOne;
-    m->right.x = kOne;
-    m->up.x = kZero;
-    m->right.z = kZero;
-    m->right.y = kZero;
-    m->at.y = kZero;
-    m->at.x = kZero;
-    m->up.z = kZero;
-    m->pos.z = kZero;
-    m->pos.y = kZero;
-    m->pos.x = kZero;
+    m->at.z = 1.0f;
+    m->up.y = 1.0f;
+    m->right.x = 1.0f;
+    m->up.x = 0.0f;
+    m->right.z = 0.0f;
+    m->right.y = 0.0f;
+    m->at.y = 0.0f;
+    m->at.x = 0.0f;
+    m->up.z = 0.0f;
+    m->pos.z = 0.0f;
+    m->pos.y = 0.0f;
+    m->pos.x = 0.0f;
     m->flags |= 0x20003U;
 }
 

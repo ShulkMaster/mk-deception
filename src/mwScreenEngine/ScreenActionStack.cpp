@@ -7,9 +7,6 @@
 #include "mwScreenEngine/ScreenScreenAction.h"
 #include "mwScreenEngine/ScreenAnimAction.h"
 
-#define SCREEN_ACTION_PLAY_UNTIL 0x3FD
-#define SCREEN_ACTION_BLOCK_UNTIL 0x3FF
-#define SCREEN_ACTION_ELSE 0x429
 
 ScreenActionStack::ScreenActionStack() {
     m_mgr = 0;
@@ -121,7 +118,6 @@ void ScreenActionStack::Dispose() {
     m_localMode = 0;
 }
 
-#pragma dont_inline on
 void ScreenActionStack::ClearActions(ScreenSet* set, ScreenAction** pTail,
                                      ScreenAction** pHead) {
     ScreenAction* action;
@@ -156,7 +152,6 @@ void ScreenActionStack::ClearActions(ScreenSet* set, ScreenAction** pTail,
         action = prev;
     }
 }
-#pragma dont_inline reset
 
 void ScreenActionStack::RemoveActions(ScreenSet* set) {
     ClearActions(set, &m_tail, &m_head);
@@ -244,7 +239,7 @@ ScreenAction* ScreenActionStack::CreateAction(unsigned int type) {
     action = ScreenUtil::CreateAction(id);
     if (action == 0) {
         switch (id) {
-        case SCREEN_ACTION_ELSE:
+        case kArgElse:
             action = new ScreenElseAction();
             break;
         case 0x41a:
@@ -309,13 +304,13 @@ ScreenAction* ScreenActionStack::CreateAction(unsigned int type) {
         case 0x3f9:
             action = new ScreenStopAnimAction();
             break;
-        case SCREEN_ACTION_PLAY_UNTIL:
+        case kArgPlayUntil:
             action = new ScreenPlayAnimUntilAction();
             break;
         case 0x3fe:
             action = new ScreenSnapAnimAction();
             break;
-        case SCREEN_ACTION_BLOCK_UNTIL:
+        case kArgBlockUntil:
             action = new ScreenBlockEventsUntilAction();
             break;
         case 0x3fa:

@@ -18,7 +18,7 @@ void pfx_texture_animate(PfxVm* vm,
     if (frame_count > 0x80) {
         return;
     }
-    if (vm->field_0x22C != 0) {
+    if (vm->is_parametric != 0) {
         if ((vm->flags_0x1D4 & 0x100) == 0) {
             return;
         }

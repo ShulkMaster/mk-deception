@@ -319,7 +319,7 @@ void get_soundtrack_title_list(const char*** titles_out, int* count_out, int* st
     }
 }
 
-static inline void soundtrack_build_titles(struct SoundtrackScreenPdata* pdata) {
+static inline void init_soundtrack_list(struct SoundtrackScreenPdata* pdata) {
     static int track_list[] = {
         0x1B4F, 0x1B50, 0x1B51, 0x1B52, 0x1B53, 0x1B54, 0x1B55,
         0x1B56, 0x1B57, 0x1B58, 0x1B59, 0x1B5A, 0x1B5B, 0x1B5C,
@@ -359,7 +359,7 @@ float p_soundtrack(void) {
     setup_sound_banks(9);
     wait_for_sound_banks_to_load();
 
-    soundtrack_build_titles(pdata);
+    init_soundtrack_list(pdata);
 
     push_game_state(9);
     load_screen("common/music_select/music_select", 0x90046, &pdata->hdr, 1);
@@ -949,7 +949,7 @@ int get_pause_menu_ssh(void) {
     return slot;
 }
 
-static inline int pause_menu_allowed(void) {
+static inline int ok_to_show_pause_menu(void) {
     if (find_mkproc_pid(0x9011) != 0) {
         return 0;
     }
@@ -978,7 +978,7 @@ float p_pause_menu_switch(void) {
         return sleep_ticks_neg_one;
     }
 
-    can_pause = pause_menu_allowed();
+    can_pause = ok_to_show_pause_menu();
 
     if (can_pause != 0) {
         player = switch_pdata->player->pad_index;

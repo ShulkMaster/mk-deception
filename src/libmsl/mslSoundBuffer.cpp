@@ -123,14 +123,6 @@ void i_AXVPB_SetVoice_LoopPosition_PredScale(
     bool at_stream_end);
 void i_AXVPB_SetVoice_Loop_To_Zero(_AXVPB* voice);
 
-static inline int IsPlaybackLoopRequested(u32 flags) {
-    int requested = 0;
-    if ((flags & 1) != 0) {
-        requested = 1;
-    }
-    return requested;
-}
-
 void AXVPB_ComputeVoiceRatio(
     u32 frequency, unsigned short& ratio_hi,
     unsigned short& ratio_lo) {
@@ -835,7 +827,10 @@ int SoundBuffer_Playable::iPlay(
             }
         }
 
-        int loop = IsPlaybackLoopRequested(flags);
+        int loop = 0;
+        if ((flags & 1) != 0) {
+            loop = 1;
+        }
         SPSoundEntry* sound = this->GetSoundEntryLeft();
         this->InitializeVoice(this->voices[0], sound, 0, loop);
 

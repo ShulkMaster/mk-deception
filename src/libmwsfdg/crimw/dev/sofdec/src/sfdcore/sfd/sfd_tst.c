@@ -30,7 +30,7 @@ static inline long long scale_value(SFTST_Time* ratio, long long value)
     return value * ratio->value / ratio->scale;
 }
 
-static inline void reset_history(SFTST_Work* work)
+static inline void sftst_ResetHist(SFTST_Work* work)
 {
     memset(work->errors, 0, sizeof(work->errors));
     work->average_index = 0;
@@ -97,7 +97,7 @@ void SFTST_Calc(SFTST_Work* work, SFTST_Time* master,
             }
             work->previous_sample = sample->value;
             work->adjusted_time = master->value + adjustment;
-            reset_history(work);
+            sftst_ResetHist(work);
         } else if (work->adjust_enabled == 0) {
             work->reset_history = 1;
         }
@@ -129,7 +129,7 @@ void SFTST_Calc(SFTST_Work* work, SFTST_Time* master,
         if (excess < absolute_difference) {
             work->previous_sample = sample->value;
             work->adjusted_time = master->value;
-            reset_history(work);
+            sftst_ResetHist(work);
             work->excess_resets++;
         } else {
             index = work->average_index;
@@ -239,9 +239,7 @@ void SFTST_Create(SFTST_Work* work)
     work->reset_history = 0;
     work->adjust_enabled = 1;
     work->average_count = 10;
-    memset(work->errors, 0, sizeof(work->errors));
-    work->average_index = 0;
-    work->history_resets++;
+    sftst_ResetHist(work);
     work->input_time.value = 0;
     work->input_time.scale = 1;
     work->sample_time.value = 0;

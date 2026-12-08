@@ -1018,7 +1018,7 @@ transition_hand:
     return 0.0f;
 }
 
-static inline float anim_step_limit(AnimScript* script, float step) {
+static float anim_step_limit(AnimScript* script, float step) {
     float maximum_step = (float)script->frame_count / 3.0f;
     int maximum_step_int = maximum_step;
     if (step > 0.0f) {
@@ -3429,7 +3429,7 @@ static inline void quat_to_normalized_matrix(RwMatrix* matrix, const Quat* const
     matrix->at.x = cross.y + weighted.y;
 }
 
-static inline void mkbone_unlink_from_parent(MkBone* bone) {
+static void mkbone_unlink_from_parent(MkBone* bone) {
     MkBone* parent = bone->transform_parent;
     MkBone* sibling;
 

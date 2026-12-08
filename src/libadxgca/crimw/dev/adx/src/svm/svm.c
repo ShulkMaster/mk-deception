@@ -35,35 +35,28 @@ static struct SVMServerCallback svm_svr_ftbl[8][6];
 int svm_svr_exec_flag[8];
 int svm_exec_cnt[8];
 
-static const char svm_unlock_error[] =
-    "2103102:SVM:svm_unlock:lock type miss match.(type org=%d, type now=%d)";
-static const char svm_exec_id_error[] =
-    "1071301:SVM_ExecSvrFuncId:illegal id";
-static const char svm_exec_type_error[] =
-    "1071302:SVM_ExecSvrFuncId:illegal svtype";
-
 static void svm_itoa(int value, char* string, int length)
 {
-    static char buffer[32];
+    static char buf[32];
     int index;
     int digit_count;
     int copy_count;
 
     for (index = 0; index < 32; index++) {
-        buffer[index] = value % 10;
+        buf[index] = value % 10;
         value /= 10;
         if (value == 0) {
-            buffer[index] = '\0';
+            buf[index] = '\0';
             break;
         }
     }
-    digit_count = strlen(buffer);
+    digit_count = strlen(buf);
     copy_count = length - 1;
     if (digit_count < copy_count) {
         copy_count = digit_count;
     }
     for (index = 0; index < copy_count; index++) {
-        string[index] = buffer[copy_count - 1 - index];
+        string[index] = buf[copy_count - 1 - index];
     }
     string[index] = '\0';
 }
@@ -96,7 +89,8 @@ static void svm_unlock(void)
         svm_lock_level--;
         if (svm_lock_level == 0) {
             if (svm_locking_type != 1) {
-                SVM_CallErr(svm_unlock_error, svm_locking_type, 1);
+                SVM_CallErr("2103102:SVM:svm_unlock:lock type miss match.(type org=%d, type now=%d)",
+                            svm_locking_type, 1);
             }
             svm_locking_type = 0;
         }
@@ -226,6 +220,31 @@ int SVM_ExecSvrVsync(void)
     return svm_exec_svr(2);
 }
 
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x108); RE4 svm.c body ported, compiles to 0x13C. */
+int SVM_ExecSvrFuncId(int server_type, int id)
+{
+    int result;
+    struct SVMServerCallback* callback;
+
+    result = 0;
+    if (id < 0 || id >= 6) {
+        svm_call_err1("1071301:SVM_ExecSvrFuncId:illegal id");
+        return 0;
+    }
+    if (server_type < 0 || server_type >= 8) {
+        svm_call_err1("1071302:SVM_ExecSvrFuncId:illegal svtype");
+        return 0;
+    }
+    callback = &svm_svr_ftbl[server_type][id];
+    if (callback->function != 0) {
+        svm_svr_exec_flag[server_type] = 1;
+        result = callback->function(callback->object);
+        svm_svr_exec_flag[server_type] = 0;
+    }
+    svm_exec_cnt[server_type]++;
+    return result;
+}
+
 void SVM_SetCbUnlock(SVMCallbackFunction function, void* object)
 {
     svm_unlock_func.function = function;
@@ -318,6 +337,14 @@ int SVM_SetCbSvr(int server_type, SVMServerFunction function, void* object)
     return id;
 }
 
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x4DC); RE4 svm.c body ported, compiles to 0x520. */
+void SVM_ItoA2(int first, int second, char* string, int length)
+{
+    svm_itoa(first, string, length);
+    strncat(string, " ", length - strlen(string) - 1);
+    svm_itoa(second, string + strlen(string), length - strlen(string));
+}
+
 void SVM_CallErr1(const char* message)
 {
     strncpy(svmerr_msg, message, sizeof(svmerr_msg) - 1);
@@ -348,5 +375,3 @@ void SVM_Lock(void)
 {
     svm_lock();
 }
-
-static const char svm_space[] = " ";

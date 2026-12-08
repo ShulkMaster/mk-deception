@@ -479,7 +479,7 @@ int SFD_SetUsrIsSkipFn(SfdHandle* handle, SfdUserIsSkipFn callback)
     if (SFLIB_CheckHn(handle) != 0) {
         return SFLIB_SetErr(0, 0xFF000124);
     }
-    handle->timer_state.skip_state.callback = callback;
+    handle->timer_state.is_skip_callback = callback;
     return 0;
 }
 
@@ -583,7 +583,7 @@ int SFTIM_GetTime(SfdHandle* handle, int* value, int* scale)
 int SFTIM_GetTimeSub(SfdHandle* handle, int* value, int* scale)
 {
     SfdTimerState* timer = &handle->timer_state;
-    SfdTimerTimeUnit* elapsed = &timer->elapsed_time;
+    SfdTimerTimeUnit* elapsed = &timer->output_start;
 
     *value = timer->current_time_value;
     *scale = timer->current_time_scale;
@@ -592,7 +592,7 @@ int SFTIM_GetTimeSub(SfdHandle* handle, int* value, int* scale)
     }
     if (*scale == timer->start_time_scale) {
         *value += timer->start_time_value;
-    } else if (elapsed->active != 0) {
+    } else if (elapsed->valid != 0) {
         *value += UTY_MulDiv(elapsed->value, *scale, elapsed->scale);
     }
     return 0;
@@ -619,10 +619,10 @@ int SFTIM_GetVideoStartSample(SfdTimerState* state, int sample_rate,
     int scale;
     int sample;
 
-    *using_time_unit = state->elapsed_time.active;
+    *using_time_unit = state->output_start.valid;
     if (*using_time_unit != 0) {
-        value = state->elapsed_time.value;
-        scale = state->elapsed_time.scale;
+        value = state->output_start.value;
+        scale = state->output_start.scale;
     } else if (state->video_start_time.value >= 0) {
         value = state->video_start_time.value;
         scale = state->video_start_time.scale;
@@ -847,35 +847,19 @@ void SFTIM_UpdateItime(SfdTimerState* state, int time)
     state->interval_time_estimate = delta;
 }
 
-void SFTIM_InitTtu(SfdTimerTimeUnit* unit, int scale)
+void SFTIM_InitTtu(SfdTimerTimeUnit* unit, int value)
 {
-    unit->active = 0;
-    unit->fields_04[0] = 0;
-    unit->fields_04[1] = 0;
-    unit->fields_04[2] = 0;
-    unit->fields_04[3] = 0;
-    unit->fields_04[4] = 0;
-    unit->fields_04[5] = 0;
-    unit->fields_04[6] = 0;
-    unit->field_20 = 0;
-    unit->field_22 = 0;
-    unit->value = scale;
-    unit->scale = 1;
-}
-
-static inline void sftim_InitStreamTimeUnit(SfdTimerStreamTimeUnit* unit)
-{
-    unit->active = 0;
-    unit->field_04 = 0;
-    unit->file_size = 0;
-    unit->total_time_value = 0;
-    unit->total_time_scale = 0;
-    unit->byte_rate = 0;
-    unit->seek_position = 0;
-    unit->field_1C = 0;
-    unit->field_20 = 0;
-    unit->field_22 = 0;
-    unit->value = -1;
+    unit->valid = 0;
+    unit->timecode.frame_rate_code = 0;
+    unit->timecode.drop_frame = 0;
+    unit->timecode.hours = 0;
+    unit->timecode.minutes = 0;
+    unit->timecode.seconds = 0;
+    unit->timecode.frames = 0;
+    unit->timecode.frame_offset = 0;
+    unit->timecode.reserved_1C = 0;
+    unit->timecode.subframe = 0;
+    unit->value = value;
     unit->scale = 1;
 }
 
@@ -893,23 +877,23 @@ void SFTIM_InitHn(SfdHandle* handle, SfdTimerState* state)
     handle->timer_state.time_sources[4] = 0;
     handle->timer_state.time_sources[5] = sftim_GetTimeExtClock;
 
-    state->skip_state.callback = 0;
-    state->skip_state.fields_04[0] = 0;
-    state->skip_state.fields_04[1] = 0;
-    state->skip_state.fields_04[2] = 0;
-    state->skip_state.fields_04[3] = 0;
-    state->skip_state.fields_04[4] = 0;
-    state->skip_state.fields_04[5] = 0;
-    state->skip_state.fields_04[6] = 0;
-    state->skip_state.field_20 = 0;
-    state->skip_state.field_22 = 0;
-    SFTIM_InitTtu(&state->field_00C0, 0);
-    SFTIM_InitTtu(&state->field_003C, 0x7FFFFFFF);
+    state->is_skip_callback = 0;
+    state->current_timecode.frame_rate_code = 0;
+    state->current_timecode.drop_frame = 0;
+    state->current_timecode.hours = 0;
+    state->current_timecode.minutes = 0;
+    state->current_timecode.seconds = 0;
+    state->current_timecode.frames = 0;
+    state->current_timecode.frame_offset = 0;
+    state->current_timecode.reserved_1C = 0;
+    state->current_timecode.subframe = 0;
+    SFTIM_InitTtu(&state->current, 0);
+    SFTIM_InitTtu(&state->initial, 0x7FFFFFFF);
 
-    SFTIM_InitTtu(&state->field_0068, -1);
-    sftim_InitStreamTimeUnit(&state->stream_time);
+    SFTIM_InitTtu(&state->maximum, -1);
+    SFTIM_InitTtu(&state->total_time, -1);
     SFTIM_InitTtu(&state->video_start_time, -1);
-    SFTIM_InitTtu(&state->elapsed_time, 0x7FFFFFFF);
+    SFTIM_InitTtu(&state->output_start, 0x7FFFFFFF);
 
     state->start_time_value = 0;
     state->start_time_scale = 0;
@@ -936,8 +920,8 @@ void SFTIM_InitHn(SfdHandle* handle, SfdTimerState* state)
 
     state->video_end_time_value = -5;
     state->video_end_time_scale = 1;
-    state->field_0284 = -5;
-    state->field_0288 = 1;
+    state->maximum_reference_time = -5;
+    state->maximum_reference_scale = 1;
     state->current_time_value = -1;
     state->current_time_scale = 1;
     state->interval_time_last = -5;

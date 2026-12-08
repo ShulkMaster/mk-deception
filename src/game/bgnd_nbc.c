@@ -9,8 +9,6 @@
 #include "runtime/mk_obj.h"
 #include "platform/main_jump.h"
 
-static const float zero = 0.0f;
-
 void fx_resume_emit(unsigned int handle);
 
 void nbc_script_debug_point(int arg0, int arg1, float arg2) {}
@@ -23,7 +21,7 @@ float bgnd_get_camera_z_pos(void) {
     if (cam != 0) {
         return cam->pos.value.z;
     }
-    return zero;
+    return 0.0f;
 }
 
 float bgnd_get_camera_y_angle(void) {
@@ -34,7 +32,7 @@ float bgnd_get_camera_y_angle(void) {
     if (cam != 0) {
         return cam->ang.y;
     }
-    return zero;
+    return 0.0f;
 }
 
 void hf_bgnd_set_in_setup_zone(int* ptr, int value) {
@@ -48,7 +46,7 @@ void hf_bgnd_set_smasher_mode(int* ptr, int value) {
 float bgnd_get_anim_info(int arg, int arg1, float arg2) {
     float f1;
 
-    f1 = zero;
+    f1 = 0.0f;
     if (arg == 0) {
         f1 = plyr_anim_pdata->frame;
     }

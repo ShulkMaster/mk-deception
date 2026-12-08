@@ -8,6 +8,32 @@ class ScreenParams;
 class ScreenMgr;
 class ScreenActionStack;
 
+enum {
+    kArgSetFocus = 0x3F6,
+    kArgSetConfirmUser = 0x3FA,
+    kArgPlayUntil = 0x3FD,
+    kArgBlockUntil = 0x3FF,
+    kArgWaitAnim = 0x400,
+    kArgEnableObject = 0x403,
+    kArgResetStage = 0x404,
+    kArgSetStage = 0x405,
+    kArgIncStage = 0x406,
+    kArgDecStage = 0x407,
+    kArgBroadcastEvent = 0x408,
+    kArgQuestionVisible = 0x41A,
+    kArgQuestionFocus = 0x41B,
+    kArgQuestionEnabled = 0x41C,
+    kArgQuestionStage = 0x41D,
+    kArgQuestionAllStages = 0x41E,
+    kArgQuestionAnyStage = 0x41F,
+    kArgWaitAnimCond = 0x420,
+    kArgMatch = 0x424,
+    kArgElse = 0x429,
+    kArgClearFocus = 0x42F,
+    kArgSetScreenVisible = 0x430,
+    kArgQuestionGameVar = 0x2AF9
+};
+
 class ScreenAction {
 public:
     ScreenAction();

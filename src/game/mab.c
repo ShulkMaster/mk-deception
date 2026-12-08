@@ -30,13 +30,6 @@ RETAIL_LAYOUT_CHECK(LightningAlphaStepSizeCheck,
 RETAIL_LAYOUT_CHECK(LightningPdataSizeCheck,
     sizeof(struct LightningPdata) == 0x18);
 
-static const char STR_BOLT_OBJECT[] = "BOLT_OBJECT";
-
-static const float kProcSleepTicks = 20.0f;
-static const float kCameraShakeAmount = 0.02f;
-static const float kFadeSleepTicks = 1.0f;
-static const float kProcReturnNegOne = -1.0f;
-
 struct LightningAlphaStep lightning_alpha[] = {
     {0xFF, 6},
     {0, 4},
@@ -46,7 +39,6 @@ struct LightningAlphaStep lightning_alpha[] = {
     {0, 1},
     {-1, 0xFFFFFFFF},
 };
-
 
 static inline void mkproc_sleep(void) {
     aproc->vtbl->sleep();
@@ -64,7 +56,7 @@ static float p_lightning_strike_effect(void) {
     struct LightningAlphaStep* steps;
     PlyrInfo* owner;
 
-    _mkproc_sleep_ticks = kProcSleepTicks;
+    _mkproc_sleep_ticks = 20.0f;
     pdata = (struct LightningPdata*)apdata;
     mkproc_sleep();
 
@@ -74,7 +66,7 @@ static float p_lightning_strike_effect(void) {
         art_slot = 0x3000B;
     }
 
-    bolt = load_named_model_from_slot(art_slot, STR_BOLT_OBJECT, 0x2099, 0);
+    bolt = load_named_model_from_slot(art_slot, "BOLT_OBJECT", 0x2099, 0);
     if (bolt != 0) {
         snd_req(0x2B3);
         insert_fgnd_mkobj(bolt);
@@ -85,7 +77,7 @@ static float p_lightning_strike_effect(void) {
         update_obj_pos(bolt);
 
         if (sobj != 0) {
-            shake_camera(2, kCameraShakeAmount);
+            shake_camera(2, 0.02f);
             sobj->flags09_bits.bit5 = 1;
 
             steps = lightning_alpha;
@@ -104,7 +96,7 @@ static float p_lightning_strike_effect(void) {
         alpha = 0xFF;
         while (alpha > 0) {
             obj_set_sobj_alpha(bolt, 1, alpha);
-            _mkproc_sleep_ticks = kFadeSleepTicks;
+            _mkproc_sleep_ticks = 1.0f;
             alpha -= 8;
             mkproc_sleep();
         }
@@ -113,7 +105,7 @@ static float p_lightning_strike_effect(void) {
             bolt->hdr.typed_vtbl->destroy(&bolt->hdr);
         }
     }
-    return kProcReturnNegOne;
+    return -1.0f;
 }
 
 void do_lightning_strike(PlyrInfo* owner, Vec* position) {

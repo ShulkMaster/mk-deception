@@ -277,7 +277,7 @@ void* pfx_get_field(PfxVm* pfx, int index, int field) {
         return pfx->particle_data;
     }
 
-    if (pfx->field_0x22C != 0 && (field & 0xF00) == 0x300) {
+    if (pfx->is_parametric != 0 && (field & 0xF00) == 0x300) {
         switch (field) {
         case 0x300:
             if ((pfx->flags_0x60 & 1) != 0) {
@@ -288,7 +288,7 @@ void* pfx_get_field(PfxVm* pfx, int index, int field) {
             return 0;
         }
     }
-    if (pfx->field_0x22C != 0) {
+    if (pfx->is_parametric != 0) {
         switch (field) {
         case 0x400:
             return &pfx->parametric->particles[0].position;
@@ -365,7 +365,7 @@ int pfx_get_struct_size(PfxVm* pfx, int field) {
     case 0x100:
         return pfx->transforms[0].particle_field_stride;
     case 0x300:
-        if (pfx->field_0x22C != 0 && field == 0x300) {
+        if (pfx->is_parametric != 0 && field == 0x300) {
             return sizeof(PfxParametricParticle);
         }
         return pfx->particle_vector_stride;

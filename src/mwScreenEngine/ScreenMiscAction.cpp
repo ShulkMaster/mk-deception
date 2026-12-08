@@ -12,26 +12,6 @@
 #include "mwScreenEngine/GameVariables.h"
 
 
-enum {
-    kArgSetFocus = 0x3f6,
-    kArgSetConfirmUser = 0x3fa,
-    kArgEnableObject = 0x403,
-    kArgResetStage = 0x404,
-    kArgSetStage = 0x405,
-    kArgIncStage = 0x406,
-    kArgDecStage = 0x407,
-    kArgBroadcastEvent = 0x408,
-    kArgQuestionVisible = 0x41a,
-    kArgQuestionFocus = 0x41b,
-    kArgQuestionEnabled = 0x41c,
-    kArgQuestionStage = 0x41d,
-    kArgQuestionAllStages = 0x41e,
-    kArgQuestionAnyStage = 0x41f,
-    kArgElse = 0x429,
-    kArgClearFocus = 0x42f,
-    kArgSetScreenVisible = 0x430,
-    kArgQuestionGameVar = 0x2af9,
-};
 
 
 enum { kObjectFlagEnabled = 0x2 };

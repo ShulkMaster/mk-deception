@@ -3,43 +3,9 @@
 
 #include "mwScreenEngine/ScreenAction.h"
 
-/*
- * ScreenMiscAction.o -- Visible / Enable / Focus / Confirm / Question / Else /
- * BlockEvents / SendObjectEvent / SetForward (mwScreenEngine).
- *
- * Most subclasses are size 0x3C (ScreenAction only). Two grow to 0x40:
- *   ScreenElseAction::m_takeElse (+0x3C) -- CreateAction sets 1; Question's
- *     ProcessSubActions clears the next Else (arg 0x429) when the if fires.
- *   ScreenBlockEventsUntilAction::m_elapsed (+0x3C) -- accumulates dt.
- *
- * Vtbl slots match ScreenAction (dtor / Update / Init).
- *
- * Wave C -- ScreenAction::m_arg values used by these Updates:
- *   0x3F6 SetFocus / 0x42F ClearFocus (ScreenSetFocusAction)
- *   0x3FA SetConfirmUser / 0x404..0x407 stage ops (ScreenUserConfirmAction)
- *   0x408 BroadcastEvent (ScreenSendObjectEventAction)
- * Leave-menu mode latch is NOT here -- mkScreenEngineClient::HandleAction
- * m_arg 0x1389 writes target_game_mode (see mwScreenEngineGlue.h).
- */
-
 class ScreenMgr;
 class ScreenActionStack;
 
-/* ScreenAction::m_arg ids for docs (same values as .cpp private enum). */
-enum {
-    kScreenArgSetFocus = 0x3f6,
-    kScreenArgSetConfirmUser = 0x3fa,
-    kScreenArgEnableObject = 0x403,
-    kScreenArgResetStage = 0x404,
-    kScreenArgSetStage = 0x405,
-    kScreenArgIncStage = 0x406,
-    kScreenArgDecStage = 0x407,
-    kScreenArgBroadcastEvent = 0x408,
-    kScreenArgClearFocus = 0x42f,
-    kScreenArgSetScreenVisible = 0x430
-};
-
-/* Integer compare ops used by ScreenQuestionAction (param-driven). */
 enum ScreenCompareOp {
     kCompareEqual = 0,
     kCompareNotEqual = 1,
@@ -69,7 +35,7 @@ public:
     virtual ~ScreenElseAction() {}
     virtual int Update(ScreenMgr* mgr, ScreenActionStack& stack, int dt);
 
-    unsigned int m_takeElse; /* +0x3C -- 1 until Question clears sibling Else */
+    unsigned int m_takeElse;
 };
 
 class ScreenQuestionAction : public ScreenAction {
@@ -108,7 +74,7 @@ public:
     virtual ~ScreenBlockEventsUntilAction() {}
     virtual int Update(ScreenMgr* mgr, ScreenActionStack& stack, int dt);
 
-    int m_elapsed; /* +0x3C -- ctor zeros; Update adds dt */
+    int m_elapsed;
 };
 
 class ScreenSetFocusAction : public ScreenAction {

@@ -16,22 +16,9 @@
 #include "rw/rwframe.h"
 #include "rw/rwvector.h"
 
-
 typedef struct ShadowboxObject {
     MkObj object;
 } ShadowboxObject;
-
-static const float kShadowScaleDefault = 1.7f;
-static const float kShadowScaleAlt = 2.5f;
-static const float kFarClipMul = 2.0f;
-static const float kNearClipMul = 0.001f;
-static const float kViewWindowBias = -0.5f;
-static const float kHalf = 0.5f;
-static const float kOne = 1.0f;
-static const float kZero = 0.0f;
-static const float kPi = 3.1415927f;
-static const float kGroundOffset = 0.005f;
-static const float kAlphaScale = 255.0f;
 
 static int ShadowResolutionIndex = 8;
 static int ShadowBlur = 1;
@@ -82,7 +69,7 @@ static int Im2DRenderQuad(int alpha, float p1, float p2, float p3,
     struct Im2DVertex vertices[4];
     float v_top;
 
-    v_top = kOne + p7;
+    v_top = 1.0f + p7;
     vertices[0].u = p1;
     vertices[0].v = p2;
     vertices[0].z = depth;
@@ -170,8 +157,8 @@ static RwCamera* ShadowCameraCreate(int resolution) {
 static RwCamera* ShadowCameraSetFrustum(RwCamera* camera, float radius) {
     RwV2d view_window;
 
-    RwCameraSetFarClipPlane(camera, kFarClipMul * radius);
-    RwCameraSetNearClipPlane(camera, kNearClipMul * radius);
+    RwCameraSetFarClipPlane(camera, 2.0f * radius);
+    RwCameraSetNearClipPlane(camera, 0.001f * radius);
     view_window.x = radius;
     view_window.y = radius;
     RwCameraSetViewWindow(camera, &view_window);
@@ -195,9 +182,9 @@ static RwCamera* ShadowCameraSetCenter(RwCamera* camera, Vec* center) {
 
     frame = rwCameraParentFrame(camera);
     frame->modelling.pos_vec = *center;
-    frame->modelling.pos.x = frame->modelling.pos.x + frame->modelling.at.x * (kViewWindowBias * camera->farPlane);
-    frame->modelling.pos.y = frame->modelling.pos.y + frame->modelling.at.y * (kViewWindowBias * camera->farPlane);
-    frame->modelling.pos.z = frame->modelling.pos.z + frame->modelling.at.z * (kViewWindowBias * camera->farPlane);
+    frame->modelling.pos.x = frame->modelling.pos.x + frame->modelling.at.x * (-0.5f * camera->farPlane);
+    frame->modelling.pos.y = frame->modelling.pos.y + frame->modelling.at.y * (-0.5f * camera->farPlane);
+    frame->modelling.pos.z = frame->modelling.pos.z + frame->modelling.at.z * (-0.5f * camera->farPlane);
     RwMatrixUpdate(&frame->modelling);
     RwFrameUpdateObjects(frame);
     return camera;
@@ -263,8 +250,8 @@ static int ShadowRasterResample(RwRaster* dest_raster, RwRaster* source_raster, 
     float inv_far;
 
     raster_width = dest_raster->width;
-    half_texel = kHalf / raster_width;
-    inv_far = kOne / camera->farPlane;
+    half_texel = 0.5f / raster_width;
+    inv_far = 1.0f / camera->farPlane;
     camera->frameBuffer = dest_raster;
     RwCameraClear(camera, &clear_color, 3);
     if (RwCameraBeginUpdate(camera) != 0) {
@@ -274,7 +261,7 @@ static int ShadowRasterResample(RwRaster* dest_raster, RwRaster* source_raster, 
         set_render_state(0x2, 3);
         set_render_state(0x9, 2);
         set_render_state(1, (int)source_raster);
-        Im2DRenderQuad(0xFF, kZero, kZero, raster_width, raster_width,
+        Im2DRenderQuad(0xFF, 0.0f, 0.0f, raster_width, raster_width,
                        RwEngineInstance->dOpenDevice.zBufferFar, inv_far,
                        half_texel);
         set_render_state(0x6, 1);
@@ -297,8 +284,8 @@ int ShadowRasterBlur(RwRaster* src_raster, RwRaster* dst_raster,
     int alpha;
 
     raster_width = src_raster->width;
-    inv_width = kOne / raster_width;
-    inv_far = kOne / ip_camera->farPlane;
+    inv_width = 1.0f / raster_width;
+    inv_far = 1.0f / ip_camera->farPlane;
     for (pass = 0; pass < pass_count; pass++) {
         ip_camera->frameBuffer = dst_raster;
         RwCameraClear(ip_camera, &clear_color, 3);
@@ -309,7 +296,7 @@ int ShadowRasterBlur(RwRaster* src_raster, RwRaster* dst_raster,
             set_render_state(0x9, 2);
             set_render_state(0x2, 3);
             set_render_state(1, (int)src_raster);
-            Im2DRenderQuad(0xFF, kZero, kZero, raster_width,
+            Im2DRenderQuad(0xFF, 0.0f, 0.0f, raster_width,
                            raster_width, RwEngineInstance->dOpenDevice.zBufferFar,
                            inv_far,
                            inv_width);
@@ -321,16 +308,16 @@ int ShadowRasterBlur(RwRaster* src_raster, RwRaster* dst_raster,
         if (RwCameraBeginUpdate(ip_camera) != 0) {
             set_render_state(1, (int)dst_raster);
             if (pass < pass_count - 1) {
-                Im2DRenderQuad(0xFF, kZero, kZero, raster_width,
+                Im2DRenderQuad(0xFF, 0.0f, 0.0f, raster_width,
                                raster_width,
                                RwEngineInstance->dOpenDevice.zBufferFar,
-                               inv_far, kZero);
+                               inv_far, 0.0f);
             } else {
-                alpha = (kAlphaScale * ShadowStrength);
-                Im2DRenderQuad(alpha, kZero, kZero,
+                alpha = (255.0f * ShadowStrength);
+                Im2DRenderQuad(alpha, 0.0f, 0.0f,
                                raster_width, raster_width,
                                RwEngineInstance->dOpenDevice.zBufferFar,
-                               inv_far, kZero);
+                               inv_far, 0.0f);
             }
             set_render_state(0x6, 1);
             set_render_state(0xA, 5);
@@ -445,8 +432,8 @@ int SetupShadow(ShadowObject* shadow) {
         sobj->render_flags = 0x10006;
         sobj_set_priority(sobj, 0xC);
     }
-    owner->shadowbox->pos.value.y = kGroundOffset;
-    owner->shadowbox->scale.y = kOne;
+    owner->shadowbox->pos.value.y = 0.005f;
+    owner->shadowbox->scale.y = 1.0f;
     return 1;
 }
 
@@ -457,7 +444,7 @@ void shadow_set_new_ground_plane(ShadowObject* shadow, ShadowboxObject* ground,
 
     box = owner->shadowbox;
     if (box != 0) {
-        box->pos.value.y = kGroundOffset + y;
+        box->pos.value.y = 0.005f + y;
     }
     if (ground == 0) {
         return;
@@ -548,9 +535,9 @@ void UpdateShadow(MkObj* fighter_object, PlyrPdata* owner, MkObj* object) {
     int clear_flags;
 
     fighter = fighter_object;
-    shadow_scale = kShadowScaleDefault;
+    shadow_scale = 1.7f;
     if (owner->character_id == 0x1D) {
-        shadow_scale = kShadowScaleAlt;
+        shadow_scale = 2.5f;
     }
     gc_enable_alpha_writes(1);
     RwV3dTransformPoints(
@@ -597,10 +584,10 @@ void UpdateShadow(MkObj* fighter_object, PlyrPdata* owner, MkObj* object) {
                          ShadowIPCamera, ShadowBlur);
     }
     dir_matrix = &ShadowDirectionMatrix;
-    plane_normal.z = plane_normal.y = plane_normal.x = kZero;
-    plane_normal.y = kOne;
-    plane_point.x = kZero;
-    plane_point.z = kZero;
+    plane_normal.z = plane_normal.y = plane_normal.x = 0.0f;
+    plane_normal.y = 1.0f;
+    plane_point.x = 0.0f;
+    plane_point.z = 0.0f;
     right_x = dir_matrix->right.x;
     light_pos.x = fighter->pos.value.x;
     right_y = dir_matrix->right.y;
@@ -617,7 +604,7 @@ void UpdateShadow(MkObj* fighter_object, PlyrPdata* owner, MkObj* object) {
     light_dir.x = dir_matrix->at.x;
     light_dir.y = dir_matrix->at.y;
     light_dir.z = dir_matrix->at.z;
-    proj_scale = kOne / PSVECDotProduct(&plane_normal, &light_dir);
+    proj_scale = 1.0f / PSVECDotProduct(&plane_normal, &light_dir);
     angle = -PSVECDotProduct(&plane_normal, &delta_pos) * proj_scale;
     center_offset.x = angle * light_dir.x;
     center_offset.y = angle * light_dir.y;
@@ -625,7 +612,7 @@ void UpdateShadow(MkObj* fighter_object, PlyrPdata* owner, MkObj* object) {
     PSVECAdd(&light_pos, &center_offset, &center);
     owner->shadowbox->pos.value.x = center.x;
     owner->shadowbox->pos.value.z = center.z;
-    owner->shadowbox->ang.y = gxVectAngleZX(&light_dir) - kPi;
+    owner->shadowbox->ang.y = gxVectAngleZX(&light_dir) - 3.1415927f;
     corner_a_spread.x = (up_x - right_x) * shadow_scale;
     corner_a_spread.y = (up_y - right_y) * shadow_scale;
     corner_a_spread.z = (up_z - right_z) * shadow_scale;
@@ -658,7 +645,7 @@ void UpdateShadow(MkObj* fighter_object, PlyrPdata* owner, MkObj* object) {
     mag_a = PSVECMag(&edge_a);
     owner->shadowbox->scale.x = mag_a;
     mag_b = PSVECMag(&edge_b);
-    owner->shadowbox->scale.z = kHalf * mag_b;
+    owner->shadowbox->scale.z = 0.5f * mag_b;
     gc_enable_alpha_writes(0);
 }
 

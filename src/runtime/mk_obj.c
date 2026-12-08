@@ -1484,7 +1484,7 @@ void obj_set_bone_calc_world_mat_flag(MkObj* obj, int bone) {
     }
 }
 
-MkBone* force_calc_bone_world_mat(MkObj* obj, int bone) {
+RwMatrix* force_calc_bone_world_mat(MkObj* obj, int bone) {
     RwMatrix* objectMatrix;
     MkBone* mkbone;
 
@@ -1502,7 +1502,7 @@ MkBone* force_calc_bone_world_mat(MkObj* obj, int bone) {
     gxMatV3MatAddV3(
         &mkbone->matrix.pos_row.value, &mkbone->parent_matrix->pos_row.value,
         (Mat33*)objectMatrix, &objectMatrix->pos_row.value);
-    return mkbone;
+    return &mkbone->matrix;
 }
 
 void calc_bone_world_mat(MkObj* obj, int bone) {
@@ -3032,25 +3032,6 @@ void* get_mkx_mem(void* allocation) {
     return mkxmem;
 }
 
-static inline void mkobj_destroy_clumps(MkObj* mkobj) {
-    RpClump** slot;
-    int i;
-    RpClump* clump;
-
-    for (i = 0; i < mkobj->clump_count; i++) {
-        slot = &mkobj->clumps[i];
-
-        clump = *slot;
-        if (clump != 0) {
-            pull_clump_from_world(clump);
-            RpClumpForAllAtomics(
-                clump, atomic_null_texture_pointers, 0);
-            RpClumpDestroy(clump);
-            *slot = 0;
-        }
-    }
-}
-
 void vdestroy_mkobj(MkObj* mkobj) {
     mkobj->hdr.instance = 0;
     if (mkobj->flags.bit0A_3 != 0) {
@@ -3063,7 +3044,7 @@ void vdestroy_mkobj(MkObj* mkobj) {
     destroy_list(&mkobj->list_7C);
     destroy_list(&mkobj->list_80);
 
-    mkobj_destroy_clumps(mkobj);
+    destroy_mkobj_clumps(mkobj);
     if (mkobj->bones != 0) {
         mkobj_destroy_bones(mkobj);
     }

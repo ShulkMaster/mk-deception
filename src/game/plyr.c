@@ -24,6 +24,7 @@
 #include "runtime/mk_proc.h"
 #include "runtime/mk_cmdscript.h"
 #include "runtime/mk_fileinfo.h"
+#include "runtime/mk_fileinfo_sections.h"
 #include "runtime/mk_obj.h"
 #include "runtime/mk_plugins.h"
 #include "rw/rpworld_types.h"
@@ -46,6 +47,8 @@
 #include "game/pz_fighters.h"
 #include "game/reactions.h"
 #include "runtime/anim_transition.h"
+#include "game/moves.h"
+#include "game/collision.h"
 
 #define LOAD_PLYR_MODEL_PID 0x9032
 
@@ -90,14 +93,9 @@ static void load_player_anim_files(PlyrPdata* pdata);
 static void create_sidekick(int player_index, PlyrInfo* player);
 static int baraka_advance_active_moveset(
     PlyrPdata* pdata, PlyrMirrorSlots* context);
-extern AnimPdata* anim_pdata;
 static float p_baraka_jaw_controller(void);
 static float p_baraka_blades_controller(void);
-extern int is_weapon_style(PlyrFighterDefinition* style);
-extern float p_plyr_start(void);
-extern void advance_active_moveset(PlyrPdata* pdata);
-extern void load_player_fstyle_signs(PlyrPdata* pdata);
-extern MkFileInfo cmo_script_reactions;
+float p_plyr_start(void);
 
 GlobalPlayerEntry global_player_data[44] = {
     {"SCORPION", scorpion_file_table, scorpion_alt_file_table,
@@ -179,7 +177,6 @@ unsigned char goro_hand_to_hand2_remapping[0x56] = {
     0x48, 0x49, 0x4A, 0x4B, 0x4C, 0x4D, 0x4E, 0x4F,
     0x50, 0x51, 0x52, 0x53, 0x54, 0x55,
 };
-extern void term_player_collision(PlyrInfo* player);
 
 struct JawMovement {
     float delta;

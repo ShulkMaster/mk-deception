@@ -1107,86 +1107,6 @@ static void update_func_sin(struct BgndUpdateData* update, int index) {
     update->commands[index].slot.field_34 = value;
 }
 
-static inline struct RopeControllerData* bgnd_find_rope_for_model(MkProc* proc,
-                                                          MkObj* model)
-{
-    MkPtr* iterator;
-    struct RopeControllerData* rope;
-
-    if (proc == 0) {
-        return 0;
-    }
-    iterator = first_mkptr(&proc->pdata_list);
-    if (iterator == 0) {
-        return 0;
-    }
-    rope = (struct RopeControllerData*)iterator->hdr;
-    while (rope != 0) {
-        if (rope->model == model) {
-            return rope;
-        }
-        iterator = next_mkptr(iterator);
-        if (iterator == 0) {
-            rope = 0;
-        } else {
-            rope = (struct RopeControllerData*)iterator->hdr;
-        }
-    }
-    return rope;
-}
-
-void bgnd_detach_rope(int model_index) {
-    MkObj* model;
-    MkProc* proc;
-    struct RopeControllerData* rope;
-
-    model = g_bgnd_preloaded_models[model_index];
-    if (model == 0) {
-        return;
-    }
-
-    proc = MK_LIVE(rope_proc_item.proc, rope_proc_item.instance);
-
-    rope = bgnd_find_rope_for_model(proc, model);
-
-    if (rope != 0) {
-        rope->segments[rope->segment_count - 1].mode = 2;
-        rope->attached_model = 0;
-        rope->attached_object_id = 0;
-    }
-}
-
-void bgnd_rope_adjust_length(int model_index, int preserve_shape, float length) {
-    MkObj* model;
-    MkProc* proc;
-    struct RopeControllerData* rope;
-
-    model = g_bgnd_preloaded_models[model_index];
-    if (model == 0) {
-        return;
-    }
-
-    proc = MK_LIVE(rope_proc_item.proc, rope_proc_item.instance);
-
-    rope = bgnd_find_rope_for_model(proc, model);
-
-    if (rope != 0) {
-        float scale;
-        int i;
-
-        scale = 0.7f * length;
-        for (i = 0; i < rope->segment_count; i++) {
-            struct RopeSegment* segment;
-
-            segment = &rope->segments[i];
-            segment->length_scale *= scale / 10.0f;
-            if (preserve_shape == 1 && scale > 0.0f) {
-                segment->inverse_length_scale *= 10.0f / scale;
-            }
-        }
-    }
-}
-
 static inline struct RopeControllerData* find_rope_for_model(MkProc* proc, MkObj* rope_model) {
     struct RopeControllerData* rope;
     if (proc == 0) {
@@ -1214,6 +1134,59 @@ static inline struct RopeControllerData* find_rope_for_model(MkProc* proc, MkObj
     }
 
     return rope;
+}
+
+
+void bgnd_detach_rope(int model_index) {
+    MkObj* model;
+    MkProc* proc;
+    struct RopeControllerData* rope;
+
+    model = g_bgnd_preloaded_models[model_index];
+    if (model == 0) {
+        return;
+    }
+
+    proc = MK_LIVE(rope_proc_item.proc, rope_proc_item.instance);
+
+    rope = find_rope_for_model(proc, model);
+
+    if (rope != 0) {
+        rope->segments[rope->segment_count - 1].mode = 2;
+        rope->attached_model = 0;
+        rope->attached_object_id = 0;
+    }
+}
+
+void bgnd_rope_adjust_length(int model_index, int preserve_shape, float length) {
+    MkObj* model;
+    MkProc* proc;
+    struct RopeControllerData* rope;
+
+    model = g_bgnd_preloaded_models[model_index];
+    if (model == 0) {
+        return;
+    }
+
+    proc = MK_LIVE(rope_proc_item.proc, rope_proc_item.instance);
+
+    rope = find_rope_for_model(proc, model);
+
+    if (rope != 0) {
+        float scale;
+        int i;
+
+        scale = 0.7f * length;
+        for (i = 0; i < rope->segment_count; i++) {
+            struct RopeSegment* segment;
+
+            segment = &rope->segments[i];
+            segment->length_scale *= scale / 10.0f;
+            if (preserve_shape == 1 && scale > 0.0f) {
+                segment->inverse_length_scale *= 10.0f / scale;
+            }
+        }
+    }
 }
 
 void bgnd_attach_rope_to_bgnd_obj(
@@ -1244,7 +1217,7 @@ void bgnd_attach_rope_to_bgnd_obj(
     }
 }
 
-static inline void insert_rope(MkObj* model) {
+static void insert_rope(MkObj* model) {
     MkProc* rope_proc;
     struct RopeControllerData* rope;
 
@@ -1436,7 +1409,7 @@ static inline void rope_point_bone_at_midpoint(
         bone, initial_matrix, direction, axis, quaternion, source, rotation);
 }
 
-static inline struct RopeSegment* rope_next_segment(
+static struct RopeSegment* get_child_rope_bone(
     struct RopeControllerData* rope, int index) {
     index++;
     if (index >= rope->segment_count) {
@@ -1445,7 +1418,7 @@ static inline struct RopeSegment* rope_next_segment(
     return &rope->segments[index];
 }
 
-static inline struct RopeSegment* rope_previous_segment(
+static struct RopeSegment* get_parent_rope_bone(
     struct RopeControllerData* rope, int index) {
     index--;
     if (index < 0) {
@@ -1454,7 +1427,7 @@ static inline struct RopeSegment* rope_previous_segment(
     return &rope->segments[index];
 }
 
-static inline void set_bone_world_mat(MkBone* bone, MkObj* model) {
+static void set_bone_world_mat(MkBone* bone, MkObj* model) {
     rope_bone_world_matrix(&bone->matrix, bone->parent_matrix, model);
 }
 
@@ -1471,7 +1444,7 @@ static inline void compute_bone_world_mat(
         (Mat33*)model_matrix, &model_matrix->pos_vec);
 }
 
-static inline void get_bone_world_mat(MkBone* bone, MkObj* model, RwMatrix* matrix) {
+static void get_bone_world_mat(MkBone* bone, MkObj* model, RwMatrix* matrix) {
     if (bone->flags_54_bits.calculation_locked) {
         *matrix = bone->matrix;
     } else {
@@ -1532,7 +1505,7 @@ static void rope_controller_update(struct RopeControllerData* rope) {
             acceleration.z = 0.0f;
             PSVECAdd(&acceleration, &segment->offset, &acceleration);
 
-            next = rope_next_segment(rope, i);
+            next = get_child_rope_bone(rope, i);
             if (next != 0) {
                 PSVECSubtract(&acceleration, &next->offset, &acceleration);
             }
@@ -1652,12 +1625,12 @@ static void rope_controller_update(struct RopeControllerData* rope) {
             }
         }
 
-        if (rope_previous_segment(rope, i) != 0) {
+        if (get_parent_rope_bone(rope, i) != 0) {
             rope_point_bone_at_parent(
                 bone, &segment->span, &direction, &axis, &quaternion, &source,
                 &rotation);
         } else if (segment->mode == 1) {
-            next = rope_next_segment(rope, i);
+            next = get_child_rope_bone(rope, i);
             if (next != 0) {
                 PSVECAdd(&segment->span, &next->span, &midpoint);
                 PSVECScale(&midpoint, &midpoint, 0.5f);

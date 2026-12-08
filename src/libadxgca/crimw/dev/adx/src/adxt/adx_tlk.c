@@ -592,17 +592,6 @@ void ADXT_GetTime(ADXTHandle* handle, s32* sample_count, s32* scale)
     *scale = adxt_time_unit;
 }
 
-static const char adxt_stop_error[] =
-    "E02080813 ADXT_Stop: parameter error";
-static const char adxt_start_sj_error[] =
-    "E02080812 ADXT_StartSj: parameter error";
-static const char adxt_destroy_error[] =
-    "E02080805 ADXT_Destroy: parameter error";
-static const char adxt_create_error[] =
-    "E02080804 ADXT_Create: parameter error";
-static const char adxt_too_many_handles_error[] =
-    "E03100801 ADXT_Create: Too many handles.\n";
-
 s32 ADXT_GetStat(ADXTHandle* handle)
 {
     if (handle == 0) {
@@ -617,7 +606,7 @@ void ADXT_Stop(ADXTHandle* handle)
     SJ* input;
 
     if (handle == 0) {
-        ADXERR_CallErrFunc1(adxt_stop_error);
+        ADXERR_CallErrFunc1("E02080813 ADXT_Stop: parameter error");
         return;
     }
     if (handle->stream != 0) {
@@ -663,7 +652,7 @@ static inline void adxt_ResetOutputJoints(ADXTHandle* handle)
 void ADXT_StartSj(ADXTHandle* handle, SJ* input)
 {
     if (handle == 0 || input == 0) {
-        ADXERR_CallErrFunc1(adxt_start_sj_error);
+        ADXERR_CallErrFunc1("E02080812 ADXT_StartSj: parameter error");
         return;
     }
     ADXT_Stop(handle);
@@ -761,7 +750,7 @@ void ADXT_Destroy(ADXTHandle* handle)
     s32 channel;
 
     if (handle == 0) {
-        ADXERR_CallErrFunc1(adxt_destroy_error);
+        ADXERR_CallErrFunc1("E02080805 ADXT_Destroy: parameter error");
         return;
     }
     if (ahxdetachfunc != 0) {
@@ -839,7 +828,7 @@ ADXTHandle* ADXT_Create(s32 maximum_channels, void* work, s32 work_size)
     aligned_work = (u8*)(((u32)work + 0x3F) & ~0x3F);
     aligned_work_size = work_size - (aligned_work - (u8*)work);
     if (maximum_channels < 0 || work == 0 || work_size < 0) {
-        ADXERR_CallErrFunc1(adxt_create_error);
+        ADXERR_CallErrFunc1("E02080804 ADXT_Create: parameter error");
         return 0;
     }
     for (index = 0; index < ADXT_MAX_HANDLES; index++) {
@@ -848,7 +837,7 @@ ADXTHandle* ADXT_Create(s32 maximum_channels, void* work, s32 work_size)
         }
     }
     if (index == ADXT_MAX_HANDLES) {
-        ADXERR_CallErrFunc1(adxt_too_many_handles_error);
+        ADXERR_CallErrFunc1("E03100801 ADXT_Create: Too many handles.\n");
         return 0;
     }
     handle = &adxt_obj[index];

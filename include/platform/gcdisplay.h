@@ -15,7 +15,7 @@ extern "C" {
 void tile_image(unsigned char* dest);
 void gc_native_display_init(void);
 void gc_native_display_render_image(void);
-void gc_native_display_render_text(char* text);
+void gc_native_display_render_text(const char* text);
 void gc_native_display_render_movie(void* ctx);
 void gc_native_display_pass_to_RW(void);
 int is_progressive_scan_mode(void);

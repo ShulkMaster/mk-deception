@@ -38,8 +38,8 @@ void MPVERR_InitErrInf(MPVErrorInfo* info)
     info->callback = 0;
     info->callback_object = 0;
     info->first_error = 0;
-    info->field_0C = 0;
-    info->field_10 = 0;
+    info->decoded_dct_count = 0;
+    info->skipped_dct_count = 0;
 }
 
 void MPVERR_Init(void)
@@ -47,6 +47,6 @@ void MPVERR_Init(void)
     mpverrinf.callback = 0;
     mpverrinf.callback_object = 0;
     mpverrinf.first_error = 0;
-    mpverrinf.field_0C = 0;
-    mpverrinf.field_10 = 0;
+    mpverrinf.decoded_dct_count = 0;
+    mpverrinf.skipped_dct_count = 0;
 }

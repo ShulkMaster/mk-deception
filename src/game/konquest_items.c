@@ -4,13 +4,12 @@
 #include "game/konquest_save.h"
 
 #include "game/nbc.h"
+#include "game/plyr_globals.h"
 #include "game/plyrprofile.h"
 #include "runtime/asset.h"
 #include "runtime/mk_cmdscript.h"
 #include "runtime/utils.h"
 #include "runtime/cstring.h"
-
-#define konquest_items_string_base "\0" "0"
 
 struct CommonProfileSave {
     char pad00[0x38];
@@ -24,14 +23,6 @@ struct CommonProfileSave {
 
 extern struct CommonProfileSave* p1_profile_common;
 
-#ifdef VERSION_GQNE5D
-#define TRAINER_CHARACTER_COUNT 0x2C
-#endif
-
-#ifdef VERSION_SLUS_208_81
-#define TRAINER_CHARACTER_COUNT 0x29
-#endif
-
 int get_last_character_trained_with(void) {
     int count;
     int character;
@@ -40,10 +31,10 @@ int get_last_character_trained_with(void) {
     if (get_konq_profile_value(0, 0) != 0) {
         count = 0;
         character = -1;
-        target = randu0(TRAINER_CHARACTER_COUNT);
+        target = randu0(PLYR_CHARACTER_COUNT);
         while (count < target) {
             character++;
-            if (character >= TRAINER_CHARACTER_COUNT) {
+            if (character >= PLYR_CHARACTER_COUNT) {
                 character = 0;
             }
             if (is_mark_as_unlocked(&p1_profile, 1, character) != 0) {
@@ -67,7 +58,7 @@ const char* get_konq_profile_value_item_name(int index) {
     const char* result;
     unsigned int string_id;
 
-    result = &konquest_items_string_base[0];
+    result = "";
     if (index < 0 || index >= get_num_puis()) {
         return result;
     }
@@ -86,7 +77,7 @@ const char* get_konq_profile_value_item_description(int index) {
     const char* result;
     unsigned int string_id;
 
-    result = &konquest_items_string_base[0];
+    result = "";
     if (index < 0 || index >= get_num_puis()) {
         return result;
     }
@@ -109,7 +100,7 @@ RwTexture* get_konq_profile_value_item_tga_alpha(int index) {
         return result;
     }
     item = get_pui_item_at_inv_bit_index(index);
-    if (item != 0 && strcmp(item->award_art_name, &konquest_items_string_base[1]) != 0) {
+    if (item != 0 && strcmp(item->award_art_name, "0") != 0) {
         result = load_named_alpha_texture_from_slot(0x60025, item->award_art_name);
     }
     return result;
@@ -124,13 +115,13 @@ RwTexture* get_konq_profile_value_item_tga(int index) {
         return result;
     }
     item = get_pui_item_at_inv_bit_index(index);
-    if (item != 0 && strcmp(item->award_art_name, &konquest_items_string_base[1]) != 0) {
+    if (item != 0 && strcmp(item->award_art_name, "0") != 0) {
         result = load_named_tga_from_slot(0x60025, item->award_art_name);
     }
     return result;
 }
 
-static int inventory_item_owned(int index) {
+static int get_item_in_inventory(int index) {
     int owned;
 
     if (index < 0 || index >= get_num_puis()) {
@@ -143,6 +134,13 @@ static int inventory_item_owned(int index) {
     return owned;
 }
 
+static void set_item_in_inventory(int index, int value) {
+    if (index < 0 || index >= get_num_puis()) {
+        return;
+    }
+    set_u8_bit(p1_profile_konquest->inventory_bits, get_num_puis(), index, value);
+}
+
 int find_next_item_in_inventory(int index) {
     int owned;
 
@@ -151,7 +149,7 @@ int find_next_item_in_inventory(int index) {
     }
     index++;
     while (index < get_num_puis()) {
-        owned = inventory_item_owned(index);
+        owned = get_item_in_inventory(index);
         if (owned != 0) {
             return index;
         }
@@ -167,7 +165,7 @@ int get_number_items_in_inventory(void) {
 
     count = 0;
     for (index = 0; index < get_num_puis(); index++) {
-        owned = inventory_item_owned(index);
+        owned = get_item_in_inventory(index);
         if (owned != 0) {
             count++;
         }
@@ -215,10 +213,10 @@ int get_konq_profile_value(int type, int index) {
         if (index < 0) {
             break;
         }
-        if (index >= 0x12C) {
+        if (index >= 300) {
             break;
         }
-        value = get_u8_bit(p1_profile_konquest->flags_300, 0x12C, index);
+        value = get_u8_bit(p1_profile_konquest->flags_300, 300, index);
         break;
     case 1:
         break;
@@ -226,34 +224,34 @@ int get_konq_profile_value(int type, int index) {
         if (index < 0) {
             break;
         }
-        if (index >= 0xC8) {
+        if (index >= 200) {
             break;
         }
-        value = get_u8_bit(p1_profile_konquest->flags_200_a, 0xC8, index);
+        value = get_u8_bit(p1_profile_konquest->flags_200_a, 200, index);
         break;
     case 3:
         if (index < 0) {
             break;
         }
-        if (index >= 0xC8) {
+        if (index >= 200) {
             break;
         }
-        value = get_u8_bit(p1_profile_konquest->flags_200_b, 0xC8, index);
+        value = get_u8_bit(p1_profile_konquest->flags_200_b, 200, index);
         break;
     case 4:
         if (index < 0) {
             break;
         }
-        if (index >= 0xC8) {
+        if (index >= 200) {
             break;
         }
-        value = get_u8_bit(p1_profile_konquest->flags_200_c, 0xC8, index);
+        value = get_u8_bit(p1_profile_konquest->flags_200_c, 200, index);
         break;
     case 5:
         if (index < 0) {
             break;
         }
-        if (index >= 0x1C2) {
+        if (index >= (int)sizeof(p1_profile_konquest->trained_characters)) {
             break;
         }
         value = p1_profile_konquest->trained_characters[index];
@@ -265,7 +263,7 @@ int get_konq_profile_value(int type, int index) {
         if (index >= get_num_puis()) {
             break;
         }
-        value = inventory_item_owned(index);
+        value = get_item_in_inventory(index);
         break;
     case 7:
         value = p1_profile_common->kills;
@@ -289,7 +287,7 @@ int get_konq_profile_value(int type, int index) {
         if (index < 0) {
             break;
         }
-        if (index >= 0x18) {
+        if (index >= (int)sizeof(p1_profile_konquest->konquest_bytes)) {
             break;
         }
         value = p1_profile_konquest->konquest_bytes[index];
@@ -304,10 +302,10 @@ void set_konq_profile_value(int type, int index, int value) {
         if (index < 0) {
             break;
         }
-        if (index >= 0x12C) {
+        if (index >= 300) {
             break;
         }
-        set_u8_bit(p1_profile_konquest->flags_300, 0x12C, index, value);
+        set_u8_bit(p1_profile_konquest->flags_300, 300, index, value);
         break;
     case 1:
     default:
@@ -316,34 +314,34 @@ void set_konq_profile_value(int type, int index, int value) {
         if (index < 0) {
             break;
         }
-        if (index >= 0xC8) {
+        if (index >= 200) {
             break;
         }
-        set_u8_bit(p1_profile_konquest->flags_200_a, 0xC8, index, value);
+        set_u8_bit(p1_profile_konquest->flags_200_a, 200, index, value);
         break;
     case 3:
         if (index < 0) {
             break;
         }
-        if (index >= 0xC8) {
+        if (index >= 200) {
             break;
         }
-        set_u8_bit(p1_profile_konquest->flags_200_b, 0xC8, index, value);
+        set_u8_bit(p1_profile_konquest->flags_200_b, 200, index, value);
         break;
     case 4:
         if (index < 0) {
             break;
         }
-        if (index >= 0xC8) {
+        if (index >= 200) {
             break;
         }
-        set_u8_bit(p1_profile_konquest->flags_200_c, 0xC8, index, value);
+        set_u8_bit(p1_profile_konquest->flags_200_c, 200, index, value);
         break;
     case 5:
         if (index < 0) {
             break;
         }
-        if (index >= 0x1C2) {
+        if (index >= (int)sizeof(p1_profile_konquest->trained_characters)) {
             break;
         }
         if (value < 0) {
@@ -361,47 +359,41 @@ void set_konq_profile_value(int type, int index, int value) {
         if (index >= get_num_puis()) {
             break;
         }
-        if (index < 0) {
-            break;
-        }
-        if (index >= get_num_puis()) {
-            break;
-        }
-        set_u8_bit(p1_profile_konquest->inventory_bits, get_num_puis(), index, value);
+        set_item_in_inventory(index, value);
         break;
     case 7:
-        if (value > 0xF423F) {
-            value = 0xF423F;
+        if (value > 999999) {
+            value = 999999;
         }
         p1_profile_common->kills = value;
         break;
     case 8:
-        if (value > 0xF423F) {
-            value = 0xF423F;
+        if (value > 999999) {
+            value = 999999;
         }
         p1_profile_common->fights_won = value;
         break;
     case 9:
-        if (value > 0xF423F) {
-            value = 0xF423F;
+        if (value > 999999) {
+            value = 999999;
         }
         p1_profile_common->fights_lost = value;
         break;
     case 10:
-        if (value > 0xF423F) {
-            value = 0xF423F;
+        if (value > 999999) {
+            value = 999999;
         }
         p1_profile_common->koins = value;
         break;
     case 11:
-        if (value > 0xF423F) {
-            value = 0xF423F;
+        if (value > 999999) {
+            value = 999999;
         }
         p1_profile_common->souls = value;
         break;
     case 12:
-        if (value > 0xF423F) {
-            value = 0xF423F;
+        if (value > 999999) {
+            value = 999999;
         }
         p1_profile_common->secrets = value;
         break;
@@ -409,7 +401,7 @@ void set_konq_profile_value(int type, int index, int value) {
         if (index < 0) {
             break;
         }
-        if (index >= 0x18) {
+        if (index >= (int)sizeof(p1_profile_konquest->konquest_bytes)) {
             break;
         }
         if (value < 0) {

@@ -201,6 +201,14 @@ extern int mwg_vcnt;
 
 void mwPlyInitSfdFx(MwsInitParam* parameter);
 void mwPlyFinishSfdFx(void);
+MwsPlayer* mwPlyCreateSofdec(MwsCreateParams* params);
+void mwPlySetAudioCh(MwsPlayer* player, int channel);
+void mwPlySetSubtitleCh(MwsPlayer* player, int channel);
+void mwPlySetSyncMode(MwsPlayer* player, int mode);
+void mwPlySetFrmSync(MwsPlayer* player, int sync);
+void mwPlyStartFnameLp(MwsPlayer* player, const char* filename);
+void mwPlyGetCurFrm(void* object, void* output);
+void mwPlyRelCurFrm(MwsPlayer* player);
 int MWSFD_GetUsePicUsr(void);
 int MWSFD_GetPauseBdr(void);
 int MWSFLIB_SetErrCode(int error);

@@ -9,12 +9,6 @@
 #include "mwScreenEngine/ScreenParams.h"
 #include "mwScreenEngine/ScreenUtil.h"
 
-#define SCREEN_EVENT_FOCUS_GAIN 0x3EC
-#define SCREEN_EVENT_FOCUS_LOSS 0x3ED
-#define SCREEN_ACTION_SET_FOCUS 0x3F6
-#define SCREEN_ACTION_MATCH 0x424
-#define SCREEN_ACTION_ELSE 0x429
-
 struct ScreenRotationAxis {
     Screen3DVector vector;
     float w;
@@ -238,11 +232,11 @@ void ScreenObject::SetFocus(ScreenMgr* mgr, ScreenObject* obj, int index, int fi
     }
 
     if (prev != 0 && fireEvents != 0) {
-        prev->FireEvent(mgr, SCREEN_EVENT_FOCUS_LOSS, index, 0);
+        prev->FireEvent(mgr, SE_EVT_FOCUS_LOSE, index, 0);
     }
     m_focus[index] = obj;
     if (obj != 0 && fireEvents != 0) {
-        obj->FireEvent(mgr, SCREEN_EVENT_FOCUS_GAIN, index, 0);
+        obj->FireEvent(mgr, SE_EVT_FOCUS_GAIN, index, 0);
     }
 }
 
@@ -277,7 +271,7 @@ void ScreenObject::ProcessSubActions(ScreenMgr* mgr, const ScreenAction* action,
     eventIndex = action->GetEventIndex();
     flags = action->GetFlags();
 
-    if (next != 0 && next->m_arg == SCREEN_ACTION_ELSE) {
+    if (next != 0 && next->m_arg == kArgElse) {
         static_cast<ScreenElseAction*>(next)->m_takeElse = 0;
     }
 
@@ -288,7 +282,7 @@ void ScreenObject::ProcessSubActions(ScreenMgr* mgr, const ScreenAction* action,
 
         for (matchIndex = start; matchIndex < end; matchIndex++) {
             actionType = event->GetAction(matchIndex);
-            if (actionType != SCREEN_ACTION_MATCH) {
+            if (actionType != kArgMatch) {
                 continue;
             }
             ScreenParams* params = event->GetParams(matchIndex);
@@ -446,7 +440,7 @@ ScreenObject* ScreenObject::FindNextFocusObject(int eventId) {
                     params = event->GetParams((unsigned int)j);
                     return (ScreenObject*)params->GetScreenNode(0);
                 }
-                if (actionType == SCREEN_ACTION_SET_FOCUS) {
+                if (actionType == kArgSetFocus) {
                     params = event->GetParams((unsigned int)j);
                     return (ScreenObject*)params->GetScreenNode(1);
                 }

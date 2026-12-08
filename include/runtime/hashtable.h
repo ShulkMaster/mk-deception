@@ -8,10 +8,7 @@ extern "C" {
 struct _mwMemHeap;
 
 typedef struct HashtableEntry {
-    union {
-        const char* key;
-        char* writable_key;
-    } key_ptr;
+    char* key;
     void* value;
     int instance;
     struct HashtableEntry* next;

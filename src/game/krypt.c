@@ -29,6 +29,7 @@
 #include "runtime/light.h"
 #include "runtime/mk_cmdscript.h"
 #include "runtime/mk_fileinfo.h"
+#include "runtime/mk_fileinfo_sections.h"
 #include "runtime/mk_mem.h"
 #include "runtime/mk_obj.h"
 #include "runtime/mk_pdata.h"
@@ -49,7 +50,6 @@
 #define KRYPT_SINGLE_FOOTSTEP_SOUND 0x2B
 #define KRYPT_SINGLE_FOOTSTEP_END_SOUND 0x3CC
 #define KRYPT_RUNNING_FOOTSTEP_SOUND 0x2A
-#define KRYPT_CHARACTER_COUNT 0x2C
 #define KRYPT_TOMBSTONE_TEXTURE 0x012A0000
 #define KRYPT_DIALOG_PRIORITY 0x4C
 #define KRYPT_DIALOG_BUTTON_PRIORITY 0x4B
@@ -67,7 +67,6 @@
 #define KRYPT_SINGLE_FOOTSTEP_SOUND 0x28
 #define KRYPT_SINGLE_FOOTSTEP_END_SOUND 0x3A5
 #define KRYPT_RUNNING_FOOTSTEP_SOUND 0x27
-#define KRYPT_CHARACTER_COUNT 0x29
 #define KRYPT_TOMBSTONE_TEXTURE 0x012C0000
 #define KRYPT_DIALOG_PRIORITY 0x4A
 #define KRYPT_DIALOG_BUTTON_PRIORITY 0x49
@@ -89,7 +88,6 @@ static float update_tombstone_numbers(void);
 static void func_003ED070(PfxVm* pfx);
 
 char* get_ending_thumbnail_name(int fighter);
-MslSoundHandle pan_snd_req(int sound_id, float pan);
 char* strlwr(char* string);
 
 struct KryptFogFadePdata {
@@ -121,12 +119,6 @@ extern AnimScript* bgnd_animations[];
 extern int konquest_human_bones[];
 extern MkFlippedBoneMap flipped_konquest_human_bones;
 extern struct GroundCollisionEntry monk_ground_colls[];
-extern MkFileInfo sec_krypt_screen_art;
-extern MkFileInfo sec_krypt_award_art;
-extern MkFileInfo sec_kryptdata;
-extern MkFileInfo sec_krypt_thumbs;
-extern MkFileInfo sec_ending_thumbs;
-extern MkFileInfo sec_eu_biofont;
 
 int koin_position_offsets[6] = {0xE9, -0x8D, -0xE9, -0x2E, 0x2F, 0x8C};
 int tombstone_pattern[4][4] = {
@@ -680,9 +672,9 @@ static inline void move_krypt_selection(CameraPdata* camera, int direction) {
     }
 }
 
-static inline void start_move_footstep(
-    int pid, MkProcEntryFn entry, MkHdr** pdata) {
-    _create_mkproc_generic_tinystack(pid, KRYPT_PROC_PRIORITY, entry, sizeof(MkHdr), pdata);
+static inline void play_single_move_footsteps(MkHdr** pdata) {
+    *pdata = 0;
+    _create_mkproc_generic_tinystack(0x8242, KRYPT_PROC_PRIORITY, p_single_move_footstep_proc, sizeof(MkHdr), pdata);
 }
 
 static inline void handle_held_krypt_direction(
@@ -705,9 +697,7 @@ static inline void handle_held_krypt_direction(
         destroy_mkprocs_pid(0x8243);
         if (find_mkproc_pid(0x8242) == 0 &&
             krypt_pdata->field_0x108 == 0) {
-            *release_pdata = 0;
-            _create_mkproc_generic_tinystack(
-                0x8242, KRYPT_PROC_PRIORITY, p_single_move_footstep_proc, sizeof(MkHdr), release_pdata);
+            play_single_move_footsteps(release_pdata);
         }
         krypt_pdata->field_0x108 = 0;
     }
@@ -1406,10 +1396,7 @@ static float p_running_footstep_proc(void) {
     }
 
     if (find_mkproc_pid(0x8242) == 0) {
-        footstep_pdata = 0;
-        _create_mkproc_generic_tinystack(
-            0x8242, KRYPT_PROC_PRIORITY, p_single_move_footstep_proc, sizeof(MkHdr),
-            &footstep_pdata);
+        play_single_move_footsteps(&footstep_pdata);
     }
     return -1.0f;
 }
@@ -1578,27 +1565,19 @@ static float handle_controller_input(void) {
     } else if (check_switch_edge(krypt_pdata->player_port, 0xD) != 0) {
         right_button_down = 1;
         move_krypt_selection(camera, 0);
-        right_edge_pdata = 0;
-        start_move_footstep(
-            0x8242, p_single_move_footstep_proc, &right_edge_pdata);
+        play_single_move_footsteps(&right_edge_pdata);
     } else if (check_switch_edge(krypt_pdata->player_port, 0xF) != 0) {
         left_button_down = 1;
         move_krypt_selection(camera, 1);
-        left_edge_pdata = 0;
-        start_move_footstep(
-            0x8242, p_single_move_footstep_proc, &left_edge_pdata);
+        play_single_move_footsteps(&left_edge_pdata);
     } else if (check_switch_edge(krypt_pdata->player_port, 0xC) != 0) {
         up_button_down = 1;
         move_krypt_selection(camera, 2);
-        up_edge_pdata = 0;
-        start_move_footstep(
-            0x8242, p_single_move_footstep_proc, &up_edge_pdata);
+        play_single_move_footsteps(&up_edge_pdata);
     } else if (check_switch_edge(krypt_pdata->player_port, 0xE) != 0) {
         down_button_down = 1;
         move_krypt_selection(camera, 3);
-        down_edge_pdata = 0;
-        start_move_footstep(
-            0x8242, p_single_move_footstep_proc, &down_edge_pdata);
+        play_single_move_footsteps(&down_edge_pdata);
     } else if (check_switch_edge(krypt_pdata->player_port, 6) != 0) {
         index = krypt_pdata->current_column + krypt_pdata->current_row * 20;
         entry = &coffin_data[index];
@@ -3020,7 +2999,7 @@ int get_number_kontent_items(void) {
     kontent_pdata->item_count = 0;
     switch (kontent_pdata->category) {
     case 2:
-        for (i = 0; i < KRYPT_CHARACTER_COUNT; i++) {
+        for (i = 0; i < PLYR_CHARACTER_COUNT; i++) {
             if (is_mark_as_unlocked(kontent_pdata->profile, 6, i) != 0 &&
                 get_ending_thumbnail_name(i) != 0) {
                 kontent_pdata->items[kontent_pdata->item_count] = i;

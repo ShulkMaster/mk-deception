@@ -27,16 +27,12 @@ static u64 last_card_serial_no[2] = {0, 0};
 
 const int mcmasks[2] = {1, 2};
 
-static inline int gc_profile_no_space_result(const char* name, int device)
+static inline int gc_crc_failure_routine(const char* name, int device)
 {
-    return gc_no_space_routine(name, device) == 0;
-}
-
-static inline int gc_resolve_profile_crc_answer(int device)
-{
-    int answer = msg_crc_failure_answer;
     int continue_loading;
-    switch (answer) {
+
+    mcard_msg_crc_failure(name, device);
+    switch (msg_crc_failure_answer) {
     case 2:
         continue_loading = 0;
         break;
@@ -1065,7 +1061,7 @@ int check_save_profile_result(int* result, int device, int flag) {
             *result = 5;
             DEVICE_AT(device)->status = 5;
             name = nbc_find_text(0x70, 0);
-            cont = gc_profile_no_space_result(name, device);
+            cont = !gc_no_space_routine(name, device);
         } else {
             mcard_msg_no_file(device);
             if (msg_no_file_answer == 1) {
@@ -1078,7 +1074,7 @@ int check_save_profile_result(int* result, int device, int flag) {
         break;
     case 5:
         name = nbc_find_text(0x70, 0);
-        cont = gc_profile_no_space_result(name, device);
+        cont = !gc_no_space_routine(name, device);
         break;
     case 4:
         name = nbc_find_text(0x70, 0);
@@ -1199,7 +1195,7 @@ int check_load_profile_result(int* result, int device) {
             *result = 5;
             dev->status = 5;
             name = nbc_find_text(0x70, 0);
-            cont = gc_profile_no_space_result(name, device);
+            cont = !gc_no_space_routine(name, device);
         } else {
             reset_storage_device_status_structure(device);
             cont = 1;
@@ -1209,15 +1205,14 @@ int check_load_profile_result(int* result, int device) {
         reset_storage_device_status_structure(device);
         strcpy(dev->name, "");
         name = nbc_find_text(0x70, 0);
-        cont = gc_profile_no_space_result(name, device);
+        cont = !gc_no_space_routine(name, device);
         break;
     case 6:
         reset_storage_device_status_structure(device);
         strcpy(dev->name, "");
         DEVICE_AT(device)->freeBlocks = 0;
         name = nbc_find_text(0x70, 0);
-        mcard_msg_crc_failure(name, device);
-        cont = gc_resolve_profile_crc_answer(device);
+        cont = gc_crc_failure_routine(name, device);
         break;
     case 4:
         name = nbc_find_text(0x70, 0);

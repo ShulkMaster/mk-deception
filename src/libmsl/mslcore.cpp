@@ -245,9 +245,9 @@ _ListNode* mslUpdateSound(
                 } else {
                     mslRuntimeWave* wave = command->attached_wave;
 
-                    wave->volume = command->unknown20;
-                    wave->pan = command->unknown24;
-                    wave->pitch = command->unknown28;
+                    wave->volume = command->volume;
+                    wave->pan = command->pan;
+                    wave->pitch = command->pitch;
                     wave->unknown34 = command->command_state;
                     wave->command_value = command->wave_value;
                     if (command->wave_value != 1)
@@ -478,10 +478,10 @@ int mslDoAdjust(
     adjustment->start_volume = start_volume;
     adjustment->start_pan = start_pan;
     adjustment->start_pitch = start_pitch;
-    adjustment->end_time = now + command->unknown1C;
-    adjustment->end_volume = command->unknown20;
-    adjustment->end_pan = command->unknown24;
-    adjustment->end_pitch = command->unknown28;
+    adjustment->end_time = now + command->duration;
+    adjustment->end_volume = command->volume;
+    adjustment->end_pan = command->pan;
+    adjustment->end_pitch = command->pitch;
     return 0;
 }
 
@@ -494,9 +494,9 @@ void mslDoPlay(_mslSound* sound, _mslCmdItem* command) {
     } else {
         mslRuntimeWave* wave = command->attached_wave;
 
-        wave->volume = command->unknown20;
-        wave->pan = command->unknown24;
-        wave->pitch = command->unknown28;
+        wave->volume = command->volume;
+        wave->pan = command->pan;
+        wave->pitch = command->pitch;
         wave->unknown34 = command->command_state;
         wave->command_value = command->wave_value;
         if (command->wave_value != 1)

@@ -286,12 +286,6 @@ struct PuzzleFaceBleedProcess {
     void (*script_routine)(void);
 };
 
-struct PuzzleEffectBankContext {
-    int art_handle;
-    struct PuzzleFighterRenderObject* owner;
-    void* context;
-};
-
 struct PuzzleParticleEmitter {
     char pad00[0x1C];
     unsigned char hidden : 1;
@@ -363,7 +357,6 @@ struct PuzzleFighterMove* pz_get_fighter_move(void);
 PlyrPdata* pz_get_pdata_by_id(int player);
 void xfer_proc(struct PuzzleProcess* process, PuzzleFatalityProcessFn entry);
 float xz_distance_between_players(void);
-MslSoundHandle pan_snd_req(int sound_id, float pan);
 void snd_death_voice(void);
 void face_bleed_me(int amount);
 void mkproc_die(void);
@@ -453,8 +446,6 @@ static float p_grinder_noise(void);
 void* _create_mkproc_generic_tinystack(
     int pid, int priority, PuzzleFatalityProcessFn entry, int pdata_size,
     void* pdata);
-void load_effect_bank_with_context(
-    const char* bank, struct PuzzleEffectBankContext* context);
 AniTextureControl* replace_sobj_texture_with_named_wiff(
     struct PuzzleFatalityHazardObject* object, int handle, const char* texture,
     const char* wiff);
@@ -1864,15 +1855,15 @@ static inline void publish_initial_grinders(
 }
 
 static float pz_fighter_load_and_place_initial_grinders(void) {
-    struct PuzzleEffectBankContext effect_context;
+    LoadBgndCtx effect_context;
     struct PuzzleFighterRenderObject* grinders[2];
     unsigned int i;
     struct PuzzleFatalityController* controller;
 
     load_art_section(0x70036, &sec_pz_danger_grinder);
-    effect_context.art_handle = 0x70036;
-    effect_context.owner = 0;
-    effect_context.context = 0;
+    effect_context.art_id = 0x70036;
+    effect_context.bgnd_obj = 0;
+    effect_context.field_08 = 0;
     load_effect_bank_with_context("pz_grinder_fx.mko", &effect_context);
     g_pz_fighters_engine.fatality_index = 0;
 
@@ -2625,7 +2616,7 @@ static inline void pz_fighter_register_chomper_columns(
 }
 
 static float pz_fighter_load_and_place_initial_chompers(void) {
-    struct PuzzleEffectBankContext effect_context;
+    LoadBgndCtx effect_context;
     struct PuzzleFighterRenderObject* columns[2];
     struct PuzzleFatalityController* controller;
     unsigned int i;
@@ -2698,9 +2689,9 @@ static float pz_fighter_load_and_place_initial_chompers(void) {
     }
 
     load_pz_fighter_fatality_bank(0x81);
-    effect_context.art_handle = 0x70036;
-    effect_context.owner = 0;
-    effect_context.context = 0;
+    effect_context.art_id = 0x70036;
+    effect_context.bgnd_obj = 0;
+    effect_context.field_08 = 0;
     load_effect_bank_with_context("pz_chomper_fx.mko", &effect_context);
     return 0.0f;
 }
@@ -3216,7 +3207,7 @@ static inline void pz_fighter_register_chomper2_columns(
 }
 
 static float pz_fighter_load_and_place_initial_chompers2(void) {
-    struct PuzzleEffectBankContext effect_context;
+    LoadBgndCtx effect_context;
     struct PuzzleFighterRenderObject* columns[2];
     struct PuzzleFatalityController* controller;
     unsigned int i;
@@ -3287,9 +3278,9 @@ static float pz_fighter_load_and_place_initial_chompers2(void) {
     }
 
     load_pz_fighter_fatality_bank(0x81);
-    effect_context.art_handle = 0x70036;
-    effect_context.owner = 0;
-    effect_context.context = 0;
+    effect_context.art_id = 0x70036;
+    effect_context.bgnd_obj = 0;
+    effect_context.field_08 = 0;
     load_effect_bank_with_context("pz_crusher_fx.mko", &effect_context);
     return 0.0f;
 }
@@ -3889,15 +3880,15 @@ static float pz_fighters_objects_falling_fatality_in_progress(void) {
 }
 
 static float pz_fighter_load_and_place_initial_objects_falling(void) {
-    struct PuzzleEffectBankContext effect_context;
+    LoadBgndCtx effect_context;
     struct PuzzleFighterRenderObject* objects[2];
     struct PuzzleFatalityController* controller;
     unsigned int i;
 
     load_art_section(0x70036, &sec_pz_danger_1ton);
-    effect_context.art_handle = 0x70036;
-    effect_context.owner = 0;
-    effect_context.context = 0;
+    effect_context.art_id = 0x70036;
+    effect_context.bgnd_obj = 0;
+    effect_context.field_08 = 0;
     load_effect_bank_with_context("pz_1ton_fx.mko", &effect_context);
     g_pz_fighters_engine.fatality_index = 3;
 
@@ -4317,13 +4308,13 @@ static float pz_fighters_lightning_fatality_in_progress(void) {
 }
 
 static float pz_fighter_load_and_place_initial_lightning(void) {
-    struct PuzzleEffectBankContext effect_context;
+    LoadBgndCtx effect_context;
     struct PuzzleFatalityController* controller;
 
     load_art_section(0x70036, &sec_pz_danger_lightning);
-    effect_context.art_handle = 0x70036;
-    effect_context.owner = 0;
-    effect_context.context = 0;
+    effect_context.art_id = 0x70036;
+    effect_context.bgnd_obj = 0;
+    effect_context.field_08 = 0;
     load_effect_bank_with_context("pz_lightning_fx.mko", &effect_context);
     g_pz_fighters_engine.fatality_index = 4;
 
@@ -4693,7 +4684,7 @@ static float pz_fighters_snake_fatality_in_progress(void) {
 }
 
 static float pz_fighter_load_and_place_initial_snake(void) {
-    struct PuzzleEffectBankContext effect_context;
+    LoadBgndCtx effect_context;
     struct PuzzleFighterRenderObject* snakes[2];
     struct PuzzleAnimPdata* snake_pdata[2];
     unsigned int i;
@@ -4703,9 +4694,9 @@ static float pz_fighter_load_and_place_initial_snake(void) {
     struct PuzzleFighterRenderObject* secondary_snake;
 
     load_art_section(0x70036, &sec_pz_danger_snake);
-    effect_context.art_handle = 0x70036;
-    effect_context.owner = 0;
-    effect_context.context = 0;
+    effect_context.art_id = 0x70036;
+    effect_context.bgnd_obj = 0;
+    effect_context.field_08 = 0;
     load_effect_bank_with_context("pz_snake_fx.mko", &effect_context);
     g_pz_fighters_engine.fatality_index = 5;
 
@@ -5068,16 +5059,16 @@ static inline void pz_fighter_register_burners(
 }
 
 static float pz_fighter_load_and_place_initial_burn(void) {
-    struct PuzzleEffectBankContext effect_context;
+    LoadBgndCtx effect_context;
     struct PuzzleFighterRenderObject* burners[2];
     struct PuzzleFatalityController* controller;
     float effect_x;
     unsigned int i;
 
     load_art_section(0x70036, &sec_pz_danger_burn);
-    effect_context.art_handle = 0x70036;
-    effect_context.owner = 0;
-    effect_context.context = 0;
+    effect_context.art_id = 0x70036;
+    effect_context.bgnd_obj = 0;
+    effect_context.field_08 = 0;
     load_effect_bank_with_context("pz_burn_fx.mko", &effect_context);
     g_pz_fighters_engine.fatality_index = 6;
 

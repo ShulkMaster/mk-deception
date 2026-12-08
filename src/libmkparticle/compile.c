@@ -6,12 +6,6 @@
 #include "libmkparticle/spawn.h"
 #include "libmkparticle/table.h"
 
-static char diagnostic_strings[] =
-    "No initial table spawn for FIELD_POS/TABLE_0\0"
-    "Specified both global and per-particle size!\0"
-    "Age initialized to 0 by default\0"
-    "Color initialized to 0 by default";
-
 static PfxEmitterInstruction* find_table_spawn(PfxVmEmitter* emitter,
                                                 int field_description)
 {
@@ -32,7 +26,7 @@ static void fixup_table_spawn(PfxVm* pfx, unsigned int field)
         find_table_spawn(pfx_get_emitter(pfx, 0), field);
 
     if (instruction == 0) {
-        pfx_halt(diagnostic_strings);
+        pfx_halt("No initial table spawn for FIELD_POS/TABLE_0");
         return;
     }
 
@@ -64,7 +58,7 @@ static void check_conflicts(PfxVm* pfx)
 {
     if ((pfx->flags_0x1D4 & 0x20) && pfx->flag150_40) {
         pfx->flag150_40 = 0;
-        pfx_halt(diagnostic_strings + 0x2D);
+        pfx_halt("Specified both global and per-particle size!");
     }
 }
 
@@ -76,16 +70,16 @@ static void check_for_missing_spawns(PfxVm* pfx)
         emitter = pfx_get_emitter(pfx, 0);
         if (!has_spawncode_for(emitter, 0x301)) {
             pfxvm_spawn_value(pfx_get_emitter(pfx, 0), 0x301, 0.0f);
-            pfx_halt(diagnostic_strings + 0x5A);
+            pfx_halt("Age initialized to 0 by default");
         }
     }
 
-    if ((pfx->flags_0x1D4 & 0x10) && pfx->field_0x22C == 0) {
+    if ((pfx->flags_0x1D4 & 0x10) && pfx->is_parametric == 0) {
         emitter = pfx_get_emitter(pfx, 0);
         if (!has_spawncode_for(emitter, 0x101)) {
             pfxvm_spawn_point_color(pfx_get_emitter(pfx, 0), 0x101,
                                     255.0f, 255.0f, 255.0f, 255.0f);
-            pfx_halt(diagnostic_strings + 0x7A);
+            pfx_halt("Color initialized to 0 by default");
         }
     }
 }

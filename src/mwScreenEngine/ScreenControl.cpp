@@ -54,21 +54,21 @@ int ScreenControl::HandleAction(ScreenMgr* mgr, const ScreenAction* action) {
     }
 
     switch (action->m_arg) {
-    case kScreenArgCtrlFwdCollection:
+    case kScreenArgCtrlFwdIncrement:
         node = static_cast<ScreenControl*>(params->GetScreenNode(0));
         if (node != 0) {
             local.Init(action->m_event, action->m_eventIndex, action->m_object,
-                       kScreenArgRefreshCollection, action->m_params,
+                       kScreenArgIncrement, action->m_params,
                        action->m_flags);
             node->HandleAction(mgr, &local);
         }
         break;
 
-    case kScreenArgCtrlFwdOption:
+    case kScreenArgCtrlFwdDecrement:
         node = static_cast<ScreenControl*>(params->GetScreenNode(0));
         if (node != 0) {
             local.Init(action->m_event, action->m_eventIndex, action->m_object,
-                       kScreenArgRefreshOption, action->m_params,
+                       kScreenArgDecrement, action->m_params,
                        action->m_flags);
             node->HandleAction(mgr, &local);
         }
@@ -88,12 +88,12 @@ int ScreenControl::HandleAction(ScreenMgr* mgr, const ScreenAction* action) {
         }
         break;
 
-    case kScreenArgCtrlSetId90:
+    case kScreenArgCtrlSetCollection:
         m_collectionId = params->GetInt(0);
         RefreshCollection();
         break;
 
-    case kScreenArgCtrlSetId98:
+    case kScreenArgCtrlSetOption:
         m_optionId = params->GetInt(0);
         RefreshOption();
         break;

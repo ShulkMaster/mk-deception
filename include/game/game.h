@@ -42,6 +42,8 @@ extern int g_GameLossesInARow;
 void init_bet_info_struct(void);
 void init_game_info_struct(void);
 extern int force_bgnd_num;
+extern MkHdrLatch df_press_start_item;
+extern MkHdrLatch df_press_start_proc_item;
 
 int ok_to_join_in(void);
 float do_join_in(void);

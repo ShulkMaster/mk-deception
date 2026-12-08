@@ -122,7 +122,6 @@ void DCT_FsriSetGqr(void)
     asm { SEQ_DCT_FsriSetGqr_Block() }
 }
 
-#pragma opt_loop_invariants off
 static void initSparseTbl(void)
 {
     double source[64];
@@ -149,7 +148,6 @@ static void initSparseTbl(void)
         }
     }
 }
-#pragma opt_loop_invariants reset
 
 void DCT_FsriInitPa(DctFsriParams* params)
 {

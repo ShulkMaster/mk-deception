@@ -63,7 +63,7 @@ static void SetupMKPipelinesOnAtomic(RpAtomic* atomic, MkObj* owner) {
     }
 
     atomic_data = MK_ATOMIC_PLUGIN(atomic);
-    switch (atomic_data->field_0C) {
+    switch (atomic_data->pipeline_type) {
     case 0x300:
         RpGameCubeGeometrySetVtxFmt(atomic->geometry, &gamecube_vtxfmt_skinned);
         atomic->pipeline = SpecSkinAtomicPipeline;
@@ -91,7 +91,7 @@ static void SetupMKPipelinesOnAtomic(RpAtomic* atomic, MkObj* owner) {
     while (material_index < material_count) {
         RpMaterial* material = geometry->matList.materials[material_index];
         MkmaterialPluginData* data = MK_MATERIAL_PLUGIN(material);
-        int material_type = data->field_20;
+        int material_type = data->pipeline_type;
         MkmaterialUvScroll* scroll = data->vec4;
         float u1;
         float v1;
@@ -150,7 +150,7 @@ void GCNSetupNonRenderwarePipeline(RpClump* clump, MkObj* owner) {
         geometry = atomic->geometry;
         next = link->next;
 
-        if (atomic_data->field_0C != 0) {
+        if (atomic_data->pipeline_type != 0) {
             SetupMKPipelinesOnAtomic(atomic, owner);
             link = next;
             continue;

@@ -72,8 +72,6 @@
 #include "game/constrain.h"
 #include "game/pfxscript.h"
 
-extern MslSoundHandle bgnd_music_ptr1;
-extern MslSoundHandle bgnd_music_ptr2;
 
 extern struct GroundCollisionEntry monk_ground_colls[];
 

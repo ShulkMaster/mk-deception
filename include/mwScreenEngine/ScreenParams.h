@@ -4,16 +4,15 @@
 class ScreenNode;
 class ScreenObject;
 
-/* Param type tags used by GetScreenNode / GetScreenObject. */
 enum ScreenParamType {
     SCREEN_PARAM_NODE = 5,
     SCREEN_PARAM_OBJECT = 6,
 };
 
 struct ScreenParamValue {
-    int type; /* +0x00 */
+    int type;
     union {
-        int data; /* +0x04 */
+        int data;
         unsigned int unsigned_data;
         float float_data;
         struct SEBaseElement_t* ref;
@@ -25,15 +24,10 @@ struct ScreenColor {
     unsigned int value;
 };
 
-/*
- * ScreenParams: count at +0, then parallel pointer table at +4.
- * Each entry pointer -> ScreenParamValue { type, payload }.
- */
 class ScreenParams {
 public:
-    unsigned int m_count; /* +0x00 */
-    /* Pointer table begins immediately at +0x04 (FAM / trailing array). */
-    ScreenParamValue* m_entries[1]; /* +0x04 -- indexed by Get* */
+    unsigned int m_count;
+    ScreenParamValue* m_entries[1];
 
     unsigned int GetCount() const;
     int GetType(unsigned int index) const;

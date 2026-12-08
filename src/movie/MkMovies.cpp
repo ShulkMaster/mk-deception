@@ -10,21 +10,7 @@
 #include "runtime/cstdio.h"
 #include "rw/rwcore_types.h"
 
-int GetArtSlot(void);
-RwTexture* GetScreenPolyTexture(void* screen_poly);
-void SetScreenPolyTexture(void* screen_poly, RwTexture* texture);
-
-static MkMovieTexPlayer _mmp_data[2] = {0};
-
-static inline void* mmp_screen_poly_at(MkMovieTexPlayer* player, int screen_offset) {
-    screen_offset += RW_OFFSET_OF(MkMovieTexPlayer, screen_poly);
-    return *(void**)((char*)player + screen_offset);
-}
-
-static inline RwTexture* mmp_saved_texture_at(MkMovieTexPlayer* player, int screen_offset) {
-    screen_offset += RW_OFFSET_OF(MkMovieTexPlayer, saved_texture);
-    return *(RwTexture**)((char*)player + screen_offset);
-}
+static mkMoviePlayerData_t _mmp_data[2] = {0};
 
 void mkMovieTexPlayerIdleUpdate(void) {
     int index;
@@ -45,52 +31,47 @@ void mkMovieTexPlayerIdleUpdate(void) {
     }
 }
 
-static inline void mmp_release_player(MkMovieTexPlayer* player) {
+void mkMovieTexShutdown(int index) {
+    mkMoviePlayerData_t* player;
     int screenCount;
     int screenIndex;
     void* screenPoly;
     RwTexture* savedTex;
-    int screenOffset;
+    RwTexture* tex;
 
-    MovieDelete(player->movie);
-    screenCount = player->screen_count;
-    if (screenCount < 1) {
-        screenCount = 1;
-    }
-    for (screenIndex = 0, screenOffset = 0; screenIndex < screenCount;
-         screenIndex++, screenOffset += sizeof(void*)) {
-        screenPoly = *(void**)((char*)player +
-            RW_OFFSET_OF(MkMovieTexPlayer, screen_poly) + screenOffset);
-        savedTex = *(RwTexture**)((char*)player +
-            RW_OFFSET_OF(MkMovieTexPlayer, saved_texture) + screenOffset);
-        RwTexture* tex = GetScreenPolyTexture(screenPoly);
-        if (tex != savedTex) {
-            SetScreenPolyTexture(screenPoly, savedTex);
+    if (index < 2) {
+        player = &_mmp_data[index];
+        if (player->movie != 0) {
+            MovieDelete(player->movie);
+            screenCount = player->screen_count;
+            if (screenCount < 1) {
+                screenCount = 1;
+            }
+            for (screenIndex = 0; screenIndex < screenCount; screenIndex++) {
+                screenPoly = player->screen_poly[screenIndex];
+                savedTex = player->saved_texture[screenIndex];
+                tex = GetScreenPolyTexture(screenPoly);
+                if (tex != savedTex) {
+                    SetScreenPolyTexture(screenPoly, savedTex);
+                }
+            }
+            MovieDeleteTexture(player->texture);
+            memset(player, 0, sizeof(*player));
         }
     }
-    MovieDeleteTexture(player->texture);
-    memset(player, 0, sizeof(*player));
 }
 
 void movie_player_reset(void) {
-    MkMovieTexPlayer* player;
-    int playerIndex;
+    int index;
 
-    playerIndex = 0;
-    do {
-        if (playerIndex < 2) {
-            player = &_mmp_data[playerIndex];
-            if (player->movie != 0) {
-                mmp_release_player(player);
-            }
-        }
-        playerIndex++;
-    } while (playerIndex < 2);
+    for (index = 0; index < 2; index++) {
+        mkMovieTexShutdown(index);
+    }
     MovieShutdownSystem();
 }
 
 void mkMovieTexStop(int index) {
-    MkMovieTexPlayer* player;
+    mkMoviePlayerData_t* player;
 
     if (index < 2) {
         player = &_mmp_data[index];
@@ -100,8 +81,7 @@ void mkMovieTexStop(int index) {
     }
 }
 
-static inline MkMovieTexPlayer* mmp_prepare_movie_path(
-    MkMovieTexPlayer* player, const char* name, int use_mfs) {
+mkMoviePlayerData_t* mkMovieTexFindData(mkMoviePlayerData_t* player, const char* name, int use_mfs) {
     void* block;
     int block_size;
 
@@ -123,10 +103,10 @@ void mkMovieTexPlay(int index, const char* name, int unused1, int unused2, int u
     int screenCount;
     int screenIndex;
     void* screenPoly;
-    MkMovieTexPlayer* player;
+    mkMoviePlayerData_t* player;
     RwTexture* tex;
     RwTexture* texture;
-    MkMovieTexPlayer* playable;
+    mkMoviePlayerData_t* playable;
 
     if (index < 2) {
         player = &_mmp_data[index];
@@ -137,7 +117,7 @@ void mkMovieTexPlay(int index, const char* name, int unused1, int unused2, int u
             }
             screenIndex = 0;
             while (screenIndex < screenCount) {
-                screenPoly = (&player->screen_poly)[screenIndex];
+                screenPoly = player->screen_poly[screenIndex];
                 if (screenPoly != 0) {
                     texture = player->texture;
                     tex = GetScreenPolyTexture(screenPoly);
@@ -148,7 +128,7 @@ void mkMovieTexPlay(int index, const char* name, int unused1, int unused2, int u
                 screenIndex++;
             }
             setMovieHeap(movie_heap);
-            playable = mmp_prepare_movie_path(player, name, use_mfs);
+            playable = mkMovieTexFindData(player, name, use_mfs);
             if (playable != 0) {
                 MoviePlayModeSelect(player->movie, player->path);
             }
@@ -157,7 +137,7 @@ void mkMovieTexPlay(int index, const char* name, int unused1, int unused2, int u
 }
 
 void mkMovieTexInit(int index, void* screen_poly, int width, int height) {
-    MkMovieTexPlayer* player;
+    mkMoviePlayerData_t* player;
 
     setMovieHeap(permanent_heap);
     if (index < 2) {
@@ -168,8 +148,8 @@ void mkMovieTexInit(int index, void* screen_poly, int width, int height) {
                 player->texture->raster, width, height);
             player->unk28 = -1;
             player->screen_count = 1;
-            player->screen_poly = screen_poly;
-            player->saved_texture = GetScreenPolyTexture(screen_poly);
+            player->screen_poly[0] = screen_poly;
+            player->saved_texture[0] = GetScreenPolyTexture(screen_poly);
         }
     }
 }

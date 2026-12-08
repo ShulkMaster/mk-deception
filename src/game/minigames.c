@@ -35,6 +35,7 @@
 #include "runtime/light.h"
 #include "runtime/mk_cmdscript.h"
 #include "runtime/mk_fileinfo.h"
+#include "runtime/mk_fileinfo_sections.h"
 #include "runtime/mk_mem.h"
 #include "runtime/mk_particle.h"
 #include "runtime/mk_pdata.h"
@@ -58,7 +59,6 @@
 #define PUZZLE_TUNE_SINGLE_ROUND 0xB2
 #define PUZZLE_TUNE_ROUND 0xB3
 #define PUZZLE_TUNE_FINAL_ROUND 0xB4
-#define PUZZLE_CHARACTER_COUNT 0x2C
 #define PUZZLE_TOP_EDGE_Y -0x10
 #define PUZZLE_FATALITY_FADE_MIN_ALPHA 0x28
 #define PUZZLE_IMAGE_BLOOD_LEFT 0x0802001D
@@ -123,7 +123,6 @@
 #define PUZZLE_TUNE_SINGLE_ROUND 0xAE
 #define PUZZLE_TUNE_ROUND 0xAF
 #define PUZZLE_TUNE_FINAL_ROUND 0xB0
-#define PUZZLE_CHARACTER_COUNT 0x29
 #define PUZZLE_TOP_EDGE_Y -0x20
 #define PUZZLE_FATALITY_FADE_MIN_ALPHA 0x14
 #define PUZZLE_IMAGE_BLOOD_LEFT 0x0802001E
@@ -185,7 +184,6 @@ void func_003F5780(int message_id, void* data, int size);
 #define PUZZLE_BOARD_CELLS 112
 #define PUZZLE_CELL_BREAK_STATE 43
 
-MslSoundHandle pan_snd_req(int sound_id, float pan);
 void wait_for_a_sound_bank_to_load(int bank);
 
 struct PuzzleBoardCellFlags {
@@ -640,29 +638,6 @@ int is_pz_net_master;
 int pz_loss_in_a_row;
 int __mini_game_display_ctrl;
 static struct PuzzleControl* puzzle_ctrl;
-extern MkFileInfo sec_pz_bgnd_beetlelair;
-extern MkFileInfo sec_pz_bgnd_hellsfoundry;
-extern MkFileInfo sec_pz_bgnd_lukangtomb;
-extern MkFileInfo sec_pz_bgnd_skytemple;
-extern MkFileInfo sec_pz_bgnd_slaughterhouse;
-extern MkFileInfo sec_pz_bgnd_yingyang;
-extern MkFileInfo sec_pz_plyr_bbuster;
-extern MkFileInfo sec_pz_plyr_arrange;
-extern MkFileInfo sec_pz_plyr_clearblue;
-extern MkFileInfo sec_pz_plyr_cleargreen;
-extern MkFileInfo sec_pz_plyr_clearred;
-extern MkFileInfo sec_pz_plyr_clearyellow;
-extern MkFileInfo sec_pz_plyr_doubleb;
-extern MkFileInfo sec_pz_plyr_drill;
-extern MkFileInfo sec_pz_plyr_edger;
-extern MkFileInfo sec_pz_plyr_levitate;
-extern MkFileInfo sec_pz_plyr_freeze;
-extern MkFileInfo sec_pz_plyr_invisible;
-extern MkFileInfo sec_pz_plyr_jumble;
-extern MkFileInfo sec_pz_plyr_kollapse;
-extern MkFileInfo sec_pz_plyr_storm;
-extern MkFileInfo sec_pz_plyr_stack;
-extern MkFileInfo sec_pz_plyr_invincable;
 char temp_80_char[0x50];
 static struct PuzzleStartMessage __pz_start_msg;
 static struct PuzzleFeedRandomMessage __pz_feed_rand_msg;
@@ -670,12 +645,6 @@ static PuzzleFighterEvent pz_event;
 static struct PuzzleDrillData pzsm_drill_data;
 static struct PuzzleEdgeClearData pzsm_edger_data;
 static struct PuzzleRainDanceData pzsm_raindance_data;
-extern unsigned int df_press_start_proc_item[2];
-extern unsigned int df_press_start_item[2];
-extern MkFileInfo sec_pz_ending_champion;
-extern MkFileInfo sec_puzzlefighter;
-extern MkFileInfo sec_fightingart;
-extern MkFileInfo sec_pz_plyr_art;
 
 static void puzzle_fighter_display_floor_msg(struct PuzzlePlayerState* player,
                                              int fixed_message);
@@ -7709,10 +7678,10 @@ static float p_pz_mode_who_won(void) {
             get_puzzle_rounds_to_win() ||
         g_game_info.feature_flags.bits.powerbars_locked != 0) {
         if (g_game_info.feature_flags.bits.powerbars_locked != 0) {
-            df_press_start_proc_item[0] = 0;
-            df_press_start_proc_item[1] = 0;
-            df_press_start_item[0] = 0;
-            df_press_start_item[1] = 0;
+            df_press_start_proc_item.hdr = 0;
+            df_press_start_proc_item.instance = 0;
+            df_press_start_item.hdr = 0;
+            df_press_start_item.instance = 0;
         }
         pz_event.type = 0xE;
         if (__pz_start_msg.blood_level > 0) {
@@ -8204,7 +8173,7 @@ static int pz_select_rnd_char(PlyrInfo* plyr) {
     alternate = 0;
     attempts = 100;
     do {
-        character = randu0(PUZZLE_CHARACTER_COUNT);
+        character = randu0(PLYR_CHARACTER_COUNT);
         attempts--;
     } while (is_char_locked(character, 0) != 0 && attempts != 0);
     if (attempts == 0) {

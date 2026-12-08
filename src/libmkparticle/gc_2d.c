@@ -17,13 +17,12 @@ void native2d_end_render(void) {}
 
 void native2d_set_renderstate(void) {
     GXClearVtxDesc();
-    /* POS XY s16, CLR0 RGBA8, TEX0 ST f32 */
-    GXSetVtxAttrFmt(0, 9, 0, 3, 0);
-    GXSetVtxAttrFmt(0, 0xB, 1, 5, 0);
-    GXSetVtxAttrFmt(0, 0xD, 1, 4, 0);
-    GXSetVtxDesc(0xB, 1);
-    GXSetVtxDesc(9, 1);
-    GXSetVtxDesc(0xD, 1);
+    GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XY, GX_S16, 0);
+    GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_CLR0, GX_CLR_RGBA, GX_RGBA8, 0);
+    GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_TEX0, GX_TEX_ST, GX_F32, 0);
+    GXSetVtxDesc(GX_VA_CLR0, GX_DIRECT);
+    GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
+    GXSetVtxDesc(GX_VA_TEX0, GX_DIRECT);
     GXSetNumChans(1);
     disable_vertex_lights();
     apply_texture_with_alphamap();
@@ -46,7 +45,7 @@ void native2d_draw(Pfx2dObj* obj) {
     }
     _rwDlTextureSet(obj->texture, 0);
 
-    GXBegin(0x80, 0, 4); /* GX_QUADS */
+    GXBegin(0x80, GX_VTXFMT0, 4);
 
     GXPosition2s16(obj->gpu[0].x, obj->gpu[0].y);
     GXColor1u32(obj->gpu[0].color);

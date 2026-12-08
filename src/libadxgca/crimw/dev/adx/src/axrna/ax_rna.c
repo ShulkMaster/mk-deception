@@ -48,15 +48,8 @@ typedef struct AXRNAHandle {
 
 RETAIL_LAYOUT_CHECK(AXRNAHandleSizeCheck, sizeof(AXRNAHandle) == 0xE8);
 
-static const char axrna_build_string[] =
+const char* const volatile axrna_build =
     "\nAXRNA Ver.1.04 Build:" AXRNA_BUILD_DATE " " AXRNA_BUILD_TIME "\n";
-const char* const volatile axrna_build = axrna_build_string;
-static const char axrna_switch_off[] = "OFF";
-static const char axrna_switch_on[] = "ON ";
-static const char* const axrna_switch_names[] = {
-    axrna_switch_off,
-    axrna_switch_on,
-};
 
 int axrna_def_src_type = 1;
 int axrna_pan_tbl[31] = {
@@ -111,6 +104,7 @@ void AXRNA_SetAdjsfreqFlg(AXRNAHandle* handle, int enabled)
 
 void AXRNA_DbgDump(void)
 {
+    const char* sw_str[2] = {"OFF", "ON "};
     int i;
 
     for (i = 0; i < 32; i++) {
@@ -119,7 +113,7 @@ void AXRNA_DbgDump(void)
     axrna_zero_dat_real[0] = 0;
     for (i = 0; i < AXRNA_MAX_HANDLES; i++) {
         RNAERR_CallErrFunc(
-            axrna_switch_names[AXRNA_GetPlaySw(&axrna_obj[i])]);
+            sw_str[AXRNA_GetPlaySw(&axrna_obj[i])]);
     }
 }
 

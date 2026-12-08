@@ -43,7 +43,7 @@ typedef struct MkmaterialPluginData {
     MkmaterialUvScroll* vec4;
     int field_18;
     MkmaterialExtra* extra;
-    unsigned int field_20;
+    unsigned int pipeline_type;
 } MkmaterialPluginData;
 
 typedef struct MkobjPluginData {

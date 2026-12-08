@@ -5,6 +5,7 @@
 
 struct PfxStepEffectDescription;
 typedef struct MkSobj MkSobj;
+typedef struct LoadBgndCtx LoadBgndCtx;
 typedef struct Vec Vec;
 struct PfxScriptColorRow;
 void create_step_fx(struct PfxStepEffectDescription* effect, char* name);
@@ -100,6 +101,7 @@ void update_add(int object, int value);
 void emit_from_point(float a, float b, float c);
 void reset_effect_ppfx(struct PfxScriptEffect* effect);
 void pfxscript_initialize(void);
+void load_effect_bank_with_context(char* name, LoadBgndCtx* context);
 
 void fx_bind_render_to_sobj(unsigned int handle, MkSobj* object);
 void fx_get_v3(unsigned int handle, int field, Vec* value);

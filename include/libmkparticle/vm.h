@@ -309,7 +309,7 @@ struct PfxVm {
     int effect_id;
     PfxMetrics* metrics;
     float kill_plane;
-    int field_0x22C;
+    int is_parametric;
     void* emitter_user_data;
     void* effect_allocations;
     float field238;

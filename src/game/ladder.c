@@ -29,8 +29,6 @@
 #include "game/plyrprofile.h"
 #include "game/minigames.h"
 
-#pragma use_lmw_stmw on
-
 struct LadderCoinType {
     int type;
     char* name;
@@ -538,7 +536,7 @@ static struct LadderStringRef bgnd_name_item;
 static int curr_ladder_char;
 static int curr_ladder_pos;
 
-static inline int ladder_str_to_koin_type(const char* name) {
+static int ladder_str_to_koin_type(const char* name) {
     int i;
 
     for (i = 0; i < LADDER_COIN_TYPE_COUNT; i++) {
@@ -549,7 +547,7 @@ static inline int ladder_str_to_koin_type(const char* name) {
     return 0;
 }
 
-static inline const char* get_rnd_ladder_koin_type(void) {
+static const char* get_rnd_ladder_koin_type(void) {
     const char* coin;
 
     coin = ladder_koins[randu0(n_ladder_koins)];
@@ -557,7 +555,7 @@ static inline const char* get_rnd_ladder_koin_type(void) {
     return coin;
 }
 
-static inline int ladder_get_bgnd_at_pos(int position)
+static int ladder_get_bgnd_at_pos(int position)
 {
     if (is_bgnd_locked(current_ladder_tbl[position].background_id)) {
         return current_ladder_tbl[position].locked_background_id;
@@ -566,7 +564,7 @@ static inline int ladder_get_bgnd_at_pos(int position)
 }
 static int get_curr_difficulty(void);
 
-static inline int get_ladder_coin_award(int position) {
+static int get_ladder_coin_award(int position) {
     int award;
     int difficulty;
 
@@ -594,7 +592,7 @@ static void show_ladder_hud_data(void);
 static void build_ladder_hud_data(void);
 static void wait_for_cpu_opponent_download(PlyrInfo* opponent);
 
-static inline char* fetch_plyr_ladder_model_name(
+static char* fetch_plyr_ladder_model_name(
     struct LadderModelEntry* models, int character_id, int alternate_model)
 {
     int index;
@@ -609,7 +607,7 @@ static inline char* fetch_plyr_ladder_model_name(
     return 0;
 }
 
-static inline int ladder_get_char_at_pos(int position)
+static int ladder_get_char_at_pos(int position)
 {
     if (is_char_locked(current_ladder_tbl[position].character_id, 0)) {
         return current_ladder_tbl[position].locked_character_id;
@@ -617,14 +615,13 @@ static inline int ladder_get_char_at_pos(int position)
     return current_ladder_tbl[position].character_id;
 }
 
-extern MkFileInfo sec_fightingart;
 const char* pz_ladder_koins[2] = {
     "LAD_WALLETKOIN_PLATINUM",
     "LAD_WALLETKOIN_ONYX",
 };
 unsigned short n_pz_ladder_koins = 2;
 
-static inline const char* get_rnd_pz_ladder_koin_type(void)
+static const char* get_rnd_pz_ladder_koin_type(void)
 {
     const char* coin;
 

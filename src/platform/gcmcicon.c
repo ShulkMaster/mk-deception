@@ -1,5 +1,3 @@
-/* BUILD: -inline deferred: retail emits the four functions in reverse source order and places
- * cardstat below icon_buffer in .bss. */
 
 #include "platform/gcmcicon.h"
 #include "runtime/cstring.h"
@@ -8,8 +6,7 @@
 #include "mw/mwMem.h"
 #include "mw/mwMemHeap.h"
 #include "runtime/mk_fileinfo.h"
-
-extern MkFileInfo sec_title;
+#include "runtime/mk_fileinfo_sections.h"
 
 static unsigned char icon_buffer[0x1040];
 CARDStat cardstat;

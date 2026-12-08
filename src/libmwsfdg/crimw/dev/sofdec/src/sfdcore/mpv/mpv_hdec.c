@@ -155,43 +155,6 @@ int MPV_MoveChunk(SJ* stream, int channel, int size)
     return chunk.len;
 }
 
-static inline int mpvhdec_SeekDelimSj(SJ* stream, int wanted_mask)
-{
-    SJCK chunk;
-    SJCK remainder;
-    const u8* delimiter;
-    int delimiter_type;
-
-    for (;;) {
-        stream->interface->get_chunk(stream, 1, 0x7FFFFFFF, &chunk);
-        if (chunk.len < 4) {
-            stream->interface->unget_chunk(stream, 1, &chunk);
-            delimiter_type = 0;
-            break;
-        }
-
-        delimiter = MPV_SearchDelim(chunk.data, chunk.len, -1);
-        if (delimiter == 0) {
-            SJ_SplitChunk(&chunk, chunk.len - 3, &chunk, &remainder);
-            stream->interface->put_chunk(stream, 0, &chunk);
-            stream->interface->unget_chunk(stream, 1, &remainder);
-            continue;
-        }
-
-        delimiter_type = MPV_CheckDelim(delimiter);
-        SJ_SplitChunk(
-            &chunk, delimiter - chunk.data, &chunk, &remainder);
-        stream->interface->put_chunk(stream, 0, &chunk);
-        stream->interface->unget_chunk(stream, 1, &remainder);
-        if ((delimiter_type & wanted_mask) != 0) {
-            return delimiter_type;
-        }
-        if (MPV_MoveChunk(stream, 1, 4) != 4) {
-            return 0;
-        }
-    }
-}
-
 static inline int mpvhdec_ReadDelimSj(SJ* stream)
 {
     SJCK chunk;
@@ -220,34 +183,34 @@ static inline int mpvhdec_ReadDelimSj(SJ* stream)
     return delimiter_type;
 }
 
-static inline int mpvhdec_DetectDecoderMode(
+static int mpvhdec_GetCodec(
     MPVContext* context, const u8* data, int length)
 {
     const u8* delimiter;
     int delimiter_type;
 
-    if (context->field_358 != 0) {
-        return context->field_358;
+    if (context->m2v_mode != 0) {
+        return context->m2v_mode;
     }
     delimiter = MPV_SearchDelim(data, length, 0x40);
     if (delimiter == 0) {
-        return context->field_358;
+        return context->m2v_mode;
     }
     delimiter += 4;
     delimiter = MPV_SearchDelim(delimiter, length - (delimiter - data), -1);
     if (delimiter == 0) {
-        return context->field_358;
+        return context->m2v_mode;
     }
     delimiter_type = MPV_CheckDelim(delimiter);
     if (delimiter_type & 0x10) {
-        context->field_358 = 2;
+        context->m2v_mode = 2;
     } else if (delimiter_type != 0) {
-        context->field_358 = 1;
+        context->m2v_mode = 1;
     }
-    return context->field_358;
+    return context->m2v_mode;
 }
 
-static inline int mpvhdec_SeekPictureData(
+static int mpvhdec_RecoverSj(
     MPVContext* context, SJ* stream, int wanted_mask)
 {
     int condition;
@@ -258,11 +221,11 @@ static inline int mpvhdec_SeekPictureData(
     if (context->field_1300 != 0) {
         context->field_1300 = 0;
         context->field_1304++;
-        context->error_info.field_0C++;
+        context->error_info.decoded_dct_count++;
         if (condition == 0) {
             return -2;
         }
-        context->error_info.field_10++;
+        context->error_info.skipped_dct_count++;
     }
 
     if (condition == 0) {
@@ -294,7 +257,7 @@ int MPVHDEC_DecPicture(MPVContext* context, SJ* stream)
     for (;;) {
         SJCK chunk;
 
-        error = mpvhdec_SeekPictureData(context, stream, -1);
+        error = mpvhdec_RecoverSj(context, stream, -1);
         if (error != 0) {
             return MPVERR_SetCode(context, error);
         }
@@ -341,7 +304,7 @@ int MPV_GoNextDelimSj(SJ* stream)
     return delimiter_type;
 }
 
-static inline void mpvhdec_ConsumeDelim(MPVContext* context, SJ* stream)
+static void mpvhdec_DecEscSj(MPVContext* context, SJ* stream)
 {
     SJCK remainder;
     int bit_offset;
@@ -475,7 +438,7 @@ static int mpvhdec_AnalyUd(MPVContext* context, const u8* data, s32 length)
     return delimiter_result;
 }
 
-static inline void mpvhdec_ConsumeUserData(MPVContext* context, SJ* stream)
+static void mpvhdec_DecUdscSj(MPVContext* context, SJ* stream)
 {
     SJCK remainder;
     int bit_offset;
@@ -680,6 +643,19 @@ static int mpvhdec_DecGscSj(MPVContext* context, SJ* stream)
     return 0;
 }
 
+static void mpvhdec_InitNqm(MPVContext* context)
+{
+    UTY_MemsetDword((unsigned int*)context->nonintra_quant_matrix, 0x10101010,
+                    sizeof(context->nonintra_quant_matrix) / sizeof(unsigned int));
+}
+
+static void mpvhdec_InitIqm(MPVContext* context)
+{
+    UTY_MemcpyDword((unsigned int*)context->intra_quant_matrix,
+                    (unsigned int*)mpvbdec_dfl_iqm,
+                    sizeof(context->intra_quant_matrix) / sizeof(unsigned int));
+}
+
 static int mpvhdec_DecShcSj(MPVContext* context, SJ* stream)
 {
     SJCK remainder;
@@ -726,9 +702,7 @@ static int mpvhdec_DecShcSj(MPVContext* context, SJ* stream)
             context->intra_quant_matrix[(s8)mpvbdec_zigzag[index]] = value;
         }
     } else {
-        UTY_MemcpyDword((unsigned int*)context->intra_quant_matrix,
-                        (unsigned int*)mpvbdec_dfl_iqm,
-                        sizeof(context->intra_quant_matrix) / sizeof(unsigned int));
+        mpvhdec_InitIqm(context);
     }
 
     MPVHDEC_READ_FLAG(value);
@@ -738,9 +712,7 @@ static int mpvhdec_DecShcSj(MPVContext* context, SJ* stream)
             context->nonintra_quant_matrix[(s8)mpvbdec_zigzag[index]] = value;
         }
     } else {
-        UTY_MemsetDword((unsigned int*)context->nonintra_quant_matrix,
-                        0x10101010,
-                        sizeof(context->nonintra_quant_matrix) / sizeof(unsigned int));
+        mpvhdec_InitNqm(context);
     }
 
     context->condition_state.picture.macroblocks_per_row =
@@ -802,12 +774,12 @@ int MPV_DecodePicAtrSj(void* handle, SJ* stream)
     stream->interface->unget_chunk(stream, 1, &initial_chunk);
     chunk_data = initial_chunk.data;
     chunk_len = initial_chunk.len;
-    if (mpvhdec_DetectDecoderMode(context, chunk_data, chunk_len) == 2) {
+    if (mpvhdec_GetCodec(context, chunk_data, chunk_len) == 2) {
         return MPVM2V_DecodePicAtr(context, stream);
     }
 
     for (;;) {
-        error = mpvhdec_SeekPictureData(context, stream, -1);
+        error = mpvhdec_RecoverSj(context, stream, -1);
         if (error != 0) {
             return MPVERR_SetCode(context, error);
         }
@@ -830,10 +802,10 @@ int MPV_DecodePicAtrSj(void* handle, SJ* stream)
             mpvhdec_DecPscSj(context, stream);
             break;
         case 0x10:
-            mpvhdec_ConsumeDelim(context, stream);
+            mpvhdec_DecEscSj(context, stream);
             break;
         case 0x20:
-            mpvhdec_ConsumeUserData(context, stream);
+            mpvhdec_DecUdscSj(context, stream);
             break;
         }
     }

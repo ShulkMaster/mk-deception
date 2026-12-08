@@ -118,10 +118,6 @@ static void update_power_bar_verts(void);
 static void update_combo_break_counts(void);
 
 static float bar_speed = 0.01f;
-static inline PlyrFightingLightState* fighting_light_state(PlyrInfo* player) {
-    return &player->fighting_lights;
-}
-
 static inline int pbar_green_triggered(PlyrInfo* player,
     PlyrFightingLightState* slot_0_state, PlyrFightingLightState* slot_1_state) {
     if (player->controller_slot == 0) {
@@ -143,75 +139,6 @@ static inline void set_latched_quad_alpha(PlyrScreenLatch* latch) {
         object->pfx2d->verts[1].a = 0xFF;
         object->pfx2d->verts[2].a = 0xFF;
         object->pfx2d->verts[3].a = 0xFF;
-    }
-}
-
-static inline int red_light_active(PlyrInfo* player) {
-    PlyrPdata* pdata = player->slot.pdata;
-
-    if (pdata->blocking_disabled != 0) {
-        return 1;
-    }
-    return pdata->blocking_disable_tick_1 > game_tick_ctr;
-}
-
-static inline int airborne_light_active(PlyrInfo* player) {
-    PlyrPdata* pdata = player->slot.pdata;
-
-    if (pdata->blocking_disabled_2 != 0) {
-        return 1;
-    }
-    if (pdata->blocking_disable_tick_2 > game_tick_ctr) {
-        return 1;
-    }
-    return is_plyr_airborn(player->slot.mirror_a, pdata) != 0;
-}
-
-static inline void start_powerbar_monitor_impl(void) {
-    MkHdr* pdata;
-    MkProc* proc;
-
-    if (find_mkproc_pid(0x2003) == 0) {
-        pwr_bar_proc_item.proc = 0;
-        pwr_bar_proc_item.instance = 0;
-        proc = create_mkproc_fx(0x2003, p_power_bar_proc, &pdata);
-        if (proc != 0) {
-            pwr_bar_proc_item.proc = proc;
-            pwr_bar_proc_item.instance = proc->instance;
-        }
-    }
-}
-
-static inline void latch_screen(PlyrScreenLatch* latch, ScreenObj* object) {
-    latch->object = object;
-    latch->instance = object != 0 ? object->instance : 0;
-}
-
-static inline void brighten_screen(ScreenObj* object, int enabled) {
-    if (enabled) {
-        if (object->pfx2d->verts[0].a < 0xD7) {
-            object->pfx2d->verts[0].a += 0x28;
-            object->pfx2d->verts[1].a += 0x28;
-            object->pfx2d->verts[2].a += 0x28;
-            object->pfx2d->verts[3].a += 0x28;
-        } else {
-            object->pfx2d->verts[0].a = 0xFF;
-            object->pfx2d->verts[1].a = 0xFF;
-            object->pfx2d->verts[2].a = 0xFF;
-            object->pfx2d->verts[3].a = 0xFF;
-        }
-    } else {
-        if (object->pfx2d->verts[0].a > 0x28) {
-            object->pfx2d->verts[0].a -= 0x28;
-            object->pfx2d->verts[1].a -= 0x28;
-            object->pfx2d->verts[2].a -= 0x28;
-            object->pfx2d->verts[3].a -= 0x28;
-        } else {
-            object->pfx2d->verts[0].a = 0;
-            object->pfx2d->verts[1].a = 0;
-            object->pfx2d->verts[2].a = 0;
-            object->pfx2d->verts[3].a = 0;
-        }
     }
 }
 
@@ -244,14 +171,6 @@ static inline ScreenObj* ensure_combo_bolt(
     return object;
 }
 
-static inline void clear_medal_objs(void) {
-    int i;
-
-    for (i = 0; i < 8; i++) {
-        medal_objs[i] = 0;
-    }
-}
-
 static inline void place_plyr_medals(PlyrInfo* plyr, int object_index, int x) {
     int medal_index;
 
@@ -269,24 +188,6 @@ static inline void place_plyr_medals(PlyrInfo* plyr, int object_index, int x) {
             object_index++;
         }
     }
-}
-
-static inline void update_plyr_medals_impl(void) {
-    int i;
-
-    if (mode_of_play == 8 && trial_show_standard_fight_messages() == 0) {
-        return;
-    }
-    for (i = 0; i < 8; i++) {
-        if (medal_objs[i] != 0) {
-            destroy_screen_obj(medal_objs[i]);
-            medal_objs[i] = 0;
-        }
-    }
-
-    place_plyr_medals(&g_game_info.plyr0, 0, BAR_BACK_X + 0x100);
-    place_plyr_medals(&g_game_info.plyr1, 3,
-                      screen_width - (BAR_BACK_X + 0x120));
 }
 
 static inline void clear_screen_latch(PlyrScreenLatch* latch) {
@@ -332,11 +233,52 @@ void show_wins_in_a_row(void) {
 }
 
 int check_for_red_light(PlyrInfo* player) {
-    return red_light_active(player);
+    PlyrPdata* pdata = player->slot.pdata;
+
+    if (pdata->blocking_disabled != 0) {
+        return 1;
+    }
+    return pdata->blocking_disable_tick_1 > game_tick_ctr;
 }
 
 int check_for_green_light(PlyrInfo* player) {
-    return airborne_light_active(player);
+    PlyrPdata* pdata = player->slot.pdata;
+
+    if (pdata->blocking_disabled_2 != 0) {
+        return 1;
+    }
+    if (pdata->blocking_disable_tick_2 > game_tick_ctr) {
+        return 1;
+    }
+    return is_plyr_airborn(player->slot.mirror_a, pdata) != 0;
+}
+
+static void update_fsl_obj_alpha(ScreenObj* object, int enabled) {
+    if (enabled) {
+        if (object->pfx2d->verts[0].a < 0xD7) {
+            object->pfx2d->verts[0].a += 0x28;
+            object->pfx2d->verts[1].a += 0x28;
+            object->pfx2d->verts[2].a += 0x28;
+            object->pfx2d->verts[3].a += 0x28;
+        } else {
+            object->pfx2d->verts[0].a = 0xFF;
+            object->pfx2d->verts[1].a = 0xFF;
+            object->pfx2d->verts[2].a = 0xFF;
+            object->pfx2d->verts[3].a = 0xFF;
+        }
+    } else {
+        if (object->pfx2d->verts[0].a > 0x28) {
+            object->pfx2d->verts[0].a -= 0x28;
+            object->pfx2d->verts[1].a -= 0x28;
+            object->pfx2d->verts[2].a -= 0x28;
+            object->pfx2d->verts[3].a -= 0x28;
+        } else {
+            object->pfx2d->verts[0].a = 0;
+            object->pfx2d->verts[1].a = 0;
+            object->pfx2d->verts[2].a = 0;
+            object->pfx2d->verts[3].a = 0;
+        }
+    }
 }
 
 static float p_update_fighting_state_lights(void) {
@@ -367,15 +309,15 @@ static float p_update_fighting_state_lights(void) {
             active = 0;
         }
         if (active != 0) {
-            fighting_light_state(player)->red_active = 1;
+            player->fighting_lights.red_active = 1;
         } else {
-            fighting_light_state(player)->red_active = 0;
+            player->fighting_lights.red_active = 0;
         }
         active = pbar_green_triggered(player, player_1_state, player_2_state);
         if (active != 0) {
-            fighting_light_state(player)->green_active = 1;
+            player->fighting_lights.green_active = 1;
         } else {
-            fighting_light_state(player)->green_active = 0;
+            player->fighting_lights.green_active = 0;
         }
         pdata = player->slot.pdata;
         if (pdata->blocking_disabled_2 != 0) {
@@ -388,9 +330,9 @@ static float p_update_fighting_state_lights(void) {
             active = 0;
         }
         if (active != 0) {
-            fighting_light_state(player)->airborne_active = 1;
+            player->fighting_lights.airborne_active = 1;
         } else {
-            fighting_light_state(player)->airborne_active = 0;
+            player->fighting_lights.airborne_active = 0;
         }
     }
 
@@ -403,21 +345,21 @@ static float p_update_fighting_state_lights(void) {
 
         light = MK_LIVE((ScreenObj*)state->red.object, state->red.instance);
         if (light != 0) {
-            brighten_screen(light, state->red_active);
+            update_fsl_obj_alpha(light, state->red_active);
         } else {
             return -1.0f;
         }
 
         light = MK_LIVE((ScreenObj*)state->green.object, state->green.instance);
         if (light != 0) {
-            brighten_screen(light, state->green_active);
+            update_fsl_obj_alpha(light, state->green_active);
         } else {
             return -1.0f;
         }
 
         light = MK_LIVE((ScreenObj*)state->airborne.object, state->airborne.instance);
         if (light != 0) {
-            brighten_screen(light, state->airborne_active);
+            update_fsl_obj_alpha(light, state->airborne_active);
         } else {
             return -1.0f;
         }
@@ -427,9 +369,9 @@ static float p_update_fighting_state_lights(void) {
 
 void init_fighting_state_lights(void) {
     PlyrFightingLightState* player_1_state =
-        fighting_light_state(&g_game_info.plyr0);
+        &g_game_info.plyr0.fighting_lights;
     PlyrFightingLightState* player_2_state =
-        fighting_light_state(&g_game_info.plyr1);
+        &g_game_info.plyr1.fighting_lights;
     int player_index;
     PlyrFightingLightState* state;
     ScreenObj* base;
@@ -583,6 +525,22 @@ static float p_unhide_pbar_items(void) {
     return 1.0f;
 }
 
+static int ok_to_slide_pwr_bars(void) {
+    if (g_game_info.pselect.field_1f4 == 1) {
+        switch (mode_of_play) {
+        case 4:
+        case 8:
+            return 0;
+        default:
+            if (g_game_info.feature_flags.bits.powerbars_locked == 1) {
+                return 0;
+            }
+            return 1;
+        }
+    }
+    return 0;
+}
+
 void retract_power_bars(void) {
     ScreenObj* p1_back;
     ScreenObj* p1_red;
@@ -594,26 +552,8 @@ void retract_power_bars(void) {
     StringObj* string;
     int screen_index;
     int string_index;
-    int allowed;
 
-    if (g_game_info.pselect.field_1f4 == 1) {
-        switch (mode_of_play) {
-        case 4:
-        case 8:
-            allowed = 0;
-            break;
-        default:
-            if (g_game_info.feature_flags.bits.powerbars_locked == 1) {
-                allowed = 0;
-            } else {
-                allowed = 1;
-            }
-            break;
-        }
-    } else {
-        allowed = 0;
-    }
-    if (!allowed) {
+    if (!ok_to_slide_pwr_bars()) {
         return;
     }
     p1_back = MK_LIVE((ScreenObj*)p1_pbar_back_item.object, p1_pbar_back_item.instance);
@@ -725,26 +665,8 @@ static float p_extend_powerbars(void) {
 
 void extend_powerbars(void) {
     MkHdr* pdata;
-    int allowed;
 
-    if (g_game_info.pselect.field_1f4 == 1) {
-        switch (mode_of_play) {
-        case 4:
-        case 8:
-            allowed = 0;
-            break;
-        default:
-            if (g_game_info.feature_flags.bits.powerbars_locked == 1) {
-                allowed = 0;
-            } else {
-                allowed = 1;
-            }
-            break;
-        }
-    } else {
-        allowed = 0;
-    }
-    if (allowed && f_powerbars_retracted != 0 &&
+    if (ok_to_slide_pwr_bars() && f_powerbars_retracted != 0 &&
         _create_mkproc_generic_nostack(
             0x2094, 0x1F, p_extend_powerbars, 0x28, &pdata) != 0) {
         ((struct PbarExtendPdata*)pdata)->active = 0;
@@ -1121,6 +1043,14 @@ void update_plyr_medals(void) {
                       screen_width - (BAR_BACK_X + 0x120));
 }
 
+static void init_plyr_medals(void) {
+    int i;
+
+    for (i = 0; i < 8; i++) {
+        medal_objs[i] = 0;
+    }
+}
+
 void destroy_pwr_bars(void) {
     MkProc* process;
     PlyrScreenLatch* latch;
@@ -1156,12 +1086,10 @@ void destroy_pwr_bars(void) {
             string->typed_vtbl->destroy(string);
         }
     }
-    for (i = 0; i < 8; i++) {
-        medal_objs[i] = 0;
-    }
+    init_plyr_medals();
     f_powerbars_retracted = player_index = 0;
-    player_1_state = fighting_light_state(&g_game_info.plyr0);
-    player_2_state = fighting_light_state(&g_game_info.plyr1);
+    player_1_state = &g_game_info.plyr0.fighting_lights;
+    player_2_state = &g_game_info.plyr1.fighting_lights;
 
     for (; player_index <= 1; player_index++) {
         state = player_index == 0 ? player_1_state : player_2_state;
@@ -1188,6 +1116,34 @@ void destroy_pwr_bars(void) {
     }
 }
 
+static void pbar_show_center_dragon(void) {
+    ScreenObj* object;
+
+    if (is_timer_off() || g_game_info.feature_flags.bits.powerbars_locked ||
+        mode_of_play == 4) {
+        object = load_2d_pfxobj(
+            0x10005, 0x204F, 0x20017, 0, 0x15);
+        if (object != 0) {
+            pull_screen_obj(object);
+            insert_screen_obj(object);
+            pbar_cntr_dragon_item.object = object;
+            pbar_cntr_dragon_item.instance = object->instance;
+            object->x = PB_CNTR_RING_X;
+            object->y = 0x165;
+        }
+    } else {
+        object = load_2d_pfxobj_xy(
+            0x10005, 0x204F, 0x20016, 0,
+            PB_CNTR_RING_X, 0x165, 0x18);
+        if (object != 0) {
+            pull_screen_obj(object);
+            insert_screen_obj(object);
+            pbar_cntr_item.object = object;
+            pbar_cntr_item.instance = object->instance;
+        }
+    }
+}
+
 void pbar_force_pb_setting_with_offset(unsigned int player, float offset) {
     if (player == 0) {
         f_p1_force_adjustment = 1;
@@ -1205,7 +1161,18 @@ void pbar_force_pb_setting_with_offset(unsigned int player, float offset) {
 }
 
 void start_powerbar_monitor(void) {
-    start_powerbar_monitor_impl();
+    MkHdr* pdata;
+    MkProc* proc;
+
+    if (find_mkproc_pid(0x2003) == 0) {
+        pwr_bar_proc_item.proc = 0;
+        pwr_bar_proc_item.instance = 0;
+        proc = create_mkproc_fx(0x2003, p_power_bar_proc, &pdata);
+        if (proc != 0) {
+            pwr_bar_proc_item.proc = proc;
+            pwr_bar_proc_item.instance = proc->instance;
+        }
+    }
 }
 
 int are_powerbars_retracted(void) {
@@ -1391,33 +1358,11 @@ void init_pwr_bars(void) {
     }
 
     update_power_bar_verts();
-    if (is_timer_off() || g_game_info.feature_flags.bits.powerbars_locked ||
-        mode_of_play == 4) {
-        object = load_2d_pfxobj(
-            0x10005, 0x204F, 0x20017, 0, 0x15);
-        if (object != 0) {
-            pull_screen_obj(object);
-            insert_screen_obj(object);
-            pbar_cntr_dragon_item.object = object;
-            pbar_cntr_dragon_item.instance = object->instance;
-            object->x = PB_CNTR_RING_X;
-            object->y = 0x165;
-        }
-    } else {
-        object = load_2d_pfxobj_xy(
-            0x10005, 0x204F, 0x20016, 0,
-            PB_CNTR_RING_X, 0x165, 0x18);
-        if (object != 0) {
-            pull_screen_obj(object);
-            insert_screen_obj(object);
-            pbar_cntr_item.object = object;
-            pbar_cntr_item.instance = object->instance;
-        }
-    }
+    pbar_show_center_dragon();
 
-    clear_medal_objs();
-    update_plyr_medals_impl();
-    start_powerbar_monitor_impl();
+    init_plyr_medals();
+    update_plyr_medals();
+    start_powerbar_monitor();
     init_fighting_state_lights();
     update_combo_break_counts();
     retract_power_bars();

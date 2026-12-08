@@ -66,11 +66,11 @@ static inline int timed_out_10s(OSTime start) {
 
     now = OSGetTime();
     diff = now - start;
-    limit = (__OSBusClock >> 2) * 10;
+    limit = OSSecondsToTicks(10);
     return diff > (OSTime)limit;
 }
 
-static inline int font_string_width(char* s) {
+static inline int romfont_get_width(char* s) {
     int lineW;
     int maxW;
     s32 charW;
@@ -96,7 +96,7 @@ static inline int font_string_width(char* s) {
     return (maxW + 0xF) / 0x10;
 }
 
-static inline int font_string_height(char* s) {
+static inline int romfont_get_height(char* s) {
     int lines;
     OSFontHeader* font;
 
@@ -114,7 +114,7 @@ static inline int font_string_height(char* s) {
     return (lines + 0xF) / 0x10;
 }
 
-static inline void romfont_load_sheet(void* sheet, void* previousSheet, GXTexObj* texObj, Mtx texMtx) {
+static inline void LoadSheet(void* sheet, void* previousSheet, GXTexObj* texObj, Mtx texMtx) {
     float invW;
     float invH;
 
@@ -133,7 +133,7 @@ static inline void romfont_load_sheet(void* sheet, void* previousSheet, GXTexObj
     }
 }
 
-static inline void romfont_draw_glyph(int x, int y, int penX,
+static inline void DrawFontChar(int x, int y, int penX,
                                       int sheetX, int sheetY, unsigned short cellW) {
     short x0;
     short x1;
@@ -395,8 +395,8 @@ static void display_dragon_with_text(void* arg) {
         }
     }
 
-    msgH = font_string_height(prompt->message);
-    yesNoH = font_string_height("YESNO");
+    msgH = romfont_get_height(prompt->message);
+    yesNoH = romfont_get_height("YESNO");
     y = msgH + yesNoH / 2;
     yesText = prompt->yes_str;
 
@@ -942,7 +942,7 @@ static void render_text(void* text) {
         msgW = (maxW + 0xF) / 0x10;
     }
     x = (screen_width - msgW) / 2;
-    msgH = font_string_height(s);
+    msgH = romfont_get_height(s);
     y = (screen_height - msgH) / 2;
     romfont_puts(x, y, s);
     restore_projection_matrix();
@@ -1066,7 +1066,7 @@ void gc_native_display_render_image(void) {
     gc_native_display_render(render_image, 0);
 }
 
-void gc_native_display_render_text(char* text) {
+void gc_native_display_render_text(const char* text) {
     if (OSGetFontEncode() == 1) {
         FontData = _mwMemMalloc(wave_heap, OS_FONT_SIZE_SJIS, 5, 0, 0, 0);
     } else {
@@ -1080,7 +1080,7 @@ void gc_native_display_render_text(char* text) {
     }
     FontSize = FontData->cellWidth << 4;
     FontSpace = -0x10;
-    gc_native_display_render(render_text, text);
+    gc_native_display_render(render_text, (void*)text);
     if (FontData != 0) {
         _mwMemFree(FontData, 0, 0);
         FontData = 0;
@@ -1116,10 +1116,10 @@ int romfont_puts(int x, int y, char* text) {
         }
 
         text = OSGetFontTexture(text, &sheet, &sheetX, &sheetY, &charW);
-        romfont_load_sheet(sheet, LastSheet, &texObj, texMtx);
+        LoadSheet(sheet, LastSheet, &texObj, texMtx);
 
         cellW = FontData->cellWidth;
-        romfont_draw_glyph(x, y, penX, sheetX, sheetY, cellW);
+        DrawFontChar(x, y, penX, sheetX, sheetY, cellW);
 
         penX += FontSpace + (FontSize * charW) / FontData->cellWidth;
     }

@@ -6,8 +6,6 @@
 #include "mwScreenEngine/ScreenParams.h"
 
 enum {
-    kArgWaitAnim = 0x400,
-    kArgWaitAnimCond = 0x420,
     kAnimStatePlaying = 1,
 };
 

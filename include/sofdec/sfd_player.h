@@ -4,6 +4,8 @@
 #include "dolphin/types.h"
 #include "sofdec/sfd_library.h"
 
+typedef struct MPVPlaneSet MPVPlaneSet;
+
 typedef void (*SfdPlayerRecordFrameFn)(SfdHandle* handle, void* frame);
 typedef void (*SfdPlayerConditionFn)(SfdHandle* handle, int parameter,
                                      int* picture_counts);
@@ -90,6 +92,7 @@ extern void (*SFPLY_ResetPtsm)(SfdPtsManager* pts);
 extern const unsigned int SFPLY_cond_dfl[101];
 
 int SFD_SetMpvCond(SfdHandle* handle, int condition, int value);
+void SFD_CalcYccPlane(void* buffer, int width, int height, MPVPlaneSet* output);
 int SFD_IsNextFrmReady(SfdHandle* handle);
 int SFD_SetPicUsrBuf(SfdHandle* handle, void* buffer, int buffer_count, int buffer_size);
 int SFD_SetAudioCh(SfdHandle* handle, int channel);

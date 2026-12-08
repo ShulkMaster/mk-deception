@@ -24,7 +24,7 @@ void bind_behavior_to_effect(PfxBehavior* behavior, PfxVm* pfx)
     int index;
 
     behavior->effect = pfx;
-    if (pfx->field_0x22C != 0) {
+    if (pfx->is_parametric != 0) {
         behavior->auxiliary_stream_100 = pfx->parametric;
         behavior->auxiliary_stream_100_stride = sizeof(PfxParametricParticle);
         behavior->auxiliary_stream_300 = pfx->parametric;

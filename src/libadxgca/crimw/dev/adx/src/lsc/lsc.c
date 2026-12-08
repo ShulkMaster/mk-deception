@@ -11,7 +11,7 @@ LSCStatusCallback lsc_stat_func;
 void* lsc_stat_obj1;
 void* lsc_stat_obj2;
 
-static inline void lsc_ResetEntries(LSCObject* lsc)
+static inline void LSC_ResetEntry(LSCObject* lsc)
 {
     if (lsc == 0) {
         LSC_CallErrFunc("E0003: Illigal parameter lsc=NULL\n");
@@ -100,7 +100,7 @@ void LSC_Stop(LSCObject* lsc)
             lsc->reading = 0;
         }
         lsc->file_sectors = 0;
-        lsc_ResetEntries(lsc);
+        LSC_ResetEntry(lsc);
         lsc->reserved_34 = 0;
     }
 }
@@ -198,7 +198,7 @@ void LSC_Destroy(LSCObject* lsc)
     }
 }
 
-static inline LSCObject* lsc_SearchFreeObj(void)
+static inline LSCObject* lsc_Alloc(void)
 {
     LSCObject* lsc;
     s32 i;
@@ -225,7 +225,7 @@ LSCObject* LSC_Create(SJ* sj)
     }
 
     LSC_LockCrs(&critical_state);
-    lsc = lsc_SearchFreeObj();
+    lsc = lsc_Alloc();
 
     if (lsc == 0) {
         LSC_CallErrFunc("E0002: Not enough instance (LSC_Create)\n");

@@ -1,6 +1,7 @@
 #include "platform/joy.h"
 #include "platform/io.h"
 #include "platform/main.h"
+#include "math/mk_math.h"
 
 #include "game/ai.h"
 #include "game/ejb.h"
@@ -27,10 +28,6 @@ struct JoySharedAnimations {
 };
 
 extern struct JoySharedAnimations shared_ani;
-
-static inline void jump_to(MkProcEntryFn entry) {
-    aproc->vtbl->jump_sleep(entry, 0.0f);
-}
 
 void dodge_3d_scan(void) {
     if (his_pdata->throw_restriction != 3 &&
@@ -66,7 +63,7 @@ float joy_duck_loop(void) {
         }
         _mkproc_sleep_ticks = 1.0f;
         aproc->vtbl->sleep();
-        jump_to(j_exit);
+        aproc->vtbl->jump_sleep(j_exit, 0.0f);
         return 0.0f;
     }
 
@@ -99,7 +96,7 @@ float joy_duck_loop(void) {
                     blend_to_ani(shared_ani.duck_block_animation, 0, 0.1f);
                 }
                 plyr_anim_pdata->step = 1.0f;
-                jump_to(j_duck_block_loop);
+                aproc->vtbl->jump_sleep(j_duck_block_loop, 0.0f);
                 return 0.0f;
             }
         } else if (plyr_pdata->field_728 == 2) {
@@ -114,7 +111,7 @@ float joy_duck_loop(void) {
                 blend_to_ani(shared_ani.duck_block_animation, 0, 0.1f);
             }
             plyr_anim_pdata->step = 1.0f;
-            jump_to(j_duck_block_loop);
+            aproc->vtbl->jump_sleep(j_duck_block_loop, 0.0f);
             return 0.0f;
         } else if (plyr_pdata->field_728 == 3) {
             plyr_pdata->state = 0xA00;
@@ -123,7 +120,7 @@ float joy_duck_loop(void) {
             _mkproc_sleep_ticks = 5.0f;
             aproc->vtbl->sleep();
             set_my_state(0);
-            jump_to(x_block);
+            aproc->vtbl->jump_sleep(x_block, 0.0f);
             return 0.0f;
         }
 
@@ -144,7 +141,7 @@ float joy_duck_loop(void) {
     aproc->vtbl->sleep();
     set_my_state(0);
     trial_clear_provision();
-    jump_to(j_exit);
+    aproc->vtbl->jump_sleep(j_exit, 0.0f);
     return 0.0f;
 }
 
@@ -155,7 +152,7 @@ float joy_duck_remote_end(void) {
     aproc->vtbl->sleep();
     set_my_state(0);
     trial_clear_provision();
-    jump_to(j_exit);
+    aproc->vtbl->jump_sleep(j_exit, 0.0f);
     return 0.0f;
 }
 
@@ -187,17 +184,16 @@ float joy_duck_remote_start(void) {
         _mkproc_sleep_ticks = 1.0f;
         aproc->vtbl->sleep();
     }
-    jump_to(j_exit);
+    aproc->vtbl->jump_sleep(j_exit, 0.0f);
     return 0.0f;
 }
 
 float p_joy_loop(void) {
-    int angle_outside_limit;
     int allow_stance_transition;
 
     if (plyr_pdata->drone_handoff_pending != 0) {
         plyr_pdata->drone_handoff_pending = 0;
-        jump_to(drone_start);
+        aproc->vtbl->jump_sleep(drone_start, 0.0f);
         return 0.0f;
     }
 
@@ -219,7 +215,7 @@ float p_joy_loop(void) {
         return 1.0f;
     }
     if (am_i_blocking()) {
-        jump_to(x_block);
+        aproc->vtbl->jump_sleep(x_block, 0.0f);
         return 0.0f;
     }
 
@@ -230,61 +226,49 @@ float p_joy_loop(void) {
 
     if (check_switch(plyr_pdata->controller_port, 0xE) != 0 &&
         check_switch(plyr_pdata->controller_port, 0xF) != 0) {
-        jump_to(joy_duck_loop);
+        aproc->vtbl->jump_sleep(joy_duck_loop, 0.0f);
         return 0.0f;
     }
     if (check_switch(plyr_pdata->controller_port, 0xE) != 0 &&
         check_switch(plyr_pdata->controller_port, 0xD) != 0) {
-        jump_to(joy_duck_loop);
+        aproc->vtbl->jump_sleep(joy_duck_loop, 0.0f);
         return 0.0f;
     }
 
     if (check_switch(plyr_pdata->controller_port, 0xD) != 0) {
-        angle_outside_limit = get_my_angle_y_error() > 2.7f;
-        if ((float)angle_outside_limit >= 0.0f) {
-            angle_outside_limit = get_my_angle_y_error() > 2.7f;
-        } else {
-            angle_outside_limit = -(get_my_angle_y_error() > 2.7f);
-        }
-        if (angle_outside_limit != 0) {
+        if (MK_FABS(get_my_angle_y_error() > 2.7f)) {
             rotate_towards_him(0.2f);
-            jump_to(j_exit);
+            aproc->vtbl->jump_sleep(j_exit, 0.0f);
             return 0.0f;
         }
         if (which_way_is_towards() > 0.0f) {
-            jump_to(step_backward);
+            aproc->vtbl->jump_sleep(step_backward, 0.0f);
             return 0.0f;
         }
-        jump_to(step_forward);
+        aproc->vtbl->jump_sleep(step_forward, 0.0f);
         return 0.0f;
     }
 
     if (check_switch(plyr_pdata->controller_port, 0xF) != 0) {
-        angle_outside_limit = get_my_angle_y_error() > 2.7f;
-        if ((float)angle_outside_limit >= 0.0f) {
-            angle_outside_limit = get_my_angle_y_error() > 2.7f;
-        } else {
-            angle_outside_limit = -(get_my_angle_y_error() > 2.7f);
-        }
-        if (angle_outside_limit != 0) {
+        if (MK_FABS(get_my_angle_y_error() > 2.7f)) {
             rotate_towards_him(0.2f);
-            jump_to(j_exit);
+            aproc->vtbl->jump_sleep(j_exit, 0.0f);
             return 0.0f;
         }
         if (which_way_is_towards() < 0.0f) {
-            jump_to(step_backward);
+            aproc->vtbl->jump_sleep(step_backward, 0.0f);
             return 0.0f;
         }
-        jump_to(step_forward);
+        aproc->vtbl->jump_sleep(step_forward, 0.0f);
         return 0.0f;
     }
 
     if (check_switch(plyr_pdata->controller_port, 0xE) != 0) {
         if (!am_i_flipped_or_turned()) {
-            jump_to(step_right);
+            aproc->vtbl->jump_sleep(step_right, 0.0f);
             return 0.0f;
         }
-        jump_to(step_left);
+        aproc->vtbl->jump_sleep(step_left, 0.0f);
         return 0.0f;
     }
 
@@ -297,24 +281,24 @@ float p_joy_loop(void) {
             plyr_pdata->fighter_definition->duck_animation) {
         set_my_state(0);
         blend_to_stance(0.1f);
-        jump_to(j_exit);
+        aproc->vtbl->jump_sleep(j_exit, 0.0f);
         return 0.0f;
     }
 
     if (check_switch(plyr_pdata->controller_port, 0xC) != 0) {
         if (which_way_is_towards() > 0.0f) {
             if (!plyr_obj->flags.bit0A_6) {
-                jump_to(step_right);
+                aproc->vtbl->jump_sleep(step_right, 0.0f);
                 return 0.0f;
             }
-            jump_to(step_left);
+            aproc->vtbl->jump_sleep(step_left, 0.0f);
             return 0.0f;
         }
         if (plyr_obj->flags.bit0A_6 == 1) {
-            jump_to(step_right);
+            aproc->vtbl->jump_sleep(step_right, 0.0f);
             return 0.0f;
         }
-        jump_to(step_left);
+        aproc->vtbl->jump_sleep(step_left, 0.0f);
         return 0.0f;
     }
     return 1.0f;
@@ -345,23 +329,23 @@ float p_joy_entry(void) {
     }
     head_tracking_on();
     if (check_for_dead_movement() == 1) {
-        jump_to(p_joy_loop);
+        aproc->vtbl->jump_sleep(p_joy_loop, 0.0f);
         return 0.0f;
     }
     if ((saved_state & 0x100) &&
         check_switch(plyr_pdata->controller_port, 0xE) != 0) {
         my_next_duck_state = 0x101;
-        jump_to(joy_duck_loop);
+        aproc->vtbl->jump_sleep(joy_duck_loop, 0.0f);
         return 0.0f;
     }
     if (check_switch(plyr_pdata->controller_port, 0xE) != 0 &&
         check_switch(plyr_pdata->controller_port, 0xF) != 0) {
-        jump_to(joy_duck_loop);
+        aproc->vtbl->jump_sleep(joy_duck_loop, 0.0f);
         return 0.0f;
     }
     if (check_switch(plyr_pdata->controller_port, 0xE) != 0 &&
         check_switch(plyr_pdata->controller_port, 0xD) != 0) {
-        jump_to(joy_duck_loop);
+        aproc->vtbl->jump_sleep(joy_duck_loop, 0.0f);
         return 0.0f;
     }
     if (check_switch(plyr_pdata->controller_port, 0xC) != 0 ||
@@ -372,12 +356,12 @@ float p_joy_entry(void) {
         plyr_pdata->special_move_disabled = 1;
     }
     plyr_pdata->angle_jump_pending = 1;
-    jump_to(p_joy_loop);
+    aproc->vtbl->jump_sleep(p_joy_loop, 0.0f);
     return 0.0f;
 }
 
 float p_joy_start(void) {
-    jump_to(p_joy_loop);
+    aproc->vtbl->jump_sleep(p_joy_loop, 0.0f);
     return 0.0f;
 }
 
@@ -387,7 +371,7 @@ float x_angle_jump_left(void) {
     } else {
         jump_towards_opponent();
     }
-    jump_to(j_exit_blend_stance);
+    aproc->vtbl->jump_sleep(j_exit_blend_stance, 0.0f);
     return 0.0f;
 }
 
@@ -397,6 +381,6 @@ float x_angle_jump_right(void) {
     } else {
         jump_towards_opponent();
     }
-    jump_to(j_exit_blend_stance);
+    aproc->vtbl->jump_sleep(j_exit_blend_stance, 0.0f);
     return 0.0f;
 }

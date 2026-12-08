@@ -30,6 +30,7 @@
 #include "runtime/image.h"
 #include "runtime/mk_cmdscript.h"
 #include "runtime/mk_fileinfo.h"
+#include "runtime/mk_fileinfo_sections.h"
 #include "runtime/mk_obj.h"
 #include "runtime/mk_pdata.h"
 #include "runtime/plyr_pdata.h"
@@ -50,17 +51,12 @@
 #include "game/constrain.h"
 #include "game/reactions.h"
 
-struct GameObjectLatch {
-    MkHdr* obj;
-    unsigned int obj_instance;
-};
-
 const char* mk6_version_string = MK6_VERSION_STRING;
 int b_game_timer_off = 1;
 
 static int continue_timer;
-struct GameObjectLatch df_press_start_item;
-struct GameObjectLatch df_press_start_proc_item;
+MkHdrLatch df_press_start_item;
+MkHdrLatch df_press_start_proc_item;
 int game_loop_count;
 int game_save_loop_count;
 int winner;
@@ -68,7 +64,7 @@ int force_bgnd_num;
 int f_fatality_finished;
 int f_fatality_available;
 int f_fatality_was_done;
-struct GameObjectLatch game_timer_item;
+MkHdrLatch game_timer_item;
 static unsigned int start_time;
 static int game_time_tick;
 static int last_timer_sec;
@@ -176,75 +172,6 @@ struct DeathtrapEndingTiming deathtrap_ending_timings[] = {
     {24, 120.0f, 10.0f, 170.0f}, {25, 120.0f, 90.0f, 60.0f},
     {26, 120.0f, 90.0f, 60.0f}, {-1, 120.0f, 90.0f, 60.0f},
 };
-
-extern MkFileInfo sec_loading_ashrah;
-extern MkFileInfo sec_loading_ba_growl;
-extern MkFileInfo sec_loading_ba_logo;
-extern MkFileInfo sec_loading_ba_speced_2;
-extern MkFileInfo sec_loading_ba_speced;
-extern MkFileInfo sec_loading_baraka;
-extern MkFileInfo sec_loading_boraicho;
-extern MkFileInfo sec_loading_closeup;
-extern MkFileInfo sec_loading_dk_closeup;
-extern MkFileInfo sec_loading_dk_kobra;
-extern MkFileInfo sec_loading_dk_throne;
-extern MkFileInfo sec_loading_dk_tunnel;
-extern MkFileInfo sec_loading_ermac;
-extern MkFileInfo sec_loading_hotaru;
-extern MkFileInfo sec_loading_kenshi;
-extern MkFileInfo sec_loading_kenshi_throw;
-extern MkFileInfo sec_loading_kick;
-extern MkFileInfo sec_loading_mil_speced;
-extern MkFileInfo sec_loading_mileena;
-extern MkFileInfo sec_loading_nightwolf;
-extern MkFileInfo sec_loading_qc_closeup2;
-extern MkFileInfo sec_loading_ra_determined;
-extern MkFileInfo sec_loading_ra_lightningstream;
-extern MkFileInfo sec_loading_rd_speced_01;
-extern MkFileInfo sec_loading_rd_speced_02;
-extern MkFileInfo sec_loading_sai;
-extern MkFileInfo sec_loading_sc_flamesword;
-extern MkFileInfo sec_loading_sc_speced_01;
-extern MkFileInfo sec_loading_sc_speced_02;
-extern MkFileInfo sec_loading_scorpion;
-extern MkFileInfo sec_loading_sindel;
-extern MkFileInfo sec_loading_subzero;
-extern MkFileInfo sec_loading_sz_icewall;
-extern MkFileInfo sec_loading_trio_united;
-extern MkFileInfo sec_loading_undeadarmy;
-extern MkFileInfo sec_loading_limei;
-extern MkFileInfo sec_ba_armed;
-extern MkFileInfo sec_ba_closeup;
-extern MkFileInfo sec_mil_kick;
-extern MkFileInfo sec_mil_closeup_flip;
-extern MkFileInfo sec_ba_blades;
-extern MkFileInfo sec_mil_peering;
-extern MkFileInfo sec_mil_sai;
-extern MkFileInfo sec_loading_earthrealm1, sec_loading_earthrealm2;
-extern MkFileInfo sec_loading_earthrealm3, sec_loading_earthrealm4;
-extern MkFileInfo sec_load_er_shangtsung_02, sec_load_er_portal_01;
-extern MkFileInfo sec_load_nx_portals_00, sec_load_nx_monster_00;
-extern MkFileInfo sec_load_nx_kamidogus_00;
-extern MkFileInfo sec_loading_or_panoramic_00, sec_loading_or_aerial_00;
-extern MkFileInfo sec_loading_or_jail_02, sec_loading_or_riot_01;
-extern MkFileInfo sec_load_cr_noob_02, sec_load_cr_redcore_00;
-extern MkFileInfo sec_load_cr_teleport_03, sec_load_cr_havik_01;
-extern MkFileInfo sec_loading_ow_capture_03, sec_loading_ow_tarkatas_00;
-extern MkFileInfo sec_loading_ow_shao_01, sec_load_ow_faceoff_00;
-extern MkFileInfo sec_loading_ow_kano_02;
-extern MkFileInfo sec_load_nr_ermac_01, sec_load_nr_skulls_00;
-extern MkFileInfo sec_load_nr_town_00, sec_load_nr_ashrah_02;
-extern MkFileInfo sec_load_ed_palace_00, sec_load_ed_entrance_00;
-extern MkFileInfo sec_load_ed_tanya_01, sec_load_ed_knighted_02;
-extern MkFileInfo sec_chess_load, sec_loading_chess_ash_bo;
-extern MkFileInfo sec_loading_chess_ashrah, sec_loading_chess_barmil;
-extern MkFileInfo sec_loading_chess_bomb, sec_loading_chess_dr_vs_kb;
-extern MkFileInfo sec_loading_chess_er_cs, sec_loading_chess_sindel;
-extern MkFileInfo sec_loading_chess_sc_sz, sec_loading_chess_nightwolf;
-extern MkFileInfo sec_loading_chess_sz_scorp, sec_loading_chess_nw_br;
-extern MkFileInfo sec_loading_puzzle_br_vs_mil, sec_loading_puzzle_br_nw;
-extern MkFileInfo sec_loading_puzzle_er_vs_as, sec_loading_puzzle_er_vs_sz;
-extern MkFileInfo sec_loading_puzzle_ho_vs_sc, sec_loading_puzzle_snake;
 
 struct LoadingScreenEntry loading_fight_pic_tbl[] = {
     {&sec_loading_ashrah, 0x004C0000, 0x004C0001},
@@ -386,7 +313,6 @@ unsigned int round_numbers_tbl[] = {
     0x00020023, 0x00020024,
 };
 extern char bgnd_animations[];
-extern MkFileInfo sec_fightingart;
 
 static void ck_do_fatality(void);
 
@@ -710,7 +636,7 @@ int ok_to_join_in(void) {
 float p_flash_demo_fight_text(void) {
     ScreenObj* text;
 
-    text = MK_LIVE((ScreenObj*)df_press_start_item.obj, df_press_start_item.obj_instance);
+    text = MK_LIVE((ScreenObj*)df_press_start_item.hdr, df_press_start_item.instance);
     if (text != 0) {
         text->draw_flags.on = 0;
     }
@@ -718,7 +644,7 @@ float p_flash_demo_fight_text(void) {
     _mkproc_sleep_ticks = 20.0f;
     aproc->vtbl->sleep();
 
-    text = MK_LIVE((ScreenObj*)df_press_start_item.obj, df_press_start_item.obj_instance);
+    text = MK_LIVE((ScreenObj*)df_press_start_item.hdr, df_press_start_item.instance);
     if (text != 0) {
         text->draw_flags.on = 1;
     }
@@ -858,7 +784,7 @@ void destroy_onscreen_fight_2d_objects(void) {
     delete_screen_obj_oid(0x2013);
     destroy_pwr_bars();
 
-    timer = MK_LIVE((StringObj*)game_timer_item.obj, game_timer_item.obj_instance);
+    timer = MK_LIVE((StringObj*)game_timer_item.hdr, game_timer_item.instance);
     if (timer != 0) {
         destroy_string_obj(timer);
     }
@@ -1595,7 +1521,7 @@ int round_over(void) {
 static void reset_game_timer(void) {
     StringObj* timer;
 
-    timer = MK_LIVE((StringObj*)game_timer_item.obj, game_timer_item.obj_instance);
+    timer = MK_LIVE((StringObj*)game_timer_item.hdr, game_timer_item.instance);
     if (timer != 0 && timer->instance != 0) {
         timer->typed_vtbl->destroy(timer);
     }
@@ -1662,14 +1588,14 @@ void round_init(void) {
             0x2005, 0x1F, p_flash_demo_fight_text, 8,
             &empty_pdata);
         if (process != 0) {
-            df_press_start_proc_item.obj = (MkHdr*)process;
-            df_press_start_proc_item.obj_instance = process->instance;
+            df_press_start_proc_item.hdr = (MkHdr*)process;
+            df_press_start_proc_item.instance = process->instance;
         }
         string = string_center_xy(
             0x2010, 0, get_string(1), screen_width / 2, 0x50, 0x1D);
         if (string != 0) {
-            df_press_start_item.obj = (MkHdr*)string;
-            df_press_start_item.obj_instance = string->instance;
+            df_press_start_item.hdr = (MkHdr*)string;
+            df_press_start_item.instance = string->instance;
         }
     }
 
@@ -1781,19 +1707,19 @@ void game_init(void) {
     bleed_startup();
     create_wall_monitor();
 
-    timer = game_timer_item.obj;
-    timer = MK_LIVE(timer, game_timer_item.obj_instance);
+    timer = game_timer_item.hdr;
+    timer = MK_LIVE(timer, game_timer_item.instance);
     if (timer != 0 && timer->instance != 0) {
         timer->typed_vtbl->destroy(timer);
     }
 
     reset_camera_paths();
-    game_timer_item.obj = 0;
-    game_timer_item.obj_instance = 0;
-    df_press_start_proc_item.obj = 0;
-    df_press_start_proc_item.obj_instance = 0;
-    df_press_start_item.obj = 0;
-    df_press_start_item.obj_instance = 0;
+    game_timer_item.hdr = 0;
+    game_timer_item.instance = 0;
+    df_press_start_proc_item.hdr = 0;
+    df_press_start_proc_item.instance = 0;
+    df_press_start_item.hdr = 0;
+    df_press_start_item.instance = 0;
 }
 
 #pragma dont_inline reset
@@ -1846,7 +1772,7 @@ int update_game_timer(void) {
         last_timer_sec = g_game_info.field_204;
         sprintf(timer_string, "%02d", g_game_info.field_204);
 
-        timer = MK_LIVE((StringObj*)game_timer_item.obj, game_timer_item.obj_instance);
+        timer = MK_LIVE((StringObj*)game_timer_item.hdr, game_timer_item.instance);
         if (timer != 0 && timer->instance != 0) {
             timer->typed_vtbl->destroy(timer);
         }
@@ -1854,8 +1780,8 @@ int update_game_timer(void) {
         timer = string_center_xy(
             0x2013, 4, timer_string, screen_width / 2, 0x196, 0x14);
         if (timer != 0) {
-            game_timer_item.obj = (MkHdr*)timer;
-            game_timer_item.obj_instance = timer->instance;
+            game_timer_item.hdr = (MkHdr*)timer;
+            game_timer_item.instance = timer->instance;
         }
     }
     return 1;
@@ -2591,10 +2517,10 @@ float p_game_loop(void) {
         turn_controllers_off();
         set_default_switch_maps();
         if (g_game_info.feature_flags.bits.powerbars_locked) {
-            df_press_start_proc_item.obj = 0;
-            df_press_start_proc_item.obj_instance = 0;
-            df_press_start_item.obj = 0;
-            df_press_start_item.obj_instance = 0;
+            df_press_start_proc_item.hdr = 0;
+            df_press_start_proc_item.instance = 0;
+            df_press_start_item.hdr = 0;
+            df_press_start_item.instance = 0;
             fade_to_black(12, 1);
             gamelogic_jump(0, p_atm_loop);
         }

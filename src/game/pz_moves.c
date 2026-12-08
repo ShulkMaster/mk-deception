@@ -221,11 +221,9 @@ static float r_call_other_pz_player_char_script_function(void);
 static float pz_fighter_double_arm_victory(void);
 static float pz_fighter_shove_brush_back(void);
 static float pz_fighter_uppercut_brush_back(void);
-void toggle_obj_and_ani_flips(AnimPdata* animation);
 static float p_force_reaction(void);
 static float p_pz_shake_camera(void);
 
-MslSoundHandle pan_snd_req(int sound_id, float pan);
 static float pz_fighter_present_explode(void);
 static float pz_fighter_present_given(void);
 static float pz_fighter_present_on_attackers_hand(void);
