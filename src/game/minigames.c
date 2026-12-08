@@ -22,6 +22,7 @@
 #include "libmkparticle/texture_anim.h"
 #include "math/mk_math.h"
 #include "msl/msl_types.h"
+#include "mw/mwScreenEngineGlue.h"
 #include "platform/display.h"
 #include "platform/display_metrics.h"
 #include "platform/gcutils.h"
@@ -48,9 +49,6 @@
 #include "game/blood.h"
 
 #ifdef VERSION_GQNE5D
-#define PUZZLE_CELL_SETTLED(cell) ((cell)->state == 0)
-#define PUZZLE_SUPERBOMB_ACTIVE(player) ((player)->flags.superbomb_active != 0)
-#define PUZZLE_FORCE_COUNTER_DROPS(player) ((player)->flags.force_counter_drops != 0)
 #define PUZZLE_ROUND_OBJECT_COUNT 13
 #define PUZZLE_FONT 0x11
 #define PUZZLE_PLACEMENT_SUPER_BAR 11
@@ -116,9 +114,6 @@
 #define PUZZLE_MUSIC_CHANNEL 0x1C03
 #endif
 #ifdef VERSION_SLUS_208_81
-#define PUZZLE_CELL_SETTLED(cell) 1
-#define PUZZLE_SUPERBOMB_ACTIVE(player) 0
-#define PUZZLE_FORCE_COUNTER_DROPS(player) 0
 #define PUZZLE_ROUND_OBJECT_COUNT 11
 #define PUZZLE_FONT 0x13
 #define PUZZLE_PLACEMENT_SUPER_BAR 9
@@ -182,48 +177,16 @@
 #define PUZZLE_SND_CHAIN_4 0x1BE9
 #define PUZZLE_SND_CHAIN_5 0x1BEA
 #define PUZZLE_MUSIC_CHANNEL 0x1BD0
-#endif
-
-#ifdef VERSION_SLUS_208_81
 void func_003F5780(int message_id, void* data, int size);
 #endif
 
-#define PUZZLE_FLAG_ACCEPT_INPUT 0x10
-#define PUZZLE_FLAG_COUNTER_DROPS 0x20
-#define PUZZLE_FLAG_FLOOR_EVENT 0x40
-#define PUZZLE_FLAG_INPUT_LATCHED 0x08
-#define PUZZLE_PLAYER_FLAG_COUNTER_DROP_ACTIVE 0x20
-#define PUZZLE_PLAYER_FLAG_BOARD_MOVING 0x01
-#define PUZZLE_PLAYER_FLAG_IGNORE_CELL_STATE 0x02
-#define PUZZLE_PLAYER_FLAG_SCANNING_HOLES 0x40
-#define PUZZLE_PLAYER_FLAG_COLLAPSE_PENDING 0x40
-#define PUZZLE_PLAYER_FLAG_CHAIN_RESOLVED 0x80
-#define PUZZLE_PLAYER_FLAG3_COUNTER_DROPS 0x40
-#define PUZZLE_PLAYER_FLAG4_FORCE_COUNTER_DROPS 0x10
-#define PUZZLE_PLAYER_FLAG4_DROP_ACTIVE 0x40
-#define PUZZLE_PLAYER_FLAG_QUICK_DROP_SOUND 0x10
-#define PUZZLE_CELL_FLAG_MATCHED 0x80
-#define PUZZLE_CELL_FLAG_BREAKING 0x40
-#define PUZZLE_CELL_FLAG_AI_VISITED 0x20
 #define PUZZLE_BLOCK_SUPERBREAKER 9
 #define PUZZLE_BLOCK_WILDCARD 0xF000
 #define PUZZLE_BOARD_CELLS 112
 #define PUZZLE_CELL_BREAK_STATE 43
-#define PUZZLE_PLAYER_FLAG_ROTATION_KICKED 0x08
-#define PUZZLE_PLAYER_FLAG_AI 0x80
-#define PUZZLE_PLAYER_FLAG2_COUNTER_ACTIVE 0x01
-#define PUZZLE_PLAYER_FLAG2_NEW_PIECE_LATCH 0x02
-#define PUZZLE_PLAYER_FLAG2_NEW_PIECE 0x10
-#define PUZZLE_PLAYER_FLAG2_SCORE_APPLIED 0x20
-#define PUZZLE_CONTROL_FLAG_ROUND_STARTED 0x40
-#define PUZZLE_CENTER_EVENT_HIGH 0x80
-#define PUZZLE_CENTER_EVENT_LOW 0x40
-#define PUZZLE_CENTER_EVENT_SPLIT 0x20
 
-void preload_screen_data(const char* name, int slot);
 MslSoundHandle pan_snd_req(int sound_id, float pan);
 void wait_for_a_sound_bank_to_load(int bank);
-static void minigame_puzzlefighter_destroy(void);
 
 struct PuzzleBoardCellFlags {
     signed int matched : 1;
@@ -373,7 +336,7 @@ struct PuzzlePlayerState {
     int supermove_amount;
     int supermove_phase_ticks;
     int supermove_delay_ticks;
-    void (*supermove_cleanup)(void);
+    void (*supermove_cleanup)(struct PuzzlePlayerState* player);
     int event_cooldown;
     int invisibility_fade;
     int invisibility_ticks;
@@ -669,7 +632,6 @@ struct PuzzleStaticArt {
     struct PuzzleArtPlacement placements[14];
 };
 
-
 int puzzle_mode_net;
 static unsigned int g_fatality_sound;
 static struct PuzzleNetworkArrayEntry* puzzle_array_table_local;
@@ -701,10 +663,6 @@ extern MkFileInfo sec_pz_plyr_kollapse;
 extern MkFileInfo sec_pz_plyr_storm;
 extern MkFileInfo sec_pz_plyr_stack;
 extern MkFileInfo sec_pz_plyr_invincable;
-extern int* pz_ai_move_lateral_tbl[6];
-extern int* pz_ai_move_rotate_tbl[6];
-extern int* pz_ai_move_down_tbl[6];
-extern int chain_sound_burst_table[5];
 char temp_80_char[0x50];
 static struct PuzzleStartMessage __pz_start_msg;
 static struct PuzzleFeedRandomMessage __pz_feed_rand_msg;
@@ -714,31 +672,15 @@ static struct PuzzleEdgeClearData pzsm_edger_data;
 static struct PuzzleRainDanceData pzsm_raindance_data;
 extern unsigned int df_press_start_proc_item[2];
 extern unsigned int df_press_start_item[2];
-extern PuzzleSuperMoveCheck pz_ai_super_move_table[];
-extern struct PuzzleSuperMoveEntry pz_super_move_table[];
 extern MkFileInfo sec_pz_ending_champion;
 extern MkFileInfo sec_puzzlefighter;
 extern MkFileInfo sec_fightingart;
 extern MkFileInfo sec_pz_plyr_art;
-extern struct PuzzleLocalizedImageEntry pzlang_image_table[];
 
 static void puzzle_fighter_display_floor_msg(struct PuzzlePlayerState* player,
                                              int fixed_message);
-static int puzzle_fighter_match_above_below(struct PuzzleMatchContext* context);
 static int puzzle_fighter_match_left_right(struct PuzzleMatchContext* context);
-static int puzzle_fighter_fill_holes(struct PuzzlePlayerState* player);
-static int puzzle_fighter_find_match(struct PuzzlePlayerState* player);
 static int puzzle_fighter_get_new_playpieces(struct PuzzlePlayerState* player);
-static void pz_preinit_world(int network_setup);
-static void pz_update_plyr_profile_status(void);
-static float pz_init_network_array(void);
-static float p_puzzle_fighter_real_one(void);
-static float p_pz_mode_clear(void);
-static float p_puzzle_fighter_chain_msg(void);
-static void minigame_puzzlefighter_setup(void);
-static struct PuzzleBoardCell*
-puzzle_fighter_rotate_drop_pieces(int direction,
-                                  struct PuzzlePlayerState* player);
 static int puzzle_fighter_mode_play__drop_sequence(struct PuzzlePlayerState* player,
                                                    struct PuzzlePlayerState* opponent);
 static int puzzle_fighter_mode_play__new_piece(struct PuzzlePlayerState* player,
@@ -747,22 +689,8 @@ static int puzzle_fighter_mode_play__counter_drops(struct PuzzlePlayerState* pla
                                                    struct PuzzlePlayerState* opponent);
 static int puzzle_fighter_mode_play__supermove(struct PuzzlePlayerState* player,
                                                struct PuzzlePlayerState* opponent);
-static int puzzle_fighter_mode_play__supermove_fade_out(
-    struct PuzzlePlayerState* player, struct PuzzlePlayerState* opponent);
-static int puzzle_fighter_mode_play__supermove_wind_up(
-    struct PuzzlePlayerState* player, struct PuzzlePlayerState* opponent);
-static int puzzle_fighter_mode_play__supermove_do(
-    struct PuzzlePlayerState* player, struct PuzzlePlayerState* opponent);
-static int puzzle_fighter_mode_play__supermove_wind_down(
-    struct PuzzlePlayerState* player, struct PuzzlePlayerState* opponent);
-static int puzzle_fighter_mode_play__supermove_done(
-    struct PuzzlePlayerState* player, struct PuzzlePlayerState* opponent);
-static int puzzle_fighter_mode_play__supermove_sleep(
-    struct PuzzlePlayerState* player, struct PuzzlePlayerState* opponent);
 static int puzzle_fighter_mode_play__collapse_holes(struct PuzzlePlayerState* player,
                                                     struct PuzzlePlayerState* opponent);
-static int puzzle_fighter_mode_play__breakers(struct PuzzlePlayerState* player,
-                                              struct PuzzlePlayerState* opponent);
 static int pzsm_ai_raise_up(struct PuzzlePlayerState* player,
                             struct PuzzlePlayerState* opponent);
 static int pzsm_ai_rain_dance(struct PuzzlePlayerState* player,
@@ -787,16 +715,13 @@ static int pzsm_ai_arrange(struct PuzzlePlayerState* player,
                            struct PuzzlePlayerState* opponent);
 static int pzsm_ai_antibreakers(struct PuzzlePlayerState* player,
                                 struct PuzzlePlayerState* opponent);
-static int pz_ai_check_no_pause(struct PuzzlePlayerState* player);
 static int puzzle_fighter_match_left_right__ai(struct PuzzleMatchContext* context);
-static int puzzle_fighter_match_above_below__ai(struct PuzzleMatchContext* context);
 static int puzzle_fighter_mode_play__supermove_im_dead(
     struct PuzzlePlayerState* player, struct PuzzlePlayerState* opponent);
 static int pzsm_invincible(struct PuzzlePlayerState* player,
                            struct PuzzlePlayerState* opponent);
 static int pzsm_kancel(struct PuzzlePlayerState* player,
                        struct PuzzlePlayerState* opponent);
-static void pzsm_rain_dance_cleanup(void);
 
 static int pzsm_lower_down(struct PuzzlePlayerState* player,
                            struct PuzzlePlayerState* opponent);
@@ -804,8 +729,6 @@ static int pzsm_raise_up(struct PuzzlePlayerState* player,
                          struct PuzzlePlayerState* opponent);
 static int pzsm_rain_dance(struct PuzzlePlayerState* player,
                            struct PuzzlePlayerState* opponent);
-static void pzsm_edger_cleanup(void);
-static void pzsm_drill_cleanup(void);
 static int pzsm_double_bomb(struct PuzzlePlayerState* player,
                             struct PuzzlePlayerState* opponent);
 static int pzsm_invisible(struct PuzzlePlayerState* player,
@@ -828,40 +751,18 @@ static int pzsm_clear_green(struct PuzzlePlayerState* player,
                             struct PuzzlePlayerState* opponent);
 static int pzsm_clear_blue(struct PuzzlePlayerState* player,
                            struct PuzzlePlayerState* opponent);
-static int pzsm_klear_kore(struct PuzzlePlayerState* player, unsigned int color);
 static int pzsm_arrange(struct PuzzlePlayerState* player,
                         struct PuzzlePlayerState* opponent);
 static int pzsm_antibreakers(struct PuzzlePlayerState* player,
                              struct PuzzlePlayerState* opponent);
-static void puzzle_fighter_display_chain_msg(struct PuzzlePlayerState* player);
-static void puzzle_fighter_display_block_count_msg(
-    struct PuzzlePlayerState* player);
-static void puzzle_fighter_calc_center_weight(struct PuzzlePlayerState* player);
 static float p_pz_mode_exit(void);
 static float p_pz_mode_who_won(void);
 static float p_pz_mode_fill(void);
 static float p_pz_mode_play(void);
-static void pzsm_ai_get_data(struct PuzzleAiData* data);
-static float p_pzsm_invisible(void);
-static int pz_ai_decide_move(struct PuzzlePlayerState* player);
-static void pz_ai_decide_match(struct PuzzlePlayerState* player);
-static void pz_ai_decide_quick_drop_tower(struct PuzzlePlayerState* player);
-static int pz_ai_decide_superbomb(struct PuzzlePlayerState* player);
-static int puzzle_fighter_find_superbreaker(struct PuzzlePlayerState* player);
 
-static int pz_ai_match_precalc(struct PuzzlePlayerState* player,
-                               struct PuzzleAiPlacement placements[2][8]);
-static struct PuzzleMessagePdata*
-pz_display_supermove_msg_sideways(struct PuzzlePlayerState* player);
 static float p_pz_mode_start(void);
-static float p_puzzle_music_fade(void);
-static int puzzle_fighter_mode_start(int message);
 static int init_pz_pfx_2d(void);
-static float p_pzpfx_copy_data(void);
-static float p_pzpfx_copy_iceblock_data(void);
 static void puzzle_fighter_mode_clear(void);
-static void pzpfx_copy_playpieces(struct PuzzlePlayerState* player);
-static void pzpfx_copy_puzzleblocks(struct PuzzlePlayerState* player);
 
 struct PuzzleStaticArt art_puzzle_fighter_static_tbl = {
     0x08020013, 236, 363, 0x0802000D, 45, 114,
@@ -1023,12 +924,6 @@ static inline unsigned short puzzle_prepare_spawn_cell(struct PuzzlePlayerState*
 }
 static float p_puzzle_fighter_fight_msg(void);
 
-static void render_wiffs(struct PuzzlePlayerState* player);
-static void render_UI(struct PuzzlePlayerState* player);
-
-
-
-
 static void render_UI(struct PuzzlePlayerState* player) {
     int placement_index = player->event_player + 1;
     ScreenObj* middle_object;
@@ -1186,6 +1081,7 @@ void render_minigame_list(void) {
                               puzzle_ctrl->score_text[1]->render_y);
         pfxfont_end_render();
     }
+#ifdef VERSION_GQNE5D
     if (puzzle_ctrl->result_text[0]) {
         pfxfont_begin_render();
         pfxfont_string_render(&puzzle_ctrl->result_text[0]->pfx,
@@ -1200,6 +1096,25 @@ void render_minigame_list(void) {
                               puzzle_ctrl->result_text[1]->render_y);
         pfxfont_end_render();
     }
+#endif
+#ifdef VERSION_SLUS_208_81
+    if (g_game_info.feature_flags.bits.online_game == 0 || puzzle_mode_net == 0) {
+        if (puzzle_ctrl->result_text[0]) {
+            pfxfont_begin_render();
+            pfxfont_string_render(&puzzle_ctrl->result_text[0]->pfx,
+                                  puzzle_ctrl->result_text[0]->render_x,
+                                  puzzle_ctrl->result_text[0]->render_y);
+            pfxfont_end_render();
+        }
+        if (puzzle_ctrl->result_text[1] != 0) {
+            pfxfont_begin_render();
+            pfxfont_string_render(&puzzle_ctrl->result_text[1]->pfx,
+                                  puzzle_ctrl->result_text[1]->render_x,
+                                  puzzle_ctrl->result_text[1]->render_y);
+            pfxfont_end_render();
+        }
+    }
+#endif
 
     if (g_fatality_sound == 0) {
         update_super_bar_verts(puzzle_ctrl->players[0]);
@@ -1525,7 +1440,7 @@ static void minigame_puzzlefighter_destroy(void) {
                     puzzle_ctrl->players[0]->block_count_font_10);
             }
             if (puzzle_ctrl->players[0]->supermove_cleanup != 0) {
-                puzzle_ctrl->players[0]->supermove_cleanup();
+                puzzle_ctrl->players[0]->supermove_cleanup(puzzle_ctrl->players[0]);
             }
             free_mem(puzzle_ctrl->players[0]);
             puzzle_ctrl->players[0] = 0;
@@ -1545,7 +1460,7 @@ static void minigame_puzzlefighter_destroy(void) {
                     puzzle_ctrl->players[1]->block_count_font_10);
             }
             if (puzzle_ctrl->players[1]->supermove_cleanup != 0) {
-                puzzle_ctrl->players[1]->supermove_cleanup();
+                puzzle_ctrl->players[1]->supermove_cleanup(puzzle_ctrl->players[1]);
             }
             free_mem(puzzle_ctrl->players[1]);
             puzzle_ctrl->players[1] = 0;
@@ -1681,8 +1596,8 @@ static void puzzle_fighter_mode_clear(void) {
     float player1_super_bar = player1->super_bar;
     int player0_result = player0->round_result_value;
     int player1_result = player1->round_result_value;
-    void (*player0_cleanup)(void) = player0->supermove_cleanup;
-    void (*player1_cleanup)(void) = player1->supermove_cleanup;
+    void (*player0_cleanup)(struct PuzzlePlayerState* player) = player0->supermove_cleanup;
+    void (*player1_cleanup)(struct PuzzlePlayerState* player) = player1->supermove_cleanup;
     struct PuzzlePlayerState* ai_player = 0;
     struct ProfilePuzzleStats* player0_stats = player0->profile_stats;
     struct ProfilePuzzleStats* player1_stats = player1->profile_stats;
@@ -3074,8 +2989,9 @@ static int puzzle_fighter_fill_holes(struct PuzzlePlayerState* player) {
     for (column = 0; column < 8; column++) {
         for (row = 0; row < 14; row++) {
             cell = &player->board[column + row * 8];
+#ifdef VERSION_GQNE5D
             if (cell->type != 0 &&
-                (PUZZLE_CELL_SETTLED(cell) || PUZZLE_SUPERBOMB_ACTIVE(player))) {
+                (cell->state == 0 || player->flags.superbomb_active != 0)) {
                 player->flags.floor_clear = 0;
                 if (cell->fall_ticks != 0) {
                     board_moving = 1;
@@ -3084,7 +3000,7 @@ static int puzzle_fighter_fill_holes(struct PuzzlePlayerState* player) {
                 destination_row = row;
                 for (; row < 14; row++) {
                     source = &player->board[column + row * 8];
-                    if (source->type != 0 && PUZZLE_CELL_SETTLED(source)) {
+                    if (source->type != 0 && source->state == 0) {
                         for (; row < 14; row++) {
                             source = &player->board[column + row * 8];
                             if (source->type != 0) {
@@ -3102,6 +3018,36 @@ static int puzzle_fighter_fill_holes(struct PuzzlePlayerState* player) {
                     }
                 }
             }
+#endif
+#ifdef VERSION_SLUS_208_81
+            if (cell->type != 0) {
+                player->flags.floor_clear = 0;
+                if (cell->fall_ticks != 0) {
+                    board_moving = 1;
+                }
+            } else {
+                destination_row = row;
+                for (; row < 14; row++) {
+                    source = &player->board[column + row * 8];
+                    if (source->type != 0) {
+                        for (; row < 14; row++) {
+                            source = &player->board[column + row * 8];
+                            if (source->type != 0) {
+                                destination = &player->board[
+                                    column + destination_row * 8];
+                                memcpy(destination, source,
+                                       sizeof(struct PuzzleBoardCell));
+                                memset(source, 0, sizeof(struct PuzzleBoardCell));
+                                destination->fall_ticks =
+                                    (row - destination_row) * 25;
+                                board_moving = 1;
+                                destination_row++;
+                            }
+                        }
+                    }
+                }
+            }
+#endif
         }
     }
 
@@ -3329,8 +3275,7 @@ static void puzzle_fighter_display_chain_msg(struct PuzzlePlayerState* player) {
     chain_image->x = x + 25;
     chain_image->y = y;
 
-    sound_index = player->best_chain_count < 5
-                      ? player->best_chain_count - 1 : 4;
+    sound_index = player->best_chain_count >= 5 ? 4 : player->best_chain_count - 1;
     pan_snd_req(chain_sound_burst_table[sound_index], player->sound_pan);
 }
 
@@ -3988,7 +3933,7 @@ static int pzsm_double_bomb(struct PuzzlePlayerState* player,
     return 0;
 }
 
-static void pzsm_drill_cleanup(void) {
+static void pzsm_drill_cleanup(struct PuzzlePlayerState* player) {
     if (pzsm_drill_data.drill_anim != 0) {
         destroy_ani_texture_control(pzsm_drill_data.drill_anim);
     }
@@ -4155,17 +4100,14 @@ static int pzsm_drill(struct PuzzlePlayerState* player,
     player->supermove_delay_ticks = 7;
     return 1;
 }
-static void pzsm_edger_cleanup(void) {
-    ScreenObj** object;
+static void pzsm_edger_cleanup(struct PuzzlePlayerState* player) {
     int object_index;
 
     for (object_index = 0; object_index < 2; object_index++) {
-        object = &pzsm_edger_data.edge_objects[object_index];
-
-        if (*object != 0) {
-            destroy_screen_obj(*object);
+        if (pzsm_edger_data.edge_objects[object_index] != 0) {
+            destroy_screen_obj(pzsm_edger_data.edge_objects[object_index]);
         }
-        *object = 0;
+        pzsm_edger_data.edge_objects[object_index] = 0;
     }
 }
 
@@ -4673,7 +4615,7 @@ static int pzsm_lower_down(struct PuzzlePlayerState* player,
     return 1;
 }
 
-static inline void pzsm_rain_dance_cleanup(void) {
+static inline void pzsm_rain_dance_cleanup(struct PuzzlePlayerState* player) {
     reset_effect("pz_sm_storm");
     if (pzsm_raindance_data.rain_anim != 0) {
         destroy_ani_texture_control(pzsm_raindance_data.rain_anim);
@@ -4726,14 +4668,14 @@ static int pzsm_rain_dance(struct PuzzlePlayerState* player,
             player->pfx_slot, 0x08130000, 0x6020,
             &pzsm_raindance_data.rain_anim, 0, 0);
         if (pzsm_raindance_data.rain_object == 0) {
-            pzsm_rain_dance_cleanup();
+            pzsm_rain_dance_cleanup(player);
             return 0;
         }
         pzsm_raindance_data.splash_object = load_wiff_screen_pfxobj(
             player->pfx_slot, 0x08130001, 0x6020,
             &pzsm_raindance_data.splash_anim, 0, 0);
         if (pzsm_raindance_data.splash_object == 0) {
-            pzsm_rain_dance_cleanup();
+            pzsm_rain_dance_cleanup(player);
             return 0;
         }
 
@@ -4830,7 +4772,7 @@ static int pzsm_rain_dance(struct PuzzlePlayerState* player,
             pzsm_raindance_data.rain_object->y += 2;
             return 1;
         }
-        pzsm_rain_dance_cleanup();
+        pzsm_rain_dance_cleanup(player);
         player->supermove_cleanup = 0;
         return 0;
     }
@@ -4908,7 +4850,7 @@ rain_placed:
     }
     if (player->counter_drop_delay == 0) {
         opponent->active_cell = 0;
-        pzsm_rain_dance_cleanup();
+        pzsm_rain_dance_cleanup(player);
         return 0;
     }
     return 1;
@@ -5278,7 +5220,19 @@ found:
     return 1;
 }
 
-static inline unsigned int puzzle_piece_color(unsigned int type);
+static inline unsigned int puzzle_piece_color(unsigned int type) {
+    unsigned int color;
+
+    color = type;
+    if (type >= 4) {
+        if (type != PUZZLE_BLOCK_WILDCARD) {
+            color = type - 4;
+        } else {
+            color = 0;
+        }
+    }
+    return color;
+}
 
 static void pz_ai_decide_quick_drop_tower(struct PuzzlePlayerState* player) {
     struct PuzzleBoardCell* left_cell = 0;
@@ -5727,20 +5681,6 @@ static int pz_ai_match_precalc(struct PuzzlePlayerState* player,
 
 #define PZ_PIECE_BREAKER(type) \
     ((type) >= 4 && (type) != PUZZLE_BLOCK_WILDCARD ? (type) : 0)
-
-static inline unsigned int puzzle_piece_color(unsigned int type) {
-    unsigned int color;
-
-    color = type;
-    if (type >= 4) {
-        if (type != PUZZLE_BLOCK_WILDCARD) {
-            color = type - 4;
-        } else {
-            color = 0;
-        }
-    }
-    return color;
-}
 
 static inline void puzzle_scan_occupied_row(struct PuzzlePlayerState* player,
                                            int neighbor, int* row) {
@@ -6402,7 +6342,10 @@ static int pzsm_ai_arrange(struct PuzzlePlayerState* player,
     if (data.flags.bits.has_breaker != 0) {
         return 1;
     }
-    return player->super_active < 2;
+    if (player->super_active < 2) {
+        return 1;
+    }
+    return 0;
 }
 
 static int pzsm_ai_double_bomb(struct PuzzlePlayerState* player,
@@ -6421,7 +6364,10 @@ static int pzsm_ai_double_bomb(struct PuzzlePlayerState* player,
     if (player->board[6].type == 0) {
         return 1;
     }
-    return data.flags.bits.has_superbreaker != 0;
+    if (data.flags.bits.has_superbreaker != 0) {
+        return 1;
+    }
+    return 0;
 }
 
 static int pzsm_ai_drill(struct PuzzlePlayerState* player,
@@ -6502,7 +6448,10 @@ static int pzsm_ai_freeze(struct PuzzlePlayerState* player,
     if (data.flags.bits.has_breaker != 0) {
         return 1;
     }
-    return player->super_active >= opponent->super_active;
+    if (player->super_active >= opponent->super_active) {
+        return 1;
+    }
+    return 0;
 }
 
 static int pzsm_ai_invisible(struct PuzzlePlayerState* player,
@@ -6524,7 +6473,10 @@ static int pzsm_ai_jumble(struct PuzzlePlayerState* player,
     if (player->super_active < 2) {
         return 1;
     }
-    return player->super_active >= opponent->super_active;
+    if (player->super_active >= opponent->super_active) {
+        return 1;
+    }
+    return 0;
 }
 
 static int pzsm_ai_lower_down(struct PuzzlePlayerState* player,
@@ -6829,8 +6781,9 @@ static int puzzle_fighter_mode_play__new_piece(struct PuzzlePlayerState* player,
     }
     player->flags.new_piece_latch = 0;
 
+#ifdef VERSION_GQNE5D
     if ((player->counter_drops_remaining != 0 ||
-         PUZZLE_FORCE_COUNTER_DROPS(player)) &&
+         player->flags.force_counter_drops != 0) &&
         player->flags.counter_active == 0) {
         player->flags.block_count_visible = 0;
         player->mode_step = puzzle_fighter_mode_play__counter_drops;
@@ -6853,6 +6806,32 @@ static int puzzle_fighter_mode_play__new_piece(struct PuzzlePlayerState* player,
         }
         return 1;
     }
+#endif
+#ifdef VERSION_SLUS_208_81
+    if (player->counter_drops_remaining != 0 &&
+        player->flags.counter_active == 0) {
+        player->flags.block_count_visible = 0;
+        player->mode_step = puzzle_fighter_mode_play__counter_drops;
+        player->flags.counter_active = 1;
+
+        if (player->counter_drops_remaining > 100) {
+            snd_req(0x0F);
+        } else if (player->counter_drops_remaining > 70) {
+            snd_req(0x45);
+        } else if (player->counter_drops_remaining > 40) {
+            if (randu0(3)) {
+                snd_req(0x44);
+            } else {
+                snd_req(0x43);
+            }
+        } else if (player->counter_drops_remaining > 20 &&
+                   (!randu0(3) ||
+                    player->counter_drops_remaining > 30)) {
+            snd_req(0x43);
+        }
+        return 1;
+    }
+#endif
 
     if (puzzle_fighter_get_new_playpieces(player) == 0) {
         return 0;
@@ -7542,14 +7521,10 @@ static void pz_update_plyr_profile_status(void) {
 }
 
 static float p_puzzle_music_fade(void) {
-    float target_volume;
-
-    target_volume = puzzle_ctrl->puzzle_music_target_volume;
-    if (target_volume > puzzle_ctrl->puzzle_music_volume) {
+    if (puzzle_ctrl->puzzle_music_target_volume > puzzle_ctrl->puzzle_music_volume) {
         puzzle_ctrl->puzzle_music_volume += 0.01f;
-        target_volume = puzzle_ctrl->puzzle_music_target_volume;
-        if (target_volume < puzzle_ctrl->puzzle_music_volume) {
-            puzzle_ctrl->puzzle_music_volume = target_volume;
+        if (puzzle_ctrl->puzzle_music_target_volume < puzzle_ctrl->puzzle_music_volume) {
+            puzzle_ctrl->puzzle_music_volume = puzzle_ctrl->puzzle_music_target_volume;
         }
         if (g_puzzle_music != 0) {
             set_snd_vol(g_puzzle_music, puzzle_ctrl->puzzle_music_channel,
@@ -7557,9 +7532,8 @@ static float p_puzzle_music_fade(void) {
         }
     } else {
         puzzle_ctrl->puzzle_music_volume -= 0.01f;
-        target_volume = puzzle_ctrl->puzzle_music_target_volume;
-        if (target_volume > puzzle_ctrl->puzzle_music_volume) {
-            puzzle_ctrl->puzzle_music_volume = target_volume;
+        if (puzzle_ctrl->puzzle_music_target_volume > puzzle_ctrl->puzzle_music_volume) {
+            puzzle_ctrl->puzzle_music_volume = puzzle_ctrl->puzzle_music_target_volume;
             if (g_puzzle_music != 0) {
                 snd_stop(g_puzzle_music);
             }
@@ -8152,15 +8126,12 @@ static float p_pz_mode_exit(void) {
 }
 
 void xfer_puzzle_exit(int request_exit) {
-    signed char exit_flag;
-
     if (puzzle_ctrl == 0) {
         return;
     }
 
     xfer_proc(puzzle_ctrl->mode_proc, p_pz_mode_exit);
-    exit_flag = request_exit;
-    puzzle_ctrl->flags.exit_requested = exit_flag;
+    puzzle_ctrl->flags.exit_requested = request_exit;
 
     if (request_exit != 0) {
         _mkproc_sleep_ticks = 3.0f;

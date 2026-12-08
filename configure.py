@@ -3145,7 +3145,7 @@ config.libs = [
             Object(Matching, "rwcore.a/bacolor.obj", source="bacolor.c", extra_cflags=["-opt", "off", "-opt", "space"]),
             Object(Matching, "rwcore.a/babinfrm.obj", source="babinfrm.c", extra_cflags=["-opt", "off", "-opt", "space"]),
             Object(NonMatching, "rwcore.a/babintex.obj", source="babintex.c"),
-            Object(NonMatching, "rwcore.a/bacamera.obj", source="bacamera.c"),
+            Object(Matching, "rwcore.a/bacamera.obj", source="bacamera.c", extra_cflags=["-opt", "off", "-opt", "space", "-inline", "noauto", "-fp_contract", "on"]),
             Object(NonMatching, "rwcore.a/dl2drend.obj", source="dl2drend.c"),
             Object(NonMatching, "rwcore.a/dlsprite.obj", source="dlsprite.c"),
             Object(NonMatching, "rwcore.a/nodeDolphinSubmitNoLight.obj", source="nodeDolphinSubmitNoLight.c"),
@@ -3170,7 +3170,7 @@ config.libs = [
             Object(NonMatching, "rwcore.a/bavector.obj", source="bavector.c", extra_cflags=["-opt", "off", "-opt", "space", "-inline", "noauto"]),
             Object(Matching, "rwcore.a/baimras.obj", source="baimras.c", extra_cflags=["-opt", "off", "-opt", "space"]),
             Object(Matching, "rwcore.a/baimage.obj", source="baimage.c", extra_cflags=["-opt", "off", "-opt", "space", "-inline", "noauto"]),
-            Object(NonMatching, "rwcore.a/palquant.obj", source="palquant.c"),
+            Object(Matching, "rwcore.a/palquant.obj", source="palquant.c", extra_cflags=["-opt", "off", "-opt", "space", "-inline", "noauto", "-fp_contract", "on"]),
             Object(Matching, "rwcore.a/baerr.obj", source="baerr.c", extra_cflags=["-opt", "off", "-opt", "space"]),
             Object(Matching, "rwcore.a/rwgrp.obj", source="rwgrp.c", extra_cflags=["-opt", "off", "-opt", "space"]),
             Object(Matching, "rwcore.a/resmem.obj", source="resmem.c", extra_cflags=["-opt", "off", "-opt", "space", "-inline", "noauto"]),
@@ -3237,7 +3237,7 @@ config.libs = [
             Object(NonMatching, "rpworld.a/vtools.obj", source="vtools.c"),
             Object(NonMatching, "rpworld.a/native.obj", source="native.c"),
             Object(Matching, "rpworld.a/vtxdesc.obj", source="vtxdesc.c", extra_cflags=["-opt", "off", "-opt", "space"]),
-            Object(NonMatching, "rpworld.a/vbuffer.obj", source="vbuffer.c"),
+            Object(Matching, "rpworld.a/vbuffer.obj", source="vbuffer.c", extra_cflags=["-opt", "off", "-opt", "space"]),
             Object(NonMatching, "rpworld.a/bamatlst.obj", source="bamatlst.c"),
             Object(NonMatching, "rpworld.a/bamateri.obj", source="bamateri.c"),
             Object(Matching, "rpworld.a/balight.obj", source="balight.c", extra_cflags=["-opt", "off", "-opt", "space", "-fp_contract", "on"]),
@@ -3273,7 +3273,7 @@ config.libs = [
     RenderWareLib(
         "rtanim",
         [
-            Object(NonMatching, "rtanim.a/rtanim.obj", source="rtanim.c"),
+            Object(Matching, "rtanim.a/rtanim.obj", source="rtanim.c", extra_cflags=["-opt", "off", "-opt", "space"]),
         ],
     ),
     RenderWareLib(
