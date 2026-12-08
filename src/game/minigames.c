@@ -1760,8 +1760,6 @@ static void pzpfx_copy_puzzleblocks(struct PuzzlePlayerState* player) {
         player->flags.board_shift_active != 0;
     int movement_active =
         puzzle_ctrl->match_delay != 0 || player->match_delay != 0;
-    const int* origin_x;
-    const int* origin_y;
     int index;
     int row;
     int column;
@@ -1769,7 +1767,6 @@ static void pzpfx_copy_puzzleblocks(struct PuzzlePlayerState* player) {
     int fall_step;
     int jitter_y;
     int placement_index;
-    const struct PuzzleArtPlacement* placement;
 
     if (shake_enabled != 0 && movement_active != 0) {
         jitter_x = signrand(3);
@@ -1787,10 +1784,6 @@ static void pzpfx_copy_puzzleblocks(struct PuzzlePlayerState* player) {
     } else {
         fall_step = 8;
     }
-
-    placement = &art_puzzle_fighter_static_tbl.placements[placement_index];
-    origin_x = &placement->x;
-    origin_y = &placement->y;
 
     for (row = 0; row < 14; row++) {
         for (column = 0; column < 8; column++) {
@@ -1811,9 +1804,11 @@ static void pzpfx_copy_puzzleblocks(struct PuzzlePlayerState* player) {
             }
 
             puzzle_ctrl->particle_positions->x =
-                (*origin_x + column * 25 + 4 + jitter_x);
+                art_puzzle_fighter_static_tbl.placements[placement_index].x +
+                column * 25 + 4 + jitter_x;
             puzzle_ctrl->particle_positions->y =
-                (*origin_y + row * 25 + 5 + jitter_y);
+                art_puzzle_fighter_static_tbl.placements[placement_index].y +
+                row * 25 + 5 + jitter_y;
             puzzle_ctrl->particle_positions->z = 100.0f;
 
             if (cell->fall_ticks != 0 &&
