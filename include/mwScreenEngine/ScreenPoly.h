@@ -8,35 +8,38 @@ typedef struct ScreenObj ScreenObj;
 struct _MKV3D;
 class ScreenPoly;
 
-
 typedef struct SEPolyPosition {
     float x;
     float y;
     float z;
-} SEPolyPosition; /* 0x0C */
+} SEPolyPosition;
 
 typedef struct SEPoly_t {
-    unsigned int typeTag;        /* +0x00 -- 'POLY' */
-    int reserved04;              /* +0x04 */
-    ScreenPoly* liveObject;      /* +0x08 -- after instancing */
-    unsigned int flags;          /* +0x0C -- bit1 selects linear filtering */
-    SEPolyPosition positions[4]; /* +0x10 */
-    unsigned char colors[4][4];  /* +0x40 */
-    float uvs[4][2];             /* +0x50 */
-    char* textureString;          /* +0x70 -- patched SeRef */
-} SEPoly_t; /* 0x74 */
+    unsigned int typeTag;
+    int reserved04;
+    ScreenPoly* liveObject;
+    unsigned int flags;
+    SEPolyPosition positions[4];
+    unsigned char colors[4][4];
+    float uvs[4][2];
+    char* textureString;
+} SEPoly_t;
+
+RETAIL_LAYOUT_CHECK(SEPoly_tSizeCheck, sizeof(SEPoly_t) == 0x74);
 
 typedef struct ScreenPolyVert {
-    float x; /* +0x00 */
-    float y; /* +0x04 */
-    float u; /* +0x08 */
-    float v; /* +0x0C */
-    unsigned char rgba[4]; /* +0x10 */
-} ScreenPolyVert; /* 0x14 */
+    float x;
+    float y;
+    float u;
+    float v;
+    unsigned char rgba[4];
+} ScreenPolyVert;
+
+RETAIL_LAYOUT_CHECK(ScreenPolyVertSizeCheck, sizeof(ScreenPolyVert) == 0x14);
 
 typedef struct ScreenPolyFilterBits {
-    unsigned char hidden : 1; /* bit7 */
-    unsigned char linear : 1; /* bit6 */
+    unsigned char hidden : 1;
+    unsigned char linear : 1;
     unsigned char pad : 6;
 } ScreenPolyFilterBits;
 
@@ -60,20 +63,19 @@ public:
 
     static const int vert_map[4];
 
-    ScreenObj* screenObj; /* +0x10 -- live pfx chrome */
-    int screenObjInstance; /* +0x14 */
-    ScreenPolyVert verts[4]; /* +0x18 -- stride 0x14 */
-    float offsetX; /* +0x68 */
-    float offsetY; /* +0x6C */
-    RwTexture* colorTex; /* +0x70 */
-    RwTexture* alphaTex; /* +0x74 */
+    ScreenObj* screenObj;
+    int screenObjInstance;
+    ScreenPolyVert verts[4];
+    float offsetX;
+    float offsetY;
+    RwTexture* colorTex;
+    RwTexture* alphaTex;
     union {
         unsigned int filterWord;
         ScreenPolyFilterBits filterBits;
     };
-}; /* 0x7C */
+};
 
-/* Retail vert index remap used by CreatePoly. */
-
+RETAIL_LAYOUT_CHECK(ScreenPolySizeCheck, sizeof(ScreenPoly) == 0x7C);
 
 #endif

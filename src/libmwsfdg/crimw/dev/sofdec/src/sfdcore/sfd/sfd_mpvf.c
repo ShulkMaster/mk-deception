@@ -9,8 +9,8 @@ static inline SfdMpvFrameWork* sfmpvf_GetWork(SfdHandle* handle)
     return handle->transports[2].context;
 }
 
-static inline int sfmpvf_IsEarlier(const SfdMpvFrame* candidate,
-                                   const SfdMpvFrame* current)
+static int sfmpvf_IsChkFirst(const SfdMpvFrame* candidate,
+                             const SfdMpvFrame* current)
 {
     if (current == 0) {
         return 1;
@@ -74,10 +74,10 @@ static SfdMpvFrame* sfmpvf_ReferNextFrmReady(SfdHandle* handle)
     for (i = 0; i < frame_count; i++, frame++) {
         if (frame->state == 2 || frame->state == 4) {
             ready_count++;
-            if (sfmpvf_IsEarlier(frame, first)) {
+            if (sfmpvf_IsChkFirst(frame, first)) {
                 second = first;
                 first = frame;
-            } else if (sfmpvf_IsEarlier(frame, second)) {
+            } else if (sfmpvf_IsChkFirst(frame, second)) {
                 second = frame;
             }
         }
@@ -128,7 +128,7 @@ SfdMpvFrame* SFMPVF_HoldFrm(SfdHandle* handle, int* sole_frame)
     for (i = 0; i < frame_count; i++, frame++) {
         if (frame->state == 2 || frame->state == 4) {
             ready_count++;
-            if (sfmpvf_IsEarlier(frame, selected)) {
+            if (sfmpvf_IsChkFirst(frame, selected)) {
                 selected = frame;
             }
         }

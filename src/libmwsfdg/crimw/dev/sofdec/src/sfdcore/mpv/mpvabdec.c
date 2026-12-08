@@ -1,25 +1,6 @@
 #include "sofdec/mpv_abdec.h"
 #include "sofdec/mpv_mc.h"
 
-typedef struct MPVABDECContext {
-    u32 bit_buffer;
-    u32 next_buffer;
-    s32 bit_count;
-    const u32* stream;
-    const u32* run_level_8;
-    const s16* run_level_4;
-    const s16* run_level_2;
-    const s16* run_level_1;
-    const s16* run_level_0a;
-    const s16* run_level_0b;
-    const s16* run_level_0c;
-    const s8* scan;
-    const s16* dc_sign_masks;
-    const f32* coefficient_scale;
-    u8 field_0x38[0x1B0];
-    s32 decode_mode;
-} MPVABDECContext;
-
 #define MPV_PEEK_BITS(output_)                                              \
     do {                                                                    \
         (output_) = bit_buffer;                                             \
@@ -211,7 +192,7 @@ static inline u32 mpvabdec_AlignEscapeLookahead(u32 lookahead)
 
 #pragma inline_max_size(100000)
 #pragma inline_max_total_size(100000)
-static inline void mpvabdec_DecodeFirst(MPVABDECContext* ctx,
+static inline void mpvabdec_DecodeFirst(MPVContext* ctx,
                                       MPVCodingBlock* block, u32 initial_buffer,
                                       u32 next_buffer, s32 bit_count)
 {
@@ -289,7 +270,7 @@ static inline u32 mpvabdec_AdvanceFirst(u32 initial_buffer, u32 consumed_bits,
 }
 
 
-static inline s32 mpvabdec_DecodeNonIntraAC(MPVABDECContext* ctx,
+static inline s32 mpvabdec_DecodeNonIntraAC(MPVContext* ctx,
                                          MPVCodingBlock* block,
                                          u32 bit_buffer, u32 next_buffer,
                                          s32 bit_count, const u32* stream)
@@ -765,10 +746,10 @@ static inline s32 mpvabdec_DecodeNonIntraAC(MPVABDECContext* ctx,
         break;
     } while (1);
 
-    ctx->bit_buffer = bit_buffer;
-    ctx->next_buffer = next_buffer;
-    ctx->bit_count = bit_count;
-    ctx->stream = stream;
+    ctx->bit_reader.bits = bit_buffer;
+    ctx->bit_reader.next_bits = next_buffer;
+    ctx->bit_reader.bit_offset = bit_count;
+    ctx->bit_reader.words = stream;
 
     scan_result = block->current_scan;
     if (scan_result != block->first_scan) {
@@ -779,7 +760,7 @@ static inline s32 mpvabdec_DecodeNonIntraAC(MPVABDECContext* ctx,
 }
 
 
-static inline s32 mpvabdec_DecodeNonIntra(MPVABDECContext* ctx, MPVCodingBlock* block)
+static inline s32 mpvabdec_DecodeNonIntra(MPVContext* ctx, MPVCodingBlock* block)
 {
     u32 initial_buffer;
     const u32* stream;
@@ -787,10 +768,10 @@ static inline s32 mpvabdec_DecodeNonIntra(MPVABDECContext* ctx, MPVCodingBlock* 
     u32 next_buffer;
     s32 bit_count;
 
-    bit_count = ctx->bit_count;
-    initial_buffer = ctx->bit_buffer;
-    next_buffer = ctx->next_buffer;
-    stream = ctx->stream;
+    bit_count = ctx->bit_reader.bit_offset;
+    initial_buffer = ctx->bit_reader.bits;
+    next_buffer = ctx->bit_reader.next_bits;
+    stream = ctx->bit_reader.words;
 
     mpvabdec_DecodeFirst(ctx, block, initial_buffer, next_buffer, bit_count);
     bit_buffer = mpvabdec_AdvanceFirst(initial_buffer, block->code_length,
@@ -802,7 +783,7 @@ static inline s32 mpvabdec_DecodeNonIntra(MPVABDECContext* ctx, MPVCodingBlock* 
 
 s32 MPVABDEC_NintraBlock(void* context, void* coding_block)
 {
-    MPVABDECContext* ctx = context;
+    MPVContext* ctx = context;
     MPVCodingBlock* block = coding_block;
     f64* coefficients = block->coefficients;
 
@@ -847,12 +828,12 @@ s32 MPVABDEC_NintraBlock(void* context, void* coding_block)
 
 s32 MPVABDEC_IntraBlock(void* context, void* coding_block)
 {
-    MPVABDECContext* ctx = context;
+    MPVContext* ctx = context;
     MPVCodingBlock* block = coding_block;
-    u32 bit_buffer = ctx->bit_buffer;
-    u32 next_buffer = ctx->next_buffer;
-    s32 bit_count = ctx->bit_count;
-    const u32* stream = ctx->stream;
+    u32 bit_buffer = ctx->bit_reader.bits;
+    u32 next_buffer = ctx->bit_reader.next_bits;
+    s32 bit_count = ctx->bit_reader.bit_offset;
+    const u32* stream = ctx->bit_reader.words;
     const s8* scan;
     s32 result;
 
@@ -888,7 +869,7 @@ s32 MPVABDEC_IntraBlock(void* context, void* coding_block)
     block->current_scan = 0;
     scan = ctx->scan;
 
-    if (ctx->decode_mode != 4) {
+    if (ctx->condition_state.picture.picture_type != 4) {
         do {
             u32 peek;
             u32 index;
@@ -1355,10 +1336,10 @@ s32 MPVABDEC_IntraBlock(void* context, void* coding_block)
 
     }
 
-    ctx->bit_buffer = bit_buffer;
-    ctx->next_buffer = next_buffer;
-    ctx->bit_count = bit_count;
-    ctx->stream = stream;
+    ctx->bit_reader.bits = bit_buffer;
+    ctx->bit_reader.next_bits = next_buffer;
+    ctx->bit_reader.bit_offset = bit_count;
+    ctx->bit_reader.words = stream;
 
     result = block->current_scan;
     if (result != block->first_scan) {
@@ -1370,13 +1351,13 @@ s32 MPVABDEC_IntraBlock(void* context, void* coding_block)
 
 s32 MPVABDEC_IntraBlockDc11(void* context, void* coding_block)
 {
-    MPVABDECContext* ctx = context;
+    MPVContext* ctx = context;
     MPVCodingBlock* block = coding_block;
-    u32 initial_buffer = ctx->bit_buffer;
+    u32 initial_buffer = ctx->bit_reader.bits;
     u32 bit_buffer;
-    u32 next_buffer = ctx->next_buffer;
-    s32 bit_count = ctx->bit_count;
-    const u32* stream = ctx->stream;
+    u32 next_buffer = ctx->bit_reader.next_bits;
+    s32 bit_count = ctx->bit_reader.bit_offset;
+    const u32* stream = ctx->bit_reader.words;
     const s8* scan;
     u32 peek;
     u32 index;
@@ -1873,10 +1854,10 @@ s32 MPVABDEC_IntraBlockDc11(void* context, void* coding_block)
         break;
     } while (1);
 
-    ctx->bit_buffer = bit_buffer;
-    ctx->next_buffer = next_buffer;
-    ctx->bit_count = bit_count;
-    ctx->stream = stream;
+    ctx->bit_reader.bits = bit_buffer;
+    ctx->bit_reader.next_bits = next_buffer;
+    ctx->bit_reader.bit_offset = bit_count;
+    ctx->bit_reader.words = stream;
 
     result = block->current_scan;
     if (result != block->first_scan) {

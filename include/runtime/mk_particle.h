@@ -15,11 +15,6 @@ typedef struct PfxMetrics PfxMetrics;
 struct BloodParticleDefinition;
 struct PlyrPdata;
 
-typedef struct PfxNameObj {
-    char pad00[0x354];
-    float scale;
-} PfxNameObj;
-
 struct PfxSlotFlagBits {
     signed char owns_bind : 1;
     unsigned char flags_rest : 7;
@@ -170,7 +165,6 @@ struct MkPfx {
     int field_2BC;
 };
 
-RETAIL_LAYOUT_CHECK(PfxNameObjPrefixSizeCheck, sizeof(PfxNameObj) == 0x358);
 RETAIL_LAYOUT_CHECK(PfxSlotSizeCheck, sizeof(PfxSlot) == 0x0C);
 RETAIL_LAYOUT_CHECK(PfxCloneSizeCheck, sizeof(PfxClone) == 0x2C);
 #ifndef __cplusplus

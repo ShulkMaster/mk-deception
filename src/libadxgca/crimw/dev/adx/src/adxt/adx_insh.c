@@ -27,28 +27,25 @@ void ADXT_InsertHdrSfa(ADXTHandle* decoder, int channels,
     ADXSJE_Start(encoder);
     ADXSJE_ExecServer();
 
-    header_stream->interface->get_chunk(header_stream, 1,
-                                        sizeof(adxt_hdbuf), &header);
+    SJ_GetChunk(header_stream, 1, sizeof(adxt_hdbuf), &header);
     if (header.len == 0) {
         for (;;) {
         }
     }
-    destination_stream->interface->get_chunk(destination_stream, 0,
-                                              header.len, &destination);
+    SJ_GetChunk(destination_stream, 0, header.len, &destination);
     if (destination.len < header.len) {
         for (;;) {
         }
     }
     memcpy(destination.data, header.data, header.len);
-    header_stream->interface->put_chunk(header_stream, 0, &header);
-    destination_stream->interface->put_chunk(destination_stream, 1,
-                                              &destination);
+    SJ_PutChunk(header_stream, 0, &header);
+    SJ_PutChunk(destination_stream, 1, &destination);
 
     ADXSJE_Stop(encoder);
     ADXSJE_Destroy(encoder);
-    header_stream->interface->destroy(header_stream);
-    inputs[1]->interface->destroy(inputs[1]);
-    inputs[0]->interface->destroy(inputs[0]);
+    SJ_Destroy(header_stream);
+    SJ_Destroy(inputs[1]);
+    SJ_Destroy(inputs[0]);
     ADXSJE_Finish();
 }
 

@@ -78,12 +78,12 @@ int SFD_TermSupply(SfdHandle* handle)
     if (SFLIB_CheckHn(handle) != 0) {
         return SFLIB_SetErr(0, 0xFF000135);
     }
-    buffer_index = handle->transports[0].parameter_14;
+    buffer_index = handle->transports[0].output_buffer;
     if (SFBUF_GetTermFlg(handle, buffer_index) == 1) {
         return 0;
     }
     SFBUF_SetTermFlg(handle, buffer_index, 1);
-    handle->field_0044 = 1;
+    handle->change_flag = 1;
     return 0;
 }
 
@@ -279,7 +279,7 @@ int SFD_Stop(SfdHandle* handle)
         return SFLIB_SetErr(0, 0xFF000133);
     }
     result = sfply_StopHn(handle);
-    handle->field_0044 = 1;
+    handle->change_flag = 1;
     return result;
 }
 
@@ -296,7 +296,7 @@ int SFD_Start(SfdHandle* handle)
         result = 0;
         handle->requested_state = 4;
     }
-    handle->field_0044 = 1;
+    handle->change_flag = 1;
     return result;
 }
 
@@ -379,9 +379,9 @@ static SfdHandle* sfply_InitHn(SfdCreateConfig* create,
     create->buffer.memory = (unsigned char*)
         (((uptr)create->buffer.memory + 0x1F) & ~0x1FUL);
     handle->create_config = *create;
-    handle->field_0044 = 1;
-    handle->field_0050 = 0;
-    handle->field_0054 = 0;
+    handle->change_flag = 1;
+    handle->pause_switch = 0;
+    handle->pause_count = 0;
     SFHDS_InitFhd(&handle->header_state);
 
     UTY_MemsetDword((unsigned int*)&handle->playback_settings, 0, 0x10);
@@ -492,10 +492,9 @@ SfdHandle* SFD_Create(SfdCreateConfig* create,
 
 static inline int sfply_IsVidBufFull(SfdHandle* handle)
 {
-    int buffer_index = handle->transports[2].parameter_10;
+    int buffer_index = handle->transports[2].input_buffer;
     SfdBufferRingWork* ring = &handle->buffers[buffer_index].work.ring;
-    int data_size = ring->supply.stream_joint->interface->get_num_data(
-        ring->supply.stream_joint, 1);
+    int data_size = SJ_GetNumData(ring->supply.stream_joint, 1);
 
     if (data_size >= (ring->supply.buffer_size * 80) / 100 ||
         data_size >= SFSET_GetCond(handle, 0x46)) {
@@ -515,7 +514,7 @@ static int sfply_IsBpaOn(SfdHandle* handle)
 
     if (SFSET_GetCond(handle, 0x43) == 0) return 0;
     if (SFSET_GetCond(handle, 0x0F) == 0) return 0;
-    if (handle->field_0050 != 0) return 0;
+    if (handle->pause_switch != 0) return 0;
     if (handle->playback_state != 4) return 0;
 
     if (SFSET_GetCond(handle, 5) != 0 &&
@@ -604,9 +603,9 @@ static inline int sfply_IsTermAll(SfdHandle* handle)
     return terminated;
 }
 
-static inline int sfply_IsStagnant(SfdHandle* handle)
+static int sfply_IsStagnant(SfdHandle* handle)
 {
-    if (handle->playback_state != 4 || handle->field_0050 == 1 ||
+    if (handle->playback_state != 4 || handle->pause_switch == 1 ||
         handle->playback_runtime.field_1C == 1) return 0;
     if (SFTIM_IsStagnant(handle) != 0) return 1;
     return 0;
@@ -618,7 +617,7 @@ static inline int sfply_IsOverTime(SfdHandle* handle)
     int current_subsecond;
     int stop_seconds;
 
-    if (handle->playback_state != 4 || handle->field_0050 == 1 ||
+    if (handle->playback_state != 4 || handle->pause_switch == 1 ||
         handle->playback_runtime.field_1C == 1) return 0;
     if (SFTIM_GetTimeSub(handle, &current_seconds,
                          &current_subsecond) != 0) return 0;
@@ -653,15 +652,14 @@ static inline int sfply_IsTermAny(SfdHandle* handle)
 
 static inline int sfply_IsAudBufFull(SfdHandle* handle)
 {
-    int buffer_index = handle->transports[3].parameter_10;
+    int buffer_index = handle->transports[3].input_buffer;
     SfdBufferRingWork* ring = &handle->buffers[buffer_index].work.ring;
-    int data_size = ring->supply.stream_joint->interface->get_num_data(
-        ring->supply.stream_joint, 1);
+    int data_size = SJ_GetNumData(ring->supply.stream_joint, 1);
 
     return data_size >= (ring->supply.buffer_size * 80) / 100;
 }
 
-static inline int sfply_IsBpaOff(SfdHandle* handle)
+static int sfply_IsBpaOff(SfdHandle* handle)
 {
     int current_seconds;
     int current_subsecond;
@@ -848,7 +846,7 @@ static int sfply_StatPrep(SfdHandle* handle)
     return state;
 }
 
-static inline int sfply_StatStby(SfdHandle* handle, int state)
+static int sfply_StatStby(SfdHandle* handle, int state)
 {
     switch (handle->requested_state) {
     case 2:
@@ -877,10 +875,10 @@ static void sfply_ExecOne(SfdHandle* handle)
     if ((unsigned int)(state - 1) > 3) {
         return;
     }
-    if (handle->field_0044 == 0) {
+    if (handle->change_flag == 0) {
         return;
     }
-    handle->field_0044 = 0;
+    handle->change_flag = 0;
     start = UTY_GetTmr();
     if ((unsigned int)(state - 2) <= 1 || state == 4) {
         SFTRN_CallTrSetup(handle, 2);
@@ -925,7 +923,7 @@ int SFD_ExecOne(SfdHandle* handle)
     if (SFLIB_CheckHn(handle) != 0) {
         return SFLIB_SetErr(0, 0xFF000138);
     }
-    handle->field_0044 = 1;
+    handle->change_flag = 1;
     sfply_ExecOne(handle);
     return 0;
 }
@@ -942,7 +940,7 @@ int SFD_IsSvrWait(void)
         if (handle != 0) {
             if ((unsigned int)(handle->playback_state - 1) > 3) {
                 waiting = 1;
-            } else if (handle->field_0044 != 0) {
+            } else if (handle->change_flag != 0) {
                 waiting = 0;
             } else {
                 waiting = 1;
@@ -961,7 +959,7 @@ int SFD_IsHnSvrWait(SfdHandle* handle)
     if ((unsigned int)(handle->playback_state - 1) > 3) {
         return 1;
     }
-    return handle->field_0044 == 0;
+    return handle->change_flag == 0;
 }
 
 void SFD_VbIn(void)

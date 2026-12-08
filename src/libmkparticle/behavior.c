@@ -25,9 +25,9 @@ void bind_behavior_to_effect(PfxBehavior* behavior, PfxVm* pfx)
 
     behavior->effect = pfx;
     if (pfx->field_0x22C != 0) {
-        behavior->auxiliary_stream_100 = pfx->name_obj;
+        behavior->auxiliary_stream_100 = pfx->parametric;
         behavior->auxiliary_stream_100_stride = sizeof(PfxParametricParticle);
-        behavior->auxiliary_stream_300 = pfx->name_obj;
+        behavior->auxiliary_stream_300 = pfx->parametric;
         behavior->auxiliary_stream_300_stride = sizeof(PfxParametricParticle);
     } else {
         behavior->auxiliary_stream_100 = 0;
@@ -41,8 +41,7 @@ void bind_behavior_to_effect(PfxBehavior* behavior, PfxVm* pfx)
 
         instruction = &behavior->update_instructions[index];
         instruction->field.offset =
-            get_field_offset((PfxTableRegistry*)pfx,
-                             instruction->field.description);
+            get_field_offset(pfx, instruction->field.description);
         switch (instruction->opcode) {
         case 10: {
             int table_index = instruction->argument_0x14;
@@ -59,23 +58,19 @@ void bind_behavior_to_effect(PfxBehavior* behavior, PfxVm* pfx)
         case 2:
         case 11:
             instruction->argument_offset =
-                get_field_offset((PfxTableRegistry*)pfx,
-                                 instruction->argument_0x14);
+                get_field_offset(pfx, instruction->argument_0x14);
             break;
         case 12:
             instruction->argument_offset =
-                get_field_offset((PfxTableRegistry*)pfx,
-                                 instruction->argument_0x14);
+                get_field_offset(pfx, instruction->argument_0x14);
             break;
         case 13:
             instruction->argument_offset =
-                get_field_offset((PfxTableRegistry*)pfx,
-                                 instruction->argument_0x14);
+                get_field_offset(pfx, instruction->argument_0x14);
             break;
         case 14:
             instruction->argument_offset =
-                get_field_offset((PfxTableRegistry*)pfx,
-                                 instruction->argument_0x14);
+                get_field_offset(pfx, instruction->argument_0x14);
             break;
         }
     }
@@ -83,7 +78,7 @@ void bind_behavior_to_effect(PfxBehavior* behavior, PfxVm* pfx)
     if ((pfx->flags_0x60 & 2) != 0) {
         behavior->has_age_field = 1;
         behavior->age_field_offset =
-            get_field_offset((PfxTableRegistry*)pfx, 0x301);
+            get_field_offset(pfx, 0x301);
         behavior->age_field = 0x301;
     }
 
@@ -92,8 +87,7 @@ void bind_behavior_to_effect(PfxBehavior* behavior, PfxVm* pfx)
 
         instruction = &behavior->kill_instructions[index];
         instruction->field.offset =
-            get_field_offset((PfxTableRegistry*)pfx,
-                             instruction->field.description);
+            get_field_offset(pfx, instruction->field.description);
     }
 
     for (index = 0; index < behavior->init_instruction_count; index++) {
@@ -101,8 +95,7 @@ void bind_behavior_to_effect(PfxBehavior* behavior, PfxVm* pfx)
 
         instruction = &behavior->init_instructions[index];
         instruction->field.offset =
-            get_field_offset((PfxTableRegistry*)pfx,
-                             instruction->field.description);
+            get_field_offset(pfx, instruction->field.description);
     }
     behavior->effect = pfx;
 }
@@ -177,9 +170,9 @@ void pfx_behaviors_frame_begin(PfxVm* pfx)
         }
 
         pfx->behavior_list[0]->stream_300 =
-            pfx->typed_runtime_buffer_b->render_data;
+            pfx->runtime_buffer_b->render_data;
         pfx->behavior_list[0]->stream_100 =
-            pfx->typed_runtime_buffer_b->particle_data;
+            pfx->runtime_buffer_b->particle_data;
         particle_offset = pfx->behavior_list[0]->particle_count;
         for (index = 1; index < pfx->behavior_count; index++) {
             pfx->behavior_list[index]->stream_300 =

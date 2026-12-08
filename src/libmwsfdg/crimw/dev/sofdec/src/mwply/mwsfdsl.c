@@ -4,36 +4,6 @@
 #include "movie/mwsfx.h"
 #include "cri/lsc.h"
 
-typedef struct MwsSupply MwsSupply;
-
-typedef struct MwsSupplyInterface {
-    void* reserved[5];
-    void (*start)(MwsSupply* supply);
-} MwsSupplyInterface;
-
-struct MwsSupply {
-    const MwsSupplyInterface* interface;
-};
-
-typedef struct MwsPlayer {
-    unsigned char reserved_000[0x08];
-    int stat;
-    unsigned char reserved_00C[0x34];
-    SfdHandle* sfd;
-    unsigned char reserved_044[0x08];
-    LSCObject* lsc;
-    unsigned char reserved_050[0x24];
-    signed char linkstm;
-    unsigned char linkstm_req;
-    unsigned char reserved_076[0x02];
-    int entry_count;
-    unsigned char reserved_07C[0x13C];
-    const char* filename;
-    unsigned char reserved_1BC[0x14];
-    MwsSupply* supply;
-    SJ* input_sj;
-} MwsPlayer;
-
 static const char filename_format[] = "%08x.%08x";
 static const char start_invalid[] =
     "E1122630: mwPlyStartFnameLp: handle is invalid.";
@@ -81,21 +51,21 @@ void mwPlyLinkStm(MwsPlayer* player, int link)
         return;
     }
     sfd = player->sfd;
-    if (player->linkstm == 1 && link == 0) {
-        player->linkstm_req = 1;
+    if (player->concat_play == 1 && link == 0) {
+        player->concat_stop_requested = 1;
     }
-    if (player->linkstm == 0 && link == 1) {
+    if (player->concat_play == 0 && link == 1) {
         if (SFD_SetConcatPlay(sfd) != 0) {
             MWSFSVM_Error(link_failed);
         }
     }
-    player->linkstm = link;
+    player->concat_play = link;
 }
 
 void MWSFLSC_SetFlowLimit(MwsPlayer* player, int minimum_buffer_size)
 {
-    if (player->lsc != 0) {
-        LSC_SetFlowLimit(player->lsc, minimum_buffer_size);
+    if (player->loader != 0) {
+        LSC_SetFlowLimit(player->loader, minimum_buffer_size);
     }
 }
 
@@ -104,7 +74,7 @@ int MWSFLSC_IsFsStatErr(LSCObject* loader)
     return LSC_GetStat(loader) == 3;
 }
 
-static inline void mwPlyEntryFname(MwsPlayer* player, const char* filename)
+void mwPlyEntryFname(MwsPlayer* player, const char* filename)
 {
     if (MWSFD_IsEnableHndl(player) == 0) {
         MWSFSVM_Error(entry_invalid);
@@ -114,8 +84,8 @@ static inline void mwPlyEntryFname(MwsPlayer* player, const char* filename)
         MWSFSVM_Error(entry_null);
         return;
     }
-    if (LSC_EntryFname(player->lsc, filename) < 0) {
-        player->stat = 4;
+    if (LSC_EntryFname(player->loader, filename) < 0) {
+        player->status = 4;
         MWSFSVM_Error(entry_failed, filename);
         return;
     }
@@ -128,7 +98,7 @@ static inline void mwPlySetLpFlg(MwsPlayer* player, int loop)
         MWSFSVM_Error(loop_invalid);
         return;
     }
-    LSC_SetLpFlg(player->lsc, loop);
+    LSC_SetLpFlg(player->loader, loop);
 }
 
 static inline void mwPlyStartSub(void* handle)
@@ -138,14 +108,14 @@ static inline void mwPlyStartSub(void* handle)
     mwPlyLinkStm(handle, 1);
     mwSfdStartSj(player, player->input_sj);
     MWSFPLY_SetFlowLimit(player);
-    LSC_Start(player->lsc);
-    if (player->supply != 0) {
-        player->supply->interface->start(player->supply);
+    LSC_Start(player->loader);
+    if (player->supply_sj != 0) {
+        SJ_Reset(player->supply_sj);
     }
     MWSFCRE_SetSupplySj(player);
 }
 
-static inline void mwPlyStartSeamless(MwsPlayer* player)
+void mwPlyStartSeamless(MwsPlayer* player)
 {
     if (MWSFD_IsEnableHndl(player) == 0) {
         MWSFSVM_Error(seamless_invalid);
@@ -165,7 +135,7 @@ void mwPlyStartFnameLp(MwsPlayer* player, const char* filename)
         return;
     }
     MWSFPLY_RecordFname(player, filename);
-    LSC_Stop(player->lsc);
+    LSC_Stop(player->loader);
     mwPlyEntryFname(player, player->filename);
     mwPlySetLpFlg(player, 1);
     mwPlyStartSeamless(player);

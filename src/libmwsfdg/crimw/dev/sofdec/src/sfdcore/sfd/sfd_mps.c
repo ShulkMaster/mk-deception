@@ -315,14 +315,14 @@ static void sfmps_ProcPrep(SfdHandle* handle)
     int need;
 
     sfmps_UpdateStreamBounds(handle->transports[1].context, &header);
-    prep_output2 = SFBUF_GetPrepFlg(handle, handle->transports[1].parameter_18);
-    prep_output = SFBUF_GetPrepFlg(handle, handle->transports[1].parameter_14);
-    prep_user = SFBUF_GetPrepFlg(handle, handle->transports[1].buffer_output3);
+    prep_output2 = SFBUF_GetPrepFlg(handle, handle->transports[1].output_buffer2);
+    prep_output = SFBUF_GetPrepFlg(handle, handle->transports[1].output_buffer);
+    prep_user = SFBUF_GetPrepFlg(handle, handle->transports[1].output_buffer3);
     if ((prep_output2 | prep_output | prep_user) != 1) {
-        if (SFBUF_GetPrepFlg(handle, handle->transports[1].parameter_10) == 1) {
+        if (SFBUF_GetPrepFlg(handle, handle->transports[1].input_buffer) == 1) {
             size = handle->create_config.buffer.buffer_sizes[0];
             need = handle->conditions_primary[22];
-            input_buffer = SFBUF_GET_HN(handle, handle->transports[1].parameter_10);
+            input_buffer = SFBUF_GET_HN(handle, handle->transports[1].input_buffer);
             if (size <= 0) {
                 size = input_buffer->buffer.work.ring.supply.buffer_size;
             }
@@ -333,9 +333,9 @@ static void sfmps_ProcPrep(SfdHandle* handle)
                 need = size;
             }
             if (SFBUF_GetWTot(handle, 0) >= need) {
-                SFBUF_SetPrepFlg(handle, handle->transports[1].parameter_18, 1);
-                SFBUF_SetPrepFlg(handle, handle->transports[1].parameter_14, 1);
-                SFBUF_SetPrepFlg(handle, handle->transports[1].buffer_output3, 1);
+                SFBUF_SetPrepFlg(handle, handle->transports[1].output_buffer2, 1);
+                SFBUF_SetPrepFlg(handle, handle->transports[1].output_buffer, 1);
+                SFBUF_SetPrepFlg(handle, handle->transports[1].output_buffer3, 1);
             }
         }
     }
@@ -476,7 +476,7 @@ static int sfmps_CopyUoch(SfdHandle* handle, int stream_index,
     SJ* stream_joint;
     int result;
 
-    SFBUF_GetUoch(handle, handle->transports[1].buffer_output3,
+    SFBUF_GetUoch(handle, handle->transports[1].output_buffer3,
                   stream_index, &channel);
     stream_joint = channel.stream_joint;
     handle_callback = channel.handle_callback;
@@ -500,7 +500,7 @@ static int sfmps_CopyUoch(SfdHandle* handle, int stream_index,
 static int sfmps_CopyUo(SfdHandle* handle, int stream_index,
                         const unsigned char* data, int size)
 {
-    if (handle->transports[1].buffer_output3 == 8) {
+    if (handle->transports[1].output_buffer3 == 8) {
         return 1;
     }
     return sfmps_CopyUoch(handle, stream_index, data, size);
@@ -599,7 +599,7 @@ static int sfmps_CopyVideo(SfdHandle* handle, int stream_index,
         return 1;
     }
     return sfmps_CopyDstBuft(handle,
-                             handle->transports[1].parameter_14,
+                             handle->transports[1].output_buffer,
                              data, size, pts);
 }
 
@@ -650,7 +650,7 @@ static int sfmps_CopyAudio(SfdHandle* handle, int stream_index,
         work->audio_pts_baseline = minimum;
     }
     return sfmps_CopyDstBuft(handle,
-                             handle->transports[1].parameter_18,
+                             handle->transports[1].output_buffer2,
                              data, size, pts);
 }
 
@@ -702,10 +702,10 @@ static int sfmps_CopyPketData(SfdHandle* handle, const unsigned char* data,
     }
     if (available < payload_length) {
         if (SFBUF_GetTermFlg(handle,
-                             handle->transports[1].parameter_10) == 1) {
-            SFBUF_SetTermFlg(handle, handle->transports[1].parameter_18, 1);
-            SFBUF_SetTermFlg(handle, handle->transports[1].parameter_14, 1);
-            SFBUF_SetTermFlg(handle, handle->transports[1].buffer_output3, 1);
+                             handle->transports[1].input_buffer) == 1) {
+            SFBUF_SetTermFlg(handle, handle->transports[1].output_buffer2, 1);
+            SFBUF_SetTermFlg(handle, handle->transports[1].output_buffer, 1);
+            SFBUF_SetTermFlg(handle, handle->transports[1].output_buffer3, 1);
         }
         return 0;
     }
@@ -741,9 +741,9 @@ static int sfmps_CopyPketData(SfdHandle* handle, const unsigned char* data,
 
 static void sfmps_SetTermDst(SfdHandle* handle)
 {
-    SFBUF_SetTermFlg(handle, handle->transports[1].parameter_18, 1);
-    SFBUF_SetTermFlg(handle, handle->transports[1].parameter_14, 1);
-    SFBUF_SetTermFlg(handle, handle->transports[1].buffer_output3, 1);
+    SFBUF_SetTermFlg(handle, handle->transports[1].output_buffer2, 1);
+    SFBUF_SetTermFlg(handle, handle->transports[1].output_buffer, 1);
+    SFBUF_SetTermFlg(handle, handle->transports[1].output_buffer3, 1);
 }
 
 static inline void sfmps_TermIfInputTerminated(SfdHandle* handle, int* term)
@@ -751,7 +751,7 @@ static inline void sfmps_TermIfInputTerminated(SfdHandle* handle, int* term)
     int value;
 
     if (SFBUF_GetTermFlg(handle,
-                         handle->transports[1].parameter_10) == 1) {
+                         handle->transports[1].input_buffer) == 1) {
         sfmps_SetTermDst(handle);
         value = 1;
     } else {
@@ -820,7 +820,7 @@ static int sfmps_DecodeOneUnit(SfdHandle* handle, const unsigned char* data,
 
     *copied = *consumed = delimiter = 0;
     work = handle->transports[1].context;
-    buffer_index = handle->transports[1].parameter_10;
+    buffer_index = handle->transports[1].input_buffer;
     decoder = work->decoder;
     if (size >= 4) {
         delimiter = MPS_CheckDelim(data);
@@ -918,7 +918,7 @@ no_system_header:
                 size--;
             }
             if (size > 0 && size < 4) {
-                input = SFBUF_GET_HN(handle, handle->transports[1].parameter_10);
+                input = SFBUF_GET_HN(handle, handle->transports[1].input_buffer);
                 if (input->buffer.work.ring.supply.kind == 0 &&
                     (input->buffer.work.ring.supply.extra_size != 0 ||
                      input->buffer.work.ring.supply.field_14 != 0)) {
@@ -985,7 +985,7 @@ static int sfmps_RingGetRead(SfdHandle* handle, unsigned char** data,
     SfdBufferTransfer transfer;
     int result;
 
-    result = SFBUF_RingGetRead(handle, handle->transports[1].parameter_10,
+    result = SFBUF_RingGetRead(handle, handle->transports[1].input_buffer,
                                &transfer);
     if (result != 0) {
         return result;
@@ -1002,7 +1002,7 @@ static int sfmps_RingAddRead(SfdHandle* handle, int size)
     int result;
 
     read_result = SFBUF_RingAddRead(handle,
-                                    handle->transports[1].parameter_10, size);
+                                    handle->transports[1].input_buffer, size);
     result = 0;
     if (read_result != 0) {
         result = read_result;
@@ -1064,9 +1064,9 @@ static int sfmps_ExecServerSub(SfdHandle* handle)
     int term2;
     int term3;
 
-    term1 = SFBUF_GetTermFlg(handle, handle->transports[1].parameter_18);
-    term2 = SFBUF_GetTermFlg(handle, handle->transports[1].parameter_14);
-    term3 = SFBUF_GetTermFlg(handle, handle->transports[1].buffer_output3);
+    term1 = SFBUF_GetTermFlg(handle, handle->transports[1].output_buffer2);
+    term2 = SFBUF_GetTermFlg(handle, handle->transports[1].output_buffer);
+    term3 = SFBUF_GetTermFlg(handle, handle->transports[1].output_buffer3);
     if ((term1 & term2 & term3) == 1) {
         return 0;
     }

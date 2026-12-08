@@ -16,22 +16,8 @@ struct ScreenParamValue {
         int data; /* +0x04 */
         unsigned int unsigned_data;
         float float_data;
-        struct ScreenParamRef* ref;
+        struct SEBaseElement_t* ref;
         char* string_data;
-    };
-};
-
-/*
- * When type is NODE/OBJECT: ScreenParamValue.data points here.
- * Same shape as ScreenChildEntry / SEBaseElement_t (Get* loads +0x08).
- */
-struct ScreenParamRef {
-    unsigned int typeTag; /* +0x00 */
-    int field_0x04; /* +0x04 -- purpose not confirmed */
-    union {
-        void* ptr; /* +0x08 */
-        ScreenNode* node;
-        ScreenObject* object;
     };
 };
 

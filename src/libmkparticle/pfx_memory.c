@@ -208,21 +208,21 @@ void pfx_set_memory(PfxVm* pfx, void* memory, PfxEstimate* estimate)
 
     if (estimate->behavior_memory_size != 0) {
         pfx->behavior_count = estimate->behavior_count;
-        pfx->behaviors = (void**)cursor;
+        pfx->behavior_list = (PfxBehavior**)cursor;
         cursor += estimate->behavior_count * sizeof(void*);
         for (index = 0; index < estimate->behavior_count; index++) {
-            pfx->behaviors[index] = cursor;
+            pfx->behavior_list[index] = (PfxBehavior*)cursor;
             cursor += sizeof(PfxBehavior);
         }
     }
 
     if (estimate->field_descriptions_size != 0) {
         pfx->field_count = estimate->field_count;
-        pfx->field_descriptions = cursor;
+        pfx->field_descriptions = (PfxFieldDescription*)cursor;
         cursor += (estimate->field_count + 1) * sizeof(PfxFieldDescription);
         fields.render_flags = pfx->flags_0x1D4;
         fields.particle_flags = pfx->flags_0x60;
-        fill_field_description(pfx->typed_field_descriptions, fields,
+        fill_field_description(pfx->field_descriptions, fields,
                                pfx->field_0x22C);
     }
 
@@ -231,8 +231,8 @@ void pfx_set_memory(PfxVm* pfx, void* memory, PfxEstimate* estimate)
     cursor += estimate->metrics_memory_size;
     if (estimate->runtime_buffers_size != 0) {
         memset(cursor, 0, sizeof(PfxRuntimeBuffer));
-        pfx->runtime_buffer_a = cursor;
-        pfx->runtime_buffer_b = cursor + sizeof(PfxRuntimeBuffer);
+        pfx->runtime_buffer_a = (PfxRuntimeBuffer*)cursor;
+        pfx->runtime_buffer_b = (PfxRuntimeBuffer*)(cursor + sizeof(PfxRuntimeBuffer));
         cursor += 2 * sizeof(PfxRuntimeBuffer);
     } else {
         pfx->runtime_buffer_a = 0;

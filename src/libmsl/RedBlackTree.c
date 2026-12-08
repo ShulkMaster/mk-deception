@@ -14,50 +14,6 @@
         } \
     } while (0)
 
-#define RBT_ROTATE_LEFT(tree, top_expr) \
-    do { \
-        RedBlackNode* rbt_pivot; \
-        RedBlackNode* rbt_top; \
-        rbt_top = (top_expr); \
-        rbt_pivot = rbt_top->right; \
-        if ((rbt_top->right = rbt_pivot->left) != 0) { \
-            rbt_top->right->parent = rbt_top; \
-        } \
-        if ((rbt_pivot->parent = rbt_top->parent) != 0) { \
-            if (rbt_top == rbt_top->parent->left) { \
-                rbt_top->parent->left = rbt_pivot; \
-            } else { \
-                rbt_top->parent->right = rbt_pivot; \
-            } \
-        } else { \
-            (tree)->root = rbt_pivot; \
-        } \
-        rbt_pivot->left = rbt_top; \
-        rbt_top->parent = rbt_pivot; \
-    } while (0)
-
-#define RBT_ROTATE_RIGHT(tree, top_expr) \
-    do { \
-        RedBlackNode* rbt_pivot; \
-        RedBlackNode* rbt_top; \
-        rbt_top = (top_expr); \
-        rbt_pivot = rbt_top->left; \
-        if ((rbt_top->left = rbt_pivot->right) != 0) { \
-            rbt_top->left->parent = rbt_top; \
-        } \
-        if ((rbt_pivot->parent = rbt_top->parent) != 0) { \
-            if (rbt_top == rbt_top->parent->left) { \
-                rbt_top->parent->left = rbt_pivot; \
-            } else { \
-                rbt_top->parent->right = rbt_pivot; \
-            } \
-        } else { \
-            (tree)->root = rbt_pivot; \
-        } \
-        rbt_pivot->right = rbt_top; \
-        rbt_top->parent = rbt_pivot; \
-    } while (0)
-
 int RBTK_GetPrevNextToKey(
     RedBlackTree* tree, const void* key,
     RedBlackNode** previous, RedBlackNode** next) {
@@ -107,6 +63,44 @@ static inline RedBlackNode* rbtk_FindQuickNode(RedBlackTree* tree,
 RedBlackNode* RBTK_FindQuickNodeEqualToKey(
     RedBlackTree* tree, const void* key) {
     return rbtk_FindQuickNode(tree, key);
+}
+
+void _RBT_RightRotate(RedBlackTree* tree, RedBlackNode* node) {
+    RedBlackNode* pivot = node->left;
+
+    if ((node->left = pivot->right) != 0) {
+        node->left->parent = node;
+    }
+    if ((pivot->parent = node->parent) != 0) {
+        if (node == node->parent->left) {
+            node->parent->left = pivot;
+        } else {
+            node->parent->right = pivot;
+        }
+    } else {
+        tree->root = pivot;
+    }
+    pivot->right = node;
+    node->parent = pivot;
+}
+
+void _RBT_LeftRotate(RedBlackTree* tree, RedBlackNode* node) {
+    RedBlackNode* pivot = node->right;
+
+    if ((node->right = pivot->left) != 0) {
+        node->right->parent = node;
+    }
+    if ((pivot->parent = node->parent) != 0) {
+        if (node == node->parent->left) {
+            node->parent->left = pivot;
+        } else {
+            node->parent->right = pivot;
+        }
+    } else {
+        tree->root = pivot;
+    }
+    pivot->left = node;
+    node->parent = pivot;
 }
 
 RedBlackNode* RBT_RemoveNode(
@@ -254,7 +248,7 @@ RedBlackNode* RBT_RemoveNode(
             if (sibling->black == 0) {
                 sibling->black = 1;
                 fixup->parent->black = 0;
-                RBT_ROTATE_LEFT(tree, fixup->parent);
+                _RBT_LeftRotate(tree, fixup->parent);
                 sibling = fixup->parent->right;
             }
 
@@ -264,7 +258,7 @@ RedBlackNode* RBT_RemoveNode(
                  sibling->right->black == 1)) {
                 sibling->left->black = 1;
                 sibling->black = 0;
-                RBT_ROTATE_RIGHT(tree, sibling);
+                _RBT_RightRotate(tree, sibling);
                 sibling = sibling->parent;
             }
 
@@ -273,7 +267,7 @@ RedBlackNode* RBT_RemoveNode(
                 sibling->black = fixup->parent->black;
                 fixup->parent->black = 1;
                 sibling->right->black = 1;
-                RBT_ROTATE_LEFT(tree, fixup->parent);
+                _RBT_LeftRotate(tree, fixup->parent);
                 fixup = tree->root;
             } else {
                 sibling->black = 0;
@@ -284,7 +278,7 @@ RedBlackNode* RBT_RemoveNode(
             if (sibling->black == 0) {
                 sibling->black = 1;
                 fixup->parent->black = 0;
-                RBT_ROTATE_RIGHT(tree, fixup->parent);
+                _RBT_RightRotate(tree, fixup->parent);
                 sibling = fixup->parent->left;
             }
 
@@ -294,7 +288,7 @@ RedBlackNode* RBT_RemoveNode(
                  sibling->left->black == 1)) {
                 sibling->right->black = 1;
                 sibling->black = 0;
-                RBT_ROTATE_LEFT(tree, sibling);
+                _RBT_LeftRotate(tree, sibling);
                 sibling = sibling->parent;
             }
 
@@ -303,7 +297,7 @@ RedBlackNode* RBT_RemoveNode(
                 sibling->black = fixup->parent->black;
                 fixup->parent->black = 1;
                 sibling->left->black = 1;
-                RBT_ROTATE_RIGHT(tree, fixup->parent);
+                _RBT_RightRotate(tree, fixup->parent);
                 fixup = tree->root;
             } else {
                 sibling->black = 0;
@@ -321,8 +315,6 @@ RedBlackNode* RBT_RemoveNode(
     removed->parent = 0;
     return removed;
 }
-
-
 
 void RBT_InsertNode(RedBlackTree* tree, RedBlackNode* node) {
     RedBlackNode* current;
@@ -376,28 +368,13 @@ void _RBT_InsertFixup(
                 node->black = 0;
             } else {
                 if (node == parent->right) {
-                    RedBlackNode* pivot = parent->right;
-
                     node = parent;
-                    if ((parent->right = pivot->left) != 0) {
-                        parent->right->parent = parent;
-                    }
-                    if ((pivot->parent = parent->parent) != 0) {
-                        if (parent == parent->parent->left) {
-                            parent->parent->left = pivot;
-                        } else {
-                            parent->parent->right = pivot;
-                        }
-                    } else {
-                        tree->root = pivot;
-                    }
-                    pivot->left = parent;
-                    parent->parent = pivot;
+                    _RBT_LeftRotate(tree, node);
                 }
 
                 node->parent->black = 1;
                 node->parent->parent->black = 0;
-                RBT_ROTATE_RIGHT(tree, node->parent->parent);
+                _RBT_RightRotate(tree, node->parent->parent);
             }
         } else {
             RedBlackNode* uncle = left;
@@ -409,28 +386,13 @@ void _RBT_InsertFixup(
                 node->black = 0;
             } else {
                 if (node == parent->left) {
-                    RedBlackNode* pivot = parent->left;
-
                     node = parent;
-                    if ((parent->left = pivot->right) != 0) {
-                        parent->left->parent = parent;
-                    }
-                    if ((pivot->parent = parent->parent) != 0) {
-                        if (parent == parent->parent->left) {
-                            parent->parent->left = pivot;
-                        } else {
-                            parent->parent->right = pivot;
-                        }
-                    } else {
-                        tree->root = pivot;
-                    }
-                    pivot->right = parent;
-                    parent->parent = pivot;
+                    _RBT_RightRotate(tree, node);
                 }
 
                 node->parent->black = 1;
                 node->parent->parent->black = 0;
-                RBT_ROTATE_LEFT(tree, node->parent->parent);
+                _RBT_LeftRotate(tree, node->parent->parent);
             }
         }
     }

@@ -89,8 +89,8 @@ int SFPTS_ReadPtsQue(SfdHandle* handle, int buffer_index,
     return 0;
 }
 
-static inline int sfpts_WritePtsQueSub(SfdPtsQueue* queue, SfdPtsEntry* entry,
-                                int* full)
+static int sfpts_WritePtsQueSub(SfdPtsQueue* queue, SfdPtsEntry* entry,
+                         int* full)
 {
     int write_index;
 
@@ -128,8 +128,8 @@ int SFPTS_WritePtsQue(SfdHandle* handle, int buffer_index,
     return 0;
 }
 
-static inline void sfpts_SetupPtsQue(SfdPtsQueue* queue, unsigned char* memory,
-                              int size)
+static void sfpts_SetupPtsQue(SfdPtsQueue* queue, unsigned char* memory,
+                       int size)
 {
     unsigned char* aligned;
 

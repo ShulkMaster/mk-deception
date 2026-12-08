@@ -43,12 +43,12 @@ void pfx_get_billboard_vector(PfxVm* vm, PfxVec3* axis0,
 
     transform = &vm->transforms[vm->active_transform];
     if (vm->flag151_80 != 0) {
-        axis1->x = pfxsystem_globals.billboard_axis0.x;
-        axis1->y = pfxsystem_globals.billboard_axis0.y;
-        axis1->z = pfxsystem_globals.billboard_axis0.z;
-        axis0->x = pfxsystem_globals.billboard_axis1.x;
-        axis0->y = pfxsystem_globals.billboard_axis1.y;
-        axis0->z = pfxsystem_globals.billboard_axis1.z;
+        axis1->x = pfxsystem_globals.camera_facing.elements[0][0];
+        axis1->y = pfxsystem_globals.camera_facing.elements[0][1];
+        axis1->z = pfxsystem_globals.camera_facing.elements[0][2];
+        axis0->x = pfxsystem_globals.camera_facing.elements[1][0];
+        axis0->y = pfxsystem_globals.camera_facing.elements[1][1];
+        axis0->z = pfxsystem_globals.camera_facing.elements[1][2];
         axis1->x *= -factor;
         axis1->y *= -factor;
         axis1->z *= -factor;
@@ -58,24 +58,24 @@ void pfx_get_billboard_vector(PfxVm* vm, PfxVec3* axis0,
         return;
     }
 
-    axis1->x = vm->basis0.x * transform->matrix.elements[0][0] +
-               vm->basis0.y * transform->matrix.elements[0][1] +
-               vm->basis0.z * transform->matrix.elements[0][2];
-    axis1->y = vm->basis0.x * transform->matrix.elements[1][0] +
-               vm->basis0.y * transform->matrix.elements[1][1] +
-               vm->basis0.z * transform->matrix.elements[1][2];
-    axis1->z = vm->basis0.x * transform->matrix.elements[2][0] +
-               vm->basis0.y * transform->matrix.elements[2][1] +
-               vm->basis0.z * transform->matrix.elements[2][2];
-    axis0->x = vm->basis1.x * transform->matrix.elements[0][0] +
-               vm->basis1.y * transform->matrix.elements[0][1] +
-               vm->basis1.z * transform->matrix.elements[0][2];
-    axis0->y = vm->basis1.x * transform->matrix.elements[1][0] +
-               vm->basis1.y * transform->matrix.elements[1][1] +
-               vm->basis1.z * transform->matrix.elements[1][2];
-    axis0->z = vm->basis1.x * transform->matrix.elements[2][0] +
-               vm->basis1.y * transform->matrix.elements[2][1] +
-               vm->basis1.z * transform->matrix.elements[2][2];
+    axis1->x = vm->matrix.elements[0][0] * transform->matrix.elements[0][0] +
+               vm->matrix.elements[0][1] * transform->matrix.elements[0][1] +
+               vm->matrix.elements[0][2] * transform->matrix.elements[0][2];
+    axis1->y = vm->matrix.elements[0][0] * transform->matrix.elements[1][0] +
+               vm->matrix.elements[0][1] * transform->matrix.elements[1][1] +
+               vm->matrix.elements[0][2] * transform->matrix.elements[1][2];
+    axis1->z = vm->matrix.elements[0][0] * transform->matrix.elements[2][0] +
+               vm->matrix.elements[0][1] * transform->matrix.elements[2][1] +
+               vm->matrix.elements[0][2] * transform->matrix.elements[2][2];
+    axis0->x = vm->matrix.elements[1][0] * transform->matrix.elements[0][0] +
+               vm->matrix.elements[1][1] * transform->matrix.elements[0][1] +
+               vm->matrix.elements[1][2] * transform->matrix.elements[0][2];
+    axis0->y = vm->matrix.elements[1][0] * transform->matrix.elements[1][0] +
+               vm->matrix.elements[1][1] * transform->matrix.elements[1][1] +
+               vm->matrix.elements[1][2] * transform->matrix.elements[1][2];
+    axis0->z = vm->matrix.elements[1][0] * transform->matrix.elements[2][0] +
+               vm->matrix.elements[1][1] * transform->matrix.elements[2][1] +
+               vm->matrix.elements[1][2] * transform->matrix.elements[2][2];
 
     axis1->x *= scale0;
     axis1->y *= scale0;

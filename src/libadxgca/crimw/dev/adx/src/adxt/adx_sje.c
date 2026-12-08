@@ -148,7 +148,7 @@ static inline s32 adxsje_clamp_code(s32 value)
                : 7;
 }
 
-static inline struct AdxSjeIirFilter* adxsje_alloc_iir(void)
+static inline struct AdxSjeIirFilter* iirflt_create(void)
 {
     s32 index;
     struct AdxSjeIirFilter* filter;
@@ -162,13 +162,13 @@ static inline struct AdxSjeIirFilter* adxsje_alloc_iir(void)
     return index < ADXSJE_MAX_FILTERS ? filter : 0;
 }
 
-static inline struct AdxSjePredictorFilter* adxsje_create_filter(s32 sample_count)
+static inline struct AdxSjePredictorFilter* pflt_create(s32 sample_count)
 {
     struct AdxSjePredictorFilter* filter;
     struct AdxSjeIirFilter* iir_filter;
     s32 index;
 
-    iir_filter = adxsje_alloc_iir();
+    iir_filter = iirflt_create();
     if (iir_filter == 0) {
         return 0;
     }
@@ -188,7 +188,7 @@ static inline struct AdxSjePredictorFilter* adxsje_create_filter(s32 sample_coun
     return filter;
 }
 
-static inline void adxsje_destroy_filter(struct AdxSjePredictorFilter* filter)
+static inline void pflt_destroy(struct AdxSjePredictorFilter* filter)
 {
     if (filter != 0) {
         filter->used = 0;
@@ -250,15 +250,15 @@ void ADXSJE_ExecServer(void)
     }
 }
 
-static inline void adxsje_prdflt_set_coef(struct AdxSjePredictorFilter* filter,
-                                           s16 coefficient0, s16 coefficient1)
+static inline void pflt_set_coef(struct AdxSjePredictorFilter* filter,
+                                 s16 coefficient0, s16 coefficient1)
 {
     filter->coefficient0 = coefficient0;
     filter->coefficient1 = coefficient1;
 }
 
-static inline void adxsje_iirflt_set_coef(struct AdxSjeIirFilter* filter,
-                                           s16 coefficient0, s16 coefficient1)
+static inline void iirflt_set_coef(struct AdxSjeIirFilter* filter,
+                                   s16 coefficient0, s16 coefficient1)
 {
     filter->coefficient0 = coefficient0;
     filter->coefficient1 = coefficient1;
@@ -272,11 +272,11 @@ static inline void adxsje_initialize_filter_coefficients(AdxSjeHandle* encoder,
 
     ADX_GetCoefficient((s16)encoder->cutoff_frequency,
                        encoder->sample_rate, &coefficient0, &coefficient1);
-    adxsje_prdflt_set_coef(filter, coefficient0, coefficient1);
-    adxsje_iirflt_set_coef(filter->iir_filter, coefficient0, coefficient1);
+    pflt_set_coef(filter, coefficient0, coefficient1);
+    iirflt_set_coef(filter->iir_filter, coefficient0, coefficient1);
 }
 
-static inline void adxsje_header_exec(AdxSjeHandle* encoder)
+static inline void adxsje_encode_prep(AdxSjeHandle* encoder)
 {
     SJ* output;
     s32 channel;
@@ -318,7 +318,7 @@ static inline void adxsje_header_exec(AdxSjeHandle* encoder)
 void ADXSJE_ExecHndl(AdxSjeHandle* encoder)
 {
     if (encoder->status == 1) {
-        adxsje_header_exec(encoder);
+        adxsje_encode_prep(encoder);
     } else if (encoder->status == 2) {
         adxsje_encode_exec(encoder);
     }
@@ -395,10 +395,10 @@ void ADXSJE_Destroy(AdxSjeHandle* encoder)
     if (encoder != 0) {
         ADXCRS_Lock();
         if (encoder->filter[0] != 0) {
-            adxsje_destroy_filter(encoder->filter[0]);
+            pflt_destroy(encoder->filter[0]);
         }
         if (encoder->filter[1] != 0) {
-            adxsje_destroy_filter(encoder->filter[1]);
+            pflt_destroy(encoder->filter[1]);
         }
         memset(encoder, 0, 4);
         ADXCRS_Unlock();
@@ -449,8 +449,8 @@ AdxSjeHandle* ADXSJE_Create(s32 input_count, SJ** input, SJ* output)
     encoder->sample_count = 0;
     encoder->padded_sample_count = encoder->block_samples *
         (((encoder->total_samples - 1) / encoder->block_samples) + 1);
-    encoder->filter[0] = adxsje_create_filter(encoder->block_samples);
-    encoder->filter[1] = adxsje_create_filter(encoder->block_samples);
+    encoder->filter[0] = pflt_create(encoder->block_samples);
+    encoder->filter[1] = pflt_create(encoder->block_samples);
     encoder->initial_previous1[0] = 0;
     encoder->initial_previous0[0] = 0;
     encoder->initial_previous1[1] = 0;
@@ -662,8 +662,8 @@ static inline void adxsje_set_hist(AdxSjeHandle* encoder, s32 channel,
     encoder->previous1[channel] = previous1;
 }
 
-static inline s32 adxsje_read_pcm(AdxSjeHandle* encoder, s16** sample_buffer,
-                                  s32 requested_samples)
+static inline s32 adxsje_get_pcm_data(AdxSjeHandle* encoder, s16** sample_buffer,
+                                      s32 requested_samples)
 {
     SJ** inputs = encoder->input;
     s32 pcm_samples = 0;
@@ -743,7 +743,7 @@ s32 adxsje_encode_data(AdxSjeHandle* encoder)
             (encoder->block_samples < encoder->sample_count - encoder->sample_position)
                 ? encoder->block_samples
                 : encoder->sample_count - encoder->sample_position;
-        pcm_samples = adxsje_read_pcm(encoder, sample_buffer, requested_samples);
+        pcm_samples = adxsje_get_pcm_data(encoder, sample_buffer, requested_samples);
         if (pcm_samples == 0) {
             encoded_samples = 0;
         } else {
@@ -851,7 +851,7 @@ void adxsje_set_rsig(AdxSjeHandle* encoder, s32 channel)
     }
 }
 
-static inline void adxsje_prdflt_set_hist(
+static inline void pflt_set_delay(
     struct AdxSjePredictorFilter* filter, s16 previous0, s16 previous1)
 {
     filter->previous0 = previous0;
@@ -889,7 +889,7 @@ static inline void adxsje_prdflt_exec(
     }
 }
 
-static inline void adxsje_iirflt_set_hist(
+static inline void iirflt_set_delay(
     struct AdxSjeIirFilter* filter, s16 previous0, s16 previous1)
 {
     filter->previous0 = previous0;
@@ -937,7 +937,7 @@ s32 adxsje_calc_rsig(AdxSjeHandle* encoder, s32 channel)
     initial_previous1 = encoder->previous1[channel];
     filter = encoder->filter[channel];
     iir_filter = filter->iir_filter;
-    adxsje_prdflt_set_hist(
+    pflt_set_delay(
         filter, initial_previous0, initial_previous1);
     samples = encoder->samples[channel];
     for (index = 0; index < encoder->block_samples; index++) {
@@ -956,12 +956,12 @@ s32 adxsje_calc_rsig(AdxSjeHandle* encoder, s32 channel)
         filter->gain = 32767.0 / filter->maximum;
     }
 
-    adxsje_iirflt_set_hist(
+    iirflt_set_delay(
         filter->iir_filter, encoder->previous0[channel], encoder->previous1[channel]);
     samples = encoder->samples[channel];
     for (index = 0; index < encoder->block_samples; samples++, index++) {
         sample = *samples;
-        adxsje_prdflt_set_hist(
+        pflt_set_delay(
             filter, iir_filter->previous0, iir_filter->previous1);
         adxsje_prdflt_exec(filter, sample, index);
 

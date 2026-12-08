@@ -34,6 +34,8 @@ RedBlackNode* RBT_RemoveNode(
     RedBlackTree* tree, RedBlackNode* node);
 void RBT_InsertNode(RedBlackTree* tree, RedBlackNode* node);
 void _RBT_InsertFixup(RedBlackTree* tree, RedBlackNode* node);
+void _RBT_RightRotate(RedBlackTree* tree, RedBlackNode* node);
+void _RBT_LeftRotate(RedBlackTree* tree, RedBlackNode* node);
 RedBlackNode* RBN_GetNextNode(RedBlackNode* node);
 RedBlackNode* RBN_GetPreviousNode(RedBlackNode* node);
 

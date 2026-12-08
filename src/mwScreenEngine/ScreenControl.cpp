@@ -128,16 +128,16 @@ static void _RefreshData(ScreenObject* obj, int refreshOptions) {
     ScreenObject* child;
     ScreenChildList* children;
     unsigned int tag;
-    ScreenChildEntry* entry;
+    SEBaseElement_t* entry;
     unsigned int i;
 
     i = 0;
     children = obj->m_ext->children;
     while (i < (unsigned int)children->count) {
-        entry = ScreenChildEntryAt(children, i);
+        entry = children->entries[i];
         tag = entry->typeTag;
         if (tag == kScreenTagGROP || tag == kScreenTagOBJ) {
-            child = SeEntryObject(entry);
+            child = entry->liveObject;
             if (child->m_objTag == kScreenTagSCTL) {
                 if (refreshOptions != 0) {
                     static_cast<ScreenControl*>(child)->RefreshOption();

@@ -43,7 +43,7 @@ void ScreenSet::DoneLoadingScreens() {
 void ScreenSet::Dispose() {
     if (m_screens != 0) {
         while (m_numScreens-- != 0) {
-            ScreenAt(m_screens, m_numScreens)->Dispose();
+            m_screens[m_numScreens].Dispose();
         }
         ScreenUtil::Free(m_screens);
         m_screens = 0;

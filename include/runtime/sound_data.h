@@ -3,13 +3,13 @@
 
 typedef struct SoundEntry {
     int bank_index;
-    int bank;
-    int sound;
-    int field_0c;
+    int bank_sound_id;
+    int track;
+    int priority;
     float base_volume;
     unsigned char subgroup;
     unsigned char pad15[3];
-    int field_18;
+    int play_flags;
 } SoundEntry;
 
 typedef struct SoundSubgroupVolume {

@@ -7,6 +7,8 @@
 #include "mwScreenEngine/ScreenUtil.h"
 #include "mwScreenEngine/ScreenClient.h"
 #include "mwScreenEngine/ScreenParams.h"
+#include "mwScreenEngine/ScreenPoly.h"
+#include "mwScreenEngine/ScreenText.h"
 
 #include "runtime/cstring.h"
 
@@ -48,7 +50,7 @@ int ScreenInstancer::CreateScreen(Screen* screen, SEScreen_t* seScreen) {
 void ScreenInstancer::DestroyObject(ScreenObject* object) {
     int i;
     int n;
-    ScreenChildEntry* entry;
+    SEBaseElement_t* entry;
     ScreenChildList* list;
     ScreenObject* child;
     int tag;
@@ -60,18 +62,18 @@ void ScreenInstancer::DestroyObject(ScreenObject* object) {
 
     n = list->count;
     for (i = 0; i < n; i++) {
-        entry = ScreenChildEntryAt(list, i);
+        entry = list->entries[i];
         tag = entry->typeTag;
         switch (tag) {
         case kScreenTagOBJ:
         case kScreenTagGROP:
-            DestroyObject(entry->object);
+            DestroyObject(entry->liveObject);
             break;
         }
-        child = entry->object;
+        child = entry->liveObject;
         child->Dispose();
         delete child;
-        entry->object = 0;
+        entry->liveObject = 0;
     }
 }
 
@@ -90,7 +92,7 @@ void ScreenInstancer::DestroyScreen(Screen* screen) {
 void ScreenInstancer::CloseObject(ScreenObject* object) {
     int i;
     int n;
-    ScreenChildEntry* entry;
+    SEBaseElement_t* entry;
     ScreenChildList* list;
     int tag;
 
@@ -101,15 +103,15 @@ void ScreenInstancer::CloseObject(ScreenObject* object) {
 
     n = list->count;
     for (i = 0; i < n; i++) {
-        entry = ScreenChildEntryAt(list, i);
+        entry = list->entries[i];
         tag = entry->typeTag;
         switch (tag) {
         case kScreenTagOBJ:
         case kScreenTagGROP:
-            CloseObject(entry->object);
+            CloseObject(entry->liveObject);
             break;
         }
-        entry->object->Close();
+        entry->liveObject->Close();
     }
 }
 
@@ -127,7 +129,7 @@ static void ProcessControls(SEObject_t* seObj) {
     int i;
     int n;
     ScreenChildList* children;
-    ScreenChildEntry* entry;
+    SEBaseElement_t* entry;
     int tag;
     if (seObj->classInfo != 0 && seObj->classInfo->params != 0) {
         live = seObj->liveObject;
@@ -141,7 +143,7 @@ static void ProcessControls(SEObject_t* seObj) {
     i = 0;
     n = children->count;
     while (i < n) {
-        entry = ScreenChildEntryAt(children, i);
+        entry = children->entries[i];
         tag = entry->typeTag;
         switch (tag) {
         case kScreenTagOBJ:
@@ -208,13 +210,13 @@ int ScreenInstancer::CreateElements(ScreenMgr* mgr, Screen* screen, ScreenObject
     int i;
     int n;
     int tag;
-    ScreenChildEntry* entry;
+    SEBaseElement_t* entry;
     ScreenObject* created;
 
     i = 0;
     n = elements->count;
     while (i < n) {
-        entry = ScreenChildEntryAt(elements, i);
+        entry = elements->entries[i];
         tag = entry->typeTag;
         switch (tag) {
         case kScreenTagOBJ:
@@ -228,7 +230,7 @@ int ScreenInstancer::CreateElements(ScreenMgr* mgr, Screen* screen, ScreenObject
                 (ScreenObject*)ScreenUtil::CreateElement(mgr, screen, parent, entry);
             break;
         }
-        entry->object = created;
+        entry->liveObject = created;
         if (created != 0 && (unsigned int)created->NeedIdleProcessing() != 0) {
             screen->SetHeadIdle(created);
         }
@@ -239,19 +241,19 @@ int ScreenInstancer::CreateElements(ScreenMgr* mgr, Screen* screen, ScreenObject
 
 void PatchTextObject(SEBaseElement_t* baseElem, unsigned char*,
                      SEStringTable_t* strings) {
-    SETextElement_t* elem = (SETextElement_t*)baseElem;
+    SEText_t* elem = (SEText_t*)baseElem;
     unsigned int idx;
 
-    idx = elem->string0;
+    idx = (unsigned int)elem->string0;
     if (idx < strings->count) {
-        elem->string0 = (unsigned int)strings->strings[idx];
+        elem->string0 = strings->strings[idx];
     } else {
         elem->string0 = 0;
     }
 
-    idx = elem->string1;
+    idx = (unsigned int)elem->string1;
     if (idx < strings->count) {
-        elem->string1 = (unsigned int)strings->strings[idx];
+        elem->string1 = strings->strings[idx];
     } else {
         elem->string1 = 0;
     }
@@ -259,12 +261,12 @@ void PatchTextObject(SEBaseElement_t* baseElem, unsigned char*,
 
 void PatchPolyObject(SEBaseElement_t* baseElem, unsigned char*,
                      SEStringTable_t* strings) {
-    SEPolyElement_t* elem = (SEPolyElement_t*)baseElem;
+    SEPoly_t* elem = (SEPoly_t*)baseElem;
     unsigned int idx;
 
-    idx = elem->textureString;
+    idx = (unsigned int)elem->textureString;
     if (idx < strings->count) {
-        elem->textureString = (unsigned int)strings->strings[idx];
+        elem->textureString = strings->strings[idx];
     } else {
         elem->textureString = 0;
     }
@@ -341,7 +343,7 @@ void PatchScreenObject(SEObject_t* obj, unsigned char* base,
     unsigned int offset;
     ScreenEventList* events;
     ScreenChildList* children;
-    ScreenChildEntry* entry;
+    SEBaseElement_t* entry;
     int tag;
     SEObjectClassInfo* classInfo;
 
@@ -362,20 +364,20 @@ void PatchScreenObject(SEObject_t* obj, unsigned char* base,
         obj->classInfo = (SEObjectClassInfo*)(offset + (unsigned int)base);
     }
 
-    classInfo = SeClassInfoOf(obj);
+    classInfo = obj->classInfo;
     if (classInfo != 0) {
         offset = (unsigned int)classInfo->params;
         if (offset != 0) {
             classInfo->params =
                 (SEAttributes_t*)(offset + (unsigned int)base);
         }
-        classInfo = SeClassInfoOf(obj);
+        classInfo = obj->classInfo;
         if (classInfo->params != 0) {
             PatchAttribueList(classInfo->params, base, strings);
         }
     }
 
-    events = SeEventsOf(obj);
+    events = obj->events;
     if (events != 0) {
         i = 0;
         while (i < (unsigned int)events->count) {
@@ -389,16 +391,16 @@ void PatchScreenObject(SEObject_t* obj, unsigned char* base,
         }
     }
 
-    children = SeChildrenOf(obj);
+    children = obj->children;
     if (children != 0) {
         i = 0;
 
         while (i < (unsigned int)children->count) {
-            ScreenChildEntry** slot = &children->entries[i];
+            SEBaseElement_t** slot = &children->entries[i];
             offset = (unsigned int)children->entries[i];
             if (offset != 0) {
                 *slot =
-                    (ScreenChildEntry*)(offset + (unsigned int)base);
+                    (SEBaseElement_t*)(offset + (unsigned int)base);
             }
             entry = *slot;
             if (entry != 0) {
@@ -412,10 +414,10 @@ void PatchScreenObject(SEObject_t* obj, unsigned char* base,
                     PatchScreenObject((SEObject_t*)entry, base, strings);
                     break;
                 case kScreenTagPOLY:
-                    PatchPolyObject((SEBaseElement_t*)entry, base, strings);
+                    PatchPolyObject(entry, base, strings);
                     break;
                 case kScreenTagTEXT:
-                    PatchTextObject((SEBaseElement_t*)entry, base, strings);
+                    PatchTextObject(entry, base, strings);
                     break;
                 }
             }

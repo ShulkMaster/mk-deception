@@ -92,12 +92,12 @@ static int SFAOAP_ExecServer(SfdHandle* handle)
         return 0;
     }
     if (SFTRN_GetPrepFlg(handle, 7) != 1) {
-        if (SFBUF_GetPrepFlg(handle, handle->transports[7].parameter_10) == 1) {
+        if (SFBUF_GetPrepFlg(handle, handle->transports[7].input_buffer) == 1) {
             SFTRN_SetPrepFlg(handle, 7, 1);
         }
     }
     if (SFTRN_GetTermFlg(handle, 7) != 1) {
-        if (SFBUF_GetTermFlg(handle, handle->transports[7].parameter_10) == 1) {
+        if (SFBUF_GetTermFlg(handle, handle->transports[7].input_buffer) == 1) {
             SFTRN_SetTermFlg(handle, 7, 1);
         }
     }

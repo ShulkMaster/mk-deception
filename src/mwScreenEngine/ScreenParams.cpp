@@ -1,4 +1,5 @@
 #include "mwScreenEngine/ScreenParams.h"
+#include "mwScreenEngine/ScreenObject.h"
 
 unsigned int ScreenParams::GetCount() const {
     return m_count;
@@ -26,12 +27,12 @@ int ScreenParams::GetBoolean(unsigned int index) {
 
 ScreenNode* ScreenParams::GetScreenNode(unsigned int index) {
     int type = GetType(index);
-    ScreenParamRef* ref;
+    SEBaseElement_t* ref;
 
     if (type == SCREEN_PARAM_OBJECT || type == SCREEN_PARAM_NODE) {
         ref = m_entries[index]->ref;
         if (ref != 0) {
-            return ref->node;
+            return ref->liveObject;
         }
     }
     return 0;
@@ -39,12 +40,12 @@ ScreenNode* ScreenParams::GetScreenNode(unsigned int index) {
 
 ScreenObject* ScreenParams::GetScreenObject(unsigned int index) {
     int type = GetType(index);
-    ScreenParamRef* ref;
+    SEBaseElement_t* ref;
 
     if (type == SCREEN_PARAM_OBJECT || type == SCREEN_PARAM_NODE) {
         ref = m_entries[index]->ref;
         if (ref != 0) {
-            return ref->object;
+            return ref->liveObject;
         }
     }
     return 0;

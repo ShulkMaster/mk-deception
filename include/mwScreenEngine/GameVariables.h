@@ -13,47 +13,44 @@ class GameVariables {
 public:
     GameVariables();
 
-    /* Virtuals in vtable slot order -- do not reorder. */
-    virtual void Init() = 0; /* slot 2 */
-    virtual void Dispose() = 0; /* slot 3 */
-    virtual int HandleAction(ScreenMgr* mgr, const ScreenAction* action); /* slot 4 */
-    virtual void HandleEvent(ScreenObject* object, int event, int arg); /* slot 5 */
-    virtual int GetInt(int id) = 0; /* slot 6 */
-    virtual unsigned int IsValidInt(int a, int b, int c); /* slot 7 */
-    virtual void SetInt(int id, int value) = 0; /* slot 8 */
-    virtual float GetFloat(int id) = 0; /* slot 9 */
-    virtual void SetFloat(int id, float value) = 0; /* slot 10 */
-    virtual char* GetString(int id) = 0; /* slot 11 */
-    virtual void SetString(int id, char* str) = 0; /* slot 12 */
-    virtual void GetIntArray(int id, int* out, int count) = 0; /* slot 13 */
-    virtual void SetIntArray(int id, int* values, int count) = 0; /* slot 14 */
-    virtual int IsValidOption(int id); /* slot 15 */
-    virtual int GetRowState(int id, int row); /* slot 16 */
-    virtual void SetRowState(int id, int row, int value); /* slot 17 */
-    virtual int GetColState(int id, int col); /* slot 18 */
-    virtual void SetColState(int id, int col, int value); /* slot 19 */
-    virtual int GetStringCollection(int id, char*** out) = 0; /* slot 20 */
-    virtual int GetStringMatrixCollection(int id, char*** out, int& rows) = 0; /* slot 21 */
+    virtual void Init() = 0;
+    virtual void Dispose() = 0;
+    virtual int HandleAction(ScreenMgr* mgr, const ScreenAction* action);
+    virtual void HandleEvent(ScreenObject* object, int event, int arg);
+    virtual int GetInt(int id) = 0;
+    virtual unsigned int IsValidInt(int a, int b, int c);
+    virtual void SetInt(int id, int value) = 0;
+    virtual float GetFloat(int id) = 0;
+    virtual void SetFloat(int id, float value) = 0;
+    virtual char* GetString(int id) = 0;
+    virtual void SetString(int id, char* str) = 0;
+    virtual void GetIntArray(int id, int* out, int count) = 0;
+    virtual void SetIntArray(int id, int* values, int count) = 0;
+    virtual int IsValidOption(int id);
+    virtual int GetRowState(int id, int row);
+    virtual void SetRowState(int id, int row, int value);
+    virtual int GetColState(int id, int col);
+    virtual void SetColState(int id, int col, int value);
+    virtual int GetStringCollection(int id, char*** out) = 0;
+    virtual int GetStringMatrixCollection(int id, char*** out, int& rows) = 0;
     virtual void FreeStringCollection(int id, char** strings,
-                                      unsigned int count) = 0; /* slot 22 */
-    virtual int GetNumStrings(int id) = 0; /* slot 23 */
+                                      unsigned int count) = 0;
+    virtual int GetNumStrings(int id) = 0;
     virtual int GetTextureCollection(int id, GMTextureInfo_t* out,
-                                     unsigned int& count) = 0; /* slot 24 */
-    virtual void FreeTextureCollection(int id, GMTextureInfo_t* info) = 0; /* slot 25 */
+                                     unsigned int& count) = 0;
+    virtual void FreeTextureCollection(int id, GMTextureInfo_t* info) = 0;
 
-    /* Absent from both vtables -- the dispatcher bl's these directly. */
     unsigned int IsValidOptionRange(unsigned int id);
     unsigned int IsValidCollectionRange(unsigned int id);
     void SetOptionRange(unsigned int minId, unsigned int maxId);
     void SetCollectionRange(unsigned int minId, unsigned int maxId);
 
-    /* Implicit vtable pointer occupies +0x00. */
-    int m_optMin; /* +0x04 */
-    int m_optMax; /* +0x08 */
-    int m_colMin; /* +0x0c */
-    int m_colMax; /* +0x10 */
-    int m_pad14; /* +0x14 -- ctor leaves unset */
-    GameVariables* m_next; /* +0x18 -- dispatcher chain */
+    int m_optMin;
+    int m_optMax;
+    int m_colMin;
+    int m_colMax;
+    int m_pad14;
+    GameVariables* m_next;
 };
 
 RETAIL_LAYOUT_CHECK(GameVariablesSizeCheck, sizeof(GameVariables) == 0x1C);
@@ -89,13 +86,12 @@ public:
     int HandleAction(ScreenMgr* mgr, const ScreenAction* action);
     void HandleEvent(ScreenObject* object, int event, int arg);
 
-    /* Thin wrappers: unused slot = (unsigned)-1. */
     int GetInt(int id);
     void SetString(int id, char* str);
     int GetTextureCollection(int id, GMTextureInfo_t* out, unsigned int& count);
     void FreeTextureCollection(int id, GMTextureInfo_t* info);
 
-    GameVariables* m_head; /* +0x00 */
+    GameVariables* m_head;
 };
 
 #endif

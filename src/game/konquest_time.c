@@ -141,16 +141,7 @@ static void find_next_day_of_week_in_month(
     if (amount > 0) {
         amount = 30 - result->day_of_month + (amount - 1) * 30;
         amount = (amount + 6) / 7 * 7;
-        result->day_of_month += amount;
-        result->day_of_week = (result->day_of_week + amount) % 7;
-        if (result->day_of_month >= 30) {
-            result->month += result->day_of_month / 30;
-            result->day_of_month %= 30;
-            if (result->month >= 12) {
-                result->year += result->month / 12;
-                result->month %= 12;
-            }
-        }
+        add_days_to_time(result, amount);
     }
 }
 
@@ -200,8 +191,7 @@ static void find_next_day_of_week_and_day_of_month_in_month(
     } else {
         years_to_add = amount / 3;
     }
-    result->year += years_to_add;
-    result->day_of_week = (result->day_of_week + years_to_add * 3) % 7;
+    add_years_to_time(result, years_to_add);
 }
 
 static int find_a_year(

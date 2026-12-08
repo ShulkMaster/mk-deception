@@ -17,13 +17,13 @@ static int SFMEM_GetRead(SfdHandle* handle, void* buffer)
 
 static int SFMEM_AddWrite(SfdHandle* handle, int parameter, int value)
 {
-    return SFBUF_RingAddWrite(handle, handle->transports[0].parameter_14,
+    return SFBUF_RingAddWrite(handle, handle->transports[0].output_buffer,
                               parameter, value);
 }
 
 static int SFMEM_GetWrite(SfdHandle* handle, void* buffer)
 {
-    return SFBUF_RingGetWrite(handle, handle->transports[0].parameter_14,
+    return SFBUF_RingGetWrite(handle, handle->transports[0].output_buffer,
                               buffer);
 }
 
@@ -59,7 +59,7 @@ static int SFMEM_Create(SfdHandle* handle)
 
 static int SFMEM_ExecServer(SfdHandle* handle)
 {
-    SFBUF_SetPrepFlg(handle, handle->transports[0].parameter_14, 1);
+    SFBUF_SetPrepFlg(handle, handle->transports[0].output_buffer, 1);
     return 0;
 }
 

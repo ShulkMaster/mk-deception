@@ -5,56 +5,7 @@
 #include "sofdec/mws_ycc.h"
 #include "sofdec/mws_create.h"
 #include "sofdec/mwsfd.h"
-
-typedef struct MwsPlayer {
-    unsigned char reserved_000[0x0C];
-    int playback_state;
-    unsigned char reserved_010[0x1C];
-    int field_02C;
-    unsigned char reserved_030[0x10];
-    SfdHandle* sfd;
-    unsigned char reserved_044[0x0C];
-    int composition_initialized;
-    int composition_mode;
-    unsigned char reserved_058[0x34];
-    int picture_structure;
-    int chroma_format;
-    int field_094;
-    int field_098;
-    int field_09C;
-    int chroma_position_0;
-    int chroma_position_1;
-    unsigned char reserved_0A8[4];
-    SFXHandle* sfx;
-    unsigned char reserved_0B0[0xE0];
-    SJ* additional_info_sj;
-    void* additional_info_buffer;
-    int additional_info_buffer_size;
-    void* additional_info_copy;
-    unsigned char reserved_1A0[4];
-    int previous_tag_number;
-    int tag_state;
-    unsigned char* tag_data;
-    int tag_size;
-} MwsPlayer;
-
-typedef struct MwsFrameInfo {
-    void* frame;
-    int frame_structure;
-    int width;
-    int height;
-    unsigned char reserved_010[0x20];
-    void* table_source;
-} MwsFrameInfo;
-
-RETAIL_LAYOUT_CHECK(MwsPlayerSfxOffsetCheck,
-    (uptr)&((MwsPlayer*)0)->sfx == 0xAC);
-RETAIL_LAYOUT_CHECK(MwsPlayerAdditionalInfoOffsetCheck,
-    (uptr)&((MwsPlayer*)0)->additional_info_sj == 0x190);
-
-extern int MWSFD_IsEnableHndl(MwsPlayer* player);
-extern void MWSFSVM_Error(const char* message, ...);
-extern void mwSfdDestroy(MwsPlayer* player);
+#include "movie/mwsfx.h"
 
 #pragma force_active on
 static const char get_cnv_bottom_up_invalid[0x34] =
@@ -119,7 +70,7 @@ void MWSFSFX_DecideCompoMode(MwsPlayer* player)
 {
     int type;
 
-    if (player->composition_initialized == 0) {
+    if (player->requested_composition_mode == 0) {
         type = mwPlyGetFxType(player);
         if (type != -1) {
             player->composition_mode = type;
@@ -155,7 +106,7 @@ static void mwsftag_GetAinfFromSj(MwsPlayer* player)
     int num_data;
     int stopped;
 
-    num_data = sj->interface->get_num_data(sj, 1);
+    num_data = SJ_GetNumData(sj, 1);
     if (num_data == 0) {
         player->tag_data = 0;
         player->tag_size = 0;
@@ -176,16 +127,16 @@ static void mwsftag_GetAinfFromSj(MwsPlayer* player)
         player->tag_data = player->additional_info_copy;
         player->tag_size = result.len;
         player->tag_state = 1;
-        sj->interface->get_chunk(sj, 1, 0x7FFFFFFF, &consumed);
-        sj->interface->put_chunk(sj, 0, &consumed);
-        sj->interface->reset(sj);
+        SJ_GetChunk(sj, 1, 0x7FFFFFFF, &consumed);
+        SJ_PutChunk(sj, 0, &consumed);
+        SJ_Reset(sj);
         return;
     }
 
     player->tag_data = result.data;
     player->tag_size = result.len;
     player->tag_state = 1;
-    if (player->playback_state == 2) {
+    if (player->create.file_type == 2) {
         stopped = 1;
     } else {
         stopped = 0;
@@ -225,7 +176,7 @@ void MWSFTAG_ResetAinfSj(MwsPlayer* player)
     SJ* sj = player->additional_info_sj;
 
     if (sj != 0) {
-        sj->interface->reset(sj);
+        SJ_Reset(sj);
     }
 }
 
@@ -234,7 +185,7 @@ void MWSFTAG_InitTagInf(MwsPlayer* player)
     player->tag_state = 0;
     player->tag_data = 0;
     player->tag_size = 0;
-    player->previous_tag_number = -1;
+    player->previous_picture_order = -1;
 }
 
 int MWSFTAG_SetAinfSj(MwsPlayer* player)
@@ -242,7 +193,7 @@ int MWSFTAG_SetAinfSj(MwsPlayer* player)
     int result;
     int stopped;
 
-    if (player->playback_state == 2) {
+    if (player->create.file_type == 2) {
         stopped = 1;
     } else {
         stopped = 0;
@@ -262,7 +213,7 @@ void MWSFTAG_DestroyAinfSj(MwsPlayer* player)
     SJ* sj = player->additional_info_sj;
 
     if (sj != 0) {
-        sj->interface->destroy(sj);
+        SJ_Destroy(sj);
     }
 }
 
@@ -271,7 +222,7 @@ SJ* MWSFTAG_CreateAinfSj(MwsPlayer* player)
     SJ* sj;
     int use_format;
 
-    if (player->field_02C == 0 || player->field_02C == 0x101) {
+    if (player->create.composition_mode == 0 || player->create.composition_mode == 0x101) {
         use_format = 1;
     } else {
         use_format = 0;
@@ -283,7 +234,7 @@ SJ* MWSFTAG_CreateAinfSj(MwsPlayer* player)
                       player->additional_info_buffer_size, 0);
     if (sj == 0) {
         MWSFSVM_Error(create_additional_failed);
-        mwSfdDestroy(player);
+        mwSfdDestroy((MWPLY)player);
         return 0;
     }
     return sj;
@@ -411,7 +362,7 @@ void MWSFSFX_CnvFrmInfToSfx(MwsPlayer* player, MwsFrameInfo* input,
         mwsfsfx_SetPln(&output->cr, plane.cr, plane.cr_pitch, height);
     }
 
-    output->table_source = input->table_source;
+    output->table_source = (void*)input->presentation_time;
     SFX_GetTagInf(player->sfx, &tag_data, &tag_size);
     output->tag_data = tag_data;
     output->tag_size = tag_size;

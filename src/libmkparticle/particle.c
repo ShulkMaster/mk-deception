@@ -104,12 +104,12 @@ int pfx_field_get_type(int field) {
     return field == 0x201;
 }
 
-void pfx_set_texture(PfxRenderView* pfx, RwTexture* texture) {
-    pfx->texture = texture;
-    if (pfx->texture == 0) {
+void pfx_set_texture(PfxVm* pfx, RwTexture* texture) {
+    pfx->render_texture = texture;
+    if (pfx->render_texture == 0) {
         return;
     }
-    pfx->has_texture = 1;
+    pfx->flag150_20 = 1;
 }
 
 int pfx_frame_begin(PfxVm* pfx) {
@@ -174,22 +174,22 @@ int pfx_frame_begin(PfxVm* pfx) {
         }
     }
 
-    if (pfx->typed_runtime_buffer_a->particle_stride == 0) {
+    if (pfx->runtime_buffer_a->particle_stride == 0) {
         particle_stride = pfx_get_struct_size(pfx, 0x100);
         render_stride = pfx_get_struct_size(pfx, 0x300);
-        pfx->typed_runtime_buffer_a->particle_stride = particle_stride;
-        pfx->typed_runtime_buffer_b->particle_stride = particle_stride;
-        pfx->typed_runtime_buffer_a->render_stride = render_stride;
-        pfx->typed_runtime_buffer_b->render_stride = render_stride;
+        pfx->runtime_buffer_a->particle_stride = particle_stride;
+        pfx->runtime_buffer_b->particle_stride = particle_stride;
+        pfx->runtime_buffer_a->render_stride = render_stride;
+        pfx->runtime_buffer_b->render_stride = render_stride;
     }
 
-    old_buffer = pfx->typed_runtime_buffer_a;
-    pfx->typed_runtime_buffer_a = pfx->typed_runtime_buffer_b;
-    pfx->typed_runtime_buffer_b = old_buffer;
-    pfx->typed_runtime_buffer_b->render_data =
-        streampool_lock(1, pfx->particle_capacity * pfx->typed_runtime_buffer_b->render_stride);
-    pfx->typed_runtime_buffer_b->particle_data =
-        streampool_lock(0, pfx->particle_capacity * pfx->typed_runtime_buffer_b->particle_stride);
+    old_buffer = pfx->runtime_buffer_a;
+    pfx->runtime_buffer_a = pfx->runtime_buffer_b;
+    pfx->runtime_buffer_b = old_buffer;
+    pfx->runtime_buffer_b->render_data =
+        streampool_lock(1, pfx->particle_capacity * pfx->runtime_buffer_b->render_stride);
+    pfx->runtime_buffer_b->particle_data =
+        streampool_lock(0, pfx->particle_capacity * pfx->runtime_buffer_b->particle_stride);
 
     if (pfx->frame_flag_bits.frame_end_pending != 0) {
         pfx->frame_flag_bits.frame_end_pending = 0;
@@ -197,7 +197,7 @@ int pfx_frame_begin(PfxVm* pfx) {
         pfx->frame_flag_bits.frame_end_pending = 1;
     }
 
-    buffer = pfx->typed_runtime_buffer_b;
+    buffer = pfx->runtime_buffer_b;
     if (buffer->particle_data == 0 || buffer->render_data == 0) {
         pfx->particle_cursor = 0;
         for (index = 0; index < pfx->behavior_count; index++) {
@@ -219,17 +219,17 @@ void pfx_frame_end(PfxVm* pfx) {
     }
     if (pfx->frame_flag_bits.bit4 != 0) {
         count = pfx->particle_capacity;
-        particle_bytes = count * pfx->typed_runtime_buffer_b->particle_stride;
-        render_bytes = count * pfx->typed_runtime_buffer_b->render_stride;
+        particle_bytes = count * pfx->runtime_buffer_b->particle_stride;
+        render_bytes = count * pfx->runtime_buffer_b->render_stride;
     } else {
         count = pfx->particle_cursor;
-        particle_bytes = count * pfx->typed_runtime_buffer_b->particle_stride;
-        render_bytes = count * pfx->typed_runtime_buffer_b->render_stride;
+        particle_bytes = count * pfx->runtime_buffer_b->particle_stride;
+        render_bytes = count * pfx->runtime_buffer_b->render_stride;
     }
-    if (pfx->typed_runtime_buffer_b->particle_data != 0) {
+    if (pfx->runtime_buffer_b->particle_data != 0) {
         streampool_unlock(0, particle_bytes);
     }
-    if (pfx->typed_runtime_buffer_b->render_data != 0) {
+    if (pfx->runtime_buffer_b->render_data != 0) {
         streampool_unlock(1, render_bytes);
     }
 }
@@ -299,20 +299,20 @@ void* pfx_get_field(PfxVm* pfx, int index, int field) {
         }
     }
 
-    if (pfx->typed_field_descriptions == 0) {
+    if (pfx->field_descriptions == 0) {
         return 0;
     }
     switch (index) {
     case -1:
-        buffer = pfx->typed_runtime_buffer_a;
+        buffer = pfx->runtime_buffer_a;
         break;
     case -2:
-        buffer = pfx->typed_runtime_buffer_b;
+        buffer = pfx->runtime_buffer_b;
         break;
     default:
         return 0;
     }
-    descriptions = pfx->typed_field_descriptions;
+    descriptions = pfx->field_descriptions;
     for (i = 0; i < pfx->field_count; i++) {
         if (field == descriptions[i].description) {
             unsigned char* data;
@@ -331,7 +331,7 @@ void* pfx_get_field(PfxVm* pfx, int index, int field) {
 }
 
 static int pfx_memory_is_set(PfxVm* pfx) {
-    return pfx->typed_runtime_buffer_a != 0;
+    return pfx->runtime_buffer_a != 0;
 }
 
 void pfxvm_require_field(PfxVm* pfx, int field) {
@@ -682,10 +682,10 @@ void pfxsystem_set_frame_info(int unused0, int unused1, const float* matrix,
     int i;
     float* row;
 
-    memcpy(pfxsystem_globals.camera_facing, matrix,
+    memcpy(&pfxsystem_globals.camera_facing, matrix,
            sizeof(pfxsystem_globals.camera_facing));
     for (i = 0; i < 4; i++) {
-        row = &pfxsystem_globals.camera_facing[i * 4];
+        row = pfxsystem_globals.camera_facing.elements[i];
         row[3] = s_zero;
     }
     pfxsystem_globals.camera = camera;
@@ -716,11 +716,11 @@ void pfxsystem_set_global(int id, float value) {
     }
 }
 
-void pfx_set_renderstate(PfxRenderView* pfx) {
-    if (pfx->field_0x150_08 != 0 && pfx->field_0x150_04 != 0) {
-        pfx->render_x = pfx->source_x;
-        pfx->render_y = pfx->source_y;
-        pfx->render_z = pfx->source_z;
+void pfx_set_renderstate(PfxVm* pfx) {
+    if (pfx->flag150_08 != 0 && pfx->flag150_04 != 0) {
+        pfx->light_position.x = pfx->matrix.elements[3][0];
+        pfx->light_position.y = pfx->matrix.elements[3][1];
+        pfx->light_position.z = pfx->matrix.elements[3][2];
     }
 
     RwEngineInstance->dOpenDevice.fpRenderStateGet(0x14, &cullmode);
@@ -728,7 +728,7 @@ void pfx_set_renderstate(PfxRenderView* pfx) {
     RwEngineInstance->dOpenDevice.fpRenderStateGet(0xA, &srcBlend);
     RwEngineInstance->dOpenDevice.fpRenderStateGet(0xB, &dstBlend);
 
-    switch (pfx->blend_mode) {
+    switch (pfx->render_blend_mode) {
     case 0:
     default:
         RwRenderStateSet_SRCBLEND_DESTBLEND(5, 6);
@@ -744,8 +744,8 @@ void pfx_reset_renderstate(PfxVm* pfx) {
     RwRenderStateSet_rwRENDERSTATECULLMODE(cullmode);
 }
 
-void pfx_render_set_blendmode(PfxRenderView* pfx, int mode) {
-    pfx->blend_mode = mode;
+void pfx_render_set_blendmode(PfxVm* pfx, int mode) {
+    pfx->render_blend_mode = mode;
 }
 
 PfxVmEmitter* pfx_get_emitter(PfxVm* pfx, int index) {

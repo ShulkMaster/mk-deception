@@ -119,7 +119,7 @@ int map_field_to_stream(int description)
     }
 }
 
-int get_field_offset(PfxTableRegistry* registry, int description)
+int get_field_offset(PfxVm* pfx, int description)
 {
     unsigned char* field_base;
     unsigned char* data;
@@ -128,9 +128,8 @@ int get_field_offset(PfxTableRegistry* registry, int description)
 
     field_description = description;
     if ((field_description & 0xF00) == 0x200) {
-        field_base = registry->field_0x1FC;
-        data = pfx_get_field(
-            (PfxVm*)registry, 0, field_description);
+        field_base = (unsigned char*)&pfx->field_0x1FC;
+        data = pfx_get_field(pfx, 0, field_description);
         if (data != 0) {
             return data - field_base;
         }
@@ -140,10 +139,10 @@ int get_field_offset(PfxTableRegistry* registry, int description)
         return 0;
     }
 
-    for (index = 0; index < registry->field_count; index++) {
+    for (index = 0; index < pfx->field_count; index++) {
         if (field_description ==
-            registry->field_descriptions[index].description) {
-            return registry->field_descriptions[index].offset;
+            pfx->field_descriptions[index].description) {
+            return pfx->field_descriptions[index].offset;
         }
     }
     return 0;
@@ -174,12 +173,12 @@ int get_field_count(PfxFieldSet* fields)
     return render_count;
 }
 
-int has_field_description(PfxTableRegistry* registry, int description)
+int has_field_description(PfxVm* pfx, int description)
 {
     int index;
 
-    for (index = 0; index < registry->field_count; index++) {
-        if (description == registry->field_descriptions[index].description) {
+    for (index = 0; index < pfx->field_count; index++) {
+        if (description == pfx->field_descriptions[index].description) {
             return 1;
         }
     }

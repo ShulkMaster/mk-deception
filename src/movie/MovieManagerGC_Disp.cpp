@@ -8,7 +8,7 @@
 #include "dolphin/vi.h"
 #include "math/gxVect.h"
 #include "movie/MovieConfig.h"
-#include "movie/mwsfx.h"
+#include "movie/mwMovie_platform.h"
 #include "platform/display_metrics.h"
 #include "runtime/cstring.h"
 
@@ -34,17 +34,9 @@ struct SceneCtrl {
     UsrTexObj tob1;
 };
 
-struct NativeMovieProcessCtx {
-    MwsPlayer* player_handle;
-    int field_0x04;
-    MwsFrameInfo frame;
-};
-
 RETAIL_LAYOUT_CHECK(UsrCamObjSizeCheck, sizeof(UsrCamObj) == 0x70);
 RETAIL_LAYOUT_CHECK(UsrTexObjSizeCheck, sizeof(UsrTexObj) == 0x58);
 RETAIL_LAYOUT_CHECK(SceneCtrlSizeCheck, sizeof(SceneCtrl) == 0x120);
-RETAIL_LAYOUT_CHECK(NativeMovieProcessCtxSizeCheck,
-    sizeof(NativeMovieProcessCtx) == 0x0C);
 
 static SceneCtrl scn_ctrl;
 static unsigned char is_set_black;
@@ -99,10 +91,10 @@ void MovieManager_Default_VSync(void) {}
 void MovieManager_Default_ProcessFrame(void* ctx, int unused, int width, int height) {
     static UsrTexObj* last_tob;
     static char init;
-    NativeMovieProcessCtx* proc;
+    _mwMovPlayer* proc;
     UsrTexObj* tex;
 
-    proc = (NativeMovieProcessCtx*)ctx;
+    proc = (_mwMovPlayer*)ctx;
     if (init == 0) {
         last_tob = 0;
         init = 1;

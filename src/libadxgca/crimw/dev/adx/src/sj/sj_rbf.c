@@ -47,12 +47,11 @@ SJInterface sjrbf_vtbl = {
 int sjrbf_init_cnt = 0;
 SJRingBuffer sjrbf_obj[256];
 
-int SJRBF_GetFlowCnt(SJ* sj, int channel, int counter)
+static int sjrbf_GetFlowCnt(SJ* sj, int channel, int counter)
 {
     SJRingBuffer* ring = (SJRingBuffer*)sj;
     int flow_count;
 
-    SJCRS_Lock();
     if (ring == 0) {
         SJERR_CallErr("E2004090229 : NULL pointer is specified.");
         flow_count = 0;
@@ -62,22 +61,46 @@ int SJRBF_GetFlowCnt(SJ* sj, int channel, int counter)
     } else {
         flow_count = ring->flow_count[channel][counter];
     }
+    return flow_count;
+}
+
+int SJRBF_GetFlowCnt(SJ* sj, int channel, int counter)
+{
+    int flow_count;
+
+    SJCRS_Lock();
+    flow_count = sjrbf_GetFlowCnt(sj, channel, counter);
     SJCRS_Unlock();
 
     return flow_count;
 }
 
-static const char sjrbf_unused_null_error[] =
-    "E2004090227 : NULL pointer is specified.";
-static const char sjrbf_unused_invalid_error[] =
-    "E2004090228 : Specified handle is invalid.";
+static void sjrbf_SetFlowCnt(SJ* sj, int channel, int counter, int flow_count)
+{
+    SJRingBuffer* ring = (SJRingBuffer*)sj;
 
-int SJRBF_GetXtrSize(SJ* sj)
+    if (ring == 0) {
+        SJERR_CallErr("E2004090227 : NULL pointer is specified.");
+    } else if (ring->used == 0) {
+        SJERR_CallErr("E2004090228 : Specified handle is invalid.");
+    } else {
+        ring->flow_count[channel][counter] = flow_count;
+    }
+}
+
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x9C, helper sjrbf_SetFlowCnt 0x64); body mirrors SJRBF_GetFlowCnt with the retail E2004090227/228 strings; parameter order unverified. */
+void SJRBF_SetFlowCnt(SJ* sj, int channel, int counter, int flow_count)
+{
+    SJCRS_Lock();
+    sjrbf_SetFlowCnt(sj, channel, counter, flow_count);
+    SJCRS_Unlock();
+}
+
+static int sjrbf_GetXtrSize(SJ* sj)
 {
     SJRingBuffer* ring = (SJRingBuffer*)sj;
     int size;
 
-    SJCRS_Lock();
     if (ring == 0) {
         SJERR_CallErr("E2004090225 : NULL pointer is specified.");
         size = 0;
@@ -87,17 +110,25 @@ int SJRBF_GetXtrSize(SJ* sj)
     } else {
         size = ring->extra_size;
     }
+    return size;
+}
+
+int SJRBF_GetXtrSize(SJ* sj)
+{
+    int size;
+
+    SJCRS_Lock();
+    size = sjrbf_GetXtrSize(sj);
     SJCRS_Unlock();
 
     return size;
 }
 
-int SJRBF_GetBufSize(SJ* sj)
+static int sjrbf_GetBufSize(SJ* sj)
 {
     SJRingBuffer* ring = (SJRingBuffer*)sj;
     int size;
 
-    SJCRS_Lock();
     if (ring == 0) {
         SJERR_CallErr("E2004090223 : NULL pointer is specified.");
         size = 0;
@@ -107,17 +138,25 @@ int SJRBF_GetBufSize(SJ* sj)
     } else {
         size = ring->buffer_size;
     }
+    return size;
+}
+
+int SJRBF_GetBufSize(SJ* sj)
+{
+    int size;
+
+    SJCRS_Lock();
+    size = sjrbf_GetBufSize(sj);
     SJCRS_Unlock();
 
     return size;
 }
 
-u8* SJRBF_GetBufPtr(SJ* sj)
+static u8* sjrbf_GetBufPtr(SJ* sj)
 {
     SJRingBuffer* ring = (SJRingBuffer*)sj;
     u8* buffer;
 
-    SJCRS_Lock();
     if (ring == 0) {
         SJERR_CallErr("E2004090221 : NULL pointer is specified.");
         buffer = 0;
@@ -127,6 +166,15 @@ u8* SJRBF_GetBufPtr(SJ* sj)
     } else {
         buffer = ring->buffer;
     }
+    return buffer;
+}
+
+u8* SJRBF_GetBufPtr(SJ* sj)
+{
+    u8* buffer;
+
+    SJCRS_Lock();
+    buffer = sjrbf_GetBufPtr(sj);
     SJCRS_Unlock();
 
     return buffer;
@@ -364,12 +412,11 @@ void SJRBF_GetChunk(
     SJCRS_Unlock();
 }
 
-int SJRBF_GetNumData(SJ* sj, int channel)
+static int sjrbf_GetNumData(SJ* sj, int channel)
 {
     SJRingBuffer* ring = (SJRingBuffer*)sj;
     int size;
 
-    SJCRS_Lock();
     if (ring == 0) {
         SJERR_CallErr("E2004090209 : NULL pointer is specified.");
         size = 0;
@@ -386,16 +433,22 @@ int SJRBF_GetNumData(SJ* sj, int channel)
         }
         size = 0;
     }
+    return size;
+}
+
+int SJRBF_GetNumData(SJ* sj, int channel)
+{
+    int size;
+
+    SJCRS_Lock();
+    size = sjrbf_GetNumData(sj, channel);
     SJCRS_Unlock();
 
     return size;
 }
 
-void SJRBF_Reset(SJ* sj)
+static void sjrbf_Reset(SJRingBuffer* ring)
 {
-    SJRingBuffer* ring = (SJRingBuffer*)sj;
-
-    SJCRS_Lock();
     if (ring == 0) {
         SJERR_CallErr("E2004090207 : NULL pointer is specified.");
     } else if (ring->used == 0) {
@@ -410,15 +463,20 @@ void SJRBF_Reset(SJ* sj)
         ring->flow_count[1][0] = 0;
         ring->flow_count[1][1] = 0;
     }
+}
+
+void SJRBF_Reset(SJ* sj)
+{
+    SJCRS_Lock();
+    sjrbf_Reset((SJRingBuffer*)sj);
     SJCRS_Unlock();
 }
 
-void SJRBF_EntryErrFunc(
+static void sjrbf_EntryErrFunc(
     SJ* sj, SJErrorCallback callback, void* object)
 {
     SJRingBuffer* ring = (SJRingBuffer*)sj;
 
-    SJCRS_Lock();
     if (ring == 0) {
         SJERR_CallErr("E2004090205 : NULL pointer is specified.");
     } else if (ring->used == 0) {
@@ -427,15 +485,21 @@ void SJRBF_EntryErrFunc(
         ring->error_callback = callback;
         ring->error_object = object;
     }
+}
+
+void SJRBF_EntryErrFunc(
+    SJ* sj, SJErrorCallback callback, void* object)
+{
+    SJCRS_Lock();
+    sjrbf_EntryErrFunc(sj, callback, object);
     SJCRS_Unlock();
 }
 
-const void* SJRBF_GetUuid(SJ* sj)
+static const void* sjrbf_GetUuid(SJ* sj)
 {
     SJRingBuffer* ring = (SJRingBuffer*)sj;
     const SJUuid* uuid;
 
-    SJCRS_Lock();
     if (ring == 0) {
         SJERR_CallErr("E2004090203 : NULL pointer is specified.");
         uuid = 0;
@@ -445,16 +509,24 @@ const void* SJRBF_GetUuid(SJ* sj)
     } else {
         uuid = ring->uuid;
     }
+    return uuid;
+}
+
+const void* SJRBF_GetUuid(SJ* sj)
+{
+    const void* uuid;
+
+    SJCRS_Lock();
+    uuid = sjrbf_GetUuid(sj);
     SJCRS_Unlock();
 
     return uuid;
 }
 
-void SJRBF_Destroy(SJ* sj)
+static void sjrbf_Destroy(SJ* sj)
 {
     SJRingBuffer* ring = (SJRingBuffer*)sj;
 
-    SJCRS_Lock();
     if (ring == 0) {
         SJERR_CallErr("E2004090201 : NULL pointer is specified.");
     } else if (ring->used == 0) {
@@ -463,11 +535,18 @@ void SJRBF_Destroy(SJ* sj)
         memset(ring, 0, sizeof(*ring));
         ring->used = 0;
     }
+}
+
+void SJRBF_Destroy(SJ* sj)
+{
+    SJCRS_Lock();
+    sjrbf_Destroy(sj);
     SJCRS_Unlock();
 }
 
-static inline int sjrbf_SearchFreeObj(void)
+static SJ* sjrbf_Create(void* buffer, int buffer_size, int extra_size)
 {
+    SJRingBuffer* ring;
     int index;
 
     for (index = 0; index < 256; index++) {
@@ -475,16 +554,6 @@ static inline int sjrbf_SearchFreeObj(void)
             break;
         }
     }
-    return index;
-}
-
-SJ* SJRBF_Create(void* buffer, int buffer_size, int extra_size)
-{
-    SJRingBuffer* ring;
-    int index;
-
-    SJCRS_Lock();
-    index = sjrbf_SearchFreeObj();
 
     if (index == 256) {
         ring = 0;
@@ -498,44 +567,49 @@ SJ* SJRBF_Create(void* buffer, int buffer_size, int extra_size)
         ring->uuid = &sjrbf_uuid;
         ring->error_callback = SJRBF_Error;
         ring->error_object = ring;
-
-            if (ring == 0) {
-            SJERR_CallErr("E2004090207 : NULL pointer is specified.");
-        } else if (ring->used == 0) {
-            SJERR_CallErr("E2004090208 : Specified handle is invalid.");
-        } else {
-            ring->data_size = 0;
-            ring->free_size = ring->buffer_size;
-            ring->write_position = 0;
-            ring->read_position = 0;
-            ring->flow_count[0][0] = 0;
-            ring->flow_count[0][1] = 0;
-            ring->flow_count[1][0] = 0;
-            ring->flow_count[1][1] = 0;
-        }
+        sjrbf_Reset(ring);
     }
+    return (SJ*)ring;
+}
+
+SJ* SJRBF_Create(void* buffer, int buffer_size, int extra_size)
+{
+    SJ* sj;
+
+    SJCRS_Lock();
+    sj = sjrbf_Create(buffer, buffer_size, extra_size);
     SJCRS_Unlock();
 
-    return (SJ*)ring;
+    return sj;
+}
+
+static void sjrbf_Finish(void)
+{
+    sjrbf_init_cnt--;
+    if (sjrbf_init_cnt == 0) {
+        memset(sjrbf_obj, 0, sizeof(sjrbf_obj));
+    }
 }
 
 void SJRBF_Finish(void)
 {
     SJCRS_Lock();
-    sjrbf_init_cnt--;
+    sjrbf_Finish();
+    SJCRS_Unlock();
+}
+
+static void sjrbf_Init(void)
+{
     if (sjrbf_init_cnt == 0) {
         memset(sjrbf_obj, 0, sizeof(sjrbf_obj));
     }
-    SJCRS_Unlock();
+    sjrbf_init_cnt++;
 }
 
 void SJRBF_Init(void)
 {
     SJCRS_Lock();
-    if (sjrbf_init_cnt == 0) {
-        memset(sjrbf_obj, 0, sizeof(sjrbf_obj));
-    }
-    sjrbf_init_cnt++;
+    sjrbf_Init();
     SJCRS_Unlock();
 }
 

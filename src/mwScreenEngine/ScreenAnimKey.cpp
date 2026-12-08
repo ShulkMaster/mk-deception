@@ -6,7 +6,7 @@ float ScreenAnimKey::GetEaseOut() { return m_easeOut; }
 void ScreenAnimKey::GetValue(float* out) {
     int n;
     int i;
-    n = m_count / 3;
+    n = GetComponentCount();
     for (i = 0; i < n; i += 1) out[i] = samples[i];
 }
 
@@ -14,7 +14,7 @@ void ScreenAnimKey::GetInTan(float* out) {
     int n;
     int i;
     float* src;
-    n = m_count / 3;
+    n = GetComponentCount();
     src = &samples[n];
     for (i = 0; i < n; i += 1) out[i] = src[i];
 }
@@ -23,7 +23,7 @@ void ScreenAnimKey::GetOutTan(float* out) {
     int n;
     int i;
     float* src;
-    n = m_count / 3;
+    n = GetComponentCount();
     src = &samples[n * 2];
     for (i = 0; i < n; i += 1) out[i] = src[i];
 }

@@ -68,13 +68,17 @@ typedef struct SfdTimerStreamTimeUnit {
 } SfdTimerStreamTimeUnit;
 
 typedef struct SfdTimerSampleHistory {
-    int fields_00[3];
+    int field_00;
+    int concat_time;
+    int concat_index;
     int samples[32];
 } SfdTimerSampleHistory;
 
 typedef struct SfdTimerSampleWindow {
-    int enabled;
-    int fields_04[3];
+    int sample_rate;
+    int total_samples;
+    int write_index;
+    int read_index;
     int samples[32];
 } SfdTimerSampleWindow;
 

@@ -256,22 +256,18 @@ static void axrna_start_trans(AXRNAHandle* handle)
             handle->transfer_pending[channel] != 0) {
             continue;
         }
-        handle->buffers[channel]->interface->get_chunk(
-            handle->buffers[channel], 0, AXRNA_TRANSFER_BYTES,
-            &buffer_chunk);
-        handle->inputs[channel]->interface->get_chunk(
-            handle->inputs[channel], 1, buffer_chunk.len, &input_chunk);
+        SJ_GetChunk(
+            handle->buffers[channel], 0, AXRNA_TRANSFER_BYTES, &buffer_chunk);
+        SJ_GetChunk(handle->inputs[channel], 1, buffer_chunk.len, &input_chunk);
         transfer_size = input_chunk.len < buffer_chunk.len ? input_chunk.len
                                                            : buffer_chunk.len;
         transfer_size = (transfer_size / 32) * 32;
         SJ_SplitChunk(&buffer_chunk, transfer_size, &buffer_chunk,
                       &buffer_remainder);
-        handle->buffers[channel]->interface->unget_chunk(
-            handle->buffers[channel], 0, &buffer_remainder);
+        SJ_UngetChunk(handle->buffers[channel], 0, &buffer_remainder);
         SJ_SplitChunk(&input_chunk, transfer_size, &input_chunk,
                       &input_remainder);
-        handle->inputs[channel]->interface->unget_chunk(
-            handle->inputs[channel], 1, &input_remainder);
+        SJ_UngetChunk(handle->inputs[channel], 1, &input_remainder);
         if (transfer_size == 0) {
             return;
         }
@@ -307,14 +303,12 @@ static void axrna_start_flash(AXRNAHandle* handle)
         if (handle->flash_pending[channel] != 0) {
             continue;
         }
-        handle->buffers[channel]->interface->get_chunk(
-            handle->buffers[channel], 0, AXRNA_TRANSFER_BYTES,
-            &flash_chunk);
+        SJ_GetChunk(
+            handle->buffers[channel], 0, AXRNA_TRANSFER_BYTES, &flash_chunk);
         transfer_size = (flash_chunk.len / 32) * 32;
         SJ_SplitChunk(&flash_chunk, transfer_size, &flash_chunk,
                       &flash_remainder);
-        handle->buffers[channel]->interface->unget_chunk(
-            handle->buffers[channel], 0, &flash_remainder);
+        SJ_UngetChunk(handle->buffers[channel], 0, &flash_remainder);
         if (transfer_size == 0) {
             return;
         }
@@ -358,7 +352,7 @@ void axrna_end_flash(uptr request_address)
     int channel = owner % AXRNA_MAX_CHANNELS;
 
     if (handle->flash_pending[channel] == 1) {
-        handle->buffers[channel]->interface->put_chunk(
+        SJ_PutChunk(
             handle->buffers[channel], 1, &handle->buffer_chunks[channel]);
         handle->flash_pending[channel] = 0;
         if (channel == handle->num_channels - 1) {
@@ -375,9 +369,8 @@ void axrna_end_trans(uptr request_address)
     int channel = owner % AXRNA_MAX_CHANNELS;
 
     if (handle->transfer_pending[channel] == 1) {
-        handle->inputs[channel]->interface->put_chunk(
-            handle->inputs[channel], 0, &handle->input_chunks[channel]);
-        handle->buffers[channel]->interface->put_chunk(
+        SJ_PutChunk(handle->inputs[channel], 0, &handle->input_chunks[channel]);
+        SJ_PutChunk(
             handle->buffers[channel], 1, &handle->buffer_chunks[channel]);
         handle->transfer_pending[channel] = 0;
         if (channel == handle->num_channels - 1) {
@@ -432,10 +425,8 @@ void axrna_update_play(AXRNAHandle* handle)
     if (played > 0) {
         release_bytes = played * 2;
         for (channel = 0; channel < handle->num_channels; channel++) {
-            handle->buffers[channel]->interface->get_chunk(
-                handle->buffers[channel], 1, release_bytes, &chunk);
-            handle->buffers[channel]->interface->put_chunk(
-                handle->buffers[channel], 0, &chunk);
+            SJ_GetChunk(handle->buffers[channel], 1, release_bytes, &chunk);
+            SJ_PutChunk(handle->buffers[channel], 0, &chunk);
         }
         handle->play_position += played;
         if (handle->play_position >= AXRNA_BUFFER_SAMPLES) {
@@ -452,7 +443,7 @@ int AXRNA_GetNumRoom(AXRNAHandle* handle)
         return -1;
     }
     buffer = handle->buffers[handle->num_channels - 1];
-    return (unsigned int)buffer->interface->get_num_data(buffer, 0) >> 1;
+    return (unsigned int)SJ_GetNumData(buffer, 0) >> 1;
 }
 
 int AXRNA_GetNumData(AXRNAHandle* handle)
@@ -465,7 +456,7 @@ int AXRNA_GetNumData(AXRNAHandle* handle)
     }
     buffer = handle->buffers[handle->num_channels - 1];
     num_data = AXRNA_BUFFER_SAMPLES -
-               ((unsigned int)buffer->interface->get_num_data(buffer, 0) >> 1) -
+               ((unsigned int)SJ_GetNumData(buffer, 0) >> 1) -
                handle->flash_position;
     if (num_data < 0) {
         num_data = 0;
@@ -515,7 +506,7 @@ void AXRNA_SetPlaySw(AXRNAHandle* handle, int enabled)
             }
         }
         for (channel = 0; channel < handle->allocated_channels; channel++) {
-            handle->buffers[channel]->interface->reset(handle->buffers[channel]);
+            SJ_Reset(handle->buffers[channel]);
         }
         handle->switches &= 1;
     } else {
@@ -539,7 +530,7 @@ void AXRNA_SetTransSw(AXRNAHandle* handle, int enabled)
     if (enabled == 1) {
         GCRNA_LockCs();
         for (channel = 0; channel < handle->num_channels; channel++) {
-            handle->buffers[channel]->interface->reset(handle->buffers[channel]);
+            SJ_Reset(handle->buffers[channel]);
             memset(&handle->input_chunks[channel], 0, sizeof(SJCK));
             memset(&handle->buffer_chunks[channel], 0, sizeof(SJCK));
             memset(&handle->requests[channel], 0, sizeof(ARQRequest));
@@ -596,7 +587,7 @@ void AXRNA_Destroy(AXRNAHandle* handle)
     AXRNA_SetTransSw(handle, 0);
     for (channel = 0; channel < handle->allocated_channels; channel++) {
         if (handle->buffers[channel] != 0) {
-            handle->buffers[channel]->interface->destroy(handle->buffers[channel]);
+            SJ_Destroy(handle->buffers[channel]);
         }
         if (handle->resources[channel] != 0) {
             RNARES_Destroy(handle->resources[channel]);

@@ -6,15 +6,32 @@ static inline u32 fixedBlockAlignmentPadding(u32 size, u32 alignment_mask) {
     return ((size + alignment_mask) & ~alignment_mask) - size;
 }
 
-void fixedBlockHeapFreeBlock(_mwMemHeap* heap, void* block) {
-    MwMemUsedHeader* header;
-    u8* header_end;
-    MwMemUsedHeader* previous;
-    int alignment;
+static MwMemFreeHeader* privFBHeapPopFreeHdr(_mwMemHeap* heap) {
+    MwMemFreeHeader* header = heap->freeList;
 
-    header_end = (u8*)block - heap->blockPrefixSize;
-    header = (MwMemUsedHeader*)header_end - 1;
-    previous = header->previous;
+    if (header != 0) {
+        heap->freeList = header->next;
+        header->previous = 0;
+        header->next = 0;
+    }
+    return header;
+}
+
+static void privFBHeapPushFreeHdr(_mwMemHeap* heap, MwMemFreeHeader* header) {
+    if (heap->freeList == 0) {
+        heap->freeList = header;
+        header->previous = 0;
+        header->next = 0;
+    } else {
+        header->next = heap->freeList;
+        header->previous = 0;
+        heap->freeList = header;
+    }
+}
+
+static void privFBHeapDeleteUsedHdr(_mwMemHeap* heap, MwMemUsedHeader* header) {
+    MwMemUsedHeader* previous = header->previous;
+
     if (previous == 0 && header->next == 0) {
         heap->usedList = 0;
     } else if (previous == 0 && header->next != 0) {
@@ -25,89 +42,22 @@ void fixedBlockHeapFreeBlock(_mwMemHeap* heap, void* block) {
     } else {
         (previous->next = header->next)->previous = previous;
     }
-    header->allocationSize = heap->blockSize + heap->blockPrefixSize;
-    header->prefixSize = 0;
-    header->heapIndex = 0;
-    header->alignmentPadding = 0;
-    privClearBitFlag(&header->flags);
-    alignment = privGetAlignFromMwMemFlags(heap->flags);
-    privSetAlignInBitFlag(&header->flags, alignment);
-    privSetBitFromBitFlag(&header->flags, 5);
-    if (heap->freeList == 0) {
-        heap->freeList = (MwMemFreeHeader*)header;
-        header->previous = 0;
+}
+
+static void privFBHeapAddUsedHdr(_mwMemHeap* heap, MwMemUsedHeader* header) {
+    if (heap->usedList == 0) {
+        heap->usedList = header;
         header->next = 0;
-    } else {
-        header->next = (MwMemUsedHeader*)heap->freeList;
         header->previous = 0;
-        heap->freeList = (MwMemFreeHeader*)header;
+    } else {
+        heap->usedList->previous = header;
+        header->next = heap->usedList;
+        header->previous = 0;
+        heap->usedList = header;
     }
 }
 
-void* fixedBlockHeapAlloc(u32 size, _mwMemHeap* heap, u32 flags, MwMemMallocRequest* request) {
-    int requested_alignment;
-    u32 block_prefix;
-    u32 allocation_size;
-    MwMemUsedHeader* header;
-    u8* block;
-    int heap_alignment;
-    u32 requested_size;
-
-    requested_size = size == 0 ? 0x10 : size;
-    requested_alignment = privGetAlignFromMwMemFlags(flags);
-    if (privIsAlignValid(requested_alignment) == 0) {
-        requested_alignment = 4;
-    }
-    heap_alignment = privGetAlignFromMwMemFlags(heap->flags);
-    if (requested_alignment > heap_alignment) {
-        return 0;
-    }
-    requested_size = MW_MEM_ALIGN_UP_16(requested_size);
-    if (requested_size > heap->blockSize) {
-        return 0;
-    }
-    header = (MwMemUsedHeader*)heap->freeList;
-    allocation_size = heap->blockSize + heap->blockPrefixSize;
-    if (header != 0) {
-        heap->freeList = (MwMemFreeHeader*)header->next;
-        header->previous = 0;
-        header->next = 0;
-    }
-    if (header == 0) {
-        block = 0;
-    } else {
-        block_prefix = heap->blockPrefixSize;
-        header->prefixSize = 0;
-        block = (u8*)header + block_prefix;
-        block += sizeof(MwMemUsedHeader);
-        header->allocationSize = allocation_size;
-        header->heapIndex = request->heap->heapIndex;
-        privClearBitFlag(&header->flags);
-        privSetAlignInBitFlag(&header->flags, heap_alignment);
-        privClearBitFromBitFlag(&header->flags, 5);
-        header->alignmentPadding = block - (u8*)(header + 1);
-        if (heap->usedList == 0) {
-            heap->usedList = header;
-            header->next = 0;
-            header->previous = 0;
-        } else {
-            heap->usedList->previous = header;
-            header->next = heap->usedList;
-            header->previous = 0;
-            heap->usedList = header;
-        }
-        request->allocationSize = header->allocationSize;
-        request->alignmentPadding = header->alignmentPadding;
-        request->allocationFlags = flags;
-        request->allocationHeap = heap;
-        request->prefixSize = 0;
-        request->userSize = requested_size;
-        block[-1] = request->alignmentPadding;
-    }
-    return block;
-}
-
-static inline void fixedBlockHeapCorrectPads(_mwMemHeap* heap) {
+static void fixedBlockHeapCorrectPads(_mwMemHeap* heap) {
     u32 alignment_mask;
     u32 base_block_size;
     u8* arena_start;
@@ -125,7 +75,7 @@ static inline void fixedBlockHeapCorrectPads(_mwMemHeap* heap) {
     }
 }
 
-static inline void privFBHeapPartition(_mwMemHeap* heap) {
+static void privFBHeapPartition(_mwMemHeap* heap) {
     u32 index;
     u32 block_count;
     MwMemFreeHeader* header;
@@ -151,21 +101,81 @@ static inline void privFBHeapPartition(_mwMemHeap* heap) {
         privClearBitFlag(&header->flags);
         privSetAlignInBitFlag(&header->flags, alignment);
         privSetBitFromBitFlag(&header->flags, 5);
-        if (heap->freeList == 0) {
-            heap->freeList = header;
-            header->previous = 0;
-            header->next = 0;
-        } else {
-            header->next = heap->freeList;
-            header->previous = 0;
-            heap->freeList = header;
-        }
+        privFBHeapPushFreeHdr(heap, header);
         index++;
         header = (MwMemFreeHeader*)mwMemByteAddress(header, heap->blockSize);
         prefix_size = heap->blockPrefixSize;
         header = (MwMemFreeHeader*)mwMemByteAddress(header, prefix_size);
         header++;
     }
+}
+
+void fixedBlockHeapFreeBlock(_mwMemHeap* heap, void* block) {
+    MwMemUsedHeader* header;
+    u8* header_end;
+    int alignment;
+
+    header_end = (u8*)block - heap->blockPrefixSize;
+    header = (MwMemUsedHeader*)header_end - 1;
+    privFBHeapDeleteUsedHdr(heap, header);
+    header->allocationSize = heap->blockSize + heap->blockPrefixSize;
+    header->prefixSize = 0;
+    header->heapIndex = 0;
+    header->alignmentPadding = 0;
+    privClearBitFlag(&header->flags);
+    alignment = privGetAlignFromMwMemFlags(heap->flags);
+    privSetAlignInBitFlag(&header->flags, alignment);
+    privSetBitFromBitFlag(&header->flags, 5);
+    privFBHeapPushFreeHdr(heap, (MwMemFreeHeader*)header);
+}
+
+void* fixedBlockHeapAlloc(u32 size, _mwMemHeap* heap, u32 flags, MwMemMallocRequest* request) {
+    int requested_alignment;
+    u32 block_prefix;
+    u32 allocation_size;
+    MwMemUsedHeader* header;
+    u8* block;
+    int heap_alignment;
+    u32 requested_size;
+
+    requested_size = size == 0 ? 0x10 : size;
+    requested_alignment = privGetAlignFromMwMemFlags(flags);
+    if (privIsAlignValid(requested_alignment) == 0) {
+        requested_alignment = 4;
+    }
+    heap_alignment = privGetAlignFromMwMemFlags(heap->flags);
+    if (requested_alignment > heap_alignment) {
+        return 0;
+    }
+    requested_size = MW_MEM_ALIGN_UP_16(requested_size);
+    if (requested_size > heap->blockSize) {
+        return 0;
+    }
+    allocation_size = heap->blockSize + heap->blockPrefixSize;
+    header = (MwMemUsedHeader*)privFBHeapPopFreeHdr(heap);
+    if (header == 0) {
+        block = 0;
+    } else {
+        block_prefix = heap->blockPrefixSize;
+        header->prefixSize = 0;
+        block = (u8*)header + block_prefix;
+        block += sizeof(MwMemUsedHeader);
+        header->allocationSize = allocation_size;
+        header->heapIndex = request->heap->heapIndex;
+        privClearBitFlag(&header->flags);
+        privSetAlignInBitFlag(&header->flags, heap_alignment);
+        privClearBitFromBitFlag(&header->flags, 5);
+        header->alignmentPadding = block - (u8*)(header + 1);
+        privFBHeapAddUsedHdr(heap, header);
+        request->allocationSize = header->allocationSize;
+        request->alignmentPadding = header->alignmentPadding;
+        request->allocationFlags = flags;
+        request->allocationHeap = heap;
+        request->prefixSize = 0;
+        request->userSize = requested_size;
+        block[-1] = request->alignmentPadding;
+    }
+    return block;
 }
 
 void fixedBlockHeapResetHeap(_mwMemHeap* heap, int preserve_blocks) {

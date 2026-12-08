@@ -27,61 +27,6 @@ extern void CFT_Ycc420plnToA256V(const CFTYcc420Planar* source, const CFTArgb888
 extern void CFT_Argb420ToArgb8(const void* source, void* destination,
                                s32 width, s32 height);
 
-static inline void sfxcnv_CnvNormalYcc420plnToArgb8888(
-    SFXHandle* handle, SFXFrameInfo* frame, void* output, s32 use_table)
-{
-    CFTYcc420Planar source;
-    CFTArgb8888Output destination;
-    void* table;
-
-    source.y = frame->y.pixels;
-    source.cb = frame->cb.pixels;
-    source.cr = frame->cr.pixels;
-    source.y_stride = frame->y.width;
-    source.cb_stride = frame->cb.width;
-    source.cr_stride = frame->cr.width;
-
-    destination.plane.pixels = output;
-    destination.plane.width = frame->frame_width;
-    if (sfxcnv_IsCnvUpHalf(handle) == 1) {
-        destination.plane.height = frame->frame_height / 2;
-    } else {
-        destination.plane.height = frame->frame_height;
-    }
-
-    if (handle->output_width == 0) {
-        destination.plane.pitch = frame->y.width * 4;
-    } else if (handle->unit_width == 0) {
-        destination.plane.pitch = handle->output_width / 4;
-    } else {
-        destination.plane.pitch = handle->output_width;
-    }
-
-    if (handle->field_74 == 1) {
-        SFX_SetBottomUpPlnBuf(&destination.plane);
-    }
-
-    if (use_table == 1) {
-        table = handle->work_buffers[0];
-    } else {
-        table = 0;
-    }
-
-    if (frame->chroma_position_h == 1) {
-        if (table != 0) {
-            CFT_Ycc420plnToArgb8888(&source, &destination, table);
-        } else {
-            CFT_Ycc420plnToArgb8888(&source, &destination, 0);
-        }
-    } else {
-        if (table != 0) {
-            CFT_Ycc420plnToArgb8888(&source, &destination, table);
-        } else {
-            CFT_Ycc420plnToArgb8888(&source, &destination, 0);
-        }
-    }
-}
-
 static void sfxcnv_CnvAlphFulYcc420plnToArgb8888(
     SFXHandle* handle, SFXFrameInfo* frame, void* output)
 {
@@ -149,6 +94,69 @@ static void sfxcnv_CnvAlphFulYcc420plnToArgb8888(
     CFT_Ycc420plnToA256V(&alpha_source, &alpha_destination, table);
 }
 
+static void sfxcnv_CallYcc420plnToArgb8888(SFXFrameInfo* frame,
+                                           CFTYcc420Planar* source,
+                                           CFTArgb8888Output* destination,
+                                           void* table)
+{
+    if (frame->chroma_position_h == 1) {
+        if (table != 0) {
+            CFT_Ycc420plnToArgb8888(source, destination, table);
+        } else {
+            CFT_Ycc420plnToArgb8888(source, destination, 0);
+        }
+    } else {
+        if (table != 0) {
+            CFT_Ycc420plnToArgb8888(source, destination, table);
+        } else {
+            CFT_Ycc420plnToArgb8888(source, destination, 0);
+        }
+    }
+}
+
+static void sfxcnv_CnvYcc420plnToArgb8888(
+    SFXHandle* handle, SFXFrameInfo* frame, void* output, s32 use_table)
+{
+    CFTYcc420Planar source;
+    CFTArgb8888Output destination;
+    void* table;
+
+    source.y = frame->y.pixels;
+    source.cb = frame->cb.pixels;
+    source.cr = frame->cr.pixels;
+    source.y_stride = frame->y.width;
+    source.cb_stride = frame->cb.width;
+    source.cr_stride = frame->cr.width;
+
+    destination.plane.pixels = output;
+    destination.plane.width = frame->frame_width;
+    if (sfxcnv_IsCnvUpHalf(handle) == 1) {
+        destination.plane.height = frame->frame_height / 2;
+    } else {
+        destination.plane.height = frame->frame_height;
+    }
+
+    if (handle->output_width == 0) {
+        destination.plane.pitch = frame->y.width * 4;
+    } else if (handle->unit_width == 0) {
+        destination.plane.pitch = handle->output_width / 4;
+    } else {
+        destination.plane.pitch = handle->output_width;
+    }
+
+    if (handle->field_74 == 1) {
+        SFX_SetBottomUpPlnBuf(&destination.plane);
+    }
+
+    if (use_table == 1) {
+        table = handle->work_buffers[0];
+    } else {
+        table = 0;
+    }
+
+    sfxcnv_CallYcc420plnToArgb8888(frame, &source, &destination, table);
+}
+
 void SFX_CnvFrmYcc420plnToArgb8888(SFXHandle* handle,
                                     SFXFrameInfo* frame,
                                     void* output)
@@ -156,15 +164,15 @@ void SFX_CnvFrmYcc420plnToArgb8888(SFXHandle* handle,
     switch (handle->composition_mode) {
     case 0x11:
         if (SFX_GetColAdj(handle) != 1) {
-            sfxcnv_CnvNormalYcc420plnToArgb8888(handle, frame, output, 0);
+            sfxcnv_CnvYcc420plnToArgb8888(handle, frame, output, 0);
             break;
         }
         SFX_MakeTable(handle, frame, 0x15);
-        sfxcnv_CnvNormalYcc420plnToArgb8888(
+        sfxcnv_CnvYcc420plnToArgb8888(
             handle, frame, output, 1);
         break;
     case 0x101:
-        sfxcnv_CnvNormalYcc420plnToArgb8888(handle, frame, output, 0);
+        sfxcnv_CnvYcc420plnToArgb8888(handle, frame, output, 0);
         break;
     case 0xF1:
         CFT_Argb420ToArgb8(frame->y.pixels, output,
@@ -176,7 +184,7 @@ void SFX_CnvFrmYcc420plnToArgb8888(SFXHandle* handle,
         break;
     case 0x31:
         SFX_MakeTable(handle, frame, 2);
-        sfxcnv_CnvNormalYcc420plnToArgb8888(
+        sfxcnv_CnvYcc420plnToArgb8888(
             handle, frame, output, 1);
         break;
     case 0x41:
@@ -186,12 +194,12 @@ void SFX_CnvFrmYcc420plnToArgb8888(SFXHandle* handle,
             handle, frame,
             SFX_DecideTableAlph3(handle,
                                  handle->composition_mode));
-        sfxcnv_CnvNormalYcc420plnToArgb8888(
+        sfxcnv_CnvYcc420plnToArgb8888(
             handle, frame, output, 1);
         break;
     case 0x1001:
         SFX_MakeTable(handle, frame, 0x15);
-        sfxcnv_CnvNormalYcc420plnToArgb8888(
+        sfxcnv_CnvYcc420plnToArgb8888(
             handle, frame, output, 1);
         break;
     case 0x71:

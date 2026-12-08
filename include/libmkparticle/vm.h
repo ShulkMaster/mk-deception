@@ -213,15 +213,7 @@ typedef void (*PfxSpawnCallback)(PfxVm* pfx, int first_particle,
                                  int particle_count);
 
 struct PfxVm {
-    union {
-        PfxMatrix matrix;
-        struct {
-            Vec basis0;
-            char pad00C[4];
-            Vec basis1;
-            char pad01C[0x24];
-        };
-    };
+    PfxMatrix matrix;
     struct {
         unsigned int disabled : 1;
         unsigned int cull_enabled : 1;
@@ -230,14 +222,8 @@ struct PfxVm {
         unsigned int frame_end_pending : 1;
         unsigned int low_bits : 3;
     } frame_flag_bits;
-    union {
-        void* runtime_buffer_a;
-        PfxRuntimeBuffer* typed_runtime_buffer_a;
-    };
-    union {
-        void* runtime_buffer_b;
-        PfxRuntimeBuffer* typed_runtime_buffer_b;
-    };
+    PfxRuntimeBuffer* runtime_buffer_a;
+    PfxRuntimeBuffer* runtime_buffer_b;
     float elapsed_time;
     int particle_capacity;
     int particle_cursor;
@@ -248,10 +234,7 @@ struct PfxVm {
     void* particle_data;
     int particle_vector_stride;
     PfxTransform transforms[3];
-    union {
-        PfxParametricState* parametric;
-        void* name_obj;
-    };
+    PfxParametricState* parametric;
     char pad14C[4];
 #ifdef VERSION_SLUS_208_81
     char pad150[4];
@@ -300,16 +283,10 @@ struct PfxVm {
     PfxVmEmitter* emitters;
     PfxEmitterTransfer* emitter_transfers;
     int behavior_count;
-    union {
-        void** behaviors;
-        PfxBehavior** behavior_list;
-    };
+    PfxBehavior** behavior_list;
     int flags_0x1D4;
     int field_count;
-    union {
-        void* field_descriptions;
-        struct PfxFieldDescription* typed_field_descriptions;
-    };
+    struct PfxFieldDescription* field_descriptions;
     int field_0x1E0;
     union {
         PfxVec3 field_0x1E4;
@@ -331,7 +308,7 @@ struct PfxVm {
     char* name;
     int effect_id;
     PfxMetrics* metrics;
-    float effect_scale;
+    float kill_plane;
     int field_0x22C;
     void* emitter_user_data;
     void* effect_allocations;

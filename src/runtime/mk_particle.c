@@ -285,7 +285,7 @@ static int alloc_pfx_memory(MkPfx* pfx, PfxBuildInfo* build)
     int pad_extra;
     void* mem;
     void* aligned;
-    PfxNameObj* name_obj;
+    PfxParametricState* parametric;
 
     vm = pfx_vm(pfx);
     if (pfx_native_is_supported_type(pfx->field_214) == 0) {
@@ -307,9 +307,9 @@ static int alloc_pfx_memory(MkPfx* pfx, PfxBuildInfo* build)
         aligned = (char*)aligned + pad_raw + pad_extra;
     }
     pfx_set_memory(vm, aligned, &est_buf);
-    name_obj = vm->name_obj;
-    if (name_obj != 0) {
-        name_obj->scale = vm->effect_scale;
+    parametric = vm->parametric;
+    if (parametric != 0) {
+        parametric->minimum_y = vm->kill_plane;
     }
     if (pfx_frame_begin(vm) != 0) {
         pfx_frame_end(vm);
@@ -672,7 +672,7 @@ void set_pfx_texture(PfxVm* pfx, int handle, unsigned int art_oid) {
 
     tex = load_tga(handle, art_oid);
     if (tex != 0) {
-        pfx_set_texture((struct PfxRenderView*)pfx, tex);
+        pfx_set_texture(pfx, tex);
     }
 }
 
@@ -754,7 +754,7 @@ void render_pfx(MkPfx* pfx) {
         pfx->matrix[14] = inv[14];
         pfx->matrix[15] = one;
         pfx_count_add(pfx_vm(pfx));
-        pfx_set_renderstate((struct PfxRenderView*)pfx_vm(pfx));
+        pfx_set_renderstate(pfx_vm(pfx));
         particle_render(pfx_vm(pfx));
         pfx_reset_renderstate(pfx_vm(pfx));
         pfxmetrics_event(pfx->metrics_handle, 0x4005);
@@ -804,7 +804,7 @@ void render_pfx_clone(PfxClone* clone) {
         pfx->matrix[14] = inv[14];
         pfx->matrix[15] = one;
         pfx_count_add(pfx_vm(pfx));
-        pfx_set_renderstate((struct PfxRenderView*)pfx_vm(pfx));
+        pfx_set_renderstate(pfx_vm(pfx));
         particle_render(pfx_vm(pfx));
         pfx_reset_renderstate(pfx_vm(pfx));
         pfxmetrics_event(pfx->metrics_handle, 0x4005);

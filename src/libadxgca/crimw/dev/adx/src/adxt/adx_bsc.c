@@ -7,8 +7,8 @@
 #include "cri/cri_build.h"
 
 typedef void (*AhxSetExtFunc)(AhxDecoder*, short*);
-typedef void (*Pl2EncodeFunc)(AdxBasicDecoderExt*, short, short*, short*);
-typedef void (*Pl2ResetFunc)(AdxBasicDecoderExt*);
+typedef void (*Pl2EncodeFunc)(AdxBasicDecoder*, short, short*, short*);
+typedef void (*Pl2ResetFunc)(AdxBasicDecoder*);
 
 static int skg_init_count = 0;
 static void (*skg_err_func)(void*) = 0;
@@ -19,7 +19,7 @@ Pl2ResetFunc pl2resetfunc = 0;
 static short adxb_def_k0 = 0;
 static short adxb_def_km = 0;
 static short adxb_def_ka = 0;
-AdxBasicDecoderExt adxb_obj[16];
+AdxBasicDecoder adxb_obj[16];
 
 static const char* SKG_GetVersion(void)
 {
@@ -165,38 +165,37 @@ static void memcpy2(short* output, const short* extra, s32 count)
 }
 
 
-void ADXB_ExecHndl(AdxBasicDecoderExt* decoder)
+void ADXB_ExecHndl(AdxBasicDecoder* decoder)
 {
-    AdxBasicDecoder* base = &decoder->base;
     int nsmpl;
     int nbyte;
     int cur;
     int last;
 
-    if (base->format_type == 0) {
+    if (decoder->format_type == 0) {
         ADXB_ExecOneAdx(decoder);
-    } else if (base->format_type == 10) {
+    } else if (decoder->format_type == 10) {
         ADXB_ExecOneAhx(decoder);
-    } else if (base->format_type == 2) {
-        ADXB_ExecOneSpsd(base);
-    } else if (base->format_type == 3) {
-        ADXB_ExecOneAiff(base);
-    } else if (base->format_type == 4) {
-        ADXB_ExecOneAu(base);
-    } else if (base->format_type == 1) {
-        ADXB_ExecOneWav(base);
+    } else if (decoder->format_type == 2) {
+        ADXB_ExecOneSpsd(decoder);
+    } else if (decoder->format_type == 3) {
+        ADXB_ExecOneAiff(decoder);
+    } else if (decoder->format_type == 4) {
+        ADXB_ExecOneAu(decoder);
+    } else if (decoder->format_type == 1) {
+        ADXB_ExecOneWav(decoder);
     }
     if (decoder->notify != 0) {
-        nsmpl = base->decoded_samples;
+        nsmpl = decoder->decoded_samples;
         last = decoder->last_notified_data_length;
-        cur = base->decoded_data_length;
+        cur = decoder->decoded_data_length;
         nbyte = cur - last;
         if (nbyte < 0) {
             nbyte = (0x7FFFFFFF - last) + cur;
         }
         decoder->notify(decoder->notify_object, nbyte,
-                        base->channel_count * (nsmpl * 2));
-        decoder->last_notified_data_length = base->decoded_data_length;
+                        decoder->channel_count * (nsmpl * 2));
+        decoder->last_notified_data_length = decoder->decoded_data_length;
     }
 }
 
@@ -215,10 +214,9 @@ static void ADXB_CopyExtraBufSte(short* buffer, s32 buffer_size, s32 distance, s
     memcpy2(&buffer[distance], &buffer[distance + buffer_size], count);
 }
 
-static void ADXB_EndDecode(AdxBasicDecoderExt* decoder)
+static void ADXB_EndDecode(AdxBasicDecoder* decoder)
 {
-    AdxBasicDecoder* base = &decoder->base;
-    AdxDecodeParams* params = &base->decode;
+    AdxDecodeParams* params = &decoder->decode;
     s32 block_samples;
     s32 block_size;
     s32 loop_samples;
@@ -235,20 +233,20 @@ static void ADXB_EndDecode(AdxBasicDecoderExt* decoder)
     loop_samples = params->loop_samples;
     write_position = params->write_position;
     pcm_buffer = params->pcm_buffer;
-    pcm_size = base->pcm_size;
-    pcm_distance = base->pcm_distance;
+    pcm_size = decoder->pcm_size;
+    pcm_distance = decoder->pcm_distance;
 
     trailing_samples = block_samples - 1 -
                        (loop_samples + block_samples - 1) % block_samples;
     loop_samples = (loop_samples + block_samples - 1) / block_samples;
-    decoded_blocks = ADXPD_GetNumBlk(base->expander);
+    decoded_blocks = ADXPD_GetNumBlk(decoder->expander);
     decoded_samples = decoded_blocks * block_samples /
                       params->channel_count;
     if (loop_samples * params->channel_count <= decoded_blocks) {
         decoded_samples -= trailing_samples;
     }
-    base->decoded_samples = decoded_samples;
-    base->decoded_data_length = decoded_blocks * block_size;
+    decoder->decoded_samples = decoded_samples;
+    decoder->decoded_data_length = decoded_blocks * block_size;
     write_position += decoded_samples;
     if (write_position >= pcm_size) {
         write_position -= pcm_size;
@@ -258,31 +256,30 @@ static void ADXB_EndDecode(AdxBasicDecoderExt* decoder)
             ADXB_CopyExtraBufMono(pcm_buffer, pcm_size, write_position);
         }
     }
-    ADXPD_Reset(base->expander);
-    base->add_write_info(base->add_write_object,
-                         base->decoded_data_length,
-                         base->decoded_samples);
-    base->status = 3;
+    ADXPD_Reset(decoder->expander);
+    decoder->add_write_info(decoder->add_write_object,
+                         decoder->decoded_data_length,
+                         decoder->decoded_samples);
+    decoder->status = 3;
 }
 
-void ADXB_ExecOneAdx(AdxBasicDecoderExt* decoder)
+void ADXB_ExecOneAdx(AdxBasicDecoder* decoder)
 {
-    AdxBasicDecoder* base = &decoder->base;
-    AdxDecodeParams* params = &base->decode;
+    AdxDecodeParams* params = &decoder->decode;
     s32 i;
     s32 offset;
 
-    if (base->status == 1 && ADXPD_GetStat(base->expander) == 0) {
-        base->get_write_info(base->get_write_object, &params->write_position,
+    if (decoder->status == 1 && ADXPD_GetStat(decoder->expander) == 0) {
+        decoder->get_write_info(decoder->get_write_object, &params->write_position,
                              &params->room, &params->loop_samples);
         ADXB_EvokeDecode(decoder);
-        base->status = 2;
+        decoder->status = 2;
     }
-    if (base->status == 2) {
-        ADXPD_ExecHndl(base->expander);
-        if (ADXPD_GetStat(base->expander) == 3) {
+    if (decoder->status == 2) {
+        ADXPD_ExecHndl(decoder->expander);
+        if (ADXPD_GetStat(decoder->expander) == 3) {
             if (decoder->pl2_context != 0) {
-                AdxXpnd* expander = base->expander;
+                AdxXpnd* expander = decoder->expander;
                 ADXCRS_Lock();
                 for (i = 0, offset = 0; i < expander->num_decoded_blocks * 32; i++) {
                     short* left = (short*)((char*)expander->params.output_left + offset);
@@ -298,57 +295,53 @@ void ADXB_ExecOneAdx(AdxBasicDecoderExt* decoder)
     }
 }
 
-static void ADXB_EvokeExpandSte(AdxBasicDecoderExt* decoder, int blocks)
+static void ADXB_EvokeExpandSte(AdxBasicDecoder* decoder, int blocks)
 {
-    AdxBasicDecoder* base = &decoder->base;
-    AdxDecodeParams* params = &base->decode;
+    AdxDecodeParams* params = &decoder->decode;
     short* output;
     AdxXpnd* expander;
 
     output = params->pcm_buffer;
     output += params->write_position;
-    expander = base->expander;
+    expander = decoder->expander;
 
     ADXPD_EntrySte(expander, (const signed char*)params->input,
                    blocks * 2, output, &output[params->pcm_distance]);
     ADXPD_Start(expander);
 }
 
-static void ADXB_EvokeExpandPl2(AdxBasicDecoderExt* decoder, int blocks)
+static void ADXB_EvokeExpandPl2(AdxBasicDecoder* decoder, int blocks)
 {
-    AdxBasicDecoder* base = &decoder->base;
-    AdxDecodeParams* params = &base->decode;
+    AdxDecodeParams* params = &decoder->decode;
     short* output;
     AdxXpnd* expander;
 
     output = params->pcm_buffer;
     output += params->write_position;
-    expander = base->expander;
+    expander = decoder->expander;
 
     ADXPD_EntryPl2(expander, (const signed char*)params->input,
                    blocks, output, &output[params->pcm_distance]);
     ADXPD_Start(expander);
 }
 
-static void ADXB_EvokeExpandMono(AdxBasicDecoderExt* decoder, int blocks)
+static void ADXB_EvokeExpandMono(AdxBasicDecoder* decoder, int blocks)
 {
-    AdxBasicDecoder* base = &decoder->base;
-    AdxDecodeParams* params = &base->decode;
+    AdxDecodeParams* params = &decoder->decode;
     short* output;
     AdxXpnd* expander;
 
     output = params->pcm_buffer;
     output += params->write_position;
-    expander = base->expander;
+    expander = decoder->expander;
 
     ADXPD_EntryMono(expander, (const signed char*)params->input,
                     blocks, output, 0);
     ADXPD_Start(expander);
 }
 
-void ADXB_EvokeDecode(AdxBasicDecoderExt* decoder)
+void ADXB_EvokeDecode(AdxBasicDecoder* decoder)
 {
-    AdxBasicDecoder* base = &decoder->base;
     AdxDecodeParams* params;
     int pcm_size;
     int loop_position;
@@ -361,7 +354,7 @@ void ADXB_EvokeDecode(AdxBasicDecoderExt* decoder)
     int block_samples;
     int end_capacity;
 
-    params = &base->decode;
+    params = &decoder->decode;
     block_samples = params->samples_per_block;
     write_position = params->write_position;
     pcm_size = params->pcm_size;
@@ -389,7 +382,7 @@ void ADXB_EvokeDecode(AdxBasicDecoderExt* decoder)
     if (input_blocks > delete_samples) input_blocks = delete_samples;
     if (input_blocks > end_blocks) input_blocks = end_blocks;
 
-    if (base->decode.channel_count == 2) {
+    if (decoder->decode.channel_count == 2) {
         ADXB_EvokeExpandSte(decoder, input_blocks);
     } else if (decoder->pl2_context != 0) {
         ADXB_EvokeExpandPl2(decoder, input_blocks);
@@ -398,148 +391,145 @@ void ADXB_EvokeDecode(AdxBasicDecoderExt* decoder)
     }
 }
 
-int ADXB_GetDecNumSmpl(AdxBasicDecoderExt* decoder) { return decoder->base.decoded_samples; }
-int ADXB_GetDecDtLen(AdxBasicDecoderExt* decoder) { return decoder->base.decoded_data_length; }
+int ADXB_GetDecNumSmpl(AdxBasicDecoder* decoder) { return decoder->decoded_samples; }
+int ADXB_GetDecDtLen(AdxBasicDecoder* decoder) { return decoder->decoded_data_length; }
 
-void ADXB_Reset(AdxBasicDecoderExt* decoder)
+void ADXB_Reset(AdxBasicDecoder* decoder)
 {
-    if (decoder->base.status == 3) {
-        ADXPD_Reset(decoder->base.expander);
-        decoder->base.current_write_position = 0;
-        decoder->base.status = 0;
+    if (decoder->status == 3) {
+        ADXPD_Reset(decoder->expander);
+        decoder->current_write_position = 0;
+        decoder->status = 0;
     }
 }
 
-void ADXB_Stop(AdxBasicDecoderExt* decoder)
+void ADXB_Stop(AdxBasicDecoder* decoder)
 {
     if (decoder->pl2_context != 0) pl2resetfunc(decoder);
-    ADXPD_Stop(decoder->base.expander);
-    decoder->base.status = 0;
+    ADXPD_Stop(decoder->expander);
+    decoder->status = 0;
 }
 
-void ADXB_Start(AdxBasicDecoderExt* decoder)
+void ADXB_Start(AdxBasicDecoder* decoder)
 {
-    if (decoder->base.status == 0) decoder->base.status = 1;
+    if (decoder->status == 0) decoder->status = 1;
 }
 
-void ADXB_EntryData(AdxBasicDecoderExt* decoder, signed char* input, int length)
+void ADXB_EntryData(AdxBasicDecoder* decoder, signed char* input, int length)
 {
-    AdxBasicDecoder* base = &decoder->base;
-    if (base->format_type == 0) {
-        base->decode.input = (const unsigned short*)input;
-        base->decode.input_blocks = length / base->block_length;
-        base->field_74 = 0;
+    if (decoder->format_type == 0) {
+        decoder->decode.input = (const unsigned short*)input;
+        decoder->decode.input_blocks = length / decoder->block_length;
+        decoder->field_74 = 0;
     } else {
-        base->decode.input = (const unsigned short*)input;
-        base->decode.input_blocks =
-            length / ((base->bits_per_sample / 8) * base->channel_count);
-        base->field_74 = 0;
+        decoder->decode.input = (const unsigned short*)input;
+        decoder->decode.input_blocks =
+            length / ((decoder->bits_per_sample / 8) * decoder->channel_count);
+        decoder->field_74 = 0;
     }
-    base->decoded_samples = 0;
-    base->decoded_data_length = 0;
+    decoder->decoded_samples = 0;
+    decoder->decoded_data_length = 0;
     decoder->field_EC = 0;
     decoder->last_notified_data_length = 0;
 }
 
-int ADXB_GetStat(AdxBasicDecoderExt* decoder) { return decoder->base.status; }
+int ADXB_GetStat(AdxBasicDecoder* decoder) { return decoder->status; }
 
-void ADXB_RestoreSnapshot(AdxBasicDecoderExt* decoder)
+void ADXB_RestoreSnapshot(AdxBasicDecoder* decoder)
 {
-    ADXPD_SetDly(decoder->base.expander, decoder->delay_left, decoder->delay_right);
-    ADXPD_SetExtPrm(decoder->base.expander, decoder->snapshot_key[0],
+    ADXPD_SetDly(decoder->expander, decoder->delay_left, decoder->delay_right);
+    ADXPD_SetExtPrm(decoder->expander, decoder->snapshot_key[0],
                     decoder->snapshot_key[1], decoder->snapshot_key[2]);
 }
 
-void ADXB_TakeSnapshot(AdxBasicDecoderExt* decoder)
+void ADXB_TakeSnapshot(AdxBasicDecoder* decoder)
 {
-    ADXPD_GetDly(decoder->base.expander, decoder->delay_left, decoder->delay_right);
-    ADXPD_GetExtPrm(decoder->base.expander, &decoder->snapshot_key[0],
+    ADXPD_GetDly(decoder->expander, decoder->delay_left, decoder->delay_right);
+    ADXPD_GetExtPrm(decoder->expander, &decoder->snapshot_key[0],
                     &decoder->snapshot_key[1], &decoder->snapshot_key[2]);
 }
 
-short ADXB_GetDefPan(AdxBasicDecoderExt* decoder, int channel) { return decoder->default_pan[channel]; }
-short ADXB_GetDefOutVol(AdxBasicDecoderExt* decoder) { return decoder->default_out_volume; }
-int ADXB_GetAinfLen(AdxBasicDecoderExt* decoder) { return decoder->ainf_length; }
-int ADXB_GetLpEndOfst(AdxBasicDecoderExt* decoder) { return decoder->base.loop_end_offset; }
-int ADXB_GetLpEndPos(AdxBasicDecoderExt* decoder) { return decoder->base.loop_end_sample; }
+short ADXB_GetDefPan(AdxBasicDecoder* decoder, int channel) { return decoder->default_pan[channel]; }
+short ADXB_GetDefOutVol(AdxBasicDecoder* decoder) { return decoder->default_out_volume; }
+int ADXB_GetAinfLen(AdxBasicDecoder* decoder) { return decoder->ainf_length; }
+int ADXB_GetLpEndOfst(AdxBasicDecoder* decoder) { return decoder->loop_end_offset; }
+int ADXB_GetLpEndPos(AdxBasicDecoder* decoder) { return decoder->loop_end_sample; }
 
-int ADXB_GetLpStartOfst(AdxBasicDecoderExt* decoder)
+int ADXB_GetLpStartOfst(AdxBasicDecoder* decoder)
 {
-    return decoder == 0 ? 0 : decoder->base.loop_start_offset;
+    return decoder == 0 ? 0 : decoder->loop_start_offset;
 }
 
-int ADXB_GetLpStartPos(AdxBasicDecoderExt* decoder) { return decoder->base.loop_start_sample; }
-int ADXB_GetNumLoop(AdxBasicDecoderExt* decoder) { return decoder->base.loop_count; }
-int ADXB_GetTotalNumSmpl(AdxBasicDecoderExt* decoder) { return decoder->base.total_samples; }
-int ADXB_GetBlkSmpl(AdxBasicDecoderExt* decoder) { return decoder->base.samples_per_block; }
+int ADXB_GetLpStartPos(AdxBasicDecoder* decoder) { return decoder->loop_start_sample; }
+int ADXB_GetNumLoop(AdxBasicDecoder* decoder) { return decoder->loop_count; }
+int ADXB_GetTotalNumSmpl(AdxBasicDecoder* decoder) { return decoder->total_samples; }
+int ADXB_GetBlkSmpl(AdxBasicDecoder* decoder) { return decoder->samples_per_block; }
 
-int ADXB_GetOutBps(AdxBasicDecoderExt* decoder)
+int ADXB_GetOutBps(AdxBasicDecoder* decoder)
 {
-    AdxBasicDecoder* base = &decoder->base;
-    if (base->format_type == 0) return 16;
-    if (base->format_type == 2) {
-        if (base->codec_type == 2) return 4;
-        if (base->codec_type == 1) return 8;
+    if (decoder->format_type == 0) return 16;
+    if (decoder->format_type == 2) {
+        if (decoder->codec_type == 2) return 4;
+        if (decoder->codec_type == 1) return 8;
         return 16;
     }
-    if (base->format_type == 1) return base->codec_type == 2 ? 4 : 16;
+    if (decoder->format_type == 1) return decoder->codec_type == 2 ? 4 : 16;
     return 16;
 }
 
-int ADXB_GetNumChan(AdxBasicDecoderExt* decoder)
+int ADXB_GetNumChan(AdxBasicDecoder* decoder)
 {
-    if (decoder->base.channel_count == 1 && decoder->pl2_context != 0) return 2;
-    return decoder->base.channel_count;
+    if (decoder->channel_count == 1 && decoder->pl2_context != 0) return 2;
+    return decoder->channel_count;
 }
 
-int ADXB_GetSfreq(AdxBasicDecoderExt* decoder) { return decoder->base.sample_rate; }
-int ADXB_GetFormat(AdxBasicDecoderExt* decoder) { return decoder->base.format_type; }
-short* ADXB_GetPcmBuf(AdxBasicDecoderExt* decoder) { return decoder->base.pcm_buffer; }
+int ADXB_GetSfreq(AdxBasicDecoder* decoder) { return decoder->sample_rate; }
+int ADXB_GetFormat(AdxBasicDecoder* decoder) { return decoder->format_type; }
+short* ADXB_GetPcmBuf(AdxBasicDecoder* decoder) { return decoder->pcm_buffer; }
 
-void ADXB_EntryGetWrFunc(AdxBasicDecoderExt* decoder, AdxGetWriteInfo function,
+void ADXB_EntryGetWrFunc(AdxBasicDecoder* decoder, AdxGetWriteInfo function,
                          void* object)
 {
-    decoder->base.get_write_info = function;
-    decoder->base.get_write_object = object;
+    decoder->get_write_info = function;
+    decoder->get_write_object = object;
 }
 
-int ADXB_DecodeHeader(AdxBasicDecoderExt* decoder, signed char* input, int length)
+int ADXB_DecodeHeader(AdxBasicDecoder* decoder, signed char* input, int length)
 {
     if (*(unsigned short*)input == 0x8000) return ADXB_DecodeHeaderAdx(decoder, input, length);
-    if (ADXB_CheckSpsd(input) != 0) return ADXB_DecodeHeaderSpsd(&decoder->base, input, length);
-    if (ADXB_CheckWav(input) != 0) return ADXB_DecodeHeaderWav(&decoder->base, input, length);
-    if (ADXB_CheckAiff(input) != 0) return ADXB_DecodeHeaderAiff(&decoder->base, input, length);
-    if (ADXB_CheckAu(input) != 0) return ADXB_DecodeHeaderAu(&decoder->base, input, length);
+    if (ADXB_CheckSpsd(input) != 0) return ADXB_DecodeHeaderSpsd(decoder, input, length);
+    if (ADXB_CheckWav(input) != 0) return ADXB_DecodeHeaderWav(decoder, input, length);
+    if (ADXB_CheckAiff(input) != 0) return ADXB_DecodeHeaderAiff(decoder, input, length);
+    if (ADXB_CheckAu(input) != 0) return ADXB_DecodeHeaderAu(decoder, input, length);
     return -1;
 }
 
-void ADXB_SetDefPrm(AdxBasicDecoderExt* decoder)
+void ADXB_SetDefPrm(AdxBasicDecoder* decoder)
 {
-    AdxBasicDecoder* base = &decoder->base;
-    base->header_decoded = 1;
-    base->sample_rate = 48000;
-    base->channel_count = 2;
-    base->bits_per_sample = 16;
-    base->total_samples = 0x7FFFFFFF;
-    base->block_length = 127;
-    base->samples_per_block = 1024;
-    base->format_type = base->raw_format_type;
-    base->decode.channel_count = base->channel_count;
-    base->decode.block_size = base->block_length;
-    base->decode.samples_per_block = base->samples_per_block;
-    base->decode.pcm_buffer = base->pcm_buffer;
-    base->decode.pcm_size = base->pcm_size;
-    base->decode.pcm_distance = base->pcm_distance;
-    base->current_write_position = 0;
-    base->coefficient = 0;
-    base->loop_count = 0;
-    base->loop_type = 0;
-    base->loop_insert_samples = 0;
-    base->loop_start_sample = 0;
-    base->loop_start_offset = 0;
-    base->loop_end_sample = 0;
-    base->loop_end_offset = 0;
-    base->total_decoded_samples = 0;
+    decoder->header_decoded = 1;
+    decoder->sample_rate = 48000;
+    decoder->channel_count = 2;
+    decoder->bits_per_sample = 16;
+    decoder->total_samples = 0x7FFFFFFF;
+    decoder->block_length = 127;
+    decoder->samples_per_block = 1024;
+    decoder->format_type = decoder->raw_format_type;
+    decoder->decode.channel_count = decoder->channel_count;
+    decoder->decode.block_size = decoder->block_length;
+    decoder->decode.samples_per_block = decoder->samples_per_block;
+    decoder->decode.pcm_buffer = decoder->pcm_buffer;
+    decoder->decode.pcm_size = decoder->pcm_size;
+    decoder->decode.pcm_distance = decoder->pcm_distance;
+    decoder->current_write_position = 0;
+    decoder->coefficient = 0;
+    decoder->loop_count = 0;
+    decoder->loop_type = 0;
+    decoder->loop_insert_samples = 0;
+    decoder->loop_start_sample = 0;
+    decoder->loop_start_offset = 0;
+    decoder->loop_end_sample = 0;
+    decoder->loop_end_offset = 0;
+    decoder->total_decoded_samples = 0;
 }
 
 static inline void adxb_InitKeyGenerator(void)
@@ -585,7 +575,7 @@ static int adxb_MakeEncryptionKey(int sample_count, short* state,
     return 0;
 }
 
-static s32 adxb_get_key(AdxBasicDecoderExt* decoder,
+static s32 adxb_get_key(AdxBasicDecoder* decoder,
                                             unsigned char version,
                                             unsigned char revision,
                                             int sample_count,
@@ -617,10 +607,9 @@ static s32 adxb_get_key(AdxBasicDecoderExt* decoder,
     return 0;
 }
 
-int ADXB_DecodeHeaderAdx(AdxBasicDecoderExt* decoder, signed char* input,
+int ADXB_DecodeHeaderAdx(AdxBasicDecoder* decoder, signed char* input,
                          int length)
 {
-    AdxBasicDecoder* base = &decoder->base;
     short ahx_key[4];
     short adx_k0;
     short adx_km;
@@ -632,64 +621,64 @@ int ADXB_DecodeHeaderAdx(AdxBasicDecoderExt* decoder, signed char* input,
     unsigned char revision;
     s32 status;
 
-    base->header_decoded = 1;
-    if (ADX_DecodeInfo((AdxHeader*)input, length, &data_length, &base->encoding,
-                       &base->bits_per_sample, &base->block_length,
-                       &base->channel_count, &base->sample_rate,
-                       &base->total_samples, &base->samples_per_block) < 0) return 0;
-    if (base->encoding > 4) {
+    decoder->header_decoded = 1;
+    if (ADX_DecodeInfo((AdxHeader*)input, length, &data_length, &decoder->encoding,
+                       &decoder->bits_per_sample, &decoder->block_length,
+                       &decoder->channel_count, &decoder->sample_rate,
+                       &decoder->total_samples, &decoder->samples_per_block) < 0) return 0;
+    if (decoder->encoding > 4) {
         if (decoder->ahx_decoder == 0) {
             ADXERR_CallErrFunc2("E1060101 ADXB_DecodeHeaderAdx: ",
                                 "can't play AHX data by this handle");
             return -1;
         }
-        base->bits_per_sample = 8;
-        base->block_length = base->channel_count * 0xC0;
-        base->samples_per_block = 0x60;
-        base->format_type = 10;
-        base->coefficient = 0;
-        base->loop_count = 0;
-        base->loop_type = 0;
-        base->loop_insert_samples = 0;
-        base->loop_start_sample = 0;
-        base->loop_start_offset = 0;
-        base->loop_end_sample = 0;
-        base->loop_end_offset = 0;
-        base->total_decoded_samples = 0;
+        decoder->bits_per_sample = 8;
+        decoder->block_length = decoder->channel_count * 0xC0;
+        decoder->samples_per_block = 0x60;
+        decoder->format_type = 10;
+        decoder->coefficient = 0;
+        decoder->loop_count = 0;
+        decoder->loop_type = 0;
+        decoder->loop_insert_samples = 0;
+        decoder->loop_start_sample = 0;
+        decoder->loop_start_offset = 0;
+        decoder->loop_end_sample = 0;
+        decoder->loop_end_offset = 0;
+        decoder->total_decoded_samples = 0;
         if (ADX_DecodeInfoExVer((AdxHeader*)input, length, &version, &revision) < 0) return 0;
         ahx_key[0] = 0;
         status = adxb_get_key(decoder, version, revision,
-                                          base->total_samples, &ahx_key[1],
+                                          decoder->total_samples, &ahx_key[1],
                                           &ahx_key[2], &ahx_key[3]);
         if (status < 0) return -1;
         if (ahxsetextfunc != 0) ahxsetextfunc(decoder->ahx_decoder, ahx_key);
     } else {
         if (ADX_DecodeInfoExVer((AdxHeader*)input, length, &version, &revision) < 0) return 0;
         status = adxb_get_key(decoder, version, revision,
-                                          base->total_samples, &adx_k0,
+                                          decoder->total_samples, &adx_k0,
                                           &adx_km, &adx_ka);
         if (status < 0) return -1;
-        ADXPD_SetExtPrm(base->expander, adx_k0, adx_km, adx_ka);
-        if (ADX_DecodeInfoExADPCM2((AdxHeader*)input, length, &base->coefficient) < 0) return 0;
+        ADXPD_SetExtPrm(decoder->expander, adx_k0, adx_km, adx_ka);
+        if (ADX_DecodeInfoExADPCM2((AdxHeader*)input, length, &decoder->coefficient) < 0) return 0;
         if (ADX_DecodeInfoExIdly((AdxHeader*)input, length, delay_left, delay_right) < 0) return 0;
-        ADXPD_SetCoef(base->expander, base->sample_rate, base->coefficient);
-        ADXPD_SetDly(base->expander, delay_left, delay_right);
-        ADX_DecodeInfoExLoop(input, length, &base->loop_insert_samples,
-                             &base->loop_count, &base->loop_type,
-                             &base->loop_start_sample, &base->loop_start_offset,
-                             &base->loop_end_sample, &base->loop_end_offset);
+        ADXPD_SetCoef(decoder->expander, decoder->sample_rate, decoder->coefficient);
+        ADXPD_SetDly(decoder->expander, delay_left, delay_right);
+        ADX_DecodeInfoExLoop(input, length, &decoder->loop_insert_samples,
+                             &decoder->loop_count, &decoder->loop_type,
+                             &decoder->loop_start_sample, &decoder->loop_start_offset,
+                             &decoder->loop_end_sample, &decoder->loop_end_offset);
         ADX_DecodeInfoAinf((unsigned char*)input, length,
                            &decoder->ainf_length, decoder->ainf,
                            &decoder->default_out_volume, decoder->default_pan);
-        base->format_type = 0;
+        decoder->format_type = 0;
     }
-    base->decode.channel_count = base->channel_count;
-    base->decode.block_size = base->block_length;
-    base->decode.samples_per_block = base->samples_per_block;
-    base->decode.pcm_buffer = base->pcm_buffer;
-    base->decode.pcm_size = base->pcm_size;
-    base->decode.pcm_distance = base->pcm_distance;
-    base->current_write_position = 0;
+    decoder->decode.channel_count = decoder->channel_count;
+    decoder->decode.block_size = decoder->block_length;
+    decoder->decode.samples_per_block = decoder->samples_per_block;
+    decoder->decode.pcm_buffer = decoder->pcm_buffer;
+    decoder->decode.pcm_size = decoder->pcm_size;
+    decoder->decode.pcm_distance = decoder->pcm_distance;
+    decoder->current_write_position = 0;
     return data_length;
 }
 
@@ -698,43 +687,43 @@ static const char* ADXB_GetSignature(void)
     return "CRI-MW";
 }
 
-void ADXB_Destroy(AdxBasicDecoderExt* decoder)
+void ADXB_Destroy(AdxBasicDecoder* decoder)
 {
     AdxXpnd* expander;
     if (decoder != 0) {
-        expander = decoder->base.expander;
-        decoder->base.expander = 0;
+        expander = decoder->expander;
+        decoder->expander = 0;
         ADXPD_Destroy(expander);
         memset(decoder, 0, sizeof(*decoder));
-        decoder->base.used = 0;
+        decoder->used = 0;
     }
 }
 
-AdxBasicDecoderExt* ADXB_Create(int max_channels, short* pcm_buffer,
+AdxBasicDecoder* ADXB_Create(int max_channels, short* pcm_buffer,
                                 int pcm_size, int pcm_distance)
 {
-    AdxBasicDecoderExt* decoder;
+    AdxBasicDecoder* decoder;
     int i;
     for (i = 0; i < 16; i++) {
-        if (adxb_obj[i].base.used == 0) break;
+        if (adxb_obj[i].used == 0) break;
     }
     if (i == 16) return 0;
     decoder = &adxb_obj[i];
     memset(decoder, 0, sizeof(*decoder));
-    decoder->base.used = 1;
-    decoder->base.expander = ADXPD_Create();
-    if (decoder->base.expander == 0) {
+    decoder->used = 1;
+    decoder->expander = ADXPD_Create();
+    if (decoder->expander == 0) {
         ADXB_Destroy(decoder);
         return 0;
     }
-    decoder->base.max_channels = max_channels;
-    decoder->base.pcm_buffer = pcm_buffer;
-    decoder->base.pcm_size = pcm_size;
-    decoder->base.pcm_distance = pcm_distance;
-    decoder->base.get_write_info = adxb_DefGetWr;
-    decoder->base.get_write_object = decoder;
-    decoder->base.add_write_info = adxb_DefAddWr;
-    decoder->base.add_write_object = decoder;
+    decoder->max_channels = max_channels;
+    decoder->pcm_buffer = pcm_buffer;
+    decoder->pcm_size = pcm_size;
+    decoder->pcm_distance = pcm_distance;
+    decoder->get_write_info = adxb_DefGetWr;
+    decoder->get_write_object = decoder;
+    decoder->add_write_info = adxb_DefAddWr;
+    decoder->add_write_object = decoder;
     decoder->ainf_length = 0;
     decoder->default_out_volume = 0;
     decoder->default_pan[0] = -128;
@@ -745,19 +734,19 @@ AdxBasicDecoderExt* ADXB_Create(int max_channels, short* pcm_buffer,
 
 void adxb_DefAddWr(void* object, s32 data_length, s32 samples)
 {
-    AdxBasicDecoderExt* decoder = object;
-    decoder->base.current_write_position += samples;
-    decoder->base.total_decoded_samples += samples;
+    AdxBasicDecoder* decoder = object;
+    decoder->current_write_position += samples;
+    decoder->total_decoded_samples += samples;
 }
 
 short* adxb_DefGetWr(void* object, s32* write_position, s32* room,
                      s32* loop_samples)
 {
-    AdxBasicDecoderExt* decoder = object;
-    *write_position = decoder->base.current_write_position;
-    *room = decoder->base.pcm_size - decoder->base.current_write_position;
-    *loop_samples = decoder->base.total_samples - decoder->base.total_decoded_samples;
-    return decoder->base.pcm_buffer;
+    AdxBasicDecoder* decoder = object;
+    *write_position = decoder->current_write_position;
+    *room = decoder->pcm_size - decoder->current_write_position;
+    *loop_samples = decoder->total_samples - decoder->total_decoded_samples;
+    return decoder->pcm_buffer;
 }
 
 void ADXB_Init(void)

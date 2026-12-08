@@ -36,6 +36,7 @@ extern "C" {
 #endif
 
 void ListInsertAtTail(_ListNode** list, _ListNode* node);
+_ListNode* ListGetTailFromHead(_ListNode** list);
 void ListNext(_ListNode** node);
 _ListNode* ListRemove(_ListNode** list);
 void ListInsert(_ListNode** list, _ListNode* node);
