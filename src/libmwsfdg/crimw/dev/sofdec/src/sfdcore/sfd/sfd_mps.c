@@ -1,6 +1,7 @@
 #include "cri/mps.h"
 #include "sofdec/sfd_error.h"
 #include "sofdec/sfd_player.h"
+#include "sofdec/sfd_see.h"
 #include "sofdec/sfd_transport.h"
 #include "sofdec/uty_mem.h"
 
@@ -26,30 +27,7 @@ typedef struct SfmpsWork {
     unsigned char field_15C[0x0C];
 } SfmpsWork;
 
-typedef struct SfmpsSavedSystemHeaders {
-    unsigned char data[2][0xB0];
-    int length[2];
-} SfmpsSavedSystemHeaders;
-
-typedef struct SfmpsSeekSnapshot {
-    int active;
-    int mux_rate;
-    int rate_bound;
-    int video_bound;
-    int audio_bound;
-    int field_014;
-    long long scr_base;
-    long long video_pts_baseline;
-    int first_video_stream;
-    int first_audio_stream;
-    SfmpsSavedSystemHeaders system_headers;
-} SfmpsSeekSnapshot;
-
 RETAIL_LAYOUT_CHECK(SfmpsWorkSizeCheck, sizeof(SfmpsWork) == 0x168);
-RETAIL_LAYOUT_CHECK(SfmpsSeekSnapshotSizeCheck,
-    sizeof(SfmpsSeekSnapshot) == 0x198);
-RETAIL_LAYOUT_CHECK(SfmpsSavedSystemHeadersSizeCheck,
-    sizeof(SfmpsSavedSystemHeaders) == 0x168);
 
 int copy_sj_error;
 static unsigned char sfmps_libwork[0x10 + 8 * sizeof(MpsHandle)];
@@ -107,7 +85,7 @@ static SfmpsSeekSnapshot* sfmps_GetHd(SfdHandle* handle)
     if (sfmps_GetWork(handle)->concat_count > 0) {
         return 0;
     }
-    return (SfmpsSeekSnapshot*)((unsigned char*)source + 0x8A0);
+    return &source->system;
 }
 
 static int sfmps_ReprocessHdr(SfdHandle* handle,

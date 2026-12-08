@@ -1,4 +1,5 @@
 #include "sofdec/sfd_player.h"
+#include "sofdec/mpv_mc.h"
 #include "sofdec/uty_math.h"
 #include "runtime/cstring.h"
 #include "sofdec/mws_ycc.h"
@@ -9,21 +10,10 @@
 
 #include "runtime/asm_sequences.inc"
 
-typedef struct SfdCalculatedPlane {
-    void* cb;
-    void* cr;
-    void* y;
-    short c_pitch;
-    short y_pitch;
-} SfdCalculatedPlane;
-
 typedef struct MwsPictureUserData {
     void* data;
     int size;
 } MwsPictureUserData;
-
-extern void SFD_CalcYccPlane(void* buffer, int width, int height,
-                            SfdCalculatedPlane* plane);
 
 static inline int mwsffrm_IsCurCcs(MwsPlayer* player)
 {
@@ -195,15 +185,15 @@ int mwl_convPtypeToSFD(int type)
 void mwPlyCalcYccPlane(void* buffer, int width, int height,
                        MwsYccPlane* output)
 {
-    SfdCalculatedPlane plane;
+    MPVPlaneSet plane;
 
     SFD_CalcYccPlane(buffer, width, height, &plane);
-    output->y = plane.y;
-    output->cb = plane.cb;
-    output->cr = plane.cr;
-    output->y_pitch = plane.y_pitch;
-    output->cb_pitch = plane.c_pitch;
-    output->cr_pitch = plane.c_pitch;
+    output->y = plane.planes[2];
+    output->cb = plane.planes[0];
+    output->cr = plane.planes[1];
+    output->y_pitch = plane.luma_stride;
+    output->cb_pitch = plane.chroma_stride;
+    output->cr_pitch = plane.chroma_stride;
 }
 
 /* TODO: [provisional] linker-stripped (MAP UNUSED 0xA4); body of mwPlyGetCurFrm's frame-type block, compiles to 0xA4. */

@@ -23,6 +23,7 @@
 #include "fdlibm.h"
 #include "game/moves.h"
 #include "game/pz_moves.h"
+#include "game/pfxscript.h"
 
 #define PZ_FIGHTER_DISTANCE_FIXED 0x04
 
@@ -83,7 +84,6 @@ static int pz_fighters_idle_process(void);
 static float pz_fighters_handle_next_pending_move_simplified(void);
 static void pz_fighter_calculate_start_pos(void);
 static float p_puzzle_fighter_master(void);
-void load_effect_bank_with_context(char* name, LoadBgndCtx* context);
 static float p_plyr_pz_fighter_loop(void);
 static float pz_fighter_move_into_desired_position(void);
 static float pz_fighter_move_into_fighting_position_now(void);

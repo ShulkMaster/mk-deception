@@ -113,11 +113,6 @@ struct KonquestSuccessCondition {
     int current_count;
 };
 
-struct KonquestScreenLatch {
-    ScreenObj* object;
-    unsigned int instance;
-};
-
 struct KonquestBackgroundBox {
     struct KonquestScreenLatch pieces[5];
 };
@@ -278,31 +273,6 @@ struct KonquestSwitchPdata {
     PlyrInfo* player;
 };
 
-struct KonquestTrialWindowPdata {
-    MkHdr hdr;
-    int left;
-    int bottom;
-    int priority;
-    int width;
-    int top;
-    unsigned int prompt_flags;
-    int timeout;
-    unsigned int color;
-    int font;
-    int controller_port;
-    const char* button_charmap;
-    int swap_buttons;
-    char text[0x4B0];
-    int visible_item_count;
-    int art_slot;
-    struct KonquestScreenLatch frame[9];
-    struct KonquestScreenLatch prompt_ok;
-    struct KonquestScreenLatch prompt_retry;
-    struct KonquestScreenLatch prompt_548;
-    struct KonquestScreenLatch prompt_550;
-    struct KonquestScreenLatch prompt_cancel;
-};
-
 static struct KonquestMissionState* mission_state;
 static struct KonquestMissionStateLatch mission_state_item;
 static AnimPdata* current_anim_pdata;
@@ -321,7 +291,6 @@ struct TrialWrapupEntry generic_char_failure_table[5] = {
 struct TrialWrapupData generic_char_wrapup_data = {
     0, generic_char_success_table, 0, generic_char_failure_table
 };
-extern MslSoundHandle bgnd_music_ptr1;
 extern struct KonquestTrialAnimations bgnd_animations;
 int text_window_state;
 
@@ -341,8 +310,8 @@ void text_window_fade_in(unsigned char ticks);
 void create_string_objects(void);
 static float p_transform_into_monk(void);
 static float p_transform_into_player(void);
-static void set_prompt_items(struct KonquestTrialWindowPdata* unused);
-static void plot_and_show_window_frame(struct KonquestTrialWindowPdata* unused);
+static void set_prompt_items(struct TextWindowPdata* unused);
+static void plot_and_show_window_frame(struct TextWindowPdata* unused);
 static void text_window_fade_out(unsigned char ticks);
 static void increment_progress_count(unsigned char increment);
 static void trial_show_move_message(void);
@@ -375,7 +344,7 @@ static void hide_background_box(int style) {
 }
 
 static inline ScreenObj* load_prompt(
-    struct KonquestTrialWindowPdata* pdata, struct KonquestScreenLatch* latch,
+    struct TextWindowPdata* pdata, struct KonquestScreenLatch* latch,
     const char* name, int insert) {
     ScreenObj* object = MK_LIVE(latch->object, latch->instance);
 
@@ -2592,7 +2561,7 @@ void trial_set_ending_functions(
 void trial_show_text_window(
     int string_id, float x, float y, float scale, int style, int flags) {
     struct KonquestMissionState* state;
-    struct KonquestTrialWindowPdata* pdata;
+    struct TextWindowPdata* pdata;
     const char* text;
     int swap_buttons = 0;
     int drone_is_right;
@@ -2828,8 +2797,8 @@ void trial_set_next_mission(
 }
 
 float p_show_text_window(void) {
-    struct KonquestTrialWindowPdata* window =
-        (struct KonquestTrialWindowPdata*)apdata;
+    struct TextWindowPdata* window =
+        (struct TextWindowPdata*)apdata;
     int result = 0;
 
     if (window->prompt_flags & 0x10) {
@@ -2901,8 +2870,8 @@ void text_window_fade_in(unsigned char ticks) {
     int alpha = 0;
     int target;
     unsigned char step;
-    struct KonquestTrialWindowPdata* pdata =
-        (struct KonquestTrialWindowPdata*)apdata;
+    struct TextWindowPdata* pdata =
+        (struct TextWindowPdata*)apdata;
 
     if (pdata != 0) {
         target = (unsigned char)pdata->color;
@@ -2931,8 +2900,8 @@ void text_window_fade_in(unsigned char ticks) {
 static void text_window_fade_out(unsigned char ticks) {
     int alpha = 0xFF;
     unsigned char alpha_step = 0xFF / ticks;
-    struct KonquestTrialWindowPdata* pdata =
-        (struct KonquestTrialWindowPdata*)apdata;
+    struct TextWindowPdata* pdata =
+        (struct TextWindowPdata*)apdata;
     ScreenObj* object;
     int index;
 
@@ -2978,9 +2947,9 @@ static void text_window_fade_out(unsigned char ticks) {
     }
 }
 
-void plot_and_show_window_frame(struct KonquestTrialWindowPdata* unused) {
-    struct KonquestTrialWindowPdata* pdata =
-        (struct KonquestTrialWindowPdata*)apdata;
+void plot_and_show_window_frame(struct TextWindowPdata* unused) {
+    struct TextWindowPdata* pdata =
+        (struct TextWindowPdata*)apdata;
     int left;
     int right;
     int bottom;
@@ -3021,10 +2990,10 @@ void plot_and_show_window_frame(struct KonquestTrialWindowPdata* unused) {
     place_frame_piece(&pdata->frame[8], right, top, 1.0f, 1.0f, 0);
 }
 
-void set_prompt_items(struct KonquestTrialWindowPdata* unused) {
+void set_prompt_items(struct TextWindowPdata* unused) {
     int y;
-    struct KonquestTrialWindowPdata* pdata =
-        (struct KonquestTrialWindowPdata*)apdata;
+    struct TextWindowPdata* pdata =
+        (struct TextWindowPdata*)apdata;
     ScreenObj* object;
 
     if (pdata == 0) {
@@ -3088,9 +3057,9 @@ void create_string_objects(void) {
     int alignment;
     StringObj* string;
     PfxColor color;
-    struct KonquestTrialWindowPdata* pdata;
+    struct TextWindowPdata* pdata;
 
-    pdata = (struct KonquestTrialWindowPdata*)apdata;
+    pdata = (struct TextWindowPdata*)apdata;
     if (pdata != 0) {
         if (pdata->prompt_flags & 0x800) {
             alignment = 1;
@@ -3116,7 +3085,7 @@ void create_string_objects(void) {
 }
 
 void load_window_frame(void) {
-    struct KonquestTrialWindowPdata* pdata = (struct KonquestTrialWindowPdata*)apdata;
+    struct TextWindowPdata* pdata = (struct TextWindowPdata*)apdata;
     int frame_flags;
     int index;
 
@@ -3628,7 +3597,7 @@ void trial_debug_mission_list(int unused) {
 void show_text(
     int font, unsigned int color, unsigned int string_id, float x, float y,
     float scale, unsigned int prompt_flags, int duration) {
-    struct KonquestTrialWindowPdata* pdata;
+    struct TextWindowPdata* pdata;
 
     if (_create_mkproc_generic_bigstack(
             0x9002, aproc->priority + 1, p_show_text_window,

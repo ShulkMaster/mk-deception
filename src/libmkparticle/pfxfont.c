@@ -9,10 +9,6 @@
 
 #define COLOR_TAG "<COLOR=0x"
 
-static const float s_zero = 0.0f;
-static const float s_one = 1.0f;
-static const float s_255 = 255.0f;
-
 static int cull_mode;
 static PfxFontFreeFn font_memory_free;
 static PfxFontAllocFn font_memory_alloc;
@@ -33,7 +29,7 @@ int pfxfont_get_width(FontMetrics* metrics, const char* text) {
     float widest;
     unsigned int ch;
 
-    line = s_zero;
+    line = 0.0f;
     widest = line;
     if (text == 0) {
         return 0;
@@ -47,7 +43,7 @@ int pfxfont_get_width(FontMetrics* metrics, const char* text) {
             if (line > widest) {
                 widest = line;
             }
-            line = s_zero;
+            line = 0.0f;
         }
         if (ch >= 0x20 && (int)ch < 0x100) {
             line += metrics->glyphs[ch - 0x20].advance;
@@ -74,9 +70,9 @@ int pfxfont_get_height(FontMetrics* metrics, const char* text) {
         return 0;
     }
 
-    line_h = s_zero;
+    line_h = 0.0f;
     max_glyph_h = line_h;
-    spacing = s_one;
+    spacing = 1.0f;
 
     for (; (b = *(unsigned char*)text, ch = (signed char)b, ch != 0); text++) {
         ch = (signed char)b;
@@ -87,7 +83,7 @@ int pfxfont_get_height(FontMetrics* metrics, const char* text) {
         if ((signed char)b == '\n') {
             line_h += max_glyph_h;
             line_h += spacing;
-            max_glyph_h = s_zero;
+            max_glyph_h = 0.0f;
         }
     }
     line_h += max_glyph_h;
@@ -111,10 +107,10 @@ void pfxfont_string_init(PfxFontString* ctx) {
     float one;
 
     memset(ctx, 0, sizeof(*ctx));
-    pfx_native_set_rgba(&ctx->instance0.native_color, s_255, s_255, s_255, s_255);
+    pfx_native_set_rgba(&ctx->instance0.native_color, 255.0f, 255.0f, 255.0f, 255.0f);
 
     ctx->transform = (PfxFontTransform*)(((uptr)ctx + 0x13) & ~(uptr)0xF);
-    one = s_one;
+    one = 1.0f;
     ctx->transform->rx = one;
     ctx->transform->uy = one;
     ctx->transform->az = one;
@@ -199,7 +195,7 @@ void pfxfont_string_set(PfxFontString* ctx, PfxFontSlot* font, const char* text,
     void* raw;
     unsigned char ch;
 
-    max_w = s_zero;
+    max_w = 0.0f;
     prev = 0;
     char_i = 0;
     run_len = 0;
@@ -221,12 +217,12 @@ void pfxfont_string_set(PfxFontString* ctx, PfxFontSlot* font, const char* text,
     }
 
     cfg = &_pfx_config;
-    zero = s_zero;
+    zero = 0.0f;
     while (remaining > 0) {
         pos = 0;
         line_end = 0;
         last_space = 0;
-        line_w = s_zero;
+        line_w = 0.0f;
         line_w_at_space = line_w;
 
         while (line_end < remaining) {
@@ -247,7 +243,7 @@ void pfxfont_string_set(PfxFontString* ctx, PfxFontSlot* font, const char* text,
                 line_w += font->metrics->letter_spacing;
             }
 
-            if (wrap_w > s_zero && line_w > wrap_w && last_space > 0) {
+            if (wrap_w > 0.0f && line_w > wrap_w && last_space > 0) {
                 line_end = last_space;
                 line_w = line_w_at_space;
                 break;
@@ -271,7 +267,7 @@ void pfxfont_string_set(PfxFontString* ctx, PfxFontSlot* font, const char* text,
 
         while (pos < line_end) {
             if (cur->char_count == 0 || char_i >= run_len) {
-                if (line_w > s_zero) {
+                if (line_w > 0.0f) {
                     if (prev != 0) {
                         nativefont_instance_unlock(prev);
                         cur = font_memory_alloc(sizeof(*cur));
@@ -308,7 +304,7 @@ void pfxfont_string_set(PfxFontString* ctx, PfxFontSlot* font, const char* text,
             if (pos < line_end) {
                 ch = text[pos];
                 if (ch == ' ') {
-                    if (pen_x > s_zero) {
+                    if (pen_x > 0.0f) {
                         pen_x += font->metrics->space_width;
                         pen_x += font->metrics->letter_spacing;
                     }
@@ -339,7 +335,7 @@ void pfxfont_string_set(PfxFontString* ctx, PfxFontSlot* font, const char* text,
         char_i++;
         text += pos;
         remaining -= pos;
-        pen_x = s_zero;
+        pen_x = 0.0f;
         pen_y += font->metrics->line_height;
     }
 

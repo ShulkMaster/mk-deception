@@ -76,29 +76,11 @@ static float p_constrain_players(void);
 static void repel_players(void);
 static void keep_players_on_tightrope(void);
 
-
-static inline MkObj* constrain_player_object(PlyrInfo* player) {
-    return player->slot.mirror_a;
-}
-
 static inline float tightrope_projection(const MkObj* object) {
     return object->pos.value.x * tightrope_uv.x +
            object->pos.value.z * tightrope_uv.z;
 }
 
-static inline int object_can_be_repelled(const MkObj* object) {
-    return object->flags.bit09_4 != 0;
-}
-
-static inline int object_ignores_wall_limits(const MkObj* object) {
-    return object->flags.bit0B_6 != 0;
-}
-
-static inline int player_ignores_obstacles(const PlyrPdata* player) {
-    return player->state_flags.bits.bit3 != 0;
-}
-
-#define CONSTRAIN_ABS(value) ((value) >= 0.0f ? (value) : -(value))
 #define CONSTRAIN_P1_OBJECT (g_game_info.plyr0.slot.mirror_a)
 #define CONSTRAIN_P2_OBJECT (g_game_info.plyr1.slot.mirror_a)
 #define CONSTRAIN_P1_PDATA (g_game_info.plyr0.slot.pdata)
@@ -550,7 +532,6 @@ void start_constrain_proc(void) {
     }
 }
 
-
 void set_constrain_last_pos(int player, Vec* position) {
     if (find_mkproc_pid(0x1003) != 0) {
         tightrope_set = 0;
@@ -686,23 +667,23 @@ static void repel_players(void) {
         projection_1 = tightrope_projection(player_1);
         projection_2 = tightrope_projection(player_2);
         if (projection_1 > projection_2) {
-            if (object_can_be_repelled(CONSTRAIN_P1_OBJECT)) {
+            if (CONSTRAIN_P1_OBJECT->flags.bit09_4 != 0) {
                 xz_x_v_add_xz(
                     &CONSTRAIN_P1_OBJECT->pos.value, &tightrope_uv,
                     repel_strength * (repel_distance * repel_distance));
             }
-            if (object_can_be_repelled(CONSTRAIN_P2_OBJECT)) {
+            if (CONSTRAIN_P2_OBJECT->flags.bit09_4 != 0) {
                 xz_x_v_add_xz(
                     &CONSTRAIN_P2_OBJECT->pos.value, &tightrope_uv,
                     -repel_strength * (repel_distance * repel_distance));
             }
         } else {
-            if (object_can_be_repelled(CONSTRAIN_P1_OBJECT)) {
+            if (CONSTRAIN_P1_OBJECT->flags.bit09_4 != 0) {
                 xz_x_v_add_xz(
                     &CONSTRAIN_P1_OBJECT->pos.value, &tightrope_uv,
                     -repel_strength * (repel_distance * repel_distance));
             }
-            if (object_can_be_repelled(CONSTRAIN_P2_OBJECT)) {
+            if (CONSTRAIN_P2_OBJECT->flags.bit09_4 != 0) {
                 xz_x_v_add_xz(
                     &CONSTRAIN_P2_OBJECT->pos.value, &tightrope_uv,
                     repel_strength * (repel_distance * repel_distance));
@@ -710,11 +691,11 @@ static void repel_players(void) {
         }
     }
 
-    if (!object_ignores_wall_limits(CONSTRAIN_P1_OBJECT) &&
-        !object_ignores_wall_limits(CONSTRAIN_P2_OBJECT)) {
+    if (CONSTRAIN_P1_OBJECT->flags.bit0B_6 == 0 &&
+        CONSTRAIN_P2_OBJECT->flags.bit0B_6 == 0) {
         projection_1 = tightrope_projection(CONSTRAIN_P1_OBJECT);
         projection_2 = tightrope_projection(CONSTRAIN_P2_OBJECT);
-        distance = CONSTRAIN_ABS(projection_1 - projection_2);
+        distance = MK_FABS(projection_1 - projection_2);
 
         if (distance > 6.5f) {
             if (!constrain_state.separated) {
@@ -778,8 +759,8 @@ static void repel_players(void) {
         left_wall_player_dist = push_1 < 0.0f ? -push_1 : 0.0f;
         right_wall_player_dist = push_2 < 0.0f ? -push_2 : 0.0f;
 
-        if (object_can_be_repelled(CONSTRAIN_P1_OBJECT) ||
-            object_can_be_repelled(CONSTRAIN_P2_OBJECT)) {
+        if (CONSTRAIN_P1_OBJECT->flags.bit09_4 != 0 ||
+            CONSTRAIN_P2_OBJECT->flags.bit09_4 != 0) {
             if (push_1 > 0.0f) {
                 xz_x_v_add_xz(
                     &CONSTRAIN_P1_OBJECT->pos.value, &tightrope_uv,
@@ -793,7 +774,7 @@ static void repel_players(void) {
         }
     }
 
-    if (!player_ignores_obstacles(CONSTRAIN_P1_PDATA) &&
+    if (CONSTRAIN_P1_PDATA->state_flags.bits.bit3 == 0 &&
         g_game_info.plyr0.collision_data != 0) {
         bgnd_clear_danger_zone_callback(CONSTRAIN_P1_PDATA);
         movement_1.x =
@@ -810,7 +791,7 @@ static void repel_players(void) {
             &movement_1, &CONSTRAIN_P1_OBJECT->pos.value, &constrain_info);
     }
 
-    if (!player_ignores_obstacles(CONSTRAIN_P2_PDATA) &&
+    if (CONSTRAIN_P2_PDATA->state_flags.bits.bit3 == 0 &&
         g_game_info.plyr1.collision_data != 0) {
         bgnd_clear_danger_zone_callback(CONSTRAIN_P2_PDATA);
         movement_2.x =
@@ -828,10 +809,33 @@ static void repel_players(void) {
     }
 }
 
-static inline void update_tightrope_plane(MkObj* player_1, MkObj* player_2) {
-    Vec direction;
+static void set_tightrope(Vec* direction) {
+    tightrope_uv.x = direction->x;
+    tightrope_uv.y = direction->y;
+    tightrope_uv.z = direction->z;
+    tightrope_perp_uv.x = tightrope_uv.z;
+    tightrope_perp_uv.z = -tightrope_uv.x;
+    if (!g_game_info.feature_flags.bits.online_game) {
+        tightrope_dist =
+            CONSTRAIN_P1_OBJECT->pos.value.x * tightrope_perp_uv.x +
+            CONSTRAIN_P1_OBJECT->pos.value.y * tightrope_perp_uv.y +
+            CONSTRAIN_P1_OBJECT->pos.value.z * tightrope_perp_uv.z;
+    }
+    tightrope_set = 1;
+    tightrope_set_this_tick = 1;
+}
 
-    if (player_1 == 0 || player_2 == 0) {
+static void adjust_tightrope(void) {
+    Vec direction;
+    MkObj* player_1;
+    MkObj* player_2;
+
+    player_1 = g_game_info.plyr0.slot.mirror_a;
+    if (player_1 == 0) {
+        return;
+    }
+    player_2 = g_game_info.plyr1.slot.mirror_a;
+    if (player_2 == 0) {
         return;
     }
     if (xz_unit_vector_recip(
@@ -843,48 +847,18 @@ static inline void update_tightrope_plane(MkObj* player_1, MkObj* player_2) {
             direction.x = -direction.x;
             direction.z = -direction.z;
         }
-
-        tightrope_uv.x = direction.x;
-        tightrope_uv.y = direction.y;
-        tightrope_uv.z = direction.z;
-        tightrope_perp_uv.x = tightrope_uv.z;
-        tightrope_perp_uv.z = -tightrope_uv.x;
-        if (!g_game_info.feature_flags.bits.online_game) {
-            tightrope_dist =
-                CONSTRAIN_P1_OBJECT->pos.value.x * tightrope_perp_uv.x +
-                CONSTRAIN_P1_OBJECT->pos.value.y * tightrope_perp_uv.y +
-                CONSTRAIN_P1_OBJECT->pos.value.z * tightrope_perp_uv.z;
-        }
-        tightrope_set = 1;
-        tightrope_set_this_tick = 1;
+        set_tightrope(&direction);
     }
 }
 
-static inline void apply_tightrope_to_players(MkObj* player_1) {
-    MkObj* player_2;
+static void tightrope_plyr(MkObj* player) {
     float offset;
 
-    if (tightrope_set) {
-        offset =
-            xz_dot_xz(&player_1->pos.value, &tightrope_perp_uv) - tightrope_dist;
-        if (offset < -0.1f) {
-            xz_x_v_add_xz(
-                &player_1->pos.value, &tightrope_perp_uv, -(0.1f + offset));
-        } else if (offset > 0.1f) {
-            xz_x_v_add_xz(
-                &player_1->pos.value, &tightrope_perp_uv, 0.1f - offset);
-        }
-
-        player_2 = g_game_info.plyr1.slot.mirror_a;
-        offset =
-            xz_dot_xz(&player_2->pos.value, &tightrope_perp_uv) - tightrope_dist;
-        if (offset < -0.1f) {
-            xz_x_v_add_xz(
-                &player_2->pos.value, &tightrope_perp_uv, -(0.1f + offset));
-        } else if (offset > 0.1f) {
-            xz_x_v_add_xz(
-                &player_2->pos.value, &tightrope_perp_uv, 0.1f - offset);
-        }
+    offset = xz_dot_xz(&player->pos.value, &tightrope_perp_uv) - tightrope_dist;
+    if (offset < -0.1f) {
+        xz_x_v_add_xz(&player->pos.value, &tightrope_perp_uv, -(0.1f + offset));
+    } else if (offset > 0.1f) {
+        xz_x_v_add_xz(&player->pos.value, &tightrope_perp_uv, 0.1f - offset);
     }
 }
 
@@ -892,21 +866,24 @@ static void keep_players_on_tightrope(void) {
     MkObj* player_2;
     MkObj* player_1;
 
-    player_1 = constrain_player_object(&g_game_info.plyr0);
+    player_1 = g_game_info.plyr0.slot.mirror_a;
     if (player_1 == 0 ||
-        (player_2 = constrain_player_object(&g_game_info.plyr1)) == 0) {
+        (player_2 = g_game_info.plyr1.slot.mirror_a) == 0) {
         return;
     }
 
     if (!player_1->flags.tightrope_restricted ||
         !player_2->flags.tightrope_restricted ||
         !tightrope_set || update_tr_due_to_arena_edge) {
-        update_tightrope_plane(player_1, player_2);
+        adjust_tightrope();
         update_tr_due_to_arena_edge = 0;
         return;
     }
 
-    apply_tightrope_to_players(player_1);
+    if (tightrope_set) {
+        tightrope_plyr(player_1);
+        tightrope_plyr(g_game_info.plyr1.slot.mirror_a);
+    }
 }
 
 float get_constrain_player_distance(void) {

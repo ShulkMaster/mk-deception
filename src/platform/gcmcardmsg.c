@@ -144,31 +144,6 @@ static inline int is_hault_message_id(int id) {
     }
 }
 
-static inline void format_no_space_body(int device) {
-    sprintf(message_buffer, STR_MC_FMT_SSSDSDS,
-            nbc_find_text(0x4c, 0),
-            nbc_find_text(gc_mc_default_name[device], 0),
-            nbc_find_text(0x4d, 0), 1, nbc_find_text(0x4e, 0),
-            0x3a, nbc_find_text(0x4f, 0));
-    set_memcard_popup_message_body_text(message_buffer);
-}
-
-static inline void format_no_space_options(const char* name) {
-    sprintf(message_buffer, STR_MC_FMT_NO_SPACE_OPTS,
-            nbc_find_text(0x12, 0), name, nbc_find_text(0x13, 0),
-            nbc_find_text(0x50, 0), nbc_find_text(0x51, 0));
-    set_memcard_popup_message_options_text(message_buffer);
-}
-
-static inline int boot_storage_status_changed(const int* previous) {
-    int device;
-    for (device = 0; device < STORAGE_MAX_DEVICES; device++) {
-        if (DEVICE_AT(device)->status != previous[device]) {
-            return 1;
-        }
-    }
-    return 0;
-}
 static void mcard_msg_card_change_at_format_rtn(void);
 
 static inline void mcard_msg_handle_halt_dismissal(void) {
@@ -206,40 +181,9 @@ static void mcard_msg_no_room_for_profile_rtn(void);
 static void mcard_msg_debug_rtn(void);
 static void mcard_msg_format_failed_rtn(void);
 
-static inline void format_failed_body(int device) {
-    const char* suffix;
-    const char* slot_name;
-    const char* prefix;
-    suffix = nbc_find_text(0x60, 0);
-    slot_name = nbc_find_text(gc_mc_default_name[device], 0);
-    prefix = nbc_find_text(0x5f, 0);
-    sprintf(message_buffer, STR_MC_FMT_SSS, prefix, slot_name, suffix);
-}
-
-static inline void set_memcard_slot_message_body(int device, int first_text,
-                                                int last_text, const char* format) {
-    const char* partA;
-    const char* slotName;
-    const char* partB;
-
-    partA = nbc_find_text(first_text, 0);
-    slotName = nbc_find_text(gc_mc_default_name[device], 0);
-    partB = nbc_find_text(last_text, 0);
-    sprintf(message_buffer, format, partB, slotName, partA);
-    set_memcard_popup_message_body_text(message_buffer);
-}
 static void mcard_msg_format_confirmation_rtn(void);
 static void mcard_msg_no_file_rtn(void);
 
-static inline void no_file_body(int device) {
-    const char* suffix;
-    const char* slot_name;
-
-    suffix = nbc_find_text(0xe, 0);
-    slot_name = nbc_find_text(gc_mc_default_name[device], 0);
-    sprintf(message_buffer, STR_MC_FMT_SS,
-        nbc_find_text(0xd, 0), slot_name, suffix);
-}
 static void mcard_msg_card_gone_rtn(void);
 static void mcard_msg_crc_failure_rtn(void);
 static void mcard_msg_incompatible_card_rtn(void);
@@ -252,16 +196,6 @@ static void mcard_msg_no_cards_at_cap_rtn(void);
 static void mcard_msg_no_cards_at_settings_rtn(void);
 static void mcard_msg_no_cards_at_boot_rtn(void);
 static void mcard_msg_mu_removed_rtn(void);
-
-static inline void format_deleting_body(int device) {
-    const char* suffix;
-    const char* slot_name;
-    const char* prefix;
-    suffix = nbc_find_text(0x1f, 0);
-    slot_name = nbc_find_text(gc_mc_default_name[device], 0);
-    prefix = nbc_find_text(0x1e, 0);
-    sprintf(message_buffer, STR_MC_FMT_SS, prefix, slot_name, suffix);
-}
 
 void (*msg_routine_table[])(void) = {
     mcmsg_nothing,
@@ -341,7 +275,9 @@ void mcard_msg_create(int device) {
     }
     init_memcard_msg_screen();
     set_memcard_popup_message_title_text(nbc_find_text(0x29, 0));
-    set_memcard_slot_message_body(device, 0x2b, 0x2a, STR_MC_FMT_SS);
+    sprintf(message_buffer, STR_MC_FMT_SS, nbc_find_text(0x2a, 0),
+            nbc_find_text(gc_mc_default_name[device], 0), nbc_find_text(0x2b, 0));
+    set_memcard_popup_message_body_text(message_buffer);
     set_memcard_popup_message_options_text(STR_MC_FMT_SPACE);
     set_memcard_popup_message_type(6);
     fire_up_memcard_mesage_screen();
@@ -393,7 +329,8 @@ void mcard_msg_deleting_file(int device) {
     }
     init_memcard_msg_screen();
     set_memcard_popup_message_title_text(nbc_find_text(0x1d, 0));
-    format_deleting_body(device);
+    sprintf(message_buffer, STR_MC_FMT_SS, nbc_find_text(0x1e, 0),
+            nbc_find_text(gc_mc_default_name[device], 0), nbc_find_text(0x1f, 0));
     set_memcard_popup_message_body_text(message_buffer);
     set_memcard_popup_message_options_text(STR_MC_FMT_SPACE);
     set_memcard_popup_message_type(8);
@@ -495,6 +432,32 @@ static void mcard_msg_mu_removed_rtn(void) {
         eat_pad_action(1);
         format_msg_accept(&mcard_msg_mu_removed_answer, 2);
     }
+}
+
+static inline void mcard_msg_no_cards_at_boot(void) {
+    const char* slotName;
+    const char* optA;
+    const char* bodyPart;
+
+    slotName = nbc_find_text(0x70, 0);
+    if (slotName == 0) {
+        slotName = STR_MC_FMT_SPACE;
+    }
+    init_memcard_msg_screen();
+    set_memcard_popup_message_title_text(nbc_find_text(0x32, 0));
+    bodyPart = nbc_find_text(0x33, 0);
+    sprintf(message_buffer, STR_MC_FMT_S, bodyPart);
+    set_memcard_popup_message_body_text(message_buffer);
+    optA = nbc_find_text(0x15, 0);
+    sprintf(message_buffer, STR_MC_FMT_SSSS,
+        nbc_find_text(0x12, 0), slotName, nbc_find_text(0x13, 0), optA);
+    set_memcard_popup_message_options_text(message_buffer);
+    set_memcard_popup_message_type(0xb);
+    fire_up_memcard_mesage_screen();
+    mcard_msg__no_cards_at_boot_answer = 0;
+    mcard_msg_active = 0x19;
+    prepare_for_haulting_message();
+    sleep_aproc(1.0f);
 }
 
 static void mcard_msg_no_cards_at_boot_rtn(void) {
@@ -711,6 +674,33 @@ static void mcard_msg_wrong_device_rtn(void) {
     }
 }
 
+static inline void mcard_msg_no_space(const char* nameOrNull, int device) {
+    if (device < 0 || device >= 2) {
+        return;
+    }
+    if (nameOrNull == 0) {
+        nameOrNull = STR_MC_FMT_SPACE;
+    }
+    init_memcard_msg_screen();
+    set_memcard_popup_message_title_text(nbc_find_text(0x4b, 0));
+    sprintf(message_buffer, STR_MC_FMT_SSSDSDS,
+            nbc_find_text(0x4c, 0),
+            nbc_find_text(gc_mc_default_name[device], 0),
+            nbc_find_text(0x4d, 0), 1, nbc_find_text(0x4e, 0),
+            0x3a, nbc_find_text(0x4f, 0));
+    set_memcard_popup_message_body_text(message_buffer);
+    sprintf(message_buffer, STR_MC_FMT_NO_SPACE_OPTS,
+            nbc_find_text(0x12, 0), nameOrNull, nbc_find_text(0x13, 0),
+            nbc_find_text(0x50, 0), nbc_find_text(0x51, 0));
+    set_memcard_popup_message_options_text(message_buffer);
+    set_memcard_popup_message_type(0xb);
+    fire_up_memcard_mesage_screen();
+    mcard_msg_no_space_answer = 0;
+    mcard_msg_active = 0x12;
+    prepare_for_haulting_message();
+    sleep_aproc(1.0f);
+}
+
 static void mcard_msg_no_space_rtn(void) {
     if (pad_action_pressed(0)) {
         eat_pad_action(0);
@@ -869,7 +859,8 @@ void mcard_msg_no_file(int device) {
     }
     init_memcard_msg_screen();
     set_memcard_popup_message_title_text(nbc_find_text(0xc, 0));
-    no_file_body(device);
+    sprintf(message_buffer, STR_MC_FMT_SS, nbc_find_text(0xd, 0),
+            nbc_find_text(gc_mc_default_name[device], 0), nbc_find_text(0xe, 0));
     set_memcard_popup_message_body_text(message_buffer);
     set_memcard_popup_message_options_text(nbc_find_text(0x11, 0));
     set_memcard_popup_message_type(0xc);
@@ -943,7 +934,9 @@ void mcard_msg_format_successful(int device) {
     }
     init_memcard_msg_screen();
     set_memcard_popup_message_title_text(nbc_find_text(0x5b, 0));
-    set_memcard_slot_message_body(device, 0x5d, 0x5c, STR_MC_FMT_SSS);
+    sprintf(message_buffer, STR_MC_FMT_SSS, nbc_find_text(0x5c, 0),
+            nbc_find_text(gc_mc_default_name[device], 0), nbc_find_text(0x5d, 0));
+    set_memcard_popup_message_body_text(message_buffer);
     set_memcard_popup_message_options_text(STR_MC_FMT_SPACE);
     set_memcard_popup_message_type(9);
     fire_up_memcard_mesage_screen();
@@ -958,7 +951,8 @@ void mcard_msg_format_failed(int device) {
     }
     init_memcard_msg_screen();
     set_memcard_popup_message_title_text(nbc_find_text(0x5e, 0));
-    format_failed_body(device);
+    sprintf(message_buffer, STR_MC_FMT_SSS, nbc_find_text(0x5f, 0),
+            nbc_find_text(gc_mc_default_name[device], 0), nbc_find_text(0x60, 0));
     set_memcard_popup_message_body_text(message_buffer);
     set_memcard_popup_message_options_text(nbc_find_text(0x10, 0));
     set_memcard_popup_message_type(5);
@@ -1505,26 +1499,14 @@ int is_this_a_hault_message(void) {
     return is_hault_message_id(mcard_msg_active);
 }
 
-static inline void boot_show_no_cards_message(void) {
-    const char* slotName;
-    const char* optA;
-    const char* bodyPart;
-
-    slotName = nbc_find_text(0x70, 0);
-    if (slotName == 0) {
-        slotName = STR_MC_FMT_SPACE;
+static inline int gc_any_status_changed(const int* previous) {
+    int device;
+    for (device = 0; device < STORAGE_MAX_DEVICES; device++) {
+        if (DEVICE_AT(device)->status != previous[device]) {
+            return 1;
+        }
     }
-    init_memcard_msg_screen();
-    set_memcard_popup_message_title_text(nbc_find_text(0x32, 0));
-    bodyPart = nbc_find_text(0x33, 0);
-    sprintf(message_buffer, STR_MC_FMT_S, bodyPart);
-    set_memcard_popup_message_body_text(message_buffer);
-    optA = nbc_find_text(0x15, 0);
-    sprintf(message_buffer, STR_MC_FMT_SSSS,
-        nbc_find_text(0x12, 0), slotName, nbc_find_text(0x13, 0), optA);
-    set_memcard_popup_message_options_text(message_buffer);
-    set_memcard_popup_message_type(0xb);
-    fire_up_memcard_mesage_screen();
+    return 0;
 }
 
 void gc_boot_space_check(void) {
@@ -1543,7 +1525,7 @@ void gc_boot_space_check(void) {
             prevStatus[device] = DEVICE_AT(device)->status;
         }
         statusRc = update_storage_status(0);
-        if (boot_storage_status_changed(prevStatus) != 0 || statusRc != 0) {
+        if (gc_any_status_changed(prevStatus) != 0 || statusRc != 0) {
             continue;
         }
 
@@ -1557,11 +1539,7 @@ void gc_boot_space_check(void) {
             break;
         }
 
-        boot_show_no_cards_message();
-        mcard_msg__no_cards_at_boot_answer = 0;
-        mcard_msg_active = 0x19;
-        prepare_for_haulting_message();
-        sleep_aproc(1.0f);
+        mcard_msg_no_cards_at_boot();
 
         active = mcard_msg_active;
         if (active != 0) {
@@ -1584,27 +1562,11 @@ void gc_boot_space_check(void) {
 }
 
 int gc_no_space_routine(const char* nameOrNull, int device) {
-    const char* name;
     int ret;
     int active;
 
     ret = 1;
-    name = nameOrNull;
-    if (device >= 0 && device < 2) {
-        if (name == 0) {
-            name = STR_MC_FMT_SPACE;
-        }
-        init_memcard_msg_screen();
-        set_memcard_popup_message_title_text(nbc_find_text(0x4b, 0));
-        format_no_space_body(device);
-        format_no_space_options(name);
-        set_memcard_popup_message_type(0xb);
-        fire_up_memcard_mesage_screen();
-        mcard_msg_no_space_answer = 0;
-        mcard_msg_active = 0x12;
-        prepare_for_haulting_message();
-        sleep_aproc(1.0f);
-    }
+    mcard_msg_no_space(nameOrNull, device);
 
     switch (mcard_msg_no_space_answer) {
     case 2:

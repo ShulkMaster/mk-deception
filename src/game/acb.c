@@ -34,10 +34,6 @@ static const char movelist_charmap[] = "lrRLYBAX...../.:.";
 static const char movelist_charmap[] = "LRlrABXY...../.:.";
 #endif
 
-
-static const float movelist_loop_neg_one = -1.0f;
-static const float movelist_loop_pos_one = 1.0f;
-
 struct MovelistVtable {
     MkVtableCastFn fn0;
     MkVtableCastFn fn1;
@@ -58,9 +54,6 @@ struct MovelistVtable vtbl_movelist = {
 };
 
 static char space[] = " ";
-
-extern unsigned char p1_profile_switch_map[];
-
 
 static void init_movelist(MovelistPdata* movelist_pdata);
 static float p_loop_movelist(void);
@@ -332,9 +325,9 @@ static float p_loop_movelist(void) {
 
     screen_name = get_current_screen_name();
     if (screen_name == 0 || strcmp(screen_name, "pause_movelist") != 0) {
-        return movelist_loop_neg_one;
+        return -1.0f;
     }
-    return movelist_loop_pos_one;
+    return 1.0f;
 }
 
 static const char* fn_stub1(void) {

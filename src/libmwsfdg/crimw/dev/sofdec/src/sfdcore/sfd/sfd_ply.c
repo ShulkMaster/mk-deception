@@ -1,4 +1,5 @@
 #include "sofdec/sfd_player.h"
+#include "sofdec/sfd_see.h"
 #include "sofdec/uty_math.h"
 #include "sofdec/uty_mem.h"
 #include "sofdec/uty_timer.h"
@@ -106,7 +107,7 @@ static int sfply_ResetHn(SfdHandle* handle)
     SfdCallbackObject external_clock_arg1;
     SfdUserIsSkipFn user_is_skip_callback;
     int speed;
-    SfdHandle* seek_source;
+    SfdSeeWork* seek_source;
     int byte_rate;
     int file_size;
     int total_time_value;
@@ -135,16 +136,16 @@ static int sfply_ResetHn(SfdHandle* handle)
     external_clock_callback = handle->timer_state.external_clock_callback;
     external_clock_arg0 = handle->timer_state.external_clock_wrap;
     external_clock_arg1 = handle->timer_state.external_clock_object;
-    user_is_skip_callback = handle->timer_state.skip_state.callback;
+    user_is_skip_callback = handle->timer_state.is_skip_callback;
     speed = handle->timer_state.speed;
     video_pts = handle->timer_state.video_pts;
-    seek_source = (SfdHandle*)handle->seek_state.work;
+    seek_source = handle->seek_state.work;
     if (seek_source != 0) {
-        byte_rate = seek_source->timer_state.stream_time.byte_rate;
-        file_size = seek_source->timer_state.stream_time.file_size;
-        total_time_value = seek_source->timer_state.stream_time.total_time_value;
-        total_time_scale = seek_source->timer_state.stream_time.total_time_scale;
-        seek_position = seek_source->timer_state.stream_time.seek_position;
+        byte_rate = seek_source->timing.requested_byte_rate;
+        file_size = seek_source->timing.file_size;
+        total_time_value = seek_source->timing.total_time_value;
+        total_time_scale = seek_source->timing.total_time_scale;
+        seek_position = seek_source->timing.seek_position;
     } else {
         seek_position = 0;
         total_time_scale = 0;
@@ -217,7 +218,7 @@ static int sfply_ResetHn(SfdHandle* handle)
         }
     }
     if (seek_source != 0) {
-        SFD_EntrySeek(handle, (SfdSeeWork*)seek_source);
+        SFD_EntrySeek(handle, seek_source);
         SFD_SetByteRate(handle, byte_rate);
         SFD_SetFileSize(handle, file_size);
         SFD_SetTotTime(handle, total_time_value, total_time_scale);
@@ -234,7 +235,7 @@ int SFPLY_GetResetFlg(void)
     return SFLIB_libwork.reset_in_progress;
 }
 
-static inline int sfply_StopTr(SfdHandle* handle)
+static inline int sfply_TrStop(SfdHandle* handle)
 {
     int result;
 
@@ -249,14 +250,14 @@ static inline int sfply_StopTr(SfdHandle* handle)
     return 0;
 }
 
-static inline int sfply_StopHn(SfdHandle* handle)
+static inline int SFPLY_Stop(SfdHandle* handle)
 {
     int result;
 
     if (handle->playback_state == 1) {
         return 0;
     }
-    result = sfply_StopTr(handle);
+    result = sfply_TrStop(handle);
     if (result != 0) {
         return result;
     }
@@ -278,7 +279,7 @@ int SFD_Stop(SfdHandle* handle)
     if (SFLIB_CheckHn(handle) != 0) {
         return SFLIB_SetErr(0, 0xFF000133);
     }
-    result = sfply_StopHn(handle);
+    result = SFPLY_Stop(handle);
     handle->change_flag = 1;
     return result;
 }
@@ -309,7 +310,7 @@ int SFD_Destroy(SfdHandle* handle)
     if (SFLIB_CheckHn(handle) != 0) {
         return SFLIB_SetErr(0, 0xFF000131);
     }
-    sfply_StopHn(handle);
+    SFPLY_Stop(handle);
     SFHDS_FinishFhd(&handle->header_state);
     SFBUF_DestroySj(handle);
     handle->playback_state = 0;
@@ -490,7 +491,7 @@ SfdHandle* SFD_Create(SfdCreateConfig* create,
     return handle;
 }
 
-static inline int sfply_IsVidBufFull(SfdHandle* handle)
+static inline int sfply_EnoughViData(SfdHandle* handle)
 {
     int buffer_index = handle->transports[2].input_buffer;
     SfdBufferRingWork* ring = &handle->buffers[buffer_index].work.ring;
@@ -553,12 +554,12 @@ static int sfply_IsBpaOn(SfdHandle* handle)
     }
 
     if (SFSET_GetCond(handle, 5) == 1) {
-        if (sfply_IsVidBufFull(handle) != 0) return 0;
+        if (sfply_EnoughViData(handle) != 0) return 0;
     }
 
     SFTIM_GetTime(handle, &current_seconds, &current_subsecond);
-    reference_seconds = handle->timer_state.field_0284;
-    reference_scale = handle->timer_state.field_0288;
+    reference_seconds = handle->timer_state.maximum_reference_time;
+    reference_scale = handle->timer_state.maximum_reference_scale;
     reference_seconds -= UTY_MulDiv(SFSET_GetCond(handle, 0x44),
                                     reference_scale, 1000000);
     if (current_seconds <= 0 || reference_seconds <= 0) {
@@ -568,7 +569,7 @@ static int sfply_IsBpaOn(SfdHandle* handle)
                        reference_scale) == 0;
 }
 
-static inline int sfply_IsEndTime(SfdHandle* handle)
+static inline int sfply_IsEtime(SfdHandle* handle)
 {
     int current_seconds;
     int current_subsecond;
@@ -583,7 +584,7 @@ static inline int sfply_IsEndTime(SfdHandle* handle)
     return 1;
 }
 
-static inline int sfply_IsTermAll(SfdHandle* handle)
+static inline int sfply_IsEtrg(SfdHandle* handle)
 {
     int video_terminated;
     int audio_terminated;
@@ -611,7 +612,7 @@ static int sfply_IsStagnant(SfdHandle* handle)
     return 0;
 }
 
-static inline int sfply_IsOverTime(SfdHandle* handle)
+static inline int sfply_IsPlayTimeAutoStop(SfdHandle* handle)
 {
     int current_seconds;
     int current_subsecond;
@@ -628,15 +629,15 @@ static inline int sfply_IsOverTime(SfdHandle* handle)
     return 0;
 }
 
-static inline int sfply_StopPlay(SfdHandle* handle)
+static inline int sfply_Fin(SfdHandle* handle)
 {
-    int result = sfply_StopTr(handle);
+    int result = sfply_TrStop(handle);
     if (result != 0) return result;
     handle->requested_state = 6;
     return 0;
 }
 
-static inline int sfply_IsTermAny(SfdHandle* handle)
+static inline int sfply_IsAnyoneTerm(SfdHandle* handle)
 {
     int buffer_index;
 
@@ -650,7 +651,7 @@ static inline int sfply_IsTermAny(SfdHandle* handle)
     return 0;
 }
 
-static inline int sfply_IsAudBufFull(SfdHandle* handle)
+static inline int sfply_EnoughAiData(SfdHandle* handle)
 {
     int buffer_index = handle->transports[3].input_buffer;
     SfdBufferRingWork* ring = &handle->buffers[buffer_index].work.ring;
@@ -666,17 +667,17 @@ static int sfply_IsBpaOff(SfdHandle* handle)
     int reference_seconds;
     int reference_scale;
 
-    if (sfply_IsTermAny(handle) != 0) return 1;
+    if (sfply_IsAnyoneTerm(handle) != 0) return 1;
 
     if (SFSET_GetCond(handle, 5) == 1) {
-        if (sfply_IsVidBufFull(handle) != 0) return 1;
+        if (sfply_EnoughViData(handle) != 0) return 1;
     }
     if (SFSET_GetCond(handle, 6) == 1) {
-        if (sfply_IsAudBufFull(handle) != 0) return 1;
+        if (sfply_EnoughAiData(handle) != 0) return 1;
     }
     SFTIM_GetTime(handle, &current_seconds, &current_subsecond);
-    reference_seconds = handle->timer_state.field_0284;
-    reference_scale = handle->timer_state.field_0288;
+    reference_seconds = handle->timer_state.maximum_reference_time;
+    reference_scale = handle->timer_state.maximum_reference_scale;
     reference_seconds -= UTY_MulDiv(SFSET_GetCond(handle, 0x45),
                                     reference_scale, 1000000);
     if (SFD_CmpTime(current_seconds, current_subsecond,
@@ -690,9 +691,9 @@ static int sfply_StatPlay(SfdHandle* handle)
     int state;
     int token;
 
-    if (sfply_IsEndTime(handle) != 0 || sfply_IsTermAll(handle) != 0 ||
-        sfply_IsStagnant(handle) != 0 || sfply_IsOverTime(handle) != 0) {
-        result = sfply_StopPlay(handle);
+    if (sfply_IsEtime(handle) != 0 || sfply_IsEtrg(handle) != 0 ||
+        sfply_IsStagnant(handle) != 0 || sfply_IsPlayTimeAutoStop(handle) != 0) {
+        result = sfply_Fin(handle);
     } else {
         result = 0;
     }
@@ -730,7 +731,7 @@ static int sfply_StatPlay(SfdHandle* handle)
     return state;
 }
 
-static inline int sfply_IsPrepared(SfdHandle* handle)
+static inline int sfply_IsPrepEnd(SfdHandle* handle)
 {
     int audio_ready;
     int prep;
@@ -757,13 +758,13 @@ static inline int sfply_IsPrepared(SfdHandle* handle)
     return 1;
 }
 
-static inline int sfply_IsStartable(SfdHandle* handle)
+static inline int sfply_IsStartSync(SfdHandle* handle)
 {
     if (handle->conditions_primary[14] == 0) return 1;
     if (handle->conditions_primary[5] == 0) return 1;
     if (handle->timer_state.field_02B0 != 0) return 1;
     if (handle->timer_state.field_02CC >= handle->conditions_primary[45]) return 1;
-    if (sfply_IsTermAll(handle) != 0) return 1;
+    if (sfply_IsEtrg(handle) != 0) return 1;
     return 0;
 }
 
@@ -776,7 +777,7 @@ static int sfply_StatPrep(SfdHandle* handle)
 
     state = handle->playback_state;
     request = handle->requested_state;
-    if (sfply_IsPrepared(handle) == 0) {
+    if (sfply_IsPrepEnd(handle) == 0) {
         return state;
     }
 
@@ -835,7 +836,7 @@ static int sfply_StatPrep(SfdHandle* handle)
         break;
     case 4:
     case 6:
-        if (sfply_IsStartable(handle) != 0) {
+        if (sfply_IsStartSync(handle) != 0) {
             SFTRN_CallTrtTrif(handle, 7, 6, 0, 0);
             state = 4;
         } else {
@@ -857,7 +858,7 @@ static int sfply_StatStby(SfdHandle* handle, int state)
         break;
     case 4:
     case 6:
-        if (sfply_IsStartable(handle) != 0) {
+        if (sfply_IsStartSync(handle) != 0) {
             SFTRN_CallTrtTrif(handle, 7, 6, 0, 0);
             state = 4;
         }

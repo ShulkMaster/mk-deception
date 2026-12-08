@@ -61,6 +61,7 @@ extern "C" {
 #include "game/acb.h"
 #include "game/menu.h"
 #include "game/pfxscript.h"
+#include "game/bgnd.h"
 #include "rw/rwframe.h"
 #include "runtime/mk_mem.h"
 #include "runtime/mk_pdata.h"
@@ -333,8 +334,6 @@ static unsigned int stick_bits[4] = {0, 0, 0, 0};
 
 extern "C" void free_string(void* string);
 
-int GetArtSlot(void);
-
 int get_popup_type(void);
 
 char* get_popup_options_text(void);
@@ -389,10 +388,6 @@ enum { kMallocTagInit = 0x494E4954 };
 enum { kScreenPolyPfxOid = 0x900B };
 static inline unsigned char ScreenPolyModulateChannel(unsigned char src, float translation, float scale);
 
-RwTexture* GetScreenPolyTexture(void* poly);
-
-void SetScreenPolyTexture(void* poly, RwTexture* tex);
-
 struct SEParticle_t {
     unsigned int typeTag;
     int pad04;
@@ -442,7 +437,6 @@ public:
 };
 
 extern "C" {
-extern void load_effect_bank_with_context(char* name, void* ctx);
 extern unsigned int fx_by_id(int effect_id, unsigned int owner);
 }
 extern int curr_pipeline_used;
@@ -1283,14 +1277,14 @@ ScreenText* mkScreenEngineClient::CreateText(Screen* screen, SEText_t* se) {
 
 ScreenParticle* mkScreenEngineClient::CreateParticleNode(SEParticle_t* sePtcl) {
     ScreenParticle* particle;
-    int fxCtx[3];
+    LoadBgndCtx fxCtx;
 
-    fxCtx[0] = 0x90046;
-    fxCtx[1] = 0;
-    fxCtx[2] = 0;
+    fxCtx.art_id = 0x90046;
+    fxCtx.bgnd_obj = 0;
+    fxCtx.field_08 = 0;
     set_process_as_scriptable(aproc);
     active_cmdscript = get_cmdscript_for_proc(aproc);
-    load_effect_bank_with_context("screen_fx.mko", fxCtx);
+    load_effect_bank_with_context("screen_fx.mko", &fxCtx);
 
     particle = new ScreenParticle;
     particle->SetID(sePtcl->fxId);
@@ -1438,10 +1432,10 @@ void mkScreenEngineClient::HandleAction(ScreenMgr* mgr, const ScreenAction* acti
         }
         break;
     }
-    case 0x7e3:
+    case kScreenArgCtrlRefreshAllOptions:
         ScreenControl::RefreshAllOptions(action->m_object->m_screen);
         break;
-    case 0x7e4:
+    case kScreenArgCtrlRefreshAllCollections:
         ScreenControl::RefreshAllCollections(action->m_object->m_screen);
         break;
     case 0x2b01:
@@ -2737,19 +2731,19 @@ int ImageList::HandleAction(ScreenMgr* mgr, const ScreenAction* action) {
     int option;
 
     switch (arg) {
-    case 0x7D0:
+    case kScreenArgIncrement:
         Increment(1);
         break;
-    case 0x7D1:
+    case kScreenArgDecrement:
         Decrement(1);
         break;
-    case 0x7D2:
+    case kScreenArgScrollInc:
         ScrollInc(1);
         break;
-    case 0x7D3:
+    case kScreenArgScrollDec:
         ScrollDec(1);
         break;
-    case 0x7DB:
+    case kScreenArgCtrlRefreshSelf:
         node = params->GetScreenNode(0);
         if (node == this) {
             option = params->GetInt(1);
@@ -3163,20 +3157,20 @@ int TextList::HandleAction(ScreenMgr* mgr, const ScreenAction* action) {
         break;
     }
     case 0x100001:
-    case 0x7d0:
+    case kScreenArgIncrement:
         this->Move(1);
         break;
     case 0x100002:
-    case 0x7d1:
+    case kScreenArgDecrement:
         this->Move(-1);
         break;
-    case 0x7d2:
+    case kScreenArgScrollInc:
         this->ScrollInc(1);
         break;
-    case 0x7d3:
+    case kScreenArgScrollDec:
         this->ScrollDec(1);
         break;
-    case 0x7db: {
+    case kScreenArgCtrlRefreshSelf: {
         ScreenNode* node = params->GetScreenNode(0);
         if (node == this) {
             int mode = params->GetInt(1);
@@ -3190,7 +3184,7 @@ int TextList::HandleAction(ScreenMgr* mgr, const ScreenAction* action) {
         }
         break;
     }
-    case 0x7e2: {
+    case kScreenArgCtrlSubmitSelf: {
         ScreenNode* node = params->GetScreenNode(0);
         if (node == this) {
             this->SubmitOption();
@@ -3714,7 +3708,7 @@ int TextItem::HandleAction(ScreenMgr* mgr, const ScreenAction* action) {
         this->textNode->Init();
         break;
     }
-    case 0x7db: {
+    case kScreenArgCtrlRefreshSelf: {
         ScreenNode* node = params->GetScreenNode(0);
         if (node == this) {
             int mode = params->GetInt(1);
@@ -4211,11 +4205,11 @@ int SpreadSheet::HandleAction(ScreenMgr* mgr, const ScreenAction* action) {
         this->ScrollUp(params->GetInt(0));
         this->SubmitOption();
         break;
-    case 0x7D2:
+    case kScreenArgScrollInc:
         this->ScrollDown(1);
         this->SubmitOption();
         break;
-    case 0x7D3:
+    case kScreenArgScrollDec:
         this->ScrollUp(1);
         this->SubmitOption();
         break;
@@ -4223,7 +4217,7 @@ int SpreadSheet::HandleAction(ScreenMgr* mgr, const ScreenAction* action) {
         this->ScrollLeft(params->GetInt(0));
         this->SubmitOption();
         break;
-    case 0x7D4:
+    case kScreenArgScrollLeft:
         this->ScrollLeft(1);
         this->SubmitOption();
         break;
@@ -4231,7 +4225,7 @@ int SpreadSheet::HandleAction(ScreenMgr* mgr, const ScreenAction* action) {
         this->ScrollRight(params->GetInt(0));
         this->SubmitOption();
         break;
-    case 0x7D5:
+    case kScreenArgScrollRight:
         this->ScrollRight(1);
         this->SubmitOption();
         break;
@@ -4423,7 +4417,7 @@ int SpreadSheet::HandleAction(ScreenMgr* mgr, const ScreenAction* action) {
         p1 = params->GetInt(1);
         SpreadSheetCompareSubActions(this, action, state, p0, p1);
         break;
-    case 0x7DB:
+    case kScreenArgCtrlRefreshSelf:
         node = params->GetScreenNode(0);
         if (node == this) {
             p1 = params->GetInt(1);

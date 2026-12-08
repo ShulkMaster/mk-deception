@@ -183,9 +183,8 @@ MkHdr* next_apdata(void) {
     return apdata;
 }
 
-MkProc* get_mkproc_bigstack(MkProcInitFlags flags) {
+static MkProc* _get_mkproc(void) {
     MkProc* proc = _mwMemMalloc(mkproc_heap, sizeof(MkProc), MKPROC_ALLOC_FLAGS, 0, 0, 0);
-    unsigned char* stack;
 
     if (proc != 0) {
         proc->vtbl = 0;
@@ -197,18 +196,50 @@ MkProc* get_mkproc_bigstack(MkProcInitFlags flags) {
         proc->destroy_cb = 0;
         proc->flags = 0;
     }
+    return proc;
+}
+
+static unsigned char* _get_tinystack(void) {
+    unsigned char* stack = _mwMemMalloc(tinystack_heap, MKPROC_TINYSTACK_BYTES, MKPROC_ALLOC_FLAGS, 0, 0, 0);
+
+    if (stack != 0) {
+        stack += MKPROC_TINYSTACK_BYTES;
+    }
+    return stack;
+}
+
+static unsigned char* _get_bigstack(void) {
+    unsigned char* stack = _mwMemMalloc(bigstack_heap, MKPROC_BIGSTACK_BYTES, MKPROC_ALLOC_FLAGS, 0, 0, 0);
+
+    if (stack != 0) {
+        stack += MKPROC_BIGSTACK_BYTES - MKPROC_BIGSTACK_RESERVE;
+    }
+    return stack;
+}
+
+static void free_mkproc(MkProc* proc) {
+    proc->instance = 0;
+    _mwMemFree(proc, 0, 0);
+}
+
+static void free_tinystack(unsigned char* stack) {
+    _mwMemFree(stack - MKPROC_TINYSTACK_BYTES, 0, 0);
+}
+
+static void free_bigstack(unsigned char* stack) {
+    _mwMemFree(stack - (MKPROC_BIGSTACK_BYTES - MKPROC_BIGSTACK_RESERVE), 0, 0);
+}
+
+MkProc* get_mkproc_bigstack(MkProcInitFlags flags) {
+    MkProc* proc = _get_mkproc();
+
     if (proc != 0) {
         proc->vtbl = &vtbl_mkproc_bigstack;
         proc->flags = flags.value;
-        stack = _mwMemMalloc(bigstack_heap, MKPROC_BIGSTACK_BYTES, MKPROC_ALLOC_FLAGS, 0, 0, 0);
-        if (stack != 0) {
-            stack += MKPROC_BIGSTACK_BYTES - MKPROC_BIGSTACK_RESERVE;
-        }
-        proc->stack_top = stack;
+        proc->stack_top = _get_bigstack();
         proc->stack_ptr = proc->stack_top;
         if (proc->stack_top == 0) {
-            proc->instance = 0;
-            _mwMemFree(proc, 0, 0);
+            free_mkproc(proc);
             proc = 0;
         }
     }
@@ -216,31 +247,15 @@ MkProc* get_mkproc_bigstack(MkProcInitFlags flags) {
 }
 
 MkProc* get_mkproc_tinystack(MkProcInitFlags flags) {
-    MkProc* proc = _mwMemMalloc(mkproc_heap, sizeof(MkProc), MKPROC_ALLOC_FLAGS, 0, 0, 0);
-    unsigned char* stack;
+    MkProc* proc = _get_mkproc();
 
-    if (proc != 0) {
-        proc->vtbl = 0;
-        mk_set_instance(&proc->instance);
-        proc->pdata_list = 0;
-        proc->pdata_list_b = 0;
-        proc->sleep_ticks = 0.0f;
-        proc->pre_destroy = 0;
-        proc->destroy_cb = 0;
-        proc->flags = 0;
-    }
     if (proc != 0) {
         proc->vtbl = &vtbl_mkproc_tinystack;
         proc->flags = flags.value;
-        stack = _mwMemMalloc(tinystack_heap, MKPROC_TINYSTACK_BYTES, MKPROC_ALLOC_FLAGS, 0, 0, 0);
-        if (stack != 0) {
-            stack += MKPROC_TINYSTACK_BYTES;
-        }
-        proc->stack_top = stack;
+        proc->stack_top = _get_tinystack();
         proc->stack_ptr = proc->stack_top;
         if (proc->stack_top == 0) {
-            proc->instance = 0;
-            _mwMemFree(proc, 0, 0);
+            free_mkproc(proc);
             proc = 0;
         }
     }
@@ -248,18 +263,8 @@ MkProc* get_mkproc_tinystack(MkProcInitFlags flags) {
 }
 
 MkProc* get_mkproc_nostack(MkProcInitFlags flags) {
-    MkProc* proc = _mwMemMalloc(mkproc_heap, sizeof(MkProc), MKPROC_ALLOC_FLAGS, 0, 0, 0);
+    MkProc* proc = _get_mkproc();
 
-    if (proc != 0) {
-        proc->vtbl = 0;
-        mk_set_instance(&proc->instance);
-        proc->pdata_list = 0;
-        proc->pdata_list_b = 0;
-        proc->sleep_ticks = 0.0f;
-        proc->pre_destroy = 0;
-        proc->destroy_cb = 0;
-        proc->flags = 0;
-    }
     if (proc != 0) {
         proc->vtbl = &vtbl_mkproc_nostack;
         proc->flags = flags.value;
@@ -327,22 +332,20 @@ static void _destroy_proc_pid_mask(MkHdr* hdr) {
 void vdestroy_mkproc_bigstack(MkProc* proc) {
     if (proc != aproc_nodestroy && !proc->flags_bits.no_destroy) {
         proc->instance = 0;
-        _mwMemFree(proc->stack_top - (MKPROC_BIGSTACK_BYTES - MKPROC_BIGSTACK_RESERVE), 0, 0);
+        free_bigstack(proc->stack_top);
         destroy_list(&proc->pdata_list);
         destroy_list(&proc->pdata_list_b);
-        proc->instance = 0;
-        _mwMemFree(proc, 0, 0);
+        free_mkproc(proc);
     }
 }
 
 void vdestroy_mkproc_tinystack(MkProc* proc) {
     if (proc != aproc_nodestroy && !proc->flags_bits.no_destroy) {
         proc->instance = 0;
-        _mwMemFree(proc->stack_top - MKPROC_TINYSTACK_BYTES, 0, 0);
+        free_tinystack(proc->stack_top);
         destroy_list(&proc->pdata_list);
         destroy_list(&proc->pdata_list_b);
-        proc->instance = 0;
-        _mwMemFree(proc, 0, 0);
+        free_mkproc(proc);
     }
 }
 
@@ -351,8 +354,7 @@ void vdestroy_mkproc_nostack(MkProc* proc) {
         proc->instance = 0;
         destroy_list(&proc->pdata_list);
         destroy_list(&proc->pdata_list_b);
-        proc->instance = 0;
-        _mwMemFree(proc, 0, 0);
+        free_mkproc(proc);
     }
 }
 
@@ -361,8 +363,7 @@ void destroy_mkproc_nostack(MkProc* proc) {
         proc->instance = 0;
         destroy_list(&proc->pdata_list);
         destroy_list(&proc->pdata_list_b);
-        proc->instance = 0;
-        _mwMemFree(proc, 0, 0);
+        free_mkproc(proc);
     }
 }
 
@@ -423,7 +424,7 @@ MkProc* create_mkproc(int priority, MkProc* proc, int pid, MkProcEntryFn entry, 
     return proc;
 }
 
-static inline void _insert_mkproc(MkProc* proc, MkPtr** list) {
+static void _insert_mkproc(MkProc* proc, MkPtr** list) {
     MkPtr* insert;
     MkPtr* previous;
     int priority;

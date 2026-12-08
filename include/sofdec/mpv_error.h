@@ -10,8 +10,8 @@ typedef struct MPVErrorInfo {
     MPVErrorCallback callback;
     void* callback_object;
     int first_error;
-    int field_0C;
-    int field_10;
+    int decoded_dct_count;
+    int skipped_dct_count;
 } MPVErrorInfo;
 
 int MPVERR_SetCode(MPVContext* handle, int error);

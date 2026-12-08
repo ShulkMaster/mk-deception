@@ -44,7 +44,6 @@ RETAIL_LAYOUT_CHECK(SFHStreamRecordSizeCheck, sizeof(SFHStreamRecord) == 0x40);
 
 const char SFH_sbver_str[] =
     "\nCRI SFH/GC Ver.1.19 Build:" SFH_BUILD_DATE " " SFH_BUILD_TIME "\n";
-static const char sfh_version_tag[] = "Ver.";
 
 static int sfh_init_cont = 0;
 static SFHObjectInfo sfh_objinf;
@@ -521,7 +520,7 @@ static inline int sfh_atoi(const char** text)
 
 static int getToolVer(const char* text, int* major, int* minor)
 {
-    const char* digit = strstr(text, sfh_version_tag);
+    const char* digit = strstr(text, "Ver.");
 
     if (digit == 0) return 0;
     digit += 4;
@@ -634,7 +633,6 @@ int SFH_IsExistStmId(SFHHandle* handle, unsigned char stream_id,
 
 int SFH_IsSfdHeader(SFHHandle* handle, int* result)
 {
-    static const char signature[] = "SofdecStream            ";
     const unsigned char* identifier;
     int major;
     int minor;
@@ -646,7 +644,7 @@ int SFH_IsSfdHeader(SFHHandle* handle, int* result)
         handle->state = -1;
         return 0;
     }
-    if (memcmp(identifier, signature, 0x18) != 0) {
+    if (memcmp(identifier, "SofdecStream            ", 0x18) != 0) {
         handle->state = -1;
         return 0;
     }

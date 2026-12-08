@@ -201,8 +201,6 @@ static void render_players_joints(void);
 static void render_player_joints(PlayerCollisionData* collision);
 static float p_collision_update(void);
 static void update_players_collision_nodes(void);
-void render_col_shape(
-    CollisionShape* shape, const unsigned int* color);
 static void build_col_shape_vertical_box_from_corners(
     CollisionShape* shape, const Vec* corner_0, const Vec* corner_1,
     const Vec* corner_2, const Vec* corner_3);
@@ -302,7 +300,7 @@ static inline int collision_point_within_face(
     }
     return 1;
 }
-static inline int collision_point_inside_shape(
+static inline int is_point_inside_shape_with_buffer(
     const CollisionShape* shape, const Vec* point, float radius) {
     float projection;
 
@@ -357,7 +355,7 @@ static inline int collision_point_inside_shape(
     }
 }
 
-static inline void init_collision_sphere(
+static inline void build_col_shape_sphere(
     CollisionShape* shape, float radius, const Vec* center) {
     shape->type = 1;
     shape->sphere.radius = radius;
@@ -477,7 +475,7 @@ static inline int collision_list_contains_point(
                 item = next;
                 continue;
             }
-            if (collision_point_inside_shape(
+            if (is_point_inside_shape_with_buffer(
                     &object->shape, point, radius) != 0) {
                 return 1;
             }
@@ -886,54 +884,6 @@ static inline void render_col_shape_inline(
     }
 }
 
-static inline void collision_render_konquest_shape(
-    CollisionObj* object, const unsigned int* color) {
-    float angle;
-    int index;
-
-    switch ((int)(object->shape.type & 7)) {
-    case 1: {
-        RwIm3DVertex vertices[16];
-        Vec transformed;
-        Vec radial;
-        const unsigned char* channels = (const unsigned char*)color;
-        for (index = 0; index <= 15; index++) {
-            unsigned char* vertex_colors;
-            angle = 3.1415927f * ((float)index / 7.5f);
-            transformed.x = object->shape.sphere.radius * gxMathCos(angle);
-            transformed.y = object->shape.sphere.radius * gxMathSin(angle);
-            transformed.z = 0.0f;
-            gxVectCopy(&radial, &transformed);
-            v3_x_mat_add_v3(
-                &transformed, &radial, &inv_cam_rot_mat,
-                &object->shape.sphere.center);
-            vertex_colors = (unsigned char*)&vertices[index].color;
-            vertex_colors[0] = channels[0];
-            vertex_colors[1] = channels[1];
-            vertex_colors[2] = channels[2];
-            vertex_colors[3] = channels[3];
-            vertices[index].position.x = transformed.x;
-            vertices[index].position.y = transformed.y;
-            vertices[index].position.z = transformed.z;
-        }
-        if (RwIm3DTransform(vertices, 16, 0, 2) != 0) {
-            RwIm3DRenderPrimitive(2);
-            RwIm3DEnd();
-        }
-        break;
-    }
-    case 3:
-        render_col_shape_as_box(&object->shape, color);
-        break;
-    case 4:
-        render_col_shape_as_quad(&object->shape, color);
-        break;
-    case 2:
-        render_col_shape_as_cylinder(&object->shape, color);
-        break;
-    }
-}
-
 static inline int player_collision_definition_count(PlyrPdata* pdata) {
     int count;
 
@@ -1178,7 +1128,7 @@ static void generate_weapon_collision_nodes(
     movement.z *= attack_radius;
 
     for (bone_index = 0; bone_index < weapon->bone_count; bone_index++) {
-        init_collision_sphere(&local_shape, radius * definition.radius, 0);
+        build_col_shape_sphere(&local_shape, radius * definition.radius, 0);
         node.bone = weapon->bones[bone_index];
         node.local_shape = local_shape;
         node.world_shape = local_shape;
@@ -1186,7 +1136,7 @@ static void generate_weapon_collision_nodes(
         add_attack_collision_node(&node, &movement);
     }
 
-    init_collision_sphere(
+    build_col_shape_sphere(
         &node.local_shape, radius * definition.radius, &definition.offset);
     transform_collision_node(&node);
     add_attack_collision_node(&node, &movement);
@@ -1279,7 +1229,7 @@ static void add_plyr_body_attack_nodes(
         radius_scale = &definition->attack_radius_scale;
         bone_index = definition->node_id & 0xFFF;
 
-        init_collision_sphere(&local_shape, radius * *radius_scale, 0);
+        build_col_shape_sphere(&local_shape, radius * *radius_scale, 0);
         object = plyr_pdata->plyr_info->collision_data->object;
         if (object != 0) {
             node.bone = object->bones[bone_index];
@@ -1405,11 +1355,11 @@ static void render_konquest_collision_obj(MkHdr* hdr) {
     object = (CollisionObj*)hdr;
 
     if ((int)(object->shape.type & 7) == 2) {
-        collision_render_konquest_shape(object, &rgba_cyan);
+        render_col_shape_inline(&object->shape, &rgba_cyan);
     } else if ((int)(object->shape.type & 7) == 4) {
-        collision_render_konquest_shape(object, &rgba_green);
+        render_col_shape_inline(&object->shape, &rgba_green);
     } else {
-        collision_render_konquest_shape(object, &rgba_blue);
+        render_col_shape_inline(&object->shape, &rgba_blue);
     }
 }
 
@@ -1740,12 +1690,12 @@ static int collide_sphere_and_quad(
 
 int is_point_inside_shape(
     const CollisionShape* shape, const Vec* point) {
-    return collision_point_inside_shape(shape, point, 0.0f);
+    return is_point_inside_shape_with_buffer(shape, point, 0.0f);
 }
 
 static int collide_sphere_and_box(
     const CollisionShape* sphere, const CollisionShape* box) {
-    return collision_point_inside_shape(box, &sphere->sphere.center, 0.0f);
+    return is_point_inside_shape_with_buffer(box, &sphere->sphere.center, 0.0f);
 }
 
 static int test_collision(
@@ -2862,7 +2812,7 @@ static int repel_cylinder_and_box(
     v3_x_v_add_v3(
         &point, &UNITVECT_Y, 0.5f * cylinder->cylinder.height);
 
-    inside = collision_point_inside_shape(&box_copy, &point, 0.0f);
+    inside = is_point_inside_shape_with_buffer(&box_copy, &point, 0.0f);
 
     if (inside != 0) {
         nearest_point_to_vertical_box_sides(
@@ -3589,7 +3539,7 @@ int repel_point_against_global_collision_list_toward_target(
             }
             if ((collision->flags & ignored_flags) == 0 &&
                 (int)(collision->shape.type & 7) != 4) {
-                inside = collision_point_inside_shape(
+                inside = is_point_inside_shape_with_buffer(
                     &collision->shape, target, 0.0f);
                 if (inside != 0) {
                     distance = ray_intersection_with_shape(

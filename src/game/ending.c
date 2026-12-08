@@ -8,6 +8,7 @@
 #include "runtime/cam.h"
 #include "runtime/mk_cmdscript.h"
 #include "runtime/mk_fileinfo.h"
+#include "runtime/mk_fileinfo_sections.h"
 #include "runtime/mk_pdata.h"
 #include "runtime/mk_proc.h"
 #include "runtime/mk_struct.h"
@@ -22,10 +23,7 @@
 #include "runtime/cstring.h"
 #include "game/konquest_missions.h"
 
-#pragma use_lmw_stmw on
-
 int char_for_ending = 0x2C;
-extern MkFileInfo sec_ending_champion;
 static int champion_bad_guys[2] = {0x1D, 0};
 float p_character_ending_sequence(void);
 
@@ -33,26 +31,6 @@ struct EndingScriptPdata {
     MkHdr hdr;
     unsigned int func_index;
     ScriptSlot* script;
-};
-
-struct EndingTextWindowPdata {
-    MkHdr hdr;
-    int x;
-    int y;
-    int font;
-    int wrap_width;
-    int field_018;
-    int oid;
-    int duration;
-    int field_024;
-    int alignment;
-    int field_02C;
-    int field_030;
-    int field_034;
-    char text[0x4B0];
-    int field_4E8;
-    int string_id;
-    char pad4F0[0x70];
 };
 
 struct EndingScrollPdata {
@@ -87,32 +65,6 @@ struct EndingScreenObjItem ending_image_2a_item;
 struct EndingScreenObjItem ending_image_2b_item;
 struct EndingScreenObjItem ending_image_3a_item;
 struct EndingScreenObjItem ending_image_3b_item;
-extern MkFileInfo sec_ending_ashrah;
-extern MkFileInfo sec_ending_baraka;
-extern MkFileInfo sec_ending_boraicho;
-extern MkFileInfo sec_ending_dairou;
-extern MkFileInfo sec_ending_darrius;
-extern MkFileInfo sec_ending_ermac;
-extern MkFileInfo sec_ending_goro;
-extern MkFileInfo sec_ending_havik;
-extern MkFileInfo sec_ending_hotaru;
-extern MkFileInfo sec_ending_jade;
-extern MkFileInfo sec_ending_kabal;
-extern MkFileInfo sec_ending_kenshi;
-extern MkFileInfo sec_ending_kira;
-extern MkFileInfo sec_ending_kobra;
-extern MkFileInfo sec_ending_limei;
-extern MkFileInfo sec_ending_liukang;
-extern MkFileInfo sec_ending_mileena;
-extern MkFileInfo sec_ending_nightwolf;
-extern MkFileInfo sec_ending_noob;
-extern MkFileInfo sec_ending_raiden;
-extern MkFileInfo sec_ending_scorpion;
-extern MkFileInfo sec_ending_shaokahn;
-extern MkFileInfo sec_ending_shujinko;
-extern MkFileInfo sec_ending_sindel;
-extern MkFileInfo sec_ending_subzero;
-extern MkFileInfo sec_ending_tanya;
 
 struct EndingDataEntry ending_data_table[26] = {
     {7, &sec_ending_ashrah, "run_ashrah_ending", "GICO_ENDING_ASHRAH02",
@@ -204,45 +156,45 @@ static float p_early_out_monitor(void);
 static void count_scrolling_text_strings(MkHdr* object);
 static float p_scrolling_text(void);
 
-static inline int count_credits_text(void) {
+static int get_num_scrolling_text_strings(void) {
     scrolling_text_string_count = 0;
     apply_to_mklist(count_scrolling_text_strings, &screen_obj_list);
     return scrolling_text_string_count;
 }
 
-
 static void ending_show_text_window(
     float left_fraction, float bottom_fraction, float width_fraction,
-    char* text, int alignment, int oid, int duration, int field_024,
-    int field_02C, int field_030, int field_034, int string_id) {
-    struct EndingTextWindowPdata* pdata;
+    char* text, int font, unsigned int prompt_flags, int timeout,
+    unsigned int color, int controller_port, const char* button_charmap,
+    int swap_buttons, int art_slot) {
+    struct TextWindowPdata* pdata;
 
     if (_create_mkproc_generic_bigstack(
             0x9002, aproc->priority + 1, p_show_text_window,
-            sizeof(struct EndingTextWindowPdata), (MkHdr**)&pdata) != 0) {
+            sizeof(struct TextWindowPdata), (MkHdr**)&pdata) != 0) {
         int width;
         int left;
         int wrap_width;
 
-        zero_pdata_payload(sizeof(struct EndingTextWindowPdata), &pdata->hdr);
+        zero_pdata_payload(sizeof(struct TextWindowPdata), &pdata->hdr);
         width = screen_width;
         text_window_state = 0;
         left = (float)width * left_fraction;
         wrap_width = (float)width * width_fraction;
-        pdata->field_4E8 = 0;
-        pdata->field_018 = 0;
-        pdata->x = left;
-        pdata->y = 480.0f - bottom_fraction * 480.0f;
-        pdata->font = 0x1D;
-        pdata->wrap_width = wrap_width;
-        pdata->oid = oid;
-        pdata->alignment = alignment;
-        pdata->duration = duration;
-        pdata->field_024 = field_024;
-        pdata->field_02C = field_02C;
-        pdata->field_030 = field_030;
-        pdata->field_034 = field_034;
-        pdata->string_id = string_id;
+        pdata->visible_item_count = 0;
+        pdata->top = 0;
+        pdata->left = left;
+        pdata->bottom = 480.0f - bottom_fraction * 480.0f;
+        pdata->priority = 0x1D;
+        pdata->width = wrap_width;
+        pdata->prompt_flags = prompt_flags;
+        pdata->font = font;
+        pdata->timeout = timeout;
+        pdata->color = color;
+        pdata->controller_port = controller_port;
+        pdata->button_charmap = button_charmap;
+        pdata->swap_buttons = swap_buttons;
+        pdata->art_slot = art_slot;
         strcpy(pdata->text, text);
     }
 }
@@ -317,7 +269,7 @@ float p_credits_screen(void) {
     cmdscript_setup_execution(credits_script, 1);
     cmdscript_execute(credits_script);
 
-    while (count_credits_text() != 0) {
+    while (get_num_scrolling_text_strings() != 0) {
         _mkproc_sleep_ticks = 1.0f;
         aproc->vtbl->sleep();
     }
@@ -423,7 +375,7 @@ static float p_ending_script_in_proc(void) {
     return -1.0f;
 }
 
-static inline int is_champion_bad_guy(int champion) {
+static int should_i_get_bad_ending(int champion) {
     int index;
 
     for (index = 0; index < sizeof(champion_bad_guys) / sizeof(champion_bad_guys[0]); index++) {
@@ -434,8 +386,18 @@ static inline int is_champion_bad_guy(int champion) {
     return 0;
 }
 
-static inline int ending_skip_pressed(int port) {
-    return check_switch_edge(port, 6) != 0;
+static int check_exit_button(void) {
+    int port;
+
+    if (winner_for_ending == 0) {
+        port = g_game_info.plyr0.pad_index;
+    } else {
+        port = g_game_info.plyr1.pad_index;
+    }
+    if (check_switch_edge(port, 6) != 0) {
+        return 1;
+    }
+    return 0;
 }
 
 float p_champion_screen(void) {
@@ -444,7 +406,6 @@ float p_champion_screen(void) {
     int champion;
     int screen_x;
     int ticks;
-    int port;
 
     push_game_state(0xC);
     champion = char_for_ending;
@@ -476,7 +437,7 @@ float p_champion_screen(void) {
         load_art_section(0x140064, &sec_ending_champion);
         snd_req(0x1AAB);
 
-        if (is_champion_bad_guy(champion)) {
+        if (should_i_get_bad_ending(champion)) {
             image_a = "CHAMPION_A";
             image_b = "CHAMPION_B";
         } else {
@@ -510,12 +471,7 @@ float p_champion_screen(void) {
 
         ticks = 0;
         while (ticks < 0x320) {
-            if (winner_for_ending == 0) {
-                port = g_game_info.plyr0.pad_index;
-            } else {
-                port = g_game_info.plyr1.pad_index;
-            }
-            if (ending_skip_pressed(port) != 0) {
+            if (check_exit_button() != 0) {
                 ticks = 0x320;
             }
             _mkproc_sleep_ticks = 1.0f;
@@ -692,7 +648,7 @@ float p_character_ending_sequence(void) {
     return -1.0f;
 }
 
-static inline int find_ending_index(int fighter) {
+static int get_char_table_offset(int fighter) {
     int index;
 
     for (index = 0; index < sizeof(ending_data_table) / sizeof(ending_data_table[0]); index++) {
@@ -738,7 +694,7 @@ void run_ending(int fighter) {
     load_ssf(endings_file_table);
     load_font(8);
 
-    index = find_ending_index(fighter);
+    index = get_char_table_offset(fighter);
     if (index < 0) {
         return;
     }
@@ -815,16 +771,7 @@ void run_ending(int fighter) {
     }
 
     while (find_mkproc_pid(0x20A0) != 0) {
-        int port;
-        int switch_pressed;
-
-        if (winner_for_ending == 0) {
-            port = g_game_info.plyr0.pad_index;
-        } else {
-            port = g_game_info.plyr1.pad_index;
-        }
-        switch_pressed = check_switch_edge(port, 6) != 0;
-        if (switch_pressed) {
+        if (check_exit_button() != 0) {
             turn_controllers_off();
             fade_to_black(8, 1);
             if (mode_of_play == 5) {
@@ -852,7 +799,7 @@ void run_ending(int fighter) {
 }
 
 const char* get_ending_thumbnail_name(int fighter) {
-    int index = find_ending_index(fighter);
+    int index = get_char_table_offset(fighter);
 
     if (index == -1) {
         return 0;

@@ -25,9 +25,6 @@ struct SEAnimEffects_t {
     SEAnimEffect_t* effects[1];
 };
 
-#define SEAnimEffectPtrSlot(list, i) \
-    (&((SEAnimEffect_t**)((char*)(list) + 4))[(i)])
-
 #define SEAnimEffectAtOffset(list, byteOffset) \
     (*(SEAnimEffect_t**)((char*)(list) + 4 + (byteOffset)))
 
@@ -44,9 +41,6 @@ struct SEAnimSceneData_t {
     SEAnimTrack_t tracks[1];
 };
 
-#define SEAnimTrackAt(data, i) \
-    (&(data)->tracks[(i)])
-
 #define SEAnimTrackAtOffset(data, byteOffset) \
     ((SEAnimTrack_t*)((char*)(data) + 0x0C + (byteOffset)))
 
@@ -56,12 +50,6 @@ struct SEAnimBlock_t {
 };
 
 typedef SEAnimBlock_t ScreenAnimSceneList;
-
-#define ScreenAnimSceneAt(list, i) \
-    (&(list)->scenes[(i)])
-
-#define ScreenAnimSceneAtOffset(list, byteOffset) \
-    ((ScreenAnimScene*)((char*)(list) + 4 + (byteOffset)))
 
 struct ScreenObjectRoot {
     unsigned int typeTag;
@@ -79,10 +67,6 @@ struct SEScreen_t {
 };
 
 typedef SEScreen_t ScreenData;
-
-#define SeObjectsOf(screenData) ((screenData)->objects)
-#define SeAnimScenesOf(screenData) ((screenData)->animScenes)
-#define SeStringsOf(screenData) ((screenData)->strings)
 
 struct SEScreenSet_t {
     unsigned int magic;
@@ -103,26 +87,6 @@ struct SEStringTable_t {
         char* strings[1];
     };
 };
-
-inline char** SEScreenNameSlots(SEScreenSet_t* blob) {
-    return blob->names;
-}
-
-#define SEScreenNameRefSlots(blob) ((blob)->nameOffs)
-
-inline SeRef* SEStringSlot(SEStringTable_t* table, unsigned int i) {
-    return &table->stringRefs[i];
-}
-
-inline char* ScreenStringAt(SEStringTable_t* table, unsigned int index) {
-    if (table == 0) {
-        return 0;
-    }
-    if (index < table->count) {
-        return table->strings[index];
-    }
-    return 0;
-}
 
 class Screen {
 public:

@@ -4,6 +4,7 @@
 #include "runtime/cstring.h"
 #include "sofdec/sfd_library.h"
 #include "sofdec/sfd_player.h"
+#include "sofdec/sfd_see.h"
 #include "sofdec/sfd_transport.h"
 #include "sofdec/uty_math.h"
 #include "sofdec/uty_mem.h"
@@ -16,15 +17,6 @@
 
 typedef SfdTimerTestWork SfdTestWork;
 typedef SfdTimerTestTime SfdTestTime;
-
-typedef struct SfdAdxtSeekInfo {
-    int ready;
-    int byte_rate;
-    int field_08;
-    int channels;
-    int sample_rate;
-    int sample_count;
-} SfdAdxtSeekInfo;
 
 typedef void (*SfdAdxtCopyFn)(SfdHandle* handle,
                               const unsigned char* data, int size,
@@ -47,7 +39,6 @@ typedef struct SfdAdxtWork {
     int field_4C;
 } SfdAdxtWork;
 
-RETAIL_LAYOUT_CHECK(SfdAdxtSeekInfoSizeCheck, sizeof(SfdAdxtSeekInfo) == 0x18);
 RETAIL_LAYOUT_CHECK(SfdAdxtWorkSizeCheck, sizeof(SfdAdxtWork) == 0x50);
 
 extern int ADXT_GetSfreq(ADXTHandle* decoder);
@@ -77,8 +68,7 @@ static SfdAdxtSeekInfo* sfadxt_GetHd(SfdHandle* handle)
     if (work->seek_depth > 0) {
         return 0;
     }
-    return (SfdAdxtSeekInfo*)&((SfdHandle*)handle->seek_state.work)
-        ->conditions_secondary[94];
+    return &handle->seek_state.work->audio;
 }
 
 static int sfadxt_GetNchSfreq(SfdHandle* handle, int* channels,
@@ -143,7 +133,7 @@ static int SFADXT_Seek(SfdHandle* handle, SfdTransportValue parameter,
                        int value)
 {
     SfdAdxtWork* work = SFADXT_WORK(handle);
-    SfdHandle* source = (SfdHandle*)handle->seek_state.work;
+    SfdSeeWork* source = handle->seek_state.work;
     SfdAdxtSeekInfo* seek;
     ADXTHandle* decoder;
 
@@ -152,7 +142,7 @@ static int SFADXT_Seek(SfdHandle* handle, SfdTransportValue parameter,
     } else if (work->seek_depth > 0) {
         seek = 0;
     } else {
-        seek = (SfdAdxtSeekInfo*)&source->conditions_secondary[94];
+        seek = &source->audio;
     }
     if (seek == 0) {
         return 0;

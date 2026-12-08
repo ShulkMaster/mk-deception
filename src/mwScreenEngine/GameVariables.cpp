@@ -7,15 +7,6 @@
 
 #define GAME_VARIABLE_ANY_OWNER ((unsigned int)-1)
 
-enum {
-    kArgRefreshOption = 0x7db,
-    kArgRefreshCollection = 0x7e0,
-    kArgRefreshCollectionAlt = 0x7e1,
-    kInitRefreshCollection = 0x7d0,
-    kInitRefreshOption = 0x7d1,
-    kTagSCtl = 0x5343746c
-};
-
 GameVariables::GameVariables() {
     m_next = 0;
     m_optMin = 0;
@@ -368,23 +359,23 @@ int GameVariableDispatcher::HandleAction(ScreenMgr* mgr, const ScreenAction* act
     if (params != 0) {
         arg = action->m_arg;
         switch (arg) {
-        case kArgRefreshCollection:
+        case kScreenArgCtrlFwdIncrement:
             node = params->GetScreenNode(0);
             if (node != 0) {
                 tmp.Init(action->m_event, action->m_eventIndex, action->m_object,
-                         kInitRefreshCollection, action->m_params, action->m_flags);
+                         kScreenArgIncrement, action->m_params, action->m_flags);
                 node->HandleAction(mgr, &tmp);
             }
             return 1;
-        case kArgRefreshCollectionAlt:
+        case kScreenArgCtrlFwdDecrement:
             node = params->GetScreenNode(0);
             if (node != 0) {
                 tmp.Init(action->m_event, action->m_eventIndex, action->m_object,
-                         kInitRefreshOption, action->m_params, action->m_flags);
+                         kScreenArgDecrement, action->m_params, action->m_flags);
                 node->HandleAction(mgr, &tmp);
             }
             return 1;
-        case kArgRefreshOption:
+        case kScreenArgCtrlRefreshSelf:
             node = params->GetScreenNode(0);
             if (node != 0) {
                 node->HandleAction(mgr, action);
@@ -407,7 +398,7 @@ void GameVariableDispatcher::HandleEvent(ScreenObject* object, int event, int ar
     ScreenControl* ctrl;
 
     if (object != 0) {
-        if (object->m_objTag == kTagSCtl) {
+        if (object->m_objTag == kScreenTagSCTL) {
             ctrl = (ScreenControl*)object;
             cur = m_head;
             optionId = ctrl->m_optionId;

@@ -9,53 +9,10 @@
 #include "runtime/cstring.h"
 #include "sofdec/mws_alloc.h"
 #include "sofdec/mws_create.h"
+#include "sofdec/mwsfd.h"
 
-struct MwsPlayer;
-
-struct MwsPlayerInterface {
-    void* reserved[3];
-    void (*vsync)(void);
-    int (*execute_server)(MwsPlayer*);
-    void (*destroy)(MwsPlayer*);
-    void (*start_filename)(MwsPlayer*, const char*);
-    void (*stop)(MwsPlayer*);
-    int (*get_status)(MwsPlayer*);
-    void (*get_time)(MwsPlayer*, int*, int*);
-    void (*pause)(MwsPlayer*, int);
-    void (*set_volume)(MwsPlayer*, int);
-};
-
-struct MwsPlayer {
-    MwsPlayerInterface* interface;
-};
-
-struct MwsInitParam {
-    float frame_rate;
-    int maximum_width;
-    int decoder_count;
-    int field_0C;
-    int field_10;
-    int field_14;
-    int field_18;
-    int svm_parameter;
-};
-
-RETAIL_LAYOUT_CHECK(MwsInitParamSizeCheck, sizeof(MwsInitParam) == 0x20);
 RETAIL_LAYOUT_CHECK(MwMovieCreateParamsSizeCheck,
     sizeof(MwMovieCreateParams) == 0x18);
-
-extern "C" {
-void mwPlyInitSfdFx(MwsInitParam*);
-void mwPlyFinishSfdFx(void);
-MwsPlayer* mwPlyCreateSofdec(MwsCreateParams*);
-void mwPlySetAudioCh(MwsPlayer*, int);
-void mwPlySetSubtitleCh(MwsPlayer*, int);
-void mwPlySetSyncMode(MwsPlayer*, int);
-void mwPlySetFrmSync(MwsPlayer*, int);
-void mwPlyStartFnameLp(MwsPlayer*, const char*);
-void mwPlyGetCurFrm(void*, void*);
-void mwPlyRelCurFrm(MwsPlayer*);
-}
 
 static void errorCallback(void*, char*);
 static void initSofdec(void);
@@ -399,9 +356,9 @@ static void initSofdec(void)
     memset(&params, 0, sizeof(params));
     ADXM_SetupThrd(0);
     params.frame_rate = MoviePlayerSetup.refresh_rate;
-    params.maximum_width = 1;
-    params.decoder_count = 1;
-    params.field_0C = 0;
+    params.max_width = 1;
+    params.frame_pool = 1;
+    params.server_mode = 0;
     ADXM_SetCbErr(errorCallback, 0);
     mwPlyInitSfdFx(&params);
 }
@@ -468,7 +425,7 @@ static void destroySofdecPlayer(_mwMovPlayer* player)
         OSPanic("mwMovie.cpp", 0x2FA, "Assertion failure: 0 == 1");
         return;
     }
-    player->player_handle->interface->destroy(player->player_handle);
+    player->player_handle->interface->destroy((MWPLY)player->player_handle);
     player->player_handle = 0;
 }
 

@@ -5,6 +5,8 @@
 #include "math/mk_math_types.h"
 #include "rw/rtquat.h"
 
+#define MK_FABS(value) ((value) >= 0.0f ? (value) : -(value))
+
 /*
  * Midway's matrix type is layout-compatible with RwMatrix:
  * right/up/at/pos vectors, each followed by a flags/padding word (0x40 bytes).

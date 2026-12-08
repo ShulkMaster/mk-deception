@@ -45,27 +45,28 @@ s32 adxt_dbg_rna_ndata = 0;
 s32 adxt_dbg_ndt = 0;
 s32 adxt_dbg_nch = 0;
 
-static inline void adxt_finish_playing_input(ADXTHandle* handle) {
+static void adxt_stat_playing(ADXTHandle* handle) {
     s32 decoder_channels;
-
     s32 channel;
 
-    decoder_channels = ADXSJD_GetNumChan(handle->decoder);
-    adxt_dbg_nch = decoder_channels;
-    for (channel = 0; channel < decoder_channels; channel++) {
-        adxt_dbg_ndt = handle->output_sj[channel]->interface->get_num_data(
-            handle->output_sj[channel], 1);
-        if (adxt_dbg_ndt >= ADXT_MIN_PLAY_DATA) {
-            break;
+    if (ADXSJD_GetStat(handle->decoder) == ADXSJD_STATUS_INPUT_END) {
+        decoder_channels = ADXSJD_GetNumChan(handle->decoder);
+        adxt_dbg_nch = decoder_channels;
+        for (channel = 0; channel < decoder_channels; channel++) {
+            adxt_dbg_ndt = handle->output_sj[channel]->interface->get_num_data(
+                handle->output_sj[channel], 1);
+            if (adxt_dbg_ndt >= ADXT_MIN_PLAY_DATA) {
+                break;
+            }
         }
-    }
-    if (channel == decoder_channels) {
-        ADXRNA_SetTransSw(handle->rna, 0);
-        handle->status = ADXT_STATUS_DRAINING;
+        if (channel == decoder_channels) {
+            ADXRNA_SetTransSw(handle->rna, 0);
+            handle->status = ADXT_STATUS_DRAINING;
+        }
     }
 }
 
-static inline void adxt_exec_buffering(ADXTHandle* handle)
+static void adxt_stat_prep(ADXTHandle* handle)
 {
     AXRNAHandle* rna;
     AdxSjdHandle* decoder;
@@ -108,6 +109,15 @@ static inline void adxt_exec_buffering(ADXTHandle* handle)
     }
 }
 
+static void adxt_stat_decend(ADXTHandle* handle)
+{
+    adxt_dbg_rna_ndata = ADXRNA_GetNumData(handle->rna);
+    if (ADXRNA_GetNumData(handle->rna) <= 0) {
+        ADXRNA_SetPlaySw(handle->rna, 0);
+        handle->status = 5;
+    }
+}
+
 void ADXT_ExecHndl(ADXTHandle* handle)
 {
     if (handle == 0) {
@@ -116,19 +126,13 @@ void ADXT_ExecHndl(ADXTHandle* handle)
     }
 
     if (handle->status == ADXT_STATUS_PLAYING) {
-        if (ADXSJD_GetStat(handle->decoder) == ADXSJD_STATUS_INPUT_END) {
-            adxt_finish_playing_input(handle);
-        }
+        adxt_stat_playing(handle);
     } else if (handle->status == ADXT_STATUS_DECODING_HEADER) {
         adxt_stat_decinfo(handle);
     } else if (handle->status == ADXT_STATUS_BUFFERING) {
-        adxt_exec_buffering(handle);
+        adxt_stat_prep(handle);
     } else if (handle->status == ADXT_STATUS_DRAINING) {
-        adxt_dbg_rna_ndata = ADXRNA_GetNumData(handle->rna);
-        if (ADXRNA_GetNumData(handle->rna) <= 0) {
-            ADXRNA_SetPlaySw(handle->rna, 0);
-            handle->status = 5;
-        }
+        adxt_stat_decend(handle);
     }
 
     if (handle->stream != 0 && ADXT_GetStat(handle) != 0) {

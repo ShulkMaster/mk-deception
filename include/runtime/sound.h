@@ -8,6 +8,9 @@
 extern "C" {
 #endif
 extern _mslSystem* msi;
+extern MslSoundHandle bgnd_music_ptr1;
+extern MslSoundHandle bgnd_music_ptr2;
+extern int sounds_muted;
 
 void finish_music(void);
 
@@ -20,6 +23,7 @@ MslSoundHandle pan_vol_pitch_random_hit(int group, float pan, float volume, floa
 void select_fighter_voice_in_bank(int player, int alternate_voice);
 
 MslSoundHandle snd_req(int sound_id);
+MslSoundHandle pan_snd_req(int sound_id, float pan);
 MslSoundHandle snd_req_vol(int sound_id, float volume);
 MslSoundHandle random_snd_req(int group);
 MslSoundHandle pan_vol_pitch_random_snd_req(int group, float pan, float volume, float pitch);
@@ -41,6 +45,8 @@ void wait_for_sound_banks_to_load(void);
 void start_tunes(void);
 void pause_all_game_sounds(void);
 void unpause_all_game_sounds(void);
+void mute_all_game_sounds(void);
+void unmute_all_game_sounds(void);
 float snd_get_game_vol(void);
 void snd_set_game_vol(float volume);
 

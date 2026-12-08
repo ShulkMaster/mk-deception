@@ -50,11 +50,6 @@ typedef struct AdxSjdHandle {
 
 RETAIL_LAYOUT_CHECK(AdxSjdHandleSizeCheck, sizeof(AdxSjdHandle) == 0xA8);
 
-static const char adxsjd_decode_header_error[] =
-    "E03010901 ADXB_DecodeHeader: ";
-static const char adxsjd_unsupported_format[] =
-    "Can not decode this file format.";
-
 AdxSjdHandle adxsjd_obj[ADXSJD_MAX_HANDLES];
 AdxSjdSetFrequency pl2setsfreqfunc = 0;
 
@@ -443,8 +438,8 @@ void adxsjd_decode_prep(AdxSjdHandle* handle)
             header_length = 0;
         } else {
             SJ_UngetChunk(input, 1, &chunk);
-            ADXERR_CallErrFunc2(
-                adxsjd_decode_header_error, adxsjd_unsupported_format);
+            ADXERR_CallErrFunc2("E03010901 ADXB_DecodeHeader: ",
+                                "Can not decode this file format.");
             handle->status = 4;
             return;
         }

@@ -32,7 +32,7 @@ typedef struct SfdHeaderState {
     int processed;
     int mux_version_major;
     int mux_version_minor;
-    int byte_rate;
+    s32 byte_rate;
     int header_size;
     int pack_type;
     int packet_size_length;

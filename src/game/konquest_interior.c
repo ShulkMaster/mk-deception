@@ -45,8 +45,8 @@ struct KonquestInteriorRoom {
     Vec camera_angle;
     LightDef** light_defs;
     KonquestNpcData** npc_data;
-    int field_50;
-    int field_54;
+    int enter_script_index;
+    int enter_done_script_index;
     unsigned int exit_script_index;
     unsigned int entry_script_index;
 };
@@ -257,8 +257,8 @@ void start_konquest_interior(
         konq_interior_save_data.exterior_door_bits = 0;
     }
 
-    konq_interior_save_data.enter_script_index = interior->field_50;
-    konq_interior_save_data.enter_done_script_index = interior->field_54;
+    konq_interior_save_data.enter_script_index = interior->enter_script_index;
+    konq_interior_save_data.enter_done_script_index = interior->enter_done_script_index;
     konq_interior_save_data.exit_script_index = interior->exit_script_index;
     konq_interior_save_data.entry_script_index =
         interior->entry_script_index;

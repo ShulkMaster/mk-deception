@@ -37,6 +37,7 @@ extern struct KonquestProfileSave* p1_profile_konquest;
 extern struct KonquestProfileSave* p2_profile_konquest;
 
 extern int f_writing_konquest_profile;
+extern struct KonquestRegionBuffer konq_region_data_buffer;
 
 #ifdef VERSION_GQNE5D
 #define KONQUEST_SAVE_MODE_EXIT 7

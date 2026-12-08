@@ -24,7 +24,10 @@ float p_anim_idle(void);
 int transition_to_anim_script_frame(
     AnimPdata* animation, AnimScript* script, unsigned int flags,
     float transition_frames, float frame);
+extern AnimPdata* anim_pdata;
+
 AnimPdata* get_mkpdata_anim(void);
+void toggle_obj_and_ani_flips(AnimPdata* anim);
 void vdestroy_mkpdata_anim(AnimPdata* animation);
 
 void mkobj_destroy_bones(MkObj* obj);

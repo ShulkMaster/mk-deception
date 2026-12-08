@@ -471,7 +471,7 @@ void BezierCamera_SetOverallCameraTimeInTicks(struct BezierCamera* camera, float
 void BezierCamera_LinearAccelerateDeccelerate(struct BezierCamera* camera, float acceleration, float decel_step, float accel_end, float decel_start, float minimum_step, float maximum_step);
 void BezierCamera_Init(struct BezierCamera* camera, float step, Vec* p0, Vec* p1, Vec* p2, Vec* p3);
 
-static inline void BezierCamera_Evaluate(struct BezierCamera* camera, float t, Vec* point) {
+static inline void BezierCurve_GetPoint(struct BezierCamera* camera, float t, Vec* point) {
     float t2 = t * t;
     float t3 = t2 * t;
     float p0 = -1.0f * t3 + 3.0f * t2 - 3.0f * t + 1.0f;
@@ -631,8 +631,6 @@ static int radial_move_to_game_position(Vec* target_position, Vec* center, float
 static inline float camera_fabs(float value) {
     return value >= 0.0f ? value : -value;
 }
-
-#define CAMERA_ABS(value) ((value) >= 0.0f ? (value) : -(value))
 
 
 
@@ -1609,7 +1607,7 @@ int orbit_position_to_end_point(Vec* center, Vec* endpoint,
     RESOLVE_CAMERA_OBJ(camera);
 
     if ((decelerating != 0 && blending_ticks == 0) ||
-        CAMERA_ABS(angle_rotated - angle) < CAMERA_ABS(desired_speed) ||
+        MK_FABS(angle_rotated - angle) < MK_FABS(desired_speed) ||
         reset != 0) {
         *final_speed = current_speed * final_radius;
         initializing = 1;
@@ -5570,10 +5568,10 @@ static float fn_stub1(void) {
 
 static int BezierCamera_GetNextPoint(struct BezierCamera* camera, Vec* point) {
     if (camera->time > 1.0f) {
-        BezierCamera_Evaluate(camera, 1.0f, point);
+        BezierCurve_GetPoint(camera, 1.0f, point);
         return 1;
     }
-    BezierCamera_Evaluate(camera, camera->time, point);
+    BezierCurve_GetPoint(camera, camera->time, point);
 
     camera->time += camera->step;
     if (camera->phase == 1) {

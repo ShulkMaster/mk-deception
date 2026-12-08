@@ -288,7 +288,6 @@ static void build_step_effect(
     ScriptSlot* script, struct PfxStepEffectDescription* description, int emitter_count);
 static void build_parametric_effect_from_table(
     ScriptSlot* script, struct PfxParametricEffectDescription* description, int update);
-void load_effect_bank_with_context(char* name, LoadBgndCtx* context);
 static void resolve_pfx_handle(
     int handle, struct PfxResolvedHandle* resolved);
 static void initialize_effect(PfxVm* effect);
@@ -1152,7 +1151,7 @@ static inline void animate_effect_texture(
             texture = effect->render_texture->raster;
             width = texture->width;
             height = texture->height;
-            if (effect->field_0x22C != 0) {
+            if (effect->is_parametric != 0) {
                 effect->flags_0x1D4 |= 0x100;
             }
             pfx_texture_animate(
@@ -1757,7 +1756,7 @@ void texture_animation_with_vsize(
             texture = effect->render_texture->raster;
             width = texture->width;
             height = texture->height;
-            if (effect->field_0x22C != 0) {
+            if (effect->is_parametric != 0) {
                 effect->flags_0x1D4 |= 0x100;
             }
             pfx_texture_animate(
@@ -1785,7 +1784,7 @@ void texture_animation(float horizontal_scale, int vertical_frames, float speed)
             texture = effect->render_texture->raster;
             width = texture->width;
             height = texture->height;
-            if (effect->field_0x22C != 0) {
+            if (effect->is_parametric != 0) {
                 effect->flags_0x1D4 |= 0x100;
             }
             pfx_texture_animate(
@@ -2662,7 +2661,7 @@ static void initialize_effect(PfxVm* effect) {
     }
 
     environment = active_pfx_environment();
-    effect->field_0x22C = environment->field04;
+    effect->is_parametric = environment->field04;
 
     environment = active_pfx_environment();
     texture_name = environment->texture_name;
@@ -2784,7 +2783,7 @@ static void bank_run_fx(struct PfxBank* bank) {
         }
 
         runtime = &effect->vm;
-        if (runtime->field_0x22C != 0) {
+        if (runtime->is_parametric != 0) {
             runtime->elapsed_time += game_speed;
             if (pfx_frame_begin(runtime) == 0) {
                 pfx_parametric_spawn(runtime, game_speed);

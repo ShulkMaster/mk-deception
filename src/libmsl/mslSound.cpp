@@ -417,10 +417,10 @@ extern "C" int mslSoundAttach(
             command->command_state = source_command->command_state;
             command->attached_wave = source_command->attached_wave;
             command->value = source_command->value;
-            command->unknown1C = source_command->unknown1C;
-            command->unknown20 = source_command->unknown20;
-            command->unknown24 = source_command->unknown24;
-            command->unknown28 = source_command->unknown28;
+            command->duration = source_command->duration;
+            command->volume = source_command->volume;
+            command->pan = source_command->pan;
+            command->pitch = source_command->pitch;
             command->unknown2C = source_command->unknown2C;
             if (command->source.pointer != 0) {
                 command->source.pointer =
@@ -563,62 +563,7 @@ extern "C" void mslSoundUncommit(_mslSound* sound) {
     }
 }
 
-extern "C" int mslSoundUnLoad(_mslSound* sound) {
-    _mslCmdItem* command;
-    int i;
-    _mslSystem* system;
-    _mslBank* bank;
-    mslBankSoundDefinition* definition;
-
-    definition = sound->definition;
-    bank = sound->owner_bank;
-    system = sound->system;
-    command = definition->commands;
-
-    for (i = 0; i < definition->command_count; i++, command++) {
-        if (command->type == 1 && command->attached_wave != 0) {
-            int release_base =
-                command->attached_wave != 0 &&
-                (command->attached_wave->flags & 0x40) == 0;
-
-            mslWaveUnCopy(system, command->attached_wave);
-            command->attached_wave = 0;
-            if (release_base) {
-                mslBankWaveEntry* bank_wave =
-                    mslBankWavesFind(
-                        bank, (const char*)command->source.pointer);
-
-                if (bank_wave == 0) {
-                    mslDebugPrintf(
-                        "MSL: wave %s not found in sound unload\n",
-                        command->source.pointer);
-                } else if (bank_wave->wave != 0) {
-                    mslRuntimeWave* runtime_wave =
-                        bank_wave->wave;
-
-                    runtime_wave->use_count--;
-                    if (bank_wave->wave->use_count == 0) {
-                        mslWaveUnLoad(system, bank_wave->wave);
-                        bank_wave->wave = 0;
-                    } else if (bank_wave->wave->use_count < 0) {
-                        mslDebugPrintf(
-                            "Problem!  wave use count < 0\n");
-                    }
-                }
-            }
-        }
-    }
-
-    ListPool* pool = &g_listPoolSound;
-    int index = sound - (_mslSound*)pool->elements;
-    _ListNode* node = &pool->nodes[index];
-
-    ListNodeFree(
-        &g_listPoolSound, ListRemove(&node));
-    return 0;
-}
-
-static inline void mslCmdsRollback(
+extern "C" void mslCmdsUnLoad(
     _mslSystem* system, _mslBank* bank,
     mslBankSoundDefinition* definition) {
     int i;
@@ -654,6 +599,18 @@ static inline void mslCmdsRollback(
             }
         }
     }
+}
+
+extern "C" int mslSoundUnLoad(_mslSound* sound) {
+    mslCmdsUnLoad(sound->system, sound->owner_bank, sound->definition);
+
+    ListPool* pool = &g_listPoolSound;
+    int index = sound - (_mslSound*)pool->elements;
+    _ListNode* node = &pool->nodes[index];
+
+    ListNodeFree(
+        &g_listPoolSound, ListRemove(&node));
+    return 0;
 }
 
 static inline void mslSoundInit(_ListNode* node, _mslSystem* system) {
@@ -705,7 +662,7 @@ extern "C" int mslCmdsLoad(
                 mslDebugPrintf(
                     "Can't find wave %s!\n", command->source.pointer);
                 _MSL_GCN_BREAK();
-                mslCmdsRollback(system, bank, definition);
+                mslCmdsUnLoad(system, bank, definition);
                 _MSL_GCN_BREAK();
                 return 0;
             }
@@ -736,7 +693,7 @@ extern "C" int mslCmdsLoad(
                             bank_wave->name.pointer);
                     }
                     _MSL_GCN_BREAK();
-                    mslCmdsRollback(system, bank, definition);
+                    mslCmdsUnLoad(system, bank, definition);
                     _MSL_GCN_BREAK();
                     return 0;
                 }
@@ -751,7 +708,7 @@ extern "C" int mslCmdsLoad(
                 system, bank_wave->wave, bank, bank_wave->name.pointer, 0);
             if (command->attached_wave == 0) {
                 _MSL_GCN_BREAK();
-                mslCmdsRollback(system, bank, definition);
+                mslCmdsUnLoad(system, bank, definition);
                 _MSL_GCN_BREAK();
                 mslDebugPrintf("mslSoundLoad: Wave Copy Failed\n");
                 return 0;

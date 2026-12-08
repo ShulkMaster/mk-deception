@@ -1,63 +1,7 @@
 #include "sofdec/sfd_error.h"
+#include "sofdec/sfd_see.h"
 #include "sofdec/sfd_transport.h"
 #include "sofdec/uty_math.h"
-
-typedef struct SfdSeeSourcePrefix {
-    int analyzed;
-    int analyzed_byte_rate;
-    int field_08;
-    int field_0C;
-    int fields_10[2];
-    s32 field_18;
-    unsigned char unknown_001C[0x24];
-    int field_40;
-} SfdSeeSourcePrefix;
-
-typedef struct SfdSeeHeadSnapshot {
-    int active;
-    int byte_rate;
-    int field_08;
-} SfdSeeHeadSnapshot;
-
-typedef struct SfdSeeTiming {
-    unsigned char unknown_0000[0x80];
-    int byte_rate;
-    int discovered_file_size;
-    int discovered_total_time_value;
-    int discovered_total_time_scale;
-    int video_enabled;
-    int audio_enabled;
-    int field_98;
-    int file_size;
-    int total_time_value;
-    int total_time_scale;
-    int requested_byte_rate;
-    int seek_position;
-    int field_B0;
-    int field_B4;
-    int current_total_time_value;
-    int current_total_time_scale;
-} SfdSeeTiming;
-
-struct SfdSeeWork {
-    SfdSeeSourcePrefix prefix;
-    unsigned char unknown_0044[0x85C];
-    SfdSeeHeadSnapshot system;
-    unsigned char unknown_08AC[0x224];
-    SfdSeeHeadSnapshot video;
-    unsigned char unknown_0ADC[0x230];
-    SfdSeeHeadSnapshot audio;
-    unsigned char unknown_0D18[0x10];
-    SfdSeeTiming timing;
-    unsigned char unknown_0DE8[0x520];
-};
-
-RETAIL_LAYOUT_CHECK(SfdSeeSourcePrefixSizeCheck,
-    sizeof(SfdSeeSourcePrefix) == 0x44);
-RETAIL_LAYOUT_CHECK(SfdSeeHeadSnapshotSizeCheck,
-    sizeof(SfdSeeHeadSnapshot) == 0x0C);
-RETAIL_LAYOUT_CHECK(SfdSeeWorkSizeCheck, sizeof(SfdSeeWork) == 0x1308);
-RETAIL_LAYOUT_CHECK(SfdSeeTimingSizeCheck, sizeof(SfdSeeTiming) == 0xC0);
 
 static inline SfdSeeWork* sfsee_GetSource(SfdHandle* handle)
 {
@@ -85,8 +29,8 @@ static inline void sfsee_UpdateByteRate(SfdHandle* handle)
         return;
     }
 
-    if (source->prefix.analyzed_byte_rate > 0) {
-        timing->byte_rate = source->prefix.analyzed_byte_rate;
+    if (source->analyzed_byte_rate > 0) {
+        timing->byte_rate = source->analyzed_byte_rate;
         return;
     }
 
@@ -101,7 +45,7 @@ static inline void sfsee_UpdateByteRate(SfdHandle* handle)
         timing->byte_rate = UTY_MulDiv(file_size, time_scale, time_value);
     } else {
         SfdSeeWork* fallback_source = sfsee_GetSource(handle);
-        timing->byte_rate = fallback_source->prefix.analyzed_byte_rate;
+        timing->byte_rate = fallback_source->analyzed_byte_rate;
     }
 }
 
@@ -181,13 +125,13 @@ static void sfsee_ExecHeadAnaly(SfdHandle* handle)
     int file_size;
     int duration;
 
-    if (source->prefix.analyzed != 0) {
+    if (source->analyzed != 0) {
         return;
     }
 
     if (SFTRN_IsSetup(handle, 3) != 0 && SFSET_GetCond(handle, 6) == 1) {
         audio_ready = 1;
-        if (source->audio.active == 0) {
+        if (source->audio.ready == 0) {
             analysis_pending = 1;
         } else {
             analysis_pending = 0;
@@ -202,7 +146,7 @@ static void sfsee_ExecHeadAnaly(SfdHandle* handle)
 
     if (SFTRN_IsSetup(handle, 2) != 0 && SFSET_GetCond(handle, 5) == 1) {
         video_ready = 1;
-        if (source->video.active == 0) {
+        if (source->video.valid == 0) {
             analysis_pending = 1;
         } else {
             analysis_pending = 0;
@@ -218,24 +162,24 @@ static void sfsee_ExecHeadAnaly(SfdHandle* handle)
     system_ready = SFTRN_IsSetup(handle, 1) != 0;
     if (system_ready != 0) {
         source->system.active = 1;
-        if (source->prefix.field_0C != 0 && source->prefix.field_18 > 0) {
+        if (source->header.processed != 0 && source->header.byte_rate > 0) {
             file_size = source->timing.file_size;
-            duration = source->prefix.field_40;
+            duration = source->header.maximum_video_length;
             if (file_size > 0 && duration > 0) {
                 byte_rate = UTY_MulDiv(file_size, 1000, duration);
             } else {
-                byte_rate = source->prefix.field_18;
+                byte_rate = source->header.byte_rate;
             }
-        } else if (source->prefix.field_0C != 0 &&
+        } else if (source->header.processed != 0 &&
                    SFHDS_GetMuxVerNum(handle) < 108) {
-            byte_rate = (source->system.byte_rate * 2048) / 2018;
+            byte_rate = (source->system.mux_rate * 2048) / 2018;
         } else {
-            byte_rate = source->system.byte_rate;
+            byte_rate = source->system.mux_rate;
         }
-        field_08 = source->system.field_08;
+        field_08 = source->system.rate_bound;
     } else if (video_ready != 0) {
         byte_rate = source->video.byte_rate;
-        field_08 = source->video.field_08;
+        field_08 = source->video.byte_rate_valid;
     } else if (audio_ready != 0) {
         byte_rate = source->audio.byte_rate;
         field_08 = source->audio.field_08;
@@ -243,9 +187,9 @@ static void sfsee_ExecHeadAnaly(SfdHandle* handle)
         return;
     }
 
-    source->prefix.analyzed_byte_rate = byte_rate;
-    source->prefix.field_08 = field_08;
-    source->prefix.analyzed = 1;
+    source->analyzed_byte_rate = byte_rate;
+    source->field_08 = field_08;
+    source->analyzed = 1;
     sfsee_UpdateByteRate(handle);
 }
 
@@ -272,7 +216,7 @@ static void sfsee_ExecEstimate(SfdHandle* handle, SfdSeekState* seek)
     int transport_position;
     SfdSeeWork* source;
     SfdSeekRequest* request;
-    SfdTimerStreamTimeUnit* timer;
+    SfdTimerTimeUnit* timer;
 
     source = seek->work;
     request = &seek->request;
@@ -298,7 +242,7 @@ static void sfsee_ExecEstimate(SfdHandle* handle, SfdSeekState* seek)
     }
 
     if (source->timing.discovered_total_time_value <= 0) {
-        timer = &handle->timer_state.stream_time;
+        timer = &handle->timer_state.total_time;
         if (timer->value > 0) {
             source->timing.discovered_total_time_value =
                 timer->value;

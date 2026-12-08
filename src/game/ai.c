@@ -434,7 +434,7 @@ static float drone_ai_duck_attack(void);
 static float drone_ai_duck_throw_attack(void);
 static float p_lookat_cam(void);
 static void ai_side_clearances(float* right, float* left);
-static float ai_backward_clearance(void);
+static float ai_dist_behind_me(void);
 static int drone_ai_should_evade_attack(struct DroneAI* drone);
 static struct AiTauntCameraData at_cam_data;
 static float jump_towards_opponent_with_jexit(void);
@@ -507,7 +507,7 @@ static inline void ai_side_clearances(float* right, float* left) {
     *left = left_distance;
 }
 
-static inline float ai_backward_clearance(void) {
+static inline float ai_dist_behind_me(void) {
     Vec origin;
     Vec direction;
     Vec hit;
@@ -817,7 +817,7 @@ void set_attackers_attack_region(int region) {
 }
 
 float force_some_distance(void) {
-    if (ai_backward_clearance() > 2.1336f &&
+    if (ai_dist_behind_me() > 2.1336f &&
         !is_big_boss(plyr_pdata)) {
         AI_TRANSFER(joy_dash_back);
         return 0.0f;
@@ -839,7 +839,7 @@ float give_some_distance(void) {
         AI_TRANSFER(j_exit);
         return 0.0f;
     }
-    if (ai_backward_clearance() > 2.1336f) {
+    if (ai_dist_behind_me() > 2.1336f) {
         if (plyr_pdata != 0 && is_big_boss(plyr_pdata)) {
             step_backward();
         } else {
@@ -1110,7 +1110,7 @@ float getup_from_ground(void) {
     return 0.0f;
 }
 
-static inline int ai_resolve_attack_region(PlyrPdata* player) {
+static inline int get_plyr_current_attack_region(PlyrPdata* player) {
     if (player->attack_region == 0x10 && player->weapon_impact != 0) {
         return player->weapon_impact->attack_region;
     }
@@ -1127,7 +1127,7 @@ void whoosh_fx(int hit_type) {
     int is_dead_liukang;
 
     player = plyr_pdata;
-    region = ai_resolve_attack_region(player);
+    region = get_plyr_current_attack_region(player);
     fighter = player->fighter_definition;
     if (fighter->move_blend_data->primary_weapon != 0) {
         move_flags = (fighter->move_blend_data->primary_weapon)->field_5c;
@@ -1421,7 +1421,7 @@ void got_hit_fx(int hit_type, int hit_group, int camera_strength, int blood_leve
     add_facial_damage(facial_damage);
 }
 
-static inline int ai_weapon_material(PlyrFighterDefinition* fighter) {
+static inline int fetch_weapon_type(PlyrFighterDefinition* fighter) {
     WeaponDefinition* move_flags;
     unsigned int flags;
 
@@ -1484,14 +1484,14 @@ void blocked_fx(
             bleeding_weapon = 1;
         }
         opponent_material =
-            ai_weapon_material(his_pdata->fighter_definition);
+            fetch_weapon_type(his_pdata->fighter_definition);
     } else {
         opponent_material = 5;
     }
 
     if (is_weapon_style(plyr_pdata->fighter_definition)) {
         player_material =
-            ai_weapon_material(plyr_pdata->fighter_definition);
+            fetch_weapon_type(plyr_pdata->fighter_definition);
         if ((player_flags & 0x80) == 0 &&
             (player_material == 0 || player_material == 1)) {
             player_material = 3;
@@ -1617,9 +1617,9 @@ void execute_hit_voice_sound(int hit_type, int hit_group, int flags) {
     int attack_region;
     int sound_group;
 
-    material = ai_weapon_material(his_pdata->fighter_definition);
+    material = fetch_weapon_type(his_pdata->fighter_definition);
 
-    attack_region = ai_resolve_attack_region(his_pdata);
+    attack_region = get_plyr_current_attack_region(his_pdata);
     if (attack_region != 0) {
         material = 5;
     }
@@ -1811,12 +1811,12 @@ static inline int ai_watcher_postround_check(struct DroneAI* drone) {
     return 0;
 }
 
-static inline struct DroneAI* ai_watcher_active_drone(void) {
+static inline struct DroneAI* drone_get_ai(void) {
     return get_player_number(plyr_obj) == 0 ? &g_DroneAI1 : &g_DroneAI2;
 }
 
-static inline int ai_watcher_victim_throw(void) {
-    struct DroneAI* drone = ai_watcher_active_drone();
+static inline int drone_ai_throw_watcher(void) {
+    struct DroneAI* drone = drone_get_ai();
     int result;
 
     if (!ai_watcher_can_act()) {
@@ -1837,8 +1837,8 @@ static inline int ai_watcher_victim_throw(void) {
     return result;
 }
 
-static inline int ai_watcher_victim_dizzy(void) {
-    struct DroneAI* drone = ai_watcher_active_drone();
+static inline int drone_ai_dizzy_watcher(void) {
+    struct DroneAI* drone = drone_get_ai();
     int result;
 
     if (!ai_watcher_can_act()) {
@@ -1852,8 +1852,8 @@ static inline int ai_watcher_victim_dizzy(void) {
     return result;
 }
 
-static inline int ai_watcher_victim_duck(void) {
-    struct DroneAI* drone = ai_watcher_active_drone();
+static inline int drone_ai_duck_watcher(void) {
+    struct DroneAI* drone = drone_get_ai();
     unsigned int likelihood;
     unsigned int elapsed;
     int result = 0;
@@ -1894,8 +1894,8 @@ static inline int ai_watcher_victim_duck(void) {
     return result;
 }
 
-static inline int ai_watcher_victim_avoidance(void) {
-    struct DroneAI* drone = ai_watcher_active_drone();
+static inline int drone_ai_avoidance_watcher(void) {
+    struct DroneAI* drone = drone_get_ai();
     int result;
 
     if (!ai_watcher_can_act()) {
@@ -1915,8 +1915,8 @@ static inline int ai_watcher_victim_avoidance(void) {
     return result;
 }
 
-static inline int ai_watcher_victim_frozen_check(void) {
-    struct DroneAI* drone = ai_watcher_active_drone();
+static inline int drone_ai_freeze_watcher(void) {
+    struct DroneAI* drone = drone_get_ai();
     int state;
     int result;
 
@@ -1935,8 +1935,8 @@ static inline int ai_watcher_victim_frozen_check(void) {
     return result;
 }
 
-static inline int ai_watcher_victim_spear(void) {
-    struct DroneAI* drone = ai_watcher_active_drone();
+static inline int drone_ai_scorpion_watcher(void) {
+    struct DroneAI* drone = drone_get_ai();
     int result;
 
     if (plyr_pdata->character_id != 0) {
@@ -1954,8 +1954,8 @@ static inline int ai_watcher_victim_spear(void) {
     return result;
 }
 
-static inline int ai_watcher_victim_slip(void) {
-    struct DroneAI* drone = ai_watcher_active_drone();
+static inline int drone_ai_vomit_watcher(void) {
+    struct DroneAI* drone = drone_get_ai();
     int result;
 
     if (!ai_watcher_can_act()) {
@@ -2095,7 +2095,7 @@ float drone_ai_watcher(void) {
     }
 
     if (drone->decision_ready != 0) {
-        if (ai_watcher_victim_throw() != 0) {
+        if (drone_ai_throw_watcher() != 0) {
             drone->decision_ready = 0;
             drone->request_active = 0;
         }
@@ -2120,7 +2120,7 @@ float drone_ai_watcher(void) {
     }
 
     if (drone->decision_ready != 0) {
-        if (ai_watcher_victim_dizzy() != 0) {
+        if (drone_ai_dizzy_watcher() != 0) {
             drone->decision_ready = 0;
             return 1.0f;
         }
@@ -2128,17 +2128,17 @@ float drone_ai_watcher(void) {
             return 1.0f;
         }
 
-        if (ai_watcher_victim_duck() != 0) {
+        if (drone_ai_duck_watcher() != 0) {
             drone->decision_ready = 0;
             return 1.0f;
         }
 
-        if (ai_watcher_victim_avoidance() != 0) {
+        if (drone_ai_avoidance_watcher() != 0) {
             drone->decision_ready = 0;
             return 1.0f;
         }
 
-        if (ai_watcher_victim_frozen_check() != 0) {
+        if (drone_ai_freeze_watcher() != 0) {
             drone->decision_ready = 0;
             return 1.0f;
         }
@@ -2177,14 +2177,14 @@ float drone_ai_watcher(void) {
 
         switch (plyr_pdata->character_id) {
         case 0:
-            if (ai_watcher_victim_spear() != 0) {
+            if (drone_ai_scorpion_watcher() != 0) {
                 drone->decision_ready = 0;
                 return 1.0f;
             }
 
         case 8:
         case 10:
-            if (ai_watcher_victim_slip() != 0) {
+            if (drone_ai_vomit_watcher() != 0) {
                 drone->decision_ready = 0;
                 return 1.0f;
             }
@@ -3067,7 +3067,7 @@ int drone_ai_check_for_evade_attack(struct DroneAI* drone) {
     int has_clearance;
 
     if (drone->opponent_distance < 5.9457946f) {
-        if (ai_backward_clearance() > 2.1336f) {
+        if (ai_dist_behind_me() > 2.1336f) {
             has_clearance = 1;
         } else {
             has_clearance = 0;
@@ -3250,7 +3250,7 @@ int drone_ai_check_for_aggressive_movement(struct DroneAI* drone) {
             ai_transfer_active(walk_forward_attackdist_with_jexit);
         }
     } else {
-        if (ai_backward_clearance() > 2.1336f) {
+        if (ai_dist_behind_me() > 2.1336f) {
             has_clearance = 1;
         } else {
             has_clearance = 0;
@@ -3563,7 +3563,7 @@ int drone_ai_check_for_big_boss_passive_movement(struct DroneAI* drone) {
         if (randu0(100) < 90) {
             return 0;
         }
-        if (ai_backward_clearance() > 2.1336f) {
+        if (ai_dist_behind_me() > 2.1336f) {
             has_clearance = 1;
         } else {
             has_clearance = 0;
@@ -3605,7 +3605,7 @@ int drone_ai_check_for_passive_movement(struct DroneAI* drone) {
         if (randu0(16) != 0) {
             return 0;
         }
-        if (ai_backward_clearance() > 2.1336f) {
+        if (ai_dist_behind_me() > 2.1336f) {
             has_clearance = 1;
         } else {
             has_clearance = 0;
@@ -3643,7 +3643,7 @@ int drone_ai_check_for_passive_movement(struct DroneAI* drone) {
             ai_transfer_active(step_forward_with_jexit);
             return 1;
         }
-        if (ai_backward_clearance() > 2.1336f) {
+        if (ai_dist_behind_me() > 2.1336f) {
             has_clearance = 1;
         } else {
             has_clearance = 0;
@@ -3669,7 +3669,7 @@ int drone_ai_check_for_defend_movement(struct DroneAI* drone) {
         if (randu0(4) == 0) {
             return 0;
         }
-        if (ai_backward_clearance() > 2.1336f) {
+        if (ai_dist_behind_me() > 2.1336f) {
             has_clearance = 1;
         } else {
             has_clearance = 0;
@@ -3732,7 +3732,7 @@ int drone_ai_check_for_defend_movement(struct DroneAI* drone) {
             return 1;
         }
         if (randu0(500) == 0) {
-            if (ai_backward_clearance() > 2.1336f) {
+            if (ai_dist_behind_me() > 2.1336f) {
                 has_clearance = 1;
             } else {
                 has_clearance = 0;
@@ -3754,7 +3754,7 @@ int drone_ai_check_for_evade_movement(struct DroneAI* drone) {
         if (randu0(4) == 0) {
             return 0;
         }
-        if (ai_backward_clearance() > 2.1336f) {
+        if (ai_dist_behind_me() > 2.1336f) {
             has_clearance = 1;
         } else {
             has_clearance = 0;
@@ -3808,7 +3808,7 @@ int drone_ai_check_for_evade_movement(struct DroneAI* drone) {
             return 1;
         }
         if (randu0(500) == 0) {
-            if (ai_backward_clearance() > 2.1336f) {
+            if (ai_dist_behind_me() > 2.1336f) {
                 has_clearance = 1;
             } else {
                 has_clearance = 0;
@@ -4279,8 +4279,8 @@ static inline void ai_close_dont_touch_attack(struct DroneAI* drone) {
     his_pdata->secondary_state = 0x10B;
 }
 
-static inline int ai_has_backward_clearance(void) {
-    return ai_backward_clearance() > 2.1336f;
+static inline int drone_ai_enough_room_behind_me(void) {
+    return ai_dist_behind_me() > 2.1336f;
 }
 
 int drone_ai_check_dont_touch_attack_phase1(struct DroneAI* drone) {
@@ -4295,7 +4295,7 @@ int drone_ai_check_dont_touch_attack_phase1(struct DroneAI* drone) {
     ai_update_block_retry(drone);
 
     if (drone->opponent_distance < 5.9457946f) {
-        if (ai_has_backward_clearance() == 0 || randu0(100) < 5) {
+        if (drone_ai_enough_room_behind_me() == 0 || randu0(100) < 5) {
             ai_close_dont_touch_attack(drone);
             return 1;
         }
@@ -4611,7 +4611,7 @@ int drone_ai_check_for_normal_blocking(struct DroneAI* drone) {
                     ai_transfer_active(jump_towards_opponent_with_attack);
                     return 1;
                 }
-                if (ai_backward_clearance() > 1.524f) {
+                if (ai_dist_behind_me() > 1.524f) {
                     ai_transfer_active(jump_away_opponent_with_jexit);
                     return 1;
                 }
@@ -4778,7 +4778,7 @@ int drone_ai_beating_the_snot_out_of_him_watcher(void) {
     if (drone->opponent_distance > 9.290304f) {
         return 0;
     }
-    if (ai_backward_clearance() > 2.1336f)
+    if (ai_dist_behind_me() > 2.1336f)
         can_retreat = 1;
     else
         can_retreat = 0;
@@ -6107,7 +6107,7 @@ float jump_away_opponent_with_j_exit(void) {
     float left_clearance;
 
     drone = get_player_number(plyr_obj) == 0 ? &g_DroneAI1 : &g_DroneAI2;
-    if (ai_backward_clearance() > 1.524f) {
+    if (ai_dist_behind_me() > 1.524f) {
         jump_away_opponent();
     } else {
         ai_side_clearances(&right_clearance, &left_clearance);
@@ -6705,7 +6705,7 @@ static float drone_ai_avoid_danger_area_now(void) {
     drone = get_player_number(plyr_obj) == 0
                 ? &g_DroneAI1 : &g_DroneAI2;
     drone->danger_area_request = 0;
-    if (ai_backward_clearance() > 1.524f) {
+    if (ai_dist_behind_me() > 1.524f) {
         if (drone->opponent_distance < 14.6f) {
             if (randu0(100) < 35) {
                 AI_TRANSFER(side_step_to_center_with_jexit);
@@ -7555,7 +7555,7 @@ int drone_ai_check_escape_restrictions(void) {
     int has_clearance;
 
     get_player_number(plyr_obj);
-    if (ai_backward_clearance() > 2.1336f) {
+    if (ai_dist_behind_me() > 2.1336f) {
         has_clearance = 1;
     } else {
         has_clearance = 0;

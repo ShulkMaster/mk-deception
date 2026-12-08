@@ -68,9 +68,6 @@ static const float bio_text_scale_a = 0.42f;
 static const float bio_text_scale_b = 0.92f;
 static const float bio_text_scale_c = 0.8f;
 
-extern MkFileInfo sec_eu_biofont;
-
-
 static int atm_current_page;
 static struct AtmObjLatch press_start_item;
 static struct AtmObjLatch press_start_proc_item;
@@ -327,7 +324,7 @@ static void atm_old_mkda_logo(void) {
     gamelogic_jump(0, p_atm_loop);
 }
 
-static inline int find_bio_unlock_index(int unlock_bit)
+static int get_bio_char_table_offset(int unlock_bit)
 {
     int index;
     for (index = 0; index < 0x1A; index++) {
@@ -436,7 +433,7 @@ static void atm_bio_screen(void) {
     entry = &bio_file_table[bio_index];
     sound_id = entry->sound_id;
     unlock_bit = entry->unlock_bit;
-    match = find_bio_unlock_index(unlock_bit);
+    match = get_bio_char_table_offset(unlock_bit);
 
     if (match != -1) {
         if (use_alt != 0) {
@@ -499,7 +496,7 @@ StringObj* put_bio_text(int unlock_bit, int use_alt) {
     StringObj* str_obj;
     unsigned char color[4];
 
-    index = find_bio_unlock_index(unlock_bit);
+    index = get_bio_char_table_offset(unlock_bit);
     if (index == -1) {
         return 0;
     }

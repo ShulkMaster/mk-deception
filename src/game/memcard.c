@@ -14,10 +14,6 @@
 #include "mw/mwScreenEngineGlue.h"
 #include "runtime/utils.h"
 
-
-
-extern char konq_region_data_buffer[0x1F54];
-
 #define STR_SPACE " "
 #define STR_COUNT_UNIT "%d %s"
 #define STR_EMPTY_NAME ""
@@ -41,8 +37,6 @@ struct KonquestProfileSave* p1_profile_konquest;
 void* p2_profile_common;
 void* p1_profile_common;
 
-static const float kOne = 1.0f;
-static const float kThree = 3.0f;
 
 #define SAVE_CHUNK_SIZE 0x1F54
 #define SAVE_PROFILE_STRIDE 0xFAA0
@@ -97,7 +91,7 @@ void check_format_or_recreate(void) {
         if (device >= 0 && device < STORAGE_MAX_DEVICES) {
             format_request_flag[device] = 0;
         }
-        _mkproc_sleep_ticks = kOne;
+        _mkproc_sleep_ticks = 1.0f;
         vtbl = aproc->vtbl;
         vtbl->sleep();
         fire_screen_studio_event(PPWLS_EVENT_REFRESH, 0);
@@ -343,20 +337,7 @@ void set_wls_left_cursor(int device) {
     wls_device_cursor = device;
 }
 
-int is_device_unformatted(int device) {
-    int i;
-    int status;
-
-    status = DEVICE_AT(device)->status;
-    for (i = 0; i < 1; i++) {
-        if (status == states_when_device_unformatted[i]) {
-            return 1;
-        }
-    }
-    return 0;
-}
-
-static inline int storage_status_in_list(const int* states, int status, int count) {
+static int is_value_in_list(const int* states, int status, int count) {
     int i;
 
     for (i = 0; i < count; i++) {
@@ -367,29 +348,28 @@ static inline int storage_status_in_list(const int* states, int status, int coun
     return 0;
 }
 
+int is_device_unformatted(int device) {
+    int status = DEVICE_AT(device)->status;
+
+    return is_value_in_list(states_when_device_unformatted, status, 1);
+}
+
 int is_device_error(int device) {
     int status = DEVICE_AT(device)->status;
 
-    return storage_status_in_list(states_when_device_error, status, 4);
+    return is_value_in_list(states_when_device_error, status, 4);
 }
 
 int is_device_full(int device) {
-    int i;
-    int status;
+    int status = DEVICE_AT(device)->status;
 
-    status = DEVICE_AT(device)->status;
-    for (i = 0; i < 1; i++) {
-        if (status == states_when_device_full[i]) {
-            return 1;
-        }
-    }
-    return 0;
+    return is_value_in_list(states_when_device_full, status, 1);
 }
 
 int is_device_present(int device) {
     int status = DEVICE_AT(device)->status;
 
-    return storage_status_in_list(states_when_device_present, status, 7);
+    return is_value_in_list(states_when_device_present, status, 7);
 }
 
 int is_storage_device_full(int device) {
@@ -723,7 +703,7 @@ int save_konquest_region_to_memcard_w_error(int device, int slot, int mode, cons
                 break;
             }
 
-            _mkproc_sleep_ticks = kThree;
+            _mkproc_sleep_ticks = 3.0f;
             aproc->vtbl->sleep();
 
             tries = 2;
@@ -796,7 +776,7 @@ int save_settings_to_memcard_w_error(int device, int mode, const char* title,
             break;
         }
 
-        _mkproc_sleep_ticks = kThree;
+        _mkproc_sleep_ticks = 3.0f;
         vtbl = aproc->vtbl;
         vtbl->sleep();
 
@@ -845,7 +825,7 @@ int save_to_memcard_w_error(int device, int mode, const char* title, void* setti
         if (mode == 3) {
             mu_access_progress = 0;
             fire_screen_studio_event(SAVE_EVENT_PROGRESS, 0);
-            _mkproc_sleep_ticks = kOne;
+            _mkproc_sleep_ticks = 1.0f;
             vtbl = aproc->vtbl;
             vtbl->sleep();
         }
@@ -872,14 +852,14 @@ int save_to_memcard_w_error(int device, int mode, const char* title, void* setti
                 mcard_msg_deleting_data(device);
                 break;
             }
-            _mkproc_sleep_ticks = kThree;
+            _mkproc_sleep_ticks = 3.0f;
             vtbl = aproc->vtbl;
             vtbl->sleep();
 
             if (mode == 3) {
                 mu_access_progress = 9;
                 fire_screen_studio_event(SAVE_EVENT_PROGRESS, 0);
-                _mkproc_sleep_ticks = kOne;
+                _mkproc_sleep_ticks = 1.0f;
                 vtbl = aproc->vtbl;
                 vtbl->sleep();
                 tries = 2;
@@ -891,14 +871,14 @@ int save_to_memcard_w_error(int device, int mode, const char* title, void* setti
                 }
                 mu_access_progress = 0x12;
                 fire_screen_studio_event(SAVE_EVENT_PROGRESS, 0);
-                _mkproc_sleep_ticks = kOne;
+                _mkproc_sleep_ticks = 1.0f;
                 vtbl = aproc->vtbl;
                 vtbl->sleep();
                 if (result == 0) {
                     unsigned int fileOffset;
                     int profileByteOffset;
                     int profile;
-                    char* regionBuffer = konq_region_data_buffer;
+                    void* regionBuffer = &konq_region_data_buffer;
                     int chunk;
                     int regionTries;
                     memset(regionBuffer, 0, SAVE_CHUNK_SIZE);
@@ -922,7 +902,7 @@ int save_to_memcard_w_error(int device, int mode, const char* title, void* setti
                         }
                         mu_access_progress = profile * 7 + (chunk + 0x13);
                         fire_screen_studio_event(SAVE_EVENT_PROGRESS, 0);
-                        _mkproc_sleep_ticks = kOne;
+                        _mkproc_sleep_ticks = 1.0f;
                         vtbl = aproc->vtbl;
                         vtbl->sleep();
                         profile += 1;
@@ -943,7 +923,7 @@ int save_to_memcard_w_error(int device, int mode, const char* title, void* setti
             if (mode == 3) {
                 mu_access_progress = 100;
                 fire_screen_studio_event(SAVE_EVENT_PROGRESS, 0);
-                _mkproc_sleep_ticks = kOne;
+                _mkproc_sleep_ticks = 1.0f;
                 vtbl = aproc->vtbl;
                 vtbl->sleep();
             }

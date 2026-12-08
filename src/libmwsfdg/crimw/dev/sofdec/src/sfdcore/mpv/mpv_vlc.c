@@ -2,8 +2,6 @@
 #include "sofdec/uty_mem.h"
 #include "sofdec/mpv_mc.h"
 
-#define MPVVLC_VLC_AREA_SIZE 0x5B0
-
 #define MBT_INTRA 0x01
 #define MBT_PATTERN 0x02
 #define MBT_BACKWARD 0x04
@@ -81,20 +79,24 @@ static s8 mpvvlt2_y_dcsiz[0x400];
 static s8 mpvvlt2_c_dcsiz[0x400];
 static u32 mpvvlt_run_level_8[0x80];
 
+static inline void mpvvlc_InitMbai(void);
 static void mpvvlc_InitMbaiIpic(void);
 static void mpvvlc_InitMbaiPpic(void);
 static void mpvvlc_InitMbaiBpic(void);
+static inline void mpvvlc_InitMbType(void);
 static void mpvvlc_InitMbTypePpic(void);
 static void mpvvlc_InitMbTypeBpic(void);
 static void mpvvlc_InitMotion(void);
+static inline void mpvvlc_InitCbp(void);
 static s16 *mpvvlc_InitCbpSub1(s16 *p);
 static s16 *mpvvlc_InitCbpSub2(s16 *p);
-static inline void mpvvlc_InitCbp(void);
+static inline void mpvvlc_InitDcSiz(void);
 static void mpvvlc_InitDcSizY(void);
 static void mpvvlc_InitDcSizC(void);
 static void mpvvlc2_InitDcSizY(void);
 static void mpvvlc2_InitDcSizC(void);
 static void mpvvlc_InitIntRunLevel(void);
+static inline void mpvvlc_InitRunLevel(void);
 
 s32 MPVVLC_IsVlcSizErr(void)
 {
@@ -115,18 +117,12 @@ s32 MPVVLC_IsVlcSizErr(void)
 
 void MPVVLC_Init(u8 *vlc, void *ixa)
 {
-    mpvvlc_InitMbaiIpic();
-    mpvvlc_InitMbaiPpic();
-    mpvvlc_InitMbaiBpic();
-    mpvvlc_InitMbTypePpic();
-    mpvvlc_InitMbTypeBpic();
+    mpvvlc_InitMbai();
+    mpvvlc_InitMbType();
     mpvvlc_InitMotion();
     mpvvlc_InitCbp();
-    mpvvlc_InitDcSizY();
-    mpvvlc_InitDcSizC();
-    mpvvlc2_InitDcSizY();
-    mpvvlc2_InitDcSizC();
-    mpvvlc_InitIntRunLevel();
+    mpvvlc_InitDcSiz();
+    mpvvlc_InitRunLevel();
 
     mpvvlc_mbai_i_0 = mpvvlt_mbai_i_0;
     mpvvlc_mbai_i_1 = mpvvlt_mbai_i_1;
@@ -200,6 +196,13 @@ void MPVVLC_Init(u8 *vlc, void *ixa)
         mpvvlc_b_mbtype = (s16 *)p;
         UTY_MemcpyDword((unsigned int*)p, (unsigned int*)mpvvlt_b_mbtype, sizeof(mpvvlt_b_mbtype) / 4);
     }
+}
+
+static inline void mpvvlc_InitMbai(void)
+{
+    mpvvlc_InitMbaiIpic();
+    mpvvlc_InitMbaiPpic();
+    mpvvlc_InitMbaiBpic();
 }
 
 #define MPVVLC_SET_MBAI_I(kmax, kmin, len, n)                                                  \
@@ -398,6 +401,12 @@ static void mpvvlc_InitMbaiBpic(void)
     MPVVLC_SET_MBAI_B4(1, 1, 1);
 }
 
+static inline void mpvvlc_InitMbType(void)
+{
+    mpvvlc_InitMbTypePpic();
+    mpvvlc_InitMbTypeBpic();
+}
+
 static void mpvvlc_InitMbTypePpic(void)
 {
     s16 *p;
@@ -475,6 +484,14 @@ static void mpvvlc_InitMotion(void)
     MPVVLC_SET_MOTION(4, 2, 2, 2);
     MPVVLC_SET_MOTION(3, 1, 1, 4);
     MPVVLC_SET_MOTION_POS(1, 0, 0, 16);
+}
+
+static inline void mpvvlc_InitCbp(void)
+{
+    s16 *p;
+
+    p = mpvvlc_InitCbpSub1(mpvvlt_cbp);
+    mpvvlc_InitCbpSub2(p);
 }
 
 static s16 *mpvvlc_InitCbpSub1(s16 *p)
@@ -555,12 +572,12 @@ static s16 *mpvvlc_InitCbpSub2(s16 *p)
     return p;
 }
 
-static inline void mpvvlc_InitCbp(void)
+static inline void mpvvlc_InitDcSiz(void)
 {
-    s16 *p;
-
-    p = mpvvlc_InitCbpSub1(mpvvlt_cbp);
-    mpvvlc_InitCbpSub2(p);
+    mpvvlc_InitDcSizY();
+    mpvvlc_InitDcSizC();
+    mpvvlc2_InitDcSizY();
+    mpvvlc2_InitDcSizC();
 }
 
 static void mpvvlc_InitDcSizY(void)
@@ -667,4 +684,9 @@ static void mpvvlc_InitIntRunLevel(void)
     for (i = 0; i < 16; i++) *p++ = RL(5, 2, 0);
     for (i = 0; i < 16; i++) *p++ = RL(5, 1, 2);
     for (i = 0; i < 32; i++) *p++ = RL(4, 1, 1);
+}
+
+static inline void mpvvlc_InitRunLevel(void)
+{
+    mpvvlc_InitIntRunLevel();
 }

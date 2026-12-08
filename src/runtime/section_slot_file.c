@@ -32,7 +32,7 @@ static inline void wait_for_async_work(void) {
     }
 }
 
-static inline int is_ssf_request_pending(const MkFileEntry* ssf_file) {
+static inline int sec_slot_file_ssf_used_in_queue(const MkFileEntry* ssf_file) {
     SsfReq* request;
     int found = 0;
 
@@ -52,13 +52,13 @@ static inline int is_ssf_request_pending(const MkFileEntry* ssf_file) {
     return found;
 }
 
-static inline void recycle_request(SsfReq* request) {
+static inline void ssf_req_free(SsfReq* request) {
     memset(request, 0, sizeof(*request));
     request->link.next = ssf_req_FreeList;
     ssf_req_FreeList = request;
 }
 
-static inline SsfReq* allocate_request(void) {
+static inline SsfReq* ssf_req_alloc(void) {
     SsfReq* request = ssf_req_FreeList;
     if (request != 0) {
         ssf_req_FreeList = request->link.next;
@@ -67,7 +67,7 @@ static inline SsfReq* allocate_request(void) {
     return request;
 }
 
-static inline SsfReq* dequeue_request(void) {
+static inline SsfReq* ssf_req_dequeue(void) {
     SsfReq* request = ssf_req_Queue.head.next;
 
     if (request != 0) {
@@ -100,7 +100,7 @@ static inline void enqueue_request(SsfReq* request, MkFileInfo* info,
     request->queued = 1;
 
     if (ssf_req_CurrentItem == 0) {
-        next_request = dequeue_request();
+        next_request = ssf_req_dequeue();
         if (next_request != 0) {
             ssf_req_CurrentItem = next_request;
             requested_ssf = next_request->ssf_file;
@@ -226,7 +226,7 @@ void sec_slot_file_cancel_async(SecSlotFileEntry* file) {
         }
         file->async_req = 0;
         request->owner = 0;
-        recycle_request(request);
+        ssf_req_free(request);
         return;
     }
     if (request == ssf_req_CurrentItem) {
@@ -246,7 +246,7 @@ void sec_slot_file_cancel_async(SecSlotFileEntry* file) {
         }
         if (request->file_entry == 0) {
             file->async_req = 0;
-            recycle_request(request);
+            ssf_req_free(request);
         }
     }
 }
@@ -261,108 +261,17 @@ void sec_slot_file_free_async(SecSlotFileEntry* file) {
         }
         if (request->file_entry == 0) {
             file->async_req = 0;
-            recycle_request(request);
+            ssf_req_free(request);
         }
     }
 }
 
-static inline void sec_slot_file_close_request(SsfReq* request, SecSlotFileEntry* file) {
-    if (request->file_entry != 0) {
-        mk_file_close(request->file_entry);
-        request->file_entry = 0;
-    }
-    if (ssf_req_CurrentItem == request) {
-        SsfReq* next_request = ssf_req_Queue.head.next;
-        const MkFileEntry* previous_ssf = 0;
-        const MkFileEntry* requested_ssf;
-
-        ssf_req_CurrentItem = 0;
-        if (next_request != 0) {
-            SsfReq* following = next_request->link.next;
-
-            next_request->link.next = 0;
-            ssf_req_Queue.head.next = following;
-            if (following == 0) {
-                ssf_req_Queue.tail = &ssf_req_Queue.head;
-            }
-            next_request->queued = 0;
-        }
-        if (next_request != 0) {
-            ssf_req_CurrentItem = next_request;
-            requested_ssf = next_request->ssf_file;
-            if (requested_ssf != 0) {
-                previous_ssf = get_current_ssf_file();
-                if (previous_ssf != requested_ssf) {
-                    load_ssf(requested_ssf);
-                }
-            }
-            mk_file_open_async_withcallback(
-                next_request->info, "rb", next_request->userdata,
-                sec_slot_file_queue_open_callback, next_request);
-            if (previous_ssf != requested_ssf && previous_ssf != 0) {
-                load_ssf(previous_ssf);
-            }
-        }
-    }
-    if (request->hwfile == 0) {
-        file->async_req = 0;
-        memset(request, 0, sizeof(*request));
-        request->link.next = ssf_req_FreeList;
-        ssf_req_FreeList = request;
-    }
-}
-
-void sec_slot_file_close_file(SecSlotFileEntry* file) {
-    SsfReq* request = file->async_req;
-    if (request == 0) {
-        return;
-    }
-    sec_slot_file_close_request(request, file);
-}
-
-static SsfReq* sec_slot_file_open_file_async_withcallback(
-    SecSlotFileEntry* file, SecSlot* slot, int field_0x1C, MkFileInfo* info,
-    void* userdata, int queued, SsfReqCompletion completion) {
-    SsfReq* request;
-    SsfReq* result;
-
-    file->section_info = info;
-    request = allocate_request();
-    file->async_req = request;
-    result = request;
-    request->owner = file;
-    request->slot = slot;
-    request->field_0x1C = field_0x1C;
-
-    if (queued != 0) {
-        enqueue_request(request, info, userdata, completion);
-        result = file->async_req;
-    } else {
-        request->file_entry = mk_file_open(info, "rb", userdata);
-    }
-    return result;
-}
-
-void sec_slot_file_wait_on_ssf(const MkFileEntry* ssf_file) {
-    while (is_ssf_request_pending(ssf_file) != 0) {
-        wait_for_async_work();
-    }
-}
-
-static inline void start_next_queued_request(void) {
-    SsfReq* next_request = ssf_req_Queue.head.next;
+static inline void sec_slot_file_service_queue(void) {
+    SsfReq* next_request;
     const MkFileEntry* previous_ssf = 0;
     const MkFileEntry* requested_ssf;
     ssf_req_CurrentItem = 0;
-    if (next_request != 0) {
-        SsfReq* following = next_request->link.next;
-        next_request->link.next = 0;
-        ssf_req_Queue.head.next = following;
-        if (following == 0) {
-            ssf_req_Queue.tail = &ssf_req_Queue.head;
-        }
-        next_request->queued = 0;
-    }
+    next_request = ssf_req_dequeue();
     if (next_request != 0) {
         ssf_req_CurrentItem = next_request;
         requested_ssf = next_request->ssf_file;
@@ -381,6 +290,53 @@ static inline void start_next_queued_request(void) {
     }
 }
 
+void sec_slot_file_close_file(SecSlotFileEntry* file) {
+    SsfReq* request = file->async_req;
+    if (request == 0) {
+        return;
+    }
+    if (request->file_entry != 0) {
+        mk_file_close(request->file_entry);
+        request->file_entry = 0;
+    }
+    if (ssf_req_CurrentItem == request) {
+        sec_slot_file_service_queue();
+    }
+    if (request->hwfile == 0) {
+        file->async_req = 0;
+        ssf_req_free(request);
+    }
+}
+
+static SsfReq* sec_slot_file_open_file_async_withcallback(
+    SecSlotFileEntry* file, SecSlot* slot, int field_0x1C, MkFileInfo* info,
+    void* userdata, int queued, SsfReqCompletion completion) {
+    SsfReq* request;
+    SsfReq* result;
+
+    file->section_info = info;
+    request = ssf_req_alloc();
+    file->async_req = request;
+    result = request;
+    request->owner = file;
+    request->slot = slot;
+    request->field_0x1C = field_0x1C;
+
+    if (queued != 0) {
+        enqueue_request(request, info, userdata, completion);
+        result = file->async_req;
+    } else {
+        request->file_entry = mk_file_open(info, "rb", userdata);
+    }
+    return result;
+}
+
+void sec_slot_file_wait_on_ssf(const MkFileEntry* ssf_file) {
+    while (sec_slot_file_ssf_used_in_queue(ssf_file) != 0) {
+        wait_for_async_work();
+    }
+}
+
 static void sec_slot_file_queue_open_callback(void* user,
                                                const MkFileEntry* opened_file,
                                                int success) {
@@ -393,8 +349,8 @@ static void sec_slot_file_queue_open_callback(void* user,
         mk_file_close(file_entry);
         request->file_entry = 0;
         request->completion(request);
-        start_next_queued_request();
-        recycle_request(request);
+        sec_slot_file_service_queue();
+        ssf_req_free(request);
         return;
     }
 
@@ -416,9 +372,11 @@ static void sec_slot_file_queue_open_callback(void* user,
     }
 }
 
-static inline void initialize_ssf_request_free_list(void) {
+static inline void ssf_req_init(void) {
     int index = 0;
 
+    ssf_req_Queue.head.next = 0;
+    ssf_req_Queue.tail = &ssf_req_Queue.head;
     ssf_req_CurrentItem = 0;
     ssf_req_FreeList = ssf_req_Pool;
     for (; index < (int)(sizeof(ssf_req_Pool) / sizeof(ssf_req_Pool[0])) - 1; index++) {
@@ -428,7 +386,5 @@ static inline void initialize_ssf_request_free_list(void) {
 }
 
 void init_sec_slot_files(void) {
-    ssf_req_Queue.head.next = 0;
-    ssf_req_Queue.tail = &ssf_req_Queue.head;
-    initialize_ssf_request_free_list();
+    ssf_req_init();
 }

@@ -40,4 +40,5 @@ extern int p2_temp_rumble_state;
 extern int p1_temp_rumble_state;
 extern int p1_use_temp_switch_map;
 extern SwitchMapEntry p2_temp_switch_map[];
+extern SwitchMapEntry p1_profile_switch_map[];
 #endif

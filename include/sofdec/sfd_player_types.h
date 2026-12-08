@@ -36,36 +36,29 @@ typedef struct SfdPlaybackRuntime {
     int tail_values[4];
 } SfdPlaybackRuntime;
 
+typedef struct SfdTimeCode {
+    int frame_rate_code;
+    int drop_frame;
+    int hours;
+    int minutes;
+    int seconds;
+    int frames;
+    int frame_offset;
+    short reserved_1C;
+    short subframe;
+} SfdTimeCode;
+
+typedef struct SfdMpvRepeatEntry {
+    short repeat;
+    short accumulated;
+} SfdMpvRepeatEntry;
+
 typedef struct SfdTimerTimeUnit {
-    int active;
-    int fields_04[7];
-    unsigned short field_20;
-    unsigned short field_22;
+    int valid;
+    SfdTimeCode timecode;
     int value;
     int scale;
 } SfdTimerTimeUnit;
-
-typedef struct SfdTimerSkipState {
-    SfdUserIsSkipFn callback;
-    int fields_04[7];
-    unsigned short field_20;
-    unsigned short field_22;
-} SfdTimerSkipState;
-
-typedef struct SfdTimerStreamTimeUnit {
-    int active;
-    int field_04;
-    int file_size;
-    int total_time_value;
-    int total_time_scale;
-    int byte_rate;
-    int seek_position;
-    int field_1C;
-    unsigned short field_20;
-    unsigned short field_22;
-    int value;
-    int scale;
-} SfdTimerStreamTimeUnit;
 
 typedef struct SfdTimerSampleHistory {
     int field_00;
@@ -140,14 +133,14 @@ typedef int (*SfdExternalClockFn)(SfdCallbackObject object, int* value,
 
 typedef struct SfdTimerState {
     SfdTimeSourceFn time_sources[6];
-    SfdTimerSkipState skip_state;
-    /* RE4's ttu0 is one complete time unit at +0x3C, not a skip-state tail. */
-    SfdTimerTimeUnit field_003C;
-    SfdTimerTimeUnit field_0068;
-    SfdTimerStreamTimeUnit stream_time;
-    SfdTimerTimeUnit field_00C0;
+    SfdUserIsSkipFn is_skip_callback;
+    SfdTimeCode current_timecode;
+    SfdTimerTimeUnit initial;
+    SfdTimerTimeUnit maximum;
+    SfdTimerTimeUnit total_time;
+    SfdTimerTimeUnit current;
     SfdTimerTimeUnit video_start_time;
-    SfdTimerTimeUnit elapsed_time;
+    SfdTimerTimeUnit output_start;
     int start_time_value;
     int start_time_scale;
     int field_014C;
@@ -157,8 +150,8 @@ typedef struct SfdTimerState {
     SfdTimerSampleWindow sample_window;
     int video_end_time_value;
     int video_end_time_scale;
-    int field_0284;
-    int field_0288;
+    int maximum_reference_time;
+    int maximum_reference_scale;
     int current_time_value;
     int current_time_scale;
     int interval_time_last;
@@ -185,7 +178,7 @@ typedef struct SfdTimerState {
     SfdCallbackObject external_clock_object;
     int field_02EC;
     SfdTimerTestWork test_work;
-    unsigned char unknown_04B0[0x100];
+    SfdMpvRepeatEntry repeat_entries[64];
     SfdPtsManager video_pts;
     unsigned char unknown_05BC[0x24];
 } SfdTimerState;
@@ -207,12 +200,9 @@ RETAIL_LAYOUT_CHECK(SfdPlaybackSettingsSizeCheck,
     sizeof(SfdPlaybackSettings) == 0x40);
 RETAIL_LAYOUT_CHECK(SfdPlaybackRuntimeSizeCheck,
     sizeof(SfdPlaybackRuntime) == 0xA0);
+RETAIL_LAYOUT_CHECK(SfdTimeCodeSizeCheck, sizeof(SfdTimeCode) == 0x20);
 RETAIL_LAYOUT_CHECK(SfdTimerTimeUnitSizeCheck,
     sizeof(SfdTimerTimeUnit) == 0x2C);
-RETAIL_LAYOUT_CHECK(SfdTimerSkipStateSizeCheck,
-    sizeof(SfdTimerSkipState) == 0x24);
-RETAIL_LAYOUT_CHECK(SfdTimerStreamTimeUnitSizeCheck,
-    sizeof(SfdTimerStreamTimeUnit) == 0x2C);
 RETAIL_LAYOUT_CHECK(SfdTimerSampleHistorySizeCheck,
     sizeof(SfdTimerSampleHistory) == 0x8C);
 RETAIL_LAYOUT_CHECK(SfdTimerSampleWindowSizeCheck,

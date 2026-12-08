@@ -209,6 +209,8 @@ extern MkFileInfo sec_legal_screen_fre;
 extern MkFileInfo sec_legal_screen_ita;
 extern MkFileInfo sec_demo_logo;
 extern MkFileInfo sec_sysart;
+extern MkFileInfo sec_fightingart;
+extern MkFileInfo sec_eu_biofont;
 extern int num_files_loaded;
 
 extern MkFileInfo sec_konquest_common_art;

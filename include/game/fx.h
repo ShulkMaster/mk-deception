@@ -67,6 +67,7 @@ extern void show_fighting_style(GlobalMoveset* moveset, int player);
 extern void load_bgnd_fstyle_sign(int player);
 RpAtomic* set_atomic_material_alpha(RpAtomic* atomic, unsigned int alpha);
 extern void kill_fstyle_signs_for_plyr(PlyrInfo* player);
+void load_player_fstyle_signs(struct PlyrPdata* player);
 
 RpAtomic* set_atomic_material_specular(RpAtomic* atomic, unsigned int specular);
 

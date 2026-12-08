@@ -234,7 +234,7 @@ typedef struct MksobjPluginData {
     unsigned int flags;
     float field_04;
     MkSobj* sobj;
-    int field_0C;
+    int pipeline_type;
 } MksobjPluginData;
 
 typedef struct MkObjFlags0C {

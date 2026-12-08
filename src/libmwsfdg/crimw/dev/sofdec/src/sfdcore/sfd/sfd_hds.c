@@ -1,5 +1,6 @@
 #include "sofdec/sfd_header.h"
 #include "sofdec/sfd_player.h"
+#include "sofdec/sfd_see.h"
 #include "sofdec/sfd_transport.h"
 #include "sofdec/uty_mem.h"
 #include "sofdec/sfh.h"
@@ -13,16 +14,13 @@ static unsigned char sfhds_sfhlib_work[0x204];
 
 static SfdHeaderState* sfhds_GetHd(SfdHandle* handle)
 {
-    unsigned char* source;
-
     if (handle->seek_state.work == 0) {
         return 0;
     }
     if (SFMPS_GetConcatCnt(handle) > 0) {
         return 0;
     }
-    source = (unsigned char*)handle->seek_state.work;
-    return (SfdHeaderState*)(source + 0x0C);
+    return &handle->seek_state.work->header;
 }
 
 static inline int sfhds_SearchStmId(SFHHandle* decoder, int first, int last,

@@ -143,6 +143,7 @@ void update_collision_obj_pos(CollisionObj* object, const Vec* position);
 void collision_obj_set_shape(
     CollisionObj* object, const CollisionShape* shape);
 void init_player_collision(PlyrInfo* player);
+void term_player_collision(PlyrInfo* player);
 int collide_cylinder_vs_plyr(
     PlyrInfo* player, Vec* center, const Vec* angles,
     float radius, float height);

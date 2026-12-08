@@ -1219,7 +1219,6 @@ int scorpion_blood_bloodpath_armbackR_edges[12];
 extern struct BloodProcLatch bleed_proc_item;
 extern struct BloodProcLatch bleed_pfx_proc_item;
 extern struct BloodProcLatch ncs_pfx_decal_emitter_proc;
-extern MkPtr* gusher_list;
 
 void spawn_decal_emitter(
     const char* name, PlyrPdata* owner, Vec* position,

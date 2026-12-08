@@ -1,9 +1,42 @@
 #ifndef GAME_KONQUEST_MISSIONS_H
 #define GAME_KONQUEST_MISSIONS_H
 
+#include "runtime/mk_struct.h"
+
 typedef struct LipSyncKeyframe LipSyncKeyframe;
 typedef struct PlyrPdata PlyrPdata;
 typedef struct AnimScript AnimScript;
+typedef struct ScreenObj ScreenObj;
+
+struct KonquestScreenLatch {
+    ScreenObj* object;
+    unsigned int instance;
+};
+
+struct TextWindowPdata {
+    MkHdr hdr;
+    int left;
+    int bottom;
+    int priority;
+    int width;
+    int top;
+    unsigned int prompt_flags;
+    int timeout;
+    unsigned int color;
+    int font;
+    int controller_port;
+    const char* button_charmap;
+    int swap_buttons;
+    char text[0x4B0];
+    int visible_item_count;
+    int art_slot;
+    struct KonquestScreenLatch frame[9];
+    struct KonquestScreenLatch prompt_ok;
+    struct KonquestScreenLatch prompt_retry;
+    struct KonquestScreenLatch prompt_548;
+    struct KonquestScreenLatch prompt_550;
+    struct KonquestScreenLatch prompt_cancel;
+};
 
 #ifdef __cplusplus
 extern "C" {

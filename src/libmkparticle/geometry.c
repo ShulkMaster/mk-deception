@@ -1,8 +1,10 @@
 #include "libmkparticle/geometry.h"
 #include "libmkparticle/particle.h"
 
-static const float kHalf[] = {0.5f};
-static const float kZero[] = {0.0f};
+static void fn_stub1(float* x) {
+    x[0] = 0.5f;
+    x[1] = 0.0f;
+}
 
 void pfx_get_billboard_vector(PfxVm* vm, PfxVec3* axis0,
                               PfxVec3* axis1) {
@@ -11,7 +13,7 @@ void pfx_get_billboard_vector(PfxVm* vm, PfxVec3* axis0,
     float scale0;
     float scale1;
 
-    factor = kZero[0];
+    factor = 0.0f;
     if (vm->flag150_02 != 0) {
         axis1->x = vm->billboard_size;
         axis1->y = factor;
@@ -23,10 +25,10 @@ void pfx_get_billboard_vector(PfxVm* vm, PfxVec3* axis0,
     }
 
     if (vm->flag150_40 != 0) {
-        factor = kHalf[0] * vm->billboard_size;
+        factor = 0.5f * vm->billboard_size;
     }
     if ((vm->flags_0x1D4 & 0x20) != 0) {
-        factor = kHalf[0];
+        factor = 0.5f;
     }
 
     scale0 = factor * vm->geometry_scale0;

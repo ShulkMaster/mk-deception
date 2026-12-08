@@ -9,8 +9,8 @@ typedef struct SfdErrorInfo {
     SfdErrorCallback callback;
     SfdCallbackObject callback_object;
     int first_error;
-    int field_0C;
-    int field_10;
+    int decoded_dct_count;
+    int skipped_dct_count;
 } SfdErrorInfo;
 
 RETAIL_LAYOUT_CHECK(SfdErrorInfoSizeCheck, sizeof(SfdErrorInfo) == 0x14);

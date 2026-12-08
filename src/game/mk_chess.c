@@ -29,6 +29,7 @@
 #include "runtime/fonts.h"
 #include "runtime/mk_cmdscript.h"
 #include "runtime/mk_fileinfo.h"
+#include "runtime/mk_fileinfo_sections.h"
 #include "runtime/mk_proc.h"
 #include "runtime/mk_pdata.h"
 #include "runtime/mk_mem.h"
@@ -610,8 +611,6 @@ static void mk_chess_request_attacker_won(ChessPiece* attacker, unsigned char x,
 static float p_mk_chess_blink_string(void);
 static float p_mk_chess_loop(void);
 
-extern MkFileInfo sec_mkchess_ingame_art;
-extern MkFileInfo sec_mkchess_ingame_anims;
 static void mk_chess_team_init(int side);
 static void mk_chess_load_team_art(unsigned int side);
 static void mk_chess_camera_init_for_place_traps(void);
@@ -1163,7 +1162,6 @@ static inline int mk_chess_demo_character_is_available(unsigned int character) {
     return 0;
 }
 
-extern MkFileInfo sec_fightingart;
 static float p_mk_chess_init(void);
 
 static void mk_chess_spell_hud_handle_names_slide_out(ChessSpellHudNames* names);
@@ -1947,7 +1945,6 @@ typedef struct ChessStatsStringLocation {
 
 extern const ChessStatsStringLocation g_mkc_stats_str_locations[10];
 
-extern MkFileInfo sec_mkchess_game_over;
 static void mk_chess_display_stats(MkPtr** strings, const int* values, int winning_side);
 
 static inline void mk_chess_scale_display_msg_at_loc(ScreenObj* image,
@@ -2001,9 +1998,6 @@ static inline void mk_chess_start_cell_emitter(int emitter, float x, float y, fl
     update_mkobj(object);
     fx_resume_emit(emitter);
 }
-
-extern MkFileInfo sec_mk_chess;
-extern MkFileInfo sec_chess_fast_anims;
 
 static inline void mk_chess_load_common_cursor(int cursor_index, unsigned int art_id, int selection)
 {

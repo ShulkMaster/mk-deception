@@ -76,7 +76,7 @@ static HashtableEntry* hashtable_get_bucket(Hashtable* ht, const char* key) {
     bucket = compute_hash(key) % ht->bucket_count;
     entry = ht->buckets[bucket];
     for (; entry != 0; entry = entry->next) {
-        cmp = stricmp(key, entry->key_ptr.key);
+        cmp = stricmp(key, entry->key);
         if (cmp == 0) {
             return entry;
         }
@@ -101,7 +101,7 @@ static void hashtable_store_with_instance(Hashtable* ht, const char* key, void* 
     bucket = compute_hash(key) % ht->bucket_count;
     entry = ht->buckets[bucket];
     while (entry != 0) {
-        cmp = stricmp(key, entry->key_ptr.key);
+        cmp = stricmp(key, entry->key);
         if (cmp == 0) {
             entry->value = value;
             break;
@@ -119,11 +119,11 @@ static void hashtable_store_with_instance(Hashtable* ht, const char* key, void* 
         }
         if (ht->owns_keys != 0) {
             len = strlen(key);
-            entry->key_ptr.writable_key = ht->key_storage + ht->key_storage_used;
-            strcpy(entry->key_ptr.writable_key, key);
+            entry->key = ht->key_storage + ht->key_storage_used;
+            strcpy(entry->key, key);
             ht->key_storage_used += len + 1;
         } else {
-            entry->key_ptr.key = key;
+            entry->key = (char*)key;
         }
         entry->value = value;
         entry->next = ht->buckets[bucket];

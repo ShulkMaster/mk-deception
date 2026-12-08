@@ -2,20 +2,10 @@
 #include "math/gxMat.h"
 #include "math/gxMath.h"
 
-static const float kZero = 0.0f;
-static const float kOne = 1.0f;
-static const float kNegOne = -1.0f;
-static const float kSlerpDotThresh = 0.999f;
-static const float kSlerpNormDotThresh = 1.001f;
-static const float kV3ToQuatParallelDot = 0.9999f;
-static const float kV3ToQuatAntiParallelDot = -0.9999f;
-static const float kV3ToQuatAxisEpsilon = 0.001f;
-static const float kHalf = 0.5f;
-
 static inline void gxQuatSlerpWeights(float abs_dot, float* first, float* second)
 {
     float theta = gxMathArcCos(abs_dot);
-    float inv_sin = kOne / gxMathSin(theta);
+    float inv_sin = 1.0f / gxMathSin(theta);
 
     *first = inv_sin * gxMathSin(*first * theta);
     *second = inv_sin * gxMathSin(*second * theta);
@@ -28,21 +18,21 @@ void gxQuatInterpQuat(Quat* out, Quat* q1, const Quat* q2, float t) {
     float sign;
     Quat scaled;
 
-    if (t < kZero) {
-        t = kZero;
+    if (t < 0.0f) {
+        t = 0.0f;
     }
-    if (t > kOne) {
-        t = kOne;
+    if (t > 1.0f) {
+        t = 1.0f;
     }
-    oneMinusT = kOne - t;
+    oneMinusT = 1.0f - t;
     dot = q1->w * q2->w + (q1->z * q2->z + (q1->x * q2->x + q1->y * q2->y));
-    sign = kOne;
+    sign = 1.0f;
     absDot = dot;
-    if (dot < kZero) {
+    if (dot < 0.0f) {
         absDot = -dot;
-        sign = kNegOne;
+        sign = -1.0f;
     }
-    if (absDot < kSlerpDotThresh) {
+    if (absDot < 0.999f) {
         gxQuatSlerpWeights(absDot, &t, &oneMinusT);
     }
     oneMinusT *= sign;
@@ -54,7 +44,7 @@ void gxQuatInterpQuat(Quat* out, Quat* q1, const Quat* q2, float t) {
     out->y = t * q1->y + scaled.y;
     out->z = t * q1->z + scaled.z;
     out->w = t * q1->w + scaled.w;
-    if (absDot > kSlerpNormDotThresh) {
+    if (absDot > 1.001f) {
         PSQUATNormalize(out, out);
     }
 }
@@ -66,40 +56,40 @@ void gxVectV3V3ToQuat(Quat* out, const Vec* v1, const Vec* v2) {
     float wScale;
 
     dot = PSVECDotProduct(v1, v2);
-    if (dot > kV3ToQuatParallelDot) {
-        out->x = kZero;
-        out->y = kZero;
-        out->z = kZero;
-        out->w = kOne;
+    if (dot > 0.9999f) {
+        out->x = 0.0f;
+        out->y = 0.0f;
+        out->z = 0.0f;
+        out->w = 1.0f;
         return;
     }
-    if (dot < kV3ToQuatAntiParallelDot) {
+    if (dot < -0.9999f) {
         float perpendicular_z = -v1->y;
 
         axis.y = v1->x;
-        axis.x = kZero;
+        axis.x = 0.0f;
         axis.z = perpendicular_z;
-        if (PSVECMag(&axis) < kV3ToQuatAxisEpsilon) {
+        if (PSVECMag(&axis) < 0.001f) {
             axis.z = v1->x;
             axis.x = -v1->z;
-            axis.y = kZero;
+            axis.y = 0.0f;
         }
         scale = gxMathFastInvSqrt(PSVECDotProduct(&axis, &axis));
         PSVECScale(&axis, &axis, scale);
         out->x = axis.x;
         out->y = axis.y;
         out->z = axis.z;
-        out->w = kZero;
+        out->w = 0.0f;
         return;
     }
     PSVECCrossProduct(v1, v2, &axis);
     scale = gxMathFastInvSqrt(PSVECDotProduct(&axis, &axis));
-    wScale = gxMathFastSqrt(kHalf * (kOne - dot));
+    wScale = gxMathFastSqrt(0.5f * (1.0f - dot));
     PSVECScale(&axis, &axis, scale * wScale);
     out->x = axis.x;
     out->y = axis.y;
     out->z = axis.z;
-    out->w = gxMathFastSqrt(kHalf * (kOne + dot));
+    out->w = gxMathFastSqrt(0.5f * (1.0f + dot));
 }
 
 void gxQuatQuatToMat(Mat33* out, const Quat* q) {
@@ -109,15 +99,15 @@ void gxQuatQuatToMat(Mat33* out, const Quat* q) {
     out->col0.x = m[0][0];
     out->col0.y = m[1][0];
     out->col0.z = m[2][0];
-    out->flags_pad = kZero;
+    out->flags_pad = 0.0f;
     out->col1.x = m[0][1];
     out->col1.y = m[1][1];
     out->col1.z = m[2][1];
-    out->pad1 = kZero;
+    out->pad1 = 0.0f;
     out->col2.x = m[0][2];
     out->col2.y = m[1][2];
     out->col2.z = m[2][2];
-    out->pad2 = kZero;
+    out->pad2 = 0.0f;
     out->flags = 3;
 }
 
@@ -134,8 +124,8 @@ void gxQuatCopy(Quat* dst, const Quat* src) {
 }
 
 void gxQuatSetZero(Quat* q) {
-    q->x = kZero;
-    q->y = kZero;
-    q->z = kZero;
-    q->w = kOne;
+    q->x = 0.0f;
+    q->y = 0.0f;
+    q->z = 0.0f;
+    q->w = 1.0f;
 }

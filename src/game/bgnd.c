@@ -2566,7 +2566,6 @@ void bgnd_shadow_control(unsigned int enabled) {
     plyr_turn_on_shadowbox(&g_game_info.plyr1);
 }
 float bgnd_blood_control(int player, int enabled, float value) {
-    (void)value;
     switch (player) {
     case 0:
         g_game_info.blood_flags.blood_enabled = enabled;
@@ -2755,7 +2754,6 @@ void xfer_player_proc_to_script_manual_messaging(
     PlyrPdata* fighter, MkObj* object, int function) {
     MkProc* process;
 
-    (void)fighter;
     process = get_player_proc(object);
     get_cmdscript_for_proc(process)->unk28 = function;
     xfer_player_proc(process, bgnd_call_script_function);
@@ -4819,7 +4817,6 @@ void bgnd_start_wall_hider(int unused) {
     BgndWallHiderData* hider;
     MkProc* process;
 
-    (void)unused;
     hider = 0;
     process = _create_mkproc_generic_tinystack(
         0x8107, 0x1F, p_hide_walls, sizeof(BgndWallHiderData),
@@ -6895,7 +6892,6 @@ void bgnd_pebble_burst_at_pos(int unused, int first, int second,
                               float x, float y, float z) {
     Vec position;
 
-    (void)unused;
     position.x = x;
     position.y = y;
     position.z = z;
@@ -7177,7 +7173,6 @@ static int launch_sobj_watch_y_ground_plane(BgndSobjLaunchEntry* entry,
                                              unsigned int unused) {
     Vec* position;
 
-    (void)unused;
     position = sobj_get_world_pos(entry->object);
     return position->y <= g_game_info.field_34 + 0.03f;
 }
@@ -7185,7 +7180,6 @@ static int launch_sobj_watch_y_far_down(BgndSobjLaunchEntry* entry,
                                          unsigned int unused) {
     Vec* position;
 
-    (void)unused;
     position = sobj_get_world_pos(entry->object);
     return position->y <= -20.0f;
 }

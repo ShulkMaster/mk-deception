@@ -368,7 +368,7 @@ static float switch_proc_left(void) {
     return -1.0f;
 }
 
-static int angle_jump_held(void) {
+static int angle_jump_scan_single_check(void) {
     PlyrInfo* player = switch_pdata->player;
     int state;
 
@@ -399,7 +399,7 @@ static inline void set_switch_player_globals(PlyrInfo* player) {
     his_obj = player->slot.pdata->his_obj;
 }
 
-static inline float check_player_duck(PlyrInfo* player) {
+static float angle_duck_scan(PlyrInfo* player) {
     int state;
 
     if (player != 0) {
@@ -422,19 +422,18 @@ static inline float check_player_duck(PlyrInfo* player) {
 }
 
 static float switch_proc_down(void) {
-    return check_player_duck(switch_pdata->player);
+    return angle_duck_scan(switch_pdata->player);
 }
 
-#pragma use_lmw_stmw on
-static inline float wait_for_angle_jump(PlyrInfo* player, int scans) {
+static float angle_jump_scan(PlyrInfo* player, int scans) {
     for (;;) {
-        if (!angle_jump_held()) {
+        if (!angle_jump_scan_single_check()) {
             break;
         }
         _mkproc_sleep_ticks = 1.0f;
         aproc->vtbl->sleep();
         if (--scans == 0) {
-            if (angle_jump_held()) {
+            if (angle_jump_scan_single_check()) {
                 if (check_switch(player->pad_index, 0xD)) {
                     xfer_proc(player->idle_proc, x_angle_jump_right);
                 }
@@ -449,11 +448,9 @@ static inline float wait_for_angle_jump(PlyrInfo* player, int scans) {
 }
 
 static float switch_proc_up(void) {
-    return wait_for_angle_jump(switch_pdata->player, 3);
+    return angle_jump_scan(switch_pdata->player, 3);
 }
-#pragma use_lmw_stmw reset
 
-#pragma use_lmw_stmw on
 static void dash_back_check(float direction) {
     PlyrInfo* player = switch_pdata->player;
     MkProc* idle_proc;
@@ -480,7 +477,6 @@ static void dash_back_check(float direction) {
         plyr_obj = 0;
     }
 }
-#pragma use_lmw_stmw reset
 
 float angle_jump_scan_after_move(void) {
     if (check_switch(plyr_pdata->controller_port, 0xC) &&

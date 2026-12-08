@@ -9,7 +9,6 @@
 
 static char printBuff[0x200];
 
-int gap_08_80510ED4_sbss;
 OSHeapHandle GameCubeSystemHeap;
 
 int privConsoleMemSystemInit(void) {

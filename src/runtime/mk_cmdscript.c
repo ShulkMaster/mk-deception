@@ -77,9 +77,6 @@ CmdScript global_script_interpreter;
 CmdScript* active_cmdscript;
 unsigned int* current_args;
 
-static const float kOne = 1.0f;
-static const float kNegOne = -1.0f;
-static const float kZero = 0.0f;
 
 static inline ScriptSlotEntry* slot_entry_at(int index) {
     return &script_slot_list[index];
@@ -208,7 +205,7 @@ void one_shot_script_func(ScriptSlot* script, unsigned int function, int wait) {
         pdata->func_index = function;
         instance = proc->instance;
         if (wait != 0) {
-            one = kOne;
+            one = 1.0f;
             while (MK_HDR_LIVE(proc, instance) != 0) {
                 _mkproc_sleep_ticks = one;
                 aproc->vtbl->sleep();
@@ -225,7 +222,7 @@ static float p_run_one_shot_script(void) {
         cmdscript_setup_execution(pdata->script, pdata->func_index);
         execute_cmdscript(pdata->script);
     }
-    return kNegOne;
+    return -1.0f;
 }
 
 void load_string_bank_async(unsigned int bank, char* name) {
@@ -591,11 +588,11 @@ void cmdscript_set_parameters(CmdScript* script, unsigned int count, ...) {
 float call_player_script_function(ScriptSlot* slot) {
     execute_cmdscript(slot);
     if (active_cmdscript->continuation != 0) {
-        aproc->vtbl->jump_sleep(active_cmdscript->continuation, kZero);
-        return kZero;
+        aproc->vtbl->jump_sleep(active_cmdscript->continuation, 0.0f);
+        return 0.0f;
     } else {
-        aproc->vtbl->jump_sleep(j_exit, kZero);
-        return kZero;
+        aproc->vtbl->jump_sleep(j_exit, 0.0f);
+        return 0.0f;
     }
 }
 

@@ -23,8 +23,17 @@ static void free_all_slots_in_group(SecSlotGroup* group);
 
 #define SEC_FILE_USERDATA(type) ((void*)(type))
 
-static void append_slot_file(SecSlot* slot, SecSlotFileEntry* file) {
-    SecSlotFileEntry* tail = slot->files;
+static void* section_table_malloc(unsigned int size) {
+    return _mwMemMalloc(section_table_heap, size, 3, 0, 0, 0);
+}
+
+static SecSlotFileEntry* add_sec_slot_file(SecSlot* slot) {
+    SecSlotFileEntry* file;
+    SecSlotFileEntry* tail;
+
+    file = section_table_malloc(sizeof(*file));
+    memset(file, 0, sizeof(*file));
+    tail = slot->files;
 
     while (tail != 0 && tail->next != 0) {
         tail = tail->next;
@@ -41,6 +50,7 @@ static void append_slot_file(SecSlot* slot, SecSlotFileEntry* file) {
         slot->files = file;
     }
     slot->file_count++;
+    return file;
 }
 
 int load_systemart_phase_2(void) {
@@ -192,9 +202,7 @@ int add_anim_section_async(int handle, MkFileInfo* info,
         }
     }
     slot = get_sec_slot_from_handle(handle);
-    file = _mwMemMalloc(section_table_heap, sizeof(*file), 3, 0, 0, 0);
-    memset(file, 0, sizeof(*file));
-    append_slot_file(slot, file);
+    file = add_sec_slot_file(slot);
     if (clear_palette) {
         file->flag_bits.clear_palette = 1;
     }
@@ -205,14 +213,12 @@ int add_anim_section_async(int handle, MkFileInfo* info,
     return file_index;
 }
 
-static inline SecSlotFileEntry* sec_slot_first_file(int handle) {
-    SecSlot* slot = get_sec_slot_from_handle(handle);
-
+static SecSlotFileEntry* get_sec_slot_file(SecSlot* slot) {
     return slot->files;
 }
 
 void wait_for_slot_load(int handle) {
-    SecSlotFileEntry* file = sec_slot_first_file(handle);
+    SecSlotFileEntry* file = get_sec_slot_file(get_sec_slot_from_handle(handle));
 
     if (file == 0) {
         return;
@@ -242,9 +248,7 @@ int load_art_section_async(int handle, MkFileInfo* info) {
         }
         unload_section_slot(handle);
     }
-    file = _mwMemMalloc(section_table_heap, sizeof(*file), 3, 0, 0, 0);
-    memset(file, 0, sizeof(*file));
-    append_slot_file(slot, file);
+    file = add_sec_slot_file(slot);
     sec_slot_file_open_read_async(file, slot, handle, info,
                                   SEC_FILE_USERDATA(SEC_FILE_TYPE_ART));
     return 1;
@@ -273,16 +277,14 @@ int add_art_section_async(int handle, MkFileInfo* info) {
         return file_index;
     }
     slot = get_sec_slot_from_handle(handle);
-    file = _mwMemMalloc(section_table_heap, sizeof(*file), 3, 0, 0, 0);
-    memset(file, 0, sizeof(*file));
-    append_slot_file(slot, file);
+    file = add_sec_slot_file(slot);
     file_index = slot->file_count;
     sec_slot_file_open_read_async(file, slot, handle, info,
                                   SEC_FILE_USERDATA(SEC_FILE_TYPE_ART));
     return file_index;
 }
 
-static void release_slot_file_data(SecSlotFileEntry* file) {
+static void unload_sec_slot_file(SecSlotFileEntry* file) {
     if (file->load_state != 0) {
         int type = file->section_info->type;
         if (type == SEC_FILE_TYPE_ART) {
@@ -320,22 +322,16 @@ void unload_section_slot_file(int handle, int file_index) {
     while (previous->next != file) {
         previous = previous->next;
     }
-    release_slot_file_data(file);
+    unload_sec_slot_file(file);
     _mwMemFree(file, 0, 0);
     previous->next = 0;
     slot->file_count--;
 }
 
-static void unload_sec_slot(SecSlot* slot) {
+static void remove_all_sec_slot_files(SecSlot* slot) {
     SecSlotFileEntry* file = slot->files;
     SecSlotFileEntry* released;
 
-    while (file != 0) {
-        release_slot_file_data(file);
-        file = file->next;
-        slot->file_count--;
-    }
-    file = slot->files;
     while (file != 0) {
         released = file;
         file = file->next;
@@ -345,6 +341,17 @@ static void unload_sec_slot(SecSlot* slot) {
     slot->file_count = 0;
 }
 
+static void unload_sec_slot(SecSlot* slot) {
+    SecSlotFileEntry* file = slot->files;
+
+    while (file != 0) {
+        unload_sec_slot_file(file);
+        file = file->next;
+        slot->file_count--;
+    }
+    remove_all_sec_slot_files(slot);
+}
+
 void unload_section_slot(int handle) {
     SecSlot* slot = get_sec_slot_from_handle(handle);
     unload_sec_slot(slot);
@@ -352,7 +359,7 @@ void unload_section_slot(int handle) {
 
 int is_section_loading_or_loaded(int handle, MkFileInfo* info) {
     int index = 1;
-    SecSlotFileEntry* file = get_sec_slot_from_handle(handle)->files;
+    SecSlotFileEntry* file = get_sec_slot_file(get_sec_slot_from_handle(handle));
     while (file != 0) {
         if (file->section_info == info) {
             return index;
@@ -398,16 +405,11 @@ static SecSlotGroup* get_sec_slot_group(int group_id) {
     return 0;
 }
 
-static SecSlot* get_sec_slot_from_handle(int handle) {
-    unsigned short slot_id;
-    int group_id;
+static SecSlot* get_sec_slot(int group_id, int slot_id) {
     SecSlotGroup* group;
     SecSlot* slot;
     unsigned int count;
     unsigned int index;
-
-    group_id = handle >> 16;
-    slot_id = handle;
 
     group = get_sec_slot_group(group_id);
     count = group->slot_count;
@@ -419,6 +421,15 @@ static SecSlot* get_sec_slot_from_handle(int handle) {
         slot++;
     }
     return 0;
+}
+
+static SecSlot* get_sec_slot_from_handle(int handle) {
+    unsigned short slot_id;
+    int group_id;
+
+    group_id = handle >> 16;
+    slot_id = handle;
+    return get_sec_slot(group_id, slot_id);
 }
 
 void init_section_system(void) {
@@ -433,10 +444,6 @@ void init_section_system(void) {
 
 int get_current_section_memory_scheme(void) {
     return sec_sys_state.current_map - section_memory_maps;
-}
-
-static void* section_table_malloc(unsigned int size) {
-    return _mwMemMalloc(section_table_heap, size, 3, 0, 0, 0);
 }
 
 static int are_group_info_structs_same(SectionSlotDef* a, SectionSlotDef* b) {

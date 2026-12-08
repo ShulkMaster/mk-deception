@@ -20,25 +20,12 @@ typedef struct SfdTimerLibraryWork {
     int source;
 } SfdTimerLibraryWork;
 
-typedef struct SfdTimeCode {
-    int frame_rate_code;
-    int drop_frame;
-    int hours;
-    int minutes;
-    int seconds;
-    int frames;
-    int frame_offset;
-    short reserved_1C;
-    short subframe;
-} SfdTimeCode;
-
 typedef void (*SfdTimeCodeConvertFn)(int rate, SfdTimeCode* timecode,
                                      int* value, int* scale);
 
 RETAIL_LAYOUT_CHECK(SfdTimerSummarySizeCheck, sizeof(SfdTimerSummary) == 0x20);
 RETAIL_LAYOUT_CHECK(SfdTimerLibraryWorkSizeCheck,
     sizeof(SfdTimerLibraryWork) == 0x0C);
-RETAIL_LAYOUT_CHECK(SfdTimeCodeSizeCheck, sizeof(SfdTimeCode) == 0x20);
 
 void SFTMR_AddTsum(SfdTimerSummary* summary, long long elapsed);
 void SFTMR_InitTsum(SfdTimerSummary* summary);
@@ -58,7 +45,7 @@ int SFTIM_IsVideoTerm(SfdHandle* handle);
 int SFTIM_IsGetFrmTimeTunit(SfdHandle* handle, int value, int scale);
 int SFTIM_IsGetFrmTime(SfdHandle* handle, const SfdFrameTime* frame_time);
 void SFTIM_GetTimeOneFrmVideo(SfdHandle* handle, int* value, int* scale);
-void SFTIM_InitTtu(SfdTimerTimeUnit* unit, int scale);
+void SFTIM_InitTtu(SfdTimerTimeUnit* unit, int value);
 int SFTIM_GetNextItime(SfdTimerState* state, int time);
 void SFTIM_UpdateItime(SfdTimerState* state, int time);
 void SFTIM_Tc2Time(SfdTimeCode* timecode, int* value, int* scale);

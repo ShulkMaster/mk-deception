@@ -31,6 +31,7 @@
 #include "game/konquest_missions.h"
 #include "game/bgnd.h"
 #include "game/ncs.h"
+#include "game/reactions.h"
 
 static inline void jmt_init_decoy_visuals(
     Vec* angles, RwRGBA* light, RwRGBA* dark) {
@@ -102,12 +103,10 @@ struct JmtSharedAnimations {
 };
 
 extern struct JmtSharedAnimations shared_ani;
-extern MkPtr* gusher_list;
 void drone_ai_set_avoidance_area(Vec* position, float duration);
 void fx_resume_emit(unsigned int effect);
 
 
-int reaction_xfer_him(int reaction, float damage_scale, int block_type);
 static float p_decoy_shrink(void);
 static float p_bow_ctrl(void);
 static float p_bow_retract(void);

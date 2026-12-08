@@ -36,6 +36,8 @@
 #include "game/blood.h"
 #include "game/reactions.h"
 #include "runtime/anim_transition.h"
+#include "game/fx.h"
+#include "game/pz_fighters.h"
 
 struct EjbPlyrForcePdata {
     MkHdr hdr;
@@ -80,8 +82,6 @@ struct EjbSharedAnimationsView {
 };
 RETAIL_LAYOUT_CHECK(EjbSharedAnimationsViewSizeCheck, sizeof(struct EjbSharedAnimationsView) == (628 / 4) * sizeof(AniData*));
 
-extern AnimPdata* anim_pdata;
-
 int check_switch(SwitchData* data, int switch_id);
 int is_plyr_blocking(PlyrPdata* pdata);
 void set_plyr_attack_region(
@@ -100,7 +100,6 @@ static float p_force_away(void);
 static void pw_plyr_force(void);
 static void ps_plyr_force(void);
 void plyr_match_weapon_flip_to_obj_flip(PlyrPdata* player);
-float p_plyr_pz_fighter_entry(void);
 void trial_register_combo(
     int player, int hit_count, PlyrPdata* pdata, float damage);
 int is_he_blocking_throw(void);
@@ -176,9 +175,6 @@ static void (*ejb_function_pointers[0x35])(void) = {
 static float ani_with_new_angle_y(
     AniData* animation, int transition, float frame,
     float step, float blend);
-void toggle_obj_and_ani_flips(AnimPdata* anim);
-extern int end_round_cam_done;
-void unfreeze_player(void);
 
 struct EjbPlyrForcePdata* plyr_force_pdata;
 float debug_x;

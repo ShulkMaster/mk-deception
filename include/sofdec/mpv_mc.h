@@ -186,8 +186,8 @@ struct MPVContext {
     s8* scan;
     s16* dc_sign_masks;
     f32* coefficient_scale;
-    void* index_1260;
-    void* index_1280;
+    u8* vlc_group;
+    struct MPVBDECVlcDescriptor* vlc_desc;
     u8* clip_base;
     MPVCodingWorkspace coding;
     DctFsriParams dct_state;
@@ -230,7 +230,7 @@ struct MPVContext {
     s32 dc_predictor_y;
     s32 dc_predictor_cb;
     s32 dc_predictor_cr;
-    s32 field_358;
+    s32 m2v_mode;
     s32 stc_code_0;
     s32 stc_code_1;
     s32 stc_code_2;
@@ -354,8 +354,29 @@ void MPVCMC_InitMcOiRt(MPVContext* object);
 void MPVCMC_InitObj(MPVContext* object);
 void MPVCMC_Init(void);
 void MPVCDEC_InitFrm(MPVContext* context);
+#define MPVVLC_VLC_AREA_SIZE 0x5B0
+
+typedef struct MPVBDECVlcDescriptor {
+    const s16* table;
+    s32 code_length;
+} MPVBDECVlcDescriptor;
+
+typedef struct MPVIndexWork {
+    u8 field_0x0000[0x1100];
+    s16 dc_sign_masks[16];
+    s8 scan[64];
+    f32 coefficient_scale[64];
+    u8 vlc_group[32];
+    MPVBDECVlcDescriptor vlc_desc[6];
+    u8 vlc[MPVVLC_VLC_AREA_SIZE];
+    u8 clip_tbl[0x400];
+} MPVIndexWork;
+
+RETAIL_LAYOUT_CHECK(MPVIndexWorkSizeCheck, sizeof(MPVIndexWork) == 0x1C60);
+
 s32 MPVVLC_IsVlcSizErr(void);
 void MPVVLC_Init(u8 *vlc, void *ixa);
+void MPVBDEC_Init(MPVIndexWork* index_work);
 
 extern s16* mpvvlc_mbai_i_0;
 extern s16* mpvvlc_mbai_i_1;

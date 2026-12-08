@@ -9,7 +9,6 @@ float fog_distance = 0.01f;
 int fog_type = 1;
 static unsigned int fog_color = 0xFFFFFFFF;
 
-int gap_08_8051066C_sbss;
 int fog_on;
 
 void update_fog_render_states(void) {

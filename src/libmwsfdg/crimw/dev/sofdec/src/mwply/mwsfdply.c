@@ -155,7 +155,17 @@ void mwSfdStopDec(MwsPlayer* player)
     }
 }
 
-static inline void mwSfdPrepareStart(MwsPlayer* player)
+static int mwPlySfdStandby(MwsPlayer* player)
+{
+    if (SFD_Standby(player->sfd) != 0) {
+        MWSFLIB_SetErrCode(-0x137);
+        MWSFSVM_Error(standby_failed);
+        return -0x137;
+    }
+    return 0;
+}
+
+static void mw_sfd_start_ex(MwsPlayer* player)
 {
     MWSFLIB_GetLibWorkPtr();
     if (player->sfd != 0) {
@@ -174,10 +184,7 @@ static inline void mwSfdPrepareStart(MwsPlayer* player)
     }
     player->acquired_frames = 0;
     player->released_frames = 0;
-    if (SFD_Standby(player->sfd) != 0) {
-        MWSFLIB_SetErrCode(-0x137);
-        MWSFSVM_Error(standby_failed);
-    }
+    mwPlySfdStandby(player);
     mwSfdPause(player, player->paused);
     MWSST_Pause(&player->sound, 1);
     MWSST_StartSj(&player->sound);
@@ -198,7 +205,7 @@ void mwSfdStartSj(MwsPlayer* player, SJ* stream)
     player->supply_buffer = 0;
     player->supply_buffer_size = 0;
     player->supply_buffer_extra_size = 0;
-    mwSfdPrepareStart(player);
+    mw_sfd_start_ex(player);
     MWSFCRE_SetSupplySj(player);
 }
 
@@ -214,7 +221,7 @@ void mwSfdStartMem(MwsPlayer* player, void* buffer, int buffer_size)
     player->supply_sj = player->memory_sj;
     player->memory_buffer = buffer;
     player->memory_buffer_size = buffer_size;
-    mwSfdPrepareStart(player);
+    mw_sfd_start_ex(player);
     MWSFCRE_SetSupplySj(player);
 }
 
@@ -223,7 +230,7 @@ void mwSfdStartFnameSub(MwsPlayer* player, const char* filename, int offset,
 {
     player->supply_sj = player->input_sj;
     mwSfdStopDec(player);
-    mwSfdPrepareStart(player);
+    mw_sfd_start_ex(player);
     MWSFPLY_RecordFname(player, filename);
     player->directory = 0;
     player->file_offset = 0;

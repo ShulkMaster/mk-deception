@@ -34,9 +34,6 @@
         }                                                                 \
     } while (0)
 
-extern WeaponDefinition goro_gauntlets_weapon_desc_lr;
-extern WeaponDefinition goro_gauntlets_weapon_desc_ll;
-
 static int plyr_obj_item_grab(PlyrPdata* player, PlyrMirrorObjLatch* item_latch,
                               PlyrMirrorObjLatch* secondary_latch, MkObj* item,
                               int bone_index, Vec* position, Vec* child_offset,
@@ -276,29 +273,13 @@ void unimpale_victim(PlyrPdata* victim) {
     }
 }
 
-void player_impale(MkObj* weapon, MkObj* second_weapon) {
-    WeaponDefinition* definition;
-    WeaponImpaleData* impale;
-    PlyrPdata* victim;
+static void impale_victim(PlyrPdata* victim, MkObj* weapon,
+                          WeaponImpaleData* impale) {
     MkObj* victim_object;
     MkObj* secondary;
     BoneMatcherState* attachment;
     MkHdr* weapon_hdr;
 
-    definition = weapon->weapon_definition;
-    if (definition == 0) {
-        return;
-    }
-    impale = definition->impale_data;
-    if (impale == 0) {
-        return;
-    }
-    victim = plyr_pdata->his_plyr_pdata;
-    if (victim == 0) {
-        return;
-    }
-
-    plyr_weapon_trail_hide(plyr_pdata->mirror_slots);
     if (impale->bone_index > 0) {
         RESOLVE_WEAPON_LATCH(victim_object, &victim->tracked_obj_latch);
         if (victim_object != 0) {
@@ -327,38 +308,32 @@ void player_impale(MkObj* weapon, MkObj* second_weapon) {
             }
         }
     }
+}
+
+void player_impale(MkObj* weapon, MkObj* second_weapon) {
+    WeaponDefinition* definition;
+    WeaponImpaleData* impale;
+    PlyrPdata* victim;
+
+    definition = weapon->weapon_definition;
+    if (definition == 0) {
+        return;
+    }
+    impale = definition->impale_data;
+    if (impale == 0) {
+        return;
+    }
+    victim = plyr_pdata->his_plyr_pdata;
+    if (victim == 0) {
+        return;
+    }
+
+    plyr_weapon_trail_hide(plyr_pdata->mirror_slots);
+    impale_victim(victim, weapon, impale);
 
     if (second_weapon != 0) {
-        definition = second_weapon->weapon_definition;
-        impale = definition->impale_data;
-        if (impale->bone_index > 0) {
-            RESOLVE_WEAPON_LATCH(victim_object, &victim->tracked_obj_latch);
-            if (victim_object != 0) {
-                mkobj_zero_bone_rots(second_weapon);
-                if (second_weapon != 0) {
-                    weapon_hdr = as_mkhdr(&second_weapon->hdr);
-                } else {
-                    weapon_hdr = 0;
-                }
-                update_bone_hierarchy(weapon_hdr);
-                if (plyr_obj_item_grab(
-                        victim, &victim->impaled_item_a,
-                        &victim->impaled_item_a_secondary, second_weapon,
-                        impale->bone_index, &impale->position,
-                        &impale->child_offset, &impale->rotation, 0) != 0) {
-                    RESOLVE_WEAPON_LATCH(
-                        secondary, &victim->impaled_item_a_secondary);
-                    attachment = (BoneMatcherState*)secondary;
-                    if (attachment != 0) {
-                        attachment->blend_ticks = 5.0f;
-                    }
-                    start_gusher(
-                        heart_beat, victim, victim_object,
-                        impale->bone_index, &impale->position,
-                        &impale->gusher_direction);
-                }
-            }
-        }
+        impale_victim(victim, second_weapon,
+                      second_weapon->weapon_definition->impale_data);
     }
 
     advance_my_moveset();
@@ -392,7 +367,7 @@ static inline MkObj* weapon_latch_object(PlyrMirrorObjLatch* latch) {
     return object;
 }
 
-static inline void weapon_trail_show(PlyrMirrorObjLatch* latch) {
+static void _weapon_trail_show(PlyrMirrorObjLatch* latch) {
     MkObj* weapon = MK_HDR_LIVE(latch->obj, latch->instance);
 
     if (weapon != 0) {
@@ -427,16 +402,14 @@ static inline void weapon_trail_show(PlyrMirrorObjLatch* latch) {
 
 void plyr_weapon_trail_show(PlyrMirrorSlots* slots) {
     if (slots != 0) {
-        weapon_trail_show(&slots->weapon[0].primary);
-        weapon_trail_show(&slots->weapon[1].primary);
-        weapon_trail_show(&slots->weapon[2].primary);
-        weapon_trail_show(&slots->weapon[3].primary);
+        _weapon_trail_show(&slots->weapon[0].primary);
+        _weapon_trail_show(&slots->weapon[1].primary);
+        _weapon_trail_show(&slots->weapon[2].primary);
+        _weapon_trail_show(&slots->weapon[3].primary);
     }
 }
 
-#undef SHOW_WEAPON_TRAIL
-
-static inline void weapon_trail_hide(PlyrMirrorObjLatch* latch) {
+static void _weapon_trail_hide(PlyrMirrorObjLatch* latch) {
     MkObj* weapon = weapon_latch_object(latch);
 
     if (weapon != 0) {
@@ -460,14 +433,12 @@ static inline void weapon_trail_hide(PlyrMirrorObjLatch* latch) {
 
 void plyr_weapon_trail_hide(PlyrMirrorSlots* slots) {
     if (slots != 0) {
-        weapon_trail_hide(&slots->weapon[0].primary);
-        weapon_trail_hide(&slots->weapon[1].primary);
-        weapon_trail_hide(&slots->weapon[2].primary);
-        weapon_trail_hide(&slots->weapon[3].primary);
+        _weapon_trail_hide(&slots->weapon[0].primary);
+        _weapon_trail_hide(&slots->weapon[1].primary);
+        _weapon_trail_hide(&slots->weapon[2].primary);
+        _weapon_trail_hide(&slots->weapon[3].primary);
     }
 }
-
-#undef HIDE_WEAPON_TRAIL
 
 void plyr_aux_weapon_release(PlyrPdata* player) {
     plyr_obj_item_release(player, &player->aux_weapon_latch, 0);
@@ -682,7 +653,7 @@ static int plyr_obj_item_grab(PlyrPdata* player,
     return 0;
 }
 
-static inline MkHdr* find_item_bone_matcher(MkPtr** list, MkObj* item) {
+static MkHdr* find_bone_matcher_for_obj(MkPtr** list, MkObj* item) {
     if (mklist_is_valid(list)) {
         MkPtr* cursor = *list;
         while (cursor != 0) {
@@ -733,7 +704,7 @@ static MkObj* plyr_obj_item_release(PlyrPdata* player,
                 MK_HDR_LIVE(secondary_latch->obj, secondary_latch->instance);
             object_to_destroy = (MkHdr*)secondary_object;
         } else {
-            object_to_destroy = find_item_bone_matcher(&player->item_links, item);
+            object_to_destroy = find_bone_matcher_for_obj(&player->item_links, item);
         }
 
         if (object_to_destroy != 0 && object_to_destroy->instance != 0) {
@@ -1124,14 +1095,30 @@ void init_weapon_trails(void) {
     weapon_trail_mkobj_list = 0;
 }
 
-static inline void lock_weapon_cloth_bones(MkObj* weapon) {
+static MkObj* start_weapon(MkObj* weapon, WeaponDefinition* definition,
+                           MkObj* trail_model) {
     unsigned int bone_index;
-    for (bone_index = 0; bone_index < weapon->bone_count; bone_index++) {
-        if (weapon->bones[bone_index] != 0 &&
-            !weapon->bones[bone_index]->flags_54_bits.cloth_candidate) {
-            weapon->bones[bone_index]->flags_54_bits.calculation_locked = 1;
+
+    if (definition->bone_tags != 0) {
+        build_bones_tbl(weapon, definition->bone_tags);
+        for (bone_index = 0; bone_index < weapon->bone_count; bone_index++) {
+            if (weapon->bones[bone_index] != 0 &&
+                !weapon->bones[bone_index]->flags_54_bits.cloth_candidate) {
+                weapon->bones[bone_index]->flags_54_bits.calculation_locked = 1;
+            }
         }
+        specskin_initialize_clump(weapon->clump);
+        specskin_force_clipping_clump(weapon->clump, 1);
     }
+    obj_force_culling_off(weapon);
+    start_cloth_bones(weapon);
+    weapon->light_flags = 0x100C;
+    weapon->flags.hidden = 1;
+    weapon->flags.weapon_effect = 1;
+    weapon->weapon_definition = definition;
+    insert_fgnd_mkobj(weapon);
+    start_weapon_trail(weapon, trail_model);
+    return weapon;
 }
 
 MkObj* load_weapon(
@@ -1158,36 +1145,11 @@ MkObj* load_weapon(
 
     set_alt_costume_weapon_zbias(weapon, player_object);
 
-    if (definition->bone_tags != 0) {
-        build_bones_tbl(weapon, definition->bone_tags);
-        lock_weapon_cloth_bones(weapon);
-        specskin_initialize_clump(weapon->clump);
-        specskin_force_clipping_clump(weapon->clump, 1);
-    }
-    obj_force_culling_off(weapon);
-    start_cloth_bones(weapon);
-    weapon->light_flags = 0x100C;
-    weapon->flags.hidden = 1;
-    weapon->flags.weapon_effect = 1;
-    weapon->weapon_definition = definition;
-    insert_fgnd_mkobj(weapon);
-    start_weapon_trail(weapon, trail_model);
-    return weapon;
+    return start_weapon(weapon, definition, trail_model);
 }
 
-MkObj* load_weapon_reflection(
-    WeaponDefinition* definition, MkObj* player_object) {
-    MkObj* reflection;
-
-    if (definition->reflection_model_name == 0) {
-        return 0;
-    }
-    reflection = load_named_model_for_player(
-        definition->reflection_model_name,
-        get_player_number(player_object), 0x5013, 0);
-    if (reflection == 0) {
-        return 0;
-    }
+static MkObj* load_weapon_reflection_common(
+    WeaponDefinition* definition, MkObj* reflection) {
     if (definition->bone_tags == 0) {
         if (reflection->hdr.instance != 0) {
             reflection->hdr.typed_vtbl->destroy((MkHdr*)reflection);
@@ -1215,34 +1177,20 @@ MkObj* load_weapon_reflection(
     return reflection;
 }
 
-static inline MkObj* prepare_bgnd_weapon_reflection(
-    MkObj* reflection, WeaponDefinition* definition) {
-    if (definition->bone_tags == 0) {
-        if (reflection->hdr.instance != 0) {
-            reflection->hdr.typed_vtbl->destroy((MkHdr*)reflection);
-        }
+MkObj* load_weapon_reflection(
+    WeaponDefinition* definition, MkObj* player_object) {
+    MkObj* reflection;
+
+    if (definition->reflection_model_name == 0) {
         return 0;
-    } else {
-        SetupShadowPlayerPipeline(reflection->clump);
-        if (build_bones_tbl(reflection, definition->bone_tags) == 0) {
-            if (reflection->hdr.instance != 0) {
-                reflection->hdr.typed_vtbl->destroy((MkHdr*)reflection);
-            }
-            return 0;
-        } else {
-            pull_bone_hierarchy_mkobj(reflection);
-            reflection->light_flags = 4;
-            reflection->flags.hidden = 1;
-            insert_fgnd_mkobj(reflection);
-            obj_create_sobjs(reflection);
-            sobj_set_priority(obj_first_sobj(reflection), 6);
-            if (g_game_info.field_08 != 0 &&
-                (g_game_info.section->flags70 & 8) == 0) {
-                hide_obj(reflection);
-            }
-        }
     }
-    return reflection;
+    reflection = load_named_model_for_player(
+        definition->reflection_model_name,
+        get_player_number(player_object), 0x5013, 0);
+    if (reflection == 0) {
+        return 0;
+    }
+    return load_weapon_reflection_common(definition, reflection);
 }
 
 MkObj* load_bgnd_weapon_reflection(WeaponDefinition* definition) {
@@ -1256,7 +1204,7 @@ MkObj* load_bgnd_weapon_reflection(WeaponDefinition* definition) {
     if (reflection == 0) {
         return 0;
     }
-    reflection = prepare_bgnd_weapon_reflection(reflection, definition);
+    reflection = load_weapon_reflection_common(definition, reflection);
     if (reflection != 0 &&
         (g_game_info.section->flags70 & 8) != 0) {
         reflection->flags.hidden = 0;
@@ -1283,19 +1231,5 @@ MkObj* load_weapon_from_slot(WeaponDefinition* definition, int slot) {
         }
     }
 
-    if (definition->bone_tags != 0) {
-        build_bones_tbl(weapon, definition->bone_tags);
-        lock_weapon_cloth_bones(weapon);
-        specskin_initialize_clump(weapon->clump);
-        specskin_force_clipping_clump(weapon->clump, 1);
-    }
-    obj_force_culling_off(weapon);
-    start_cloth_bones(weapon);
-    weapon->light_flags = 0x100C;
-    weapon->flags.hidden = 1;
-    weapon->flags.weapon_effect = 1;
-    weapon->weapon_definition = definition;
-    insert_fgnd_mkobj(weapon);
-    start_weapon_trail(weapon, trail_model);
-    return weapon;
+    return start_weapon(weapon, definition, trail_model);
 }

@@ -44,12 +44,12 @@ int MPV_DecodeFrmSj(void* handle, SJ* stream,
     UTY_PushGqr(saved_gqr);
     MPVUMC_SetGqr();
     DCT_FsriSetGqr();
-    if (context->field_358 == 2) {
+    if (context->m2v_mode == 2) {
         return MPVM2V_DecodeFrm(context, stream, buffers);
     }
 
-    initial_decoded = context->error_info.field_0C;
-    initial_skipped = context->error_info.field_10;
+    initial_decoded = context->error_info.decoded_dct_count;
+    initial_skipped = context->error_info.skipped_dct_count;
     context->frame_buffers = *buffers;
     MPVUMC_InitOutRfb(context);
     MPVCMC_InitMcOiRt(context);
@@ -59,9 +59,9 @@ int MPV_DecodeFrmSj(void* handle, SJ* stream,
     MPVUMC_EndOfFrame(context);
     *buffers->picture_info = context->condition_state.picture;
     buffers->decoded_dct_count =
-        context->error_info.field_0C - initial_decoded;
+        context->error_info.decoded_dct_count - initial_decoded;
     buffers->skipped_dct_count =
-        context->error_info.field_10 - initial_skipped;
+        context->error_info.skipped_dct_count - initial_skipped;
     UTY_PopGqr(saved_gqr);
     return result;
 }

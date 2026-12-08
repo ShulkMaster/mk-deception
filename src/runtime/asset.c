@@ -39,9 +39,8 @@ static RpClump* LoadDffFromSecInMemory(SecSlotFileEntry* entry,
 unsigned int plyr1_ss_tbl[2] = {0x0003000A, 0x0003000B};
 unsigned int plyr2_ss_tbl[2] = {0x0004000A, 0x0004000B};
 
-static inline MkObj* load_model_member(SecSlotFileEntry* entry,
-                                       int member_index, int object_type,
-                                       int transl) {
+static MkObj* _load_model(SecSlotFileEntry* entry, int member_index,
+                          int object_type, int transl) {
     RpClump* clump;
     MkObj* object = NULL;
     clump = LoadDffFromSecInMemory(
@@ -74,18 +73,6 @@ static SecSlotFileEntry* get_sec_slot_file_from_handle_and_id(int handle, unsign
     return NULL;
 }
 
-static inline SecSlotFileEntry* find_slot_art_section(int handle, unsigned int art_oid) {
-    int file_index = get_slot_file_count(handle);
-    art_oid >>= 16;
-    while (file_index > 0) {
-        SecSlotFileEntry* entry = get_nth_sec_slot_file_from_handle(handle, file_index);
-        if ((unsigned int)entry->section_id == art_oid)
-            return entry;
-        file_index--;
-    }
-    return NULL;
-}
-
 static int get_offset_of_named_item(SecSlotFileEntry* entry, const char* name) {
     int member_index;
 
@@ -111,7 +98,7 @@ static inline MkObj* load_named_slot_member(int slot, const char* name, int obje
         entry = get_nth_sec_slot_file_from_handle(slot, file_index);
         member_index = get_offset_of_named_item(entry, name);
         if (member_index >= 0)
-            return load_model_member(entry, member_index, object_type, transl);
+            return _load_model(entry, member_index, object_type, transl);
         file_index--;
     }
     return NULL;
@@ -197,7 +184,7 @@ MkObj* load_named_model_for_player(const char* name, PLYR_NUM player,
              member_index++) {
             if (strcmp(section_model_member_name(entry->members, member_index),
                        name) == 0)
-                return load_model_member(entry, member_index, object_type,
+                return _load_model(entry, member_index, object_type,
                                          flags);
         }
     }
@@ -237,33 +224,36 @@ unsigned int get_artid_of_named_item_in_slot(
     return 0;
 }
 
-void* load_named_bloodpath_data_from_slot(int handle, const char* name) {
-    int file_index;
+static void* load_named_bloodpath_data_from_file(int handle, int file_index,
+                                        const char* name) {
     SecSlotFileEntry* entry;
-    SecArtMember* member;
     int found;
-    void* data;
 
-    file_index = get_slot_file_count(handle);
+    if (handle == -1) {
+        return NULL;
+    }
+
+    entry = get_nth_sec_slot_file_from_handle(handle, file_index);
+    if (entry == NULL) {
+        return NULL;
+    }
+    if (entry->section_info->type != SEC_FILE_TYPE_ART) {
+        return NULL;
+    }
+
+    found = get_offset_of_named_item(entry, name);
+    if (found == -1) {
+        return NULL;
+    }
+
+    return entry->buffer + entry->members[found].data_offset;
+}
+
+void* load_named_bloodpath_data_from_slot(int handle, const char* name) {
+    int file_index = get_slot_file_count(handle);
+
     while (file_index > 0) {
-        if (handle == -1) {
-            data = NULL;
-        } else {
-            entry = get_nth_sec_slot_file_from_handle(handle, file_index);
-            if (entry == NULL) {
-                data = NULL;
-            } else if (entry->section_info->type != SEC_FILE_TYPE_ART) {
-                data = NULL;
-            } else {
-                found = get_offset_of_named_item(entry, name);
-                if (found == -1) {
-                    data = NULL;
-                } else {
-                    member = &entry->members[found];
-                    data = entry->buffer + member->data_offset;
-                }
-            }
-        }
+        void* data = load_named_bloodpath_data_from_file(handle, file_index, name);
         if (data != NULL) {
             return data;
         }
@@ -301,33 +291,10 @@ void* load_named_binary_block_from_file(int handle, int file_index,
 }
 
 void* load_named_binary_block(int handle, const char* name, int* out_size) {
-    int file_index;
-    SecSlotFileEntry* entry;
-    SecArtMember* member;
-    int found;
-    void* data;
+    int file_index = get_slot_file_count(handle);
 
-    file_index = get_slot_file_count(handle);
     while (file_index > 0) {
-        if (handle == -1) {
-            data = NULL;
-        } else {
-            entry = get_nth_sec_slot_file_from_handle(handle, file_index);
-            if (entry == NULL) {
-                data = NULL;
-            } else if (entry->section_info->type != SEC_FILE_TYPE_ART) {
-                data = NULL;
-            } else {
-                found = get_offset_of_named_item(entry, name);
-                if (found == -1) {
-                    data = NULL;
-                } else {
-                    member = &entry->members[found];
-                    data = entry->buffer + member->data_offset;
-                    *out_size = member->size;
-                }
-            }
-        }
+        void* data = load_named_binary_block_from_file(handle, file_index, name, out_size);
         if (data != NULL) {
             return data;
         }
@@ -354,33 +321,36 @@ void* load_binary_block(int handle, unsigned int art_oid, int* out_size) {
     return data;
 }
 
-void* load_named_cdf_data_from_slot(int handle, const char* name) {
-    int file_index;
+static void* load_named_cdf_data_from_file(int handle, int file_index,
+                                        const char* name) {
     SecSlotFileEntry* entry;
-    SecArtMember* member;
     int found;
-    void* data;
 
-    file_index = get_slot_file_count(handle);
+    if (handle == -1) {
+        return NULL;
+    }
+
+    entry = get_nth_sec_slot_file_from_handle(handle, file_index);
+    if (entry == NULL) {
+        return NULL;
+    }
+    if (entry->section_info->type != SEC_FILE_TYPE_ART) {
+        return NULL;
+    }
+
+    found = get_offset_of_named_item(entry, name);
+    if (found == -1) {
+        return NULL;
+    }
+
+    return entry->buffer + entry->members[found].data_offset;
+}
+
+void* load_named_cdf_data_from_slot(int handle, const char* name) {
+    int file_index = get_slot_file_count(handle);
+
     while (file_index > 0) {
-        if (handle == -1) {
-            data = NULL;
-        } else {
-            entry = get_nth_sec_slot_file_from_handle(handle, file_index);
-            if (entry == NULL) {
-                data = NULL;
-            } else if (entry->section_info->type != SEC_FILE_TYPE_ART) {
-                data = NULL;
-            } else {
-                found = get_offset_of_named_item(entry, name);
-                if (found == -1) {
-                    data = NULL;
-                } else {
-                    member = &entry->members[found];
-                    data = entry->buffer + member->data_offset;
-                }
-            }
-        }
+        void* data = load_named_cdf_data_from_file(handle, file_index, name);
         if (data != NULL) {
             return data;
         }
@@ -553,8 +523,8 @@ MkObj* load_model_from_slot(int handle, unsigned int art_oid,
     if (handle == -1)
         return NULL;
     member_index = art_oid & 0xFFFF;
-    entry = find_slot_art_section(handle, art_oid);
-    return load_model_member(entry, member_index, object_type, 0);
+    entry = get_sec_slot_file_from_handle_and_id(handle, art_oid >> 16);
+    return _load_model(entry, member_index, object_type, 0);
 }
 
 static AniTextureControl* load_named_wiff_from_file(
@@ -817,7 +787,7 @@ MkObj* load_named_model_from_slot(int slot, const char* name, int object_type,
         member_index = get_offset_of_named_item(entry, name);
 
         if (member_index >= 0)
-            return load_model_member(entry, member_index, object_type, transl);
+            return _load_model(entry, member_index, object_type, transl);
         file_index--;
     }
     return NULL;

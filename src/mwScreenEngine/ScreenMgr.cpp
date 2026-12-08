@@ -1,4 +1,3 @@
-/* BUILD: retail pools string literals read-only (-str reuse,pool,readonly). */
 #include "mwScreenEngine/ScreenMgr.h"
 #include "mwScreenEngine/ScreenUtil.h"
 #include "mwScreenEngine/ScreenClient.h"
@@ -10,10 +9,6 @@ static unsigned int s_openEventData[7] = {
     0x430, 0, 0, 0, 0, 0, 0,
 };
 
-#define SCREEN_EVENT_LOAD 0x3E8
-#define SCREEN_EVENT_UNLOAD 0x3E9
-#define SCREEN_EVENT_OPEN 0x3EA
-#define SCREEN_EVENT_CLOSE 0x3EB
 #define SCREEN_BRANCH_CAPACITY 16
 #define SCREEN_CONFIRM_CAPACITY 4
 
@@ -162,7 +157,7 @@ int ScreenMgr::UpdateBranchPath(char* path) {
     cur = m_currentSet;
     if (cur != 0) {
         while (cur != parent) {
-            cur->BroadcastEvent(this, SCREEN_EVENT_UNLOAD, 0);
+            cur->BroadcastEvent(this, SE_EVT_UNLOAD, 0);
             dead = cur;
             cur = cur->GetParent();
             unloadId = dead->m_unloadId;

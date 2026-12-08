@@ -13,14 +13,19 @@ class ScreenRenderInfo;
 
 enum {
     kScreenArgCtrlRefreshSelf = 0x7db,
-    kScreenArgCtrlFwdCollection = 0x7e0,
-    kScreenArgCtrlFwdOption = 0x7e1,
+    kScreenArgCtrlFwdIncrement = 0x7e0,
+    kScreenArgCtrlFwdDecrement = 0x7e1,
     kScreenArgCtrlRefreshAllOptions = 0x7e3,
     kScreenArgCtrlRefreshAllCollections = 0x7e4,
-    kScreenArgCtrlSetId98 = 0x7ee,
-    kScreenArgCtrlSetId90 = 0x7ef,
-    kScreenArgRefreshCollection = 0x7d0,
-    kScreenArgRefreshOption = 0x7d1
+    kScreenArgCtrlSetOption = 0x7ee,
+    kScreenArgCtrlSetCollection = 0x7ef,
+    kScreenArgIncrement = 0x7d0,
+    kScreenArgDecrement = 0x7d1,
+    kScreenArgScrollInc = 0x7d2,
+    kScreenArgScrollDec = 0x7d3,
+    kScreenArgScrollLeft = 0x7d4,
+    kScreenArgScrollRight = 0x7d5,
+    kScreenArgCtrlSubmitSelf = 0x7e2
 };
 
 class ScreenControl : public ScreenObject {

@@ -66,14 +66,6 @@ struct GxLightBlock {
 extern void* PhongTextures[3];
 extern float PhongCoefficients[3];
 
-static const float kOne = 1.0f;
-static const float kZero = 0.0f;
-static const float kNegTwo = -2.0f;
-static const float kThree = 3.0f;
-static const float kInvSqrtCoeffA = 0.0625f;
-static const float kInvSqrtCoeffB = 12.0f;
-static const float kHalf = 0.5f;
-
 RwMatrix SpecularMatrix;
 void* ImagePixels = loading_image;
 static RWbaimageUnk00* Image;
@@ -158,7 +150,7 @@ static RpMaterial* swap_specular_texture_material_callback(RpMaterial* material,
         material_set_reflection_texture(material, reflection_texture);
         surface = material->surface;
         spec->saved_surface = surface;
-        surface.specular = kOne;
+        surface.specular = 1.0f;
         material->surface = surface;
     }
     return material;
@@ -225,8 +217,8 @@ void SpecularMaterialCalcMatrix(RpMaterial* material) {
 
         dot = reflected.z * light_matrix->at.z +
               (reflected.x * light_matrix->at.x + reflected.y * light_matrix->at.y);
-        if (dot < kZero) {
-            reflection_scale = kNegTwo * dot;
+        if (dot < 0.0f) {
+            reflection_scale = -2.0f * dot;
             scaled_x = light_matrix->at.x * reflection_scale;
             scaled_y = light_matrix->at.y * reflection_scale;
             scaled_z = light_matrix->at.z * reflection_scale;
@@ -258,14 +250,14 @@ void SpecularMaterialSetup(RpMaterial* material, RpLight* light, void* frame,
     struct SpecularMaterialExt* spec;
 
     spec = specular_material_ext(material);
-    if (material->surface.specular > kOne) {
-        material->surface.specular = kOne;
+    if (material->surface.specular > 1.0f) {
+        material->surface.specular = 1.0f;
     }
-    if (material->surface.ambient > kOne) {
-        material->surface.ambient = kOne;
+    if (material->surface.ambient > 1.0f) {
+        material->surface.ambient = 1.0f;
     }
-    if (material->surface.diffuse > kOne) {
-        material->surface.diffuse = kOne;
+    if (material->surface.diffuse > 1.0f) {
+        material->surface.diffuse = 1.0f;
     }
     spec->light = light;
     spec->frame = frame;
@@ -310,7 +302,7 @@ void specskin_turn_off_specularity_on_clump(void* clump) {
         while (index < material_count) {
             material = _rpMaterialListGetMaterial(material_list, index);
             surface = material->surface;
-            surface.specular = kZero;
+            surface.specular = 0.0f;
             material->surface = surface;
             index++;
         }
@@ -368,33 +360,33 @@ static RpAtomic* specskin_atomic_setup(RpAtomic* atomic, void* data) {
         for (count = 0; count < 0xF; count++) {
             slot0 = &light_block->primary[count];
             slot1 = &light_block->secondary[count];
-            slot0->at.z = kOne;
-            slot0->up.y = kOne;
-            slot0->right.x = kOne;
-            slot0->up.x = kZero;
-            slot0->right.z = kZero;
-            slot0->right.y = kZero;
-            slot0->at.y = kZero;
-            slot0->at.x = kZero;
-            slot0->up.z = kZero;
-            slot0->pos.z = kZero;
-            slot0->pos.y = kZero;
-            slot0->pos.x = kZero;
+            slot0->at.z = 1.0f;
+            slot0->up.y = 1.0f;
+            slot0->right.x = 1.0f;
+            slot0->up.x = 0.0f;
+            slot0->right.z = 0.0f;
+            slot0->right.y = 0.0f;
+            slot0->at.y = 0.0f;
+            slot0->at.x = 0.0f;
+            slot0->up.z = 0.0f;
+            slot0->pos.z = 0.0f;
+            slot0->pos.y = 0.0f;
+            slot0->pos.x = 0.0f;
             flags = slot0->flags;
             flags = (flags | 0x20000) | 3;
             slot0->flags = flags;
-            slot1->at.z = kOne;
-            slot1->up.y = kOne;
-            slot1->right.x = kOne;
-            slot1->up.x = kZero;
-            slot1->right.z = kZero;
-            slot1->right.y = kZero;
-            slot1->at.y = kZero;
-            slot1->at.x = kZero;
-            slot1->up.z = kZero;
-            slot1->pos.z = kZero;
-            slot1->pos.y = kZero;
-            slot1->pos.x = kZero;
+            slot1->at.z = 1.0f;
+            slot1->up.y = 1.0f;
+            slot1->right.x = 1.0f;
+            slot1->up.x = 0.0f;
+            slot1->right.z = 0.0f;
+            slot1->right.y = 0.0f;
+            slot1->at.y = 0.0f;
+            slot1->at.x = 0.0f;
+            slot1->up.z = 0.0f;
+            slot1->pos.z = 0.0f;
+            slot1->pos.y = 0.0f;
+            slot1->pos.x = 0.0f;
             flags = slot1->flags;
             flags = (flags | 0x20000) | 3;
             slot1->flags = flags;
@@ -439,10 +431,10 @@ RpMaterial* specskin_material_setup(RpMaterial* material,
         return 0;
     }
     shininess = specular_material_ext(mat)->shininess;
-    if (shininess != kZero) {
+    if (shininess != 0.0f) {
         for (coeff_count = 0; coeff_count < 2; coeff_count++) {
             coeff_pair = &PhongCoefficients[coeff_count];
-            threshold = kHalf * (coeff_pair[0] + coeff_pair[1]);
+            threshold = 0.5f * (coeff_pair[0] + coeff_pair[1]);
             if (!(shininess >= threshold)) {
                 break;
             }
@@ -450,7 +442,7 @@ RpMaterial* specskin_material_setup(RpMaterial* material,
         }
     } else {
         surface = mat->surface;
-        surface.specular = kZero;
+        surface.specular = 0.0f;
         mat->surface = surface;
     }
     selected_texture = PhongTextures[phong_index];
@@ -501,7 +493,7 @@ void specular_condition_clump(void* clump) {
             spec->flags.flag_5 = (flags & 0x08000000) == 0x08000000;
             spec->flags.flag_4 = (flags & 0x20000000) == 0x20000000;
             spec->flags.flag_3 = (flags & 0x40000000) == 0x40000000;
-            if (material_shininess > kZero) {
+            if (material_shininess > 0.0f) {
                 specular_geometry_ext(geometry)->material_index =
                     material_index;
                 if (skin == 0) {

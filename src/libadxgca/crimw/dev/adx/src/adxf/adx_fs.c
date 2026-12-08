@@ -60,7 +60,7 @@ static inline void adxf_ExecOne(ADXFFile* file)
     }
 }
 
-static inline s32 adxf_Stop(ADXFFile* file)
+static inline s32 ADXF_Stop(ADXFFile* file)
 {
     adxf_SetCmdHstry(5, 0, file, -1, -1);
 
@@ -122,7 +122,7 @@ void ADXF_Close(ADXFFile* file)
     adxf_SetCmdHstry(3, 0, file, -1, -1);
     if (file != 0) {
         if (file->state == 2) {
-            adxf_Stop(file);
+            ADXF_Stop(file);
         }
 
         if (file->stm != 0) {

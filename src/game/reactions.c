@@ -29,6 +29,8 @@
 #include "game/moves.h"
 #include "game/plyr.h"
 #include "platform/joy.h"
+#include "game/fx.h"
+#include "math/mk_math.h"
 
 
 typedef float (*ReactionEntry)(void);
@@ -139,8 +141,6 @@ static ReactionXferAddress g_loadable_reaction_scripts[8] = {
 
 static float j_block_common_reaction(void);
 static float chest_stumble_both(void);
-void freeze_player(void);
-void unfreeze_player(void);
 
 extern struct ReactionSharedAnimations shared_ani;
 
@@ -2215,8 +2215,6 @@ static float r_sidehead3_dive(void) {
     return 0.0f;
 }
 
-#define SIDEHEAD_ABS(value) ((value) >= 0.0f ? (value) : -(value))
-
 static float r_sidehead3_spin(void) {
     high_flash_check();
     face_opponent_now();
@@ -2229,7 +2227,7 @@ static float r_sidehead3_spin(void) {
     launch_me_up(0.06f, -0.003f);
     plyr_anim_pdata->step =
         27.0f /
-        SIDEHEAD_ABS(2.0f * (plyr_obj->pos_vel.y / plyr_obj->gravity));
+        MK_FABS(2.0f * (plyr_obj->pos_vel.y / plyr_obj->gravity));
     ani_to_frame_x(27.0f);
     wait_to_land();
     tightrope_restrictions_on();

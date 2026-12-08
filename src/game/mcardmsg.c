@@ -11,12 +11,6 @@
 #include "game/menu.h"
 #include "mw/mwScreenEngineGlue.h"
 
-#define STR_UNINITIALIZED "uninitalized"
-#define STR_KONQUEST_POPUP "konquest/popups/k_generic_popup"
-#define STR_COMMON_POPUP "common/c_generic_popup"
-#define STR_SCHEME_DEBUG_FMT "Current scheme is: %d\n"
-#define STR_PAUSE_POPUP "pause_menu/pause_generic_popup"
-
 #define GAME_STATE_MCARD_HAULT 0x1A
 
 #ifdef VERSION_GQNE5D
@@ -61,7 +55,7 @@ void set_memcard_popup_message_type(int type) {
 
 void set_memcard_popup_message_options_text(const char* text) {
     if ((int)strlen(text) >= 0x80) {
-        set_popup_options_text(STR_UNINITIALIZED);
+        set_popup_options_text("uninitalized");
         return;
     }
     set_popup_options_text(text);
@@ -69,7 +63,7 @@ void set_memcard_popup_message_options_text(const char* text) {
 
 void set_memcard_popup_message_body_text(const char* text) {
     if (strlen(text) >= 0x200) {
-        set_popup_message_text(STR_UNINITIALIZED);
+        set_popup_message_text("uninitalized");
         return;
     }
     set_popup_message_text(text);
@@ -77,7 +71,7 @@ void set_memcard_popup_message_body_text(const char* text) {
 
 void set_memcard_popup_message_title_text(const char* text) {
     if (strlen(text) >= 0x100) {
-        set_popup_title_text(STR_UNINITIALIZED);
+        set_popup_title_text("uninitalized");
         return;
     }
     set_popup_title_text(text);
@@ -91,22 +85,22 @@ void fire_up_memcard_mesage_screen(void) {
     scheme = get_current_section_memory_scheme();
     switch (scheme) {
     case 1:
-        load_screen(STR_KONQUEST_POPUP, ssh, 0, 0);
+        load_screen("konquest/popups/k_generic_popup", ssh, 0, 0);
         break;
     case 4:
     case 7:
     case 9:
     case 10:
-        load_screen(STR_COMMON_POPUP, ssh, 0, 0);
+        load_screen("common/c_generic_popup", ssh, 0, 0);
         break;
     default:
-        vdebug_print_message(STR_SCHEME_DEBUG_FMT, scheme);
+        vdebug_print_message("Current scheme is: %d\n", scheme);
     case 0:
     case 2:
     case 3:
     case 5:
     case 8:
-        load_screen(STR_PAUSE_POPUP, ssh, 0, 0);
+        load_screen("pause_menu/pause_generic_popup", ssh, 0, 0);
         break;
     }
 }

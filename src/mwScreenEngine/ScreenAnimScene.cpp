@@ -109,7 +109,7 @@ void ScreenAnimScene::Process(int dt) {
 
     direction = dir;
     for (trackIdx = 0; trackIdx < data->trackCount; trackIdx++) {
-        track = SEAnimTrackAt(data, trackIdx);
+        track = &data->tracks[trackIdx];
         localTime = m_time - track->timeOffset;
         effectCount = track->effects->count;
         for (effectIdx = 0; effectIdx < effectCount; effectIdx++) {

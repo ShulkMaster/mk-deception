@@ -313,13 +313,6 @@ static inline void mkproc_sleep_one(void) {
     aproc->vtbl->sleep();
 }
 
-static inline struct PselectCharEntry* pselect_char_at(int slot) {
-    if (pselect_mode == 2) {
-        return &pselect_pz_char_tbl[slot];
-    }
-    return &pselect_char_tbl[slot];
-}
-
 static inline s32 get_char_from_tbl(u32 slot) {
     if (pselect_mode == 2) {
         return pselect_pz_char_tbl[slot].char_id;
@@ -327,44 +320,9 @@ static inline s32 get_char_from_tbl(u32 slot) {
     return pselect_char_tbl[slot].char_id;
 }
 
-static inline int pselect_grid_cols(void) {
-    if (mode_of_play == 6) {
-        return 6;
-    }
-    return 9;
-}
-
-static inline int pselect_grid_cells(void) {
-    if (mode_of_play == 6) {
-        return 0xC;
-    }
-    return 0x1B;
-}
-
 /* TODO: [Scope warn] GC shifted team view; canonical records regress exact siblings. */
 static inline struct BgPselectTeamView* bg_team_view(struct BgPselectPdata* pdata, int team) {
     return (struct BgPselectTeamView*)((char*)pdata + team * 0x24);
-}
-
-static inline int bg_team_focus_of(struct BgPselectPdata* pdata, int team, int char_id) {
-    struct BgPselectTeamView* teamv;
-    int i;
-    int member_count;
-
-    if (pdata == 0) {
-        return -1;
-    }
-    teamv = bg_team_view(pdata, team);
-    member_count = teamv->count - 1;
-    for (i = 0; i < 5; i++) {
-        if (i >= member_count) {
-            break;
-        }
-        if (teamv->chars[i] == char_id) {
-            return i;
-        }
-    }
-    return -1;
 }
 
 int is_pselect_mode(void) {
@@ -863,7 +821,7 @@ void ck_increment_bet(void) {
     }
 }
 
-static inline int wager_profiles_have_common_koin(void) {
+static int ck_enough_coins_to_bet(void) {
     int has_common_koin = 0;
     int i;
 
@@ -900,7 +858,7 @@ int ok_to_bring_out_wager_screen(void) {
         return 0;
     }
 
-    if (!wager_profiles_have_common_koin()) {
+    if (!ck_enough_coins_to_bet()) {
         return 0;
     }
     if (g_game_info.pselect.field_1d0 != 0) {

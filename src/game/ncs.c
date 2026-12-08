@@ -37,6 +37,8 @@
 #include "runtime/sound.h"
 #include "game/game.h"
 #include "game/konquest_missions.h"
+#include "game/pz_moves.h"
+#include "game/reactions.h"
 
 #ifdef VERSION_GQNE5D
 #define NCS_PROC_PRIORITY 0x1F
@@ -381,9 +383,6 @@ struct NcsCameraWallPdata {
 };
 
 void fx_resume_emit(unsigned int handle);
-void pz_fighter_reaction_xfer_him(int reaction);
-int reaction_xfer_him(int reaction, float rate, int strength);
-MKMATRIX* force_calc_bone_world_mat(MkObj* object, int bone);
 void init_plyr_severed_limb_list(PlyrInfo* player);
 void spawn_decal_emitter(
     const char* name, PlyrPdata* owner, Vec* position,
