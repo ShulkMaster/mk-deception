@@ -355,8 +355,7 @@ static inline void releaseHandle(CvFsObject* handle)
     handle->interface = NULL;
 }
 
-static inline CvFsInterface* addDevice(char* name,
-                                       CvFsInterfaceFactory factory)
+static CvFsInterface* addDevice(char* name, CvFsInterfaceFactory factory)
 {
     CvFsInterface* interface;
     int i;

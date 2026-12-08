@@ -472,34 +472,19 @@ struct LadderModelEntry ladder_models[25] = {
     {-1, ""},
 };
 
-struct LadderDirectLightDef {
-    int type;
-    MkProcEntryFn proc;
-    int flags;
-    RwRGBAReal color;
-    Vec angle;
-};
-
-struct LadderAmbientLightDef {
-    int type;
-    MkProcEntryFn proc;
-    int flags;
-    RwRGBAReal color;
-};
-
 struct LadderGroundCollisionEntry {
     int bone;
     Vec offset;
     float radius;
 };
 
-struct LadderDirectLightDef ladder_skinned_obj_light_def = {
+struct LightDefDirectional ladder_skinned_obj_light_def = {
     3, p_track_cam_ang_y_light, 1,
     {1.0f, 1.0f, 1.0f, 1.0f},
     {6.01f, 3.19f, 0.0f},
 };
 
-struct LadderAmbientLightDef ladder_skinned_obj_ambient_light_def = {
+struct LightDefAmbient ladder_skinned_obj_ambient_light_def = {
     1, 0, 3,
     {0.25f, 0.25f, 0.25f, 1.0f},
 };

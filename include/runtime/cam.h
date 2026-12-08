@@ -11,6 +11,7 @@ typedef struct MkSobj MkSobj;
 typedef struct MkObj MkObj;
 typedef struct RwCamera RwCamera;
 struct ScriptSlot;
+typedef struct ScriptRawArgs ScriptRawArgs;
 typedef struct RwRect RwRect;
 
 void CameraDestroy(RwCamera* camera);
@@ -184,7 +185,7 @@ void camera_set_check_konquest_collisions_flag(int enabled);
 void camera_set_glitch_flag(void);
 void camera_set_lookat_offset_explicit(float x, float y, float z);
 void camera_set_lookat_offset(Vec* offset);
-void camera_set_lookat_offset_obj_rel(Vec* offset, void* script_args);
+void camera_set_lookat_offset_obj_rel(Vec* offset, ScriptRawArgs* script_args);
 void camera_set_custom_camera_movement_flag(int enabled);
 void camera_set_radial_movement(int enabled);
 void camera_set_center_of_rotation(CamVec3* center);
@@ -194,7 +195,7 @@ void camera_set_final_speed(float speed);
 void camera_set_initial_speed(float speed);
 void camera_set_movement_offset_explicit(float x, float y, float z);
 void camera_set_movement_offset(Vec* offset);
-void camera_set_movement_offset_obj_rel(Vec* offset, void* script_args);
+void camera_set_movement_offset_obj_rel(Vec* offset, ScriptRawArgs* script_args);
 void camera_set_look_mode(int mode);
 void camera_set_movement_mode(int mode);
 int camera_is_ang_move_done(void);
@@ -203,11 +204,11 @@ void camera_reset_ang_done_flag(void);
 void camera_reset_pos_done_flag(void);
 void camera_special_function(int mode);
 void camera_setup_simple_rotation(int ticks, float rotation);
-void camera_setup_tightrope_angle_offset(void* script_args, float height,
+void camera_setup_tightrope_angle_offset(ScriptRawArgs* script_args, float height,
                                          float angle);
-void camera_setup_radial_position(void* script_args, float distance,
+void camera_setup_radial_position(ScriptRawArgs* script_args, float distance,
                                   float angle, float height);
-void camera_setup_radial_sweep(void* script_args, float travel_time,
+void camera_setup_radial_sweep(ScriptRawArgs* script_args, float travel_time,
                                float rotation_step, float initial_speed,
                                float final_speed, float radial_step,
                                float radial_distance, float center_x,

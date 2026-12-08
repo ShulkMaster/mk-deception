@@ -13,6 +13,7 @@ typedef struct AnimScript AniData;
 struct KonquestTriggerStruct;
 typedef struct MkObj MkObj;
 typedef struct MkSobj MkSobj;
+typedef struct ScriptRawArgs ScriptRawArgs;
 void vdestroy_trigger_struct(struct KonquestTriggerStruct* trigger);
 struct KonquestTriggerDefinition;
 struct MkObj;
@@ -290,7 +291,7 @@ void open_chest_and_give_item_to_player(
 int get_doors_for_exterior(void);
 MkObj* get_pickup_object(void);
 MkSobj* get_tile_sobj_by_id(int id);
-MkObj* konquest_start_damashi(void* unused, float x, float y, float z);
+MkObj* konquest_start_damashi(ScriptRawArgs* script_args, float x, float y, float z);
 int display_konquest_text(
     float left_fraction, float bottom_fraction, float width_fraction,
     unsigned int string_id, unsigned int prompt_flags);

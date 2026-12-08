@@ -40,8 +40,6 @@ struct FirstMoveMadeTable {
     struct FirstMoveMadeRow rows[15];
 };
 
-typedef void (*PuzzleObjectArrivalFn)(int x, int y);
-
 struct PuzzleObjectMotion {
     MkHdr hdr;
     int complete;
@@ -116,11 +114,6 @@ static void pz_fighter_perform_end_of_round_anims(
     unsigned int player, unsigned int other_player);
 static float p_objects_moving(void);
 
-void pz_fighter_anim_object_to(
-    unsigned int player, int mirror, int frame, Vec* start,
-    Vec* target, Vec* velocity, int minimum_velocity_y,
-    unsigned int target_ticks, float frame_rate, float gravity_step,
-    int bounce, PuzzleObjectArrivalFn arrival);
 void pz_fighters_fatality_start(
     unsigned int victim, unsigned int attacker);
 void pz_fighter_load_place_fatality_elements(unsigned int fatality);
@@ -368,83 +361,83 @@ void pz_fighter_event(PuzzleFighterEvent* event) {
         g_pz_fighters_engine.force_repel = 0;
         g_pz_fighters_engine.fatality_abort = 0;
         g_pz_fighters_engine.constraint_timer = 180;
-        g_pz_fighters_engine.fatality_objects[0] =
+        g_pz_fighters_engine.grinder_meat_alt2 =
             load_model_from_slot(0x10005, 0x20006, 0x8227);
-        if (g_pz_fighters_engine.fatality_objects[0] == 0) {
+        if (g_pz_fighters_engine.grinder_meat_alt2 == 0) {
             break;
         }
-        g_pz_fighters_engine.fatality_objects[0]->light_flags = 4;
-        g_pz_fighters_engine.fatality_objects[0]->flags.airborne = 1;
-        insert_fgnd_mkobj(g_pz_fighters_engine.fatality_objects[0]);
-        hide_obj(g_pz_fighters_engine.fatality_objects[0]);
+        g_pz_fighters_engine.grinder_meat_alt2->light_flags = 4;
+        g_pz_fighters_engine.grinder_meat_alt2->flags.airborne = 1;
+        insert_fgnd_mkobj(g_pz_fighters_engine.grinder_meat_alt2);
+        hide_obj(g_pz_fighters_engine.grinder_meat_alt2);
         effect_context.art_id = 0x70038;
         effect_context.bgnd_obj = 0;
         effect_context.field_08 = 0;
         load_effect_bank_with_context("pz_mini_fx.mko", &effect_context);
 
-        g_pz_fighters_engine.fatality_objects[1] =
+        g_pz_fighters_engine.grinder_meat_final =
             load_model_from_slot(0x10005, 0x20006, 0x8227);
-        if (g_pz_fighters_engine.fatality_objects[1] == 0) {
+        if (g_pz_fighters_engine.grinder_meat_final == 0) {
             break;
         }
-        g_pz_fighters_engine.fatality_objects[1]->light_flags = 20;
-        g_pz_fighters_engine.fatality_objects[1]->flags.airborne = 1;
-        insert_fgnd_mkobj(g_pz_fighters_engine.fatality_objects[1]);
-        hide_obj(g_pz_fighters_engine.fatality_objects[1]);
-        g_pz_fighters_engine.fatality_objects[2] =
+        g_pz_fighters_engine.grinder_meat_final->light_flags = 20;
+        g_pz_fighters_engine.grinder_meat_final->flags.airborne = 1;
+        insert_fgnd_mkobj(g_pz_fighters_engine.grinder_meat_final);
+        hide_obj(g_pz_fighters_engine.grinder_meat_final);
+        g_pz_fighters_engine.fatality_piece =
             load_model_from_slot(0x10005, 0x20002, 0x6026);
-        if (g_pz_fighters_engine.fatality_objects[2] == 0) {
+        if (g_pz_fighters_engine.fatality_piece == 0) {
             break;
         }
-        g_pz_fighters_engine.fatality_objects[2]->light_flags = 20;
-        g_pz_fighters_engine.fatality_objects[2]->flags.airborne = 1;
-        insert_fgnd_mkobj(g_pz_fighters_engine.fatality_objects[2]);
-        hide_obj(g_pz_fighters_engine.fatality_objects[2]);
-        g_pz_fighters_engine.fatality_objects[3] =
+        g_pz_fighters_engine.fatality_piece->light_flags = 20;
+        g_pz_fighters_engine.fatality_piece->flags.airborne = 1;
+        insert_fgnd_mkobj(g_pz_fighters_engine.fatality_piece);
+        hide_obj(g_pz_fighters_engine.fatality_piece);
+        g_pz_fighters_engine.grinder_meat_alt0 =
             load_model_from_slot(0x10005, 0x20003, 0x6027);
-        if (g_pz_fighters_engine.fatality_objects[3] == 0) {
+        if (g_pz_fighters_engine.grinder_meat_alt0 == 0) {
             break;
         }
-        g_pz_fighters_engine.fatality_objects[3]->light_flags = 20;
-        g_pz_fighters_engine.fatality_objects[3]->flags.airborne = 1;
-        insert_fgnd_mkobj(g_pz_fighters_engine.fatality_objects[3]);
-        hide_obj(g_pz_fighters_engine.fatality_objects[3]);
-        g_pz_fighters_engine.fatality_objects[4] =
+        g_pz_fighters_engine.grinder_meat_alt0->light_flags = 20;
+        g_pz_fighters_engine.grinder_meat_alt0->flags.airborne = 1;
+        insert_fgnd_mkobj(g_pz_fighters_engine.grinder_meat_alt0);
+        hide_obj(g_pz_fighters_engine.grinder_meat_alt0);
+        g_pz_fighters_engine.grinder_meat_default =
             load_model_from_slot(0x10005, 0x20004, 0x6028);
-        if (g_pz_fighters_engine.fatality_objects[4] == 0) {
+        if (g_pz_fighters_engine.grinder_meat_default == 0) {
             break;
         }
-        g_pz_fighters_engine.fatality_objects[4]->light_flags = 20;
-        g_pz_fighters_engine.fatality_objects[4]->flags.airborne = 1;
-        insert_fgnd_mkobj(g_pz_fighters_engine.fatality_objects[4]);
-        hide_obj(g_pz_fighters_engine.fatality_objects[4]);
-        g_pz_fighters_engine.fatality_objects[5] =
+        g_pz_fighters_engine.grinder_meat_default->light_flags = 20;
+        g_pz_fighters_engine.grinder_meat_default->flags.airborne = 1;
+        insert_fgnd_mkobj(g_pz_fighters_engine.grinder_meat_default);
+        hide_obj(g_pz_fighters_engine.grinder_meat_default);
+        g_pz_fighters_engine.grinder_meat_alt1 =
             load_model_from_slot(0x10005, 0x20005, 0x6029);
-        if (g_pz_fighters_engine.fatality_objects[5] == 0) {
+        if (g_pz_fighters_engine.grinder_meat_alt1 == 0) {
             break;
         }
-        g_pz_fighters_engine.fatality_objects[5]->light_flags = 20;
-        g_pz_fighters_engine.fatality_objects[5]->flags.airborne = 1;
-        insert_fgnd_mkobj(g_pz_fighters_engine.fatality_objects[5]);
-        hide_obj(g_pz_fighters_engine.fatality_objects[5]);
-        g_pz_fighters_engine.fatality_objects[6] =
+        g_pz_fighters_engine.grinder_meat_alt1->light_flags = 20;
+        g_pz_fighters_engine.grinder_meat_alt1->flags.airborne = 1;
+        insert_fgnd_mkobj(g_pz_fighters_engine.grinder_meat_alt1);
+        hide_obj(g_pz_fighters_engine.grinder_meat_alt1);
+        g_pz_fighters_engine.left_eye =
             load_model_from_slot(0x70038, 0x08160001, 0x6029);
-        if (g_pz_fighters_engine.fatality_objects[6] == 0) {
+        if (g_pz_fighters_engine.left_eye == 0) {
             break;
         }
-        g_pz_fighters_engine.fatality_objects[6]->light_flags = 20;
-        g_pz_fighters_engine.fatality_objects[6]->flags.airborne = 1;
-        insert_fgnd_mkobj(g_pz_fighters_engine.fatality_objects[6]);
-        hide_obj(g_pz_fighters_engine.fatality_objects[6]);
-        g_pz_fighters_engine.fatality_objects[7] =
+        g_pz_fighters_engine.left_eye->light_flags = 20;
+        g_pz_fighters_engine.left_eye->flags.airborne = 1;
+        insert_fgnd_mkobj(g_pz_fighters_engine.left_eye);
+        hide_obj(g_pz_fighters_engine.left_eye);
+        g_pz_fighters_engine.right_eye =
             load_model_from_slot(0x70038, 0x08160001, 0x6029);
-        if (g_pz_fighters_engine.fatality_objects[7] == 0) {
+        if (g_pz_fighters_engine.right_eye == 0) {
             break;
         }
-        g_pz_fighters_engine.fatality_objects[7]->light_flags = 20;
-        g_pz_fighters_engine.fatality_objects[7]->flags.airborne = 1;
-        insert_fgnd_mkobj(g_pz_fighters_engine.fatality_objects[7]);
-        hide_obj(g_pz_fighters_engine.fatality_objects[7]);
+        g_pz_fighters_engine.right_eye->light_flags = 20;
+        g_pz_fighters_engine.right_eye->flags.airborne = 1;
+        insert_fgnd_mkobj(g_pz_fighters_engine.right_eye);
+        hide_obj(g_pz_fighters_engine.right_eye);
 
         g_pz_fighters_engine.screen_objects[0] = load_wiff_screen_pfxobj(
             0x70038, 0x08160000, 0x601F,
@@ -2661,14 +2654,14 @@ static float pz_fighter_handle_move(PuzzleFighterMove* move) {
 #undef PZ_PREPARE_FIGHTER_EVENT
 
 float pz_fighter_process_random_fatality_event(
-    PuzzleFatalityRandomEvent* event, PuzzleFatalityProcessFn reaction) {
-    PlyrPdata* fighter = puzzle_player_pdata(event->side);
+    PuzzleFighterMove* move, PuzzleFatalityProcessFn reaction) {
+    PlyrPdata* fighter = puzzle_player_pdata(move->player);
 
     if ((fighter->state & 0x200) != 0) {
         return 0.0f;
     }
 
-    if (event->side == 0) {
+    if (move->player == 0) {
         g_pz_fighters_engine.fighter_state[0] = 2;
         g_pz_fighters_engine.fighter_state[1] = 3;
     } else {
@@ -2677,9 +2670,9 @@ float pz_fighter_process_random_fatality_event(
     }
 
     fighter->state |= 0x1200;
-    event->started = 1;
+    move->active_flags = 1;
     g_pz_fighters_engine.random_fatality_active = 1;
-    xfer_proc(pz_fighter_player_proc(event->side), reaction);
+    xfer_proc(pz_fighter_player_proc(move->player), reaction);
     return 0.0f;
 }
 

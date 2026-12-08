@@ -55,6 +55,19 @@ typedef struct ScriptSlotEntry {
     ScriptSlot body;    /* +0x10 .. +0xA7 */
 } ScriptSlotEntry; /* 0xA8 */
 
+typedef union ScriptRawArg {
+    int i;
+    unsigned int u;
+    float f;
+    void* pointer;
+    void (*function)(void);
+} ScriptRawArg;
+
+typedef struct ScriptRawArgs {
+    unsigned int header;
+    ScriptRawArg slots[16];
+} ScriptRawArgs;
+
 typedef union CmdScriptRegister {
     unsigned int word;
     float real;
@@ -110,7 +123,7 @@ typedef struct CmdScript {
     int arg_word_count;             /* +0x10 hi half of stream word */
     unsigned int* pc;               /* +0x14 bytecode instruction pointer */
     unsigned int* prev_pc;          /* +0x18 previous bytecode instruction */
-    unsigned int* arg_header;       /* +0x1c */
+    ScriptRawArgs* arg_header;      /* +0x1c */
     int state;                      /* +0x20 0=idle 1=run 2=overflow */
     void* attrs_table;              /* +0x24 */
     int unk28;                      /* +0x28 */
@@ -132,7 +145,7 @@ typedef struct OneShotScriptPdata {
 } OneShotScriptPdata;
 
 extern CmdScript* active_cmdscript;
-extern unsigned int* current_args;
+extern ScriptRawArgs* current_args;
 extern CmdScript global_script_interpreter;
 
 void one_shot_script_func(ScriptSlot* script, unsigned int function, int wait);

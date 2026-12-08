@@ -183,12 +183,12 @@ typedef struct SfdTransportRegistry {
 } SfdTransportRegistry;
 
 typedef struct SfdAudioOutputCallbacks SfdAudioOutputCallbacks;
-typedef int (*SfdAudioSetPanFn)(SfdHandle*, int, int,
-                                SfdAudioOutputCallbacks*);
+typedef void (*SfdAudioSetPanFn)(SfdHandle*, int, int,
+                                 SfdAudioOutputCallbacks*);
 typedef int (*SfdAudioGetPanFn)(SfdHandle*, int,
                                 SfdAudioOutputCallbacks*);
-typedef int (*SfdAudioSetVolumeFn)(SfdHandle*, int,
-                                   SfdAudioOutputCallbacks*);
+typedef void (*SfdAudioSetVolumeFn)(SfdHandle*, int,
+                                    SfdAudioOutputCallbacks*);
 typedef int (*SfdAudioGetVolumeFn)(SfdHandle*, SfdAudioOutputCallbacks*);
 typedef void (*SfdAudioSetSpeedFn)(SfdHandle*, int);
 

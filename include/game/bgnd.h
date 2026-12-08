@@ -7,6 +7,7 @@ typedef struct MkObj MkObj;
 typedef struct MkHdr MkHdr;
 typedef struct MkSobj MkSobj;
 typedef struct PlyrPdata PlyrPdata;
+typedef struct ScriptRawArgs ScriptRawArgs;
 typedef struct PlyrInfo PlyrInfo;
 typedef struct RpAtomic RpAtomic;
 typedef struct PebbleData PebbleData;
@@ -68,7 +69,7 @@ void bgnd_clear_danger_zone_callback(PlyrPdata* pdata);
 void bgnd_rx_notify(PlyrInfo* player_info, int reaction,
                     unsigned int power_level, unsigned int flags);
 float bgnd_current_rx_get_info(int info_id);
-void bgnd_current_rx_set_info(int info_id, void* script_args, float value);
+void bgnd_current_rx_set_info(int info_id, ScriptRawArgs* script_args, float value);
 void pebble_get_pos(int player, int index, Vec* position);
 void pebble_set_pos(int player, int index, Vec* position);
 void pebble_set_vel(int player, int index, Vec* velocity);
@@ -108,7 +109,7 @@ void bgnd_append_texture_to_material_tbl(
 void bgnd_set_material_color(
     int model_index, unsigned int object_id, int red, int green,
     int blue, int alpha);
-void bgnd_fade_object(int object_id, void* script, float fade_step);
+void bgnd_fade_object(int object_id, ScriptRawArgs* script_args, float fade_step);
 void bgnd_replace_tex_with_wiff_and_ani(
     int object_id, const char* wiff_name, float frame_rate,
     int first_frame, int texture_type);
@@ -400,7 +401,7 @@ void bgnd_set_collision_plane_for_launched_sobj(
     int test_type, unsigned int function_index, unsigned int argument);
 void bgnd_set_launch_velocity_based_on_sobj_pos(
     int velocity_index, unsigned int source_id, unsigned int target_id,
-    void* script, float horizontal_velocity, float vertical_velocity);
+    ScriptRawArgs* script_args, float horizontal_velocity, float vertical_velocity);
 void bgnd_set_sobj_launch_params(
     int velocity_index, int angle_index, unsigned int angle_source,
     float impact_scale, float angle_scale, float random_x, float random_y,

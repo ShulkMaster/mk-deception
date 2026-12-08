@@ -2914,7 +2914,7 @@ static void sindel_load_projectile_obj_for_sonic_waves(
                 projectile->light_flags = plyr_obj->light_flags;
                 mk_insert(&projectile->hdr, &plyr_obj->child_list);
                 subobject->flags_word_08 = 0;
-                subobject->flags_08_bits.bit6 = 1;
+                subobject->flags_08_bits.pos_enabled = 1;
                 subobject->flags_08_bits.bit0 = 0;
                 subobject->flags09_bits.bit7 = 1;
                 subobject->flags09_bits.bit4 = 1;
@@ -3163,7 +3163,7 @@ static void start_3d_projectile_iceball(MkProcEntryFn entry) {
 
     subobject = obj_create_sobjs_by_id(iceball, 1);
     if (subobject != 0) {
-        subobject->flags_08_bits.bit3 = 1;
+        subobject->flags_08_bits.ang_enabled = 1;
         subobject->flags_08_bits.angular_velocity_enabled = 1;
         subobject->ang_vel.x = 0.4f;
         subobject->z_offset = -50.0f;
@@ -3171,7 +3171,7 @@ static void start_3d_projectile_iceball(MkProcEntryFn entry) {
 
     subobject = obj_create_sobjs_by_id(iceball, 2);
     if (subobject != 0) {
-        subobject->flags_08_bits.bit4 = 1;
+        subobject->flags_08_bits.ang_dirty = 1;
         subobject->flags09_bits.bit7 = 1;
         subobject->flags_08_bits.bit0 = 0;
     }
@@ -3574,8 +3574,8 @@ void subzero_start_ice_chunks(PlyrPdata* player) {
                         sz_hk_icechunk_map[index].pebble_id, 0);
                     if (chunk != 0) {
                         subobject->flags_word_08 = 0;
-                        subobject->flags_08_bits.bit6 = 1;
-                        subobject->flags_08_bits.bit3 = 1;
+                        subobject->flags_08_bits.pos_enabled = 1;
+                        subobject->flags_08_bits.ang_enabled = 1;
                         subobject->flags_08_bits.bit0 = 0;
                         subobject->flags09_bits.bit7 = 1;
                         subobject->flags09_bits.bit4 = 1;

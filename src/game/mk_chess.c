@@ -356,18 +356,6 @@ typedef struct ChessDroneState {
     unsigned int desired_y;
 } ChessDroneState;
 
-typedef struct ChessGameTeamDefinition {
-    int type;
-    int field_04;
-    int characters[5];
-} ChessGameTeamDefinition;
-
-typedef struct ChessGameDefinition {
-    int background;
-    ChessGameTeamDefinition teams[2];
-    int enabled;
-} ChessGameDefinition;
-
 AniData** mkc_animations;
 extern int g_active_team;
 extern int G_BOARD_GAME_BIGSTACK_COUNTER;
@@ -1906,7 +1894,7 @@ static inline MkSobj* mk_chess_prepare_team_pebbles(MkObj* object,
     }
     sobj->flags09_bits.bit7 = 1;
     sobj->flags_08_bits.bit0 = 0;
-    sobj->flags_08_bits.bit6 = 1;
+    sobj->flags_08_bits.pos_enabled = 1;
     sobj->z_offset = 0.0f;
     sobj_set_priority(sobj, 9);
     return sobj;

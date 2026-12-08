@@ -5548,14 +5548,14 @@ void configure_iceball(MkObj* iceball) {
 
     subobject = obj_create_sobjs_by_id(iceball, 1);
     if (subobject != 0) {
-        subobject->flags_08_bits.bit3 = 1;
+        subobject->flags_08_bits.ang_enabled = 1;
         subobject->flags_08_bits.angular_velocity_enabled = 1;
         subobject->ang_vel.x = 0.4f;
         subobject->z_offset = -5.0f;
     }
     subobject = obj_create_sobjs_by_id(iceball, 2);
     if (subobject != 0) {
-        subobject->flags_08_bits.bit4 = 1;
+        subobject->flags_08_bits.ang_dirty = 1;
         subobject->flags09_bits.bit7 = 1;
         subobject->flags_08_bits.bit0 = 0;
     }
@@ -5698,7 +5698,7 @@ static float p_scorpion_scale(void) {
 }
 
 void start_scorpion_teleport_scale(
-    void*, float scale_rate, float hold_ticks) {
+    ScriptRawArgs* script_args, float scale_rate, float hold_ticks) {
     struct MovesScalePdata* data;
     MkProc* proc;
 

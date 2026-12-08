@@ -2207,8 +2207,8 @@ static void load_sky(void) {
         hide_sobj(object);
         sobj_set_priority(object, 1);
         object->flags09_bits.bit7 = 1;
-        object->flags_08_bits.bit6 = 1;
-        object->flags_08_bits.bit3 = 1;
+        object->flags_08_bits.pos_enabled = 1;
+        object->flags_08_bits.ang_enabled = 1;
         sobj_use_material_color(object);
     }
 
@@ -2217,8 +2217,8 @@ static void load_sky(void) {
         hide_sobj(object);
         sobj_set_priority(object, 1);
         object->flags09_bits.bit7 = 1;
-        object->flags_08_bits.bit6 = 1;
-        object->flags_08_bits.bit3 = 1;
+        object->flags_08_bits.pos_enabled = 1;
+        object->flags_08_bits.ang_enabled = 1;
         sobj_use_material_color(object);
     }
 
@@ -2253,7 +2253,7 @@ static void load_sky(void) {
 
     object = obj_find_sobj_by_id(g_game_info.sky, 1);
     if (object != 0) {
-        object->flags_08_bits.bit6 = 1;
+        object->flags_08_bits.pos_enabled = 1;
         object->flags_08_bits.scale_dirty = 1;
         object->flags09_bits.bit7 = 1;
         hide_sobj(object);
@@ -4006,7 +4006,7 @@ static int setup_pebble_system_for_tile_object(
             pos_y = object->pos.y;
             pos_z = object->pos.z;
             object->pos.x = object->pos.y = object->pos.z = 0.0f;
-            object->flags_08_bits.bit7 = 1;
+            object->flags_08_bits.pos_dirty = 1;
             update_mksobj(object);
             name = "0";
         }
@@ -4091,8 +4091,8 @@ static int setup_sobj_for_tile_object(
     }
     info = get_new_konquest_sobj_info(object, uid, name);
     if (info != 0) {
-        object->flags_08_bits.bit6 = 1;
-        object->flags_08_bits.bit3 = 1;
+        object->flags_08_bits.pos_enabled = 1;
+        object->flags_08_bits.ang_enabled = 1;
         if (use_object_position != 0) {
             info->position.x = object->pos.x;
             info->position.y = object->pos.y;
@@ -4100,7 +4100,7 @@ static int setup_sobj_for_tile_object(
             object->pos.z = 0.0f;
             object->pos.y = 0.0f;
             object->pos.x = 0.0f;
-            object->flags_08_bits.bit7 = 1;
+            object->flags_08_bits.pos_dirty = 1;
             update_mksobj(object);
         } else {
             info->position.z = 0.0f;
@@ -4934,8 +4934,8 @@ static void handle_trigger_preprocess(struct KonquestTriggerStruct* trigger) {
         attachment = obj_find_sobj_by_id(object, 1);
         child = obj_find_sobj_by_id(object, 2);
         if (child != 0) {
-            child->flags_08_bits.bit6 = 1;
-            child->flags_08_bits.bit5 = 0;
+            child->flags_08_bits.pos_enabled = 1;
+            child->flags_08_bits.pos_vel_enabled = 0;
             sobj_set_priority(child, 0x13);
         }
         child = obj_find_sobj_by_id(object, 3);
@@ -11092,7 +11092,7 @@ static float p_close_konquest_chest(void) {
     owner = MK_HDR_LIVE(pdata->owner, pdata->owner_instance);
 
     if (chest != 0) {
-        chest->flags_08_bits.bit3 = 1;
+        chest->flags_08_bits.ang_enabled = 1;
         switch (pdata->direction) {
         case 1:
             snd_req(SND_KONQUEST_CHEST_CLOSE);
@@ -11133,7 +11133,7 @@ static void pui_restore_open_chests(KonquestPuiDefinition* item) {
         if (render_object != 0) {
             chest = obj_find_sobj_by_id(render_object, 10);
             if (chest != 0) {
-                chest->flags_08_bits.bit3 = 1;
+                chest->flags_08_bits.ang_enabled = 1;
                 chest->ang.x = 3.926991f;
             }
         }
@@ -11269,7 +11269,7 @@ static int konquest_pui_check_for_and_replace_old_chest(
                             MkSobj* chest;
 
                             chest = obj_find_sobj_by_id(render_object, 10);
-                            chest->flags_08_bits.bit3 = 1;
+                            chest->flags_08_bits.ang_enabled = 1;
                             chest->ang.x = 3.926991f;
                             pui_set_chest_state(new_pui->item, 1);
                         }
@@ -13053,7 +13053,7 @@ int display_konquest_text(
 }
 
 MkObj* konquest_start_damashi(
-    void* unused, float x, float y, float z) {
+    ScriptRawArgs* script_args, float x, float y, float z) {
     MkObj* object;
     unsigned int effect;
     MkPfx* particle;

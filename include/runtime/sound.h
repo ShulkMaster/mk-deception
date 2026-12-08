@@ -49,6 +49,9 @@ void mute_all_game_sounds(void);
 void unmute_all_game_sounds(void);
 float snd_get_game_vol(void);
 void snd_set_game_vol(float volume);
+void unload_pz_fighter_fatality_banks(void);
+void load_pz_fighter_fatality_bank(int bank);
+void snd_death_voice(void);
 
 #ifdef __cplusplus
 }

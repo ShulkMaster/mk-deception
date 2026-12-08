@@ -376,10 +376,10 @@ static float kabal_collide_victim(void) {
 }
 #pragma opt_common_subs reset
 
-void jmt_debug_script(int command, int value, const void* args, float scalar) {
+void jmt_debug_script(int command, int value, ScriptRawArgs* script_args, float scalar) {
 }
 
-void start_kabal_smoke(void* script_args, float duration) {
+void start_kabal_smoke(ScriptRawArgs* script_args, float duration) {
     struct JmtKabalSmokePdata* pdata;
     MkProc* proc;
     int index;
@@ -595,7 +595,7 @@ static float p_kabal_smoke(void) {
     return 1.0f;
 }
 
-void start_subzero_decoy(void* script_args, float duration) {
+void start_subzero_decoy(ScriptRawArgs* script_args, float duration) {
     struct JmtDecoyPdata* pdata;
     MkObj* decoy;
     MkProc* proc;
@@ -1201,7 +1201,7 @@ void resume_effect_at_obj_bid(
 }
 
 MkHdr* mks_start_gusher(
-    int player, int bone, void* script_args,
+    int player, int bone, ScriptRawArgs* script_args,
     float velocity_x, float velocity_y, float velocity_z,
     float direction_x, float direction_y, float direction_z) {
     PlyrInfo* info;

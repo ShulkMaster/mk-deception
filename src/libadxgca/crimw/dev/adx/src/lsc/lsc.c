@@ -7,198 +7,11 @@ typedef void (*LSCStatusCallback)(void* object1, void* object2);
 
 extern LSCObject lsc_obj[32];
 
-LSCStatusCallback lsc_stat_func;
-void* lsc_stat_obj1;
 void* lsc_stat_obj2;
+void* lsc_stat_obj1;
+LSCStatusCallback lsc_stat_func;
 
-static inline void LSC_ResetEntry(LSCObject* lsc)
-{
-    if (lsc == 0) {
-        LSC_CallErrFunc("E0003: Illigal parameter lsc=NULL\n");
-    } else if (lsc->state == 0) {
-        lsc->write_position = 0;
-        lsc->read_position = 0;
-        lsc->stream_count = 0;
-    }
-}
-
-void LSC_SetLpFlg(LSCObject* lsc, s32 loop)
-{
-    if (lsc == 0) {
-        LSC_CallErrFunc("E0003: Illigal parameter lsc=NULL\n");
-        return;
-    }
-    lsc->loop = loop;
-}
-
-void LSC_CallStatFunc(void)
-{
-    if (lsc_stat_func != 0) {
-        lsc_stat_func(lsc_stat_obj1, lsc_stat_obj2);
-    }
-}
-
-void LSC_SetFlowLimit(LSCObject* lsc, s32 minimum_buffer_size)
-{
-    if (lsc == 0) {
-        LSC_CallErrFunc("E0003: Illigal parameter lsc=NULL\n");
-        return;
-    }
-    if (minimum_buffer_size < 0 ||
-        minimum_buffer_size > lsc->buffer_size) {
-        LSC_CallErrFunc("E0010: Illigal parameter min_val=%d\n",
-                        minimum_buffer_size);
-        return;
-    }
-    lsc->minimum_buffer_size = minimum_buffer_size;
-}
-
-s32 LSC_GetNumStm(LSCObject* lsc)
-{
-    if (lsc == 0) {
-        LSC_CallErrFunc("E0003: Illigal parameter lsc=NULL\n");
-        return -1;
-    }
-    return lsc->stream_count;
-}
-
-s32 LSC_GetStat(LSCObject* lsc)
-{
-    if (lsc == 0) {
-        LSC_CallErrFunc("E0003: Illigal parameter lsc=NULL\n");
-        return -1;
-    }
-    return lsc->state;
-}
-
-void LSC_ExecServer(void)
-{
-    LSCObject* lsc;
-    s32 critical_state;
-    s32 i;
-
-    LSC_LockCrs(&critical_state);
-    for (i = 0; i < 32; i++) {
-        lsc = &lsc_obj[i];
-        if (lsc->used == 1) {
-            lsc_ExecHndl(lsc);
-        }
-    }
-    LSC_UnlockCrs(&critical_state);
-}
-
-void LSC_Stop(LSCObject* lsc)
-{
-    if (lsc == 0) {
-        LSC_CallErrFunc("E0003: Illigal parameter lsc=NULL\n");
-        return;
-    }
-    if (lsc->state != 0) {
-        lsc->state = 0;
-        if (lsc->stream != 0 && lsc->reading == 1) {
-            ADXSTM_Stop(lsc->stream);
-            lsc->reading = 0;
-        }
-        lsc->file_sectors = 0;
-        LSC_ResetEntry(lsc);
-        lsc->reserved_34 = 0;
-    }
-}
-
-void LSC_Start(LSCObject* lsc)
-{
-    s32 critical_state;
-
-    if (lsc == 0) {
-        LSC_CallErrFunc("E0003: Illigal parameter lsc=NULL\n");
-        return;
-    }
-    LSC_LockCrs(&critical_state);
-    if (lsc->state != 0) {
-        LSC_Stop(lsc);
-    }
-    if (lsc->stream_count > 0) {
-        lsc->state = 2;
-    } else {
-        lsc->state = 1;
-    }
-    LSC_UnlockCrs(&critical_state);
-}
-
-static inline LSCStreamInfo* lsc_GetWriteEntry(LSCObject* lsc)
-{
-    return &lsc->stream_info[lsc->write_position];
-}
-
-/* TODO: Identify retail's no-inline source control. Keep this scoped guard:
- * object-wide inline modes change otherwise exact sibling functions. */
-#pragma auto_inline off
-s32 LSC_EntryFileRange(LSCObject* lsc, const char* filename,
-                       void* directory, s32 offset, s32 sector_count)
-{
-    LSCStreamInfo* info;
-    u32 filename_length;
-    u32 i;
-    s32 stream_id;
-
-    if (lsc == 0) {
-        LSC_CallErrFunc("E0003: Illigal parameter lsc=NULL\n");
-        return -1;
-    }
-    if (lsc->stream_count >= 16) {
-        return -1;
-    }
-    if (filename == 0) {
-        LSC_CallErrFunc("E0011: Illigal parameter fname=%s\n", filename);
-        return -1;
-    }
-
-    stream_id =
-        lsc->stream_info[(lsc->write_position + 15) % 16].id;
-    info = lsc_GetWriteEntry(lsc);
-    stream_id = (stream_id == 0x7FFFFFFF) ? 0 : stream_id + 1;
-    info->id = stream_id;
-    info->filename = filename;
-    filename_length = strlen(filename);
-    info->filename_checksum = 0;
-    for (i = 0; i < filename_length; i++) {
-        info->filename_checksum += (u8)filename[i];
-    }
-    info->offset = offset;
-    info->sector_count = sector_count;
-    info->directory = directory;
-    info->state = 0;
-    info->read_sectors = 0;
-
-    lsc->stream_count++;
-    lsc->write_position = (lsc->write_position + 1) % 16;
-    if (lsc->state == 1) {
-        lsc->state = 2;
-    }
-    return stream_id;
-}
-#pragma auto_inline reset
-
-s32 LSC_EntryFname(LSCObject* lsc, const char* filename)
-{
-    return LSC_EntryFileRange(lsc, filename, 0, 0, 0xFFFFF);
-}
-
-void LSC_SetStmHndl(LSCObject* lsc, ADXStream* stream)
-{
-    lsc->stream = stream;
-}
-
-void LSC_Destroy(LSCObject* lsc)
-{
-    if (lsc != 0) {
-        LSC_Stop(lsc);
-        lsc->used = 0;
-        memset(lsc, 0, sizeof(LSCObject));
-    }
-}
-
-static inline LSCObject* lsc_Alloc(void)
+static LSCObject* lsc_Alloc(void)
 {
     LSCObject* lsc;
     s32 i;
@@ -243,4 +56,188 @@ LSCObject* LSC_Create(SJ* sj)
     }
     LSC_UnlockCrs(&critical_state);
     return lsc;
+}
+
+void LSC_Destroy(LSCObject* lsc)
+{
+    if (lsc != 0) {
+        LSC_Stop(lsc);
+        lsc->used = 0;
+        memset(lsc, 0, sizeof(LSCObject));
+    }
+}
+
+void LSC_SetStmHndl(LSCObject* lsc, ADXStream* stream)
+{
+    lsc->stream = stream;
+}
+
+s32 LSC_EntryFname(LSCObject* lsc, const char* filename)
+{
+    return LSC_EntryFileRange(lsc, filename, 0, 0, 0xFFFFF);
+}
+
+static inline LSCStreamInfo* lsc_GetWriteEntry(LSCObject* lsc)
+{
+    return &lsc->stream_info[lsc->write_position];
+}
+
+s32 LSC_EntryFileRange(LSCObject* lsc, const char* filename,
+                       void* directory, s32 offset, s32 sector_count)
+{
+    LSCStreamInfo* info;
+    u32 filename_length;
+    u32 i;
+    s32 stream_id;
+    s32 previous;
+
+    if (lsc == 0) {
+        LSC_CallErrFunc("E0003: Illigal parameter lsc=NULL\n");
+        return -1;
+    }
+    if (lsc->stream_count >= 16) {
+        return -1;
+    }
+    if (filename == 0) {
+        LSC_CallErrFunc("E0011: Illigal parameter fname=%s\n", filename);
+        return -1;
+    }
+
+    previous = (lsc->write_position + 15) % 16;
+    stream_id = lsc->stream_info[previous].id;
+    info = lsc_GetWriteEntry(lsc);
+    stream_id = (stream_id == 0x7FFFFFFF) ? 0 : stream_id + 1;
+    info->id = stream_id;
+    info->filename = filename;
+    filename_length = strlen(filename);
+    info->filename_checksum = 0;
+    for (i = 0; i < filename_length; i++) {
+        info->filename_checksum += (u8)filename[i];
+    }
+    info->offset = offset;
+    info->sector_count = sector_count;
+    info->directory = directory;
+    info->state = 0;
+    info->read_sectors = 0;
+
+    lsc->stream_count++;
+    lsc->write_position = (lsc->write_position + 1) % 16;
+    if (lsc->state == 1) {
+        lsc->state = 2;
+    }
+    return stream_id;
+}
+
+static void LSC_ResetEntry(LSCObject* lsc)
+{
+    if (lsc == 0) {
+        LSC_CallErrFunc("E0003: Illigal parameter lsc=NULL\n");
+    } else if (lsc->state == 0) {
+        lsc->write_position = 0;
+        lsc->read_position = 0;
+        lsc->stream_count = 0;
+    }
+}
+
+void LSC_Start(LSCObject* lsc)
+{
+    s32 critical_state;
+
+    if (lsc == 0) {
+        LSC_CallErrFunc("E0003: Illigal parameter lsc=NULL\n");
+        return;
+    }
+    LSC_LockCrs(&critical_state);
+    if (lsc->state != 0) {
+        LSC_Stop(lsc);
+    }
+    if (lsc->stream_count > 0) {
+        lsc->state = 2;
+    } else {
+        lsc->state = 1;
+    }
+    LSC_UnlockCrs(&critical_state);
+}
+
+void LSC_Stop(LSCObject* lsc)
+{
+    if (lsc == 0) {
+        LSC_CallErrFunc("E0003: Illigal parameter lsc=NULL\n");
+        return;
+    }
+    if (lsc->state != 0) {
+        lsc->state = 0;
+        if (lsc->stream != 0 && lsc->reading == 1) {
+            ADXSTM_Stop(lsc->stream);
+            lsc->reading = 0;
+        }
+        lsc->file_sectors = 0;
+        LSC_ResetEntry(lsc);
+        lsc->reserved_34 = 0;
+    }
+}
+
+void LSC_ExecServer(void)
+{
+    LSCObject* lsc;
+    s32 critical_state;
+    s32 i;
+
+    LSC_LockCrs(&critical_state);
+    for (i = 0; i < 32; i++) {
+        lsc = &lsc_obj[i];
+        if (lsc->used == 1) {
+            lsc_ExecHndl(lsc);
+        }
+    }
+    LSC_UnlockCrs(&critical_state);
+}
+
+s32 LSC_GetStat(LSCObject* lsc)
+{
+    if (lsc == 0) {
+        LSC_CallErrFunc("E0003: Illigal parameter lsc=NULL\n");
+        return -1;
+    }
+    return lsc->state;
+}
+
+s32 LSC_GetNumStm(LSCObject* lsc)
+{
+    if (lsc == 0) {
+        LSC_CallErrFunc("E0003: Illigal parameter lsc=NULL\n");
+        return -1;
+    }
+    return lsc->stream_count;
+}
+
+void LSC_SetFlowLimit(LSCObject* lsc, s32 minimum_buffer_size)
+{
+    if (lsc == 0) {
+        LSC_CallErrFunc("E0003: Illigal parameter lsc=NULL\n");
+        return;
+    }
+    if (minimum_buffer_size < 0 ||
+        minimum_buffer_size > lsc->buffer_size) {
+        LSC_CallErrFunc("E0010: Illigal parameter min_val=%d\n",
+                        minimum_buffer_size);
+        return;
+    }
+    lsc->minimum_buffer_size = minimum_buffer_size;
+}
+
+void LSC_CallStatFunc(void)
+{
+    if (lsc_stat_func != 0) {
+        lsc_stat_func(lsc_stat_obj1, lsc_stat_obj2);
+    }
+}
+
+void LSC_SetLpFlg(LSCObject* lsc, s32 loop)
+{
+    if (lsc == 0) {
+        LSC_CallErrFunc("E0003: Illigal parameter lsc=NULL\n");
+        return;
+    }
+    lsc->loop = loop;
 }

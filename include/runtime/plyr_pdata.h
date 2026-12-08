@@ -10,6 +10,7 @@
 #include "runtime/plyr_num.h"
 
 typedef struct MkObj MkObj;
+typedef struct BgndDisplayedItem BgndDisplayedItem;
 typedef struct ScriptSlot ScriptSlot;
 typedef struct SwitchData SwitchData;
 typedef struct AnimScript AniData;
@@ -384,7 +385,7 @@ typedef struct PlyrPdata {
     unsigned int reserved_710[2];
     int (*baraka_moveset_callback)(
         struct PlyrPdata*, PlyrMirrorSlots*);
-    void* active_pickup;
+    BgndDisplayedItem* active_pickup;
     int danger_zone_callback;
     int impaled_projectile_state;
     int field_728;

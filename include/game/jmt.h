@@ -6,6 +6,7 @@ typedef struct AnimPdata AnimPdata;
 typedef struct MkHdr MkHdr;
 typedef struct MkObj MkObj;
 typedef struct PlyrPdata PlyrPdata;
+typedef struct ScriptRawArgs ScriptRawArgs;
 
 void increment_taunts_performed(void);
 int get_current_bgnd(void);
@@ -24,10 +25,10 @@ void flying_collision(
     float collision_height, float max_frame, float max_ticks);
 void kill_ermac_eyes(void);
 void dizzy_kill_pfx(void);
-void jmt_debug_script(int command, int value, const void* args, float scalar);
+void jmt_debug_script(int command, int value, ScriptRawArgs* script_args, float scalar);
 float animpdata_get_anim_hiframe(const AnimPdata* pdata);
 MkHdr* mks_start_gusher(
-    int player, int bone, void* script_args, float velocity_x,
+    int player, int bone, ScriptRawArgs* script_args, float velocity_x,
     float velocity_y, float velocity_z, float direction_x,
     float direction_y, float direction_z);
 void mks_plyr_stop(int player);
@@ -47,11 +48,11 @@ void plyr_set_vel_xz_y(float xz_velocity, float y_velocity);
 float plyr_get_anim_hiframe(void);
 float plyr_get_anim_frame(void);
 void check_bgnd_effect(void);
-void start_subzero_decoy(void*, float);
+void start_subzero_decoy(ScriptRawArgs* script_args, float duration);
 void resume_effect_at_obj_bid(MkObj*, int, unsigned int, int, int);
 float mks_get_victim_to_tr_dot(int);
 void destroy_kabal_smoke(void);
-void start_kabal_smoke(void *, float);
+void start_kabal_smoke(ScriptRawArgs* script_args, float duration);
 int is_drone(void);
 void plyr_scale_pos_vel(float x_scale, float y_scale, float z_scale);
 int get_taunts_performed(void);

@@ -7,6 +7,7 @@
 #include "libmkparticle/fields.h"
 #include "libmkparticle/particle.h"
 #include "libmkparticle/texture_anim.h"
+#include "math/mk_math.h"
 
 #include "game/bgnd.h"
 #include "game/attract.h"
@@ -1161,8 +1162,8 @@ void setup_tombstones(void) {
 
     sobj = obj_find_sobj_by_id(g_game_info.bgnd_obj, 0x3c);
     if (sobj != 0) {
-        sobj->flags_08_bits.bit6 = 1;
-        sobj->flags_08_bits.bit5 = 1;
+        sobj->flags_08_bits.pos_enabled = 1;
+        sobj->flags_08_bits.pos_vel_enabled = 1;
     }
     sobj = obj_find_sobj_by_id(g_game_info.bgnd_obj, 0x3d);
     if (sobj != 0) {
@@ -1192,7 +1193,7 @@ void setup_tombstones(void) {
         MkObjLatch* fog_pdata;
 
         sobj_set_priority(sobj, 0x14);
-        sobj->flags_08_bits.bit6 = 1;
+        sobj->flags_08_bits.pos_enabled = 1;
         fog_pdata = 0;
         if (_create_mkproc_generic_tinystack(
                 0x823a, 0x1f, p_fog_follow_camera, sizeof(*fog_pdata),
@@ -1205,8 +1206,8 @@ void setup_tombstones(void) {
     for (i = 0; i < 5; i++) {
         sobj = obj_find_sobj_by_id(g_game_info.bgnd_obj, i + 0x1e);
         if (sobj != 0) {
-            sobj->flags_08_bits.bit6 = 1;
-            sobj->flags_08_bits.bit3 = 1;
+            sobj->flags_08_bits.pos_enabled = 1;
+            sobj->flags_08_bits.ang_enabled = 1;
             hide_sobj(sobj);
         }
     }
@@ -2746,7 +2747,7 @@ static float p_krypt_animate(void) {
         if (animation->high_frame == 76.0f) {
             frame_delta = animation->frame -
                           (float)footstep_frames[0][krypt_pdata->footstep_frame_index];
-            frame_delta = frame_delta >= 0.0f ? frame_delta : -frame_delta;
+            frame_delta = MK_FABS(frame_delta);
             if (frame_delta < animation->step) {
                 object = MK_HDR_LIVE(animation->obj, animation->obj_instance);
 
@@ -2763,7 +2764,7 @@ static float p_krypt_animate(void) {
         } else if (animation->high_frame == 43.0f) {
             frame_delta = animation->frame -
                           (float)footstep_frames[1][krypt_pdata->footstep_frame_index];
-            frame_delta = frame_delta >= 0.0f ? frame_delta : -frame_delta;
+            frame_delta = MK_FABS(frame_delta);
             if (frame_delta < animation->step) {
                 object = MK_HDR_LIVE(animation->obj, animation->obj_instance);
 
@@ -2887,7 +2888,7 @@ void set_krypt_character_pos(Vec* position) {
         }
     }
 }
-void set_krypt_character_angle(void* script_args, float angle) {
+void set_krypt_character_angle(ScriptRawArgs* script_args, float angle) {
     MkObjLatch* pdata;
     MkObj* obj;
 
@@ -2901,7 +2902,7 @@ void set_krypt_character_angle(void* script_args, float angle) {
         }
     }
 }
-void set_krypt_character_previous_root_angle(void* script_args, float angle) {
+void set_krypt_character_previous_root_angle(ScriptRawArgs* script_args, float angle) {
     MkObjLatch* pdata;
     MkObj* obj;
 
@@ -2915,7 +2916,7 @@ void set_krypt_character_previous_root_angle(void* script_args, float angle) {
     }
 }
 void set_krypt_character_anim_script(
-    int animation_id, int flags, void* script_args, float step) {
+    int animation_id, int flags, ScriptRawArgs* script_args, float step) {
     krypt_pdata->footstep_frame_index = 0;
     set_anim_script(
         krypt_pdata->anim_pdata,

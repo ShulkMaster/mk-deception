@@ -2518,7 +2518,7 @@ void camera_set_movement_offset(Vec* offset) {
     scripted_camera_data.movement_offset.z = offset->z;
 }
 
-void camera_set_movement_offset_obj_rel(Vec* offset, void* script_args) {
+void camera_set_movement_offset_obj_rel(Vec* offset, ScriptRawArgs* script_args) {
     MkObj* focus = scripted_camera_data.movement_focus;
 
     if (focus != 0) {
@@ -2752,7 +2752,7 @@ void camera_set_lookat_offset(Vec* offset) {
     scripted_camera_data.lookat_offset.z = offset->z;
 }
 
-void camera_set_lookat_offset_obj_rel(Vec* offset, void* script_args) {
+void camera_set_lookat_offset_obj_rel(Vec* offset, ScriptRawArgs* script_args) {
     MkObj* focus = scripted_camera_data.lookat_focus;
 
     if (focus != 0) {
@@ -2783,7 +2783,7 @@ void camera_set_rotation_rate(float rate) {
     scripted_camera_data.rotation_rate = rate;
 }
 
-void camera_setup_radial_sweep(void* script_args, float travel_time,
+void camera_setup_radial_sweep(ScriptRawArgs* script_args, float travel_time,
                                float rotation_step, float initial_speed,
                                float final_speed, float radial_step,
                                float radial_distance, float center_x,
@@ -2803,7 +2803,7 @@ void camera_setup_radial_sweep(void* script_args, float travel_time,
     scripted_camera_data.center_of_rotation.y = center_y;
 }
 
-void camera_setup_radial_position(void* script_args, float distance,
+void camera_setup_radial_position(ScriptRawArgs* script_args, float distance,
                                   float angle, float height) {
     if (scripted_camera_data.mirror != 0) {
         angle = 6.2831855f - angle;
@@ -2815,7 +2815,7 @@ void camera_setup_radial_position(void* script_args, float distance,
     scripted_camera_data.movement_offset.y = height;
 }
 
-void camera_setup_tightrope_angle_offset(void* script_args, float height,
+void camera_setup_tightrope_angle_offset(ScriptRawArgs* script_args, float height,
                                          float angle) {
     if (scripted_camera_data.mirror != 0) {
         angle = 6.2831855f - angle;

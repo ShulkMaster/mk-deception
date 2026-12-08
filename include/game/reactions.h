@@ -8,6 +8,7 @@ typedef struct PlyrPdata PlyrPdata;
 typedef struct PlyrInfo PlyrInfo;
 typedef struct ScreenObj ScreenObj;
 typedef struct MkProc MkProc;
+typedef struct ScriptRawArgs ScriptRawArgs;
 
 typedef float (*ReactionEntry)(void);
 
@@ -52,7 +53,7 @@ void low_flash_check(void);
 void medium_flash_check(void);
 void damage_player(PlyrPdata* source, float amount);
 void fight_fx_im_hit_flash(
-    int player, MkObj* object, int bone, int use_bone, void* script_args,
+    int player, MkObj* object, int bone, int use_bone, ScriptRawArgs* script_args,
     float y_offset);
 void flash_hit_at_bid_with_y(int bone, float y_offset);
 void load_script_as_reaction(unsigned int slot, int script);

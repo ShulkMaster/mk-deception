@@ -347,10 +347,10 @@ static void update_flare_position(int index, float horizontal,
     horizontal_abs = __fabs(horizontal);
     if (horizontal_abs >= vertical_abs) {
         alpha_value = 0.75f *
-            (1.0f - (horizontal >= 0.0f ? horizontal : -horizontal)) + 0.25f;
+            (1.0f - MK_FABS(horizontal)) + 0.25f;
     } else {
         alpha_value = 0.75f *
-            (1.0f - (vertical >= 0.0f ? vertical : -vertical)) + 0.25f;
+            (1.0f - MK_FABS(vertical)) + 0.25f;
     }
     set_flare_alpha(flare_data.entries[index].object, alpha_value);
 }

@@ -3,6 +3,7 @@
 #include "math/gxVect.h"
 #include "math/mk_math.h"
 #include "game/pz_fatality.h"
+#include "game/pz_fighters.h"
 #include "game/bgnd.h"
 #include "game/pfxscript.h"
 #include "game/blood.h"
@@ -75,42 +76,6 @@ struct PuzzleBaseAnimations {
     AniData* fatality_bounce;
     char pad1C8[0x15C];
     AniData* lightning_electrocution;
-};
-
-struct PuzzleFightersEngine {
-    float balance;
-    char pad004[0x3C];
-    Vec fighter_posts[2];
-    char pad058[0x0C];
-    PuzzleFatalityRandomEvent random_event;
-    char pad088[0x94];
-    int fatality_abort;
-    int fatality_active;
-    int fatality_ready;
-    int fatality_victim;
-    int fatality_attacker;
-    MkObj* grinder_meat_alt2;
-    MkObj* grinder_meat_final;
-    MkObj* fatality_piece;
-    MkObj* grinder_meat_alt0;
-    MkObj* grinder_meat_default;
-    MkObj* grinder_meat_alt1;
-    MkObj* left_eye;
-    MkObj* right_eye;
-    char pad150[0x0C];
-    int fatality_index;
-    unsigned int random_event_cooldown;
-    int fighter_reaction_cooldown;
-    char pad168[0x10];
-    unsigned int fatality_timer;
-    float fatality_motion;
-    char pad180[0x64];
-    int snake_active;
-};
-
-struct PuzzleFighterMove {
-    char pad00[0x20];
-    int active;
 };
 
 struct PuzzleFatalityHazardGroup {
@@ -199,23 +164,10 @@ struct PuzzleFatalityDefinitions {
     struct PuzzleFatalityDefinition entries[15];
 };
 
-extern struct PuzzleFightersEngine g_pz_fighters_engine;
 extern struct PuzzleSharedAnimations pz_shared_ani;
 extern struct PuzzleBaseAnimations shared_ani;
 
 struct PuzzleFatalityEngine g_pz_fighter_fatality_engine;
-
-int pz_fighter_close_enough_to_super_move(unsigned int player);
-void pz_fighter_attack(AniData* animation, PuzzleAttackParameters* attack,
-                       int move);
-void unload_pz_fighter_fatality_banks(void);
-MkObj* pz_fighter_get_player_obj(int player);
-MkProc* pz_fighter_get_player_proc(int player);
-struct PuzzleFighterMove* pz_get_fighter_move(void);
-PlyrPdata* pz_get_pdata_by_id(int player);
-void snd_death_voice(void);
-RpMaterial* sobj_find_material_with_texture(
-    MkSobj* object, const char* texture);
 
 static struct PuzzleFleshchunkPdata* ft_create_flesh_path(
     MkObj* object, Vec* position, int active,
@@ -227,7 +179,6 @@ static float p_face_bleeding(void);
 static void pw_face_bleeding(void);
 static void ps_face_bleeding(void);
 static int dropped_heart_snd_cb(void);
-float p_plyr_pz_fighter_entry(void);
 static float r_pz_fighter_burn(void);
 static float r_pz_fighter_summon_burn(void);
 static float pz_fighter_fatality_good_solid_kick(void);
@@ -244,11 +195,6 @@ static float pz_fighter_victim_head_poked(void);
 static float pz_fighter_victim_fatality_bouncy(void);
 static void pz_fighter_fatality_launch_eyes(void);
 static void pz_fighters_fatality_bird_in_place(int x, int y);
-void pz_fighter_anim_object_to(
-    unsigned int player, int mirror, int frame, Vec* start,
-    Vec* target, Vec* velocity, int minimum_velocity_y,
-    unsigned int target_ticks, float frame_rate, float gravity_step,
-    int bounce, void (*arrival)(int x, int y));
 static float p_grinder_meat_throw_controller(void);
 static float p_grinder_noise(void);
 static RpMaterial* material_set_texture(
@@ -260,7 +206,6 @@ static void ft_fleshchunk_prewake(void);
 static void pz_fighter_set_objects_falling_obj(
     MkObj* object1,
     MkObj* object2);
-void load_pz_fighter_fatality_bank(int bank);
 static float p_lightning_controller(void);
 static float p_objects_falling_controller2(void);
 static float p_grinder_controller(void);
@@ -1560,8 +1505,8 @@ static float pz_fighters_grinder_fatality_prep(void) {
         }
         victim = g_pz_fighters_engine.fatality_victim;
         victim_move = pz_get_fighter_move();
-        victim_move->active = 1;
-        g_pz_fighters_engine.fighter_reaction_cooldown = 0;
+        victim_move->active_flags = 1;
+        g_pz_fighters_engine.breakout = 0;
         if (signed_distance < 0.19f) {
             xfer_proc(pz_fighter_get_player_proc(victim),
                       pz_fighter_fatality_good_solid_kick);
@@ -2087,8 +2032,8 @@ static float pz_fighters_chomper_fatality_prep(void) {
         }
         victim = g_pz_fighters_engine.fatality_victim;
         victim_move = pz_get_fighter_move();
-        g_pz_fighters_engine.fighter_reaction_cooldown = 0;
-        victim_move->active = 1;
+        g_pz_fighters_engine.breakout = 0;
+        victim_move->active_flags = 1;
         if (signed_distance_sq < 1.3f) {
             xfer_proc(pz_fighter_get_player_proc(victim),
                                 pz_fighter_fatality_medium_shove);
@@ -2449,9 +2394,9 @@ static float pz_fighter_load_and_place_initial_chompers(void) {
     for (i = 0; i < 2; i++) {
         for (j = 0; j < 2; j++) {
             g_pz_fighter_fatality_engine.hazard_groups[i]
-                .objects[j]->flags_08_bits.bit6 = 1;
+                .objects[j]->flags_08_bits.pos_enabled = 1;
             g_pz_fighter_fatality_engine.hazard_groups[i]
-                .objects[j]->flags_08_bits.bit5 = 1;
+                .objects[j]->flags_08_bits.pos_vel_enabled = 1;
             g_pz_fighter_fatality_engine.hazard_groups[i]
                 .objects[j]->pos_vel.y = 0.0f;
             g_pz_fighter_fatality_engine.controller
@@ -2837,8 +2782,8 @@ static float pz_fighters_chomper2_fatality_prep(void) {
         }
         victim = g_pz_fighters_engine.fatality_victim;
         victim_move = pz_get_fighter_move();
-        g_pz_fighters_engine.fighter_reaction_cooldown = 0;
-        victim_move->active = 1;
+        g_pz_fighters_engine.breakout = 0;
+        victim_move->active_flags = 1;
         if (signed_distance < 1.3f) {
             xfer_proc(pz_fighter_get_player_proc(victim),
                                 pz_fighter_fatality_medium_shove);
@@ -3038,9 +2983,9 @@ static float pz_fighter_load_and_place_initial_chompers2(void) {
     for (i = 0; i < 2; i++) {
         for (j = 0; j < 1; j++) {
             g_pz_fighter_fatality_engine.hazard_groups[i]
-                .objects[j]->flags_08_bits.bit6 = 1;
+                .objects[j]->flags_08_bits.pos_enabled = 1;
             g_pz_fighter_fatality_engine.hazard_groups[i]
-                .objects[j]->flags_08_bits.bit5 = 1;
+                .objects[j]->flags_08_bits.pos_vel_enabled = 1;
             g_pz_fighter_fatality_engine.hazard_groups[i]
                 .objects[j]->pos_vel.y = 0.0f;
             g_pz_fighter_fatality_engine.controller
@@ -3121,17 +3066,17 @@ static void pz_fighter_set_objects_falling_obj(
     }
     for (side = 0; side < 2; side++) {
         g_pz_fighter_fatality_engine.hazard_groups[side]
-            .objects[0]->flags_08_bits.bit5 = 1;
+            .objects[0]->flags_08_bits.pos_vel_enabled = 1;
         g_pz_fighter_fatality_engine.hazard_groups[side]
-            .objects[1]->flags_08_bits.bit5 = 1;
+            .objects[1]->flags_08_bits.pos_vel_enabled = 1;
         g_pz_fighter_fatality_engine.hazard_groups[side]
-            .objects[2]->flags_08_bits.bit5 = 1;
+            .objects[2]->flags_08_bits.pos_vel_enabled = 1;
         g_pz_fighter_fatality_engine.hazard_groups[side]
-            .objects[0]->flags_08_bits.bit6 = 1;
+            .objects[0]->flags_08_bits.pos_enabled = 1;
         g_pz_fighter_fatality_engine.hazard_groups[side]
-            .objects[1]->flags_08_bits.bit6 = 1;
+            .objects[1]->flags_08_bits.pos_enabled = 1;
         g_pz_fighter_fatality_engine.hazard_groups[side]
-            .objects[2]->flags_08_bits.bit6 = 1;
+            .objects[2]->flags_08_bits.pos_enabled = 1;
         g_pz_fighter_fatality_engine.hazard_groups[side]
             .objects[0]->flags_08_bits.scale_dirty = 1;
         g_pz_fighter_fatality_engine.hazard_groups[side]
@@ -3568,8 +3513,8 @@ static float pz_fighters_objects_falling_fatality_prep(void) {
 
             g_pz_fighter_fatality_engine.active_effect = 2;
             falling_object = g_pz_fighter_fatality_engine.hazard_groups[0].objects[0];
-            falling_object->flags_08_bits.bit6 = 1;
-            falling_object->flags_08_bits.bit5 = 1;
+            falling_object->flags_08_bits.pos_enabled = 1;
+            falling_object->flags_08_bits.pos_vel_enabled = 1;
             falling_object->pos.x = attacker_object->pos.value.x;
             falling_object->pos.z = attacker_object->pos.value.z;
             falling_object->pos.y = 3.2f;
@@ -3635,7 +3580,7 @@ static float pz_fighters_objects_falling_fatality_in_progress(void) {
             g_pz_fighters_engine.fatality_victim);
         if (falling_object->pos.y < 0.25f) {
             falling_object->pos_vel.y = 0.0f;
-            falling_object->flags_08_bits.bit5 = 0;
+            falling_object->flags_08_bits.pos_vel_enabled = 0;
         }
         if (victim_data->state == 0) {
             xfer_proc(
@@ -4395,7 +4340,7 @@ static float pz_fighters_snake_fatality_prep(void) {
                 g_pz_fighter_fatality_engine.controller
                         ->fighter_pdata[g_pz_fighters_engine.fatality_attacker],
                 1.0f);
-        g_pz_fighters_engine.snake_active = 1;
+        g_pz_fighters_engine.reactions_disabled = 1;
         xfer_proc(pz_fighter_get_player_proc(g_pz_fighters_engine.fatality_attacker),
                             r_pz_fighter_eaten);
         if (victim_data->state == 0 && player_distance < 1.0f) {
@@ -4424,8 +4369,8 @@ static float pz_fighters_snake_fatality_prep(void) {
                               signed_distance > upper_bound) {
             victim = g_pz_fighters_engine.fatality_victim;
             victim_move = pz_get_fighter_move();
-            victim_move->active = 1;
-            g_pz_fighters_engine.fighter_reaction_cooldown = 0;
+            victim_move->active_flags = 1;
+            g_pz_fighters_engine.breakout = 0;
             xfer_proc(pz_fighter_get_player_proc(victim),
                                 pz_fighter_fatality_victim_to_exact_spot);
         }
@@ -4796,8 +4741,8 @@ static float pz_fighters_burn_fatality_prep(void) {
         }
         victim = g_pz_fighters_engine.fatality_victim;
         victim_move = pz_get_fighter_move();
-        victim_move->active = 1;
-        g_pz_fighters_engine.fighter_reaction_cooldown = 0;
+        victim_move->active_flags = 1;
+        g_pz_fighters_engine.breakout = 0;
         if (signed_distance < 0.19f) {
             xfer_proc(pz_fighter_get_player_proc(victim),
                       pz_fighter_fatality_good_solid_kick);
@@ -5035,7 +4980,7 @@ int pz_fighter_fatality_during_round_stuff_over(void) {
 
 int pz_fighter_check_fatality_random_event(void) {
     struct PuzzleFightersEngine* engine = &g_pz_fighters_engine;
-    PuzzleFatalityRandomEvent* event = &engine->random_event;
+    PuzzleFighterMove* move = &engine->fighter_move;
 
     if (engine->random_event_cooldown != 0) {
         engine->random_event_cooldown = 0;
@@ -5047,24 +4992,24 @@ int pz_fighter_check_fatality_random_event(void) {
         return 0;
     }
 
-    event->state = 3;
+    move->mode = 3;
     switch (g_pz_fighters_engine.fatality_index) {
     case 0:
         if (engine->random_event_cooldown == 0) {
             if (g_pz_fighters_engine.balance < -0.65f) {
-                event->active = 1;
-                event->side = 0;
+                move->distance_class = 1;
+                move->player = 0;
                 pz_fighter_process_random_fatality_event(
-                    event, pz_fighter_attempt_push_into_grinder);
+                    move, pz_fighter_attempt_push_into_grinder);
                 engine->random_event_cooldown =
                     randu0(120) + 180;
                 return 1;
             }
             if (g_pz_fighters_engine.balance > 0.65f) {
-                event->active = 1;
-                event->side = 1;
+                move->distance_class = 1;
+                move->player = 1;
                 pz_fighter_process_random_fatality_event(
-                    event, pz_fighter_attempt_push_into_grinder);
+                    move, pz_fighter_attempt_push_into_grinder);
                 engine->random_event_cooldown =
                     randu0(120) + 180;
                 return 1;
