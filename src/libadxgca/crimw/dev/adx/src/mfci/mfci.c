@@ -29,17 +29,6 @@ void mfCiEntryErrFunc(CvFsErrorCallback callback, void* object);
 const char* const volatile mfci_build =
     "\nMFCI/GC Ver.1.09 Build:" MFCI_BUILD_DATE " " MFCI_BUILD_TIME "\n";
 
-static const char mfci_bad_entry[] =
-    "E1041001:invalid entry number.(mfCiOpenEntry)";
-static const char mfci_bad_entry_mode[] =
-    "E1041002:rw is illigal.(mfCiOpenEntry)";
-static const char mfci_no_entry_handle[] =
-    "E1041002:not enough handle resource.(mfCiOpenEntry)";
-static const char mfci_bad_filename_length[] =
-    "E01100308:length of '%s' is not 17 bytes.(mfci_get_adr_size)";
-static const char mfci_bad_filename_format[] =
-    "E01100309:illegal file name format '%s'(mfci_get_adr_size)";
-
 CvFsErrorCallback mfci_err_func;
 void* mfci_err_obj;
 char mfci_err_str[300];
@@ -61,18 +50,21 @@ MfCiObject* mfCiOpenEntry(int entry, int mode)
     MfCiObject* handle;
 
     if (entry < 0 || entry >= MFCI_MAX_HANDLES) {
-        sprintf(mfci_err_str, mfci_bad_entry);
+        sprintf(mfci_err_str,
+                "E1041001:invalid entry number.(mfCiOpenEntry)");
         mfci_call_errfn(mfci_err_str, 0);
         return 0;
     }
     if (mode != 0) {
-        sprintf(mfci_err_str, mfci_bad_entry_mode);
+        sprintf(mfci_err_str,
+                "E1041002:rw is illigal.(mfCiOpenEntry)");
         mfci_call_errfn(mfci_err_str, 0);
         return 0;
     }
     handle = &mfci_obj[entry];
     if (handle->used != 0) {
-        sprintf(mfci_err_str, mfci_no_entry_handle);
+        sprintf(mfci_err_str,
+                "E1041002:not enough handle resource.(mfCiOpenEntry)");
         mfci_call_errfn(mfci_err_str, 0);
         return 0;
     }
@@ -114,11 +106,15 @@ static unsigned char* mfci_get_adr_size(const char* filename,
     uptr address;
 
     if (strlen(filename) != 17) {
-        sprintf(mfci_err_str, mfci_bad_filename_length, filename);
+        sprintf(mfci_err_str,
+                "E01100308:length of '%s' is not 17 bytes.(mfci_get_adr_size)",
+                filename);
         mfci_call_errfn(mfci_err_str, 0);
     }
     if (filename[8] != '.') {
-        sprintf(mfci_err_str, mfci_bad_filename_format, filename);
+        sprintf(mfci_err_str,
+                "E01100309:illegal file name format '%s'(mfci_get_adr_size)",
+                filename);
         mfci_call_errfn(mfci_err_str, 0);
     }
 

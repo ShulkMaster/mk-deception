@@ -3,8 +3,8 @@
 #include "sofdec/sfd_player.h"
 #include "sofdec/sfd_transport.h"
 
-static inline int sfset_CanSet(SfdHandle* handle, int condition,
-                               SfdConditionValue value)
+static inline int sfset_IsCondValid(SfdHandle* handle, int condition,
+                                    SfdConditionValue value)
 {
     if (condition == 6 && value == 1 && SFTRN_IsSetup(handle, 3) == 0) {
         return 0;
@@ -15,10 +15,10 @@ static inline int sfset_CanSet(SfdHandle* handle, int condition,
     return 1;
 }
 
-static inline void sfset_SetCondDef(SfdHandle* handle, int condition,
+static inline void sfset_SetUsrCond(SfdHandle* handle, int condition,
                                     SfdConditionValue value)
 {
-    if (sfset_CanSet(handle, condition, value) != 0) {
+    if (sfset_IsCondValid(handle, condition, value) != 0) {
         handle->conditions_secondary[condition] = value;
     }
 }
@@ -60,7 +60,7 @@ int SFD_GetCond(SfdHandle* handle, int condition, int* value)
 void SFSET_SetCond(SfdHandle* handle, int condition,
                    SfdConditionValue value)
 {
-    if (sfset_CanSet(handle, condition, value) != 0) {
+    if (sfset_IsCondValid(handle, condition, value) != 0) {
         handle->conditions_primary[condition] = value;
     }
 }
@@ -90,7 +90,7 @@ int SFD_SetCond(SfdHandle* handle, int condition, SfdConditionValue value)
             return SFLIB_SetErr(0, 0xFF000112);
         }
         SFSET_SetCond(handle, condition, value);
-        sfset_SetCondDef(handle, condition, value);
+        sfset_SetUsrCond(handle, condition, value);
     }
     return 0;
 }

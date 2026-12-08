@@ -124,7 +124,5 @@ void pfxvm_compile(PfxVm* pfx)
     check_conflicts(pfx);
     check_for_missing_spawns(pfx);
     check_for_deterministic_spawn(pfx);
-    _pfx_emitter_compile(
-        pfx_get_emitter(pfx, 0),
-        (PfxTableRegistry*)pfx);
+    _pfx_emitter_compile(pfx_get_emitter(pfx, 0), pfx);
 }

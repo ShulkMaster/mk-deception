@@ -28,8 +28,6 @@ typedef struct PfxFieldDescription {
 } PfxFieldDescription;
 
 extern PfxFieldDefinition properties[];
-/* Retail render scans reach the adjacent first parametric row's zero flag.
- * One backing array preserves that read without crossing a C object boundary. */
 extern PfxFieldDefinition render_fields[6];
 extern PfxFieldDefinition parametric_fields[4];
 extern const int _num_render_fields;
@@ -45,8 +43,8 @@ void field_copy(PfxFieldBuffer* destination, PfxFieldBuffer* source,
 void fill_field_description(PfxFieldDescription* descriptions,
                             PfxFieldSet fields, int parametric);
 
-int get_field_offset(PfxTableRegistry* registry, int description);
-int has_field_description(PfxTableRegistry* registry, int description);
+int get_field_offset(PfxVm* pfx, int description);
+int has_field_description(PfxVm* pfx, int description);
 void* pfx_get_field(PfxVm* pfx, int particle, int description);
 
 #define PFX_FIELD_AT(field, byte_offset)                                  \

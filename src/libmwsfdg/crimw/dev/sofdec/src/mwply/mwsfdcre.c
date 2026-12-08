@@ -10,20 +10,6 @@
 #include "sofdec/mwsfd.h"
 #include "cri/lsc.h"
 
-typedef struct SFXHandle SFXHandle;
-typedef struct MwsPlayer MwsPlayer;
-typedef struct MW_PLY_OBJ {
-    struct MwsPlayerInterface* interface;
-} MW_PLY_OBJ;
-typedef MW_PLY_OBJ* MWPLY;
-
-
-typedef struct MwsPictureUserConfig {
-    void* buffer;
-    int buffer_size;
-    int element_size;
-} MwsPictureUserConfig;
-
 typedef struct MwsPictureUserWork {
     unsigned char header[0x40];
     unsigned char element_buffer[0x7C0];
@@ -32,121 +18,9 @@ typedef struct MwsPictureUserWork {
 RETAIL_LAYOUT_CHECK(MwsPictureUserWorkSizeCheck,
     sizeof(MwsPictureUserWork) == 0x800);
 
-
-struct MwsPlayer {
-    const void* interface;
-    int active;
-    int status;
-    MwsCreateParams create;
-    int playback_mode;
-    SfdHandle* sfd;
-    ADXStream* stream;
-    void* transport;
-    LSCObject* loader;
-    int field_050;
-    int field_054;
-    int field_058;
-    int flow_limit;
-    int field_060;
-    unsigned char reserved_064[8];
-    int field_06C;
-    int field_070;
-    signed char concat_play;
-    signed char concat_stopped;
-    signed char paused;
-    unsigned char field_077;
-    int entry_count;
-    unsigned char reserved_07C[12];
-    int field_088;
-    unsigned char reserved_08C[0x20];
-    SFXHandle* sfx;
-    void* composition_work;
-    int composition_work_size;
-    unsigned char reserved_0B8[0xAC];
-    MwsPictureUserConfig internal_picture_user;
-    unsigned char reserved_170[12];
-    MwsPictureUserConfig* picture_user;
-    MwsPictureUserWork* picture_user_work;
-    int picture_user_header_size;
-    int picture_user_write;
-    int picture_user_read;
-    SJ* additional_info_sj;
-    void* additional_info_buffer;
-    int additional_info_buffer_size;
-    unsigned char reserved_19C[0x1C];
-    char* filename;
-    int filename_capacity;
-    int start_requested;
-    void* directory;
-    int file_offset;
-    int file_sectors;
-    SJ* supply_sj;
-    SJ* input_sj;
-    void* input_buffer;
-    int input_buffer_size;
-    int input_buffer_extra_size;
-    int supply_mode;
-    void* supply_buffer;
-    int supply_buffer_size;
-    int supply_buffer_extra_size;
-    SJ* memory_sj;
-    void* memory_buffer;
-    int memory_buffer_size;
-    void* arena;
-    unsigned int arena_size;
-    unsigned char* arena_cursor;
-    unsigned int arena_used;
-    int allocation_count;
-    void* allocations[32];
-    MwsStHandle sound;
-    unsigned char reserved_2AC[8];
-    int sound_state;
-};
-
-typedef struct MwsLibraryWork {
-    int field_00;
-    float frame_rate;
-    int video_frequency;
-    int frame_pool;
-    int field_10;
-    unsigned char reserved_014[0x14];
-    MwsMallocFn malloc_fn;
-    MwsFreeFn free_fn;
-    void* allocator_object;
-    unsigned char reserved_034[4];
-    int use_picture_user_data;
-    int pause_border;
-    unsigned char reserved_040[0x1C];
-    int field_5C;
-    unsigned char reserved_060[8];
-    int error_code;
-    MwsPlayer players[8];
-} MwsLibraryWork;
-
 typedef struct MwsReferenceBuffers { void* buffers[2]; } MwsReferenceBuffers;
 
-typedef struct MwsPlayerInterface {
-    void* reserved[3];
-    void (*vsync)(void);
-    int (*exec_server)(MwsPlayer*);
-    void (*destroy)(MWPLY);
-    void (*start_filename)(MwsPlayer*, const char*);
-    void (*stop)(MwsPlayer*);
-    int (*get_status)(MwsPlayer*);
-    void (*get_time)(MwsPlayer*, int*, int*);
-    void (*pause)(MwsPlayer*, int);
-    void (*set_volume)(MwsPlayer*, int);
-    int (*get_volume)(MwsPlayer*);
-    void (*set_pan)(MwsPlayer*, int, int);
-    int (*get_pan)(MwsPlayer*, int);
-    void (*start_sj)(MwsPlayer*, SJ*);
-    void (*start_memory)(MwsPlayer*, void*, int);
-} MwsPlayerInterface;
-
 RETAIL_LAYOUT_CHECK(MwsCreateParamsSizeCheck, sizeof(MwsCreateParams) == 0x30);
-RETAIL_LAYOUT_CHECK(MwsPlayerSizeCheck, sizeof(MwsPlayer) == 0x2B8);
-RETAIL_LAYOUT_CHECK(MwsLibraryWorkSizeCheck, sizeof(MwsLibraryWork) == 0x162C);
-RETAIL_LAYOUT_CHECK(MwsPlayerInterfaceSizeCheck, sizeof(MwsPlayerInterface) == 0x44);
 
 typedef struct SfdCreateInfo {
     signed char creatable;
@@ -179,13 +53,9 @@ typedef struct MwsHeaderInfo {
     int audio_channels;
 } MwsHeaderInfo;
 
-extern MwsLibraryWork* MWSFLIB_GetLibWorkPtr(void);
-extern void MWSFLIB_SfdErrFunc(SfdCallbackObject, int);
 extern void SFD_AnalyCreInf(void* data, int size, SfdCreateInfo* info);
 extern void MWSFFRM_AnalyTotalFrmNum(void* data, int size, MwsHeaderInfo* info);
 extern int mwPlyCalcWorkSfd(MwsCreateParams* params);
-
-extern void mwSfdDestroy(MWPLY);
 
 #pragma force_active on
 static const SfdTransportSetup mwsfd_mps_trsetup = {{
@@ -241,14 +111,14 @@ static s32 sib;
 static int sjb;
 static unsigned char* mwsfd_sisjadr;
 
-static inline void* mwsfcre_UsrMalloc(s32 size)
+static void* mwsfcre_UsrMalloc(s32 size)
 {
     MwsLibraryWork* work = MWSFLIB_GetLibWorkPtr();
 
     return work->malloc_fn(work->allocator_object, size);
 }
 
-static inline void* mwsfcre_OrgMalloc(MwsPlayer* player, s32 size)
+static void* mwsfcre_OrgMalloc(MwsPlayer* player, s32 size)
 {
     void* memory;
 
@@ -369,9 +239,9 @@ static inline void MWSFCRE_DestroySfd(MwsPlayer* player)
     if (player->loader != 0) LSC_Destroy(player->loader);
     if (player->stream != 0) MWSTM_Destroy(player->stream);
     if (player->input_sj != 0)
-        player->input_sj->interface->destroy(player->input_sj);
+        SJ_Destroy(player->input_sj);
     if (player->memory_sj != 0)
-        player->memory_sj->interface->destroy(player->memory_sj);
+        SJ_Destroy(player->memory_sj);
     if (player->sfd != 0) {
         if (SFD_Destroy(player->sfd) != 0) {
             MWSFLIB_SetErrCode(-0x132);
@@ -554,7 +424,7 @@ static inline void mwsfcre_SetSfdCond(MwsPlayer* player, MwsLibraryWork* work)
 
     sfd = player->sfd;
     pool = work->frame_pool;
-    frequency = work->video_frequency;
+    frequency = work->max_width;
     SFD_SetCond(sfd, 8, 0);
     SFD_SetCond(sfd, 1, 1);
     SFD_SetCond(sfd, 0, 0);
@@ -651,21 +521,21 @@ MwsPlayer* mwPlyCreateSofdec(MwsCreateParams* params)
     player->interface = &mwsfd_if;
     player->flow_limit = flow_limit;
     player->playback_mode = 1;
-    player->field_06C = 0;
+    player->decoder_server_active = 0;
     player->status = 0;
-    player->field_050 = params->composition_mode;
-    player->field_054 = params->composition_mode;
+    player->requested_composition_mode = params->composition_mode;
+    player->composition_mode = params->composition_mode;
     if (SFD_GetTrHn(sfd, 3, &player->transport) != 0) player->transport = 0;
     player->field_070 = 1;
     player->concat_play = 0;
-    player->concat_stopped = 0;
+    player->concat_stop_requested = 0;
     player->paused = 0;
     player->field_077 = 0;
-    player->field_060 = 0;
+    player->sleeping_server = 0;
     MWSFSVR_SetHnMwplySvrFlg(player, 0);
     MWSFSVR_SetHnSfdSvrFlg(player, 0);
-    player->field_058 = 1;
-    player->field_088 = 0;
+    player->frame_sync = 1;
+    player->skipped_frames = 0;
 
     player->stream = MWSTM_Create(player->input_sj);
     if (player->stream == 0) {
@@ -1010,10 +880,10 @@ static SfdHandle* mwsfcre_CreateSfd(MwsPlayer* player,
     }
     player->filename = filename_work;
     player->filename_capacity = 0x100;
-    player->picture_user_work = picture_user_work;
-    player->picture_user_header_size = sizeof(picture_user_work->header);
-    player->picture_user_write = 0;
-    player->picture_user_read = 0;
+    player->picture_user_buffer = picture_user_work;
+    player->picture_user_capacity = sizeof(picture_user_work->header);
+    player->picture_user_data = 0;
+    player->picture_user_size = 0;
     picture_user = &player->internal_picture_user;
     picture_user->buffer = picture_user_work->element_buffer;
     picture_user->buffer_size = sizeof(picture_user_work->element_buffer);

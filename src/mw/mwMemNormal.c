@@ -2,7 +2,7 @@
 
 #include "mw/mwMemPriv.h"
 
-static inline void privRemoveFreeBlock(_mwMemHeap* heap, MwMemFreeHeader* block) {
+static void privDeleteFreeHdr(_mwMemHeap* heap, MwMemFreeHeader* block) {
     if (block != 0 && heap->freeList != 0) {
         MwMemFreeHeader* previous = block->previous;
         MwMemFreeHeader* next = block->next;
@@ -49,7 +49,7 @@ static MwMemFreeHeader* privCoalesceFreeBlocksBoundaryTags(_mwMemHeap* heap,
             if ((u8*)block + block->allocationSize + sizeof(MwMemFreeHeader) == (u8*)block->next) {
                 block->allocationSize =
                     block->allocationSize + sizeof(MwMemFreeHeader) + block->next->allocationSize;
-                privRemoveFreeBlock(heap, block->next);
+                privDeleteFreeHdr(heap, block->next);
             }
         } else if (block->next == 0 && block->previous != 0) {
             MwMemFreeHeader* previous_block = block->previous;
@@ -58,7 +58,7 @@ static MwMemFreeHeader* privCoalesceFreeBlocksBoundaryTags(_mwMemHeap* heap,
             if (next_block == block) {
                 previous_block->allocationSize =
                     previous_block->allocationSize + (block->allocationSize + sizeof(MwMemFreeHeader));
-                privRemoveFreeBlock(heap, block);
+                privDeleteFreeHdr(heap, block);
                 result = block->previous;
             }
         } else {
@@ -67,13 +67,13 @@ static MwMemFreeHeader* privCoalesceFreeBlocksBoundaryTags(_mwMemHeap* heap,
                                                 sizeof(MwMemFreeHeader));
                 block->allocationSize =
                     block->allocationSize + sizeof(MwMemFreeHeader) + next_block->allocationSize;
-                privRemoveFreeBlock(heap, next_block);
+                privDeleteFreeHdr(heap, next_block);
             }
             if (previous_is_free == 1) {
                 MwMemFreeHeader* previous_block = block->previous;
                 previous_block->allocationSize =
                     block->allocationSize + sizeof(MwMemFreeHeader) + previous_block->allocationSize;
-                privRemoveFreeBlock(heap, block);
+                privDeleteFreeHdr(heap, block);
                 result = previous_block;
             }
         }
@@ -81,7 +81,7 @@ static MwMemFreeHeader* privCoalesceFreeBlocksBoundaryTags(_mwMemHeap* heap,
     return result;
 }
 
-static inline void privInsertFreeHdr(_mwMemHeap* heap, MwMemFreeHeader* block,
+static void privInsertFreeHdr(_mwMemHeap* heap, MwMemFreeHeader* block,
                                      MwMemFreeHeader* previous, MwMemFreeHeader* next) {
     if (block != 0) {
         if (previous == 0) {
@@ -108,7 +108,7 @@ static inline void privInsertFreeHdr(_mwMemHeap* heap, MwMemFreeHeader* block,
     }
 }
 
-static inline void privAddFreeHdrSorted(_mwMemHeap* heap, MwMemFreeHeader* block) {
+static void privAddFreeHdrSorted(_mwMemHeap* heap, MwMemFreeHeader* block) {
     MwMemFreeHeader* previous;
     MwMemFreeHeader* next;
     MwMemFreeHeader* current = heap->freeList;
@@ -140,7 +140,31 @@ static inline void privAddFreeHdrSorted(_mwMemHeap* heap, MwMemFreeHeader* block
     }
 }
 
-static inline _mwMemHeap* privGetHeapFromUsed(MwMemUsedHeader* block) {
+static void privChangeFreeHdr(_mwMemHeap* heap, MwMemFreeHeader* block, MwMemFreeHeader* replacement) {
+    if (block->previous == 0 && block->next == 0) {
+        replacement->next = 0;
+        replacement->previous = 0;
+        heap->freeList = replacement;
+        heap->freeTail = replacement;
+    } else if (block->previous == 0 && block->next != 0) {
+        replacement->next = block->next;
+        replacement->previous = 0;
+        heap->freeList = replacement;
+        replacement->next->previous = replacement;
+    } else if (block->previous != 0 && block->next == 0) {
+        replacement->previous = block->previous;
+        replacement->next = 0;
+        heap->freeTail = replacement;
+        replacement->previous->next = replacement;
+    } else {
+        replacement->previous = block->previous;
+        replacement->next = block->next;
+        replacement->previous->next = replacement;
+        replacement->next->previous = replacement;
+    }
+}
+
+static _mwMemHeap* privGetHeapFromUsed(MwMemUsedHeader* block) {
     _mwMemHeap* heap;
     _mwMemHeap* fallback;
 
@@ -174,10 +198,23 @@ static inline _mwMemHeap* privGetHeapFromUsed(MwMemUsedHeader* block) {
     return 0;
 }
 
+static void privDeleteUsedHdr(_mwMemHeap* heap, MwMemUsedHeader* block) {
+    MwMemUsedHeader* previous = block->previous;
+
+    if (previous == 0 && block->next == 0) {
+        heap->usedList = 0;
+    } else if (previous == 0 && block->next != 0) {
+        heap->usedList = block->next;
+        heap->usedList->previous = 0;
+    } else if (previous != 0 && block->next == 0) {
+        previous->next = 0;
+    } else {
+        (previous->next = block->next)->previous = previous;
+    }
+}
+
 static void privFreeMemFromUsed(MwMemUsedHeader* block) {
     _mwMemHeap* heap;
-    MwMemUsedHeader* next;
-    MwMemUsedHeader* previous;
     MwMemFreeHeader* merged;
     MwMemUsedHeader* next_block;
 
@@ -188,19 +225,7 @@ static void privFreeMemFromUsed(MwMemUsedHeader* block) {
     if (heap == 0) {
         return;
     }
-    previous = block->previous;
-    if (previous == 0 && block->next == 0) {
-        heap->usedList = 0;
-    } else if (previous == 0 && block->next != 0) {
-        heap->usedList = block->next;
-        heap->usedList->previous = 0;
-    } else if (previous != 0 && block->next == 0) {
-        previous->next = 0;
-    } else {
-        next = block->next;
-        previous->next = next;
-        next->previous = previous;
-    }
+    privDeleteUsedHdr(heap, block);
     privReturnUsedBlockToFreeList(heap, block);
     privSetBitFromBitFlag(&block->flags, 5);
     merged = privCoalesceFreeBlocksBoundaryTags(heap, (MwMemFreeHeader*)block);
@@ -215,6 +240,60 @@ static void privReturnUsedBlockToFreeList(_mwMemHeap* heap, MwMemUsedHeader* blo
     privAddFreeHdrSorted(heap, (MwMemFreeHeader*)block);
 }
 
+static MwMemFreeHeader* privAllocFromTopDownFirstFree(_mwMemHeap* heap, u32 size) {
+    MwMemFreeHeader* current = heap->freeTail;
+    MwMemFreeHeader* found = 0;
+
+    while (current != 0) {
+        if (current->allocationSize >= size) {
+            found = current;
+            break;
+        } else {
+            current = current->previous;
+        }
+    }
+    return found;
+}
+
+static MwMemFreeHeader* privAllocFromBottomUpFirstFree(_mwMemHeap* heap, u32 size) {
+    MwMemFreeHeader* current = heap->freeList;
+    MwMemFreeHeader* found = 0;
+
+    while (current != 0) {
+        if (current->allocationSize >= size) {
+            found = current;
+            break;
+        } else {
+            current = current->next;
+        }
+    }
+    return found;
+}
+
+static MwMemFreeHeader* privAllocBestFit(_mwMemHeap* heap, u32 size) {
+    u32 block_size;
+    MwMemFreeHeader* current;
+    MwMemFreeHeader* found;
+    u32 best_size;
+
+    current = heap->freeTail;
+    found = 0;
+    best_size = heap->arenaSize;
+    while (current != 0) {
+        block_size = current->allocationSize;
+        if (block_size >= size) {
+            if (block_size == size) {
+                found = current;
+                break;
+            } else if (block_size < best_size) {
+                best_size = block_size;
+                found = current;
+            }
+        }
+        current = current->previous;
+    }
+    return found;
+}
 
 void normHeapFreeMemFromBlock(void* block) {
     privFreeMemFromUsed(privGetUsedHdrFromBlock(block));
@@ -251,59 +330,19 @@ void* normHeapMallocMem(u32 size, _mwMemHeap* heap, u32 flags, MwMemMallocReques
         return 0;
     }
     if (heap->strategy == 3) {
-        u32 best_size;
-        MwMemFreeHeader* found;
-        MwMemFreeHeader* current;
-
-        current = heap->freeTail;
-        found = 0;
-        best_size = heap->arenaSize;
-        while (current != 0) {
-            u32 block_size = current->allocationSize;
-            if (block_size >= requested_size) {
-                if (block_size == requested_size) {
-                    found = current;
-                    break;
-                } else if (block_size < best_size) {
-                    best_size = block_size;
-                    found = current;
-                }
-            }
-            current = current->previous;
-        }
-        candidate = found;
+        candidate = privAllocBestFit(heap, requested_size);
     } else if (privGetLoadHighFromFlags(flags) != 0) {
-        MwMemFreeHeader* found = 0;
-        MwMemFreeHeader* current = heap->freeList;
-        while (current != 0) {
-            if (current->allocationSize >= requested_size) {
-                found = current;
-                break;
-            } else {
-                current = current->next;
-            }
-        }
-        candidate = found;
+        candidate = privAllocFromBottomUpFirstFree(heap, requested_size);
         load_high = 1;
     } else {
-        MwMemFreeHeader* found = 0;
-        MwMemFreeHeader* current = heap->freeTail;
-        while (current != 0) {
-            if (current->allocationSize >= requested_size) {
-                found = current;
-                break;
-            } else {
-                current = current->previous;
-            }
-        }
-        candidate = found;
+        candidate = privAllocFromTopDownFirstFree(heap, requested_size);
     }
     if (candidate == 0) {
         return 0;
     }
     candidate_size = candidate->allocationSize;
     if (candidate_size <= requested_size + 0x20) {
-        privRemoveFreeBlock(heap, candidate);
+        privDeleteFreeHdr(heap, candidate);
         used_size = candidate->allocationSize;
         used = (MwMemUsedHeader*)candidate;
         privClearBitFlag(&used->flags);
@@ -317,27 +356,7 @@ void* normHeapMallocMem(u32 size, _mwMemHeap* heap, u32 flags, MwMemMallocReques
         used = (MwMemUsedHeader*)candidate;
         used_size = requested_size;
         remainder = (MwMemFreeHeader*)((u8*)(candidate + 1) + requested_size);
-        if (candidate->previous == 0 && candidate->next == 0) {
-            remainder->next = 0;
-            remainder->previous = 0;
-            heap->freeList = remainder;
-            heap->freeTail = remainder;
-        } else if (candidate->previous == 0 && candidate->next != 0) {
-            remainder->next = candidate->next;
-            remainder->previous = 0;
-            heap->freeList = remainder;
-            remainder->next->previous = remainder;
-        } else if (candidate->previous != 0 && candidate->next == 0) {
-            remainder->previous = candidate->previous;
-            remainder->next = 0;
-            heap->freeTail = remainder;
-            remainder->previous->next = remainder;
-        } else {
-            remainder->previous = candidate->previous;
-            remainder->next = candidate->next;
-            remainder->previous->next = remainder;
-            remainder->next->previous = remainder;
-        }
+        privChangeFreeHdr(heap, candidate, remainder);
         remainder->prefixSize = 0;
         remainder->allocationSize = candidate->allocationSize - (requested_size + sizeof(MwMemUsedHeader));
         remainder->heapIndex = candidate->heapIndex;

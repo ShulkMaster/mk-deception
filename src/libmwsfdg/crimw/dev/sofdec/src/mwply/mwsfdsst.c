@@ -17,14 +17,6 @@ typedef struct MwsStManagerInterface {
     int (*get_volume)(void* backend);
 } MwsStManagerInterface;
 
-
-typedef struct MwsStPlayerPrefix {
-    unsigned char reserved_000[0x40];
-    SfdHandle* player;
-    unsigned char reserved_044[0x250];
-    MwsStHandle sound;
-} MwsStPlayerPrefix;
-
 typedef struct MwsStManager {
     MwsStManagerInterface* interface;
     int active_count;
@@ -105,18 +97,17 @@ void MWSST_Destroy(MwsStHandle* handle)
             mwsst_Stop(sound);
             handle->active = 0;
             mwsst_DestroyHn(sound);
-            stream->interface->destroy(stream);
+            SJ_Destroy(stream);
             handle->backend = 0;
             mwsst_ReleaseLib();
         }
     }
 }
 
-void MWSST_Reset(void* object)
+void MWSST_Reset(MwsPlayer* player)
 {
-    MwsStPlayerPrefix* wrapper = object;
-    MwsStHandle* sound = &wrapper->sound;
-    SfdHandle* player = wrapper->player;
+    MwsStHandle* sound = &player->sound;
+    SfdHandle* sfd = player->sfd;
     MwsStHandle* backend = sound->backend;
     SJ* stream = sound->stream;
     int element_id = sound->element_id;
@@ -124,14 +115,11 @@ void MWSST_Reset(void* object)
     if (mwsst_IsValidWithBackend(sound, backend) != 1) {
         return;
     }
-    if (backend != 0 && mwsst_IsValid(backend) == 1) {
-        void* playback = backend->backend;
-        if (mwsstmng.interface != 0 && mwsstmng.interface->stop != 0) {
-            mwsstmng.interface->stop(playback);
-        }
+    if (backend != 0) {
+        mwsst_Stop(backend);
     }
-    stream->interface->reset(stream);
-    SFD_SetElementOutSj(player, element_id + 0xC0, stream, 0, 0);
+    SJ_Reset(stream);
+    SFD_SetElementOutSj(sfd, element_id + 0xC0, stream, 0, 0);
 }
 
 int MWSST_GetOutVol(MwsStHandle* handle)
@@ -186,12 +174,7 @@ int MWSST_GetStat(MwsStHandle* handle)
 
 void MWSST_Stop(MwsStHandle* handle)
 {
-    if (mwsst_IsValid(handle) == 1) {
-        void* backend = handle->backend;
-        if (mwsstmng.interface != 0 && mwsstmng.interface->stop != 0) {
-            mwsstmng.interface->stop(backend);
-        }
-    }
+    mwsst_Stop(handle);
 }
 
 void MWSST_StartSj(MwsStHandle* handle)

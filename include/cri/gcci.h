@@ -10,7 +10,7 @@ typedef struct DVDFileInfo DVDFileInfo;
 extern "C" {
 #endif
 
-extern int gcg_ci_rdmode[1];
+extern int gcg_ci_rdmode;
 extern char gcg_ci_root_dir[256];
 
 void gcci_rd_cbfn(s32 result, DVDFileInfo* file_info);

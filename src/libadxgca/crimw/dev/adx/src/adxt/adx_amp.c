@@ -28,20 +28,18 @@ void ADXAMP_Start(ADXAMP amp)
 
     for (channel = 0; channel < amp->maxnch; channel++) {
         stream = amp->sji[channel];
-        stream->interface->reset(stream);
-        stream->interface->get_chunk(
-            stream, 0, stream->interface->get_num_data(stream, 0), &chunk);
+        SJ_Reset(stream);
+        SJ_GetChunk(stream, 0, SJ_GetNumData(stream, 0), &chunk);
         memset(chunk.data, 0, chunk.len);
-        stream->interface->unget_chunk(stream, 0, &chunk);
+        SJ_UngetChunk(stream, 0, &chunk);
     }
 
     for (channel = 0; channel < amp->maxnch; channel++) {
         stream = amp->sjo[channel];
-        stream->interface->reset(stream);
-        stream->interface->get_chunk(
-            stream, 0, stream->interface->get_num_data(stream, 0), &chunk);
+        SJ_Reset(stream);
+        SJ_GetChunk(stream, 0, SJ_GetNumData(stream, 0), &chunk);
         memset(chunk.data, 0, chunk.len);
-        stream->interface->unget_chunk(stream, 0, &chunk);
+        SJ_UngetChunk(stream, 0, &chunk);
     }
 
     amp->stat = 2;

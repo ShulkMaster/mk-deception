@@ -26,7 +26,7 @@ static float PreIDCT[64][64];
 static double sfsd_scale_tbl[64];
 static const char* dctfsri_version_dummy;
 
-static inline int dctFsriScanIndex(int index)
+static int seq2dctfsir(int index)
 {
     int row = index / 8;
     int offset = index % 8;
@@ -44,12 +44,6 @@ static inline int dctFsriScanIndex(int index)
         while (1) {}
     }
     return result;
-}
-
-static inline void dctFsriStoreSparseCoefficient(int coefficient, int index,
-                                                  const double* value)
-{
-    PreIDCT[dctFsriScanIndex(coefficient)][index] = *value;
 }
 
 static void DCT_FsriTransCore(DctFsriParams* params, int coded_block_pattern)
@@ -109,7 +103,7 @@ void DCT_FsriInitScanTbl(const signed char source[64], signed char destination[6
 {
     int index;
     for (index = 0; index < 64; index++) {
-        destination[index] = dctFsriScanIndex(source[index]);
+        destination[index] = seq2dctfsir(source[index]);
     }
 }
 
@@ -151,8 +145,7 @@ static void initSparseTbl(void)
         DCT_AcIdctDouble(source, destination);
 
         for (index = 0; index < 64; index++) {
-            dctFsriStoreSparseCoefficient(coefficient, index,
-                                          &destination[index]);
+            PreIDCT[seq2dctfsir(coefficient)][index] = destination[index];
         }
     }
 }
@@ -167,21 +160,26 @@ void DCT_FsriInitScaleTbl(float scale_table[64])
 {
     int index;
     for (index = 0; index < 64; index++) {
-        scale_table[dctFsriScanIndex(index)] =
+        scale_table[seq2dctfsir(index)] =
             sfsd_scale_tbl[index];
     }
 }
 
-void DCT_FsriInit(void)
+static void initScaleTbl(void)
 {
     int row;
     int column;
 
-    dctfsri_version_dummy = DCT_GetVerStr();
     for (row = 0; row < 8; row++) {
         for (column = 0; column < 8; column++) {
             sfsd_scale_tbl[row * 8 + column] = scale8[row] * scale8[column];
         }
     }
+}
+
+void DCT_FsriInit(void)
+{
+    dctfsri_version_dummy = DCT_GetVerStr();
+    initScaleTbl();
     initSparseTbl();
 }

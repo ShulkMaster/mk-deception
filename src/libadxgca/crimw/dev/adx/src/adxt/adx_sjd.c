@@ -18,14 +18,14 @@ enum {
 
 typedef void (*AdxSjdOutputCallback)(
     void* object, s32 channel, u8* data, s32 length);
-typedef void (*AdxSjdSetFrequency)(AdxBasicDecoderExt* decoder, s32 frequency);
+typedef void (*AdxSjdSetFrequency)(AdxBasicDecoder* decoder, s32 frequency);
 
 typedef struct AdxSjdHandle {
     s8 used;
     s8 status;
     s8 channel_count;
     s8 wait_for_input;
-    AdxBasicDecoderExt* decoder;
+    AdxBasicDecoder* decoder;
     SJ* input;
     SJ* output[ADXSJD_MAX_CHANNELS];
     SJCK input_chunk;
@@ -213,37 +213,33 @@ static inline void adxsjd_pad_out(AdxSjdHandle* handle)
     ADXCRS_Lock();
     bytes = handle->pending_leading_samples * 2;
     for (channel = 0; channel < handle->channel_count; channel++) {
-        handle->output[channel]->interface->get_chunk(
-            handle->output[channel], 0, 0x7FFFFFFF, &chunk);
+        SJ_GetChunk(handle->output[channel], 0, 0x7FFFFFFF, &chunk);
         chunk_bytes = chunk.len;
         if (bytes < chunk_bytes) {
             chunk_bytes = bytes;
         }
         bytes = chunk_bytes;
-        handle->output[channel]->interface->unget_chunk(
-            handle->output[channel], 0, &chunk);
+        SJ_UngetChunk(handle->output[channel], 0, &chunk);
     }
     samples = bytes / 2;
     bytes = samples * 2;
     if (bytes > 0) {
         for (channel = 0; channel < handle->channel_count; channel++) {
-            handle->output[channel]->interface->get_chunk(
-                handle->output[channel], 0, bytes, &chunk);
+            SJ_GetChunk(handle->output[channel], 0, bytes, &chunk);
             memset(chunk.data, 0, bytes);
-            handle->output[channel]->interface->put_chunk(
-                handle->output[channel], 1, &chunk);
+            SJ_PutChunk(handle->output[channel], 1, &chunk);
         }
         handle->pending_leading_samples -= samples;
     }
     ADXCRS_Unlock();
 }
 
-static inline void adxsjd_decexec_end(AdxSjdHandle* handle)
+static void adxsjd_decexec_end(AdxSjdHandle* handle)
 {
     SJCK decoded_chunk;
     SJCK remainder;
     s32 output_samples;
-    AdxBasicDecoderExt* decoder;
+    AdxBasicDecoder* decoder;
     s32 decoded_length;
     SJ* input;
     s32 decoded_samples;
@@ -260,8 +256,8 @@ static inline void adxsjd_decexec_end(AdxSjdHandle* handle)
     }
     SJ_SplitChunk(
         &handle->input_chunk, decoded_length, &decoded_chunk, &remainder);
-    input->interface->put_chunk(input, 0, &decoded_chunk);
-    input->interface->unget_chunk(input, 1, &remainder);
+    SJ_PutChunk(input, 0, &decoded_chunk);
+    SJ_UngetChunk(input, 1, &remainder);
     for (channel = 0; channel < ADXB_GetNumChan(handle->decoder); channel++) {
         SJ_SplitChunk(
             &handle->output_chunk[channel], output_samples * 2,
@@ -271,10 +267,8 @@ static inline void adxsjd_decexec_end(AdxSjdHandle* handle)
                 handle->output_object, channel, decoded_chunk.data,
                 decoded_chunk.len);
         }
-        handle->output[channel]->interface->put_chunk(
-            handle->output[channel], 1, &decoded_chunk);
-        handle->output[channel]->interface->unget_chunk(
-            handle->output[channel], 0, &remainder);
+        SJ_PutChunk(handle->output[channel], 1, &decoded_chunk);
+        SJ_UngetChunk(handle->output[channel], 0, &remainder);
     }
     handle->decoded_samples += output_samples;
     handle->decoded_data_length += decoded_length;
@@ -286,7 +280,7 @@ static inline void adxsjd_decexec_end(AdxSjdHandle* handle)
 
 static inline void adxsjd_rawexec_end(AdxSjdHandle* handle)
 {
-    AdxBasicDecoderExt* decoder;
+    AdxBasicDecoder* decoder;
     s32 output_samples;
     s32 decoded_length;
     s32 decoded_samples;
@@ -306,7 +300,7 @@ static inline void adxsjd_rawexec_end(AdxSjdHandle* handle)
 
 static inline void adxsjd_decode(AdxSjdHandle* handle)
 {
-    AdxBasicDecoderExt* decoder;
+    AdxBasicDecoder* decoder;
     s32 status;
     s32 format;
 
@@ -320,7 +314,7 @@ static inline void adxsjd_decode(AdxSjdHandle* handle)
         if (ADXB_GetStat(decoder) == 3) {
             adxsjd_decexec_end(handle);
         }
-        format = decoder->base.format_type;
+        format = decoder->format_type;
         if (format == 10 || format == 20 ||
             (u16)(format - 11) <= 1 || format == 15) {
             adxsjd_rawexec_end(handle);
@@ -344,24 +338,20 @@ static inline void adxsjd_skip_out(AdxSjdHandle* handle)
     ADXCRS_Lock();
     bytes = handle->pending_trailing_samples * 2;
     for (channel = 0; channel < handle->channel_count; channel++) {
-        handle->output[channel]->interface->get_chunk(
-            handle->output[channel], 1, 0x7FFFFFFF, &chunk);
+        SJ_GetChunk(handle->output[channel], 1, 0x7FFFFFFF, &chunk);
         chunk_bytes = chunk.len;
         if (bytes < chunk_bytes) {
             chunk_bytes = bytes;
         }
         bytes = chunk_bytes;
-        handle->output[channel]->interface->unget_chunk(
-            handle->output[channel], 1, &chunk);
+        SJ_UngetChunk(handle->output[channel], 1, &chunk);
     }
     samples = bytes / 2;
     bytes = samples * 2;
     if (bytes > 0) {
         for (channel = 0; channel < handle->channel_count; channel++) {
-            handle->output[channel]->interface->get_chunk(
-                handle->output[channel], 1, bytes, &chunk);
-            handle->output[channel]->interface->put_chunk(
-                handle->output[channel], 0, &chunk);
+            SJ_GetChunk(handle->output[channel], 1, bytes, &chunk);
+            SJ_PutChunk(handle->output[channel], 0, &chunk);
         }
         handle->pending_trailing_samples -= samples;
     }
@@ -391,7 +381,7 @@ short* adxsjd_get_wr(
     s32 available_samples;
 
     for (channel = 0; channel < ADXB_GetNumChan(handle->decoder); channel++) {
-        handle->output[channel]->interface->get_chunk(
+        SJ_GetChunk(
             handle->output[channel], 0, ADXSJD_MAX_OUTPUT_CHUNK,
             &handle->output_chunk[channel]);
     }
@@ -414,7 +404,7 @@ short* adxsjd_get_wr(
 
 void adxsjd_decode_prep(AdxSjdHandle* handle)
 {
-    AdxBasicDecoderExt* decoder = handle->decoder;
+    AdxBasicDecoder* decoder = handle->decoder;
     SJ* input = handle->input;
     SJCK chunk;
     SJCK other;
@@ -422,7 +412,7 @@ void adxsjd_decode_prep(AdxSjdHandle* handle)
     s32 remaining;
     s32 header_length;
 
-    input->interface->get_chunk(input, 1, ADXSJD_MAX_HEADER_SIZE, &chunk);
+    SJ_GetChunk(input, 1, ADXSJD_MAX_HEADER_SIZE, &chunk);
     skip = 0;
     remaining = chunk.len;
     while (remaining > 0) {
@@ -433,26 +423,26 @@ void adxsjd_decode_prep(AdxSjdHandle* handle)
         remaining--;
     }
     SJ_SplitChunk(&chunk, skip, &other, &chunk);
-    input->interface->put_chunk(input, 0, &other);
+    SJ_PutChunk(input, 0, &other);
 
     if (chunk.len < 16) {
-        input->interface->unget_chunk(input, 1, &chunk);
+        SJ_UngetChunk(input, 1, &chunk);
         return;
     }
 
     header_length = ADXB_DecodeHeader(
         decoder, (signed char*)chunk.data, chunk.len);
     if (header_length == 0 || header_length > chunk.len) {
-        input->interface->unget_chunk(input, 1, &chunk);
+        SJ_UngetChunk(input, 1, &chunk);
         return;
     }
 
     if (header_length < 0) {
-        if (decoder->base.raw_format_type != 0) {
+        if (decoder->raw_format_type != 0) {
             ADXB_SetDefPrm(decoder);
             header_length = 0;
         } else {
-            input->interface->unget_chunk(input, 1, &chunk);
+            SJ_UngetChunk(input, 1, &chunk);
             ADXERR_CallErrFunc2(
                 adxsjd_decode_header_error, adxsjd_unsupported_format);
             handle->status = 4;
@@ -473,16 +463,16 @@ void adxsjd_decode_prep(AdxSjdHandle* handle)
     {
         s32 format = ADXB_GetFormat(decoder);
         if ((u32)(format - 10) <= 2 || format == 20 || format == 15) {
-            input->interface->unget_chunk(input, 1, &chunk);
+            SJ_UngetChunk(input, 1, &chunk);
         } else {
             SJ_SplitChunk(&chunk, header_length, &chunk, &other);
-            input->interface->put_chunk(input, 0, &chunk);
-            input->interface->unget_chunk(input, 1, &other);
+            SJ_PutChunk(input, 0, &chunk);
+            SJ_UngetChunk(input, 1, &other);
         }
     }
 
     if (decoder->pl2_context != 0 && pl2setsfreqfunc != 0) {
-        pl2setsfreqfunc(decoder, decoder->base.sample_rate);
+        pl2setsfreqfunc(decoder, decoder->sample_rate);
     }
     handle->status = 2;
 }
@@ -533,7 +523,7 @@ s32 ADXSJD_GetStat(AdxSjdHandle* handle)
 
 void ADXSJD_Destroy(AdxSjdHandle* handle)
 {
-    AdxBasicDecoderExt* decoder;
+    AdxBasicDecoder* decoder;
 
     if (handle != 0) {
         decoder = handle->decoder;

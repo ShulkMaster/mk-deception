@@ -918,8 +918,8 @@ extern "C" u32 mslBankPlayPrep(_mslBank* bank, int sound_id)
 }
 
 extern "C" u32 mslBankPlayVol(
-    _mslBank* bank, int sound_id, u32 play_arg0,
-    u32 play_arg1, float volume, u32 play_flags) {
+    _mslBank* bank, int sound_id, u32 track,
+    u32 priority, float volume, u32 play_flags) {
     mslBankSoundEntry* bank_sound;
     _ListNode* node;
 
@@ -938,8 +938,8 @@ extern "C" u32 mslBankPlayVol(
 
             u32 handle = ListNodeID(&g_listPoolSound, node);
             copy->flags |= play_flags;
-            copy->priority = play_arg1;
-            copy->track = play_arg0;
+            copy->priority = priority;
+            copy->track = track;
             copy->volume = volume;
 
             _mslSystem* system = gMsi;
@@ -968,8 +968,8 @@ extern "C" u32 mslBankPlayVol(
 }
 
 extern "C" u32 mslBankPlayVolPanPitch(
-    _mslBank* bank, int sound_id, u32 play_arg0,
-    u32 play_arg1, float volume, float pan, float pitch,
+    _mslBank* bank, int sound_id, u32 track,
+    u32 priority, float volume, float pan, float pitch,
     u32 play_flags) {
     mslBankSoundEntry* bank_sound;
     u32 handle;
@@ -989,8 +989,8 @@ extern "C" u32 mslBankPlayVolPanPitch(
 
             handle = ListNodeID(&g_listPoolSound, node);
             copy->flags |= play_flags;
-            copy->priority = play_arg1;
-            copy->track = play_arg0;
+            copy->priority = priority;
+            copy->track = track;
             copy->volume = volume;
             copy->pan = pan;
             copy->pitch = pitch;

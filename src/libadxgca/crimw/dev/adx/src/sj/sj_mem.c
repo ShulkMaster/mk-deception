@@ -39,12 +39,11 @@ SJInterface sjmem_vtbl = {
 int sjmem_init_cnt = 0;
 SJMemory sjmem_obj[32];
 
-int SJMEM_GetBufSize(SJ* sj)
+static int sjmem_GetBufSize(SJ* sj)
 {
     SJMemory* memory = (SJMemory*)sj;
     int size;
 
-    SJCRS_Lock();
     if (memory == 0) {
         SJERR_CallErr("E2004090251 : NULL pointer is specified.");
         size = 0;
@@ -54,23 +53,55 @@ int SJMEM_GetBufSize(SJ* sj)
     } else {
         size = memory->buffer_size;
     }
-    SJCRS_Unlock();
 
     return size;
 }
 
-static const char sjmem_get_buf_ptr_null_error[] =
-    "E2004090249 : NULL pointer is specified.";
-static const char sjmem_get_buf_ptr_invalid_error[] =
-    "E2004090250 : Specified handle is invalid.";
+int SJMEM_GetBufSize(SJ* sj)
+{
+    int size;
 
-int SJMEM_IsGetChunk(SJ* sj, int channel, int size, int* available)
+    SJCRS_Lock();
+    size = sjmem_GetBufSize(sj);
+    SJCRS_Unlock();
+    return size;
+}
+
+static void* sjmem_GetBufPtr(SJ* sj)
+{
+    SJMemory* memory = (SJMemory*)sj;
+    void* buffer;
+
+    if (memory == 0) {
+        SJERR_CallErr("E2004090249 : NULL pointer is specified.");
+        buffer = 0;
+    } else if (memory->used == 0) {
+        SJERR_CallErr("E2004090250 : Specified handle is invalid.");
+        buffer = 0;
+    } else {
+        buffer = memory->buffer;
+    }
+
+    return buffer;
+}
+
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x74); body from the SJMEM_GetBufSize sibling and its error strings. */
+void* SJMEM_GetBufPtr(SJ* sj)
+{
+    void* buffer;
+
+    SJCRS_Lock();
+    buffer = sjmem_GetBufPtr(sj);
+    SJCRS_Unlock();
+    return buffer;
+}
+
+static int sjmem_IsGetChunk(SJ* sj, int channel, int size, int* available)
 {
     SJMemory* memory = (SJMemory*)sj;
     int obtainable;
     int result;
 
-    SJCRS_Lock();
     if (memory == 0) {
         SJERR_CallErr("E2004090247 : NULL pointer is specified.");
         result = 0;
@@ -99,12 +130,22 @@ int SJMEM_IsGetChunk(SJ* sj, int channel, int size, int* available)
             result = 1;
         }
     }
+
+    return result;
+}
+
+int SJMEM_IsGetChunk(SJ* sj, int channel, int size, int* available)
+{
+    int result;
+
+    SJCRS_Lock();
+    result = sjmem_IsGetChunk(sj, channel, size, available);
     SJCRS_Unlock();
 
     return result;
 }
 
-void SJMEM_UngetChunk(SJ* sj, int channel, SJCK* chunk)
+static void sjmem_UngetChunk(SJ* sj, int channel, SJCK* chunk)
 {
     int position;
     int clamped_position;
@@ -113,7 +154,6 @@ void SJMEM_UngetChunk(SJ* sj, int channel, SJCK* chunk)
 
     memory = (SJMemory*)sj;
 
-    SJCRS_Lock();
     if (memory == 0) {
         SJERR_CallErr("E2004090245 : NULL pointer is specified.");
     } else if (memory->used == 0) {
@@ -145,14 +185,19 @@ void SJMEM_UngetChunk(SJ* sj, int channel, SJCK* chunk)
             }
         }
     }
+}
+
+void SJMEM_UngetChunk(SJ* sj, int channel, SJCK* chunk)
+{
+    SJCRS_Lock();
+    sjmem_UngetChunk(sj, channel, chunk);
     SJCRS_Unlock();
 }
 
-void SJMEM_PutChunk(SJ* sj, int channel, SJCK* chunk)
+static void sjmem_PutChunk(SJ* sj, int channel, SJCK* chunk)
 {
     SJMemory* memory = (SJMemory*)sj;
 
-    SJCRS_Lock();
     if (memory == 0) {
         SJERR_CallErr("E2004090243 : NULL pointer is specified.");
     } else if (memory->used == 0) {
@@ -165,14 +210,19 @@ void SJMEM_PutChunk(SJ* sj, int channel, SJCK* chunk)
             memory->error_callback(memory->error_object, -3);
         }
     }
+}
+
+void SJMEM_PutChunk(SJ* sj, int channel, SJCK* chunk)
+{
+    SJCRS_Lock();
+    sjmem_PutChunk(sj, channel, chunk);
     SJCRS_Unlock();
 }
 
-void SJMEM_GetChunk(SJ* sj, s32 channel, s32 max_size, SJCK* chunk)
+static void sjmem_GetChunk(SJ* sj, s32 channel, s32 max_size, SJCK* chunk)
 {
     SJMemory* memory = (SJMemory*)sj;
 
-    SJCRS_Lock();
     if (memory == 0) {
         SJERR_CallErr("E2004090241 : NULL pointer is specified.");
     } else if (memory->used == 0) {
@@ -193,15 +243,20 @@ void SJMEM_GetChunk(SJ* sj, s32 channel, s32 max_size, SJCK* chunk)
             memory->error_callback(memory->error_object, -3);
         }
     }
+}
+
+void SJMEM_GetChunk(SJ* sj, s32 channel, s32 max_size, SJCK* chunk)
+{
+    SJCRS_Lock();
+    sjmem_GetChunk(sj, channel, max_size, chunk);
     SJCRS_Unlock();
 }
 
-int SJMEM_GetNumData(SJ* sj, int channel)
+static int sjmem_GetNumData(SJ* sj, int channel)
 {
     SJMemory* memory = (SJMemory*)sj;
     int available;
 
-    SJCRS_Lock();
     if (memory == 0) {
         SJERR_CallErr("E2004090239 : NULL pointer is specified.");
         available = 0;
@@ -218,16 +273,25 @@ int SJMEM_GetNumData(SJ* sj, int channel)
         }
         available = 0;
     }
+
+    return available;
+}
+
+int SJMEM_GetNumData(SJ* sj, int channel)
+{
+    int available;
+
+    SJCRS_Lock();
+    available = sjmem_GetNumData(sj, channel);
     SJCRS_Unlock();
 
     return available;
 }
 
-void SJMEM_Reset(SJ* sj)
+static void sjmem_Reset(SJ* sj)
 {
     SJMemory* memory = (SJMemory*)sj;
 
-    SJCRS_Lock();
     if (memory == 0) {
         SJERR_CallErr("E2004090237 : NULL pointer is specified.");
     } else if (memory->used == 0) {
@@ -236,14 +300,19 @@ void SJMEM_Reset(SJ* sj)
         memory->available = memory->buffer_size;
         memory->read_position = 0;
     }
+}
+
+void SJMEM_Reset(SJ* sj)
+{
+    SJCRS_Lock();
+    sjmem_Reset(sj);
     SJCRS_Unlock();
 }
 
-void SJMEM_EntryErrFunc(SJ* sj, SJErrorCallback callback, void* object)
+static void sjmem_EntryErrFunc(SJ* sj, SJErrorCallback callback, void* object)
 {
     SJMemory* memory = (SJMemory*)sj;
 
-    SJCRS_Lock();
     if (memory == 0) {
         SJERR_CallErr("E2004090235 : NULL pointer is specified.");
     } else if (memory->used == 0) {
@@ -252,15 +321,20 @@ void SJMEM_EntryErrFunc(SJ* sj, SJErrorCallback callback, void* object)
         memory->error_callback = callback;
         memory->error_object = object;
     }
+}
+
+void SJMEM_EntryErrFunc(SJ* sj, SJErrorCallback callback, void* object)
+{
+    SJCRS_Lock();
+    sjmem_EntryErrFunc(sj, callback, object);
     SJCRS_Unlock();
 }
 
-const void* SJMEM_GetUuid(SJ* sj)
+static const void* sjmem_GetUuid(SJ* sj)
 {
     SJMemory* memory = (SJMemory*)sj;
     const SJUuid* uuid;
 
-    SJCRS_Lock();
     if (memory == 0) {
         SJERR_CallErr("E2004090233 : NULL pointer is specified.");
         uuid = 0;
@@ -270,16 +344,25 @@ const void* SJMEM_GetUuid(SJ* sj)
     } else {
         uuid = memory->uuid;
     }
+
+    return uuid;
+}
+
+const void* SJMEM_GetUuid(SJ* sj)
+{
+    const SJUuid* uuid;
+
+    SJCRS_Lock();
+    uuid = sjmem_GetUuid(sj);
     SJCRS_Unlock();
 
     return uuid;
 }
 
-void SJMEM_Destroy(SJ* sj)
+static void sjmem_Destroy(SJ* sj)
 {
     SJMemory* memory = (SJMemory*)sj;
 
-    SJCRS_Lock();
     if (memory == 0) {
         SJERR_CallErr("E2004090231 : NULL pointer is specified.");
     } else if (memory->used == 0) {
@@ -288,28 +371,25 @@ void SJMEM_Destroy(SJ* sj)
         memset(memory, 0, sizeof(*memory));
         memory->used = 0;
     }
+}
+
+void SJMEM_Destroy(SJ* sj)
+{
+    SJCRS_Lock();
+    sjmem_Destroy(sj);
     SJCRS_Unlock();
 }
 
-static int sjmem_SearchFreeObj(void)
+static SJ* sjmem_Create(void* buffer, int buffer_size)
 {
     int index;
+    SJMemory* memory;
 
     for (index = 0; index < 32; index++) {
         if (sjmem_obj[index].used == 0) {
             break;
         }
     }
-    return index;
-}
-
-SJ* SJMEM_Create(void* buffer, int buffer_size)
-{
-    int index;
-    SJMemory* memory;
-
-    SJCRS_Lock();
-    index = sjmem_SearchFreeObj();
 
     if (index == 32) {
         memory = 0;
@@ -322,38 +402,50 @@ SJ* SJMEM_Create(void* buffer, int buffer_size)
         memory->uuid = &sjmem_uuid;
         memory->error_callback = SJMEM_Error;
         memory->error_object = memory;
-
-            if (memory == 0) {
-            SJERR_CallErr("E2004090237 : NULL pointer is specified.");
-        } else if (memory->used == 0) {
-            SJERR_CallErr("E2004090238 : Specified handle is invalid.");
-        } else {
-            memory->available = memory->buffer_size;
-            memory->read_position = 0;
-        }
+        sjmem_Reset((SJ*)memory);
     }
-    SJCRS_Unlock();
 
     return (SJ*)memory;
+}
+
+SJ* SJMEM_Create(void* buffer, int buffer_size)
+{
+    SJ* sj;
+
+    SJCRS_Lock();
+    sj = sjmem_Create(buffer, buffer_size);
+    SJCRS_Unlock();
+
+    return sj;
+}
+
+static void sjmem_Finish(void)
+{
+    sjmem_init_cnt--;
+    if (sjmem_init_cnt == 0) {
+        memset(sjmem_obj, 0, sizeof(sjmem_obj));
+    }
 }
 
 void SJMEM_Finish(void)
 {
     SJCRS_Lock();
-    sjmem_init_cnt--;
+    sjmem_Finish();
+    SJCRS_Unlock();
+}
+
+static void sjmem_Init(void)
+{
     if (sjmem_init_cnt == 0) {
         memset(sjmem_obj, 0, sizeof(sjmem_obj));
     }
-    SJCRS_Unlock();
+    sjmem_init_cnt++;
 }
 
 void SJMEM_Init(void)
 {
     SJCRS_Lock();
-    if (sjmem_init_cnt == 0) {
-        memset(sjmem_obj, 0, sizeof(sjmem_obj));
-    }
-    sjmem_init_cnt++;
+    sjmem_Init();
     SJCRS_Unlock();
 }
 

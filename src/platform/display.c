@@ -48,8 +48,6 @@
 
 static int AttachPlugins(void);
 
-extern int curr_pipeline_used;
-
 static float halt_during_screen_save(void);
 static float _print_screen_to_tga(void);
 static void render_konquest_sky(void);

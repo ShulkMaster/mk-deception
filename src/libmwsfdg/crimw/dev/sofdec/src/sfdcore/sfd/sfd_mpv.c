@@ -596,7 +596,7 @@ static inline int sfmpv_ChkDecRet(SfdHandle* handle, int result,
 
 static inline void sfmpv_AddRtot(SfdHandle* handle, int consumed)
 {
-    SFBUF_AddRtotSj(handle, handle->transports[2].parameter_10, consumed);
+    SFBUF_AddRtotSj(handle, handle->transports[2].input_buffer, consumed);
     handle->playback_runtime.time_values[4] += consumed;
 }
 
@@ -629,9 +629,9 @@ static inline int sfmpv_ChkGopTc(SfdHandle* handle)
     return result;
 }
 
-static inline void sfmpv_ReformTc(SfdHandle* handle, SfdMpvFrameWork* work,
-                                  MPVPictureInfo* picture,
-                                  long long timestamp)
+static void sfmpv_ReformTc(SfdHandle* handle, SfdMpvFrameWork* work,
+                           MPVPictureInfo* picture,
+                           long long timestamp)
 {
     int new_group = work->field_110;
     int mode = SFSET_GetCond(handle, 52);
@@ -654,26 +654,26 @@ static inline void sfmpv_SkipEndcode(SfdHandle* handle, SJ* stream)
     SJCK chunk;
 
     for (;;) {
-        stream->interface->get_chunk(stream, 1, 4, &chunk);
+        SJ_GetChunk(stream, 1, 4, &chunk);
         if (chunk.len != 4) {
             break;
         }
         if (MPV_CheckDelim(chunk.data) != 0x80) {
             break;
         }
-        stream->interface->put_chunk(stream, 0, &chunk);
+        SJ_PutChunk(stream, 0, &chunk);
         sfmpv_AddRtot(handle, 4);
     }
-    stream->interface->unget_chunk(stream, 1, &chunk);
+    SJ_UngetChunk(stream, 1, &chunk);
 }
 
-static inline int sfmpv_IsTerm(SfdHandle* handle, int size, int code)
+static int sfmpv_IsTerm(SfdHandle* handle, int size, int code)
 {
     if (code == 0x80) {
         return 1;
     }
     if (size <= 4 &&
-        SFBUF_GetTermFlg(handle, handle->transports[2].parameter_10) == 1) {
+        SFBUF_GetTermFlg(handle, handle->transports[2].input_buffer) == 1) {
         return 1;
     }
     return 0;
@@ -715,7 +715,7 @@ static inline int sfmpv_SkipPic(SfdHandle* handle, SJ* stream)
 
 static inline int sfmpv_ChkRingSpace(SfdHandle* handle)
 {
-    int buffer_index = handle->transports[2].parameter_10;
+    int buffer_index = handle->transports[2].input_buffer;
 
     if (SFBUF_GetRingBufSiz(handle, buffer_index) -
             SFBUF_RingGetDataSiz(handle, buffer_index) <
@@ -750,7 +750,7 @@ static inline int sfmpv_IsEnoughData(SfdHandle* handle)
     int bit_rate;
     int ring_size;
 
-    if (SFBUF_GetTermFlg(handle, handle->transports[2].parameter_10) == 1) {
+    if (SFBUF_GetTermFlg(handle, handle->transports[2].input_buffer) == 1) {
         return 1;
     }
     if (handle->header_state.processed != 0 &&
@@ -799,8 +799,8 @@ static inline void sfmpv_ChkPrep(SfdHandle* handle)
 {
     SfdMpvDecodeTimer* timer =
         (SfdMpvDecodeTimer*)&handle->timer_state;
-    int output_buffer = handle->transports[2].parameter_14;
-    int input_buffer = handle->transports[2].parameter_10;
+    int output_buffer = handle->transports[2].output_buffer;
+    int input_buffer = handle->transports[2].input_buffer;
 
     if (SFBUF_GetPrepFlg(handle, output_buffer) != 1 &&
         SFBUF_GetPrepFlg(handle, input_buffer) == 1) {
@@ -1004,13 +1004,13 @@ static inline int sfmpv_DecodeSomePic(SfdHandle* handle)
     return result;
 }
 
-static inline void sfmpv_UpdateFlowCnt(SfdHandle* handle)
+static void sfmpv_UpdateFlowCnt(SfdHandle* handle)
 {
     SJ* stream;
     int write_count;
     int read_count;
 
-    SFBUF_RingGetSj(handle, handle->transports[2].parameter_10, &stream);
+    SFBUF_RingGetSj(handle, handle->transports[2].input_buffer, &stream);
     SFBUF_GetFlowCnt(stream, &write_count, &read_count);
     handle->playback_runtime.time_values[3] =
         SFBUF_UpdateFlowCnt(handle->playback_runtime.time_values[3],
@@ -1028,7 +1028,7 @@ static int sfmpv_ExecServerSub(SfdHandle* handle)
         return 0;
     }
     if (SFBUF_GetTermFlg(handle,
-                         handle->transports[2].parameter_14) == 1) {
+                         handle->transports[2].output_buffer) == 1) {
         return 0;
     }
     if (SFSET_GetCond(handle, 28) != 0 &&
@@ -1047,7 +1047,7 @@ static int sfmpv_ExecServerSub(SfdHandle* handle)
     if (frame_count == -1 ||
         (SFMPVF_IsTermDec(handle) != 0 && frame_count == 1 &&
          handle->playback_runtime.frame_outstanding != 0)) {
-        SFBUF_SetTermFlg(handle, handle->transports[2].parameter_14, 1);
+        SFBUF_SetTermFlg(handle, handle->transports[2].output_buffer, 1);
         if (handle->playback_runtime.decoded_pictures == 0) {
             SFSET_SetCond(handle, 5, 0);
         }
@@ -1058,7 +1058,7 @@ static int sfmpv_ExecServerSub(SfdHandle* handle)
 static int sfmpv_GetActiveSize(SfdHandle* handle, int* active_size,
                                int* delimiter_type, int* has_data)
 {
-    int buffer_index = handle->transports[2].parameter_10;
+    int buffer_index = handle->transports[2].input_buffer;
     SfdBufferTransfer transfer;
     const unsigned char* delimiter;
     unsigned char* cached_delimiter;
@@ -1239,7 +1239,7 @@ static int sfmpv_DecodeOneUnit(SfdHandle* handle, int active_size,
 
     *processed = 0;
     work = handle->transports[2].context;
-    buffer_index = handle->transports[2].parameter_10;
+    buffer_index = handle->transports[2].input_buffer;
     handle->playback_runtime.field_24 = 0;
     if (work->decode_mode != 0xCC || work->frame_state[1] == 0) {
         delimiter_type &= 0xCC;
@@ -1252,7 +1252,7 @@ static int sfmpv_DecodeOneUnit(SfdHandle* handle, int active_size,
         SFMPVF_SetGopStat(handle, 1);
     }
     if (delimiter_type == 0x80) {
-        int endcode_buffer_index = handle->transports[2].parameter_10;
+        int endcode_buffer_index = handle->transports[2].input_buffer;
 
         total = &timer->reserved_snapshot;
         if (handle->transports[2].state < 0) {
@@ -1279,7 +1279,7 @@ static int sfmpv_DecodeOneUnit(SfdHandle* handle, int active_size,
         handle->playback_runtime.field_24 = 1;
     } else if ((delimiter_type & 0x4C) != 0) {
         if (SFBUF_RingGetRead(handle,
-                              handle->transports[2].parameter_10,
+                              handle->transports[2].input_buffer,
                               &header_transfer) != 0) {
             chunk.data = 0;
             chunk.len = 0;
@@ -1303,7 +1303,7 @@ static int sfmpv_DecodeOneUnit(SfdHandle* handle, int active_size,
         *processed = 1;
     } else if ((delimiter_type & 2) != 0) {
         if (SFBUF_RingGetRead(handle,
-                              handle->transports[2].parameter_10,
+                              handle->transports[2].input_buffer,
                               &frame_transfer) != 0) {
             chunk.data = 0;
             chunk.len = 0;
@@ -1393,8 +1393,8 @@ static int sfmpv_Concat(SfdHandle* handle, SJ* stream)
             goto check_sample_time;
         }
         time_unit = timer->initial.scale;
-        handle->timer_state.sample_window.fields_04[0] += samples;
-        concat_time = UTY_MulDiv(handle->timer_state.sample_window.fields_04[0],
+        handle->timer_state.sample_window.total_samples += samples;
+        concat_time = UTY_MulDiv(handle->timer_state.sample_window.total_samples,
                                 time_unit, sample_rate) -
                       ((SfdMpvRepeatTimer*)&handle->timer_state)->reference_time_offset;
         if (concat_time < 0) {
@@ -1492,7 +1492,7 @@ static int sfmpv_DecodePicAtr(SfdHandle* handle, const SJCK* header,
         result = SFLIB_SetErr(handle, 0xFF000F04);
         break;
     }
-    SFBUF_AddRtotSj(handle, handle->transports[2].parameter_10, consumed);
+    SFBUF_AddRtotSj(handle, handle->transports[2].input_buffer, consumed);
     handle->playback_runtime.time_values[4] += consumed;
     if (result != 0) {
         return result;
@@ -1576,7 +1576,7 @@ static int sfmpv_DecodePicAtr(SfdHandle* handle, const SJCK* header,
     delimiter = MPV_SearchDelim(header->data, header->len, 4);
     new_group = work->field_110;
     pts_work = handle->transports[2].context;
-    pts_buffer_index = handle->transports[2].parameter_10;
+    pts_buffer_index = handle->transports[2].input_buffer;
     timestamp = -1;
     raw_pts = -1;
     if (delimiter != 0) {
@@ -2041,7 +2041,7 @@ static int sfmpv_ChkBufSiz(SfdHandle* handle,
     return 0;
 }
 
-static inline int sfmpv_IsSeekSkip(SfdHandle* handle)
+static int sfmpv_IsSeekSkip(SfdHandle* handle)
 {
     SfdMpvDecodeTimer* timer = (SfdMpvDecodeTimer*)&handle->timer_state;
     SfdMpvTimeCodeSnapshot* current = &timer->current;
@@ -2061,7 +2061,7 @@ static inline int sfmpv_IsSeekSkip(SfdHandle* handle)
     return 1;
 }
 
-static inline int sfmpv_IsPtypeSkip(SfdHandle* handle, int picture_type)
+static int sfmpv_IsPtypeSkip(SfdHandle* handle, int picture_type)
 {
     int enabled;
 
@@ -2084,8 +2084,8 @@ static inline int sfmpv_IsPtypeSkip(SfdHandle* handle, int picture_type)
     return 0;
 }
 
-static inline int sfmpv_IsEmptyBpic(SfdHandle* handle, int picture_type,
-                                    const SJCK* chunk)
+static int sfmpv_IsEmptyBpic(SfdHandle* handle, int picture_type,
+                             const SJCK* chunk)
 {
     SfdMpvPlaybackSettings* settings =
         (SfdMpvPlaybackSettings*)&handle->playback_settings;
@@ -2115,7 +2115,7 @@ static inline int sfmpv_IsEmptyBpic(SfdHandle* handle, int picture_type,
     return 0;
 }
 
-static inline int sfmpv_IsDefect(SfdHandle* handle, int picture_type)
+static int sfmpv_IsDefect(SfdHandle* handle, int picture_type)
 {
     SfdMpvFrameWork* work =
         handle->transports[2].context;
@@ -2140,7 +2140,7 @@ static inline int sfmpv_IsDefect(SfdHandle* handle, int picture_type)
     return skip;
 }
 
-static inline int sfmpv_IsLate(SfdHandle* handle, int picture_type)
+static int sfmpv_IsLate(SfdHandle* handle, int picture_type)
 {
     SfdMpvFrameWork* work =
         handle->transports[2].context;
@@ -2154,7 +2154,7 @@ static inline int sfmpv_IsLate(SfdHandle* handle, int picture_type)
     if (timer->elapsed_time.active == 0) {
         target = 0;
     } else {
-        target = timer->sample_history.fields_00[1] +
+        target = timer->sample_history.concat_time +
                  (timer->field_00C0.value - timer->elapsed_time.value);
     }
     callback = timer->skip_state.callback;
@@ -2185,8 +2185,8 @@ static inline int sfmpv_IsLate(SfdHandle* handle, int picture_type)
     return 1;
 }
 
-static inline void sfmpv_UpdateDefect(SfdHandle* handle,
-                                       MPVPictureInfo* picture, int skip)
+static void sfmpv_UpdateDefect(SfdHandle* handle,
+                                MPVPictureInfo* picture, int skip)
 {
     SfdMpvFrameWork* work =
         handle->transports[2].context;
@@ -2448,7 +2448,7 @@ static int sfmpv_GoDdelim(SfdHandle* handle, SJ* stream,
     int i;
     int ignored_code;
 
-    if (SFBUF_RingGetRead(handle, handle->transports[2].parameter_10,
+    if (SFBUF_RingGetRead(handle, handle->transports[2].input_buffer,
                           &transfer) != 0) {
         return 0;
     }
@@ -2476,7 +2476,7 @@ static int sfmpv_GoDdelim(SfdHandle* handle, SJ* stream,
     } else {
         consumed = 0;
     }
-    SFBUF_RingAddRead(handle, handle->transports[2].parameter_10, consumed);
+    SFBUF_RingAddRead(handle, handle->transports[2].input_buffer, consumed);
     nonzero = 0;
     for (i = 0; i < (consumed < 3 ? consumed : 3); i++) {
         const unsigned char* byte;

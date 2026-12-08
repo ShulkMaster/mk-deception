@@ -11,16 +11,6 @@ typedef void (*SfhdsHeaderCallback)(SfdCallbackObject object,
 
 static unsigned char sfhds_sfhlib_work[0x204];
 
-static SfdHeaderState* sfhds_GetProcessedHeader(SfdHeaderState* state)
-{
-    return state;
-}
-
-static SfdHeaderState* sfhds_GetHeaderBlock(SfdHandle* handle)
-{
-    return &handle->header_state;
-}
-
 static SfdHeaderState* sfhds_GetHd(SfdHandle* handle)
 {
     unsigned char* source;
@@ -51,8 +41,7 @@ static inline int sfhds_SearchStmId(SFHHandle* decoder, int first, int last,
 
 static void sfhds_SetMvInf(SfdHandle* handle)
 {
-    SfdHeaderState* header =
-        sfhds_GetProcessedHeader(&handle->header_state);
+    SfdHeaderState* header = &handle->header_state;
 
     handle->playback_settings.values_18[3] = header->audio_element_count;
     handle->playback_settings.values_18[4] = header->video_element_count;
@@ -61,8 +50,7 @@ static void sfhds_SetMvInf(SfdHandle* handle)
 
 int SFHDS_GetColType(SfdHandle* handle)
 {
-    SfdHeaderState* header =
-        sfhds_GetProcessedHeader(&handle->header_state);
+    SfdHeaderState* header = &handle->header_state;
     SfdHeaderVideoInfo* video = &header->video;
 
     if (header->processed == 0) {
@@ -76,8 +64,7 @@ int SFHDS_GetColType(SfdHandle* handle)
 
 int SFHDS_GetMuxVerNum(SfdHandle* handle)
 {
-    SfdHeaderState* header =
-        sfhds_GetProcessedHeader(&handle->header_state);
+    SfdHeaderState* header = &handle->header_state;
 
     if (header->processed != 0) {
         return header->mux_version_major * 100 + header->mux_version_minor;
@@ -261,7 +248,7 @@ void SFHDS_ReprocessHdr(SfdHandle* handle)
     SfdHeaderState* seek_header = sfhds_GetHd(handle);
 
     if (seek_header != 0) {
-        *sfhds_GetHeaderBlock(handle) = *seek_header;
+        handle->header_state = *seek_header;
         SFHDS_ProcessHdr(&handle->header_state);
         sfhds_SetMvInf(handle);
     }
@@ -281,7 +268,7 @@ static int sfhds_SetHdrRaw(SfdHandle* handle, const unsigned char* data,
     if (callback != 0) {
         callback(callback_object, data, size);
     }
-    block = sfhds_GetHeaderBlock(handle);
+    block = &handle->header_state;
     if (block->processed != 0) {
         return 0;
     }
@@ -308,22 +295,18 @@ asm int SFHDS_SetHdr(SfdHandle* handle, int stream_index,
 
 void SFHDS_FinishFhd(SfdHeaderState* state)
 {
-    SfdHeaderState* header = sfhds_GetProcessedHeader(state);
-
-    header->processed = 0;
-    header->byte_rate = 0;
-    header->raw_header_size = 0;
+    state->processed = 0;
+    state->byte_rate = 0;
+    state->raw_header_size = 0;
 }
 
 void SFHDS_InitFhd(SfdHeaderState* state)
 {
-    SfdHeaderState* header = sfhds_GetProcessedHeader(state);
-
-    header->processed = 0;
-    header->mux_version_major = 0;
-    header->mux_version_minor = 0;
-    header->byte_rate = 0;
-    header->raw_header_size = 0;
+    state->processed = 0;
+    state->mux_version_major = 0;
+    state->mux_version_minor = 0;
+    state->byte_rate = 0;
+    state->raw_header_size = 0;
 }
 
 void SFHDS_Finish(void)

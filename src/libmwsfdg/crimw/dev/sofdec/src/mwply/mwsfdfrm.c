@@ -9,73 +9,6 @@
 
 #include "runtime/asm_sequences.inc"
 
-typedef struct MwsSfhInfo {
-    int valid;
-    int header_number;
-    int color_adjustment;
-    int maximum_frames;
-    int effect_type;
-} MwsSfhInfo;
-
-typedef struct MwsPlayer {
-    unsigned char reserved_000[0x1C];
-    int skipped_display_frames;
-    unsigned char reserved_020[0x20];
-    SfdHandle* sfd;
-    unsigned char reserved_044[0x14];
-    int frame_sync;
-    unsigned char reserved_05C[0x20];
-    void* current_frame;
-    int acquired_frames;
-    int released_frames;
-    int skipped_frames;
-    int frame_field_58;
-    int frame_field_5C;
-    int frame_field_6C;
-    int frame_field_6D;
-    int frame_field_6E;
-    int frame_field_3C;
-    int frame_field_40;
-    int frame_field_A8;
-    unsigned char reserved_0AC[0x0C];
-    int header_count;
-    int current_header;
-    int next_header;
-    MwsSfhInfo headers[8];
-    unsigned char picture_user_internal[0x18];
-    void* picture_user_source;
-    void* picture_user_buffer;
-    int picture_user_capacity;
-    void* picture_user_data;
-    int picture_user_size;
-    unsigned char reserved_190[0x14];
-    int previous_picture_order;
-} MwsPlayer;
-
-typedef struct MwsFrameOutput {
-    void* frame;
-    int frame_structure;
-    int width;
-    int height;
-    int macroblocks_per_row;
-    int macroblock_rows;
-    int picture_type;
-    int frame_rate;
-    int display_time;
-    int display_time_source;
-    int display_scale;
-    int picture_order;
-    int presentation_time;
-    int presentation_source;
-    int field_38;
-    int field_3C;
-    void* picture_user_data;
-    int picture_user_size;
-    int display_mode;
-    int reserved_4C;
-    unsigned char transport_fields[0x38];
-} MwsFrameOutput;
-
 typedef struct SfdCalculatedPlane {
     void* cb;
     void* cr;
@@ -88,14 +21,6 @@ typedef struct MwsPictureUserData {
     void* data;
     int size;
 } MwsPictureUserData;
-
-RETAIL_LAYOUT_CHECK(MwsSfhInfoSizeCheck, sizeof(MwsSfhInfo) == 0x14);
-RETAIL_LAYOUT_CHECK(MwsPlayerHeaderOffsetCheck,
-    (uptr)&((MwsPlayer*)0)->headers == 0xC4);
-RETAIL_LAYOUT_CHECK(MwsPlayerPictureUserOffsetCheck,
-    (uptr)&((MwsPlayer*)0)->picture_user_internal == 0x164);
-RETAIL_LAYOUT_CHECK(MwsPlayerPreviousOrderOffsetCheck,
-    (uptr)&((MwsPlayer*)0)->previous_picture_order == 0x1A4);
 
 extern void SFD_CalcYccPlane(void* buffer, int width, int height,
                             SfdCalculatedPlane* plane);
@@ -359,7 +284,7 @@ void mwl_convFrmInfFromSFD(MwsPlayer* player, SfdVideoFrameInfo* source,
     int field_38;
     int field_3C;
     int picture_order;
-    MwsFrameOutput* output = output_pointer;
+    MwsFrameInfo* output = output_pointer;
 
     sfd = player->sfd;
     frame = source->frame_buffer;
@@ -430,8 +355,8 @@ void mwl_convFrmInfFromSFD(MwsPlayer* player, SfdVideoFrameInfo* source,
     output->field_38 = field_38;
     output->field_3C = field_3C;
 
-    internal_picture_user = player->picture_user_internal;
-    configured_picture_user = player->picture_user_source;
+    internal_picture_user = &player->internal_picture_user;
+    configured_picture_user = player->picture_user;
     picture_user = source->picture_user_buffer;
     picture_user_data = picture_user->data;
     picture_user_size = picture_user->size;
@@ -449,14 +374,13 @@ void mwl_convFrmInfFromSFD(MwsPlayer* player, SfdVideoFrameInfo* source,
         output->picture_user_data = picture_user_data;
         output->picture_user_size = picture_user_size;
     }
-    memcpy(output->transport_fields, &source->display_mode,
-           sizeof(output->transport_fields));
+    memcpy(&output->transport, &source->display_mode, sizeof(output->transport));
 }
 
 void mwPlyGetCurFrm(void* object, void* output)
 {
     MwsPlayer* player = object;
-    MwsFrameOutput* frame_output = output;
+    MwsFrameInfo* frame_output = output;
     int index;
     SfdHandle* sfd;
     void* user_data;
@@ -479,7 +403,7 @@ void mwPlyGetCurFrm(void* object, void* output)
     sfd = mwPlyGetSfdHn(player);
     SFD_GetFrm(sfd, (void**)&frame);
     if (frame != 0 && player->frame_sync == 0) {
-        skip_limit = player->skipped_display_frames;
+        skip_limit = player->create.frame_count;
         for (index = 0; index < skip_limit; index++) {
             if (mwPlyIsNextFrmReady(player) != 1) {
                 break;
@@ -493,14 +417,14 @@ void mwPlyGetCurFrm(void* object, void* output)
         player->acquired_frames++;
         player->current_frame = frame;
         metadata_frame = frame;
-        player->frame_field_58 = metadata_frame->field_58;
-        player->frame_field_5C = metadata_frame->field_5C;
-        player->frame_field_6C = (signed char)metadata_frame->fields_6C[0];
-        player->frame_field_6D = (signed char)metadata_frame->fields_6C[1];
-        player->frame_field_6E = (signed char)metadata_frame->fields_6C[2];
-        player->frame_field_3C = metadata_frame->field_3C;
-        player->frame_field_40 = metadata_frame->field_40;
-        player->frame_field_A8 = 0;
+        player->picture_structure = metadata_frame->field_58;
+        player->chroma_format = metadata_frame->field_5C;
+        player->field_094 = (signed char)metadata_frame->fields_6C[0];
+        player->field_098 = (signed char)metadata_frame->fields_6C[1];
+        player->field_09C = (signed char)metadata_frame->fields_6C[2];
+        player->chroma_position_0 = metadata_frame->field_3C;
+        player->chroma_position_1 = metadata_frame->field_40;
+        player->field_0A8 = 0;
         mwl_convFrmInfFromSFD(player, frame, frame_output);
 
         picture_user = frame->picture_user_buffer;

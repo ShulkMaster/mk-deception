@@ -3,7 +3,7 @@
 
 struct SERefTable;
 struct SEElements_t;
-struct ScreenChildEntry;
+struct SEBaseElement_t;
 class ScreenObject;
 class ScreenAnimControl;
 
@@ -41,6 +41,6 @@ public:
  * this macro is the +4 packed equivalent for call sites that need it.
  */
 #define ScreenAnimEffectObjectAt(elements, i) \
-    ((elements)->entries[(unsigned int)(i)]->object)
+    ((elements)->entries[(unsigned int)(i)]->liveObject)
 
 #endif

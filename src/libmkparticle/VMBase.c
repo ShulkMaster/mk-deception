@@ -201,12 +201,6 @@ void __VMBASEInitLockedPageTable(void)
     __VMBASEInvalidateLockedPageTable();
 }
 
-static inline void vm_base_clear_page_table_entry(u32 byte_offset)
-{
-    ((struct VMPageTableEntry*)((u8*)g_vmBasePageTable + byte_offset))->physical_page =
-        ((struct VMPageTableEntry*)((u8*)g_vmBasePageTable + byte_offset))->virtual_page = 0;
-}
-
 void __VMBASEInitReversePageTable(void)
 {
     g_vmBaseVMReversePageTable = OSGetArenaLo();
@@ -221,7 +215,8 @@ void __VMBASEInvalidatePageTable(void)
 
     interrupts = OSDisableInterrupts();
     for (byte_offset = 0; byte_offset < 0x10000; byte_offset += sizeof(*g_vmBasePageTable)) {
-        vm_base_clear_page_table_entry(byte_offset);
+        ((struct VMPageTableEntry*)((u8*)g_vmBasePageTable + byte_offset))->physical_page =
+            ((struct VMPageTableEntry*)((u8*)g_vmBasePageTable + byte_offset))->virtual_page = 0;
     }
     DCStoreRange(g_vmBasePageTable, 0x2000 * sizeof(*g_vmBasePageTable));
     __VMBASEInvalidateEntireTLB();

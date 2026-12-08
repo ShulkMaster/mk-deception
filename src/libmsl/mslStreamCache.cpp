@@ -21,21 +21,33 @@ struct mslStreamCacheBuffer {
 struct StreamCacheList {
     mslStreamCacheBuffer* first;
     mslStreamCacheBuffer* last;
-};
 
-static inline void StreamCacheList_LinkTail(
-    StreamCacheList* list, mslStreamCacheBuffer* buffer) {
-    mslStreamCacheBuffer* previous = list->last;
+    void LinkTail(mslStreamCacheBuffer* buffer) {
+        mslStreamCacheBuffer* previous = last;
 
-    buffer->previous = previous;
-    if (previous != 0) {
-        list->last->next = buffer;
-    } else {
-        list->first = buffer;
+        buffer->previous = previous;
+        if (previous != 0) {
+            last->next = buffer;
+        } else {
+            first = buffer;
+        }
+        last = buffer;
+        buffer->next = 0;
     }
-    list->last = buffer;
-    buffer->next = 0;
-}
+
+    void LinkHead(mslStreamCacheBuffer* buffer) {
+        mslStreamCacheBuffer* head = first;
+
+        buffer->next = head;
+        if (head != 0) {
+            first->previous = buffer;
+        } else {
+            last = buffer;
+        }
+        first = buffer;
+        buffer->previous = 0;
+    }
+};
 
 mslStreamCacheBuffer s_StreamCache_ArrayBuffers[32];
 StreamCacheList SCB_List_Free = {0, 0};
@@ -99,19 +111,9 @@ extern "C" u32 mslStreamCache_GetStreamBuffer(void) {
     mslStreamCacheBuffer* buffer = i_mslStreamCache_GetStreamCacheBuffer();
 
     if (buffer != 0) {
-        mslStreamCacheBuffer* first;
-
         result = buffer->address;
         buffer->state = 3;
-        first = SCB_List_Stream.first;
-        buffer->next = first;
-        if (first != 0) {
-            SCB_List_Stream.first->previous = buffer;
-        } else {
-            SCB_List_Stream.last = buffer;
-        }
-        SCB_List_Stream.first = buffer;
-        buffer->previous = 0;
+        SCB_List_Stream.LinkHead(buffer);
     }
 
     OSRestoreInterrupts(enabled);
@@ -124,7 +126,6 @@ extern "C" void mslStreamCache_ReleaseBuffer(int address) {
         (address - s_StreamCache_BaseAddress) /
             s_StreamCache_SizeBuffers;
     u32 enabled = OSDisableInterrupts();
-    mslStreamCacheBuffer* first;
 
     switch (buffer->state) {
     case 1:
@@ -150,15 +151,7 @@ extern "C" void mslStreamCache_ReleaseBuffer(int address) {
         }
 
         buffer->state = 0;
-        first = SCB_List_Free.first;
-        buffer->next = first;
-        if (first != 0) {
-            SCB_List_Free.first->previous = buffer;
-        } else {
-            SCB_List_Free.last = buffer;
-        }
-        SCB_List_Free.first = buffer;
-        buffer->previous = 0;
+        SCB_List_Free.LinkHead(buffer);
         break;
     case 0:
     default:
@@ -169,7 +162,7 @@ extern "C" void mslStreamCache_ReleaseBuffer(int address) {
     OSRestoreInterrupts(enabled);
 }
 
-static inline void StreamCache_Initialize(int base_address) {
+extern "C" void mslStreamCache_Initialize_ANS(int base_address) {
     if (s_StreamCache_pBuffers == 0) {
         mslStreamCacheBuffer* buffer;
         int i;
@@ -184,12 +177,12 @@ static inline void StreamCache_Initialize(int base_address) {
             memset(buffer, 0, sizeof(mslStreamCacheBuffer));
             buffer->state = 0;
             buffer->address = base_address;
-            StreamCacheList_LinkTail(&SCB_List_Free, buffer);
+            SCB_List_Free.LinkTail(buffer);
             base_address += 0x20000;
         }
     }
 }
 
 extern "C" void mslStreamCache_Initialize_A(int base_address) {
-    StreamCache_Initialize(base_address);
+    mslStreamCache_Initialize_ANS(base_address);
 }

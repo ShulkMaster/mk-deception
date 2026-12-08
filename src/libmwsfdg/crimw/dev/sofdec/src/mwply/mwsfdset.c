@@ -6,34 +6,12 @@
 #include "movie/mwsfx.h"
 #include "sofdec/mws_sound.h"
 
-typedef struct SfdHandle SfdHandle;
-typedef struct MwsLoader MwsLoader;
-
-typedef struct MwsPlayer {
-    unsigned char reserved_000[4];
-    int used;
-    int stat;
-    int mode;
-    unsigned char reserved_010[0x30];
-    SfdHandle* sfd;
-    ADXStream* stm;
-    unsigned char reserved_048[4];
-    MwsLoader* lsc;
-    unsigned char reserved_050[0x244];
-    MwsStHandle sst;
-} MwsPlayer;
-
-extern int MWSFRNA_GetOutPan(MwsPlayer* player, int channel);
-extern void MWSFRNA_SetOutPan(MwsPlayer* player, int channel, int pan);
-extern int MWSFRNA_GetOutVol(MwsPlayer* player);
-extern void MWSFRNA_SetOutVol(MwsPlayer* player, int volume);
-
 static inline int mwsfd_IsEnabled(MwsPlayer* player)
 {
     if (player == 0) {
         return 0;
     }
-    return player->used;
+    return player->active;
 }
 
 static const char get_handle_invalid[] =
@@ -87,7 +65,7 @@ int mwSfdGetOutVol(MwsPlayer* player)
         return 0;
     }
     movie_volume = MWSFRNA_GetOutVol(player);
-    sound_volume = MWSST_GetOutVol(&player->sst);
+    sound_volume = MWSST_GetOutVol(&player->sound);
     if (movie_volume == sound_volume) {
         return movie_volume;
     }
@@ -104,7 +82,7 @@ void mwSfdSetOutVol(MwsPlayer* player, int volume)
         return;
     }
     MWSFRNA_SetOutVol(player, volume);
-    MWSST_SetOutVol(&player->sst, volume);
+    MWSST_SetOutVol(&player->sound, volume);
 }
 
 void mwSfdGetTime(MwsPlayer* player, int* value, int* scale)
@@ -141,7 +119,7 @@ void mwPlySetSyncMode(MwsPlayer* player, int mode)
     } else if (mode == 1) {
         SFD_SetCond(sfd, 0xF, 1);
     } else if (mode == 2) {
-        if (player->mode == 1) {
+        if (player->create.file_type == 1) {
             SFD_SetCond(sfd, 0xF, 2);
         } else {
             SFD_SetCond(sfd, 0xF, 1);
@@ -161,7 +139,7 @@ int mwSfdGetStat(MwsPlayer* player)
         MWSFSVM_Error(get_status_invalid);
         return 0;
     }
-    status = player->stat;
+    status = player->status;
     if (status == 2) {
         status = SFD_GetHnStat(player->sfd);
         if (status == 4 || status == 6) {
@@ -180,12 +158,12 @@ int MWSFD_IsEnableHndl(MwsPlayer* player)
     if (player == 0) {
         return 0;
     }
-    return player->used;
+    return player->active;
 }
 
 void MWSFD_SetFlowLimit(MwsPlayer* player, int limit, int maximum_size)
 {
-    MWSTM_SetFlowLimit(player->stm, limit, maximum_size);
+    MWSTM_SetFlowLimit(player->stream, limit, maximum_size);
     MWSFLSC_SetFlowLimit(player, limit);
 }
 

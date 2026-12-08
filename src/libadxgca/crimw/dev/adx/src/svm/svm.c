@@ -93,7 +93,7 @@ static void svm_call_err1(const char* message)
 static void svm_unlock(void)
 {
     if (svm_unlock_func.function != 0) {
-        svm_lock_level = svm_lock_level - 1;
+        svm_lock_level--;
         if (svm_lock_level == 0) {
             if (svm_locking_type != 1) {
                 SVM_CallErr(svm_unlock_error, svm_locking_type, 1);
@@ -108,7 +108,9 @@ static void svm_lock(void)
 {
     if (svm_lock_func.function != 0) {
         svm_lock_func.function(svm_lock_func.object);
-        if (svm_lock_level == 0) svm_locking_type = 1;
+        if (svm_lock_level == 0) {
+            svm_locking_type = 1;
+        }
         svm_lock_level++;
     }
 }
@@ -164,7 +166,7 @@ int SVM_TestAndSet(int* value)
         svm_lock();
         previous = *value;
         *value = 1;
-        result = (unsigned int)((1 - previous) | (previous - 1)) >> 31;
+        result = (previous != 1);
         svm_unlock();
     }
     return result;

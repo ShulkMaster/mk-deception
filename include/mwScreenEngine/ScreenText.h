@@ -10,22 +10,21 @@ struct _MKV3D;
 class ScreenText;
 class ScreenAnimControl;
 
-/* C view matching SETextElement_t (ScreenObject.h). */
 struct SEText_t {
-    unsigned int typeTag; /* +0x00 'TEXT' */
-    int pad04; /* +0x04 */
-    ScreenText* liveObject; /* +0x08 -- after instancing */
-    unsigned int unk0c; /* +0x0C */
-    char* string0; /* +0x10 -- after Patch */
-    char* string1; /* +0x14 -- font name after Patch */
-    float posX; /* +0x18 */
-    float posY; /* +0x1C -- screen Y via (480 - posY) */
-    float unk20; /* +0x20 */
-    float wrapW; /* +0x24 */
-    float yOff; /* +0x28 */
-    unsigned char color[4]; /* +0x2C */
-    unsigned char halign; /* +0x30 */
-    unsigned char valign; /* +0x31 */
+    unsigned int typeTag;
+    int pad04;
+    ScreenText* liveObject;
+    unsigned int unk0c;
+    char* string0;
+    char* string1;
+    float posX;
+    float posY;
+    float unk20;
+    float wrapW;
+    float yOff;
+    unsigned char color[4];
+    unsigned char halign;
+    unsigned char valign;
 };
 
 class ScreenText : public ScreenNode {
@@ -50,18 +49,20 @@ public:
     int* GetStartArray(char* str, int& outCount);
     void SetVertsToBoundingBox(_MKV3D* verts);
 
-    SEText_t* seData; /* +0x10 */
-    StringObj* stringObj; /* +0x14 */
-    int stringObjInstance; /* +0x18 */
-    PfxFontSlot* font; /* +0x1C */
-    char* string; /* +0x20 */
+    SEText_t* seData;
+    StringObj* stringObj;
+    int stringObjInstance;
+    PfxFontSlot* font;
+    char* string;
     virtual void SetComponent(ScreenAnimControl* ctrl, float* values, int);
-}; /* 0x24 */
+};
+
+RETAIL_LAYOUT_CHECK(ScreenTextSizeCheck, sizeof(ScreenText) == 0x24);
 
 enum {
     kScreenTextStringOid = 0x900C,
     kScreenTextEvtRebuildA = 0x407,
-    kScreenTextEvtNoOp = 0x408, /* cascade hole -- ScreenText returns */
+    kScreenTextEvtNoOp = 0x408,
     kScreenTextEvtRebuildB = 0x409
 };
 

@@ -6,17 +6,9 @@
 #include "runtime/cstring.h"
 #include "sofdec/uty_mem.h"
 
-extern u8* mpvvlc_y_dcsiz;
-extern u8* mpvvlc_c_dcsiz;
-extern u8* mpvvlc2_y_dcsiz;
-extern u8* mpvvlc2_c_dcsiz;
-
 typedef void (*MPVMacroblockDecodeFunction)(MPVContext* context, SJ* stream);
 typedef void (*MPVMotionFunction)(MPVContext* context);
 typedef void (*MPVSkipFunction)(MPVContext* context, int count);
-
-extern u8 mpvbdec_dfl_iqm[64];
-extern u8 mpvbdec_zigzag[64];
 
 #define MPVHDEC_READ_BITS(value, count)                                       \
     do {                                                                      \

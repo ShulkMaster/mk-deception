@@ -6,9 +6,9 @@ public:
     unsigned int m_flags;
     float m_easeIn;
     float m_easeOut;
-    unsigned int pad10;
-    unsigned int pad14;
-    unsigned int pad18;
+    float m_tension;
+    float m_continuity;
+    float m_bias;
     int m_count;
     float samples[1];
     float GetEaseIn();

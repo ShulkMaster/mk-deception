@@ -67,7 +67,7 @@ static inline SfdAdxtWork* sfadxt_GetWorkStorage(SfdHandle* handle)
     return (SfdAdxtWork*)handle->unknown_33C0;
 }
 
-static inline SfdAdxtSeekInfo* sfadxt_GetHd(SfdHandle* handle)
+static SfdAdxtSeekInfo* sfadxt_GetHd(SfdHandle* handle)
 {
     SfdAdxtWork* work = SFADXT_WORK(handle);
 
@@ -81,8 +81,8 @@ static inline SfdAdxtSeekInfo* sfadxt_GetHd(SfdHandle* handle)
         ->conditions_secondary[94];
 }
 
-static inline int sfadxt_GetNchSfreq(SfdHandle* handle, int* channels,
-                                     int* sample_rate)
+static int sfadxt_GetNchSfreq(SfdHandle* handle, int* channels,
+                              int* sample_rate)
 {
     SfdAdxtSeekInfo* seek = sfadxt_GetHd(handle);
 
@@ -271,7 +271,7 @@ static int SFADXT_Start(SfdHandle* handle)
     test_work = SFADXT_TEST_WORK(handle);
 
     work->paused = 0;
-    if (handle->field_0050 != 1) {
+    if (handle->pause_switch != 1) {
         ADXT_Pause(decoder, 0);
         SFTST_Pause(test_work, 0);
     }
@@ -306,14 +306,14 @@ static int SFADXT_Destroy(SfdHandle* handle)
     }
     sfadxt_para = work->para;
     result = sfadxt_ReleaseAdxt(handle, decoder);
-    stream_joint->interface->destroy(stream_joint);
+    SJ_Destroy(stream_joint);
     UTY_FinishTmr();
     return result;
 }
 
-static inline void sfadxt_GetTimeTst(SfdAdxtWork* work,
-                                     ADXTHandle* decoder,
-                                     SfdTestWork* test_work)
+static void sfadxt_GetTimeTst(SfdAdxtWork* work,
+                              ADXTHandle* decoder,
+                              SfdTestWork* test_work)
 {
     s32 decoder_value;
     s32 decoder_scale;
@@ -413,7 +413,7 @@ static inline void sfadxt_PauseOn(SfdHandle* handle)
     SFTST_Pause(SFADXT_TEST_WORK(handle), 1);
 }
 
-static inline ADXTHandle* sfadxt_CreateEx(SfdAdxtWork* work)
+static ADXTHandle* sfadxt_CreateEx(SfdAdxtWork* work)
 {
     ADXTHandle* decoder;
 
@@ -635,33 +635,32 @@ static void sfadxt_CopyData(SfdHandle* handle, const unsigned char* data,
     unsigned char* destination;
     int copy_size;
 
-    stream_joint->interface->get_chunk(stream_joint, 0,
-                                       work->para.stream_buffer_size, &chunk);
+    SJ_GetChunk(stream_joint, 0, work->para.stream_buffer_size, &chunk);
     destination = chunk.data;
     copy_size = size < chunk.len ? size : chunk.len;
     copy_size = copy_size < 0x19000 ? copy_size : 0x19000;
     MEM_Copy(destination, data, copy_size);
     if (copy_size == 0) {
-        stream_joint->interface->unget_chunk(stream_joint, 0, &chunk);
+        SJ_UngetChunk(stream_joint, 0, &chunk);
     } else {
         SJCK remainder;
 
         SJ_SplitChunk(&chunk, copy_size, &chunk, &remainder);
-        stream_joint->interface->put_chunk(stream_joint, 1, &chunk);
-        stream_joint->interface->unget_chunk(stream_joint, 0, &remainder);
+        SJ_PutChunk(stream_joint, 1, &chunk);
+        SJ_UngetChunk(stream_joint, 0, &remainder);
     }
     work->copied_bytes += copy_size;
     *consumed = copy_size;
 }
 
-static inline void sfadxt_UpdateFlowCnt(SfdHandle* handle)
+static void sfadxt_UpdateFlowCnt(SfdHandle* handle)
 {
     SfdAdxtWork* work = SFADXT_WORK(handle);
     SJ* input_joint;
     int write_count;
     int read_count;
 
-    SFBUF_RingGetSj(handle, handle->transports[3].parameter_10,
+    SFBUF_RingGetSj(handle, handle->transports[3].input_buffer,
                     &input_joint);
     SFBUF_GetFlowCnt(input_joint, &write_count, &read_count);
     handle->playback_runtime.time_values[6] = SFBUF_UpdateFlowCnt(
@@ -675,25 +674,25 @@ static inline void sfadxt_UpdateFlowCnt(SfdHandle* handle)
         handle->playback_runtime.time_values[10], read_count);
 }
 
-static inline int sfadxt_RingGetRead(SfdHandle* handle,
-                                     const unsigned char** data, int* size)
+static int sfadxt_RingGetRead(SfdHandle* handle,
+                              const unsigned char** data, int* size)
 {
     SfdBufferTransfer transfer;
     int result;
 
-    result = SFBUF_RingGetRead(handle, handle->transports[3].parameter_10,
+    result = SFBUF_RingGetRead(handle, handle->transports[3].input_buffer,
                                &transfer);
     *data = transfer.chunks[0].data;
     *size = transfer.chunks[0].len;
     return result;
 }
 
-static inline int sfadxt_RingAddRead(SfdHandle* handle, int size)
+static int sfadxt_RingAddRead(SfdHandle* handle, int size)
 {
     int result;
     int error;
 
-    result = SFBUF_RingAddRead(handle, handle->transports[3].parameter_10,
+    result = SFBUF_RingAddRead(handle, handle->transports[3].input_buffer,
                                size);
     error = 0;
     if (result != 0) {
@@ -702,7 +701,7 @@ static inline int sfadxt_RingAddRead(SfdHandle* handle, int size)
     return error;
 }
 
-static inline int sfadxt_SupplyData(SfdHandle* handle, int* input_size)
+static int sfadxt_SupplyData(SfdHandle* handle, int* input_size)
 {
     SfdAdxtWork* work = SFADXT_WORK(handle);
     const unsigned char* input_data;
@@ -725,7 +724,7 @@ static inline int sfadxt_SupplyData(SfdHandle* handle, int* input_size)
     return result;
 }
 
-static inline int sfadxt_IsPrepEnd(SfdHandle* handle)
+static int sfadxt_IsPrepEnd(SfdHandle* handle)
 {
     if (ADXT_GetStat(SFADXT_WORK(handle)->decoder) == 3) {
         return 1;
@@ -733,10 +732,10 @@ static inline int sfadxt_IsPrepEnd(SfdHandle* handle)
     return 0;
 }
 
-static inline void sfadxt_ChkPrepFlg(SfdHandle* handle)
+static void sfadxt_ChkPrepFlg(SfdHandle* handle)
 {
-    int input_buffer = handle->transports[3].parameter_10;
-    int output_buffer = handle->transports[3].parameter_14;
+    int input_buffer = handle->transports[3].input_buffer;
+    int output_buffer = handle->transports[3].output_buffer;
 
     if (SFBUF_GetPrepFlg(handle, output_buffer) != 1) {
         if (SFBUF_GetPrepFlg(handle, input_buffer) == 1) {
@@ -747,7 +746,7 @@ static inline void sfadxt_ChkPrepFlg(SfdHandle* handle)
     }
 }
 
-static inline void sfadxt_ChkTermFlg(SfdHandle* handle, int input_size)
+static void sfadxt_ChkTermFlg(SfdHandle* handle, int input_size)
 {
     SfdAdxtWork* work;
     ADXTHandle* decoder;
@@ -784,19 +783,19 @@ static inline void sfadxt_ChkTermFlg(SfdHandle* handle, int input_size)
         SFTST_SetAdjFlg(test, 0);
     }
     if (status == 5 || error != 0) {
-        SFBUF_SetTermFlg(handle, handle->transports[3].parameter_14, 1);
+        SFBUF_SetTermFlg(handle, handle->transports[3].output_buffer, 1);
     }
-    if (SFBUF_GetTermFlg(handle, handle->transports[3].parameter_10) == 1 &&
+    if (SFBUF_GetTermFlg(handle, handle->transports[3].input_buffer) == 1 &&
         input_size == 0) {
         ADXT_TermSupply(decoder);
         if (work->copied_bytes == 0) {
-            SFBUF_SetTermFlg(handle, handle->transports[3].parameter_14,
+            SFBUF_SetTermFlg(handle, handle->transports[3].output_buffer,
                              1);
         }
     }
 }
 
-static inline int sfadxt_IsEndDecinfo(ADXTHandle* decoder)
+static int sfadxt_IsEndDecinfo(ADXTHandle* decoder)
 {
     int status = ADXT_GetStat(decoder);
 
@@ -806,7 +805,7 @@ static inline int sfadxt_IsEndDecinfo(ADXTHandle* decoder)
     return 1;
 }
 
-static inline void sfadxt_SetAdxtHd(SfdHandle* handle)
+static void sfadxt_SetAdxtHd(SfdHandle* handle)
 {
     SfdAdxtSeekInfo* seek =
         sfadxt_GetHd(handle);
@@ -826,7 +825,7 @@ static inline void sfadxt_SetAdxtHd(SfdHandle* handle)
     }
 }
 
-static inline void sfadxt_SetSvrFreq(SfdHandle* handle)
+static void sfadxt_SetSvrFreq(SfdHandle* handle)
 {
     SfdAdxtWork* work = SFADXT_WORK(handle);
     ADXTHandle* decoder = work->decoder;
@@ -842,8 +841,8 @@ static inline void sfadxt_WriteTotSmpl(SfdHandle* handle)
 {
     ADXTHandle* decoder = SFADXT_WORK(handle)->decoder;
 
-    if (handle->timer_state.sample_window.fields_04[1] ==
-        handle->timer_state.sample_window.fields_04[2]) {
+    if (handle->timer_state.sample_window.write_index ==
+        handle->timer_state.sample_window.read_index) {
         int samples = ADXT_GetNumSmpl(decoder);
         int sample_rate = ADXT_GetSfreq(decoder);
 
@@ -861,7 +860,7 @@ static int sfadxt_ExecServerSub(SfdHandle* handle)
     if (SFSET_GetCond(handle, 6) == 0) {
         return 0;
     }
-    if (SFBUF_GetTermFlg(handle, handle->transports[3].parameter_14) == 1) {
+    if (SFBUF_GetTermFlg(handle, handle->transports[3].output_buffer) == 1) {
         return 0;
     }
     result = sfadxt_SupplyData(handle, &input_size);

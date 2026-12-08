@@ -514,7 +514,7 @@ static void stopMoviePlay(_mwMovPlayer* player)
 #pragma optimize_for_size on
 static int executeMovieFrame(_mwMovPlayer* player)
 {
-    MwsFrameOutput frame;
+    MwsFrameInfo frame;
 
     if (player == 0) {
         OSPanic("mwMovie.cpp", 0x333, "Assertion failure: player != 0L");

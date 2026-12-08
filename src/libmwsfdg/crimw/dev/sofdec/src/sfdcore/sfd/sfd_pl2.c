@@ -68,12 +68,12 @@ int SFPL2_Pause(SfdHandle* handle, int state)
         }
         break;
     case 1:
-        if (handle->field_0054++ == 0) {
+        if (handle->pause_count++ == 0) {
             result = sfpl2_PauseSub(handle, 1);
         }
         break;
     case 0:
-        if (--handle->field_0054 == 0) {
+        if (--handle->pause_count == 0) {
             result = sfpl2_PauseSub(handle, 0);
         }
         break;
@@ -90,7 +90,7 @@ int SFD_Pause(SfdHandle* handle, int pause)
     if (SFLIB_CheckHn(handle) != 0) {
         return SFLIB_SetErr(0, 0xFF000142);
     }
-    pause_state = handle->field_0050;
+    pause_state = handle->pause_switch;
     if (pause == 0) {
         if (pause_state == 0) {
             return 0;
@@ -103,8 +103,8 @@ int SFD_Pause(SfdHandle* handle, int pause)
             transition = 2;
         }
     }
-    handle->field_0050 = pause;
+    handle->pause_switch = pause;
     result = SFPL2_Pause(handle, transition);
-    handle->field_0044 = 1;
+    handle->change_flag = 1;
     return result;
 }

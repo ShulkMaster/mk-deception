@@ -605,12 +605,12 @@ static inline void ChangeCaseDepth3(SEElements_t* list, unsigned int toUpper) {
 
     count = list->count;
     for (i = 0; i < count; i++) {
-        ScreenChildEntry* entry = list->entries[i];
+        SEBaseElement_t* entry = list->entries[i];
         if (entry->typeTag == (unsigned int)kSeTagOBJ ||
             entry->typeTag == (unsigned int)kSeTagGROP) {
             _ChangeCase(((SEObject_t*)entry)->children, toUpper);
         } else if (entry->typeTag == (unsigned int)kSeTagTEXT) {
-            ScreenText* text = (ScreenText*)entry->object;
+            ScreenText* text = (ScreenText*)entry->liveObject;
             if (text->GetStringLen() == 1) {
                 text->ChangeCase(toUpper);
             }
@@ -624,12 +624,12 @@ static inline void ChangeCaseDepth2(SEElements_t* list, unsigned int toUpper) {
 
     count = list->count;
     for (i = 0; i < count; i++) {
-        ScreenChildEntry* entry = list->entries[i];
+        SEBaseElement_t* entry = list->entries[i];
         if (entry->typeTag == (unsigned int)kSeTagOBJ ||
             entry->typeTag == (unsigned int)kSeTagGROP) {
             ChangeCaseDepth3(((SEObject_t*)entry)->children, toUpper);
         } else if (entry->typeTag == (unsigned int)kSeTagTEXT) {
-            ScreenText* text = (ScreenText*)entry->object;
+            ScreenText* text = (ScreenText*)entry->liveObject;
             ChangeCaseText(text, toUpper);
         }
     }
@@ -3892,12 +3892,12 @@ static void _ChangeCase(SEElements_t* list, unsigned int toUpper) {
 
     count = list->count;
     for (i = 0; i < count; i++) {
-        ScreenChildEntry* entry = list->entries[i];
+        SEBaseElement_t* entry = list->entries[i];
         if (entry->typeTag == (unsigned int)kSeTagOBJ ||
             entry->typeTag == (unsigned int)kSeTagGROP) {
             ChangeCaseDepth2(((SEObject_t*)entry)->children, toUpper);
         } else if (entry->typeTag == (unsigned int)kSeTagTEXT) {
-            ScreenText* text = (ScreenText*)entry->object;
+            ScreenText* text = (ScreenText*)entry->liveObject;
             ChangeCaseText(text, toUpper);
         }
     }

@@ -11,14 +11,13 @@ class ScreenAction;
 typedef unsigned int (*ScreenRegisterFn)(const ScreenAction* action);
 
 struct ScreenRegisterEntry {
-    ScreenRegisterFn fn; /* +0x00 */
-    unsigned int id; /* +0x04 */
+    ScreenRegisterFn fn;
+    unsigned int id;
 };
 class ScreenMgr {
 public:
     ScreenMgr();
 
-    /* Retail vtbl: Init, Dispose, dtor, LoadCompleted */
     virtual void Init(ScreenClient* client);
     virtual void Dispose(unsigned int flags);
     virtual ~ScreenMgr();
@@ -27,7 +26,7 @@ public:
     void Reset();
     Screen* GetActiveScreen();
     ScreenActionStack* GetActionStack() { return &m_actionStack; }
-    /* Returns 1 on accept (may still be loading); 0 if InitBranchPath fails. */
+
     int LoadScreen(char* path, unsigned int flags);
 
     int InitBranchPath();
@@ -60,28 +59,29 @@ public:
     void RegisterActionHandler(unsigned int id, ScreenRegisterFn fn);
     int ProcessRegisterActions(const ScreenAction* action);
 
-    /* +0x00 vptr */
-    int m_exitStagePending; /* +0x04 -- Exit special (0x3EE) latch */
-    int m_exitStageValue; /* +0x08 -- stage value written with latch */
-    unsigned int m_pendingOpen; /* +0x0c */
-    unsigned int m_suppressDraw; /* +0x10 */
-    unsigned int m_eventsEnabled; /* +0x14 */
-    int m_branchDepth; /* +0x18 */
-    ScreenSet* m_branch[16]; /* +0x1c */
-    char m_pathBuf[0x80]; /* +0x5c */
-    ScreenSet* m_rootSet; /* +0xdc */
-    ScreenSet* m_currentSet; /* +0xe0 */
-    char m_loadPath[0x80]; /* +0xe4 */
-    char m_screenName[0x40]; /* +0x164 */
-    int m_activeCount; /* +0x1a4 */
-    Screen* m_stack[16]; /* +0x1a8 */
-    int m_unk1e8; /* +0x1e8 */
-    unsigned char m_pad1ec[0x40]; /* +0x1ec .. +0x22b */
-    ScreenActionStack m_actionStack; /* +0x22c */
-    unsigned int m_confirm[4]; /* +0x248 -- confirm + GetStage/SetStage words */
-    int m_registerCount; /* +0x258 */
-    ScreenRegisterEntry* m_registerTable; /* +0x25c */
-    unsigned int m_eventLatch; /* +0x260 */
-}; /* sizeof == 0x264 -- matches Glue BSS screen_manager */
+    int m_exitStagePending;
+    int m_exitStageValue;
+    unsigned int m_pendingOpen;
+    unsigned int m_suppressDraw;
+    unsigned int m_eventsEnabled;
+    int m_branchDepth;
+    ScreenSet* m_branch[16];
+    char m_pathBuf[0x80];
+    ScreenSet* m_rootSet;
+    ScreenSet* m_currentSet;
+    char m_loadPath[0x80];
+    char m_screenName[0x40];
+    int m_activeCount;
+    Screen* m_stack[16];
+    int m_unk1e8;
+    unsigned char m_pad1ec[0x40];
+    ScreenActionStack m_actionStack;
+    unsigned int m_confirm[4];
+    int m_registerCount;
+    ScreenRegisterEntry* m_registerTable;
+    unsigned int m_eventLatch;
+};
+
+RETAIL_LAYOUT_CHECK(ScreenMgrSizeCheck, sizeof(ScreenMgr) == 0x264);
 
 #endif

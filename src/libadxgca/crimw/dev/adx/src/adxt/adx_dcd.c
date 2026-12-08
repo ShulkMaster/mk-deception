@@ -7,30 +7,31 @@
 extern float __float_nan;
 extern double __frsqrte(double value);
 
+#define FP_NAN 1
+#define FP_INFINITE 2
+#define FP_ZERO 3
+#define FP_NORMAL 4
+#define FP_SUBNORMAL 5
+
 RETAIL_LAYOUT_CHECK(AdxFloatWordSizeCheck, sizeof(float) == sizeof(unsigned int));
 
 static inline int classify_float(float value)
 {
-    unsigned int bits;
+    unsigned int bits = *(const unsigned int*)&value;
 
-#ifdef __MWERKS__
-    bits = *(const unsigned int*)&value;
-#else
-    memcpy(&bits, &value, sizeof(bits));
-#endif
     switch (bits & 0x7F800000) {
     case 0x7F800000:
         if ((bits & 0x007FFFFF) != 0) {
-            return 1;
+            return FP_NAN;
         }
-        return 2;
+        return FP_INFINITE;
     case 0:
         if ((bits & 0x007FFFFF) != 0) {
-            return 5;
+            return FP_SUBNORMAL;
         }
-        return 3;
+        return FP_ZERO;
     }
-    return 4;
+    return FP_NORMAL;
 }
 
 static inline float adx_sqrtf(float value)
@@ -46,7 +47,7 @@ static inline float adx_sqrtf(float value)
     if (value < 0.0) {
         return __float_nan;
     }
-    if (classify_float(value) == 1) {
+    if (classify_float(value) == FP_NAN) {
         value = __float_nan;
     }
     return value;

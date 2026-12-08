@@ -14,40 +14,40 @@ RETAIL_LAYOUT_CHECK(CFTYcc420PlanarSizeCheck, sizeof(CFTYcc420Planar) == 0x28);
 
 extern void CFT_Ycc420plnToY84C44(const CFTYcc420Planar* src, u8* dst_y, u8* dst_c, s32 dst_y_stride, s32 height);
 
-static inline s32 sfxcnv_GetOutHeight(SFXHandle* handle, SFXFrameInfo* frame)
+static void sfxcnv_CnvOpeqYcc420plnToY84C44(SFXHandle* handle,
+                                            SFXFrameInfo* frame, void* y,
+                                            void* c)
 {
-    s32 height = handle->output_height;
+    CFTYcc420Planar source;
+    s32 pitch;
+    s32 height;
 
+    source.y = frame->y.pixels;
+    source.cb = frame->cb.pixels;
+    source.cr = frame->cr.pixels;
+    source.y_stride = frame->y.width;
+    source.cb_stride = frame->cb.width;
+    source.cr_stride = frame->cr.width;
+
+    pitch = handle->output_width == 0 ? frame->y.width : handle->output_width;
+    height = handle->output_height;
     if (height == 0) {
         height = frame->y.height;
     }
     if (sfxcnv_IsCnvUpHalf(handle) == 1) {
         height /= 2;
     }
-    return height;
+    CFT_Ycc420plnToY84C44(&source, y, c, pitch, height);
 }
 
 void SFX_CnvFrmYcc420plnToY84C44(SFXHandle* handle,
                                   SFXFrameInfo* frame,
                                   void* y, void* c)
 {
-    CFTYcc420Planar source;
-    s32 pitch;
-    s32 height;
-
     switch (handle->composition_mode) {
     case 0x11:
     case 0x101:
-        source.y = frame->y.pixels;
-        source.cb = frame->cb.pixels;
-        source.cr = frame->cr.pixels;
-        source.y_stride = frame->y.width;
-        source.cb_stride = frame->cb.width;
-        source.cr_stride = frame->cr.width;
-
-        pitch = handle->output_width == 0 ? frame->y.width : handle->output_width;
-        height = sfxcnv_GetOutHeight(handle, frame);
-        CFT_Ycc420plnToY84C44(&source, y, c, pitch, height);
+        sfxcnv_CnvOpeqYcc420plnToY84C44(handle, frame, y, c);
         break;
     case 0x21:
     case 0x31:

@@ -719,7 +719,7 @@ ScriptSlot* cmdscript_loadfile_language(int language, MkFileInfo* file_info) {
     return cmdscript_loadfile(language, info);
 }
 
-static inline ScriptSlot* cmdscript_loadfile_background(
+static ScriptSlot* cmdscript_loadfile_background(
     int slot_index, MkFileInfo* file_info) {
     ScriptSlotEntry* entry;
     ScriptSlot* body;

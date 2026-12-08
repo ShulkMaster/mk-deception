@@ -20,12 +20,6 @@ struct ScreenRotationAxis {
     float w;
 };
 
-static const ScreenRotationAxis s_identityAxes[3] = {
-    { { 1.0f, 0.0f, 0.0f }, 0.0f },
-    { { 0.0f, 1.0f, 0.0f }, 0.0f },
-    { { 0.0f, 0.0f, 1.0f }, 0.0f },
-};
-
 #define Clamp01(_p)                                                                            \
     do {                                                                                       \
         float* _vp = (_p);                                                                     \
@@ -49,9 +43,9 @@ ScreenObject::ScreenObject() {
     }
     typeTag = kScreenTagOBJ;
     m_objTag = kScreenTagOBJ;
-    m_extraTrans[2] = 0.0f;
-    m_extraTrans[1] = 0.0f;
-    m_extraTrans[0] = 0.0f;
+    m_extraTranslation.z = 0.0f;
+    m_extraTranslation.y = 0.0f;
+    m_extraTranslation.x = 0.0f;
     for (int event = 0; event < sizeof(m_lastEvents) / sizeof(m_lastEvents[0]); event++) {
         m_lastEvents[event].control = 0;
         m_lastEvents[event].lastEvent = -1;
@@ -108,7 +102,7 @@ void ScreenObject::Render(ScreenRenderInfo* info) {
     count = list->count;
     i = 0;
     while (i < count) {
-        child = SeEntryObject(ScreenChildEntryAt(list, i));
+        child = list->entries[i]->liveObject;
         child->Render(info);
         i += 1;
     }
@@ -134,7 +128,7 @@ void ScreenObject::SetMatrixStack(ScreenMatrixStack* stack) {
     count = list->count;
     i = 0;
     while (i < count) {
-        child = SeEntryObject(ScreenChildEntryAt(list, i));
+        child = list->entries[i]->liveObject;
         child->SetMatrixStack(stack);
         i += 1;
     }
@@ -178,36 +172,35 @@ void ScreenObject::SetColorTranslation(SEVec4_t* color) {
 
 void ScreenObject::UpdateTransform() {
     SETransform* xform;
-    SETransform* xformScales;
+    SETransform* xformAngles;
     Screen3DVector* pivot;
     Screen3DVector negPivot;
-    const ScreenRotationAxis* axes = s_identityAxes;
     if (m_ext->transform != 0) {
-        ScreenRotationAxis axisX = axes[0];
-        ScreenRotationAxis axisY = axes[1];
-        ScreenRotationAxis axisZ = axes[2];
+        ScreenRotationAxis axisX = { { 1.0f, 0.0f, 0.0f }, 0.0f };
+        ScreenRotationAxis axisY = { { 0.0f, 1.0f, 0.0f }, 0.0f };
+        ScreenRotationAxis axisZ = { { 0.0f, 0.0f, 1.0f }, 0.0f };
 
         m_matrixStack->SetIdentity();
         xform = m_ext->transform;
-        pivot = &xform->pivotVector;
+        pivot = &xform->pivot;
         negPivot.x = -pivot->x;
         negPivot.y = -pivot->y;
         negPivot.z = -pivot->z;
         m_matrixStack->Translate(&negPivot);
-        m_matrixStack->Scale(&xform->rotationVector);
-        xformScales = m_ext->transform;
-        m_matrixStack->Rotate(&axisX.vector, xformScales->scale[0]);
-        m_matrixStack->Rotate(&axisY.vector, xformScales->scale[1]);
-        m_matrixStack->Rotate(&axisZ.vector, xformScales->scale[2]);
+        m_matrixStack->Scale(&xform->scale);
+        xformAngles = m_ext->transform;
+        m_matrixStack->Rotate(&axisX.vector, xformAngles->rotation.x);
+        m_matrixStack->Rotate(&axisY.vector, xformAngles->rotation.y);
+        m_matrixStack->Rotate(&axisZ.vector, xformAngles->rotation.z);
         m_matrixStack->Translate(pivot);
-        m_matrixStack->Translate(&xform->translationVector);
+        m_matrixStack->Translate(&xform->translation);
         m_matrixStack->Translate(&m_extraTranslation);
     }
     m_flags |= 2;
 }
 
 int ScreenObject::GetNumEvents() const {
-    ScreenEventList* events = SeEventsOf(m_ext);
+    ScreenEventList* events = m_ext->events;
 
     if (events != 0) {
         return events->count;
@@ -216,10 +209,10 @@ int ScreenObject::GetNumEvents() const {
 }
 
 ScreenEvent* ScreenObject::GetEvent(unsigned int index) {
-    ScreenEventList* events = SeEventsOf(m_ext);
+    ScreenEventList* events = m_ext->events;
 
     if (events != 0) {
-        return ScreenEventAt(events, index);
+        return events->events[index];
     }
     return 0;
 }
@@ -400,7 +393,7 @@ void ScreenObject::FireEvent(ScreenMgr* mgr, int event, int arg, unsigned int fl
 void ScreenObject::BroadcastEvent(ScreenMgr* mgr, int event, int arg) {
     unsigned int tag;
     ScreenChildList* list;
-    ScreenChildEntry* entry;
+    SEBaseElement_t* entry;
     unsigned int count;
     unsigned int i;
 
@@ -412,10 +405,10 @@ void ScreenObject::BroadcastEvent(ScreenMgr* mgr, int event, int arg) {
     count = list->count;
     i = 0;
     while (i < count) {
-        entry = ScreenChildEntryAt(list, i);
+        entry = list->entries[i];
         tag = entry->typeTag;
         if (tag == kScreenTagOBJ || tag == kScreenTagGROP) {
-            SeEntryObject(entry)->BroadcastEvent(mgr, event, arg);
+            entry->liveObject->BroadcastEvent(mgr, event, arg);
         } else {
             switch (event) {
             case 0x3e8:
@@ -424,7 +417,7 @@ void ScreenObject::BroadcastEvent(ScreenMgr* mgr, int event, int arg) {
             case 0x3eb:
             case 0x407:
             case 0x408:
-                SeEntryObject(entry)->ProcessEngineEvent(mgr, event);
+                entry->liveObject->ProcessEngineEvent(mgr, event);
                 break;
             }
         }
@@ -513,36 +506,36 @@ void ScreenObject::SetComponent(ScreenAnimControl* ctrl, float* values, int) {
     case 0:
         xform = m_ext->transform;
         if (xform != 0 && values != 0) {
-            xform->translation[0] = values[0];
-            xform->translation[1] = values[1];
-            xform->translation[2] = values[2];
+            xform->translation.x = values[0];
+            xform->translation.y = values[1];
+            xform->translation.z = values[2];
         }
         UpdateTransform();
         break;
     case 5:
         xform = m_ext->transform;
         if (xform != 0 && values != 0) {
-            xform->pivot[0] = values[0];
-            xform->pivot[1] = values[1];
-            xform->pivot[2] = values[2];
+            xform->pivot.x = values[0];
+            xform->pivot.y = values[1];
+            xform->pivot.z = values[2];
         }
         UpdateTransform();
         break;
     case 6:
         xform = m_ext->transform;
         if (xform != 0 && values != 0) {
-            xform->scale[0] = values[0];
-            xform->scale[1] = values[1];
-            xform->scale[2] = values[2];
+            xform->rotation.x = values[0];
+            xform->rotation.y = values[1];
+            xform->rotation.z = values[2];
         }
         UpdateTransform();
         break;
     case 7:
         xform = m_ext->transform;
         if (xform != 0 && values != 0) {
-            xform->rotation[0] = values[0];
-            xform->rotation[1] = values[1];
-            xform->rotation[2] = values[2];
+            xform->scale.x = values[0];
+            xform->scale.y = values[1];
+            xform->scale.z = values[2];
         }
         UpdateTransform();
         break;

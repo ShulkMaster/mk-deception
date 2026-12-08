@@ -14,7 +14,7 @@ static int SFVOM_Seek(SfdHandle* handle, int parameter, int value)
 static int SFVOM_AddRead(SfdHandle* handle, int amount, int value)
 {
     return SFBUF_VfrmAddRead(
-        handle, handle->transports[SFD_VIDEO_OUTPUT_TRANSPORT].parameter_10,
+        handle, handle->transports[SFD_VIDEO_OUTPUT_TRANSPORT].input_buffer,
         amount);
 }
 
@@ -30,7 +30,7 @@ static int SFVOM_GetRead(SfdHandle* handle, void* buffer)
         return 0;
     }
     result = SFBUF_VfrmGetRead(
-        handle, handle->transports[SFD_VIDEO_OUTPUT_TRANSPORT].parameter_10,
+        handle, handle->transports[SFD_VIDEO_OUTPUT_TRANSPORT].input_buffer,
         buffer);
     if (result != 0) {
         return result;
@@ -92,7 +92,7 @@ static int SFVOM_ExecServer(SfdHandle* handle)
     if (SFTRN_GetTermFlg(handle, SFD_VIDEO_OUTPUT_TRANSPORT) != 1 &&
         SFBUF_GetTermFlg(
             handle,
-            handle->transports[SFD_VIDEO_OUTPUT_TRANSPORT].parameter_10) == 1) {
+            handle->transports[SFD_VIDEO_OUTPUT_TRANSPORT].input_buffer) == 1) {
         if (SFSET_GetCond(handle, 0x0F) == 0) {
             video_terminated = 1;
         } else if (SFTIM_IsVideoTerm(handle) == 0) {
@@ -107,7 +107,7 @@ static int SFVOM_ExecServer(SfdHandle* handle)
     if (SFTRN_GetPrepFlg(handle, SFD_VIDEO_OUTPUT_TRANSPORT) != 1 &&
         SFBUF_GetPrepFlg(
             handle,
-            handle->transports[SFD_VIDEO_OUTPUT_TRANSPORT].parameter_10) == 1) {
+            handle->transports[SFD_VIDEO_OUTPUT_TRANSPORT].input_buffer) == 1) {
         SFTRN_SetPrepFlg(handle, SFD_VIDEO_OUTPUT_TRANSPORT, 1);
     }
     return 0;

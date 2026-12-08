@@ -9,7 +9,7 @@ ADXErrorCallback adxerr_func = 0;
 void* adxerr_obj = 0;
 char adxerr_msg[256];
 
-static inline void adxerr_itoa(int value, signed char* string, int length)
+void ADXERR_ItoA(s32 value, signed char* string, s32 length)
 {
     static signed char buf[32];
     int i;
@@ -38,9 +38,9 @@ static inline void adxerr_itoa(int value, signed char* string, int length)
 
 void ADXERR_ItoA2(s32 value1, s32 value2, signed char* string, s32 length)
 {
-    adxerr_itoa(value1, string, length);
+    ADXERR_ItoA(value1, string, length);
     strncat((char*)string, " ", length - strlen((const char*)string) - 1);
-    adxerr_itoa(value2, string + strlen((const char*)string),
+    ADXERR_ItoA(value2, string + strlen((const char*)string),
                 4 - strlen((const char*)string));
 }
 

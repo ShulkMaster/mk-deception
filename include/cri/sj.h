@@ -39,12 +39,29 @@ struct SJ {
     const SJInterface* interface;
 };
 
+#define SJ_Destroy(sj) (*(sj)->interface->destroy)(sj)
+#define SJ_GetUuid(sj) (*(sj)->interface->get_uuid)(sj)
+#define SJ_Reset(sj) (*(sj)->interface->reset)(sj)
+#define SJ_GetChunk(sj, channel, nbyte, chunk) \
+    (*(sj)->interface->get_chunk)(sj, channel, nbyte, chunk)
+#define SJ_UngetChunk(sj, channel, chunk) \
+    (*(sj)->interface->unget_chunk)(sj, channel, chunk)
+#define SJ_PutChunk(sj, channel, chunk) \
+    (*(sj)->interface->put_chunk)(sj, channel, chunk)
+#define SJ_GetNumData(sj, channel) \
+    (*(sj)->interface->get_num_data)(sj, channel)
+#define SJ_IsGetChunk(sj, channel, nbyte, available) \
+    (*(sj)->interface->is_get_chunk)(sj, channel, nbyte, available)
+#define SJ_EntryErrFunc(sj, callback, object) \
+    (*(sj)->interface->entry_error_func)(sj, callback, object)
+
 RETAIL_LAYOUT_CHECK(SJChunkSizeCheck, sizeof(SJCK) == 0x08);
 RETAIL_LAYOUT_CHECK(SJUuidSizeCheck, sizeof(SJUuid) == 0x10);
 RETAIL_LAYOUT_CHECK(SJInterfaceSizeCheck, sizeof(SJInterface) == 0x30);
 
 SJ* SJRBF_Create(void* buffer, int buffer_size, int extra_size);
 int SJRBF_GetFlowCnt(SJ* sj, int channel, int counter);
+void SJRBF_SetFlowCnt(SJ* sj, int channel, int counter, int flow_count);
 SJ* SJMEM_Create(void* buffer, int buffer_size);
 int SJMEM_GetBufSize(SJ* sj);
 

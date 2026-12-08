@@ -3,46 +3,14 @@
 
 #include "dolphin/types.h"
 #include "movie/mwMovie.h"
+#include "movie/mwsfx.h"
 
 typedef struct MwsPlayer MwsPlayer;
-
-typedef struct MwsTransportPair {
-    int first;
-    int second;
-} MwsTransportPair;
-
-typedef struct MwsTransportFrameInfo {
-    MwsTransportPair pairs[7];
-} MwsTransportFrameInfo;
-
-typedef struct MwsFrameOutput {
-    void* frame;
-    int frame_structure;
-    int width;
-    int height;
-    int macroblocks_per_row;
-    int macroblock_rows;
-    int picture_type;
-    int frame_rate;
-    int display_time;
-    int display_time_source;
-    int display_scale;
-    int picture_order;
-    int presentation_time;
-    int presentation_source;
-    int field_38;
-    int field_3C;
-    void* picture_user_data;
-    int picture_user_size;
-    int display_mode;
-    int reserved_4C;
-    MwsTransportFrameInfo transport;
-} MwsFrameOutput;
 
 struct _mwMovPlayer {
     MwsPlayer* player_handle;
     int reserved_04;
-    MwsFrameOutput frame;
+    MwsFrameInfo frame;
     int state;
     MwMovieCreateParams create;
     unsigned short fade_frame;
@@ -74,7 +42,6 @@ typedef struct mwMovieSetup {
     int cri_error;
 } mwMovieSetup;
 
-RETAIL_LAYOUT_CHECK(MwsFrameOutputSizeCheck, sizeof(MwsFrameOutput) == 0x88);
 RETAIL_LAYOUT_CHECK(MwMoviePlayerSizeCheck, sizeof(_mwMovPlayer) == 0xB8);
 RETAIL_LAYOUT_CHECK(MwMovieSetupSizeCheck, sizeof(mwMovieSetup) == 0x30);
 

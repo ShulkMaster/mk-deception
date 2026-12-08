@@ -6,49 +6,8 @@
 #include "movie/mwsfx.h"
 #include "sofdec/mwsfd.h"
 #include "cri/cri_build.h"
-
-typedef struct MwsInitParam {
-    float frame_rate;
-    int max_width;
-    int decoder_count;
-    int field_0C;
-    int field_10;
-    int field_14;
-    int field_18;
-    int svm_parameter;
-} MwsInitParam;
-
-typedef struct MwsPlayerSlot {
-    int reserved_000;
-    int active;
-    unsigned char reserved_008[0x2B0];
-} MwsPlayerSlot;
-
-typedef struct MwsLibraryWork {
-    int field_00;
-    float frame_rate;
-    int max_width;
-    int decoder_count;
-    int field_10;
-    unsigned char reserved_014[0x24];
-    int use_picture_user_data;
-    int pause_border;
-    unsigned char reserved_040[0x1C];
-    int field_5C;
-    unsigned char reserved_060[0x08];
-    int error_code;
-    MwsPlayerSlot players[8];
-} MwsLibraryWork;
-
-RETAIL_LAYOUT_CHECK(MwsInitParamSizeCheck, sizeof(MwsInitParam) == 0x20);
-RETAIL_LAYOUT_CHECK(MwsPlayerSlotSizeCheck, sizeof(MwsPlayerSlot) == 0x2B8);
-RETAIL_LAYOUT_CHECK(MwsLibraryWorkSizeCheck, sizeof(MwsLibraryWork) == 0x162C);
-
-extern const SfdTransportInterface SFD_tr_sd_mps;
-extern const SfdTransportInterface SFD_tr_vd_mpv;
-extern const SfdTransportInterface SFD_tr_vo_manu;
-extern const SfdTransportInterface SFD_tr_ad_adxt;
-extern const SfdTransportInterface SFD_tr_ao_auto_p;
+#include "cri/adx_tlk.h"
+#include "cri/lsc.h"
 
 const char mwsfd_ver_str[] =
     "\nMWSFD/GC Ver.3.31 Build:" MWSFD_BUILD_DATE " " MWSFD_BUILD_TIME "\n\0"
@@ -61,21 +20,8 @@ static const SfdTransportRegistry mwsfd_trentry = {{
 static const SfdLibraryConfig mwsfd_initsfdpara = {
     (SfdTransportRegistry*)&mwsfd_trentry, 0xEA24
 };
-const int mwsfd_siz_mwplyhn = sizeof(MwsPlayerSlot);
+const int mwsfd_siz_mwplyhn = sizeof(MwsPlayer);
 
-static const char data_error[] = "DATA ERROR(%08X)";
-static const char creation_small[] =
-    "SFD ERROR(%08X): 'max_width, max_height' of creation parameter is small. Increase this value.";
-static const char read_buffer_small[] =
-    "SFD ERROR(%08X): Read buffer is small. Increase 'max_bps' of creation parameter.";
-static const char frame_pool_invalid[] =
-    "SFD ERROR(%08X): Frame pool size is incorrect. Set positive integer to 'nfrm_pool_wk' of creation parameter.";
-static const char adxt_handles_exceeded[] =
-    "SFD ERROR(%08X): Number of ADXT handles exceeds its maximum number. MWPLY handle uses one ADXT handle(stereo) for MWSFD_FTYPE_SFD.";
-static const char generic_sfd_error[] = "SFD ERROR(%08X)";
-static const char compatible_version[] = "1.940";
-static const char incompatible_version[] =
-    "E011081 mwPlySfdInit: Not compatible SFD Version.";
 static const char* cri_verstr_ptr;
 MwsLibraryWork mwsfd_libwork;
 static int mwg_sfd_errcode[16];
@@ -85,22 +31,6 @@ void* mwsfd_err_mwsfdhn;
 SfdHandle* mwsfd_err_sfdhn;
 int mwsfd_init_flag;
 int mwsfd_init_cnt;
-
-extern int mwg_vcnt;
-typedef int (*MwsServerFunction)(void* object);
-
-extern void MWSFSVM_EntryIdVfunc(int id, MwsServerFunction function,
-                                 void* object);
-extern void MWSFSVM_EntryMainFunc(MwsServerFunction function, void* object);
-extern void MWSFSVM_EntryIdleFunc(MwsServerFunction function, void* object);
-extern void mwSfdDestroy(MwsPlayerSlot* player);
-extern void ADXT_Init(void);
-extern void ADXT_Finish(void);
-extern void LSC_Init(void);
-extern void LSC_Finish(void);
-extern void LSC_EntryErrFunc(void (*function)(void*, const char*), void* object);
-
-void MWSFLIB_SfdErrFunc(SfdCallbackObject object, int error);
 
 static int mwPlySfdInit(int timer_source);
 static void mwsflib_InitLibWork(MwsInitParam* parameter);
@@ -128,8 +58,8 @@ void mwPlyInitSfdFx(MwsInitParam* parameter)
     memset(&local, 0, sizeof(local));
     local.frame_rate = parameter->frame_rate;
     local.max_width = parameter->max_width;
-    local.decoder_count = parameter->decoder_count;
-    local.field_0C = parameter->field_0C;
+    local.frame_pool = parameter->frame_pool;
+    local.server_mode = parameter->server_mode;
     local.field_10 = parameter->field_10;
     local.field_14 = parameter->field_14;
     local.field_18 = parameter->field_18;
@@ -137,9 +67,9 @@ void mwPlyInitSfdFx(MwsInitParam* parameter)
     sfd_parameter = &local;
     cri_verstr_ptr = mwsfd_ver_str;
     MWSFSVM_Init();
-    local.decoder_count -= 2;
-    if (local.decoder_count < 0) {
-        local.decoder_count = 0;
+    local.frame_pool -= 2;
+    if (local.frame_pool < 0) {
+        local.frame_pool = 0;
     }
 
     if (mwsfd_init_cnt == 0) {
@@ -176,7 +106,7 @@ static void mwsflib_InitLibWork(MwsInitParam* parameter)
     work = &mwsfd_libwork;
     memset(work, 0, sizeof(mwsfd_libwork));
     MWSFSVR_SetMwsfdSvrFlg(0);
-    work->field_5C = 0;
+    work->vsync_lock = 0;
     mwsflib_SetLibPrm(&mwsfd_libwork, parameter);
     work->use_picture_user_data = 1;
     work->pause_border = 1;
@@ -188,13 +118,13 @@ static inline void mwsflib_SetLibPrm(MwsLibraryWork* work,
     if (parameter != 0) {
         work->frame_rate = parameter->frame_rate;
         work->max_width = parameter->max_width;
-        work->decoder_count = parameter->decoder_count;
-        work->field_10 = parameter->field_0C;
+        work->frame_pool = parameter->frame_pool;
+        work->server_mode = parameter->server_mode;
     } else {
         work->frame_rate = 59.94f;
         work->max_width = 1;
-        work->decoder_count = 1;
-        work->field_10 = 0;
+        work->frame_pool = 1;
+        work->server_mode = 0;
     }
 }
 
@@ -205,8 +135,8 @@ static int mwPlySfdInit(int timer_source)
 
     sfd_parameters = mwsfd_initsfdpara;
     sfd_parameters.timer_source = timer_source;
-    if (SFD_IsVersionCompatible(compatible_version, 0x3598) != 1) {
-        MWSFSVM_Error(incompatible_version);
+    if (SFD_IsVersionCompatible("1.940", 0x3598) != 1) {
+        MWSFSVM_Error("E011081 mwPlySfdInit: Not compatible SFD Version.");
         result = -1;
     } else if (SFD_Init(&sfd_parameters) != 0) {
         result = MWSFLIB_SetErrCode(-0x12D);
@@ -239,10 +169,10 @@ void mwPlyFinishSfdFx(void)
     }
     index = 0;
     do {
-        MwsPlayerSlot* player = &work->players[index];
+        MwsPlayer* player = &work->players[index];
 
         if (player->active == 1) {
-            mwSfdDestroy(player);
+            mwSfdDestroy((MWPLY)player);
         }
         index++;
     } while (index < 8);
@@ -290,28 +220,26 @@ void MWSFLIB_SfdErrFunc(SfdCallbackObject object, int error)
     switch (error) {
     case 0xFFFFFFFD:
     case 0xFFFFFFFE:
-        sprintf(mwg_sfd_errstr, data_error, error);
+        sprintf(mwg_sfd_errstr, "DATA ERROR(%08X)", error);
         break;
     case 0xFF000F17:
     case 0xFF000F18:
-        sprintf(mwg_sfd_errstr, creation_small, error);
+        sprintf(mwg_sfd_errstr, "SFD ERROR(%08X): 'max_width, max_height' of creation parameter is small. Increase this value.", error);
         break;
     case 0xFF000408:
     case 0xFF00040C:
     case 0xFF000F1C:
-        sprintf(mwg_sfd_errstr, read_buffer_small, error);
+        sprintf(mwg_sfd_errstr, "SFD ERROR(%08X): Read buffer is small. Increase 'max_bps' of creation parameter.", error);
         break;
     case 0xFF000F15:
-        sprintf(mwg_sfd_errstr, frame_pool_invalid, error);
+        sprintf(mwg_sfd_errstr, "SFD ERROR(%08X): Frame pool size is incorrect. Set positive integer to 'nfrm_pool_wk' of creation parameter.", error);
         break;
     case 0xFF000C04:
-        sprintf(mwg_sfd_errstr, adxt_handles_exceeded, error);
+        sprintf(mwg_sfd_errstr, "SFD ERROR(%08X): Number of ADXT handles exceeds its maximum number. MWPLY handle uses one ADXT handle(stereo) for MWSFD_FTYPE_SFD.", error);
         break;
     default:
-        sprintf(mwg_sfd_errstr, generic_sfd_error, error);
+        sprintf(mwg_sfd_errstr, "SFD ERROR(%08X)", error);
         break;
     }
     MWSFSVM_Error(mwg_sfd_errstr);
 }
-
-static void mwsflib_LscErrFunc(void* object, const char* message);

@@ -320,7 +320,7 @@ int gcCiReqRd(void* object, int sectors, void* buffer)
 
     aligned_length = (length + 31) & ~31;
     DCInvalidateRange(buffer, aligned_length);
-    if (gcg_ci_rdmode[0] == 0) {
+    if (gcg_ci_rdmode == 0) {
         result = DVDReadAsyncPrio(&handle->file_info, buffer, aligned_length,
                                   offset, gcci_rd_cbfn, GCCI_DVD_PRIORITY);
     } else {

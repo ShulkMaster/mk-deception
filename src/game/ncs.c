@@ -2782,7 +2782,7 @@ static float p_sc_spear_blocked(void) {
             &effect->vm, 0x10005, 0x20039);
     } else {
         pfx_set_texture(
-            (PfxRenderView*)&effect->vm,
+            &effect->vm,
             load_named_tga_from_slot(
                 get_shared_art_section_for_player(pdata_sc_spear->opponent_pdata->his_obj),
                 "ROPE"));
@@ -3034,7 +3034,7 @@ static float p_sc_spear1(void) {
 
     art_section = get_shared_art_section_for_player(target);
     texture = load_named_tga_from_slot(art_section, "ROPE");
-    pfx_set_texture((PfxRenderView*)&effect->vm, texture);
+    pfx_set_texture(&effect->vm, texture);
     effect->vm.flag150_40 = 1;
     effect->vm.billboard_size = 0.1f;
     effect->visible = 1;

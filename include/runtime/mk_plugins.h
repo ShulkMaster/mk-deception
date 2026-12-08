@@ -62,6 +62,7 @@ extern int MksobjLocalOffset;
 extern int MkmaterialGlobalOffset;
 extern int MkmaterialLocalOffset;
 extern int ColorSetGeometryOffset;
+extern int curr_pipeline_used;
 #define MK_SPECULAR_MATERIAL_PLUGIN(material)                           \
     ((SpecularMaterialPluginData*)((unsigned char*)(material) +          \
                                     SpecularMaterialOffset))

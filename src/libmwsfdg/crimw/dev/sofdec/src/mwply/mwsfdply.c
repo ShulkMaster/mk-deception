@@ -7,59 +7,6 @@
 #include "movie/mwsfx.h"
 #include "cri/lsc.h"
 
-typedef struct MwsPlayer MwsPlayer;
-
-
-struct MwsPlayer {
-    void* interface;
-    int active;
-    int status;
-    int playback_mode;
-    unsigned char reserved_010[0x30];
-    SfdHandle* sfd;
-    ADXStream* stream;
-    unsigned char reserved_048[0x04];
-    LSCObject* loader;
-    unsigned char reserved_050[0x24];
-    signed char concat_play;
-    signed char concat_stopped;
-    signed char paused;
-    unsigned char reserved_077;
-    int entry_count;
-    unsigned char reserved_07C[0x04];
-    int frames_obtained;
-    int frames_released;
-    int frames_skipped_display;
-    unsigned char reserved_08C[0x12C];
-    char* filename;
-    int filename_capacity;
-    int start_requested;
-    void* directory;
-    int file_offset;
-    int file_sectors;
-    SJ* supply_sj;
-    SJ* input_sj;
-    void* input_buffer;
-    int flow_limit;
-    int input_buffer_extra;
-    int start_mode;
-    int field_1E8;
-    int field_1EC;
-    int field_1F0;
-    SJ* memory_sj;
-    void* memory_buffer;
-    int memory_buffer_size;
-    unsigned char reserved_200[0x94];
-    MwsStHandle sound;
-    unsigned char reserved_2AC[0x08];
-    int sound_state;
-};
-
-RETAIL_LAYOUT_CHECK(MwsPlayerSizeCheck, sizeof(MwsPlayer) == 0x2B8);
-
-extern void* MWSFLIB_GetLibWorkPtr(void);
-
-
 static const char range_handle_invalid[] =
     "E407021: mwPlyStartFnameRange: handle is invalid.";
 static const char range_filename_null[] =
@@ -93,7 +40,7 @@ void mwPlyChkSupply(MwsPlayer* player)
 
 void MWSFPLY_SetFlowLimit(MwsPlayer* player)
 {
-    int flow_limit = player->flow_limit;
+    int flow_limit = player->input_buffer_size;
     int adjusted_limit = 0.8 * flow_limit;
 
     MWSFD_SetFlowLimit(player, adjusted_limit, flow_limit);
@@ -143,7 +90,7 @@ void mwSfdPause(MwsPlayer* player, int paused)
     if (player->paused == 0 && paused == 0) {
         return;
     }
-    if (MWSFD_GetPauseBdr() == 1 && player->playback_mode == 1) {
+    if (MWSFD_GetPauseBdr() == 1 && player->create.file_type == 1) {
         if (SFD_GetCond(sfd, 6, &pause_status) == 0) {
             if (pause_status == 1) {
                 mwlSfdSleepDecSvr(player);
@@ -225,8 +172,8 @@ static inline void mwSfdPrepareStart(MwsPlayer* player)
         MWSFTAG_InitTagInf(player);
         MWSFFRM_InitSfhInfTable(player);
     }
-    player->frames_obtained = 0;
-    player->frames_released = 0;
+    player->acquired_frames = 0;
+    player->released_frames = 0;
     if (SFD_Standby(player->sfd) != 0) {
         MWSFLIB_SetErrCode(-0x137);
         MWSFSVM_Error(standby_failed);
@@ -234,8 +181,8 @@ static inline void mwSfdPrepareStart(MwsPlayer* player)
     mwSfdPause(player, player->paused);
     MWSST_Pause(&player->sound, 1);
     MWSST_StartSj(&player->sound);
-    player->frames_skipped_display = 0;
-    player->concat_stopped = 0;
+    player->skipped_frames = 0;
+    player->concat_stop_requested = 0;
     player->status = 1;
 }
 
@@ -247,10 +194,10 @@ void mwSfdStartSj(MwsPlayer* player, SJ* stream)
     }
     mwSfdStopDec(player);
     player->supply_sj = stream;
-    player->start_mode = 2;
-    player->field_1E8 = 0;
-    player->field_1EC = 0;
-    player->field_1F0 = 0;
+    player->supply_mode = 2;
+    player->supply_buffer = 0;
+    player->supply_buffer_size = 0;
+    player->supply_buffer_extra_size = 0;
     mwSfdPrepareStart(player);
     MWSFCRE_SetSupplySj(player);
 }
@@ -262,7 +209,7 @@ void mwSfdStartMem(MwsPlayer* player, void* buffer, int buffer_size)
         return;
     }
     mwSfdStopDec(player);
-    player->memory_sj->interface->destroy(player->memory_sj);
+    SJ_Destroy(player->memory_sj);
     player->memory_sj = SJMEM_Create(buffer, buffer_size);
     player->supply_sj = player->memory_sj;
     player->memory_buffer = buffer;

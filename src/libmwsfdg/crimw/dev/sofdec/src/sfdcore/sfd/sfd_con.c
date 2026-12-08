@@ -8,16 +8,16 @@ int SFCON_ReadTotSmplQue(SfdHandle* handle, int* samples, int* sample_rate)
     int result;
 
     SFLIB_LockCs(&token);
-    if (timer->sample_window.fields_04[1] -
-            timer->sample_window.fields_04[2] <= 0) {
+    if (timer->sample_window.write_index -
+            timer->sample_window.read_index <= 0) {
         result = 0;
         *samples = -1;
     } else {
         result = 1;
-        *sample_rate = timer->sample_window.enabled;
+        *sample_rate = timer->sample_window.sample_rate;
         *samples = timer->sample_window.samples[
-            timer->sample_window.fields_04[2] % 32];
-        timer->sample_window.fields_04[2]++;
+            timer->sample_window.read_index % 32];
+        timer->sample_window.read_index++;
     }
     SFLIB_UnlockCs(&token);
     return result;
@@ -30,15 +30,15 @@ int SFCON_WriteTotSmplQue(SfdHandle* handle, int samples, int sample_rate)
     int result;
 
     SFLIB_LockCs(&token);
-    if (timer->sample_window.fields_04[1] -
-            timer->sample_window.fields_04[2] >= 32) {
+    if (timer->sample_window.write_index -
+            timer->sample_window.read_index >= 32) {
         result = 0;
     } else {
-        timer->sample_window.enabled = sample_rate;
+        timer->sample_window.sample_rate = sample_rate;
         result = 1;
         timer->sample_window.samples[
-            timer->sample_window.fields_04[1] % 32] = samples;
-        timer->sample_window.fields_04[1]++;
+            timer->sample_window.write_index % 32] = samples;
+        timer->sample_window.write_index++;
     }
     SFLIB_UnlockCs(&token);
     return result;
@@ -51,12 +51,12 @@ void SFCON_UpdateConcatTime(SfdHandle* handle, int concat_time)
     int write_index;
 
     SFLIB_LockCs(&token);
-    timer->sample_history.fields_00[1] += concat_time;
-    write_index = timer->sample_history.fields_00[2];
+    timer->sample_history.concat_time += concat_time;
+    write_index = timer->sample_history.concat_index;
     write_index++;
     timer->sample_history.samples[write_index % 32] =
-        timer->sample_history.fields_00[1];
-    timer->sample_history.fields_00[2] = write_index;
+        timer->sample_history.concat_time;
+    timer->sample_history.concat_index = write_index;
     SFLIB_UnlockCs(&token);
 }
 

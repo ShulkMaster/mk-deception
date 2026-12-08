@@ -257,7 +257,7 @@ static int sfsee_GetInputEndPosition(SfdHandle* handle)
 
     transports = handle->transports;
     output = &transports[
-        handle->buffers[transports[0].parameter_14].output_transport];
+        handle->buffers[transports[0].output_buffer].output_transport];
     position = output->state;
     if (position >= 0) {
         return position;

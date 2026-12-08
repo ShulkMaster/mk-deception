@@ -161,10 +161,10 @@ typedef struct SfdTransportState {
     int terminated;
     void* context;
     const SfdTransportInterface* interface;
-    int parameter_10;
-    int parameter_14;
-    int parameter_18;
-    int buffer_output3;
+    int input_buffer;
+    int output_buffer;
+    int output_buffer2;
+    int output_buffer3;
     int state;
     unsigned char unknown_0024[0x20];
 } SfdTransportState;
@@ -204,11 +204,11 @@ struct SfdAudioOutputCallbacks {
 
 struct SfdHandle {
     SfdCreateConfig create_config;
-    int field_0044;
+    int change_flag;
     int playback_state;
     int requested_state;
-    int field_0050;
-    int field_0054;
+    int pause_switch;
+    int pause_count;
     unsigned char unknown_0058[0x20];
     SfdHeaderState header_state;
     SfdPlaybackSettings playback_settings;

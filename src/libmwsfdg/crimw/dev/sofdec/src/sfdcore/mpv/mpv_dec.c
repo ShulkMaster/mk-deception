@@ -60,8 +60,7 @@ void MPVDEC_DecDpicMb(MPVContext* context, SJ* stream)
     int residual_offset;
     int consumed;
 
-    stream->interface->get_chunk(
-        stream, 1, 0x7FFFFFFF, &context->header_chunk);
+    SJ_GetChunk(stream, 1, 0x7FFFFFFF, &context->header_chunk);
     mpvdec_InitMacroblockReader(context->header_chunk.data, context->field_1310,
                               &words, &bits, &next_bits, &bit_offset);
 
@@ -168,11 +167,9 @@ void MPVDEC_DecDpicMb(MPVContext* context, SJ* stream)
         if (context->header_chunk.len - consumed <= 0x800) {
             SJ_SplitChunk(&context->header_chunk, consumed,
                           &context->header_chunk, &refill_remainder);
-            stream->interface->put_chunk(
-                stream, 0, &context->header_chunk);
-            stream->interface->unget_chunk(stream, 1, &refill_remainder);
-            stream->interface->get_chunk(
-                stream, 1, 0x7FFFFFFF, &context->header_chunk);
+            SJ_PutChunk(stream, 0, &context->header_chunk);
+            SJ_UngetChunk(stream, 1, &refill_remainder);
+            SJ_GetChunk(stream, 1, 0x7FFFFFFF, &context->header_chunk);
             mpvdec_InitMacroblockReader(context->header_chunk.data, residual_offset,
                                       &words, &bits, &next_bits, &bit_offset);
         }
@@ -182,8 +179,8 @@ void MPVDEC_DecDpicMb(MPVContext* context, SJ* stream)
                context->header_chunk.data;
     SJ_SplitChunk(&context->header_chunk, consumed,
                   &context->header_chunk, &final_remainder);
-    stream->interface->put_chunk(stream, 0, &context->header_chunk);
-    stream->interface->unget_chunk(stream, 1, &final_remainder);
+    SJ_PutChunk(stream, 0, &context->header_chunk);
+    SJ_UngetChunk(stream, 1, &final_remainder);
     MPV_GoNextDelimSj(stream);
 }
 
@@ -202,8 +199,7 @@ void MPVDEC_DecBpicMb(MPVContext* context, SJ* stream)
     int consumed;
     int first_macroblock = 1;
 
-    stream->interface->get_chunk(
-        stream, 1, 0x7FFFFFFF, &context->header_chunk);
+    SJ_GetChunk(stream, 1, 0x7FFFFFFF, &context->header_chunk);
     mpvdec_InitMacroblockReader(context->header_chunk.data, context->field_1310,
                               &words, &bits, &next_bits, &bit_offset);
 
@@ -444,11 +440,9 @@ void MPVDEC_DecBpicMb(MPVContext* context, SJ* stream)
         if (context->header_chunk.len - consumed <= 0x800) {
             SJ_SplitChunk(&context->header_chunk, consumed,
                           &context->header_chunk, &refill_remainder);
-            stream->interface->put_chunk(
-                stream, 0, &context->header_chunk);
-            stream->interface->unget_chunk(stream, 1, &refill_remainder);
-            stream->interface->get_chunk(
-                stream, 1, 0x7FFFFFFF, &context->header_chunk);
+            SJ_PutChunk(stream, 0, &context->header_chunk);
+            SJ_UngetChunk(stream, 1, &refill_remainder);
+            SJ_GetChunk(stream, 1, 0x7FFFFFFF, &context->header_chunk);
             mpvdec_InitMacroblockReader(context->header_chunk.data, residual_offset,
                                       &words, &bits, &next_bits, &bit_offset);
         }
@@ -459,8 +453,8 @@ void MPVDEC_DecBpicMb(MPVContext* context, SJ* stream)
                context->header_chunk.data;
     SJ_SplitChunk(&context->header_chunk, consumed,
                   &context->header_chunk, &final_remainder);
-    stream->interface->put_chunk(stream, 0, &context->header_chunk);
-    stream->interface->unget_chunk(stream, 1, &final_remainder);
+    SJ_PutChunk(stream, 0, &context->header_chunk);
+    SJ_UngetChunk(stream, 1, &final_remainder);
     MPV_GoNextDelimSj(stream);
 }
 
@@ -580,8 +574,7 @@ void MPVDEC_DecPpicMb(MPVContext* context, SJ* stream)
     int consumed;
     int first_macroblock = 1;
 
-    stream->interface->get_chunk(
-        stream, 1, 0x7FFFFFFF, &context->header_chunk);
+    SJ_GetChunk(stream, 1, 0x7FFFFFFF, &context->header_chunk);
     mpvdec_InitMacroblockReader(context->header_chunk.data, context->field_1310,
                               &words, &bits, &next_bits, &bit_offset);
 
@@ -784,11 +777,9 @@ void MPVDEC_DecPpicMb(MPVContext* context, SJ* stream)
         if (context->header_chunk.len - consumed <= 0x800) {
             SJ_SplitChunk(&context->header_chunk, consumed,
                           &context->header_chunk, &refill_remainder);
-            stream->interface->put_chunk(
-                stream, 0, &context->header_chunk);
-            stream->interface->unget_chunk(stream, 1, &refill_remainder);
-            stream->interface->get_chunk(
-                stream, 1, 0x7FFFFFFF, &context->header_chunk);
+            SJ_PutChunk(stream, 0, &context->header_chunk);
+            SJ_UngetChunk(stream, 1, &refill_remainder);
+            SJ_GetChunk(stream, 1, 0x7FFFFFFF, &context->header_chunk);
             mpvdec_InitMacroblockReader(context->header_chunk.data, residual_offset,
                                       &words, &bits, &next_bits, &bit_offset);
         }
@@ -799,8 +790,8 @@ void MPVDEC_DecPpicMb(MPVContext* context, SJ* stream)
                context->header_chunk.data;
     SJ_SplitChunk(&context->header_chunk, consumed,
                   &context->header_chunk, &final_remainder);
-    stream->interface->put_chunk(stream, 0, &context->header_chunk);
-    stream->interface->unget_chunk(stream, 1, &final_remainder);
+    SJ_PutChunk(stream, 0, &context->header_chunk);
+    SJ_UngetChunk(stream, 1, &final_remainder);
     MPV_GoNextDelimSj(stream);
 }
 
@@ -818,8 +809,7 @@ void MPVDEC_DecIpicMb(MPVContext* context, SJ* stream)
     int residual_offset;
     int consumed;
 
-    stream->interface->get_chunk(
-        stream, 1, 0x7FFFFFFF, &context->header_chunk);
+    SJ_GetChunk(stream, 1, 0x7FFFFFFF, &context->header_chunk);
     mpvdec_InitMacroblockReader(context->header_chunk.data, context->field_1310,
                               &words, &bits, &next_bits, &bit_offset);
 
@@ -940,11 +930,9 @@ void MPVDEC_DecIpicMb(MPVContext* context, SJ* stream)
         if (context->header_chunk.len - consumed <= 0x800) {
             SJ_SplitChunk(&context->header_chunk, consumed,
                           &context->header_chunk, &refill_remainder);
-            stream->interface->put_chunk(
-                stream, 0, &context->header_chunk);
-            stream->interface->unget_chunk(stream, 1, &refill_remainder);
-            stream->interface->get_chunk(
-                stream, 1, 0x7FFFFFFF, &context->header_chunk);
+            SJ_PutChunk(stream, 0, &context->header_chunk);
+            SJ_UngetChunk(stream, 1, &refill_remainder);
+            SJ_GetChunk(stream, 1, 0x7FFFFFFF, &context->header_chunk);
             mpvdec_InitMacroblockReader(context->header_chunk.data, residual_offset,
                                       &words, &bits, &next_bits, &bit_offset);
         }
@@ -954,8 +942,8 @@ void MPVDEC_DecIpicMb(MPVContext* context, SJ* stream)
                context->header_chunk.data;
     SJ_SplitChunk(&context->header_chunk, consumed,
                   &context->header_chunk, &final_remainder);
-    stream->interface->put_chunk(stream, 0, &context->header_chunk);
-    stream->interface->unget_chunk(stream, 1, &final_remainder);
+    SJ_PutChunk(stream, 0, &context->header_chunk);
+    SJ_UngetChunk(stream, 1, &final_remainder);
     MPV_GoNextDelimSj(stream);
 }
 

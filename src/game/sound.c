@@ -91,12 +91,12 @@ enum { SOUND_BANK_COUNT = sizeof(sbank_data) / sizeof(sbank_data[0]) };
 static int snd_calculate_volume(struct SoundRequest* request);
 
 MslSoundHandle mslBankPlayVol(
-    _mslBank* bank, int sound, int field_0c, int priority, float volume,
-    int flags);
+    _mslBank* bank, int sound_id, int track, int priority, float volume,
+    int play_flags);
 MslSoundHandle mslBankPlayVolPanPitch(
-    _mslBank* bank, int sound, int field_0c, int priority, float volume,
+    _mslBank* bank, int sound_id, int track, int priority, float volume,
     float pan, float pitch,
-    int field_18);
+    int play_flags);
 
 int gap_08_80510D94_sbss;
 static int last_sound_list_issued;
@@ -147,8 +147,8 @@ void dk_voice_call(int voice_group, unsigned int cooldown_ticks) {
                 if (snd_calculate_volume(&request0)) {
                     SoundEntry* entry = &mk_sound_table[sound_id];
                     mslBankPlayVol(
-                        request0.bank, entry->bank, entry->sound, entry->field_0c,
-                        request0.volume, entry->field_18);
+                        request0.bank, entry->bank_sound_id, entry->track, entry->priority,
+                        request0.volume, entry->play_flags);
                 }
             }
         }
@@ -163,8 +163,8 @@ void dk_voice_call(int voice_group, unsigned int cooldown_ticks) {
                 if (snd_calculate_volume(&request1)) {
                     SoundEntry* entry = &mk_sound_table[sound_id];
                     mslBankPlayVol(
-                        request1.bank, entry->bank, entry->sound, entry->field_0c,
-                        request1.volume, entry->field_18);
+                        request1.bank, entry->bank_sound_id, entry->track, entry->priority,
+                        request1.volume, entry->play_flags);
                 }
             }
         }
@@ -179,8 +179,8 @@ void dk_voice_call(int voice_group, unsigned int cooldown_ticks) {
                 if (snd_calculate_volume(&request2)) {
                     SoundEntry* entry = &mk_sound_table[sound_id];
                     mslBankPlayVol(
-                        request2.bank, entry->bank, entry->sound, entry->field_0c,
-                        request2.volume, entry->field_18);
+                        request2.bank, entry->bank_sound_id, entry->track, entry->priority,
+                        request2.volume, entry->play_flags);
                 }
             }
         }
@@ -214,10 +214,10 @@ static inline MslSoundHandle play_tracked_sound(int sound_id, float volume,
         }
         entry = &mk_sound_table[sound_id];
         handle = mslBankPlayVolPanPitch(
-            play_request.bank, entry->bank,
-            entry->sound, entry->field_0c,
+            play_request.bank, entry->bank_sound_id,
+            entry->track, entry->priority,
             play_request.volume, pan, 1.0f,
-            entry->field_18);
+            entry->play_flags);
     }
     }
     return handle;
@@ -438,8 +438,8 @@ static inline MslSoundHandle play_sound_vol(int sound_id, float volume) {
         SoundEntry* entry = &mk_sound_table[sound_id];
 
         handle = mslBankPlayVol(
-            request.bank, entry->bank, entry->sound, entry->field_0c, request.volume,
-            entry->field_18);
+            request.bank, entry->bank_sound_id, entry->track, entry->priority, request.volume,
+            entry->play_flags);
     }
     return handle;
 }
@@ -1137,8 +1137,8 @@ static float p_snd_req_delay(void) {
                 if (snd_calculate_volume(&request)) {
                     entry = &mk_sound_table[sound_id];
                     mslBankPlayVol(
-                        request.bank, entry->bank, entry->sound, entry->field_0c,
-                        request.volume, entry->field_18);
+                        request.bank, entry->bank_sound_id, entry->track, entry->priority,
+                        request.volume, entry->play_flags);
                 }
             }
         }
@@ -1188,8 +1188,8 @@ MslSoundHandle pan_vol_pitch_snd_req(
         }
         entry = &mk_sound_table[sound_id];
         handle = mslBankPlayVolPanPitch(
-            request.bank, entry->bank, entry->sound, entry->field_0c, request.volume,
-            pan, pitch, entry->field_18);
+            request.bank, entry->bank_sound_id, entry->track, entry->priority, request.volume,
+            pan, pitch, entry->play_flags);
     }
     return handle;
 }
@@ -1221,8 +1221,8 @@ static inline MslSoundHandle snd_play_pan_volume(int sound_id, float pan,
             }
             entry = &mk_sound_table[sound_id];
             handle = mslBankPlayVolPanPitch(
-                request.bank, entry->bank, entry->sound, entry->field_0c,
-                request.volume, pan, 1.0f, entry->field_18);
+                request.bank, entry->bank_sound_id, entry->track, entry->priority,
+                request.volume, pan, 1.0f, entry->play_flags);
         }
     }
     return handle;
@@ -1262,8 +1262,8 @@ static inline MslSoundHandle play_panned_sound(
         }
         entry = &mk_sound_table[sound_id];
         handle = mslBankPlayVolPanPitch(
-            request.bank, entry->bank, entry->sound, entry->field_0c,
-            request.volume, pan, 1.0f, entry->field_18);
+            request.bank, entry->bank_sound_id, entry->track, entry->priority,
+            request.volume, pan, 1.0f, entry->play_flags);
     }
     return handle;
 }
@@ -1309,8 +1309,8 @@ MslSoundHandle snd_req_vol(int sound_id, float volume) {
         SoundEntry* entry = &mk_sound_table[sound_id];
 
         handle = mslBankPlayVol(
-            request.bank, entry->bank, entry->sound, entry->field_0c, request.volume,
-            entry->field_18);
+            request.bank, entry->bank_sound_id, entry->track, entry->priority, request.volume,
+            entry->play_flags);
     }
     return handle;
 }
@@ -1514,8 +1514,8 @@ static inline MslSoundHandle play_random_sound(
             }
             entry = &mk_sound_table[sound_id];
             handle = mslBankPlayVolPanPitch(
-                request.bank, entry->bank, entry->sound, entry->field_0c,
-                request.volume, pan, pitch, entry->field_18);
+                request.bank, entry->bank_sound_id, entry->track, entry->priority,
+                request.volume, pan, pitch, entry->play_flags);
         }
     }
     return handle;

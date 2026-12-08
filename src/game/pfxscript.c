@@ -1339,7 +1339,7 @@ static void build_step_effect(
     for (emitter_index = 0; emitter_index < 2; emitter_index++) {
         if (active_pfx_environment()->spawn_tables[emitter_index].type != 0) {
             pfx_register_table(
-                (PfxTableRegistry*)&effect->vm, emitter_index,
+                &effect->vm, emitter_index,
                 active_pfx_environment()->spawn_tables[emitter_index].table);
         }
     }
@@ -1407,8 +1407,7 @@ static void build_step_effect(
     script_runtime->color1B4.b = 0xFF;
     script_runtime->color1B4.a = 0xFF;
     script_runtime->flag150_80 = 1;
-    pfx_render_set_blendmode(
-        (struct PfxRenderView*)runtime, description->blend_mode);
+    pfx_render_set_blendmode(runtime, description->blend_mode);
     if (description->texture->frame_count > 1) {
         animate_effect_texture(description->texture->horizontal_scale,
                                description->texture->frame_count,
@@ -1633,7 +1632,7 @@ void kill_at_plane(float plane) {
     environment = active_pfx_environment();
     effect = environment->effect;
     if (effect != 0) {
-        effect->effect_scale = plane;
+        effect->kill_plane = plane;
     }
 }
 
@@ -2480,7 +2479,7 @@ static void build_parametric_effect_from_table(
     for (emitter_index = 0; emitter_index < 2; emitter_index++) {
         if (environment->spawn_tables[emitter_index].type != 0) {
             pfx_register_table(
-                (PfxTableRegistry*)&effect->vm,
+                &effect->vm,
                 emitter_index,
                 environment->spawn_tables[emitter_index].table);
         }
@@ -2605,8 +2604,7 @@ static void build_parametric_effect_from_table(
     runtime->parametric->acceleration.x = description->field1C;
     runtime->parametric->acceleration.y = description->field20;
     runtime->parametric->acceleration.z = description->field24;
-    pfx_render_set_blendmode(
-        (struct PfxRenderView*)runtime, description->blend_mode);
+    pfx_render_set_blendmode(runtime, description->blend_mode);
     runtime->parametric->damping = environment->drag_coefficient;
     runtime->parametric->texture_rate = environment->growth_coefficient;
 

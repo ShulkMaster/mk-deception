@@ -183,9 +183,9 @@ struct MPVContext {
     s16* run_level_0a;
     s16* run_level_0b;
     s16* run_level_0c;
-    void* index_1120;
-    void* index_1100;
-    void* index_1160;
+    s8* scan;
+    s16* dc_sign_masks;
+    f32* coefficient_scale;
     void* index_1260;
     void* index_1280;
     u8* clip_base;
@@ -368,6 +368,10 @@ extern s16* mpvvlc_b_mbtype;
 extern s16* mpvvlc_motion_0;
 extern s16* mpvvlc_motion_1;
 extern s16* mpvvlc_cbp;
+extern u8* mpvvlc_y_dcsiz;
+extern u8* mpvvlc_c_dcsiz;
+extern u8* mpvvlc2_y_dcsiz;
+extern u8* mpvvlc2_c_dcsiz;
 extern u32* mpvvlc_run_level_8;
 extern s16* mpvvlc_run_level_4;
 extern s16* mpvvlc_run_level_2;
@@ -375,5 +379,7 @@ extern s16* mpvvlc_run_level_1;
 extern s16* mpvvlc_run_level_0a;
 extern s16* mpvvlc_run_level_0b;
 extern s16* mpvvlc_run_level_0c;
+extern u8 mpvbdec_dfl_iqm[64];
+extern u8 mpvbdec_zigzag[64];
 
 #endif

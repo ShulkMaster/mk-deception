@@ -527,7 +527,7 @@ static int sftim_GetTimeExtClock(SfdHandle* handle, int* value, int* scale)
         handle->timer_state.external_clock_object, &sample, &sample_scale);
     if (handle->playback_state != 4) {
         update = 0;
-    } else if (handle->field_0050 != 0) {
+    } else if (handle->pause_switch != 0) {
         update = 0;
     } else if (handle->playback_runtime.field_1C != 0) {
         update = 0;
@@ -648,7 +648,7 @@ unsigned int SFTIM_GetAudioStartSample(SfdTimerState* state, int sample_rate)
     return sample;
 }
 
-static int sftim_CheckStagnant(SfdHandle* handle)
+static int sftim_IsAudioStagnant(SfdHandle* handle)
 {
     SfdTimerState* timer;
     SfdTimerLibraryWork* library;
@@ -683,70 +683,91 @@ static int sftim_CheckStagnant(SfdHandle* handle)
 
 int SFTIM_IsStagnant(SfdHandle* handle)
 {
-    if (sftim_CheckStagnant(handle) != 0) {
+    if (sftim_IsAudioStagnant(handle) != 0) {
         SFLIB_SetErr(handle, 0xFF000222);
         return 1;
     }
     return 0;
 }
 
-static inline void sftim_VbInHn(SfdHandle* handle)
+static int sftim_GetVtimeTmr(SfdHandle* handle, int* value, int* scale)
 {
     int token;
-    int value;
-    int scale;
-    int update_video_clock;
-    int update_frame_clock;
     SfdTimeSourceFn get_time;
 
-    if (handle->playback_state != 4) {
-        update_video_clock = 0;
-    } else if (handle->field_0050 != 0) {
-        update_video_clock = 0;
-    } else if (handle->playback_runtime.field_1C != 0) {
-        update_video_clock = 0;
-    } else {
-        update_video_clock = 1;
+    SFLIB_LockCs(&token);
+    get_time = handle->timer_state.time_sources[SFSET_GetCond(handle, 0x0F)];
+    if (get_time == 0) {
+        get_time = sftim_GetTimeNone;
     }
-    if (update_video_clock != 0) {
+    get_time(handle, value, scale);
+    SFLIB_UnlockCs(&token);
+    return 0;
+}
+
+static void sftim_ResetVtimeTmr(SfdHandle* handle)
+{
+    if (SFSET_GetCond(handle, 0x47) == 1) {
+        handle->timer_state.previous_clock_sample =
+            handle->timer_state.video_clock_sample;
+    } else {
+        handle->timer_state.previous_clock_sample =
+            handle->timer_state.current_clock_sample;
+    }
+}
+
+static int sftim_IsVbinStIncre(SfdHandle* handle)
+{
+    if (handle->timer_state.field_02CC == -1) {
+        return 0;
+    }
+    if (handle->requested_state != 4) {
+        return 0;
+    }
+    return 1;
+}
+
+static int sftim_IsTimeIncre(SfdHandle* handle)
+{
+    if (handle->playback_state != 4) {
+        return 0;
+    }
+    if (handle->pause_switch != 0) {
+        return 0;
+    }
+    if (handle->playback_runtime.field_1C != 0) {
+        return 0;
+    }
+    return 1;
+}
+
+static void sftim_CntupHnVbIn(SfdHandle* handle)
+{
+    if (sftim_IsTimeIncre(handle) != 0) {
         handle->timer_state.video_clock_sample +=
             (unsigned int)handle->timer_state.speed;
     }
-
-    if (handle->timer_state.field_02CC == -1) {
-        update_frame_clock = 0;
-    } else if (handle->requested_state != 4) {
-        update_frame_clock = 0;
-    } else {
-        update_frame_clock = 1;
-    }
-    if (update_frame_clock != 0) {
+    if (sftim_IsVbinStIncre(handle) != 0) {
         handle->timer_state.field_02CC +=
             (unsigned int)handle->timer_state.speed;
     }
+}
 
+static void sftim_HnVbIn(SfdHandle* handle)
+{
+    int value;
+    int scale;
+
+    sftim_CntupHnVbIn(handle);
     if (SFSET_GetCond(handle, 0x47) == 1) {
-        SFLIB_LockCs(&token);
-        get_time =
-            handle->timer_state.time_sources[SFSET_GetCond(handle, 0x0F)];
-        if (get_time == 0) {
-            get_time = sftim_GetTimeNone;
-        }
-        get_time(handle, &value, &scale);
-        SFLIB_UnlockCs(&token);
+        sftim_GetVtimeTmr(handle, &value, &scale);
         if (handle->timer_state.current_time_value != value ||
             handle->timer_state.current_time_scale != scale) {
-            if (SFSET_GetCond(handle, 0x47) == 1) {
-                handle->timer_state.previous_clock_sample =
-                    handle->timer_state.video_clock_sample;
-            } else {
-                handle->timer_state.previous_clock_sample =
-                    handle->timer_state.current_clock_sample;
-            }
+            sftim_ResetVtimeTmr(handle);
             handle->timer_state.current_time_value = value;
             handle->timer_state.current_time_scale = scale;
         }
-        handle->field_0044 = 1;
+        handle->change_flag = 1;
     }
 }
 
@@ -764,7 +785,7 @@ void SFTIM_VbIn(void)
             continue;
         }
 
-        sftim_VbInHn(handle);
+        sftim_HnVbIn(handle);
     }
 }
 
@@ -860,7 +881,6 @@ static inline void sftim_InitStreamTimeUnit(SfdTimerStreamTimeUnit* unit)
 
 #pragma push
 #pragma opt_propagation off
-#pragma section sconst_type ".rodata" data_mode=far_abs
 void SFTIM_InitHn(SfdHandle* handle, SfdTimerState* state)
 {
     int i;
@@ -896,18 +916,18 @@ void SFTIM_InitHn(SfdHandle* handle, SfdTimerState* state)
     state->field_0150 = -1;
     state->audio_start_pts = -1;
 
-    state->sample_history.fields_00[0] = 0;
-    state->sample_history.fields_00[1] = 0;
-    state->sample_history.fields_00[2] = 0;
+    state->sample_history.field_00 = 0;
+    state->sample_history.concat_time = 0;
+    state->sample_history.concat_index = 0;
     sample = state->sample_history.samples;
     for (i = 0; i < (int)(sizeof(state->sample_history.samples) /
                               sizeof(state->sample_history.samples[0])); i++) {
         *sample++ = 0;
     }
-    state->sample_window.enabled = 1;
-    state->sample_window.fields_04[0] = 0;
-    state->sample_window.fields_04[1] = 0;
-    state->sample_window.fields_04[2] = 0;
+    state->sample_window.sample_rate = 1;
+    state->sample_window.total_samples = 0;
+    state->sample_window.write_index = 0;
+    state->sample_window.read_index = 0;
     sample = state->sample_window.samples;
     for (i = 0; i < (int)(sizeof(state->sample_window.samples) /
                               sizeof(state->sample_window.samples[0])); i++) {
@@ -946,7 +966,6 @@ void SFTIM_InitHn(SfdHandle* handle, SfdTimerState* state)
     state->video_pts.field_04 = 0;
     state->video_pts.field_08 = 0;
 }
-#pragma section sconst_type
 #pragma pop
 
 void SFTIM_Finish(SfdTimerLibraryWork* work)

@@ -71,15 +71,9 @@ static inline void insert_node(_ListNode** list, _ListNode* node) {
     link_node(list, node);
 }
 
-void ListInsertAtTail(_ListNode** list, _ListNode* node) {
-    _ListNode* tail;
+_ListNode* ListGetTailFromHead(_ListNode** list) {
+    _ListNode* tail = 0;
 
-    if (node->previous_link != 0) {
-        mslDebugPrintf("ListInsert: was in another list, performing REMOVE first\n");
-        node = remove_node(&node);
-    }
-
-    tail = 0;
     if (list != 0) {
         _ListNode* head = *list;
         if (head != 0) {
@@ -89,6 +83,18 @@ void ListInsertAtTail(_ListNode** list, _ListNode* node) {
             }
         }
     }
+    return tail;
+}
+
+void ListInsertAtTail(_ListNode** list, _ListNode* node) {
+    _ListNode* tail;
+
+    if (node->previous_link != 0) {
+        mslDebugPrintf("ListInsert: was in another list, performing REMOVE first\n");
+        node = remove_node(&node);
+    }
+
+    tail = ListGetTailFromHead(list);
 
     if (tail == node) {
         mslDebugPrintf("ListInsert FIXME: node to insert was already tail of list\n");
@@ -146,7 +152,7 @@ void ListInsert(_ListNode** list, _ListNode* node) {
     }
     if (node->previous_link != 0) {
         mslDebugPrintf("ListInsert: was in another list, performing REMOVE first\n");
-        node = remove_node(&node);
+        node = ListRemove(&node);
     }
     link_node(list, node);
 }
@@ -221,7 +227,7 @@ void ListNodeFree(ListPool* pool, _ListNode* node) {
         if (pool->element_size == 0) {
             node->data = 0;
         }
-        insert_node(&pool->free_list, node);
+        ListInsert(&pool->free_list, node);
         pool->allocated_count--;
     }
 }

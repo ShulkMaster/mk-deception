@@ -8,7 +8,6 @@ static u32* g_baseARAMtoVM = 0;
 static u32* g_baseVMtoARAM = 0;
 static u32 g_totalAllocatedVM = 0;
 
-#pragma opt_strength_reduction off
 int VMAlloc(void* virtual_address, u32 size)
 {
     static u32 g_nextARAMPageToCheck;
@@ -44,7 +43,6 @@ int VMAlloc(void* virtual_address, u32 size)
 
     return 1;
 }
-#pragma opt_strength_reduction reset
 
 u32 __VMTranslateVMPageToARAMPage(u32 virtual_address)
 {

@@ -79,7 +79,7 @@ static int SFUO_Create(SfdHandle* handle)
     handle->transports[SFD_USER_OUTPUT_TRANSPORT].context =
         &handle->user_output_work;
     buffer_index =
-        handle->transports[SFD_USER_OUTPUT_TRANSPORT].parameter_10;
+        handle->transports[SFD_USER_OUTPUT_TRANSPORT].input_buffer;
     handle->user_output_work.state = 0;
     sfuo_InitCh(handle, &handle->user_output_work, buffer_index);
     return 0;
@@ -90,13 +90,13 @@ static int SFUO_ExecServer(SfdHandle* handle)
     if (SFTRN_GetTermFlg(handle, SFD_USER_OUTPUT_TRANSPORT) != 1 &&
         SFBUF_GetTermFlg(
             handle,
-            handle->transports[SFD_USER_OUTPUT_TRANSPORT].parameter_10) == 1) {
+            handle->transports[SFD_USER_OUTPUT_TRANSPORT].input_buffer) == 1) {
         SFTRN_SetTermFlg(handle, SFD_USER_OUTPUT_TRANSPORT, 1);
     }
     if (SFTRN_GetPrepFlg(handle, SFD_USER_OUTPUT_TRANSPORT) != 1 &&
         SFBUF_GetPrepFlg(
             handle,
-            handle->transports[SFD_USER_OUTPUT_TRANSPORT].parameter_10) == 1) {
+            handle->transports[SFD_USER_OUTPUT_TRANSPORT].input_buffer) == 1) {
         SFTRN_SetPrepFlg(handle, SFD_USER_OUTPUT_TRANSPORT, 1);
     }
     return 0;
@@ -122,7 +122,7 @@ int SFD_SetUsrSj(SfdHandle* handle, int channel_index, SJ* stream_joint,
         return SFLIB_SetErr(0, 0xFF000191);
     }
     buffer_index =
-        handle->transports[SFD_USER_OUTPUT_TRANSPORT].parameter_10;
+        handle->transports[SFD_USER_OUTPUT_TRANSPORT].input_buffer;
     work = handle->transports[SFD_USER_OUTPUT_TRANSPORT].context;
     if (buffer_index == SFD_USER_OUTPUT_TRANSPORT) {
         return SFLIB_SetErr(handle, 0xFF000602);

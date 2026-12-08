@@ -6,9 +6,40 @@
 typedef struct MwsPlayer MwsPlayer;
 typedef struct SJ SJ;
 
+typedef struct MwsTransportPair {
+    int first;
+    int second;
+} MwsTransportPair;
+
+typedef struct MwsTransportFrameInfo {
+    MwsTransportPair pairs[7];
+} MwsTransportFrameInfo;
+
 typedef struct MwsFrameInfo {
     void* frame;
+    int frame_structure;
+    int width;
+    int height;
+    int macroblocks_per_row;
+    int macroblock_rows;
+    int picture_type;
+    int frame_rate;
+    int display_time;
+    int display_time_source;
+    int display_scale;
+    int picture_order;
+    int presentation_time;
+    int presentation_source;
+    int field_38;
+    int field_3C;
+    void* picture_user_data;
+    int picture_user_size;
+    int display_mode;
+    int reserved_4C;
+    MwsTransportFrameInfo transport;
 } MwsFrameInfo;
+
+RETAIL_LAYOUT_CHECK(MwsFrameInfoSizeCheck, sizeof(MwsFrameInfo) == 0x88);
 
 typedef SFXFrameInfo SfxFrameInfo;
 

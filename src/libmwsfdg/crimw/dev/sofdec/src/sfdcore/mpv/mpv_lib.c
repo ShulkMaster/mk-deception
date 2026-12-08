@@ -36,9 +36,6 @@ u8* mpv_clip_0_255_base;
 u8 mpv_clip_0_255_tbl[0x400];
 int mpvlib_use_lc;
 
-extern u8* mpvvlc_y_dcsiz;
-extern u8* mpvvlc_c_dcsiz;
-
 extern void MPVBDEC_Init(void* context);
 static MPVContext* mpvlib_InitHn(MPVContext* handle);
 static MPVContext* mpvlib_SearchFreeHn(void);
@@ -279,9 +276,9 @@ static MPVContext* mpvlib_InitHn(MPVContext* handle)
     handle->run_level_0c = mpvvlc_run_level_0c;
     handle->index_1260 = index_work + 0x1260;
     handle->index_1280 = index_work + 0x1280;
-    handle->index_1120 = index_work + 0x1120;
-    handle->index_1100 = index_work + 0x1100;
-    handle->index_1160 = index_work + 0x1160;
+    handle->scan = (s8*)(index_work + 0x1120);
+    handle->dc_sign_masks = (s16*)(index_work + 0x1100);
+    handle->coefficient_scale = (f32*)(index_work + 0x1160);
     handle->clip_base = mpv_clip_0_255_base;
 
     handle->sources.field_00 = handle->clip_base;
