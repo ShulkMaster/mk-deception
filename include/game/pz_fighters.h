@@ -159,8 +159,8 @@ extern float p_plyr_pz_fighter_start(void);
 
 void pz_fighter_attack(AniData* animation, PuzzleAttackParameters* attack, int reaction);
 void pz_fighter_startup_attack(
-    AniData* animation, float frame1, float frame2, float frame3, float frame4,
-    unsigned int field0C, unsigned int field10, int field14,
+    AniData* animation, float frame, float blend_rate, float step, float weight,
+    unsigned int voice_event, unsigned int whoosh_event, int transition,
     unsigned int reaction_mode, float desired_distance);
 
 extern PuzzleFightersEngine g_pz_fighters_engine;

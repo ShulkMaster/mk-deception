@@ -271,8 +271,8 @@ void mwl_convFrmInfFromSFD(MwsPlayer* player, SfdVideoFrameInfo* source,
     int display_time_source;
     int display_scale;
     int presentation_source;
-    int field_38;
-    int field_3C;
+    int decoded_dct_count;
+    int skipped_dct_count;
     int picture_order;
     MwsFrameInfo* output = output_pointer;
 
@@ -314,12 +314,12 @@ void mwl_convFrmInfFromSFD(MwsPlayer* player, SfdVideoFrameInfo* source,
         picture_type = 1;
         break;
     }
-    display_time_source = source->field_34;
+    display_time_source = source->concat_time_value;
     display_scale = source->display_time_scale;
-    presentation_source = source->field_30;
+    presentation_source = source->time_value;
     picture_order = source->picture_order;
-    field_38 = source->field_24;
-    field_3C = source->field_28;
+    decoded_dct_count = source->decoded_dct_count;
+    skipped_dct_count = source->skipped_dct_count;
     if (SFD_GetFps(sfd, &frame_rate) != 0) {
         MWSFSVM_Error("E201301: MWSFD: GetFps failed.");
     }
@@ -342,8 +342,8 @@ void mwl_convFrmInfFromSFD(MwsPlayer* player, SfdVideoFrameInfo* source,
     output->picture_order = picture_order;
     output->presentation_time = presentation_time;
     output->presentation_source = presentation_source;
-    output->field_38 = field_38;
-    output->field_3C = field_3C;
+    output->decoded_dct_count = decoded_dct_count;
+    output->skipped_dct_count = skipped_dct_count;
 
     internal_picture_user = &player->internal_picture_user;
     configured_picture_user = player->picture_user;

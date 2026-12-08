@@ -1024,7 +1024,7 @@ static inline void script_distance_branch(unsigned int function_index) {
     trial_register_script_function(function_index);
     function_index--;
     active_cmdscript->func_name =
-        &((char*)active_cmdscript->mko->string_reloc)
+        &active_cmdscript->mko->string_reloc
             [active_cmdscript->mko->func_defs[function_index].name_offset - 1];
 }
 
@@ -1722,7 +1722,7 @@ static void _gosub(void) {
         active_cmdscript->mko->func_defs[function_index - 1].code_offset;
     function = &active_cmdscript->mko->func_defs[function_index - 1];
     active_cmdscript->func_name =
-        &((char*)active_cmdscript->mko->string_reloc)[function->name_offset - 1];
+        &active_cmdscript->mko->string_reloc[function->name_offset - 1];
 }
 
 static void _branch(void) {

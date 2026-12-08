@@ -102,8 +102,8 @@ struct PuzzleFatalityController {
     int phase;
     int preround_active;
     int controller_step;
-    int attacker_player;
     int victim_player;
+    int attacker_player;
     unsigned int preround_timer;
     unsigned int loop_sound;
     float phase_time;
@@ -216,20 +216,20 @@ static float p_snake_controller(void);
 void fx_resume_emit(unsigned int effect);
 
 static void pz_fighter_grinder_entering_fatality(
-    int attacker, int victim);
+    int victim, int attacker);
 static void pz_fighter_chomper_entering_fatality(
-    int attacker, int victim);
+    int victim, int attacker);
 static void pz_fighter_chomper2_entering_fatality(
-    int attacker, int victim);
+    int victim, int attacker);
 static void pz_fighter_objects_falling_entering_fatality(
-    int attacker, int victim);
+    int victim, int attacker);
 
 static void pz_fighter_lightning_entering_fatality(
-    int attacker, int victim);
+    int victim, int attacker);
 static void pz_fighter_snake_entering_fatality(
-    int attacker, int victim);
+    int victim, int attacker);
 static void pz_fighter_burn_entering_fatality(
-    int attacker, int victim);
+    int victim, int attacker);
 
 static float pz_fighter_grinder_unload(void);
 static float pz_fighter_chomper_unload(void);
@@ -310,8 +310,6 @@ struct PuzzleFatalityDefinitions g_fatalityTable = {
         {pz_fighter_load_and_place_initial_burn, 100, 0},
     }
 };
-void pz_fighter_load_place_fatality_elements(int fatality);
-void pz_fighters_fatality_start(int attacker, int victim);
 
 #define SETUP_SNAKE_EFFECT(name, object, pause_after_setup)                  \
     do {                                                                    \
@@ -407,7 +405,7 @@ static inline void pz_snake_lunge(unsigned int snake) {
     }
 }
 
-static inline float do_pz_fatality_manage_lightning_fx(Vec* position) {
+static float do_pz_fatality_manage_lightning_fx(Vec* position) {
     unsigned int lightning_smoke;
     unsigned int spark;
     unsigned int burning_smoke;
@@ -445,7 +443,7 @@ static inline float do_pz_fatality_manage_lightning_fx(Vec* position) {
     return 0.0f;
 }
 
-static inline MkObj* do_pz_fatality_lightning_strike(Vec* position) {
+static MkObj* do_pz_fatality_lightning_strike(Vec* position) {
     MkObj* bolt;
     AniTextureControl* texture;
 
@@ -1149,28 +1147,28 @@ static float p_grinder_controller(void) {
         g_pz_fighter_fatality_engine.controller->active = 0;
         changed = 1;
         g_pz_fighter_fatality_engine.controller->grinder_target[
-            g_pz_fighter_fatality_engine.controller->victim_player] = 0.3f;
-        g_pz_fighter_fatality_engine.controller->hazard_motion[
-            g_pz_fighter_fatality_engine.controller->victim_player][0] =
-            0.002f;
-        g_pz_fighter_fatality_engine.controller->grinder_target[
-            g_pz_fighter_fatality_engine.controller->attacker_player] = 0.2f;
+            g_pz_fighter_fatality_engine.controller->attacker_player] = 0.3f;
         g_pz_fighter_fatality_engine.controller->hazard_motion[
             g_pz_fighter_fatality_engine.controller->attacker_player][0] =
+            0.002f;
+        g_pz_fighter_fatality_engine.controller->grinder_target[
+            g_pz_fighter_fatality_engine.controller->victim_player] = 0.2f;
+        g_pz_fighter_fatality_engine.controller->hazard_motion[
+            g_pz_fighter_fatality_engine.controller->victim_player][0] =
             0.001f;
     } else if (g_pz_fighter_fatality_engine.controller->substate == 1) {
         g_pz_fighter_fatality_engine.controller->substate = 0;
         g_pz_fighter_fatality_engine.controller->controller_step = 1;
         changed = 1;
         g_pz_fighter_fatality_engine.controller->grinder_target[
-            g_pz_fighter_fatality_engine.controller->victim_player] = 0.05f;
-        g_pz_fighter_fatality_engine.controller->hazard_motion[
-            g_pz_fighter_fatality_engine.controller->victim_player][0] =
-            0.002f;
-        g_pz_fighter_fatality_engine.controller->grinder_target[
             g_pz_fighter_fatality_engine.controller->attacker_player] = 0.05f;
         g_pz_fighter_fatality_engine.controller->hazard_motion[
             g_pz_fighter_fatality_engine.controller->attacker_player][0] =
+            0.002f;
+        g_pz_fighter_fatality_engine.controller->grinder_target[
+            g_pz_fighter_fatality_engine.controller->victim_player] = 0.05f;
+        g_pz_fighter_fatality_engine.controller->hazard_motion[
+            g_pz_fighter_fatality_engine.controller->victim_player][0] =
             0.001f;
     }
 
@@ -1664,12 +1662,12 @@ static float pz_fighter_grinder_unload(void) {
 }
 
 static void pz_fighter_grinder_entering_fatality(
-    int attacker, int victim) {
+    int victim, int attacker) {
     g_pz_fighter_fatality_engine.controller->active = 1;
     g_pz_fighter_fatality_engine.controller->substate = 0;
     g_pz_fighter_fatality_engine.controller->state = 0;
-    g_pz_fighter_fatality_engine.controller->attacker_player = attacker;
     g_pz_fighter_fatality_engine.controller->victim_player = victim;
+    g_pz_fighter_fatality_engine.controller->attacker_player = attacker;
     g_pz_fighter_fatality_engine.controller->loop_sound =
         snd_req_vol(0x1AB7, 0.6f);
     g_pz_fighter_fatality_engine.controller->phase_time = 0.6f;
@@ -2445,13 +2443,13 @@ static float pz_fighter_chomper_unload(void) {
 }
 
 static void pz_fighter_chomper_entering_fatality(
-    int attacker, int victim) {
+    int victim, int attacker) {
     g_pz_fighter_fatality_engine.active_effect = 0;
     g_pz_fighter_fatality_engine.controller->active = 1;
     g_pz_fighter_fatality_engine.controller->substate = 0;
     g_pz_fighter_fatality_engine.controller->state = 0;
-    g_pz_fighter_fatality_engine.controller->attacker_player = attacker;
     g_pz_fighter_fatality_engine.controller->victim_player = victim;
+    g_pz_fighter_fatality_engine.controller->attacker_player = attacker;
     g_pz_fighter_fatality_engine.controller->phase = 0;
 
     reset_chomper_motion(2);
@@ -3017,13 +3015,13 @@ static float pz_fighter_chomper2_unload(void) {
 }
 
 static void pz_fighter_chomper2_entering_fatality(
-    int attacker, int victim) {
+    int victim, int attacker) {
     g_pz_fighter_fatality_engine.active_effect = 0;
     g_pz_fighter_fatality_engine.controller->active = 1;
     g_pz_fighter_fatality_engine.controller->state =
         g_pz_fighter_fatality_engine.controller->substate = 0;
-    g_pz_fighter_fatality_engine.controller->attacker_player = attacker;
     g_pz_fighter_fatality_engine.controller->victim_player = victim;
+    g_pz_fighter_fatality_engine.controller->attacker_player = attacker;
     g_pz_fighter_fatality_engine.controller->phase = 0;
 
     reset_chomper_motion(1);
@@ -3078,7 +3076,7 @@ static void pz_fighter_set_objects_falling_obj(
         g_pz_fighter_fatality_engine.hazard_groups[side]
             .objects[2]->flags_08_bits.pos_enabled = 1;
         g_pz_fighter_fatality_engine.hazard_groups[side]
-            .objects[0]->flags_08_bits.scale_dirty = 1;
+            .objects[0]->flags_08_bits.scale_enabled = 1;
         g_pz_fighter_fatality_engine.hazard_groups[side]
             .objects[0]->scale.x = 0.5f;
         g_pz_fighter_fatality_engine.hazard_groups[side]
@@ -3088,7 +3086,7 @@ static void pz_fighter_set_objects_falling_obj(
         g_pz_fighter_fatality_engine.hazard_groups[side].objects[1]->pos.y -=
             0.65f;
         g_pz_fighter_fatality_engine.hazard_groups[side]
-            .objects[2]->flags_08_bits.scale_dirty = 1;
+            .objects[2]->flags_08_bits.scale_enabled = 1;
         g_pz_fighter_fatality_engine.hazard_groups[side]
             .objects[2]->scale.x = 0.7f;
         g_pz_fighter_fatality_engine.hazard_groups[side]
@@ -3519,7 +3517,7 @@ static float pz_fighters_objects_falling_fatality_prep(void) {
             falling_object->pos.z = attacker_object->pos.value.z;
             falling_object->pos.y = 3.2f;
             falling_object->pos_vel.y = -0.052f;
-            falling_object->flags_08_bits.scale_dirty = 1;
+            falling_object->flags_08_bits.scale_enabled = 1;
             falling_object->scale.x = 0.5f;
             falling_object->scale.y = 0.5f;
             falling_object->scale.z = 0.5f;
@@ -3650,13 +3648,13 @@ static float pz_fighter_objects_falling_unload(void) {
 }
 
 static void pz_fighter_objects_falling_entering_fatality(
-    int attacker, int victim) {
+    int victim, int attacker) {
     g_pz_fighter_fatality_engine.active_effect = 0;
     g_pz_fighter_fatality_engine.controller->active = 1;
     g_pz_fighter_fatality_engine.controller->substate = 0;
     g_pz_fighter_fatality_engine.controller->state = 0;
-    g_pz_fighter_fatality_engine.controller->attacker_player = attacker;
     g_pz_fighter_fatality_engine.controller->victim_player = victim;
+    g_pz_fighter_fatality_engine.controller->attacker_player = attacker;
     g_pz_fighter_fatality_engine.controller->phase = 0;
 }
 
@@ -4066,7 +4064,7 @@ static float pz_fighter_lightning_unload(void) {
 }
 
 static void pz_fighter_lightning_entering_fatality(
-    int attacker, int victim) {
+    int victim, int attacker) {
     unsigned int lightning_smoke;
     unsigned int burning_smoke;
 
@@ -4079,8 +4077,8 @@ static void pz_fighter_lightning_entering_fatality(
     g_pz_fighter_fatality_engine.controller->active = 1;
     g_pz_fighter_fatality_engine.controller->substate = 0;
     g_pz_fighter_fatality_engine.controller->state = 0;
-    g_pz_fighter_fatality_engine.controller->attacker_player = attacker;
     g_pz_fighter_fatality_engine.controller->victim_player = victim;
+    g_pz_fighter_fatality_engine.controller->attacker_player = attacker;
     g_pz_fighter_fatality_engine.controller->phase = 0;
 }
 
@@ -4501,12 +4499,12 @@ static float pz_fighter_snake_unload(void) {
 }
 
 static void pz_fighter_snake_entering_fatality(
-    int attacker, int victim) {
+    int victim, int attacker) {
     g_pz_fighter_fatality_engine.controller->active = 1;
     g_pz_fighter_fatality_engine.controller->substate = 0;
     g_pz_fighter_fatality_engine.controller->state = 0;
-    g_pz_fighter_fatality_engine.controller->attacker_player = attacker;
     g_pz_fighter_fatality_engine.controller->victim_player = victim;
+    g_pz_fighter_fatality_engine.controller->attacker_player = attacker;
     g_pz_fighter_fatality_engine.controller->phase_time = 0.6f;
     g_pz_fighter_fatality_engine.controller->phase = 0;
 }
@@ -4854,17 +4852,17 @@ static float pz_fighter_burn_unload(void) {
 }
 
 static void pz_fighter_burn_entering_fatality(
-    int attacker, int victim) {
+    int victim, int attacker) {
     g_pz_fighter_fatality_engine.controller->active = 1;
     g_pz_fighter_fatality_engine.controller->substate = 0;
     g_pz_fighter_fatality_engine.controller->state = 0;
-    g_pz_fighter_fatality_engine.controller->attacker_player = attacker;
     g_pz_fighter_fatality_engine.controller->victim_player = victim;
+    g_pz_fighter_fatality_engine.controller->attacker_player = attacker;
     g_pz_fighter_fatality_engine.controller->phase = 0;
 }
 
-void pz_fighters_fatality_start(int attacker, int victim) {
-    void (*functions[10])(int attacker, int victim) = {
+void pz_fighters_fatality_start(int victim, int attacker) {
+    void (*functions[10])(int victim, int attacker) = {
         pz_fighter_grinder_entering_fatality,
         pz_fighter_chomper_entering_fatality,
         pz_fighter_chomper2_entering_fatality,
@@ -4875,7 +4873,7 @@ void pz_fighters_fatality_start(int attacker, int victim) {
         0, 0, 0,
     };
 
-    functions[g_pz_fighters_engine.fatality_index](attacker, victim);
+    functions[g_pz_fighters_engine.fatality_index](victim, attacker);
 }
 
 void pz_fighters_fatality_unload(void) {
@@ -4923,7 +4921,7 @@ void pz_fighters_fatality_round_over(void) {
     functions[g_pz_fighters_engine.fatality_index]();
 }
 
-void pz_fighter_load_place_fatality_elements(int fatality) {
+void pz_fighter_load_place_fatality_elements(unsigned int fatality) {
     g_pz_fighter_fatality_engine.scene_objects[0] = 0;
     g_pz_fighter_fatality_engine.scene_objects[1] = 0;
     g_fatalityTable.entries[fatality].load_and_place();

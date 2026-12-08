@@ -114,7 +114,7 @@ struct ClothWindPdata {
     int ticks;
 };
 
-static inline ClothBone* find_cloth_bone(MkObj* obj, int bone_id) {
+static ClothBone* find_cloth_bone(MkObj* obj, int bone_id) {
     ClothBone* bone = obj->cloth_bones;
     unsigned int index;
     bone_id &= 0xFFF;
@@ -127,7 +127,7 @@ static inline ClothBone* find_cloth_bone(MkObj* obj, int bone_id) {
     return NULL;
 }
 
-static inline void set_target_bone(ClothBone* bone, ClothBone* target) {
+static void set_target_bone(ClothBone* bone, ClothBone* target) {
     if (bone != 0 && target != 0) {
         bone->target_bone = target;
         gxVectUVV3ToV3(
@@ -137,7 +137,39 @@ static inline void set_target_bone(ClothBone* bone, ClothBone* target) {
     }
 }
 
-static inline MkObj* start_axis_indicator(
+static void set_ground_y(ClothBone* bone, float ground_y) {
+    if (bone != 0) {
+        bone->flags_30_bits.use_ground_y = 1;
+        bone->ground_y = ground_y;
+    }
+}
+
+static void add_coll_pt(ClothBone* bone, float x, float y, float z) {
+    if (bone != 0) {
+        bone->collision_points[bone->collision_point_count].position.x = x;
+        bone->collision_points[bone->collision_point_count].position.y = y;
+        bone->collision_points[bone->collision_point_count].position.z = z;
+        bone->collision_point_count++;
+    }
+}
+
+static void set_coll_offset_xz(ClothBone* bone, float x, float z) {
+    if (bone != 0) {
+        bone->collision_offset.x = x;
+        bone->collision_offset.y = 0.0f;
+        bone->collision_offset.z = z;
+    }
+}
+
+static void set_coll_offset(ClothBone* bone, float x, float y, float z) {
+    if (bone != 0) {
+        bone->collision_offset.x = x;
+        bone->collision_offset.y = y;
+        bone->collision_offset.z = z;
+    }
+}
+
+static MkObj* start_axis_indicator(
     MkObj* target, int bone_index, float scale, MkProcEntryFn track) {
     struct AxisPdata* pdata;
     MkProc* proc;
@@ -184,7 +216,7 @@ static inline MkObj* start_axis_indicator(
     return axis;
 }
 
-static inline void cloth_coll_plane_insert_cloth_bone(ClothCollisionPlane* plane, ClothBone* bone) {
+static void cloth_coll_plane_insert_cloth_bone(ClothCollisionPlane* plane, ClothBone* bone) {
     unsigned int index;
 
     if (plane == 0) {
@@ -200,7 +232,7 @@ static inline void cloth_coll_plane_insert_cloth_bone(ClothCollisionPlane* plane
     }
 }
 
-static inline void cloth_coll_insert_cloth_bone(ClothCollisionVolume* volume, ClothBone* bone) {
+static void cloth_coll_insert_cloth_bone(ClothCollisionVolume* volume, ClothBone* bone) {
     unsigned int index;
 
     if (volume == 0) {
@@ -217,7 +249,7 @@ static inline void cloth_coll_insert_cloth_bone(ClothCollisionVolume* volume, Cl
     }
 }
 
-static inline ClothCollisionVolume* insert_cloth_coll(
+static ClothCollisionVolume* insert_cloth_coll(
     MkObj* object, int bone_index, float radius) {
     MkBone* bone;
     ClothCollisionVolume* volume;
@@ -243,7 +275,7 @@ static inline ClothCollisionVolume* insert_cloth_coll(
     return volume;
 }
 
-static inline void insert_cloth_force(
+static void insert_cloth_force(
     MkObj* obj, ClothBone* first, ClothBone* second,
     float rest_length, float stiffness) {
     struct ClothForcePdata* pdata;
@@ -272,7 +304,7 @@ static inline void publish_current_wind(double x, double y, double z) {
     wind_v3.z = z;
 }
 
-static inline int cloth_vector_cylinder_displacement(const Vec* point) {
+static int collide_vector_to_cylinder_GX(const Vec* point) {
     RwMatrixPosition world_position;
     RwMatrixPosition target_position;
     RwMatrixPosition direction;
@@ -388,6 +420,18 @@ int find_cloth_bone_id_from_tag(MkObj* obj, int tag) {
     return -1;
 }
 
+static void cloth_bone_init_data(ClothBone* cloth_bone, ClothInitEntry* entry) {
+    cloth_bone->stiffness_squared = entry->stiffness * entry->stiffness;
+    cloth_bone->table_weight = entry->segment_length;
+    cloth_bone->segment_length = gxMathFastSqrt(entry->segment_length);
+    cloth_bone->force_step = -entry->force / 50.0f;
+    cloth_bone->stretch_weight = 0.0f;
+    cloth_bone->damping_factor = 1.0f - entry->damping * entry->damping;
+    cloth_bone->initial_x = entry->initial_x;
+    cloth_bone->initial_z = entry->initial_z;
+    cloth_bone->table_scale = entry->table_scale;
+}
+
 void cloth_bones_init_by_tbl(
     MkObj* object, ClothInitEntry* table, int count) {
     ClothBone* cloth_bone;
@@ -409,17 +453,7 @@ void cloth_bones_init_by_tbl(
                     table[index].initial_z = 0.0f;
                 }
             }
-            cloth_bone->stiffness_squared =
-                table[index].stiffness * table[index].stiffness;
-            cloth_bone->table_weight = table[index].segment_length;
-            cloth_bone->segment_length = gxMathFastSqrt(table[index].segment_length);
-            cloth_bone->force_step = -table[index].force / 50.0f;
-            cloth_bone->stretch_weight = 0.0f;
-            cloth_bone->damping_factor =
-                1.0f - table[index].damping * table[index].damping;
-            cloth_bone->initial_x = table[index].initial_x;
-            cloth_bone->initial_z = table[index].initial_z;
-            cloth_bone->table_scale = table[index].table_scale;
+            cloth_bone_init_data(cloth_bone, &table[index]);
         }
     }
 }
@@ -1095,7 +1129,7 @@ static void cloth_coll_vector_cyl(void) {
         &local_position.value, &object_offset,
         (Mat33*)&cloth_coll_bone_parent_world_mat_inv);
     cloth_bone->collision_local_position_row = local_position;
-    if (cloth_vector_cylinder_displacement(
+    if (collide_vector_to_cylinder_GX(
             &cloth_bone->collision_local_position)) {
         PSVECAdd(
             &cloth_bone->force_position, &pt_displacement_v.xyz,
@@ -1115,7 +1149,7 @@ static void cloth_coll_vector_cyl(void) {
         gxMat33Tx31(
             &world_point, &object_offset,
             (Mat33*)&cloth_coll_bone_parent_world_mat_inv);
-        if (cloth_vector_cylinder_displacement(&world_point)) {
+        if (collide_vector_to_cylinder_GX(&world_point)) {
             position_weight = 1.0f - cloth_bone->table_scale;
             PSVECScale(
                 &pt_displacement_v.xyz, &pt_displacement_v.xyz,
@@ -1135,7 +1169,7 @@ static inline void cloth_project_axis_point(Vec* out, const Vec* origin,
     PSVECAdd(origin, &offset, out);
 }
 
-static inline int collide_pt_against_coll_bone_inside_GX(const Vec* point)
+static int collide_pt_against_coll_bone_inside_GX(const Vec* point)
 {
     RwMatrixPosition axis_point;
     RwMatrixPosition radial_direction;
@@ -1606,10 +1640,7 @@ void mks_set_ground_y_all_cloth_bones(float ground_y) {
 
     bone = plyr_obj->cloth_bones;
     for (i = 0; i < plyr_obj->cloth_bone_count; i++) {
-        if (bone != 0) {
-            bone->flags_30_bits.use_ground_y = 1;
-            bone->ground_y = ground_y;
-        }
+        set_ground_y(bone, ground_y);
         bone++;
     }
 }
@@ -1624,47 +1655,19 @@ void mks_set_cb1_wind_normal(float x, float y, float z) {
 }
 
 void mks_cb1_set_ground_y(float ground_y) {
-    ClothBone* bone;
-
-    bone = mks_cb1;
-    if (bone != 0) {
-        bone->flags_30_bits.use_ground_y = 1;
-        bone->ground_y = ground_y;
-    }
+    set_ground_y(mks_cb1, ground_y);
 }
 
 void mks_cb1_add_coll_pt(float x, float y, float z) {
-    ClothBone* bone;
-
-    bone = mks_cb1;
-    if (bone != 0) {
-        bone->collision_points[bone->collision_point_count].position.x = x;
-        bone->collision_points[bone->collision_point_count].position.y = y;
-        bone->collision_points[bone->collision_point_count].position.z = z;
-        bone->collision_point_count++;
-    }
+    add_coll_pt(mks_cb1, x, y, z);
 }
 
 void mks_cb1_set_coll_offset_xz(float x, float z) {
-    ClothBone* bone;
-
-    bone = mks_cb1;
-    if (bone != 0) {
-        bone->collision_offset.x = x;
-        bone->collision_offset.y = 0.0f;
-        bone->collision_offset.z = z;
-    }
+    set_coll_offset_xz(mks_cb1, x, z);
 }
 
 void mks_cb1_set_coll_offset(float x, float y, float z) {
-    ClothBone* bone;
-
-    bone = mks_cb1;
-    if (bone != 0) {
-        bone->collision_offset.x = x;
-        bone->collision_offset.y = y;
-        bone->collision_offset.z = z;
-    }
+    set_coll_offset(mks_cb1, x, y, z);
 }
 
 void mks_set_cb1_target_bone_cb2(void) {
@@ -1711,13 +1714,11 @@ void mks_cc1_eq_insert_cloth_coll(int bone_index, float radius) {
     mks_cc1 = insert_cloth_coll(plyr_obj, bone_index, radius);
 }
 
-void mks_ccp1_eq_insert_cloth_coll_plane(
-    int bone_index, float distance,
+static ClothCollisionPlane* insert_cloth_coll_plane(
+    MkObj* object, int bone_index, float distance,
     float normal_x, float normal_y, float normal_z) {
     ClothCollisionPlane* plane;
-    MkObj* object;
 
-    object = plyr_obj;
     plane = (ClothCollisionPlane*)get_mkhdr(
         &vtbl_cloth_coll_plane, sizeof(*plane));
     if (plane != 0) {
@@ -1733,7 +1734,14 @@ void mks_ccp1_eq_insert_cloth_coll_plane(
         PSVECNormalize(normal, normal);
         mk_insert((MkHdr*)plane, &object->list_80);
     }
-    mks_ccp1 = plane;
+    return plane;
+}
+
+void mks_ccp1_eq_insert_cloth_coll_plane(
+    int bone_index, float distance,
+    float normal_x, float normal_y, float normal_z) {
+    mks_ccp1 = insert_cloth_coll_plane(
+        plyr_obj, bone_index, distance, normal_x, normal_y, normal_z);
 }
 
 void mks_cc1_insert_cb1(void) {
@@ -1769,13 +1777,12 @@ void mks_cc1_set_coll_fnc_eq_cloth_coll_vector_cyl(void) {
     }
 }
 
-void mks_ccp1_eq_insert_cloth_coll_plane_4_pts_ave(
+static ClothCollisionPlane* insert_cloth_coll_plane_4_pts(
+    MkObj* object,
     int bone_index_0, float weight_0, int bone_index_1, float weight_1,
     int bone_index_2, float weight_2, int bone_index_3, float weight_3) {
     ClothCollisionPlane* plane;
-    MkObj* object;
 
-    object = plyr_obj;
     plane = (ClothCollisionPlane*)get_mkhdr(
         &vtbl_cloth_coll_plane, sizeof(*plane));
     if (plane != 0) {
@@ -1797,7 +1804,15 @@ void mks_ccp1_eq_insert_cloth_coll_plane_4_pts_ave(
         plane->weights[3] = weight_3;
         mk_insert((MkHdr*)plane, &object->list_80);
     }
-    mks_ccp1 = plane;
+    return plane;
+}
+
+void mks_ccp1_eq_insert_cloth_coll_plane_4_pts_ave(
+    int bone_index_0, float weight_0, int bone_index_1, float weight_1,
+    int bone_index_2, float weight_2, int bone_index_3, float weight_3) {
+    mks_ccp1 = insert_cloth_coll_plane_4_pts(
+        plyr_obj, bone_index_0, weight_0, bone_index_1, weight_1,
+        bone_index_2, weight_2, bone_index_3, weight_3);
 }
 
 void mks_start_axis_indicator_p_axis_track_bone_world_mat(
@@ -1857,31 +1872,11 @@ void mks_npc_set_target(
 
 void mks_npc_cc1_eq_insert_cloth_coll(
     int model_index, int bone_index, float radius) {
-    ClothCollisionVolume* volume;
-    MkBone* bone;
     MkObj* object;
 
     object = g_bgnd_preloaded_models[model_index];
     if (object != 0) {
-        bone = object->bones[bone_index];
-        volume = (ClothCollisionVolume*)get_mkhdr(
-            &vtbl_cloth_coll, sizeof(*volume));
-        if (volume != 0) {
-            volume->reference_bone = bone;
-            volume->radius = radius;
-            volume->bone_count = 0;
-            volume->collision_fn = cloth_coll_point_cyl_rel;
-            volume->cylinder_bottom = -radius;
-            volume->cylinder_top = radius + 1.0f / bone->inverse_length;
-            volume->reference_bone->flags_54_bits.calculation_locked = 1;
-            if (volume->reference_bone->transform_parent != 0) {
-                volume->reference_bone->transform_parent->flags_54_bits.calculation_locked = 1;
-            }
-        }
-        if (volume != 0) {
-            mk_insert((MkHdr*)volume, &object->list_80);
-        }
-        mks_cc1 = volume;
+        mks_cc1 = insert_cloth_coll(object, bone_index, radius);
     }
 }
 
@@ -1910,10 +1905,7 @@ void mks_npc_set_ground_y_all_cloth_bones(
     for (i = 0;
          i < g_bgnd_preloaded_models[model_index]->cloth_bone_count;
          i++) {
-        if (bone != 0) {
-            bone->flags_30_bits.use_ground_y = 1;
-            bone->ground_y = ground_y;
-        }
+        set_ground_y(bone, ground_y);
         bone++;
     }
 }

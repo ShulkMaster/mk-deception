@@ -122,7 +122,8 @@ typedef struct SfdVideoFrameInfo {
     int display_time_value, display_time_scale;
     int output_format;
     void* frame_buffer;
-    int field_24, field_28, picture_order, field_30, field_34;
+    int decoded_dct_count, skipped_dct_count, picture_order, time_value,
+        concat_time_value;
     void* picture_user_buffer;
     int field_3C, field_40, reserved_44, display_mode, reserved_4C;
     long long picture_pts;

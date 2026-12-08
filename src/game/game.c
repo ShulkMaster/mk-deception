@@ -1314,7 +1314,7 @@ int round_over(void) {
             if (g_game_info.feature_flags.bits.online_game) {
                 rounds_to_win = 2;
             } else {
-                rounds_to_win = game_settings.round_time;
+                rounds_to_win = game_settings.rounds_to_win;
             }
             if (round_winner_info->field_40 >= rounds_to_win ||
                 mode_of_play == 10) {
@@ -1535,7 +1535,7 @@ static void reset_game_timer(void) {
             if (g_game_info.feature_flags.bits.online_game) {
                 g_game_info.field_204 = 0x3C;
             } else {
-                g_game_info.field_204 = game_settings.round_timer_value;
+                g_game_info.field_204 = game_settings.round_time;
             }
             if (g_game_info.field_204 == 0x5F) {
                 b_game_timer_off = 1;

@@ -3131,7 +3131,7 @@ void bgnd_pulsate_object_with_caps_and_scale(
             data->field_48 = max_scale_y;
             data->field_3C = min_scale_xz;
             data->field_40 = min_scale_y;
-            data->object->flags_08_bits.scale_dirty = 1;
+            data->object->flags_08_bits.scale_enabled = 1;
             data->alpha_int = data->alpha;
 
             object = data->object;
@@ -3539,7 +3539,7 @@ void bgnd_set_active_sobj_ang(float x, float y, float z) {
     g_active_sobj->ang.z = z;
 }
 void bgnd_set_active_sobj_scale(float x, float y, float z) {
-    g_active_sobj->flags_08_bits.scale_dirty = 1;
+    g_active_sobj->flags_08_bits.scale_enabled = 1;
     g_active_sobj->scale.x = x;
     g_active_sobj->scale.y = y;
     g_active_sobj->scale.z = z;
@@ -5812,7 +5812,7 @@ void bgnd_start_cracks(void) {
     object->flags_08_bits.pos_enabled = 1;
     unhide_sobj(object);
     object->z_offset = -50.0f;
-    object->flags_08_bits.scale_dirty = 1;
+    object->flags_08_bits.scale_enabled = 1;
     object->scale.x = 3.0f;
     object->scale.y = 3.0f;
     object->scale.z = 3.0f;
@@ -7085,7 +7085,7 @@ float bgnd_launch_chunk(
         gxVectCopy(&object->ang, angles);
     }
     if (scale != 0) {
-        object->flags_08_bits.scale_dirty = 1;
+        object->flags_08_bits.scale_enabled = 1;
         gxVectCopy(&object->scale, scale);
     }
     update_mksobj(object);
@@ -7335,7 +7335,7 @@ void bgnd_launch_sobj(
     }
     if (scale_index != 0xFF) {
         vector = &g_bgnd_scratch_pad_vectors[scale_index];
-        object->flags_08_bits.scale_dirty = 1;
+        object->flags_08_bits.scale_enabled = 1;
         gxVectCopy(&object->scale, vector);
     }
 
@@ -8662,7 +8662,7 @@ static float p_beetle_lair_front_wall_breaking(void) {
     wall->pos.y = wall_position.y;
     wall->pos.z = wall_position.z;
     wall->flags_08_bits.pos_enabled = 1;
-    wall->flags_08_bits.scale_dirty = 1;
+    wall->flags_08_bits.scale_enabled = 1;
     wall->scale.x = 2.0f;
     wall->scale.y = 3.0f;
     wall->scale.z = 3.0f;

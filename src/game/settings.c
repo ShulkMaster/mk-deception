@@ -35,13 +35,13 @@ int get_kombat_difficulty(void) {
 void reset_default_gameplay_settings(void) {
     game_settings.kombat_difficulty = 2;
     game_settings.arcade_difficulty = 2;
+    game_settings.puzzle_difficulty = 2;
     game_settings.rounds_to_win = 2;
-    game_settings.round_time = 2;
-    game_settings.blood_level = 2;
-    game_settings.brightness = 60;
+    game_settings.puzzle_rounds_to_win = 2;
+    game_settings.round_time = 60;
     game_settings.damage_level = 5;
-    game_settings.combo_breaker = 3;
-    game_settings.fatalities = 1;
+    game_settings.blood_level = 3;
+    game_settings.death_traps = 1;
 }
 
 void reset_default_audio_settings(void) {
@@ -82,7 +82,7 @@ void set_game_option(int option_id, int value) {
         if (value >= 5) {
             return;
         }
-        game_settings.rounds_to_win = value;
+        game_settings.puzzle_difficulty = value;
         return;
     case 3:
         if (value < 1) {
@@ -91,7 +91,7 @@ void set_game_option(int option_id, int value) {
         if (value > 3) {
             return;
         }
-        game_settings.round_time = value;
+        game_settings.rounds_to_win = value;
         return;
     case 4:
         if (value < 1) {
@@ -100,7 +100,7 @@ void set_game_option(int option_id, int value) {
         if (value > 2) {
             return;
         }
-        game_settings.blood_level = value;
+        game_settings.puzzle_rounds_to_win = value;
         return;
     case 5:
         if (value < 20) {
@@ -109,16 +109,16 @@ void set_game_option(int option_id, int value) {
         if (value > 95) {
             return;
         }
-        if (value < game_settings.brightness) {
-            game_settings.brightness -= 5;
-            if (game_settings.brightness < 20) {
-                game_settings.brightness = 20;
+        if (value < game_settings.round_time) {
+            game_settings.round_time -= 5;
+            if (game_settings.round_time < 20) {
+                game_settings.round_time = 20;
             }
             return;
         }
-        game_settings.brightness += 5;
-        if (game_settings.brightness > 95) {
-            game_settings.brightness = 95;
+        game_settings.round_time += 5;
+        if (game_settings.round_time > 95) {
+            game_settings.round_time = 95;
         }
         return;
     case 6:
@@ -128,7 +128,7 @@ void set_game_option(int option_id, int value) {
         if (value > 1) {
             return;
         }
-        game_settings.fatalities = value;
+        game_settings.death_traps = value;
         return;
     case 7:
         if (value < 0) {
@@ -137,7 +137,7 @@ void set_game_option(int option_id, int value) {
         if (value > 3) {
             return;
         }
-        game_settings.combo_breaker = value;
+        game_settings.blood_level = value;
         return;
     }
 }
@@ -152,17 +152,17 @@ int get_game_option(int option_id) {
     case 1:
         return game_settings.arcade_difficulty;
     case 2:
-        return game_settings.rounds_to_win;
+        return game_settings.puzzle_difficulty;
     case 3:
-        return game_settings.round_time;
+        return game_settings.rounds_to_win;
     case 4:
-        return game_settings.blood_level;
+        return game_settings.puzzle_rounds_to_win;
     case 5:
-        return game_settings.brightness;
+        return game_settings.round_time;
     case 6:
-        return game_settings.fatalities;
+        return game_settings.death_traps;
     case 7:
-        return game_settings.combo_breaker;
+        return game_settings.blood_level;
     default:
         return 0;
     }

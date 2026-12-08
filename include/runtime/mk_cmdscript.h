@@ -25,10 +25,10 @@ typedef struct ScriptSlot {
     char name[0x40];              /* +0x00 strcpy target from file_info */
     int slot_index;               /* +0x40 */
     unsigned int func_count;      /* +0x44 */
-    unsigned int pad48;           /* +0x48 */
+    unsigned int name_section_size;           /* +0x48 */
     unsigned int string_limit;    /* +0x4c */
-    unsigned int pad50;           /* +0x50 */
-    unsigned int hdr_word0;       /* +0x54 from mko hdr[0] */
+    unsigned int schema_section_size;           /* +0x50 */
+    unsigned int bytecode_size;       /* +0x54 from mko hdr[0] */
     unsigned int table_count;     /* +0x58 */
     unsigned int load_size;       /* +0x5c temp size during load */
     unsigned int max_table;       /* +0x60 */
@@ -37,12 +37,12 @@ typedef struct ScriptSlot {
     unsigned int* table_data;     /* +0x6c */
     int tables_fixed_up;          /* +0x70 */
     ScriptFuncDef* func_defs;     /* +0x74 */
-    int string_reloc;             /* +0x78 */
+    char* string_reloc;             /* +0x78 */
     unsigned int string_base;     /* +0x7c */
     unsigned int table_schema_base; /* +0x80 */
     void* load_buf;               /* +0x84 */
     unsigned int* bytecode;       /* +0x88 */
-    unsigned int pad8c;           /* +0x8c */
+    unsigned int* bytecode_end;           /* +0x8c */
     LoadBgndCtx* load_ctx;        /* +0x90 - background load context */
     MkPtr* pdata_list;            /* +0x94 */
 } ScriptSlot; /* 0x98 */

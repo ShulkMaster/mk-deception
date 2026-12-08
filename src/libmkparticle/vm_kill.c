@@ -38,15 +38,15 @@ void kill_behavior_particle(PfxBehavior* behavior, int particle)
 {
     int stride;
     unsigned char *last_slot;
-    stride = behavior->current_stream_100_stride;
-    last_slot = behavior->stream_100 + stride * (behavior->particle_count - 1);
-    memcpy(behavior->stream_100 + stride * particle, last_slot, stride);
+    stride = behavior->current_streams[0].stride;
+    last_slot = behavior->current_streams[0].data + stride * (behavior->particle_count - 1);
+    memcpy(behavior->current_streams[0].data + stride * particle, last_slot, stride);
 
-    stride = behavior->current_stream_300_stride;
+    stride = behavior->current_streams[1].stride;
     if (stride != 0) {
-        last_slot = behavior->stream_300;
+        last_slot = behavior->current_streams[1].data;
         last_slot += stride * (behavior->particle_count - 1);
-        memcpy(behavior->stream_300 + stride * particle, last_slot, stride);
+        memcpy(behavior->current_streams[1].data + stride * particle, last_slot, stride);
     }
     behavior->particle_count--;
 }
@@ -190,7 +190,7 @@ static void set_reference_field(PfxKillInstruction* instruction,
                                 unsigned int field)
 {
     instruction->reference_field = field;
-    instruction->field_18 = 1;
+    instruction->use_reference_field = 1;
 }
 
 void pfxvm_kill_on_y_less_than_field(PfxBehavior* behavior,
@@ -199,7 +199,7 @@ void pfxvm_kill_on_y_less_than_field(PfxBehavior* behavior,
 {
     PfxKillInstruction* instruction = add_kill_insn(behavior, 1, field);
 
-    instruction->field_10 = 4;
+    instruction->component_offset = 4;
     set_reference_field(instruction, reference_field);
 }
 
@@ -208,7 +208,7 @@ void pfxvm_kill_on_intersect_plane_y(PfxBehavior* behavior, float plane)
     PfxKillInstruction* instruction = add_kill_insn(behavior, 1, 0x100);
 
     instruction->scalar = plane;
-    instruction->field_10 = 4;
+    instruction->component_offset = 4;
 }
 
 void pfxvm_kill_on_intersect_plane_z(PfxBehavior* behavior, float plane)
@@ -216,7 +216,7 @@ void pfxvm_kill_on_intersect_plane_z(PfxBehavior* behavior, float plane)
     PfxKillInstruction* instruction = add_kill_insn(behavior, 1, 0x100);
 
     instruction->scalar = plane;
-    instruction->field_10 = 8;
+    instruction->component_offset = 8;
 }
 
 void pfxvm_kill_on_intersect_plane_x(PfxBehavior* behavior, float plane)
@@ -265,7 +265,7 @@ void pfxvm_change_on_less(PfxBehavior* behavior, unsigned int field,
     PfxKillInstruction* instruction = add_kill_insn(behavior, 1, field);
 
     instruction->target = target;
-    instruction->field_10 = 0;
+    instruction->component_offset = 0;
     instruction->scalar = value;
 }
 
@@ -275,7 +275,7 @@ void pfxvm_change_on_y_less(PfxBehavior* behavior, unsigned int field,
     PfxKillInstruction* instruction = add_kill_insn(behavior, 1, field);
 
     instruction->target = target;
-    instruction->field_10 = 4;
+    instruction->component_offset = 4;
     instruction->scalar = value;
 }
 
@@ -287,7 +287,7 @@ void pfxvm_change_on_y_less_than_field(PfxBehavior* behavior,
     PfxKillInstruction* instruction = add_kill_insn(behavior, 1, field);
 
     instruction->target = target;
-    instruction->field_10 = 4;
+    instruction->component_offset = 4;
     set_reference_field(instruction, reference_field);
 }
 
@@ -318,9 +318,9 @@ void pfxvm_execute_behavior_kill(PfxBehavior* behavior)
                                          instruction->field.description);
             break;
         }
-        field += instruction->field_10;
+        field += instruction->component_offset;
 
-        if (instruction->field_18 != 0) {
+        if (instruction->use_reference_field != 0) {
             value = *(float*)pfx_get_field(behavior->effect, 0,
                                            instruction->reference_field);
         } else {

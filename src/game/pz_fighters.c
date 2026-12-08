@@ -114,9 +114,6 @@ static void pz_fighter_perform_end_of_round_anims(
     unsigned int player, unsigned int other_player);
 static float p_objects_moving(void);
 
-void pz_fighters_fatality_start(
-    unsigned int victim, unsigned int attacker);
-void pz_fighter_load_place_fatality_elements(unsigned int fatality);
 static void pz_fighter_buffer_new_move(
     unsigned int event_type, unsigned int player, unsigned int move,
     unsigned int priority);
@@ -2682,7 +2679,7 @@ void pz_fighter_force_repel_during_attack(void) {
 
 void pz_fighter_attack(
     AniData* animation, PuzzleAttackParameters* attack, int reaction) {
-    float frame4 = attack->field_18;
+    float weight = attack->weight;
 
     if (attack->walk_to_range == 1) {
         if (pz_fighter_walk_until_fight_distance() != 1) {
@@ -2712,12 +2709,12 @@ void pz_fighter_attack(
         g_pz_fighters_engine.fighter_move.runtime_bits.enabled = 0;
     }
     if (attack->ignore_distance == 1) {
-        frame4 = 0.0f;
+        weight = 0.0f;
     }
 
     pz_fighter_startup_attack(
-        animation, attack->field_00, attack->field_04, attack->field_08,
-        frame4, attack->field_0C, attack->field_10, attack->field_14,
+        animation, attack->frame, attack->blend_rate, attack->step,
+        weight, attack->voice_event, attack->whoosh_event, attack->transition,
         attack->reaction_mode, attack->desired_distance);
     pz_fighter_ani_attack(
         attack->end_frame, reaction, attack->reaction_frame,
@@ -2776,9 +2773,9 @@ float pz_fighter_ani_attack(
 }
 
 void pz_fighter_startup_attack(
-    AniData* animation, float frame1, float frame2, float frame3,
-    float frame4, unsigned int field0C, unsigned int field10, int field14,
-    unsigned int reaction_mode, float desired_distance) {
+    AniData* animation, float frame, float blend_rate, float step,
+    float weight, unsigned int voice_event, unsigned int whoosh_event,
+    int transition, unsigned int reaction_mode, float desired_distance) {
     float distance;
     float correction;
 
@@ -2827,8 +2824,8 @@ void pz_fighter_startup_attack(
     }
 
     attack_to_frame_x(
-        animation, frame1, frame2, frame3, frame4,
-        field0C, field10, field14);
+        animation, frame, blend_rate, step, weight,
+        voice_event, whoosh_event, transition);
 }
 
 static float pz_fighter_move_into_desired_position(void) {

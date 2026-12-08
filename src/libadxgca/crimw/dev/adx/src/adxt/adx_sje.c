@@ -276,13 +276,12 @@ static inline void adxsje_initialize_filter_coefficients(AdxSjeHandle* encoder,
     iirflt_set_coef(filter->iir_filter, coefficient0, coefficient1);
 }
 
-static inline void adxsje_encode_prep(AdxSjeHandle* encoder)
+static void adxsje_encode_prep(AdxSjeHandle* encoder)
 {
     SJ* output;
     s32 channel;
     s32 header_size;
     SJCK chunk;
-    s16 sample;
 
     output = encoder->output;
     for (channel = 0; channel < encoder->channel_count; channel++) {
@@ -291,9 +290,8 @@ static inline void adxsje_encode_prep(AdxSjeHandle* encoder)
         if (chunk.len == 0) {
             break;
         }
-        sample = *(s16*)chunk.data;
-        encoder->initial_previous1[channel] = sample;
-        encoder->initial_previous0[channel] = sample;
+        encoder->initial_previous0[channel] = encoder->initial_previous1[channel] =
+            *(s16*)chunk.data;
         encoder->input[channel]->interface->unget_chunk(
             encoder->input[channel], 1, &chunk);
     }

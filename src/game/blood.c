@@ -3,6 +3,7 @@
 #include "runtime/mk_mem.h"
 #include "runtime/mk_particle.h"
 #include "runtime/mk_pdata.h"
+#include "runtime/anim_pdata.h"
 #include "runtime/mk_proc.h"
 #include "runtime/utils.h"
 #include "platform/main.h"
@@ -1225,7 +1226,6 @@ void spawn_decal_emitter(
     const MKMATRIX* orientation,
     float angle);
 void fx_resume_emit(unsigned int emitter);
-int obj_get_bid_for_tid(MkObj* object, int tag);
 
 static float p_decal_emitter_watcher(void);
 static float p_gusher(void);

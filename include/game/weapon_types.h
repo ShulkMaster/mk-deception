@@ -16,10 +16,10 @@ typedef struct WeaponImpaleData {
     int bone_index;
     Vec position;
     char pad10[4];
-    Vec child_offset; /* +0x14 */
-    Vec rotation; /* +0x20 - Euler angles */
+    Vec child_offset;
+    Vec rotation;
     Vec gusher_direction;
-} WeaponImpaleData; /* 0x38 */
+} WeaponImpaleData;
 
 struct WeaponCollisionDef {
     float radius;
@@ -27,24 +27,24 @@ struct WeaponCollisionDef {
 };
 
 struct WeaponDefinition {
-    const char* model_name;       /* +0x00 */
-    const int* bone_tags;         /* +0x04 */
+    const char* model_name;
+    const int* bone_tags;
     int attachment_bone;
     Vec attachment_position;
-    Vec attachment_child_offset; /* +0x18 - point on the attached item */
-    Vec attachment_rotation; /* +0x24 - Euler angles */
-    const char* secondary_model_name; /* +0x30 */
-    const int* trail_bone_tags; /* +0x34 */
-    int trail_map_count; /* +0x38 */
-    WeaponTrailMap* trail_maps; /* +0x3C */
-    int* trail_chain_roots; /* +0x40 */
-    const char* reflection_model_name; /* +0x44 */
+    Vec attachment_child_offset;
+    Vec attachment_rotation;
+    const char* secondary_model_name;
+    const int* trail_bone_tags;
+    int trail_map_count;
+    WeaponTrailMap* trail_maps;
+    int* trail_chain_roots;
+    const char* reflection_model_name;
     int field_48;
     Vec field_4c;
     float field_58;
-    int field_5c; /* +0x5C - material and blood flags read by AI effects */
+    int field_5c;
     Vec clash_fx_offset;
-    WeaponImpaleData* impale_data; /* +0x6C */
+    WeaponImpaleData* impale_data;
 };
 
 typedef WeaponDefinition MkObjItemAttachData;

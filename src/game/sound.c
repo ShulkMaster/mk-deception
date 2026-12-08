@@ -556,7 +556,7 @@ static void debug_print_unload_general_bank(int bank) {
     debug_print_message("+++++++++++++++++++++++++++++++++++++++++\n");
 }
 
-static inline int get_sound_bank_number(unsigned int bank) {
+static int get_sound_bank_number(unsigned int bank) {
     switch (bank >> 24) {
     case 0xFF:
         return -1;
@@ -585,7 +585,7 @@ static inline int sound_bank_use_count(int bank)
     return count;
 }
 
-static inline void unload_sound_bank(s32 bank) {
+static void unload_sound_bank(s32 bank) {
     char filename[0x98];
 
     if (bank != -1 && bank >= 0 && bank < SOUND_BANK_COUNT) {
@@ -684,7 +684,7 @@ static void debug_print_load_konq_general_bank(int bank) {
     debug_print_message("++++++++++++++++++++++++++++++++++++++++++++\n");
 }
 
-static inline void load_sound_bank_and_slot_async(int bank, unsigned int slot) {
+static void load_sound_bank_and_slot_async(int bank, unsigned int slot) {
     char filename[0x98];
     if (bank != -1) {
         SoundBankData* bank_data = &sbank_data[bank];
@@ -740,7 +740,7 @@ static void load_banks_on_list_async(int mode) {
         }                                                                         \
     } while (0)
 
-static inline int is_bank_on_list(int bank, int mode) {
+static int is_bank_on_list(int bank, int mode) {
     unsigned int* banks = bank_load_table[mode].banks;
     int count = bank_load_table[mode].count;
     int i;
@@ -771,7 +771,7 @@ static void unload_banks_not_on_list(int mode) {
     }
 }
 
-static inline int is_slot_on_list(int slot, int mode) {
+static int is_slot_on_list(int slot, int mode) {
     int count = bank_load_table[mode].count;
     unsigned int* banks = bank_load_table[mode].banks;
     int i;
@@ -786,7 +786,7 @@ static inline int is_slot_on_list(int slot, int mode) {
     return 0;
 }
 
-static inline void unload_sound_bank_slot(int slot) {
+static void unload_sound_bank_slot(int slot) {
     if (slot >= 0 && slot < 0x1D) {
         LoadedSoundBank* loaded = &loaded_sbank_data[slot];
         int bank = loaded->bank_index;

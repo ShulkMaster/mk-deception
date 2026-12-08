@@ -2791,7 +2791,7 @@ static void npc_cmdscript_setup_execution(
                 sizeof(g_active_npc->saved_script_state));
             function = &slot->func_defs[script_function - 1];
             name_offset = function->name_offset - 1;
-            name_address = (char*)slot->string_reloc + name_offset;
+            name_address = slot->string_reloc + name_offset;
             active_cmdscript->func_name = name_address;
             active_cmdscript->pc = g_active_npc->saved_script_position;
             active_cmdscript->stack_sp =

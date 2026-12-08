@@ -972,7 +972,7 @@ static void update_func_shadow_scale(struct BgndUpdateData* update, int index) {
     }
 
     shadow_scale = update->commands[index].slot.shadow_scale;
-    object->flags_08_bits.scale_dirty = 1;
+    object->flags_08_bits.scale_enabled = 1;
     object->scale.x = 1.0f;
     object->scale.y = 1.0f;
     object->scale.z = shadow_scale;

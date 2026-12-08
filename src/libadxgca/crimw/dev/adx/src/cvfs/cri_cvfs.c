@@ -20,156 +20,6 @@ typedef struct CvFsDevice {
 const char* const volatile cvfs_build =
     "\nCVFS/GC Ver.2.35 Build:" CVFS_BUILD_DATE " " CVFS_BUILD_TIME "\n";
 
-static const char path_format[8] = "%s:%s";
-static const char set_default_volume_bad_device[40] =
-    "cvFsSetDefVol #1:illegal device name";
-static const char set_default_volume_bad_volume[40] =
-    "cvFsSetDefVol #2:illegal volume name";
-static const char set_default_volume_no_device[36] =
-    "cvFsSetDefVol #3:device not found";
-static const char get_volume_info_bad_device[44] =
-    "cvFsGetVolumeInfo #1:illegal device name";
-static const char get_volume_info_bad_volume[44] =
-    "cvFsGetVolumeInfo #2:illegal volume name";
-static const char get_volume_info_no_device[40] =
-    "cvFsGetVolumeInfo #3:device not found";
-static const char delete_volume_bad_device[40] =
-    "cvFsDelVolume #1:illegal device name";
-static const char delete_volume_bad_volume[40] =
-    "cvFsDelVolume #2:illegal volume name";
-static const char delete_volume_no_device[36] =
-    "cvFsDelVolume #3:device not found";
-static const char add_volume_bad_device[40] =
-    "cvFsAddVolumeEx #1:illegal device name";
-static const char add_volume_bad_volume[40] =
-    "cvFsAddVolumeEx #2:illegal volume name";
-static const char add_volume_bad_handle[40] =
-    "cvFsAddVolumeEx #3:illegal image handle";
-static const char add_volume_no_device[36] =
-    "cvFsAddVolumeEx #3:device not found";
-static const char set_volume_bad_device[40] =
-    "cvFsSetCurVolume #1:illegal device name";
-static const char set_volume_bad_handle[44] =
-    "cvFsSetCurVolume #2:illegal image handle";
-static const char set_volume_no_device[40] =
-    "cvFsSetCurVolume #3:device not found";
-static const char opt2_bad_handle[28] = "cvFsOptFn2 #1:handle error";
-static const char opt2_bad_interface[28] = "cvFsOptFn2 #2:vtbl error";
-static const char opt1_bad_handle[28] = "cvFsOptFn1 #1:handle error";
-static const char opt1_bad_interface[28] = "cvFsOptFn1 #2:vtbl error";
-static const char get_device_name_bad_interface[32] =
-    "cvFsGetDevName #1:vtbl error";
-static const char delete_file_bad_name[36] =
-    "cvFsDeleteFile #1:illegal file name";
-static const char delete_file_bad_device[40] =
-    "cvFsDeleteFile #2:illegal device name";
-static const char delete_file_no_device[36] =
-    "cvFsDeleteFile #3:device not found";
-static const char delete_file_bad_interface[32] =
-    "cvFsDeleteFile #4:vtbl error";
-static const char remove_dir_bad_name[40] =
-    "cvFsRemoveDir #1:illegal directory name";
-static const char remove_dir_bad_device[40] =
-    "cvFsRemoveDir #2:illegal device name";
-static const char remove_dir_no_device[36] =
-    "cvFsRemoveDir #3:device not found";
-static const char remove_dir_bad_interface[28] =
-    "cvFsRemoveDir #4:vtbl error";
-static const char make_dir_bad_name[40] =
-    "cvFsMakeDir #1:illegal directory name";
-static const char make_dir_bad_device[36] =
-    "cvFsMakeDir #2:illegal device name";
-static const char make_dir_no_device[32] =
-    "cvFsMakeDir #3:device not found";
-static const char make_dir_bad_interface[28] =
-    "cvFsMakeDir #4:vtbl error";
-static const char max_rate_bad_handle[36] =
-    "cvFsGetMaxByteRate #1:handle error";
-static const char max_rate_bad_interface[36] =
-    "cvFsGetMaxByteRate #2:vtbl error";
-static const char exists_bad_device[40] =
-    "cvFsIsExistFile #2:illegal device name";
-static const char exists_bad_name[40] =
-    "cvFsIsExistFile #1:illegal file name";
-static const char exists_no_device[36] =
-    "cvFsIsExistFile #3:device not found";
-static const char exists_bad_interface[32] =
-    "cvFsIsExistFile #4:vtbl error";
-static const char change_dir_bad_name[40] =
-    "cvFsChangeDir #1:illegal directory name";
-static const char change_dir_bad_device[40] =
-    "cvFsChangeDir #2:illegal device name";
-static const char change_dir_no_device[36] =
-    "cvFsChangeDir #3:device not found";
-static const char change_dir_bad_interface[28] =
-    "cvFsChangeDir #4:vtbl error";
-static const char num_transfers_bad_handle[32] =
-    "cvFsGetNumTr #1:handle error";
-static const char num_transfers_bad_interface[28] =
-    "cvFsGetNumTr #2:vtbl error";
-static const char set_sector_bad_handle[32] =
-    "cvFsSetSctLen #3:handle error";
-static const char set_sector_bad_interface[28] =
-    "cvFsSetSctLen #4:vtbl error";
-static const char get_sector_bad_handle[32] =
-    "cvFsGetSctLen #1:handle error";
-static const char get_sector_bad_interface[28] =
-    "cvFsGetSctLen #2:vtbl error";
-static const char free_size_no_device[36] =
-    "cvFsGetFreeSize #5:device not found";
-static const char free_size_bad_interface[32] =
-    "cvFsGetFreeSize #6:vtbl error";
-static const char size_by_handle_bad_handle[48] =
-    "cvFsGetFileSizeByHndl #1:illegal file handle";
-static const char size_ex_bad_name[40] =
-    "cvFsGetFileSizeEx #1:illegal file name";
-static const char size_ex_bad_device[44] =
-    "cvFsGetFileSizeEx #2:illegal device name";
-static const char size_ex_no_device[40] =
-    "cvFsGetFileSizeEx #3:device not found";
-static const char size_ex_bad_interface[32] =
-    "cvFsGetFileSizeEx #4:vtbl error";
-static const char size_bad_name[40] =
-    "cvFsGetFileSize #1:illegal file name";
-static const char size_bad_device[40] =
-    "cvFsGetFileSize #2:illegal device name";
-static const char size_no_device[36] =
-    "cvFsGetFileSize #3:device not found";
-static const char size_bad_interface[32] =
-    "cvFsGetFileSize #4:vtbl error";
-static const char status_bad_handle[28] = "cvFsGetStat #1:handle error";
-static const char status_bad_interface[28] = "cvFsGetStat #2:vtbl error";
-static const char stop_bad_handle[28] = "cvFsStopTr #1:handle error";
-static const char stop_bad_interface[28] = "cvFsStopTr #2:vtbl error";
-static const char write_bad_handle[28] = "cvFsReqWr #1:handle error";
-static const char write_bad_interface[24] = "cvFsReqWr #2:vtbl error";
-static const char read_bad_handle[28] = "cvFsReqRd #1:handle error";
-static const char read_bad_interface[24] = "cvFsReqRd #2:vtbl error";
-static const char seek_bad_handle[28] = "cvFsSeek #1:handle error";
-static const char seek_bad_interface[24] = "cvFsSeek #2:vtbl error";
-static const char tell_bad_handle[28] = "cvFsTell #1:handle error";
-static const char tell_bad_interface[24] = "cvFsTell #2:vtbl error";
-static const char close_bad_handle[28] = "cvFsClose #1:handle error";
-static const char close_bad_interface[24] = "cvFsClose #2:vtbl error";
-static const char open_bad_name[32] = "cvFsOpen #1:illegal file name";
-static const char open_no_handle[36] = "cvFsOpen #3:failed handle alloced";
-static const char open_bad_device[32] = "cvFsOpen #2:illegal device name";
-static const char open_no_device[32] = "cvFsOpen #4:device not found";
-static const char open_bad_interface[24] = "cvFsOpen #5:vtbl error";
-static const char open_failed[24] = "cvFsOpen #6:open failed";
-static const char set_default_bad_device[40] =
-    "cvFsSetDefDev #1:illegal device name";
-static const char set_default_unknown_device[40] =
-    "cvFsSetDefDev #2:unknown device name";
-static const char delete_device_bad_name[36] =
-    "cvFsDelDev #1:illegal device name";
-static const char add_device_bad_name[36] =
-    "cvFsAddDev #1:illegal device name";
-static const char add_device_bad_factory[36] =
-    "cvFsAddDev #2:illegal I/F func name";
-static const char add_device_failed[36] =
-    "cvFsAddDev #3:failed added a device";
-
 static CvFsErrorCallback cvfs_errfn = NULL;
 static void* cvfs_errobj = NULL;
 int cvfs_init_cnt = 0;
@@ -177,6 +27,21 @@ static char add_dev_tmp[297];
 static char cvfs_defdev[9];
 static CvFsDevice cvfs_tbl[32];
 static CvFsObject cvfs_obj[40];
+
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x15C); RE4 body, compiles to 0x80; defined first, its references set the retail .bss order. */
+void cvFsInit(void)
+{
+    cvfs_build;
+    cvfs_errfn = NULL;
+    cvfs_errobj = NULL;
+    if (cvfs_init_cnt == 0) {
+        add_dev_tmp[0] = '\0';
+        cvfs_defdev[0] = '\0';
+        memset(cvfs_tbl, 0, sizeof(cvfs_tbl));
+        memset(cvfs_obj, 0, sizeof(cvfs_obj));
+    }
+    cvfs_init_cnt++;
+}
 
 static void cvFsError(const char* message)
 {
@@ -197,13 +62,7 @@ static void toUpperStr(char* string)
     }
 }
 
-static void prefixDeviceName(char* file, const char* device)
-{
-    strcpy(add_dev_tmp, file);
-    sprintf(file, path_format, device, add_dev_tmp);
-}
-
-static inline CvFsInterface* getDevice(const char* name)
+static CvFsInterface* getDevice(const char* name)
 {
     unsigned int length = strlen(name);
     u32 i;
@@ -216,7 +75,7 @@ static inline CvFsInterface* getDevice(const char* name)
     return NULL;
 }
 
-static inline int isExistingDevice(const char* name, int length)
+static int isExistDev(const char* name, int length)
 {
     int i;
 
@@ -228,7 +87,7 @@ static inline int isExistingDevice(const char* name, int length)
     return 0;
 }
 
-static inline void getDefaultDevice(char* name)
+static void getDefDev(char* name)
 {
     u32 length = strlen(cvfs_defdev);
 
@@ -239,7 +98,7 @@ static inline void getDefaultDevice(char* name)
     }
 }
 
-static inline void splitPath(char* device, char* file, const char* path)
+static inline void getDevName(char* device, char* file, const char* path)
 {
     int device_index;
     int file_index;
@@ -281,23 +140,24 @@ static inline void splitPath(char* device, char* file, const char* path)
     toUpperStr(device);
 }
 
-static inline int callPathOption(CvFsInterface* interface)
+static inline int callOptFn1(CvFsInterface* interface, void* object,
+                             int operation, int arg1, int arg2)
 {
     int result;
 
     if (interface == NULL) {
         result = 0;
     } else if (interface->OptFn1 != NULL) {
-        result = interface->OptFn1(NULL, 100, 0, 0);
+        result = interface->OptFn1(object, operation, arg1, arg2);
     } else {
         result = 0;
     }
     return result;
 }
 
-static inline int isNeedDevName(const char* name)
+static int isNeedDevName(const char* name)
 {
-    return callPathOption(getDevice(name));
+    return callOptFn1(getDevice(name), NULL, 100, 0, 0);
 }
 
 static void addDevName(char* file, const char* name)
@@ -306,7 +166,8 @@ static void addDevName(char* file, const char* name)
         name = cvfs_defdev;
     }
     if (isNeedDevName(name) == 1) {
-        prefixDeviceName(file, name);
+        strcpy(add_dev_tmp, file);
+        sprintf(file, "%s:%s", name, add_dev_tmp);
     }
 }
 
@@ -316,7 +177,7 @@ static CvFsInterface* variousProc(char* device, char* file,
     CvFsInterface* interface;
 
     if (device[0] == '\0') {
-        getDefaultDevice(device);
+        getDefDev(device);
         if (device[0] == '\0') {
             return NULL;
         }
@@ -324,7 +185,7 @@ static CvFsInterface* variousProc(char* device, char* file,
     addDevName(file, device);
     interface = getDevice(device);
     if (interface == NULL) {
-        getDefaultDevice(device);
+        getDefDev(device);
         interface = getDevice(device);
         if (interface == NULL) {
             return NULL;
@@ -334,7 +195,7 @@ static CvFsInterface* variousProc(char* device, char* file,
     return interface;
 }
 
-static inline void* allocateHandle(void)
+static void* allocCvFsHn(void)
 {
     int i;
 
@@ -349,7 +210,7 @@ static inline void* allocateHandle(void)
     return &cvfs_obj[i];
 }
 
-static inline void releaseHandle(CvFsObject* handle)
+static void releaseCvFsHn(CvFsObject* handle)
 {
     handle->object = NULL;
     handle->interface = NULL;
@@ -380,6 +241,160 @@ static CvFsInterface* addDevice(char* name, CvFsInterfaceFactory factory)
     return interface;
 }
 
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0xA8); RE4 cvFsGetDevIf body, compiles to 0xA8. */
+CvFsInterface* cvFsIsExistDevice(const char* name)
+{
+    if (name == NULL) {
+        name = cvfs_defdev;
+    }
+    return getDevice(name);
+}
+
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x140); RE4 body, compiles to 0x144. */
+void cvFsSetDefVol(const char* device_name, const char* volume_name)
+{
+    CvFsInterface* interface;
+
+    if (device_name == NULL) {
+        cvFsError("cvFsSetDefVol #1:illegal device name");
+        return;
+    }
+    if (volume_name == NULL) {
+        cvFsError("cvFsSetDefVol #2:illegal volume name");
+        return;
+    }
+    interface = cvFsIsExistDevice(device_name);
+    if (interface == NULL) {
+        cvFsError("cvFsSetDefVol #3:device not found");
+        return;
+    }
+    callOptFn1(interface, NULL, 1, (int)volume_name, 0);
+}
+
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x15C); RE4 body, compiles to 0x164. */
+int cvFsGetVolumeInfo(const char* device_name, const char* volume_name, void* info)
+{
+    CvFsInterface* interface;
+
+    if (device_name == NULL) {
+        cvFsError("cvFsGetVolumeInfo #1:illegal device name");
+        return 0;
+    }
+    if (volume_name == NULL) {
+        cvFsError("cvFsGetVolumeInfo #2:illegal volume name");
+        return 0;
+    }
+    interface = cvFsIsExistDevice(device_name);
+    if (interface == NULL) {
+        cvFsError("cvFsGetVolumeInfo #3:device not found");
+        return 0;
+    }
+    return callOptFn1(interface, NULL, 2, (int)volume_name, (int)info);
+}
+
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x154); RE4 body, compiles to 0x144. */
+void cvFsDelVolume(const char* device_name, const char* volume_name)
+{
+    CvFsInterface* interface;
+
+    if (device_name == NULL) {
+        cvFsError("cvFsDelVolume #1:illegal device name");
+        return;
+    }
+    if (volume_name == NULL) {
+        cvFsError("cvFsDelVolume #2:illegal volume name");
+        return;
+    }
+    interface = cvFsIsExistDevice(device_name);
+    if (interface == NULL) {
+        cvFsError("cvFsDelVolume #3:device not found");
+        return;
+    }
+    callOptFn1(interface, NULL, 3, (int)volume_name, 0);
+}
+
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x194); RE4 body, compiles to 0x174. */
+void cvFsAddVolumeEx(const char* device_name, const char* volume_name, void* image)
+{
+    CvFsInterface* interface;
+
+    if (device_name == NULL) {
+        cvFsError("cvFsAddVolumeEx #1:illegal device name");
+        return;
+    }
+    if (volume_name == NULL) {
+        cvFsError("cvFsAddVolumeEx #2:illegal volume name");
+        return;
+    }
+    if (image == NULL) {
+        cvFsError("cvFsAddVolumeEx #3:illegal image handle");
+        return;
+    }
+    interface = cvFsIsExistDevice(device_name);
+    if (interface == NULL) {
+        cvFsError("cvFsAddVolumeEx #3:device not found");
+        return;
+    }
+    callOptFn1(interface, NULL, 4, (int)volume_name, (int)image);
+}
+
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x154); RE4 body, compiles to 0x144. */
+void cvFsSetCurVolume(const char* device_name, void* image)
+{
+    CvFsInterface* interface;
+
+    if (device_name == NULL) {
+        cvFsError("cvFsSetCurVolume #1:illegal device name");
+        return;
+    }
+    if (image == NULL) {
+        cvFsError("cvFsSetCurVolume #2:illegal image handle");
+        return;
+    }
+    interface = cvFsIsExistDevice(device_name);
+    if (interface == NULL) {
+        cvFsError("cvFsSetCurVolume #3:device not found");
+        return;
+    }
+    callOptFn1(interface, NULL, 5, (int)image, 0);
+}
+
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0xC0); RE4 checks in the cvFsReqRd shape, compiles to 0xC0. */
+int cvFsOptFn2(CvFsObject* handle, int operation, int arg1, int arg2)
+{
+    int result;
+
+    if (handle == NULL) {
+        cvFsError("cvFsOptFn2 #1:handle error");
+        return 0;
+    }
+    if (handle->interface->OptFn2 != NULL) {
+        result = handle->interface->OptFn2(handle->object, operation, arg1, arg2);
+    } else {
+        result = 0;
+        cvFsError("cvFsOptFn2 #2:vtbl error");
+    }
+    return result;
+}
+
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0xC0); RE4 checks in the cvFsReqRd shape, compiles to 0xC0. */
+int cvFsOptFn1(CvFsObject* handle, int operation, int arg1, int arg2)
+{
+    int result;
+
+    if (handle == NULL) {
+        cvFsError("cvFsOptFn1 #1:handle error");
+        return 0;
+    }
+    if (handle->interface->OptFn1 != NULL) {
+        result = handle->interface->OptFn1(handle->object, operation, arg1, arg2);
+    } else {
+        result = 0;
+        cvFsError("cvFsOptFn1 #2:vtbl error");
+    }
+    return result;
+}
+
 void cvFsEntryErrFunc(CvFsErrorCallback callback, void* object)
 {
     if (callback == NULL) {
@@ -391,6 +406,308 @@ void cvFsEntryErrFunc(CvFsErrorCallback callback, void* object)
     cvfs_errobj = object;
 }
 
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x104); RE4 body, compiles to 0xA4. */
+const char* cvFsGetDevName(CvFsObject* handle)
+{
+    int i;
+
+    if (handle == NULL || handle->interface == NULL) {
+        cvFsError("cvFsGetDevName #1:vtbl error");
+        return NULL;
+    }
+    for (i = 0; i < 32; i++) {
+        if (cvfs_tbl[i].interface == handle->interface) {
+            return cvfs_tbl[i].name;
+        }
+    }
+    return NULL;
+}
+
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x4A4); RE4 checks in the cvFsGetFileSize shape, compiles to 0x4A4. */
+int cvFsDeleteFile(const char* filename)
+{
+    CvFsInterface* interface;
+    char device[297];
+    char file[297];
+    char* device_name;
+
+    if (filename == NULL) {
+        cvFsError("cvFsDeleteFile #1:illegal file name");
+        return 0;
+    }
+
+    getDevName(device, file, filename);
+    if (file[0] == '\0') {
+        cvFsError("cvFsDeleteFile #1:illegal file name");
+        return 0;
+    }
+
+    interface = variousProc(device_name = device, file, filename);
+    if (device == NULL) {
+        cvFsError("cvFsDeleteFile #2:illegal device name");
+    }
+    if (interface == NULL) {
+        cvFsError("cvFsDeleteFile #3:device not found");
+    }
+    if (interface->DeleteFile != NULL) {
+        return interface->DeleteFile(file);
+    }
+    cvFsError("cvFsDeleteFile #4:vtbl error");
+    return 0;
+}
+
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x4A4); RE4 checks in the cvFsGetFileSize shape, compiles to 0x4A4. */
+int cvFsRemoveDir(const char* dirname)
+{
+    CvFsInterface* interface;
+    char device[297];
+    char file[297];
+    char* device_name;
+
+    if (dirname == NULL) {
+        cvFsError("cvFsRemoveDir #1:illegal directory name");
+        return 0;
+    }
+
+    getDevName(device, file, dirname);
+    if (file[0] == '\0') {
+        cvFsError("cvFsRemoveDir #1:illegal directory name");
+        return 0;
+    }
+
+    interface = variousProc(device_name = device, file, dirname);
+    if (device == NULL) {
+        cvFsError("cvFsRemoveDir #2:illegal device name");
+    }
+    if (interface == NULL) {
+        cvFsError("cvFsRemoveDir #3:device not found");
+    }
+    if (interface->RemoveDir != NULL) {
+        return interface->RemoveDir(file);
+    }
+    cvFsError("cvFsRemoveDir #4:vtbl error");
+    return 0;
+}
+
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x4A4); RE4 checks in the cvFsGetFileSize shape, compiles to 0x4A4. */
+int cvFsMakeDir(const char* dirname)
+{
+    CvFsInterface* interface;
+    char device[297];
+    char file[297];
+    char* device_name;
+
+    if (dirname == NULL) {
+        cvFsError("cvFsMakeDir #1:illegal directory name");
+        return 0;
+    }
+
+    getDevName(device, file, dirname);
+    if (file[0] == '\0') {
+        cvFsError("cvFsMakeDir #1:illegal directory name");
+        return 0;
+    }
+
+    interface = variousProc(device_name = device, file, dirname);
+    if (device == NULL) {
+        cvFsError("cvFsMakeDir #2:illegal device name");
+    }
+    if (interface == NULL) {
+        cvFsError("cvFsMakeDir #3:device not found");
+    }
+    if (interface->MakeDir != NULL) {
+        return interface->MakeDir(file);
+    }
+    cvFsError("cvFsMakeDir #4:vtbl error");
+    return 0;
+}
+
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0xB0); RE4 body, compiles to 0xB0. */
+int cvFsGetMaxByteRate(CvFsObject* handle)
+{
+    if (handle == NULL) {
+        cvFsError("cvFsGetMaxByteRate #1:handle error");
+        return 0;
+    }
+    if (handle->interface->GetMaxByteRate == NULL) {
+        cvFsError("cvFsGetMaxByteRate #2:vtbl error");
+        return 0;
+    }
+    return handle->interface->GetMaxByteRate(handle->object);
+}
+
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x478); RE4 body, compiles to 0x47C. */
+int cvFsIsExistFile(const char* filename)
+{
+    CvFsInterface* interface;
+    char device[297];
+    char file[297];
+
+    getDevName(device, file, filename);
+    if (device == NULL) {
+        cvFsError("cvFsIsExistFile #2:illegal device name");
+        return 0;
+    }
+    if (filename == NULL) {
+        cvFsError("cvFsIsExistFile #1:illegal file name");
+        return 0;
+    }
+    interface = variousProc(device, file, filename);
+    if (interface == NULL) {
+        cvFsError("cvFsIsExistFile #3:device not found");
+        return 0;
+    }
+    if (interface->IsExistFile == NULL) {
+        cvFsError("cvFsIsExistFile #4:vtbl error");
+        return 0;
+    }
+    return interface->IsExistFile(file);
+}
+
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x4A4); RE4 checks in the cvFsGetFileSize shape, compiles to 0x4A4. */
+int cvFsChangeDir(const char* dirname)
+{
+    CvFsInterface* interface;
+    char device[297];
+    char file[297];
+    char* device_name;
+
+    if (dirname == NULL) {
+        cvFsError("cvFsChangeDir #1:illegal directory name");
+        return 0;
+    }
+
+    getDevName(device, file, dirname);
+    if (file[0] == '\0') {
+        cvFsError("cvFsChangeDir #1:illegal directory name");
+        return 0;
+    }
+
+    interface = variousProc(device_name = device, file, dirname);
+    if (device == NULL) {
+        cvFsError("cvFsChangeDir #2:illegal device name");
+    }
+    if (interface == NULL) {
+        cvFsError("cvFsChangeDir #3:device not found");
+    }
+    if (interface->ChangeDir != NULL) {
+        return interface->ChangeDir(file);
+    }
+    cvFsError("cvFsChangeDir #4:vtbl error");
+    return 0;
+}
+
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0xC0); RE4 checks in the cvFsTell shape, compiles to 0xC0. */
+int cvFsGetNumTr(CvFsObject* handle)
+{
+    int result;
+
+    if (handle == NULL) {
+        cvFsError("cvFsGetNumTr #1:handle error");
+        return 0;
+    }
+    if (handle->interface->GetNumTr != NULL) {
+        result = handle->interface->GetNumTr(handle->object);
+    } else {
+        result = 0;
+        cvFsError("cvFsGetNumTr #2:vtbl error");
+    }
+    return result;
+}
+
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0xA8); RE4 checks in the cvFsStopTr shape, compiles to 0xA8. */
+void cvFsSetSctLen(CvFsObject* handle, int sector_length)
+{
+    if (handle == NULL) {
+        cvFsError("cvFsSetSctLen #3:handle error");
+    } else {
+        if (handle->interface->SetSctLen != NULL) {
+            handle->interface->SetSctLen(handle->object, sector_length);
+            return;
+        }
+        cvFsError("cvFsSetSctLen #4:vtbl error");
+    }
+}
+
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0xC0); RE4 checks in the cvFsTell shape, compiles to 0xC0. */
+int cvFsGetSctLen(CvFsObject* handle)
+{
+    int result;
+
+    if (handle == NULL) {
+        cvFsError("cvFsGetSctLen #1:handle error");
+        return 0;
+    }
+    if (handle->interface->GetSctLen != NULL) {
+        result = handle->interface->GetSctLen(handle->object);
+    } else {
+        result = 0;
+        cvFsError("cvFsGetSctLen #2:vtbl error");
+    }
+    return result;
+}
+
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x190); RE4 body, compiles to 0x100. */
+int cvFsGetFreeSize(const char* device_name)
+{
+    CvFsInterface* interface;
+
+    interface = cvFsIsExistDevice(device_name);
+    if (interface == NULL) {
+        cvFsError("cvFsGetFreeSize #5:device not found");
+        return 0;
+    }
+    if (interface->GetFreeSize == NULL) {
+        cvFsError("cvFsGetFreeSize #6:vtbl error");
+        return 0;
+    }
+    return interface->GetFreeSize();
+}
+
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x94); RE4 body, compiles to 0x9C. */
+int cvFsGetFileSizeByHndl(CvFsObject* handle)
+{
+    if (handle == NULL) {
+        cvFsError("cvFsGetFileSizeByHndl #1:illegal file handle");
+        return 0;
+    }
+    return callOptFn1(handle->interface, handle->object, 17, 0, 0);
+}
+
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x4AC); RE4 checks in the cvFsGetFileSize shape, compiles to 0x4AC. */
+int cvFsGetFileSizeEx(const char* filename, void* parameter)
+{
+    CvFsInterface* interface;
+    char device[297];
+    char file[297];
+    char* device_name;
+
+    if (filename == NULL) {
+        cvFsError("cvFsGetFileSizeEx #1:illegal file name");
+        return 0;
+    }
+
+    getDevName(device, file, filename);
+    if (file[0] == '\0') {
+        cvFsError("cvFsGetFileSizeEx #1:illegal file name");
+        return 0;
+    }
+
+    interface = variousProc(device_name = device, file, filename);
+    if (device == NULL) {
+        cvFsError("cvFsGetFileSizeEx #2:illegal device name");
+    }
+    if (interface == NULL) {
+        cvFsError("cvFsGetFileSizeEx #3:device not found");
+    }
+    if (interface->GetFileSizeEx != NULL) {
+        return interface->GetFileSizeEx(file, parameter);
+    }
+    cvFsError("cvFsGetFileSizeEx #4:vtbl error");
+    return 0;
+}
+
+
 int cvFsGetFileSize(const char* filename)
 {
     CvFsInterface* interface;
@@ -399,27 +716,27 @@ int cvFsGetFileSize(const char* filename)
     char* device_name;
 
     if (filename == NULL) {
-        cvFsError(size_bad_name);
+        cvFsError("cvFsGetFileSize #1:illegal file name");
         return 0;
     }
 
-    splitPath(device, file, filename);
+    getDevName(device, file, filename);
     if (file[0] == '\0') {
-        cvFsError(size_bad_name);
+        cvFsError("cvFsGetFileSize #1:illegal file name");
         return 0;
     }
 
     interface = variousProc(device_name = device, file, filename);
     if (device == NULL) {
-        cvFsError(size_bad_device);
+        cvFsError("cvFsGetFileSize #2:illegal device name");
     }
     if (interface == NULL) {
-        cvFsError(size_no_device);
+        cvFsError("cvFsGetFileSize #3:device not found");
     }
     if (interface->GetFileSize != NULL) {
         return interface->GetFileSize(file);
     }
-    cvFsError(size_bad_interface);
+    cvFsError("cvFsGetFileSize #4:vtbl error");
     return 0;
 }
 
@@ -428,13 +745,13 @@ CvFsStatus cvFsGetStat(CvFsObject* handle)
     CvFsStatus status = CVFS_STATUS_ERROR;
 
     if (handle == NULL) {
-        cvFsError(status_bad_handle);
+        cvFsError("cvFsGetStat #1:handle error");
         return status;
     }
     if (handle->interface->GetStat != NULL) {
         status = handle->interface->GetStat(handle->object);
     } else {
-        cvFsError(status_bad_interface);
+        cvFsError("cvFsGetStat #2:vtbl error");
     }
     return status;
 }
@@ -455,14 +772,32 @@ void cvFsExecServer(void)
 void cvFsStopTr(CvFsObject* handle)
 {
     if (handle == NULL) {
-        cvFsError(stop_bad_handle);
+        cvFsError("cvFsStopTr #1:handle error");
     } else {
         if (handle->interface->StopTr != NULL) {
             handle->interface->StopTr(handle->object);
             return;
         }
-        cvFsError(stop_bad_interface);
+        cvFsError("cvFsStopTr #2:vtbl error");
     }
+}
+
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0xC0); RE4 checks in the cvFsReqRd shape, compiles to 0xC0. */
+int cvFsReqWr(CvFsObject* handle, int sectors, void* buffer)
+{
+    int result;
+
+    if (handle == NULL) {
+        cvFsError("cvFsReqWr #1:handle error");
+        return 0;
+    }
+    if (handle->interface->ReqWr != NULL) {
+        result = handle->interface->ReqWr(handle->object, sectors, buffer);
+    } else {
+        result = 0;
+        cvFsError("cvFsReqWr #2:vtbl error");
+    }
+    return result;
 }
 
 int cvFsReqRd(CvFsObject* handle, int sectors, void* buffer)
@@ -470,14 +805,14 @@ int cvFsReqRd(CvFsObject* handle, int sectors, void* buffer)
     int result;
 
     if (handle == NULL) {
-        cvFsError(read_bad_handle);
+        cvFsError("cvFsReqRd #1:handle error");
         return 0;
     }
     if (handle->interface->ReqRd != NULL) {
         result = handle->interface->ReqRd(handle->object, sectors, buffer);
     } else {
         result = 0;
-        cvFsError(read_bad_interface);
+        cvFsError("cvFsReqRd #2:vtbl error");
     }
     return result;
 }
@@ -487,14 +822,14 @@ int cvFsSeek(CvFsObject* handle, int offset, int origin)
     int result;
 
     if (handle == NULL) {
-        cvFsError(seek_bad_handle);
+        cvFsError("cvFsSeek #1:handle error");
         return 0;
     }
     if (handle->interface->Seek != NULL) {
         result = handle->interface->Seek(handle->object, offset, origin);
     } else {
         result = 0;
-        cvFsError(seek_bad_interface);
+        cvFsError("cvFsSeek #2:vtbl error");
     }
     return result;
 }
@@ -504,14 +839,14 @@ int cvFsTell(CvFsObject* handle)
     int result;
 
     if (handle == NULL) {
-        cvFsError(tell_bad_handle);
+        cvFsError("cvFsTell #1:handle error");
         return 0;
     }
     if (handle->interface->Tell != NULL) {
         result = handle->interface->Tell(handle->object);
     } else {
         result = 0;
-        cvFsError(tell_bad_interface);
+        cvFsError("cvFsTell #2:vtbl error");
     }
     return result;
 }
@@ -519,12 +854,12 @@ int cvFsTell(CvFsObject* handle)
 void cvFsClose(CvFsObject* handle)
 {
     if (handle == NULL) {
-        cvFsError(close_bad_handle);
+        cvFsError("cvFsClose #1:handle error");
     } else if (handle->interface->Close != NULL) {
         handle->interface->Close(handle->object);
-        releaseHandle(handle);
+        releaseCvFsHn(handle);
     } else {
-        cvFsError(close_bad_interface);
+        cvFsError("cvFsClose #2:vtbl error");
     }
 }
 
@@ -536,43 +871,43 @@ CvFsObject* cvFsOpen(const char* filename, void* parameter, int mode)
     char* device_name;
 
     if (filename == NULL) {
-        cvFsError(open_bad_name);
+        cvFsError("cvFsOpen #1:illegal file name");
         return NULL;
     }
 
-    splitPath(device, file, filename);
+    getDevName(device, file, filename);
     if (file[0] == '\0') {
-        cvFsError(open_bad_name);
+        cvFsError("cvFsOpen #1:illegal file name");
         return NULL;
     }
 
-    handle = allocateHandle();
+    handle = allocCvFsHn();
     if (handle == NULL) {
-        cvFsError(open_no_handle);
+        cvFsError("cvFsOpen #3:failed handle alloced");
         return NULL;
     }
 
     handle->interface = variousProc(device_name = device, file, filename);
     if (device == NULL) {
-        releaseHandle(handle);
-        cvFsError(open_bad_device);
+        releaseCvFsHn(handle);
+        cvFsError("cvFsOpen #2:illegal device name");
         return NULL;
     }
     if (handle->interface == NULL) {
-        releaseHandle(handle);
-        cvFsError(open_no_device);
+        releaseCvFsHn(handle);
+        cvFsError("cvFsOpen #4:device not found");
         return NULL;
     }
     if (handle->interface->Open != NULL) {
         handle->object = handle->interface->Open(file, parameter, mode);
     } else {
-        releaseHandle(handle);
-        cvFsError(open_bad_interface);
+        releaseCvFsHn(handle);
+        cvFsError("cvFsOpen #5:vtbl error");
         return NULL;
     }
     if (handle->object == NULL) {
-        releaseHandle(handle);
-        cvFsError(open_failed);
+        releaseCvFsHn(handle);
+        cvFsError("cvFsOpen #6:open failed");
         return NULL;
     }
     return handle;
@@ -583,7 +918,7 @@ void cvFsSetDefDev(char* name)
     u32 length;
 
     if (name == NULL) {
-        cvFsError(set_default_bad_device);
+        cvFsError("cvFsSetDefDev #1:illegal device name");
         return;
     }
     length = strlen(name);
@@ -593,11 +928,28 @@ void cvFsSetDefDev(char* name)
     }
 
     toUpperStr(name);
-    if (isExistingDevice(name, length) == 1) {
+    if (isExistDev(name, length) == 1) {
         memcpy(cvfs_defdev, name, length + 1);
         return;
     }
-    cvFsError(set_default_unknown_device);
+    cvFsError("cvFsSetDefDev #2:unknown device name");
+}
+
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0xAC); RE4 body, compiles to 0xAC. */
+void cvFsDelDev(const char* name)
+{
+    int i;
+
+    if (name == NULL) {
+        cvFsError("cvFsDelDev #1:illegal device name");
+        return;
+    }
+    for (i = 0; i < 32; i++) {
+        if (strcmp(name, cvfs_tbl[i].name) == 0) {
+            cvfs_tbl[i].interface = NULL;
+            cvfs_tbl[i].name[0] = '\0';
+        }
+    }
 }
 
 void cvFsAddDev(char* name, CvFsInterfaceFactory factory, void* init_parameter)
@@ -607,17 +959,17 @@ void cvFsAddDev(char* name, CvFsInterfaceFactory factory, void* init_parameter)
     cvfs_build;
 
     if (name == NULL) {
-        cvFsError(add_device_bad_name);
+        cvFsError("cvFsAddDev #1:illegal device name");
         return;
     }
     if (factory == NULL) {
-        cvFsError(add_device_bad_factory);
+        cvFsError("cvFsAddDev #2:illegal I/F func name");
         return;
     }
 
     interface = addDevice(name, factory);
     if (interface == NULL) {
-        cvFsError(add_device_failed);
+        cvFsError("cvFsAddDev #3:failed added a device");
     } else if (interface->EntryErrFunc != NULL) {
         interface->EntryErrFunc(cvFsCallUsrErrFn, NULL);
     }

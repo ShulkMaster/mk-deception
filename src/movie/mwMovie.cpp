@@ -495,8 +495,8 @@ static int executeMovieFrame(_mwMovPlayer* player)
         player->frame.picture_order = frame.picture_order;
         player->frame.presentation_time = frame.presentation_time;
         player->frame.presentation_source = frame.presentation_source;
-        player->frame.field_38 = frame.field_38;
-        player->frame.field_3C = frame.field_3C;
+        player->frame.decoded_dct_count = frame.decoded_dct_count;
+        player->frame.skipped_dct_count = frame.skipped_dct_count;
         player->frame.picture_user_data = frame.picture_user_data;
         player->frame.picture_user_size = frame.picture_user_size;
         player->frame.display_mode = frame.display_mode;
