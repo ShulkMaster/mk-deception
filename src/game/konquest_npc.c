@@ -2684,7 +2684,7 @@ int npc_hit_by_punch(
     v3_to_xy_ang(&angles, &delta);
     difference = ang_sub_ang(
         norm_angle(monk->ang.y), norm_angle(angles.y));
-    difference = difference >= 0.0f ? difference : -difference;
+    difference = MK_FABS(difference);
     if (difference <= maximum_angle) {
         return 1;
     }

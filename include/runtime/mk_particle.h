@@ -63,13 +63,6 @@ struct MkPfxFlagBits {
     unsigned int flags_low : 3;
 };
 
-struct MkPfxRenderFlagBits {
-    unsigned char hide : 1;
-    unsigned char field_6 : 1;
-    unsigned char camera_facing : 1;
-    unsigned char flags_rest : 5;
-};
-
 struct MkPfx {
     MkHdr hdr;
     union {
@@ -89,55 +82,7 @@ struct MkPfx {
     float accum_34;
     float accum_38;
     void* mem;
-    float matrix[16];
-    struct MkPfxRenderFlagBits f80;
-    char pad81[0x0F];
-    int field_90;
-    int field_94;
-    int active_slot;
-    char pad9C[4];
-    int field_A0;
-    char padA4[0x0C];
-    PfxTransform transforms[3];
-#ifdef VERSION_GQNE5D
-    char pad188[0x1C];
-#endif
-#ifdef VERSION_SLUS_208_81
-    char pad188[0x38];
-#endif
-    Vec camera_follow_position;
-    char pad1B0[0x12];
-    unsigned short emitter_enabled;
-#ifdef VERSION_GQNE5D
-    char pad1C4[0x3C];
-#endif
-#ifdef VERSION_SLUS_208_81
-    char pad1C4[0x60];
-#endif
-    int slot_count;
-    PfxEmitter* emitter_scratch;
-    char pad208[4];
-    int behaviors_active;
-    char pad210[4];
-    int field_214;
-#ifdef VERSION_GQNE5D
-    char pad218[0x3C];
-#endif
-#ifdef VERSION_SLUS_208_81
-    char pad218[0x58];
-#endif
-    PfxTransformCb transform_cb;
-    char pad258[4];
-    char* name_dst;
-    char pad260[4];
-    PfxMetrics* metrics_handle;
-    float scale;
-#ifdef VERSION_GQNE5D
-    char pad26C[0x14];
-#endif
-#ifdef VERSION_SLUS_208_81
-    char pad26C[0x18];
-#endif
+    PfxVm vm;
     MkObj* tracked_object;
     unsigned int tracked_object_instance;
     union {
@@ -222,13 +167,15 @@ extern "C"
 #endif
 MkPfx* find_pfx_by_handle(unsigned int handle);
 MkPfx* find_pfx_by_name_by_bankowner(const char* name, unsigned int owner);
+MkPfx* find_pfx_by_name(const char* name);
+void restart_effect_ppfx(MkPfx* effect);
 
-void* pfx_create_raw_userdata(int extra_size, int userdata_size, int field_90,
-                              int field_214, int field_a0, PfxInitCb init_cb,
+void* pfx_create_raw_userdata(int extra_size, int userdata_size, int particle_capacity,
+                              int render_flags, int particle_flags, PfxInitCb init_cb,
                               int pid, MkProcEntryFn entry, void** out_pfx);
 
-void* new_pfx_create_raw_userdata(PfxBuildInfo* build, int extra_size, int field_90,
-                                  int field_214, int field_a0, PfxInitCb init_cb,
+void* new_pfx_create_raw_userdata(PfxBuildInfo* build, int extra_size, int particle_capacity,
+                                  int render_flags, int particle_flags, PfxInitCb init_cb,
                                   int pid, MkProcEntryFn entry, void** out_pfx);
 
 void pfx_post_sleep(void);

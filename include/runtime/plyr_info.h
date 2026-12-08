@@ -3,11 +3,6 @@
 
 #include "dolphin/types.h"
 
-/*
- * Per-port player info in g_game_info (stride 0x6C @ +0xA4 / +0x110).
- * init_plyr_info_struct / set_player_state / plyr_pdata_get_plyr_info.
- */
-
 typedef struct MkObj MkObj;
 typedef struct Vec Vec;
 typedef struct PlayerCollisionData PlayerCollisionData;
@@ -20,7 +15,7 @@ typedef struct ShadowboxObject ShadowboxObject;
 
 typedef struct LinkedNode {
     void* data;
-    void* link; /* +0x04 - owner / next sentinel */
+    void* link;
 } LinkedNode;
 
 typedef struct FighterObjectRef {
@@ -49,109 +44,99 @@ typedef struct PlyrFightingLightState {
     PlyrScreenLatch red;
     PlyrScreenLatch green;
     PlyrScreenLatch airborne;
-} PlyrFightingLightState; /* 0x24 */
+} PlyrFightingLightState;
 
 typedef struct FighterAiMoveRow {
     union {
         int move_id;
         int commands[16];
     };
-} FighterAiMoveRow; /* 0x40 */
+} FighterAiMoveRow;
 
 typedef struct FighterAiTable {
     int usable_row_count;
     FighterAiMoveRow* rows;
-} FighterAiTable; /* 0x08 */
+} FighterAiTable;
 
-/* Shared fighter MKO root: rendering, status, movelist, and AI views. */
 struct FighterRuntimeData {
-    unsigned int flags; /* +0x00 */
+    unsigned int flags;
     const char* primary_art_section;
     const char* primary_face_texture;
-    const char* animation_section; /* +0x0C */
+    const char* animation_section;
     const int* primary_bone_tags;
-    void* primary_mirror_bone_map; /* +0x14 */
-    void* primary_ground_collision; /* +0x18 */
-    float primary_mirror_offset; /* +0x1C */
-    unsigned int primary_start_script; /* +0x20 */
-    unsigned int primary_script_24; /* +0x24 */
+    void* primary_mirror_bone_map;
+    void* primary_ground_collision;
+    float primary_mirror_offset;
+    unsigned int primary_start_script;
+    unsigned int primary_script_24;
     const char* alternate_art_section;
     const char* alternate_face_texture;
-    const char* alternate_animation_section; /* +0x30 */
+    const char* alternate_animation_section;
     const int* alternate_bone_tags;
-    void* alternate_mirror_bone_map; /* +0x38 */
-    void* alternate_ground_collision; /* +0x3C */
-    float alternate_mirror_offset; /* +0x40 */
-    unsigned int alternate_start_script; /* +0x44 */
-    unsigned int alternate_script_48; /* +0x48 */
+    void* alternate_mirror_bone_map;
+    void* alternate_ground_collision;
+    float alternate_mirror_offset;
+    unsigned int alternate_start_script;
+    unsigned int alternate_script_48;
     const char* palette_art_section;
     const char* palette_face_texture;
     const char* alternate_palette_art_section;
     const char* alternate_palette_face_texture;
     const char* shared_art_section;
-    unsigned int fields_60[3]; /* +0x60 */
-    int win_sound_id; /* +0x6C */
-    unsigned int fields_70[4]; /* +0x70 */
-    char* const* style_scripts; /* +0x80 */
+    unsigned int fields_60[3];
+    int win_sound_id;
+    unsigned int fields_70[4];
+    char* const* style_scripts;
     union {
         struct FatalityDefinition* fatality_definition;
         struct FatalityDefinition* fatality_limits;
-    }; /* +0x84 */
-    float fields_88[4]; /* +0x88 */
-    const char* chess_animation_section; /* +0x98 */
-    void* table_9C; /* +0x9C - MKO schema tag 0x85 */
+    };
+    float fields_88[4];
+    const char* chess_animation_section;
+    void* table_9C;
     const char* const* effect_banks;
     const char* const* alternate_effect_banks;
-    int puzzle_supermove_index; /* +0xA8 */
-    Vec* half_sever_velocities; /* +0xAC */
-    void* table_B0; /* +0xB0 - MKO schema tag 0x85 */
-    struct TrialWrapupData* trial_wrapup_data; /* +0xB4 */
-    void* move_table; /* +0xB8 - MovelistRow table */
-    FighterAiTable tables[14]; /* +0xBC - count/row-pointer pairs */
-    unsigned int getup_script_12C; /* +0x12C */
-    unsigned int getup_script_130; /* +0x130 */
-    unsigned int reaction_cleanup; /* +0x134 */
-    unsigned int script_138; /* +0x138 */
-    unsigned int throw_script; /* +0x13C */
-    unsigned int pain_voice; /* +0x140 */
+    int puzzle_supermove_index;
+    Vec* half_sever_velocities;
+    void* table_B0;
+    struct TrialWrapupData* trial_wrapup_data;
+    void* move_table;
+    FighterAiTable tables[14];
+    unsigned int getup_script_12C;
+    unsigned int getup_script_130;
+    unsigned int reaction_cleanup;
+    unsigned int script_138;
+    unsigned int throw_script;
+    unsigned int pain_voice;
 };
 
 RETAIL_LAYOUT_CHECK(FighterAiMoveRowSizeCheck, sizeof(FighterAiMoveRow) == 0x40);
 RETAIL_LAYOUT_CHECK(FighterAiTableSizeCheck, sizeof(FighterAiTable) == 0x08);
 RETAIL_LAYOUT_CHECK(FighterRuntimeDataSizeCheck, sizeof(FighterRuntimeData) == 0x144);
 
-
-/* global_player_data[] stride 0x10 (movelist_get_character_name). */
 typedef struct GlobalPlayerEntry {
-    char* name; /* +0x00 */
-    const MkFileEntry* model_files; /* +0x04 */
-    const MkFileEntry* alternate_model_files; /* +0x08 */
-    const char* model_script; /* +0x0C */
-} GlobalPlayerEntry; /* 0x10 */
+    char* name;
+    const MkFileEntry* model_files;
+    const MkFileEntry* alternate_model_files;
+    const char* model_script;
+} GlobalPlayerEntry;
 
 typedef FighterRuntimeData MoveTableContainer;
 
-
-
-
-
 typedef struct FighterSlot {
-    /* Three pointer slots at +0/+4/+8. Avoid anonymous structs nested inside
-     * an anonymous union: MWCC 2.7 C++ gives that wrapper size 1, shrinking
-     * PlyrInfo and moving g_game_info.plyr1 from retail +0x110 to +0x108. */
     union {
         struct PlyrPdata* pdata;
         ShadowObject* shadow;
-    }; /* +0x00 */
+    };
     union {
         MkObj* mirror_a;
         MkObj* shadow_object;
-    }; /* +0x04 */
+    };
     union {
         MkObj* mirror_b;
         ShadowboxObject* shadow_ground;
-    }; /* +0x08 */
-} FighterSlot; /* 0x0C */
+    };
+} FighterSlot;
 
 typedef struct PlyrInfoFlags14 {
     unsigned int alternate_costume : 1;
@@ -159,37 +144,31 @@ typedef struct PlyrInfoFlags14 {
     unsigned int pad : 6;
 } PlyrInfoFlags14;
 
-/*
- * set_player_state(plyr, state) stores at +0x08.
- * pad_index @ +0x00 feeds check_switch_edge / mcardmsg / gcio.
- * init_plyr_info_struct: pad_index=-1, field_04=3, player_index=0x2C.
- */
 typedef struct PlyrInfo {
-    int pad_index; /* +0x00 - controller port; -1 unassigned */
+    int pad_index;
     union {
-        int field_04;     /* +0x04 - init = 3 */
-        int controller_slot; /* +0x04 - physical pad slot; init = 3 (unassigned) */
+        int field_04;
+        int controller_slot;
     };
-    int player_state; /* +0x08 - set_player_state; gcio disconnect tests 1/2 */
-    float field_0C;   /* +0x0C - init = 1.0 */
-    float field_10;   /* +0x10 - sleep/handicap scale (pselect stfs @ +0xB4) */
+    int player_state;
+    float field_0C;
+    float field_10;
     union {
         int field_14;
         PlyrInfoFlags14 flags_14_bits;
-    }; /* +0x14 */
-    PlayerCollisionData* collision_data; /* +0x18 */
-    PlyrFightingLightState fighting_lights; /* +0x1C */
-    int field_40; /* +0x40 */
-    int field_44; /* +0x44 */
-    int field_48; /* +0x48 */
-    PlyrScreenLatch name_latch; /* +0x4C */
-    int player_index; /* +0x54 - character / roster id latch */
-    FighterSlot slot; /* +0x58 */
-    MkProc* idle_proc;  /* +0x64 */
-    MkProc* field_68;   /* +0x68 */
-} PlyrInfo; /* 0x6C */
+    };
+    PlayerCollisionData* collision_data;
+    PlyrFightingLightState fighting_lights;
+    int field_40;
+    int field_44;
+    int field_48;
+    PlyrScreenLatch name_latch;
+    int player_index;
+    FighterSlot slot;
+    MkProc* idle_proc;
+    MkProc* field_68;
+} PlyrInfo;
 
-/* Historical name in GameInfo / movelist. */
 typedef PlyrInfo GameInfoPlyr;
 
 #endif

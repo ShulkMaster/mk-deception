@@ -13,6 +13,7 @@
 #include "game/konquest.h"
 #include "game/konquest_items.h"
 #include "game/konquest_lipsync.h"
+#include "game/konquest_npc.h"
 #include "game/trial.h"
 #include "math/gxVect.h"
 #include "msl/msl_types.h"
@@ -296,7 +297,6 @@ int text_window_state;
 
 static float p_run_special_move(void);
 static float call_mission_script(void);
-float duration_of_lip_sync(const LipSyncKeyframe* keyframes);
 static void trial_load_monk(void);
 static void increment_required_moves_progress(
     struct KonquestRequiredSequence* sequence,
@@ -321,7 +321,6 @@ static void ps_konquest_trial_monk(void);
 static void pw_konquest_trial_monk(void);
 static float p_finish_transform_monk(void);
 static float p_finish_transform_player(void);
-float p_do_lip_synch(void);
 static void start_hero_transform_effect(MkObj* object);
 static float p_blood_rush(void);
 

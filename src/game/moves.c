@@ -13,6 +13,7 @@
 #include "game/game_info.h"
 #include "game/constrain.h"
 #include "game/bgnd.h"
+#include "game/bgnd_item.h"
 #include "game/jmt.h"
 #include "game/ejb.h"
 #include "game/ai.h"
@@ -132,25 +133,6 @@ struct MovesAttackInfo {
     unsigned int block_requirement;
 };
 
-struct MovesPickup {
-    MkHdr hdr;
-    int type;
-    MkObj* primary_object;
-    MkObj* secondary_object;
-    MkSobj* transform_a;
-    MkSobj* transform_b;
-    int background_moveset;
-    char pad20[4];
-    int background_sobj_id;
-    char pad28[0x0C];
-    Vec primary_position;
-    Vec primary_angle;
-    Vec secondary_position;
-    Vec secondary_angle;
-    char pad64[0x18];
-    unsigned int pickup_script;
-};
-
 struct MovesWeaponGrabEntry {
     float animation_frame;
     float angle;
@@ -195,14 +177,12 @@ static float blend_to_duck_block(void);
 static float block_a_intro(void);
 static float block_a_intro_glitch(void);
 
-static void do_pickup(struct MovesPickup* pickup, Vec* offset, int take);
+static void do_pickup(BgndDisplayedItem* pickup, Vec* offset, int take);
 static float j_flying_kick1_early(void);
 static float j_flying_kick2_early(void);
 static float j_flying_punch_early(void);
 static float j_flying_punch(void);
 static void set_grab_anim_weighting(Vec* offset, unsigned int grab_type);
-void enable_bgnd_obj_repel(MkHdr* object);
-void disable_bgnd_obj_repel(MkHdr* object);
 
 static float walk_backward(void);
 static float walk_forward(void);
@@ -251,13 +231,6 @@ static inline int moves_his_state_is_not(int state) {
     return !(his_pdata->state == state);
 }
 
-static inline void moves_jump(MkProcEntryFn entry) {
-    MkVtableMkproc* vtable;
-
-    vtable = aproc->vtbl;
-    vtable->jump_sleep(entry, 0.0f);
-}
-
 static inline void moves_sleep(float ticks) {
     MkVtableMkproc* vtable;
 
@@ -276,15 +249,15 @@ static inline int moves_is_weapon_style(PlyrFighterDefinition* style) {
 }
 
 static inline int moves_find_active_weapon(
-    MkPtr** weapon_list, struct MovesPickup** result) {
-    struct MovesPickup* pickup;
+    MkPtr** weapon_list, BgndDisplayedItem** result) {
+    BgndDisplayedItem* pickup;
     MkPtr* link;
     MkPtr* next;
 
     if (weapon_list != 0) {
         link = *weapon_list;
         while (link != 0) {
-            pickup = (struct MovesPickup*)link->hdr;
+            pickup = (BgndDisplayedItem*)link->hdr;
             if (link->instance != pickup->hdr.instance) {
                 next = link->next;
                 discard_stale_mkptr(link);
@@ -302,9 +275,9 @@ static inline int moves_find_active_weapon(
 }
 
 static inline int moves_find_nearby_pickup(
-    MkObj* object, MkPtr** pickup_list, struct MovesPickup** result, Vec* offset) {
+    MkObj* object, MkPtr** pickup_list, BgndDisplayedItem** result, Vec* offset) {
     MkSobj* transform;
-    struct MovesPickup* pickup;
+    BgndDisplayedItem* pickup;
     MkPtr* link;
     MkPtr* next;
     float vertical_distance;
@@ -312,7 +285,7 @@ static inline int moves_find_nearby_pickup(
     if (pickup_list != 0) {
         link = *pickup_list;
         while (link != 0) {
-            pickup = (struct MovesPickup*)link->hdr;
+            pickup = (BgndDisplayedItem*)link->hdr;
             if (link->instance != pickup->hdr.instance) {
                 next = link->next;
                 discard_stale_mkptr(link);
@@ -320,9 +293,9 @@ static inline int moves_find_nearby_pickup(
                 continue;
             }
 
-            transform = pickup->transform_a;
+            transform = pickup->display_sobj;
             if (transform == 0) {
-                transform = pickup->transform_b;
+                transform = pickup->secondary_sobj;
             }
             offset->x = object->pos.value.x - transform->pos.x;
             offset->y = object->pos.value.y - transform->pos.y;
@@ -379,7 +352,7 @@ static inline void moves_dispatch_attack(AiFightstyleAttack* action) {
         call_player_script_function(plyr_pdata->fighter_definition->cmo);
         break;
     case 1:
-        moves_jump(action->entry);
+        aproc->vtbl->jump_sleep(action->entry, 0.0f);
         break;
     case 2:
         cmdscript_reset_stack();
@@ -443,7 +416,7 @@ static inline int moves_dead_movement(void) {
 
 static inline int moves_has_nearby_pickup(MkObj* object, MkPtr** pickup_list) {
     MkSobj* transform;
-    struct MovesPickup* pickup;
+    BgndDisplayedItem* pickup;
     MkPtr* link;
     MkPtr* next;
     float delta_z;
@@ -453,22 +426,22 @@ static inline int moves_has_nearby_pickup(MkObj* object, MkPtr** pickup_list) {
     if (pickup_list != 0) {
         link = *pickup_list;
         while (link != 0) {
-            pickup = (struct MovesPickup*)link->hdr;
+            pickup = (BgndDisplayedItem*)link->hdr;
             if (link->instance != pickup->hdr.instance) {
                 next = link->next;
                 discard_stale_mkptr(link);
                 link = next;
                 continue;
             }
-            transform = pickup->transform_a;
+            transform = pickup->display_sobj;
             if (transform == 0) {
-                transform = pickup->transform_b;
+                transform = pickup->secondary_sobj;
             }
             delta_x = object->pos.value.x - transform->pos.x;
             delta_z = object->pos.value.z - transform->pos.z;
             delta_y = object->pos.value.y - transform->pos.y;
             if (delta_x * delta_x + delta_z * delta_z < 2.9f) {
-                delta_y = delta_y >= 0.0f ? delta_y : -delta_y;
+                delta_y = MK_FABS(delta_y);
                 if (delta_y < 1.5f) {
                     return 1;
                 }
@@ -672,7 +645,7 @@ static inline void moves_transition_block(
         plyr_anim_pdata->frame = plyr_anim_pdata->high_frame;               \
         plyr_anim_pdata->step = 1.0f;                                       \
         blend_to_ani_nosleep(loop_animation, 0, 0.5f);                      \
-        moves_jump(j_block_loop);                                           \
+        aproc->vtbl->jump_sleep(j_block_loop, 0.0f);                                           \
     } while (0)
 
 static inline void moves_pre_attack_chores(void) {
@@ -807,7 +780,7 @@ static inline CmdScript* moves_get_player_script(PlyrPdata* player, MkProc** pla
 
 float rotate_toward_j_exit(void) {
     rotate_towards_him(0.2f);
-    moves_jump(j_exit);
+    aproc->vtbl->jump_sleep(j_exit, 0.0f);
     return 0.0f;
 }
 
@@ -911,7 +884,7 @@ float wall_dodge(void) {
     int use_b;
 
     if (drone_ai_should_roll(1) == 0) {
-        moves_jump(p_blend_to_stance_in_10);
+        aproc->vtbl->jump_sleep(p_blend_to_stance_in_10, 0.0f);
         return 0.0f;
     }
     init_3d_move();
@@ -928,10 +901,10 @@ float wall_dodge(void) {
     plyr_pdata->collision_disabled = 1;
     plyr_anim_pdata->step = 0.8f;
     if (use_b != 0) {
-        moves_jump(p_blend_to_fstance_in_10);
+        aproc->vtbl->jump_sleep(p_blend_to_fstance_in_10, 0.0f);
         return 0.0f;
     }
-    moves_jump(p_blend_to_stance_in_10);
+    aproc->vtbl->jump_sleep(p_blend_to_stance_in_10, 0.0f);
     return 0.0f;
 }
 
@@ -1012,7 +985,7 @@ float big_boss_end_of_round(void) {
             blend_to_fstance(0.05f);
         }
         if (do_i_have_life_left() == 0 && g_game_info.flag_bits.field_bit0 != 0) {
-            moves_jump(j_stay_down_dead);
+            aproc->vtbl->jump_sleep(j_stay_down_dead, 0.0f);
             return 0.0f;
         }
         blend_to_stance(0.05f);
@@ -1025,10 +998,10 @@ float big_boss_end_of_round(void) {
     plyr_obj->flags.tightrope_restricted = 1;
     plyr_obj->flags.bit0B_6 = 0;
     if (plyr_pdata->drone_request != 0) {
-        moves_jump(drone_start);
+        aproc->vtbl->jump_sleep(drone_start, 0.0f);
         return 0.0f;
     }
-    moves_jump(j_exit);
+    aproc->vtbl->jump_sleep(j_exit, 0.0f);
     return 0.0f;
 }
 
@@ -1217,7 +1190,7 @@ float dizzy(void) {
         }
         moves_sleep(1.0f);
     }
-    moves_jump(fall_dead);
+    aproc->vtbl->jump_sleep(fall_dead, 0.0f);
     return 0.0f;
 }
 
@@ -1291,7 +1264,7 @@ float victory(void) {
     if (is_big_boss(plyr_pdata) != 0) {
         active_cmdscript->unk28 =
             plyr_pdata->runtime_data->script_138;
-        moves_jump(r_call_player_char_script_function);
+        aproc->vtbl->jump_sleep(r_call_player_char_script_function, 0.0f);
         return 0.0f;
     }
     if (is_my_chest_to_screen() == 0) {
@@ -1304,7 +1277,7 @@ float victory(void) {
     }
     active_cmdscript->unk28 =
         plyr_pdata->runtime_data->script_138;
-    moves_jump(r_call_player_char_script_function);
+    aproc->vtbl->jump_sleep(r_call_player_char_script_function, 0.0f);
     return 0.0f;
 }
 
@@ -1325,7 +1298,7 @@ float joy_dash_back(void) {
     set_my_state(0x6208);
     plyr_anim_pdata->flags |= 0x40;
     if (plyr_pdata->character_id == 0x2B) {
-        moves_jump(drahmin_dash_back);
+        aproc->vtbl->jump_sleep(drahmin_dash_back, 0.0f);
         return 0.0f;
     }
     snd_req(0xD71);
@@ -1340,7 +1313,7 @@ float joy_dash_back(void) {
     random_foot(1);
     blend_to_fstance(0.1f);
     disable_this_move_exec(0x6208, 0x28);
-    moves_jump(j_exit);
+    aproc->vtbl->jump_sleep(j_exit, 0.0f);
     return 0.0f;
 }
 
@@ -1365,13 +1338,13 @@ static float drahmin_dash_back(void) {
     init_ground_move();
     blend_to_stance(0.1f);
     disable_this_move_exec(0x6208, 0x28);
-    moves_jump(j_exit);
+    aproc->vtbl->jump_sleep(j_exit, 0.0f);
     return 0.0f;
 }
 
 float blend_to_stance_j_exit(void) {
     blend_to_stance(0.1f);
-    moves_jump(j_exit);
+    aproc->vtbl->jump_sleep(j_exit, 0.0f);
     return 0.0f;
 }
 
@@ -1389,7 +1362,7 @@ float glitch_to_stance_j_exit(void) {
 
 static float blend_to_fstance_j_exit(void) {
     blend_to_fstance(0.1f);
-    moves_jump(j_exit);
+    aproc->vtbl->jump_sleep(j_exit, 0.0f);
     return 0.0f;
 }
 
@@ -1429,7 +1402,7 @@ static float walk_backward(void) {
     }
     blend_to_stance(0.1f);
     moves_sleep(1.0f);
-    moves_jump(j_exit);
+    aproc->vtbl->jump_sleep(j_exit, 0.0f);
     return 0.0f;
 }
 
@@ -1460,7 +1433,7 @@ static float walk_forward(void) {
     }
     blend_to_stance(0.1f);
     moves_sleep(1.0f);
-    moves_jump(j_exit);
+    aproc->vtbl->jump_sleep(j_exit, 0.0f);
     return 0.0f;
 }
 
@@ -1488,7 +1461,7 @@ static float walk_left(void) {
         blend_to_stance(0.1f);
     }
     moves_sleep(1.0f);
-    moves_jump(j_exit);
+    aproc->vtbl->jump_sleep(j_exit, 0.0f);
     return 0.0f;
 }
 
@@ -1519,7 +1492,7 @@ float step_left(void) {
     disable_this_move_exec(0x6004, 0x28);
     random_foot(1);
     if (pad_position == my_pad_position() && pad_position != 0) {
-        moves_jump(walk_left);
+        aproc->vtbl->jump_sleep(walk_left, 0.0f);
         return 0.0f;
     }
     ani_to_blend_frame(10.0f);
@@ -1533,7 +1506,7 @@ float step_left(void) {
     plyr_pdata->strafe_direction = 0;
     set_my_state(0);
     moves_sleep(1.0f);
-    moves_jump(j_exit);
+    aproc->vtbl->jump_sleep(j_exit, 0.0f);
     return 0.0f;
 }
 
@@ -1560,7 +1533,7 @@ static float walk_right(void) {
         blend_to_stance(0.1f);
     }
     moves_sleep(1.0f);
-    moves_jump(j_exit);
+    aproc->vtbl->jump_sleep(j_exit, 0.0f);
     return 0.0f;
 }
 
@@ -1591,7 +1564,7 @@ float step_right(void) {
     disable_this_move_exec(0x6004, 0x28);
     random_foot(1);
     if (pad_position == my_pad_position() && pad_position != 0) {
-        moves_jump(walk_right);
+        aproc->vtbl->jump_sleep(walk_right, 0.0f);
         return 0.0f;
     }
     ani_to_blend_frame(10.0f);
@@ -1605,7 +1578,7 @@ float step_right(void) {
     plyr_pdata->strafe_direction = 0;
     set_my_state(0);
     moves_sleep(1.0f);
-    moves_jump(j_exit);
+    aproc->vtbl->jump_sleep(j_exit, 0.0f);
     return 0.0f;
 }
 
@@ -1644,13 +1617,13 @@ static float jump_away_opponent_j_exit(void) {
     plyr_anim_pdata->landing_start = high_frame - 10.0f;
     plyr_anim_pdata->landing_end = plyr_anim_pdata->high_frame;
     xfer_proc(plyr_anim_proc, aniproc_land);
-    moves_jump(j_exit_blend_stance);
+    aproc->vtbl->jump_sleep(j_exit_blend_stance, 0.0f);
     return 0.0f;
 }
 
 static float jump_towards_opponent_j_exit(void) {
     jump_towards_opponent();
-    moves_jump(j_exit_blend_stance);
+    aproc->vtbl->jump_sleep(j_exit_blend_stance, 0.0f);
     return 0.0f;
 }
 
@@ -1671,7 +1644,7 @@ static float blend_to_duck_block(void) {
     set_my_state(0x900);
     g_min_time_in_block_for_drone =
         exec_tick_ctr + drone_ai_get_min_time_in_block();
-    moves_jump(j_duck_block_loop);
+    aproc->vtbl->jump_sleep(j_duck_block_loop, 0.0f);
     return 0.0f;
 }
 
@@ -1700,7 +1673,7 @@ float step_forward(void) {
         face_opponent_now, plyr_anim_pdata->high_frame - 13.0f);
     random_foot(0);
     if (pad_position == my_pad_position() && pad_position != 0) {
-        moves_jump(walk_forward);
+        aproc->vtbl->jump_sleep(walk_forward, 0.0f);
         return 0.0f;
     }
     ani_to_frame_x_call(
@@ -1713,7 +1686,7 @@ float step_forward(void) {
         blend_to_stance(0.1f);
     }
     moves_sleep(1.0f);
-    moves_jump(j_exit);
+    aproc->vtbl->jump_sleep(j_exit, 0.0f);
     return 0.0f;
 }
 
@@ -1756,7 +1729,7 @@ float step_backward(void) {
         face_opponent_now, plyr_anim_pdata->high_frame - 14.0f);
     random_foot(1);
     if (pad_position == my_pad_position() && pad_position != 0) {
-        moves_jump(walk_backward);
+        aproc->vtbl->jump_sleep(walk_backward, 0.0f);
         return 0.0f;
     }
     ani_to_frame_x_call(
@@ -1769,7 +1742,7 @@ float step_backward(void) {
         blend_to_stance(0.1f);
     }
     moves_sleep(1.0f);
-    moves_jump(j_exit);
+    aproc->vtbl->jump_sleep(j_exit, 0.0f);
     return 0.0f;
 }
 
@@ -1790,7 +1763,7 @@ static float jump_landing_j_exit(void) {
     plyr_anim_pdata->landing_start = high_frame - 10.0f;
     plyr_anim_pdata->landing_end = plyr_anim_pdata->high_frame;
     xfer_proc(plyr_anim_proc, aniproc_land);
-    moves_jump(j_exit);
+    aproc->vtbl->jump_sleep(j_exit, 0.0f);
     return 0.0f;
 }
 
@@ -1812,7 +1785,7 @@ float jump_towards_opponent_bgnd_transition(void) {
     set_my_state(0x6001);
 
     flight_ticks = 2.0f * (plyr_obj->pos_vel.y / plyr_obj->gravity);
-    flight_ticks = flight_ticks >= 0.0f ? flight_ticks : -flight_ticks;
+    flight_ticks = MK_FABS(flight_ticks);
     plyr_anim_pdata->step = 18.0f / flight_ticks;
     remaining_ticks = flight_ticks - 1.0f;
     aproc->flags_bits.use_game_speed = 1;
@@ -1860,14 +1833,14 @@ float jump_towards_opponent(void) {
     state = plyr_pdata->state;
     if (state == 0x6002) {
         if (am_i_a_big_character() != 0) {
-            moves_jump(j_flying_kick1_early);
+            aproc->vtbl->jump_sleep(j_flying_kick1_early, 0.0f);
             return 0.0f;
         }
-        moves_jump(j_flying_kick2_early);
+        aproc->vtbl->jump_sleep(j_flying_kick2_early, 0.0f);
         return 0.0f;
     }
     if (state == 0x6003) {
-        moves_jump(j_flying_punch_early);
+        aproc->vtbl->jump_sleep(j_flying_punch_early, 0.0f);
         return 0.0f;
     }
 
@@ -1881,7 +1854,7 @@ float jump_towards_opponent(void) {
     }
 
     flight_ticks = 2.0f * (plyr_obj->pos_vel.y / plyr_obj->gravity);
-    flight_ticks = flight_ticks >= 0.0f ? flight_ticks : -flight_ticks;
+    flight_ticks = MK_FABS(flight_ticks);
     plyr_anim_pdata->step = 18.0f / flight_ticks;
     remaining_ticks = flight_ticks - 1.0f;
     aproc->flags_bits.use_game_speed = 1;
@@ -2047,7 +2020,7 @@ float x_advance_fatality(void) {
     }
     blend_to_stance(0.1f);
     plyr_anim_pdata->step = 1.0f;
-    moves_jump(j_exit);
+    aproc->vtbl->jump_sleep(j_exit, 0.0f);
     return 0.0f;
 }
 
@@ -3234,7 +3207,7 @@ static float weapon_block(void) {
         (plyr_pdata->fighter_definition)
             ->weapon_block_loop,
         0);
-    moves_jump(j_block_loop);
+    aproc->vtbl->jump_sleep(j_block_loop, 0.0f);
     return 0.0f;
 }
 
@@ -3248,7 +3221,7 @@ static float block_a_intro(void) {
     g_min_time_in_block_for_drone =
         exec_tick_ctr + drone_ai_get_min_time_in_block();
     plyr_pdata->his_attack_counter = get_his_attack_counter();
-    moves_jump(j_block_loop);
+    aproc->vtbl->jump_sleep(j_block_loop, 0.0f);
     return 0.0f;
 }
 
@@ -3320,16 +3293,16 @@ float x_block(void) {
           his_pdata->block_requirement == 5 ||
           his_pdata->block_requirement == 8) &&
          plyr_pdata->drone_request == 1 && g_drone_faked_out == 0)) {
-        moves_jump(blend_to_duck_block);
+        aproc->vtbl->jump_sleep(blend_to_duck_block, 0.0f);
         return 0.0f;
     }
 
     set_my_state(0xA00);
     if (should_i_weapon_block() != 0) {
-        moves_jump(weapon_block);
+        aproc->vtbl->jump_sleep(weapon_block, 0.0f);
         return 0.0f;
     }
-    moves_jump(block_a_intro);
+    aproc->vtbl->jump_sleep(block_a_intro, 0.0f);
     return 0.0f;
 }
 
@@ -3366,7 +3339,7 @@ float j_block_loop(void) {
                     plyr_pdata->combo_depth = 0;
                 }
                 plyr_pdata->field_6DC = exec_tick_ctr;
-                moves_jump(drone_blocking_done);
+                aproc->vtbl->jump_sleep(drone_blocking_done, 0.0f);
                 return 0.0f;
             }
             if (timeout < exec_tick_ctr) {
@@ -3376,7 +3349,7 @@ float j_block_loop(void) {
                 (plyr_pdata->his_plyr_pdata)
                     ->duck_reaction_active = 0;
                 plyr_pdata->field_6DC = exec_tick_ctr;
-                moves_jump(drone_blocking_done);
+                aproc->vtbl->jump_sleep(drone_blocking_done, 0.0f);
                 return 0.0f;
             }
         }
@@ -3402,7 +3375,7 @@ float j_block_loop(void) {
             timeout = exec_tick_ctr + 90;
             if (drone_ai_check_next_block_state(exec_tick_ctr) == 1) {
                 plyr_pdata->field_6DC = exec_tick_ctr;
-                moves_jump(drone_blocking_done);
+                aproc->vtbl->jump_sleep(drone_blocking_done, 0.0f);
                 return 0.0f;
             }
             switch (plyr_pdata->state) {
@@ -3433,7 +3406,7 @@ float j_block_loop(void) {
             timeout = exec_tick_ctr + 90;
             if (drone_ai_check_next_block_state(exec_tick_ctr) == 1) {
                 plyr_pdata->field_6DC = exec_tick_ctr;
-                moves_jump(drone_blocking_done);
+                aproc->vtbl->jump_sleep(drone_blocking_done, 0.0f);
                 return 0.0f;
             }
         }
@@ -3448,7 +3421,7 @@ float j_block_loop(void) {
             random_voice(9);
             init_ground_move();
             set_my_state(0x901);
-            moves_jump(blend_to_duck_block);
+            aproc->vtbl->jump_sleep(blend_to_duck_block, 0.0f);
             return 0.0f;
         }
     }
@@ -3456,7 +3429,7 @@ float j_block_loop(void) {
     set_my_state(0);
     blend_to_stance(0.1f);
     trial_clear_provision();
-    moves_jump(j_exit);
+    aproc->vtbl->jump_sleep(j_exit, 0.0f);
     return 0.0f;
 }
 
@@ -3497,7 +3470,7 @@ float j_duck_block_loop(void) {
                         ->duck_reaction_active == 0) {
                 set_my_state(0x101);
                 plyr_pdata->field_6DC = exec_tick_ctr;
-                moves_jump(drone_blocking_done);
+                aproc->vtbl->jump_sleep(drone_blocking_done, 0.0f);
                 return 0.0f;
             }
             if (timeout < exec_tick_ctr) {
@@ -3505,7 +3478,7 @@ float j_duck_block_loop(void) {
                     plyr_pdata->his_plyr_pdata;
                 opponent_block->duck_reaction_active = 0;
                 plyr_pdata->field_6DC = exec_tick_ctr;
-                moves_jump(drone_blocking_done);
+                aproc->vtbl->jump_sleep(drone_blocking_done, 0.0f);
                 return 0.0f;
             }
             requirement = his_pdata->block_requirement;
@@ -3528,17 +3501,17 @@ float j_duck_block_loop(void) {
             random_voice(9);
             init_ground_move();
             if (should_i_weapon_block() != 0) {
-                moves_jump(weapon_block);
+                aproc->vtbl->jump_sleep(weapon_block, 0.0f);
                 return 0.0f;
             }
-            moves_jump(block_a_intro_glitch);
+            aproc->vtbl->jump_sleep(block_a_intro_glitch, 0.0f);
             return 0.0f;
         }
     }
 
     blend_to_stance(0.1f);
     trial_clear_provision();
-    moves_jump(j_exit);
+    aproc->vtbl->jump_sleep(j_exit, 0.0f);
     return 0.0f;
 }
 
@@ -3582,7 +3555,7 @@ static float j_flying_punch(void) {
     object = plyr_obj != 0 ? as_mkhdr(&plyr_obj->hdr) : 0;
     ground_me(object);
     set_my_state(0);
-    moves_jump(p_blend_to_stance_in_10);
+    aproc->vtbl->jump_sleep(p_blend_to_stance_in_10, 0.0f);
     return 0.0f;
 }
 
@@ -3591,7 +3564,7 @@ static float j_flying_punch_early(void) {
     float attack_ticks;
 
     if ((his_pdata->state & 0x400) != 0) {
-        moves_jump(j_flying_punch);
+        aproc->vtbl->jump_sleep(j_flying_punch, 0.0f);
         return 0.0f;
     }
     plyr_pdata->attack_counter++;
@@ -3643,7 +3616,7 @@ static float j_flying_punch_early(void) {
     object = plyr_obj != 0 ? as_mkhdr(&plyr_obj->hdr) : 0;
     ground_me(object);
     set_my_state(0);
-    moves_jump(p_blend_to_stance_in_10);
+    aproc->vtbl->jump_sleep(p_blend_to_stance_in_10, 0.0f);
     return 0.0f;
 }
 
@@ -3680,7 +3653,7 @@ float j_flying_kick(void) {
     object = plyr_obj != 0 ? as_mkhdr(&plyr_obj->hdr) : 0;
     ground_me(object);
     set_my_state(0);
-    moves_jump(p_blend_to_stance_in_10);
+    aproc->vtbl->jump_sleep(p_blend_to_stance_in_10, 0.0f);
     return 0.0f;
 }
 
@@ -3689,7 +3662,7 @@ static float j_flying_kick1_early(void) {
     float attack_ticks;
 
     if ((his_pdata->state & 0x400) != 0) {
-        moves_jump(j_flying_kick);
+        aproc->vtbl->jump_sleep(j_flying_kick, 0.0f);
         return 0.0f;
     }
     plyr_pdata->attack_counter++;
@@ -3741,7 +3714,7 @@ static float j_flying_kick1_early(void) {
     object = plyr_obj != 0 ? as_mkhdr(&plyr_obj->hdr) : 0;
     ground_me(object);
     set_my_state(0);
-    moves_jump(p_blend_to_stance_in_10);
+    aproc->vtbl->jump_sleep(p_blend_to_stance_in_10, 0.0f);
     return 0.0f;
 }
 
@@ -3777,7 +3750,7 @@ float j_flying_kick2(void) {
     object = plyr_obj != 0 ? as_mkhdr(&plyr_obj->hdr) : 0;
     ground_me(object);
     set_my_state(0);
-    moves_jump(p_blend_to_stance_in_10);
+    aproc->vtbl->jump_sleep(p_blend_to_stance_in_10, 0.0f);
     return 0.0f;
 }
 
@@ -3786,7 +3759,7 @@ static float j_flying_kick2_early(void) {
     float attack_ticks;
 
     if ((his_pdata->state & 0x400) != 0) {
-        moves_jump(j_flying_kick2);
+        aproc->vtbl->jump_sleep(j_flying_kick2, 0.0f);
         return 0.0f;
     }
 
@@ -3843,7 +3816,7 @@ static float j_flying_kick2_early(void) {
     object = plyr_obj != 0 ? as_mkhdr(&plyr_obj->hdr) : 0;
     ground_me(object);
     set_my_state(0);
-    moves_jump(p_blend_to_stance_in_10);
+    aproc->vtbl->jump_sleep(p_blend_to_stance_in_10, 0.0f);
     return 0.0f;
 }
 
@@ -3973,10 +3946,10 @@ float do_my_fatality(void) {
         (plyr_pdata->character_id != 0x1B ||
          plyr_pdata->sidekick_active == 0)) {
         f_fatality_was_done = 1;
-        moves_jump(start_fatality);
+        aproc->vtbl->jump_sleep(start_fatality, 0.0f);
         return 0.0f;
     }
-    moves_jump(j_exit);
+    aproc->vtbl->jump_sleep(j_exit, 0.0f);
     return 0.0f;
 }
 
@@ -3986,10 +3959,10 @@ float do_my_2nd_fatality(void) {
         (plyr_pdata->character_id != 0x1B ||
          plyr_pdata->sidekick_active != 0)) {
         f_fatality_was_done = 1;
-        moves_jump(start_2nd_fatality);
+        aproc->vtbl->jump_sleep(start_2nd_fatality, 0.0f);
         return 0.0f;
     }
-    moves_jump(j_exit);
+    aproc->vtbl->jump_sleep(j_exit, 0.0f);
     return 0.0f;
 }
 
@@ -3997,10 +3970,10 @@ float do_my_suicide(void) {
     if (f_fatality_available != 0 ||
         g_game_info.feature_flags.bits.online_game != 0) {
         f_fatality_was_done = 1;
-        moves_jump(start_suicide);
+        aproc->vtbl->jump_sleep(start_suicide, 0.0f);
         return 0.0f;
     }
-    moves_jump(j_exit);
+    aproc->vtbl->jump_sleep(j_exit, 0.0f);
     return 0.0f;
 }
 
@@ -4026,7 +3999,7 @@ float x_attack_1(void) {
     trial_increment_state_value(
         plyr_pdata->plyr_num, plyr_pdata->player_slot + 8, 0);
     if (am_i_airborn() != 0 && plyr_pdata->state == 0x6001) {
-        moves_jump(j_flying_punch);
+        aproc->vtbl->jump_sleep(j_flying_punch, 0.0f);
         return 0.0f;
     }
 
@@ -4184,7 +4157,7 @@ float x_attack_2(void) {
     trial_increment_state_value(
         plyr_pdata->plyr_num, plyr_pdata->player_slot + 8, 0);
     if (am_i_airborn() != 0 && plyr_pdata->state == 0x6001) {
-        moves_jump(j_flying_punch);
+        aproc->vtbl->jump_sleep(j_flying_punch, 0.0f);
         return 0.0f;
     }
 
@@ -4314,10 +4287,10 @@ float x_attack_3(void) {
     plyr_pdata->blocking_disabled = 1;
     if (am_i_airborn() != 0 && plyr_pdata->state == 0x6001) {
         if (am_i_a_big_character() != 0) {
-            moves_jump(j_flying_kick);
+            aproc->vtbl->jump_sleep(j_flying_kick, 0.0f);
             return 0.0f;
         }
-        moves_jump(j_flying_kick2);
+        aproc->vtbl->jump_sleep(j_flying_kick2, 0.0f);
         return 0.0f;
     }
 
@@ -4444,10 +4417,10 @@ float x_attack_4(void) {
         plyr_pdata->plyr_num, plyr_pdata->player_slot + 8, 0);
     if (am_i_airborn() != 0 && plyr_pdata->state == 0x6001) {
         if (am_i_a_big_character() != 0) {
-            moves_jump(j_flying_kick);
+            aproc->vtbl->jump_sleep(j_flying_kick, 0.0f);
             return 0.0f;
         }
-        moves_jump(j_flying_kick2);
+        aproc->vtbl->jump_sleep(j_flying_kick2, 0.0f);
         return 0.0f;
     }
 
@@ -4565,7 +4538,7 @@ static float x_attack_5_remote(void) {
     }
     set_my_state(0);
     blend_to_stance(0.1f);
-    moves_jump(j_exit);
+    aproc->vtbl->jump_sleep(j_exit, 0.0f);
     return 0.0f;
 }
 
@@ -4586,10 +4559,10 @@ float x_attack_5(void) {
     plyr_pdata->blocking_disabled = 1;
     if (am_i_airborn() != 0 && plyr_pdata->state == 0x6001) {
         if (am_i_a_big_character() != 0) {
-            moves_jump(j_flying_kick);
+            aproc->vtbl->jump_sleep(j_flying_kick, 0.0f);
             return 0.0f;
         }
-        moves_jump(j_flying_kick2);
+        aproc->vtbl->jump_sleep(j_flying_kick2, 0.0f);
         return 0.0f;
     }
 
@@ -4607,7 +4580,7 @@ float x_attack_5(void) {
     }
     set_my_state(0);
     blend_to_stance(0.1f);
-    moves_jump(j_exit);
+    aproc->vtbl->jump_sleep(j_exit, 0.0f);
     return 0.0f;
 }
 
@@ -4651,7 +4624,7 @@ static void set_grab_anim_weighting(Vec* offset, unsigned int grab_type) {
     set_ani_weight(weight);
 }
 
-static void do_pickup(struct MovesPickup* pickup, Vec* offset, int take) {
+static void do_pickup(BgndDisplayedItem* pickup, Vec* offset, int take) {
     AniData* animation;
     float angle;
     unsigned int sector;
@@ -4662,7 +4635,7 @@ static void do_pickup(struct MovesPickup* pickup, Vec* offset, int take) {
     flipped = am_i_flipped();
     set_my_state(0x4210);
     plyr_pdata->active_pickup = pickup;
-    disable_bgnd_obj_repel(&pickup->hdr);
+    disable_bgnd_obj_repel(pickup);
     special_move_cam_setup(
         2.5f, 3.5f, 2.0f, -0.4f, 0.15f, 0x19, 0x46, 0);
 
@@ -4734,16 +4707,16 @@ static void do_pickup(struct MovesPickup* pickup, Vec* offset, int take) {
         tightrope_restrictions_on();
         mk_pull_discard(&pickup->hdr, &g_game_info.field_64);
         mk_insert(&pickup->hdr, &plyr_pdata->active_weapon_links);
-        switch_to_bgnd_moveset(plyr_pdata, pickup->background_moveset);
-        if (pickup->background_sobj_id != 0) {
+        switch_to_bgnd_moveset(plyr_pdata, pickup->object_id);
+        if (pickup->sobj_id != 0) {
             hide_sobj(obj_create_sobjs_by_id(
-                g_game_info.bgnd_obj, pickup->background_sobj_id));
+                g_game_info.bgnd_obj, pickup->sobj_id));
         }
-        if (pickup->transform_a != 0) {
-            hide_sobj(pickup->transform_a);
+        if (pickup->display_sobj != 0) {
+            hide_sobj(pickup->display_sobj);
         }
-        if (pickup->transform_b != 0) {
-            hide_sobj(pickup->transform_b);
+        if (pickup->secondary_sobj != 0) {
+            hide_sobj(pickup->secondary_sobj);
         }
         set_ani_weight(1.0f);
         blend_to_stance(0.05f);
@@ -4754,11 +4727,11 @@ static void do_pickup(struct MovesPickup* pickup, Vec* offset, int take) {
     tightrope_restrictions_on();
     mk_pull_discard(&pickup->hdr, &g_game_info.field_64);
     mk_insert(&pickup->hdr, &plyr_pdata->active_weapon_links);
-    hide_sobj(pickup->transform_a);
+    hide_sobj(pickup->display_sobj);
     set_ani_weight(1.0f);
     if (pickup->pickup_script != 0) {
         active_cmdscript->unk28 = pickup->pickup_script;
-        moves_jump(bgnd_call_script_function);
+        aproc->vtbl->jump_sleep(bgnd_call_script_function, 0.0f);
     } else {
         blend_to_stance(0.05f);
     }
@@ -4770,7 +4743,7 @@ static float fn_stub1(void) {
 
 static float x_pickup(void) {
     MkObj* object;
-    struct MovesPickup* nearby_pickup;
+    BgndDisplayedItem* nearby_pickup;
     Vec offset;
     int found;
 
@@ -4788,12 +4761,12 @@ static float x_pickup(void) {
     if (found == 1) {
         do_pickup(nearby_pickup, &offset, 1);
     }
-    moves_jump(j_exit);
+    aproc->vtbl->jump_sleep(j_exit, 0.0f);
     return 0.0f;
 }
 
 void drop_active_weapon_to_original_position(PlyrPdata* player) {
-    struct MovesPickup* pickup;
+    BgndDisplayedItem* pickup;
 
     if (moves_find_active_weapon(&player->active_weapon_links, &pickup) != 1) {
         return;
@@ -4801,33 +4774,33 @@ void drop_active_weapon_to_original_position(PlyrPdata* player) {
 
     mk_pull_discard(&pickup->hdr, &player->active_weapon_links);
     mk_insert(&pickup->hdr, &g_game_info.field_64);
-    enable_bgnd_obj_repel(&pickup->hdr);
+    enable_bgnd_obj_repel(pickup);
     plyr_weapon_release(player);
     plyr_weapon2_release(player);
 
     if (pickup->primary_object != 0) {
         pickup->primary_object->flags.angular_velocity_enabled = 1;
         pickup->primary_object->flags.airborne = 1;
-        pickup->primary_object->pos.value.x = pickup->primary_position.x;
-        pickup->primary_object->pos.value.y = pickup->primary_position.y;
-        pickup->primary_object->pos.value.z = pickup->primary_position.z;
-        pickup->primary_object->ang.x = pickup->primary_angle.x;
-        pickup->primary_object->ang.y = pickup->primary_angle.y;
-        pickup->primary_object->ang.z = pickup->primary_angle.z;
+        pickup->primary_object->pos.value.x = pickup->position.x;
+        pickup->primary_object->pos.value.y = pickup->position.y;
+        pickup->primary_object->pos.value.z = pickup->position.z;
+        pickup->primary_object->ang.x = pickup->angles.x;
+        pickup->primary_object->ang.y = pickup->angles.y;
+        pickup->primary_object->ang.z = pickup->angles.z;
         update_mkobj(pickup->primary_object);
         hide_obj(pickup->primary_object);
 
-        pickup->transform_a->pos.x = pickup->primary_position.x;
-        pickup->transform_a->pos.y = pickup->primary_position.y;
-        pickup->transform_a->pos.z = pickup->primary_position.z;
-        pickup->transform_a->ang.x = pickup->primary_angle.x;
-        pickup->transform_a->ang.y = pickup->primary_angle.y;
-        pickup->transform_a->ang.z = pickup->primary_angle.z;
+        pickup->display_sobj->pos.x = pickup->position.x;
+        pickup->display_sobj->pos.y = pickup->position.y;
+        pickup->display_sobj->pos.z = pickup->position.z;
+        pickup->display_sobj->ang.x = pickup->angles.x;
+        pickup->display_sobj->ang.y = pickup->angles.y;
+        pickup->display_sobj->ang.z = pickup->angles.z;
         update_mkobj(pickup->primary_object);
-        if (pickup->transform_a != 0) {
-            unhide_sobj(pickup->transform_a);
+        if (pickup->display_sobj != 0) {
+            unhide_sobj(pickup->display_sobj);
         }
-        update_mksobj(pickup->transform_a);
+        update_mksobj(pickup->display_sobj);
     }
 
     if (pickup->secondary_object != 0) {
@@ -4836,28 +4809,28 @@ void drop_active_weapon_to_original_position(PlyrPdata* player) {
         pickup->secondary_object->pos.value.x = pickup->secondary_position.x;
         pickup->secondary_object->pos.value.y = pickup->secondary_position.y;
         pickup->secondary_object->pos.value.z = pickup->secondary_position.z;
-        pickup->secondary_object->ang.x = pickup->secondary_angle.x;
-        pickup->secondary_object->ang.y = pickup->secondary_angle.y;
-        pickup->secondary_object->ang.z = pickup->secondary_angle.z;
+        pickup->secondary_object->ang.x = pickup->secondary_angles.x;
+        pickup->secondary_object->ang.y = pickup->secondary_angles.y;
+        pickup->secondary_object->ang.z = pickup->secondary_angles.z;
         update_mkobj(pickup->secondary_object);
         hide_obj(pickup->secondary_object);
 
-        pickup->transform_b->pos.x = pickup->primary_position.x;
-        pickup->transform_b->pos.y = pickup->primary_position.y;
-        pickup->transform_b->pos.z = pickup->primary_position.z;
-        pickup->transform_b->ang.x = pickup->primary_angle.x;
-        pickup->transform_b->ang.y = pickup->primary_angle.y;
-        pickup->transform_b->ang.z = pickup->primary_angle.z;
+        pickup->secondary_sobj->pos.x = pickup->position.x;
+        pickup->secondary_sobj->pos.y = pickup->position.y;
+        pickup->secondary_sobj->pos.z = pickup->position.z;
+        pickup->secondary_sobj->ang.x = pickup->angles.x;
+        pickup->secondary_sobj->ang.y = pickup->angles.y;
+        pickup->secondary_sobj->ang.z = pickup->angles.z;
         update_mkobj(pickup->secondary_object);
-        if (pickup->transform_b != 0) {
-            unhide_sobj(pickup->transform_b);
+        if (pickup->secondary_sobj != 0) {
+            unhide_sobj(pickup->secondary_sobj);
         }
-        update_mksobj(pickup->transform_b);
+        update_mksobj(pickup->secondary_sobj);
     }
 
-    if (pickup->background_sobj_id != 0) {
+    if (pickup->sobj_id != 0) {
         unhide_sobj(obj_create_sobjs_by_id(
-            g_game_info.bgnd_obj, pickup->background_sobj_id));
+            g_game_info.bgnd_obj, pickup->sobj_id));
     }
 }
 
@@ -5182,7 +5155,7 @@ static float tug_in_spear(void) {
     ani_to_blend_frame(10.0f);
     disable_this_move_exec(0x1203, 0xA0);
     blend_to_fstance(0.1f);
-    moves_jump(j_exit);
+    aproc->vtbl->jump_sleep(j_exit, 0.0f);
     return 0.0f;
 }
 
@@ -5252,14 +5225,14 @@ float throw_spear(void) {
             }
         }
     } else if (his_pdata->state == 0x604 || his_pdata->state == 0x603) {
-        moves_jump(tug_in_spear);
+        aproc->vtbl->jump_sleep(tug_in_spear, 0.0f);
         return 0.0f;
     } else if (his_pdata->state == 0x606 || his_pdata->state == 0x607) {
-        moves_jump(retract_spear);
+        aproc->vtbl->jump_sleep(retract_spear, 0.0f);
         return 0.0f;
     }
     blend_to_fstance(0.1f);
-    moves_jump(j_exit);
+    aproc->vtbl->jump_sleep(j_exit, 0.0f);
     return 0.0f;
 }
 
@@ -5289,7 +5262,7 @@ float throw_iceball(void) {
     ani_to_blend_frame(15.0f);
     blend_to_stance(0.15f);
     disable_this_move_exec(0x1205, 100);
-    moves_jump(j_exit);
+    aproc->vtbl->jump_sleep(j_exit, 0.0f);
     return 0.0f;
 }
 
@@ -5317,14 +5290,14 @@ float super_slide(void) {
         blend_to_stance(0.05f);
         moves_sleep(30.0f);
         disable_this_move_exec(0x1212, 40);
-        moves_jump(j_exit);
+        aproc->vtbl->jump_sleep(j_exit, 0.0f);
         return 0.0f;
     }
     plyr_obj->flags.face_opponent = 0;
     ani_to_end();
     rotate_towards_him(0.2f);
     disable_this_move_exec(0x1212, 40);
-    moves_jump(j_exit_blend_stance);
+    aproc->vtbl->jump_sleep(j_exit_blend_stance, 0.0f);
     return 0.0f;
 }
 
@@ -5367,7 +5340,7 @@ float the_whip_switch(void) {
     plyr_pdata->script_exit_value_int = 0;
     set_my_state(0);
     disable_this_move_exec(0x420E, 100);
-    moves_jump(j_blend_to_stance_in_x);
+    aproc->vtbl->jump_sleep(j_blend_to_stance_in_x, 0.0f);
     return 0.0f;
 }
 
@@ -5516,14 +5489,14 @@ static float p_watch_weapon(void) {
     }
     pdata->timeout--;
     if (pdata->timeout < 0) {
-        moves_jump(p_hide_and_die);
+        aproc->vtbl->jump_sleep(p_hide_and_die, 0.0f);
         return 0.0f;
     }
     player_proc = MK_LIVE(pdata->player_proc, pdata->player_proc_instance);
 
     if (player_proc != 0 &&
         pdata->monitor_token != player_proc->entry) {
-        moves_jump(p_hide_and_die);
+        aproc->vtbl->jump_sleep(p_hide_and_die, 0.0f);
         return 0.0f;
     }
     return 1.0f;

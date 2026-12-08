@@ -1170,7 +1170,8 @@ config.libs = [
             Object(Matching, "mcardmsg.o", source="game/mcardmsg.c",
                    extra_cflags=["-str reuse,pool,readonly"]),
             Object(Matching("GQNE5D"), "memcard.o", source="game/memcard.c",
-                   extra_cflags=["-O4,s", "-use_lmw_stmw on", "-str reuse,pool,readonly"]),
+                   extra_cflags=["-O4,s", "-use_lmw_stmw on", "-str reuse,pool,readonly",
+                                 "-inline auto,level=2"]),
             Object(Matching("GQNE5D"), "sound.o", source="game/sound.c",
                    extra_cflags=["-use_lmw_stmw on", "-O4,s", "-str reuse,pool,readonly"]),
             Object(Matching, "nbc.o", source="game/nbc.c",
@@ -1409,6 +1410,7 @@ config.libs = [
                 extra_cflags=[
                     "-O4,p", "-sdata", "0", "-sdata2", "0",
                     "-str", "reuse,readonly", "-use_lmw_stmw", "on",
+                    "-inline", "auto,deferred",
                 ],
             ),
             Object(
@@ -2718,7 +2720,7 @@ config.libs = [
                 source="libmkparticle/vm_spawn.c",
                 extra_cflags=[
                     "-O4,s", "-inline off", "-schedule off",
-                    "-fp_contract off", "-opt nopeephole",
+                    "-fp_contract off", "-opt nopeephole", "-str reuse,pool",
                 ],
             ),
             Object(

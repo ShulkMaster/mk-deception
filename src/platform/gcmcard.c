@@ -27,7 +27,7 @@ static u64 last_card_serial_no[2] = {0, 0};
 
 const int mcmasks[2] = {1, 2};
 
-static inline int gc_crc_failure_routine(const char* name, int device)
+static int gc_crc_failure_routine(const char* name, int device)
 {
     int continue_loading;
 
@@ -57,7 +57,7 @@ static inline int gc_crc_failure_routine(const char* name, int device)
     return continue_loading;
 }
 
-static inline int mem_card_mount(int device, int slot, int check) {
+static int mem_card_mount(int device, int slot, int check) {
     unsigned char* work;
     CARDCallback detach;
     s32 rc;
@@ -98,7 +98,7 @@ static inline int mem_card_mount(int device, int slot, int check) {
     }
 }
 
-static inline int mem_card_unmount(int device, int slot) {
+static int mem_card_unmount(int device, int slot) {
     s32 rc;
 
     if (device < 0 || device >= 2 || slot < 0 || slot >= 1)
@@ -117,7 +117,7 @@ static inline int mem_card_unmount(int device, int slot) {
     }
 }
 
-static inline void gc_mem_card_status_changes(void) {
+static void gc_mem_card_status_changes(void) {
     int i;
 
     for (i = 0; i < 2; i++) {
@@ -125,7 +125,7 @@ static inline void gc_mem_card_status_changes(void) {
     }
 }
 
-static inline int mem_card_format(int device) {
+static int mem_card_format(int device) {
     s32 rc;
     int result;
 
@@ -148,7 +148,7 @@ static inline int mem_card_format(int device) {
     return result;
 }
 
-static inline int mem_card_open(int device, int slot, const char* fileName, CARDFileInfo* fileInfo) {
+static int mem_card_open(int device, int slot, const char* fileName, CARDFileInfo* fileInfo) {
     s32 rc;
 
     if (device < 0 || device >= 2 || slot < 0 || slot >= 1) {
@@ -168,7 +168,7 @@ static inline int mem_card_open(int device, int slot, const char* fileName, CARD
     }
 }
 
-static inline unsigned int get_gc_offset(unsigned int offset) {
+static unsigned int get_gc_offset(unsigned int offset) {
     unsigned int block = 0;
 
     if (offset >= 0x28B8U) {
@@ -177,7 +177,7 @@ static inline unsigned int get_gc_offset(unsigned int offset) {
     return block;
 }
 
-static inline int mem_card_seek(CARDFileInfo* fileInfo, unsigned int offset, int mode) {
+static int mem_card_seek(CARDFileInfo* fileInfo, unsigned int offset, int mode) {
     if (mode != 0) {
         return -99;
     }
@@ -185,7 +185,7 @@ static inline int mem_card_seek(CARDFileInfo* fileInfo, unsigned int offset, int
     return 0;
 }
 
-static inline int calc_data_checksum(unsigned char* buffer, unsigned int length) {
+static int calc_data_checksum(unsigned char* buffer, unsigned int length) {
     unsigned char* p = buffer;
     int sum = 0;
     unsigned char bit = 0x80;
@@ -201,7 +201,7 @@ static inline int calc_data_checksum(unsigned char* buffer, unsigned int length)
     return sum;
 }
 
-static inline int mem_card_close(CARDFileInfo* fileInfo) {
+static int mem_card_close(CARDFileInfo* fileInfo) {
     s32 rc;
 
     gc_seek_position = 0;
@@ -216,7 +216,7 @@ static inline int mem_card_close(CARDFileInfo* fileInfo) {
     }
 }
 
-static inline int mem_card_write(CARDFileInfo* fileInfo, void* buffer, const int size) {
+static int mem_card_write(CARDFileInfo* fileInfo, void* buffer, const int size) {
     s32 writeLen;
     s32 rc;
     int result;

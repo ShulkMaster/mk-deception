@@ -15,9 +15,6 @@
 
 #include "runtime/asm_sequences.inc"
 
-typedef SfdTimerTestWork SfdTestWork;
-typedef SfdTimerTestTime SfdTestTime;
-
 typedef void (*SfdAdxtCopyFn)(SfdHandle* handle,
                               const unsigned char* data, int size,
                               int* consumed);
@@ -41,7 +38,6 @@ typedef struct SfdAdxtWork {
 
 RETAIL_LAYOUT_CHECK(SfdAdxtWorkSizeCheck, sizeof(SfdAdxtWork) == 0x50);
 
-extern int ADXT_GetSfreq(ADXTHandle* decoder);
 extern int ADXT_DiscardSmpl(ADXTHandle* decoder, int samples);
 extern int ADXT_SetOutVol(ADXTHandle* decoder, int volume);
 extern int ADXT_SetOutPan(ADXTHandle* decoder, int channel, int pan);
@@ -188,7 +184,7 @@ static inline void sfadxt_PauseOff(SfdHandle* handle)
 {
     SfdAdxtWork* work = SFADXT_WORK(handle);
     ADXTHandle* decoder = work->decoder;
-    SfdTestWork* test_work = SFADXT_TEST_WORK(handle);
+    SfdTimerTestWork* test_work = SFADXT_TEST_WORK(handle);
 
     if (work->paused != 1) {
         ADXT_Pause(decoder, 0);
@@ -227,7 +223,7 @@ static int SFADXT_Pause(SfdHandle* handle, int state)
             int value;
             int samples;
             int requested;
-            SfdTestTime elapsed;
+            SfdTimerTestTime elapsed;
 
             SFTIM_GetTimeOneFrmVideo(handle, &value, &scale);
             samples = UTY_MulDiv(sample_rate, value, scale);
@@ -254,7 +250,7 @@ static int SFADXT_Start(SfdHandle* handle)
 {
     ADXTHandle* decoder;
     SfdAdxtWork* work;
-    SfdTestWork* test_work;
+    SfdTimerTestWork* test_work;
 
     work = handle->transports[3].context;
     decoder = work->decoder;
@@ -303,13 +299,13 @@ static int SFADXT_Destroy(SfdHandle* handle)
 
 static void sfadxt_GetTimeTst(SfdAdxtWork* work,
                               ADXTHandle* decoder,
-                              SfdTestWork* test_work)
+                              SfdTimerTestWork* test_work)
 {
     s32 decoder_value;
     s32 decoder_scale;
-    SfdTestTime master;
-    SfdTestTime sample;
-    SfdTestTime output;
+    SfdTimerTestTime master;
+    SfdTimerTestTime sample;
+    SfdTimerTestTime output;
     int count;
     int unit;
 
@@ -332,7 +328,7 @@ static int sfadxt_GetTime(SfdHandle* handle, int* value, int* scale)
 {
     SfdAdxtWork* work = SFADXT_WORK(handle);
     ADXTHandle* decoder = work->decoder;
-    SfdTestWork* test_work = &handle->timer_state.test_work;
+    SfdTimerTestWork* test_work = &handle->timer_state.test_work;
 
     if (SFTIM_ChkRegularTime(handle, value, scale) == 0) {
         return 0;
@@ -347,11 +343,11 @@ static int sfadxt_GetTime(SfdHandle* handle, int* value, int* scale)
 
 static int sfadxt_InitInf(SfdHandle* handle, SfdAdxtWork* work)
 {
-    SfdTestWork* test_work;
-    SfdTestTime tolerance;
-    SfdTestTime excess_error;
-    SfdTestTime adjustment_start;
-    SfdTestTime adjustment_offset;
+    SfdTimerTestWork* test_work;
+    SfdTimerTestTime tolerance;
+    SfdTimerTestTime excess_error;
+    SfdTimerTestTime adjustment_start;
+    SfdTimerTestTime adjustment_offset;
 
     if (sfadxt_para.stream_buffer == 0 || sfadxt_para.decoder_buffer == 0) {
         return SFLIB_SetErr(0, 0xFF000C06);
@@ -742,7 +738,7 @@ static void sfadxt_ChkTermFlg(SfdHandle* handle, int input_size)
     ADXTHandle* decoder;
     int error;
     int status;
-    SfdTestWork* test;
+    SfdTimerTestWork* test;
 
     work = SFADXT_WORK(handle);
     test = SFADXT_TEST_WORK(handle);

@@ -25,13 +25,13 @@ typedef struct Pebble {
 } Pebble;
 
 typedef struct PebbleData {
-    MkHdr hdr;                    /* +0x00 */
-    Pebble* pebbles;              /* +0x08 */
-    int count;                    /* +0x0C */
-    int active_count;             /* +0x10 */
-    PebbleRenderData* render_data;/* +0x14 */
-    void* user_data;              /* +0x18 */
-    PebbleFlags* flags;           /* +0x1C */
+    MkHdr hdr;
+    Pebble* pebbles;
+    int count;
+    int active_count;
+    PebbleRenderData* render_data;
+    void* user_data;
+    PebbleFlags* flags;
 } PebbleData;
 
 PebbleData* create_pebble_userdata(MkSobj* sobj, int count, int user_data_size);

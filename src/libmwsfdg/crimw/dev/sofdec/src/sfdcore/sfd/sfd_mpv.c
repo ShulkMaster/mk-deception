@@ -13,8 +13,6 @@
 #include "runtime/cstring.h"
 #include <math.h>
 
-typedef MPVPlaneSet SfdYccPlane;
-
 typedef struct SfdMpvPlaybackSettings {
     int width;
     int height;
@@ -93,8 +91,6 @@ static const SfdMpvDropFrameConversion sfmpv_conv_59_94 = {
 static int sfmpv_InitInf(SfdHandle* handle, SfdMpvFrameWork* work);
 static void sfmpv_SetFrmInf(SfdHandle* handle, SfdMpvFrame* frame,
                             SfdVideoFrameInfo** output);
-void SFD_CalcYccPlane(void* buffer, int width, int height,
-                      SfdYccPlane* output);
 static void sfmpv_ErrFn(SfdCallbackObject object, int error);
 static int sfmpv_GoDdelim(SfdHandle* handle, SJ* stream, int delimiter_mask);
 static int sfmpv_SetFrmPara(SfdHandle* handle, MPVPictureInfo* picture,
@@ -339,7 +335,7 @@ static inline void sfmpv_SetPlane(void** buffer, int luma_stride,
 }
 
 static inline void sfmpv_CalcYccPlaneSub(void* buffer, int width, int height,
-                                         SfdYccPlane* output)
+                                         MPVPlaneSet* output)
 {
     int aligned_width = ((width + 15) / 16) * 16;
     int aligned_height;
@@ -792,7 +788,7 @@ void SFD_SetMpvParaTbl(SfdMpvParameters* parameters,
 }
 
 void SFD_CalcYccPlane(void* buffer, int width, int height,
-                      SfdYccPlane* output)
+                      MPVPlaneSet* output)
 {
     sfmpv_CalcYccPlaneSub(buffer, width, height, output);
 }

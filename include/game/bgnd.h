@@ -10,6 +10,9 @@ typedef struct PlyrPdata PlyrPdata;
 typedef struct PlyrInfo PlyrInfo;
 typedef struct RpAtomic RpAtomic;
 typedef struct PebbleData PebbleData;
+typedef struct AnimPdata AnimPdata;
+typedef struct AnimScript AnimScript;
+typedef struct MkFlippedBoneMap MkFlippedBoneMap;
 typedef union ProfileUnlockBits64 ProfileUnlockBits64;
 
 typedef struct BgndUvScrollEntry {
@@ -367,6 +370,10 @@ MkObj* ncs_bgnd_preload_named_model(
 void bgnd_launch_fx_at_active_sobj_pos_with_offset(
     const char* name, float x_offset, float y_offset, float z_offset);
 unsigned int bgnd_pfxhandle_spawn_at_bid(const char* name, MkObj* object, int bone);
+void bgnd_launch_fx_at_bid_of_mkobj(const char* name, MkObj* object, int bone);
+AnimPdata* animate_obj(MkObj* object, AnimScript* script, const int* bone_tags,
+                       MkFlippedBoneMap* flipped_bones, void* ground_collisions,
+                       float playback_rate, int active);
 unsigned int pfxhandle_bgnd_spawn_at_position(const char* name, float x, float y, float z);
 void bgnd_launch_fx_at_sobj_pos(const char* name, unsigned int object_id, float y_offset);
 int bgnd_get_first_shape_center_for_obstacle_id(int obstacle_id, int scratch_index);

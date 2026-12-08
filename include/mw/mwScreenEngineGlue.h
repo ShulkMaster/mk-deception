@@ -74,6 +74,7 @@ void ppc_set_stage_value(int stage);
 int ppc_get_stage_value(void);
 
 extern int pause_player;
+extern char* number_strings[];
 
 #ifdef __cplusplus
 }

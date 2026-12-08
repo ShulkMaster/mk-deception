@@ -62,23 +62,8 @@ typedef struct SoundBankLoadMode {
     char* name;
 } SoundBankLoadMode;
 
-struct MslInitParam {
-    int size;
-    int flags;
-    int track_count;
-};
-
-struct MslSystemInit {
-    int size;
-    int field_04;
-    unsigned short first_voice;
-    unsigned short voice_count;
-    unsigned int aram_base;
-    unsigned int aram_size;
-};
-
-static struct MslInitParam g_initDefault = {sizeof(struct MslInitParam), 1, 3};
-static struct MslSystemInit g_sysinitDefault = {sizeof(struct MslSystemInit), 0, 0, 64, 0, 0};
+static mslInitParam g_initDefault = {sizeof(mslInitParam), 1, 3};
+static mslSysInitParam g_sysinitDefault = {sizeof(mslSysInitParam), 0, 0, 64, 0, 0};
 
 #include "src/game/sound_call_tables.inc"
 #include "src/game/sound_bank_data.inc"
@@ -89,14 +74,6 @@ static struct MslSystemInit g_sysinitDefault = {sizeof(struct MslSystemInit), 0,
 enum { SOUND_BANK_COUNT = sizeof(sbank_data) / sizeof(sbank_data[0]) };
 
 static int snd_calculate_volume(struct SoundRequest* request);
-
-MslSoundHandle mslBankPlayVol(
-    _mslBank* bank, int sound_id, int track, int priority, float volume,
-    int play_flags);
-MslSoundHandle mslBankPlayVolPanPitch(
-    _mslBank* bank, int sound_id, int track, int priority, float volume,
-    float pan, float pitch,
-    int play_flags);
 
 int gap_08_80510D94_sbss;
 static int last_sound_list_issued;
@@ -113,11 +90,6 @@ static int get_indirect_bank(unsigned int bank);
 static void unload_banks_not_on_list(int mode);
 static void load_banks_on_list_async(int mode);
 static void unload_slots_not_on_list(int slot_list);
-void mslBankUnLoad(_mslBank* bank);
-float mslGetVol(_mslSystem* system);
-void mslSetVol(_mslSystem* system, float volume);
-_mslSystem* mslInit(struct MslInitParam* init, struct MslSystemInit* system_init);
-int mslSetWavePath(_mslSystem* system, const char* path);
 static void check_and_load_sound_bank_async(int bank, int slot);
 static void lsba_callbank(_mslAsyncResponse* response);
 

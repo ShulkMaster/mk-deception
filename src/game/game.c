@@ -74,11 +74,6 @@ int g_GameLossesInARow;
 
 static char timer_string[10];
 
-struct BgndAnimationsView {
-    char pad00[0x78];
-    void* intro_path;
-};
-
 struct DamageTextPdata {
     MkHdr hdr;
     int player;
@@ -312,7 +307,7 @@ unsigned int round_numbers_tbl[] = {
     0x00020020, 0x00020021, 0x00020022,
     0x00020023, 0x00020024,
 };
-extern char bgnd_animations[];
+extern AnimScript* bgnd_animations[];
 
 static void ck_do_fatality(void);
 
@@ -2348,7 +2343,6 @@ float p_game_loop(void) {
     int timeout;
     int active_players;
     MkProc* proc;
-    struct BgndAnimationsView* animations;
 
     set_game_switch_maps();
     if (get_game_state() == 7 && mode_of_play != 8) {
@@ -2388,12 +2382,10 @@ float p_game_loop(void) {
         trial_round_init();
     } else if (g_game_info.pselect.field_1f4 == 1) {
         sidekick_intro_check();
-        animations = (struct BgndAnimationsView*)bgnd_animations;
-        if (animations->intro_path != 0 && mode_of_play != 4) {
+        if (bgnd_animations[30] != 0 && mode_of_play != 4) {
             set_intro_camera_path((void*)1);
             bgnd_anim_camera_setup();
-            camera_init_animation(
-                animations->intro_path, p_animated_intro_done);
+            camera_init_animation(bgnd_animations[30], p_animated_intro_done);
             camera_run_animation(0);
             turn_camera_on();
             fade_from_black(20, 1);

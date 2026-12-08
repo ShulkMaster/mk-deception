@@ -172,8 +172,6 @@ struct JadeBindPdata {
     int parent_bone;
 };
 
-void bone_matcher_parent_set_offset(
-    BoneMatcherState* matcher, float* offset);
 unsigned int pfxhandle_bgnd_spawn_at_position(
     const char* effect_name, float x, float y, float z);
 static void sh_spawn_grinder_crush_blood(void);
@@ -440,7 +438,7 @@ void jab_destroy_drink_obj_in_hand(void) {
 }
 
 void jab_attach_drink_obj_to_hand(
-    MkObj* drink, float* offset, const Vec* angles) {
+    MkObj* drink, Vec* offset, const Vec* angles) {
     MkObj* player;
     BoneMatcherState* matcher;
 
@@ -789,13 +787,13 @@ static inline void start_kenshi_lift_smoke(float field_29C, float field_2A0) {
         &jab_pfx_table[2], "C - Kenshi Lift Smoke");
     if (lift_smoke != 0) {
         set_pfx_texture(
-            (PfxVm*)&lift_smoke->matrix, 0x10005, 0x20038);
+            &lift_smoke->vm, 0x10005, 0x20038);
         pfx_texture_animate(
-            (PfxVm*)&lift_smoke->matrix, 0x40, 0x10, 0x10, 0x10, 4.0f);
+            &lift_smoke->vm, 0x40, 0x10, 0x10, 0x10, 4.0f);
         pfx_bind_emitter_to_obj_bone(lift_smoke, plyr_obj, 0);
-        lift_smoke->emitter_enabled = 0;
-        pfx_get_emitter((PfxVm*)&lift_smoke->matrix, 0)->birth_rate = 24.0f;
-        lift_smoke->field_90 = 0xA8;
+        lift_smoke->vm.texture_mode = 0;
+        pfx_get_emitter(&lift_smoke->vm, 0)->birth_rate = 24.0f;
+        lift_smoke->vm.particle_capacity = 0xA8;
         lift_smoke->depth_bias = -50.0f;
         lift_smoke->field_298 = 50.0f;
         lift_smoke->field_29C = field_29C;
@@ -817,10 +815,10 @@ static inline MkPfx* react_falling_attach_smoke_to_bone(MkObj* object, int bone)
         return 0;
     }
     set_pfx_texture(
-        (PfxVm*)&smoke->matrix, 0x10005, 0x2003C);
+        &smoke->vm, 0x10005, 0x2003C);
     pfx_bind_emitter_to_obj_bone(smoke, object, bone);
-    pfx_get_emitter((PfxVm*)&smoke->matrix, 0)->birth_rate = 8.0f;
-    smoke->field_90 = 0x1EF;
+    pfx_get_emitter(&smoke->vm, 0)->birth_rate = 8.0f;
+    smoke->vm.particle_capacity = 0x1EF;
     smoke->depth_bias = -50.0f;
     smoke->field_298 = 100.0f;
     smoke->field_29C = 80.0f;
@@ -990,7 +988,7 @@ static void sh_spawn_grinder_crush_chunks(void) {
     float z_squared;
 
     emitter_object = (MkObj*)pfx_get_emitter_obj(p_grinder_crush_chunks_pfx, 0);
-    vm = (PfxVm*)&p_grinder_crush_chunks_pfx->matrix;
+    vm = &p_grinder_crush_chunks_pfx->vm;
     field_stride = vm->transforms[0].particle_field_stride;
     vector_stride = vm->particle_vector_stride;
     emitter = pfx_get_emitter(vm, 0);
@@ -1096,7 +1094,7 @@ float pfx_sh_grinder_crush_chunks(void) {
         return -1.0f;
     }
 
-    vm = (PfxVm*)&apfx->matrix;
+    vm = &apfx->vm;
     last_velocity = pfx_get_field(vm, -1, 0x300);
     source_velocities = last_velocity;
     destination_velocities = pfx_get_field(vm, -2, 0x300);
@@ -1237,12 +1235,12 @@ void sh_start_grinder_crush_chunks(Vec* position, PlyrPdata* player) {
         &jab_pfx_table[5], "C - Grinder Crush Chunks");
     if (effect != 0) {
         set_pfx_texture(
-            (PfxVm*)&effect->matrix, 0x2001E, 0x013F0013);
+            &effect->vm, 0x2001E, 0x013F0013);
         pfx_texture_animate(
-            (PfxVm*)&effect->matrix, 0x100, 0x40, 0x55, 0xC, 4.0f);
-        effect->emitter_enabled = 1;
-        pfx_get_emitter((PfxVm*)&effect->matrix, 0)->birth_rate = 5.0f;
-        effect->field_90 = 0x12C;
+            &effect->vm, 0x100, 0x40, 0x55, 0xC, 4.0f);
+        effect->vm.texture_mode = 1;
+        pfx_get_emitter(&effect->vm, 0)->birth_rate = 5.0f;
+        effect->vm.particle_capacity = 0x12C;
         effect->depth_bias = -50.0f;
         effect->blood_owner = player;
         emitter_position = &((MkObj*)pfx_get_emitter_obj(effect, 0))->pos.value;
@@ -1277,7 +1275,7 @@ void sh_spawn_grinder_crush_blood(void) {
     float z_squared;
 
     emitter_object = (MkObj*)pfx_get_emitter_obj(p_grinder_crush_blood_pfx, 0);
-    vm = (PfxVm*)&p_grinder_crush_blood_pfx->matrix;
+    vm = &p_grinder_crush_blood_pfx->vm;
     field_stride = vm->transforms[0].particle_field_stride;
     vector_stride = vm->particle_vector_stride;
     emitter = pfx_get_emitter(vm, 0);
@@ -1377,7 +1375,7 @@ float pfx_sh_grinder_crush_blood(void) {
         return -1.0f;
     }
 
-    vm = (PfxVm*)&apfx->matrix;
+    vm = &apfx->vm;
     source_velocities = pfx_get_field(vm, -1, 0x300);
     destination_velocities = pfx_get_field(vm, -2, 0x300);
     source_zero_fields = pfx_get_field(vm, -1, 0x301);
@@ -1474,12 +1472,12 @@ void sh_start_grinder_crush_blood(Vec* position, PlyrPdata* player, MkObj* objec
         &jab_pfx_table[4], "C - Grinder Crush Blood");
     if (effect != 0) {
         set_pfx_texture(
-            (PfxVm*)&effect->matrix, 0x2001E, 0x013F000E);
+            &effect->vm, 0x2001E, 0x013F000E);
         pfx_texture_animate(
-            (PfxVm*)&effect->matrix, 0x80, 0x2A, 0x40, 6, 1.0f);
-        effect->emitter_enabled = 1;
-        pfx_get_emitter((PfxVm*)&effect->matrix, 0)->birth_rate = 15.0f;
-        effect->field_90 = 0x12C;
+            &effect->vm, 0x80, 0x2A, 0x40, 6, 1.0f);
+        effect->vm.texture_mode = 1;
+        pfx_get_emitter(&effect->vm, 0)->birth_rate = 15.0f;
+        effect->vm.particle_capacity = 0x12C;
         effect->depth_bias = -50.0f;
         emitter_object = (MkObj*)pfx_get_emitter_obj(effect, 0);
         emitter_object->pos.value.x = position->x;
@@ -1500,12 +1498,12 @@ void sh_start_grinder_chunk_spew(Vec* position, PlyrPdata* player) {
         &jab_pfx_table[7], "C - Grinder Chunk Spew");
     if (effect != 0) {
         set_pfx_texture(
-            (PfxVm*)&effect->matrix, 0x2001E, 0x013F0013);
+            &effect->vm, 0x2001E, 0x013F0013);
         pfx_texture_animate(
-            (PfxVm*)&effect->matrix, 0x100, 0x40, 0x55, 0xC, 4.0f);
-        effect->emitter_enabled = 1;
-        pfx_get_emitter((PfxVm*)&effect->matrix, 0)->birth_rate = 2.0f;
-        effect->field_90 = 0x82;
+            &effect->vm, 0x100, 0x40, 0x55, 0xC, 4.0f);
+        effect->vm.texture_mode = 1;
+        pfx_get_emitter(&effect->vm, 0)->birth_rate = 2.0f;
+        effect->vm.particle_capacity = 0x82;
         effect->depth_bias = -50.0f;
         effect->field_298 = 120.0f;
         effect->blood_owner = player;
@@ -1559,8 +1557,8 @@ float pfx_sh_grinder_meat_spew(void) {
         return -1.0f;
     }
 
-    vm = (PfxVm*)&apfx->matrix;
-    initial_cursor = apfx->field_94;
+    vm = &apfx->vm;
+    initial_cursor = apfx->vm.particle_cursor;
     last_velocity = pfx_get_field(vm, -1, 0x300);
     source_velocities = last_velocity;
     destination_velocities = pfx_get_field(vm, -2, 0x300);
@@ -1736,12 +1734,12 @@ void sh_start_grinder_meat_spew(Vec* position, PlyrPdata* player) {
         &jab_pfx_table[6], "C - Grinder Meat Spew");
     if (effect != 0) {
         set_pfx_texture(
-            (PfxVm*)&effect->matrix, 0x2001E, 0x013F0010);
+            &effect->vm, 0x2001E, 0x013F0010);
         pfx_texture_animate(
-            (PfxVm*)&effect->matrix, 0x80, 0x20, 0x20, 0x10, 4.0f);
-        effect->emitter_enabled = 1;
-        pfx_get_emitter((PfxVm*)&effect->matrix, 0)->birth_rate = 2.0f;
-        effect->field_90 = 0x82;
+            &effect->vm, 0x80, 0x20, 0x20, 0x10, 4.0f);
+        effect->vm.texture_mode = 1;
+        pfx_get_emitter(&effect->vm, 0)->birth_rate = 2.0f;
+        effect->vm.particle_capacity = 0x82;
         effect->depth_bias = -50.0f;
         effect->field_298 = 120.0f;
         effect->blood_owner = player;
@@ -1820,7 +1818,7 @@ float pfx_react_falling_attach_smoke_to_bones_proc(void) {
     int vector_stride;
     Vec step;
 
-    vm = (PfxVm*)&apfx->matrix;
+    vm = &apfx->vm;
     initial_cursor = vm->particle_cursor;
     last_velocity = pfx_get_field(vm, -1, 0x300);
     source_velocities = last_velocity;
@@ -2020,7 +2018,7 @@ float pfx_kenshi_lift_smoke(void) {
     float dy;
     float dz;
 
-    vm = (PfxVm*)apfx->matrix;
+    vm = &apfx->vm;
     emitter_object = (MkObj*)pfx_get_emitter_obj(apfx, 0);
     last_velocity = pfx_get_field(vm, -1, 0x300);
     source_velocities = last_velocity;

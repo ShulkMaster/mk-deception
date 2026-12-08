@@ -1,6 +1,9 @@
 #ifndef GAME_NCS_H
 #define GAME_NCS_H
 
+#include "msl/msl_types.h"
+#include "runtime/anim_types.h"
+
 struct MkObj;
 struct PlyrInfo;
 struct Vec;
@@ -8,6 +11,7 @@ struct NcsLimbUpdatePdata;
 struct PlyrPdata;
 struct MkHdr;
 struct AnimPdata;
+struct PrisonGrabPdata;
 
 typedef struct NcsCameraWallRegion NcsCameraWallRegion;
 typedef struct MkObj MkObj;
@@ -70,5 +74,39 @@ void destroy_spearproc_bonematcher(MkProc* proc);
 void xfer_spearproc_to_retract(MkProc* proc);
 void retract_spear_from_camera(MkProc* proc);
 MkProc* fire_spear_at_camera(PlyrPdata* player, unsigned int ticks);
+void set_pdata_anim_step(struct AnimPdata* pdata, float step);
+MkProc* proc_of_anim_pdata(struct AnimPdata* data);
+MslSoundHandle play_his_random_voice(int sound);
+MslSoundHandle play_his_snd_req(int sound);
+void mkscripts_destroy_gusher(MkHdr* gusher);
+void mkscripts_destroy_bonematcher(MkHdr* bonematcher);
+void mkscripts_mkobj_insert_mkobj_cleanuplist(MkHdr* object, MkObj* owner);
+MkProc* plyr_spawn_his_anim_limb(
+    struct PlyrInfo* player, int limb, int include_children,
+    AniData* animation_script, int transition, MkProcEntryFn entry,
+    float animation_step);
+struct NcsLimbUpdatePdata* limb_sever_find_existing_update_proc(
+    struct PlyrInfo* player, int limb, int proc_id);
+void limb_sever_destroy_existing_attach_proc(struct PlyrInfo* player, int limb);
+MkObj* limb_sever_pop_head_up(
+    struct PlyrInfo* player, float x_velocity, float y_velocity,
+    float z_velocity, float gravity);
+void mks_spawn_blood_pool_at_bid(
+    struct PlyrInfo* source, MkObj* object, int bone, int large);
+void spawn_blood_pool_at_bid(struct PlyrInfo* source, int bone, int large);
+void start_gore2_pebbles(
+    unsigned int object_id, int bone, MkObj* source,
+    PlyrPdata* decal_owner, Vec* velocity,
+    const Vec* rotation, Vec* scale,
+    Vec* position_offset, float vertical_acceleration,
+    float bounce_scale, int bounce_count);
+int attach_gore2_obj(
+    MkObj* owner, int bone, unsigned int object_id,
+    const Vec* offset, const Vec* rotation);
+struct PrisonGrabPdata* start_prison_grab_proc(
+    MkObj* object, Vec* direction, float angle, float strength);
+MkProc* fire_sc_spear(
+    PlyrPdata* player, Vec* velocity, int field_34,
+    int flag_40, MkHdr* bound_object, int flag_20);
 
 #endif

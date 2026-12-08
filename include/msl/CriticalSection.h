@@ -4,17 +4,17 @@
 #include "platform/os_types.h"
 
 typedef struct MslCriticalSection {
-    int reentry_count;                 /* +0x00 */
-    void* owner_thread;                /* +0x04 */
-    OSMutex mutex;                     /* +0x08 */
-    struct MslCriticalSection* next;   /* +0x20 */
-    int creation_line;                 /* +0x24 */
-    int lock_lines[10];                /* +0x28 */
-    const char* creation_file;         /* +0x50 */
-    const char* lock_files[10];        /* +0x54 */
-    void* waiting_threads[10];         /* +0x7C */
-    struct MslCriticalSection* dependencies[10]; /* +0xA4 */
-} MslCriticalSection; /* 0xCC */
+    int reentry_count;
+    void* owner_thread;
+    OSMutex mutex;
+    struct MslCriticalSection* next;
+    int creation_line;
+    int lock_lines[10];
+    const char* creation_file;
+    const char* lock_files[10];
+    void* waiting_threads[10];
+    struct MslCriticalSection* dependencies[10];
+} MslCriticalSection;
 
 RETAIL_LAYOUT_CHECK(MslCriticalSectionSize, sizeof(MslCriticalSection) == 0xCC);
 

@@ -1,5 +1,7 @@
 #include "game/game_info.h"
 #include "game/bgnd.h"
+#include "game/bgnd_jtb.h"
+#include "game/bgnd_npc.h"
 #include "runtime/anim_transition.h"
 #include "game/plyr_globals.h"
 #include "runtime/sound.h"
@@ -19,30 +21,9 @@
 #include "game/ai.h"
 #include "game/reactions.h"
 
-struct NbNpcState {
-    MkHdr hdr;
-    int npc_id;
-    MkObj* object;
-    char pad10[0x14];
-    Vec anchor;
-    Vec momentum;
-    float last_hit_id[2];
-    float field_44;
-    char pad48[0x3C];
-    float rope_length;
-    float acceleration_divisor;
-    float field_8C;
-    float acceleration_scale;
-    float swing_angle;
-    float phase;
-    char pad9C[8];
-    int active;
-    int swing_ticks;
-};
-
 struct NbNpcProcPdata {
     MkHdr hdr;
-    struct NbNpcState* npc;
+    BgndNpc* npc;
 };
 
 struct NbFighterObjectSlot {
@@ -59,9 +40,6 @@ struct NbFighterHurtView {
 };
 
 static float p_npc_on_pendulum_rope(void);
-void bgnd_launch_fx_at_bid_of_mkobj(
-    const char* effect_name, MkObj* object, int bone);
-struct NbNpcState* bgnd_fetch_npc(int npc_id);
 
 void bgnd_jtb_debug_info(float arg0, float arg1, float arg2) {
 }
@@ -147,7 +125,7 @@ void nb_place_slave_in_bgnd(
     float local_angle_x, float local_angle_y, float local_angle_z,
     float object_angle_x, float object_angle_y, float object_angle_z,
     float acceleration_divisor, float acceleration_scale, float field_8C) {
-    struct NbNpcState* npc;
+    BgndNpc* npc;
     MkObj* preload_object;
     Vec* object_position;
     Vec local_angles;
@@ -217,7 +195,7 @@ static inline void nb_scale_desired_force(Vec* force, float scale)
 }
 
 static void nb_get_desired_acceleration(
-    struct NbNpcState* state, Vec* acceleration, const Vec* surface_normal) {
+    BgndNpc* state, Vec* acceleration, const Vec* surface_normal) {
     Vec force;
     float swing_angle;
     float scale;
@@ -281,7 +259,7 @@ static void nb_get_desired_acceleration(
 }
 
 static inline void nb_apply_tangent_momentum(
-    struct NbNpcState* npc, const Vec* tangent, float speed_squared) {
+    BgndNpc* npc, const Vec* tangent, float speed_squared) {
     float speed;
 
     speed = gxMathFastSqrt(speed_squared);
@@ -297,7 +275,7 @@ static inline void nb_apply_tangent_momentum(
 }
 
 static inline void nb_get_rope_angle(
-    struct NbNpcState* npc, const Vec* displacement, const Vec* world_up,
+    BgndNpc* npc, const Vec* displacement, const Vec* world_up,
     Vec* angle_vector) {
     Vec horizontal_direction;
     float inverse_length;
@@ -348,22 +326,10 @@ static inline void nb_vec_add_scaled(Vec* dst, const Vec* src, const float* scal
     dst->z += src->z * *scale;
 }
 
-static inline void nb_vec_copy(Vec* dst, const Vec* src) {
-    dst->x = src->x;
-    dst->y = src->y;
-    dst->z = src->z;
-}
-
 static inline void nb_vec_add(Vec* dst, const Vec* a, const Vec* b) {
     dst->x = a->x + b->x;
     dst->y = a->y + b->y;
     dst->z = a->z + b->z;
-}
-
-static inline void nb_vec_scale(Vec* dst, const Vec* src, float scale) {
-    dst->x = src->x * scale;
-    dst->y = src->y * scale;
-    dst->z = src->z * scale;
 }
 
 static inline void nb_vec_sub(Vec* dst, const Vec* a, const Vec* b) {
@@ -374,7 +340,7 @@ static inline void nb_vec_sub(Vec* dst, const Vec* a, const Vec* b) {
 
 static float p_npc_on_pendulum_rope(void) {
     MkObj* object;
-    struct NbNpcState* npc;
+    BgndNpc* npc;
     Vec acceleration;
     Vec normal;
     Vec angle_vector;
@@ -427,7 +393,7 @@ static float p_npc_on_pendulum_rope(void) {
             acceleration.y = 0.0f;
             acceleration.x = 0.0f;
             acceleration.y = -npc->acceleration_scale;
-            nb_vec_copy(&acceleration, &acceleration);
+            gxVectCopy(&acceleration, &acceleration);
             nb_vec_add(&npc->momentum, &npc->momentum, &acceleration);
         } else {
             if (distance > npc->rope_length + 0.002f ||
@@ -464,7 +430,7 @@ static float p_npc_on_pendulum_rope(void) {
                 npc, &acceleration, &normal);
 
             nb_vec_add_scaled(&acceleration, &npc->momentum, &npc->field_8C);
-            nb_vec_copy(&acceleration, &acceleration);
+            gxVectCopy(&acceleration, &acceleration);
             nb_vec_add(&npc->momentum, &npc->momentum, &acceleration);
 
             if (npc->momentum.x * normal.x +
@@ -501,7 +467,7 @@ static float p_npc_on_pendulum_rope(void) {
         object->pos.value.x += npc->momentum.x;
         object->pos.value.y += npc->momentum.y;
         object->pos.value.z += npc->momentum.z;
-        bgnd_pebble_set_current_pebble(8, npc->npc_id - 1);
+        bgnd_pebble_set_current_pebble(8, npc->id - 1);
         bgnd_pebble_set_current_info(
             9, npc->object->pos.value.x);
         bgnd_pebble_set_current_info(
@@ -545,7 +511,7 @@ static float p_npc_on_pendulum_rope(void) {
 }
 
 static int nb_which_side(
-    struct NbFighterHurtView* fighter_view, struct NbNpcState* hit) {
+    struct NbFighterHurtView* fighter_view, BgndNpc* hit) {
     MkObj* current_object;
     MkObj* npc_object;
     int use_left_reaction;
@@ -572,7 +538,7 @@ static int nb_which_side(
 }
 
 static int nb_npc_hurt_player(
-    struct NbNpcState* hit, unsigned int player_index, float impact) {
+    BgndNpc* hit, unsigned int player_index, float impact) {
     MkObj* player_object;
     PlyrPdata* fighter;
     struct NbFighterHurtView* fighter_view;
@@ -631,7 +597,7 @@ static int nb_npc_hurt_player(
 }
 
 static void nb_npc_slave_hit_by_plyr(int npc_id) {
-    struct NbNpcState* npc;
+    BgndNpc* npc;
     Vec target = {0.0f, 0.0f, 0.0f};
     Vec delta;
     float player_side;
@@ -677,7 +643,7 @@ static void nb_npc_slave_hit_by_plyr(int npc_id) {
         delta.x = spad_get_pos(0, 0);
         delta.y = spad_get_pos(0, 1);
         delta.z = spad_get_pos(0, 2);
-        nb_vec_copy(&old, &npc->momentum);
+        gxVectCopy(&old, &npc->momentum);
 
         player_index = player_side;
         power = reaction_fetch_current_power_level(player_index);
@@ -700,14 +666,14 @@ static void nb_npc_slave_hit_by_plyr(int npc_id) {
         target_weight = 1.0f;
         correction_weight = 0.9f;
         divisor = npc->acceleration_divisor;
-        nb_vec_scale(&weighted_momentum, &old, divisor);
-        nb_vec_scale(&weighted_target, &target, target_weight);
-        nb_vec_copy(&weighted_target, &weighted_target);
+        gxVectScale(&weighted_momentum, &old, divisor);
+        gxVectScale(&weighted_target, &target, target_weight);
+        gxVectCopy(&weighted_target, &weighted_target);
         nb_vec_sub(&old, &target, &old);
         nb_vec_add(&weighted_momentum, &weighted_momentum, &weighted_target);
-        nb_vec_scale(&old, &old, correction_weight);
+        gxVectScale(&old, &old, correction_weight);
         nb_vec_add(&blended_momentum, &weighted_momentum, &old);
-        nb_vec_scale(
+        gxVectScale(
             &blended_momentum, &blended_momentum, 1.0f / (divisor + target_weight));
 
         if ((reaction_fetch_current_flags(player_index) & 0x80) != 0) {
@@ -725,7 +691,7 @@ static void nb_npc_slave_hit_by_plyr(int npc_id) {
 
         snd_req(0x110);
         random_hit(1);
-        nb_vec_copy(&npc->momentum, &blended_momentum);
+        gxVectCopy(&npc->momentum, &blended_momentum);
     }
 
     bgnd_collision_if_enable_col(5, collision_id);
@@ -733,7 +699,7 @@ static void nb_npc_slave_hit_by_plyr(int npc_id) {
 
 void nb_npc_slave_plyr_process_collision(unsigned int npc_id) {
     static unsigned int last_sound_time;
-    struct NbNpcState* npc;
+    BgndNpc* npc;
     Vec push_direction;
     Vec facing;
     Vec side = {0.0f, 0.0f, 0.0f};

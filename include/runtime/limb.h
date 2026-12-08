@@ -10,9 +10,9 @@ typedef struct LimbProcLatch {
 
 typedef struct LimbRuntime {
     char pad00[0x138];
-    LimbProcLatch controller_proc; /* +0x138 */
-    MkPtr* proc_list;              /* +0x140 */
-    LimbProcLatch bone_procs[15];  /* +0x144 */
+    LimbProcLatch controller_proc;
+    MkPtr* proc_list;
+    LimbProcLatch bone_procs[15];
 } LimbRuntime;
 
 #endif

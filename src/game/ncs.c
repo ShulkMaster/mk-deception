@@ -150,12 +150,8 @@ struct SpearProcPdata {
 
 struct NcsSpearEffect {
     MkHdr hdr;
-    unsigned char destroyed : 1;
-    unsigned char owns_bind : 1;
-    unsigned char flags_bit5 : 1;
-    unsigned char visible : 1;
-    unsigned char flags_low : 4;
-    char pad09[0x1F];
+    struct MkPfxFlagBits flag_bits;
+    char pad0C[0x1C];
     float field_28;
     char pad2C[0x14];
     PfxVm vm;
@@ -387,9 +383,6 @@ void init_plyr_severed_limb_list(PlyrInfo* player);
 void spawn_decal_emitter(
     const char* name, PlyrPdata* owner, Vec* position,
     const MKMATRIX* orientation, float angle);
-MkProc* fire_sc_spear(
-    PlyrPdata* player, Vec* velocity, int field_34,
-    int flag_40, MkHdr* bound_object, int flag_20);
 static float p_sc_spear_blocked(void);
 static float p_sc_spear_retract_victory(void);
 static float p_pfx_sc_spear(void);
@@ -405,8 +398,6 @@ static float p_camera_wall_show_hide_alpha(void);
 static float p_gore2_update(void);
 static float p_limb_sever_attach(void);
 static float p_limb_sever_update(void);
-struct NcsLimbUpdatePdata* limb_sever_find_existing_update_proc(
-    PlyrInfo* player, int limb, int proc_id);
 
 static float p_mkpfx_fadingrun(void);
 static float p_sc_spear1(void);
@@ -414,7 +405,6 @@ static void sc_spear_prewake(void);
 static void sc_spear_postsleep(void);
 static float p_prison_grab(void);
 static float p_watch_obj_for_gnd_coll(void);
-void limb_sever_destroy_existing_attach_proc(PlyrInfo* player, int limb);
 
 static inline MkProc* ncs_create_attach_proc(
     PlyrInfo* player, int proc_id, struct NcsLimbAttachPdata** pdata) {
@@ -3036,7 +3026,7 @@ static float p_sc_spear1(void) {
     pfx_set_texture(&effect->vm, texture);
     effect->vm.flag150_40 = 1;
     effect->vm.billboard_size = 0.1f;
-    effect->visible = 1;
+    effect->flag_bits.visible = 1;
     effect->field_298 = 1.0f;
     effect->field_29C = 0.0f;
     effect->field_2A0 = 0.975f;

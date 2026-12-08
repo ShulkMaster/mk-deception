@@ -19,37 +19,11 @@ extern int p2_profile_slot;
 extern int p2_profile_status;
 extern int profile_code_state[2];
 
-/*
- * plyrprofile.o - player profiles + memcard boot PPWLS ("what's loaded").
- * Deeper CARD I/O is memcard/gcmcard. Campaign history: docs/campaigns/index.md.
- *
- * Retail: Boot chain (after legal in p_attract_mode):
- *   gamelogic_jump(6, p_player_profile_boot_screen_entry_point)
- *     -> set_section_memory_scheme(SECTION_MEMORY_SCHEME_PROFILE)
- *     -> jump_sleep(p_player_profile_whats_loaded_screen)
- *          -> load_screen("common/memory_card/mc_main") + fade + wait
- *          -> gamelogic_jump(0, p_atm_loop)
- * Soft ceiling: g_bMemCardScreensDisabled is only consulted from insert_mu;
- *   not a boot fast-path in this tree.
- *
- * Menu create/view/delete (B22): cases 18-20 in p_main_menu jump to
- *   p_create_profile / p_view_profile / p_delete_profile; exit via
- *   gamelogic_jump(6, p_main_menu).
- */
-
 #define SECTION_MEMORY_SCHEME_PROFILE 4
 
 #define PROFILE_SIZE 0x5C0
 #define PROFILE_SWITCHMAP_COUNT 16
 
-/*
- * Runtime / on-card profile blob (sizeof 0x5C0). Layout shared with
- * StorageProfileSlot for name/pin/icon; unlock bitfields @ +0x148..+0x188
- * (is_mark_as_unlocked categories 1..10).
- *
- * name @ +0x08, PIN @ +0x13, icon @ +0x19, switch_map @ +0x108,
- * unlock words @ +0x148.., konquest @ +0x190 (0x36C), idChecksum @ +0x5B8.
- */
 struct ProfilePuzzleStats {
     unsigned int versus_wins;
     unsigned int versus_losses;
@@ -63,11 +37,11 @@ struct ProfilePuzzleStats {
 RETAIL_LAYOUT_CHECK(check_ProfilePuzzleStats_size, (sizeof(struct ProfilePuzzleStats) == 0x24));
 
 typedef struct PlayerProfile {
-    unsigned char active; /* +0x00 */
-    unsigned char pad01[7]; /* +0x01 */
-    char name[0xB]; /* +0x08 */
-    unsigned char pin[6]; /* +0x13 */
-    unsigned char icon; /* +0x19 -- PPWLS index into ppwls_icon[] */
+    unsigned char active;
+    unsigned char pad01[7];
+    char name[0xB];
+    unsigned char pin[6];
+    unsigned char icon;
     unsigned char pad1A[2];
     int arcade_wins;
     int arcade_losses;
@@ -77,27 +51,27 @@ typedef struct PlayerProfile {
     int online_losses;
     int ladder_completions;
     unsigned char pad38[8];
-    int koins[6]; /* +0x40 */
-    int lifetime_koins[6]; /* +0x58 */
+    int koins[6];
+    int lifetime_koins[6];
     unsigned char pad70[0x88 - 0x70];
     int wager_wins[6];
     int wager_losses[6];
     unsigned char padB8[0x104 - 0xB8];
-    int rumble; /* +0x104 */
-    int switch_map[PROFILE_SWITCHMAP_COUNT]; /* +0x108 -- word0 of each default entry */
-    ProfileUnlockBits64 unlock_cat1; /* +0x148 */
-    ProfileUnlockBits64 unlock_cat2; /* +0x150 */
-    unsigned int unlock_cat3; /* +0x158 */
-    unsigned int pad15C; /* +0x15C */
-    ProfileUnlockBits64 unlock_cat4; /* +0x160 */
-    unsigned int unlock_cat5; /* +0x168 */
-    unsigned int unlock_cat6; /* +0x16C, indexed from bit 10 */
-    ProfileUnlockBits64 unlock_cat7; /* +0x170 */
-    ProfileUnlockBits64 unlock_cat8; /* +0x178 */
-    ProfileUnlockBits64 unlock_cat9; /* +0x180 */
-    unsigned int unlock_cat10; /* +0x188 */
-    unsigned int pad18C; /* +0x18C */
-    struct KonquestProfileSave konquest; /* +0x190 */
+    int rumble;
+    int switch_map[PROFILE_SWITCHMAP_COUNT];
+    ProfileUnlockBits64 unlock_cat1;
+    ProfileUnlockBits64 unlock_cat2;
+    unsigned int unlock_cat3;
+    unsigned int pad15C;
+    ProfileUnlockBits64 unlock_cat4;
+    unsigned int unlock_cat5;
+    unsigned int unlock_cat6;
+    ProfileUnlockBits64 unlock_cat7;
+    ProfileUnlockBits64 unlock_cat8;
+    ProfileUnlockBits64 unlock_cat9;
+    unsigned int unlock_cat10;
+    unsigned int pad18C;
+    struct KonquestProfileSave konquest;
     unsigned int chess_local_ai_wins;
     unsigned int chess_local_ai_losses;
     unsigned int chess_local_human_wins;
@@ -108,9 +82,9 @@ typedef struct PlayerProfile {
     int bg_team[5];
     struct ProfilePuzzleStats puzzle_stats;
     unsigned char pad550[0x5B8 - 0x550];
-    int idChecksum; /* +0x5B8 */
+    int idChecksum;
     unsigned char pad5BC[0x5C0 - 0x5BC];
-} PlayerProfile; /* 0x5C0 */
+} PlayerProfile;
 RETAIL_LAYOUT_CHECK(check_PlayerProfile_size, (sizeof(PlayerProfile) == PROFILE_SIZE));
 
 extern PlayerProfile p1_profile;

@@ -43,26 +43,6 @@ struct PuzzlePresentState {
     PlyrPdata* owner;
 };
 
-struct PuzzleReactionTransferData {
-    MkHdr hdr;
-    MkProc* opponent_proc;
-    unsigned int opponent_proc_instance;
-    PlyrPdata* opponent_pdata;
-    MkObj* opponent_obj;
-};
-
-struct PuzzleReactionDispatch {
-    int call_type;
-    MkProcEntryFn entry;
-};
-
-struct PuzzleReactionTransferEntry {
-    struct PuzzleReactionDispatch dispatch;
-    unsigned int field_0x08;
-    unsigned int field_0x0C;
-    unsigned int movement_flags;
-};
-
 struct PuzzleProjectile {
     MkHdr hdr;
     MkObj* object;
@@ -241,7 +221,7 @@ static float r_pz_fighter_dizzyfall3_with_holdface(void);
 static float r_pz_fighter_block_lo(void);
 static float r_pz_fighter_block_hi(void);
 
-static const struct PuzzleReactionTransferEntry tbl_xfer_addresses[] = {
+static const ReactionXferAddress tbl_xfer_addresses[] = {
     { { 4, (MkProcEntryFn)0x39 }, 0, 0, 0x1 },
     { { 4, (MkProcEntryFn)0x3A }, 0, 0, 0x1 },
     { { 4, (MkProcEntryFn)0x3C }, 0, 0, 0x1 },
@@ -907,17 +887,17 @@ static float pz_fighter_r_null(void) {
 }
 
 void pz_fighter_reaction_xfer_him(int reaction) {
-    struct PuzzleReactionTransferData* reaction_data;
+    struct ReactionTransferPdata* reaction_data;
     MkProc* opponent_proc;
     MkProc* hold_proc;
     CmdScript* script;
-    struct PuzzleReactionDispatch dispatch;
+    struct ReactionDispatchPair dispatch;
 
     if (g_pz_fighters_engine.reactions_disabled != 0) {
         return;
     }
 
-    reaction_data = (struct PuzzleReactionTransferData*)apdata;
+    reaction_data = (struct ReactionTransferPdata*)apdata;
     dispatch = tbl_xfer_addresses[reaction].dispatch;
     opponent_proc = MK_LIVE(reaction_data->opponent_proc, reaction_data->opponent_proc_instance);
 
@@ -957,13 +937,13 @@ void pz_fighter_reaction_xfer_him(int reaction) {
     }
     run_reaction_cleanup_function(plyr_pdata);
 
-    if (tbl_xfer_addresses[reaction].movement_flags & 2) {
+    if (tbl_xfer_addresses[reaction].flags & 2) {
         init_air_move_no_aniproc();
     } else {
-        if (tbl_xfer_addresses[reaction].movement_flags & 1) {
+        if (tbl_xfer_addresses[reaction].flags & 1) {
             init_ground_move_no_aniproc();
         }
-        if (tbl_xfer_addresses[reaction].movement_flags & 4) {
+        if (tbl_xfer_addresses[reaction].flags & 4) {
             init_3d_move_no_aniproc();
         }
     }

@@ -37,11 +37,6 @@ static inline int switch_input_eaten(void) {
     return 0;
 }
 
-static inline float dispatch_switch(MkProcEntryFn entry) {
-    aproc->vtbl->jump_sleep(entry, 0.0f);
-    return 0.0f;
-}
-
 float pad_rt_stick_btn_proc(void) {
     if (is_plyr_controller_enabled(switch_pdata->player)) {
         if (switch_input_eaten()) {
@@ -59,10 +54,13 @@ float pad_lt_stick_btn_proc(void) {
         }
         switch (get_game_state()) {
         case 7: break;
-        case 0x12: return dispatch_switch(p_puzzle_switch_lt_stick);
+        case 0x12:
+            aproc->vtbl->jump_sleep(p_puzzle_switch_lt_stick, 0.0f);
+            return 0.0f;
         case 2:
             if (switch_pdata->player->pad_index == 0) {
-                return dispatch_switch(p_swap_levels);
+                aproc->vtbl->jump_sleep(p_swap_levels, 0.0f);
+                return 0.0f;
             }
             break;
         }
@@ -137,8 +135,12 @@ float pad_r2_proc(void) {
             return -1.0f;
         }
         switch (get_game_state()) {
-        case 7: return dispatch_switch(p_block);
-        case 0x12: return dispatch_switch(p_puzzle_switch_drop);
+        case 7:
+            aproc->vtbl->jump_sleep(p_block, 0.0f);
+            return 0.0f;
+        case 0x12:
+            aproc->vtbl->jump_sleep(p_puzzle_switch_drop, 0.0f);
+            return 0.0f;
         }
     }
     return -1.0f;
@@ -150,9 +152,15 @@ float pad_r1_proc(void) {
             return -1.0f;
         }
         switch (get_game_state()) {
-        case 7: return dispatch_switch(switch_proc_attack_5);
-        case 0x17: return dispatch_switch(p_board_switch_r2);
-        case 0x13: return dispatch_switch(p_konquest_switch_R1);
+        case 7:
+            aproc->vtbl->jump_sleep(switch_proc_attack_5, 0.0f);
+            return 0.0f;
+        case 0x17:
+            aproc->vtbl->jump_sleep(p_board_switch_r2, 0.0f);
+            return 0.0f;
+        case 0x13:
+            aproc->vtbl->jump_sleep(p_konquest_switch_R1, 0.0f);
+            return 0.0f;
         }
     }
     return -1.0f;
@@ -164,7 +172,9 @@ float pad_l2_proc(void) {
             return -1.0f;
         }
         switch (get_game_state()) {
-        case 7: return dispatch_switch(switch_proc_pickup);
+        case 7:
+            aproc->vtbl->jump_sleep(switch_proc_pickup, 0.0f);
+            return 0.0f;
         case 2: break;
         }
     }
@@ -177,8 +187,12 @@ float pad_l1_proc(void) {
             return -1.0f;
         }
         switch (get_game_state()) {
-        case 7: return dispatch_switch(switch_proc_advance_moveset);
-        case 0x17: return dispatch_switch(p_board_switch_l1);
+        case 7:
+            aproc->vtbl->jump_sleep(switch_proc_advance_moveset, 0.0f);
+            return 0.0f;
+        case 0x17:
+            aproc->vtbl->jump_sleep(p_board_switch_l1, 0.0f);
+            return 0.0f;
         }
     }
     return -1.0f;
@@ -311,11 +325,19 @@ float pad_rup_proc(void) {
             return -1.0f;
         }
         switch (get_game_state()) {
-        case 7: return dispatch_switch(switch_proc_attack_2);
-        case 0x12: return dispatch_switch(p_puzzle_switch_2);
-        case 0x17: return dispatch_switch(p_board_switch_2);
+        case 7:
+            aproc->vtbl->jump_sleep(switch_proc_attack_2, 0.0f);
+            return 0.0f;
+        case 0x12:
+            aproc->vtbl->jump_sleep(p_puzzle_switch_2, 0.0f);
+            return 0.0f;
+        case 0x17:
+            aproc->vtbl->jump_sleep(p_board_switch_2, 0.0f);
+            return 0.0f;
         case 0x13:
-        case 0x14: return dispatch_switch(p_konquest_inventory_switch);
+        case 0x14:
+            aproc->vtbl->jump_sleep(p_konquest_inventory_switch, 0.0f);
+            return 0.0f;
         }
     }
     return -1.0f;
@@ -328,8 +350,12 @@ static float dispatch_direction(
             return -1.0f;
         }
         switch (get_game_state()) {
-        case 7: return dispatch_switch(fight_entry);
-        case 0x12: return dispatch_switch(puzzle_entry);
+        case 7:
+            aproc->vtbl->jump_sleep(fight_entry, 0.0f);
+            return 0.0f;
+        case 0x12:
+            aproc->vtbl->jump_sleep(puzzle_entry, 0.0f);
+            return 0.0f;
         }
     }
     return -1.0f;
@@ -481,11 +507,13 @@ static void dash_back_check(float direction) {
 float angle_jump_scan_after_move(void) {
     if (check_switch(plyr_pdata->controller_port, 0xC) &&
         check_switch(plyr_pdata->controller_port, 0xD)) {
-        return dispatch_switch(x_angle_jump_right);
+        aproc->vtbl->jump_sleep(x_angle_jump_right, 0.0f);
+        return 0.0f;
     }
     if (check_switch(plyr_pdata->controller_port, 0xC) &&
         check_switch(plyr_pdata->controller_port, 0xF)) {
-        return dispatch_switch(x_angle_jump_left);
+        aproc->vtbl->jump_sleep(x_angle_jump_left, 0.0f);
+        return 0.0f;
     }
     return 0.0f;
 }

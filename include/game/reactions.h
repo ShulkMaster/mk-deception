@@ -1,10 +1,35 @@
 #ifndef GAME_REACTIONS_H
 #define GAME_REACTIONS_H
 
+#include "runtime/mk_struct.h"
+
 typedef struct MkObj MkObj;
 typedef struct PlyrPdata PlyrPdata;
 typedef struct PlyrInfo PlyrInfo;
 typedef struct ScreenObj ScreenObj;
+typedef struct MkProc MkProc;
+
+typedef float (*ReactionEntry)(void);
+
+struct ReactionDispatchPair {
+    int call_type;
+    ReactionEntry entry;
+};
+
+typedef struct ReactionXferAddress {
+    struct ReactionDispatchPair dispatch;
+    int power_level;
+    int state;
+    int flags;
+} ReactionXferAddress;
+
+struct ReactionTransferPdata {
+    MkHdr hdr;
+    MkProc* opponent_proc;
+    unsigned int opponent_proc_instance;
+    PlyrPdata* opponent_pdata;
+    MkObj* opponent_obj;
+};
 
 int reaction_fetch_current_flags(int player);
 int reaction_fetch_current_power_level(int player);

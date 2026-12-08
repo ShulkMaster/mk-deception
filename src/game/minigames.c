@@ -505,8 +505,8 @@ struct PuzzleBlockOffset {
 
 struct PuzzlePfx2dElements {
     int field_00;
-    int field_214;
-    int field_A0;
+    int render_flags;
+    int particle_flags;
     int pad0C[3];
     float billboard_size;
     float color[4];
@@ -519,7 +519,7 @@ struct PuzzlePfx2dElements {
     int frame_height;
     int frame_count;
     int field_4C;
-    int emitter_enabled;
+    int texture_mode;
     int pad54[6];
     int field_70;
     int pad74[3];
@@ -2128,7 +2128,7 @@ static int init_pz_pfx_2d(void) {
     build.emitter_count = 1;
     proc = new_pfx_create_raw_userdata(
         &build, 0, pfx_2d_elements_tbl.particle_capacity,
-        pfx_2d_elements_tbl.field_214, pfx_2d_elements_tbl.field_A0, 0,
+        pfx_2d_elements_tbl.render_flags, pfx_2d_elements_tbl.particle_flags, 0,
         0x6012, p_pzpfx_copy_data, (void**)&puzzle_effect);
     if (proc == 0) {
         return 0;
@@ -2142,7 +2142,7 @@ static int init_pz_pfx_2d(void) {
         build.name = "minigames.c-ice_blocks";
         proc = new_pfx_create_raw_userdata(
             &build, 0, ice_count * 0x68,
-            pfx_2d_elements_tbl.field_214, pfx_2d_elements_tbl.field_A0, 0,
+            pfx_2d_elements_tbl.render_flags, pfx_2d_elements_tbl.particle_flags, 0,
             0x6012, p_pzpfx_copy_iceblock_data, (void**)&ice_effect);
         if (proc == 0) {
             return 0;
@@ -2151,26 +2151,26 @@ static int init_pz_pfx_2d(void) {
         proc->priority = 45;
     }
 
-    set_pfx_texture((PfxVm*)puzzle_effect->matrix, 0x70033,
+    set_pfx_texture(&puzzle_effect->vm, 0x70033,
                     pfx_2d_elements_tbl.texture_id);
     pfx_texture_animate(
-        (PfxVm*)puzzle_effect->matrix,
+        &puzzle_effect->vm,
         pfx_2d_elements_tbl.texture_width, pfx_2d_elements_tbl.frame_width,
         pfx_2d_elements_tbl.frame_height, pfx_2d_elements_tbl.frame_count,
         1.0f);
-    puzzle_effect->emitter_enabled = pfx_2d_elements_tbl.emitter_enabled;
-    ((PfxVm*)puzzle_effect->matrix)->flag150_20 = 1;
-    ((PfxVm*)puzzle_effect->matrix)->flag150_02 = 1;
-    ((PfxVm*)puzzle_effect->matrix)->billboard_size =
+    puzzle_effect->vm.texture_mode = pfx_2d_elements_tbl.texture_mode;
+    puzzle_effect->vm.flag150_20 = 1;
+    puzzle_effect->vm.flag150_02 = 1;
+    puzzle_effect->vm.billboard_size =
         pfx_2d_elements_tbl.billboard_size;
     birth_rate = pfx_2d_elements_tbl.emitter_lifetime;
     puzzle_effect->flag_bits.visible = 1;
     emitter = pfx_get_emitter(
-        (PfxVm*)puzzle_effect->matrix, 0);
+        &puzzle_effect->vm, 0);
     emitter->birth_rate = birth_rate;
     puzzle_effect->depth_bias = 50.0f;
     puzzle_effect->effect_state = 0;
-    puzzle_ctrl->puzzle_pfx = (PfxVm*)puzzle_effect->matrix;
+    puzzle_ctrl->puzzle_pfx = &puzzle_effect->vm;
     puzzle_ctrl->puzzle_particle_capacity =
         &puzzle_ctrl->puzzle_pfx->particle_capacity;
     puzzle_ctrl->particle_position_stride =
@@ -2182,26 +2182,26 @@ static int init_pz_pfx_2d(void) {
         return 1;
     }
 
-    set_pfx_texture((PfxVm*)ice_effect->matrix, 0x70033,
+    set_pfx_texture(&ice_effect->vm, 0x70033,
                     pfx_2d_elements_tbl.texture_id);
     pfx_texture_animate(
-        (PfxVm*)ice_effect->matrix,
+        &ice_effect->vm,
         pfx_2d_elements_tbl.texture_width, pfx_2d_elements_tbl.frame_width,
         pfx_2d_elements_tbl.frame_height, pfx_2d_elements_tbl.frame_count,
         1.0f);
-    ice_effect->emitter_enabled = pfx_2d_elements_tbl.emitter_enabled;
-    ((PfxVm*)ice_effect->matrix)->flag150_20 = 1;
-    ((PfxVm*)ice_effect->matrix)->flag150_02 = 1;
-    ((PfxVm*)ice_effect->matrix)->billboard_size =
+    ice_effect->vm.texture_mode = pfx_2d_elements_tbl.texture_mode;
+    ice_effect->vm.flag150_20 = 1;
+    ice_effect->vm.flag150_02 = 1;
+    ice_effect->vm.billboard_size =
         pfx_2d_elements_tbl.billboard_size;
     birth_rate = pfx_2d_elements_tbl.emitter_lifetime;
     ice_effect->flag_bits.visible = 1;
     emitter = pfx_get_emitter(
-        (PfxVm*)ice_effect->matrix, 0);
+        &ice_effect->vm, 0);
     emitter->birth_rate = birth_rate;
     ice_effect->depth_bias = 40.0f;
     ice_effect->effect_state = 0;
-    puzzle_ctrl->ice_pfx = (PfxVm*)ice_effect->matrix;
+    puzzle_ctrl->ice_pfx = &ice_effect->vm;
     puzzle_ctrl->ice_particle_capacity =
         &puzzle_ctrl->ice_pfx->particle_capacity;
     puzzle_ctrl->ice_position_stride =
@@ -4678,9 +4678,9 @@ static int pzsm_rain_dance(struct PuzzlePlayerState* player,
         if (storm_handle != 0) {
             MkPfx* storm = pfx_from_handle(storm_handle);
 
-            pfx_get_emitter((PfxVm*)storm->matrix, 0)
+            pfx_get_emitter(&storm->vm, 0)
                 ->flags.cycle_paused = 0;
-            pfx_get_emitter((PfxVm*)storm->matrix, 0)
+            pfx_get_emitter(&storm->vm, 0)
                 ->pfx_transform->elements[3][0] = 1.55f * opponent->sound_pan;
         }
     }

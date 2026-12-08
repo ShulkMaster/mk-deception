@@ -9,7 +9,7 @@
 typedef struct CollisionPaddedVec {
     Vec value;
     float pad;
-} CollisionPaddedVec; /* 0x10 */
+} CollisionPaddedVec;
 
 typedef struct CollisionQuad {
     CollisionPaddedVec vertices[4];
@@ -58,42 +58,38 @@ typedef struct CollisionShape {
 
 typedef struct CollisionObjList {
     MkHdr hdr;
-    MkPtr* objects; /* +0x08 */
-} CollisionObjList; /* 0x0C */
+    MkPtr* objects;
+} CollisionObjList;
 
 typedef struct CollisionObj {
     MkHdr hdr;
-    unsigned int flags;       /* +0x08 */
-    unsigned int obstacle_id; /* +0x0C */
-    CollisionShape shape; /* +0x10 */
-} CollisionObj; /* 0xA0 */
+    unsigned int flags;
+    unsigned int obstacle_id;
+    CollisionShape shape;
+} CollisionObj;
 
-/* Runtime-owned node: local and transformed shapes share one bone owner. */
 typedef struct PlayerCollisionNode {
-    struct MkBone* bone; /* +0x00 */
-    CollisionShape local_shape; /* +0x10 */
-    CollisionShape world_shape; /* +0xA0 */
-} PlayerCollisionNode; /* 0x130 */
+    struct MkBone* bone;
+    CollisionShape local_shape;
+    CollisionShape world_shape;
+} PlayerCollisionNode;
 
 struct PlayerCollisionData {
-    struct MkObj* object; /* +0x0000 */
-    CollisionShape body_shape; /* +0x0010 */
-    PlayerCollisionNode joints[28]; /* +0x00A0 */
-    PlayerCollisionNode attacks[36]; /* +0x21E0 */
-    PlayerCollisionNode saved_attacks[36]; /* +0x4CA0 */
-    CollisionShape recorded_shapes[36]; /* +0x7760 */
-    PlayerCollisionNode active_nodes[7]; /* +0x8BA0 */
-    unsigned int joint_count; /* +0x93F0 */
-    unsigned int field_93F4; /* current attack count */
-    union {
-        unsigned int field_93F8; /* saved attack count */
-        int attack_region_index;
-    };
-    unsigned int recorded_count; /* +0x93FC */
-    unsigned int active_count; /* +0x9400 */
-    int render_recorded; /* +0x9404 */
-    float active_scale; /* +0x9408 */
-    float attack_radius; /* +0x940C */
+    struct MkObj* object;
+    CollisionShape body_shape;
+    PlayerCollisionNode joints[28];
+    PlayerCollisionNode attacks[36];
+    PlayerCollisionNode saved_attacks[36];
+    CollisionShape recorded_shapes[36];
+    PlayerCollisionNode active_nodes[7];
+    unsigned int joint_count;
+    unsigned int attack_count;
+    unsigned int saved_attack_count;
+    unsigned int recorded_count;
+    unsigned int active_count;
+    int render_recorded;
+    float active_scale;
+    float attack_radius;
 };
 
 RETAIL_LAYOUT_CHECK(CollisionPaddedVecSizeCheck, sizeof(CollisionPaddedVec) == 0x10);

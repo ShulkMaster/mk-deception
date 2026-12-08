@@ -239,7 +239,7 @@ static int SFMPS_Create(SfdHandle* handle)
     return 0;
 }
 
-static inline void sfmps_UpdateStreamBounds(SfmpsWork* work,
+static void sfmps_UpdateStreamBounds(SfmpsWork* work,
                                             MpsSystemHeader* header)
 {
     MpsHandle* decoder = work->decoder;
@@ -255,7 +255,7 @@ static inline void sfmps_UpdateStreamBounds(SfmpsWork* work,
     work->max_video_bound = max_video;
 }
 
-static inline void sfmps_ProcPrepSeek(SfdHandle* handle)
+static void sfmps_ProcPrepSeek(SfdHandle* handle)
 {
     SfmpsWork* work;
     SfmpsSeekSnapshot* snapshot;
@@ -475,7 +475,7 @@ static int sfmps_CopyUoch(SfdHandle* handle, int stream_index,
     return result;
 }
 
-static int sfmps_CopyUo(SfdHandle* handle, int stream_index,
+static int sfmps_CopyUsrSj(SfdHandle* handle, int stream_index,
                         const unsigned char* data, int size)
 {
     if (handle->transports[1].output_buffer3 == 8) {
@@ -494,11 +494,11 @@ static int sfmps_CopyPrvate(SfdHandle* handle, int stream_index,
         if (header_flag != 0) {
             data -= 0x12;
             size += 0x12;
-            sfmps_CopyUo(handle, 0, data, size);
+            sfmps_CopyUsrSj(handle, 0, data, size);
         }
         return 1;
     }
-    return sfmps_CopyUo(handle, stream_index, data, size);
+    return sfmps_CopyUsrSj(handle, stream_index, data, size);
 }
 
 static int sfmps_CopyVideo(SfdHandle* handle, int stream_index,
@@ -724,7 +724,7 @@ static void sfmps_SetTermDst(SfdHandle* handle)
     SFBUF_SetTermFlg(handle, handle->transports[1].output_buffer3, 1);
 }
 
-static inline void sfmps_TermIfInputTerminated(SfdHandle* handle, int* term)
+static void sfmps_TermIfInputTerminated(SfdHandle* handle, int* term)
 {
     int value;
 
@@ -740,7 +740,7 @@ static inline void sfmps_TermIfInputTerminated(SfdHandle* handle, int* term)
     }
 }
 
-static inline int sfmps_IsInputTerminated(SfdHandle* handle)
+static int sfmps_IsInputTerminated(SfdHandle* handle)
 {
     int term;
 
@@ -760,7 +760,7 @@ static int sfmps_IsZero(const signed char* bytes, int count)
     return 1;
 }
 
-static inline void sfmps_SetPesFns(SfdHandle* handle, MpsHandle* decoder)
+static void sfmps_SetPesFns(SfdHandle* handle, MpsHandle* decoder)
 {
     MpsCallbackObject object;
     MpsPesCallback callback;
@@ -988,7 +988,7 @@ static int sfmps_RingAddRead(SfdHandle* handle, int size)
     return result;
 }
 
-static inline int sfmps_ExecServerLoop(SfdHandle* handle, int* input_size)
+static int sfmps_DecodeSomeUnit(SfdHandle* handle, int* input_size)
 {
     int result = 0;
     unsigned char* input_data;
@@ -1027,9 +1027,6 @@ static inline int sfmps_ExecServerLoop(SfdHandle* handle, int* input_size)
         SFBUF_UpdateFlowCnt(handle->playback_runtime.time_values[0], write_flow);
     handle->playback_runtime.time_values[1] += consumed_total;
     handle->playback_runtime.time_values[2] += copied_total;
-    if (handle->playback_state == 2) {
-        sfmps_ProcPrep(handle);
-    }
     return result;
 }
 
@@ -1038,6 +1035,7 @@ static int sfmps_ExecServerSub(SfdHandle* handle)
     SfmpsWork* work;
     MpsHandle* decoder;
     int input_size;
+    int result;
     int term1;
     int term2;
     int term3;
@@ -1053,7 +1051,11 @@ static int sfmps_ExecServerSub(SfdHandle* handle)
     MPS_SetSystemFn(decoder,
                     (MpsSystemCallback)SFSET_GetCond(handle, 0x55),
                     (MpsCallbackObject)SFSET_GetCond(handle, 0x56));
-    return sfmps_ExecServerLoop(handle, &input_size);
+    result = sfmps_DecodeSomeUnit(handle, &input_size);
+    if (handle->playback_state == 2) {
+        sfmps_ProcPrep(handle);
+    }
+    return result;
 }
 
 #pragma dont_inline on

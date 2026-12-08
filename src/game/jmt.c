@@ -111,8 +111,6 @@ static float p_decoy_shrink(void);
 static float p_bow_ctrl(void);
 static float p_bow_retract(void);
 static float kabal_collide_victim(void);
-struct PfxScriptEffect* find_pfx_by_name(const char* name);
-void restart_effect_ppfx(struct PfxScriptEffect* effect);
 static float kabal_collide_victim_falldown(void);
 static void start_kabal_smoke_pfx(struct JmtKabalSmokePdata* pdata);
 static float p_kabal_smoke(void);
@@ -1333,17 +1331,15 @@ void mks_bgnd_cam_offset_away(float distance, float height) {
 void mks_bgnd_pfx_bind_to_sobj(
     const char* effect_name, unsigned int sobj_id) {
     MkSobj* sobj;
-    void* effect;
     MkPfx* pfx;
 
     sobj = obj_find_sobj_by_id(g_game_info.bgnd_obj, sobj_id);
     if (sobj != 0) {
-        effect = find_pfx_by_name(effect_name);
-        if (effect != 0) {
-            restart_effect_ppfx(effect);
-            pfx = effect;
+        pfx = find_pfx_by_name(effect_name);
+        if (pfx != 0) {
+            restart_effect_ppfx(pfx);
             pfx_bind_emitter_to_sobj(pfx, sobj, 0);
-            pfx_get_emitter((PfxVm*)pfx->matrix, 0)->flags.cycle_paused = 0;
+            pfx_get_emitter(&pfx->vm, 0)->flags.cycle_paused = 0;
         }
     }
 }

@@ -3,8 +3,8 @@
 #include "sofdec/sfd_player.h"
 #include "sofdec/sfd_transport.h"
 
-static inline int sfset_IsCondValid(SfdHandle* handle, int condition,
-                                    SfdConditionValue value)
+static int sfset_IsCondValid(SfdHandle* handle, int condition,
+                             SfdConditionValue value)
 {
     if (condition == 6 && value == 1 && SFTRN_IsSetup(handle, 3) == 0) {
         return 0;
@@ -15,8 +15,8 @@ static inline int sfset_IsCondValid(SfdHandle* handle, int condition,
     return 1;
 }
 
-static inline void sfset_SetUsrCond(SfdHandle* handle, int condition,
-                                    SfdConditionValue value)
+static void sfset_SetUsrCond(SfdHandle* handle, int condition,
+                             SfdConditionValue value)
 {
     if (sfset_IsCondValid(handle, condition, value) != 0) {
         handle->conditions_secondary[condition] = value;

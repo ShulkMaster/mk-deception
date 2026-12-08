@@ -370,10 +370,6 @@ void create_inventory_image_list(GVTexturePair out, int count);
 
 GVTextureCollection* AllocateTextureCache(unsigned int count);
 
-extern char* game_settings_rounds_to_win_numbers[];
-extern char* number_strings[];
-extern int ui_sound_table[];
-
 int wager_load_koin_count_string_array(PLYR_NUM player);
 
 extern "C" {

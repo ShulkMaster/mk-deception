@@ -3,23 +3,9 @@
 
 #include "libmkparticle/pfxfont.h"
 
-/*
- * GC native font geometry / GX display-list path (libmkparticle gc_font.o).
- * Called from pfxfont for PRESS START / legal / mode-select ScreenText labels.
- *
- * Menu TEXT chain:
- *   ScreenText::Render -> pfxfont_string_render -> nativefont_string_render
- *   -> nativefont_instance_addglyph / begin_render / end_render
- *
- * Soft ceiling: nativefont_instance_addglyph ~92.72% (branch/sth coloring;
- * per-vert WGPIPE reload + opt-level 2).
- */
-
-/* Native GX code consumes the same retail 0x30 run and 0x90 string context. */
 typedef PfxFontInstance NativeFontInstance;
 typedef PfxFontString NativeFontString;
 
-/* Glyph quad: x0,y0,x1,y1,u0,v0,u1,v1 */
 typedef struct NativeFontQuad {
     float x0;
     float y0;

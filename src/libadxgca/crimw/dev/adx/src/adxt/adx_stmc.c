@@ -64,7 +64,123 @@ s32 adxstmf_num_rtry = 0;
 s32 adxstm_sj_internal_error_cnt = 0;
 ADXStream adxstmf_obj[ADXSTM_NUM_OBJECTS];
 
-static inline s32 adxstm_Seek(ADXStream* stream, s32 position)
+s32 ADXSTM_Init(void)
+{
+    memset(adxstmf_obj, 0, sizeof(adxstmf_obj));
+    return 1;
+}
+
+void ADXSTM_Finish(void)
+{
+}
+
+static inline ADXStream* adxstmf_create(SJ* sj, s32 offset, s32 count,
+                                        s32 realtime)
+{
+    ADXStream* stream = 0;
+    s32 index;
+
+    for (index = 0; index < count; index++) {
+        stream = (ADXStream*)((u8*)adxstmf_obj +
+                              offset * sizeof(ADXStream));
+        if (stream->used == 0) {
+            break;
+        }
+        offset++;
+    }
+
+    if (index == count) {
+        return 0;
+    }
+
+    ADXCRS_Lock();
+    stream->status = ADXSTM_STATUS_STOP;
+    stream->read_active = 0;
+    stream->sj = sj;
+    stream->file = 0;
+    stream->file_offset = 0;
+    stream->file_size = 0;
+    stream->file_sectors = 0;
+    stream->maximum_request_sectors = 0x200;
+    stream->position = 0;
+    stream->transfer_limit = ADXSTM_MAX_SECTORS;
+    stream->eos_sector = stream->file_sectors;
+    if (stream->sj != 0) {
+        stream->sj_buffer_size = sj->interface->get_num_data(sj, 0) +
+                                 sj->interface->get_num_data(sj, 1);
+        stream->minimum_buffer_size = stream->maximum_buffer_size =
+            stream->sj_buffer_size;
+    }
+    stream->field_44 = 0;
+    stream->used = 1;
+    ADXCRS_Unlock();
+    stream->realtime = realtime;
+    return stream;
+}
+
+ADXStream* ADXSTM_Create(SJ* sj, s32 priority)
+{
+    if (priority < 0x100) {
+        return adxstmf_create(sj, adxstmf_rtim_ofst,
+                              adxstmf_rtim_num, 1);
+    }
+    return adxstmf_create(sj, adxstmf_nrml_ofst,
+                          adxstmf_nrml_num, 0);
+}
+
+void ADXSTM_Destroy(ADXStream* stream)
+{
+    if (stream != 0) {
+        ADXSTM_Stop(stream);
+        ADXSTM_ReleaseFile(stream);
+        stream->used = 0;
+        memset(stream, 0, sizeof(*stream));
+    }
+}
+
+void ADXSTM_BindFileNw(ADXStream* stream, const char* filename,
+                       void* directory, s32 file_offset, s32 file_sectors)
+{
+    SVM_Lock();
+    stream->file_offset = file_offset;
+    stream->file_size = file_sectors * ADXSTM_SECTOR_SIZE;
+    stream->file_sectors = file_sectors;
+    stream->filename = filename;
+    stream->directory = directory;
+    stream->bind_requested = 1;
+    SVM_Unlock();
+}
+
+void ADXSTM_ReleaseFileNw(ADXStream* stream)
+{
+    ADXSTM_StopNw(stream);
+
+    SVM_Lock();
+    if (stream->file_open == 1) {
+        stream->release_requested = 1;
+    }
+    stream->bind_requested = 0;
+    SVM_Unlock();
+}
+
+void ADXSTM_ReleaseFile(ADXStream* stream)
+{
+    ADXSTM_Stop(stream);
+    ADXSTM_ReleaseFileNw(stream);
+    for (;;) {
+        if (stream->file_open == 0) {
+            break;
+        }
+        ADXT_ExecFsSvr();
+    }
+}
+
+s32 ADXSTM_GetStat(ADXStream* stream)
+{
+    return stream->status;
+}
+
+s32 ADXSTM_Seek(ADXStream* stream, s32 position)
 {
     stream->position = position;
     if (stream->position > stream->file_sectors) {
@@ -73,7 +189,34 @@ static inline s32 adxstm_Seek(ADXStream* stream, s32 position)
     return stream->position;
 }
 
-static inline void adxstm_StopNw(ADXStream* stream)
+s32 ADXSTM_Tell(ADXStream* stream)
+{
+    if (stream->file != 0) {
+        return stream->position;
+    }
+    return 0;
+}
+
+s32 ADXSTM_Start(ADXStream* stream)
+{
+    ADXCRS_Lock();
+    stream->transferred_bytes = 0;
+    stream->retry_count = 0;
+    if (stream->file_sectors == 0) {
+        stream->status = ADXSTM_STATUS_END;
+    } else {
+        stream->status = ADXSTM_STATUS_READING;
+    }
+    stream->read_active = 0;
+    stream->request_chunk.data = 0;
+    stream->request_chunk.len = 0;
+    stream->start_requested = 1;
+    stream->transfer_limit = ADXSTM_MAX_SECTORS;
+    ADXCRS_Unlock();
+    return 1;
+}
+
+void ADXSTM_StopNw(ADXStream* stream)
 {
     SVM_Lock();
     if (stream->status == ADXSTM_STATUS_READING && stream->read_active == 1) {
@@ -87,121 +230,38 @@ static inline void adxstm_StopNw(ADXStream* stream)
     SVM_Unlock();
 }
 
-static inline void adxstm_ReleaseFileNw(ADXStream* stream)
+void ADXSTM_Stop(ADXStream* stream)
 {
-    adxstm_StopNw(stream);
+    if (stream->file != 0 && stream->release_requested == 0) {
+        cvFsStopTr(stream->file);
+    }
 
     SVM_Lock();
-    if (stream->file_open == 1) {
-        stream->release_requested = 1;
-    }
-    stream->bind_requested = 0;
+    stream->status = ADXSTM_STATUS_STOP;
+    stream->read_active = 0;
+    stream->request_chunk.data = 0;
     SVM_Unlock();
+
+    ADXSTM_StopNw(stream);
+    do {
+        ADXT_ExecFsSvr();
+    } while (stream->status != ADXSTM_STATUS_STOP ||
+             stream->request_chunk.data != 0);
 }
 
-s32 ADXSTM_SetBufSize(ADXStream* stream, s32 minimum_size, s32 maximum_size)
+void ADXSTM_EntryEosFunc(ADXStream* stream, ADXStreamEosCallback callback,
+                         void* object)
 {
-    stream->minimum_buffer_size = minimum_size;
-    stream->maximum_buffer_size = maximum_size;
-    return 1;
+    stream->eos_callback = callback;
+    stream->eos_object = object;
 }
 
-void ADXSTM_ExecServer(void)
+void ADXSTM_SetEos(ADXStream* stream, s32 sector_count)
 {
-    s32 index;
-
-    if (SVM_TestAndSet(&adxstmf_execsvr_flg) != 0) {
-        for (index = 0; index < ADXSTM_NUM_OBJECTS; index++) {
-            if (adxstmf_obj[index].used == 1) {
-                ADXSTMF_ExecHndl(&adxstmf_obj[index]);
-            }
-        }
-        adxstmf_execsvr_flg = 0;
-    }
-}
-
-void ADXSTMF_ExecHndl(ADXStream* stream)
-{
-    CvFsObject* file;
-    s32 file_sectors;
-    s32 file_size;
-
-    if (stream->read_active == 0) {
-        if (stream->stop_pending == 1) {
-            stream->stop_pending = 0;
-            if (stream->start_requested == 0) {
-                stream->status = ADXSTM_STATUS_STOP;
-            }
-        }
-
-        if (stream->release_requested == 1) {
-            CvFsObject* file = stream->file;
-
-            if (file != 0) {
-                stream->file = 0;
-                cvFsClose(file);
-            }
-            stream->release_requested = 0;
-            stream->file_open = 0;
-        }
-
-        SVM_Lock();
-        if (stream->bind_requested == 1) {
-            stream->file_open = 1;
-            SVM_Unlock();
-
-            if (stream->file == 0) {
-                file = cvFsOpen(stream->filename, stream->directory, 0);
-                stream->file = file;
-                if (file == 0) {
-                    ADXERR_CallErrFunc2(
-                        "E02110501 adxstmf_stat_exec: can't open ",
-                        stream->filename);
-                    stream->status = ADXSTM_STATUS_ERROR;
-                    stream->file_open = 0;
-                    stream->bind_requested = 0;
-                    return;
-                }
-
-                cvFsSeek(stream->file, 0, 2);
-                file_sectors = cvFsTell(stream->file);
-                if (stream->directory == 0) {
-                    file_size = cvFsGetFileSize(stream->filename);
-                } else {
-                    file_size = file_sectors * ADXSTM_SECTOR_SIZE;
-                }
-                cvFsSeek(stream->file, 0, 0);
-
-                if (stream->file_size ==
-                    ADXSTM_MAX_SECTORS * ADXSTM_SECTOR_SIZE) {
-                    stream->file_size = file_size;
-                    stream->file_sectors = file_sectors;
-                } else {
-                    if (stream->file_offset > file_sectors) {
-                        stream->file_offset = file_sectors;
-                    }
-                    if (stream->file_sectors + stream->file_offset >
-                        file_sectors) {
-                        stream->file_sectors = file_sectors - stream->file_offset;
-                        stream->file_size =
-                            stream->file_sectors * ADXSTM_SECTOR_SIZE;
-                    }
-                }
-
-                adxstm_Seek(stream, 0);
-                stream->bind_requested = 0;
-            }
-        } else {
-            SVM_Unlock();
-        }
-
-        if (stream->start_requested == 1) {
-            stream->start_requested = 0;
-        }
-    }
-
-    if (stream->status == ADXSTM_STATUS_READING && stream->file_open == 1) {
-        adxstmf_stat_exec(stream);
+    if (sector_count >= 0) {
+        stream->eos_sector = sector_count;
+    } else {
+        stream->eos_sector = stream->file_sectors;
     }
 }
 
@@ -345,183 +405,108 @@ void adxstmf_stat_exec(ADXStream* stream)
     }
 }
 
-void ADXSTM_SetEos(ADXStream* stream, s32 sector_count)
+void ADXSTMF_ExecHndl(ADXStream* stream)
 {
-    if (sector_count >= 0) {
-        stream->eos_sector = sector_count;
-    } else {
-        stream->eos_sector = stream->file_sectors;
-    }
-}
+    CvFsObject* file;
+    s32 file_sectors;
+    s32 file_size;
 
-void ADXSTM_EntryEosFunc(ADXStream* stream, ADXStreamEosCallback callback,
-                         void* object)
-{
-    stream->eos_callback = callback;
-    stream->eos_object = object;
-}
-
-void ADXSTM_Stop(ADXStream* stream)
-{
-    if (stream->file != 0 && stream->release_requested == 0) {
-        cvFsStopTr(stream->file);
-    }
-
-    SVM_Lock();
-    stream->status = ADXSTM_STATUS_STOP;
-    stream->read_active = 0;
-    stream->request_chunk.data = 0;
-    SVM_Unlock();
-
-    adxstm_StopNw(stream);
-    do {
-        ADXT_ExecFsSvr();
-    } while (stream->status != ADXSTM_STATUS_STOP ||
-             stream->request_chunk.data != 0);
-}
-
-void ADXSTM_StopNw(ADXStream* stream)
-{
-    adxstm_StopNw(stream);
-}
-
-s32 ADXSTM_Start(ADXStream* stream)
-{
-    ADXCRS_Lock();
-    stream->transferred_bytes = 0;
-    stream->retry_count = 0;
-    if (stream->file_sectors == 0) {
-        stream->status = ADXSTM_STATUS_END;
-    } else {
-        stream->status = ADXSTM_STATUS_READING;
-    }
-    stream->read_active = 0;
-    stream->request_chunk.data = 0;
-    stream->request_chunk.len = 0;
-    stream->start_requested = 1;
-    stream->transfer_limit = ADXSTM_MAX_SECTORS;
-    ADXCRS_Unlock();
-    return 1;
-}
-
-s32 ADXSTM_Tell(ADXStream* stream)
-{
-    if (stream->file != 0) {
-        return stream->position;
-    }
-    return 0;
-}
-
-s32 ADXSTM_Seek(ADXStream* stream, s32 position)
-{
-    return adxstm_Seek(stream, position);
-}
-
-s32 ADXSTM_GetStat(ADXStream* stream)
-{
-    return stream->status;
-}
-
-void ADXSTM_ReleaseFile(ADXStream* stream)
-{
-    ADXSTM_Stop(stream);
-    adxstm_ReleaseFileNw(stream);
-    for (;;) {
-        if (stream->file_open == 0) {
-            break;
+    if (stream->read_active == 0) {
+        if (stream->stop_pending == 1) {
+            stream->stop_pending = 0;
+            if (stream->start_requested == 0) {
+                stream->status = ADXSTM_STATUS_STOP;
+            }
         }
-        ADXT_ExecFsSvr();
+
+        if (stream->release_requested == 1) {
+            CvFsObject* file = stream->file;
+
+            if (file != 0) {
+                stream->file = 0;
+                cvFsClose(file);
+            }
+            stream->release_requested = 0;
+            stream->file_open = 0;
+        }
+
+        SVM_Lock();
+        if (stream->bind_requested == 1) {
+            stream->file_open = 1;
+            SVM_Unlock();
+
+            if (stream->file == 0) {
+                file = cvFsOpen(stream->filename, stream->directory, 0);
+                stream->file = file;
+                if (file == 0) {
+                    ADXERR_CallErrFunc2(
+                        "E02110501 adxstmf_stat_exec: can't open ",
+                        stream->filename);
+                    stream->status = ADXSTM_STATUS_ERROR;
+                    stream->file_open = 0;
+                    stream->bind_requested = 0;
+                    return;
+                }
+
+                cvFsSeek(stream->file, 0, 2);
+                file_sectors = cvFsTell(stream->file);
+                if (stream->directory == 0) {
+                    file_size = cvFsGetFileSize(stream->filename);
+                } else {
+                    file_size = file_sectors * ADXSTM_SECTOR_SIZE;
+                }
+                cvFsSeek(stream->file, 0, 0);
+
+                if (stream->file_size ==
+                    ADXSTM_MAX_SECTORS * ADXSTM_SECTOR_SIZE) {
+                    stream->file_size = file_size;
+                    stream->file_sectors = file_sectors;
+                } else {
+                    if (stream->file_offset > file_sectors) {
+                        stream->file_offset = file_sectors;
+                    }
+                    if (stream->file_sectors + stream->file_offset >
+                        file_sectors) {
+                        stream->file_sectors = file_sectors - stream->file_offset;
+                        stream->file_size =
+                            stream->file_sectors * ADXSTM_SECTOR_SIZE;
+                    }
+                }
+
+                ADXSTM_Seek(stream, 0);
+                stream->bind_requested = 0;
+            }
+        } else {
+            SVM_Unlock();
+        }
+
+        if (stream->start_requested == 1) {
+            stream->start_requested = 0;
+        }
+    }
+
+    if (stream->status == ADXSTM_STATUS_READING && stream->file_open == 1) {
+        adxstmf_stat_exec(stream);
     }
 }
 
-void ADXSTM_ReleaseFileNw(ADXStream* stream)
+void ADXSTM_ExecServer(void)
 {
-    adxstm_ReleaseFileNw(stream);
-}
-
-void ADXSTM_BindFileNw(ADXStream* stream, const char* filename,
-                       void* directory, s32 file_offset, s32 file_sectors)
-{
-    SVM_Lock();
-    stream->file_offset = file_offset;
-    stream->file_size = file_sectors * ADXSTM_SECTOR_SIZE;
-    stream->file_sectors = file_sectors;
-    stream->filename = filename;
-    stream->directory = directory;
-    stream->bind_requested = 1;
-    SVM_Unlock();
-}
-
-void ADXSTM_Destroy(ADXStream* stream)
-{
-    if (stream != 0) {
-        ADXSTM_Stop(stream);
-        ADXSTM_ReleaseFile(stream);
-        stream->used = 0;
-        memset(stream, 0, sizeof(*stream));
-    }
-}
-
-static inline ADXStream* adxstmf_create(SJ* sj, s32 offset, s32 count,
-                                        s32 realtime)
-{
-    ADXStream* stream = 0;
     s32 index;
 
-    for (index = 0; index < count; index++) {
-        stream = (ADXStream*)((u8*)adxstmf_obj +
-                              offset * sizeof(ADXStream));
-        if (stream->used == 0) {
-            break;
+    if (SVM_TestAndSet(&adxstmf_execsvr_flg) != 0) {
+        for (index = 0; index < ADXSTM_NUM_OBJECTS; index++) {
+            if (adxstmf_obj[index].used == 1) {
+                ADXSTMF_ExecHndl(&adxstmf_obj[index]);
+            }
         }
-        offset++;
+        adxstmf_execsvr_flg = 0;
     }
-
-    if (index == count) {
-        return 0;
-    }
-
-    ADXCRS_Lock();
-    stream->status = ADXSTM_STATUS_STOP;
-    stream->read_active = 0;
-    stream->sj = sj;
-    stream->file = 0;
-    stream->file_offset = 0;
-    stream->file_size = 0;
-    stream->file_sectors = 0;
-    stream->maximum_request_sectors = 0x200;
-    stream->position = 0;
-    stream->transfer_limit = ADXSTM_MAX_SECTORS;
-    stream->eos_sector = stream->file_sectors;
-    if (stream->sj != 0) {
-        stream->sj_buffer_size = sj->interface->get_num_data(sj, 0) +
-                                 sj->interface->get_num_data(sj, 1);
-        stream->minimum_buffer_size = stream->maximum_buffer_size =
-            stream->sj_buffer_size;
-    }
-    stream->field_44 = 0;
-    stream->used = 1;
-    ADXCRS_Unlock();
-    stream->realtime = realtime;
-    return stream;
 }
 
-ADXStream* ADXSTM_Create(SJ* sj, s32 priority)
+s32 ADXSTM_SetBufSize(ADXStream* stream, s32 minimum_size, s32 maximum_size)
 {
-    if (priority < 0x100) {
-        return adxstmf_create(sj, adxstmf_rtim_ofst,
-                              adxstmf_rtim_num, 1);
-    }
-    return adxstmf_create(sj, adxstmf_nrml_ofst,
-                          adxstmf_nrml_num, 0);
-}
-
-void ADXSTM_Finish(void)
-{
-}
-
-s32 ADXSTM_Init(void)
-{
-    memset(adxstmf_obj, 0, sizeof(adxstmf_obj));
+    stream->minimum_buffer_size = minimum_size;
+    stream->maximum_buffer_size = maximum_size;
     return 1;
 }

@@ -40,10 +40,6 @@ struct LightningAlphaStep lightning_alpha[] = {
     {-1, 0xFFFFFFFF},
 };
 
-static inline void mkproc_sleep(void) {
-    aproc->vtbl->sleep();
-}
-
 static float p_lightning_strike_effect(void) {
     struct LightningAlphaStep* step;
     struct LightningPdata* pdata;
@@ -58,7 +54,7 @@ static float p_lightning_strike_effect(void) {
 
     _mkproc_sleep_ticks = 20.0f;
     pdata = (struct LightningPdata*)apdata;
-    mkproc_sleep();
+    aproc->vtbl->sleep();
 
     owner = pdata->owner;
     art_slot = 0x4000B;
@@ -87,7 +83,7 @@ static float p_lightning_strike_effect(void) {
                 step = &steps[step_index];
                 obj_set_sobj_alpha(bolt, 1, step->alpha);
                 _mkproc_sleep_ticks = step->ticks;
-                mkproc_sleep();
+                aproc->vtbl->sleep();
                 step_index++;
                 step_alpha = steps[step_index].alpha;
             }
@@ -98,7 +94,7 @@ static float p_lightning_strike_effect(void) {
             obj_set_sobj_alpha(bolt, 1, alpha);
             _mkproc_sleep_ticks = 1.0f;
             alpha -= 8;
-            mkproc_sleep();
+            aproc->vtbl->sleep();
         }
 
         if (bolt->hdr.instance != 0) {

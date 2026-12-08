@@ -21,7 +21,7 @@ int pfx_estimate_render_size(PfxVm* vm)
     config = &_pfx_config;
     field_table = render_fields;
     while (index < _num_render_fields) {
-        int flags = vm->flags_0x1D4;
+        int flags = vm->render_flags;
 
         if ((flags & field_table[index].flag) != 0) {
             if (field_table[index].flag == 0x100) {
@@ -78,21 +78,21 @@ void pfx_estimate_size(PfxVm* pfx, PfxEstimate* estimate,
         return;
     }
 
-    fields.render_flags = pfx->flags_0x1D4;
-    fields.particle_flags = pfx->flags_0x60;
+    fields.render_flags = pfx->render_flags;
+    fields.particle_flags = pfx->particle_flags;
     memset(estimate, 0, sizeof(PfxEstimate));
     estimate->particle_user_data_size = build->particle_user_data_size;
 
     if (pfx->is_parametric == 0) {
         estimate->particle_memory_size =
-            pfx_particle_estimate_size(pfx->flags_0x60, estimate);
+            pfx_particle_estimate_size(pfx->particle_flags, estimate);
     }
     estimate->render_memory_size = pfx_estimate_render_size(pfx);
     if (pfx->is_parametric != 0) {
         estimate->shader_memory_size = 0;
     } else {
         estimate->shader_memory_size =
-            pfx_shader_estimate_size(pfx->flags_0x1D4);
+            pfx_shader_estimate_size(pfx->render_flags);
     }
     if (pfx->is_parametric != 0) {
         estimate->parametric_memory_size = pfx->particle_capacity * sizeof(PfxParametricParticle) + sizeof(PfxParametricState);
@@ -220,8 +220,8 @@ void pfx_set_memory(PfxVm* pfx, void* memory, PfxEstimate* estimate)
         pfx->field_count = estimate->field_count;
         pfx->field_descriptions = (PfxFieldDescription*)cursor;
         cursor += (estimate->field_count + 1) * sizeof(PfxFieldDescription);
-        fields.render_flags = pfx->flags_0x1D4;
-        fields.particle_flags = pfx->flags_0x60;
+        fields.render_flags = pfx->render_flags;
+        fields.particle_flags = pfx->particle_flags;
         fill_field_description(pfx->field_descriptions, fields,
                                pfx->is_parametric);
     }

@@ -53,28 +53,6 @@ static void discard_mkptr(MkPtr* ptr);
         (ptr_)->f.no_own = 1;                                                      \
     } while (0)
 
-#define UNLINK_MKPTR(ptr_)                                                         \
-    do {                                                                           \
-        MkPtr** list_ = (ptr_)->list;                                              \
-        MkPtr* next_ = (ptr_)->next;                                               \
-        if (list_ != 0) {                                                          \
-            if (list_ != 0) {                                                      \
-                MkPtr* prev_ = (ptr_)->prev;                                       \
-                if (prev_ != 0) {                                                  \
-                    prev_->next = next_;                                           \
-                } else {                                                           \
-                    *list_ = next_;                                                \
-                }                                                                  \
-                if (next_ != 0) {                                                  \
-                    next_->prev = prev_;                                           \
-                }                                                                  \
-                (ptr_)->prev = 0;                                                  \
-                (ptr_)->next = 0;                                                  \
-                (ptr_)->list = 0;                                                  \
-            }                                                                      \
-        }                                                                          \
-    } while (0)
-
 #define MAYBE_DESTROY_OWNED(ptr_)                                                  \
     do {                                                                           \
         MkHdr* hdr_ = (ptr_)->hdr;                                                 \
@@ -259,8 +237,27 @@ void discard_mkptrs(MkPtr* head) {
     }
 }
 
-static inline void unlink_mkptr(MkPtr* ptr) {
-    UNLINK_MKPTR(ptr);
+static inline void pull_mkptr(MkPtr* ptr) {
+    MkPtr** list = ptr->list;
+    MkPtr* next = ptr->next;
+
+    if (list != 0) {
+        if (list != 0) {
+            MkPtr* prev = ptr->prev;
+
+            if (prev != 0) {
+                prev->next = next;
+            } else {
+                *list = next;
+            }
+            if (next != 0) {
+                next->prev = prev;
+            }
+            ptr->prev = 0;
+            ptr->next = 0;
+            ptr->list = 0;
+        }
+    }
 }
 
 void destroy_mkptrs(MkPtr* head) {
@@ -268,7 +265,7 @@ void destroy_mkptrs(MkPtr* head) {
 
     while (head != 0) {
         next = head->next;
-        unlink_mkptr(head);
+        pull_mkptr(head);
         MAYBE_DESTROY_OWNED(head);
         RECYCLE_MKPTR(head);
         head = next;

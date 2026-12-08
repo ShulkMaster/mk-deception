@@ -7,45 +7,44 @@ typedef struct PfxVm PfxVm;
 typedef struct PfxBehavior PfxBehavior;
 
 typedef struct PfxBuildInfo {
-    int behavior_count;             /* +0x00 */
-    int metrics_frame_count;        /* +0x04 */
-    int emitter_count;              /* +0x08 */
+    int behavior_count;
+    int metrics_frame_count;
+    int emitter_count;
     union {
         unsigned int flags;
         struct {
             signed char emitter_user_data : 1;
             unsigned char reserved : 7;
         } flag_bits;
-    };                             /* +0x0C */
-    int emitter_user_data_size;     /* +0x10 */
-    int particle_user_data_size;    /* +0x14 */
+    };
+    int emitter_user_data_size;
+    int particle_user_data_size;
     char* name;
 } PfxBuildInfo;
 
 typedef struct PfxEstimate {
-    int particle_memory_size;       /* +0x00 */
-    int render_memory_size;         /* +0x04 */
-    int shader_memory_size;         /* +0x08 */
-    int parametric_memory_size;     /* +0x0C */
-    int emitter_user_data_size;     /* +0x10 */
-    int name_size;                  /* +0x14 */
-    int runtime_buffers_size;       /* +0x18 */
-    int metrics_frame_count;        /* +0x1C */
-    int metrics_memory_size;        /* +0x20 */
-    int field_count;                /* +0x24 */
-    int field_descriptions_size;    /* +0x28 */
-    int behavior_count;             /* +0x2C */
-    int behavior_memory_size;       /* +0x30 */
-    int emitter_count;              /* +0x34 */
-    int emitter_memory_size;        /* +0x38 */
-    int emitter_user_data_block_size; /* +0x3C */
-    int size;                       /* +0x40 -- total allocation size */
-    int particle_property_count;    /* +0x44 */
-    int particle_stride;            /* +0x48 */
-    int particle_user_data_size;    /* +0x4C */
+    int particle_memory_size;
+    int render_memory_size;
+    int shader_memory_size;
+    int parametric_memory_size;
+    int emitter_user_data_size;
+    int name_size;
+    int runtime_buffers_size;
+    int metrics_frame_count;
+    int metrics_memory_size;
+    int field_count;
+    int field_descriptions_size;
+    int behavior_count;
+    int behavior_memory_size;
+    int emitter_count;
+    int emitter_memory_size;
+    int emitter_user_data_block_size;
+    int size;
+    int particle_property_count;
+    int particle_stride;
+    int particle_user_data_size;
 } PfxEstimate;
 
-/* Allocation-facing view of PfxVm +0x50. */
 typedef struct PfxParticleMemory {
     int capacity;
     int cursor;

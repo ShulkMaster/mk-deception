@@ -70,7 +70,7 @@ static inline int timed_out_10s(OSTime start) {
     return diff > (OSTime)limit;
 }
 
-static inline int romfont_get_width(char* s) {
+static int romfont_get_width(char* s) {
     int lineW;
     int maxW;
     s32 charW;
@@ -96,7 +96,7 @@ static inline int romfont_get_width(char* s) {
     return (maxW + 0xF) / 0x10;
 }
 
-static inline int romfont_get_height(char* s) {
+static int romfont_get_height(char* s) {
     int lines;
     OSFontHeader* font;
 
@@ -114,11 +114,11 @@ static inline int romfont_get_height(char* s) {
     return (lines + 0xF) / 0x10;
 }
 
-static inline void LoadSheet(void* sheet, void* previousSheet, GXTexObj* texObj, Mtx texMtx) {
+static void LoadSheet(void* sheet, GXTexObj* texObj, Mtx texMtx) {
     float invW;
     float invH;
 
-    if (previousSheet != sheet) {
+    if (LastSheet != sheet) {
         LastSheet = sheet;
         GXInitTexObj(texObj, sheet, FontData->sheetWidth, FontData->sheetHeight,
                      FontData->sheetFormat, 0, 0, 0);
@@ -133,8 +133,8 @@ static inline void LoadSheet(void* sheet, void* previousSheet, GXTexObj* texObj,
     }
 }
 
-static inline void DrawFontChar(int x, int y, int penX,
-                                      int sheetX, int sheetY, unsigned short cellW) {
+static void DrawFontChar(int x, int y, int penX,
+                         int sheetX, int sheetY, unsigned short cellW) {
     short x0;
     short x1;
     short y0;
@@ -172,7 +172,7 @@ static inline void DrawFontChar(int x, int y, int penX,
     wgPipe[0] = v1;
 }
 
-static inline void DrawRectangle(int left, int top, int width, int height, GXColor color) {
+static void DrawRectangle(int left, int top, int width, int height, GXColor color) {
     GXSetNumChans(1);
     GXSetChanCtrl(0, 0, 0, 0, 0, 0, 2);
     GXSetChanMatColor(0, color);
@@ -1116,7 +1116,7 @@ int romfont_puts(int x, int y, char* text) {
         }
 
         text = OSGetFontTexture(text, &sheet, &sheetX, &sheetY, &charW);
-        LoadSheet(sheet, LastSheet, &texObj, texMtx);
+        LoadSheet(sheet, &texObj, texMtx);
 
         cellW = FontData->cellWidth;
         DrawFontChar(x, y, penX, sheetX, sheetY, cellW);

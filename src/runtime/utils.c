@@ -364,7 +364,7 @@ static inline float utils_random_magnitude(float max) {
     unsigned int random_low;
     unsigned int random_value;
 
-    range = max >= 0.0f ? max : -max;
+    range = MK_FABS(max);
     random_low = (unsigned char)genlrand();
     random_value = (unsigned char)genlrand() << 8;
     random_value = random_value | random_low;

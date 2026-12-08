@@ -1691,27 +1691,27 @@ static inline void pz_fighter_pop_pending_event(void) {
     g_pz_fighters_engine.fighter_move.policy_word = 0;
 }
 
-#define PZ_DISPATCH_BOMB_REACTION()                                       \
-    do {                                                                  \
-        pz_fighter_shake_camera(3, 0.02f);                                \
-        g_pz_fighters_engine.fighter_move.mode = 15;                      \
-        if (g_game_info.plyr0.slot.pdata->state != 0x605 || \
-            g_pz_fighters_engine.fighter_move.policy_bits.bit4) {               \
-            g_pz_fighters_engine.fighter_state[0] = 3;                    \
-            g_game_info.plyr0.slot.pdata->state |= 0x1200; \
-            xfer_proc(                                                    \
-                g_game_info.plyr0.idle_proc,                              \
-                pz_fighters_react_to_bomb_explosion);                    \
-        }                                                                 \
-        if (g_game_info.plyr1.slot.pdata->state != 0x605 || \
-            g_pz_fighters_engine.fighter_move.policy_bits.bit4) {               \
-            g_pz_fighters_engine.fighter_state[1] = 3;                    \
-            g_game_info.plyr1.slot.pdata->state |= 0x1200; \
-            xfer_proc(                                                    \
-                g_game_info.plyr1.idle_proc,                              \
-                pz_fighters_react_to_bomb_explosion);                    \
-        }                                                                 \
-    } while (0)
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x108); body of the copies inlined in both pending-move handlers, compiles to 0xF0. */
+static void pz_fighter_handle_bomb_reaction(void) {
+    pz_fighter_shake_camera(3, 0.02f);
+    g_pz_fighters_engine.fighter_move.mode = 15;
+    if (g_game_info.plyr0.slot.pdata->state != 0x605 ||
+        g_pz_fighters_engine.fighter_move.policy_bits.bit4) {
+        g_pz_fighters_engine.fighter_state[0] = 3;
+        g_game_info.plyr0.slot.pdata->state |= 0x1200;
+        xfer_proc(
+            g_game_info.plyr0.idle_proc,
+            pz_fighters_react_to_bomb_explosion);
+    }
+    if (g_game_info.plyr1.slot.pdata->state != 0x605 ||
+        g_pz_fighters_engine.fighter_move.policy_bits.bit4) {
+        g_pz_fighters_engine.fighter_state[1] = 3;
+        g_game_info.plyr1.slot.pdata->state |= 0x1200;
+        xfer_proc(
+            g_game_info.plyr1.idle_proc,
+            pz_fighters_react_to_bomb_explosion);
+    }
+}
 
 static inline int pz_dispatch_happy_reaction(unsigned int* happy_source) {
     PlyrPdata* happy_pdata;
@@ -2126,7 +2126,7 @@ static float pz_fighters_handle_next_pending_move(void) {
         break;
     case 8:
         g_pz_fighters_engine.random_fatality_active = 1;
-        PZ_DISPATCH_BOMB_REACTION();
+        pz_fighter_handle_bomb_reaction();
     case 9:
         g_pz_fighters_engine.random_fatality_active = 1;
         pz_dispatch_happy_reaction(&g_pz_fighters_engine.fighter_move.player);
@@ -2204,7 +2204,7 @@ static float pz_fighters_handle_next_pending_move_simplified(void) {
         break;
     case 8:
         g_pz_fighters_engine.random_fatality_active = 1;
-        PZ_DISPATCH_BOMB_REACTION();
+        pz_fighter_handle_bomb_reaction();
     case 9:
         g_pz_fighters_engine.random_fatality_active = 1;
         pz_dispatch_happy_reaction(&g_pz_fighters_engine.fighter_move.player);
@@ -2213,8 +2213,6 @@ static float pz_fighters_handle_next_pending_move_simplified(void) {
     return 0.0f;
 }
 
-#undef PZ_DISPATCH_HAPPY_REACTION
-#undef PZ_DISPATCH_BOMB_REACTION
 
 #define PZ_PREPARE_FIGHTER_EVENT(move_ptr)                                \
     do {                                                                  \

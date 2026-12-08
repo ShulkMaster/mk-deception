@@ -94,7 +94,6 @@ void anim_set_hiframe(AnimPdata* anim, float frame);
 void glitch_to_fstance(float blend_rate);
 static inline void start_plyr_force(
     int duration, int animation, float damping);
-static inline float transfer_roll(MkProcEntryFn entry);
 static inline void exit_reaction_common(void);
 static float p_force_away(void);
 static void pw_plyr_force(void);
@@ -1170,7 +1169,7 @@ void rotate_towards_position(Vec* target, float max_step) {
             plyr_obj->flags.head_tracking = 1;
         }
     } else {
-        while ((difference >= 0.0f ? difference : -difference) > max_step) {
+        while (MK_FABS(difference) > max_step) {
             if (difference < 0.0f) {
                 plyr_obj->ang.y -= max_step;
             } else {
@@ -1230,7 +1229,7 @@ void rotate_towards_him(float max_step) {
             set_my_state_impl(0);
             xfer_proc(plyr_anim_proc, p_animate);
         } else {
-            while ((difference >= 0.0f ? difference : -difference) > max_step) {
+            while (MK_FABS(difference) > max_step) {
                 if (difference < 0.0f) {
                     plyr_obj->ang.y -= max_step;
                 } else {
@@ -4413,11 +4412,6 @@ int is_fast_getup(void) {
     return check_switch(plyr_pdata->switch_data, 0xC) != 0;
 }
 
-static inline float transfer_roll(MkProcEntryFn entry) {
-    aproc->vtbl->jump_sleep(entry, 0.0f);
-    return 0.0f;
-}
-
 static inline void face_opponent_for_reverse_roll(void) {
     float angle;
 
@@ -4455,13 +4449,16 @@ float front_rollup_check(void) {
         }
         choice = randu0(3);
         if (choice == 0) {
-            return transfer_roll(front_rollup);
+            aproc->vtbl->jump_sleep(front_rollup, 0.0f);
+            return 0.0f;
         }
         if (choice == 1) {
-            return transfer_roll(j_front_roll_left);
+            aproc->vtbl->jump_sleep(j_front_roll_left, 0.0f);
+            return 0.0f;
         }
         if (choice == 2) {
-            return transfer_roll(j_front_roll_right);
+            aproc->vtbl->jump_sleep(j_front_roll_right, 0.0f);
+            return 0.0f;
         }
     }
     camera_z = camera_obj->pos.value.z;
@@ -4475,13 +4472,16 @@ float front_rollup_check(void) {
         direction_pressed = check_switch(plyr_pdata->switch_data, 0xD);
     }
     if (direction_pressed != 0) {
-        return transfer_roll(front_rollup);
+        aproc->vtbl->jump_sleep(front_rollup, 0.0f);
+        return 0.0f;
     }
     if (check_switch(plyr_pdata->switch_data, 0xC)) {
-        return transfer_roll(j_front_roll_left);
+        aproc->vtbl->jump_sleep(j_front_roll_left, 0.0f);
+        return 0.0f;
     }
     if (check_switch(plyr_pdata->switch_data, 0xE)) {
-        return transfer_roll(j_front_roll_right);
+        aproc->vtbl->jump_sleep(j_front_roll_right, 0.0f);
+        return 0.0f;
     }
     return 0.0f;
 }
@@ -4510,13 +4510,16 @@ float back_rollup_check_reverse(void) {
         choice = randu0(3);
         if (choice == 0) {
             face_opponent_for_reverse_roll();
-            return transfer_roll(j_ass_rollup);
+            aproc->vtbl->jump_sleep(j_ass_rollup, 0.0f);
+            return 0.0f;
         }
         if (choice == 1) {
-            return transfer_roll(j_back_rollup_IN);
+            aproc->vtbl->jump_sleep(j_back_rollup_IN, 0.0f);
+            return 0.0f;
         }
         if (choice == 2) {
-            return transfer_roll(j_back_rollup_OUT);
+            aproc->vtbl->jump_sleep(j_back_rollup_OUT, 0.0f);
+            return 0.0f;
         }
     }
     camera_z = camera_obj->pos.value.z;
@@ -4531,13 +4534,16 @@ float back_rollup_check_reverse(void) {
     }
     if (direction_pressed != 0) {
         face_opponent_for_reverse_roll();
-        return transfer_roll(j_ass_rollup);
+        aproc->vtbl->jump_sleep(j_ass_rollup, 0.0f);
+        return 0.0f;
     }
     if (check_switch(plyr_pdata->switch_data, 0xC) != 0) {
-        return transfer_roll(j_back_rollup_IN);
+        aproc->vtbl->jump_sleep(j_back_rollup_IN, 0.0f);
+        return 0.0f;
     }
     if (check_switch(plyr_pdata->switch_data, 0xE) != 0) {
-        return transfer_roll(j_back_rollup_OUT);
+        aproc->vtbl->jump_sleep(j_back_rollup_OUT, 0.0f);
+        return 0.0f;
     }
     return 0.0f;
 }
@@ -4565,21 +4571,26 @@ float back_rollup_check(void) {
         }
         choice = randu0(3);
         if (choice == 0) {
-            return transfer_roll(j_ass_rollup);
+            aproc->vtbl->jump_sleep(j_ass_rollup, 0.0f);
+            return 0.0f;
         }
         if (choice == 1) {
-            return transfer_roll(j_back_rollup_IN);
+            aproc->vtbl->jump_sleep(j_back_rollup_IN, 0.0f);
+            return 0.0f;
         }
         if (choice == 2) {
-            return transfer_roll(j_back_rollup_OUT);
+            aproc->vtbl->jump_sleep(j_back_rollup_OUT, 0.0f);
+            return 0.0f;
         }
     }
     if (check_switch(plyr_pdata->switch_data, 0xE) != 0) {
         if (check_switch(plyr_pdata->switch_data, 0xD) != 0 ||
             check_switch(plyr_pdata->switch_data, 0xF) != 0) {
-            return transfer_roll(back_to_crouch);
+            aproc->vtbl->jump_sleep(back_to_crouch, 0.0f);
+            return 0.0f;
         }
-        return transfer_roll(j_back_rollup_OUT);
+        aproc->vtbl->jump_sleep(j_back_rollup_OUT, 0.0f);
+        return 0.0f;
     }
     camera_z = camera_obj->pos.value.z;
     camera_x = camera_obj->pos.value.x;
@@ -4592,10 +4603,12 @@ float back_rollup_check(void) {
         direction_pressed = check_switch(plyr_pdata->switch_data, 0xD);
     }
     if (direction_pressed != 0) {
-        return transfer_roll(j_ass_rollup);
+        aproc->vtbl->jump_sleep(j_ass_rollup, 0.0f);
+        return 0.0f;
     }
     if (check_switch(plyr_pdata->switch_data, 0xC) != 0) {
-        return transfer_roll(j_back_rollup_IN);
+        aproc->vtbl->jump_sleep(j_back_rollup_IN, 0.0f);
+        return 0.0f;
     }
     return 0.0f;
 }

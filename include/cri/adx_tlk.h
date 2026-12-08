@@ -35,6 +35,7 @@ s32 ADXT_InsertSilence(ADXTHandle* handle, s32 channels, s32 samples);
 void ADXT_GetTranspose(ADXTHandle* handle, s32* transpose, s32* fine_transpose);
 void ADXT_SetTranspose(ADXTHandle* handle, s32 transpose, s32 fine_transpose);
 s32 ADXT_GetOutVol(ADXTHandle* handle);
+s32 ADXT_GetSfreq(ADXTHandle* handle);
 s32 ADXT_GetOutPan(ADXTHandle* handle, s32 channel);
 void ADXT_SetDefSvrFreq(s32 frequency);
 void adxt_start_stm(

@@ -46,6 +46,7 @@
 #include "runtime/sound_tracker.h"
 #include "runtime/sound.h"
 #include "game/moves.h"
+#include "game/ai.h"
 #include "gameware/baresour.h"
 #include "rw/rwcamera_internal.h"
 #include "game/pfxscript.h"
@@ -456,7 +457,6 @@ static void mk_chess_activate_piece_properties(ChessPiece* piece);
 static void mk_chess_set_game_mode(int mode);
 static void mk_chess_timeout_msg(unsigned int message, unsigned int side);
 static float p_mk_chess_start_fatality(void);
-MkProc* get_player_proc(MkObj* player);
 static float p_mk_chess_game_restore(void);
 static float p_mk_chess_game_setup(void);
 static float p_mk_chess_game_over(void);
@@ -975,7 +975,6 @@ static int mk_chess_check_spell_target_rules(
 static void start_protect_effect(ChessPiece* piece, int duration);
 static float p_mk_chess_fade_single_piece(void);
 static void mk_chess_do_smoke_effect(void);
-void bgnd_launch_fx_at_bid_of_mkobj(const char* name, MkObj* object, int bone);
 static void start_magic_rings_effect(Vec* position, Vec* scale, const char* model, int mode,
     float initial_scale, float maximum_scale, float fade_start_scale, float scale_per_tick);
 static void start_gnd_light_beam_effect(Vec* position, const char* model_name,
@@ -5919,7 +5918,7 @@ void mk_chess_rotate_towards_cell(float x, float y, float step, int track_other,
         other_desired = ang_sub_ang(other_desired, offset);
         other_difference = ang_sub_ang(other_desired, other->object->ang.y);
     }
-    while ((difference >= 0.0f ? difference : -difference) > step) {
+    while (MK_FABS(difference) > step) {
         AnimPdata* animation;
         if (difference < 0.0f) {
             g_active_piece->object->ang.y -= step;
@@ -5953,7 +5952,7 @@ void mk_chess_rotate_towards_cell(float x, float y, float step, int track_other,
     }
     g_active_piece->object->ang.y = desired;
     if (track_other != 0) {
-        while ((other_difference >= 0.0f ? other_difference : -other_difference) > step) {
+        while (MK_FABS(other_difference) > step) {
             AnimPdata* animation;
             if (other_difference < 0.0f) {
                 other->object->ang.y -= step;

@@ -4,14 +4,11 @@
 #include "sofdec/uty_math.h"
 #include "sofdec/sfd_timer.h"
 
-typedef SfdTimerTestTime SFTST_Time;
-typedef SfdTimerTestWork SFTST_Work;
-
 int sftst_debout_siz = 0;
 char* sftst_debout_buf = 0;
 char* sftst_debout_round = 0;
 char* sftst_debout_write = 0;
-SFTST_Work* sftst_last = 0;
+SfdTimerTestWork* sftst_last = 0;
 
 extern int sfadxt_stat;
 
@@ -25,19 +22,19 @@ static const SFTST_Header sftst_header = {{
 static const char sftst_format[] =
     "%p, %ld, %ld, %08lX%08lX, %ld, %ld, %ld, %ld,   %ld, %ld,   %ld, %ld, %ld, %ld,   %ld, %ld,   %ld, %ld, %ld, %ld, %ld,   %ld, %ld,   %ld \n";
 
-static inline long long scale_value(SFTST_Time* ratio, long long value)
+static inline long long scale_value(SfdTimerTestTime* ratio, long long value)
 {
     return value * ratio->value / ratio->scale;
 }
 
-static inline void sftst_ResetHist(SFTST_Work* work)
+static inline void sftst_ResetHist(SfdTimerTestWork* work)
 {
     memset(work->errors, 0, sizeof(work->errors));
     work->average_index = 0;
     work->history_resets++;
 }
 
-static inline int sum_history(SFTST_Work* work)
+static inline int sum_history(SfdTimerTestWork* work)
 {
     int i;
     int sum;
@@ -49,7 +46,7 @@ static inline int sum_history(SFTST_Work* work)
     return sum;
 }
 
-static inline void subtract_history(SFTST_Work* work, int value)
+static inline void subtract_history(SfdTimerTestWork* work, int value)
 {
     int i;
 
@@ -58,8 +55,8 @@ static inline void subtract_history(SFTST_Work* work, int value)
     }
 }
 
-void SFTST_Calc(SFTST_Work* work, SFTST_Time* master,
-                SFTST_Time* sample, SFTST_Time* output)
+void SFTST_Calc(SfdTimerTestWork* work, SfdTimerTestTime* master,
+                SfdTimerTestTime* sample, SfdTimerTestTime* output)
 {
     long long estimated;
     long long quotient;
@@ -213,25 +210,25 @@ void SFTST_Calc(SFTST_Work* work, SFTST_Time* master,
     }
 }
 
-void SFTST_GoNextFrame(SFTST_Work* work, SFTST_Time* elapsed)
+void SFTST_GoNextFrame(SfdTimerTestWork* work, SfdTimerTestTime* elapsed)
 {
     if (work->adjust_enabled == 0)
         work->output_time.value += scale_value(elapsed, work->output_time.scale);
 }
 
-void SFTST_SetAdjFlg(SFTST_Work* work, int value) { work->adjust_enabled = value; }
-void SFTST_Pause(SFTST_Work* work, int value) { work->paused = value; }
-void SFTST_SetMovaveRange(SFTST_Work* work, int value)
+void SFTST_SetAdjFlg(SfdTimerTestWork* work, int value) { work->adjust_enabled = value; }
+void SFTST_Pause(SfdTimerTestWork* work, int value) { work->paused = value; }
+void SFTST_SetMovaveRange(SfdTimerTestWork* work, int value)
 {
     if (value > 0) work->average_count = value;
 }
-void SFTST_SetAdjPoff(SFTST_Work* work, const SFTST_Time* value) { work->adjustment_offset = *value; }
-void SFTST_SetAdjStart(SFTST_Work* work, const SFTST_Time* value) { work->adjustment_start = *value; }
-void SFTST_SetExcessErr(SFTST_Work* work, const SFTST_Time* value) { work->excess_error = *value; }
-void SFTST_SetTolerance(SFTST_Work* work, const SFTST_Time* value) { work->tolerance = *value; }
-void SFTST_SetTstFlg(SFTST_Work* work, int value) { work->test_enabled = value; }
+void SFTST_SetAdjPoff(SfdTimerTestWork* work, const SfdTimerTestTime* value) { work->adjustment_offset = *value; }
+void SFTST_SetAdjStart(SfdTimerTestWork* work, const SfdTimerTestTime* value) { work->adjustment_start = *value; }
+void SFTST_SetExcessErr(SfdTimerTestWork* work, const SfdTimerTestTime* value) { work->excess_error = *value; }
+void SFTST_SetTolerance(SfdTimerTestWork* work, const SfdTimerTestTime* value) { work->tolerance = *value; }
+void SFTST_SetTstFlg(SfdTimerTestWork* work, int value) { work->test_enabled = value; }
 
-void SFTST_Create(SFTST_Work* work)
+void SFTST_Create(SfdTimerTestWork* work)
 {
     memset(work, 0, sizeof(*work));
     work->test_enabled = 1;

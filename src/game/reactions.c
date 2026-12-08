@@ -14,6 +14,7 @@
 #include "runtime/mk_proc.h"
 #include "runtime/utils.h"
 #include "game/bgnd.h"
+#include "game/bgnd_item.h"
 #include "game/game_info.h"
 #include "math/gxMath.h"
 #include "platform/main.h"
@@ -32,20 +33,6 @@
 #include "game/fx.h"
 #include "math/mk_math.h"
 
-
-typedef float (*ReactionEntry)(void);
-
-struct ReactionDispatchPair {
-    int call_type;
-    ReactionEntry entry;
-};
-
-typedef struct ReactionXferAddress {
-    struct ReactionDispatchPair dispatch;
-    int power_level;
-    int state;
-    int flags;
-} ReactionXferAddress;
 
 struct ReactionSharedAnimations {
     AniData* jax_piston_high;
@@ -124,14 +111,6 @@ struct ReactionImageFaderPdata {
     int delay;
 };
 
-struct ReactionTransferPdata {
-    MkHdr hdr;
-    MkProc* opponent_proc;
-    unsigned int opponent_proc_instance;
-    PlyrPdata* opponent_pdata;
-    MkObj* opponent_obj;
-};
-
 static ReactionXferAddress g_loadable_reaction_scripts[8] = {
     {{5, 0}, 0, 0, 0}, {{5, 0}, 0, 0, 0},
     {{5, 0}, 0, 0, 0}, {{5, 0}, 0, 0, 0},
@@ -144,7 +123,6 @@ static float chest_stumble_both(void);
 
 extern struct ReactionSharedAnimations shared_ani;
 
-void enable_bgnd_obj_repel();
 static float r_call_other_player_char_script_function(void);
 
 static float r_complete_ermac_slam(void);

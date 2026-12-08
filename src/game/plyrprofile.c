@@ -35,14 +35,6 @@ void move_player_name(const char* src, char* dst);
 
 static char player_name[0xB];
 
-static inline void mkproc_sleep(void) {
-    aproc->vtbl->sleep();
-}
-
-static inline void mkproc_jump_sleep(MkProcEntryFn entry) {
-    aproc->vtbl->jump_sleep(entry, 0.0f);
-}
-
 static const float kSleepBeforeCreateScreen = 5.0f;
 static const float kInitialCancelDelay = 45.0f;
 static const float kSleepIntro = 10.0f;
@@ -98,12 +90,7 @@ struct ProfileNameKey pne_alpha_data_table[39] = {
     {"CHARACTER_DEL", '_'}, {"CHARACTER_END", '0'},
 };
 
-struct ProfileCodeKey {
-    int switch_index;
-    unsigned char value;
-};
-
-struct ProfileCodeKey pne_kode_data_table[12] = {
+ProfileCodeKey pne_kode_data_table[12] = {
     {12, 1}, {15, 2}, {14, 3}, {13, 4}, {2, 5}, {0, 6},
     {3, 7}, {1, 8}, {4, 9}, {7, 10}, {6, 11}, {5, 12},
 };
@@ -401,7 +388,7 @@ static inline void pp_store_player_name_char(unsigned char value, int position)
 
 static inline void create_profile_sleep(float ticks) {
     _mkproc_sleep_ticks = ticks;
-    mkproc_sleep();
+    aproc->vtbl->sleep();
 }
 
 static inline void clear_profile_code(unsigned char code[6], int* digit) {
@@ -807,9 +794,9 @@ static void pne_set_players_name_to_default(char* name, int* charPos) {
 
 float p_player_profile_boot_screen_entry_point(void) {
     _mkproc_sleep_ticks = 1.0f;
-    mkproc_sleep();
+    aproc->vtbl->sleep();
     set_section_memory_scheme(SECTION_MEMORY_SCHEME_PROFILE);
-    mkproc_jump_sleep(p_player_profile_whats_loaded_screen);
+    aproc->vtbl->jump_sleep(p_player_profile_whats_loaded_screen, 0.0f);
     return 0.0f;
 }
 
@@ -831,7 +818,7 @@ static float p_player_profile_whats_loaded_screen(void) {
     fire_screen_studio_event(PPWLS_EVENT_REFRESH, 0);
     fade_from_black(PPWLS_FADE_FRAMES, 1);
     _mkproc_sleep_ticks = kSleepIntro;
-    mkproc_sleep();
+    aproc->vtbl->sleep();
     fire_screen_studio_event(PPWLS_EVENT_REFRESH, 0);
     reset_format_or_recreate_flags();
 
@@ -839,24 +826,24 @@ static float p_player_profile_whats_loaded_screen(void) {
         status_changed = update_storage_status(1);
         if (status_changed != 0) {
             _mkproc_sleep_ticks = 1.0f;
-            mkproc_sleep();
+            aproc->vtbl->sleep();
             fire_screen_studio_event(PPWLS_EVENT_REFRESH, 0);
             spawn_ppwls_timeout_proc();
         }
         check_format_or_recreate();
         _mkproc_sleep_ticks = kSleepLoop;
-        mkproc_sleep();
+        aproc->vtbl->sleep();
     }
 
     fire_screen_studio_event(PPWLS_EVENT_REFRESH, 0);
     load_game_settings();
     _mkproc_sleep_ticks = kSleepPost;
-    mkproc_sleep();
+    aproc->vtbl->sleep();
     fade_to_black(PPWLS_FADE_FRAMES, 1);
     turn_camera_off();
     fire_screen_studio_event(PPWLS_EVENT_DONE, 0);
     _mkproc_sleep_ticks = 1.0f;
-    mkproc_sleep();
+    aproc->vtbl->sleep();
     gamelogic_jump(0, p_atm_loop);
     return -1.0f;
 }
@@ -897,7 +884,7 @@ float p_reset_ppwls_timeout(void) {
     ticks_left = PPWLS_TIMEOUT_TICKS;
     while (ticks_left != 0) {
         _mkproc_sleep_ticks = 1.0f;
-        mkproc_sleep();
+        aproc->vtbl->sleep();
         if (mcard_msg_active == 0) {
             ticks_left--;
         }
@@ -1080,7 +1067,7 @@ StorageProfileSlot* scan_storage_for_code(int* state, int player, int port,
                 selected = 1;
             }
             _mkproc_sleep_ticks = 1.0f;
-            mkproc_sleep();
+            aproc->vtbl->sleep();
         }
         return profile;
     rescan:;
@@ -2251,7 +2238,7 @@ float p_view_profile(void) {
                 scan_cards_timer = 0x1E;
             }
             _mkproc_sleep_ticks = 1.0f;
-            mkproc_sleep();
+            aproc->vtbl->sleep();
         }
 
         fade_to_black(PROFILE_MENU_FADE_FRAMES, 1);
@@ -2490,7 +2477,7 @@ float p_delete_profile(void) {
                 mcard_msg_confirm_erase();
                 while (mcard_msg_confirm_erase_answer == 0) {
                     _mkproc_sleep_ticks = 1.0f;
-                    mkproc_sleep();
+                    aproc->vtbl->sleep();
                 }
                 mcard_msg_end();
 
@@ -2502,13 +2489,13 @@ float p_delete_profile(void) {
                 pv_recalculate_profiles_and_position(&pos_device, &pos_slot, &number_profiles,
                                                     &position);
                 _mkproc_sleep_ticks = 1.0f;
-                mkproc_sleep();
+                aproc->vtbl->sleep();
                 fire_screen_studio_event(PROFILE_MENU_EVENT_REFRESH, 0);
                 button_answer = 0;
             }
 
             _mkproc_sleep_ticks = 1.0f;
-            mkproc_sleep();
+            aproc->vtbl->sleep();
         }
 
         fade_to_black(PROFILE_MENU_FADE_FRAMES, 1);

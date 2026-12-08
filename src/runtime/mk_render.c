@@ -167,7 +167,7 @@ void InsertPFXCloneInTranslTree(MkHdr* clone_hdr) {
         }
         return;
     }
-    runtime = (PfxVm*)candidate->matrix;
+    runtime = &candidate->vm;
     if (runtime->particle_cursor == 0) {
         return;
     }
@@ -214,7 +214,7 @@ void InsertPFXInTranslTree(MkHdr* pfx_hdr) {
     float depth;
     int node_index;
     int priority;
-    if (pfx != 0 && !pfx->flag_bits.skip_translucent_sort && pfx->field_94 != 0) {
+    if (pfx != 0 && !pfx->flag_bits.skip_translucent_sort && pfx->vm.particle_cursor != 0) {
         float delta_x;
         float delta_y;
 

@@ -206,10 +206,6 @@ struct GoroArmsFixupEntry goro_arms_fixup_map[12] = {
     {0x13, 0x52}, {0x15, 0x53}, {0x17, 0x54}, {0x19, 0x55}
 };
 
-void* ft_fake_bone_matcher(
-    MkObj* parent, MkObj* child, int child_bone,
-    const Vec* parent_offset, const Vec* child_offset,
-    const Vec* rotation, int mode, float blend);
 
 static float p_obj(void);
 static float p_bone_hierarchy(void);
@@ -1756,7 +1752,7 @@ void get_bone_world_pos(MkObj* obj, int bone, Vec* out) {
         obj->field_24, &obj->pos.value);
 }
 
-static inline void mkobj_update_bone_subhierarchy(MkObj* object, MkBone* root) {
+static void mkobj_update_bone_subhierarchy(MkObj* object, MkBone* root) {
     int saved_fallback = object->fallback_bone_index;
 
     object->fallback_bone_index = root->bone_index;

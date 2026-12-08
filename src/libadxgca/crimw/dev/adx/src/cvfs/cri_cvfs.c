@@ -178,14 +178,14 @@ static char cvfs_defdev[9];
 static CvFsDevice cvfs_tbl[32];
 static CvFsObject cvfs_obj[40];
 
-static inline void cvFsError(const char* message)
+static void cvFsError(const char* message)
 {
     if (cvfs_errfn != NULL) {
         cvfs_errfn(cvfs_errobj, message, NULL);
     }
 }
 
-static inline void toUpperStr(char* string)
+static void toUpperStr(char* string)
 {
     u32 i;
     u32 length = strlen(string);
@@ -300,7 +300,7 @@ static inline int isNeedDevName(const char* name)
     return callPathOption(getDevice(name));
 }
 
-static inline void addDevName(char* file, const char* name)
+static void addDevName(char* file, const char* name)
 {
     if (name == NULL) {
         name = cvfs_defdev;
@@ -310,8 +310,8 @@ static inline void addDevName(char* file, const char* name)
     }
 }
 
-static inline CvFsInterface* variousProc(char* device, char* file,
-                                         const char* original_path)
+static CvFsInterface* variousProc(char* device, char* file,
+                                  const char* original_path)
 {
     CvFsInterface* interface;
 

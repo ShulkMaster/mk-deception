@@ -7,15 +7,15 @@ typedef union ProfileUnlockBits64 {
 } ProfileUnlockBits64;
 
 typedef struct ProfileUnlockSummary {
-    ProfileUnlockBits64 cat1; /* +0x00 */
-    ProfileUnlockBits64 cat2; /* +0x08 */
-    ProfileUnlockBits64 cat3; /* +0x10 */
-    unsigned int cat5; /* +0x18 */
+    ProfileUnlockBits64 cat1;
+    ProfileUnlockBits64 cat2;
+    ProfileUnlockBits64 cat3;
+    unsigned int cat5;
     unsigned int pad1C;
-    ProfileUnlockBits64 cat7; /* +0x20 */
-    ProfileUnlockBits64 cat8; /* +0x28 */
-    ProfileUnlockBits64 pz_chars; /* +0x30 */
-    ProfileUnlockBits64 pz_bgnds; /* +0x38 */
+    ProfileUnlockBits64 cat7;
+    ProfileUnlockBits64 cat8;
+    ProfileUnlockBits64 pz_chars;
+    ProfileUnlockBits64 pz_bgnds;
 } ProfileUnlockSummary;
 
 extern ProfileUnlockSummary gp_data;
