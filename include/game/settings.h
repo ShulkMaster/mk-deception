@@ -5,39 +5,29 @@
 extern "C" {
 #endif
 
-/*
- * Game settings blob (settings.o / utils getters).
- * Offsets from get_blood_level / get_puzzle_rounds_to_win / are_death_traps_on.
- */
 typedef struct GameSettings {
-    float volume[6];           /* +0x00 */
-    int kombat_difficulty;     /* +0x18 */
-    int arcade_difficulty;     /* +0x1C */
-    union {
-        int rounds_to_win;
-        int puzzle_difficulty; /* +0x20 */
-    };
-    int round_time;            /* +0x24 */
-    int blood_level;           /* +0x28 - retail get_puzzle_rounds_to_win */
-    union {
-        int brightness;
-        int round_timer_value; /* +0x2C - reset_game_timer */
-    };
-    int damage_level;          /* +0x30 */
-    int combo_breaker;         /* +0x34 - retail get_blood_level / death-trap gate */
-    int fatalities;            /* +0x38 - death traps */
-    int fight_loading_image;   /* +0x3C */
-    int konquest_loading_image; /* +0x40 */
-    int chess_loading_image;   /* +0x44 */
-    int puzzle_loading_image;  /* +0x48 */
-    int field_4C;              /* +0x4C */
-    int field_50;              /* +0x50 */
-    int color_red;             /* +0x54 - video calibrate (menu getters) */
-    int color_blue;            /* +0x58 */
-    int color_green;           /* +0x5C */
-    int display_brightness;    /* +0x60 - GC display props (!= brightness +0x2C) */
-    int gamma;                 /* +0x64 */
-    int contrast;              /* +0x68 */
+    float volume[6];
+    int kombat_difficulty;
+    int arcade_difficulty;
+    int puzzle_difficulty;
+    int rounds_to_win;
+    int puzzle_rounds_to_win;
+    int round_time;
+    int damage_level;
+    int blood_level;
+    int death_traps;
+    int fight_loading_image;
+    int konquest_loading_image;
+    int chess_loading_image;
+    int puzzle_loading_image;
+    int field_4C;
+    int field_50;
+    int color_red;
+    int color_blue;
+    int color_green;
+    int display_brightness;
+    int gamma;
+    int contrast;
 } GameSettings;
 
 extern GameSettings game_settings;

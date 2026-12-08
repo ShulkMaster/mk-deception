@@ -472,12 +472,6 @@ struct LadderModelEntry ladder_models[25] = {
     {-1, ""},
 };
 
-struct LadderGroundCollisionEntry {
-    int bone;
-    Vec offset;
-    float radius;
-};
-
 struct LightDefDirectional ladder_skinned_obj_light_def = {
     3, p_track_cam_ang_y_light, 1,
     {1.0f, 1.0f, 1.0f, 1.0f},
@@ -489,14 +483,14 @@ struct LightDefAmbient ladder_skinned_obj_ambient_light_def = {
     {0.25f, 0.25f, 0.25f, 1.0f},
 };
 
-struct LadderGroundCollisionEntry ladder_piece_ground_colls[4] = {
+struct GroundCollisionEntry ladder_piece_ground_colls[4] = {
     {7, {0.0f, 0.0f, 0.0f}, 0.1f},
     {8, {0.0f, 0.0f, 0.0f}, 0.1f},
     {10, {0.0f, 0.0f, 0.0f}, 0.3f},
     {-1, {0.0f, 0.0f, 0.0f}, 0.0f},
 };
 
-struct LadderGroundCollisionEntry char_piece_ground_colls[3] = {
+struct GroundCollisionEntry char_piece_ground_colls[3] = {
     {7, {0.0f, 0.0f, 0.0f}, 0.3f},
     {8, {0.0f, 0.0f, 0.0f}, 0.3f},
     {-1, {0.0f, 0.0f, 0.0f}, 0.0f},
@@ -549,7 +543,7 @@ static int get_ladder_coin_award(int position) {
     if (mode_of_play == 6) {
         if (position > 6) return 0;
         award = pz_koin_award_table[position] * 5;
-        difficulty = game_settings.rounds_to_win;
+        difficulty = game_settings.puzzle_difficulty;
     } else {
         award = koin_award_table[position] * 5;
         difficulty = game_settings.kombat_difficulty;
@@ -1102,7 +1096,7 @@ static int get_curr_difficulty(void) {
     float step;
 
     display_difficulty = mode_of_play == 6
-        ? game_settings.rounds_to_win
+        ? game_settings.puzzle_difficulty
         : game_settings.kombat_difficulty;
     if (display_difficulty > 4) {
         display_difficulty = 4;

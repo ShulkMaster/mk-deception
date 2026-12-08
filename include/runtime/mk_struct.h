@@ -37,15 +37,11 @@ typedef struct MkHdrLatch {
     unsigned int instance;
 } MkHdrLatch;
 
-/*
- * Tinystack / fog / character-anim pdata latch (size 0x10).
- * obj is live iff obj != 0 && obj->instance == obj_instance.
- */
 typedef struct MkObjLatch {
-    MkHdr hdr;                 /* +0x00 */
-    MkHdr* obj;                /* +0x08 */
-    unsigned int obj_instance; /* +0x0C */
-} MkObjLatch; /* 0x10 */
+    MkHdr hdr;
+    MkHdr* obj;
+    unsigned int obj_instance;
+} MkObjLatch;
 
 typedef struct MkPtr {
     MkHdr* hdr;
@@ -53,7 +49,6 @@ typedef struct MkPtr {
     struct MkPtr* prev;
     struct MkPtr** list;
     unsigned int instance;
-    /* +0x14: MWCC bitfield -> lbz/rlwimi/stb set, lbz/extrwi. test; pop clears as word. */
     union {
         unsigned int flags_word;
         struct {
@@ -62,7 +57,7 @@ typedef struct MkPtr {
             unsigned char flags_rest[3];
         } f;
     };
-} MkPtr; /* 0x18 */
+} MkPtr;
 
 #define MKPTR_NO_OWN(p) ((p)->f.no_own != 0)
 

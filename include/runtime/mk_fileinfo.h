@@ -11,10 +11,10 @@ typedef struct MkHwFileRequest MkHwFileRequest;
 typedef void (*MkFileOpenCallback)(void* user, const MkFileEntry* entry, int success);
 
 struct MkFileInfo {
-    const char* name;       /* +0x00 */
-    const MkFileEntry* table;     /* +0x04: owning *_file_table */
-    int type;               /* +0x08: MK_FILE_TYPE_* */
-};                          /* 0x0C */
+    const char* name;
+    const MkFileEntry* table;
+    int type;
+};
 
 #define MK_FILE_TYPE_SECTION   1
 #define MK_FILE_TYPE_ANIMATION 2
@@ -22,15 +22,15 @@ struct MkFileInfo {
 #define MK_FILE_TYPE_SSF       4
 
 struct MkFileEntry {
-    MkFileInfo* info;       /* +0x00 */
-    unsigned int offset;    /* +0x04: byte offset in SSF */
-    unsigned int size;      /* +0x08: byte length */
-};                          /* 0x0C */
+    MkFileInfo* info;
+    unsigned int offset;
+    unsigned int size;
+};
 
 typedef struct SsfContext {
-    const MkFileEntry* ssf_file;      /* +0x00: root entry followed by directory */
-    MkHwFileRequest* hwfile;    /* +0x04 */
-} SsfContext;                   /* 0x08 */
+    const MkFileEntry* ssf_file;
+    MkHwFileRequest* hwfile;
+} SsfContext;
 
 void disable_default_filesystem(void);
 MkFileInfo* find_section_by_name(const char* name);

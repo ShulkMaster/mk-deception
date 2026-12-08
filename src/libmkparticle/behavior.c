@@ -134,9 +134,9 @@ PfxKillInstruction* add_kill_insn(PfxBehavior* behavior, int opcode,
         behavior->kill_instruction_count];
     instruction->opcode = opcode;
     set_vm_field(&instruction->field, field);
-    instruction->field_10 = 0;
+    instruction->component_offset = 0;
     instruction->target = 0;
-    instruction->field_18 = 0;
+    instruction->use_reference_field = 0;
     behavior->kill_instruction_count++;
     return instruction;
 }
@@ -149,40 +149,40 @@ void pfx_behaviors_frame_begin(PfxVm* pfx)
     int particle_offset;
 
     if (pfx != 0 && pfx->behavior_list != 0) {
-        if (pfx->behavior_list[0]->stream_100_stride == 0) {
+        if (pfx->behavior_list[0]->previous_streams[0].stride == 0) {
             stream_100_stride = pfx_get_struct_size(pfx, 0x100);
             stream_300_stride = pfx_get_struct_size(pfx, 0x300);
             for (index = 0; index < pfx->behavior_count; index++) {
-                pfx->behavior_list[index]->stream_100_stride = stream_100_stride;
-                pfx->behavior_list[index]->current_stream_100_stride =
+                pfx->behavior_list[index]->previous_streams[0].stride = stream_100_stride;
+                pfx->behavior_list[index]->current_streams[0].stride =
                     stream_100_stride;
-                pfx->behavior_list[index]->stream_300_stride = stream_300_stride;
-                pfx->behavior_list[index]->current_stream_300_stride =
+                pfx->behavior_list[index]->previous_streams[1].stride = stream_300_stride;
+                pfx->behavior_list[index]->current_streams[1].stride =
                     stream_300_stride;
             }
         }
 
         for (index = 0; index < pfx->behavior_count; index++) {
-            pfx->behavior_list[index]->previous_stream_100 =
-                pfx->behavior_list[index]->stream_100;
-            pfx->behavior_list[index]->previous_stream_300 =
-                pfx->behavior_list[index]->stream_300;
+            pfx->behavior_list[index]->previous_streams[0].data =
+                pfx->behavior_list[index]->current_streams[0].data;
+            pfx->behavior_list[index]->previous_streams[1].data =
+                pfx->behavior_list[index]->current_streams[1].data;
         }
 
-        pfx->behavior_list[0]->stream_300 =
+        pfx->behavior_list[0]->current_streams[1].data =
             pfx->runtime_buffer_b->render_data;
-        pfx->behavior_list[0]->stream_100 =
+        pfx->behavior_list[0]->current_streams[0].data =
             pfx->runtime_buffer_b->particle_data;
         particle_offset = pfx->behavior_list[0]->particle_count;
         for (index = 1; index < pfx->behavior_count; index++) {
-            pfx->behavior_list[index]->stream_300 =
-                pfx->behavior_list[0]->stream_300 +
+            pfx->behavior_list[index]->current_streams[1].data =
+                pfx->behavior_list[0]->current_streams[1].data +
                 particle_offset *
-                    pfx->behavior_list[0]->current_stream_300_stride;
-            pfx->behavior_list[index]->stream_100 =
-                pfx->behavior_list[0]->stream_100 +
+                    pfx->behavior_list[0]->current_streams[1].stride;
+            pfx->behavior_list[index]->current_streams[0].data =
+                pfx->behavior_list[0]->current_streams[0].data +
                 particle_offset *
-                    pfx->behavior_list[0]->current_stream_100_stride;
+                    pfx->behavior_list[0]->current_streams[0].stride;
             particle_offset += pfx->behavior_list[index]->particle_count;
         }
     }

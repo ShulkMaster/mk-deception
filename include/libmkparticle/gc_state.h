@@ -1,8 +1,6 @@
 #ifndef LIBMKPARTICLE_GC_STATE_H
 #define LIBMKPARTICLE_GC_STATE_H
 
-/* 2D projection / TEV helpers shared by gc_2d and gcdisplay. */
-
 void disable_vertex_lights(void);
 void set_2d_projection(void);
 void set_2d_position(int x, int y);

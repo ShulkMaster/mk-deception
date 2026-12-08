@@ -1,5 +1,3 @@
-/* TODO: [review] 12 stripped-function literal records are reconstruction artifacts;
- * their pointers occupy .sdata; missing function bodies remain unrecovered. */
 #include "msl/mslBank.h"
 
 #include "msl/mslsupport.h"
@@ -11,10 +9,17 @@
 static void mslSoundDeactivate(_mslSound* sound, int immediate);
 
 
-static const char* s_mslSoundGetResourceError =
-    "Error!  Out of sound resources (MSL_MAX_SOUNDS=%d).\n";
-static const char* s_mslSoundGetNameMissingCommands =
-    "mslSoundGetName %x has no cmd list!\n";
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x50); mslSoundNew allocation without the init, compiles to 0x50. */
+extern "C" _ListNode* mslSoundGet(void) {
+    _ListNode* node = ListNodeAlloc(&g_listPoolSound);
+
+    if (node == 0) {
+        mslDebugPrintf(
+            "Error!  Out of sound resources (MSL_MAX_SOUNDS=%d).\n",
+            0x708);
+    }
+    return node;
+}
 
 extern "C" int mslSoundIsValid(u32 handle) {
     _ListNode* node = ListNodeFind(&g_listPoolSound, handle);
@@ -31,6 +36,15 @@ extern "C" int mslSoundIsValid(u32 handle) {
         return 0;
     }
     return 1;
+}
+
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x58); name read from the first command's source inferred, compiles to 0x58. */
+const char* _mslSoundGetName(_mslSound* sound) {
+    if (sound->definition == 0 || sound->definition->commands == 0) {
+        mslDebugPrintf("mslSoundGetName %x has no cmd list!\n", sound);
+        return 0;
+    }
+    return (const char*)sound->definition->commands->source.pointer;
 }
 
 int _mslSoundIsPlaying(_mslSound* sound) {
@@ -239,26 +253,72 @@ void _mslSoundPause(_mslSound* sound) {
     }
 }
 
-static const char* s_mslSoundPlayUnPrepNull =
-    "PlayUnPrep: NULL sound pointer.\n";
-static const char* s_mslSoundPlayUnPrepInvalid =
-    "PlayUnPrep: INVALID sound ID %08x.\n";
-static const char* s_mslSoundPlayAfterPrepNull =
-    "PlayAfterPrep: NULL sound pointer.\n";
-static const char* s_mslSoundPlayAfterPrepInvalid =
-    "PlayAfterPrep: INVALID sound ID %08x.\n";
-static const char* s_mslSoundPlayAfterPrepNoTrack =
-    "Can't find any free MSL tracks\n";
-static const char* s_mslSoundPlayAfterPrepTrackRange =
-    "sound->track larger than number of tracks in mslInit: %d > %d\n";
-static const char* s_mslSoundKickNull =
-    "SoundKick error: invalid sound pointer\n";
-static const char* s_mslSoundKickInvalid =
-    "SoundKick error: invalid sound ID %08x.\n";
-static const char* s_mslSoundKickTrackRange =
-    "Kick'd on invalid track %d\n";
+static void fn_stub1(u32 handle) {
+    mslDebugPrintf("PlayUnPrep: NULL sound pointer.\n");
+    mslDebugPrintf("PlayUnPrep: INVALID sound ID %08x.\n", handle);
+}
 
-static inline int select_sound_track(_mslSound* sound, u32 play_flags) {
+static void fn_stub2(u32 handle, int track, int track_count) {
+    mslDebugPrintf("PlayAfterPrep: NULL sound pointer.\n");
+    mslDebugPrintf("PlayAfterPrep: INVALID sound ID %08x.\n", handle);
+    mslDebugPrintf("Can't find any free MSL tracks\n");
+    mslDebugPrintf("sound->track larger than number of tracks in mslInit: %d > %d\n",
+        track, track_count);
+}
+
+static void fn_stub3(u32 handle, int track) {
+    mslDebugPrintf("SoundKick error: invalid sound pointer\n");
+    mslDebugPrintf("SoundKick error: invalid sound ID %08x.\n", handle);
+    mslDebugPrintf("Kick'd on invalid track %d\n", track);
+}
+
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x94); mslSoundPlayNow's inlined activation, compiles to 0x94; int return of 1 inferred from the size. */
+extern "C" int mslSoundActivate(_ListNode* node) {
+    _ListNode* active_node = node;
+    _mslSound* active_sound =
+        (_mslSound*)ListNodeData(0, node);
+
+    active_sound->end_time =
+        active_sound->current_command->value + mslGetTime();
+    active_sound->update_time = 0.0f;
+    active_node = ListRemove(&active_node);
+    ListInsert(
+        &active_sound->system->active_sounds, active_node);
+    active_sound->system->tracks[active_sound->track].sound = active_sound;
+    active_sound->flags |= 0x8000;
+    return 1;
+}
+
+void mslSoundResetCmds(_mslSound* sound) {
+    sound->current_command = sound->definition->commands;
+    while (sound->current_command->type != 7) {
+        if (sound->current_command->type == 6) {
+            sound->current_command->command_state = 0;
+        }
+        sound->current_command++;
+    }
+    sound->current_command = sound->definition->commands;
+}
+
+int mslTrackPrioritySteal(_mslSound* sound) {
+    int result;
+    _mslSound* current = sound->system->tracks[sound->track].sound;
+
+    if (current != 0) {
+        if (current->priority > sound->priority) {
+            result = -1;
+        } else {
+            mslSoundDeactivate(current, current->flags & 1);
+            sound->system->tracks[sound->track].sound = 0;
+            result = 1;
+        }
+    } else {
+        result = 0;
+    }
+    return result;
+}
+
+int mslTrackAcquire(_mslSound* sound, u32 play_flags) {
     if (sound->track == -1) {
         int track;
 
@@ -279,21 +339,7 @@ static inline int select_sound_track(_mslSound* sound, u32 play_flags) {
             return -1;
         }
         if ((play_flags & 8) == 0) {
-            int replace_result;
-            _mslSound* current = sound->system->tracks[sound->track].sound;
-
-            if (current != 0) {
-                if (current->priority > sound->priority) {
-                    replace_result = -1;
-                } else {
-                    mslSoundDeactivate(current, current->flags & 1);
-                    sound->system->tracks[sound->track].sound = 0;
-                    replace_result = 1;
-                }
-            } else {
-                replace_result = 0;
-            }
-            if (replace_result < 0) {
+            if (mslTrackPrioritySteal(sound) < 0) {
                 return -1;
             }
         }
@@ -305,32 +351,14 @@ extern "C" int mslSoundPlayNow(_ListNode* node) {
     _mslSound* sound =
         (_mslSound*)ListNodeData(0, node);
 
-    if (select_sound_track(sound, sound->flags & ~8) < 0) {
+    if (mslTrackAcquire(sound, sound->flags & ~8) < 0) {
         return 0;
     }
 
-    sound->current_command = sound->definition->commands;
-    while (sound->current_command->type != 7) {
-        if (sound->current_command->type == 6) {
-            sound->current_command->command_state = 0;
-        }
-        sound->current_command++;
-    }
-    sound->current_command = sound->definition->commands;
+    mslSoundResetCmds(sound);
 
     if ((sound->flags & 8) == 0) {
-        _ListNode* active_node = node;
-        _mslSound* active_sound =
-            (_mslSound*)ListNodeData(0, node);
-
-        active_sound->end_time =
-            active_sound->current_command->value + mslGetTime();
-        active_sound->update_time = 0.0f;
-        active_node = ListRemove(&active_node);
-        ListInsert(
-            &active_sound->system->active_sounds, active_node);
-        active_sound->system->tracks[active_sound->track].sound = active_sound;
-        active_sound->flags |= 0x8000;
+        mslSoundActivate(node);
     } else {
         mslWavePlay(
             sound->system, sound,
@@ -870,8 +898,18 @@ extern "C" float mslSoundGetVol(u32 handle) {
     return ((_mslSound*)ListNodeData(0, node))->volume;
 }
 
-static const char* s_mslSoundGetNameName =
-    "mslSoundGetName";
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0xB0); mslSoundIsPlaying wrapper shape around _mslSoundGetName, compiles to 0xB0. */
+extern "C" const char* mslSoundGetName(u32 handle) {
+    _ListNode* node = ListNodeFind(&g_listPoolSound, handle);
+
+    if (node == 0) {
+        mslDebugPrintf(
+            "%s failed (%s == %08x).\n", "mslSoundGetName",
+            "WRAPPED_ARG", handle);
+        return 0;
+    }
+    return _mslSoundGetName((_mslSound*)ListNodeData(0, node));
+}
 
 /* TODO: [provisional] linker-stripped (MAP UNUSED 0x170); mslSoundStop lookup around _mslSoundUnPause, compiles to 0x170. */
 extern "C" void mslSoundUnPause(u32 handle) {

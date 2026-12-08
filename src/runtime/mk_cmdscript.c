@@ -96,7 +96,7 @@ static inline void* resolve_table_row(ScriptSlot* slot, unsigned int table_id) {
 }
 
 static inline char* script_string(ScriptSlot* slot, int name_offset) {
-    return &((char*)slot->string_reloc)[name_offset - 1];
+    return &slot->string_reloc[name_offset - 1];
 }
 
 static inline CmdScript* find_cmdscript_for_process(MkProc* proc) {
@@ -143,7 +143,7 @@ static inline void dispatch_cmdscript_until_end(ScriptSlot* slot) {
     unsigned int header;
     ScriptBuiltinFn builtin;
 
-    while (active_cmdscript->pc != (unsigned int*)slot->pad8c) {
+    while (active_cmdscript->pc != slot->bytecode_end) {
         while (*active_cmdscript->pc == 0 &&
             active_cmdscript->stack_sp != active_cmdscript->stack_mem) {
             active_cmdscript->stack_end = active_cmdscript->stack_sp;
@@ -482,7 +482,7 @@ char* get_name_of_table(ScriptSlot* slot, unsigned int index) {
     }
     table_index = index - 1;
     name_offset = (unsigned int)slot->table_defs[table_index].name;
-    name_address = slot->string_reloc;
+    name_address = (unsigned int)slot->string_reloc;
     name_address = name_offset + name_address;
     name_address -= 1;
     return (char*)name_address;
@@ -777,10 +777,10 @@ ScriptSlot* cmdscript_finish_load(int slot_index) {
             entry->async_req = 0;
             header = entry->body.load_buf;
             entry->body.func_count = *header++;
-            entry->body.hdr_word0 = *header++;
-            entry->body.pad48 = *header++;
+            entry->body.bytecode_size = *header++;
+            entry->body.name_section_size = *header++;
             entry->body.string_limit = *header++;
-            entry->body.pad50 = *header++;
+            entry->body.schema_section_size = *header++;
             entry->body.table_count = *header++;
             entry->body.max_table = *header++;
             entry->body.data_words = *header++;
@@ -789,21 +789,21 @@ ScriptSlot* cmdscript_finish_load(int slot_index) {
             cursor += entry->body.func_count * sizeof(ScriptFuncDef);
             entry->body.table_defs = (ScriptTableDef*)cursor;
             cursor += entry->body.max_table * sizeof(ScriptTableDef);
-            entry->body.string_reloc = (int)cursor;
-            cursor += entry->body.pad48;
+            entry->body.string_reloc = (char*)cursor;
+            cursor += entry->body.name_section_size;
             entry->body.string_base = (int)cursor;
             cursor += entry->body.string_limit;
             entry->body.table_schema_base = (int)cursor;
-            cursor += entry->body.pad50;
+            cursor += entry->body.schema_section_size;
             entry->body.table_data = (unsigned int*)cursor;
             cursor += entry->body.data_words;
             entry->body.bytecode = (unsigned int*)cursor;
-            entry->body.pad8c = (unsigned int)cursor + entry->body.hdr_word0;
+            entry->body.bytecode_end = (unsigned int*)(cursor + entry->body.bytecode_size);
 
             fixup_data_tables(&entry->body);
 
             walk = entry->body.bytecode;
-            while ((unsigned int)walk < entry->body.pad8c) {
+            while (walk < entry->body.bytecode_end) {
                 unsigned int function_id;
                 unsigned int argument_count;
                 ScriptBuiltinFn resolved;
@@ -1104,7 +1104,7 @@ static void _call_script_function(void) {
         slot->bytecode + slot->func_defs[func_index].code_offset;
     function = &active_cmdscript->mko->func_defs[func_index];
     active_cmdscript->func_name =
-        &((char*)active_cmdscript->mko->string_reloc)[function->name_offset - 1];
+        &active_cmdscript->mko->string_reloc[function->name_offset - 1];
 }
 
 static void _load_table_address(void)

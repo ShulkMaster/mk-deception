@@ -22,6 +22,7 @@
 #include "game/game_info.h"
 #include "game/fatality.h"
 #include "game/moves.h"
+#include "game/reactions.h"
 #include "game/ejb.h"
 #include "game/fx.h"
 #include "game/pfxscript_api.h"
@@ -95,7 +96,6 @@
 #define FAT_SND_TINKLE 0x32A
 #endif
 
-extern void run_reaction_cleanup_function(PlyrPdata* player);
 
 static MslSoundHandle fatality_loop_sound;
 int fatality_anim_slot;
@@ -429,7 +429,7 @@ extern void fx_resume_emit(unsigned int handle);
         aproc->vtbl->sleep();                          \
     } while (0)
 
-static inline void start_loading_fatality_anims(int secondary) {
+static void start_loading_fatality_anims(int secondary) {
     int slot;
     int file_count;
     MkFileInfo* section;
@@ -575,7 +575,7 @@ static inline void fatality_adjust_to_radius(
 
 }
 
-static inline void post_init_fatality_world(void) {
+static void post_init_fatality_world(void) {
     fade_fatality_screen();
     destroy_mkprocs_pid(0x3019);
     destroy_mkprocs_pid(0x501B);

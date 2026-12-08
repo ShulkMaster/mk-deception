@@ -197,7 +197,7 @@ typedef struct MkSobjFlags08 {
     unsigned int ang_dirty : 1;
     unsigned int ang_enabled : 1;
     unsigned int angular_velocity_enabled : 1;
-    unsigned int scale_dirty : 1;
+    unsigned int scale_enabled : 1;
     unsigned int bit0 : 1;
 } MkSobjFlags08;
 

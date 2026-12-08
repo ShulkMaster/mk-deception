@@ -627,8 +627,8 @@ void pfxvm_create_transfer(PfxVm* destination, PfxVm* source)
     }
     behavior = source->behavior_list[source->behavior_count - 1];
     transfer->particle_count = behavior->particle_count;
-    transfer->source = behavior->stream_100 +
+    transfer->source = behavior->current_streams[0].data +
         get_field_offset(source, 0x100);
-    transfer->source_stride = behavior->current_stream_100_stride;
+    transfer->source_stride = behavior->current_streams[0].stride;
     pfxvm_add_transfer(destination, transfer);
 }

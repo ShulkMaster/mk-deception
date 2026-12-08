@@ -30,8 +30,8 @@ typedef struct MwsFrameInfo {
     int picture_order;
     int presentation_time;
     int presentation_source;
-    int field_38;
-    int field_3C;
+    int decoded_dct_count;
+    int skipped_dct_count;
     void* picture_user_data;
     int picture_user_size;
     int display_mode;

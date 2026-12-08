@@ -2255,18 +2255,18 @@ void get_point_on_circle(float* center, float radius, float angle, float* out) {
 }
 
 int get_puzzle_rounds_to_win(void) {
-    return game_settings.blood_level;
+    return game_settings.puzzle_rounds_to_win;
 }
 
 int get_blood_level(void) {
-    return game_settings.combo_breaker;
+    return game_settings.blood_level;
 }
 
 int are_death_traps_on(void) {
-    if (game_settings.combo_breaker == 0) {
+    if (game_settings.blood_level == 0) {
         return 0;
     }
-    return (game_settings.fatalities != 0);
+    return (game_settings.death_traps != 0);
 }
 
 void screen_engine_play_movie(int movie) {

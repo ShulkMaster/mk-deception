@@ -407,12 +407,7 @@ extern ChessBezierCameraState g_bezier_cam;
 void fx_resume_emit(unsigned int effect);
 static void mk_chess_cursor_go_to_new_track(
     ChessPiece* piece, unsigned int axis, unsigned int direction, unsigned int track);
-typedef struct ChessGroundCollisionEntry {
-    int bone;
-    Vec offset;
-    float radius;
-} ChessGroundCollisionEntry;
-extern ChessGroundCollisionEntry mk_chess_piece_ground_colls[3];
+extern struct GroundCollisionEntry mk_chess_piece_ground_colls[3];
 extern int mk_chess_piece_bones[18];
 
 static void mk_chess_remove_piece_at_cell_into_deadpool(unsigned char x,
@@ -542,7 +537,7 @@ int quad_tbl[8][2] = {
 };
 static int matchup_type_adjustor_for_attacker[6] = {1, 1, 2, -2, -2, -5};
 static int matchup_type_adjustor_for_defender[6] = {-1, 0, 0, 1, 1, 1};
-ChessGroundCollisionEntry mk_chess_piece_ground_colls[3] = {
+struct GroundCollisionEntry mk_chess_piece_ground_colls[3] = {
     {7, {0.0f, 0.0f, 0.0f}, 0.2f},
     {8, {0.0f, 0.0f, 0.0f}, 0.2f},
     {-1, {0.0f, 0.0f, 0.0f}, 0.0f}

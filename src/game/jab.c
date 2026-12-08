@@ -29,6 +29,7 @@
 #include "game/fatality.h"
 #include "runtime/sound.h"
 #include "game/plyr_globals.h"
+#include "game/bgnd.h"
 
 #define FLASH_SCREEN_PID 0x2098
 #define DRAGON_KING_SHAKE_PID 0xA029
@@ -172,8 +173,6 @@ struct JadeBindPdata {
     int parent_bone;
 };
 
-unsigned int pfxhandle_bgnd_spawn_at_position(
-    const char* effect_name, float x, float y, float z);
 static void sh_spawn_grinder_crush_blood(void);
 static float pfx_sh_grinder_crush_blood(void);
 static float pfx_sh_grinder_crush_chunks(void);
@@ -188,598 +187,12 @@ static float p_bind_obj_to_obj_bone(void);
 static void jab_kira_projectile_hand_explode(void);
 static float p_kabal_dash_react_pfx(void);
 
-void initialize_clone_lights(LightDef** definitions) {
-    MkObj* light;
-
-    if (plyr_pdata != 0 && clone_light_list == 0) {
-        get_row_count_for_table_by_pointer(plyr_pdata->cmo, definitions);
-        if (definitions[0] != 0) {
-            light = load_light(definitions[0], &clone_light_list, 0);
-            if (light != 0) {
-                mk_insert(&light->hdr, &plyr_obj->child_list);
-            }
-        }
-        if (definitions[1] != 0) {
-            light = load_light(definitions[1], &clone_light_list, 0);
-            if (light != 0) {
-                mk_insert(&light->hdr, &plyr_obj->child_list);
-            }
-        }
-    }
+static void splatter_init(PfxVm* vm) {
+    vm->frame_flag_bits.bit4 = 1;
+    vm->frame_flag_bits.frame_end_pending = 1;
 }
 
-MkObj* jab_spawn_point_light_at_world_pos(
-    LightDef* definition, Vec* position) {
-    MkObj* light;
-    MkHdr* light_hdr;
-
-    light = load_light(definition, &point_light_list, 0);
-    if (light != 0) {
-        light->pos.value.x = position->x;
-        light->pos.value.y = position->y;
-        light->pos.value.z = position->z;
-        if (light != 0) {
-            light_hdr = as_mkhdr(&light->hdr);
-        } else {
-            light_hdr = 0;
-        }
-        update_mkobj(light_hdr);
-        return light;
-    }
-    return 0;
-}
-
-MkObj* jab_attach_point_light_to_obj_bone(
-    LightDef* definition, MkObj* object, int bone) {
-    struct JabPointLightPdata* pdata;
-    MkObj* light;
-    MkProc* proc;
-
-    light = load_light(definition, &point_light_list, 0);
-    if (light != 0) {
-        proc = _create_mkproc_generic_tinystack(
-            POINT_LIGHT_TRACKER_PID, 0x1F, p_jab_point_light_tracker,
-            sizeof(struct JabPointLightPdata), (MkHdr**)&pdata);
-        if (proc == 0) {
-            if (light->hdr.instance != 0U) {
-                light->hdr.typed_vtbl->destroy(&light->hdr);
-            }
-            return 0;
-        }
-
-        zero_pdata_payload(sizeof(struct JabPointLightPdata), &pdata->hdr);
-        pdata->light = light;
-        pdata->light_instance = light->hdr.instance;
-        pdata->tracked_object = object;
-        pdata->tracked_object_instance = object->hdr.instance;
-        pdata->bone = bone;
-        mk_insert(&light->hdr, &proc->pdata_list_b);
-        return light;
-    }
-    return 0;
-}
-
-float p_jab_point_light_tracker(void) {
-    struct JabPointLightPdata* pdata;
-    MkObj* tracked_object;
-    MkObj* light;
-    Vec position;
-
-    pdata = (struct JabPointLightPdata*)pdata_of_proc(aproc);
-    tracked_object = MK_HDR_LIVE(pdata->tracked_object, pdata->tracked_object_instance);
-    if (tracked_object == 0) {
-        return -1.0f;
-    }
-
-    light = MK_HDR_LIVE(pdata->light, pdata->light_instance);
-    if (light == 0) {
-        return -1.0f;
-    }
-
-    get_bone_world_pos(tracked_object, pdata->bone, &position);
-    light->pos.value.x = position.x;
-    light->pos.value.y = position.y;
-    light->pos.value.z = position.z;
-    update_obj_pos(light);
-    return 1.0f;
-}
-
-void jab_flash_screen(int color, float intensity, float duration) {
-    struct FlashScreenPdata* pdata;
-
-    if (_create_mkproc_generic_tinystack(
-            FLASH_SCREEN_PID, 0x1F, p_flash_screen, sizeof(struct FlashScreenPdata),
-            (MkHdr**)&pdata) != 0 &&
-        pdata != 0) {
-        zero_pdata_payload(sizeof(struct FlashScreenPdata), &pdata->hdr);
-        pdata->color = color;
-        pdata->intensity = intensity;
-        pdata->duration = duration;
-    }
-}
-
-float p_flash_screen(void) {
-    struct FlashScreenPdata* pdata;
-    ScreenObj* flash;
-    float elapsed;
-    int visible;
-    int flash_count;
-
-    pdata = (struct FlashScreenPdata*)pdata_of_proc(aproc);
-    elapsed = 0.0f;
-    visible = 1;
-    flash_count = 0;
-    flash = load_named_2d_pfxobj(
-        0, 0x2056, "WHITE_FADEBOX", 0, 0xD);
-    if (flash != 0) {
-        flash->x = -50;
-        flash->y = -50;
-        flash->priority = 0x13;
-        flash->flag_bits.scaled = 1;
-        flash->scale_x = 50.0f;
-        flash->scale_y = 40.0f;
-    }
-    snd_req(0x1CA);
-
-    while (flash_count < pdata->color) {
-        for (;;) {
-            if (visible != 0) {
-                pfx_2d_obj_set_alpha(flash, 0xFF);
-                elapsed += get_game_speed();
-                if (elapsed >= pdata->duration) {
-                    elapsed = 0.0f;
-                    visible = 0;
-                    flash_count++;
-                    break;
-                }
-            } else {
-                pfx_2d_obj_set_alpha(flash, 0);
-                elapsed += get_game_speed();
-                if (elapsed >= pdata->intensity) {
-                    elapsed = 0.0f;
-                    visible = 1;
-                    if (flash_count % 2 != 0) {
-                        snd_req(0x1C9);
-                    } else {
-                        snd_req(0x1CA);
-                    }
-                    break;
-                }
-            }
-            _mkproc_sleep_ticks = 1.0f;
-            aproc->vtbl->sleep();
-        }
-    }
-
-    if (flash->instance != 0) {
-        flash->typed_vtbl->destroy(flash);
-    }
-    return -1.0f;
-}
-
-void jab_shake_dragon_king(float distance, float speed) {
-    struct DragonKingShakePdata* pdata;
-    MkObj* object;
-
-    object = get_my_plyr_obj();
-    if (object != 0 &&
-        _create_mkproc_generic_nostack(
-            DRAGON_KING_SHAKE_PID, 0x1F, p_dk_death_shake,
-            sizeof(struct DragonKingShakePdata), (MkHdr**)&pdata) != 0 &&
-        pdata != 0) {
-        zero_pdata_payload(sizeof(struct DragonKingShakePdata), &pdata->hdr);
-        pdata->object = object;
-        pdata->object_instance = object->hdr.instance;
-        pdata->base_y = object->pos.value.y;
-        pdata->distance = distance;
-        pdata->speed = speed;
-        object->flags.airborne = 1;
-        object->flags.launched = 0;
-        object->flags.bit09_6 = 0;
-    }
-}
-
-void jab_stop_dragon_king_shake(void) {
-    MkProc* proc;
-    MkVtableMkproc* vtbl;
-
-    proc = find_mkproc_pid(DRAGON_KING_SHAKE_PID);
-    if (proc != 0 && proc->instance != 0U) {
-        vtbl = proc->vtbl;
-        vtbl->destroy(proc);
-    }
-}
-
-float p_dk_death_shake(void) {
-    static int moving_up = 1;
-    struct DragonKingShakePdata* pdata;
-    MkObj* object;
-
-    pdata = (struct DragonKingShakePdata*)pdata_of_proc(aproc);
-    object = MK_HDR_LIVE(pdata->object, pdata->object_instance);
-    if (object == 0) {
-        return -1.0f;
-    }
-
-    if (moving_up != 0) {
-        object->pos.value.y += pdata->speed;
-        if (object->pos.value.y - pdata->base_y > pdata->distance) {
-            moving_up = 0;
-        }
-    } else {
-        object->pos.value.y -= pdata->speed;
-        if (object->pos.value.y - pdata->base_y < 0.0f) {
-            moving_up = 1;
-        }
-    }
-    update_mkobj(object != 0 ? as_mkhdr(&object->hdr) : 0);
-    return 1.0f;
-}
-
-void jab_attach_wiff_to_sobj(
-    MkObj* object, int sobj_id, const char* wiff_name,
-    const char* texture_name, int section, float rate, int frame) {
-    AniTextureControl* control;
-    MkSobj* sobj;
-
-    sobj = obj_create_sobjs_by_id(object, sobj_id);
-    control = replace_sobj_texture_with_named_wiff(
-        sobj, section, texture_name, wiff_name);
-    if (control != 0) {
-        set_ani_texture_framerate(control, rate);
-        set_ani_texture_frame(control, frame);
-    }
-}
-
-void jab_destroy_drink_obj_in_hand(void) {
-    if (get_mode_of_play() == 8) {
-        one_shot_script_func(g_game_info.plyr1.slot.pdata->cmo, 0x16, 1);
-    }
-}
-
-void jab_attach_drink_obj_to_hand(
-    MkObj* drink, Vec* offset, const Vec* angles) {
-    MkObj* player;
-    BoneMatcherState* matcher;
-
-    player = get_my_plyr_obj();
-    drink->light_flags = player->light_flags;
-    specskin_initialize_clump(drink->clump);
-    matcher = start_bone_matcher(
-        player, 0x19, drink, 0, 0.0f);
-    if (matcher != 0) {
-        matcher->flags_08.copy_bone_matrix = 1;
-        YXZ_angles_to_MKMATRIX(angles, drink->bones[0]->parent_matrix);
-        YXZ_angles_to_quat(angles, &drink->bones[0]->rotation);
-        bone_matcher_parent_set_offset(matcher, offset);
-    }
-}
-
-
-void jab_face_obj(MkObj* object, Vec* direction) {
-    RwMatrix* matrix;
-    float inverse_length;
-    float length_sq;
-
-    if (object == 0) {
-        return;
-    }
-
-    matrix = object->field_24;
-    matrix->up.z = 0.0f;
-    matrix->up.y = 0.0f;
-    matrix->up.x = 0.0f;
-    matrix->up.y = 1.0f;
-    matrix->at.x = direction->x;
-    matrix->at.y = direction->y;
-    matrix->at.z = direction->z;
-
-    length_sq = matrix->at.x * matrix->at.x +
-                matrix->at.y * matrix->at.y +
-                matrix->at.z * matrix->at.z;
-    inverse_length = gxMathFastInvSqrt(length_sq);
-
-    matrix->at.x = matrix->at.x * inverse_length;
-    matrix->at.y *= inverse_length;
-    matrix->at.z *= inverse_length;
-    matrix->right.x =
-        matrix->at.y * matrix->up.z - matrix->at.z * matrix->up.y;
-    matrix->right.y =
-        matrix->at.z * matrix->up.x - matrix->at.x * matrix->up.z;
-    matrix->right.z =
-        matrix->at.x * matrix->up.y - matrix->at.y * matrix->up.x;
-    matrix->up.x =
-        matrix->right.y * matrix->at.z - matrix->right.z * matrix->at.y;
-    matrix->up.y =
-        matrix->right.z * matrix->at.x - matrix->right.x * matrix->at.z;
-    matrix->up.z =
-        matrix->right.x * matrix->at.y - matrix->right.y * matrix->at.x;
-}
-
-void obj_scale_over_time(MkObj* object, Vec* target, float ticks) {
-    float delta_y;
-    float delta_z;
-    float delta_x;
-
-    object->flags.scale_active = 1;
-
-    delta_x = (target->x - object->scale.x) / (ticks * game_speed);
-    delta_y = (target->y - object->scale.y) / (ticks * game_speed);
-    delta_z = (target->z - object->scale.z) / (ticks * game_speed);
-
-    while (ticks > 0.0f) {
-        object->scale.x += delta_x;
-        if (object->scale.x < 0.0f) {
-            object->scale.x = 0.0f;
-        }
-        object->scale.y += delta_y;
-        if (object->scale.y < 0.0f) {
-            object->scale.y = 0.0f;
-        }
-        object->scale.z += delta_z;
-        if (object->scale.z < 0.0f) {
-            object->scale.z = 0.0f;
-        }
-        _mkproc_sleep_ticks = 1.0f;
-        ticks -= game_speed;
-        aproc->vtbl->sleep();
-    }
-
-    object->scale.x = target->x;
-    object->scale.y = target->y;
-    object->scale.z = target->z;
-}
-
-void jab_release_jade_boomerang(struct JabObjectRef* proc_ref) {
-    struct JadeBindPdata* pdata;
-    MkObj* boomerang;
-    MkProc* proc;
-    MkVtableMkproc* vtbl;
-
-    proc = MK_LIVE((MkProc*) proc_ref->object, proc_ref->instance);
-
-    if (proc != 0) {
-        pdata = (struct JadeBindPdata*)pdata_of_proc(proc);
-        boomerang = MK_HDR_LIVE(pdata->child, pdata->child_instance);
-        if (boomerang != 0) {
-            boomerang->flags.angular_velocity_enabled = 1;
-            boomerang->flags.rotation_enabled = 1;
-            boomerang->ang_vel.x = 0.3f;
-        }
-        if (proc->instance != 0) {
-            vtbl = proc->vtbl;
-            vtbl->destroy(proc);
-        }
-    }
-    proc_ref->object = 0;
-    proc_ref->instance = 0;
-}
-
-void jab_start_jade_boomerang_throw(
-    struct JabObjectRef* proc_ref, struct JabObjectRef* boomerang_ref,
-    float unused_parameter) {
-    struct JadeBindPdata* pdata;
-    MkObj* player;
-    MkObj* boomerang;
-    MkProc* live_proc;
-    MkProc* bind_proc;
-    PlyrPdata* player_data;
-
-    player_data = get_my_plyr_pdata();
-    if (player_data != 0) {
-        switch (player_data->character_id) {
-        default:
-            return;
-        case JADE_CHARACTER_ID:
-            break;
-        }
-        player = MK_HDR_LIVE(player_data->tracked_obj, player_data->tracked_obj_instance);
-        if (player != 0) {
-            boomerang = MK_HDR_LIVE((MkObj*)boomerang_ref->object, boomerang_ref->instance);
-            if (boomerang == 0) {
-                boomerang = load_named_model_for_player(
-                    "BRANG",
-                    player_data->plyr_num, 0xD000, 0);
-                if (boomerang != 0) {
-                    insert_fgnd_mkobj(boomerang);
-                    boomerang_ref->object = &boomerang->hdr;
-                    boomerang_ref->instance = boomerang->hdr.instance;
-                }
-            }
-            if (boomerang != 0) {
-
-                boomerang->flags.airborne = 1;
-                boomerang->flags.angular_velocity_enabled = 1;
-                boomerang->flags.rotation_enabled = 0;
-
-                live_proc = MK_LIVE((MkProc*)proc_ref->object, proc_ref->instance);
-                bind_proc = live_proc;
-                if (live_proc == 0) {
-                    bind_proc = _create_mkproc_generic_nostack(
-                        JADE_BIND_PID, 0x1F, p_bind_obj_to_obj_bone,
-                        sizeof(struct JadeBindPdata), (MkHdr**)&pdata);
-                }
-                if (live_proc != 0) {
-                    pdata = (struct JadeBindPdata*)pdata_of_proc(live_proc);
-                }
-
-                if (bind_proc != 0) {
-                    proc_ref->object = (MkHdr*)bind_proc;
-                    proc_ref->instance = bind_proc->instance;
-                    pdata->child = boomerang;
-                    pdata->child_instance = boomerang->hdr.instance;
-                    pdata->parent = player;
-                    pdata->parent_instance = player->hdr.instance;
-                    if (am_i_flipped() != 0) {
-                        pdata->parent_bone = 0x1A;
-                    } else {
-                        pdata->parent_bone = 0x1B;
-                    }
-                }
-            }
-        }
-    }
-}
-
-float p_bind_obj_to_obj_bone(void) {
-    struct JadeBindPdata* pdata;
-    MkObj* parent;
-    MkObj* child;
-
-    pdata = (struct JadeBindPdata*)pdata_of_proc(aproc);
-    parent = MK_HDR_LIVE(pdata->parent, pdata->parent_instance);
-    child = MK_HDR_LIVE(pdata->child, pdata->child_instance);
-    if (parent == 0 || child == 0) {
-        return -1.0f;
-    }
-
-    get_bone_world_pos(parent, pdata->parent_bone, &child->pos.value);
-    update_mkobj(child != 0 ? as_mkhdr(&child->hdr) : 0);
-    return 1.0f;
-}
-
-void jab_setup_kiss_emitter_obj(MkObj* object) {
-    RwMatrix* matrix;
-    Vec head_position;
-    Vec mouth_position;
-    float inverse_length;
-    float length_sq;
-    float at_x;
-    float right_x;
-    float at_x_sq, at_y_sq, at_z_sq;
-    float right_x_sq, right_y_sq, right_z_sq;
-
-    if (plyr_obj != 0 && object != 0) {
-        matrix = object->field_24;
-        if (am_i_flipped() != 0) {
-            get_bone_world_pos(plyr_obj, 0x19, &mouth_position);
-        } else {
-            get_bone_world_pos(plyr_obj, 0x18, &mouth_position);
-        }
-        get_bone_world_pos(plyr_obj, 0xD, &head_position);
-
-        matrix->at.x = mouth_position.x - head_position.x;
-        matrix->at.y = mouth_position.y - head_position.y;
-        matrix->at.z = mouth_position.z - head_position.z;
-        at_x = matrix->at.x;
-        at_x_sq = at_x * at_x;
-        at_y_sq = matrix->at.y * matrix->at.y;
-        at_z_sq = matrix->at.z * matrix->at.z;
-        length_sq = (at_x_sq + at_y_sq) + at_z_sq;
-        inverse_length = gxMathFastInvSqrt(length_sq);
-        matrix->at.x = at_x * inverse_length;
-        matrix->at.y *= inverse_length;
-        matrix->at.z *= inverse_length;
-
-        matrix->up.z = 0.0f;
-        matrix->up.x = 0.0f;
-        matrix->up.y = 1.0f;
-        matrix->right.x =
-            matrix->at.y * matrix->up.z - matrix->at.z * matrix->up.y;
-        matrix->right.y =
-            matrix->at.z * matrix->up.x - matrix->at.x * matrix->up.z;
-        matrix->right.z =
-            matrix->at.x * matrix->up.y - matrix->at.y * matrix->up.x;
-
-        right_x = matrix->right.x;
-        right_x_sq = right_x * right_x;
-        right_y_sq = matrix->right.y * matrix->right.y;
-        right_z_sq = matrix->right.z * matrix->right.z;
-        length_sq = (right_x_sq + right_y_sq) + right_z_sq;
-        inverse_length = gxMathFastInvSqrt(length_sq);
-        matrix->right.x = right_x * inverse_length;
-        matrix->right.y *= inverse_length;
-        matrix->right.z *= inverse_length;
-
-        matrix->up.x =
-            matrix->right.y * matrix->at.z - matrix->right.z * matrix->at.y;
-        matrix->up.y =
-            matrix->right.z * matrix->at.x - matrix->right.x * matrix->at.z;
-        matrix->up.z =
-            matrix->right.x * matrix->at.y - matrix->right.y * matrix->at.x;
-        object->field_24->pos.x = mouth_position.x;
-        object->field_24->pos.y = mouth_position.y;
-        object->field_24->pos.z = mouth_position.z;
-    }
-}
-
-static inline void jab_reset_kabal_dash_react_fx_emitters(void) {
-    int i;
-
-    for (i = 0; i < 9; i++) {
-        if (g_kabal_dash_react_pfx_handles[i] != 0) {
-            fx_reset_emit(g_kabal_dash_react_pfx_handles[i]);
-        }
-        g_kabal_dash_react_pfx_handles[i] = 0;
-    }
-}
-
-static inline void jab_start_kabal_react_fx(void) {
-    unsigned int effect_handle;
-    PlyrPdata* opponent_data;
-
-    if (plyr_obj == 0) {
-        return;
-    }
-    opponent_data = get_his_plyr_pdata();
-    if (opponent_data == 0 || opponent_data->character_id != 0x13) {
-        return;
-    }
-    if (_create_mkproc_generic_nostack(
-            0xA026, 0x2E, p_kabal_dash_react_pfx, 0, 0) == 0) {
-        return;
-    }
-    g_plyr_pdata = get_my_plyr_pdata();
-    effect_handle = fx_by_owner(
-        "kabal_dash_react", pfx_plyr_bankowner(opponent_data->plyr_info));
-    g_kabal_dash_react_pfx_handles[0] =
-        pfxhandle_spawn_at_bid_next(effect_handle, plyr_obj, 1);
-    g_kabal_dash_react_pfx_handles[1] =
-        pfxhandle_spawn_at_bid_next(effect_handle, plyr_obj, 2);
-
-    effect_handle = fx_by_owner(
-        "kabal_dash_react_shin",
-        pfx_plyr_bankowner(opponent_data->plyr_info));
-    g_kabal_dash_react_pfx_handles[2] =
-        pfxhandle_spawn_at_bid_next(effect_handle, plyr_obj, 4);
-    g_kabal_dash_react_pfx_handles[3] =
-        pfxhandle_spawn_at_bid_next(effect_handle, plyr_obj, 5);
-
-    effect_handle = fx_by_owner(
-        "kabal_dash_react_lt",
-        pfx_plyr_bankowner(opponent_data->plyr_info));
-    g_kabal_dash_react_pfx_handles[4] =
-        pfxhandle_spawn_at_bid_next(effect_handle, plyr_obj, 0x14);
-    g_kabal_dash_react_pfx_handles[5] =
-        pfxhandle_spawn_at_bid_next(effect_handle, plyr_obj, 0xF);
-
-    effect_handle = fx_by_owner(
-        "kabal_dash_react_rt",
-        pfx_plyr_bankowner(opponent_data->plyr_info));
-    g_kabal_dash_react_pfx_handles[6] =
-        pfxhandle_spawn_at_bid_next(effect_handle, plyr_obj, 0x15);
-    g_kabal_dash_react_pfx_handles[7] =
-        pfxhandle_spawn_at_bid_next(effect_handle, plyr_obj, 0x11);
-
-    g_kabal_dash_react_pfx_handles[8] = pfxhandle_spawn_at_bid_next(
-        fx_by_owner(
-            "kabal_dash_react_head",
-            pfx_plyr_bankowner(opponent_data->plyr_info)),
-        plyr_obj, 0x10);
-}
-
-static inline void jab_kill_kabal_react_fx(void) {
-    MkProc* process;
-
-    process = find_mkproc_pid(0xA026);
-    if (process != 0 && process->instance != 0) {
-        ((MkHdr*)process)->typed_vtbl->destroy((MkHdr*)process);
-    }
-    jab_reset_kabal_dash_react_fx_emitters();
-    g_plyr_pdata = 0;
-}
-
-static inline void start_kenshi_lift_smoke(float field_29C, float field_2A0) {
+static void start_kenshi_lift_smoke(float field_29C, float field_2A0) {
     MkPfx* lift_smoke;
 
     create_pfx(
@@ -802,1184 +215,6 @@ static inline void start_kenshi_lift_smoke(float field_29C, float field_2A0) {
         lift_smoke->tracked_object = plyr_obj;
         lift_smoke->tracked_object_instance = plyr_obj->hdr.instance;
     }
-}
-
-static inline MkPfx* react_falling_attach_smoke_to_bone(MkObj* object, int bone) {
-    MkPfx* smoke;
-
-    create_pfx(
-        0xA001, 0xA001,
-        pfx_react_falling_attach_smoke_to_bones_proc, &smoke,
-        &jab_pfx_table[3], "C - Smoke Reaction");
-    if (smoke == 0) {
-        return 0;
-    }
-    set_pfx_texture(
-        &smoke->vm, 0x10005, 0x2003C);
-    pfx_bind_emitter_to_obj_bone(smoke, object, bone);
-    pfx_get_emitter(&smoke->vm, 0)->birth_rate = 8.0f;
-    smoke->vm.particle_capacity = 0x1EF;
-    smoke->depth_bias = -50.0f;
-    smoke->field_298 = 100.0f;
-    smoke->field_29C = 80.0f;
-    smoke->field_2A4 = 1.0f;
-    smoke->tracked_object = object;
-    smoke->tracked_object_instance = object->hdr.instance;
-    return smoke;
-}
-
-void bulvan_function(int command) {
-    switch (command) {
-    case 1:
-        react_falling_attach_smoke_to_bone(plyr_obj, 9);
-        break;
-
-    case 0:
-        start_kenshi_lift_smoke(7.0f, 0.0f);
-        break;
-
-    case 2:
-        jab_start_kabal_react_fx();
-        break;
-
-    case 3:
-        jab_kill_kabal_react_fx();
-        break;
-
-    case 4:
-        jab_kira_projectile_hand_explode();
-        break;
-    }
-}
-
-void jab_kira_projectile_hand_explode(void) {
-    PlyrPdata* player_data;
-    MkObj* opponent;
-    MkObj* effect_object;
-    RwMatrix* matrix;
-    Vec direction = {0.0f, 0.0f, 0.0f};
-    float right_x;
-    float right_x_sq;
-    float right_y_sq;
-    float right_z_sq;
-    float length_sq;
-    float inverse_length;
-
-    if (plyr_obj == 0) {
-        return;
-    }
-    opponent = get_his_plyr_obj();
-    if (opponent == 0) {
-        return;
-    }
-    player_data = get_my_plyr_pdata();
-    if (player_data == 0 || player_data->character_id != 0x12) {
-        return;
-    }
-
-    effect_object = get_mkobj_frame(0xA010, 0);
-    if (effect_object == 0) {
-        return;
-    }
-    effect_object->flags.airborne = 1;
-    matrix = effect_object->field_24;
-    direction.x = opponent->pos.value.x - plyr_obj->pos.value.x;
-    direction.z = opponent->pos.value.z - plyr_obj->pos.value.z;
-    length_sq = direction.x * direction.x + direction.z * direction.z;
-    inverse_length = gxMathFastInvSqrt(length_sq);
-    direction.x *= inverse_length;
-    direction.z *= inverse_length;
-
-    matrix->at.x = direction.x;
-    matrix->at.y = direction.y;
-    matrix->at.z = direction.z;
-    matrix->up.z = 0.0f;
-    matrix->up.x = 0.0f;
-    matrix->up.y = 1.0f;
-    matrix->right.x =
-        matrix->at.y * matrix->up.z - matrix->at.z * matrix->up.y;
-    matrix->right.y =
-        matrix->at.z * matrix->up.x - matrix->at.x * matrix->up.z;
-    matrix->right.z =
-        matrix->at.x * matrix->up.y - matrix->at.y * matrix->up.x;
-
-    right_x = matrix->right.x;
-    right_x_sq = right_x * right_x;
-    right_y_sq = matrix->right.y * matrix->right.y;
-    right_z_sq = matrix->right.z * matrix->right.z;
-    length_sq = (right_x_sq + right_y_sq) + right_z_sq;
-    inverse_length = gxMathFastInvSqrt(length_sq);
-    matrix->right.x = right_x * inverse_length;
-    matrix->right.y *= inverse_length;
-    matrix->right.z *= inverse_length;
-    matrix->up.x =
-        matrix->right.y * matrix->at.z - matrix->right.z * matrix->at.y;
-    matrix->up.y =
-        matrix->right.z * matrix->at.x - matrix->right.x * matrix->at.z;
-    matrix->up.z =
-        matrix->right.x * matrix->at.y - matrix->right.y * matrix->at.x;
-
-    if (am_i_flipped() != 0) {
-        get_bone_world_pos(plyr_obj, 0x18, &effect_object->field_24->pos_vec);
-    } else {
-        get_bone_world_pos(plyr_obj, 0x19, &effect_object->field_24->pos_vec);
-    }
-    pfxhandle_spawn_at_bid("hand_explode", effect_object, 0x40000000);
-}
-
-float p_kabal_dash_react_pfx(void) {
-    if (g_plyr_pdata == 0 ||
-        (g_plyr_pdata->state != KABAL_DASH_REACTION_STATE &&
-         g_plyr_pdata->previous_state != KABAL_DASH_REACTION_STATE)) {
-        jab_reset_kabal_dash_react_fx_emitters();
-        g_plyr_pdata = 0;
-        return -1.0f;
-    }
-    return 1.0f;
-}
-
-void sh_set_grinder_speed(float speed) {
-    MkSobj* grinder;
-
-    grinder = obj_find_sobj_by_id(g_game_info.bgnd_obj, 1);
-    grinder->flags_08_bits.angular_velocity_enabled = 1;
-    grinder->ang_vel.y = speed;
-
-    grinder = obj_find_sobj_by_id(g_game_info.bgnd_obj, 2);
-    grinder->flags_08_bits.angular_velocity_enabled = 1;
-    grinder->ang_vel.y = -speed;
-}
-
-void sh_spawn_grinder_crush_pfx(void) {
-    Vec position;
-    int burst;
-
-    get_bone_world_pos(plyr_obj, 0, &position);
-    pfxhandle_bgnd_spawn_at_position(
-        "sh_grinder_crush_chunks", position.x, position.y, position.z);
-
-    for (burst = 0; burst < 5; burst++) {
-        sh_spawn_grinder_crush_blood();
-        _mkproc_sleep_ticks = 1.0f;
-        aproc->vtbl->sleep();
-    }
-}
-
-static void sh_spawn_grinder_crush_chunks(void) {
-    MkObj* emitter_object;
-    Vec* velocities;
-    Vec* positions;
-    float* timers;
-    int* states;
-    float* angles;
-    float* scales;
-    unsigned char* colors;
-    PfxVm* vm;
-    int index;
-    int field_stride;
-    int vector_stride;
-    PfxEmitter* emitter;
-    float length_sq;
-    float inverse_length;
-    float speed;
-    float x;
-    float x_squared;
-    float y_squared;
-    float z_squared;
-
-    emitter_object = (MkObj*)pfx_get_emitter_obj(p_grinder_crush_chunks_pfx, 0);
-    vm = &p_grinder_crush_chunks_pfx->vm;
-    field_stride = vm->transforms[0].particle_field_stride;
-    vector_stride = vm->particle_vector_stride;
-    emitter = pfx_get_emitter(vm, 0);
-    if (emitter->birth_rate <
-        (float)(vm->particle_capacity - vm->particle_cursor + 1)) {
-        velocities = pfx_get_field(vm, -2, 0x300);
-        positions = pfx_get_field(vm, -2, 0x100);
-        timers = pfx_get_field(vm, -2, 0x301);
-        states = pfx_get_field(vm, -2, 0x307);
-        angles = pfx_get_field(vm, -2, 0x103);
-        scales = pfx_get_field(vm, -2, 0x102);
-        colors = pfx_get_field(vm, -2, 0x101);
-
-        velocities = PFX_FIELD_AT(velocities, vector_stride * vm->particle_cursor);
-        timers = PFX_FIELD_AT(timers, vector_stride * vm->particle_cursor);
-        states = PFX_FIELD_AT(states, vector_stride * vm->particle_cursor);
-        colors += field_stride * vm->particle_cursor;
-        positions = PFX_FIELD_AT(positions, field_stride * vm->particle_cursor);
-        scales = PFX_FIELD_AT(scales, field_stride * vm->particle_cursor);
-        angles = PFX_FIELD_AT(angles, field_stride * vm->particle_cursor);
-        vm->particle_cursor += (int)pfx_get_emitter(vm, 0)->birth_rate;
-
-        index = 0;
-        while ((float)index < pfx_get_emitter(vm, 0)->birth_rate) {
-            positions->x = emitter_object->pos.value.x + sfrand(0.5f);
-            positions->y = emitter_object->pos.value.y + sfrand(0.5f);
-            positions->z = emitter_object->pos.value.z + sfrand(0.3f);
-
-            velocities->x = sfrand(1.0f);
-            velocities->y = 1.0f + frand(1.0f);
-            velocities->z = -1.0f - frand(0.5f);
-            x = velocities->x;
-            x_squared = x * x;
-            y_squared = velocities->y * velocities->y;
-            z_squared = velocities->z * velocities->z;
-            length_sq = z_squared + (x_squared + y_squared);
-            inverse_length = gxMathFastInvSqrt(length_sq);
-            velocities->x = x * inverse_length;
-            velocities->y *= inverse_length;
-            velocities->z *= inverse_length;
-            speed = 0.01f + frand(0.1f);
-            velocities->x *= speed;
-            velocities->y *= speed;
-            velocities->z *= speed;
-
-            *timers = 0.0f;
-            *states = 0;
-            *scales = 0.5f + sfrand(0.3f);
-            *angles = frand(6.2831855f);
-            colors[0] = 0xFF;
-            colors[1] = 0xFF;
-            colors[2] = 0xFF;
-            colors[3] = 0xFF;
-
-            positions = PFX_FIELD_AT(positions, field_stride);
-            velocities = PFX_FIELD_AT(velocities, vector_stride);
-            timers = PFX_FIELD_AT(timers, vector_stride);
-            states = PFX_FIELD_AT(states, vector_stride);
-            scales = PFX_FIELD_AT(scales, field_stride);
-            angles = PFX_FIELD_AT(angles, field_stride);
-            colors += field_stride;
-            index++;
-        }
-    }
-}
-
-float pfx_sh_grinder_crush_chunks(void) {
-    MkHdr* emitter_object;
-    Vec* destination_velocities;
-    Vec* source_velocities;
-    Vec* destination_positions;
-    Vec* source_positions;
-    PfxColor* destination_colors;
-    PfxColor* source_colors;
-    PfxVm* vm;
-    int index;
-    int field_stride;
-    int vector_stride;
-    int* destination_states;
-    int* source_states;
-    float* source_timers;
-    float* source_scales;
-    float* source_angles;
-    int last_index;
-    int last_field_offset;
-    int last_vector_offset;
-    Vec* last_velocity;
-    Vec* last_position;
-    PfxColor* last_color;
-    float* last_timer;
-    int* last_state;
-    float* last_scale;
-    float* last_angle;
-    float* destination_timers;
-    float* destination_scales;
-    float* destination_angles;
-
-    emitter_object = pfx_get_emitter_obj(apfx, 0);
-    if (g_game_info.bgnd_obj == 0) {
-        if (emitter_object->instance != 0) {
-            emitter_object->typed_vtbl->destroy(emitter_object);
-        }
-        return -1.0f;
-    }
-
-    vm = &apfx->vm;
-    last_velocity = pfx_get_field(vm, -1, 0x300);
-    source_velocities = last_velocity;
-    destination_velocities = pfx_get_field(vm, -2, 0x300);
-    last_timer = pfx_get_field(vm, -1, 0x301);
-    source_timers = last_timer;
-    destination_timers = pfx_get_field(vm, -2, 0x301);
-    last_state = pfx_get_field(vm, -1, 0x307);
-    source_states = last_state;
-    destination_states = pfx_get_field(vm, -2, 0x307);
-    destination_positions = pfx_get_field(vm, -2, 0x100);
-    destination_angles = pfx_get_field(vm, -2, 0x103);
-    last_position = pfx_get_field(vm, -1, 0x100);
-    source_positions = last_position;
-    last_scale = pfx_get_field(vm, -1, 0x102);
-    source_scales = last_scale;
-    destination_scales = pfx_get_field(vm, -2, 0x102);
-    destination_colors = pfx_get_field(vm, -2, 0x101);
-    last_color = pfx_get_field(vm, -1, 0x101);
-    source_colors = last_color;
-    last_angle = pfx_get_field(vm, -1, 0x103);
-    source_angles = last_angle;
-
-    field_stride = vm->transforms[0].particle_field_stride;
-    vector_stride = vm->particle_vector_stride;
-    last_index = vm->particle_cursor - 1;
-    last_field_offset = field_stride * last_index;
-    last_vector_offset = vector_stride * last_index;
-    last_position = PFX_FIELD_AT(last_position, last_field_offset);
-    last_color = PFX_FIELD_AT(last_color, last_field_offset);
-    last_scale = PFX_FIELD_AT(last_scale, last_field_offset);
-    last_angle = PFX_FIELD_AT(last_angle, last_field_offset);
-    last_velocity = PFX_FIELD_AT(last_velocity, last_vector_offset);
-    last_timer = PFX_FIELD_AT(last_timer, last_vector_offset);
-    last_state = PFX_FIELD_AT(last_state, last_vector_offset);
-
-    index = 0;
-    while (index < vm->particle_cursor) {
-        if ((float)*source_states >= 500.0f) {
-            index--;
-            source_positions->x = last_position->x;
-            source_positions->y = last_position->y;
-            source_positions->z = last_position->z;
-            source_velocities->x = last_velocity->x;
-            source_velocities->y = last_velocity->y;
-            source_velocities->z = last_velocity->z;
-            source_colors->r = last_color->r;
-            source_colors->g = last_color->g;
-            source_colors->b = last_color->b;
-            source_colors->a = last_color->a;
-            *source_timers = *last_timer;
-            *source_scales = *last_scale;
-            *source_angles = *last_angle;
-            *source_states = *last_state;
-
-            last_position = PFX_FIELD_AT(last_position, -field_stride);
-            last_color = PFX_FIELD_AT(last_color, -field_stride);
-            last_scale = PFX_FIELD_AT(last_scale, -field_stride);
-            last_angle = PFX_FIELD_AT(last_angle, -field_stride);
-            last_velocity = PFX_FIELD_AT(last_velocity, -vector_stride);
-            last_timer = PFX_FIELD_AT(last_timer, -vector_stride);
-            last_state = PFX_FIELD_AT(last_state, -vector_stride);
-            vm->particle_cursor--;
-        } else {
-            float ground_height;
-            float delta_x;
-            float delta_y;
-            float delta_z;
-
-            delta_x = source_velocities->x * game_speed;
-            delta_y = source_velocities->y * game_speed;
-            delta_z = source_velocities->z * game_speed;
-            destination_positions->x = source_positions->x + delta_x;
-            destination_positions->y = source_positions->y + delta_y;
-            destination_positions->z = source_positions->z + delta_z;
-            destination_velocities->x = source_velocities->x;
-            destination_velocities->y = source_velocities->y;
-            destination_velocities->z = source_velocities->z;
-            destination_velocities->y -= 0.004f;
-
-            if (source_positions->y <=
-                (ground_height = 0.1f + g_game_info.field_34)) {
-                if (source_positions->z < 12.2f) {
-                    if (*source_states < 2) {
-                        source_positions->y = ground_height;
-                        *destination_states = *source_states + 1;
-                        destination_positions->y = 0.1f + g_game_info.field_34;
-                        destination_velocities->y *= -0.4f;
-                        destination_velocities->x *= 0.4f;
-                        destination_velocities->z *= 0.4f;
-                        spawn_bld_splat(
-                            "blsplat", apfx->blood_owner, source_positions);
-                    } else {
-                        destination_velocities->z = 0.0f;
-                        destination_velocities->y = 0.0f;
-                        destination_velocities->x = 0.0f;
-                    }
-                } else {
-                    *destination_states = 0x190;
-                }
-            }
-            if (*source_states < 2) {
-                *destination_timers = *source_timers + game_speed;
-            } else {
-                *destination_states = *source_states + 1;
-            }
-            source_velocities = PFX_FIELD_AT(source_velocities, vector_stride);
-            destination_velocities = PFX_FIELD_AT(destination_velocities, vector_stride);
-            source_positions = PFX_FIELD_AT(source_positions, field_stride);
-            destination_positions = PFX_FIELD_AT(destination_positions, field_stride);
-            source_timers = PFX_FIELD_AT(source_timers, vector_stride);
-            destination_timers = PFX_FIELD_AT(destination_timers, vector_stride);
-            *destination_scales = *source_scales;
-            source_scales = PFX_FIELD_AT(source_scales, field_stride);
-            destination_scales = PFX_FIELD_AT(destination_scales, field_stride);
-            *destination_angles = *source_angles;
-            source_angles = PFX_FIELD_AT(source_angles, field_stride);
-            destination_angles = PFX_FIELD_AT(destination_angles, field_stride);
-            source_states = PFX_FIELD_AT(source_states, vector_stride);
-            destination_states = PFX_FIELD_AT(destination_states, vector_stride);
-            destination_colors->r = source_colors->r;
-            destination_colors->g = source_colors->g;
-            destination_colors->b = source_colors->b;
-            destination_colors->a = source_colors->a;
-            source_colors = PFX_FIELD_AT(source_colors, field_stride);
-            destination_colors = PFX_FIELD_AT(destination_colors, field_stride);
-        }
-        index++;
-    }
-    return 1.0f;
-}
-
-void sh_start_grinder_crush_chunks(Vec* position, PlyrPdata* player) {
-    MkPfx* effect;
-    Vec* emitter_position;
-
-    create_pfx(
-        0xA009, 0xA010, pfx_sh_grinder_crush_chunks, &effect,
-        &jab_pfx_table[5], "C - Grinder Crush Chunks");
-    if (effect != 0) {
-        set_pfx_texture(
-            &effect->vm, 0x2001E, 0x013F0013);
-        pfx_texture_animate(
-            &effect->vm, 0x100, 0x40, 0x55, 0xC, 4.0f);
-        effect->vm.texture_mode = 1;
-        pfx_get_emitter(&effect->vm, 0)->birth_rate = 5.0f;
-        effect->vm.particle_capacity = 0x12C;
-        effect->depth_bias = -50.0f;
-        effect->blood_owner = player;
-        emitter_position = &((MkObj*)pfx_get_emitter_obj(effect, 0))->pos.value;
-        emitter_position->x = position->x;
-        emitter_position->y = position->y;
-        emitter_position->z = position->z;
-    } else {
-        return;
-    }
-    p_grinder_crush_chunks_pfx = effect;
-}
-
-void sh_spawn_grinder_crush_blood(void) {
-    MkObj* emitter_object;
-    Vec* velocities;
-    Vec* positions;
-    float* zero_fields;
-    float* angles;
-    float* scales;
-    unsigned char* colors;
-    PfxVm* vm;
-    int index;
-    int field_stride;
-    int vector_stride;
-    PfxEmitter* emitter;
-    float length_sq;
-    float inverse_length;
-    float speed;
-    float x;
-    float x_squared;
-    float y_squared;
-    float z_squared;
-
-    emitter_object = (MkObj*)pfx_get_emitter_obj(p_grinder_crush_blood_pfx, 0);
-    vm = &p_grinder_crush_blood_pfx->vm;
-    field_stride = vm->transforms[0].particle_field_stride;
-    vector_stride = vm->particle_vector_stride;
-    emitter = pfx_get_emitter(vm, 0);
-    if (emitter->birth_rate <
-        (float)(vm->particle_capacity - vm->particle_cursor + 1)) {
-        velocities = pfx_get_field(vm, -2, 0x300);
-        positions = pfx_get_field(vm, -2, 0x100);
-        zero_fields = pfx_get_field(vm, -2, 0x301);
-        angles = pfx_get_field(vm, -2, 0x103);
-        scales = pfx_get_field(vm, -2, 0x102);
-        colors = pfx_get_field(vm, -2, 0x101);
-
-        velocities = PFX_FIELD_AT(velocities, vector_stride * vm->particle_cursor);
-        zero_fields = PFX_FIELD_AT(zero_fields, vector_stride * vm->particle_cursor);
-        colors += field_stride * vm->particle_cursor;
-        positions = PFX_FIELD_AT(positions, field_stride * vm->particle_cursor);
-        scales = PFX_FIELD_AT(scales, field_stride * vm->particle_cursor);
-        angles = PFX_FIELD_AT(angles, field_stride * vm->particle_cursor);
-        vm->particle_cursor += (int)pfx_get_emitter(vm, 0)->birth_rate;
-
-        index = 0;
-        while ((float)index < pfx_get_emitter(vm, 0)->birth_rate) {
-            positions->x = emitter_object->pos.value.x + sfrand(0.5f);
-            positions->y = emitter_object->pos.value.y + sfrand(0.5f);
-            positions->z = emitter_object->pos.value.z + sfrand(0.3f);
-
-            velocities->x = sfrand(1.0f);
-            velocities->y = 0.7f + sfrand(0.7f);
-            velocities->z = -1.0f - frand(0.5f);
-            x = velocities->x;
-            x_squared = x * x;
-            y_squared = velocities->y * velocities->y;
-            z_squared = velocities->z * velocities->z;
-            length_sq = z_squared + (x_squared + y_squared);
-            inverse_length = gxMathFastInvSqrt(length_sq);
-            velocities->x = x * inverse_length;
-            velocities->y *= inverse_length;
-            velocities->z *= inverse_length;
-            speed = 0.01f + frand(0.1f);
-            velocities->x *= speed;
-            velocities->y *= speed;
-            velocities->z *= speed;
-
-            *zero_fields = 0.0f;
-            *scales = 0.5f + sfrand(0.05f);
-            *angles = frand(6.2831855f);
-            colors[0] = 0x7D;
-            colors[1] = 0x7D;
-            colors[2] = 0x7D;
-            colors[3] = 0xFF;
-
-            positions = PFX_FIELD_AT(positions, field_stride);
-            velocities = PFX_FIELD_AT(velocities, vector_stride);
-            scales = PFX_FIELD_AT(scales, field_stride);
-            zero_fields = PFX_FIELD_AT(zero_fields, vector_stride);
-            angles = PFX_FIELD_AT(angles, field_stride);
-            colors += field_stride;
-            index++;
-        }
-    }
-}
-
-float pfx_sh_grinder_crush_blood(void) {
-    float* destination_angles;
-    Vec* source_velocities;
-    Vec* destination_velocities;
-    Vec* destination_positions;
-    Vec* source_positions;
-    unsigned char* destination_colors;
-    unsigned char* source_colors;
-    PfxVm* vm;
-    float* source_zero_fields;
-    float* destination_zero_fields;
-    float* source_scales;
-    float* destination_scales;
-    float* source_angles;
-    Vec* last_position;
-    unsigned char* last_color;
-    int field_stride;
-    int index;
-    MkHdr* emitter_object;
-    int vector_stride;
-    Vec* last_velocity;
-    float* last_zero_field;
-    int last_index;
-    float* last_scale;
-    float* last_angle;
-    float delta_x;
-    float delta_y;
-    float delta_z;
-
-    emitter_object = pfx_get_emitter_obj(apfx, 0);
-    if (g_game_info.bgnd_obj == 0) {
-        if (emitter_object->instance != 0) {
-            emitter_object->typed_vtbl->destroy(emitter_object);
-        }
-        return -1.0f;
-    }
-
-    vm = &apfx->vm;
-    source_velocities = pfx_get_field(vm, -1, 0x300);
-    destination_velocities = pfx_get_field(vm, -2, 0x300);
-    source_zero_fields = pfx_get_field(vm, -1, 0x301);
-    destination_zero_fields = pfx_get_field(vm, -2, 0x301);
-    destination_positions = pfx_get_field(vm, -2, 0x100);
-    destination_angles = pfx_get_field(vm, -2, 0x103);
-    source_positions = pfx_get_field(vm, -1, 0x100);
-    source_scales = pfx_get_field(vm, -1, 0x102);
-    destination_scales = pfx_get_field(vm, -2, 0x102);
-    destination_colors = pfx_get_field(vm, -2, 0x101);
-    source_colors = pfx_get_field(vm, -1, 0x101);
-    source_angles = pfx_get_field(vm, -1, 0x103);
-
-    index = 0;
-    field_stride = vm->transforms[0].particle_field_stride;
-    vector_stride = vm->particle_vector_stride;
-    last_index = vm->particle_cursor - 1;
-    last_position = PFX_FIELD_AT(source_positions, field_stride * last_index);
-    last_color = source_colors + field_stride * last_index;
-    last_scale = PFX_FIELD_AT(source_scales, field_stride * last_index);
-    last_angle = PFX_FIELD_AT(source_angles, field_stride * last_index);
-    last_velocity = PFX_FIELD_AT(source_velocities, vector_stride * last_index);
-    last_zero_field = PFX_FIELD_AT(source_zero_fields, vector_stride * last_index);
-
-    while (index < vm->particle_cursor) {
-        source_colors[3] =
-            (source_colors[3] - (int)(15.0f * game_speed));
-        if ((int)source_colors[3] < 0x19) {
-            index--;
-            source_positions->x = last_position->x;
-            source_positions->y = last_position->y;
-            source_positions->z = last_position->z;
-            source_velocities->x = last_velocity->x;
-            source_velocities->y = last_velocity->y;
-            source_velocities->z = last_velocity->z;
-            source_colors[0] = last_color[0];
-            source_colors[1] = last_color[1];
-            source_colors[2] = last_color[2];
-            source_colors[3] = last_color[3];
-            *source_zero_fields = *last_zero_field;
-            *source_scales = *last_scale;
-            *source_angles = *last_angle;
-
-            last_position = PFX_FIELD_AT(last_position, -field_stride);
-            last_color -= field_stride;
-            last_scale = PFX_FIELD_AT(last_scale, -field_stride);
-            last_angle = PFX_FIELD_AT(last_angle, -field_stride);
-            last_velocity = PFX_FIELD_AT(last_velocity, -vector_stride);
-            last_zero_field = PFX_FIELD_AT(last_zero_field, -vector_stride);
-            vm->particle_cursor--;
-        } else {
-            delta_x = source_velocities->x * game_speed;
-            delta_y = source_velocities->y * game_speed;
-            delta_z = source_velocities->z * game_speed;
-            destination_positions->x = source_positions->x + delta_x;
-            destination_positions->y = source_positions->y + delta_y;
-            destination_positions->z = source_positions->z + delta_z;
-            destination_velocities->x = source_velocities->x;
-            destination_velocities->y = source_velocities->y;
-            destination_velocities->z = source_velocities->z;
-            destination_velocities->y -= 0.001f;
-            *destination_zero_fields = *source_zero_fields + game_speed;
-            *destination_scales = *source_scales;
-            *destination_angles = *source_angles;
-            destination_colors[0] = source_colors[0];
-            destination_colors[1] = source_colors[1];
-            destination_colors[2] = source_colors[2];
-            destination_colors[3] = source_colors[3];
-
-            source_positions = PFX_FIELD_AT(source_positions, field_stride);
-            destination_positions = PFX_FIELD_AT(destination_positions, field_stride);
-            source_velocities = PFX_FIELD_AT(source_velocities, vector_stride);
-            destination_velocities = PFX_FIELD_AT(destination_velocities, vector_stride);
-            source_zero_fields = PFX_FIELD_AT(source_zero_fields, vector_stride);
-            destination_zero_fields = PFX_FIELD_AT(destination_zero_fields, vector_stride);
-            source_scales = PFX_FIELD_AT(source_scales, field_stride);
-            destination_scales = PFX_FIELD_AT(destination_scales, field_stride);
-            source_angles = PFX_FIELD_AT(source_angles, field_stride);
-            destination_angles = PFX_FIELD_AT(destination_angles, field_stride);
-            source_colors += field_stride;
-            destination_colors += field_stride;
-        }
-        index++;
-    }
-    return 1.0f;
-}
-
-void sh_start_grinder_crush_blood(Vec* position, PlyrPdata* player, MkObj* object) {
-    MkPfx* effect;
-    MkObj* emitter_object;
-
-    create_pfx(
-        0xA008, 0xA00E, pfx_sh_grinder_crush_blood, &effect,
-        &jab_pfx_table[4], "C - Grinder Crush Blood");
-    if (effect != 0) {
-        set_pfx_texture(
-            &effect->vm, 0x2001E, 0x013F000E);
-        pfx_texture_animate(
-            &effect->vm, 0x80, 0x2A, 0x40, 6, 1.0f);
-        effect->vm.texture_mode = 1;
-        pfx_get_emitter(&effect->vm, 0)->birth_rate = 15.0f;
-        effect->vm.particle_capacity = 0x12C;
-        effect->depth_bias = -50.0f;
-        emitter_object = (MkObj*)pfx_get_emitter_obj(effect, 0);
-        emitter_object->pos.value.x = position->x;
-        emitter_object->pos.value.y = position->y;
-        emitter_object->pos.value.z = position->z;
-    } else {
-        return;
-    }
-    p_grinder_crush_blood_pfx = effect;
-}
-
-void sh_start_grinder_chunk_spew(Vec* position, PlyrPdata* player) {
-    MkPfx* effect;
-    MkObj* emitter_object;
-
-    create_pfx(
-        0xA009, 0xA010, pfx_sh_grinder_meat_spew, &effect,
-        &jab_pfx_table[7], "C - Grinder Chunk Spew");
-    if (effect != 0) {
-        set_pfx_texture(
-            &effect->vm, 0x2001E, 0x013F0013);
-        pfx_texture_animate(
-            &effect->vm, 0x100, 0x40, 0x55, 0xC, 4.0f);
-        effect->vm.texture_mode = 1;
-        pfx_get_emitter(&effect->vm, 0)->birth_rate = 2.0f;
-        effect->vm.particle_capacity = 0x82;
-        effect->depth_bias = -50.0f;
-        effect->field_298 = 120.0f;
-        effect->blood_owner = player;
-        emitter_object = (MkObj*)pfx_get_emitter_obj(effect, 0);
-        emitter_object->pos.value.x = position->x;
-        emitter_object->pos.value.y = position->y;
-        emitter_object->pos.value.z = position->z;
-    }
-}
-
-float pfx_sh_grinder_meat_spew(void) {
-    PfxEmitter* emitter;
-    unsigned char* last_color;
-    Vec* source_velocities;
-    Vec* destination_velocities;
-    float* last_angle;
-    int initial_cursor;
-    Vec* destination_positions;
-    float* source_timers;
-    Vec* source_positions;
-    unsigned char* destination_colors;
-    unsigned char* source_colors;
-    PfxVm* vm;
-    MkObj* emitter_object;
-    float* last_timer;
-    float* source_scales;
-    float* source_angles;
-    int index;
-    int field_stride;
-    int vector_stride;
-    Vec* last_velocity;
-    float* last_scale;
-    int last_index;
-    int last_field_offset;
-    int last_vector_offset;
-    Vec* last_position;
-    float* destination_timers;
-    float* destination_scales;
-    float* destination_angles;
-    Vec particle_vector;
-    float length_sq;
-    float inverse_length;
-    float speed;
-    float result;
-
-    emitter_object = (MkObj*)pfx_get_emitter_obj(apfx, 0);
-    if (g_game_info.bgnd_obj == 0) {
-        if (emitter_object->hdr.instance != 0) {
-            emitter_object->hdr.typed_vtbl->destroy(&emitter_object->hdr);
-        }
-        return -1.0f;
-    }
-
-    vm = &apfx->vm;
-    initial_cursor = apfx->vm.particle_cursor;
-    last_velocity = pfx_get_field(vm, -1, 0x300);
-    source_velocities = last_velocity;
-    destination_velocities = pfx_get_field(vm, -2, 0x300);
-    last_timer = pfx_get_field(vm, -1, 0x301);
-    source_timers = last_timer;
-    destination_timers = pfx_get_field(vm, -2, 0x301);
-    destination_positions = pfx_get_field(vm, -2, 0x100);
-    destination_angles = pfx_get_field(vm, -2, 0x103);
-    last_position = pfx_get_field(vm, -1, 0x100);
-    source_positions = last_position;
-    last_scale = pfx_get_field(vm, -1, 0x102);
-    source_scales = last_scale;
-    destination_scales = pfx_get_field(vm, -2, 0x102);
-    destination_colors = pfx_get_field(vm, -2, 0x101);
-    last_color = pfx_get_field(vm, -1, 0x101);
-    source_colors = last_color;
-    last_angle = pfx_get_field(vm, -1, 0x103);
-    source_angles = last_angle;
-
-    field_stride = vm->transforms[0].particle_field_stride;
-    vector_stride = vm->particle_vector_stride;
-    last_index = vm->particle_cursor - 1;
-    last_field_offset = field_stride * last_index;
-    last_vector_offset = vector_stride * last_index;
-    last_position = PFX_FIELD_AT(last_position, last_field_offset);
-    last_color = PFX_FIELD_AT(last_color, last_field_offset);
-    last_scale = PFX_FIELD_AT(last_scale, last_field_offset);
-    last_angle = PFX_FIELD_AT(last_angle, last_field_offset);
-    last_velocity = PFX_FIELD_AT(last_velocity, last_vector_offset);
-    last_timer = PFX_FIELD_AT(last_timer, last_vector_offset);
-
-    index = 0;
-    while (index < vm->particle_cursor) {
-        if (source_positions->y < g_game_info.field_34 - 1.0f) {
-            index--;
-            source_positions->x = last_position->x;
-            source_positions->y = last_position->y;
-            source_positions->z = last_position->z;
-            source_velocities->x = last_velocity->x;
-            source_velocities->y = last_velocity->y;
-            source_velocities->z = last_velocity->z;
-            source_colors[0] = last_color[0];
-            source_colors[1] = last_color[1];
-            source_colors[2] = last_color[2];
-            source_colors[3] = last_color[3];
-            *source_timers = *last_timer;
-            *source_scales = *last_scale;
-            *source_angles = *last_angle;
-
-            last_position = PFX_FIELD_AT(last_position, -field_stride);
-            last_color -= field_stride;
-            last_scale = PFX_FIELD_AT(last_scale, -field_stride);
-            last_angle = PFX_FIELD_AT(last_angle, -field_stride);
-            last_velocity = PFX_FIELD_AT(last_velocity, -vector_stride);
-            last_timer = PFX_FIELD_AT(last_timer, -vector_stride);
-            vm->particle_cursor--;
-        } else {
-            particle_vector.x = source_velocities->x * game_speed;
-            particle_vector.y = source_velocities->y * game_speed;
-            particle_vector.z = source_velocities->z * game_speed;
-            destination_positions->x = source_positions->x + particle_vector.x;
-            destination_positions->y = source_positions->y + particle_vector.y;
-            destination_positions->z = source_positions->z + particle_vector.z;
-            destination_velocities->x = source_velocities->x;
-            destination_velocities->y = source_velocities->y;
-            destination_velocities->z = source_velocities->z;
-
-            if (destination_positions->z >= 21.65f) {
-                destination_positions->z = 21.65f;
-                destination_velocities->z *= -0.2f;
-                destination_velocities->x *= 0.4f;
-                if (randu0(100) < 15) {
-                    particle_vector.x = destination_positions->x;
-                    particle_vector.y = destination_positions->y;
-                    particle_vector.z = destination_positions->z;
-                    spawn_bld_splat("sh_bloodsplat", 0, &particle_vector);
-                }
-            }
-            destination_velocities->y -= 0.006f;
-            *destination_timers = *source_timers + game_speed;
-            *destination_scales = *source_scales;
-            *destination_angles = *source_angles;
-            destination_colors[0] = source_colors[0];
-            destination_colors[1] = source_colors[1];
-            destination_colors[2] = source_colors[2];
-            destination_colors[3] = source_colors[3];
-
-            source_velocities = PFX_FIELD_AT(source_velocities, vector_stride);
-            destination_velocities = PFX_FIELD_AT(destination_velocities, vector_stride);
-            source_positions = PFX_FIELD_AT(source_positions, field_stride);
-            destination_positions = PFX_FIELD_AT(destination_positions, field_stride);
-            source_timers = PFX_FIELD_AT(source_timers, vector_stride);
-            destination_timers = PFX_FIELD_AT(destination_timers, vector_stride);
-            source_scales = PFX_FIELD_AT(source_scales, field_stride);
-            destination_scales = PFX_FIELD_AT(destination_scales, field_stride);
-            source_angles = PFX_FIELD_AT(source_angles, field_stride);
-            destination_angles = PFX_FIELD_AT(destination_angles, field_stride);
-            source_colors += field_stride;
-            destination_colors += field_stride;
-        }
-        index++;
-    }
-
-    if (apfx->field_298 > 0.0f) {
-        emitter = pfx_get_emitter(vm, 0);
-        if (emitter->birth_rate <
-            (float)(vm->particle_capacity - initial_cursor + 1)) {
-            vm->particle_cursor += (int)pfx_get_emitter(vm, 0)->birth_rate;
-            index = 0;
-            while ((float)index < pfx_get_emitter(vm, 0)->birth_rate) {
-                destination_positions->x =
-                    emitter_object->pos.value.x + sfrand(0.5f);
-                destination_positions->y =
-                    emitter_object->pos.value.y + sfrand(1.0f);
-                destination_positions->z =
-                    emitter_object->pos.value.z + sfrand(0.5f);
-
-                destination_velocities->z = 0.0f;
-                destination_velocities->y = 0.0f;
-                destination_velocities->x = 0.0f;
-                destination_velocities->y = 0.6f + sfrand(0.8f);
-                destination_velocities->x = sfrand(0.4f);
-                destination_velocities->z = 1.0f + frand(0.5f);
-                length_sq =
-                    destination_velocities->x * destination_velocities->x +
-                    destination_velocities->y * destination_velocities->y +
-                    destination_velocities->z * destination_velocities->z;
-                inverse_length = gxMathFastInvSqrt(length_sq);
-                destination_velocities->x = destination_velocities->x * inverse_length;
-                destination_velocities->y *= inverse_length;
-                destination_velocities->z *= inverse_length;
-                speed = 0.2f + frand(0.2f);
-                destination_velocities->x *= speed;
-                destination_velocities->y *= speed;
-                destination_velocities->z *= speed;
-
-                *destination_timers = 0.0f;
-                *destination_scales = grinder_meat_size + sfrand(0.2f);
-                *destination_angles = frand(6.2831855f);
-                destination_colors[0] = 0x96;
-                destination_colors[1] = 0x96;
-                destination_colors[2] = 0x96;
-                destination_colors[3] = 0xFF;
-
-                destination_positions = PFX_FIELD_AT(destination_positions, field_stride);
-                destination_velocities = PFX_FIELD_AT(destination_velocities, vector_stride);
-                destination_scales = PFX_FIELD_AT(destination_scales, field_stride);
-                destination_timers = PFX_FIELD_AT(destination_timers, vector_stride);
-                destination_angles = PFX_FIELD_AT(destination_angles, field_stride);
-                destination_colors += field_stride;
-                index++;
-            }
-        }
-    }
-
-    result = 1.0f;
-    apfx->field_298 -= 1.0f;
-    if (vm->particle_cursor == 0) {
-        if (emitter_object->hdr.instance != 0) {
-            emitter_object->hdr.typed_vtbl->destroy(&emitter_object->hdr);
-        }
-        result = -1.0f;
-    }
-    return result;
-}
-
-void sh_start_grinder_meat_spew(Vec* position, PlyrPdata* player) {
-    MkPfx* effect;
-    MkObj* emitter_object;
-
-    create_pfx(
-        0xA009, 0xA010, pfx_sh_grinder_meat_spew, &effect,
-        &jab_pfx_table[6], "C - Grinder Meat Spew");
-    if (effect != 0) {
-        set_pfx_texture(
-            &effect->vm, 0x2001E, 0x013F0010);
-        pfx_texture_animate(
-            &effect->vm, 0x80, 0x20, 0x20, 0x10, 4.0f);
-        effect->vm.texture_mode = 1;
-        pfx_get_emitter(&effect->vm, 0)->birth_rate = 2.0f;
-        effect->vm.particle_capacity = 0x82;
-        effect->depth_bias = -50.0f;
-        effect->field_298 = 120.0f;
-        effect->blood_owner = player;
-        emitter_object = (MkObj*)pfx_get_emitter_obj(effect, 0);
-        emitter_object->pos.value.x = position->x;
-        emitter_object->pos.value.y = position->y;
-        emitter_object->pos.value.z = position->z;
-    }
-}
-
-static inline float adjust_colors(PfxVm* vm) {
-    if (apfx->field_29C == 53.333332f) {
-        float lifetime;
-
-        lifetime = pfx_get_emitter(vm, 0)->birth_rate;
-        pfx_get_emitter(vm, 0)->birth_rate =
-            (2.0f * lifetime) / 3.0f;
-        apfx->field_2A4 *= 2.0f;
-    } else if (apfx->field_29C == 40.0f) {
-        float lifetime;
-
-        lifetime = pfx_get_emitter(vm, 0)->birth_rate;
-        pfx_get_emitter(vm, 0)->birth_rate =
-            (2.0f * lifetime) / 3.0f;
-        apfx->field_2A4 *= 2.0f;
-    } else if (apfx->field_29C == 20.0f) {
-        float lifetime;
-
-        lifetime = pfx_get_emitter(vm, 0)->birth_rate;
-        pfx_get_emitter(vm, 0)->birth_rate =
-            (2.0f * lifetime) / 3.0f;
-        apfx->field_2A4 *= 1.5f;
-    }
-
-    if (apfx->field_29C > 0.0f) {
-        apfx->field_29C -= game_speed;
-    } else {
-        apfx->field_29C = 0.0f;
-    }
-    if (vm->particle_cursor == 0) {
-        return -1.0f;
-    }
-    if (apfx->field_298 > 0.0f) {
-        apfx->field_298 -= game_speed;
-    } else {
-        return -1.0f;
-    }
-    return 1.0f;
-}
-
-float pfx_react_falling_attach_smoke_to_bones_proc(void) {
-    Vec* destination_velocities;
-    float* last_scale;
-    int initial_cursor;
-    Vec* source_velocities;
-    PfxEmitter* emitter;
-    Vec* destination_positions;
-    Vec* last_velocity;
-    Vec* source_positions;
-    int last_index;
-    unsigned char* destination_colors;
-    unsigned char* last_color;
-    float* destination_timers;
-    float* last_timer;
-    Vec* last_position;
-    int last_field_offset;
-    float* destination_scales;
-    unsigned char* source_colors;
-    float* source_scales;
-    PfxVm* vm;
-    int field_stride;
-    int index;
-    float* source_timers;
-    int last_vector_offset;
-    MkObj* object;
-    int vector_stride;
-    Vec step;
-
-    vm = &apfx->vm;
-    initial_cursor = vm->particle_cursor;
-    last_velocity = pfx_get_field(vm, -1, 0x300);
-    source_velocities = last_velocity;
-    destination_velocities = pfx_get_field(vm, -2, 0x300);
-    last_position = pfx_get_field(vm, -1, 0x100);
-    source_positions = last_position;
-    destination_positions = pfx_get_field(vm, -2, 0x100);
-    last_color = pfx_get_field(vm, -1, 0x101);
-    source_colors = last_color;
-    destination_colors = pfx_get_field(vm, -2, 0x101);
-    last_timer = pfx_get_field(vm, -1, 0x301);
-    source_timers = last_timer;
-    destination_timers = pfx_get_field(vm, -2, 0x301);
-    last_scale = pfx_get_field(vm, -1, 0x102);
-    source_scales = last_scale;
-    destination_scales = pfx_get_field(vm, -2, 0x102);
-
-    field_stride = vm->transforms[0].particle_field_stride;
-    vector_stride = vm->particle_vector_stride;
-    last_index = vm->particle_cursor - 1;
-    last_field_offset = field_stride * last_index;
-    last_vector_offset = vector_stride * last_index;
-    last_position = PFX_FIELD_AT(last_position, last_field_offset);
-    last_color = PFX_FIELD_AT(last_color, last_field_offset);
-    last_scale = PFX_FIELD_AT(last_scale, last_field_offset);
-    last_velocity = PFX_FIELD_AT(last_velocity, last_vector_offset);
-    last_timer = PFX_FIELD_AT(last_timer, last_vector_offset);
-
-    index = 0;
-    while (index < vm->particle_cursor) {
-        source_colors[3] -= (int)(apfx->field_2A4 * game_speed);
-        if ((int)source_colors[3] <= 10.0f + apfx->field_2A4) {
-            index--;
-            source_positions->x = last_position->x;
-            source_positions->y = last_position->y;
-            source_positions->z = last_position->z;
-            source_velocities->x = last_velocity->x;
-            source_velocities->y = last_velocity->y;
-            source_velocities->z = last_velocity->z;
-            source_colors[0] = last_color[0];
-            source_colors[1] = last_color[1];
-            source_colors[2] = last_color[2];
-            source_colors[3] = last_color[3];
-            *source_scales = *last_scale;
-            *source_timers = *last_timer;
-
-            last_position = PFX_FIELD_AT(last_position, -field_stride);
-            last_color -= field_stride;
-            last_scale = PFX_FIELD_AT(last_scale, -field_stride);
-            last_velocity = PFX_FIELD_AT(last_velocity, -vector_stride);
-            last_timer = PFX_FIELD_AT(last_timer, -vector_stride);
-            vm->particle_cursor--;
-        } else {
-            destination_colors[0] = source_colors[0];
-            destination_colors[1] = source_colors[1];
-            destination_colors[2] = source_colors[2];
-            destination_colors[3] = source_colors[3];
-            *destination_timers = *source_timers + game_speed;
-            if (*source_scales < 0.5f) {
-                *source_scales += 0.05f * game_speed;
-                if (*source_scales > 0.5f) {
-                    *source_scales = 0.5f;
-                }
-            }
-            *destination_scales = *source_scales;
-
-            step.x = source_velocities->x * game_speed;
-            step.y = source_velocities->y * game_speed;
-            step.z = source_velocities->z * game_speed;
-            destination_positions->x = source_positions->x + step.x;
-            destination_positions->y = source_positions->y + step.y;
-            destination_positions->z = source_positions->z + step.z;
-            destination_velocities->x = source_velocities->x;
-            destination_velocities->y = source_velocities->y;
-            destination_velocities->z = source_velocities->z;
-
-            destination_colors += field_stride;
-            source_colors += field_stride;
-            destination_timers = PFX_FIELD_AT(destination_timers, vector_stride);
-            source_timers = PFX_FIELD_AT(source_timers, vector_stride);
-            destination_scales = PFX_FIELD_AT(destination_scales, field_stride);
-            source_scales = PFX_FIELD_AT(source_scales, field_stride);
-            source_positions = PFX_FIELD_AT(source_positions, field_stride);
-            destination_positions = PFX_FIELD_AT(destination_positions, field_stride);
-            source_velocities = PFX_FIELD_AT(source_velocities, vector_stride);
-            destination_velocities = PFX_FIELD_AT(destination_velocities, vector_stride);
-        }
-        index++;
-    }
-
-    if (apfx->field_29C > 0.0f) {
-        emitter = pfx_get_emitter(vm, 0);
-        if (emitter->birth_rate <
-            (float)(vm->particle_capacity - initial_cursor)) {
-            int spawn_count;
-
-            spawn_count = pfx_get_emitter(vm, 0)->birth_rate;
-            vm->particle_cursor += spawn_count;
-            object = (MkObj*)MK_LIVE(
-                (MkHdr*)apfx->tracked_object, apfx->tracked_object_instance);
-
-            index = 0;
-            while ((float)index < pfx_get_emitter(vm, 0)->birth_rate) {
-                Vec start;
-                Vec end;
-                Vec offset;
-                float interpolation;
-                int bone_index;
-
-                bone_index = index % 12;
-                get_bone_world_pos(
-                    object,
-                    skeleton_start_bone_id[apfx->effect_state][bone_index],
-                    &start);
-                get_bone_world_pos(
-                    object,
-                    skeleton_end_bone_id[apfx->effect_state][bone_index],
-                    &end);
-                v3_sub_v3(&offset, &end, &start);
-                interpolation = frand(1.0f);
-                offset.x *= interpolation;
-                offset.y *= interpolation;
-                offset.z *= interpolation;
-                start.x = offset.x + start.x;
-                start.y = offset.y + start.y;
-                start.z = offset.z + start.z;
-
-                destination_positions->x =
-                    start.x + sfrand(skeleton_radius_table[bone_index]);
-                destination_positions->y =
-                    start.y + sfrand(skeleton_radius_table[bone_index]);
-                destination_positions->z =
-                    start.z + sfrand(skeleton_radius_table[bone_index]);
-                destination_velocities->y = 0.005f;
-                destination_velocities->z = 0.0f;
-                destination_velocities->x = 0.0f;
-                destination_colors[3] = 0xB4;
-                if (apfx->field_29C < 40.0f) {
-                    destination_colors[3] =
-                        (destination_colors[3] * 2) / 3;
-                }
-                destination_colors[0] = 0x8E;
-                destination_colors[1] = 0x87;
-                destination_colors[2] = 0x82;
-                *destination_scales = 0.7f;
-                *destination_timers = 0.0f;
-
-                destination_positions = PFX_FIELD_AT(destination_positions, field_stride);
-                destination_velocities = PFX_FIELD_AT(destination_velocities, vector_stride);
-                destination_colors += field_stride;
-                destination_scales = PFX_FIELD_AT(destination_scales, field_stride);
-                destination_timers = PFX_FIELD_AT(destination_timers, vector_stride);
-                index++;
-            }
-            apfx->effect_state = apfx->effect_state != 1;
-        } else {
-            apfx->field_29C += 1.0f;
-        }
-    }
-
-    return adjust_colors(vm);
 }
 
 float pfx_kenshi_lift_smoke(void) {
@@ -2204,7 +439,1771 @@ float pfx_kenshi_lift_smoke(void) {
     return 1.0f;
 }
 
-static void splatter_init(PfxVm* vm) {
-    vm->frame_flag_bits.bit4 = 1;
-    vm->frame_flag_bits.frame_end_pending = 1;
+static float adjust_colors(PfxVm* vm) {
+    if (apfx->field_29C == 53.333332f) {
+        float lifetime;
+
+        lifetime = pfx_get_emitter(vm, 0)->birth_rate;
+        pfx_get_emitter(vm, 0)->birth_rate =
+            (2.0f * lifetime) / 3.0f;
+        apfx->field_2A4 *= 2.0f;
+    } else if (apfx->field_29C == 40.0f) {
+        float lifetime;
+
+        lifetime = pfx_get_emitter(vm, 0)->birth_rate;
+        pfx_get_emitter(vm, 0)->birth_rate =
+            (2.0f * lifetime) / 3.0f;
+        apfx->field_2A4 *= 2.0f;
+    } else if (apfx->field_29C == 20.0f) {
+        float lifetime;
+
+        lifetime = pfx_get_emitter(vm, 0)->birth_rate;
+        pfx_get_emitter(vm, 0)->birth_rate =
+            (2.0f * lifetime) / 3.0f;
+        apfx->field_2A4 *= 1.5f;
+    }
+
+    if (apfx->field_29C > 0.0f) {
+        apfx->field_29C -= game_speed;
+    } else {
+        apfx->field_29C = 0.0f;
+    }
+    if (vm->particle_cursor == 0) {
+        return -1.0f;
+    }
+    if (apfx->field_298 > 0.0f) {
+        apfx->field_298 -= game_speed;
+    } else {
+        return -1.0f;
+    }
+    return 1.0f;
+}
+
+static MkPfx* react_falling_attach_smoke_to_bone(MkObj* object, int bone) {
+    MkPfx* smoke;
+
+    create_pfx(
+        0xA001, 0xA001,
+        pfx_react_falling_attach_smoke_to_bones_proc, &smoke,
+        &jab_pfx_table[3], "C - Smoke Reaction");
+    if (smoke == 0) {
+        return 0;
+    }
+    set_pfx_texture(
+        &smoke->vm, 0x10005, 0x2003C);
+    pfx_bind_emitter_to_obj_bone(smoke, object, bone);
+    pfx_get_emitter(&smoke->vm, 0)->birth_rate = 8.0f;
+    smoke->vm.particle_capacity = 0x1EF;
+    smoke->depth_bias = -50.0f;
+    smoke->field_298 = 100.0f;
+    smoke->field_29C = 80.0f;
+    smoke->field_2A4 = 1.0f;
+    smoke->tracked_object = object;
+    smoke->tracked_object_instance = object->hdr.instance;
+    return smoke;
+}
+
+float pfx_react_falling_attach_smoke_to_bones_proc(void) {
+    Vec* destination_velocities;
+    float* last_scale;
+    int initial_cursor;
+    Vec* source_velocities;
+    PfxEmitter* emitter;
+    Vec* destination_positions;
+    Vec* last_velocity;
+    Vec* source_positions;
+    int last_index;
+    unsigned char* destination_colors;
+    unsigned char* last_color;
+    float* destination_timers;
+    float* last_timer;
+    Vec* last_position;
+    int last_field_offset;
+    float* destination_scales;
+    unsigned char* source_colors;
+    float* source_scales;
+    PfxVm* vm;
+    int field_stride;
+    int index;
+    float* source_timers;
+    int last_vector_offset;
+    MkObj* object;
+    int vector_stride;
+    Vec step;
+
+    vm = &apfx->vm;
+    initial_cursor = vm->particle_cursor;
+    last_velocity = pfx_get_field(vm, -1, 0x300);
+    source_velocities = last_velocity;
+    destination_velocities = pfx_get_field(vm, -2, 0x300);
+    last_position = pfx_get_field(vm, -1, 0x100);
+    source_positions = last_position;
+    destination_positions = pfx_get_field(vm, -2, 0x100);
+    last_color = pfx_get_field(vm, -1, 0x101);
+    source_colors = last_color;
+    destination_colors = pfx_get_field(vm, -2, 0x101);
+    last_timer = pfx_get_field(vm, -1, 0x301);
+    source_timers = last_timer;
+    destination_timers = pfx_get_field(vm, -2, 0x301);
+    last_scale = pfx_get_field(vm, -1, 0x102);
+    source_scales = last_scale;
+    destination_scales = pfx_get_field(vm, -2, 0x102);
+
+    field_stride = vm->transforms[0].particle_field_stride;
+    vector_stride = vm->particle_vector_stride;
+    last_index = vm->particle_cursor - 1;
+    last_field_offset = field_stride * last_index;
+    last_vector_offset = vector_stride * last_index;
+    last_position = PFX_FIELD_AT(last_position, last_field_offset);
+    last_color = PFX_FIELD_AT(last_color, last_field_offset);
+    last_scale = PFX_FIELD_AT(last_scale, last_field_offset);
+    last_velocity = PFX_FIELD_AT(last_velocity, last_vector_offset);
+    last_timer = PFX_FIELD_AT(last_timer, last_vector_offset);
+
+    index = 0;
+    while (index < vm->particle_cursor) {
+        source_colors[3] -= (int)(apfx->field_2A4 * game_speed);
+        if ((int)source_colors[3] <= 10.0f + apfx->field_2A4) {
+            index--;
+            source_positions->x = last_position->x;
+            source_positions->y = last_position->y;
+            source_positions->z = last_position->z;
+            source_velocities->x = last_velocity->x;
+            source_velocities->y = last_velocity->y;
+            source_velocities->z = last_velocity->z;
+            source_colors[0] = last_color[0];
+            source_colors[1] = last_color[1];
+            source_colors[2] = last_color[2];
+            source_colors[3] = last_color[3];
+            *source_scales = *last_scale;
+            *source_timers = *last_timer;
+
+            last_position = PFX_FIELD_AT(last_position, -field_stride);
+            last_color -= field_stride;
+            last_scale = PFX_FIELD_AT(last_scale, -field_stride);
+            last_velocity = PFX_FIELD_AT(last_velocity, -vector_stride);
+            last_timer = PFX_FIELD_AT(last_timer, -vector_stride);
+            vm->particle_cursor--;
+        } else {
+            destination_colors[0] = source_colors[0];
+            destination_colors[1] = source_colors[1];
+            destination_colors[2] = source_colors[2];
+            destination_colors[3] = source_colors[3];
+            *destination_timers = *source_timers + game_speed;
+            if (*source_scales < 0.5f) {
+                *source_scales += 0.05f * game_speed;
+                if (*source_scales > 0.5f) {
+                    *source_scales = 0.5f;
+                }
+            }
+            *destination_scales = *source_scales;
+
+            step.x = source_velocities->x * game_speed;
+            step.y = source_velocities->y * game_speed;
+            step.z = source_velocities->z * game_speed;
+            destination_positions->x = source_positions->x + step.x;
+            destination_positions->y = source_positions->y + step.y;
+            destination_positions->z = source_positions->z + step.z;
+            destination_velocities->x = source_velocities->x;
+            destination_velocities->y = source_velocities->y;
+            destination_velocities->z = source_velocities->z;
+
+            destination_colors += field_stride;
+            source_colors += field_stride;
+            destination_timers = PFX_FIELD_AT(destination_timers, vector_stride);
+            source_timers = PFX_FIELD_AT(source_timers, vector_stride);
+            destination_scales = PFX_FIELD_AT(destination_scales, field_stride);
+            source_scales = PFX_FIELD_AT(source_scales, field_stride);
+            source_positions = PFX_FIELD_AT(source_positions, field_stride);
+            destination_positions = PFX_FIELD_AT(destination_positions, field_stride);
+            source_velocities = PFX_FIELD_AT(source_velocities, vector_stride);
+            destination_velocities = PFX_FIELD_AT(destination_velocities, vector_stride);
+        }
+        index++;
+    }
+
+    if (apfx->field_29C > 0.0f) {
+        emitter = pfx_get_emitter(vm, 0);
+        if (emitter->birth_rate <
+            (float)(vm->particle_capacity - initial_cursor)) {
+            int spawn_count;
+
+            spawn_count = pfx_get_emitter(vm, 0)->birth_rate;
+            vm->particle_cursor += spawn_count;
+            object = (MkObj*)MK_LIVE(
+                (MkHdr*)apfx->tracked_object, apfx->tracked_object_instance);
+
+            index = 0;
+            while ((float)index < pfx_get_emitter(vm, 0)->birth_rate) {
+                Vec start;
+                Vec end;
+                Vec offset;
+                float interpolation;
+                int bone_index;
+
+                bone_index = index % 12;
+                get_bone_world_pos(
+                    object,
+                    skeleton_start_bone_id[apfx->effect_state][bone_index],
+                    &start);
+                get_bone_world_pos(
+                    object,
+                    skeleton_end_bone_id[apfx->effect_state][bone_index],
+                    &end);
+                v3_sub_v3(&offset, &end, &start);
+                interpolation = frand(1.0f);
+                offset.x *= interpolation;
+                offset.y *= interpolation;
+                offset.z *= interpolation;
+                start.x = offset.x + start.x;
+                start.y = offset.y + start.y;
+                start.z = offset.z + start.z;
+
+                destination_positions->x =
+                    start.x + sfrand(skeleton_radius_table[bone_index]);
+                destination_positions->y =
+                    start.y + sfrand(skeleton_radius_table[bone_index]);
+                destination_positions->z =
+                    start.z + sfrand(skeleton_radius_table[bone_index]);
+                destination_velocities->y = 0.005f;
+                destination_velocities->z = 0.0f;
+                destination_velocities->x = 0.0f;
+                destination_colors[3] = 0xB4;
+                if (apfx->field_29C < 40.0f) {
+                    destination_colors[3] =
+                        (destination_colors[3] * 2) / 3;
+                }
+                destination_colors[0] = 0x8E;
+                destination_colors[1] = 0x87;
+                destination_colors[2] = 0x82;
+                *destination_scales = 0.7f;
+                *destination_timers = 0.0f;
+
+                destination_positions = PFX_FIELD_AT(destination_positions, field_stride);
+                destination_velocities = PFX_FIELD_AT(destination_velocities, vector_stride);
+                destination_colors += field_stride;
+                destination_scales = PFX_FIELD_AT(destination_scales, field_stride);
+                destination_timers = PFX_FIELD_AT(destination_timers, vector_stride);
+                index++;
+            }
+            apfx->effect_state = apfx->effect_state != 1;
+        } else {
+            apfx->field_29C += 1.0f;
+        }
+    }
+
+    return adjust_colors(vm);
+}
+
+void sh_start_grinder_meat_spew(Vec* position, PlyrPdata* player) {
+    MkPfx* effect;
+    MkObj* emitter_object;
+
+    create_pfx(
+        0xA009, 0xA010, pfx_sh_grinder_meat_spew, &effect,
+        &jab_pfx_table[6], "C - Grinder Meat Spew");
+    if (effect != 0) {
+        set_pfx_texture(
+            &effect->vm, 0x2001E, 0x013F0010);
+        pfx_texture_animate(
+            &effect->vm, 0x80, 0x20, 0x20, 0x10, 4.0f);
+        effect->vm.texture_mode = 1;
+        pfx_get_emitter(&effect->vm, 0)->birth_rate = 2.0f;
+        effect->vm.particle_capacity = 0x82;
+        effect->depth_bias = -50.0f;
+        effect->field_298 = 120.0f;
+        effect->blood_owner = player;
+        emitter_object = (MkObj*)pfx_get_emitter_obj(effect, 0);
+        emitter_object->pos.value.x = position->x;
+        emitter_object->pos.value.y = position->y;
+        emitter_object->pos.value.z = position->z;
+    }
+}
+
+float pfx_sh_grinder_meat_spew(void) {
+    PfxEmitter* emitter;
+    unsigned char* last_color;
+    Vec* source_velocities;
+    Vec* destination_velocities;
+    float* last_angle;
+    int initial_cursor;
+    Vec* destination_positions;
+    float* source_timers;
+    Vec* source_positions;
+    unsigned char* destination_colors;
+    unsigned char* source_colors;
+    PfxVm* vm;
+    MkObj* emitter_object;
+    float* last_timer;
+    float* source_scales;
+    float* source_angles;
+    int index;
+    int field_stride;
+    int vector_stride;
+    Vec* last_velocity;
+    float* last_scale;
+    int last_index;
+    int last_field_offset;
+    int last_vector_offset;
+    Vec* last_position;
+    float* destination_timers;
+    float* destination_scales;
+    float* destination_angles;
+    Vec particle_vector;
+    float length_sq;
+    float inverse_length;
+    float speed;
+    float result;
+
+    emitter_object = (MkObj*)pfx_get_emitter_obj(apfx, 0);
+    if (g_game_info.bgnd_obj == 0) {
+        if (emitter_object->hdr.instance != 0) {
+            emitter_object->hdr.typed_vtbl->destroy(&emitter_object->hdr);
+        }
+        return -1.0f;
+    }
+
+    vm = &apfx->vm;
+    initial_cursor = apfx->vm.particle_cursor;
+    last_velocity = pfx_get_field(vm, -1, 0x300);
+    source_velocities = last_velocity;
+    destination_velocities = pfx_get_field(vm, -2, 0x300);
+    last_timer = pfx_get_field(vm, -1, 0x301);
+    source_timers = last_timer;
+    destination_timers = pfx_get_field(vm, -2, 0x301);
+    destination_positions = pfx_get_field(vm, -2, 0x100);
+    destination_angles = pfx_get_field(vm, -2, 0x103);
+    last_position = pfx_get_field(vm, -1, 0x100);
+    source_positions = last_position;
+    last_scale = pfx_get_field(vm, -1, 0x102);
+    source_scales = last_scale;
+    destination_scales = pfx_get_field(vm, -2, 0x102);
+    destination_colors = pfx_get_field(vm, -2, 0x101);
+    last_color = pfx_get_field(vm, -1, 0x101);
+    source_colors = last_color;
+    last_angle = pfx_get_field(vm, -1, 0x103);
+    source_angles = last_angle;
+
+    field_stride = vm->transforms[0].particle_field_stride;
+    vector_stride = vm->particle_vector_stride;
+    last_index = vm->particle_cursor - 1;
+    last_field_offset = field_stride * last_index;
+    last_vector_offset = vector_stride * last_index;
+    last_position = PFX_FIELD_AT(last_position, last_field_offset);
+    last_color = PFX_FIELD_AT(last_color, last_field_offset);
+    last_scale = PFX_FIELD_AT(last_scale, last_field_offset);
+    last_angle = PFX_FIELD_AT(last_angle, last_field_offset);
+    last_velocity = PFX_FIELD_AT(last_velocity, last_vector_offset);
+    last_timer = PFX_FIELD_AT(last_timer, last_vector_offset);
+
+    index = 0;
+    while (index < vm->particle_cursor) {
+        if (source_positions->y < g_game_info.field_34 - 1.0f) {
+            index--;
+            source_positions->x = last_position->x;
+            source_positions->y = last_position->y;
+            source_positions->z = last_position->z;
+            source_velocities->x = last_velocity->x;
+            source_velocities->y = last_velocity->y;
+            source_velocities->z = last_velocity->z;
+            source_colors[0] = last_color[0];
+            source_colors[1] = last_color[1];
+            source_colors[2] = last_color[2];
+            source_colors[3] = last_color[3];
+            *source_timers = *last_timer;
+            *source_scales = *last_scale;
+            *source_angles = *last_angle;
+
+            last_position = PFX_FIELD_AT(last_position, -field_stride);
+            last_color -= field_stride;
+            last_scale = PFX_FIELD_AT(last_scale, -field_stride);
+            last_angle = PFX_FIELD_AT(last_angle, -field_stride);
+            last_velocity = PFX_FIELD_AT(last_velocity, -vector_stride);
+            last_timer = PFX_FIELD_AT(last_timer, -vector_stride);
+            vm->particle_cursor--;
+        } else {
+            particle_vector.x = source_velocities->x * game_speed;
+            particle_vector.y = source_velocities->y * game_speed;
+            particle_vector.z = source_velocities->z * game_speed;
+            destination_positions->x = source_positions->x + particle_vector.x;
+            destination_positions->y = source_positions->y + particle_vector.y;
+            destination_positions->z = source_positions->z + particle_vector.z;
+            destination_velocities->x = source_velocities->x;
+            destination_velocities->y = source_velocities->y;
+            destination_velocities->z = source_velocities->z;
+
+            if (destination_positions->z >= 21.65f) {
+                destination_positions->z = 21.65f;
+                destination_velocities->z *= -0.2f;
+                destination_velocities->x *= 0.4f;
+                if (randu0(100) < 15) {
+                    particle_vector.x = destination_positions->x;
+                    particle_vector.y = destination_positions->y;
+                    particle_vector.z = destination_positions->z;
+                    spawn_bld_splat("sh_bloodsplat", 0, &particle_vector);
+                }
+            }
+            destination_velocities->y -= 0.006f;
+            *destination_timers = *source_timers + game_speed;
+            *destination_scales = *source_scales;
+            *destination_angles = *source_angles;
+            destination_colors[0] = source_colors[0];
+            destination_colors[1] = source_colors[1];
+            destination_colors[2] = source_colors[2];
+            destination_colors[3] = source_colors[3];
+
+            source_velocities = PFX_FIELD_AT(source_velocities, vector_stride);
+            destination_velocities = PFX_FIELD_AT(destination_velocities, vector_stride);
+            source_positions = PFX_FIELD_AT(source_positions, field_stride);
+            destination_positions = PFX_FIELD_AT(destination_positions, field_stride);
+            source_timers = PFX_FIELD_AT(source_timers, vector_stride);
+            destination_timers = PFX_FIELD_AT(destination_timers, vector_stride);
+            source_scales = PFX_FIELD_AT(source_scales, field_stride);
+            destination_scales = PFX_FIELD_AT(destination_scales, field_stride);
+            source_angles = PFX_FIELD_AT(source_angles, field_stride);
+            destination_angles = PFX_FIELD_AT(destination_angles, field_stride);
+            source_colors += field_stride;
+            destination_colors += field_stride;
+        }
+        index++;
+    }
+
+    if (apfx->field_298 > 0.0f) {
+        emitter = pfx_get_emitter(vm, 0);
+        if (emitter->birth_rate <
+            (float)(vm->particle_capacity - initial_cursor + 1)) {
+            vm->particle_cursor += (int)pfx_get_emitter(vm, 0)->birth_rate;
+            index = 0;
+            while ((float)index < pfx_get_emitter(vm, 0)->birth_rate) {
+                destination_positions->x =
+                    emitter_object->pos.value.x + sfrand(0.5f);
+                destination_positions->y =
+                    emitter_object->pos.value.y + sfrand(1.0f);
+                destination_positions->z =
+                    emitter_object->pos.value.z + sfrand(0.5f);
+
+                destination_velocities->z = 0.0f;
+                destination_velocities->y = 0.0f;
+                destination_velocities->x = 0.0f;
+                destination_velocities->y = 0.6f + sfrand(0.8f);
+                destination_velocities->x = sfrand(0.4f);
+                destination_velocities->z = 1.0f + frand(0.5f);
+                length_sq =
+                    destination_velocities->x * destination_velocities->x +
+                    destination_velocities->y * destination_velocities->y +
+                    destination_velocities->z * destination_velocities->z;
+                inverse_length = gxMathFastInvSqrt(length_sq);
+                destination_velocities->x = destination_velocities->x * inverse_length;
+                destination_velocities->y *= inverse_length;
+                destination_velocities->z *= inverse_length;
+                speed = 0.2f + frand(0.2f);
+                destination_velocities->x *= speed;
+                destination_velocities->y *= speed;
+                destination_velocities->z *= speed;
+
+                *destination_timers = 0.0f;
+                *destination_scales = grinder_meat_size + sfrand(0.2f);
+                *destination_angles = frand(6.2831855f);
+                destination_colors[0] = 0x96;
+                destination_colors[1] = 0x96;
+                destination_colors[2] = 0x96;
+                destination_colors[3] = 0xFF;
+
+                destination_positions = PFX_FIELD_AT(destination_positions, field_stride);
+                destination_velocities = PFX_FIELD_AT(destination_velocities, vector_stride);
+                destination_scales = PFX_FIELD_AT(destination_scales, field_stride);
+                destination_timers = PFX_FIELD_AT(destination_timers, vector_stride);
+                destination_angles = PFX_FIELD_AT(destination_angles, field_stride);
+                destination_colors += field_stride;
+                index++;
+            }
+        }
+    }
+
+    result = 1.0f;
+    apfx->field_298 -= 1.0f;
+    if (vm->particle_cursor == 0) {
+        if (emitter_object->hdr.instance != 0) {
+            emitter_object->hdr.typed_vtbl->destroy(&emitter_object->hdr);
+        }
+        result = -1.0f;
+    }
+    return result;
+}
+
+void sh_start_grinder_chunk_spew(Vec* position, PlyrPdata* player) {
+    MkPfx* effect;
+    MkObj* emitter_object;
+
+    create_pfx(
+        0xA009, 0xA010, pfx_sh_grinder_meat_spew, &effect,
+        &jab_pfx_table[7], "C - Grinder Chunk Spew");
+    if (effect != 0) {
+        set_pfx_texture(
+            &effect->vm, 0x2001E, 0x013F0013);
+        pfx_texture_animate(
+            &effect->vm, 0x100, 0x40, 0x55, 0xC, 4.0f);
+        effect->vm.texture_mode = 1;
+        pfx_get_emitter(&effect->vm, 0)->birth_rate = 2.0f;
+        effect->vm.particle_capacity = 0x82;
+        effect->depth_bias = -50.0f;
+        effect->field_298 = 120.0f;
+        effect->blood_owner = player;
+        emitter_object = (MkObj*)pfx_get_emitter_obj(effect, 0);
+        emitter_object->pos.value.x = position->x;
+        emitter_object->pos.value.y = position->y;
+        emitter_object->pos.value.z = position->z;
+    }
+}
+
+void sh_start_grinder_crush_blood(Vec* position, PlyrPdata* player, MkObj* object) {
+    MkPfx* effect;
+    MkObj* emitter_object;
+
+    create_pfx(
+        0xA008, 0xA00E, pfx_sh_grinder_crush_blood, &effect,
+        &jab_pfx_table[4], "C - Grinder Crush Blood");
+    if (effect != 0) {
+        set_pfx_texture(
+            &effect->vm, 0x2001E, 0x013F000E);
+        pfx_texture_animate(
+            &effect->vm, 0x80, 0x2A, 0x40, 6, 1.0f);
+        effect->vm.texture_mode = 1;
+        pfx_get_emitter(&effect->vm, 0)->birth_rate = 15.0f;
+        effect->vm.particle_capacity = 0x12C;
+        effect->depth_bias = -50.0f;
+        emitter_object = (MkObj*)pfx_get_emitter_obj(effect, 0);
+        emitter_object->pos.value.x = position->x;
+        emitter_object->pos.value.y = position->y;
+        emitter_object->pos.value.z = position->z;
+    } else {
+        return;
+    }
+    p_grinder_crush_blood_pfx = effect;
+}
+
+float pfx_sh_grinder_crush_blood(void) {
+    float* destination_angles;
+    Vec* source_velocities;
+    Vec* destination_velocities;
+    Vec* destination_positions;
+    Vec* source_positions;
+    unsigned char* destination_colors;
+    unsigned char* source_colors;
+    PfxVm* vm;
+    float* source_zero_fields;
+    float* destination_zero_fields;
+    float* source_scales;
+    float* destination_scales;
+    float* source_angles;
+    Vec* last_position;
+    unsigned char* last_color;
+    int field_stride;
+    int index;
+    MkHdr* emitter_object;
+    int vector_stride;
+    Vec* last_velocity;
+    float* last_zero_field;
+    int last_index;
+    float* last_scale;
+    float* last_angle;
+    float delta_x;
+    float delta_y;
+    float delta_z;
+
+    emitter_object = pfx_get_emitter_obj(apfx, 0);
+    if (g_game_info.bgnd_obj == 0) {
+        if (emitter_object->instance != 0) {
+            emitter_object->typed_vtbl->destroy(emitter_object);
+        }
+        return -1.0f;
+    }
+
+    vm = &apfx->vm;
+    source_velocities = pfx_get_field(vm, -1, 0x300);
+    destination_velocities = pfx_get_field(vm, -2, 0x300);
+    source_zero_fields = pfx_get_field(vm, -1, 0x301);
+    destination_zero_fields = pfx_get_field(vm, -2, 0x301);
+    destination_positions = pfx_get_field(vm, -2, 0x100);
+    destination_angles = pfx_get_field(vm, -2, 0x103);
+    source_positions = pfx_get_field(vm, -1, 0x100);
+    source_scales = pfx_get_field(vm, -1, 0x102);
+    destination_scales = pfx_get_field(vm, -2, 0x102);
+    destination_colors = pfx_get_field(vm, -2, 0x101);
+    source_colors = pfx_get_field(vm, -1, 0x101);
+    source_angles = pfx_get_field(vm, -1, 0x103);
+
+    index = 0;
+    field_stride = vm->transforms[0].particle_field_stride;
+    vector_stride = vm->particle_vector_stride;
+    last_index = vm->particle_cursor - 1;
+    last_position = PFX_FIELD_AT(source_positions, field_stride * last_index);
+    last_color = source_colors + field_stride * last_index;
+    last_scale = PFX_FIELD_AT(source_scales, field_stride * last_index);
+    last_angle = PFX_FIELD_AT(source_angles, field_stride * last_index);
+    last_velocity = PFX_FIELD_AT(source_velocities, vector_stride * last_index);
+    last_zero_field = PFX_FIELD_AT(source_zero_fields, vector_stride * last_index);
+
+    while (index < vm->particle_cursor) {
+        source_colors[3] =
+            (source_colors[3] - (int)(15.0f * game_speed));
+        if ((int)source_colors[3] < 0x19) {
+            index--;
+            source_positions->x = last_position->x;
+            source_positions->y = last_position->y;
+            source_positions->z = last_position->z;
+            source_velocities->x = last_velocity->x;
+            source_velocities->y = last_velocity->y;
+            source_velocities->z = last_velocity->z;
+            source_colors[0] = last_color[0];
+            source_colors[1] = last_color[1];
+            source_colors[2] = last_color[2];
+            source_colors[3] = last_color[3];
+            *source_zero_fields = *last_zero_field;
+            *source_scales = *last_scale;
+            *source_angles = *last_angle;
+
+            last_position = PFX_FIELD_AT(last_position, -field_stride);
+            last_color -= field_stride;
+            last_scale = PFX_FIELD_AT(last_scale, -field_stride);
+            last_angle = PFX_FIELD_AT(last_angle, -field_stride);
+            last_velocity = PFX_FIELD_AT(last_velocity, -vector_stride);
+            last_zero_field = PFX_FIELD_AT(last_zero_field, -vector_stride);
+            vm->particle_cursor--;
+        } else {
+            delta_x = source_velocities->x * game_speed;
+            delta_y = source_velocities->y * game_speed;
+            delta_z = source_velocities->z * game_speed;
+            destination_positions->x = source_positions->x + delta_x;
+            destination_positions->y = source_positions->y + delta_y;
+            destination_positions->z = source_positions->z + delta_z;
+            destination_velocities->x = source_velocities->x;
+            destination_velocities->y = source_velocities->y;
+            destination_velocities->z = source_velocities->z;
+            destination_velocities->y -= 0.001f;
+            *destination_zero_fields = *source_zero_fields + game_speed;
+            *destination_scales = *source_scales;
+            *destination_angles = *source_angles;
+            destination_colors[0] = source_colors[0];
+            destination_colors[1] = source_colors[1];
+            destination_colors[2] = source_colors[2];
+            destination_colors[3] = source_colors[3];
+
+            source_positions = PFX_FIELD_AT(source_positions, field_stride);
+            destination_positions = PFX_FIELD_AT(destination_positions, field_stride);
+            source_velocities = PFX_FIELD_AT(source_velocities, vector_stride);
+            destination_velocities = PFX_FIELD_AT(destination_velocities, vector_stride);
+            source_zero_fields = PFX_FIELD_AT(source_zero_fields, vector_stride);
+            destination_zero_fields = PFX_FIELD_AT(destination_zero_fields, vector_stride);
+            source_scales = PFX_FIELD_AT(source_scales, field_stride);
+            destination_scales = PFX_FIELD_AT(destination_scales, field_stride);
+            source_angles = PFX_FIELD_AT(source_angles, field_stride);
+            destination_angles = PFX_FIELD_AT(destination_angles, field_stride);
+            source_colors += field_stride;
+            destination_colors += field_stride;
+        }
+        index++;
+    }
+    return 1.0f;
+}
+
+void sh_spawn_grinder_crush_blood(void) {
+    MkObj* emitter_object;
+    Vec* velocities;
+    Vec* positions;
+    float* zero_fields;
+    float* angles;
+    float* scales;
+    unsigned char* colors;
+    PfxVm* vm;
+    int index;
+    int field_stride;
+    int vector_stride;
+    PfxEmitter* emitter;
+    float length_sq;
+    float inverse_length;
+    float speed;
+    float x;
+    float x_squared;
+    float y_squared;
+    float z_squared;
+
+    emitter_object = (MkObj*)pfx_get_emitter_obj(p_grinder_crush_blood_pfx, 0);
+    vm = &p_grinder_crush_blood_pfx->vm;
+    field_stride = vm->transforms[0].particle_field_stride;
+    vector_stride = vm->particle_vector_stride;
+    emitter = pfx_get_emitter(vm, 0);
+    if (emitter->birth_rate <
+        (float)(vm->particle_capacity - vm->particle_cursor + 1)) {
+        velocities = pfx_get_field(vm, -2, 0x300);
+        positions = pfx_get_field(vm, -2, 0x100);
+        zero_fields = pfx_get_field(vm, -2, 0x301);
+        angles = pfx_get_field(vm, -2, 0x103);
+        scales = pfx_get_field(vm, -2, 0x102);
+        colors = pfx_get_field(vm, -2, 0x101);
+
+        velocities = PFX_FIELD_AT(velocities, vector_stride * vm->particle_cursor);
+        zero_fields = PFX_FIELD_AT(zero_fields, vector_stride * vm->particle_cursor);
+        colors += field_stride * vm->particle_cursor;
+        positions = PFX_FIELD_AT(positions, field_stride * vm->particle_cursor);
+        scales = PFX_FIELD_AT(scales, field_stride * vm->particle_cursor);
+        angles = PFX_FIELD_AT(angles, field_stride * vm->particle_cursor);
+        vm->particle_cursor += (int)pfx_get_emitter(vm, 0)->birth_rate;
+
+        index = 0;
+        while ((float)index < pfx_get_emitter(vm, 0)->birth_rate) {
+            positions->x = emitter_object->pos.value.x + sfrand(0.5f);
+            positions->y = emitter_object->pos.value.y + sfrand(0.5f);
+            positions->z = emitter_object->pos.value.z + sfrand(0.3f);
+
+            velocities->x = sfrand(1.0f);
+            velocities->y = 0.7f + sfrand(0.7f);
+            velocities->z = -1.0f - frand(0.5f);
+            x = velocities->x;
+            x_squared = x * x;
+            y_squared = velocities->y * velocities->y;
+            z_squared = velocities->z * velocities->z;
+            length_sq = z_squared + (x_squared + y_squared);
+            inverse_length = gxMathFastInvSqrt(length_sq);
+            velocities->x = x * inverse_length;
+            velocities->y *= inverse_length;
+            velocities->z *= inverse_length;
+            speed = 0.01f + frand(0.1f);
+            velocities->x *= speed;
+            velocities->y *= speed;
+            velocities->z *= speed;
+
+            *zero_fields = 0.0f;
+            *scales = 0.5f + sfrand(0.05f);
+            *angles = frand(6.2831855f);
+            colors[0] = 0x7D;
+            colors[1] = 0x7D;
+            colors[2] = 0x7D;
+            colors[3] = 0xFF;
+
+            positions = PFX_FIELD_AT(positions, field_stride);
+            velocities = PFX_FIELD_AT(velocities, vector_stride);
+            scales = PFX_FIELD_AT(scales, field_stride);
+            zero_fields = PFX_FIELD_AT(zero_fields, vector_stride);
+            angles = PFX_FIELD_AT(angles, field_stride);
+            colors += field_stride;
+            index++;
+        }
+    }
+}
+
+void sh_start_grinder_crush_chunks(Vec* position, PlyrPdata* player) {
+    MkPfx* effect;
+    Vec* emitter_position;
+
+    create_pfx(
+        0xA009, 0xA010, pfx_sh_grinder_crush_chunks, &effect,
+        &jab_pfx_table[5], "C - Grinder Crush Chunks");
+    if (effect != 0) {
+        set_pfx_texture(
+            &effect->vm, 0x2001E, 0x013F0013);
+        pfx_texture_animate(
+            &effect->vm, 0x100, 0x40, 0x55, 0xC, 4.0f);
+        effect->vm.texture_mode = 1;
+        pfx_get_emitter(&effect->vm, 0)->birth_rate = 5.0f;
+        effect->vm.particle_capacity = 0x12C;
+        effect->depth_bias = -50.0f;
+        effect->blood_owner = player;
+        emitter_position = &((MkObj*)pfx_get_emitter_obj(effect, 0))->pos.value;
+        emitter_position->x = position->x;
+        emitter_position->y = position->y;
+        emitter_position->z = position->z;
+    } else {
+        return;
+    }
+    p_grinder_crush_chunks_pfx = effect;
+}
+
+float pfx_sh_grinder_crush_chunks(void) {
+    MkHdr* emitter_object;
+    Vec* destination_velocities;
+    Vec* source_velocities;
+    Vec* destination_positions;
+    Vec* source_positions;
+    PfxColor* destination_colors;
+    PfxColor* source_colors;
+    PfxVm* vm;
+    int index;
+    int field_stride;
+    int vector_stride;
+    int* destination_states;
+    int* source_states;
+    float* source_timers;
+    float* source_scales;
+    float* source_angles;
+    int last_index;
+    int last_field_offset;
+    int last_vector_offset;
+    Vec* last_velocity;
+    Vec* last_position;
+    PfxColor* last_color;
+    float* last_timer;
+    int* last_state;
+    float* last_scale;
+    float* last_angle;
+    float* destination_timers;
+    float* destination_scales;
+    float* destination_angles;
+
+    emitter_object = pfx_get_emitter_obj(apfx, 0);
+    if (g_game_info.bgnd_obj == 0) {
+        if (emitter_object->instance != 0) {
+            emitter_object->typed_vtbl->destroy(emitter_object);
+        }
+        return -1.0f;
+    }
+
+    vm = &apfx->vm;
+    last_velocity = pfx_get_field(vm, -1, 0x300);
+    source_velocities = last_velocity;
+    destination_velocities = pfx_get_field(vm, -2, 0x300);
+    last_timer = pfx_get_field(vm, -1, 0x301);
+    source_timers = last_timer;
+    destination_timers = pfx_get_field(vm, -2, 0x301);
+    last_state = pfx_get_field(vm, -1, 0x307);
+    source_states = last_state;
+    destination_states = pfx_get_field(vm, -2, 0x307);
+    destination_positions = pfx_get_field(vm, -2, 0x100);
+    destination_angles = pfx_get_field(vm, -2, 0x103);
+    last_position = pfx_get_field(vm, -1, 0x100);
+    source_positions = last_position;
+    last_scale = pfx_get_field(vm, -1, 0x102);
+    source_scales = last_scale;
+    destination_scales = pfx_get_field(vm, -2, 0x102);
+    destination_colors = pfx_get_field(vm, -2, 0x101);
+    last_color = pfx_get_field(vm, -1, 0x101);
+    source_colors = last_color;
+    last_angle = pfx_get_field(vm, -1, 0x103);
+    source_angles = last_angle;
+
+    field_stride = vm->transforms[0].particle_field_stride;
+    vector_stride = vm->particle_vector_stride;
+    last_index = vm->particle_cursor - 1;
+    last_field_offset = field_stride * last_index;
+    last_vector_offset = vector_stride * last_index;
+    last_position = PFX_FIELD_AT(last_position, last_field_offset);
+    last_color = PFX_FIELD_AT(last_color, last_field_offset);
+    last_scale = PFX_FIELD_AT(last_scale, last_field_offset);
+    last_angle = PFX_FIELD_AT(last_angle, last_field_offset);
+    last_velocity = PFX_FIELD_AT(last_velocity, last_vector_offset);
+    last_timer = PFX_FIELD_AT(last_timer, last_vector_offset);
+    last_state = PFX_FIELD_AT(last_state, last_vector_offset);
+
+    index = 0;
+    while (index < vm->particle_cursor) {
+        if ((float)*source_states >= 500.0f) {
+            index--;
+            source_positions->x = last_position->x;
+            source_positions->y = last_position->y;
+            source_positions->z = last_position->z;
+            source_velocities->x = last_velocity->x;
+            source_velocities->y = last_velocity->y;
+            source_velocities->z = last_velocity->z;
+            source_colors->r = last_color->r;
+            source_colors->g = last_color->g;
+            source_colors->b = last_color->b;
+            source_colors->a = last_color->a;
+            *source_timers = *last_timer;
+            *source_scales = *last_scale;
+            *source_angles = *last_angle;
+            *source_states = *last_state;
+
+            last_position = PFX_FIELD_AT(last_position, -field_stride);
+            last_color = PFX_FIELD_AT(last_color, -field_stride);
+            last_scale = PFX_FIELD_AT(last_scale, -field_stride);
+            last_angle = PFX_FIELD_AT(last_angle, -field_stride);
+            last_velocity = PFX_FIELD_AT(last_velocity, -vector_stride);
+            last_timer = PFX_FIELD_AT(last_timer, -vector_stride);
+            last_state = PFX_FIELD_AT(last_state, -vector_stride);
+            vm->particle_cursor--;
+        } else {
+            float ground_height;
+            float delta_x;
+            float delta_y;
+            float delta_z;
+
+            delta_x = source_velocities->x * game_speed;
+            delta_y = source_velocities->y * game_speed;
+            delta_z = source_velocities->z * game_speed;
+            destination_positions->x = source_positions->x + delta_x;
+            destination_positions->y = source_positions->y + delta_y;
+            destination_positions->z = source_positions->z + delta_z;
+            destination_velocities->x = source_velocities->x;
+            destination_velocities->y = source_velocities->y;
+            destination_velocities->z = source_velocities->z;
+            destination_velocities->y -= 0.004f;
+
+            if (source_positions->y <=
+                (ground_height = 0.1f + g_game_info.field_34)) {
+                if (source_positions->z < 12.2f) {
+                    if (*source_states < 2) {
+                        source_positions->y = ground_height;
+                        *destination_states = *source_states + 1;
+                        destination_positions->y = 0.1f + g_game_info.field_34;
+                        destination_velocities->y *= -0.4f;
+                        destination_velocities->x *= 0.4f;
+                        destination_velocities->z *= 0.4f;
+                        spawn_bld_splat(
+                            "blsplat", apfx->blood_owner, source_positions);
+                    } else {
+                        destination_velocities->z = 0.0f;
+                        destination_velocities->y = 0.0f;
+                        destination_velocities->x = 0.0f;
+                    }
+                } else {
+                    *destination_states = 0x190;
+                }
+            }
+            if (*source_states < 2) {
+                *destination_timers = *source_timers + game_speed;
+            } else {
+                *destination_states = *source_states + 1;
+            }
+            source_velocities = PFX_FIELD_AT(source_velocities, vector_stride);
+            destination_velocities = PFX_FIELD_AT(destination_velocities, vector_stride);
+            source_positions = PFX_FIELD_AT(source_positions, field_stride);
+            destination_positions = PFX_FIELD_AT(destination_positions, field_stride);
+            source_timers = PFX_FIELD_AT(source_timers, vector_stride);
+            destination_timers = PFX_FIELD_AT(destination_timers, vector_stride);
+            *destination_scales = *source_scales;
+            source_scales = PFX_FIELD_AT(source_scales, field_stride);
+            destination_scales = PFX_FIELD_AT(destination_scales, field_stride);
+            *destination_angles = *source_angles;
+            source_angles = PFX_FIELD_AT(source_angles, field_stride);
+            destination_angles = PFX_FIELD_AT(destination_angles, field_stride);
+            source_states = PFX_FIELD_AT(source_states, vector_stride);
+            destination_states = PFX_FIELD_AT(destination_states, vector_stride);
+            destination_colors->r = source_colors->r;
+            destination_colors->g = source_colors->g;
+            destination_colors->b = source_colors->b;
+            destination_colors->a = source_colors->a;
+            source_colors = PFX_FIELD_AT(source_colors, field_stride);
+            destination_colors = PFX_FIELD_AT(destination_colors, field_stride);
+        }
+        index++;
+    }
+    return 1.0f;
+}
+
+static void sh_spawn_grinder_crush_chunks(void) {
+    MkObj* emitter_object;
+    Vec* velocities;
+    Vec* positions;
+    float* timers;
+    int* states;
+    float* angles;
+    float* scales;
+    unsigned char* colors;
+    PfxVm* vm;
+    int index;
+    int field_stride;
+    int vector_stride;
+    PfxEmitter* emitter;
+    float length_sq;
+    float inverse_length;
+    float speed;
+    float x;
+    float x_squared;
+    float y_squared;
+    float z_squared;
+
+    emitter_object = (MkObj*)pfx_get_emitter_obj(p_grinder_crush_chunks_pfx, 0);
+    vm = &p_grinder_crush_chunks_pfx->vm;
+    field_stride = vm->transforms[0].particle_field_stride;
+    vector_stride = vm->particle_vector_stride;
+    emitter = pfx_get_emitter(vm, 0);
+    if (emitter->birth_rate <
+        (float)(vm->particle_capacity - vm->particle_cursor + 1)) {
+        velocities = pfx_get_field(vm, -2, 0x300);
+        positions = pfx_get_field(vm, -2, 0x100);
+        timers = pfx_get_field(vm, -2, 0x301);
+        states = pfx_get_field(vm, -2, 0x307);
+        angles = pfx_get_field(vm, -2, 0x103);
+        scales = pfx_get_field(vm, -2, 0x102);
+        colors = pfx_get_field(vm, -2, 0x101);
+
+        velocities = PFX_FIELD_AT(velocities, vector_stride * vm->particle_cursor);
+        timers = PFX_FIELD_AT(timers, vector_stride * vm->particle_cursor);
+        states = PFX_FIELD_AT(states, vector_stride * vm->particle_cursor);
+        colors += field_stride * vm->particle_cursor;
+        positions = PFX_FIELD_AT(positions, field_stride * vm->particle_cursor);
+        scales = PFX_FIELD_AT(scales, field_stride * vm->particle_cursor);
+        angles = PFX_FIELD_AT(angles, field_stride * vm->particle_cursor);
+        vm->particle_cursor += (int)pfx_get_emitter(vm, 0)->birth_rate;
+
+        index = 0;
+        while ((float)index < pfx_get_emitter(vm, 0)->birth_rate) {
+            positions->x = emitter_object->pos.value.x + sfrand(0.5f);
+            positions->y = emitter_object->pos.value.y + sfrand(0.5f);
+            positions->z = emitter_object->pos.value.z + sfrand(0.3f);
+
+            velocities->x = sfrand(1.0f);
+            velocities->y = 1.0f + frand(1.0f);
+            velocities->z = -1.0f - frand(0.5f);
+            x = velocities->x;
+            x_squared = x * x;
+            y_squared = velocities->y * velocities->y;
+            z_squared = velocities->z * velocities->z;
+            length_sq = z_squared + (x_squared + y_squared);
+            inverse_length = gxMathFastInvSqrt(length_sq);
+            velocities->x = x * inverse_length;
+            velocities->y *= inverse_length;
+            velocities->z *= inverse_length;
+            speed = 0.01f + frand(0.1f);
+            velocities->x *= speed;
+            velocities->y *= speed;
+            velocities->z *= speed;
+
+            *timers = 0.0f;
+            *states = 0;
+            *scales = 0.5f + sfrand(0.3f);
+            *angles = frand(6.2831855f);
+            colors[0] = 0xFF;
+            colors[1] = 0xFF;
+            colors[2] = 0xFF;
+            colors[3] = 0xFF;
+
+            positions = PFX_FIELD_AT(positions, field_stride);
+            velocities = PFX_FIELD_AT(velocities, vector_stride);
+            timers = PFX_FIELD_AT(timers, vector_stride);
+            states = PFX_FIELD_AT(states, vector_stride);
+            scales = PFX_FIELD_AT(scales, field_stride);
+            angles = PFX_FIELD_AT(angles, field_stride);
+            colors += field_stride;
+            index++;
+        }
+    }
+}
+
+void sh_spawn_grinder_crush_pfx(void) {
+    Vec position;
+    int burst;
+
+    get_bone_world_pos(plyr_obj, 0, &position);
+    pfxhandle_bgnd_spawn_at_position(
+        "sh_grinder_crush_chunks", position.x, position.y, position.z);
+
+    for (burst = 0; burst < 5; burst++) {
+        sh_spawn_grinder_crush_blood();
+        _mkproc_sleep_ticks = 1.0f;
+        aproc->vtbl->sleep();
+    }
+}
+
+void sh_set_grinder_speed(float speed) {
+    MkSobj* grinder;
+
+    grinder = obj_find_sobj_by_id(g_game_info.bgnd_obj, 1);
+    grinder->flags_08_bits.angular_velocity_enabled = 1;
+    grinder->ang_vel.y = speed;
+
+    grinder = obj_find_sobj_by_id(g_game_info.bgnd_obj, 2);
+    grinder->flags_08_bits.angular_velocity_enabled = 1;
+    grinder->ang_vel.y = -speed;
+}
+
+static void jab_reset_kabal_dash_react_fx_emitters(void) {
+    int i;
+
+    for (i = 0; i < 9; i++) {
+        if (g_kabal_dash_react_pfx_handles[i] != 0) {
+            fx_reset_emit(g_kabal_dash_react_pfx_handles[i]);
+        }
+        g_kabal_dash_react_pfx_handles[i] = 0;
+    }
+}
+
+float p_kabal_dash_react_pfx(void) {
+    if (g_plyr_pdata == 0 ||
+        (g_plyr_pdata->state != KABAL_DASH_REACTION_STATE &&
+         g_plyr_pdata->previous_state != KABAL_DASH_REACTION_STATE)) {
+        jab_reset_kabal_dash_react_fx_emitters();
+        g_plyr_pdata = 0;
+        return -1.0f;
+    }
+    return 1.0f;
+}
+
+static void jab_kill_kabal_react_fx(void) {
+    MkProc* process;
+
+    process = find_mkproc_pid(0xA026);
+    if (process != 0 && process->instance != 0) {
+        ((MkHdr*)process)->typed_vtbl->destroy((MkHdr*)process);
+    }
+    jab_reset_kabal_dash_react_fx_emitters();
+    g_plyr_pdata = 0;
+}
+
+static void jab_start_kabal_react_fx(void) {
+    unsigned int effect_handle;
+    PlyrPdata* opponent_data;
+
+    if (plyr_obj == 0) {
+        return;
+    }
+    opponent_data = get_his_plyr_pdata();
+    if (opponent_data == 0 || opponent_data->character_id != 0x13) {
+        return;
+    }
+    if (_create_mkproc_generic_nostack(
+            0xA026, 0x2E, p_kabal_dash_react_pfx, 0, 0) == 0) {
+        return;
+    }
+    g_plyr_pdata = get_my_plyr_pdata();
+    effect_handle = fx_by_owner(
+        "kabal_dash_react", pfx_plyr_bankowner(opponent_data->plyr_info));
+    g_kabal_dash_react_pfx_handles[0] =
+        pfxhandle_spawn_at_bid_next(effect_handle, plyr_obj, 1);
+    g_kabal_dash_react_pfx_handles[1] =
+        pfxhandle_spawn_at_bid_next(effect_handle, plyr_obj, 2);
+
+    effect_handle = fx_by_owner(
+        "kabal_dash_react_shin",
+        pfx_plyr_bankowner(opponent_data->plyr_info));
+    g_kabal_dash_react_pfx_handles[2] =
+        pfxhandle_spawn_at_bid_next(effect_handle, plyr_obj, 4);
+    g_kabal_dash_react_pfx_handles[3] =
+        pfxhandle_spawn_at_bid_next(effect_handle, plyr_obj, 5);
+
+    effect_handle = fx_by_owner(
+        "kabal_dash_react_lt",
+        pfx_plyr_bankowner(opponent_data->plyr_info));
+    g_kabal_dash_react_pfx_handles[4] =
+        pfxhandle_spawn_at_bid_next(effect_handle, plyr_obj, 0x14);
+    g_kabal_dash_react_pfx_handles[5] =
+        pfxhandle_spawn_at_bid_next(effect_handle, plyr_obj, 0xF);
+
+    effect_handle = fx_by_owner(
+        "kabal_dash_react_rt",
+        pfx_plyr_bankowner(opponent_data->plyr_info));
+    g_kabal_dash_react_pfx_handles[6] =
+        pfxhandle_spawn_at_bid_next(effect_handle, plyr_obj, 0x15);
+    g_kabal_dash_react_pfx_handles[7] =
+        pfxhandle_spawn_at_bid_next(effect_handle, plyr_obj, 0x11);
+
+    g_kabal_dash_react_pfx_handles[8] = pfxhandle_spawn_at_bid_next(
+        fx_by_owner(
+            "kabal_dash_react_head",
+            pfx_plyr_bankowner(opponent_data->plyr_info)),
+        plyr_obj, 0x10);
+}
+
+void jab_kira_projectile_hand_explode(void) {
+    PlyrPdata* player_data;
+    MkObj* opponent;
+    MkObj* effect_object;
+    RwMatrix* matrix;
+    Vec direction = {0.0f, 0.0f, 0.0f};
+    float right_x;
+    float right_x_sq;
+    float right_y_sq;
+    float right_z_sq;
+    float length_sq;
+    float inverse_length;
+
+    if (plyr_obj == 0) {
+        return;
+    }
+    opponent = get_his_plyr_obj();
+    if (opponent == 0) {
+        return;
+    }
+    player_data = get_my_plyr_pdata();
+    if (player_data == 0 || player_data->character_id != 0x12) {
+        return;
+    }
+
+    effect_object = get_mkobj_frame(0xA010, 0);
+    if (effect_object == 0) {
+        return;
+    }
+    effect_object->flags.airborne = 1;
+    matrix = effect_object->field_24;
+    direction.x = opponent->pos.value.x - plyr_obj->pos.value.x;
+    direction.z = opponent->pos.value.z - plyr_obj->pos.value.z;
+    length_sq = direction.x * direction.x + direction.z * direction.z;
+    inverse_length = gxMathFastInvSqrt(length_sq);
+    direction.x *= inverse_length;
+    direction.z *= inverse_length;
+
+    matrix->at.x = direction.x;
+    matrix->at.y = direction.y;
+    matrix->at.z = direction.z;
+    matrix->up.z = 0.0f;
+    matrix->up.x = 0.0f;
+    matrix->up.y = 1.0f;
+    matrix->right.x =
+        matrix->at.y * matrix->up.z - matrix->at.z * matrix->up.y;
+    matrix->right.y =
+        matrix->at.z * matrix->up.x - matrix->at.x * matrix->up.z;
+    matrix->right.z =
+        matrix->at.x * matrix->up.y - matrix->at.y * matrix->up.x;
+
+    right_x = matrix->right.x;
+    right_x_sq = right_x * right_x;
+    right_y_sq = matrix->right.y * matrix->right.y;
+    right_z_sq = matrix->right.z * matrix->right.z;
+    length_sq = (right_x_sq + right_y_sq) + right_z_sq;
+    inverse_length = gxMathFastInvSqrt(length_sq);
+    matrix->right.x = right_x * inverse_length;
+    matrix->right.y *= inverse_length;
+    matrix->right.z *= inverse_length;
+    matrix->up.x =
+        matrix->right.y * matrix->at.z - matrix->right.z * matrix->at.y;
+    matrix->up.y =
+        matrix->right.z * matrix->at.x - matrix->right.x * matrix->at.z;
+    matrix->up.z =
+        matrix->right.x * matrix->at.y - matrix->right.y * matrix->at.x;
+
+    if (am_i_flipped() != 0) {
+        get_bone_world_pos(plyr_obj, 0x18, &effect_object->field_24->pos_vec);
+    } else {
+        get_bone_world_pos(plyr_obj, 0x19, &effect_object->field_24->pos_vec);
+    }
+    pfxhandle_spawn_at_bid("hand_explode", effect_object, 0x40000000);
+}
+
+void bulvan_function(int command) {
+    switch (command) {
+    case 1:
+        react_falling_attach_smoke_to_bone(plyr_obj, 9);
+        break;
+
+    case 0:
+        start_kenshi_lift_smoke(7.0f, 0.0f);
+        break;
+
+    case 2:
+        jab_start_kabal_react_fx();
+        break;
+
+    case 3:
+        jab_kill_kabal_react_fx();
+        break;
+
+    case 4:
+        jab_kira_projectile_hand_explode();
+        break;
+    }
+}
+
+void jab_setup_kiss_emitter_obj(MkObj* object) {
+    RwMatrix* matrix;
+    Vec head_position;
+    Vec mouth_position;
+    float inverse_length;
+    float length_sq;
+    float at_x;
+    float right_x;
+    float at_x_sq, at_y_sq, at_z_sq;
+    float right_x_sq, right_y_sq, right_z_sq;
+
+    if (plyr_obj != 0 && object != 0) {
+        matrix = object->field_24;
+        if (am_i_flipped() != 0) {
+            get_bone_world_pos(plyr_obj, 0x19, &mouth_position);
+        } else {
+            get_bone_world_pos(plyr_obj, 0x18, &mouth_position);
+        }
+        get_bone_world_pos(plyr_obj, 0xD, &head_position);
+
+        matrix->at.x = mouth_position.x - head_position.x;
+        matrix->at.y = mouth_position.y - head_position.y;
+        matrix->at.z = mouth_position.z - head_position.z;
+        at_x = matrix->at.x;
+        at_x_sq = at_x * at_x;
+        at_y_sq = matrix->at.y * matrix->at.y;
+        at_z_sq = matrix->at.z * matrix->at.z;
+        length_sq = (at_x_sq + at_y_sq) + at_z_sq;
+        inverse_length = gxMathFastInvSqrt(length_sq);
+        matrix->at.x = at_x * inverse_length;
+        matrix->at.y *= inverse_length;
+        matrix->at.z *= inverse_length;
+
+        matrix->up.z = 0.0f;
+        matrix->up.x = 0.0f;
+        matrix->up.y = 1.0f;
+        matrix->right.x =
+            matrix->at.y * matrix->up.z - matrix->at.z * matrix->up.y;
+        matrix->right.y =
+            matrix->at.z * matrix->up.x - matrix->at.x * matrix->up.z;
+        matrix->right.z =
+            matrix->at.x * matrix->up.y - matrix->at.y * matrix->up.x;
+
+        right_x = matrix->right.x;
+        right_x_sq = right_x * right_x;
+        right_y_sq = matrix->right.y * matrix->right.y;
+        right_z_sq = matrix->right.z * matrix->right.z;
+        length_sq = (right_x_sq + right_y_sq) + right_z_sq;
+        inverse_length = gxMathFastInvSqrt(length_sq);
+        matrix->right.x = right_x * inverse_length;
+        matrix->right.y *= inverse_length;
+        matrix->right.z *= inverse_length;
+
+        matrix->up.x =
+            matrix->right.y * matrix->at.z - matrix->right.z * matrix->at.y;
+        matrix->up.y =
+            matrix->right.z * matrix->at.x - matrix->right.x * matrix->at.z;
+        matrix->up.z =
+            matrix->right.x * matrix->at.y - matrix->right.y * matrix->at.x;
+        object->field_24->pos.x = mouth_position.x;
+        object->field_24->pos.y = mouth_position.y;
+        object->field_24->pos.z = mouth_position.z;
+    }
+}
+
+float p_bind_obj_to_obj_bone(void) {
+    struct JadeBindPdata* pdata;
+    MkObj* parent;
+    MkObj* child;
+
+    pdata = (struct JadeBindPdata*)pdata_of_proc(aproc);
+    parent = MK_HDR_LIVE(pdata->parent, pdata->parent_instance);
+    child = MK_HDR_LIVE(pdata->child, pdata->child_instance);
+    if (parent == 0 || child == 0) {
+        return -1.0f;
+    }
+
+    get_bone_world_pos(parent, pdata->parent_bone, &child->pos.value);
+    update_mkobj(child != 0 ? as_mkhdr(&child->hdr) : 0);
+    return 1.0f;
+}
+
+void jab_start_jade_boomerang_throw(
+    struct JabObjectRef* proc_ref, struct JabObjectRef* boomerang_ref,
+    float unused_parameter) {
+    struct JadeBindPdata* pdata;
+    MkObj* player;
+    MkObj* boomerang;
+    MkProc* live_proc;
+    MkProc* bind_proc;
+    PlyrPdata* player_data;
+
+    player_data = get_my_plyr_pdata();
+    if (player_data != 0) {
+        switch (player_data->character_id) {
+        default:
+            return;
+        case JADE_CHARACTER_ID:
+            break;
+        }
+        player = MK_HDR_LIVE(player_data->tracked_obj, player_data->tracked_obj_instance);
+        if (player != 0) {
+            boomerang = MK_HDR_LIVE((MkObj*)boomerang_ref->object, boomerang_ref->instance);
+            if (boomerang == 0) {
+                boomerang = load_named_model_for_player(
+                    "BRANG",
+                    player_data->plyr_num, 0xD000, 0);
+                if (boomerang != 0) {
+                    insert_fgnd_mkobj(boomerang);
+                    boomerang_ref->object = &boomerang->hdr;
+                    boomerang_ref->instance = boomerang->hdr.instance;
+                }
+            }
+            if (boomerang != 0) {
+
+                boomerang->flags.airborne = 1;
+                boomerang->flags.angular_velocity_enabled = 1;
+                boomerang->flags.rotation_enabled = 0;
+
+                live_proc = MK_LIVE((MkProc*)proc_ref->object, proc_ref->instance);
+                bind_proc = live_proc;
+                if (live_proc == 0) {
+                    bind_proc = _create_mkproc_generic_nostack(
+                        JADE_BIND_PID, 0x1F, p_bind_obj_to_obj_bone,
+                        sizeof(struct JadeBindPdata), (MkHdr**)&pdata);
+                }
+                if (live_proc != 0) {
+                    pdata = (struct JadeBindPdata*)pdata_of_proc(live_proc);
+                }
+
+                if (bind_proc != 0) {
+                    proc_ref->object = (MkHdr*)bind_proc;
+                    proc_ref->instance = bind_proc->instance;
+                    pdata->child = boomerang;
+                    pdata->child_instance = boomerang->hdr.instance;
+                    pdata->parent = player;
+                    pdata->parent_instance = player->hdr.instance;
+                    if (am_i_flipped() != 0) {
+                        pdata->parent_bone = 0x1A;
+                    } else {
+                        pdata->parent_bone = 0x1B;
+                    }
+                }
+            }
+        }
+    }
+}
+
+void jab_release_jade_boomerang(struct JabObjectRef* proc_ref) {
+    struct JadeBindPdata* pdata;
+    MkObj* boomerang;
+    MkProc* proc;
+    MkVtableMkproc* vtbl;
+
+    proc = MK_LIVE((MkProc*) proc_ref->object, proc_ref->instance);
+
+    if (proc != 0) {
+        pdata = (struct JadeBindPdata*)pdata_of_proc(proc);
+        boomerang = MK_HDR_LIVE(pdata->child, pdata->child_instance);
+        if (boomerang != 0) {
+            boomerang->flags.angular_velocity_enabled = 1;
+            boomerang->flags.rotation_enabled = 1;
+            boomerang->ang_vel.x = 0.3f;
+        }
+        if (proc->instance != 0) {
+            vtbl = proc->vtbl;
+            vtbl->destroy(proc);
+        }
+    }
+    proc_ref->object = 0;
+    proc_ref->instance = 0;
+}
+
+void obj_scale_over_time(MkObj* object, Vec* target, float ticks) {
+    float delta_y;
+    float delta_z;
+    float delta_x;
+
+    object->flags.scale_active = 1;
+
+    delta_x = (target->x - object->scale.x) / (ticks * game_speed);
+    delta_y = (target->y - object->scale.y) / (ticks * game_speed);
+    delta_z = (target->z - object->scale.z) / (ticks * game_speed);
+
+    while (ticks > 0.0f) {
+        object->scale.x += delta_x;
+        if (object->scale.x < 0.0f) {
+            object->scale.x = 0.0f;
+        }
+        object->scale.y += delta_y;
+        if (object->scale.y < 0.0f) {
+            object->scale.y = 0.0f;
+        }
+        object->scale.z += delta_z;
+        if (object->scale.z < 0.0f) {
+            object->scale.z = 0.0f;
+        }
+        _mkproc_sleep_ticks = 1.0f;
+        ticks -= game_speed;
+        aproc->vtbl->sleep();
+    }
+
+    object->scale.x = target->x;
+    object->scale.y = target->y;
+    object->scale.z = target->z;
+}
+
+
+void jab_face_obj(MkObj* object, Vec* direction) {
+    RwMatrix* matrix;
+    float inverse_length;
+    float length_sq;
+
+    if (object == 0) {
+        return;
+    }
+
+    matrix = object->field_24;
+    matrix->up.z = 0.0f;
+    matrix->up.y = 0.0f;
+    matrix->up.x = 0.0f;
+    matrix->up.y = 1.0f;
+    matrix->at.x = direction->x;
+    matrix->at.y = direction->y;
+    matrix->at.z = direction->z;
+
+    length_sq = matrix->at.x * matrix->at.x +
+                matrix->at.y * matrix->at.y +
+                matrix->at.z * matrix->at.z;
+    inverse_length = gxMathFastInvSqrt(length_sq);
+
+    matrix->at.x = matrix->at.x * inverse_length;
+    matrix->at.y *= inverse_length;
+    matrix->at.z *= inverse_length;
+    matrix->right.x =
+        matrix->at.y * matrix->up.z - matrix->at.z * matrix->up.y;
+    matrix->right.y =
+        matrix->at.z * matrix->up.x - matrix->at.x * matrix->up.z;
+    matrix->right.z =
+        matrix->at.x * matrix->up.y - matrix->at.y * matrix->up.x;
+    matrix->up.x =
+        matrix->right.y * matrix->at.z - matrix->right.z * matrix->at.y;
+    matrix->up.y =
+        matrix->right.z * matrix->at.x - matrix->right.x * matrix->at.z;
+    matrix->up.z =
+        matrix->right.x * matrix->at.y - matrix->right.y * matrix->at.x;
+}
+
+void jab_attach_drink_obj_to_hand(
+    MkObj* drink, Vec* offset, const Vec* angles) {
+    MkObj* player;
+    BoneMatcherState* matcher;
+
+    player = get_my_plyr_obj();
+    drink->light_flags = player->light_flags;
+    specskin_initialize_clump(drink->clump);
+    matcher = start_bone_matcher(
+        player, 0x19, drink, 0, 0.0f);
+    if (matcher != 0) {
+        matcher->flags_08.copy_bone_matrix = 1;
+        YXZ_angles_to_MKMATRIX(angles, drink->bones[0]->parent_matrix);
+        YXZ_angles_to_quat(angles, &drink->bones[0]->rotation);
+        bone_matcher_parent_set_offset(matcher, offset);
+    }
+}
+
+void jab_destroy_drink_obj_in_hand(void) {
+    if (get_mode_of_play() == 8) {
+        one_shot_script_func(g_game_info.plyr1.slot.pdata->cmo, 0x16, 1);
+    }
+}
+
+void jab_attach_wiff_to_sobj(
+    MkObj* object, int sobj_id, const char* wiff_name,
+    const char* texture_name, int section, float rate, int frame) {
+    AniTextureControl* control;
+    MkSobj* sobj;
+
+    sobj = obj_create_sobjs_by_id(object, sobj_id);
+    control = replace_sobj_texture_with_named_wiff(
+        sobj, section, texture_name, wiff_name);
+    if (control != 0) {
+        set_ani_texture_framerate(control, rate);
+        set_ani_texture_frame(control, frame);
+    }
+}
+
+float p_dk_death_shake(void) {
+    static int moving_up = 1;
+    struct DragonKingShakePdata* pdata;
+    MkObj* object;
+
+    pdata = (struct DragonKingShakePdata*)pdata_of_proc(aproc);
+    object = MK_HDR_LIVE(pdata->object, pdata->object_instance);
+    if (object == 0) {
+        return -1.0f;
+    }
+
+    if (moving_up != 0) {
+        object->pos.value.y += pdata->speed;
+        if (object->pos.value.y - pdata->base_y > pdata->distance) {
+            moving_up = 0;
+        }
+    } else {
+        object->pos.value.y -= pdata->speed;
+        if (object->pos.value.y - pdata->base_y < 0.0f) {
+            moving_up = 1;
+        }
+    }
+    update_mkobj(object != 0 ? as_mkhdr(&object->hdr) : 0);
+    return 1.0f;
+}
+
+void jab_stop_dragon_king_shake(void) {
+    MkProc* proc;
+    MkVtableMkproc* vtbl;
+
+    proc = find_mkproc_pid(DRAGON_KING_SHAKE_PID);
+    if (proc != 0 && proc->instance != 0U) {
+        vtbl = proc->vtbl;
+        vtbl->destroy(proc);
+    }
+}
+
+void jab_shake_dragon_king(float distance, float speed) {
+    struct DragonKingShakePdata* pdata;
+    MkObj* object;
+
+    object = get_my_plyr_obj();
+    if (object != 0 &&
+        _create_mkproc_generic_nostack(
+            DRAGON_KING_SHAKE_PID, 0x1F, p_dk_death_shake,
+            sizeof(struct DragonKingShakePdata), (MkHdr**)&pdata) != 0 &&
+        pdata != 0) {
+        zero_pdata_payload(sizeof(struct DragonKingShakePdata), &pdata->hdr);
+        pdata->object = object;
+        pdata->object_instance = object->hdr.instance;
+        pdata->base_y = object->pos.value.y;
+        pdata->distance = distance;
+        pdata->speed = speed;
+        object->flags.airborne = 1;
+        object->flags.launched = 0;
+        object->flags.bit09_6 = 0;
+    }
+}
+
+float p_flash_screen(void) {
+    struct FlashScreenPdata* pdata;
+    ScreenObj* flash;
+    float elapsed;
+    int visible;
+    int flash_count;
+
+    pdata = (struct FlashScreenPdata*)pdata_of_proc(aproc);
+    elapsed = 0.0f;
+    visible = 1;
+    flash_count = 0;
+    flash = load_named_2d_pfxobj(
+        0, 0x2056, "WHITE_FADEBOX", 0, 0xD);
+    if (flash != 0) {
+        flash->x = -50;
+        flash->y = -50;
+        flash->priority = 0x13;
+        flash->flag_bits.scaled = 1;
+        flash->scale_x = 50.0f;
+        flash->scale_y = 40.0f;
+    }
+    snd_req(0x1CA);
+
+    while (flash_count < pdata->color) {
+        for (;;) {
+            if (visible != 0) {
+                pfx_2d_obj_set_alpha(flash, 0xFF);
+                elapsed += get_game_speed();
+                if (elapsed >= pdata->duration) {
+                    elapsed = 0.0f;
+                    visible = 0;
+                    flash_count++;
+                    break;
+                }
+            } else {
+                pfx_2d_obj_set_alpha(flash, 0);
+                elapsed += get_game_speed();
+                if (elapsed >= pdata->intensity) {
+                    elapsed = 0.0f;
+                    visible = 1;
+                    if (flash_count % 2 != 0) {
+                        snd_req(0x1C9);
+                    } else {
+                        snd_req(0x1CA);
+                    }
+                    break;
+                }
+            }
+            _mkproc_sleep_ticks = 1.0f;
+            aproc->vtbl->sleep();
+        }
+    }
+
+    if (flash->instance != 0) {
+        flash->typed_vtbl->destroy(flash);
+    }
+    return -1.0f;
+}
+
+void jab_flash_screen(int color, float intensity, float duration) {
+    struct FlashScreenPdata* pdata;
+
+    if (_create_mkproc_generic_tinystack(
+            FLASH_SCREEN_PID, 0x1F, p_flash_screen, sizeof(struct FlashScreenPdata),
+            (MkHdr**)&pdata) != 0 &&
+        pdata != 0) {
+        zero_pdata_payload(sizeof(struct FlashScreenPdata), &pdata->hdr);
+        pdata->color = color;
+        pdata->intensity = intensity;
+        pdata->duration = duration;
+    }
+}
+
+float p_jab_point_light_tracker(void) {
+    struct JabPointLightPdata* pdata;
+    MkObj* tracked_object;
+    MkObj* light;
+    Vec position;
+
+    pdata = (struct JabPointLightPdata*)pdata_of_proc(aproc);
+    tracked_object = MK_HDR_LIVE(pdata->tracked_object, pdata->tracked_object_instance);
+    if (tracked_object == 0) {
+        return -1.0f;
+    }
+
+    light = MK_HDR_LIVE(pdata->light, pdata->light_instance);
+    if (light == 0) {
+        return -1.0f;
+    }
+
+    get_bone_world_pos(tracked_object, pdata->bone, &position);
+    light->pos.value.x = position.x;
+    light->pos.value.y = position.y;
+    light->pos.value.z = position.z;
+    update_obj_pos(light);
+    return 1.0f;
+}
+
+MkObj* jab_attach_point_light_to_obj_bone(
+    LightDef* definition, MkObj* object, int bone) {
+    struct JabPointLightPdata* pdata;
+    MkObj* light;
+    MkProc* proc;
+
+    light = load_light(definition, &point_light_list, 0);
+    if (light != 0) {
+        proc = _create_mkproc_generic_tinystack(
+            POINT_LIGHT_TRACKER_PID, 0x1F, p_jab_point_light_tracker,
+            sizeof(struct JabPointLightPdata), (MkHdr**)&pdata);
+        if (proc == 0) {
+            if (light->hdr.instance != 0U) {
+                light->hdr.typed_vtbl->destroy(&light->hdr);
+            }
+            return 0;
+        }
+
+        zero_pdata_payload(sizeof(struct JabPointLightPdata), &pdata->hdr);
+        pdata->light = light;
+        pdata->light_instance = light->hdr.instance;
+        pdata->tracked_object = object;
+        pdata->tracked_object_instance = object->hdr.instance;
+        pdata->bone = bone;
+        mk_insert(&light->hdr, &proc->pdata_list_b);
+        return light;
+    }
+    return 0;
+}
+
+MkObj* jab_spawn_point_light_at_world_pos(
+    LightDef* definition, Vec* position) {
+    MkObj* light;
+    MkHdr* light_hdr;
+
+    light = load_light(definition, &point_light_list, 0);
+    if (light != 0) {
+        light->pos.value.x = position->x;
+        light->pos.value.y = position->y;
+        light->pos.value.z = position->z;
+        if (light != 0) {
+            light_hdr = as_mkhdr(&light->hdr);
+        } else {
+            light_hdr = 0;
+        }
+        update_mkobj(light_hdr);
+        return light;
+    }
+    return 0;
+}
+
+void initialize_clone_lights(LightDef** definitions) {
+    MkObj* light;
+
+    if (plyr_pdata != 0 && clone_light_list == 0) {
+        get_row_count_for_table_by_pointer(plyr_pdata->cmo, definitions);
+        if (definitions[0] != 0) {
+            light = load_light(definitions[0], &clone_light_list, 0);
+            if (light != 0) {
+                mk_insert(&light->hdr, &plyr_obj->child_list);
+            }
+        }
+        if (definitions[1] != 0) {
+            light = load_light(definitions[1], &clone_light_list, 0);
+            if (light != 0) {
+                mk_insert(&light->hdr, &plyr_obj->child_list);
+            }
+        }
+    }
 }

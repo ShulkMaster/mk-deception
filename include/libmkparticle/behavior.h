@@ -59,12 +59,10 @@ typedef union PfxUpdateArguments {
 typedef struct PfxKillInstruction {
     int opcode;
     PfxVmField field;
-    int field_10; /* component byte offset within the selected field */
+    int component_offset;
     struct PfxBehavior* target;
-    int field_18; /* threshold comes from reference_field when nonzero */
+    int use_reference_field;
     union {
-        int field_1C;
-        int integer;
         float scalar;
         unsigned int reference_field;
     };
@@ -99,36 +97,20 @@ typedef struct PfxInitInstruction {
 } PfxInitInstruction;
 
 typedef struct PfxBehavior {
-    int particle_count;                    /* +0x000 */
-    int active_particle_count;             /* +0x004 */
-    union {
-        struct {
-            unsigned char* previous_stream_100; /* +0x008 */
-            int stream_100_stride;              /* +0x00C */
-            unsigned char* previous_stream_300; /* +0x010 */
-            int stream_300_stride;              /* +0x014 */
-        };
-        PfxFieldBuffer previous_streams[2];
-    };
-    void* auxiliary_stream_100;            /* +0x018 */
-    int auxiliary_stream_100_stride;       /* +0x01C */
+    int particle_count;
+    int active_particle_count;
+    PfxFieldBuffer previous_streams[2];
+    void* auxiliary_stream_100;
+    int auxiliary_stream_100_stride;
     char pad020[8];
-    union {
-        struct {
-            unsigned char* stream_100;     /* +0x028 */
-            int current_stream_100_stride; /* +0x02C */
-            unsigned char* stream_300;     /* +0x030 */
-            int current_stream_300_stride; /* +0x034 */
-        };
-        PfxFieldBuffer current_streams[2];
-    };
-    void* auxiliary_stream_300;            /* +0x038 */
-    int auxiliary_stream_300_stride;       /* +0x03C */
+    PfxFieldBuffer current_streams[2];
+    void* auxiliary_stream_300;
+    int auxiliary_stream_300_stride;
     char pad040[8];
-    PfxVm* effect;                         /* +0x048 */
-    unsigned int age_field;                /* +0x04C */
-    int has_age_field;                     /* +0x050 */
-    int age_field_offset;                  /* +0x054 */
+    PfxVm* effect;
+    unsigned int age_field;
+    int has_age_field;
+    int age_field_offset;
     union {
         unsigned char segment_0x58[0x84];
         struct {

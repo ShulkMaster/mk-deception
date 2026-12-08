@@ -1,12 +1,6 @@
 #ifndef GAME_MEMCARD_H
 #define GAME_MEMCARD_H
 
-/*
- * memcard.o - Midway game memcard layer (B20 APIs + B21 PPWLS chrome helpers).
- * Campaign history: docs/campaigns/index.md (B20-B22)
- * Midway wrappers: gcmcard* . Nintendo card.a out of campaign.
- */
-
 #include "runtime/asset.h"
 typedef struct GameSettings GameSettings;
 
@@ -26,11 +20,6 @@ int create_new_mk5_profile_file(int device);
 void region_data_corruption_message_handler(void);
 int compare_checksums(const char* left, const char* right);
 
-/*
- * Load/save with Midway UI + retry. Call sites:
- *   insert_mu: mode 2, settings, name, nameLen=0xB, &freeBlocks, &freeBytes
- *   create_new_mk5: mode 3, title, settings, flag=1, &freeBlocks, &freeBytes
- */
 int load_from_memcard_w_error(int device, int mode, void* settings, char* cardName, int nameLen,
                               unsigned int* freeBlocks, int* freeBytes);
 int save_to_memcard_w_error(int device, int mode, const char* title, void* settings, int flag,
@@ -87,11 +76,6 @@ int is_device_full(int device);
 int is_device_present(int device);
 int is_storage_device_full(int device);
 
-/*
- * Three parameters per retail caller evidence: gcmcard.o's update_storage_status
- * paths load r4=0 and r5=device before the bl, which MWCC only emits when the
- * call-site prototype has >= 3 args. Retail bodies ignore arg1/arg2.
- */
 void insert_mu(int device, int arg1, int arg2);
 void remove_mu(int device, int arg1, int arg2);
 

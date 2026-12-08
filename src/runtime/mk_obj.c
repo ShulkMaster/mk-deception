@@ -2202,7 +2202,7 @@ void update_mksobj(MkSobj* sobj) {
     if (mksobj->flags_08_bits.angular_velocity_enabled != 0 ||
         mksobj->flags_08_bits.ang_enabled != 0 ||
         mksobj->flags_08_bits.ang_dirty != 0 ||
-        mksobj->flags_08_bits.scale_dirty != 0) {
+        mksobj->flags_08_bits.scale_enabled != 0) {
         mksobj->flags_08_bits.ang_dirty = 0;
         mksobj->ang.x = normalize_obj_angle(mksobj->ang.x);
         mksobj->ang.y = normalize_obj_angle(mksobj->ang.y);
@@ -2225,7 +2225,7 @@ void update_mksobj(MkSobj* sobj) {
             }
         }
     }
-    if (mksobj->flags_08_bits.scale_dirty != 0) {
+    if (mksobj->flags_08_bits.scale_enabled != 0) {
         mat_scaled_by_v3(
             matrix, matrix, &mksobj->scale);
         changed = 1;

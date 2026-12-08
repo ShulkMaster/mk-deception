@@ -273,11 +273,11 @@ static inline void sfmpv_InitFrame(SfdMpvFrame* frame, void** frame_buffer)
     frame->frame_buffer = *frame_buffer;
     frame->display_time_value = 0;
     frame->display_time_scale = 1;
-    frame->field_40 = 0;
-    frame->field_44 = 0;
+    frame->decoded_dct_count = 0;
+    frame->skipped_dct_count = 0;
     frame->picture_order = 0;
-    frame->field_4C = 0;
-    frame->field_50 = 0;
+    frame->time_value = 0;
+    frame->concat_time_value = 0;
     UTY_MemsetDword((unsigned int*)&frame->picture_info,
                     -1, 0x20);
 }
@@ -367,7 +367,7 @@ static inline int sfmpv_SeekVhdr(SfdHandle* handle, int* restored)
 
     if (handle->seek_state.work == 0) {
         cache = 0;
-    } else if (work->field_088 > 0) {
+    } else if (work->concat_count > 0) {
         cache = 0;
     } else {
         cache = &handle->seek_state.work->video;
@@ -477,8 +477,9 @@ static inline void sfmpv_SetFrmTime(SfdHandle* handle, SfdMpvFrame* frame)
     frame->display_time_scale = frame_time->scale;
     frame->display_time_value = timer->sample_history.concat_time +
         (frame_time->value - timer->output_start.value);
-    frame->field_4C = frame_time->value;
-    frame->field_50 = frame_time->value + timer->sample_history.concat_time;
+    frame->time_value = frame_time->value;
+    frame->concat_time_value =
+        frame_time->value + timer->sample_history.concat_time;
     if (timer->maximum_reference_time < frame->display_time_value) {
         timer->maximum_reference_time = frame->display_time_value;
         timer->maximum_reference_scale = frame->display_time_scale;
@@ -564,7 +565,7 @@ static void sfmpv_ReformTc(SfdHandle* handle, SfdMpvFrameWork* work,
                            MPVPictureInfo* picture,
                            long long timestamp)
 {
-    int new_group = work->field_110;
+    int new_group = work->new_group;
     int mode = SFSET_GetCond(handle, 52);
 
     if (mode == 0) {
@@ -1336,7 +1337,7 @@ static int sfmpv_Concat(SfdHandle* handle, SJ* stream)
     }
     if (concat_time > 0) {
         SFCON_UpdateConcatTime(handle, concat_time);
-        work->field_088++;
+        work->concat_count++;
     }
     SFTIM_InitTtu(&timer->initial, 0x7FFFFFFF);
     SFTIM_InitTtu(&timer->maximum, -1);
@@ -1479,11 +1480,11 @@ static int sfmpv_DecodePicAtr(SfdHandle* handle, const SJCK* header,
     }
     MPV_GetPicUsr(decoder, 0,
                   &aux->picture_buffers.entries[0].size);
-    if (work->field_10C != attributes->group_count) {
-        work->field_10C = attributes->group_count;
-        work->field_110 = 1;
+    if (work->last_group_count != attributes->group_count) {
+        work->last_group_count = attributes->group_count;
+        work->new_group = 1;
     } else {
-        work->field_110 = 0;
+        work->new_group = 0;
     }
 
     if ((delimiter_type & 0x40) != 0) {
@@ -1502,7 +1503,7 @@ static int sfmpv_DecodePicAtr(SfdHandle* handle, const SJCK* header,
     }
 
     delimiter = MPV_SearchDelim(header->data, header->len, 4);
-    new_group = work->field_110;
+    new_group = work->new_group;
     pts_work = handle->transports[2].context;
     pts_buffer_index = handle->transports[2].input_buffer;
     timestamp = -1;
@@ -1527,26 +1528,26 @@ static int sfmpv_DecodePicAtr(SfdHandle* handle, const SJCK* header,
             computed_time = computed_time > 0 ? computed_time : 0;
             if (memcmp(&pts_work->pts_entry, &pts_entry, 4) != 0) {
                 pts_work->pts_entry = pts_entry;
-                pts_work->field_11C = 0;
-                pts_work->field_118 = temporal_reference;
+                pts_work->pts_picture_offset = 0;
+                pts_work->pts_temporal_reference = temporal_reference;
                 if (attributes->picture_type == 3) {
-                    pts_work->field_120 = 1;
+                    pts_work->pts_max_delta = 1;
                 } else {
-                    pts_work->field_120 = 0;
+                    pts_work->pts_max_delta = 0;
                 }
                 raw_pts = pts_entry.pts;
             } else {
                 if (new_group != 0) {
-                    pts_work->field_11C += pts_work->field_120 + 1;
-                    pts_work->field_120 = 0;
-                    pts_work->field_118 = 0;
+                    pts_work->pts_picture_offset += pts_work->pts_max_delta + 1;
+                    pts_work->pts_max_delta = 0;
+                    pts_work->pts_temporal_reference = 0;
                 }
-                delta = temporal_reference - pts_work->field_118;
-                pts_work->field_120 = pts_work->field_120 > delta
-                                      ? pts_work->field_120
-                                      : delta;
+                delta = temporal_reference - pts_work->pts_temporal_reference;
+                pts_work->pts_max_delta = pts_work->pts_max_delta > delta
+                                          ? pts_work->pts_max_delta
+                                          : delta;
                 computed_time +=
-                    (long long)(pts_work->field_11C + delta) * 90000000 / rate;
+                    (long long)(pts_work->pts_picture_offset + delta) * 90000000 / rate;
                 computed_time = computed_time > 0 ? computed_time : 0;
             }
             timestamp = computed_time;
@@ -1557,7 +1558,7 @@ static int sfmpv_DecodePicAtr(SfdHandle* handle, const SJCK* header,
         return 0;
     }
 
-    sfmpv_CalcRepeatField(handle, picture, work->field_110);
+    sfmpv_CalcRepeatField(handle, picture, work->new_group);
     sfmpv_ReformTc(handle, work, picture, timestamp);
 
     initial_snapshot = &timer->initial;
@@ -1613,7 +1614,7 @@ static int sfmpv_DecodePicAtr(SfdHandle* handle, const SJCK* header,
 
         if (seek_work == 0) {
             cache = 0;
-        } else if (cache_work->field_088 > 0) {
+        } else if (cache_work->concat_count > 0) {
             cache = 0;
         } else {
             cache = &seek_work->video;
@@ -2093,7 +2094,7 @@ static int sfmpv_IsLate(SfdHandle* handle, int picture_type)
         target = SFTIM_GetNextItime(timer, target);
     }
     if (SFTIM_GetSpeed(handle) <= 1000 &&
-        work->field_084 >= handle->conditions_primary[38]) {
+        work->skip_count >= handle->conditions_primary[38]) {
         return 0;
     }
     SFTIM_GetTime(handle, &value, &current_scale);
@@ -2105,7 +2106,7 @@ static int sfmpv_IsLate(SfdHandle* handle, int picture_type)
     if (UTY_CmpTime(value, current_scale, target, scale) != 0) {
         return 0;
     }
-    work->field_084++;
+    work->skip_count++;
     return 1;
 }
 
@@ -2118,7 +2119,7 @@ static void sfmpv_UpdateDefect(SfdHandle* handle,
     MPVContext* decoder = work->decoder;
     SfdMpvDefectState decode_state = work->decode_state;
 
-    if (work->field_110 != 0) {
+    if (work->new_group != 0) {
         int first;
         int second;
 
@@ -2214,14 +2215,14 @@ static int sfmpv_DecodeFrm(SfdHandle* handle, SJ* stream)
             skipped_base = 0;
             break;
         case 2:
-            decoded_base = work->reference_frames[0]->field_40;
-            skipped_base = work->reference_frames[0]->field_44;
+            decoded_base = work->reference_frames[0]->decoded_dct_count;
+            skipped_base = work->reference_frames[0]->skipped_dct_count;
             break;
         case 3:
-            decoded_base = work->reference_frames[0]->field_40 +
-                           work->reference_frames[1]->field_40;
-            skipped_base = work->reference_frames[0]->field_44 +
-                           work->reference_frames[1]->field_44;
+            decoded_base = work->reference_frames[0]->decoded_dct_count +
+                           work->reference_frames[1]->decoded_dct_count;
+            skipped_base = work->reference_frames[0]->skipped_dct_count +
+                           work->reference_frames[1]->skipped_dct_count;
             break;
         }
     } else {
@@ -2255,10 +2256,10 @@ static int sfmpv_DecodeFrm(SfdHandle* handle, SJ* stream)
     if (consumed > 0) {
         SFMPVF_SetGopStat(handle, 0);
         sfmpv_SetFrmTtu(handle, frame);
-        frame->picture_order = work->field_088;
-        frame->field_40 = buffers.decoded_dct_count + decoded_base +
+        frame->picture_order = work->concat_count;
+        frame->decoded_dct_count = buffers.decoded_dct_count + decoded_base +
                           work->frame_state[2];
-        frame->field_44 = buffers.skipped_dct_count + skipped_base;
+        frame->skipped_dct_count = buffers.skipped_dct_count + skipped_base;
         if (picture->field_38 != 3 && work->pending_frame == 0) {
             work->pending_frame = frame;
         } else {
@@ -2275,7 +2276,7 @@ static int sfmpv_DecodeFrm(SfdHandle* handle, SJ* stream)
             }
             MPV_GetDctCnt(decoder, &handle->playback_runtime.field_08,
                           &handle->playback_runtime.field_0C);
-            work->field_084 = 0;
+            work->skip_count = 0;
         }
         SFPLY_AddDecPic(handle, 1, picture->picture_type);
     } else if (work->pending_frame == 0) {
@@ -2487,16 +2488,16 @@ static int sfmpv_InitInf(SfdHandle* handle, SfdMpvFrameWork* work)
     work->frame_state[1] = 0;
     work->frame_state[2] = 0;
     sfmpv_InitFrameTable(work);
-    work->field_084 = 0;
-    work->field_088 = 0;
+    work->skip_count = 0;
+    work->concat_count = 0;
     UTY_MemsetDword((unsigned int*)&work->picture_info, -1,
                     0x20);
-    work->field_10C = -1;
-    work->field_110 = 0;
+    work->last_group_count = -1;
+    work->new_group = 0;
     work->active_size_threshold = 0x7FFFFFFF;
-    work->field_118 = 0;
-    work->field_11C = 0;
-    work->field_120 = 0;
+    work->pts_temporal_reference = 0;
+    work->pts_picture_offset = 0;
+    work->pts_max_delta = 0;
     work->pts_entry.pts = -1;
     work->pts_entry.data = 0;
     work->pts_entry.size = -1;
@@ -2623,11 +2624,11 @@ static void sfmpv_SetFrmInf(SfdHandle* handle, SfdMpvFrame* frame,
     (*output)->display_time_scale = frame->display_time_scale;
     (*output)->output_format = handle->create_config.video_output_format;
     (*output)->frame_buffer = frame->frame_buffer;
-    (*output)->field_24 = frame->field_40;
-    (*output)->field_28 = frame->field_44;
+    (*output)->decoded_dct_count = frame->decoded_dct_count;
+    (*output)->skipped_dct_count = frame->skipped_dct_count;
     (*output)->picture_order = frame->picture_order;
-    (*output)->field_30 = frame->field_4C;
-    (*output)->field_34 = frame->field_50;
+    (*output)->time_value = frame->time_value;
+    (*output)->concat_time_value = frame->concat_time_value;
     (*output)->picture_user_buffer = frame->picture_user_buffer;
     (*output)->field_3C = picture->field_40;
     (*output)->field_40 = picture->field_44;

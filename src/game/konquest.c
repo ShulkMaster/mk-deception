@@ -2254,7 +2254,7 @@ static void load_sky(void) {
     object = obj_find_sobj_by_id(g_game_info.sky, 1);
     if (object != 0) {
         object->flags_08_bits.pos_enabled = 1;
-        object->flags_08_bits.scale_dirty = 1;
+        object->flags_08_bits.scale_enabled = 1;
         object->flags09_bits.bit7 = 1;
         hide_sobj(object);
     }
@@ -10567,7 +10567,7 @@ void load_objective_beam(void) {
             sobj_start_uv_scroll(beam, sobj, 0.0f, 0.01f, 0.0f, 0.0f);
             sobj->flags09_bits.bit7 = 1;
             sobj->flags09_bits.bit0 = 1;
-            sobj->flags_08_bits.scale_dirty = 1;
+            sobj->flags_08_bits.scale_enabled = 1;
         }
 
         sobj = obj_find_sobj_by_id(beam, 2);
