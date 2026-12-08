@@ -106,17 +106,17 @@ void gxQuatQuatToMat(Mat33* out, const Quat* q) {
     Mtx m;
 
     PSMTXQuat(m, q);
-    out->col0[0] = m[0][0];
-    out->col0[1] = m[1][0];
-    out->col0[2] = m[2][0];
+    out->col0.x = m[0][0];
+    out->col0.y = m[1][0];
+    out->col0.z = m[2][0];
     out->flags_pad = kZero;
-    out->col1[0] = m[0][1];
-    out->col1[1] = m[1][1];
-    out->col1[2] = m[2][1];
+    out->col1.x = m[0][1];
+    out->col1.y = m[1][1];
+    out->col1.z = m[2][1];
     out->pad1 = kZero;
-    out->col2[0] = m[0][2];
-    out->col2[1] = m[1][2];
-    out->col2[2] = m[2][2];
+    out->col2.x = m[0][2];
+    out->col2.y = m[1][2];
+    out->col2.z = m[2][2];
     out->pad2 = kZero;
     out->flags = 3;
 }

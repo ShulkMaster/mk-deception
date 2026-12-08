@@ -15,7 +15,6 @@ enum MwMemAlignment {
 
 #define MW_MEM_ALIGN_UP_16(value) (((value) + 0xF) & ~0xFU)
 
-/* Centralized byte-layout navigation for the allocator's packed arenas. */
 #define mwMemByteAddress(base, byteOffset) ((u8*)(base) + (byteOffset))
 #define mwMemHeaderAt(base, byteOffset) \
     ((MwMemUsedHeader*)mwMemByteAddress((base), (byteOffset)))

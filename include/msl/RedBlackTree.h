@@ -4,11 +4,10 @@
 #include "dolphin/types.h"
 
 typedef struct RedBlackNode {
-    struct RedBlackNode* parent; /* +0x00 */
-    struct RedBlackNode* left;   /* +0x04 */
-    struct RedBlackNode* right;  /* +0x08 */
-    unsigned char black;         /* +0x0C */
-    unsigned char pad0D[3];
+    struct RedBlackNode* parent;
+    struct RedBlackNode* left;
+    struct RedBlackNode* right;
+    unsigned char black;
 } RedBlackNode;
 
 RETAIL_LAYOUT_CHECK(RedBlackNodeSize, sizeof(RedBlackNode) == 0x10);
@@ -19,9 +18,9 @@ typedef int (*RedBlackKeyCompare)(
     const void* key, const RedBlackNode* node);
 
 typedef struct RedBlackTree {
-    RedBlackNode* root;          /* +0x00 */
-    RedBlackNodeCompare compare_nodes; /* +0x04 */
-    RedBlackKeyCompare compare_key;    /* +0x08 */
+    RedBlackNode* root;
+    RedBlackNodeCompare compare_nodes;
+    RedBlackKeyCompare compare_key;
 } RedBlackTree;
 
 RETAIL_LAYOUT_CHECK(RedBlackTreeSize, sizeof(RedBlackTree) == 0x0C);

@@ -10,9 +10,9 @@ typedef struct RwCamera RwCamera;
 
 typedef struct PfxRenderView {
     char pad00[0x30];
-    float source_x; /* +0x30 */
-    float source_y; /* +0x34 */
-    float source_z; /* +0x38 */
+    float source_x;
+    float source_y;
+    float source_z;
     char pad3C[0x114];
     unsigned char field_0x150_80 : 1;
     unsigned char field_0x150_40 : 1;
@@ -23,13 +23,13 @@ typedef struct PfxRenderView {
     unsigned char field_0x150_02 : 1;
     unsigned char field_0x150_01 : 1;
     char pad151[0x13];
-    float render_x; /* +0x164 */
-    float render_y; /* +0x168 */
-    float render_z; /* +0x16C */
+    float render_x;
+    float render_y;
+    float render_z;
     char pad170[0x04];
-    RwTexture* texture; /* +0x174 */
+    RwTexture* texture;
     char pad178[0x04];
-    int blend_mode; /* +0x17C */
+    int blend_mode;
 } PfxRenderView;
 
 typedef struct PfxEmitterView {
@@ -38,14 +38,14 @@ typedef struct PfxEmitterView {
 
 typedef struct PfxEmitterTableView {
     char pad00[0x1C0];
-    int emitter_count; /* +0x1C0 */
-    PfxEmitterView* emitters; /* +0x1C4; stride 0x2EC */
+    int emitter_count;
+    PfxEmitterView* emitters;
 } PfxEmitterTableView;
 
 typedef struct PfxSystemGlobals {
     char pad00[0x80];
     union {
-        float camera_facing[16]; /* +0x80 4x4 */
+        float camera_facing[16];
         struct {
             PfxVec3 billboard_axis0;
             float camera_facing_0C;
@@ -54,12 +54,12 @@ typedef struct PfxSystemGlobals {
             float camera_facing_tail[8];
         };
     };
-    float field_0x500; /* +0xC0 */
-    PfxVec3 field_0x501; /* +0xC4 */
-    float field_0x502; /* +0xD0 */
-    int widescreen_x; /* +0xD4 */
-    int widescreen_y; /* +0xD8 */
-    RwCamera* camera; /* +0xDC */
+    float field_0x500;
+    PfxVec3 field_0x501;
+    float field_0x502;
+    int widescreen_x;
+    int widescreen_y;
+    RwCamera* camera;
 } PfxSystemGlobals;
 
 extern PfxSystemGlobals pfxsystem_globals;

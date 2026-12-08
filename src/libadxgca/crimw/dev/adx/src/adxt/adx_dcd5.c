@@ -1,16 +1,15 @@
 #include "dolphin/types.h"
+#include "cri/adx_dcd.h"
 #include "runtime/asm_sequences.inc"
-
-extern int adx_decode_output_mono_flag;
 
 static const s32 AdxQtbl[16] = {
     0, 1, 2, 3, 4, 5, 6, 7,
     -8, -7, -6, -5, -4, -3, -2, -1,
 };
 
-s32 ADX_DecodeSte4AsSte(signed char*, s32, short*, short*, short*,
+s32 ADX_DecodeSte4AsSte(const signed char*, s32, short*, short*, short*,
                         short*, short, short, short*, short, short);
-int ADX_DecodeSte4AsMono(signed char*, int, short*, short*, short*,
+int ADX_DecodeSte4AsMono(const signed char*, int, short*, short*, short*,
                          short*, short, short, short*, short, short);
 
 int ADX_DecodeSte4(const signed char* input, int numBlocks,
@@ -20,16 +19,16 @@ int ADX_DecodeSte4(const signed char* input, int numBlocks,
                    short* randomState, short randomMultiplier,
                    short randomIncrement) {
     if (adx_decode_output_mono_flag == 0) {
-        return ADX_DecodeSte4AsSte((signed char*)input, numBlocks, outputLeft, delayLeft,
+        return ADX_DecodeSte4AsSte(input, numBlocks, outputLeft, delayLeft,
             outputRight, delayRight, coefficient0, coefficient1, randomState,
             randomMultiplier, randomIncrement);
     }
-    return ADX_DecodeSte4AsMono((signed char*)input, numBlocks, outputLeft, delayLeft,
+    return ADX_DecodeSte4AsMono(input, numBlocks, outputLeft, delayLeft,
         outputRight, delayRight, coefficient0, coefficient1, randomState,
         randomMultiplier, randomIncrement);
 }
 
-asm s32 ADX_DecodeSte4AsSte(signed char* input, s32 numBlocks,
+asm s32 ADX_DecodeSte4AsSte(const signed char* input, s32 numBlocks,
                              short* outputLeft, short delayLeft[2],
                              short* outputRight, short delayRight[2],
                              short coefficient0, short coefficient1,
@@ -39,7 +38,7 @@ asm s32 ADX_DecodeSte4AsSte(signed char* input, s32 numBlocks,
     SEQ_ADX_DecodeSte4AsSte();
 }
 
-asm int ADX_DecodeSte4AsMono(signed char* input, int numBlocks,
+asm int ADX_DecodeSte4AsMono(const signed char* input, int numBlocks,
                              short* outputLeft, short delayLeft[2],
                              short* outputRight, short delayRight[2],
                              short coefficient0, short coefficient1,

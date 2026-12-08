@@ -1,7 +1,6 @@
 #ifndef RUNTIME_SOUND_DATA_H
 #define RUNTIME_SOUND_DATA_H
 
-/* Shared sound metadata layouts recovered from sound.o and its data units. */
 typedef struct SoundEntry {
     int bank_index;
     int bank;
@@ -16,14 +15,12 @@ typedef struct SoundEntry {
 typedef struct SoundSubgroupVolume {
     float volume;
     unsigned char setting_index;
-    unsigned char pad05[3];
 } SoundSubgroupVolume;
 
 typedef struct RandomSoundRequest {
     int* sounds;
     int count;
     unsigned char previous;
-    unsigned char pad09[3];
 } RandomSoundRequest;
 
 extern SoundEntry mk_sound_table[7180];

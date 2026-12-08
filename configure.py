@@ -2540,7 +2540,7 @@ config.libs = [
                 Matching,
                 "mwScreenEngineGCrelease.a/mk6/mwScreenEngine/mwScreenEngineGC_Data/release/ScreenParams.o",
                 source="mwScreenEngine/ScreenParams.cpp",
-                extra_cflags=["-O4,s", "-use_lmw_stmw on"],
+                extra_cflags=["-O4,s", "-use_lmw_stmw on", "-inline noauto"],
             ),
             Object(
                 Matching,

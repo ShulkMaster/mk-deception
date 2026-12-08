@@ -33,7 +33,6 @@ static float cr_r[256];
         }                                                                      \
     }
 
-/* clamp to the byte range */
 #define CFT_CLIP255(x) (((x) < 0.0f) ? 0.0f : (((x) > 255.0f) ? 255.0f : (x)))
 
 void CFT_MakeArgb8888Alp3211Tbl(
@@ -48,21 +47,21 @@ void CFT_MakeArgb8888Alp3211Tbl(
         y[i * 4 + 3] = -16.0f * (255.0f / 219.0f) + 0.5f;
         y[i * 4 + 2] = -16.0f * (255.0f / 219.0f) + 0.5f;
         y[i * 4 + 1] = -16.0f * (255.0f / 219.0f) + 0.5f;
-        y[i * 4 + 0] = (float)alpha0;
+        y[i * 4 + 0] = alpha0;
     }
     for (i = 48; i < 130; i++) {
         v = (255.0f / 55.0f) * CFT_CLIP255((float)i - 68.0f) + 0.5f;
         y[i * 4 + 3] = v;
         y[i * 4 + 2] = v;
         y[i * 4 + 1] = v;
-        y[i * 4 + 0] = (float)alpha1;
+        y[i * 4 + 0] = alpha1;
     }
     for (i = 130; i < 256; i++) {
         v = (255.0f / 111.0f) * CFT_CLIP255(247.0f - (float)i) + 0.5f;
         y[i * 4 + 3] = v;
         y[i * 4 + 2] = v;
         y[i * 4 + 1] = v;
-        y[i * 4 + 0] = (float)alpha2;
+        y[i * 4 + 0] = alpha2;
     }
 }
 
@@ -78,21 +77,21 @@ void CFT_MakeArgb8888Alp3110Tbl(
         y[i * 4 + 3] = 0.0f;
         y[i * 4 + 2] = 0.0f;
         y[i * 4 + 1] = 0.0f;
-        y[i * 4 + 0] = (float)alpha0;
+        y[i * 4 + 0] = alpha0;
     }
     for (i = 9; i < 134; i++) {
         v = (255.0f / 110.0f) * CFT_CLIP255((float)i - 16.0f) + 0.5f;
         y[i * 4 + 3] = v;
         y[i * 4 + 2] = v;
         y[i * 4 + 1] = v;
-        y[i * 4 + 0] = (float)alpha1;
+        y[i * 4 + 0] = alpha1;
     }
     for (i = 134; i < 256; i++) {
         v = (255.0f / 110.0f) * CFT_CLIP255(251.0f - (float)i) + 0.5f;
         y[i * 4 + 3] = v;
         y[i * 4 + 2] = v;
         y[i * 4 + 1] = v;
-        y[i * 4 + 0] = (float)alpha2;
+        y[i * 4 + 0] = alpha2;
     }
 }
 
@@ -100,8 +99,8 @@ void CFT_MakeArgb8888AlpLumiTbl(
     s32 reverse, s32 low, s32 high, CFTArgbTable table)
 {
     float* y = (float*)table;
-    float* cb = (float*)((u8*)y + 0x1000);
-    float* cr = (float*)((u8*)y + 0x2000);
+    float* cb = CFT_CB_TBL(y);
+    float* cr = CFT_CR_TBL(y);
     float v;
     float scale;
     s32 range;

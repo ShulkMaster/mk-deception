@@ -6,12 +6,9 @@
 #include "cri/adx_crs.h"
 #include "cri/cri_build.h"
 
-typedef struct AdxBasicAhx AdxBasicAhx;
 typedef void (*AhxSetExtFunc)(AhxDecoder*, short*);
 typedef void (*Pl2EncodeFunc)(AdxBasicDecoderExt*, short, short*, short*);
 typedef void (*Pl2ResetFunc)(AdxBasicDecoderExt*);
-
-extern void ADXB_ExecOneAhx(AdxBasicAhx*);
 
 static int skg_init_count = 0;
 static void (*skg_err_func)(void*) = 0;
@@ -180,7 +177,7 @@ void ADXB_ExecHndl(AdxBasicDecoderExt* decoder)
     if (base->format_type == 0) {
         ADXB_ExecOneAdx(decoder);
     } else if (base->format_type == 10) {
-        ADXB_ExecOneAhx((AdxBasicAhx*)decoder);
+        ADXB_ExecOneAhx(decoder);
     } else if (base->format_type == 2) {
         ADXB_ExecOneSpsd(base);
     } else if (base->format_type == 3) {

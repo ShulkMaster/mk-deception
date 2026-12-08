@@ -16,8 +16,6 @@ enum {
     ADXSJD_MAX_OUTPUT_CHUNK = 0x4000
 };
 
-typedef struct AdxBasicAhx AdxBasicAhx;
-
 typedef void (*AdxSjdTrapCallback)(void* object);
 typedef void (*AdxSjdOutputCallback)(
     void* object, s32 channel, u8* data, s32 length);
@@ -52,10 +50,6 @@ typedef struct AdxSjdHandle {
 } AdxSjdHandle;
 
 RETAIL_LAYOUT_CHECK(AdxSjdHandleSizeCheck, sizeof(AdxSjdHandle) == 0xA8);
-
-extern void ADXB_AhxTermSupply(AdxBasicAhx* decoder);
-extern void ADXB_SetAhxDecSmpl(AdxBasicAhx* decoder, s32 samples);
-extern void ADXB_SetAhxInSj(AdxBasicAhx* decoder, SJ* input);
 
 static const char adxsjd_decode_header_error[] =
     "E03010901 ADXB_DecodeHeader: ";
@@ -518,19 +512,19 @@ void ADXSJD_Start(AdxSjdHandle* handle)
 
 void ADXSJD_TermSupply(AdxSjdHandle* handle)
 {
-    ADXB_AhxTermSupply((AdxBasicAhx*)handle->decoder);
+    ADXB_AhxTermSupply(handle->decoder);
 }
 
 void ADXSJD_SetMaxDecSmpl(AdxSjdHandle* handle, s32 samples)
 {
     handle->max_decode_samples = samples;
-    ADXB_SetAhxDecSmpl((AdxBasicAhx*)handle->decoder, samples);
+    ADXB_SetAhxDecSmpl(handle->decoder, samples);
 }
 
 void ADXSJD_SetInSj(AdxSjdHandle* handle, SJ* input)
 {
     handle->input = input;
-    ADXB_SetAhxInSj((AdxBasicAhx*)handle->decoder, input);
+    ADXB_SetAhxInSj(handle->decoder, input);
 }
 
 s32 ADXSJD_GetStat(AdxSjdHandle* handle)

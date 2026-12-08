@@ -1,3 +1,5 @@
+#include "msl/mslcore.h"
+
 int mslResumeSpuDma(void) {
     return 0;
 }

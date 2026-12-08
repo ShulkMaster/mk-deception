@@ -2,6 +2,7 @@
 #define CRI_ADX_BASIC_H
 #include "dolphin/types.h"
 #include "cri/adx_xpnd.h"
+#include "cri/sj.h"
 typedef struct AdxDecodeParams {
     const unsigned short* input;
     s32 input_blocks;
@@ -152,4 +153,8 @@ void ADXB_ExecOneAu8(AdxBasicDecoder* d);
 void ADXB_ExecOneAu16(AdxBasicDecoder* d);
 void ADXB_ExecOneAiff8(AdxBasicDecoder* d);
 void ADXB_ExecOneAiff16(AdxBasicDecoder* d);
+void ADXB_AhxTermSupply(AdxBasicDecoderExt* adxb);
+void ADXB_ExecOneAhx(AdxBasicDecoderExt* adxb);
+void ADXB_SetAhxDecSmpl(AdxBasicDecoderExt* adxb, int samples);
+void ADXB_SetAhxInSj(AdxBasicDecoderExt* adxb, SJ* input_sj);
 #endif

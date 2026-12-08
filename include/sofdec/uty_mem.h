@@ -8,5 +8,7 @@ void UTY_MemcpyDword(unsigned int* destination,
 void UTY_MemsetDword(unsigned int* destination, unsigned int value,
                      unsigned int count);
 void* MEM_Copy(void* destination, const void* source, u32 size);
+void UTY_PushGqr(u32 saved[8]);
+void UTY_PopGqr(u32 saved[8]);
 
 #endif

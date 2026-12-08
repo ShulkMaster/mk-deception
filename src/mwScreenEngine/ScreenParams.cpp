@@ -4,7 +4,6 @@ unsigned int ScreenParams::GetCount() const {
     return m_count;
 }
 
-#pragma dont_inline on
 int ScreenParams::GetType(unsigned int index) const {
     return m_entries[index]->type;
 }
@@ -26,11 +25,9 @@ int ScreenParams::GetBoolean(unsigned int index) {
 }
 
 ScreenNode* ScreenParams::GetScreenNode(unsigned int index) {
-    /* Retail bl GetType -- keep GetType out-of-line via pragma above. */
     int type = GetType(index);
     ScreenParamRef* ref;
 
-    /* Retail: cmpwi OBJECT(6) then NODE(5). */
     if (type == SCREEN_PARAM_OBJECT || type == SCREEN_PARAM_NODE) {
         ref = m_entries[index]->ref;
         if (ref != 0) {

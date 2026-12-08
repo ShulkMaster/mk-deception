@@ -1,6 +1,5 @@
 #include "sofdec/cft.h"
-typedef float CFTMtx3D[3][3];
-typedef unsigned char CFTConvTable[256];
+
 
 void CFT_MakeMtx3D(CFTMtx3D left, CFTMtx3D right, CFTMtx3D product)
 {
