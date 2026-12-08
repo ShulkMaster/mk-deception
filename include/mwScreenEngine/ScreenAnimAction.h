@@ -13,7 +13,7 @@ public:
     virtual ~ScreenPlayAnimAction();
     virtual int Update(ScreenMgr* mgr, ScreenActionStack& stack, int dt);
 
-    int m_direction; /* +0x3C -- AnimDirectionE */
+    AnimDirectionE m_direction;
 };
 
 class ScreenSetAnimSpeedAction : public ScreenAction {
@@ -49,8 +49,8 @@ public:
     virtual ~ScreenPlayAnimUntilAction() {}
     virtual int Update(ScreenMgr* mgr, ScreenActionStack& stack, int dt);
 
-    unsigned int field_0x3C; /* +0x3C -- ctor zeros */
-    unsigned int field_0x40; /* +0x40 -- ctor zeros */
+    unsigned int field_0x3C;
+    unsigned int field_0x40;
 };
 
 #endif

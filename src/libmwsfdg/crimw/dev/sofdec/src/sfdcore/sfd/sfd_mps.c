@@ -824,7 +824,7 @@ static int sfmps_DecodeOneUnit(SfdHandle* handle, const unsigned char* data,
     decoder = work->decoder;
     if (size >= 4) {
         delimiter = MPS_CheckDelim(data);
-        if (delimiter == 0x80000) {
+        if (delimiter == MPS_DELIM_END) {
             if (handle->transports[1].state < 0) {
                 handle->transports[1].state =
                     SFBUF_GetRTot(handle, buffer_index) + 4;
@@ -835,7 +835,7 @@ static int sfmps_DecodeOneUnit(SfdHandle* handle, const unsigned char* data,
         }
     }
 
-    if (delimiter != 0x80000) {
+    if (delimiter != MPS_DELIM_END) {
         proceed = 0;
     } else if (SFCON_IsEndcodeSkip(handle) != 0 ||
                SFCON_IsSystemEndcodeSkip(handle) != 0) {
@@ -849,7 +849,7 @@ static int sfmps_DecodeOneUnit(SfdHandle* handle, const unsigned char* data,
     } else if (readable < 4 && sfmps_IsInputTerminated(handle) != 0) {
         proceed = 0;
     } else if (size < 0x40) {
-        if (delimiter == 0x10000 || delimiter == 0x40000) {
+        if (delimiter == MPS_DELIM_PACK || delimiter == MPS_DELIM_PKET) {
             sfmps_TermIfInputTerminated(handle, 0);
             proceed = 0;
         } else {
@@ -871,7 +871,7 @@ static int sfmps_DecodeOneUnit(SfdHandle* handle, const unsigned char* data,
         result = SFLIB_SetErr(handle, 0xFF000D03);
     }
 
-    if ((header_flags & 0x20000) != 0) {
+    if ((header_flags & MPS_DELIM_SYSHD) != 0) {
         SfmpsSeekSnapshot* snapshot = sfmps_GetSeekSnapshot(handle);
 
         if (snapshot != 0 && snapshot->active == 0) {
@@ -891,11 +891,11 @@ static int sfmps_DecodeOneUnit(SfdHandle* handle, const unsigned char* data,
     }
 no_system_header:
 
-    if (header_flags == 0x80000 && SFCON_IsEndcodeSkip(handle) != 0) {
+    if (header_flags == MPS_DELIM_END && SFCON_IsEndcodeSkip(handle) != 0) {
         sfmps_GetWork(handle)->concat_count++;
         *consumed = 4;
         work->scan_position = 4;
-    } else if (header_flags == 0x80000 &&
+    } else if (header_flags == MPS_DELIM_END &&
                SFCON_IsSystemEndcodeSkip(handle) != 0) {
         *consumed = 4;
         work->scan_position = 4;
@@ -909,7 +909,7 @@ no_system_header:
         } else {
             amount = 0;
             while (size >= 4) {
-                if ((MPS_CheckDelim(cursor) & 0xD0000) != 0) {
+                if ((MPS_CheckDelim(cursor) & (MPS_DELIM_END | MPS_DELIM_PACK | MPS_DELIM_PKET)) != 0) {
                     *copied = amount;
                     goto skip_done;
                 }
@@ -952,7 +952,7 @@ no_system_header:
                 *copied = 0;
             }
         }
-    } else if ((header_flags & 0x40000) == 0) {
+    } else if ((header_flags & MPS_DELIM_PKET) == 0) {
         int input_terminated;
 
         sfmps_TermIfInputTerminated(handle, &input_terminated);

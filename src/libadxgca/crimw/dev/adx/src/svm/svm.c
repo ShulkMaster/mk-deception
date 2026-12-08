@@ -153,9 +153,9 @@ static int svm_exec_svr(int server_type)
     return result;
 }
 
-unsigned int SVM_TestAndSet(int* value)
+int SVM_TestAndSet(int* value)
 {
-    unsigned int result;
+    int result;
     int previous;
 
     if (svm_tas_fptr != 0) {

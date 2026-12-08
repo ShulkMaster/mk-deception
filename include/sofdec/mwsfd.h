@@ -7,6 +7,7 @@ typedef struct SfdHandle SfdHandle;
 typedef struct MwsPlayer MwsPlayer;
 typedef struct SJ SJ;
 typedef struct ADXStream ADXStream;
+typedef struct LSCObject LSCObject;
 
 #ifdef __cplusplus
 extern "C" {
@@ -41,6 +42,7 @@ void MWSFFRM_InitSfhInfTable(MwsPlayer* player);
 int mwPlyGetFxType(MwsPlayer* player);
 void mwPlyLinkStm(MwsPlayer* player, int link);
 void MWSFLSC_SetFlowLimit(MwsPlayer* player, int minimum_buffer_size);
+int MWSFLSC_IsFsStatErr(LSCObject* loader);
 void mwlSfdSleepDecSvr(MwsPlayer* player);
 void MWSFSVR_SetHnSfdSvrFlg(MwsPlayer* player, int enabled);
 void MWSFSVR_SetHnMwplySvrFlg(MwsPlayer* player, int enabled);

@@ -43,6 +43,7 @@ typedef struct CvFsInterface {
 } CvFsInterface;
 
 typedef CvFsInterface* (*CvFsInterfaceFactory)(void);
+typedef struct CvFsObject CvFsObject;
 
 #ifdef __cplusplus
 extern "C" {
@@ -54,6 +55,13 @@ void cvFsSetDefDev(char* name);
 void cvFsCallUsrErrFn(void* object, const char* message, void* handle);
 void cvFsEntryErrFunc(CvFsErrorCallback callback, void* object);
 void cvFsAddDev(char* name, CvFsInterfaceFactory factory, void* init_parameter);
+CvFsStatus cvFsGetStat(CvFsObject* handle);
+void cvFsStopTr(CvFsObject* handle);
+int cvFsReqRd(CvFsObject* handle, int sectors, void* buffer);
+int cvFsSeek(CvFsObject* handle, int offset, int origin);
+int cvFsTell(CvFsObject* handle);
+void cvFsClose(CvFsObject* handle);
+CvFsObject* cvFsOpen(const char* filename, void* parameter, int mode);
 
 #ifdef __cplusplus
 }

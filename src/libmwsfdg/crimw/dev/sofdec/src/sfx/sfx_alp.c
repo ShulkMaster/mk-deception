@@ -29,20 +29,17 @@ s32 SFXA_IsNeedUpdateLumiTbl(SFXAObject* object) {
     return object->need_luminance_update;
 }
 
-void SFXA_MakeAlp3211Tbl(SFXAObject* object, void* unused,
-                         CFTArgbTable table) {
+void SFXA_MakeAlp3211Tbl(SFXAObject* object, void* source, void* table) {
     CFT_MakeArgb8888Alp3211Tbl(table, object->alpha0, object->alpha1,
                                object->alpha2);
 }
 
-void SFXA_MakeAlp3110Tbl(SFXAObject* object, void* unused,
-                         CFTArgbTable table) {
+void SFXA_MakeAlp3110Tbl(SFXAObject* object, void* source, void* table) {
     CFT_MakeArgb8888Alp3110Tbl(table, object->alpha0, object->alpha1,
                                object->alpha2);
 }
 
-void SFXA_MakeAlpLumiTbl(SFXAObject* object, void* unused,
-                         CFTArgbTable table) {
+void SFXA_MakeAlpLumiTbl(SFXAObject* object, void* source, void* table) {
     CFT_MakeArgb8888AlpLumiTbl(object->reverse_luminance,
                                object->luminance_low,
                                object->luminance_high, table);

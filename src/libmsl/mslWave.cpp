@@ -7,7 +7,7 @@
 
 int DBMap[101];
 
-extern "C" int mslWavePlay(
+int mslWavePlay(
     _mslSystem* system, _mslSound* sound,
     mslRuntimeWave* wave, int play_state) {
     wave->sound = sound;
@@ -42,7 +42,7 @@ extern "C" int mslWavePlay(
     return 0;
 }
 
-extern "C" int mslWaveUnLoad(
+int mslWaveUnLoad(
     _mslSystem* system, mslRuntimeWave* wave) {
     mslRuntimeWave** previous_link = wave->previous_link;
     mslRuntimeWave* next = wave->next;
@@ -81,7 +81,7 @@ extern "C" int mslWaveUnLoad(
     return 0;
 }
 
-extern "C" int mslWaveUnPause(
+int mslWaveUnPause(
     _mslSystem* system, mslRuntimeWave* wave) {
     if ((wave->flags & 2) != 0) {
         ContinueStream(system, wave);
@@ -91,7 +91,7 @@ extern "C" int mslWaveUnPause(
     return 0;
 }
 
-extern "C" int mslWavePause(
+int mslWavePause(
     _mslSystem* system, mslRuntimeWave* wave) {
     if ((wave->flags & 2) != 0) {
         PauseStream(system, wave);
@@ -101,7 +101,7 @@ extern "C" int mslWavePause(
     return 0;
 }
 
-extern "C" void mslWaveStop(
+void mslWaveStop(
     _mslSystem* system, mslRuntimeWave* wave) {
     mslRuntimeWave** previous_link = wave->previous_link;
     mslRuntimeWave* next = wave->next;
@@ -122,7 +122,7 @@ extern "C" void mslWaveStop(
     }
 }
 
-extern "C" void mslWaveUnCopy(
+void mslWaveUnCopy(
     _mslSystem* system, mslRuntimeWave* wave) {
     if ((wave->flags & 2) == 0) {
         UnCopyStaticWave(system, wave);
@@ -131,7 +131,7 @@ extern "C" void mslWaveUnCopy(
     }
 }
 
-extern "C" mslRuntimeWave* mslWaveCopy(
+mslRuntimeWave* mslWaveCopy(
     _mslSystem* system, mslRuntimeWave* source,
     _mslBank* bank, const char* name, int copy_flags) {
     if (source == 0) {
@@ -144,7 +144,7 @@ extern "C" mslRuntimeWave* mslWaveCopy(
     return CopyStreamWave(system, bank, name, source, copy_flags);
 }
 
-extern "C" mslRuntimeWave* mslWaveLoad(
+mslRuntimeWave* mslWaveLoad(
     _mslSystem* system, _mslBank* bank,
     const char* name, u32 flags) {
     mslRuntimeWave* wave;
@@ -167,7 +167,7 @@ extern "C" mslRuntimeWave* mslWaveLoad(
     return wave;
 }
 
-extern "C" int mslWaveSetPitch(
+int mslWaveSetPitch(
     mslRuntimeWave* wave, float pitch) {
     mslPlayable* playable = wave->playable;
 
@@ -175,7 +175,7 @@ extern "C" int mslWaveSetPitch(
     return 0;
 }
 
-extern "C" int mslWaveSetPan(
+int mslWaveSetPan(
     mslRuntimeWave* wave, float pan) {
     mslPlayable* playable = wave->playable;
     int channel_count;
@@ -197,7 +197,7 @@ extern "C" int mslWaveSetPan(
     return 0;
 }
 
-extern "C" int mslWaveSetVol(
+int mslWaveSetVol(
     mslRuntimeWave* wave, _mslSystem* system, float volume) {
     mslPlayable* playable;
 
@@ -213,7 +213,7 @@ extern "C" int mslWaveSetVol(
     return 0;
 }
 
-extern "C" int mslWaveUpdateStatus(mslRuntimeWave* wave) {
+int mslWaveUpdateStatus(mslRuntimeWave* wave) {
     u32 status;
     u32 status_flags = 0;
     mslPlayable* playable;
@@ -244,7 +244,7 @@ extern "C" int mslWaveUpdateStatus(mslRuntimeWave* wave) {
     return 0;
 }
 
-extern "C" void mslCreateLogTable(void) {
+void mslCreateLogTable(void) {
     int i;
 
     DBMap[0] = -904;

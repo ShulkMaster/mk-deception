@@ -11,6 +11,11 @@ void LSC_UnlockCrs(s32* state);
 void LSC_LockCrs(s32* state);
 void LSC_CallStatFunc(void);
 s32 LSC_GetStat(LSCObject* lsc);
+void LSC_SetLpFlg(LSCObject* lsc, s32 loop);
+void LSC_SetFlowLimit(LSCObject* lsc, s32 minimum_buffer_size);
+s32 LSC_GetNumStm(LSCObject* lsc);
+void LSC_Start(LSCObject* lsc);
+s32 LSC_EntryFname(LSCObject* lsc, const char* filename);
 void LSC_ExecServer(void);
 void LSC_Stop(LSCObject* lsc);
 s32 LSC_EntryFileRange(

@@ -336,6 +336,7 @@ void MPVUMC_PpicSkipped(MPVContext* context, int count);
 void MPVUMC_BiDirect(MPVContext* context);
 void MPVUMC_Backward(MPVContext* context);
 void MPVUMC_Forward(MPVContext* context);
+void MPVUMC_SetGqr(void);
 void MPVUMC_Intra(MPVContext* context);
 void MPVUMC_EndOfFrame(MPVContext* context);
 void MPVUMC_InitOutRfb(MPVContext* context);

@@ -2,8 +2,8 @@
 #include "sofdec/sfd_transport.h"
 #include "sofdec/mwsfd.h"
 #include "movie/mwsfx.h"
+#include "cri/lsc.h"
 
-typedef struct LSC LSC;
 typedef struct MwsSupply MwsSupply;
 
 typedef struct MwsSupplyInterface {
@@ -21,7 +21,7 @@ typedef struct MwsPlayer {
     unsigned char reserved_00C[0x34];
     SfdHandle* sfd;
     unsigned char reserved_044[0x08];
-    LSC* lsc;
+    LSCObject* lsc;
     unsigned char reserved_050[0x24];
     signed char linkstm;
     unsigned char linkstm_req;
@@ -33,13 +33,6 @@ typedef struct MwsPlayer {
     MwsSupply* supply;
     SJ* input_sj;
 } MwsPlayer;
-
-extern void LSC_SetFlowLimit(LSC* loader, int minimum_buffer_size);
-extern int LSC_GetStat(LSC* loader);
-extern void LSC_Stop(LSC* loader);
-extern int LSC_EntryFname(LSC* loader, const char* filename);
-extern void LSC_SetLpFlg(LSC* loader, int loop);
-extern void LSC_Start(LSC* loader);
 
 static const char filename_format[] = "%08x.%08x";
 static const char start_invalid[] =
@@ -106,7 +99,7 @@ void MWSFLSC_SetFlowLimit(MwsPlayer* player, int minimum_buffer_size)
     }
 }
 
-int MWSFLSC_IsFsStatErr(LSC* loader)
+int MWSFLSC_IsFsStatErr(LSCObject* loader)
 {
     return LSC_GetStat(loader) == 3;
 }

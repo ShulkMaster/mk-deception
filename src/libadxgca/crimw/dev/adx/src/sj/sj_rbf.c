@@ -3,17 +3,10 @@
 #include "runtime/cstring.h"
 #include "cri/cri_build.h"
 
-typedef struct SJRingBufferUuid {
-    u32 time_low;
-    u16 time_mid;
-    u16 time_high_and_version;
-    u8 clock_sequence_and_node[8];
-} SJRingBufferUuid;
-
 typedef struct SJRingBuffer {
     const SJInterface* interface;
     s32 used;
-    const SJRingBufferUuid* uuid;
+    const SJUuid* uuid;
     s32 data_size;
     s32 free_size;
     s32 write_position;
@@ -26,14 +19,12 @@ typedef struct SJRingBuffer {
     void* error_object;
 } SJRingBuffer;
 
-RETAIL_LAYOUT_CHECK(SJRingBufferUuidSizeCheck,
-    sizeof(SJRingBufferUuid) == 0x10);
 RETAIL_LAYOUT_CHECK(SJRingBufferSizeCheck, sizeof(SJRingBuffer) == 0x40);
 
 static const char sj_build[] =
     "\nSJ/GC Ver.6.25 Build:" SJ_BUILD_DATE " " SJ_BUILD_TIME "\n";
 
-static const SJRingBufferUuid sjrbf_uuid = {
+static const SJUuid sjrbf_uuid = {
     0x3B9A9E81,
     0x0DBB,
     0x11D2,
@@ -442,7 +433,7 @@ void SJRBF_EntryErrFunc(
 const void* SJRBF_GetUuid(SJ* sj)
 {
     SJRingBuffer* ring = (SJRingBuffer*)sj;
-    const SJRingBufferUuid* uuid;
+    const SJUuid* uuid;
 
     SJCRS_Lock();
     if (ring == 0) {

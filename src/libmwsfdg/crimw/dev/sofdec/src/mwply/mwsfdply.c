@@ -5,8 +5,8 @@
 #include "sofdec/sfd_player.h"
 #include "sofdec/mwsfd.h"
 #include "movie/mwsfx.h"
+#include "cri/lsc.h"
 
-typedef struct LSC LSC;
 typedef struct MwsPlayer MwsPlayer;
 
 
@@ -19,7 +19,7 @@ struct MwsPlayer {
     SfdHandle* sfd;
     ADXStream* stream;
     unsigned char reserved_048[0x04];
-    LSC* loader;
+    LSCObject* loader;
     unsigned char reserved_050[0x24];
     signed char concat_play;
     signed char concat_stopped;
@@ -57,7 +57,6 @@ struct MwsPlayer {
 
 RETAIL_LAYOUT_CHECK(MwsPlayerSizeCheck, sizeof(MwsPlayer) == 0x2B8);
 
-extern void LSC_Stop(LSC* loader);
 extern void* MWSFLIB_GetLibWorkPtr(void);
 
 

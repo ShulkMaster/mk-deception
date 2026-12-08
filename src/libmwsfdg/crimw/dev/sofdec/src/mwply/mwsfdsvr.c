@@ -5,8 +5,8 @@
 #include "sofdec/sfd_player.h"
 #include "cri/adx_mgc.h"
 #include "sofdec/mwsfd.h"
+#include "cri/lsc.h"
 
-typedef struct LSC LSC;
 typedef struct SfdHandle SfdHandle;
 typedef struct MwsPlayer MwsPlayer;
 typedef struct MwsSupply MwsSupply;
@@ -31,7 +31,7 @@ struct MwsPlayer {
     SfdHandle* sfd;
     ADXStream* stream;
     unsigned char reserved_048[0x04];
-    LSC* loader;
+    LSCObject* loader;
     unsigned char reserved_050[0x10];
     int sleeping_server;
     int in_mwply_server;
@@ -83,9 +83,7 @@ RETAIL_LAYOUT_CHECK(MwsLibraryWorkSizeCheck, sizeof(MwsLibraryWork) == 0x162C);
 
 extern int mwsfd_init_flag;
 
-extern int LSC_GetNumStm(LSC* loader);
 extern MwsLibraryWork* MWSFLIB_GetLibWorkPtr(void);
-extern int MWSFLSC_IsFsStatErr(LSC* loader);
 
 static int mwSfdExecDecSvrHndl(MwsPlayer* player);
 

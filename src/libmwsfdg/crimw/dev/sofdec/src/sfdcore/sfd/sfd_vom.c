@@ -18,8 +18,9 @@ static int SFVOM_AddRead(SfdHandle* handle, int amount, int value)
         amount);
 }
 
-static int SFVOM_GetRead(SfdHandle* handle, SfdFrameTime** output)
+static int SFVOM_GetRead(SfdHandle* handle, void* buffer)
 {
+    SfdFrameTime** output = buffer;
     unsigned int state;
     int result;
 
@@ -30,7 +31,7 @@ static int SFVOM_GetRead(SfdHandle* handle, SfdFrameTime** output)
     }
     result = SFBUF_VfrmGetRead(
         handle, handle->transports[SFD_VIDEO_OUTPUT_TRANSPORT].parameter_10,
-        (void**)output);
+        buffer);
     if (result != 0) {
         return result;
     }
@@ -126,6 +127,5 @@ const SfdTransportInterface SFD_tr_vo_manu = {
     SFVOM_Init,     SFVOM_Finish,   SFVOM_ExecServer, SFVOM_Create,
     SFVOM_Destroy,  SFVOM_Standby,  SFVOM_Start,      SFVOM_Stop,
     SFVOM_Pause,    SFVOM_GetWrite, SFVOM_AddWrite,
-    (SfdTransportBufferFn)SFVOM_GetRead,
-    SFVOM_AddRead,  SFVOM_Seek,
+    SFVOM_GetRead,  SFVOM_AddRead,    SFVOM_Seek,
 };

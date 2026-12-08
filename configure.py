@@ -2577,7 +2577,7 @@ config.libs = [
                 Matching,
                 "mwScreenEngineGCrelease.a/mk6/mwScreenEngine/mwScreenEngineGC_Data/release/ScreenMgr.o",
                 source="mwScreenEngine/ScreenMgr.cpp",
-                extra_cflags=["-O4,s", "-use_lmw_stmw on", "-str reuse,pool,readonly"],
+                extra_cflags=["-O4,s", "-use_lmw_stmw on", "-str reuse,pool,readonly", "-inline noauto"],
             ),
             Object(
                 Matching,
@@ -2803,7 +2803,7 @@ config.libs = [
                 Matching,
                 "libmkparticle_release.a/mk6/particles/build/gc/mkparticle_gc_Data/release/gc_state.o",
                 source="libmkparticle/gc_state.c",
-                extra_cflags=["-use_lmw_stmw on", "-inline off"],
+                extra_cflags=["-use_lmw_stmw on", "-inline off", "-schedule off"],
             ),
             Object(
                 Matching,

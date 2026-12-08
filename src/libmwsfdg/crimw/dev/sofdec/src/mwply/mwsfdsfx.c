@@ -1,5 +1,4 @@
 #include "cri/sj.h"
-#include "movie/sfx_set.h"
 #include "runtime/cstring.h"
 #include "sofdec/sfd_transport.h"
 #include "sofdec/sfx.h"
@@ -116,11 +115,6 @@ static const char invalid_buffer_format[0x28] =
     "E201184 : MwsfdBufFmt value is invalid.";
 #pragma force_active off
 
-static inline SfxTagInfo* mwsfsfx_GetTagInfo(SFXHandle* sfx)
-{
-    return sfx;
-}
-
 void MWSFSFX_DecideCompoMode(MwsPlayer* player)
 {
     int type;
@@ -133,7 +127,7 @@ void MWSFSFX_DecideCompoMode(MwsPlayer* player)
             player->composition_mode = 0x11;
         }
     }
-    SFX_SetCompoMode(mwsfsfx_GetTagInfo(player->sfx),
+    SFX_SetCompoMode(player->sfx,
                      player->composition_mode);
 }
 
@@ -213,16 +207,16 @@ void MWSFTAG_UpdateTagInf(MwsPlayer* player)
         data = player->tag_data;
         sfx = player->sfx;
         if (data == 0) {
-            SFX_SetTagInf(mwsfsfx_GetTagInfo(sfx), 0, 0);
+            SFX_SetTagInf(sfx, 0, 0);
             return;
         }
         source.data = data;
         source.len = player->tag_size;
         if (SJ_SearchTag(&source, sfx_tag_start, sfx_tag_end, &result) == 0) {
-            SFX_SetTagInf(mwsfsfx_GetTagInfo(sfx), 0, 0);
+            SFX_SetTagInf(sfx, 0, 0);
             return;
         }
-        SFX_SetTagInf(mwsfsfx_GetTagInfo(sfx), result.data, result.len);
+        SFX_SetTagInf(sfx, result.data, result.len);
     }
 }
 
@@ -312,28 +306,28 @@ void mwPlyFxSetOutBufPitchHeight(MwsPlayer* player, int pitch, int height)
         return;
     }
     sfx = player->sfx;
-    SFX_SetOutBufSize(mwsfsfx_GetTagInfo(sfx), pitch, height);
-    SFX_SetUnitWidth(mwsfsfx_GetTagInfo(sfx), 0);
+    SFX_SetOutBufSize(sfx, pitch, height);
+    SFX_SetUnitWidth(sfx, 0);
 }
 
 void MWSFD_SetColAdj(MwsPlayer* player, int adjustment)
 {
-    SFX_SetColAdj(mwsfsfx_GetTagInfo(player->sfx), adjustment);
+    SFX_SetColAdj(player->sfx, adjustment);
 }
 
 void MWSFSFX_SetColAdj(MwsPlayer* player, int adjustment)
 {
-    SFX_SetColAdj(mwsfsfx_GetTagInfo(player->sfx), adjustment);
+    SFX_SetColAdj(player->sfx, adjustment);
 }
 
 void MWSFSFX_SetFxType(MwsPlayer* player, int type)
 {
-    SFX_SetFxType(mwsfsfx_GetTagInfo(player->sfx), type);
+    SFX_SetFxType(player->sfx, type);
 }
 
 void MWSFSFX_SetCompoMode(MwsPlayer* player, int mode)
 {
-    SFX_SetCompoMode(mwsfsfx_GetTagInfo(player->sfx), mode);
+    SFX_SetCompoMode(player->sfx, mode);
 }
 
 enum MwsFrameStructure {
@@ -418,7 +412,7 @@ void MWSFSFX_CnvFrmInfToSfx(MwsPlayer* player, MwsFrameInfo* input,
     }
 
     output->table_source = input->table_source;
-    SFX_GetTagInf(mwsfsfx_GetTagInfo(player->sfx), &tag_data, &tag_size);
+    SFX_GetTagInf(player->sfx, &tag_data, &tag_size);
     output->tag_data = tag_data;
     output->tag_size = tag_size;
     output->field_58 = 0;

@@ -7,27 +7,28 @@
 
 _mslSound* currentUpdateSound;
 
-extern "C" void mslDoCallback(
+static inline void mslRunCallback(
     _mslSystem* system, const char* name, const char* argument) {
-    system->sound_list_guard = 0;
-    if (name != 0) {
-        mslCallback* callback = system->callbacks;
+    mslCallback* callback;
 
-        while (callback != 0 &&
-               stricmp(name, callback->name) != 0) {
-            callback = callback->next;
-        }
-        if (callback != 0) {
+    for (callback = system->callbacks;
+         callback != 0; callback = callback->next) {
+        if (stricmp(name, callback->name) == 0) {
             if (callback->function != 0)
                 callback->function(argument);
             else
-                mslDebugPrintf(
-                    "NULL Callback: %s(%s)\n", name, argument);
-        } else {
-            mslDebugPrintf(
-                "Unregistered Callback: %s(%s)\n", name, argument);
+                mslDebugPrintf("NULL Callback: %s(%s)\n", name, argument);
+            return;
         }
     }
+    mslDebugPrintf("Unregistered Callback: %s(%s)\n", name, argument);
+}
+
+extern "C" void mslDoCallback(
+    _mslSystem* system, const char* name, const char* argument) {
+    system->sound_list_guard = 0;
+    if (name != 0)
+        mslRunCallback(system, name, argument);
     system->sound_list_guard = 1;
 }
 
@@ -193,23 +194,6 @@ extern "C" int mslUpdate(_mslSystem* system) {
         &system->critical_section, "mslcore.cpp", 721);
     mslUpdateTracks(system);
     return 0;
-}
-
-static inline void mslRunCallback(
-    _mslSystem* system, const char* name, const char* argument) {
-    mslCallback* callback;
-
-    for (callback = system->callbacks;
-         callback != 0; callback = callback->next) {
-        if (stricmp(name, callback->name) == 0) {
-            if (callback->function != 0)
-                callback->function(argument);
-            else
-                mslDebugPrintf("NULL Callback: %s(%s)\n", name, argument);
-            return;
-        }
-    }
-    mslDebugPrintf("Unregistered Callback: %s(%s)\n", name, argument);
 }
 
 static inline int mslSameCommandName(

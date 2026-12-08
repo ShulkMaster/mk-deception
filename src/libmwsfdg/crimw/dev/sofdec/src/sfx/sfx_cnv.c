@@ -1,13 +1,5 @@
-#include "movie/sfx_set.h"
 #include "sofdec/sfx.h"
 #include "sofdec/cft.h"
-
-extern void SFXA_MakeAlp3110Tbl(SFXAObject* object, void* source,
-                                void* table);
-extern void SFXA_MakeAlp3211Tbl(SFXAObject* object, void* source,
-                                void* table);
-extern void SFXA_MakeAlpLumiTbl(SFXAObject* object, void* source,
-                                void* table);
 
 static void sfxcnv_MakeLumiTbl(u8* table)
 {
@@ -96,7 +88,7 @@ void SFX_MakeTable(SFXHandle* handle, SFXFrameInfo* frame,
     }
 }
 
-s32 SFX_DecideTableAlph3(SfxTagInfo* info, s32 composition_mode)
+s32 SFX_DecideTableAlph3(SFXHandle* info, s32 composition_mode)
 {
     s32 effect_type;
     s32 table;

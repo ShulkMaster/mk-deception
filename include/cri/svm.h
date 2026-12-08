@@ -13,7 +13,7 @@ void SVM_Lock(void);
 void SVM_Unlock(void);
 void SVM_CallErr1(const char* message);
 void SVM_CallErr(const char* message, ...);
-unsigned int SVM_TestAndSet(int* value);
+int SVM_TestAndSet(int* value);
 void SVM_GotoSvrBorder(int server_id);
 void SVM_DelCbSvr(int server_type, int id);
 int SVM_SetCbSvr(int server_type, SVMServerFunction function, void* object);

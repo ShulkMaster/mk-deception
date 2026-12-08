@@ -115,15 +115,11 @@ static unsigned char* mfci_get_adr_size(const char* filename,
 
     if (strlen(filename) != 17) {
         sprintf(mfci_err_str, mfci_bad_filename_length, filename);
-        if (mfci_err_func != 0) {
-            mfci_err_func(mfci_err_obj, mfci_err_str, 0);
-        }
+        mfci_call_errfn(mfci_err_str, 0);
     }
     if (filename[8] != '.') {
         sprintf(mfci_err_str, mfci_bad_filename_format, filename);
-        if (mfci_err_func != 0) {
-            mfci_err_func(mfci_err_obj, mfci_err_str, 0);
-        }
+        mfci_call_errfn(mfci_err_str, 0);
     }
 
     end = (char*)filename;
@@ -142,9 +138,7 @@ int mfCiGetNumTr(void* object)
     MfCiObject* handle = object;
 
     if (handle == 0) {
-        if (mfci_err_func != 0) {
-            mfci_err_func(mfci_err_obj, "E0092912:handl is null.", 0);
-        }
+        mfci_call_errfn("E0092912:handl is null.", 0);
         return 0;
     }
     return handle->transfer_length;
@@ -156,9 +150,7 @@ void mfCiSetSctLen(void* object, int sector_length)
     int byte_position;
 
     if (handle == 0) {
-        if (mfci_err_func != 0) {
-            mfci_err_func(mfci_err_obj, "E0040302:handl is null.", 0);
-        }
+        mfci_call_errfn("E0040302:handl is null.", 0);
         return;
     }
 
@@ -175,9 +167,7 @@ int mfCiGetSctLen(void* object)
     MfCiObject* handle = object;
 
     if (handle == 0) {
-        if (mfci_err_func != 0) {
-            mfci_err_func(mfci_err_obj, "E0040301:handl is null.", 0);
-        }
+        mfci_call_errfn("E0040301:handl is null.", 0);
         return 0;
     }
     return handle->sector_length;
@@ -188,9 +178,7 @@ CvFsStatus mfCiGetStat(void* object)
     MfCiObject* handle = object;
 
     if (handle == 0) {
-        if (mfci_err_func != 0) {
-            mfci_err_func(mfci_err_obj, "E0092912:handl is null.", 0);
-        }
+        mfci_call_errfn("E0092912:handl is null.", 0);
         return CVFS_STATUS_IDLE;
     }
     return handle->status;
@@ -201,9 +189,7 @@ void mfCiStopTr(void* object)
     MfCiObject* handle = object;
 
     if (handle == 0) {
-        if (mfci_err_func != 0) {
-            mfci_err_func(mfci_err_obj, "E0092912:handl is null.", 0);
-        }
+        mfci_call_errfn("E0092912:handl is null.", 0);
         return;
     }
 
@@ -224,23 +210,15 @@ int mfCiReqRd(void* object, int sectors, void* buffer)
     int request_length;
 
     if (handle == 0) {
-        if (mfci_err_func != 0) {
-            mfci_err_func(mfci_err_obj, "E01100307:handl is null.", 0);
-        }
+        mfci_call_errfn("E01100307:handl is null.", 0);
         return 0;
     }
     if (sectors < 0) {
-        if (mfci_err_func != 0) {
-            mfci_err_func(mfci_err_obj,
-                          "E01100308:nsct < 0.(mfCiReqRd)", handle);
-        }
+        mfci_call_errfn("E01100308:nsct < 0.(mfCiReqRd)", handle);
         return 0;
     }
     if (buffer == 0) {
-        if (mfci_err_func != 0) {
-            mfci_err_func(mfci_err_obj,
-                          "E01100309:buf is null.(mfCiReqRd)", handle);
-        }
+        mfci_call_errfn("E01100309:buf is null.(mfCiReqRd)", handle);
         return 0;
     }
     if (sectors == 0) {
@@ -295,9 +273,7 @@ int mfCiTell(void* object)
     MfCiObject* handle = object;
 
     if (handle == 0) {
-        if (mfci_err_func != 0) {
-            mfci_err_func(mfci_err_obj, "E01100306:handl is null.", 0);
-        }
+        mfci_call_errfn("E01100306:handl is null.", 0);
         return 0;
     }
     return handle->sector_position;
@@ -308,9 +284,7 @@ int mfCiSeek(void* object, int offset, int origin)
     MfCiObject* handle = object;
 
     if (handle == 0) {
-        if (mfci_err_func != 0) {
-            mfci_err_func(mfci_err_obj, "E01100305:handl is null.", 0);
-        }
+        mfci_call_errfn("E01100305:handl is null.", 0);
         return 0;
     }
 
@@ -347,17 +321,11 @@ void* mfCiOpen(const char* filename, void* parameter, int mode)
     int file_size;
 
     if (filename == 0) {
-        if (mfci_err_func != 0) {
-            mfci_err_func(mfci_err_obj,
-                          "E01100301:fname is null.(mfCiOpen)", 0);
-        }
+        mfci_call_errfn("E01100301:fname is null.(mfCiOpen)", 0);
         return 0;
     }
     if (mode != 0) {
-        if (mfci_err_func != 0) {
-            mfci_err_func(mfci_err_obj,
-                          "E01100302:rw is illigal.(mfCiOpen)", 0);
-        }
+        mfci_call_errfn("E01100302:rw is illigal.(mfCiOpen)", 0);
         return 0;
     }
 

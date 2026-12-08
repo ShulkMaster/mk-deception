@@ -33,7 +33,6 @@ struct mslDSB_PendingAsyncRead {
     mslDSB_PendingFileRead* last_read;
     mwFile* file;
     unsigned char priority;
-    unsigned char pad11[3];
     unsigned int request_offset;
     unsigned int request_size;
     unsigned int remaining;

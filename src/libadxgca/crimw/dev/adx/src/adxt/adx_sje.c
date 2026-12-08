@@ -40,7 +40,7 @@ struct AdxSjePredictorFilter {
     struct AdxSjeIirFilter* iir_filter;
 };
 
-typedef struct AdxSjeHandle {
+struct AdxSjeHandle {
     s8 used;
     s8 status;
     s8 input_count;
@@ -96,7 +96,7 @@ typedef struct AdxSjeHandle {
     u8 reserved_2EF;
     u8* cinf;
     s32 cinf_length;
-} AdxSjeHandle;
+};
 
 RETAIL_LAYOUT_CHECK(AdxSjeIirFilterSizeCheck,
     sizeof(struct AdxSjeIirFilter) == 0x0C);
