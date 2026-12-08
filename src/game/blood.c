@@ -1871,7 +1871,7 @@ void spawn_decal_emitter(
     pfx_bind_emitter_num_to_obj(
         pfx, g_game_info.bgnd_obj, 0, emitter_index);
     emitter_vm = pfx_get_emitter(
-        (PfxVm*)pfx->matrix, emitter_index);
+        &pfx->vm, emitter_index);
     emitter_vm->transform = matrix;
     watcher->matrix_count++;
 }
@@ -2475,7 +2475,7 @@ static void do_pfx_bleed(MkHdr* hdr) {
     pfx_pre_wake();
     if (apfx != 0) {
         MkPfx* pfx = apfx;
-        vm = (PfxVm*)pfx->matrix;
+        vm = &pfx->vm;
         if (!apfx_render_obj->flags.hidden && vm->particle_cursor != 0) {
             struct BloodParticlePosition* source;
             struct BloodParticlePosition* destination;
@@ -2715,7 +2715,7 @@ static inline MkPfx* blood_create_bound_pfx(
     }
     mk_insert(&pfx->hdr, &proc->pdata_list);
     set_pfx_texture(
-        (PfxVm*)pfx->matrix,
+        &pfx->vm,
         get_shared_art_section_for_plyr_pdata(owner),
         art_id);
     pfx_bind_render_to_obj_bone(pfx, object, bone_id);
@@ -2723,20 +2723,20 @@ static inline MkPfx* blood_create_bound_pfx(
     pfx->blood_definition = definition;
     pfx->blood_owner = owner;
 
-    ((PfxVm*)pfx->matrix)->billboard_size = definition->size;
+    pfx->vm.billboard_size = definition->size;
     pfx_native_set_rgba(
-        &((PfxVm*)pfx->matrix)->color1B4, definition->red, definition->green,
+        &pfx->vm.color1B4, definition->red, definition->green,
         definition->blue, definition->alpha);
-    ((PfxVm*)pfx->matrix)->z_bias = definition->field_0C;
-    ((PfxVm*)pfx->matrix)->texture_frame_time = 1.0f;
-    ((PfxVm*)pfx->matrix)->texture_frame_count = 0x10;
-    ((PfxVm*)pfx->matrix)->texture_u_step = 0.25f;
-    ((PfxVm*)pfx->matrix)->texture_v_step = 0.25f;
-    ((PfxVm*)pfx->matrix)->flag150_40 = 1;
-    ((PfxVm*)pfx->matrix)->flag150_80 = 1;
+    pfx->vm.z_bias = definition->field_0C;
+    pfx->vm.texture_frame_time = 1.0f;
+    pfx->vm.texture_frame_count = 0x10;
+    pfx->vm.texture_u_step = 0.25f;
+    pfx->vm.texture_v_step = 0.25f;
+    pfx->vm.flag150_40 = 1;
+    pfx->vm.flag150_80 = 1;
     mk_insert(&pfx->hdr, &object->bones[bone_id]->list_80);
     pfx->flag_bits.visible = 1;
-    pfx->name_dst = "blood";
+    pfx->vm.name = "blood";
 
     return pfx;
 }
@@ -2809,7 +2809,7 @@ static int obj_spawn_bld(
         }
 
         if (pfx != 0) {
-            vm = (PfxVm*)pfx->matrix;
+            vm = &pfx->vm;
             last_path_point = step->spawn_count;
             if (last_path_point < 0) {
                 last_path_point = 1;

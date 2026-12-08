@@ -13,6 +13,11 @@ struct FatalitySonicWavePdata;
 struct PlyrPdata;
 struct RaidenLightningBoltPdata;
 struct FatalityState;
+struct FatalityObjectLatch;
+struct FatalityFakeBoneMatcher;
+struct MkProc;
+struct PlyrInfo;
+struct ClothInitEntry;
 typedef struct MkObj MkObj;
 
 #ifdef __cplusplus
@@ -80,6 +85,27 @@ MkObj* subzero_start_iceblock(void);
 MkObj* subzero_start_iceman(void);
 struct FatalityState* get_fatality_state_ptr(void);
 void kill_raiden_summon_lightning_bolt(struct RaidenLightningBoltPdata* lightning);
+void subzero_start_ice_chunks(struct PlyrPdata* player);
+void advance_to_weapon_style(struct PlyrPdata* player);
+MkObj* show_single_weapon(struct PlyrPdata* player, int secondary);
+void weapon_reflection_show_hide(
+    struct PlyrPdata* player, int secondary, int hidden);
+void obj_match_obj_pos(MkObj* source, MkObj* destination, float blend, int snap);
+void obj_grnd_bounce(
+    MkObj* object, const Vec* velocity, float gravity, float ground_offset,
+    int bounces, float restitution);
+struct MkProc* get_fake_bone_matcher_proc(struct FatalityFakeBoneMatcher* matcher);
+struct FatalityFakeBoneMatcher* ft_fake_bone_matcher(
+    MkObj* parent, MkObj* child, int child_bone, const Vec* parent_offset,
+    const Vec* child_offset, const Vec* rotation, int mode, float blend);
+void reset_fake_bone_matcher(
+    struct FatalityFakeBoneMatcher* matcher, const Vec* parent_offset,
+    const Vec* child_offset, const Vec* rotation, int child_bone, MkObj* child,
+    float blend);
+void fatality_explode_victim(struct PlyrInfo* player_info, float arg1, float arg2);
+MkObj* load_cloth_boned_model(
+    const char* name, int object_id, int slot, int flags, const int* bone_tags,
+    struct ClothInitEntry* cloth_table, int cloth_count);
 
 #ifdef __cplusplus
 }

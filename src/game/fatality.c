@@ -384,10 +384,6 @@ static inline MkObj* fatality_get_severed_limb(
 static void start_3d_projectile_iceball(MkProcEntryFn entry);
 static float subzero_freeze_victim(void);
 static float p_face_obj(void);
-FatalityFakeBoneMatcher* ft_fake_bone_matcher(
-    MkObj* parent, MkObj* child, int child_bone,
-    const Vec* parent_offset, const Vec* child_offset,
-    const Vec* rotation, int mode, float blend);
 static float p_fake_bone_matcher_proc(void);
 static float p_obj_grnd_bounce(void);
 static float p_obj_pos_matcher(void);
@@ -400,8 +396,6 @@ static float p_sd_sonic_waves(void);
 static void sindel_load_projectile_obj_for_sonic_waves(
     FatalitySonicWavePdata* data);
 void update_mkobj_pdata(MkObj* object, MkHdr* pdata);
-void bone_matcher_parent_set_offset(
-    BoneMatcherState* matcher, Vec* offset);
 
 static inline void fatality_spawn_limb_blood(
     PlyrPdata* fighter, PlyrPdata* player, int limb_index,
@@ -428,7 +422,6 @@ static float p_fatality_cam(void);
 static float call_fatality_script_function(void);
 
 extern void fx_resume_emit(unsigned int handle);
-extern MkPfx* find_pfx_by_name(const char* name);
 
 #define FATALITY_SLEEP(ticks)                                                \
     do {                                                                     \
@@ -2013,9 +2006,9 @@ void fire_multi_emitter_pfx_via_tbl(
             pfx_bind_emitter_num_to_obj_bone(
                 effect, object, bind->bone_id, emitter_id);
         }
-        effect->emitter_scratch[emitter_id].position.x = bind->position.x;
-        effect->emitter_scratch[emitter_id].position.y = bind->position.y;
-        effect->emitter_scratch[emitter_id].position.z = bind->position.z;
+        effect->vm.emitters[emitter_id].position.x = bind->position.x;
+        effect->vm.emitters[emitter_id].position.y = bind->position.y;
+        effect->vm.emitters[emitter_id].position.z = bind->position.z;
         if (handles != 0) {
             handles[index] = emitter;
         }
@@ -2267,7 +2260,7 @@ unsigned int fatality_boraicho_light_fart_torch(MkObj* torch) {
     art_section =
         get_shared_art_section_for_plyr_pdata(fatality_state.player);
     set_pfx_texture(
-        (PfxVm*)effect->matrix, art_section,
+        &effect->vm, art_section,
         0x86000B);
     return emitter;
 }

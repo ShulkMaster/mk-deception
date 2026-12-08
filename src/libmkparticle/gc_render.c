@@ -20,7 +20,6 @@
 static PfxColor rgba_white = {255, 255, 255, 255};
 static GXColor opaque_white = {255, 255, 255, 255};
 
-/* PfxMatrix and RwMatrix share the retail affine matrix layout. */
 static void set_view_matrix(PfxVm* vm) {
     _rwDlTransformSetup((RwMatrix*)&vm->transforms[vm->active_transform].matrix, 0);
 }
@@ -49,7 +48,6 @@ static void build_model_to_view_matrix(const RwMatrix* model, Mtx out) {
     out[2][3] = -matrix->pos.z;
 }
 
-/* The retail caller explicitly forwards vm; this GX setup does not use it. */
 static void set_vertex_format(PfxVm* vm)
 {
     GXClearVtxDesc();
@@ -116,8 +114,8 @@ static void gc_generic_render(PfxVm* vm) {
     }
     ages = pfx_get_field(vm, -2, 0x301);
     age_stride = pfx_get_struct_size(vm, 0x301);
-    scales = (vm->flags_0x1D4 & 0x20) ? pfx_get_field(vm, -2, 0x102) : 0;
-    angles = (vm->flags_0x1D4 & 0x40) ? pfx_get_field(vm, -2, 0x103) : 0;
+    scales = (vm->render_flags & 0x20) ? pfx_get_field(vm, -2, 0x102) : 0;
+    angles = (vm->render_flags & 0x40) ? pfx_get_field(vm, -2, 0x103) : 0;
     if (scales || angles) {
         base1.x = axis1.x;
         base1.y = axis1.y;
@@ -135,12 +133,12 @@ static void gc_generic_render(PfxVm* vm) {
     _rwDlTextureSet(vm->render_texture, 0);
     positions = pfx_get_field(vm, -2, 0x100);
     position_stride = pfx_get_struct_size(vm, 0x100);
-    if (vm->flags_0x1D4 & 0x10) {
+    if (vm->render_flags & 0x10) {
         colors = pfx_get_field(vm, -2, 0x101);
         color_stride = position_stride;
     }
     if (vm->texture_frame_count != 0) {
-        if (vm->flags_0x1D4 & 0x100) {
+        if (vm->render_flags & 0x100) {
             uv_mode = 1;
             du = vm->texture_u_step;
             dv = vm->texture_v_step;

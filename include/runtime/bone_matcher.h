@@ -63,9 +63,12 @@ RETAIL_LAYOUT_CHECK(BoneMatcherStateSize, (sizeof(BoneMatcherState) == 0x110));
 #ifdef __cplusplus
 extern "C" {
 #endif
+void bm_force_fake_child_bid(BoneMatcherState* matcher, int bone_id);
 BoneMatcherState* start_bone_matcher(
     MkObj* parent, int parent_bone, MkObj* child, int child_bone,
     float blend_ticks);
+void bone_matcher_child_set_offset(BoneMatcherState* matcher, Vec* offset);
+void bone_matcher_parent_set_offset(BoneMatcherState* matcher, Vec* offset);
 #ifdef __cplusplus
 }
 #endif

@@ -1,13 +1,6 @@
 #ifndef PLATFORM_MAIN_H
 #define PLATFORM_MAIN_H
 
-/*
- * main.o - boot entry, exec loop, game-speed helpers.
- * Retail order: gamelogic_jump, main, reset_game_speed,
- * get_inverse_game_speed, get_game_speed, set_game_speed.
- *
- */
-
 #include "platform/main_jump.h"
 #include "runtime/mk_struct.h"
 

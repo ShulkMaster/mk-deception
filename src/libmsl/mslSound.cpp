@@ -33,18 +33,15 @@ extern "C" int mslSoundIsValid(u32 handle) {
     return 1;
 }
 
-static inline int mslSoundIsPlaying(_mslSound* sound) {
-    int is_playing;
-
+int _mslSoundIsPlaying(_mslSound* sound) {
     if (sound == 0) {
         mslDebugPrintf("mslSoundIsPlaying: NULL sound\n");
-        is_playing = 0;
-    } else if ((sound->flags & 0x8000) != 0) {
-        is_playing = 1;
-    } else {
-        is_playing = 0;
+        return 0;
     }
-    return is_playing;
+    if ((sound->flags & 0x8000) != 0) {
+        return 1;
+    }
+    return 0;
 }
 
 extern "C" void mslUpdateTracks(_mslSystem* system) {
@@ -60,7 +57,7 @@ extern "C" void mslUpdateTracks(_mslSystem* system) {
         _mslSound* sound = system->tracks[track_index].sound;
 
         if (sound != 0) {
-            if (mslSoundIsPlaying(sound) != 0) {
+            if (_mslSoundIsPlaying(sound) != 0) {
                 continue;
             }
             priority = sound->priority;
@@ -194,18 +191,7 @@ static void mslSoundDeactivate(_mslSound* sound, int immediate) {
 
 
 void _mslSoundUnPause(_mslSound* sound) {
-    int is_playing;
-
-    if (sound == 0) {
-        mslDebugPrintf("mslSoundIsPlaying: NULL sound\n");
-        is_playing = 0;
-    } else if ((sound->flags & 0x8000) != 0) {
-        is_playing = 1;
-    } else {
-        is_playing = 0;
-    }
-
-    if (is_playing != 0 &&
+    if (_mslSoundIsPlaying(sound) != 0 &&
         sound->update_time != 0.0f) {
         float current_time = mslGetTime();
         mslRuntimeWave* wave = sound->waves;
@@ -237,18 +223,7 @@ void _mslSoundUnPause(_mslSound* sound) {
 
 
 void _mslSoundPause(_mslSound* sound) {
-    int is_playing;
-
-    if (sound == 0) {
-        mslDebugPrintf("mslSoundIsPlaying: NULL sound\n");
-        is_playing = 0;
-    } else if ((sound->flags & 0x8000) != 0) {
-        is_playing = 1;
-    } else {
-        is_playing = 0;
-    }
-
-    if (is_playing != 0) {
+    if (_mslSoundIsPlaying(sound) != 0) {
         float update_time = sound->update_time;
 
         if (!update_time) {

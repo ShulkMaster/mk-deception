@@ -88,12 +88,6 @@ struct BgSaveProfilePdata {
     int player;
 };
 
-struct ProfileCodeKey {
-    int switch_index;
-    unsigned char value;
-    char pad05[3];
-};
-
 struct BgPselectTeamRecord {
     int entries[6];
     RwTexture** colors;
@@ -149,8 +143,6 @@ static float p_wager_save_profiles(void);
 static float p_save_bg_profile(void);
 
 
-
-extern struct ProfileCodeKey pne_kode_data_table[12];
 
 struct ChessDefInfo {
     int bgnd_num;
@@ -313,7 +305,7 @@ static inline void mkproc_sleep_one(void) {
     aproc->vtbl->sleep();
 }
 
-static inline s32 get_char_from_tbl(u32 slot) {
+static s32 get_char_from_tbl(u32 slot) {
     if (pselect_mode == 2) {
         return pselect_pz_char_tbl[slot].char_id;
     }
@@ -430,7 +422,7 @@ void pselect_random_select(int player) {
     g_game_info.pads[pad].flag_bits.disabled = 1;
 }
 
-static inline int is_char_valid(unsigned long long char_id) {
+static int is_char_valid(unsigned long long char_id) {
     if (char_id >= 0x2CULL) {
         return 0;
     }

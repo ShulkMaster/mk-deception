@@ -28,41 +28,38 @@ struct LightDefDirectional {
 };
 
 struct LightDef {
-    int type;              /* +0x00 */
-    MkProcEntryFn procFn;  /* +0x04 */
-    int flags;             /* +0x08 */
-    RwRGBAReal color;      /* +0x0C */
-    float field1C;         /* +0x1C */
-    float field20;         /* +0x20 */
-    float field24;         /* +0x24 */
-    float field28;         /* +0x28 */
-    float field2C;         /* +0x2C */
-    float field30;         /* +0x30 */
-    float spotRadius;      /* +0x34 */
-    float coneAngle;       /* +0x38 */
+    int type;
+    MkProcEntryFn procFn;
+    int flags;
+    RwRGBAReal color;
+    float field1C;
+    float field20;
+    float field24;
+    float field28;
+    float field2C;
+    float field30;
+    float spotRadius;
+    float coneAngle;
 };
 
-/* mkproc pdata for light procs (size 0x14). */
 struct LightPdata {
-    MkHdr hdr;                  /* +0x00 */
-    RpLight* light;             /* +0x08 */
-    MkObj* obj;                 /* +0x0C */
-    unsigned int obj_instance;  /* +0x10 */
+    MkHdr hdr;
+    RpLight* light;
+    MkObj* obj;
+    unsigned int obj_instance;
 };
 
-/* Midway mkx wrapper around RpLight (same trailing fields as LightPdata). */
 struct MkxRpLight {
-    MkHdr hdr;                  /* +0x00 */
-    RpLight* light;             /* +0x08 */
-    MkObj* obj;                 /* +0x0C */
-    unsigned int obj_instance;  /* +0x10 */
+    MkHdr hdr;
+    RpLight* light;
+    MkObj* obj;
+    unsigned int obj_instance;
 };
 
 RETAIL_LAYOUT_CHECK(LightDefSizeCheck, sizeof(LightDef) == 0x3C);
 RETAIL_LAYOUT_CHECK(LightPdataSizeCheck, sizeof(LightPdata) == 0x14);
 RETAIL_LAYOUT_CHECK(MkxRpLightSizeCheck, sizeof(MkxRpLight) == 0x14);
 
-/* Both wrappers embed MkHdr at offset zero; keep the container conversion local. */
 #define MKX_RPLIGHT_FROM_HDR(hdr_) ((MkxRpLight*)(hdr_))
 #define LIGHT_PDATA_FROM_HDR(hdr_) ((LightPdata*)(hdr_))
 

@@ -19,14 +19,14 @@ void pfx_texture_animate(PfxVm* vm,
         return;
     }
     if (vm->is_parametric != 0) {
-        if ((vm->flags_0x1D4 & 0x100) == 0) {
+        if ((vm->render_flags & 0x100) == 0) {
             return;
         }
     } else {
-        if ((vm->flags_0x1D4 & 0x300) == 0) {
+        if ((vm->render_flags & 0x300) == 0) {
             return;
         }
-        if ((vm->flags_0x60 & 2) == 0) {
+        if ((vm->particle_flags & 2) == 0) {
             return;
         }
     }

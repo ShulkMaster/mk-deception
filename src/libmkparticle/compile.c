@@ -49,14 +49,14 @@ static void check_update_code(PfxVm* pfx)
         if (instruction->opcode == 10 &&
             instruction->arguments.table.index_field.description == 0x302) {
             fixup_table_spawn(pfx, instruction->field.description);
-            pfx->flags_0x60 |= 0x200;
+            pfx->particle_flags |= 0x200;
         }
     }
 }
 
 static void check_conflicts(PfxVm* pfx)
 {
-    if ((pfx->flags_0x1D4 & 0x20) && pfx->flag150_40) {
+    if ((pfx->render_flags & 0x20) && pfx->flag150_40) {
         pfx->flag150_40 = 0;
         pfx_halt("Specified both global and per-particle size!");
     }
@@ -66,7 +66,7 @@ static void check_for_missing_spawns(PfxVm* pfx)
 {
     PfxVmEmitter* emitter;
 
-    if ((pfx->flags_0x60 & 2) != 0) {
+    if ((pfx->particle_flags & 2) != 0) {
         emitter = pfx_get_emitter(pfx, 0);
         if (!has_spawncode_for(emitter, 0x301)) {
             pfxvm_spawn_value(pfx_get_emitter(pfx, 0), 0x301, 0.0f);
@@ -74,7 +74,7 @@ static void check_for_missing_spawns(PfxVm* pfx)
         }
     }
 
-    if ((pfx->flags_0x1D4 & 0x10) && pfx->is_parametric == 0) {
+    if ((pfx->render_flags & 0x10) && pfx->is_parametric == 0) {
         emitter = pfx_get_emitter(pfx, 0);
         if (!has_spawncode_for(emitter, 0x101)) {
             pfxvm_spawn_point_color(pfx_get_emitter(pfx, 0), 0x101,

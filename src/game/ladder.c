@@ -523,14 +523,6 @@ int ladder_piece_bones[18] = {
 
 extern struct LadderBgndAnimations bgnd_animations;
 
-AnimPdata* animate_obj(
-    MkObj* object,
-    AnimScript* script,
-    const int* bones,
-    MkFlippedBoneMap* flipped_bones,
-    void* ground_collisions,
-    float playback_rate,
-    int active);
 static struct LadderEntry* current_ladder_tbl;
 static struct LadderStringRef bgnd_name_item;
 static int curr_ladder_char;

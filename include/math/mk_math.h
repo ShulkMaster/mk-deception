@@ -7,20 +7,14 @@
 
 #define MK_FABS(value) ((value) >= 0.0f ? (value) : -(value))
 
-/*
- * Midway's matrix type is layout-compatible with RwMatrix:
- * right/up/at/pos vectors, each followed by a flags/padding word (0x40 bytes).
- */
 typedef Vec MKVECTOR __attribute__((aligned(16)));
 
-/* Shared retail constants and scratch storage from mk_math.o. */
 extern Vec Xaxis;
 extern Vec Yaxis;
 extern Vec Zaxis;
 extern Quat identity_quat;
 extern MKMATRIX tmp_matrix;
 
-/* XZ-plane geometry. Declarations follow retail mk_math.o .text order. */
 int intersect_xz_lines(const Vec* p, const Vec* dir, Vec* out, float a, float b);
 void parametric_ray_to_point(Vec* out, const Vec* origin, const Vec* dir, float t);
 int ray_cyl_intersection(const Vec* origin, const Vec* dir, const Vec* cyl_pos,
@@ -37,7 +31,6 @@ void xz_unit_vector(Vec* out, Vec* from, Vec* to);
 float xz_to_y_ang(const Vec* v);
 void scale_xz(Vec* out, const Vec* v, float s);
 
-/* Three-dimensional vector and angle operations. */
 void midpoint_v3(Vec* out, Vec* a, Vec* b);
 float dist2_v3_to_v3(const Vec* a, const Vec* b);
 float dist_v3_to_v3(Vec* a, Vec* b);
@@ -57,7 +50,6 @@ void v3_add_v3_scaled(Vec* out, const Vec* a, const Vec* b, float s);
 void v3_add_v3(Vec* out, const Vec* a, const Vec* b);
 void v3_x_v_add_v3(Vec* dst, const Vec* v, float s);
 void scale_v3(Vec* out, const Vec* v, float s);
-/* Produces a * weight_a + b * (1.0f - weight_a). */
 void interp_v3(Vec* out, Vec* a, Vec* b, float weight_a);
 void norm_angles_v3(Vec* ang);
 float norm_angle(float angle);
@@ -72,7 +64,6 @@ void v3_to_xz_ang(Vec* ang, Vec* v);
 void v3_to_xy_ang_high_freq(Vec* ang, Vec* v);
 void v3_to_xy_ang(Vec* ang, Vec* v);
 
-/* Matrix, quaternion, and angle conversion operations. */
 void mat_scaled_by_v3(MKMATRIX* out, MKMATRIX* m, Vec* scale);
 void v3_x_mat_sub_v3(Vec* out, Vec* v, MKMATRIX* m, Vec* sub);
 void v3_x_mat_add_v3(Vec* out, Vec* v, MKMATRIX* m, Vec* add);
@@ -98,7 +89,6 @@ MKMATRIX* MKMatrixRotatXZYScaleTranslate(MKMATRIX* m, float angle_x, float angle
                                          const Vec* scale, const Vec* translate);
 void MKMatrixSetIdentity(MKMATRIX* m);
 
-/* combine uses the retail RenderWare operation values: 0 replace, 1 pre, 2 post. */
 MKMATRIX* MKMatrixTranslate(MKMATRIX* m, const Vec* delta, int combine);
 MKMATRIX* MKMatrixScale(MKMATRIX* m, const Vec* scale, int combine);
 MKMATRIX* MKMatrixRotate(MKMATRIX* m, const Vec* axis, float angle, int combine);

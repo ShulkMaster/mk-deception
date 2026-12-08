@@ -471,7 +471,7 @@ void BezierCamera_SetOverallCameraTimeInTicks(struct BezierCamera* camera, float
 void BezierCamera_LinearAccelerateDeccelerate(struct BezierCamera* camera, float acceleration, float decel_step, float accel_end, float decel_start, float minimum_step, float maximum_step);
 void BezierCamera_Init(struct BezierCamera* camera, float step, Vec* p0, Vec* p1, Vec* p2, Vec* p3);
 
-static inline void BezierCurve_GetPoint(struct BezierCamera* camera, float t, Vec* point) {
+static void BezierCurve_GetPoint(struct BezierCamera* camera, float t, Vec* point) {
     float t2 = t * t;
     float t3 = t2 * t;
     float p0 = -1.0f * t3 + 3.0f * t2 - 3.0f * t + 1.0f;
@@ -592,7 +592,7 @@ static inline void make_interaction_camera_position(
     out->z += midpoint->z;
 }
 
-static inline int rotate_to_game_angle(Vec* angles, float rate, int snap) {
+static int rotate_to_game_angle(Vec* angles, float rate, int snap) {
     MkObj* camera;
     Vec delta;
 
@@ -1116,7 +1116,7 @@ void adj_cam_pos(void) {
                 distance = 2.6f;
             }
             distance_delta = distance - last_camera_distance;
-            distance_delta = distance_delta >= 0.0f ? distance_delta : -distance_delta;
+            distance_delta = MK_FABS(distance_delta);
             if (distance_delta < 0.1f) {
                 distance = last_camera_distance;
             }
@@ -1691,8 +1691,7 @@ int orbit_position_to_end_point(Vec* center, Vec* endpoint,
         radius_increment = (final_radius - initial_radius) / angle;
     }
 
-    absolute_angle_rotated =
-        angle_rotated >= 0.0f ? angle_rotated : -angle_rotated;
+    absolute_angle_rotated = MK_FABS(angle_rotated);
     if (absolute_angle_rotated >= decelerate_angle &&
         decelerating == 0) {
         decelerating = 1;
@@ -1772,11 +1771,9 @@ static int radial_move_to_game_position(Vec* target_position,
         angle_delta -= 6.2831855f;
     }
     next_angle = current_angle + angle_delta * rate;
-    absolute_angle_delta =
-        angle_delta >= 0.0f ? angle_delta : -angle_delta;
+    absolute_angle_delta = MK_FABS(angle_delta);
     if (absolute_angle_delta < 0.001f) {
-        absolute_radius_delta =
-            radius_delta >= 0.0f ? radius_delta : -radius_delta;
+        absolute_radius_delta = MK_FABS(radius_delta);
         if (absolute_radius_delta < 0.01f) {
             return 1;
         }
@@ -2188,7 +2185,7 @@ static void attract_move_gamecam(struct AttractCameraState* state) {
     adj_cam_pos();
 }
 
-static inline void get_radial_position(Vec* position, float angle, float radius) {
+static void get_radial_position(Vec* position, float angle, float radius) {
     Vec forward = {0.0f, 0.0f, 1.0f};
 
     if (position) {
@@ -4639,7 +4636,7 @@ BackgroundDangerZone* add_background_danger_zone(RpAtomic* atomic, int type,
     return zone;
 }
 
-static inline int camera_check_sphere_zone(
+static int is_point_in_sphere(
     CollisionShape* shape, int shape_type, Vec* position,
     struct DangerZoneScratch* scratch) {
     int inside = 0;
@@ -4703,7 +4700,7 @@ int keep_camera_out_of_danger_zones(Vec* position) {
             }
             break;
         case 1:
-            inside = camera_check_sphere_zone(
+            inside = is_point_in_sphere(
                 &zone->shape, shape_type, position, &scratch);
             if (zone->test_mode == 1 && !inside) {
                 inside = is_shape_in_frustum(position, &zone->shape);
@@ -5707,8 +5704,7 @@ float p_mk_chess_cam_bezier_controller(void) {
     }
 }
 
-static inline int camera_is_left_of_object(MkObj* camera,
-                                            const MkObj* object) {
+static int is_player_on_left(MkObj* camera, const MkObj* object) {
     Vec facing = {0.0f, 0.0f, 1.0f};
 
     camera = MK_HDR_LIVE(camera, camera_item.instance);
@@ -5799,7 +5795,7 @@ static float generic_victory_camera(void) {
         camera_capture_forward_look(&moving_look_target, &camera->pos.value);
     }
 
-    side_is_left = camera_is_left_of_object(camera_node, attacker);
+    side_is_left = is_player_on_left(camera_node, attacker);
     if (side_is_left != 0) {
         side_angle = attacker->ang.y - 1.5707964f - camera_angle;
     } else {
@@ -5908,7 +5904,7 @@ static float kick_camera(void) {
         return 0.0f;
     }
     attacker = pdata->attacker;
-    flip_bone_offset = camera_is_left_of_object(camera_item.node, attacker);
+    flip_bone_offset = is_player_on_left(camera_item.node, attacker);
     if (flip_bone_offset != 0) {
         bone_offset.x *= -1.0f;
     }

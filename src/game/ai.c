@@ -433,7 +433,7 @@ static float drone_ai_dodge_3d_with_counter(void);
 static float drone_ai_duck_attack(void);
 static float drone_ai_duck_throw_attack(void);
 static float p_lookat_cam(void);
-static void ai_side_clearances(float* right, float* left);
+static void ai_dist_to_arena_edge(float* right, float* left);
 static float ai_dist_behind_me(void);
 static int drone_ai_should_evade_attack(struct DroneAI* drone);
 static struct AiTauntCameraData at_cam_data;
@@ -446,15 +446,13 @@ static float step_backward_with_jexit(void);
 static int drone_ai_victim_dizzy_3(void);
 static int drone_ai_victim_throw_attempt(void);
 
-#define AI_TRANSFER(entry) aproc->vtbl->jump_sleep((entry), 0.0f)
-
 #define AI_SLEEP(ticks)                                                      \
     do {                                                                     \
         _mkproc_sleep_ticks = (ticks);                                       \
         aproc->vtbl->sleep();                                                \
     } while (0)
 
-static inline void ai_side_clearances(float* right, float* left) {
+static inline void ai_dist_to_arena_edge(float* right, float* left) {
     Vec origin;
     Vec end;
     Vec hit;
@@ -580,7 +578,7 @@ static float dk_screen_taunt(void) {
     ani_to_blend_frame(20.0f);
     set_my_state(0);
     blend_to_stance(0.1f);
-    AI_TRANSFER(j_exit);
+    aproc->vtbl->jump_sleep(j_exit, 0.0f);
     return 0.0f;
 }
 
@@ -691,7 +689,7 @@ float big_boss_taunt_cam_cut(void) {
         blend_to_stance(0.05f);
     }
     set_my_state(0);
-    AI_TRANSFER(j_exit);
+    aproc->vtbl->jump_sleep(j_exit, 0.0f);
     return 0.0f;
 }
 
@@ -711,14 +709,14 @@ static float p_lookat_cam(void) {
     camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
 
     if (camera == 0) {
-        AI_TRANSFER(p_camera_proc);
+        aproc->vtbl->jump_sleep(p_camera_proc, 0.0f);
         return 0.0f;
     }
 
     target = MK_HDR_LIVE(at_cam_data.object, at_cam_data.object_instance);
 
     if (target == 0) {
-        AI_TRANSFER(p_camera_proc);
+        aproc->vtbl->jump_sleep(p_camera_proc, 0.0f);
         return 0.0f;
     }
 
@@ -766,7 +764,7 @@ static float p_lookat_cam(void) {
         camera->ang.z = saved_target.z;
     }
     force_midpoint_calculation_update = 1;
-    AI_TRANSFER(p_camera_proc);
+    aproc->vtbl->jump_sleep(p_camera_proc, 0.0f);
     return 0.0f;
 }
 
@@ -819,10 +817,10 @@ void set_attackers_attack_region(int region) {
 float force_some_distance(void) {
     if (ai_dist_behind_me() > 2.1336f &&
         !is_big_boss(plyr_pdata)) {
-        AI_TRANSFER(joy_dash_back);
+        aproc->vtbl->jump_sleep(joy_dash_back, 0.0f);
         return 0.0f;
     }
-    AI_TRANSFER(j_exit);
+    aproc->vtbl->jump_sleep(j_exit, 0.0f);
     return 0.0f;
 }
 
@@ -836,18 +834,18 @@ float give_some_distance(void) {
         maximum_distance = 9.290304f;
     }
     if (distance > maximum_distance) {
-        AI_TRANSFER(j_exit);
+        aproc->vtbl->jump_sleep(j_exit, 0.0f);
         return 0.0f;
     }
     if (ai_dist_behind_me() > 2.1336f) {
         if (plyr_pdata != 0 && is_big_boss(plyr_pdata)) {
             step_backward();
         } else {
-            AI_TRANSFER(joy_dash_back);
+            aproc->vtbl->jump_sleep(joy_dash_back, 0.0f);
             return 0.0f;
         }
     }
-    AI_TRANSFER(j_exit);
+    aproc->vtbl->jump_sleep(j_exit, 0.0f);
     return 0.0f;
 }
 
@@ -874,7 +872,7 @@ float go_into_twitch_death(void) {
     default:
         break;
     }
-    AI_TRANSFER(j_stay_down_dead);
+    aproc->vtbl->jump_sleep(j_stay_down_dead, 0.0f);
     return 0.0f;
 }
 
@@ -942,7 +940,7 @@ float go_into_major_pain(void) {
     case 5:
         break;
     }
-    AI_TRANSFER(j_stay_down_dead);
+    aproc->vtbl->jump_sleep(j_stay_down_dead, 0.0f);
     return 0.0f;
 }
 
@@ -974,7 +972,7 @@ float getup_from_ground(void) {
             plyr_pdata->status_data->getup_script_12C;
         if (script != 0) {
             active_cmdscript->unk28 = script;
-            AI_TRANSFER(r_call_player_char_script_function);
+            aproc->vtbl->jump_sleep(r_call_player_char_script_function, 0.0f);
             return 0.0f;
         }
 
@@ -1044,7 +1042,7 @@ float getup_from_ground(void) {
             plyr_pdata->status_data->getup_script_130;
         if (script != 0) {
             active_cmdscript->unk28 = script;
-            AI_TRANSFER(r_call_player_char_script_function);
+            aproc->vtbl->jump_sleep(r_call_player_char_script_function, 0.0f);
             return 0.0f;
         }
 
@@ -1091,7 +1089,7 @@ float getup_from_ground(void) {
         blend_to_stance(0.1f);
     } else {
         init_ground_move();
-        AI_TRANSFER(p_blend_to_stance_in_10);
+        aproc->vtbl->jump_sleep(p_blend_to_stance_in_10, 0.0f);
         return 0.0f;
     }
 
@@ -1102,11 +1100,11 @@ float getup_from_ground(void) {
     rotate_towards_him(0.1f);
     if (plyr_pdata->death_type != 10) {
         plyr_anim_pdata->step = 1.2f;
-        AI_TRANSFER(p_blend_to_stance_in_10);
+        aproc->vtbl->jump_sleep(p_blend_to_stance_in_10, 0.0f);
         return 0.0f;
     }
 
-    AI_TRANSFER(j_exit);
+    aproc->vtbl->jump_sleep(j_exit, 0.0f);
     return 0.0f;
 }
 
@@ -1984,7 +1982,7 @@ float drone_ai_watcher(void) {
         plyr_pdata->drone_handoff_pending = 0;
         plyr_pdata->drone_request = 0;
         ai_transfer_active(j_exit);
-        AI_TRANSFER(p_plyr_aux2);
+        aproc->vtbl->jump_sleep(p_plyr_aux2, 0.0f);
         return 0.0f;
     }
 
@@ -5444,11 +5442,11 @@ float drone_ai_perform_combo_attack(void) {
     }
     drone->command_active = 1;
     if (script == 0) {
-        AI_TRANSFER(j_exit);
+        aproc->vtbl->jump_sleep(j_exit, 0.0f);
         return 0.0f;
     }
     drone->script_attack = script;
-    AI_TRANSFER(drone_ai_perform_script_attack);
+    aproc->vtbl->jump_sleep(drone_ai_perform_script_attack, 0.0f);
     return 0.0f;
 }
 
@@ -6025,7 +6023,7 @@ float drone_ai_perform_script_attack(void) {
 
     if (drone->script_attack == 0) {
         blend_to_stance(0.1f);
-        AI_TRANSFER(j_exit);
+        aproc->vtbl->jump_sleep(j_exit, 0.0f);
         return 0.0f;
     }
     if ((drone->script_attack_ready & 1) != 0) {
@@ -6083,7 +6081,7 @@ float drone_ai_perform_script_attack(void) {
                 plyr_pdata->fighter_definition->cmo);
             break;
         case 1:
-            AI_TRANSFER(attack->entry);
+            aproc->vtbl->jump_sleep(attack->entry, 0.0f);
             break;
         case 2:
             cmdscript_reset_stack();
@@ -6097,7 +6095,7 @@ float drone_ai_perform_script_attack(void) {
             break;
         }
     }
-    AI_TRANSFER(j_exit);
+    aproc->vtbl->jump_sleep(j_exit, 0.0f);
     return 0.0f;
 }
 
@@ -6110,7 +6108,7 @@ float jump_away_opponent_with_j_exit(void) {
     if (ai_dist_behind_me() > 1.524f) {
         jump_away_opponent();
     } else {
-        ai_side_clearances(&right_clearance, &left_clearance);
+        ai_dist_to_arena_edge(&right_clearance, &left_clearance);
         if (right_clearance > left_clearance) {
             drone_step_LR_true(
                 always_false, (randu0(3) + 1) * 30, 0);
@@ -6188,24 +6186,24 @@ static float drone_ai_perform_knockdown(void) {
                 ? &g_DroneAI1 : &g_DroneAI2;
     can_attack = ai_watcher_can_start_action();
     if (can_attack == 0) {
-        AI_TRANSFER(j_exit);
+        aproc->vtbl->jump_sleep(j_exit, 0.0f);
         return 0.0f;
     }
 
     style = ai_find_knockdown_style();
     if (style < 0) {
-        AI_TRANSFER(j_exit);
+        aproc->vtbl->jump_sleep(j_exit, 0.0f);
         return 0.0f;
     }
     drone_ai_force_change_style(drone, style);
     if (plyr_pdata->player_slot != style) {
-        AI_TRANSFER(j_exit);
+        aproc->vtbl->jump_sleep(j_exit, 0.0f);
         return 0.0f;
     }
     attack = get_random_fightstyle_attack(
         plyr_pdata->fighter_definition, 9, 0);
     if (attack == 0) {
-        AI_TRANSFER(j_exit);
+        aproc->vtbl->jump_sleep(j_exit, 0.0f);
         return 0.0f;
     }
 
@@ -6224,7 +6222,7 @@ static float drone_ai_perform_knockdown(void) {
                 plyr_pdata->fighter_definition->cmo);
             break;
         case 1:
-            AI_TRANSFER(attack->entry);
+            aproc->vtbl->jump_sleep(attack->entry, 0.0f);
             break;
         case 2:
             cmdscript_reset_stack();
@@ -6239,7 +6237,7 @@ static float drone_ai_perform_knockdown(void) {
         }
     }
     drone->attack_pending = 0;
-    AI_TRANSFER(j_exit);
+    aproc->vtbl->jump_sleep(j_exit, 0.0f);
     return 0.0f;
 }
 
@@ -6275,12 +6273,12 @@ float drone_ai_perform_charge_up(void) {
         }
     }
     if (style < 0) {
-        AI_TRANSFER(j_exit);
+        aproc->vtbl->jump_sleep(j_exit, 0.0f);
         return 0.0f;
     }
     drone_ai_force_change_style(drone, style);
     if (plyr_pdata->player_slot != style) {
-        AI_TRANSFER(j_exit);
+        aproc->vtbl->jump_sleep(j_exit, 0.0f);
         return 0.0f;
     }
 
@@ -6290,7 +6288,7 @@ float drone_ai_perform_charge_up(void) {
         drone->movement_state = 1;
     }
     drone->attack_type = 8;
-    AI_TRANSFER(drone_ai_perform_attack);
+    aproc->vtbl->jump_sleep(drone_ai_perform_attack, 0.0f);
     return 0.0f;
 }
 
@@ -6326,17 +6324,17 @@ float drone_ai_perform_taunt(void) {
         }
     }
     if (style < 0) {
-        AI_TRANSFER(j_exit);
+        aproc->vtbl->jump_sleep(j_exit, 0.0f);
         return 0.0f;
     }
     drone_ai_force_change_style(drone, style);
     if (plyr_pdata->player_slot != style) {
-        AI_TRANSFER(j_exit);
+        aproc->vtbl->jump_sleep(j_exit, 0.0f);
         return 0.0f;
     }
 
     drone->attack_type = 7;
-    AI_TRANSFER(drone_ai_perform_attack);
+    aproc->vtbl->jump_sleep(drone_ai_perform_attack, 0.0f);
     return 0.0f;
 }
 
@@ -6367,17 +6365,17 @@ static float drone_ai_perform_push(void) {
         break;
     }
     if (style_index < 0) {
-        AI_TRANSFER(j_exit);
+        aproc->vtbl->jump_sleep(j_exit, 0.0f);
         return 0.0f;
     }
     drone_ai_force_change_style(drone, style_index);
     if (plyr_pdata->player_slot != style_index) {
-        AI_TRANSFER(j_exit);
+        aproc->vtbl->jump_sleep(j_exit, 0.0f);
         return 0.0f;
     }
     scripts = plyr_pdata->fighter_definition->move_blend_data;
     drone->script_attack = &scripts->attacks[20];
-    AI_TRANSFER(drone_ai_perform_script_attack);
+    aproc->vtbl->jump_sleep(drone_ai_perform_script_attack, 0.0f);
     return 0.0f;
 }
 
@@ -6451,7 +6449,7 @@ static float side_step_to_center_long_with_jexit(void) {
     float right_clearance;
     float left_clearance;
 
-    ai_side_clearances(&right_clearance, &left_clearance);
+    ai_dist_to_arena_edge(&right_clearance, &left_clearance);
     if (right_clearance > left_clearance) {
         drone_step_LR_true(
             always_false, (randu0(3) + 1) * 60, 0);
@@ -6459,7 +6457,7 @@ static float side_step_to_center_long_with_jexit(void) {
         drone_step_LR_true(
             always_false, (randu0(3) + 1) * 60, 1);
     }
-    AI_TRANSFER(j_exit);
+    aproc->vtbl->jump_sleep(j_exit, 0.0f);
     return 0.0f;
 }
 
@@ -6467,7 +6465,7 @@ static float side_step_to_center_attack_with_jexit(void) {
     float right_clearance;
     float left_clearance;
 
-    ai_side_clearances(&right_clearance, &left_clearance);
+    ai_dist_to_arena_edge(&right_clearance, &left_clearance);
     if (right_clearance > left_clearance) {
         drone_step_LR_true(
             HeIsNotFacing, (randu0(3) + 1) * 30, 0);
@@ -6475,7 +6473,7 @@ static float side_step_to_center_attack_with_jexit(void) {
         drone_step_LR_true(
             HeIsNotFacing, (randu0(3) + 1) * 30, 1);
     }
-    AI_TRANSFER(j_exit);
+    aproc->vtbl->jump_sleep(j_exit, 0.0f);
     return 0.0f;
 }
 
@@ -6483,7 +6481,7 @@ float side_step_to_center_with_jexit(void) {
     float right_clearance;
     float left_clearance;
 
-    ai_side_clearances(&right_clearance, &left_clearance);
+    ai_dist_to_arena_edge(&right_clearance, &left_clearance);
     if (right_clearance > left_clearance) {
         drone_step_LR_true(
             always_false, (randu0(3) + 1) * 25, 0);
@@ -6491,7 +6489,7 @@ float side_step_to_center_with_jexit(void) {
         drone_step_LR_true(
             always_false, (randu0(3) + 1) * 25, 1);
     }
-    AI_TRANSFER(j_exit);
+    aproc->vtbl->jump_sleep(j_exit, 0.0f);
     return 0.0f;
 }
 
@@ -6549,7 +6547,7 @@ static float catch_opponent(void) {
         active_drone->script_attack_ready = 1;
         drone_ai_perform_script_attack();
     }
-    AI_TRANSFER(j_exit);
+    aproc->vtbl->jump_sleep(j_exit, 0.0f);
     return 0.0f;
 }
 
@@ -6605,7 +6603,7 @@ static float drone_ai_attack_obstacle_now(void) {
                 ? &g_DroneAI1 : &g_DroneAI2;
     can_attack = ai_watcher_can_start_action();
     if (can_attack == 0) {
-        AI_TRANSFER(j_exit);
+        aproc->vtbl->jump_sleep(j_exit, 0.0f);
         return 0.0f;
     }
 
@@ -6618,7 +6616,7 @@ static float drone_ai_attack_obstacle_now(void) {
         script = get_random_fightstyle_attack(
             plyr_pdata->fighter_definition, 10, 0);
         if (script == 0) {
-            AI_TRANSFER(j_exit);
+            aproc->vtbl->jump_sleep(j_exit, 0.0f);
             return 0.0f;
         }
     }
@@ -6626,7 +6624,7 @@ static float drone_ai_attack_obstacle_now(void) {
         drone->script_attack = script;
         drone_ai_perform_script_attack();
     }
-    AI_TRANSFER(j_exit);
+    aproc->vtbl->jump_sleep(j_exit, 0.0f);
     return 0.0f;
 }
 
@@ -6641,7 +6639,7 @@ static float drone_ai_dodge_3d_with_counter(void) {
 
     drone = get_player_number(plyr_obj) == 0
                 ? &g_DroneAI1 : &g_DroneAI2;
-    ai_side_clearances(&right_clearance, &left_clearance);
+    ai_dist_to_arena_edge(&right_clearance, &left_clearance);
     if (right_clearance > left_clearance) {
         drone_step_LR_true(
             HeIsNotFacing, (randu0(3) + 1) * 20, 0);
@@ -6689,7 +6687,7 @@ static float drone_ai_dodge_3d_with_counter(void) {
         }
     }
     drone->attack_pending = 0;
-    AI_TRANSFER(j_exit);
+    aproc->vtbl->jump_sleep(j_exit, 0.0f);
     return 0.0f;
 }
 
@@ -6708,29 +6706,29 @@ static float drone_ai_avoid_danger_area_now(void) {
     if (ai_dist_behind_me() > 1.524f) {
         if (drone->opponent_distance < 14.6f) {
             if (randu0(100) < 35) {
-                AI_TRANSFER(side_step_to_center_with_jexit);
+                aproc->vtbl->jump_sleep(side_step_to_center_with_jexit, 0.0f);
                 return 0.0f;
             } else if (randu0(100) < 40) {
-                AI_TRANSFER(dash_back_with_jexit);
+                aproc->vtbl->jump_sleep(dash_back_with_jexit, 0.0f);
                 return 0.0f;
             } else {
-                AI_TRANSFER(drone_walk_backwards_with_jexit);
+                aproc->vtbl->jump_sleep(drone_walk_backwards_with_jexit, 0.0f);
                 return 0.0f;
             }
         }
         if (randu0(100) < 15) {
             jump_towards_opponent();
         } else {
-            AI_TRANSFER(side_step_to_center_with_jexit);
+            aproc->vtbl->jump_sleep(side_step_to_center_with_jexit, 0.0f);
             return 0.0f;
         }
     } else if (drone->danger_side_step == 1) {
-        AI_TRANSFER(side_step_to_center_with_jexit);
+        aproc->vtbl->jump_sleep(side_step_to_center_with_jexit, 0.0f);
         return 0.0f;
     } else {
         jump_towards_opponent();
     }
-    AI_TRANSFER(j_exit);
+    aproc->vtbl->jump_sleep(j_exit, 0.0f);
     return 0.0f;
 }
 
@@ -6761,7 +6759,7 @@ static inline float ai_finish_duck_throw_reaction(struct DroneAI* drone) {
     plyr_pdata->his_attack_counter = get_his_attack_counter();
     xfer_proc(plyr_anim_proc, p_animate);
     if (is_big_boss(drone->player)) {
-        AI_TRANSFER(x_block);
+        aproc->vtbl->jump_sleep(x_block, 0.0f);
         return 0.0f;
     }
     init_ground_move();
@@ -6786,7 +6784,7 @@ static inline float ai_finish_duck_throw_reaction(struct DroneAI* drone) {
             plyr_pdata->his_attack_counter != get_his_attack_counter()) {
             if (his_pdata->block_requirement != 0 &&
                 his_pdata->block_requirement != 6) {
-                AI_TRANSFER(x_block);
+                aproc->vtbl->jump_sleep(x_block, 0.0f);
                 return 0.0f;
             }
             plyr_pdata->his_attack_counter = get_his_attack_counter();
@@ -6804,11 +6802,11 @@ static inline float ai_finish_duck_throw_reaction(struct DroneAI* drone) {
         } else {
             drone->script_attack_ready = 2;
         }
-        AI_TRANSFER(drone_ai_perform_script_attack);
+        aproc->vtbl->jump_sleep(drone_ai_perform_script_attack, 0.0f);
         return 0.0f;
     }
     set_my_state(0);
-    AI_TRANSFER(j_exit_blend_stance);
+    aproc->vtbl->jump_sleep(j_exit_blend_stance, 0.0f);
     return 0.0f;
 }
 
@@ -6824,7 +6822,7 @@ static float drone_ai_duck_attack(void) {
     plyr_pdata->his_attack_counter = get_his_attack_counter();
     xfer_proc(plyr_anim_proc, p_animate);
     if (is_big_boss(drone->player)) {
-        AI_TRANSFER(x_block);
+        aproc->vtbl->jump_sleep(x_block, 0.0f);
         return 0.0f;
     }
     init_ground_move();
@@ -6849,7 +6847,7 @@ static float drone_ai_duck_attack(void) {
             plyr_pdata->his_attack_counter != get_his_attack_counter()) {
             if (his_pdata->block_requirement != 0 &&
                 his_pdata->block_requirement != 6) {
-                AI_TRANSFER(x_block);
+                aproc->vtbl->jump_sleep(x_block, 0.0f);
                 return 0.0f;
             }
             plyr_pdata->his_attack_counter = get_his_attack_counter();
@@ -6861,7 +6859,7 @@ static float drone_ai_duck_attack(void) {
         attacks = scripts->attacks;
         if (attacks != 0) {
             drone->script_attack = &attacks[7];
-            AI_TRANSFER(drone_ai_scripted_attack);
+            aproc->vtbl->jump_sleep(drone_ai_scripted_attack, 0.0f);
             return 0.0f;
         }
     }
@@ -6869,7 +6867,7 @@ static float drone_ai_duck_attack(void) {
     drone->attack_pending = 0;
     drone_ai_check_attack(drone, 1, 1);
     set_my_state(0);
-    AI_TRANSFER(j_exit_blend_stance);
+    aproc->vtbl->jump_sleep(j_exit_blend_stance, 0.0f);
     return 0.0f;
 }
 
@@ -6960,7 +6958,7 @@ static float drone_ai_perform_range_attack(void) {
         drone->script_attack_ready = 1;
         drone_ai_perform_script_attack();
     }
-    AI_TRANSFER(j_exit);
+    aproc->vtbl->jump_sleep(j_exit, 0.0f);
     return 0.0f;
 }
 
@@ -6988,7 +6986,7 @@ float drone_ai_perform_attack(void) {
     attack = get_random_fightstyle_attack(
         plyr_pdata->fighter_definition, drone->attack_type, 0);
     if (attack == 0) {
-        AI_TRANSFER(j_exit);
+        aproc->vtbl->jump_sleep(j_exit, 0.0f);
         return 0.0f;
     }
     if (am_i_airborn() == 0) {
@@ -7005,7 +7003,7 @@ float drone_ai_perform_attack(void) {
             call_player_script_function(plyr_pdata->fighter_definition->cmo);
             break;
         case 1:
-            AI_TRANSFER(attack->entry);
+            aproc->vtbl->jump_sleep(attack->entry, 0.0f);
             break;
         case 2:
             cmdscript_reset_stack();
@@ -7019,7 +7017,7 @@ float drone_ai_perform_attack(void) {
             break;
         }
     }
-    AI_TRANSFER(j_exit);
+    aproc->vtbl->jump_sleep(j_exit, 0.0f);
     return 0.0f;
 }
 
@@ -7164,7 +7162,7 @@ float drone_start(void) {
     while (!g_game_info.flag_bits.lens_flare_enabled) {
         AI_SLEEP(1.0f);
     }
-    AI_TRANSFER(drone_entry);
+    aproc->vtbl->jump_sleep(drone_entry, 0.0f);
     return 0.0f;
 }
 
@@ -7195,7 +7193,7 @@ float drone_entry(void) {
     } else if (drone->reversal_pending == 1) {
         drone->reversal_pending = 0;
         if (drone->opponent_distance < 5.9457946f) {
-            AI_TRANSFER(drone_ai_perform_combo_attack);
+            aproc->vtbl->jump_sleep(drone_ai_perform_combo_attack, 0.0f);
             return 0.0f;
         }
     }
@@ -7209,7 +7207,7 @@ float drone_entry(void) {
         drone->player->field_728 = 0;
         drone->duck_started_tick =
             game_tick_ctr - 20 - randu0(40);
-        AI_TRANSFER(joy_duck_loop);
+        aproc->vtbl->jump_sleep(joy_duck_loop, 0.0f);
         return 0.0f;
     }
     drone->decision_ready = 1;
@@ -7223,7 +7221,7 @@ float drone_entry(void) {
         (action->state & 0x200) != 0) {
         return 1.0f;
     }
-    AI_TRANSFER(drone_loop);
+    aproc->vtbl->jump_sleep(drone_loop, 0.0f);
     return 0.0f;
 }
 
@@ -7236,7 +7234,7 @@ static float drone_loop(void) {
                 ? &g_DroneAI1 : &g_DroneAI2;
     end_of_round_check();
     if (g_game_info.flag_bits.field_bit0 != 0) {
-        AI_TRANSFER(drone_entry);
+        aproc->vtbl->jump_sleep(drone_entry, 0.0f);
     }
     if (!ai_watcher_can_act()) {
         return 1.0f;
@@ -7327,7 +7325,7 @@ float drone_blocking_done(void) {
             }
         }
     }
-    AI_TRANSFER(drone_entry);
+    aproc->vtbl->jump_sleep(drone_entry, 0.0f);
     return 0.0f;
 }
 
@@ -8252,7 +8250,7 @@ static float drone_ai_scripted_special_attack(void) {
     cmdscript_reset_stack();
     cmdscript_setup_execution(plyr_pdata->cmo, active_cmdscript->unk28);
     call_player_script_function(plyr_pdata->cmo);
-    AI_TRANSFER(j_exit);
+    aproc->vtbl->jump_sleep(j_exit, 0.0f);
     return 0.0f;
 }
 
@@ -8274,7 +8272,7 @@ static float drone_ai_scripted_attack(void) {
     attack = drone->script_attack;
     if (attack == 0) {
         blend_to_stance(0.1f);
-        AI_TRANSFER(j_exit);
+        aproc->vtbl->jump_sleep(j_exit, 0.0f);
         return 0.0f;
     }
     if (am_i_airborn() == 0) {
@@ -8291,7 +8289,7 @@ static float drone_ai_scripted_attack(void) {
             call_player_script_function(plyr_pdata->fighter_definition->cmo);
             break;
         case 1:
-            AI_TRANSFER(attack->entry);
+            aproc->vtbl->jump_sleep(attack->entry, 0.0f);
             break;
         case 2:
             cmdscript_reset_stack();
@@ -8305,7 +8303,7 @@ static float drone_ai_scripted_attack(void) {
             break;
         }
     }
-    AI_TRANSFER(j_exit);
+    aproc->vtbl->jump_sleep(j_exit, 0.0f);
     return 0.0f;
 }
 

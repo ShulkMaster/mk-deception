@@ -1,6 +1,7 @@
 #include "game/nis.h"
 #include "game/game.h"
 #include "game/ending.h"
+#include "game/fatality.h"
 #include "game/plyrprofile.h"
 #include "game/konquest_items.h"
 #include "game/bgnd.h"
@@ -66,8 +67,6 @@ static int nis_wait_override;
 
 extern AniData* bgnd_animations[];
 
-struct FatalityFakeBoneMatcher;
-MkProc* get_fake_bone_matcher_proc(struct FatalityFakeBoneMatcher* matcher);
 
 static float p_fade_fullscreen_image(void);
 static float p_drop_kamidogu(void);

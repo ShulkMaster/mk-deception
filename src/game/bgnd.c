@@ -1,4 +1,6 @@
 #include "game/bgnd.h"
+#include "game/bgnd_npc.h"
+#include "game/bgnd_item.h"
 #include "msl/mslSound.h"
 #include "runtime/anim_api_ext.h"
 #include "game/pfxscript.h"
@@ -108,38 +110,6 @@ typedef struct BgndDangerZone {
 } BgndDangerZone;
 RETAIL_LAYOUT_CHECK(BgndDangerZoneSize, (sizeof(BgndDangerZone) == 0x2C));
 
-typedef struct BgndDisplayedItem {
-    MkHdr hdr;
-    int type;
-    MkObj* primary_object;
-    MkObj* secondary_object;
-    MkSobj* display_sobj;
-    MkSobj* secondary_sobj;
-    int object_id;
-    int field_20;
-    int sobj_id;
-    int field_28;
-    int source_sobj_id;
-    int field_30;
-    Vec position;
-    Vec angles;
-    Vec field_4C;
-    Vec field_58;
-    Vec collision_center;
-    float collision_radius;
-    float collision_height;
-    float field_78;
-    int flags;
-    ArenaObstacle* obstacle;
-    union {
-        unsigned int placement_flags;
-        struct {
-            unsigned int placement_id : 31;
-            unsigned int flag_0 : 1;
-        };
-    };
-} BgndDisplayedItem;
-RETAIL_LAYOUT_CHECK(BgndDisplayedItemSize, (sizeof(BgndDisplayedItem) == 0x88));
 
 typedef struct BgndUvScrollControlItem {
     UvScrollControl* control;
@@ -272,27 +242,6 @@ static inline void set_subobject_transl(MkSobj* object) {
         }
     }
 }
-
-typedef struct BgndNpc {
-    MkHdr hdr;
-    unsigned int id;
-    MkObj* object;
-    MkProc* anim_process;
-    AnimPdata* animation;
-    MkProc* brains;
-    struct BgndNpcAuxData* aux_data;
-    ArenaObstacle* obstacle;
-    char pad24[0x90];
-    MkProc* collision_track_process;
-    MkProc* command_process;
-    struct BgndNpcAniCommand* animation_command;
-    float field_C0;
-    float field_C4;
-    float field_C8;
-    float field_CC;
-    float field_D0;
-} BgndNpc;
-RETAIL_LAYOUT_CHECK(BgndNpcSize, (sizeof(BgndNpc) == 0xD4));
 
 typedef struct BgndNpcAuxData {
     MkHdr hdr;
@@ -463,7 +412,6 @@ static float p_bgnd_timer_monitor(void);
 static void bgnd_pebble_burst_at(int player, const Vec* position,
                                  unsigned int first, unsigned int end);
 void fx_resume_emit(unsigned int effect);
-MkPfx* find_pfx_by_name(const char* name);
 static int launch_sobj_watch_dist_from_orgin(BgndSobjLaunchEntry* entry,
                                               unsigned int distance_squared);
 static int launch_sobj_watch_y_far_down(BgndSobjLaunchEntry* entry,
@@ -697,7 +645,6 @@ MorphScript kuatan_banner_script = {24, &kuatan_banner_keys[0].frame};
 AnimScript** bgnd_animation_table = bgnd_animations;
 MkFlippedBoneMap flipped_nb_slave_bones = {12, _flipped_nb_slave_bones};
 
-AnimPdata* animate_obj( MkObj* object, AnimScript* script, const int* bone_tags, MkFlippedBoneMap* flipped_bones, void* ground_collisions, float playback_rate, int active);
 static void sh_update_fatality_body_part(MkObj* object);
 
 static inline float bgnd_inv_sqrt_estimate(unsigned int bits) {
@@ -1364,7 +1311,6 @@ static inline BgndNpc* bgnd_find_npc(unsigned int npc_id) {
     return 0;
 }
 
-BgndNpc* bgnd_fetch_npc(unsigned int npc_id);
 static float bgnd_npc_play_ani(void);
 
 #define BGND_MODEL_BACKGROUND ((int)0xDDDDEEEE)
@@ -1420,7 +1366,6 @@ static inline MkSobj* bgnd_lookup_sobj(int model_index, unsigned int object_id) 
     }
     return object;
 }
-void bgnd_launch_fx_at_bid_of_mkobj(const char* name, MkObj* object, int bone);
 static inline void bgnd_apply_collision_info(BgndObstacleEventData* event) {
     MkObj* opponent_object;
     MkObj* player_object;
@@ -1463,10 +1408,6 @@ static inline void bgnd_collision_if_add_monitor(
     item->collision_mode = collision_mode;
     mk_insert(&item->hdr, &g_bgnd_collision_to_script_if[list_index]);
 }
-BgndDisplayedItem* bgnd_get_item_from_displayed_list(int item_id);
-void bgnd_set_object_visual_position(BgndDisplayedItem* item, Vec* position, Vec* secondary_position);
-void disable_bgnd_obj_repel(BgndDisplayedItem* item);
-void enable_bgnd_obj_repel(BgndDisplayedItem* item);
 static void plyr_direction_to_normal(PlyrPdata* player, Vec* normal);
 
 static inline void bgnd_clear_uv_scroll_control(unsigned int index) {
@@ -4389,21 +4330,21 @@ void bgnd_place_weapon_at_position(
     item->display_sobj = 0;
     item->secondary_sobj = 0;
     item->object_id = 0;
-    item->field_20 = 0;
+    item->secondary_object_id = 0;
     item->sobj_id = 0;
     item->field_28 = 0;
     item->source_sobj_id = 0;
     item->field_30 = 0;
     item->position.x = item->position.y = item->position.z = 0.0f;
     item->angles.x = item->angles.y = item->angles.z = 0.0f;
-    item->field_4C.x = item->field_4C.y = item->field_4C.z = 0.0f;
-    item->field_58.x = item->field_58.y = item->field_58.z = 0.0f;
+    item->secondary_position.x = item->secondary_position.y = item->secondary_position.z = 0.0f;
+    item->secondary_angles.x = item->secondary_angles.y = item->secondary_angles.z = 0.0f;
     item->collision_center.x = item->collision_center.y =
         item->collision_center.z = 0.0f;
     item->collision_radius = 0.0f;
     item->collision_height = 0.0f;
     item->field_78 = 0.0f;
-    item->flags = 0;
+    item->pickup_script = 0;
     item->placement_flags = 0;
     item->flag_0 = 0;
     item->placement_id = g_game_info.field_78++;
@@ -4448,7 +4389,7 @@ void bgnd_place_weapon_at_position(
             item->primary_object =
                 MK_HDR_LIVE(global_movesets[6].secondary_weapon, global_movesets[6].secondary_weapon_instance);
             item->object_id = primary_object_id;
-            item->field_20 = secondary_object_id;
+            item->secondary_object_id = secondary_object_id;
             item->display_sobj = obj_find_sobj_by_id(
                 g_game_info.bgnd_obj, primary_sobj_id);
             item->secondary_sobj = obj_find_sobj_by_id(
@@ -4480,9 +4421,9 @@ void bgnd_place_weapon_at_position(
             item->secondary_object->pos.value.x = secondary_x;
             item->secondary_object->pos.value.y = secondary_y;
             item->secondary_object->pos.value.z = secondary_z;
-            item->field_4C.x = secondary_x;
-            item->field_4C.y = secondary_y;
-            item->field_4C.z = secondary_z;
+            item->secondary_position.x = secondary_x;
+            item->secondary_position.y = secondary_y;
+            item->secondary_position.z = secondary_z;
             item->secondary_sobj->pos.x = secondary_x;
             item->secondary_sobj->pos.y = secondary_y;
             item->secondary_sobj->pos.z = secondary_z;
@@ -4491,9 +4432,9 @@ void bgnd_place_weapon_at_position(
             item->secondary_object->ang.x = secondary_angle_x;
             item->secondary_object->ang.y = secondary_angle_y;
             item->secondary_object->ang.z = secondary_angle_z;
-            item->field_58.x = secondary_angle_x;
-            item->field_58.y = secondary_angle_y;
-            item->field_58.z = secondary_angle_z;
+            item->secondary_angles.x = secondary_angle_x;
+            item->secondary_angles.y = secondary_angle_y;
+            item->secondary_angles.z = secondary_angle_z;
             item->secondary_sobj->ang.x = secondary_angle_x;
             item->secondary_sobj->ang.y = secondary_angle_y;
             item->secondary_sobj->ang.z = secondary_angle_z;
@@ -4585,21 +4526,21 @@ void bgnd_place_object_at_position(
     item->display_sobj = 0;
     item->secondary_sobj = 0;
     item->object_id = 0;
-    item->field_20 = 0;
+    item->secondary_object_id = 0;
     item->sobj_id = 0;
     item->field_28 = 0;
     item->source_sobj_id = 0;
     item->field_30 = 0;
     item->position.x = item->position.y = item->position.z = 0.0f;
     item->angles.x = item->angles.y = item->angles.z = 0.0f;
-    item->field_4C.x = item->field_4C.y = item->field_4C.z = 0.0f;
-    item->field_58.x = item->field_58.y = item->field_58.z = 0.0f;
+    item->secondary_position.x = item->secondary_position.y = item->secondary_position.z = 0.0f;
+    item->secondary_angles.x = item->secondary_angles.y = item->secondary_angles.z = 0.0f;
     item->collision_center.x = item->collision_center.y =
         item->collision_center.z = 0.0f;
     item->collision_radius = 0.0f;
     item->collision_height = 0.0f;
     item->field_78 = 0.0f;
-    item->flags = 0;
+    item->pickup_script = 0;
     item->placement_flags = 0;
     item->flag_0 = 0;
     item->placement_id = g_game_info.field_78++;
@@ -4633,7 +4574,7 @@ void bgnd_place_object_at_position(
         item->sobj_id = 0;
         item->collision_radius = 0.4f;
         item->collision_height = 3.0f;
-        item->flags = flags;
+        item->pickup_script = flags;
         item->collision_center.x = center.x;
         item->collision_center.y = center.y;
         item->collision_center.z = center.z;
@@ -10822,7 +10763,7 @@ static inline void sh_place_blood_pebble(
     direction.z = 0.795f * direction.z;
     angle = sfrand(3.1415927f);
     rotate_xz(&rotated_direction, &direction, angle);
-    angle = angle >= 0.0f ? angle : -angle;
+    angle = MK_FABS(angle);
     distance = angle / 3.1415927f + frand(1.5f);
     rotated_direction.x *= distance;
     rotated_direction.y *= distance;

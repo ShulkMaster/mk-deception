@@ -5,6 +5,7 @@
 
 struct PfxStepEffectDescription;
 typedef struct MkSobj MkSobj;
+typedef struct MkPfx MkPfx;
 typedef struct LoadBgndCtx LoadBgndCtx;
 typedef struct Vec Vec;
 struct PfxScriptColorRow;
@@ -99,7 +100,7 @@ void set_light(struct PfxLightArgs* light);
 void emit_spherical_from_boundary(int a, float b);
 void update_add(int object, int value);
 void emit_from_point(float a, float b, float c);
-void reset_effect_ppfx(struct PfxScriptEffect* effect);
+void reset_effect_ppfx(MkPfx* effect);
 void pfxscript_initialize(void);
 void load_effect_bank_with_context(char* name, LoadBgndCtx* context);
 

@@ -82,10 +82,6 @@ static inline ScriptSlotEntry* slot_entry_at(int index) {
     return &script_slot_list[index];
 }
 
-static inline ScriptSlot* slot_at(int index) {
-    return &script_slot_list[index].body;
-}
-
 static inline void* resolve_table_row(ScriptSlot* slot, unsigned int table_id) {
     ScriptTableDef* def;
 
@@ -305,7 +301,7 @@ unsigned int get_script_stack_depth(void) {
            (sizeof(CmdScriptStackFrame) / sizeof(int)) / sizeof(int);
 }
 
-static inline void push_script_stack_frame_inline(int keep_alive) {
+void push_script_stack_frame(int keep_alive) {
     active_cmdscript->stack_sp->return_pc = active_cmdscript->pc;
     active_cmdscript->stack_sp->keep_alive = keep_alive;
     active_cmdscript->stack_sp->saved_prev_pc = active_cmdscript->prev_pc;
@@ -313,10 +309,6 @@ static inline void push_script_stack_frame_inline(int keep_alive) {
     active_cmdscript->stack_end++;
     if (active_cmdscript->stack_sp >= &active_cmdscript->stack_mem[4])
         active_cmdscript->state = 2;
-}
-
-void push_script_stack_frame(int keep_alive) {
-    push_script_stack_frame_inline(keep_alive);
 }
 
 void register_c_table(const char* name, void* table) {
@@ -1103,7 +1095,7 @@ static void _call_script_function(void) {
     args = current_args;
     argument_count = (unsigned short)args[0] - 1;
     func_index = args[1];
-    push_script_stack_frame_inline(1);
+    push_script_stack_frame(1);
     memcpy(active_cmdscript->stack_sp->args, &current_args[2],
            argument_count * sizeof(unsigned int));
     func_index--;

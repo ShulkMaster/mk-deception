@@ -182,7 +182,12 @@ static void set_koin_positions_and_colors(PfxVm* pfx);
 static void position_fire_pots(void);
 static float p_single_move_footstep_proc(void);
 static float p_running_footstep_proc(void);
+static void play_single_move_footsteps(void);
+static void start_running_footstep_process(void);
+static void stop_running_footstep_process(void);
 static float p_counting_sound(void);
+static void start_counting_noise(void);
+static void stop_counting_noise(void);
 static float p_krypt_animate(void);
 static float p_fade_fog(void);
 static int do_dialog(int dialog_type);
@@ -614,12 +619,11 @@ static void award_koins(void) {
         _mkproc_sleep_ticks = 1.0f;
         mkproc_sleep();
     } else {
-        _create_mkproc_generic_tinystack(
-            0x8246, KRYPT_PROC_PRIORITY, p_counting_sound, sizeof(MkHdr), &empty_pdata);
+        start_counting_noise();
         wallet_text = MK_LIVE(krypt_pdata->wallet_text[koin_type].obj, krypt_pdata->wallet_text[koin_type].obj_instance);
         display_numerical_change(
             wallet_text, 0, old_total, amount, 1, 0x14);
-        destroy_mkprocs_pid(0x8246);
+        stop_counting_noise();
         _mkproc_sleep_ticks = 30.0f;
         mkproc_sleep();
     }
@@ -669,37 +673,7 @@ static inline void move_krypt_selection(CameraPdata* camera, int direction) {
             krypt_pdata->field_0x108 = 1;
             return;
         }
-    }
-}
 
-static inline void play_single_move_footsteps(MkHdr** pdata) {
-    *pdata = 0;
-    _create_mkproc_generic_tinystack(0x8242, KRYPT_PROC_PRIORITY, p_single_move_footstep_proc, sizeof(MkHdr), pdata);
-}
-
-static inline void handle_held_krypt_direction(
-    CameraPdata* camera, int* latch, int switch_id, int direction,
-    unsigned int* counter, MkHdr** running_pdata, MkHdr** release_pdata) {
-    if (check_switch(krypt_pdata->player_port, switch_id) != 0) {
-        if (++*counter > 30U) {
-            *counter = 25;
-            move_krypt_selection(camera, direction);
-            *running_pdata = 0;
-            if (find_mkproc_pid(0x8243) == 0 &&
-                krypt_pdata->field_0x108 == 0) {
-                _create_mkproc_generic_tinystack(
-                    0x8243, KRYPT_PROC_PRIORITY, p_running_footstep_proc, sizeof(MkHdr), running_pdata);
-            }
-        }
-    } else {
-        *latch = 0;
-        *counter = 0;
-        destroy_mkprocs_pid(0x8243);
-        if (find_mkproc_pid(0x8242) == 0 &&
-            krypt_pdata->field_0x108 == 0) {
-            play_single_move_footsteps(release_pdata);
-        }
-        krypt_pdata->field_0x108 = 0;
     }
 }
 
@@ -1010,19 +984,19 @@ static float p_follow_camera(void) {
         obj->pos.value.z = camera->pos.value.z;
 
         if (krypt_pdata->pfx_koins != 0) {
-            krypt_pdata->pfx_koins->camera_follow_position.x = camera->pos.value.x;
-            krypt_pdata->pfx_koins->camera_follow_position.y = 2.0f;
-            krypt_pdata->pfx_koins->camera_follow_position.z = camera->pos.value.z - 3.0f;
+            krypt_pdata->pfx_koins->vm.light_position.x = camera->pos.value.x;
+            krypt_pdata->pfx_koins->vm.light_position.y = 2.0f;
+            krypt_pdata->pfx_koins->vm.light_position.z = camera->pos.value.z - 3.0f;
         }
         if (krypt_pdata->pfx_numbers != 0) {
-            krypt_pdata->pfx_numbers->camera_follow_position.x = camera->pos.value.x;
-            krypt_pdata->pfx_numbers->camera_follow_position.y = 2.0f;
-            krypt_pdata->pfx_numbers->camera_follow_position.z = camera->pos.value.z - 3.0f;
+            krypt_pdata->pfx_numbers->vm.light_position.x = camera->pos.value.x;
+            krypt_pdata->pfx_numbers->vm.light_position.y = 2.0f;
+            krypt_pdata->pfx_numbers->vm.light_position.z = camera->pos.value.z - 3.0f;
         }
         if (krypt_pdata->pfx_letters != 0) {
-            krypt_pdata->pfx_letters->camera_follow_position.x = camera->pos.value.x;
-            krypt_pdata->pfx_letters->camera_follow_position.y = 2.0f;
-            krypt_pdata->pfx_letters->camera_follow_position.z = camera->pos.value.z - 3.0f;
+            krypt_pdata->pfx_letters->vm.light_position.x = camera->pos.value.x;
+            krypt_pdata->pfx_letters->vm.light_position.y = 2.0f;
+            krypt_pdata->pfx_letters->vm.light_position.z = camera->pos.value.z - 3.0f;
         }
     }
     return 1.0f;
@@ -1323,6 +1297,15 @@ static float p_counting_sound(void) {
 
     return 1.0f;
 }
+
+static void start_counting_noise(void) {
+    _create_mkproc_generic_tinystack(0x8246, KRYPT_PROC_PRIORITY, p_counting_sound, sizeof(MkHdr), &empty_pdata);
+}
+
+static void stop_counting_noise(void) {
+    destroy_mkprocs_pid(0x8246);
+}
+
 static int deduct_koins(int amount, unsigned int koin_type) {
     unsigned int* totals;
     ProfileCommon* profile;
@@ -1364,11 +1347,10 @@ static int deduct_koins(int amount, unsigned int koin_type) {
         return 0;
     }
 
-    _create_mkproc_generic_tinystack(
-        0x8246, KRYPT_PROC_PRIORITY, p_counting_sound, sizeof(MkHdr), &empty_pdata);
+    start_counting_noise();
     wallet_text = MK_LIVE(krypt_pdata->wallet_text[koin_type].obj, krypt_pdata->wallet_text[koin_type].obj_instance);
     display_numerical_change(wallet_text, 0, old_total, -amount, 1, 0x14);
-    destroy_mkprocs_pid(0x8246);
+    stop_counting_noise();
     _mkproc_sleep_ticks = 30.0f;
     mkproc_sleep();
     return 1;
@@ -1383,9 +1365,14 @@ static float p_single_move_footstep_proc(void) {
     snd_req(KRYPT_SINGLE_FOOTSTEP_END_SOUND);
     return -1.0f;
 }
-static float p_running_footstep_proc(void) {
-    MkHdr* footstep_pdata;
 
+static void play_single_move_footsteps(void) {
+    MkHdr* pdata = 0;
+
+    _create_mkproc_generic_tinystack(0x8242, KRYPT_PROC_PRIORITY, p_single_move_footstep_proc, sizeof(MkHdr), &pdata);
+}
+
+static float p_running_footstep_proc(void) {
     for (;;) {
         if (krypt_pdata->field_0x108 != 0) {
             break;
@@ -1396,9 +1383,25 @@ static float p_running_footstep_proc(void) {
     }
 
     if (find_mkproc_pid(0x8242) == 0) {
-        play_single_move_footsteps(&footstep_pdata);
+        play_single_move_footsteps();
     }
     return -1.0f;
+}
+
+static void start_running_footstep_process(void) {
+    MkHdr* pdata = 0;
+
+    if (find_mkproc_pid(0x8243) == 0 && krypt_pdata->field_0x108 == 0) {
+        _create_mkproc_generic_tinystack(0x8243, KRYPT_PROC_PRIORITY, p_running_footstep_proc, sizeof(MkHdr), &pdata);
+    }
+}
+
+static void stop_running_footstep_process(void) {
+    destroy_mkprocs_pid(0x8243);
+    if (find_mkproc_pid(0x8242) == 0 && krypt_pdata->field_0x108 == 0) {
+        play_single_move_footsteps();
+    }
+    krypt_pdata->field_0x108 = 0;
 }
 static int do_dialog(int dialog_type) {
     int result;
@@ -1535,49 +1538,73 @@ static float handle_controller_input(void) {
     int opened;
     int column;
     int row;
-    MkHdr* right_running_pdata;
-    MkHdr* left_running_pdata;
-    MkHdr* up_running_pdata;
-    MkHdr* down_running_pdata;
-    MkHdr* right_edge_pdata;
-    MkHdr* left_edge_pdata;
-    MkHdr* up_edge_pdata;
-    MkHdr* down_edge_pdata;
-    MkHdr* right_release_pdata;
-    MkHdr* left_release_pdata;
-    MkHdr* up_release_pdata;
-    MkHdr* down_release_pdata;
 
     camera = get_pdata_of_camera();
     if (camera != 0) {
     if (right_button_down != 0) {
-        handle_held_krypt_direction(camera, &right_button_down, 0xD, 0, &counter,
-                                    &right_running_pdata, &right_release_pdata);
+        if (check_switch(krypt_pdata->player_port, 0xD) != 0) {
+            if (++counter > 30U) {
+                counter = 25;
+                move_krypt_selection(camera, 0);
+                start_running_footstep_process();
+            }
+        } else {
+            right_button_down = 0;
+            counter = 0;
+            stop_running_footstep_process();
+        }
     } else if (left_button_down != 0) {
-        handle_held_krypt_direction(camera, &left_button_down, 0xF, 1, &counter,
-                                    &left_running_pdata, &left_release_pdata);
+        if (check_switch(krypt_pdata->player_port, 0xF) != 0) {
+            if (++counter > 30U) {
+                counter = 25;
+                move_krypt_selection(camera, 1);
+                start_running_footstep_process();
+            }
+        } else {
+            left_button_down = 0;
+            counter = 0;
+            stop_running_footstep_process();
+        }
     } else if (up_button_down != 0) {
-        handle_held_krypt_direction(camera, &up_button_down, 0xC, 2, &counter,
-                                    &up_running_pdata, &up_release_pdata);
+        if (check_switch(krypt_pdata->player_port, 0xC) != 0) {
+            if (++counter > 30U) {
+                counter = 25;
+                move_krypt_selection(camera, 2);
+                start_running_footstep_process();
+            }
+        } else {
+            up_button_down = 0;
+            counter = 0;
+            stop_running_footstep_process();
+        }
     } else if (down_button_down != 0) {
-        handle_held_krypt_direction(camera, &down_button_down, 0xE, 3, &counter,
-                                    &down_running_pdata, &down_release_pdata);
+        if (check_switch(krypt_pdata->player_port, 0xE) != 0) {
+            if (++counter > 30U) {
+                counter = 25;
+                move_krypt_selection(camera, 3);
+                start_running_footstep_process();
+            }
+        } else {
+            down_button_down = 0;
+            counter = 0;
+            stop_running_footstep_process();
+        }
     } else if (check_switch_edge(krypt_pdata->player_port, 0xD) != 0) {
         right_button_down = 1;
         move_krypt_selection(camera, 0);
-        play_single_move_footsteps(&right_edge_pdata);
+        play_single_move_footsteps();
     } else if (check_switch_edge(krypt_pdata->player_port, 0xF) != 0) {
         left_button_down = 1;
         move_krypt_selection(camera, 1);
-        play_single_move_footsteps(&left_edge_pdata);
+        play_single_move_footsteps();
     } else if (check_switch_edge(krypt_pdata->player_port, 0xC) != 0) {
         up_button_down = 1;
         move_krypt_selection(camera, 2);
-        play_single_move_footsteps(&up_edge_pdata);
+        play_single_move_footsteps();
     } else if (check_switch_edge(krypt_pdata->player_port, 0xE) != 0) {
         down_button_down = 1;
         move_krypt_selection(camera, 3);
-        play_single_move_footsteps(&down_edge_pdata);
+        play_single_move_footsteps();
     } else if (check_switch_edge(krypt_pdata->player_port, 6) != 0) {
         index = krypt_pdata->current_column + krypt_pdata->current_row * 20;
         entry = &coffin_data[index];
@@ -2610,21 +2637,21 @@ static void func_003ED070(PfxVm* pfx) {
 static float update_tombstone_koins(void) {
     PfxVm* pfx;
 
-    pfx = (PfxVm*)apfx->matrix;
+    pfx = &apfx->vm;
     return update_tombstone_common(pfx, set_koin_positions_and_colors);
 }
 
 static float update_tombstone_numbers(void) {
     PfxVm* pfx;
 
-    pfx = (PfxVm*)apfx->matrix;
+    pfx = &apfx->vm;
     return update_tombstone_common(pfx, set_number_positions_and_values);
 }
 
 static float update_tombstone_letters(void) {
     PfxVm* pfx;
 
-    pfx = (PfxVm*)apfx->matrix;
+    pfx = &apfx->vm;
     return update_tombstone_common(pfx, set_letter_positions_and_values);
 }
 static float p_play_random_noise(void) {

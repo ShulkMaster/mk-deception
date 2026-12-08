@@ -1303,7 +1303,7 @@ MkPfx* create_pfx(
         return 0;
     }
 
-    vm = (PfxVm*)(*effect_out)->matrix;
+    vm = &(*effect_out)->vm;
     origin = pfx_get_field(vm, 0, 0x200);
     origin->x = definition->origin.x;
     origin->y = definition->origin.y;

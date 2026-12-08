@@ -81,16 +81,12 @@ typedef struct SfdFrameTime {
     int scale;
 } SfdFrameTime;
 
-/* SFPLY_PTSM: video PTS manager state stored at SfdTimerState + 0x5B0. */
 typedef struct SfdPtsManager {
     void* field_00;
     int field_04;
     int field_08;
 } SfdPtsManager;
 
-/* Stream-time adjustment work embedded in SfdTimerState at +0x2F0.
- * CRI's SFTIM work reserves the preceding word at +0x2EC, then places this
- * 0x1C0-byte record before the repeated-field timer records. */
 typedef struct SfdTimerTestTime {
     long long value;
     long long scale;

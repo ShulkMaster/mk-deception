@@ -6,6 +6,8 @@ struct MkObj;
 struct PlyrInfo;
 struct Vec;
 struct YinyangFishPair;
+struct FenceSection;
+struct MkFlippedBoneMap;
 
 void start_fish_attack(struct MkObj* target, int attack_kind, int target_kind);
 void debug_create_axis_indicator(struct PlyrInfo* player, struct Vec* position);
@@ -42,5 +44,16 @@ int is_point_in_fortress_exclusion_zone(const struct Vec* point);
 void fortress_setup_exclusion_zone(
     const struct Vec* center, float width, float height, float depth, float angle);
 void ck_put_weapon_away(struct PlyrInfo* player);
+void skytemple_player_explode(
+    unsigned int player_index, float x, float y, float z);
+void obj_setup_for_animation(
+    struct MkObj* object, const int* tags,
+    struct MkFlippedBoneMap* flipped_bone_map, void* ground_colls);
+void player_body_explode(
+    struct PlyrInfo* player, struct Vec* direction, float scale);
+int get_offset_of_closest_fence_section(
+    struct Vec* point, struct FenceSection* sections, int offset,
+    int apply_offset);
+struct MkObj* cut_player_in_half(struct MkObj* player_object);
 
 #endif

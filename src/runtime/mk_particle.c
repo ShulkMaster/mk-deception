@@ -28,7 +28,7 @@ static void pfxmetrics_start_timer(int id);
 
 static const float kZero = 0.0f;
 static const float kOne = 1.0f;
-static const float kDefaultPfxScale = -10000.0f;
+static const float kDefaultKillPlane = -10000.0f;
 
 #define MKPFX_MKOBJ_FROM_HDR(hdr_) ((MkObj*)(hdr_))
 
@@ -61,13 +61,13 @@ static inline int flag_msb(unsigned char byte) {
 }
 
 static inline PfxVm* pfx_vm(MkPfx* pfx) {
-    return (PfxVm*)pfx->matrix;
+    return &pfx->vm;
 }
 
 static inline void destroy_owned_pfx_slots(MkPfx* pfx) {
     if (pfx->slot_table != 0) {
         int i = 0;
-        while (i < pfx->slot_count) {
+        while (i < pfx->vm.emitter_count) {
             PfxSlot* slot = &pfx->slot_table[i];
 
             if (slot->flag_bits.owns_bind) {
@@ -106,7 +106,7 @@ static inline MkObj* pfx_acquire_bound_object(MkPfx* pfx, int object_type) {
     PfxEmitter* emitter_vm;
     RwMatrix* ltm;
 
-    if (pfx == 0 || pfx->slot_count <= 0) {
+    if (pfx == 0 || pfx->vm.emitter_count <= 0) {
         obj = 0;
     } else {
         slot = pfx->slot_table;
@@ -118,7 +118,7 @@ static inline MkObj* pfx_acquire_bound_object(MkPfx* pfx, int object_type) {
         }
         obj = get_mkobj_frame(object_type, 0);
         if (obj != 0) {
-            if (pfx != 0 && obj != 0 && pfx->slot_count > 0) {
+            if (pfx != 0 && obj != 0 && pfx->vm.emitter_count > 0) {
                 pfx->slot_table->flag_bits.owns_bind = 1;
                 pfx->slot_table->hdr = &obj->hdr;
                 pfx->slot_table->instance = obj->hdr.instance;
@@ -137,7 +137,7 @@ static inline void pfx_bind_owned_emitter(MkPfx* pfx, MkObj* obj, int emitter)
     PfxEmitter* emitter_vm;
     RwMatrix* ltm;
 
-    if (pfx != 0 && obj != 0 && emitter >= 0 && emitter < pfx->slot_count) {
+    if (pfx != 0 && obj != 0 && emitter >= 0 && emitter < pfx->vm.emitter_count) {
         pfx->slot_table[emitter].flag_bits.owns_bind = 1;
         pfx->slot_table[emitter].hdr = &obj->hdr;
         pfx->slot_table[emitter].instance = obj->hdr.instance;
@@ -152,8 +152,8 @@ static inline void scan_pfx_emitter_fields(MkPfx* pfx, PfxEmitter* emitter)
     PfxFieldSet field_pair = {0, 0};
 
     pfx_emitter_scan_for_fields(emitter, &field_pair);
-    pfx->field_214 |= field_pair.render_flags;
-    pfx->field_A0 |= field_pair.particle_flags;
+    pfx->vm.render_flags |= field_pair.render_flags;
+    pfx->vm.particle_flags |= field_pair.particle_flags;
 }
 static void copy_emitter(PfxEmitter* dst, PfxEmitter* src);
 static int alloc_pfx_memory(MkPfx* pfx, PfxBuildInfo* build);
@@ -246,7 +246,7 @@ void pfx_pre_wake(void) {
         return;
     }
 
-    if (apfx->behaviors_active != 0) {
+    if (apfx->vm.behavior_count != 0) {
         pfx_behaviors_frame_begin(pfx_vm(apfx));
     }
     apfx->tick = exec_tick_ctr;
@@ -257,12 +257,12 @@ void pfx_post_sleep(void) {
     float accum;
 
     if (apfx != 0) {
-        if (apfx->behaviors_active != 0) {
+        if (apfx->vm.behavior_count != 0) {
             pfx_behaviors_frame_end(pfx_vm(apfx));
         }
         pfx_frame_end(pfx_vm(apfx));
         pfx_frame_end_check(pfx_vm(apfx));
-        pfxmetrics_event(apfx->metrics_handle, 0x2000);
+        pfxmetrics_event(apfx->vm.metrics, 0x2000);
 
         ticks = aproc->sleep_ticks;
         accum = apfx->accum_34;
@@ -288,7 +288,7 @@ static int alloc_pfx_memory(MkPfx* pfx, PfxBuildInfo* build)
     PfxParametricState* parametric;
 
     vm = pfx_vm(pfx);
-    if (pfx_native_is_supported_type(pfx->field_214) == 0) {
+    if (pfx_native_is_supported_type(pfx->vm.render_flags) == 0) {
         return 0;
     }
     pfx_estimate_size(vm, &est_buf, build);
@@ -355,8 +355,8 @@ static void apfx_set_transform_matrix(void) {
     dst[3][3] = one;
 }
 
-void* new_pfx_create_raw_userdata(PfxBuildInfo* build, int extra_size, int field_90,
-                                  int field_214, int field_a0, PfxInitCb init_cb,
+void* new_pfx_create_raw_userdata(PfxBuildInfo* build, int extra_size, int particle_capacity,
+                                  int render_flags, int particle_flags, PfxInitCb init_cb,
                                   int pid, MkProcEntryFn entry, void** out_pfx) {
     MkProc* created_proc;
     MkPfx* pfx;
@@ -391,9 +391,9 @@ void* new_pfx_create_raw_userdata(PfxBuildInfo* build, int extra_size, int field
 
     pfxvm_init(pfx_vm(pfx));
 
-    pfx->field_90 = field_90;
-    pfx->field_214 = field_214;
-    pfx->field_A0 = field_a0;
+    pfx->vm.particle_capacity = particle_capacity;
+    pfx->vm.render_flags = render_flags;
+    pfx->vm.particle_flags = particle_flags;
     pfx->tracked_object = 0;
     pfx->tracked_object_instance = 0;
     pfx->field_288 = 0;
@@ -407,12 +407,12 @@ void* new_pfx_create_raw_userdata(PfxBuildInfo* build, int extra_size, int field
     pfx->field_2A8 = zero;
     pfx->field_2B8 = 0;
     pfx->field_2BC = 0;
-    pfx->scale = kDefaultPfxScale;
+    pfx->vm.kill_plane = kDefaultKillPlane;
 
     memset(&emitter_buf, 0, sizeof(emitter_buf));
     if (init_cb != 0) {
-        pfx->emitter_scratch = &emitter_buf;
-        pfx->slot_count = 1;
+        pfx->vm.emitters = &emitter_buf;
+        pfx->vm.emitter_count = 1;
         init_cb(pfx_vm(pfx));
     }
 
@@ -427,8 +427,8 @@ void* new_pfx_create_raw_userdata(PfxBuildInfo* build, int extra_size, int field
         return 0;
     }
 
-    if (pfx->slot_count != 0 && init_cb != 0) {
-        copy_emitter(pfx->emitter_scratch, &emitter_buf);
+    if (pfx->vm.emitter_count != 0 && init_cb != 0) {
+        copy_emitter(pfx->vm.emitters, &emitter_buf);
     }
 
     if (entry != 0) {
@@ -454,15 +454,15 @@ void* new_pfx_create_raw_userdata(PfxBuildInfo* build, int extra_size, int field
     return created_proc;
 }
 
-void* pfx_create_raw_userdata(int extra_size, int userdata_size, int field_90,
-                              int field_214, int field_a0, PfxInitCb init_cb,
+void* pfx_create_raw_userdata(int extra_size, int userdata_size, int particle_capacity,
+                              int render_flags, int particle_flags, PfxInitCb init_cb,
                               int pid, MkProcEntryFn entry, void** out_pfx) {
     static PfxBuildInfo empty_build_info = {0};
 
     empty_build_info.particle_user_data_size = userdata_size;
     empty_build_info.emitter_count = 1;
-    return new_pfx_create_raw_userdata(&empty_build_info, extra_size, field_90,
-                                       field_214, field_a0, init_cb, pid, entry,
+    return new_pfx_create_raw_userdata(&empty_build_info, extra_size, particle_capacity,
+                                       render_flags, particle_flags, init_cb, pid, entry,
                                        out_pfx);
 }
 
@@ -491,7 +491,7 @@ void pfx_bind_render_to_obj(MkPfx* pfx, MkObj* obj, int flag) {
     pfx->flag_bits.owns_bind = flag;
     pfx->bind_hdr = &obj->hdr;
     pfx->bind_inst = obj->hdr.instance;
-    pfx->transform_cb = apfx_set_transform_matrix;
+    pfx->vm.transform_callback = apfx_set_transform_matrix;
     pfx->bone_mat = &obj->frame->modelling;
 }
 
@@ -499,7 +499,7 @@ void pfx_bind_emitter_num_to_obj(MkPfx* pfx, MkObj* obj, int flag, int emitter) 
     PfxEmitter* emitter_vm;
     void* ltm;
 
-    if (pfx == 0 || obj == 0 || emitter < 0 || emitter >= pfx->slot_count) {
+    if (pfx == 0 || obj == 0 || emitter < 0 || emitter >= pfx->vm.emitter_count) {
         return;
     }
     pfx->slot_table[emitter].flag_bits.owns_bind = flag;
@@ -514,7 +514,7 @@ void pfx_bind_emitter_to_obj(MkPfx* pfx, MkObj* obj, int flag) {
     PfxEmitter* emitter_vm;
     RwMatrix* ltm;
 
-    if (pfx != 0 && obj != 0 && pfx->slot_count > 0) {
+    if (pfx != 0 && obj != 0 && pfx->vm.emitter_count > 0) {
         pfx->slot_table->flag_bits.owns_bind = flag;
         pfx->slot_table->hdr = &obj->hdr;
         pfx->slot_table->instance = obj->hdr.instance;
@@ -529,7 +529,7 @@ MkObj* pfx_bind_emitter_num_to_new_obj(MkPfx* pfx, int object_type, int emitter)
     MkObj* existing;
     MkObj* obj;
 
-    if (pfx == 0 || emitter < 0 || emitter >= pfx->slot_count) {
+    if (pfx == 0 || emitter < 0 || emitter >= pfx->vm.emitter_count) {
         return 0;
     }
 
@@ -563,7 +563,7 @@ void pfx_bind_render_to_sobj(MkPfx* pfx, MkSobj* sobj, int flag) {
     pfx->flag_bits.owns_bind = flag;
     pfx->bind_hdr = &sobj->hdr;
     pfx->bind_inst = sobj->hdr.instance;
-    pfx->transform_cb = apfx_set_transform_matrix;
+    pfx->vm.transform_callback = apfx_set_transform_matrix;
     pfx->bone_mat = RwFrameGetLTM(sobj->frame);
 }
 
@@ -597,7 +597,7 @@ void pfx_bind_render_to_obj_bone(MkPfx* pfx, MkObj* obj, int bone) {
     pfx->flag_bits.owns_bind = 0;
     pfx->bind_hdr = &obj->hdr;
     pfx->bind_inst = obj->hdr.instance;
-    pfx->transform_cb = apfx_set_transform_matrix;
+    pfx->vm.transform_callback = apfx_set_transform_matrix;
 
     bone_mat = obj->bones[bone];
     if (bone_mat == 0) {
@@ -667,6 +667,25 @@ MkObj* pfx_clone_bind_render_to_new_obj(PfxClone* clone, int object_type) {
     return obj;
 }
 
+static void pfx_set_inverse_camera(MkPfx* pfx, float* inv) {
+    pfx->vm.matrix.elements[0][0] = inv[0];
+    pfx->vm.matrix.elements[0][1] = inv[1];
+    pfx->vm.matrix.elements[0][2] = inv[2];
+    pfx->vm.matrix.elements[0][3] = 0.0f;
+    pfx->vm.matrix.elements[1][0] = inv[4];
+    pfx->vm.matrix.elements[1][1] = inv[5];
+    pfx->vm.matrix.elements[1][2] = inv[6];
+    pfx->vm.matrix.elements[1][3] = 0.0f;
+    pfx->vm.matrix.elements[2][0] = inv[8];
+    pfx->vm.matrix.elements[2][1] = inv[9];
+    pfx->vm.matrix.elements[2][2] = inv[10];
+    pfx->vm.matrix.elements[2][3] = 0.0f;
+    pfx->vm.matrix.elements[3][0] = inv[12];
+    pfx->vm.matrix.elements[3][1] = inv[13];
+    pfx->vm.matrix.elements[3][2] = inv[14];
+    pfx->vm.matrix.elements[3][3] = 1.0f;
+}
+
 void set_pfx_texture(PfxVm* pfx, int handle, unsigned int art_oid) {
     RwTexture* tex;
 
@@ -697,16 +716,13 @@ void pfx_end_batch(void) {
 }
 
 void hide_pfx(MkPfx* pfx, int hide) {
-    pfx->f80.hide = hide;
+    pfx->vm.frame_flag_bits.disabled = hide;
 }
 
 void render_pfx(MkPfx* pfx) {
     MkHdr* bound;
     MkObj* mkobj;
     MkHdr* parent;
-    float* inv;
-    float zero;
-    float one;
 
     bound = MK_LIVE(pfx->slot_table->hdr, pfx->slot_table->instance);
     if (bound != 0) {
@@ -727,37 +743,19 @@ void render_pfx(MkPfx* pfx) {
         return;
     }
 
-    if (pfx->transform_cb != 0) {
+    if (pfx->vm.transform_callback != 0) {
         apfx = pfx;
-        pfx->transform_cb();
+        pfx->vm.transform_callback();
         apfx = 0;
     }
 
-    zero = kZero;
-    one = kOne;
-    if (pfx->f80.camera_facing != 0) {
-        inv = inverse_camera_matrix;
-        pfx->matrix[0] = inv[0];
-        pfx->matrix[1] = inv[1];
-        pfx->matrix[2] = inv[2];
-        pfx->matrix[3] = zero;
-        pfx->matrix[4] = inv[4];
-        pfx->matrix[5] = inv[5];
-        pfx->matrix[6] = inv[6];
-        pfx->matrix[7] = zero;
-        pfx->matrix[8] = inv[8];
-        pfx->matrix[9] = inv[9];
-        pfx->matrix[10] = inv[10];
-        pfx->matrix[11] = zero;
-        pfx->matrix[12] = inv[12];
-        pfx->matrix[13] = inv[13];
-        pfx->matrix[14] = inv[14];
-        pfx->matrix[15] = one;
+    if (pfx->vm.frame_flag_bits.visible != 0) {
+        pfx_set_inverse_camera(pfx, inverse_camera_matrix);
         pfx_count_add(pfx_vm(pfx));
         pfx_set_renderstate(pfx_vm(pfx));
         particle_render(pfx_vm(pfx));
         pfx_reset_renderstate(pfx_vm(pfx));
-        pfxmetrics_event(pfx->metrics_handle, 0x4005);
+        pfxmetrics_event(pfx->vm.metrics, 0x4005);
     }
 }
 
@@ -765,7 +763,6 @@ void render_pfx_clone(PfxClone* clone) {
     MkPfx* pfx;
     float (*mat)[4];
     float save[16];
-    float* inv;
     float zero;
     float one;
 
@@ -774,7 +771,7 @@ void render_pfx_clone(PfxClone* clone) {
     }
 
     pfx = clone->parent;
-    mat = pfx->transforms[pfx->active_slot].matrix.elements;
+    mat = pfx->vm.transforms[pfx->vm.active_transform].matrix.elements;
     memcpy(save, mat, sizeof(save));
     memcpy(mat, clone->matrix_copy, sizeof(save));
 
@@ -785,29 +782,13 @@ void render_pfx_clone(PfxClone* clone) {
     mat[2][3] = zero;
     mat[3][3] = one;
 
-    if (pfx->f80.camera_facing != 0) {
-        inv = inverse_camera_matrix;
-        pfx->matrix[0] = inv[0];
-        pfx->matrix[1] = inv[1];
-        pfx->matrix[2] = inv[2];
-        pfx->matrix[3] = zero;
-        pfx->matrix[4] = inv[4];
-        pfx->matrix[5] = inv[5];
-        pfx->matrix[6] = inv[6];
-        pfx->matrix[7] = zero;
-        pfx->matrix[8] = inv[8];
-        pfx->matrix[9] = inv[9];
-        pfx->matrix[10] = inv[10];
-        pfx->matrix[11] = zero;
-        pfx->matrix[12] = inv[12];
-        pfx->matrix[13] = inv[13];
-        pfx->matrix[14] = inv[14];
-        pfx->matrix[15] = one;
+    if (pfx->vm.frame_flag_bits.visible != 0) {
+        pfx_set_inverse_camera(pfx, inverse_camera_matrix);
         pfx_count_add(pfx_vm(pfx));
         pfx_set_renderstate(pfx_vm(pfx));
         particle_render(pfx_vm(pfx));
         pfx_reset_renderstate(pfx_vm(pfx));
-        pfxmetrics_event(pfx->metrics_handle, 0x4005);
+        pfxmetrics_event(pfx->vm.metrics, 0x4005);
     }
 
     memcpy(mat, save, sizeof(save));
@@ -870,7 +851,7 @@ MkHdr* pfx_get_emitter_obj(MkPfx* pfx, int index) {
     if (pfx == 0) {
         return 0;
     }
-    count = pfx->slot_count;
+    count = pfx->vm.emitter_count;
     if (index >= count || index < 0) {
         return 0;
     }
@@ -905,8 +886,8 @@ void mkpfx_get_origin(MkPfx* pfx, float origin[3]) {
     RwMatrix* ltm;
     PfxTransform* transform;
 
-    slot = pfx->active_slot;
-    transform = &pfx->transforms[slot];
+    slot = pfx->vm.active_transform;
+    transform = &pfx->vm.transforms[slot];
     bound = MK_LIVE(pfx->slot_table->hdr, pfx->slot_table->instance);
 
     if (bound != 0) {

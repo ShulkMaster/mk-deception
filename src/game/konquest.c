@@ -3221,10 +3221,7 @@ static float p_fade_ambient_sounds(void) {
     }
 
     volume = pdata->current_volume;
-    while ((volume - pdata->target_volume >= 0.0f
-                ? volume - pdata->target_volume
-                : -(volume - pdata->target_volume)) >
-           (pdata->step >= 0.0f ? pdata->step : -pdata->step)) {
+    while (MK_FABS(volume - pdata->target_volume) > MK_FABS(pdata->step)) {
         if (mslSoundIsValid(konquest_pdata->ambient_sound_a)) {
             set_snd_vol(konquest_pdata->ambient_sound_a, sound_a, volume);
         }
@@ -4675,7 +4672,7 @@ void konquest_setup_pui_particle(
     effect = find_pfx_by_handle(handle);
     fx_resume_emit(handle);
 
-    for (emitter = 0; emitter < effect->slot_count; emitter++) {
+    for (emitter = 0; emitter < effect->vm.emitter_count; emitter++) {
         if (shared_render_object != 0) {
             object = get_mkobj_frame(0xA00E, 0);
             pfx_bind_render_to_obj(effect, object, 1);
@@ -7210,8 +7207,7 @@ static void check_footsteps(void) {
             animation->frame -
             event_state->animation_event_frames
                 [konquest_pdata->animation_event_index];
-        if ((frame_delta >= 0.0f ? frame_delta : -frame_delta) <
-            animation->step) {
+        if (MK_FABS(frame_delta) < animation->step) {
             if (current_state == 2) {
                 random_snd_req(RSND_KONQUEST_FOOTSTEP_STATE_2);
                 if (get_game_state() == 0x13 &&
@@ -7870,7 +7866,7 @@ static void correct_camera_angle(MkObj* hero, int snap) {
 
     hero_angle = hero->ang.y;
     difference = hero_angle - camera->target_ang.y;
-    magnitude = difference >= 0.0f ? difference : -difference;
+    magnitude = MK_FABS(difference);
     if (magnitude <= 0.01f) {
         camera->target_ang.y = hero_angle;
     } else if (difference < 0.0f) {
@@ -9316,7 +9312,7 @@ static float p_konquest_interaction(void) {
         target_angle = gxMathArcTanYX(movement.x, movement.z);
         difference = ang_sub_ang(target_angle, hero->ang.y);
         if (interaction_cam_glitched() == 0 &&
-            (difference >= 0.0f ? difference : -difference) > 0.07f) {
+            MK_FABS(difference) > 0.07f) {
             hero->flags.pin_animation = 0;
             if (difference < 0.0f) {
                 hero->ang.y -= 0.07f;
@@ -9334,7 +9330,7 @@ static float p_konquest_interaction(void) {
         difference =
             ang_sub_ang(target_angle, pdata->npc->data->angle_y);
         if (interaction_cam_glitched() == 0 &&
-            (difference >= 0.0f ? difference : -difference) > 0.07f) {
+            MK_FABS(difference) > 0.07f) {
             pdata->npc->animation->object
                 ->flags.pin_animation = 0;
             if (difference < 0.0f) {

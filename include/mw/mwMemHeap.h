@@ -3,21 +3,20 @@
 
 #include "mw/mwMem.h"
 
-/** Fixed-block heap sizing configuration. Retail layout: 0x34 bytes. */
 typedef struct FixedHeapConfig {
-    u32 mkobjCount;     /**< Retail offset 0x00. */
-    u32 mksobjCount;    /**< Retail offset 0x04. */
-    u32 mkprocCount;    /**< Retail offset 0x08. */
-    u32 bigstackCount;  /**< Retail offset 0x0C. */
-    u32 tinystackCount; /**< Retail offset 0x10. */
-    u32 mkptrCount;     /**< Retail offset 0x14. */
-    u32 field_0x18;     /**< Retail offset 0x18; purpose unknown. */
-    u32 fixed16Count;   /**< Retail offset 0x1C. */
-    u32 fixed32Count;   /**< Retail offset 0x20. */
-    u32 fixed64Count;   /**< Retail offset 0x24. */
-    u32 fixed128Count;  /**< Retail offset 0x28. */
-    u32 fixed512Count;  /**< Retail offset 0x2C. */
-    u32 fixed1024Count; /**< Retail offset 0x30. */
+    u32 mkobjCount;
+    u32 mksobjCount;
+    u32 mkprocCount;
+    u32 bigstackCount;
+    u32 tinystackCount;
+    u32 mkptrCount;
+    u32 field_0x18;
+    u32 fixed16Count;
+    u32 fixed32Count;
+    u32 fixed64Count;
+    u32 fixed128Count;
+    u32 fixed512Count;
+    u32 fixed1024Count;
 } FixedHeapConfig;
 RETAIL_LAYOUT_CHECK(FixedHeapConfigSizeCheck, sizeof(FixedHeapConfig) == 0x34);
 

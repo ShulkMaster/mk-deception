@@ -9,14 +9,6 @@
 
 int rand(void);
 
-static char spawn_messages[150];
-
-enum {
-    PFX_MESSAGE_INVALID_DATA_TYPE = 0,
-    PFX_MESSAGE_TOO_MANY_INSTRUCTIONS = 18,
-    PFX_MESSAGE_COLOR_FIELD_MISMATCH = 51
-};
-
 int has_spawncode_for(PfxVmEmitter* emitter, unsigned int field)
 {
     int result;
@@ -143,7 +135,7 @@ static void _pfxvm_link_to_table(void* output, const PfxSpawnTable* table,
         *(int*)output = ((int*)table->values)[index];
         break;
     default:
-        pfx_halt(&spawn_messages[PFX_MESSAGE_INVALID_DATA_TYPE]);
+        pfx_halt("Invalid data type");
         break;
     }
 }
@@ -166,7 +158,7 @@ PfxEmitterInstruction* add_emitter_insn(PfxVmEmitter* emitter,
         return 0;
     }
     if (emitter->instruction_count >= 8) {
-        pfx_halt(&spawn_messages[PFX_MESSAGE_TOO_MANY_INSTRUCTIONS]);
+        pfx_halt("PFX: Too many spawn instructions");
     }
 
     index = emitter->instruction_count;
@@ -274,13 +266,18 @@ void pfxvm_spawn_point_color(PfxVmEmitter* emitter, unsigned int field,
 {
     PfxEmitterInstruction* instruction;
     if (pfx_field_get_type(field) != 2) {
-        pfx_halt(&spawn_messages[PFX_MESSAGE_COLOR_FIELD_MISMATCH]);
+        pfx_halt("PFX: Tried to spawn color in mismatched field");
     }
     instruction = add_emitter_insn(emitter, 0, field);
     if (instruction != 0) {
         pfx_native_set_rgba(&instruction->spawn.color,
                             red, green, blue, alpha);
     }
+}
+
+static void fn_stub1(void)
+{
+    pfx_halt("Linking to table without spawning index field first!");
 }
 
 void pfxvm_spawn_sphere(PfxVmEmitter* emitter, unsigned int field,
@@ -609,12 +606,6 @@ void _pfxvm_execute_spawn(PfxVm* pfx, int emitter_index)
     PfxVmEmitter* emitter = pfx_get_emitter(pfx, emitter_index);
     __pfxvm_execute_spawn(pfx, emitter);
 }
-
-static char spawn_messages[150] =
-    "Invalid data type\0"
-    "PFX: Too many spawn instructions\0"
-    "PFX: Tried to spawn color in mismatched field\0"
-    "Linking to table without spawning index field first!";
 
 void pfxvm_add_transfer(PfxVm* pfx, PfxEmitterTransfer* transfer)
 {

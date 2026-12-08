@@ -27,7 +27,7 @@ void pfx_get_billboard_vector(PfxVm* vm, PfxVec3* axis0,
     if (vm->flag150_40 != 0) {
         factor = 0.5f * vm->billboard_size;
     }
-    if ((vm->flags_0x1D4 & 0x20) != 0) {
+    if ((vm->render_flags & 0x20) != 0) {
         factor = 0.5f;
     }
 

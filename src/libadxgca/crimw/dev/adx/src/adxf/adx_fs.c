@@ -5,8 +5,8 @@
 #include "cri/adx_errs.h"
 #include "cri/adx_crs.h"
 
-static inline void adxf_SetCmdHstry(s32 command, s32 phase, ADXFFile* file,
-                                    s32 position, s32 length)
+static void adxf_SetCmdHstry(s32 command, s32 phase, ADXFFile* file,
+                             s32 position, s32 length)
 {
     ADXFCommandRecord* history;
 
@@ -25,7 +25,7 @@ static inline void adxf_SetCmdHstry(s32 command, s32 phase, ADXFFile* file,
     adxf_hstry_no++;
 }
 
-static inline void adxf_CloseSjStm(ADXFFile* file)
+static void adxf_CloseSjStm(ADXFFile* file)
 {
     SJ* stream;
 
@@ -40,7 +40,7 @@ static inline void adxf_CloseSjStm(ADXFFile* file)
     }
 }
 
-static inline void adxf_ExecOne(ADXFFile* file)
+static void adxf_ExecOne(ADXFFile* file)
 {
     if (file->state == 2) {
         file->state = ADXSTM_GetStat(file->stm);
@@ -60,7 +60,7 @@ static inline void adxf_ExecOne(ADXFFile* file)
     }
 }
 
-static inline s32 ADXF_Stop(ADXFFile* file)
+s32 ADXF_Stop(ADXFFile* file)
 {
     adxf_SetCmdHstry(5, 0, file, -1, -1);
 

@@ -15,6 +15,7 @@ int ADXRNA_DiscardData(AXRNAHandle* rna, int samples);
 void ADXRNA_SetBitPerSmpl(AXRNAHandle* rna, int bits);
 void ADXRNA_SetOutPan(AXRNAHandle* rna, int channel, int pan);
 void ADXRNA_SetOutVol(AXRNAHandle* rna, int volume);
+void ADXRNA_SetOutBalance(AXRNAHandle* rna, int balance);
 void ADXRNA_SetSfreq(AXRNAHandle* rna, int frequency);
 void ADXRNA_SetNumChan(AXRNAHandle* rna, int channels);
 void ADXRNA_ExecServer(void);

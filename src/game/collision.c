@@ -258,7 +258,7 @@ static inline float collision_dot_vectors(
     return first->x * second->x + first->y * second->y +
         first->z * second->z;
 }
-static inline float collision_ray_to_plane(
+static inline float ray_intersection_with_plane(
     const Vec* origin,
     const Vec* direction,
     const Vec* normal,
@@ -274,7 +274,7 @@ static inline float collision_ray_to_plane(
     }
     return -__float_max[0];
 }
-static inline int collision_point_within_face(
+static inline int is_point_inside_parallelogram(
     const Vec* point,
     const Vec* axis_a,
     float upper_a,
@@ -369,7 +369,7 @@ static inline void build_col_shape_sphere(
     }
 }
 
-static inline void transform_collision_node(
+static inline void update_col_node(
     PlayerCollisionNode* node) {
     float translation;
 
@@ -459,7 +459,7 @@ static inline void update_all_collision_flags(
     }
 }
 
-static inline int collision_list_contains_point(
+static inline int is_point_inside_any_of_these_collisions_with_buffer(
     MkPtr** list, const Vec* point, float radius) {
     MkPtr* item;
     MkPtr* next;
@@ -514,16 +514,16 @@ static inline void initialize_vertical_collision_cylinder(
     shape->cylinder.center.value.z = center->z;
 }
 
-static inline float collision_ray_box_face(
+static inline float ray_intersection_with_box_face(
     const Vec* origin, const Vec* direction, const Vec* normal, float plane,
     const Vec* axis_a, float upper_a, float lower_a,
     const Vec* axis_b, float upper_b, float lower_b, float nearest)
 {
     Vec point;
-    float distance = collision_ray_to_plane(origin, direction, normal, plane);
+    float distance = ray_intersection_with_plane(origin, direction, normal, plane);
     if (distance > 0.0f && (nearest < 0.0f || distance < nearest)) {
         parametric_ray_to_point(&point, origin, direction, distance);
-        if (collision_point_within_face(&point, axis_a, upper_a, lower_a,
+        if (is_point_inside_parallelogram(&point, axis_a, upper_a, lower_a,
                 axis_b, upper_b, lower_b)) {
             return distance;
         }
@@ -537,7 +537,7 @@ static inline float collision_cylinder_half_chord_squared(
     return shape->radius * shape->radius - side_distance * side_distance;
 }
 
-static inline float collision_ray_cylinder(const CollisionCylinder* shape,
+static inline float ray_intersection_with_cylinder(const CollisionCylinder* shape,
     const Vec* origin, Vec* direction)
 {
     Vec perpendicular;
@@ -884,7 +884,7 @@ static inline void render_col_shape_inline(
     }
 }
 
-static inline int player_collision_definition_count(PlyrPdata* pdata) {
+static inline int get_max_victim_regions(PlyrPdata* pdata) {
     int count;
 
     if (pdata != 0) {
@@ -926,10 +926,10 @@ static void update_player_collision_nodes(PlayerCollisionData* collision) {
 
     if (collision->joint_count != 0U) {
         for (index = 0; index < collision->joint_count; index++) {
-            transform_collision_node(&collision->joints[index]);
+            update_col_node(&collision->joints[index]);
         }
         for (index = 0; index < collision->active_count; index++) {
-            transform_collision_node(&collision->active_nodes[index]);
+            update_col_node(&collision->active_nodes[index]);
         }
     }
 
@@ -1000,8 +1000,8 @@ void reset_player_collision(PlyrInfo* player) {
     center.x = center.y = center.z = 0.0f;
     storage->object = 0;
     storage->joint_count = 0;
-    storage->field_93F4 = 0;
-    storage->field_93F8 = 0;
+    storage->attack_count = 0;
+    storage->saved_attack_count = 0;
     storage->recorded_count = 0;
     storage->render_recorded = 0;
     storage->active_count = 0;
@@ -1013,7 +1013,7 @@ void reset_player_collision(PlyrInfo* player) {
         return;
     }
 
-    definition_count = player_collision_definition_count(player->slot.pdata);
+    definition_count = get_max_victim_regions(player->slot.pdata);
     joint_scale = is_big_boss(player->slot.pdata) ? 1.3f : 1.0f;
     for (index = 0; index < definition_count; index++) {
         bone_index = col_def_list[index].node_id & 0xFFF;
@@ -1022,9 +1022,7 @@ void reset_player_collision(PlyrInfo* player) {
 
         if (col_def_list[index].joint_radius) {
             region_index = storage->joint_count;
-            sphere.type = 1;
-            sphere.sphere.radius = joint_scale * col_def_list[index].joint_radius;
-            sphere.sphere.center.x = sphere.sphere.center.y = sphere.sphere.center.z = 0.0f;
+            build_col_shape_sphere(&sphere, joint_scale * col_def_list[index].joint_radius, 0);
             storage->joints[region_index].bone = player->slot.mirror_a->bones[bone_index];
             storage->joints[region_index].local_shape = sphere;
             storage->joints[region_index].world_shape = sphere;
@@ -1032,9 +1030,7 @@ void reset_player_collision(PlyrInfo* player) {
         }
         if (col_def_list[index].active_radius) {
             region_index = storage->active_count;
-            sphere.type = 1;
-            sphere.sphere.radius = col_def_list[index].active_radius;
-            sphere.sphere.center.x = sphere.sphere.center.y = sphere.sphere.center.z = 0.0f;
+            build_col_shape_sphere(&sphere, col_def_list[index].active_radius, 0);
             storage->active_nodes[region_index].bone = player->slot.mirror_a->bones[bone_index];
             storage->active_nodes[region_index].local_shape = sphere;
             storage->active_nodes[region_index].world_shape = sphere;
@@ -1058,7 +1054,7 @@ void start_plyr_attack(float radius) {
 
     collision = plyr_pdata->plyr_info->collision_data;
     collision->attack_radius = radius;
-    collision->attack_region_index = 0;
+    collision->saved_attack_count = 0;
 }
 
 static inline PlayerCollisionNode* add_attack_collision_node(
@@ -1071,7 +1067,7 @@ static inline PlayerCollisionNode* add_attack_collision_node(
     if (storage->joint_count == 0U) {
         return 0;
     }
-    index = storage->field_93F4;
+    index = storage->attack_count;
     if (index >= 36U) {
         return 0;
     }
@@ -1087,7 +1083,7 @@ static inline PlayerCollisionNode* add_attack_collision_node(
             &storage->attacks[index].world_shape.sphere.center,
             &storage->attacks[index].world_shape.sphere.center, movement);
     }
-    storage->field_93F4++;
+    storage->attack_count++;
 
     if (g_game_info.pause_flag_bits.paused != 0 &&
         g_game_info.switch_input_flags.field_bit5 == 0) {
@@ -1114,7 +1110,7 @@ static void generate_weapon_collision_nodes(
     int last_pair_index;
     unsigned int bone_index;
 
-    first_index = collision_data->field_93F4;
+    first_index = collision_data->attack_count;
     update_bone_hierarchy(
         weapon != 0 ? as_mkhdr(&weapon->hdr) : 0);
     get_weapon_collision_def(weapon, &definition);
@@ -1132,17 +1128,17 @@ static void generate_weapon_collision_nodes(
         node.bone = weapon->bones[bone_index];
         node.local_shape = local_shape;
         node.world_shape = local_shape;
-        transform_collision_node(&node);
+        update_col_node(&node);
         add_attack_collision_node(&node, &movement);
     }
 
     build_col_shape_sphere(
         &node.local_shape, radius * definition.radius, &definition.offset);
-    transform_collision_node(&node);
+    update_col_node(&node);
     add_attack_collision_node(&node, &movement);
 
     index = first_index;
-    last_pair_index = collision_data->field_93F4 - 2;
+    last_pair_index = collision_data->attack_count - 2;
     while (index <= last_pair_index) {
         first = &collision_data->attacks[index].world_shape;
         second = &collision_data->attacks[index + 1].world_shape;
@@ -1199,7 +1195,7 @@ static void add_plyr_body_attack_nodes(
     movement.z *= attack_radius;
     player = plyr_pdata->plyr_info;
     if (player != 0) {
-        definition_count = player_collision_definition_count(player->slot.pdata);
+        definition_count = get_max_victim_regions(player->slot.pdata);
     } else {
         return;
     }
@@ -1235,7 +1231,7 @@ static void add_plyr_body_attack_nodes(
             node.bone = object->bones[bone_index];
             node.local_shape = local_shape;
             node.world_shape = local_shape;
-            transform_collision_node(&node);
+            update_col_node(&node);
         }
 
         inserted_node = add_attack_collision_node(&node, &movement);
@@ -1313,17 +1309,17 @@ void set_plyr_attack_region(
         }
     }
 
-    if (collision->field_93F8 == 0) {
+    if (collision->saved_attack_count == 0) {
         int saved_index;
-        for (saved_index = 0; saved_index < (int)collision->field_93F4;
+        for (saved_index = 0; saved_index < (int)collision->attack_count;
              saved_index++) {
             collision->saved_attacks[saved_index] = collision->attacks[saved_index];
         }
     }
-    collision->field_93F8 = collision->field_93F4;
+    collision->saved_attack_count = collision->attack_count;
     interpolated_sphere = &interpolated.world_shape.sphere;
 
-    for (index = 0; index < (int)collision->field_93F8; index++) {
+    for (index = 0; index < (int)collision->saved_attack_count; index++) {
         CollisionShape* current = &collision->attacks[index].world_shape;
         CollisionShape* previous = &collision->saved_attacks[index].world_shape;
         v3_sub_v3(
@@ -1876,7 +1872,7 @@ int collide_plyr_vs_plyr(void) {
 
     if (opponent->joint_count != 0) {
         for (attack_index = 0;
-             attack_index < collision->field_93F4;
+             attack_index < collision->attack_count;
              attack_index++) {
             attack_shape = &collision->attacks[attack_index].world_shape;
             test_collision_vs_obstacles(
@@ -1889,12 +1885,12 @@ int collide_plyr_vs_plyr(void) {
                             attack_shape,
                             &opponent->joints[opponent_index].world_shape) == 1) {
                         for (saved_index = 0;
-                             saved_index < collision->field_93F8;
+                             saved_index < collision->saved_attack_count;
                              saved_index++) {
                             collision->saved_attacks[saved_index] =
                                 collision->attacks[saved_index];
                         }
-                        collision->field_93F4 = 0;
+                        collision->attack_count = 0;
                         return 1;
                     }
                 }
@@ -1902,10 +1898,10 @@ int collide_plyr_vs_plyr(void) {
         }
     }
 
-    for (saved_index = 0; saved_index < collision->field_93F8; saved_index++) {
+    for (saved_index = 0; saved_index < collision->saved_attack_count; saved_index++) {
         collision->saved_attacks[saved_index] = collision->attacks[saved_index];
     }
-    collision->field_93F4 = 0;
+    collision->attack_count = 0;
     return 0;
 }
 
@@ -1947,15 +1943,7 @@ int collide_sphere_vs_plyr(
     float radius) {
     CollisionShape shape;
 
-    shape.type = 1;
-    shape.sphere.radius = radius;
-    if (center != 0) {
-        gxVectCopy(&shape.sphere.center, center);
-    } else {
-        shape.sphere.center.z = 0.0f;
-        shape.sphere.center.y = 0.0f;
-        shape.sphere.center.x = 0.0f;
-    }
+    build_col_shape_sphere(&shape, radius, center);
     return collide_shape_vs_plyr(player, &shape);
 }
 
@@ -2526,7 +2514,7 @@ static int repel_cylinders(
     expanded = fixed->cylinder;
     expanded.radius += moving->cylinder.radius;
 
-    intersection = collision_ray_cylinder(&expanded, &start, &direction);
+    intersection = ray_intersection_with_cylinder(&expanded, &start, &direction);
 
     if (intersection <= 0.0f) {
         separation.x = moving->cylinder.center.value.x - fixed->cylinder.center.value.x;
@@ -3167,7 +3155,7 @@ static float ray_intersection_with_quad(
     PSVECNormalize(&normal, &normal);
 
     plane_distance = collision_dot_vectors(&normal, &quad->quad.vertices[0].value);
-    distance = collision_ray_to_plane(origin, direction, &normal, plane_distance);
+    distance = ray_intersection_with_plane(origin, direction, &normal, plane_distance);
 
     if (distance > 0.0f) {
         parametric_ray_to_point(&point, origin, direction, distance);
@@ -3186,7 +3174,7 @@ static float ray_intersection_with_shape(
     switch (shape->type & 7) {
     case 3:
         nearest = -__float_max[0];
-        distance = collision_ray_box_face(origin, direction,
+        distance = ray_intersection_with_box_face(origin, direction,
             &shape->box.axis_2, shape->box.axis_2_min,
             &shape->box.axis_1, shape->box.axis_1_max,
             shape->box.axis_1_min, &shape->box.axis_0,
@@ -3194,7 +3182,7 @@ static float ray_intersection_with_shape(
         if (distance > 0.0f) {
             nearest = distance;
         }
-        distance = collision_ray_box_face(origin, direction,
+        distance = ray_intersection_with_box_face(origin, direction,
             &shape->box.axis_2, shape->box.axis_2_max,
             &shape->box.axis_1, shape->box.axis_1_max,
             shape->box.axis_1_min, &shape->box.axis_0,
@@ -3202,7 +3190,7 @@ static float ray_intersection_with_shape(
         if (distance > 0.0f) {
             nearest = distance;
         }
-        distance = collision_ray_box_face(origin, direction,
+        distance = ray_intersection_with_box_face(origin, direction,
             &shape->box.axis_1, shape->box.axis_1_min,
             &shape->box.axis_2, shape->box.axis_2_min,
             shape->box.axis_2_max, &shape->box.axis_0,
@@ -3210,7 +3198,7 @@ static float ray_intersection_with_shape(
         if (distance > 0.0f) {
             nearest = distance;
         }
-        distance = collision_ray_box_face(origin, direction,
+        distance = ray_intersection_with_box_face(origin, direction,
             &shape->box.axis_1, shape->box.axis_1_max,
             &shape->box.axis_2, shape->box.axis_2_min,
             shape->box.axis_2_max, &shape->box.axis_0,
@@ -3218,7 +3206,7 @@ static float ray_intersection_with_shape(
         if (distance > 0.0f) {
             nearest = distance;
         }
-        distance = collision_ray_box_face(origin, direction,
+        distance = ray_intersection_with_box_face(origin, direction,
             &shape->box.axis_0, shape->box.axis_0_min,
             &shape->box.axis_1, shape->box.axis_1_max,
             shape->box.axis_1_min, &shape->box.axis_2,
@@ -3226,7 +3214,7 @@ static float ray_intersection_with_shape(
         if (distance > 0.0f) {
             nearest = distance;
         }
-        distance = collision_ray_box_face(origin, direction,
+        distance = ray_intersection_with_box_face(origin, direction,
             &shape->box.axis_0, shape->box.axis_0_max,
             &shape->box.axis_1, shape->box.axis_1_max,
             shape->box.axis_1_min, &shape->box.axis_2,
@@ -3238,7 +3226,7 @@ static float ray_intersection_with_shape(
     case 4:
         return ray_intersection_with_quad(origin, direction, shape);
     case 2:
-        return collision_ray_cylinder(&shape->cylinder, origin, direction);
+        return ray_intersection_with_cylinder(&shape->cylinder, origin, direction);
     default:
         return -__float_max[0];
     }
@@ -4048,7 +4036,7 @@ int is_point_inside_shadow_exclusion_zone(
                 list_item = next;
                 continue;
             }
-            if (collision_list_contains_point(
+            if (is_point_inside_any_of_these_collisions_with_buffer(
                     &list_object->objects, point, radius) != 0) {
                 return 1;
             }

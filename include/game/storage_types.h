@@ -10,16 +10,11 @@
 #define STORAGE_PROFILE_SIZE 0x5C0
 #define STORAGE_NAME_LEN 0xB
 #define STORAGE_SETTINGS_SIZE 0x70
-#define STORAGE_LOAD_SIZE 0x28B8 /* device stride - settings off */
+#define STORAGE_LOAD_SIZE 0x28B8
 #define MEMCARD_SCAN_PID 0x300B
 
-/* Retail MKD save footprint in blocks (space-needed = this - freeBlocks). */
 #define STORAGE_BLOCKS_REQUIRED 0x3A
 
-/*
- * Device status codes (StorageDevice.status). Display mapping is
- * find_device_display_status; present/error/full tables live in memcard.c.
- */
 #define STORAGE_STATUS_OK 0
 #define STORAGE_STATUS_ABSENT 1
 #define STORAGE_STATUS_NO_FILE 2
@@ -33,60 +28,52 @@
 #define STORAGE_STATUS_10 10
 #define STORAGE_STATUS_FORMAT_ALT 0xb
 
-/*
- * One profile slot inside a device (0x5C0). Aligns with PlayerProfile for
- * name @ +0x08, PIN @ +0x13, icon @ +0x19; present @ +0x5B4; idChecksum @ +0x5B8.
- */
 typedef struct StorageProfileSlot {
-    char pad00[8]; /* +0x00 */
-    char name[STORAGE_NAME_LEN]; /* +0x08 */
-    unsigned char pin[6]; /* +0x13 */
-    unsigned char icon; /* +0x19 -- PPWLS icon index into ppwls_icon[] */
+    char pad00[8];
+    char name[STORAGE_NAME_LEN];
+    unsigned char pin[6];
+    unsigned char icon;
     unsigned char pad1A[2];
-    int view_stats_early[3][2]; /* +0x1C .. +0x33 */
-    int arcade_finishes; /* +0x34 -- view profile arcade finishes */
-    unsigned char pad38[0x40 - 0x38]; /* +0x38 .. +0x3F */
-    int koins[6]; /* +0x40 -- view profile koin counts */
+    int view_stats_early[3][2];
+    int arcade_finishes;
+    unsigned char pad38[0x40 - 0x38];
+    int koins[6];
     unsigned char pad58[0x148 - 0x58];
-    ProfileUnlockBits64 unlock_cat1; /* +0x148 */
-    ProfileUnlockBits64 unlock_cat2; /* +0x150 */
-    unsigned int unlock_cat3; /* +0x158 */
+    ProfileUnlockBits64 unlock_cat1;
+    ProfileUnlockBits64 unlock_cat2;
+    unsigned int unlock_cat3;
     unsigned int pad15C;
-    ProfileUnlockBits64 unlock_cat4; /* +0x160 */
-    unsigned int unlock_cat5; /* +0x168 */
-    unsigned int unlock_cat6; /* +0x16C, indexed from bit 10 */
-    ProfileUnlockBits64 unlock_cat7; /* +0x170 */
-    ProfileUnlockBits64 unlock_cat8; /* +0x178 */
-    ProfileUnlockBits64 unlock_cat9; /* +0x180 */
-    unsigned int unlock_cat10; /* +0x188 */
+    ProfileUnlockBits64 unlock_cat4;
+    unsigned int unlock_cat5;
+    unsigned int unlock_cat6;
+    ProfileUnlockBits64 unlock_cat7;
+    ProfileUnlockBits64 unlock_cat8;
+    ProfileUnlockBits64 unlock_cat9;
+    unsigned int unlock_cat10;
     unsigned int pad18C;
     unsigned char pad190[0x4FC - 0x190];
-    int view_stats_mid[3][2]; /* +0x4FC .. +0x513 */
-    int bg_team_valid;        /* +0x514 */
-    int bg_team[5];           /* +0x518 .. +0x52B */
-    int view_stats_late[3][2]; /* +0x52C .. +0x543 */
+    int view_stats_mid[3][2];
+    int bg_team_valid;
+    int bg_team[5];
+    int view_stats_late[3][2];
     unsigned char pad544[0x5B4 - 0x544];
-    int present; /* +0x5B4 */
-    int idChecksum; /* +0x5B8 */
-    unsigned char pad5BC[0x5C0 - 0x5BC]; /* +0x5BC .. +0x5BF */
-} StorageProfileSlot; /* 0x5C0 */
+    int present;
+    int idChecksum;
+    unsigned char pad5BC[0x5C0 - 0x5BC];
+} StorageProfileSlot;
 
-/*
- * Per-device memcard status blob (retail stride 0x28F0).
- * profileCount is a byte @ +0xC (stb/lbz); name[0xB] follows @ +0xD.
- */
 typedef struct StorageDevice {
-    int status; /* +0x00 */
-    unsigned int freeBlocks; /* +0x04 */
-    int freeBytes; /* +0x08 */
-    unsigned char profileCount; /* +0x0C */
-    char name[STORAGE_NAME_LEN]; /* +0x0D .. +0x17 */
-    int inUse[STORAGE_MAX_SLOTS]; /* +0x18 .. +0x33 */
-    int pad34; /* +0x34 */
-    GameSettings settings; /* +0x38 .. +0xA3 */
-    unsigned char settings_padA4[4]; /* +0xA4 .. +0xA7 */
-    StorageProfileSlot profiles[STORAGE_MAX_SLOTS]; /* +0xA8 */
-    unsigned char pad28E8[8]; /* +0x28E8 .. +0x28EF */
-} StorageDevice; /* 0x28F0 */
+    int status;
+    unsigned int freeBlocks;
+    int freeBytes;
+    unsigned char profileCount;
+    char name[STORAGE_NAME_LEN];
+    int inUse[STORAGE_MAX_SLOTS];
+    int pad34;
+    GameSettings settings;
+    unsigned char settings_padA4[4];
+    StorageProfileSlot profiles[STORAGE_MAX_SLOTS];
+    unsigned char pad28E8[8];
+} StorageDevice;
 
 #endif

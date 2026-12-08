@@ -229,7 +229,7 @@ struct PfxVm {
     int particle_cursor;
     int active_transform;
     int previous_transform;
-    int flags_0x60;
+    int particle_flags;
     int particle_user_data_size;
     void* particle_data;
     int particle_vector_stride;
@@ -284,7 +284,7 @@ struct PfxVm {
     PfxEmitterTransfer* emitter_transfers;
     int behavior_count;
     PfxBehavior** behavior_list;
-    int flags_0x1D4;
+    int render_flags;
     int field_count;
     struct PfxFieldDescription* field_descriptions;
     int field_0x1E0;

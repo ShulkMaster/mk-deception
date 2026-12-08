@@ -95,7 +95,7 @@ MkPfx* start_pfx_glass_shards(
         }
 
         set_pfx_texture(
-            (PfxVm*)glass->matrix, 0x2001E, art_id);
+            &glass->vm, 0x2001E, art_id);
         if (art_id == GLASS_ART_BASE + 8) {
             for (index = 0; index <= sizeof(glass_fragment_alphas) / sizeof(glass_fragment_alphas[0]) - 1; index++) {
                 pfx_native_set_rgba(&glass_fragment_alphas[index], 90.0f, 130.0f,
@@ -103,21 +103,21 @@ MkPfx* start_pfx_glass_shards(
             }
             glass->field_2A0 *= 1.35f;
             glass->field_29C *= 1.35f;
-            pfx_texture_animate((PfxVm*)glass->matrix,
+            pfx_texture_animate(&glass->vm,
                                 0x80, 0x20, 0x20, 0x10, 3.0f);
         } else if (art_id == GLASS_ART_BASE + 9) {
-            pfx_texture_animate((PfxVm*)glass->matrix,
+            pfx_texture_animate(&glass->vm,
                                 0x80, 0x20, 0x20, 0x10, 5.0f);
         } else {
-            pfx_texture_animate((PfxVm*)glass->matrix,
+            pfx_texture_animate(&glass->vm,
                                 0x100, 0x40, 0x40, 0x10, 5.0f);
         }
-        pfx_get_emitter((PfxVm*)glass->matrix, 0)->birth_rate = spawn_count;
-        glass->emitter_enabled = 1;
+        pfx_get_emitter(&glass->vm, 0)->birth_rate = spawn_count;
+        glass->vm.texture_mode = 1;
     } else {
         return 0;
     }
-    glass->name_dst = "C.glass_shard";
+    glass->vm.name = "C.glass_shard";
     return glass;
 }
 
@@ -158,7 +158,7 @@ static float pfx_glass_break_run(void) {
     moving_damping = powf(0.99f, game_speed);
     resting_damping = powf(0.975f, game_speed);
     gravity = 0.003f * game_speed;
-    vm = (PfxVm*)apfx->matrix;
+    vm = &apfx->vm;
     dst_scale = pfx_get_field(vm, -2, 0x102);
     src_scale = last_scale = pfx_get_field(vm, -1, 0x102);
     src_time = last_time = pfx_get_field(vm, -1, 0x301);

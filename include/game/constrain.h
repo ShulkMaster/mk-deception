@@ -10,17 +10,17 @@ extern Vec tightrope_perp_uv;
 struct PlyrPdata;
 
 typedef struct BgndObstacleEventData {
-    unsigned int event_id; /* +0x00 */
+    unsigned int event_id;
     int field_04;
-    Vec* impact_vector;  /* +0x08 */
-    struct PlyrPdata* player_pdata; /* +0x0C */
+    Vec* impact_vector;
+    struct PlyrPdata* player_pdata;
     union {
         unsigned int flags;
         struct {
-            unsigned int player_side : 1; /* bit31 */
+            unsigned int player_side : 1;
             unsigned int pad_low : 31;
         } flag_bits;
-    }; /* +0x10 */
+    };
 } BgndObstacleEventData;
 
 RETAIL_LAYOUT_CHECK(BgndObstacleEventDataSizeCheck,

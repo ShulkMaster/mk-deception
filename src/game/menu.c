@@ -81,9 +81,6 @@ struct PauseMenuPdata {
     int was_paused;
 };
 
-extern const char* number_strings[];
-
-
 static float p_controller_watcher(void);
 
 int menu_mode_net = -1;
@@ -319,7 +316,7 @@ void get_soundtrack_title_list(const char*** titles_out, int* count_out, int* st
     }
 }
 
-static inline void init_soundtrack_list(struct SoundtrackScreenPdata* pdata) {
+static void init_soundtrack_list(struct SoundtrackScreenPdata* pdata) {
     static int track_list[] = {
         0x1B4F, 0x1B50, 0x1B51, 0x1B52, 0x1B53, 0x1B54, 0x1B55,
         0x1B56, 0x1B57, 0x1B58, 0x1B59, 0x1B5A, 0x1B5B, 0x1B5C,
@@ -949,7 +946,7 @@ int get_pause_menu_ssh(void) {
     return slot;
 }
 
-static inline int ok_to_show_pause_menu(void) {
+static int ok_to_show_pause_menu(void) {
     if (find_mkproc_pid(0x9011) != 0) {
         return 0;
     }

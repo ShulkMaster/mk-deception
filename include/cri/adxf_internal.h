@@ -49,6 +49,7 @@ void ADXF_Finish(void);
 void ADXF_Init(void);
 void ADXF_ExecServer(void);
 void ADXF_Close(ADXFFile* file);
+s32 ADXF_Stop(ADXFFile* file);
 void ADXF_Ocbi(void* address, u32 size);
 
 #endif

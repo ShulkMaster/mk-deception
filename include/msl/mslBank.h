@@ -3,6 +3,7 @@
 
 #include "dolphin/sp.h"
 #include "msl/mslARam.h"
+#include "msl/mslcore.h"
 
 #include "mw/mwFile.h"
 #include "msl/mslBankLoadAsyncQueue.h"
@@ -20,21 +21,6 @@ struct mslRuntimeWave;
 struct _GameCubeFileEntry;
 class SoundBuffer_Playable;
 typedef SoundBuffer_Playable mslPlayable;
-
-struct mslInitParam {
-    u32 size;
-    u32 flags;
-    u32 track_count;
-};
-
-struct mslSysInitParam {
-    u32 size;
-    u32 flags;
-    unsigned short first_voice;
-    unsigned short voice_count;
-    u32 aram_base;
-    u32 aram_size;
-};
 
 template <class T>
 union mslRelocPtr {
@@ -86,9 +72,6 @@ RETAIL_LAYOUT_CHECK(MslSystemSize, sizeof(_mslSystem) == 0x218);
 extern "C" {
 #endif
 
-_mslSystem* mslInit(
-    mslInitParam* init, mslSysInitParam* system_init);
-int mslSetWavePath(_mslSystem* system, const char* path);
 void mslTickCallBack_Queue(
     void (*callback)(void*), void* callback_data);
 
@@ -291,7 +274,6 @@ void asyncLoadSound(
     _mslSystem* system, _mslBank* bank,
     mslBankSoundEntry* bank_sound, mslAsyncSoundCallback callback,
     void* data);
-void* mslBankUnLoad(_mslBank* bank);
 void* mslBankUpdatePtrs(_mslBank* bank);
 int mslBankUse(_mslSystem* system, _mslBank* bank);
 _GameCubeFileEntry* mslBankFileEntryFind(

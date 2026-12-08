@@ -83,7 +83,7 @@ typedef struct SfdMpvFrameWork {
     SfdMpvFrame* pending_frame;
     int frame_state[3];
     int frame_count;
-    int reserved_17C; /* 8-byte alignment for frames at +0x180. */
+    int reserved_17C;
     SfdMpvFrame frames[16];
     SfdMpvAuxWork aux;
 } SfdMpvFrameWork;

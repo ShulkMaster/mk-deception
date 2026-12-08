@@ -58,6 +58,8 @@ typedef struct ScriptSlotEntry {
 typedef union CmdScriptRegister {
     unsigned int word;
     float real;
+    int i;
+    void* pointer;
 } CmdScriptRegister;
 
 /* Register file index of the script VM (fourteen 4-byte cells). */

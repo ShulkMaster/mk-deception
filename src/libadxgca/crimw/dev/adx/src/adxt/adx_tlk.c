@@ -36,17 +36,6 @@ enum {
 typedef void (*AdxtAhxDetachCallback)(ADXTHandle* handle);
 typedef void (*AdxtPl2DetachCallback)(ADXTHandle* handle);
 
-s32 ADXT_GetSfreq(ADXTHandle* handle);
-
-
-
-static const char adxt_set_key_error[] =
-    "E02080860 ADXT_SetKeyString: parameter error";
-static const char adxt_get_dec_data_length_error[] =
-    "E04041901 ADXT_GetDecDtLen: parameter error";
-static const char adxt_get_dec_samples_error[] =
-    "E02080818 ADXT_GetDecNumSmpl: parameter error";
-
 s32 adxstm_seteos_sct = 25;
 s32 adxt_time_adjust_sw = 1;
 
@@ -95,9 +84,14 @@ static inline void adxt_ExecServers(void)
     adxt_tsvr_enter_cnt = 0;
 }
 
-static inline SJ* adxt_GetInputSj(ADXTHandle* handle)
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x3C); RE4 body ported, compiles to 0x3C; callee ADXSJD_SetKeyString is absent from the MKD MAP. */
+void ADXT_SetKeyString(ADXTHandle* handle, const char* key)
 {
-    return handle->input_sj;
+    if (handle == 0) {
+        ADXERR_CallErrFunc1("E02080860 ADXT_SetKeyString: parameter error");
+        return;
+    }
+    ADXSJD_SetKeyString(handle->decoder, key);
 }
 
 s32 ADXT_InsertSilence(ADXTHandle* handle, s32 channels, s32 samples)
@@ -171,6 +165,26 @@ s32 ADXT_IsHeader(const u8* data, s32 size, s32* header_size)
     return 1;
 }
 
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x40); RE4 body ported, compiles to 0x40. */
+s32 ADXT_GetDecDtLen(ADXTHandle* handle)
+{
+    if (handle == 0) {
+        ADXERR_CallErrFunc1("E04041901 ADXT_GetDecDtLen: parameter error");
+        return -1;
+    }
+    return ADXSJD_GetDecDtLen(handle->decoder);
+}
+
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x40); RE4 body without its linked-sample term, compiles to 0x40. */
+s32 ADXT_GetDecNumSmpl(ADXTHandle* handle)
+{
+    if (handle == 0) {
+        ADXERR_CallErrFunc1("E02080818 ADXT_GetDecNumSmpl: parameter error");
+        return -1;
+    }
+    return ADXSJD_GetDecNumSmpl(handle->decoder);
+}
+
 void ADXT_SetLnkSw(ADXTHandle* handle, s32 enabled)
 {
     handle->link_enabled = enabled;
@@ -206,107 +220,6 @@ s32 ADXT_DiscardSmpl(ADXTHandle* handle, s32 samples)
     return discarded;
 }
 
-static const char adxt_get_pause_error[] =
-    "E02080847 ADXT_GetStatPause: parameter error";
-static const char adxt_pause_error[] =
-    "E02080846 ADXT_Pause: parameter error";
-static const char adxt_is_ready_error[] =
-    "E02080831 ADXT_IsReadyPlayStart: parameter error";
-static const char adxt_set_wait_error[] =
-    "E02080830 ADXT_SetWaitPlayStart: parameter error";
-static const char adxt_get_input_error[] =
-    "E02080833 ADXT_GetInputSj: parameter error";
-static const char adxt_set_loop_error[] =
-    "E02080828 ADXT_SetLpFlg: parameter error";
-static const char adxt_get_loop_error[] =
-    "E02080829 ADXT_GetLpCnt: parameter error";
-static const char adxt_clear_error[] =
-    "E02080844 ADXT_ClearErrCode: parameter error";
-static const char adxt_get_error_error[] =
-    "E02080843 ADXT_GetErrCode: parameter error";
-static const char adxt_completed_error[] =
-    "E02080802 ADXT_IsCompleted: parameter error";
-static const char adxt_input_safety_error[] =
-    "E02080836 ADXT_IsIbufSafety: parameter error";
-/* TODO: [provisional] linker-stripped (MAP UNUSED 0x170); donor body compiles to 0xF8, accessor inline boundaries unverified. */
-f32 ADXT_GetIbufRemainTime(ADXTHandle* handle)
-{
-    f32 remaining_time = 0.0f;
-    s32 status;
-    s32 channels;
-    s32 frequency;
-
-    if (handle == 0) {
-        ADXERR_CallErrFunc1("E02080835 ADXT_GetIbufRemainTime: parameter error");
-        return -1.0f;
-    }
-    status = ADXT_GetStat(handle);
-    channels = ADXT_GetNumChan(handle);
-    frequency = ADXT_GetSfreq(handle);
-    if (status >= ADXT_STATUS_BUFFERING && channels > 0 && frequency > 0) {
-        remaining_time =
-            (f32)(ADXSTM_GetNumSctIbuf(handle->stream) * ADXT_SECTOR_SIZE /
-                  (channels * 18) * 32) / (f32)frequency;
-    }
-    return remaining_time;
-}
-static const char adxt_get_status_error[] =
-    "E02080814 ADXT_GetStat: parameter error";
-static const char adxt_get_channels_error[] =
-    "E02080820 ADXT_GetNumChan: parameter error";
-static const char adxt_get_frequency_error[] =
-    "E02080819 ADXT_GetSfreq: parameter error";
-static const char adxt_get_output_samples_error[] =
-    "E02080837 ADXT_GetNumSmplObuf: parameter error";
-static const char adxt_get_input_sectors_error[] =
-    "E02080834 ADXT_GetNumSctIbuf: parameter error";
-static const char adxt_set_reload_sectors_error[] =
-    "E02080839 ADXT_SetReloadSct: parameter error";
-/* TODO: [provisional] linker-stripped (MAP UNUSED 0x94); donor body compiles to 0x74, reload accessor and conversion width unverified. */
-void ADXT_ResetReloadTime(ADXTHandle* handle)
-{
-    if (handle == 0) {
-        ADXERR_CallErrFunc1("E03111501 ADXT_ResetReloadTime: parameter error");
-        return;
-    }
-    handle->reload_threshold_sectors =
-        (s16)(0.85f * (f32)handle->stream_buffer_sectors);
-}
-static const char adxt_set_reload_time_error[] =
-    "E02080838 ADXT_SetReloadTime: parameter error";
-static const char adxt_set_server_frequency_error[] =
-    "E02080840 ADXT_SetSvrFreq: parameter error";
-static const char adxt_get_volume_error[] =
-    "E02080824 ADXT_GetOutVol: parameter error";
-static const char adxt_set_volume_error[] =
-    "E02080823 ADXT_SetOutVol: parameter error";
-static const char adxt_get_balance_error[] =
-    "E02080871 ADXT_GetOutBalance: parameter error";
-static const char adxt_set_balance_error[] =
-    "E02080870 ADXT_SetOutBalance: parameter error";
-static const char adxt_get_pan_error[] =
-    "E02080826 ADXT_GetOutPan: parameter error";
-static const char adxt_set_pan_error[] =
-    "E02080825 ADXT_SetOutPan: parameter error";
-static const char adxt_set_pan_channel_error[] =
-    "E8101208 ADXT_SetOutPan: parameter error";
-static const char adxt_get_bits_error[] =
-    "E02080821 ADXT_GetFmtBps: parameter error";
-static const char adxt_get_header_length_error[] =
-    "E02080822 ADXT_GetHdrLen: parameter error";
-static const char adxt_get_samples_error[] =
-    "E02080817 ADXT_GetNumSmpl: parameter error";
-s32 ADXT_GetTimeReal(ADXTHandle* handle)
-{
-    s32 sample_count;
-    s32 scale;
-
-    ADXT_GetTime(handle, &sample_count, &scale);
-    return 100.0f * ((f32)sample_count / (f32)scale);
-}
-static const char adxt_get_time_error[] =
-    "E02080815 ADXT_GetTime: parameter error";
-
 void ADXT_TermSupply(ADXTHandle* handle)
 {
     ADXSJD_TermSupply(handle->decoder);
@@ -322,6 +235,16 @@ void ADXT_SetTranspose(
 {
 }
 
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x40); RE4 body ported, compiles to 0x40. */
+s32 ADXT_GetStatPause(ADXTHandle* handle)
+{
+    if (handle == 0) {
+        ADXERR_CallErrFunc1("E02080847 ADXT_GetStatPause: parameter error");
+        return 0;
+    }
+    return handle->paused;
+}
+
 void ADXT_Pause(ADXTHandle* handle, s32 paused)
 {
     s32 status;
@@ -330,7 +253,7 @@ void ADXT_Pause(ADXTHandle* handle, s32 paused)
     s32 saved_time_mode;
 
     if (handle == 0) {
-        ADXERR_CallErrFunc1(adxt_pause_error);
+        ADXERR_CallErrFunc1("E02080846 ADXT_Pause: parameter error");
         return;
     }
     status = handle->status;
@@ -356,10 +279,70 @@ void ADXT_Pause(ADXTHandle* handle, s32 paused)
     ADXCRS_Unlock();
 }
 
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x40); RE4 body ported, compiles to 0x40. */
+s32 ADXT_IsReadyPlayStart(ADXTHandle* handle)
+{
+    if (handle == 0) {
+        ADXERR_CallErrFunc1("E02080831 ADXT_IsReadyPlayStart: parameter error");
+        return 0;
+    }
+    return handle->decoder_ready;
+}
+
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x38); RE4 body ported, compiles to 0x38. */
+void ADXT_SetWaitPlayStart(ADXTHandle* handle, s32 wait)
+{
+    if (handle == 0) {
+        ADXERR_CallErrFunc1("E02080830 ADXT_SetWaitPlayStart: parameter error");
+        return;
+    }
+    handle->suppress_playback = wait;
+}
+
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x3C); RE4 body ported, compiles to 0x3C. */
+SJ* ADXT_GetInputSj(ADXTHandle* handle)
+{
+    if (handle == 0) {
+        ADXERR_CallErrFunc1("E02080833 ADXT_GetInputSj: parameter error");
+        return 0;
+    }
+    return handle->input_sj;
+}
+
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x38); RE4 body ported, compiles to 0x38. */
+void ADXT_SetLpFlg(ADXTHandle* handle, s32 enabled)
+{
+    if (handle == 0) {
+        ADXERR_CallErrFunc1("E02080828 ADXT_SetLpFlg: parameter error");
+        return;
+    }
+    handle->stream_loop_enabled = enabled;
+}
+
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x3C); RE4 body ported, compiles to 0x3C. */
+s32 ADXT_GetLpCnt(ADXTHandle* handle)
+{
+    if (handle == 0) {
+        ADXERR_CallErrFunc1("E02080829 ADXT_GetLpCnt: parameter error");
+        return -1;
+    }
+    return handle->loop_count;
+}
+
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x48); RE4 body ported, compiles to 0x3C; three retail words unaccounted. */
+void ADXT_ClearErrCode(ADXTHandle* handle)
+{
+    if (handle == 0) {
+        ADXERR_CallErrFunc1("E02080844 ADXT_ClearErrCode: parameter error");
+        return;
+    }
+    handle->error_code = 0;
+}
+
 s32 ADXT_GetErrCode(ADXTHandle* handle)
 {
     if (handle == 0) {
-        ADXERR_CallErrFunc1(adxt_get_error_error);
+        ADXERR_CallErrFunc1("E02080843 ADXT_GetErrCode: parameter error");
         return -1;
     }
     return handle->error_code;
@@ -388,15 +371,127 @@ void ADXT_ExecServer(void)
     adxt_tsvr_enter_cnt = 0;
 }
 
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x4C); RE4 body ported, compiles to 0x4C. */
+s32 ADXT_IsCompleted(ADXTHandle* handle)
+{
+    if (handle == 0) {
+        ADXERR_CallErrFunc1("E02080802 ADXT_IsCompleted: parameter error");
+        return 0;
+    }
+    if (handle->status == ADXT_STATUS_PLAY_END) {
+        return 1;
+    }
+    return 0;
+}
+
 void ADXT_SetAutoRcvr(ADXTHandle* handle, s32 mode)
 {
     handle->auto_receiver = mode;
 }
 
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x80); RE4 body ported, compiles to 0x5C; ADXSTM_GetNumSctIbuf is absent from the MKD MAP. */
+s32 ADXT_IsIbufSafety(ADXTHandle* handle)
+{
+    if (handle == 0) {
+        ADXERR_CallErrFunc1("E02080836 ADXT_IsIbufSafety: parameter error");
+        return 0;
+    }
+    if (ADXSTM_GetNumSctIbuf(handle->stream) >= handle->reload_threshold_sectors) {
+        return 1;
+    }
+    return 0;
+}
+
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x170); donor body compiles to 0xF8, accessor inline boundaries unverified. */
+f32 ADXT_GetIbufRemainTime(ADXTHandle* handle)
+{
+    f32 remaining_time = 0.0f;
+    s32 status;
+    s32 channels;
+    s32 frequency;
+
+    if (handle == 0) {
+        ADXERR_CallErrFunc1("E02080835 ADXT_GetIbufRemainTime: parameter error");
+        return -1.0f;
+    }
+    status = ADXT_GetStat(handle);
+    channels = ADXT_GetNumChan(handle);
+    frequency = ADXT_GetSfreq(handle);
+    if (status >= ADXT_STATUS_BUFFERING && channels > 0 && frequency > 0) {
+        remaining_time =
+            (f32)(ADXSTM_GetNumSctIbuf(handle->stream) * ADXT_SECTOR_SIZE /
+                  (channels * 18) * 32) / (f32)frequency;
+    }
+    return remaining_time;
+}
+static const char adxt_get_status_error[] =
+    "E02080814 ADXT_GetStat: parameter error";
+static const char adxt_get_channels_error[] =
+    "E02080820 ADXT_GetNumChan: parameter error";
+static const char adxt_get_frequency_error[] =
+    "E02080819 ADXT_GetSfreq: parameter error";
+
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x7C); RE4 body ported, compiles to 0x6C; output joint read unverified. */
+s32 ADXT_GetNumSmplObuf(ADXTHandle* handle)
+{
+    if (handle == 0) {
+        ADXERR_CallErrFunc1("E02080837 ADXT_GetNumSmplObuf: parameter error");
+        return -1;
+    }
+    if (handle->output_sj[0] != 0) {
+        return SJ_GetNumData(handle->output_sj[0], 1) / 2;
+    }
+    return 0;
+}
+
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x68); RE4 body ported, compiles to 0x40; ADXSTM_GetNumSctIbuf is absent from the MKD MAP. */
+s32 ADXT_GetNumSctIbuf(ADXTHandle* handle)
+{
+    if (handle == 0) {
+        ADXERR_CallErrFunc1("E02080834 ADXT_GetNumSctIbuf: parameter error");
+        return -1;
+    }
+    return ADXSTM_GetNumSctIbuf(handle->stream);
+}
+
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x58); RE4 body ported, compiles to 0x38; eight retail words unaccounted. */
+void ADXT_SetReloadSct(ADXTHandle* handle, s32 sectors)
+{
+    if (handle == 0) {
+        ADXERR_CallErrFunc1("E02080839 ADXT_SetReloadSct: parameter error");
+        return;
+    }
+    handle->reload_threshold_sectors = sectors;
+}
+
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x94); donor body compiles to 0x74, reload accessor and conversion width unverified. */
+void ADXT_ResetReloadTime(ADXTHandle* handle)
+{
+    if (handle == 0) {
+        ADXERR_CallErrFunc1("E03111501 ADXT_ResetReloadTime: parameter error");
+        return;
+    }
+    handle->reload_threshold_sectors =
+        (s16)(0.85f * (f32)handle->stream_buffer_sectors);
+}
+
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0xB4); RE4 body ported, compiles to 0xAC; conversion staging unverified. */
+void ADXT_SetReloadTime(ADXTHandle* handle, f32 time)
+{
+    if (handle == 0) {
+        ADXERR_CallErrFunc1("E02080838 ADXT_SetReloadTime: parameter error");
+        return;
+    }
+    handle->reload_threshold_sectors =
+        (s16)(time * (f32)(ADXSJD_GetSfreq(handle->decoder) *
+                           handle->maximum_channels * 18 / 32 /
+                           ADXT_SECTOR_SIZE));
+}
+
 void ADXT_SetSvrFreq(ADXTHandle* handle, s32 frequency)
 {
     if (handle == 0) {
-        ADXERR_CallErrFunc1(adxt_set_server_frequency_error);
+        ADXERR_CallErrFunc1("E02080840 ADXT_SetSvrFreq: parameter error");
         return;
     }
     handle->server_frequency = frequency;
@@ -412,7 +507,7 @@ void ADXT_SetDefSvrFreq(s32 frequency)
 s32 ADXT_GetOutVol(ADXTHandle* handle)
 {
     if (handle == 0) {
-        ADXERR_CallErrFunc1(adxt_get_volume_error);
+        ADXERR_CallErrFunc1("E02080824 ADXT_GetOutVol: parameter error");
         return 0;
     }
     return handle->output_volume;
@@ -421,7 +516,7 @@ s32 ADXT_GetOutVol(ADXTHandle* handle)
 void ADXT_SetOutVol(ADXTHandle* handle, s32 volume)
 {
     if (handle == 0) {
-        ADXERR_CallErrFunc1(adxt_set_volume_error);
+        ADXERR_CallErrFunc1("E02080823 ADXT_SetOutVol: parameter error");
         return;
     }
     handle->output_volume = volume;
@@ -430,10 +525,31 @@ void ADXT_SetOutVol(ADXTHandle* handle, s32 volume)
         handle->output_volume + ADXSJD_GetDefOutVol(handle->decoder));
 }
 
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x3C); RE4 body ported, compiles to 0x3C. */
+s32 ADXT_GetOutBalance(ADXTHandle* handle)
+{
+    if (handle == 0) {
+        ADXERR_CallErrFunc1("E02080871 ADXT_GetOutBalance: parameter error");
+        return 0;
+    }
+    return handle->output_balance;
+}
+
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x50); RE4 body without the mono switch, compiles to 0x40; no mono flag in the MKD .bss. */
+void ADXT_SetOutBalance(ADXTHandle* handle, s32 balance)
+{
+    if (handle == 0) {
+        ADXERR_CallErrFunc1("E02080870 ADXT_SetOutBalance: parameter error");
+        return;
+    }
+    handle->output_balance = balance;
+    ADXRNA_SetOutBalance(handle->rna, balance);
+}
+
 s32 ADXT_GetOutPan(ADXTHandle* handle, s32 channel)
 {
     if (handle == 0) {
-        ADXERR_CallErrFunc1(adxt_get_pan_error);
+        ADXERR_CallErrFunc1("E02080826 ADXT_GetOutPan: parameter error");
         return 0;
     }
     return handle->output_pan[channel];
@@ -444,7 +560,7 @@ void ADXT_SetOutPan(ADXTHandle* handle, s32 channel, s32 pan)
     s16 default_pan;
 
     if (handle == 0) {
-        ADXERR_CallErrFunc1(adxt_set_pan_error);
+        ADXERR_CallErrFunc1("E02080825 ADXT_SetOutPan: parameter error");
         return;
     }
     default_pan = ADXSJD_GetDefPan(handle->decoder, channel);
@@ -455,8 +571,34 @@ void ADXT_SetOutPan(ADXTHandle* handle, s32 channel, s32 pan)
     if (channel < handle->maximum_channels) {
         ADXRNA_SetOutPan(handle->rna, channel, pan);
     } else {
-        ADXERR_CallErrFunc1(adxt_set_pan_channel_error);
+        ADXERR_CallErrFunc1("E8101208 ADXT_SetOutPan: parameter error");
     }
+}
+
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x58); RE4 body ported, compiles to 0x58. */
+s32 ADXT_GetFmtBps(ADXTHandle* handle)
+{
+    if (handle == 0) {
+        ADXERR_CallErrFunc1("E02080821 ADXT_GetFmtBps: parameter error");
+        return -1;
+    }
+    if (handle->status >= ADXT_STATUS_BUFFERING) {
+        return ADXSJD_GetFmtBps(handle->decoder);
+    }
+    return 0;
+}
+
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x58); RE4 body ported, compiles to 0x58. */
+s32 ADXT_GetHdrLen(ADXTHandle* handle)
+{
+    if (handle == 0) {
+        ADXERR_CallErrFunc1("E02080822 ADXT_GetHdrLen: parameter error");
+        return -1;
+    }
+    if (handle->status >= ADXT_STATUS_BUFFERING) {
+        return ADXSJD_GetHdrLen(handle->decoder);
+    }
+    return 0;
 }
 
 s32 ADXT_GetNumChan(ADXTHandle* handle)
@@ -486,7 +628,7 @@ s32 ADXT_GetSfreq(ADXTHandle* handle)
 s32 ADXT_GetNumSmpl(ADXTHandle* handle)
 {
     if (handle == 0) {
-        ADXERR_CallErrFunc1(adxt_get_samples_error);
+        ADXERR_CallErrFunc1("E02080817 ADXT_GetNumSmpl: parameter error");
         return -1;
     }
     if (handle->status >= ADXT_STATUS_BUFFERING) {
@@ -495,20 +637,13 @@ s32 ADXT_GetNumSmpl(ADXTHandle* handle)
     return 0;
 }
 
-static inline s32 adxt_GetNumSmplObuf(
-    ADXTHandle* handle, s32 channel)
+s32 ADXT_GetTimeReal(ADXTHandle* handle)
 {
-    SJ* output;
+    s32 sample_count;
+    s32 scale;
 
-    if (handle == 0) {
-        ADXERR_CallErrFunc1(adxt_get_output_samples_error);
-        return -1;
-    }
-    output = handle->output_sj[channel];
-    if (output != 0) {
-        return output->interface->get_num_data(output, 1) / 2;
-    }
-    return 0;
+    ADXT_GetTime(handle, &sample_count, &scale);
+    return 100.0f * ((f32)sample_count / (f32)scale);
 }
 
 static inline void adxt_GetTimeSfreq2(
@@ -522,7 +657,7 @@ static inline void adxt_GetTimeSfreq2(
         decoded_samples = ADXSJD_GetDecNumSmpl(handle->decoder);
         *sample_count = decoded_samples -
                         (ADXRNA_GetNumData(handle->rna) +
-                         adxt_GetNumSmplObuf(handle, 0)) +
+                         ADXT_GetNumSmplObuf(handle)) +
                         handle->linked_decoded_samples;
     } else if (handle->status == ADXT_STATUS_PLAY_END) {
         *sample_count = ADXSJD_GetTotalNumSmpl(handle->decoder);
@@ -543,7 +678,7 @@ void ADXT_GetTime(ADXTHandle* handle, s32* sample_count, s32* scale)
     s32 saved_time_mode;
 
     if (handle == 0 || sample_count == 0 || scale == 0) {
-        ADXERR_CallErrFunc1(adxt_get_time_error);
+        ADXERR_CallErrFunc1("E02080815 ADXT_GetTime: parameter error");
         return;
     }
     if (adxt_time_mode == 0) {

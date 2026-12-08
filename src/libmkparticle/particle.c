@@ -280,7 +280,7 @@ void* pfx_get_field(PfxVm* pfx, int index, int field) {
     if (pfx->is_parametric != 0 && (field & 0xF00) == 0x300) {
         switch (field) {
         case 0x300:
-            if ((pfx->flags_0x60 & 1) != 0) {
+            if ((pfx->particle_flags & 1) != 0) {
                 return &pfx->parametric->particles[0].velocity;
             }
             return 0;
@@ -339,8 +339,8 @@ void pfxvm_require_field(PfxVm* pfx, int field) {
     int changed;
 
     changed = 0;
-    fields.render_flags = pfx->flags_0x1D4;
-    fields.particle_flags = pfx->flags_0x60;
+    fields.render_flags = pfx->render_flags;
+    fields.particle_flags = pfx->particle_flags;
     add_field(&fields, field);
     if (field == 0x403) {
         pfx->flag151_40 = 1;
@@ -348,15 +348,15 @@ void pfxvm_require_field(PfxVm* pfx, int field) {
     if (field == 0x402) {
         pfx->flag151_20 = 1;
     }
-    if (fields.render_flags != pfx->flags_0x1D4) {
+    if (fields.render_flags != pfx->render_flags) {
         changed = 1;
     }
-    if (fields.particle_flags != pfx->flags_0x60) {
+    if (fields.particle_flags != pfx->particle_flags) {
         changed = 1;
     }
     if (!pfx_memory_is_set(pfx) || !changed) {
-        pfx->flags_0x1D4 = fields.render_flags;
-        pfx->flags_0x60 = fields.particle_flags;
+        pfx->render_flags = fields.render_flags;
+        pfx->particle_flags = fields.particle_flags;
     }
 }
 
@@ -513,9 +513,9 @@ void pfx_parametric_update(PfxVm* pfx, float frame_time) {
             return;
         }
 
-        texture_curve = pfx->flags_0x1D4 & 0x20;
-        size_curve = pfx->flags_0x1D4 & 0x40;
-        color_curve = pfx->flags_0x1D4 & 0x10;
+        texture_curve = pfx->render_flags & 0x20;
+        size_curve = pfx->render_flags & 0x40;
+        color_curve = pfx->render_flags & 0x10;
         texture_frames = pfx->texture_frame_count;
         has_damping = state->damping != 0.0f;
         age_scaled_size = pfx->flag151_10;
@@ -758,7 +758,7 @@ PfxVmEmitter* pfx_get_emitter(PfxVm* pfx, int index) {
 int pfx_verify(PfxVm* pfx) {
     int flags;
 
-    flags = pfx->flags_0x1D4;
+    flags = pfx->render_flags;
     if ((flags & 0x100) != 0 && (flags & 0x200) != 0) {
         return 0;
     }

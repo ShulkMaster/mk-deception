@@ -390,19 +390,18 @@ void kill_async_memcard_scan(void) {
     destroy_mkprocs_pid(MEMCARD_SCAN_PID);
 }
 
-static inline void reset_storage_device_profile_slots(StorageDevice* device) {
-    int i;
-
-    for (i = 0; i < STORAGE_MAX_SLOTS; i++) {
-        device->inUse[i] = 0;
-        set_profile_to_default((PlayerProfile*)&device->profiles[i]);
-    }
-}
-
-#pragma auto_inline off
 void reset_sg_status(StorageDevice* device, int slot) {
     device->inUse[slot] = 0;
     set_profile_to_default((PlayerProfile*)&device->profiles[slot]);
+}
+
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x68); body of reset_storage_device_status_structure's inlined slot loop, compiles to 0x60. */
+static void reset_all_sg_status(StorageDevice* device) {
+    int i;
+
+    for (i = 0; i < STORAGE_MAX_SLOTS; i++) {
+        reset_sg_status(device, i);
+    }
 }
 
 void reset_storage_device_status_structure(int device) {
@@ -411,7 +410,7 @@ void reset_storage_device_status_structure(int device) {
     if (device >= 0 && device < STORAGE_MAX_DEVICES) {
         DEVICE_AT(device)->status = -1;
         base = DEVICE_AT(device);
-        reset_storage_device_profile_slots(base);
+        reset_all_sg_status(base);
         DEVICE_AT(device)->profileCount = 0;
         summarize_unlocked_items();
         set_gsettings_to_default(&base->settings);
@@ -425,7 +424,6 @@ void reset_all_storage_devices_status_structure(void) {
         reset_storage_device_status_structure(i);
     }
 }
-#pragma auto_inline reset
 
 int create_new_mk5_profile_file(int device) {
     int ok;

@@ -13,7 +13,7 @@ void jab_setup_kiss_emitter_obj(MkObj* object);
 void obj_scale_over_time(MkObj* object, Vec* target, float ticks);
 
 extern void bulvan_function(int command);
-void jab_attach_drink_obj_to_hand(MkObj* drink, float* offset, const Vec* angles);
+void jab_attach_drink_obj_to_hand(MkObj* drink, Vec* offset, const Vec* angles);
 void jab_start_jade_boomerang_throw( struct JabObjectRef* proc_ref, struct JabObjectRef* boomerang_ref, float unused_parameter);
 void jab_stop_dragon_king_shake(void);
 void jab_destroy_drink_obj_in_hand(void);
