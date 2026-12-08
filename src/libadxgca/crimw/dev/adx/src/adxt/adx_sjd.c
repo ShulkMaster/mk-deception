@@ -16,7 +16,6 @@ enum {
     ADXSJD_MAX_OUTPUT_CHUNK = 0x4000
 };
 
-typedef void (*AdxSjdTrapCallback)(void* object);
 typedef void (*AdxSjdOutputCallback)(
     void* object, s32 channel, u8* data, s32 length);
 typedef void (*AdxSjdSetFrequency)(AdxBasicDecoderExt* decoder, s32 frequency);

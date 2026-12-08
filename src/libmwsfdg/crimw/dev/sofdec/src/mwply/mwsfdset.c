@@ -4,16 +4,10 @@
 #include "sofdec/sfd_player.h"
 #include "sofdec/mwsfd.h"
 #include "movie/mwsfx.h"
+#include "sofdec/mws_sound.h"
 
 typedef struct SfdHandle SfdHandle;
 typedef struct MwsLoader MwsLoader;
-typedef struct MwsSound {
-    int active;
-    unsigned char reserved_04[8];
-    SJ* stream;
-    int element_id;
-    void* backend;
-} MwsSound;
 
 typedef struct MwsPlayer {
     unsigned char reserved_000[4];
@@ -26,15 +20,13 @@ typedef struct MwsPlayer {
     unsigned char reserved_048[4];
     MwsLoader* lsc;
     unsigned char reserved_050[0x244];
-    MwsSound sst;
+    MwsStHandle sst;
 } MwsPlayer;
 
 extern int MWSFRNA_GetOutPan(MwsPlayer* player, int channel);
 extern void MWSFRNA_SetOutPan(MwsPlayer* player, int channel, int pan);
 extern int MWSFRNA_GetOutVol(MwsPlayer* player);
 extern void MWSFRNA_SetOutVol(MwsPlayer* player, int volume);
-extern int MWSST_GetOutVol(MwsSound* sound);
-extern void MWSST_SetOutVol(MwsSound* sound, int volume);
 
 static inline int mwsfd_IsEnabled(MwsPlayer* player)
 {

@@ -1281,7 +1281,7 @@ config.libs = [
                    extra_cflags=["-use_lmw_stmw on", "-O4,s", "-common off",
                                  "-inline noauto,deferred",
                                  "-str reuse,pool,readonly"]),
-            Object(Matching, "settings.o", source="game/settings.c", extra_cflags=["-use_lmw_stmw on"]),
+            Object(Matching, "settings.o", source="game/settings.c", extra_cflags=["-use_lmw_stmw on", "-O4,s"]),
             Object(Matching("GQNE5D"), "nis.o", source="game/nis.c", extra_cflags=(["-use_lmw_stmw on", "-O3,s", "-str reuse,pool,readonly"] if config.version == "GQNE5D" else (["-use_lmw_stmw on", "-O3,p", "-str reuse,pool,readonly"]))),
             Object(Matching("GQNE5D"), "attract.o", source="game/attract.c", extra_cflags=["-O4,s", "-use_lmw_stmw on", "-str reuse,pool,readonly"]),
             Object(Matching, "menu.o", source="game/menu.c",
@@ -2577,7 +2577,7 @@ config.libs = [
                 Matching,
                 "mwScreenEngineGCrelease.a/mk6/mwScreenEngine/mwScreenEngineGC_Data/release/ScreenMgr.o",
                 source="mwScreenEngine/ScreenMgr.cpp",
-                extra_cflags=["-O4,s", "-use_lmw_stmw on", "-str reuse,pool,readonly"],
+                extra_cflags=["-O4,s", "-use_lmw_stmw on", "-str reuse,pool,readonly", "-inline noauto"],
             ),
             Object(
                 Matching,
@@ -2803,7 +2803,7 @@ config.libs = [
                 Matching,
                 "libmkparticle_release.a/mk6/particles/build/gc/mkparticle_gc_Data/release/gc_state.o",
                 source="libmkparticle/gc_state.c",
-                extra_cflags=["-use_lmw_stmw on", "-inline off"],
+                extra_cflags=["-use_lmw_stmw on", "-inline off", "-schedule off"],
             ),
             Object(
                 Matching,
@@ -2833,7 +2833,7 @@ config.libs = [
                 Matching,
                 "libmkparticle_release.a/mk6/particles/build/gc/mkparticle_gc_Data/release/pfxfont.o",
                 source="libmkparticle/pfxfont.c",
-                extra_cflags=["-O4,s", "-schedule off", "-opt nopeephole", "-str pool"],
+                extra_cflags=["-O4,s", "-schedule off", "-opt nopeephole", "-str pool", "-inline noauto"],
             ),
             Object(
                 Matching,

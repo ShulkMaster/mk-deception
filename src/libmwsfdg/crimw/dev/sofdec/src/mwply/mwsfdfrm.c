@@ -3,11 +3,11 @@
 #include "runtime/cstring.h"
 #include "sofdec/mws_ycc.h"
 #include "sofdec/mwsfd.h"
+#include "sofdec/sfh.h"
+#include "sofdec/sud.h"
 #include "movie/mwsfx.h"
 
 #include "runtime/asm_sequences.inc"
-
-typedef struct SFHHandle SFHHandle;
 
 typedef struct MwsSfhInfo {
     int valid;
@@ -99,18 +99,6 @@ RETAIL_LAYOUT_CHECK(MwsPlayerPreviousOrderOffsetCheck,
 
 extern void SFD_CalcYccPlane(void* buffer, int width, int height,
                             SfdCalculatedPlane* plane);
-extern SFHHandle* SFH_Create(const void* data, int size);
-extern void SFH_Destroy(SFHHandle* header);
-extern int SFH_IsSfdHeader(SFHHandle* header, int* result);
-extern int SFH_IsExistStmId(SFHHandle* header, unsigned char stream_id,
-                            int* result);
-extern int SFH_AnlyFtrColType(SFHHandle* header, unsigned char stream_id,
-                              int* type);
-extern int SFH_AnlyMaxFrmNum(SFHHandle* header, int* count);
-extern int SFH_AnlyFtrFxType(SFHHandle* header, unsigned char stream_id,
-                            int* type);
-extern int SUD_SearchSudDat(const void* data, int size, void** result,
-                           int* result_size);
 
 static inline int mwsffrm_IsCurCcs(MwsPlayer* player)
 {
@@ -477,7 +465,7 @@ void mwPlyGetCurFrm(void* object, void* output)
     int skip_limit;
     SfdVideoFrameInfo* frame;
     int found_size;
-    void* found_data;
+    const char* found_data;
     MwsPictureUserData* picture_user;
     int color_adjustment;
     SfdVideoFrameInfo* metadata_frame;
@@ -520,7 +508,7 @@ void mwPlyGetCurFrm(void* object, void* output)
         user_size = picture_user->size;
         if (MWSFD_GetUsePicUsr() == 1 && player->picture_user_buffer != 0) {
             if (user_data != 0 && user_size > 4) {
-                SUD_SearchSudDat((unsigned char*)user_data + 4, user_size - 4,
+                SUD_SearchSudDat((const char*)user_data + 4, user_size - 4,
                                  &found_data, &found_size);
             } else {
                 found_data = 0;

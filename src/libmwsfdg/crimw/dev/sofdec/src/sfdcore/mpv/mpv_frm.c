@@ -1,9 +1,5 @@
 #include "sofdec/mpv_mc.h"
-#include "dolphin/types.h"
-
-extern void MPVUMC_SetGqr(void);
-extern void UTY_PushGqr(u32 saved[8]);
-extern void UTY_PopGqr(u32 saved[8]);
+#include "sofdec/uty_mem.h"
 
 int MPV_SkipFrmSj(void* handle, SJ* stream)
 {

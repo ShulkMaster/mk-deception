@@ -1,4 +1,3 @@
-#include "movie/sfx_set.h"
 #include "sofdec/sfx.h"
 
 typedef struct CFTYcc420Planar {
@@ -27,12 +26,6 @@ extern void CFT_Ycc420plnToArgb8888(const CFTYcc420Planar* source,
 extern void CFT_Ycc420plnToA256V(const CFTYcc420Planar* source, const CFTArgb8888Output* destination, const u8* table);
 extern void CFT_Argb420ToArgb8(const void* source, void* destination,
                                s32 width, s32 height);
-extern s32 SFX_DecideTableAlph3(SfxTagInfo* info, s32 composition_mode);
-
-static inline SfxTagInfo* sfxcnv_GetTagInfo(SFXHandle* handle)
-{
-    return handle;
-}
 
 static inline void sfxcnv_CnvNormalYcc420plnToArgb8888(
     SFXHandle* handle, SFXFrameInfo* frame, void* output, s32 use_table)
@@ -162,7 +155,7 @@ void SFX_CnvFrmYcc420plnToArgb8888(SFXHandle* handle,
 {
     switch (handle->composition_mode) {
     case 0x11:
-        if (SFX_GetColAdj(sfxcnv_GetTagInfo(handle)) != 1) {
+        if (SFX_GetColAdj(handle) != 1) {
             sfxcnv_CnvNormalYcc420plnToArgb8888(handle, frame, output, 0);
             break;
         }
@@ -191,7 +184,7 @@ void SFX_CnvFrmYcc420plnToArgb8888(SFXHandle* handle,
     case 0x61:
         SFX_MakeTable(
             handle, frame,
-            SFX_DecideTableAlph3(sfxcnv_GetTagInfo(handle),
+            SFX_DecideTableAlph3(handle,
                                  handle->composition_mode));
         sfxcnv_CnvNormalYcc420plnToArgb8888(
             handle, frame, output, 1);

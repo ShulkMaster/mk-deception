@@ -3,10 +3,14 @@
 
 #include "cri/adxt_internal.h"
 
+typedef void (*AdxSjdTrapCallback)(void* object);
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
+void ADXSJD_EntryTrapFunc(
+    AdxSjdHandle* handle, AdxSjdTrapCallback callback, void* object);
 void ADXSJD_RestoreSnapshot(AdxSjdHandle* handle);
 void ADXSJD_TakeSnapshot(AdxSjdHandle* handle);
 u8* ADXSJD_GetSpsdInfo(AdxSjdHandle* handle);

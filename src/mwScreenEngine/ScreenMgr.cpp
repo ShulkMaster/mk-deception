@@ -32,7 +32,6 @@ ScreenMgr::~ScreenMgr() {
     }
 }
 
-#pragma dont_inline on
 void ScreenMgr::Reset() {
     int i;
     int stack_index;
@@ -59,7 +58,6 @@ void ScreenMgr::Reset() {
         m_stack[stack_index] = 0;
     }
 }
-#pragma dont_inline reset
 
 void ScreenMgr::Init(ScreenClient* client) {
     ScreenUtil::SetScreenClient(client);
@@ -118,7 +116,6 @@ int ScreenMgr::LoadScreen(char* path, unsigned int flags) {
     return 1;
 }
 
-#pragma dont_inline on
 int ScreenMgr::InitBranchPath() {
     int i;
 
@@ -132,7 +129,6 @@ int ScreenMgr::InitBranchPath() {
     }
     return 1;
 }
-#pragma dont_inline reset
 
 int ScreenMgr::UpdateBranchPath(char* path) {
     char pathCopy[0x100];
@@ -245,7 +241,6 @@ int ScreenMgr::FindScreen(char* path, Screen** outScreen) {
     return depth;
 }
 
-#pragma dont_inline on
 ScreenSet* ScreenMgr::FindParent(ScreenSet* set, char** parts, int nParts, int& depth) {
     int i;
     int nChildren;
@@ -269,7 +264,6 @@ ScreenSet* ScreenMgr::FindParent(ScreenSet* set, char** parts, int nParts, int& 
     }
     return 0;
 }
-#pragma dont_inline reset
 
 int ScreenMgr::SplitPath(char* path, const char* delim, char** outParts, int maxParts) {
     int count = 0;
@@ -299,7 +293,6 @@ int ScreenMgr::GetScreenIndex(Screen* screen) {
     return found;
 }
 
-#pragma dont_inline on
 int ScreenMgr::RemoveScreen(Screen* screen) {
     int found = -1;
     unsigned int shifted = 0;
@@ -339,7 +332,6 @@ int ScreenMgr::RemoveScreen(Screen* screen) {
     }
     return found;
 }
-#pragma dont_inline reset
 
 void ScreenMgr::RemoveTopScreen() {
     if (m_activeCount >= 0) {
@@ -425,7 +417,6 @@ void ScreenMgr::InsertScreen(Screen* screen, int index) {
     m_stack[index] = screen;
 }
 
-#pragma dont_inline on
 void ScreenMgr::CloseScreen(Screen* screen) {
     if (screen == 0) {
         return;
@@ -434,7 +425,6 @@ void ScreenMgr::CloseScreen(Screen* screen) {
     screen->BroadcastEvent(this, 0x3eb, 0);
     ScreenInstancer::CloseScreen(screen);
 }
-#pragma dont_inline reset
 
 Screen* ScreenMgr::CloseTopScreen() {
     Screen* top = 0;
@@ -457,7 +447,6 @@ void ScreenMgr::OpenScreen(Screen* screen) {
     screen->BroadcastEvent(this, 0x3ea, 0);
 }
 
-#pragma dont_inline on
 void ScreenMgr::DisposeSet(ScreenSet* set, unsigned int flags) {
     int child_index = set->GetNumChildren();
     ScreenSet* parent;
@@ -491,9 +480,7 @@ void ScreenMgr::DisposeSet(ScreenSet* set, unsigned int flags) {
         delete set;
     }
 }
-#pragma dont_inline reset
 
-#pragma dont_inline on
 void ScreenMgr::FireEvent(int event, int arg, unsigned int force) {
     if (force == 0) {
         if (m_actionStack.IsActionBlockingEvents() != 0 || m_eventsEnabled == 0) {
@@ -510,7 +497,6 @@ void ScreenMgr::FireEvent(int event, int arg, unsigned int force) {
         m_eventLatch = 1;
     }
 }
-#pragma dont_inline reset
 
 void ScreenMgr::BroadcastEvent(int event, int activeOnly, int arg) {
     int count = m_activeCount;

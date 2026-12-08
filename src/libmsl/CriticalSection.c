@@ -41,6 +41,35 @@ int LeaveCriticalCodeSection_DEBUG(
     return old_count;
 }
 
+static void RemoveWaitingThread(MslCriticalSection* section, void* thread) {
+    int i;
+
+    OSLockMutex(&s_CriticalSectionDebug_SystemMutex);
+    for (i = 0; i < 10; i++) {
+        if (thread == section->waiting_threads[i]) {
+            section->waiting_threads[i] = 0;
+            i = 11;
+        }
+    }
+    OSUnlockMutex(&s_CriticalSectionDebug_SystemMutex);
+}
+
+static int AddWaitingThread(MslCriticalSection* section, void* thread) {
+    int i;
+    int added = 0;
+
+    OSLockMutex(&s_CriticalSectionDebug_SystemMutex);
+    for (i = 0; i < 10; i++) {
+        if (section->waiting_threads[i] == 0) {
+            section->waiting_threads[i] = thread;
+            added = 1;
+            i = 11;
+        }
+    }
+    OSUnlockMutex(&s_CriticalSectionDebug_SystemMutex);
+    return added;
+}
+
 int EnterCriticalCodeSection_DEBUG(
     MslCriticalSection* section, const char* file, int line) {
     void* thread;
@@ -64,7 +93,6 @@ int EnterCriticalCodeSection_DEBUG(
         void* waiting_on;
         int spins;
         int locked;
-        int i;
 
         if (AddRequestingCS_ByThread(section, thread) != 0) {
             DebugDump_CriticalCodeSection(section, file, line);
@@ -89,14 +117,7 @@ int EnterCriticalCodeSection_DEBUG(
         }
 
         if (locked == 0) {
-            OSLockMutex(&s_CriticalSectionDebug_SystemMutex);
-            for (i = 0; i < 10; i++) {
-                if (section->waiting_threads[i] == 0) {
-                    section->waiting_threads[i] = thread;
-                    i = 11;
-                }
-            }
-            OSUnlockMutex(&s_CriticalSectionDebug_SystemMutex);
+            AddWaitingThread(section, thread);
 
             mslDebugPrintf(
                 "Wait on semaphore %08x - THREAD: %08x "
@@ -122,17 +143,7 @@ int EnterCriticalCodeSection_DEBUG(
             mslDebugPrintf(
                 "Acquired semaphore %08x - THREAD: %08x \n",
                 section, thread);
-            OSLockMutex(&s_CriticalSectionDebug_SystemMutex);
-            for (i = 0; i < 10; i++) {
-                void** waiting_slot =
-                    &section->waiting_threads[i];
-
-                if (thread == *waiting_slot) {
-                    *waiting_slot = 0;
-                    i = 11;
-                }
-            }
-            OSUnlockMutex(&s_CriticalSectionDebug_SystemMutex);
+            RemoveWaitingThread(section, thread);
         }
 
         if (section->owner_thread != 0) {
@@ -173,6 +184,24 @@ void UnInitCriticalSection(
     OSUnlockMutex(&s_CriticalSectionDebug_SystemMutex);
 }
 
+static void InitWaitingThreads(MslCriticalSection* section) {
+    int i;
+
+    for (i = 0; i < 10; i++) {
+        section->waiting_threads[i] = 0;
+    }
+    for (i = 0; i < 10; i++) {
+        section->dependencies[i] = 0;
+    }
+}
+
+static void InitCriticalSectionDebug(void) {
+    if (s_CriticalSectionDebug_SystemMutexInitialized == 0) {
+        s_CriticalSectionDebug_SystemMutexInitialized = 1;
+        OSInitMutex(&s_CriticalSectionDebug_SystemMutex);
+    }
+}
+
 int InitCriticalCodeSection_DEBUG(
     MslCriticalSection* section, const char* file, int line) {
     OSInitMutex(&section->mutex);
@@ -181,36 +210,14 @@ int InitCriticalCodeSection_DEBUG(
     section->creation_line = line;
     section->creation_file = file;
 
-    if (s_CriticalSectionDebug_SystemMutexInitialized == 0) {
-        s_CriticalSectionDebug_SystemMutexInitialized = 1;
-        OSInitMutex(&s_CriticalSectionDebug_SystemMutex);
-    }
+    InitCriticalSectionDebug();
 
     OSLockMutex(&s_CriticalSectionDebug_SystemMutex);
     section->next = g_CriticalSectionDebug_List;
     g_CriticalSectionDebug_List = section;
     OSUnlockMutex(&s_CriticalSectionDebug_SystemMutex);
 
-    section->waiting_threads[0] = 0;
-    section->waiting_threads[1] = 0;
-    section->waiting_threads[2] = 0;
-    section->waiting_threads[3] = 0;
-    section->waiting_threads[4] = 0;
-    section->waiting_threads[5] = 0;
-    section->waiting_threads[6] = 0;
-    section->waiting_threads[7] = 0;
-    section->waiting_threads[8] = 0;
-    section->waiting_threads[9] = 0;
-    section->dependencies[0] = 0;
-    section->dependencies[1] = 0;
-    section->dependencies[2] = 0;
-    section->dependencies[3] = 0;
-    section->dependencies[4] = 0;
-    section->dependencies[5] = 0;
-    section->dependencies[6] = 0;
-    section->dependencies[7] = 0;
-    section->dependencies[8] = 0;
-    section->dependencies[9] = 0;
+    InitWaitingThreads(section);
     return 1;
 }
 

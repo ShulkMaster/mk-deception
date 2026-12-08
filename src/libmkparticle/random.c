@@ -37,31 +37,6 @@ static inline void rnd_cross(PfxVec3* const output, const PfxVec3* const left,
     output->z = left->x * right->y - left->y * right->x;
 }
 
-static inline float rnd_sqrt_table(float value) {
-#ifdef VERSION_GQNE5D
-    union RandomFloatBits input;
-    union RandomFloatBits estimate;
-    unsigned int bits;
-    float result;
-
-    input.f = value;
-    if (value <= 0.0f) {
-        result = 0.0f;
-    } else {
-        bits = input.u;
-        estimate.u = (unsigned int)GXMathSqrtTable[(bits >> 11) & 0x1FFF] << 8;
-        estimate.u |= (((bits & 0x7F800000U) + 0x3F800000U) >> 1) &
-            0x7F800000U;
-        result = 0.5f * (estimate.f *
-            (3.0f - (estimate.f * estimate.f) / value));
-    }
-    return result;
-#endif
-#ifdef VERSION_SLUS_208_81
-    return gxMathFastSqrt(value);
-#endif
-}
-
 static inline void rnd_normalize(PfxVec3* const output, const PfxVec3* const input) {
     float inverse = rnd_inverse_sqrt(
         input->x * input->x + input->y * input->y + input->z * input->z);
@@ -94,7 +69,7 @@ static inline void rnd_normalize_then_scale(
 }
 
 static inline float rnd_length(const PfxVec3* const vector) {
-    return rnd_sqrt_table(
+    return gxMathFastSqrt(
         vector->x * vector->x + vector->y * vector->y + vector->z * vector->z);
 }
 

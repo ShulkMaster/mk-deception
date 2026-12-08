@@ -509,6 +509,8 @@ void obj_clear_bone_collapse_flag(MkObj* object, int bone);
 void obj_force_culling_off(MkObj* object);
 void mks_set_flipped_bones(MkFlippedBoneMap* bone_map);
 void material_set_reflection_texture(void* material, void* texture);
+void material_restore_reflection_texture(void* material);
+void material_cache_reflection_texture(void* material);
 void obj_set_ang(void* object, void* value);
 void obj_set_ground_colls_y(void* object, float value);
 void obj_get_ang(void* out, void* object);

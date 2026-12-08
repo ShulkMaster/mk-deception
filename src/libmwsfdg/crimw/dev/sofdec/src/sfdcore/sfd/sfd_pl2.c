@@ -52,7 +52,7 @@ int SFD_Standby(SfdHandle* handle)
     if (SFLIB_CheckHn(handle) != 0) {
         return SFLIB_SetErr(0, 0xFF000143);
     }
-    handle->requested_state = 3;
+    SFPL2_Standby(handle);
     return 0;
 }
 

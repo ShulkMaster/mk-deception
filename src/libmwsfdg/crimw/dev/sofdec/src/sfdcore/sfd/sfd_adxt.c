@@ -50,43 +50,10 @@ typedef struct SfdAdxtWork {
 RETAIL_LAYOUT_CHECK(SfdAdxtSeekInfoSizeCheck, sizeof(SfdAdxtSeekInfo) == 0x18);
 RETAIL_LAYOUT_CHECK(SfdAdxtWorkSizeCheck, sizeof(SfdAdxtWork) == 0x50);
 
-extern void ADXT_Init(void);
-extern void ADXT_Finish(void);
-extern ADXTHandle* ADXT_Create(int maximum_channels, void* buffer,
-                               int buffer_size);
-extern void ADXT_Pause(ADXTHandle* decoder, int paused);
-extern void ADXT_SetAutoRcvr(ADXTHandle* decoder, int enabled);
-extern int ADXT_GetErrCode(ADXTHandle* decoder);
 extern int ADXT_GetSfreq(ADXTHandle* decoder);
-extern int ADXT_GetNumSmpl(ADXTHandle* decoder);
 extern int ADXT_DiscardSmpl(ADXTHandle* decoder, int samples);
-extern void ADXT_SetSvrFreq(ADXTHandle* decoder, int frequency);
-extern int ADXT_IsHeader(const unsigned char* data, int size, int* header_size);
-extern int ADXT_IsEndcode(const unsigned char* data, int size, int* end_size);
-extern void ADXT_InsertHdrSfa(ADXTHandle* decoder, int channels,
-                              int sample_rate, int sample_count);
-extern void ADXT_SetTimeOfst(ADXTHandle* decoder, int offset);
-extern int ADXT_InsertSilence(ADXTHandle* decoder, int channels, int samples);
-extern void ADXT_SetTranspose(ADXTHandle* decoder, int semitones,
-                              int cents);
-extern int ADXT_GetOutVol(ADXTHandle* decoder);
 extern int ADXT_SetOutVol(ADXTHandle* decoder, int volume);
-extern int ADXT_GetOutPan(ADXTHandle* decoder, int channel);
 extern int ADXT_SetOutPan(ADXTHandle* decoder, int channel, int pan);
-
-extern void SFTST_Create(SfdTestWork* work);
-extern void SFTST_Calc(SfdTestWork* work, SfdTestTime* master,
-                       const SfdTestTime* sample, SfdTestTime* output);
-extern void SFTST_GoNextFrame(SfdTestWork* work,
-                              const SfdTestTime* elapsed);
-extern void SFTST_SetAdjFlg(SfdTestWork* work, int value);
-extern void SFTST_Pause(SfdTestWork* work, int value);
-extern void SFTST_SetMovaveRange(SfdTestWork* work, int value);
-extern void SFTST_SetAdjPoff(SfdTestWork* work, const SfdTestTime* value);
-extern void SFTST_SetAdjStart(SfdTestWork* work, const SfdTestTime* value);
-extern void SFTST_SetExcessErr(SfdTestWork* work, const SfdTestTime* value);
-extern void SFTST_SetTolerance(SfdTestWork* work, const SfdTestTime* value);
-extern void SFTST_SetTstFlg(SfdTestWork* work, int value);
 
 int sfadxt_stat = 0;
 static int sfadxt_adxterr = 0;
@@ -560,7 +527,7 @@ static inline int sfadxt_SearchEndcode(const unsigned char* data, int limit,
 {
     const unsigned char* position;
     int scanned;
-    int end_size;
+    s32 end_size;
 
     position = data;
     *found_end = 0;
@@ -589,7 +556,7 @@ static void sfadxt_AdjustSync(SfdHandle* handle, const unsigned char* data,
     int sample_rate;
     int scan_bytes;
     int available;
-    int end_size;
+    s32 end_size;
     int using_time_unit;
     int difference;
     SfdAdxtWork* work;

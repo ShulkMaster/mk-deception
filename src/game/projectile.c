@@ -6,6 +6,9 @@
 #include "game/game_info.h"
 #include "game/projectile.h"
 #include "game/jmt.h"
+#include "game/konquest_missions.h"
+#include "game/pz_moves.h"
+#include "game/reactions.h"
 #include "math/gxVect.h"
 #include "math/gxMath.h"
 #include "math/mk_math.h"
@@ -140,15 +143,6 @@ static float p_projectile_launch_upward(void);
 static float p_projectile_downward(void);
 static float p_projectile_impaled(void);
 static float p_proj_end_run_script(void);
-
-extern void trial_state_collision_check(
-    int collision_result, int player);
-
-extern int reaction_xfer_him(
-    int reaction, float damage_scale, int block_type);
-extern int collide_sphere_vs_plyr(
-    PlyrInfo* player, Vec* center, float radius);
-extern void pz_fighter_reaction_xfer_him(int reaction);
 
 
 static inline void projectile_set_target_position(Vec* position) {

@@ -5,12 +5,6 @@
 #include "cri/adx_errs.h"
 #include "cri/adx_crs.h"
 
-extern s32 adxf_hstry_no;
-extern u16 adxf_cmd_ncall[16];
-extern ADXFCommandRecord adxf_cmd_hstry[16];
-extern s32 adxf_ocbi_fg;
-extern ADXFFile adxf_obj[16];
-
 static inline void adxf_SetCmdHstry(s32 command, s32 phase, ADXFFile* file,
                                     s32 position, s32 length)
 {

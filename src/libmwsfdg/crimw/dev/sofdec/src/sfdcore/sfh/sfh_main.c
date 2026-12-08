@@ -4,12 +4,12 @@
 
 #include "runtime/asm_sequences.inc"
 
-typedef struct SFHHandle {
+struct SFHHandle {
     int state;
     const unsigned char* header;
     int header_size;
     int version;
-} SFHHandle;
+};
 
 typedef struct SFHObjectInfo {
     int capacity;

@@ -3,7 +3,7 @@
 #include "cri/adx_stm.h"
 #include "cri/lsc.h"
 
-static inline void lsc_StatRead(LSCObject* lsc)
+static void lsc_StatRead(LSCObject* lsc)
 {
     LSCStreamInfo* info;
     s32 state;
@@ -29,7 +29,7 @@ static inline void lsc_StatRead(LSCObject* lsc)
     }
 }
 
-static inline void lsc_StatEnd(LSCObject* lsc)
+static void lsc_StatEnd(LSCObject* lsc)
 {
     const char* filename = 0;
     void* directory = 0;
@@ -74,7 +74,7 @@ static inline u32 lsc_GetFilenameChecksum(const char* filename)
     return checksum;
 }
 
-static inline void lsc_StatWait(LSCObject* lsc)
+static void lsc_StatWait(LSCObject* lsc)
 {
     LSCStreamInfo* info;
     u32 filename_checksum;

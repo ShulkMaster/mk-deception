@@ -10,7 +10,6 @@
 #include "platform/gcmcard.h"
 #include "mw/mwScreenEngineGlue.h"
 
-
 static const float default_volume_scale = 100.0f;
 static const float default_volume_offset = 0.005f;
 
@@ -45,9 +44,6 @@ void reset_default_gameplay_settings(void) {
     game_settings.fatalities = 1;
 }
 
-#pragma opt_strength_reduction off
-#pragma opt_unroll_loops off
-#pragma ppc_unroll_instructions_limit 1
 void reset_default_audio_settings(void) {
     int channel;
 
@@ -55,9 +51,6 @@ void reset_default_audio_settings(void) {
         game_settings.volume[channel] = default_game_settings.volume[channel];
     }
 }
-#pragma ppc_unroll_instructions_limit 40
-#pragma opt_unroll_loops reset
-#pragma opt_strength_reduction reset
 
 void set_game_option(int option_id, int value) {
     int index;
@@ -258,7 +251,7 @@ static float p_save_game_settings(void) {
     return sleep_ticks_neg_one;
 }
 
-static inline int find_ready_settings_device(void) {
+static int find_first_device_for_game_settings(void) {
     int count = 0;
     int device = 0;
     int found = 0;
@@ -280,7 +273,7 @@ static inline int find_ready_settings_device(void) {
     return -1;
 }
 
-static inline int load_game_settings_from(int device) {
+static int load_gsettings(int device) {
     if (device < 0 || device >= 2) {
         return 0;
     }
@@ -294,7 +287,6 @@ static inline int load_game_settings_from(int device) {
     return 0;
 }
 
-#pragma optimize_for_size on
 int load_game_settings(void) {
     int selected;
     int result = 0;
@@ -302,13 +294,12 @@ int load_game_settings(void) {
     if (is_memcard_scanner_running() == 0) {
         update_storage_status(0);
     }
-    selected = find_ready_settings_device();
+    selected = find_first_device_for_game_settings();
     if (selected != -1) {
-        result = load_game_settings_from(selected);
+        result = load_gsettings(selected);
     }
     return result;
 }
-#pragma optimize_for_size reset
 
 void memory_move_game_setting(GameSettings* dst, const GameSettings* src) {
     memcpy(dst, src, sizeof(GameSettings));

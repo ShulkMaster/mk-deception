@@ -63,9 +63,6 @@ struct GxLightBlock {
     int field_0x780;
 };
 
-void material_restore_reflection_texture(void);
-void material_cache_reflection_texture(void);
-
 extern void* PhongTextures[3];
 extern float PhongCoefficients[3];
 
@@ -143,7 +140,7 @@ static RpMaterial* restore_specular_texture_material_callback(RpMaterial* materi
 
     spec = specular_material_ext(material);
     if (spec->light != 0 && spec->saved_tex_c != 0) {
-        material_restore_reflection_texture();
+        material_restore_reflection_texture(material);
         material->surface = spec->saved_surface;
     }
     return material;
@@ -157,7 +154,7 @@ static RpMaterial* swap_specular_texture_material_callback(RpMaterial* material,
     reflection_texture = texture;
     spec = specular_material_ext(material);
     if (spec->light != 0) {
-        material_cache_reflection_texture();
+        material_cache_reflection_texture(material);
         material_set_reflection_texture(material, reflection_texture);
         surface = material->surface;
         spec->saved_surface = surface;

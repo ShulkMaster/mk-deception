@@ -4,7 +4,6 @@
 #include "runtime/cstring.h"
 #include "runtime/cstdio.h"
 #include "msl/mslgcn.h"
-extern "C" int printf(const char* format, ...);
 
 void mslAsyncComplete(
     _mslAsyncResponse* response, bool succeeded, void* result,
@@ -32,8 +31,7 @@ void mslAsyncBegin(
     }
 }
 
-extern "C" void mslFileNameNoExt(
-    const char* filename, char* output) {
+void mslFileNameNoExt(const char* filename, char* output) {
     int extension = -1;
     const char* start = filename;
     char character;
@@ -56,7 +54,7 @@ extern "C" void mslFileNameNoExt(
     }
 }
 
-extern "C" unsigned int mslIntLog2(unsigned int value) {
+unsigned int mslIntLog2(unsigned int value) {
     int result;
 
     if (value == 0) {
@@ -71,11 +69,11 @@ extern "C" unsigned int mslIntLog2(unsigned int value) {
     return result;
 }
 
-extern "C" float mslGetTime(void) {
+float mslGetTime(void) {
     return 0.005f * mslGCN_AXCallback_Ticks;
 }
 
-extern "C" void mslDebugPrintf(const char* format, ...) {
+void mslDebugPrintf(const char* format, ...) {
     char buffer[256];
     __va_list args;
 

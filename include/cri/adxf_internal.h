@@ -37,6 +37,12 @@ RETAIL_LAYOUT_CHECK(ADXFCommandRecordSizeCheck,
     sizeof(ADXFCommandRecord) == 0x10);
 RETAIL_LAYOUT_CHECK(ADXFFileSizeCheck, sizeof(ADXFFile) == 0x44);
 
+extern int adxf_hstry_no;
+extern u16 adxf_cmd_ncall[16];
+extern ADXFCommandRecord adxf_cmd_hstry[16];
+extern int adxf_ocbi_fg;
+extern ADXFFile adxf_obj[16];
+
 void ADXF_CloseAll(void);
 
 void ADXF_Finish(void);

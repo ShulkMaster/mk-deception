@@ -8,8 +8,8 @@
 #include "sofdec/sfd_player.h"
 #include "movie/mwsfx.h"
 #include "sofdec/mwsfd.h"
+#include "cri/lsc.h"
 
-typedef struct LSC LSC;
 typedef struct SFXHandle SFXHandle;
 typedef struct MwsPlayer MwsPlayer;
 typedef struct MW_PLY_OBJ {
@@ -42,7 +42,7 @@ struct MwsPlayer {
     SfdHandle* sfd;
     ADXStream* stream;
     void* transport;
-    LSC* loader;
+    LSCObject* loader;
     int field_050;
     int field_054;
     int field_058;
@@ -179,14 +179,8 @@ typedef struct MwsHeaderInfo {
     int audio_channels;
 } MwsHeaderInfo;
 
-extern const SfdTransportInterface SFD_tr_sd_mps;
-extern const SfdTransportInterface SFD_tr_vd_mpv, SFD_tr_ad_adxt;
-extern const SfdTransportInterface SFD_tr_vo_manu, SFD_tr_ao_auto_p;
 extern MwsLibraryWork* MWSFLIB_GetLibWorkPtr(void);
 extern void MWSFLIB_SfdErrFunc(SfdCallbackObject, int);
-extern LSC* LSC_Create(SJ*);
-extern void LSC_Destroy(LSC*);
-extern void LSC_SetStmHndl(LSC*, ADXStream*);
 extern void SFD_AnalyCreInf(void* data, int size, SfdCreateInfo* info);
 extern void MWSFFRM_AnalyTotalFrmNum(void* data, int size, MwsHeaderInfo* info);
 extern int mwPlyCalcWorkSfd(MwsCreateParams* params);

@@ -21,6 +21,27 @@ void hashtable_foreach(Hashtable* ht, HashtableForeachFn fn) {
     }
 }
 
+static unsigned int compute_hash(const char* key) {
+    unsigned int hash;
+    int ch;
+    unsigned int high;
+
+    hash = 0;
+    for (; *key != 0; key++) {
+        ch = *key;
+        if (isupper(ch)) {
+            ch = _tolower(ch);
+        }
+        hash = (hash << 4) + ch;
+        high = hash & 0xF0000000;
+        if (high != 0) {
+            hash ^= (int)high >> 24;
+            hash ^= high;
+        }
+    }
+    return hash;
+}
+
 void hashtable_destroy(Hashtable* ht) {
     _mwMemFree(ht->entry_pool, 0, 0);
     _mwMemFree(ht->buckets, 0, 0);
@@ -44,10 +65,6 @@ void* hashtable_get(Hashtable* ht, const char* key) {
 }
 
 static HashtableEntry* hashtable_get_bucket(Hashtable* ht, const char* key) {
-    unsigned int high;
-    int ch;
-    unsigned int hash;
-    const char* p;
     unsigned int bucket;
     HashtableEntry* entry;
     int cmp;
@@ -56,21 +73,7 @@ static HashtableEntry* hashtable_get_bucket(Hashtable* ht, const char* key) {
         return 0;
     }
 
-    hash = 0;
-    for (p = key; *p != 0; p++) {
-        ch = *p;
-        if (isupper(ch)) {
-            ch = _tolower(ch);
-        }
-        hash = (hash << 4) + ch;
-        high = hash & 0xF0000000;
-        if (high != 0) {
-            hash ^= (int)high >> 24;
-            hash ^= high;
-        }
-    }
-
-    bucket = hash % ht->bucket_count;
+    bucket = compute_hash(key) % ht->bucket_count;
     entry = ht->buckets[bucket];
     for (; entry != 0; entry = entry->next) {
         cmp = stricmp(key, entry->key_ptr.key);
@@ -86,10 +89,6 @@ void hashtable_store(Hashtable* ht, const char* key, void* value) {
 }
 
 static void hashtable_store_with_instance(Hashtable* ht, const char* key, void* value, int instance) {
-    int ch;
-    unsigned int hash;
-    unsigned int high;
-    const char* p;
     unsigned int bucket;
     HashtableEntry* entry;
     int cmp;
@@ -99,21 +98,7 @@ static void hashtable_store_with_instance(Hashtable* ht, const char* key, void* 
         return;
     }
 
-    hash = 0;
-    for (p = key; *p != 0; p++) {
-        ch = *p;
-        if (isupper(ch)) {
-            ch = _tolower(ch);
-        }
-        hash = (hash << 4) + ch;
-        high = hash & 0xF0000000;
-        if (high != 0) {
-            hash ^= (int)high >> 24;
-            hash ^= high;
-        }
-    }
-
-    bucket = hash % ht->bucket_count;
+    bucket = compute_hash(key) % ht->bucket_count;
     entry = ht->buckets[bucket];
     while (entry != 0) {
         cmp = stricmp(key, entry->key_ptr.key);
@@ -147,39 +132,29 @@ static void hashtable_store_with_instance(Hashtable* ht, const char* key, void* 
     entry->instance = instance;
 }
 
-static inline void hashtable_initialize_storage(Hashtable* ht,
-                                                unsigned int bucket_count) {
+static int init_hash_buffers(Hashtable* ht, unsigned int bucket_count) {
     unsigned int i;
 
-    for (i = 0; i < bucket_count; i++) {
-        ht->entry_pool[i].next = ht->buckets[i] = 0;
-    }
-    ht->key_storage_used = 0;
-    ht->allocation_index = 0;
-}
-
-static inline int hashtable_prepare_dynamic_storage(
-    Hashtable* ht, unsigned int bucket_count, _mwMemHeap* heap) {
-    int initialized;
-
-    ht->owns_keys = 1;
-    ht->key_storage_capacity = bucket_count << 6;
-    ht->heap = heap;
-    ht->key_storage = _mwMemMalloc(heap, ht->key_storage_capacity, 3, 0, 0, 0);
     ht->capacity = bucket_count;
     ht->bucket_count = bucket_count;
     ht->buckets = _mwMemMalloc(ht->heap, bucket_count * sizeof(*ht->buckets), 3, 0, 0, 0);
     ht->entry_pool = _mwMemMalloc(ht->heap, ht->capacity * sizeof(*ht->entry_pool), 3, 0, 0, 0);
     if (ht->buckets == 0 || ht->entry_pool == 0 || ht->key_storage == 0) {
-        initialized = 0;
-    } else {
-        hashtable_initialize_storage(ht, bucket_count);
-        initialized = 1;
-        ht->initialized = initialized;
+        return 0;
     }
-    return initialized;
+    for (i = 0; i < bucket_count; i++) {
+        ht->entry_pool[i].next = ht->buckets[i] = 0;
+    }
+    ht->key_storage_used = 0;
+    ht->allocation_index = 0;
+    ht->initialized = 1;
+    return 1;
 }
 
 int hashtable_dynamic_init(Hashtable* ht, unsigned int bucket_count, _mwMemHeap* heap) {
-    return hashtable_prepare_dynamic_storage(ht, bucket_count, heap);
+    ht->owns_keys = 1;
+    ht->key_storage_capacity = bucket_count << 6;
+    ht->heap = heap;
+    ht->key_storage = _mwMemMalloc(heap, ht->key_storage_capacity, 3, 0, 0, 0);
+    return init_hash_buffers(ht, bucket_count);
 }

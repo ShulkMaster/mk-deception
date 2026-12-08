@@ -1,5 +1,3 @@
-/* BUILD: -inline off: keep bl _GetAnimAction. */
-
 #include "mwScreenEngine/ScreenAnimAction.h"
 #include "mwScreenEngine/ScreenActionStack.h"
 #include "mwScreenEngine/Screen.h"
@@ -49,7 +47,7 @@ int ScreenPlayAnimAction::Update(ScreenMgr* mgr, ScreenActionStack& stack,
         resetTime = params->GetBoolean(1);
     }
     if (scene != 0) {
-        scene->Play((AnimDirectionE)m_direction, resetTime);
+        scene->Play(m_direction, resetTime);
     }
     return 1;
 }

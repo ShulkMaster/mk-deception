@@ -6,6 +6,7 @@
 #include "cri/adx_crs.h"
 #include "cri/adx_tlk.h"
 #include "cri/cri_cvfs.h"
+#include "cri/svm.h"
 
 enum {
     ADXSTM_STATUS_STOP = 1,
@@ -16,10 +17,6 @@ enum {
     ADXSTM_SECTOR_SIZE = 0x800,
     ADXSTM_NUM_OBJECTS = 40
 };
-
-typedef struct CvFsObject CvFsObject;
-typedef struct ADXStream ADXStream;
-typedef void (*ADXStreamEosCallback)(void* object);
 
 struct ADXStream {
     s8 used;
@@ -58,23 +55,11 @@ struct ADXStream {
 
 RETAIL_LAYOUT_CHECK(ADXStreamSizeCheck, sizeof(ADXStream) == 0x60);
 
-extern s32 SVM_TestAndSet(s32* value);
-extern void SVM_Lock(void);
-extern void SVM_Unlock(void);
-
-extern CvFsObject* cvFsOpen(const char* filename, void* directory, s32 mode);
-extern void cvFsClose(CvFsObject* file);
-extern int cvFsSeek(CvFsObject* handle, int offset, int origin);
-extern int cvFsTell(CvFsObject* handle);
-extern s32 cvFsGetStat(CvFsObject* file);
-extern int cvFsReqRd(CvFsObject* handle, int sectors, void* buffer);
-extern void cvFsStopTr(CvFsObject* file);
-
 s32 adxstmf_rtim_ofst = 0;
 s32 adxstmf_rtim_num = 16;
 s32 adxstmf_nrml_ofst = 16;
 s32 adxstmf_nrml_num = 24;
-s32 adxstmf_execsvr_flg = 0;
+int adxstmf_execsvr_flg = 0;
 s32 adxstmf_num_rtry = 0;
 s32 adxstm_sj_internal_error_cnt = 0;
 ADXStream adxstmf_obj[ADXSTM_NUM_OBJECTS];

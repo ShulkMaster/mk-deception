@@ -151,7 +151,7 @@ MSLGCN_ARamBlock* MSLGCN_ARamBlock::CreateBankBlock(int size) {
     return block;
 }
 
-extern "C" void mslArqRequest_Init(void) {
+void mslArqRequest_Init(void) {
     int index;
 
     mslARQ_Req_FreeList = mslARQ_Req_Pool;
@@ -162,7 +162,7 @@ extern "C" void mslArqRequest_Init(void) {
     mslARQ_Req_Pool[sizeof(mslARQ_Req_Pool) / sizeof(mslARQ_Req_Pool[0]) - 1].next_free = 0;
 }
 
-extern "C" mslARQRequest* mslGetArqRequest(void) {
+mslARQRequest* mslGetArqRequest(void) {
     mslARQRequest* request;
     u32 enabled = OSDisableInterrupts();
 
@@ -175,15 +175,14 @@ extern "C" mslARQRequest* mslGetArqRequest(void) {
     return request;
 }
 
-extern "C" void i_ARQCALLBACK_ReturnArq(uptr request_address) {
+void i_ARQCALLBACK_ReturnArq(uptr request_address) {
     mslARQRequest* request = (mslARQRequest*)request_address;
     memset(request, 0, sizeof(mslARQRequest));
     request->next_free = mslARQ_Req_FreeList;
     mslARQ_Req_FreeList = request;
 }
 
-extern "C" void i_ARQCALLBACK_ReturnArqAndUserStreamBuffer(
-    uptr request_address) {
+void i_ARQCALLBACK_ReturnArqAndUserStreamBuffer(uptr request_address) {
     mslARQRequest* request = (mslARQRequest*)request_address;
     mslStreamFile_ReturnBuffer_FromInterrupt(
         request->stream_buffer);

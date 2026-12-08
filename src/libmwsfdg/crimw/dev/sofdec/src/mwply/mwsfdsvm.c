@@ -3,9 +3,6 @@
 #include "runtime/cstdio.h"
 #include "sofdec/mwsfd.h"
 
-#undef va_start
-#define va_start(arguments, format) ((void)(format), __builtin_va_info(&(arguments)))
-
 static char errstr[256];
 static s32 mwg_main_fid;
 static s32 mwg_idle_fid;

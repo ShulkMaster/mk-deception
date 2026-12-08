@@ -15,8 +15,6 @@ static Mtx posMatrix = {
 
 static float old_projection_matrix[7];
 
-#pragma scheduling off
-
 void disable_vertex_lights(void) {
     GXSetChanCtrl(4, 0, 1, 1, 0, 0, 2);
     GXSetChanCtrl(5, 0, 0, 0, 0, 0, 2);
@@ -71,5 +69,3 @@ void reset_tev_stages(void) {
     pass.field_0x20 = 0;
     _rxGCTevAlphaPassCleanup(&pass);
 }
-
-#pragma scheduling reset

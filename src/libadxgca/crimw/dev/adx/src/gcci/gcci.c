@@ -52,12 +52,17 @@ void* gcg_ci_err_obj;
 CvFsErrorCallback gcg_ci_err_func;
 GcCiObject gcg_ci_obj[GCCI_MAX_HANDLES];
 const char* volatile gcg_ci_build_ptr;
-extern int gcg_ci_rdmode[1];
-extern char gcg_ci_root_dir[256];
 
 RETAIL_LAYOUT_CHECK(GcCiObjectSizeCheck, sizeof(GcCiObject) == 0x64);
 RETAIL_LAYOUT_CHECK(GcCiDebugSizeCheck, sizeof(GcCiDebug) == 0x0C);
 RETAIL_LAYOUT_CHECK(CvFsInterfaceSizeCheck, sizeof(CvFsInterface) == 0x68);
+
+static inline void gcci_err_cbfn(const char* message, void* handle)
+{
+    if (gcg_ci_err_func != 0) {
+        gcg_ci_err_func(gcg_ci_err_obj, message, handle);
+    }
+}
 
 void gcCiInit(void)
 {
@@ -75,9 +80,7 @@ int gcCiGetNumTr(void* object)
     GcCiObject* handle = object;
 
     if (handle == 0) {
-        if (gcg_ci_err_func != 0) {
-            gcg_ci_err_func(gcg_ci_err_obj, "E0092912:handl is null.", 0);
-        }
+        gcci_err_cbfn("E0092912:handl is null.", 0);
         return 0;
     }
     return handle->transfer_length;
@@ -89,15 +92,11 @@ void gcCiSetSctLen(void* object, int sector_length)
     int byte_position;
 
     if (handle == 0) {
-        if (gcg_ci_err_func != 0) {
-            gcg_ci_err_func(gcg_ci_err_obj, "E0040302:handl is null.", 0);
-        }
+        gcci_err_cbfn("E0040302:handl is null.", 0);
         return;
     }
     if (handle->sector_length % 32 != 0) {
-        if (gcg_ci_err_func != 0) {
-            gcg_ci_err_func(gcg_ci_err_obj, "E0040303:invalidate size.", 0);
-        }
+        gcci_err_cbfn("E0040303:invalidate size.", 0);
         return;
     }
 
@@ -114,9 +113,7 @@ int gcCiGetSctLen(void* object)
     GcCiObject* handle = object;
 
     if (handle == 0) {
-        if (gcg_ci_err_func != 0) {
-            gcg_ci_err_func(gcg_ci_err_obj, "E0040301:handl is null.", 0);
-        }
+        gcci_err_cbfn("E0040301:handl is null.", 0);
         return 0;
     }
     return handle->sector_length;
@@ -127,19 +124,10 @@ CvFsStatus gcCiGetStat(void* object)
     GcCiObject* handle = object;
 
     if (handle == 0) {
-        if (gcg_ci_err_func != 0) {
-            gcg_ci_err_func(gcg_ci_err_obj, "E0092912:handl is null.", 0);
-        }
+        gcci_err_cbfn("E0092912:handl is null.", 0);
         return CVFS_STATUS_IDLE;
     }
     return handle->status;
-}
-
-static inline void gcci_call_error(const char* message, void* handle)
-{
-    if (gcg_ci_err_func != 0) {
-        gcg_ci_err_func(gcg_ci_err_obj, message, handle);
-    }
 }
 
 static inline int gcci_is_idle(const GcCiObject* handle)
@@ -174,7 +162,7 @@ void gcCiStopTr(void* object)
 
     handle = object;
     if (handle == 0) {
-        gcci_call_error("E0092912:handl is null.", 0);
+        gcci_err_cbfn("E0092912:handl is null.", 0);
         return;
     }
     if (handle->status == CVFS_STATUS_COMPLETE ||
@@ -187,7 +175,7 @@ void gcCiStopTr(void* object)
     cancel_result = DVDCancel(&handle->file_info.cb);
     gcg_ci_debug.canceling = 0;
     if (cancel_result < 0) {
-        gcci_call_error("E0092917:DVDCancel failed.", handle);
+        gcci_err_cbfn("E0092917:DVDCancel failed.", handle);
         return;
     }
     start = OSTicksToMilliseconds(OSGetTick());
@@ -198,7 +186,7 @@ void gcCiStopTr(void* object)
         elapsed = (current >= start) ? (current - start)
                                      : (0xFFFFFFFF - start + current);
         if (elapsed > GCCI_CANCEL_TIMEOUT_MS) {
-            gcci_call_error("E0092918:DVDCancel time out.", handle);
+            gcci_err_cbfn("E0092918:DVDCancel time out.", handle);
             break;
         }
     }
@@ -285,23 +273,15 @@ int gcCiReqRd(void* object, int sectors, void* buffer)
     int result;
 
     if (handle == 0) {
-        if (gcg_ci_err_func != 0) {
-            gcg_ci_err_func(gcg_ci_err_obj, "E0092912:handl is null.", 0);
-        }
+        gcci_err_cbfn("E0092912:handl is null.", 0);
         return 0;
     }
     if (sectors < 0) {
-        if (gcg_ci_err_func != 0) {
-            gcg_ci_err_func(gcg_ci_err_obj,
-                            "E0092913:nsct < 0.(gcCiReqRd)", handle);
-        }
+        gcci_err_cbfn("E0092913:nsct < 0.(gcCiReqRd)", handle);
         return 0;
     }
     if (buffer == 0) {
-        if (gcg_ci_err_func != 0) {
-            gcg_ci_err_func(gcg_ci_err_obj,
-                            "E0092914:buf is null.(gcCiReqRd)", handle);
-        }
+        gcci_err_cbfn("E0092914:buf is null.(gcCiReqRd)", handle);
         return 0;
     }
     if (!gcci_is_idle(handle)) {
@@ -361,9 +341,7 @@ int gcCiTell(void* object)
     GcCiObject* handle = object;
 
     if (handle == 0) {
-        if (gcg_ci_err_func != 0) {
-            gcg_ci_err_func(gcg_ci_err_obj, "E0092912:handl is null.", 0);
-        }
+        gcci_err_cbfn("E0092912:handl is null.", 0);
         return 0;
     }
     return handle->sector_position;
@@ -375,7 +353,7 @@ int gcCiSeek(void* object, int offset, int origin)
     s32 position;
 
     if (handle == 0) {
-        gcci_call_error("E0092912:handl is null.", 0);
+        gcci_err_cbfn("E0092912:handl is null.", 0);
         return 0;
     }
     if (origin == 0) {
@@ -451,17 +429,11 @@ void* gcCiOpen(const char* filename, void* parameter, int mode)
     int file_size;
 
     if (filename == 0) {
-        if (gcg_ci_err_func != 0) {
-            gcg_ci_err_func(gcg_ci_err_obj,
-                            "E0092908:fname is null.(gcCiOpen)", 0);
-        }
+        gcci_err_cbfn("E0092908:fname is null.(gcCiOpen)", 0);
         return 0;
     }
     if (mode != 0) {
-        if (gcg_ci_err_func != 0) {
-            gcg_ci_err_func(gcg_ci_err_obj,
-                            "E0092909:rw is illigal.(gcCiOpen)", 0);
-        }
+        gcci_err_cbfn("E0092909:rw is illigal.(gcCiOpen)", 0);
         return 0;
     }
 
@@ -477,10 +449,7 @@ void* gcCiOpen(const char* filename, void* parameter, int mode)
 
     gcci_make_path(path, filename);
     if (DVDOpen(path, &handle->file_info) == 0) {
-        if (gcg_ci_err_func != 0) {
-            gcg_ci_err_func(gcg_ci_err_obj,
-                            "E0092911:DVDOpen fail.(gcCiOpen)", 0);
-        }
+        gcci_err_cbfn("E0092911:DVDOpen fail.(gcCiOpen)", 0);
         memset(handle, 0, sizeof(*handle));
         return 0;
     }
@@ -511,10 +480,7 @@ int gcCiGetFileSize(const char* filename)
     int file_size;
 
     if (filename == 0) {
-        if (gcg_ci_err_func != 0) {
-            gcg_ci_err_func(gcg_ci_err_obj,
-                            "E0092901:fname is null.(gcCiGetFileSize)", 0);
-        }
+        gcci_err_cbfn("E0092901:fname is null.(gcCiGetFileSize)", 0);
         return 0;
     }
 

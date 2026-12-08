@@ -74,4 +74,7 @@ typedef struct ADXTHandle {
 
 RETAIL_LAYOUT_CHECK(ADXTHandleSizeCheck, sizeof(ADXTHandle) == 0xC0);
 
+extern ADXTHandle adxt_obj[];
+extern int adxt_vsync_cnt;
+
 #endif

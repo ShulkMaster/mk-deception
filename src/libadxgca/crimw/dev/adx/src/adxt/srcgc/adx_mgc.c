@@ -1,5 +1,6 @@
 
 #include "cri/adx_mgc.h"
+#include "cri/adxt_internal.h"
 #include "dolphin/os.h"
 #include "dolphin/vi.h"
 
@@ -11,8 +12,6 @@ typedef struct ADXMSleepCallback {
     SVMCallbackFunction function;
     void* object;
 } ADXMSleepCallback;
-
-extern int adxt_vsync_cnt;
 
 const char* const adxgc_build =
     "\nADXGC Ver.1.21 Build:" ADXGC_BUILD_DATE " " ADXGC_BUILD_TIME "\n";
