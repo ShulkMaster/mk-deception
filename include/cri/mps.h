@@ -65,7 +65,6 @@ typedef void (*MpsPsMapCallback)(void);
 typedef int (*MpsDecodeHeaderFn)(struct MpsHandle* handle, const unsigned char* data,
                                  int size, int* consumed, int* header_flags);
 
-/* MPS_CheckDelim's start-code classes (matching the CRI MPS interface). */
 #define MPS_DELIM_END 0x80000
 #define MPS_DELIM_PACK 0x10000
 #define MPS_DELIM_SYSHD 0x20000
@@ -78,11 +77,15 @@ typedef struct MpsDecodedHeaders {
     MpsPacketHeader packet_header;
 } MpsDecodedHeaders;
 
+typedef struct MpsErrorInfo {
+    MpsErrorCallback callback;
+    MpsCallbackObject object;
+    int error;
+} MpsErrorInfo;
+
 typedef struct MpsHandle {
     int state;
-    MpsErrorCallback error_callback;
-    MpsCallbackObject error_object;
-    int error;
+    MpsErrorInfo error_info;
     int packet_length_bytes;
     int field_14;
     MpsDecodedHeaders headers;
@@ -101,9 +104,7 @@ typedef struct MpsHandle {
 } MpsHandle;
 
 typedef struct MpsLibWork {
-    MpsErrorCallback error_callback;
-    MpsCallbackObject error_object;
-    int error;
+    MpsErrorInfo error_info;
     int handle_count;
     MpsHandle handles[1];
 } MpsLibWork;
@@ -134,6 +135,7 @@ void MPSDEC_Init(void);
 
 int MPSLIB_CheckHn(MpsHandle* handle);
 int MPSLIB_SetErr(MpsHandle* handle, int error);
+void MPSLIB_InitErrInf(MpsErrorInfo* info);
 int MPS_Destroy(MpsHandle* handle);
 MpsHandle* MPS_Create(void);
 int MPS_SetErrFn(MpsHandle* handle, MpsErrorCallback callback,

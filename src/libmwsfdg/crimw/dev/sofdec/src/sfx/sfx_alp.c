@@ -5,8 +5,6 @@
 
 #include "runtime/asm_sequences.inc"
 
-typedef float CFTArgbTable[3][256][4];
-
 typedef struct SFXAObject {
     s32 active;
     s32 need_luminance_update;
@@ -66,7 +64,11 @@ asm SFXAObject* SFXA_Create(void)
 void SFXA_Finish(void) {
 }
 
-void SFXA_Init(void) {
+static void sfxalp_InitLibWork(void) {
     memset(&sfxa_work, 0, sizeof(sfxa_work));
     sfxa_work.capacity = 8;
+}
+
+void SFXA_Init(void) {
+    sfxalp_InitLibWork();
 }

@@ -14,26 +14,20 @@ static const char* sud_dummy;
 void SUD_SearchSudDat(
     const char* data, int size, const char** header, int* header_size) {
     int index;
-    int data_size;
-    const char** output_header;
-    int* output_size;
     const char* cursor;
 
-    data_size = size;
-    output_header = header;
-    output_size = header_size;
     cursor = data;
-    *output_header = 0;
-    *output_size = 0;
-    if (cursor == 0 || data_size <= 0) {
+    *header = 0;
+    *header_size = 0;
+    if (cursor == 0 || size <= 0) {
         return;
     }
 
-    for (index = 0; index < data_size; cursor++, index++) {
+    for (index = 0; index < size; cursor++, index++) {
         if (memcmp(cursor, sud_tag_prefix, 1) == 0 &&
             memcmp(cursor, sud_tag, 8) == 0) {
-            *output_header = cursor;
-            *output_size = *output_header == 0 ? 0 : 0x23;
+            *header = cursor;
+            *header_size = *header == 0 ? 0 : 0x23;
         }
     }
 }

@@ -1983,7 +1983,7 @@ config.libs = [
             Object(Matching,
                 "libmwsfdg.a//crimw/dev/sofdec/src/sfdcore/mpv/mpv_umc.o",
                 source="libmwsfdg/crimw/dev/sofdec/src/sfdcore/mpv/mpv_umc.c",
-                extra_cflags=["-inline noauto", "-use_lmw_stmw", "on", "-sdata2 0"],
+                extra_cflags=["-use_lmw_stmw", "on", "-sdata2 0"],
             ),
             Object(
                 Matching,

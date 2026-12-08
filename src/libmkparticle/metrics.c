@@ -1,5 +1,3 @@
-/* BUILD: Retail pfxmetrics_estimate_size requires peephole optimization off. */
-
 #include "libmkparticle/metrics.h"
 #include "runtime/cstring.h"
 
@@ -9,7 +7,6 @@ static char string_base[] = ".ppd\0PFX Metrics File\x1a";
 
 static PfxMetricsCounters current_frame_data;
 static PfxMetricsCounters last_frame_data;
-static PfxMetricsCounters default_buffer;
 
 void pfxmetrics_set_interface(PfxMetricsInterface* interface) {
     memcpy(&metrics_interface, interface, sizeof(PfxMetricsInterface));
@@ -116,6 +113,8 @@ void pfxmetrics_init(PfxMetrics* metrics, const char* filename) {
 
 #pragma scheduling on
 PfxMetricsCounters* pfxmetrics_get_current(PfxMetrics* metrics) {
+    static PfxMetricsCounters default_buffer;
+
     if (metrics == 0) {
         return &default_buffer;
     }

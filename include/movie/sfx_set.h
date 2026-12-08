@@ -9,16 +9,4 @@ typedef SFXHandle SfxTagInfo;
 
 typedef SJCK SfxDataRange;
 
-void SFXZ_SetTagInf(SfxEffect* effect, void* data, s32 size);
-
-int SFX_GetColAdj(SfxTagInfo* info);
-void SFX_SetColAdj(SfxTagInfo* info, int adjustment);
-void SFX_GetTagInf(SfxTagInfo* info, void** tag_data, int* tag_size);
-void SFX_SetTagInf(SfxTagInfo* info, void* data, int size);
-void SFX_SetUnitWidth(SfxTagInfo* info, int width);
-void SFX_SetOutBufSize(SfxTagInfo* info, int buffer_size, int buffer_count);
-int SFX_GetFxType(SfxTagInfo* info);
-void SFX_SetFxType(SfxTagInfo* info, int effect_type);
-void SFX_SetCompoMode(SfxTagInfo* info, int mode);
-
 #endif

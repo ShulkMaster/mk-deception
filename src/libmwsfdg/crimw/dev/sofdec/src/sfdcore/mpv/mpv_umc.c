@@ -278,9 +278,9 @@ void MPVUMC_BiDirect(MPVContext* context)
                      &frame_buffers->backward,
                      &context->backward_motion);
     output = &context->output_blocks;
-    output->blocks[0].destination = context->output.chroma0 + offsets.chroma;
-    output->blocks[1].destination = context->output.chroma1 + offsets.chroma;
-    output->blocks[2].destination = context->output.luma + offsets.luma;
+    output->blocks[0].destination = context->output.planes[0] + offsets.chroma;
+    output->blocks[1].destination = context->output.planes[1] + offsets.chroma;
+    output->blocks[2].destination = context->output.planes[2] + offsets.luma;
     output->blocks[3].destination = output->blocks[2].destination + 8;
     output->blocks[4].destination =
         output->blocks[2].destination + context->output.luma_stride * 8;
@@ -296,9 +296,9 @@ void MPVUMC_Backward(MPVContext* context)
     mpvumc_OneReadMb(context, sources->prediction0, &offsets,
                      &context->frame_buffers.backward, &context->backward_motion);
     output = &context->output_blocks;
-    output->blocks[0].destination = context->output.chroma0 + offsets.chroma;
-    output->blocks[1].destination = context->output.chroma1 + offsets.chroma;
-    output->blocks[2].destination = context->output.luma + offsets.luma;
+    output->blocks[0].destination = context->output.planes[0] + offsets.chroma;
+    output->blocks[1].destination = context->output.planes[1] + offsets.chroma;
+    output->blocks[2].destination = context->output.planes[2] + offsets.luma;
     output->blocks[3].destination = output->blocks[2].destination + 8;
     output->blocks[4].destination =
         output->blocks[2].destination + context->output.luma_stride * 8;
@@ -314,9 +314,9 @@ void MPVUMC_Forward(MPVContext* context)
     mpvumc_OneReadMb(context, sources->prediction0, &offsets,
                      &context->frame_buffers.forward, &context->forward_motion);
     output = &context->output_blocks;
-    output->blocks[0].destination = context->output.chroma0 + offsets.chroma;
-    output->blocks[1].destination = context->output.chroma1 + offsets.chroma;
-    output->blocks[2].destination = context->output.luma + offsets.luma;
+    output->blocks[0].destination = context->output.planes[0] + offsets.chroma;
+    output->blocks[1].destination = context->output.planes[1] + offsets.chroma;
+    output->blocks[2].destination = context->output.planes[2] + offsets.luma;
     output->blocks[3].destination = output->blocks[2].destination + 8;
     output->blocks[4].destination =
         output->blocks[2].destination + context->output.luma_stride * 8;
@@ -347,9 +347,9 @@ void MPVUMC_Intra(MPVContext* context)
     luma_offset = column * 16 + row * 16 *
         (luma_stride = context->output.luma_stride);
     output = &context->output_blocks;
-    output->blocks[0].destination = context->output.chroma0 + chroma_offset;
-    output->blocks[1].destination = context->output.chroma1 + chroma_offset;
-    output->blocks[2].destination = context->output.luma + luma_offset;
+    output->blocks[0].destination = context->output.planes[0] + chroma_offset;
+    output->blocks[1].destination = context->output.planes[1] + chroma_offset;
+    output->blocks[2].destination = context->output.planes[2] + luma_offset;
     output->blocks[3].destination = output->blocks[2].destination + 8;
     output->blocks[4].destination = output->blocks[2].destination + luma_stride * 8;
     output->blocks[5].destination = output->blocks[4].destination + 8;
@@ -384,11 +384,11 @@ void MPVUMC_InitOutRfb(MPVContext* context)
     context->output.chroma_stride = chroma_stride;
     macroblocks_high = (height + 15) / 16;
     rounded_height = macroblocks_high * 16;
-    context->output.luma = output_rfb;
-    context->output.chroma0 =
-        context->output.luma + rounded_height * luma_stride;
-    context->output.chroma1 =
-        context->output.chroma0 + (rounded_height / 2) * chroma_stride;
+    context->output.planes[2] = output_rfb;
+    context->output.planes[0] =
+        context->output.planes[2] + rounded_height * luma_stride;
+    context->output.planes[1] =
+        context->output.planes[0] + (rounded_height / 2) * chroma_stride;
 }
 
 void MPVUMC_Finish(void) {}

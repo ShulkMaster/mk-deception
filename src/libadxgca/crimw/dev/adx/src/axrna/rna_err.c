@@ -1,9 +1,7 @@
 #include "runtime/cstring.h"
 #include "cri/ax_rna.h"
 
-typedef void (*RNAErrCallback)(void* object, const char* message);
-
-RNAErrCallback rnaerr_func = 0;
+RNAErrorCallback rnaerr_func = 0;
 void* rnaerr_obj = 0;
 char rnaerr_msg[256];
 
@@ -14,7 +12,7 @@ void RNAERR_CallErrFunc(const char* message) {
     }
 }
 
-void RNAERR_EntryErrFunc(RNAErrCallback callback, void* object) {
+void RNAERR_EntryErrFunc(RNAErrorCallback callback, void* object) {
     rnaerr_func = callback;
     rnaerr_obj = object;
 }

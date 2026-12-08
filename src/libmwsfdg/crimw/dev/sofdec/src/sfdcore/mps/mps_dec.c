@@ -210,6 +210,7 @@ static void mpsdec_DecSysHd(MpsHandle* handle, const unsigned char* data,
     const unsigned int* words;
     MpsSystemHeader* header = &handle->headers.last_system_header;
     MpsSystemCallbackInfo info;
+    const unsigned char* position;
 
     MPSDEC_INIT_BITS(data + 4);
     MPSDEC_READ_BITS(16, header->header_length);
@@ -246,13 +247,11 @@ static void mpsdec_DecSysHd(MpsHandle* handle, const unsigned char* data,
         info.stream_count++;
     }
 
-    {
-        const unsigned char* position = MPSDEC_BITS_POSITION();
-        *consumed = position - data;
-        if ((int)MPS_CheckDelim(position) == 0 &&
-            MPS_CheckDelim(position + 1) == 0x40000) {
-            (*consumed)++;
-        }
+    position = MPSDEC_BITS_POSITION();
+    *consumed = position - data;
+    if ((int)MPS_CheckDelim(position) == 0 &&
+        MPS_CheckDelim(position + 1) == MPS_DELIM_PKET) {
+        (*consumed)++;
     }
 
     if (handle->system_callback != 0) {
@@ -317,17 +316,17 @@ int MPSDEC_DecHdMpeg1(MpsHandle* handle, const unsigned char* data, int size,
         delimiter = MPS_CheckDelim(data);
 
         switch (delimiter) {
-        case 0x80000:
+        case MPS_DELIM_END:
             break;
-        case 0x10000:
+        case MPS_DELIM_PACK:
             mpsdec_DecPackHd(handle, data, &used);
             parse_more = 1;
             break;
-        case 0x20000:
+        case MPS_DELIM_SYSHD:
             mpsdec_DecSysHd(handle, data, &used);
             parse_more = 1;
             break;
-        case 0x40000:
+        case MPS_DELIM_PKET:
             mpsdec_DecPketHd(handle, data, &used,
                              handle->packet_length_bytes);
             if (handle->pes_callback != 0) {
@@ -347,7 +346,7 @@ int MPSDEC_DecHdMpeg1(MpsHandle* handle, const unsigned char* data, int size,
         }
     }
 
-    if ((*header_flags & 0x20000) != 0) {
+    if ((*header_flags & MPS_DELIM_SYSHD) != 0) {
         MpsSystemHeader* header = &handle->headers.last_system_header;
 
         if (header->audio_bound != 0) {

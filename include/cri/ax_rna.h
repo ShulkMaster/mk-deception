@@ -5,6 +5,8 @@
 
 typedef struct AXRNAHandle AXRNAHandle;
 typedef struct SJ SJ;
+typedef struct RNAResource RNAResource;
+typedef void (*RNAErrorCallback)(void* object, const char* message);
 
 #ifdef __cplusplus
 extern "C" {
@@ -32,8 +34,15 @@ AXRNAHandle* AXRNA_Create(SJ** inputs, s32 max_channels);
 void axrna_voice_drop(void* voice_data);
 void AXRNA_Finish(void);
 void AXRNA_Init(void);
+void AXRNA_EntryErrFunc(RNAErrorCallback callback, void* object);
+RNAResource* RNARES_Create(void);
+void RNARES_Destroy(RNAResource* resource);
+u32 RNARES_GetBuf(RNAResource* resource);
+u32 RNARES_GetBufSize(RNAResource* resource);
+void RNARES_Init(void);
 void RNARES_Finish(void);
 void RNAERR_CallErrFunc(const char* message);
+void RNAERR_EntryErrFunc(RNAErrorCallback callback, void* object);
 void GCRNA_UnlockCs(void);
 void GCRNA_LockCs(void);
 

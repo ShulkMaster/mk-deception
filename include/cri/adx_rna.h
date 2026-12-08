@@ -2,9 +2,7 @@
 #define CRI_ADX_RNA_H
 
 #include "dolphin/types.h"
-
-typedef struct AXRNAHandle AXRNAHandle;
-typedef struct SJ SJ;
+#include "cri/ax_rna.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -26,6 +24,7 @@ void ADXRNA_SetPlaySw(AXRNAHandle* rna, int enabled);
 void ADXRNA_SetTransSw(AXRNAHandle* rna, int enabled);
 void ADXRNA_Destroy(AXRNAHandle* rna);
 AXRNAHandle* ADXRNA_Create(SJ** streams, int max_channels, void* work);
+void ADXRNA_EntryErrFunc(RNAErrorCallback callback, void* object);
 void ADXRNA_Finish(void);
 void ADXRNA_Init(void);
 

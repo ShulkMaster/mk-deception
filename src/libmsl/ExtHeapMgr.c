@@ -265,7 +265,7 @@ void ExternalHeap_SetMutex(ExternalHeap* heap, void* mutex) {
     heap->mutex = mutex;
 }
 
-static inline void* ExternalHeap_SystemAlloc(unsigned int size) {
+static void* ExternalHeap_SystemCalloc(unsigned int size) {
     void* allocation = fn_ExtHeapMgr_SystemMalloc(size);
 
     if (allocation != 0) {
@@ -274,7 +274,7 @@ static inline void* ExternalHeap_SystemAlloc(unsigned int size) {
     return allocation;
 }
 
-static inline void ExternalHeap_Init(ExternalHeap* heap) {
+static void iExternalHeap_Reset(ExternalHeap* heap) {
     ExternalHeapBlock* blocks = heap->blocks;
     int i;
     int last_block;
@@ -311,13 +311,13 @@ static inline void ExternalHeap_Init(ExternalHeap* heap) {
     }
 }
 
-static inline void ExternalHeap_Destroy(ExternalHeap* heap) {
+static void ExternalHeap_Destroy(ExternalHeap* heap) {
     if (heap != 0) {
         if (heap->blocks != 0) {
             fn_ExtHeapMgr_SystemFree(heap->blocks);
             heap->blocks = 0;
         }
-        ExternalHeap_Init(heap);
+        iExternalHeap_Reset(heap);
         fn_ExtHeapMgr_SystemFree(heap);
     }
 }
@@ -326,7 +326,7 @@ ExternalHeap* ExternalHeap_Create(
     u32 base, u32 size,
     u32 alignment, int block_count) {
     ExternalHeap* heap =
-        ExternalHeap_SystemAlloc(sizeof(ExternalHeap));
+        ExternalHeap_SystemCalloc(sizeof(ExternalHeap));
 
     if (heap != 0) {
         ExternalHeapBlock* blocks;
@@ -337,14 +337,14 @@ ExternalHeap* ExternalHeap_Create(
         }
 
         blocks_size = block_count * sizeof(ExternalHeapBlock);
-        blocks = ExternalHeap_SystemAlloc(blocks_size);
+        blocks = ExternalHeap_SystemCalloc(blocks_size);
         heap->blocks = blocks;
         if (heap->blocks != 0) {
             heap->base = base;
             heap->size = size;
             heap->alignment = alignment;
             heap->block_count = block_count;
-            ExternalHeap_Init(heap);
+            iExternalHeap_Reset(heap);
         } else {
             ExternalHeap_Destroy(heap);
             heap = 0;

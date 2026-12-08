@@ -2,11 +2,6 @@
 #include "cri/ax_rna.h"
 #include "cri/adx_rna.h"
 
-typedef void (*ADXRNAErrorCallback)(void* object, const char* message);
-typedef struct AXRNAHandle AXRNAHandle;
-
-extern void AXRNA_EntryErrFunc(ADXRNAErrorCallback callback, void* object);
-
 void ADXRNA_SetAdjsfreqFlg(AXRNAHandle* rna, int enabled)
 {
     AXRNA_SetAdjsfreqFlg(rna, enabled);
@@ -75,7 +70,7 @@ AXRNAHandle* ADXRNA_Create(SJ** streams, int max_channels, void* work)
     return AXRNA_Create(streams, max_channels);
 }
 
-void ADXRNA_EntryErrFunc(ADXRNAErrorCallback callback, void* object)
+void ADXRNA_EntryErrFunc(RNAErrorCallback callback, void* object)
 {
     AXRNA_EntryErrFunc(callback, object);
 }

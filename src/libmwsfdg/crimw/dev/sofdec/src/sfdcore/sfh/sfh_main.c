@@ -50,7 +50,7 @@ static int sfh_init_cont = 0;
 static SFHObjectInfo sfh_objinf;
 static const char* sfhlib_version_dummy;
 
-static inline int sfh_is_valid(const SFHHandle* handle)
+static int isEffectiveObj(const SFHHandle* handle)
 {
     int valid;
 
@@ -67,7 +67,7 @@ static inline int sfh_is_valid(const SFHHandle* handle)
     return valid;
 }
 
-static int sfh_is_free(SFHHandle* handle)
+static int isFreeObj(SFHHandle* handle)
 {
     return handle->state == 0 ? 1 : 0;
 }
@@ -79,7 +79,7 @@ static inline int sfh_is_version_ok(const SFHHandle* handle)
 
 static inline int sfh_is_analyzable(const SFHHandle* handle)
 {
-    if (!sfh_is_valid(handle)) return 0;
+    if (!isEffectiveObj(handle)) return 0;
     if (!sfh_is_version_ok(handle)) return 0;
     return 1;
 }
@@ -147,7 +147,7 @@ static inline unsigned int sfh_stream_class(unsigned char stream_id)
     return type;
 }
 
-static inline int sfh_picture_rate(unsigned int code)
+static int getPicRate(unsigned int code)
 {
     switch (code) {
     case 1: return 23976;
@@ -316,7 +316,7 @@ int SFH_AnlyElemPicRate(SFHHandle* handle, unsigned char stream_id,
     stream = sfh_find_handle_stream(handle, stream_id);
     if (stream == 0) return 0;
     if (sfh_stream_class(stream_id) != 0xE0) return 0;
-    *result = sfh_picture_rate(stream->media_bytes[3]);
+    *result = getPicRate(stream->media_bytes[3]);
     return 1;
 }
 
@@ -490,7 +490,7 @@ asm int SFH_AnlyHdrSiz(SFHHandle* handle, int* result)
 static inline int sfh_get_tool_str(SFHHandle* handle,
                                    const unsigned char* source, char* output)
 {
-    if (!sfh_is_valid(handle)) return 0;
+    if (!isEffectiveObj(handle)) return 0;
     memset(output, 0, 0x21);
     memcpy(output, source, 0x20);
     return 1;
@@ -519,7 +519,7 @@ static inline int sfh_atoi(const char** text)
     return value;
 }
 
-static inline int sfh_get_str_ver(const char* text, int* major, int* minor)
+static int getToolVer(const char* text, int* major, int* minor)
 {
     const char* digit = strstr(text, sfh_version_tag);
 
@@ -528,37 +528,6 @@ static inline int sfh_get_str_ver(const char* text, int* major, int* minor)
     *major = sfh_atoi(&digit);
     digit++;
     *minor = sfh_atoi(&digit);
-    return 1;
-}
-
-static inline int sfh_anly_hdr_tool_ver(SFHHandle* handle, int* major,
-                                        int* minor)
-{
-    const unsigned char* header;
-    const unsigned char* tool_string;
-    char tool_version[33];
-    int tool_major;
-    int tool_minor;
-    int header_major;
-    int header_minor;
-
-    *major = 0;
-    *minor = 0;
-    header = handle->header;
-    tool_version[0] = 0;
-    tool_string = header + 0x60;
-    if (!sfh_get_tool_str(handle, tool_string, tool_version)) return 0;
-    header_major = header[0x38];
-    header_minor = header[0x39];
-    if (!sfh_get_str_ver(tool_version, &tool_major, &tool_minor)) return 0;
-
-    if (header_major * 100 + header_minor >= tool_major * 100 + tool_minor) {
-        *major = header_major;
-        *minor = header_minor;
-    } else {
-        *major = tool_major;
-        *minor = tool_minor;
-    }
     return 1;
 }
 
@@ -580,7 +549,7 @@ int SFH_AnlyHdrToolVer(SFHHandle* handle, int* major, int* minor)
     if (!sfh_get_tool_str(handle, tool_string, tool_version)) return 0;
     header_major = header[0x38];
     header_minor = header[0x39];
-    if (!sfh_get_str_ver(tool_version, &tool_major, &tool_minor)) return 0;
+    if (!getToolVer(tool_version, &tool_major, &tool_minor)) return 0;
 
     if (header_major * 100 + header_minor >= tool_major * 100 + tool_minor) {
         *major = header_major;
@@ -592,7 +561,7 @@ int SFH_AnlyHdrToolVer(SFHHandle* handle, int* major, int* minor)
     return 1;
 }
 
-static inline const SFHStreamRecord* sfh_feature_stream(
+static const SFHStreamRecord* getElemInfPtr(
     const SFHHandle* handle, unsigned int stream_id)
 {
     const unsigned char* header = handle->header;
@@ -632,12 +601,12 @@ int SFH_IsEffFtrInf(SFHHandle* handle, unsigned char stream_id,
     stream_class = sfh_stream_class(stream_id_value);
     switch (stream_class) {
     case 0xC0:
-        stream = sfh_feature_stream(handle, stream_id_value);
+        stream = getElemInfPtr(handle, stream_id_value);
         if (stream == 0) return 0;
         *result = sfh_effective_features(stream, stream_id_value, 0xC0);
         break;
     case 0xE0:
-        stream = sfh_feature_stream(handle, stream_id_value);
+        stream = getElemInfPtr(handle, stream_id_value);
         if (stream == 0) return 0;
         *result = sfh_effective_features(stream, stream_id_value, 0xE0);
         break;
@@ -672,7 +641,7 @@ int SFH_IsSfdHeader(SFHHandle* handle, int* result)
 
     *result = 0;
     identifier = handle->header + 0x20;
-    if (sfh_is_free(handle) == 1) return 0;
+    if (isFreeObj(handle) == 1) return 0;
     if ((unsigned int)handle->header_size < 0x800) {
         handle->state = -1;
         return 0;
@@ -683,7 +652,7 @@ int SFH_IsSfdHeader(SFHHandle* handle, int* result)
     }
 
     handle->state = 2;
-    if (!sfh_anly_hdr_tool_ver(handle, &major, &minor)) return 0;
+    if (!SFH_AnlyHdrToolVer(handle, &major, &minor)) return 0;
     handle->version = major * 100 + minor;
     *result = 1;
     return 1;
@@ -733,7 +702,7 @@ void SFH_Finish(void)
     }
 }
 
-static inline void sfh_ClearHn(SFHHandle* objects, int capacity)
+static void initLibWork(SFHHandle* objects, int capacity)
 {
     int i;
 
@@ -753,7 +722,7 @@ void SFH_Init(int capacity, SFHHandle* objects)
 
     sfh_init_cont++;
     sfhlib_version_dummy = SFH_sbver_str;
-    sfh_ClearHn(objects, capacity);
+    initLibWork(objects, capacity);
     sfh_objinf.capacity = capacity;
     sfh_objinf.active_count = 0;
     sfh_objinf.objects = objects;

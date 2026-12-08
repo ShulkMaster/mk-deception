@@ -1,34 +1,34 @@
-#include "movie/sfx_set.h"
+#include "cri/sj.h"
+#include "sofdec/sfx.h"
 
-int SFX_GetColAdj(SfxTagInfo* info) {
-    return info->color_adjustment;
+int SFX_GetColAdj(SFXHandle* handle) {
+    return handle->color_adjustment;
 }
 
-void SFX_SetColAdj(SfxTagInfo* info, int adjustment) {
-    info->color_adjustment = adjustment;
+void SFX_SetColAdj(SFXHandle* handle, int adjustment) {
+    handle->color_adjustment = adjustment;
 }
 
-void SFX_GetTagInf(
-    SfxTagInfo* info, void** tag_data, int* tag_size) {
-    if (info->tag_info_set != 1) {
+void SFX_GetTagInf(SFXHandle* handle, void** tag_data, int* tag_size) {
+    if (handle->tag_info_set != 1) {
         *tag_data = 0;
         *tag_size = 0;
         return;
     }
-    *tag_data = info->tag_data;
-    *tag_size = info->tag_size;
+    *tag_data = handle->tag_data;
+    *tag_size = handle->tag_size;
 }
 
-void SFX_SetTagInf(SfxTagInfo* info, void* data, int size) {
-    SfxDataRange source;
-    SfxDataRange result;
+void SFX_SetTagInf(SFXHandle* handle, void* data, int size) {
+    SJCK source;
+    SJCK result;
     const char* tag;
-    SfxEffect* effect;
+    SFXZObject* effect;
 
     tag = "SFXZ";
-    effect = info->depth;
-    info->tag_data = data;
-    info->tag_size = size;
+    effect = handle->depth;
+    handle->tag_data = data;
+    handle->tag_size = size;
     source.data = data;
     source.len = size;
     if (SJ_SearchTag(&source, tag, "SFXINFE", &result) == 0) {
@@ -36,27 +36,26 @@ void SFX_SetTagInf(SfxTagInfo* info, void* data, int size) {
     } else {
         SFXZ_SetTagInf(effect, result.data, result.len);
     }
-    info->tag_info_set = 1;
+    handle->tag_info_set = 1;
 }
 
-void SFX_SetUnitWidth(SfxTagInfo* info, int width) {
-    info->unit_width = width;
+void SFX_SetUnitWidth(SFXHandle* handle, int width) {
+    handle->unit_width = width;
 }
 
-void SFX_SetOutBufSize(
-    SfxTagInfo* info, int buffer_size, int buffer_count) {
-    info->output_width = buffer_size;
-    info->output_height = buffer_count;
+void SFX_SetOutBufSize(SFXHandle* handle, int buffer_size, int buffer_count) {
+    handle->output_width = buffer_size;
+    handle->output_height = buffer_count;
 }
 
-int SFX_GetFxType(SfxTagInfo* info) {
-    return info->effect_type;
+int SFX_GetFxType(SFXHandle* handle) {
+    return handle->effect_type;
 }
 
-void SFX_SetFxType(SfxTagInfo* info, int effect_type) {
-    info->effect_type = effect_type;
+void SFX_SetFxType(SFXHandle* handle, int effect_type) {
+    handle->effect_type = effect_type;
 }
 
-void SFX_SetCompoMode(SfxTagInfo* info, int mode) {
-    info->composition_mode = mode;
+void SFX_SetCompoMode(SFXHandle* handle, int mode) {
+    handle->composition_mode = mode;
 }

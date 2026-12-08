@@ -283,7 +283,7 @@ _ListNode* ListNodeAlloc(ListPool* pool) {
     return node;
 }
 
-static inline void reset_pool(ListPool* pool) {
+void ListPoolReset(ListPool* pool) {
     _ListNode* node;
     _ListNode* previous = 0;
     char* data;
@@ -320,6 +320,10 @@ static inline void reset_pool(ListPool* pool) {
     }
 }
 
+void ListPoolClearWatermark(ListPool* pool) {
+    pool->peak_allocated = 0;
+}
+
 static void fn_stub3(void) {
     mslDebugPrintf("ListPoolDetach discarding %d un-deleted elements\n");
 }
@@ -348,8 +352,7 @@ int ListPoolAttach(
     pool->nodes = (_ListNode*)(
         (char*)memory + element_count * element_size);
 
-    reset_pool(pool);
-
-    pool->peak_allocated = 0;
+    ListPoolReset(pool);
+    ListPoolClearWatermark(pool);
     return 1;
 }

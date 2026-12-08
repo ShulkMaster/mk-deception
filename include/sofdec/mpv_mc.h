@@ -58,14 +58,6 @@ typedef struct MPVMacroblockSources {
     u8* prediction1;
 } MPVMacroblockSources;
 
-typedef struct MPVYccPlane {
-    u8* chroma0;
-    u8* chroma1;
-    u8* luma;
-    s16 chroma_stride;
-    s16 luma_stride;
-} MPVYccPlane;
-
 typedef struct MPVMotionInfo {
     s32 full_pel;
     s32 r_size;
@@ -208,7 +200,7 @@ struct MPVContext {
     MPVConditionState condition_state;
     MPVErrorInfo error_info;
     MPVFrameBuffers frame_buffers;
-    MPVYccPlane output;
+    MPVPlaneSet output;
     u32 aspect_ratio;
     s32 bit_rate;
     s32 vbv_buffer_units;
@@ -272,7 +264,6 @@ RETAIL_LAYOUT_CHECK(MPVOutputBlockSizeCheck, sizeof(MPVOutputBlock) == 0x08);
 RETAIL_LAYOUT_CHECK(MPVOutputBlocksSizeCheck, sizeof(MPVOutputBlocks) == 0x34);
 RETAIL_LAYOUT_CHECK(MPVMacroblockSourcesSizeCheck,
     sizeof(MPVMacroblockSources) == 0x10);
-RETAIL_LAYOUT_CHECK(MPVYccPlaneSizeCheck, sizeof(MPVYccPlane) == 0x10);
 RETAIL_LAYOUT_CHECK(MPVMotionInfoSizeCheck, sizeof(MPVMotionInfo) == 0x24);
 RETAIL_LAYOUT_CHECK(MPVConditionStateSizeCheck,
     sizeof(MPVConditionState) == 0xC0);
