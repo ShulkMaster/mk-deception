@@ -75,7 +75,7 @@ static Hashtable c_table_list;
 CmdScript global_script_interpreter;
 
 CmdScript* active_cmdscript;
-unsigned int* current_args;
+ScriptRawArgs* current_args;
 
 
 static inline ScriptSlotEntry* slot_entry_at(int index) {
@@ -163,9 +163,9 @@ static inline void dispatch_cmdscript_until_end(ScriptSlot* slot) {
 
         active_cmdscript->prev_pc = active_cmdscript->pc;
         builtin = *(ScriptBuiltinFn*)active_cmdscript->pc++;
-        current_args = active_cmdscript->pc++;
+        current_args = (ScriptRawArgs*)active_cmdscript->pc++;
         active_cmdscript->arg_header = current_args;
-        header = *current_args;
+        header = current_args->header;
         active_cmdscript->arg_word_count = header >> 16;
         active_cmdscript->pc += header & 0xffff;
         builtin();
@@ -326,18 +326,18 @@ void parse_args(const char* fmt, ...) {
     while (*fmt != '\0') {
         if (*fmt == 'i') {
             int* out = va_arg(ap, int*);
-            *out = current_args[arg_index];
+            *out = current_args->slots[arg_index - 1].u;
         } else if (*fmt == 'u') {
             unsigned int* out = va_arg(ap, unsigned int*);
-            *out = current_args[arg_index];
+            *out = current_args->slots[arg_index - 1].u;
         } else if (*fmt == 'f') {
             float* out = va_arg(ap, float*);
-            *out = ((float*)current_args)[arg_index];
+            *out = current_args->slots[arg_index - 1].f;
         } else if (*fmt == 's') {
             char** out = va_arg(ap, char**);
             char* result;
 
-            val = current_args[arg_index];
+            val = current_args->slots[arg_index - 1].u;
             if (val == 0) {
                 result = 0;
             } else {
@@ -351,10 +351,10 @@ void parse_args(const char* fmt, ...) {
             *out = result;
         } else if (*fmt == 'v') {
             void** out = va_arg(ap, void**);
-            *out = (void*)current_args[arg_index];
+            *out = current_args->slots[arg_index - 1].pointer;
         } else if (*fmt == 'c') {
             ScriptBuiltinFn* out = va_arg(ap, ScriptBuiltinFn*);
-            val = current_args[arg_index];
+            val = current_args->slots[arg_index - 1].u;
             if (val == 0) {
                 val = 0;
             } else if (val < (unsigned int)number_of_script_functions) {
@@ -373,7 +373,7 @@ char* get_script_string_arg(int index) {
     ScriptSlot* script;
     unsigned int strings;
 
-    value = current_args[index];
+    value = current_args->slots[index - 1].u;
     if (value == 0) {
         return 0;
     }
@@ -1032,7 +1032,7 @@ static inline const unsigned int* cmdscript_register_slot(
 }
 
 static void _set_bit_field(void) {
-    unsigned int* args;
+    ScriptRawArgs* args;
     CmdScript* cs;
     unsigned int* dst;
     unsigned int shift;
@@ -1041,11 +1041,11 @@ static void _set_bit_field(void) {
 
     args = current_args;
     cs = active_cmdscript;
-    shift = args[3];
-    dst = (unsigned int*)*cmdscript_register_slot(cs, args[1]);
+    shift = args->slots[2].u;
+    dst = (unsigned int*)*cmdscript_register_slot(cs, args->slots[0].u);
     shift >>= 16;
-    mask = args[4];
-    src = *cmdscript_register_slot(cs, args[2]);
+    mask = args->slots[3].u;
+    src = *cmdscript_register_slot(cs, args->slots[1].u);
     *dst = (*dst & ~mask) | (src << shift);
 }
 
@@ -1055,7 +1055,7 @@ static inline unsigned int* cmdscript_mutable_register_slot(
 }
 
 static void _get_bit_field(void) {
-    unsigned int* args;
+    ScriptRawArgs* args;
     CmdScript* cs;
     unsigned int mask;
     unsigned int shift;
@@ -1063,40 +1063,40 @@ static void _get_bit_field(void) {
 
     args = current_args;
     cs = active_cmdscript;
-    shift = args[3];
-    val = *cmdscript_register_slot(cs, args[2]);
-    mask = args[4];
+    shift = args->slots[2].u;
+    val = *cmdscript_register_slot(cs, args->slots[1].u);
+    mask = args->slots[3].u;
     val &= mask;
     shift >>= 16;
     val >>= shift;
-    *cmdscript_mutable_register_slot(cs, args[1]) = val;
+    *cmdscript_mutable_register_slot(cs, args->slots[0].u) = val;
 }
 
 static void _copy_stream_to_address(void) {
-    unsigned int* args;
+    ScriptRawArgs* args;
     CmdScript* cs;
     void* dst;
     unsigned int size;
 
     args = current_args;
     cs = active_cmdscript;
-    dst = (void*)*cmdscript_register_slot(cs, args[1]);
-    size = args[2] * sizeof(*args);
-    memcpy(dst, &args[3], size);
+    dst = (void*)*cmdscript_register_slot(cs, args->slots[0].u);
+    size = args->slots[1].u * sizeof(args->slots[0]);
+    memcpy(dst, &args->slots[2], size);
 }
 
 static void _call_script_function(void) {
-    unsigned int* args;
+    ScriptRawArgs* args;
     int func_index;
     int argument_count;
     ScriptSlot* slot;
     ScriptFuncDef* function;
 
     args = current_args;
-    argument_count = (unsigned short)args[0] - 1;
-    func_index = args[1];
+    argument_count = (unsigned short)args->header - 1;
+    func_index = args->slots[0].u;
     push_script_stack_frame(1);
-    memcpy(active_cmdscript->stack_sp->args, &current_args[2],
+    memcpy(active_cmdscript->stack_sp->args, &current_args->slots[1],
            argument_count * sizeof(unsigned int));
     func_index--;
     slot = active_cmdscript->mko;
@@ -1109,7 +1109,7 @@ static void _call_script_function(void) {
 
 static void _load_table_address(void)
 {
-    unsigned int* args;
+    ScriptRawArgs* args;
     CmdScript* cs;
     unsigned int table_id;
     unsigned int idx;
@@ -1118,35 +1118,35 @@ static void _load_table_address(void)
 
     args = current_args;
     cs = active_cmdscript;
-    table_id = args[2];
-    idx = args[1];
+    table_id = args->slots[1].u;
+    idx = args->slots[0].u;
     table = get_data_table(cs->mko, table_id);
     destination = &cs->regs[idx];
     *destination = (unsigned int)table;
 }
 
 static void _unconditional_branch(void) {
-    unsigned int* args;
+    ScriptRawArgs* args;
     CmdScript* cs;
     int rel;
     unsigned int* base;
 
     args = current_args;
     cs = active_cmdscript;
-    rel = args[1];
+    rel = args->slots[0].u;
     base = cs->pc;
     cs->pc = base + rel;
 }
 
 static void _conditional_branch(void) {
     CmdScript* cs;
-    unsigned int* args;
+    ScriptRawArgs* args;
     int rel;
     unsigned int* base;
 
     cs = active_cmdscript;
     args = current_args;
-    rel = args[1];
+    rel = args->slots[0].u;
     if (cs->regs[0] != 0) {
         return;
     }
@@ -1155,7 +1155,7 @@ static void _conditional_branch(void) {
 }
 
 static void _compare_float_float(void) {
-    unsigned int* args;
+    ScriptRawArgs* args;
     CmdScript* cs;
     CmdScriptReg index;
     CmdScriptRegister* destination;
@@ -1168,10 +1168,10 @@ static void _compare_float_float(void) {
     result = 0;
     cs = active_cmdscript;
     args = current_args;
-    index = args[1];
+    index = args->slots[0].u;
     destination = &cs->registers[index];
-    right = &cs->registers[args[2]];
-    op = args[3];
+    right = &cs->registers[args->slots[1].u];
+    op = args->slots[2].u;
     a = destination->real;
     b = right->real;
     switch (op) {
@@ -1204,7 +1204,7 @@ static void _compare_float_float(void) {
 }
 
 static void _compare_uint_uint(void) {
-    unsigned int* args;
+    ScriptRawArgs* args;
     CmdScript* cs;
     CmdScriptReg index;
     CmdScriptRegister* destination;
@@ -1217,10 +1217,10 @@ static void _compare_uint_uint(void) {
     result = 0;
     cs = active_cmdscript;
     args = current_args;
-    index = args[1];
+    index = args->slots[0].u;
     destination = &cs->registers[index];
-    right = &cs->registers[args[2]];
-    op = args[3];
+    right = &cs->registers[args->slots[1].u];
+    op = args->slots[2].u;
     a = destination->word;
     b = right->word;
     switch (op) {
@@ -1261,7 +1261,7 @@ static void _compare_uint_uint(void) {
 }
 
 static void _compare_int_int(void) {
-    unsigned int* args;
+    ScriptRawArgs* args;
     CmdScript* cs;
     CmdScriptReg index;
     CmdScriptRegister* destination;
@@ -1274,10 +1274,10 @@ static void _compare_int_int(void) {
     result = 0;
     cs = active_cmdscript;
     args = current_args;
-    index = args[1];
+    index = args->slots[0].u;
     destination = &cs->registers[index];
-    right = &cs->registers[args[2]];
-    op = args[3];
+    right = &cs->registers[args->slots[1].u];
+    op = args->slots[2].u;
     a = destination->word;
     b = right->word;
     switch (op) {
@@ -1318,7 +1318,7 @@ static void _compare_int_int(void) {
 }
 
 static void _combine_float_float(void) {
-    unsigned int* args;
+    ScriptRawArgs* args;
     CmdScript* cs;
     CmdScriptReg index;
     CmdScriptRegister* destination;
@@ -1331,10 +1331,10 @@ static void _combine_float_float(void) {
     result = 0.0f;
     cs = active_cmdscript;
     args = current_args;
-    index = args[1];
+    index = args->slots[0].u;
     destination = &cs->registers[index];
-    right = &cs->registers[args[2]];
-    op = args[3];
+    right = &cs->registers[args->slots[1].u];
+    op = args->slots[2].u;
     a = destination->real;
     b = right->real;
     switch (op) {
@@ -1362,18 +1362,18 @@ static void _combine_uint_uint(void) {
     unsigned int b;
     unsigned int result;
     CmdScriptOp op;
-    unsigned int* args;
+    ScriptRawArgs* args;
     CmdScriptReg source_index;
     CmdScriptReg destination_index;
 
     result = 0;
     cs = active_cmdscript;
     args = current_args;
-    destination_index = *++args;
+    destination_index = args->slots[0].u;
     destination = &cs->registers[destination_index];
-    source_index = *++args;
+    source_index = args->slots[1].u;
     right = cmdscript_register_slot(cs, source_index);
-    op = *++args;
+    op = args->slots[2].u;
     a = destination->word;
     b = *right;
     switch (op) {
@@ -1409,7 +1409,7 @@ static void _combine_uint_uint(void) {
 }
 
 static void _combine_int_int(void) {
-    unsigned int* args;
+    ScriptRawArgs* args;
     CmdScript* cs;
     CmdScriptReg index;
     CmdScriptRegister* destination;
@@ -1422,10 +1422,10 @@ static void _combine_int_int(void) {
     result = 0;
     cs = active_cmdscript;
     args = current_args;
-    index = args[1];
+    index = args->slots[0].u;
     destination = &cs->registers[index];
-    right = &cs->registers[args[2]];
-    op = args[3];
+    right = &cs->registers[args->slots[1].u];
+    op = args->slots[2].u;
     a = destination->word;
     b = right->word;
     switch (op) {
@@ -1461,7 +1461,7 @@ static void _combine_int_int(void) {
 }
 
 static void _copy_register_to_address(void) {
-    unsigned int* args;
+    ScriptRawArgs* args;
     CmdScript* script;
     unsigned int value;
     unsigned int source_index;
@@ -1470,9 +1470,9 @@ static void _copy_register_to_address(void) {
 
     args = current_args;
     script = active_cmdscript;
-    source_index = args[2];
-    destination_index = args[1];
-    size = args[3];
+    source_index = args->slots[1].u;
+    destination_index = args->slots[0].u;
+    size = args->slots[2].u;
     value = *cmdscript_register_slot(script, source_index);
     memcpy((void*)*cmdscript_register_slot(script, destination_index), &value, size);
 }
@@ -1489,13 +1489,13 @@ static void _copy_column_address_to_register(void) {
 
     script = active_cmdscript;
 
-    destination = current_args[1];
-    table_slot = &script->regs[current_args[2]];
+    destination = current_args->slots[0].u;
+    table_slot = &script->regs[current_args->slots[1].u];
 
-    offset = current_args[4];
-    row_slot = &script->regs[current_args[3]];
+    offset = current_args->slots[3].u;
+    row_slot = &script->regs[current_args->slots[2].u];
 
-    stride = current_args[5];
+    stride = current_args->slots[4].u;
     row = *row_slot;
     table = *table_slot;
 
@@ -1506,7 +1506,7 @@ static void _copy_column_address_to_register(void) {
 }
 
 static void _copy_column_to_register(void) {
-    unsigned int* args;
+    ScriptRawArgs* args;
     CmdScript* script;
     const unsigned int* row_slot;
     unsigned int destination;
@@ -1520,12 +1520,12 @@ static void _copy_column_to_register(void) {
     value = 0;
     args = current_args;
     script = active_cmdscript;
-    row_slot = cmdscript_register_slot(script, args[3]);
-    destination = args[1];
-    offset = args[4];
-    table = *cmdscript_register_slot(script, args[2]);
-    stride = args[5];
-    size = args[6];
+    row_slot = cmdscript_register_slot(script, args->slots[2].u);
+    destination = args->slots[0].u;
+    offset = args->slots[3].u;
+    table = *cmdscript_register_slot(script, args->slots[1].u);
+    stride = args->slots[4].u;
+    size = args->slots[5].u;
     row = *row_slot;
     if (table != 0) {
         unsigned int* destination_slot;
@@ -1538,20 +1538,20 @@ static void _copy_column_to_register(void) {
 }
 
 static void _copy_constant_to_variable(void) {
-    unsigned int* args;
+    ScriptRawArgs* args;
     CmdScript* cs;
     unsigned int* stack_words;
 
     args = current_args;
     cs = active_cmdscript;
     stack_words = (unsigned int*)cs->stack_sp;
-    stack_words[args[1]] = args[2];
+    stack_words[args->slots[0].u] = args->slots[1].u;
 }
 
 static void _copy_register_to_variable(void) {
     CmdScript* script = active_cmdscript;
-    int variable_index = current_args[1];
-    int register_index = current_args[2];
+    int variable_index = current_args->slots[0].u;
+    int register_index = current_args->slots[1].u;
     unsigned int* variables = (unsigned int*)script->stack_sp;
     const CmdScriptRegister* source = &script->registers[register_index];
 
@@ -1559,8 +1559,8 @@ static void _copy_register_to_variable(void) {
 }
 
 static void _copy_variable_to_register(void) {
-    unsigned int* slot = &active_cmdscript->registers[current_args[1]].word;
-    *slot = ((unsigned int*)active_cmdscript->stack_sp)[current_args[2]];
+    unsigned int* slot = &active_cmdscript->registers[current_args->slots[0].u].word;
+    *slot = ((unsigned int*)active_cmdscript->stack_sp)[current_args->slots[1].u];
 }
 
 static void _copy_register_to_register(void) {
@@ -1569,21 +1569,21 @@ static void _copy_register_to_register(void) {
     unsigned int* destination_slot;
 
     cs = active_cmdscript;
-    source_slot = &cs->regs[current_args[2]];
-    destination_slot = &cs->regs[current_args[1]];
+    source_slot = &cs->regs[current_args->slots[1].u];
+    destination_slot = &cs->regs[current_args->slots[0].u];
     *destination_slot = *source_slot;
 }
 
 static void _copy_constant_to_register(void) {
-    unsigned int* slot = &active_cmdscript->registers[current_args[1]].word;
-    *slot = current_args[2];
+    unsigned int* slot = &active_cmdscript->registers[current_args->slots[0].u].word;
+    *slot = current_args->slots[1].u;
 }
 
 static void _copy_register_to_instruction(void) {
-    unsigned int* args;
+    ScriptRawArgs* args;
     CmdScript* cs;
 
     args = current_args;
     cs = active_cmdscript;
-    cs->pc[args[2]] = *cmdscript_register_slot(cs, args[1]);
+    cs->pc[args->slots[1].u] = *cmdscript_register_slot(cs, args->slots[0].u);
 }

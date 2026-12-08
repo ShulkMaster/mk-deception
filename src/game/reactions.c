@@ -383,7 +383,7 @@ void fight_fx_im_hit_flash(
     MkObj* object,
     int bone,
     int use_bone,
-    void* script_args,
+    ScriptRawArgs* script_args,
     float y_offset) {
     fight_fx_flash(player, object, "hit_fx", bone, use_bone, y_offset);
 }

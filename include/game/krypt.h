@@ -5,6 +5,7 @@
 #include "runtime/anim_pdata.h"
 #include "runtime/image.h"
 typedef struct MkFileInfo MkFileInfo;
+typedef struct ScriptRawArgs ScriptRawArgs;
 #include "runtime/mk_struct.h"
 #include "runtime/sound_tracker.h"
 #include "mwScreenEngine/TextureCollection.h"
@@ -184,9 +185,9 @@ int get_krypt_current_column(void);
 int get_krypt_current_row(void);
 void transition_to_krypt_character_anim_script(int animation_id, int flags, int step);
 void set_krypt_character_anim_script(
-    int animation_id, int flags, void* script_args, float step);
-void set_krypt_character_previous_root_angle(void* script_args, float angle);
-void set_krypt_character_angle(void* script_args, float angle);
+    int animation_id, int flags, ScriptRawArgs* script_args, float step);
+void set_krypt_character_previous_root_angle(ScriptRawArgs* script_args, float angle);
+void set_krypt_character_angle(ScriptRawArgs* script_args, float angle);
 void set_krypt_character_pos(Vec* position);
 
 /* Sbss globals */

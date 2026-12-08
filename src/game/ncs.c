@@ -1695,7 +1695,7 @@ void start_gore2_update(void) {
                         object->ang.y = 0.0f;
                         object->ang.x = 0.0f;
                         sobj->flags_word_08 = 0;
-                        sobj->flags_08_bits.bit6 = 1;
+                        sobj->flags_08_bits.pos_enabled = 1;
                         sobj->flags_08_bits.bit0 = 0;
                         sobj->flags09_bits.bit7 = 0;
                         sobj->flags09_bits.bit4 = 1;

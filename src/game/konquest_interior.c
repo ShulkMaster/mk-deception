@@ -736,8 +736,8 @@ static void place_interior_room_objects(KonquestRoomObject* rec) {
                 sobj->ang.y = 0.0f;
                 sobj->ang.x = 0.0f;
                 sobj->ang.y = sobj->ang.y + rec->angle;
-                sobj->flags_08_bits.bit7 = 1;
-                sobj->flags_08_bits.bit4 = 1;
+                sobj->flags_08_bits.pos_dirty = 1;
+                sobj->flags_08_bits.ang_dirty = 1;
                 position.x =
                     konquest_pdata->fallback_tile_position.x + rec->position.x;
                 position.y =
@@ -906,8 +906,8 @@ void place_fighting_arena_walls(MkObj* object, KonquestRoomObject* rec) {
             sobj->ang.y = 0.0f;
             sobj->ang.x = 0.0f;
             sobj->ang.y = sobj->ang.y + rec->angle;
-            sobj->flags_08_bits.bit7 = 1;
-            sobj->flags_08_bits.bit4 = 1;
+            sobj->flags_08_bits.pos_dirty = 1;
+            sobj->flags_08_bits.ang_dirty = 1;
             tex = rec->textures;
             if (tex != 0) {
                 for (; tex->material_id != 0; tex++) {

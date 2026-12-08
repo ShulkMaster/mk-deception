@@ -3424,7 +3424,7 @@ void npc_snap_to_face_monk(void) {
 
 void npc_run_punch_animation(
     int animation_id, int flags, int unused, int use_blend,
-    void* script_args, float gravity) {
+    ScriptRawArgs* script_args, float gravity) {
     AnimPdata* animation_pdata;
     struct KonquestNpcAnimState* reaction =
         (struct KonquestNpcAnimState*)pdata_of_proc(aproc);

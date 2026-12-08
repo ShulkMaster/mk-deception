@@ -577,8 +577,8 @@ void sobj_get_pos_vel(MkSobj* sobj, Vec* out) {
 void sobj_set_pos_vel(MkSobj* mksobj, void* vel) {
     Vec* velocity = vel;
 
-    mksobj->flags_08_bits.bit6 = 1;
-    mksobj->flags_08_bits.bit5 = 1;
+    mksobj->flags_08_bits.pos_enabled = 1;
+    mksobj->flags_08_bits.pos_vel_enabled = 1;
     mksobj->pos_vel.x = velocity->x;
     mksobj->pos_vel.y = velocity->y;
     mksobj->pos_vel.z = velocity->z;
@@ -593,7 +593,7 @@ void sobj_get_ang(MkSobj* sobj, Vec* out) {
 void sobj_set_ang(MkSobj* sobj, void* value) {
     Vec* ang = value;
 
-    sobj->flags_08_bits.bit4 = 1;
+    sobj->flags_08_bits.ang_dirty = 1;
     sobj->ang.x = ang->x;
     sobj->ang.y = ang->y;
     sobj->ang.z = ang->z;
@@ -608,7 +608,7 @@ void sobj_get_pos(MkSobj* sobj, Vec* out) {
 void sobj_set_pos(MkSobj* sobj, void* value) {
     Vec* pos = value;
 
-    sobj->flags_08_bits.bit7 = 1;
+    sobj->flags_08_bits.pos_dirty = 1;
     sobj->pos.x = pos->x;
     sobj->pos.y = pos->y;
     sobj->pos.z = pos->z;
@@ -2181,16 +2181,16 @@ void update_mksobj(MkSobj* sobj) {
     matrix = &mksobj->frame->modelling;
     changed = 0;
 
-    if (mksobj->flags_08_bits.bit5 != 0) {
+    if (mksobj->flags_08_bits.pos_vel_enabled != 0) {
         mksobj->pos.x += mksobj->pos_vel.x * obj_game_speed;
         mksobj->pos.y += mksobj->pos_vel.y * obj_game_speed;
         mksobj->pos.z += mksobj->pos_vel.z * obj_game_speed;
     }
-    if (mksobj->flags_08_bits.bit5 != 0 ||
-        mksobj->flags_08_bits.bit6 != 0 ||
-        mksobj->flags_08_bits.bit7 != 0) {
+    if (mksobj->flags_08_bits.pos_vel_enabled != 0 ||
+        mksobj->flags_08_bits.pos_enabled != 0 ||
+        mksobj->flags_08_bits.pos_dirty != 0) {
         changed = 1;
-        mksobj->flags_08_bits.bit7 = 0;
+        mksobj->flags_08_bits.pos_dirty = 0;
         matrix->pos = *(RwV3d*)&mksobj->pos;
     }
 
@@ -2200,10 +2200,10 @@ void update_mksobj(MkSobj* sobj) {
         mksobj->ang.z += mksobj->ang_vel.z * obj_game_speed;
     }
     if (mksobj->flags_08_bits.angular_velocity_enabled != 0 ||
-        mksobj->flags_08_bits.bit3 != 0 ||
-        mksobj->flags_08_bits.bit4 != 0 ||
+        mksobj->flags_08_bits.ang_enabled != 0 ||
+        mksobj->flags_08_bits.ang_dirty != 0 ||
         mksobj->flags_08_bits.scale_dirty != 0) {
-        mksobj->flags_08_bits.bit4 = 0;
+        mksobj->flags_08_bits.ang_dirty = 0;
         mksobj->ang.x = normalize_obj_angle(mksobj->ang.x);
         mksobj->ang.y = normalize_obj_angle(mksobj->ang.y);
         mksobj->ang.z = normalize_obj_angle(mksobj->ang.z);
@@ -2280,7 +2280,7 @@ void obj_set_sobj_pos(MkObj* obj, unsigned int id, Vec* pos) {
         sobj->pos.x = pos->x;
         sobj->pos.y = pos->y;
         sobj->pos.z = pos->z;
-        sobj->flags_08_bits.bit7 = 1;
+        sobj->flags_08_bits.pos_dirty = 1;
     }
 }
 
@@ -2452,7 +2452,7 @@ static inline MkSobj* create_sobj_for_frame(RwFrame* frame, unsigned int flags) 
         }
         new_sobj->frame = frame;
         new_sobj->flags_word_08 = 0;
-        new_sobj->flags_08_bits.bit7 = 1;
+        new_sobj->flags_08_bits.pos_dirty = 1;
         new_sobj->flags_08_bits.bit0 = 1;
         new_sobj->render_flags = 0;
         frameMatrix = &new_sobj->frame->modelling;

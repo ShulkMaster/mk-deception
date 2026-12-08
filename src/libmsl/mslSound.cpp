@@ -1,4 +1,4 @@
-/* TODO: [review] 27 stripped-function literal records are reconstruction artifacts;
+/* TODO: [review] 12 stripped-function literal records are reconstruction artifacts;
  * their pointers occupy .sdata; missing function bodies remain unrecovered. */
 #include "msl/mslBank.h"
 
@@ -716,18 +716,57 @@ extern "C" _mslSound* mslSoundLoad(
     return result;
 }
 
-static const char* s_mslSoundSetDuckPitchFormat =
-    "%s failed (%s == %08x).\n";
-static const char* s_mslSoundSetDuckPitchName =
-    "mslSoundSetDuckPitch";
-static const char* s_mslSoundSetDuckPitchArgument =
-    "WRAPPED_ARG";
-static const char* s_mslSoundSetDuckPanName =
-    "mslSoundSetDuckPan";
-static const char* s_mslSoundSetDuckVolName =
-    "mslSoundSetDuckVol";
-static const char* s_mslSoundSetPitchName =
-    "mslSoundSetPitch";
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x80); mslSoundSetPan body on pitch_scale, compiles to 0x80; field choice inferred. */
+extern "C" void mslSoundSetDuckPitch(u32 handle, float value) {
+    _ListNode* node = ListNodeFind(&g_listPoolSound, handle);
+
+    if (node == 0) {
+        mslDebugPrintf(
+            "%s failed (%s == %08x).\n", "mslSoundSetDuckPitch",
+            "WRAPPED_ARG", handle);
+    } else {
+        ((_mslSound*)ListNodeData(0, node))->pitch_scale = value;
+    }
+}
+
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x80); mslSoundSetPan body on pan_offset, compiles to 0x80; field choice inferred. */
+extern "C" void mslSoundSetDuckPan(u32 handle, float value) {
+    _ListNode* node = ListNodeFind(&g_listPoolSound, handle);
+
+    if (node == 0) {
+        mslDebugPrintf(
+            "%s failed (%s == %08x).\n", "mslSoundSetDuckPan",
+            "WRAPPED_ARG", handle);
+    } else {
+        ((_mslSound*)ListNodeData(0, node))->pan_offset = value;
+    }
+}
+
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x80); mslSoundSetPan body on volume_scale, compiles to 0x80; field choice inferred. */
+extern "C" void mslSoundSetDuckVol(u32 handle, float value) {
+    _ListNode* node = ListNodeFind(&g_listPoolSound, handle);
+
+    if (node == 0) {
+        mslDebugPrintf(
+            "%s failed (%s == %08x).\n", "mslSoundSetDuckVol",
+            "WRAPPED_ARG", handle);
+    } else {
+        ((_mslSound*)ListNodeData(0, node))->volume_scale = value;
+    }
+}
+
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x80); mslSoundSetPan body on pitch, compiles to 0x80; field choice inferred. */
+extern "C" void mslSoundSetPitch(u32 handle, float value) {
+    _ListNode* node = ListNodeFind(&g_listPoolSound, handle);
+
+    if (node == 0) {
+        mslDebugPrintf(
+            "%s failed (%s == %08x).\n", "mslSoundSetPitch",
+            "WRAPPED_ARG", handle);
+    } else {
+        ((_mslSound*)ListNodeData(0, node))->pitch = value;
+    }
+}
 
 extern "C" void mslSoundSetPan(u32 handle, float pan) {
     _ListNode* node = ListNodeFind(&g_listPoolSound, handle);
@@ -753,24 +792,112 @@ extern "C" void mslSoundSetVol(u32 handle, float volume) {
     }
 }
 
-static const char* s_mslSoundGetDuckPitchName =
-    "mslSoundGetDuckPitch";
-static const char* s_mslSoundGetDuckPanName =
-    "mslSoundGetDuckPan";
-static const char* s_mslSoundGetDuckVolName =
-    "mslSoundGetDuckVol";
-static const char* s_mslSoundGetPitchName =
-    "mslSoundGetPitch";
-static const char* s_mslSoundGetPanName =
-    "mslSoundGetPan";
-static const char* s_mslSoundGetVolName =
-    "mslSoundGetVol";
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x78); mslSoundStop lookup with a field read, compiles to 0x78; field choice and 0.0f failure value inferred. */
+extern "C" float mslSoundGetDuckPitch(u32 handle) {
+    _ListNode* node = ListNodeFind(&g_listPoolSound, handle);
+
+    if (node == 0) {
+        mslDebugPrintf(
+            "%s failed (%s == %08x).\n", "mslSoundGetDuckPitch",
+            "WRAPPED_ARG", handle);
+        return 0.0f;
+    }
+    return ((_mslSound*)ListNodeData(0, node))->pitch_scale;
+}
+
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x78); mslSoundStop lookup with a field read, compiles to 0x78; field choice and 0.0f failure value inferred. */
+extern "C" float mslSoundGetDuckPan(u32 handle) {
+    _ListNode* node = ListNodeFind(&g_listPoolSound, handle);
+
+    if (node == 0) {
+        mslDebugPrintf(
+            "%s failed (%s == %08x).\n", "mslSoundGetDuckPan",
+            "WRAPPED_ARG", handle);
+        return 0.0f;
+    }
+    return ((_mslSound*)ListNodeData(0, node))->pan_offset;
+}
+
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x78); mslSoundStop lookup with a field read, compiles to 0x78; field choice and 0.0f failure value inferred. */
+extern "C" float mslSoundGetDuckVol(u32 handle) {
+    _ListNode* node = ListNodeFind(&g_listPoolSound, handle);
+
+    if (node == 0) {
+        mslDebugPrintf(
+            "%s failed (%s == %08x).\n", "mslSoundGetDuckVol",
+            "WRAPPED_ARG", handle);
+        return 0.0f;
+    }
+    return ((_mslSound*)ListNodeData(0, node))->volume_scale;
+}
+
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x78); mslSoundStop lookup with a field read, compiles to 0x78; field choice and 0.0f failure value inferred. */
+extern "C" float mslSoundGetPitch(u32 handle) {
+    _ListNode* node = ListNodeFind(&g_listPoolSound, handle);
+
+    if (node == 0) {
+        mslDebugPrintf(
+            "%s failed (%s == %08x).\n", "mslSoundGetPitch",
+            "WRAPPED_ARG", handle);
+        return 0.0f;
+    }
+    return ((_mslSound*)ListNodeData(0, node))->pitch;
+}
+
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x78); mslSoundStop lookup with a field read, compiles to 0x78; field choice and 0.0f failure value inferred. */
+extern "C" float mslSoundGetPan(u32 handle) {
+    _ListNode* node = ListNodeFind(&g_listPoolSound, handle);
+
+    if (node == 0) {
+        mslDebugPrintf(
+            "%s failed (%s == %08x).\n", "mslSoundGetPan",
+            "WRAPPED_ARG", handle);
+        return 0.0f;
+    }
+    return ((_mslSound*)ListNodeData(0, node))->pan;
+}
+
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x78); mslSoundStop lookup with a field read, compiles to 0x78; field choice and 0.0f failure value inferred. */
+extern "C" float mslSoundGetVol(u32 handle) {
+    _ListNode* node = ListNodeFind(&g_listPoolSound, handle);
+
+    if (node == 0) {
+        mslDebugPrintf(
+            "%s failed (%s == %08x).\n", "mslSoundGetVol",
+            "WRAPPED_ARG", handle);
+        return 0.0f;
+    }
+    return ((_mslSound*)ListNodeData(0, node))->volume;
+}
+
 static const char* s_mslSoundGetNameName =
     "mslSoundGetName";
-static const char* s_mslSoundUnPauseName =
-    "mslSoundUnPause";
-static const char* s_mslSoundPauseName =
-    "mslSoundPause";
+
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x170); mslSoundStop lookup around _mslSoundUnPause, compiles to 0x170. */
+extern "C" void mslSoundUnPause(u32 handle) {
+    _ListNode* node = ListNodeFind(&g_listPoolSound, handle);
+
+    if (node == 0) {
+        mslDebugPrintf(
+            "%s failed (%s == %08x).\n", "mslSoundUnPause",
+            "WRAPPED_ARG", handle);
+    } else {
+        _mslSoundUnPause((_mslSound*)ListNodeData(0, node));
+    }
+}
+
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0xF4); mslSoundStop lookup around _mslSoundPause, compiles to 0xF4. */
+extern "C" void mslSoundPause(u32 handle) {
+    _ListNode* node = ListNodeFind(&g_listPoolSound, handle);
+
+    if (node == 0) {
+        mslDebugPrintf(
+            "%s failed (%s == %08x).\n", "mslSoundPause",
+            "WRAPPED_ARG", handle);
+    } else {
+        _mslSoundPause((_mslSound*)ListNodeData(0, node));
+    }
+}
 
 extern "C" void mslSoundStop(u32 handle) {
     _ListNode* node = ListNodeFind(&g_listPoolSound, handle);
@@ -785,5 +912,15 @@ extern "C" void mslSoundStop(u32 handle) {
     }
 }
 
-static const char* s_mslSoundIsPlayingName =
-    "mslSoundIsPlaying";
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0xB0); mslSoundStop lookup around _mslSoundIsPlaying, compiles to 0xB0. */
+extern "C" int mslSoundIsPlaying(u32 handle) {
+    _ListNode* node = ListNodeFind(&g_listPoolSound, handle);
+
+    if (node == 0) {
+        mslDebugPrintf(
+            "%s failed (%s == %08x).\n", "mslSoundIsPlaying",
+            "WRAPPED_ARG", handle);
+        return 0;
+    }
+    return _mslSoundIsPlaying((_mslSound*)ListNodeData(0, node));
+}

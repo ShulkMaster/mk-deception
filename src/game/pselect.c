@@ -32,6 +32,7 @@
 #include "runtime/utils.h"
 #include "runtime/sound.h"
 #include "game/minigames.h"
+#include "game/mk_chess.h"
 
 #ifdef VERSION_GQNE5D
 #define PSELECT_HEAD_COUNT 0x1B
@@ -144,19 +145,6 @@ static float p_save_bg_profile(void);
 
 
 
-struct ChessDefInfo {
-    int bgnd_num;
-    int p1_empty;
-    char pad08[4];
-    int team0[5];
-    int p2_empty;
-    char pad24[4];
-    int team1[5];
-    int ready;
-};
-
-extern struct ChessDefInfo g_chess_definition_info;
-float p_mk_chess(void);
 
 static int pselect_mode;
 static int background_selbox_pos;
@@ -2173,7 +2161,7 @@ failed:
 
 float p_bg_pselect(void) {
     GameInfo* gi;
-    struct ChessDefInfo* chess;
+    ChessGameDefinition* chess;
     int* chess_team0;
     int* chess_team1;
     struct BgPselectPdata* pdata;
@@ -2214,8 +2202,8 @@ float p_bg_pselect(void) {
 
     gi = &g_game_info;
     chess = &g_chess_definition_info;
-    chess_team0 = chess->team0;
-    chess_team1 = chess->team1;
+    chess_team0 = chess->teams[0].characters;
+    chess_team1 = chess->teams[1].characters;
     for (;;) {
         n_selecting = 0;
         if (gi->plyr0.player_state == 1) {
@@ -2256,10 +2244,10 @@ float p_bg_pselect(void) {
                 memcpy(chess_team1, pdata->team1, sizeof(pdata->team1));
                 p1_empty = (gi->plyr0.player_state == 0);
                 p2_empty = (gi->plyr1.player_state == 0);
-                chess->ready = 1;
-                chess->p1_empty = p1_empty;
-                chess->p2_empty = p2_empty;
-                g_chess_definition_info.bgnd_num = force_bgnd_num;
+                chess->enabled = 1;
+                chess->teams[0].type = p1_empty;
+                chess->teams[1].type = p2_empty;
+                g_chess_definition_info.background = force_bgnd_num;
             }
             if (target_game_mode == 3) {
                 gamelogic_jump(5, p_mk_chess);

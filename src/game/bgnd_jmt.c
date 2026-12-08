@@ -851,7 +851,7 @@ static void insert_obj_ctrl_section(MkSobj* object, int section) {
     update = (struct BgndUpdateData*)pdata;
     update->object = object;
     update->group_id = section;
-    object->flags_08_bits.bit6 = 1;
+    object->flags_08_bits.pos_enabled = 1;
     update->origin.x = object->pos.x;
     update->origin.y = object->pos.y;
     update->origin.z = object->pos.z;

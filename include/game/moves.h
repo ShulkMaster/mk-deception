@@ -7,6 +7,7 @@ typedef struct AnimScript AniData;
 struct MovesAttackInfo;
 typedef struct MkObj MkObj;
 typedef struct PlyrPdata PlyrPdata;
+typedef struct ScriptRawArgs ScriptRawArgs;
 
 int is_weapon_style(struct GlobalMoveset* style);
 void advance_active_moveset(struct PlyrPdata* player);
@@ -68,7 +69,7 @@ float j_flying_kick(void);
 int get_victory_flip_flags(void);
 void smoke_victory_entrance(void);
 void kill_spear(void);
-void start_scorpion_teleport_scale(void*, float scale_rate, float hold_ticks);
+void start_scorpion_teleport_scale(ScriptRawArgs* script_args, float scale_rate, float hold_ticks);
 float victory(void);
 void disable_mileena_collisions(int);
 float j_ass_rollup(void);

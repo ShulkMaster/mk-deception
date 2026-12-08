@@ -38,10 +38,6 @@ typedef struct SfdAdxtWork {
 
 RETAIL_LAYOUT_CHECK(SfdAdxtWorkSizeCheck, sizeof(SfdAdxtWork) == 0x50);
 
-extern int ADXT_DiscardSmpl(ADXTHandle* decoder, int samples);
-extern int ADXT_SetOutVol(ADXTHandle* decoder, int volume);
-extern int ADXT_SetOutPan(ADXTHandle* decoder, int channel, int pan);
-
 int sfadxt_stat = 0;
 static int sfadxt_adxterr = 0;
 static SfdAdxtParameters sfadxt_para;
@@ -92,12 +88,12 @@ static void sfadxt_CopyData(SfdHandle* handle, const unsigned char* data,
 static void SFADXT_SetSpeed(SfdHandle* handle, int speed);
 static int SFADXT_GetOutVol(SfdHandle* handle,
                             SfdAudioOutputCallbacks* callbacks);
-static int SFADXT_SetOutVol(SfdHandle* handle, int volume,
-                            SfdAudioOutputCallbacks* callbacks);
+static void SFADXT_SetOutVol(SfdHandle* handle, int volume,
+                             SfdAudioOutputCallbacks* callbacks);
 static int SFADXT_GetOutPan(SfdHandle* handle, int channel,
                             SfdAudioOutputCallbacks* callbacks);
-static int SFADXT_SetOutPan(SfdHandle* handle, int channel, int pan,
-                            SfdAudioOutputCallbacks* callbacks);
+static void SFADXT_SetOutPan(SfdHandle* handle, int channel, int pan,
+                             SfdAudioOutputCallbacks* callbacks);
 static int SFADXT_Seek(SfdHandle* handle, SfdTransportValue parameter,
                        int value);
 static int SFADXT_AddRead(SfdHandle* handle, SfdTransportValue parameter,
@@ -222,7 +218,7 @@ static int SFADXT_Pause(SfdHandle* handle, int state)
             int scale;
             int value;
             int samples;
-            int requested;
+            s32 requested;
             SfdTimerTestTime elapsed;
 
             SFTIM_GetTimeOneFrmVideo(handle, &value, &scale);
@@ -920,10 +916,10 @@ static int SFADXT_GetOutVol(SfdHandle* handle,
     return ADXT_GetOutVol(SFADXT_WORK(handle)->decoder);
 }
 
-static int SFADXT_SetOutVol(SfdHandle* handle, int volume,
-                            SfdAudioOutputCallbacks* callbacks)
+static void SFADXT_SetOutVol(SfdHandle* handle, int volume,
+                             SfdAudioOutputCallbacks* callbacks)
 {
-    return ADXT_SetOutVol(SFADXT_WORK(handle)->decoder, volume);
+    ADXT_SetOutVol(SFADXT_WORK(handle)->decoder, volume);
 }
 
 static int SFADXT_GetOutPan(SfdHandle* handle, int channel,
@@ -932,8 +928,8 @@ static int SFADXT_GetOutPan(SfdHandle* handle, int channel,
     return ADXT_GetOutPan(SFADXT_WORK(handle)->decoder, channel);
 }
 
-static int SFADXT_SetOutPan(SfdHandle* handle, int channel, int pan,
-                            SfdAudioOutputCallbacks* callbacks)
+static void SFADXT_SetOutPan(SfdHandle* handle, int channel, int pan,
+                             SfdAudioOutputCallbacks* callbacks)
 {
-    return ADXT_SetOutPan(SFADXT_WORK(handle)->decoder, channel, pan);
+    ADXT_SetOutPan(SFADXT_WORK(handle)->decoder, channel, pan);
 }

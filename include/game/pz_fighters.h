@@ -11,6 +11,9 @@ typedef struct AnimScript AniData;
 typedef struct PuzzleAttackParameters PuzzleAttackParameters;
 typedef struct ScriptSlot ScriptSlot;
 typedef struct PuzzleFighterMove PuzzleFighterMove;
+typedef struct PlyrPdata PlyrPdata;
+
+typedef void (*PuzzleObjectArrivalFn)(int x, int y);
 
 typedef struct PuzzleAttackPolicyFlags {
     unsigned char bit7 : 1;
@@ -83,7 +86,14 @@ typedef struct PuzzleFightersEngine {
     int fatality_ready;
     int fatality_victim;
     int fatality_attacker;
-    MkObj* fatality_objects[8];
+    MkObj* grinder_meat_alt2;
+    MkObj* grinder_meat_final;
+    MkObj* fatality_piece;
+    MkObj* grinder_meat_alt0;
+    MkObj* grinder_meat_default;
+    MkObj* grinder_meat_alt1;
+    MkObj* left_eye;
+    MkObj* right_eye;
     MkObj* present_object;
     MkObj* projectile_objects[2];
     int fatality_index;
@@ -165,7 +175,14 @@ void pz_fighters_calc_distance_to_desired_idle_pos_abs(float* player1_distance,
 void pz_fighters_calc_distance_to_desired_idle_pos(float* player1_distance,
                                                    float* player2_distance);
 
+void pz_fighter_anim_object_to(
+    unsigned int player, int mirror, int frame, Vec* start,
+    Vec* target, Vec* velocity, int minimum_velocity_y,
+    unsigned int target_ticks, float frame_rate, float gravity_step,
+    int bounce, PuzzleObjectArrivalFn arrival);
+MkObj* pz_fighter_get_player_obj(unsigned int player);
 MkProc* pz_fighter_get_player_proc(unsigned int player);
+PlyrPdata* pz_get_pdata_by_id(int player);
 float pz_fighter_handle_distance_attack(PuzzleFighterMove* move);
 void pz_fighter_classify_move_8012260C(unsigned int block_count, int chain_count,
                                        unsigned int* move, unsigned int* priority,

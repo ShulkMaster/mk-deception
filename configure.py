@@ -1452,7 +1452,7 @@ config.libs = [
                 Matching("GQNE5D"),
                 "libadxgca.a//crimw/dev/adx/src/adxt/adx_tlk.o",
                 source="libadxgca/crimw/dev/adx/src/adxt/adx_tlk.c",
-                extra_cflags=(["-O4,p", "-sdata", "0", "-sdata2", "0", "-str", "reuse,readonly", "-use_lmw_stmw", "on", "-lang=c++"] if config.version == "GQNE5D" else ([
+                extra_cflags=(["-O4,p", "-sdata", "0", "-sdata2", "0", "-str", "reuse,readonly", "-use_lmw_stmw", "on", "-lang=c++", "-inline", "auto,deferred"] if config.version == "GQNE5D" else ([
                     "-O4,p", "-sdata", "0", "-sdata2", "0",
                     "-str", "reuse,readonly", "-use_lmw_stmw", "on",
                 ])),
@@ -1668,7 +1668,7 @@ config.libs = [
                 source="libadxgca/crimw/dev/adx/src/lsc/lsc.c",
                 extra_cflags=[
                     "-sdata", "0", "-str", "reuse,readonly",
-                    "-use_lmw_stmw", "on",
+                    "-use_lmw_stmw", "on", "-inline", "auto,deferred",
                 ],
             ),
             Object(Matching,

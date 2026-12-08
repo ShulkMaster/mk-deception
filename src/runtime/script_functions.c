@@ -143,21 +143,6 @@ struct BackgroundColorArgs {
     int alpha;
 };
 
-struct ScriptSingleIntArgs {
-    unsigned int header;
-    int value;
-};
-
-struct ScriptSingleFloatArgs {
-    unsigned int header;
-    float value;
-};
-
-struct ScriptPointerArgs {
-    unsigned int header;
-    void* value;
-};
-
 struct ScriptFloatPointerArgs {
     unsigned int header;
     float* value;
@@ -166,25 +151,6 @@ struct ScriptFloatPointerArgs {
 struct ScriptSobjArgs {
     unsigned int header;
     MkSobj* value;
-};
-
-struct ScriptTwoPointerArgs {
-    unsigned int header;
-    void* first;
-    void* second;
-};
-
-struct ScriptTwoIntArgs {
-    unsigned int header;
-    int first;
-    int second;
-};
-
-struct ScriptThreeIntArgs {
-    unsigned int header;
-    int first;
-    int second;
-    int third;
 };
 
 struct ScriptMorphArgs {
@@ -642,14 +608,6 @@ struct ScriptPlaceWeaponArgs {
     int permanent;
 };
 
-union ScriptRawArg {
-    int i;
-    unsigned int u;
-    float f;
-    void* pointer;
-    void (*function)(void);
-};
-
 struct ScriptTransitionFrameArgs {
     unsigned int header;
     AnimPdata* animation;
@@ -657,11 +615,6 @@ struct ScriptTransitionFrameArgs {
     unsigned int flags;
     float transition_frames;
     float frame;
-};
-
-struct ScriptRawArgs {
-    unsigned int header;
-    union ScriptRawArg slots[16];
 };
 
 extern AniData** bgnd_animation_table;
@@ -677,7 +630,7 @@ static void _script_hang(void) {
 
 static void _stop_usec_timer(void) {
     stop_usec_timer(0);
-    printf("Elapsed time: %d\n\0u\0uu\0iuf\0fff\0i\0v\0ui");
+    printf("Elapsed time: %d\n");
 }
 
 static void _start_usec_timer(void) {
@@ -685,27 +638,27 @@ static void _start_usec_timer(void) {
 }
 
 static void _obj_setup_for_animation(void) {
-    obj_setup_for_animation(((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-                            ((struct ScriptRawArgs*)current_args)->slots[1].pointer,
-                            ((struct ScriptRawArgs*)current_args)->slots[2].pointer,
-                            ((struct ScriptRawArgs*)current_args)->slots[3].pointer);
+    obj_setup_for_animation(current_args->slots[0].pointer,
+                            current_args->slots[1].pointer,
+                            current_args->slots[2].pointer,
+                            current_args->slots[3].pointer);
 }
 
 static void _npc_set_anim_proc(void) {
     int function_index;
 
-    parse_args("Elapsed time: %d\n\0u\0uu\0iuf\0fff\0i\0v\0ui" + 0x12,
+    parse_args("u",
                &function_index);
     npc_set_anim_proc(
         (MkProcEntryFn)script_callable_function_table[function_index - 1]);
 }
 
 static void _animate_obj(void) {
-    struct ScriptRawArgs* args = (struct ScriptRawArgs*)current_args;
+    struct ScriptRawArgs* args = current_args;
     MkObj* object = args->slots[0].pointer;
     AnimScript* script = get_animation(args->slots[1].i);
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     active_cmdscript->registers[0].pointer = animate_obj(
         object, script, args->slots[2].pointer,
         args->slots[3].pointer, args->slots[4].pointer,
@@ -715,7 +668,7 @@ static void _animate_obj(void) {
 static void _start_gusher(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     active_cmdscript->registers[0].i = (int)start_gusher(
         heart_beat, (PlyrPdata*)args->slots[0].i,
         (MkObj*)args->slots[1].i, args->slots[2].i,
@@ -724,10 +677,10 @@ static void _start_gusher(void) {
 }
 
 static void _plyr_spawn_his_anim_limb(void) {
-    struct ScriptRawArgs* args = (struct ScriptRawArgs*)current_args;
+    struct ScriptRawArgs* args = current_args;
     AniData* animation = get_animation(args->slots[3].i);
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     active_cmdscript->registers[0].pointer =
         plyr_spawn_his_anim_limb(
             args->slots[0].pointer, args->slots[1].i, args->slots[2].i,
@@ -737,7 +690,7 @@ static void _plyr_spawn_his_anim_limb(void) {
 }
 
 static void _xfer_proc(void) {
-    struct ScriptRawArgs* args = (struct ScriptRawArgs*)current_args;
+    struct ScriptRawArgs* args = current_args;
 
     xfer_proc(args->slots[0].pointer,
               (MkProcEntryFn)(script_callable_function_table + args->slots[1].i)[-1]);
@@ -756,10 +709,10 @@ static void _transition_to_anim_script_frame(void) {
 }
 
 static void _two_player_animation_blend(void) {
-    struct ScriptRawArgs* args = (struct ScriptRawArgs*)current_args;
+    struct ScriptRawArgs* args = current_args;
     AniData* animation = get_animation(args->slots[0].i);
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     active_cmdscript->registers[0].real = two_player_animation_blend(
         animation, args->slots[1].f, args->slots[2].f,
         args->slots[3].i, args->slots[4].i);
@@ -770,19 +723,19 @@ static void _set_anim_script(void) {
     AnimPdata* animation;
     AnimScript* script;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     animation = args->slots[0].pointer;
     script = get_animation(args->slots[1].i);
     set_anim_script(animation, script,
-        ((struct ScriptRawArgs*)current_args)->slots[2].i);
+        current_args->slots[2].i);
 }
 
 static void _anim_pdata_for_proc(void) {
     void* pdata;
 
     pdata = 0;
-    if (((struct ScriptRawArgs*)current_args)->slots[0].pointer != 0) {
-        pdata = pdata_of_proc(((struct ScriptRawArgs*)current_args)->slots[0].pointer);
+    if (current_args->slots[0].pointer != 0) {
+        pdata = pdata_of_proc(current_args->slots[0].pointer);
     }
     active_cmdscript->registers[0].pointer = pdata;
 }
@@ -812,7 +765,7 @@ static void _get_bonematcher_flag(void) {
 }
 
 static void _update_mkobj(void) {
-    update_mkobj(((struct ScriptRawArgs*)current_args)->slots[0].pointer);
+    update_mkobj(current_args->slots[0].pointer);
 }
 
 static void _get_plyr_pdata_flag(void) {
@@ -820,7 +773,7 @@ static void _get_plyr_pdata_flag(void) {
     PlyrPdata* pdata;
     int shift;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     shift = 31;
     shift -= args->slots[1].i;
     pdata = args->slots[0].pointer;
@@ -872,7 +825,7 @@ static inline MkHdr* script_live_item_object(const MkHdrLatch* ref) {
 }
 
 static void _destroy_item_obj(void) {
-    struct ScriptRawArgs* args = (struct ScriptRawArgs*)current_args;
+    struct ScriptRawArgs* args = current_args;
     MkHdrLatch* ref = args->slots[0].pointer;
 
     if (script_live_item_object(ref) != 0) {
@@ -889,13 +842,13 @@ static void _destroy_item_obj(void) {
 static void _init_item_obj(void) {
     int* item;
 
-    item = ((struct ScriptRawArgs*)current_args)->slots[0].pointer;
+    item = current_args->slots[0].pointer;
     item[0] = 0;
     item[1] = 0;
 }
 
 static void _ck_item_obj(void) {
-    struct ScriptRawArgs* args = (struct ScriptRawArgs*)current_args;
+    struct ScriptRawArgs* args = current_args;
     MkHdrLatch* ref = args->slots[0].pointer;
     MkHdr* object = MK_LIVE(ref->hdr, ref->instance);
 
@@ -906,22 +859,22 @@ static void _insert_item_obj(void) {
     int* item;
     int* object;
 
-    object = ((struct ScriptRawArgs*)current_args)->slots[0].pointer;
-    item = ((struct ScriptRawArgs*)current_args)->slots[1].pointer;
+    object = current_args->slots[0].pointer;
+    item = current_args->slots[1].pointer;
     item[0] = (int)object;
     item[1] = object[1];
 }
 
 static void _get_new_mkobj(void) {
     active_cmdscript->registers[0].pointer =
-        get_mkobj_frame(((struct ScriptRawArgs*)current_args)->slots[0].i, 0);
+        get_mkobj_frame(current_args->slots[0].i, 0);
 }
 
 static void _nis_init(void) {
     int arg0;
     int arg1;
 
-    parse_args("Elapsed time: %d\n\0u\0uu\0iuf\0fff\0i\0v\0ui" + 0x14,
+    parse_args("uu",
                &arg0, &arg1);
     nis_init(active_cmdscript->mko, arg0, arg1);
 }
@@ -936,7 +889,7 @@ static void _drone_blend_to_ani(void) {
     float sp8;
     AnimScript* animation;
 
-    parse_args("Elapsed time: %d\n\0u\0uu\0iuf\0fff\0i\0v\0ui" + 0x17, &sp10, &spC, &sp8);
+    parse_args("iuf", &sp10, &spC, &sp8);
     animation = get_animation(sp10);
     drone_blend_to_ani(animation, spC, sp8);
 }
@@ -944,7 +897,7 @@ static void _drone_blend_to_ani(void) {
 static void _camera_set_target(void) {
     Vec angle;
 
-    parse_args("Elapsed time: %d\n\0u\0uu\0iuf\0fff\0i\0v\0ui" + 0x1B,
+    parse_args("fff",
                &angle.x, &angle.y, &angle.z);
     set_camera_target_angle(&angle);
 }
@@ -952,7 +905,7 @@ static void _camera_set_target(void) {
 static void _camera_set_destination(void) {
     Vec position;
 
-    parse_args("Elapsed time: %d\n\0u\0uu\0iuf\0fff\0i\0v\0ui" + 0x1B,
+    parse_args("fff",
                &position.x, &position.y, &position.z);
     set_camera_destination(&position);
 }
@@ -991,7 +944,7 @@ static void _camera_init_animation(void) {
     int animation_id;
     AniData* animation;
 
-    parse_args("Elapsed time: %d\n\0u\0uu\0iuf\0fff\0i\0v\0ui" + 0x1F,
+    parse_args("i",
                &animation_id);
     animation = get_animation(animation_id);
     camera_init_animation(animation, p_animated_intro_done);
@@ -1000,7 +953,7 @@ static void _camera_init_animation(void) {
 static void _camera_set_angle(void) {
     Vec angle;
 
-    parse_args("Elapsed time: %d\n\0u\0uu\0iuf\0fff\0i\0v\0ui" + 0x1B,
+    parse_args("fff",
                &angle.x, &angle.y, &angle.z);
     set_camera_angle(&angle);
 }
@@ -1008,7 +961,7 @@ static void _camera_set_angle(void) {
 static void _camera_set_position(void) {
     Vec position;
 
-    parse_args("Elapsed time: %d\n\0u\0uu\0iuf\0fff\0i\0v\0ui" + 0x1B,
+    parse_args("fff",
                &position.x, &position.y, &position.z);
     set_camera_position(&position);
 }
@@ -1016,7 +969,7 @@ static void _camera_set_position(void) {
 static void _set_move_pz_attributes_to(void) {
     void* attributes;
 
-    parse_args("Elapsed time: %d\n\0u\0uu\0iuf\0fff\0i\0v\0ui" + 0x21, &attributes);
+    parse_args("v", &attributes);
     active_cmdscript->attrs_table = attributes;
 }
 
@@ -1029,11 +982,9 @@ static void _get_current_player_number(void) {
 }
 
 static void _randu0(void) {
-    struct ScriptSingleIntArgs* args;
     unsigned short value;
 
-    args = (struct ScriptSingleIntArgs*)current_args;
-    value = randu0(args->value);
+    value = randu0(current_args->slots[0].i);
     active_cmdscript->registers[0].i = value;
 }
 
@@ -1051,8 +1002,8 @@ static void _my_attack_hit(void) {
 static void _pz_fighter_startup_attack(void) {
     struct ScriptRawArgs* args;
     active_cmdscript->registers[1].pointer =
-        get_animation(((struct ScriptRawArgs*)current_args)->slots[0].i);
-    args = (struct ScriptRawArgs*)current_args;
+        get_animation(current_args->slots[0].i);
+    args = current_args;
     pz_fighter_startup_attack(
         active_cmdscript->registers[1].pointer,
         args->slots[1].f, args->slots[2].f,
@@ -1081,9 +1032,9 @@ static void _pz_fighter_distance_check_wo_super_check(void) {
     int result = pz_fighter_distance_check_wo_super_check();
 
     if (result == 1) {
-        script_distance_branch(((struct ScriptRawArgs*)current_args)->slots[0].u);
+        script_distance_branch(current_args->slots[0].u);
     } else if (result == 2) {
-        script_distance_branch(((struct ScriptRawArgs*)current_args)->slots[1].u);
+        script_distance_branch(current_args->slots[1].u);
     }
 }
 
@@ -1091,9 +1042,9 @@ static void _pz_fighter_distance_check(void) {
     int result = pz_fighter_distance_check();
 
     if (result == 1) {
-        script_distance_branch(((struct ScriptRawArgs*)current_args)->slots[0].u);
+        script_distance_branch(current_args->slots[0].u);
     } else if (result == 2) {
-        script_distance_branch(((struct ScriptRawArgs*)current_args)->slots[1].u);
+        script_distance_branch(current_args->slots[1].u);
     }
 }
 
@@ -1152,7 +1103,7 @@ static void _drone_combo(void) {
 }
 
 static void _check_his_state(void) {
-    struct ScriptRawArgs* args = (struct ScriptRawArgs*)current_args;
+    struct ScriptRawArgs* args = current_args;
     unsigned int function_index;
     function_index = args->slots[1].u;
 
@@ -1163,7 +1114,7 @@ static void _check_his_state(void) {
 }
 
 static void _drone_xfer_him(void) {
-    reaction_xfer_him_nohit(((struct ScriptRawArgs*)current_args)->slots[0].i);
+    reaction_xfer_him_nohit(current_args->slots[0].i);
 }
 
 static void _drone_super_combo(void) {
@@ -1173,7 +1124,7 @@ static void _xfer_camera(void) {
     int function_index;
     int reset_projection;
 
-    parse_args("Elapsed time: %d\n\0u\0uu\0iuf\0fff\0i\0v\0ui" + 0x23,
+    parse_args("ui",
                &function_index, &reset_projection);
     xfer_camera(
         (MkProcEntryFn)script_callable_function_table[function_index - 1],
@@ -1181,7 +1132,7 @@ static void _xfer_camera(void) {
 }
 
 static void _camera_set_movement_focus(void) {
-    switch (((struct ScriptRawArgs*)current_args)->slots[0].i) {
+    switch (current_args->slots[0].i) {
     case 0:
         camera_set_movement_focus_obj(g_game_info.plyr0.slot.mirror_a);
         break;
@@ -1320,11 +1271,11 @@ static void _camera_setup_for_orbiting_npc(void) {
 
 static void _camera_set_lookat_focus_obj(void) {
     camera_set_lookat_focus(
-        ((struct ScriptRawArgs*)current_args)->slots[0].pointer);
+        current_args->slots[0].pointer);
 }
 
 static void _camera_set_lookat_focus(void) {
-    switch (((struct ScriptRawArgs*)current_args)->slots[0].i) {
+    switch (current_args->slots[0].i) {
     case 0:
         camera_set_lookat_focus(g_game_info.plyr0.slot.mirror_a);
         break;
@@ -1344,7 +1295,7 @@ static void _camera_set_lookat_offset_obj_rel(void) {
     struct ScriptRawArgs* args;
     Vec offset;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     offset.x = args->slots[0].f;
     offset.y = args->slots[1].f;
     offset.z = args->slots[2].f;
@@ -1355,7 +1306,7 @@ static void _camera_set_lookat_offset(void) {
     struct ScriptRawArgs* args;
     Vec offset;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     offset.x = args->slots[0].f;
     offset.y = args->slots[1].f;
     offset.z = args->slots[2].f;
@@ -1366,7 +1317,7 @@ static void _camera_set_movement_offset_obj_rel(void) {
     struct ScriptRawArgs* args;
     Vec offset;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     offset.x = args->slots[0].f;
     offset.y = args->slots[1].f;
     offset.z = args->slots[2].f;
@@ -1377,7 +1328,7 @@ static void _camera_set_movement_offset(void) {
     struct ScriptRawArgs* args;
     Vec offset;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     offset.x = args->slots[0].f;
     offset.y = args->slots[1].f;
     offset.z = args->slots[2].f;
@@ -1386,7 +1337,7 @@ static void _camera_set_movement_offset(void) {
 
 static void _if_switching_to(void) {
     PlyrPdata* player = plyr_pdata;
-    int command = ((struct ScriptRawArgs*)current_args)->slots[0].i;
+    int command = current_args->slots[0].i;
     int style = player->player_slot + 1;
 
     if (style >= 3 || (player->sidekick_available != 0 && style >= 2)) {
@@ -1411,52 +1362,41 @@ static void _if_switching_to(void) {
 }
 
 static void _branch_next_style(void) {
-    struct ScriptSingleIntArgs* args;
-
     advance_my_moveset();
-    args = (struct ScriptSingleIntArgs*)current_args;
-    active_cmdscript->unk28 = args->value;
+    active_cmdscript->unk28 = current_args->slots[0].i;
     active_cmdscript->continuation = j_call_player_script_function;
     active_cmdscript->state = 2;
 }
 
 static void _true_branch_next_sidekick_style(void) {
-    struct ScriptSingleIntArgs* args;
-
     if (active_cmdscript->registers[0].i == 0) {
         return;
     }
-    args = (struct ScriptSingleIntArgs*)current_args;
-    active_cmdscript->unk28 = args->value;
+    active_cmdscript->unk28 = current_args->slots[0].i;
     active_cmdscript->continuation = j_call_player_script_function;
     active_cmdscript->state = 2;
 }
 
 static void _true_branch_next_style(void) {
-    struct ScriptSingleIntArgs* args;
-
     if (active_cmdscript->registers[0].i != 0) {
         advance_my_moveset();
-        args = (struct ScriptSingleIntArgs*)current_args;
-            active_cmdscript->unk28 = args->value;
-            active_cmdscript->continuation = j_call_player_script_function;
-            active_cmdscript->state = 2;
+        active_cmdscript->unk28 = current_args->slots[0].i;
+        active_cmdscript->continuation = j_call_player_script_function;
+        active_cmdscript->state = 2;
     }
 }
 
 static void _was_i_hit_x_times(void) {
-    struct ScriptSingleIntArgs* args;
     int result;
 
-    args = (struct ScriptSingleIntArgs*)current_args;
-    result = was_i_hit_x_times(args->value);
+    result = was_i_hit_x_times(current_args->slots[0].i);
     active_cmdscript->registers[0].i = result;
 }
 
 static void _ani_col_abort(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     active_cmdscript->registers[0].i = ani_col_abort(
         args->slots[0].f, args->slots[1].i, args->slots[2].f,
         args->slots[3].f, args->slots[4].i, args->slots[5].f,
@@ -1464,30 +1404,30 @@ static void _ani_col_abort(void) {
 }
 
 static void _was_button_and_direction(void) {
-    struct ScriptTwoIntArgs* args;
+    struct ScriptRawArgs* args;
     int result;
 
-    args = (struct ScriptTwoIntArgs*)current_args;
-    result = was_button_and_direction(args->first,
-                                      args->second);
+    args = current_args;
+    result = was_button_and_direction(args->slots[0].i,
+                                      args->slots[1].i);
     active_cmdscript->registers[0].i = result;
 }
 
 static void _hit_branch(void) {
     if (plyr_pdata->collision_result == 1) {
-        script_distance_branch(((struct ScriptRawArgs*)current_args)->slots[0].u);
+        script_distance_branch(current_args->slots[0].u);
     }
 }
 
 static void _block_branch(void) {
     if (plyr_pdata->collision_result == 2) {
-        script_distance_branch(((struct ScriptRawArgs*)current_args)->slots[0].u);
+        script_distance_branch(current_args->slots[0].u);
     }
 }
 
 static void _miss_branch(void) {
     if (plyr_pdata->collision_result == 0) {
-        script_distance_branch(((struct ScriptRawArgs*)current_args)->slots[0].u);
+        script_distance_branch(current_args->slots[0].u);
     }
 }
 
@@ -1496,28 +1436,25 @@ static void _disable_grounding(void) {
 }
 
 static void _set_player_hiframe(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    set_anim_hiframe(args->slots[0].f);
+    set_anim_hiframe(current_args->slots[0].f);
 }
 
 static void _set_player_movement_weight(void) {
     plyr_anim_pdata->weight =
-        ((struct ScriptRawArgs*)current_args)->slots[0].f;
+        current_args->slots[0].f;
 }
 
 static void _set_player_step(void) {
     plyr_anim_pdata->step =
-        ((struct ScriptRawArgs*)current_args)->slots[0].f;
+        current_args->slots[0].f;
 }
 
 static void _newani_to_frame_x(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     active_cmdscript->registers[1].pointer = get_animation(args->slots[0].i);
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     newani_to_frame_x(
         active_cmdscript->registers[1].pointer,
         args->slots[1].f, args->slots[2].f, args->slots[3].f,
@@ -1528,10 +1465,10 @@ static void _blend_to_ani_inout(void) {
     struct ScriptRawArgs* args;
 
     active_cmdscript->registers[1].pointer =
-        get_animation(((struct ScriptRawArgs*)current_args)->slots[0].i);
+        get_animation(current_args->slots[0].i);
     active_cmdscript->registers[2].pointer =
-        get_animation(((struct ScriptRawArgs*)current_args)->slots[1].i);
-    args = (struct ScriptRawArgs*)current_args;
+        get_animation(current_args->slots[1].i);
+    args = current_args;
     blend_to_ani_INOUT(
         active_cmdscript->registers[1].pointer, active_cmdscript->registers[1].pointer, args->slots[2].f,
         args->slots[3].f, args->slots[4].f);
@@ -1566,14 +1503,14 @@ static void _glitch_him_to_ani(void) {
     AnimPdata* pdata;
 
     active_cmdscript->registers[1].pointer =
-        get_animation(((struct ScriptRawArgs*)current_args)->slots[0].i);
+        get_animation(current_args->slots[0].i);
     opponent = plyr_pdata->his_plyr_pdata;
     proc = MK_LIVE(opponent->anim_proc, opponent->anim_proc_instance);
     if (proc != 0) {
         pdata = (AnimPdata*)pdata_of_proc(proc);
         set_anim_script(pdata,
                         active_cmdscript->registers[1].pointer,
-                        ((struct ScriptRawArgs*)current_args)->slots[1].i);
+                        current_args->slots[1].i);
     }
 }
 
@@ -1603,7 +1540,7 @@ static void _enable_grounding(void) {
 
 static void _was_button_pressed(void) {
     active_cmdscript->registers[0].i =
-        was_button_pressed(((struct ScriptRawArgs*)current_args)->slots[0].i);
+        was_button_pressed(current_args->slots[0].i);
 }
 
 static void _am_i_airborn(void) {
@@ -1624,8 +1561,8 @@ static void _is_my_chest_to_screen(void) {
 
 static void _am_i_on_the_left2(void) {
     active_cmdscript->registers[0].i =
-        am_i_on_the_left2(((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-                          ((struct ScriptRawArgs*)current_args)->slots[1].pointer);
+        am_i_on_the_left2(current_args->slots[0].pointer,
+                          current_args->slots[1].pointer);
 }
 
 static void _am_i_on_the_left(void) {
@@ -1647,9 +1584,9 @@ static void _am_i_flipped(void) {
 static void _lower_mines_ani_to_point(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     active_cmdscript->registers[1].pointer = get_animation(args->slots[0].i);
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     lower_mines_ani_to_point(
         active_cmdscript->registers[1].pointer,
         args->slots[1].f, args->slots[2].f, args->slots[3].f,
@@ -1660,9 +1597,9 @@ static void _lower_mines_ani_to_point(void) {
 static void _launch_n_land_ani(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     active_cmdscript->registers[1].pointer = get_animation(args->slots[0].i);
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     launch_n_land_ani(
         active_cmdscript->registers[1].pointer,
         args->slots[1].f, args->slots[2].f, args->slots[3].f,
@@ -1673,8 +1610,8 @@ static void _launch_n_land_ani(void) {
 static void _attack_to_frame_x(void) {
     struct ScriptRawArgs* args;
     active_cmdscript->registers[1].pointer =
-        get_animation(((struct ScriptRawArgs*)current_args)->slots[0].i);
-    args = (struct ScriptRawArgs*)current_args;
+        get_animation(current_args->slots[0].i);
+    args = current_args;
     attack_to_frame_x(active_cmdscript->registers[1].pointer,
         args->slots[1].f, args->slots[2].f,
         args->slots[3].f, args->slots[4].f,
@@ -1682,27 +1619,18 @@ static void _attack_to_frame_x(void) {
 }
 
 static void _two_player_animation_match_attacker(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    active_cmdscript->registers[1].pointer = get_animation(args->slots[0].i);
-    two_player_animation_match_attacker(active_cmdscript->registers[1].pointer, ((struct ScriptRawArgs*)current_args)->slots[1].f);
+    active_cmdscript->registers[1].pointer = get_animation(current_args->slots[0].i);
+    two_player_animation_match_attacker(active_cmdscript->registers[1].pointer, current_args->slots[1].f);
 }
 
 static void _two_player_animation_flip(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    active_cmdscript->registers[1].pointer = get_animation(args->slots[0].i);
-    two_player_animation_flip(active_cmdscript->registers[1].pointer, ((struct ScriptRawArgs*)current_args)->slots[1].f);
+    active_cmdscript->registers[1].pointer = get_animation(current_args->slots[0].i);
+    two_player_animation_flip(active_cmdscript->registers[1].pointer, current_args->slots[1].f);
 }
 
 static void _two_player_animation(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    active_cmdscript->registers[1].pointer = get_animation(args->slots[0].i);
-    two_player_animation(active_cmdscript->registers[1].pointer, ((struct ScriptRawArgs*)current_args)->slots[1].f);
+    active_cmdscript->registers[1].pointer = get_animation(current_args->slots[0].i);
+    two_player_animation(active_cmdscript->registers[1].pointer, current_args->slots[1].f);
 }
 
 static void _is_fast_getup(void) {
@@ -1761,7 +1689,7 @@ static void _exit_float_int(void) {
 
 static void _script_exit(void) {
     active_cmdscript->continuation =
-        exit_table[((struct ScriptRawArgs*)current_args)->slots[0].i];
+        exit_table[current_args->slots[0].i];
     active_cmdscript->state = 2;
 }
 
@@ -1786,7 +1714,7 @@ static void _gosub(void) {
     unsigned int function_index;
     const ScriptFuncDef* function;
 
-    parse_args("Elapsed time: %d\n\0u\0uu\0iuf\0fff\0i\0v\0ui" + 0x12,
+    parse_args("u",
                &function_index);
     push_script_stack_frame(1);
     active_cmdscript->pc =
@@ -1798,18 +1726,18 @@ static void _gosub(void) {
 }
 
 static void _branch(void) {
-    script_distance_branch(((struct ScriptRawArgs*)current_args)->slots[0].u);
+    script_distance_branch(current_args->slots[0].u);
 }
 
 static void _true_branch(void) {
     if (active_cmdscript->registers[0].i != 0) {
-        script_distance_branch(((struct ScriptRawArgs*)current_args)->slots[0].u);
+        script_distance_branch(current_args->slots[0].u);
     }
 }
 
 static void _true_xfer_him(void) {
     int condition = active_cmdscript->registers[0].i;
-    int reaction = ((struct ScriptRawArgs*)current_args)->slots[0].i;
+    int reaction = current_args->slots[0].i;
 
     if (condition != 0) {
         reaction_xfer_him_nohit(reaction);
@@ -1819,7 +1747,7 @@ static void _true_xfer_him(void) {
 static void _script_sleep(void) {
     int ticks;
 
-    parse_args("Elapsed time: %d\n\0u\0uu\0iuf\0fff\0i\0v\0ui" + 0x1F,
+    parse_args("i",
                &ticks);
     _mkproc_sleep_ticks = (float)ticks * inverse_game_speed;
     aproc->vtbl->sleep();
@@ -1889,8 +1817,8 @@ void* get_animation(int animation_id) {
 }
 
 static void _tag_team_activate_player(void) {
-    tag_team_activate_player(((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-                             ((struct ScriptRawArgs*)current_args)->slots[1].i);
+    tag_team_activate_player(current_args->slots[0].pointer,
+                             current_args->slots[1].i);
 }
 
 static void _load_and_set_refl_on_weapon(void) {
@@ -1898,30 +1826,30 @@ static void _load_and_set_refl_on_weapon(void) {
 }
 
 static void _advance_active_moveset(void) {
-    advance_active_moveset(((struct ScriptRawArgs*)current_args)->slots[0].pointer);
+    advance_active_moveset(current_args->slots[0].pointer);
 }
 
 static void _get_active_moveset_from_pdata(void) {
     active_cmdscript->registers[0].pointer =
-        get_active_moveset_from_pdata(((struct ScriptRawArgs*)current_args)->slots[0].pointer);
+        get_active_moveset_from_pdata(current_args->slots[0].pointer);
 }
 
 static void _fx_transfer(void) {
-    fx_transfer(((struct ScriptRawArgs*)current_args)->slots[0].i, ((struct ScriptRawArgs*)current_args)->slots[1].i);
+    fx_transfer(current_args->slots[0].i, current_args->slots[1].i);
 }
 
 static void _bgnd_force_specularity_off_for_material(void) {
     bgnd_force_specularity_off_for_material(
-        ((struct ScriptRawArgs*)current_args)->slots[0].u,
-        ((struct ScriptRawArgs*)current_args)->slots[1].u);
+        current_args->slots[0].u,
+        current_args->slots[1].u);
 }
 
 static void _bgnd_sobj_set_texture_kl_values(void) {
-    bgnd_sobj_set_texture_kl_values(((struct ScriptRawArgs*)current_args)->slots[0].u,
-                                    ((struct ScriptRawArgs*)current_args)->slots[1].i,
-                                    ((struct ScriptRawArgs*)current_args)->slots[2].i,
-                                    ((struct ScriptRawArgs*)current_args)->slots[3].f,
-                                    ((struct ScriptRawArgs*)current_args)->slots[4].i);
+    bgnd_sobj_set_texture_kl_values(current_args->slots[0].u,
+                                    current_args->slots[1].i,
+                                    current_args->slots[2].i,
+                                    current_args->slots[3].f,
+                                    current_args->slots[4].i);
 }
 
 static void _debug_print_message(void) {
@@ -1930,259 +1858,259 @@ static void _debug_print_message(void) {
 }
 
 static void _fxsys_set(void) {
-    fxsys_set(((struct ScriptRawArgs*)current_args)->slots[0].i, ((struct ScriptRawArgs*)current_args)->slots[1].f);
+    fxsys_set(current_args->slots[0].i, current_args->slots[1].f);
 }
 
 static void _fxsys_set_v3(void) {
-    fxsys_set_v3(((struct ScriptRawArgs*)current_args)->slots[0].i,
-                 ((struct ScriptRawArgs*)current_args)->slots[1].f,
-                 ((struct ScriptRawArgs*)current_args)->slots[2].f,
-                 ((struct ScriptRawArgs*)current_args)->slots[3].f);
+    fxsys_set_v3(current_args->slots[0].i,
+                 current_args->slots[1].f,
+                 current_args->slots[2].f,
+                 current_args->slots[3].f);
 }
 
 static void _fx_bind_render_to_sobj(void) {
-    fx_bind_render_to_sobj(((struct ScriptRawArgs*)current_args)->slots[0].i,
-                           ((struct ScriptRawArgs*)current_args)->slots[1].pointer);
+    fx_bind_render_to_sobj(current_args->slots[0].i,
+                           current_args->slots[1].pointer);
 }
 
 static void _fx_bind_emitter_to_obj_bone(void) {
-    fx_bind_emitter_to_obj_bone(((struct ScriptRawArgs*)current_args)->slots[0].i,
-                                ((struct ScriptRawArgs*)current_args)->slots[1].pointer,
-                                ((struct ScriptRawArgs*)current_args)->slots[2].i);
+    fx_bind_emitter_to_obj_bone(current_args->slots[0].i,
+                                current_args->slots[1].pointer,
+                                current_args->slots[2].i);
 }
 
 static void _fx_bind_render_to_obj_bone(void) {
-    fx_bind_render_to_obj_bone(((struct ScriptRawArgs*)current_args)->slots[0].i,
-                               ((struct ScriptRawArgs*)current_args)->slots[1].pointer,
-                               ((struct ScriptRawArgs*)current_args)->slots[2].i);
+    fx_bind_render_to_obj_bone(current_args->slots[0].i,
+                               current_args->slots[1].pointer,
+                               current_args->slots[2].i);
 }
 
 static void _fx_disable_ztest(void) {
-    fx_disable_ztest(((struct ScriptRawArgs*)current_args)->slots[0].i, ((struct ScriptRawArgs*)current_args)->slots[1].i);
+    fx_disable_ztest(current_args->slots[0].i, current_args->slots[1].i);
 }
 
 static void _fx_set_render_priority(void) {
-    fx_set_render_priority(((struct ScriptRawArgs*)current_args)->slots[0].i,
-                           ((struct ScriptRawArgs*)current_args)->slots[1].i);
+    fx_set_render_priority(current_args->slots[0].i,
+                           current_args->slots[1].i);
 }
 
 static void _fx_hide(void) {
-    fx_hide(((struct ScriptRawArgs*)current_args)->slots[0].i, ((struct ScriptRawArgs*)current_args)->slots[1].i);
+    fx_hide(current_args->slots[0].i, current_args->slots[1].i);
 }
 
 static void _fx_get_v3(void) {
-    fx_get_v3(((struct ScriptRawArgs*)current_args)->slots[0].i,
-              ((struct ScriptRawArgs*)current_args)->slots[1].i,
-              ((struct ScriptRawArgs*)current_args)->slots[2].pointer);
+    fx_get_v3(current_args->slots[0].i,
+              current_args->slots[1].i,
+              current_args->slots[2].pointer);
 }
 
 static void _fx_set(void) {
-    fx_set(((struct ScriptRawArgs*)current_args)->slots[0].i,
-           ((struct ScriptRawArgs*)current_args)->slots[1].i,
-           ((struct ScriptRawArgs*)current_args)->slots[2].f);
+    fx_set(current_args->slots[0].i,
+           current_args->slots[1].i,
+           current_args->slots[2].f);
 }
 
 static void _fx_set_param_v3(void) {
-    fx_set_param_v3(((struct ScriptRawArgs*)current_args)->slots[0].i,
-                    ((struct ScriptRawArgs*)current_args)->slots[1].i,
-                    ((struct ScriptRawArgs*)current_args)->slots[2].f,
-                    ((struct ScriptRawArgs*)current_args)->slots[3].f,
-                    ((struct ScriptRawArgs*)current_args)->slots[4].f);
+    fx_set_param_v3(current_args->slots[0].i,
+                    current_args->slots[1].i,
+                    current_args->slots[2].f,
+                    current_args->slots[3].f,
+                    current_args->slots[4].f);
 }
 
 static void _enable_profiling(void) {
-    enable_profiling(((struct ScriptRawArgs*)current_args)->slots[0].i);
+    enable_profiling(current_args->slots[0].i);
 }
 
 static void _kill_on_y_less_than_field(void) {
-    kill_on_y_less_than_field(((struct ScriptRawArgs*)current_args)->slots[0].i,
-                              ((struct ScriptRawArgs*)current_args)->slots[1].i);
+    kill_on_y_less_than_field(current_args->slots[0].i,
+                              current_args->slots[1].i);
 }
 
 static void _change_on_y_less_than_field(void) {
-    change_on_y_less_than_field(((struct ScriptRawArgs*)current_args)->slots[0].i,
-                                ((struct ScriptRawArgs*)current_args)->slots[1].i);
+    change_on_y_less_than_field(current_args->slots[0].i,
+                                current_args->slots[1].i);
 }
 
 static void _change_on_y_less(void) {
-    change_on_y_less(((struct ScriptRawArgs*)current_args)->slots[0].i,
-                     ((struct ScriptRawArgs*)current_args)->slots[1].f);
+    change_on_y_less(current_args->slots[0].i,
+                     current_args->slots[1].f);
 }
 
 static void _change_on_less(void) {
-    change_on_less(((struct ScriptRawArgs*)current_args)->slots[0].i, ((struct ScriptRawArgs*)current_args)->slots[1].f);
+    change_on_less(current_args->slots[0].i, current_args->slots[1].f);
 }
 
 static void _change_on_greater(void) {
-    change_on_greater(((struct ScriptRawArgs*)current_args)->slots[0].i, ((struct ScriptRawArgs*)current_args)->slots[1].f);
+    change_on_greater(current_args->slots[0].i, current_args->slots[1].f);
 }
 
 static void _kill_roundrobin(void) {
-    kill_roundrobin(((struct ScriptRawArgs*)current_args)->slots[0].i);
+    kill_roundrobin(current_args->slots[0].i);
 }
 
 static void _kill_percent(void) {
-    kill_percent(((struct ScriptRawArgs*)current_args)->slots[0].f);
+    kill_percent(current_args->slots[0].f);
 }
 
 static void _kill_on_greater(void) {
-    kill_on_greater(((struct ScriptRawArgs*)current_args)->slots[0].i, ((struct ScriptRawArgs*)current_args)->slots[1].f);
+    kill_on_greater(current_args->slots[0].i, current_args->slots[1].f);
 }
 
 static void _udpate_roundrobin(void) {
-    udpate_roundrobin(((struct ScriptRawArgs*)current_args)->slots[0].i);
+    udpate_roundrobin(current_args->slots[0].i);
 }
 
 static void _update_assign(void) {
-    update_assign(((struct ScriptRawArgs*)current_args)->slots[0].i, ((struct ScriptRawArgs*)current_args)->slots[1].i);
+    update_assign(current_args->slots[0].i, current_args->slots[1].i);
 }
 
 static void _update_attract(void) {
-    update_attract(((struct ScriptRawArgs*)current_args)->slots[0].i,
-                   ((struct ScriptRawArgs*)current_args)->slots[1].i,
-                   ((struct ScriptRawArgs*)current_args)->slots[2].f);
+    update_attract(current_args->slots[0].i,
+                   current_args->slots[1].i,
+                   current_args->slots[2].f);
 }
 
 static void _update_bounce(void) {
-    update_bounce(((struct ScriptRawArgs*)current_args)->slots[0].i,
-                  ((struct ScriptRawArgs*)current_args)->slots[1].i,
-                  ((struct ScriptRawArgs*)current_args)->slots[2].i,
-                  ((struct ScriptRawArgs*)current_args)->slots[3].f);
+    update_bounce(current_args->slots[0].i,
+                  current_args->slots[1].i,
+                  current_args->slots[2].i,
+                  current_args->slots[3].f);
 }
 
 static void _update_texanim_hold(void) {
-    update_texanim_hold(((struct ScriptRawArgs*)current_args)->slots[0].i,
-                        ((struct ScriptRawArgs*)current_args)->slots[1].i,
-                        ((struct ScriptRawArgs*)current_args)->slots[2].f,
-                        ((struct ScriptRawArgs*)current_args)->slots[3].i,
-                        ((struct ScriptRawArgs*)current_args)->slots[4].i);
+    update_texanim_hold(current_args->slots[0].i,
+                        current_args->slots[1].i,
+                        current_args->slots[2].f,
+                        current_args->slots[3].i,
+                        current_args->slots[4].i);
 }
 
 static void _update_texanim(void) {
-    update_texanim(((struct ScriptRawArgs*)current_args)->slots[0].i,
-                   ((struct ScriptRawArgs*)current_args)->slots[1].i,
-                   ((struct ScriptRawArgs*)current_args)->slots[2].f,
-                   ((struct ScriptRawArgs*)current_args)->slots[3].i,
-                   ((struct ScriptRawArgs*)current_args)->slots[4].i);
+    update_texanim(current_args->slots[0].i,
+                   current_args->slots[1].i,
+                   current_args->slots[2].f,
+                   current_args->slots[3].i,
+                   current_args->slots[4].i);
 }
 
 static void _update_lerp_color(void) {
-    update_lerp_color(((struct ScriptRawArgs*)current_args)->slots[0].i,
-        ((struct ScriptRawArgs*)current_args)->slots[1].i,
-        ((struct ScriptRawArgs*)current_args)->slots[2].f,
-        ((struct ScriptRawArgs*)current_args)->slots[3].i,
-        ((struct ScriptRawArgs*)current_args)->slots[4].i,
-        ((struct ScriptRawArgs*)current_args)->slots[5].pointer);
+    update_lerp_color(current_args->slots[0].i,
+        current_args->slots[1].i,
+        current_args->slots[2].f,
+        current_args->slots[3].i,
+        current_args->slots[4].i,
+        current_args->slots[5].pointer);
 }
 
 static void _update_fade_alpha2(void) {
-    update_fade_alpha2(((struct ScriptRawArgs*)current_args)->slots[0].i,
-        ((struct ScriptRawArgs*)current_args)->slots[1].i,
-        ((struct ScriptRawArgs*)current_args)->slots[2].f,
-        ((struct ScriptRawArgs*)current_args)->slots[3].f,
-        ((struct ScriptRawArgs*)current_args)->slots[4].i,
-        ((struct ScriptRawArgs*)current_args)->slots[5].i);
+    update_fade_alpha2(current_args->slots[0].i,
+        current_args->slots[1].i,
+        current_args->slots[2].f,
+        current_args->slots[3].f,
+        current_args->slots[4].i,
+        current_args->slots[5].i);
 }
 
 static void _update_fade_alpha(void) {
-    update_fade_alpha(((struct ScriptRawArgs*)current_args)->slots[0].i,
-                      ((struct ScriptRawArgs*)current_args)->slots[1].i,
-                      ((struct ScriptRawArgs*)current_args)->slots[2].f,
-                      ((struct ScriptRawArgs*)current_args)->slots[3].f);
+    update_fade_alpha(current_args->slots[0].i,
+                      current_args->slots[1].i,
+                      current_args->slots[2].f,
+                      current_args->slots[3].f);
 }
 
 static void _update_mul_scalar(void) {
-    update_mul_scalar(((struct ScriptRawArgs*)current_args)->slots[0].i,
-                      ((struct ScriptRawArgs*)current_args)->slots[1].f,
-                      ((struct ScriptRawArgs*)current_args)->slots[2].f,
-                      ((struct ScriptRawArgs*)current_args)->slots[3].f);
+    update_mul_scalar(current_args->slots[0].i,
+                      current_args->slots[1].f,
+                      current_args->slots[2].f,
+                      current_args->slots[3].f);
 }
 
 static void _update_wrapbox(void) {
-    update_wrapbox(((struct ScriptRawArgs*)current_args)->slots[0].i,
-                   ((struct ScriptRawArgs*)current_args)->slots[1].f,
-                   ((struct ScriptRawArgs*)current_args)->slots[2].f,
-                   ((struct ScriptRawArgs*)current_args)->slots[3].f,
-                   ((struct ScriptRawArgs*)current_args)->slots[4].f);
+    update_wrapbox(current_args->slots[0].i,
+                   current_args->slots[1].f,
+                   current_args->slots[2].f,
+                   current_args->slots[3].f,
+                   current_args->slots[4].f);
 }
 
 static void _update_add_constant(void) {
-    update_add_constant(((struct ScriptRawArgs*)current_args)->slots[0].i, ((struct ScriptRawArgs*)current_args)->slots[1].f);
+    update_add_constant(current_args->slots[0].i, current_args->slots[1].f);
 }
 
 static void _update_add_constant_v3(void) {
-    update_add_constant_v3(((struct ScriptRawArgs*)current_args)->slots[0].i,
-                           ((struct ScriptRawArgs*)current_args)->slots[1].f,
-                           ((struct ScriptRawArgs*)current_args)->slots[2].f,
-                           ((struct ScriptRawArgs*)current_args)->slots[3].f);
+    update_add_constant_v3(current_args->slots[0].i,
+                           current_args->slots[1].f,
+                           current_args->slots[2].f,
+                           current_args->slots[3].f);
 }
 
 static void _update_copy(void) {
-    update_copy(((struct ScriptRawArgs*)current_args)->slots[0].i);
+    update_copy(current_args->slots[0].i);
 }
 
 static void _update_add(void) {
-    update_add(((struct ScriptRawArgs*)current_args)->slots[0].i, ((struct ScriptRawArgs*)current_args)->slots[1].i);
+    update_add(current_args->slots[0].i, current_args->slots[1].i);
 }
 
 static void _initial_multiply_float(void) {
-    initial_multiply_float(((struct ScriptRawArgs*)current_args)->slots[0].i,
-                           ((struct ScriptRawArgs*)current_args)->slots[1].f,
-                           ((struct ScriptRawArgs*)current_args)->slots[2].f);
+    initial_multiply_float(current_args->slots[0].i,
+                           current_args->slots[1].f,
+                           current_args->slots[2].f);
 }
 
 static void _initial_set_float(void) {
-    initial_set_float(((struct ScriptRawArgs*)current_args)->slots[0].i,
-                      ((struct ScriptRawArgs*)current_args)->slots[1].f,
-                      ((struct ScriptRawArgs*)current_args)->slots[2].f);
+    initial_set_float(current_args->slots[0].i,
+                      current_args->slots[1].f,
+                      current_args->slots[2].f);
 }
 
 static void _initial_add_v3(void) {
-    initial_add_v3(((struct ScriptRawArgs*)current_args)->slots[0].i, ((struct ScriptRawArgs*)current_args)->slots[1].i);
+    initial_add_v3(current_args->slots[0].i, current_args->slots[1].i);
 }
 
 static void _initial_divert(void) {
-    initial_divert(((struct ScriptRawArgs*)current_args)->slots[0].i,
-                   ((struct ScriptRawArgs*)current_args)->slots[1].f,
-                   ((struct ScriptRawArgs*)current_args)->slots[2].f);
+    initial_divert(current_args->slots[0].i,
+                   current_args->slots[1].f,
+                   current_args->slots[2].f);
 }
 
 static void _initial_reflect(void) {
-    initial_reflect(((struct ScriptRawArgs*)current_args)->slots[0].i);
+    initial_reflect(current_args->slots[0].i);
 }
 
 static void _set_cycle_emission(void) {
-    set_cycle_emission(((struct ScriptRawArgs*)current_args)->slots[0].i);
+    set_cycle_emission(current_args->slots[0].i);
 }
 
 static void _set_cycle_length(void) {
-    set_cycle_length(((struct ScriptRawArgs*)current_args)->slots[0].f,
-                     ((struct ScriptRawArgs*)current_args)->slots[1].f);
+    set_cycle_length(current_args->slots[0].f,
+                     current_args->slots[1].f);
 }
 
 static void _fx_reset_emit(void) {
-    fx_reset_emit(((struct ScriptRawArgs*)current_args)->slots[0].i);
+    fx_reset_emit(current_args->slots[0].i);
 }
 
 static void _fx_pause_emit(void) {
-    fx_pause_emit(((struct ScriptRawArgs*)current_args)->slots[0].i);
+    fx_pause_emit(current_args->slots[0].i);
 }
 
 static void _fx_resume_emit(void) {
-    fx_resume_emit(((struct ScriptRawArgs*)current_args)->slots[0].u);
+    fx_resume_emit(current_args->slots[0].u);
 }
 
 static void _fx_next_emitter(void) {
     active_cmdscript->registers[0].i =
-        fx_next_emitter(((struct ScriptRawArgs*)current_args)->slots[0].i);
+        fx_next_emitter(current_args->slots[0].i);
 }
 
 static void _fx_reset(void) {
-    fx_reset(((struct ScriptRawArgs*)current_args)->slots[0].i);
+    fx_reset(current_args->slots[0].i);
 }
 
 static void _fx_restart_emit(void) {
-    fx_restart_emit(((struct ScriptRawArgs*)current_args)->slots[0].i);
+    fx_restart_emit(current_args->slots[0].i);
 }
 
 static void _reset_effect(void) {
@@ -2194,31 +2122,31 @@ static void _resume_effect(void) {
 }
 
 static void _spawn_color(void) {
-    spawn_color(((struct ScriptRawArgs*)current_args)->slots[0].i,
-                ((struct ScriptRawArgs*)current_args)->slots[1].i,
-                ((struct ScriptRawArgs*)current_args)->slots[2].i,
-                ((struct ScriptRawArgs*)current_args)->slots[3].i,
-                ((struct ScriptRawArgs*)current_args)->slots[4].i);
+    spawn_color(current_args->slots[0].i,
+                current_args->slots[1].i,
+                current_args->slots[2].i,
+                current_args->slots[3].i,
+                current_args->slots[4].i);
 }
 
 static void _spawn_random_size(void) {
-    spawn_random_size(((struct ScriptRawArgs*)current_args)->slots[0].pointer);
+    spawn_random_size(current_args->slots[0].pointer);
 }
 
 static void _set_growth_coefficient(void) {
-    set_growth_coefficient(((struct ScriptRawArgs*)current_args)->slots[0].f);
+    set_growth_coefficient(current_args->slots[0].f);
 }
 
 static void _set_drag_coefficient(void) {
-    set_drag_coefficient(((struct ScriptRawArgs*)current_args)->slots[0].f);
+    set_drag_coefficient(current_args->slots[0].f);
 }
 
 static void _set_rotation(void) {
-    set_rotation(((struct ScriptRawArgs*)current_args)->slots[0].f, ((struct ScriptRawArgs*)current_args)->slots[1].f);
+    set_rotation(current_args->slots[0].f, current_args->slots[1].f);
 }
 
 static void _kill_at_plane(void) {
-    kill_at_plane(((struct ScriptRawArgs*)current_args)->slots[0].f);
+    kill_at_plane(current_args->slots[0].f);
 }
 
 static void _emit_constant_rate(void) {
@@ -2226,155 +2154,155 @@ static void _emit_constant_rate(void) {
 }
 
 static void _emit_roundrobin_mechanism(void) {
-    emit_roundrobin_mechanism(((struct ScriptRawArgs*)current_args)->slots[0].i,
-                              ((struct ScriptRawArgs*)current_args)->slots[1].i);
+    emit_roundrobin_mechanism(current_args->slots[0].i,
+                              current_args->slots[1].i);
 }
 
 static void _emit_value_i(void) {
-    emit_value_i(((struct ScriptRawArgs*)current_args)->slots[0].i, ((struct ScriptRawArgs*)current_args)->slots[1].i);
+    emit_value_i(current_args->slots[0].i, current_args->slots[1].i);
 }
 
 static void _emit_value(void) {
-    emit_value(((struct ScriptRawArgs*)current_args)->slots[0].i, ((struct ScriptRawArgs*)current_args)->slots[1].f);
+    emit_value(current_args->slots[0].i, current_args->slots[1].f);
 }
 
 static void _emit_from_pos_clamp_y(void) {
-    emit_from_pos_clamp_y(((struct ScriptRawArgs*)current_args)->slots[0].i,
-                          ((struct ScriptRawArgs*)current_args)->slots[1].i,
-                          ((struct ScriptRawArgs*)current_args)->slots[2].f,
-                          ((struct ScriptRawArgs*)current_args)->slots[3].f,
-                          ((struct ScriptRawArgs*)current_args)->slots[4].f,
-                          ((struct ScriptRawArgs*)current_args)->slots[5].f,
-                          ((struct ScriptRawArgs*)current_args)->slots[6].f,
-                          ((struct ScriptRawArgs*)current_args)->slots[7].f);
+    emit_from_pos_clamp_y(current_args->slots[0].i,
+                          current_args->slots[1].i,
+                          current_args->slots[2].f,
+                          current_args->slots[3].f,
+                          current_args->slots[4].f,
+                          current_args->slots[5].f,
+                          current_args->slots[6].f,
+                          current_args->slots[7].f);
 }
 
 static void _emit_from_pos(void) {
-    emit_from_pos(((struct ScriptRawArgs*)current_args)->slots[0].i,
-                  ((struct ScriptRawArgs*)current_args)->slots[1].i,
-                  ((struct ScriptRawArgs*)current_args)->slots[2].f,
-                  ((struct ScriptRawArgs*)current_args)->slots[3].f,
-                  ((struct ScriptRawArgs*)current_args)->slots[4].f,
-                  ((struct ScriptRawArgs*)current_args)->slots[5].f,
-                  ((struct ScriptRawArgs*)current_args)->slots[6].f);
+    emit_from_pos(current_args->slots[0].i,
+                  current_args->slots[1].i,
+                  current_args->slots[2].f,
+                  current_args->slots[3].f,
+                  current_args->slots[4].f,
+                  current_args->slots[5].f,
+                  current_args->slots[6].f);
 }
 
 static void _emit_spherical_section(void) {
-    emit_spherical_section(((struct ScriptRawArgs*)current_args)->slots[0].i,
-                           ((struct ScriptRawArgs*)current_args)->slots[1].f,
-                           ((struct ScriptRawArgs*)current_args)->slots[2].f,
-                           ((struct ScriptRawArgs*)current_args)->slots[3].f,
-                           ((struct ScriptRawArgs*)current_args)->slots[4].f,
-                           ((struct ScriptRawArgs*)current_args)->slots[5].f,
-                           ((struct ScriptRawArgs*)current_args)->slots[6].f,
-                           ((struct ScriptRawArgs*)current_args)->slots[7].f);
+    emit_spherical_section(current_args->slots[0].i,
+                           current_args->slots[1].f,
+                           current_args->slots[2].f,
+                           current_args->slots[3].f,
+                           current_args->slots[4].f,
+                           current_args->slots[5].f,
+                           current_args->slots[6].f,
+                           current_args->slots[7].f);
 }
 
 static void _emit_spherical_from_boundary(void) {
-    emit_spherical_from_boundary(((struct ScriptRawArgs*)current_args)->slots[0].i,
-                                 ((struct ScriptRawArgs*)current_args)->slots[1].f);
+    emit_spherical_from_boundary(current_args->slots[0].i,
+                                 current_args->slots[1].f);
 }
 
 static void _emit_spherical(void) {
-    emit_spherical(((struct ScriptRawArgs*)current_args)->slots[0].i, ((struct ScriptRawArgs*)current_args)->slots[1].f);
+    emit_spherical(current_args->slots[0].i, current_args->slots[1].f);
 }
 
 static void _texture_animation_with_vsize(void) {
-    texture_animation_with_vsize(((struct ScriptRawArgs*)current_args)->slots[0].f,
-                                 ((struct ScriptRawArgs*)current_args)->slots[1].f,
-                                 ((struct ScriptRawArgs*)current_args)->slots[2].i,
-                                 ((struct ScriptRawArgs*)current_args)->slots[3].f);
+    texture_animation_with_vsize(current_args->slots[0].f,
+                                 current_args->slots[1].f,
+                                 current_args->slots[2].i,
+                                 current_args->slots[3].f);
 }
 
 static void _texture_animation(void) {
-    texture_animation(((struct ScriptRawArgs*)current_args)->slots[0].f,
-        ((struct ScriptRawArgs*)current_args)->slots[1].i,
-        ((struct ScriptRawArgs*)current_args)->slots[2].f);
+    texture_animation(current_args->slots[0].f,
+        current_args->slots[1].i,
+        current_args->slots[2].f);
 }
 
 static void _emission_duration(void) {
-    emission_duration(((struct ScriptRawArgs*)current_args)->slots[0].f);
+    emission_duration(current_args->slots[0].f);
 }
 
 static void _emit_cylindrical(void) {
-    emit_cylindrical(((struct ScriptRawArgs*)current_args)->slots[0].i,
-                     ((struct ScriptRawArgs*)current_args)->slots[1].f,
-                     ((struct ScriptRawArgs*)current_args)->slots[2].f,
-                     ((struct ScriptRawArgs*)current_args)->slots[3].f,
-                     ((struct ScriptRawArgs*)current_args)->slots[4].f,
-                     ((struct ScriptRawArgs*)current_args)->slots[5].f,
-                     ((struct ScriptRawArgs*)current_args)->slots[6].f,
-                     ((struct ScriptRawArgs*)current_args)->slots[7].f);
+    emit_cylindrical(current_args->slots[0].i,
+                     current_args->slots[1].f,
+                     current_args->slots[2].f,
+                     current_args->slots[3].f,
+                     current_args->slots[4].f,
+                     current_args->slots[5].f,
+                     current_args->slots[6].f,
+                     current_args->slots[7].f);
 }
 
 static void _emit_cartesian(void) {
-    emit_cartesian(((struct ScriptRawArgs*)current_args)->slots[0].i,
-                   ((struct ScriptRawArgs*)current_args)->slots[1].f,
-                   ((struct ScriptRawArgs*)current_args)->slots[2].f,
-                   ((struct ScriptRawArgs*)current_args)->slots[3].f,
-                   ((struct ScriptRawArgs*)current_args)->slots[4].f,
-                   ((struct ScriptRawArgs*)current_args)->slots[5].f,
-                   ((struct ScriptRawArgs*)current_args)->slots[6].f);
+    emit_cartesian(current_args->slots[0].i,
+                   current_args->slots[1].f,
+                   current_args->slots[2].f,
+                   current_args->slots[3].f,
+                   current_args->slots[4].f,
+                   current_args->slots[5].f,
+                   current_args->slots[6].f);
 }
 
 static void _emit_disc2(void) {
-    emit_disc2(((struct ScriptRawArgs*)current_args)->slots[0].i,
-               ((struct ScriptRawArgs*)current_args)->slots[1].f,
-               ((struct ScriptRawArgs*)current_args)->slots[2].f,
-               ((struct ScriptRawArgs*)current_args)->slots[3].f,
-               ((struct ScriptRawArgs*)current_args)->slots[4].f,
-               ((struct ScriptRawArgs*)current_args)->slots[5].f);
+    emit_disc2(current_args->slots[0].i,
+               current_args->slots[1].f,
+               current_args->slots[2].f,
+               current_args->slots[3].f,
+               current_args->slots[4].f,
+               current_args->slots[5].f);
 }
 
 static void _emit_disc(void) {
-    emit_disc(((struct ScriptRawArgs*)current_args)->slots[0].i,
-              ((struct ScriptRawArgs*)current_args)->slots[1].f,
-              ((struct ScriptRawArgs*)current_args)->slots[2].f,
-              ((struct ScriptRawArgs*)current_args)->slots[3].f,
-              ((struct ScriptRawArgs*)current_args)->slots[4].f);
+    emit_disc(current_args->slots[0].i,
+              current_args->slots[1].f,
+              current_args->slots[2].f,
+              current_args->slots[3].f,
+              current_args->slots[4].f);
 }
 
 static void _emit_cuboid(void) {
-    emit_cuboid(((struct ScriptRawArgs*)current_args)->slots[0].i,
-                ((struct ScriptRawArgs*)current_args)->slots[1].f,
-                ((struct ScriptRawArgs*)current_args)->slots[2].f,
-                ((struct ScriptRawArgs*)current_args)->slots[3].f);
+    emit_cuboid(current_args->slots[0].i,
+                current_args->slots[1].f,
+                current_args->slots[2].f,
+                current_args->slots[3].f);
 }
 
 static void _emit_from_point(void) {
-    emit_from_point(((struct ScriptRawArgs*)current_args)->slots[0].f,
-                    ((struct ScriptRawArgs*)current_args)->slots[1].f,
-                    ((struct ScriptRawArgs*)current_args)->slots[2].f);
+    emit_from_point(current_args->slots[0].f,
+                    current_args->slots[1].f,
+                    current_args->slots[2].f);
 }
 
 static void _emit_uv(void) {
-    emit_uv(((struct ScriptRawArgs*)current_args)->slots[0].i,
-            ((struct ScriptRawArgs*)current_args)->slots[1].f,
-            ((struct ScriptRawArgs*)current_args)->slots[2].f);
+    emit_uv(current_args->slots[0].i,
+            current_args->slots[1].f,
+            current_args->slots[2].f);
 }
 
 static void _emit_color(void) {
-    emit_color(((struct ScriptRawArgs*)current_args)->slots[0].i,
-               ((struct ScriptRawArgs*)current_args)->slots[1].i,
-               ((struct ScriptRawArgs*)current_args)->slots[2].i,
-               ((struct ScriptRawArgs*)current_args)->slots[3].i,
-               ((struct ScriptRawArgs*)current_args)->slots[4].i);
+    emit_color(current_args->slots[0].i,
+               current_args->slots[1].i,
+               current_args->slots[2].i,
+               current_args->slots[3].i,
+               current_args->slots[4].i);
 }
 
 static void _emit_in_range(void) {
-    emit_in_range(((struct ScriptRawArgs*)current_args)->slots[0].i,
-                  ((struct ScriptRawArgs*)current_args)->slots[1].f,
-                  ((struct ScriptRawArgs*)current_args)->slots[2].f);
+    emit_in_range(current_args->slots[0].i,
+                  current_args->slots[1].f,
+                  current_args->slots[2].f);
 }
 
 static void _fx_by_owner(void) {
     active_cmdscript->registers[0].i =
-        fx_by_owner(get_script_string_arg(1), ((struct ScriptRawArgs*)current_args)->slots[1].i);
+        fx_by_owner(get_script_string_arg(1), current_args->slots[1].i);
 }
 
 static void _fx2(void) {
     active_cmdscript->registers[0].i =
-        fx2(((struct ScriptRawArgs*)current_args)->slots[0].i, get_script_string_arg(2));
+        fx2(current_args->slots[0].i, get_script_string_arg(2));
 }
 
 static void _fx(void) {
@@ -2382,31 +2310,31 @@ static void _fx(void) {
 }
 
 static void _set_vertex_color(void) {
-    set_vertex_color(((struct ScriptRawArgs*)current_args)->slots[0].pointer);
+    set_vertex_color(current_args->slots[0].pointer);
 }
 
 static void _set_light(void) {
-    set_light(((struct ScriptRawArgs*)current_args)->slots[0].pointer);
+    set_light(current_args->slots[0].pointer);
 }
 
 static void _set_aspect_ratio(void) {
-    set_aspect_ratio(((struct ScriptRawArgs*)current_args)->slots[0].f, ((struct ScriptRawArgs*)current_args)->slots[1].f);
+    set_aspect_ratio(current_args->slots[0].f, current_args->slots[1].f);
 }
 
 static void _set_bounding_radius(void) {
-    set_bounding_radius(((struct ScriptRawArgs*)current_args)->slots[0].f);
+    set_bounding_radius(current_args->slots[0].f);
 }
 
 static void _create_y_mirror_effect(void) {
-    create_y_mirror_effect(((struct ScriptRawArgs*)current_args)->slots[0].i);
+    create_y_mirror_effect(current_args->slots[0].i);
 }
 
 static void _z_bias(void) {
-    z_bias(((struct ScriptRawArgs*)current_args)->slots[0].f);
+    z_bias(current_args->slots[0].f);
 }
 
 static void _particle_size(void) {
-    particle_size(((struct ScriptRawArgs*)current_args)->slots[0].f);
+    particle_size(current_args->slots[0].f);
 }
 
 static void _face_y(void) {
@@ -2414,325 +2342,325 @@ static void _face_y(void) {
 }
 
 static void _set_decal_plane(void) {
-    set_decal_plane(((struct ScriptRawArgs*)current_args)->slots[0].pointer);
+    set_decal_plane(current_args->slots[0].pointer);
 }
 
 static void _create_multiemit_parametric_fx(void) {
-    create_multiemit_parametric_fx(((struct ScriptRawArgs*)current_args)->slots[0].pointer,
+    create_multiemit_parametric_fx(current_args->slots[0].pointer,
                                    get_script_string_arg(2),
-                                   ((struct ScriptRawArgs*)current_args)->slots[2].i);
+                                   current_args->slots[2].i);
 }
 
 static void _create_parametric_fx(void) {
-    create_parametric_fx(((struct ScriptRawArgs*)current_args)->slots[0].pointer, get_script_string_arg(2));
+    create_parametric_fx(current_args->slots[0].pointer, get_script_string_arg(2));
 }
 
 static void _create_multiemit_step_fx(void) {
-    create_multiemit_step_fx((struct PfxStepEffectDescription*)((struct ScriptRawArgs*)current_args)->slots[0].i,
+    create_multiemit_step_fx((struct PfxStepEffectDescription*)current_args->slots[0].i,
                              get_script_string_arg(2),
-                             ((struct ScriptRawArgs*)current_args)->slots[2].i);
+                             current_args->slots[2].i);
 }
 
 static void _create_step_fx(void) {
-    create_step_fx((struct PfxStepEffectDescription*)((struct ScriptRawArgs*)current_args)->slots[0].i, get_script_string_arg(2));
+    create_step_fx((struct PfxStepEffectDescription*)current_args->slots[0].i, get_script_string_arg(2));
 }
 
 static void _bind_to_bone(void) {
-    bind_to_bone(((struct ScriptRawArgs*)current_args)->slots[0].i);
+    bind_to_bone(current_args->slots[0].i);
 }
 
 static void _create_step_effect(void) {
-    create_step_effect(((struct ScriptRawArgs*)current_args)->slots[0].pointer);
+    create_step_effect(current_args->slots[0].pointer);
 }
 
 static void _parametric_update(void) {
-    parametric_update(((struct ScriptRawArgs*)current_args)->slots[0].pointer);
+    parametric_update(current_args->slots[0].pointer);
 }
 
 static void _dist_xz_to_xz(void) {
     active_cmdscript->registers[0].real =
-        dist_xz_to_xz(((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-                      ((struct ScriptRawArgs*)current_args)->slots[1].pointer);
+        dist_xz_to_xz(current_args->slots[0].pointer,
+                      current_args->slots[1].pointer);
 }
 
 static void _v3_to_xz_ang(void) {
-    v3_to_xz_ang(((struct ScriptRawArgs*)current_args)->slots[0].pointer, ((struct ScriptRawArgs*)current_args)->slots[1].pointer);
+    v3_to_xz_ang(current_args->slots[0].pointer, current_args->slots[1].pointer);
 }
 
 static void _v3_to_xy_ang(void) {
-    v3_to_xy_ang(((struct ScriptRawArgs*)current_args)->slots[0].pointer, ((struct ScriptRawArgs*)current_args)->slots[1].pointer);
+    v3_to_xy_ang(current_args->slots[0].pointer, current_args->slots[1].pointer);
 }
 
 static void _length_v3(void) {
     active_cmdscript->registers[0].real =
-        length_v3(((struct ScriptRawArgs*)current_args)->slots[0].pointer);
+        length_v3(current_args->slots[0].pointer);
 }
 
 static void _rotate_xz(void) {
-    rotate_xz(((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-              ((struct ScriptRawArgs*)current_args)->slots[1].pointer,
-              ((struct ScriptRawArgs*)current_args)->slots[2].f);
+    rotate_xz(current_args->slots[0].pointer,
+              current_args->slots[1].pointer,
+              current_args->slots[2].f);
 }
 
 static void _gxMathArcCos(void) {
     active_cmdscript->registers[0].real =
-        gxMathArcCos(((struct ScriptRawArgs*)current_args)->slots[0].f);
+        gxMathArcCos(current_args->slots[0].f);
 }
 
 static void _gxMathSin(void) {
     active_cmdscript->registers[0].real =
-        gxMathSin(((struct ScriptRawArgs*)current_args)->slots[0].f);
+        gxMathSin(current_args->slots[0].f);
 }
 
 static void _gxMathCos(void) {
     active_cmdscript->registers[0].real =
-        gxMathCos(((struct ScriptRawArgs*)current_args)->slots[0].f);
+        gxMathCos(current_args->slots[0].f);
 }
 
 static void _uv_v3_to_v3_dist(void) {
     active_cmdscript->registers[0].real =
-        uv_v3_to_v3_dist(((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-                         ((struct ScriptRawArgs*)current_args)->slots[1].pointer,
-                         ((struct ScriptRawArgs*)current_args)->slots[2].pointer);
+        uv_v3_to_v3_dist(current_args->slots[0].pointer,
+                         current_args->slots[1].pointer,
+                         current_args->slots[2].pointer);
 }
 
 static void _xz_dot_xz(void) {
     active_cmdscript->registers[0].real =
-        xz_dot_xz(((struct ScriptRawArgs*)current_args)->slots[0].pointer, ((struct ScriptRawArgs*)current_args)->slots[1].pointer);
+        xz_dot_xz(current_args->slots[0].pointer, current_args->slots[1].pointer);
 }
 
 static void _YXZ_angles_to_quat(void) {
-    YXZ_angles_to_quat(((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-                       ((struct ScriptRawArgs*)current_args)->slots[1].pointer);
+    YXZ_angles_to_quat(current_args->slots[0].pointer,
+                       current_args->slots[1].pointer);
 }
 
 static void _obj_get_bone_rot_quat(void) {
     active_cmdscript->registers[0].pointer =
-        obj_get_bone_rot_quat(((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-                              ((struct ScriptRawArgs*)current_args)->slots[1].i);
+        obj_get_bone_rot_quat(current_args->slots[0].pointer,
+                              current_args->slots[1].i);
 }
 
 static void _uv_from_angle_y(void) {
-    uv_from_angle_y(((struct ScriptRawArgs*)current_args)->slots[0].pointer, ((struct ScriptRawArgs*)current_args)->slots[1].f);
+    uv_from_angle_y(current_args->slots[0].pointer, current_args->slots[1].f);
 }
 
 static void _xz_to_y_ang(void) {
     active_cmdscript->registers[0].real =
-        xz_to_y_ang(((struct ScriptRawArgs*)current_args)->slots[0].pointer);
+        xz_to_y_ang(current_args->slots[0].pointer);
 }
 
 static void _xz_unit_vector(void) {
-    xz_unit_vector(((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-                   ((struct ScriptRawArgs*)current_args)->slots[1].pointer,
-                   ((struct ScriptRawArgs*)current_args)->slots[2].pointer);
+    xz_unit_vector(current_args->slots[0].pointer,
+                   current_args->slots[1].pointer,
+                   current_args->slots[2].pointer);
 }
 
 static void _v3_dot_v3(void) {
     active_cmdscript->registers[0].real =
-        v3_dot_v3(((struct ScriptRawArgs*)current_args)->slots[0].pointer, ((struct ScriptRawArgs*)current_args)->slots[1].pointer);
+        v3_dot_v3(current_args->slots[0].pointer, current_args->slots[1].pointer);
 }
 
 static void _zero_v3(void) {
-    zero_v3(((struct ScriptRawArgs*)current_args)->slots[0].pointer);
+    zero_v3(current_args->slots[0].pointer);
 }
 
 static void _normalize_v3(void) {
-    normalize_v3(((struct ScriptRawArgs*)current_args)->slots[0].pointer);
+    normalize_v3(current_args->slots[0].pointer);
 }
 
 static void _scale_v3(void) {
-    scale_v3(((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-             ((struct ScriptRawArgs*)current_args)->slots[1].pointer,
-             ((struct ScriptRawArgs*)current_args)->slots[2].f);
+    scale_v3(current_args->slots[0].pointer,
+             current_args->slots[1].pointer,
+             current_args->slots[2].f);
 }
 
 static void _v3_add_v3_scaled(void) {
-    v3_add_v3_scaled(((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-                     ((struct ScriptRawArgs*)current_args)->slots[1].pointer,
-                     ((struct ScriptRawArgs*)current_args)->slots[2].pointer,
-                     ((struct ScriptRawArgs*)current_args)->slots[3].f);
+    v3_add_v3_scaled(current_args->slots[0].pointer,
+                     current_args->slots[1].pointer,
+                     current_args->slots[2].pointer,
+                     current_args->slots[3].f);
 }
 
 static void _v3_add_v3(void) {
-    v3_add_v3(((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-              ((struct ScriptRawArgs*)current_args)->slots[1].pointer,
-              ((struct ScriptRawArgs*)current_args)->slots[2].pointer);
+    v3_add_v3(current_args->slots[0].pointer,
+              current_args->slots[1].pointer,
+              current_args->slots[2].pointer);
 }
 
 static void _v3_sub_v3(void) {
-    v3_sub_v3(((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-              ((struct ScriptRawArgs*)current_args)->slots[1].pointer,
-              ((struct ScriptRawArgs*)current_args)->slots[2].pointer);
+    v3_sub_v3(current_args->slots[0].pointer,
+              current_args->slots[1].pointer,
+              current_args->slots[2].pointer);
 }
 
 static void _v3_x_mat(void) {
-    v3_x_mat(((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-             ((struct ScriptRawArgs*)current_args)->slots[1].pointer,
-             ((struct ScriptRawArgs*)current_args)->slots[2].pointer);
+    v3_x_mat(current_args->slots[0].pointer,
+             current_args->slots[1].pointer,
+             current_args->slots[2].pointer);
 }
 
 static void _mkobj_get_matrix_pos(void) {
-    mkobj_get_matrix_pos(((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-                         ((struct ScriptRawArgs*)current_args)->slots[1].pointer);
+    mkobj_get_matrix_pos(current_args->slots[0].pointer,
+                         current_args->slots[1].pointer);
 }
 
 static void _mkobj_get_matrix_right(void) {
-    mkobj_get_matrix_right(((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-                           ((struct ScriptRawArgs*)current_args)->slots[1].pointer);
+    mkobj_get_matrix_right(current_args->slots[0].pointer,
+                           current_args->slots[1].pointer);
 }
 
 static void _mkobj_get_matrix_at(void) {
-    mkobj_get_matrix_at(((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-                        ((struct ScriptRawArgs*)current_args)->slots[1].pointer);
+    mkobj_get_matrix_at(current_args->slots[0].pointer,
+                        current_args->slots[1].pointer);
 }
 
 static void _mkobj_get_matrix(void) {
     active_cmdscript->registers[0].pointer =
-        mkobj_get_matrix(((struct ScriptRawArgs*)current_args)->slots[0].pointer);
+        mkobj_get_matrix(current_args->slots[0].pointer);
 }
 
 static void _plyr_in_spin_react(void) {
     active_cmdscript->registers[0].i =
-        plyr_in_spin_react(((struct ScriptRawArgs*)current_args)->slots[0].pointer);
+        plyr_in_spin_react(current_args->slots[0].pointer);
 }
 
 static void _force_calc_bone_world_mat(void) {
     active_cmdscript->registers[0].pointer =
-        force_calc_bone_world_mat(((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-                                  ((struct ScriptRawArgs*)current_args)->slots[1].i);
+        force_calc_bone_world_mat(current_args->slots[0].pointer,
+                                  current_args->slots[1].i);
 }
 
 static void _obj_set_sobj_pos(void) {
-    obj_set_sobj_pos(((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-                     ((struct ScriptRawArgs*)current_args)->slots[1].i,
-                     ((struct ScriptRawArgs*)current_args)->slots[2].pointer);
+    obj_set_sobj_pos(current_args->slots[0].pointer,
+                     current_args->slots[1].i,
+                     current_args->slots[2].pointer);
 }
 
 static void _get_bone_relative_pos(void) {
-    get_bone_relative_pos(((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-                          ((struct ScriptRawArgs*)current_args)->slots[1].i,
-                          ((struct ScriptRawArgs*)current_args)->slots[2].pointer);
+    get_bone_relative_pos(current_args->slots[0].pointer,
+                          current_args->slots[1].i,
+                          current_args->slots[2].pointer);
 }
 
 static void _get_bone_offset_world_pos(void) {
-    get_bone_offset_world_pos(((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-                              ((struct ScriptRawArgs*)current_args)->slots[1].i,
-                              ((struct ScriptRawArgs*)current_args)->slots[2].pointer,
-                              ((struct ScriptRawArgs*)current_args)->slots[3].pointer);
+    get_bone_offset_world_pos(current_args->slots[0].pointer,
+                              current_args->slots[1].i,
+                              current_args->slots[2].pointer,
+                              current_args->slots[3].pointer);
 }
 
 static void _get_bone_world_pos(void) {
-    get_bone_world_pos(((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-                       ((struct ScriptRawArgs*)current_args)->slots[1].i,
-                       ((struct ScriptRawArgs*)current_args)->slots[2].pointer);
+    get_bone_world_pos(current_args->slots[0].pointer,
+                       current_args->slots[1].i,
+                       current_args->slots[2].pointer);
 }
 
 static void _bone_matcher_child_set_offset(void) {
-    bone_matcher_child_set_offset(((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-                                  ((struct ScriptRawArgs*)current_args)->slots[1].pointer);
+    bone_matcher_child_set_offset(current_args->slots[0].pointer,
+                                  current_args->slots[1].pointer);
 }
 
 static void _bone_matcher_parent_set_offset(void) {
-    bone_matcher_parent_set_offset(((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-                                   ((struct ScriptRawArgs*)current_args)->slots[1].pointer);
+    bone_matcher_parent_set_offset(current_args->slots[0].pointer,
+                                   current_args->slots[1].pointer);
 }
 
 static void _start_bone_matcher(void) {
     active_cmdscript->registers[0].pointer =
         start_bone_matcher(
-            ((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-            ((struct ScriptRawArgs*)current_args)->slots[1].i,
-            ((struct ScriptRawArgs*)current_args)->slots[2].pointer,
-            ((struct ScriptRawArgs*)current_args)->slots[3].i,
-            ((struct ScriptRawArgs*)current_args)->slots[4].f);
+            current_args->slots[0].pointer,
+            current_args->slots[1].i,
+            current_args->slots[2].pointer,
+            current_args->slots[3].i,
+            current_args->slots[4].f);
 }
 
 static void _obj_get_ang_vel(void) {
-    obj_get_ang_vel(((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-                    ((struct ScriptRawArgs*)current_args)->slots[1].pointer);
+    obj_get_ang_vel(current_args->slots[0].pointer,
+                    current_args->slots[1].pointer);
 }
 
 static void _obj_set_ang_vel(void) {
-    obj_set_ang_vel(((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-                    ((struct ScriptRawArgs*)current_args)->slots[1].pointer);
+    obj_set_ang_vel(current_args->slots[0].pointer,
+                    current_args->slots[1].pointer);
 }
 
 static void _obj_set_pos_vel(void) {
-    obj_set_pos_vel(((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-                    ((struct ScriptRawArgs*)current_args)->slots[1].pointer);
+    obj_set_pos_vel(current_args->slots[0].pointer,
+                    current_args->slots[1].pointer);
 }
 
 static void _obj_get_pos_vel(void) {
-    obj_get_pos_vel(((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-                    ((struct ScriptRawArgs*)current_args)->slots[1].pointer);
+    obj_get_pos_vel(current_args->slots[0].pointer,
+                    current_args->slots[1].pointer);
 }
 
 static void _plyr_pdata_is_alt_costume(void) {
     active_cmdscript->registers[0].i = plyr_pdata_is_alt_costume(
-        ((struct ScriptRawArgs*)current_args)->slots[0].pointer);
+        current_args->slots[0].pointer);
 }
 
 static void _plyr_pdata_get_previous_state(void) {
     active_cmdscript->registers[0].i = plyr_pdata_get_previous_state(
-        ((struct ScriptRawArgs*)current_args)->slots[0].pointer);
+        current_args->slots[0].pointer);
 }
 
 static void _plyr_pdata_get_state(void) {
     active_cmdscript->registers[0].i = plyr_pdata_get_state(
-        ((struct ScriptRawArgs*)current_args)->slots[0].pointer);
+        current_args->slots[0].pointer);
 }
 
 static void _plyr_pdata_get_pchr(void) {
     active_cmdscript->registers[0].pointer = plyr_pdata_get_pchr(
-        ((struct ScriptRawArgs*)current_args)->slots[0].pointer);
+        current_args->slots[0].pointer);
 }
 
 static void _plyr_pdata_sidekick_active(void) {
     active_cmdscript->registers[0].i = plyr_pdata_sidekick_active(
-        ((struct ScriptRawArgs*)current_args)->slots[0].pointer);
+        current_args->slots[0].pointer);
 }
 
 static void _plyr_pdata_get_plyr_num(void) {
     active_cmdscript->registers[0].i = plyr_pdata_get_plyr_num(
-        ((struct ScriptRawArgs*)current_args)->slots[0].pointer);
+        current_args->slots[0].pointer);
 }
 
 static void _plyr_pdata_get_cmo(void) {
     active_cmdscript->registers[0].pointer = plyr_pdata_get_cmo(
-        ((struct ScriptRawArgs*)current_args)->slots[0].pointer);
+        current_args->slots[0].pointer);
 }
 
 static void _plyr_pdata_get_sidekick_obj(void) {
     active_cmdscript->registers[0].pointer =
         plyr_pdata_get_sidekick_obj(
-            ((struct ScriptRawArgs*)current_args)->slots[0].pointer);
+            current_args->slots[0].pointer);
 }
 
 static void _plyr_pdata_get_his_obj(void) {
     active_cmdscript->registers[0].pointer = plyr_pdata_get_his_obj(
-        ((struct ScriptRawArgs*)current_args)->slots[0].pointer);
+        current_args->slots[0].pointer);
 }
 
 static void _plyr_pdata_get_plyr_obj(void) {
     active_cmdscript->registers[0].pointer = plyr_pdata_get_plyr_obj(
-        ((struct ScriptRawArgs*)current_args)->slots[0].pointer);
+        current_args->slots[0].pointer);
 }
 
 static void _plyr_pdata_get_his_plyr_pdata(void) {
     active_cmdscript->registers[0].pointer =
         plyr_pdata_get_his_plyr_pdata(
-            ((struct ScriptRawArgs*)current_args)->slots[0].pointer);
+            current_args->slots[0].pointer);
 }
 
 static void _plyr_pdata_get_plyr_info(void) {
     active_cmdscript->registers[0].pointer =
         plyr_pdata_get_plyr_info(
-            ((struct ScriptRawArgs*)current_args)->slots[0].pointer);
+            current_args->slots[0].pointer);
 }
 
 static void _plyr_anim_get_frame(void) {
     active_cmdscript->registers[0].real = plyr_anim_get_frame(
-        ((struct ScriptRawArgs*)current_args)->slots[0].pointer);
+        current_args->slots[0].pointer);
 }
 
 static void _get_my_plyr_anim_pdata(void) {
@@ -2750,7 +2678,7 @@ static void _get_his_plyr_pdata(void) {
 
 static void _get_plyr_obj_plyr_num(void) {
     active_cmdscript->registers[0].pointer = get_plyr_obj_plyr_num(
-        ((struct ScriptRawArgs*)current_args)->slots[0].i);
+        current_args->slots[0].i);
 }
 
 static void _get_my_sidekick_obj(void) {
@@ -2771,82 +2699,82 @@ static void _get_plyr_info(void) {
 
 static void _obj_find_sobj_by_id(void) {
     active_cmdscript->registers[0].pointer =
-        obj_find_sobj_by_id(((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-                            ((struct ScriptRawArgs*)current_args)->slots[1].i);
+        obj_find_sobj_by_id(current_args->slots[0].pointer,
+                            current_args->slots[1].i);
 }
 
 static void _obj_set_light_flag(void) {
-    obj_set_light_flag(((struct ScriptRawArgs*)current_args)->slots[0].pointer, ((struct ScriptRawArgs*)current_args)->slots[1].i);
+    obj_set_light_flag(current_args->slots[0].pointer, current_args->slots[1].i);
 }
 
 static void _sobj_get_ang(void) {
-    sobj_get_ang(((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-                 ((struct ScriptRawArgs*)current_args)->slots[1].pointer);
+    sobj_get_ang(current_args->slots[0].pointer,
+                 current_args->slots[1].pointer);
 }
 
 static void _sobj_get_ang_vel(void) {
-    sobj_get_ang_vel(((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-                     ((struct ScriptRawArgs*)current_args)->slots[1].pointer);
+    sobj_get_ang_vel(current_args->slots[0].pointer,
+                     current_args->slots[1].pointer);
 }
 
 static void _sobj_set_ang_vel(void) {
-    sobj_set_ang_vel(((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-                     ((struct ScriptRawArgs*)current_args)->slots[1].pointer);
+    sobj_set_ang_vel(current_args->slots[0].pointer,
+                     current_args->slots[1].pointer);
 }
 
 static void _sobj_set_ang(void) {
-    sobj_set_ang(((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-                 ((struct ScriptRawArgs*)current_args)->slots[1].pointer);
+    sobj_set_ang(current_args->slots[0].pointer,
+                 current_args->slots[1].pointer);
 }
 
 static void _sobj_get_pos_vel(void) {
-    sobj_get_pos_vel(((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-                     ((struct ScriptRawArgs*)current_args)->slots[1].pointer);
+    sobj_get_pos_vel(current_args->slots[0].pointer,
+                     current_args->slots[1].pointer);
 }
 
 static void _sobj_set_pos_vel(void) {
-    sobj_set_pos_vel(((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-                     ((struct ScriptRawArgs*)current_args)->slots[1].pointer);
+    sobj_set_pos_vel(current_args->slots[0].pointer,
+                     current_args->slots[1].pointer);
 }
 
 static void _sobj_get_pos(void) {
-    sobj_get_pos(((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-                 ((struct ScriptRawArgs*)current_args)->slots[1].pointer);
+    sobj_get_pos(current_args->slots[0].pointer,
+                 current_args->slots[1].pointer);
 }
 
 static void _sobj_set_pos(void) {
-    sobj_set_pos(((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-                 ((struct ScriptRawArgs*)current_args)->slots[1].pointer);
+    sobj_set_pos(current_args->slots[0].pointer,
+                 current_args->slots[1].pointer);
 }
 
 static void _obj_get_ang(void) {
-    obj_get_ang(((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-                ((struct ScriptRawArgs*)current_args)->slots[1].pointer);
+    obj_get_ang(current_args->slots[0].pointer,
+                current_args->slots[1].pointer);
 }
 
 static void _obj_set_ang(void) {
-    obj_set_ang(((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-                ((struct ScriptRawArgs*)current_args)->slots[1].pointer);
+    obj_set_ang(current_args->slots[0].pointer,
+                current_args->slots[1].pointer);
 }
 
 static void _obj_get_pos(void) {
-    obj_get_pos(((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-                ((struct ScriptRawArgs*)current_args)->slots[1].pointer);
+    obj_get_pos(current_args->slots[0].pointer,
+                current_args->slots[1].pointer);
 }
 
 static void _obj_set_pos(void) {
-    obj_set_pos(((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-                ((struct ScriptRawArgs*)current_args)->slots[1].pointer);
+    obj_set_pos(current_args->slots[0].pointer,
+                current_args->slots[1].pointer);
 }
 
 static void _obj_set_ground_colls_y(void) {
-    obj_set_ground_colls_y(((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-                           ((struct ScriptRawArgs*)current_args)->slots[1].f);
+    obj_set_ground_colls_y(current_args->slots[0].pointer,
+                           current_args->slots[1].f);
 }
 
 static void _obj_set_ground_colls(void) {
-    obj_set_ground_colls(((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-                         ((struct ScriptRawArgs*)current_args)->slots[1].pointer);
+    obj_set_ground_colls(current_args->slots[0].pointer,
+                         current_args->slots[1].pointer);
 }
 
 static void _konquest_load_interior_art(void) {
@@ -2867,7 +2795,7 @@ static void _konquest_nis_end(void) {
 }
 
 static void _konquest_nis_init(void) {
-    konquest_nis_init(((struct ScriptRawArgs*)current_args)->slots[0].i);
+    konquest_nis_init(current_args->slots[0].i);
 }
 
 static void _nis_wait_for_region_load(void) {
@@ -2879,12 +2807,12 @@ static void _wait_for_region_load(void) {
 }
 
 static void _nis_register_participant(void) {
-    nis_register_participant(((struct ScriptRawArgs*)current_args)->slots[0].i,
-                             ((struct ScriptRawArgs*)current_args)->slots[1].pointer);
+    nis_register_participant(current_args->slots[0].i,
+                             current_args->slots[1].pointer);
 }
 
 static void _nis_set_wait_override(void) {
-    nis_set_wait_override(((struct ScriptRawArgs*)current_args)->slots[0].i);
+    nis_set_wait_override(current_args->slots[0].i);
 }
 
 static void _nis_show_cancel_message(void) {
@@ -2900,11 +2828,11 @@ static void _nis_end(void) {
 }
 
 static void _nis_wait_for_event(void) {
-    nis_wait_for_event(((struct ScriptRawArgs*)current_args)->slots[0].i, ((struct ScriptRawArgs*)current_args)->slots[1].i);
+    nis_wait_for_event(current_args->slots[0].i, current_args->slots[1].i);
 }
 
 static void _nis_signal_event(void) {
-    nis_signal_event(((struct ScriptRawArgs*)current_args)->slots[0].i);
+    nis_signal_event(current_args->slots[0].i);
 }
 
 static void _get_fatality_state_ptr(void) {
@@ -2913,76 +2841,76 @@ static void _get_fatality_state_ptr(void) {
 }
 
 static void _animpdata_ani_to_frame_x_with_flag_check(void) {
-    animpdata_ani_to_frame_x_with_flag_check(((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-                                             ((struct ScriptRawArgs*)current_args)->slots[1].f,
-                                             ((struct ScriptRawArgs*)current_args)->slots[2].i,
-                                             ((struct ScriptRawArgs*)current_args)->slots[3].i);
+    animpdata_ani_to_frame_x_with_flag_check(current_args->slots[0].pointer,
+                                             current_args->slots[1].f,
+                                             current_args->slots[2].i,
+                                             current_args->slots[3].i);
 }
 
 static void _mkscripts_set_anim_check_flag(void) {
-    mkscripts_set_anim_check_flag(((struct ScriptRawArgs*)current_args)->slots[0].i,
-                                  ((struct ScriptRawArgs*)current_args)->slots[1].i);
+    mkscripts_set_anim_check_flag(current_args->slots[0].i,
+                                  current_args->slots[1].i);
 }
 
 static void _mkscripts_mkobj_insert_mkobj_cleanuplist(void) {
     mkscripts_mkobj_insert_mkobj_cleanuplist(
-        ((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-        ((struct ScriptRawArgs*)current_args)->slots[1].pointer);
+        current_args->slots[0].pointer,
+        current_args->slots[1].pointer);
 }
 
 static void _mkscripts_destroy_gusher(void) {
-    mkscripts_destroy_gusher(((struct ScriptRawArgs*)current_args)->slots[0].pointer);
+    mkscripts_destroy_gusher(current_args->slots[0].pointer);
 }
 
 static void _mkscripts_destroy_fk_bonematcher(void) {
-    mkscripts_destroy_fk_bonematcher(((struct ScriptRawArgs*)current_args)->slots[0].pointer);
+    mkscripts_destroy_fk_bonematcher(current_args->slots[0].pointer);
 }
 
 static void _mkscripts_destroy_bonematcher(void) {
-    mkscripts_destroy_bonematcher(((struct ScriptRawArgs*)current_args)->slots[0].pointer);
+    mkscripts_destroy_bonematcher(current_args->slots[0].pointer);
 }
 
 static void _dkp_check_plyr_state_for_grab(void) {
     active_cmdscript->registers[0].i =
-        dkp_check_plyr_state_for_grab(((struct ScriptRawArgs*)current_args)->slots[0].pointer);
+        dkp_check_plyr_state_for_grab(current_args->slots[0].pointer);
 }
 
 static void _start_prison_grab_proc(void) {
     active_cmdscript->registers[0].pointer =
-        start_prison_grab_proc(((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-                               ((struct ScriptRawArgs*)current_args)->slots[1].pointer,
-                               ((struct ScriptRawArgs*)current_args)->slots[2].f,
-                               ((struct ScriptRawArgs*)current_args)->slots[3].f);
+        start_prison_grab_proc(current_args->slots[0].pointer,
+                               current_args->slots[1].pointer,
+                               current_args->slots[2].f,
+                               current_args->slots[3].f);
 }
 
-static void _done_prison_grab_proc(void) { done_prison_grab_proc(((struct ScriptRawArgs*)current_args)->slots[0].pointer); }
+static void _done_prison_grab_proc(void) { done_prison_grab_proc(current_args->slots[0].pointer); }
 
 static void _kill_spear(void) { kill_spear(); }
 
-static void _xfer_spearproc_to_retract(void) { xfer_spearproc_to_retract(((struct ScriptRawArgs*)current_args)->slots[0].pointer); }
+static void _xfer_spearproc_to_retract(void) { xfer_spearproc_to_retract(current_args->slots[0].pointer); }
 
-static void _destroy_spearproc_bonematcher(void) { destroy_spearproc_bonematcher(((struct ScriptRawArgs*)current_args)->slots[0].pointer); }
+static void _destroy_spearproc_bonematcher(void) { destroy_spearproc_bonematcher(current_args->slots[0].pointer); }
 
 static void _insert_mkobj_spearproc_parentobjitem(void) {
     insert_mkobj_spearproc_parentobjitem(
-        ((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-        ((struct ScriptRawArgs*)current_args)->slots[1].pointer);
+        current_args->slots[0].pointer,
+        current_args->slots[1].pointer);
 }
 
 static void _get_spearobj_from_spearproc(void) {
     active_cmdscript->registers[0].pointer =
         get_spearobj_from_spearproc(
-            ((struct ScriptRawArgs*)current_args)->slots[0].pointer);
+            current_args->slots[0].pointer);
 }
 
 static void _fire_sc_spear(void) {
     active_cmdscript->registers[0].pointer =
-        fire_sc_spear(((struct ScriptRawArgs*)current_args)->slots[0].pointer, ((struct ScriptRawArgs*)current_args)->slots[1].pointer,
-                      ((struct ScriptRawArgs*)current_args)->slots[2].i, ((struct ScriptRawArgs*)current_args)->slots[3].i,
-                      ((struct ScriptRawArgs*)current_args)->slots[4].pointer, ((struct ScriptRawArgs*)current_args)->slots[5].i);
+        fire_sc_spear(current_args->slots[0].pointer, current_args->slots[1].pointer,
+                      current_args->slots[2].i, current_args->slots[3].i,
+                      current_args->slots[4].pointer, current_args->slots[5].i);
 }
 
-static void _subzero_start_ice_chunks(void) { subzero_start_ice_chunks(((struct ScriptRawArgs*)current_args)->slots[0].pointer); }
+static void _subzero_start_ice_chunks(void) { subzero_start_ice_chunks(current_args->slots[0].pointer); }
 
 static void _subzero_start_iceman(void) {
     active_cmdscript->registers[0].pointer = subzero_start_iceman();
@@ -2994,69 +2922,69 @@ static void _subzero_start_iceblock(void) {
 
 static void _sindel_scream_react_sound_start(void) { sindel_scream_react_sound_start(); }
 
-static void _sindel_sonic_sounds(void) { sindel_sonic_sounds(((struct ScriptRawArgs*)current_args)->slots[0].pointer, ((struct ScriptRawArgs*)current_args)->slots[1].i); }
+static void _sindel_sonic_sounds(void) { sindel_sonic_sounds(current_args->slots[0].pointer, current_args->slots[1].i); }
 
 static void _sindel_sonic_waves(void) {
-    active_cmdscript->registers[0].pointer = sindel_sonic_waves(((struct ScriptRawArgs*)current_args)->slots[0].f);
+    active_cmdscript->registers[0].pointer = sindel_sonic_waves(current_args->slots[0].f);
 }
 
 static void _start_raiden_lightning_scroll(void) {
-    start_raiden_lightning_scroll(((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-                                  ((struct ScriptRawArgs*)current_args)->slots[1].f,
-                                  ((struct ScriptRawArgs*)current_args)->slots[2].f,
-                                  ((struct ScriptRawArgs*)current_args)->slots[3].i,
-                                  ((struct ScriptRawArgs*)current_args)->slots[4].i);
+    start_raiden_lightning_scroll(current_args->slots[0].pointer,
+                                  current_args->slots[1].f,
+                                  current_args->slots[2].f,
+                                  current_args->slots[3].i,
+                                  current_args->slots[4].i);
 }
 
 static void _ft_raiden_summon_lightning_bolt(void) {
     active_cmdscript->registers[0].pointer =
-        ft_raiden_summon_lightning_bolt(((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-                                        ((struct ScriptRawArgs*)current_args)->slots[1].i,
+        ft_raiden_summon_lightning_bolt(current_args->slots[0].pointer,
+                                        current_args->slots[1].i,
                                         get_script_string_arg(3));
 }
 
-static void _kill_raiden_summon_lightning_bolt(void) { kill_raiden_summon_lightning_bolt(((struct ScriptRawArgs*)current_args)->slots[0].pointer); }
+static void _kill_raiden_summon_lightning_bolt(void) { kill_raiden_summon_lightning_bolt(current_args->slots[0].pointer); }
 
-static void _fix_axe_angle(void) { fix_axe_angle(((struct ScriptRawArgs*)current_args)->slots[0].pointer); }
+static void _fix_axe_angle(void) { fix_axe_angle(current_args->slots[0].pointer); }
 
 static void _ft_mileena_start_veil_ripoff(void) { ft_mileena_start_veil_ripoff(); }
 
 static void _fat_goro_fold_arms(void) {
-    fat_goro_fold_arms(((struct ScriptRawArgs*)current_args)->slots[0].pointer, ((struct ScriptRawArgs*)current_args)->slots[1].pointer,
-                       ((struct ScriptRawArgs*)current_args)->slots[2].f, ((struct ScriptRawArgs*)current_args)->slots[3].i);
+    fat_goro_fold_arms(current_args->slots[0].pointer, current_args->slots[1].pointer,
+                       current_args->slots[2].f, current_args->slots[3].i);
 }
 
 static void _fatality_boraicho_get_jug(void) {
     active_cmdscript->registers[0].pointer =
-        fatality_boraicho_get_jug(((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-                                  ((struct ScriptRawArgs*)current_args)->slots[1].pointer);
+        fatality_boraicho_get_jug(current_args->slots[0].pointer,
+                                  current_args->slots[1].pointer);
 }
 
 static void _fatality_boraicho_light_fart_torch(void) {
     active_cmdscript->registers[0].word =
-        fatality_boraicho_light_fart_torch(((struct ScriptRawArgs*)current_args)->slots[0].pointer);
+        fatality_boraicho_light_fart_torch(current_args->slots[0].pointer);
 }
 
 static void _fatality_boraicho_get_torch(void) {
     active_cmdscript->registers[0].pointer =
-        fatality_boraicho_get_torch(((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-                                    ((struct ScriptRawArgs*)current_args)->slots[1].pointer);
+        fatality_boraicho_get_torch(current_args->slots[0].pointer,
+                                    current_args->slots[1].pointer);
 }
 
 static void _show_baraka_one_blade_only(void) {
-    show_baraka_one_blade_only(((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-                               ((struct ScriptRawArgs*)current_args)->slots[1].i);
+    show_baraka_one_blade_only(current_args->slots[0].pointer,
+                               current_args->slots[1].i);
 }
 
 static void _fatality_ashrah_get_doll(void) {
     active_cmdscript->registers[0].pointer =
-        fatality_ashrah_get_doll(((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-                                 ((struct ScriptRawArgs*)current_args)->slots[1].pointer,
-                                 ((struct ScriptRawArgs*)current_args)->slots[2].pointer);
+        fatality_ashrah_get_doll(current_args->slots[0].pointer,
+                                 current_args->slots[1].pointer,
+                                 current_args->slots[2].pointer);
 }
 
 static void _fire_multi_emitter_pfx_via_tbl(void) {
-    struct ScriptRawArgs* args = (struct ScriptRawArgs*)current_args;
+    struct ScriptRawArgs* args = current_args;
     char* name = get_script_string_arg(1);
     fire_multi_emitter_pfx_via_tbl(
         name, args->slots[1].pointer,
@@ -3065,19 +2993,19 @@ static void _fire_multi_emitter_pfx_via_tbl(void) {
 
 static void _pfxhandle_spawn_at_bid_next_bind_render(void) {
     active_cmdscript->registers[0].word =
-        pfxhandle_spawn_at_bid_next_bind_render(((struct ScriptRawArgs*)current_args)->slots[0].u,
-                                                ((struct ScriptRawArgs*)current_args)->slots[1].pointer,
-                                                ((struct ScriptRawArgs*)current_args)->slots[2].i);
+        pfxhandle_spawn_at_bid_next_bind_render(current_args->slots[0].u,
+                                                current_args->slots[1].pointer,
+                                                current_args->slots[2].i);
 }
 
 static void _pfxhandle_bgnd_spawn_at_sobj_id(void) {
     active_cmdscript->registers[0].word =
         pfxhandle_bgnd_spawn_at_sobj_id(get_script_string_arg(1),
-                                        ((struct ScriptRawArgs*)current_args)->slots[1].u);
+                                        current_args->slots[1].u);
 }
 
 static void _pfxhandle_spawn_at_bid(void) {
-    struct ScriptRawArgs* args = (struct ScriptRawArgs*)current_args;
+    struct ScriptRawArgs* args = current_args;
     char* name = get_script_string_arg(1);
     active_cmdscript->registers[0].word =
         pfxhandle_spawn_at_bid(name, args->slots[1].pointer, args->slots[2].i);
@@ -3085,13 +3013,13 @@ static void _pfxhandle_spawn_at_bid(void) {
 
 static void _pfxhandle_spawn_at_bid_next(void) {
     active_cmdscript->registers[0].word =
-        pfxhandle_spawn_at_bid_next(((struct ScriptRawArgs*)current_args)->slots[0].u,
-                                    ((struct ScriptRawArgs*)current_args)->slots[1].pointer,
-                                    ((struct ScriptRawArgs*)current_args)->slots[2].i);
+        pfxhandle_spawn_at_bid_next(current_args->slots[0].u,
+                                    current_args->slots[1].pointer,
+                                    current_args->slots[2].i);
 }
 
 static void _pfx_spawn_at_bid(void) {
-    struct ScriptRawArgs* args = (struct ScriptRawArgs*)current_args;
+    struct ScriptRawArgs* args = current_args;
     char* name = get_script_string_arg(1);
 
     pfx_spawn_at_bid(name, args->slots[1].pointer, args->slots[2].i);
@@ -3099,49 +3027,49 @@ static void _pfx_spawn_at_bid(void) {
 
 static void _limb_sever_throw_away(void) {
     active_cmdscript->registers[0].pointer =
-        limb_sever_throw_away(((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-                              ((struct ScriptRawArgs*)current_args)->slots[1].i,
-                              ((struct ScriptRawArgs*)current_args)->slots[2].i);
+        limb_sever_throw_away(current_args->slots[0].pointer,
+                              current_args->slots[1].i,
+                              current_args->slots[2].i);
 }
 
 static void _auto_calc_limbobj_bone_world_pos(void) {
     auto_calc_limbobj_bone_world_pos(
-        ((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-        ((struct ScriptRawArgs*)current_args)->slots[1].i);
+        current_args->slots[0].pointer,
+        current_args->slots[1].i);
 }
 
 static void _limb_sever_show_z_meat_chunks(void) {
-    limb_sever_show_z_meat_chunks(((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-                                  ((struct ScriptRawArgs*)current_args)->slots[1].i,
-                                  ((struct ScriptRawArgs*)current_args)->slots[2].i);
+    limb_sever_show_z_meat_chunks(current_args->slots[0].pointer,
+                                  current_args->slots[1].i,
+                                  current_args->slots[2].i);
 }
 
-static void _limb_sever_show_z_meat_chunks_all(void) { limb_sever_show_z_meat_chunks_all(((struct ScriptRawArgs*)current_args)->slots[0].pointer); }
+static void _limb_sever_show_z_meat_chunks_all(void) { limb_sever_show_z_meat_chunks_all(current_args->slots[0].pointer); }
 
-static void _limb_sever_show_z_meat_chunks_all_plyr_num(void) { limb_sever_show_z_meat_chunks_all_plyr_num(((struct ScriptRawArgs*)current_args)->slots[0].i); }
+static void _limb_sever_show_z_meat_chunks_all_plyr_num(void) { limb_sever_show_z_meat_chunks_all_plyr_num(current_args->slots[0].i); }
 
 static void _limb_sever_explode_apart_plyr_num(void) {
-    limb_sever_explode_apart_plyr_num(((struct ScriptRawArgs*)current_args)->slots[0].i,
-                                      ((struct ScriptRawArgs*)current_args)->slots[1].f,
-                                      ((struct ScriptRawArgs*)current_args)->slots[2].f,
-                                      ((struct ScriptRawArgs*)current_args)->slots[3].f,
-                                      ((struct ScriptRawArgs*)current_args)->slots[4].i);
+    limb_sever_explode_apart_plyr_num(current_args->slots[0].i,
+                                      current_args->slots[1].f,
+                                      current_args->slots[2].f,
+                                      current_args->slots[3].f,
+                                      current_args->slots[4].i);
 }
 
 static void _reset_blood_decals(void) { reset_blood_decals(); }
 
 static void _destroy_gore2_obj(void) {
-    destroy_gore2_obj(((struct ScriptRawArgs*)current_args)->slots[0].i,
-                     ((struct ScriptRawArgs*)current_args)->slots[1].i);
+    destroy_gore2_obj(current_args->slots[0].i,
+                     current_args->slots[1].i);
 }
 
 static void _attach_gore2_obj(void) {
     active_cmdscript->registers[0].i =
-        attach_gore2_obj(((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-                        ((struct ScriptRawArgs*)current_args)->slots[1].i,
-                        ((struct ScriptRawArgs*)current_args)->slots[2].i,
-                        ((struct ScriptRawArgs*)current_args)->slots[3].pointer,
-                        ((struct ScriptRawArgs*)current_args)->slots[4].pointer);
+        attach_gore2_obj(current_args->slots[0].pointer,
+                        current_args->slots[1].i,
+                        current_args->slots[2].i,
+                        current_args->slots[3].pointer,
+                        current_args->slots[4].pointer);
 }
 
 static void _start_gore2_pebbles(void) {
@@ -3163,18 +3091,18 @@ static void _start_gore2_pebbles(void) {
 }
 
 static void _start_bodyslam_bodysplat(void) {
-    start_bodyslam_bodysplat(((struct ScriptRawArgs*)current_args)->slots[0].f,
-                             ((struct ScriptRawArgs*)current_args)->slots[1].f,
-                             ((struct ScriptRawArgs*)current_args)->slots[2].f,
-                             ((struct ScriptRawArgs*)current_args)->slots[3].f,
-                             ((struct ScriptRawArgs*)current_args)->slots[4].f);
+    start_bodyslam_bodysplat(current_args->slots[0].f,
+                             current_args->slots[1].f,
+                             current_args->slots[2].f,
+                             current_args->slots[3].f,
+                             current_args->slots[4].f);
 }
 
 static void _load_cloth_boned_model(void) {
     struct ScriptRawArgs* args;
     const char* name;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     name = get_script_string_arg(1);
     active_cmdscript->registers[0].pointer =
         load_cloth_boned_model(
@@ -3184,44 +3112,44 @@ static void _load_cloth_boned_model(void) {
 }
 
 static void _fatality_explode_victim(void) {
-    fatality_explode_victim(((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-                            ((struct ScriptRawArgs*)current_args)->slots[1].f,
-                            ((struct ScriptRawArgs*)current_args)->slots[2].f);
+    fatality_explode_victim(current_args->slots[0].pointer,
+                            current_args->slots[1].f,
+                            current_args->slots[2].f);
 }
 
-static void _kill_gusher(void) { kill_gusher(((struct ScriptRawArgs*)current_args)->slots[0].pointer); }
+static void _kill_gusher(void) { kill_gusher(current_args->slots[0].pointer); }
 
-static void _start_sweat_particles_scripts(void) { start_sweat_particles_scripts(((struct ScriptRawArgs*)current_args)->slots[0].i, ((struct ScriptRawArgs*)current_args)->slots[1].i); }
+static void _start_sweat_particles_scripts(void) { start_sweat_particles_scripts(current_args->slots[0].i, current_args->slots[1].i); }
 
 static void _start_blood_particles_scripts(void) {
     active_cmdscript->registers[0].word =
-        start_blood_particles_scripts(((struct ScriptRawArgs*)current_args)->slots[0].i,
-                                      ((struct ScriptRawArgs*)current_args)->slots[1].i);
+        start_blood_particles_scripts(current_args->slots[0].i,
+                                      current_args->slots[1].i);
 }
 
 static void _start_sweat_particles(void) {
-    start_sweat_particles(((struct ScriptRawArgs*)current_args)->slots[0].i, ((struct ScriptRawArgs*)current_args)->slots[1].i,
-                          ((struct ScriptRawArgs*)current_args)->slots[2].pointer, ((struct ScriptRawArgs*)current_args)->slots[3].pointer);
+    start_sweat_particles(current_args->slots[0].i, current_args->slots[1].i,
+                          current_args->slots[2].pointer, current_args->slots[3].pointer);
 }
 
 static void _start_blood_particles(void) {
     active_cmdscript->registers[0].word =
-        start_blood_particles(((struct ScriptRawArgs*)current_args)->slots[0].i, ((struct ScriptRawArgs*)current_args)->slots[1].i,
-                              ((struct ScriptRawArgs*)current_args)->slots[2].pointer, ((struct ScriptRawArgs*)current_args)->slots[3].pointer);
+        start_blood_particles(current_args->slots[0].i, current_args->slots[1].i,
+                              current_args->slots[2].pointer, current_args->slots[3].pointer);
 }
 
 static void _mks_spawn_blood_pool_at_bid(void) {
-    mks_spawn_blood_pool_at_bid(((struct ScriptRawArgs*)current_args)->slots[0].pointer, ((struct ScriptRawArgs*)current_args)->slots[1].pointer,
-                                ((struct ScriptRawArgs*)current_args)->slots[2].i, ((struct ScriptRawArgs*)current_args)->slots[3].i);
+    mks_spawn_blood_pool_at_bid(current_args->slots[0].pointer, current_args->slots[1].pointer,
+                                current_args->slots[2].i, current_args->slots[3].i);
 }
 
 static void _spawn_blood_pool_at_bid(void) {
-    spawn_blood_pool_at_bid(((struct ScriptRawArgs*)current_args)->slots[0].pointer, ((struct ScriptRawArgs*)current_args)->slots[1].i,
-                            ((struct ScriptRawArgs*)current_args)->slots[2].i);
+    spawn_blood_pool_at_bid(current_args->slots[0].pointer, current_args->slots[1].i,
+                            current_args->slots[2].i);
 }
 
 static void _spawn_bld_splat(void) {
-    struct ScriptRawArgs* args = (struct ScriptRawArgs*)current_args;
+    struct ScriptRawArgs* args = current_args;
     char* name = get_script_string_arg(1);
 
     spawn_bld_splat(name, args->slots[1].pointer, args->slots[2].pointer);
@@ -3229,108 +3157,108 @@ static void _spawn_bld_splat(void) {
 
 static void _plyr_weapon2_release(void) {
     active_cmdscript->registers[0].pointer =
-        plyr_weapon2_release(((struct ScriptRawArgs*)current_args)->slots[0].pointer);
+        plyr_weapon2_release(current_args->slots[0].pointer);
 }
 
 static void _plyr_weapon_release(void) {
     active_cmdscript->registers[0].pointer =
-        plyr_weapon_release(((struct ScriptRawArgs*)current_args)->slots[0].pointer);
+        plyr_weapon_release(current_args->slots[0].pointer);
 }
 
-static void _bone_matcher_reset_dest_mat_rot(void) { bone_matcher_reset_dest_mat_rot(((struct ScriptRawArgs*)current_args)->slots[0].pointer, ((struct ScriptRawArgs*)current_args)->slots[1].i); }
+static void _bone_matcher_reset_dest_mat_rot(void) { bone_matcher_reset_dest_mat_rot(current_args->slots[0].pointer, current_args->slots[1].i); }
 
 static void _bone_matcher_set_ang_pos(void) {
-    bone_matcher_set_ang_pos(((struct ScriptRawArgs*)current_args)->slots[0].pointer, ((struct ScriptRawArgs*)current_args)->slots[1].pointer,
-                             ((struct ScriptRawArgs*)current_args)->slots[2].i, ((struct ScriptRawArgs*)current_args)->slots[3].pointer,
-                             ((struct ScriptRawArgs*)current_args)->slots[4].pointer, ((struct ScriptRawArgs*)current_args)->slots[5].i);
+    bone_matcher_set_ang_pos(current_args->slots[0].pointer, current_args->slots[1].pointer,
+                             current_args->slots[2].i, current_args->slots[3].pointer,
+                             current_args->slots[4].pointer, current_args->slots[5].i);
 }
 
 static void _weapon_bm_ignore(void) {
     active_cmdscript->registers[0].pointer =
-        weapon_bm_ignore(((struct ScriptRawArgs*)current_args)->slots[0].i, ((struct ScriptRawArgs*)current_args)->slots[1].i);
+        weapon_bm_ignore(current_args->slots[0].i, current_args->slots[1].i);
 }
 
 static void _regrab_weapon(void) {
     active_cmdscript->registers[0].pointer =
-        regrab_weapon(((struct ScriptRawArgs*)current_args)->slots[0].i, ((struct ScriptRawArgs*)current_args)->slots[1].pointer,
-                      ((struct ScriptRawArgs*)current_args)->slots[2].pointer, ((struct ScriptRawArgs*)current_args)->slots[3].i,
-                      ((struct ScriptRawArgs*)current_args)->slots[4].pointer, ((struct ScriptRawArgs*)current_args)->slots[5].pointer,
-                      ((struct ScriptRawArgs*)current_args)->slots[6].pointer);
+        regrab_weapon(current_args->slots[0].i, current_args->slots[1].pointer,
+                      current_args->slots[2].pointer, current_args->slots[3].i,
+                      current_args->slots[4].pointer, current_args->slots[5].pointer,
+                      current_args->slots[6].pointer);
 }
 
 static void _weapon_reflection_show_hide(void) {
-    weapon_reflection_show_hide(((struct ScriptRawArgs*)current_args)->slots[0].pointer, ((struct ScriptRawArgs*)current_args)->slots[1].i,
-                                ((struct ScriptRawArgs*)current_args)->slots[2].i);
+    weapon_reflection_show_hide(current_args->slots[0].pointer, current_args->slots[1].i,
+                                current_args->slots[2].i);
 }
 
 static void _show_single_weapon(void) {
     active_cmdscript->registers[0].pointer =
-        show_single_weapon(((struct ScriptRawArgs*)current_args)->slots[0].pointer, ((struct ScriptRawArgs*)current_args)->slots[1].i);
+        show_single_weapon(current_args->slots[0].pointer, current_args->slots[1].i);
 }
 
 static void _clone_my_weapon(void) {
     active_cmdscript->registers[0].pointer =
         clone_my_weapon(
-            ((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-            ((struct ScriptRawArgs*)current_args)->slots[1].pointer);
+            current_args->slots[0].pointer,
+            current_args->slots[1].pointer);
 }
 
 static void _clone_weapon_to_secondary(void) {
     clone_weapon_to_secondary(
-        ((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-        ((struct ScriptRawArgs*)current_args)->slots[1].pointer);
+        current_args->slots[0].pointer,
+        current_args->slots[1].pointer);
 }
 
-static void _advance_to_weapon_style(void) { advance_to_weapon_style(((struct ScriptRawArgs*)current_args)->slots[0].pointer); }
+static void _advance_to_weapon_style(void) { advance_to_weapon_style(current_args->slots[0].pointer); }
 
 static void _is_weapon_style(void) {
-    active_cmdscript->registers[0].i = is_weapon_style(((struct ScriptRawArgs*)current_args)->slots[0].pointer);
+    active_cmdscript->registers[0].i = is_weapon_style(current_args->slots[0].pointer);
 }
 
 static void _am_i_female(void) {
-    active_cmdscript->registers[0].i = am_i_female(((struct ScriptRawArgs*)current_args)->slots[0].pointer);
+    active_cmdscript->registers[0].i = am_i_female(current_args->slots[0].pointer);
 }
 
 static void _sobj_set_bounding_sphere_radius(void) {
     active_cmdscript->registers[0].real =
-        sobj_set_bounding_sphere_radius(((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-                                        ((struct ScriptRawArgs*)current_args)->slots[1].f);
+        sobj_set_bounding_sphere_radius(current_args->slots[0].pointer,
+                                        current_args->slots[1].f);
 }
 
 static void _sobj_get_bounding_sphere_radius(void) {
     active_cmdscript->registers[0].real =
-        sobj_get_bounding_sphere_radius(((struct ScriptRawArgs*)current_args)->slots[0].pointer);
+        sobj_get_bounding_sphere_radius(current_args->slots[0].pointer);
 }
 
 static void _play_his_snd_req(void) {
-    active_cmdscript->registers[0].i = play_his_snd_req(((struct ScriptRawArgs*)current_args)->slots[0].i);
+    active_cmdscript->registers[0].i = play_his_snd_req(current_args->slots[0].i);
 }
 
 static void _play_his_random_voice(void) {
-    active_cmdscript->registers[0].i = play_his_random_voice(((struct ScriptRawArgs*)current_args)->slots[0].i);
+    active_cmdscript->registers[0].i = play_his_random_voice(current_args->slots[0].i);
 }
 
 static void _obj_unhide_material_by_id(void) {
-    obj_unhide_material_by_id(((struct ScriptRawArgs*)current_args)->slots[0].pointer, ((struct ScriptRawArgs*)current_args)->slots[1].i);
+    obj_unhide_material_by_id(current_args->slots[0].pointer, current_args->slots[1].i);
 }
 
 static void _obj_hide_material_by_id(void) {
-    obj_hide_material_by_id(((struct ScriptRawArgs*)current_args)->slots[0].pointer, ((struct ScriptRawArgs*)current_args)->slots[1].i);
+    obj_hide_material_by_id(current_args->slots[0].pointer, current_args->slots[1].i);
 }
 
 static void _bm_force_fake_child_bid(void) {
-    bm_force_fake_child_bid(((struct ScriptRawArgs*)current_args)->slots[0].pointer, ((struct ScriptRawArgs*)current_args)->slots[1].i);
+    bm_force_fake_child_bid(current_args->slots[0].pointer, current_args->slots[1].i);
 }
 
 static void _fat_bgnd_char_setup_radius_check(void) {
     active_cmdscript->registers[0].i =
         fat_bgnd_char_setup_radius_check(
-            ((struct ScriptRawArgs*)current_args)->slots[0].pointer);
+            current_args->slots[0].pointer);
 }
 
 static void _set_victim_v3_units_away(void) {
-    set_victim_v3_units_away(((struct ScriptRawArgs*)current_args)->slots[0].f,
-                             ((struct ScriptRawArgs*)current_args)->slots[1].f);
+    set_victim_v3_units_away(current_args->slots[0].f,
+                             current_args->slots[1].f);
 }
 
 static void _reset_fake_bone_matcher(void) {
@@ -3375,11 +3303,11 @@ static void _get_level_fatality_done_flag_state(void) {
         get_level_fatality_done_flag_state();
 }
 
-static void _set_level_fatality_done_flag_state(void) { set_level_fatality_done_flag_state(((struct ScriptRawArgs*)current_args)->slots[0].i); }
+static void _set_level_fatality_done_flag_state(void) { set_level_fatality_done_flag_state(current_args->slots[0].i); }
 
 static void _limb_sever_destroy_existing_attach_proc(void) {
-    limb_sever_destroy_existing_attach_proc(((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-                                            ((struct ScriptRawArgs*)current_args)->slots[1].i);
+    limb_sever_destroy_existing_attach_proc(current_args->slots[0].pointer,
+                                            current_args->slots[1].i);
 }
 
 static void _limb_sever_bone_attach(void) {
@@ -3413,21 +3341,21 @@ static void _limb_sever_pop_head_up(void) {
 
 static void _mks_limb_sever(void) {
     active_cmdscript->registers[0].pointer =
-        mks_limb_sever(((struct ScriptRawArgs*)current_args)->slots[0].pointer, ((struct ScriptRawArgs*)current_args)->slots[1].i,
-                       ((struct ScriptRawArgs*)current_args)->slots[2].i);
+        mks_limb_sever(current_args->slots[0].pointer, current_args->slots[1].i,
+                       current_args->slots[2].i);
 }
 
 static void _limb_sever_find_existing_update_proc(void) {
     active_cmdscript->registers[0].pointer =
-        limb_sever_find_existing_update_proc(((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-                                              ((struct ScriptRawArgs*)current_args)->slots[1].i,
-                                              ((struct ScriptRawArgs*)current_args)->slots[2].i);
+        limb_sever_find_existing_update_proc(current_args->slots[0].pointer,
+                                              current_args->slots[1].i,
+                                              current_args->slots[2].i);
 }
 
 static void _limb_sever_set_motion(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     active_cmdscript->registers[0].pointer = limb_sever_set_motion(
         args->slots[0].pointer, args->slots[1].i, args->slots[2].pointer,
         args->slots[3].f, args->slots[4].pointer, args->slots[5].i,
@@ -3435,50 +3363,44 @@ static void _limb_sever_set_motion(void) {
         args->slots[9].i, args->slots[10].i);
 }
 
-static void _limb_sever_update_slide_end_coeff(void) { limb_sever_update_slide_end_coeff(((struct ScriptRawArgs*)current_args)->slots[0].pointer, ((struct ScriptRawArgs*)current_args)->slots[1].f); }
+static void _limb_sever_update_slide_end_coeff(void) { limb_sever_update_slide_end_coeff(current_args->slots[0].pointer, current_args->slots[1].f); }
 
 static void _proc_of_anim_pdata(void) {
     active_cmdscript->registers[0].pointer = proc_of_anim_pdata(
-        ((struct ScriptRawArgs*)current_args)->slots[0].pointer);
+        current_args->slots[0].pointer);
 }
 
-static void _set_pdata_anim_step(void) { set_pdata_anim_step(((struct ScriptRawArgs*)current_args)->slots[0].pointer, ((struct ScriptRawArgs*)current_args)->slots[1].f); }
+static void _set_pdata_anim_step(void) { set_pdata_anim_step(current_args->slots[0].pointer, current_args->slots[1].f); }
 
-static void _puzzle_fighter_scale(void) { puzzle_fighter_scale(((struct ScriptRawArgs*)current_args)->slots[0].pointer, ((struct ScriptRawArgs*)current_args)->slots[1].f); }
+static void _puzzle_fighter_scale(void) { puzzle_fighter_scale(current_args->slots[0].pointer, current_args->slots[1].f); }
 
-static void _plyr_turn_on_shadowbox(void) { plyr_turn_on_shadowbox(((struct ScriptRawArgs*)current_args)->slots[0].pointer); }
+static void _plyr_turn_on_shadowbox(void) { plyr_turn_on_shadowbox(current_args->slots[0].pointer); }
 
 static void _plyr_turn_off_shadowbox(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    plyr_turn_off_shadowbox(args->slots[0].pointer);
+    plyr_turn_off_shadowbox(current_args->slots[0].pointer);
 }
 
-static void _plyr_turn_on_mirrorguy(void) { plyr_turn_on_mirrorguy(((struct ScriptRawArgs*)current_args)->slots[0].pointer); }
+static void _plyr_turn_on_mirrorguy(void) { plyr_turn_on_mirrorguy(current_args->slots[0].pointer); }
 
 static void _plyr_turn_off_mirrorguy(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    plyr_turn_off_mirrorguy(args->slots[0].pointer);
+    plyr_turn_off_mirrorguy(current_args->slots[0].pointer);
 }
 
-static void _animpdata_ani_to_blend_frame(void) { animpdata_ani_to_blend_frame(((struct ScriptRawArgs*)current_args)->slots[0].pointer, ((struct ScriptRawArgs*)current_args)->slots[1].f); }
+static void _animpdata_ani_to_blend_frame(void) { animpdata_ani_to_blend_frame(current_args->slots[0].pointer, current_args->slots[1].f); }
 
-static void _animpdata_ani_to_end_at1(void) { animpdata_ani_to_end_at1(((struct ScriptRawArgs*)current_args)->slots[0].pointer); }
+static void _animpdata_ani_to_end_at1(void) { animpdata_ani_to_end_at1(current_args->slots[0].pointer); }
 
-static void _animpdata_ani_to_end(void) { animpdata_ani_to_end(((struct ScriptRawArgs*)current_args)->slots[0].pointer); }
+static void _animpdata_ani_to_end(void) { animpdata_ani_to_end(current_args->slots[0].pointer); }
 
-static void _animpdata_ani_x_more_frames(void) { animpdata_ani_x_more_frames(((struct ScriptRawArgs*)current_args)->slots[0].pointer, ((struct ScriptRawArgs*)current_args)->slots[1].f); }
+static void _animpdata_ani_x_more_frames(void) { animpdata_ani_x_more_frames(current_args->slots[0].pointer, current_args->slots[1].f); }
 
-static void _animpdata_ani_loop_more_frames(void) { animpdata_ani_loop_more_frames(((struct ScriptRawArgs*)current_args)->slots[0].pointer, ((struct ScriptRawArgs*)current_args)->slots[1].f); }
+static void _animpdata_ani_loop_more_frames(void) { animpdata_ani_loop_more_frames(current_args->slots[0].pointer, current_args->slots[1].f); }
 
-static void _animpdata_ani_to_frame_x(void) { animpdata_ani_to_frame_x(((struct ScriptRawArgs*)current_args)->slots[0].pointer, ((struct ScriptRawArgs*)current_args)->slots[1].f); }
+static void _animpdata_ani_to_frame_x(void) { animpdata_ani_to_frame_x(current_args->slots[0].pointer, current_args->slots[1].f); }
 
-static void _mks_animpdata_set_cur_frame(void) { mks_animpdata_set_cur_frame(((struct ScriptRawArgs*)current_args)->slots[0].pointer, ((struct ScriptRawArgs*)current_args)->slots[1].f); }
+static void _mks_animpdata_set_cur_frame(void) { mks_animpdata_set_cur_frame(current_args->slots[0].pointer, current_args->slots[1].f); }
 
-static void _animpdata_ani_1_frame(void) { animpdata_ani_1_frame(((struct ScriptRawArgs*)current_args)->slots[0].pointer); }
+static void _animpdata_ani_1_frame(void) { animpdata_ani_1_frame(current_args->slots[0].pointer); }
 
 static void _check_to_register_miss(void) { check_to_register_miss(); }
 
@@ -3487,7 +3409,7 @@ static void _auto_ani_off(void) { auto_ani_off(); }
 static void _ncs_bgnd_preload_named_model(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     active_cmdscript->registers[0].pointer =
         ncs_bgnd_preload_named_model(
             get_script_string_arg(1), get_script_string_arg(2),
@@ -3497,13 +3419,13 @@ static void _ncs_bgnd_preload_named_model(void) {
 }
 
 static void _ncs_dkp_camera_konqchar_show_hide_alpha(void) {
-    ncs_dkp_camera_konqchar_show_hide_alpha(((struct ScriptRawArgs*)current_args)->slots[0].i,
-                                            ((struct ScriptRawArgs*)current_args)->slots[1].pointer);
+    ncs_dkp_camera_konqchar_show_hide_alpha(current_args->slots[0].i,
+                                            current_args->slots[1].pointer);
 }
 
 static void _ncs_camera_wall_show_hide_alpha(void) {
     ncs_camera_wall_show_hide_alpha(
-        ((struct ScriptRawArgs*)current_args)->slots[0].pointer);
+        current_args->slots[0].pointer);
 }
 
 static void _ncs_bgnd_OBSTACLE_EVENT_get_plyr_pdata(void) {
@@ -3518,88 +3440,88 @@ static void _retrieve_bgnd_obj(void) {
 }
 
 static void _fkbm_obj_face_obj(void) {
-    fkbm_obj_face_obj(((struct ScriptRawArgs*)current_args)->slots[0].pointer, ((struct ScriptRawArgs*)current_args)->slots[1].pointer,
-                      ((struct ScriptRawArgs*)current_args)->slots[2].i, ((struct ScriptRawArgs*)current_args)->slots[3].pointer,
-                      ((struct ScriptRawArgs*)current_args)->slots[4].i);
+    fkbm_obj_face_obj(current_args->slots[0].pointer, current_args->slots[1].pointer,
+                      current_args->slots[2].i, current_args->slots[3].pointer,
+                      current_args->slots[4].i);
 }
 
 static void _obj_grnd_bounce(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     obj_grnd_bounce(args->slots[0].pointer, args->slots[1].pointer, args->slots[2].f, args->slots[3].f, args->slots[4].i, args->slots[5].f);
 }
 
 static void _start_obj_scalar_proc(void) {
-    start_obj_scalar_proc(((struct ScriptRawArgs*)current_args)->slots[0].pointer, ((struct ScriptRawArgs*)current_args)->slots[1].pointer,
-                          ((struct ScriptRawArgs*)current_args)->slots[2].pointer, ((struct ScriptRawArgs*)current_args)->slots[3].pointer);
+    start_obj_scalar_proc(current_args->slots[0].pointer, current_args->slots[1].pointer,
+                          current_args->slots[2].pointer, current_args->slots[3].pointer);
 }
 
 static void _obj_match_obj_pos(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     obj_match_obj_pos(args->slots[0].pointer, args->slots[1].pointer, args->slots[2].f, args->slots[3].i);
 }
 
 static void _insert_particle_mkobj(void) {
     active_cmdscript->registers[0].pointer =
-        insert_particle_mkobj(((struct ScriptRawArgs*)current_args)->slots[0].pointer);
+        insert_particle_mkobj(current_args->slots[0].pointer);
 }
 
 static void _mkobj_pos_pos_dot_normal_xz(void) {
     active_cmdscript->registers[0].real =
-        mkobj_pos_pos_dot_normal_xz(((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-                                    ((struct ScriptRawArgs*)current_args)->slots[1].pointer,
-                                    ((struct ScriptRawArgs*)current_args)->slots[2].pointer);
+        mkobj_pos_pos_dot_normal_xz(current_args->slots[0].pointer,
+                                    current_args->slots[1].pointer,
+                                    current_args->slots[2].pointer);
 }
 
 static void _obj_get_bid_for_tid(void) {
     active_cmdscript->registers[0].i =
         obj_get_bid_for_tid(
-            ((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-            ((struct ScriptRawArgs*)current_args)->slots[1].i);
+            current_args->slots[0].pointer,
+            current_args->slots[1].i);
 }
 
 static void _obj_create_sobjs_by_id(void) {
     active_cmdscript->registers[0].pointer =
         obj_create_sobjs_by_id(
-            ((struct ScriptRawArgs*)current_args)->slots[0].pointer, ((struct ScriptRawArgs*)current_args)->slots[1].i);
+            current_args->slots[0].pointer, current_args->slots[1].i);
 }
 
 static void _unhide_sobj_by_sobj_id(void) {
     active_cmdscript->registers[0].pointer =
         unhide_sobj_by_sobj_id(
-            ((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-            ((struct ScriptRawArgs*)current_args)->slots[1].i);
+            current_args->slots[0].pointer,
+            current_args->slots[1].i);
 }
 
 static void _hide_sobj_by_sobj_id(void) {
     active_cmdscript->registers[0].pointer =
         hide_sobj_by_sobj_id(
-            ((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-            ((struct ScriptRawArgs*)current_args)->slots[1].i);
+            current_args->slots[0].pointer,
+            current_args->slots[1].i);
 }
 
-static void _sobj_set_priority(void) { sobj_set_priority(((struct ScriptRawArgs*)current_args)->slots[0].pointer, ((struct ScriptRawArgs*)current_args)->slots[1].i); }
+static void _sobj_set_priority(void) { sobj_set_priority(current_args->slots[0].pointer, current_args->slots[1].i); }
 
-static void _unhide_sobj(void) { unhide_sobj(((struct ScriptRawArgs*)current_args)->slots[0].pointer); }
+static void _unhide_sobj(void) { unhide_sobj(current_args->slots[0].pointer); }
 
-static void _hide_sobj(void) { hide_sobj(((struct ScriptRawArgs*)current_args)->slots[0].pointer); }
+static void _hide_sobj(void) { hide_sobj(current_args->slots[0].pointer); }
 
-static void _unhide_obj(void) { unhide_obj(((struct ScriptRawArgs*)current_args)->slots[0].pointer); }
+static void _unhide_obj(void) { unhide_obj(current_args->slots[0].pointer); }
 
-static void _hide_obj(void) { hide_obj(((struct ScriptRawArgs*)current_args)->slots[0].pointer); }
+static void _hide_obj(void) { hide_obj(current_args->slots[0].pointer); }
 
 static void _pfx_plyr_bankowner(void) {
     active_cmdscript->registers[0].i =
-        pfx_plyr_bankowner(((struct ScriptRawArgs*)current_args)->slots[0].pointer);
+        pfx_plyr_bankowner(current_args->slots[0].pointer);
 }
 
 static void _ncs_script_debug_quickie(void) {
-    ncs_script_debug_quickie(((struct ScriptRawArgs*)current_args)->slots[0].i,
-                             ((struct ScriptRawArgs*)current_args)->slots[1].f,
-                             ((struct ScriptRawArgs*)current_args)->slots[2].i);
+    ncs_script_debug_quickie(current_args->slots[0].i,
+                             current_args->slots[1].f,
+                             current_args->slots[2].i);
 }
 
 static void _get_inverse_game_speed(void) {
@@ -3607,17 +3529,17 @@ static void _get_inverse_game_speed(void) {
 }
 
 static void _ck_rumble_controller(void) {
-    ck_rumble_controller(((struct ScriptRawArgs*)current_args)->slots[0].i, ((struct ScriptRawArgs*)current_args)->slots[1].i,
-                         ((struct ScriptRawArgs*)current_args)->slots[2].i);
+    ck_rumble_controller(current_args->slots[0].i, current_args->slots[1].i,
+                         current_args->slots[2].i);
 }
 
-static void _check_for_green_light(void) { active_cmdscript->registers[0].i = check_for_green_light(((struct ScriptRawArgs*)current_args)->slots[0].pointer); }
+static void _check_for_green_light(void) { active_cmdscript->registers[0].i = check_for_green_light(current_args->slots[0].pointer); }
 
-static void _check_for_red_light(void) { active_cmdscript->registers[0].i = check_for_red_light(((struct ScriptRawArgs*)current_args)->slots[0].pointer); }
+static void _check_for_red_light(void) { active_cmdscript->registers[0].i = check_for_red_light(current_args->slots[0].pointer); }
 
-static void _ck_put_weapon_away(void) { ck_put_weapon_away(((struct ScriptRawArgs*)current_args)->slots[0].pointer); }
+static void _ck_put_weapon_away(void) { ck_put_weapon_away(current_args->slots[0].pointer); }
 
-static void _find_obj_by_id(void) { active_cmdscript->registers[0].pointer = find_obj_by_id(((struct ScriptRawArgs*)current_args)->slots[0].i); }
+static void _find_obj_by_id(void) { active_cmdscript->registers[0].pointer = find_obj_by_id(current_args->slots[0].i); }
 
 static void _yinyang_reset_music_index(void) { yinyang_reset_music_index(); }
 
@@ -3627,68 +3549,60 @@ static void _yinyang_play_good_tune(void) { yinyang_play_good_tune(); }
 
 static void _dist_v3_to_v3(void) {
     active_cmdscript->registers[0].real =
-        dist_v3_to_v3(((struct ScriptRawArgs*)current_args)->slots[0].pointer, ((struct ScriptRawArgs*)current_args)->slots[1].pointer);
+        dist_v3_to_v3(current_args->slots[0].pointer, current_args->slots[1].pointer);
 }
 
 static void _is_point_in_fortress_exclusion_zone(void) {
     active_cmdscript->registers[0].i =
-        is_point_in_fortress_exclusion_zone(((struct ScriptRawArgs*)current_args)->slots[0].pointer);
+        is_point_in_fortress_exclusion_zone(current_args->slots[0].pointer);
 }
 
 static void _fortress_setup_exclusion_zone(void) {
-    fortress_setup_exclusion_zone(((struct ScriptRawArgs*)current_args)->slots[0].pointer,
-                                  ((struct ScriptRawArgs*)current_args)->slots[1].f,
-                                  ((struct ScriptRawArgs*)current_args)->slots[2].f,
-                                  ((struct ScriptRawArgs*)current_args)->slots[3].f,
-                                  ((struct ScriptRawArgs*)current_args)->slots[4].f);
+    fortress_setup_exclusion_zone(current_args->slots[0].pointer,
+                                  current_args->slots[1].f,
+                                  current_args->slots[2].f,
+                                  current_args->slots[3].f,
+                                  current_args->slots[4].f);
 }
 
-static void _set_evil_swap_status(void) { set_evil_swap_status(((struct ScriptRawArgs*)current_args)->slots[0].i); }
+static void _set_evil_swap_status(void) { set_evil_swap_status(current_args->slots[0].i); }
 
 static void _ok_to_do_evil_swap(void) {
     active_cmdscript->registers[0].i = ok_to_do_evil_swap();
 }
 
-static void _set_evil_condition(void) { set_evil_condition(((struct ScriptRawArgs*)current_args)->slots[0].i); }
+static void _set_evil_condition(void) { set_evil_condition(current_args->slots[0].i); }
 
 static void _yy_is_evil_time_active(void) {
     active_cmdscript->registers[0].i = yy_is_evil_time_active();
 }
 
-static void _bgnd_make_object_transl(void) { bgnd_make_object_transl(((struct ScriptRawArgs*)current_args)->slots[0].i); }
+static void _bgnd_make_object_transl(void) { bgnd_make_object_transl(current_args->slots[0].i); }
 
 static void _are_death_traps_on(void) {
     active_cmdscript->registers[0].i = are_death_traps_on();
 }
 
 static void _get_string_by_id(void) {
-    struct ScriptSingleIntArgs* args;
     char* string;
 
-    args = (struct ScriptSingleIntArgs*)current_args;
-    string = get_string_by_id(args->value);
+    string = get_string_by_id(current_args->slots[0].i);
     active_cmdscript->registers[0].pointer = string;
 }
 
 static void _ending_show_text(void) {
-    struct ScriptTwoIntArgs* args;
+    struct ScriptRawArgs* args;
 
-    args = (struct ScriptTwoIntArgs*)current_args;
-    ending_show_text(args->first, args->second);
+    args = current_args;
+    ending_show_text(args->slots[0].i, args->slots[1].i);
 }
 
 static void _ending_show_image(void) {
-    struct ScriptSingleIntArgs* args;
-
-    args = (struct ScriptSingleIntArgs*)current_args;
-    ending_show_image(args->value);
+    ending_show_image(current_args->slots[0].i);
 }
 
 static void _cam_set_intro_cam_speed(void) {
-    struct ScriptSingleFloatArgs* args;
-
-    args = (struct ScriptSingleFloatArgs*)current_args;
-    cam_set_intro_cam_speed(args->value);
+    cam_set_intro_cam_speed(current_args->slots[0].f);
 }
 
 static void _midpoint_v3(void) {
@@ -3746,11 +3660,9 @@ static void _get_offset_of_closest_fence_section(void) {
 }
 
 static void _find_mkproc_pid(void) {
-    struct ScriptSingleIntArgs* args;
     MkProc* proc;
 
-    args = (struct ScriptSingleIntArgs*)current_args;
-    proc = find_mkproc_pid(args->value);
+    proc = find_mkproc_pid(current_args->slots[0].i);
     active_cmdscript->registers[0].pointer = proc;
 }
 
@@ -3816,10 +3728,7 @@ static void _bgnd_level_fatality_end(void) {
 }
 
 static void _bgnd_level_fatality_start(void) {
-    struct ScriptSingleIntArgs* args;
-
-    args = (struct ScriptSingleIntArgs*)current_args;
-    bgnd_level_fatality_start(args->value);
+    bgnd_level_fatality_start(current_args->slots[0].i);
 }
 
 static void _bgnd_level_transition_end(void) {
@@ -3887,10 +3796,7 @@ static void _player_body_explode(void) {
 }
 
 static void _bgnd_clear_danger_zone_callback(void) {
-    struct ScriptSingleIntArgs* args;
-
-    args = (struct ScriptSingleIntArgs*)current_args;
-    bgnd_clear_danger_zone_callback((PlyrPdata*)args->value);
+    bgnd_clear_danger_zone_callback((PlyrPdata*)current_args->slots[0].i);
 }
 
 static void _yinyang_set_bad_fish_hide_flag(void) {
@@ -3914,15 +3820,12 @@ static void _yinyang_set_good_fish_hide_flag(void) {
 static void _yinyang_make_fish_jump(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     yinyang_make_fish_jump(args->slots[0].pointer, args->slots[1].i);
 }
 
 static void _destroy_mkobjs_oid(void) {
-    struct ScriptSingleIntArgs* args;
-
-    args = (struct ScriptSingleIntArgs*)current_args;
-    destroy_mkobjs_oid(args->value);
+    destroy_mkobjs_oid(current_args->slots[0].i);
 }
 
 static void _do_yinyang_statue_explosion(void) {
@@ -3965,17 +3868,11 @@ static void _yinyang_start_lensflare(void) {
 }
 
 static void _misc_data_set_test_float(void) {
-    struct ScriptSingleFloatArgs* args;
-
-    args = (struct ScriptSingleFloatArgs*)current_args;
-    misc_data_set_test_float(args->value);
+    misc_data_set_test_float(current_args->slots[0].f);
 }
 
 static void _misc_data_set_test_u32(void) {
-    struct ScriptSingleIntArgs* args;
-
-    args = (struct ScriptSingleIntArgs*)current_args;
-    misc_data_set_test_u32(args->value);
+    misc_data_set_test_u32(current_args->slots[0].i);
 }
 
 static void _obj_set_sobj_priority(void) {
@@ -4004,31 +3901,25 @@ static void _obj_first_sobj(void) {
 }
 
 static void _pebble_turn_culling_off(void) {
-    struct ScriptSingleIntArgs* args;
-
-    args = (struct ScriptSingleIntArgs*)current_args;
-    pebble_turn_culling_off(args->value);
+    pebble_turn_culling_off(current_args->slots[0].i);
 }
 
 static void _pebble_turn_culling_on(void) {
-    struct ScriptSingleIntArgs* args;
-
-    args = (struct ScriptSingleIntArgs*)current_args;
-    pebble_turn_culling_on(args->value);
+    pebble_turn_culling_on(current_args->slots[0].i);
 }
 
 static void _pebble_unhide_me(void) {
-    struct ScriptTwoIntArgs* args;
+    struct ScriptRawArgs* args;
 
-    args = (struct ScriptTwoIntArgs*)current_args;
-    pebble_unhide_me(args->first, args->second);
+    args = current_args;
+    pebble_unhide_me(args->slots[0].i, args->slots[1].i);
 }
 
 static void _pebble_hide_me(void) {
-    struct ScriptTwoIntArgs* args;
+    struct ScriptRawArgs* args;
 
-    args = (struct ScriptTwoIntArgs*)current_args;
-    pebble_hide_me(args->first, args->second);
+    args = current_args;
+    pebble_hide_me(args->slots[0].i, args->slots[1].i);
 }
 
 static void _pebble_setup_bounce_props(void) {
@@ -4147,11 +4038,9 @@ static void _load_named_model_from_slot(void) {
 }
 
 static void _script_fabs(void) {
-    struct ScriptSingleFloatArgs* args;
     float value;
 
-    args = (struct ScriptSingleFloatArgs*)current_args;
-    value = script_fabs(args->value);
+    value = script_fabs(current_args->slots[0].f);
     active_cmdscript->registers[0].real = value;
 }
 
@@ -4179,25 +4068,17 @@ static void _set_obj_pos(void) {
 }
 
 static void _bgnd_unhide_sobj_list(void) {
-    struct ScriptSingleIntArgs* args;
-
-    args = (struct ScriptSingleIntArgs*)current_args;
-    bgnd_unhide_sobj_list((unsigned int*)args->value);
+    bgnd_unhide_sobj_list((unsigned int*)current_args->slots[0].i);
 }
 
 static void _bgnd_hide_sobj_list(void) {
-    struct ScriptSingleIntArgs* args;
-
-    args = (struct ScriptSingleIntArgs*)current_args;
-    bgnd_hide_sobj_list((unsigned int*)args->value);
+    bgnd_hide_sobj_list((unsigned int*)current_args->slots[0].i);
 }
 
 static void _random_percent(void) {
-    struct ScriptSingleFloatArgs* args;
     int value;
 
-    args = (struct ScriptSingleFloatArgs*)current_args;
-    value = random_percent(args->value);
+    value = random_percent(current_args->slots[0].f);
     active_cmdscript->registers[0].i = value;
 }
 
@@ -4210,10 +4091,7 @@ static void _bgnd_sobj_start_morph(void) {
 }
 
 static void _delete_screen_obj_oid(void) {
-    struct ScriptSingleIntArgs* args;
-
-    args = (struct ScriptSingleIntArgs*)current_args;
-    delete_screen_obj_oid(args->value);
+    delete_screen_obj_oid(current_args->slots[0].i);
 }
 
 static void _reset_collision_system(void) {
@@ -4225,10 +4103,7 @@ static void _pos_cam_for_current_level(void) {
 }
 
 static void _reset_severed_limbs(void) {
-    struct ScriptSingleIntArgs* args;
-
-    args = (struct ScriptSingleIntArgs*)current_args;
-    reset_severed_limbs(args->value);
+    reset_severed_limbs(current_args->slots[0].i);
 }
 
 static void _move_plyrs_to_round_start(void) {
@@ -4236,10 +4111,7 @@ static void _move_plyrs_to_round_start(void) {
 }
 
 static void _set_far_clip_plane(void) {
-    struct ScriptSingleFloatArgs* args;
-
-    args = (struct ScriptSingleFloatArgs*)current_args;
-    set_far_clip_plane(args->value);
+    set_far_clip_plane(current_args->slots[0].f);
 }
 
 static void _skytemple_player_explode(void) {
@@ -4252,10 +4124,7 @@ static void _skytemple_player_explode(void) {
 }
 
 static void _skytemple_make_scream_sound(void) {
-    struct ScriptSingleIntArgs* args;
-
-    args = (struct ScriptSingleIntArgs*)current_args;
-    skytemple_make_scream_sound(args->value);
+    skytemple_make_scream_sound(current_args->slots[0].i);
 }
 
 static void _turn_controllers_on(void) {
@@ -4308,12 +4177,12 @@ static void _bgnd_launch_fx_at_sobj_pos(void) {
 }
 
 static void _bgnd_get_first_shape_center_for_obstacle_id(void) {
-    struct ScriptTwoIntArgs* args;
+    struct ScriptRawArgs* args;
     int found;
 
-    args = (struct ScriptTwoIntArgs*)current_args;
+    args = current_args;
     found = bgnd_get_first_shape_center_for_obstacle_id(
-        args->first, args->second);
+        args->slots[0].i, args->slots[1].i);
     active_cmdscript->registers[0].i = found;
 }
 
@@ -4332,10 +4201,7 @@ static void _misc_data_get_obj_ptr1(void) {
 }
 
 static void _misc_data_set_col_obj_id2(void) {
-    struct ScriptSingleIntArgs* args;
-
-    args = (struct ScriptSingleIntArgs*)current_args;
-    misc_data_set_col_obj_id2(args->value);
+    misc_data_set_col_obj_id2(current_args->slots[0].i);
 }
 
 static void _misc_data_get_col_obj_id2(void) {
@@ -4346,10 +4212,7 @@ static void _misc_data_get_col_obj_id2(void) {
 }
 
 static void _misc_data_set_col_obj_id(void) {
-    struct ScriptSingleIntArgs* args;
-
-    args = (struct ScriptSingleIntArgs*)current_args;
-    misc_data_set_col_obj_id(args->value);
+    misc_data_set_col_obj_id(current_args->slots[0].i);
 }
 
 static void _misc_data_get_col_obj_id(void) {
@@ -4360,11 +4223,9 @@ static void _misc_data_get_col_obj_id(void) {
 }
 
 static void _bgnd_fetch_obj(void) {
-    struct ScriptSingleIntArgs* args;
     MkObj* object;
 
-    args = (struct ScriptSingleIntArgs*)current_args;
-    object = bgnd_fetch_obj(args->value);
+    object = bgnd_fetch_obj(current_args->slots[0].i);
     active_cmdscript->registers[0].pointer = object;
 }
 
@@ -4411,47 +4272,35 @@ static void _bgnd_light_set_color(void) {
 }
 
 static void _bgnd_get_float(void) {
-    struct ScriptSingleIntArgs* args;
     float value;
 
-    args = (struct ScriptSingleIntArgs*)current_args;
-    value = bgnd_get_float(args->value);
+    value = bgnd_get_float(current_args->slots[0].i);
     active_cmdscript->registers[0].real = value;
 }
 
 static void _bgnd_get_u32(void) {
-    struct ScriptSingleIntArgs* args;
     unsigned int value;
 
-    args = (struct ScriptSingleIntArgs*)current_args;
-    value = bgnd_get_u32(args->value);
+    value = bgnd_get_u32(current_args->slots[0].i);
     active_cmdscript->registers[0].i = value;
 }
 
 static void _bgnd_get_int(void) {
-    struct ScriptSingleIntArgs* args;
     int value;
 
-    args = (struct ScriptSingleIntArgs*)current_args;
-    value = bgnd_get_int(args->value);
+    value = bgnd_get_int(current_args->slots[0].i);
     active_cmdscript->registers[0].i = value;
 }
 
 static void _mks_start_fatality_iceball(void) {
-    struct ScriptSingleIntArgs* args;
-
-    args = (struct ScriptSingleIntArgs*)current_args;
-    mks_start_fatality_iceball(args->value);
+    mks_start_fatality_iceball(current_args->slots[0].i);
 }
 
 static void _send_speedup_msg(void) {
 }
 
 static void _mks_debug_display_cloth_ontop(void) {
-    struct ScriptSingleIntArgs* args;
-
-    args = (struct ScriptSingleIntArgs*)current_args;
-    mks_debug_display_cloth_ontop(args->value);
+    mks_debug_display_cloth_ontop(current_args->slots[0].i);
 }
 
 static void _start_bow(void) {
@@ -4472,10 +4321,7 @@ static void _get_bid_with_flip(void) {
 }
 
 static void _start_plyr_attack(void) {
-    struct ScriptSingleFloatArgs* args;
-
-    args = (struct ScriptSingleFloatArgs*)current_args;
-    start_plyr_attack(args->value);
+    start_plyr_attack(current_args->slots[0].f);
 }
 
 static void _set_active_projectile_upward_attack(void) {
@@ -4486,10 +4332,7 @@ static void _set_active_projectile_upward_attack(void) {
 }
 
 static void _set_active_add_ang_y(void) {
-    struct ScriptSingleFloatArgs* args;
-
-    args = (struct ScriptSingleFloatArgs*)current_args;
-    set_active_add_ang_y(args->value);
+    set_active_add_ang_y(current_args->slots[0].f);
 }
 
 static void _set_active_projectile_random_rot(void) {
@@ -4501,18 +4344,15 @@ static void _set_active_projectile_random_rot(void) {
 }
 
 static void _set_active_projectile_dn_sound(void) {
-    struct ScriptSingleIntArgs* args;
-
-    args = (struct ScriptSingleIntArgs*)current_args;
-    set_active_projectile_dn_sound(args->value);
+    set_active_projectile_dn_sound(current_args->slots[0].i);
 }
 
 static void _set_active_projectile_sound(void) {
-    struct ScriptThreeIntArgs* args;
+    struct ScriptRawArgs* args;
 
-    args = (struct ScriptThreeIntArgs*)current_args;
-    set_active_projectile_sound(args->first, args->second,
-                                args->third);
+    args = current_args;
+    set_active_projectile_sound(args->slots[0].i, args->slots[1].i,
+                                args->slots[2].i);
 }
 
 static void _set_active_projectile_random_pos(void) {
@@ -4538,10 +4378,7 @@ static void _set_active_projectile_target_pos(void) {
 }
 
 static void _set_active_projectile_max_ticks(void) {
-    struct ScriptSingleIntArgs* args;
-
-    args = (struct ScriptSingleIntArgs*)current_args;
-    set_active_projectile_max_ticks(args->value);
+    set_active_projectile_max_ticks(current_args->slots[0].i);
 }
 
 static void _set_active_projectile_p_handler(void) {
@@ -4571,33 +4408,24 @@ static void _active_projectile_setup_done(void) {
 }
 
 static void _set_active_projectile_hit_gnd_script(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    set_active_projectile_hit_gnd_script(args->slots[0].u);
+    set_active_projectile_hit_gnd_script(current_args->slots[0].u);
 }
 
 static void _set_active_projectile_end_script(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    set_active_projectile_end_script(args->slots[0].u);
+    set_active_projectile_end_script(current_args->slots[0].u);
 }
 
 static void _set_active_projectile_hit_script(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    set_active_projectile_hit_script(args->slots[0].u);
+    set_active_projectile_hit_script(current_args->slots[0].u);
 }
 
 static void _set_active_projectile_impale_info(void) {
-    struct ScriptTwoPointerArgs* args;
+    struct ScriptRawArgs* args;
 
-    args = (struct ScriptTwoPointerArgs*)current_args;
+    args = current_args;
     set_active_projectile_impale_info(
-        args->first,
-        args->second);
+        args->slots[0].pointer,
+        args->slots[1].pointer);
 }
 
 static void _set_active_projectile_not_duckable(void) {
@@ -4664,7 +4492,7 @@ static void _mks_bgnd_start_wind(void) {
 static void _mks_npc_build_bones_tbl(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     mks_npc_build_bones_tbl(
         args->slots[0].i, args->slots[1].pointer);
 }
@@ -4706,7 +4534,7 @@ static void _resume_effect_at_plyr_num_bid(void) {
 static void _resume_effect_at_obj_bid(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     resume_effect_at_obj_bid(
         args->slots[0].pointer, args->slots[1].i,
         args->slots[2].u, args->slots[3].i,
@@ -4716,7 +4544,7 @@ static void _resume_effect_at_obj_bid(void) {
 static void _mks_start_gusher(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     active_cmdscript->registers[0].pointer =
         mks_start_gusher(
             args->slots[0].i, args->slots[1].i, current_args,
@@ -4728,83 +4556,80 @@ static void _mks_start_gusher(void) {
 static void _mks_victim_bleed(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     mks_victim_bleed(args->slots[0].i, args->slots[1].i);
 }
 
 static void _mks_plyr_stop(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    mks_plyr_stop(args->slots[0].i);
+    mks_plyr_stop(current_args->slots[0].i);
 }
 
 static void _mks_set_plyr_to_center_ang_offset(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     mks_set_plyr_to_center_ang_offset(args->slots[0].i, args->slots[1].f);
 }
 
 static void _mks_bgnd_cam_offset_away(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     mks_bgnd_cam_offset_away(args->slots[0].f, args->slots[1].f);
 }
 
 static void _mks_bgnd_pfx_bind_to_sobj(void) {
     mks_bgnd_pfx_bind_to_sobj(
         get_script_string_arg(1),
-        ((struct ScriptRawArgs*)current_args)->slots[1].u);
+        current_args->slots[1].u);
 }
 
 static void _mks_set_update_delay(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     mks_set_update_delay(args->slots[0].i, args->slots[1].i);
 }
 
 static void _mks_removehide_by_group(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     mks_removehide_by_group(args->slots[0].i, args->slots[1].i);
 }
 
 static void _mks_blend_start_update_by_group(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     mks_blend_start_update_by_group(args->slots[0].i, args->slots[1].i);
 }
 
 static void _mks_shadow_scale(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     mks_shadow_scale(args->slots[0].i, args->slots[1].i, args->slots[2].f, args->slots[3].f);
 }
 
 static void _mks_gravity_update_by_group(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     mks_gravity_update_by_group(args->slots[0].i, args->slots[1].i, args->slots[2].f, args->slots[3].f, args->slots[4].f, args->slots[5].f);
 }
 
 static void _mks_away_vel_update_by_group(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     mks_away_vel_update_by_group(args->slots[0].i, args->slots[1].i, args->slots[2].f, args->slots[3].f, args->slots[4].f);
 }
 
 static void _mks_set_rotate_update_by_group(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     mks_set_rotate_update_by_group(
         args->slots[0].i, args->slots[1].i,
         args->slots[2].f, args->slots[3].f,
@@ -4814,7 +4639,7 @@ static void _mks_set_rotate_update_by_group(void) {
 static void _mks_set_sin_update_by_group(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     mks_set_sin_update_by_group(
         args->slots[0].i, args->slots[1].i, args->slots[2].i,
         args->slots[3].f, args->slots[4].f, args->slots[5].f,
@@ -4823,23 +4648,20 @@ static void _mks_set_sin_update_by_group(void) {
 }
 
 static void _bgnd_init_timers(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    bgnd_init_timers(args->slots[0].i);
+    bgnd_init_timers(current_args->slots[0].i);
 }
 
 static void _bgnd_obj_insert_obj_ctrl_section(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_obj_insert_obj_ctrl_section(args->slots[0].i, args->slots[1].i);
 }
 
 static void _bgnd_insert_obj_ctrl_section(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_insert_obj_ctrl_section(args->slots[0].i, args->slots[1].i);
 }
 
@@ -4854,14 +4676,14 @@ static void _start_sobj_ctrl_proc(void) {
 static void _set_active_projectile_collision_info(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     set_active_projectile_collision_info(args->slots[0].f, args->slots[1].i, args->slots[2].f, args->slots[3].f);
 }
 
 static void _set_active_projectile_tracking_light(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     active_cmdscript->registers[0].pointer =
         set_active_projectile_tracking_light(args->slots[0].pointer);
 }
@@ -4879,24 +4701,15 @@ static void _set_active_projectile_2d_track(void) {
 }
 
 static void _set_active_projectile_velocity_to_hit_gnd(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    set_active_projectile_velocity_to_hit_gnd(args->slots[0].f);
+    set_active_projectile_velocity_to_hit_gnd(current_args->slots[0].f);
 }
 
 static void _get_projectile_script_velocity(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    get_projectile_script_velocity(args->slots[0].pointer);
+    get_projectile_script_velocity(current_args->slots[0].pointer);
 }
 
 static void _get_projectile_script_last_pos(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    get_projectile_script_last_pos(args->slots[0].pointer);
+    get_projectile_script_last_pos(current_args->slots[0].pointer);
 }
 
 static void _get_projectile_script_plyr_pdata(void) {
@@ -4912,87 +4725,72 @@ static void _get_projectile_script_plyr_num(void) {
 }
 
 static void _mks_get_victim_to_tr_dot(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    active_cmdscript->registers[0].real = mks_get_victim_to_tr_dot(args->slots[0].i);
+    active_cmdscript->registers[0].real = mks_get_victim_to_tr_dot(current_args->slots[0].i);
 }
 
 static void _ani_x_more_frames(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    ani_x_more_frames(args->slots[0].f);
+    ani_x_more_frames(current_args->slots[0].f);
 }
 
 static void _bgnd_npc_set_ani_speed(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_npc_set_ani_speed(args->slots[0].i, args->slots[1].f);
 }
 
 static void _mks_npc_disable_ground_y_all_cloth_bones(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    mks_npc_disable_ground_y_all_cloth_bones(args->slots[0].i);
+    mks_npc_disable_ground_y_all_cloth_bones(current_args->slots[0].i);
 }
 
 static void _mks_npc_set_ground_y_all_cloth_bones(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     mks_npc_set_ground_y_all_cloth_bones(args->slots[0].i, args->slots[1].f);
 }
 
 static void _mks_npc_cb1_eq_cloth_bone(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     mks_npc_cb1_eq_cloth_bone(args->slots[0].i, args->slots[1].i);
 }
 
 static void _mks_npc_cc1_eq_insert_cloth_coll(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     mks_npc_cc1_eq_insert_cloth_coll(args->slots[0].i, args->slots[1].i, args->slots[2].f);
 }
 
 static void _mks_npc_set_target(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     mks_npc_set_target(args->slots[0].i, args->slots[1].i, args->slots[2].i);
 }
 
 static void _mks_npc_cloth_bones_init_by_tbl(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     mks_npc_cloth_bones_init_by_tbl(args->slots[0].i, args->slots[1].i, args->slots[2].i);
 }
 
 static void _mks_npc_start_cloth_bones(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    mks_npc_start_cloth_bones(args->slots[0].i);
+    mks_npc_start_cloth_bones(current_args->slots[0].i);
 }
 
 static void _bgnd_attach_rope_to_bgnd_obj(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_attach_rope_to_bgnd_obj(args->slots[0].i, args->slots[1].i, args->slots[2].i);
 }
 
 static void _bgnd_detach_rope(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    bgnd_detach_rope(args->slots[0].i);
+    bgnd_detach_rope(current_args->slots[0].i);
 }
 
 static void _start_rope_proc(void) {
@@ -5000,30 +4798,21 @@ static void _start_rope_proc(void) {
 }
 
 static void _bgnd_preload_obj_attach_rope(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    bgnd_preload_obj_attach_rope(args->slots[0].i);
+    bgnd_preload_obj_attach_rope(current_args->slots[0].i);
 }
 
 static void _bgnd_hide_preload_obj(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    bgnd_hide_preload_obj(args->slots[0].i);
+    bgnd_hide_preload_obj(current_args->slots[0].i);
 }
 
 static void _bgnd_unhide_preload_obj(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    bgnd_unhide_preload_obj(args->slots[0].i);
+    bgnd_unhide_preload_obj(current_args->slots[0].i);
 }
 
 static void _load_bgnd_style(void) {
     const char* name = get_script_string_arg(2);
 
-    load_bgnd_style(((struct ScriptRawArgs*)current_args)->slots[0].i,
+    load_bgnd_style(current_args->slots[0].i,
                     name);
 }
 
@@ -5034,21 +4823,18 @@ static void _mks_set_cb1_target_bone_cb2(void) {
 static void _mks_ccp1_eq_insert_cloth_coll_plane_4_pts_ave(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     mks_ccp1_eq_insert_cloth_coll_plane_4_pts_ave(args->slots[0].i, args->slots[1].f, args->slots[2].i, args->slots[3].f, args->slots[4].i, args->slots[5].f, args->slots[6].i, args->slots[7].f);
 }
 
 static void _mks_debug_display_cloth_coll_plane(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    mks_debug_display_cloth_coll_plane(args->slots[0].f);
+    mks_debug_display_cloth_coll_plane(current_args->slots[0].f);
 }
 
 static void _mks_debug_display_cloth_coll_cyl(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     mks_debug_display_cloth_coll_cyl(args->slots[0].i, args->slots[1].i, args->slots[2].i);
 }
 
@@ -5071,23 +4857,20 @@ static void _reaction_sync_advance(void) {
 }
 
 static void _plyr_set_gravity(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    plyr_set_gravity(args->slots[0].f);
+    plyr_set_gravity(current_args->slots[0].f);
 }
 
 static void _plyr_scale_pos_vel(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     plyr_scale_pos_vel(args->slots[0].f, args->slots[1].f, args->slots[2].f);
 }
 
 static void _animpdata_get_anim_hiframe(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     active_cmdscript->registers[0].real =
         animpdata_get_anim_hiframe(args->slots[0].pointer);
 }
@@ -5103,14 +4886,14 @@ static void _plyr_get_anim_frame(void) {
 static void _plyr_set_vel_xz_y(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     plyr_set_vel_xz_y(args->slots[0].f, args->slots[1].f);
 }
 
 static void _player_area_collision_check(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     active_cmdscript->registers[0].i = player_area_collision_check(
         args->slots[0].f, args->slots[1].f, args->slots[2].i,
         args->slots[3].f, args->slots[4].i);
@@ -5119,7 +4902,7 @@ static void _player_area_collision_check(void) {
 static void _single_frame_collision_check(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     active_cmdscript->registers[0].i = single_frame_collision_check(args->slots[0].i, args->slots[1].f, args->slots[2].f, args->slots[3].i, args->slots[4].i, args->slots[5].f);
 }
 
@@ -5134,22 +4917,19 @@ static void _auto_ani_on(void) {
 static void _mks_obj_enable_update_cloth(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     mks_obj_enable_update_cloth(args->slots[0].pointer, args->slots[1].i);
 }
 
 static void _mks_bgnd_obj_enable_cloth_update(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     mks_bgnd_obj_enable_cloth_update(args->slots[0].i, args->slots[1].i);
 }
 
 static void _start_special_weapon_monitor(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    start_special_weapon_monitor(args->slots[0].i);
+    start_special_weapon_monitor(current_args->slots[0].i);
 }
 
 static void _xz_distance_between_players(void) {
@@ -5159,7 +4939,7 @@ static void _xz_distance_between_players(void) {
 static void _start_scorpion_teleport_scale(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     start_scorpion_teleport_scale(current_args, args->slots[0].f, args->slots[1].f);
 }
 
@@ -5168,10 +4948,7 @@ static void _blast_effect_at_plyr(void) {
 }
 
 static void _configure_iceball(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    configure_iceball(args->slots[0].pointer);
+    configure_iceball(current_args->slots[0].pointer);
 }
 
 static void _scorpion_teleport_position(void) {
@@ -5195,10 +4972,7 @@ static void _local_collision_allowed_plyr_pdata(void) {
 }
 
 static void _kill_plyr_life(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    kill_plyr_life(args->slots[0].i);
+    kill_plyr_life(current_args->slots[0].i);
 }
 
 static void _is_local_plyr(void) {
@@ -5216,36 +4990,30 @@ static void _throw_spear(void) {
 static void _pan_vol_pitch_snd_req(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     pan_vol_pitch_snd_req(args->slots[0].i, args->slots[1].f, args->slots[2].f, args->slots[3].f);
 }
 
 static void _force_ai_style(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    force_ai_style(args->slots[0].i);
+    force_ai_style(current_args->slots[0].i);
 }
 
 static void _xfer_player_proc_to_script(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     xfer_player_proc_to_script(
         (MkObj*)args->slots[0].i, args->slots[1].i);
 }
 
 static void _start_subzero_decoy(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    start_subzero_decoy(current_args, args->slots[0].f);
+    start_subzero_decoy(current_args, current_args->slots[0].f);
 }
 
 static void _jmt_debug_script(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     jmt_debug_script(args->slots[0].i, args->slots[1].i, current_args, args->slots[2].f);
 }
 
@@ -5264,17 +5032,11 @@ static void _set_remote_plyr_online_pos(void) {
 }
 
 static void _enable_no_sync_anim_f(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    enable_no_sync_anim_f(args->slots[0].i);
+    enable_no_sync_anim_f(current_args->slots[0].i);
 }
 
 static void _enable_no_adjustment_f(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    enable_no_adjustment_f(args->slots[0].i);
+    enable_no_adjustment_f(current_args->slots[0].i);
 }
 
 static void _get_exec_tick_ctr(void) {
@@ -5282,10 +5044,7 @@ static void _get_exec_tick_ctr(void) {
 }
 
 static void _set_cliff_watcher_round(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    set_cliff_watcher_round(args->slots[0].i);
+    set_cliff_watcher_round(current_args->slots[0].i);
 }
 
 static void _get_cliff_watcher_round(void) {
@@ -5297,10 +5056,7 @@ static void _clear_cliff_data(void) {
 }
 
 static void _start_cliff_watcher(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    start_cliff_watcher(args->slots[0].f);
+    start_cliff_watcher(current_args->slots[0].f);
 }
 
 static void _get_cliff_data(void) {
@@ -5312,10 +5068,7 @@ static void _destroy_kabal_smoke(void) {
 }
 
 static void _start_kabal_smoke(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    start_kabal_smoke(current_args, args->slots[0].f);
+    start_kabal_smoke(current_args, current_args->slots[0].f);
 }
 
 static void _kobra_teleport_position(void) {
@@ -5327,10 +5080,7 @@ static void _mileena_sky_set_position(void) {
 }
 
 static void _disable_mileena_collisions(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    disable_mileena_collisions(args->slots[0].i);
+    disable_mileena_collisions(current_args->slots[0].i);
 }
 
 static void _switch_plyr_positions(void) {
@@ -5338,10 +5088,7 @@ static void _switch_plyr_positions(void) {
 }
 
 static void _kabal_collision_control_victim(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    kabal_collision_control_victim(args->slots[0].i);
+    kabal_collision_control_victim(current_args->slots[0].i);
 }
 
 static void _gusher_destroy_list(void) {
@@ -5349,17 +5096,11 @@ static void _gusher_destroy_list(void) {
 }
 
 static void _cloth_change_ground_plane_for(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    cloth_change_ground_plane_for(args->slots[0].f);
+    cloth_change_ground_plane_for(current_args->slots[0].f);
 }
 
 static void _set_constrain_last_pos_pdata(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    set_constrain_last_pos_pdata(args->slots[0].pointer);
+    set_constrain_last_pos_pdata(current_args->slots[0].pointer);
 }
 
 static void _get_current_bgnd(void) {
@@ -5369,28 +5110,28 @@ static void _get_current_bgnd(void) {
 static void _damage_player(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     damage_player(args->slots[0].pointer, args->slots[1].f);
 }
 
 static void _flying_collision(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     flying_collision(args->slots[0].i, args->slots[1].f, args->slots[2].f, args->slots[3].i, args->slots[4].i, args->slots[5].f, args->slots[6].f, args->slots[7].f, args->slots[8].f, args->slots[9].f);
 }
 
 static void _player_area_collision_ticks(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     player_area_collision_ticks(args->slots[0].f, args->slots[1].f, args->slots[2].i, args->slots[3].f, args->slots[4].i, args->slots[5].f);
 }
 
 static void _get_adjusted_speed(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     active_cmdscript->registers[0].real =
         get_adjusted_speed(args->slots[0].f, args->slots[1].f);
 }
@@ -5426,7 +5167,7 @@ static void _kill_ermac_eyes(void) {
 static void _check_for_online_condition(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     active_cmdscript->registers[0].i =
         check_for_online_condition(args->slots[0].pointer);
 }
@@ -5440,16 +5181,13 @@ static void _get_taunts_performed(void) {
 }
 
 static void _mk_chess_fetch_bp_num_based_on_pchr_num(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    active_cmdscript->registers[0].i = mk_chess_fetch_bp_num_based_on_pchr_num(args->slots[0].i);
+    active_cmdscript->registers[0].i = mk_chess_fetch_bp_num_based_on_pchr_num(current_args->slots[0].i);
 }
 
 static void _bgnd_fx_get_binded_obj(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     active_cmdscript->registers[0].pointer =
         bgnd_fx_get_binded_obj(args->slots[0].i);
 }
@@ -5457,7 +5195,7 @@ static void _bgnd_fx_get_binded_obj(void) {
 static void _bgnd_enable_obj_pos_and_ang_setting(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_enable_obj_pos_and_ang_setting(
         args->slots[0].pointer, args->slots[1].pointer,
         args->slots[2].pointer);
@@ -5468,10 +5206,7 @@ static void _mk_chess_fetch_active_defined_team(void) {
 }
 
 static void _mk_chess_fetch_active_defined_teams_class(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    active_cmdscript->registers[0].i = mk_chess_fetch_active_defined_teams_class(args->slots[0].i);
+    active_cmdscript->registers[0].i = mk_chess_fetch_active_defined_teams_class(current_args->slots[0].i);
 }
 
 static void _mk_chess_air_move(void) {
@@ -5489,29 +5224,23 @@ static void _courtyard_start_lensflare(void) {
 static void _mk_chess_queue_up_piece_event(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     mk_chess_queue_up_piece_event(args->slots[0].i, args->slots[1].i);
 }
 
 static void _mk_chess_piece_set_state(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    mk_chess_piece_set_state(args->slots[0].i);
+    mk_chess_piece_set_state(current_args->slots[0].i);
 }
 
 static void _mk_chess_shifter_switch(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     mk_chess_shifter_switch(args->slots[0].i, args->slots[1].i, args->slots[2].f, args->slots[3].f);
 }
 
 static void _mk_chess_blend_to_my_cell_pos(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    mk_chess_blend_to_my_cell_pos(args->slots[0].f);
+    mk_chess_blend_to_my_cell_pos(current_args->slots[0].f);
 }
 
 static void _mk_chess_snap_to_my_cell_now(void) {
@@ -5521,7 +5250,7 @@ static void _mk_chess_snap_to_my_cell_now(void) {
 static void _mk_chess_xfer_piece_from_scripts(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     active_cmdscript->registers[0].i = mk_chess_xfer_piece_from_scripts(args->slots[0].i, args->slots[1].i, args->slots[2].i);
 }
 
@@ -5532,14 +5261,14 @@ static void _mk_chess_piece_die(void) {
 static void _mk_chess_launch_special_fx(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     mk_chess_launch_special_fx(args->slots[0].i, args->slots[1].i, args->slots[2].i);
 }
 
 static void _mk_chess_set_piece_info(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     mk_chess_set_piece_info(args->slots[0].i, args->slots[1].f);
 }
 
@@ -5547,7 +5276,7 @@ static void _mk_chess_launch_fx_at_active_piece_with_offset(void) {
     struct ScriptRawArgs* args;
     const char* effect_name;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     effect_name = get_script_string_arg(1);
     mk_chess_launch_fx_at_active_piece_with_offset(
         effect_name, args->slots[1].f, args->slots[2].f,
@@ -5559,10 +5288,7 @@ static void _mk_chess_spell_rescue_current_target(void) {
 }
 
 static void _mk_chess_get_piece_info(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    active_cmdscript->registers[0].real = mk_chess_get_piece_info(args->slots[0].i);
+    active_cmdscript->registers[0].real = mk_chess_get_piece_info(current_args->slots[0].i);
 }
 
 static void _mk_chess_piece_temporarily_gone(void) {
@@ -5572,35 +5298,26 @@ static void _mk_chess_piece_temporarily_gone(void) {
 static void _mk_chess_launch_up(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     mk_chess_launch_up(args->slots[0].f, args->slots[1].f);
 }
 
 static void _mk_chess_spell_get_target_health(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    active_cmdscript->registers[0].real = mk_chess_spell_get_target_health(args->slots[0].i);
+    active_cmdscript->registers[0].real = mk_chess_spell_get_target_health(current_args->slots[0].i);
 }
 
 static void _mk_chess_spell_move_target_from_temp_area_to(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    mk_chess_spell_move_target_from_temp_area_to(args->slots[0].i);
+    mk_chess_spell_move_target_from_temp_area_to(current_args->slots[0].i);
 }
 
 static void _mk_chess_spell_move_target_to_temp_area(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    mk_chess_spell_move_target_to_temp_area(args->slots[0].i);
+    mk_chess_spell_move_target_to_temp_area(current_args->slots[0].i);
 }
 
 static void _mk_chess_spell_target_add_access_restrictions(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     mk_chess_spell_target_add_access_restrictions(args->slots[0].i, args->slots[1].i, args->slots[2].i, args->slots[3].i);
 }
 
@@ -5617,38 +5334,29 @@ static void _mk_chess_spell_is_this_a_forced_fight(void) {
 }
 
 static void _mk_chess_spell_kill_target(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    mk_chess_spell_kill_target(args->slots[0].i);
+    mk_chess_spell_kill_target(current_args->slots[0].i);
 }
 
 static void _mk_chess_spell_move_target_to_target(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     mk_chess_spell_move_target_to_target(args->slots[0].i, args->slots[1].i);
 }
 
 static void _mk_chess_spell_set_target_health(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     mk_chess_spell_set_target_health(args->slots[0].i, args->slots[1].f);
 }
 
 static void _mk_chess_spell_get_target_max_health(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    active_cmdscript->registers[0].real = mk_chess_spell_get_target_max_health(args->slots[0].i);
+    active_cmdscript->registers[0].real = mk_chess_spell_get_target_max_health(current_args->slots[0].i);
 }
 
 static void _mk_chess_spell_show_target_portrait(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    mk_chess_spell_show_target_portrait(args->slots[0].i);
+    mk_chess_spell_show_target_portrait(current_args->slots[0].i);
 }
 
 static void _mk_chess_spell_has_completed(void) {
@@ -5656,23 +5364,20 @@ static void _mk_chess_spell_has_completed(void) {
 }
 
 static void _mk_chess_make_spellcaster(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    mk_chess_make_spellcaster(args->slots[0].pointer);
+    mk_chess_make_spellcaster(current_args->slots[0].pointer);
 }
 
 static void _mk_chess_set_piece_event_script(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     mk_chess_set_piece_event_script(args->slots[0].i, args->slots[1].function);
 }
 
 static void _mk_chess_piece_test_and_set_timer(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     active_cmdscript->registers[0].i = mk_chess_piece_test_and_set_timer(args->slots[0].i, args->slots[1].i);
 }
 
@@ -5683,7 +5388,7 @@ static void _mk_chess_deactivate_my_properties(void) {
 static void _mk_chess_ani_until_reached_destination(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     mk_chess_ani_until_reached_destination(
         args->slots[0].f, args->slots[1].f, args->slots[2].f,
         args->slots[3].f, args->slots[4].f, args->slots[5].i);
@@ -5692,15 +5397,12 @@ static void _mk_chess_ani_until_reached_destination(void) {
 static void _mk_chess_rotate_towards_cell(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     mk_chess_rotate_towards_cell(args->slots[0].f, args->slots[1].f, args->slots[2].f, args->slots[3].i, args->slots[4].f);
 }
 
 static void _mk_chess_request_piece_script_for_action(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    active_cmdscript->registers[0].i = mk_chess_request_piece_script_for_action(args->slots[0].i);
+    active_cmdscript->registers[0].i = mk_chess_request_piece_script_for_action(current_args->slots[0].i);
 }
 
 static void _mk_chess_piece_is_idle(void) {
@@ -5710,14 +5412,14 @@ static void _mk_chess_piece_is_idle(void) {
 static void _mk_chess_put_active_piece_at_cell(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     mk_chess_put_active_piece_at_cell(args->slots[0].f, args->slots[1].f, args->slots[2].i);
 }
 
 static void _mk_chess_launch_n_land_ani_with_xz(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     mk_chess_launch_n_land_ani_with_xz(
         args->slots[0].i, args->slots[1].f, args->slots[2].f,
         args->slots[3].f, args->slots[4].f, args->slots[5].f,
@@ -5731,10 +5433,7 @@ static void _mk_chess_stop_me(void) {
 }
 
 static void _mk_chess_get_piece_event_data(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    active_cmdscript->registers[0].real = mk_chess_get_piece_event_data(args->slots[0].i);
+    active_cmdscript->registers[0].real = mk_chess_get_piece_event_data(current_args->slots[0].i);
 }
 
 static void _bgnd_active_sobj_no_ztest(void) {
@@ -5744,29 +5443,26 @@ static void _bgnd_active_sobj_no_ztest(void) {
 static void _mk_chess_set_cell_offset(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     mk_chess_set_cell_offset(args->slots[0].f, args->slots[1].f, args->slots[2].f);
 }
 
 static void _mk_chess_force_away(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     mk_chess_force_away(args->slots[0].f, args->slots[1].i, args->slots[2].f, args->slots[3].i);
 }
 
 static void _mk_chess_add_movement_skill(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     mk_chess_add_movement_skill(args->slots[0].i, args->slots[1].i, args->slots[2].i, args->slots[3].i);
 }
 
 static void _mk_chess_define_class_initial_power(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    mk_chess_define_class_initial_power(args->slots[0].f);
+    mk_chess_define_class_initial_power(current_args->slots[0].f);
 }
 
 static void _mk_chess_activate_my_properties(void) {
@@ -5778,10 +5474,7 @@ static void _mk_chess_wait_until_attack_cam_closes_in(void) {
 }
 
 static void _mk_chess_snd_request(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    mk_chess_snd_request(args->slots[0].i);
+    mk_chess_snd_request(current_args->slots[0].i);
 }
 
 static void _mk_chess_dont_constrain_piece(void) {
@@ -5803,15 +5496,12 @@ static void _mk_chess_set_glitch_stance_flag(void) {
 static void _mk_chess_glitch_to_ani_frame(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     mk_chess_glitch_to_ani_frame(args->slots[0].i, args->slots[1].i, args->slots[2].f, args->slots[3].f);
 }
 
 static void _mk_chess_set_ani_speed(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    mk_chess_set_ani_speed(args->slots[0].f);
+    mk_chess_set_ani_speed(current_args->slots[0].f);
 }
 
 static void _bgnd_add_fx_to_hide(void) {
@@ -5821,7 +5511,7 @@ static void _bgnd_add_fx_to_hide(void) {
 static void _mk_chess_place_special_cell_at(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     mk_chess_place_special_cell_at(
         args->slots[0].i, args->slots[1].i, args->slots[2].i,
         args->slots[3].f, args->slots[4].f, args->slots[5].f,
@@ -5829,17 +5519,11 @@ static void _mk_chess_place_special_cell_at(void) {
 }
 
 static void _mk_chess_piece_event_from_script(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    mk_chess_piece_event_from_script(args->slots[0].i);
+    mk_chess_piece_event_from_script(current_args->slots[0].i);
 }
 
 static void _mk_chess_blend_to_desired_cell_position_setting(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    mk_chess_blend_to_desired_cell_position_setting(args->slots[0].f);
+    mk_chess_blend_to_desired_cell_position_setting(current_args->slots[0].f);
 }
 
 static void _mk_chess_blend_into_cell_orgin_in_x_frames_by_caller(void) {
@@ -5847,17 +5531,11 @@ static void _mk_chess_blend_into_cell_orgin_in_x_frames_by_caller(void) {
 }
 
 static void _mk_chess_set_obj_move_weight(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    mk_chess_set_obj_move_weight(args->slots[0].f);
+    mk_chess_set_obj_move_weight(current_args->slots[0].f);
 }
 
 static void _mk_chess_snap_into_cell_orgin_over_x_frames(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    mk_chess_snap_into_cell_orgin_over_x_frames(args->slots[0].f);
+    mk_chess_snap_into_cell_orgin_over_x_frames(current_args->slots[0].f);
 }
 
 static void _mk_chess_check_snap_into_stance(void) {
@@ -5871,7 +5549,7 @@ static void _mk_chess_snap_to_stance(void) {
 static void _mk_chess_blend_to_ani_frame(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     mk_chess_blend_to_ani_frame(args->slots[0].i, args->slots[1].i, args->slots[2].f, args->slots[3].f, args->slots[4].f);
 }
 
@@ -5880,10 +5558,7 @@ static void _mk_chess_blend_to_normal_stance(void) {
 }
 
 static void _mk_chess_set_normal_stance_script(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    mk_chess_set_normal_stance_script(args->slots[0].u);
+    mk_chess_set_normal_stance_script(current_args->slots[0].u);
 }
 
 static void _bgnd_kill_fx(void) {
@@ -5891,45 +5566,30 @@ static void _bgnd_kill_fx(void) {
 }
 
 static void _bgnd_no_z_test(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    bgnd_no_z_test(args->slots[0].i);
+    bgnd_no_z_test(current_args->slots[0].i);
 }
 
 static void _bgnd_get_active_sobj_pos(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    bgnd_get_active_sobj_pos((Vec*)args->slots[0].i);
+    bgnd_get_active_sobj_pos((Vec*)current_args->slots[0].i);
 }
 
 static void _mk_chess_set_piece_state(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    mk_chess_set_piece_state(args->slots[0].i);
+    mk_chess_set_piece_state(current_args->slots[0].i);
 }
 
 static void _mk_chess_set_piece_type_as(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     mk_chess_set_piece_type_as(args->slots[0].i, args->slots[1].i);
 }
 
 static void _mk_chess_blend_into_cell_orgin_in_x_frames(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    mk_chess_blend_into_cell_orgin_in_x_frames(args->slots[0].f);
+    mk_chess_blend_into_cell_orgin_in_x_frames(current_args->slots[0].f);
 }
 
 static void _mk_chess_ani_loop_more_frames(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    mk_chess_ani_loop_more_frames(args->slots[0].f);
+    mk_chess_ani_loop_more_frames(current_args->slots[0].f);
 }
 
 static void _mk_chess_ani_idle(void) {
@@ -5937,10 +5597,7 @@ static void _mk_chess_ani_idle(void) {
 }
 
 static void _mk_chess_ani_to_blend_frame(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    mk_chess_ani_to_blend_frame(args->slots[0].f);
+    mk_chess_ani_to_blend_frame(current_args->slots[0].f);
 }
 
 static void _mk_chess_ani_to_end(void) {
@@ -5952,128 +5609,113 @@ static void _mk_chess_ani_1_frame(void) {
 }
 
 static void _mk_chess_ani_to_frame_x(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    mk_chess_ani_to_frame_x(args->slots[0].f);
+    mk_chess_ani_to_frame_x(current_args->slots[0].f);
 }
 
 static void _mk_chess_blend_to_ani(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     mk_chess_blend_to_ani(args->slots[0].i, args->slots[1].i, args->slots[2].f, args->slots[3].f);
 }
 
 static void _mk_chess_init_piece(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     mk_chess_init_piece(args->slots[0].i, args->slots[1].i);
 }
 
 static void _mk_chess_load_chess_table(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    mk_chess_load_chess_table(args->slots[0].pointer);
+    mk_chess_load_chess_table(current_args->slots[0].pointer);
 }
 
 static void _bgnd_enable_wall_hider(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    bgnd_enable_wall_hider(args->slots[0].i);
+    bgnd_enable_wall_hider(current_args->slots[0].i);
 }
 
 static void _bgnd_npc_set_pos_y(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_npc_set_pos_y(args->slots[0].i, args->slots[1].f);
 }
 
 static void _bgnd_npc_set_pos_vel_heading(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_npc_set_pos_vel_heading(args->slots[0].i, args->slots[1].f);
 }
 
 static void _bgnd_npc_set_pos_vel(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_npc_set_pos_vel(args->slots[0].i, args->slots[1].f, args->slots[2].f, args->slots[3].f);
 }
 
 static void _bgnd_npc_get_ang_y(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    active_cmdscript->registers[0].real = bgnd_npc_get_ang_y(args->slots[0].i);
+    active_cmdscript->registers[0].real = bgnd_npc_get_ang_y(current_args->slots[0].i);
 }
 
 static void _bgnd_npc_adjust_y_ang(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_npc_adjust_y_ang(args->slots[0].i, args->slots[1].f);
 }
 
 static void _bgnd_npc_get_pos(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_npc_get_pos(args->slots[0].i, args->slots[1].pointer);
 }
 
 static void _bgnd_npc_get_aux_int_data(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     active_cmdscript->registers[0].i = bgnd_npc_get_aux_int_data(args->slots[0].i, args->slots[1].i);
 }
 
 static void _bgnd_npc_start_ani(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_npc_start_ani(args->slots[0].i, args->slots[1].i, args->slots[2].i, args->slots[3].f, args->slots[4].f);
 }
 
 static void _bgnd_npc_set_aux_int_data(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_npc_set_aux_int_data(args->slots[0].i, args->slots[1].i, args->slots[2].i);
 }
 
 static void _bgnd_add_scripted_brains_to_npc(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_add_scripted_brains_to_npc(args->slots[0].i, args->slots[1].i);
 }
 
 static void _bgnd_npc_set_y_ang(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_npc_set_y_ang(args->slots[0].i, args->slots[1].f);
 }
 
 static void _bgnd_npc_like_plyr(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    bgnd_npc_like_plyr(args->slots[0].i);
+    bgnd_npc_like_plyr(current_args->slots[0].i);
 }
 
 static void _bgnd_npc_set_scale(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_npc_set_scale(args->slots[0].i, args->slots[1].f, args->slots[2].f, args->slots[3].f);
 }
 
@@ -6082,9 +5724,9 @@ static void _bgnd_create_named_npc_in_slot(void) {
     struct ScriptRawArgs* saved;
     const char* name;
 
-    saved = (struct ScriptRawArgs*)current_args;
+    saved = current_args;
     name = get_script_string_arg(2);
-    current = (struct ScriptRawArgs*)current_args;
+    current = current_args;
     bgnd_create_named_npc_in_slot(
         current->slots[0].i, name, saved->slots[2].i,
         saved->slots[3].i);
@@ -6093,7 +5735,7 @@ static void _bgnd_create_named_npc_in_slot(void) {
 static void _bgnd_npc_set_pos(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_npc_set_pos(args->slots[0].i, args->slots[1].f, args->slots[2].f, args->slots[3].f);
 }
 
@@ -6116,35 +5758,32 @@ static void _start_chunk_launch_monitor(void) {
 static void _snd_req_delay(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     snd_req_delay(args->slots[0].i, args->slots[1].i);
 }
 
 static void _bgnd_set_material_color(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_set_material_color(args->slots[0].i, args->slots[1].i, args->slots[2].i, args->slots[3].i, args->slots[4].i, args->slots[5].i);
 }
 
 static void _bgnd_set_fx_ang_y(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    bgnd_set_fx_ang_y(args->slots[0].f);
+    bgnd_set_fx_ang_y(current_args->slots[0].f);
 }
 
 static void _bgnd_launch_plyr_blood_fx(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_launch_plyr_blood_fx(args->slots[0].i, args->slots[1].i);
 }
 
 static void _bgnd_sobj_set_priority(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_sobj_set_priority(args->slots[0].i, args->slots[1].i);
 }
 
@@ -6152,7 +5791,7 @@ static void _bgnd_pfxhandle_spawn_at_bid(void) {
     struct ScriptRawArgs* args;
     const char* effect_name;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     effect_name = get_script_string_arg(1);
     active_cmdscript->registers[0].i =
         bgnd_pfxhandle_spawn_at_bid(
@@ -6164,7 +5803,7 @@ static void _bgnd_launch_fx_at_bid_of_mkobj(void) {
     struct ScriptRawArgs* args;
     const char* effect_name;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     effect_name = get_script_string_arg(1);
     bgnd_launch_fx_at_bid_of_mkobj(
         effect_name, args->slots[1].pointer,
@@ -6174,55 +5813,49 @@ static void _bgnd_launch_fx_at_bid_of_mkobj(void) {
 static void _bgnd_launch_fx_at_plyr_bid(void) {
     bgnd_launch_fx_at_plyr_bid(
         get_script_string_arg(1),
-        ((struct ScriptRawArgs*)current_args)->slots[1].i);
+        current_args->slots[1].i);
 }
 
 static void _cam_set_intro_cam_pause_ticks(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    cam_set_intro_cam_pause_ticks(args->slots[0].f);
+    cam_set_intro_cam_pause_ticks(current_args->slots[0].f);
 }
 
 static void _bgnd_collision_if_monitor_col_as(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_collision_if_monitor_col_as(args->slots[0].i, args->slots[1].i, args->slots[2].i, args->slots[3].i);
 }
 
 static void _bgnd_pebble_burst_set_end_state(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_pebble_burst_set_end_state(args->slots[0].i, args->slots[1].i, args->slots[2].i, args->slots[3].i);
 }
 
 static void _bgnd_pebble_change_current_end_behavior(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    bgnd_pebble_change_current_end_behavior(args->slots[0].i);
+    bgnd_pebble_change_current_end_behavior(current_args->slots[0].i);
 }
 
 static void _bgnd_pebble_burst_set_value(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_pebble_burst_set_value(args->slots[0].i, args->slots[1].i, args->slots[2].i, args->slots[3].i, args->slots[4].f, args->slots[5].f, args->slots[6].f, args->slots[7].f, args->slots[8].f, args->slots[9].f);
 }
 
 static void _bgnd_pebble_burst_set_value_min_max(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_pebble_burst_set_value_min_max(args->slots[0].i, args->slots[1].i, args->slots[2].i, args->slots[3].i, args->slots[4].f, args->slots[5].f);
 }
 
 static void _bgnd_pebble_change_current_behavior_to_bounce(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_pebble_change_current_behavior_to_bounce(
         args->slots[0].f, args->slots[1].f, args->slots[2].f,
         args->slots[3].f, args->slots[4].f, args->slots[5].f,
@@ -6232,14 +5865,14 @@ static void _bgnd_pebble_change_current_behavior_to_bounce(void) {
 static void _bgnd_start_preload_sobj_morph(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_start_preload_sobj_morph(args->slots[0].i, args->slots[1].i, args->slots[2].i, args->slots[3].i);
 }
 
 static void _bgnd_start_preload_sobj_uv_scroll(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_start_preload_sobj_uv_scroll(args->slots[0].i, args->slots[1].i, args->slots[2].f, args->slots[3].f, args->slots[4].f, args->slots[5].f);
 }
 
@@ -6247,7 +5880,7 @@ static void _bgnd_launch_fx_at_active_sobj_pos_with_offset(void) {
     struct ScriptRawArgs* args;
     const char* effect_name;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     effect_name = get_script_string_arg(1);
     bgnd_launch_fx_at_active_sobj_pos_with_offset(
         effect_name, args->slots[1].f, args->slots[2].f,
@@ -6259,23 +5892,20 @@ static void _bgnd_active_sobj_no_zwrite(void) {
 }
 
 static void _bgnd_set_active_sobj_zoffset(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    bgnd_set_active_sobj_zoffset(args->slots[0].f);
+    bgnd_set_active_sobj_zoffset(current_args->slots[0].f);
 }
 
 static void _face_point(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     face_point(args->slots[0].f, args->slots[1].f, args->slots[2].f);
 }
 
 static void _share_my_attack_info(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     share_my_attack_info(args->slots[0].f, args->slots[1].f);
 }
 
@@ -6290,14 +5920,14 @@ static void _ani_no_pos(void) {
 static void _bgnd_pebble_burst_at_pebble_pos(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_pebble_burst_at_pebble_pos(args->slots[0].i, args->slots[1].i, args->slots[2].i);
 }
 
 static void _bgnd_pebble_burst_at_pos(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_pebble_burst_at_pos(args->slots[0].i, args->slots[1].i, args->slots[2].i, args->slots[3].f, args->slots[4].f, args->slots[5].f);
 }
 
@@ -6316,37 +5946,34 @@ static void _nb_place_slave_in_bgnd(void) {
 }
 
 static void _nb_npc_slave_plyr_process_collision(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    nb_npc_slave_plyr_process_collision(args->slots[0].u);
+    nb_npc_slave_plyr_process_collision(current_args->slots[0].u);
 }
 
 static void _bgnd_collision_if_enable_col(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_collision_if_enable_col(args->slots[0].i, args->slots[1].i);
 }
 
 static void _bgnd_collision_if_disable_col(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_collision_if_disable_col(args->slots[0].i, args->slots[1].i);
 }
 
 static void _bgnd_pebble_simple_launch_at_time(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_pebble_simple_launch_at_time(args->slots[0].i, args->slots[1].i, args->slots[2].i, args->slots[3].i);
 }
 
 static void _bgnd_pebble_set_current_pebble(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_pebble_set_current_pebble(args->slots[0].i, args->slots[1].i);
 }
 
@@ -6357,70 +5984,55 @@ static void _bgnd_remove_cracks(void) {
 static void _bgnd_pebble_rand_scale(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_pebble_rand_scale(args->slots[0].i, args->slots[1].f, args->slots[2].f);
 }
 
 static void _bgnd_pebble_burst_at_chunk_pos(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_pebble_burst_at_chunk_pos(args->slots[0].i, args->slots[1].i, args->slots[2].i);
 }
 
 static void _bgnd_unhide_pebbles(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    bgnd_unhide_pebbles(args->slots[0].i);
+    bgnd_unhide_pebbles(current_args->slots[0].i);
 }
 
 static void _bgnd_hide_pebbles(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    bgnd_hide_pebbles(args->slots[0].i);
+    bgnd_hide_pebbles(current_args->slots[0].i);
 }
 
 static void _spad_set_heading_vector_to(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     spad_set_heading_vector_to(args->slots[0].i, args->slots[1].f, args->slots[2].f);
 }
 
 static void _degrees_to_rad(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    active_cmdscript->registers[0].real = degrees_to_rad(args->slots[0].f);
+    active_cmdscript->registers[0].real = degrees_to_rad(current_args->slots[0].f);
 }
 
 static void _rad_to_degrees(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    active_cmdscript->registers[0].real = rad_to_degrees(args->slots[0].f);
+    active_cmdscript->registers[0].real = rad_to_degrees(current_args->slots[0].f);
 }
 
 static void _bgnd_pebble_set_current_info(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_pebble_set_current_info(args->slots[0].i, args->slots[1].f);
 }
 
 static void _bgnd_pebble_fetch_current_info(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    active_cmdscript->registers[0].real = bgnd_pebble_fetch_current_info(args->slots[0].i);
+    active_cmdscript->registers[0].real = bgnd_pebble_fetch_current_info(current_args->slots[0].i);
 }
 
 static void _bgnd_pebble_change_current_behavior(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_pebble_change_current_behavior(
         args->slots[0].f, args->slots[1].f, args->slots[2].f,
         args->slots[3].f, args->slots[4].f, args->slots[5].f,
@@ -6430,21 +6042,21 @@ static void _bgnd_pebble_change_current_behavior(void) {
 static void _bgnd_init_pebbles(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_init_pebbles(args->slots[0].i, args->slots[1].i, args->slots[2].i);
 }
 
 static void _bgnd_pebble_gravity(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_pebble_gravity(args->slots[0].i, args->slots[1].f);
 }
 
 static void _get_sobj_pebble_obj(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     active_cmdscript->registers[0].pointer =
         get_sobj_pebble_obj((MkSobj*)args->slots[0].i);
 }
@@ -6452,7 +6064,7 @@ static void _get_sobj_pebble_obj(void) {
 static void _get_general_pebble_data(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     active_cmdscript->registers[0].pointer =
         get_general_pebble_data(args->slots[0].pointer);
 }
@@ -6460,14 +6072,14 @@ static void _get_general_pebble_data(void) {
 static void _ncs_create_pebble_monitor_proc(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     active_cmdscript->registers[0].pointer = ncs_create_pebble_monitor_proc(args->slots[0].pointer, args->slots[1].pointer, args->slots[2].i, args->slots[3].i);
 }
 
 static void _ncs_set_pebble_pos(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     ncs_set_pebble_pos(
         (struct PebbleData*)args->slots[0].i, args->slots[1].i,
         (Vec*)args->slots[2].i);
@@ -6476,21 +6088,21 @@ static void _ncs_set_pebble_pos(void) {
 static void _ncs_create_pebbles_with_sobj(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     active_cmdscript->registers[0].pointer = ncs_create_pebbles_with_sobj(args->slots[0].pointer, args->slots[1].i);
 }
 
 static void _bgnd_create_pebbles_with_sobj(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     active_cmdscript->registers[0].pointer = bgnd_create_pebbles_with_sobj(args->slots[0].pointer, args->slots[1].u, args->slots[2].i, args->slots[3].u);
 }
 
 static void _bgnd_create_pebbles(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_create_pebbles(args->slots[0].i, args->slots[1].i, args->slots[2].i, args->slots[3].i, args->slots[4].i);
 }
 
@@ -6498,7 +6110,7 @@ static void _bgnd_pebble_launch_at_time(void) {
     struct ScriptRawArgs* args;
     float sp8;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     sp8 = args->slots[10].f;
     bgnd_pebble_launch_at_time(
         args->slots[0].i, args->slots[1].i, args->slots[2].f,
@@ -6511,7 +6123,7 @@ static void _bgnd_pebble_launch_at_time(void) {
 static void _bgnd_jtb_debug_info(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_jtb_debug_info(args->slots[0].f, args->slots[1].f, args->slots[2].f);
 }
 
@@ -6520,16 +6132,13 @@ static void _get_game_speed(void) {
 }
 
 static void _get_soul_sine(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    active_cmdscript->registers[0].real = get_soul_sine(args->slots[0].i);
+    active_cmdscript->registers[0].real = get_soul_sine(current_args->slots[0].i);
 }
 
 static void _bgnd_set_active_sobj_ang(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_set_active_sobj_ang(args->slots[0].f, args->slots[1].f, args->slots[2].f);
 }
 
@@ -6548,7 +6157,7 @@ static void _bgnd_set_fx_ang_dir_to_i_vector(void) {
 static void _bgnd_set_active_sobj_in_obj(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_set_active_sobj_in_obj(args->slots[0].i, args->slots[1].i);
 }
 
@@ -6556,7 +6165,7 @@ static void _pfxhandle_bgnd_spawn_at_position(void) {
     struct ScriptRawArgs* args;
     const char* effect_name;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     effect_name = get_script_string_arg(1);
     active_cmdscript->registers[0].i =
         pfxhandle_bgnd_spawn_at_position(
@@ -6567,14 +6176,14 @@ static void _pfxhandle_bgnd_spawn_at_position(void) {
 static void _bgnd_launch_fx_to_sobj(void) {
     bgnd_launch_fx_to_sobj(
         get_script_string_arg(1),
-        ((struct ScriptRawArgs*)current_args)->slots[1].i);
+        current_args->slots[1].i);
 }
 
 static void _bgnd_launch_fx_at_position(void) {
     struct ScriptRawArgs* args;
     const char* effect_name;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     effect_name = get_script_string_arg(1);
     bgnd_launch_fx_at_position(
         effect_name, args->slots[1].f, args->slots[2].f,
@@ -6584,42 +6193,39 @@ static void _bgnd_launch_fx_at_position(void) {
 static void _bgnd_set_sobj_launch_params_exact(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_set_sobj_launch_params_exact(args->slots[0].i, args->slots[1].i, args->slots[2].f, args->slots[3].f, args->slots[4].f, args->slots[5].f, args->slots[6].f, args->slots[7].f);
 }
 
 static void _load_script_as_reaction(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     load_script_as_reaction(args->slots[0].i, args->slots[1].i);
 }
 
 static void _bgnd_collision_if_rx_override(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    bgnd_collision_if_rx_override(args->slots[0].i);
+    bgnd_collision_if_rx_override(current_args->slots[0].i);
 }
 
 static void _set_background_obstacle_disable_flag(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     set_background_obstacle_disable_flag(args->slots[0].i, args->slots[1].i);
 }
 
 static void _set_background_obstacle_repel_flag(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     set_background_obstacle_repel_flag(args->slots[0].i, args->slots[1].i);
 }
 
 static void _bgnd_collison_if_monitor_col(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_collison_if_monitor_col(args->slots[0].i, args->slots[1].i, args->slots[2].i, args->slots[3].i, args->slots[4].i, args->slots[5].i, args->slots[6].i);
 }
 
@@ -6628,10 +6234,7 @@ static void _bgnd_collison_if_set_info(void) {
 }
 
 static void _bgnd_collison_if_set_return_result(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    bgnd_collison_if_set_return_result(args->slots[0].i);
+    bgnd_collison_if_set_return_result(current_args->slots[0].i);
 }
 
 static void _bgnd_collison_if_to_scripts_activate(void) {
@@ -6645,49 +6248,37 @@ static void _initialize_background_danger_zones(void) {
 static void _spad_xz_cos_two_vectors(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     active_cmdscript->registers[0].real = spad_xz_cos_two_vectors(args->slots[0].i, args->slots[1].i);
 }
 
 static void _bgnd_timer_get_tick_count(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    active_cmdscript->registers[0].i = bgnd_timer_get_tick_count(args->slots[0].i);
+    active_cmdscript->registers[0].i = bgnd_timer_get_tick_count(current_args->slots[0].i);
 }
 
 static void _spad_xz_length_vector(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    active_cmdscript->registers[0].real = spad_xz_length_vector(args->slots[0].i);
+    active_cmdscript->registers[0].real = spad_xz_length_vector(current_args->slots[0].i);
 }
 
 static void _bgnd_current_rx_set_info(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_current_rx_set_info(args->slots[0].i, current_args, args->slots[1].f);
 }
 
 static void _bgnd_current_rx_get_info(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    active_cmdscript->registers[0].real = bgnd_current_rx_get_info(args->slots[0].i);
+    active_cmdscript->registers[0].real = bgnd_current_rx_get_info(current_args->slots[0].i);
 }
 
 static void _bgnd_setup_rx_handler(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    bgnd_setup_rx_handler(args->slots[0].i);
+    bgnd_setup_rx_handler(current_args->slots[0].i);
 }
 
 static void _bgnd_start_timer(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_start_timer(args->slots[0].i, args->slots[1].i, args->slots[2].i);
 }
 
@@ -6711,20 +6302,20 @@ static void _bgnd_set_fx_z_offset(void) {
     const char* name = get_script_string_arg(1);
 
     bgnd_set_fx_z_offset(name,
-        ((struct ScriptRawArgs*)current_args)->slots[1].f);
+        current_args->slots[1].f);
 }
 
 static void _bgnd_force_plyr_ground_plane(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_force_plyr_ground_plane(args->slots[0].i, args->slots[1].f);
 }
 
 static void _bgnd_set_launch_velocity_based_on_sobj_pos(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_set_launch_velocity_based_on_sobj_pos(args->slots[0].i, args->slots[1].i, args->slots[2].i, current_args, args->slots[3].f, args->slots[4].f);
 }
 
@@ -6733,72 +6324,60 @@ static void _bgnd_update_active_mksobj(void) {
 }
 
 static void _bgnd_shadow_control(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    bgnd_shadow_control(args->slots[0].i);
+    bgnd_shadow_control(current_args->slots[0].i);
 }
 
 static void _bgnd_set_plyr_gravity(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    bgnd_set_plyr_gravity(args->slots[0].f);
+    bgnd_set_plyr_gravity(current_args->slots[0].f);
 }
 
 static void _bgnd_move_player(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_move_player(args->slots[0].i, args->slots[1].i, args->slots[2].i);
 }
 
 static void _spad_sub_vectors(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     spad_sub_vectors(args->slots[0].i, args->slots[1].i, args->slots[2].i);
 }
 
 static void _bgnd_act_at_time(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_act_at_time(args->slots[0].i, args->slots[1].i, args->slots[2].f, args->slots[3].f, args->slots[4].f);
 }
 
 static void _bgnd_xfer_attacker(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    bgnd_xfer_attacker(args->slots[0].i);
+    bgnd_xfer_attacker(current_args->slots[0].i);
 }
 
 static void _spad_get_pos(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     active_cmdscript->registers[0].real = spad_get_pos(args->slots[0].i, args->slots[1].i);
 }
 
 static void _sfrand(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    active_cmdscript->registers[0].real = sfrand(args->slots[0].f);
+    active_cmdscript->registers[0].real = sfrand(current_args->slots[0].f);
 }
 
 static void _spad_add_vector(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     spad_add_vector(args->slots[0].i, args->slots[1].f, args->slots[2].f, args->slots[3].f);
 }
 
 static void _bgnd_launch_fx_at_plyr_pos_and_y(void) {
     bgnd_launch_fx_at_plyr_pos_and_y(
         get_script_string_arg(1),
-        ((struct ScriptRawArgs*)current_args)->slots[1].f);
+        current_args->slots[1].f);
 }
 
 static void _bgnd_start_cracks(void) {
@@ -6810,17 +6389,11 @@ static void _bgnd_init_cracks(void) {
 }
 
 static void _bgnd_place_crack_when_plyr_hits_ground(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    bgnd_place_crack_when_plyr_hits_ground(args->slots[0].i);
+    bgnd_place_crack_when_plyr_hits_ground(current_args->slots[0].i);
 }
 
 static void _plyr_get_pos(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    active_cmdscript->registers[0].real = plyr_get_pos(args->slots[0].i);
+    active_cmdscript->registers[0].real = plyr_get_pos(current_args->slots[0].i);
 }
 
 static void _bgnd_clean_up_floor(void) {
@@ -6836,87 +6409,72 @@ static void _cam_recalc_midpoint(void) {
 }
 
 static void _camera_get_pos(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    active_cmdscript->registers[0].real = camera_get_pos(args->slots[0].i);
+    active_cmdscript->registers[0].real = camera_get_pos(current_args->slots[0].i);
 }
 
 static void _camera_set_movement_offset_explicit(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     camera_set_movement_offset_explicit(args->slots[0].f, args->slots[1].f, args->slots[2].f);
 }
 
 static void _bgnd_force_ground_to(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    bgnd_force_ground_to(args->slots[0].f);
+    bgnd_force_ground_to(current_args->slots[0].f);
 }
 
 static void _camera_set_lookat_offset_explicit(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     camera_set_lookat_offset_explicit(args->slots[0].f, args->slots[1].f, args->slots[2].f);
 }
 
 static void _bgnd_run_camera_script(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_run_camera_script(args->slots[0].i, args->slots[1].i);
 }
 
 static void _spad_set_y_angle_plus_offset_from_xz_vector(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     spad_set_y_angle_plus_offset_from_xz_vector(args->slots[0].i, args->slots[1].f, args->slots[2].f, args->slots[3].f);
 }
 
 static void _spad_set_vector_setting(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     spad_set_vector_setting(args->slots[0].i, args->slots[1].f, args->slots[2].f, args->slots[3].f);
 }
 
 static void _bgnd_process_active_sobj_info(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     active_cmdscript->registers[0].real = bgnd_process_active_sobj_info(args->slots[0].i, args->slots[1].f, args->slots[2].f);
 }
 
 static void _bgnd_blood_control(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     active_cmdscript->registers[0].real = bgnd_blood_control(args->slots[0].i, args->slots[1].i, args->slots[2].f);
 }
 
 static void _delete_obstacle_from_background_by_id(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    delete_obstacle_from_background_by_id(args->slots[0].i);
+    delete_obstacle_from_background_by_id(current_args->slots[0].i);
 }
 
 static void _bgnd_make_displayed_item_pickupable_at_active_sobj_pos(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    bgnd_make_displayed_item_pickupable_at_active_sobj_pos(args->slots[0].i);
+    bgnd_make_displayed_item_pickupable_at_active_sobj_pos(current_args->slots[0].i);
 }
 
 static void _bgnd_reset_sobj(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    bgnd_reset_sobj(args->slots[0].i);
+    bgnd_reset_sobj(current_args->slots[0].i);
 }
 
 static void _restart_effect(void) {
@@ -6924,157 +6482,133 @@ static void _restart_effect(void) {
 }
 
 static void _bgnd_set_active_sobj_rop(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    bgnd_set_active_sobj_rop(args->slots[0].i);
+    bgnd_set_active_sobj_rop(current_args->slots[0].i);
 }
 
 static void _bgnd_set_active_sobj_scale(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_set_active_sobj_scale(args->slots[0].f, args->slots[1].f, args->slots[2].f);
 }
 
 static void _bgnd_set_active_sobj_pos(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_set_active_sobj_pos(args->slots[0].f, args->slots[1].f, args->slots[2].f);
 }
 
 static void _bgnd_set_active_sobj_pos_vel(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_set_active_sobj_pos_vel(args->slots[0].f, args->slots[1].f, args->slots[2].f);
 }
 
 static void _bgnd_apply_active_sobj_pos_vel_drag(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_apply_active_sobj_pos_vel_drag(args->slots[0].f, args->slots[1].f, args->slots[2].f);
 }
 
 static void _int_to_float(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    active_cmdscript->registers[0].real = int_to_float(args->slots[0].i);
+    active_cmdscript->registers[0].real = int_to_float(current_args->slots[0].i);
 }
 
 static void _float_to_int(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    active_cmdscript->registers[0].i = float_to_int(args->slots[0].f);
+    active_cmdscript->registers[0].i = float_to_int(current_args->slots[0].f);
 }
 
 static void _bgnd_set_sobj_launch_params(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_set_sobj_launch_params(args->slots[0].i, args->slots[1].i, args->slots[2].i, args->slots[3].f, args->slots[4].f, args->slots[5].f, args->slots[6].f, args->slots[7].f, args->slots[8].f, args->slots[9].f);
 }
 
 static void _spad_scale_vector(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     spad_scale_vector(args->slots[0].i, args->slots[1].i, args->slots[2].f);
 }
 
 static void _spad_set_vector_y(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     spad_set_vector_y(args->slots[0].i, args->slots[1].f);
 }
 
 static void _bgnd_process_collision_info(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     active_cmdscript->registers[0].real = bgnd_process_collision_info(args->slots[0].i, args->slots[1].f, args->slots[2].f, args->slots[3].f, args->slots[4].f, args->slots[5].f, args->slots[6].f, args->slots[7].f, args->slots[8].f);
 }
 
 static void _bgnd_takeover_plyr(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    bgnd_takeover_plyr(args->slots[0].pointer);
+    bgnd_takeover_plyr(current_args->slots[0].pointer);
 }
 
 static void _spad_norm_vector(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    spad_norm_vector(args->slots[0].i);
+    spad_norm_vector(current_args->slots[0].i);
 }
 
 static void _spad_rotate_xz_vector(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     spad_rotate_xz_vector(args->slots[0].i, args->slots[1].f);
 }
 
 static void _spad_xz_dot_xz(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     active_cmdscript->registers[0].real = spad_xz_dot_xz(args->slots[0].i, args->slots[1].i);
 }
 
 static void _spad_set_vector(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     spad_set_vector(args->slots[0].i, args->slots[1].i);
 }
 
 static void _bgnd_launch_sobj(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_launch_sobj(args->slots[0].i, args->slots[1].i, args->slots[2].i, args->slots[3].i, args->slots[4].i, args->slots[5].i, args->slots[6].f, args->slots[7].i);
 }
 
 static void _bgnd_set_collision_plane_for_launched_sobj(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_set_collision_plane_for_launched_sobj(args->slots[0].i, args->slots[1].i, args->slots[2].i);
 }
 
 static void _bgnd_set_kill_plane_for_launched_sobj(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    bgnd_set_kill_plane_for_launched_sobj(args->slots[0].i);
+    bgnd_set_kill_plane_for_launched_sobj(current_args->slots[0].i);
 }
 
 static void _bgnd_fade_object(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_fade_object(args->slots[0].i, current_args, args->slots[1].f);
 }
 
 static void _bgnd_get_sobj_ang_y(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    active_cmdscript->registers[0].real = bgnd_get_sobj_ang_y(args->slots[0].i);
+    active_cmdscript->registers[0].real = bgnd_get_sobj_ang_y(current_args->slots[0].i);
 }
 
 static void _bgnd_rotate_xz_about_orgin_active_sobj(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    bgnd_rotate_xz_about_orgin_active_sobj(args->slots[0].f);
+    bgnd_rotate_xz_about_orgin_active_sobj(current_args->slots[0].f);
 }
 
 static void _bgnd_hide_active_sobj(void) {
@@ -7086,10 +6620,7 @@ static void _bgnd_unhide_active_sobj(void) {
 }
 
 static void _bgnd_set_active_sobj(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    bgnd_set_active_sobj(args->slots[0].i);
+    bgnd_set_active_sobj(current_args->slots[0].i);
 }
 
 static void _bgnd_chunk_explosion_match_velocity_with_params(void) {
@@ -7099,7 +6630,7 @@ static void _bgnd_chunk_explosion_match_velocity_with_params(void) {
     float vertical_velocity;
     float random_vertical_velocity;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     shard_name = get_script_string_arg(4);
     velocity_scale = args->slots[0].f;
     vertical_velocity = args->slots[1].f;
@@ -7115,10 +6646,7 @@ static void _bgnd_restore_player(void) {
 }
 
 static void _dont_fence_plyr_in(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    dont_fence_plyr_in(args->slots[0].i);
+    dont_fence_plyr_in(current_args->slots[0].i);
 }
 
 static void _bgnd_launch_plyr_up_and_forward_running(void) {
@@ -7128,7 +6656,7 @@ static void _bgnd_launch_plyr_up_and_forward_running(void) {
 static void _bgnd_launch_plyr_up_and_forward(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_launch_plyr_up_and_forward(
         args->slots[0].f, args->slots[1].f, args->slots[2].f,
         args->slots[3].f, args->slots[4].i, args->slots[5].f,
@@ -7138,16 +6666,13 @@ static void _bgnd_launch_plyr_up_and_forward(void) {
 static void _bgnd_register_danger_zone_callback(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_register_danger_zone_callback(
         (PlyrPdata*)args->slots[0].i, args->slots[1].i);
 }
 
 static void _bgnd_swap_level(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    bgnd_swap_level(args->slots[0].i);
+    bgnd_swap_level(current_args->slots[0].i);
 }
 
 static void _bgnd_clean_beetlelair(void) {
@@ -7177,49 +6702,34 @@ static void _pz_fighter_allow_continuation(void) {
 static void _bgnd_add_new_normal_check_for_hider(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_add_new_normal_check_for_hider(args->slots[0].f, args->slots[1].f, args->slots[2].f, args->slots[3].f);
 }
 
 static void _bgnd_remove_wall_from_hider(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    bgnd_remove_wall_from_hider(args->slots[0].i);
+    bgnd_remove_wall_from_hider(current_args->slots[0].i);
 }
 
 static void _bgnd_add_wall_to_hide(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    bgnd_add_wall_to_hide(args->slots[0].i);
+    bgnd_add_wall_to_hide(current_args->slots[0].i);
 }
 
 static void _bgnd_add_wall_to_unhide(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    bgnd_add_wall_to_unhide(args->slots[0].i);
+    bgnd_add_wall_to_unhide(current_args->slots[0].i);
 }
 
 static void _bgnd_start_wall_hider(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    bgnd_start_wall_hider(args->slots[0].i);
+    bgnd_start_wall_hider(current_args->slots[0].i);
 }
 
 static void _bgnd_turn_off_backface_culling(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    bgnd_turn_off_backface_culling(args->slots[0].i);
+    bgnd_turn_off_backface_culling(current_args->slots[0].i);
 }
 
 static void _bgnd_sobj_cam_frustum_test_into_transparent(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_sobj_cam_frustum_test_into_transparent(
         args->slots[0].i, args->slots[1].f, args->slots[2].f);
 }
@@ -7227,7 +6737,7 @@ static void _bgnd_sobj_cam_frustum_test_into_transparent(void) {
 static void _obj_sobj_cam_frustum_test_into_transparent(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     obj_sobj_cam_frustum_test_into_transparent(
         (MkObj*)args->slots[0].i, args->slots[1].i,
         args->slots[2].f, args->slots[3].f);
@@ -7236,7 +6746,7 @@ static void _obj_sobj_cam_frustum_test_into_transparent(void) {
 static void _bgnd_sobj_cam_volume_test_steer_over(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_sobj_cam_volume_test_steer_over(
         args->slots[0].i, args->slots[1].f, args->slots[2].f);
 }
@@ -7244,22 +6754,16 @@ static void _bgnd_sobj_cam_volume_test_steer_over(void) {
 static void _bgnd_rotate_sobj(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_rotate_sobj(args->slots[0].i, args->slots[1].f, args->slots[2].f, args->slots[3].f);
 }
 
 static void _bgnd_set_wall_hide_distance(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    bgnd_set_wall_hide_distance(args->slots[0].f);
+    bgnd_set_wall_hide_distance(current_args->slots[0].f);
 }
 
 static void _bgnd_set_new_ground_plane(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    bgnd_set_new_ground_plane(args->slots[0].f);
+    bgnd_set_new_ground_plane(current_args->slots[0].f);
 }
 
 static void _bgnd_place_weapon_at_position(void) {
@@ -7296,17 +6800,11 @@ static void _bgnd_start_sh_fx(void) {
 }
 
 static void _pz_fighter_reaction_xfer_him(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    pz_fighter_reaction_xfer_him(args->slots[0].i);
+    pz_fighter_reaction_xfer_him(current_args->slots[0].i);
 }
 
 static void _pz_fighter_function(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    pz_fighter_function(args->slots[0].i);
+    pz_fighter_function(current_args->slots[0].i);
 }
 
 static void _pz_fighter_fetch_distance_to_center_pos(void) {
@@ -7314,10 +6812,7 @@ static void _pz_fighter_fetch_distance_to_center_pos(void) {
 }
 
 static void _set_anim_hiframe(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    set_anim_hiframe(args->slots[0].f);
+    set_anim_hiframe(current_args->slots[0].f);
 }
 
 static void _bgnd_reg_col_cb_for_beetle_lair(void) {
@@ -7331,7 +6826,7 @@ static void _pz_fighter_wipe_blood_off_hands(void) {
 static void _bgnd_get_preload_obj(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     active_cmdscript->registers[0].pointer =
         bgnd_get_preload_obj(args->slots[0].i);
 }
@@ -7342,133 +6837,112 @@ static void _bgnd_preload_named_model(void) {
     model_name = get_script_string_arg(1);
     active_cmdscript->registers[0].pointer =
         bgnd_preload_named_model(
-            model_name, ((struct ScriptRawArgs*)current_args)->slots[1].i);
+            model_name, current_args->slots[1].i);
 }
 
 static void _sobj_set_alpha(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     sobj_set_alpha(args->slots[0].pointer, args->slots[1].i);
 }
 
 static void _obj_get_scale(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     obj_get_scale(args->slots[0].pointer, args->slots[1].pointer);
 }
 
 static void _obj_set_scale(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     obj_set_scale(args->slots[0].pointer, args->slots[1].pointer);
 }
 
 static void _bgnd_sobj_set_ani_framerate(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_sobj_set_ani_framerate(args->slots[0].i, args->slots[1].i, args->slots[2].f);
 }
 
 static void _bgnd_sobj_set_ani_frame(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_sobj_set_ani_frame(args->slots[0].i, args->slots[1].i, args->slots[2].i);
 }
 
 static void _bgnd_sobj_set_alpha(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_sobj_set_alpha(args->slots[0].i, args->slots[1].i);
 }
 
 static void _bgnd_sobj_set_rel_pos(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_sobj_set_rel_pos(args->slots[0].i, args->slots[1].f, args->slots[2].f, args->slots[3].f);
 }
 
 static void _bgnd_sobj_set_ang(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_sobj_set_ang(args->slots[0].i, args->slots[1].f, args->slots[2].f, args->slots[3].f);
 }
 
 static void _bgnd_sobj_get_ang(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_sobj_get_ang(args->slots[0].i, (Vec*)args->slots[1].i);
 }
 
 static void _bgnd_sobj_set_pos_vel(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_sobj_set_pos_vel(args->slots[0].i, args->slots[1].f, args->slots[2].f, args->slots[3].f);
 }
 
 static void _bgnd_sobj_set_pos(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_sobj_set_pos(args->slots[0].i, args->slots[1].f, args->slots[2].f, args->slots[3].f);
 }
 
 static void _bgnd_sobj_get_z_pos(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    active_cmdscript->registers[0].real = bgnd_sobj_get_z_pos(args->slots[0].i);
+    active_cmdscript->registers[0].real = bgnd_sobj_get_z_pos(current_args->slots[0].i);
 }
 
 static void _bgnd_sobj_get_y_pos(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    active_cmdscript->registers[0].real = bgnd_sobj_get_y_pos(args->slots[0].i);
+    active_cmdscript->registers[0].real = bgnd_sobj_get_y_pos(current_args->slots[0].i);
 }
 
 static void _bgnd_sobj_get_x_pos(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    active_cmdscript->registers[0].real = bgnd_sobj_get_x_pos(args->slots[0].i);
+    active_cmdscript->registers[0].real = bgnd_sobj_get_x_pos(current_args->slots[0].i);
 }
 
 static void _bgnd_unhide_sobj_and_children(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    bgnd_unhide_sobj_and_children(args->slots[0].i);
+    bgnd_unhide_sobj_and_children(current_args->slots[0].i);
 }
 
 static void _bgnd_hide_sobj_and_children(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    bgnd_hide_sobj_and_children(args->slots[0].i);
+    bgnd_hide_sobj_and_children(current_args->slots[0].i);
 }
 
 static void _bgnd_unhide_sobj(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    bgnd_unhide_sobj(args->slots[0].i);
+    bgnd_unhide_sobj(current_args->slots[0].i);
 }
 
 static void _bgnd_hide_sobj(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    bgnd_hide_sobj(args->slots[0].i);
+    bgnd_hide_sobj(current_args->slots[0].i);
 }
 
 static void _head_tracking_on(void) {
@@ -7480,17 +6954,11 @@ static void _head_tracking_off(void) {
 }
 
 static void _load_aux_weapon(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    load_aux_weapon(args->slots[0].pointer);
+    load_aux_weapon(current_args->slots[0].pointer);
 }
 
 static void _ani_loop_more_frames(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    ani_loop_more_frames(args->slots[0].f);
+    ani_loop_more_frames(current_args->slots[0].f);
 }
 
 static void _ani_1_frame(void) {
@@ -7500,16 +6968,16 @@ static void _ani_1_frame(void) {
 static void _pz_fighter_force_reaction_in_ticks(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     pz_fighter_force_reaction_in_ticks(args->slots[0].i, args->slots[1].i);
 }
 
 static void _bgnd_replace_tex_with_wiff_and_ani(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_replace_tex_with_wiff_and_ani(
-        ((struct ScriptRawArgs*)current_args)->slots[0].i, get_script_string_arg(2),
+        current_args->slots[0].i, get_script_string_arg(2),
         args->slots[2].f, args->slots[3].i,
         args->slots[4].i);
 }
@@ -7517,14 +6985,14 @@ static void _bgnd_replace_tex_with_wiff_and_ani(void) {
 static void _bgnd_pulsate_object_with_caps_and_scale(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_pulsate_object_with_caps_and_scale(args->slots[0].i, args->slots[1].i, args->slots[2].f, args->slots[3].i, args->slots[4].f, args->slots[5].i, args->slots[6].i, args->slots[7].f, args->slots[8].f, args->slots[9].f, args->slots[10].f, args->slots[11].f, args->slots[12].f);
 }
 
 static void _bgnd_pulsate_object_with_caps(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_pulsate_object_with_caps(
         args->slots[0].i, args->slots[1].i, args->slots[2].f,
         args->slots[3].i, args->slots[4].f, args->slots[5].i,
@@ -7534,63 +7002,51 @@ static void _bgnd_pulsate_object_with_caps(void) {
 static void _bgnd_pulsate_object(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_pulsate_object(args->slots[0].i, args->slots[1].i, args->slots[2].f, args->slots[3].i, args->slots[4].f);
 }
 
 static void _bgnd_turn_on_backface_culling(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    bgnd_turn_on_backface_culling(args->slots[0].i);
+    bgnd_turn_on_backface_culling(current_args->slots[0].i);
 }
 
 static void _bgnd_no_z_write(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    bgnd_no_z_write(args->slots[0].i);
+    bgnd_no_z_write(current_args->slots[0].i);
 }
 
 static void _frand(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    active_cmdscript->registers[0].real = frand(args->slots[0].f);
+    active_cmdscript->registers[0].real = frand(current_args->slots[0].f);
 }
 
 static void _plyr_start_script_in_plyr_pdata_proc(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     plyr_start_script_in_plyr_pdata_proc(args->slots[0].pointer, args->slots[1].i, args->slots[2].i);
 }
 
 static void _plyr_start_script_in_proc(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     plyr_start_script_in_proc(args->slots[0].i, args->slots[1].i);
 }
 
 static void _bgnd_always_face_y(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    bgnd_always_face_y(args->slots[0].i);
+    bgnd_always_face_y(current_args->slots[0].i);
 }
 
 static void _bgnd_apply_zoffset(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_apply_zoffset(args->slots[0].i, args->slots[1].f);
 }
 
 static void _bgnd_start_sobj_uv_scroll(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_start_sobj_uv_scroll(
         args->slots[0].i,
         args->slots[1].f, args->slots[2].f,
@@ -7603,10 +7059,7 @@ static void _bgnd_create_sobjs(void) {
 }
 
 static void _sobj_no_zwrite(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    sobj_no_zwrite(args->slots[0].pointer);
+    sobj_no_zwrite(current_args->slots[0].pointer);
 }
 
 static void _register_baraka_cb_functions(void) {
@@ -7624,17 +7077,14 @@ static void _start_baraka_jaw_monitor(void) {
 static void _pz_fighter_inline_force_away_with_ani(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     active_cmdscript->registers[0].real = pz_fighter_inline_force_away_with_ani(
         args->slots[0].f, args->slots[1].u,
         args->slots[2].f, args->slots[3].u);
 }
 
 static void _suspend_in_midair(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    suspend_in_midair(args->slots[0].f);
+    suspend_in_midair(current_args->slots[0].f);
 }
 
 static void _snd_major_hit_voice(void) {
@@ -7658,10 +7108,7 @@ static void _pz_fighter_dont_fudge_desired_distance(void) {
 }
 
 static void _pz_fighter_check_to_toggle_obj_and_ani_flips(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    pz_fighter_check_to_toggle_obj_and_ani_flips(args->slots[0].i);
+    pz_fighter_check_to_toggle_obj_and_ani_flips(current_args->slots[0].i);
 }
 
 static void _pz_fighter_move_into_fighting_position(void) {
@@ -7669,10 +7116,7 @@ static void _pz_fighter_move_into_fighting_position(void) {
 }
 
 static void _pz_fighter_release_other_player(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    pz_fighter_release_other_player(args->slots[0].i);
+    pz_fighter_release_other_player(current_args->slots[0].i);
 }
 
 static void _pz_fighter_step_throw_into_check(void) {
@@ -7694,7 +7138,7 @@ static void _pz_fighter_exit(void) {
 static void _pz_fighter_register_move(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     pz_fighter_register_move(args->slots[0].i, args->slots[1].i, args->slots[2].i, args->slots[3].i, args->slots[4].i);
 }
 
@@ -7705,28 +7149,25 @@ static void _get_my_particle_player_bank_num(void) {
 static void _flash_hit_at_bid_with_y(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     flash_hit_at_bid_with_y(args->slots[0].i, args->slots[1].f);
 }
 
 static void _flash_hit_at_bid(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    flash_hit_at_bid(args->slots[0].i);
+    flash_hit_at_bid(current_args->slots[0].i);
 }
 
 static void _fight_fx_im_hit_flash(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     fight_fx_im_hit_flash(args->slots[0].i, args->slots[1].pointer, args->slots[2].i, args->slots[3].i, current_args, args->slots[4].f);
 }
 
 static void _launch_fx_at_pos_with_obj(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     active_cmdscript->registers[0].pointer = launch_fx_at_pos_with_obj(args->slots[0].i, args->slots[1].f, args->slots[2].f, args->slots[3].f);
 }
 
@@ -7743,7 +7184,7 @@ static void _high_flash_check(void) {
 }
 
 static void _bgnd_place_point_light_for_ticks(void) {
-    struct ScriptRawArgs* args = (struct ScriptRawArgs*)current_args;
+    struct ScriptRawArgs* args = current_args;
 
     active_cmdscript->registers[0].i =
         (int)bgnd_place_point_light_for_ticks(
@@ -7752,72 +7193,51 @@ static void _bgnd_place_point_light_for_ticks(void) {
 }
 
 static void _bgnd_delete_danger_zone(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    bgnd_delete_danger_zone(args->slots[0].i);
+    bgnd_delete_danger_zone(current_args->slots[0].i);
 }
 
 static void _bgnd_set_active_danger_zone(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    bgnd_set_active_danger_zone(args->slots[0].i);
+    bgnd_set_active_danger_zone(current_args->slots[0].i);
 }
 
 static void _bgnd_set_danger_zone_radius(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    bgnd_set_danger_zone_radius(args->slots[0].f);
+    bgnd_set_danger_zone_radius(current_args->slots[0].f);
 }
 
 static void _bgnd_set_viewing_of_danger_zones(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    bgnd_set_viewing_of_danger_zones(args->slots[0].i);
+    bgnd_set_viewing_of_danger_zones(current_args->slots[0].i);
 }
 
 static void _bgnd_set_danger_zone_y_angle(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    bgnd_set_danger_zone_y_angle(args->slots[0].f);
+    bgnd_set_danger_zone_y_angle(current_args->slots[0].f);
 }
 
 static void _bgnd_set_danger_zone_depth(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    bgnd_set_danger_zone_depth(args->slots[0].f);
+    bgnd_set_danger_zone_depth(current_args->slots[0].f);
 }
 
 static void _bgnd_set_danger_zone_width(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    bgnd_set_danger_zone_width(args->slots[0].f);
+    bgnd_set_danger_zone_width(current_args->slots[0].f);
 }
 
 static void _bgnd_set_danger_zone_center_position(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_set_danger_zone_center_position(args->slots[0].f, args->slots[1].f, args->slots[2].f);
 }
 
 static void _bgnd_enable_danger_zone(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_enable_danger_zone(args->slots[0].i, args->slots[1].i);
 }
 
 static void _bgnd_create_danger_zone(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_create_danger_zone(args->slots[0].i, args->slots[1].i,
                             args->slots[2].i, args->slots[3].f,
                             args->slots[4].i);
@@ -7826,7 +7246,7 @@ static void _bgnd_create_danger_zone(void) {
 static void _bgnd_place_object_at_position(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_place_object_at_position(args->slots[0].i, args->slots[1].i, args->slots[2].pointer, args->slots[3].pointer, args->slots[4].i);
 }
 
@@ -7837,7 +7257,7 @@ static void _do_i_have_life_left(void) {
 static void _hide_player(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     hide_player(args->slots[0].pointer, args->slots[1].i);
 }
 
@@ -7852,7 +7272,7 @@ static void _get_victory_flip_flags(void) {
 static void _obj_set_z_offsets(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     obj_set_z_offsets(args->slots[0].pointer, args->slots[1].f);
 }
 
@@ -7861,10 +7281,7 @@ static void _get_my_plyr_num(void) {
 }
 
 static void _do_victory_camera(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    do_victory_camera(args->slots[0].pointer);
+    do_victory_camera(current_args->slots[0].pointer);
 }
 
 static void _unfreeze_player(void) {
@@ -7880,16 +7297,13 @@ static void _is_blood_disabled(void) {
 }
 
 static void _plyr_get_f_constrained(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    active_cmdscript->registers[0].i = plyr_get_f_constrained(args->slots[0].pointer);
+    active_cmdscript->registers[0].i = plyr_get_f_constrained(current_args->slots[0].pointer);
 }
 
 static void _move_player(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     move_player(args->slots[0].pointer, args->slots[1].pointer,
                 args->slots[2].pointer);
 }
@@ -7897,30 +7311,27 @@ static void _move_player(void) {
 static void _face_ang_from_pos_to_him(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     face_ang_from_pos_to_him(args->slots[0].pointer, args->slots[1].pointer, args->slots[2].pointer);
 }
 
 static void _move_player_no_constrain_update(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     move_player_no_constrain_update(args->slots[0].pointer,
                                    args->slots[1].pointer,
                                    args->slots[2].pointer);
 }
 
 static void _show_player(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    show_player(args->slots[0].pointer);
+    show_player(current_args->slots[0].pointer);
 }
 
 static void _plyr_invulnerable_to_projectiles(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     plyr_invulnerable_to_projectiles(args->slots[0].pointer, args->slots[1].i);
 }
 
@@ -7948,7 +7359,7 @@ static void _active_sidekick_swap_change_style(void) {
 static void _is_sidekick_active(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     active_cmdscript->registers[0].i =
         is_sidekick_active(args->slots[0].pointer);
 }
@@ -7956,7 +7367,7 @@ static void _is_sidekick_active(void) {
 static void _taunt_increase_life(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     active_cmdscript->registers[0].i =
         taunt_increase_life(
             args->slots[0].f, args->slots[1].f);
@@ -7969,7 +7380,7 @@ static void _get_collision_result(void) {
 static void _general_flash_fx(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     general_flash_fx(
         args->slots[0].i, args->slots[1].pointer,
         get_script_string_arg(3), args->slots[3].i,
@@ -7983,7 +7394,7 @@ static void _get_kombat_difficulty(void) {
 static void _uv_my_angle_y(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     uv_my_angle_y(
         args->slots[0].pointer, args->slots[1].f);
 }
@@ -7991,7 +7402,7 @@ static void _uv_my_angle_y(void) {
 static void _obj_set_flipped_bones(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     obj_set_flipped_bones(
         args->slots[0].pointer, args->slots[1].pointer);
 }
@@ -7999,7 +7410,7 @@ static void _obj_set_flipped_bones(void) {
 static void _run_camera_script(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     run_camera_script(args->slots[0].pointer, args->slots[1].i, args->slots[2].i);
 }
 
@@ -8008,10 +7419,7 @@ static void _am_i_airborn_check_in_reaction(void) {
 }
 
 static void _obj_enable_grounding(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    obj_enable_grounding(args->slots[0].pointer);
+    obj_enable_grounding(current_args->slots[0].pointer);
 }
 
 static void _camera_idle(void) {
@@ -8048,16 +7456,13 @@ static void _get_his_secondary_state(void) {
 static void _pebble_get_pos(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     pebble_get_pos(args->slots[0].i, args->slots[1].i,
                    (Vec*)args->slots[2].i);
 }
 
 static void _is_big_boss(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    active_cmdscript->registers[0].i = is_big_boss(args->slots[0].pointer);
+    active_cmdscript->registers[0].i = is_big_boss(current_args->slots[0].pointer);
 }
 
 static void _is_load_meter_active(void) {
@@ -8067,7 +7472,7 @@ static void _is_load_meter_active(void) {
 static void _plyr_snd_req_no_plyr_proc(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     active_cmdscript->registers[0].word = plyr_snd_req_no_plyr_proc(args->slots[0].pointer, args->slots[1].i);
 }
 
@@ -8084,7 +7489,7 @@ static void _forced_step_forward(void) {
 }
 
 static void _start_projectile_from_sidekick_bone(void) {
-    struct ScriptRawArgs* args = (struct ScriptRawArgs*)current_args;
+    struct ScriptRawArgs* args = current_args;
     MkObj* projectile = start_projectile_from_sidekick_bone(
         args->slots[0].i, args->slots[1].pointer, get_script_string_arg(3),
         args->slots[3].f, args->slots[4].f, args->slots[5].pointer);
@@ -8107,14 +7512,14 @@ static void _noob_victory_entrance(void) {
 static void _sidekick_switch_style_swap(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     sidekick_switch_style_swap(args->slots[0].f, args->slots[1].u);
 }
 
 static void _dk_voice_call(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     dk_voice_call(args->slots[0].i, args->slots[1].i);
 }
 
@@ -8125,7 +7530,7 @@ static void _dk_taunt_at_screen(void) {
 static void _special_move_cam_setup2(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     special_move_cam_setup2(
         args->slots[0].f, args->slots[1].f, args->slots[2].f,
         args->slots[3].f, args->slots[4].f, args->slots[5].i,
@@ -8134,16 +7539,13 @@ static void _special_move_cam_setup2(void) {
 }
 
 static void _rd_set_impact_vector(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    rd_set_impact_vector(args->slots[0].f);
+    rd_set_impact_vector(current_args->slots[0].f);
 }
 
 static void _get_plyr_pdata_plyr_num(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     active_cmdscript->registers[0].pointer =
         get_plyr_pdata_plyr_num(args->slots[0].i);
 }
@@ -8151,7 +7553,7 @@ static void _get_plyr_pdata_plyr_num(void) {
 static void _is_special_move_available(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     active_cmdscript->registers[0].i =
         is_special_move_available(
             args->slots[0].pointer,
@@ -8159,16 +7561,13 @@ static void _is_special_move_available(void) {
 }
 
 static void _retract_spear_from_camera(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    retract_spear_from_camera(args->slots[0].pointer);
+    retract_spear_from_camera(current_args->slots[0].pointer);
 }
 
 static void _fire_spear_at_camera(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     active_cmdscript->registers[0].pointer = fire_spear_at_camera(args->slots[0].pointer, args->slots[1].i);
 }
 
@@ -8201,100 +7600,67 @@ static void _idle_his_anim_proc(void) {
 }
 
 static void _set_active_projectile_block_script(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    set_active_projectile_block_script(args->slots[0].i);
+    set_active_projectile_block_script(current_args->slots[0].i);
 }
 
 static void _bgnd_get_obj_pointer(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    active_cmdscript->registers[0].i = bgnd_get_obj_pointer(args->slots[0].i);
+    active_cmdscript->registers[0].i = bgnd_get_obj_pointer(current_args->slots[0].i);
 }
 
 static void _bgnd_get_anim_info(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     active_cmdscript->registers[0].real = bgnd_get_anim_info(args->slots[0].i, args->slots[1].i, args->slots[2].f);
 }
 
 static void _is_character_unlocked_in_profile(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     active_cmdscript->registers[0].i = is_character_unlocked_in_profile(args->slots[0].i, args->slots[1].i);
 }
 
 static void _mini_mission_inactive(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    mini_mission_inactive(args->slots[0].i);
+    mini_mission_inactive(current_args->slots[0].i);
 }
 
 static void _mini_mission_completed(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    mini_mission_completed(args->slots[0].i);
+    mini_mission_completed(current_args->slots[0].i);
 }
 
 static void _start_mini_mission(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    start_mini_mission(args->slots[0].i);
+    start_mini_mission(current_args->slots[0].i);
 }
 
 static void _is_mini_mission_started(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    active_cmdscript->registers[0].i = is_mini_mission_started(args->slots[0].i);
+    active_cmdscript->registers[0].i = is_mini_mission_started(current_args->slots[0].i);
 }
 
 static void _is_mini_mission_active(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    active_cmdscript->registers[0].i = is_mini_mission_active(args->slots[0].i);
+    active_cmdscript->registers[0].i = is_mini_mission_active(current_args->slots[0].i);
 }
 
 static void _is_mini_mission_completed(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    active_cmdscript->registers[0].i = is_mini_mission_completed(args->slots[0].i);
+    active_cmdscript->registers[0].i = is_mini_mission_completed(current_args->slots[0].i);
 }
 
 static void _player_add_item_to_inventory(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    player_add_item_to_inventory(args->slots[0].pointer);
+    player_add_item_to_inventory(current_args->slots[0].pointer);
 }
 
 static void _player_remove_item_from_inventory(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    player_remove_item_from_inventory(args->slots[0].pointer);
+    player_remove_item_from_inventory(current_args->slots[0].pointer);
 }
 
 static void _player_has_item(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    active_cmdscript->registers[0].i = player_has_item(args->slots[0].pointer);
+    active_cmdscript->registers[0].i = player_has_item(current_args->slots[0].pointer);
 }
 
 static void _add_to_konq_profile_value(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     add_to_konq_profile_value(args->slots[0].i, args->slots[1].i);
 }
 
@@ -8303,37 +7669,34 @@ static void _get_last_character_trained_with(void) {
 }
 
 static void _set_last_character_trained_with(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    set_last_character_trained_with(args->slots[0].i);
+    set_last_character_trained_with(current_args->slots[0].i);
 }
 
 static void _get_konq_profile_value(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     active_cmdscript->registers[0].i = get_konq_profile_value(args->slots[0].i, args->slots[1].i);
 }
 
 static void _set_konq_profile_value(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     set_konq_profile_value(args->slots[0].i, args->slots[1].i, args->slots[2].i);
 }
 
 static void _set_pui_status(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     set_pui_status(args->slots[0].pointer, args->slots[1].i);
 }
 
 static void _get_pui_status(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     active_cmdscript->registers[0].i =
         get_pui_status(args->slots[0].pointer);
 }
@@ -8341,21 +7704,21 @@ static void _get_pui_status(void) {
 static void _hf_bgnd_set_in_setup_zone(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     hf_bgnd_set_in_setup_zone(args->slots[0].pointer, args->slots[1].i);
 }
 
 static void _hf_bgnd_set_smasher_mode(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     hf_bgnd_set_smasher_mode(args->slots[0].pointer, args->slots[1].i);
 }
 
 static void _bgnd_set_player_shadow_ground_plane(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_set_player_shadow_ground_plane(
         args->slots[0].i, args->slots[1].f);
 }
@@ -8379,7 +7742,7 @@ static void _bgnd_reset_players_animation_height(void) {
 static void _nbc_script_debug_point(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     nbc_script_debug_point(args->slots[0].i, args->slots[1].i, args->slots[2].f);
 }
 
@@ -8394,7 +7757,7 @@ static void _bgnd_hide_mirror_guys(void) {
 static void _bgnd_set_sobj_uv_scroll_abs_values(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_set_sobj_uv_scroll_abs_values(
         args->slots[0].f, args->slots[1].f,
         args->slots[2].f, args->slots[3].f,
@@ -8404,7 +7767,7 @@ static void _bgnd_set_sobj_uv_scroll_abs_values(void) {
 static void _bgnd_set_sobj_uv_scroll_rate_values(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_set_sobj_uv_scroll_rate_values(
         args->slots[0].f, args->slots[1].f,
         args->slots[2].f, args->slots[3].f,
@@ -8416,16 +7779,13 @@ static void _bgnd_init_all_uv_scroll_w_control(void) {
 }
 
 static void _bgnd_destroy_sobj_uv_scroll_w_control(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    bgnd_destroy_sobj_uv_scroll_w_control(args->slots[0].i);
+    bgnd_destroy_sobj_uv_scroll_w_control(current_args->slots[0].i);
 }
 
 static void _bgnd_start_sobj_uv_scroll_w_control(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     active_cmdscript->registers[0].i =
         bgnd_start_sobj_uv_scroll_w_control(
             args->slots[0].i, args->slots[1].f,
@@ -8451,31 +7811,25 @@ static void _bgnd_get_camera_y_angle(void) {
 }
 
 static void _bgnd_delete_proc_by_id(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    bgnd_delete_proc_by_id(args->slots[0].i);
+    bgnd_delete_proc_by_id(current_args->slots[0].i);
 }
 
 static void _bgnd_start_script_in_proc_bigstack(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_start_script_in_proc_bigstack(args->slots[0].i, args->slots[1].i);
 }
 
 static void _bgnd_start_script_in_proc(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_start_script_in_proc(args->slots[0].i, args->slots[1].i);
 }
 
 static void _npc_run_shove_animation(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    npc_run_shove_animation(args->slots[0].i);
+    npc_run_shove_animation(current_args->slots[0].i);
 }
 
 static void _npc_shove_reaction_standard_shutdown(void) {
@@ -8509,7 +7863,7 @@ static void _npc_punch_reaction_check_data(void) {
 static void _npc_run_punch_animation(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     npc_run_punch_animation(args->slots[0].i, args->slots[1].i, args->slots[2].i, args->slots[3].i, current_args, args->slots[4].f);
 }
 
@@ -8522,51 +7876,33 @@ static void _interior_exit_button_script(void) {
 }
 
 static void _get_ir_cam_ang_z(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    active_cmdscript->registers[0].real = get_ir_cam_ang_z(args->slots[0].i);
+    active_cmdscript->registers[0].real = get_ir_cam_ang_z(current_args->slots[0].i);
 }
 
 static void _get_ir_cam_ang_y(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    active_cmdscript->registers[0].real = get_ir_cam_ang_y(args->slots[0].i);
+    active_cmdscript->registers[0].real = get_ir_cam_ang_y(current_args->slots[0].i);
 }
 
 static void _get_ir_cam_ang_x(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    active_cmdscript->registers[0].real = get_ir_cam_ang_x(args->slots[0].i);
+    active_cmdscript->registers[0].real = get_ir_cam_ang_x(current_args->slots[0].i);
 }
 
 static void _get_ir_cam_pos_z(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    active_cmdscript->registers[0].real = get_ir_cam_pos_z(args->slots[0].i);
+    active_cmdscript->registers[0].real = get_ir_cam_pos_z(current_args->slots[0].i);
 }
 
 static void _get_ir_cam_pos_y(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    active_cmdscript->registers[0].real = get_ir_cam_pos_y(args->slots[0].i);
+    active_cmdscript->registers[0].real = get_ir_cam_pos_y(current_args->slots[0].i);
 }
 
 static void _get_ir_cam_pos_x(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    active_cmdscript->registers[0].real = get_ir_cam_pos_x(args->slots[0].i);
+    active_cmdscript->registers[0].real = get_ir_cam_pos_x(current_args->slots[0].i);
 }
 
 static void _start_konquest_interior(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     start_konquest_interior(
         args->slots[0].pointer,
         args->slots[1].pointer,
@@ -8582,58 +7918,46 @@ static void _refresh_rate(void) {
 }
 
 static void _show_shujinko_unlock_screen(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    show_shujinko_unlock_screen(args->slots[0].i);
+    show_shujinko_unlock_screen(current_args->slots[0].i);
 }
 
 static void _trial_register_special_move(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    trial_register_special_move(args->slots[0].i);
+    trial_register_special_move(current_args->slots[0].i);
 }
 
 static void _trial_invisible_callback(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    active_cmdscript->registers[0].i = trial_invisible_callback(args->slots[0].pointer);
+    active_cmdscript->registers[0].i = trial_invisible_callback(current_args->slots[0].pointer);
 }
 
 static void _trial_set_special_restrictions(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    trial_set_special_restrictions(args->slots[0].i);
+    trial_set_special_restrictions(current_args->slots[0].i);
 }
 
 static void _drone_set_handicap(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     drone_set_handicap(args->slots[0].i, args->slots[1].f);
 }
 
 static void _drone_start_bleeding(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     drone_start_bleeding(args->slots[0].i, args->slots[1].f);
 }
 
 static void _drone_set_damage_multiplier(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     drone_set_damage_multiplier(args->slots[0].i, args->slots[1].f);
 }
 
 static void _release_kamidogu(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     release_kamidogu(args->slots[0].pointer, args->slots[1].pointer);
 }
 
@@ -8644,21 +7968,18 @@ static void _start_constrain_proc(void) {
 static void _credits_add_text(void) {
     credits_add_text(
         get_script_string_arg(1), get_script_string_arg(2),
-        ((struct ScriptRawArgs*)current_args)->slots[2].i);
+        current_args->slots[2].i);
 }
 
 static void _trial_state_collision_check(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     trial_state_collision_check(args->slots[0].i, args->slots[1].i);
 }
 
 static void _trial_debug_mission_list(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    trial_debug_mission_list(args->slots[0].i);
+    trial_debug_mission_list(current_args->slots[0].i);
 }
 
 static void _trial_get_background_root(void) {
@@ -8668,21 +7989,18 @@ static void _trial_get_background_root(void) {
 static void _build_bones_tbl(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     active_cmdscript->registers[0].i = build_bones_tbl(args->slots[0].pointer, args->slots[1].pointer);
 }
 
 static void _play_background_music(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    play_background_music(args->slots[0].i);
+    play_background_music(current_args->slots[0].i);
 }
 
 static void _give_koin_award(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     give_koin_award(args->slots[0].i, args->slots[1].i);
 }
 
@@ -8691,16 +8009,13 @@ static void _konquest_run_ending(void) {
 }
 
 static void _trial_set_round_health_restoration(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    trial_set_round_health_restoration(args->slots[0].f);
+    trial_set_round_health_restoration(current_args->slots[0].f);
 }
 
 static void _camera_set_anim_aux_data(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     camera_set_anim_aux_data(
         args->slots[0].pointer);
 }
@@ -8716,21 +8031,21 @@ static void _current_player_is_drone(void) {
 static void _drone_apply_damage(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     drone_apply_damage(args->slots[0].i, args->slots[1].f);
 }
 
 static void _drone_set_special_directions(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     drone_set_special_directions(args->slots[0].i, args->slots[1].i);
 }
 
 static void _drone_set_position(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     drone_set_position(args->slots[0].i, args->slots[1].f,
                        args->slots[2].f, args->slots[3].f);
 }
@@ -8738,43 +8053,40 @@ static void _drone_set_position(void) {
 static void _drone_set_health(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     drone_set_health(args->slots[0].i, args->slots[1].f);
 }
 
 static void _drone_do_special_move(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     drone_do_special_move(args->slots[0].i, args->slots[1].i);
 }
 
 static void _drone_change_to_style(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     drone_change_to_style(args->slots[0].i, args->slots[1].i);
 }
 
 static void _drone_lip_synch(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     drone_lip_synch(args->slots[0].i,
                     args->slots[1].pointer);
 }
 
 static void _trial_show_monk(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    trial_show_monk(args->slots[0].i);
+    trial_show_monk(current_args->slots[0].i);
 }
 
 static void _show_text(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     show_text(
         args->slots[0].i, args->slots[1].i, args->slots[2].i,
         args->slots[3].f, args->slots[4].f, args->slots[5].f,
@@ -8784,22 +8096,16 @@ static void _show_text(void) {
 static void _trial_set_next_mission(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     trial_set_next_mission(args->slots[0].i, args->slots[1].i, args->slots[2].i, args->slots[3].i, args->slots[4].i, args->slots[5].i, args->slots[6].i, args->slots[7].i);
 }
 
 static void _trial_setup_nis_scene(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    trial_setup_nis_scene(args->slots[0].i);
+    trial_setup_nis_scene(current_args->slots[0].i);
 }
 
 static void _drone_set_anim_step(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    drone_set_anim_step(args->slots[0].f);
+    drone_set_anim_step(current_args->slots[0].f);
 }
 
 static void _drone_face_monk(void) {
@@ -8809,14 +8115,14 @@ static void _drone_face_monk(void) {
 static void _drone_set_script(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     drone_set_script(args->slots[0].i, args->slots[1].i);
 }
 
 static void _trial_do_dialog(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     trial_do_dialog(
         args->slots[0].i, args->slots[1].i,
         args->slots[2].f, args->slots[3].f,
@@ -8825,23 +8131,17 @@ static void _trial_do_dialog(void) {
 }
 
 static void _drone_set_difficulty_level(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    drone_set_difficulty_level(args->slots[0].i);
+    drone_set_difficulty_level(current_args->slots[0].i);
 }
 
 static void _drone_dispatch_switches(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    drone_dispatch_switches(args->slots[0].i);
+    drone_dispatch_switches(current_args->slots[0].i);
 }
 
 static void _drone_set_switch_state(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     drone_set_switch_state(args->slots[0].i, args->slots[1].i);
 }
 
@@ -8852,7 +8152,7 @@ static void _trial_restart_round(void) {
 static void _trial_start_countdown(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     trial_start_countdown(args->slots[0].i,
                           args->slots[1].f,
                           args->slots[2].f);
@@ -8864,16 +8164,13 @@ static void _trial_set_move_message(void) {
 }
 
 static void _trial_set_next_setup_function(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    trial_set_next_setup_function(args->slots[0].i);
+    trial_set_next_setup_function(current_args->slots[0].i);
 }
 
 static void _trial_set_combo_requirement(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     trial_set_combo_requirement(args->slots[0].i, args->slots[1].f);
 }
 
@@ -8885,7 +8182,7 @@ static void _trial_add_required_sequence(void) {
 static void _trial_setup_onscreen_display_items(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     trial_setup_onscreen_display_items(
         args->slots[0].i, args->slots[1].i,
         get_script_string_arg(3));
@@ -8894,21 +8191,18 @@ static void _trial_setup_onscreen_display_items(void) {
 static void _trial_add_success_condition(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     trial_add_success_condition(args->slots[0].i, args->slots[1].i, args->slots[2].i);
 }
 
 static void _trial_set_type(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    trial_set_type(args->slots[0].i);
+    trial_set_type(current_args->slots[0].i);
 }
 
 static void _trial_show_spoken_text_window(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     trial_show_spoken_text_window(args->slots[0].i,
                                   args->slots[1].f,
                                   args->slots[2].f,
@@ -8923,7 +8217,7 @@ static void _trial_show_spoken_text_window(void) {
 static void _trial_show_text_window(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     trial_show_text_window(
         args->slots[0].i, args->slots[1].f, args->slots[2].f,
         args->slots[3].f, args->slots[4].i, args->slots[5].i);
@@ -8932,36 +8226,27 @@ static void _trial_show_text_window(void) {
 static void _trial_set_ending_functions(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     trial_set_ending_functions(args->slots[0].i, args->slots[1].i);
 }
 
 static void _trial_set_tick_function(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    trial_set_tick_function(args->slots[0].i);
+    trial_set_tick_function(current_args->slots[0].i);
 }
 
 static void _trial_set_round_timer(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    trial_set_round_timer(args->slots[0].i);
+    trial_set_round_timer(current_args->slots[0].i);
 }
 
 static void _trial_set_num_rounds(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    trial_set_num_rounds(args->slots[0].i);
+    trial_set_num_rounds(current_args->slots[0].i);
 }
 
 static void _konquest_map_setup_fight(void) {
     struct ScriptRawArgs* args;
     const char* arena_name;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     arena_name = get_script_string_arg(9);
     konquest_map_setup_fight(
         args->slots[0].i, args->slots[1].i,
@@ -8971,16 +8256,13 @@ static void _konquest_map_setup_fight(void) {
 }
 
 static void _initialize_clone_lights(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    initialize_clone_lights(args->slots[0].pointer);
+    initialize_clone_lights(current_args->slots[0].pointer);
 }
 
 static void _jab_spawn_point_light_at_world_pos(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     active_cmdscript->registers[0].pointer =
         jab_spawn_point_light_at_world_pos(
             args->slots[0].pointer, args->slots[1].pointer);
@@ -8989,14 +8271,14 @@ static void _jab_spawn_point_light_at_world_pos(void) {
 static void _jab_attach_point_light_to_obj_bone(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     active_cmdscript->registers[0].pointer = jab_attach_point_light_to_obj_bone(args->slots[0].pointer, args->slots[1].pointer, args->slots[2].i);
 }
 
 static void _jab_flash_screen(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     jab_flash_screen(args->slots[0].i, args->slots[1].f, args->slots[2].f);
 }
 
@@ -9007,7 +8289,7 @@ static void _jab_stop_dragon_king_shake(void) {
 static void _jab_shake_dragon_king(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     jab_shake_dragon_king(args->slots[0].f, args->slots[1].f);
 }
 
@@ -9018,7 +8300,7 @@ static void _fade_fatality_screen(void) {
 static void _jab_attach_wiff_to_sobj(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     jab_attach_wiff_to_sobj(
         args->slots[0].pointer, args->slots[1].i,
         get_script_string_arg(3), get_script_string_arg(4),
@@ -9032,43 +8314,37 @@ static void _jab_destroy_drink_obj_in_hand(void) {
 static void _jab_attach_drink_obj_to_hand(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     jab_attach_drink_obj_to_hand(args->slots[0].pointer, args->slots[1].pointer, args->slots[2].pointer);
 }
 
 static void _jab_face_obj(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     jab_face_obj(args->slots[0].pointer, args->slots[1].pointer);
 }
 
 static void _obj_scale_over_time(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     obj_scale_over_time(args->slots[0].pointer, args->slots[1].pointer, args->slots[2].f);
 }
 
 static void _jab_release_jade_boomerang(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    jab_release_jade_boomerang(args->slots[0].pointer);
+    jab_release_jade_boomerang(current_args->slots[0].pointer);
 }
 
 static void _jab_start_jade_boomerang_throw(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     jab_start_jade_boomerang_throw(args->slots[0].pointer, args->slots[1].pointer, args->slots[2].f);
 }
 
 static void _jab_setup_kiss_emitter_obj(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    jab_setup_kiss_emitter_obj(args->slots[0].pointer);
+    jab_setup_kiss_emitter_obj(current_args->slots[0].pointer);
 }
 
 static void _kill_konquest_dialog_procs(void) {
@@ -9076,10 +8352,7 @@ static void _kill_konquest_dialog_procs(void) {
 }
 
 static void _hero_turn_to_face_position(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    hero_turn_to_face_position(args->slots[0].pointer);
+    hero_turn_to_face_position(current_args->slots[0].pointer);
 }
 
 static void _attach_pfx_to_object(void) {
@@ -9087,7 +8360,7 @@ static void _attach_pfx_to_object(void) {
     const char* effect_name;
 
     effect_name = get_script_string_arg(2);
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     attach_pfx_to_object(
         args->slots[0].pointer, effect_name,
         args->slots[2].pointer);
@@ -9106,10 +8379,7 @@ static void _konquest_hero_portal_in(void) {
 }
 
 static void _konquest_set_current_portal_uid(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    konquest_set_current_portal_uid(args->slots[0].i);
+    konquest_set_current_portal_uid(current_args->slots[0].i);
 }
 
 static void _npc_sleep_until_model_loaded(void) {
@@ -9119,45 +8389,33 @@ static void _npc_sleep_until_model_loaded(void) {
 static void _set_konquest_weather(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     set_konquest_weather(args->slots[0].i, args->slots[1].i, args->slots[2].i);
 }
 
 static void _set_age_progression(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    set_age_progression(args->slots[0].i);
+    set_age_progression(current_args->slots[0].i);
 }
 
 static void _display_time_progression_images(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    display_time_progression_images(args->slots[0].i);
+    display_time_progression_images(current_args->slots[0].i);
 }
 
 static void _konquest_use_portal(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     konquest_use_portal(
         args->slots[0].i, args->slots[1].pointer, args->slots[2].f,
         args->slots[3].f, args->slots[4].f, args->slots[5].i);
 }
 
 static void _konquest_teleport_hero_to_location(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    konquest_teleport_hero_to_location(args->slots[0].pointer);
+    konquest_teleport_hero_to_location(current_args->slots[0].pointer);
 }
 
 static void _show_fight_message(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    show_fight_message(args->slots[0].i);
+    show_fight_message(current_args->slots[0].i);
 }
 
 static void _npc_start_blood_fall(void) {
@@ -9165,10 +8423,7 @@ static void _npc_start_blood_fall(void) {
 }
 
 static void _npc_get_obj(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    active_cmdscript->registers[0].pointer = npc_get_obj(args->slots[0].pointer);
+    active_cmdscript->registers[0].pointer = npc_get_obj(current_args->slots[0].pointer);
 }
 
 static void _get_hero_state(void) {
@@ -9178,7 +8433,7 @@ static void _get_hero_state(void) {
 static void _interaction_cam_set_target_info(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     interaction_cam_set_target_info(
         args->slots[0].f, args->slots[1].f, args->slots[2].f,
         args->slots[3].f, args->slots[4].f, args->slots[5].f,
@@ -9186,17 +8441,11 @@ static void _interaction_cam_set_target_info(void) {
 }
 
 static void _set_movement_npc(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    set_movement_npc(args->slots[0].i);
+    set_movement_npc(current_args->slots[0].i);
 }
 
 static void _set_look_at_npc(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    set_look_at_npc(args->slots[0].i);
+    set_look_at_npc(current_args->slots[0].i);
 }
 
 static void _get_krypt_anim_pdata(void) {
@@ -9218,36 +8467,27 @@ static void _get_krypt_current_row(void) {
 static void _transition_to_krypt_character_anim_script(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     transition_to_krypt_character_anim_script(args->slots[0].i, args->slots[1].i, args->slots[2].i);
 }
 
 static void _set_krypt_character_anim_script(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     set_krypt_character_anim_script(args->slots[0].i, args->slots[1].i, current_args, args->slots[2].f);
 }
 
 static void _set_krypt_character_previous_root_angle(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    set_krypt_character_previous_root_angle(current_args, args->slots[0].f);
+    set_krypt_character_previous_root_angle(current_args, current_args->slots[0].f);
 }
 
 static void _set_krypt_character_angle(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    set_krypt_character_angle(current_args, args->slots[0].f);
+    set_krypt_character_angle(current_args, current_args->slots[0].f);
 }
 
 static void _set_krypt_character_pos(void) {
-    struct ScriptPointerArgs* args;
-
-    args = (struct ScriptPointerArgs*)current_args;
-    set_krypt_character_pos(args->value);
+    set_krypt_character_pos(current_args->slots[0].pointer);
 }
 
 static void _load_krypt_character(void) {
@@ -9257,21 +8497,21 @@ static void _load_krypt_character(void) {
 
 static void _npc_start_fx_at_his_position(void) {
     npc_start_fx_at_his_position(
-        ((struct ScriptRawArgs*)current_args)->slots[0].pointer,
+        current_args->slots[0].pointer,
         get_script_string_arg(2),
-        ((struct ScriptRawArgs*)current_args)->slots[2].pointer);
+        current_args->slots[2].pointer);
 }
 
 static void _npc_start_fx_at_position(void) {
     npc_start_fx_at_position(
         get_script_string_arg(1),
-        ((struct ScriptRawArgs*)current_args)->slots[1].pointer);
+        current_args->slots[1].pointer);
 }
 
 static void _hero_start_fx_at_position(void) {
     hero_start_fx_at_position(
         get_script_string_arg(1),
-        ((struct ScriptRawArgs*)current_args)->slots[1].pointer);
+        current_args->slots[1].pointer);
 }
 
 static void _set_hero_position_relative_to_chest(void) {
@@ -9283,16 +8523,13 @@ static void _get_pickup_object(void) {
 }
 
 static void _set_reference_pui(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    set_reference_pui(args->slots[0].pointer);
+    set_reference_pui(current_args->slots[0].pointer);
 }
 
 static void _open_chest_and_give_item_to_player(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     open_chest_and_give_item_to_player(
         args->slots[0].pointer, args->slots[1].pointer);
 }
@@ -9300,7 +8537,7 @@ static void _open_chest_and_give_item_to_player(void) {
 static void _open_chest_and_unlock_kontent(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     open_chest_and_unlock_kontent(
         args->slots[0].pointer, args->slots[1].i);
 }
@@ -9308,43 +8545,40 @@ static void _open_chest_and_unlock_kontent(void) {
 static void _give_krypt_key_to_player(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     give_krypt_key_to_player(
         args->slots[0].pointer, args->slots[1].i);
 }
 
 static void _give_reward_to_player(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    give_reward_to_player(args->slots[0].pointer);
+    give_reward_to_player(current_args->slots[0].pointer);
 }
 
 static void _npc_play_two_player_one_shot_anims(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     npc_play_two_player_one_shot_anims(args->slots[0].i, args->slots[1].i);
 }
 
 static void _npc_assign_door_path(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     npc_assign_door_path(args->slots[0].i, args->slots[1].i);
 }
 
 static void _npc_assign_path_to_him(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     npc_assign_path_to_him(args->slots[0].pointer, args->slots[1].pointer, args->slots[2].i, args->slots[3].i);
 }
 
 static void _npc_assign_path(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     npc_assign_path(args->slots[0].pointer, args->slots[1].i, args->slots[2].i);
 }
 
@@ -9369,12 +8603,10 @@ static void _npc_reset_my_timed_events(void) {
 }
 
 static void _konquest_setup_pui_particle(void) {
-    struct ScriptRawArgs* args;
     char* owner;
 
     owner = get_script_string_arg(1);
-    args = (struct ScriptRawArgs*)current_args;
-    konquest_setup_pui_particle(owner, args->slots[1].i);
+    konquest_setup_pui_particle(owner, current_args->slots[1].i);
 }
 
 static void _npc_wait_for_wake_up(void) {
@@ -9384,42 +8616,33 @@ static void _npc_wait_for_wake_up(void) {
 static void _npc_set_wake_up_time(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     npc_set_wake_up_time(args->slots[0].i, args->slots[1].i);
 }
 
 static void _save_hero_position_and_angle_prior_to_fight(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    save_hero_position_and_angle_prior_to_fight(args->slots[0].f);
+    save_hero_position_and_angle_prior_to_fight(current_args->slots[0].f);
 }
 
 static void _npc_set_my_conversation_counter(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    npc_set_my_conversation_counter(args->slots[0].i);
+    npc_set_my_conversation_counter(current_args->slots[0].i);
 }
 
 static void _npc_set_his_conversation_counter(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     npc_set_his_conversation_counter(args->slots[0].pointer, args->slots[1].i);
 }
 
 static void _npc_set_my_punch_counter(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    npc_set_my_punch_counter(args->slots[0].i);
+    npc_set_my_punch_counter(current_args->slots[0].i);
 }
 
 static void _npc_set_his_punch_counter(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     npc_set_his_punch_counter(args->slots[0].pointer, args->slots[1].i);
 }
 
@@ -9430,15 +8653,12 @@ static void _stop_chest_camera_script(void) {
 static void _konquest_run_camera_script(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     konquest_run_camera_script(args->slots[0].i, args->slots[1].i);
 }
 
 static void _set_hero_punched_ground_collisions(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    set_hero_punched_ground_collisions(args->slots[0].i);
+    set_hero_punched_ground_collisions(current_args->slots[0].i);
 }
 
 static void _restore_hero_grounding(void) {
@@ -9460,35 +8680,35 @@ static void _stop_hero_collisions(void) {
 static void _add_hours_to_time(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     add_hours_to_time(args->slots[0].pointer, args->slots[1].i);
 }
 
 static void _add_days_to_time(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     add_days_to_time(args->slots[0].pointer, args->slots[1].i);
 }
 
 static void _add_months_to_time(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     add_months_to_time(args->slots[0].pointer, args->slots[1].i);
 }
 
 static void _add_years_to_time(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     add_years_to_time(args->slots[0].pointer, args->slots[1].i);
 }
 
 static void _pui_play_pfx_sequence(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     pui_play_pfx_sequence(
         (KonquestPuiDefinition*)args->slots[0].i,
         args->slots[1].i,
@@ -9498,7 +8718,7 @@ static void _pui_play_pfx_sequence(void) {
 static void _pui_play_pfx(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     pui_play_pfx(
         (KonquestPuiDefinition*)args->slots[0].i,
         args->slots[1].i,
@@ -9508,7 +8728,7 @@ static void _pui_play_pfx(void) {
 static void _pui_set_kill_time(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     pui_set_kill_time(
         args->slots[0].pointer, args->slots[1].i,
         args->slots[2].i);
@@ -9517,22 +8737,19 @@ static void _pui_set_kill_time(void) {
 static void _pui_set_color(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     pui_set_color(args->slots[0].pointer, args->slots[1].i, args->slots[2].i, args->slots[3].i, args->slots[4].i);
 }
 
 static void _pui_delay_spawn(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     pui_delay_spawn(args->slots[0].pointer, args->slots[1].f);
 }
 
 static void _transition_to_region(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    transition_to_region(args->slots[0].i);
+    transition_to_region(current_args->slots[0].i);
 }
 
 static void _get_previous_konquest_region_number(void) {
@@ -9540,10 +8757,7 @@ static void _get_previous_konquest_region_number(void) {
 }
 
 static void _set_konquest_region_number(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    set_konquest_region_number(args->slots[0].i);
+    set_konquest_region_number(current_args->slots[0].i);
 }
 
 static void _npc_play_teleported_sound(void) {
@@ -9557,7 +8771,7 @@ static void _konquest_hide_damashi(void) {
 static void _konquest_start_damashi(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     active_cmdscript->registers[0].pointer =
         konquest_start_damashi(
             current_args, args->slots[0].f, args->slots[1].f,
@@ -9576,7 +8790,7 @@ static void _display_konquest_text(void) {
     unsigned int string_id;
     unsigned int prompt_flags;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     left_fraction = args->slots[0].f;
     bottom_fraction = args->slots[1].f;
     width_fraction = args->slots[2].f;
@@ -9593,10 +8807,7 @@ static void _hero_stop_moving(void) {
 }
 
 static void _set_monk_age(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    set_monk_age(args->slots[0].i);
+    set_monk_age(current_args->slots[0].i);
 }
 
 static void _get_monk_age(void) {
@@ -9604,10 +8815,7 @@ static void _get_monk_age(void) {
 }
 
 static void _change_monk_age(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    change_monk_age(args->slots[0].i);
+    change_monk_age(current_args->slots[0].i);
 }
 
 static void _hero_handle_conversation(void) {
@@ -9619,65 +8827,44 @@ static void _nis_clear_event_list(void) {
 }
 
 static void _npc_switch_camera_focus(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    npc_switch_camera_focus(args->slots[0].i);
+    npc_switch_camera_focus(current_args->slots[0].i);
 }
 
 static void _npc_at_waypoint_set_flags(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     npc_at_waypoint_set_flags(args->slots[0].i, args->slots[1].i);
 }
 
 static void _kill_dynamic_pui(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    kill_dynamic_pui((void*)args->slots[0].i);
+    kill_dynamic_pui((void*)current_args->slots[0].i);
 }
 
 static void _spawn_dynamic_pui_critical(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    active_cmdscript->registers[0].i = spawn_dynamic_pui_critical(args->slots[0].pointer);
+    active_cmdscript->registers[0].i = spawn_dynamic_pui_critical(current_args->slots[0].pointer);
 }
 
 static void _spawn_dynamic_pui(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    active_cmdscript->registers[0].i = spawn_dynamic_pui(args->slots[0].pointer);
+    active_cmdscript->registers[0].i = spawn_dynamic_pui(current_args->slots[0].pointer);
 }
 
 static void _kill_pui(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    kill_pui((KonquestPuiDefinition*)args->slots[0].i);
+    kill_pui((KonquestPuiDefinition*)current_args->slots[0].i);
 }
 
 static void _pickup_dynamic_pui(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    pickup_dynamic_pui((KonquestPuiDefinition*)args->slots[0].i);
+    pickup_dynamic_pui((KonquestPuiDefinition*)current_args->slots[0].i);
 }
 
 static void _pickup_pui(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    pickup_pui((KonquestPuiDefinition*)args->slots[0].i);
+    pickup_pui((KonquestPuiDefinition*)current_args->slots[0].i);
 }
 
 static void _spawn_pui(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     spawn_pui(
         (KonquestPuiDefinition*)args->slots[0].i,
         args->slots[1].i, args->slots[2].i);
@@ -9688,9 +8875,9 @@ static void _attach_pfx_to_object_by_uid(void) {
     struct ScriptRawArgs* saved;
     const char* effect_name;
 
-    saved = (struct ScriptRawArgs*)current_args;
+    saved = current_args;
     effect_name = get_script_string_arg(2);
-    current = (struct ScriptRawArgs*)current_args;
+    current = current_args;
     attach_pfx_to_object_by_uid(
         current->slots[0].i, effect_name,
         saved->slots[2].pointer,
@@ -9702,10 +8889,7 @@ static void _add_trigger_list_to_world(void) {
 }
 
 static void _npc_sleep(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    npc_sleep(args->slots[0].f);
+    npc_sleep(current_args->slots[0].f);
 }
 
 static void _npc_get_punch_count(void) {
@@ -9723,21 +8907,18 @@ static void _konquest_passed_last_mission(void) {
 static void _konquest_transition_object_to_state(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     konquest_transition_object_to_state(args->slots[0].i, args->slots[1].i, args->slots[2].i);
 }
 
 static void _npc_fire_trigger(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    npc_fire_trigger(args->slots[0].i);
+    npc_fire_trigger(current_args->slots[0].i);
 }
 
 static void _konquest_open_door(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     konquest_open_door(args->slots[0].i, args->slots[1].i);
 }
 
@@ -9748,14 +8929,14 @@ static void _get_active_npc_data(void) {
 static void _npc_glitch_him_to_ani(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     npc_glitch_him_to_ani(args->slots[0].pointer, args->slots[1].i, args->slots[2].i);
 }
 
 static void _npc_glitch_to_ani(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     npc_glitch_to_ani(args->slots[0].i, args->slots[1].i);
 }
 
@@ -9766,7 +8947,7 @@ static void _npc_ani_1_frame(void) {
 static void _npc_set_random_dialog_and_anim_sequence(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     npc_set_random_dialog_and_anim_sequence(args->slots[0].i, args->slots[1].i);
 }
 
@@ -9777,15 +8958,12 @@ static void _npc_play_random_dialog_sequence(void) {
 static void _npc_play_dialog_and_anim_sequence(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     npc_play_dialog_and_anim_sequence(args->slots[0].i, args->slots[1].i);
 }
 
 static void _play_beam_advance_sound(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    play_beam_advance_sound(args->slots[0].i);
+    play_beam_advance_sound(current_args->slots[0].i);
 }
 
 static void _show_objective_arrow_and_beam(void) {
@@ -9799,36 +8977,24 @@ static void _hide_objective_arrow_and_beam(void) {
 static void _npc_attack(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     npc_attack(args->slots[0].i, args->slots[1].i);
 }
 
 static void _npc_change_path_speed(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    npc_change_path_speed(args->slots[0].f);
+    npc_change_path_speed(current_args->slots[0].f);
 }
 
 static void _npc_set_pinanim_flag(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    npc_set_pinanim_flag(args->slots[0].i);
+    npc_set_pinanim_flag(current_args->slots[0].i);
 }
 
 static void _npc_set_ani_frame(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    npc_set_ani_frame(args->slots[0].f);
+    npc_set_ani_frame(current_args->slots[0].f);
 }
 
 static void _npc_set_my_ground_level(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    npc_set_my_ground_level(args->slots[0].f);
+    npc_set_my_ground_level(current_args->slots[0].f);
 }
 
 static void _turn_to_face_interior_door(void) {
@@ -9840,10 +9006,7 @@ static void _turn_to_face_exterior_door(void) {
 }
 
 static void _start_subobject_pulsing_effect(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    start_subobject_pulsing_effect(args->slots[0].i);
+    start_subobject_pulsing_effect(current_args->slots[0].i);
 }
 
 static void _resume_hero_state_process(void) {
@@ -9861,7 +9024,7 @@ static void _idle_hero_anim_proc(void) {
 static void _transition_hero_to_anim_script(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     transition_hero_to_anim_script(
         args->slots[0].i, args->slots[1].i,
         args->slots[2].f, args->slots[3].f);
@@ -9870,7 +9033,7 @@ static void _transition_hero_to_anim_script(void) {
 static void _close_exterior_doors(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     close_exterior_doors(args->slots[0].i, args->slots[1].i);
 }
 
@@ -9883,31 +9046,19 @@ static void _get_building_id_for_exterior(void) {
 }
 
 static void _npc_set_ani_flags(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    npc_set_ani_flags(args->slots[0].i);
+    npc_set_ani_flags(current_args->slots[0].i);
 }
 
 static void _npc_blend_to_ani_string(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    npc_blend_to_ani_string(args->slots[0].pointer);
+    npc_blend_to_ani_string(current_args->slots[0].pointer);
 }
 
 static void _npc_set_gravity(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    npc_set_gravity(args->slots[0].f);
+    npc_set_gravity(current_args->slots[0].f);
 }
 
 static void _remove_npc_list(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    remove_npc_list(args->slots[0].pointer);
+    remove_npc_list(current_args->slots[0].pointer);
 }
 
 static void _setup_interior_fighting_arena(void) {
@@ -9917,64 +9068,55 @@ static void _setup_interior_fighting_arena(void) {
 static void _npc_get_his_flag_state(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     active_cmdscript->registers[0].i = npc_get_his_flag_state(args->slots[0].pointer, args->slots[1].i);
 }
 
 static void _npc_get_flag_state(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    active_cmdscript->registers[0].i = npc_get_flag_state(args->slots[0].i);
+    active_cmdscript->registers[0].i = npc_get_flag_state(current_args->slots[0].i);
 }
 
 static void _npc_set_his_flags(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     npc_set_his_flags(args->slots[0].pointer, args->slots[1].i, args->slots[2].i);
 }
 
 static void _npc_ignore_his_events(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     npc_ignore_his_events(args->slots[0].pointer, args->slots[1].i);
 }
 
 static void _npc_ignore_events(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    npc_ignore_events(args->slots[0].i);
+    npc_ignore_events(current_args->slots[0].i);
 }
 
 static void _npc_set_flags(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     npc_set_flags(args->slots[0].i, args->slots[1].i);
 }
 
 static void _npc_enable_event(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     npc_enable_event(args->slots[0].i, args->slots[1].i);
 }
 
 static void _npc_enable_his_event(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     npc_enable_his_event(args->slots[0].pointer, args->slots[1].i, args->slots[2].i);
 }
 
 static void _npc_set_dialog_anim(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    npc_set_dialog_anim(args->slots[0].i);
+    npc_set_dialog_anim(current_args->slots[0].i);
 }
 
 static void _npc_turn_and_face_next_waypoint(void) {
@@ -9982,23 +9124,17 @@ static void _npc_turn_and_face_next_waypoint(void) {
 }
 
 static void _npc_turn_and_face_player(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    npc_turn_and_face_player(args->slots[0].i);
+    npc_turn_and_face_player(current_args->slots[0].i);
 }
 
 static void _set_interaction_camera_script(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    set_interaction_camera_script(args->slots[0].pointer);
+    set_interaction_camera_script(current_args->slots[0].pointer);
 }
 
 static void _npc_play_conversation_part(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     npc_play_conversation_part(args->slots[0].i, args->slots[1].i, args->slots[2].i);
 }
 
@@ -10007,10 +9143,7 @@ static void _conversation_term(void) {
 }
 
 static void _conversation_init(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    conversation_init(args->slots[0].i);
+    conversation_init(current_args->slots[0].i);
 }
 
 static void _konquest_end_npc_interaction(void) {
@@ -10026,10 +9159,7 @@ static void _konquest_start_npc_nis(void) {
 }
 
 static void _start_character_separation_process(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    start_character_separation_process(args->slots[0].f);
+    start_character_separation_process(current_args->slots[0].f);
 }
 
 static void _konquest_start_npc_interaction(void) {
@@ -10041,31 +9171,22 @@ static void _remove_widescreen_bars(void) {
 }
 
 static void _add_widescreen_bars(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    add_widescreen_bars(args->slots[0].f);
+    add_widescreen_bars(current_args->slots[0].f);
 }
 
 static void _npc_take_control_of_him(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     npc_take_control_of_him(args->slots[0].pointer, args->slots[1].i);
 }
 
 static void _konquest_fade_hud(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    konquest_fade_hud(args->slots[0].i);
+    konquest_fade_hud(current_args->slots[0].i);
 }
 
 static void _konquest_hide_hud(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    konquest_hide_hud(args->slots[0].i);
+    konquest_hide_hud(current_args->slots[0].i);
 }
 
 static void _konquest_show_hud(void) {
@@ -10079,14 +9200,14 @@ static void _display_konquest_title(void) {
 static void _enable_attached_sound_by_uid(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     enable_attached_sound_by_uid(args->slots[0].i, args->slots[1].i);
 }
 
 static void _attach_sound_to_object_by_uid(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     attach_sound_to_object_by_uid(
         args->slots[0].i, args->slots[1].i, args->slots[2].f,
         args->slots[3].f, args->slots[4].i, args->slots[5].i);
@@ -10103,30 +9224,24 @@ static void _stop_konquest_ambient_sounds(void) {
 static void _npc_set_my_movement_weight(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     npc_set_my_movement_weight(args->slots[0].f, args->slots[1].f);
 }
 
 static void _npc_set_ani_speed(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    npc_set_ani_speed(args->slots[0].f);
+    npc_set_ani_speed(current_args->slots[0].f);
 }
 
 static void _bgnd_start_sobj_uv_scroll_tbl(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     bgnd_start_sobj_uv_scroll_tbl(
         (BgndUvScrollEntry*)args->slots[0].i);
 }
 
 static void _npc_set_snap_to_ground(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    npc_set_snap_to_ground(args->slots[0].i);
+    npc_set_snap_to_ground(current_args->slots[0].i);
 }
 
 static void _npc_stop_goro_bone_match(void) {
@@ -10134,24 +9249,15 @@ static void _npc_stop_goro_bone_match(void) {
 }
 
 static void _npc_start_goro_bone_match(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    npc_start_goro_bone_match(args->slots[0].pointer);
+    npc_start_goro_bone_match(current_args->slots[0].pointer);
 }
 
 static void _npc_ani_for_x_ticks(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    npc_ani_for_x_ticks(args->slots[0].i);
+    npc_ani_for_x_ticks(current_args->slots[0].i);
 }
 
 static void _npc_ani_to_blend_frame(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    npc_ani_to_blend_frame(args->slots[0].f);
+    npc_ani_to_blend_frame(current_args->slots[0].f);
 }
 
 static void _start_time_passing(void) {
@@ -10165,7 +9271,7 @@ static void _stop_time_passing(void) {
 static void _get_tile_sobj_by_id(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     active_cmdscript->registers[0].pointer =
         get_tile_sobj_by_id(args->slots[0].i);
 }
@@ -10176,73 +9282,55 @@ static void _get_konquest_tile_objects_obj(void) {
 }
 
 static void _get_current_time(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    get_current_time(args->slots[0].pointer);
+    get_current_time(current_args->slots[0].pointer);
 }
 
 static void _set_current_time(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    set_current_time(args->slots[0].pointer);
+    set_current_time(current_args->slots[0].pointer);
 }
 
 static void _npc_restart_his_normal_behavior(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    npc_restart_his_normal_behavior(args->slots[0].pointer);
+    npc_restart_his_normal_behavior(current_args->slots[0].pointer);
 }
 
 static void _npc_set_his_ang_y(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     npc_set_his_ang_y(args->slots[0].pointer, args->slots[1].f);
 }
 
 static void _npc_set_my_ang_y(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    npc_set_my_ang_y(args->slots[0].f);
+    npc_set_my_ang_y(current_args->slots[0].f);
 }
 
 static void _npc_set_his_world_pos(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     npc_set_his_world_pos(args->slots[0].pointer, args->slots[1].f, args->slots[2].f, args->slots[3].f);
 }
 
 static void _npc_set_my_world_pos(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     npc_set_my_world_pos(args->slots[0].f, args->slots[1].f, args->slots[2].f);
 }
 
 static void _npc_set_my_pos(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     npc_set_my_pos(args->slots[0].f, args->slots[1].f, args->slots[2].f);
 }
 
 static void _restore_collision_volume_on_object_with_uid(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    restore_collision_volume_on_object_with_uid(args->slots[0].i);
+    restore_collision_volume_on_object_with_uid(current_args->slots[0].i);
 }
 
 static void _remove_collision_volume_on_object_with_uid(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    remove_collision_volume_on_object_with_uid(args->slots[0].i);
+    remove_collision_volume_on_object_with_uid(current_args->slots[0].i);
 }
 
 static void _restore_collision_volume_on_object(void) {
@@ -10254,17 +9342,11 @@ static void _remove_collision_volume_on_object(void) {
 }
 
 static void _npc_ani_to_frame_x(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    npc_ani_to_frame_x(args->slots[0].f);
+    npc_ani_to_frame_x(current_args->slots[0].f);
 }
 
 static void _konquest_transition_to_fight(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    konquest_transition_to_fight(args->slots[0].i);
+    konquest_transition_to_fight(current_args->slots[0].i);
 }
 
 static void _attach_wiff_to_konquest_object_by_uid(void) {
@@ -10272,7 +9354,7 @@ static void _attach_wiff_to_konquest_object_by_uid(void) {
     char* name;
 
     name = get_script_string_arg(2);
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     attach_wiff_to_konquest_object_by_uid(
         args->slots[0].i, name, args->slots[2].f);
 }
@@ -10280,56 +9362,44 @@ static void _attach_wiff_to_konquest_object_by_uid(void) {
 static void _set_konquest_object_render_order_priority_by_uid(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     set_konquest_object_render_order_priority_by_uid(args->slots[0].i, args->slots[1].i);
 }
 
 static void _disable_konquest_object_zwrite_by_uid(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    disable_konquest_object_zwrite_by_uid(args->slots[0].i);
+    disable_konquest_object_zwrite_by_uid(current_args->slots[0].i);
 }
 
 static void _set_konquest_object_face_y_by_uid(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    set_konquest_object_face_y_by_uid(args->slots[0].i);
+    set_konquest_object_face_y_by_uid(current_args->slots[0].i);
 }
 
 static void _unhide_konquest_object_by_uid(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    unhide_konquest_object_by_uid(args->slots[0].i);
+    unhide_konquest_object_by_uid(current_args->slots[0].i);
 }
 
 static void _hide_konquest_object_by_uid(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    hide_konquest_object_by_uid(args->slots[0].i);
+    hide_konquest_object_by_uid(current_args->slots[0].i);
 }
 
 static void _konquest_fade_from_black(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     konquest_fade_from_black(args->slots[0].i, args->slots[1].i);
 }
 
 static void _konquest_fade_to_black(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     konquest_fade_to_black(args->slots[0].i, args->slots[1].i);
 }
 
 static void _npc_lip_synch(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     npc_lip_synch(args->slots[0].i, args->slots[1].pointer);
 }
 
@@ -10344,14 +9414,14 @@ static void _npc_wait_for_state_change(void) {
 static void _npc_blend_to_ani_with_offset(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     npc_blend_to_ani_with_offset(args->slots[0].i, args->slots[1].i, args->slots[2].f, args->slots[3].f);
 }
 
 static void _npc_blend_to_ani(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     npc_blend_to_ani(args->slots[0].i, args->slots[1].i, args->slots[2].f, args->slots[3].f);
 }
 
@@ -10362,21 +9432,21 @@ static void _npc_face_current_waypoint_angle(void) {
 static void _npc_travel_to_world_position(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     npc_travel_to_world_position(args->slots[0].pointer, args->slots[1].i);
 }
 
 static void _npc_travel_path_anim_override(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     npc_travel_path_anim_override(args->slots[0].i, args->slots[1].i, args->slots[2].i, args->slots[3].i);
 }
 
 static void _npc_travel_path(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     npc_travel_path(args->slots[0].i, args->slots[1].i, args->slots[2].i);
 }
 
@@ -10385,38 +9455,29 @@ static void _npc_stand_still(void) {
 }
 
 static void _add_npc_list_to_world(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    add_npc_list_to_world(args->slots[0].pointer);
+    add_npc_list_to_world(current_args->slots[0].pointer);
 }
 
 static void _fire_trigger(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    fire_trigger(args->slots[0].pointer);
+    fire_trigger(current_args->slots[0].pointer);
 }
 
 static void _set_monk_position(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     set_monk_position(args->slots[0].f, args->slots[1].f,
                       args->slots[2].f, args->slots[3].f);
 }
 
 static void _load_tile_objects(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    load_tile_objects(args->slots[0].pointer);
+    load_tile_objects(current_args->slots[0].pointer);
 }
 
 static void _trigger_set_time_for_enable(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     trigger_set_time_for_enable(
         args->slots[0].pointer,
         args->slots[1].i, args->slots[2].i,
@@ -10426,14 +9487,14 @@ static void _trigger_set_time_for_enable(void) {
 static void _enable_trigger(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     enable_trigger(args->slots[0].pointer, args->slots[1].i);
 }
 
 static void _assign_obj_to_trigger(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     assign_obj_to_trigger(
         args->slots[0].i, args->slots[1].pointer);
 }
@@ -10441,7 +9502,7 @@ static void _assign_obj_to_trigger(void) {
 static void _add_object_to_tile(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     add_object_to_tile(
         args->slots[0].i, args->slots[1].i,
         args->slots[2].i, args->slots[3].f,
@@ -10452,21 +9513,21 @@ static void _add_object_to_tile(void) {
 static void _set_tile_visibility(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     set_tile_visibility(args->slots[0].i, args->slots[1].i);
 }
 
 static void _set_tile_grid_size(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     set_tile_grid_size(args->slots[0].i, args->slots[1].i);
 }
 
 static void _mks_start_axis_indicator_p_axis_track_bone_world_mat(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     mks_start_axis_indicator_p_axis_track_bone_world_mat(args->slots[0].i, args->slots[1].f);
 }
 
@@ -10489,98 +9550,86 @@ static void _mks_cc1_insert_cb1(void) {
 static void _mks_ccp1_eq_insert_cloth_coll_plane(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     mks_ccp1_eq_insert_cloth_coll_plane(args->slots[0].i, args->slots[1].f, args->slots[2].f, args->slots[3].f, args->slots[4].f);
 }
 
 static void _mks_cc1_expand_cyl(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     mks_cc1_expand_cyl(args->slots[0].f, args->slots[1].f);
 }
 
 static void _mks_cc1_eq_insert_cloth_coll(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     mks_cc1_eq_insert_cloth_coll(args->slots[0].i, args->slots[1].f);
 }
 
 static void _mks_cb1_set_scale(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     mks_cb1_set_scale(args->slots[0].i, args->slots[1].f, args->slots[2].f, args->slots[3].f);
 }
 
 static void _mks_cb1_set_coll_offset(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     mks_cb1_set_coll_offset(args->slots[0].f, args->slots[1].f, args->slots[2].f);
 }
 
 static void _mks_cb1_set_coll_offset_xz(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     mks_cb1_set_coll_offset_xz(args->slots[0].f, args->slots[1].f);
 }
 
 static void _mks_cb1_add_coll_pt(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     mks_cb1_add_coll_pt(args->slots[0].f, args->slots[1].f, args->slots[2].f);
 }
 
 static void _mks_cb1_set_ground_y(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    mks_cb1_set_ground_y(args->slots[0].f);
+    mks_cb1_set_ground_y(current_args->slots[0].f);
 }
 
 static void _mks_set_ground_y_all_cloth_bones(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    mks_set_ground_y_all_cloth_bones(args->slots[0].f);
+    mks_set_ground_y_all_cloth_bones(current_args->slots[0].f);
 }
 
 static void _mks_insert_cloth_force_bones(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     mks_insert_cloth_force_bones(args->slots[0].f, args->slots[1].f);
 }
 
 static void _mks_cb2_eq_cloth_bone(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    mks_cb2_eq_cloth_bone(args->slots[0].i);
+    mks_cb2_eq_cloth_bone(current_args->slots[0].i);
 }
 
 static void _mks_cb1_eq_cloth_bone(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    mks_cb1_eq_cloth_bone(args->slots[0].i);
+    mks_cb1_eq_cloth_bone(current_args->slots[0].i);
 }
 
 static void _mks_mat_id_set_zbias(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     mks_mat_id_set_zbias(args->slots[0].i, args->slots[1].f);
 }
 
 static void _mks_cloth_bones_init_by_tbl(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     mks_cloth_bones_init_by_tbl(args->slots[0].pointer, args->slots[1].i);
 }
 
@@ -10589,10 +9638,7 @@ static void _mks_start_goro_arms_fixup(void) {
 }
 
 static void _mks_set_flipped_bones(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    mks_set_flipped_bones(args->slots[0].pointer);
+    mks_set_flipped_bones(current_args->slots[0].pointer);
 }
 
 static void _is_he_blocking(void) {
@@ -10602,15 +9648,12 @@ static void _is_he_blocking(void) {
 static void _set_ani_speed_miss_hit(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     set_ani_speed_miss_hit(args->slots[0].f, args->slots[1].f);
 }
 
 static void _set_block_requirement(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    set_block_requirement(args->slots[0].i);
+    set_block_requirement(current_args->slots[0].i);
 }
 
 static void _special_move_cam_end(void) {
@@ -10620,7 +9663,7 @@ static void _special_move_cam_end(void) {
 static void _special_move_cam_setup(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     special_move_cam_setup(
         args->slots[0].f, args->slots[1].f, args->slots[2].f,
         args->slots[3].f, args->slots[4].f, args->slots[5].i,
@@ -10628,10 +9671,7 @@ static void _special_move_cam_setup(void) {
 }
 
 static void _whoosh_fx(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    whoosh_fx(args->slots[0].i);
+    whoosh_fx(current_args->slots[0].i);
 }
 
 static void _drone_super_combo_refresh(void) {
@@ -10639,30 +9679,24 @@ static void _drone_super_combo_refresh(void) {
 }
 
 static void _set_attackers_attack_region(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    set_attackers_attack_region(args->slots[0].i);
+    set_attackers_attack_region(current_args->slots[0].i);
 }
 
 static void _set_attack_type(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    set_attack_type(args->slots[0].i);
+    set_attack_type(current_args->slots[0].i);
 }
 
 static void _got_hit_fx(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     got_hit_fx(args->slots[0].i, args->slots[1].i, args->slots[2].i, args->slots[3].i, args->slots[4].i, args->slots[5].f, args->slots[6].i);
 }
 
 static void _camera_set_animation_parent_position(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     camera_set_animation_parent_position(
         args->slots[0].pointer);
 }
@@ -10670,85 +9704,64 @@ static void _camera_set_animation_parent_position(void) {
 static void _camera_set_animation_parent_angle(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     camera_set_animation_parent_angle(
         args->slots[0].pointer, args->slots[1].i);
 }
 
 static void _cam_set_ground_plane(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    cam_set_ground_plane(args->slots[0].f);
+    cam_set_ground_plane(current_args->slots[0].f);
 }
 
 static void _set_camera_velocity(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    set_camera_velocity(args->slots[0].pointer);
+    set_camera_velocity(current_args->slots[0].pointer);
 }
 
 static void _get_camera_velocity(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    get_camera_velocity(args->slots[0].pointer);
+    get_camera_velocity(current_args->slots[0].pointer);
 }
 
 static void _set_camera_angle(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    set_camera_angle(args->slots[0].pointer);
+    set_camera_angle(current_args->slots[0].pointer);
 }
 
 static void _get_camera_angle(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    get_camera_angle(args->slots[0].pointer);
+    get_camera_angle(current_args->slots[0].pointer);
 }
 
 static void _set_camera_position(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    set_camera_position(args->slots[0].pointer);
+    set_camera_position(current_args->slots[0].pointer);
 }
 
 static void _get_camera_position(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    get_camera_position(args->slots[0].pointer);
+    get_camera_position(current_args->slots[0].pointer);
 }
 
 static void _fade_from_white(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     fade_from_white(args->slots[0].i, args->slots[1].i);
 }
 
 static void _fade_to_white(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     fade_to_white(args->slots[0].i, args->slots[1].i);
 }
 
 static void _fade_from_black(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     fade_from_black(args->slots[0].i, args->slots[1].i);
 }
 
 static void _fade_to_black(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     fade_to_black(args->slots[0].i, args->slots[1].i);
 }
 
@@ -10761,17 +9774,11 @@ static void _turn_camera_on(void) {
 }
 
 static void _camera_run_animation(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    camera_run_animation(args->slots[0].i);
+    camera_run_animation(current_args->slots[0].i);
 }
 
 static void _camera_set_speed_scalar(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    camera_set_speed_scalar(args->slots[0].f);
+    camera_set_speed_scalar(current_args->slots[0].f);
 }
 
 static void _camera_get_victim(void) {
@@ -10779,10 +9786,7 @@ static void _camera_get_victim(void) {
 }
 
 static void _camera_set_victim(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    camera_set_victim(args->slots[0].pointer);
+    camera_set_victim(current_args->slots[0].pointer);
 }
 
 static void _camera_get_attacker(void) {
@@ -10790,30 +9794,24 @@ static void _camera_get_attacker(void) {
 }
 
 static void _camera_set_attacker(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    camera_set_attacker(args->slots[0].pointer);
+    camera_set_attacker(current_args->slots[0].pointer);
 }
 
 static void _camera_special_function(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    camera_special_function(args->slots[0].i);
+    camera_special_function(current_args->slots[0].i);
 }
 
 static void _camera_setup_tightrope_angle_offset(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     camera_setup_tightrope_angle_offset(current_args, args->slots[0].f, args->slots[1].f);
 }
 
 static void _camera_setup_radial_position(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     camera_setup_radial_position(current_args, args->slots[0].f, args->slots[1].f, args->slots[2].f);
 }
 
@@ -10829,80 +9827,53 @@ static void _camera_setup_radial_sweep(void) {
     struct ScriptRawArgs* args;
     float sp8;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     sp8 = args->slots[8].f;
     camera_setup_radial_sweep(current_args, args->slots[0].f, args->slots[1].f, args->slots[2].f, args->slots[3].f, args->slots[4].f, args->slots[5].f, args->slots[6].f, args->slots[7].f, sp8);
 }
 
 static void _camera_set_movement_focus_obj(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    camera_set_movement_focus_obj((MkObj*)args->slots[0].i);
+    camera_set_movement_focus_obj((MkObj*)current_args->slots[0].i);
 }
 
 static void _camera_set_custom_camera_movement_flag(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    camera_set_custom_camera_movement_flag(args->slots[0].i);
+    camera_set_custom_camera_movement_flag(current_args->slots[0].i);
 }
 
 static void _camera_set_radial_movement(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    camera_set_radial_movement(args->slots[0].i);
+    camera_set_radial_movement(current_args->slots[0].i);
 }
 
 static void _camera_set_center_of_rotation(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     camera_set_center_of_rotation(
         args->slots[0].pointer);
 }
 
 static void _camera_set_travel_time(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    camera_set_travel_time(args->slots[0].f);
+    camera_set_travel_time(current_args->slots[0].f);
 }
 
 static void _camera_set_rotation_direction(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    camera_set_rotation_direction(args->slots[0].i);
+    camera_set_rotation_direction(current_args->slots[0].i);
 }
 
 static void _camera_set_final_speed(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    camera_set_final_speed(args->slots[0].f);
+    camera_set_final_speed(current_args->slots[0].f);
 }
 
 static void _camera_set_initial_speed(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    camera_set_initial_speed(args->slots[0].f);
+    camera_set_initial_speed(current_args->slots[0].f);
 }
 
 static void _camera_set_rotation_rate(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    camera_set_rotation_rate(args->slots[0].f);
+    camera_set_rotation_rate(current_args->slots[0].f);
 }
 
 static void _camera_set_movement_rate(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    camera_set_movement_rate(args->slots[0].f);
+    camera_set_movement_rate(current_args->slots[0].f);
 }
 
 static void _camera_get_mirror_flag(void) {
@@ -10910,10 +9881,7 @@ static void _camera_get_mirror_flag(void) {
 }
 
 static void _camera_set_check_konquest_collisions_flag(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    camera_set_check_konquest_collisions_flag(args->slots[0].i);
+    camera_set_check_konquest_collisions_flag(current_args->slots[0].i);
 }
 
 static void _camera_set_glitch_flag(void) {
@@ -10921,17 +9889,11 @@ static void _camera_set_glitch_flag(void) {
 }
 
 static void _camera_set_look_mode(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    camera_set_look_mode(args->slots[0].i);
+    camera_set_look_mode(current_args->slots[0].i);
 }
 
 static void _camera_set_movement_mode(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    camera_set_movement_mode(args->slots[0].i);
+    camera_set_movement_mode(current_args->slots[0].i);
 }
 
 static void _camera_wait_for_pos_move_done(void) {
@@ -10953,7 +9915,7 @@ static void _find_best_conversation_camera_position(void) {
 static void _camera_check_reverse_move_offset(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     camera_check_reverse_move_offset(args->slots[0].i, args->slots[1].i);
 }
 
@@ -10984,7 +9946,7 @@ static void _get_intro_camera_path(void) {
 static void _ani_to_frame_x_col(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     ani_to_frame_x_col(
         args->slots[0].f, args->slots[1].i, args->slots[2].f,
         args->slots[3].f, args->slots[4].i, args->slots[5].f,
@@ -11000,31 +9962,19 @@ static void _if_collision_autoface_me(void) {
 }
 
 static void _bulvan_function(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    bulvan_function(args->slots[0].i);
+    bulvan_function(current_args->slots[0].i);
 }
 
 static void _set_his_damage_multiplier(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    set_his_damage_multiplier(args->slots[0].f);
+    set_his_damage_multiplier(current_args->slots[0].f);
 }
 
 static void _adjust_his_damage_multiplier(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    adjust_his_damage_multiplier(args->slots[0].f);
+    adjust_his_damage_multiplier(current_args->slots[0].f);
 }
 
 static void _adjust_my_damage_multiplier(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    adjust_my_damage_multiplier(args->slots[0].f);
+    adjust_my_damage_multiplier(current_args->slots[0].f);
 }
 
 static void _advance_my_moveset(void) {
@@ -11032,10 +9982,7 @@ static void _advance_my_moveset(void) {
 }
 
 static void _disable_my_attacks(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    disable_my_attacks(args->slots[0].i);
+    disable_my_attacks(current_args->slots[0].i);
 }
 
 static void _wall_eligible_off(void) {
@@ -11047,30 +9994,27 @@ static void _wall_eligible_on(void) {
 }
 
 static void _face_bleed_me(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    face_bleed_me(args->slots[0].i);
+    face_bleed_me(current_args->slots[0].i);
 }
 
 static void _air_collision_pause(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     air_collision_pause(args->slots[0].i, args->slots[1].f, args->slots[2].f);
 }
 
 static void _player_impale(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     player_impale(args->slots[0].pointer, args->slots[1].pointer);
 }
 
 static void _plyr_weapon_grab(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     plyr_weapon_grab(args->slots[0].pointer, args->slots[1].pointer);
 }
 
@@ -11083,10 +10027,7 @@ static void _weapon_trail_on(void) {
 }
 
 static void _set_ani_weight(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    set_ani_weight(args->slots[0].f);
+    set_ani_weight(current_args->slots[0].f);
 }
 
 static void _front_rollup_check(void) {
@@ -11094,10 +10035,7 @@ static void _front_rollup_check(void) {
 }
 
 static void _disable_joy_temp(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    disable_joy_temp(args->slots[0].i);
+    disable_joy_temp(current_args->slots[0].i);
 }
 
 static void _disable_blocking(void) {
@@ -11131,30 +10069,24 @@ static void _back_rollup_check(void) {
 static void _force_forward(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     force_forward(args->slots[0].f, args->slots[1].i,
                   args->slots[2].f, args->slots[3].i);
 }
 
 static void _ejb_call(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    ejb_call(args->slots[0].i);
+    ejb_call(current_args->slots[0].i);
 }
 
 static void _myvel_my_angle_y(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     myvel_my_angle_y(args->slots[0].f, args->slots[1].f, args->slots[2].f);
 }
 
 static void _rotate_towards_him(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    rotate_towards_him(args->slots[0].f);
+    rotate_towards_him(current_args->slots[0].f);
 }
 
 static void _disable_both_repel_flags(void) {
@@ -11170,10 +10102,7 @@ static void _player_feet_land_chores(void) {
 }
 
 static void _set_my_float_1(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    set_my_float_1(args->slots[0].f);
+    set_my_float_1(current_args->slots[0].f);
 }
 
 static void _release_other_player(void) {
@@ -11185,24 +10114,15 @@ static void _ejb_too_close_repell(void) {
 }
 
 static void _ejb_release_other_player(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    ejb_release_other_player(args->slots[0].i);
+    ejb_release_other_player(current_args->slots[0].i);
 }
 
 static void _damage_him(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    damage_him(args->slots[0].f);
+    damage_him(current_args->slots[0].f);
 }
 
 static void _damage_me(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    damage_me(args->slots[0].f);
+    damage_me(current_args->slots[0].f);
 }
 
 static void _enable_all_my_blocking(void) {
@@ -11216,7 +10136,7 @@ static void _turn_me_pi(void) {
 static void _disable_this_move_exec(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     disable_this_move_exec(args->slots[0].i, args->slots[1].i);
 }
 
@@ -11245,37 +10165,25 @@ static void _step_throw_into_check(void) {
 }
 
 static void _add_facial_damage(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    add_facial_damage(args->slots[0].f);
+    add_facial_damage(current_args->slots[0].f);
 }
 
 static void _random_voice_him(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    random_voice_him(args->slots[0].i);
+    random_voice_him(current_args->slots[0].i);
 }
 
 static void _set_my_damage_multiplier(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    set_my_damage_multiplier(args->slots[0].f);
+    set_my_damage_multiplier(current_args->slots[0].f);
 }
 
 static void _disable_attack5(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    disable_attack5(args->slots[0].i);
+    disable_attack5(current_args->slots[0].i);
 }
 
 static void _special_move_cam_him(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     special_move_cam_him(
         args->slots[0].f, args->slots[1].f, args->slots[2].f,
         args->slots[3].f, args->slots[4].f, args->slots[5].i,
@@ -11293,7 +10201,7 @@ static void _check_for_combo_message(void) {
 static void _myvel_his_angle_y(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     myvel_his_angle_y(args->slots[0].f, args->slots[1].f, args->slots[2].f);
 }
 
@@ -11304,15 +10212,12 @@ static void _stop_me(void) {
 static void _myvel_his_angle_y_inout(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     myvel_his_angle_y_inout(args->slots[0].f, args->slots[1].f, args->slots[2].f);
 }
 
 static void _wait_for_slot_load(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    wait_for_slot_load(args->slots[0].i);
+    wait_for_slot_load(current_args->slots[0].i);
 }
 
 static void _get_mode_of_play(void) {
@@ -11320,10 +10225,7 @@ static void _get_mode_of_play(void) {
 }
 
 static void _destroy_mkprocs_pid(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    destroy_mkprocs_pid(args->slots[0].i);
+    destroy_mkprocs_pid(current_args->slots[0].i);
 }
 
 static void _kill_lip_sync_procs(void) {
@@ -11331,135 +10233,114 @@ static void _kill_lip_sync_procs(void) {
 }
 
 static void _plyr_snd_req(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    active_cmdscript->registers[0].i = plyr_snd_req(args->slots[0].i);
+    active_cmdscript->registers[0].i = plyr_snd_req(current_args->slots[0].i);
 }
 
 static void _random_hit(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    active_cmdscript->registers[0].i = random_hit(args->slots[0].i);
+    active_cmdscript->registers[0].i = random_hit(current_args->slots[0].i);
 }
 
 static void _random_hit_n_voice(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     random_hit_n_voice(args->slots[0].i, args->slots[1].i);
 }
 
 static void _shake_hit_voice(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     shake_hit_voice(args->slots[0].i, args->slots[1].f, args->slots[2].i, args->slots[3].i);
 }
 
 static void _pan_vol_pitch_random_snd_req(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     active_cmdscript->registers[0].i = pan_vol_pitch_random_snd_req(args->slots[0].i, args->slots[1].f, args->slots[2].f, args->slots[3].f);
 }
 
 static void _snd_stop(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    snd_stop(args->slots[0].i);
+    snd_stop(current_args->slots[0].i);
 }
 
 static void _random_foot(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    active_cmdscript->registers[0].i = random_foot(args->slots[0].i);
+    active_cmdscript->registers[0].i = random_foot(current_args->slots[0].i);
 }
 
 static void _random_voice(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    active_cmdscript->registers[0].i = random_voice(args->slots[0].i);
+    active_cmdscript->registers[0].i = random_voice(current_args->slots[0].i);
 }
 
 static void _pan_vol_snd_req(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     active_cmdscript->registers[0].i = pan_vol_snd_req(args->slots[0].i, args->slots[1].f, args->slots[2].f);
 }
 
 static void _pan_vol_pitch_random_hit(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     active_cmdscript->registers[0].i = pan_vol_pitch_random_hit(args->slots[0].i, args->slots[1].f, args->slots[2].f, args->slots[3].f);
 }
 
 static void _random_snd_req_delay(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     random_snd_req_delay(args->slots[0].i, args->slots[1].i);
 }
 
 static void _random_snd_req(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    active_cmdscript->registers[0].i = random_snd_req(args->slots[0].i);
+    active_cmdscript->registers[0].i = random_snd_req(current_args->slots[0].i);
 }
 
 static void _set_snd_vol(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     set_snd_vol(args->slots[0].i, args->slots[1].i, args->slots[2].f);
 }
 
 static void _snd_req_vol(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     active_cmdscript->registers[0].i = snd_req_vol(args->slots[0].i, args->slots[1].f);
 }
 
 static void _snd_req(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    active_cmdscript->registers[0].i = snd_req(args->slots[0].i);
+    active_cmdscript->registers[0].i = snd_req(current_args->slots[0].i);
 }
 
 static void _ani_to_fall_to_frame(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     ani_to_fall_to_frame(args->slots[0].f, args->slots[1].i, args->slots[2].f);
 }
 
 static void _shake_camera(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     shake_camera(args->slots[0].i, args->slots[1].f);
 }
 
 static void _force_away(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     force_away(args->slots[0].f, args->slots[1].i, args->slots[2].f, args->slots[3].i);
 }
 
 static void _play_sound_2(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     play_sound_2(args->slots[0].i, args->slots[1].i);
 }
 
@@ -11482,21 +10363,21 @@ static void _face_opponent_now(void) {
 static void _hit_START_chores(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     hit_START_chores(args->slots[0].i, args->slots[1].i, args->slots[2].f, args->slots[3].f);
 }
 
 static void _land_chores(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     land_chores(args->slots[0].i, args->slots[1].i, args->slots[2].f, args->slots[3].f);
 }
 
 static void _launch_me_up(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     launch_me_up(args->slots[0].f, args->slots[1].f);
 }
 
@@ -11549,24 +10430,15 @@ static void _init_move(void) {
 }
 
 static void _set_ani_speed(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    set_ani_speed(args->slots[0].f);
+    set_ani_speed(current_args->slots[0].f);
 }
 
 static void _set_my_secondary_state(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    set_my_secondary_state(args->slots[0].i);
+    set_my_secondary_state(current_args->slots[0].i);
 }
 
 static void _set_my_state(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    set_my_state(args->slots[0].i);
+    set_my_state(current_args->slots[0].i);
 }
 
 static void _back_to_normal(void) {
@@ -11576,64 +10448,49 @@ static void _back_to_normal(void) {
 static void _if_collision_slow_ani_x(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     if_collision_slow_ani_x(args->slots[0].f, args->slots[1].f);
 }
 
 static void _slow_ani_end(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    slow_ani_end(args->slots[0].f);
+    slow_ani_end(current_args->slots[0].f);
 }
 
 static void _slow_ani_x_if_miss(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     slow_ani_x_if_miss(args->slots[0].f, args->slots[1].f, args->slots[2].f);
 }
 
 static void _slow_ani_x(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     slow_ani_x(args->slots[0].f, args->slots[1].f);
 }
 
 static void _ani_to_blend_frame(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    ani_to_blend_frame(args->slots[0].f);
+    ani_to_blend_frame(current_args->slots[0].f);
 }
 
 static void _ani_to_frame_x(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    ani_to_frame_x(args->slots[0].f);
+    ani_to_frame_x(current_args->slots[0].f);
 }
 
 static void _ani_to_frame_x_aniproc(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    ani_to_frame_x_aniproc(args->slots[0].f);
+    ani_to_frame_x_aniproc(current_args->slots[0].f);
 }
 
 static void _ani_to_frame_sound(void) {
     struct ScriptRawArgs* args;
 
-    args = (struct ScriptRawArgs*)current_args;
+    args = current_args;
     ani_to_frame_sound(args->slots[0].f, args->slots[1].f, args->slots[2].i);
 }
 
 static void _blend_to_stance(void) {
-    struct ScriptRawArgs* args;
-
-    args = (struct ScriptRawArgs*)current_args;
-    blend_to_stance(args->slots[0].f);
+    blend_to_stance(current_args->slots[0].f);
 }
 
 ScriptEntryFn script_callable_function_table[1713] = {

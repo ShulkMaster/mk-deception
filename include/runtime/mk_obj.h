@@ -191,11 +191,11 @@ typedef struct MkSobjFlags09 {
 } MkSobjFlags09;
 
 typedef struct MkSobjFlags08 {
-    unsigned int bit7 : 1;
-    unsigned int bit6 : 1;
-    unsigned int bit5 : 1;
-    unsigned int bit4 : 1;
-    unsigned int bit3 : 1;
+    unsigned int pos_dirty : 1;
+    unsigned int pos_enabled : 1;
+    unsigned int pos_vel_enabled : 1;
+    unsigned int ang_dirty : 1;
+    unsigned int ang_enabled : 1;
     unsigned int angular_velocity_enabled : 1;
     unsigned int scale_dirty : 1;
     unsigned int bit0 : 1;
@@ -379,6 +379,8 @@ extern "C" {
 MkSobj* obj_find_sobj_by_id(MkObj* obj, unsigned int id);
 RpMaterial* sobj_find_material_by_id(MkSobj* sobj,
                                      unsigned int material_id);
+RpMaterial* sobj_find_material_with_texture(
+    MkSobj* sobj, const char* texture_name);
 void sobj_set_priority(void* sobj, int priority);
 void hide_sobj(void* sobj);
 void unhide_sobj(void* sobj);
