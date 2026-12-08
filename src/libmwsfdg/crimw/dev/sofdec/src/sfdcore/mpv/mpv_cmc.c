@@ -36,18 +36,13 @@ void MPVCMC_InitMcOiRt(MPVContext* object) {
     }
 }
 
-void MPVCMC_InitObj(MPVContext* object) {
-    u8* destination;
-    MPVOutputBlocks* output_blocks;
-    MPVOutputBlock* blocks;
+static void mpvcmc_InitMcOiTa(MPVContext* object) {
+    MPVOutputBlocks* output_blocks = &object->secondary_output_blocks;
+    MPVOutputBlock* blocks = output_blocks->blocks;
+    u8* destination = object->field_D00;
     s32 count;
     s32 i;
 
-    MPVMC08_Init(object->mc.functions08);
-    MPVMC16_Init(&object->mc);
-    output_blocks = &object->secondary_output_blocks;
-    blocks = output_blocks->blocks;
-    destination = object->field_D00;
     if (object->condition_state.conditions[5] == 0) {
         count = -1;
     } else {
@@ -62,7 +57,13 @@ void MPVCMC_InitObj(MPVContext* object) {
     }
 }
 
-void MPVCMC_Init(void) {
+void MPVCMC_InitObj(MPVContext* object) {
+    MPVMC08_Init(object->mc.functions08);
+    MPVMC16_Init(&object->mc);
+    mpvcmc_InitMcOiTa(object);
+}
+
+static void mpvcmc_InitOneRef(void) {
     mpvcmc_oneref[0] = MPVMC08_OneRef1p_TuneC;
     mpvcmc_oneref[1] = MPVMC08_OneRefH2_TuneC;
     mpvcmc_oneref[2] = MPVMC08_OneRefV2_TuneC;
@@ -71,4 +72,8 @@ void MPVCMC_Init(void) {
     mpvcmc_oneref[5] = MPVMC08_OneRefH2_TuneC;
     mpvcmc_oneref[6] = MPVMC08_OneRefV2_TuneC;
     mpvcmc_oneref[7] = MPVMC08_OneRefV2_TuneC;
+}
+
+void MPVCMC_Init(void) {
+    mpvcmc_InitOneRef();
 }

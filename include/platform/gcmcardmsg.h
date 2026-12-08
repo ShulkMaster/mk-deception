@@ -47,6 +47,7 @@ void mcard_msg_deleting_data(int device);
 void mcard_msg_create(int device);
 void mcard_msg_save(int device);
 
+extern const char* gc_mc_msg_text[];
 extern int gc_mc_default_name[];
 extern int msg_format_confirmation_answer;
 extern int msg_format_failed_answer;

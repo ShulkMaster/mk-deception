@@ -1,7 +1,6 @@
 #include "libmkparticle/geometry.h"
 #include "libmkparticle/particle.h"
 
-/* Retail keeps the two literals as distinct .sdata2 objects in this order. */
 static const float kHalf[] = {0.5f};
 static const float kZero[] = {0.0f};
 

@@ -27,7 +27,7 @@ static unsigned char okToEnter = 1;
 static qNode* qHead;
 static qNode* qTail;
 
-static inline asyncRequest* requestAlloc(void) {
+static asyncRequest* requestAlloc(void) {
     asyncRequest* request = 0;
     int i;
 
@@ -42,7 +42,7 @@ static inline asyncRequest* requestAlloc(void) {
     return request;
 }
 
-static inline void requestFree(asyncRequest* request) {
+static void requestFree(asyncRequest* request) {
     unsigned int index;
     asyncRequest* pool_request;
 
@@ -55,7 +55,7 @@ static inline void requestFree(asyncRequest* request) {
     }
 }
 
-static inline qNode* qNodeAlloc(void) {
+static qNode* qNodeAlloc(void) {
     qNode* node = 0;
     int i;
 
@@ -70,7 +70,7 @@ static inline qNode* qNodeAlloc(void) {
     return node;
 }
 
-static inline void qNodeFree(qNode* node) {
+static void qNodeFree(qNode* node) {
     unsigned int index;
     qNode* pool_node;
 
@@ -82,7 +82,7 @@ static inline void qNodeFree(qNode* node) {
     }
 }
 
-static inline void qRemove(qNode* node) {
+static void qRemove(qNode* node) {
     if (node != 0) {
         if (node->previous != 0) {
             node->previous->next = node->next;
@@ -103,7 +103,7 @@ static inline void qRemove(qNode* node) {
     }
 }
 
-static inline void closeRequest(qNode* node) {
+static void closeRequest(qNode* node) {
     if (node != 0) {
         asyncRequest* request;
 
@@ -119,23 +119,14 @@ static inline void closeRequest(qNode* node) {
     }
 }
 
-static inline void closeKnownRequest(qNode* node, asyncRequest* request) {
-    request->response->callback = request->user_callback;
-    if (request->user_callback != 0) {
-        request->user_callback(request->response);
-    }
-    requestFree(request);
-    qRemove(node);
-}
-
-static inline qNode* qNext(qNode* node) {
+static qNode* qGetNext(const qNode* node) {
     if (node != 0) {
         return node->next;
     }
     return 0;
 }
 
-static inline bool qAppendToTail(asyncRequest* request) {
+static bool qAppendToTail(asyncRequest* request) {
     bool success;
     bool empty;
     qNode* node;
@@ -163,7 +154,7 @@ static inline bool qAppendToTail(asyncRequest* request) {
     return success;
 }
 
-static inline bool isRespUsed(const _mslAsyncResponse* response) {
+static bool isRespUsed(const _mslAsyncResponse* response) {
     bool used = false;
     qNode* node = qHead;
     asyncRequest* request;
@@ -174,16 +165,12 @@ static inline bool isRespUsed(const _mslAsyncResponse* response) {
             used = true;
             break;
         }
-        if (node != 0) {
-            node = node->next;
-        } else {
-            node = 0;
-        }
+        node = qGetNext(node);
     }
     return used;
 }
 
-static inline void issueHeadRequest(void) {
+static void issueHeadRequest(void) {
     qNode* node = qHead;
     asyncRequest* request;
 
@@ -225,7 +212,7 @@ void mslBankLoadAsyncInternalCallback(_mslAsyncResponse* response) {
 
         node = qHead;
         while (node != 0) {
-            qNode* next = qNext(node);
+            qNode* next = qGetNext(node);
 
             request = node->request;
             if (request != 0 && strcmp(filename, request->filename) == 0) {
@@ -251,7 +238,6 @@ void mslBankLoadAsyncInternalCallback(_mslAsyncResponse* response) {
 
 extern "C" int mslBankLoadAsyncCancelNamed(char* filename) {
     qNode* next;
-    asyncRequest* closing_request;
     int canceled = 0;
     asyncRequest* head_request;
     asyncRequest* request;
@@ -262,11 +248,7 @@ extern "C" int mslBankLoadAsyncCancelNamed(char* filename) {
         (head_request = qHead->request) != 0) {
         node = qHead;
         while (node != 0) {
-            if (node != 0) {
-                next = node->next;
-            } else {
-                next = 0;
-            }
+            next = qGetNext(node);
             request = node->request;
             if (request != 0 && request->response != 0 &&
                 strcmp(request->filename, filename) == 0) {
@@ -275,12 +257,7 @@ extern "C" int mslBankLoadAsyncCancelNamed(char* filename) {
                 } else {
                     request->response->status = 3;
                     request->response->result = 0;
-                    if (node != 0) {
-                        closing_request = node->request;
-                        if (closing_request != 0) {
-                            closeKnownRequest(node, closing_request);
-                        }
-                    }
+                    closeRequest(node);
                 }
                 canceled++;
             }

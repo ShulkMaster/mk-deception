@@ -1,15 +1,9 @@
-/* BUILD: No -use_lmw_stmw: retail uses _savegpr_25/_restgpr_25 in end_render. */
-
 #include "libmkparticle/pfx2d.h"
 #include "libmkparticle/gc_2d.h"
 #include "libmkparticle/pfx_rw_types.h"
 #include "rw/rwengine.h"
 #include "platform/fast_rw.h"
 
-#pragma scheduling off
-#pragma peephole off
-
-/* Retail keeps these explicitly zero-initialized pools in .data. */
 static unsigned char is_allocated[PFX2D_POOL_SIZE] = {0};
 static Pfx2dObj pfx_2d_buffer[PFX2D_POOL_SIZE] = {0};
 static int must_draw[PFX2D_POOL_SIZE] = {0};
@@ -17,8 +11,6 @@ static int must_draw[PFX2D_POOL_SIZE] = {0};
 static int num_visible_objects;
 static int first_potentially_available_location;
 
-/* Retail order: pfx2d_init, then local get_initialized, then alloc... */
-#pragma dont_inline on
 void pfx2d_init(void) {
     native2d_init(PFX2D_POOL_SIZE);
 }
@@ -34,7 +26,6 @@ static Pfx2dObj* get_initialized_2d_object_by_index(int index) {
     native2d_init_object(obj);
     return obj;
 }
-#pragma dont_inline reset
 
 Pfx2dObj* pfx2d_alloc_obj(void) {
     int start;

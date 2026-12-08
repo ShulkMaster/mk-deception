@@ -2,6 +2,7 @@
 #define CRI_GCCI_H
 
 #include "dolphin/types.h"
+#include "cri/cri_cvfs.h"
 
 typedef struct DVDFileInfo DVDFileInfo;
 
@@ -22,6 +23,7 @@ void* gcCiOpen(const char* filename, void* parameter, int mode);
 int gcCiGetFileSize(const char* filename);
 void gcCiExecServer(void);
 void gcCiSetRdMode(int unused0, int unused1, int unused2, int mode);
+CvFsInterface* gcCiGetInterface(void);
 
 #ifdef __cplusplus
 }

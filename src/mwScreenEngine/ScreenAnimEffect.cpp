@@ -75,6 +75,5 @@ unsigned int ScreenAnimEffect::Process(int time, int direction,
         }
     }
 
-    /* Retail srawi/srwi/subfc/adde boolize (same as ScreenIntegerCompare >=). */
     return done >= count;
 }

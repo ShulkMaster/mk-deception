@@ -1,4 +1,5 @@
 #include "sofdec/mpv_abdec.h"
+#include "sofdec/mpv_mc.h"
 
 typedef struct MPVABDECContext {
     u32 bit_buffer;
@@ -18,21 +19,6 @@ typedef struct MPVABDECContext {
     u8 field_0x38[0x1B0];
     s32 decode_mode;
 } MPVABDECContext;
-
-typedef struct MPVABDECBlock {
-    s32 run;
-    s32 level;
-    s32 sign;
-    u32 code_length;
-    s32 first_scan;
-    s32 current_scan;
-    u8 field_0x18[4];
-    f64* coefficients;
-    const u8* quant_matrix;
-    s32 quantizer_scale;
-    s32* dc_predictor;
-    const u8* dc_size_lut;
-} MPVABDECBlock;
 
 #define MPV_PEEK_BITS(output_)                                              \
     do {                                                                    \
@@ -226,7 +212,7 @@ static inline u32 mpvabdec_AlignEscapeLookahead(u32 lookahead)
 #pragma inline_max_size(100000)
 #pragma inline_max_total_size(100000)
 static inline void mpvabdec_DecodeFirst(MPVABDECContext* ctx,
-                                      MPVABDECBlock* block, u32 initial_buffer,
+                                      MPVCodingBlock* block, u32 initial_buffer,
                                       u32 next_buffer, s32 bit_count)
 {
     u32 initial_peek = initial_buffer;
@@ -304,7 +290,7 @@ static inline u32 mpvabdec_AdvanceFirst(u32 initial_buffer, u32 consumed_bits,
 
 
 static inline s32 mpvabdec_DecodeNonIntraAC(MPVABDECContext* ctx,
-                                         MPVABDECBlock* block,
+                                         MPVCodingBlock* block,
                                          u32 bit_buffer, u32 next_buffer,
                                          s32 bit_count, const u32* stream)
 {
@@ -793,7 +779,7 @@ static inline s32 mpvabdec_DecodeNonIntraAC(MPVABDECContext* ctx,
 }
 
 
-static inline s32 mpvabdec_DecodeNonIntra(MPVABDECContext* ctx, MPVABDECBlock* block)
+static inline s32 mpvabdec_DecodeNonIntra(MPVABDECContext* ctx, MPVCodingBlock* block)
 {
     u32 initial_buffer;
     const u32* stream;
@@ -817,7 +803,7 @@ static inline s32 mpvabdec_DecodeNonIntra(MPVABDECContext* ctx, MPVABDECBlock* b
 s32 MPVABDEC_NintraBlock(void* context, void* coding_block)
 {
     MPVABDECContext* ctx = context;
-    MPVABDECBlock* block = coding_block;
+    MPVCodingBlock* block = coding_block;
     f64* coefficients = block->coefficients;
 
     coefficients[0] = 0.0;
@@ -862,7 +848,7 @@ s32 MPVABDEC_NintraBlock(void* context, void* coding_block)
 s32 MPVABDEC_IntraBlock(void* context, void* coding_block)
 {
     MPVABDECContext* ctx = context;
-    MPVABDECBlock* block = coding_block;
+    MPVCodingBlock* block = coding_block;
     u32 bit_buffer = ctx->bit_buffer;
     u32 next_buffer = ctx->next_buffer;
     s32 bit_count = ctx->bit_count;
@@ -1385,7 +1371,7 @@ s32 MPVABDEC_IntraBlock(void* context, void* coding_block)
 s32 MPVABDEC_IntraBlockDc11(void* context, void* coding_block)
 {
     MPVABDECContext* ctx = context;
-    MPVABDECBlock* block = coding_block;
+    MPVCodingBlock* block = coding_block;
     u32 initial_buffer = ctx->bit_buffer;
     u32 bit_buffer;
     u32 next_buffer = ctx->next_buffer;

@@ -8,12 +8,6 @@
 #define MFCI_MAX_HANDLES 40
 #define MFCI_DEFAULT_SECTOR_LENGTH 0x800
 
-typedef enum MfCiStatus {
-    MFCI_STATUS_IDLE = 0,
-    MFCI_STATUS_COMPLETE = 1,
-    MFCI_STATUS_TRANSFERRING = 2
-} MfCiStatus;
-
 typedef struct MfCiObject {
     signed char used;
     signed char status;
@@ -29,41 +23,8 @@ typedef struct MfCiObject {
     s32 request_length;
 } MfCiObject;
 
-typedef void (*MfCiErrorCallback)(void* object, const char* message,
-                                  void* handle);
-
-typedef struct CvFsInterface {
-    void (*ExecServer)(void);
-    void (*EntryErrFunc)(MfCiErrorCallback callback, void* object);
-    int (*GetFileSize)(const char* filename);
-    int (*GetFreeSize)(void);
-    void* (*Open)(const char* filename, void* parameter, int mode);
-    void (*Close)(void* object);
-    int (*Seek)(void* object, int offset, int origin);
-    int (*Tell)(void* object);
-    int (*ReqRd)(void* object, int sectors, void* buffer);
-    int (*ReqWr)(void* object, int sectors, void* buffer);
-    void (*StopTr)(void* object);
-    MfCiStatus (*GetStat)(void* object);
-    int (*GetSctLen)(void* object);
-    void (*SetSctLen)(void* object, int sector_length);
-    int (*GetNumTr)(void* object);
-    int (*ChangeDir)(const char* dirname);
-    int (*IsExistFile)(const char* filename);
-    int (*GetNumFiles)(void);
-    int (*LoadDirInfo)(const char* dirname, void* info, int count);
-    int (*GetMaxByteRate)(void* object);
-    int (*MakeDir)(const char* dirname);
-    int (*RemoveDir)(const char* dirname);
-    int (*DeleteFile)(const char* filename);
-    int (*GetFileSizeEx)(const char* filename, void* parameter);
-    int (*OptFn1)(void* object, int operation, int arg2, int arg3);
-    int (*OptFn2)(void* object, int arg1, int arg2, int arg3);
-} CvFsInterface;
-
-MfCiStatus mfCiGetStat(void* object);
-void mfCiEntryErrFunc(MfCiErrorCallback callback, void* object);
-CvFsInterface* mfCiGetInterface(void);
+CvFsStatus mfCiGetStat(void* object);
+void mfCiEntryErrFunc(CvFsErrorCallback callback, void* object);
 
 const char* const volatile mfci_build =
     "\nMFCI/GC Ver.1.09 Build:" MFCI_BUILD_DATE " " MFCI_BUILD_TIME "\n";
@@ -79,7 +40,7 @@ static const char mfci_bad_filename_length[] =
 static const char mfci_bad_filename_format[] =
     "E01100309:illegal file name format '%s'(mfci_get_adr_size)";
 
-MfCiErrorCallback mfci_err_func;
+CvFsErrorCallback mfci_err_func;
 void* mfci_err_obj;
 char mfci_err_str[300];
 MfCiObject mfci_obj[MFCI_MAX_HANDLES];
@@ -222,7 +183,7 @@ int mfCiGetSctLen(void* object)
     return handle->sector_length;
 }
 
-MfCiStatus mfCiGetStat(void* object)
+CvFsStatus mfCiGetStat(void* object)
 {
     MfCiObject* handle = object;
 
@@ -230,7 +191,7 @@ MfCiStatus mfCiGetStat(void* object)
         if (mfci_err_func != 0) {
             mfci_err_func(mfci_err_obj, "E0092912:handl is null.", 0);
         }
-        return MFCI_STATUS_IDLE;
+        return CVFS_STATUS_IDLE;
     }
     return handle->status;
 }
@@ -247,7 +208,7 @@ void mfCiStopTr(void* object)
     }
 
     SVM_Lock();
-    handle->status = MFCI_STATUS_IDLE;
+    handle->status = CVFS_STATUS_IDLE;
     SVM_Unlock();
 }
 
@@ -283,10 +244,10 @@ int mfCiReqRd(void* object, int sectors, void* buffer)
         return 0;
     }
     if (sectors == 0) {
-        handle->status = MFCI_STATUS_COMPLETE;
+        handle->status = CVFS_STATUS_COMPLETE;
         return 0;
     }
-    if (handle->status == MFCI_STATUS_TRANSFERRING) {
+    if (handle->status == CVFS_STATUS_TRANSFERRING) {
         return 0;
     }
 
@@ -301,13 +262,13 @@ int mfCiReqRd(void* object, int sectors, void* buffer)
     source_offset = handle->sector_position * sector_length;
     request_length = handle->request_sectors * sector_length;
     if (request_length == 0) {
-        handle->status = MFCI_STATUS_COMPLETE;
+        handle->status = CVFS_STATUS_COMPLETE;
         SVM_Unlock();
         return 0;
     }
     handle->source_offset = source_offset;
     handle->request_length = request_length;
-    handle->status = MFCI_STATUS_TRANSFERRING;
+    handle->status = CVFS_STATUS_TRANSFERRING;
 
     source = mfci_get_adr_size(handle->filename, &file_size);
     available_length = handle->request_length;
@@ -324,7 +285,7 @@ int mfCiReqRd(void* object, int sectors, void* buffer)
     handle->transfer_length =
         handle->request_sectors * handle->sector_length;
     handle->sector_position += handle->request_sectors;
-    handle->status = MFCI_STATUS_COMPLETE;
+    handle->status = CVFS_STATUS_COMPLETE;
     SVM_Unlock();
     return handle->request_sectors;
 }
@@ -419,7 +380,7 @@ void* mfCiOpen(const char* filename, void* parameter, int mode)
     handle->sector_position = 0;
     handle->request_sectors = 0;
     handle->transfer_length = 0;
-    handle->status = MFCI_STATUS_IDLE;
+    handle->status = CVFS_STATUS_IDLE;
     handle->used = 1;
     return handle;
 }
@@ -432,7 +393,7 @@ int mfCiGetFileSize(const char* filename)
     return file_size;
 }
 
-void mfCiEntryErrFunc(MfCiErrorCallback callback, void* object)
+void mfCiEntryErrFunc(CvFsErrorCallback callback, void* object)
 {
     mfci_err_func = callback;
     mfci_err_obj = object;

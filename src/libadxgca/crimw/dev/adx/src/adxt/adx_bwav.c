@@ -18,11 +18,9 @@ static signed char* adxb_wav_data_id = (signed char*)"data";
 #define ADXB_SWAP_WAV16(value) \
     ((((value) >> 8) & 0xFF) | (((value) & 0xFF) << 8))
 
-static inline unsigned int ADXB_SwapWav32(unsigned int value)
-{
-    return value >> 24 | (value >> 8 & 0xFF00) |
-           (value << 8 & 0xFF0000) | value << 24;
-}
+#define ADXB_SWAP_WAV32(value)                                         \
+    ((value) >> 24 | ((value) >> 8 & 0xFF00) |                         \
+     ((value) << 8 & 0xFF0000) | (value) << 24)
 
 void ADXB_ExecOneWav(AdxBasicDecoder* decoder)
 {
@@ -285,13 +283,12 @@ int ADX_DecodeInfoWav(unsigned char* input, int input_length,
         return -1;
     }
 
-    wav_size = ADXB_SwapWav32(
-        *(unsigned int*)&input[i + 4]);
+    wav_size = ADXB_SWAP_WAV32(*(unsigned int*)&input[i + 4]);
 
     *data_length = i + 8;
     *encoding = -1;
 
-    *sample_rate = ADXB_SwapWav32(format->samples_per_second);
+    *sample_rate = ADXB_SWAP_WAV32(format->samples_per_second);
     *channel_count = ADXB_SWAP_WAV16(format->channel_count);
     *bits_per_sample = ADXB_SWAP_WAV16(format->bits_per_sample);
     *block_length = ADXB_SWAP_WAV16(format->block_align);

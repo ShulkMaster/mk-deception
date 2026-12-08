@@ -10,8 +10,6 @@ static s16 mpvemp_mbai[36] = {
     0x1B0B, 0x1A0B, 0x190B, 0x180B, 0x0F0B, 0x080B,
 };
 
-/* These operations are open-coded in retail so that the reader stays in
- * registers. They correspond to the shared bit-reader macros used by Sofdec. */
 #define PEEK_BITS(value, count)                                                \
     do {                                                                       \
         (value) = bits >> (32 - (count));                                      \

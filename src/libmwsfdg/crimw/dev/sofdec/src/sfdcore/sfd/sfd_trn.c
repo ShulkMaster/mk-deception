@@ -3,8 +3,6 @@
 typedef int (*SfdTransportRawCallback)(SfdHandle* handle, int parameter,
                                        int value, int reserved);
 
-/* Indexed retail dispatch supplies four argument registers for every slot. */
-
 int SFTRN_IsSetup(SfdHandle* handle, int transport_index)
 {
     return handle->transports[transport_index].interface != 0;

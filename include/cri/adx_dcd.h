@@ -23,6 +23,8 @@ typedef struct AdxHeader {
     unsigned short delay[4];
 } AdxHeader;
 
+extern int adx_decode_output_mono_flag;
+
 int ADX_CalcHdrInfoLen(int version, int extra_len, int block_size,
                        unsigned int alignment);
 int ADX_DecodeFooter(signed char* buffer, int buffer_len,

@@ -85,12 +85,10 @@ int mwFileBuffer::initialize(u32 size, mwTargetMemAlign alignment)
     return 0;
 }
 
-#pragma push
 mwFileBuffer::~mwFileBuffer()
 {
     shutdown();
 }
-#pragma pop
 
 mwFileBuffer::mwFileBuffer()
     : file_position(~0ULL), capacity(0), buffer(0), buffer_end(0), dirty(false)

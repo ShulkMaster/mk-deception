@@ -21,7 +21,10 @@ void LSC_Destroy(LSCObject* lsc);
 LSCObject* LSC_Create(SJ* sj);
 void LSC_Finish(void);
 void LSC_Init(void);
+typedef void (*LSCErrCallback)(void* object, const char* message);
+
 void LSC_CallErrFunc(const char* format, ...);
+void LSC_EntryErrFunc(LSCErrCallback callback, void* object);
 void lsc_ExecHndl(LSCObject* lsc);
 
 #ifdef __cplusplus

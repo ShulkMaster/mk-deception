@@ -1,4 +1,3 @@
-/* Recovered from retail GQNE5D sound_assets.o data. */
 #include "runtime/sound_data.h"
 
 SoundEntry mk_sound_table[7180] = {

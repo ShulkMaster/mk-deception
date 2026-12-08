@@ -399,27 +399,29 @@ static unsigned int calc_priority_value_for_event(const KonquestTime* time) {
     return specified;
 }
 
+static int is_hour_and_minute_of_time_a_greater_than_time_b(
+    KonquestTime* time_a, KonquestTime* time_b) {
+    if (time_a->hour > time_b->hour) {
+        return 1;
+    }
+    if (time_a->hour == time_b->hour && time_a->minute > time_b->minute) {
+        return 1;
+    }
+    return 0;
+}
+
 int calc_next_occurrence_of_event(
     KonquestTime* result, KonquestTime* event_time,
     KonquestTime* current) {
     KonquestTime next;
     unsigned int specified;
-    int event_is_later;
 
     if (result == 0 || current == 0 || event_time == 0) {
         return 0;
     }
 
     next = *current;
-    if (event_time->hour > next.hour) {
-        event_is_later = 1;
-    } else if (event_time->hour == next.hour &&
-               event_time->minute > next.minute) {
-        event_is_later = 1;
-    } else {
-        event_is_later = 0;
-    }
-    if (event_is_later == 0) {
+    if (is_hour_and_minute_of_time_a_greater_than_time_b(event_time, &next) == 0) {
         increment_day(&next);
     }
     next.hour = event_time->hour;
@@ -551,7 +553,10 @@ int does_event_a_trump_event_b(
     if (specificity_a > specificity_b) {
         return 1;
     }
-    return specificity_b <= specificity_a;
+    if (specificity_b > specificity_a) {
+        return 0;
+    }
+    return 1;
 }
 
 static KonquestTimedEvent* which_event_is_more_recent(
@@ -559,9 +564,6 @@ static KonquestTimedEvent* which_event_is_more_recent(
     KonquestTimedEvent* event_b) {
     int delta_a;
     int delta_b;
-    unsigned int specificity_a;
-    unsigned int specificity_b;
-    int a_more_recent;
 
     if (event_a == 0) {
         return event_b;
@@ -596,16 +598,7 @@ static KonquestTimedEvent* which_event_is_more_recent(
     if (event_b->time.minute > event_a->time.minute) {
         return event_b;
     }
-    specificity_a = calc_priority_value_for_event(&event_a->time);
-    specificity_b = calc_priority_value_for_event(&event_b->time);
-    if (specificity_a > specificity_b) {
-        a_more_recent = 1;
-    } else if (specificity_b > specificity_a) {
-        a_more_recent = 0;
-    } else {
-        a_more_recent = 1;
-    }
-    if (a_more_recent != 0) {
+    if (does_event_a_trump_event_b(event_a, event_b) != 0) {
         return event_a;
     }
     return event_b;

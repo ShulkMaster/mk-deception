@@ -26,23 +26,6 @@ const char* MPS_GetVerStr(void) {
     return MPSLIB_version_str;
 }
 
-static inline int mpslib_set_error(MpsHandle* handle, int error) {
-    if (handle == 0) {
-        MpsLibWork* work = MPSLIB_libwork;
-
-        work->error = error;
-        if (error != 0 && work->error_callback != 0) {
-            work->error_callback(work->error_object, error);
-        }
-    } else {
-        handle->error = error;
-        if (error != 0 && handle->error_callback != 0) {
-            handle->error_callback(handle->error_object, error);
-        }
-    }
-    return error;
-}
-
 int MPS_Destroy(MpsHandle* handle) {
     int invalid;
 
@@ -58,9 +41,9 @@ int MPS_Destroy(MpsHandle* handle) {
         MpsLibWork* work = MPSLIB_libwork;
         int error = 0xFF020103;
 
-        work->error = error;
-        if (work->error_callback != 0) {
-            work->error_callback(work->error_object, error);
+        work->error_info.error = error;
+        if (work->error_info.callback != 0) {
+            work->error_info.callback(work->error_info.object, error);
         }
         return error;
     }
@@ -68,7 +51,60 @@ int MPS_Destroy(MpsHandle* handle) {
     return 0;
 }
 
-static inline MpsHandle* mpslib_get_free_handle(void) {
+static void mpslib_InitPket(MpsPacketHeader* header) {
+    header->pts = -1;
+    header->dts = -1;
+    header->stream_id = -1;
+    header->stream_type = -1;
+    header->stream_index = -1;
+    header->packet_length = -1;
+    header->std_buffer_size = -1;
+    header->payload_length = -1;
+}
+
+static void mpslib_InitSys(MpsSystemHeader* header) {
+    header->header_length = -1;
+    header->rate_bound = -1;
+    header->audio_bound = -1;
+    header->video_bound = -1;
+    header->fixed_flag = -1;
+    header->csps_flag = -1;
+    header->audio_lock_flag = -1;
+    header->video_lock_flag = -1;
+}
+
+static void mpslib_InitPack(MpsPackHeader* header) {
+    header->scr = -1;
+    header->is_mpeg1 = -1;
+    header->mux_rate = -1;
+}
+
+static void mpslib_InitHn(MpsHandle* handle) {
+    int i;
+
+    UTY_MemsetDword((unsigned int*)handle, 0,
+                    sizeof(*handle) / sizeof(unsigned int));
+    handle->state = 2;
+    handle->error_info.callback = 0;
+    handle->error_info.object = 0;
+    handle->error_info.error = 0;
+    handle->packet_length_bytes = 2;
+    mpslib_InitPack(&handle->headers.pack_header);
+    mpslib_InitSys(&handle->headers.last_system_header);
+    for (i = 0; i < 3; i++) {
+        mpslib_InitSys(&handle->headers.system_headers[i]);
+    }
+    mpslib_InitPket(&handle->headers.packet_header);
+    handle->field_D0 = 0;
+    handle->decode_header = MPSDEC_DecHdMpeg1;
+    handle->field_D8 = 0;
+    handle->field_DC = 0;
+    handle->field_E0 = 0;
+    handle->system_callback = 0;
+    handle->system_object = 0;
+}
+
+static MpsHandle* mpslib_SearchFreeHn(void) {
     MpsLibWork* work = MPSLIB_libwork;
     MpsHandle* handle = work->handles;
     int i;
@@ -84,58 +120,12 @@ static inline MpsHandle* mpslib_get_free_handle(void) {
 
 MpsHandle* MPS_Create(void) {
     MpsHandle* handle;
-    int i;
 
-    handle = mpslib_get_free_handle();
+    handle = mpslib_SearchFreeHn();
     if (handle == 0) {
         return 0;
     }
-
-    UTY_MemsetDword((unsigned int*)handle, 0,
-                    sizeof(*handle) / sizeof(unsigned int));
-    handle->state = 2;
-    handle->error_callback = 0;
-    handle->error_object = 0;
-    handle->error = 0;
-    handle->packet_length_bytes = 2;
-    handle->headers.pack_header.scr = -1;
-    handle->headers.pack_header.is_mpeg1 = -1;
-    handle->headers.pack_header.mux_rate = -1;
-    handle->headers.last_system_header.header_length = -1;
-    handle->headers.last_system_header.rate_bound = -1;
-    handle->headers.last_system_header.audio_bound = -1;
-    handle->headers.last_system_header.video_bound = -1;
-    handle->headers.last_system_header.fixed_flag = -1;
-    handle->headers.last_system_header.csps_flag = -1;
-    handle->headers.last_system_header.audio_lock_flag = -1;
-    handle->headers.last_system_header.video_lock_flag = -1;
-    for (i = 0; i < 3; i++) {
-        MpsSystemHeader* header = &handle->headers.system_headers[i];
-
-        header->header_length = -1;
-        header->rate_bound = -1;
-        header->audio_bound = -1;
-        header->video_bound = -1;
-        header->fixed_flag = -1;
-        header->csps_flag = -1;
-        header->audio_lock_flag = -1;
-        header->video_lock_flag = -1;
-    }
-    handle->headers.packet_header.pts = -1;
-    handle->headers.packet_header.dts = -1;
-    handle->headers.packet_header.stream_id = -1;
-    handle->headers.packet_header.stream_type = -1;
-    handle->headers.packet_header.stream_index = -1;
-    handle->headers.packet_header.packet_length = -1;
-    handle->headers.packet_header.std_buffer_size = -1;
-    handle->headers.packet_header.payload_length = -1;
-    handle->field_D0 = 0;
-    handle->decode_header = MPSDEC_DecHdMpeg1;
-    handle->field_D8 = 0;
-    handle->field_DC = 0;
-    handle->field_E0 = 0;
-    handle->system_callback = 0;
-    handle->system_object = 0;
+    mpslib_InitHn(handle);
     return handle;
 }
 
@@ -147,15 +137,18 @@ int MPSLIB_CheckHn(MpsHandle* handle) {
     return -(handle->state == 1);
 }
 
+static void mpslib_SetErrFnSub(MpsErrorInfo* info, MpsErrorCallback callback,
+                               MpsCallbackObject object) {
+    info->callback = callback;
+    info->object = object;
+}
+
 int MPS_SetErrFn(MpsHandle* handle, MpsErrorCallback callback,
                  MpsCallbackObject object) {
     int invalid;
 
     if (handle == 0) {
-        MpsLibWork* work = MPSLIB_libwork;
-
-        work->error_callback = callback;
-        work->error_object = object;
+        mpslib_SetErrFnSub(&MPSLIB_libwork->error_info, callback, object);
     } else {
         mpslib_hn_last = handle;
         if (handle == 0) {
@@ -169,20 +162,37 @@ int MPS_SetErrFn(MpsHandle* handle, MpsErrorCallback callback,
             MpsLibWork* work = MPSLIB_libwork;
             int error = 0xFF020101;
 
-            work->error = error;
-            if (work->error_callback != 0) {
-                work->error_callback(work->error_object, error);
+            work->error_info.error = error;
+            if (work->error_info.callback != 0) {
+                work->error_info.callback(work->error_info.object, error);
             }
             return error;
         }
-        handle->error_callback = callback;
-        handle->error_object = object;
+        mpslib_SetErrFnSub(&handle->error_info, callback, object);
     }
     return 0;
 }
 
+static void mpslib_SetErrSub(MpsErrorInfo* info, int error) {
+    info->error = error;
+    if (error != 0 && info->callback != 0) {
+        info->callback(info->object, error);
+    }
+}
+
 int MPSLIB_SetErr(MpsHandle* handle, int error) {
-    return mpslib_set_error(handle, error);
+    if (handle == 0) {
+        mpslib_SetErrSub(&MPSLIB_libwork->error_info, error);
+    } else {
+        mpslib_SetErrSub(&handle->error_info, error);
+    }
+    return error;
+}
+
+void MPSLIB_InitErrInf(MpsErrorInfo* info) {
+    info->callback = 0;
+    info->object = 0;
+    info->error = 0;
 }
 
 void MPS_Finish(void) {
@@ -213,9 +223,19 @@ static inline s32 mpslib_clear_handles(MpsHandle* handles, s32 count) {
     return 0;
 }
 
+static s32 mpslib_InitLibWork(int handle_count, MpsLibWork* work) {
+    MPSLIB_libwork = work;
+    UTY_MemsetDword((unsigned int*)work, 0,
+                    (sizeof(MpsLibWork) +
+                     (handle_count - 1) * sizeof(MpsHandle)) /
+                        sizeof(unsigned int));
+    MPSLIB_InitErrInf(&MPSLIB_libwork->error_info);
+    MPSLIB_libwork->handle_count = handle_count;
+    return mpslib_clear_handles(MPSLIB_libwork->handles, handle_count);
+}
+
 int MPS_Init(int handle_count, MpsLibWork* work) {
     static const unsigned int test_wrok = 0x01020304;
-    MpsLibWork* libwork;
     s32 result;
 
     cri_verstr_ptr = MPSLIB_version_str;
@@ -225,17 +245,7 @@ int MPS_Init(int handle_count, MpsLibWork* work) {
         }
     }
 
-    MPSLIB_libwork = work;
-    UTY_MemsetDword((unsigned int*)work, 0,
-                    (sizeof(MpsLibWork) +
-                     (handle_count - 1) * sizeof(MpsHandle)) /
-                        sizeof(unsigned int));
-    libwork = MPSLIB_libwork;
-    libwork->error_callback = 0;
-    libwork->error_object = 0;
-    libwork->error = 0;
-    MPSLIB_libwork->handle_count = handle_count;
-    result = mpslib_clear_handles(MPSLIB_libwork->handles, handle_count);
+    result = mpslib_InitLibWork(handle_count, work);
     if (result != 0) {
         return result;
     }

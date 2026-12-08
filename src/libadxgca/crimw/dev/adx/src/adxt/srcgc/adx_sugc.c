@@ -1,18 +1,9 @@
 #include "cri/adx_sugc.h"
 #include "cri/adx_errs.h"
 #include "cri/gcci.h"
+#include "cri/mfci.h"
 #include "cri/cri_cvfs.h"
 #include "cri/cri_build.h"
-
-typedef struct CvFsInterface CvFsInterface;
-typedef void (*CvFsErrorCallback)(void* object, const char* message,
-                                  void* handle);
-typedef CvFsInterface* (*CvFsInterfaceFactory)(void);
-
-extern CvFsInterface* mfCiGetInterface(void);
-extern CvFsInterface* gcCiGetInterface(void);
-extern void cvFsEntryErrFunc(CvFsErrorCallback callback, void* object);
-extern void cvFsAddDev(char* name, CvFsInterfaceFactory factory, void* work);
 
 const char* const volatile adxgcsdk_build =
     "\nADXGCSDK Ver.20Apr2004Patch1 Build:" ADXGCSDK_BUILD_DATE " " ADXGCSDK_BUILD_TIME "\n";

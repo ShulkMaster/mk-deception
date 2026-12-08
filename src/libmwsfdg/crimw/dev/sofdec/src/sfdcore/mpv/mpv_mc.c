@@ -4,13 +4,6 @@
 
 static const MPVMCFunction mpvmc_oneref1p_func_table[4] = {0, 0, 0, 0};
 
-typedef enum MPVMCByteMask {
-    MPVMC_BYTE_HIGH_BITS = 0xFEFEFEFE,
-    MPVMC_BYTE_LOW_BIT = 0x01010101
-} MPVMCByteMask;
-
-
-/* Pack eight rounded 2x2 pixel averages from the two reference rows. */
 void MPVMC08_OneRef4p_TuneC(MPVMCContext* context)
 {
     s32 row;
@@ -18,7 +11,7 @@ void MPVMC08_OneRef4p_TuneC(MPVMCContext* context)
     const u8* reference0;
     const u8* reference1;
     u32* destination;
-    s32 top0, bottom0, top1, bottom1, top2, bottom2;
+    u32 top0, bottom0, top1, bottom1, top2, bottom2;
     u32 sum0, sum1, sum2, sum3, sum4, sum5, sum6, sum7;
 
     stride = context->reference_stride;

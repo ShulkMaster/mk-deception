@@ -3,8 +3,6 @@
 #include "cri/lsc.h"
 #include "cri/cri_build.h"
 
-extern void LSC_EntryErrFunc(void* callback, void* callback_object);
-
 int lsc_init_cnt;
 LSCObject lsc_obj[32];
 

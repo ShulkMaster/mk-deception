@@ -12,11 +12,6 @@
 #include "cri/adxf_internal.h"
 #include "cri/cri_build.h"
 
-typedef void (*AdxErrorCallback)(void* object, const char* message);
-
-extern void ADXRNA_EntryErrFunc(AdxErrorCallback callback, void* object);
-extern void LSC_EntryErrFunc(AdxErrorCallback callback, void* object);
-
 int adxt_init_cnt = 0;
 int adxt_svr_id = 0;
 int adxt_svr_main_id = 0;

@@ -5,32 +5,50 @@
 static MPVMCFunction mpvumc_oneref_y[2][2][2];
 static MPVMCFunction mpvumc_oneref[2][2][2];
 
-void MPVUMC_BpicSkipped(MPVContext* context, int count)
+static void mpvumc_IncreMbadr(MPVContext* context)
 {
-    s32 end;
-    s32 amount;
-    void (*decode_macroblock)(MPVContext*);
+    context->macroblock_column++;
+    if (context->macroblock_column >=
+        context->condition_state.picture.macroblocks_per_row) {
+        context->macroblock_column = 0;
+        context->macroblock_row++;
+    }
+    context->macroblock_index++;
+}
 
-    context->cbp_mask = 0;
-    end = context->macroblock_index;
-    decode_macroblock = context->motion_skipped;
-    amount = count - 1;
-    context->macroblock_index -= amount;
-    context->macroblock_column -= amount;
+static void mpvumc_SubMbadr(MPVContext* context, s32 count)
+{
+    context->macroblock_index -= count - 1;
+    context->macroblock_column -= count - 1;
     while (context->macroblock_column < 0) {
         context->macroblock_column +=
             context->condition_state.picture.macroblocks_per_row;
         context->macroblock_row--;
     }
+}
+
+static void mpvumc_CalcOfs(MPVContext* context, MPVBlockOffsets* offsets,
+                           MPVPlaneSet* planes)
+{
+    s32 y8 = context->macroblock_row * 8;
+    s32 y16 = y8 * 2;
+
+    offsets->chroma = context->macroblock_column * 8 + y8 * planes->chroma_stride;
+    offsets->luma = context->macroblock_column * 16 + y16 * planes->luma_stride;
+}
+
+void MPVUMC_BpicSkipped(MPVContext* context, int count)
+{
+    s32 end;
+    void (*decode_macroblock)(MPVContext*);
+
+    context->cbp_mask = 0;
+    end = context->macroblock_index;
+    decode_macroblock = context->motion_skipped;
+    mpvumc_SubMbadr(context, count);
     while (context->macroblock_index < end) {
         decode_macroblock(context);
-        context->macroblock_column++;
-        if (context->macroblock_column >=
-            context->condition_state.picture.macroblocks_per_row) {
-            context->macroblock_column = 0;
-            context->macroblock_row++;
-        }
-        context->macroblock_index++;
+        mpvumc_IncreMbadr(context);
     }
 }
 
@@ -149,35 +167,15 @@ static void mpvumc_PpicSkipMb(MPVBlockOffsets* offsets,
 void MPVUMC_PpicSkipped(MPVContext* context, int count)
 {
     s32 end = context->macroblock_index;
-    s32 amount = count - 1;
     MPVPlaneSet* output = &context->frame_buffers.forward;
     MPVPlaneSet* reference = output + 1;
-    s32 y8;
-    s32 y16;
 
-    context->macroblock_index -= amount;
-    context->macroblock_column -= amount;
-    while (context->macroblock_column < 0) {
-        context->macroblock_column +=
-            context->condition_state.picture.macroblocks_per_row;
-        context->macroblock_row--;
-    }
+    mpvumc_SubMbadr(context, count);
     while (context->macroblock_index < end) {
         MPVBlockOffsets offsets;
-        y8 = context->macroblock_row * 8;
-        y16 = y8 * 2;
-        offsets.chroma = context->macroblock_column * 8 +
-                         y8 * output->chroma_stride;
-        offsets.luma = context->macroblock_column * 16 +
-                       y16 * output->luma_stride;
+        mpvumc_CalcOfs(context, &offsets, output);
         mpvumc_PpicSkipMb(&offsets, output, reference);
-        context->macroblock_column++;
-        if (context->macroblock_column >=
-            context->condition_state.picture.macroblocks_per_row) {
-            context->macroblock_column = 0;
-            context->macroblock_row++;
-        }
-        context->macroblock_index++;
+        mpvumc_IncreMbadr(context);
     }
 }
 
@@ -278,9 +276,9 @@ void MPVUMC_BiDirect(MPVContext* context)
                      &frame_buffers->backward,
                      &context->backward_motion);
     output = &context->output_blocks;
-    output->blocks[0].destination = context->output.chroma0 + offsets.chroma;
-    output->blocks[1].destination = context->output.chroma1 + offsets.chroma;
-    output->blocks[2].destination = context->output.luma + offsets.luma;
+    output->blocks[0].destination = context->output.planes[0] + offsets.chroma;
+    output->blocks[1].destination = context->output.planes[1] + offsets.chroma;
+    output->blocks[2].destination = context->output.planes[2] + offsets.luma;
     output->blocks[3].destination = output->blocks[2].destination + 8;
     output->blocks[4].destination =
         output->blocks[2].destination + context->output.luma_stride * 8;
@@ -296,9 +294,9 @@ void MPVUMC_Backward(MPVContext* context)
     mpvumc_OneReadMb(context, sources->prediction0, &offsets,
                      &context->frame_buffers.backward, &context->backward_motion);
     output = &context->output_blocks;
-    output->blocks[0].destination = context->output.chroma0 + offsets.chroma;
-    output->blocks[1].destination = context->output.chroma1 + offsets.chroma;
-    output->blocks[2].destination = context->output.luma + offsets.luma;
+    output->blocks[0].destination = context->output.planes[0] + offsets.chroma;
+    output->blocks[1].destination = context->output.planes[1] + offsets.chroma;
+    output->blocks[2].destination = context->output.planes[2] + offsets.luma;
     output->blocks[3].destination = output->blocks[2].destination + 8;
     output->blocks[4].destination =
         output->blocks[2].destination + context->output.luma_stride * 8;
@@ -314,9 +312,9 @@ void MPVUMC_Forward(MPVContext* context)
     mpvumc_OneReadMb(context, sources->prediction0, &offsets,
                      &context->frame_buffers.forward, &context->forward_motion);
     output = &context->output_blocks;
-    output->blocks[0].destination = context->output.chroma0 + offsets.chroma;
-    output->blocks[1].destination = context->output.chroma1 + offsets.chroma;
-    output->blocks[2].destination = context->output.luma + offsets.luma;
+    output->blocks[0].destination = context->output.planes[0] + offsets.chroma;
+    output->blocks[1].destination = context->output.planes[1] + offsets.chroma;
+    output->blocks[2].destination = context->output.planes[2] + offsets.luma;
     output->blocks[3].destination = output->blocks[2].destination + 8;
     output->blocks[4].destination =
         output->blocks[2].destination + context->output.luma_stride * 8;
@@ -347,9 +345,9 @@ void MPVUMC_Intra(MPVContext* context)
     luma_offset = column * 16 + row * 16 *
         (luma_stride = context->output.luma_stride);
     output = &context->output_blocks;
-    output->blocks[0].destination = context->output.chroma0 + chroma_offset;
-    output->blocks[1].destination = context->output.chroma1 + chroma_offset;
-    output->blocks[2].destination = context->output.luma + luma_offset;
+    output->blocks[0].destination = context->output.planes[0] + chroma_offset;
+    output->blocks[1].destination = context->output.planes[1] + chroma_offset;
+    output->blocks[2].destination = context->output.planes[2] + luma_offset;
     output->blocks[3].destination = output->blocks[2].destination + 8;
     output->blocks[4].destination = output->blocks[2].destination + luma_stride * 8;
     output->blocks[5].destination = output->blocks[4].destination + 8;
@@ -384,11 +382,11 @@ void MPVUMC_InitOutRfb(MPVContext* context)
     context->output.chroma_stride = chroma_stride;
     macroblocks_high = (height + 15) / 16;
     rounded_height = macroblocks_high * 16;
-    context->output.luma = output_rfb;
-    context->output.chroma0 =
-        context->output.luma + rounded_height * luma_stride;
-    context->output.chroma1 =
-        context->output.chroma0 + (rounded_height / 2) * chroma_stride;
+    context->output.planes[2] = output_rfb;
+    context->output.planes[0] =
+        context->output.planes[2] + rounded_height * luma_stride;
+    context->output.planes[1] =
+        context->output.planes[0] + (rounded_height / 2) * chroma_stride;
 }
 
 void MPVUMC_Finish(void) {}

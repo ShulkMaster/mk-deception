@@ -1,5 +1,3 @@
-/* BUILD: -inline off: keep bl GetTime, GetEase and GetValue on keys. */
-
 #include "mwScreenEngine/Screen.h"
 #include "mwScreenEngine/ScreenAnimControl.h"
 
@@ -27,10 +25,6 @@ static inline float anim_ease_keys(ScreenAnimControl* control, float t,
     return control->Ease(t, keyA->GetEaseOut(), keyB->GetEaseIn());
 }
 
-static inline int anim_key_component_count(ScreenAnimKey* key) {
-    return key->m_count / 3;
-}
-
 void ScreenAnimControl::GetValue(float* out, int time) {
     unsigned int count;
     ScreenAnimKey* first;
@@ -54,7 +48,7 @@ void ScreenAnimControl::GetValue(float* out, int time) {
     }
 
     first = ScreenAnimKeyAt(m_keys, 0);
-    n = anim_key_component_count(first);
+    n = first->GetComponentCount();
 
     if (count == 1) {
         first->GetValue(valB);

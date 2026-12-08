@@ -1,187 +1,4 @@
-/* Generated from retail GQNE5D sound_groups.o data. */
 #include "runtime/sound_data.h"
-
-extern int rsr_an_big_laughs[];
-extern int rsr_an_laughs[];
-extern int rsr_an_pf_kaution[];
-extern int rsr_an_welldones[];
-extern int rsr_an_welldones_silly[];
-extern int rsr_bg_yy_seagull[];
-extern int rsr_brc_farts[];
-extern int rsr_crypt_rand_fx[];
-extern int rsr_dist_thunder[];
-extern int rsr_dist_thunder_part_1[];
-extern int rsr_dist_thunder_part_2[];
-extern int rsr_dp_female_excited[];
-extern int rsr_dp_female_frustrated[];
-extern int rsr_dp_female_grab[];
-extern int rsr_dp_female_holding[];
-extern int rsr_dp_female_reaching[];
-extern int rsr_dp_male_excited[];
-extern int rsr_dp_male_frustrated[];
-extern int rsr_dp_male_grab[];
-extern int rsr_dp_male_holding[];
-extern int rsr_dp_male_reaching[];
-extern int rsr_dp_monster_excited[];
-extern int rsr_dp_monster_frustrated[];
-extern int rsr_dp_monster_grab[];
-extern int rsr_dp_monster_holding[];
-extern int rsr_dp_monster_reaching[];
-extern int rsr_ed_npc_deep_male_hit[];
-extern int rsr_ed_npc_deep_male_shoved[];
-extern int rsr_ed_npc_female_hit[];
-extern int rsr_ed_npc_female_shoved[];
-extern int rsr_ed_npc_male_hit[];
-extern int rsr_ed_npc_male_shoved[];
-extern int rsr_er1_npc_boy_hit[];
-extern int rsr_er1_npc_boy_shoved[];
-extern int rsr_er1_npc_deep_male_hit[];
-extern int rsr_er1_npc_deep_male_shoved[];
-extern int rsr_er1_npc_female_hit[];
-extern int rsr_er1_npc_female_shoved[];
-extern int rsr_er1_npc_girl_hit[];
-extern int rsr_er1_npc_girl_shoved[];
-extern int rsr_er1_npc_male_hit[];
-extern int rsr_er1_npc_male_shoved[];
-extern int rsr_er1_npc_old_female_hit[];
-extern int rsr_er1_npc_old_female_shoved[];
-extern int rsr_er1_npc_old_male_hit[];
-extern int rsr_er1_npc_old_male_shoved[];
-extern int rsr_er2_npc_deep_male_hit[];
-extern int rsr_er2_npc_deep_male_shoved[];
-extern int rsr_er2_npc_female_hit[];
-extern int rsr_er2_npc_female_shoved[];
-extern int rsr_er2_npc_male_hit[];
-extern int rsr_er2_npc_old_female_hit[];
-extern int rsr_er2_npc_old_female_shoved[];
-extern int rsr_er2_npc_old_male_hit[];
-extern int rsr_er2_npc_old_male_shoved[];
-extern int rsr_fs_krypt_run_grass[];
-extern int rsr_fs_krypt_walk_grass[];
-extern int rsr_fs_run_dirt[];
-extern int rsr_fs_walk_dirt[];
-extern int rsr_hc_block[];
-extern int rsr_hc_blood_splish[];
-extern int rsr_hc_crunch[];
-extern int rsr_hc_fall_stone[];
-extern int rsr_hc_hit_big_body[];
-extern int rsr_hc_hit_big_face[];
-extern int rsr_hc_hit_body[];
-extern int rsr_hc_hit_face[];
-extern int rsr_hc_hit_face_hi[];
-extern int rsr_hc_hit_face_wet[];
-extern int rsr_hc_hit_highend[];
-extern int rsr_hc_stab_big[];
-extern int rsr_hc_weapon_whoosh_big[];
-extern int rsr_hc_weapon_whoosh_metallic[];
-extern int rsr_hc_weapon_whoosh_small[];
-extern int rsr_hc_whoosh_cloth_long[];
-extern int rsr_hc_whoosh_cloth_short[];
-extern int rsr_hc_whoosh_hi[];
-extern int rsr_hc_whoosh_lo[];
-extern int rsr_hc_whoosh_magic[];
-extern int rsr_hct_pf_blood_splish[];
-extern int rsr_hct_pf_crunch[];
-extern int rsr_hct_pf_fall_stone[];
-extern int rsr_hct_pf_hit_big_body[];
-extern int rsr_hct_pf_hit_big_face[];
-extern int rsr_hct_pf_hit_face[];
-extern int rsr_hct_pf_hit_face_hi[];
-extern int rsr_hct_pf_hit_face_wet[];
-extern int rsr_hct_pf_hit_highend[];
-extern int rsr_hct_pf_stab_big[];
-extern int rsr_hct_pf_whoosh_hi[];
-extern int rsr_hct_pf_whoosh_lo[];
-extern int rsr_kliff_rumble[];
-extern int rsr_konq_bump_npc[];
-extern int rsr_konq_ed_day_sound[];
-extern int rsr_konq_ed_night_sound[];
-extern int rsr_konq_er2_day_sound[];
-extern int rsr_konq_er2_night_sound[];
-extern int rsr_konq_er_day_sound[];
-extern int rsr_konq_er_night_sound[];
-extern int rsr_konq_fall_dirt[];
-extern int rsr_konq_kick_body[];
-extern int rsr_konq_kick_whoosh[];
-extern int rsr_konq_kr_day_sound[];
-extern int rsr_konq_kr_night_sound[];
-extern int rsr_konq_nr_day_sound[];
-extern int rsr_konq_nr_night_sound[];
-extern int rsr_konq_or_day_sound[];
-extern int rsr_konq_or_night_sound[];
-extern int rsr_konq_ow_day_sound[];
-extern int rsr_konq_ow_night_sound[];
-extern int rsr_konq_punch_face[];
-extern int rsr_konq_punch_hit_body[];
-extern int rsr_konq_punch_whoosh[];
-extern int rsr_kr_npc_deep_male_hit[];
-extern int rsr_kr_npc_deep_male_shoved[];
-extern int rsr_kr_npc_female_hit[];
-extern int rsr_kr_npc_female_shoved[];
-extern int rsr_kr_npc_male_hit[];
-extern int rsr_kr_npc_male_shoved[];
-extern int rsr_lk_fluff[];
-extern int rsr_lk_possession_vo[];
-extern int rsr_lk_throw_part_1[];
-extern int rsr_lk_throw_part_2[];
-extern int rsr_lk_wassup[];
-extern int rsr_med_thunder[];
-extern int rsr_med_thunder_part_1[];
-extern int rsr_med_thunder_part_2[];
-extern int rsr_npc_female_attack_yell[];
-extern int rsr_npc_male_attack_yell[];
-extern int rsr_nr_npc_deep_male_hit[];
-extern int rsr_nr_npc_deep_male_shoved[];
-extern int rsr_nr_npc_female_hit[];
-extern int rsr_nr_npc_female_shoved[];
-extern int rsr_nr_npc_oni_male_hit[];
-extern int rsr_nr_npc_oni_male_shoved[];
-extern int rsr_nr_npc_zombie_female_hit[];
-extern int rsr_nr_npc_zombie_female_shoved[];
-extern int rsr_nr_npc_zombie_male_hit[];
-extern int rsr_nr_npc_zombie_male_shoved[];
-extern int rsr_nr_zombie_female_vo[];
-extern int rsr_nr_zombie_male_vo[];
-extern int rsr_old_shuj_attacks[];
-extern int rsr_old_shuj_punched[];
-extern int rsr_or_npc_deep_male_hit[];
-extern int rsr_or_npc_deep_male_shoved[];
-extern int rsr_or_npc_female_hit[];
-extern int rsr_or_npc_female_shoved[];
-extern int rsr_or_npc_male_hit[];
-extern int rsr_or_npc_male_shoved[];
-extern int rsr_ow_npc_deep_male_hit[];
-extern int rsr_ow_npc_deep_male_shoved[];
-extern int rsr_ow_npc_female_hit[];
-extern int rsr_ow_npc_female_shoved[];
-extern int rsr_ow_npc_male_hit[];
-extern int rsr_ow_npc_male_shoved[];
-extern int rsr_play_bird_squawk[];
-extern int rsr_portal_zap[];
-extern int rsr_puzzle_music[];
-extern int rsr_puzzle_music_1[];
-extern int rsr_puzzle_music_2[];
-extern int rsr_raiden_lunge_vo[];
-extern int rsr_roll_in_pain_ermac[];
-extern int rsr_roll_in_pain_f1[];
-extern int rsr_roll_in_pain_f2[];
-extern int rsr_roll_in_pain_f3[];
-extern int rsr_roll_in_pain_f4[];
-extern int rsr_roll_in_pain_goro[];
-extern int rsr_roll_in_pain_m1[];
-extern int rsr_roll_in_pain_m2[];
-extern int rsr_roll_in_pain_m3[];
-extern int rsr_roll_in_pain_m4[];
-extern int rsr_roll_in_pain_monster[];
-extern int rsr_roll_in_pain_sk[];
-extern int rsr_smnoob_fat_starhits[];
-extern int rsr_smnoob_fat_throwstars[];
-extern int rsr_smnoob_stars_fall[];
-extern int rsr_vo_goro_long_roar[];
-extern int rsr_vo_goro_medium_roar[];
-extern int rsr_vo_goro_short_roar[];
-extern int rsr_young_shuj_attacks[];
-extern int rsr_young_shuj_punched[];
 
 int rsr_an_welldones[5] = {
     0x00000001U, 0x00000002U, 0x00000003U, 0x00000004U, 0x00000005U,
@@ -299,6 +116,18 @@ int rsr_brc_farts[5] = {
     0x00000178U, 0x00000179U, 0x0000017AU, 0x0000017BU, 0x0000017CU,
 };
 
+int rsr_vo_goro_short_roar[2] = {
+    0x000001FDU, 0x000001FEU,
+};
+
+int rsr_vo_goro_medium_roar[2] = {
+    0x000001FFU, 0x00000200U,
+};
+
+int rsr_vo_goro_long_roar[2] = {
+    0x00000201U, 0x00000202U,
+};
+
 int rsr_lk_throw_part_1[3] = {
     0x00000282U, 0x00000284U, 0x00000286U,
 };
@@ -375,12 +204,20 @@ int rsr_hc_crunch[4] = {
     0x00000D5BU, 0x00000D5CU, 0x00000D5DU, 0x00000D5EU,
 };
 
+int rsr_hc_hit_big_face[2] = {
+    0x00000D5FU, 0x00000D60U,
+};
+
 int rsr_hc_block[3] = {
     0x00000D61U, 0x00000D62U, 0x00000D63U,
 };
 
 int rsr_hc_hit_face_wet[4] = {
     0x00000D64U, 0x00000D65U, 0x00000D66U, 0x00000D67U,
+};
+
+int rsr_hc_hit_big_body[2] = {
+    0x00000D68U, 0x00000D69U,
 };
 
 int rsr_hc_whoosh_hi[4] = {
@@ -401,6 +238,22 @@ int rsr_hc_weapon_whoosh_big[3] = {
 
 int rsr_hc_whoosh_magic[4] = {
     0x00000D7BU, 0x00000D7CU, 0x00000D7DU, 0x00000D7EU,
+};
+
+int rsr_hc_fall_stone[2] = {
+    0x00000D7FU, 0x00000D80U,
+};
+
+int rsr_hc_stab_big[2] = {
+    0x00000D81U, 0x00000D82U,
+};
+
+int rsr_hc_whoosh_cloth_long[1] = {
+    0x00000D83U,
+};
+
+int rsr_hc_whoosh_cloth_short[1] = {
+    0x00000D84U,
 };
 
 int rsr_hc_weapon_whoosh_metallic[4] = {
@@ -527,6 +380,14 @@ int rsr_er1_npc_old_female_shoved[4] = {
     0x00000F38U, 0x00000F39U, 0x00000F3AU, 0x00000F3BU,
 };
 
+int rsr_er1_npc_boy_shoved[2] = {
+    0x00000F3CU, 0x00000F3DU,
+};
+
+int rsr_er1_npc_girl_shoved[2] = {
+    0x00000F3EU, 0x00000F3FU,
+};
+
 int rsr_er1_npc_deep_male_hit[4] = {
     0x00000F40U, 0x00000F41U, 0x00000F42U, 0x00000F43U,
 };
@@ -549,6 +410,10 @@ int rsr_er1_npc_old_female_hit[4] = {
 
 int rsr_er1_npc_boy_hit[4] = {
     0x00000F54U, 0x00000F55U, 0x00000F56U, 0x00000F57U,
+};
+
+int rsr_er1_npc_girl_hit[2] = {
+    0x00000F58U, 0x00000F59U,
 };
 
 int rsr_konq_er2_night_sound[25] = {
@@ -634,6 +499,26 @@ int rsr_kr_npc_male_hit[4] = {
 
 int rsr_kr_npc_female_hit[4] = {
     0x000014C4U, 0x000014C5U, 0x000014C6U, 0x000014C7U,
+};
+
+int rsr_konq_punch_hit_body[2] = {
+    0x00001582U, 0x00001583U,
+};
+
+int rsr_konq_punch_face[2] = {
+    0x00001584U, 0x00001585U,
+};
+
+int rsr_konq_punch_whoosh[2] = {
+    0x00001586U, 0x00001587U,
+};
+
+int rsr_konq_kick_body[1] = {
+    0x00001588U,
+};
+
+int rsr_konq_kick_whoosh[1] = {
+    0x0000158BU,
 };
 
 int rsr_konq_fall_dirt[3] = {
@@ -826,8 +711,16 @@ int rsr_hct_pf_crunch[3] = {
     0x00001AD5U, 0x00001AD6U, 0x00001AD7U,
 };
 
+int rsr_hct_pf_hit_big_face[2] = {
+    0x00001AD8U, 0x00001AD9U,
+};
+
 int rsr_hct_pf_hit_face_wet[4] = {
     0x00001ADAU, 0x00001ADBU, 0x00001ADCU, 0x00001ADDU,
+};
+
+int rsr_hct_pf_hit_big_body[2] = {
+    0x00001ADEU, 0x00001ADFU,
 };
 
 int rsr_hct_pf_whoosh_hi[4] = {
@@ -836,6 +729,14 @@ int rsr_hct_pf_whoosh_hi[4] = {
 
 int rsr_hct_pf_whoosh_lo[3] = {
     0x00001AE4U, 0x00001AE5U, 0x00001AE6U,
+};
+
+int rsr_hct_pf_fall_stone[2] = {
+    0x00001AE7U, 0x00001AE8U,
+};
+
+int rsr_hct_pf_stab_big[2] = {
+    0x00001AE9U, 0x00001AEAU,
 };
 
 int rsr_hct_pf_blood_splish[4] = {
@@ -854,279 +755,190 @@ int rsr_puzzle_music_1[3] = {
     0x00001BFFU, 0x00001C00U, 0x00001C03U,
 };
 
-RandomSoundRequest random_sound_request[181] = {
-    {rsr_an_welldones, 5, 0, {0, 0, 0}},
-    {rsr_an_welldones_silly, 6, 0, {0, 0, 0}},
-    {rsr_an_big_laughs, 4, 0, {0, 0, 0}},
-    {rsr_an_laughs, 4, 0, {0, 0, 0}},
-    {rsr_an_pf_kaution, 4, 0, {0, 0, 0}},
-    {rsr_dp_male_excited, 3, 0, {0, 0, 0}},
-    {rsr_dp_male_frustrated, 3, 0, {0, 0, 0}},
-    {rsr_dp_male_grab, 3, 0, {0, 0, 0}},
-    {rsr_dp_male_holding, 3, 0, {0, 0, 0}},
-    {rsr_dp_male_reaching, 3, 0, {0, 0, 0}},
-    {rsr_dp_female_excited, 3, 0, {0, 0, 0}},
-    {rsr_dp_female_frustrated, 3, 0, {0, 0, 0}},
-    {rsr_dp_female_grab, 3, 0, {0, 0, 0}},
-    {rsr_dp_female_holding, 3, 0, {0, 0, 0}},
-    {rsr_dp_female_reaching, 3, 0, {0, 0, 0}},
-    {rsr_dp_monster_excited, 3, 0, {0, 0, 0}},
-    {rsr_dp_monster_frustrated, 3, 0, {0, 0, 0}},
-    {rsr_dp_monster_grab, 3, 0, {0, 0, 0}},
-    {rsr_dp_monster_holding, 3, 0, {0, 0, 0}},
-    {rsr_dp_monster_reaching, 3, 0, {0, 0, 0}},
-    {rsr_kliff_rumble, 3, 0, {0, 0, 0}},
-    {rsr_dist_thunder, 3, 0, {0, 0, 0}},
-    {rsr_med_thunder, 3, 0, {0, 0, 0}},
-    {rsr_med_thunder_part_1, 3, 0, {0, 0, 0}},
-    {rsr_med_thunder_part_2, 3, 0, {0, 0, 0}},
-    {rsr_dist_thunder_part_1, 3, 0, {0, 0, 0}},
-    {rsr_dist_thunder_part_2, 3, 0, {0, 0, 0}},
-    {rsr_bg_yy_seagull, 3, 0, {0, 0, 0}},
-    {rsr_brc_farts, 5, 0, {0, 0, 0}},
-    {rsr_vo_goro_short_roar, 2, 0, {0, 0, 0}},
-    {rsr_vo_goro_medium_roar, 2, 0, {0, 0, 0}},
-    {rsr_vo_goro_long_roar, 2, 0, {0, 0, 0}},
-    {rsr_lk_throw_part_1, 3, 0, {0, 0, 0}},
-    {rsr_lk_throw_part_2, 3, 0, {0, 0, 0}},
-    {rsr_lk_possession_vo, 3, 0, {0, 0, 0}},
-    {rsr_lk_wassup, 3, 0, {0, 0, 0}},
-    {rsr_lk_fluff, 4, 0, {0, 0, 0}},
-    {rsr_raiden_lunge_vo, 3, 0, {0, 0, 0}},
-    {rsr_smnoob_fat_throwstars, 3, 0, {0, 0, 0}},
-    {rsr_smnoob_fat_starhits, 3, 0, {0, 0, 0}},
-    {rsr_smnoob_stars_fall, 3, 0, {0, 0, 0}},
-    {rsr_portal_zap, 3, 0, {0, 0, 0}},
-    {rsr_fs_krypt_run_grass, 4, 0, {0, 0, 0}},
-    {rsr_fs_krypt_walk_grass, 4, 0, {0, 0, 0}},
-    {rsr_crypt_rand_fx, 35, 0, {0, 0, 0}},
-    {rsr_hc_hit_body, 4, 0, {0, 0, 0}},
-    {rsr_hc_hit_face, 4, 0, {0, 0, 0}},
-    {rsr_hc_hit_face_hi, 4, 0, {0, 0, 0}},
-    {rsr_hc_hit_highend, 3, 0, {0, 0, 0}},
-    {rsr_hc_crunch, 4, 0, {0, 0, 0}},
-    {rsr_hc_hit_big_face, 2, 0, {0, 0, 0}},
-    {rsr_hc_block, 3, 0, {0, 0, 0}},
-    {rsr_hc_hit_face_wet, 4, 0, {0, 0, 0}},
-    {rsr_hc_hit_big_body, 2, 0, {0, 0, 0}},
-    {rsr_hc_whoosh_hi, 4, 0, {0, 0, 0}},
-    {rsr_hc_whoosh_lo, 3, 0, {0, 0, 0}},
-    {rsr_hc_weapon_whoosh_small, 6, 0, {0, 0, 0}},
-    {rsr_hc_weapon_whoosh_big, 3, 0, {0, 0, 0}},
-    {rsr_hc_whoosh_magic, 4, 0, {0, 0, 0}},
-    {rsr_hc_fall_stone, 2, 0, {0, 0, 0}},
-    {rsr_hc_stab_big, 2, 0, {0, 0, 0}},
-    {rsr_hc_whoosh_cloth_long, 1, 0, {0, 0, 0}},
-    {rsr_hc_whoosh_cloth_short, 1, 0, {0, 0, 0}},
-    {rsr_hc_weapon_whoosh_metallic, 4, 0, {0, 0, 0}},
-    {rsr_hc_blood_splish, 5, 0, {0, 0, 0}},
-    {rsr_roll_in_pain_f1, 3, 0, {0, 0, 0}},
-    {rsr_roll_in_pain_f2, 3, 0, {0, 0, 0}},
-    {rsr_roll_in_pain_f3, 3, 0, {0, 0, 0}},
-    {rsr_roll_in_pain_f4, 3, 0, {0, 0, 0}},
-    {rsr_roll_in_pain_m1, 3, 0, {0, 0, 0}},
-    {rsr_roll_in_pain_m2, 3, 0, {0, 0, 0}},
-    {rsr_roll_in_pain_m3, 3, 0, {0, 0, 0}},
-    {rsr_roll_in_pain_m4, 3, 0, {0, 0, 0}},
-    {rsr_roll_in_pain_monster, 3, 0, {0, 0, 0}},
-    {rsr_roll_in_pain_ermac, 3, 0, {0, 0, 0}},
-    {rsr_roll_in_pain_goro, 3, 0, {0, 0, 0}},
-    {rsr_roll_in_pain_sk, 3, 0, {0, 0, 0}},
-    {rsr_konq_ed_night_sound, 20, 0, {0, 0, 0}},
-    {rsr_konq_ed_day_sound, 20, 0, {0, 0, 0}},
-    {rsr_ed_npc_deep_male_shoved, 4, 0, {0, 0, 0}},
-    {rsr_ed_npc_male_shoved, 4, 0, {0, 0, 0}},
-    {rsr_ed_npc_female_shoved, 4, 0, {0, 0, 0}},
-    {rsr_ed_npc_deep_male_hit, 4, 0, {0, 0, 0}},
-    {rsr_ed_npc_male_hit, 4, 0, {0, 0, 0}},
-    {rsr_ed_npc_female_hit, 4, 0, {0, 0, 0}},
-    {rsr_konq_er_night_sound, 13, 0, {0, 0, 0}},
-    {rsr_konq_er_day_sound, 26, 0, {0, 0, 0}},
-    {rsr_er1_npc_deep_male_shoved, 4, 0, {0, 0, 0}},
-    {rsr_er1_npc_male_shoved, 4, 0, {0, 0, 0}},
-    {rsr_er1_npc_old_male_shoved, 4, 0, {0, 0, 0}},
-    {rsr_er1_npc_female_shoved, 4, 0, {0, 0, 0}},
-    {rsr_er1_npc_old_female_shoved, 4, 0, {0, 0, 0}},
-    {rsr_er1_npc_boy_shoved, 2, 0, {0, 0, 0}},
-    {rsr_er1_npc_girl_shoved, 2, 0, {0, 0, 0}},
-    {rsr_er1_npc_deep_male_hit, 4, 0, {0, 0, 0}},
-    {rsr_er1_npc_male_hit, 4, 0, {0, 0, 0}},
-    {rsr_er1_npc_old_male_hit, 4, 0, {0, 0, 0}},
-    {rsr_er1_npc_female_hit, 4, 0, {0, 0, 0}},
-    {rsr_er1_npc_old_female_hit, 4, 0, {0, 0, 0}},
-    {rsr_er1_npc_boy_hit, 4, 0, {0, 0, 0}},
-    {rsr_er1_npc_girl_hit, 2, 0, {0, 0, 0}},
-    {rsr_konq_er2_night_sound, 25, 0, {0, 0, 0}},
-    {rsr_konq_er2_day_sound, 24, 0, {0, 0, 0}},
-    {rsr_er2_npc_deep_male_shoved, 8, 0, {0, 0, 0}},
-    {rsr_er2_npc_old_male_shoved, 4, 0, {0, 0, 0}},
-    {rsr_er2_npc_female_shoved, 4, 0, {0, 0, 0}},
-    {rsr_er2_npc_old_female_shoved, 4, 0, {0, 0, 0}},
-    {rsr_er2_npc_deep_male_hit, 4, 0, {0, 0, 0}},
-    {rsr_er2_npc_male_hit, 4, 0, {0, 0, 0}},
-    {rsr_er2_npc_old_male_hit, 4, 0, {0, 0, 0}},
-    {rsr_er2_npc_female_hit, 4, 0, {0, 0, 0}},
-    {rsr_er2_npc_old_female_hit, 4, 0, {0, 0, 0}},
-    {rsr_konq_kr_night_sound, 20, 0, {0, 0, 0}},
-    {rsr_konq_kr_day_sound, 20, 0, {0, 0, 0}},
-    {rsr_kr_npc_deep_male_shoved, 4, 0, {0, 0, 0}},
-    {rsr_kr_npc_male_shoved, 4, 0, {0, 0, 0}},
-    {rsr_kr_npc_female_shoved, 4, 0, {0, 0, 0}},
-    {rsr_kr_npc_deep_male_hit, 4, 0, {0, 0, 0}},
-    {rsr_kr_npc_male_hit, 4, 0, {0, 0, 0}},
-    {rsr_kr_npc_female_hit, 4, 0, {0, 0, 0}},
-    {rsr_konq_punch_hit_body, 2, 0, {0, 0, 0}},
-    {rsr_konq_punch_face, 2, 0, {0, 0, 0}},
-    {rsr_konq_punch_whoosh, 2, 0, {0, 0, 0}},
-    {rsr_konq_kick_body, 1, 0, {0, 0, 0}},
-    {rsr_konq_kick_whoosh, 1, 0, {0, 0, 0}},
-    {rsr_konq_fall_dirt, 3, 0, {0, 0, 0}},
-    {rsr_old_shuj_punched, 3, 0, {0, 0, 0}},
-    {rsr_young_shuj_punched, 3, 0, {0, 0, 0}},
-    {rsr_young_shuj_attacks, 3, 0, {0, 0, 0}},
-    {rsr_old_shuj_attacks, 3, 0, {0, 0, 0}},
-    {rsr_npc_male_attack_yell, 3, 0, {0, 0, 0}},
-    {rsr_npc_female_attack_yell, 3, 0, {0, 0, 0}},
-    {rsr_fs_walk_dirt, 4, 0, {0, 0, 0}},
-    {rsr_fs_run_dirt, 4, 0, {0, 0, 0}},
-    {rsr_konq_bump_npc, 3, 0, {0, 0, 0}},
-    {rsr_konq_nr_night_sound, 23, 0, {0, 0, 0}},
-    {rsr_konq_nr_day_sound, 22, 0, {0, 0, 0}},
-    {rsr_nr_npc_deep_male_shoved, 4, 0, {0, 0, 0}},
-    {rsr_nr_npc_female_shoved, 4, 0, {0, 0, 0}},
-    {rsr_nr_npc_zombie_male_shoved, 4, 0, {0, 0, 0}},
-    {rsr_nr_npc_zombie_female_shoved, 4, 0, {0, 0, 0}},
-    {rsr_nr_npc_oni_male_shoved, 4, 0, {0, 0, 0}},
-    {rsr_nr_npc_deep_male_hit, 4, 0, {0, 0, 0}},
-    {rsr_nr_npc_female_hit, 4, 0, {0, 0, 0}},
-    {rsr_nr_npc_zombie_male_hit, 4, 0, {0, 0, 0}},
-    {rsr_nr_npc_zombie_female_hit, 4, 0, {0, 0, 0}},
-    {rsr_nr_npc_oni_male_hit, 4, 0, {0, 0, 0}},
-    {rsr_nr_zombie_male_vo, 4, 0, {0, 0, 0}},
-    {rsr_nr_zombie_female_vo, 6, 0, {0, 0, 0}},
-    {rsr_konq_or_day_sound, 34, 0, {0, 0, 0}},
-    {rsr_konq_or_night_sound, 23, 0, {0, 0, 0}},
-    {rsr_or_npc_deep_male_shoved, 4, 0, {0, 0, 0}},
-    {rsr_or_npc_male_shoved, 4, 0, {0, 0, 0}},
-    {rsr_or_npc_female_shoved, 4, 0, {0, 0, 0}},
-    {rsr_or_npc_deep_male_hit, 4, 0, {0, 0, 0}},
-    {rsr_or_npc_male_hit, 4, 0, {0, 0, 0}},
-    {rsr_or_npc_female_hit, 4, 0, {0, 0, 0}},
-    {rsr_konq_ow_night_sound, 21, 0, {0, 0, 0}},
-    {rsr_konq_ow_day_sound, 20, 0, {0, 0, 0}},
-    {rsr_ow_npc_deep_male_shoved, 4, 0, {0, 0, 0}},
-    {rsr_ow_npc_male_shoved, 4, 0, {0, 0, 0}},
-    {rsr_ow_npc_female_shoved, 4, 0, {0, 0, 0}},
-    {rsr_ow_npc_deep_male_hit, 4, 0, {0, 0, 0}},
-    {rsr_ow_npc_male_hit, 4, 0, {0, 0, 0}},
-    {rsr_ow_npc_female_hit, 4, 0, {0, 0, 0}},
-    {rsr_hct_pf_hit_face, 3, 0, {0, 0, 0}},
-    {rsr_hct_pf_hit_face_hi, 3, 0, {0, 0, 0}},
-    {rsr_hct_pf_hit_highend, 3, 0, {0, 0, 0}},
-    {rsr_hct_pf_crunch, 3, 0, {0, 0, 0}},
-    {rsr_hct_pf_hit_big_face, 2, 0, {0, 0, 0}},
-    {rsr_hct_pf_hit_face_wet, 4, 0, {0, 0, 0}},
-    {rsr_hct_pf_hit_big_body, 2, 0, {0, 0, 0}},
-    {rsr_hct_pf_whoosh_hi, 4, 0, {0, 0, 0}},
-    {rsr_hct_pf_whoosh_lo, 3, 0, {0, 0, 0}},
-    {rsr_hct_pf_fall_stone, 2, 0, {0, 0, 0}},
-    {rsr_hct_pf_stab_big, 2, 0, {0, 0, 0}},
-    {rsr_hct_pf_blood_splish, 4, 0, {0, 0, 0}},
-    {rsr_play_bird_squawk, 4, 0, {0, 0, 0}},
-    {rsr_puzzle_music, 5, 0, {0, 0, 0}},
-    {rsr_puzzle_music_1, 3, 0, {0, 0, 0}},
-    {rsr_puzzle_music_2, 2, 0, {0, 0, 0}},
-};
-
-int gap_05_80382DEC_data[1] = {
-    0x00000000U,
-};
-
-int rsr_vo_goro_short_roar[2] = {
-    0x000001FDU, 0x000001FEU,
-};
-
-int rsr_vo_goro_medium_roar[2] = {
-    0x000001FFU, 0x00000200U,
-};
-
-int rsr_vo_goro_long_roar[2] = {
-    0x00000201U, 0x00000202U,
-};
-
-int rsr_hc_hit_big_face[2] = {
-    0x00000D5FU, 0x00000D60U,
-};
-
-int rsr_hc_hit_big_body[2] = {
-    0x00000D68U, 0x00000D69U,
-};
-
-int rsr_hc_fall_stone[2] = {
-    0x00000D7FU, 0x00000D80U,
-};
-
-int rsr_hc_stab_big[2] = {
-    0x00000D81U, 0x00000D82U,
-};
-
-int rsr_hc_whoosh_cloth_long[1] = {
-    0x00000D83U,
-};
-
-int rsr_hc_whoosh_cloth_short[1] = {
-    0x00000D84U,
-};
-
-int rsr_er1_npc_boy_shoved[2] = {
-    0x00000F3CU, 0x00000F3DU,
-};
-
-int rsr_er1_npc_girl_shoved[2] = {
-    0x00000F3EU, 0x00000F3FU,
-};
-
-int rsr_er1_npc_girl_hit[2] = {
-    0x00000F58U, 0x00000F59U,
-};
-
-int rsr_konq_punch_hit_body[2] = {
-    0x00001582U, 0x00001583U,
-};
-
-int rsr_konq_punch_face[2] = {
-    0x00001584U, 0x00001585U,
-};
-
-int rsr_konq_punch_whoosh[2] = {
-    0x00001586U, 0x00001587U,
-};
-
-int rsr_konq_kick_body[1] = {
-    0x00001588U,
-};
-
-int rsr_konq_kick_whoosh[1] = {
-    0x0000158BU,
-};
-
-int rsr_hct_pf_hit_big_face[2] = {
-    0x00001AD8U, 0x00001AD9U,
-};
-
-int rsr_hct_pf_hit_big_body[2] = {
-    0x00001ADEU, 0x00001ADFU,
-};
-
-int rsr_hct_pf_fall_stone[2] = {
-    0x00001AE7U, 0x00001AE8U,
-};
-
-int rsr_hct_pf_stab_big[2] = {
-    0x00001AE9U, 0x00001AEAU,
-};
-
 int rsr_puzzle_music_2[2] = {
     0x00001C01U, 0x00001C02U,
 };
 
+RandomSoundRequest random_sound_request[181] = {
+    {rsr_an_welldones, 5, 0},
+    {rsr_an_welldones_silly, 6, 0},
+    {rsr_an_big_laughs, 4, 0},
+    {rsr_an_laughs, 4, 0},
+    {rsr_an_pf_kaution, 4, 0},
+    {rsr_dp_male_excited, 3, 0},
+    {rsr_dp_male_frustrated, 3, 0},
+    {rsr_dp_male_grab, 3, 0},
+    {rsr_dp_male_holding, 3, 0},
+    {rsr_dp_male_reaching, 3, 0},
+    {rsr_dp_female_excited, 3, 0},
+    {rsr_dp_female_frustrated, 3, 0},
+    {rsr_dp_female_grab, 3, 0},
+    {rsr_dp_female_holding, 3, 0},
+    {rsr_dp_female_reaching, 3, 0},
+    {rsr_dp_monster_excited, 3, 0},
+    {rsr_dp_monster_frustrated, 3, 0},
+    {rsr_dp_monster_grab, 3, 0},
+    {rsr_dp_monster_holding, 3, 0},
+    {rsr_dp_monster_reaching, 3, 0},
+    {rsr_kliff_rumble, 3, 0},
+    {rsr_dist_thunder, 3, 0},
+    {rsr_med_thunder, 3, 0},
+    {rsr_med_thunder_part_1, 3, 0},
+    {rsr_med_thunder_part_2, 3, 0},
+    {rsr_dist_thunder_part_1, 3, 0},
+    {rsr_dist_thunder_part_2, 3, 0},
+    {rsr_bg_yy_seagull, 3, 0},
+    {rsr_brc_farts, 5, 0},
+    {rsr_vo_goro_short_roar, 2, 0},
+    {rsr_vo_goro_medium_roar, 2, 0},
+    {rsr_vo_goro_long_roar, 2, 0},
+    {rsr_lk_throw_part_1, 3, 0},
+    {rsr_lk_throw_part_2, 3, 0},
+    {rsr_lk_possession_vo, 3, 0},
+    {rsr_lk_wassup, 3, 0},
+    {rsr_lk_fluff, 4, 0},
+    {rsr_raiden_lunge_vo, 3, 0},
+    {rsr_smnoob_fat_throwstars, 3, 0},
+    {rsr_smnoob_fat_starhits, 3, 0},
+    {rsr_smnoob_stars_fall, 3, 0},
+    {rsr_portal_zap, 3, 0},
+    {rsr_fs_krypt_run_grass, 4, 0},
+    {rsr_fs_krypt_walk_grass, 4, 0},
+    {rsr_crypt_rand_fx, 35, 0},
+    {rsr_hc_hit_body, 4, 0},
+    {rsr_hc_hit_face, 4, 0},
+    {rsr_hc_hit_face_hi, 4, 0},
+    {rsr_hc_hit_highend, 3, 0},
+    {rsr_hc_crunch, 4, 0},
+    {rsr_hc_hit_big_face, 2, 0},
+    {rsr_hc_block, 3, 0},
+    {rsr_hc_hit_face_wet, 4, 0},
+    {rsr_hc_hit_big_body, 2, 0},
+    {rsr_hc_whoosh_hi, 4, 0},
+    {rsr_hc_whoosh_lo, 3, 0},
+    {rsr_hc_weapon_whoosh_small, 6, 0},
+    {rsr_hc_weapon_whoosh_big, 3, 0},
+    {rsr_hc_whoosh_magic, 4, 0},
+    {rsr_hc_fall_stone, 2, 0},
+    {rsr_hc_stab_big, 2, 0},
+    {rsr_hc_whoosh_cloth_long, 1, 0},
+    {rsr_hc_whoosh_cloth_short, 1, 0},
+    {rsr_hc_weapon_whoosh_metallic, 4, 0},
+    {rsr_hc_blood_splish, 5, 0},
+    {rsr_roll_in_pain_f1, 3, 0},
+    {rsr_roll_in_pain_f2, 3, 0},
+    {rsr_roll_in_pain_f3, 3, 0},
+    {rsr_roll_in_pain_f4, 3, 0},
+    {rsr_roll_in_pain_m1, 3, 0},
+    {rsr_roll_in_pain_m2, 3, 0},
+    {rsr_roll_in_pain_m3, 3, 0},
+    {rsr_roll_in_pain_m4, 3, 0},
+    {rsr_roll_in_pain_monster, 3, 0},
+    {rsr_roll_in_pain_ermac, 3, 0},
+    {rsr_roll_in_pain_goro, 3, 0},
+    {rsr_roll_in_pain_sk, 3, 0},
+    {rsr_konq_ed_night_sound, 20, 0},
+    {rsr_konq_ed_day_sound, 20, 0},
+    {rsr_ed_npc_deep_male_shoved, 4, 0},
+    {rsr_ed_npc_male_shoved, 4, 0},
+    {rsr_ed_npc_female_shoved, 4, 0},
+    {rsr_ed_npc_deep_male_hit, 4, 0},
+    {rsr_ed_npc_male_hit, 4, 0},
+    {rsr_ed_npc_female_hit, 4, 0},
+    {rsr_konq_er_night_sound, 13, 0},
+    {rsr_konq_er_day_sound, 26, 0},
+    {rsr_er1_npc_deep_male_shoved, 4, 0},
+    {rsr_er1_npc_male_shoved, 4, 0},
+    {rsr_er1_npc_old_male_shoved, 4, 0},
+    {rsr_er1_npc_female_shoved, 4, 0},
+    {rsr_er1_npc_old_female_shoved, 4, 0},
+    {rsr_er1_npc_boy_shoved, 2, 0},
+    {rsr_er1_npc_girl_shoved, 2, 0},
+    {rsr_er1_npc_deep_male_hit, 4, 0},
+    {rsr_er1_npc_male_hit, 4, 0},
+    {rsr_er1_npc_old_male_hit, 4, 0},
+    {rsr_er1_npc_female_hit, 4, 0},
+    {rsr_er1_npc_old_female_hit, 4, 0},
+    {rsr_er1_npc_boy_hit, 4, 0},
+    {rsr_er1_npc_girl_hit, 2, 0},
+    {rsr_konq_er2_night_sound, 25, 0},
+    {rsr_konq_er2_day_sound, 24, 0},
+    {rsr_er2_npc_deep_male_shoved, 8, 0},
+    {rsr_er2_npc_old_male_shoved, 4, 0},
+    {rsr_er2_npc_female_shoved, 4, 0},
+    {rsr_er2_npc_old_female_shoved, 4, 0},
+    {rsr_er2_npc_deep_male_hit, 4, 0},
+    {rsr_er2_npc_male_hit, 4, 0},
+    {rsr_er2_npc_old_male_hit, 4, 0},
+    {rsr_er2_npc_female_hit, 4, 0},
+    {rsr_er2_npc_old_female_hit, 4, 0},
+    {rsr_konq_kr_night_sound, 20, 0},
+    {rsr_konq_kr_day_sound, 20, 0},
+    {rsr_kr_npc_deep_male_shoved, 4, 0},
+    {rsr_kr_npc_male_shoved, 4, 0},
+    {rsr_kr_npc_female_shoved, 4, 0},
+    {rsr_kr_npc_deep_male_hit, 4, 0},
+    {rsr_kr_npc_male_hit, 4, 0},
+    {rsr_kr_npc_female_hit, 4, 0},
+    {rsr_konq_punch_hit_body, 2, 0},
+    {rsr_konq_punch_face, 2, 0},
+    {rsr_konq_punch_whoosh, 2, 0},
+    {rsr_konq_kick_body, 1, 0},
+    {rsr_konq_kick_whoosh, 1, 0},
+    {rsr_konq_fall_dirt, 3, 0},
+    {rsr_old_shuj_punched, 3, 0},
+    {rsr_young_shuj_punched, 3, 0},
+    {rsr_young_shuj_attacks, 3, 0},
+    {rsr_old_shuj_attacks, 3, 0},
+    {rsr_npc_male_attack_yell, 3, 0},
+    {rsr_npc_female_attack_yell, 3, 0},
+    {rsr_fs_walk_dirt, 4, 0},
+    {rsr_fs_run_dirt, 4, 0},
+    {rsr_konq_bump_npc, 3, 0},
+    {rsr_konq_nr_night_sound, 23, 0},
+    {rsr_konq_nr_day_sound, 22, 0},
+    {rsr_nr_npc_deep_male_shoved, 4, 0},
+    {rsr_nr_npc_female_shoved, 4, 0},
+    {rsr_nr_npc_zombie_male_shoved, 4, 0},
+    {rsr_nr_npc_zombie_female_shoved, 4, 0},
+    {rsr_nr_npc_oni_male_shoved, 4, 0},
+    {rsr_nr_npc_deep_male_hit, 4, 0},
+    {rsr_nr_npc_female_hit, 4, 0},
+    {rsr_nr_npc_zombie_male_hit, 4, 0},
+    {rsr_nr_npc_zombie_female_hit, 4, 0},
+    {rsr_nr_npc_oni_male_hit, 4, 0},
+    {rsr_nr_zombie_male_vo, 4, 0},
+    {rsr_nr_zombie_female_vo, 6, 0},
+    {rsr_konq_or_day_sound, 34, 0},
+    {rsr_konq_or_night_sound, 23, 0},
+    {rsr_or_npc_deep_male_shoved, 4, 0},
+    {rsr_or_npc_male_shoved, 4, 0},
+    {rsr_or_npc_female_shoved, 4, 0},
+    {rsr_or_npc_deep_male_hit, 4, 0},
+    {rsr_or_npc_male_hit, 4, 0},
+    {rsr_or_npc_female_hit, 4, 0},
+    {rsr_konq_ow_night_sound, 21, 0},
+    {rsr_konq_ow_day_sound, 20, 0},
+    {rsr_ow_npc_deep_male_shoved, 4, 0},
+    {rsr_ow_npc_male_shoved, 4, 0},
+    {rsr_ow_npc_female_shoved, 4, 0},
+    {rsr_ow_npc_deep_male_hit, 4, 0},
+    {rsr_ow_npc_male_hit, 4, 0},
+    {rsr_ow_npc_female_hit, 4, 0},
+    {rsr_hct_pf_hit_face, 3, 0},
+    {rsr_hct_pf_hit_face_hi, 3, 0},
+    {rsr_hct_pf_hit_highend, 3, 0},
+    {rsr_hct_pf_crunch, 3, 0},
+    {rsr_hct_pf_hit_big_face, 2, 0},
+    {rsr_hct_pf_hit_face_wet, 4, 0},
+    {rsr_hct_pf_hit_big_body, 2, 0},
+    {rsr_hct_pf_whoosh_hi, 4, 0},
+    {rsr_hct_pf_whoosh_lo, 3, 0},
+    {rsr_hct_pf_fall_stone, 2, 0},
+    {rsr_hct_pf_stab_big, 2, 0},
+    {rsr_hct_pf_blood_splish, 4, 0},
+    {rsr_play_bird_squawk, 4, 0},
+    {rsr_puzzle_music, 5, 0},
+    {rsr_puzzle_music_1, 3, 0},
+    {rsr_puzzle_music_2, 2, 0},
+};

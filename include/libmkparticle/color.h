@@ -4,18 +4,12 @@
 #include "dolphin/types.h"
 #include "libmkparticle/pfxmath.h"
 
-/**
- * Native particle color stored as four channels.
- *
- * The type/member names are descriptive; retail code proves the offsets and
- * load widths.
- */
 typedef struct PfxColor {
 #ifdef VERSION_GQNE5D
-    unsigned char r; /**< Retail offset 0x00: red channel. */
-    unsigned char g; /**< Retail offset 0x01: green channel. */
-    unsigned char b; /**< Retail offset 0x02: blue channel. */
-    unsigned char a; /**< Retail offset 0x03: alpha channel. */
+    unsigned char r;
+    unsigned char g;
+    unsigned char b;
+    unsigned char a;
 #endif
 #ifdef VERSION_SLUS_208_81
     int r;

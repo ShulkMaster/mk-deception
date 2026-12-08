@@ -1,5 +1,3 @@
-/* BUILD: -O4,s: prefer stmw/lmw on walker NVs (GetInt/GetIntArray/HandleAction). */
-
 #include "mwScreenEngine/GameVariables.h"
 #include "mwScreenEngine/ScreenAction.h"
 #include "mwScreenEngine/ScreenControl.h"

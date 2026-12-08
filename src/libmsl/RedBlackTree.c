@@ -1,7 +1,5 @@
 #include "msl/RedBlackTree.h"
 
-/* Retail red-black tree owner used by the MSL external heap. */
-
 #define RBT_REPLACE_PARENT(tree, old_node, new_node) \
     do { \
         if (((new_node)->parent = (old_node)->parent) != 0) { \
@@ -115,139 +113,134 @@ RedBlackNode* RBT_RemoveNode(
     RedBlackTree* tree, RedBlackNode* removed) {
     RedBlackNode* fixup;
     RedBlackNode* removed_parent = removed->parent;
+    RedBlackNode* child;
 
     if (removed_parent == 0 && tree->root != removed) {
         return 0;
     }
 
-    {
-        RedBlackNode* child = removed->left;
+    child = removed->left;
+    if (child != 0) {
+        if (removed->right != 0) {
+            RedBlackNode* successor = removed->right;
+            RedBlackNode* successor_parent;
 
-        if (child != 0) {
-            if (removed->right != 0) {
-                RedBlackNode* successor = removed->right;
+            while (successor->left != 0) {
+                successor = successor->left;
+            }
 
-                while (successor->left != 0) {
-                    successor = successor->left;
+            if (successor->right != 0) {
+                RedBlackNode* successor_child = successor->right;
+
+                successor_child->black = 1;
+                successor->right->parent = successor->parent;
+                if (successor == removed->right) {
+                    successor->parent->right = successor->right;
+                } else {
+                    successor->parent->left = successor->right;
                 }
 
-                if (successor->right != 0) {
-                    RedBlackNode* successor_child = successor->right;
+                RBT_REPLACE_PARENT(tree, removed, successor);
+                successor->left = removed->left;
+                successor->left->parent = successor;
+                successor->right = removed->right;
+                successor->right->parent = successor;
+                successor->black = removed->black;
+                return removed;
+            }
 
-                    successor_child->black = 1;
-                    successor->right->parent = successor->parent;
-                    if (successor == removed->right) {
-                        successor->parent->right = successor->right;
-                    } else {
-                        successor->parent->left = successor->right;
-                    }
+            if (successor->black == 0) {
+                if (successor != removed->right) {
+                    successor->parent->left = 0;
+                }
 
-                    RBT_REPLACE_PARENT(tree, removed, successor);
-                    successor->left = removed->left;
-                    successor->left->parent = successor;
+                RBT_REPLACE_PARENT(tree, removed, successor);
+                successor->left = removed->left;
+                successor->left->parent = successor;
+                if (successor == removed->right) {
+                    successor->right = 0;
+                } else {
                     successor->right = removed->right;
                     successor->right->parent = successor;
-                    successor->black = removed->black;
-                    return removed;
                 }
+                successor->black = removed->black;
+                return removed;
+            }
 
-                if (successor->black == 0) {
-                    if (successor != removed->right) {
-                        successor->parent->left = 0;
-                    }
+            successor->black = removed->black;
+            removed->black = 1;
+            successor->left = removed->left;
+            successor->left->parent = successor;
+            successor_parent = successor->parent;
 
-                    RBT_REPLACE_PARENT(tree, removed, successor);
-                    successor->left = removed->left;
-                    successor->left->parent = successor;
-                    if (successor == removed->right) {
-                        successor->right = 0;
-                    } else {
-                        successor->right = removed->right;
-                        successor->right->parent = successor;
-                    }
-                    successor->black = removed->black;
-                    return removed;
-                }
+            if (removed->right == successor) {
+                successor->right = removed;
+            } else {
+                successor_parent->left = removed;
+                successor->right = removed->right;
+                successor->right->parent = successor;
+            }
 
-                {
-                    RedBlackNode* successor_parent;
-
-                    successor->black = removed->black;
-                    removed->black = 1;
-                    successor->left = removed->left;
-                    successor->left->parent = successor;
-                    successor_parent = successor->parent;
-
-                    if (removed->right == successor) {
-                        successor->right = removed;
-                    } else {
-                        successor_parent->left = removed;
-                        successor->right = removed->right;
-                        successor->right->parent = successor;
-                    }
-
-                    removed->right = 0;
-                    removed->left = 0;
-                    if ((successor->parent = removed->parent) != 0) {
-                        if (removed->parent->left == removed) {
-                            removed->parent->left = successor;
-                        } else {
-                            removed->parent->right = successor;
-                        }
-                    } else {
-                        tree->root = successor;
-                    }
-
-                    if (removed == successor_parent) {
-                        removed->parent = successor;
-                    } else {
-                        removed->parent = successor_parent;
-                    }
+            removed->right = 0;
+            removed->left = 0;
+            if ((successor->parent = removed->parent) != 0) {
+                if (removed->parent->left == removed) {
+                    removed->parent->left = successor;
+                } else {
+                    removed->parent->right = successor;
                 }
             } else {
-                child->black = 1;
-                if ((removed->left->parent = removed->parent) != 0) {
-                    if (removed->parent->left == removed) {
-                        removed->parent->left = removed->left;
-                    } else {
-                        removed->parent->right = removed->left;
-                    }
-                    removed->parent = 0;
-                } else {
-                    tree->root = removed->left;
-                }
-                return removed;
+                tree->root = successor;
+            }
+
+            if (removed == successor_parent) {
+                removed->parent = successor;
+            } else {
+                removed->parent = successor_parent;
             }
         } else {
-            child = removed->right;
-
-            if (child != 0) {
-                child->black = 1;
-                if ((removed->right->parent = removed->parent) != 0) {
-                    if (removed->parent->left == removed) {
-                        removed->parent->left = removed->right;
-                    } else {
-                        removed->parent->right = removed->right;
-                    }
-                    removed->parent = 0;
+            child->black = 1;
+            if ((removed->left->parent = removed->parent) != 0) {
+                if (removed->parent->left == removed) {
+                    removed->parent->left = removed->left;
                 } else {
-                    tree->root = removed->right;
-                }
-                return removed;
-            }
-            if (removed_parent == 0) {
-                tree->root = 0;
-                return removed;
-            }
-            if (removed->black == 0) {
-                if (removed_parent->left == removed) {
-                    removed_parent->left = 0;
-                } else {
-                    removed_parent->right = 0;
+                    removed->parent->right = removed->left;
                 }
                 removed->parent = 0;
-                return removed;
+            } else {
+                tree->root = removed->left;
             }
+            return removed;
+        }
+    } else {
+        child = removed->right;
+
+        if (child != 0) {
+            child->black = 1;
+            if ((removed->right->parent = removed->parent) != 0) {
+                if (removed->parent->left == removed) {
+                    removed->parent->left = removed->right;
+                } else {
+                    removed->parent->right = removed->right;
+                }
+                removed->parent = 0;
+            } else {
+                tree->root = removed->right;
+            }
+            return removed;
+        }
+        if (removed_parent == 0) {
+            tree->root = 0;
+            return removed;
+        }
+        if (removed->black == 0) {
+            if (removed_parent->left == removed) {
+                removed_parent->left = 0;
+            } else {
+                removed_parent->right = 0;
+            }
+            removed->parent = 0;
+            return removed;
         }
     }
 
@@ -328,6 +321,8 @@ RedBlackNode* RBT_RemoveNode(
     removed->parent = 0;
     return removed;
 }
+
+
 
 void RBT_InsertNode(RedBlackTree* tree, RedBlackNode* node) {
     RedBlackNode* current;

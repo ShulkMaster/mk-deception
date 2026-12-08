@@ -18,5 +18,6 @@ public:
     void GetOutTan(float*);
     int GetTime();
     unsigned int GetFlags();
+    int GetComponentCount() { return m_count / 3; }
 };
 #endif

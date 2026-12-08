@@ -1,8 +1,7 @@
 #include "dolphin/types.h"
+#include "dolphin/os.h"
+#include "sofdec/uty_timer.h"
 #include "runtime/asm_sequences.inc"
-
-#define UTY_BUS_CLOCK (*(u32*)0x800000F8)
-
 
 s32 utytmr_ch = 0;
 volatile s32 utytmr_init_cnt = 0;
@@ -56,5 +55,5 @@ void UTY_InitTmr(s32 channel)
         utytmr_unit = 1;
         return;
     }
-    utytmr_unit = UTY_BUS_CLOCK >> 2;
+    utytmr_unit = OS_TIMER_CLOCK;
 }

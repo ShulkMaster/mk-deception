@@ -1,4 +1,5 @@
 #include "game/nbc.h"
+#include "platform/gcmcardmsg.h"
 #include "platform/io.h"
 #include "runtime/utils.h"
 
@@ -6,8 +7,6 @@ struct TextTableInfo {
     const char** strings;
     int count;
 };
-
-extern const char* gc_mc_msg_text[];
 
 const char* nbc_general_text[] = {
 #include "game/nbc_general_text.inc"

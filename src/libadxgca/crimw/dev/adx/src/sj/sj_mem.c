@@ -2,17 +2,10 @@
 #include "dolphin/types.h"
 #include "runtime/cstring.h"
 
-typedef struct SJMemoryUuid {
-    u32 time_low;
-    u16 time_mid;
-    u16 time_high_and_version;
-    u8 clock_sequence_and_node[8];
-} SJMemoryUuid;
-
 typedef struct SJMemory {
     const SJInterface* interface;
     int used;
-    const SJMemoryUuid* uuid;
+    const SJUuid* uuid;
     s32 available;
     int read_position;
     u8* buffer;
@@ -21,10 +14,9 @@ typedef struct SJMemory {
     void* error_object;
 } SJMemory;
 
-RETAIL_LAYOUT_CHECK(SJMemoryUuidSizeCheck, sizeof(SJMemoryUuid) == 0x10);
 RETAIL_LAYOUT_CHECK(SJMemorySizeCheck, sizeof(SJMemory) == 0x24);
 
-static const SJMemoryUuid sjmem_uuid = {
+static const SJUuid sjmem_uuid = {
     0xDD9EEE41,
     0x1679,
     0x11D2,
@@ -266,7 +258,7 @@ void SJMEM_EntryErrFunc(SJ* sj, SJErrorCallback callback, void* object)
 const void* SJMEM_GetUuid(SJ* sj)
 {
     SJMemory* memory = (SJMemory*)sj;
-    const SJMemoryUuid* uuid;
+    const SJUuid* uuid;
 
     SJCRS_Lock();
     if (memory == 0) {

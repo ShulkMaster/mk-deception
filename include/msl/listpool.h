@@ -44,6 +44,8 @@ _ListNode* ListNodeFind(ListPool* pool, u32 id);
 void* ListNodeData(ListPool* pool, _ListNode* node);
 void ListNodeFree(ListPool* pool, _ListNode* node);
 _ListNode* ListNodeAlloc(ListPool* pool);
+void ListPoolReset(ListPool* pool);
+void ListPoolClearWatermark(ListPool* pool);
 int ListPoolAttach(
     ListPool* pool, void* memory, u32 element_count,
     u32 element_size);

@@ -1,13 +1,5 @@
 #include "sofdec/sfd_transport.h"
 
-/* same shifted-handle view: retail folds the first
- * buffer's offset into each displacement. Direct typed indexing changes
- * SFBUF_VfrmAddRead's codegen, so keep the view tied to SfdHandle's layout. */
-typedef struct SfdBufferHn {
-    unsigned char pad[0x1308];
-    SfdBufferState buffer;
-} SfdBufferHn;
-
 static inline int sfbuf_IsMemoryJoint(SJ* sj)
 {
     unsigned char buffer[8];
@@ -106,44 +98,29 @@ int SFBUF_RingGetDataSiz(SfdHandle* handle, int buffer_index)
 
 int SFBUF_GetTermFlg(SfdHandle* handle, int buffer_index)
 {
-    const unsigned char* object = (const unsigned char*)handle;
-    const unsigned char* first_flag =
-        (const unsigned char*)&handle->buffers[0].terminated;
-    return *(const int*)(object + (first_flag - object) +
-                         buffer_index * sizeof(SfdBufferState));
+    return handle->buffers[buffer_index].terminated;
 }
 
 void SFBUF_SetTermFlg(SfdHandle* handle, int buffer_index, int terminated)
 {
-    unsigned char* object = (unsigned char*)handle;
-    unsigned char* first_flag = (unsigned char*)&handle->buffers[0].terminated;
-    *(int*)(object + (first_flag - object) +
-            buffer_index * sizeof(SfdBufferState)) = terminated;
+    handle->buffers[buffer_index].terminated = terminated;
 }
 
 int SFBUF_GetPrepFlg(SfdHandle* handle, int buffer_index)
 {
-    const unsigned char* object = (const unsigned char*)handle;
-    const unsigned char* first_flag =
-        (const unsigned char*)&handle->buffers[0].prepared;
-    return *(const int*)(object + (first_flag - object) +
-                         buffer_index * sizeof(SfdBufferState));
+    return handle->buffers[buffer_index].prepared;
 }
 
 void SFBUF_SetPrepFlg(SfdHandle* handle, int buffer_index, int prepared)
 {
-    unsigned char* object = (unsigned char*)handle;
-    unsigned char* first_flag = (unsigned char*)&handle->buffers[0].prepared;
-    *(int*)(object + (first_flag - object) +
-            buffer_index * sizeof(SfdBufferState)) = prepared;
+    handle->buffers[buffer_index].prepared = prepared;
 }
 
 int SFBUF_VfrmAddRead(SfdHandle* handle, int buffer_index,
                       SfdTransportValue amount)
 {
     int result = 0;
-    SfdBufferHn* hn = (SfdBufferHn*)((unsigned char*)handle +
-                                     buffer_index * sizeof(SfdBufferState));
+    SfdBufferHn* hn = SFBUF_GET_HN(handle, buffer_index);
 
     if (hn->buffer.active == 0) {
         result = SFTRN_CallTrtTrif(handle, hn->buffer.input_transport, 12,
@@ -155,8 +132,7 @@ int SFBUF_VfrmAddRead(SfdHandle* handle, int buffer_index,
 
 int SFBUF_VfrmGetRead(SfdHandle* handle, int buffer_index, void** output)
 {
-    SfdBufferHn* hn = (SfdBufferHn*)((unsigned char*)handle +
-                                     buffer_index * sizeof(SfdBufferState));
+    SfdBufferHn* hn = SFBUF_GET_HN(handle, buffer_index);
     if (hn->buffer.active == 0) {
         return SFTRN_CallTrtTrif(handle, hn->buffer.input_transport, 11,
                                 (SfdTransportValue)output, 0);
@@ -166,8 +142,7 @@ int SFBUF_VfrmGetRead(SfdHandle* handle, int buffer_index, void** output)
 
 void SFBUF_AddRtotSj(SfdHandle* handle, int buffer_index, int amount)
 {
-    SfdBufferHn* hn = (SfdBufferHn*)((unsigned char*)handle +
-                                     buffer_index * sizeof(SfdBufferState));
+    SfdBufferHn* hn = SFBUF_GET_HN(handle, buffer_index);
 
     if (hn->buffer.work.ring.read_total >= 0) {
         hn->buffer.work.ring.read_total += amount;
@@ -186,8 +161,7 @@ int SFBUF_RingGetSj(SfdHandle* handle, int buffer_index, SJ** output)
 
 int SFBUF_GetWTot(SfdHandle* handle, int buffer_index)
 {
-    SfdBufferHn* hn = (SfdBufferHn*)((unsigned char*)handle +
-                                     buffer_index * sizeof(SfdBufferState));
+    SfdBufferHn* hn = SFBUF_GET_HN(handle, buffer_index);
     int token;
     int write_total;
     int read_total;
@@ -220,8 +194,7 @@ int SFBUF_GetRingBufSiz(SfdHandle* handle, int buffer_index)
 void SFBUF_RingSetDlm(SfdHandle* handle, int buffer_index,
                       unsigned char* position, unsigned char* end_position)
 {
-    SfdBufferHn* hn = (SfdBufferHn*)((unsigned char*)handle +
-                                     buffer_index * sizeof(SfdBufferState));
+    SfdBufferHn* hn = SFBUF_GET_HN(handle, buffer_index);
     int token;
 
     SFLIB_LockCs(&token);
@@ -233,8 +206,7 @@ void SFBUF_RingSetDlm(SfdHandle* handle, int buffer_index,
 void SFBUF_RingGetDlm(SfdHandle* handle, int buffer_index,
                       unsigned char** position, unsigned char** end_position)
 {
-    SfdBufferHn* hn = (SfdBufferHn*)((unsigned char*)handle +
-                                     buffer_index * sizeof(SfdBufferState));
+    SfdBufferHn* hn = SFBUF_GET_HN(handle, buffer_index);
     int token;
 
     SFLIB_LockCs(&token);
@@ -258,8 +230,7 @@ static inline int sfbuf_RingAddReadSub(SfdHandle* handle, int buffer_index,
     SfdBufferState* buffer;
     SfdBufferHn* hn;
 
-    hn = (SfdBufferHn*)((unsigned char*)handle +
-                        buffer_index * sizeof(SfdBufferState));
+    hn = SFBUF_GET_HN(handle, buffer_index);
     buffer = &hn->buffer;
     ring = &buffer->work.ring;
     sj = hn->buffer.work.ring.supply.stream_joint;
@@ -314,8 +285,7 @@ static inline int sfbuf_RingAddWriteSub(SfdHandle* handle, int buffer_index,
     SfdBufferState* buffer;
     SfdBufferHn* hn;
 
-    hn = (SfdBufferHn*)((unsigned char*)handle +
-                        buffer_index * sizeof(SfdBufferState));
+    hn = SFBUF_GET_HN(handle, buffer_index);
     buffer = &hn->buffer;
     ring = &buffer->work.ring;
     sj = hn->buffer.work.ring.supply.stream_joint;
@@ -363,8 +333,7 @@ int SFBUF_RingGetRead(SfdHandle* handle, int buffer_index,
     transfer->reserved[0] = 0;
     transfer->reserved[1] = 0;
     transfer->reserved[2] = 0;
-    hn = (SfdBufferHn*)((unsigned char*)handle +
-                        buffer_index * sizeof(SfdBufferState));
+    hn = SFBUF_GET_HN(handle, buffer_index);
     sj = hn->buffer.work.ring.supply.stream_joint;
     if (hn->buffer.active == 0 || sj == 0) {
         return 0;
@@ -392,8 +361,7 @@ int SFBUF_RingGetWrite(SfdHandle* handle, int buffer_index,
     transfer->reserved[0] = 0;
     transfer->reserved[1] = 0;
     transfer->reserved[2] = 0;
-    hn = (SfdBufferHn*)((unsigned char*)handle +
-                        buffer_index * sizeof(SfdBufferState));
+    hn = SFBUF_GET_HN(handle, buffer_index);
     sj = hn->buffer.work.ring.supply.stream_joint;
     if (hn->buffer.active == 0 || sj == 0) {
         return 0;
@@ -472,8 +440,7 @@ int SFBUF_SetSupplySj(SfdHandle* handle, SfdBufferSupply* supply)
     } else {
         buffer_index = 0;
     }
-    hn = (SfdBufferHn*)((unsigned char*)handle +
-                        buffer_index * sizeof(SfdBufferState));
+    hn = SFBUF_GET_HN(handle, buffer_index);
     buffer = &hn->buffer;
     ring = &buffer->work.ring;
     if (hn->buffer.storage_mode != 4) {

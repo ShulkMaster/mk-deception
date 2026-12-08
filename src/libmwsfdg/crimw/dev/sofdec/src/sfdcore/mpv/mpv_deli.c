@@ -39,7 +39,8 @@ const unsigned char* MPV_SearchDelim(const unsigned char* data, int length,
     return 0;
 }
 
-void* MPV_BsearchDelim(const unsigned char* data, int length, int mask) {
+const unsigned char* MPV_BsearchDelim(const unsigned char* data, int length,
+                                      int mask) {
     const unsigned char* end = data - length;
     int byte;
     int state = 0;
@@ -66,7 +67,7 @@ void* MPV_BsearchDelim(const unsigned char* data, int length, int mask) {
         case 3:
             if ((signed char)byte == 0) {
                 if (mask & MPV_CheckDelim(data)) {
-                    return (void*)data;
+                    return data;
                 }
                 state = 0;
             } else if ((signed char)byte != 1) {

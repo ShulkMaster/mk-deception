@@ -1,6 +1,7 @@
 #include "dolphin/types.h"
 #include "runtime/cstring.h"
 #include "sofdec/sfx.h"
+#include "sofdec/cft.h"
 #include "cri/cri_build.h"
 
 
@@ -14,9 +15,6 @@ typedef struct SFXLibraryWork {
     SFXHandle handles[8];
     u8 reserved_3d8[0x10];
 } SFXLibraryWork;
-
-extern SFXAObject* SFXA_Create(void);
-extern void CFT_Ycc420plnToArgb8888Init(void);
 
 const char sfx_ver_str[] =
     "\nCRI SFX/GC Ver.2.08 Build:" SFX_BUILD_DATE " " SFX_BUILD_TIME "\n";
@@ -53,7 +51,11 @@ void SFX_Destroy(SFXHandle* handle) {
     }
 }
 
-static inline SFXHandle* SFX_FindFreeHandle(void) {
+static s32 sfx_IsEnoughHnWorkSize(s32 buffer_size) {
+    return buffer_size >= 0x301f;
+}
+
+static SFXHandle* sfx_SearchFreeHn(void) {
     SFXHandle* handle = sfx_libwork.handles;
     s32 remaining = sfx_libwork.handle_count;
 
@@ -67,12 +69,8 @@ static inline SFXHandle* SFX_FindFreeHandle(void) {
     return 0;
 }
 
-static inline s32 sfx_IsEnoughWork(s32 buffer_size) {
-    return buffer_size >= 0x301f;
-}
-
 SFXHandle* SFX_Create(void* buffer, s32 buffer_size) {
-    SFXHandle* handle = SFX_FindFreeHandle();
+    SFXHandle* handle = sfx_SearchFreeHn();
     SFXZObject* depth;
     SFXAObject* alpha;
 
@@ -80,7 +78,7 @@ SFXHandle* SFX_Create(void* buffer, s32 buffer_size) {
         return handle;
     }
 
-    if (sfx_IsEnoughWork(buffer_size) != 1) {
+    if (sfx_IsEnoughHnWorkSize(buffer_size) != 1) {
         SFXLIB_Error(0, 0, "E201194: sfx_InitHn: work size is short.");
         return 0;
     }
@@ -137,12 +135,16 @@ void SFX_Finish(void) {
     }
 }
 
+static void sfx_InitLibWork(void) {
+    memset(&sfx_libwork, 0, sizeof(sfx_libwork));
+    sfx_libwork.handle_count = 8;
+    sfx_libwork.ccir_fx = 1;
+}
+
 void SFX_Init(void) {
     if (sfx_init_cnt < 1) {
         sfx_dummy = sfx_ver_str;
-        memset(&sfx_libwork, 0, sizeof(sfx_libwork));
-        sfx_libwork.handle_count = 8;
-        sfx_libwork.ccir_fx = 1;
+        sfx_InitLibWork();
         CFT_Ycc420plnToArgb8888Init();
         SFXSUD_Init();
         SFXZ_Init();

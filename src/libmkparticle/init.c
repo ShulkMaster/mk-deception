@@ -5,14 +5,9 @@
 static void init_transform_matrix(PfxVm* vm) {
     int i;
 
-    i = 0;
-    do {
-        PfxTransform* transform;
-
-        transform = &vm->transforms[i];
-        mat_set_identity(&transform->matrix);
-        i++;
-    } while (i < 3);
+    for (i = 0; i < 3; i++) {
+        mat_set_identity(&vm->transforms[i].matrix);
+    }
 }
 #pragma scheduling reset
 

@@ -49,7 +49,7 @@ s32 MPVCDEC_NintraBlocks(MPVContext* context)
     block->quantizer_scale = context->quantizer_scale;
     block->quant_matrix = (const u8*)context->nonintra_quant_matrix;
     context->coding.non_intra_mode = 1;
-    pattern = (s32)((u32)context->cbp_mask << 2);
+    pattern = context->cbp_mask << 2;
     params->coded_block_pattern = pattern;
     for (index = 0; index < 6; index++) {
         if (pattern < 0) {
@@ -57,7 +57,7 @@ s32 MPVCDEC_NintraBlocks(MPVContext* context)
             params->block_nonzero[index] =
                 context->decode_nonintra_block(context, block);
         }
-        pattern = (s32)((u32)pattern << 1);
+        pattern <<= 1;
     }
     DCT_FsriTransCbp(params);
     return 0;

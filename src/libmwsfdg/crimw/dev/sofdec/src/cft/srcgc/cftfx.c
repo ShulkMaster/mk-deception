@@ -4,16 +4,6 @@
 #include "sofdec/cft.h"
 #include "sofdec/mws_ycc.h"
 
-typedef float CFTMtx3D[3][3];
-typedef unsigned char CFTConvTable[256];
-
-extern void CFT_MakeInvConvTableCustom(CFTConvTable luma,
-                                       CFTConvTable chroma_u,
-                                       CFTConvTable chroma_v);
-extern void CFT_MakeInverseMtx3D(CFTMtx3D matrix, CFTMtx3D inverse);
-extern void CFT_MakeMtx3D(CFTMtx3D left, CFTMtx3D right,
-                          CFTMtx3D product);
-
 static CFTMtx3D cft_rgb_yuv_coeff = {
     {0.30078125f, 0.5859375f, 0.11328125f},
     {-0.171875f, -0.33984375f, 0.51171875f},
@@ -35,7 +25,6 @@ static float* cft_ptr_cr_rgb;
 static CFTMtx3D cft_yuv_rgb_coeff;
 static CFTMtx3D cft_basic_ccir601;
 
-/* clamp to the byte range */
 #define CFT_CLIP255(value)    \
     if ((value) < 0.0f) {     \
         (value) = 0.0f;       \
@@ -44,8 +33,6 @@ static CFTMtx3D cft_basic_ccir601;
         (value) = 255.0f;     \
     }
 
-/* One row of the table-driven alpha fill: two packs of table[luma] bytes, the row pointer
- * advanced by four inside the last index. */
 #define CFT_A256_ROW(dst, y, tbl)                                          \
     v0 = (((u32)(tbl)[(y)[0] & 0xFF] & 0xFF) << 24);                       \
     v0 |= (u32)(tbl)[(y)[1] & 0xFF] << 8;                                  \
@@ -54,7 +41,6 @@ static CFTMtx3D cft_basic_ccir601;
     (dst)[0] &= v0 | 0x00FF00FF;                                           \
     (dst)[1] &= v1 | 0x00FF00FF
 
-/* One row of the static luma-as-alpha conversion: the low word goes through t first. */
 #define CFT_A256_ROW_STATIC(dst, w, t)                                     \
     (t) = (((w) << 16) & 0xFF000000) | (((w) & 0xFF) << 8);               \
     (dst)[0] &= (((w) & 0xFF000000) | (((w) >> 8) & 0x0000FF00)) | 0x00FF00FF; \

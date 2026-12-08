@@ -61,12 +61,7 @@ int ScreenAction::Update(ScreenMgr* mgr, ScreenActionStack& stack,
 }
 
 void* ScreenAction::operator new(size_t size) {
-    char* name;
-    int tag;
-
-    name = (char*)"Action";
-    tag = 0x444e5941;
-    return ScreenUtil::Malloc(size, tag, name);
+    return ScreenUtil::Malloc(size, 0x444e5941, "Action");
 }
 
 void ScreenAction::operator delete(void* p) {

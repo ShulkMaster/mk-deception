@@ -234,6 +234,14 @@ struct SfdHandle {
     SfdTimerSummary timer_summaries[6];
 };
 
+typedef struct SfdBufferHn {
+    unsigned char pad[0x1308];
+    SfdBufferState buffer;
+} SfdBufferHn;
+
+#define SFBUF_GET_HN(handle, n) \
+    ((SfdBufferHn*)((unsigned char*)(handle) + (n) * sizeof(SfdBufferState)))
+
 RETAIL_LAYOUT_CHECK(SfdTransportInterfaceSizeCheck,
     sizeof(SfdTransportInterface) == 0x38);
 RETAIL_LAYOUT_CHECK(SfdBufferChannelSizeCheck,

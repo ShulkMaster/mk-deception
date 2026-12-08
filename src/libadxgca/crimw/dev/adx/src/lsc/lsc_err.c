@@ -1,11 +1,6 @@
 #include "runtime/cstdio.h"
 #include "cri/lsc.h"
 
-#undef va_start
-#define va_start(arguments, format) ((void)(format), __builtin_va_info(&(arguments)))
-
-typedef void (*LSCErrCallback)(void* object, char* message);
-
 LSCErrCallback lsc_err_func = 0;
 void* lsc_err_obj = 0;
 char lsc_err_msg[256];

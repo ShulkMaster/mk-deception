@@ -2,9 +2,6 @@
 #include "runtime/cstdio.h"
 #include "cri/cri_build.h"
 
-#undef va_start
-#define va_start(arguments, format) ((void)(format), __builtin_va_info(&(arguments)))
-
 struct SVMServerCallback {
     SVMServerFunction function;
     void* object;

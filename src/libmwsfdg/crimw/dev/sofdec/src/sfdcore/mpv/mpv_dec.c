@@ -1,18 +1,6 @@
 #include "sofdec/mpv_mc.h"
 #include "runtime/cstring.h"
 
-extern s16* mpvvlc_motion_0;
-extern s16* mpvvlc_motion_1;
-extern s16* mpvvlc_mbai_i_0;
-extern s16* mpvvlc_mbai_i_1;
-extern s16* mpvvlc_mbai_p_0;
-extern s16* mpvvlc_mbai_p_1;
-extern s16* mpvvlc_mbai_b_0;
-extern s16* mpvvlc_mbai_b_1;
-extern s16* mpvvlc_p_mbtype;
-extern s16* mpvvlc_b_mbtype;
-extern s16* mpvvlc_cbp;
-
 static int mpvdec_MotionSub(MPVBitReader* reader, MPVMotionInfo* motion,
                             s32* output, s32* predictor);
 

@@ -1,3 +1,5 @@
+#include "sofdec/uty_math.h"
+
 unsigned int UTY_MulDiv(int multiplicand, int multiplier, int divisor) {
     if (divisor == 0) {
         unsigned int limit = 0x80000000u;

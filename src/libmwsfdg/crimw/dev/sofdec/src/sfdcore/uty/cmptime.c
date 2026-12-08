@@ -1,3 +1,5 @@
+#include "sofdec/uty_math.h"
+
 int UTY_CmpTime(int count1, int scale1, int count2, int scale2)
 {
     int ret;

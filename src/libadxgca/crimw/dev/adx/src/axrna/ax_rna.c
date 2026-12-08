@@ -11,9 +11,6 @@
 #define AXRNA_BUFFER_SAMPLES 0x1000
 #define AXRNA_TRANSFER_BYTES 0x2000
 
-typedef struct RNAResource RNAResource;
-typedef void (*RNAErrorCallback)(void* object, const char* message);
-
 typedef struct AXRNAHandle {
     signed char used;
     unsigned char switches;
@@ -50,13 +47,6 @@ typedef struct AXRNAHandle {
 } AXRNAHandle;
 
 RETAIL_LAYOUT_CHECK(AXRNAHandleSizeCheck, sizeof(AXRNAHandle) == 0xE8);
-
-void RNAERR_EntryErrFunc(RNAErrorCallback callback, void* object);
-RNAResource* RNARES_Create(void);
-void RNARES_Destroy(RNAResource* resource);
-u32 RNARES_GetBuf(RNAResource* resource);
-u32 RNARES_GetBufSize(RNAResource* resource);
-void RNARES_Init(void);
 
 static const char axrna_build_string[] =
     "\nAXRNA Ver.1.04 Build:" AXRNA_BUILD_DATE " " AXRNA_BUILD_TIME "\n";

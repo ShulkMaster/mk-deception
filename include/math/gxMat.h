@@ -4,23 +4,14 @@
 #include "math/gxVect.h"
 
 typedef struct Mat33 {
-    union {
-        Vec col0_vec;
-        float col0[3];
-    };
+    Vec col0;
     union {
         int flags;
         float flags_pad;
     };
-    union {
-        Vec col1_vec;
-        float col1[3];
-    };
+    Vec col1;
     float pad1;
-    union {
-        Vec col2_vec;
-        float col2[3];
-    };
+    Vec col2;
     float pad2;
 } Mat33;
 
