@@ -2,6 +2,7 @@
 #define CRI_MFCI_H
 
 #include "dolphin/types.h"
+#include "cri/cri_cvfs.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -18,6 +19,7 @@ void mfCiClose(void* object);
 void* mfCiOpen(const char* filename, void* parameter, int mode);
 int mfCiGetFileSize(const char* filename);
 void mfCiExecServer(void);
+CvFsInterface* mfCiGetInterface(void);
 
 #ifdef __cplusplus
 }

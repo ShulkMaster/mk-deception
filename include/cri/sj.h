@@ -11,6 +11,13 @@ typedef struct SJCK {
 void SJRBF_Init(void);
 void SJRBF_Finish(void);
 
+typedef struct SJUuid {
+    u32 time_low;
+    u16 time_mid;
+    u16 time_high_and_version;
+    u8 clock_sequence_and_node[8];
+} SJUuid;
+
 typedef struct SJ SJ;
 typedef struct SJInterface SJInterface;
 typedef void (*SJErrorCallback)(void* object, int error);
@@ -33,6 +40,7 @@ struct SJ {
 };
 
 RETAIL_LAYOUT_CHECK(SJChunkSizeCheck, sizeof(SJCK) == 0x08);
+RETAIL_LAYOUT_CHECK(SJUuidSizeCheck, sizeof(SJUuid) == 0x10);
 RETAIL_LAYOUT_CHECK(SJInterfaceSizeCheck, sizeof(SJInterface) == 0x30);
 
 SJ* SJRBF_Create(void* buffer, int buffer_size, int extra_size);

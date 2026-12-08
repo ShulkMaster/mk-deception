@@ -54,14 +54,6 @@ RETAIL_LAYOUT_CHECK(SfmpsSavedSystemHeadersSizeCheck,
 int copy_sj_error;
 static unsigned char sfmps_libwork[0x10 + 8 * sizeof(MpsHandle)];
 
-typedef struct SfmpsBufHn {
-    unsigned char pad[0x1308];
-    SfdBufferState buffer;
-} SfmpsBufHn;
-
-#define SFMPS_BUF_HN(handle, n) \
-    ((SfmpsBufHn*)((unsigned char*)(handle) + (n) * sizeof(SfdBufferState)))
-
 static int sfmps_ExecServerSub(SfdHandle* handle);
 static int SFMPS_Init(SfdHandle* handle);
 static int SFMPS_Finish(SfdHandle* handle);
@@ -318,7 +310,7 @@ static void sfmps_ProcPrep(SfdHandle* handle)
     MpsSystemHeader system;
     MpsPackHeader pack;
     int prep_output2, prep_output, prep_user;
-    SfmpsBufHn* input_buffer;
+    SfdBufferHn* input_buffer;
     int size;
     int need;
 
@@ -330,7 +322,7 @@ static void sfmps_ProcPrep(SfdHandle* handle)
         if (SFBUF_GetPrepFlg(handle, handle->transports[1].parameter_10) == 1) {
             size = handle->create_config.buffer.buffer_sizes[0];
             need = handle->conditions_primary[22];
-            input_buffer = SFMPS_BUF_HN(handle, handle->transports[1].parameter_10);
+            input_buffer = SFBUF_GET_HN(handle, handle->transports[1].parameter_10);
             if (size <= 0) {
                 size = input_buffer->buffer.work.ring.supply.buffer_size;
             }
@@ -822,7 +814,7 @@ static int sfmps_DecodeOneUnit(SfdHandle* handle, const unsigned char* data,
     unsigned char* destination;
     int copy_size;
     int amount;
-    SfmpsBufHn* input;
+    SfdBufferHn* input;
     int proceed;
     int at_end;
 
@@ -926,7 +918,7 @@ no_system_header:
                 size--;
             }
             if (size > 0 && size < 4) {
-                input = SFMPS_BUF_HN(handle, handle->transports[1].parameter_10);
+                input = SFBUF_GET_HN(handle, handle->transports[1].parameter_10);
                 if (input->buffer.work.ring.supply.kind == 0 &&
                     (input->buffer.work.ring.supply.extra_size != 0 ||
                      input->buffer.work.ring.supply.field_14 != 0)) {

@@ -356,6 +356,17 @@ void MPVCDEC_InitFrm(MPVContext* context);
 s32 MPVVLC_IsVlcSizErr(void);
 void MPVVLC_Init(u8 *vlc, void *ixa);
 
+extern s16* mpvvlc_mbai_i_0;
+extern s16* mpvvlc_mbai_i_1;
+extern s16* mpvvlc_mbai_p_0;
+extern s16* mpvvlc_mbai_p_1;
+extern s16* mpvvlc_mbai_b_0;
+extern s16* mpvvlc_mbai_b_1;
+extern s16* mpvvlc_p_mbtype;
+extern s16* mpvvlc_b_mbtype;
+extern s16* mpvvlc_motion_0;
+extern s16* mpvvlc_motion_1;
+extern s16* mpvvlc_cbp;
 extern u32* mpvvlc_run_level_8;
 extern s16* mpvvlc_run_level_4;
 extern s16* mpvvlc_run_level_2;

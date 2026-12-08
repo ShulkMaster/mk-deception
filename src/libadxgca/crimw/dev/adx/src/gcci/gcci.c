@@ -10,13 +10,6 @@
 #define GCCI_DVD_PRIORITY 2
 #define GCCI_CANCEL_TIMEOUT_MS 2000
 
-typedef enum GcCiStatus {
-    GCCI_STATUS_IDLE = 0,
-    GCCI_STATUS_COMPLETE = 1,
-    GCCI_STATUS_TRANSFERRING = 2,
-    GCCI_STATUS_ERROR = 3
-} GcCiStatus;
-
 typedef struct GcCiObject {
     signed char used;
     unsigned char reserved_01;
@@ -41,41 +34,8 @@ typedef struct GcCiDebug {
     s32 canceling;
 } GcCiDebug;
 
-typedef void (*GcCiErrorCallback)(void* object, const char* message,
-                                  void* handle);
-
-typedef struct CvFsInterface {
-    void (*ExecServer)(void);
-    void (*EntryErrFunc)(GcCiErrorCallback callback, void* object);
-    int (*GetFileSize)(const char* filename);
-    int (*GetFreeSize)(void);
-    void* (*Open)(const char* filename, void* parameter, int mode);
-    void (*Close)(void* object);
-    int (*Seek)(void* object, int offset, int origin);
-    int (*Tell)(void* object);
-    int (*ReqRd)(void* object, int sectors, void* buffer);
-    int (*ReqWr)(void* object, int sectors, void* buffer);
-    void (*StopTr)(void* object);
-    GcCiStatus (*GetStat)(void* object);
-    int (*GetSctLen)(void* object);
-    void (*SetSctLen)(void* object, int sector_length);
-    int (*GetNumTr)(void* object);
-    int (*ChangeDir)(const char* dirname);
-    int (*IsExistFile)(const char* filename);
-    int (*GetNumFiles)(void);
-    int (*LoadDirInfo)(const char* dirname, void* info, int count);
-    int (*GetMaxByteRate)(void* object);
-    int (*MakeDir)(const char* dirname);
-    int (*RemoveDir)(const char* dirname);
-    int (*DeleteFile)(const char* filename);
-    int (*GetFileSizeEx)(const char* filename, void* parameter);
-    int (*OptFn1)(void* object, int operation, int arg2, int arg3);
-    int (*OptFn2)(void* object, int arg1, int arg2, int arg3);
-} CvFsInterface;
-
-GcCiStatus gcCiGetStat(void* object);
-void gcCiEntryErrFunc(GcCiErrorCallback callback, void* object);
-CvFsInterface* gcCiGetInterface(void);
+CvFsStatus gcCiGetStat(void* object);
+void gcCiEntryErrFunc(CvFsErrorCallback callback, void* object);
 
 const char gcg_ci_build_str[] =
     "\nGCCI Ver.1.09 Build:" GCCI_BUILD_DATE " " GCCI_BUILD_TIME "\n";
@@ -89,7 +49,7 @@ CvFsInterface gcg_ci_vtbl = {
 
 GcCiDebug gcg_ci_debug;
 void* gcg_ci_err_obj;
-GcCiErrorCallback gcg_ci_err_func;
+CvFsErrorCallback gcg_ci_err_func;
 GcCiObject gcg_ci_obj[GCCI_MAX_HANDLES];
 const char* volatile gcg_ci_build_ptr;
 extern int gcg_ci_rdmode[1];
@@ -162,7 +122,7 @@ int gcCiGetSctLen(void* object)
     return handle->sector_length;
 }
 
-GcCiStatus gcCiGetStat(void* object)
+CvFsStatus gcCiGetStat(void* object)
 {
     GcCiObject* handle = object;
 
@@ -170,7 +130,7 @@ GcCiStatus gcCiGetStat(void* object)
         if (gcg_ci_err_func != 0) {
             gcg_ci_err_func(gcg_ci_err_obj, "E0092912:handl is null.", 0);
         }
-        return GCCI_STATUS_IDLE;
+        return CVFS_STATUS_IDLE;
     }
     return handle->status;
 }
@@ -186,8 +146,8 @@ static inline int gcci_is_idle(const GcCiObject* handle)
 {
     int idle = 0;
 
-    if (handle->status == GCCI_STATUS_COMPLETE ||
-        handle->status == GCCI_STATUS_IDLE) {
+    if (handle->status == CVFS_STATUS_COMPLETE ||
+        handle->status == CVFS_STATUS_IDLE) {
         idle = 1;
     }
     return idle;
@@ -217,8 +177,8 @@ void gcCiStopTr(void* object)
         gcci_call_error("E0092912:handl is null.", 0);
         return;
     }
-    if (handle->status == GCCI_STATUS_COMPLETE ||
-        handle->status == GCCI_STATUS_IDLE) {
+    if (handle->status == CVFS_STATUS_COMPLETE ||
+        handle->status == CVFS_STATUS_IDLE) {
         return;
     }
     DVDGetCommandBlockStatus(&handle->file_info.cb);
@@ -242,8 +202,8 @@ void gcCiStopTr(void* object)
             break;
         }
     }
-    handle->status = GCCI_STATUS_IDLE;
-    gcg_ci_debug.transfer_status = GCCI_STATUS_IDLE;
+    handle->status = CVFS_STATUS_IDLE;
+    gcg_ci_debug.transfer_status = CVFS_STATUS_IDLE;
     DVDGetCommandBlockStatus(&handle->file_info.cb);
     DVDGetDriveStatus();
 }
@@ -254,7 +214,7 @@ static inline void gcci_update_transfer(GcCiObject* handle)
     int read_length;
     unsigned char* fill;
 
-    if (handle->used != 1 || handle->status != GCCI_STATUS_TRANSFERRING) {
+    if (handle->used != 1 || handle->status != CVFS_STATUS_TRANSFERRING) {
         return;
     }
 
@@ -262,8 +222,8 @@ static inline void gcci_update_transfer(GcCiObject* handle)
     gcg_ci_debug.dvd_status = handle->dvd_status;
     switch (handle->dvd_status) {
     case DVD_STATE_FATAL_ERROR:
-        handle->status = GCCI_STATUS_ERROR;
-        gcg_ci_debug.transfer_status = GCCI_STATUS_ERROR;
+        handle->status = CVFS_STATUS_ERROR;
+        gcg_ci_debug.transfer_status = CVFS_STATUS_ERROR;
         break;
     case DVD_STATE_END:
         read_length = handle->request_sectors * handle->sector_length;
@@ -280,8 +240,8 @@ static inline void gcci_update_transfer(GcCiObject* handle)
             memset(fill, 0, nbyte);
             DCStoreRange(fill, nbyte);
         }
-        handle->status = GCCI_STATUS_COMPLETE;
-        gcg_ci_debug.transfer_status = GCCI_STATUS_COMPLETE;
+        handle->status = CVFS_STATUS_COMPLETE;
+        gcg_ci_debug.transfer_status = CVFS_STATUS_COMPLETE;
         break;
     case DVD_STATE_CANCELED:
         nbyte = DVDGetTransferredSize(&handle->file_info);
@@ -289,7 +249,7 @@ static inline void gcci_update_transfer(GcCiObject* handle)
         handle->transfer_length =
             handle->sector_length * (nbyte / handle->sector_length);
         handle->sector_position += nbyte / handle->sector_length;
-        handle->status = gcg_ci_debug.transfer_status = GCCI_STATUS_IDLE;
+        handle->status = gcg_ci_debug.transfer_status = CVFS_STATUS_IDLE;
         break;
     }
 }
@@ -300,7 +260,7 @@ static inline s32 gcci_is_any_transferring(GcCiObject* table)
 
     for (index = 0; index < GCCI_MAX_HANDLES; index++) {
         if (table[index].used == 1 &&
-            table[index].status == GCCI_STATUS_TRANSFERRING) {
+            table[index].status == CVFS_STATUS_TRANSFERRING) {
             return 1;
         }
     }
@@ -356,8 +316,8 @@ int gcCiReqRd(void* object, int sectors, void* buffer)
     }
 
     if (sectors == 0) {
-        handle->status = GCCI_STATUS_COMPLETE;
-        gcg_ci_debug.transfer_status = GCCI_STATUS_COMPLETE;
+        handle->status = CVFS_STATUS_COMPLETE;
+        gcg_ci_debug.transfer_status = CVFS_STATUS_COMPLETE;
         return 0;
     }
 
@@ -372,8 +332,8 @@ int gcCiReqRd(void* object, int sectors, void* buffer)
     if (offset + length > handle->file_size) {
         length = handle->file_size - offset;
         if (length < 0) {
-            handle->status = GCCI_STATUS_COMPLETE;
-            gcg_ci_debug.transfer_status = GCCI_STATUS_COMPLETE;
+            handle->status = CVFS_STATUS_COMPLETE;
+            gcg_ci_debug.transfer_status = CVFS_STATUS_COMPLETE;
             return sectors;
         }
     }
@@ -391,8 +351,8 @@ int gcCiReqRd(void* object, int sectors, void* buffer)
         return 0;
     }
 
-    handle->status = GCCI_STATUS_TRANSFERRING;
-    gcg_ci_debug.transfer_status = GCCI_STATUS_TRANSFERRING;
+    handle->status = CVFS_STATUS_TRANSFERRING;
+    gcg_ci_debug.transfer_status = CVFS_STATUS_TRANSFERRING;
     return handle->request_sectors;
 }
 
@@ -539,7 +499,7 @@ void* gcCiOpen(const char* filename, void* parameter, int mode)
     handle->transfer_buffer = 0;
     handle->request_sectors = 0;
     handle->transfer_length = 0;
-    handle->status = GCCI_STATUS_IDLE;
+    handle->status = CVFS_STATUS_IDLE;
     handle->used = 1;
     return handle;
 }
@@ -583,7 +543,7 @@ int gcCiGetFileSize(const char* filename)
     return file_size;
 }
 
-void gcCiEntryErrFunc(GcCiErrorCallback callback, void* object)
+void gcCiEntryErrFunc(CvFsErrorCallback callback, void* object)
 {
     gcg_ci_err_func = callback;
     gcg_ci_err_obj = object;

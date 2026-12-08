@@ -1106,7 +1106,8 @@ config.libs = [
                    extra_cflags=["-opt", "off", "-O4,s"]),
             Object(Matching("GQNE5D"), "mwMemHdrless.o", source="mw/mwMemHdrless.c",
                    extra_cflags=["-opt", "off", "-O4,s", "-use_lmw_stmw on", "-inline noauto"]),
-            Object(Matching, "mwMemDebug.o", source="mw/mwMemDebug.c"),
+            Object(Matching, "mwMemDebug.o", source="mw/mwMemDebug.c",
+                   extra_cflags=["-str reuse,pool,readonly"]),
             Object(Matching("GQNE5D"), "mwMemFixed.o", source="mw/mwMemFixed.c",
                    extra_cflags=["-use_lmw_stmw on", "-O3,s", "-inline noauto"]),
             Object(Matching("GQNE5D"), "mwMemNormal.o", source="mw/mwMemNormal.c",
@@ -2702,7 +2703,7 @@ config.libs = [
                 Matching,
                 "libmkparticle_release.a/mk6/particles/build/gc/mkparticle_gc_Data/release/texture_anim.o",
                 source="libmkparticle/texture_anim.c",
-                extra_cflags=["-O4,s", "-schedule off"],
+                extra_cflags=["-O4,s", "-schedule off", "-opt nopeephole"],
             ),
             Object(
                 Matching,
@@ -2791,7 +2792,7 @@ config.libs = [
                 Matching,
                 "libmkparticle_release.a/mk6/particles/build/gc/mkparticle_gc_Data/release/metrics.o",
                 source="libmkparticle/metrics.c",
-                extra_cflags=["-O4,s", "-inline off", "-schedule off", "-opt nopeephole", "-pooldata off"],
+                extra_cflags=["-O4,s", "-inline off", "-schedule off", "-opt nopeephole", "-pooldata off", "-str reuse,pool"],
             ),
             Object(
                 Matching,
@@ -2826,7 +2827,7 @@ config.libs = [
                 Matching,
                 "libmkparticle_release.a/mk6/particles/build/gc/mkparticle_gc_Data/release/pfx2d.o",
                 source="libmkparticle/pfx2d.c",
-                extra_cflags=["-O4,s"],
+                extra_cflags=["-O4,s", "-schedule off", "-opt nopeephole", "-inline noauto"],
             ),
             Object(
                 Matching,

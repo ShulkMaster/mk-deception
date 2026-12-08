@@ -2,7 +2,6 @@
 #define MOVIE_CONFIG_H
 
 #include "mw/mwMemHeap.h"
-typedef struct _mwMemHeap _mwMemHeap;
 
 #ifdef __cplusplus
 extern "C" {

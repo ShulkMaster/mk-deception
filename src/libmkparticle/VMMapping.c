@@ -100,11 +100,6 @@ void __VMAllocVirtualToARAMLUT(void)
     }
 }
 
-static inline void clear_aram_virtual_mapping(u32 byte_offset)
-{
-    *(u32*)((u8*)g_baseARAMtoVM + byte_offset) = 0;
-}
-
 void __VMAllocARAMToVirtualLUT(void)
 {
     u32 byte_offset;
@@ -114,6 +109,6 @@ void __VMAllocARAMToVirtualLUT(void)
     for (byte_offset = 0;
          byte_offset != 0x1000 * sizeof(*g_baseARAMtoVM);
          byte_offset += sizeof(*g_baseARAMtoVM)) {
-        clear_aram_virtual_mapping(byte_offset);
+        *(u32*)((u8*)g_baseARAMtoVM + byte_offset) = 0;
     }
 }

@@ -2,13 +2,6 @@
 #include "sofdec/sfd_error.h"
 #include "sofdec/sfd_transport.h"
 
-typedef struct SfdPtsBufferHn {
-    unsigned char player_prefix[0x1308];
-    SfdBufferState buffer;
-} SfdPtsBufferHn;
-
-RETAIL_LAYOUT_CHECK(SfdPtsBufferHnSizeCheck, sizeof(SfdPtsBufferHn) == 0x137C);
-
 #define SFPTS_WRAP(n, num) (((n) < (num)) ? (n) : (n) - (num))
 
 int SFPTS_IsPtsQueFull(SfdHandle* handle, int buffer_index)
@@ -75,15 +68,14 @@ static void sfpts_ReadPtsQueSub(SfdPtsQueue* queue, unsigned int position,
 int SFPTS_ReadPtsQue(SfdHandle* handle, int buffer_index,
                      unsigned int position, SfdPtsEntry* output)
 {
-    SfdPtsBufferHn* hn;
+    SfdBufferHn* hn;
     SfdPtsEntry* entries;
     unsigned int buffer_start;
     unsigned int buffer_size;
 
     output->pts = -1;
     buffer_start = (unsigned int)handle->buffers[buffer_index].work.ring.supply.buffer;
-    hn = (SfdPtsBufferHn*)((unsigned char*)handle +
-                           buffer_index * sizeof(SfdBufferState));
+    hn = SFBUF_GET_HN(handle, buffer_index);
     entries = hn->buffer.work.ring.pts_queue.entries;
     buffer_size = hn->buffer.work.ring.supply.buffer_size;
     if (entries == 0) {

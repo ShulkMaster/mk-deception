@@ -2,49 +2,65 @@
 
 #include "mw/mwMemPlatform.h"
 
-static const char stringBase0[] =
-    "\n\0"
-    "*****************************************************************\n\0"
-    "   Heap Name           : %s\n\0"
-    "           Top Address : 0x%08x  \n\0"
-    "        Bottom Address : 0x%08x  \n\0"
-    "         Allocated Mem : %08d bytes 0x%08x  \n\0"
-    "         Peak Mem Size : %08d bytes 0x%08x  \n\0"
-    "      Current Mem Size : %08d bytes 0x%08x  \n\0"
-    "  Allocated Num Blocks : %d  [ used: %d || free: %d || to be freed: %d ]\n\0"
-    "      Peak Num Mallocs : %u\n\0"
-    "   Current Num Mallocs : %u\n\0"
-    "        Overflow Status: %s\n\0"
-    "FALSE\0TRUE\0"
-    " NUM of Free Blocks   : %d\n\0"
-    " Max Size Free Blocks : %d\n\0"
-    "=> DumpHeapFreeList(%s) ...\n\0"
-    "          Size           Start(freeHdr)    End(freeHdr+data)\n\0"
-    " ----------------------+-----------------+-------------------------\n\0"
-    " %8.2fK  0x%08x   0x%08p       0x%08p\n\0"
-    "*********************************************************************************************\n\0"
-    "=> Function DumpHeapUsedFree(%s)  ...............\n\0"
-    "    Type            Size                  Start(Hdr)    End(Hdr+data+struct)\n\0"
-    " ----------+------------------------+-----------------+-------------------------\n\0"
-    " %s        %08d  0x%08x   0x%08x   0x%08x   \n\0"
-    "FREE\0"
-    " %s        %08d  0x%08x   0x%08x   0x%08x  \n\0"
-    "USED\0"
-    "memDebugHeapTagSummary() is unavaible with MEM_DEBUG_BUILD disabled!\n\0"
-    "memDebugVerifyHdrFtr() is unavailable with MEM_DEBUG_BUILD disabled!\n\0"
-    "memDebugVerifyMemSize() is unavailable with MEM_DEBUG_BUILD disabled!\n\0"
-    "*************************************************************\n\0"
-    "   Total Memory\n\0"
-    "   Total Reserved Mem  : %08d bytes 0x%08x  \n\0"
-    "   Peak Used Mem       : %08d bytes 0x%08x  \n\0"
-    "   Current Used Mem    : %08d bytes 0x%08x  \n\0"
-    "   Current Free Mem    : %08d bytes 0x%08x  \n\0"
-    "   Peak Num Mallocs    :  %d\n\0"
-    "   Current Num Mallocs :  %d\n\0"
-    "memDebugGetTagMemSize() is unavailable with MEM_DEBUG_BUILD disabled!\n\0"
-    "memDebugHeapTag() is unavailable with MEM_DEBUG_BUILD disabled!\n\0"
-    "memDebugHeap() is unavailable with MEM_DEBUG_BUILD disabled!\n";
+static void fn_stub1(void) {
+    MEMPRINT("\n");
+    MEMPRINT("*****************************************************************\n");
+    MEMPRINT("   Heap Name           : %s\n");
+    MEMPRINT("           Top Address : 0x%08x  \n");
+    MEMPRINT("        Bottom Address : 0x%08x  \n");
+    MEMPRINT("         Allocated Mem : %08d bytes 0x%08x  \n");
+    MEMPRINT("         Peak Mem Size : %08d bytes 0x%08x  \n");
+    MEMPRINT("      Current Mem Size : %08d bytes 0x%08x  \n");
+    MEMPRINT("  Allocated Num Blocks : %d  [ used: %d || free: %d || to be freed: %d ]\n");
+    MEMPRINT("      Peak Num Mallocs : %u\n");
+    MEMPRINT("   Current Num Mallocs : %u\n");
+    MEMPRINT("        Overflow Status: %s\n");
+    MEMPRINT("FALSE");
+    MEMPRINT("TRUE");
+    MEMPRINT(" NUM of Free Blocks   : %d\n");
+    MEMPRINT(" Max Size Free Blocks : %d\n");
+}
+
+static void fn_stub2(void) {
+    MEMPRINT("=> DumpHeapFreeList(%s) ...\n");
+    MEMPRINT("          Size           Start(freeHdr)    End(freeHdr+data)\n");
+    MEMPRINT(" ----------------------+-----------------+-------------------------\n");
+    MEMPRINT(" %8.2fK  0x%08x   0x%08p       0x%08p\n");
+}
+
+static void fn_stub3(void) {
+    MEMPRINT("*********************************************************************************************\n");
+    MEMPRINT("=> Function DumpHeapUsedFree(%s)  ...............\n");
+    MEMPRINT("    Type            Size                  Start(Hdr)    End(Hdr+data+struct)\n");
+    MEMPRINT(" ----------+------------------------+-----------------+-------------------------\n");
+    MEMPRINT(" %s        %08d  0x%08x   0x%08x   0x%08x   \n");
+    MEMPRINT("FREE");
+    MEMPRINT(" %s        %08d  0x%08x   0x%08x   0x%08x  \n");
+    MEMPRINT("USED");
+}
+
+static void fn_stub4(void) {
+    MEMPRINT("memDebugHeapTagSummary() is unavaible with MEM_DEBUG_BUILD disabled!\n");
+    MEMPRINT("memDebugVerifyHdrFtr() is unavailable with MEM_DEBUG_BUILD disabled!\n");
+    MEMPRINT("memDebugVerifyMemSize() is unavailable with MEM_DEBUG_BUILD disabled!\n");
+}
+
+static void fn_stub5(void) {
+    MEMPRINT("*************************************************************\n");
+    MEMPRINT("   Total Memory\n");
+    MEMPRINT("   Total Reserved Mem  : %08d bytes 0x%08x  \n");
+    MEMPRINT("   Peak Used Mem       : %08d bytes 0x%08x  \n");
+    MEMPRINT("   Current Used Mem    : %08d bytes 0x%08x  \n");
+    MEMPRINT("   Current Free Mem    : %08d bytes 0x%08x  \n");
+    MEMPRINT("   Peak Num Mallocs    :  %d\n");
+    MEMPRINT("   Current Num Mallocs :  %d\n");
+}
+
+static void fn_stub6(void) {
+    MEMPRINT("memDebugGetTagMemSize() is unavailable with MEM_DEBUG_BUILD disabled!\n");
+    MEMPRINT("memDebugHeapTag() is unavailable with MEM_DEBUG_BUILD disabled!\n");
+}
 
 void memDebugHeap(struct _mwMemHeap* heap) {
-    MEMPRINT(&stringBase0[0x713]);
+    MEMPRINT("memDebugHeap() is unavailable with MEM_DEBUG_BUILD disabled!\n");
 }
