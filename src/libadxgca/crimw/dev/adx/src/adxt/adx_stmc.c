@@ -18,9 +18,6 @@ enum {
     ADXSTM_NUM_OBJECTS = 40
 };
 
-typedef struct ADXStream ADXStream;
-typedef void (*ADXStreamEosCallback)(void* object);
-
 struct ADXStream {
     s8 used;
     s8 status;

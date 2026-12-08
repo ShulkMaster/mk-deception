@@ -3,10 +3,15 @@
 
 #include "cri/adxt_internal.h"
 
+typedef void (*ADXStreamEosCallback)(void* object);
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
+void ADXSTM_EntryEosFunc(
+    ADXStream* stream, ADXStreamEosCallback callback, void* object);
+s32 ADXSTM_GetNumSctIbuf(ADXStream* stream);
 s32 ADXSTM_SetBufSize(ADXStream* stream, s32 minimum_size, s32 maximum_size);
 void ADXSTM_ExecServer(void);
 void ADXSTMF_ExecHndl(ADXStream* stream);

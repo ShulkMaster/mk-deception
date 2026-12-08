@@ -86,8 +86,6 @@ typedef int (*SfdMpvSizeCallback)(SfdCallbackObject object, int width,
 typedef void (*SfdMpvHeaderCallback)(SfdCallbackObject object,
                                      const void* data, int size);
 
-extern const SfdTransportInterface SFD_tr_ad_adxt;
-
 typedef struct SfdMpvTimerOverlay {
     unsigned char reserved_000[0x1C];
     SfdTimeCode reformed_timecode;

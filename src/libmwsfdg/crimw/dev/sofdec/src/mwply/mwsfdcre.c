@@ -179,9 +179,6 @@ typedef struct MwsHeaderInfo {
     int audio_channels;
 } MwsHeaderInfo;
 
-extern const SfdTransportInterface SFD_tr_sd_mps;
-extern const SfdTransportInterface SFD_tr_vd_mpv, SFD_tr_ad_adxt;
-extern const SfdTransportInterface SFD_tr_vo_manu, SFD_tr_ao_auto_p;
 extern MwsLibraryWork* MWSFLIB_GetLibWorkPtr(void);
 extern void MWSFLIB_SfdErrFunc(SfdCallbackObject, int);
 extern void SFD_AnalyCreInf(void* data, int size, SfdCreateInfo* info);

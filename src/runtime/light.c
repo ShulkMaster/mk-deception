@@ -60,10 +60,6 @@ static inline MkObj* valid_linked_obj(MkxRpLight* mkx) {
     return obj;
 }
 
-static inline unsigned char rp_light_type(RpLight* light) {
-    return light->object.object.subType;
-}
-
 static inline void clear_light_low_flags(RpLight* light) {
     light->object.object.flags =
         light->object.object.flags & 0xFC;
@@ -132,6 +128,47 @@ void obj_change_to_skinned_obj_light_list(MkObj* obj, LightDef* def) {
     if (obj != 0) {
         obj->light_flags = 0x400;
     }
+}
+
+RpLight* create_soft_spot_light(MkObj* parent, LightDef* def) {
+    RpLight* light;
+    RwFrame* frame;
+    MkObj* mkobj;
+
+    light = RpLightCreate(0x82);
+    if (light == 0) {
+        return 0;
+    }
+    RpLightSetColor(light, &def->color);
+    RpLightSetConeAngle(light, def->coneAngle);
+    RpLightSetRadius(light, def->spotRadius);
+
+    if (parent != 0) {
+        frame = parent->frame;
+        mkobj = parent;
+    } else {
+        frame = RwFrameCreate();
+        if (frame == 0) {
+            RpLightDestroy(light);
+            return 0;
+        }
+        mkobj = get_mkobj_frame(0x200A, frame);
+    }
+
+    _rwObjectHasFrameSetFrame(light, frame);
+    mkobj->flags.transform_dirty = 1;
+    mkobj->flags.bit08_7 = 1;
+    mkobj->light_flags = def->flags;
+    mkobj->pos.value.x = def->field1C;
+    mkobj->pos.value.y = def->field20;
+    mkobj->pos.value.z = def->field24;
+    mkobj->ang_row.value.x = def->field28;
+    mkobj->ang_row.value.y = def->field2C;
+    mkobj->ang_row.value.z = def->field30;
+    insert_fgnd_mkobj(mkobj);
+    update_mkobj(mkobj);
+    RpWorldAddLight(World, light);
+    return light;
 }
 
 RpLight* create_spot_light(MkObj* parent, LightDef* def) {
@@ -428,47 +465,6 @@ void load_lights(LightDef** defs, MkPtr** list) {
     }
 }
 
-static inline RpLight* create_type5_spot(MkObj* parent, LightDef* def) {
-    RpLight* light;
-    RwFrame* frame;
-    MkObj* mkobj;
-
-    light = RpLightCreate(0x82);
-    if (light == 0) {
-        return 0;
-    }
-    RpLightSetColor(light, &def->color);
-    RpLightSetConeAngle(light, def->coneAngle);
-    RpLightSetRadius(light, def->spotRadius);
-
-    if (parent != 0) {
-        frame = parent->frame;
-        mkobj = parent;
-    } else {
-        frame = RwFrameCreate();
-        if (frame == 0) {
-            RpLightDestroy(light);
-            return 0;
-        }
-        mkobj = get_mkobj_frame(0x200A, frame);
-    }
-
-    _rwObjectHasFrameSetFrame(light, frame);
-    mkobj->flags.transform_dirty = 1;
-    mkobj->flags.bit08_7 = 1;
-    mkobj->light_flags = def->flags;
-    mkobj->pos.value.x = def->field1C;
-    mkobj->pos.value.y = def->field20;
-    mkobj->pos.value.z = def->field24;
-    mkobj->ang_row.value.x = def->field28;
-    mkobj->ang_row.value.y = def->field2C;
-    mkobj->ang_row.value.z = def->field30;
-    insert_fgnd_mkobj(mkobj);
-    update_mkobj(mkobj);
-    RpWorldAddLight(World, light);
-    return light;
-}
-
 #pragma push
 #pragma opt_common_subs off
 MkObj* load_light(LightDef* def, MkPtr** list, MkObj* parent) {
@@ -607,7 +603,7 @@ MkObj* load_light(LightDef* def, MkPtr** list, MkObj* parent) {
         goto failed;
 
     case 5:
-        light = create_type5_spot(parent, def);
+        light = create_soft_spot_light(parent, def);
         if (light == 0) {
             goto failed;
         }

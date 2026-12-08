@@ -24,14 +24,6 @@ private:
 }
 
 namespace {
-static inline void append_mount_path(
-    std::basic_string<char, std::char_traits<char>, mwFileMemAllocator<char, 3> >& full_path,
-    const char* path)
-{
-    size_t length = strlen(path);
-    full_path.append(path, length);
-}
-
 class mwFileDummyMountPoint : public mwFileMountPoint {
 public:
     mwFileDummyMountPoint(const char* first, const char* last);
@@ -352,10 +344,10 @@ int mwFileDirectoryMountPoint::initialize(const char* path)
 
     _mwFilePlatformInterlockedIncrement(parent->referenceCount());
     directory = parent->getInternalPath();
-    append_mount_path(directory, remainder);
+    directory.append(remainder);
     std::replace(directory.begin(), directory.end(), '\\', '/');
     if (directory[directory.length() - 1] != '/') {
-        append_mount_path(directory, "/");
+        directory.append("/");
     }
     return 0;
 }
@@ -372,7 +364,7 @@ int mwFileDirectoryMountPoint::startOpenFileCommand(
     std::basic_string<char, std::char_traits<char>, mwFileMemAllocator<char, 3> > full_path;
     full_path.reserve(directory.length() + strlen(path));
     full_path.assign(directory, 0, -1);
-    append_mount_path(full_path, path);
+    full_path.append(path);
 
     mwFileMountPoint* mount_point;
     int error = mwFileMountTable::spTable->getMountPointFromPath(
@@ -391,7 +383,7 @@ int mwFileDirectoryMountPoint::convertToPlatformPath(
     std::basic_string<char, std::char_traits<char>, mwFileMemAllocator<char, 3> > full_path;
     full_path.reserve(directory.length() + strlen(path));
     full_path.assign(directory, 0, -1);
-    append_mount_path(full_path, path);
+    full_path.append(path);
 
     mwFileMountPoint* mount_point;
     int error = mwFileMountTable::spTable->getMountPointFromPath(

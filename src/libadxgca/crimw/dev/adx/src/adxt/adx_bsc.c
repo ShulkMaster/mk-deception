@@ -157,8 +157,7 @@ const short skg_prim_tbl[1024] = {
     0x67DF, 0x67E5, 0x6803, 0x6809, 0x6811, 0x6817, 0x682D, 0x6839
 };
 
-static inline void ADXB_CopySamples(short* output, const short* extra,
-                                    s32 count)
+static void memcpy2(short* output, const short* extra, s32 count)
 {
     for (; count > 0; count--) {
         *output++ = *extra++;
@@ -201,7 +200,22 @@ void ADXB_ExecHndl(AdxBasicDecoderExt* decoder)
     }
 }
 
-static inline void ADXB_FinishDecode(AdxBasicDecoderExt* decoder)
+static void ADXB_CopyExtraBufMono(short* buffer, s32 buffer_size, s32 count)
+{
+    short* source = &buffer[buffer_size];
+
+    while (count-- > 0) {
+        *buffer++ = *source++;
+    }
+}
+
+static void ADXB_CopyExtraBufSte(short* buffer, s32 buffer_size, s32 distance, s32 count)
+{
+    memcpy2(buffer, &buffer[buffer_size], count);
+    memcpy2(&buffer[distance], &buffer[distance + buffer_size], count);
+}
+
+static void ADXB_EndDecode(AdxBasicDecoderExt* decoder)
 {
     AdxBasicDecoder* base = &decoder->base;
     AdxDecodeParams* params = &base->decode;
@@ -215,8 +229,6 @@ static inline void ADXB_FinishDecode(AdxBasicDecoderExt* decoder)
     s32 decoded_blocks;
     s32 decoded_samples;
     s32 trailing_samples;
-    s32 copy_count;
-    short* copy_source;
 
     block_samples = params->samples_per_block;
     block_size = params->block_size;
@@ -241,17 +253,9 @@ static inline void ADXB_FinishDecode(AdxBasicDecoderExt* decoder)
     if (write_position >= pcm_size) {
         write_position -= pcm_size;
         if (params->channel_count == 2 || decoder->pl2_context != 0) {
-            ADXB_CopySamples(pcm_buffer, &pcm_buffer[pcm_size],
-                             write_position);
-            ADXB_CopySamples(&pcm_buffer[pcm_distance],
-                             &pcm_buffer[pcm_distance + pcm_size],
-                             write_position);
+            ADXB_CopyExtraBufSte(pcm_buffer, pcm_size, pcm_distance, write_position);
         } else {
-            copy_count = write_position;
-            copy_source = &pcm_buffer[pcm_size];
-            while (copy_count-- > 0) {
-                *pcm_buffer++ = *copy_source++;
-            }
+            ADXB_CopyExtraBufMono(pcm_buffer, pcm_size, write_position);
         }
     }
     ADXPD_Reset(base->expander);
@@ -289,12 +293,12 @@ void ADXB_ExecOneAdx(AdxBasicDecoderExt* decoder)
                 ADXCRS_Unlock();
             }
 
-            ADXB_FinishDecode(decoder);
+            ADXB_EndDecode(decoder);
         }
     }
 }
 
-static inline void adxb_EntrySte(AdxBasicDecoderExt* decoder, int blocks)
+static void ADXB_EvokeExpandSte(AdxBasicDecoderExt* decoder, int blocks)
 {
     AdxBasicDecoder* base = &decoder->base;
     AdxDecodeParams* params = &base->decode;
@@ -310,7 +314,7 @@ static inline void adxb_EntrySte(AdxBasicDecoderExt* decoder, int blocks)
     ADXPD_Start(expander);
 }
 
-static inline void adxb_EntryPl2(AdxBasicDecoderExt* decoder, int blocks)
+static void ADXB_EvokeExpandPl2(AdxBasicDecoderExt* decoder, int blocks)
 {
     AdxBasicDecoder* base = &decoder->base;
     AdxDecodeParams* params = &base->decode;
@@ -326,7 +330,7 @@ static inline void adxb_EntryPl2(AdxBasicDecoderExt* decoder, int blocks)
     ADXPD_Start(expander);
 }
 
-static inline void adxb_EntryMono(AdxBasicDecoderExt* decoder, int blocks)
+static void ADXB_EvokeExpandMono(AdxBasicDecoderExt* decoder, int blocks)
 {
     AdxBasicDecoder* base = &decoder->base;
     AdxDecodeParams* params = &base->decode;
@@ -386,11 +390,11 @@ void ADXB_EvokeDecode(AdxBasicDecoderExt* decoder)
     if (input_blocks > end_blocks) input_blocks = end_blocks;
 
     if (base->decode.channel_count == 2) {
-        adxb_EntrySte(decoder, input_blocks);
+        ADXB_EvokeExpandSte(decoder, input_blocks);
     } else if (decoder->pl2_context != 0) {
-        adxb_EntryPl2(decoder, input_blocks);
+        ADXB_EvokeExpandPl2(decoder, input_blocks);
     } else {
-        adxb_EntryMono(decoder, input_blocks);
+        ADXB_EvokeExpandMono(decoder, input_blocks);
     }
 }
 

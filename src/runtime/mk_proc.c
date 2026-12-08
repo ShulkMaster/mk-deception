@@ -423,7 +423,7 @@ MkProc* create_mkproc(int priority, MkProc* proc, int pid, MkProcEntryFn entry, 
     return proc;
 }
 
-static inline void insert_proc_by_priority(MkProc* proc, MkPtr** list) {
+static inline void _insert_mkproc(MkProc* proc, MkPtr** list) {
     MkPtr* insert;
     MkPtr* previous;
     int priority;
@@ -462,11 +462,11 @@ static inline void insert_proc_by_priority(MkProc* proc, MkPtr** list) {
 void mkproc_change_priority(MkProc* proc, int priority) {
     mk_pull_discard(&proc->hdr, &active_proc_list);
     proc->priority = priority;
-    insert_proc_by_priority(proc, &active_proc_list);
+    _insert_mkproc(proc, &active_proc_list);
 }
 
 void insert_new_mkproc(MkProc* proc) {
-    insert_proc_by_priority(proc, &active_proc_list);
+    _insert_mkproc(proc, &active_proc_list);
 }
 
 float p_idle(void) {

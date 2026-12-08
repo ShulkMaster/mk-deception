@@ -36,26 +36,9 @@ enum {
 typedef void (*AdxtEndDecodeInfoCallback)(
     ADXTHandle* handle, s32 sample_rate, s32 channels, s32 total_samples);
 
-extern s32 adxt_vsync_cnt;
-
-extern void ADXSJD_EntryTrapFunc(
-    AdxSjdHandle* decoder, void (*callback)(void* object), void* object);
-
-extern void ADXSTM_EntryEosFunc(
-    ADXStream* stream, void (*callback)(void* object), void* object);
-
-extern void ADXT_SetTranspose(
-    ADXTHandle* handle, s32 transpose, s32 fine_transpose);
 
 
 void adxt_nlp_trap_entry(void* object);
-
-static const char adxt_exec_parameter_error[] =
-    "E02080842 ADXT_ExecHndl: parameter error";
-static const char adxt_channel_count_error[] =
-    "E9081001 adxt_stat_decinfo: can't play this number of channels";
-static const char adxt_loop_data_error[] =
-    "E8101201 adxt_trap_entry: not enough data";
 
 static AdxtEndDecodeInfoCallback adxt_enddecinfo_cbfn = 0;
 s32 adxt_dbg_rna_ndata = 0;
@@ -128,7 +111,7 @@ static inline void adxt_exec_buffering(ADXTHandle* handle)
 void ADXT_ExecHndl(ADXTHandle* handle)
 {
     if (handle == 0) {
-        ADXERR_CallErrFunc1(adxt_exec_parameter_error);
+        ADXERR_CallErrFunc1("E02080842 ADXT_ExecHndl: parameter error");
         return;
     }
 
@@ -214,7 +197,9 @@ void adxt_stat_decinfo(ADXTHandle* handle)
     if (channel_count > handle->maximum_channels) {
         ADXERR_ItoA2(
             channel_count, handle->maximum_channels, channel_error, 16);
-        ADXERR_CallErrFunc2(adxt_channel_count_error, (char*)channel_error);
+        ADXERR_CallErrFunc2(
+            "E9081001 adxt_stat_decinfo: can't play this number of channels",
+            (char*)channel_error);
         ADXT_Stop(handle);
         return;
     }
@@ -389,7 +374,7 @@ void adxt_trap_entry(void* object)
     input->interface->get_chunk(
         input, 1, handle->loop_end_sector_bytes, &chunk);
     if (chunk.len < handle->loop_end_sector_bytes) {
-        ADXERR_CallErrFunc1(adxt_loop_data_error);
+        ADXERR_CallErrFunc1("E8101201 adxt_trap_entry: not enough data");
     }
     input->interface->put_chunk(input, 0, &chunk);
     ADXSJD_SetTrapCnt(decoder, 0);

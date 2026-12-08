@@ -131,7 +131,7 @@ RpGeometry* inplaceGeometryNativeRead(RWbastreamUnk02* stream, RpGeometry* geome
                          geometry->meshHeader->numMeshes);
 }
 
-static void _inplaceNativeOffset2Pointer(GameCubeNativeMeshHeader* native,
+static void _rpNativeOffset2Pointer(GameCubeNativeMeshHeader* native,
                                         GameCubeNativeMesh* meshes,
                                         unsigned int numMeshes,
                                         unsigned char* vertexData) {
@@ -205,7 +205,7 @@ static void* _rpNativeRead(RWbastreamUnk02* stream, void* owner, RWbaresourUnk03
 
     extra_meshes = (GameCubeNativeMesh*)(native_header + 1) +
                    (native_header->numMeshes - 1);
-    _inplaceNativeOffset2Pointer(native_header, extra_meshes, mesh_count,
+    _rpNativeOffset2Pointer(native_header, extra_meshes, mesh_count,
                                  stream_data);
 
     (*entry)->unk00.unk00 = 0;

@@ -223,7 +223,7 @@ static inline void setup_base_z_compare(RwTexture* texture) {
     }
 }
 
-static inline void FindGlobalLights(void) {
+static void FindGlobalLights(void) {
     struct SpecWorld* world;
     RwLLLink* link;
     RwLLLink* end;
@@ -261,7 +261,7 @@ static inline void FindGlobalLights(void) {
     }
 }
 
-static inline void FindLocalLights(void) {
+static void FindLocalLights(void) {
     struct SpecWorld* world;
     RwLLLink* link;
     RwLLLink* end;
@@ -579,17 +579,17 @@ static void GCSpecSkinMaterial(struct SpecMesh* mesh, int alpha_pass) {
         material, &base_transform, 0);
     if (pAmbLight != 0) {
         ambient_scale = 255.0f * material->surface.ambient;
-        ambient.r = (unsigned char)(pAmbLight->color.red * ambient_scale);
-        ambient.g = (unsigned char)(pAmbLight->color.green * ambient_scale);
-        ambient.b = (unsigned char)(pAmbLight->color.blue * ambient_scale);
+        ambient.r = pAmbLight->color.red * ambient_scale;
+        ambient.g = pAmbLight->color.green * ambient_scale;
+        ambient.b = pAmbLight->color.blue * ambient_scale;
         ambient.a = 0;
     } else {
         ambient = default_ambient;
     }
     GXSetChanAmbColor(0, ambient);
-    diffuse.r = (unsigned char)(material->color.red * material->surface.diffuse);
-    diffuse.g = (unsigned char)(material->color.green * material->surface.diffuse);
-    diffuse.b = (unsigned char)(material->color.blue * material->surface.diffuse);
+    diffuse.r = material->color.red * material->surface.diffuse;
+    diffuse.g = material->color.green * material->surface.diffuse;
+    diffuse.b = material->color.blue * material->surface.diffuse;
     diffuse.a = 0;
     GXSetChanMatColor(0, diffuse);
 
@@ -619,12 +619,9 @@ static void GCSpecSkinMaterial(struct SpecMesh* mesh, int alpha_pass) {
     material_scale = 2.0f * material->surface.specular;
     light = specular_data(material)->light;
     scale = (1.0f <= material_scale) ? 1.0f : material_scale;
-    specular_color.r = (unsigned char)(
-        specular->tint.red * (scale * light->color.red));
-    specular_color.g = (unsigned char)(
-        specular->tint.green * (scale * light->color.green));
-    specular_color.b = (unsigned char)(
-        specular->tint.blue * (scale * light->color.blue));
+    specular_color.r = specular->tint.red * (scale * light->color.red);
+    specular_color.g = specular->tint.green * (scale * light->color.green);
+    specular_color.b = specular->tint.blue * (scale * light->color.blue);
     specular_color.a = 0xFF;
     GXSetTevColor(3, specular_color);
 
@@ -720,31 +717,25 @@ static void GCSpecSkinMaterialNoSpecmap(struct SpecMesh* mesh) {
 
     if (pAmbLight != 0) {
         ambient_scale = 255.0f * material->surface.ambient;
-        ambient.r = (unsigned char)(pAmbLight->color.red * ambient_scale);
-        ambient.g = (unsigned char)(pAmbLight->color.green * ambient_scale);
-        ambient.b = (unsigned char)(pAmbLight->color.blue * ambient_scale);
+        ambient.r = pAmbLight->color.red * ambient_scale;
+        ambient.g = pAmbLight->color.green * ambient_scale;
+        ambient.b = pAmbLight->color.blue * ambient_scale;
         ambient.a = 0;
     } else {
         ambient = default_ambient;
     }
     GXSetChanAmbColor(0, ambient);
-    diffuse.r = (unsigned char)(
-        material->color.red * material->surface.diffuse);
-    diffuse.g = (unsigned char)(
-        material->color.green * material->surface.diffuse);
-    diffuse.b = (unsigned char)(
-        material->color.blue * material->surface.diffuse);
+    diffuse.r = material->color.red * material->surface.diffuse;
+    diffuse.g = material->color.green * material->surface.diffuse;
+    diffuse.b = material->color.blue * material->surface.diffuse;
     diffuse.a = 0;
     GXSetChanMatColor(0, diffuse);
     material_scale = 2.0f * material->surface.specular;
     light = specular_data(material)->light;
     scale = 1.0f <= material_scale ? 1.0f : material_scale;
-    specular_color.r = (unsigned char)(
-        specular->tint.red * (scale * light->color.red));
-    specular_color.g = (unsigned char)(
-        specular->tint.green * (scale * light->color.green));
-    specular_color.b = (unsigned char)(
-        specular->tint.blue * (scale * light->color.blue));
+    specular_color.r = specular->tint.red * (scale * light->color.red);
+    specular_color.g = specular->tint.green * (scale * light->color.green);
+    specular_color.b = specular->tint.blue * (scale * light->color.blue);
     specular_color.a = 0xFF;
     GXSetTevColor(3, specular_color);
 
@@ -1084,12 +1075,9 @@ void ProcessSpecularity(
     material_scale = 2.0f * material->surface.specular;
     light = specular->light;
     scale = scale <= material_scale ? scale : material_scale;
-    color.r = (unsigned char)(
-        specular->tint.red * (scale * light->color.red));
-    color.g = (unsigned char)(
-        specular->tint.green * (scale * light->color.green));
-    color.b = (unsigned char)(
-        specular->tint.blue * (scale * light->color.blue));
+    color.r = specular->tint.red * (scale * light->color.red);
+    color.g = specular->tint.green * (scale * light->color.green);
+    color.b = specular->tint.blue * (scale * light->color.blue);
     color.a = 0xFF;
     GXSetTevColor(3, color);
 

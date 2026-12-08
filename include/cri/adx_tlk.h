@@ -18,7 +18,24 @@ extern void ADXT_ExecServer(void);
 extern void ADXT_DestroyAll(void);
 extern void ADXT_SetLnkSw(ADXTHandle* handle, s32 enabled);
 
+void ADXT_Init(void);
+void ADXT_Finish(void);
+ADXTHandle* ADXT_Create(s32 maximum_channels, void* work, s32 work_size);
+void ADXT_Pause(ADXTHandle* handle, s32 paused);
+void ADXT_SetAutoRcvr(ADXTHandle* handle, s32 mode);
+s32 ADXT_GetErrCode(ADXTHandle* handle);
+s32 ADXT_GetNumSmpl(ADXTHandle* handle);
+void ADXT_SetSvrFreq(ADXTHandle* handle, s32 frequency);
+s32 ADXT_IsHeader(const u8* data, s32 size, s32* header_size);
+s32 ADXT_IsEndcode(const u8* data, s32 size, s32* end_size);
+void ADXT_InsertHdrSfa(ADXTHandle* decoder, int channels, int sample_rate,
+                       int sample_count);
+void ADXT_SetTimeOfst(ADXTHandle* handle, s32 offset);
+s32 ADXT_InsertSilence(ADXTHandle* handle, s32 channels, s32 samples);
 void ADXT_GetTranspose(ADXTHandle* handle, s32* transpose, s32* fine_transpose);
+void ADXT_SetTranspose(ADXTHandle* handle, s32 transpose, s32 fine_transpose);
+s32 ADXT_GetOutVol(ADXTHandle* handle);
+s32 ADXT_GetOutPan(ADXTHandle* handle, s32 channel);
 void ADXT_SetDefSvrFreq(s32 frequency);
 void adxt_start_stm(
     ADXTHandle* handle, const char* filename, void* directory, s32 file_offset,

@@ -89,14 +89,6 @@ static int mwSfdExecDecSvrHndl(MwsPlayer* player);
 
 static const char invalid_handle[] =
     "E2011101: MWSFSVR_IsSvrBdrHndl: handle is invalid.";
-static const char null_handle[] =
-    "E1071901 mwPlyExecSvrHndl: NULL handle.";
-static const char start_failed[] =
-    "E211141 MWSTM_ReqStart: can't start '%s'";
-static const char link_failed[] =
-    "E99072103 mwPlyStartXX: can't link stream";
-static const char terminate_failed[] =
-    "E99072102 mwlSfdExecDecSvrPlaying: can't term";
 
 extern int mwg_field_no;
 extern int mwg_vcnt;
@@ -200,7 +192,7 @@ int mwSfdExecSvrHndl(MwsPlayer* player)
 {
     if (mwsfd_init_flag != 1) return 0;
     if (player == 0) {
-        MWSFSVM_Error(null_handle);
+        MWSFSVM_Error("E1071901 mwPlyExecSvrHndl: NULL handle.");
         return 0;
     }
     if (player->active != 1) return 0;
@@ -320,7 +312,8 @@ static int mwSfdExecDecSvrHndl(MwsPlayer* player)
                 if (MWSTM_ReqStart(player->stream) == -1) {
                     player->status = 4;
                     MWSFLIB_SetErrCode(-0x66);
-                    MWSFSVM_Error(start_failed, player->filename);
+                    MWSFSVM_Error("E211141 MWSTM_ReqStart: can't start '%s'",
+                                  player->filename);
                     player->start_requested = 0;
                     stream_result = -1;
                 } else {
@@ -343,7 +336,7 @@ static int mwSfdExecDecSvrHndl(MwsPlayer* player)
                 if (player->paused == 0) mwSfdPause(player, 0);
                 if (player->concat_play == 1 &&
                     SFD_SetConcatPlay(player->sfd) != 0) {
-                    MWSFSVM_Error(link_failed);
+                    MWSFSVM_Error("E99072103 mwPlyStartXX: can't link stream");
                 }
                 if (player->paused == 0) MWSST_Pause(sound, 0);
             }
@@ -352,7 +345,7 @@ static int mwSfdExecDecSvrHndl(MwsPlayer* player)
             if (player->paused == 0) mwSfdPause(player, 0);
             if (player->concat_play == 1 &&
                 SFD_SetConcatPlay(player->sfd) != 0) {
-                MWSFSVM_Error(link_failed);
+                MWSFSVM_Error("E99072103 mwPlyStartXX: can't link stream");
             }
         }
         {
@@ -370,7 +363,7 @@ static int mwSfdExecDecSvrHndl(MwsPlayer* player)
         if (player->terminating_supply == 1) {
             if (LSC_GetNumStm(player->loader) == 0) {
                 if (SFD_TermSupply(sfd) != 0) {
-                    MWSFSVM_Error(terminate_failed);
+                    MWSFSVM_Error("E99072102 mwlSfdExecDecSvrPlaying: can't term");
                 }
                 player->terminating_supply = 0;
             }

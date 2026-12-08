@@ -27,14 +27,7 @@ typedef struct KonquestPuiSaveEntry {
 } KonquestPuiSaveEntry;
 
 typedef struct KonquestTriggerSaveEntry {
-    union {
-        unsigned char flags;
-        struct {
-            unsigned char active : 1;
-            unsigned char pad_flags : 7;
-        } bits;
-    };
-    char pad01[3];
+    unsigned char active : 1;
     int trigger_id;
 } KonquestTriggerSaveEntry;
 
@@ -80,10 +73,6 @@ int f_writing_konquest_profile;
 KonquestRegionBuffer konq_region_data_buffer;
 static const float kPathDefaultFloat = 0.0f;
 
-static inline int is_mkptr_list_valid(MkPtr** list) {
-    return list != 0;
-}
-
 static inline void copy_common_konquest_profile_data(
     struct KonquestProfileSave* profile) {
     MkObj* monk;
@@ -102,7 +91,7 @@ static inline void copy_common_konquest_profile_data(
 }
 
 void clear_region_buffer(void) {
-    memset(&konq_region_data_buffer, 0, 0x1F54);
+    memset(&konq_region_data_buffer, 0, sizeof(konq_region_data_buffer));
 }
 
 int validate_region_buffer(int region) {
@@ -165,7 +154,7 @@ int save_konq_memory_to_krd_buffer(int region) {
     trigger_count = 0;
     memset(buffer->trigger_entries, -1, sizeof(buffer->trigger_entries));
     trigger_list = &konquest_pdata->triggers;
-    if (is_mkptr_list_valid(trigger_list)) {
+    if (trigger_list != 0) {
         node = *trigger_list;
         while (node != 0) {
             trigger = (struct KonquestTriggerStruct*)node->hdr;
@@ -180,11 +169,11 @@ int save_konq_memory_to_krd_buffer(int region) {
                     break;
                 }
                 if (trigger->timed_action == 2) {
-                    buffer->trigger_entries[trigger_count].bits.active = 0;
+                    buffer->trigger_entries[trigger_count].active = 0;
                 } else if (trigger->timed_action == 1) {
-                    buffer->trigger_entries[trigger_count].bits.active = 1;
+                    buffer->trigger_entries[trigger_count].active = 1;
                 } else {
-                    buffer->trigger_entries[trigger_count].bits.active = trigger->owned_data->state != 0;
+                    buffer->trigger_entries[trigger_count].active = trigger->owned_data->state != 0;
                 }
                 buffer->trigger_entries[trigger_count].trigger_id = trigger->id;
                 trigger_count++;
@@ -194,7 +183,7 @@ int save_konq_memory_to_krd_buffer(int region) {
     }
     pui_list = &konquest_pdata->pui_list;
     pui_count = 0;
-    if (is_mkptr_list_valid(pui_list)) {
+    if (pui_list != 0) {
         pui_node = *pui_list;
         while (pui_node != 0) {
             if (pui_node->instance != pui_node->hdr->instance) {
@@ -223,7 +212,7 @@ int save_konq_memory_to_krd_buffer(int region) {
     buffer->pui_count = pui_count;
     npc_count = 0;
     trigger_list = &konquest_pdata->npc_list;
-    if (is_mkptr_list_valid(trigger_list)) {
+    if (trigger_list != 0) {
         npc_node = *trigger_list;
         while (npc_node != 0) {
             unsigned int* packed_flags;
@@ -327,7 +316,7 @@ int load_konq_memory_from_krd_buffer(void) {
             buffer->trigger_entries[trigger_index].trigger_id);
         if (trigger != 0 && trigger->flag_bits.bit0 == 0) {
             trigger->owned_data->state =
-                buffer->trigger_entries[trigger_index].bits.active;
+                buffer->trigger_entries[trigger_index].active;
         }
     }
     for (pui_index = 0; pui_index < buffer->pui_count; pui_index++) {
@@ -348,7 +337,7 @@ int load_konq_memory_from_krd_buffer(void) {
         return 0;
     }
     npc_list = &konquest_pdata->npc_list;
-    if (is_mkptr_list_valid(npc_list)) {
+    if (npc_list != 0) {
         node = *npc_list;
         while (node != 0) {
             npc = (KonquestNpc*)node->hdr;

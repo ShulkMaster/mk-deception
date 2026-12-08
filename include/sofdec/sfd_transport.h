@@ -348,6 +348,11 @@ int SFD_SetUsrSj(SfdHandle* handle, int channel, SJ* stream_joint,
                  SfdBufferHandleCallback callback);
 
 extern const SfdTransportInterface SFD_tr_in_mem;
+extern const SfdTransportInterface SFD_tr_sd_mps;
+extern const SfdTransportInterface SFD_tr_vd_mpv;
+extern const SfdTransportInterface SFD_tr_ad_adxt;
+extern const SfdTransportInterface SFD_tr_vo_manu;
+extern const SfdTransportInterface SFD_tr_ao_auto_p;
 extern const SfdTransportInterface SFD_tr_uo;
 
 int SFMPS_GetConcatCnt(SfdHandle* handle);

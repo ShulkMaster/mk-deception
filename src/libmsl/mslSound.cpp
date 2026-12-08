@@ -10,8 +10,6 @@
 #include "mw/mwMemHeap.h"
 static void mslSoundDeactivate(_mslSound* sound, int immediate);
 
-extern _mslSound* currentUpdateSound;
-
 
 static const char* s_mslSoundGetResourceError =
     "Error!  Out of sound resources (MSL_MAX_SOUNDS=%d).\n";

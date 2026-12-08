@@ -81,7 +81,8 @@ static int (*async_error_handler)(int error, const char* text) = fs_error_handle
 static int in_error_handler;
 int disc_error_occurred;
 
-static inline void render_disc_message(PfxFontString* string, const char* text) {
+static void display_error_using_renderware(const char* text) {
+    PfxFontString string;
     PfxFontSlot* font;
     int frame;
     int height;
@@ -94,8 +95,8 @@ static inline void render_disc_message(PfxFontString* string, const char* text) 
     width = pfxfont_get_width(font->metrics, text);
     top = (screen_height - height) / 2;
     left = (screen_width - width) / 2;
-    pfxfont_string_init(string);
-    pfxfont_string_set(string, font, text, width, 1);
+    pfxfont_string_init(&string);
+    pfxfont_string_set(&string, font, text, width, 1);
 
     for (frame = 0; frame < 3; frame++) {
         RwRGBA clear_color = {0, 0, 0, 0xff};
@@ -103,21 +104,19 @@ static inline void render_disc_message(PfxFontString* string, const char* text) 
         RwCameraClear(Camera, &clear_color, 7);
         RwCameraBeginUpdate(Camera);
         pfxfont_begin_render();
-        pfxfont_string_render(string, left, (float)screen_height - (float)(top + height));
+        pfxfont_string_render(&string, left, (float)screen_height - (float)(top + height));
         pfxfont_end_render();
         RwCameraEndUpdate(Camera);
         RwCameraShowRaster(Camera, 0, 1);
     }
-    pfxfont_string_cleanup(string);
+    pfxfont_string_cleanup(&string);
     do_delayed_mem_frees();
 }
 
-static inline void show_disc_message(const char* text) {
-    PfxFontString string;
-
+static void display_error_message(const char* text) {
     gc_grab_renderpipe();
     if (gameart_is_loaded != 0) {
-        render_disc_message(&string, text);
+        display_error_using_renderware(text);
     } else {
         gc_native_display_render_text(text);
     }
@@ -156,18 +155,18 @@ static int fs_error_handler(int error, const char* text) {
         gc_stop_reset_watch();
     }
 
-    show_disc_message(text);
+    display_error_message(text);
 
     for (;;) {
         handle_reset_switch();
         if (drive_status != DVDGetDriveStatus()) {
             break;
         }
-        show_disc_message(text);
+        display_error_message(text);
     }
 
     if (gameart_is_loaded != 0) {
-        show_disc_message("");
+        display_error_message("");
     } else {
         VISetBlack(1);
         VIFlush();
@@ -179,7 +178,7 @@ static int fs_error_handler(int error, const char* text) {
     return 0;
 }
 
-static inline int disc_error_message(int error) {
+static int get_mapped_error(int error) {
     int index;
 
     if (error == 0) {
@@ -193,36 +192,47 @@ static inline int disc_error_message(int error) {
     return 1;
 }
 
-void mwfile_error_callback(mwFileErrorState state, mwFileError error, const char* path,
-    mwFileCommand* command, void* context) {
+static const char* get_error_message(int message) {
+    const char* text;
+
+    switch (message) {
+    case 6:
+        text = get_string_ext(disc_error_string_table, 9, 1);
+        break;
+    case 3:
+        text = get_string_ext(disc_error_string_table, 9, 2);
+        break;
+    case 4:
+        text = get_string_ext(disc_error_string_table, 9, 3);
+        break;
+    case 5:
+        text = get_string_ext(disc_error_string_table, 9, 4);
+        break;
+    case 2:
+        text = get_string_ext(disc_error_string_table, 9, 5);
+        break;
+    default:
+        text = get_string_ext(disc_error_string_table, 9, 6);
+        break;
+    }
+    return text;
+}
+
+static void handle_potential_error(int error) {
     int message;
     const char* text;
 
+    message = get_mapped_error(error);
+    if (message != 0) {
+        text = get_error_message(message);
+        async_error_handler(message, text);
+    }
+}
+
+void mwfile_error_callback(mwFileErrorState state, mwFileError error, const char* path,
+    mwFileCommand* command, void* context) {
     if (state == MWFILE_ERROR_STATE_RAISED) {
-        message = disc_error_message(error);
-        if (message != 0) {
-            switch (message) {
-            case 6:
-                text = get_string_ext(disc_error_string_table, 9, 1);
-                break;
-            case 3:
-                text = get_string_ext(disc_error_string_table, 9, 2);
-                break;
-            case 4:
-                text = get_string_ext(disc_error_string_table, 9, 3);
-                break;
-            case 5:
-                text = get_string_ext(disc_error_string_table, 9, 4);
-                break;
-            case 2:
-                text = get_string_ext(disc_error_string_table, 9, 5);
-                break;
-            default:
-                text = get_string_ext(disc_error_string_table, 9, 6);
-                break;
-            }
-            async_error_handler(message, text);
-        }
+        handle_potential_error(error);
     }
 }
 
@@ -249,25 +259,6 @@ void check_handle_disc_error(void) {
     default:
         return;
     }
-    switch (message) {
-    case 6:
-        text = get_string_ext(disc_error_string_table, 9, 1);
-        break;
-    case 3:
-        text = get_string_ext(disc_error_string_table, 9, 2);
-        break;
-    case 4:
-        text = get_string_ext(disc_error_string_table, 9, 3);
-        break;
-    case 5:
-        text = get_string_ext(disc_error_string_table, 9, 4);
-        break;
-    case 2:
-        text = get_string_ext(disc_error_string_table, 9, 5);
-        break;
-    default:
-        text = get_string_ext(disc_error_string_table, 9, 6);
-        break;
-    }
+    text = get_error_message(message);
     async_error_handler(message, text);
 }

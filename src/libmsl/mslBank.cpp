@@ -14,7 +14,6 @@
 void mslBankLoadResidentWaveChunkDone(
     void* buffer, u32 offset, int size, int error,
     int final_chunk, void* callback_data);
-extern _mslSystem* gMsi;
 
 static void mslBankLoadResidentARamUploadComplete(void* callback_data);
 static void mslBankReadSoundsComplete(

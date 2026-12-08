@@ -4,7 +4,9 @@
 #include "dolphin/types.h"
 
 struct ExternalHeap;
+struct _mslSystem;
 
+extern struct _mslSystem* gMsi;
 extern int SoundBufferCount;
 extern int SoundBufferCountStream;
 extern int SoundBufferCountStatic;

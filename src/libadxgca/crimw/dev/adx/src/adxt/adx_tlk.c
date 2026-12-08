@@ -36,12 +36,6 @@ enum {
 typedef void (*AdxtAhxDetachCallback)(ADXTHandle* handle);
 typedef void (*AdxtPl2DetachCallback)(ADXTHandle* handle);
 
-extern ADXTHandle adxt_obj[];
-extern s32 adxt_vsync_cnt;
-
-extern void ADXSTM_EntryEosFunc(
-    ADXStream* stream, void (*callback)(void* object), void* object);
-extern s32 ADXSTM_GetNumSctIbuf(ADXStream* stream);
 s32 ADXT_GetSfreq(ADXTHandle* handle);
 
 

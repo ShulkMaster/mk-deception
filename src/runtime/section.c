@@ -326,7 +326,7 @@ void unload_section_slot_file(int handle, int file_index) {
     slot->file_count--;
 }
 
-static inline void release_section_slot_files(SecSlot* slot) {
+static void unload_sec_slot(SecSlot* slot) {
     SecSlotFileEntry* file = slot->files;
     SecSlotFileEntry* released;
 
@@ -347,7 +347,7 @@ static inline void release_section_slot_files(SecSlot* slot) {
 
 void unload_section_slot(int handle) {
     SecSlot* slot = get_sec_slot_from_handle(handle);
-    release_section_slot_files(slot);
+    unload_sec_slot(slot);
 }
 
 int is_section_loading_or_loaded(int handle, MkFileInfo* info) {
@@ -387,7 +387,7 @@ int get_slot_file_count(int handle) {
     return get_sec_slot_from_handle(handle)->file_count;
 }
 
-static inline SecSlotGroup* find_sec_slot_group(int group_id) {
+static SecSlotGroup* get_sec_slot_group(int group_id) {
     SecSlotGroup* group;
 
     for (group = sec_sys_state.group_list; group != 0; group = group->next) {
@@ -409,7 +409,7 @@ static SecSlot* get_sec_slot_from_handle(int handle) {
     group_id = handle >> 16;
     slot_id = handle;
 
-    group = find_sec_slot_group(group_id);
+    group = get_sec_slot_group(group_id);
     count = group->slot_count;
     slot = group->slots;
     for (index = 0; index < count; index++) {
@@ -578,7 +578,7 @@ static void free_all_slots_in_group(SecSlotGroup* group) {
     unsigned int slot_index;
     for (slot_index = 0; slot_index < group->slot_count; slot_index++) {
         slot = &group->slots[slot_index];
-        release_section_slot_files(slot);
+        unload_sec_slot(slot);
         if (slot->buffer_size != (slot->buffer_size & 0x7FFFFFFFU)) {
             _mwMemFree(slot->base, 0, 0);
         }

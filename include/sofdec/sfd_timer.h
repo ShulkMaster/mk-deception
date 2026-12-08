@@ -67,4 +67,17 @@ int SFTIM_GetVideoStartSample(SfdTimerState* state, int sample_rate,
 unsigned int SFTIM_GetAudioStartSample(SfdTimerState* state, int sample_rate);
 void SFTIM_Pause(SfdHandle* handle, int state);
 
+void SFTST_Create(SfdTimerTestWork* work);
+void SFTST_Calc(SfdTimerTestWork* work, SfdTimerTestTime* master,
+                SfdTimerTestTime* sample, SfdTimerTestTime* output);
+void SFTST_GoNextFrame(SfdTimerTestWork* work, SfdTimerTestTime* elapsed);
+void SFTST_SetAdjFlg(SfdTimerTestWork* work, int value);
+void SFTST_Pause(SfdTimerTestWork* work, int value);
+void SFTST_SetMovaveRange(SfdTimerTestWork* work, int value);
+void SFTST_SetAdjPoff(SfdTimerTestWork* work, const SfdTimerTestTime* value);
+void SFTST_SetAdjStart(SfdTimerTestWork* work, const SfdTimerTestTime* value);
+void SFTST_SetExcessErr(SfdTimerTestWork* work, const SfdTimerTestTime* value);
+void SFTST_SetTolerance(SfdTimerTestWork* work, const SfdTimerTestTime* value);
+void SFTST_SetTstFlg(SfdTimerTestWork* work, int value);
+
 #endif

@@ -99,6 +99,7 @@ StringObj* string_left_xy(int oid, int font, const char* text, int x, int y, int
 void unhide_string_obj(StringObj* obj);
 void hide_string_obj(StringObj* obj);
 
+int button_for_char(const char* keys, char key);
 void rewrite_button_string(const char* keys, char* text, int swap, int* map);
 
 #ifdef __cplusplus

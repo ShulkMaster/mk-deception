@@ -146,6 +146,7 @@ void init_player_collision(PlyrInfo* player);
 int collide_cylinder_vs_plyr(
     PlyrInfo* player, Vec* center, const Vec* angles,
     float radius, float height);
+int collide_sphere_vs_plyr(PlyrInfo* player, Vec* center, float radius);
 
 void start_plyr_attack(float scale);
 void init_collision_system(void);

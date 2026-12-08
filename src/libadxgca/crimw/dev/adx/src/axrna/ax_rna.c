@@ -73,7 +73,7 @@ int axrna_update_hist[32];
 unsigned char axrna_zero_dat_real[0x103E];
 AXRNAHandle axrna_obj[AXRNA_MAX_HANDLES];
 
-static inline int axrna_get_play_switch(const AXRNAHandle* handle)
+int AXRNA_GetPlaySw(const AXRNAHandle* handle)
 {
     if (handle == 0) {
         return -1;
@@ -81,7 +81,7 @@ static inline int axrna_get_play_switch(const AXRNAHandle* handle)
     return (handle->switches >> 1) & 1;
 }
 
-static inline int axrna_get_transfer_switch(AXRNAHandle* handle)
+int AXRNA_GetTransSw(AXRNAHandle* handle)
 {
     if (handle == 0) {
         return -1;
@@ -94,7 +94,7 @@ static inline u32 axrna_get_voice_address(const AXVPB* voice)
     return *(const u32*)&voice->pb.addr.currentAddressHi;
 }
 
-static inline void axrna_set_source_type(AXRNAHandle* handle, int source_type)
+void AXRNA_SetSrcType(AXRNAHandle* handle, int source_type)
 {
     if (handle != 0) {
         handle->source_type = source_type;
@@ -119,7 +119,7 @@ void AXRNA_DbgDump(void)
     axrna_zero_dat_real[0] = 0;
     for (i = 0; i < AXRNA_MAX_HANDLES; i++) {
         RNAERR_CallErrFunc(
-            axrna_switch_names[axrna_get_play_switch(&axrna_obj[i])]);
+            axrna_switch_names[AXRNA_GetPlaySw(&axrna_obj[i])]);
     }
 }
 
@@ -203,7 +203,7 @@ void AXRNA_SetSfreq(AXRNAHandle* handle, int sample_rate)
                 unsigned int rate = adjusted_rate;
 
                 if (sample_rate == 32000 && handle->sample_rate_state == 0) {
-                    axrna_set_source_type(handle, AX_SRC_TYPE_NONE);
+                    AXRNA_SetSrcType(handle, AX_SRC_TYPE_NONE);
                 }
                 source.ratioHi = rate / 32000;
                 source.ratioLo = (rate << 8) / 125;
@@ -241,7 +241,7 @@ void AXRNA_ExecServer(void)
     }
 }
 
-static inline void axrna_transfer_channels(AXRNAHandle* handle)
+static void axrna_start_trans(AXRNAHandle* handle)
 {
     SJCK input_chunk;
     SJCK input_remainder;
@@ -295,7 +295,7 @@ static inline void axrna_transfer_channels(AXRNAHandle* handle)
     }
 }
 
-static inline void axrna_flash_channels(AXRNAHandle* handle)
+static void axrna_start_flash(AXRNAHandle* handle)
 {
     SJCK flash_chunk;
     SJCK flash_remainder;
@@ -337,16 +337,16 @@ void AXRNA_ExecHndl(AXRNAHandle* handle)
     if (handle == 0) {
         return;
     }
-    if (axrna_get_play_switch(handle) == 1) {
+    if (AXRNA_GetPlaySw(handle) == 1) {
         axrna_update_play(handle);
     }
-    if (axrna_get_transfer_switch(handle) == 1) {
-        axrna_transfer_channels(handle);
+    if (AXRNA_GetTransSw(handle) == 1) {
+        axrna_start_trans(handle);
         return;
     }
-    if (axrna_get_play_switch(handle) == 1 &&
+    if (AXRNA_GetPlaySw(handle) == 1 &&
         handle->flash_position < handle->buffer_size) {
-        axrna_flash_channels(handle);
+        axrna_start_flash(handle);
     }
 }
 
@@ -484,7 +484,7 @@ void AXRNA_SetPlaySw(AXRNAHandle* handle, int enabled)
     if (handle == 0) {
         return;
     }
-    if (enabled == axrna_get_play_switch(handle)) {
+    if (enabled == AXRNA_GetPlaySw(handle)) {
         return;
     }
     GCRNA_LockCs();
@@ -533,7 +533,7 @@ void AXRNA_SetTransSw(AXRNAHandle* handle, int enabled)
     if (handle == 0) {
         return;
     }
-    if (enabled == axrna_get_transfer_switch(handle)) {
+    if (enabled == AXRNA_GetTransSw(handle)) {
         return;
     }
     if (enabled == 1) {
@@ -687,7 +687,7 @@ AXRNAHandle* AXRNA_Create(SJ** inputs, s32 max_channels)
     }
 
     AXRNA_SetAdjsfreqFlg(handle, axrna_def_adjsfreq_fg);
-    axrna_set_source_type(handle, axrna_def_src_type);
+    AXRNA_SetSrcType(handle, axrna_def_src_type);
     handle->sample_rate_state = 0;
     AXRNA_SetSfreq(handle, 48000);
     AXRNA_SetBitPerSmpl(handle, 16);

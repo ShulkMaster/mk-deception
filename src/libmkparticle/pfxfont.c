@@ -107,7 +107,6 @@ void pfxfont_set_string_color(PfxFontString* dest, unsigned int* color) {
     }
 }
 
-#pragma dont_inline on
 void pfxfont_string_init(PfxFontString* ctx) {
     float one;
 
@@ -121,7 +120,6 @@ void pfxfont_string_init(PfxFontString* ctx) {
     ctx->transform->az = one;
     ctx->transform->field_0x3C = one;
 }
-#pragma dont_inline reset
 
 static unsigned char hex_char(const char* p) {
     unsigned char value;
@@ -144,7 +142,6 @@ static unsigned char hex_char(const char* p) {
     return value;
 }
 
-#pragma dont_inline on
 static int find_drawable_boundary(const char* text, int* pos, PfxFontInstance* inst) {
     int count;
     int c;
@@ -177,7 +174,6 @@ static int find_drawable_boundary(const char* text, int* pos, PfxFontInstance* i
     }
     return count;
 }
-#pragma dont_inline reset
 
 void pfxfont_string_set(PfxFontString* ctx, PfxFontSlot* font, const char* text, float wrap_w,
                         int halign) {
@@ -355,7 +351,6 @@ void pfxfont_set_transform(PfxFontString* ctx, const void* matrix44) {
     memcpy(ctx->transform, matrix44, sizeof(*ctx->transform));
 }
 
-
 void pfxfont_string_render(PfxFontString* ctx, float x, float y) {
     PfxSystemGlobals* g;
     int wx;
@@ -371,11 +366,9 @@ void pfxfont_string_render(PfxFontString* ctx, float x, float y) {
     }
 }
 
-#pragma dont_inline on
 static void pfxfont_get_render_state(int state, void* out) {
     RwEngineInstance->dOpenDevice.fpRenderStateGet(state, out);
 }
-#pragma dont_inline reset
 
 void pfxfont_begin_render(void) {
     nativefont_begin_render();

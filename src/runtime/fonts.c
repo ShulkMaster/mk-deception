@@ -8,10 +8,6 @@
 #include "runtime/utils.h"
 #include "runtime/cstring.h"
 
-#ifndef NULL
-#define NULL ((void*)0)
-#endif
-
 static void delayed_free(void* mem);
 
 static const float kZeroHeight = 0.0f;
@@ -20,21 +16,6 @@ static int oid_to_kill;
 static int oid_to_kill_mask;
 
 #include "runtime/fonts_data.inc"
-
-static inline const char* fonts_default_text(void) {
-    return "";
-}
-
-static inline int fonts_find_key(const char* keys, char key) {
-    int index;
-
-    for (index = 0; keys[index] != '\0'; index++) {
-        if (key == keys[index]) {
-            return index;
-        }
-    }
-    return -1;
-}
 
 static void _destroy_string_obj_oid_mask(MkHdr* hdr);
 
@@ -145,7 +126,7 @@ StringObj* create_wrapped_string(int oid, PfxFontSlot* font, const char* text, i
         return NULL;
     }
     if (text == NULL) {
-        text = fonts_default_text();
+        text = "";
     }
     if (font == NULL || font->face == NULL || font->metrics == NULL) {
         return NULL;
@@ -224,7 +205,7 @@ float get_string_width_by_font_num(int font, const char* text) {
 
 void update_string_obj(StringObj* obj, int font, const char* text) {
     if (text == NULL) {
-        text = fonts_default_text();
+        text = "";
     }
     obj->text = text;
     pfxfont_string_set(&obj->pfx, &font_table[font].slot, text, obj->wrap_w,
@@ -237,7 +218,7 @@ void update_string_obj(StringObj* obj, int font, const char* text) {
 
 void update_string_obj_pfx(StringObj* obj, PfxFontSlot* font, const char* text) {
     if (text == NULL) {
-        text = fonts_default_text();
+        text = "";
     }
     obj->text = text;
     pfxfont_string_set(&obj->pfx, font, text, obj->wrap_w, obj->halign);
@@ -380,6 +361,17 @@ const char* get_string(int id) {
     return string_table[id].langs[lang];
 }
 
+int button_for_char(const char* keys, char key) {
+    int index;
+
+    for (index = 0; keys[index] != '\0'; index++) {
+        if (key == keys[index]) {
+            return index;
+        }
+    }
+    return -1;
+}
+
 void rewrite_button_string(const char* keys, char* text, int swap, int* map) {
     int key_idx;
     int out_bit;
@@ -387,7 +379,7 @@ void rewrite_button_string(const char* keys, char* text, int swap, int* map) {
     int bit;
 
     while (*text != '\0') {
-        key_idx = fonts_find_key(keys, *text);
+        key_idx = button_for_char(keys, *text);
         if (key_idx >= 0) {
             bit = 1;
             out_bit = 0;
