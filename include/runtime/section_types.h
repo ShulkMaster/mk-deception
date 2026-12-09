@@ -79,7 +79,6 @@ struct SecSlotFileEntry {
         unsigned char flags;
         struct SecSlotFileFlags flag_bits;
     };
-    char pad29[3];
 };
 
 typedef struct SsfReqLink {

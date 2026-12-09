@@ -418,8 +418,8 @@ int is_blind(PlyrPdata* fighter) {
 }
 
 int simple_3d_projectile_collision(
-    const Vec* previous_position, const Vec* current_position,
-    const Vec* target_position, int mode, float collision_radius_squared,
+    Vec* previous_position, Vec* current_position,
+    Vec* target_position, int mode, float collision_radius_squared,
     float maximum_distance_squared, float close_distance_squared) {
     Vec difference;
     float current_distance_squared;
@@ -1833,7 +1833,7 @@ void service_game_timers(void) {
 
     depth = game_state_stack_depth;
     tick_count = 0;
-    g_game_info.field_208 += 1;
+    g_game_info.elapsed_seconds += 1;
 
     if (depth < 0) {
         top = 0;
@@ -1851,7 +1851,7 @@ void service_game_timers(void) {
             return;
         }
     }
-    g_game_info.field_20C += 1;
+    g_game_info.play_seconds += 1;
 }
 
 static void show_or_hide_2dobj(MkHdr* hdr) {
@@ -2239,7 +2239,7 @@ void award_koins_to_player(int player, int amount, int koin_type) {
         profile = player == 0 ? &p1_profile : &p2_profile;
         profile->common.koins[koin_type] += amount;
         profile->common.lifetime_koins[koin_type] += amount;
-        g_game_info.pselect.field_1ec = g_game_info.pselect.field_1e8;
+        g_game_info.pselect.last_koin_award = g_game_info.pselect.award_koin_amount;
     }
 }
 
@@ -2346,7 +2346,7 @@ void display_debug_damage(PlyrInfo* player, float damage) {
         pdata->object_instance = object->instance;
         pdata->delay = 60;
         pdata->alpha = 0xFF;
-        pdata->direction = player->controller_slot;
+        pdata->direction = player->plyr_num;
     }
 }
 

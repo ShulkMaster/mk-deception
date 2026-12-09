@@ -57,7 +57,6 @@ extern void SFD_AnalyCreInf(void* data, int size, SfdCreateInfo* info);
 extern void MWSFFRM_AnalyTotalFrmNum(void* data, int size, MwsHeaderInfo* info);
 extern int mwPlyCalcWorkSfd(MwsCreateParams* params);
 
-#pragma force_active on
 static const SfdTransportSetup mwsfd_mps_trsetup = {{
     &SFD_tr_in_mem, &SFD_tr_sd_mps, &SFD_tr_vd_mpv, &SFD_tr_ad_adxt,
     0, 0, &SFD_tr_vo_manu, &SFD_tr_ao_auto_p, &SFD_tr_uo
@@ -70,7 +69,6 @@ static const SfdTransportSetup mwsfd_vonlysfd_trsetup = {{
     &SFD_tr_vo_manu, 0, &SFD_tr_uo
 }};
 static const float create_picture_rounding_half = 0.5f;
-#pragma force_active reset
 
 MwsPlayerInterface mwsfd_if = {
     {0, 0, 0}, mwSfdVsync, mwSfdExecSvrHndl, mwSfdDestroy,

@@ -61,7 +61,7 @@ typedef struct ChessClassDefinition {
         unsigned int event_script_words[MK_CHESS_PIECE_EVENT_COUNT];
     };
     union {
-        struct { ChessClassFlags flags; char pad169[3]; };
+        ChessClassFlags flags;
         unsigned int flags_word;
     };
     unsigned int field_16C;
@@ -92,7 +92,6 @@ typedef struct ChessPieceFlags {
 
 typedef struct ChessMovementEvent {
     unsigned char coordinates[6];
-    char pad06[2];
     struct ChessPiece* piece;
     float value;
 } ChessMovementEvent;
@@ -109,7 +108,6 @@ typedef struct ChessPieceMovement {
             unsigned char event_byte_13;
             unsigned char event_byte_14;
             unsigned char event_byte_15;
-            char pad16[2];
             struct ChessPiece* event_piece;
             float event_value;
         };
@@ -135,11 +133,10 @@ typedef union ChessPieceRuntime {
 
 typedef struct ChessPiece {
     unsigned char id;
-    char pad01[3];
     int current_event;
     union {
         unsigned int flags_word;
-        struct { ChessPieceFlags flags; char pad09[3]; };
+        ChessPieceFlags flags;
     };
     MkObj* object;
     struct MkPtr* effects;
@@ -151,7 +148,6 @@ typedef struct ChessPiece {
     unsigned char side;
     unsigned char cell_x;
     unsigned char cell_y;
-    char pad2B;
     ChessPieceRuntime runtime;
     unsigned int normal_stance_script;
     unsigned int initial_stance_script;
@@ -222,7 +218,6 @@ typedef struct ChessSideHudState {
     unsigned int side;
     unsigned char cell_x;
     unsigned char cell_y;
-    char pad12[2];
     float cursor_scale_step;
     ChessPiece* selected_piece;
     ChessPiece* saved_piece;
@@ -275,7 +270,7 @@ typedef struct ChessSideControllerFlags {
 typedef struct ChessSideController {
     MkHdr hdr;
     union {
-        struct { ChessSideControllerFlags flags; char pad09[3]; };
+        ChessSideControllerFlags flags;
         unsigned int flags_word;
     };
     unsigned int side;
@@ -340,11 +335,9 @@ typedef struct ChessSavedEffect {
 
 typedef struct ChessSavedPiece {
     unsigned char id;
-    char pad01[3];
     int type;
     unsigned char cell_x;
     unsigned char cell_y;
-    char pad0A[2];
     float health;
     int library_index;
     unsigned int used_spells;
@@ -380,7 +373,6 @@ typedef struct ChessBoardSave {
                 struct {
                     ChessSaveInputFlags input_flags;
                     ChessSaveFlags flags;
-                    char pad06[2];
                 };
             };
             Vec camera_position;
@@ -466,7 +458,6 @@ typedef struct ChessManagerInfo {
             unsigned char pad : 5;
         } flag_bits;
     };
-    char pad01[3];
     unsigned int active_side;
     unsigned int winning_side;
     int input_state;
@@ -502,7 +493,6 @@ typedef struct ChessCursor {
     union { int selection; unsigned int object_instance; };
     unsigned char cell_x;
     unsigned char cell_y;
-    char pad0A[2];
 } ChessCursor;
 
 typedef struct ChessDirectionState {

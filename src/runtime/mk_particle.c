@@ -865,7 +865,7 @@ MkHdr* pfx_get_emitter_obj(MkPfx* pfx, int index) {
 }
 
 void mkpfx_set_environment(void) {
-    pfxsystem_set_global(0x500, g_game_info.field_34);
+    pfxsystem_set_global(0x500, g_game_info.ground_height);
 }
 
 void mkpfx_camera_begin(void) {

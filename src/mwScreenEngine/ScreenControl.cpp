@@ -9,8 +9,6 @@ enum {
     kMallocTagInit = 0x494E4954
 };
 
-static const char s_ctrlDataName[] = "SS-CtrlData";
-
 static GameVariableDispatcher _staticDispatcher;
 GameVariableDispatcher* ScreenControl::m_pGameVariables = &_staticDispatcher;
 
@@ -115,7 +113,7 @@ int ScreenControl::HandleAction(ScreenMgr* mgr, const ScreenAction* action) {
 }
 
 void* ScreenControl::operator new(size_t size) {
-    return ScreenUtil::Malloc(size, kMallocTagInit, (char*)s_ctrlDataName);
+    return ScreenUtil::Malloc(size, kMallocTagInit, "SS-CtrlData");
 }
 
 void ScreenControl::operator delete(void* p) {

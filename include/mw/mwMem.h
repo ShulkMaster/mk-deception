@@ -107,7 +107,6 @@ struct MwMemMallocRequest {
   u32 userSize;
   u32 allocationFlags;
   u8 alignmentPadding;
-  u8 pad0D[3];
   _mwMemHeap *allocationHeap;
   _mwMemHeap *heap;
   u32 prefixSize;
@@ -187,12 +186,10 @@ struct _mwMemHeap {
   u8 overflowEnable;
   u8 dirty;
   u8 ownsBuffer;
-  u8 pad6F;
   u32 virtAllocCount;
   u32 flags;
   u8 arenaAlignmentPadding;
   u8 blockPrefixSize;
-  u8 pad7A[2];
   void *originalBuffer;
 };
 

@@ -117,6 +117,7 @@ void konquest_map_setup_fight(
     const char* fight_name);
 void drone_lip_synch(int sound_id, LipSyncKeyframe* keyframes);
 int trial_invisible_callback(PlyrPdata* player);
+void trial_register_combo(int player, int hit_count, PlyrPdata* pdata, float damage);
 void drone_blend_to_ani(AnimScript* animation, int transition, float blend);
 
 int trial_get_drone_difficulty(void);

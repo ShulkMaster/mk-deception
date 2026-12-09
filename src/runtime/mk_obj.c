@@ -497,18 +497,18 @@ void obj_get_ang(void* obj, void* out) {
     MkObj* mkobj = obj;
     Vec* value = out;
 
-    value->x = mkobj->dir_x;
-    value->y = mkobj->dir_y;
-    value->z = mkobj->dir_z;
+    value->x = mkobj->ang.x;
+    value->y = mkobj->ang.y;
+    value->z = mkobj->ang.z;
 }
 
 void obj_set_ang(void* obj, void* ang) {
     MkObj* mkobj = obj;
     Vec* value = ang;
 
-    mkobj->dir_x = value->x;
-    mkobj->dir_y = value->y;
-    mkobj->dir_z = value->z;
+    mkobj->ang.x = value->x;
+    mkobj->ang.y = value->y;
+    mkobj->ang.z = value->z;
 }
 
 void obj_get_pos(MkObj* obj, Vec* out) {
@@ -1066,14 +1066,14 @@ void mirror_guy(MkObj* source, MkObj* mirror, PlyrPdata* pdata) {
             matrix->pos.y =
                 -(g_game_info.misc->mirror_plane_offset +
                   (pdata->runtime_data->alternate_mirror_offset +
-                   (source->pos.value.y - g_game_info.field_34)));
+                   (source->pos.value.y - g_game_info.ground_height)));
         } else {
             matrix->pos.y =
                 -(g_game_info.misc->mirror_plane_offset +
                   (pdata->runtime_data->primary_mirror_offset +
-                   (source->pos.value.y - g_game_info.field_34)));
+                   (source->pos.value.y - g_game_info.ground_height)));
         }
-        matrix->pos.y += g_game_info.field_34;
+        matrix->pos.y += g_game_info.ground_height;
         RwFrameUpdateObjects(mirror->frame);
     }
 
@@ -1086,7 +1086,7 @@ void mirror_guy(MkObj* source, MkObj* mirror, PlyrPdata* pdata) {
         matrix->at.y = -matrix->at.y;
         matrix->right.y = -matrix->right.y;
         matrix->up.y = -matrix->up.y;
-        matrix->pos.y += 2.0f * g_game_info.field_34;
+        matrix->pos.y += 2.0f * g_game_info.ground_height;
         RwMatrixUpdate(matrix);
         RwFrameUpdateObjects(linked_obj->frame);
     }
@@ -1100,7 +1100,7 @@ void mirror_guy(MkObj* source, MkObj* mirror, PlyrPdata* pdata) {
         matrix->at.y = -matrix->at.y;
         matrix->right.y = -matrix->right.y;
         matrix->up.y = -matrix->up.y;
-        matrix->pos.y += 2.0f * g_game_info.field_34;
+        matrix->pos.y += 2.0f * g_game_info.ground_height;
         RwMatrixUpdate(matrix);
         RwFrameUpdateObjects(linked_obj->frame);
     }
@@ -1114,7 +1114,7 @@ void mirror_guy(MkObj* source, MkObj* mirror, PlyrPdata* pdata) {
         matrix->at.y = -matrix->at.y;
         matrix->right.y = -matrix->right.y;
         matrix->up.y = -matrix->up.y;
-        matrix->pos.y += 2.0f * g_game_info.field_34;
+        matrix->pos.y += 2.0f * g_game_info.ground_height;
         RwMatrixUpdate(matrix);
         RwFrameUpdateObjects(linked_obj->frame);
     }
@@ -3351,14 +3351,14 @@ void limb_sever_reset_limbs(PlyrInfo* player) {
     if (player->player_index == 6 &&
         player->flags_14_bits.alternate_costume == 0) {
         effect = find_pfx_by_name_by_bankowner(
-            "eyelt", 1U << player->field_04);
+            "eyelt", 1U << player->plyr_num);
         if (effect != 0) {
             reset_effect_ppfx(effect);
         }
         pfx_spawn_at_bid(
             "eyelt", player->slot.mirror_a, 0x10);
         effect = find_pfx_by_name_by_bankowner(
-            "eyert", 1U << player->field_04);
+            "eyert", 1U << player->plyr_num);
         if (effect != 0) {
             reset_effect_ppfx(effect);
         }
@@ -3657,13 +3657,13 @@ MkObj* obj_sever_limb(
         if (player->player_index == 6) {
             if (limb == 0) {
                 effect = find_pfx_by_name_by_bankowner(
-                    "eyelt", 1U << player->field_04);
+                    "eyelt", 1U << player->plyr_num);
                 if (effect != 0) {
                     reset_effect_ppfx(effect);
                 }
                 effect = find_pfx_by_name_by_bankowner(
                     "eyert",
-                    1U << player->field_04);
+                    1U << player->plyr_num);
                 if (effect != 0) {
                     reset_effect_ppfx(effect);
                 }
@@ -3683,7 +3683,7 @@ MkObj* obj_sever_limb(
 
             while (chain_count != 0) {
                 chain = load_named_model_for_player(
-                    "ARMCHAIN", player->field_04,
+                    "ARMCHAIN", player->plyr_num,
                     severed_type, 0);
                 if (chain != 0) {
                     int chain_bones[7] = {
@@ -3811,7 +3811,6 @@ static void xfer_bone_tree_from_obj_to_limb_obj(int bone_index, MkBone *parent,
                                                 MkObj *source_obj,
                                                 MkObj *limb_obj);
 
-#pragma inline_depth(2)
 static inline void scan_tree_to_xfer_bone_tree_from_obj_to_limb_obj(
     MkObj* source_arg, MkObj* limb_arg, int limb_id) {
     MkBone* queue[150];
@@ -3874,7 +3873,6 @@ static void _move_bones_from_obj_to_limbobj(
         }
     }
 }
-#pragma inline_depth reset
 
 static void xfer_bone_tree_from_obj_to_limb_obj(
     int bone_index, MkBone* parent, MkObj* source_arg, MkObj* limb_arg) {

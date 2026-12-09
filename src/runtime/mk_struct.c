@@ -553,8 +553,8 @@ void mk_system_reset(void) {
 void mk_system_init(void) {
     force_bgnd_num = -1;
     set_mode_of_play(0xD);
-    g_game_info.field_208 = 0;
-    g_game_info.field_20C = 0;
+    g_game_info.elapsed_seconds = 0;
+    g_game_info.play_seconds = 0;
     init_port_info_struct();
     game_settings.field_4C = 0;
     game_settings.field_50 = 0;

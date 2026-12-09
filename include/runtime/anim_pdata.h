@@ -12,6 +12,7 @@ int set_anim_script_frame(
     float frame);
 int pose_anim(AnimPdata* animation, int update_object);
 int advance_anim(AnimPdata* animation);
+void anim_set_hiframe(AnimPdata* anim, float frame);
 MkProc* create_mkproc_anim(
     int pid, MkProcEntryFn entry, AnimPdata** pdata_out);
 MkProc* create_mkproc_anim2(

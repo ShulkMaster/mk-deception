@@ -20,6 +20,7 @@ void __sys_free(void* allocation);
 
 int __abs(int value);
 int atoi(const char* str);
+int rand(void);
 unsigned long strtoul(const char* str, char** end, int base);
 unsigned long __strtoul(
     int base, int max_width, int (*read_proc)(void*, int, int),

@@ -6,7 +6,6 @@ struct SpsdHeaderView {
     unsigned char field_0x07;
     unsigned char field_0x08;
     unsigned char channel_flags;
-    unsigned char pad0A[2];
     int sample_data_bytes;
     unsigned char pad10[0x1A];
     unsigned short sample_rate;

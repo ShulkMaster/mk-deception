@@ -798,7 +798,7 @@ float pfx_sh_grinder_meat_spew(void) {
 
     index = 0;
     while (index < vm->particle_cursor) {
-        if (source_positions->y < g_game_info.field_34 - 1.0f) {
+        if (source_positions->y < g_game_info.ground_height - 1.0f) {
             index--;
             source_positions->x = last_position->x;
             source_positions->y = last_position->y;
@@ -1339,12 +1339,12 @@ float pfx_sh_grinder_crush_chunks(void) {
             destination_velocities->y -= 0.004f;
 
             if (source_positions->y <=
-                (ground_height = 0.1f + g_game_info.field_34)) {
+                (ground_height = 0.1f + g_game_info.ground_height)) {
                 if (source_positions->z < 12.2f) {
                     if (*source_states < 2) {
                         source_positions->y = ground_height;
                         *destination_states = *source_states + 1;
-                        destination_positions->y = 0.1f + g_game_info.field_34;
+                        destination_positions->y = 0.1f + g_game_info.ground_height;
                         destination_velocities->y *= -0.4f;
                         destination_velocities->x *= 0.4f;
                         destination_velocities->z *= 0.4f;

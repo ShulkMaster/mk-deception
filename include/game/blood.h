@@ -1,6 +1,8 @@
 #ifndef GAME_BLOOD_H
 #define GAME_BLOOD_H
 
+#include "math/mk_math_types.h"
+
 typedef struct Vec Vec;
 
 typedef struct GusherPdata GusherPdata;
@@ -18,6 +20,9 @@ typedef struct PlyrPdata PlyrPdata;
 
 
 void spawn_bld_splat(const char* name, struct PlyrPdata* owner, Vec* position);
+void spawn_decal_emitter(
+    const char* name, PlyrPdata* owner, Vec* position,
+    const MKMATRIX* orientation, float angle);
 void spawn_bld_fall(
     const char* blood_type, struct MkBone* bone, Vec* position,
     Vec* velocity, struct PlyrPdata* owner);

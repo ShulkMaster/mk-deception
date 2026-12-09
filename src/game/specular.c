@@ -41,7 +41,6 @@ struct SpecularMaterialExt {
     struct SpecularTint tint;
     float gloss;
     struct SpecularFlags flags;
-    char pad_2D[3];
 };
 
 struct MkMaterialExt {

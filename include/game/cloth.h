@@ -75,7 +75,7 @@ void mks_npc_cloth_bones_init_by_tbl(
     int table_id,
     int flags);
 void mks_npc_start_cloth_bones(int model_index);
-void obj_translate_cloth(MkObj* object, const Vec* translation);
+void obj_translate_cloth(MkObj* object, Vec* translation);
 void mks_ccp1_insert_cb1(void);
 void mks_cc1_insert_cb1(void);
 void mks_set_cb1_target_bone_cb2(void);

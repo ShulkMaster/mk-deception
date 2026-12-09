@@ -317,14 +317,7 @@ typedef struct MkObj {
         struct {
             union {
                 struct {
-                    union {
-                        Vec ang;
-                        struct {
-                            float dir_x;
-                            float dir_y;
-                            float dir_z;
-                        };
-                    };
+                    Vec ang;
                     unsigned int ang_pad;
                 };
                 RwMatrixPosition ang_row;
@@ -402,6 +395,9 @@ void obj_set_pos(MkObj* obj, Vec* pos);
 void obj_get_pos(MkObj* obj, Vec* out);
 void obj_set_sobj_alpha(MkObj* obj, int sobj_index, int alpha);
 void obj_for_all_atomics_set_material_alpha(MkObj* obj, unsigned int alpha);
+void obj_set_material_fade(MkObj* obj, unsigned int id, signed char alpha);
+struct MkProc* fade_material(float delta, MkObj* obj, unsigned int sobj_id,
+                             unsigned int material_id, int frames);
 void obj_set_sobj_priority(MkObj* obj, int id, int priority);
 MkSobj* hide_sobj_by_sobj_id(void* obj, unsigned int id);
 MkSobj* unhide_sobj_by_sobj_id(void* obj, unsigned int id);

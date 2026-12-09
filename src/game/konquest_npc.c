@@ -3443,7 +3443,7 @@ void npc_run_punch_animation(
                 }
                 _mkproc_sleep_ticks = 1.0f;
                 aproc->vtbl->sleep();
-                reaction->object->pos.value.y = animation_pdata->root_offset.y;
+                reaction->object->pos.value.y = animation_pdata->anim_offset.y;
                 reaction->object->gravity = gravity;
 
                 while (animation_pdata->frame < final_frame) {
@@ -3929,11 +3929,11 @@ void npc_blend_to_ani_with_offset(
         transition_to_anim_script(
             animation, get_animation(animation_id), flags, blend);
         object = g_active_npc->animation->object;
-        object->pos.value.x += animation->root_offset.x;
+        object->pos.value.x += animation->anim_offset.x;
         object = g_active_npc->animation->object;
-        object->pos.value.y += animation->root_offset.y;
+        object->pos.value.y += animation->anim_offset.y;
         object = g_active_npc->animation->object;
-        object->pos.value.z += animation->root_offset.z;
+        object->pos.value.z += animation->anim_offset.z;
 
         state = g_active_npc->animation;
         has_active_animation = npc_event_has_active_animation(g_active_npc);

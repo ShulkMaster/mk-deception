@@ -38,6 +38,7 @@
 #include "game/reactions.h"
 #include "runtime/anim_transition.h"
 #include "game/fx.h"
+#include "game/weapon.h"
 #include "game/pz_fighters.h"
 #include "platform/io.h"
 
@@ -54,13 +55,10 @@ struct EjbPlyrForcePdata {
 
 
 int is_plyr_blocking(PlyrPdata* pdata);
-void set_plyr_attack_region(
-    int use_body, float radius, float extension);
 static float p_wall_monitor(void);
 static int check_button_and_pad(
     unsigned int button, unsigned int direction, int pad);
 
-void anim_set_hiframe(AnimPdata* anim, float frame);
 void glitch_to_fstance(float blend_rate);
 static inline void start_plyr_force(
     int duration, int animation, float damping);
@@ -68,9 +66,6 @@ static inline void exit_reaction_common(void);
 static float p_force_away(void);
 static void pw_plyr_force(void);
 static void ps_plyr_force(void);
-void plyr_match_weapon_flip_to_obj_flip(PlyrPdata* player);
-void trial_register_combo(
-    int player, int hit_count, PlyrPdata* pdata, float damage);
 int is_he_blocking_throw(void);
 
 
@@ -3917,11 +3912,11 @@ void shake_hit_voice(
     }
     if (aproc->pid == 0x1001) {
         ck_rumble_controller(
-            g_game_info.plyr0.controller_slot,
+            g_game_info.plyr0.plyr_num,
             rumble_strength, shake_ticks * 15);
     } else if (aproc->pid == 0x1002) {
         ck_rumble_controller(
-            g_game_info.plyr1.controller_slot,
+            g_game_info.plyr1.plyr_num,
             rumble_strength, shake_ticks * 15);
     }
 }

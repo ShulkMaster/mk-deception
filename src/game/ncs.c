@@ -2,6 +2,7 @@
 #include "game/projectile.h"
 #include "game/ejb.h"
 #include "game/blood.h"
+#include "game/bgnd_mab.h"
 #include "game/weapon.h"
 #include "game/bgnd.h"
 #include "game/pfxscript.h"
@@ -357,10 +358,6 @@ struct NcsCameraWallPdata {
 };
 
 void fx_resume_emit(unsigned int handle);
-void init_plyr_severed_limb_list(PlyrInfo* player);
-void spawn_decal_emitter(
-    const char* name, PlyrPdata* owner, Vec* position,
-    const MKMATRIX* orientation, float angle);
 static float p_sc_spear_blocked(void);
 static float p_sc_spear_retract_victory(void);
 static float p_pfx_sc_spear(void);
@@ -473,7 +470,7 @@ void limb_sever_update_slide_end_coeff(
 }
 
 int pfx_plyr_bankowner(PlyrInfo* player) {
-    return 1 << player->controller_slot;
+    return 1 << player->plyr_num;
 }
 
 MslSoundHandle play_his_random_voice(int sound) {
@@ -660,7 +657,7 @@ static float p_limb_sever_update(void) {
                 }
 
                 position.x = object->pos.value.x;
-                position.y = g_game_info.field_34 + 0.0005f;
+                position.y = g_game_info.ground_height + 0.0005f;
                 position.z = object->pos.value.z;
                 spawn_bld_splat("blpuddle", pdata->fighter, &position);
                 if ((unsigned int)g_game_info.field_218 <
@@ -782,7 +779,7 @@ MkObj* limb_sever_set_motion(
         severed->light_flags = owner->light_flags;
         if (enable_ground != 0) {
             motion->ground_mask |= 1 << limb;
-            motion->ground_height[limb] = g_game_info.field_34 + ground_offset;
+            motion->ground_height[limb] = g_game_info.ground_height + ground_offset;
             motion->ground_value[limb] = ground_value;
             motion->slide_end_coefficient = 1.0f;
         }
@@ -1235,20 +1232,20 @@ void start_blood_splat_watcher(void) {
 
             blood_effect = fx_by_owner(
                 mkpfx_ncs_blood_type_map_array[type],
-                1 << g_game_info.plyr0.controller_slot);
+                1 << g_game_info.plyr0.plyr_num);
             decal_effect = fx_by_owner(
                 mkpfx_ncs_decal_array[0],
-                1 << g_game_info.plyr0.controller_slot);
+                1 << g_game_info.plyr0.plyr_num);
             if (blood_effect != 0 && decal_effect != 0) {
                 fx_transfer(blood_effect, decal_effect);
             }
 
             blood_effect = fx_by_owner(
                 mkpfx_ncs_blood_type_map_array[type],
-                1 << g_game_info.plyr1.controller_slot);
+                1 << g_game_info.plyr1.plyr_num);
             decal_effect = fx_by_owner(
                 mkpfx_ncs_decal_array[0],
-                1 << g_game_info.plyr1.controller_slot);
+                1 << g_game_info.plyr1.plyr_num);
             if (blood_effect != 0 && decal_effect != 0) {
                 fx_transfer(blood_effect, decal_effect);
             }
@@ -1277,7 +1274,7 @@ void mks_spawn_blood_pool_at_bid(
             position.z = source->slot.mirror_a->pos.value.z;
         }
     }
-    position.y = g_game_info.field_34 + 0.01f;
+    position.y = g_game_info.ground_height + 0.01f;
     if (large != 0) {
         spawn_bld_splat("blpuddle2", source->slot.pdata, &position);
     } else {
@@ -1290,7 +1287,7 @@ void spawn_blood_pool_at_bid(
     Vec position;
 
     get_bone_world_pos(source->slot.mirror_a, bone, &position);
-    position.y = g_game_info.field_34 + 0.01f;
+    position.y = g_game_info.ground_height + 0.01f;
     if (large != 0) {
         spawn_bld_splat("blpuddle2", source->slot.pdata, &position);
     } else {
@@ -1314,9 +1311,9 @@ static float p_watch_obj_for_gnd_coll(void) {
             pdata->objects[index].instance);
         if (object != 0) {
             active_count++;
-            if (!(object->pos.value.y > g_game_info.field_34)) {
+            if (!(object->pos.value.y > g_game_info.ground_height)) {
                 fx_reset_emit(pdata->emitters[index]);
-                object->pos.value.y = 0.001f + g_game_info.field_34;
+                object->pos.value.y = 0.001f + g_game_info.ground_height;
                 spawn_bld_splat(
                     "blsplat", pdata->blood_owner, &object->pos.value);
                 pdata->objects[index].object = 0;
@@ -1346,7 +1343,7 @@ static void trigger_blood_glops(
     watcher = 0;
     effect = fx_by_owner(
         mkpfx_ncs_blood_type_map_array[blood_type],
-        1 << player->plyr_info->controller_slot);
+        1 << player->plyr_info->plyr_num);
     if (player->next_blood_glop_tick >= (unsigned int)exec_tick_ctr) {
         return;
     }
@@ -1461,7 +1458,7 @@ unsigned int start_blood_particles(
             } else {
                 emitter = fx_by_owner(
                     mkpfx_ncs_blood_type_map_array[type],
-                    1 << player->plyr_info->controller_slot);
+                    1 << player->plyr_info->plyr_num);
                 emitter = fx_next_emitter(emitter);
                 if (emitter != 0) {
                     MkPfx* particle;
@@ -1508,7 +1505,7 @@ void start_sweat_particles(
         }
         emitter = fx_by_owner(
             mkpfx_ncs_sweat_type_map_array[type],
-            1 << player->plyr_info->controller_slot);
+            1 << player->plyr_info->plyr_num);
         emitter = fx_next_emitter(emitter);
         if (emitter != 0) {
             fx_resume_emit(emitter);
@@ -1566,10 +1563,10 @@ static float p_gore2_update(void) {
                                 pool->pebbles[particle_index].matrix.pos.z;
                         }
                         if (!(pool->pebbles[particle_index].matrix.pos.y >
-                            g_game_info.field_34 +
+                            g_game_info.ground_height +
                                 pbl_gore2_obj_list[particle_index].scale)) {
                             pool->pebbles[particle_index].matrix.pos.y =
-                                g_game_info.field_34 +
+                                g_game_info.ground_height +
                                 pbl_gore2_obj_list[particle_index].scale;
                             if (particle->bounce_count != 0) {
                                 particle->bounce_count--;
@@ -2771,7 +2768,7 @@ static float p_sc_spear_blocked(void) {
 static float p_sc_spear2_getup(void) {
     MkPfx* effect;
 
-    if (sc_spear_obj->pos.value.y > g_game_info.field_34 + 4.0f &&
+    if (sc_spear_obj->pos.value.y > g_game_info.ground_height + 4.0f &&
         sc_spear_obj->pos_vel.y) {
         sc_spear_obj->pos_vel.z = 0.0f;
         sc_spear_obj->pos_vel.y = 0.0f;

@@ -9,7 +9,6 @@ typedef struct ProfileCodePdata {
     int port;
     int count;
     unsigned char code[6];
-    char pad1A[2];
     int old_player_state;
 } ProfileCodePdata;
 

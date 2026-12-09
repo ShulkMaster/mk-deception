@@ -99,7 +99,6 @@ struct JmtBowPdata {
 };
 
 
-void drone_ai_set_avoidance_area(Vec* position, float duration);
 void fx_resume_emit(unsigned int effect);
 
 
@@ -229,7 +228,7 @@ void flying_collision(
     plyr_pdata->collision_result = -1;
     start_plyr_attack(0.0f);
     object_y = plyr_obj->pos.value.y;
-    ground_y = g_game_info.field_34;
+    ground_y = g_game_info.ground_height;
     elapsed = 0.0f;
     while (object_y > ground_y + exit_height &&
            elapsed < max_ticks) {
@@ -239,7 +238,7 @@ void flying_collision(
         ani_1_frame();
         object_y = plyr_obj->pos.value.y;
         frame = plyr_anim_pdata->frame;
-        ground_y = g_game_info.field_34;
+        ground_y = g_game_info.ground_height;
 
         if (object_y > ground_y + collision_height && frame < max_frame) {
             if (local_collision_allowed(plyr_pdata) != 0) {
@@ -568,7 +567,7 @@ static float p_kabal_smoke(void) {
     }
     pdata->duration -= game_speed;
     if (pdata->duration < 0.0f || g_game_info.flag_bits.field_bit0) {
-        trial_state_collision_check(0, player->controller_slot);
+        trial_state_collision_check(0, player->plyr_num);
         return -1.0f;
     }
     if (check_for_throw(player->slot.pdata) != 0) {
@@ -581,7 +580,7 @@ static float p_kabal_smoke(void) {
         center.y -= 1.0f;
         if (collide_cylinder_vs_plyr(
                 player, &center, &angles, 0.25f, 1.75f) != 0) {
-            trial_state_collision_check(1, player->controller_slot);
+            trial_state_collision_check(1, player->plyr_num);
             if (is_big_boss(player->slot.pdata) == 0 &&
                 !player->slot.pdata->state_flags.bits.projectile_invulnerable) {
                 reaction_xfer_him(0xF8, 0.0f, 0);
@@ -829,7 +828,7 @@ static float p_decoy(void) {
 
     pdata->lifetime -= game_speed;
     if (pdata->lifetime < 0.0f || g_game_info.flag_bits.field_bit0) {
-        trial_state_collision_check(0, player->controller_slot);
+        trial_state_collision_check(0, player->plyr_num);
         decoy->flags.scale_active = 1;
         decoy->scale.x = 1.0f;
         decoy->scale.y = 1.0f;
@@ -867,7 +866,7 @@ static float p_decoy(void) {
         center.y -= 1.0f;
         if (collide_cylinder_vs_plyr(
                 player, &center, &angles, 0.25f, 1.75f) != 0) {
-            trial_state_collision_check(1, player->controller_slot);
+            trial_state_collision_check(1, player->plyr_num);
             if (is_big_boss(player->slot.pdata) == 0 &&
                 !player->slot.pdata->state_flags.bits.projectile_invulnerable) {
                 reaction_xfer_him(0xA0, 0.0f, 0);

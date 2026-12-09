@@ -58,7 +58,7 @@ static float p_lightning_strike_effect(void) {
 
     owner = pdata->owner;
     art_slot = 0x4000B;
-    if (owner->controller_slot == 0) {
+    if (owner->plyr_num == 0) {
         art_slot = 0x3000B;
     }
 
@@ -112,7 +112,7 @@ void do_lightning_strike(PlyrInfo* owner, Vec* position) {
         return;
     }
     pdata->position.x = position->x;
-    pdata->position.y = g_game_info.field_34;
+    pdata->position.y = g_game_info.ground_height;
     pdata->position.z = position->z;
     pdata->owner = owner;
 }

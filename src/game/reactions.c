@@ -182,7 +182,7 @@ ScreenObj* display_image_by_plyr(
         slot, 0xC021, image_name, 0, 0x2F);
     get_bone_offset_world_pos(
         source->slot.mirror_a, 9, &bone_offset, &world_position);
-    world_position.y = y_offset + g_game_info.field_34;
+    world_position.y = y_offset + g_game_info.ground_height;
     camera_get_screen_pos_from_world_pos(
         &world_position, &screen_position);
     half_width = image->pfx2d->tex_w / 2;
@@ -197,7 +197,7 @@ ScreenObj* display_image_by_plyr(
         fader->object_instance = image->instance;
         fader->delay = 60;
         fader->alpha = 0xFF;
-        fader->direction = source->field_04;
+        fader->direction = source->plyr_num;
     }
     return image;
 }
@@ -214,7 +214,7 @@ static inline void reaction_flash_at_height(MkObj* object, float y_offset) {
     }
     effect = fx_next_emitter(effect);
     get_bone_world_pos(object, 0, &position);
-    position.y = y_offset + g_game_info.field_34;
+    position.y = y_offset + g_game_info.ground_height;
     mk_chess_launch_fx_at_pos_with_obj_emit_based(
         effect, position.x, position.y, position.z);
 }
@@ -255,7 +255,7 @@ static inline void check_hit_flash(int trial_state, float height) {
         }
         effect = fx_next_emitter(effect);
         get_bone_world_pos(object, 0, &position);
-        position.y = height + g_game_info.field_34;
+        position.y = height + g_game_info.ground_height;
         mk_chess_launch_fx_at_pos_with_obj_emit_based(
             effect, position.x, position.y, position.z);
     }
@@ -291,7 +291,7 @@ static inline void fight_fx_flash(
     effect = fx_next_emitter(effect);
     if (use_bone == 0) {
         get_bone_world_pos(object, 0, &position);
-        position.y = y_offset + g_game_info.field_34;
+        position.y = y_offset + g_game_info.ground_height;
     } else {
         get_bone_world_pos(object, bone, &position);
     }
@@ -541,7 +541,7 @@ int reaction_xfer_remote(
 int reaction_xfer_him(int reaction, float damage_scale, int block_type) {
     struct ReactionTransferPdata* transfer;
     PlyrPdata* boost_source;
-    PlyrFighterDefinition* fighter;
+    GlobalMoveset* fighter;
     PlyrFightingLightState* lights;
     struct ReactionDispatchPair dispatch_pair;
     int face_after;
@@ -2695,7 +2695,7 @@ static float r_scorpion_spear_1(void) {
 }
 
 static float r_judo_throw1(void) {
-    PlyrFighterDefinition* fighter;
+    GlobalMoveset* fighter;
 
     fighter = his_pdata->fighter_definition;
     glitch_to_ani(fighter->judo_throw_reaction, 3);

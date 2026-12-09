@@ -561,16 +561,14 @@ void switch_to_bgnd_moveset(PlyrPdata* pdata, int moveset_index) {
         plyr_weapon_release(pdata);
         plyr_weapon2_release(pdata);
     }
-    plyr_weapon_hide(
-        pdata, 1, (PlyrMirrorSlots*)&pdata->global_moveset->primary_weapon);
+    plyr_weapon_hide(pdata, 1, &pdata->fighter_definition->mirror_slots);
     pdata->player_slot = 3;
-    pdata->global_moveset = moveset;
-    pdata->global_moveset_definition = pdata->global_moveset->definition;
-    pdata->mirror_slots =
-        (PlyrMirrorSlots*)&pdata->global_moveset->primary_weapon;
+    pdata->fighter_definition = moveset;
+    pdata->global_moveset_definition = pdata->fighter_definition->definition;
+    pdata->mirror_slots = &pdata->fighter_definition->mirror_slots;
     if (pdata->baraka_moveset_callback != 0) {
         pdata->baraka_moveset_callback(
-            pdata, (PlyrMirrorSlots*)&pdata->global_moveset->primary_weapon);
+            pdata, &pdata->fighter_definition->mirror_slots);
     }
     snd_req(0xDC7);
     if (primary != 0) {
@@ -1179,7 +1177,7 @@ static float p_load_plyr_model_async(void) {
 }
 
 static inline void load_style_weapons(
-    PlyrWeaponStyle* style, MkObj* player_object)
+    GlobalMoveset* style, MkObj* player_object)
 {
     if (style->definition->primary_weapon != 0) {
         MkObj* weapon = load_weapon(
@@ -1798,7 +1796,7 @@ static void load_player_anim_files(PlyrPdata* pdata) {
             slot, section, pdata->animation_data, 0, 0);
     }
     if (mode_of_play == 6) {
-        PlyrWeaponStyle* style = pdata->weapon_styles[0];
+        GlobalMoveset* style = pdata->weapon_styles[0];
 
         section = find_section_by_name(
             pdata->runtime_data->chess_animation_section);
@@ -1806,7 +1804,7 @@ static void load_player_anim_files(PlyrPdata* pdata) {
             slot, section, style->animation_data, 0, 0);
     } else {
         for (index = 0; index < 3; index++) {
-            PlyrWeaponStyle* style = pdata->weapon_styles[index];
+            GlobalMoveset* style = pdata->weapon_styles[index];
 
             if (style->definition != 0) {
                 section = find_section_by_name(
@@ -1938,7 +1936,7 @@ static inline void load_player_particle_banks(PlyrInfo* player) {
         : player->slot.pdata->runtime_data->effect_banks;
     if (effect_banks != 0) {
         effect_context.art_id =
-            player->field_04 == 0 ? 0x3000B : 0x4000B;
+            player->plyr_num == 0 ? 0x3000B : 0x4000B;
         effect_context.bgnd_obj = player->slot.mirror_a;
         effect_context.field_08 = player;
         active_cmdscript->mko = player->slot.pdata->cmo;
@@ -1964,7 +1962,7 @@ void create_player(int player_index, PlyrInfo* player) {
     int aux_pid = 0;
     int loaded;
 
-    player->field_04 = player_index;
+    player->plyr_num = player_index;
     if (player->player_index == 0x2C) {
         do {
             player->player_index = randu0(0x2C);
@@ -2014,7 +2012,7 @@ void create_player(int player_index, PlyrInfo* player) {
         player->field_68->instance;
     player->slot.pdata->saved_anim_script_word = 0;
     player->slot.pdata->plyr_num = player_index;
-    player->field_04 = player_index;
+    player->plyr_num = player_index;
     plyr_pdata = 0;
     player->slot.pdata->character_id = player->player_index;
 
@@ -2327,7 +2325,7 @@ float active_sidekick_swap_from_behind(PlyrPdata* pdata) {
     active_sidekick_swap(pdata, 1);
     hide_obj(sidekick);
     plyr_obj->pos.value.x = position_x;
-    plyr_obj->pos.value.y = g_game_info.field_34;
+    plyr_obj->pos.value.y = g_game_info.ground_height;
     plyr_obj->pos.value.z = position_z;
     bgnd_clear_danger_zone_callback(plyr_pdata);
     if (get_current_bgnd() != 2) {
@@ -2369,7 +2367,7 @@ float active_sidekick_swap_from_sky(PlyrPdata* pdata) {
     active_sidekick_swap(pdata, 1);
     plyr_obj->pos.value.x = destination_x;
     plyr_obj->pos.value.z = destination_z;
-    plyr_obj->pos.value.y = g_game_info.field_34 + 4.0f;
+    plyr_obj->pos.value.y = g_game_info.ground_height + 4.0f;
     return 0.0f;
 }
 
@@ -2416,7 +2414,7 @@ float active_sidekick_swap(PlyrPdata* pdata, int mode) {
     sidekick->pos_vel.y = 0.0f;
     sidekick->pos_vel.x = 0.0f;
     sidekick->gravity = 0.0f;
-    sidekick->pos.value.y = g_game_info.field_34;
+    sidekick->pos.value.y = g_game_info.ground_height;
     if (plyr_pdata->status_data->reaction_cleanup != 0) {
         saved_interpreter = active_cmdscript;
         active_cmdscript = &global_script_interpreter;
@@ -2932,7 +2930,7 @@ void load_aux_weapon(WeaponDefinition* definition) {
 }
 
 float p_animate_weapon_rest(void) {
-    set_anim_script(anim_pdata, anim_pdata->hand_animation, 0x40);
+    set_anim_script(anim_pdata, anim_pdata->hand_anim_script, 0x40);
     anim_pdata->rest_ticks = 10;
     aproc->vtbl
         ->jump_sleep(p_animate_weapon_rest_lp, 1.0f);
@@ -2956,7 +2954,7 @@ void plyr_spawn_anim(AniData* hand_animation, MkProcEntryFn entry) {
         animation->obj_instance = plyr_obj->hdr.instance;
         animation->owner = plyr_pdata;
         animation->owner_instance = plyr_pdata->instance;
-        animation->hand_animation = hand_animation;
+        animation->hand_anim_script = hand_animation;
     }
 }
 
@@ -3163,5 +3161,5 @@ void init_plyr_info_struct(PlyrInfo* player) {
     player->field_44 = 0;
     player->field_48 = 0;
     player->pad_index = -1;
-    player->field_04 = 3;
+    player->plyr_num = 3;
 }

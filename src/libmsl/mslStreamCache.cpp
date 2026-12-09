@@ -11,7 +11,6 @@ struct mslStreamCacheBuffer {
     u8 state;
     u8 lod_field_0d;
     u8 lod_field_0e;
-    u8 pad0f;
     u32 lod_field_10;
     u32 lod_field_14;
     u32 lod_field_18;

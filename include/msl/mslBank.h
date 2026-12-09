@@ -191,7 +191,7 @@ struct _mslCmdItem {
     mslRelocPtr<void> source;
     mslRelocPtr<void> target;
     signed char type;
-    unsigned char pad09;
+    unsigned char flags;
     short wave_value;
     int unknown0C;
     int command_state;
@@ -237,7 +237,6 @@ struct _mslBank {
     short wave_count;
     short sound_count;
     short sound_id_count;
-    unsigned char pad0E[2];
     mslRelocPtr<mslBankWaveEntry> waves;
     mslRelocPtr<mslBankSoundEntry> sounds;
     mslRelocPtr<mslBankSoundDefinition> definitions;

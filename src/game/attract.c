@@ -170,7 +170,7 @@ struct BioFileEntry bio_file_table[26] = {
         push_game_state(3); \
         set_player_state(&g_game_info.plyr0, _ap_zero); \
         set_player_state(&g_game_info.plyr1, _ap_zero); \
-        g_game_info.field_1F8 = _ap_zero; \
+        g_game_info.assigned_player_count = _ap_zero; \
         one_player_ladder_init(); \
         setup_sound_banks(1); \
         press_start_item.obj = 0; \
@@ -283,7 +283,7 @@ static void atm_old_mkda_logo(void) {
     int x;
 
     ATTRACT_PAGE_SETUP();
-    g_game_info.field_1F8 = 0;
+    g_game_info.assigned_player_count = 0;
     load_ssf(attract_file_table);
     load_art_section(0x90046, &sec_attract);
     atm_setup_press_start_flasher();
@@ -380,7 +380,7 @@ static void atm_bio_screen(void) {
     unsigned char color[4];
 
     ATTRACT_PAGE_SETUP();
-    g_game_info.field_1F8 = 0;
+    g_game_info.assigned_player_count = 0;
 
     if (next_bio_screen < 0) {
         next_bio_screen = randu0(0x1AU);
@@ -567,7 +567,7 @@ void atm_reset_current_page(int page) {
 
 static void atm_midway_logo(void) {
     ATTRACT_PAGE_SETUP();
-    g_game_info.field_1F8 = 0;
+    g_game_info.assigned_player_count = 0;
     play_movie(0x2A, atm_movie_tapout);
     turn_controllers_off();
     gamelogic_jump(0, p_atm_loop);
@@ -605,14 +605,14 @@ static void pre_atm_flash(void) {
 
 static void atm_demo_puzzle(void) {
     ATTRACT_PAGE_SETUP();
-    g_game_info.field_1F8 = 0;
+    g_game_info.assigned_player_count = 0;
     set_game_info_flag_bit5(1);
     gamelogic_jump(3, p_puzzle_fighter);
 }
 
 static void atm_demo_chess(void) {
     ATTRACT_PAGE_SETUP();
-    g_game_info.field_1F8 = 0;
+    g_game_info.assigned_player_count = 0;
     rnd_plyrs();
     set_game_info_flag_bit5(1);
     set_mode_of_play(9);
@@ -623,7 +623,7 @@ static void atm_demo_fight(void) {
     int bgnd;
 
     ATTRACT_PAGE_SETUP();
-    g_game_info.field_1F8 = 0;
+    g_game_info.assigned_player_count = 0;
     rnd_plyrs();
     bgnd = get_next_bgnd();
     g_game_info.bgnd_id = bgnd;
@@ -635,7 +635,7 @@ static void atm_demo_fight(void) {
 
 static void atm_quad_movie(void) {
     ATTRACT_PAGE_SETUP();
-    g_game_info.field_1F8 = 0;
+    g_game_info.assigned_player_count = 0;
     play_movie(0x2B, atm_movie_tapout);
     if (atm_movie_tapped_out != 0) {
         atm_current_page = 2;
@@ -647,7 +647,7 @@ static void atm_quad_movie(void) {
 
 static void atm_intro_movie(void) {
     ATTRACT_PAGE_SETUP();
-    g_game_info.field_1F8 = 0;
+    g_game_info.assigned_player_count = 0;
     play_movie(MOVIE_ID_INTRO, atm_movie_tapout);
     turn_controllers_off();
     gamelogic_jump(0, p_atm_loop);
@@ -657,7 +657,7 @@ static void atm_mkda_logo(void) {
     int lang;
 
     ATTRACT_PAGE_SETUP();
-    g_game_info.field_1F8 = 0;
+    g_game_info.assigned_player_count = 0;
     lang = get_language();
     if (lang == 3) {
         if (play_movie(0x2C, atm_mkd_logo_tapout) == 0) {
@@ -752,7 +752,7 @@ float p_attract_mode(void) {
     push_game_state(3);
     set_player_state(&game->plyr0, zero);
     set_player_state(&game->plyr1, zero);
-    g_game_info.field_1F8 = zero;
+    g_game_info.assigned_player_count = zero;
     one_player_ladder_init();
     setup_sound_banks(1);
     press_start_item.obj = 0;
@@ -763,7 +763,7 @@ float p_attract_mode(void) {
     turn_controllers_on();
 
     bgnd_slot = 0x23;
-    g_game_info.field_1F8 = zero;
+    g_game_info.assigned_player_count = zero;
     g_game_info.field_210 = zero;
     game->bgnd_id = bgnd_slot;
 

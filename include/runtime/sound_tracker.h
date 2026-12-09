@@ -9,14 +9,7 @@ typedef struct TrackedSound {
     MkHdr hdr;
     MslSoundHandle sound_handle;
     int sound_id;
-    union {
-        Vec pos;
-        struct {
-            float pos_x;
-            float pos_y;
-            float pos_z;
-        };
-    };
+    Vec pos;
     float max_dist;
     float min_dist;
     int out_of_range;

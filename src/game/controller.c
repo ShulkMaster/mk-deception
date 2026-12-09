@@ -247,7 +247,7 @@ PlyrInfo* get_player_for_port(int port) {
         return player;
     }
 
-    if (g_game_info.field_1F8 == 0) {
+    if (g_game_info.assigned_player_count == 0) {
         if (port == 0 || port == 2) {
             return &g_game_info.plyr0;
         }
@@ -289,7 +289,7 @@ void switch_map_unload_player_profile(PlyrInfo* player) {
     int* rumble;
     int* use_temp_map;
 
-    if (player->field_04 == 0) {
+    if (player->plyr_num == 0) {
         rumble = &p1_rumble_on;
         use_temp_map = &p1_use_temp_switch_map;
     } else {
@@ -337,7 +337,7 @@ void set_game_switch_map(PlyrInfo* player) {
     int* profile_status;
     SwitchMapEntry* temp_map;
 
-    if (player->field_04 == 0) {
+    if (player->plyr_num == 0) {
         temp_map = p1_temp_switch_map;
         use_temp_map = &p1_use_temp_switch_map;
         profile_status = &p1_profile_status;
@@ -352,7 +352,7 @@ void set_game_switch_map(PlyrInfo* player) {
             assign_pad_switch_map(player, temp_map);
             return;
         }
-        profile_map = populate_player_profile_switch_map(player->field_04);
+        profile_map = populate_player_profile_switch_map(player->plyr_num);
         assign_pad_switch_map(player, profile_map);
     } else if (*use_temp_map != 0) {
         assign_pad_switch_map(player, temp_map);
@@ -424,8 +424,8 @@ void unassign_player(PlyrInfo* player) {
             g_game_info.pads[player->pad_index].flag_bits.connected = 0;
         }
         player->pad_index = -1;
-        if (g_game_info.field_1F8 > 0) {
-            g_game_info.field_1F8--;
+        if (g_game_info.assigned_player_count > 0) {
+            g_game_info.assigned_player_count--;
         }
     }
 }
@@ -472,13 +472,13 @@ int assign_player(int port) {
                 g_game_info.pads[player->pad_index].flag_bits.connected = 0;
             }
             player->pad_index = -1;
-            if (g_game_info.field_1F8 > 0) {
-                g_game_info.field_1F8--;
+            if (g_game_info.assigned_player_count > 0) {
+                g_game_info.assigned_player_count--;
             }
         }
 
-        if (g_game_info.field_1F8 < 2) {
-            g_game_info.field_1F8++;
+        if (g_game_info.assigned_player_count < 2) {
+            g_game_info.assigned_player_count++;
         }
 
         old_port = player->pad_index;
@@ -491,8 +491,8 @@ int assign_player(int port) {
                 g_game_info.pads[player->pad_index].flag_bits.connected = 0;
             }
             player->pad_index = -1;
-            if (g_game_info.field_1F8 > 0) {
-                g_game_info.field_1F8--;
+            if (g_game_info.assigned_player_count > 0) {
+                g_game_info.assigned_player_count--;
             }
         }
 
@@ -503,15 +503,15 @@ int assign_player(int port) {
             g_game_info.pads[port].player->slot.pdata->controller_port = port;
         }
         if (player == &g_game_info.plyr0) {
-            g_game_info.pads[port].player->field_04 = 0;
+            g_game_info.pads[port].player->plyr_num = 0;
         } else {
-            g_game_info.pads[port].player->field_04 = 1;
+            g_game_info.pads[port].player->plyr_num = 1;
         }
     } else {
-        g_game_info.field_1F8--;
+        g_game_info.assigned_player_count--;
         if (player != 0) {
             player->pad_index = -1;
-            player->field_04 = 3;
+            player->plyr_num = 3;
         }
         g_game_info.pads[port].player = 0;
         return 0;
@@ -598,7 +598,7 @@ void controller_removed(int port) {
 
     player = g_game_info.pads[port].player;
     pid = 0x2066;
-    if (player->field_04 == 0) {
+    if (player->plyr_num == 0) {
         pid = 0x2065;
     }
     if (find_mkproc_pid(pid) == 0) {
@@ -718,7 +718,7 @@ static float p_do_controller_removed(void) {
         return -1.0f;
     }
 
-    player_side = player->field_04;
+    player_side = player->plyr_num;
     if (player_side == 0) {
         player_pad = g_game_info.plyr0.pad_index;
         player_x = 0;

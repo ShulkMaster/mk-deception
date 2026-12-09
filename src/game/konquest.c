@@ -967,7 +967,6 @@ static inline int konquest_game_mode_in_stack(int game_mode) {
     }
     return 0;
 }
-int konquest_is_save_allowed(void);
 static inline int konquest_current_game_mode(void) {
     if (konquest_pdata->game_mode_index < 0) {
         return 0;
@@ -1031,9 +1030,6 @@ static inline void position_fight_message(ScreenObj* object, int y_offset) {
                 y_offset;
 }
 
-void create_inventory_image_list(GVTexturePair list, int count);
-const char* locate_inventory_text(int mode);
-void konquest_set_current_inventory_item(int item);
 static float p_weather(void);
 
 
@@ -1198,8 +1194,6 @@ static inline KonquestNpc* konquest_live_movement_npc_object(struct KonquestPdat
 }
 
 static float p_konquest_inventory(void);
-int get_save_progress_flag(void);
-void set_save_progress_flag(int enabled);
 
 static float p_adjust_sky(void);
 static void update_sun_moon_position(float angle);
@@ -1620,7 +1614,6 @@ static int trigger_fired(
 static void load_sky(void);
 void load_konquest_data(void);
 void init_tile_layout(void);
-void insert_collision_on_proper_tile_list(CollisionObj* object);
 
 static void create_konquest_heaps(void) {
     MwMemFixedParams fixed;
@@ -1728,7 +1721,7 @@ static float p_init_konquest_mode(void) {
     set_default_konquest_light_values();
     konquest_pdata->animation_event_index = 0;
     original_game_speed = game_speed;
-    g_game_info.field_34 = 0.0f;
+    g_game_info.ground_height = 0.0f;
     for (bit = 0; bit < (int)sizeof(konquest_pdata->pui_inventory_bits); bit++) {
         konquest_pdata->pui_inventory_bits[bit] = 0;
     }
@@ -8846,7 +8839,7 @@ void konquest_transition_to_fight(int save_progress) {
     PlyrInfo* player0;
 
     other_state = 0;
-    g_game_info.field_1F8 = 1;
+    g_game_info.assigned_player_count = 1;
     if (konquest_save_data.drone_difficulty == 8) {
         other_state = 3;
     }

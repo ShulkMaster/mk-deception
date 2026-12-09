@@ -1221,10 +1221,6 @@ extern struct BloodProcLatch bleed_proc_item;
 extern struct BloodProcLatch bleed_pfx_proc_item;
 extern struct BloodProcLatch ncs_pfx_decal_emitter_proc;
 
-void spawn_decal_emitter(
-    const char* name, PlyrPdata* owner, Vec* position,
-    const MKMATRIX* orientation,
-    float angle);
 void fx_resume_emit(unsigned int emitter);
 
 static float p_decal_emitter_watcher(void);
@@ -1509,7 +1505,7 @@ void spawn_bld_fall(
     watcher = 0;
     object = 0;
     effect = fx_by_owner(
-        blood_type, 1 << ((PlyrPdata*)owner)->plyr_info->controller_slot);
+        blood_type, 1 << ((PlyrPdata*)owner)->plyr_info->plyr_num);
     if (effect != 0) {
         pfx = pfx_from_emitter(effect);
         if (pfx != 0 &&
@@ -1667,16 +1663,16 @@ static float p_watch_bleed_obj_for_gnd_coll(void) {
 
     object = bleed_ground_object(pdata);
     if (object != 0) {
-        if (object->pos.value.y > g_game_info.field_34) {
+        if (object->pos.value.y > g_game_info.ground_height) {
             object->pos_vel.y -= 0.0015f * game_speed;
             object->pos_vel.x = 0.99f * object->pos_vel.x;
             object->pos_vel.y = 0.99f * object->pos_vel.y;
             object->pos_vel.z = 0.99f * object->pos_vel.z;
             return 1.0f;
         }
-        if (!(object->pos.value.y < g_game_info.field_34 - 1.0f) &&
+        if (!(object->pos.value.y < g_game_info.ground_height - 1.0f) &&
             pdata->create_decal) {
-            object->pos.value.y = g_game_info.field_34 + 0.01f;
+            object->pos.value.y = g_game_info.ground_height + 0.01f;
             spawn_decal_emitter(
                 "blsplat", pdata->decal_owner, &object->pos.value, 0, 0.0f);
         }
@@ -1848,7 +1844,7 @@ void spawn_decal_emitter(
     if (owner != 0) {
         int owner_index;
 
-        owner_index = owner->plyr_info->controller_slot;
+        owner_index = owner->plyr_info->plyr_num;
         emitter = fx_by_owner(name, 1 << owner_index);
     } else {
         emitter = fx_by_owner(name, 4);

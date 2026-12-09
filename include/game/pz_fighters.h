@@ -108,7 +108,6 @@ typedef struct PuzzleFightersEngine {
     unsigned int balance_update_timer;
     float pending_balance;
     PuzzleFighterStartFlags start_flag_bits;
-    char pad199[3];
     unsigned int immediate_request_player;
     unsigned int immediate_request_type;
     int immediate_request_timer;

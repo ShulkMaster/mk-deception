@@ -25,6 +25,7 @@ int stricmp(const char* lhs, const char* rhs);
 int strnicmp(const char* lhs, const char* rhs, size_t count);
 char* strtok(char* string, const char* delimiters);
 char* strupr(char* string);
+char* strlwr(char* string);
 
 #ifdef __cplusplus
 }

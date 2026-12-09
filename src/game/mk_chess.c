@@ -1444,8 +1444,6 @@ static inline void mk_chess_wait_for_event_piece(ChessPiece** pieces) {
 
 static void mk_chess_create_piece_obj(ChessPiece* piece, unsigned char side, ChessLibraryEntry* library);
 
-char* strlwr(char* string);
-
 static inline MkObj* mk_chess_find_loaded_piece_model(ChessLibraryEntry* library) {
     unsigned int index;
     int slot;
@@ -2820,7 +2818,7 @@ static inline int chess_side_is_drone(ChessSideState* side) {
 
 static inline int chess_input_from_side_no_ai(PlyrInfo* player) {
     ChessManagerInfo* manager;
-    int switch_player = player->controller_slot;
+    int switch_player = player->plyr_num;
     ChessModeState* mode = mk_chess_pdata;
     if (mode != 0) {
         manager = &mode->manager;
@@ -10292,7 +10290,7 @@ static void mk_chess_set_vars_for_a_mk_fight(void) {
     ChessPiece* first = manager->event_data.other_piece;
     ChessCell* second_cell = &mk_chess_pdata->board[second->cell_x].cells[second->cell_y];
     ChessCell* first_cell = &mk_chess_pdata->board[first->cell_x].cells[first->cell_y];
-    g_game_info.field_1F8 = 2;
+    g_game_info.assigned_player_count = 2;
     if (first->side == 0) {
         board_game_save_data.input_flags.pad_bit7 = 1;
     } else {
@@ -12210,20 +12208,20 @@ void mk_chess_game_just_ended(void)
         ((round_winner == 1 && p1_profile_status == 1) ||
          (round_winner == 2 && p2_profile_status == 1))) {
         if (round_winner == 1) {
-            g_game_info.pselect.field_1ec = get_chess_coin_award(board_game_save_data.ai_word_bits.p2_type);
+            g_game_info.pselect.last_koin_award = get_chess_coin_award(board_game_save_data.ai_word_bits.p2_type);
             if (board_game_save_data.ai_bits.p1_king_fight)
-                g_game_info.pselect.field_1ec += get_chess_leader_won_coin_award();
+                g_game_info.pselect.last_koin_award += get_chess_leader_won_coin_award();
             get_rnd_chess_koin_type(board_game_save_data.ai_word_bits.p2_type);
         } else {
-            g_game_info.pselect.field_1ec = get_chess_coin_award(board_game_save_data.ai_half_bits.p1_type);
+            g_game_info.pselect.last_koin_award = get_chess_coin_award(board_game_save_data.ai_half_bits.p1_type);
             if (board_game_save_data.ai_bits.p2_king_fight)
-                g_game_info.pselect.field_1ec += get_chess_leader_won_coin_award();
+                g_game_info.pselect.last_koin_award += get_chess_leader_won_coin_award();
             get_rnd_chess_koin_type(board_game_save_data.ai_half_bits.p1_type);
         }
         name = MK_LIVE((ScreenObj*)winner_info->name_latch.object, winner_info->name_latch.instance);
         award_y = name != 0 ? 88 : 63;
-        show_koin_award(round_winner - 1, g_game_info.pselect.field_1ec, g_game_info.pselect.field_1e4, award_y);
-        award_koins_to_player(round_winner - 1, g_game_info.pselect.field_1ec, g_game_info.pselect.field_1e4);
+        show_koin_award(round_winner - 1, g_game_info.pselect.last_koin_award, g_game_info.pselect.award_koin_type, award_y);
+        award_koins_to_player(round_winner - 1, g_game_info.pselect.last_koin_award, g_game_info.pselect.award_koin_type);
         _mkproc_sleep_ticks = 30.0f;
         aproc->vtbl->sleep();
     }
@@ -13753,7 +13751,7 @@ static int mk_chess_input_possibile(void) {
 float p_board_switch_l1(void) {
     if (mk_chess_input_possibile() != 0 && mk_chess_pdata != 0) {
         xfer_proc(
-            mk_chess_pdata->sides[switch_pdata->player->controller_slot]->input_proc,
+            mk_chess_pdata->sides[switch_pdata->player->plyr_num]->input_proc,
             x_chess_l1);
     }
     return -1.0f;
@@ -13763,7 +13761,7 @@ float p_board_switch_l1(void) {
 float p_board_switch_r2(void) {
     if (mk_chess_input_possibile() != 0 && mk_chess_pdata != 0) {
         xfer_proc(
-            mk_chess_pdata->sides[switch_pdata->player->controller_slot]->input_proc,
+            mk_chess_pdata->sides[switch_pdata->player->plyr_num]->input_proc,
             x_chess_r2);
     }
     return -1.0f;
@@ -13773,7 +13771,7 @@ float p_board_switch_r2(void) {
 float p_board_switch_1(void) {
     if (mk_chess_input_possibile() != 0 && mk_chess_pdata != 0) {
         xfer_proc(
-            mk_chess_pdata->sides[switch_pdata->player->controller_slot]->input_proc,
+            mk_chess_pdata->sides[switch_pdata->player->plyr_num]->input_proc,
             x_chess_1);
     }
     return -1.0f;
@@ -13783,7 +13781,7 @@ float p_board_switch_1(void) {
 float p_board_switch_2(void) {
     if (mk_chess_input_possibile() != 0 && mk_chess_pdata != 0) {
         xfer_proc(
-            mk_chess_pdata->sides[switch_pdata->player->controller_slot]->input_proc,
+            mk_chess_pdata->sides[switch_pdata->player->plyr_num]->input_proc,
             x_chess_2);
     }
     return -1.0f;
@@ -13793,7 +13791,7 @@ float p_board_switch_2(void) {
 float p_board_switch_3(void) {
     if (mk_chess_input_possibile() != 0 && mk_chess_pdata != 0) {
         xfer_proc(
-            mk_chess_pdata->sides[switch_pdata->player->controller_slot]->input_proc,
+            mk_chess_pdata->sides[switch_pdata->player->plyr_num]->input_proc,
             x_chess_3);
     }
     return -1.0f;
@@ -13811,7 +13809,7 @@ float p_board_switch_over_3(void) {
 float p_board_switch_4(void) {
     if (mk_chess_input_possibile() != 0 && mk_chess_pdata != 0) {
         xfer_proc(
-            mk_chess_pdata->sides[switch_pdata->player->controller_slot]->input_proc,
+            mk_chess_pdata->sides[switch_pdata->player->plyr_num]->input_proc,
             x_chess_4);
     }
     return -1.0f;

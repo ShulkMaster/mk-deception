@@ -130,8 +130,8 @@ unsigned long long stop_usec_timer(int id);
 void start_usec_timer(int id);
 void get_clean_system(void);
 int simple_3d_projectile_collision(
-    const Vec* previous_position, const Vec* current_position,
-    const Vec* target_position, int mode, float collision_radius_squared,
+    Vec* previous_position, Vec* current_position,
+    Vec* target_position, int mode, float collision_radius_squared,
     float maximum_distance_squared, float close_distance_squared);
 int is_blind(PlyrPdata* fighter);
 int is_big_boss(PlyrPdata* fighter);

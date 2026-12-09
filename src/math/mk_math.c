@@ -73,14 +73,11 @@ static void fn_stub1(float* x) {
     x[4] = 0.001f;
 }
 
-#pragma push
-#pragma scheduling off
-void parametric_ray_to_point(Vec* out, const Vec* origin, const Vec* dir, float t) {
+void parametric_ray_to_point(Vec* out, Vec* origin, Vec* dir, float t) {
     out->x = dir->x * t + origin->x;
     out->y = dir->y * t + origin->y;
     out->z = dir->z * t + origin->z;
 }
-#pragma pop
 
 int ray_cyl_intersection(const Vec* origin, const Vec* dir, const Vec* cylPos, const Vec* cylAxis,
                          float radius, float* tNear, float* tFar) {
@@ -183,13 +180,10 @@ void rotate_xz(Vec* out, const Vec* v, float ang)
     out->z = z * gxMathCos(ang) - x_component;
 }
 
-#pragma push
-#pragma scheduling off
-void xz_x_v_add_xz(Vec* dst, const Vec* v, float s) {
+void xz_x_v_add_xz(Vec* dst, Vec* v, float s) {
     dst->x = v->x * s + dst->x;
     dst->z = v->z * s + dst->z;
 }
-#pragma pop
 
 void normalize_xz(Vec* v) {
     float inv = mk_inv_sqrt(v->x * v->x + v->z * v->z);
@@ -228,20 +222,14 @@ void xz_unit_vector(Vec* out, Vec* from, Vec* to) {
     out->z *= inv;
 }
 
-#pragma push
-#pragma scheduling off
-float xz_to_y_ang(const Vec* v) {
+float xz_to_y_ang(Vec* v) {
     return gxMathArcTanYX(v->x, v->z);
 }
-#pragma pop
 
-#pragma push
-#pragma scheduling off
-void scale_xz(Vec* out, const Vec* v, float s) {
+void scale_xz(Vec* out, Vec* v, float s) {
     out->x = v->x * s;
     out->z = v->z * s;
 }
-#pragma pop
 
 void midpoint_v3(Vec* out, Vec* a, Vec* b) {
     out->x = 0.5f * (a->x + b->x);
@@ -360,32 +348,23 @@ float v3_dot_v3(const Vec* a, const Vec* b) {
     return a->x * b->x + a->y * b->y + a->z * b->z;
 }
 
-#pragma push
-#pragma scheduling off
-void v3_sub_v3(Vec* out, const Vec* a, const Vec* b) {
+void v3_sub_v3(Vec* out, Vec* a, Vec* b) {
     out->x = a->x - b->x;
     out->y = a->y - b->y;
     out->z = a->z - b->z;
 }
-#pragma pop
 
-#pragma push
-#pragma scheduling off
-void v3_add_v3_scaled(Vec* out, const Vec* a, const Vec* b, float s) {
+void v3_add_v3_scaled(Vec* out, Vec* a, Vec* b, float s) {
     out->x = b->x * s + a->x;
     out->y = b->y * s + a->y;
     out->z = b->z * s + a->z;
 }
-#pragma pop
 
-#pragma push
-#pragma scheduling off
-void v3_add_v3(Vec* out, const Vec* a, const Vec* b) {
+void v3_add_v3(Vec* out, Vec* a, Vec* b) {
     out->x = a->x + b->x;
     out->y = a->y + b->y;
     out->z = a->z + b->z;
 }
-#pragma pop
 
 void v3_x_v_add_v3(Vec* dst, const Vec* v, float s) {
     dst->x = v->x * s + dst->x;
@@ -393,14 +372,11 @@ void v3_x_v_add_v3(Vec* dst, const Vec* v, float s) {
     dst->z = v->z * s + dst->z;
 }
 
-#pragma push
-#pragma scheduling off
-void scale_v3(Vec* out, const Vec* v, float s) {
+void scale_v3(Vec* out, Vec* v, float s) {
     out->x = v->x * s;
     out->y = v->y * s;
     out->z = v->z * s;
 }
-#pragma pop
 
 void interp_v3(Vec* out, Vec* a, Vec* b, float t) {
     float s = 1.0f - t;

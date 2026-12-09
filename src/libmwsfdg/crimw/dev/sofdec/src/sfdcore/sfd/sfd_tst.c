@@ -27,7 +27,7 @@ static inline long long scale_value(SfdTimerTestTime* ratio, long long value)
     return value * ratio->value / ratio->scale;
 }
 
-static inline void sftst_ResetHist(SfdTimerTestWork* work)
+static void sftst_ResetHist(SfdTimerTestWork* work)
 {
     memset(work->errors, 0, sizeof(work->errors));
     work->average_index = 0;

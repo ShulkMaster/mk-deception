@@ -10,7 +10,6 @@ typedef struct ExternalHeapBlockState {
     RedBlackNode* right;
     unsigned char black;
     unsigned char is_free;
-    unsigned char pad0E[2];
 } ExternalHeapBlockState;
 
 RETAIL_LAYOUT_CHECK(ExternalHeapBlockStateSize,

@@ -52,13 +52,11 @@ typedef struct KonquestNpcSaveEntry {
     signed char path_field30;
     signed char path_field34;
     signed char path_field3C;
-    char pad27;
 } KonquestNpcSaveEntry;
 
 typedef struct KonquestRegionBuffer {
     unsigned char header_valid;
     unsigned char loaded_snapshot;
-    char pad02[2];
     int region_id;
     int pui_count;
     KonquestPuiSaveEntry pui_entries[0x19];

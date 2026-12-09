@@ -220,7 +220,6 @@ static float p_cam_bounce_monitor(void);
 void bounce_obj_off_camera(struct CameraBounceConfig* config);
 static float p_fish_attack_scream_sounds(void);
 static float p_skytemple_bodysplat(void);
-void init_plyr_severed_limb_list(PlyrInfo* player);
 void reflection_vector(Vec* vector, Vec* normal);
 
 const char* rock_xpd_effects[6] = {
@@ -636,8 +635,8 @@ static float p_xpd_obj_monitor(void) {
             object = MK_HDR_LIVE(pdata->player->slot.pdata->severed_limbs[limb].obj, pdata->player->slot.pdata->severed_limbs[limb].instance);
 
             if (object != 0) {
-                if (object->pos.value.y < 0.35f + g_game_info.field_34) {
-                    object->pos.value.y = 0.35f + g_game_info.field_34;
+                if (object->pos.value.y < 0.35f + g_game_info.ground_height) {
+                    object->pos.value.y = 0.35f + g_game_info.ground_height;
                     reflection_vector(&object->pos_vel, &ground_normal);
                     scale_v3(
                         &object->pos_vel, &object->pos_vel, 0.45f);
@@ -766,9 +765,9 @@ static float p_monitor_objs_sobjs(void) {
             object = (MkSobj*)iterator->hdr;
             if ((object->id_flags & 0xFFF) != 0) {
                 if (object->pos.y <
-                    g_game_info.field_34 + pdata->settle_height) {
+                    g_game_info.ground_height + pdata->settle_height) {
                     pdata->callback(object);
-                    object->pos.y = g_game_info.field_34 +
+                    object->pos.y = g_game_info.ground_height +
                         pdata->settle_height + pdata->vertical_step;
                     reflection_vector(&object->pos_vel, &ground_normal);
                     scale_v3(
@@ -797,7 +796,7 @@ static float p_monitor_objs_sobjs(void) {
 
                 if (length_v3(&object->pos_vel) != 0.0f ||
                     object->pos.y >
-                        g_game_info.field_34 + pdata->settle_height +
+                        g_game_info.ground_height + pdata->settle_height +
                             2.0f * pdata->vertical_step) {
                     all_settled = 0;
                     object->pos_vel.y -= pdata->vertical_step;
@@ -1437,7 +1436,7 @@ static float p_fish_attack_bloodsplat(void) {
 void debug_create_axis_indicator(PlyrInfo* player, Vec* position) {
     MkObj* object;
 
-    if (player->controller_slot == 0) {
+    if (player->plyr_num == 0) {
         object = MK_HDR_LIVE(debug_p1_axis_item.object, debug_p1_axis_item.instance);
     } else {
         object = MK_HDR_LIVE(debug_p2_axis_item.object, debug_p2_axis_item.instance);
@@ -1446,7 +1445,7 @@ void debug_create_axis_indicator(PlyrInfo* player, Vec* position) {
     if (object == 0) {
         object = load_model_from_slot(0, 0x1000C, 0x5001);
         if (object != 0) {
-            if (player->controller_slot == 0) {
+            if (player->plyr_num == 0) {
                 debug_p1_axis_item.object = object;
                 debug_p1_axis_item.instance = object->hdr.instance;
             } else {
@@ -1481,7 +1480,7 @@ int get_offset_of_closest_fence_section(
 
     while (sections[section_index].marker != 0) {
         fence_position.x = sections[section_index].x;
-        fence_position.y = g_game_info.field_34;
+        fence_position.y = g_game_info.ground_height;
         fence_position.z = sections[section_index].z;
 
         if (apply_offset != 0) {

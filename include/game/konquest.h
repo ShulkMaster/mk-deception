@@ -3,6 +3,7 @@
 
 #include "math/gxVect.h"
 #include "runtime/mk_proc.h"
+#include "mwScreenEngine/TextureCollection.h"
 
 typedef struct KonquestPuiDefinition KonquestPuiDefinition;
 typedef struct KonquestPuiPfxSequenceRow KonquestPuiPfxSequenceRow;
@@ -295,4 +296,11 @@ MkObj* konquest_start_damashi(ScriptRawArgs* script_args, float x, float y, floa
 int display_konquest_text(
     float left_fraction, float bottom_fraction, float width_fraction,
     unsigned int string_id, unsigned int prompt_flags);
+int konquest_is_save_allowed(void);
+int get_save_progress_flag(void);
+void set_save_progress_flag(int enabled);
+void create_inventory_image_list(GVTexturePair list, int count);
+const char* locate_inventory_text(int mode);
+void konquest_set_current_inventory_item(int item);
+void insert_collision_on_proper_tile_list(struct CollisionObj* object);
 #endif

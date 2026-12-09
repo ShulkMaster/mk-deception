@@ -2635,7 +2635,7 @@ config.libs = [
                 Matching,
                 "mwScreenEngineGCrelease.a/mk6/mwScreenEngine/mwScreenEngineGC_Data/release/ScreenControl.o",
                 source="mwScreenEngine/ScreenControl.cpp",
-                extra_cflags=["-O4,s", "-use_lmw_stmw on", "-inline off"],
+                extra_cflags=["-O4,s", "-use_lmw_stmw on", "-inline off", "-str reuse,pool,readonly"],
             ),
             Object(
                 Matching,
@@ -3129,7 +3129,7 @@ config.libs = [
         "progress_category": "sdk",
         "objects": [
             Object(Matching, "gx.a/GXInit.o", source="dolphin/gx/GXInit.c",
-                   extra_cflags=["-DSDK_REVISION=1", '-pragma "peephole off"']),
+                   extra_cflags=['-pragma "peephole off"']),
             SdkObject(Matching, "gx.a/GXFifo.o", "dolphin/gx/GXFifo.c"),
             SdkObject(Matching, "gx.a/GXMisc.o", "dolphin/gx/GXMisc.c"),
             SdkObject(Matching, "gx.a/GXAttr.o", "dolphin/gx/GXAttr.c"),

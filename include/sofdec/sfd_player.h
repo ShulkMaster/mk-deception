@@ -30,7 +30,6 @@ typedef struct SfdAdxtParameters {
 RETAIL_LAYOUT_CHECK(SfdAdxtParametersSizeCheck,
     sizeof(SfdAdxtParameters) == 0x1C);
 
-SfdConditionValue SFSET_GetCond(SfdHandle* handle, int condition);
 int SFD_GetTrHn(SfdHandle* handle, int transport_index, void** output);
 int SFD_GetCond(SfdHandle* handle, int condition, int* value);
 int SFD_SetCond(SfdHandle* handle, int condition, SfdConditionValue value);

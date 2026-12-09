@@ -6,8 +6,7 @@
 #include "math/gxMath.h"
 #include "runtime/cstring.h"
 #include "libmkparticle/particle.h"
-
-int rand(void);
+#include "runtime/cstdlib.h"
 
 int has_spawncode_for(PfxVmEmitter* emitter, unsigned int field)
 {

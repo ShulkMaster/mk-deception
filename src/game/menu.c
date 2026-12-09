@@ -389,12 +389,10 @@ const char* get_p1_player_name(void) {
     return get_string_by_id(0x10002);
 }
 
-#pragma opt_common_subs off
 void get_modeselect_portrait_list(GVTexturePair out) {
     *out.colors = load_named_tga_from_slot(0x90046, "MSEL_PORTRAIT");
     *out.alphas = load_named_alpha_texture_from_slot(0x90046, "MSEL_PORTRAIT");
 }
-#pragma opt_common_subs reset
 
 int get_num_modeselect_portraits(void) {
     return 1;
@@ -779,7 +777,7 @@ static float p_pause_menu(void) {
 
     eat_switch_edge(pdata->player, 0xB);
     g_game_info.switch_input_flags.eat_switches = 1;
-    pause_player = g_game_info.pads[pdata->player].player->field_04;
+    pause_player = g_game_info.pads[pdata->player].player->plyr_num;
     set_default_switch_maps();
 
     scheme = get_current_section_memory_scheme();

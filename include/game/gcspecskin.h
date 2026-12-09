@@ -11,7 +11,6 @@ extern RxPipeline* SpecSkinAtomicPipeline;
 extern RxPipeline* SpecSkinMaterialPipeline;
 extern RwMatrix SpecularMatrix;
 
-int specskin_plugin_attach(void);
 int SpecularCreatePipelines(void);
 void SetupAtomicSpecularity(RpAtomic* atomic);
 void CleanupSpecularity(RpMaterial* material, RwTexture* base_texture,

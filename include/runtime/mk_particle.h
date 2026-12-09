@@ -25,7 +25,6 @@ typedef struct PfxSlot {
     MkHdr* hdr;
     unsigned int instance;
     struct PfxSlotFlagBits flag_bits;
-    unsigned char pad09[3];
 } PfxSlot;
 
 typedef PfxVmEmitter PfxEmitter;
