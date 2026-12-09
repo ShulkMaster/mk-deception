@@ -12,9 +12,7 @@
 typedef struct MkObj MkObj;
 typedef struct BgndDisplayedItem BgndDisplayedItem;
 typedef struct ScriptSlot ScriptSlot;
-typedef struct AnimScript AniData;
 typedef struct AnimScript AnimScript;
-typedef struct GlobalMoveset GlobalMoveset;
 typedef struct WeaponDefinition WeaponDefinition;
 
 RETAIL_LAYOUT_CHECK(PlyrStyleDefinitionSizeCheck, sizeof(PlyrStyleDefinition) == 0x1B8);
@@ -312,13 +310,9 @@ typedef struct PlyrPdata {
         int pending_hit_strength;
     };
     int pending_reaction;
-    PlyrWeaponStyle* weapon_styles[3];
+    GlobalMoveset* weapon_styles[3];
     int player_slot;
-    union {
-        PlyrFighterDefinition* fighter_definition;
-        GlobalMoveset* global_moveset;
-        struct FatalityWeaponReflectionSet* weapon_reflections;
-    };
+    GlobalMoveset* fighter_definition;
     PlyrMirrorSlots* mirror_slots;
     union {
         PlyrMoveDisplayData* active_move_display;

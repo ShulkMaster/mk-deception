@@ -9,6 +9,8 @@ typedef struct MkPfx MkPfx;
 typedef struct LoadBgndCtx LoadBgndCtx;
 typedef struct Vec Vec;
 struct PfxScriptColorRow;
+struct PfxVertexColorArgs;
+struct PfxLightArgs;
 void create_step_fx(struct PfxStepEffectDescription* effect, char* name);
 void create_multiemit_step_fx(struct PfxStepEffectDescription* effect,
                               char* name, int emitter_count);
@@ -24,6 +26,7 @@ void fx_bind_emitter_to_obj_bone(unsigned int handle, struct MkObj* object, int 
 
 unsigned int fx(const char* name);
 unsigned int fx_by_owner(const char* name, unsigned int owner);
+unsigned int fx_by_id(int effect_id, unsigned int owner);
 void fx_reset(unsigned int effect);
 void fx_reset_emit(unsigned int effect);
 void resume_effect(const char* name);

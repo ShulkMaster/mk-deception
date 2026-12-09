@@ -56,7 +56,6 @@ typedef struct ArenaObstacle {
     MkHdr hdr;
     unsigned int obstacle_id;
     ArenaObstacleInternalFlags internal;
-    unsigned char pad0E[2];
     union {
         unsigned int flags_word;
         ArenaObstacleFlags flags;

@@ -252,7 +252,7 @@ _ListNode* mslUpdateSound(
                     wave->command_value = command->wave_value;
                     if (command->wave_value != 1)
                         wave->flags |= 1;
-                    if (command->pad09 & 1)
+                    if (command->flags & 1)
                         wave->flags |= 4;
                     mslWavePlay(
                         sound->system, sound, wave, command->unknown0C);
@@ -436,7 +436,7 @@ int mslDoAdjust(
     mslAdjustment* adjustment =
         (mslAdjustment*)ListNodeData(0, node);
     _ListNode** list;
-    adjustment->flags = (signed char)command->pad09;
+    adjustment->flags = (signed char)command->flags;
     if (adjustment->flags & 2) {
         start_volume = sound->system->volume;
         start_pan = sound->system->pan;
@@ -501,7 +501,7 @@ void mslDoPlay(_mslSound* sound, _mslCmdItem* command) {
         wave->command_value = command->wave_value;
         if (command->wave_value != 1)
             wave->flags |= 1;
-        if (command->pad09 & 1)
+        if (command->flags & 1)
             wave->flags |= 4;
         mslWavePlay(
             sound->system, sound, wave, command->unknown0C);

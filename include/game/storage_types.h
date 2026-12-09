@@ -33,7 +33,6 @@ typedef struct StorageProfileSlot {
     char name[STORAGE_NAME_LEN];
     unsigned char pin[6];
     unsigned char icon;
-    unsigned char pad1A[2];
     int view_stats_early[3][2];
     int arcade_finishes;
     unsigned char pad38[0x40 - 0x38];

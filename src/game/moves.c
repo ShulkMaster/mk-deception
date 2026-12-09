@@ -191,15 +191,6 @@ static inline void moves_sleep(float ticks) {
     vtable->sleep();
 }
 
-static inline int moves_is_weapon_style(PlyrFighterDefinition* style) {
-    if (style != 0 && style->definition != 0 &&
-        (style->definition->primary_weapon != 0 ||
-         style->definition->secondary_weapon != 0)) {
-        return 1;
-    }
-    return 0;
-}
-
 static inline int moves_find_active_weapon(
     MkPtr** weapon_list, BgndDisplayedItem** result) {
     BgndDisplayedItem* pickup;
@@ -334,7 +325,7 @@ static inline void moves_prepare_sidekick_entrance(
 }
 
 static inline void victory_wait_for_pre_animation(void) {
-    PlyrFighterDefinition* fighter = plyr_pdata->fighter_definition;
+    GlobalMoveset* fighter = plyr_pdata->fighter_definition;
     int ticks = 240;
 
     if (plyr_anim_pdata->script ==
@@ -637,12 +628,12 @@ static inline void moves_pre_attack_chores(void) {
 
 static inline void moves_select_special_weapon_style(PlyrPdata* const player) {
     unsigned int style_index;
-    PlyrWeaponStyle* style;
+    GlobalMoveset* style;
 
     if (player != 0) {
         for (style_index = 0; style_index < 3; style_index++) {
             style = player->weapon_styles[style_index];
-            if (moves_is_weapon_style(style)) {
+            if (is_weapon_style(style)) {
                 player->mirror_slots = &style->mirror_slots;
                 break;
             }
@@ -1301,7 +1292,7 @@ float blend_to_stance_j_exit(void) {
 }
 
 float glitch_to_stance_j_exit(void) {
-    PlyrFighterDefinition* fighter;
+    GlobalMoveset* fighter;
 
     fighter = plyr_pdata->fighter_definition;
     set_anim_script(plyr_anim_pdata, fighter->duck_exit_animation, 0x20);
@@ -1994,7 +1985,7 @@ float switch_proc_advance_moveset(void) {
 
     player_data = player->slot.pdata;
     idle_proc = player->idle_proc;
-    player_num = player->controller_slot;
+    player_num = player->plyr_num;
     player_state = player->player_state;
     life = player->field_0C;
     if (mode_of_play == 8 &&
@@ -2044,16 +2035,11 @@ float switch_proc_advance_moveset(void) {
     return -1.0f;
 }
 
-int is_weapon_style(PlyrFighterDefinition* style) {
-    PlyrStyleDefinition* weapon_data;
-
-    if (style != 0) {
-        weapon_data = style->definition;
-        if (weapon_data != 0 &&
-            (weapon_data->primary_weapon != 0 ||
-             weapon_data->secondary_weapon != 0)) {
-            return 1;
-        }
+int is_weapon_style(GlobalMoveset* style) {
+    if (style != 0 && style->definition != 0 &&
+        (style->definition->primary_weapon != 0 ||
+         style->definition->secondary_weapon != 0)) {
+        return 1;
     }
     return 0;
 }
@@ -2067,7 +2053,7 @@ void advance_my_moveset(void) {
     }
 }
 
-PlyrFighterDefinition* get_active_moveset_from_pdata(PlyrPdata* player) {
+GlobalMoveset* get_active_moveset_from_pdata(PlyrPdata* player) {
     return player->fighter_definition;
 }
 
@@ -2269,7 +2255,7 @@ int advance_my_sidekick_from_behind_with_moveset(void) {
 static float p_sidekick_exit_now(void) {
     struct MovesSidekickPdata* pdata;
     PlyrPdata* player;
-    PlyrFighterDefinition* fighter;
+    GlobalMoveset* fighter;
     MkObj* sidekick;
     MkProc* anim_proc;
     AnimPdata* anim;
@@ -2373,7 +2359,7 @@ static float p_plyr_sidekick_charge(void) {
         transition = 8;
     }
     position.x = offset.x = offset.x + main_object->pos.value.x;
-    position.y = g_game_info.field_34;
+    position.y = g_game_info.ground_height;
     position.z = offset.z = offset.z + main_object->pos.value.z;
 
     sidekick->ground_colls_y = main_object->ground_colls_y;
@@ -2543,7 +2529,7 @@ static float p_plyr_noob_entrance(void) {
 
     sidekick->flags.bit09_6 = 0;
     sidekick->flags.launched = 0;
-    position_y = 6.535f + g_game_info.field_34;
+    position_y = 6.535f + g_game_info.ground_height;
     sidekick->ground_colls_y = main_object->ground_colls_y;
     set_root_and_obj_movement_weights(anim, 0.0f, 1.0f);
     sidekick->pos.value.x = position_x;
@@ -2668,7 +2654,7 @@ static float p_plyr_smoke_entrance(void) {
 
     sidekick->flags.bit09_6 = 0;
     sidekick->flags.launched = 0;
-    position_y = g_game_info.field_34 - 2.5f;
+    position_y = g_game_info.ground_height - 2.5f;
     sidekick->ground_colls_y = main_object->ground_colls_y;
     velocity.y = 0.06f;
     sidekick->pos_vel.x = velocity.x;
@@ -2695,7 +2681,7 @@ static float p_plyr_smoke_entrance(void) {
     moves_sleep(1.0f);
     unhide_obj(sidekick);
     anim->step = 1.0f;
-    while (sidekick->pos.value.y < g_game_info.field_34 + 1.3f) {
+    while (sidekick->pos.value.y < g_game_info.ground_height + 1.3f) {
         moves_sleep(1.0f);
     }
     obj_set_gravity(sidekick, -0.006f);
@@ -2823,7 +2809,7 @@ static float p_plyr_sidekick_projectile(void) {
         position_z = 1.5f * offset_z;
     }
     position_x += origin_x;
-    position_y = g_game_info.field_34;
+    position_y = g_game_info.ground_height;
     position_z += origin_z;
     sidekick->ground_colls_y = main_object->ground_colls_y;
     set_root_and_obj_movement_weights(anim, 0.0f, object_weight);
@@ -2967,7 +2953,7 @@ static float p_plyr_sidekick_intro(void) {
         v3_add_v3_scaled(&offset, &offset, &lateral, -0.55f);
     }
     position.x = offset.x += main_object->pos.value.x;
-    position.y = g_game_info.field_34;
+    position.y = g_game_info.ground_height;
     position.z = offset.z += main_object->pos.value.z;
 
     sidekick->ground_colls_y = main_object->ground_colls_y;
@@ -3070,7 +3056,7 @@ void advance_active_moveset(PlyrPdata* player) {
         player->plyr_num, player->player_slot, 0x63);
     drop_active_weapon_to_original_position(player);
     if (player->player_slot >= 0 &&
-        moves_is_weapon_style(player->fighter_definition) != 0) {
+        is_weapon_style(player->fighter_definition) != 0) {
         plyr_weapon_hide(player, 0, player->mirror_slots);
     }
 
@@ -3119,7 +3105,7 @@ void advance_active_moveset(PlyrPdata* player) {
     player->mirror_slots = &player->fighter_definition->mirror_slots;
     slots = player->mirror_slots;
     if (slots != 0) {
-        if (moves_is_weapon_style(player->fighter_definition) != 0) {
+        if (is_weapon_style(player->fighter_definition) != 0) {
             if (MK_HDR_LIVE(slots->weapon[0].primary.obj, slots->weapon[0].primary.instance) != 0) {
                 plyr_weapon_grab(
                     player, MK_HDR_LIVE(slots->weapon[0].primary.obj, slots->weapon[0].primary.instance));
@@ -4919,7 +4905,7 @@ float switch_proc_pickup(void) {
     int state;
 
     player = switch_pdata->player;
-    if (player->controller_slot == 0x2C) {
+    if (player->plyr_num == 0x2C) {
         return -1.0f;
     }
     player_data = player->slot.pdata;
@@ -5345,7 +5331,7 @@ void scorpion_teleport_position(void) {
     if (g_game_info.bgnd_id != 2) {
         set_constrain_last_pos_pdata(&his_obj->pos.value);
     }
-    plyr_obj->pos.value.y = g_game_info.field_34 + 2.2f;
+    plyr_obj->pos.value.y = g_game_info.ground_height + 2.2f;
 }
 
 void attack_opponent_with(
@@ -5401,7 +5387,7 @@ static float p_hide_and_die(void) {
             &player->fighter_definition->mirror_slots;
         slots = player->mirror_slots;
         if (slots != 0) {
-            if (moves_is_weapon_style(player->fighter_definition) != 0) {
+            if (is_weapon_style(player->fighter_definition) != 0) {
                 if (MK_HDR_LIVE(slots->weapon[0].primary.obj, slots->weapon[0].primary.instance) != 0) {
                     plyr_weapon_grab(
                         player, MK_HDR_LIVE(slots->weapon[0].primary.obj, slots->weapon[0].primary.instance));
@@ -5474,7 +5460,7 @@ void start_special_weapon_monitor(int unused) {
         (MkHdr**)&pdata);
     if (monitor != 0 && pdata != 0) {
         if (plyr_pdata->player_slot >= 0 &&
-            moves_is_weapon_style(plyr_pdata->fighter_definition) != 0) {
+            is_weapon_style(plyr_pdata->fighter_definition) != 0) {
             plyr_weapon_hide(plyr_pdata, 0, &plyr_pdata->fighter_definition->mirror_slots);
         }
 
@@ -5575,7 +5561,7 @@ void blast_effect_at_plyr(void) {
     }
     blast->pos.value.x = plyr_obj->pos.value.x;
     blast->pos.value.z = plyr_obj->pos.value.z;
-    blast->pos.value.y = g_game_info.field_34;
+    blast->pos.value.y = g_game_info.ground_height;
     blast->flags.scale_active = 1;
     blast->scale.x = 0.2f;
     blast->scale.y = 0.2f;
@@ -5743,7 +5729,7 @@ void mileena_sky_set_position(void) {
     offset_z = delta_z * sky_distance;
     plyr_obj->pos.value.x = offset_x + opponent_x;
     plyr_obj->pos.value.z = offset_z + opponent_z;
-    plyr_obj->pos.value.y = g_game_info.field_34 + 4.0f;
+    plyr_obj->pos.value.y = g_game_info.ground_height + 4.0f;
 }
 
 void kobra_teleport_position(void) {

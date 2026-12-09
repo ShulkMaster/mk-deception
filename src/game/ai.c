@@ -403,7 +403,7 @@ static AiFightstyleAttack* get_special_move(void);
 static int get_random_fightstyle_index(
     int attack_group, FighterAiTable* table, int selection_mode);
 static AiFightstyleAttack* get_random_fightstyle_attack(
-    PlyrFighterDefinition* fighter, int attack_group, int flags);
+    GlobalMoveset* fighter, int attack_group, int flags);
 
 static AiFightstyleAttack* drone_ai_choose_move_from_category(
     unsigned int category, unsigned int likelihood, int* is_script);
@@ -1100,7 +1100,7 @@ static inline int get_plyr_current_attack_region(PlyrPdata* player) {
 #pragma opt_propagation off
 void whoosh_fx(int hit_type) {
     PlyrPdata* player;
-    PlyrFighterDefinition* fighter;
+    GlobalMoveset* fighter;
     unsigned int move_flags;
     int region;
     int is_dead_liukang;
@@ -1400,7 +1400,7 @@ void got_hit_fx(int hit_type, int hit_group, int camera_strength, int blood_leve
     add_facial_damage(facial_damage);
 }
 
-static inline int fetch_weapon_type(PlyrFighterDefinition* fighter) {
+static inline int fetch_weapon_type(GlobalMoveset* fighter) {
     WeaponDefinition* move_flags;
     unsigned int flags;
 
@@ -1430,8 +1430,8 @@ static inline int fetch_weapon_type(PlyrFighterDefinition* fighter) {
 void blocked_fx(
     int reaction, int camera_strength, int unused3, int unused4,
     int rumble_flags) {
-    PlyrFighterDefinition* opponent_fighter;
-    PlyrFighterDefinition* player_fighter;
+    GlobalMoveset* opponent_fighter;
+    GlobalMoveset* player_fighter;
     WeaponDefinition* move_flags;
     unsigned int opponent_flags;
     unsigned int player_flags;
@@ -1581,11 +1581,11 @@ void execute_rumble(int reaction, int flags) {
         }
         if (aproc->pid == 0x1001) {
             ck_rumble_controller(
-                g_game_info.plyr0.controller_slot,
+                g_game_info.plyr0.plyr_num,
                 strength, scale * 15);
         } else if (aproc->pid == 0x1002) {
             ck_rumble_controller(
-                g_game_info.plyr1.controller_slot,
+                g_game_info.plyr1.plyr_num,
                 strength, scale * 15);
         }
     }
@@ -3905,7 +3905,7 @@ int drone_ai_check_all_over_ground(struct DroneAI* drone) {
     return 0;
 }
 
-static inline int ai_weapon_style_move_count(PlyrWeaponStyle* style, int category) {
+static inline int ai_weapon_style_move_count(GlobalMoveset* style, int category) {
     return style->definition != 0
                ? style->definition->ai_tables[category].usable_row_count : 0;
 }
@@ -4455,7 +4455,7 @@ int drone_ai_taunt_watcher_defense(struct DroneAI* drone) {
 }
 
 static inline int ai_find_reversal_style(void) {
-    PlyrWeaponStyle* style;
+    GlobalMoveset* style;
     int count;
 
     if (!fight_style_restriction_table.reversal_allowed()) {
@@ -4806,7 +4806,7 @@ static inline AiFightstyleAttack* ai_pick_status_special_move(void) {
     return ai_pick_status_special_move_for(active);
 }
 
-static inline int ai_fighter_move_count(PlyrFighterDefinition* fighter, int category) {
+static inline int ai_fighter_move_count(GlobalMoveset* fighter, int category) {
     PlyrMoveBlendData* move_data;
 
     move_data = fighter->move_blend_data;
@@ -4816,7 +4816,7 @@ static inline int ai_fighter_move_count(PlyrFighterDefinition* fighter, int cate
 
 #pragma opt_propagation off
 int drone_ai_attacker_defenseless(struct DroneAI* drone) {
-    PlyrFighterDefinition* combo_fighter;
+    GlobalMoveset* combo_fighter;
     AiFightstyleAttack* script;
     unsigned int category;
     unsigned int roll;
@@ -4976,7 +4976,7 @@ void drone_ai_watcher_calculate_data(void) {
         drone->player_health = g_game_info.plyr0.field_0C;
     }
 
-    drone->reaction_ticks = g_game_info.field_204;
+    drone->reaction_ticks = g_game_info.round_timer;
     ladder_position = get_ladder_position();
     if (ladder_position > 7) {
         ladder_position = 7;
@@ -5128,7 +5128,7 @@ static inline unsigned int ai_move_table_row_count(
 }
 
 static inline unsigned int ai_fighter_table_row_count(
-    PlyrFighterDefinition* fighter, unsigned int category) {
+    GlobalMoveset* fighter, unsigned int category) {
     PlyrMoveBlendData* move_data;
     FighterAiTable* tables;
 
@@ -5200,7 +5200,7 @@ int drone_ai_check_attack(struct DroneAI* drone, int force, int immediate) {
         PlyrMoveBlendData* move_data;
         unsigned int state1_fightstyle_count;
         unsigned int state1_special_count;
-        PlyrFighterDefinition* fighter;
+        GlobalMoveset* fighter;
 
         fighter = plyr_pdata->fighter_definition;
         move_data = fighter->move_blend_data;
@@ -5299,7 +5299,7 @@ int drone_ai_check_attack(struct DroneAI* drone, int force, int immediate) {
             move_data = plyr_pdata->fighter_definition->move_blend_data;
             fightstyle_count =
                 ai_move_table_row_count(move_data, category);
-        } else if (his_obj->pos.value.y < 0.4f + g_game_info.field_34) {
+        } else if (his_obj->pos.value.y < 0.4f + g_game_info.ground_height) {
             FighterAiTable* tables;
             PlyrMoveBlendData* move_data;
 
@@ -5395,7 +5395,7 @@ int drone_ai_check_attack(struct DroneAI* drone, int force, int immediate) {
 
 float drone_ai_perform_combo_attack(void) {
     struct DroneAI* drone;
-    PlyrFighterDefinition* fighter;
+    GlobalMoveset* fighter;
     PlyrMoveBlendData* combo_table;
     unsigned int distant_count;
     unsigned int close_count;
@@ -6132,7 +6132,7 @@ static float drone_ai_perform_impale_attack(void) {
 }
 
 static inline int ai_find_knockdown_style(void) {
-    PlyrWeaponStyle* style;
+    GlobalMoveset* style;
     int count;
 
     if (!fight_style_restriction_table.knockdown_allowed()) {
@@ -6225,7 +6225,7 @@ static float drone_ai_perform_knockdown(void) {
 float drone_ai_perform_charge_up(void) {
     struct DroneAI* drone;
     int style;
-    PlyrWeaponStyle* candidate;
+    GlobalMoveset* candidate;
     int count;
 
     drone = get_player_number(plyr_obj) == 0
@@ -6276,7 +6276,7 @@ float drone_ai_perform_charge_up(void) {
 float drone_ai_perform_taunt(void) {
     struct DroneAI* drone;
     int style;
-    PlyrWeaponStyle* candidate;
+    GlobalMoveset* candidate;
     int count;
 
     drone = get_player_number(plyr_obj) == 0
@@ -6321,8 +6321,8 @@ float drone_ai_perform_taunt(void) {
 
 static float drone_ai_perform_push(void) {
     struct DroneAI* drone;
-    PlyrWeaponStyle* second_style;
-    PlyrWeaponStyle* first_style;
+    GlobalMoveset* second_style;
+    GlobalMoveset* first_style;
     PlyrMoveBlendData* scripts;
     int style_index;
 
@@ -7856,7 +7856,7 @@ int drone_ai_fetch_next_AIState(struct DroneAI* drone) {
     game = &g_game_info;
     total = 0;
 
-    if (game->field_204 < 10 &&
+    if (game->round_timer < 10 &&
         drone->reaction_scale < 0.05f &&
         (drone->movement_state == 0 ||
          drone->movement_state == 3 ||
@@ -7888,7 +7888,7 @@ int drone_ai_fetch_next_AIState(struct DroneAI* drone) {
                 drone->charge_cooldown_tick = 60;
             }
             drone->charge_cooldown_tick += exec_tick_ctr;
-            if (game->field_204 < 15 &&
+            if (game->round_timer < 15 &&
                 state != 1 && state != 5 &&
                 state != 7 && state != 6 &&
                 drone->reaction_scale < 0.05f &&
@@ -8565,7 +8565,7 @@ int drone_ai_can_push(struct DroneAI* drone) {
 }
 
 static AiFightstyleAttack* get_random_fightstyle_attack(
-    PlyrFighterDefinition* fighter, int attack_group, int flags) {
+    GlobalMoveset* fighter, int attack_group, int flags) {
     struct DroneAI* drone;
     unsigned int command_kind;
     FighterAiTable* table;
@@ -9747,7 +9747,7 @@ void generate_ai_table_player(PlyrPdata* player) {
     } while (index < 14);
 }
 
-void generate_ai_table_moveset(PlyrWeaponStyle* moveset) {
+void generate_ai_table_moveset(GlobalMoveset* moveset) {
     int index;
     FighterAiTable* table;
     ScriptSlot* cmo;

@@ -17,6 +17,7 @@
 #include "rw/rtquat.h"
 #include "rw/rwframe.h"
 #include "game/bgnd.h"
+#include "game/weapon.h"
 
 static float p_cloth(void);
 static float p_wind(void);
@@ -30,7 +31,6 @@ static void set_cloth_pos(ClothBone* bone);
 static void pw_axis(void);
 static void ps_axis(void);
 static void mkobj_update_cloth(MkHdr* hdr);
-void mkobj_update_weapon_trail(MkHdr* hdr);
 
 struct ClothCollisionVector {
     Vec xyz;
@@ -397,7 +397,7 @@ float p_axis_track_bone_world_mat(void) {
     return 1.0f;
 }
 
-void obj_translate_cloth(MkObj* object, const Vec* translation) {
+void obj_translate_cloth(MkObj* object, Vec* translation) {
     ClothBone* bone;
     unsigned int index;
 

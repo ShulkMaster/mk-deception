@@ -120,11 +120,11 @@ static void update_combo_break_counts(void);
 static float bar_speed = 0.01f;
 static inline int pbar_green_triggered(PlyrInfo* player,
     PlyrFightingLightState* slot_0_state, PlyrFightingLightState* slot_1_state) {
-    if (player->controller_slot == 0) {
+    if (player->plyr_num == 0) {
         if (slot_0_state->green_trigger) {
             return 1;
         }
-    } else if (player->controller_slot == 1) {
+    } else if (player->plyr_num == 1) {
         if (slot_1_state->green_trigger) {
             return 1;
         }
@@ -180,7 +180,7 @@ static inline void place_plyr_medals(PlyrInfo* plyr, int object_index, int x) {
         if (medal_objs[object_index] != 0) {
             medal_objs[object_index]->x = x;
             medal_objs[object_index]->y = 0x177;
-            if (plyr->controller_slot == 0) {
+            if (plyr->plyr_num == 0) {
                 x -= 0x18;
             } else {
                 x += 0x18;

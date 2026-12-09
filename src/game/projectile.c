@@ -316,7 +316,7 @@ void set_active_projectile_velocity_to_hit_gnd(float ticks) {
     target_z *= horizontal_inverse_length;
     target_x *= ticks;
     target_z *= ticks;
-    target_y = g_game_info.field_34 - object->pos.value.y;
+    target_y = g_game_info.ground_height - object->pos.value.y;
     if (target_y > 0.0f) {
         target_y = 0.0f;
     }
@@ -708,7 +708,7 @@ static MkObj* start_projectile_from_specific_plyr_bone(
     projectile->impact_sound = 0;
     projectile->tracking_light = 0;
     projectile->tracking_light_instance = 0;
-    projectile->ground_height = g_game_info.field_34;
+    projectile->ground_height = g_game_info.ground_height;
     proj_pdata = (struct ProjectilePdata*)allocated_data;
     return object;
 }
@@ -1027,7 +1027,7 @@ static float p_projectile_handler(void) {
             proj_pdata->target.impaled_target->his_plyr_pdata->saved_position_z =
                 object->pos.value.z;
 
-            if (object->pos.value.y < 0.2f + g_game_info.field_34) {
+            if (object->pos.value.y < 0.2f + g_game_info.ground_height) {
                 trial_state_collision_check(
                     0, target == g_game_info.plyr0.slot.mirror_a);
                 projectile = proj_pdata;
@@ -1205,7 +1205,7 @@ static float p_ground_target(void) {
         object->pos.value.y;
     proj_pdata->target.impaled_target->his_plyr_pdata->saved_position_z =
         object->pos.value.z;
-    if (object->pos.value.y < g_game_info.field_34) {
+    if (object->pos.value.y < g_game_info.ground_height) {
         if (proj_pdata->flight_sound != 0) {
             snd_req(proj_pdata->flight_sound);
         }
@@ -1254,7 +1254,7 @@ static float p_ground_target_collide(void) {
     }
     proj_pdata->max_ticks -= game_speed;
     if (proj_pdata->max_ticks < 0.0f) {
-        trial_state_collision_check(0, player_info->controller_slot);
+        trial_state_collision_check(0, player_info->plyr_num);
         aproc->vtbl->jump_sleep(p_projectile_die, 0.0f);
         return 0.0f;
     }
@@ -1273,7 +1273,7 @@ static float p_ground_target_collide(void) {
             !proj_pdata->target.impaled_target->state_flags.bits
                  .projectile_invulnerable) {
             trial_state_collision_check(
-                1, player_info->controller_slot);
+                1, player_info->plyr_num);
             reaction_xfer_him(
                 proj_pdata->reaction, proj_pdata->reaction_scale,
                 proj_pdata->reaction_flags);
@@ -1348,12 +1348,12 @@ static float p_projectile_downward(void) {
         aproc->vtbl->jump_sleep(p_projectile_die, 0.0f);
         return 0.0f;
     }
-    if (proj_pdata->ground_height != g_game_info.field_34) {
+    if (proj_pdata->ground_height != g_game_info.ground_height) {
         aproc->vtbl->jump_sleep(p_projectile_die, 0.0f);
         return 0.0f;
     }
 
-    if (object->pos.value.y < 0.2 + g_game_info.field_34) {
+    if (object->pos.value.y < 0.2 + g_game_info.ground_height) {
         trial_state_collision_check(0, proj_pdata->target.impaled_target->plyr_num);
         projectile = proj_pdata;
         projectile->target.impaled_target->his_plyr_pdata->duck_reaction_active = 0;

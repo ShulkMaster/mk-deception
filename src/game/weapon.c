@@ -42,10 +42,6 @@ static MkObj* plyr_obj_item_release(PlyrPdata* player,
                              PlyrMirrorObjLatch* item_latch,
                              PlyrMirrorObjLatch* secondary_latch);
 static void start_weapon_trail(MkObj* weapon, MkObj* trail_model);
-void obj_set_material_fade(
-    MkObj* object, unsigned int material_id, signed char alpha);
-MkProc* fade_material(float delta, MkObj* object, unsigned int sobj_id,
-                      unsigned int material_id, int frames);
 static Vec trail_p_to_c_uv = {1.0f, 0.0f, 0.0f};
 
 WeaponTrailMap goro_gauntlets_trail_anchors[3] = {
@@ -180,7 +176,7 @@ static inline MkObj* load_goro_reflection_inline(
 }
 
 void mks_start_goro_xtra_weapons(void) {
-    PlyrWeaponStyle* style;
+    GlobalMoveset* style;
     MkObj* weapon;
     MkObj* reflection;
 

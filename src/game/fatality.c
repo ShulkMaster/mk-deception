@@ -293,15 +293,6 @@ typedef struct FatalityLightningScaling {
     const float* z;
 } FatalityLightningScaling;
 
-typedef struct FatalityWeaponReflectionSet {
-    char pad00[0x14];
-    MkObj* primary;
-    unsigned int primary_instance;
-    char pad1C[0x10];
-    MkObj* secondary;
-    unsigned int secondary_instance;
-} FatalityWeaponReflectionSet;
-
 typedef struct FatalityIceChunkPdata {
     MkHdr hdr;
     MkObj* owner;
@@ -323,7 +314,6 @@ typedef struct FatalityIceblockAlphaPdata {
     RwRGBA color;
     int active_material;
     unsigned char material_alpha[6];
-    char pad1E[2];
 } FatalityIceblockAlphaPdata;
 
 typedef struct FatalitySonicWavePdata {
@@ -395,7 +385,6 @@ static float p_raiden_summon_lightning_bolt(void);
 static float p_sd_sonic_waves(void);
 static void sindel_load_projectile_obj_for_sonic_waves(
     FatalitySonicWavePdata* data);
-void update_mkobj_pdata(MkObj* object, MkHdr* pdata);
 
 static inline void fatality_spawn_limb_blood(
     PlyrPdata* fighter, PlyrPdata* player, int limb_index,
@@ -530,7 +519,7 @@ static inline void fatality_ground_bounce_sound(int count) {
 
 static inline void clone_secondary_weapon(
     PlyrInfo* source, WeaponDefinition* definition) {
-    PlyrWeaponStyle* style;
+    GlobalMoveset* style;
     MkObj* weapon;
 
     style = source->slot.pdata->weapon_styles[2];
@@ -1141,13 +1130,13 @@ void weapon_reflection_show_hide(
     MkObj* object;
 
     if (secondary == 0) {
-        object = MK_HDR_LIVE(player->weapon_reflections->primary, player->weapon_reflections->primary_instance);
+        object = MK_HDR_LIVE(player->fighter_definition->reflection_weapon, player->fighter_definition->reflection_weapon_instance);
         if (object != 0) {
             object->flags.hidden = hidden;
             return;
         }
     }
-    object = MK_HDR_LIVE(player->weapon_reflections->secondary, player->weapon_reflections->secondary_instance);
+    object = MK_HDR_LIVE(player->fighter_definition->weapon_latches_2C[0].obj, player->fighter_definition->weapon_latches_2C[0].instance);
     if (object != 0) {
         object->flags.hidden = hidden;
     }
@@ -1472,7 +1461,7 @@ static float p_obj_grnd_bounce(void) {
         return -1.0f;
     }
     if (!(object->pos_vel.y >= 0.0f) &&
-        !(object->pos.value.y > g_game_info.field_34 + data->ground_offset)) {
+        !(object->pos.value.y > g_game_info.ground_height + data->ground_offset)) {
         if (data->bounce_count != 0) {
             fatality_ground_bounce_sound(data->bounce_count);
             object->pos_vel.y =
@@ -1486,7 +1475,7 @@ static float p_obj_grnd_bounce(void) {
             object->flags.launched = 1;
             object->flags.bit09_6 = 1;
             object->pos.value.y =
-                g_game_info.field_34 + data->ground_offset;
+                g_game_info.ground_height + data->ground_offset;
             return -1.0f;
         }
     }
@@ -1873,7 +1862,7 @@ unsigned int pfxhandle_spawn_at_bid(
     int handle;
     int emitter_id;
 
-    handle = fx_by_owner(name, 1 << plyr_pdata->plyr_info->controller_slot);
+    handle = fx_by_owner(name, 1 << plyr_pdata->plyr_info->plyr_num);
     if (handle == 0) {
         return 0;
     }
@@ -1982,7 +1971,7 @@ void fire_multi_emitter_pfx_via_tbl(
 
     emitter = fx_by_owner(
         effect_name,
-        1 << plyr_pdata->plyr_info->controller_slot);
+        1 << plyr_pdata->plyr_info->plyr_num);
     if (emitter == 0) {
         return;
     }
@@ -2131,7 +2120,7 @@ void start_bodyslam_bodysplat(
         data->object_instance = object->hdr.instance;
         insert_fgnd_mkobj(object);
         object->pos.value.x = x;
-        object->pos.value.y = g_game_info.field_34 + 0.001f;
+        object->pos.value.y = g_game_info.ground_height + 0.001f;
         object->pos.value.z = z;
         object->flags.scale_active = 1;
         object->scale.x = 1.0f;
@@ -2248,7 +2237,7 @@ unsigned int fatality_boraicho_light_fart_torch(MkObj* torch) {
 
     emitter = fatality_spawn_root_emitter(
         "bo_flame_throw",
-        1 << plyr_pdata->plyr_info->controller_slot, torch);
+        1 << plyr_pdata->plyr_info->plyr_num, torch);
     if (emitter == 0) {
         return 0;
     }
@@ -3007,7 +2996,7 @@ FatalitySonicWavePdata* sindel_sonic_waves(float duration) {
             data->field_F0 = 0.0f;
             data->duration = duration;
             data->player_mask =
-                1 << plyr_pdata->plyr_info->controller_slot;
+                1 << plyr_pdata->plyr_info->plyr_num;
             if (f_fatality_was_done != 0) {
                 data->sound = snd_req(FAT_SND_SONIC_SCREAM);
                 data->loop_sound = snd_req(FAT_SND_SONIC_LOOP);
@@ -3255,7 +3244,7 @@ MkObj* subzero_start_iceblock(void) {
             right.y = -0.1f * right.y;
             right.z = -0.1f * right.z;
         }
-        iceblock->pos.value.y = g_game_info.field_34;
+        iceblock->pos.value.y = g_game_info.ground_height;
         if (fatality_state.opponent->character_id == 0xA) {
             forward = 0.25f;
             maximum = 1.0f;
@@ -3387,7 +3376,7 @@ MkObj* subzero_start_iceman(void) {
             obj_set_all_sobjs_priority(iceman, 0x13);
             iceman->light_flags = fatality_state.attacker_object->light_flags;
             mkobj_get_matrix_right(fatality_state.attacker_object, &right);
-            iceman->pos.value.y = g_game_info.field_34 - 0.075f;
+            iceman->pos.value.y = g_game_info.ground_height - 0.075f;
             iceman->ang.y = fatality_state.attacker_object->ang.y;
             if (fatality_state.mirror_camera != 0) {
                 iceman->pos.value.x = fatality_state.attacker_object->pos.value.x +

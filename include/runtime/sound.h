@@ -42,6 +42,7 @@ void set_snd_vol(MslSoundHandle handle, int sound_id, float volume);
 int init_sounds(void);
 void setup_sound_banks(int load_mode);
 void wait_for_sound_banks_to_load(void);
+void wait_for_a_sound_bank_to_load(int bank);
 void start_tunes(void);
 void pause_all_game_sounds(void);
 void unpause_all_game_sounds(void);

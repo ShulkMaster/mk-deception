@@ -235,7 +235,7 @@ int SFPLY_GetResetFlg(void)
     return SFLIB_libwork.reset_in_progress;
 }
 
-static inline int sfply_TrStop(SfdHandle* handle)
+static int sfply_TrStop(SfdHandle* handle)
 {
     int result;
 
@@ -250,7 +250,7 @@ static inline int sfply_TrStop(SfdHandle* handle)
     return 0;
 }
 
-static inline int SFPLY_Stop(SfdHandle* handle)
+static int SFPLY_Stop(SfdHandle* handle)
 {
     int result;
 
@@ -491,7 +491,7 @@ SfdHandle* SFD_Create(SfdCreateConfig* create,
     return handle;
 }
 
-static inline int sfply_EnoughViData(SfdHandle* handle)
+static int sfply_EnoughViData(SfdHandle* handle)
 {
     int buffer_index = handle->transports[2].input_buffer;
     SfdBufferRingWork* ring = &handle->buffers[buffer_index].work.ring;
@@ -569,7 +569,7 @@ static int sfply_IsBpaOn(SfdHandle* handle)
                        reference_scale) == 0;
 }
 
-static inline int sfply_IsEtime(SfdHandle* handle)
+static int sfply_IsEtime(SfdHandle* handle)
 {
     int current_seconds;
     int current_subsecond;
@@ -584,7 +584,7 @@ static inline int sfply_IsEtime(SfdHandle* handle)
     return 1;
 }
 
-static inline int sfply_IsEtrg(SfdHandle* handle)
+static int sfply_IsEtrg(SfdHandle* handle)
 {
     int video_terminated;
     int audio_terminated;
@@ -612,7 +612,7 @@ static int sfply_IsStagnant(SfdHandle* handle)
     return 0;
 }
 
-static inline int sfply_IsPlayTimeAutoStop(SfdHandle* handle)
+static int sfply_IsPlayTimeAutoStop(SfdHandle* handle)
 {
     int current_seconds;
     int current_subsecond;
@@ -629,7 +629,7 @@ static inline int sfply_IsPlayTimeAutoStop(SfdHandle* handle)
     return 0;
 }
 
-static inline int sfply_Fin(SfdHandle* handle)
+static int sfply_Fin(SfdHandle* handle)
 {
     int result = sfply_TrStop(handle);
     if (result != 0) return result;
@@ -637,7 +637,7 @@ static inline int sfply_Fin(SfdHandle* handle)
     return 0;
 }
 
-static inline int sfply_IsAnyoneTerm(SfdHandle* handle)
+static int sfply_IsAnyoneTerm(SfdHandle* handle)
 {
     int buffer_index;
 
@@ -651,7 +651,7 @@ static inline int sfply_IsAnyoneTerm(SfdHandle* handle)
     return 0;
 }
 
-static inline int sfply_EnoughAiData(SfdHandle* handle)
+static int sfply_EnoughAiData(SfdHandle* handle)
 {
     int buffer_index = handle->transports[3].input_buffer;
     SfdBufferRingWork* ring = &handle->buffers[buffer_index].work.ring;
@@ -731,7 +731,7 @@ static int sfply_StatPlay(SfdHandle* handle)
     return state;
 }
 
-static inline int sfply_IsPrepEnd(SfdHandle* handle)
+static int sfply_IsPrepEnd(SfdHandle* handle)
 {
     int audio_ready;
     int prep;
@@ -758,7 +758,7 @@ static inline int sfply_IsPrepEnd(SfdHandle* handle)
     return 1;
 }
 
-static inline int sfply_IsStartSync(SfdHandle* handle)
+static int sfply_IsStartSync(SfdHandle* handle)
 {
     if (handle->conditions_primary[14] == 0) return 1;
     if (handle->conditions_primary[5] == 0) return 1;

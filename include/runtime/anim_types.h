@@ -68,10 +68,7 @@ typedef struct AnimPdata {
     float step;
     float step_accel;
     void (*frame_callback)(struct AnimPdata*, float*);
-    union {
-        Vec root_offset;
-        Vec anim_offset;
-    };
+    Vec anim_offset;
     float anim_angle;
     float field_60;
     union {
@@ -87,10 +84,7 @@ typedef struct AnimPdata {
     float old_frame;
     float old_low_frame;
     float old_high_frame;
-    union {
-        float field_80;
-        float old_step;
-    };
+    float old_step;
     float old_step_accel;
     void (*old_frame_callback)(struct AnimPdata*, float*);
     Vec old_anim_offset;
@@ -108,10 +102,7 @@ typedef struct AnimPdata {
     void** track_data;
     AnimTagFrame* tag_frame;
     unsigned char* bone_remap;
-    union {
-        AniData* hand_animation;
-        AnimScript* hand_anim_script;
-    };
+    AnimScript* hand_anim_script;
     AnimScript* next_hand_script;
     float hand_transition_frames;
     char padDC[8];

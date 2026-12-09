@@ -20,6 +20,8 @@
 #include "rw/rwengine.h"
 #include "rw/rtquat.h"
 #include "runtime/cam.h"
+#include "game/konquest.h"
+#include "math/mk_float_limits.h"
 
 struct CdfCollisionGroup {
     int primitive_count;
@@ -157,7 +159,6 @@ static CollisionObj* convert_cdf_quad_to_collision_box(
     Vec* source, const Vec* angles, Vec* position);
 static CollisionObj* convert_cdf_triangle_to_collision_cylinder(
     Vec* vertices, const Vec* angles, Vec* position);
-void insert_collision_on_proper_tile_list(CollisionObj* object);
 static int collide_sphere_and_box(
     const CollisionShape* sphere, const CollisionShape* box);
 static void get_center_for_shape(const CollisionShape* shape, Vec* center);
@@ -177,9 +178,9 @@ static void add_plyr_body_attack_nodes(
 static void generate_weapon_collision_nodes(
     PlayerCollisionData* collision, MkObj* weapon, float radius);
 static float ray_intersection_with_shape(
-    const CollisionShape* shape, const Vec* origin, Vec* direction);
+    const CollisionShape* shape, Vec* origin, Vec* direction);
 static float ray_intersection_with_quad(
-    const Vec* origin, Vec* direction, const CollisionShape* quad);
+    Vec* origin, Vec* direction, const CollisionShape* quad);
 static int repel_shape_against_obstacle_list(
     PlyrInfo* player, CollisionShape* shape, Vec* movement, Vec* position,
     ConstrainInfo* info, Vec* test_position, int step_index);
@@ -210,7 +211,6 @@ static void render_col_shape_as_box(
     const CollisionShape* shape, const unsigned int* color);
 static void render_col_shape_as_quad(
     CollisionShape* shape, const unsigned int* color);
-extern float __float_max[];
 
 #define COLLISION_DOT_VECTORS(a, b) \
     ((a)->x * (b)->x + (a)->y * (b)->y + (a)->z * (b)->z)
@@ -272,7 +272,7 @@ static inline float ray_intersection_with_plane(
     if (denominator != 0.0f) {
         return -(origin_distance - plane_distance) / denominator;
     }
-    return -__float_max[0];
+    return -MK_FLT_MAX;
 }
 static inline int is_point_inside_parallelogram(
     const Vec* point,
@@ -515,7 +515,7 @@ static inline void initialize_vertical_collision_cylinder(
 }
 
 static inline float ray_intersection_with_box_face(
-    const Vec* origin, const Vec* direction, const Vec* normal, float plane,
+    Vec* origin, Vec* direction, const Vec* normal, float plane,
     const Vec* axis_a, float upper_a, float lower_a,
     const Vec* axis_b, float upper_b, float lower_b, float nearest)
 {
@@ -560,18 +560,18 @@ static inline float ray_intersection_with_cylinder(const CollisionCylinder* shap
         projection = -side_distance;
     }
     if (projection >= shape->radius) {
-        return -__float_max[0];
+        return -MK_FLT_MAX;
     }
     along_distance = -(
         perpendicular.x * delta_z + perpendicular.z * -delta_x);
     if (along_distance <= 0.0f) {
-        return -__float_max[0];
+        return -MK_FLT_MAX;
     }
     root = gxMathFastSqrt(
         collision_cylinder_half_chord_squared(shape, side_distance));
     distance = along_distance - root;
     if (distance <= 0.0f) {
-        return -__float_max[0];
+        return -MK_FLT_MAX;
     }
     return distance;
 }
@@ -675,9 +675,9 @@ static inline int repel_box_quad(
 }
 
 static inline void nearest_point_to_vertical_box_sides(
-    const CollisionShape* shape, const Vec* point, Vec* destination,
+    CollisionShape* shape, Vec* point, Vec* destination,
     float epsilon) {
-    const Vec* axis;
+    Vec* axis;
     float nearest;
     float adjustment;
     int reverse;
@@ -3139,7 +3139,7 @@ static int is_point_inside_quad(
 }
 
 static float ray_intersection_with_quad(
-    const Vec* origin,
+    Vec* origin,
     Vec* direction,
     const CollisionShape* quad) {
     MKVECTOR normal;
@@ -3163,17 +3163,17 @@ static float ray_intersection_with_quad(
             return distance;
         }
     }
-    return -__float_max[0];
+    return -MK_FLT_MAX;
 }
 
 static float ray_intersection_with_shape(
-    const CollisionShape* shape, const Vec* origin, Vec* direction) {
+    const CollisionShape* shape, Vec* origin, Vec* direction) {
     float nearest;
     float distance;
 
     switch (shape->type & 7) {
     case 3:
-        nearest = -__float_max[0];
+        nearest = -MK_FLT_MAX;
         distance = ray_intersection_with_box_face(origin, direction,
             &shape->box.axis_2, shape->box.axis_2_min,
             &shape->box.axis_1, shape->box.axis_1_max,
@@ -3228,7 +3228,7 @@ static float ray_intersection_with_shape(
     case 2:
         return ray_intersection_with_cylinder(&shape->cylinder, origin, direction);
     default:
-        return -__float_max[0];
+        return -MK_FLT_MAX;
     }
 }
 
@@ -3457,7 +3457,7 @@ int collide_segment_against_global_collision_list(
     float closest;
     float distance;
 
-    closest = -__float_max[0];
+    closest = -MK_FLT_MAX;
     if (start == 0) return 0;
     if (end == 0) return 0;
     if (hit_point == 0) return 0;
@@ -3504,7 +3504,7 @@ int repel_point_against_global_collision_list_toward_target(
     float distance;
     int inside;
 
-    closest = -__float_max[0];
+    closest = -MK_FLT_MAX;
     if (target == 0) {
         return 0;
     }
@@ -3558,7 +3558,7 @@ int collide_segment_against_global_collision_list_quads(
     float closest;
     float distance;
 
-    closest = -__float_max[0];
+    closest = -MK_FLT_MAX;
     if (start == 0) {
         return 0;
     }
@@ -3916,7 +3916,7 @@ int segment_against_obstacle_list(
     float closest;
     float distance;
 
-    closest = -__float_max[0];
+    closest = -MK_FLT_MAX;
     if (start == 0) {
         return 0;
     }

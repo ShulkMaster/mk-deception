@@ -65,7 +65,7 @@ void SFSET_SetCond(SfdHandle* handle, int condition,
     }
 }
 
-static inline void sfset_SetCondAll(int condition, SfdConditionValue value)
+static void sfset_SetCondAll(int condition, SfdConditionValue value)
 {
     SfdHandle** p;
     int i;

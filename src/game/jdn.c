@@ -214,7 +214,7 @@ static float pfx_glass_break_run(void) {
             dst_vel->z = src_vel->z;
             *dst_life = *src_life;
             *dst_time = *src_time;
-            if (src_pos->y < 0.5f * *src_scale + g_game_info.field_34 &&
+            if (src_pos->y < 0.5f * *src_scale + g_game_info.ground_height &&
                 src_vel->y != 0.0f && src_vel->y < 0.0f) {
                 *dst_state = *src_state + 1;
                 dst_vel->y *= -0.5f;

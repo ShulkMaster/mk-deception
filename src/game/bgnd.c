@@ -1580,7 +1580,7 @@ int load_background(int bgnd_id) {
         g_game_info.section->bg_b,
         g_game_info.section->bg_a);
 
-    g_game_info.field_34 = 0.0f;
+    g_game_info.ground_height = 0.0f;
 
     art_name = g_game_info.section->sky_name;
     if (art_name != 0 && art_name[0] != 0) {
@@ -1981,7 +1981,7 @@ unsigned int bgnd_get_u32(int value_id) {
 float bgnd_get_float(int value_id) {
     switch (value_id) {
     case 0:
-        return g_game_info.field_34;
+        return g_game_info.ground_height;
     default:
         return 0.0f;
     }
@@ -2341,7 +2341,7 @@ int bgnd_launch_plyr_up_and_forward_running(void) {
     return 0;
 }
 void bgnd_force_ground_to(float height) {
-    g_game_info.field_34 = height;
+    g_game_info.ground_height = height;
 }
 void bgnd_force_plyr_ground_plane(
     unsigned int player_index, float height) {
@@ -3374,7 +3374,7 @@ float bgnd_current_rx_get_info(int info_id) {
     case 5:
         return g_game_info.crack_count;
     case 6:
-        return g_game_info.field_34;
+        return g_game_info.ground_height;
     case 10:
         pdata = g_current_reaction_info.player_info->slot.pdata;
         return pdata->previous_state;
@@ -4178,7 +4178,7 @@ static float p_act_at_time(void) {
     int ticks;
 
     data = (BgndActAtTimeData*)pdata_of_proc(aproc);
-    if (data->ground_plane != g_game_info.field_34) {
+    if (data->ground_plane != g_game_info.ground_height) {
         return -1.0f;
     }
     ticks = data->ticks - 1;
@@ -4211,7 +4211,7 @@ void bgnd_act_at_time(int ticks, int script_function,
         data->parameters.x = x;
         data->parameters.y = y;
         data->parameters.z = z;
-        data->ground_plane = g_game_info.field_34;
+        data->ground_plane = g_game_info.ground_height;
         mk_insert(&process->hdr, &g_game_info.bgnd_obj->child_list);
     }
 }
@@ -4545,7 +4545,7 @@ void bgnd_place_object_at_position(
     if (item != 0) {
         center.x = position->x;
         center.z = position->z;
-        center.y = g_game_info.field_34;
+        center.y = g_game_info.ground_height;
         item->type = 2;
         item->primary_object = 0;
         item->object_id = object_id;
@@ -4877,7 +4877,7 @@ void bgnd_set_player_shadow_ground_plane(int player, float ground_y) {
 }
 void bgnd_set_new_ground_plane(float ground_y) {
     if (g_game_info.bgnd_id >= 0) {
-        g_game_info.field_34 = ground_y;
+        g_game_info.ground_height = ground_y;
     }
     cloth_change_ground_plane_for(ground_y);
     if (g_game_info.plyr0.slot.shadow_object != 0) {
@@ -4909,14 +4909,14 @@ float bgnd_move_plyrs_to_initial_pos(void) {
     if (g_game_info.plyr0.slot.mirror_a != 0) {
         Vec* player0_start = &g_game_info.misc->player0_start;
         Vec player0_angles = {0.0f, 1.5707964f, 0.0f};
-        player0_start->y = g_game_info.field_34;
+        player0_start->y = g_game_info.ground_height;
         move_player(g_game_info.plyr0.slot.mirror_a,
                     player0_start, &player0_angles);
     }
     if (g_game_info.plyr1.slot.mirror_a != 0) {
         Vec* player1_start = &g_game_info.misc->player1_start;
         Vec player1_angles = {0.0f, -1.5707964f, 0.0f};
-        player1_start->y = g_game_info.field_34;
+        player1_start->y = g_game_info.ground_height;
         move_player(g_game_info.plyr1.slot.mirror_a,
                     player1_start, &player1_angles);
     }
@@ -4975,7 +4975,7 @@ void bgnd_swap_level(int level) {
         ShadowStrength = g_game_info.misc->shadow_strength;
         ground_plane = g_game_info.misc->ground_plane;
         if (g_game_info.bgnd_id >= 0) {
-            g_game_info.field_34 = ground_plane;
+            g_game_info.ground_height = ground_plane;
         }
         cloth_change_ground_plane_for(ground_plane);
         if (g_game_info.plyr0.slot.shadow_object != 0) {
@@ -5697,26 +5697,26 @@ static float p_crack_placer(void) {
         placer->delay--;
     } else {
         get_bone_world_pos(placer->player->slot.mirror_a, 10, &position);
-        if (position.y <= g_game_info.field_34 + 0.2f) {
+        if (position.y <= g_game_info.ground_height + 0.2f) {
             place_crack = 1;
         } else {
             get_bone_world_pos(placer->player->slot.mirror_a, 11, &position);
-            if (position.y <= g_game_info.field_34 + 0.2f) {
+            if (position.y <= g_game_info.ground_height + 0.2f) {
                 place_crack = 1;
             }
         }
     }
     if (place_crack == 0) {
         get_bone_world_pos(placer->player->slot.mirror_a, 0, &position);
-        if (position.y <= g_game_info.field_34 + 0.27f) {
+        if (position.y <= g_game_info.ground_height + 0.27f) {
             place_crack = 1;
         } else {
             get_bone_world_pos(placer->player->slot.mirror_a, 16, &position);
-            if (position.y <= g_game_info.field_34 + 0.27f) {
+            if (position.y <= g_game_info.ground_height + 0.27f) {
                 place_crack = 1;
             } else {
                 get_bone_world_pos(placer->player->slot.mirror_a, 3, &position);
-                if (position.y <= g_game_info.field_34 + 0.27f) {
+                if (position.y <= g_game_info.ground_height + 0.27f) {
                     place_crack = 1;
                 }
             }
@@ -5745,7 +5745,7 @@ static float p_crack_placer(void) {
         cracks[crack_index].position.x = position.x;
         cracks[crack_index].position.y = position.y;
         cracks[crack_index].position.z = position.z;
-        cracks[crack_index].position.y = g_game_info.field_34;
+        cracks[crack_index].position.y = g_game_info.ground_height;
         MKMatrixTranslate(&crack_pool->pebbles[crack_index].matrix,
             &cracks[crack_index].position, 0);
         snd_req(0x11B);
@@ -5950,8 +5950,8 @@ static float p_pebble_path_monitor(void) {
         }
         if (pebble->state == 7) {
             if (pebble->bounce_flags == 0) {
-                if (pebble->position.y < g_game_info.field_34 + 0.1f) {
-                    pebble->position.y = g_game_info.field_34 + 0.025f;
+                if (pebble->position.y < g_game_info.ground_height + 0.1f) {
+                    pebble->position.y = g_game_info.ground_height + 0.025f;
                 }
                 pebble->velocity.x = 0.96f * pebble->velocity.x;
                 pebble->velocity.y = 0.96f * pebble->velocity.y;
@@ -5971,7 +5971,7 @@ static float p_pebble_path_monitor(void) {
                     pebble->state = pebble->end_behavior;
                 }
             } else if (pebble->position.y <
-                           g_game_info.field_34 + 0.025f &&
+                           g_game_info.ground_height + 0.025f &&
                        pebble->velocity.y < 0.0f &&
                        --pebble->bounce_flags > 0) {
                 pebble->velocity.y *= -0.5f;
@@ -6109,8 +6109,8 @@ static float p_pebble_burst_monitor(void) {
             v3_add_v3_scaled(&pebble->angles, &pebble->angles,
                              &pebble->angular_velocity, game_speed);
             if (pebble->bounce_flags == 0) {
-                if (pebble->position.y < g_game_info.field_34 + 0.1f) {
-                    pebble->position.y = g_game_info.field_34 + 0.025f;
+                if (pebble->position.y < g_game_info.ground_height + 0.1f) {
+                    pebble->position.y = g_game_info.ground_height + 0.025f;
                 }
                 pebble->velocity.x = 0.96f * pebble->velocity.x;
                 pebble->velocity.y = 0.96f * pebble->velocity.y;
@@ -6129,7 +6129,7 @@ static float p_pebble_burst_monitor(void) {
                     pebble->state = pebble->end_behavior;
                 }
             } else if (pebble->position.y <
-                           g_game_info.field_34 + 0.025f &&
+                           g_game_info.ground_height + 0.025f &&
                        pebble->velocity.y < 0.0f) {
                 if (--pebble->bounce_flags > 0) {
                     pebble->velocity.y *= -1.0f * pebble->bounce_velocity.y;
@@ -6993,12 +6993,12 @@ static float p_bgnd_launch_chunk_monitor(void) {
     for (i = 0; i < 25; i++) {
         entry = &monitor->entries[i];
         if (entry->active != 0) {
-            if (entry->ground_y != g_game_info.field_34) {
+            if (entry->ground_y != g_game_info.ground_height) {
                 hide_sobj(entry->object);
                 entry->active = 0;
             } else {
                 if (entry->object->pos.y <=
-                    g_game_info.field_34 + 0.03f) {
+                    g_game_info.ground_height + 0.03f) {
                     if (entry->end_mode == 0) {
                         if (entry->object->pos.z > 60.0f) {
                             return -1.0f;
@@ -7103,7 +7103,7 @@ float bgnd_launch_chunk(
         entry->field_0C = field_0C;
         entry->field_10 = field_10;
         entry->active = 1;
-        entry->ground_y = g_game_info.field_34;
+        entry->ground_y = g_game_info.ground_height;
     }
     return 0.0f;
 }
@@ -7112,7 +7112,7 @@ static int launch_sobj_watch_y_ground_plane(BgndSobjLaunchEntry* entry,
     Vec* position;
 
     position = sobj_get_world_pos(entry->object);
-    return position->y <= g_game_info.field_34 + 0.03f;
+    return position->y <= g_game_info.ground_height + 0.03f;
 }
 static int launch_sobj_watch_y_far_down(BgndSobjLaunchEntry* entry,
                                          unsigned int unused) {
@@ -7175,7 +7175,7 @@ static float p_bgnd_launch_sobj_monitor(void) {
     for (i = 0; i < 25; i++) {
         entry = &monitor->entries[i];
         if (entry->active != 0) {
-            if (entry->ground_y != g_game_info.field_34) {
+            if (entry->ground_y != g_game_info.ground_height) {
                 hide_sobj(entry->object);
                 entry->active = 0;
             } else if (entry->kill_enabled == 1 &&
@@ -7351,7 +7351,7 @@ void bgnd_launch_sobj(
         entry->object = object;
         entry->parameter = parameter;
         entry->active = 1;
-        entry->ground_y = g_game_info.field_34;
+        entry->ground_y = g_game_info.ground_height;
         g_active_launched_sobj_pdata = entry;
         entry->collision_enabled = 0;
         g_active_launched_sobj_pdata->kill_enabled = 0;
@@ -8734,7 +8734,7 @@ static float victim_fall_down_a_level(void) {
     }
 
     get_bone_world_pos(plyr_obj, 0, &bone_position);
-    bone_position.y = g_game_info.field_34 + 0.015f;
+    bone_position.y = g_game_info.ground_height + 0.015f;
     g_bgnd_preloaded_models[8]->pos.value.x = bone_position.x;
     g_bgnd_preloaded_models[8]->pos.value.y = bone_position.y;
     g_bgnd_preloaded_models[8]->pos.value.z = bone_position.z;
@@ -8760,9 +8760,9 @@ static float victim_fall_down_a_level(void) {
 
     shake_camera(3, 0.03f);
     bl_front_wall_effect_at("dust_aland_gnd_pnd", plyr_obj->pos.value.x,
-        g_game_info.field_34 + 0.01f, plyr_obj->pos.value.z);
+        g_game_info.ground_height + 0.01f, plyr_obj->pos.value.z);
     bl_front_wall_effect_at("wall_debris_1", plyr_obj->pos.value.x,
-        g_game_info.field_34 + 0.01f, plyr_obj->pos.value.z);
+        g_game_info.ground_height + 0.01f, plyr_obj->pos.value.z);
     random_hit(9);
     random_hit(5);
     damage_me(0.05f);
@@ -8848,7 +8848,7 @@ static float winner_watching_him_fall(void) {
         animation, 0.0f, 0.0f, 28.0f, 0, 0.12f, -0.0035f, 0.2f);
 
     get_bone_world_pos(plyr_obj, 0xA, &bone_position);
-    bone_position.y = g_game_info.field_34 + 0.015f;
+    bone_position.y = g_game_info.ground_height + 0.015f;
     g_bgnd_preloaded_models[5]->pos.value.x = bone_position.x;
     g_bgnd_preloaded_models[5]->pos.value.y = bone_position.y;
     g_bgnd_preloaded_models[5]->pos.value.z = bone_position.z;
@@ -8866,7 +8866,7 @@ static float winner_watching_him_fall(void) {
     unhide_obj(g_bgnd_preloaded_models[5]);
 
     get_bone_world_pos(plyr_obj, 0xB, &bone_position);
-    bone_position.y = g_game_info.field_34 + 0.03f;
+    bone_position.y = g_game_info.ground_height + 0.03f;
     g_bgnd_preloaded_models[7]->pos.value.x = bone_position.x;
     g_bgnd_preloaded_models[7]->pos.value.y = bone_position.y;
     g_bgnd_preloaded_models[7]->pos.value.z = bone_position.z;
@@ -8888,9 +8888,9 @@ static float winner_watching_him_fall(void) {
     snd_req(0x90);
     bl_front_wall_effect_at(
         "dust_aland_gnd_pnd", plyr_obj->pos.value.x,
-        g_game_info.field_34 + 0.01f, plyr_obj->pos.value.z);
+        g_game_info.ground_height + 0.01f, plyr_obj->pos.value.z);
     effect_z = plyr_obj->pos.value.z;
-    effect_y = g_game_info.field_34 + 0.01f;
+    effect_y = g_game_info.ground_height + 0.01f;
     effect_x = plyr_obj->pos.value.x;
     bl_front_wall_effect_at("wall_debris_1", effect_x, effect_y, effect_z);
     set_ani_speed(0.5f);
@@ -9437,7 +9437,7 @@ void bgnd_reg_col_cb_for_beetle_lair(void) {
     set_background_obstacle_repel_flag(0x42, 0);
 }
 void bgnd_clean_beetlelair(void) { g_bl_beetles = 0; }
-static inline void bl_init_beetle(
+static void bl_init_beetle(
     Pebble* pebble, BlBeetleControl* beetle, float x, float y, float z, float distance_limit_sq,
     int personality, int movement_state, int personality_ticks, float local_scale,
     int transition_ticks, int surface) {
@@ -10347,7 +10347,7 @@ static float p_bl_beetle_brains(void) {
         }
 
         if (beetle_squashed(beetle, &squashing_player) == 1) {
-            beetle->position.y = 0.005f + g_game_info.field_34;
+            beetle->position.y = 0.005f + g_game_info.ground_height;
             spawn_bld_splat("beetlesplat", 0, &beetle->position);
             if (exec_tick_ctr >= next_beetle_exec_tick_cntr) {
                 snd_req(0x94);
@@ -10462,9 +10462,9 @@ static float p_bl_beetle_brains(void) {
                 beetle->bounce_ticks = bounce_ticks;
             }
             beetle->position.y += beetle->vertical_velocity;
-            if (beetle->position.y < -0.01f + g_game_info.field_34 ||
+            if (beetle->position.y < -0.01f + g_game_info.ground_height ||
                 beetle->position.y > 0.03f) {
-                beetle->position.y = g_game_info.field_34;
+                beetle->position.y = g_game_info.ground_height;
                 beetle->vertical_velocity = -1.0f;
                 beetle->bounce_ticks = 0;
             }
@@ -11023,9 +11023,9 @@ static void sh_update_blood_fall_pebbles(
                 control->velocity.z = 0.0f;
                 control->velocity.y = 0.0f;
                 control->velocity.x = 0.0f;
-                control->position.y = g_game_info.field_34 + 0.15f;
+                control->position.y = g_game_info.ground_height + 0.15f;
                 control->angle_step = 0.0f;
-            } else if (control->position.y < g_game_info.field_34 + 0.15f) {
+            } else if (control->position.y < g_game_info.ground_height + 0.15f) {
                 control->velocity.y += -0.008f;
                 if (control->velocity.y < 0.0f) {
                     Vec splat_position;
@@ -11035,7 +11035,7 @@ static void sh_update_blood_fall_pebbles(
                     splat_position.x = control->position.x;
                     splat_position.y = control->position.y;
                     splat_position.z = control->position.z;
-                    splat_position.y = g_game_info.field_34;
+                    splat_position.y = g_game_info.ground_height;
                     spawn_bld_splat("blsplat", 0, &splat_position);
                 }
             } else {

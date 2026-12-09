@@ -274,7 +274,7 @@ static void build_parametric_effect_from_table(
 static void resolve_pfx_handle(
     int handle, struct PfxResolvedHandle* resolved);
 static void initialize_effect(PfxVm* effect);
-static inline void bank_destroy(MkHdr* bank);
+static void bank_destroy(MkHdr* bank);
 
 static inline MkPfx* resolve_effect_handle(int handle) {
     struct PfxResolvedHandle resolved;
@@ -2737,7 +2737,7 @@ void fxbanks_unload_by_owner(unsigned int owner_flags) {
     }
 }
 
-static inline void bank_destroy(MkHdr* bank) {
+static void bank_destroy(MkHdr* bank) {
     MkHdrVtable* vtbl;
 
     if (bank->instance != 0U) {

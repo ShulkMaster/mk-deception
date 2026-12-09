@@ -146,6 +146,7 @@ int collide_cylinder_vs_plyr(
 int collide_sphere_vs_plyr(PlyrInfo* player, Vec* center, float radius);
 
 void start_plyr_attack(float scale);
+void set_plyr_attack_region(int use_body, float radius, float extension);
 void init_collision_system(void);
 void set_flag_for_all_collisions(MkPtr** list, unsigned int flags);
 int segment_against_obstacle_list(

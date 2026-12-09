@@ -40,6 +40,8 @@ MkObj* plyr_weapon_release(PlyrPdata* player);
 void plyr_weapon_trail_hide(PlyrMirrorSlots* slots);
 
 void plyr_weapon_trail_show(PlyrMirrorSlots* slots);
+void plyr_match_weapon_flip_to_obj_flip(PlyrPdata* player);
+void mkobj_update_weapon_trail(struct MkHdr* hdr);
 void plyr_weapon3_grab(PlyrPdata* player, MkObj* item);
 void plyr_weapon4_grab(PlyrPdata* player, MkObj* item);
 void get_weapon_collision_def(MkObj* object, WeaponCollisionDef* collision);

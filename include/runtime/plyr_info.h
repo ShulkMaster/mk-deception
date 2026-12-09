@@ -146,10 +146,7 @@ typedef struct PlyrInfoFlags14 {
 
 typedef struct PlyrInfo {
     int pad_index;
-    union {
-        int field_04;
-        int controller_slot;
-    };
+    int plyr_num;
     int player_state;
     float field_0C;
     float field_10;

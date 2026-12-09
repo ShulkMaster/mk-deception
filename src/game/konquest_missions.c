@@ -128,7 +128,6 @@ struct KonquestBackgroundBox {
 struct KonquestRequiredAttack {
     unsigned char type;
     unsigned char value;
-    char pad02[2];
     int flags;
     struct KonquestRequiredAttack* next;
 };
@@ -143,7 +142,6 @@ struct KonquestRequiredSequence {
 struct KonquestRequiredSequenceList {
     unsigned char sequence_count;
     unsigned char current_sequence;
-    char pad02[2];
     struct KonquestRequiredSequence entries[12];
     struct KonquestRequiredAttack attacks[40];
     int attack_count;
@@ -174,7 +172,6 @@ struct KonquestMissionState {
     const char* display_format;
     unsigned char progress_count;
     unsigned char progress_required;
-    char pad2BA[2];
     int display_item_c;
     int move_description_flipped;
     const char* move_message;
@@ -440,7 +437,6 @@ static inline void destroy_current_countdown_string(void) {
 }
 static float p_flip_move_description(void);
 
-void trial_register_combo(int player, int hit_count, PlyrPdata* pdata, float damage);
 static void trial_reset_state(void);
 static int register_condition(const struct KonquestMissionCondition* condition);
 static float p_trial_tick(void);
@@ -525,7 +521,7 @@ static void trial_load_monk(void) {
     if (state == 0 || state->fight->player_index == 0x1A || state->fight->player_index == 0x19) {
         return;
     }
-    if (state->fight->field_04 == 0) {
+    if (state->fight->plyr_num == 0) {
         position = &g_game_info.misc->player0_start;
         angles = &g_game_info.misc->player0_angles;
     } else {
@@ -1079,7 +1075,7 @@ void trial_round_init(void) {
         turn_port_off(mission_state->drone->pad_index);
     }
     mission_state->field_2E8 = 0;
-    g_game_info.field_204 = mission_state->round_timer;
+    g_game_info.round_timer = mission_state->round_timer;
 }
 
 static float successful_trial_player_wrapup(void) {
@@ -1321,7 +1317,7 @@ float end_of_trial_wrapup(int winner) {
     }
     process_side = aproc->pid;
     process_side = process_side != 0x1001;
-    if (mission_state->fight->field_04 == process_side) {
+    if (mission_state->fight->plyr_num == process_side) {
         if (mission_state->player_one_wrapup_state != 0) {
             mission_state->player_one_wrapup_state = 2;
             return 0.0f;
@@ -1353,7 +1349,7 @@ float end_of_trial_wrapup(int winner) {
 
 void skip_end_of_trial_wrapup(void) {
     if ((aproc->pid == 0x1001 ? 0 : 1) ==
-        mission_state->fight->field_04) {
+        mission_state->fight->plyr_num) {
         mission_state->player_one_wrapup_state = 2;
         return;
     }
@@ -1394,12 +1390,12 @@ int trial_end_round(void) {
 
     if (round_winner == 1) {
         g_game_info.plyr0.field_40++;
-        if (state->fight->field_04 == 0) {
+        if (state->fight->plyr_num == 0) {
             player_won_round = 1;
         }
     } else if (round_winner == 2) {
         g_game_info.plyr1.field_40++;
-        if (state->fight->field_04 == 1) {
+        if (state->fight->plyr_num == 1) {
             player_won_round = 1;
         }
     }
@@ -1549,7 +1545,7 @@ float p_konquest_register_bleeding(void) {
     if (state->drone->slot.pdata->postround_value == 0.0f) {
         return -1.0f;
     }
-    if (state->fight->field_04 == 0) {
+    if (state->fight->plyr_num == 0) {
         become_plyr2_proc();
     } else {
         become_plyr1_proc();
@@ -1569,10 +1565,10 @@ void trial_increment_state_value(
         !g_game_info.flag_bits.lens_flare_enabled) {
         return;
     }
-    if (opponent_event == 0 && player != state->fight->field_04) {
+    if (opponent_event == 0 && player != state->fight->plyr_num) {
         return;
     }
-    if (opponent_event == 1 && player == state->fight->field_04) {
+    if (opponent_event == 1 && player == state->fight->plyr_num) {
         return;
     }
     if (state->trial_type == 0) {
@@ -1634,35 +1630,35 @@ static int register_condition(
     case 1:
         state->condition_value = condition->value;
         mission_state->condition_player =
-            mission_state->fight->field_04;
+            mission_state->fight->plyr_num;
         mission_state->condition_mode = 1;
         mission_state->condition_active = 1;
         break;
     case 2:
         state->condition_value = condition->value;
         mission_state->condition_player =
-            mission_state->drone->field_04;
+            mission_state->drone->plyr_num;
         mission_state->condition_mode = 1;
         mission_state->condition_active = 1;
         break;
     case 3:
         state->condition_value = condition->value;
         mission_state->condition_player =
-            mission_state->fight->field_04;
+            mission_state->fight->plyr_num;
         mission_state->condition_mode = 0;
         mission_state->condition_active = 1;
         break;
     case 4:
         state->condition_value = condition->value;
         mission_state->condition_player =
-            mission_state->drone->field_04;
+            mission_state->drone->plyr_num;
         mission_state->condition_mode = 2;
         mission_state->condition_active = 1;
         break;
     case 5:
         state->condition_value = condition->value;
         mission_state->condition_player =
-            mission_state->drone->field_04;
+            mission_state->drone->plyr_num;
         mission_state->condition_mode = 3;
         mission_state->condition_active = 1;
         break;
@@ -1814,7 +1810,7 @@ int trial_check_state(void) {
         if (drone_health == 0.0f) {
             complete = 1;
         }
-        if (g_game_info.field_204 <= 0 && is_timer_off() == 0) {
+        if (g_game_info.round_timer <= 0 && is_timer_off() == 0) {
             complete = 0;
         }
         break;
@@ -1833,31 +1829,31 @@ int trial_check_state(void) {
             mission_state->current_setup_function =
                 mission_state->next_setup_function;
             mission_state->next_setup_function = 0;
-            if (mission_state->fight->field_04 == 0) {
+            if (mission_state->fight->plyr_num == 0) {
                 result = 1;
             }
             return result;
         }
         if (drone_health == 0.0f || fight_health == 0.0f) {
             result = 1;
-            if (mission_state->fight->field_04 == 0) {
+            if (mission_state->fight->plyr_num == 0) {
                 result = 2;
             }
             return result;
         }
-        if (g_game_info.field_204 != 0 || is_timer_off() != 0) {
+        if (g_game_info.round_timer != 0 || is_timer_off() != 0) {
             return 0;
         }
     }
-    if (g_game_info.field_204 <= 0) {
+    if (g_game_info.round_timer <= 0) {
         if (complete) {
-            if (mission_state->fight->field_04 == 0) {
+            if (mission_state->fight->plyr_num == 0) {
                 result = 1;
             } else {
                 result = 2;
             }
         } else {
-            if (mission_state->fight->field_04 == 0) {
+            if (mission_state->fight->plyr_num == 0) {
                 result = 2;
             } else {
                 result = 1;
@@ -1899,7 +1895,7 @@ void trial_register_attack(
         attack_type = 3;
     }
     trial_type = state->trial_type;
-    if (trial_type == 1 && player == state->fight->field_04) {
+    if (trial_type == 1 && player == state->fight->plyr_num) {
         unsigned char sequence_index;
         struct KonquestRequiredSequenceList* list;
         struct KonquestRequiredSequence* sequence;
@@ -1921,7 +1917,7 @@ void trial_register_attack(
             } else {
                 state->condition_value = sequence_index;
                 mission_state->condition_player =
-                    mission_state->drone->field_04;
+                    mission_state->drone->plyr_num;
                 mission_state->condition_mode = 1;
                 mission_state->condition_active = 1;
                 if (active_cmdscript != 0 && active_cmdscript->attrs_table != 0) {
@@ -1935,7 +1931,7 @@ void trial_register_attack(
             }
         }
     } else if (trial_type == 0 &&
-               player == state->fight->field_04) {
+               player == state->fight->plyr_num) {
         trial_increment_state_value(player, 5, 0);
     }
 }
@@ -2004,7 +2000,7 @@ void trial_register_combo(
     if (fight == 0) {
         return;
     }
-    if (player == fight->field_04 ||
+    if (player == fight->plyr_num ||
         !g_game_info.flag_bits.lens_flare_enabled) {
         return;
     }
@@ -2025,7 +2021,7 @@ void trial_register_combo(
         }
         combo->complete = complete;
     } else if (state->trial_type == 1) {
-        if (player != fight->field_04) {
+        if (player != fight->plyr_num) {
             struct KonquestRequiredSequenceList* list =
                 &state->required_sequences;
             struct KonquestRequiredSequence* sequence =
@@ -2210,8 +2206,8 @@ void drone_set_switch_state(int player, unsigned int switch_state) {
     MkObj* second;
     unsigned int* stored_state;
 
-    if ((player == 0 && mission_state->fight->field_04 == 0) ||
-        (player == 1 && mission_state->fight->field_04 == 1)) {
+    if ((player == 0 && mission_state->fight->plyr_num == 0) ||
+        (player == 1 && mission_state->fight->plyr_num == 1)) {
         first = g_game_info.plyr0.slot.mirror_a;
         stored_state = &mission_state->player_one_switch_state;
         second = g_game_info.plyr1.slot.mirror_a;
@@ -2236,8 +2232,8 @@ void drone_dispatch_switches(int player) {
     unsigned int switch_state;
     PlyrInfo* player_info;
 
-    if ((player == 0 && mission_state->fight->field_04 == 0) ||
-        (player == 1 && mission_state->fight->field_04 == 1)) {
+    if ((player == 0 && mission_state->fight->plyr_num == 0) ||
+        (player == 1 && mission_state->fight->plyr_num == 1)) {
         switch_map = g_game_info.pads[0].switch_map;
         switch_state = mission_state->player_one_switch_state;
         player_info = &g_game_info.plyr0;
@@ -2266,8 +2262,8 @@ static void wait_for_player_to_stand(int player) {
     MkProc* idle_process;
     int timeout = 0xF0;
 
-    if ((player == 0 && mission_state->fight->field_04 == 0) ||
-        (player == 1 && mission_state->fight->field_04 == 1)) {
+    if ((player == 0 && mission_state->fight->plyr_num == 0) ||
+        (player == 1 && mission_state->fight->plyr_num == 1)) {
         idle_process = g_game_info.plyr0.idle_proc;
     } else {
         idle_process = g_game_info.plyr1.idle_proc;
@@ -2294,8 +2290,8 @@ void drone_do_special_move(int player, int script_function) {
     PlyrInfo* fighter;
     CmdScript* script;
 
-    if ((player == 0 && mission_state->fight->field_04 == 0) ||
-        (player == 1 && mission_state->fight->field_04 == 1)) {
+    if ((player == 0 && mission_state->fight->plyr_num == 0) ||
+        (player == 1 && mission_state->fight->plyr_num == 1)) {
         fighter = mission_state->fight;
     } else {
         fighter = mission_state->drone;
@@ -2314,8 +2310,8 @@ void drone_change_to_style(int player, int style) {
     int* fighter_style;
 
     attempts = 0;
-    if ((player == 0 && mission_state->fight->field_04 == 0) ||
-        (player == 1 && mission_state->fight->field_04 == 1)) {
+    if ((player == 0 && mission_state->fight->plyr_num == 0) ||
+        (player == 1 && mission_state->fight->plyr_num == 1)) {
         info = mission_state->fight;
     } else {
         info = mission_state->drone;
@@ -2347,7 +2343,7 @@ void drone_set_position(
     position.x = x;
     position.y = y;
     position.z = z;
-    if (mission_state->fight->field_04 == 1) {
+    if (mission_state->fight->plyr_num == 1) {
         position.x = -position.x;
         position.z = -position.z;
     }
@@ -2361,8 +2357,8 @@ void drone_set_position(
 void drone_set_health(int player, float health) {
     float* current_health;
 
-    if ((player == 0 && mission_state->fight->field_04 == 0) ||
-        (player == 1 && mission_state->fight->field_04 == 1)) {
+    if ((player == 0 && mission_state->fight->plyr_num == 0) ||
+        (player == 1 && mission_state->fight->plyr_num == 1)) {
         current_health = &g_game_info.plyr0.field_0C;
     } else {
         current_health = &g_game_info.plyr1.field_0C;
@@ -2371,8 +2367,8 @@ void drone_set_health(int player, float health) {
 }
 
 void drone_apply_damage(int player, float damage) {
-    if ((player == 0 && mission_state->fight->field_04 == 0) ||
-        (player == 1 && mission_state->fight->field_04 == 1)) {
+    if ((player == 0 && mission_state->fight->plyr_num == 0) ||
+        (player == 1 && mission_state->fight->plyr_num == 1)) {
         adjust_p1_life(damage);
     } else {
         adjust_p2_life(damage);
@@ -2413,8 +2409,8 @@ void drone_set_script(int player, int script_function) {
             script->unk28 = script_function;
             xfer_proc(process, call_mission_script);
         }
-    } else if ((player == 0 && state->fight->field_04 == 0) ||
-               (player == 1 && state->fight->field_04 == 1)) {
+    } else if ((player == 0 && state->fight->plyr_num == 0) ||
+               (player == 1 && state->fight->plyr_num == 1)) {
         process = g_game_info.plyr0.idle_proc;
         script = get_cmdscript_for_proc(process);
         script->unk28 = script_function;
@@ -3470,7 +3466,7 @@ int konquest_passed_last_mission(void) {
 }
 
 void trial_mirror_anims_if_needed(void) {
-    if (mission_state->fight->field_04 == 1) {
+    if (mission_state->fight->plyr_num == 1) {
         camera_set_animation_mirror_plane(3);
     }
 }
@@ -3631,8 +3627,8 @@ void drone_set_damage_multiplier(int player, float multiplier) {
     if (state == 0) {
         return;
     }
-    if ((player == 0 && state->fight->field_04 == 0) ||
-        (player == 1 && state->fight->field_04 == 1)) {
+    if ((player == 0 && state->fight->plyr_num == 0) ||
+        (player == 1 && state->fight->plyr_num == 1)) {
         state->damage_scale[0] = multiplier;
     } else {
         state->damage_scale[1] = multiplier;
@@ -3651,14 +3647,14 @@ float trial_damage_callback(
     damage *= state->damage_scale[player];
 
     if (state->restriction_flags & 4) {
-        if (player_side == state->fight->field_04 &&
+        if (player_side == state->fight->plyr_num &&
             !is_weapon_style(
                 (&g_game_info.plyr0)[player_side]
                     .slot.pdata->fighter_definition)) {
             damage = 0.0f;
         }
     } else if (state->restriction_flags & 8) {
-        if (player_side == state->fight->field_04) {
+        if (player_side == state->fight->plyr_num) {
             if (state->restriction_phase == 0) {
                 if (state->fight->slot.pdata->state == 0x120C) {
                     state->restriction_phase = 1;
@@ -3671,7 +3667,7 @@ float trial_damage_callback(
             }
         }
     } else if ((state->restriction_flags & 0x10) &&
-               player_side == state->fight->field_04 &&
+               player_side == state->fight->plyr_num &&
                damage_type != 1) {
         damage = 0.0f;
     }
@@ -3694,8 +3690,8 @@ int trial_block_callback(int player) {
     if (state == 0) {
         return 1;
     }
-    if (((player == 0 && state->fight->field_04 == 0) ||
-         (player == 1 && state->fight->field_04 == 1)) &&
+    if (((player == 0 && state->fight->plyr_num == 0) ||
+         (player == 1 && state->fight->plyr_num == 1)) &&
         (state->restriction_flags & 1)) {
         return 0;
     }
@@ -3709,8 +3705,8 @@ int trial_change_style_callback(int player) {
     if (state == 0) {
         return 1;
     }
-    if (((player == 0 && state->fight->field_04 == 0) ||
-         (player == 1 && state->fight->field_04 == 1)) &&
+    if (((player == 0 && state->fight->plyr_num == 0) ||
+         (player == 1 && state->fight->plyr_num == 1)) &&
         (state->restriction_flags & 2)) {
         return 0;
     }
@@ -3725,7 +3721,7 @@ int trial_invisible_callback(PlyrPdata* player) {
     if (state == 0) {
         return 1;
     }
-    if (player_number != state->fight->field_04 &&
+    if (player_number != state->fight->plyr_num &&
         (state->restriction_flags & 0x20)) {
         return 0;
     }
@@ -3762,8 +3758,8 @@ void drone_start_bleeding(int player, float rate) {
         return;
     }
 
-    if ((player == 0 && state->fight->field_04 == 0) ||
-        (player == 1 && state->fight->field_04 == 1)) {
+    if ((player == 0 && state->fight->plyr_num == 0) ||
+        (player == 1 && state->fight->plyr_num == 1)) {
         mirror = g_game_info.plyr0.slot.mirror_a;
         fighter = g_game_info.plyr0.slot.pdata;
         direction.x = 1.0f;
@@ -3791,8 +3787,8 @@ void drone_set_handicap(int player, float handicap) {
     if (state == 0) {
         return;
     }
-    if ((player == 0 && state->fight->field_04 == 0) ||
-        (player == 1 && state->fight->field_04 == 1)) {
+    if ((player == 0 && state->fight->plyr_num == 0) ||
+        (player == 1 && state->fight->plyr_num == 1)) {
         g_game_info.plyr0.field_10 = handicap;
         if (g_game_info.plyr0.field_0C > handicap) {
             g_game_info.plyr0.field_0C = handicap;

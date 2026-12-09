@@ -13,6 +13,7 @@
 #include "game/minigames.h"
 #include "game/konquest.h"
 #include "game/gcspecskin.h"
+#include "game/specular.h"
 #include "runtime/instance_api.h"
 #include "runtime/mk_particle.h"
 #include "platform/gcInit.h"

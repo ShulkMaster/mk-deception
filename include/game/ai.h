@@ -2,7 +2,7 @@
 #define GAME_AI_H
 
 typedef struct PlyrPdata PlyrPdata;
-typedef struct GlobalMoveset PlyrWeaponStyle;
+struct GlobalMoveset;
 typedef struct MkObj MkObj;
 typedef struct MkProc MkProc;
 struct DroneAI;
@@ -19,7 +19,7 @@ void cleanup_drone_ai(void);
 int drone_ai_check_switching_to(int command);
 int drone_ai_check_next_block_state(unsigned int tick);
 void generate_ai_table_player(PlyrPdata* player);
-void generate_ai_table_moveset(PlyrWeaponStyle* moveset);
+void generate_ai_table_moveset(struct GlobalMoveset* moveset);
 
 void got_hit_fx(int type, int region, int arg2, int arg3, int arg4, float scale, int arg5);
 void set_attackers_attack_region(int region);
@@ -57,6 +57,7 @@ void drone_ai_reset_ai_cmd();
 void drone_ai_ok_to_think(void);
 void drone_ai_hit();
 void drone_ai_clear_avoidance_area_duration(int player);
+void drone_ai_set_avoidance_area(struct Vec* position, float duration);
 int can_big_boss_make_special_vo_call(unsigned int cooldown_ticks);
 extern float give_some_distance(void);
 void blocked_fx(int type, int bone, int third, int fourth, int fifth);

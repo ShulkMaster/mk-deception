@@ -155,7 +155,6 @@ struct KonquestPdata {
     struct KonquestTriggerStruct* active_trigger;
     unsigned int active_trigger_instance;
     unsigned char pui_inventory_bits[0xDB];
-    unsigned char pad3E3;
     unsigned int pui_begin;
     unsigned int pui_end;
     unsigned int dynamic_pui_begin;

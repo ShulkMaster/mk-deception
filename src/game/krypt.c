@@ -89,9 +89,6 @@ static float update_tombstone_letters(void);
 static float update_tombstone_numbers(void);
 static void func_003ED070(PfxVm* pfx);
 
-char* get_ending_thumbnail_name(int fighter);
-char* strlwr(char* string);
-
 struct KryptFogFadePdata {
     MkHdr hdr;
     int alpha_step;
@@ -1046,10 +1043,10 @@ static void position_fire_pots(void) {
 
     for (i = 0; i < 6; i++) {
         krypt_pdata->fire_pot_sounds[i] = get_sound_tracker_data();
-        krypt_pdata->fire_pot_sounds[i]->pos_x = pots->pebbles[i].matrix.pos.x;
-        krypt_pdata->fire_pot_sounds[i]->pos_y = pots->pebbles[i].matrix.pos.y;
-        krypt_pdata->fire_pot_sounds[i]->pos_z = pots->pebbles[i].matrix.pos.z;
-        krypt_pdata->fire_pot_sounds[i]->pos_y = 1.0f;
+        krypt_pdata->fire_pot_sounds[i]->pos.x = pots->pebbles[i].matrix.pos.x;
+        krypt_pdata->fire_pot_sounds[i]->pos.y = pots->pebbles[i].matrix.pos.y;
+        krypt_pdata->fire_pot_sounds[i]->pos.z = pots->pebbles[i].matrix.pos.z;
+        krypt_pdata->fire_pot_sounds[i]->pos.y = 1.0f;
         krypt_pdata->fire_pot_sounds[i]->sound_id = KRYPT_FIRE_POT_SOUND;
         krypt_pdata->fire_pot_sounds[i]->min_dist = 5.0f;
         krypt_pdata->fire_pot_sounds[i]->max_dist = 20.0f;
@@ -3068,7 +3065,7 @@ void create_gallery_image_list(GVTexturePair out, int count) {
     int i;
     int coffin;
     unsigned int oid;
-    char* name;
+    const char* name;
 
     for (i = 0; i < count; i++) {
         if (kontent_pdata->category == 2) {

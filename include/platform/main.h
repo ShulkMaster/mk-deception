@@ -10,7 +10,6 @@ float get_inverse_game_speed(void);
 float get_game_speed(void);
 void set_game_speed(float speed);
 
-extern int jump_target_mode;
 extern int gameart_is_loaded;
 extern float sqrt_game_speed;
 extern float inverse_game_speed;

@@ -518,7 +518,7 @@ static const char* get_rnd_ladder_koin_type(void) {
     const char* coin;
 
     coin = ladder_koins[randu0(n_ladder_koins)];
-    g_game_info.pselect.field_1e4 = ladder_str_to_koin_type(coin);
+    g_game_info.pselect.award_koin_type = ladder_str_to_koin_type(coin);
     return coin;
 }
 
@@ -593,7 +593,7 @@ static const char* get_rnd_pz_ladder_koin_type(void)
     const char* coin;
 
     coin = pz_ladder_koins[randu0(n_pz_ladder_koins)];
-    g_game_info.pselect.field_1e4 = ladder_str_to_koin_type(coin);
+    g_game_info.pselect.award_koin_type = ladder_str_to_koin_type(coin);
     return coin;
 }
 
@@ -727,15 +727,15 @@ float p_ladder_select(void) {
     turn_controllers_off();
     if (g_game_info.plyr0.player_state == 0) {
         opponent = &g_game_info.plyr0;
-        opponent->field_04 = 0;
+        opponent->plyr_num = 0;
         player = &g_game_info.plyr1;
     } else if (g_game_info.plyr1.player_state == 0) {
         opponent = &g_game_info.plyr1;
-        opponent->field_04 = 1;
+        opponent->plyr_num = 1;
         player = &g_game_info.plyr0;
     } else {
         opponent = &g_game_info.plyr1;
-        opponent->field_04 = 1;
+        opponent->plyr_num = 1;
         g_game_info.plyr1.player_state = 0;
         player = &g_game_info.plyr0;
     }
@@ -795,7 +795,7 @@ float p_ladder_select(void) {
     opponent->field_14 = 0;
     resolve_alternate_palettes(player);
     flags = opponent->field_14;
-    load_plyr_model_async(opponent->field_04, opponent->player_index, &flags);
+    load_plyr_model_async(opponent->plyr_num, opponent->player_index, &flags);
     g_game_info.bgnd_id = ladder_get_current_bgnd();
     build_ladder_hud_data();
     set_intro_camera_path((void*)1);
@@ -889,9 +889,9 @@ float p_ladder_select(void) {
             opponent->slot.mirror_a->flags.launched = 1;
             opponent->slot.mirror_a->flags.bit09_6 = 1;
             opponent->slot.mirror_a->ground_colls = char_piece_ground_colls;
-            g_game_info.field_34 = placement->position.y - 10.0f;
+            g_game_info.ground_height = placement->position.y - 10.0f;
             opponent->slot.mirror_a->ground_colls_y = placement->position.y;
-            cloth_change_ground_plane_for(g_game_info.field_34);
+            cloth_change_ground_plane_for(g_game_info.ground_height);
             ground_me(opponent->slot.mirror_a);
             pdata = opponent->slot.pdata;
             animation_proc = MK_HDR_LIVE(pdata->anim_proc, pdata->anim_proc_instance);
@@ -940,10 +940,10 @@ float p_ladder_select(void) {
         if ((g_game_info.plyr0.player_state == 2 && p1_profile_status == 1) ||
             (g_game_info.plyr1.player_state == 2 && p2_profile_status == 1)) {
             award = get_ladder_coin_award(curr_ladder_pos);
-            g_game_info.pselect.field_1e8 = award;
+            g_game_info.pselect.award_koin_amount = award;
             get_rnd_pz_ladder_koin_type();
-            show_koin_award(0, g_game_info.pselect.field_1e8,
-                g_game_info.pselect.field_1e4, 0x23);
+            show_koin_award(0, g_game_info.pselect.award_koin_amount,
+                g_game_info.pselect.award_koin_type, 0x23);
             ladder_sleep(30.0f);
         }
         ladder_sleep(90.0f);
@@ -960,7 +960,7 @@ static void wait_for_cpu_opponent_download(PlyrInfo* opponent) {
     CameraPdata* camera = get_pdata_of_camera();
     float speed = camera->speed;
     camera->speed *= 1e-9f;
-    create_player(opponent->field_04, opponent);
+    create_player(opponent->plyr_num, opponent);
     camera->speed = speed;
 }
 
@@ -1012,9 +1012,9 @@ static void build_ladder_hud_data(void) {
     }
     set_string_obj_alpha(arena_name, 0.0f);
 
-    hours = g_game_info.field_20C / 3600;
-    minutes = g_game_info.field_20C / 60 - hours * 60;
-    seconds = g_game_info.field_20C - (minutes * 60 + hours * 3600);
+    hours = g_game_info.play_seconds / 3600;
+    minutes = g_game_info.play_seconds / 60 - hours * 60;
+    seconds = g_game_info.play_seconds - (minutes * 60 + hours * 3600);
     if (hours != 0) {
         sprintf(
             text_buffer,
@@ -1050,14 +1050,14 @@ static void build_ladder_hud_data(void) {
     }
 
     award = get_ladder_coin_award(curr_ladder_pos);
-    g_game_info.pselect.field_1e8 = award;
+    g_game_info.pselect.award_koin_amount = award;
 
     if (mode_of_play != 6) {
         get_rnd_ladder_koin_type();
         show_koin_award(
             0,
-            g_game_info.pselect.field_1e8,
-            g_game_info.pselect.field_1e4,
+            g_game_info.pselect.award_koin_amount,
+            g_game_info.pselect.award_koin_type,
             0x23);
     }
 }
@@ -1109,7 +1109,7 @@ void one_player_ladder_init(void) {
 
     curr_ladder_pos = 0;
     curr_ladder_char = -1;
-    g_game_info.field_20C = 0;
+    g_game_info.play_seconds = 0;
 
     if (mode_of_play == 6) {
         pz_loss_in_a_row = 0;
@@ -1157,7 +1157,7 @@ int advance_ladder_position(void) {
         g_game_info.pause_flag_bits.ladder_complete = 1;
         curr_ladder_pos = 0;
         curr_ladder_char = -1;
-        g_game_info.field_20C = 0;
+        g_game_info.play_seconds = 0;
 
         if (mode == 6) {
             pz_loss_in_a_row = 0;
@@ -1230,7 +1230,7 @@ const char* get_rnd_chess_koin_type(int difficulty) {
     const char* coin;
 
     coin = chess_koins[randu0(n_chess_koins)];
-    g_game_info.pselect.field_1e4 = ladder_str_to_koin_type(coin);
+    g_game_info.pselect.award_koin_type = ladder_str_to_koin_type(coin);
     return coin;
 }
 const char* ladder_koin_type_to_string(int type) {

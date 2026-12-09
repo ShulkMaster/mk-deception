@@ -40,7 +40,6 @@ typedef struct ProfileCommon {
     char name[0xB];
     unsigned char pin[6];
     unsigned char icon;
-    unsigned char pad12[2];
     int arcade_wins;
     int arcade_losses;
     int versus_wins;

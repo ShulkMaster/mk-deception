@@ -11,7 +11,6 @@ struct KonquestProfileSave {
     int portal_entry_pending;
     KonquestTime common_time;
     unsigned char flags_300[38];
-    char pad4A[2];
     Vec monk_pos;
     float monk_angle;
     unsigned char hero_age;
@@ -19,7 +18,6 @@ struct KonquestProfileSave {
     unsigned char previous_region;
     unsigned char regions_dirty;
     unsigned char regions_loaded_mask;
-    char pad61[3];
     int objective_index;
     int last_character_trained_with;
     unsigned char trained_characters[0x1C2];

@@ -193,7 +193,7 @@ void unstack_switches(void) {
                                 g_game_info.pads[port].switch_map[switch_index].mask);
                             if (mapped_index < 0) mapped_index = switch_index;
                             log_switch(
-                                pdata->player->controller_slot,
+                                pdata->player->plyr_num,
                                 switch_index, exec_tick_ctr,
                                 g_game_info.pads[port].switch_map[switch_index].label,
                                 mapped_index);
@@ -211,9 +211,9 @@ int check_switch(int port, int switch_index) {
     if (plyr_pdata != 0 && mode_of_play == 8 && current_player_is_drone()) {
         player = &g_game_info.plyr1;
         if (g_game_info.plyr0.player_state == 3) player = &g_game_info.plyr0;
-        switches = get_konquest_drone_switch_state(player->controller_slot);
+        switches = get_konquest_drone_switch_state(player->plyr_num);
         if (switches &
-            g_game_info.pads[player->controller_slot]
+            g_game_info.pads[player->plyr_num]
                 .switch_map[switch_index].mask) {
             return 1;
         }
@@ -236,7 +236,7 @@ int check_switch_edge(int port, int switch_index) {
         if (g_game_info.plyr0.player_state == 3) player = &g_game_info.plyr0;
         state = get_konquest_drone_switch_state(player->pad_index);
         if (state &
-            g_game_info.pads[player->controller_slot]
+            g_game_info.pads[player->plyr_num]
                 .switch_map[switch_index].mask) {
             return 1;
         }

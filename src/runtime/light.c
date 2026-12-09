@@ -65,7 +65,7 @@ static inline void clear_light_low_flags(RpLight* light) {
         light->object.object.flags & 0xFC;
 }
 
-static inline MkxRpLight* fetch_light_associated_with_obj(MkObj* obj)
+static MkxRpLight* fetch_light_associated_with_obj(MkObj* obj)
 {
     unsigned int index;
     for (index = 0; index < 2; ++index) {
@@ -331,9 +331,9 @@ void load_back_in_lights(LightDef** defs, MkPtr** list) {
                 restore_light_world(spot_light, def);
                 obj = valid_linked_obj(entry);
                 if (obj != 0) {
-                    obj->dir_x = def->field1C;
-                    obj->dir_y = def->field20;
-                    obj->dir_z = def->field24;
+                    obj->ang.x = def->field1C;
+                    obj->ang.y = def->field20;
+                    obj->ang.z = def->field24;
                     update_mkobj(obj);
                 }
                 break;

@@ -184,8 +184,6 @@ void func_003F5780(int message_id, void* data, int size);
 #define PUZZLE_BOARD_CELLS 112
 #define PUZZLE_CELL_BREAK_STATE 43
 
-void wait_for_a_sound_bank_to_load(int bank);
-
 struct PuzzleBoardCellFlags {
     signed int matched : 1;
     signed int breaking : 1;
@@ -272,7 +270,6 @@ struct PuzzlePlayerState {
     signed char ai_match_bonus_pending : 1;
     signed char timed_drop_initialized : 1;
     unsigned char ai_flags_pad_low : 2;
-    char pad51[3];
     int ai_move;
     int ai_fallback_move;
     int ai_no_pause_band;
@@ -401,7 +398,6 @@ struct PuzzleMessagePdata {
     MkHdr hdr;
     unsigned char alpha;
     unsigned char alpha_step;
-    char pad0A[2];
     int lifetime_ticks;
     int fade_start_ticks;
     int fade_delay_ticks;
@@ -7993,10 +7989,10 @@ static float p_pz_mode_endofgame(void) {
          (winner_index == 1 && p2_profile_status == 1))) {
         _mkproc_sleep_ticks = 180.0f;
         aproc->vtbl->sleep();
-        award_koins_to_player(winner_index, g_game_info.pselect.field_1e8,
-                              g_game_info.pselect.field_1e4);
-        show_koin_award(winner_index, g_game_info.pselect.field_1ec,
-                        g_game_info.pselect.field_1e4, 0x3F);
+        award_koins_to_player(winner_index, g_game_info.pselect.award_koin_amount,
+                              g_game_info.pselect.award_koin_type);
+        show_koin_award(winner_index, g_game_info.pselect.last_koin_award,
+                        g_game_info.pselect.award_koin_type, 0x3F);
         game_save_loop_count = 5;
         init_wagering();
         _mkproc_sleep_ticks = 60.0f;
@@ -8005,7 +8001,7 @@ static float p_pz_mode_endofgame(void) {
 
     if (puzzle_ctrl->players[0]->flags.ai_controlled == 0 &&
         puzzle_ctrl->players[1]->flags.ai_controlled == 0 &&
-        g_game_info.pselect.field_1d8 > 0) {
+        g_game_info.pselect.wager_amount > 0) {
         if (winner_index == 0) {
             winning_profile = &p1_profile;
             losing_profile = &p2_profile;
@@ -8016,13 +8012,13 @@ static float p_pz_mode_endofgame(void) {
         _mkproc_sleep_ticks = 180.0f;
         aproc->vtbl->sleep();
         winning_profile->common.koins[get_current_wager_koin()] +=
-            g_game_info.pselect.field_1d8 * 2;
+            g_game_info.pselect.wager_amount * 2;
         winning_profile->common.wager_wins[get_current_wager_koin()] +=
-            g_game_info.pselect.field_1d8;
+            g_game_info.pselect.wager_amount;
         losing_profile->common.wager_losses[get_current_wager_koin()] +=
-            g_game_info.pselect.field_1d8;
+            g_game_info.pselect.wager_amount;
         get_current_wager_koin();
-        show_koin_award(winner_index, g_game_info.pselect.field_1d8,
+        show_koin_award(winner_index, g_game_info.pselect.wager_amount,
                         get_current_wager_koin(), 0x3F);
         game_save_loop_count = 5;
         init_wagering();

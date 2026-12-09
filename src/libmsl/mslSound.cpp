@@ -414,7 +414,7 @@ extern "C" int mslSoundAttach(
             command->source.offset = source_command->source.offset;
             command->target.offset = source_command->target.offset;
             command->type = source_command->type;
-            command->pad09 = source_command->pad09;
+            command->flags = source_command->flags;
             command->wave_value = source_command->wave_value;
             command->unknown0C = source_command->unknown0C;
             command->command_state = source_command->command_state;

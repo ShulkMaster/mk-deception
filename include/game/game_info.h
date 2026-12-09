@@ -96,15 +96,15 @@ typedef struct GameInfoFlags {
 #define GC_PAD_SLOTS_OFF 0x17C
 
 typedef struct GameInfoPselectTail {
-    unsigned int field_1d0;
-    int field_1d4;
-    int field_1d8;
-    int field_1dc;
+    unsigned int wager_placed;
+    int wager_koin_index;
+    int wager_amount;
+    int wager_awarded;
     int field_1e0;
-    int field_1e4;
-    int field_1e8;
-    int field_1ec;
-    int field_1f0;
+    int award_koin_type;
+    int award_koin_amount;
+    int last_koin_award;
+    int wager_step;
     int field_1f4;
 } GameInfoPselectTail;
 
@@ -159,7 +159,7 @@ typedef struct GameInfo {
     char pad28[4];
     MkObj* bgnd_obj;
     MkObj* sky;
-    float field_34;
+    float ground_height;
     Vec impact_vector;
     PlyrInfo* active_player;
     PlyrInfo* collision_player_info;
@@ -211,12 +211,12 @@ typedef struct GameInfo {
             GameInfoPselectTail pselect;
         };
     };
-    int field_1F8;
+    int assigned_player_count;
     int field_1FC;
     int field_200;
-    int field_204;
-    int field_208;
-    int field_20C;
+    int round_timer;
+    int elapsed_seconds;
+    int play_seconds;
     int field_210;
     int field_214;
     int field_218;

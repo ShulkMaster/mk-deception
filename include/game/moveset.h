@@ -173,8 +173,6 @@ typedef struct GlobalMoveset {
     };
 } GlobalMoveset;
 
-typedef GlobalMoveset PlyrFighterDefinition;
-typedef GlobalMoveset PlyrWeaponStyle;
 
 #ifdef VERSION_GQNE5D
 RETAIL_LAYOUT_CHECK(GlobalMovesetSizeCheck, sizeof(GlobalMoveset) == 0x1AC);

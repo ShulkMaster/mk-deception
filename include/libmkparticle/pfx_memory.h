@@ -19,7 +19,7 @@ typedef struct PfxBuildInfo {
     };
     int emitter_user_data_size;
     int particle_user_data_size;
-    char* name;
+    const char* name;
 } PfxBuildInfo;
 
 typedef struct PfxEstimate {

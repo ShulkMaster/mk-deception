@@ -642,7 +642,7 @@ static inline int player_is_stationary_impl(PlyrPdata* player) {
         return 0;
     }
     if (animation->animation ==
-        player->global_moveset->standing_animation_script) {
+        player->fighter_definition->standing_animation_script) {
         return 1;
     }
     return 0;
@@ -913,9 +913,9 @@ void get_play_camera_position(Vec* position) {
     player_distance = gxMathFastSqrt(distance_squared);
     half_span = player_distance;
     half_span *= 0.5f;
-    half_span += g_game_info.plyr0.slot.pdata->global_moveset->definition
+    half_span += g_game_info.plyr0.slot.pdata->fighter_definition->definition
                      ->camera_distance_offset;
-    half_span += g_game_info.plyr1.slot.pdata->global_moveset->definition
+    half_span += g_game_info.plyr1.slot.pdata->fighter_definition->definition
                      ->camera_distance_offset;
 
     if (g_game_info.plyr0.slot.mirror_a != 0 &&
@@ -1024,7 +1024,7 @@ int player_is_stationary(PlyrPdata* player) {
         return 0;
     }
     return animation->animation ==
-        player->global_moveset->standing_animation_script;
+        player->fighter_definition->standing_animation_script;
 }
 
 void adj_cam_pos(void) {
@@ -1064,9 +1064,9 @@ void adj_cam_pos(void) {
             force_midpoint_calculation_update = 0;
             half_span = player_distance;
             half_span *= 0.5f;
-            half_span += g_game_info.plyr0.slot.pdata->global_moveset
+            half_span += g_game_info.plyr0.slot.pdata->fighter_definition
                              ->definition->camera_distance_offset;
-            half_span += g_game_info.plyr1.slot.pdata->global_moveset
+            half_span += g_game_info.plyr1.slot.pdata->fighter_definition
                              ->definition->camera_distance_offset;
 
             if (g_game_info.plyr0.slot.mirror_a != 0 &&
@@ -2495,7 +2495,7 @@ void camera_set_look_mode(int mode) {
 }
 
 void camera_set_movement_offset(Vec* offset) {
-    offset->y += g_game_info.field_34;
+    offset->y += g_game_info.ground_height;
     scripted_camera_data.movement_offset.x = offset->x;
     scripted_camera_data.movement_offset.y = offset->y;
     scripted_camera_data.movement_offset.z = offset->z;
@@ -2686,13 +2686,13 @@ void find_best_conversation_camera_position(void) {
             right_position.x -= focus->pos.value.x;
             right_position.z -= focus->pos.value.z;
             right_position.y = 0.7f;
-            right_position.y += g_game_info.field_34;
+            right_position.y += g_game_info.ground_height;
             gxVectCopy(&scripted_camera_data.movement_offset, &right_position);
         } else {
             left_position.x -= focus->pos.value.x;
             left_position.z -= focus->pos.value.z;
             left_position.y = 0.7f;
-            left_position.y += g_game_info.field_34;
+            left_position.y += g_game_info.ground_height;
             gxVectCopy(&scripted_camera_data.movement_offset, &left_position);
         }
 
@@ -2729,7 +2729,7 @@ void cam_recalc_midpoint(void) {
 }
 
 void camera_set_lookat_offset(Vec* offset) {
-    offset->y += g_game_info.field_34;
+    offset->y += g_game_info.ground_height;
     scripted_camera_data.lookat_offset.x = offset->x;
     scripted_camera_data.lookat_offset.y = offset->y;
     scripted_camera_data.lookat_offset.z = offset->z;
@@ -3574,7 +3574,7 @@ void special_move_cam_setup(
         smc_data.look_pitch = look_pitch;
         smc_data.look_yaw_offset = look_yaw_offset;
         smc_data.orbit_radius = orbit_radius;
-        smc_data.camera_height = camera_height + g_game_info.field_34;
+        smc_data.camera_height = camera_height + g_game_info.ground_height;
         smc_data.ease_ticks = ease_ticks;
         smc_data.total_ticks = total_ticks;
         smc_data.target = plyr_obj;
@@ -3596,7 +3596,7 @@ void special_move_cam_setup2(
         smc_data.look_pitch = look_pitch;
         smc_data.look_yaw_offset = look_yaw_offset;
         smc_data.orbit_radius = orbit_radius;
-        smc_data.camera_height = camera_height + g_game_info.field_34;
+        smc_data.camera_height = camera_height + g_game_info.ground_height;
         smc_data.ease_ticks = ease_ticks;
         smc_data.total_ticks = total_ticks;
         smc_data.target = target;
@@ -4967,7 +4967,7 @@ static float p_animate_camera_move(void) {
             mat_x_mat(&final_matrix, &bone_matrix, &camera_info.pdata->mat_parent);
         }
 
-        v3_x_mat(&transformed_vector, &animation->root_offset,
+        v3_x_mat(&transformed_vector, &animation->anim_offset,
                  &camera_info.pdata->mat_mirror);
         v3_x_mat(&world_offset, &transformed_vector, &camera_info.pdata->mat_parent);
         world_offset.x += camera_info.pdata->mat_parent.pos.x;
@@ -5795,7 +5795,7 @@ static float generic_victory_camera(void) {
     destination.z = attacker->pos.value.z + radial.z;
     gxVectCopy(&look_target, &destination);
     look_target.y += look_height;
-    destination.y = forward_offset + g_game_info.field_34;
+    destination.y = forward_offset + g_game_info.ground_height;
     destination.x += side_offset.x;
     destination.y += side_offset.y;
     destination.z += side_offset.z;

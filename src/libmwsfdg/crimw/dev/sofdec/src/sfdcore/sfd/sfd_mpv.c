@@ -469,7 +469,7 @@ static inline void sfmpv_SetVofst(SfdHandle* handle)
     }
 }
 
-static inline void sfmpv_SetFrmTime(SfdHandle* handle, SfdMpvFrame* frame)
+static void sfmpv_SetFrmTime(SfdHandle* handle, SfdMpvFrame* frame)
 {
     SfdTimerState* timer = &handle->timer_state;
     SfdTimerTimeUnit* frame_time = &frame->time_unit;
@@ -907,7 +907,7 @@ static int SFMPV_ExecServer(SfdHandle* handle)
     return sfmpv_ExecServerSub(handle);
 }
 
-static inline int sfmpv_DecodeSomePic(SfdHandle* handle)
+static int sfmpv_DecodeSomePic(SfdHandle* handle)
 {
     int result;
     int active_size;

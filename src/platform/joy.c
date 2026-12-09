@@ -303,16 +303,16 @@ float p_joy_loop(void) {
 float p_joy_entry(void) {
     float playback_rate = plyr_anim_pdata->step;
     int saved_state = plyr_pdata->state;
-    float field_80 = plyr_anim_pdata->field_80;
-    float field_AC = plyr_anim_pdata->transition_step;
+    float old_step = plyr_anim_pdata->old_step;
+    float transition_step = plyr_anim_pdata->transition_step;
     int waited;
 
     init_ground_move();
     back_to_normal();
     xfer_proc(plyr_anim_proc, p_animate);
     plyr_anim_pdata->step = playback_rate;
-    plyr_anim_pdata->field_80 = field_80;
-    plyr_anim_pdata->transition_step = field_AC;
+    plyr_anim_pdata->old_step = old_step;
+    plyr_anim_pdata->transition_step = transition_step;
     rotate_towards_him(0.2f);
     waited = 0;
     while (plyr_pdata->input_unlock_tick > game_tick_ctr) {

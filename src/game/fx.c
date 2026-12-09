@@ -92,7 +92,6 @@ struct FxScreenLoadFlagBits {
     unsigned char bit4 : 1;
     unsigned char alternate : 1;
     unsigned char low_bits : 3;
-    unsigned char padding[3];
 };
 
 union FxScreenLoadFlags {
@@ -949,7 +948,7 @@ void kill_fstyle_signs_for_plyr(PlyrInfo* player) {
         }
     }
 
-    if (player->controller_slot == 0) {
+    if (player->plyr_num == 0) {
         sign = MK_LIVE(p1_skewer_item.object, p1_skewer_item.instance);
 
         if (sign != 0 && sign->instance != 0U) {
@@ -974,7 +973,7 @@ void kill_fstyle_signs_for_plyr(PlyrInfo* player) {
             sign->typed_vtbl->destroy(sign);
         }
     }
-    player_fstyle_sign[player->controller_slot] = 0;
+    player_fstyle_sign[player->plyr_num] = 0;
 }
 
 RpAtomic* set_atomic_material_specular(RpAtomic* atomic,
@@ -1274,9 +1273,9 @@ MkPfx* create_pfx(
 
     memset(&build, 0, sizeof(build));
     if (name != 0) {
-        build.name = (char*)name;
+        build.name = name;
     } else {
-        build.name = (char*)&fx_string_base[215];
+        build.name = &fx_string_base[215];
     }
     if (definition->kill_plane_x != 0 ||
         definition->kill_plane_y != 0 ||

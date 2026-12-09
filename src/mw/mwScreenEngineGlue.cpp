@@ -59,6 +59,7 @@ extern "C" {
 extern "C" {
 
 #include "game/acb.h"
+#include "game/konquest.h"
 #include "game/menu.h"
 #include "game/pfxscript.h"
 #include "game/bgnd.h"
@@ -76,8 +77,8 @@ extern "C" {
 #include "platform/main.h"
 #include "game/pselect.h"
 #include "game/krypt.h"
-
-int is_controller_removed(void);
+#include "game/controller.h"
+#include "runtime/mk_plugins.h"
 }
 
 class mkGameVariables : public GameVariables {
@@ -156,11 +157,6 @@ public:
 
 RETAIL_LAYOUT_CHECK(ScreenEngineClientSizeCheck, sizeof(mkScreenEngineClient) == 0x80);
 
-extern "C" {
-void set_save_progress_flag(int value);
-int get_save_progress_flag(void);
-int konquest_is_save_allowed(void);
-}
 
 static int check_allow_screen_engine_control(void);
 
@@ -364,20 +360,9 @@ static float p_repeat_button_input(void);
 
 static const float kGvFloatZero = 0.0f;
 
-extern "C" {
-void create_inventory_image_list(GVTexturePair out, int count);
-}
-
 GVTextureCollection* AllocateTextureCache(unsigned int count);
 
 int wager_load_koin_count_string_array(PLYR_NUM player);
-
-extern "C" {
-void konquest_set_current_inventory_item(int item);
-
-char* get_controller_vibration_string(int player);
-const char* locate_inventory_text(int mode);
-}
 
 enum { kMallocTagInit = 0x494E4954 };
 
@@ -432,10 +417,6 @@ public:
     int visible;
 };
 
-extern "C" {
-extern unsigned int fx_by_id(int effect_id, unsigned int owner);
-}
-extern int curr_pipeline_used;
 static inline StringObj* screen_text_live_string(const ScreenText* text);
 static inline ScreenObj* screen_poly_live_object(const ScreenPoly* poly);
 static inline MkObj* ScreenModelLive(const ScreenModel* self);
@@ -1605,10 +1586,10 @@ void mkScreenEngineClient::HandleAction(ScreenMgr* mgr, const ScreenAction* acti
         value2 = params->GetInt(1);
         if (value - 1 == 0) {
             playerInfo = &g_game_info.players[0];
-            playerInfo->controller_slot = value - 1;
+            playerInfo->plyr_num = value - 1;
         } else if (value - 1 == 1) {
             playerInfo = &g_game_info.players[1];
-            playerInfo->controller_slot = value - 1;
+            playerInfo->plyr_num = value - 1;
         }
         if (playerInfo != 0) {
             pselect_update_selbox_pos(value - 1, value2);
@@ -1761,7 +1742,7 @@ void mkScreenEngineClient::HandleAction(ScreenMgr* mgr, const ScreenAction* acti
         pselect_random_select(action->m_flags - 1);
         break;
     case 0x1f62:
-        if (g_game_info.pad_overlay.pselect.field_1d0 != 0) {
+        if (g_game_info.pad_overlay.pselect.wager_placed != 0) {
             ProcessActionSubActions(action);
         }
         break;
@@ -5091,7 +5072,7 @@ int mkGameVariables::GetInt(int id) {
     case 0x1fe1:
         return ok_to_bring_out_wager_screen();
     case 0x1fa6:
-        return g_game_info.pad_overlay.pselect.field_1d4;
+        return g_game_info.pad_overlay.pselect.wager_koin_index;
     case 0x1fe7:
         return pselect_bgnd_has_deathtrap();
     case 0x1fe8:
@@ -5388,9 +5369,9 @@ char* mkGameVariables::GetString(int id) {
     case 0x1ff8:
         return get_right_storage_device_space_needed();
     case 0x1fbc:
-        return get_controller_vibration_string(0);
+        return (char*)get_controller_vibration_string(0);
     case 0x1fc3:
-        return get_controller_vibration_string(1);
+        return (char*)get_controller_vibration_string(1);
     case 0x1fd1:
         return get_current_create_a_profile_name();
     case 0x2f48:
@@ -5420,7 +5401,7 @@ char* mkGameVariables::GetString(int id) {
         sprintf(temp_string_buf, "%d", g_game_info.field_214);
         return temp_string_buf;
     case 0x1fe5:
-        sprintf(temp_string_buf, "%d", g_game_info.pad_overlay.pselect.field_1d8);
+        sprintf(temp_string_buf, "%d", g_game_info.pad_overlay.pselect.wager_amount);
         return temp_string_buf;
     case 0x1fef:
         sprintf(temp_string_buf, "%d", get_continue_timer());
@@ -6174,7 +6155,7 @@ static float p_repeat_button_input(void) {
     }
 
     if (g_game_info.pads[pdata->port].player != 0) {
-        user = g_game_info.pads[pdata->port].player->controller_slot + 1;
+        user = g_game_info.pads[pdata->port].player->plyr_num + 1;
     }
 
     if (pdata->repeating == 0) {
@@ -6261,7 +6242,7 @@ static float p_repeat_analog_stick_input(void) {
 
     port = pdata->port;
     if (g_game_info.pads[port].player != 0) {
-        user = g_game_info.pads[port].player->controller_slot + 1;
+        user = g_game_info.pads[port].player->plyr_num + 1;
     }
 
     bits = get_stick_bits(port);
@@ -6368,7 +6349,7 @@ static float p_handle_screen_engine_controller(void) {
     if (g_game_info.pads[port].flag_bits.connected != 0) {
         player = g_game_info.pads[port].player;
         if (player != 0) {
-            plyr_idx = player->controller_slot;
+            plyr_idx = player->plyr_num;
         }
         edge = g_game_info.pads[port].edge;
         screen_engine_fire_switches(port, edge, plyr_idx);
