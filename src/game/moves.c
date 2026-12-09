@@ -23,6 +23,7 @@
 #include "game/switch.h"
 
 #include "game/plyr.h"
+#include "game/anim_tables.h"
 #include "game/plyr_globals.h"
 #include "game/trial.h"
 #include "math/gxMath.h"
@@ -47,54 +48,6 @@ struct MovesWeaponWatchPdata {
     int timeout;
 };
 
-struct MovesSharedAnimations {
-    char pad00[0x1C];
-    AniData* flying_land;
-    AniData* dash_back;
-    char pad24[0x184];
-    AniData* wall_dodge_a;
-    AniData* wall_dodge_b;
-    char pad1B0[0x30];
-    AniData* jump_towards;
-    AniData* jump_away;
-    AniData* ass_rollup;
-    char pad1EC[4];
-    AniData* front_roll_left;
-    AniData* front_roll_right;
-    AniData* back_roll_left;
-    AniData* back_roll_right;
-    char pad200[0x48];
-    AniData* front_rollup;
-    char pad24C[0x24];
-    AniData* victory_turn;
-    char pad274[4];
-    AniData* flying_kick;
-    AniData* flying_kick2;
-    AniData* flying_punch;
-    char pad284[0x24];
-    AniData* block_intro;
-    AniData* block_loop;
-    char pad2B0[4];
-    AniData* block_b_intro;
-    AniData* block_b_loop;
-    char pad2BC[8];
-    AniData* block_c_intro;
-    AniData* block_c_loop;
-    char pad2CC[4];
-    AniData* block_d_intro;
-    AniData* block_d_loop;
-    char pad2D8[4];
-    AniData* block_a_intro;
-    AniData* duck_block_intro;
-    AniData* duck_block_loop;
-    char pad2E8[0x38];
-    AniData* sidekick_charge;
-    AniData* fall_dead;
-    char pad328[4];
-    AniData* dizzy;
-    char pad330[0x1C];
-    AniData* grab_animations[9];
-};
 
 struct MovesScalePdata {
     MkHdr hdr;
@@ -148,7 +101,6 @@ unsigned int g_min_time_in_block_for_drone = 0;
 static int victory_proper_flip_flags = 0;
 int g_drone_faked_out = 0;
 int g_drone_blocking_in_reaction = 0;
-extern struct MovesSharedAnimations shared_ani;
 
 typedef MkProcEntryFn MovesEntryFn;
 
@@ -320,25 +272,25 @@ static inline int moves_find_nearby_pickup(
 static inline AniData* fetch_grab_anim_ptr_inline(unsigned int grab_type) {
     switch (grab_type) {
     case 0:
-        return shared_ani.grab_animations[0];
+        return shared_ani[SHARED_ANI_GRAB];
     case 1:
-        return shared_ani.grab_animations[1];
+        return shared_ani[SHARED_ANI_GRAB + 1];
     case 2:
-        return shared_ani.grab_animations[2];
+        return shared_ani[SHARED_ANI_GRAB + 2];
     case 3:
-        return shared_ani.grab_animations[3];
+        return shared_ani[SHARED_ANI_GRAB + 3];
     case 4:
-        return shared_ani.grab_animations[4];
+        return shared_ani[SHARED_ANI_GRAB + 4];
     case 5:
-        return shared_ani.grab_animations[5];
+        return shared_ani[SHARED_ANI_GRAB + 5];
     case 6:
-        return shared_ani.grab_animations[6];
+        return shared_ani[SHARED_ANI_GRAB + 6];
     case 7:
-        return shared_ani.grab_animations[7];
+        return shared_ani[SHARED_ANI_GRAB + 7];
     case 8:
-        return shared_ani.grab_animations[8];
+        return shared_ani[SHARED_ANI_GRAB + 8];
     default:
-        return shared_ani.grab_animations[0];
+        return shared_ani[SHARED_ANI_GRAB];
     }
 }
 
@@ -789,7 +741,7 @@ int get_fatality_available_flag(void) {
 }
 
 float j_ass_rollup(void) {
-    blend_to_ani(shared_ani.ass_rollup, 3, 0.1f);
+    blend_to_ani(shared_ani[SHARED_ANI_ASS_ROLLUP], 3, 0.1f);
     plyr_anim_pdata->step = 0.75f;
     ani_to_blend_frame(10.0f);
     blend_to_fstance(0.05f);
@@ -809,21 +761,21 @@ static float rollup_finish(void) {
 
 static float back_rollup_left(void) {
     init_3d_move();
-    blend_to_ani(shared_ani.back_roll_left, 3, 0.2f);
+    blend_to_ani(shared_ani[SHARED_ANI_BACK_ROLL_LEFT], 3, 0.2f);
     aproc->vtbl->jump_sleep(rollup_finish, 0.0f);
     return 0.0f;
 }
 
 static float back_rollup_right(void) {
     init_3d_move();
-    blend_to_ani(shared_ani.back_roll_right, 3, 0.2f);
+    blend_to_ani(shared_ani[SHARED_ANI_BACK_ROLL_RIGHT], 3, 0.2f);
     aproc->vtbl->jump_sleep(rollup_finish, 0.0f);
     return 0.0f;
 }
 
 float front_rollup(void) {
     tightrope_restrictions_on();
-    blend_to_ani(shared_ani.front_rollup, 3, 0.1f);
+    blend_to_ani(shared_ani[SHARED_ANI_FRONT_GETUP_12], 3, 0.1f);
     plyr_anim_pdata->step = 1.2f;
     aproc->vtbl->jump_sleep(p_blend_to_stance_in_10, 0.0f);
     return 0.0f;
@@ -831,14 +783,14 @@ float front_rollup(void) {
 
 static float front_rollup_left(void) {
     init_3d_move();
-    blend_to_ani(shared_ani.front_roll_left, 3, 0.2f);
+    blend_to_ani(shared_ani[SHARED_ANI_FRONT_ROLL_LEFT], 3, 0.2f);
     aproc->vtbl->jump_sleep(rollup_finish, 0.0f);
     return 0.0f;
 }
 
 static float front_rollup_right(void) {
     init_3d_move();
-    blend_to_ani(shared_ani.front_roll_right, 3, 0.2f);
+    blend_to_ani(shared_ani[SHARED_ANI_FRONT_ROLL_RIGHT], 3, 0.2f);
     aproc->vtbl->jump_sleep(rollup_finish, 0.0f);
     return 0.0f;
 }
@@ -894,9 +846,9 @@ float wall_dodge(void) {
         use_b ^= 1;
     }
     if (use_b != 0) {
-        blend_to_ani(shared_ani.wall_dodge_b, 3, 0.1f);
+        blend_to_ani(shared_ani[SHARED_ANI_WALL_DODGE_B], 3, 0.1f);
     } else {
-        blend_to_ani(shared_ani.wall_dodge_a, 3, 0.1f);
+        blend_to_ani(shared_ani[SHARED_ANI_WALL_DODGE_A], 3, 0.1f);
     }
     plyr_pdata->collision_disabled = 1;
     plyr_anim_pdata->step = 0.8f;
@@ -1016,7 +968,7 @@ float fall_dead(void) {
         aproc->vtbl->jump_sleep(trial_run_loser_animation_script, 0.0f);
         return 0.0f;
     }
-    blend_to_ani(shared_ani.fall_dead, 3, 0.1f);
+    blend_to_ani(shared_ani[SHARED_ANI_FALL_DEAD], 3, 0.1f);
     ani_to_frame_x(49.0f);
     got_hit_fx(4, 9, 1, 0, 0, 0.0f, 0);
     ani_to_end();
@@ -1154,7 +1106,7 @@ float dizzy(void) {
         plyr_anim_pdata->flags ^= 8;
         plyr_obj->flags.bit0A_6 ^= 1;
         xfer_proc(plyr_anim_proc, p_animate);
-        blend_to_ani(shared_ani.victory_turn, 3, 0.1f);
+        blend_to_ani(shared_ani[SHARED_ANI_REVERSE_TO_STANCE], 3, 0.1f);
         ani_to_end();
     }
     set_my_state(0x4203);
@@ -1168,7 +1120,7 @@ float dizzy(void) {
     if (plyr_pdata->character_id == 0x1E) {
         blend_to_ani(plyr_pdata->animation_data[PLYR_ANI_DIZZY], 0, 0.1f);
     } else {
-        blend_to_ani(shared_ani.dizzy, 0, 0.1f);
+        blend_to_ani(shared_ani[SHARED_ANI_DIZZY], 0, 0.1f);
     }
     xfer_proc(plyr_anim_proc, p_animate);
     while (f_fatality_finished == 0) {
@@ -1272,7 +1224,7 @@ float victory(void) {
             victory_proper_flip_flags = 8;
         }
         blend_to_ani(
-            shared_ani.victory_turn, victory_proper_flip_flags | 3, 0.1f);
+            shared_ani[SHARED_ANI_REVERSE_TO_STANCE], victory_proper_flip_flags | 3, 0.1f);
         ani_to_blend_frame(10.0f);
     }
     active_cmdscript->unk28 =
@@ -1302,7 +1254,7 @@ float joy_dash_back(void) {
         return 0.0f;
     }
     snd_req(0xD71);
-    blend_to_ani(shared_ani.dash_back, 3, 0.2f);
+    blend_to_ani(shared_ani[SHARED_ANI_DASH_BACK], 3, 0.2f);
     plyr_anim_pdata->step = 0.9f;
     plyr_anim_pdata->weight_velocity = 0.0f;
     plyr_anim_pdata->weight = 1.5f;
@@ -1599,7 +1551,7 @@ static float jump_away_opponent_j_exit(void) {
     random_voice(9);
     plyr_anim_pdata->flags |= 0x40;
     transition_to_anim_script(
-        plyr_anim_pdata, shared_ani.jump_away, 0xB, 0.1f);
+        plyr_anim_pdata, shared_ani[SHARED_ANI_JUMP_AWAY], 0xB, 0.1f);
     plyr_anim_pdata->frame = 8.0f;
     setup_to_match_land_frame(0.07f, -0.0035f, 18.0f);
     snd_req_vol(0xD71, 0.5f);
@@ -1635,10 +1587,10 @@ static float blend_to_duck_block(void) {
         ani_to_end();
         glitch_to_ani(plyr_pdata->fighter_definition->duck_block_animation, 0);
     } else {
-        blend_to_ani(shared_ani.duck_block_intro, 3, 0.1f);
+        blend_to_ani(shared_ani[SHARED_ANI_DUCK_BLOCK_INTRO], 3, 0.1f);
         plyr_anim_pdata->step = 1.0f;
         ani_to_end();
-        glitch_to_ani(shared_ani.duck_block_loop, 0);
+        glitch_to_ani(shared_ani[SHARED_ANI_DUCK_BLOCK_LOOP], 0);
     }
     plyr_pdata->his_attack_counter = get_his_attack_counter();
     set_my_state(0x900);
@@ -1777,7 +1729,7 @@ float jump_towards_opponent_bgnd_transition(void) {
     init_air_move_no_aniproc();
     set_my_state(0x6000);
     plyr_anim_pdata->flags |= 0x40;
-    blend_to_ani(shared_ani.jump_towards, 3, 0.1f);
+    blend_to_ani(shared_ani[SHARED_ANI_JUMP_TOWARDS], 3, 0.1f);
     plyr_anim_pdata->step = 2.0f;
     ani_to_frame_x(11.0f);
     plyr_obj->flags.moving = 1;
@@ -1823,7 +1775,7 @@ float jump_towards_opponent(void) {
     set_my_state(0x6000);
     random_voice(9);
     plyr_anim_pdata->flags |= 0x40;
-    blend_to_ani(shared_ani.jump_towards, 3, 0.1f);
+    blend_to_ani(shared_ani[SHARED_ANI_JUMP_TOWARDS], 3, 0.1f);
     plyr_anim_pdata->step = 2.0f;
     ani_to_frame_x(11.0f);
     dead_liukang_snd_chain_check(plyr_pdata, 0, 0x1E, 0x50);
@@ -1897,7 +1849,7 @@ float jump_away_opponent(void) {
     random_voice(9);
     plyr_anim_pdata->flags |= 0x40;
     transition_to_anim_script(
-        plyr_anim_pdata, shared_ani.jump_away, 0xB, 0.1f);
+        plyr_anim_pdata, shared_ani[SHARED_ANI_JUMP_AWAY], 0xB, 0.1f);
     plyr_anim_pdata->frame = 8.0f;
     setup_to_match_land_frame(0.07f, -0.0035f, 18.0f);
     snd_req_vol(0xD71, 0.5f);
@@ -2444,7 +2396,7 @@ static float p_plyr_sidekick_charge(void) {
     } else {
         destroy_mkprocs_pid(0xC029);
     }
-    set_anim_script(anim, shared_ani.sidekick_charge, transition);
+    set_anim_script(anim, shared_ani[SHARED_ANI_COMBO_BREAKER], transition);
     moves_sleep(1.0f);
     unhide_obj(sidekick);
     anim->step = 1.0f;
@@ -3213,11 +3165,11 @@ static float weapon_block(void) {
 
 static float block_a_intro(void) {
     set_my_state(0xA00);
-    blend_to_ani(shared_ani.block_intro, 3, 0.1f);
+    blend_to_ani(shared_ani[SHARED_ANI_BLOCK_INTRO], 3, 0.1f);
     plyr_anim_pdata->step = 1.0f;
     ani_to_end();
     plyr_pdata->his_attack_counter = get_his_attack_counter();
-    blend_to_ani(shared_ani.block_loop, 0, 0.5f);
+    blend_to_ani(shared_ani[SHARED_ANI_BLOCK_A_LOOP], 0, 0.5f);
     g_min_time_in_block_for_drone =
         exec_tick_ctr + drone_ai_get_min_time_in_block();
     plyr_pdata->his_attack_counter = get_his_attack_counter();
@@ -3227,10 +3179,10 @@ static float block_a_intro(void) {
 
 static float block_a_intro_glitch(void) {
     set_my_state(0xA00);
-    blend_to_ani(shared_ani.block_intro, 3, 0.1f);
+    blend_to_ani(shared_ani[SHARED_ANI_BLOCK_INTRO], 3, 0.1f);
     plyr_anim_pdata->step = 1.0f;
     ani_to_end();
-    glitch_to_ani(shared_ani.block_loop, 0);
+    glitch_to_ani(shared_ani[SHARED_ANI_BLOCK_A_LOOP], 0);
     g_min_time_in_block_for_drone =
         exec_tick_ctr + drone_ai_get_min_time_in_block();
     plyr_pdata->his_attack_counter = get_his_attack_counter();
@@ -3239,22 +3191,22 @@ static float block_a_intro_glitch(void) {
 }
 
 static float block_a(void) {
-    MOVES_BLOCK_BODY(0xA00, shared_ani.block_a_intro, shared_ani.block_loop);
+    MOVES_BLOCK_BODY(0xA00, shared_ani[SHARED_ANI_BLOCK_A_INTRO], shared_ani[SHARED_ANI_BLOCK_A_LOOP]);
     return 0.0f;
 }
 
 static float block_b(void) {
-    MOVES_BLOCK_BODY(0xA01, shared_ani.block_b_intro, shared_ani.block_b_loop);
+    MOVES_BLOCK_BODY(0xA01, shared_ani[SHARED_ANI_BLOCK_B_INTRO], shared_ani[SHARED_ANI_BLOCK_B_LOOP]);
     return 0.0f;
 }
 
 static float block_c(void) {
-    MOVES_BLOCK_BODY(0xA02, shared_ani.block_c_intro, shared_ani.block_c_loop);
+    MOVES_BLOCK_BODY(0xA02, shared_ani[SHARED_ANI_BLOCK_C_INTRO], shared_ani[SHARED_ANI_BLOCK_C_LOOP]);
     return 0.0f;
 }
 
 static float block_d(void) {
-    MOVES_BLOCK_BODY(0xA03, shared_ani.block_d_intro, shared_ani.block_d_loop);
+    MOVES_BLOCK_BODY(0xA03, shared_ani[SHARED_ANI_BLOCK_D_INTRO], shared_ani[SHARED_ANI_BLOCK_D_LOOP]);
     return 0.0f;
 }
 
@@ -3381,23 +3333,23 @@ float j_block_loop(void) {
             switch (plyr_pdata->state) {
             case 0xA00:
                 moves_transition_block(
-                    0xA01, &shared_ani.block_b_intro,
-                    &shared_ani.block_b_loop);
+                    0xA01, &shared_ani[SHARED_ANI_BLOCK_B_INTRO],
+                    &shared_ani[SHARED_ANI_BLOCK_B_LOOP]);
                 break;
             case 0xA01:
                 moves_transition_block(
-                    0xA02, &shared_ani.block_c_intro,
-                    &shared_ani.block_c_loop);
+                    0xA02, &shared_ani[SHARED_ANI_BLOCK_C_INTRO],
+                    &shared_ani[SHARED_ANI_BLOCK_C_LOOP]);
                 break;
             case 0xA02:
                 moves_transition_block(
-                    0xA03, &shared_ani.block_d_intro,
-                    &shared_ani.block_d_loop);
+                    0xA03, &shared_ani[SHARED_ANI_BLOCK_D_INTRO],
+                    &shared_ani[SHARED_ANI_BLOCK_D_LOOP]);
                 break;
             case 0xA03:
                 moves_transition_block(
-                    0xA00, &shared_ani.block_a_intro,
-                    &shared_ani.block_loop);
+                    0xA00, &shared_ani[SHARED_ANI_BLOCK_A_INTRO],
+                    &shared_ani[SHARED_ANI_BLOCK_A_LOOP]);
                 break;
             }
         } else if (plyr_pdata->his_attack_counter !=
@@ -3529,7 +3481,7 @@ static float j_flying_punch(void) {
     plyr_pdata->shared_attack_until = exec_tick_ctr + (int)attack_ticks;
     plyr_pdata->attack_counter++;
     plyr_anim_pdata->flags |= 0x40;
-    blend_to_ani(shared_ani.flying_punch, 0x43, 0.1f);
+    blend_to_ani(shared_ani[SHARED_ANI_FLYING_PUNCH], 0x43, 0.1f);
     plyr_anim_pdata->step = 0.75f;
     plyr_anim_pdata->weight = 1.0f;
     random_voice(0);
@@ -3546,7 +3498,7 @@ static float j_flying_punch(void) {
     player_feet_land_chores();
     init_ground_move();
     stop_me();
-    blend_to_ani(shared_ani.flying_land, 3, 0.1f);
+    blend_to_ani(shared_ani[SHARED_ANI_FLYING_LAND], 3, 0.1f);
     plyr_anim_pdata->step = 1.33f;
     ani_to_frame_x(15.0f);
     plyr_obj->flags.launched = 1;
@@ -3578,7 +3530,7 @@ static float j_flying_punch_early(void) {
     attack_ticks = 16.5f;
     plyr_pdata->shared_attack_until = exec_tick_ctr + (int)attack_ticks;
     plyr_pdata->attack_counter++;
-    blend_to_ani(shared_ani.flying_punch, 0x43, 0.1f);
+    blend_to_ani(shared_ani[SHARED_ANI_FLYING_PUNCH], 0x43, 0.1f);
     plyr_anim_pdata->step = 0.5f;
     plyr_anim_pdata->weight = 1.0f;
     random_voice(0);
@@ -3607,7 +3559,7 @@ static float j_flying_punch_early(void) {
     player_feet_land_chores();
     init_ground_move();
     stop_me();
-    blend_to_ani(shared_ani.flying_land, 3, 0.1f);
+    blend_to_ani(shared_ani[SHARED_ANI_FLYING_LAND], 3, 0.1f);
     plyr_anim_pdata->step = 1.33f;
     ani_to_frame_x(15.0f);
     plyr_obj->flags.launched = 1;
@@ -3635,7 +3587,7 @@ float j_flying_kick(void) {
     attack_ticks = 9.833333f;
     plyr_pdata->shared_attack_until = exec_tick_ctr + (int)attack_ticks;
     plyr_pdata->attack_counter++;
-    blend_to_ani(shared_ani.flying_kick, 0x43, 0.1f);
+    blend_to_ani(shared_ani[SHARED_ANI_FLYING_KICK], 0x43, 0.1f);
     plyr_anim_pdata->step = 0.75f;
     plyr_anim_pdata->weight = 1.0f;
     random_voice(0);
@@ -3644,7 +3596,7 @@ float j_flying_kick(void) {
     player_feet_land_chores();
     init_ground_move();
     stop_me();
-    blend_to_ani(shared_ani.flying_land, 3, 0.1f);
+    blend_to_ani(shared_ani[SHARED_ANI_FLYING_LAND], 3, 0.1f);
     plyr_anim_pdata->step = 1.33f;
     ani_to_frame_x(15.0f);
     plyr_obj->flags.launched = 1;
@@ -3676,7 +3628,7 @@ static float j_flying_kick1_early(void) {
     attack_ticks = 20.5f;
     plyr_pdata->shared_attack_until = exec_tick_ctr + (int)attack_ticks;
     plyr_pdata->attack_counter++;
-    blend_to_ani(shared_ani.flying_kick, 0x43, 0.1f);
+    blend_to_ani(shared_ani[SHARED_ANI_FLYING_KICK], 0x43, 0.1f);
     plyr_anim_pdata->step = 0.5f;
     plyr_anim_pdata->weight = 1.0f;
     random_voice(0);
@@ -3705,7 +3657,7 @@ static float j_flying_kick1_early(void) {
     player_feet_land_chores();
     init_ground_move();
     stop_me();
-    blend_to_ani(shared_ani.flying_land, 3, 0.1f);
+    blend_to_ani(shared_ani[SHARED_ANI_FLYING_LAND], 3, 0.1f);
     plyr_anim_pdata->step = 1.33f;
     ani_to_frame_x(15.0f);
     plyr_obj->flags.launched = 1;
@@ -3733,7 +3685,7 @@ float j_flying_kick2(void) {
     attack_ticks = 11.166667f;
     plyr_pdata->shared_attack_until = exec_tick_ctr + (int)attack_ticks;
     plyr_pdata->attack_counter++;
-    blend_to_ani(shared_ani.flying_kick2, 0x43, 0.1f);
+    blend_to_ani(shared_ani[SHARED_ANI_FLYING_KICK2], 0x43, 0.1f);
     plyr_anim_pdata->step = 0.75f;
     plyr_anim_pdata->weight = 1.0f;
     random_hit(7);
@@ -3741,7 +3693,7 @@ float j_flying_kick2(void) {
     player_feet_land_chores();
     init_ground_move();
     stop_me();
-    blend_to_ani(shared_ani.flying_land, 3, 0.1f);
+    blend_to_ani(shared_ani[SHARED_ANI_FLYING_LAND], 3, 0.1f);
     plyr_anim_pdata->step = 1.33f;
     ani_to_frame_x(15.0f);
     plyr_obj->flags.launched = 1;
@@ -3776,7 +3728,7 @@ static float j_flying_kick2_early(void) {
     attack_ticks = 20.5f;
     plyr_pdata->shared_attack_until = exec_tick_ctr + (int)attack_ticks;
     plyr_pdata->attack_counter++;
-    blend_to_ani(shared_ani.flying_kick2, 0x43, 0.1f);
+    blend_to_ani(shared_ani[SHARED_ANI_FLYING_KICK2], 0x43, 0.1f);
     plyr_anim_pdata->step = 0.5f;
     plyr_anim_pdata->weight = 1.0f;
     random_hit(7);
@@ -3807,7 +3759,7 @@ static float j_flying_kick2_early(void) {
     player_feet_land_chores();
     init_ground_move();
     stop_me();
-    blend_to_ani(shared_ani.flying_land, 3, 0.1f);
+    blend_to_ani(shared_ani[SHARED_ANI_FLYING_LAND], 3, 0.1f);
     plyr_anim_pdata->step = 1.33f;
     ani_to_frame_x(15.0f);
     plyr_obj->flags.launched = 1;

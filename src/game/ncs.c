@@ -143,31 +143,9 @@ struct SpearProcPdata {
     unsigned int bound_object_instance;
     int field_34;
     int blocked_ticks;
-    struct NcsSpearEffect* effect;
+    MkPfx* effect;
     unsigned int effect_instance;
     int field_44;
-};
-
-struct NcsSpearEffect {
-    MkHdr hdr;
-    struct MkPfxFlagBits flag_bits;
-    char pad0C[0x1C];
-    float field_28;
-    char pad2C[0x14];
-    PfxVm vm;
-    char pad280[8];
-    int active;
-    int bone;
-    int field_290;
-    char pad294[4];
-    float field_298;
-    float field_29C;
-    float field_2A0;
-    float field_2A4;
-    float field_2A8;
-    char pad2AC[0x0C];
-    struct SpearProcPdata* spear_pdata;
-    unsigned int spear_pdata_instance;
 };
 
 struct PrisonGrabPdata {
@@ -1554,7 +1532,7 @@ static float p_gore2_update(void) {
         PebbleData* pool = pdata->pools[type];
 
         for (particle_index = 0;
-             particle_index < pool->active_count; particle_index++) {
+             particle_index < pool->capacity; particle_index++) {
             PebbleFlags* state = &pool->flags[particle_index];
 
             if (state->bits.visible) {
@@ -1806,7 +1784,7 @@ void start_gore2_pebbles(
             particle->decal_owner = decal_owner;
             pool->flags[particle_index].bits.visible = 1;
             particle_index++;
-            if (particle_index >= pool->active_count) {
+            if (particle_index >= pool->capacity) {
                 particle_index = 0;
             }
             mkpdata_pbl_gore2_update->next_particle[type] =
@@ -1875,7 +1853,7 @@ int attach_gore2_obj(
 
     result = particle_index;
     particle_index++;
-    if (particle_index >= pool->active_count) {
+    if (particle_index >= pool->capacity) {
         particle_index = 0;
     }
     mkpdata_pbl_gore2_update->next_particle[type] = particle_index;
@@ -1896,7 +1874,7 @@ void destroy_gore2_obj(unsigned int object_id, int particle_index) {
     }
 
     pool = mkpdata_pbl_gore2_update->pools[type];
-    if (particle_index >= pool->active_count) {
+    if (particle_index >= pool->capacity) {
         return;
     }
     pool->flags[particle_index].bits.visible = 0;
@@ -1905,7 +1883,7 @@ void destroy_gore2_obj(unsigned int object_id, int particle_index) {
 static float p_camera_wall_show_hide_alpha(void) {
     struct NcsCameraWallPdata* pdata;
     NcsCameraWallRegion* region;
-    CamVec3 camera_position;
+    Vec camera_position;
     RwRGBA white;
     int region_index;
 
@@ -2374,7 +2352,7 @@ static float p_pfx_sc_spear(void) {
     PlyrPdata* owner;
     MkObj* target;
     PfxVm* vm;
-    struct NcsSpearEffect* effect;
+    MkPfx* effect;
     Vec target_position;
     Vec direction;
     Vec* particle_position;
@@ -2391,8 +2369,8 @@ static float p_pfx_sc_spear(void) {
     if (apfx_emitter_obj == 0) {
         mkproc_die();
     }
-    effect = (struct NcsSpearEffect*)apfx;
-    spear_pdata = MK_HDR_LIVE(effect->spear_pdata, effect->spear_pdata_instance);
+    effect = (MkPfx*)apfx;
+    spear_pdata = MK_HDR_LIVE(effect->spear_pdata, effect->field_2BC);
     if (spear_pdata == 0) {
         return -1.0f;
     }
@@ -2490,7 +2468,7 @@ static float p_pfx_sc_spear(void) {
 }
 
 float p_sc_spear_kill(void) {
-    struct NcsSpearEffect* effect;
+    MkPfx* effect;
 
     effect = MK_HDR_LIVE(pdata_sc_spear->effect, pdata_sc_spear->effect_instance);
     if (effect != 0 && effect->hdr.instance != 0) {
@@ -2659,7 +2637,7 @@ static float p_sc_spear4(void) {
 }
 
 static float p_sc_spear3(void) {
-    struct NcsSpearEffect* effect;
+    MkPfx* effect;
 
     effect = MK_HDR_LIVE(pdata_sc_spear->effect, pdata_sc_spear->effect_instance);
     if (effect != 0) {
@@ -2668,7 +2646,7 @@ static float p_sc_spear3(void) {
         effect->field_2A0 = 0.95f;
         effect->field_2A4 = 0.96f;
         effect->field_2A8 = 0.0f;
-        effect->active = 1;
+        effect->effect_state = 1;
     }
     (aproc->vtbl)->jump_sleep(p_sc_spear4, 0.0f);
     return 0.0f;
@@ -2756,7 +2734,7 @@ float p_sc_spear_retract(void) {
 }
 
 static float p_sc_spear_blocked(void) {
-    struct NcsSpearEffect* effect;
+    MkPfx* effect;
 
     effect = MK_HDR_LIVE(pdata_sc_spear->effect, pdata_sc_spear->effect_instance);
     if (effect == 0) {
@@ -2791,7 +2769,7 @@ static float p_sc_spear_blocked(void) {
 }
 
 static float p_sc_spear2_getup(void) {
-    struct NcsSpearEffect* effect;
+    MkPfx* effect;
 
     if (sc_spear_obj->pos.value.y > g_game_info.field_34 + 4.0f &&
         sc_spear_obj->pos_vel.y) {
@@ -2809,7 +2787,7 @@ static float p_sc_spear2_getup(void) {
 
 static float p_sc_spear2_victory(void) {
     MkObj* camera;
-    struct NcsSpearEffect* effect;
+    MkPfx* effect;
     float dx;
     float dz;
     float root;
@@ -2867,7 +2845,7 @@ static float p_sc_spear2(void) {
                    g_game_info.flag_bits.level_transition_active) {
             outcome = 2;
         } else {
-            struct NcsSpearEffect* effect;
+            MkPfx* effect;
 
             outcome = 1;
             effect = MK_HDR_LIVE(pdata_sc_spear->effect, pdata_sc_spear->effect_instance);
@@ -2966,7 +2944,7 @@ static float p_sc_spear2(void) {
 
 static float p_sc_spear1(void) {
     MkObj* target;
-    struct NcsSpearEffect* effect;
+    MkPfx* effect;
     MkProc* effect_proc;
     int art_section;
     RwTexture* texture;
@@ -3007,18 +2985,18 @@ static float p_sc_spear1(void) {
     mkproc_change_priority(effect_proc, NCS_SPEAR_PRIORITY);
     pdata_sc_spear->effect = effect;
     pdata_sc_spear->effect_instance = effect->hdr.instance;
-    pfx_bind_emitter_to_obj((MkPfx*)effect, sc_spear_obj, 0);
+    pfx_bind_emitter_to_obj(effect, sc_spear_obj, 0);
     effect->spear_pdata = pdata_sc_spear;
-    effect->spear_pdata_instance = pdata_sc_spear->hdr.instance;
+    effect->field_2BC = pdata_sc_spear->hdr.instance;
     if (pdata_sc_spear->flag_bits.victory) {
-        effect->bone = 0x18;
+        effect->field_28C = 0x18;
         if (am_i_on_the_left2(
                 pdata_sc_spear->owner->plyr_info->slot.mirror_a,
                 pdata_sc_spear->owner->his_plyr_pdata->plyr_info->slot.mirror_a) == 0) {
-            effect->bone = 0x19;
+            effect->field_28C = 0x19;
         }
     } else {
-        effect->bone = target->flags.bit0A_6 != 0 ? 0x18 : 0x19;
+        effect->field_28C = target->flags.bit0A_6 != 0 ? 0x18 : 0x19;
     }
 
     art_section = get_shared_art_section_for_player(target);
@@ -3032,9 +3010,9 @@ static float p_sc_spear1(void) {
     effect->field_2A0 = 0.975f;
     effect->field_2A4 = 0.96f;
     effect->field_2A8 = 0.0f;
-    effect->active = 5;
+    effect->effect_state = 5;
     effect->field_290 = 1;
-    effect->field_28 = -50.0f;
+    effect->depth_bias = -50.0f;
     snd_req(NCS_SND_SPEAR_THROW);
 
     if (pdata_sc_spear->flag_bits.getup) {

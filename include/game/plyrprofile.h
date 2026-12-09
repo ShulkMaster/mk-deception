@@ -36,13 +36,11 @@ struct ProfilePuzzleStats {
 };
 RETAIL_LAYOUT_CHECK(check_ProfilePuzzleStats_size, (sizeof(struct ProfilePuzzleStats) == 0x24));
 
-typedef struct PlayerProfile {
-    unsigned char active;
-    unsigned char pad01[7];
+typedef struct ProfileCommon {
     char name[0xB];
     unsigned char pin[6];
     unsigned char icon;
-    unsigned char pad1A[2];
+    unsigned char pad12[2];
     int arcade_wins;
     int arcade_losses;
     int versus_wins;
@@ -50,19 +48,19 @@ typedef struct PlayerProfile {
     int online_wins;
     int online_losses;
     int ladder_completions;
-    unsigned char pad38[8];
-    int koins[6];
-    int lifetime_koins[6];
-    unsigned char pad70[0x88 - 0x70];
+    unsigned char pad30[8];
+    unsigned int koins[6];
+    unsigned int lifetime_koins[6];
+    unsigned int spent_koins[6];
     int wager_wins[6];
     int wager_losses[6];
-    unsigned char padB8[0x104 - 0xB8];
+    unsigned char coffin_bits[0x4B];
     int rumble;
     int switch_map[PROFILE_SWITCHMAP_COUNT];
     ProfileUnlockBits64 unlock_cat1;
     ProfileUnlockBits64 unlock_cat2;
     unsigned int unlock_cat3;
-    unsigned int pad15C;
+    unsigned int pad154;
     ProfileUnlockBits64 unlock_cat4;
     unsigned int unlock_cat5;
     unsigned int unlock_cat6;
@@ -70,7 +68,14 @@ typedef struct PlayerProfile {
     ProfileUnlockBits64 unlock_cat8;
     ProfileUnlockBits64 unlock_cat9;
     unsigned int unlock_cat10;
-    unsigned int pad18C;
+    unsigned int pad184;
+} ProfileCommon;
+RETAIL_LAYOUT_CHECK(check_ProfileCommon_size, (sizeof(ProfileCommon) == 0x188));
+
+typedef struct PlayerProfile {
+    unsigned char active;
+    unsigned char pad01[7];
+    ProfileCommon common;
     struct KonquestProfileSave konquest;
     unsigned int chess_local_ai_wins;
     unsigned int chess_local_ai_losses;
@@ -89,6 +94,8 @@ RETAIL_LAYOUT_CHECK(check_PlayerProfile_size, (sizeof(PlayerProfile) == PROFILE_
 
 extern PlayerProfile p1_profile;
 extern PlayerProfile p2_profile;
+extern ProfileCommon* p1_profile_common;
+extern ProfileCommon* p2_profile_common;
 
 #define PPWLS_PROC_PID 0x3008
 #define PPWLS_PROC_PRIO 0x23

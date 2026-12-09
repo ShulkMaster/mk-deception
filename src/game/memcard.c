@@ -34,8 +34,8 @@ static int wls_device_cursor;
 int g_bMemCardScreensDisabled;
 struct KonquestProfileSave* p2_profile_konquest;
 struct KonquestProfileSave* p1_profile_konquest;
-void* p2_profile_common;
-void* p1_profile_common;
+ProfileCommon* p2_profile_common;
+ProfileCommon* p1_profile_common;
 
 
 #define SAVE_CHUNK_SIZE 0x1F54
@@ -462,7 +462,7 @@ void move_player_pin(unsigned char* src, unsigned char* dest) {
     }
 }
 
-void move_player_name(unsigned char* src, unsigned char* dest) {
+void move_player_name(char* src, char* dest) {
     int i;
 
     for (i = 0; i < 0xB; i++) {
@@ -516,7 +516,7 @@ int load_konquest_region_from_memcard_w_error(
             if (result == 0 &&
                 validate_region_buffer(
                     p1_profile_konquest->active_region) == 0) {
-                mcard_msg_cant_enter_konquest(p1_profile_device, p1_profile.name);
+                mcard_msg_cant_enter_konquest(p1_profile_device, p1_profile.common.name);
                 if (msg_cant_enter_konquest_answer == 2) {
                     mcard_msg_end();
                     mcard_msg_profile_reset_confirmation();
@@ -543,7 +543,7 @@ int load_konquest_region_from_memcard_w_error(
 }
 
 void region_data_corruption_message_handler(void) {
-    mcard_msg_cant_enter_konquest(p1_profile_device, p1_profile.name);
+    mcard_msg_cant_enter_konquest(p1_profile_device, p1_profile.common.name);
     if (msg_cant_enter_konquest_answer == 2) {
         mcard_msg_end();
         mcard_msg_profile_reset_confirmation();

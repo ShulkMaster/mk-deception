@@ -377,14 +377,14 @@ const char* get_screens_online_options_newaccountname(void) {
 
 const char* get_p2_player_name(void) {
     if (p2_profile_status == 1) {
-        return p2_profile.name;
+        return p2_profile.common.name;
     }
     return get_string_by_id(0x10003);
 }
 
 const char* get_p1_player_name(void) {
     if (p1_profile_status == 1) {
-        return p1_profile.name;
+        return p1_profile.common.name;
     }
     return get_string_by_id(0x10002);
 }
@@ -442,11 +442,11 @@ void controller_setup_save_to_profile(int player, int save) {
     }
 
     if (save != 0) {
-        profile->rumble = *temp_rumble;
+        profile->common.rumble = *temp_rumble;
         *rumble_on = *temp_rumble;
         *use_temp_map = 0;
         for (i = 0; i < PROFILE_SWITCHMAP_COUNT; i++) {
-            profile->switch_map[i] = temp_map[i].mask;
+            profile->common.switch_map[i] = temp_map[i].mask;
         }
     } else {
         *use_temp_map = 1;

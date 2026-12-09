@@ -16,6 +16,7 @@
 #include "game/konquest_lipsync.h"
 #include "game/konquest_nav.h"
 #include "game/konquest_npc.h"
+#include "game/anim_tables.h"
 #include "game/konquest_pdata.h"
 #include "game/konquest_region.h"
 #include "game/konquest_trigger.h"
@@ -82,10 +83,6 @@ struct KonquestNpcStateDef {
     KonquestNpcEventStateFn cleanup;
 };
 
-struct KonquestAnimations {
-    char pad00[0x10];
-    AniData* npc_attack;
-};
 
 struct NpcManagerModelSlot;
 
@@ -185,7 +182,6 @@ struct GroundCollisionEntry npc_ground_colls[3] = {
 extern struct GroundCollisionEntry npc_punched_ground_colls[5];
 AniData* npc_fast_anims[175];
 static struct KonquestNpcShadows npc_shadows;
-extern struct KonquestAnimations konquest_animations;
 extern struct KonquestNpcStateDef g_event_tbl[8];
 static char* dialog_text;
 
@@ -5709,7 +5705,7 @@ void npc_attack(int attack_arg_a, int attack_arg_b) {
     animation = (AnimPdata*)pdata_of_proc(
         g_active_npc->animation->proc);
     transition_to_anim_script(
-        animation, konquest_animations.npc_attack, 3, 0.5f);
+        animation, konquest_animations[KONQUEST_ANI_NPC_ATTACK], 3, 0.5f);
     animation->step = 0.5f;
     random_snd_req_delay(RSND_KONQUEST_ATTACK, 0x19);
     npc_ani_to_frame_x(13.0f);

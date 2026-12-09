@@ -11,6 +11,7 @@
 #include "game/jdn.h"
 #include "game/moveset.h"
 #include "game/plyr.h"
+#include "game/anim_tables.h"
 #include "game/collision.h"
 #include "game/constrain.h"
 #include "runtime/mk_cmdscript.h"
@@ -307,7 +308,7 @@ typedef struct BgndPebbleCollection {
     MkHdr hdr;
     MKMATRIX* matrices;
     int count;
-    int active_count;
+    int capacity;
     PebbleRenderData* render_data;
     BgndPebbleControl* pebbles;
     PebbleFlags* flags;
@@ -435,7 +436,7 @@ static BgndUvScrollControlItem bgnd_uv_scroll_control_item[8];
 BgndDangerZone bgnd_danger_zones[24];
 BgndReactionInfo g_current_reaction_info;
 Vec g_bgnd_scratch_pad_vectors[9];
-AnimScript* bgnd_animations[33];
+AnimScript* bgnd_animations[BGND_ANI_COUNT];
 ProfileUnlockBits64 default_bgnd_bits = {0x3E6145};
 ProfileUnlockBits64 default_pz_bgnd_bits = {0xC0101};
 MkSobj* g_active_sobj = 0;
@@ -452,7 +453,6 @@ BgndSobjLaunchMonitor* g_sobj_launch_monitor_pdata = 0;
 unsigned int g_active_bgnd_danger_zone = 0;
 static PebbleData* g_bl_beetles = 0;
 extern SlaughterhouseData* g_slaughterhouse_pdata;
-extern unsigned char shared_ani[];
 
 static inline void bgnd_reset_crack_pool(void) {
     unsigned int i;
@@ -1038,9 +1038,6 @@ static inline void bl_front_wall_effect_at(
         }
     }
 }
-
-extern unsigned char shared_ani[];
-
 
 typedef struct BlFinalColumnPieceData {
     MkHdr hdr;
@@ -8721,7 +8718,7 @@ static float victim_fall_down_a_level(void) {
     plyr_bleed_mouth(plyr_pdata);
     plyr_obj->flags.moving = 0;
     plyr_obj->flags.launched = 0;
-    glitch_to_ani(*(AniData**)&shared_ani[0x198], 0);
+    glitch_to_ani(shared_ani[102], 0);
     set_ani_speed(1.3f);
     ani_loop_more_frames(3.0f);
     plyr_snd_req(0x45);
@@ -8773,11 +8770,11 @@ static float victim_fall_down_a_level(void) {
     random_voice(8);
     init_ground_move();
     head_tracking_off();
-    blend_to_ani(*(AniData**)&shared_ani[0x60], 3, 0.1f);
+    blend_to_ani(shared_ani[24], 3, 0.1f);
     set_ani_speed(0.75f);
     ani_to_end();
     set_ani_speed(0.5f);
-    blend_to_ani(*(AniData**)&shared_ani[0x64], 0, 0.2f);
+    blend_to_ani(shared_ani[25], 0, 0.2f);
     ani_loop_more_frames(10.0f);
 
     if (do_i_have_life_left() == 0) {
@@ -8798,7 +8795,7 @@ static float victim_fall_down_a_level(void) {
         plyr_anim_pdata->step = 0.6f;
         plyr_anim_pdata->transition_weight = 0.5f;
         transition_to_anim_script(
-            plyr_anim_pdata, *(AnimScript**)&shared_ani[0x338], 3, 0.05f);
+            plyr_anim_pdata, shared_ani[206], 3, 0.05f);
         _mkproc_sleep_ticks = 1.0f;
         aproc->vtbl->sleep();
         ani_to_frame_x(2.0f);
@@ -8846,7 +8843,7 @@ static float winner_watching_him_fall(void) {
     set_my_state(0x3202);
     init_air_move();
     force_forward(0.1325f, 0x78, 0.9f, 0x14);
-    animation = *(AniData**)&shared_ani[0x3C];
+    animation = shared_ani[15];
     launch_n_land_ani(
         animation, 0.0f, 0.0f, 28.0f, 0, 0.12f, -0.0035f, 0.2f);
 
@@ -9249,7 +9246,7 @@ float r_beetle_lair_transition(void) {
     plyr_obj->flags.bit0B_6 = 1;
     special_move_cam_setup(0.35f, 4.0f, 2.0f, -2.67f, 0.2f, 1, 0xC8, 0);
     launch_me_up(0.025f, 0.0f);
-    blend_to_ani(*(AniData**)&shared_ani[0x194], 0, 0.1f);
+    blend_to_ani(shared_ani[101], 0, 0.1f);
     set_ani_speed(1.0f);
     g_game_info.plyr0.slot.pdata->state_flags.bits.bit3 = 1;
     g_game_info.plyr1.slot.pdata->state_flags.bits.bit3 = 1;
@@ -11157,7 +11154,7 @@ float p_sh_throw_plyr_in_grinder(void) {
     plyr_obj->pos_vel.y = 0.2f * (1.0f / distance);
     plyr_obj->flags.moving = 0;
     xfer_proc(plyr_anim_proc, p_animate);
-    blend_to_ani(*(AniData**)&shared_ani[0x44], 0, 1.0f);
+    blend_to_ani(shared_ani[17], 0, 1.0f);
     run_camera_script(g_game_info.cmdscript, 0x1F, 0);
     random_hit(4);
     do {

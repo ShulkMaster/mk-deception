@@ -166,20 +166,7 @@ static inline void camera_turn_on_impl(void) {
 
 static inline void make_interaction_cyl_offset(Vec* cart, float angle, Vec* cyl);
 
-struct BezierCamera {
-    Vec control[4];
-    float step;
-    float acceleration;
-    float time;
-    unsigned int phase;
-    float decel_step;
-    float accel_end;
-    float decel_start;
-    float minimum_step;
-    float maximum_step;
-};
-
-struct BezierCamera g_bezier_cam;
+BezierCamera g_bezier_cam;
 static Vec cam_right_uv;
 static Vec cam_forward_uv;
 static Vec cam_up_uv;
@@ -187,7 +174,7 @@ static Vec left_frustum_vector;
 static Vec right_frustum_vector;
 static Vec left_frustum_plane_normal;
 static Vec right_frustum_plane_normal;
-static int BezierCamera_GetNextPoint(struct BezierCamera* camera, Vec* point);
+static int BezierCamera_GetNextPoint(BezierCamera* camera, Vec* point);
 
 #define RESOLVE_CAMERA_OBJ(cam_)                                                               \
     do {                                                                                       \
@@ -467,11 +454,7 @@ static inline void camera_capture_forward_look(Vec* const look_position,
     look_position->z += forward_step.z;
 }
 
-void BezierCamera_SetOverallCameraTimeInTicks(struct BezierCamera* camera, float ticks);
-void BezierCamera_LinearAccelerateDeccelerate(struct BezierCamera* camera, float acceleration, float decel_step, float accel_end, float decel_start, float minimum_step, float maximum_step);
-void BezierCamera_Init(struct BezierCamera* camera, float step, Vec* p0, Vec* p1, Vec* p2, Vec* p3);
-
-static void BezierCurve_GetPoint(struct BezierCamera* camera, float t, Vec* point) {
+static void BezierCurve_GetPoint(BezierCamera* camera, float t, Vec* point) {
     float t2 = t * t;
     float t3 = t2 * t;
     float p0 = -1.0f * t3 + 3.0f * t2 - 3.0f * t + 1.0f;
@@ -1008,7 +991,7 @@ float p_hold_camera_in_place(void) {
     return 1.0f;
 }
 
-void go_to_camera_cut(CamVec3* position, Vec* target) {
+void go_to_camera_cut(Vec* position, Vec* target) {
     if (camera_info.proc != 0) {
         xfer_proc(camera_info.proc, p_hold_camera_in_place);
     }
@@ -1016,8 +999,8 @@ void go_to_camera_cut(CamVec3* position, Vec* target) {
     look_at_target(target);
 }
 
-void go_to_camera_cut_with_angle(CamVec3* position,
-                                 CamVec3* angle) {
+void go_to_camera_cut_with_angle(Vec* position,
+                                 Vec* angle) {
     if (camera_info.proc != 0) {
         xfer_proc(camera_info.proc, p_hold_camera_in_place);
     }
@@ -1384,15 +1367,15 @@ void shake_camera_y(int count, float strength) {
     }
 }
 
-void set_camera_position(CamVec3* pos) {
+void set_camera_position(Vec* pos) {
     set_camera_position_impl(pos);
 }
 
-void set_camera_angle(CamVec3* ang) {
+void set_camera_angle(Vec* ang) {
     set_camera_angle_impl(ang);
 }
 
-void get_camera_position(CamVec3* pos) {
+void get_camera_position(Vec* pos) {
     MkObj* cam;
 
     RESOLVE_CAMERA_OBJ(cam);
@@ -1401,7 +1384,7 @@ void get_camera_position(CamVec3* pos) {
     pos->z = cam->pos.value.z;
 }
 
-void get_camera_angle(CamVec3* ang) {
+void get_camera_angle(Vec* ang) {
     MkObj* cam;
 
     RESOLVE_CAMERA_OBJ(cam);
@@ -1410,7 +1393,7 @@ void get_camera_angle(CamVec3* ang) {
     ang->z = cam->ang.z;
 }
 
-void get_camera_velocity(CamVec3* velocity) {
+void get_camera_velocity(Vec* velocity) {
     MkObj* camera;
 
     RESOLVE_CAMERA_OBJ(camera);
@@ -1419,7 +1402,7 @@ void get_camera_velocity(CamVec3* velocity) {
     velocity->z = camera->pos_vel.z;
 }
 
-void set_camera_velocity(CamVec3* velocity) {
+void set_camera_velocity(Vec* velocity) {
     MkObj* camera;
 
     RESOLVE_CAMERA_OBJ(camera);
@@ -1855,14 +1838,14 @@ void skip_camera_intro(void) {
     end_round_cam_done = 0;
 }
 
-void set_camera_destination(CamVec3* position) {
+void set_camera_destination(Vec* position) {
     camera_info.pdata->target_pos.x = position->x;
     camera_info.pdata->target_pos.y = position->y;
     camera_info.pdata->target_pos.z = position->z;
     camera_info.pdata->flags_bits.pos_done = 0;
 }
 
-void set_camera_target_angle(CamVec3* angle) {
+void set_camera_target_angle(Vec* angle) {
     camera_info.pdata->target_ang.x = angle->x;
     camera_info.pdata->target_ang.y = angle->y;
     camera_info.pdata->target_ang.z = angle->z;
@@ -2549,7 +2532,7 @@ void camera_set_travel_time(float time) {
     scripted_camera_data.movement.travel.travel_time = time;
 }
 
-void camera_set_center_of_rotation(CamVec3* center) {
+void camera_set_center_of_rotation(Vec* center) {
     scripted_camera_data.center_of_rotation.x = center->x;
     scripted_camera_data.center_of_rotation.y = center->y;
     scripted_camera_data.center_of_rotation.z = center->z;
@@ -5161,12 +5144,12 @@ void camera_wait_for_animation_completion(void) {
     }
 }
 
-void camera_set_animation_parent_angle(const CamVec3* angle, int relative) {
+void camera_set_animation_parent_angle(const Vec* angle, int relative) {
     camera_info.pdata->flags_bits.parent_relative = relative;
     YXZ_angles_to_MKMATRIX(angle, &camera_info.pdata->mat_parent);
 }
 
-void camera_set_animation_parent_position(CamVec3* position) {
+void camera_set_animation_parent_position(Vec* position) {
     camera_info.pdata->mat_parent.pos.x = position->x;
     camera_info.pdata->mat_parent.pos.y = position->y;
     camera_info.pdata->mat_parent.pos.z = position->z;
@@ -5563,7 +5546,7 @@ static float fn_stub1(void) {
     return 4.0f;
 }
 
-static int BezierCamera_GetNextPoint(struct BezierCamera* camera, Vec* point) {
+static int BezierCamera_GetNextPoint(BezierCamera* camera, Vec* point) {
     if (camera->time > 1.0f) {
         BezierCurve_GetPoint(camera, 1.0f, point);
         return 1;
@@ -5594,7 +5577,7 @@ static int BezierCamera_GetNextPoint(struct BezierCamera* camera, Vec* point) {
     return 0;
 }
 
-void BezierCamera_Init(struct BezierCamera* camera, float step, Vec* p0, Vec* p1,
+void BezierCamera_Init(BezierCamera* camera, float step, Vec* p0, Vec* p1,
                        Vec* p2, Vec* p3) {
     camera->control[0].x = p0->x;
     camera->control[0].y = p0->y;
@@ -5614,7 +5597,7 @@ void BezierCamera_Init(struct BezierCamera* camera, float step, Vec* p0, Vec* p1
     camera->phase = 0;
 }
 
-void BezierCamera_LinearAccelerateDeccelerate(struct BezierCamera* camera, float acceleration,
+void BezierCamera_LinearAccelerateDeccelerate(BezierCamera* camera, float acceleration,
                                                float decel_step, float accel_end,
                                                float decel_start, float minimum_step,
                                                float maximum_step) {
@@ -5627,7 +5610,7 @@ void BezierCamera_LinearAccelerateDeccelerate(struct BezierCamera* camera, float
     camera->acceleration = acceleration * game_speed;
 }
 
-void BezierCamera_SetOverallCameraTimeInTicks(struct BezierCamera* camera, float ticks) {
+void BezierCamera_SetOverallCameraTimeInTicks(BezierCamera* camera, float ticks) {
     ticks *= inverse_game_speed;
     camera->step = 1.0f / ticks;
 }

@@ -12,6 +12,7 @@
 #include "runtime/mk_obj.h"
 #include "platform/main.h"
 #include "game/plyr.h"
+#include "game/anim_tables.h"
 #include "game/pfxscript.h"
 #include "runtime/mk_particle.h"
 #include "game/pz_fighters.h"
@@ -56,27 +57,6 @@ struct PuzzleProjectile {
     unsigned int effect;
 };
 
-struct PuzzleSharedCombatAnimations {
-    char pad000[0x20];
-    AniData* dash_back;
-    char pad024[0x0C];
-    AniData* step_throw;
-    char pad034[0x108];
-    AniData* swept_in;
-    AniData* swept_reverse;
-    AniData* swept_out;
-    char pad148[0x7C];
-    AniData* ermac_slam;
-    char pad1C8[0xE4];
-    AniData* block_high;
-    char pad2B0[0x34];
-    AniData* block_low_loop;
-    AniData* block_low_start;
-    char pad2EC[0x40];
-    AniData* dizzy;
-    char pad330[0x48];
-    AniData* dizzyfall_recover;
-};
 
 struct PuzzleReactionDelayPdata {
     MkHdr hdr;
@@ -91,79 +71,6 @@ struct PuzzleCameraShakePdata {
     float strength;
 };
 
-struct PuzzleSharedAnimations {
-    char pad000[0x10];
-    AniData* dizzy_punch;
-    char pad014[4];
-    AniData* double_arm_victory;
-    char pad01C[8];
-    AniData* uppercut_brush_back;
-    char pad028[0x10];
-    AniData* backflip;
-    char pad03C[0x10];
-    AniData* footstomp;
-    AniData* shove;
-    AniData* won2;
-    char pad058[0x18];
-    AniData* gaydance;
-    AniData* whatever2;
-    AniData* workthecrowd_start;
-    AniData* workthecrowd_loop;
-    AniData* go_get_him;
-    AniData* laugh_start;
-    AniData* laugh_loop;
-    AniData* laugh_end;
-    AniData* dont_get_me;
-    AniData* taunt1;
-    AniData* taunt2;
-    AniData* taunt3;
-    char pad0A0[0x48];
-    AniData* fast_look;
-    AniData* one_arm_swing;
-    char pad0F0[0x18];
-    AniData* dizzyfall_holdface;
-    char pad10C[0x18];
-    AniData* shaking;
-    char pad128[4];
-    AniData* wipe_blood;
-    AniData* disgusted_with_grinding;
-    AniData* round_ground_pound;
-    AniData* round_whew;
-    AniData* wtf2;
-    AniData* wtf;
-    char pad144[0x0C];
-    AniData* backflip_point;
-    char pad154[4];
-    AniData* almost_in_grinder;
-    AniData* beg_start;
-    AniData* beg_loop;
-    AniData* beg_end;
-    AniData* round_failure;
-    char pad16C[4];
-    AniData* bow_warmup;
-    char pad174[4];
-    AniData* happy_start;
-    AniData* happy_loop;
-    AniData* happy_end;
-    char pad184[0x14];
-    AniData* one_arm_victory_start;
-    AniData* one_arm_victory_loop;
-    char pad1A0[4];
-    AniData* active_warmup1;
-    AniData* active_warmup2;
-    AniData* showoff_warmup1;
-    AniData* showoff_warmup2;
-    char pad1B4[8];
-    AniData* superman;
-    char pad1C0[8];
-    AniData* propell_start;
-    AniData* propell_air;
-    AniData* propell_end;
-    char pad1D4[0x1C];
-    AniData* peak;
-    char pad1F4[0x3C];
-    AniData* round_victory;
-};
 
 struct PuzzleSpacingChoice {
     MkProcEntryFn entry;
@@ -178,8 +85,6 @@ struct PuzzleSpacingTable {
 
 int g_pz_cam_already_shaking;
 struct PuzzleProjectile* g_global_projectile;
-extern struct PuzzleSharedAnimations pz_shared_ani;
-extern struct PuzzleSharedCombatAnimations shared_ani;
 
 static float pz_fighter_beg(void);
 static float pz_fighter_workthecrowd(void);
@@ -614,7 +519,7 @@ static float r_pz_fighter_block_hi(void) {
     random_hit(1);
     plyr_pdata->his_attack_counter = get_his_attack_counter();
     set_my_state(0xA00);
-    blend_to_ani(shared_ani.block_high, 0, 0.5f);
+    blend_to_ani(shared_ani[SHARED_ANI_BLOCK_A_LOOP], 0, 0.5f);
     xfer_proc(plyr_anim_proc, p_animate);
     plyr_anim_pdata->step = 1.0f;
     force_forward(0.01f, 6, 0.5f, 3);
@@ -636,11 +541,11 @@ static float r_pz_fighter_block_lo(void) {
     random_hit(1);
     plyr_pdata->his_attack_counter = get_his_attack_counter();
     xfer_proc(plyr_anim_proc, p_anim_idle);
-    blend_to_ani(shared_ani.block_low_start, 3, 0.2f);
+    blend_to_ani(shared_ani[SHARED_ANI_BLOCK_REACTION], 3, 0.2f);
     plyr_anim_pdata->step = 1.0f;
     ani_to_end();
     xfer_proc(plyr_anim_proc, p_animate);
-    blend_to_ani(shared_ani.block_low_loop, 0, 0.2f);
+    blend_to_ani(shared_ani[SHARED_ANI_DUCK_BLOCK_LOOP], 0, 0.2f);
     plyr_anim_pdata->step = 0.5f;
     do {
         init_ground_move();
@@ -659,7 +564,7 @@ static float r_pz_fighter_dizzyfall3_with_holdface(void) {
     got_hit_fx(0, 1, 0, 2, 0, 0.0f, 0);
     snd_major_hit_voice();
     force_away(0.04f, 2, 0.4f, 2);
-    blend_to_ani(pz_shared_ani.dizzyfall_holdface, 0xB, 0.1f);
+    blend_to_ani(pz_shared_ani[PZ_ANI_DIZZYFALL_HOLDFACE], 0xB, 0.1f);
     ani_to_frame_x(95.0f);
     got_hit_fx(0, 0xC, 0, 4, 0, 0.0f, 1);
     random_hit(9);
@@ -670,7 +575,7 @@ static float r_pz_fighter_dizzyfall3_with_holdface(void) {
         tightrope_restrictions_off();
         plyr_anim_pdata->step = 0.6f;
         plyr_anim_pdata->transition_weight = 0.5f;
-        transition_to_anim_script(plyr_anim_pdata, shared_ani.dizzyfall_recover, 0, 0.05f);
+        transition_to_anim_script(plyr_anim_pdata, shared_ani[SHARED_ANI_MAJOR_PAIN_B], 0, 0.05f);
         _mkproc_sleep_ticks = 1.0f;
         aproc->vtbl->sleep();
         ani_to_frame_x(2.0f);
@@ -730,7 +635,7 @@ static float r_pz_fighter_feet3_swept_out(void) {
     plyr_obj->flags.tightrope_restricted = 0;
     pz_fighter_set_y_constrain(plyr_obj, 1, 0.3f);
     blend_to_ani_INOUT(
-        shared_ani.swept_out, shared_ani.swept_in,
+        shared_ani[SHARED_ANI_SWEPT_OUT], shared_ani[SHARED_ANI_SWEPT_IN],
         0.2f, 1.0f, 0.8f);
     ani_to_frame_x(fpick_a_float(20.0f, 20.0f));
     if (large_ground_fx != 0) {
@@ -759,7 +664,7 @@ static float r_pz_fighter_almost_in_grinder(void) {
         }
     }
 
-    blend_to_ani(pz_shared_ani.almost_in_grinder, 3, 0.1f);
+    blend_to_ani(pz_shared_ani[PZ_ANI_ALMOST_IN_GRINDER], 3, 0.1f);
     ani_to_frame_x(10.0f);
 
     if (plyr_obj->pos.value.x < -1.35f) {
@@ -855,7 +760,7 @@ static float r_pz_ermac_slam(void) {
     aproc->vtbl->sleep();
     plyr_obj->gravity = -0.1f;
     snd_req(0x254);
-    blend_to_ani(shared_ani.ermac_slam, 3, 0.2f);
+    blend_to_ani(shared_ani[SHARED_ANI_ERMAC_SLAM], 3, 0.2f);
     plyr_anim_pdata->step = 1.0f;
     ani_to_frame_x(6.0f);
     wait_to_land();
@@ -1025,7 +930,7 @@ float pz_fighter_superman_move(void) {
     init_air_move_no_aniproc();
     head_tracking_off();
     plyr_obj->flags.launched = 0;
-    blend_to_ani(pz_shared_ani.superman, 3, 0.2f);
+    blend_to_ani(pz_shared_ani[PZ_ANI_SUPERMAN], 3, 0.2f);
     set_ani_speed(0.6f);
     ani_to_frame_x(17.0f);
     set_ani_speed(0.75f);
@@ -1056,7 +961,7 @@ float pz_fighter_superman_move(void) {
 static float pz_fighter_uppercut_brush_back(void) {
     PuzzleAttackParameters attack = pz_attack_uppercut;
 
-    pz_fighter_attack(pz_shared_ani.uppercut_brush_back, &attack, 8);
+    pz_fighter_attack(pz_shared_ani[PZ_ANI_UPPERCUT_BRUSH_BACK], &attack, 8);
     slow_ani_x(0.3f, 17.0f);
     ani_to_end();
     return 0.0f;
@@ -1068,7 +973,7 @@ static float pz_fighter_shove_brush_back(void) {
 
     move = pz_get_fighter_move();
     move->active_flags |= 1;
-    pz_fighter_attack(pz_shared_ani.shove, &attack, 0x14);
+    pz_fighter_attack(pz_shared_ani[PZ_ANI_SHOVE], &attack, 0x14);
     ani_to_end();
     return 0.0f;
 }
@@ -1081,7 +986,7 @@ float pz_fighter_shove(void) {
     attack = pz_attack_shove;
     move = pz_get_fighter_move();
     move->active_flags |= 1;
-    pz_fighter_attack(pz_shared_ani.shove, &attack, 0x14);
+    pz_fighter_attack(pz_shared_ani[PZ_ANI_SHOVE], &attack, 0x14);
     ani_to_end();
     aproc->vtbl->jump_sleep(pz_fighter_exit, 0.0f);
     return 0.0f;
@@ -1093,7 +998,7 @@ float pz_fighter_just_backflip(void) {
     head_tracking_off();
     pz_fighter_dont_fudge_desired_distance();
     pz_fighter_startup_attack(
-        pz_shared_ani.backflip, 14.0f, 0.1f, 0.6f, 0.3f,
+        pz_shared_ani[PZ_ANI_BACKFLIP], 14.0f, 0.1f, 0.6f, 0.3f,
         0x10000, 0x10008, 3, 2, 0.8f);
     ani_to_frame_x(24.0f);
     player_feet_land_chores();
@@ -1113,7 +1018,7 @@ float pz_fighter_backflip_and_point(void) {
     head_tracking_off();
     pz_fighter_dont_fudge_desired_distance();
     pz_fighter_startup_attack(
-        pz_shared_ani.backflip, 14.0f, 0.1f, 0.6f, 0.3f,
+        pz_shared_ani[PZ_ANI_BACKFLIP], 14.0f, 0.1f, 0.6f, 0.3f,
         0x10000, 0x10008, 3, 2, 0.8f);
     ani_to_frame_x(24.0f);
     player_feet_land_chores();
@@ -1124,7 +1029,7 @@ float pz_fighter_backflip_and_point(void) {
     init_ground_move();
     ani_to_end();
     set_my_state(0x420A);
-    blend_to_ani(pz_shared_ani.backflip_point, 3, 0.1f);
+    blend_to_ani(pz_shared_ani[PZ_ANI_BACKFLIP_POINT], 3, 0.1f);
     set_ani_speed(0.8f);
     ani_to_frame_x(18.0f);
     random_hit(7);
@@ -1147,7 +1052,7 @@ float pz_fighter_dizzy(void) {
     set_my_state(0x4203);
     plyr_pdata->state_flags.bits.dizzy = 1;
     plyr_obj->flags.head_tracking = 0;
-    blend_to_ani(shared_ani.dizzy, flags, 0.1f);
+    blend_to_ani(shared_ani[SHARED_ANI_DIZZY], flags, 0.1f);
     xfer_proc(plyr_anim_proc, p_animate);
     _mkproc_sleep_ticks = 10.0f;
     aproc->vtbl->sleep();
@@ -1173,7 +1078,7 @@ void pz_fighter_create_space_between_fighters_for_special_moves(void) {
         attack = pz_attack_common;
         move = pz_get_fighter_move();
         move->active_flags |= 1;
-        pz_fighter_attack(pz_shared_ani.shove, &attack, 0x24);
+        pz_fighter_attack(pz_shared_ani[PZ_ANI_SHOVE], &attack, 0x24);
         ani_to_end();
         return;
     }
@@ -1184,7 +1089,7 @@ void pz_fighter_create_space_between_fighters_for_special_moves(void) {
         set_my_state(0x6208);
         plyr_anim_pdata->flags |= 0x40;
         snd_req(0xD71);
-        blend_to_ani(shared_ani.dash_back, 3, 0.2f);
+        blend_to_ani(shared_ani[SHARED_ANI_DASH_BACK], 3, 0.2f);
         plyr_anim_pdata->step = 0.75f;
         plyr_anim_pdata->weight_velocity = 0.0f;
         plyr_anim_pdata->weight = 1.8f;
@@ -1201,7 +1106,7 @@ void pz_fighter_create_space_between_fighters_for_special_moves(void) {
     set_my_state(0x6208);
     plyr_anim_pdata->flags |= 0x40;
     snd_req(0xD71);
-    blend_to_ani(shared_ani.dash_back, 3, 0.2f);
+    blend_to_ani(shared_ani[SHARED_ANI_DASH_BACK], 3, 0.2f);
     plyr_anim_pdata->step = 0.9f;
     plyr_anim_pdata->weight_velocity = 0.0f;
     plyr_anim_pdata->weight = 1.0f;
@@ -1219,7 +1124,7 @@ float pz_fighter_dash_back(void) {
     set_my_state(0x6208);
     plyr_anim_pdata->flags |= 0x40;
     snd_req(0xD71);
-    blend_to_ani(shared_ani.dash_back, 3, 0.2f);
+    blend_to_ani(shared_ani[SHARED_ANI_DASH_BACK], 3, 0.2f);
     plyr_anim_pdata->step = 0.9f;
     plyr_anim_pdata->weight_velocity = 0.0f;
     plyr_anim_pdata->weight = 1.0f;
@@ -1248,7 +1153,7 @@ void pz_fighter_create_space_between_fighters(void) {
         head_tracking_off();
         pz_fighter_dont_fudge_desired_distance();
         pz_fighter_startup_attack(
-            pz_shared_ani.backflip, 14.0f, 0.1f, 0.6f, 0.3f,
+            pz_shared_ani[PZ_ANI_BACKFLIP], 14.0f, 0.1f, 0.6f, 0.3f,
             0x10000, 0x10008, 3, 2, 0.8f);
         ani_to_frame_x(24.0f);
         player_feet_land_chores();
@@ -1273,7 +1178,7 @@ void pz_fighter_step_throw_into_check(void) {
     random_voice(9);
     random_hit(0xE);
     set_my_state(0x120C);
-    blend_to_ani(shared_ani.step_throw, 3, 0.1f);
+    blend_to_ani(shared_ani[SHARED_ANI_STEP_THROW_INTO], 3, 0.1f);
     plyr_anim_pdata->step = 1.6f;
     ani_to_frame_x(8.0f);
     pz_fighter_ani_attack(10.0f, 0x12, 9.0f, 1.0f, 2);
@@ -1303,12 +1208,12 @@ void pz_fighter_shaking(void) {
     if (plyr_pdata->plyr_num == 1) {
         flags |= 8;
     }
-    blend_to_ani(pz_shared_ani.shaking, flags, 0.1f);
+    blend_to_ani(pz_shared_ani[PZ_ANI_SHAKING], flags, 0.1f);
     plyr_anim_pdata->step = 1.3f;
     ani_to_frame_x(15.0f);
     frame = 1;
     do {
-        glitch_to_ani(pz_shared_ani.shaking, flags);
+        glitch_to_ani(pz_shared_ani[PZ_ANI_SHAKING], flags);
         ani_to_frame_x(15.0f);
         frame++;
     } while (frame < 6);
@@ -1375,7 +1280,7 @@ float pz_fighter_back_and_forth_showoff(void) {
     PuzzleAttackParameters attack = pz_attack_showoff_punch;
 
     head_tracking_off();
-    pz_fighter_attack(pz_shared_ani.dizzy_punch, &attack, 0x1D);
+    pz_fighter_attack(pz_shared_ani[PZ_ANI_DIZZY_PUNCH], &attack, 0x1D);
     pz_fighter_check_breakout();
     ani_to_frame_x(22.0f);
     aproc->vtbl->jump_sleep(pz_fighter_exit, 0.0f);
@@ -1386,7 +1291,7 @@ float pz_fighter_punch_dizzyfall(void) {
     PuzzleAttackParameters attack = pz_attack_dizzy_punch;
 
     head_tracking_off();
-    pz_fighter_attack(pz_shared_ani.dizzy_punch, &attack, 0x11);
+    pz_fighter_attack(pz_shared_ani[PZ_ANI_DIZZY_PUNCH], &attack, 0x11);
     pz_fighter_check_breakout();
     ani_to_frame_x(22.0f);
     aproc->vtbl->jump_sleep(pz_fighter_exit, 0.0f);
@@ -1407,7 +1312,7 @@ float pz_fighter_footstomp(void) {
         pdata->reaction = 0x20;
         pdata->saved_pdata = apdata;
     }
-    pz_fighter_attack(pz_shared_ani.footstomp, &attack, 0x20);
+    pz_fighter_attack(pz_shared_ani[PZ_ANI_FOOTSTOMP], &attack, 0x20);
     ani_to_frame_x(34.0f);
     aproc->vtbl->jump_sleep(pz_fighter_exit, 0.0f);
     return 0.0f;
@@ -1469,7 +1374,7 @@ float pz_fighter_round_victory(void) {
 
     xfer_proc(plyr_anim_proc, p_anim_idle);
     head_tracking_off();
-    blend_to_ani(pz_shared_ani.round_victory, 3, 0.1f);
+    blend_to_ani(pz_shared_ani[PZ_ANI_ROUND_VICTORY], 3, 0.1f);
     set_ani_speed(0.75f);
     for (frame = 0; frame < 32; frame++) {
         if (plyr_pdata->plyr_num == 1) {
@@ -1504,7 +1409,7 @@ float pz_fighter_round_whew(void) {
         flags |= 8;
     }
     xfer_proc(plyr_anim_proc, p_anim_idle);
-    blend_to_ani(pz_shared_ani.round_whew, flags, 0.1f);
+    blend_to_ani(pz_shared_ani[PZ_ANI_ROUND_WHEW], flags, 0.1f);
     set_ani_speed(0.55f);
     ani_to_blend_frame(10.0f);
     blend_to_stance(0.05f);
@@ -1520,7 +1425,7 @@ static float pz_fighter_peak(void) {
         flags |= 8;
     }
     init_ground_move_no_aniproc();
-    blend_to_ani(pz_shared_ani.peak, flags, 0.1f);
+    blend_to_ani(pz_shared_ani[PZ_ANI_PEAK], flags, 0.1f);
     set_ani_speed(1.1f);
     ani_to_frame_x(46.0f);
     g_pz_fighters_engine.fighter_move.has_followup = 1;
@@ -1539,7 +1444,7 @@ static float pz_fighter_fast_look(void) {
         flags |= 8;
     }
     init_ground_move_no_aniproc();
-    blend_to_ani(pz_shared_ani.fast_look, flags, 0.33f);
+    blend_to_ani(pz_shared_ani[PZ_ANI_FAST_LOOK], flags, 0.33f);
     set_ani_speed(2.15f);
     ani_to_blend_frame(5.0f);
     blend_to_stance(0.2f);
@@ -1557,15 +1462,15 @@ float pz_fighter_big_time_happy(void) {
     }
     xfer_proc(plyr_anim_proc, p_anim_idle);
     plyr_obj->flags.moving = 0;
-    blend_to_ani(pz_shared_ani.happy_start, flags, 0.1f);
+    blend_to_ani(pz_shared_ani[PZ_ANI_HAPPY_START], flags, 0.1f);
     set_ani_speed(0.8f);
     loop = 0;
     do {
-        blend_to_ani(pz_shared_ani.happy_loop, flags, 0.1f);
+        blend_to_ani(pz_shared_ani[PZ_ANI_HAPPY_LOOP], flags, 0.1f);
         ani_to_end();
         loop++;
     } while (loop < 3);
-    blend_to_ani(pz_shared_ani.happy_end, flags, 0.1f);
+    blend_to_ani(pz_shared_ani[PZ_ANI_HAPPY_END], flags, 0.1f);
     ani_to_blend_frame(10.0f);
     blend_to_stance(0.05f);
     plyr_obj->flags.moving = 1;
@@ -1583,13 +1488,13 @@ float pz_fighter_laugh(void) {
     }
     xfer_proc(plyr_anim_proc, p_anim_idle);
     plyr_obj->flags.moving = 0;
-    blend_to_ani(pz_shared_ani.laugh_start, flags, 0.1f);
+    blend_to_ani(pz_shared_ani[PZ_ANI_LAUGH_START], flags, 0.1f);
     set_ani_speed(0.8f);
     for (loop = 0; loop < 2; loop++) {
-        blend_to_ani(pz_shared_ani.laugh_loop, flags, 0.1f);
+        blend_to_ani(pz_shared_ani[PZ_ANI_LAUGH_LOOP], flags, 0.1f);
         ani_to_end();
     }
-    blend_to_ani(pz_shared_ani.laugh_end, flags, 0.1f);
+    blend_to_ani(pz_shared_ani[PZ_ANI_LAUGH_END], flags, 0.1f);
     ani_to_blend_frame(10.0f);
     blend_to_stance(0.05f);
     plyr_obj->flags.moving = 1;
@@ -1606,11 +1511,11 @@ float pz_fighter_laugh_small(void) {
     }
     xfer_proc(plyr_anim_proc, p_anim_idle);
     plyr_obj->flags.moving = 0;
-    blend_to_ani(pz_shared_ani.laugh_start, flags, 0.1f);
+    blend_to_ani(pz_shared_ani[PZ_ANI_LAUGH_START], flags, 0.1f);
     set_ani_speed(0.8f);
-    blend_to_ani(pz_shared_ani.laugh_loop, flags, 0.1f);
+    blend_to_ani(pz_shared_ani[PZ_ANI_LAUGH_LOOP], flags, 0.1f);
     ani_to_end();
-    blend_to_ani(pz_shared_ani.laugh_end, flags, 0.1f);
+    blend_to_ani(pz_shared_ani[PZ_ANI_LAUGH_END], flags, 0.1f);
     ani_to_blend_frame(10.0f);
     blend_to_stance(0.05f);
     plyr_obj->flags.moving = 1;
@@ -1628,13 +1533,13 @@ static float pz_fighter_beg(void) {
     }
     xfer_proc(plyr_anim_proc, p_anim_idle);
     plyr_obj->flags.moving = 0;
-    blend_to_ani(pz_shared_ani.beg_start, flags, 0.1f);
+    blend_to_ani(pz_shared_ani[PZ_ANI_BEG_START], flags, 0.1f);
     set_ani_speed(0.8f);
     for (loop = 0; loop < 2; loop++) {
-        blend_to_ani(pz_shared_ani.beg_loop, flags, 0.1f);
+        blend_to_ani(pz_shared_ani[PZ_ANI_BEG_LOOP], flags, 0.1f);
         ani_to_end();
     }
-    blend_to_ani(pz_shared_ani.beg_end, flags, 0.1f);
+    blend_to_ani(pz_shared_ani[PZ_ANI_BEG_END], flags, 0.1f);
     ani_to_blend_frame(10.0f);
     blend_to_stance(0.05f);
     plyr_obj->flags.moving = 1;
@@ -1650,9 +1555,9 @@ static float pz_fighter_workthecrowd(void) {
         flags |= 8;
     }
     xfer_proc(plyr_anim_proc, p_anim_idle);
-    blend_to_ani(pz_shared_ani.workthecrowd_start, flags, 0.05f);
+    blend_to_ani(pz_shared_ani[PZ_ANI_WORKTHECROWD_START], flags, 0.05f);
     set_ani_speed(0.8f);
-    blend_to_ani(pz_shared_ani.workthecrowd_loop, flags, 0.1f);
+    blend_to_ani(pz_shared_ani[PZ_ANI_WORKTHECROWD_LOOP], flags, 0.1f);
     ani_loop_more_frames(220.0f);
     blend_to_stance(0.05f);
     aproc->vtbl->jump_sleep(p_plyr_pz_fighter_entry, 0.0f);
@@ -1664,7 +1569,7 @@ float pz_fighter_round_failure(void) {
 
     head_tracking_off();
     xfer_proc(plyr_anim_proc, p_anim_idle);
-    blend_to_ani(pz_shared_ani.round_failure, 3, 0.1f);
+    blend_to_ani(pz_shared_ani[PZ_ANI_ROUND_FAILURE], 3, 0.1f);
     set_ani_speed(0.75f);
     for (frame = 0; frame < 32; frame++) {
         if (plyr_pdata->plyr_num == 1) {
@@ -1702,7 +1607,7 @@ float pz_fighter_WTF(void) {
     }
     xfer_proc(plyr_anim_proc, p_anim_idle);
     ani_loop_more_frames(10.0f);
-    blend_to_ani(pz_shared_ani.wtf, flags, 0.1f);
+    blend_to_ani(pz_shared_ani[PZ_ANI_WTF], flags, 0.1f);
     set_ani_speed(0.9f);
     ani_to_blend_frame(10.0f);
     blend_to_stance(0.1f);
@@ -1720,7 +1625,7 @@ static float pz_fighter_select_taunt_1(void) {
         flags |= 8;
     }
     xfer_proc(plyr_anim_proc, p_anim_idle);
-    blend_to_ani(pz_shared_ani.taunt1, flags, 0.1f);
+    blend_to_ani(pz_shared_ani[PZ_ANI_TAUNT1], flags, 0.1f);
     set_ani_speed(0.9f);
     ani_to_blend_frame(10.0f);
     blend_to_stance(0.1f);
@@ -1738,7 +1643,7 @@ static float pz_fighter_select_taunt_2(void) {
         flags |= 8;
     }
     xfer_proc(plyr_anim_proc, p_anim_idle);
-    blend_to_ani(pz_shared_ani.taunt2, flags, 0.1f);
+    blend_to_ani(pz_shared_ani[PZ_ANI_TAUNT2], flags, 0.1f);
     set_ani_speed(0.9f);
     ani_to_blend_frame(10.0f);
     blend_to_stance(0.1f);
@@ -1756,7 +1661,7 @@ static float pz_fighter_select_taunt_3(void) {
         flags |= 8;
     }
     xfer_proc(plyr_anim_proc, p_anim_idle);
-    blend_to_ani(pz_shared_ani.taunt3, flags, 0.1f);
+    blend_to_ani(pz_shared_ani[PZ_ANI_TAUNT3], flags, 0.1f);
     set_ani_speed(0.9f);
     ani_to_blend_frame(10.0f);
     blend_to_stance(0.1f);
@@ -1773,7 +1678,7 @@ static float pz_fighter_one_arm_swing(void) {
     if (plyr_pdata->plyr_num == 1) {
         flags |= 8;
     }
-    blend_to_ani(pz_shared_ani.one_arm_swing, flags, 0.1f);
+    blend_to_ani(pz_shared_ani[PZ_ANI_ONE_ARM_SWING], flags, 0.1f);
     set_ani_speed(1.45f);
     ani_to_blend_frame(10.0f);
     blend_to_stance(0.1f);
@@ -1790,7 +1695,7 @@ static float pz_fighter_go_get_him(void) {
     if (plyr_pdata->plyr_num == 1) {
         flags |= 8;
     }
-    blend_to_ani(pz_shared_ani.go_get_him, flags, 0.1f);
+    blend_to_ani(pz_shared_ani[PZ_ANI_GO_GET_HIM], flags, 0.1f);
     set_ani_speed(0.9f);
     ani_to_blend_frame(10.0f);
     blend_to_stance(0.1f);
@@ -1806,7 +1711,7 @@ static float pz_fighter_dont_get_me(void) {
     if (plyr_pdata->plyr_num == 1) {
         flags |= 8;
     }
-    blend_to_ani(pz_shared_ani.dont_get_me, flags, 0.1f);
+    blend_to_ani(pz_shared_ani[PZ_ANI_DONT_GET_ME], flags, 0.1f);
     set_ani_speed(0.75f);
     ani_to_blend_frame(20.0f);
     blend_to_stance(0.2f);
@@ -1823,7 +1728,7 @@ static float pz_fighter_gaydance(void) {
     if (plyr_pdata->plyr_num == 1) {
         flags |= 8;
     }
-    blend_to_ani(pz_shared_ani.gaydance, flags, 0.1f);
+    blend_to_ani(pz_shared_ani[PZ_ANI_GAYDANCE], flags, 0.1f);
     set_ani_speed(1.35f);
     ani_to_frame_x(2.0f);
     init_air_move();
@@ -1844,7 +1749,7 @@ float pz_fighter_WTF2(void) {
     }
     xfer_proc(plyr_anim_proc, p_anim_idle);
     ani_loop_more_frames(10.0f);
-    blend_to_ani(pz_shared_ani.wtf2, flags, 0.1f);
+    blend_to_ani(pz_shared_ani[PZ_ANI_WTF2], flags, 0.1f);
     set_ani_speed(0.9f);
     ani_to_blend_frame(10.0f);
     blend_to_stance(0.1f);
@@ -1864,7 +1769,7 @@ float pz_fighter_round_ground_pound(void) {
     xfer_proc(plyr_anim_proc, p_anim_idle);
     ani_loop_more_frames(10.0f);
     pz_fighter_set_y_constrain(plyr_obj, 1, 0.1f);
-    blend_to_ani(pz_shared_ani.round_ground_pound, flags, 0.1f);
+    blend_to_ani(pz_shared_ani[PZ_ANI_ROUND_GROUND_POUND], flags, 0.1f);
     set_ani_speed(0.65f);
     ani_to_blend_frame(10.0f);
     blend_to_stance(0.05f);
@@ -1886,7 +1791,7 @@ float pz_fighter_one_arm_victory(void) {
     set_my_state(0x4201);
     xfer_proc(plyr_anim_proc, p_anim_idle);
     plyr_obj->flags.head_tracking = 0;
-    blend_to_ani(pz_shared_ani.one_arm_victory_start, flags, 0.2f);
+    blend_to_ani(pz_shared_ani[PZ_ANI_ONE_ARM_VICTORY_START], flags, 0.2f);
     set_ani_speed(0.75f);
     ani_to_frame_x(91.0f);
     flags = 0;
@@ -1894,7 +1799,7 @@ float pz_fighter_one_arm_victory(void) {
     if (plyr_pdata->plyr_num == 1) {
         flags |= 8;
     }
-    blend_to_ani(pz_shared_ani.one_arm_victory_loop, flags, 0.5f);
+    blend_to_ani(pz_shared_ani[PZ_ANI_ONE_ARM_VICTORY_LOOP], flags, 0.5f);
     set_ani_speed(0.75f);
     ani_loop_more_frames(1000.0f);
     aproc->vtbl->jump_sleep(p_plyr_pz_fighter_entry, 0.0f);
@@ -1910,7 +1815,7 @@ float pz_fighter_one_arm_victory2(void) {
     set_my_state(0x4201);
     xfer_proc(plyr_anim_proc, p_anim_idle);
     plyr_obj->flags.head_tracking = 0;
-    blend_to_ani(pz_shared_ani.one_arm_victory_start, flags, 0.1f);
+    blend_to_ani(pz_shared_ani[PZ_ANI_ONE_ARM_VICTORY_START], flags, 0.1f);
     set_ani_speed(0.5f);
     ani_to_frame_x(91.0f);
     flags = 0;
@@ -1918,7 +1823,7 @@ float pz_fighter_one_arm_victory2(void) {
     if (plyr_pdata->plyr_num == 1) {
         flags |= 8;
     }
-    blend_to_ani(pz_shared_ani.one_arm_victory_loop, flags, 0.5f);
+    blend_to_ani(pz_shared_ani[PZ_ANI_ONE_ARM_VICTORY_LOOP], flags, 0.5f);
     set_ani_speed(0.5f);
     ani_loop_more_frames(1000.0f);
     aproc->vtbl->jump_sleep(p_plyr_pz_fighter_entry, 0.0f);
@@ -1933,7 +1838,7 @@ float pz_fighter_disgusted_with_grinding(void) {
     }
 
     xfer_proc(plyr_anim_proc, p_anim_idle);
-    blend_to_ani(pz_shared_ani.disgusted_with_grinding, flags, 0.1f);
+    blend_to_ani(pz_shared_ani[PZ_ANI_DISGUSTED_WITH_GRINDING], flags, 0.1f);
     set_ani_speed(0.75f);
     plyr_obj->flags.head_tracking = 0;
     ani_to_frame_x(163.0f);
@@ -1951,7 +1856,7 @@ float pz_fighter_whatever2(void) {
     xfer_proc(plyr_anim_proc, p_anim_idle);
     force_away(0.01f, 5, 0.9f, 5);
     head_tracking_on();
-    blend_to_ani(pz_shared_ani.whatever2, flags, 0.1f);
+    blend_to_ani(pz_shared_ani[PZ_ANI_WHATEVER2], flags, 0.1f);
     set_ani_speed(0.7f);
     ani_to_blend_frame(10.0f);
     aproc->vtbl->jump_sleep(pz_fighter_exit, 0.0f);
@@ -1967,7 +1872,7 @@ static float pz_fighter_double_arm_victory(void) {
 
     set_my_state(0x4201);
     xfer_proc(plyr_anim_proc, p_anim_idle);
-    blend_to_ani(pz_shared_ani.double_arm_victory, flags, 0.05f);
+    blend_to_ani(pz_shared_ani[PZ_ANI_DOUBLE_ARM_VICTORY], flags, 0.05f);
     set_ani_speed(0.5f);
     ani_to_blend_frame(10.0f);
     aproc->vtbl->jump_sleep(p_plyr_pz_fighter_entry, 0.0f);
@@ -1988,7 +1893,7 @@ float pz_fighter_wipe_blood_off(void) {
 
     xfer_proc(plyr_anim_proc, p_anim_idle);
     plyr_obj->flags.head_tracking = 0;
-    blend_to_ani(pz_shared_ani.wipe_blood, flags, 0.1f);
+    blend_to_ani(pz_shared_ani[PZ_ANI_WIPE_BLOOD], flags, 0.1f);
     set_ani_speed(0.75f);
     ani_to_frame_x(22.0f);
     plyr_bleed_medium_cycle(plyr_pdata, 9);
@@ -2016,7 +1921,7 @@ float pz_fighter_won2(void) {
 
     set_my_state(0x4201);
     xfer_proc(plyr_anim_proc, p_anim_idle);
-    blend_to_ani(pz_shared_ani.won2, flags, 0.1f);
+    blend_to_ani(pz_shared_ani[PZ_ANI_WON2], flags, 0.1f);
     set_ani_speed(0.65f);
     plyr_obj->flags.head_tracking = 0;
     ani_to_frame_x(131.0f);
@@ -2134,7 +2039,7 @@ void pz_fighter_kill_global_projectile(void) {
 float pz_fighter_bow_warmup(void) {
     face_opponent_now();
     xfer_proc(plyr_anim_proc, p_anim_idle);
-    blend_to_ani(pz_shared_ani.bow_warmup, 3, 0.1f);
+    blend_to_ani(pz_shared_ani[PZ_ANI_BOW_WARMUP], 3, 0.1f);
     set_ani_speed(1.25f);
     ani_to_blend_frame(20.0f);
     blend_to_stance(0.05f);
@@ -2146,7 +2051,7 @@ float pz_fighter_active_warmup1(void) {
     face_opponent_now();
     xfer_proc(plyr_anim_proc, p_anim_idle);
     set_ani_weight(0.55f);
-    blend_to_ani(pz_shared_ani.active_warmup1, 3, 0.1f);
+    blend_to_ani(pz_shared_ani[PZ_ANI_ACTIVE_WARMUP1], 3, 0.1f);
     set_ani_speed(0.6f);
     ani_to_blend_frame(20.0f);
     blend_to_stance(0.1f);
@@ -2158,7 +2063,7 @@ float pz_fighter_active_warmup2(void) {
     face_opponent_now();
     xfer_proc(plyr_anim_proc, p_anim_idle);
     set_ani_weight(0.55f);
-    blend_to_ani(pz_shared_ani.active_warmup2, 3, 0.1f);
+    blend_to_ani(pz_shared_ani[PZ_ANI_ACTIVE_WARMUP2], 3, 0.1f);
     set_ani_speed(0.6f);
     ani_to_blend_frame(20.0f);
     blend_to_stance(0.1f);
@@ -2170,7 +2075,7 @@ float pz_fighter_showoff_warmup1(void) {
     face_opponent_now();
     xfer_proc(plyr_anim_proc, p_anim_idle);
     set_ani_weight(0.55f);
-    blend_to_ani(pz_shared_ani.showoff_warmup1, 3, 0.1f);
+    blend_to_ani(pz_shared_ani[PZ_ANI_SHOWOFF_WARMUP1], 3, 0.1f);
     set_ani_speed(0.6f);
     ani_to_blend_frame(20.0f);
     blend_to_stance(0.1f);
@@ -2182,7 +2087,7 @@ float pz_fighter_showoff_warmup2(void) {
     face_opponent_now();
     xfer_proc(plyr_anim_proc, p_anim_idle);
     set_ani_weight(0.55f);
-    blend_to_ani(pz_shared_ani.showoff_warmup2, 3, 0.1f);
+    blend_to_ani(pz_shared_ani[PZ_ANI_SHOWOFF_WARMUP2], 3, 0.1f);
     set_ani_speed(0.7f);
     ani_to_blend_frame(20.0f);
     blend_to_stance(0.1f);
@@ -2349,14 +2254,14 @@ static float pz_fighter_far_propell(void) {
 
     init_ground_move_no_aniproc();
     head_tracking_off();
-    blend_to_ani(pz_shared_ani.propell_start, 3, 0.1f);
+    blend_to_ani(pz_shared_ani[PZ_ANI_PROPELL_START], 3, 0.1f);
     set_ani_speed(1.1f);
     ani_to_frame_x(10.0f);
     snd_req(0xD7E);
     ani_to_end();
     force_away(-0.065f, 30, 0.9f, 4);
     set_ani_speed(1.5f);
-    glitch_to_ani(pz_shared_ani.propell_air, 0);
+    glitch_to_ani(pz_shared_ani[PZ_ANI_PROPELL_AIR], 0);
     xfer_proc(plyr_anim_proc, p_animate);
     for (ticks = 0; ticks < 30; ticks++) {
         if (xz_distance_between_players() <= 0.75f) {
@@ -2369,7 +2274,7 @@ static float pz_fighter_far_propell(void) {
         aproc->vtbl->sleep();
     }
     xfer_proc(plyr_anim_proc, p_anim_idle);
-    blend_to_ani(pz_shared_ani.propell_end, 3, 0.1f);
+    blend_to_ani(pz_shared_ani[PZ_ANI_PROPELL_END], 3, 0.1f);
     ani_to_blend_frame(10.0f);
     aproc->vtbl->jump_sleep(pz_fighter_exit, 0.0f);
     return 0.0f;
@@ -2380,14 +2285,14 @@ static float pz_fighter_propell(void) {
 
     init_ground_move_no_aniproc();
     head_tracking_off();
-    blend_to_ani(pz_shared_ani.propell_start, 3, 0.1f);
+    blend_to_ani(pz_shared_ani[PZ_ANI_PROPELL_START], 3, 0.1f);
     set_ani_speed(1.1f);
     ani_to_frame_x(10.0f);
     snd_req(0xD7E);
     ani_to_end();
     force_away(-0.03f, 20, 0.9f, 4);
     set_ani_speed(1.5f);
-    glitch_to_ani(pz_shared_ani.propell_air, 0);
+    glitch_to_ani(pz_shared_ani[PZ_ANI_PROPELL_AIR], 0);
     xfer_proc(plyr_anim_proc, p_animate);
     for (ticks = 0; ticks < 20; ticks++) {
         if (xz_distance_between_players() <= 0.75f) {
@@ -2400,7 +2305,7 @@ static float pz_fighter_propell(void) {
         aproc->vtbl->sleep();
     }
     xfer_proc(plyr_anim_proc, p_anim_idle);
-    blend_to_ani(pz_shared_ani.propell_end, 3, 0.1f);
+    blend_to_ani(pz_shared_ani[PZ_ANI_PROPELL_END], 3, 0.1f);
     ani_to_blend_frame(10.0f);
     aproc->vtbl->jump_sleep(pz_fighter_exit, 0.0f);
     return 0.0f;
@@ -2411,14 +2316,14 @@ float pz_fighter_light_propell(void) {
 
     init_ground_move_no_aniproc();
     head_tracking_off();
-    blend_to_ani(pz_shared_ani.propell_start, 3, 0.1f);
+    blend_to_ani(pz_shared_ani[PZ_ANI_PROPELL_START], 3, 0.1f);
     set_ani_speed(1.1f);
     ani_to_frame_x(10.0f);
     snd_req(0xD7E);
     ani_to_end();
     force_away(-0.03f, 20, 0.9f, 4);
     set_ani_speed(1.5f);
-    glitch_to_ani(pz_shared_ani.propell_air, 0);
+    glitch_to_ani(pz_shared_ani[PZ_ANI_PROPELL_AIR], 0);
     xfer_proc(plyr_anim_proc, p_animate);
     for (ticks = 0; ticks < 20; ticks++) {
         if (xz_distance_between_players() <= 0.65f) {
@@ -2431,7 +2336,7 @@ float pz_fighter_light_propell(void) {
         aproc->vtbl->sleep();
     }
     xfer_proc(plyr_anim_proc, p_anim_idle);
-    blend_to_ani(pz_shared_ani.propell_end, 3, 0.1f);
+    blend_to_ani(pz_shared_ani[PZ_ANI_PROPELL_END], 3, 0.1f);
     ani_to_blend_frame(10.0f);
     aproc->vtbl->jump_sleep(j_exit, 0.0f);
     return 0.0f;
@@ -2442,14 +2347,14 @@ float pz_fighter_dummy_propell(void) {
 
     init_ground_move_no_aniproc();
     head_tracking_off();
-    blend_to_ani(pz_shared_ani.propell_start, 3, 0.1f);
+    blend_to_ani(pz_shared_ani[PZ_ANI_PROPELL_START], 3, 0.1f);
     set_ani_speed(1.1f);
     ani_to_frame_x(10.0f);
     snd_req(0xD7E);
     ani_to_end();
     force_away(-0.03f, 20, 0.9f, 4);
     set_ani_speed(1.5f);
-    glitch_to_ani(pz_shared_ani.propell_air, 0);
+    glitch_to_ani(pz_shared_ani[PZ_ANI_PROPELL_AIR], 0);
     xfer_proc(plyr_anim_proc, p_animate);
     for (ticks = 0; ticks < 20; ticks++) {
         if (xz_distance_between_players() <= 0.65f) {
@@ -2461,7 +2366,7 @@ float pz_fighter_dummy_propell(void) {
         aproc->vtbl->sleep();
     }
     xfer_proc(plyr_anim_proc, p_anim_idle);
-    blend_to_ani(pz_shared_ani.propell_end, 3, 0.1f);
+    blend_to_ani(pz_shared_ani[PZ_ANI_PROPELL_END], 3, 0.1f);
     ani_to_blend_frame(10.0f);
     aproc->vtbl->jump_sleep(j_exit, 0.0f);
     return 0.0f;
@@ -2713,7 +2618,7 @@ static float pz_fighter_jax_attack_start(void) {
             attack = pz_attack_common;
             move = pz_get_fighter_move();
             move->active_flags |= 1;
-            pz_fighter_attack(pz_shared_ani.shove, &attack, 0x24);
+            pz_fighter_attack(pz_shared_ani[PZ_ANI_SHOVE], &attack, 0x24);
             ani_to_end();
         } else if (home_distance < 4.0f) {
             avoid_double_ani();
@@ -2722,7 +2627,7 @@ static float pz_fighter_jax_attack_start(void) {
             set_my_state(0x6208);
             plyr_anim_pdata->flags |= 0x40;
             snd_req(0xD71);
-            blend_to_ani(shared_ani.dash_back, 3, 0.2f);
+            blend_to_ani(shared_ani[SHARED_ANI_DASH_BACK], 3, 0.2f);
             plyr_anim_pdata->step = 0.75f;
             plyr_anim_pdata->weight_velocity = 0.0f;
             plyr_anim_pdata->weight = 1.8f;
@@ -2738,7 +2643,7 @@ static float pz_fighter_jax_attack_start(void) {
             set_my_state(0x6208);
             plyr_anim_pdata->flags |= 0x40;
             snd_req(0xD71);
-            blend_to_ani(shared_ani.dash_back, 3, 0.2f);
+            blend_to_ani(shared_ani[SHARED_ANI_DASH_BACK], 3, 0.2f);
             plyr_anim_pdata->step = 0.9f;
             plyr_anim_pdata->weight_velocity = 0.0f;
             plyr_anim_pdata->weight = 1.0f;
@@ -2813,7 +2718,7 @@ static float pz_fighter_scorpion_attack_start(void) {
             attack = pz_attack_common;
             move = pz_get_fighter_move();
             move->active_flags |= 1;
-            pz_fighter_attack(pz_shared_ani.shove, &attack, 0x24);
+            pz_fighter_attack(pz_shared_ani[PZ_ANI_SHOVE], &attack, 0x24);
             ani_to_end();
         } else if (home_distance < 4.0f) {
             avoid_double_ani();
@@ -2822,7 +2727,7 @@ static float pz_fighter_scorpion_attack_start(void) {
             set_my_state(0x6208);
             plyr_anim_pdata->flags |= 0x40;
             snd_req(0xD71);
-            blend_to_ani(shared_ani.dash_back, 3, 0.2f);
+            blend_to_ani(shared_ani[SHARED_ANI_DASH_BACK], 3, 0.2f);
             plyr_anim_pdata->step = 0.75f;
             plyr_anim_pdata->weight_velocity = 0.0f;
             plyr_anim_pdata->weight = 1.8f;
@@ -2838,7 +2743,7 @@ static float pz_fighter_scorpion_attack_start(void) {
             set_my_state(0x6208);
             plyr_anim_pdata->flags |= 0x40;
             snd_req(0xD71);
-            blend_to_ani(shared_ani.dash_back, 3, 0.2f);
+            blend_to_ani(shared_ani[SHARED_ANI_DASH_BACK], 3, 0.2f);
             plyr_anim_pdata->step = 0.9f;
             plyr_anim_pdata->weight_velocity = 0.0f;
             plyr_anim_pdata->weight = 1.0f;

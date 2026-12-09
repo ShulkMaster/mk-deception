@@ -42,6 +42,7 @@
 #include "math/mk_math.h"
 #include "game/game_info.h"
 #include "game/konquest.h"
+#include "game/anim_tables.h"
 #include "game/konquest_objects.h"
 #include "game/konquest_time.h"
 #include "game/menu.h"
@@ -159,12 +160,6 @@
 #define KONQUEST_DROPPED_PUI_TIMER_STEP 1.0f
 void func_003F61C0(void);
 #endif
-
-struct KonquestCommonProfile {
-    char pad00[0x140];
-    ProfileUnlockBits64 character_bits;
-    ProfileUnlockBits64 alternate_character_bits;
-};
 
 struct KonquestTransitionPdata {
     MkHdr hdr;
@@ -433,7 +428,6 @@ struct KonquestDoorPdata {
 };
 
 static struct MonkStateData monk_state_data[29];
-extern struct KonquestCommonProfile* p1_profile_common;
 struct KonquestPuiVtable {
     MkVtableCastFn fn0;
     MkVtableCastFn fn1;
@@ -474,7 +468,7 @@ extern struct KonquestPuiVtable vtbl_konquest_pui;
 static struct KonquestSobjVtable vtbl_konquest_sobj_struct;
 static struct KonquestObjectVtable vtbl_konquest_obj;
 extern struct KonquestDayOfWeek days_of_week[7];
-AniData* konquest_animations[0x24];
+AniData* konquest_animations[KONQUEST_ANI_COUNT];
 struct KonquestSavedState konquest_save_data;
 AniData* konq_nis_anims[0x14];
 static PlyrPdata pdata_monk;
@@ -525,11 +519,6 @@ static float p_fade_ambient_sounds(void);
 static MkProc* create_dialog_proc(
     struct KonquestNpcAnimState* dialog_art, const char* text, int print_speed);
 static int is_it_safe_to_spawn_pui(KonquestPuiDefinition* item);
-
-struct KonquestInventoryImageList {
-    RwTexture** images;
-    RwTexture** alpha_images;
-};
 
 struct KonquestPuiFlags {
     unsigned int bit7 : 1;
@@ -1042,7 +1031,7 @@ static inline void position_fight_message(ScreenObj* object, int y_offset) {
                 y_offset;
 }
 
-void create_inventory_image_list( struct KonquestInventoryImageList list, int count);
+void create_inventory_image_list(GVTexturePair list, int count);
 const char* locate_inventory_text(int mode);
 void konquest_set_current_inventory_item(int item);
 static float p_weather(void);
@@ -2754,7 +2743,7 @@ static void show_konquest_object(struct KonquestObject* object) {
             binding = record->info;
             palette = binding->pebbles;
             if (palette != 0) {
-                if (palette->count != palette->active_count) {
+                if (palette->count != palette->capacity) {
                     MKMATRIX matrix;
                     float x;
                     float y;
@@ -12257,10 +12246,10 @@ int is_character_unlocked_in_profile(
     unsigned long long bits;
     unsigned long long mask;
     if (alternate != 0) {
-        bits = p1_profile_common->alternate_character_bits.value;
+        bits = p1_profile_common->unlock_cat2.value;
         bits |= default_alt_char_bits.value;
     } else {
-        bits = p1_profile_common->character_bits.value;
+        bits = p1_profile_common->unlock_cat1.value;
         bits |= default_char_bits.value;
     }
     mask = (unsigned long long)1 << (long long)character;
@@ -13562,8 +13551,7 @@ const char* locate_inventory_text(int mode) {
     return text;
 }
 
-void create_inventory_image_list(
-    struct KonquestInventoryImageList list, int count) {
+void create_inventory_image_list(GVTexturePair list, int count) {
     int index;
     int item;
 
@@ -13571,13 +13559,13 @@ void create_inventory_image_list(
     for (index = 0; index < count; index++) {
         item = find_next_item_in_inventory(item);
         if (item != -1) {
-            list.images[index] =
+            list.colors[index] =
                 get_konq_profile_value_item_tga(item);
-            list.alpha_images[index] =
+            list.alphas[index] =
                 get_konq_profile_value_item_tga_alpha(item);
         } else {
-            list.images[index] = 0;
-            list.alpha_images[index] = 0;
+            list.colors[index] = 0;
+            list.alphas[index] = 0;
         }
     }
 }

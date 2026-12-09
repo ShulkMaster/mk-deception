@@ -19,15 +19,11 @@
 #include "game/trial.h"
 #include "game/game.h"
 #include "game/plyr.h"
+#include "game/anim_tables.h"
 
 static int my_next_duck_state;
 
-struct JoySharedAnimations {
-    unsigned char pad00[0x2E4];
-    AniData* duck_block_animation;
-};
 
-extern struct JoySharedAnimations shared_ani;
 
 void dodge_3d_scan(void) {
     if (his_pdata->throw_restriction != 3 &&
@@ -93,7 +89,7 @@ float joy_duck_loop(void) {
                         plyr_pdata->fighter_definition->duck_block_animation,
                         0, 0.1f);
                 } else {
-                    blend_to_ani(shared_ani.duck_block_animation, 0, 0.1f);
+                    blend_to_ani(shared_ani[SHARED_ANI_DUCK_BLOCK_LOOP], 0, 0.1f);
                 }
                 plyr_anim_pdata->step = 1.0f;
                 aproc->vtbl->jump_sleep(j_duck_block_loop, 0.0f);
@@ -108,7 +104,7 @@ float joy_duck_loop(void) {
                     plyr_pdata->fighter_definition->duck_block_animation, 0,
                     0.1f);
             } else {
-                blend_to_ani(shared_ani.duck_block_animation, 0, 0.1f);
+                blend_to_ani(shared_ani[SHARED_ANI_DUCK_BLOCK_LOOP], 0, 0.1f);
             }
             plyr_anim_pdata->step = 1.0f;
             aproc->vtbl->jump_sleep(j_duck_block_loop, 0.0f);

@@ -29,78 +29,12 @@
 #include "game/trial.h"
 #include "game/moves.h"
 #include "game/plyr.h"
+#include "game/anim_tables.h"
 #include "platform/joy.h"
 #include "game/fx.h"
 #include "math/mk_math.h"
 
 
-struct ReactionSharedAnimations {
-    AniData* jax_piston_high;
-    AniData* chest_stumble;
-    AniData* pad008[21];
-    AniData* jax_piston_low;
-    AniData* pad060[11];
-    AniData* gut_on_butt;
-    AniData* pad090[1];
-    AniData* gut_on_feet;
-    AniData* pad098[13];
-    AniData* enough_air;
-    AniData* pad0D0[11];
-    AniData* cyrus_stomp;
-    AniData* pad100[12];
-    AniData* feet_hit;
-    AniData* pad134[2];
-    AniData* swept_in;
-    AniData* swept_reverse;
-    AniData* swept_out;
-    AniData* pad148[3];
-    AniData* falling_back;
-    AniData* side_head_spin;
-    AniData* pad15C[3];
-    AniData* side_head_dive;
-    AniData* airborn_small_lift;
-    AniData* pad170[2];
-    AniData* top_of_head_slam;
-    AniData* head_slam_fall;
-    AniData* pad180[9];
-    AniData* wall_hit;
-    AniData* pad1A8[3];
-    AniData* jump_chin;
-    AniData* jump_slambounce;
-    AniData* pad1BC[2];
-    AniData* ermac_slam;
-    AniData* pad1C8[2];
-    AniData* cyrax_blade;
-    AniData* combo_broken_launch;
-    AniData* pad1D8[4];
-    AniData* combo_broken_recover;
-    AniData* pad1EC[11];
-    AniData* post_surf_getup;
-    AniData* pad21C[3];
-    AniData* throw_getup;
-    AniData* pad22C[24];
-    AniData* throw_fall;
-    AniData* pad290[7];
-    AniData* standing_block_a;
-    AniData* pad2B0[2];
-    AniData* standing_block_b;
-    AniData* pad2BC[3];
-    AniData* standing_block_c;
-    AniData* pad2CC[2];
-    AniData* standing_block_d;
-    AniData* pad2D8[3];
-    AniData* duck_block;
-    AniData* standing_weapon_block;
-    AniData* pad2EC[1];
-    AniData* counter_caught;
-    AniData* pad2F4[7];
-    AniData* counter_caught_6;
-    AniData* counter_caught_7;
-    AniData* counter_caught_8;
-    AniData* counter_caught_9;
-    AniData* combo_breaker;
-};
-RETAIL_LAYOUT_CHECK(ReactionSharedAnimationsSizeCheck, sizeof(struct ReactionSharedAnimations) == (804 / 4) * sizeof(AniData*));
 
 struct ReactionImageFaderPdata {
     MkHdr hdr;
@@ -120,8 +54,6 @@ static ReactionXferAddress g_loadable_reaction_scripts[8] = {
 
 static float j_block_common_reaction(void);
 static float chest_stumble_both(void);
-
-extern struct ReactionSharedAnimations shared_ani;
 
 static float r_call_other_player_char_script_function(void);
 
@@ -1305,7 +1237,7 @@ static float r_chest2_separate(void) {
     force_away(0.1f, 9, 0.9f, 8);
     plyr_anim_pdata->weight = 1.0f;
     plyr_anim_pdata->step = 0.7f;
-    glitch_to_ani(shared_ani.chest_stumble, 3);
+    glitch_to_ani(shared_ani[SHARED_ANI_CHEST_STUMBLE], 3);
     set_anim_hiframe(47.0f);
     ani_to_blend_frame(15.0f);
     blend_to_stance(0.1f);
@@ -1317,7 +1249,7 @@ static float r_cyrus_stomp(void) {
     face_opponent_now();
     disable_both_repel_flags();
     got_hit_fx(2, 5, 1, 0xA, 0, 0.05f, 0);
-    blend_to_ani(shared_ani.cyrus_stomp, 3, 0.2f);
+    blend_to_ani(shared_ani[SHARED_ANI_CYRUS_STOMP], 3, 0.2f);
     ani_to_frame_x_call(same_xz, 8.0f);
     got_hit_fx(4, 8, 1, 0, 0, 0.0f, 0);
     init_ground_move();
@@ -1343,7 +1275,7 @@ float r_obstacle_falldown(void) {
     got_hit_fx(0, 2, 1, 3, 0, 0.05f, 0);
     myvel_his_angle_y(0.0f, 0.045f, 0.045f);
     launch_n_land_ani(
-        shared_ani.falling_back, 0.0f, 0.0f, 24.0f, 0,
+        shared_ani[SHARED_ANI_FALLING_BACK], 0.0f, 0.0f, 24.0f, 0,
         0.1f, -0.004f, 0.2f);
     got_hit_fx(4, 9, 1, 0, 0, 0.0f, 0);
     if (large_ground_fx != 0) {
@@ -1369,7 +1301,7 @@ static float r_complete_ermac_slam(void) {
     } else {
         snd_req(0x254);
     }
-    blend_to_ani(shared_ani.ermac_slam, 3, 0.2f);
+    blend_to_ani(shared_ani[SHARED_ANI_ERMAC_SLAM], 3, 0.2f);
     plyr_anim_pdata->step = 1.0f;
     ani_to_frame_x(6.0f);
     wait_to_land();
@@ -1482,16 +1414,16 @@ float j_counter_caught(void) {
     reaction = plyr_pdata->script_exit_value_int;
     switch (reaction) {
     case 9:
-        blend_to_ani(shared_ani.counter_caught_9, 0, 0.1f);
+        blend_to_ani(shared_ani[SHARED_ANI_COUNTER_CAUGHT_9], 0, 0.1f);
         break;
     case 8:
-        blend_to_ani(shared_ani.counter_caught_8, 0, 0.1f);
+        blend_to_ani(shared_ani[SHARED_ANI_COUNTER_CAUGHT_8], 0, 0.1f);
         break;
     case 7:
-        blend_to_ani(shared_ani.counter_caught_7, 0, 0.1f);
+        blend_to_ani(shared_ani[SHARED_ANI_COUNTER_CAUGHT_7], 0, 0.1f);
         break;
     case 6:
-        blend_to_ani(shared_ani.counter_caught_6, 0, 0.1f);
+        blend_to_ani(shared_ani[SHARED_ANI_COUNTER_CAUGHT_6], 0, 0.1f);
         break;
     }
     plyr_anim_pdata->step = 1.0f;
@@ -1517,7 +1449,7 @@ static float r_counter_caught_abort(void) {
 }
 
 static float r_counter_catch_med(void) {
-    blend_to_ani(shared_ani.counter_caught, 0, 0.1f);
+    blend_to_ani(shared_ani[SHARED_ANI_COUNTER_CAUGHT], 0, 0.1f);
     plyr_anim_pdata->step = 1.0f;
     xfer_proc(plyr_anim_proc, p_animate);
     set_my_state(0x4202);
@@ -1542,7 +1474,7 @@ static float r_post_surf_throw(void) {
     _mkproc_sleep_ticks = 10.0f;
     aproc->vtbl->sleep();
     tightrope_restrictions_on();
-    glitch_to_ani(shared_ani.post_surf_getup, 3);
+    glitch_to_ani(shared_ani[SHARED_ANI_BACK_GETUP_6], 3);
     plyr_anim_pdata->step = 1.2f;
     aproc->vtbl->jump_sleep(p_blend_to_stance_in_10, 0.0f);
     return 0.0f;
@@ -1579,13 +1511,13 @@ static float r_combo_broken_part2(void) {
     start_blood_particles_scripts(0x39, 0x10);
     got_hit_fx(0, 2, 4, 1, 0, 0.0f, 0);
     force_away(0.025f, 0x14, 0.9f, 8);
-    blend_to_ani(shared_ani.combo_broken_launch, 3, 0.5f);
+    blend_to_ani(shared_ani[SHARED_ANI_COMBO_BROKEN_LAUNCH], 3, 0.5f);
     set_ani_speed(0.6f);
     ani_to_frame_x(13.0f);
     got_hit_fx(4, 8, 0, 0, 0, 0.0f, 0);
     back_rollup_check();
     ani_x_more_frames(5.0f);
-    blend_to_ani(shared_ani.combo_broken_recover, 3, 0.1f);
+    blend_to_ani(shared_ani[SHARED_ANI_ASS_ROLLUP], 3, 0.1f);
     plyr_anim_pdata->step = 0.75f;
     ani_to_blend_frame(10.0f);
     blend_to_stance(0.05f);
@@ -1620,7 +1552,7 @@ static float r_combo_breaker(void) {
     _mkproc_sleep_ticks = 10.0f;
     aproc->vtbl->sleep();
     plyr_obj->flags.bit09_6 = 1;
-    blend_to_ani_frame(shared_ani.combo_breaker, 3, 0.33f, 7.0f);
+    blend_to_ani_frame(shared_ani[SHARED_ANI_COMBO_BREAKER], 3, 0.33f, 7.0f);
     set_ani_speed(1.0f);
     ani_to_frame_x(11.0f);
     reaction_xfer_him(0x7A, 0.0f, 2);
@@ -1693,7 +1625,7 @@ static float j_block_common_reaction(void) {
             xfer_proc(plyr_anim_proc, p_animate);
         } else {
             xfer_proc(plyr_anim_proc, p_anim_idle);
-            blend_to_ani(shared_ani.standing_weapon_block, 3, 0.2f);
+            blend_to_ani(shared_ani[SHARED_ANI_BLOCK_REACTION], 3, 0.2f);
             plyr_anim_pdata->step = 1.0f;
             ani_to_end();
             xfer_proc(plyr_anim_proc, p_animate);
@@ -1706,22 +1638,22 @@ static float j_block_common_reaction(void) {
                 !(plyr_pdata->previous_state & 0x800)) {
                 plyr_pdata->his_attack_counter = get_his_attack_counter();
                 set_my_state(0xA00);
-                blend_to_ani(shared_ani.standing_block_a, 0, 0.5f);
+                blend_to_ani(shared_ani[SHARED_ANI_BLOCK_A_LOOP], 0, 0.5f);
             }
             if (plyr_pdata->previous_state == 0xA01) {
                 plyr_pdata->his_attack_counter = get_his_attack_counter();
                 set_my_state(0xA01);
-                blend_to_ani(shared_ani.standing_block_b, 0, 0.5f);
+                blend_to_ani(shared_ani[SHARED_ANI_BLOCK_B_LOOP], 0, 0.5f);
             }
             if (plyr_pdata->previous_state == 0xA02) {
                 plyr_pdata->his_attack_counter = get_his_attack_counter();
                 set_my_state(0xA02);
-                blend_to_ani(shared_ani.standing_block_c, 0, 0.5f);
+                blend_to_ani(shared_ani[SHARED_ANI_BLOCK_C_LOOP], 0, 0.5f);
             }
             if (plyr_pdata->previous_state == 0xA03) {
                 plyr_pdata->his_attack_counter = get_his_attack_counter();
                 set_my_state(0xA03);
-                blend_to_ani(shared_ani.standing_block_d, 0, 0.5f);
+                blend_to_ani(shared_ani[SHARED_ANI_BLOCK_D_LOOP], 0, 0.5f);
             }
         } else {
             set_my_state(0xA00);
@@ -1737,7 +1669,7 @@ static float j_block_common_reaction(void) {
                 plyr_pdata->fighter_definition->duck_block_animation,
                 0, 0.2f);
         } else {
-            blend_to_ani(shared_ani.duck_block, 0, 0.2f);
+            blend_to_ani(shared_ani[SHARED_ANI_DUCK_BLOCK_LOOP], 0, 0.2f);
         }
         aproc->vtbl->jump_sleep(j_duck_block_loop, 0.0f);
         return 0.0f;
@@ -1746,7 +1678,7 @@ static float j_block_common_reaction(void) {
         if (plyr_pdata->state & 0x100) {
             plyr_pdata->his_attack_counter = get_his_attack_counter();
             set_my_state(0xA00);
-            blend_to_ani(shared_ani.standing_block_a, 0, 0.1f);
+            blend_to_ani(shared_ani[SHARED_ANI_BLOCK_A_LOOP], 0, 0.1f);
         }
         aproc->vtbl->jump_sleep(j_block_loop, 0.0f);
         return 0.0f;
@@ -1765,7 +1697,7 @@ static float r_nightwolf_lightning(void) {
     random_voice(0x13);
     myvel_his_angle_y(0.0f, 0.07f, 0.07f);
     launch_n_land_ani(
-        shared_ani.falling_back, 0.0f, 0.0f, 24.0f, 0,
+        shared_ani[SHARED_ANI_FALLING_BACK], 0.0f, 0.0f, 24.0f, 0,
         0.1f, -0.007f, 0.2f);
     got_hit_fx(4, 9, 1, 0, 0, 0.0f, 0);
     if (large_ground_fx != 0) {
@@ -1835,7 +1767,7 @@ static float r_nightwolf_charge(void) {
     }
     myvel_his_angle_y(0.0f, 0.07f, 0.07f);
     launch_n_land_ani(
-        shared_ani.falling_back, 0.0f, 0.0f, 24.0f, 0,
+        shared_ani[SHARED_ANI_FALLING_BACK], 0.0f, 0.0f, 24.0f, 0,
         0.1f, -0.007f, 0.2f);
     got_hit_fx(4, 9, 1, 0, 0, 0.0f, 0);
     if (large_ground_fx != 0) {
@@ -1865,7 +1797,7 @@ static float r_face3_onback(void) {
     }
     myvel_his_angle_y(0.0f, 0.07f, 0.07f);
     launch_n_land_ani(
-        shared_ani.falling_back, 0.0f, 0.0f, 24.0f, 0,
+        shared_ani[SHARED_ANI_FALLING_BACK], 0.0f, 0.0f, 24.0f, 0,
         0.1f, -0.007f, 0.2f);
     got_hit_fx(4, 9, 1, 0, 0, 0.0f, 0);
     if (large_ground_fx != 0) {
@@ -1917,7 +1849,7 @@ static float r_cyrax_blade(void) {
     face_opponent_now();
     snd_req(0xD81);
     force_away(0.2f, 3, 0.8f, 8);
-    blend_to_ani(shared_ani.cyrax_blade, 3, 0.5f);
+    blend_to_ani(shared_ani[SHARED_ANI_CYRAX_BLADE], 3, 0.5f);
     set_ani_speed(0.5f);
     ani_to_frame_x(20.0f);
     aproc->vtbl->jump_sleep(p_blend_to_stance_in_10, 0.0f);
@@ -1929,7 +1861,7 @@ static float r_head3_onback(void) {
     face_opponent_now();
     got_hit_fx(0, 0, 0, 3, 0, 0.05f, 3);
     r_top_of_head_slam();
-    blend_to_ani(shared_ani.head_slam_fall, 3, 0.2f);
+    blend_to_ani(shared_ani[SHARED_ANI_HEAD_SLAM_FALL], 3, 0.2f);
     plyr_anim_pdata->step = 0.8f;
     ani_to_frame_x(27.0f);
     if (large_ground_fx != 0) {
@@ -1947,7 +1879,7 @@ static void r_top_of_head_slam(void) {
     face_opponent_now();
     got_hit_fx(2, 5, 1, 0, 0, 0.05f, 0);
     random_hit(3);
-    blend_to_ani(shared_ani.top_of_head_slam, 3, 0.5f);
+    blend_to_ani(shared_ani[SHARED_ANI_TOP_OF_HEAD_SLAM], 3, 0.5f);
     plyr_anim_pdata->step = 1.5f;
     ani_to_frame_x(9.0f);
     plyr_anim_pdata->step = 2.5f;
@@ -1963,7 +1895,7 @@ float r_jump_slambounce_final_hit(void) {
         1.47f, 4.1f, 1.0f, -1.75f, -0.15f, 0xA, 0x3C, 0);
     reaction_xfer_him(0xDB, 0.0f, 2);
     got_hit_fx(0, 2, 1, 1, 0, 0.05f, 0);
-    blend_to_ani(shared_ani.jump_slambounce, 3, 0.2f);
+    blend_to_ani(shared_ani[SHARED_ANI_JUMP_SLAMBOUNCE], 3, 0.2f);
     set_ani_speed(0.7f);
     ani_to_frame_x(6.0f);
     init_ground_move();
@@ -1990,7 +1922,7 @@ float r_jump_chin3_final_hit(void) {
     start_blood_particles_scripts(0x39, 0x10);
     start_blood_particles(0x39, 0x10, plyr_pdata, plyr_obj);
     set_my_state(0x605);
-    blend_to_ani(shared_ani.jump_chin, 3, 0.2f);
+    blend_to_ani(shared_ani[SHARED_ANI_JUMP_CHIN], 3, 0.2f);
     set_ani_speed(0.7f);
     ani_to_frame_x(43.0f);
     plyr_obj->gravity = -0.1f;
@@ -2065,7 +1997,7 @@ float r_enough_air_already(void) {
     random_hit(4);
     myvel_his_angle_y(0.0f, 0.07f, 0.07f);
     launch_n_land_ani(
-        shared_ani.enough_air, 0.0f, 0.0f, 28.0f, 0xCA1,
+        shared_ani[SHARED_ANI_ENOUGH_AIR], 0.0f, 0.0f, 28.0f, 0xCA1,
         0.05f, -0.008f, 0.33f);
     shake_hit_voice(2, 0.02f, 9, 8);
     back_rollup_check();
@@ -2089,7 +2021,7 @@ static float r_airborn_small_lift(void) {
     }
     myvel_his_angle_y(0.0f, 0.06f, 0.06f);
     launch_n_land_ani(
-        shared_ani.airborn_small_lift, 0.0f, 0.0f, 31.0f, 0xCA1,
+        shared_ani[SHARED_ANI_AIRBORN_SMALL_LIFT], 0.0f, 0.0f, 31.0f, 0xCA1,
         0.0325f, -0.006f, 0.33f);
     shake_hit_voice(2, 0.02f, 9, 8);
     back_rollup_check();
@@ -2117,7 +2049,7 @@ static float r_hit_airborn1(void) {
         myvel_his_angle_y(0.0f, 0.04f, 0.04f);
     }
     launch_n_land_ani(
-        shared_ani.airborn_small_lift, 0.0f, 0.0f, 31.0f, 0xCA1,
+        shared_ani[SHARED_ANI_AIRBORN_SMALL_LIFT], 0.0f, 0.0f, 31.0f, 0xCA1,
         0.08f, -0.006f, 0.33f);
     enable_all_my_blocking();
     shake_hit_voice(2, 0.02f, 9, 8);
@@ -2163,7 +2095,7 @@ static float r_sidehead3_dive_opposite(void) {
     plyr_obj->flags.launched = 0;
     start_blood_particles(0x39, 0x10, plyr_pdata, plyr_obj);
     face_bleed_me(2);
-    newani_to_frame_x(shared_ani.side_head_dive, 22.0f, 1.0f, 1.0f, 0.2f, 2);
+    newani_to_frame_x(shared_ani[SHARED_ANI_SIDE_HEAD_DIVE], 22.0f, 1.0f, 1.0f, 0.2f, 2);
     if (large_ground_fx != 0) {
         large_ground_fx();
     }
@@ -2182,7 +2114,7 @@ static float r_sidehead3_dive(void) {
     plyr_obj->flags.launched = 0;
     face_bleed_me(2);
     start_blood_particles(0x39, 0x10, plyr_pdata, plyr_obj);
-    newani_to_frame_x(shared_ani.side_head_dive, 22.0f, 1.0f, 1.0f, 0.2f, 1);
+    newani_to_frame_x(shared_ani[SHARED_ANI_SIDE_HEAD_DIVE], 22.0f, 1.0f, 1.0f, 0.2f, 1);
     if (large_ground_fx != 0) {
         large_ground_fx();
     }
@@ -2201,7 +2133,7 @@ static float r_sidehead3_spin(void) {
     plyr_obj->flags.launched = 0;
     myvel_his_angle_y(-0.71f, 0.03f, 0.03f);
     plyr_anim_pdata->step = 0.7f;
-    blend_to_ani(shared_ani.side_head_spin, 3, 0.33f);
+    blend_to_ani(shared_ani[SHARED_ANI_SIDE_HEAD_SPIN], 3, 0.33f);
     launch_me_up(0.06f, -0.003f);
     plyr_anim_pdata->step =
         27.0f /
@@ -2224,7 +2156,7 @@ static float r_feet3_sweptout_rev(void) {
     g_game_info.plyr1.slot.mirror_a->flags.face_opponent = 0;
     plyr_obj->flags.tightrope_restricted = 0;
     blend_to_ani_INOUT(
-        shared_ani.swept_reverse, shared_ani.swept_in,
+        shared_ani[SHARED_ANI_SWEPT_REVERSE], shared_ani[SHARED_ANI_SWEPT_IN],
         0.2f, 1.0f, 0.8f);
     myvel_his_angle_y_inout(-1.57f, 0.08f, 0.08f);
     ani_to_frame_x(fpick_a_float(20.0f, 20.0f));
@@ -2241,7 +2173,7 @@ static float r_feet3_swept_in(void) {
     plyr_obj->flags.face_opponent = 0;
     plyr_obj->flags.tightrope_restricted = 0;
     blend_to_ani_INOUT(
-        shared_ani.swept_in, shared_ani.swept_out,
+        shared_ani[SHARED_ANI_SWEPT_IN], shared_ani[SHARED_ANI_SWEPT_OUT],
         0.2f, 0.8f, 1.0f);
     myvel_his_angle_y_inout(1.57f, 0.08f, 0.08f);
     ani_to_frame_x(fpick_a_float(20.0f, 20.0f));
@@ -2261,7 +2193,7 @@ static float r_feet3_swept_out(void) {
     plyr_obj->flags.face_opponent = 0;
     plyr_obj->flags.tightrope_restricted = 0;
     blend_to_ani_INOUT(
-        shared_ani.swept_out, shared_ani.swept_in,
+        shared_ani[SHARED_ANI_SWEPT_OUT], shared_ani[SHARED_ANI_SWEPT_IN],
         0.2f, 1.0f, 0.8f);
     myvel_his_angle_y_inout(-1.57f, 0.08f, 0.08f);
     ani_to_frame_x(fpick_a_float(20.0f, 20.0f));
@@ -2281,7 +2213,7 @@ static float r_feet3_sweptin_rev(void) {
     got_hit_fx(2, 7, 0, 0, 0, 0.0f, 0x10);
     tightrope_restrictions_off();
     blend_to_ani_INOUT(
-        shared_ani.swept_reverse, shared_ani.swept_in,
+        shared_ani[SHARED_ANI_SWEPT_REVERSE], shared_ani[SHARED_ANI_SWEPT_IN],
         0.2f, 1.0f, 0.8f);
     myvel_his_angle_y_inout(1.57f, 0.08f, 0.08f);
     ani_to_frame_x(fpick_a_float(20.0f, 20.0f));
@@ -2296,7 +2228,7 @@ static float r_feet1a(void) {
     face_opponent_now();
     got_hit_fx(2, 4, 0, 0, 0, 0.0f, 0x10);
     force_away(0.1f, 3, 0.9f, 8);
-    blend_to_ani(shared_ani.feet_hit, 3, 0.33f);
+    blend_to_ani(shared_ani[SHARED_ANI_FEET_HIT], 3, 0.33f);
     ani_to_blend_frame(10.0f);
     aproc->vtbl->jump_sleep(p_blend_to_stance_in_10, 0.0f);
     return 0.0f;
@@ -2307,7 +2239,7 @@ static float r_feet1_stay_close(void) {
     face_opponent_now();
     got_hit_fx(2, 4, 0, 0, 0, 0.0f, 0x10);
     force_away(0.04f, 3, 0.9f, 8);
-    blend_to_ani(shared_ani.feet_hit, 3, 0.33f);
+    blend_to_ani(shared_ani[SHARED_ANI_FEET_HIT], 3, 0.33f);
     ani_to_blend_frame(10.0f);
     aproc->vtbl->jump_sleep(p_blend_to_stance_in_10, 0.0f);
     return 0.0f;
@@ -2318,7 +2250,7 @@ static float r_gut3_onfeet_hard(void) {
     face_opponent_now();
     got_hit_fx(2, 5, 1, 0, 0, 0.0f, 0);
     plyr_obj->flags.launched = 0;
-    blend_to_ani(shared_ani.gut_on_feet, 3, 0.33f);
+    blend_to_ani(shared_ani[SHARED_ANI_GUT_ON_FEET], 3, 0.33f);
     plyr_anim_pdata->step = 0.85f;
     plyr_anim_pdata->weight = 1.6f;
     ani_to_frame_x(24.0f);
@@ -2337,7 +2269,7 @@ static float r_gut3_onfeet(void) {
     face_opponent_now();
     got_hit_fx(2, 5, 1, 0, 0, 0.0f, 0);
     plyr_obj->flags.launched = 0;
-    blend_to_ani(shared_ani.gut_on_feet, 3, 0.33f);
+    blend_to_ani(shared_ani[SHARED_ANI_GUT_ON_FEET], 3, 0.33f);
     plyr_anim_pdata->step = 0.85f;
     ani_to_frame_x(24.0f);
     init_ground_move();
@@ -2352,7 +2284,7 @@ static float r_gut3_onbutt(void) {
     got_hit_fx(2, 5, 1, 0, 0, 0.0f, 0);
     plyr_obj->flags.launched = 0;
     force_away(0.1f, 3, 0.9f, 8);
-    blend_to_ani(shared_ani.gut_on_butt, 3, 0.33f);
+    blend_to_ani(shared_ani[SHARED_ANI_GUT_ON_BUTT], 3, 0.33f);
     ani_to_frame_x(18.0f);
     if (large_ground_fx != 0) {
         large_ground_fx();
@@ -2368,7 +2300,7 @@ static float r_jax_piston_hi(void) {
     high_flash_check();
     face_opponent_now();
     got_hit_fx(0, 1, 5, 4, 0, 0.025f, 0);
-    blend_to_ani(shared_ani.jax_piston_high, 3, 0.33f);
+    blend_to_ani(shared_ani[SHARED_ANI_JAX_PISTON_HIGH], 3, 0.33f);
     plyr_anim_pdata->weight = 0.0f;
     ani_to_blend_frame(10.0f);
     aproc->vtbl->jump_sleep(p_blend_to_stance_in_10, 0.0f);
@@ -2380,7 +2312,7 @@ static float r_jax_piston_lo(void) {
     face_opponent_now();
     got_hit_fx(2, 4, 5, 0, 0, 0.0f, 0);
     adjust_my_damage_multiplier(0.75f);
-    blend_to_ani(shared_ani.jax_piston_low, 3, 0.2f);
+    blend_to_ani(shared_ani[SHARED_ANI_JAX_PISTON_LOW], 3, 0.2f);
     plyr_anim_pdata->weight = 0.0f;
     ani_to_frame_x(20.0f);
     plyr_pdata->summon_position_x = 15.0f;
@@ -2417,7 +2349,7 @@ static float chest_stumble_both(void) {
     ground_me(plyr_obj != 0 ? as_mkhdr(&plyr_obj->hdr) : 0);
     plyr_anim_pdata->weight = 1.3f;
     plyr_anim_pdata->step = 0.7f;
-    blend_to_ani_frame(shared_ani.chest_stumble, 3, 0.33f, 7.0f);
+    blend_to_ani_frame(shared_ani[SHARED_ANI_CHEST_STUMBLE], 3, 0.33f, 7.0f);
     set_anim_hiframe(47.0f);
     ani_to_blend_frame(15.0f);
     blend_to_stance(0.1f);
@@ -2560,7 +2492,7 @@ static float r_subzero_iceball(void) {
         face_opponent_now();
         plyr_pdata->summon_position_x = plyr_obj->pos.value.x;
         plyr_pdata->summon_position_z = plyr_obj->pos.value.z;
-        glitch_to_ani(shared_ani.falling_back, 3);
+        glitch_to_ani(shared_ani[SHARED_ANI_FALLING_BACK], 3);
         plyr_anim_pdata->frame = 23.0f;
         ani_1_frame();
         plyr_obj->pos.value.x = plyr_pdata->summon_position_x;
@@ -2627,13 +2559,13 @@ static float r_null(void) {
 static float r_throw(void) {
     high_flash_check();
     face_opponent_now();
-    blend_to_ani(shared_ani.throw_fall, 3, 0.2f);
+    blend_to_ani(shared_ani[SHARED_ANI_THROW_FALL], 3, 0.2f);
     plyr_anim_pdata->step = 1.0f;
     ani_to_frame_x(39.0f);
     land_chores(0xD7F, 0xCB8, 3.0f, 0.03f);
     ani_to_end();
     plyr_obj->ang.y += 3.14f;
-    set_anim_script(plyr_anim_pdata, shared_ani.throw_getup, 3);
+    set_anim_script(plyr_anim_pdata, shared_ani[SHARED_ANI_BACK_GETUP_12], 3);
     aproc->vtbl->jump_sleep(j_getup_back_12, 0.0f);
     return 0.0f;
 }
@@ -2683,7 +2615,7 @@ float r_hit_wall(void) {
     plyr_pdata->hit_streak++;
     plyr_pdata->his_plyr_pdata->hit_streak = 0;
     shake_hit_voice(2, 0.02f, 9, 8);
-    blend_to_ani(shared_ani.wall_hit, 3, 0.5f);
+    blend_to_ani(shared_ani[SHARED_ANI_WALL_HIT], 3, 0.5f);
     plyr_anim_pdata->step = 0.8f;
     ani_to_frame_x(7.0f);
     plyr_obj->gravity = -0.0075f;

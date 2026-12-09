@@ -9,6 +9,7 @@
 #include "game/constrain.h"
 #include "game/moveset.h"
 #include "game/plyr.h"
+#include "game/anim_tables.h"
 #include "game/pfxscript_api.h"
 #include "game/plyr_globals.h"
 #include "game/plyrprofile.h"
@@ -64,7 +65,7 @@ struct LoadPlyrModelPdata {
     union LoadPlyrFlags flags;
 };
 
-unsigned char shared_ani[0x480];
+AniData* shared_ani[SHARED_ANI_COUNT];
 static PlyrPdata _mkpdata_plyrs[PLYR_PDATA_POOL_COUNT];
 int g_perform_validation = 1;
 PlyrPdata* free_mkpdata_plyrs;

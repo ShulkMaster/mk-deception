@@ -28,7 +28,7 @@ typedef struct PebbleData {
     MkHdr hdr;
     Pebble* pebbles;
     int count;
-    int active_count;
+    int capacity;
     PebbleRenderData* render_data;
     void* user_data;
     PebbleFlags* flags;

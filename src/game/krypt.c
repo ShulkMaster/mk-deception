@@ -10,6 +10,7 @@
 #include "math/mk_math.h"
 
 #include "game/bgnd.h"
+#include "game/anim_tables.h"
 #include "game/attract.h"
 #include "game/game_info.h"
 #include "game/menu.h"
@@ -116,7 +117,6 @@ struct KryptCharacterMonitorPdata {
     int elapsed_ticks;
 };
 
-extern AnimScript* bgnd_animations[];
 extern int konquest_human_bones[];
 extern MkFlippedBoneMap flipped_konquest_human_bones;
 extern struct GroundCollisionEntry monk_ground_colls[];
@@ -463,7 +463,7 @@ static inline void krypt_update_wallet_text(void) {
     int i;
 
     for (i = 0; i < 6; i++) {
-        format_value_to_display(value, krypt_pdata->profile_common->koin_totals[i]);
+        format_value_to_display(value, krypt_pdata->profile_common->koins[i]);
         string_obj = krypt_pdata->wallet_text[i].obj;
         string_obj = MK_LIVE(string_obj, krypt_pdata->wallet_text[i].obj_instance);
         if (string_obj != 0) {
@@ -609,14 +609,14 @@ static void award_koins(void) {
     }
     koin_type = entry->movie_kind - 100;
     amount = entry->unlock_or_movie;
-    totals = krypt_pdata->profile_common->koin_totals;
+    totals = krypt_pdata->profile_common->koins;
     profile = krypt_pdata->profile_common;
     old_total = totals[koin_type];
     totals[koin_type] += amount;
-    profile->koin_earned[koin_type] += amount;
+    profile->lifetime_koins[koin_type] += amount;
     if (save_profile(menu_player, 2) == 0) {
         totals[koin_type] -= amount;
-        profile->koin_earned[koin_type] -= amount;
+        profile->lifetime_koins[koin_type] -= amount;
         _mkproc_sleep_ticks = 1.0f;
         mkproc_sleep();
     } else {
@@ -728,8 +728,8 @@ static float p_setup_krypt(void) {
     int file_len;
     int string_len;
     MkObj* light;
-    CamVec3 cam_pos = {-1.126f, 6.534f, 58.529f};
-    CamVec3 cam_ang = {0.215f, 0.38f, 0.0f};
+    Vec cam_pos = {-1.126f, 6.534f, 58.529f};
+    Vec cam_ang = {0.215f, 0.38f, 0.0f};
     MkHdr* random_noise_pdata;
     struct KryptCharacterMonitorPdata* monitor_pdata;
 
@@ -796,7 +796,7 @@ static float p_setup_krypt(void) {
 
     bgnd_anim_camera_setup();
     cam_set_intro_cam_pause_ticks(60.0f);
-    camera_init_animation(bgnd_animations[30], 0);
+    camera_init_animation(bgnd_animations[BGND_ANI_INTRO_CAMERA], 0);
     camera_run_animation(0);
     turn_camera_on();
     fade_from_black(0x14, 0);
@@ -1337,14 +1337,14 @@ static int deduct_koins(int amount, unsigned int koin_type) {
         return 1;
     }
 
-    totals = krypt_pdata->profile_common->koin_totals;
+    totals = krypt_pdata->profile_common->koins;
     profile = krypt_pdata->profile_common;
     old_total = totals[koin_type];
     totals[koin_type] = old_total - amount;
-    profile->koin_spent[koin_type] += amount;
+    profile->spent_koins[koin_type] += amount;
     if (save_profile(menu_player, 2) == 0) {
         totals[koin_type] += amount;
-        profile->koin_spent[koin_type] -= amount;
+        profile->spent_koins[koin_type] -= amount;
         return 0;
     }
 
@@ -1615,7 +1615,7 @@ static float handle_controller_input(void) {
         if (opened != 0) {
             snd_req(0x1AA8);
         } else {
-            totals = krypt_pdata->profile_common->koin_totals;
+            totals = krypt_pdata->profile_common->koins;
             if ((unsigned int)kind == 6) {
                 key_bit = get_konquest_key_bit(cost);
                 if (key_bit < 0) {
@@ -2303,7 +2303,7 @@ void force_wallet_to_open_position(void) {
     krypt_set_wallet_text_y(0x22);
 
     for (i = 0; i < 6; i++) {
-        format_value_to_display(value, krypt_pdata->profile_common->koin_totals[i]);
+        format_value_to_display(value, krypt_pdata->profile_common->koins[i]);
         wallet_text = krypt_pdata->wallet_text;
         text = MK_LIVE(wallet_text[i].obj, wallet_text[i].obj_instance);
         if (text != 0) {

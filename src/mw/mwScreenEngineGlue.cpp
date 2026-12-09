@@ -414,7 +414,7 @@ public:
 
     int fxId;
     int fxHandle;
-    void* pfx;
+    MkPfx* pfx;
     int hide;
 };
 
@@ -2548,7 +2548,7 @@ void ScreenParticle::SetPosition(_MKV3D* pos) {
 
 void ScreenParticle::SetVisible(unsigned int visible) {
     this->hide = (visible == 0);
-    hide_pfx((MkPfx*)this->pfx, this->hide);
+    hide_pfx(this->pfx, this->hide);
 }
 
 unsigned int ScreenParticle::IsVisible() {
@@ -2576,7 +2576,7 @@ void ScreenParticle::Render(ScreenRenderInfo* info) {
         }
         current_render_state = 3;
         curr_pipeline_used = 0;
-        render_pfx((MkPfx*)this->pfx);
+        render_pfx(this->pfx);
     }
 }
 void ScreenParticle::Start() {
@@ -5562,31 +5562,31 @@ int wager_load_koin_count_string_array(PLYR_NUM player) {
     char buffer[80];
 
     if (player == 0 && p1_profile_status == 1) {
-        sprintf(buffer, "%d", p1_profile.koins[5]);
+        sprintf(buffer, "%d", p1_profile.common.koins[5]);
         strcpy(wager_p1_koin_count_string_matrix[0], buffer);
-        sprintf(buffer, "%d", p1_profile.koins[4]);
+        sprintf(buffer, "%d", p1_profile.common.koins[4]);
         strcpy(wager_p1_koin_count_string_matrix[1], buffer);
-        sprintf(buffer, "%d", p1_profile.koins[3]);
+        sprintf(buffer, "%d", p1_profile.common.koins[3]);
         strcpy(wager_p1_koin_count_string_matrix[2], buffer);
-        sprintf(buffer, "%d", p1_profile.koins[2]);
+        sprintf(buffer, "%d", p1_profile.common.koins[2]);
         strcpy(wager_p1_koin_count_string_matrix[3], buffer);
-        sprintf(buffer, "%d", p1_profile.koins[1]);
+        sprintf(buffer, "%d", p1_profile.common.koins[1]);
         strcpy(wager_p1_koin_count_string_matrix[4], buffer);
-        sprintf(buffer, "%d", p1_profile.koins[0]);
+        sprintf(buffer, "%d", p1_profile.common.koins[0]);
         strcpy(wager_p1_koin_count_string_matrix[5], buffer);
         return 1;
     } else if (player == 1 && p2_profile_status == 1) {
-        sprintf(buffer, "%d", p2_profile.koins[5]);
+        sprintf(buffer, "%d", p2_profile.common.koins[5]);
         strcpy(wager_p2_koin_count_string_matrix[0], buffer);
-        sprintf(buffer, "%d", p2_profile.koins[4]);
+        sprintf(buffer, "%d", p2_profile.common.koins[4]);
         strcpy(wager_p2_koin_count_string_matrix[1], buffer);
-        sprintf(buffer, "%d", p2_profile.koins[3]);
+        sprintf(buffer, "%d", p2_profile.common.koins[3]);
         strcpy(wager_p2_koin_count_string_matrix[2], buffer);
-        sprintf(buffer, "%d", p2_profile.koins[2]);
+        sprintf(buffer, "%d", p2_profile.common.koins[2]);
         strcpy(wager_p2_koin_count_string_matrix[3], buffer);
-        sprintf(buffer, "%d", p2_profile.koins[1]);
+        sprintf(buffer, "%d", p2_profile.common.koins[1]);
         strcpy(wager_p2_koin_count_string_matrix[4], buffer);
-        sprintf(buffer, "%d", p2_profile.koins[0]);
+        sprintf(buffer, "%d", p2_profile.common.koins[0]);
         strcpy(wager_p2_koin_count_string_matrix[5], buffer);
         return 1;
     }

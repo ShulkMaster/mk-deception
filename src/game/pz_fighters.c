@@ -9,6 +9,7 @@
 #include "game/plyr_globals.h"
 #include "game/ejb.h"
 #include "game/plyr.h"
+#include "game/anim_tables.h"
 #include "platform/display_metrics.h"
 #include "game/minigames.h"
 #include "game/pz_fatality.h"
@@ -62,11 +63,8 @@ struct PuzzleObjectMotion {
     int arrived;
 };
 
-struct PuzzleSharedAnimations {
-    AniData* entries[149];
-};
 
-struct PuzzleSharedAnimations pz_shared_ani;
+AniData* pz_shared_ani[PZ_ANI_COUNT];
 PuzzleFightersEngine g_pz_fighters_engine;
 struct PuzzleFighterMoveTables g_pz_fighter_tables;
 ScriptSlot* pz_shared_cmo;

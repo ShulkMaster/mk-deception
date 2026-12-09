@@ -27,6 +27,7 @@
 #include "game/jmt.h"
 #include "game/ncs.h"
 #include "game/plyr.h"
+#include "game/anim_tables.h"
 #include "libmkparticle/emitter.h"
 #include "runtime/cstring.h"
 #include "rw/rwframe.h"
@@ -40,43 +41,7 @@
 typedef void (*PuzzleObjectDestroyFn)(MkObj* object, MkVtable5* vtable);
 typedef void (*PuzzleProcessSleepFn)(MkVtableMkproc* vtable);
 
-struct PuzzleSharedAnimations {
-    char pad00[0x1C];
-    AniData* solid_kick;
-    char pad20[0x30];
-    AniData* push_into_grinder;
-    char pad54[0x3C];
-    AniData* snake_eaten_start;
-    char pad94[0x0C];
-    AniData* snake_idle;
-    AniData* snake_lunge;
-    AniData* snake_bite;
-    AniData* snake_attacker;
-    AniData* snake_victim;
-    AniData* burn_hurt;
-    AniData* burn_loop;
-    AniData* burn_recover;
-    AniData* burn_summon;
-    AniData* burn_idle;
-    char padC8[0x40];
-    AniData* snake_eaten_end;
-    char pad10C[0x60];
-    AniData* head_poked;
-    char pad170[0x28];
-    AniData* burn_attacker_start;
-    AniData* burn_attacker_end;
-    char pad1A0[0x7C];
-    AniData* objects_falling_crushed;
-};
 
-struct PuzzleBaseAnimations {
-    char pad00[4];
-    AniData* walk_forward;
-    char pad08[0x1BC];
-    AniData* fatality_bounce;
-    char pad1C8[0x15C];
-    AniData* lightning_electrocution;
-};
 
 struct PuzzleFatalityHazardGroup {
     MkSobj* objects[4];
@@ -164,8 +129,6 @@ struct PuzzleFatalityDefinitions {
     struct PuzzleFatalityDefinition entries[15];
 };
 
-extern struct PuzzleSharedAnimations pz_shared_ani;
-extern struct PuzzleBaseAnimations shared_ani;
 
 struct PuzzleFatalityEngine g_pz_fighter_fatality_engine;
 
@@ -340,7 +303,7 @@ static inline void pz_snake_bite(unsigned int snake) {
     fx_pause_emit(saliva);
     transition_to_anim_script_frame(
         g_pz_fighter_fatality_engine.controller->fighter_pdata[snake],
-        pz_shared_ani.snake_bite, 0x23, 0.1f, 0.0f);
+        pz_shared_ani[PZ_ANI_SNAKE_BITE], 0x23, 0.1f, 0.0f);
     set_pdata_anim_step(
         g_pz_fighter_fatality_engine.controller->fighter_pdata[snake], 1.0f);
     _mkproc_sleep_ticks = 3.0f;
@@ -355,7 +318,7 @@ static inline void pz_snake_bite(unsigned int snake) {
             transition_to_anim_script_frame(
                 g_pz_fighter_fatality_engine.controller
                     ->fighter_pdata[snake],
-                pz_shared_ani.snake_idle, 0, 0.15f, 0.0f);
+                pz_shared_ani[PZ_ANI_SNAKE_IDLE], 0, 0.15f, 0.0f);
             set_pdata_anim_step(
                 g_pz_fighter_fatality_engine.controller
                     ->fighter_pdata[snake],
@@ -373,7 +336,7 @@ static inline void pz_snake_lunge(unsigned int snake) {
     fx_pause_emit(saliva);
     transition_to_anim_script_frame(
         g_pz_fighter_fatality_engine.controller->fighter_pdata[snake],
-        pz_shared_ani.snake_lunge, 0x23, 0.05f, 0.0f);
+        pz_shared_ani[PZ_ANI_SNAKE_LUNGE], 0x23, 0.05f, 0.0f);
     set_pdata_anim_step(
         g_pz_fighter_fatality_engine.controller->fighter_pdata[snake], 1.0f);
     _mkproc_sleep_ticks = 15.0f;
@@ -395,7 +358,7 @@ static inline void pz_snake_lunge(unsigned int snake) {
                 transition_to_anim_script_frame(
                     g_pz_fighter_fatality_engine.controller
                         ->fighter_pdata[snake],
-                    pz_shared_ani.snake_idle, 0, 0.1f, 0.0f);
+                    pz_shared_ani[PZ_ANI_SNAKE_IDLE], 0, 0.1f, 0.0f);
                 set_pdata_anim_step(
                     g_pz_fighter_fatality_engine.controller
                         ->fighter_pdata[snake],
@@ -769,7 +732,7 @@ static float pz_fighter_fatality_medium_shove(void) {
     };
 
     set_my_state(0x120B);
-    pz_fighter_attack(pz_shared_ani.push_into_grinder, &attack, 0x16);
+    pz_fighter_attack(pz_shared_ani[PZ_ANI_SHOVE], &attack, 0x16);
     g_pz_fighters_engine.fatality_ready = 1;
     ani_to_end();
     aproc->vtbl->jump_sleep(pz_fighter_exit, 0.0f);
@@ -783,7 +746,7 @@ static float pz_fighter_fatality_huge_shove(void) {
     };
 
     set_my_state(0x120B);
-    pz_fighter_attack(pz_shared_ani.push_into_grinder, &attack, 0x17);
+    pz_fighter_attack(pz_shared_ani[PZ_ANI_SHOVE], &attack, 0x17);
     g_pz_fighters_engine.fatality_ready = 1;
     ani_to_end();
     aproc->vtbl->jump_sleep(pz_fighter_exit, 0.0f);
@@ -827,7 +790,7 @@ static float pz_fighter_fatality_good_solid_kick(void) {
 
     set_my_state(0x1200);
     head_tracking_off();
-    pz_fighter_attack(pz_shared_ani.solid_kick, &attack, 0x18);
+    pz_fighter_attack(pz_shared_ani[PZ_ANI_SOLID_KICK], &attack, 0x18);
     force_forward(0.02f, 9, 0.5f, 3);
     g_pz_fighters_engine.fatality_ready = 1;
     slow_ani_x(0.44f, 19.0f);
@@ -843,7 +806,7 @@ static float pz_fighter_fatality_victim_to_exact_spot(void) {
     };
 
     set_my_state(0x120B);
-    pz_fighter_attack(pz_shared_ani.push_into_grinder, &attack, 0x38);
+    pz_fighter_attack(pz_shared_ani[PZ_ANI_SHOVE], &attack, 0x38);
     g_pz_fighters_engine.fatality_ready = 1;
     ani_to_end();
     aproc->vtbl->jump_sleep(pz_fighter_exit, 0.0f);
@@ -853,7 +816,7 @@ static float pz_fighter_fatality_victim_to_exact_spot(void) {
 float r_pz_fighter_rx_get_to_point(void) {
     face_opponent_now();
     shake_hit_voice(0, 0.02f, 0, 4);
-    blend_to_ani(shared_ani.walk_forward, 3, 0.1f);
+    blend_to_ani(shared_ani[SHARED_ANI_CHEST_STUMBLE], 3, 0.1f);
     set_ani_speed(0.55f);
     pz_fighter_inline_force_away_with_ani(0.063f, 50, 0.5f, 8);
     ani_to_blend_frame(15.0f);
@@ -875,7 +838,7 @@ static float pz_fighter_victim_fatality_bouncy(void) {
     face_opponent_now();
     stop_me();
     init_air_move();
-    blend_to_ani(shared_ani.fatality_bounce, 11, 0.2f);
+    blend_to_ani(shared_ani[SHARED_ANI_ERMAC_SLAM], 11, 0.2f);
     set_ani_speed(1.75f);
     ani_to_frame_x(5.0f);
     init_ground_move();
@@ -1129,7 +1092,7 @@ float pz_fighter_attempt_push_into_grinder(void) {
         1.1f, 55.0f, 47.0f, 1, 0, 0, 0,
     };
 
-    pz_fighter_attack(pz_shared_ani.push_into_grinder, &attack, 0x21);
+    pz_fighter_attack(pz_shared_ani[PZ_ANI_SHOVE], &attack, 0x21);
     ani_to_end();
     aproc->vtbl->jump_sleep(pz_fighter_long_exit, 0.0f);
     return 0.0f;
@@ -1359,7 +1322,7 @@ float r_pz_fighter_grinding(void) {
         noise->timer = 0;
     }
 
-    blend_to_ani(pz_shared_ani.head_poked, 3, 0.1f);
+    blend_to_ani(pz_shared_ani[PZ_ANI_HEAD_POKED], 3, 0.1f);
     set_ani_speed(0.75f);
     ani_to_frame_x(12.0f);
     bgnd_launch_fx_at_position(
@@ -1392,7 +1355,7 @@ float r_pz_fighter_grinding(void) {
         bgnd_set_fx_ang_y(3.1415927f);
     }
     ani_to_end();
-    blend_to_ani(pz_shared_ani.head_poked, 3, 0.1f);
+    blend_to_ani(pz_shared_ani[PZ_ANI_HEAD_POKED], 3, 0.1f);
     set_ani_speed(0.75f);
     ani_to_frame_x(26.0f);
 
@@ -1865,7 +1828,7 @@ static float pz_fighter_victim_head_poked(void) {
     unsigned int i;
 
     for (i = 0; i < 10; i++) {
-        blend_to_ani(pz_shared_ani.head_poked, 3, 0.1f);
+        blend_to_ani(pz_shared_ani[PZ_ANI_HEAD_POKED], 3, 0.1f);
         plyr_anim_pdata->weight = 0.0f;
         ani_to_end();
     }
@@ -2630,7 +2593,7 @@ static float pz_fighter_chomper2_victim_crushed(void) {
         bgnd_set_fx_ang_y(3.1415927f);
     }
     init_ground_move();
-    blend_to_ani(pz_shared_ani.objects_falling_crushed, 3, 0.1f);
+    blend_to_ani(pz_shared_ani[PZ_ANI_OBJECTS_FALLING_CRUSHED], 3, 0.1f);
     set_ani_speed(0.2f);
     obj_set_bone_collapse_flag(plyr_obj, 0x10);
     obj_set_bone_collapse_flag(plyr_obj, 9);
@@ -3383,7 +3346,7 @@ static float pz_fighter_objects_falling_victim_crushed(void) {
     bgnd_launch_fx_at_position(
         "chunk_crush1_fx", plyr_obj->pos.value.x, plyr_obj->pos.value.y, plyr_obj->pos.value.z);
     init_ground_move();
-    blend_to_ani(pz_shared_ani.objects_falling_crushed, 3, 0.5f);
+    blend_to_ani(pz_shared_ani[PZ_ANI_OBJECTS_FALLING_CRUSHED], 3, 0.5f);
     set_ani_speed(1.0f);
     ani_loop_more_frames(2.0f);
     bgnd_launch_fx_at_position(
@@ -3910,7 +3873,7 @@ static float pz_fighter_lightning_strike_victim_1(void) {
     plyr_obj->ang.y = 0.0f;
 
     for (cycle = 0; cycle < 8; cycle++) {
-        glitch_to_ani(pz_shared_ani.head_poked, 3);
+        glitch_to_ani(pz_shared_ani[PZ_ANI_HEAD_POKED], 3);
         for (frame = 0; frame < 14.0f; frame++) {
             shock_frame++;
             if (shock_frame > 5) {
@@ -3936,7 +3899,7 @@ static float pz_fighter_lightning_strike_victim_1(void) {
         unfreeze_player();
     }
 
-    glitch_to_ani(pz_shared_ani.head_poked, 3);
+    glitch_to_ani(pz_shared_ani[PZ_ANI_HEAD_POKED], 3);
     ani_to_frame_x(4.0f);
     snd_stop(electrical_sound);
     snd_stop(voice_sound);
@@ -3966,7 +3929,7 @@ static float pz_fighter_lightning_strike_victim_1(void) {
     }
     obj_set_bone_collapse_flag(plyr_obj, 0x10);
 
-    blend_to_ani(shared_ani.lightning_electrocution, 3, 0.1f);
+    blend_to_ani(shared_ani[SHARED_ANI_FALL_DEAD], 3, 0.1f);
     ani_to_frame_x(2.0f);
     fx_pause_emit(burning_smoke);
     ani_to_frame_x(30.0f);
@@ -4103,7 +4066,7 @@ static float r_pz_fighter_eaten(void) {
 
     pz_fighter_clear_out_external_forces();
     init_ground_move_no_aniproc();
-    blend_to_ani(pz_shared_ani.snake_eaten_start, 3, 0.1f);
+    blend_to_ani(pz_shared_ani[PZ_ANI_DONT_GET_ME], 3, 0.1f);
     snd_req(0x1AC3);
     ani_loop_more_frames(20.0f);
 
@@ -4161,7 +4124,7 @@ static float r_pz_fighter_eaten(void) {
     pfx_get_emitter(&neck_blood->vm, 0)->flags.cycle_paused = 0;
 
     fx_resume_emit(mouth_blood);
-    blend_to_ani(pz_shared_ani.snake_eaten_end, 3, 0.1f);
+    blend_to_ani(pz_shared_ani[PZ_ANI_DIZZYFALL_HOLDFACE], 3, 0.1f);
     set_ani_speed(0.5f);
     ani_to_frame_x(30.0f);
     snd_req(0x1AEF);
@@ -4246,7 +4209,7 @@ static inline void pz_snake_start_victim_anim(void) {
   transition_to_anim_script_frame(
       g_pz_fighter_fatality_engine.controller
           ->fighter_pdata[g_pz_fighters_engine.fatality_victim],
-      pz_shared_ani.snake_victim, animation_flags, 0.05f, 0.0f);
+      pz_shared_ani[PZ_ANI_SNAKE_VICTIM], animation_flags, 0.05f, 0.0f);
   set_pdata_anim_step(
       g_pz_fighter_fatality_engine.controller
           ->fighter_pdata[g_pz_fighters_engine.fatality_victim],
@@ -4333,7 +4296,7 @@ static float pz_fighters_snake_fatality_prep(void) {
         transition_to_anim_script_frame(
                 g_pz_fighter_fatality_engine.controller
                         ->fighter_pdata[g_pz_fighters_engine.fatality_attacker],
-                pz_shared_ani.snake_attacker, animation_flags, 0.05f, 0.0f);
+                pz_shared_ani[PZ_ANI_SNAKE_ATTACKER], animation_flags, 0.05f, 0.0f);
         set_pdata_anim_step(
                 g_pz_fighter_fatality_engine.controller
                         ->fighter_pdata[g_pz_fighters_engine.fatality_attacker],
@@ -4435,7 +4398,7 @@ static float pz_fighter_load_and_place_initial_snake(void) {
         snakes[i]->scale.z = 0.48f;
         insert_fgnd_mkobj(snakes[i]);
         snake_pdata[i] = animate_obj(
-            snakes[i], pz_shared_ani.snake_idle, pz_snake_bones,
+            snakes[i], pz_shared_ani[PZ_ANI_SNAKE_IDLE], pz_snake_bones,
             0, 0, 1.0f, 1);
     }
 
@@ -4593,15 +4556,15 @@ static float r_pz_fighter_burn(void) {
     random_voice(14);
     snd_req(0x1AB3);
     blend_to_ani(
-        pz_shared_ani.burn_hurt, animation_flags | 3, 0.1f);
+        pz_shared_ani[PZ_ANI_BURN_HURT], animation_flags | 3, 0.1f);
     ani_to_end();
     bgnd_launch_fx_at_bid_of_mkobj("limbburn_1", plyr_obj, 20);
     bgnd_launch_fx_at_bid_of_mkobj("limbburn_2", plyr_obj, 21);
     snd_req(0x1AB4);
-    glitch_to_ani(pz_shared_ani.burn_loop, animation_flags);
+    glitch_to_ani(pz_shared_ani[PZ_ANI_BURN_LOOP], animation_flags);
     ani_loop_more_frames(30.0f);
     snd_req(0x1AB5);
-    blend_to_ani_frame(pz_shared_ani.burn_recover, 3, 0.05f, 37.0f);
+    blend_to_ani_frame(pz_shared_ani[PZ_ANI_BURN_RECOVER], 3, 0.05f, 37.0f);
     ani_to_blend_frame(100.0f);
 
     resume_effect_at_obj_bid(
@@ -4623,10 +4586,10 @@ static float r_pz_fighter_summon_burn(void) {
     pz_fighter_clear_out_external_forces();
     head_tracking_off();
     init_ground_move_no_aniproc();
-    blend_to_ani(pz_shared_ani.burn_summon, 3, 0.1f);
+    blend_to_ani(pz_shared_ani[PZ_ANI_BURN_SUMMON], 3, 0.1f);
     set_ani_speed(3.5f);
     ani_to_end();
-    glitch_to_ani(pz_shared_ani.burn_idle, 0);
+    glitch_to_ani(pz_shared_ani[PZ_ANI_BURN_IDLE], 0);
     set_ani_speed(1.0f);
     ani_loop_more_frames(175.0f);
 
@@ -4637,7 +4600,7 @@ static float r_pz_fighter_summon_burn(void) {
     xfer_proc(plyr_anim_proc, p_anim_idle);
     plyr_obj->flags.head_tracking = 0;
     blend_to_ani(
-        pz_shared_ani.burn_attacker_start, animation_flags, 0.035f);
+        pz_shared_ani[PZ_ANI_ONE_ARM_VICTORY_START], animation_flags, 0.035f);
     set_ani_speed(0.5f);
     ani_to_frame_x(91.0f);
 
@@ -4646,7 +4609,7 @@ static float r_pz_fighter_summon_burn(void) {
     if (plyr_pdata->plyr_num == 1) {
         animation_flags |= 8;
     }
-    blend_to_ani(pz_shared_ani.burn_attacker_end, animation_flags, 0.5f);
+    blend_to_ani(pz_shared_ani[PZ_ANI_ONE_ARM_VICTORY_LOOP], animation_flags, 0.5f);
     set_ani_speed(0.5f);
     ani_loop_more_frames(1000.0f);
     aproc->vtbl->jump_sleep(p_plyr_pz_fighter_entry, 0.0f);

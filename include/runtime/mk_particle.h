@@ -14,6 +14,7 @@ typedef struct PfxColor PfxColor;
 typedef struct PfxMetrics PfxMetrics;
 struct BloodParticleDefinition;
 struct PlyrPdata;
+struct SpearProcPdata;
 
 struct PfxSlotFlagBits {
     signed char owns_bind : 1;
@@ -106,6 +107,7 @@ struct MkPfx {
         int field_2B8;
         struct PlyrPdata* blood_owner;
         PfxColor* glass_alphas;
+        struct SpearProcPdata* spear_pdata;
     };
     int field_2BC;
 };

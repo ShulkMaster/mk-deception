@@ -68,13 +68,6 @@ typedef struct ScriptRawArgs {
     ScriptRawArg slots[16];
 } ScriptRawArgs;
 
-typedef union CmdScriptRegister {
-    unsigned int word;
-    float real;
-    int i;
-    void* pointer;
-} CmdScriptRegister;
-
 /* Register file index of the script VM (fourteen 4-byte cells). */
 typedef enum CmdScriptReg {
     CMDSCRIPT_R0,
@@ -127,10 +120,7 @@ typedef struct CmdScript {
     int state;                      /* +0x20 0=idle 1=run 2=overflow */
     void* attrs_table;              /* +0x24 */
     int unk28;                      /* +0x28 */
-    union {
-        unsigned int regs[14];
-        CmdScriptRegister registers[14];
-    };                             /* +0x2c .. +0x63: integer/float script registers */
+    ScriptRawArg registers[CMDSCRIPT_REG_COUNT]; /* +0x2c .. +0x63: integer/float script registers */
     CmdScriptStackFrame stack_mem[4]; /* +0x64 .. +0x1A3 */
     CmdScriptStackFrame* stack_sp;  /* +0x1A4 */
     CmdScriptStackFrame* stack_end; /* +0x1A8 */

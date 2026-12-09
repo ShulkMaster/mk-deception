@@ -11,6 +11,7 @@
 #include "game/jmt.h"
 #include "game/moveset.h"
 #include "game/plyr.h"
+#include "game/anim_tables.h"
 #include "game/trial.h"
 #include "msl/msl_types.h"
 #include "platform/main.h"
@@ -38,6 +39,7 @@
 #include "runtime/anim_transition.h"
 #include "game/fx.h"
 #include "game/pz_fighters.h"
+#include "platform/io.h"
 
 struct EjbPlyrForcePdata {
     MkHdr hdr;
@@ -50,39 +52,7 @@ struct EjbPlyrForcePdata {
     int iterations;
 };
 
-struct EjbSharedAnimationsView {
-    AniData* pad000[4];
-    AniData* turn_around;
-    AniData* airborne_turn;
-    AniData* pad018[6];
-    AniData* step_throw_into;
-    AniData* step_throw_out;
-    AniData* pad038[118];
-    AniData* back_getup_3;
-    AniData* back_getup_3_flipped;
-    AniData* back_getup_6;
-    AniData* back_getup_6_flipped;
-    AniData* back_getup_9;
-    AniData* back_getup_9_flipped;
-    AniData* back_getup_12;
-    AniData* back_getup_12_flipped;
-    AniData* front_getup_4;
-    AniData* front_getup_4_alt;
-    AniData* front_getup_6;
-    AniData* front_getup_6_alt;
-    AniData* front_getup_10;
-    AniData* front_getup_10_alt;
-    AniData* front_getup_12;
-    AniData* sit_getup_6;
-    AniData* sit_getup_12;
-    AniData* chamber_to_stance;
-    AniData* chamber_to_stance_2;
-    AniData* pad25C[5];
-    AniData* reverse_to_stance;
-};
-RETAIL_LAYOUT_CHECK(EjbSharedAnimationsViewSizeCheck, sizeof(struct EjbSharedAnimationsView) == (628 / 4) * sizeof(AniData*));
 
-int check_switch(SwitchData* data, int switch_id);
 int is_plyr_blocking(PlyrPdata* pdata);
 void set_plyr_attack_region(
     int use_body, float radius, float extension);
@@ -103,7 +73,6 @@ void trial_register_combo(
     int player, int hit_count, PlyrPdata* pdata, float damage);
 int is_he_blocking_throw(void);
 
-extern struct EjbSharedAnimationsView shared_ani;
 
 static void tremor_collision_check(void);
 static void scorpion_summon_read(void);
@@ -228,7 +197,7 @@ static inline int blend_to_stance_inline(float blend_rate) {
         (unsigned int)exec_tick_ctr) {
         ejb_sleep_ticks(1.0f);
     }
-    if (check_switch(plyr_pdata->switch_data, 0xE) != 0 &&
+    if (check_switch(plyr_pdata->controller_port, 0xE) != 0 &&
         (plyr_pdata->state & 0x100)) {
         crouching = 1;
         transition_to_anim_script(
@@ -380,7 +349,7 @@ int is_he_duck_blocking(void) {
     }
 
     if (is_plyr_blocking(his_pdata) != 0) {
-        return check_switch(his_pdata->switch_data, 0xE);
+        return check_switch(his_pdata->controller_port, 0xE);
     }
     return 0;
 }
@@ -394,7 +363,7 @@ int am_i_duck_blocking(void) {
     }
 
     if (is_plyr_blocking(plyr_pdata) != 0) {
-        return check_switch(plyr_pdata->switch_data, 0xE);
+        return check_switch(plyr_pdata->controller_port, 0xE);
     }
     return 0;
 }
@@ -421,7 +390,7 @@ int is_he_blocking_throw(void) {
         duck_blocking = 0;
     } else {
         duck_blocking =
-            check_switch(plyr_pdata->switch_data, 0xE);
+            check_switch(plyr_pdata->controller_port, 0xE);
     }
     if (duck_blocking != 0) {
         blocking = 0;
@@ -488,7 +457,7 @@ int is_plyr_blocking(PlyrPdata* player) {
     if (!g_game_info.flag_bits.lens_flare_enabled) {
         return 0;
     }
-    return check_switch(player->switch_data, 1) != 0;
+    return check_switch(player->controller_port, 1) != 0;
 }
 
 int is_he_blocking(void) {
@@ -718,12 +687,12 @@ float j_getup_front_4(void) {
     plyr_obj->flags.tightrope_restricted = 1;
     if ((plyr_anim_pdata->flags & 8) != 0) {
         transition_to_anim_script(
-            plyr_anim_pdata, shared_ani.front_getup_10_alt,
+            plyr_anim_pdata, shared_ani[SHARED_ANI_FRONT_GETUP_10_ALT],
             3, 0.1f);
         ejb_sleep_ticks(1.0f);
     } else {
         transition_to_anim_script(
-            plyr_anim_pdata, shared_ani.front_getup_4_alt,
+            plyr_anim_pdata, shared_ani[SHARED_ANI_FRONT_GETUP_4_ALT],
             3, 0.1f);
         ejb_sleep_ticks(1.0f);
     }
@@ -741,7 +710,7 @@ float j_getup_sit_12(void) {
 
     plyr_obj->flags.tightrope_restricted = 1;
     transition_to_anim_script(
-        plyr_anim_pdata, shared_ani.sit_getup_12, 3, 0.1f);
+        plyr_anim_pdata, shared_ani[SHARED_ANI_SIT_GETUP_12], 3, 0.1f);
     ejb_sleep_ticks(1.0f);
     plyr_anim_pdata->step = 1.2f;
     aproc->vtbl->jump_sleep(p_blend_to_stance_in_10, 0.0f);
@@ -757,7 +726,7 @@ float j_getup_sit_6(void) {
 
     plyr_obj->flags.tightrope_restricted = 1;
     transition_to_anim_script(
-        plyr_anim_pdata, shared_ani.sit_getup_6, 3, 0.1f);
+        plyr_anim_pdata, shared_ani[SHARED_ANI_SIT_GETUP_6], 3, 0.1f);
     ejb_sleep_ticks(1.0f);
     plyr_anim_pdata->step = 1.2f;
     aproc->vtbl->jump_sleep(p_blend_to_stance_in_10, 0.0f);
@@ -774,7 +743,7 @@ float j_getup_front_6(void) {
     liukang_in_fight_random_snd_check();
     plyr_obj->flags.tightrope_restricted = 1;
     transition_to_anim_script(
-        plyr_anim_pdata, shared_ani.front_getup_6, 3, 0.1f);
+        plyr_anim_pdata, shared_ani[SHARED_ANI_FRONT_GETUP_6], 3, 0.1f);
     ejb_sleep_ticks(1.0f);
     plyr_anim_pdata->step = 1.2f;
     aproc->vtbl->jump_sleep(p_blend_to_stance_in_10, 0.0f);
@@ -790,7 +759,7 @@ float j_getup_front_10(void) {
 
     plyr_obj->flags.tightrope_restricted = 1;
     transition_to_anim_script(
-        plyr_anim_pdata, shared_ani.front_getup_10_alt, 3, 0.1f);
+        plyr_anim_pdata, shared_ani[SHARED_ANI_FRONT_GETUP_10_ALT], 3, 0.1f);
     ejb_sleep_ticks(1.0f);
     plyr_anim_pdata->step = 1.2f;
     aproc->vtbl->jump_sleep(p_blend_to_stance_in_10, 0.0f);
@@ -807,7 +776,7 @@ float j_getup_front_12(void) {
     liukang_in_fight_random_snd_check();
     plyr_obj->flags.tightrope_restricted = 1;
     transition_to_anim_script(
-        plyr_anim_pdata, shared_ani.front_getup_12, 3, 0.1f);
+        plyr_anim_pdata, shared_ani[SHARED_ANI_FRONT_GETUP_12], 3, 0.1f);
     ejb_sleep_ticks(1.0f);
     plyr_anim_pdata->step = 1.2f;
     aproc->vtbl->jump_sleep(p_blend_to_stance_in_10, 0.0f);
@@ -824,11 +793,11 @@ float j_getup_back_3(void) {
     plyr_obj->flags.tightrope_restricted = 1;
     if ((plyr_anim_pdata->flags & 8) != 0) {
         transition_to_anim_script(
-            plyr_anim_pdata, shared_ani.back_getup_9, 3, 0.1f);
+            plyr_anim_pdata, shared_ani[SHARED_ANI_BACK_GETUP_9], 3, 0.1f);
         ejb_sleep_ticks(1.0f);
     } else {
         transition_to_anim_script(
-            plyr_anim_pdata, shared_ani.back_getup_3, 3, 0.1f);
+            plyr_anim_pdata, shared_ani[SHARED_ANI_BACK_GETUP_3], 3, 0.1f);
         ejb_sleep_ticks(1.0f);
     }
     plyr_anim_pdata->step = 1.2f;
@@ -846,7 +815,7 @@ float j_getup_back_12(void) {
     liukang_in_fight_random_snd_check();
     plyr_obj->flags.tightrope_restricted = 1;
     transition_to_anim_script(
-        plyr_anim_pdata, shared_ani.back_getup_12, 3, 0.1f);
+        plyr_anim_pdata, shared_ani[SHARED_ANI_BACK_GETUP_12], 3, 0.1f);
     ejb_sleep_ticks(1.0f);
     plyr_anim_pdata->step = 1.2f;
     aproc->vtbl->jump_sleep(p_blend_to_stance_in_10, 0.0f);
@@ -863,7 +832,7 @@ float j_getup_back_6(void) {
     liukang_in_fight_random_snd_check();
     plyr_obj->flags.tightrope_restricted = 1;
     transition_to_anim_script(
-        plyr_anim_pdata, shared_ani.back_getup_6, 3, 0.1f);
+        plyr_anim_pdata, shared_ani[SHARED_ANI_BACK_GETUP_6], 3, 0.1f);
     ejb_sleep_ticks(1.0f);
     plyr_anim_pdata->step = 1.2f;
     aproc->vtbl->jump_sleep(p_blend_to_stance_in_10, 0.0f);
@@ -886,7 +855,7 @@ float j_getup_back_9(void) {
 
     plyr_obj->flags.tightrope_restricted = 1;
     transition_to_anim_script(
-        plyr_anim_pdata, shared_ani.back_getup_9, 3, 0.1f);
+        plyr_anim_pdata, shared_ani[SHARED_ANI_BACK_GETUP_9], 3, 0.1f);
     ejb_sleep_ticks(1.0f);
     plyr_anim_pdata->step = 1.2f;
     ani_to_blend_frame(10.0f);
@@ -1130,13 +1099,13 @@ void rotate_towards_position(Vec* target, float max_step) {
         set_my_state_impl(0x201);
         init_air_move_no_aniproc();
         ani_with_new_angle_y(
-            shared_ani.airborne_turn, 3, 9.0f, 1.0f, 0.1f);
+            shared_ani[SHARED_ANI_AIRBORNE_TURN], 3, 9.0f, 1.0f, 0.1f);
         snd_req(0xD6B);
         if (plyr_anim_pdata->last_exec_tick ==
             (unsigned int)exec_tick_ctr) {
             ejb_sleep_ticks(1.0f);
         }
-        if (check_switch(plyr_pdata->switch_data, 0xE) != 0 &&
+        if (check_switch(plyr_pdata->controller_port, 0xE) != 0 &&
             (plyr_pdata->state & 0x100) != 0) {
             transition_to_anim_script(
                 plyr_anim_pdata, plyr_pdata->fighter_definition->duck_animation,
@@ -1205,7 +1174,7 @@ void rotate_towards_him(float max_step) {
             set_my_state_impl(0x201);
             xfer_proc(plyr_anim_proc, p_anim_idle);
             transition_to_anim_script(
-                plyr_anim_pdata, shared_ani.turn_around, 3, 0.125f);
+                plyr_anim_pdata, shared_ani[SHARED_ANI_TURN_AROUND], 3, 0.125f);
             plyr_anim_pdata->step = 0.6f;
             ejb_sleep_ticks(1.0f);
             while (plyr_anim_pdata->frame < 4.8f) {
@@ -1950,7 +1919,7 @@ static inline void exit_reaction_common(void) {
             (unsigned int)exec_tick_ctr) {
             ejb_sleep_ticks(1.0f);
         }
-        if (check_switch(plyr_pdata->switch_data, 0xE) != 0 &&
+        if (check_switch(plyr_pdata->controller_port, 0xE) != 0 &&
             (plyr_pdata->state & 0x100)) {
             transition_to_anim_script(
                 plyr_anim_pdata, plyr_pdata->fighter_definition->duck_animation,
@@ -2054,7 +2023,7 @@ float j_exit_6(void) {
             (unsigned int)exec_tick_ctr) {
             ejb_sleep_ticks(1.0f);
         }
-        if (check_switch(plyr_pdata->switch_data, 0xE) != 0 &&
+        if (check_switch(plyr_pdata->controller_port, 0xE) != 0 &&
             (plyr_pdata->state & 0x100)) {
             transition_to_anim_script(
                 plyr_anim_pdata,
@@ -2141,7 +2110,7 @@ float j_blend_to_stance_in_x(void) {
         (unsigned int)exec_tick_ctr) {
         ejb_sleep_ticks(1.0f);
     }
-    if (check_switch(plyr_pdata->switch_data, 0xE) != 0 &&
+    if (check_switch(plyr_pdata->controller_port, 0xE) != 0 &&
         (plyr_pdata->state & 0x100) != 0) {
         transition_to_anim_script(
             plyr_anim_pdata,
@@ -2171,7 +2140,7 @@ static inline void glitch_to_stance_impl(float blend_rate) {
         _mkproc_sleep_ticks = 1.0f;
         aproc->vtbl->sleep();
     }
-    if (check_switch(plyr_pdata->switch_data, 0xE) != 0 &&
+    if (check_switch(plyr_pdata->controller_port, 0xE) != 0 &&
         (plyr_pdata->state & 0x100)) {
         transition_to_anim_script(
             plyr_anim_pdata,
@@ -2201,7 +2170,7 @@ float p_glitch_to_stance(void) {
 float p_reverse_to_stance_in_10(void) {
     plyr_anim_pdata->step = 1.0f;
     transition_to_anim_script(
-        plyr_anim_pdata, shared_ani.reverse_to_stance, 3, 0.1f);
+        plyr_anim_pdata, shared_ani[SHARED_ANI_REVERSE_TO_STANCE], 3, 0.1f);
     ejb_sleep_ticks(1.0f);
     ani_clamped_advance_to_frame(plyr_anim_pdata, 11.0f);
     aproc->vtbl->jump_sleep(p_blend_to_stance_in_10, 0.0f);
@@ -2951,16 +2920,16 @@ static inline int joypad_state_5_impl(PlyrPdata* pdata) {
     if (pdata->drone_request != 0) {
         return 0;
     }
-    if (check_switch(pdata->switch_data, 0xC) != 0) {
+    if (check_switch(pdata->controller_port, 0xC) != 0) {
         return 1;
     }
-    if (check_switch(pdata->switch_data, 0xE) != 0) {
+    if (check_switch(pdata->controller_port, 0xE) != 0) {
         if (state == 0x100) {
             return 0;
         }
         return 2;
     }
-    if (check_switch(pdata->switch_data, 0xD) != 0) {
+    if (check_switch(pdata->controller_port, 0xD) != 0) {
         MkObj* opponent = pdata->his_plyr_pdata->plyr_info->slot.mirror_a;
         MkObj* object = pdata->plyr_info->slot.mirror_a;
         float camera_z = camera_obj->pos.value.z;
@@ -2971,7 +2940,7 @@ static inline int joypad_state_5_impl(PlyrPdata* pdata) {
 
         return direction < 0.0f ? 3 : 4;
     }
-    if (check_switch(pdata->switch_data, 0xF) != 0) {
+    if (check_switch(pdata->controller_port, 0xF) != 0) {
         MkObj* opponent = pdata->his_plyr_pdata->plyr_info->slot.mirror_a;
         MkObj* object = pdata->plyr_info->slot.mirror_a;
         float camera_z = camera_obj->pos.value.z;
@@ -3007,18 +2976,18 @@ int joypad_state_5(PlyrPdata* pdata) {
     if (pdata->drone_request != 0) {
         return 0;
     }
-    if (check_switch(pdata->switch_data, 0xC) != 0) {
+    if (check_switch(pdata->controller_port, 0xC) != 0) {
         return 1;
     }
-    if (check_switch(pdata->switch_data, 0xE) != 0) {
+    if (check_switch(pdata->controller_port, 0xE) != 0) {
         return state == 0x100 ? 0 : 2;
     }
-    if (check_switch(pdata->switch_data, 0xD) != 0) {
+    if (check_switch(pdata->controller_port, 0xD) != 0) {
         float direction = joypad_camera_direction(pdata);
 
         return direction < 0.0f ? 3 : 4;
     }
-    if (check_switch(pdata->switch_data, 0xF) != 0) {
+    if (check_switch(pdata->controller_port, 0xF) != 0) {
         float direction = joypad_camera_direction(pdata);
 
         return direction > 0.0f ? 3 : 4;
@@ -3030,22 +2999,22 @@ int my_pad_position(void) {
     if (plyr_pdata->drone_request != 0) {
         return 0;
     }
-    if (check_switch(plyr_pdata->switch_data, 0xF) != 0) {
-        if (check_switch(plyr_pdata->switch_data, 0xE) != 0) {
+    if (check_switch(plyr_pdata->controller_port, 0xF) != 0) {
+        if (check_switch(plyr_pdata->controller_port, 0xE) != 0) {
             return 5;
         }
         return 1;
     }
-    if (check_switch(plyr_pdata->switch_data, 0xD) != 0) {
-        if (check_switch(plyr_pdata->switch_data, 0xE) != 0) {
+    if (check_switch(plyr_pdata->controller_port, 0xD) != 0) {
+        if (check_switch(plyr_pdata->controller_port, 0xE) != 0) {
             return 5;
         }
         return 2;
     }
-    if (check_switch(plyr_pdata->switch_data, 0xC) != 0) {
+    if (check_switch(plyr_pdata->controller_port, 0xC) != 0) {
         return 3;
     }
-    return check_switch(plyr_pdata->switch_data, 0xE) != 0 ? 4 : 0;
+    return check_switch(plyr_pdata->controller_port, 0xE) != 0 ? 4 : 0;
 }
 
 float which_way_is_towards(void) {
@@ -3545,7 +3514,7 @@ void glitch_to_fstance(float blend_rate) {
         _mkproc_sleep_ticks = 1.0f;
         aproc->vtbl->sleep();
     }
-    if (check_switch(plyr_pdata->switch_data, 0xE) != 0 &&
+    if (check_switch(plyr_pdata->controller_port, 0xE) != 0 &&
         (plyr_pdata->state & 0x100)) {
         transition_to_anim_script(
             plyr_anim_pdata, plyr_pdata->fighter_definition->duck_animation,
@@ -3579,7 +3548,7 @@ int blend_to_fstance(float blend_rate) {
         _mkproc_sleep_ticks = 1.0f;
         aproc->vtbl->sleep();
     }
-    if (check_switch(plyr_pdata->switch_data, 0xE) != 0 &&
+    if (check_switch(plyr_pdata->controller_port, 0xE) != 0 &&
         (plyr_pdata->state & 0x100)) {
         crouching = 1;
         fighter = plyr_pdata->fighter_definition;
@@ -3640,7 +3609,7 @@ float p_chamber_to_stance_2(void) {
 
     animation = plyr_anim_pdata;
     transition_to_anim_script(
-        plyr_anim_pdata, shared_ani.chamber_to_stance_2,
+        plyr_anim_pdata, shared_ani[SHARED_ANI_CHAMBER_TO_STANCE_2],
         3, animation->landing_start);
     _mkproc_sleep_ticks = 1.0f;
     aproc->vtbl->sleep();
@@ -3654,7 +3623,7 @@ float p_chamber_to_stance(void) {
     MkHdr* object_hdr;
 
     transition_to_anim_script(
-        plyr_anim_pdata, shared_ani.chamber_to_stance,
+        plyr_anim_pdata, shared_ani[SHARED_ANI_CHAMBER_TO_STANCE],
         3, 0.2f);
     ejb_sleep_ticks(1.0f);
     ejb_anim_advance_to_frame(plyr_anim_pdata, 6.0f);
@@ -3662,7 +3631,7 @@ float p_chamber_to_stance(void) {
         (unsigned int)exec_tick_ctr) {
         ejb_sleep_ticks(1.0f);
     }
-    if (check_switch(plyr_pdata->switch_data, 0xE) != 0 &&
+    if (check_switch(plyr_pdata->controller_port, 0xE) != 0 &&
         (plyr_pdata->state & 0x100)) {
         transition_to_anim_script(
             plyr_anim_pdata, plyr_pdata->fighter_definition->duck_animation,
@@ -3714,7 +3683,7 @@ float j_exit_blend_stance(void) {
         (unsigned int)exec_tick_ctr) {
         ejb_sleep_ticks(1.0f);
     }
-    if (check_switch(plyr_pdata->switch_data, 0xE) != 0 &&
+    if (check_switch(plyr_pdata->controller_port, 0xE) != 0 &&
         (plyr_pdata->state & 0x100)) {
         transition_to_anim_script(
             plyr_anim_pdata, plyr_pdata->fighter_definition->duck_animation,
@@ -3846,7 +3815,7 @@ float j_stay_down_dead(void) {
                 (unsigned int)exec_tick_ctr) {
                 ejb_sleep_ticks(1.0f);
             }
-            if (check_switch(plyr_pdata->switch_data, 0xE) != 0 &&
+            if (check_switch(plyr_pdata->controller_port, 0xE) != 0 &&
                 (plyr_pdata->state & 0x100) != 0) {
                 transition_to_anim_script(
                     plyr_anim_pdata,
@@ -3892,7 +3861,7 @@ float j_stay_down_dead(void) {
         (unsigned int)exec_tick_ctr) {
         ejb_sleep_ticks(1.0f);
     }
-    if (check_switch(plyr_pdata->switch_data, 0xE) != 0 &&
+    if (check_switch(plyr_pdata->controller_port, 0xE) != 0 &&
         (plyr_pdata->state & 0x100) != 0) {
         transition_to_anim_script(
             plyr_anim_pdata,
@@ -4402,14 +4371,14 @@ int is_fast_getup(void) {
         ((his_obj->pos.value.x - camera_x) *
          -(plyr_obj->pos.value.z - camera_z));
     if (cross < 0.0f) {
-        direction_pressed = check_switch(plyr_pdata->switch_data, 0xF);
+        direction_pressed = check_switch(plyr_pdata->controller_port, 0xF);
     } else {
-        direction_pressed = check_switch(plyr_pdata->switch_data, 0xD);
+        direction_pressed = check_switch(plyr_pdata->controller_port, 0xD);
     }
     if (direction_pressed != 0) {
         return 1;
     }
-    return check_switch(plyr_pdata->switch_data, 0xC) != 0;
+    return check_switch(plyr_pdata->controller_port, 0xC) != 0;
 }
 
 static inline void face_opponent_for_reverse_roll(void) {
@@ -4467,19 +4436,19 @@ float front_rollup_check(void) {
          -(his_obj->pos.value.z - camera_z)) -
         ((his_obj->pos.value.x - camera_x) *
          -(plyr_obj->pos.value.z - camera_z)) < 0.0f) {
-        direction_pressed = check_switch(plyr_pdata->switch_data, 0xF);
+        direction_pressed = check_switch(plyr_pdata->controller_port, 0xF);
     } else {
-        direction_pressed = check_switch(plyr_pdata->switch_data, 0xD);
+        direction_pressed = check_switch(plyr_pdata->controller_port, 0xD);
     }
     if (direction_pressed != 0) {
         aproc->vtbl->jump_sleep(front_rollup, 0.0f);
         return 0.0f;
     }
-    if (check_switch(plyr_pdata->switch_data, 0xC)) {
+    if (check_switch(plyr_pdata->controller_port, 0xC)) {
         aproc->vtbl->jump_sleep(j_front_roll_left, 0.0f);
         return 0.0f;
     }
-    if (check_switch(plyr_pdata->switch_data, 0xE)) {
+    if (check_switch(plyr_pdata->controller_port, 0xE)) {
         aproc->vtbl->jump_sleep(j_front_roll_right, 0.0f);
         return 0.0f;
     }
@@ -4528,20 +4497,20 @@ float back_rollup_check_reverse(void) {
          -(his_obj->pos.value.z - camera_z)) -
         ((his_obj->pos.value.x - camera_x) *
          -(plyr_obj->pos.value.z - camera_z)) < 0.0f) {
-        direction_pressed = check_switch(plyr_pdata->switch_data, 0xF);
+        direction_pressed = check_switch(plyr_pdata->controller_port, 0xF);
     } else {
-        direction_pressed = check_switch(plyr_pdata->switch_data, 0xD);
+        direction_pressed = check_switch(plyr_pdata->controller_port, 0xD);
     }
     if (direction_pressed != 0) {
         face_opponent_for_reverse_roll();
         aproc->vtbl->jump_sleep(j_ass_rollup, 0.0f);
         return 0.0f;
     }
-    if (check_switch(plyr_pdata->switch_data, 0xC) != 0) {
+    if (check_switch(plyr_pdata->controller_port, 0xC) != 0) {
         aproc->vtbl->jump_sleep(j_back_rollup_IN, 0.0f);
         return 0.0f;
     }
-    if (check_switch(plyr_pdata->switch_data, 0xE) != 0) {
+    if (check_switch(plyr_pdata->controller_port, 0xE) != 0) {
         aproc->vtbl->jump_sleep(j_back_rollup_OUT, 0.0f);
         return 0.0f;
     }
@@ -4583,9 +4552,9 @@ float back_rollup_check(void) {
             return 0.0f;
         }
     }
-    if (check_switch(plyr_pdata->switch_data, 0xE) != 0) {
-        if (check_switch(plyr_pdata->switch_data, 0xD) != 0 ||
-            check_switch(plyr_pdata->switch_data, 0xF) != 0) {
+    if (check_switch(plyr_pdata->controller_port, 0xE) != 0) {
+        if (check_switch(plyr_pdata->controller_port, 0xD) != 0 ||
+            check_switch(plyr_pdata->controller_port, 0xF) != 0) {
             aproc->vtbl->jump_sleep(back_to_crouch, 0.0f);
             return 0.0f;
         }
@@ -4598,15 +4567,15 @@ float back_rollup_check(void) {
          -(his_obj->pos.value.z - camera_z)) -
         ((his_obj->pos.value.x - camera_x) *
          -(plyr_obj->pos.value.z - camera_z)) < 0.0f) {
-        direction_pressed = check_switch(plyr_pdata->switch_data, 0xF);
+        direction_pressed = check_switch(plyr_pdata->controller_port, 0xF);
     } else {
-        direction_pressed = check_switch(plyr_pdata->switch_data, 0xD);
+        direction_pressed = check_switch(plyr_pdata->controller_port, 0xD);
     }
     if (direction_pressed != 0) {
         aproc->vtbl->jump_sleep(j_ass_rollup, 0.0f);
         return 0.0f;
     }
-    if (check_switch(plyr_pdata->switch_data, 0xC) != 0) {
+    if (check_switch(plyr_pdata->controller_port, 0xC) != 0) {
         aproc->vtbl->jump_sleep(j_back_rollup_IN, 0.0f);
         return 0.0f;
     }
@@ -4616,7 +4585,7 @@ float back_rollup_check(void) {
 float back_to_crouch(void) {
     force_away(0.05f, 10, 0.8f, 6);
     transition_to_anim_script(
-        plyr_anim_pdata, shared_ani.back_getup_6,
+        plyr_anim_pdata, shared_ani[SHARED_ANI_BACK_GETUP_6],
         3, 0.1f);
     _mkproc_sleep_ticks = 1.0f;
     aproc->vtbl->sleep();
@@ -4676,7 +4645,7 @@ float end_of_round_check(void) {
                     (unsigned int)exec_tick_ctr) {
                     ejb_sleep_ticks(1.0f);
                 }
-                if (check_switch(plyr_pdata->switch_data, 0xE) != 0 &&
+                if (check_switch(plyr_pdata->controller_port, 0xE) != 0 &&
                     (plyr_pdata->state & 0x100) != 0) {
                     transition_to_anim_script(
                         plyr_anim_pdata,
@@ -4751,7 +4720,7 @@ void back_to_normal(void) {
             (unsigned int)exec_tick_ctr) {
             ejb_sleep_ticks(1.0f);
         }
-        if (check_switch(plyr_pdata->switch_data, 0xE) != 0 &&
+        if (check_switch(plyr_pdata->controller_port, 0xE) != 0 &&
             (plyr_pdata->state & 0x100) != 0) {
             transition_to_anim_script(
                 plyr_anim_pdata,
@@ -4987,7 +4956,7 @@ float step_throw_outof_retract(void) {
     plyr_anim_pdata->step = 0.8f;
     ani_to_end();
     transition_to_anim_script(
-        plyr_anim_pdata, shared_ani.step_throw_out,
+        plyr_anim_pdata, shared_ani[SHARED_ANI_STEP_THROW_OUT],
         3, 0.1f);
     ejb_sleep_ticks(1.0f);
     plyr_anim_pdata->step = 0.5f;
@@ -5006,7 +4975,7 @@ float step_throw_into_check(void) {
     trial_increment_state_value(
         plyr_pdata->plyr_num, plyr_pdata->player_slot + 8, 0);
     transition_to_anim_script(
-        plyr_anim_pdata, shared_ani.step_throw_into,
+        plyr_anim_pdata, shared_ani[SHARED_ANI_STEP_THROW_INTO],
         3, 0.1f);
     _mkproc_sleep_ticks = 1.0f;
     aproc->vtbl->sleep();

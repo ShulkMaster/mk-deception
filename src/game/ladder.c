@@ -14,6 +14,7 @@
 #include "runtime/mk_proc.h"
 
 #include "game/bgnd.h"
+#include "game/anim_tables.h"
 #include "game/game_info.h"
 #include "game/pselect.h"
 #include "game/settings.h"
@@ -28,6 +29,13 @@
 #include "runtime/utils.h"
 #include "game/plyrprofile.h"
 #include "game/minigames.h"
+
+#define LADDER_ANI_DEFAULT_PIECE 0
+#define LADDER_ANI_PIECE_SIX 1
+#define LADDER_ANI_PIECES_ONE_THREE_FIVE 2
+#define LADDER_ANI_DEFEATED_PIECE 3
+#define LADDER_ANI_PIECE_TWO 4
+#define LADDER_ANI_TRAVEL_CAMERA 31
 
 struct LadderCoinType {
     int type;
@@ -52,16 +60,6 @@ struct LadderPlacement {
     int mirrored;
 };
 
-struct LadderBgndAnimations {
-    AnimScript* default_piece;
-    AnimScript* piece_six;
-    AnimScript* pieces_one_three_five;
-    AnimScript* defeated_piece;
-    AnimScript* piece_two;
-    AnimScript* other_paths[25];
-    AnimScript* intro_camera;
-    AnimScript* travel_camera;
-};
 
 struct LadderStringRef {
     StringObj* object;
@@ -500,8 +498,6 @@ int ladder_piece_bones[18] = {
     17, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 0
 };
 
-extern struct LadderBgndAnimations bgnd_animations;
-
 static struct LadderEntry* current_ladder_tbl;
 static struct LadderStringRef bgnd_name_item;
 static int curr_ladder_char;
@@ -670,19 +666,19 @@ static void place_plyr_on_ladder(int position, int alternate_model) {
 
     switch (position) {
     case 6:
-        piece_animation = bgnd_animations.piece_six;
+        piece_animation = bgnd_animations[LADDER_ANI_PIECE_SIX];
         break;
     case 2:
-        piece_animation = bgnd_animations.piece_two;
+        piece_animation = bgnd_animations[LADDER_ANI_PIECE_TWO];
         break;
     case 1:
     case 3:
     case 5:
-        piece_animation = bgnd_animations.pieces_one_three_five;
+        piece_animation = bgnd_animations[LADDER_ANI_PIECES_ONE_THREE_FIVE];
         break;
     case 4:
     default:
-        piece_animation = bgnd_animations.default_piece;
+        piece_animation = bgnd_animations[LADDER_ANI_DEFAULT_PIECE];
         break;
     }
 
@@ -695,7 +691,7 @@ static void place_plyr_on_ladder(int position, int alternate_model) {
         1.0f,
         1);
     if (curr_ladder_pos > position) {
-        AnimScript* defeated_animation = bgnd_animations.defeated_piece;
+        AnimScript* defeated_animation = bgnd_animations[LADDER_ANI_DEFEATED_PIECE];
         if (alternate_model != 0) {
             set_anim_script_frame(animation, defeated_animation, 0x20, 60.0f);
         } else {
@@ -808,7 +804,7 @@ float p_ladder_select(void) {
         if (mode_of_play == 6) snd_req(0x1AA1);
         camera = get_pdata_of_camera();
         camera->speed = 1.5f * game_speed;
-        camera_init_animation(bgnd_animations.intro_camera, p_animated_intro_done);
+        camera_init_animation(bgnd_animations[BGND_ANI_INTRO_CAMERA], p_animated_intro_done);
         if (mode_of_play != 6) camera->speed = 0.5f * game_speed;
         camera_run_animation(0);
     } else {
@@ -818,15 +814,15 @@ float p_ladder_select(void) {
             snd_req(0x1AA0);
         }
         if (mode_of_play == 6) {
-            CamVec3 angle = {0.0326f, 3.1415927f, 0.0f};
-            CamVec3 position;
+            Vec angle = {0.0326f, 3.1415927f, 0.0f};
+            Vec position;
 
             position.x = 0.0f;
             position.y = 3.571f * (float)(curr_ladder_pos-1) + -26.283203f;
             position.z = 7.376953f;
             go_to_camera_cut_with_angle(&position, &angle);
         } else {
-            camera_init_animation(bgnd_animations.travel_camera, p_animated_intro_done);
+            camera_init_animation(bgnd_animations[LADDER_ANI_TRAVEL_CAMERA], p_animated_intro_done);
             camera_run_animation_start_end(ladder_frame_tbl[curr_ladder_pos][0],
                 ladder_frame_tbl[curr_ladder_pos][1], 0, 1);
         }
@@ -857,7 +853,7 @@ float p_ladder_select(void) {
             ladder_sleep(1.0f);
         }
     } else if (mode_of_play == 6) {
-        CamVec3 position;
+        Vec position;
 
         initial_speed = 0.0f;
         final_speed = 0.0f;

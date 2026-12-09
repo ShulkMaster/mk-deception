@@ -4,6 +4,7 @@
 #include "game/game_info.h"
 #include "game/jmt.h"
 #include "game/plyr.h"
+#include "game/anim_tables.h"
 #include "game/plyr_globals.h"
 #include "game/blood.h"
 #include "game/constrain.h"
@@ -97,12 +98,7 @@ struct JmtBowPdata {
     float scale;
 };
 
-struct JmtSharedAnimations {
-    char pad000[0x324];
-    void* kabal_falldown;
-};
 
-extern struct JmtSharedAnimations shared_ani;
 void drone_ai_set_avoidance_area(Vec* position, float duration);
 void fx_resume_emit(unsigned int effect);
 
@@ -330,7 +326,7 @@ static float kabal_collide_victim_falldown(void) {
     got_hit_fx(0, 2, 4, 3, 2, 0.0f, 0);
     ani_to_frame_x(20.0f);
     set_ani_speed(1.0f);
-    blend_to_ani(shared_ani.kabal_falldown, 3, 0.1f);
+    blend_to_ani(shared_ani[SHARED_ANI_FALL_DEAD], 3, 0.1f);
     ani_to_frame_x(50.0f);
     random_hit(5);
     got_hit_fx(4, 9, 1, 0, 0, 0.0f, 0);
@@ -369,7 +365,7 @@ static float kabal_collide_victim(void) {
 
     blend_to_ani(his_pdata->animation_data[PLYR_ANI_SCREEN_TAUNT], 3, 0.2f);
     ani_to_frame_x(20.0f);
-    blend_to_ani(shared_ani.kabal_falldown, 3, 0.1f);
+    blend_to_ani(shared_ani[SHARED_ANI_FALL_DEAD], 3, 0.1f);
     ani_to_blend_frame(10.0f);
     (aproc->vtbl)->jump_sleep(j_getup_back_6, 0.0f);
     return 0.0f;
