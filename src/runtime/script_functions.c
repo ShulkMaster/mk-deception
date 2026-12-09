@@ -30,6 +30,7 @@
 #include "game/bgnd_jtb.h"
 #include "game/reactions.h"
 #include "game/plyr.h"
+#include "game/anim_tables.h"
 #include "game/game_info.h"
 #include "math/gxVect.h"
 #include "runtime/limb.h"
@@ -617,12 +618,6 @@ struct ScriptTransitionFrameArgs {
     float frame;
 };
 
-extern AniData** bgnd_animation_table;
-extern AniData* pz_shared_ani[];
-extern AniData* npc_fast_anims[];
-extern AniData* konq_nis_anims[];
-extern AniData* konquest_animations[];
-extern AniData* shared_ani[];
 void fx_resume_emit(unsigned int handle);
 
 static void _script_hang(void) {
@@ -713,7 +708,7 @@ static void _two_player_animation_blend(void) {
     AniData* animation = get_animation(args->slots[0].i);
 
     args = current_args;
-    active_cmdscript->registers[0].real = two_player_animation_blend(
+    active_cmdscript->registers[0].f = two_player_animation_blend(
         animation, args->slots[1].f, args->slots[2].f,
         args->slots[3].i, args->slots[4].i);
 }
@@ -2378,7 +2373,7 @@ static void _parametric_update(void) {
 }
 
 static void _dist_xz_to_xz(void) {
-    active_cmdscript->registers[0].real =
+    active_cmdscript->registers[0].f =
         dist_xz_to_xz(current_args->slots[0].pointer,
                       current_args->slots[1].pointer);
 }
@@ -2392,7 +2387,7 @@ static void _v3_to_xy_ang(void) {
 }
 
 static void _length_v3(void) {
-    active_cmdscript->registers[0].real =
+    active_cmdscript->registers[0].f =
         length_v3(current_args->slots[0].pointer);
 }
 
@@ -2403,29 +2398,29 @@ static void _rotate_xz(void) {
 }
 
 static void _gxMathArcCos(void) {
-    active_cmdscript->registers[0].real =
+    active_cmdscript->registers[0].f =
         gxMathArcCos(current_args->slots[0].f);
 }
 
 static void _gxMathSin(void) {
-    active_cmdscript->registers[0].real =
+    active_cmdscript->registers[0].f =
         gxMathSin(current_args->slots[0].f);
 }
 
 static void _gxMathCos(void) {
-    active_cmdscript->registers[0].real =
+    active_cmdscript->registers[0].f =
         gxMathCos(current_args->slots[0].f);
 }
 
 static void _uv_v3_to_v3_dist(void) {
-    active_cmdscript->registers[0].real =
+    active_cmdscript->registers[0].f =
         uv_v3_to_v3_dist(current_args->slots[0].pointer,
                          current_args->slots[1].pointer,
                          current_args->slots[2].pointer);
 }
 
 static void _xz_dot_xz(void) {
-    active_cmdscript->registers[0].real =
+    active_cmdscript->registers[0].f =
         xz_dot_xz(current_args->slots[0].pointer, current_args->slots[1].pointer);
 }
 
@@ -2445,7 +2440,7 @@ static void _uv_from_angle_y(void) {
 }
 
 static void _xz_to_y_ang(void) {
-    active_cmdscript->registers[0].real =
+    active_cmdscript->registers[0].f =
         xz_to_y_ang(current_args->slots[0].pointer);
 }
 
@@ -2456,7 +2451,7 @@ static void _xz_unit_vector(void) {
 }
 
 static void _v3_dot_v3(void) {
-    active_cmdscript->registers[0].real =
+    active_cmdscript->registers[0].f =
         v3_dot_v3(current_args->slots[0].pointer, current_args->slots[1].pointer);
 }
 
@@ -2659,7 +2654,7 @@ static void _plyr_pdata_get_plyr_info(void) {
 }
 
 static void _plyr_anim_get_frame(void) {
-    active_cmdscript->registers[0].real = plyr_anim_get_frame(
+    active_cmdscript->registers[0].f = plyr_anim_get_frame(
         current_args->slots[0].pointer);
 }
 
@@ -2961,7 +2956,7 @@ static void _fatality_boraicho_get_jug(void) {
 }
 
 static void _fatality_boraicho_light_fart_torch(void) {
-    active_cmdscript->registers[0].word =
+    active_cmdscript->registers[0].u =
         fatality_boraicho_light_fart_torch(current_args->slots[0].pointer);
 }
 
@@ -2992,14 +2987,14 @@ static void _fire_multi_emitter_pfx_via_tbl(void) {
 }
 
 static void _pfxhandle_spawn_at_bid_next_bind_render(void) {
-    active_cmdscript->registers[0].word =
+    active_cmdscript->registers[0].u =
         pfxhandle_spawn_at_bid_next_bind_render(current_args->slots[0].u,
                                                 current_args->slots[1].pointer,
                                                 current_args->slots[2].i);
 }
 
 static void _pfxhandle_bgnd_spawn_at_sobj_id(void) {
-    active_cmdscript->registers[0].word =
+    active_cmdscript->registers[0].u =
         pfxhandle_bgnd_spawn_at_sobj_id(get_script_string_arg(1),
                                         current_args->slots[1].u);
 }
@@ -3007,12 +3002,12 @@ static void _pfxhandle_bgnd_spawn_at_sobj_id(void) {
 static void _pfxhandle_spawn_at_bid(void) {
     struct ScriptRawArgs* args = current_args;
     char* name = get_script_string_arg(1);
-    active_cmdscript->registers[0].word =
+    active_cmdscript->registers[0].u =
         pfxhandle_spawn_at_bid(name, args->slots[1].pointer, args->slots[2].i);
 }
 
 static void _pfxhandle_spawn_at_bid_next(void) {
-    active_cmdscript->registers[0].word =
+    active_cmdscript->registers[0].u =
         pfxhandle_spawn_at_bid_next(current_args->slots[0].u,
                                     current_args->slots[1].pointer,
                                     current_args->slots[2].i);
@@ -3122,7 +3117,7 @@ static void _kill_gusher(void) { kill_gusher(current_args->slots[0].pointer); }
 static void _start_sweat_particles_scripts(void) { start_sweat_particles_scripts(current_args->slots[0].i, current_args->slots[1].i); }
 
 static void _start_blood_particles_scripts(void) {
-    active_cmdscript->registers[0].word =
+    active_cmdscript->registers[0].u =
         start_blood_particles_scripts(current_args->slots[0].i,
                                       current_args->slots[1].i);
 }
@@ -3133,7 +3128,7 @@ static void _start_sweat_particles(void) {
 }
 
 static void _start_blood_particles(void) {
-    active_cmdscript->registers[0].word =
+    active_cmdscript->registers[0].u =
         start_blood_particles(current_args->slots[0].i, current_args->slots[1].i,
                               current_args->slots[2].pointer, current_args->slots[3].pointer);
 }
@@ -3220,13 +3215,13 @@ static void _am_i_female(void) {
 }
 
 static void _sobj_set_bounding_sphere_radius(void) {
-    active_cmdscript->registers[0].real =
+    active_cmdscript->registers[0].f =
         sobj_set_bounding_sphere_radius(current_args->slots[0].pointer,
                                         current_args->slots[1].f);
 }
 
 static void _sobj_get_bounding_sphere_radius(void) {
-    active_cmdscript->registers[0].real =
+    active_cmdscript->registers[0].f =
         sobj_get_bounding_sphere_radius(current_args->slots[0].pointer);
 }
 
@@ -3470,7 +3465,7 @@ static void _insert_particle_mkobj(void) {
 }
 
 static void _mkobj_pos_pos_dot_normal_xz(void) {
-    active_cmdscript->registers[0].real =
+    active_cmdscript->registers[0].f =
         mkobj_pos_pos_dot_normal_xz(current_args->slots[0].pointer,
                                     current_args->slots[1].pointer,
                                     current_args->slots[2].pointer);
@@ -3525,7 +3520,7 @@ static void _ncs_script_debug_quickie(void) {
 }
 
 static void _get_inverse_game_speed(void) {
-    active_cmdscript->registers[0].real = get_inverse_game_speed();
+    active_cmdscript->registers[0].f = get_inverse_game_speed();
 }
 
 static void _ck_rumble_controller(void) {
@@ -3548,7 +3543,7 @@ static void _yinyang_play_evil_tune(void) { yinyang_play_evil_tune(); }
 static void _yinyang_play_good_tune(void) { yinyang_play_good_tune(); }
 
 static void _dist_v3_to_v3(void) {
-    active_cmdscript->registers[0].real =
+    active_cmdscript->registers[0].f =
         dist_v3_to_v3(current_args->slots[0].pointer, current_args->slots[1].pointer);
 }
 
@@ -3770,7 +3765,7 @@ static void _get_volume_from_distance(void) {
     volume = get_volume_from_distance(
         args->position, args->far_distance,
         args->near_distance);
-    active_cmdscript->registers[0].real = volume;
+    active_cmdscript->registers[0].f = volume;
 }
 
 static void _get_pan_value(void) {
@@ -3779,7 +3774,7 @@ static void _get_pan_value(void) {
 
     args = (struct ScriptFloatPointerArgs*)current_args;
     pan = get_pan_value((Vec*)args->value);
-    active_cmdscript->registers[0].real = pan;
+    active_cmdscript->registers[0].f = pan;
 }
 
 static void _mab_test(void) {
@@ -4041,7 +4036,7 @@ static void _script_fabs(void) {
     float value;
 
     value = script_fabs(current_args->slots[0].f);
-    active_cmdscript->registers[0].real = value;
+    active_cmdscript->registers[0].f = value;
 }
 
 static void _set_obj_light_flags(void) {
@@ -4275,7 +4270,7 @@ static void _bgnd_get_float(void) {
     float value;
 
     value = bgnd_get_float(current_args->slots[0].i);
-    active_cmdscript->registers[0].real = value;
+    active_cmdscript->registers[0].f = value;
 }
 
 static void _bgnd_get_u32(void) {
@@ -4725,7 +4720,7 @@ static void _get_projectile_script_plyr_num(void) {
 }
 
 static void _mks_get_victim_to_tr_dot(void) {
-    active_cmdscript->registers[0].real = mks_get_victim_to_tr_dot(current_args->slots[0].i);
+    active_cmdscript->registers[0].f = mks_get_victim_to_tr_dot(current_args->slots[0].i);
 }
 
 static void _ani_x_more_frames(void) {
@@ -4871,16 +4866,16 @@ static void _animpdata_get_anim_hiframe(void) {
     struct ScriptRawArgs* args;
 
     args = current_args;
-    active_cmdscript->registers[0].real =
+    active_cmdscript->registers[0].f =
         animpdata_get_anim_hiframe(args->slots[0].pointer);
 }
 
 static void _plyr_get_anim_hiframe(void) {
-    active_cmdscript->registers[0].real = plyr_get_anim_hiframe();
+    active_cmdscript->registers[0].f = plyr_get_anim_hiframe();
 }
 
 static void _plyr_get_anim_frame(void) {
-    active_cmdscript->registers[0].real = plyr_get_anim_frame();
+    active_cmdscript->registers[0].f = plyr_get_anim_frame();
 }
 
 static void _plyr_set_vel_xz_y(void) {
@@ -4933,7 +4928,7 @@ static void _start_special_weapon_monitor(void) {
 }
 
 static void _xz_distance_between_players(void) {
-    active_cmdscript->registers[0].real = xz_distance_between_players();
+    active_cmdscript->registers[0].f = xz_distance_between_players();
 }
 
 static void _start_scorpion_teleport_scale(void) {
@@ -4984,7 +4979,7 @@ static void _is_reaction_xfer_him_allowed(void) {
 }
 
 static void _throw_spear(void) {
-    active_cmdscript->registers[0].real = throw_spear();
+    active_cmdscript->registers[0].f = throw_spear();
 }
 
 static void _pan_vol_pitch_snd_req(void) {
@@ -5132,7 +5127,7 @@ static void _get_adjusted_speed(void) {
     struct ScriptRawArgs* args;
 
     args = current_args;
-    active_cmdscript->registers[0].real =
+    active_cmdscript->registers[0].f =
         get_adjusted_speed(args->slots[0].f, args->slots[1].f);
 }
 
@@ -5288,7 +5283,7 @@ static void _mk_chess_spell_rescue_current_target(void) {
 }
 
 static void _mk_chess_get_piece_info(void) {
-    active_cmdscript->registers[0].real = mk_chess_get_piece_info(current_args->slots[0].i);
+    active_cmdscript->registers[0].f = mk_chess_get_piece_info(current_args->slots[0].i);
 }
 
 static void _mk_chess_piece_temporarily_gone(void) {
@@ -5303,7 +5298,7 @@ static void _mk_chess_launch_up(void) {
 }
 
 static void _mk_chess_spell_get_target_health(void) {
-    active_cmdscript->registers[0].real = mk_chess_spell_get_target_health(current_args->slots[0].i);
+    active_cmdscript->registers[0].f = mk_chess_spell_get_target_health(current_args->slots[0].i);
 }
 
 static void _mk_chess_spell_move_target_from_temp_area_to(void) {
@@ -5352,7 +5347,7 @@ static void _mk_chess_spell_set_target_health(void) {
 }
 
 static void _mk_chess_spell_get_target_max_health(void) {
-    active_cmdscript->registers[0].real = mk_chess_spell_get_target_max_health(current_args->slots[0].i);
+    active_cmdscript->registers[0].f = mk_chess_spell_get_target_max_health(current_args->slots[0].i);
 }
 
 static void _mk_chess_spell_show_target_portrait(void) {
@@ -5433,7 +5428,7 @@ static void _mk_chess_stop_me(void) {
 }
 
 static void _mk_chess_get_piece_event_data(void) {
-    active_cmdscript->registers[0].real = mk_chess_get_piece_event_data(current_args->slots[0].i);
+    active_cmdscript->registers[0].f = mk_chess_get_piece_event_data(current_args->slots[0].i);
 }
 
 static void _bgnd_active_sobj_no_ztest(void) {
@@ -5656,7 +5651,7 @@ static void _bgnd_npc_set_pos_vel(void) {
 }
 
 static void _bgnd_npc_get_ang_y(void) {
-    active_cmdscript->registers[0].real = bgnd_npc_get_ang_y(current_args->slots[0].i);
+    active_cmdscript->registers[0].f = bgnd_npc_get_ang_y(current_args->slots[0].i);
 }
 
 static void _bgnd_npc_adjust_y_ang(void) {
@@ -6011,11 +6006,11 @@ static void _spad_set_heading_vector_to(void) {
 }
 
 static void _degrees_to_rad(void) {
-    active_cmdscript->registers[0].real = degrees_to_rad(current_args->slots[0].f);
+    active_cmdscript->registers[0].f = degrees_to_rad(current_args->slots[0].f);
 }
 
 static void _rad_to_degrees(void) {
-    active_cmdscript->registers[0].real = rad_to_degrees(current_args->slots[0].f);
+    active_cmdscript->registers[0].f = rad_to_degrees(current_args->slots[0].f);
 }
 
 static void _bgnd_pebble_set_current_info(void) {
@@ -6026,7 +6021,7 @@ static void _bgnd_pebble_set_current_info(void) {
 }
 
 static void _bgnd_pebble_fetch_current_info(void) {
-    active_cmdscript->registers[0].real = bgnd_pebble_fetch_current_info(current_args->slots[0].i);
+    active_cmdscript->registers[0].f = bgnd_pebble_fetch_current_info(current_args->slots[0].i);
 }
 
 static void _bgnd_pebble_change_current_behavior(void) {
@@ -6128,11 +6123,11 @@ static void _bgnd_jtb_debug_info(void) {
 }
 
 static void _get_game_speed(void) {
-    active_cmdscript->registers[0].real = get_game_speed();
+    active_cmdscript->registers[0].f = get_game_speed();
 }
 
 static void _get_soul_sine(void) {
-    active_cmdscript->registers[0].real = get_soul_sine(current_args->slots[0].i);
+    active_cmdscript->registers[0].f = get_soul_sine(current_args->slots[0].i);
 }
 
 static void _bgnd_set_active_sobj_ang(void) {
@@ -6249,7 +6244,7 @@ static void _spad_xz_cos_two_vectors(void) {
     struct ScriptRawArgs* args;
 
     args = current_args;
-    active_cmdscript->registers[0].real = spad_xz_cos_two_vectors(args->slots[0].i, args->slots[1].i);
+    active_cmdscript->registers[0].f = spad_xz_cos_two_vectors(args->slots[0].i, args->slots[1].i);
 }
 
 static void _bgnd_timer_get_tick_count(void) {
@@ -6257,7 +6252,7 @@ static void _bgnd_timer_get_tick_count(void) {
 }
 
 static void _spad_xz_length_vector(void) {
-    active_cmdscript->registers[0].real = spad_xz_length_vector(current_args->slots[0].i);
+    active_cmdscript->registers[0].f = spad_xz_length_vector(current_args->slots[0].i);
 }
 
 static void _bgnd_current_rx_set_info(void) {
@@ -6268,7 +6263,7 @@ static void _bgnd_current_rx_set_info(void) {
 }
 
 static void _bgnd_current_rx_get_info(void) {
-    active_cmdscript->registers[0].real = bgnd_current_rx_get_info(current_args->slots[0].i);
+    active_cmdscript->registers[0].f = bgnd_current_rx_get_info(current_args->slots[0].i);
 }
 
 static void _bgnd_setup_rx_handler(void) {
@@ -6287,7 +6282,7 @@ static void _bgnd_kill_all_launched_sobjs(void) {
 }
 
 static void _jump_towards_opponent_bgnd_transition(void) {
-    active_cmdscript->registers[0].real = jump_towards_opponent_bgnd_transition();
+    active_cmdscript->registers[0].f = jump_towards_opponent_bgnd_transition();
 }
 
 static void _allow_shard_pfx_now(void) {
@@ -6360,11 +6355,11 @@ static void _spad_get_pos(void) {
     struct ScriptRawArgs* args;
 
     args = current_args;
-    active_cmdscript->registers[0].real = spad_get_pos(args->slots[0].i, args->slots[1].i);
+    active_cmdscript->registers[0].f = spad_get_pos(args->slots[0].i, args->slots[1].i);
 }
 
 static void _sfrand(void) {
-    active_cmdscript->registers[0].real = sfrand(current_args->slots[0].f);
+    active_cmdscript->registers[0].f = sfrand(current_args->slots[0].f);
 }
 
 static void _spad_add_vector(void) {
@@ -6393,7 +6388,7 @@ static void _bgnd_place_crack_when_plyr_hits_ground(void) {
 }
 
 static void _plyr_get_pos(void) {
-    active_cmdscript->registers[0].real = plyr_get_pos(current_args->slots[0].i);
+    active_cmdscript->registers[0].f = plyr_get_pos(current_args->slots[0].i);
 }
 
 static void _bgnd_clean_up_floor(void) {
@@ -6409,7 +6404,7 @@ static void _cam_recalc_midpoint(void) {
 }
 
 static void _camera_get_pos(void) {
-    active_cmdscript->registers[0].real = camera_get_pos(current_args->slots[0].i);
+    active_cmdscript->registers[0].f = camera_get_pos(current_args->slots[0].i);
 }
 
 static void _camera_set_movement_offset_explicit(void) {
@@ -6455,14 +6450,14 @@ static void _bgnd_process_active_sobj_info(void) {
     struct ScriptRawArgs* args;
 
     args = current_args;
-    active_cmdscript->registers[0].real = bgnd_process_active_sobj_info(args->slots[0].i, args->slots[1].f, args->slots[2].f);
+    active_cmdscript->registers[0].f = bgnd_process_active_sobj_info(args->slots[0].i, args->slots[1].f, args->slots[2].f);
 }
 
 static void _bgnd_blood_control(void) {
     struct ScriptRawArgs* args;
 
     args = current_args;
-    active_cmdscript->registers[0].real = bgnd_blood_control(args->slots[0].i, args->slots[1].i, args->slots[2].f);
+    active_cmdscript->registers[0].f = bgnd_blood_control(args->slots[0].i, args->slots[1].i, args->slots[2].f);
 }
 
 static void _delete_obstacle_from_background_by_id(void) {
@@ -6514,7 +6509,7 @@ static void _bgnd_apply_active_sobj_pos_vel_drag(void) {
 }
 
 static void _int_to_float(void) {
-    active_cmdscript->registers[0].real = int_to_float(current_args->slots[0].i);
+    active_cmdscript->registers[0].f = int_to_float(current_args->slots[0].i);
 }
 
 static void _float_to_int(void) {
@@ -6546,7 +6541,7 @@ static void _bgnd_process_collision_info(void) {
     struct ScriptRawArgs* args;
 
     args = current_args;
-    active_cmdscript->registers[0].real = bgnd_process_collision_info(args->slots[0].i, args->slots[1].f, args->slots[2].f, args->slots[3].f, args->slots[4].f, args->slots[5].f, args->slots[6].f, args->slots[7].f, args->slots[8].f);
+    active_cmdscript->registers[0].f = bgnd_process_collision_info(args->slots[0].i, args->slots[1].f, args->slots[2].f, args->slots[3].f, args->slots[4].f, args->slots[5].f, args->slots[6].f, args->slots[7].f, args->slots[8].f);
 }
 
 static void _bgnd_takeover_plyr(void) {
@@ -6568,7 +6563,7 @@ static void _spad_xz_dot_xz(void) {
     struct ScriptRawArgs* args;
 
     args = current_args;
-    active_cmdscript->registers[0].real = spad_xz_dot_xz(args->slots[0].i, args->slots[1].i);
+    active_cmdscript->registers[0].f = spad_xz_dot_xz(args->slots[0].i, args->slots[1].i);
 }
 
 static void _spad_set_vector(void) {
@@ -6604,7 +6599,7 @@ static void _bgnd_fade_object(void) {
 }
 
 static void _bgnd_get_sobj_ang_y(void) {
-    active_cmdscript->registers[0].real = bgnd_get_sobj_ang_y(current_args->slots[0].i);
+    active_cmdscript->registers[0].f = bgnd_get_sobj_ang_y(current_args->slots[0].i);
 }
 
 static void _bgnd_rotate_xz_about_orgin_active_sobj(void) {
@@ -6808,7 +6803,7 @@ static void _pz_fighter_function(void) {
 }
 
 static void _pz_fighter_fetch_distance_to_center_pos(void) {
-    active_cmdscript->registers[0].real = pz_fighter_fetch_distance_to_center_pos();
+    active_cmdscript->registers[0].f = pz_fighter_fetch_distance_to_center_pos();
 }
 
 static void _set_anim_hiframe(void) {
@@ -6918,15 +6913,15 @@ static void _bgnd_sobj_set_pos(void) {
 }
 
 static void _bgnd_sobj_get_z_pos(void) {
-    active_cmdscript->registers[0].real = bgnd_sobj_get_z_pos(current_args->slots[0].i);
+    active_cmdscript->registers[0].f = bgnd_sobj_get_z_pos(current_args->slots[0].i);
 }
 
 static void _bgnd_sobj_get_y_pos(void) {
-    active_cmdscript->registers[0].real = bgnd_sobj_get_y_pos(current_args->slots[0].i);
+    active_cmdscript->registers[0].f = bgnd_sobj_get_y_pos(current_args->slots[0].i);
 }
 
 static void _bgnd_sobj_get_x_pos(void) {
-    active_cmdscript->registers[0].real = bgnd_sobj_get_x_pos(current_args->slots[0].i);
+    active_cmdscript->registers[0].f = bgnd_sobj_get_x_pos(current_args->slots[0].i);
 }
 
 static void _bgnd_unhide_sobj_and_children(void) {
@@ -7015,7 +7010,7 @@ static void _bgnd_no_z_write(void) {
 }
 
 static void _frand(void) {
-    active_cmdscript->registers[0].real = frand(current_args->slots[0].f);
+    active_cmdscript->registers[0].f = frand(current_args->slots[0].f);
 }
 
 static void _plyr_start_script_in_plyr_pdata_proc(void) {
@@ -7078,7 +7073,7 @@ static void _pz_fighter_inline_force_away_with_ani(void) {
     struct ScriptRawArgs* args;
 
     args = current_args;
-    active_cmdscript->registers[0].real = pz_fighter_inline_force_away_with_ani(
+    active_cmdscript->registers[0].f = pz_fighter_inline_force_away_with_ani(
         args->slots[0].f, args->slots[1].u,
         args->slots[2].f, args->slots[3].u);
 }
@@ -7473,7 +7468,7 @@ static void _plyr_snd_req_no_plyr_proc(void) {
     struct ScriptRawArgs* args;
 
     args = current_args;
-    active_cmdscript->registers[0].word = plyr_snd_req_no_plyr_proc(args->slots[0].pointer, args->slots[1].i);
+    active_cmdscript->registers[0].u = plyr_snd_req_no_plyr_proc(args->slots[0].pointer, args->slots[1].i);
 }
 
 static void _noobsmoke_sidekick_double_charge(void) {
@@ -7611,7 +7606,7 @@ static void _bgnd_get_anim_info(void) {
     struct ScriptRawArgs* args;
 
     args = current_args;
-    active_cmdscript->registers[0].real = bgnd_get_anim_info(args->slots[0].i, args->slots[1].i, args->slots[2].f);
+    active_cmdscript->registers[0].f = bgnd_get_anim_info(args->slots[0].i, args->slots[1].i, args->slots[2].f);
 }
 
 static void _is_character_unlocked_in_profile(void) {
@@ -7803,11 +7798,11 @@ static void _sh_lower_level_pebble_hide(void) {
 }
 
 static void _bgnd_get_camera_z_pos(void) {
-    active_cmdscript->registers[0].real = bgnd_get_camera_z_pos();
+    active_cmdscript->registers[0].f = bgnd_get_camera_z_pos();
 }
 
 static void _bgnd_get_camera_y_angle(void) {
-    active_cmdscript->registers[0].real = bgnd_get_camera_y_angle();
+    active_cmdscript->registers[0].f = bgnd_get_camera_y_angle();
 }
 
 static void _bgnd_delete_proc_by_id(void) {
@@ -7876,27 +7871,27 @@ static void _interior_exit_button_script(void) {
 }
 
 static void _get_ir_cam_ang_z(void) {
-    active_cmdscript->registers[0].real = get_ir_cam_ang_z(current_args->slots[0].i);
+    active_cmdscript->registers[0].f = get_ir_cam_ang_z(current_args->slots[0].i);
 }
 
 static void _get_ir_cam_ang_y(void) {
-    active_cmdscript->registers[0].real = get_ir_cam_ang_y(current_args->slots[0].i);
+    active_cmdscript->registers[0].f = get_ir_cam_ang_y(current_args->slots[0].i);
 }
 
 static void _get_ir_cam_ang_x(void) {
-    active_cmdscript->registers[0].real = get_ir_cam_ang_x(current_args->slots[0].i);
+    active_cmdscript->registers[0].f = get_ir_cam_ang_x(current_args->slots[0].i);
 }
 
 static void _get_ir_cam_pos_z(void) {
-    active_cmdscript->registers[0].real = get_ir_cam_pos_z(current_args->slots[0].i);
+    active_cmdscript->registers[0].f = get_ir_cam_pos_z(current_args->slots[0].i);
 }
 
 static void _get_ir_cam_pos_y(void) {
-    active_cmdscript->registers[0].real = get_ir_cam_pos_y(current_args->slots[0].i);
+    active_cmdscript->registers[0].f = get_ir_cam_pos_y(current_args->slots[0].i);
 }
 
 static void _get_ir_cam_pos_x(void) {
-    active_cmdscript->registers[0].real = get_ir_cam_pos_x(current_args->slots[0].i);
+    active_cmdscript->registers[0].f = get_ir_cam_pos_x(current_args->slots[0].i);
 }
 
 static void _start_konquest_interior(void) {

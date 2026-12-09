@@ -105,11 +105,6 @@ struct LoadProfilePdata {
     unsigned char* code;
 };
 
-struct ProfileCommonRumble {
-    char pad00[0xFC];
-    int rumble;
-};
-
 static const float kFadeScaleX = 50.0f;
 static const float kFadeScaleY = 40.0f;
 static const float kFadeSleepTick = 1.0f;
@@ -1524,7 +1519,7 @@ int load_profile(int player, int port, unsigned char* code) {
                 aproc->vtbl->sleep();
             }
             if (p1_profile_load_complete == PROFILE_LOAD_OK) {
-                p1_rumble_on = ((struct ProfileCommonRumble*)p1_profile_common)->rumble;
+                p1_rumble_on = p1_profile_common->rumble;
             }
             fire_screen_studio_event(PROFILE_LOAD_EVENT, 1);
             return p1_profile_load_complete;
@@ -1535,7 +1530,7 @@ int load_profile(int player, int port, unsigned char* code) {
             aproc->vtbl->sleep();
         }
         if (p2_profile_load_complete == PROFILE_LOAD_OK) {
-            p2_rumble_on = ((struct ProfileCommonRumble*)p2_profile_common)->rumble;
+            p2_rumble_on = p2_profile_common->rumble;
         }
         fire_screen_studio_event(PROFILE_LOAD_EVENT, 2);
         return p2_profile_load_complete;
@@ -2242,8 +2237,8 @@ void award_koins_to_player(int player, int amount, int koin_type) {
     }
     if (amount >= 0) {
         profile = player == 0 ? &p1_profile : &p2_profile;
-        profile->koins[koin_type] += amount;
-        profile->lifetime_koins[koin_type] += amount;
+        profile->common.koins[koin_type] += amount;
+        profile->common.lifetime_koins[koin_type] += amount;
         g_game_info.pselect.field_1ec = g_game_info.pselect.field_1e8;
     }
 }

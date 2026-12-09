@@ -61,7 +61,7 @@ PebbleData* create_pebble_userdata(MkSobj* sobj, int count, int user_data_size) 
     }
     sobj->flags09_bits.has_pebbles = 1;
     pebble_data->count = count;
-    pebble_data->active_count = count;
+    pebble_data->capacity = count;
     sobj->bound_hdr = &pebble_data->hdr;
     sobj->bound_instance = pebble_data->hdr.instance;
     return pebble_data;

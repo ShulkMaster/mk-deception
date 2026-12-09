@@ -19,6 +19,7 @@
 #include "rw/rpskin.h"
 #include "rw/rwcore_types.h"
 #include "rw/rwframe.h"
+#include "game/anim_tables.h"
 
 #define RW_MATRIX_MAT33(matrix_) ((Mat33*)(matrix_))
 
@@ -157,7 +158,6 @@ MkFlippedBoneMap flipped_human_bones = {
     sizeof(_flipped_human_bones) / sizeof(_flipped_human_bones[0]),
     _flipped_human_bones
 };
-extern unsigned char shared_ani[];
 
 
 static void apply_tag_frame(AnimPdata* anim, MkObj* obj);
@@ -1197,7 +1197,7 @@ static inline float anim_accumulate_weight(float* total, float weight) {
 }
 
 static inline AnimScript** anim_shared_scripts(void) {
-    return (AnimScript**)(shared_ani + 0x380);
+    return &shared_ani[SHARED_ANI_HAND_ANIMS];
 }
 
 #pragma opt_propagation off

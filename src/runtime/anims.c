@@ -3,10 +3,8 @@
 #include "runtime/mk_fileinfo.h"
 #include "runtime/section.h"
 #include "platform/main.h"
+#include "game/anim_tables.h"
 
-extern AniData* pz_shared_ani[];
-extern AniData* shared_ani[];
-extern AniData* bgnd_animations[];
 
 void load_pz_shared_anims(void) {
 
@@ -21,7 +19,7 @@ void load_reduced_shared_and_hand_anims(void) {
     load_ssf(puzzlefighter_file_table);
     add_anim_section_async(0x7003A, &sec_reduced_shared_anims, shared_ani, 0, 1);
     load_ssf(misc_anims_list_file_table);
-    add_anim_section_async(0x7003A, &sec_hand_anims, &shared_ani[0xE0], 0, 1);
+    add_anim_section_async(0x7003A, &sec_hand_anims, &shared_ani[SHARED_ANI_HAND_ANIMS], 0, 1);
     wait_for_slot_load(0x7003A);
 }
 
@@ -47,6 +45,6 @@ void load_shared_and_hand_anims(void) {
     load_ssf(misc_anims_list_file_table);
     unload_section_slot(0xF0006);
     add_anim_section_async(0xF0006, &sec_shared_anims, shared_ani, 0, 1);
-    add_anim_section_async(0xF0006, &sec_hand_anims, &shared_ani[0xE0], 0, 1);
+    add_anim_section_async(0xF0006, &sec_hand_anims, &shared_ani[SHARED_ANI_HAND_ANIMS], 0, 1);
     wait_for_slot_load(0xF0006);
 }
