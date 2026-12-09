@@ -11,17 +11,6 @@
 #include "runtime/utils.h"
 #include "runtime/cstring.h"
 
-struct CommonProfileSave {
-    char pad00[0x38];
-    int kills;
-    int fights_won;
-    int fights_lost;
-    int koins;
-    int souls;
-    int secrets;
-};
-
-extern struct CommonProfileSave* p1_profile_common;
 
 int get_last_character_trained_with(void) {
     int count;
@@ -266,22 +255,22 @@ int get_konq_profile_value(int type, int index) {
         value = get_item_in_inventory(index);
         break;
     case 7:
-        value = p1_profile_common->kills;
+        value = p1_profile_common->koins[0];
         break;
     case 8:
-        value = p1_profile_common->fights_won;
+        value = p1_profile_common->koins[1];
         break;
     case 9:
-        value = p1_profile_common->fights_lost;
+        value = p1_profile_common->koins[2];
         break;
     case 10:
-        value = p1_profile_common->koins;
+        value = p1_profile_common->koins[3];
         break;
     case 11:
-        value = p1_profile_common->souls;
+        value = p1_profile_common->koins[4];
         break;
     case 12:
-        value = p1_profile_common->secrets;
+        value = p1_profile_common->koins[5];
         break;
     case 13:
         if (index < 0) {
@@ -365,37 +354,37 @@ void set_konq_profile_value(int type, int index, int value) {
         if (value > 999999) {
             value = 999999;
         }
-        p1_profile_common->kills = value;
+        p1_profile_common->koins[0] = value;
         break;
     case 8:
         if (value > 999999) {
             value = 999999;
         }
-        p1_profile_common->fights_won = value;
+        p1_profile_common->koins[1] = value;
         break;
     case 9:
         if (value > 999999) {
             value = 999999;
         }
-        p1_profile_common->fights_lost = value;
+        p1_profile_common->koins[2] = value;
         break;
     case 10:
         if (value > 999999) {
             value = 999999;
         }
-        p1_profile_common->koins = value;
+        p1_profile_common->koins[3] = value;
         break;
     case 11:
         if (value > 999999) {
             value = 999999;
         }
-        p1_profile_common->souls = value;
+        p1_profile_common->koins[4] = value;
         break;
     case 12:
         if (value > 999999) {
             value = 999999;
         }
-        p1_profile_common->secrets = value;
+        p1_profile_common->koins[5] = value;
         break;
     case 13:
         if (index < 0) {

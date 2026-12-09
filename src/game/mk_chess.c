@@ -250,11 +250,6 @@ typedef struct ChessBlinkStringPdata {
     int interval;
 } ChessBlinkStringPdata;
 
-typedef struct ChessBezierCameraState {
-    char pad00[0x38];
-    float progress;
-} ChessBezierCameraState;
-
 typedef struct ChessTableHeader {
     unsigned int setup_function;
     unsigned int fight_function;
@@ -402,7 +397,6 @@ extern ChessModeState* mk_chess_pdata;
 extern ChessBoardSave board_game_save_data;
 extern ChessBoardGameController g_board_game_controller;
 extern int g_loser_life_resolved;
-extern ChessBezierCameraState g_bezier_cam;
 
 void fx_resume_emit(unsigned int effect);
 static void mk_chess_cursor_go_to_new_track(
@@ -1314,12 +1308,6 @@ static unsigned int mk_chess_spell_hud_choose_target_v2(ChessHudState* hud,
 static void mk_chess_classify_zoom_cam_pos_return(
     Vec* from, Vec* to, int* position_class, int* return_class);
 
-void BezierCamera_Init(ChessBezierCameraState* camera, float step,
-    const Vec* p0, const Vec* p1, const Vec* p2, const Vec* p3);
-void BezierCamera_LinearAccelerateDeccelerate(ChessBezierCameraState* camera,
-    float acceleration, float decel_step, float accel_end, float decel_start,
-    float minimum_step, float maximum_step);
-void BezierCamera_SetOverallCameraTimeInTicks(ChessBezierCameraState* camera, float ticks);
 static int mk_chess_choose_middle_control_points_for_zoom_cam_return(
     int position_class, int return_class, Vec* from, Vec* middle_1, Vec* middle_2, Vec* to);
 
@@ -6275,7 +6263,7 @@ void mk_chess_wait_until_attack_cam_closes_in(void) {
         pose_anim(animation, 1);
         _mkproc_sleep_ticks = 1.0f;
         aproc->vtbl->sleep();
-    } while (!(g_bezier_cam.progress > 0.8f) && timeout-- > 0);
+    } while (!(g_bezier_cam.time > 0.8f) && timeout-- > 0);
 }
 
 

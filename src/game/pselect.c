@@ -512,9 +512,9 @@ void award_bet(void) {
         }
 
         if (g_game_info.pselect.field_1dc == 0) {
-            winner->koins[koin] += g_game_info.pselect.field_1d8 * 2;
-            winner->wager_wins[koin] += g_game_info.pselect.field_1d8;
-            loser->wager_losses[koin] += g_game_info.pselect.field_1d8;
+            winner->common.koins[koin] += g_game_info.pselect.field_1d8 * 2;
+            winner->common.wager_wins[koin] += g_game_info.pselect.field_1d8;
+            loser->common.wager_losses[koin] += g_game_info.pselect.field_1d8;
             g_game_info.pselect.field_1dc = g_game_info.pselect.field_1d8;
         }
     }
@@ -541,8 +541,8 @@ static float p_wager_save_profiles(void) {
     if (p1_saved == 0 || p2_saved == 0) {
         int amount = g_game_info.pselect.field_1d8;
         if (amount > 0) {
-            p1_profile.koins[wager_koin_order[g_game_info.pselect.field_1d4]] += amount;
-            p2_profile.koins[wager_koin_order[g_game_info.pselect.field_1d4]] += amount;
+            p1_profile.common.koins[wager_koin_order[g_game_info.pselect.field_1d4]] += amount;
+            p2_profile.common.koins[wager_koin_order[g_game_info.pselect.field_1d4]] += amount;
             g_game_info.pselect.field_1d4 = 0;
             g_game_info.pselect.field_1d8 = 0;
             g_game_info.pselect.field_1dc = 0;
@@ -560,7 +560,7 @@ static float p_wager_save_profiles(void) {
 }
 
 static inline int wager_clamp_bet_to_balances(
-    int* p1_koins, int* p2_koins, unsigned int koin) {
+    unsigned int* p1_koins, unsigned int* p2_koins, unsigned int koin) {
     int p1_count;
     int p2_count;
 
@@ -580,7 +580,7 @@ static inline int wager_clamp_bet_to_balances(
 }
 
 static inline void wager_debit_balances(
-    int* p1_koins, int* p2_koins, int koin) {
+    unsigned int* p1_koins, unsigned int* p2_koins, int koin) {
     if (wager_clamp_bet_to_balances(p1_koins, p2_koins, koin) == 0) {
         wager_cancelled();
         return;
@@ -610,7 +610,7 @@ void wager_completed(void) {
         return;
     }
 
-    wager_debit_balances(p1_profile.koins, p2_profile.koins, koin);
+    wager_debit_balances(p1_profile.common.koins, p2_profile.common.koins, koin);
 }
 
 int get_current_wager_koin(void) {
@@ -635,8 +635,8 @@ void ck_decrement_wager_koin_type(void) {
         }
         attempts += 1;
         koin = wager_koin_order[g_game_info.pselect.field_1d4];
-        p1_count = p1_profile.koins[koin];
-        p2_count = p2_profile.koins[koin];
+        p1_count = p1_profile.common.koins[koin];
+        p2_count = p2_profile.common.koins[koin];
         if (p1_count > 0 && p2_count > 0) {
             if (p1_count > p2_count) {
                 p1_count = p2_count;
@@ -673,8 +673,8 @@ void ck_increment_wager_koin_type(void) {
         }
         attempts += 1;
         koin = wager_koin_order[g_game_info.pselect.field_1d4];
-        p1_count = p1_profile.koins[koin];
-        p2_count = p2_profile.koins[koin];
+        p1_count = p1_profile.common.koins[koin];
+        p2_count = p2_profile.common.koins[koin];
         if (p1_count > 0 && p2_count > 0) {
             if (p1_count > p2_count) {
                 p1_count = p2_count;
@@ -774,9 +774,9 @@ void ck_increment_bet(void) {
     }
 
     if (p1_profile_status == 1 && p2_profile_status == 1) {
-        if ((unsigned int)p1_profile.koins[koin] >=
+        if (p1_profile.common.koins[koin] >=
                 g_game_info.pselect.field_1d8 + g_game_info.pselect.field_1f0 &&
-            (unsigned int)p2_profile.koins[koin] >=
+            p2_profile.common.koins[koin] >=
                 g_game_info.pselect.field_1d8 + g_game_info.pselect.field_1f0) {
             g_game_info.pselect.field_1d8 += g_game_info.pselect.field_1f0;
             proc = find_mkproc_pid(0x20A4);
@@ -806,8 +806,8 @@ static int ck_enough_coins_to_bet(void) {
     int i;
 
     for (i = 0; i < 6; i++) {
-        unsigned int p1_koins = p1_profile.koins[i];
-        unsigned int p2_koins = p2_profile.koins[i];
+        unsigned int p1_koins = p1_profile.common.koins[i];
+        unsigned int p2_koins = p2_profile.common.koins[i];
 
         if (p1_koins != 0 && p2_koins != 0) {
             has_common_koin = 1;
@@ -949,8 +949,8 @@ void ck_restore_kiddy(void) {
 
     amount = g_game_info.pselect.field_1d8;
     if (amount > 0) {
-        p1_profile.koins[wager_koin_order[g_game_info.pselect.field_1d4]] += amount;
-        p2_profile.koins[wager_koin_order[g_game_info.pselect.field_1d4]] += amount;
+        p1_profile.common.koins[wager_koin_order[g_game_info.pselect.field_1d4]] += amount;
+        p2_profile.common.koins[wager_koin_order[g_game_info.pselect.field_1d4]] += amount;
         g_game_info.pselect.field_1d4 = 0;
         g_game_info.pselect.field_1d8 = 0;
         g_game_info.pselect.field_1dc = 0;
@@ -2376,8 +2376,8 @@ float p_pselect(void) {
     int wait;
     int amount;
     int order;
-    int* p1_koin;
-    int* p2_koin;
+    unsigned int* p1_koin;
+    unsigned int* p2_koin;
 
     turn_controllers_off();
     pselect_mode = 0;
@@ -2477,8 +2477,8 @@ float p_pselect(void) {
             amount = gi->pselect.field_1d8;
             if (amount > 0) {
                 order = wager_koin_order[gi->pselect.field_1d4];
-                p1_koin = &p1_profile.koins[order];
-                p2_koin = &p2_profile.koins[order];
+                p1_koin = &p1_profile.common.koins[order];
+                p2_koin = &p2_profile.common.koins[order];
                 *p1_koin += amount;
                 *p2_koin += amount;
                 gi->pselect.field_1d4 = 0;

@@ -4,6 +4,7 @@
 #include "runtime/anim_api.h"
 #include "game/pfxscript_api.h"
 #include "game/konquest_missions.h"
+#include "game/anim_tables.h"
 #include "game/konquest_pdata.h"
 #include "game/konquest_region.h"
 #include "game/pwrbar.h"
@@ -51,6 +52,12 @@
 #include "game/mcardmsg.h"
 #include "game/ai.h"
 #include "game/ncs.h"
+
+#define TRIAL_ANI_MONK 0
+#define TRIAL_ANI_LOSER_START 2
+#define TRIAL_ANI_LOSER_LOOP 5
+#define TRIAL_ANI_MONK_TRANSFORM 6
+#define TRIAL_ANI_TRANSFORM 7
 
 #ifdef VERSION_GQNE5D
 #define SND_TRIAL_ROUND_WON 0x15E8
@@ -245,15 +252,6 @@ struct KonquestTrialScriptAttrs {
     int condition_ticks;
 };
 
-struct KonquestTrialAnimations {
-    AnimScript* monk_animation;
-    char pad04[4];
-    void* loser_start;
-    char pad0C[8];
-    void* loser_loop;
-    AnimScript* monk_transform_animation;
-    void* transform_animation;
-};
 
 struct TrialWrapupEntry {
     int sound_id;
@@ -292,7 +290,6 @@ struct TrialWrapupEntry generic_char_failure_table[5] = {
 struct TrialWrapupData generic_char_wrapup_data = {
     0, generic_char_success_table, 0, generic_char_failure_table
 };
-extern struct KonquestTrialAnimations bgnd_animations;
 int text_window_state;
 
 static float p_run_special_move(void);
@@ -536,7 +533,7 @@ static void trial_load_monk(void) {
         angles = &g_game_info.misc->player1_angles;
     }
 
-    monk_process = load_hero_model(bgnd_animations.monk_animation);
+    monk_process = load_hero_model(bgnd_animations[TRIAL_ANI_MONK]);
     if (monk_process != 0) {
         player_object = mission_state->fight->slot.mirror_a;
         player_object->flags.hidden = 1;
@@ -693,7 +690,7 @@ static float p_finish_transform_monk(void) {
     monk = get_mission_monk();
     xfer_proc(monk_process, p_anim_idle);
     set_anim_script_frame(
-        animation, bgnd_animations.monk_transform_animation, 0x43, 32.0f);
+        animation, bgnd_animations[TRIAL_ANI_MONK_TRANSFORM], 0x43, 32.0f);
     monk->pos.value.x = player_object->pos.value.x;
     monk->pos.value.y = player_object->pos.value.y;
     monk->pos.value.z = player_object->pos.value.z;
@@ -723,7 +720,7 @@ static float p_finish_transform_monk(void) {
     animation->step = 1.0f;
     xfer_proc(monk_process, p_animate);
     transition_to_anim_script(
-        animation, bgnd_animations.monk_animation, 0x40, 0.1f);
+        animation, bgnd_animations[TRIAL_ANI_MONK], 0x40, 0.1f);
     aproc->vtbl
         ->jump_sleep(p_idle, 0.0f);
     return 0.0f;
@@ -742,7 +739,7 @@ static float p_finish_transform_player(void) {
 
     xfer_proc(animation_process, p_anim_idle);
     set_anim_script_frame(
-        animation, bgnd_animations.transform_animation, 0x43, 63.0f);
+        animation, bgnd_animations[TRIAL_ANI_TRANSFORM], 0x43, 63.0f);
     plyr_obj->pos.value.x = monk->pos.value.x;
     plyr_obj->pos.value.y = monk->pos.value.y;
     plyr_obj->pos.value.z = monk->pos.value.z;
@@ -790,7 +787,7 @@ static float p_transform_into_player(void) {
         animation->step = 0.8f;
         xfer_proc(monk_process, p_anim_idle);
         transition_to_anim_script(
-            animation, bgnd_animations.monk_transform_animation, 0x43, 0.05f);
+            animation, bgnd_animations[TRIAL_ANI_MONK_TRANSFORM], 0x43, 0.05f);
         animpdata_ani_to_frame_x(animation, 32.0f);
         snd_req(SND_MONK_TRANSFORM);
         player_process = mission_state->fight->idle_proc;
@@ -816,7 +813,7 @@ static float p_transform_into_monk(void) {
         xfer_proc(animation_process, p_anim_idle);
         animation->step = -1.0f;
         transition_to_anim_script_frame(
-            animation, bgnd_animations.transform_animation, 0x43, 0.05f,
+            animation, bgnd_animations[TRIAL_ANI_TRANSFORM], 0x43, 0.05f,
             105.0f);
         plyr_obj->flags.scale_active = 1;
         plyr_obj->scale.z = 1.0f;
@@ -2434,9 +2431,9 @@ float trial_run_loser_animation_script(void) {
     plyr_anim_pdata->step = 1.0f;
     face_opponent_now();
     plyr_pdata->death_type = 0xA;
-    blend_to_ani(bgnd_animations.loser_start, 3, 0.1f);
+    blend_to_ani(bgnd_animations[TRIAL_ANI_LOSER_START], 3, 0.1f);
     ani_to_blend_frame(10.0f);
-    blend_to_ani(bgnd_animations.loser_loop, 0, 0.1f);
+    blend_to_ani(bgnd_animations[TRIAL_ANI_LOSER_LOOP], 0, 0.1f);
     xfer_proc(plyr_anim_proc, p_animate);
     aproc->vtbl
         ->jump_sleep(j_stay_down_dead, 0.0f);
@@ -3333,8 +3330,8 @@ static const Vec trial_stripped_vector = {0.3f, 1.32f, 7.32f};
 void trial_setup_nis_scene(int setup) {
     Vec monk_position = {1.0f, 0.0f, 6.0f};
     Vec monk_angle = {0.0f, 3.1415927f, 0.0f};
-    CamVec3 camera_position = {0.0f, 1.5478f, 3.129f};
-    CamVec3 camera_angle = {0.0f, 3.1415927f, 0.0f};
+    Vec camera_position = {0.0f, 1.5478f, 3.129f};
+    Vec camera_angle = {0.0f, 3.1415927f, 0.0f};
 
     if (mission_state->fight ==
         &g_game_info.plyr1) {
@@ -3397,7 +3394,7 @@ void trial_start_tunes(void) {
     if (function != 0) {
         cmdscript_setup_execution(mission_state->tick_script, function);
         cmdscript_execute(mission_state->tick_script);
-        music = active_cmdscript->regs[0];
+        music = active_cmdscript->registers[0].u;
     }
 
     if (music != 0) {

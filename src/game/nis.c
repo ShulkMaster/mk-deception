@@ -5,6 +5,7 @@
 #include "game/plyrprofile.h"
 #include "game/konquest_items.h"
 #include "game/bgnd.h"
+#include "game/anim_tables.h"
 #include "game/plyr.h"
 #include "runtime/cstring.h"
 #include "platform/main_jump.h"
@@ -65,7 +66,6 @@ int gap_08_80510E74_sbss;
 static int nis_wait_override;
 #endif
 
-extern AniData* bgnd_animations[];
 
 
 static float p_fade_fullscreen_image(void);

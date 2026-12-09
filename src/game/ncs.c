@@ -1554,7 +1554,7 @@ static float p_gore2_update(void) {
         PebbleData* pool = pdata->pools[type];
 
         for (particle_index = 0;
-             particle_index < pool->active_count; particle_index++) {
+             particle_index < pool->capacity; particle_index++) {
             PebbleFlags* state = &pool->flags[particle_index];
 
             if (state->bits.visible) {
@@ -1806,7 +1806,7 @@ void start_gore2_pebbles(
             particle->decal_owner = decal_owner;
             pool->flags[particle_index].bits.visible = 1;
             particle_index++;
-            if (particle_index >= pool->active_count) {
+            if (particle_index >= pool->capacity) {
                 particle_index = 0;
             }
             mkpdata_pbl_gore2_update->next_particle[type] =
@@ -1875,7 +1875,7 @@ int attach_gore2_obj(
 
     result = particle_index;
     particle_index++;
-    if (particle_index >= pool->active_count) {
+    if (particle_index >= pool->capacity) {
         particle_index = 0;
     }
     mkpdata_pbl_gore2_update->next_particle[type] = particle_index;
@@ -1896,7 +1896,7 @@ void destroy_gore2_obj(unsigned int object_id, int particle_index) {
     }
 
     pool = mkpdata_pbl_gore2_update->pools[type];
-    if (particle_index >= pool->active_count) {
+    if (particle_index >= pool->capacity) {
         return;
     }
     pool->flags[particle_index].bits.visible = 0;
@@ -1905,7 +1905,7 @@ void destroy_gore2_obj(unsigned int object_id, int particle_index) {
 static float p_camera_wall_show_hide_alpha(void) {
     struct NcsCameraWallPdata* pdata;
     NcsCameraWallRegion* region;
-    CamVec3 camera_position;
+    Vec camera_position;
     RwRGBA white;
     int region_index;
 

@@ -31,7 +31,6 @@ static void pne_set_players_name_to_default(char* name, int* charPos);
 static float p_player_profile_whats_loaded_screen(void);
 static void pv_recalculate_profiles_and_position(int* outDevice, int* outSlot,
                                                  int* outCount, int* outPosition);
-void move_player_name(const char* src, char* dst);
 
 static char player_name[0xB];
 
@@ -148,7 +147,7 @@ static inline void copy_profile_switch_defaults(PlayerProfile* profile) {
     int i;
 
     for (i = 0; i < PROFILE_SWITCHMAP_COUNT; i++) {
-        profile->switch_map[i] = default_switch_map[i].mask;
+        profile->common.switch_map[i] = default_switch_map[i].mask;
     }
 }
 
@@ -167,15 +166,15 @@ static inline void set_profile_to_default_impl(PlayerProfile* profile) {
     memset(profile, 0, sizeof(*profile));
     profile->active = 1;
     strcpy(
-        profile->name,
+        profile->common.name,
         nbc_find_text(NBC_DEFAULT_PROFILE_NAME, NBC_DEFAULT_PROFILE_SUB));
     copy_profile_switch_defaults(profile);
     konquest = &profile->konquest;
     memset(konquest, 0, sizeof(profile->konquest));
     konquest->last_character_trained_with =
         PROFILE_DEFAULT_LAST_CHARACTER_TRAINED_WITH;
-    profile->unlock_cat7.value = PROFILE_DEFAULT_UNLOCK_CAT7_LO;
-    profile->unlock_cat6 = PROFILE_DEFAULT_UNLOCK_CAT5;
+    profile->common.unlock_cat7.value = PROFILE_DEFAULT_UNLOCK_CAT7_LO;
+    profile->common.unlock_cat6 = PROFILE_DEFAULT_UNLOCK_CAT5;
 }
 
 static inline int find_device_display_status_impl(int device, int compact_no_file) {
@@ -484,7 +483,7 @@ static inline int is_name_the_same(
     int i;
 
     stored_name = slot->name;
-    live_name = live->name;
+    live_name = live->common.name;
     for (i = 0; i < STORAGE_NAME_LEN; i++) {
         if (*live_name != *stored_name) {
             return 0;
@@ -497,7 +496,7 @@ static inline int is_name_the_same(
 
 static inline int compare_profiles(
     PlayerProfile* live, StorageProfileSlot* slot) {
-    if (are_kodes_the_same(slot->pin, live->pin) == 0) return 0;
+    if (are_kodes_the_same(slot->pin, live->common.pin) == 0) return 0;
     if (is_name_the_same(live, slot) == 0) return 0;
     return live->idChecksum == slot->idChecksum;
 }
@@ -674,8 +673,8 @@ void init_player_profiles(void) {
     p2_profile_status = 0;
     p2_profile_device = -1;
     p2_profile_slot = -1;
-    p1_profile_common = p1_profile.name;
-    p2_profile_common = p2_profile.name;
+    p1_profile_common = &p1_profile.common;
+    p2_profile_common = &p2_profile.common;
     p1_profile_konquest = &p1_profile.konquest;
     p2_profile_konquest = &p2_profile.konquest;
 }
@@ -714,17 +713,17 @@ void set_profile_to_default(PlayerProfile* profile) {
     memset(profile, 0, sizeof(*profile));
     profile->active = 1;
     strcpy(
-        profile->name,
+        profile->common.name,
         nbc_find_text(NBC_DEFAULT_PROFILE_NAME, NBC_DEFAULT_PROFILE_SUB));
     for (i = 0; i < PROFILE_SWITCHMAP_COUNT; i++) {
-        profile->switch_map[i] = default_switch_map[i].mask;
+        profile->common.switch_map[i] = default_switch_map[i].mask;
     }
     konquest = &profile->konquest;
     memset(konquest, 0, sizeof(profile->konquest));
     konquest->last_character_trained_with =
         PROFILE_DEFAULT_LAST_CHARACTER_TRAINED_WITH;
-    profile->unlock_cat7.value = PROFILE_DEFAULT_UNLOCK_CAT7_LO;
-    profile->unlock_cat6 = PROFILE_DEFAULT_UNLOCK_CAT5;
+    profile->common.unlock_cat7.value = PROFILE_DEFAULT_UNLOCK_CAT7_LO;
+    profile->common.unlock_cat6 = PROFILE_DEFAULT_UNLOCK_CAT5;
 }
 
 int get_coffin_bit(const unsigned char* bits, unsigned int index) {
@@ -1291,14 +1290,14 @@ int validate_konq_load_location(int player) {
         }
         if (deviceStatus->status == 1) {
             mcard_msg_load_no_card_konq_region_hault(
-                p1_profile.name, player, device);
+                p1_profile.common.name, player, device);
             if (msg_load_no_card_konq_region_hault_answer == 2) {
                 quit_from_konquest();
                 return 0;
             }
         } else {
             mcard_msg_load_no_card_konq_region_hault(
-                p1_profile.name, player, device);
+                p1_profile.common.name, player, device);
             if (msg_load_no_card_konq_region_hault_answer == 2) {
                 quit_from_konquest();
                 return 0;
@@ -1370,7 +1369,7 @@ int validate_konq_save_location(int player) {
             *slotPtr = scanSlot;
             return 1;
         }
-        mcard_msg_save_no_card_konq_region_hault(p1_profile.name, 0);
+        mcard_msg_save_no_card_konq_region_hault(p1_profile.common.name, 0);
         if (msg_save_no_card_konq_region_hault_answer == 2) {
             mcard_msg_end();
             mcard_msg_quit_confirmation();
@@ -1446,7 +1445,7 @@ int validate_save_location(int player) {
             *slotPtr = scanSlot;
             return 1;
         }
-        mcard_msg_card_gone(live->name, player);
+        mcard_msg_card_gone(live->common.name, player);
         mcard_msg_end();
     } while (msg_card_gone_answer != 2);
     return 0;
@@ -1554,45 +1553,45 @@ void mark_as_unlocked(PlayerProfile* profile, int category, int character) {
     case 1:
         if (character < 0 || character >= 44) return;
         mask = 1ULL << character;
-        mark_bitset_unlocked(&profile->unlock_cat1, mask);
+        mark_bitset_unlocked(&profile->common.unlock_cat1, mask);
         return;
     case 2:
         if (character < 0 || character >= 44) return;
         mask = 1ULL << character;
-        mark_bitset_unlocked(&profile->unlock_cat2, mask);
+        mark_bitset_unlocked(&profile->common.unlock_cat2, mask);
         return;
     case 3:
         if (character < 0 || character >= 35) return;
-        profile->unlock_cat3 |= 1ULL << character;
+        profile->common.unlock_cat3 |= 1ULL << character;
         return;
     case 6:
         if (character < 0 || character >= 44) return;
         mask = 1ULL << character;
-        mark_bitset_unlocked(&profile->unlock_cat4, mask);
+        mark_bitset_unlocked(&profile->common.unlock_cat4, mask);
         return;
     case 4:
         if (character < 0 || character >= 11) return;
-        profile->unlock_cat5 |= 1ULL << character;
+        profile->common.unlock_cat5 |= 1ULL << character;
         return;
     case 5:
         if (character < 0 || character >= 11) return;
-        profile->unlock_cat6 |= 1ULL << (character + 10);
+        profile->common.unlock_cat6 |= 1ULL << (character + 10);
         return;
     case 7:
     case 8:
         if (character < 0 || character >= 44) return;
-        bits = category == 7 ? &profile->unlock_cat7 : &profile->unlock_cat8;
+        bits = category == 7 ? &profile->common.unlock_cat7 : &profile->common.unlock_cat8;
         mask = 1ULL << character;
         mark_bitset_unlocked(bits, mask);
         return;
     case 9:
         if (character < 0 || character >= 44) return;
         mask = 1ULL << character;
-        mark_bitset_unlocked(&profile->unlock_cat9, mask);
+        mark_bitset_unlocked(&profile->common.unlock_cat9, mask);
         return;
     case 10:
         if (character < 0 || character >= 35) return;
-        profile->unlock_cat10 |= 1ULL << character;
+        profile->common.unlock_cat10 |= 1ULL << character;
         return;
     default:
         return;
@@ -1611,42 +1610,42 @@ void mark_as_locked(PlayerProfile* profile, int category, int character) {
         if (character < 0 || character >= 44) return;
         mask = 1;
         mask <<= character;
-        profile->unlock_cat1.value &= ~mask;
+        profile->common.unlock_cat1.value &= ~mask;
         return;
     case 2:
         if (character < 0 || character >= 44) return;
         mask = 1;
         mask <<= character;
-        profile->unlock_cat2.value &= ~mask;
+        profile->common.unlock_cat2.value &= ~mask;
         return;
     case 3:
         if (character < 0 || character >= 35) return;
         mask = 1;
         mask <<= character;
-        profile->unlock_cat3 &= ~mask;
+        profile->common.unlock_cat3 &= ~mask;
         return;
     case 6:
         if (character < 0 || character >= 44) return;
         mask = 1;
         mask <<= character;
-        profile->unlock_cat4.value &= ~mask;
+        profile->common.unlock_cat4.value &= ~mask;
         return;
     case 4:
         if (character < 0 || character >= 11) return;
         mask = 1;
         mask <<= character;
-        profile->unlock_cat5 &= ~mask;
+        profile->common.unlock_cat5 &= ~mask;
         return;
     case 5:
         if (character < 0 || character >= 11) return;
         mask = 1;
         mask <<= character + 10;
-        profile->unlock_cat6 &= ~mask;
+        profile->common.unlock_cat6 &= ~mask;
         return;
     case 7:
     case 8:
         if (character < 0 || character >= 44) return;
-        bits = category == 7 ? &profile->unlock_cat7 : &profile->unlock_cat8;
+        bits = category == 7 ? &profile->common.unlock_cat7 : &profile->common.unlock_cat8;
         mask = 1;
         mask <<= character;
         bits->value &= ~mask;
@@ -1655,13 +1654,13 @@ void mark_as_locked(PlayerProfile* profile, int category, int character) {
         if (character < 0 || character >= 44) return;
         mask = 1;
         mask <<= character;
-        profile->unlock_cat9.value &= ~mask;
+        profile->common.unlock_cat9.value &= ~mask;
         return;
     case 10:
         if (character < 0 || character >= 35) return;
         mask = 1;
         mask <<= character;
-        profile->unlock_cat10 &= ~mask;
+        profile->common.unlock_cat10 &= ~mask;
         return;
     default:
         return;
@@ -1685,49 +1684,49 @@ int is_mark_as_unlocked(PlayerProfile* profile, int category, int character) {
         }
         mask = 1ULL << character;
         unlocked =
-            (profile->unlock_cat1.value | default_char_bits.value) & mask;
+            (profile->common.unlock_cat1.value | default_char_bits.value) & mask;
         break;
     case 2:
         if (character < 0 || character >= 44) {
             return 0;
         }
         mask = 1ULL << character;
-        unlocked = profile->unlock_cat2.value & mask;
+        unlocked = profile->common.unlock_cat2.value & mask;
         break;
     case 3:
         if (character < 0 || character >= 35) {
             return 0;
         }
         mask = 1ULL << character;
-        unlocked = (unsigned long long)profile->unlock_cat3 & mask;
+        unlocked = (unsigned long long)profile->common.unlock_cat3 & mask;
         break;
     case 6:
         if (character < 0 || character >= 44) {
             return 0;
         }
         mask = 1ULL << character;
-        unlocked = profile->unlock_cat4.value & mask;
+        unlocked = profile->common.unlock_cat4.value & mask;
         break;
     case 4:
         if (character < 0 || character >= 11) {
             return 0;
         }
         mask = 1ULL << character;
-        unlocked = (unsigned long long)profile->unlock_cat5 & mask;
+        unlocked = (unsigned long long)profile->common.unlock_cat5 & mask;
         break;
     case 5:
         if (character < 0 || character >= 11) {
             return 0;
         }
         mask = 1ULL << (character + 10);
-        unlocked = (unsigned long long)profile->unlock_cat6 & mask;
+        unlocked = (unsigned long long)profile->common.unlock_cat6 & mask;
         break;
     case 7:
     case 8:
         if (character < 0 || character >= 44) {
             return 0;
         }
-        bits = category == 7 ? &profile->unlock_cat7 : &profile->unlock_cat8;
+        bits = category == 7 ? &profile->common.unlock_cat7 : &profile->common.unlock_cat8;
         mask = 1ULL << character;
         unlocked = profile_unlock_bits_masked(bits, mask);
         break;
@@ -1736,14 +1735,14 @@ int is_mark_as_unlocked(PlayerProfile* profile, int category, int character) {
             return 0;
         }
         mask = 1ULL << character;
-        unlocked = profile->unlock_cat9.value & mask;
+        unlocked = profile->common.unlock_cat9.value & mask;
         break;
     case 10:
         if (character < 0 || character >= 35) {
             return 0;
         }
         mask = 1ULL << character;
-        unlocked = (unsigned long long)profile->unlock_cat10 & mask;
+        unlocked = (unsigned long long)profile->common.unlock_cat10 & mask;
         break;
     default:
         break;
@@ -1754,11 +1753,11 @@ int is_mark_as_unlocked(PlayerProfile* profile, int category, int character) {
 char* get_heros_name(int which) {
     char* name;
 
-    name = p2_profile.name;
+    name = p2_profile.common.name;
     if (which != 0) {
         return name;
     }
-    return p1_profile.name;
+    return p1_profile.common.name;
 }
 
 void format_value_to_display(char* dest, unsigned int value) {

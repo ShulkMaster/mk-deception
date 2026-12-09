@@ -8015,11 +8015,11 @@ static float p_pz_mode_endofgame(void) {
         }
         _mkproc_sleep_ticks = 180.0f;
         aproc->vtbl->sleep();
-        winning_profile->koins[get_current_wager_koin()] +=
+        winning_profile->common.koins[get_current_wager_koin()] +=
             g_game_info.pselect.field_1d8 * 2;
-        winning_profile->wager_wins[get_current_wager_koin()] +=
+        winning_profile->common.wager_wins[get_current_wager_koin()] +=
             g_game_info.pselect.field_1d8;
-        losing_profile->wager_losses[get_current_wager_koin()] +=
+        losing_profile->common.wager_losses[get_current_wager_koin()] +=
             g_game_info.pselect.field_1d8;
         get_current_wager_koin();
         show_koin_award(winner_index, g_game_info.pselect.field_1d8,

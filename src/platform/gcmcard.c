@@ -1250,7 +1250,7 @@ int check_save_region_data_result(int* result, int device, int mode) {
     case 2:
     case 5:
     case 7:
-        mcard_msg_save_no_card_konq_region_hault(p1_profile.name, 0);
+        mcard_msg_save_no_card_konq_region_hault(p1_profile.common.name, 0);
         if (msg_save_no_card_konq_region_hault_answer == 1) {
             cont = 0;
         } else {
@@ -1322,7 +1322,7 @@ int check_load_region_data_result(int* result, int device, int scratch, int flag
     case 2:
     case 5:
     case 7:
-        mcard_msg_load_no_card_konq_region_hault(p1_profile.name, 0, device);
+        mcard_msg_load_no_card_konq_region_hault(p1_profile.common.name, 0, device);
         if (msg_load_no_card_konq_region_hault_answer == 2) {
             quit_from_konquest();
             return 0;
