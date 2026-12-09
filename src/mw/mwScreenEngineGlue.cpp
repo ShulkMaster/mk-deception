@@ -414,7 +414,7 @@ public:
 
     int fxId;
     int fxHandle;
-    void* pfx;
+    MkPfx* pfx;
     int hide;
 };
 
@@ -2548,7 +2548,7 @@ void ScreenParticle::SetPosition(_MKV3D* pos) {
 
 void ScreenParticle::SetVisible(unsigned int visible) {
     this->hide = (visible == 0);
-    hide_pfx((MkPfx*)this->pfx, this->hide);
+    hide_pfx(this->pfx, this->hide);
 }
 
 unsigned int ScreenParticle::IsVisible() {
@@ -2576,7 +2576,7 @@ void ScreenParticle::Render(ScreenRenderInfo* info) {
         }
         current_render_state = 3;
         curr_pipeline_used = 0;
-        render_pfx((MkPfx*)this->pfx);
+        render_pfx(this->pfx);
     }
 }
 void ScreenParticle::Start() {
