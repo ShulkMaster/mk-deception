@@ -6,6 +6,7 @@
 #include "runtime/mk_proc.h"
 #include "runtime/mk_struct.h"
 #include "runtime/anim_types.h"
+#include "runtime/cam_api.h"
 
 typedef struct MkSobj MkSobj;
 typedef struct MkObj MkObj;
@@ -37,8 +38,6 @@ typedef struct VictoryCameraConfig {
     int rotation_ticks;
     float travel_time;
 } VictoryCameraConfig;
-
-typedef Vec CamVec3;
 
 typedef struct CameraItem {
     MkObj* node;
@@ -89,27 +88,44 @@ typedef struct CameraInfo {
     CameraPdata* pdata;
 } CameraInfo;
 
+typedef struct BezierCamera {
+    Vec control[4];
+    float step;
+    float acceleration;
+    float time;
+    unsigned int phase;
+    float decel_step;
+    float accel_end;
+    float decel_start;
+    float minimum_step;
+    float maximum_step;
+} BezierCamera;
+
+extern BezierCamera g_bezier_cam;
+
+void BezierCamera_Init(BezierCamera* camera, float step, Vec* p0, Vec* p1, Vec* p2, Vec* p3);
+void BezierCamera_LinearAccelerateDeccelerate(BezierCamera* camera, float acceleration,
+                                              float decel_step, float accel_end,
+                                              float decel_start, float minimum_step,
+                                              float maximum_step);
+void BezierCamera_SetOverallCameraTimeInTicks(BezierCamera* camera, float ticks);
 float p_krypt_camera_loop(void);
 float p_krypt_camera_proc(void);
 float p_konquest_camera_proc(void);
-void set_camera_angle(CamVec3* ang);
-void set_camera_position(CamVec3* pos);
-void get_camera_angle(CamVec3* ang);
-void get_camera_position(CamVec3* pos);
 void xfer_camera(MkProcEntryFn entry, int reset_projection);
 float p_camera_proc(void);
 void adj_cam_pos(void);
 void turn_camera_on(void);
 void turn_camera_off(void);
 void camera_idle(void);
-void set_camera_destination(CamVec3* position);
-void set_camera_target_angle(CamVec3* angle);
-void set_camera_velocity(CamVec3* velocity);
-void get_camera_velocity(CamVec3* velocity);
+void set_camera_destination(Vec* position);
+void set_camera_target_angle(Vec* angle);
+void set_camera_velocity(Vec* velocity);
+void get_camera_velocity(Vec* velocity);
 void look_at_target(Vec* target);
-void go_to_camera_cut_with_angle(CamVec3* position,
-                                 CamVec3* angle);
-void go_to_camera_cut(CamVec3* position, Vec* target);
+void go_to_camera_cut_with_angle(Vec* position,
+                                 Vec* angle);
+void go_to_camera_cut(Vec* position, Vec* target);
 void add_widescreen_bars(float height);
 float p_hold_camera_in_place(void);
 void remove_camera_offsets(void);
@@ -151,8 +167,8 @@ void camera_run_animation_start_end(float start_frame, float end_frame,
                                     int wait_flag, int use_frame_range);
 void camera_set_anim_aux_data(CameraAnimEvent* data);
 void camera_set_animation_mirror_plane(int mode);
-void camera_set_animation_parent_position(CamVec3* position);
-void camera_set_animation_parent_angle(const CamVec3* angle, int relative);
+void camera_set_animation_parent_position(Vec* position);
+void camera_set_animation_parent_angle(const Vec* angle, int relative);
 void* get_intro_camera_path(void);
 void set_intro_camera_path(void* path);
 MkObj* camera_get_victim(void);
@@ -188,7 +204,7 @@ void camera_set_lookat_offset(Vec* offset);
 void camera_set_lookat_offset_obj_rel(Vec* offset, ScriptRawArgs* script_args);
 void camera_set_custom_camera_movement_flag(int enabled);
 void camera_set_radial_movement(int enabled);
-void camera_set_center_of_rotation(CamVec3* center);
+void camera_set_center_of_rotation(Vec* center);
 void camera_set_travel_time(float time);
 void camera_set_rotation_direction(int direction);
 void camera_set_final_speed(float speed);

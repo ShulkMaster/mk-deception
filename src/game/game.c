@@ -15,6 +15,7 @@
 #include "game/pselect.h"
 #include "game/ladder.h"
 #include "game/bgnd.h"
+#include "game/anim_tables.h"
 #include "runtime/anims.h"
 #include "runtime/sound.h"
 #include "platform/display.h"
@@ -307,7 +308,6 @@ unsigned int round_numbers_tbl[] = {
     0x00020020, 0x00020021, 0x00020022,
     0x00020023, 0x00020024,
 };
-extern AnimScript* bgnd_animations[];
 
 static void ck_do_fatality(void);
 
@@ -1389,23 +1389,23 @@ int round_over(void) {
         if (mode_of_play == 0) {
             if (winner == 1) {
                 if (p1_profile_status == 1) {
-                    p1_profile.arcade_wins++;
+                    p1_profile.common.arcade_wins++;
                     if (g_game_info.pause_flag_bits.ladder_complete) {
-                        p1_profile.ladder_completions++;
+                        p1_profile.common.ladder_completions++;
                     }
                 }
                 if (p2_profile_status == 1) {
-                    p2_profile.arcade_losses++;
+                    p2_profile.common.arcade_losses++;
                 }
             } else if (winner == 2) {
                 if (p2_profile_status == 1) {
-                    p2_profile.arcade_wins++;
+                    p2_profile.common.arcade_wins++;
                     if (g_game_info.pause_flag_bits.ladder_complete) {
-                        p2_profile.ladder_completions++;
+                        p2_profile.common.ladder_completions++;
                     }
                 }
                 if (p1_profile_status == 1) {
-                    p1_profile.arcade_losses++;
+                    p1_profile.common.arcade_losses++;
                 }
             }
         }
@@ -1421,32 +1421,32 @@ int round_over(void) {
             if (!g_game_info.feature_flags.bits.online_game) {
                 if (winning_side == 1) {
                     if (p1_profile_status == 1) {
-                        p1_profile.versus_wins++;
+                        p1_profile.common.versus_wins++;
                     }
                     if (p2_profile_status == 1) {
-                        p2_profile.versus_losses++;
+                        p2_profile.common.versus_losses++;
                     }
                 } else if (winning_side == 2) {
                     if (p2_profile_status == 1) {
-                        p2_profile.versus_wins++;
+                        p2_profile.common.versus_wins++;
                     }
                     if (p1_profile_status == 1) {
-                        p1_profile.versus_losses++;
+                        p1_profile.common.versus_losses++;
                     }
                 }
             } else if (winning_side == 1) {
                 if (p1_profile_status == 1) {
-                    p1_profile.online_wins++;
+                    p1_profile.common.online_wins++;
                 }
                 if (p2_profile_status == 1) {
-                    p2_profile.online_losses++;
+                    p2_profile.common.online_losses++;
                 }
             } else if (winning_side == 2) {
                 if (p2_profile_status == 1) {
-                    p2_profile.online_wins++;
+                    p2_profile.common.online_wins++;
                 }
                 if (p1_profile_status == 1) {
-                    p1_profile.online_losses++;
+                    p1_profile.common.online_losses++;
                 }
             }
         }
@@ -2382,10 +2382,10 @@ float p_game_loop(void) {
         trial_round_init();
     } else if (g_game_info.pselect.field_1f4 == 1) {
         sidekick_intro_check();
-        if (bgnd_animations[30] != 0 && mode_of_play != 4) {
+        if (bgnd_animations[BGND_ANI_INTRO_CAMERA] != 0 && mode_of_play != 4) {
             set_intro_camera_path((void*)1);
             bgnd_anim_camera_setup();
-            camera_init_animation(bgnd_animations[30], p_animated_intro_done);
+            camera_init_animation(bgnd_animations[BGND_ANI_INTRO_CAMERA], p_animated_intro_done);
             camera_run_animation(0);
             turn_camera_on();
             fade_from_black(20, 1);

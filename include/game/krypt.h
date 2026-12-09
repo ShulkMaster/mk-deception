@@ -40,19 +40,6 @@ typedef struct KryptStringObjLatch {
     unsigned int obj_instance;
 } KryptStringObjLatch; /* 0x08 */
 
-/* Common-profile view starts at PlayerProfile.name (+0x08), as published by
- * profile initialization. Thus totals +0x38 and earned +0x50 alias full-profile
- * koins +0x40 and lifetime_koins +0x58. Coffin bits are at common +0xB0.
- * This view preserves Krypt's unsigned wallet operations. */
-typedef struct ProfileCommon {
-    char pad00[0x38];
-    unsigned int koin_totals[6]; /* +0x38 */
-    unsigned int koin_earned[6]; /* +0x50 */
-    unsigned int koin_spent[6]; /* +0x68 */
-    char pad80[0x30];
-    unsigned char coffin_bits[0x4B]; /* +0xB0: profile bit helpers accept 600 bits. */
-} ProfileCommon;
-
 #ifdef VERSION_GQNE5D
 #define KONTENT_ITEM_COUNT 0x1B7
 #endif
@@ -69,7 +56,7 @@ typedef struct KontentPdata {
     int category;
     int player_port;
     struct PlayerProfile* profile;
-    ProfileCommon* profile_common;
+    struct ProfileCommon* profile_common;
     StringObj* bio_text;
     unsigned int bio_text_instance;
 } KontentPdata;
@@ -133,7 +120,7 @@ typedef struct KryptPdata {
     MkPtr* tracked_sound_list;        /* +0x128 - fire-pot sound list head */
     TrackedSound* fire_pot_sounds[6]; /* +0x12C..+0x140 */
     struct PlayerProfile* player_profile; /* +0x144 */
-    ProfileCommon* profile_common;    /* +0x148 */
+    struct ProfileCommon* profile_common;    /* +0x148 */
     struct KonquestProfileSave* profile_konquest; /* +0x14C */
 } KryptPdata;
 

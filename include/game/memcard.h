@@ -48,6 +48,7 @@ void get_right_mcard_text_matrix(char** out);
 void get_left_mcard_text_matrix(char** out);
 
 void move_player_pin(unsigned char* src, unsigned char* dest);
+void move_player_name(char* src, char* dest);
 void get_storage_device_name_list(char** out);
 void format_or_recreate_right_device(void);
 void format_or_recreate_left_device(void);
@@ -80,8 +81,6 @@ void insert_mu(int device, int arg1, int arg2);
 void remove_mu(int device, int arg1, int arg2);
 
 extern StorageDevice storage_status[STORAGE_MAX_DEVICES];
-extern void* p1_profile_common;
-extern void* p2_profile_common;
 extern int g_bMemCardScreensDisabled;
 extern int mu_access_progress;
 

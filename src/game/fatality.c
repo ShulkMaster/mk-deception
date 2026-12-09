@@ -1830,8 +1830,8 @@ static float end_of_fatality(void) {
 }
 
 static float p_fatality_cam(void) {
-    CamVec3 angle;
-    CamVec3 position;
+    Vec angle;
+    Vec position;
 
     gxVectCopy(&angle, &camera_obj->ang);
     angle.x = 0.0f;
@@ -2429,7 +2429,7 @@ static float p_raiden_summon_lightning_bolt(void) {
     RaidenLightningBoltPdata* data;
     MkObj* bolt;
     MkObj* owner_object;
-    CamVec3 camera_angle;
+    Vec camera_angle;
     int random_ticks;
     int result;
 
@@ -3476,12 +3476,12 @@ static float p_subzero_ice_chunk(void) {
         fix_index = 0;
         for (chunk_index = 0; chunk_index < 9; chunk_index++) {
             chunk = data->chunks[chunk_index];
-            if (chunk->active_count !=
+            if (chunk->capacity !=
                 sz_hk_icechunk_map[chunk_index].pebble_id) {
                 goto cleanup;
             }
             for (matrix_index = 0;
-                 matrix_index < chunk->active_count;
+                 matrix_index < chunk->capacity;
                  matrix_index++) {
                 bone_index = sz_hk_icechunk_map_array[fix_index];
                 if (owner == g_game_info.plyr0.slot.mirror_a) {

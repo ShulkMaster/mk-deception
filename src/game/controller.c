@@ -323,7 +323,7 @@ static inline SwitchMapEntry* populate_player_profile_switch_map(int player_inde
         profile = &p2_profile;
     }
     for (i = 0; i < PROFILE_SWITCHMAP_COUNT; i++) {
-        profile_map[i].mask = profile->switch_map[i];
+        profile_map[i].mask = profile->common.switch_map[i];
         profile_map[i].proc_fn = default_switch_map[i].proc_fn;
         profile_map[i].label = default_switch_map[i].label;
     }
@@ -400,7 +400,7 @@ void init_temp_switch_map(int player, int use_profile) {
 
     for (i = 0; i < PROFILE_SWITCHMAP_COUNT; i++) {
         if (*profile_status == 1 && use_profile == 1) {
-            temp_map[i].mask = profile->switch_map[i];
+            temp_map[i].mask = profile->common.switch_map[i];
             temp_map[i].proc_fn = default_switch_map[i].proc_fn;
             temp_map[i].label = default_switch_map[i].label;
         } else {

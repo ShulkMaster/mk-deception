@@ -12,7 +12,6 @@
 typedef struct MkObj MkObj;
 typedef struct BgndDisplayedItem BgndDisplayedItem;
 typedef struct ScriptSlot ScriptSlot;
-typedef struct SwitchData SwitchData;
 typedef struct AnimScript AniData;
 typedef struct AnimScript AnimScript;
 typedef struct GlobalMoveset GlobalMoveset;
@@ -262,10 +261,7 @@ typedef struct PlyrPdata {
     int secondary_state;
     int state;
     int previous_state;
-    union {
-        SwitchData* switch_data;
-        int controller_port;
-    };
+    int controller_port;
     int hit_count;
     int reaction_hit_count;
     int hit_streak;
