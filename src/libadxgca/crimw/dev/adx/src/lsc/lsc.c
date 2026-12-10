@@ -5,8 +5,6 @@
 
 typedef void (*LSCStatusCallback)(void* object1, void* object2);
 
-extern LSCObject lsc_obj[32];
-
 void* lsc_stat_obj2;
 void* lsc_stat_obj1;
 LSCStatusCallback lsc_stat_func;

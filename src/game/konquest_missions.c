@@ -236,14 +236,6 @@ struct KonquestBloodRushPdata {
     float rate;
 };
 
-struct KonquestRequiredMove {
-    char pad00[8];
-    struct KonquestRequiredMove* next;
-    struct KonquestRequiredMove* sentinel;
-    int message;
-    int message_parameter;
-};
-
 struct KonquestTrialScriptAttrs {
     char pad00[0x3C];
     int condition_ticks;
@@ -415,9 +407,6 @@ static inline unsigned int* get_trial_sign_list(void) {
 }
 static float fn_stub1(void);
 
-static inline void set_monk_lip_synch_texture(KonquestLipSyncPdata* lip) {
-    lip->texture_latch = mission_state->monk_face_texture;
-}
 static float fn_stub2(void);
 static int trial_do_failure(void);
 static void trial_do_success(void);
@@ -3252,7 +3241,7 @@ void drone_lip_synch(int sound_id, LipSyncKeyframe* keyframes) {
             return;
         }
         lip->mode = 2;
-        set_monk_lip_synch_texture(lip);
+        lip->texture_latch = mission_state->monk_face_texture;
         return;
     }
 

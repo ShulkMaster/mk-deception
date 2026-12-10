@@ -42,4 +42,6 @@ typedef struct LSCObject {
 RETAIL_LAYOUT_CHECK(LSCStreamInfoSizeCheck, sizeof(LSCStreamInfo) == 0x20);
 RETAIL_LAYOUT_CHECK(LSCObjectSizeCheck, sizeof(LSCObject) == 0x238);
 
+extern LSCObject lsc_obj[32];
+
 #endif

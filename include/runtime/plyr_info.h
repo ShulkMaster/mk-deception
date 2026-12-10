@@ -10,8 +10,6 @@ typedef struct FighterRuntimeData FighterAiTableContainer;
 typedef struct FighterRuntimeData FighterRuntimeData;
 typedef struct MkProc MkProc;
 typedef struct MkFileEntry MkFileEntry;
-typedef struct ShadowObject ShadowObject;
-typedef struct ShadowboxObject ShadowboxObject;
 
 typedef struct FighterObjectRef {
     MkObj* object;
@@ -116,15 +114,9 @@ typedef struct GlobalPlayerEntry {
 typedef FighterRuntimeData MoveTableContainer;
 
 typedef struct FighterSlot {
-    union {
-        struct PlyrPdata* pdata;
-        ShadowObject* shadow;
-    };
+    struct PlyrPdata* pdata;
     MkObj* mirror_a;
-    union {
-        MkObj* mirror_b;
-        ShadowboxObject* shadow_ground;
-    };
+    MkObj* mirror_b;
 } FighterSlot;
 
 typedef struct PlyrInfoFlags14 {

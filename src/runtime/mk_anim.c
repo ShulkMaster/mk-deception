@@ -184,10 +184,6 @@ static inline void* anim_script_data(void* script, unsigned int offset) {
 
 static void _bone_make_parents_my_children(MkBone* bone);
 
-static inline float anim_last_frame(AnimScript* script) {
-    return (float)script->frame_count - 1.0f;
-}
-
 static inline void select_flip_map(
     AnimPdata* anim, unsigned int* flags) {
     MkObj* obj = MK_HDR_LIVE(anim->obj, anim->obj_instance);
@@ -2327,7 +2323,7 @@ static unsigned short* find_frame(unsigned short* current) {
 }
 
 static int _set_old_frameno(AnimPdata* anim) {
-    float last_frame = anim_last_frame(anim->old_script);
+    float last_frame = (float)anim->old_script->frame_count - 1.0f;
 
     if (anim->old_low_frame < 0.0f) {
         anim->old_low_frame = 0.0f;
@@ -2427,7 +2423,7 @@ static int _set_old_frameno(AnimPdata* anim) {
 }
 
 static int _set_frameno(AnimPdata* anim) {
-    float last_frame = anim_last_frame(anim->script);
+    float last_frame = (float)anim->script->frame_count - 1.0f;
     int result = 1;
 
     if (anim->low_frame < 0.0f) {

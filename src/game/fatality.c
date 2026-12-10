@@ -381,18 +381,6 @@ static float p_sd_sonic_waves(void);
 static void sindel_load_projectile_obj_for_sonic_waves(
     FatalitySonicWavePdata* data);
 
-static inline void fatality_spawn_limb_blood(
-    PlyrPdata* fighter, PlyrPdata* player, int limb_index,
-    int script, int bone_id) {
-    MkObj* limb;
-
-    limb = fatality_get_severed_limb(fighter, limb_index);
-    if (limb != 0) {
-        auto_calc_limbobj_bone_world_pos(limb, bone_id);
-        start_blood_particles(script, bone_id, player, limb);
-    }
-}
-
 static float p_subzero_ice_chunk(void);
 static float p_subzero_iceblock_alpha(void);
 static float p_sz2_iceblock_scalar(void);
@@ -478,18 +466,6 @@ static inline int fatality_spawn_root_emitter(
         return 0;
     }
     return fatality_bind_next_emitter(handle, object, 0x40000000, 0);
-}
-
-static inline void spawn_pfx_on_bone(
-    const char* name, MkObj* object, int bone_id) {
-    MkPfx* effect;
-
-    effect = find_pfx_by_name(name);
-    if (effect != 0) {
-        pfx_bind_emitter_to_obj_bone(effect, object, bone_id);
-        reset_effect(name);
-        resume_effect(name);
-    }
 }
 
 static inline void fatality_ground_bounce_sound(int count) {
@@ -1846,7 +1822,14 @@ void play_final_fatality_music(void) {
 
 void pfx_spawn_at_bid(
     const char* name, MkObj* object, int bone_id) {
-    spawn_pfx_on_bone(name, object, bone_id);
+    MkPfx* effect;
+
+    effect = find_pfx_by_name(name);
+    if (effect != 0) {
+        pfx_bind_emitter_to_obj_bone(effect, object, bone_id);
+        reset_effect(name);
+        resume_effect(name);
+    }
 }
 
 unsigned int pfxhandle_spawn_at_bid(
@@ -2004,7 +1987,7 @@ void fatality_explode_victim(PlyrInfo* player_info, float arg1, float arg2) {
     int bone_id;
 
     limb_sever_explode_apart(player_info, arg1, arg2, 0.25f, 3);
-    spawn_pfx_on_bone("meatchunk", player_info->slot.mirror_a, 0xD);
+    pfx_spawn_at_bid("meatchunk", player_info->slot.mirror_a, 0xD);
 
     limb = MK_HDR_LIVE(player_info->slot.pdata->severed_limbs[0].obj,
                        player_info->slot.pdata->severed_limbs[0].instance);

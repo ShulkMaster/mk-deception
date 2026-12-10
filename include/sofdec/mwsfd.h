@@ -187,7 +187,7 @@ typedef struct MwsInitParam {
     int field_10;
     int field_14;
     int field_18;
-    int svm_parameter;
+    int field_1C;
 } MwsInitParam;
 
 RETAIL_LAYOUT_CHECK(MwsInitParamSizeCheck, sizeof(MwsInitParam) == 0x20);

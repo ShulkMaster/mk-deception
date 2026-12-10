@@ -1442,44 +1442,6 @@ void snd_death_voice(void) {
     random_voice(0xE);
 }
 
-static inline MslSoundHandle play_random_sound(
-    int sound_id, float pan, float volume, float pitch) {
-    struct SoundRequest request;
-    MslSoundHandle handle = 0;
-
-    if (sound_id == -1) {
-        return handle;
-    }
-    if (sound_id < 0 || sound_id >= 0x1C0C) {
-        handle = 0;
-    } else {
-        SoundEntry* entry;
-
-        request.sound_id = sound_id;
-        request.volume = volume;
-        request.apply_group_volume = 1;
-        if (snd_calculate_volume(&request)) {
-            if (pan < -2.0f) {
-                pan = -2.0f;
-            }
-            if (pan > 2.0f) {
-                pan = 2.0f;
-            }
-            if (pitch < 0.5f) {
-                pitch = 0.5f;
-            }
-            if (pitch > 1.5f) {
-                pitch = 1.5f;
-            }
-            entry = &mk_sound_table[sound_id];
-            handle = mslBankPlayVolPanPitch(
-                request.bank, entry->bank_sound_id, entry->track, entry->priority,
-                request.volume, pan, pitch, entry->play_flags);
-        }
-    }
-    return handle;
-}
-
 MslSoundHandle pan_vol_pitch_random_snd_req(int group, float pan, float volume, float pitch) {
     int* sounds;
     unsigned char previous;
@@ -1496,7 +1458,7 @@ MslSoundHandle pan_vol_pitch_random_snd_req(int group, float pan, float volume, 
             switch (count) {
             case 1:
                 sound_id = sounds[0];
-                handle = play_random_sound(sound_id, pan, volume, pitch);
+                handle = pan_vol_pitch_snd_req(sound_id, pan, volume, pitch);
                 break;
             case 0:
                 break;
@@ -1509,7 +1471,7 @@ MslSoundHandle pan_vol_pitch_random_snd_req(int group, float pan, float volume, 
                 }
                 alternate = 1 - previous;
                 sound_id = sounds[alternate];
-                handle = play_random_sound(sound_id, pan, volume, pitch);
+                handle = pan_vol_pitch_snd_req(sound_id, pan, volume, pitch);
                 random_sound_request[group].previous = alternate;
                 break;
             }
@@ -1523,7 +1485,7 @@ MslSoundHandle pan_vol_pitch_random_snd_req(int group, float pan, float volume, 
                     choice++;
                 }
                 sound_id = sounds[choice];
-                handle = play_random_sound(sound_id, pan, volume, pitch);
+                handle = pan_vol_pitch_snd_req(sound_id, pan, volume, pitch);
                 random_sound_request[group].previous = choice;
                 break;
             }
@@ -1591,7 +1553,7 @@ MslSoundHandle pan_vol_pitch_random_hit(
             MslSoundHandle handle;
             choice = randu0(count);
             sound_id = sounds[choice];
-            handle = play_random_sound(sound_id, pan, volume, pitch);
+            handle = pan_vol_pitch_snd_req(sound_id, pan, volume, pitch);
             result = handle;
         }
     }

@@ -7,6 +7,7 @@
 #include "game/moveset.h"
 #include "game/blood_asset.h"
 #include "runtime/plyr_info.h"
+#include "runtime/anim_types.h"
 #include "runtime/plyr_num.h"
 
 typedef struct MkObj MkObj;
@@ -323,17 +324,11 @@ typedef struct PlyrPdata {
     float saved_position_x;
     float saved_position_y;
     float saved_position_z;
-    char pad5C0[0x2C];
-    unsigned int saved_anim_script_word;
-    unsigned int saved_anim_flags;
-    char pad5F4[8];
-    float saved_anim_low_frame;
-    float saved_anim_high_frame;
 #ifdef VERSION_GQNE5D
-    char pad604[0xC0];
+    AnimPdata saved_anim;
 #endif
 #ifdef VERSION_SLUS_208_81
-    char pad604[0xBC];
+    char pad5C0[0x100];
 #endif
     float facial_damage;
     int attack_region;

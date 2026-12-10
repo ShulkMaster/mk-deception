@@ -1238,10 +1238,6 @@ static void obj_bld_surface_build_polys(
     MkObj* object, BloodSurface* output, const BloodSurface* source);
 static void bloodfx_init(void* userdata);
 
-static inline Vec* blood_surface_point(BloodSurfaceRecord* record, int corner) {
-    return &record->points[corner];
-}
-
 static inline void blood_interpolate_direction(
     Vec* direction, Vec* current, Vec* next,
     float current_weight, float next_weight, Vec* position) {
@@ -1505,7 +1501,7 @@ void spawn_bld_fall(
     watcher = 0;
     object = 0;
     effect = fx_by_owner(
-        blood_type, 1 << ((PlyrPdata*)owner)->plyr_info->plyr_num);
+        blood_type, 1 << owner->plyr_info->plyr_num);
     if (effect != 0) {
         pfx = pfx_from_emitter(effect);
         if (pfx != 0 &&
@@ -2943,12 +2939,12 @@ static int obj_set_bld_vel(
         record = &path->surface->records[
             path->record_indices[state->point_index]];
         corner = path->corner_indices[state->point_index];
-        current = blood_surface_point(record, corner);
+        current = &record->points[corner];
         corner++;
         if (corner >= 3) {
             corner = 0;
         }
-        next = blood_surface_point(record, corner);
+        next = &record->points[corner];
 
         current_weight = state->weight_0 + path->interpolation_bias;
         next_weight = state->weight_1 + path->interpolation_bias;

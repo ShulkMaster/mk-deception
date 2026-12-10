@@ -16,10 +16,6 @@
 #include "rw/rwframe.h"
 #include "rw/rwvector.h"
 
-typedef struct ShadowboxObject {
-    MkObj object;
-} ShadowboxObject;
-
 static int ShadowResolutionIndex = 8;
 static int ShadowBlur = 1;
 static int ShadowAA = 1;
@@ -377,8 +373,7 @@ int init_shadow_system(void) {
     return 1;
 }
 
-int SetupShadow(ShadowObject* shadow) {
-    PlyrPdata* owner = (PlyrPdata*)shadow;
+int SetupShadow(PlyrPdata* owner) {
     RpMaterial* material;
     MkSobj* sobj;
     unsigned int filter;
@@ -437,9 +432,7 @@ int SetupShadow(ShadowObject* shadow) {
     return 1;
 }
 
-void shadow_set_new_ground_plane(ShadowObject* shadow, ShadowboxObject* ground,
-                                 float y) {
-    PlyrPdata* owner = (PlyrPdata*)shadow;
+void shadow_set_new_ground_plane(PlyrPdata* owner, MkObj* ground, float y) {
     MkObj* box;
 
     box = owner->shadowbox;
@@ -449,11 +442,10 @@ void shadow_set_new_ground_plane(ShadowObject* shadow, ShadowboxObject* ground,
     if (ground == 0) {
         return;
     }
-    ground->object.pos.value.y = y;
+    ground->pos.value.y = y;
 }
 
-void TearDownShadow(ShadowObject* shadow) {
-    PlyrPdata* owner = (PlyrPdata*)shadow;
+void TearDownShadow(PlyrPdata* owner) {
     MkObj* box;
 
     if (owner->shadow_raster != 0) {
@@ -649,11 +641,10 @@ void UpdateShadow(MkObj* fighter_object, PlyrPdata* owner, MkObj* object) {
     gc_enable_alpha_writes(0);
 }
 
-void init_shadow(ShadowObject* shadow, MkObj* object) {
-    PlyrPdata* owner = (PlyrPdata*)shadow;
+void init_shadow(PlyrPdata* owner, MkObj* object) {
     RpAtomic* atomic;
 
-    if (shadow != NULL) {
+    if (owner != NULL) {
         RpClumpForAllAtomics(object->clump, shadow_getFirstAtomic, &atomic);
         if (atomic->interpolator.flags & 2) {
             _rpAtomicResyncInterpolatedSphere(atomic);
@@ -664,7 +655,7 @@ void init_shadow(ShadowObject* shadow, MkObj* object) {
             (RwV3d*)&owner->shadow_ground_point, (const RwV3d*)&object->pos.value, 1,
             &object->frame->modelling);
     }
-    if (SetupShadow(shadow) == 0) {
+    if (SetupShadow(owner) == 0) {
         if (owner->shadow_raster != NULL) {
             RwRasterDestroy(owner->shadow_raster);
             owner->shadow_raster = NULL;

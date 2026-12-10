@@ -228,22 +228,6 @@ static void bl_process_general_movement(
     float distance_limit_sq, float heading_offset, float heading_divisor,
     float movement_scale_a, float movement_scale_b, int surface);
 
-static inline void set_subobject_transl(MkSobj* object) {
-    RpAtomic* atomic;
-    RpGeometry* geometry;
-
-    if (object != 0) {
-        atomic = object->atomic;
-        if (atomic != 0) {
-            geometry = atomic->geometry;
-            if (geometry != 0) {
-                geometry->flags |= 0x40;
-            }
-            sobj_set_transl_flag(object);
-        }
-    }
-}
-
 typedef struct BgndNpcAuxData {
     MkHdr hdr;
     BgndNpc* npc;
@@ -964,16 +948,6 @@ static inline void beetle_lair_emit_glass_smoke(const Vec* smoke_position) {
         smoke_position->y, smoke_position->z);
 }
 
-static inline void register_danger_zone_callback(
-    PlyrPdata* player, int callback) {
-    player->danger_zone_callback = callback;
-    if (player->plyr_num == 0) {
-        g_game_info.plyr0.fighting_lights.green_trigger = 1;
-    } else {
-        g_game_info.plyr1.fighting_lights.green_trigger = 1;
-    }
-}
-
 static inline void beetle_lair_launch_glass_script(void) {
     BgndScriptProcData* script_data;
     MkProc* process;
@@ -1011,33 +985,6 @@ static int g_go_back_to_fight_position = 0;
 static float p_beetle_lair_downstairs_wall_break_cam_control(void);
 static float plyr_is_prone(void);
 
-
-static inline void bl_front_wall_effect_at(
-    const char* name, float x, float y, float z) {
-    MkPfx* effect;
-    unsigned int handle;
-
-    handle = fx_by_owner(name, 4);
-    if (handle != 0) {
-        fx_reset(handle);
-        effect = pfx_from_handle(handle);
-        if (effect != 0) {
-            g_latest_obj_pfx = (MkObj*)pfx_get_emitter_obj(effect, 0);
-            if (g_latest_obj_pfx == 0) {
-                g_latest_obj_pfx =
-                    pfx_bind_to_new_obj(effect, 0x8227);
-            }
-            if (g_latest_obj_pfx != 0) {
-                g_latest_obj_pfx->flags.airborne = 1;
-                g_latest_obj_pfx->pos.value.x = x;
-                g_latest_obj_pfx->pos.value.y = y;
-                g_latest_obj_pfx->pos.value.z = z;
-                update_mkobj(g_latest_obj_pfx);
-                resume_effect(name);
-            }
-        }
-    }
-}
 
 typedef struct BlFinalColumnPieceData {
     MkHdr hdr;
@@ -1282,32 +1229,6 @@ static inline int bgnd_list_exists(MkPtr** list) {
 }
 static float p_npc_track_colshape(void);
 
-static inline BgndNpc* bgnd_find_npc(unsigned int npc_id) {
-    MkPtr** list;
-    MkPtr* node;
-    MkPtr* next;
-    BgndNpc* npc;
-
-    list = &g_game_info.npc_list;
-    if (list != 0) {
-        node = *list;
-        while (node != 0) {
-            npc = (BgndNpc*)node->hdr;
-            if (node->instance != npc->hdr.instance) {
-                next = node->next;
-                discard_stale_mkptr(node);
-                node = next;
-            } else {
-                if (npc->id == npc_id) {
-                    return npc;
-                }
-                node = node->next;
-            }
-        }
-    }
-    return 0;
-}
-
 static float bgnd_npc_play_ani(void);
 
 #define BGND_MODEL_BACKGROUND ((int)0xDDDDEEEE)
@@ -1336,33 +1257,6 @@ static inline BgndPebbleCollection* bgnd_create_pebble_collection(
     return collection;
 }
 
-static inline MkSobj* bgnd_lookup_sobj(int model_index, unsigned int object_id) {
-    MkSobj* object;
-
-    switch (model_index) {
-    case BGND_MODEL_BACKGROUND:
-        object = obj_find_sobj_by_id(g_game_info.bgnd_obj, object_id);
-        if (object == 0) {
-            return 0;
-        }
-        break;
-    default:
-        unhide_obj(g_bgnd_preloaded_models[model_index]);
-        if (g_bgnd_preloaded_models[model_index] == 0) {
-            return 0;
-        } else {
-            object = obj_find_sobj_by_id(
-                g_bgnd_preloaded_models[model_index], object_id);
-            if (object == 0) {
-                object = obj_first_sobj(g_bgnd_preloaded_models[model_index]);
-                if (object == 0) {
-                    return 0;
-                }
-            }
-        }
-    }
-    return object;
-}
 static inline void bgnd_apply_collision_info(BgndObstacleEventData* event) {
     MkObj* opponent_object;
     MkObj* player_object;
@@ -2754,16 +2648,28 @@ void bgnd_make_object_transl(unsigned int object_id) {
 
     object = obj_find_sobj_by_id(g_game_info.bgnd_obj, object_id);
     if (object != 0) {
-        set_subobject_transl(object);
+        make_subobject_transl(object);
     }
 }
 
 void make_subobject_transl(MkSobj* object) {
-    set_subobject_transl(object);
+    RpAtomic* atomic;
+    RpGeometry* geometry;
+
+    if (object != 0) {
+        atomic = object->atomic;
+        if (atomic != 0) {
+            geometry = atomic->geometry;
+            if (geometry != 0) {
+                geometry->flags |= 0x40;
+            }
+            sobj_set_transl_flag(object);
+        }
+    }
 }
 
 void bgnd_make_mkobj_transl(MkObj* object) {
-    set_subobject_transl(obj_first_sobj(object));
+    make_subobject_transl(obj_first_sobj(object));
 }
 
 static float p_pulsate_object(void) {
@@ -3052,7 +2958,7 @@ void bgnd_pulsate_object_with_caps(
         if (process != 0 && data != 0) {
             found = obj_find_sobj_by_id(g_game_info.bgnd_obj, object_id);
             if (found != 0) {
-                set_subobject_transl(found);
+                make_subobject_transl(found);
             }
             data->object = object;
             data->field_0C = max_hold_ticks;
@@ -3107,7 +3013,7 @@ void bgnd_pulsate_object_with_caps_and_scale(
         if (process != 0 && data != 0) {
             found = obj_find_sobj_by_id(g_game_info.bgnd_obj, object_id);
             if (found != 0) {
-                set_subobject_transl(found);
+                make_subobject_transl(found);
             }
             data->object = object;
             data->field_0C = max_hold_ticks;
@@ -3162,7 +3068,7 @@ void bgnd_pulsate_object(
         if (process != 0 && data != 0) {
             found = obj_find_sobj_by_id(g_game_info.bgnd_obj, object_id);
             if (found != 0) {
-                set_subobject_transl(found);
+                make_subobject_transl(found);
             }
             sobj_set_priority(object, 0xE);
             object->z_offset = -0.2f;
@@ -3214,7 +3120,7 @@ void pulsate_object(
             0xA00D, 0x1F, p_pulsate_object,
             sizeof(BgndPulsateData), (MkHdr**)&data);
         if (process != 0 && data != 0) {
-            set_subobject_transl(object);
+            make_subobject_transl(object);
             data->object = object;
             data->field_0C = max_hold_ticks;
             data->field_10 = fade_in_step;
@@ -3297,7 +3203,7 @@ void bgnd_fade_object(int object_id, ScriptRawArgs* script_args, float fade_step
         if (process != 0 && data != 0) {
             found = obj_find_sobj_by_id(g_game_info.bgnd_obj, object_id);
             if (found != 0) {
-                set_subobject_transl(found);
+                make_subobject_transl(found);
             }
             data->object = object;
             data->fade_step = fade_step;
@@ -3440,7 +3346,12 @@ void bgnd_rx_notify(
     }
 }
 void bgnd_register_danger_zone_callback(PlyrPdata* pdata, int callback) {
-    register_danger_zone_callback(pdata, callback);
+    pdata->danger_zone_callback = callback;
+    if (pdata->plyr_num == 0) {
+        g_game_info.plyr0.fighting_lights.green_trigger = 1;
+    } else {
+        g_game_info.plyr1.fighting_lights.green_trigger = 1;
+    }
 }
 void bgnd_clear_danger_zone_callback(PlyrPdata* pdata) {
     pdata->danger_zone_callback = -1;
@@ -4865,14 +4776,14 @@ void bgnd_set_player_shadow_ground_plane(int player, float ground_y) {
     if (player == 0 && g_game_info.plyr0.slot.mirror_a != 0) {
         g_game_info.plyr0.slot.mirror_a->ground_colls_y = ground_y;
         shadow_set_new_ground_plane(
-            g_game_info.plyr0.slot.shadow,
-            g_game_info.plyr0.slot.shadow_ground, ground_y);
+            g_game_info.plyr0.slot.pdata,
+            g_game_info.plyr0.slot.mirror_b, ground_y);
     }
     if (player == 1 && g_game_info.plyr1.slot.mirror_a != 0) {
         g_game_info.plyr1.slot.mirror_a->ground_colls_y = ground_y;
         shadow_set_new_ground_plane(
-            g_game_info.plyr1.slot.shadow,
-            g_game_info.plyr1.slot.shadow_ground, ground_y);
+            g_game_info.plyr1.slot.pdata,
+            g_game_info.plyr1.slot.mirror_b, ground_y);
     }
 }
 void bgnd_set_new_ground_plane(float ground_y) {
@@ -4883,14 +4794,14 @@ void bgnd_set_new_ground_plane(float ground_y) {
     if (g_game_info.plyr0.slot.mirror_a != 0) {
         g_game_info.plyr0.slot.mirror_a->ground_colls_y = ground_y;
         shadow_set_new_ground_plane(
-            g_game_info.plyr0.slot.shadow,
-            g_game_info.plyr0.slot.shadow_ground, ground_y);
+            g_game_info.plyr0.slot.pdata,
+            g_game_info.plyr0.slot.mirror_b, ground_y);
     }
     if (g_game_info.plyr1.slot.mirror_a != 0) {
         g_game_info.plyr1.slot.mirror_a->ground_colls_y = ground_y;
         shadow_set_new_ground_plane(
-            g_game_info.plyr1.slot.shadow,
-            g_game_info.plyr1.slot.shadow_ground, ground_y);
+            g_game_info.plyr1.slot.pdata,
+            g_game_info.plyr1.slot.mirror_b, ground_y);
     }
     cam_set_ground_plane(ground_y);
 }
@@ -4981,14 +4892,14 @@ void bgnd_swap_level(int level) {
         if (g_game_info.plyr0.slot.mirror_a != 0) {
             g_game_info.plyr0.slot.mirror_a->ground_colls_y = ground_plane;
             shadow_set_new_ground_plane(
-                g_game_info.plyr0.slot.shadow,
-                g_game_info.plyr0.slot.shadow_ground, ground_plane);
+                g_game_info.plyr0.slot.pdata,
+                g_game_info.plyr0.slot.mirror_b, ground_plane);
         }
         if (g_game_info.plyr1.slot.mirror_a != 0) {
             g_game_info.plyr1.slot.mirror_a->ground_colls_y = ground_plane;
             shadow_set_new_ground_plane(
-                g_game_info.plyr1.slot.shadow,
-                g_game_info.plyr1.slot.shadow_ground, ground_plane);
+                g_game_info.plyr1.slot.pdata,
+                g_game_info.plyr1.slot.mirror_b, ground_plane);
         }
         cam_set_ground_plane(ground_plane);
         if (g_game_info.misc->enter_script != 0) {
@@ -6277,14 +6188,38 @@ MkObj* bgnd_fetch_obj(int model_id) {
 }
 
 MkSobj* bgnd_fetch_sobj(int model_index, unsigned int object_id) {
-    return bgnd_lookup_sobj(model_index, object_id);
+    MkSobj* object;
+
+    switch (model_index) {
+    case BGND_MODEL_BACKGROUND:
+        object = obj_find_sobj_by_id(g_game_info.bgnd_obj, object_id);
+        if (object == 0) {
+            return 0;
+        }
+        break;
+    default:
+        unhide_obj(g_bgnd_preloaded_models[model_index]);
+        if (g_bgnd_preloaded_models[model_index] == 0) {
+            return 0;
+        } else {
+            object = obj_find_sobj_by_id(
+                g_bgnd_preloaded_models[model_index], object_id);
+            if (object == 0) {
+                object = obj_first_sobj(g_bgnd_preloaded_models[model_index]);
+                if (object == 0) {
+                    return 0;
+                }
+            }
+        }
+    }
+    return object;
 }
 void bgnd_set_material_color(int model_index, unsigned int object_id,
                              int red, int green, int blue, int alpha) {
     MkSobj* object;
     RwRGBA color;
 
-    object = bgnd_lookup_sobj(model_index, object_id);
+    object = bgnd_fetch_sobj(model_index, object_id);
     color.red = red;
     color.green = green;
     color.blue = blue;
@@ -7469,7 +7404,7 @@ void bgnd_npc_start_ani(
     BgndNpc* npc;
     BgndNpcAniCommand* command;
 
-    npc = bgnd_find_npc(npc_id);
+    npc = bgnd_fetch_npc(npc_id);
     command = npc->animation_command;
     command->animation_id = animation_id;
     npc->animation_command->speed = speed;
@@ -7602,7 +7537,7 @@ void bgnd_npc_set_pos(
     unsigned int npc_id, float x, float y, float z) {
     BgndNpc* npc;
 
-    npc = bgnd_find_npc(npc_id);
+    npc = bgnd_fetch_npc(npc_id);
     npc->object->pos.value.x = x;
     npc->object->pos.value.y = y;
     npc->object->pos.value.z = z;
@@ -7612,7 +7547,7 @@ void bgnd_npc_set_pos(
 void bgnd_npc_set_y_ang(unsigned int npc_id, float angle) {
     BgndNpc* npc;
 
-    npc = bgnd_find_npc(npc_id);
+    npc = bgnd_fetch_npc(npc_id);
     npc->object->flags.angular_velocity_enabled = 1;
     npc->object->ang.y = angle;
     npc->object->ang.y = norm_angle_inline(npc->object->ang.y);
@@ -7622,7 +7557,7 @@ void bgnd_npc_adjust_y_ang(unsigned int npc_id, float angle) {
     BgndNpc* npc;
     int fixed_angle;
 
-    npc = bgnd_find_npc(npc_id);
+    npc = bgnd_fetch_npc(npc_id);
     npc->object->flags.angular_velocity_enabled = 1;
     npc->object->ang.y += angle;
     fixed_angle = 166886.1f * npc->object->ang.y;
@@ -7631,14 +7566,14 @@ void bgnd_npc_adjust_y_ang(unsigned int npc_id, float angle) {
 }
 
 float bgnd_npc_get_ang_y(unsigned int npc_id) {
-    return bgnd_find_npc(npc_id)->object->ang.y;
+    return bgnd_fetch_npc(npc_id)->object->ang.y;
 }
 
 void bgnd_npc_set_scale(
     unsigned int npc_id, float x, float y, float z) {
     BgndNpc* npc;
 
-    npc = bgnd_find_npc(npc_id);
+    npc = bgnd_fetch_npc(npc_id);
     npc->object->flags.scale_active = 1;
     npc->object->scale.x = x;
     npc->object->scale.y = y;
@@ -7651,7 +7586,7 @@ void bgnd_npc_set_pos_vel_heading(unsigned int npc_id, float speed) {
     float heading;
     int fixed_angle;
 
-    npc = bgnd_find_npc(npc_id);
+    npc = bgnd_fetch_npc(npc_id);
     npc->object->flags.gravity_enabled = 1;
     heading = npc->object->ang.y;
     fixed_angle = 166886.1f * heading;
@@ -7668,7 +7603,7 @@ void bgnd_npc_set_pos_vel(
     unsigned int npc_id, float x, float y, float z) {
     BgndNpc* npc;
 
-    npc = bgnd_find_npc(npc_id);
+    npc = bgnd_fetch_npc(npc_id);
     npc->object->flags.gravity_enabled = 1;
     npc->object->pos_vel.x = x;
     npc->object->pos_vel.y = y;
@@ -7677,7 +7612,7 @@ void bgnd_npc_set_pos_vel(
 void bgnd_npc_like_plyr(unsigned int npc_id) {
     BgndNpc* npc;
 
-    npc = bgnd_find_npc(npc_id);
+    npc = bgnd_fetch_npc(npc_id);
     npc->object->light_flags = 4;
     npc->object->flags.launched = 1;
     npc->object->flags.bit09_6 = 1;
@@ -7688,7 +7623,7 @@ void bgnd_add_brains_to_npc(
     unsigned int npc_id, MkProcEntryFn brain_function) {
     BgndNpc* npc;
 
-    npc = bgnd_find_npc(npc_id);
+    npc = bgnd_fetch_npc(npc_id);
     npc->brains = _create_mkproc_generic_tinystack(
         0xC015, 0x1F, brain_function, sizeof(BgndNpcAuxData),
         (MkHdr**)&npc->aux_data);
@@ -7703,7 +7638,7 @@ void bgnd_add_scripted_brains_to_npc(
     MkProc* process;
     BgndScriptProcData* process_data;
 
-    npc = bgnd_find_npc(npc_id);
+    npc = bgnd_fetch_npc(npc_id);
     process_data = 0;
     process = _create_mkproc_generic_tinystack(
         0xC015, 0x1F, p_bgnd_script_in_proc, sizeof(BgndScriptProcData),
@@ -7725,7 +7660,7 @@ void bgnd_npc_set_aux_int_data(
     unsigned int npc_id, unsigned int index, int value) {
     BgndNpc* npc;
 
-    npc = bgnd_find_npc(npc_id);
+    npc = bgnd_fetch_npc(npc_id);
     if (npc == 0 || npc->aux_data == 0) {
         return;
     }
@@ -7738,7 +7673,7 @@ void bgnd_npc_set_aux_int_data(
 int bgnd_npc_get_aux_int_data(unsigned int npc_id, unsigned int index) {
     BgndNpc* npc;
 
-    npc = bgnd_find_npc(npc_id);
+    npc = bgnd_fetch_npc(npc_id);
     if (npc == 0 || npc->aux_data == 0) {
         return 0;
     }
@@ -7750,7 +7685,7 @@ int bgnd_npc_get_aux_int_data(unsigned int npc_id, unsigned int index) {
 void bgnd_npc_set_ani_speed(unsigned int npc_id, float speed) {
     BgndNpc* npc;
 
-    npc = bgnd_find_npc(npc_id);
+    npc = bgnd_fetch_npc(npc_id);
     if (npc != 0 && npc->animation != 0) {
         npc->animation->step = speed;
     }
@@ -7758,7 +7693,7 @@ void bgnd_npc_set_ani_speed(unsigned int npc_id, float speed) {
 void bgnd_npc_set_pos_y(unsigned int npc_id, float y) {
     BgndNpc* npc;
 
-    npc = bgnd_find_npc(npc_id);
+    npc = bgnd_fetch_npc(npc_id);
     if (npc != 0) {
         npc->object->pos.value.y = y;
     }
@@ -7767,7 +7702,7 @@ void bgnd_npc_set_pos_y(unsigned int npc_id, float y) {
 void bgnd_npc_get_pos(unsigned int npc_id, Vec* position) {
     BgndNpc* npc;
 
-    npc = bgnd_find_npc(npc_id);
+    npc = bgnd_fetch_npc(npc_id);
     if (npc != 0) {
         position->x = npc->object->pos.value.x;
         position->y = npc->object->pos.value.y;
@@ -7783,7 +7718,7 @@ void bgnd_npc_add_collision_shape(
     CollisionShape shape;
     Vec center;
 
-    npc = bgnd_find_npc(npc_id);
+    npc = bgnd_fetch_npc(npc_id);
     center.x = npc->object->pos.value.x;
     center.y = npc->object->pos.value.y;
     center.z = npc->object->pos.value.z;
@@ -7896,14 +7831,6 @@ static float plyr_is_prone(void) {
     plyr_obj->flags.launched = 0;
     update_mkobj(plyr_obj);
     return 1.0f;
-}
-static inline void remove_bgnd_danger_zone_obstacle(unsigned int zone_index) {
-    if (zone_index <= 24) {
-        if (bgnd_danger_zones[zone_index].obstacle != 0) {
-            delete_obstacle_from_background_by_id(bgnd_danger_zones[zone_index].obstacle_id);
-            bgnd_danger_zones[zone_index].obstacle = 0;
-        }
-    }
 }
 
 static inline ArenaObstacle* build_bgnd_danger_zone_box(
@@ -8083,7 +8010,7 @@ void bgnd_set_danger_zone_center_position(float x, float y, float z) {
     bgnd_danger_zones[g_active_bgnd_danger_zone].center.x = x;
     bgnd_danger_zones[g_active_bgnd_danger_zone].center.y = y;
     bgnd_danger_zones[g_active_bgnd_danger_zone].center.z = z;
-    remove_bgnd_danger_zone_obstacle(g_active_bgnd_danger_zone);
+    bgnd_delete_danger_zone(g_active_bgnd_danger_zone);
     obstacle = rebuild_bgnd_danger_zone_obstacle(g_active_bgnd_danger_zone);
     bgnd_danger_zones[g_active_bgnd_danger_zone].obstacle = obstacle;
     set_background_obstacle_repel_flag(
@@ -8094,7 +8021,7 @@ void bgnd_set_danger_zone_center_position(float x, float y, float z) {
 void bgnd_set_danger_zone_width(float width) {
     ArenaObstacle* obstacle;
 
-    remove_bgnd_danger_zone_obstacle(g_active_bgnd_danger_zone);
+    bgnd_delete_danger_zone(g_active_bgnd_danger_zone);
     bgnd_danger_zones[g_active_bgnd_danger_zone].width = width;
     obstacle = rebuild_bgnd_danger_zone_obstacle(g_active_bgnd_danger_zone);
     bgnd_danger_zones[g_active_bgnd_danger_zone].obstacle = obstacle;
@@ -8115,7 +8042,7 @@ void bgnd_set_danger_zone_depth(float depth) {
     ArenaObstacle* obstacle;
 
     if (bgnd_danger_zones[g_active_bgnd_danger_zone].shape_type == 0) {
-        remove_bgnd_danger_zone_obstacle(g_active_bgnd_danger_zone);
+        bgnd_delete_danger_zone(g_active_bgnd_danger_zone);
         bgnd_danger_zones[g_active_bgnd_danger_zone].depth = depth;
         obstacle = rebuild_bgnd_danger_zone_obstacle(g_active_bgnd_danger_zone);
         bgnd_danger_zones[g_active_bgnd_danger_zone].obstacle = obstacle;
@@ -8128,7 +8055,7 @@ void bgnd_set_danger_zone_y_angle(float y_angle) {
     ArenaObstacle* obstacle;
 
     if (bgnd_danger_zones[g_active_bgnd_danger_zone].shape_type == 0) {
-        remove_bgnd_danger_zone_obstacle(g_active_bgnd_danger_zone);
+        bgnd_delete_danger_zone(g_active_bgnd_danger_zone);
         bgnd_danger_zones[g_active_bgnd_danger_zone].y_angle = y_angle;
         obstacle = rebuild_bgnd_danger_zone_obstacle(g_active_bgnd_danger_zone);
         bgnd_danger_zones[g_active_bgnd_danger_zone].obstacle = obstacle;
@@ -8472,7 +8399,7 @@ static float p_beetle_lair_column_breaking(void) {
     }
 
     snd_req(0x8F);
-    bl_front_wall_effect_at("dust", effect_x, 0.8f, effect_z);
+    bgnd_launch_fx_at_position("dust", effect_x, 0.8f, effect_z);
     effect = find_pfx_by_name("dust");
     if (effect != 0) {
         effect->depth_bias = 50.0f;
@@ -8485,8 +8412,8 @@ static float p_beetle_lair_column_breaking(void) {
     flip_z = 0.15f * data->direction.z;
     bl_spawn_flip_column_piece(piece, first_piece_id, flip_x, flip_y, flip_z);
 
-    bl_front_wall_effect_at("blast_col_fx", effect_x, blast_y, effect_z);
-    bl_front_wall_effect_at("blast2_col_fx", effect_x, blast_y, effect_z);
+    bgnd_launch_fx_at_position("blast_col_fx", effect_x, blast_y, effect_z);
+    bgnd_launch_fx_at_position("blast2_col_fx", effect_x, blast_y, effect_z);
 
     piece = obj_find_sobj_by_id(g_game_info.bgnd_obj, first_piece_id + 1);
     bl_enable_column_piece_motion(piece);
@@ -8671,10 +8598,10 @@ static float p_beetle_lair_front_wall_breaking(void) {
     effect_position.z = player_object->pos.value.z + effect_offset.z;
     effect_position.y += 0.1f;
     effect_position.z = 15.0f;
-    bl_front_wall_effect_at(
+    bgnd_launch_fx_at_position(
         "fw_explosion", effect_position.x, effect_position.y,
         effect_position.z);
-    bl_front_wall_effect_at(
+    bgnd_launch_fx_at_position(
         "smoke_front_wall", effect_position.x, effect_position.y + 0.5f,
         effect_position.z);
 
@@ -8684,7 +8611,7 @@ static float p_beetle_lair_front_wall_breaking(void) {
     camera_velocity.y =
         (camera->pos.value.y - effect_position.y + 0.2f) / 40.0f;
     camera_velocity.z = (camera->pos.value.z - effect_position.z) / 40.0f;
-    bl_front_wall_effect_at(
+    bgnd_launch_fx_at_position(
         "at_cam_explosion", effect_position.x, effect_position.y,
         effect_position.z);
     fx_set_param_v3(
@@ -8712,7 +8639,7 @@ static float victim_fall_down_a_level(void) {
     force_away(0.22f, 0x50, 0.9f, 0x1E);
 
     get_bone_world_pos(plyr_obj, 0, &follower_position);
-    bl_front_wall_effect_at(
+    bgnd_launch_fx_at_position(
         "debris_follower_fx", follower_position.x, follower_position.y,
         follower_position.z);
     plyr_bleed_mouth(plyr_pdata);
@@ -8759,9 +8686,9 @@ static float victim_fall_down_a_level(void) {
     unhide_obj(g_bgnd_preloaded_models[8]);
 
     shake_camera(3, 0.03f);
-    bl_front_wall_effect_at("dust_aland_gnd_pnd", plyr_obj->pos.value.x,
+    bgnd_launch_fx_at_position("dust_aland_gnd_pnd", plyr_obj->pos.value.x,
         g_game_info.ground_height + 0.01f, plyr_obj->pos.value.z);
-    bl_front_wall_effect_at("wall_debris_1", plyr_obj->pos.value.x,
+    bgnd_launch_fx_at_position("wall_debris_1", plyr_obj->pos.value.x,
         g_game_info.ground_height + 0.01f, plyr_obj->pos.value.z);
     random_hit(9);
     random_hit(5);
@@ -8886,13 +8813,13 @@ static float winner_watching_him_fall(void) {
     init_ground_move();
     shake_hit_voice(3, 0.03f, -1, 7);
     snd_req(0x90);
-    bl_front_wall_effect_at(
+    bgnd_launch_fx_at_position(
         "dust_aland_gnd_pnd", plyr_obj->pos.value.x,
         g_game_info.ground_height + 0.01f, plyr_obj->pos.value.z);
     effect_z = plyr_obj->pos.value.z;
     effect_y = g_game_info.ground_height + 0.01f;
     effect_x = plyr_obj->pos.value.x;
-    bl_front_wall_effect_at("wall_debris_1", effect_x, effect_y, effect_z);
+    bgnd_launch_fx_at_position("wall_debris_1", effect_x, effect_y, effect_z);
     set_ani_speed(0.5f);
     ani_to_frame_x(50.0f);
     blend_to_stance(0.2f);
@@ -9043,7 +8970,7 @@ static float p_beetle_lair_wall_breaking_controller(void) {
     aproc->vtbl->sleep();
     shake_camera_y(2, 0.01f);
     snd_req(0x8F);
-    bl_front_wall_effect_at("smoke_wall", -0.2512f, 0.0f, 18.8613f);
+    bgnd_launch_fx_at_position("smoke_wall", -0.2512f, 0.0f, 18.8613f);
     effect = find_pfx_by_name("smoke_wall");
     if (effect != 0) {
         effect->depth_bias = -50.0f;
@@ -9130,7 +9057,7 @@ static float p_beetle_lair_wall_breaking_controller(void) {
             unhide_sobj(chunk);
         }
     }
-    bl_front_wall_effect_at("bw_explosion", -0.2512f, 0.8f, 18.2113f);
+    bgnd_launch_fx_at_position("bw_explosion", -0.2512f, 0.8f, 18.2113f);
 
     _mkproc_sleep_ticks = 8.0f;
     aproc->vtbl->sleep();
@@ -9324,12 +9251,12 @@ static int beetle_lair_collision_cb(BgndObstacleEventData* event) {
         if (event->event_id == 0x12C) {
             if (beetle_lair_react_to_wall_danger_zone_cb(
                     event->player_pdata)) {
-                register_danger_zone_callback(event->player_pdata, 0x131);
+                bgnd_register_danger_zone_callback(event->player_pdata, 0x131);
             }
         } else if (event->event_id == 0x12D && event->player_pdata != 0) {
             aligned = beetle_lair_player_faces_wall(event->player_pdata);
             if (aligned) {
-                register_danger_zone_callback(event->player_pdata, 0xE3);
+                bgnd_register_danger_zone_callback(event->player_pdata, 0xE3);
             }
         }
     } else if (event->field_04 == 5) {

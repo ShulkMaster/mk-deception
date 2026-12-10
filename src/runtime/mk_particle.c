@@ -56,10 +56,6 @@ static inline void vtbl_call_destroy(MkHdr* hdr) {
     vtbl->destroy(hdr);
 }
 
-static inline int flag_msb(unsigned char byte) {
-    return (signed char)(byte & 0x80);
-}
-
 static inline PfxVm* pfx_vm(MkPfx* pfx) {
     return &pfx->vm;
 }

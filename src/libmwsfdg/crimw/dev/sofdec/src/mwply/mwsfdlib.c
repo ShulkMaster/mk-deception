@@ -63,7 +63,7 @@ void mwPlyInitSfdFx(MwsInitParam* parameter)
     local.field_10 = parameter->field_10;
     local.field_14 = parameter->field_14;
     local.field_18 = parameter->field_18;
-    local.svm_parameter = parameter->svm_parameter;
+    local.field_1C = parameter->field_1C;
     sfd_parameter = &local;
     cri_verstr_ptr = mwsfd_ver_str;
     MWSFSVM_Init();
