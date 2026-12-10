@@ -20,15 +20,8 @@ RETAIL_LAYOUT_CHECK(KonquestObjectStateSizeCheck,
     sizeof(struct KonquestObjectState) == 0x34);
 
 struct KonquestEnumerationEntry {
-    union {
-        int partner_index;
-        int locator_uid;
-        int field_00;
-    };
-    union {
-        int partner_uid;
-        int field_04;
-    };
+    int locator_uid;
+    int partner_uid;
     int enumeration;
     struct KonquestObjectState* states;
     float angle;
@@ -67,7 +60,8 @@ struct KonquestRegionTable {
     KonquestColorRow* ambient_light_table;
     KonquestColorRow* sky_ambient_light_table;
     KonquestColorRow* sky_table;
-    char pad58[8];
+    int sound_bank_0;
+    int sound_bank_1;
     int ambient_sound_a;
     int ambient_sound_b;
     int ambient_sound;

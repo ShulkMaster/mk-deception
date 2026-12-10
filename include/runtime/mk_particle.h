@@ -9,7 +9,6 @@
 #include "libmkparticle/vm.h"
 
 typedef void (*PfxInitCb)(void* vm);
-typedef void (*PfxTransformCb)(void);
 typedef struct PfxColor PfxColor;
 typedef struct PfxMetrics PfxMetrics;
 struct BloodParticleDefinition;
@@ -85,10 +84,7 @@ struct MkPfx {
     PfxVm vm;
     MkObj* tracked_object;
     unsigned int tracked_object_instance;
-    union {
-        int field_288;
-        int effect_state;
-    };
+    int effect_state;
 
     union {
         int field_28C;

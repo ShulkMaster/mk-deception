@@ -447,11 +447,6 @@ static inline int are_kodes_the_same(
     return 1;
 }
 
-static inline int create_profile_count(int device) {
-    return find_device_display_status_impl(device, 0) == 0
-        ? DEVICE_AT(device)->profileCount : -1;
-}
-
 static inline int find_free_profile_slot(StorageDevice* storage) {
     int slot = -1;
     int i;
@@ -2001,7 +1996,9 @@ float p_create_profile(void) {
                     if (device >= 0 && device < STORAGE_MAX_DEVICES) {
                         update_storage_status(0);
                         if (DEVICE_AT(device)->status == STORAGE_STATUS_OK) {
-                            profileCount = create_profile_count(device);
+                            profileCount = find_device_display_status_impl(device, 0) == 0
+                                ? DEVICE_AT(device)->profileCount
+                                : -1;
                             if (does_name_already_exist(player_name)) {
                                 mcard_msg_name_conflict();
                                 pne_set_players_name_to_default(

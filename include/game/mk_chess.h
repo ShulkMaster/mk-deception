@@ -70,16 +70,6 @@ typedef struct ChessClassDefinition {
     const struct ChessSpellDefinition* spell_definitions;
 } ChessClassDefinition;
 
-typedef struct ChessTeamDefinition {
-    int next_record_fallback_class;
-    int field_04;
-    int field_08;
-    int class_slot_5;
-    int class_slot_2;
-    int class_slot_3_4;
-    int class_slot_1;
-} ChessTeamDefinition;
-
 typedef struct ChessPieceFlags {
     unsigned char snap_into_stance : 1;
     unsigned char glitch_into_stance : 1;
@@ -241,21 +231,30 @@ typedef struct ChessSideState {
     unsigned int team_model_instance;
     unsigned int saved_field_FC;
     unsigned int saved_field_100;
-    unsigned int field_104;
-    char pad108[8];
+    unsigned int think_delay;
+    int action_delay;
+    unsigned int cooldown;
     unsigned int saved_field_110;
     unsigned int saved_state_114[6];
     union {
         unsigned int strategy_state[6];
         struct {
-            unsigned int strategy;
+            int strategy;
             char pad130[0x14];
         };
     };
     unsigned int field_144;
-    char pad148[0x1C];
-    int field_164;
-    char pad168[0x0C];
+    unsigned int spell;
+    unsigned int spell_target;
+    unsigned int state;
+    unsigned int target_0_x;
+    unsigned int target_1_x;
+    unsigned int target_0_y;
+    unsigned int target_1_y;
+    int action_state;
+    int field_168;
+    int trap_countdown;
+    int placement_countdown;
     unsigned int desired_x;
     unsigned int desired_y;
 } ChessSideState;

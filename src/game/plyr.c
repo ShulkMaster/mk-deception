@@ -233,14 +233,6 @@ struct AnimEntryName {
     char name[1];
 };
 
-static inline MkObj* resolve_player_object(
-    MkObj* object, unsigned int instance) {
-    if (object == 0 || object->hdr.instance != instance) {
-        return 0;
-    }
-    return object;
-}
-
 
 int fetch_shujinko_special_number_for(unsigned int move_id);
 
@@ -564,7 +556,7 @@ void switch_to_bgnd_moveset(PlyrPdata* pdata, int moveset_index) {
     plyr_weapon_hide(pdata, 1, &pdata->fighter_definition->mirror_slots);
     pdata->player_slot = 3;
     pdata->fighter_definition = moveset;
-    pdata->global_moveset_definition = pdata->fighter_definition->definition;
+    pdata->active_move_display = pdata->fighter_definition->definition;
     pdata->mirror_slots = &pdata->fighter_definition->mirror_slots;
     if (pdata->baraka_moveset_callback != 0) {
         pdata->baraka_moveset_callback(
@@ -603,7 +595,7 @@ void switch_to_bgnd_moveset(PlyrPdata* pdata, int moveset_index) {
             pdata, 1, (PlyrMirrorSlots*)&moveset->primary_weapon);
         secondary->light_flags = 0x100C;
     }
-    pdata->global_moveset_definition = moveset->definition;
+    pdata->active_move_display = moveset->definition;
     show_fighting_style(moveset, pdata->plyr_num);
 }
 
@@ -1281,10 +1273,10 @@ int load_player_style_scripts(PlyrPdata* pdata) {
 }
 
 void ps_plyr(void) {
-    plyr_pdata->saved_anim_high_frame = plyr_anim_pdata->high_frame;
-    plyr_pdata->saved_anim_low_frame = plyr_anim_pdata->low_frame;
-    plyr_pdata->saved_anim_flags = plyr_anim_pdata->flags;
-    plyr_pdata->saved_anim_script_word = plyr_anim_pdata->script_word;
+    plyr_pdata->saved_anim.high_frame = plyr_anim_pdata->high_frame;
+    plyr_pdata->saved_anim.low_frame = plyr_anim_pdata->low_frame;
+    plyr_pdata->saved_anim.flags = plyr_anim_pdata->flags;
+    plyr_pdata->saved_anim.script_word = plyr_anim_pdata->script_word;
     g_perform_validation = 1;
     plyr_pdata = 0;
     plyr_obj = 0;
@@ -1307,7 +1299,7 @@ static inline void pw_plyr_inline(void) {
     if (anim_proc != 0) {
         plyr_anim_pdata = (AnimPdata*)pdata_of_proc(anim_proc);
         if (g_perform_validation == 1 &&
-            plyr_pdata->saved_anim_script_word != 0) {
+            plyr_pdata->saved_anim.script_word != 0) {
             get_game_state();
         }
         g_perform_validation = 0;
@@ -1375,7 +1367,7 @@ static inline void initialize_player_shadow(
     if (shadow != 0) {
         obj_create_sobjs(shadow);
         sobj_set_priority(obj_first_sobj(shadow), 6);
-        init_shadow((ShadowObject*)pdata, shadow);
+        init_shadow(pdata, shadow);
         if (pdata->shadowbox != 0) {
             create_shadow_proc(pid, pdata, object, shadow);
         }
@@ -1482,7 +1474,7 @@ float p_plyr_start(void) {
     if (proc != 0) {
         plyr_anim_pdata = (AnimPdata*)pdata_of_proc(proc);
         if (g_perform_validation == 1 &&
-            plyr_pdata->saved_anim_script_word != 0) {
+            plyr_pdata->saved_anim.script_word != 0) {
             get_game_state();
         }
         g_perform_validation = 0;
@@ -1614,7 +1606,7 @@ void delete_player(int player_index) {
                     ((void (*)(MkHdr*))shadow->vtbl->destroy)(shadow);
                 }
                 player->slot.mirror_b = 0;
-                TearDownShadow((ShadowObject*)player->slot.pdata);
+                TearDownShadow(player->slot.pdata);
                 destroy_mkprocs_pid(shadow_pid);
             }
         }
@@ -1821,8 +1813,6 @@ static void load_player_anim_files(PlyrPdata* pdata) {
     wait_for_slot_load(slot);
 }
 
-extern MkFlippedBoneMap flipped_human_bones;
-
 static inline MkObj* loaded_model_as_mkobj(void* model) {
     MkObj* object;
 
@@ -2010,7 +2000,7 @@ void create_player(int player_index, PlyrInfo* player) {
     player->slot.pdata->aux_player_proc = player->field_68;
     player->slot.pdata->aux_player_proc_instance =
         player->field_68->instance;
-    player->slot.pdata->saved_anim_script_word = 0;
+    player->slot.pdata->saved_anim.script_word = 0;
     player->slot.pdata->plyr_num = player_index;
     player->plyr_num = player_index;
     plyr_pdata = 0;
@@ -3113,10 +3103,10 @@ MkHdr* plyr_grab_other_flip_states(
 #undef DESTROY_PLYR_REF
 
 void exit_plyr_proc(void) {
-    plyr_pdata->saved_anim_high_frame = plyr_anim_pdata->high_frame;
-    plyr_pdata->saved_anim_low_frame = plyr_anim_pdata->low_frame;
-    plyr_pdata->saved_anim_flags = plyr_anim_pdata->flags;
-    plyr_pdata->saved_anim_script_word = plyr_anim_pdata->script_word;
+    plyr_pdata->saved_anim.high_frame = plyr_anim_pdata->high_frame;
+    plyr_pdata->saved_anim.low_frame = plyr_anim_pdata->low_frame;
+    plyr_pdata->saved_anim.flags = plyr_anim_pdata->flags;
+    plyr_pdata->saved_anim.script_word = plyr_anim_pdata->script_word;
     g_perform_validation = 1;
     plyr_pdata = 0;
     plyr_obj = 0;

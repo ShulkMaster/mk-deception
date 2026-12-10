@@ -26,19 +26,6 @@ struct NbNpcProcPdata {
     BgndNpc* npc;
 };
 
-struct NbFighterObjectSlot {
-    char pad00[0x5C];
-    MkObj* object;
-};
-
-struct NbFighterHurtView {
-    char pad00[0x14];
-    MkObj* opponent_object;
-    struct NbFighterObjectSlot* object_slot;
-    char pad1C[0x5A4];
-    AnimPdata anim_pdata;
-};
-
 static float p_npc_on_pendulum_rope(void);
 
 void bgnd_jtb_debug_info(float arg0, float arg1, float arg2) {
@@ -510,17 +497,16 @@ static float p_npc_on_pendulum_rope(void) {
     }
 }
 
-static int nb_which_side(
-    struct NbFighterHurtView* fighter_view, BgndNpc* hit) {
+static int nb_which_side(PlyrPdata* fighter, BgndNpc* hit) {
     MkObj* current_object;
     MkObj* npc_object;
     int use_left_reaction;
 
     use_left_reaction = 0;
-    current_object = fighter_view->object_slot->object;
+    current_object = fighter->plyr_info->slot.mirror_a;
     plyr_obj = current_object;
-    his_obj = fighter_view->opponent_object;
-    plyr_anim_pdata = &fighter_view->anim_pdata;
+    his_obj = fighter->his_obj;
+    plyr_anim_pdata = &fighter->saved_anim;
     npc_object = hit->object;
     if (is_behind_relative_to_cam(npc_object, current_object)) {
         if (is_my_chest_to_screen() == 0) {
@@ -541,7 +527,6 @@ static int nb_npc_hurt_player(
     BgndNpc* hit, unsigned int player_index, float impact) {
     MkObj* player_object;
     PlyrPdata* fighter;
-    struct NbFighterHurtView* fighter_view;
     Vec facing;
     Vec direction;
     float hit_length_inverse;
@@ -554,7 +539,6 @@ static int nb_npc_hurt_player(
         player_object = g_game_info.plyr1.slot.mirror_a;
         fighter = g_game_info.plyr1.slot.pdata;
     }
-    fighter_view = (struct NbFighterHurtView*)fighter;
 
     random_hit(0xD);
     uv_from_angle_y(&facing, player_object->ang.y);
@@ -580,7 +564,7 @@ static int nb_npc_hurt_player(
         return 1;
     }
     if (alignment > -0.45f && alignment < 0.45f) {
-        int use_left_reaction = nb_which_side(fighter_view, hit);
+        int use_left_reaction = nb_which_side(fighter, hit);
         if (use_left_reaction != 0) {
             xfer_player_proc_to_script_manual_messaging(
                 fighter, player_object, 0xB);

@@ -874,7 +874,7 @@ float aniproc_land(void) {
     fighter = plyr_pdata->fighter_definition;
     transition_to_anim_script(
         anim_pdata, fighter->standing_animation_script, 0, 0.1f);
-    plyr_pdata->saved_anim_script_word = 0;
+    plyr_pdata->saved_anim.script_word = 0;
     aproc->vtbl->jump_sleep(p_animate, 0.0f);
     return 0.0f;
 }
@@ -1473,10 +1473,6 @@ static inline void ani_advance_to_blend_frame(
     EJB_ADVANCE_TO_FRAME(anim, target_frame);
 }
 
-static inline void ani_advance_to_end(AnimPdata* anim) {
-    ani_clamped_advance_to_frame(anim, anim->high_frame);
-}
-
 static inline float ani_more_frames_target(AnimPdata* anim, float frames) {
     float high_frame = anim->high_frame;
     float target_frame = anim->frame + frames;
@@ -1529,7 +1525,7 @@ void slow_ani_end(float speed) {
 
     old_speed = plyr_anim_pdata->step;
     plyr_anim_pdata->step = speed;
-    ani_advance_to_end(plyr_anim_pdata);
+    ani_clamped_advance_to_frame(plyr_anim_pdata, plyr_anim_pdata->high_frame);
     plyr_anim_pdata->step = old_speed;
 }
 
@@ -1603,7 +1599,7 @@ void ani_to_frame_sound(
 
 void animpdata_ani_to_end_at1(AnimPdata* anim) {
     anim->step = 1.0f;
-    ani_advance_to_end(anim);
+    ani_clamped_advance_to_frame(anim, anim->high_frame);
 }
 
 static inline void advance_animation_through_end(AnimPdata* animation) {
@@ -1622,11 +1618,11 @@ void ani_through_end(void) {
 }
 
 void animpdata_ani_to_end(AnimPdata* anim) {
-    ani_advance_to_end(anim);
+    ani_clamped_advance_to_frame(anim, anim->high_frame);
 }
 
 void ani_to_end(void) {
-    ani_advance_to_end(plyr_anim_pdata);
+    ani_clamped_advance_to_frame(plyr_anim_pdata, plyr_anim_pdata->high_frame);
 }
 
 void animpdata_ani_x_more_frames(AnimPdata* anim, float frames) {
@@ -2435,7 +2431,7 @@ int ani_col_abort(
     int counter_allowed;
     int state;
 
-    plyr_pdata->pending_hit_strength = strength;
+    plyr_pdata->block_requirement = strength;
     passed_target = 0;
     plyr_pdata->attack_region = attack_region;
     g_no_throw_f = 0;
@@ -2621,7 +2617,7 @@ float ani_to_frame_x_col(
     online_combo_adjust(&adjusted_horizontal, &adjusted_vertical);
     passed_target = 0;
     plyr_pdata->pending_reaction = reaction;
-    plyr_pdata->pending_hit_strength = strength;
+    plyr_pdata->block_requirement = strength;
     plyr_pdata->attack_region = attack_region;
     g_no_throw_f = 0;
     start_plyr_attack(adjusted_vertical);

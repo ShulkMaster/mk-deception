@@ -601,11 +601,6 @@ static unsigned int find_mouth_wiff_artid(MkObj* object) {
     return 0;
 }
 
-static inline void npc_copy_time(
-    KonquestTime* destination, const KonquestTime* source) {
-    *destination = *source;
-}
-
 static int npc_dialog_wait_for_widescreen_bars(void);
 
 static inline MkObj* konquest_npc_pdata_live_monk(struct KonquestPdata* owner) {
@@ -1464,19 +1459,6 @@ static void load_model_for_npc(KonquestNpc* npc) {
     }
 }
 
-static inline struct KonquestPathData* npc_create_path_data(void) {
-    struct KonquestPathData* path = (struct KonquestPathData*)get_mkhdr(
-        &vtbl_path_data_struct, sizeof(*path));
-
-    if (path != 0) {
-        zero_pdata_payload(sizeof(*path), &path->hdr);
-        path->travel_mode = 0;
-        path->speed = 1.0f;
-        path->table_index = -2;
-    }
-    return path;
-}
-
 static void set_npc_position(
     KonquestNpc* npc, KonquestWaypoint* current) {
     npc->data->position.x = current->position.x;
@@ -1533,7 +1515,7 @@ static void npc_set_path(
         return;
     }
     if (npc->path == 0) {
-        npc->path = npc_create_path_data();
+        npc->path = get_new_path_data_struct();
     }
 
     if (waypoints != 0 && npc->path->waypoints == waypoints &&
@@ -2108,7 +2090,7 @@ static void npc_get_next_event(KonquestNpc* npc) {
 
     if (npc->next_timed_event) {
         npc->next_timed_event = 0;
-        npc_copy_time(&previous_next_time, &npc->next_event_time);
+        previous_next_time = npc->next_event_time;
         current = &previous_next_time;
     }
     while (count-- != 0) {
@@ -2117,7 +2099,7 @@ static void npc_get_next_event(KonquestNpc* npc) {
                 &next_time, &event->time, current) != 0) {
             if (npc->next_timed_event == 0) {
                 npc->next_timed_event = event;
-                npc_copy_time(&npc->next_event_time, &next_time);
+                npc->next_event_time = next_time;
             } else if (is_time_a_greater_than_time_b(
                            &next_time, &npc->next_event_time) == 0 &&
                        (is_time_a_equal_to_time_b(
@@ -2125,7 +2107,7 @@ static void npc_get_next_event(KonquestNpc* npc) {
                         does_event_a_trump_event_b(
                             event, npc->next_timed_event) != 0)) {
                 npc->next_timed_event = event;
-                npc_copy_time(&npc->next_event_time, &next_time);
+                npc->next_event_time = next_time;
             }
         }
         event++;
@@ -4896,7 +4878,16 @@ void vdestroy_konquest_npc_struct(KonquestNpc* npc) {
 }
 
 struct KonquestPathData* get_new_path_data_struct(void) {
-    return npc_create_path_data();
+    struct KonquestPathData* path = (struct KonquestPathData*)get_mkhdr(
+        &vtbl_path_data_struct, sizeof(*path));
+
+    if (path != 0) {
+        zero_pdata_payload(sizeof(*path), &path->hdr);
+        path->travel_mode = 0;
+        path->speed = 1.0f;
+        path->table_index = -2;
+    }
+    return path;
 }
 
 void vdestroy_path_data_struct(struct KonquestPathData* path) {
@@ -5266,33 +5257,6 @@ void npc_set_dialog_anim(int animation) {
     if (g_active_npc->animation != 0) {
         g_active_npc->animation->dialog_anim = animation;
     }
-}
-
-static inline int npc_nav_direction(KonquestNpc* npc, int destination_area,
-                                    int current_area, Vec* direction) {
-    if (destination_area >= 0) {
-        if (current_area < 0) {
-            if (npc->state_264 >= 0) {
-                nav_get_unit_vector_to_area(
-                    npc->state_264, direction, &npc->data->position);
-            } else {
-                nav_get_unit_vector_to_closest_area(
-                    direction, &npc->data->position);
-            }
-            return 1;
-        } else {
-            int next_area =
-                nav_which_area_is_next(current_area, destination_area);
-
-            if (current_area != next_area) {
-                nav_get_unit_vector_to_nav_portal(
-                    direction, &npc->data->position, current_area,
-                    next_area);
-                return 1;
-            }
-        }
-    }
-    return 0;
 }
 
 static inline void npc_launch_waypoint_script(KonquestNpc* npc, int waypoint_index) {

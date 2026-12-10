@@ -60,11 +60,6 @@ static inline MkObj* valid_linked_obj(MkxRpLight* mkx) {
     return obj;
 }
 
-static inline void clear_light_low_flags(RpLight* light) {
-    light->object.object.flags =
-        light->object.object.flags & 0xFC;
-}
-
 static MkxRpLight* fetch_light_associated_with_obj(MkObj* obj)
 {
     unsigned int index;
@@ -626,7 +621,7 @@ failed:
     goto done;
 
 created:
-    clear_light_low_flags(light);
+    light->object.object.flags = light->object.object.flags & 0xFC;
     if (def->procFn != 0) {
         mkproc = _create_mkproc_generic_tinystack(
             0x5009, 0x28, def->procFn, sizeof(LightPdata), &lp);

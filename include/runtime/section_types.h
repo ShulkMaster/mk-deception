@@ -94,7 +94,6 @@ struct SsfReq {
     unsigned char loading;
     unsigned char queued;
     unsigned char cancelled;
-    unsigned char field_0x0F;
     const MkFileEntry* ssf_file;
     SecSlotFileEntry* owner;
     SecSlot* slot;

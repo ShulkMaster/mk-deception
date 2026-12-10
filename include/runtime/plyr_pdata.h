@@ -7,6 +7,7 @@
 #include "game/moveset.h"
 #include "game/blood_asset.h"
 #include "runtime/plyr_info.h"
+#include "runtime/anim_types.h"
 #include "runtime/plyr_num.h"
 
 typedef struct MkObj MkObj;
@@ -22,8 +23,6 @@ typedef struct PlyrWeaponImpactData {
     char pad00[0x20];
     int attack_region;
 } PlyrWeaponImpactData;
-
-typedef PlyrStyleDefinition PlyrMoveDisplayData;
 
 typedef struct PlyrMirrorBoneMapEntry {
     int field_00;
@@ -80,8 +79,6 @@ typedef struct FatalityRadiusCheck {
     float center_z;
     float radius;
 } FatalityRadiusCheck;
-
-typedef FatalityDefinition FatalityDistanceLimits;
 
 typedef FighterRuntimeData PlyrStatusData;
 
@@ -301,23 +298,14 @@ typedef struct PlyrPdata {
     int field_2E4;
     int push_blocked;
     int field_2EC;
-    union {
-        int reaction_counter;
-        int opponent_attack_counter_copy;
-    };
-    union {
-        int block_requirement;
-        int pending_hit_strength;
-    };
+    int reaction_counter;
+    int block_requirement;
     int pending_reaction;
     GlobalMoveset* weapon_styles[3];
     int player_slot;
     GlobalMoveset* fighter_definition;
     PlyrMirrorSlots* mirror_slots;
-    union {
-        PlyrMoveDisplayData* active_move_display;
-        MovesetDefinition* global_moveset_definition;
-    };
+    PlyrStyleDefinition* active_move_display;
     AniData* animation_data[PLYR_ANI_COUNT];
     AnimScript* face_animations[26];
     RwSphere shadow_sphere;
@@ -336,17 +324,11 @@ typedef struct PlyrPdata {
     float saved_position_x;
     float saved_position_y;
     float saved_position_z;
-    char pad5C0[0x2C];
-    unsigned int saved_anim_script_word;
-    unsigned int saved_anim_flags;
-    char pad5F4[8];
-    float saved_anim_low_frame;
-    float saved_anim_high_frame;
 #ifdef VERSION_GQNE5D
-    char pad604[0xC0];
+    AnimPdata saved_anim;
 #endif
 #ifdef VERSION_SLUS_208_81
-    char pad604[0xBC];
+    char pad5C0[0x100];
 #endif
     float facial_damage;
     int attack_region;

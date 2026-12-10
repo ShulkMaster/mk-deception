@@ -25,6 +25,8 @@ typedef struct MorphScript {
 float p_animate(void);
 void reset_ani_data_space(void);
 void start_morph_proc(void);
+
+extern struct MkFlippedBoneMap flipped_human_bones;
 int pose_morph(MkHdr* hdr);
 
 struct MorphState;

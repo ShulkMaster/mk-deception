@@ -13,11 +13,6 @@ typedef struct MkProc MkProc;
 typedef struct PlyrPdata PlyrPdata;
 typedef struct ScriptSlot ScriptSlot;
 
-typedef struct SkyMkobj {
-    char pad00[0x18];
-    void* clump;
-} SkyMkobj;
-
 typedef struct GcPadFlags {
     unsigned int disabled : 1;
     unsigned int connected : 1;

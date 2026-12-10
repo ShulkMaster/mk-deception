@@ -987,28 +987,6 @@ void player_body_explode(
     }
 }
 
-static inline void sever_missing_limbs(PlyrInfo* player) {
-    int limb_index;
-
-    for (limb_index = 0; limb_index < 15; limb_index++) {
-        MkObj* limb = MK_HDR_LIVE(
-            player->slot.pdata->severed_limbs[limb_index].obj,
-            player->slot.pdata->severed_limbs[limb_index].instance);
-
-        if (limb == 0) {
-            limb = obj_sever_limb(
-                player->slot.mirror_a, limb_index,
-                player->slot.pdata->runtime_data->half_sever_velocities, 1);
-            if (limb != 0) {
-                player->slot.pdata->severed_limbs[limb_index].obj =
-                    limb;
-                player->slot.pdata->severed_limbs[limb_index].instance =
-                    limb->hdr.instance;
-            }
-        }
-    }
-}
-
 static float p_player_body_explode(void) {
     PlyrInfo* player;
     struct PlayerBodyExplodePdata* pdata;
@@ -1022,7 +1000,7 @@ static float p_player_body_explode(void) {
     player->slot.mirror_a->flags.head_tracking = 0;
     bgnd_hide_mirror_guys();
 
-    sever_missing_limbs(player);
+    init_plyr_severed_limb_list(player);
 
     limb_sever_show_z_meat_chunks_all(player->slot.mirror_a);
     anim_proc = MK_LIVE(player->slot.pdata->anim_proc, player->slot.pdata->anim_proc_instance);

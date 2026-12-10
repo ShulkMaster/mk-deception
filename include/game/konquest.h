@@ -31,10 +31,7 @@ struct KonquestStringLatch {
 struct KonquestRegionAsset {
     const struct MkFileEntry* fight_files;
     const struct MkFileEntry* art_files;
-    union {
-        const char* script_name;
-        const char* map_art_name;
-    };
+    const char* script_name;
     const char* string_bank;
     const char* hud_art_name;
 };
@@ -228,6 +225,7 @@ void konquest_open_door(int, int);
 void* get_visible_tile_set(int index);
 void konquest_camera_return_to_normal(void);
 extern struct KonquestRegionAsset konquest_region_data[9];
+extern struct GroundCollisionEntry monk_ground_colls[];
 void kill_konquest_dialog_procs(void);
 void add_trigger_list_to_world(void);
 void pui_delay_spawn(KonquestPuiDefinition*, float);
@@ -278,7 +276,7 @@ void set_hero_position_relative_to_chest(void);
 void pause_weather_effects(void);
 void get_current_time(void* value);
 extern float p_konquest_mode(void);
-void* get_konquest_region_table(void);
+struct KonquestRegionTable* get_konquest_region_table(void);
 extern void konquest_transition_from_fight(void);
 
 void attach_pfx_to_object_by_uid(

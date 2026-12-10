@@ -10,13 +10,6 @@ typedef struct FighterRuntimeData FighterAiTableContainer;
 typedef struct FighterRuntimeData FighterRuntimeData;
 typedef struct MkProc MkProc;
 typedef struct MkFileEntry MkFileEntry;
-typedef struct ShadowObject ShadowObject;
-typedef struct ShadowboxObject ShadowboxObject;
-
-typedef struct LinkedNode {
-    void* data;
-    void* link;
-} LinkedNode;
 
 typedef struct FighterObjectRef {
     MkObj* object;
@@ -87,10 +80,7 @@ struct FighterRuntimeData {
     int win_sound_id;
     unsigned int fields_70[4];
     char* const* style_scripts;
-    union {
-        struct FatalityDefinition* fatality_definition;
-        struct FatalityDefinition* fatality_limits;
-    };
+    struct FatalityDefinition* fatality_definition;
     float fields_88[4];
     const char* chess_animation_section;
     void* table_9C;
@@ -124,18 +114,9 @@ typedef struct GlobalPlayerEntry {
 typedef FighterRuntimeData MoveTableContainer;
 
 typedef struct FighterSlot {
-    union {
-        struct PlyrPdata* pdata;
-        ShadowObject* shadow;
-    };
-    union {
-        MkObj* mirror_a;
-        MkObj* shadow_object;
-    };
-    union {
-        MkObj* mirror_b;
-        ShadowboxObject* shadow_ground;
-    };
+    struct PlyrPdata* pdata;
+    MkObj* mirror_a;
+    MkObj* mirror_b;
 } FighterSlot;
 
 typedef struct PlyrInfoFlags14 {

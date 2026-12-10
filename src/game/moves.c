@@ -260,31 +260,6 @@ static inline int moves_find_nearby_pickup(
     return 0;
 }
 
-static inline AniData* fetch_grab_anim_ptr_inline(unsigned int grab_type) {
-    switch (grab_type) {
-    case 0:
-        return shared_ani[SHARED_ANI_GRAB];
-    case 1:
-        return shared_ani[SHARED_ANI_GRAB + 1];
-    case 2:
-        return shared_ani[SHARED_ANI_GRAB + 2];
-    case 3:
-        return shared_ani[SHARED_ANI_GRAB + 3];
-    case 4:
-        return shared_ani[SHARED_ANI_GRAB + 4];
-    case 5:
-        return shared_ani[SHARED_ANI_GRAB + 5];
-    case 6:
-        return shared_ani[SHARED_ANI_GRAB + 6];
-    case 7:
-        return shared_ani[SHARED_ANI_GRAB + 7];
-    case 8:
-        return shared_ani[SHARED_ANI_GRAB + 8];
-    default:
-        return shared_ani[SHARED_ANI_GRAB];
-    }
-}
-
 static inline void moves_dispatch_attack(AiFightstyleAttack* action) {
     plyr_going_to_attack_with(action);
     switch (action->opcode) {
@@ -337,24 +312,6 @@ static inline void victory_wait_for_pre_animation(void) {
         ticks--;
         moves_sleep(1.0f);
     }
-}
-
-static inline int moves_dead_movement(void) {
-    if (plyr_pdata == 0) {
-        return 0;
-    }
-    if (round_winner == 0) {
-        return 0;
-    }
-    if (round_winner == 2 && plyr_pdata->plyr_num == 0 &&
-        g_game_info.plyr0.field_0C <= 0.0f) {
-        return 1;
-    }
-    if (round_winner == 1 && plyr_pdata->plyr_num == 1 &&
-        g_game_info.plyr1.field_0C <= 0.0f) {
-        return 1;
-    }
-    return 0;
 }
 
 static inline int moves_has_nearby_pickup(MkObj* object, MkPtr** pickup_list) {
@@ -590,40 +547,6 @@ static inline void moves_transition_block(
         blend_to_ani_nosleep(loop_animation, 0, 0.5f);                      \
         aproc->vtbl->jump_sleep(j_block_loop, 0.0f);                                           \
     } while (0)
-
-static inline void moves_pre_attack_chores(void) {
-    float angle_error;
-    int state;
-
-    plyr_pdata->blocking_disabled = 1;
-    if (get_my_angle_y_error() >= 0.0f) {
-        angle_error = get_my_angle_y_error();
-    } else {
-        angle_error = -get_my_angle_y_error();
-    }
-    if (angle_error < 1.0f) {
-        if (his_pdata->state == 0x2003) {
-            plyr_obj->flags.face_opponent = 1;
-        }
-    } else {
-        debug_x = angle_error;
-    }
-    rotate_towards_him(0.4f);
-    plyr_obj->flags.head_tracking = 0;
-    if (should_i_weapon_block() != 0) {
-        weapon_trail_on();
-    }
-    state = plyr_pdata->state;
-    if (state != 0x4208 && state != 0x4209 && state != 0x420A &&
-        state != 0x120B && state != 0x1219) {
-        set_my_state(0x1200);
-    }
-    if (plyr_pdata->state == 0x120B) {
-        trial_increment_state_value(plyr_pdata->plyr_num, 7, 0);
-        plyr_pdata->pending_hit_strength = 2;
-    }
-    xfer_proc(plyr_anim_proc, p_animate);
-}
 
 
 static inline void moves_select_special_weapon_style(PlyrPdata* const player) {
@@ -1332,10 +1255,10 @@ static float walk_backward(void) {
 
     pad_position = my_pad_position();
     blend_to_ani(plyr_pdata->fighter_definition->walk_backward_loop, 0, 0.2f);
-    plyr_anim_pdata->step = plyr_pdata->fighter_definition->move_blend_data
+    plyr_anim_pdata->step = plyr_pdata->fighter_definition->definition
                                 ->walk_backward_step;
     while (pad_position == my_pad_position()) {
-        if (moves_dead_movement() != 0) {
+        if (check_for_dead_movement() != 0) {
             break;
         }
         face_opponent_now();
@@ -1356,10 +1279,10 @@ static float walk_forward(void) {
     tracking_disabled = 0;
     pad_position = my_pad_position();
     blend_to_ani(plyr_pdata->fighter_definition->walk_forward_loop, 0, 0.2f);
-    plyr_anim_pdata->step = plyr_pdata->fighter_definition->move_blend_data
+    plyr_anim_pdata->step = plyr_pdata->fighter_definition->definition
                                 ->walk_forward_step;
     while (pad_position == my_pad_position()) {
-        if (moves_dead_movement() != 0) {
+        if (check_for_dead_movement() != 0) {
             break;
         }
         if (is_he_airborn() == 0 || xz_distance_between_players() >= 1.0f) {
@@ -1388,7 +1311,7 @@ static float walk_left(void) {
     blend_to_ani(plyr_pdata->fighter_definition->strafe_left_loop, 0, 0.1f);
     plyr_anim_pdata->step = 0.9f;
     while (pad_position == my_pad_position()) {
-        if (moves_dead_movement() != 0) {
+        if (check_for_dead_movement() != 0) {
             break;
         }
         advance_anim(plyr_anim_pdata);
@@ -1397,7 +1320,7 @@ static float walk_left(void) {
     }
     plyr_pdata->strafe_direction = 0;
     set_my_state(0);
-    if (plyr_pdata->fighter_definition->move_blend_data
+    if (plyr_pdata->fighter_definition->definition
             ->use_fighting_stance != 0) {
         blend_to_fstance(0.1f);
     } else {
@@ -1419,13 +1342,13 @@ float step_left(void) {
     plyr_anim_pdata->flags |= 0x40;
     blend_to_ani(plyr_pdata->fighter_definition->strafe_left_start, 3, 0.2f);
     dead_liukang_snd_chain_check(plyr_pdata, 0, 0xA, 0x19);
-    plyr_anim_pdata->step = plyr_pdata->fighter_definition->move_blend_data
+    plyr_anim_pdata->step = plyr_pdata->fighter_definition->definition
                                 ->strafe_start_step;
-    plyr_anim_pdata->weight = plyr_pdata->fighter_definition->move_blend_data
+    plyr_anim_pdata->weight = plyr_pdata->fighter_definition->definition
                                   ->strafe_start_weight;
     plyr_pdata->dodge_sound_played = 0;
     while (plyr_anim_pdata->frame <
-           plyr_pdata->fighter_definition->move_blend_data
+           plyr_pdata->fighter_definition->definition
                ->strafe_start_frame) {
         dodge_3d_scan();
         advance_anim(plyr_anim_pdata);
@@ -1440,7 +1363,7 @@ float step_left(void) {
     }
     ani_to_blend_frame(10.0f);
     plyr_anim_pdata->weight = 1.0f;
-    if (plyr_pdata->fighter_definition->move_blend_data
+    if (plyr_pdata->fighter_definition->definition
             ->use_fighting_stance != 0) {
         blend_to_fstance(0.1f);
     } else {
@@ -1460,7 +1383,7 @@ static float walk_right(void) {
     blend_to_ani(plyr_pdata->fighter_definition->strafe_right_loop, 0, 0.1f);
     plyr_anim_pdata->step = 0.9f;
     while (pad_position == my_pad_position()) {
-        if (moves_dead_movement() != 0) {
+        if (check_for_dead_movement() != 0) {
             break;
         }
         advance_anim(plyr_anim_pdata);
@@ -1469,7 +1392,7 @@ static float walk_right(void) {
     }
     plyr_pdata->strafe_direction = 0;
     set_my_state(0);
-    if (plyr_pdata->fighter_definition->move_blend_data
+    if (plyr_pdata->fighter_definition->definition
             ->use_fighting_stance != 0) {
         blend_to_fstance(0.1f);
     } else {
@@ -1491,13 +1414,13 @@ float step_right(void) {
     plyr_anim_pdata->flags |= 0x40;
     blend_to_ani(plyr_pdata->fighter_definition->strafe_right_start, 3, 0.2f);
     dead_liukang_snd_chain_check(plyr_pdata, 0, 0xA, 0x19);
-    plyr_anim_pdata->step = plyr_pdata->fighter_definition->move_blend_data
+    plyr_anim_pdata->step = plyr_pdata->fighter_definition->definition
                                 ->strafe_start_step;
-    plyr_anim_pdata->weight = plyr_pdata->fighter_definition->move_blend_data
+    plyr_anim_pdata->weight = plyr_pdata->fighter_definition->definition
                                   ->strafe_start_weight;
     plyr_pdata->dodge_sound_played = 0;
     while (plyr_anim_pdata->frame <
-           plyr_pdata->fighter_definition->move_blend_data
+           plyr_pdata->fighter_definition->definition
                ->strafe_start_frame) {
         dodge_3d_scan();
         advance_anim(plyr_anim_pdata);
@@ -1512,7 +1435,7 @@ float step_right(void) {
     }
     ani_to_blend_frame(10.0f);
     plyr_anim_pdata->weight = 1.0f;
-    if (plyr_pdata->fighter_definition->move_blend_data
+    if (plyr_pdata->fighter_definition->definition
             ->use_fighting_stance != 0) {
         blend_to_fstance(0.1f);
     } else {
@@ -1604,13 +1527,13 @@ float step_forward(void) {
     plyr_anim_pdata->flags |= 0x40;
     blend_to_ani(
         plyr_pdata->fighter_definition->walk_forward_start, 3, 0.33f);
-    plyr_anim_pdata->step = plyr_pdata->fighter_definition->move_blend_data
+    plyr_anim_pdata->step = plyr_pdata->fighter_definition->definition
                                 ->walk_forward_start_step;
-    plyr_anim_pdata->weight = plyr_pdata->fighter_definition->move_blend_data
+    plyr_anim_pdata->weight = plyr_pdata->fighter_definition->definition
                                   ->walk_forward_start_weight;
     ani_to_frame_x_call(
         face_opponent_now,
-        plyr_pdata->fighter_definition->move_blend_data
+        plyr_pdata->fighter_definition->definition
             ->walk_forward_start_frame);
     ani_to_frame_x_call(
         face_opponent_now, plyr_anim_pdata->high_frame - 13.0f);
@@ -1622,7 +1545,7 @@ float step_forward(void) {
     ani_to_frame_x_call(
         face_opponent_now, plyr_anim_pdata->high_frame - 10.0f);
     plyr_anim_pdata->weight = 1.0f;
-    if (plyr_pdata->fighter_definition->move_blend_data
+    if (plyr_pdata->fighter_definition->definition
             ->use_fighting_stance != 0) {
         blend_to_fstance(0.1f);
     } else {
@@ -1642,9 +1565,9 @@ void forced_step_forward(void) {
     blend_to_ani(
         plyr_pdata->fighter_definition->forced_step_animation, 3, 0.33f);
     plyr_anim_pdata->step =
-        plyr_pdata->fighter_definition->move_blend_data->step;
+        plyr_pdata->fighter_definition->definition->step;
     plyr_anim_pdata->weight =
-        plyr_pdata->fighter_definition->move_blend_data->weight;
+        plyr_pdata->fighter_definition->definition->weight;
 }
 
 float step_backward(void) {
@@ -1660,13 +1583,13 @@ float step_backward(void) {
     plyr_anim_pdata->flags |= 0x40;
     blend_to_ani(
         plyr_pdata->fighter_definition->walk_backward_start, 3, 0.33f);
-    plyr_anim_pdata->step = plyr_pdata->fighter_definition->move_blend_data
+    plyr_anim_pdata->step = plyr_pdata->fighter_definition->definition
                                 ->walk_backward_start_step;
-    plyr_anim_pdata->weight = plyr_pdata->fighter_definition->move_blend_data
+    plyr_anim_pdata->weight = plyr_pdata->fighter_definition->definition
                                   ->walk_backward_start_weight;
     ani_to_frame_x_call(
         face_opponent_now,
-        plyr_pdata->fighter_definition->move_blend_data
+        plyr_pdata->fighter_definition->definition
             ->walk_backward_start_frame);
     ani_to_frame_x_call(
         face_opponent_now, plyr_anim_pdata->high_frame - 14.0f);
@@ -1678,7 +1601,7 @@ float step_backward(void) {
     ani_to_frame_x_call(
         face_opponent_now, plyr_anim_pdata->high_frame - 10.0f);
     plyr_anim_pdata->weight = 1.0f;
-    if (plyr_pdata->fighter_definition->move_blend_data
+    if (plyr_pdata->fighter_definition->definition
             ->use_fighting_stance != 0) {
         blend_to_fstance(0.1f);
     } else {
@@ -2247,7 +2170,7 @@ int advance_my_sidekick_from_behind_with_moveset(void) {
     update_mkobj(plyr_obj != 0 ? as_mkhdr(&plyr_obj->hdr) : 0);
     glitch_to_ani(plyr_pdata->fighter_definition->walk_forward_loop, 0);
     plyr_anim_pdata->step =
-        plyr_pdata->fighter_definition->move_blend_data->walk_forward_step;
+        plyr_pdata->fighter_definition->definition->walk_forward_step;
     tightrope_restrictions_on();
     return 1;
 }
@@ -2274,7 +2197,7 @@ static float p_sidekick_exit_now(void) {
         0, 0.2f);
     fighter =
         player->fighter_definition;
-    anim->step = 1.2f * fighter->move_blend_data->walk_backward_step;
+    anim->step = 1.2f * fighter->definition->walk_backward_step;
     sidekick->flags.bit09_6 = 1;
     _mkproc_sleep_ticks = 45.0f;
     aproc->vtbl->sleep();
@@ -3087,13 +3010,13 @@ void advance_active_moveset(PlyrPdata* player) {
     }
 
     player->fighter_definition = player->weapon_styles[player->player_slot];
-    if (player->fighter_definition->move_blend_data == 0) {
+    if (player->fighter_definition->definition == 0) {
         player->player_slot++;
         if (player->player_slot >= 3) {
             player->player_slot = 0;
         }
         player->fighter_definition = player->weapon_styles[player->player_slot];
-        if (player->fighter_definition->move_blend_data == 0) {
+        if (player->fighter_definition->definition == 0) {
             player->player_slot = 0;
             player->fighter_definition =
                 player->weapon_styles[player->player_slot];
@@ -3101,7 +3024,7 @@ void advance_active_moveset(PlyrPdata* player) {
     }
 
     player->active_move_display =
-        player->fighter_definition->move_blend_data;
+        player->fighter_definition->definition;
     player->mirror_slots = &player->fighter_definition->mirror_slots;
     slots = player->mirror_slots;
     if (slots != 0) {
@@ -3298,7 +3221,7 @@ float j_block_loop(void) {
         changed_without_weapon = 0;
         if (plyr_pdata->his_attack_counter != get_his_attack_counter()) {
             if (plyr_pdata->fighter_definition != 0 &&
-                (style_data = plyr_pdata->fighter_definition->move_blend_data) != 0 &&
+                (style_data = plyr_pdata->fighter_definition->definition) != 0 &&
                 (style_data->primary_weapon != 0 ||
                  style_data->secondary_weapon != 0)) {
                 has_weapon = 1;
@@ -3916,7 +3839,37 @@ float do_my_suicide(void) {
 }
 
 void pre_attack_chores(void) {
-    moves_pre_attack_chores();
+    float angle_error;
+    int state;
+
+    plyr_pdata->blocking_disabled = 1;
+    if (get_my_angle_y_error() >= 0.0f) {
+        angle_error = get_my_angle_y_error();
+    } else {
+        angle_error = -get_my_angle_y_error();
+    }
+    if (angle_error < 1.0f) {
+        if (his_pdata->state == 0x2003) {
+            plyr_obj->flags.face_opponent = 1;
+        }
+    } else {
+        debug_x = angle_error;
+    }
+    rotate_towards_him(0.4f);
+    plyr_obj->flags.head_tracking = 0;
+    if (should_i_weapon_block() != 0) {
+        weapon_trail_on();
+    }
+    state = plyr_pdata->state;
+    if (state != 0x4208 && state != 0x4209 && state != 0x420A &&
+        state != 0x120B && state != 0x1219) {
+        set_my_state(0x1200);
+    }
+    if (plyr_pdata->state == 0x120B) {
+        trial_increment_state_value(plyr_pdata->plyr_num, 7, 0);
+        plyr_pdata->block_requirement = 2;
+    }
+    xfer_proc(plyr_anim_proc, p_animate);
 }
 
 float x_attack_1(void) {
@@ -3941,7 +3894,7 @@ float x_attack_1(void) {
         return 0.0f;
     }
 
-    action = plyr_pdata->fighter_definition->move_blend_data->attacks;
+    action = plyr_pdata->fighter_definition->definition->attacks;
     joy_state = my_joypad_state_5();
     if (joy_state == 2) {
         init_ground_move();
@@ -4068,7 +4021,7 @@ float x_attack_1(void) {
     }
 
     action += joy_state;
-    moves_pre_attack_chores();
+    pre_attack_chores();
     if (joy_state == 2) {
         set_my_state(0x1300);
     }
@@ -4099,7 +4052,7 @@ float x_attack_2(void) {
         return 0.0f;
     }
 
-    action = &plyr_pdata->fighter_definition->move_blend_data->attacks[5];
+    action = &plyr_pdata->fighter_definition->definition->attacks[5];
     joy_state = my_joypad_state_5();
     if (joy_state == 2) {
         init_ground_move();
@@ -4197,7 +4150,7 @@ float x_attack_2(void) {
     }
 
     action += joy_state;
-    moves_pre_attack_chores();
+    pre_attack_chores();
     if (joy_state == 2) {
         set_my_state(0x1200);
     }
@@ -4232,7 +4185,7 @@ float x_attack_3(void) {
         return 0.0f;
     }
 
-    action = &plyr_pdata->fighter_definition->move_blend_data->attacks[10];
+    action = &plyr_pdata->fighter_definition->definition->attacks[10];
     joy_state = my_joypad_state_5();
     if (joy_state == 2) {
         init_ground_move();
@@ -4327,7 +4280,7 @@ float x_attack_3(void) {
     }
 
     action += joy_state;
-    moves_pre_attack_chores();
+    pre_attack_chores();
     if (joy_state == 2) {
         set_my_state(0x1300);
     }
@@ -4362,7 +4315,7 @@ float x_attack_4(void) {
         return 0.0f;
     }
 
-    action = &plyr_pdata->fighter_definition->move_blend_data->attacks[15];
+    action = &plyr_pdata->fighter_definition->definition->attacks[15];
     joy_state = my_joypad_state_5();
     if (joy_state == 2) {
         init_ground_move();
@@ -4454,7 +4407,7 @@ float x_attack_4(void) {
     }
 
     action += joy_state;
-    moves_pre_attack_chores();
+    pre_attack_chores();
     if (joy_state == 2) {
         set_my_state(0x1300);
     }
@@ -4463,7 +4416,7 @@ float x_attack_4(void) {
 }
 
 static float x_attack_5_remote(void) {
-    moves_pre_attack_chores();
+    pre_attack_chores();
     if (plyr_pdata->status_data->throw_script == 0) {
         temp_throw_switch.opcode = 4;
         temp_throw_switch.argument = 0x8F;
@@ -4505,7 +4458,7 @@ float x_attack_5(void) {
     }
 
     my_joypad_state_5();
-    moves_pre_attack_chores();
+    pre_attack_chores();
     throw_script = plyr_pdata->status_data->throw_script;
     if (throw_script == 0) {
         temp_throw_switch.opcode = 4;
@@ -4523,7 +4476,28 @@ float x_attack_5(void) {
 }
 
 static AniData* fetch_grab_anim_ptr(unsigned int grab_type) {
-    return fetch_grab_anim_ptr_inline(grab_type);
+    switch (grab_type) {
+    case 0:
+        return shared_ani[SHARED_ANI_GRAB];
+    case 1:
+        return shared_ani[SHARED_ANI_GRAB + 1];
+    case 2:
+        return shared_ani[SHARED_ANI_GRAB + 2];
+    case 3:
+        return shared_ani[SHARED_ANI_GRAB + 3];
+    case 4:
+        return shared_ani[SHARED_ANI_GRAB + 4];
+    case 5:
+        return shared_ani[SHARED_ANI_GRAB + 5];
+    case 6:
+        return shared_ani[SHARED_ANI_GRAB + 6];
+    case 7:
+        return shared_ani[SHARED_ANI_GRAB + 7];
+    case 8:
+        return shared_ani[SHARED_ANI_GRAB + 8];
+    default:
+        return shared_ani[SHARED_ANI_GRAB];
+    }
 }
 
 static void set_grab_anim_weighting(Vec* offset, unsigned int grab_type) {
@@ -4596,10 +4570,10 @@ static void do_pickup(BgndDisplayedItem* pickup, Vec* offset, int take) {
     }
 
     if (flipped == 1) {
-        animation = fetch_grab_anim_ptr_inline(
+        animation = fetch_grab_anim_ptr(
             weapon_grab_table[sector].flipped_grab_type);
     } else {
-        animation = fetch_grab_anim_ptr_inline(
+        animation = fetch_grab_anim_ptr(
             weapon_grab_table[sector].normal_grab_type);
     }
 

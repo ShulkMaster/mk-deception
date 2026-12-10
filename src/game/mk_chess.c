@@ -312,45 +312,6 @@ typedef struct ChessSpellHudNames {
     int state;
 } ChessSpellHudNames;
 
-typedef struct ChessDroneState {
-    char pad00[8];
-
-    union {
-        ChessPiece* piece;
-        ChessPiece* pieces[17];
-    };
-    unsigned int live_piece_count;
-    unsigned int captured_piece_count;
-    char pad54[4];
-    MkProc* proc;
-    char pad5C[0x0C];
-    union {
-        MkObj* cursor;
-        ChessSideController* controller;
-    };
-    char pad6C[0x98];
-    int think_delay;
-    int action_delay;
-    unsigned int cooldown;
-    char pad110[0x1C];
-    int strategy;
-    char pad130[0x14];
-    unsigned int field_144;
-    unsigned int spell;
-    unsigned int spell_target;
-    unsigned int state;
-    unsigned int target_0_x;
-    unsigned int target_1_x;
-    unsigned int target_0_y;
-    unsigned int target_1_y;
-    unsigned int action_state;
-    int field_168;
-    int trap_countdown;
-    int placement_countdown;
-    unsigned int desired_x;
-    unsigned int desired_y;
-} ChessDroneState;
-
 AniData** mkc_animations;
 extern int g_active_team;
 extern int G_BOARD_GAME_BIGSTACK_COUNTER;
@@ -394,8 +355,6 @@ extern ChessClassDefinition* g_active_class_definition;
 extern ChessPiece* g_active_piece;
 extern ChessPiece* g_active_piece_being_defined;
 extern ChessModeState* mk_chess_pdata;
-extern ChessBoardSave board_game_save_data;
-extern ChessBoardGameController g_board_game_controller;
 extern int g_loser_life_resolved;
 
 void fx_resume_emit(unsigned int effect);
@@ -442,18 +401,17 @@ static void mk_chess_set_default_chess_game(void);
 static void mk_chess_set_up_passed_in_chess_game(void);
 static void mk_chess_set_default_chess_demo_game(void);
 void mk_chess_camera_init(void);
-float p_monitor_chess_input(void);
 static float x_chess_4(void);
 static float x_chess_3(void);
 static float x_chess_2(void);
-float x_chess_1(void);
+static float x_chess_1(void);
 static float x_chess_r2(void);
 static float x_chess_l1(void);
 static void mk_chess_show_spell_hud(unsigned int side);
 static float x_chess_down(void);
 static float x_chess_right(void);
 static void mk_chess_drone_cursor_movement_to_target(
-    ChessDroneState* drone, ChessCursor* cursor_position,
+    ChessSideState* drone, ChessCursor* cursor_position,
     unsigned int target_x, unsigned int target_y,
     unsigned int moving_delay, unsigned int arrived_delay,
     unsigned int arrived_state);
@@ -466,22 +424,22 @@ static void start_gnd_blast(ChessPiece* piece, Vec* scale, int spawn_secondary,
 static void mk_chess_end_of_turn(void);
 static int mk_chess_check_input_from_correct_side_no_ai(void);
 static int mk_chess_drone_handle_the_big_chill_opening_move(
-    ChessDroneState* drone);
+    ChessSideState* drone);
 static int mk_chess_drone_attempt_to_cast_spell_with_random_targets(
-    ChessDroneState* drone, unsigned int target, unsigned int spell);
+    ChessSideState* drone, unsigned int target, unsigned int spell);
 static int mk_chess_drone_check_spell(
-    ChessDroneState* drone, unsigned int target, unsigned int spell);
+    ChessSideState* drone, unsigned int target, unsigned int spell);
 static void mk_chess_drone_setup_spell_hud_pdata_for(
-    ChessDroneState* drone, ChessSpellState* hud, unsigned int target,
+    ChessSideState* drone, ChessSpellState* hud, unsigned int target,
     unsigned int spell);
 static int mk_chess_drone_validate_target(
-    ChessDroneState* drone, ChessSpellState* hud, unsigned int x, unsigned int y,
+    ChessSideState* drone, ChessSpellState* hud, unsigned int x, unsigned int y,
     unsigned int target);
 static int mk_chess_drone_attempt_to_cast_spell(
-    ChessDroneState* drone, unsigned int target, unsigned int spell,
+    ChessSideState* drone, unsigned int target, unsigned int spell,
     unsigned int x0, unsigned int y0, unsigned int x1, unsigned int y1);
 static int mk_chess_drone_validate_spell(
-    ChessDroneState* drone, unsigned int target, unsigned int spell,
+    ChessSideState* drone, unsigned int target, unsigned int spell,
     unsigned int x0, unsigned int y0, unsigned int x1, unsigned int y1);
 static int mk_chess_drone_move_piece_out_of_danger(
     unsigned int side, ChessPiece* piece);
@@ -544,18 +502,18 @@ int mk_chess_piece_bones[18] = {
 static unsigned int mk_chess_drone_calc_fight_favorability_rating(
     ChessPiece* attacker, ChessPiece* defender);
 
-static int mk_chess_drone_think(ChessDroneState* drone);
-static void mk_chess_drone_complete_action(ChessDroneState* drone);
-static void mk_chess_drone_think_in_trap_placement(ChessDroneState* drone);
+static int mk_chess_drone_think(ChessSideState* drone);
+static void mk_chess_drone_complete_action(ChessSideState* drone);
+static void mk_chess_drone_think_in_trap_placement(ChessSideState* drone);
 
 static unsigned int mk_chess_drone_prepare_high_priority_items(unsigned int side);
-static int mk_chess_drone_opening_move_based_on_strategy(ChessDroneState* drone);
-static int mk_chess_drone_cast_random_spell(ChessDroneState* drone);
-static int mk_chess_drone_handle_strategy(ChessDroneState* drone);
-static int mk_chess_drone_random_piece_move(ChessDroneState* drone);
+static int mk_chess_drone_opening_move_based_on_strategy(ChessSideState* drone);
+static int mk_chess_drone_cast_random_spell(ChessSideState* drone);
+static int mk_chess_drone_handle_strategy(ChessSideState* drone);
+static int mk_chess_drone_random_piece_move(ChessSideState* drone);
 
 static inline int mk_chess_drone_spellcaster_ordinal(
-    ChessDroneState* drone, unsigned int selected) {
+    ChessSideState* drone, unsigned int selected) {
     int ordinal = 0;
     unsigned int index;
 
@@ -636,7 +594,7 @@ static inline ChessPiece* mk_chess_find_piece_of_type(
 static int move_cursor_based_on_quadrant(unsigned int side, int* x, int* y,
     unsigned int direction, int minimum, int maximum, int options);
 
-static int mk_chess_find_my_smart_piece(ChessDroneState* drone,
+static int mk_chess_find_my_smart_piece(ChessSideState* drone,
     ChessPiece** selected, float minimum_health);
 
 static inline unsigned int mk_chess_neighbor_distance(int dx, int dy) {
@@ -690,39 +648,39 @@ static inline int mk_chess_is_piece_near_piece(ChessPiece* piece, ChessPiece* ot
 static void mk_chess_register_name_and_portrait_in_team(
     unsigned int side_index, unsigned int portrait_index, ChessLibraryEntry* library);
 
-static int mk_chess_drone_heal_ai_casting(ChessDroneState* drone);
-static int mk_chess_drone_teleport_ai_casting(ChessDroneState* drone);
-static int mk_chess_drone_rescue_ai_casting(ChessDroneState* drone);
-static int mk_chess_drone_imprison_ai_casting(ChessDroneState* drone);
-static int mk_chess_drone_exchange_ai_casting(ChessDroneState* drone);
-static int mk_chess_drone_sacrifice_ai_casting(ChessDroneState* drone);
-static int mk_chess_drone_kill_ai_casting(ChessDroneState* drone);
-static int mk_chess_drone_protect_ai_casting(ChessDroneState* drone);
+static int mk_chess_drone_heal_ai_casting(ChessSideState* drone);
+static int mk_chess_drone_teleport_ai_casting(ChessSideState* drone);
+static int mk_chess_drone_rescue_ai_casting(ChessSideState* drone);
+static int mk_chess_drone_imprison_ai_casting(ChessSideState* drone);
+static int mk_chess_drone_exchange_ai_casting(ChessSideState* drone);
+static int mk_chess_drone_sacrifice_ai_casting(ChessSideState* drone);
+static int mk_chess_drone_kill_ai_casting(ChessSideState* drone);
+static int mk_chess_drone_protect_ai_casting(ChessSideState* drone);
 
-static void mk_chess_drone_handle_power_cell_change_strategy(ChessDroneState* drone);
-static int mk_chess_drone_force_a_fight(ChessDroneState* drone, int mode);
+static void mk_chess_drone_handle_power_cell_change_strategy(ChessSideState* drone);
+static int mk_chess_drone_force_a_fight(ChessSideState* drone, int mode);
 static int mk_chess_drone_teleport_weak_side_piece_to(
-    ChessDroneState* drone, unsigned int x, unsigned int y);
-static int mk_chess_drone_handle_defend_the_king_strategy(ChessDroneState* drone);
-static int mk_chess_drone_handle_get_the_king_strategy(ChessDroneState* drone);
-static int mk_chess_drone_handle_power_cell_strategy(ChessDroneState* drone);
-static int mk_chess_drone_get_close_to_piece(ChessDroneState* drone,
+    ChessSideState* drone, unsigned int x, unsigned int y);
+static int mk_chess_drone_handle_defend_the_king_strategy(ChessSideState* drone);
+static int mk_chess_drone_handle_get_the_king_strategy(ChessSideState* drone);
+static int mk_chess_drone_handle_power_cell_strategy(ChessSideState* drone);
+static int mk_chess_drone_get_close_to_piece(ChessSideState* drone,
     ChessPiece* target, ChessPiece** selected, int* x, int* y);
 
-static inline unsigned int mk_chess_drone_owned_power_cells(ChessDroneState* drone) {
+static inline unsigned int mk_chess_drone_owned_power_cells(ChessSideState* drone) {
     unsigned int count = 0;
     ChessPiece* piece = mk_chess_pdata->board[1].cells[4].piece;
-    if (piece != 0 && piece->side == drone->piece->side) {
+    if (piece != 0 && piece->side == drone->pieces[0]->side) {
         count = 1;
     }
     piece = mk_chess_pdata->board[8].cells[5].piece;
-    if (piece != 0 && piece->side == drone->piece->side) {
+    if (piece != 0 && piece->side == drone->pieces[0]->side) {
         count++;
     }
     return count;
 }
 
-static int mk_chess_drone_fetch_non_king_vulnerable_matchup(ChessDroneState* drone,
+static int mk_chess_drone_fetch_non_king_vulnerable_matchup(ChessSideState* drone,
     ChessPiece** attackers, ChessPiece** defenders, unsigned int count,
     ChessPiece** selected_attacker, ChessPiece** selected_defender);
 
@@ -871,7 +829,7 @@ static inline int mk_chess_first_empty_king_neighbor(ChessPiece* king,
     return 0;
 }
 
-static inline ChessPiece* mk_chess_drone_opening_target(ChessDroneState* drone, int type)
+static inline ChessPiece* mk_chess_drone_opening_target(ChessSideState* drone, int type)
 {
     unsigned int i;
     for (i = 0; i < drone->live_piece_count; i++) {
@@ -908,17 +866,6 @@ static inline unsigned int* mk_chess_piece_restriction(
         return &piece->access_restrictions[0].expiry_clock;
     }
     return &piece->access_restrictions[restriction].expiry_clock;
-}
-
-static inline int mk_chess_piece_access_allowed(
-    ChessPiece* piece, unsigned int restriction) {
-    unsigned int* expires = mk_chess_piece_restriction(piece, restriction);
-    ChessManagerInfo* manager = mk_chess_pdata != 0 ? &mk_chess_pdata->manager : 0;
-
-    if (*expires >= (unsigned int)manager->clock) {
-        return 0;
-    }
-    return 1;
 }
 
 static inline void mk_chess_start_active_piece_script(void) {
@@ -1084,8 +1031,6 @@ static inline ChessPiece* mk_chess_find_piece_on_board(unsigned int side) {
     return 0;
 }
 
-extern float DEFAULT_ASPECTRATIO;
-
 static inline void mk_chess_restore_piece_event(ChessSavedPiece* saved) {
     if (saved->event_pending == 1) {
         g_active_piece_being_defined->runtime.fields.queued_event = saved->queued_event;
@@ -1102,29 +1047,6 @@ static inline void mk_chess_restore_live_piece(unsigned char side, unsigned char
     mk_chess_restore_piece_event(saved);
     mk_chess_set_piece_type_as(saved->type, 1);
     g_active_piece_being_defined->used_spells = saved->used_spells;
-}
-
-static inline int mk_chess_has_live_effect(MkPtr** effects, unsigned int kind) {
-    MkPtr* link;
-    MkPtr* next;
-    ChessPieceEffect* effect;
-    if (effects != 0) {
-        link = *effects;
-        while (link != 0) {
-            effect = (ChessPieceEffect*)link->hdr;
-            if (link->instance != effect->hdr.instance) {
-                next = link->next;
-                discard_stale_mkptr(link);
-                link = next;
-            } else {
-                if ((unsigned int)effect->kind == kind) {
-                    return 1;
-                }
-                link = link->next;
-            }
-        }
-    }
-    return 0;
 }
 
 static inline int mk_chess_demo_character_is_available(unsigned int character) {
@@ -1330,9 +1252,6 @@ typedef struct ChessGroundBeamPdata {
 
 static float mk_chess_continue_pre_fight_chores(void);
 
-static inline float mk_chess_camera_distance_squared(float x, float z) {
-    return x * x + z * z;
-}
 static float p_mk_chess_show_fight_message(void);
 static void mk_chess_save_current_state(ChessPiece* piece, unsigned char x, unsigned char y);
 
@@ -1680,7 +1599,7 @@ static inline int mk_chess_rebuild_piece_path_moves(ChessPiece* piece) {
 }
 
 static int mk_chess_drone_random_piece_move_with_definition(
-    ChessDroneState* drone, ChessPiece* piece, ChessMoveTarget* target);
+    ChessSideState* drone, ChessPiece* piece, ChessMoveTarget* target);
 static float mk_chess_piece_handle_event(void);
 static void mk_chess_piece_post_sleep(void);
 static void mk_chess_piece_pre_wake(void);
@@ -2351,7 +2270,7 @@ static inline void mk_chess_create_protection_blip(ChessPieceEffect** owner,
 }
 
 static inline void mk_chess_drone_request_move(
-    ChessDroneState* drone, unsigned int start_x, unsigned int start_y,
+    ChessSideState* drone, unsigned int start_x, unsigned int start_y,
     unsigned int target_x, unsigned int target_y)
 {
     drone->target_0_x = start_x;
@@ -2509,9 +2428,9 @@ static void mk_chess_fetch_quadrant_params(
     int x, int y, unsigned int direction, int* first_x, int* first_y,
     int* end_x, int* end_y, unsigned int alternate);
 static void mk_chess_game_over(void);
-static void mk_chess_drone_setup_your_traps(ChessDroneState* drone);
+static void mk_chess_drone_setup_your_traps(ChessSideState* drone);
 
-static inline int mk_chess_drone_handle_attack_strategy(ChessDroneState* drone) {
+static inline int mk_chess_drone_handle_attack_strategy(ChessSideState* drone) {
     ChessPiece* strong_targets[3];
     ChessPiece* other_targets[3];
     ChessSideState* enemies;
@@ -2527,7 +2446,7 @@ static inline int mk_chess_drone_handle_attack_strategy(ChessDroneState* drone) 
 
     strong_count = 0;
     other_count = 0;
-    enemies = mk_chess_pdata->sides[!drone->piece->side];
+    enemies = mk_chess_pdata->sides[!drone->pieces[0]->side];
     if (mk_chess_drone_force_a_fight(drone, 1) != 0) {
         return 1;
     }
@@ -2567,7 +2486,7 @@ static inline int mk_chess_drone_handle_attack_strategy(ChessDroneState* drone) 
 }
 
 static int mk_chess_drone_best_path_to(
-    ChessDroneState* drone, unsigned int x, unsigned int y,
+    ChessSideState* drone, unsigned int x, unsigned int y,
     ChessPiece** selected, unsigned int* capture, unsigned int* rating,
     int* next_x, int* next_y);
 
@@ -3613,7 +3532,7 @@ static inline int mk_chess_trap_hud_placement_rules_check(
 
 static inline void mk_chess_finish_trap_placement(ChessSideState* side) {
     side->controller->flags.trap_placement_active = 0;
-    side->field_164 = 0;
+    side->action_state = 0;
 }
 
 static inline float mk_chess_compute_flight_time(
@@ -6550,8 +6469,8 @@ static float p_mk_chess_place_traps(void)
     destroy_mkprocs_pid(0xC027);
     mk_chess_pdata->turn_timeout = (1800.0f * inverse_game_speed);
     mk_chess_pdata->input_transition_busy = 0;
-    mk_chess_drone_setup_your_traps((ChessDroneState*)mk_chess_pdata->sides[0]);
-    mk_chess_drone_setup_your_traps((ChessDroneState*)mk_chess_pdata->sides[1]);
+    mk_chess_drone_setup_your_traps(mk_chess_pdata->sides[0]);
+    mk_chess_drone_setup_your_traps(mk_chess_pdata->sides[1]);
     while (remaining != 0) {
         if (expired == 0) expired = mk_chess_handle_turn_timeout_scenerios(2);
         if (expired != 0) {
@@ -7993,7 +7912,7 @@ static float p_mk_chess_spell_targetting_hud(void)
     }
     mk_chess_spell_targetting_display_hud(hud, 1);
     hide_obj(initial_cursor);
-    mk_chess_pdata->sides[hud->side]->field_104 = 800;
+    mk_chess_pdata->sides[hud->side]->think_delay = 800;
     if (hud->field_54 != 0) {
         turn_controllers_off();
         hud->state = 20;
@@ -10454,7 +10373,7 @@ static float mk_chess_pre_fight_cam_ended(void) {
         delta.x = midpoint.x - target_x;
         delta.z = midpoint.z - target.z;
 
-        if (remaining < 70 && mk_chess_camera_distance_squared(delta.x, delta.z) < 0.003f) {
+        if (remaining < 70 && delta.x * delta.x + delta.z * delta.z < 0.003f) {
             break;
         }
         delta.x = 0.15f * delta.x;
@@ -10560,7 +10479,7 @@ static void mk_chess_end_of_turn(void)
         aproc->vtbl->sleep();
     }
     team = mk_chess_pdata->sides[mk_chess_pdata->manager.active_side];
-    if (team->controller->flags.drone_controlled == 1 && team->field_164 != 0) team->field_164 = 0;
+    if (team->controller->flags.drone_controlled == 1 && team->action_state != 0) team->action_state = 0;
     mk_chess_count_all_power_squares();
     mk_chess_pdata->manager.active_side = next_side;
     mk_chess_pdata->manager.clock++;
@@ -10855,7 +10774,7 @@ static void mk_chess_set_game_mode(int mode)
         mk_chess_hud_set_piece_portrait(
             mk_chess_mode_cursor_piece(mk_chess_pdata, manager->active_side));
         mk_chess_pdata->sides[mk_chess_pdata->manager.active_side]->controller->flags.bit6 = 1;
-        mk_chess_pdata->sides[mk_chess_pdata->manager.active_side]->field_104 = 800;
+        mk_chess_pdata->sides[mk_chess_pdata->manager.active_side]->think_delay = 800;
         mk_chess_pdata->manager.input_state = mode;
         return;
     }
@@ -11365,12 +11284,12 @@ static float p_team_monitor(void)
         }
     }
     if (mk_chess_pdata->manager.active_side == hud->side && team->controller->flags.drone_controlled) {
-        if (--team->field_104 == 0 && (mode <= 1 || (mode == 9 && team->field_164 == 0))) {
-            team->field_104 = 800;
-            if (team->controller->flags.trap_placement_active) team->field_164 = 0;
+        if (--team->think_delay == 0 && (mode <= 1 || (mode == 9 && team->action_state == 0))) {
+            team->think_delay = 800;
+            if (team->controller->flags.trap_placement_active) team->action_state = 0;
             else {
                 team->controller->flags.bit6 = 1;
-                team->field_164 = 0;
+                team->action_state = 0;
                 xfer_proc(team->input_proc, x_chess_4);
             }
         }
@@ -11384,7 +11303,7 @@ static float p_team_monitor(void)
 static float p_drone_monitor(void) {
     ChessSideController* controller = (ChessSideController*)pdata_of_proc(aproc);
     ChessManagerInfo* manager;
-    ChessDroneState* drone;
+    ChessSideState* drone;
     int accepts_input;
 
     if (controller->flags.drone_controlled) {
@@ -11405,7 +11324,7 @@ static float p_drone_monitor(void) {
             }
         }
         if (accepts_input) {
-            drone = (ChessDroneState*)mk_chess_pdata->sides[controller->side];
+            drone = mk_chess_pdata->sides[controller->side];
             if (controller->flags.bit6) {
                 if (mk_chess_drone_think(drone) != 0) {
                     drone->action_delay = 300;
@@ -11717,7 +11636,7 @@ static void mk_chess_team_init(int side) {
         mk_chess_pdata->sides[side]->field_C4[index][0] = 0;
         mk_chess_pdata->sides[side]->field_C4[index][1] = 0;
     }
-    mk_chess_pdata->sides[side]->field_164 = 0;
+    mk_chess_pdata->sides[side]->action_state = 0;
     mk_chess_pdata->sides[side]->field_144 = 0;
     mk_chess_pdata->sides[side]->saved_field_FC = 0xFFFF;
     mk_chess_pdata->sides[side]->saved_field_100 = 0;
@@ -14492,7 +14411,7 @@ int mk_chess_xfer_piece_from_scripts(int target, int script, int stack_kind) {
 
 
 static int mk_chess_drone_random_piece_move_with_definition(
-    ChessDroneState* drone, ChessPiece* piece, ChessMoveTarget* target) {
+    ChessSideState* drone, ChessPiece* piece, ChessMoveTarget* target) {
     unsigned int distance;
     unsigned int edge_distance = 0;
     unsigned int direction = mk_chess_event_direction(
@@ -14506,7 +14425,7 @@ static int mk_chess_drone_random_piece_move_with_definition(
         unsigned int roll = randu0(100);
         unsigned char side;
 
-        side = drone->piece->side;
+        side = drone->pieces[0]->side;
 
         if (side == 1 &&
             (direction == 0 || direction == 7 || direction == 1)) {
@@ -14563,7 +14482,7 @@ static int mk_chess_drone_random_piece_move_with_definition(
 }
 
 
-static int mk_chess_drone_random_piece_move(ChessDroneState* drone) {
+static int mk_chess_drone_random_piece_move(ChessSideState* drone) {
     ChessManagerInfo* manager = mk_chess_pdata != 0 ? &mk_chess_pdata->manager : 0;
     ChessPiece* piece;
     int found = 0;
@@ -14576,7 +14495,7 @@ static int mk_chess_drone_random_piece_move(ChessDroneState* drone) {
         }
         if (board_game_save_data.input_flags.input_locked == 0 &&
             (unsigned int)mk_chess_pdata->manager.clock < 12) {
-            ChessPiece* king = mk_chess_drone_pick_piece_by_type_on_team(drone->piece->side, 5);
+            ChessPiece* king = mk_chess_drone_pick_piece_by_type_on_team(drone->pieces[0]->side, 5);
             if (mk_chess_is_piece_near_piece(piece, king) != 0) {
                 continue;
             }
@@ -14617,10 +14536,10 @@ static int mk_chess_drone_random_piece_move(ChessDroneState* drone) {
 }
 
 
-static int mk_chess_drone_fetch_non_king_vulnerable_matchup(ChessDroneState* drone,
+static int mk_chess_drone_fetch_non_king_vulnerable_matchup(ChessSideState* drone,
     ChessPiece** attackers, ChessPiece** defenders, unsigned int count,
     ChessPiece** selected_attacker, ChessPiece** selected_defender) {
-    ChessPiece* king = mk_chess_drone_pick_piece_by_type_on_team(drone->piece->side, 5);
+    ChessPiece* king = mk_chess_drone_pick_piece_by_type_on_team(drone->pieces[0]->side, 5);
     unsigned int index;
     unsigned char original_x;
     unsigned char original_y;
@@ -14637,7 +14556,7 @@ static int mk_chess_drone_fetch_non_king_vulnerable_matchup(ChessDroneState* dro
         piece = attackers[index];
         mk_chess_pdata->board[piece->cell_x].cells[piece->cell_y].piece = piece;
         mk_chess_recalculate_all_piece_moves();
-        threatened = mk_chess_piece_is_attacked(!drone->piece->side, king);
+        threatened = mk_chess_piece_is_attacked(!drone->pieces[0]->side, king);
         if (threatened == 0 && (found == 0 || randu0(100) < 30)) {
             found = 1;
             *selected_attacker = attackers[index];
@@ -14656,7 +14575,7 @@ static int mk_chess_drone_fetch_non_king_vulnerable_matchup(ChessDroneState* dro
 }
 
 
-static int mk_chess_drone_force_a_fight(ChessDroneState* drone, int mode) {
+static int mk_chess_drone_force_a_fight(ChessSideState* drone, int mode) {
     ChessPiece* high_defenders[3];
     ChessPiece* high_attackers[3];
     ChessPiece* medium_defenders[3];
@@ -14780,8 +14699,8 @@ static int mk_chess_drone_force_a_fight(ChessDroneState* drone, int mode) {
 
 
 static int mk_chess_drone_check_spell(
-    ChessDroneState* drone, unsigned int target, unsigned int spell) {
-    ChessPiece* caster = mk_chess_find_spellcaster_on_side(drone->piece->side, target);
+    ChessSideState* drone, unsigned int target, unsigned int spell) {
+    ChessPiece* caster = mk_chess_find_spellcaster_on_side(drone->pieces[0]->side, target);
 
     if (caster == 0) {
         return 0;
@@ -14791,18 +14710,18 @@ static int mk_chess_drone_check_spell(
 
 
 static void mk_chess_drone_setup_spell_hud_pdata_for(
-    ChessDroneState* drone, ChessSpellState* hud, unsigned int target,
+    ChessSideState* drone, ChessSpellState* hud, unsigned int target,
     unsigned int spell) {
     hud->caster_index = target;
-    hud->caster = mk_chess_find_spellcaster_on_side(drone->piece->side, target);
+    hud->caster = mk_chess_find_spellcaster_on_side(drone->pieces[0]->side, target);
     hud->spell_number = spell;
-    hud->side = drone->piece->side;
+    hud->side = drone->pieces[0]->side;
 }
 
 
-static int mk_chess_drone_heal_ai_casting(ChessDroneState* drone) {
+static int mk_chess_drone_heal_ai_casting(ChessSideState* drone) {
     int attempts = 8;
-    ChessPiece* king = mk_chess_drone_pick_piece_by_type_on_team(drone->piece->side, 5);
+    ChessPiece* king = mk_chess_drone_pick_piece_by_type_on_team(drone->pieces[0]->side, 5);
     unsigned int index;
 
     drone->target_1_x = 255;
@@ -14831,10 +14750,10 @@ static int mk_chess_drone_heal_ai_casting(ChessDroneState* drone) {
 }
 
 
-static int mk_chess_find_my_smart_piece(ChessDroneState* drone,
+static int mk_chess_find_my_smart_piece(ChessSideState* drone,
     ChessPiece** selected, float minimum_health) {
     ChessPiece* candidates[17];
-    ChessPiece* king = mk_chess_drone_pick_piece_by_type_on_team(drone->piece->side, 5);
+    ChessPiece* king = mk_chess_drone_pick_piece_by_type_on_team(drone->pieces[0]->side, 5);
     unsigned int count = 0;
     unsigned int index;
 
@@ -14871,9 +14790,9 @@ static int mk_chess_find_my_smart_piece(ChessDroneState* drone,
 }
 
 
-static int mk_chess_drone_teleport_ai_casting(ChessDroneState* drone) {
+static int mk_chess_drone_teleport_ai_casting(ChessSideState* drone) {
     int attempts = 8;
-    ChessPiece* king = mk_chess_drone_pick_piece_by_type_on_team(drone->piece->side == 0, 5);
+    ChessPiece* king = mk_chess_drone_pick_piece_by_type_on_team(drone->pieces[0]->side == 0, 5);
     ChessPiece* piece;
     int x;
     int y;
@@ -14892,14 +14811,14 @@ static int mk_chess_drone_teleport_ai_casting(ChessDroneState* drone) {
 }
 
 
-static int mk_chess_drone_rescue_ai_casting(ChessDroneState* drone) {
+static int mk_chess_drone_rescue_ai_casting(ChessSideState* drone) {
     int available[6] = {0, 0, 0, 0, 0, 0};
     int selected_class;
     int slot = 0;
     int index;
     int x;
     int y;
-    ChessPiece* king = mk_chess_drone_pick_piece_by_type_on_team(drone->piece->side, 5);
+    ChessPiece* king = mk_chess_drone_pick_piece_by_type_on_team(drone->pieces[0]->side, 5);
 
     for (index = (unsigned char)(17 - drone->captured_piece_count); index < 17; index++) {
         available[drone->pieces[index]->type] = 1;
@@ -14922,7 +14841,7 @@ static int mk_chess_drone_rescue_ai_casting(ChessDroneState* drone) {
         drone->target_1_y = y;
         return 1;
     }
-    if (drone->piece->side == 0U) {
+    if (drone->pieces[0]->side == 0U) {
         for (x = 0; x < 10; x++) {
             for (y = 0; y < 2; y++) {
                 if (mk_chess_pdata->board[x].cells[y].piece == 0) {
@@ -14932,7 +14851,7 @@ static int mk_chess_drone_rescue_ai_casting(ChessDroneState* drone) {
                 }
             }
         }
-    } else if (drone->piece->side == 1U) {
+    } else if (drone->pieces[0]->side == 1U) {
         for (x = 0; x < 10; x++) {
             for (y = 8; y < 10; y++) {
                 if (mk_chess_pdata->board[x].cells[y].piece == 0) {
@@ -14947,7 +14866,7 @@ static int mk_chess_drone_rescue_ai_casting(ChessDroneState* drone) {
 }
 
 
-static int mk_chess_drone_protect_ai_casting(ChessDroneState* drone) {
+static int mk_chess_drone_protect_ai_casting(ChessSideState* drone) {
     unsigned int best_rating;
     ChessPiece* piece;
     unsigned int index = 0;
@@ -14973,10 +14892,10 @@ static int mk_chess_drone_protect_ai_casting(ChessDroneState* drone) {
 }
 
 
-static int mk_chess_drone_kill_ai_casting(ChessDroneState* drone) {
+static int mk_chess_drone_kill_ai_casting(ChessSideState* drone) {
     ChessPiece* target = 0;
     unsigned int index;
-    unsigned char side = drone->piece->side;
+    unsigned char side = drone->pieces[0]->side;
     ChessSideState** sides = mk_chess_pdata->sides;
     ChessSideState* enemies = sides[!side];
     ChessPiece* king;
@@ -15015,11 +14934,11 @@ static int mk_chess_drone_kill_ai_casting(ChessDroneState* drone) {
 }
 
 
-static int mk_chess_drone_imprison_ai_casting(ChessDroneState* drone) {
+static int mk_chess_drone_imprison_ai_casting(ChessSideState* drone) {
     ChessPiece* enemy;
     unsigned int index;
     unsigned int best_rating;
-    ChessSideState* enemies = mk_chess_pdata->sides[!drone->piece->side];
+    ChessSideState* enemies = mk_chess_pdata->sides[!drone->pieces[0]->side];
     ChessPiece* target = 0;
 
     for (index = 0; index < enemies->live_piece_count; index++) {
@@ -15052,11 +14971,11 @@ static int mk_chess_drone_imprison_ai_casting(ChessDroneState* drone) {
 }
 
 
-static int mk_chess_drone_exchange_ai_casting(ChessDroneState* drone) {
+static int mk_chess_drone_exchange_ai_casting(ChessSideState* drone) {
     unsigned int count = 0;
     unsigned int index;
     ChessPiece* candidates[12];
-    unsigned char side = drone->piece->side;
+    unsigned char side = drone->pieces[0]->side;
     ChessPiece* king = mk_chess_drone_pick_piece_by_type_on_team(side, 5);
     ChessPiece* selected = 0;
     unsigned int enemy_side = !side;
@@ -15130,11 +15049,11 @@ static int mk_chess_drone_exchange_ai_casting(ChessDroneState* drone) {
 
 
 
-static int mk_chess_drone_sacrifice_ai_casting(ChessDroneState* drone) {
+static int mk_chess_drone_sacrifice_ai_casting(ChessSideState* drone) {
     unsigned int index;
     ChessPiece* donor = 0;
     ChessPiece* recipient = 0;
-    ChessPiece* king = mk_chess_drone_pick_piece_by_type_on_team(drone->piece->side, 5);
+    ChessPiece* king = mk_chess_drone_pick_piece_by_type_on_team(drone->pieces[0]->side, 5);
     ChessPiece* piece;
 
     for (index = 0; index < drone->live_piece_count; index++) {
@@ -15171,7 +15090,7 @@ static int mk_chess_drone_sacrifice_ai_casting(ChessDroneState* drone) {
 
 
 static int mk_chess_drone_validate_target(
-    ChessDroneState* drone, ChessSpellState* hud, unsigned int x, unsigned int y,
+    ChessSideState* drone, ChessSpellState* hud, unsigned int x, unsigned int y,
     unsigned int target) {
     unsigned char category;
     if (target == 0) {
@@ -15189,14 +15108,14 @@ static int mk_chess_drone_validate_target(
     switch (category) {
     case 2: {
         ChessPiece* piece = mk_chess_pdata->board[x].cells[y].piece;
-        if (piece == 0 || drone->piece->side == piece->side) {
+        if (piece == 0 || drone->pieces[0]->side == piece->side) {
             return 0;
         }
         break;
     }
     case 1: {
         ChessPiece* piece = mk_chess_pdata->board[x].cells[y].piece;
-        if (piece == 0 || drone->piece->side != piece->side) {
+        if (piece == 0 || drone->pieces[0]->side != piece->side) {
             return 0;
         }
         break;
@@ -15237,7 +15156,7 @@ static int mk_chess_drone_validate_target(
 
 
 static int mk_chess_drone_validate_spell(
-    ChessDroneState* drone,
+    ChessSideState* drone,
     unsigned int target,
     unsigned int spell,
     unsigned int target_0_x,
@@ -15270,7 +15189,7 @@ static int mk_chess_drone_validate_spell(
 
 
 static int mk_chess_drone_attempt_to_cast_spell(
-    ChessDroneState* drone, unsigned int target, unsigned int spell,
+    ChessSideState* drone, unsigned int target, unsigned int spell,
     unsigned int x0, unsigned int y0, unsigned int x1, unsigned int y1) {
     int ordinal = mk_chess_drone_spellcaster_ordinal(drone, target);
 
@@ -15294,8 +15213,8 @@ static int mk_chess_drone_attempt_to_cast_spell(
 
 
 static inline int mk_chess_drone_select_and_validate_random_targets(
-    ChessDroneState* drone, ChessSpellState* hud) {
-    int (*selectors[2][4])(ChessDroneState*) = {
+    ChessSideState* drone, ChessSpellState* hud) {
+    int (*selectors[2][4])(ChessSideState*) = {
         {mk_chess_drone_heal_ai_casting, mk_chess_drone_teleport_ai_casting,
          mk_chess_drone_rescue_ai_casting, mk_chess_drone_protect_ai_casting},
         {mk_chess_drone_kill_ai_casting, mk_chess_drone_imprison_ai_casting,
@@ -15322,7 +15241,7 @@ static inline int mk_chess_drone_select_and_validate_random_targets(
 
 
 static int mk_chess_drone_attempt_to_cast_spell_with_random_targets(
-    ChessDroneState* drone, unsigned int target, unsigned int spell) {
+    ChessSideState* drone, unsigned int target, unsigned int spell) {
     ChessSpellState hud;
 
     if (mk_chess_drone_check_spell(drone, target, spell) == 1) {
@@ -15340,7 +15259,7 @@ static int mk_chess_drone_attempt_to_cast_spell_with_random_targets(
     return 0;
 }
 
-static int mk_chess_drone_cast_random_spell(ChessDroneState* drone) {
+static int mk_chess_drone_cast_random_spell(ChessSideState* drone) {
     unsigned int target;
 
     target = randu0(2);
@@ -15689,7 +15608,7 @@ static int mk_chess_drone_move_best_matchup_against_piece(
     ChessAttackerInfo* best;
     MkPtr* attackers[2];
     unsigned int counts[2];
-    ChessDroneState* drone = (ChessDroneState*)mk_chess_pdata->sides[side];
+    ChessSideState* drone = mk_chess_pdata->sides[side];
     mk_chess_calc_all_attackers_in_turn(target, 1, attackers, counts, 1);
     mk_chess_select_best_attack_from_list(&attackers[1], target->side, &best);
     if (best != 0) {
@@ -15770,8 +15689,8 @@ static int mk_chess_drone_help_piece_by_blocking(
     }
     if (best != 0 && best_rating < 8) {
         unsigned int target_y = best->cell_y;
-        ChessDroneState* drone = (ChessDroneState*)mk_chess_pdata->sides[side];
-        ((ChessDroneState*)mk_chess_pdata->sides[side])->target_0_x = best->cell_x;
+        ChessSideState* drone = mk_chess_pdata->sides[side];
+        mk_chess_pdata->sides[side]->target_0_x = best->cell_x;
         drone->target_0_y = target_y;
         drone->target_1_x = best_x;
         drone->target_1_y = best_y;
@@ -15818,7 +15737,7 @@ static int mk_chess_drone_move_piece_out_of_danger(unsigned int side, ChessPiece
         }
     }
     if (found && best_rating == 0) {
-        ChessDroneState* drone = (ChessDroneState*)mk_chess_pdata->sides[side];
+        ChessSideState* drone = mk_chess_pdata->sides[side];
         unsigned int source_y = piece->cell_y;
         drone->target_0_x = piece->cell_x;
         drone->target_0_y = source_y;
@@ -15836,11 +15755,11 @@ static int mk_chess_deal_with_minor_threat_to(
     unsigned int side,
     ChessPiece* threatened,
     ChessPiece* attacker) {
-    ChessDroneState* drone;
+    ChessSideState* drone;
     unsigned int remaining_attempts;
     unsigned int roll;
 
-    drone = (ChessDroneState*)mk_chess_pdata->sides[side];
+    drone = mk_chess_pdata->sides[side];
     for (remaining_attempts = 8; remaining_attempts != 0;) {
         remaining_attempts--;
         roll = randu0(100);
@@ -15882,12 +15801,12 @@ static int mk_chess_deal_with_threat_to(
     unsigned int side,
     ChessPiece* threatened,
     ChessPiece* attacker) {
-    ChessDroneState* drone;
+    ChessSideState* drone;
     unsigned int edge_y;
     unsigned int attempt;
     unsigned int roll;
 
-    drone = (ChessDroneState*)mk_chess_pdata->sides[side];
+    drone = mk_chess_pdata->sides[side];
     edge_y = 0;
     attempt = 8;
     while (attempt != 0) {
@@ -15979,21 +15898,21 @@ static unsigned int mk_chess_drone_prepare_high_priority_items(unsigned int side
         mk_chess_drone_move_best_matchup_against_piece(side, enemy_king, 1) == 1) return 1;
     if (mk_chess_power_cell_high_priority_check(side, &selected, &target_x, &target_y, &occupied)) {
         if (!occupied) { mk_chess_drone_request_move(
-            (ChessDroneState*)mk_chess_pdata->sides[side],
+            mk_chess_pdata->sides[side],
             selected->cell_x, selected->cell_y, target_x, target_y); return 1; }
         roll = randu0(100);
         rating = mk_chess_drone_calc_fight_favorability_rating(selected, mk_chess_pdata->board[target_x].cells[target_y].piece);
-        if ((((ChessDroneState*)mk_chess_pdata->sides[side])->strategy == 2 && roll > 70) ||
+        if ((mk_chess_pdata->sides[side]->strategy == 2 && roll > 70) ||
             (rating > 6 && roll < 40) || (rating > 4 && roll < 15) || roll < 10) {
             mk_chess_drone_request_move(
-            (ChessDroneState*)mk_chess_pdata->sides[side],
+            mk_chess_pdata->sides[side],
             selected->cell_x, selected->cell_y, target_x, target_y); return 1;
         }
     }
     if ((unsigned int)enemy_setup > 4) {
         chance = 30;
         if ((unsigned int)mk_chess_pdata->manager.clock > 40) chance = 70;
-        if (((ChessDroneState*)mk_chess_pdata->sides[side])->strategy == 1) chance = 90;
+        if (mk_chess_pdata->sides[side]->strategy == 1) chance = 90;
         if (randu0(100) < chance && mk_chess_drone_move_best_matchup_against_piece(side, enemy_king, 1) == 1) return 1;
     }
     if (own_3 != 0) {
@@ -16008,7 +15927,7 @@ static unsigned int mk_chess_drone_prepare_high_priority_items(unsigned int side
         rating = mk_chess_priority_attacker(enemy_3, &selected);
         if (rating >= 7 && randu0(100) < 50) {
             mk_chess_drone_request_move(
-                (ChessDroneState*)mk_chess_pdata->sides[side],
+                mk_chess_pdata->sides[side],
                 selected->cell_x, selected->cell_y, enemy_3->cell_x, enemy_3->cell_y); return 1;
         }
     }
@@ -16016,7 +15935,7 @@ static unsigned int mk_chess_drone_prepare_high_priority_items(unsigned int side
         rating = mk_chess_priority_attacker(enemy_4, &selected);
         if (rating >= 7 && randu0(100) < 50) {
             mk_chess_drone_request_move(
-                (ChessDroneState*)mk_chess_pdata->sides[side],
+                mk_chess_pdata->sides[side],
                 selected->cell_x, selected->cell_y, enemy_4->cell_x, enemy_4->cell_y); return 1;
         }
     }
@@ -16026,14 +15945,14 @@ static unsigned int mk_chess_drone_prepare_high_priority_items(unsigned int side
 #pragma auto_inline on
 
 static int mk_chess_drone_opponent_can_get_to_next_turn(
-    ChessDroneState* drone, unsigned int x, unsigned int y,
+    ChessSideState* drone, unsigned int x, unsigned int y,
     ChessPiece** attacker, unsigned int* count)
 {
     ChessSideState* enemies;
     unsigned int index;
     int found = 0;
     *count = 0;
-    enemies = mk_chess_pdata->sides[!drone->piece->side];
+    enemies = mk_chess_pdata->sides[!drone->pieces[0]->side];
     for (index = 0; index < enemies->live_piece_count; index++) {
         if ((enemies->pieces[index]->move_map->rows[y] >> (x * 3)) & 7) {
             found = 1;
@@ -16110,7 +16029,7 @@ static int mk_chess_drone_piece_best_path_to(
 
 
 static int mk_chess_drone_best_path_to(
-    ChessDroneState* drone, unsigned int x, unsigned int y,
+    ChessSideState* drone, unsigned int x, unsigned int y,
     ChessPiece** selected, unsigned int* capture, unsigned int* rating,
     int* next_x, int* next_y) {
     unsigned int index;
@@ -16123,7 +16042,7 @@ static int mk_chess_drone_best_path_to(
             unsigned int candidate_capture, candidate_rating;
             int candidate_x, candidate_y;
             if (board_game_save_data.input_flags.input_locked == 0) {
-                ChessPiece* king = mk_chess_drone_pick_piece_by_type_on_team(drone->piece->side, 5);
+                ChessPiece* king = mk_chess_drone_pick_piece_by_type_on_team(drone->pieces[0]->side, 5);
                 if (mk_chess_is_piece_near_piece(piece, king) != 0 &&
                     randu0(100) < 90) {
                     continue;
@@ -16156,12 +16075,12 @@ static int mk_chess_drone_best_path_to(
 #pragma auto_inline on
 
 static int mk_chess_drone_best_path_to_power_cell(
-    ChessDroneState* drone, unsigned int x, unsigned int y,
+    ChessSideState* drone, unsigned int x, unsigned int y,
     ChessPiece** selected, unsigned int* capture, unsigned int* rating,
     int* next_x, int* next_y)
 {
     ChessPiece* piece = mk_chess_pdata->board[x].cells[y].piece;
-    if (piece != 0 && drone->piece->side == piece->side) {
+    if (piece != 0 && drone->pieces[0]->side == piece->side) {
         return 0;
     }
     if (mk_chess_drone_best_path_to(drone, x, y, selected, capture, rating,
@@ -16173,7 +16092,7 @@ static int mk_chess_drone_best_path_to_power_cell(
 #pragma auto_inline reset
 
 
-static int mk_chess_drone_handle_power_cell_strategy(ChessDroneState* drone)
+static int mk_chess_drone_handle_power_cell_strategy(ChessSideState* drone)
 {
     unsigned int capture[2];
     unsigned int rating[2];
@@ -16207,19 +16126,19 @@ static int mk_chess_drone_handle_power_cell_strategy(ChessDroneState* drone)
         return 1;
     }
     if (threatened[choice] != 0 && attacker_count[choice] == 1 &&
-        mk_chess_deal_with_threat_to(drone->piece->side, 0, attackers[choice]) != 0) {
+        mk_chess_deal_with_threat_to(drone->pieces[0]->side, 0, attackers[choice]) != 0) {
         return 1;
     }
     choice = !choice;
     if (threatened[choice] != 0 && attacker_count[choice] == 1 &&
-        mk_chess_deal_with_threat_to(drone->piece->side, 0, attackers[choice]) != 0) {
+        mk_chess_deal_with_threat_to(drone->pieces[0]->side, 0, attackers[choice]) != 0) {
         return 1;
     }
     return 0;
 }
 
 
-static int mk_chess_drone_get_close_to_piece(ChessDroneState* drone,
+static int mk_chess_drone_get_close_to_piece(ChessSideState* drone,
     ChessPiece* target, ChessPiece** selected, int* next_x, int* next_y) {
     ChessAttackerInfo candidates[16];
     unsigned int count = 0;
@@ -16234,7 +16153,7 @@ static int mk_chess_drone_get_close_to_piece(ChessDroneState* drone,
             continue;
         }
         if (board_game_save_data.input_flags.input_locked == 0 && drone->live_piece_count > 6) {
-            ChessPiece* king = mk_chess_drone_pick_piece_by_type_on_team(drone->piece->side, 5);
+            ChessPiece* king = mk_chess_drone_pick_piece_by_type_on_team(drone->pieces[0]->side, 5);
             if (mk_chess_is_piece_near_piece(drone->pieces[index], king) != 0 &&
                 randu0(100) < 100) {
                 continue;
@@ -16284,9 +16203,9 @@ static int mk_chess_drone_get_close_to_piece(ChessDroneState* drone,
 }
 
 
-static int mk_chess_drone_handle_get_the_king_strategy(ChessDroneState* drone)
+static int mk_chess_drone_handle_get_the_king_strategy(ChessSideState* drone)
 {
-    ChessPiece* king = mk_chess_drone_pick_piece_by_type_on_team(drone->piece->side == 0, 5);
+    ChessPiece* king = mk_chess_drone_pick_piece_by_type_on_team(drone->pieces[0]->side == 0, 5);
     int x;
     int y;
     ChessPiece* selected;
@@ -16338,7 +16257,7 @@ static int mk_chess_drone_handle_get_the_king_strategy(ChessDroneState* drone)
 
 
 static void mk_chess_drone_handle_power_cell_change_strategy(
-    ChessDroneState* drone) {
+    ChessSideState* drone) {
     ChessPiece* power_cell_piece;
     unsigned int owned_cells;
     unsigned int roll;
@@ -16346,12 +16265,12 @@ static void mk_chess_drone_handle_power_cell_change_strategy(
     owned_cells = 0;
     power_cell_piece = mk_chess_pdata->board[1].cells[4].piece;
     if (power_cell_piece != 0 &&
-        power_cell_piece->side == drone->piece->side) {
+        power_cell_piece->side == drone->pieces[0]->side) {
         owned_cells++;
     }
     power_cell_piece = mk_chess_pdata->board[8].cells[5].piece;
     if (power_cell_piece != 0 &&
-        power_cell_piece->side == drone->piece->side) {
+        power_cell_piece->side == drone->pieces[0]->side) {
         owned_cells++;
     }
 
@@ -16388,7 +16307,7 @@ static void mk_chess_drone_handle_power_cell_change_strategy(
 
 
 static int mk_chess_drone_teleport_weak_side_piece_to(
-    ChessDroneState* drone, unsigned int x, unsigned int y) {
+    ChessSideState* drone, unsigned int x, unsigned int y) {
     unsigned int index;
     ChessPiece* piece;
     int found = 0;
@@ -16415,7 +16334,7 @@ static int mk_chess_drone_teleport_weak_side_piece_to(
 }
 
 
-static int mk_chess_drone_handle_defend_the_king_strategy(ChessDroneState* drone) {
+static int mk_chess_drone_handle_defend_the_king_strategy(ChessSideState* drone) {
     int x;
     int y;
     ChessPiece* selected;
@@ -16477,7 +16396,7 @@ static int mk_chess_drone_handle_defend_the_king_strategy(ChessDroneState* drone
 }
 
 
-static int mk_chess_drone_handle_strategy(ChessDroneState* drone) {
+static int mk_chess_drone_handle_strategy(ChessSideState* drone) {
     unsigned int roll;
     unsigned int own_count;
     int piece_advantage;
@@ -16518,7 +16437,7 @@ static int mk_chess_drone_handle_strategy(ChessDroneState* drone) {
 
     case 3:
         own_count = drone->live_piece_count;
-        enemy_count = mk_chess_pdata->sides[!drone->piece->side]->live_piece_count;
+        enemy_count = mk_chess_pdata->sides[!drone->pieces[0]->side]->live_piece_count;
         piece_advantage = own_count - enemy_count;
         if (own_count < 8) {
             if (enemy_count > 8) {
@@ -16551,11 +16470,11 @@ static int mk_chess_drone_handle_strategy(ChessDroneState* drone) {
         owned_cells = 0;
         roll = (unsigned short)randu0(100);
         piece = mk_chess_pdata->board[1].cells[4].piece;
-        if (piece != 0 && piece->side == drone->piece->side) {
+        if (piece != 0 && piece->side == drone->pieces[0]->side) {
             owned_cells++;
         }
         piece = mk_chess_pdata->board[8].cells[5].piece;
-        if (piece != 0 && piece->side == drone->piece->side) {
+        if (piece != 0 && piece->side == drone->pieces[0]->side) {
             owned_cells++;
         }
         if (owned_cells == 0 && roll < 10) {
@@ -16610,7 +16529,7 @@ static void mk_chess_drone_select_cell_for_trap(unsigned int side,
 }
 
 
-static void mk_chess_drone_setup_your_traps(ChessDroneState* drone) {
+static void mk_chess_drone_setup_your_traps(ChessSideState* drone) {
     if (board_game_save_data.sides[0].input_flags.input_locked) {
         drone->controller->flags.trap_placement_active = 1;
         drone->placement_countdown = randu0(2) + 1;
@@ -16623,11 +16542,11 @@ static void mk_chess_drone_setup_your_traps(ChessDroneState* drone) {
         drone->trap_countdown = randu0(drone->placement_countdown);
     }
     mk_chess_drone_select_cell_for_trap(
-        drone->piece->side, &drone->desired_x, &drone->desired_y);
+        drone->pieces[0]->side, &drone->desired_x, &drone->desired_y);
 }
 
 
-static void mk_chess_drone_think_in_trap_placement(ChessDroneState* drone) {
+static void mk_chess_drone_think_in_trap_placement(ChessSideState* drone) {
     if (drone->trap_countdown == 0) {
         drone->action_state = 13;
         drone->cooldown = 5;
@@ -16646,16 +16565,16 @@ static void mk_chess_drone_think_in_trap_placement(ChessDroneState* drone) {
         drone->action_state = 15;
         drone->cooldown = 5;
         mk_chess_drone_select_cell_for_trap(
-            drone->piece->side, &drone->target_0_x, &drone->target_0_y);
+            drone->pieces[0]->side, &drone->target_0_x, &drone->target_0_y);
         drone->trap_countdown--;
         drone->placement_countdown--;
     }
 }
 
 
-static int mk_chess_drone_handle_the_big_chill_opening_move(ChessDroneState* drone)
+static int mk_chess_drone_handle_the_big_chill_opening_move(ChessSideState* drone)
 {
-    unsigned int enemy_side = drone->piece->side == 0;
+    unsigned int enemy_side = drone->pieces[0]->side == 0;
     ChessPiece* king = mk_chess_drone_pick_piece_by_type_on_team(enemy_side, 5);
     ChessPiece* target;
     unsigned int x, y;
@@ -16681,7 +16600,7 @@ static int mk_chess_drone_handle_the_big_chill_opening_move(ChessDroneState* dro
 
 
 static int mk_chess_drone_opening_move_based_on_strategy(
-    ChessDroneState* drone) {
+    ChessSideState* drone) {
     switch (drone->strategy) {
     case 5:
         if (mk_chess_drone_handle_the_big_chill_opening_move(drone) != 0) {
@@ -16695,10 +16614,10 @@ static int mk_chess_drone_opening_move_based_on_strategy(
 }
 
 
-static int mk_chess_drone_think(ChessDroneState* drone) {
+static int mk_chess_drone_think(ChessSideState* drone) {
     unsigned int roll;
 
-    if (mk_chess_drone_prepare_high_priority_items(drone->piece->side) == 1) {
+    if (mk_chess_drone_prepare_high_priority_items(drone->pieces[0]->side) == 1) {
         return 1;
     }
     if (mk_chess_drone_opening_move_based_on_strategy(drone) != 0) {
@@ -16717,7 +16636,7 @@ static int mk_chess_drone_think(ChessDroneState* drone) {
         return 1;
     }
     if ((unsigned int)mk_chess_pdata->manager.clock > 65) {
-        mk_chess_pdata->sides[drone->piece->side]->strategy = 1;
+        mk_chess_pdata->sides[drone->pieces[0]->side]->strategy = 1;
     }
     if (mk_chess_drone_handle_strategy(drone) != 0) {
         return 1;
@@ -16727,7 +16646,7 @@ static int mk_chess_drone_think(ChessDroneState* drone) {
 
 
 static void mk_chess_drone_cursor_movement_to_target(
-    ChessDroneState* drone, ChessCursor* cursor,
+    ChessSideState* drone, ChessCursor* cursor,
     unsigned int target_x, unsigned int target_y,
     unsigned int moving_delay, unsigned int arrived_delay,
     unsigned int arrived_state) {
@@ -16741,14 +16660,14 @@ static void mk_chess_drone_cursor_movement_to_target(
         dy = target_y - cursor->cell_y;
         direction = mk_chess_event_direction(dy, dx, &distance);
         switch (direction) {
-        case 0: xfer_proc(drone->proc, x_chess_down); break;
-        case 1: xfer_proc(drone->proc, x_chess_right_and_down); break;
-        case 7: xfer_proc(drone->proc, x_chess_left_and_down); break;
-        case 4: xfer_proc(drone->proc, x_chess_up); break;
-        case 3: xfer_proc(drone->proc, x_chess_right_and_up); break;
-        case 5: xfer_proc(drone->proc, x_chess_left_and_up); break;
-        case 2: xfer_proc(drone->proc, x_chess_right); break;
-        case 6: xfer_proc(drone->proc, x_chess_left); break;
+        case 0: xfer_proc(drone->input_proc, x_chess_down); break;
+        case 1: xfer_proc(drone->input_proc, x_chess_right_and_down); break;
+        case 7: xfer_proc(drone->input_proc, x_chess_left_and_down); break;
+        case 4: xfer_proc(drone->input_proc, x_chess_up); break;
+        case 3: xfer_proc(drone->input_proc, x_chess_right_and_up); break;
+        case 5: xfer_proc(drone->input_proc, x_chess_left_and_up); break;
+        case 2: xfer_proc(drone->input_proc, x_chess_right); break;
+        case 6: xfer_proc(drone->input_proc, x_chess_left); break;
         }
         drone->cooldown = moving_delay + randu0(8);
         return;
@@ -16758,7 +16677,7 @@ static void mk_chess_drone_cursor_movement_to_target(
 }
 
 
-static void mk_chess_drone_complete_action(ChessDroneState* drone) {
+static void mk_chess_drone_complete_action(ChessSideState* drone) {
     ChessManagerInfo* manager;
     ChessSpellState* spell;
     unsigned int side;
@@ -16776,50 +16695,50 @@ static void mk_chess_drone_complete_action(ChessDroneState* drone) {
     }
 
     if (--drone->action_delay == 0) {
-        if (drone->cursor->flags.gravity_enabled) {
+        if (drone->controller->flags.trap_placement_active) {
             drone->action_state = 0;
             return;
         }
 
-        drone->cursor->flags.airborne = 1;
+        drone->controller->flags.bit6 = 1;
         drone->action_state = 0;
-        xfer_proc(drone->proc, x_chess_4);
+        xfer_proc(drone->input_proc, x_chess_4);
         return;
     }
 
     switch (drone->action_state) {
     case 13:
-        side = drone->piece->side;
+        side = drone->pieces[0]->side;
         mk_chess_drone_cursor_movement_to_target(
             drone, &mk_chess_pdata->manager.directional_state->cursors[side],
             drone->target_0_x, drone->target_0_y, 3, 7, 14);
         return;
     case 14:
         drone->action_state = 0;
-        xfer_proc(drone->proc, x_chess_1);
+        xfer_proc(drone->input_proc, x_chess_1);
         return;
     case 15:
-        side = drone->piece->side;
+        side = drone->pieces[0]->side;
         mk_chess_drone_cursor_movement_to_target(
             drone, &mk_chess_pdata->manager.directional_state->cursors[side],
             drone->target_0_x, drone->target_0_y, 3, 7, 16);
         return;
     case 16:
         drone->action_state = 0;
-        xfer_proc(drone->proc, x_chess_4);
+        xfer_proc(drone->input_proc, x_chess_4);
         return;
     case 17:
         drone->action_state = 0;
-        xfer_proc(drone->proc, x_chess_3);
+        xfer_proc(drone->input_proc, x_chess_3);
         return;
     case 1:
-        side = drone->piece->side;
+        side = drone->pieces[0]->side;
         mk_chess_drone_cursor_movement_to_target(
             drone, &mk_chess_pdata->cursors[side],
             drone->target_0_x, drone->target_0_y, 7, 10, 2);
         return;
     case 2:
-        xfer_proc(drone->proc, x_chess_3);
+        xfer_proc(drone->input_proc, x_chess_3);
         drone->action_state = 3;
         drone->cooldown = 60;
         return;
@@ -16830,10 +16749,10 @@ static void mk_chess_drone_complete_action(ChessDroneState* drone) {
         return;
     case 4:
         drone->action_state = 0;
-        xfer_proc(drone->proc, x_chess_3);
+        xfer_proc(drone->input_proc, x_chess_3);
         return;
     case 5:
-        xfer_proc(drone->proc, x_chess_l1);
+        xfer_proc(drone->input_proc, x_chess_l1);
         drone->action_state = 6;
         drone->cooldown = 80;
         drone->think_delay = 800;
@@ -16841,17 +16760,17 @@ static void mk_chess_drone_complete_action(ChessDroneState* drone) {
     case 6:
         spell = manager->spell;
         if (mk_chess_spell_hud_locate_spell_num(
-                spell, drone->piece->side, spell->field_30,
+                spell, drone->pieces[0]->side, spell->field_30,
                 drone->spell_target, drone->spell, 1) != 0) {
             drone->action_state = 7;
             drone->cooldown = 30;
         } else {
-            xfer_proc(drone->proc, x_chess_down);
+            xfer_proc(drone->input_proc, x_chess_down);
             drone->cooldown = 10;
         }
         return;
     case 7:
-        xfer_proc(drone->proc, x_chess_3);
+        xfer_proc(drone->input_proc, x_chess_3);
         if (drone->state < 16) {
             drone->action_state = 11;
             drone->cooldown = 30;
@@ -16865,7 +16784,7 @@ static void mk_chess_drone_complete_action(ChessDroneState* drone) {
             drone->action_state = 12;
             drone->cooldown = 25;
         } else {
-            xfer_proc(drone->proc, x_chess_right);
+            xfer_proc(drone->input_proc, x_chess_right);
             drone->cooldown = 25;
             drone->state--;
         }
@@ -16876,13 +16795,13 @@ static void mk_chess_drone_complete_action(ChessDroneState* drone) {
             drone->target_0_x, drone->target_0_y, 5, 10, 9);
         return;
     case 12:
-        xfer_proc(drone->proc, x_chess_3);
+        xfer_proc(drone->input_proc, x_chess_3);
         drone->action_state = 10;
         drone->cooldown = 120;
         drone->think_delay = 800;
         return;
     case 9:
-        xfer_proc(drone->proc, x_chess_3);
+        xfer_proc(drone->input_proc, x_chess_3);
         if (drone->target_1_x == 0xFF) {
             drone->action_state = 0;
             drone->think_delay = 800;

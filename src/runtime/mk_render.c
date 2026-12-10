@@ -89,7 +89,6 @@ void render_transl_atomics(void) {
     BTREE_ROOT = 0;
 }
 
-#pragma inline_depth(2)
 static void btree_render(struct TranslSortNode* node) {
     while (node != 0) {
         if (node->right != 0) {
@@ -121,7 +120,6 @@ static void btree_render(struct TranslSortNode* node) {
         node = node->left;
     }
 }
-#pragma inline_depth reset
 
 RpAtomic* set_transl_callback(RpAtomic* atomic, void* data) {
     atomic_set_transl_flag(atomic);

@@ -111,7 +111,6 @@ extern "C" void mwMovieShutDown(void)
     MoviePlayerSetup.initialized = 0;
 }
 
-#pragma dont_inline on
 extern "C" float mwMovieGetVolume(void)
 {
     return MoviePlayerSetup.volume;
@@ -133,7 +132,6 @@ extern "C" int mwMovieDbVolFromLinear(float volume)
     }
     return decibels;
 }
-#pragma dont_inline reset
 
 extern "C" void mwMovieSetMovieVolume(void* handle, float volume)
 {

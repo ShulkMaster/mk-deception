@@ -184,10 +184,6 @@ static inline void* anim_script_data(void* script, unsigned int offset) {
 
 static void _bone_make_parents_my_children(MkBone* bone);
 
-static inline float anim_last_frame(AnimScript* script) {
-    return (float)script->frame_count - 1.0f;
-}
-
 static inline void select_flip_map(
     AnimPdata* anim, unsigned int* flags) {
     MkObj* obj = MK_HDR_LIVE(anim->obj, anim->obj_instance);
@@ -1078,7 +1074,7 @@ static inline int advance_anim_state(AnimPdata* anim) {
 }
 
 float p_animate(void) {
-    if (anim_pdata->last_update_tick != (unsigned int)exec_tick_ctr) {
+    if (anim_pdata->last_exec_tick != (unsigned int)exec_tick_ctr) {
         advance_anim_state(anim_pdata);
         if (anim_pdata->hand_transition == 0.0f) {
             aproc->vtbl->jump_sleep(p_anim_reset_weight_idle, 0.0f);
@@ -1282,8 +1278,8 @@ int pose_anim(AnimPdata* anim, int update_object) {
 
     unsigned int flags;
     result = 1;
-    if (anim->last_update_tick != (unsigned int)exec_tick_ctr) {
-        anim->last_update_tick = exec_tick_ctr;
+    if (anim->last_exec_tick != (unsigned int)exec_tick_ctr) {
+        anim->last_exec_tick = exec_tick_ctr;
         anim->updates_this_tick = 1;
     } else {
         anim->updates_this_tick++;
@@ -2327,7 +2323,7 @@ static unsigned short* find_frame(unsigned short* current) {
 }
 
 static int _set_old_frameno(AnimPdata* anim) {
-    float last_frame = anim_last_frame(anim->old_script);
+    float last_frame = (float)anim->old_script->frame_count - 1.0f;
 
     if (anim->old_low_frame < 0.0f) {
         anim->old_low_frame = 0.0f;
@@ -2427,7 +2423,7 @@ static int _set_old_frameno(AnimPdata* anim) {
 }
 
 static int _set_frameno(AnimPdata* anim) {
-    float last_frame = anim_last_frame(anim->script);
+    float last_frame = (float)anim->script->frame_count - 1.0f;
     int result = 1;
 
     if (anim->low_frame < 0.0f) {

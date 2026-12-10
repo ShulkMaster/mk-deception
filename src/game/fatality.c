@@ -343,11 +343,6 @@ typedef struct FatalityEmitterBind {
     Vec position;
 } FatalityEmitterBind;
 
-typedef struct FatalityBgndScriptView {
-    char pad00[8];
-    unsigned int function;
-} FatalityBgndScriptView;
-
 int veil_bones[9] = {1, 2, 3, 4, 5, 6, 7, 8, 9};
 int _veil_flipped_bones[9] = {6, 7, 8, 3, 4, 5, 0, 1, 2};
 MkFlippedBoneMap veil_flipped_bones = {
@@ -385,18 +380,6 @@ static float p_raiden_summon_lightning_bolt(void);
 static float p_sd_sonic_waves(void);
 static void sindel_load_projectile_obj_for_sonic_waves(
     FatalitySonicWavePdata* data);
-
-static inline void fatality_spawn_limb_blood(
-    PlyrPdata* fighter, PlyrPdata* player, int limb_index,
-    int script, int bone_id) {
-    MkObj* limb;
-
-    limb = fatality_get_severed_limb(fighter, limb_index);
-    if (limb != 0) {
-        auto_calc_limbobj_bone_world_pos(limb, bone_id);
-        start_blood_particles(script, bone_id, player, limb);
-    }
-}
 
 static float p_subzero_ice_chunk(void);
 static float p_subzero_iceblock_alpha(void);
@@ -483,18 +466,6 @@ static inline int fatality_spawn_root_emitter(
         return 0;
     }
     return fatality_bind_next_emitter(handle, object, 0x40000000, 0);
-}
-
-static inline void spawn_pfx_on_bone(
-    const char* name, MkObj* object, int bone_id) {
-    MkPfx* effect;
-
-    effect = find_pfx_by_name(name);
-    if (effect != 0) {
-        pfx_bind_emitter_to_obj_bone(effect, object, bone_id);
-        reset_effect(name);
-        resume_effect(name);
-    }
 }
 
 static inline void fatality_ground_bounce_sound(int count) {
@@ -664,7 +635,7 @@ float start_2nd_fatality(void) {
 }
 
 float start_suicide(void) {
-    FatalityBgndScriptView* section_script;
+    BgndMisc* section_script;
     AniData* camera_script;
     unsigned int camera_index;
 
@@ -679,14 +650,13 @@ float start_suicide(void) {
                 plyr_anim_pdata->flags ^= 0x08;
                 plyr_obj->flags.bit0A_6 ^= 1;
             }
-            section_script =
-                (FatalityBgndScriptView*)g_game_info.section->misc;
-            if (section_script != 0 && section_script->function != 0 &&
-                ((FatalityBgndScriptView*)g_game_info.misc)->function != 0) {
+            section_script = g_game_info.section->misc;
+            if (section_script != 0 && section_script->fatality_script != 0 &&
+                g_game_info.misc->fatality_script != 0) {
                 cmdscript_set_parameters(
                     active_cmdscript, 1, &fatality_state);
                 cmdscript_setup_execution(
-                    g_game_info.cmdscript, ((FatalityBgndScriptView*)g_game_info.misc)->function);
+                    g_game_info.cmdscript, g_game_info.misc->fatality_script);
                 cmdscript_execute(g_game_info.cmdscript);
             }
             head_tracking_off();
@@ -810,7 +780,7 @@ static int init_fatality_world(void) {
 
 static void run_fatality_sequence(
     unsigned int main_script, unsigned int victim_script) {
-    FatalityBgndScriptView* section_script;
+    BgndMisc* section_script;
     CmdScript* victim_cmdscript;
     AniData* camera_script;
     MkObj* attacker;
@@ -840,13 +810,13 @@ static void run_fatality_sequence(
         plyr_obj->flags.bit0A_6 ^= 1;
     }
 
-    section_script = (FatalityBgndScriptView*)g_game_info.section->misc;
-    if (section_script != 0 && section_script->function != 0 &&
-        ((FatalityBgndScriptView*)g_game_info.misc)->function != 0) {
+    section_script = g_game_info.section->misc;
+    if (section_script != 0 && section_script->fatality_script != 0 &&
+        g_game_info.misc->fatality_script != 0) {
         cmdscript_set_parameters(active_cmdscript, 1, &fatality_state);
         cmdscript_setup_execution(
             g_game_info.cmdscript,
-            ((FatalityBgndScriptView*)g_game_info.misc)->function);
+            g_game_info.misc->fatality_script);
         cmdscript_execute(g_game_info.cmdscript);
     }
 
@@ -966,15 +936,15 @@ int fatality_check_distance(unsigned int action) {
     squared_distance = xz_distance_between_players();
     distance = gxMathFastSqrt(squared_distance);
     if (action == (unsigned int)do_my_fatality) {
-        if (distance > status->fatality_limits->primary_min &&
-            distance < status->fatality_limits->primary_max) {
+        if (distance > status->fatality_definition->primary_min &&
+            distance < status->fatality_definition->primary_max) {
             return 1;
         }
         return 0;
     }
     if (action == (unsigned int)do_my_2nd_fatality) {
-        if (distance > status->fatality_limits->secondary_min &&
-            distance < status->fatality_limits->secondary_max) {
+        if (distance > status->fatality_definition->secondary_min &&
+            distance < status->fatality_definition->secondary_max) {
             return 1;
         }
         return 0;
@@ -1088,7 +1058,7 @@ MkObj* show_single_weapon(PlyrPdata* player, int secondary) {
         }
         player->fighter_definition = player->weapon_styles[player->player_slot];
         player->mirror_slots = &player->fighter_definition->mirror_slots;
-        player->active_move_display = player->fighter_definition->move_blend_data;
+        player->active_move_display = player->fighter_definition->definition;
     }
 
     if (secondary == 0 &&
@@ -1852,7 +1822,14 @@ void play_final_fatality_music(void) {
 
 void pfx_spawn_at_bid(
     const char* name, MkObj* object, int bone_id) {
-    spawn_pfx_on_bone(name, object, bone_id);
+    MkPfx* effect;
+
+    effect = find_pfx_by_name(name);
+    if (effect != 0) {
+        pfx_bind_emitter_to_obj_bone(effect, object, bone_id);
+        reset_effect(name);
+        resume_effect(name);
+    }
 }
 
 unsigned int pfxhandle_spawn_at_bid(
@@ -2010,7 +1987,7 @@ void fatality_explode_victim(PlyrInfo* player_info, float arg1, float arg2) {
     int bone_id;
 
     limb_sever_explode_apart(player_info, arg1, arg2, 0.25f, 3);
-    spawn_pfx_on_bone("meatchunk", player_info->slot.mirror_a, 0xD);
+    pfx_spawn_at_bid("meatchunk", player_info->slot.mirror_a, 0xD);
 
     limb = MK_HDR_LIVE(player_info->slot.pdata->severed_limbs[0].obj,
                        player_info->slot.pdata->severed_limbs[0].instance);

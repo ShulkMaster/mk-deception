@@ -14,7 +14,7 @@ typedef struct LightDef LightDef;
 typedef struct BgndMisc {
     float ground_plane; /* +0x00 */
     unsigned int enter_script; /* +0x04 */
-    char pad08[4];
+    unsigned int fatality_script;
     Vec player0_start; /* +0x0C */
     Vec player0_angles; /* +0x18 */
     Vec player1_start; /* +0x24 */

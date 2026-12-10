@@ -73,7 +73,6 @@
 #include "game/pfxscript.h"
 
 
-extern struct GroundCollisionEntry monk_ground_colls[];
 
 struct FixedHeapConfigStorage {
     FixedHeapConfig heaps;
@@ -240,14 +239,6 @@ struct MaterialColorById {
 
 static void obj_set_alpha_by_id(MkHdr* hdr);
 
-static inline void publish_fade_screen_alpha(ScreenObj* obj, unsigned char alpha) {
-    int i;
-
-    for (i = 0; i < 4; i++) {
-        obj->pfx2d->verts[i].a = alpha;
-    }
-    obj->pfx2d->mirror = 1;
-}
 static float p_fade_screen(void);
 static void fade_screen(int frames, int color, int flag, int to_fade);
 
@@ -353,20 +344,6 @@ static inline UvScrollControl* create_uv_scroll_control(void) {
     return ctrl;
 }
 
-static inline float utils_random_magnitude(float max) {
-    float range;
-    float fraction;
-    unsigned int random_low;
-    unsigned int random_value;
-
-    range = MK_FABS(max);
-    random_low = (unsigned char)genlrand();
-    random_value = (unsigned char)genlrand() << 8;
-    random_value = random_value | random_low;
-    fraction = random_value;
-    fraction /= 65535.0f;
-    return range * fraction;
-}
 static void fn_stub1(void);
 
 int am_i_female(PlyrPdata* fighter) {
@@ -759,15 +736,26 @@ int signrand(unsigned short range) {
 }
 
 float frand(float max) {
-    return utils_random_magnitude(max);
+    float range;
+    float fraction;
+    unsigned int random_low;
+    unsigned int random_value;
+
+    range = MK_FABS(max);
+    random_low = (unsigned char)genlrand();
+    random_value = (unsigned char)genlrand() << 8;
+    random_value = random_value | random_low;
+    fraction = random_value;
+    fraction /= 65535.0f;
+    return range * fraction;
 }
 
 float sfrand(float max) {
-    return utils_random_magnitude(2.0f * max) - max;
+    return frand(2.0f * max) - max;
 }
 
 int random_percent(float percent) {
-    return utils_random_magnitude(1.0f) <= percent;
+    return frand(1.0f) <= percent;
 }
 
 float sfrand_ab(float a, float b) {
@@ -1246,7 +1234,7 @@ static void fade_screen(int frames, int color, int flag, int to_fade) {
                     obj = MK_LIVE(initial_fade->screen_obj, initial_fade->screen_instance);
 
                     if (obj != 0) {
-                        publish_fade_screen_alpha(obj, initial_fade->alpha);
+                        pfx_2d_obj_set_alpha(obj, initial_fade->alpha);
 
                         if (initial_fade->audio_flag != 0) {
                             volume = snd_get_game_vol() - volume_step;
@@ -1270,7 +1258,7 @@ static void fade_screen(int frames, int color, int flag, int to_fade) {
                     obj = MK_LIVE(initial_fade->screen_obj, initial_fade->screen_instance);
 
                     if (obj != 0) {
-                        publish_fade_screen_alpha(obj, initial_fade->alpha);
+                        pfx_2d_obj_set_alpha(obj, initial_fade->alpha);
 
                         if (initial_fade->audio_flag != 0) {
                             volume = snd_get_game_vol();
@@ -1345,7 +1333,7 @@ static float p_fade_screen(void) {
         obj = MK_LIVE(pdata->screen_obj, pdata->screen_instance);
 
         if (obj != 0) {
-            publish_fade_screen_alpha(obj, pdata->alpha);
+            pfx_2d_obj_set_alpha(obj, pdata->alpha);
 
             if (pdata->audio_flag != 0) {
                 volume = snd_get_game_vol() - volume_step;
@@ -1376,7 +1364,7 @@ static float p_fade_screen(void) {
         obj = MK_LIVE(pdata->screen_obj, pdata->screen_instance);
 
         if (obj != 0) {
-            publish_fade_screen_alpha(obj, pdata->alpha);
+            pfx_2d_obj_set_alpha(obj, pdata->alpha);
 
             if (pdata->audio_flag != 0) {
                 volume = snd_get_game_vol();
