@@ -17,10 +17,8 @@ typedef struct _mwFileInitParam {
     unsigned short max_open_files;
     unsigned short field_0x06;
     unsigned short max_commands;
-    unsigned short field_0x0A;
     u32 flags;
     unsigned short command_retries;
-    unsigned short field_0x12;
     void* allocator_context;
     u32 field_0x18;
 } mwFileInitParam;

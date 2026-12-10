@@ -8,22 +8,9 @@ typedef struct MkProc MkProc;
 
 typedef unsigned int MkProcStackWord;
 
-typedef struct MkProcStackFrame {
-    MkProcStackWord back_chain;
-    MkProcStackWord saved_lr;
-} MkProcStackFrame;
-
 typedef float (*MkProcEntryFn)(void);
 typedef void (*MkProcCallbackFn)(void);
-typedef int (*MkProcEntrySleepFn)(MkProcEntryFn entry, float ticks);
 typedef void (*MkProcJumpSleepFn)(MkProcEntryFn entry, float ticks);
-
-typedef struct MkProcEntryVtable {
-    void* functions[6];
-    MkProcEntrySleepFn sleep;
-    void* stack_ops[2];
-    MkProcJumpSleepFn jump_sleep;
-} MkProcEntryVtable;
 
 typedef struct MkProcCreateFlagBits {
     unsigned int has_pdata : 1;

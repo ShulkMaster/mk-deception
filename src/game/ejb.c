@@ -2435,7 +2435,7 @@ int ani_col_abort(
     int counter_allowed;
     int state;
 
-    plyr_pdata->pending_hit_strength = strength;
+    plyr_pdata->block_requirement = strength;
     passed_target = 0;
     plyr_pdata->attack_region = attack_region;
     g_no_throw_f = 0;
@@ -2621,7 +2621,7 @@ float ani_to_frame_x_col(
     online_combo_adjust(&adjusted_horizontal, &adjusted_vertical);
     passed_target = 0;
     plyr_pdata->pending_reaction = reaction;
-    plyr_pdata->pending_hit_strength = strength;
+    plyr_pdata->block_requirement = strength;
     plyr_pdata->attack_region = attack_region;
     g_no_throw_f = 0;
     start_plyr_attack(adjusted_vertical);

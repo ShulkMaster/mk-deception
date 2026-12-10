@@ -2737,7 +2737,7 @@ static float p_krypt_animate(void) {
     float frame_delta;
     float volume;
 
-    if (krypt_pdata->anim_pdata->last_update_tick != (unsigned int)exec_tick_ctr) {
+    if (krypt_pdata->anim_pdata->last_exec_tick != (unsigned int)exec_tick_ctr) {
         advance_anim(krypt_pdata->anim_pdata);
         pose_anim(krypt_pdata->anim_pdata, 1);
         animation = krypt_pdata->anim_pdata;

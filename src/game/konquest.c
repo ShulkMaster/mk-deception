@@ -546,18 +546,9 @@ struct KonquestPuiRuntime {
     };
     char* table_name;
     int inventory_index;
-    union {
-        int state;
-        int behavior;
-    };
-    union {
-        MkObj* render_object;
-        MkObj* object;
-    };
-    union {
-        unsigned int render_object_instance;
-        unsigned int object_instance;
-    };
+    int state;
+    MkObj* object;
+    unsigned int object_instance;
     union {
         unsigned int flags_word;
         struct {
@@ -1309,7 +1300,7 @@ static void pui_fire_pfx(
     unsigned int emitter;
     MkPfx* effect;
 
-    object = MK_HDR_LIVE(pui->render_object, pui->render_object_instance);
+    object = MK_HDR_LIVE(pui->object, pui->object_instance);
     owner = MK_HDR_LIVE(pui->owner, pui->owner_instance);
     if (object == 0 || owner == 0) {
         return;
@@ -1349,7 +1340,7 @@ static void pui_fire_pfx_sequence(
     RwSphere sphere;
     float radius;
 
-    object = MK_HDR_LIVE(pui->render_object, pui->render_object_instance);
+    object = MK_HDR_LIVE(pui->object, pui->object_instance);
     owner = MK_HDR_LIVE(pui->owner, pui->owner_instance);
     if (object == 0 || owner == 0) {
         return;
@@ -1386,7 +1377,7 @@ static void remove_trigger_from_monitor_list(
             MkObj* render_object;
 
             pui = trigger->owned_data->pui;
-            render_object = MK_HDR_LIVE(pui->render_object, pui->render_object_instance);
+            render_object = MK_HDR_LIVE(pui->object, pui->object_instance);
 
             if (pui->effect_60 != 0) {
                 fx_reset_emit(pui->effect_60);
@@ -2252,7 +2243,7 @@ int check_skip_conversation_flag(void) {
 void get_konquest_pui_object_pos(
     Vec* position, const struct KonquestPuiRuntime* pui) {
     MkObj* object = MK_HDR_LIVE(
-        pui->render_object, pui->render_object_instance);
+        pui->object, pui->object_instance);
 
     if (position != 0) {
         position->x = object->pos.value.x;
@@ -2552,7 +2543,7 @@ static inline struct KonquestChestOwner* konquest_pui_live_owner(
 
 static inline MkObj* konquest_pui_live_render_object(
     const struct KonquestPuiRuntime* pui) {
-    return MK_HDR_LIVE(pui->render_object, pui->render_object_instance);
+    return MK_HDR_LIVE(pui->object, pui->object_instance);
 }
 
 void vdestroy_konquest_pui(struct KonquestPuiRuntime* pui) {
@@ -2596,12 +2587,12 @@ void vdestroy_konquest_pui(struct KonquestPuiRuntime* pui) {
     }
 
     if (konquest_pui_live_render_object(pui) != 0) {
-        if (pui->render_object->hdr.instance != 0) {
-            pui->render_object->hdr.typed_vtbl->destroy(
-                &pui->render_object->hdr);
+        if (pui->object->hdr.instance != 0) {
+            pui->object->hdr.typed_vtbl->destroy(
+                &pui->object->hdr);
         }
-        pui->render_object = 0;
-        pui->render_object_instance = 0;
+        pui->object = 0;
+        pui->object_instance = 0;
     }
 
     pui->hdr.instance = 0;
@@ -4223,7 +4214,7 @@ KonquestChildObject* find_door_partner_sobj(KonquestChildObject* door) {
                     partner_uid ==
                         konquest_pdata->region_table
                             ->enumerations[candidate_enumeration_index]
-                            .partner_index) {
+                            .locator_uid) {
                     return candidate;
                 }
                 link = link->next;
@@ -4579,9 +4570,9 @@ static KonquestChildObject* create_konquest_sobj_for_konquest_obj(
         enumeration_index = record->info->enumeration_index;
         if (enumeration_index != -1) {
             if (konquest_pdata->region_table->enumerations[enumeration_index]
-                    .field_04 <
+                    .partner_uid <
                 konquest_pdata->region_table->enumerations[enumeration_index]
-                    .field_00) {
+                    .locator_uid) {
                 konquest_pdata->door_overflow_count++;
             }
             mk_insert_no_own(
@@ -4911,7 +4902,7 @@ static void handle_trigger_preprocess(struct KonquestTriggerStruct* trigger) {
             return;
         }
 
-        object = MK_HDR_LIVE(pui->render_object, pui->render_object_instance);
+        object = MK_HDR_LIVE(pui->object, pui->object_instance);
 
         attachment = obj_find_sobj_by_id(object, 1);
         child = obj_find_sobj_by_id(object, 2);
@@ -11217,7 +11208,7 @@ static int konquest_pui_check_for_and_replace_old_chest(
 
                         new_trigger = MK_HDR_LIVE(new_pui->trigger_owner, new_pui->owner_instance);
 
-                        render_object = MK_HDR_LIVE(new_pui->render_object, new_pui->render_object_instance);
+                        render_object = MK_HDR_LIVE(new_pui->object, new_pui->object_instance);
 
                         if (old_trigger->flag_bits.bit2 != 0) {
                             new_pui->alpha = 0xFF;
@@ -11434,13 +11425,13 @@ static KonquestPuiRuntime* create_new_konquest_pui(
 
     pui->trigger_owner = trigger;
     pui->owner_instance = trigger->hdr.instance;
-    pui->render_object = object;
-    pui->render_object_instance = object->hdr.instance;
+    pui->object = object;
+    pui->object_instance = object->hdr.instance;
     pui->table_name = get_name_of_table_by_pointer(
         konquest_pdata->script_owner, item);
     pui->item = item;
     pui->inventory_index = inventory_index;
-    pui->behavior = behavior;
+    pui->state = behavior;
     pui->flags_word = 0;
     valid = 0;
     if (item->position.x >= 1000.0f) {
@@ -11864,7 +11855,7 @@ static void setup_konquest_pui(KonquestPuiRuntime* pui) {
     float x;
     float z;
 
-    switch (pui->behavior) {
+    switch (pui->state) {
     case 0:
         object = MK_HDR_LIVE(pui->object, pui->object_instance);
         if (object != 0) {
@@ -12048,7 +12039,7 @@ static void update_dropped_pui(struct KonquestPuiRuntime* pui) {
         return;
     }
 
-    object = MK_HDR_LIVE(pui->render_object, pui->render_object_instance);
+    object = MK_HDR_LIVE(pui->object, pui->object_instance);
 
     if (object == 0) {
         if (pui->hdr.instance != 0) {
@@ -12088,7 +12079,7 @@ static void update_dropped_pui(struct KonquestPuiRuntime* pui) {
         object->pos_vel.z = 0.5f * object->pos_vel.z;
         object->pos_vel.y *= -1.0f;
         if (++pui->bounce_count >= 2) {
-            settled_object = MK_HDR_LIVE(pui->render_object, pui->render_object_instance);
+            settled_object = MK_HDR_LIVE(pui->object, pui->object_instance);
 
             if (settled_object != 0) {
                 settled_object->flags.airborne = 1;
@@ -12876,7 +12867,7 @@ void give_krypt_key_to_player(KonquestPuiDefinition* award, int arg) {
     }
 }
 
-void* get_konquest_region_table(void) {
+struct KonquestRegionTable* get_konquest_region_table(void) {
     return konquest_pdata->region_table;
 }
 

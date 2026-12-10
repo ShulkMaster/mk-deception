@@ -19,7 +19,6 @@ unsigned int GameVariables::IsValidInt(int a, int b, int c) {
     return 1;
 }
 
-#pragma dont_inline on
 unsigned int GameVariables::IsValidOptionRange(unsigned int id) {
     unsigned int ok;
 
@@ -39,7 +38,6 @@ unsigned int GameVariables::IsValidCollectionRange(unsigned int id) {
     }
     return ok & 0xff;
 }
-#pragma dont_inline reset
 
 void GameVariables::SetOptionRange(unsigned int minId, unsigned int maxId) {
     m_optMin = minId;
@@ -117,7 +115,6 @@ unsigned int GameVariableDispatcher::IsValidInt(unsigned int a, unsigned int b,
     return 1;
 }
 
-#pragma dont_inline on
 int GameVariableDispatcher::GetInt(unsigned int unused, unsigned int id) {
     GameVariables* cur;
 
@@ -346,7 +343,6 @@ void GameVariableDispatcher::FreeTextureCollection(unsigned int unused, int id,
         cur = cur->m_next;
     }
 }
-#pragma dont_inline reset
 
 int GameVariableDispatcher::HandleAction(ScreenMgr* mgr, const ScreenAction* action) {
     ScreenAction tmp;

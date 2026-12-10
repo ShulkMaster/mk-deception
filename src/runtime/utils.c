@@ -73,7 +73,6 @@
 #include "game/pfxscript.h"
 
 
-extern struct GroundCollisionEntry monk_ground_colls[];
 
 struct FixedHeapConfigStorage {
     FixedHeapConfig heaps;

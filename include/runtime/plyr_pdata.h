@@ -23,8 +23,6 @@ typedef struct PlyrWeaponImpactData {
     int attack_region;
 } PlyrWeaponImpactData;
 
-typedef PlyrStyleDefinition PlyrMoveDisplayData;
-
 typedef struct PlyrMirrorBoneMapEntry {
     int field_00;
     int bone_index;
@@ -80,8 +78,6 @@ typedef struct FatalityRadiusCheck {
     float center_z;
     float radius;
 } FatalityRadiusCheck;
-
-typedef FatalityDefinition FatalityDistanceLimits;
 
 typedef FighterRuntimeData PlyrStatusData;
 
@@ -301,23 +297,14 @@ typedef struct PlyrPdata {
     int field_2E4;
     int push_blocked;
     int field_2EC;
-    union {
-        int reaction_counter;
-        int opponent_attack_counter_copy;
-    };
-    union {
-        int block_requirement;
-        int pending_hit_strength;
-    };
+    int reaction_counter;
+    int block_requirement;
     int pending_reaction;
     GlobalMoveset* weapon_styles[3];
     int player_slot;
     GlobalMoveset* fighter_definition;
     PlyrMirrorSlots* mirror_slots;
-    union {
-        PlyrMoveDisplayData* active_move_display;
-        MovesetDefinition* global_moveset_definition;
-    };
+    PlyrStyleDefinition* active_move_display;
     AniData* animation_data[PLYR_ANI_COUNT];
     AnimScript* face_animations[26];
     RwSphere shadow_sphere;

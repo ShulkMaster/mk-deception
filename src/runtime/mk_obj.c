@@ -78,11 +78,6 @@ struct FadeMaterialPdata {
     float accumulator;
 };
 
-struct LimbSet {
-    char pad00[0x780];
-    unsigned int moved_bones;
-};
-
 struct HeadTrackingPdata {
     MkHdr hdr;
     MkObj* obj;
@@ -246,7 +241,6 @@ MkSobj* obj_find_child_sobj_by_id(MkObj* obj, unsigned int id, int depth) {
     return 0;
 }
 
-#pragma inline_depth(2)
 static MkSobj* rwframe_find_child_sobj_by_id(RwFrame* frame, unsigned int id,
                                              int depth) {
     RwLLLink* link;
@@ -286,7 +280,6 @@ static MkSobj* rwframe_find_child_sobj_by_id(RwFrame* frame, unsigned int id,
     }
     return 0;
 }
-#pragma inline_depth reset
 
 int sobj_does_atomic_have_children(MkSobj* sobj) {
     return sobj->frame->child != 0;
@@ -3264,17 +3257,17 @@ static float p_scale(void) {
     return 1.0f;
 }
 
-void* limb_sever_find_limbset(PlyrInfo* player) {
+LimbSet* limb_sever_find_limbset(PlyrInfo* player) {
     MkObj* limb_obj;
     MkSobj* sobj;
-    void* result;
+    LimbSet* result;
 
     result = 0;
     limb_obj = player->slot.mirror_a;
     if (limb_obj != 0) {
         sobj = (MkSobj*)first_mkhdr(&limb_obj->sobj_list);
         if (sobj != 0) {
-            result = sobj->matrices;
+            result = (LimbSet*)sobj->matrices;
         }
     }
     return result;

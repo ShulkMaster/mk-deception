@@ -564,7 +564,7 @@ void switch_to_bgnd_moveset(PlyrPdata* pdata, int moveset_index) {
     plyr_weapon_hide(pdata, 1, &pdata->fighter_definition->mirror_slots);
     pdata->player_slot = 3;
     pdata->fighter_definition = moveset;
-    pdata->global_moveset_definition = pdata->fighter_definition->definition;
+    pdata->active_move_display = pdata->fighter_definition->definition;
     pdata->mirror_slots = &pdata->fighter_definition->mirror_slots;
     if (pdata->baraka_moveset_callback != 0) {
         pdata->baraka_moveset_callback(
@@ -603,7 +603,7 @@ void switch_to_bgnd_moveset(PlyrPdata* pdata, int moveset_index) {
             pdata, 1, (PlyrMirrorSlots*)&moveset->primary_weapon);
         secondary->light_flags = 0x100C;
     }
-    pdata->global_moveset_definition = moveset->definition;
+    pdata->active_move_display = moveset->definition;
     show_fighting_style(moveset, pdata->plyr_num);
 }
 

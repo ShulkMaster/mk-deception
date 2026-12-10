@@ -394,8 +394,6 @@ extern ChessClassDefinition* g_active_class_definition;
 extern ChessPiece* g_active_piece;
 extern ChessPiece* g_active_piece_being_defined;
 extern ChessModeState* mk_chess_pdata;
-extern ChessBoardSave board_game_save_data;
-extern ChessBoardGameController g_board_game_controller;
 extern int g_loser_life_resolved;
 
 void fx_resume_emit(unsigned int effect);

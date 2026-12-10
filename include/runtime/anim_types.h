@@ -49,10 +49,7 @@ typedef struct AnimPdata {
     PlyrPdata* owner;
     unsigned int owner_instance;
     int auxiliary_track;
-    union {
-        unsigned int last_exec_tick;
-        unsigned int last_update_tick;
-    };
+    unsigned int last_exec_tick;
     unsigned int updates_this_tick;
     union {
         unsigned int script_word;

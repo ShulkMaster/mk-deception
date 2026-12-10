@@ -68,14 +68,11 @@ extern LightDef* pbl_gore2_lights[3];
 static void trigger_blood_glops(
     PlyrPdata* player, int bone, MkObj* source, int blood_type);
 
-
-struct NcsLimbSet;
-
 struct NcsLimbAttachPdata {
     MkHdr hdr;
     PlyrInfo* player;
     PlyrPdata* fighter;
-    struct NcsLimbSet* limbset;
+    LimbSet* limbset;
     MkObj* owner;
     unsigned int owner_instance;
     MkObj* target;
@@ -92,7 +89,7 @@ struct NcsLimbUpdatePdata {
     MkHdr hdr;
     PlyrInfo* player;
     PlyrPdata* fighter;
-    struct NcsLimbSet* limbset;
+    LimbSet* limbset;
     int severed_mask;
     int field_18;
     int expire_tick;
@@ -112,11 +109,6 @@ struct NcsLimbUpdatePdata {
     int slide_mask;
     float slide_end_coefficient;
     float slide_deceleration;
-};
-
-struct NcsLimbSet {
-    char pad00[0x780];
-    unsigned int active_mask;
 };
 
 struct SpearProcFlagBits {
@@ -383,7 +375,7 @@ static float p_watch_obj_for_gnd_coll(void);
 
 static inline MkProc* ncs_create_attach_proc(
     PlyrInfo* player, int proc_id, struct NcsLimbAttachPdata** pdata) {
-    struct NcsLimbSet* limbset;
+    LimbSet* limbset;
     MkProc* process;
 
     limbset = limb_sever_find_limbset(player);
@@ -406,7 +398,7 @@ static inline MkProc* ncs_create_attach_proc(
 static inline MkProc* limb_sever_create_update_proc(
     PlyrInfo* player, int proc_id, struct NcsLimbUpdatePdata** pdata) {
     MkProc* proc;
-    void* limbset = limb_sever_find_limbset(player);
+    LimbSet* limbset = limb_sever_find_limbset(player);
 
     if (limbset == 0) {
         return 0;
@@ -562,7 +554,7 @@ static float p_limb_sever_update(void) {
 
     for (limb = 0; limb < 15; limb++) {
         if (((pdata->severed_mask >> limb) & 1) != 0 &&
-            ((pdata->limbset->active_mask >> limb) & 1) != 0) {
+            ((pdata->limbset->moved_bones >> limb) & 1) != 0) {
             MkObj* object = MK_HDR_LIVE(
                 pdata->fighter->severed_limbs[limb].obj,
                 pdata->fighter->severed_limbs[limb].instance);
@@ -705,7 +697,7 @@ static float p_limb_sever_attach(void) {
     if (target == 0) {
         return -1.0f;
     }
-    if (((pdata->limbset->active_mask >> pdata->limb) & 1U) == 0) {
+    if (((pdata->limbset->moved_bones >> pdata->limb) & 1U) == 0) {
         if (severed->hdr.instance != 0) {
             severed->hdr.typed_vtbl->destroy(&severed->hdr);
         }

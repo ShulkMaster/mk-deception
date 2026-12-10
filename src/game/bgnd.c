@@ -4862,14 +4862,14 @@ void bgnd_enable_wall_hider(unsigned int enabled) {
     }
 }
 void bgnd_set_player_shadow_ground_plane(int player, float ground_y) {
-    if (player == 0 && g_game_info.plyr0.slot.shadow_object != 0) {
-        g_game_info.plyr0.slot.shadow_object->ground_colls_y = ground_y;
+    if (player == 0 && g_game_info.plyr0.slot.mirror_a != 0) {
+        g_game_info.plyr0.slot.mirror_a->ground_colls_y = ground_y;
         shadow_set_new_ground_plane(
             g_game_info.plyr0.slot.shadow,
             g_game_info.plyr0.slot.shadow_ground, ground_y);
     }
-    if (player == 1 && g_game_info.plyr1.slot.shadow_object != 0) {
-        g_game_info.plyr1.slot.shadow_object->ground_colls_y = ground_y;
+    if (player == 1 && g_game_info.plyr1.slot.mirror_a != 0) {
+        g_game_info.plyr1.slot.mirror_a->ground_colls_y = ground_y;
         shadow_set_new_ground_plane(
             g_game_info.plyr1.slot.shadow,
             g_game_info.plyr1.slot.shadow_ground, ground_y);
@@ -4880,14 +4880,14 @@ void bgnd_set_new_ground_plane(float ground_y) {
         g_game_info.ground_height = ground_y;
     }
     cloth_change_ground_plane_for(ground_y);
-    if (g_game_info.plyr0.slot.shadow_object != 0) {
-        g_game_info.plyr0.slot.shadow_object->ground_colls_y = ground_y;
+    if (g_game_info.plyr0.slot.mirror_a != 0) {
+        g_game_info.plyr0.slot.mirror_a->ground_colls_y = ground_y;
         shadow_set_new_ground_plane(
             g_game_info.plyr0.slot.shadow,
             g_game_info.plyr0.slot.shadow_ground, ground_y);
     }
-    if (g_game_info.plyr1.slot.shadow_object != 0) {
-        g_game_info.plyr1.slot.shadow_object->ground_colls_y = ground_y;
+    if (g_game_info.plyr1.slot.mirror_a != 0) {
+        g_game_info.plyr1.slot.mirror_a->ground_colls_y = ground_y;
         shadow_set_new_ground_plane(
             g_game_info.plyr1.slot.shadow,
             g_game_info.plyr1.slot.shadow_ground, ground_y);
@@ -4978,14 +4978,14 @@ void bgnd_swap_level(int level) {
             g_game_info.ground_height = ground_plane;
         }
         cloth_change_ground_plane_for(ground_plane);
-        if (g_game_info.plyr0.slot.shadow_object != 0) {
-            g_game_info.plyr0.slot.shadow_object->ground_colls_y = ground_plane;
+        if (g_game_info.plyr0.slot.mirror_a != 0) {
+            g_game_info.plyr0.slot.mirror_a->ground_colls_y = ground_plane;
             shadow_set_new_ground_plane(
                 g_game_info.plyr0.slot.shadow,
                 g_game_info.plyr0.slot.shadow_ground, ground_plane);
         }
-        if (g_game_info.plyr1.slot.shadow_object != 0) {
-            g_game_info.plyr1.slot.shadow_object->ground_colls_y = ground_plane;
+        if (g_game_info.plyr1.slot.mirror_a != 0) {
+            g_game_info.plyr1.slot.mirror_a->ground_colls_y = ground_plane;
             shadow_set_new_ground_plane(
                 g_game_info.plyr1.slot.shadow,
                 g_game_info.plyr1.slot.shadow_ground, ground_plane);

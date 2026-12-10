@@ -2499,7 +2499,7 @@ static void do_pfx_bleed(MkHdr* hdr) {
                     state->flag_bits.bit7 = 1;
                     removed_count += obj_spawn_bld(
                         apfx_render_obj, state, 1, state->step, state->path,
-                        state->point_index, &source->position, apfx->field_288,
+                        state->point_index, &source->position, apfx->effect_state,
                         apfx->blood_owner);
                 }
 
@@ -2635,7 +2635,7 @@ ground_fall:
                                         obj_spawn_bld(
                                             apfx_render_obj, 0, 1, state->step,
                                             state->path, point_index,
-                                            &destination->position, apfx->field_288,
+                                            &destination->position, apfx->effect_state,
                                             apfx->blood_owner);
                                     }
                                 }
@@ -2715,7 +2715,7 @@ static inline MkPfx* blood_create_bound_pfx(
         get_shared_art_section_for_plyr_pdata(owner),
         art_id);
     pfx_bind_render_to_obj_bone(pfx, object, bone_id);
-    pfx->field_288 = art_id;
+    pfx->effect_state = art_id;
     pfx->blood_definition = definition;
     pfx->blood_owner = owner;
 
@@ -2757,7 +2757,7 @@ static inline MkPfx* blood_find_bound_pfx(
                 continue;
             }
             pfx = hdr->vtbl == MK_VTABLE_ADDRESS(vtbl_pfx) ? (MkPfx*)hdr : 0;
-            if (pfx != 0 && pfx->field_288 == (int)art_id) {
+            if (pfx != 0 && pfx->effect_state == (int)art_id) {
                 return pfx;
             }
             item = item->next;

@@ -230,6 +230,11 @@ typedef struct MkSobj {
     struct RwMatrix* matrices;
 } MkSobj;
 
+typedef struct LimbSet {
+    char pad00[0x780];
+    unsigned int moved_bones;
+} LimbSet;
+
 typedef struct MksobjPluginData {
     unsigned int flags;
     float field_04;
@@ -520,7 +525,7 @@ void sobj_get_pos(MkSobj* sobj, Vec* out);
 void obj_turn_gravity_off(MkObj* obj);
 Quat* obj_get_bone_rot_quat(void* obj, int bone);
 void obj_set_sobj_pos(MkObj* obj, unsigned int id, Vec* pos);
-void* limb_sever_find_limbset(PlyrInfo* player);
+LimbSet* limb_sever_find_limbset(PlyrInfo* player);
 void auto_calc_limbobj_bone_world_pos(MkObj* obj, int bone);
 void obj_set_bone_collapse_flag(MkObj* obj, int bone);
 void limb_sever_reset_limbs(PlyrInfo* player);

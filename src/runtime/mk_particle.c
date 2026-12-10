@@ -396,7 +396,7 @@ void* new_pfx_create_raw_userdata(PfxBuildInfo* build, int extra_size, int parti
     pfx->vm.particle_flags = particle_flags;
     pfx->tracked_object = 0;
     pfx->tracked_object_instance = 0;
-    pfx->field_288 = 0;
+    pfx->effect_state = 0;
     pfx->field_28C = 0;
     pfx->field_290 = 0;
     pfx->field_294 = 0;

@@ -620,7 +620,7 @@ static inline void moves_pre_attack_chores(void) {
     }
     if (plyr_pdata->state == 0x120B) {
         trial_increment_state_value(plyr_pdata->plyr_num, 7, 0);
-        plyr_pdata->pending_hit_strength = 2;
+        plyr_pdata->block_requirement = 2;
     }
     xfer_proc(plyr_anim_proc, p_animate);
 }
@@ -1332,7 +1332,7 @@ static float walk_backward(void) {
 
     pad_position = my_pad_position();
     blend_to_ani(plyr_pdata->fighter_definition->walk_backward_loop, 0, 0.2f);
-    plyr_anim_pdata->step = plyr_pdata->fighter_definition->move_blend_data
+    plyr_anim_pdata->step = plyr_pdata->fighter_definition->definition
                                 ->walk_backward_step;
     while (pad_position == my_pad_position()) {
         if (moves_dead_movement() != 0) {
@@ -1356,7 +1356,7 @@ static float walk_forward(void) {
     tracking_disabled = 0;
     pad_position = my_pad_position();
     blend_to_ani(plyr_pdata->fighter_definition->walk_forward_loop, 0, 0.2f);
-    plyr_anim_pdata->step = plyr_pdata->fighter_definition->move_blend_data
+    plyr_anim_pdata->step = plyr_pdata->fighter_definition->definition
                                 ->walk_forward_step;
     while (pad_position == my_pad_position()) {
         if (moves_dead_movement() != 0) {
@@ -1397,7 +1397,7 @@ static float walk_left(void) {
     }
     plyr_pdata->strafe_direction = 0;
     set_my_state(0);
-    if (plyr_pdata->fighter_definition->move_blend_data
+    if (plyr_pdata->fighter_definition->definition
             ->use_fighting_stance != 0) {
         blend_to_fstance(0.1f);
     } else {
@@ -1419,13 +1419,13 @@ float step_left(void) {
     plyr_anim_pdata->flags |= 0x40;
     blend_to_ani(plyr_pdata->fighter_definition->strafe_left_start, 3, 0.2f);
     dead_liukang_snd_chain_check(plyr_pdata, 0, 0xA, 0x19);
-    plyr_anim_pdata->step = plyr_pdata->fighter_definition->move_blend_data
+    plyr_anim_pdata->step = plyr_pdata->fighter_definition->definition
                                 ->strafe_start_step;
-    plyr_anim_pdata->weight = plyr_pdata->fighter_definition->move_blend_data
+    plyr_anim_pdata->weight = plyr_pdata->fighter_definition->definition
                                   ->strafe_start_weight;
     plyr_pdata->dodge_sound_played = 0;
     while (plyr_anim_pdata->frame <
-           plyr_pdata->fighter_definition->move_blend_data
+           plyr_pdata->fighter_definition->definition
                ->strafe_start_frame) {
         dodge_3d_scan();
         advance_anim(plyr_anim_pdata);
@@ -1440,7 +1440,7 @@ float step_left(void) {
     }
     ani_to_blend_frame(10.0f);
     plyr_anim_pdata->weight = 1.0f;
-    if (plyr_pdata->fighter_definition->move_blend_data
+    if (plyr_pdata->fighter_definition->definition
             ->use_fighting_stance != 0) {
         blend_to_fstance(0.1f);
     } else {
@@ -1469,7 +1469,7 @@ static float walk_right(void) {
     }
     plyr_pdata->strafe_direction = 0;
     set_my_state(0);
-    if (plyr_pdata->fighter_definition->move_blend_data
+    if (plyr_pdata->fighter_definition->definition
             ->use_fighting_stance != 0) {
         blend_to_fstance(0.1f);
     } else {
@@ -1491,13 +1491,13 @@ float step_right(void) {
     plyr_anim_pdata->flags |= 0x40;
     blend_to_ani(plyr_pdata->fighter_definition->strafe_right_start, 3, 0.2f);
     dead_liukang_snd_chain_check(plyr_pdata, 0, 0xA, 0x19);
-    plyr_anim_pdata->step = plyr_pdata->fighter_definition->move_blend_data
+    plyr_anim_pdata->step = plyr_pdata->fighter_definition->definition
                                 ->strafe_start_step;
-    plyr_anim_pdata->weight = plyr_pdata->fighter_definition->move_blend_data
+    plyr_anim_pdata->weight = plyr_pdata->fighter_definition->definition
                                   ->strafe_start_weight;
     plyr_pdata->dodge_sound_played = 0;
     while (plyr_anim_pdata->frame <
-           plyr_pdata->fighter_definition->move_blend_data
+           plyr_pdata->fighter_definition->definition
                ->strafe_start_frame) {
         dodge_3d_scan();
         advance_anim(plyr_anim_pdata);
@@ -1512,7 +1512,7 @@ float step_right(void) {
     }
     ani_to_blend_frame(10.0f);
     plyr_anim_pdata->weight = 1.0f;
-    if (plyr_pdata->fighter_definition->move_blend_data
+    if (plyr_pdata->fighter_definition->definition
             ->use_fighting_stance != 0) {
         blend_to_fstance(0.1f);
     } else {
@@ -1604,13 +1604,13 @@ float step_forward(void) {
     plyr_anim_pdata->flags |= 0x40;
     blend_to_ani(
         plyr_pdata->fighter_definition->walk_forward_start, 3, 0.33f);
-    plyr_anim_pdata->step = plyr_pdata->fighter_definition->move_blend_data
+    plyr_anim_pdata->step = plyr_pdata->fighter_definition->definition
                                 ->walk_forward_start_step;
-    plyr_anim_pdata->weight = plyr_pdata->fighter_definition->move_blend_data
+    plyr_anim_pdata->weight = plyr_pdata->fighter_definition->definition
                                   ->walk_forward_start_weight;
     ani_to_frame_x_call(
         face_opponent_now,
-        plyr_pdata->fighter_definition->move_blend_data
+        plyr_pdata->fighter_definition->definition
             ->walk_forward_start_frame);
     ani_to_frame_x_call(
         face_opponent_now, plyr_anim_pdata->high_frame - 13.0f);
@@ -1622,7 +1622,7 @@ float step_forward(void) {
     ani_to_frame_x_call(
         face_opponent_now, plyr_anim_pdata->high_frame - 10.0f);
     plyr_anim_pdata->weight = 1.0f;
-    if (plyr_pdata->fighter_definition->move_blend_data
+    if (plyr_pdata->fighter_definition->definition
             ->use_fighting_stance != 0) {
         blend_to_fstance(0.1f);
     } else {
@@ -1642,9 +1642,9 @@ void forced_step_forward(void) {
     blend_to_ani(
         plyr_pdata->fighter_definition->forced_step_animation, 3, 0.33f);
     plyr_anim_pdata->step =
-        plyr_pdata->fighter_definition->move_blend_data->step;
+        plyr_pdata->fighter_definition->definition->step;
     plyr_anim_pdata->weight =
-        plyr_pdata->fighter_definition->move_blend_data->weight;
+        plyr_pdata->fighter_definition->definition->weight;
 }
 
 float step_backward(void) {
@@ -1660,13 +1660,13 @@ float step_backward(void) {
     plyr_anim_pdata->flags |= 0x40;
     blend_to_ani(
         plyr_pdata->fighter_definition->walk_backward_start, 3, 0.33f);
-    plyr_anim_pdata->step = plyr_pdata->fighter_definition->move_blend_data
+    plyr_anim_pdata->step = plyr_pdata->fighter_definition->definition
                                 ->walk_backward_start_step;
-    plyr_anim_pdata->weight = plyr_pdata->fighter_definition->move_blend_data
+    plyr_anim_pdata->weight = plyr_pdata->fighter_definition->definition
                                   ->walk_backward_start_weight;
     ani_to_frame_x_call(
         face_opponent_now,
-        plyr_pdata->fighter_definition->move_blend_data
+        plyr_pdata->fighter_definition->definition
             ->walk_backward_start_frame);
     ani_to_frame_x_call(
         face_opponent_now, plyr_anim_pdata->high_frame - 14.0f);
@@ -1678,7 +1678,7 @@ float step_backward(void) {
     ani_to_frame_x_call(
         face_opponent_now, plyr_anim_pdata->high_frame - 10.0f);
     plyr_anim_pdata->weight = 1.0f;
-    if (plyr_pdata->fighter_definition->move_blend_data
+    if (plyr_pdata->fighter_definition->definition
             ->use_fighting_stance != 0) {
         blend_to_fstance(0.1f);
     } else {
@@ -2247,7 +2247,7 @@ int advance_my_sidekick_from_behind_with_moveset(void) {
     update_mkobj(plyr_obj != 0 ? as_mkhdr(&plyr_obj->hdr) : 0);
     glitch_to_ani(plyr_pdata->fighter_definition->walk_forward_loop, 0);
     plyr_anim_pdata->step =
-        plyr_pdata->fighter_definition->move_blend_data->walk_forward_step;
+        plyr_pdata->fighter_definition->definition->walk_forward_step;
     tightrope_restrictions_on();
     return 1;
 }
@@ -2274,7 +2274,7 @@ static float p_sidekick_exit_now(void) {
         0, 0.2f);
     fighter =
         player->fighter_definition;
-    anim->step = 1.2f * fighter->move_blend_data->walk_backward_step;
+    anim->step = 1.2f * fighter->definition->walk_backward_step;
     sidekick->flags.bit09_6 = 1;
     _mkproc_sleep_ticks = 45.0f;
     aproc->vtbl->sleep();
@@ -3087,13 +3087,13 @@ void advance_active_moveset(PlyrPdata* player) {
     }
 
     player->fighter_definition = player->weapon_styles[player->player_slot];
-    if (player->fighter_definition->move_blend_data == 0) {
+    if (player->fighter_definition->definition == 0) {
         player->player_slot++;
         if (player->player_slot >= 3) {
             player->player_slot = 0;
         }
         player->fighter_definition = player->weapon_styles[player->player_slot];
-        if (player->fighter_definition->move_blend_data == 0) {
+        if (player->fighter_definition->definition == 0) {
             player->player_slot = 0;
             player->fighter_definition =
                 player->weapon_styles[player->player_slot];
@@ -3101,7 +3101,7 @@ void advance_active_moveset(PlyrPdata* player) {
     }
 
     player->active_move_display =
-        player->fighter_definition->move_blend_data;
+        player->fighter_definition->definition;
     player->mirror_slots = &player->fighter_definition->mirror_slots;
     slots = player->mirror_slots;
     if (slots != 0) {
@@ -3298,7 +3298,7 @@ float j_block_loop(void) {
         changed_without_weapon = 0;
         if (plyr_pdata->his_attack_counter != get_his_attack_counter()) {
             if (plyr_pdata->fighter_definition != 0 &&
-                (style_data = plyr_pdata->fighter_definition->move_blend_data) != 0 &&
+                (style_data = plyr_pdata->fighter_definition->definition) != 0 &&
                 (style_data->primary_weapon != 0 ||
                  style_data->secondary_weapon != 0)) {
                 has_weapon = 1;
@@ -3941,7 +3941,7 @@ float x_attack_1(void) {
         return 0.0f;
     }
 
-    action = plyr_pdata->fighter_definition->move_blend_data->attacks;
+    action = plyr_pdata->fighter_definition->definition->attacks;
     joy_state = my_joypad_state_5();
     if (joy_state == 2) {
         init_ground_move();
@@ -4099,7 +4099,7 @@ float x_attack_2(void) {
         return 0.0f;
     }
 
-    action = &plyr_pdata->fighter_definition->move_blend_data->attacks[5];
+    action = &plyr_pdata->fighter_definition->definition->attacks[5];
     joy_state = my_joypad_state_5();
     if (joy_state == 2) {
         init_ground_move();
@@ -4232,7 +4232,7 @@ float x_attack_3(void) {
         return 0.0f;
     }
 
-    action = &plyr_pdata->fighter_definition->move_blend_data->attacks[10];
+    action = &plyr_pdata->fighter_definition->definition->attacks[10];
     joy_state = my_joypad_state_5();
     if (joy_state == 2) {
         init_ground_move();
@@ -4362,7 +4362,7 @@ float x_attack_4(void) {
         return 0.0f;
     }
 
-    action = &plyr_pdata->fighter_definition->move_blend_data->attacks[15];
+    action = &plyr_pdata->fighter_definition->definition->attacks[15];
     joy_state = my_joypad_state_5();
     if (joy_state == 2) {
         init_ground_move();

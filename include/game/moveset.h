@@ -66,8 +66,6 @@ typedef struct PlyrStyleDefinition {
 
 typedef PlyrStyleDefinition PlyrMoveBlendData;
 
-typedef PlyrStyleDefinition MovesetDefinition;
-
 typedef struct PlyrMirrorObjLatch {
     MkObj* obj;
     unsigned int instance;
@@ -96,7 +94,7 @@ typedef struct PlyrMirrorSlots {
 
 typedef struct GlobalMoveset {
     union { unsigned int animation_header; int fighter_id; };
-    union { PlyrStyleDefinition* definition; PlyrMoveBlendData* move_blend_data; unsigned int instance; };
+    PlyrStyleDefinition* definition;
     union { ScriptSlot* script; ScriptSlot* cmo; MovesetReflectionOwner* reflection_owner; };
     union {
         PlyrMirrorSlots mirror_slots;

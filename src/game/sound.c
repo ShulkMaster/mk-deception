@@ -69,6 +69,7 @@ static mslSysInitParam g_sysinitDefault = {sizeof(mslSysInitParam), 0, 0, 64, 0,
 #include "src/game/sound_bank_data.inc"
 #include "game/ai.h"
 #include "game/konquest.h"
+#include "game/konquest_region.h"
 #include "game/bgnd_mab.h"
 
 enum { SOUND_BANK_COUNT = sizeof(sbank_data) / sizeof(sbank_data[0]) };
@@ -875,15 +876,9 @@ void load_pz_fighter_fatality_bank(int bank) {
     wait_for_a_sound_bank_to_load(bank);
 }
 
-struct KonquestSoundBanks {
-    char pad00[0x58];
-    int bank_0;
-    int bank_1;
-};
-
 static int get_indirect_bank(unsigned int indirect_bank) {
     PlyrPdata* fighter;
-    struct KonquestSoundBanks* konquest;
+    struct KonquestRegionTable* konquest;
     int bank = -1;
 
     switch (indirect_bank) {
@@ -933,11 +928,11 @@ static int get_indirect_bank(unsigned int indirect_bank) {
         break;
     case 0x0100000C:
         konquest = get_konquest_region_table();
-        bank = konquest->bank_0;
+        bank = konquest->sound_bank_0;
         break;
     case 0x0100000D:
         konquest = get_konquest_region_table();
-        bank = konquest->bank_1;
+        bank = konquest->sound_bank_1;
         break;
     default:
         bank = -1;
@@ -1348,8 +1343,6 @@ static int snd_calculate_volume(struct SoundRequest* request) {
     return result;
 }
 
-#pragma auto_inline off
-
 MslSoundHandle plyr_snd_req_no_plyr_proc(
     PlyrPdata* fighter, int sound_offset) {
     MslSoundHandle handle = 0;
@@ -1376,8 +1369,6 @@ MslSoundHandle plyr_snd_req_no_plyr_proc(
     }
     return handle;
 }
-
-#pragma auto_inline reset
 
 MslSoundHandle plyr_snd_req(int sound_offset) {
     if (plyr_pdata != 0) {
@@ -1410,8 +1401,6 @@ MslSoundHandle foot_snd_req(int foot_type) {
     }
     return handle;
 }
-
-#pragma dont_inline on
 
 MslSoundHandle random_foot(int group) {
     MslSoundHandle handle = 0;
@@ -1452,8 +1441,6 @@ void snd_major_hit_voice(void) {
 void snd_death_voice(void) {
     random_voice(0xE);
 }
-
-#pragma dont_inline reset
 
 static inline MslSoundHandle play_random_sound(
     int sound_id, float pan, float volume, float pitch) {

@@ -70,16 +70,6 @@ typedef struct ChessClassDefinition {
     const struct ChessSpellDefinition* spell_definitions;
 } ChessClassDefinition;
 
-typedef struct ChessTeamDefinition {
-    int next_record_fallback_class;
-    int field_04;
-    int field_08;
-    int class_slot_5;
-    int class_slot_2;
-    int class_slot_3_4;
-    int class_slot_1;
-} ChessTeamDefinition;
-
 typedef struct ChessPieceFlags {
     unsigned char snap_into_stance : 1;
     unsigned char glitch_into_stance : 1;
