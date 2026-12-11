@@ -159,6 +159,7 @@ static inline void GXSetTexCoordGen(GXTexCoordID destination,
 {
     GXSetTexCoordGen2(destination, function, source, matrix, 0, 125);
 }
+static inline void GXEnd(void) {}
 void GXSetNumTevStages(unsigned char count);
 void GXSetTevOrder(int stage, int coordinate, int map, int color);
 void GXSetTevColorIn(int stage, int a, int b, int c, int d);

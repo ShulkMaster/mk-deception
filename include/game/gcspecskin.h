@@ -1,14 +1,15 @@
 #ifndef GAME_GCSPECSKIN_H
 #define GAME_GCSPECSKIN_H
 
-typedef struct RxPipeline RxPipeline;
+#include "gameware/p2core.h"
+
 typedef struct RwMatrix RwMatrix;
 typedef struct RpMaterial RpMaterial;
 typedef struct RwTexture RwTexture;
 typedef struct RpAtomic RpAtomic;
 
-extern RxPipeline* SpecSkinAtomicPipeline;
-extern RxPipeline* SpecSkinMaterialPipeline;
+extern RWp2coreUnk01* SpecSkinAtomicPipeline;
+extern RWp2coreUnk01* SpecSkinMaterialPipeline;
 extern RwMatrix SpecularMatrix;
 
 int SpecularCreatePipelines(void);

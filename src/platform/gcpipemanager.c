@@ -81,7 +81,7 @@ static void SetupMKPipelinesOnAtomic(RpAtomic* atomic, MkObj* owner) {
     case 0x305:
     case 0x306:
         if (!has_uv_scroll && atomic_effects == 0) {
-            atomic->pipeline = rxPipelinePlatformData()->currentAtomicPipeline;
+            atomic->pipeline = rxPipelinePlatformData()->unk3C;
         }
         RpGameCubeGeometrySetVtxFmt(atomic->geometry, &gamecube_vtxfmt_generic);
         break;

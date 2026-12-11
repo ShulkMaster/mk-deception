@@ -44,5 +44,7 @@ int RpSpecularPluginAttach(void);
 
 extern int SpecularMaterialOffset;
 extern int SpecularGeometryOffset;
+extern RwTexture* PhongTextures[3];
+extern float PhongCoefficients[3];
 
 #endif

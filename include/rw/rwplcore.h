@@ -27,5 +27,4 @@ typedef struct RWbastreamUnk02 RWbastreamUnk02;
 int RwEngineRegisterPlugin(int, unsigned int,
                                RWCBPluginDefaultConstructor,
                                RWCBPluginDefaultDestructor);
-int RwEngineGetPluginOffset(unsigned int pluginID);
 #endif

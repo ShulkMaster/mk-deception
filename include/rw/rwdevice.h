@@ -24,6 +24,5 @@ int RwEngineOpen(RwEngineOpenParams* params);
 int RwEngineClose(void);
 int RwEngineStart(void);
 int RwEngineTerm(void);
-int _rwDeviceRegisterPlugin(void);
 
 #endif

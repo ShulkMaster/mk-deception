@@ -6,6 +6,7 @@
 #include "rw/rwcore_types.h"
 #include "gameware/babbox.h"
 #include "gameware/baresour.h"
+#include "gameware/p2core.h"
 
 
 
@@ -20,7 +21,6 @@ typedef struct RpAtomic RpAtomic;
 typedef struct RwCamera RwCamera;
 typedef struct RpWorld RpWorld;
 typedef struct RpWorldSector RpWorldSector;
-typedef struct RxPipeline RxPipeline;
 typedef struct RpMaterial RpMaterial;
 typedef unsigned short RxVertexIndex;
 typedef struct RpBuildMesh RpBuildMesh;
@@ -103,7 +103,7 @@ typedef struct RpSurfaceProperties {
 typedef struct RpMaterial {
     RwTexture* texture;
     RwRGBA color;
-    struct RxPipeline* pipeline;
+    RWp2coreUnk01* pipeline;
     RpSurfaceProperties surface;
     short refCount;
     short pad;
@@ -216,7 +216,7 @@ struct RpAtomic {
     unsigned short renderFrame;
     unsigned short reserved62;
     RwLinkList worldSectorsInAtomic;
-    RxPipeline* pipeline;
+    RWp2coreUnk01* pipeline;
 };
 RETAIL_LAYOUT_CHECK(RpAtomicSizeCheck, sizeof(RpAtomic) == 0x70);
 
@@ -350,7 +350,7 @@ struct RpWorldSector {
     RWbabboxUnk00 boundingBox;
     RWbabboxUnk00 tightBoundingBox;
     RpMeshHeader* mesh;
-    RxPipeline* pipeline;
+    RWp2coreUnk01* pipeline;
     unsigned short matListWindowBase;
     unsigned short numVertices;
     unsigned short numTriangles;
@@ -381,7 +381,7 @@ struct RpWorld {
     RwV3d worldOrigin;
     RWbabboxUnk00 boundingBox;
     RpWorldSectorCallBackRender renderCallBack;
-    RxPipeline* pipeline;
+    RWp2coreUnk01* pipeline;
 };
 
 RETAIL_LAYOUT_CHECK(RpWorldDirectionalLightListOffsetCheck,

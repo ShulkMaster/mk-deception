@@ -95,8 +95,6 @@ static RpAtomic* GCSpecSkinLighting(
 
 extern GXLightObj _RwGCLightObjs[8];
 
-void _rpSkinLoadMatrix(const RwMatrix*, int, int);
-
 static float lastZOffset;
 static float oldZNear;
 static float oldZFar;
@@ -113,9 +111,9 @@ static int bLastMatUploadedRoot = 1;
 static float viewPort[6];
 RwMatrix cachedInverseAtomicLTM;
 
-RxPipeline* ReflectionAtomicPipeline;
-RxPipeline* SpecSkinMaterialPipeline;
-RxPipeline* SpecSkinAtomicPipeline;
+RWp2coreUnk01* ReflectionAtomicPipeline;
+RWp2coreUnk01* SpecSkinMaterialPipeline;
+RWp2coreUnk01* SpecSkinAtomicPipeline;
 
 static inline void* rw_plugin_data(void* owner, int offset) {
     return (unsigned char*)owner + offset;
@@ -883,7 +881,7 @@ static void* MKSpecSkinRenderCallback(
     ((struct SpecDisplayResource*)resource->resourceEntry)->header.token = _RwDlTokenCurrent;
     vertex_format = geometry_vertex_format(atomic->geometry);
     atomic_ltm = RwFrameGetLTM(atomic->object.parent);
-    _rwDlVtxFmtSetup(vertex_format, (RpGameCubeVtxFmtSetupData*)resource);
+    _rwDlVtxFmtSetup(vertex_format, resource);
 
     skin = RpSkinGeometryGetSkin(atomic->geometry);
     if (skin->maxNumWeights > 1) {
@@ -900,8 +898,7 @@ static void* MKSpecSkinRenderCallback(
     if (skin->maxNumWeights == 1) {
         for (bone = 0; bone < skin->numUsedBones; bone++) {
             _rpSkinLoadMatrix(
-                &((RwMatrix*)_rpSkinGlobals.alignedScratchMemory)
-                    [skin->usedBoneList[bone]],
+                &_rpSkinGlobals.alignedScratchMemory[skin->usedBoneList[bone]],
                 bone * 3,
                 1);
         }
@@ -954,7 +951,7 @@ static void* MKReflectionRenderCallback(
     ((struct SpecDisplayResource*)resource->resourceEntry)->header.token = _RwDlTokenCurrent;
     vertex_format = geometry_vertex_format(atomic->geometry);
     atomic_ltm = RwFrameGetLTM(atomic->object.parent);
-    _rwDlVtxFmtSetup(vertex_format, (RpGameCubeVtxFmtSetupData*)resource);
+    _rwDlVtxFmtSetup(vertex_format, resource);
 
     skin = RpSkinGeometryGetSkin(atomic->geometry);
     if (skin->maxNumWeights > 1) {
@@ -971,8 +968,7 @@ static void* MKReflectionRenderCallback(
     if (skin->maxNumWeights == 1) {
         for (bone = 0; bone < skin->numUsedBones; bone++) {
             _rpSkinLoadMatrix(
-                &((RwMatrix*)_rpSkinGlobals.alignedScratchMemory)
-                    [skin->usedBoneList[bone]],
+                &_rpSkinGlobals.alignedScratchMemory[skin->usedBoneList[bone]],
                 bone * 3,
                 1);
         }
