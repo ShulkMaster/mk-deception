@@ -56,10 +56,6 @@ RwCamera* RwCameraSetNearClipPlane(RwCamera* camera, float distance);
 RwCamera* RwCameraSetFarClipPlane(RwCamera* camera, float distance);
 RwCamera* RwCameraClear(RwCamera* camera, RwRGBA* color, int clearMode);
 RwCamera* RwCameraSetProjection(RwCamera* camera, int projection);
-int RwCameraRegisterPlugin(int size, unsigned int pluginID,
-                           RWCBPluginDefaultConstructor constructCB,
-                           RWCBPluginDefaultDestructor destructCB,
-                           RWCBPluginDefaultCopy copyCB);
 int RwCameraFrustumTestSphere(const RwCamera* camera,
                               const RwSphere* sphere);
 RwCamera* RwCameraSetViewWindow(RwCamera* camera,
@@ -69,8 +65,6 @@ RwCamera* RwCameraShowRaster(RwCamera* camera, void* device,
 struct RpWorld* RwCameraGetWorld(const RwCamera* camera);
 struct RpWorld* RpWorldAddCamera(struct RpWorld* world, RwCamera* camera);
 struct RpWorld* RpWorldRemoveCamera(struct RpWorld* world, RwCamera* camera);
-void* _rwCameraOpen(void* instance, int offset, int size);
-void* _rwCameraClose(void* instance, int offset, int size);
 
 #ifdef __cplusplus
 }

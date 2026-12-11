@@ -62,9 +62,6 @@ struct GxLightBlock {
     int field_0x780;
 };
 
-extern void* PhongTextures[3];
-extern float PhongCoefficients[3];
-
 RwMatrix SpecularMatrix;
 void* ImagePixels = loading_image;
 static RWbaimageUnk00* Image;

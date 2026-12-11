@@ -3,8 +3,6 @@
 
 #include "rw/rwplcore.h"
 
-typedef struct RxPipeline RxPipeline;
-typedef struct RxNodeDefinition RxNodeDefinition;
 typedef struct RwMatrix RwMatrix;
 typedef unsigned short RwImVertexIndex;
 
@@ -32,56 +30,12 @@ typedef enum RwPrimitiveType {
     rwPRIMTYPEPOINTLIST = 6
 } RwPrimitiveType;
 
-typedef struct RwIm3DRenderPipelines {
-    RxPipeline* triList;
-    RxPipeline* triFan;
-    RxPipeline* triStrip;
-    RxPipeline* lineList;
-    RxPipeline* polyLine;
-    RxPipeline* pointList;
-} RwIm3DRenderPipelines;
-
-typedef struct RwIm3DTransformData {
-    unsigned short numVertices;
-    unsigned short reserved_02;
-    RwIm3DVertex* vertices;
-    unsigned int stride;
-} RwIm3DTransformData;
-
-typedef struct RwIm3DRenderData {
-    RxPipeline* pipeline;
-    RwPrimitiveType primitiveType;
-    const RwImVertexIndex* indices;
-    int numIndices;
-} RwIm3DRenderData;
-
-typedef struct RwIm3DStash {
-    unsigned int flags;
-    const RwMatrix* localToWorld;
-    unsigned char reserved_08[0x18];
-    RwIm3DRenderData renderData;
-} RwIm3DStash;
-
 RwIm3DVertex* RwIm3DTransform(RwIm3DVertex* vertices, unsigned int numVertices,
-                              const RwMatrix* localToWorld, unsigned int flags);
+                              const RwMatrix* localToWorld, int flags);
 int RwIm3DEnd(void);
 int RwIm3DRenderIndexedPrimitive(RwPrimitiveType primitiveType,
                                     const RwImVertexIndex* indices,
                                     int numIndices);
 int RwIm3DRenderPrimitive(RwPrimitiveType primitiveType);
-RxPipeline* RwIm3DSetTransformPipeline(RxPipeline* pipeline);
-RxPipeline* RwIm3DSetRenderPipeline(RxPipeline* pipeline,
-                                    RwPrimitiveType primitiveType);
-
-int _rwIm3DCreatePlatformTransformPipeline(RxPipeline** pipeline);
-int _rwIm3DCreatePlatformRenderPipelines(
-    RwIm3DRenderPipelines* pipelines);
-void _rwIm3DDestroyPlatformTransformPipeline(RxPipeline** pipeline);
-void _rwIm3DDestroyPlatformRenderPipelines(
-    RwIm3DRenderPipelines* pipelines);
-RxNodeDefinition* RxNodeDefinitionGetGameCubeImmInstance(void);
-RxNodeDefinition* RxNodeDefinitionGetGameCubeSubmitNoLight(void);
-void* _rwIm3DOpen(void* instance, int offset, int size);
-void* _rwIm3DClose(void* instance, int offset, int size);
 
 #endif

@@ -33,14 +33,8 @@ typedef struct RxGameCubeWorldSectorAllInOneInstanceData {
     int lightIndex;
 } RxGameCubeWorldSectorAllInOneInstanceData;
 
-extern int _RwDlPreInstanceOptimize;
-
-void _rwGCLightsGlobalEnable(int flags,
-                             RwGameCubeLightingData* lighting);
-void _rwGCLightsLocalEnable(RpLight* light,
-                            RwGameCubeLightingData* lighting);
-
-typedef void* (*RxGCAtomicInstanceCallBack)(void*, RWbaresourUnk03**);
+typedef void* (*RxGCAtomicInstanceCallBack)(
+    void*, RxGameCubeAtomicAllInOneInstanceData*);
 typedef RpAtomic* (*RxGCAtomicLightingCallBack)(
     RpAtomic*, RwGameCubeLightingData*);
 typedef void* (*RxGCAtomicRenderCallBack)(
@@ -53,20 +47,18 @@ typedef RpWorldSector* (*RxGCSectorLightingCallBack)(
 typedef RpWorldSector* (*RxGCSectorRenderCallBack)(
     RpWorldSector*, RxGameCubeWorldSectorAllInOneInstanceData*);
 
-RxPipeline* _rpDlAtomicPipelineCreate(
-    unsigned int pluginId, unsigned int pluginData,
+RWp2coreUnk01* _rpDlAtomicPipelineCreate(
+    int pluginId, int pluginData,
     RxGCAtomicInstanceCallBack instanceCallback,
     RxGCAtomicInstanceCallBack reinstanceCallback,
     RxGCAtomicLightingCallBack lightingCallback,
     RxGCAtomicRenderCallBack renderCallback);
-void* _rxGCAtomicDefaultInstanceCallback(void*, RWbaresourUnk03**);
-void* _rxGCAtomicDefaultReinstanceCallback(void*, RWbaresourUnk03**);
-RpAtomic* _rxGCAtomicDefaultLightingCallback(
-    RpAtomic*, RwGameCubeLightingData*);
+void* _rxGCAtomicDefaultInstanceCallback(
+    void*, RxGameCubeAtomicAllInOneInstanceData*);
 void* _rxGCDefaultRenderCallback(
     void*, RxGameCubeAtomicAllInOneInstanceData*);
 
-RxPipeline* _rpDlSectorPipelineCreate(
+RWp2coreUnk01* _rpDlSectorPipelineCreate(
     unsigned int pluginId, unsigned int pluginData,
     RxGCSectorInstanceCallBack instanceCallback,
     RxGCSectorInstanceCallBack reinstanceCallback,
@@ -76,6 +68,6 @@ RpWorldSector* _rxGCSectorDefaultLightingCallback(
     RpWorldSector* sector, RwGameCubeLightingData* lighting);
 RpWorldSector* _rxGCSectorDefaultInstanceCallback(
     RpWorldSector* sector, RWbaresourUnk03** resourceEntry);
-RxNodeDefinition* RxNodeDefinitionGetGameCubeWorldSectorAllInOne(void);
+RWp2coreUnk03* RxNodeDefinitionGetGameCubeWorldSectorAllInOne(void);
 
 #endif

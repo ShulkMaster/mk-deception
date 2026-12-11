@@ -4,14 +4,6 @@
 #include "rw/rtanim.h"
 #include "rw/rwcore_types.h"
 
-typedef enum RpHAnimHierarchyFlag {
-    rpHANIMHIERARCHYSUBHIERARCHY = 0x01,
-    rpHANIMHIERARCHYNOMATRICES = 0x02,
-    rpHANIMHIERARCHYUPDATEMODELLINGMATRICES = 0x1000,
-    rpHANIMHIERARCHYUPDATELTMS = 0x2000,
-    rpHANIMHIERARCHYLOCALSPACEMATRICES = 0x4000
-} RpHAnimHierarchyFlag;
-
 typedef struct RpHAnimNodeInfo {
     int nodeID;
     int nodeIndex;
@@ -32,11 +24,6 @@ typedef struct RpHAnimHierarchy {
 } RpHAnimHierarchy;
 
 int RpHAnimPluginAttach(void);
-RpHAnimHierarchy *RpHAnimHierarchyCreate(int numNodes, unsigned int *nodeFlags,
-                                         int *nodeIDs,
-                                         RpHAnimHierarchyFlag flags,
-                                         int maxInterpKeyFrameSize);
-RpHAnimHierarchy *RpHAnimHierarchyDestroy(RpHAnimHierarchy *hierarchy);
 RpHAnimHierarchy *RpHAnimFrameGetHierarchy(RwFrame *frame);
 
 #endif

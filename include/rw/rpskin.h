@@ -2,8 +2,10 @@
 #define RW_RPSKIN_H
 
 #include "rw/rwplcore.h"
+#include "gameware/bamemory.h"
 #include "gameware/baresour.h"
 #include "gameware/bsplit.h"
+#include "gameware/p2core.h"
 
 typedef struct RpAtomic RpAtomic;
 typedef struct RpGeometry RpGeometry;
@@ -12,7 +14,6 @@ typedef struct RpSkin RpSkin;
 typedef struct RwMatrix RwMatrix;
 typedef struct RxGameCubeAtomicAllInOneInstanceData
     RxGameCubeAtomicAllInOneInstanceData;
-typedef struct RxPipeline RxPipeline;
 
 typedef union RwMatrixWeights {
     struct {
@@ -23,30 +24,6 @@ typedef union RwMatrixWeights {
     };
     float values[4];
 } RwMatrixWeights;
-
-typedef struct RpSkinBlendPositionData {
-    unsigned char* destination;
-    const unsigned char* source;
-    unsigned int stride;
-    int numVertices;
-} RpSkinBlendPositionData;
-
-typedef struct RpSkinBlendPositionNormalData {
-    unsigned char* destinationPositions;
-    unsigned char* destinationNormals;
-    const unsigned char* sourcePositions;
-    const unsigned char* sourceNormals;
-    unsigned int positionStride;
-    unsigned int normalStride;
-    unsigned int nbtStride;
-    int numVertices;
-} RpSkinBlendPositionNormalData;
-
-typedef struct SkinAtomicState {
-    RpHAnimHierarchy* hierarchy;
-    void* positions;
-    void* normals;
-} SkinAtomicState;
 
 struct RpSkin {
     unsigned int numBones;
@@ -69,22 +46,22 @@ typedef struct RpSkinGlobals {
     int engineOffset;
     int atomicOffset;
     int geometryOffset;
-    void* alignedScratchMemory;
+    RwMatrix* alignedScratchMemory;
     void* scratchMemory;
     unsigned int reserved_0x14;
-    void* skinFreeList;
+    RWbamemoryUnk00* skinFreeList;
     unsigned int reserved_0x1C;
     int numInstances;
-    RxPipeline* pipelines[6];
+    RWp2coreUnk01* pipelines[6];
 } RpSkinGlobals;
 
 extern RpSkinGlobals _rpSkinGlobals;
 
-void* _rpSkinInstanceCallback(void* object, RWbaresourUnk03** resourceEntry);
-void* _rpSkinAtomicReinstanceCallBack(void* object,
-                                      RWbaresourUnk03** resourceEntry);
-void* _rpSkinRenderCallback(
+void* _rpSkinInstanceCallback(
     void* object, RxGameCubeAtomicAllInOneInstanceData* instanceData);
+void* _rpSkinAtomicReinstanceCallBack(
+    void* object, RxGameCubeAtomicAllInOneInstanceData* instanceData);
+void _rpSkinLoadMatrix(const RwMatrix* matrix, unsigned int index, int count);
 
 typedef enum RpSkinType {
     rpSKINTYPEGENERIC = 1,
@@ -97,38 +74,8 @@ RpAtomic* RpSkinAtomicSetHAnimHierarchy(RpAtomic* atomic,
                                         RpHAnimHierarchy* hierarchy);
 RpSkin* RpSkinGeometryGetSkin(RpGeometry* geometry);
 RpGeometry* RpSkinGeometrySetSkin(RpGeometry* geometry, RpSkin* skin);
-RpSkin* RpSkinDestroy(RpSkin* skin);
 RwMatrix* RpSkinGetSkinToBoneMatrices(RpSkin* skin);
 RpAtomic* RpSkinAtomicSetType(RpAtomic* atomic, RpSkinType type);
-RxPipeline* RpSkinGetGameCubePipeline(RpSkinType type);
-unsigned int _rpSkinGeometryNativeSize(const RpGeometry* geometry);
-RWbastreamUnk02* _rpSkinGeometryNativeWrite(RWbastreamUnk02* stream,
-                                            const RpGeometry* geometry);
-RWbastreamUnk02* _rpSkinGeometryNativeRead(RWbastreamUnk02* stream, RpGeometry* geometry);
-unsigned int _rpSkinAtomicNativeSize(const RpAtomic* atomic);
-void _rpSkinMatrixBlendUpdateASM(RwMatrix* destination,
-                                 const RwMatrix* skinToBone,
-                                 const RwMatrix* hierarchyMatrices,
-                                 const RwMatrix* transform,
-                                 const unsigned char* usedBoneList,
-                                 unsigned int numUsedBones);
-void _rwDlSkinUpdate2WeightsP(const RwMatrix* matrices, const RpSkin* skin,
-                              const RpSkinBlendPositionData* data);
-void _rwDlSkinUpdate3WeightsP(const RwMatrix* matrices, const RpSkin* skin,
-                              const RpSkinBlendPositionData* data);
-void _rwDlSkinUpdate4WeightsP(const RwMatrix* matrices, const RpSkin* skin,
-                              const RpSkinBlendPositionData* data);
-void _rwDlSkinUpdate2WeightsPN(
-    const RwMatrix* matrices, const RpSkin* skin,
-    const RpSkinBlendPositionNormalData* data);
-void _rwDlSkinUpdate3WeightsPN(
-    const RwMatrix* matrices, const RpSkin* skin,
-    const RpSkinBlendPositionNormalData* data);
-void _rwDlSkinUpdate4WeightsPN(
-    const RwMatrix* matrices, const RpSkin* skin,
-    const RpSkinBlendPositionNormalData* data);
-int _rpSkinPipelinesCreate(unsigned int pipeType);
-int _rpSkinPipelinesDestroy(void);
-RpAtomic* _rpSkinPipelinesAttach(RpAtomic* atomic, RpSkinType skinType);
+RWp2coreUnk01* RpSkinGetGameCubePipeline(RpSkinType type);
 
 #endif

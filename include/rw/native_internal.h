@@ -1,11 +1,6 @@
 #ifndef RW_NATIVE_INTERNAL_H
 #define RW_NATIVE_INTERNAL_H
 
-#include "gameware/bastream.h"
-
-typedef struct RpGeometry RpGeometry;
-typedef struct RpWorldSector RpWorldSector;
-
 typedef union GameCubeNativeDataReference {
     unsigned int offset;
     void* pointer;
@@ -45,15 +40,5 @@ typedef struct GameCubeNativeRasterHeader {
     unsigned char paletteFormat;
     int hasAlpha;
 } GameCubeNativeRasterHeader;
-
-int _rpGeometryNativeSize(const RpGeometry* geometry);
-RWbastreamUnk02* _rpGeometryNativeWrite(RWbastreamUnk02* stream,
-                                        const RpGeometry* geometry);
-RpGeometry* _rpGeometryNativeRead(RWbastreamUnk02* stream, RpGeometry* geometry);
-int _rpWorldSectorNativeSize(const RpWorldSector* sector);
-RWbastreamUnk02* _rpWorldSectorNativeWrite(RWbastreamUnk02* stream,
-                                           const RpWorldSector* sector);
-RpWorldSector* _rpWorldSectorNativeRead(RWbastreamUnk02* stream,
-                                        RpWorldSector* sector);
 
 #endif
