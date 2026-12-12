@@ -2809,7 +2809,7 @@ config.libs = [
             Object(Matching, "rwcore.a/babintex.obj", source="babintex.c", extra_cflags=["-opt", "off", "-opt", "space", "-inline", "noauto"]),
             Object(Matching, "rwcore.a/bacamera.obj", source="bacamera.c", extra_cflags=["-opt", "off", "-opt", "space", "-inline", "noauto", "-fp_contract", "on"]),
             Object(Matching, "rwcore.a/dl2drend.obj", source="dl2drend.c", extra_cflags=["-opt", "off", "-opt", "space", "-inline", "off"]),
-            Object(NonMatching, "rwcore.a/dlsprite.obj", source="dlsprite.c"),
+            Object(Matching, "rwcore.a/dlsprite.obj", source="dlsprite.c", extra_cflags=["-opt", "off", "-opt", "space", "-inline", "off"]),
             Object(Matching, "rwcore.a/nodeDolphinSubmitNoLight.obj", source="nodeDolphinSubmitNoLight.c", extra_cflags=["-opt", "off", "-opt", "space", "-inline", "off"]),
             Object(Matching, "rwcore.a/dltoken.obj", source="dltoken.c", extra_cflags=["-opt", "off", "-opt", "space"]),
             Object(Matching, "rwcore.a/dlbrkpt.obj", source="dlbrkpt.c", extra_cflags=["-opt", "off", "-opt", "space", "-inline", "noauto"]),
