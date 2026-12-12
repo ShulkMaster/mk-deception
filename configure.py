@@ -2817,7 +2817,7 @@ config.libs = [
             Object(NonMatching, "rwcore.a/dlraster.obj", source="dlraster.c"),
             Object(NonMatching, "rwcore.a/dlconvrt.obj", source="dlconvrt.c"),
             Object(NonMatching, "rwcore.a/dlrendst.obj", source="dlrendst.c"),
-            Object(NonMatching, "rwcore.a/dltextur.obj", source="dltextur.c"),
+            Object(Matching, "rwcore.a/dltextur.obj", source="dltextur.c", extra_cflags=["-opt", "off", "-opt", "space", "-inline", "noauto"]),
             Object(NonMatching, "rwcore.a/dltexdic.obj", source="dltexdic.c"),
             Object(Matching, "rwcore.a/baim3d.obj", source="baim3d.c", extra_cflags=["-opt", "off", "-opt", "space", "-inline", "noauto"]),
             Object(Matching, "rwcore.a/p2altmdl.obj", source="p2altmdl.c", extra_cflags=["-opt", "off", "-opt", "space"]),
