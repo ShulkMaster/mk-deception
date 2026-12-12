@@ -91,7 +91,7 @@ static void SpecSkinProcessMaterialList(
 static void GCSpecSkinMaterialNoSpecmap(struct SpecMesh* mesh);
 static void GCSpecSkinMaterial(struct SpecMesh* mesh, int alpha_pass);
 static RpAtomic* GCSpecSkinLighting(
-    RpAtomic* atomic, RwGameCubeLightingData* lighting);
+    RpAtomic* atomic, RxGameCubeAtomicAllInOneInstanceData* lighting);
 
 extern GXLightObj _RwGCLightObjs[8];
 
@@ -320,7 +320,7 @@ static inline GXLightObj* initialize_point_light_geometry(
 
 static inline void upload_point_light(
     struct SpecLight* light,
-    RwGameCubeLightingData* lighting,
+    RxGameCubeAtomicAllInOneInstanceData* lighting,
     Vec* delta,
     float inverse_distance,
     float intensity) {
@@ -364,7 +364,7 @@ static inline GXLightObj* initialize_directional_light_geometry(
 
 static inline void upload_directional_light(
     struct SpecLight** light_slot,
-    RwGameCubeLightingData* lighting,
+    RxGameCubeAtomicAllInOneInstanceData* lighting,
     float intensity,
     RwV3d* direction) {
     struct SpecLight* light;
@@ -398,7 +398,7 @@ static inline void upload_directional_light(
 }
 
 static RpAtomic* GCSpecSkinLighting(
-    RpAtomic* atomic, RwGameCubeLightingData* lighting) {
+    RpAtomic* atomic, RxGameCubeAtomicAllInOneInstanceData* lighting) {
     RpMaterial* specular_material;
     RwMatrix* atomic_ltm;
     RwMatrix* light_ltm;

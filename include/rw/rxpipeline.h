@@ -13,6 +13,4 @@ static inline RWp2coreUnk00* rxPipelinePlatformData(void)
                             _rxPipelineGlobalsOffset);
 }
 
-int _rxWorldDevicePluginAttach(void);
-
 #endif

@@ -7,7 +7,7 @@
 struct MkObj;
 
 typedef void (*DpMaterialCallback)(RwRGBAReal* color, GXColor* material,
-                                   void* material_data, float intensity);
+                                   float intensity);
 
 DpMaterialCallback DPObjectRenderSetup(int flags, unsigned int light_mask,
                                        int use_matfx, int use_alpha);

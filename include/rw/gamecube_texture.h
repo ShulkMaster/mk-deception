@@ -31,8 +31,6 @@ RETAIL_LAYOUT_CHECK(RwGameCubeTextureExtSizeCheck,
 RETAIL_LAYOUT_CHECK(RwGameCubeRasterExtSizeCheck,
     sizeof(RwGameCubeRasterExt) == 0x34);
 
-int _rwDlTextureSetRaster(void* texture, void* raster, int unused);
-
 #define RW_TEXTURE_PLATFORM_DATA(texture) \
     ((RwGameCubeTextureExt*)((unsigned char*)(texture) + \
                             _RwGameCubeTextureExtOffset))

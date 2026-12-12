@@ -6,7 +6,7 @@
 extern RWbatkregUnk00 atomicTKList;
 extern RWbatkregUnk00 clumpTKList;
 extern RWbatkregUnk00 geometryTKList;
-extern unsigned int lastSeenExtraData;
+extern int lastSeenExtraData;
 extern unsigned int lastSeenRightsPluginId;
 
 #endif

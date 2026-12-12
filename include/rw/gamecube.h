@@ -19,9 +19,6 @@ void RwGameCubeGetXFBs(void** displayed, void** copying);
 extern int _RwDlPixelFormat;
 extern GXRenderModeObj* _RwDlRenderMode;
 
-typedef struct RpInterpolator RpInterpolator;
-typedef struct RpWorld RpWorld;
-typedef struct RpWorldSector RpWorldSector;
 typedef struct RwMatrix RwMatrix;
 
 typedef struct RwGameCubeVtxFmt {
@@ -46,34 +43,6 @@ typedef struct RpGameCubeVtxFmt {
 
 typedef struct RxGameCubeAtomicAllInOneInstanceData
     RxGameCubeAtomicAllInOneInstanceData;
-
-typedef struct RwDlStateCache {
-    int zWriteEnable;
-    int zTestEnable;
-    int zCompare;
-    int cullMode;
-    int fogEnable;
-    int fogType;
-    unsigned int fogColor;
-    GXColor gxFogColor;
-    int fogDensity;
-    float fogStart;
-    float fogEnd;
-    float fogNear;
-    float fogFar;
-    int srcBlend;
-    int dstBlend;
-    int zCompLoc;
-    int alphaCompare0;
-    int alphaCompare1;
-    int alphaOperation;
-    unsigned char alphaRef0;
-    unsigned char alphaRef1;
-    unsigned char alphaMode;
-    unsigned char reserved_4F;
-} RwDlStateCache;
-
-extern RwDlStateCache _RwDlStateCache;
 
 typedef struct RwGameCubeVertexArray {
     void* data;
@@ -101,17 +70,10 @@ RETAIL_LAYOUT_CHECK(RwGameCubeVertexBufferSizeCheck,
     sizeof(RwGameCubeVertexBuffer) == 0x14);
 
 void _rxGCResEntryWaitDone(RWbaresourUnk03* entry);
-void _rxGCInstanceMorphUpdate(RpGeometry* geometry,
-                              RwGameCubeVertexBuffer* vertexBuffer,
-                              const RpInterpolator* interpolator);
 void RwGameCubeCameraTextureFlush(RwRaster* raster, int generateMipmaps);
 void _rwDlVtxFmtSetup(RpGameCubeVtxFmt* format,
                       RxGameCubeAtomicAllInOneInstanceData* instanceData);
-void _rwDlTransformSetup(const RwMatrix* matrix, int normalize);
-int _rwDlGetRenderState(int state, void* value);
-int _rwDlSetRenderState(int state, void* value);
-int _rwDlRenderStateFogEnable(int enable);
-void _rwDlSetRenderStateSrcDestBlend(int source, int destination);
+void _rwDlTransformSetup(RwMatrix* matrix, int normalize);
 void RpGameCubeVtxFmtSetPosition(RpGameCubeVtxFmt* format, int type,
                                  unsigned char fraction);
 void RpGameCubeVtxFmtSetNormal(RpGameCubeVtxFmt* format, int type, int mode);
@@ -120,8 +82,5 @@ void RpGameCubeVtxFmtSetTexCoord(RpGameCubeVtxFmt* format, int index,
 void RpGameCubeVtxFmtInit(RpGameCubeVtxFmt* format);
 void RpGameCubeGeometrySetVtxFmt(RpGeometry* geometry,
                                  RpGameCubeVtxFmt* format);
-RWbaresourUnk03* _rwDlWorldSectorInstanceOptimized(RpWorld* world, RpWorldSector* sector);
-RWbaresourUnk03* _rwDlWorldSectorInstanceFast(RpWorld* world, RpWorldSector* sector, void* owner,
-                                              RWbaresourUnk03** ownerRef);
 
 #endif
