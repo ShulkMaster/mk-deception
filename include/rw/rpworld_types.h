@@ -122,11 +122,6 @@ int RpAtomicRegisterPluginStream(
     unsigned int pluginID, RWCBStreamRead readCB,
     RWCBStreamWrite writeCB,
     RWCBStreamSize getSizeCB);
-int RpAtomicSetStreamAlwaysCallBack(
-    unsigned int pluginID, RWCBSkinAtomicAlways callback);
-int RpAtomicSetStreamRightsCallBack(
-    unsigned int pluginID, RWCBSkinAtomicRights callback);
-int RpAtomicGetPluginOffset(unsigned int pluginID);
 int RpClumpRegisterPlugin(
     int size, unsigned int pluginID,
     RWCBPluginDefaultConstructor constructCB,
@@ -174,10 +169,7 @@ void* _rpMeshClose(void* instance, int offset, int size);
 void* _rpMeshOpen(void* instance, int offset, int size);
 void* _rpGeometryOpen(void* instance, int offset, int size);
 void* _rpGeometryClose(void* instance, int offset, int size);
-void* _rpClumpOpen(void* instance, int offset, int size);
-void* _rpClumpClose(void* instance, int offset, int size);
 int _rpWorldObjRegisterExtensions(void);
-int _rpClumpRegisterExtensions(void);
 RpBuildMesh* _rpBuildMeshCreate(unsigned int bufferSize);
 int _rpBuildMeshDestroy(RpBuildMesh* mesh);
 int _rpMeshDestroy(RpMeshHeader* meshHeader);
@@ -305,7 +297,6 @@ RETAIL_LAYOUT_CHECK(RpClumpSizeCheck, sizeof(RpClump) == 0x2C);
 RpAtomic* AtomicDefaultRenderCallBack(RpAtomic* atomic);
 void _rpAtomicResyncInterpolatedSphere(RpAtomic* atomic);
 RwSphere* RpAtomicGetWorldBoundingSphere(RpAtomic* atomic);
-RpWorld* RpAtomicGetWorld(const RpAtomic* atomic);
 RpClump* RpClumpRender(RpClump* clump);
 RpAtomic* RpAtomicCreate(void);
 RpAtomic* RpAtomicSetGeometry(RpAtomic*, RpGeometry*, unsigned int);
@@ -316,8 +307,6 @@ int RpClumpDestroy(RpClump*);
 RpClump* RpClumpAddAtomic(RpClump*, RpAtomic*);
 RpClump* RpClumpForAllAtomics(RpClump* clump, RpAtomicCallBack callback,
                               void* data);
-RpClump* RpClumpRemoveLight(RpClump*, RpLight*);
-RpClump* RpClumpRemoveCamera(RpClump*, RwCamera*);
 
 typedef struct RpVertexNormal {
     signed char x, y, z;
@@ -390,7 +379,6 @@ RETAIL_LAYOUT_CHECK(RpWorldSizeCheck, sizeof(RpWorld) == 0x70);
 
 RpWorld* RpWorldLock(RpWorld* world);
 RpWorld* RpWorldUnlock(RpWorld* world);
-RpWorld* RpWorldSectorGetWorld(const RpWorldSector* sector);
 int RpWorldDestroy(RpWorld* world);
 void RpWorldSetSectorRenderCallBack(RpWorld*, RpWorldSectorCallBackRender);
 RpWorld* RpWorldCreate(RWbabboxUnk00* boundingBox);
@@ -401,8 +389,6 @@ RpWorld* RpWorldRemoveClump(RpWorld* world, RpClump* clump);
 RpWorld* RpClumpGetWorld(const RpClump* clump);
 RpWorld* RpWorldForAllWorldSectors(RpWorld*, RpWorldSectorCallBack, void*);
 RpWorld* RpWorldForAllLights(RpWorld*, RpLightCallBack, void*);
-int RpWorldRegisterPlugin(int, unsigned int, RWCBPluginDefaultConstructor,
-                              RWCBPluginDefaultDestructor, RWCBPluginDefaultCopy);
 int RpWorldPluginAttach(void);
 
 #endif

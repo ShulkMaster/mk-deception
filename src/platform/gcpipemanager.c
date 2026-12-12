@@ -186,7 +186,7 @@ void GCNSetupNonRenderwarePipeline(RpClump* clump, MkObj* owner) {
     }
 }
 
-static void MatFunc1(RwRGBAReal* color, GXColor* material, void*, float intensity) {
+static void MatFunc1(RwRGBAReal* color, GXColor* material, float intensity) {
     GXColor output;
     GXColor konst;
     output.r = material->r * (color->red * intensity);
@@ -198,7 +198,7 @@ static void MatFunc1(RwRGBAReal* color, GXColor* material, void*, float intensit
     GXSetTevKColor(1, konst);
 }
 
-static void MatFunc2(RwRGBAReal* color, GXColor* material, void*, float intensity) {
+static void MatFunc2(RwRGBAReal* color, GXColor* material, float intensity) {
     GXColor output;
     float scale = 255.0f * intensity;
     output.r = color->red * scale;
@@ -208,7 +208,7 @@ static void MatFunc2(RwRGBAReal* color, GXColor* material, void*, float intensit
     GXSetTevKColor(1, output);
 }
 
-static void MatFunc3(RwRGBAReal* color, GXColor* material, void*, float intensity) {
+static void MatFunc3(RwRGBAReal* color, GXColor* material, float intensity) {
     GXColor output;
     float scale = 255.0f * intensity;
     output.r = color->red * scale;
@@ -218,7 +218,7 @@ static void MatFunc3(RwRGBAReal* color, GXColor* material, void*, float intensit
     GXSetChanAmbColor(0, output);
 }
 
-static void MatFunc4(RwRGBAReal* color, GXColor* material, void*, float intensity) {
+static void MatFunc4(RwRGBAReal* color, GXColor* material, float intensity) {
     GXColor output;
     GXColor ambient;
     float scale = 255.0f * intensity;
@@ -231,12 +231,12 @@ static void MatFunc4(RwRGBAReal* color, GXColor* material, void*, float intensit
     GXSetChanAmbColor(0, ambient);
 }
 
-static void MatFunc5(RwRGBAReal* color, GXColor* material, void*, float intensity) {
+static void MatFunc5(RwRGBAReal* color, GXColor* material, float intensity) {
     GXColor output = *material;
     GXSetChanMatColor(4, output);
 }
 
-static void MatFunc6(RwRGBAReal* color, GXColor* material, void*, float intensity) {
+static void MatFunc6(RwRGBAReal* color, GXColor* material, float intensity) {
     GXColor output;
     float scale = 255.0f * intensity;
     output.r = color->red * scale;

@@ -275,7 +275,7 @@ void GXInitTexObj(GXTexObj* object, void* image, unsigned short width,
                   GXBool mipmap);
 void GXInitTexObjLOD(GXTexObj* object, int min_filter, int mag_filter,
                      float min_lod, float max_lod, float lod_bias,
-                     unsigned char bias_clamp, unsigned char edge_lod,
+                     GXBool bias_clamp, GXBool edge_lod,
                      int max_anisotropy);
 u32 GXGetTexBufferSize(unsigned short width, unsigned short height,
                        u32 format, GXBool mipmap,
