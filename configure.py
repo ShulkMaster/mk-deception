@@ -2883,7 +2883,7 @@ config.libs = [
             Object(NonMatching, "rpworld.a/baworld.obj", source="baworld.c"),
             Object(NonMatching, "rpworld.a/baworobj.obj", source="baworobj.c"),
             Object(Matching, "rpworld.a/wrldpipe.obj", source="wrldpipe.c", extra_cflags=["-opt", "off", "-opt", "space", "-inline", "noauto"]),
-            Object(NonMatching, "rpworld.a/nodeGameCubeWorldSectorAllInOne.obj", source="nodeGameCubeWorldSectorAllInOne.c"),
+            Object(Matching, "rpworld.a/nodeGameCubeWorldSectorAllInOne.obj", source="nodeGameCubeWorldSectorAllInOne.c", extra_cflags=["-opt", "off", "-opt", "space"]),
             Object(NonMatching, "rpworld.a/nodeGameCubeAtomicAllInOne.obj", source="nodeGameCubeAtomicAllInOne.c"),
             Object(NonMatching, "rpworld.a/gcpipe.obj", source="gcpipe.c"),
             Object(Matching, "rpworld.a/setup.obj", source="setup.c", extra_cflags=["-opt", "off", "-opt", "space"]),
