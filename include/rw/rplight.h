@@ -43,7 +43,7 @@ int RpLightDestroy(RpLight* light);
 RpLight* RpLightSetColor(RpLight* light, const RwRGBAReal* color);
 RpLight* RpLightSetRadius(RpLight* light, float radius);
 RpLight* RpLightSetConeAngle(RpLight* light, float angle);
-struct RpWorld* RpLightGetWorld(const RpLight* light);
+struct RpWorld* RpLightGetWorld(RpLight* light);
 struct RpWorld* RpWorldAddLight(struct RpWorld* world, RpLight* light);
 struct RpWorld* RpWorldRemoveLight(struct RpWorld* world, RpLight* light);
 

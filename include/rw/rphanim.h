@@ -1,8 +1,8 @@
 #ifndef RW_RPHANIM_H
 #define RW_RPHANIM_H
 
-#include "rw/rtanim.h"
 #include "rw/rwcore_types.h"
+#include "gameware/rtanim.h"
 
 typedef struct RpHAnimNodeInfo {
     int nodeID;
@@ -20,7 +20,7 @@ typedef struct RpHAnimHierarchy {
     RwFrame *parentFrame;
     struct RpHAnimHierarchy *parentHierarchy;
     int rootParentOffset;
-    RtAnimInterpolator *currentAnim;
+    RWrtanimUnk02 *currentAnim;
 } RpHAnimHierarchy;
 
 int RpHAnimPluginAttach(void);

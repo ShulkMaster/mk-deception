@@ -46,7 +46,6 @@ typedef union RpMatFXDataUnion {
     RpMatFXEnvMapData env;
     RpMatFXDualData dual;
     RpMatFXUVTransformData uv;
-    unsigned char raw[0x14];
 } RpMatFXDataUnion;
 
 typedef struct RpMatFXMaterialSlot {
@@ -54,12 +53,8 @@ typedef struct RpMatFXMaterialSlot {
     RpMatFXMaterialFlags type;
 } RpMatFXMaterialSlot;
 
-typedef struct RpMatFXMaterialData {
-    RpMatFXMaterialSlot slot[2];
-    RpMatFXMaterialFlags effects;
-} RpMatFXMaterialData;
-
-RpMatFXMaterialFlags RpMatFXMaterialGetEffects(const RpMaterial* material);
-void* MatFXGetData(RpMaterial* material, RpMatFXMaterialFlags effect);
+RpMatFXMaterialFlags RpMatFXMaterialGetEffects(RpMaterial* material);
+RpMatFXMaterialSlot* MatFXGetData(RpMaterial* material,
+                                  RpMatFXMaterialFlags effect);
 
 #endif

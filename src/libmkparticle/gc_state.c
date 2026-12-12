@@ -5,7 +5,7 @@
 #include "dolphin/gx.h"
 #include "dolphin/mtx.h"
 #include "platform/display_metrics.h"
-#include "rw/alphapass.h"
+#include "gameware/alphapass.h"
 
 static Mtx posMatrix = {
     {1.0f, 0.0f, 0.0f, 0.0f},
@@ -50,22 +50,22 @@ void apply_single_texture(void) {
 }
 
 void apply_texture_with_alphamap(void) {
-    RxGCTevAlphaPass pass;
+    RWgcpipeUnk00 pass;
 
-    pass.field_0x24 = 0;
-    pass.field_0x1C = 0;
-    pass.mode = 4;
-    pass.field_0x20 = 0;
+    pass.unk24 = 0;
+    pass.unk1C = 0;
+    pass.unk08 = 4;
+    pass.unk20 = 0;
     _rxGCTevAlphaPassSetup(&pass);
     apply_single_texture();
 }
 
 void reset_tev_stages(void) {
-    RxGCTevAlphaPass pass;
+    RWgcpipeUnk00 pass;
 
-    pass.field_0x24 = 0;
-    pass.field_0x1C = 0;
-    pass.mode = 4;
-    pass.field_0x20 = 0;
+    pass.unk24 = 0;
+    pass.unk1C = 0;
+    pass.unk08 = 4;
+    pass.unk20 = 0;
     _rxGCTevAlphaPassCleanup(&pass);
 }

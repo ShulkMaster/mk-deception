@@ -17,10 +17,10 @@ typedef struct RwEngineOpenParams {
 } RwEngineOpenParams;
 
 int RwEngineGetCurrentVideoMode(void);
-RwVideoMode* RwEngineGetVideoModeInfo(RwVideoMode* modeInfo, int mode);
-int RwEngineInit(const RWbamemoryUnk02* memoryFunctions,
+void* RwEngineGetVideoModeInfo(void* modeInfo, int mode);
+int RwEngineInit(RWbamemoryUnk02* memoryFunctions,
                  unsigned int initFlags, unsigned int resArenaSize);
-int RwEngineOpen(RwEngineOpenParams* params);
+int RwEngineOpen(void* params);
 int RwEngineClose(void);
 int RwEngineStart(void);
 int RwEngineTerm(void);

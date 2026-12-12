@@ -33,7 +33,6 @@ typedef struct RwMatrix {
 } RwMatrix;
 RETAIL_LAYOUT_CHECK(RwMatrixSizeCheck, sizeof(RwMatrix) == 0x40);
 
-/* RenderWare's identity setter: rwMATRIXINTERNALIDENTITY | rwMATRIXTYPEORTHONORMAL. */
 #define RwMatrixSetIdentityMacro(m)                                           \
     do {                                                                      \
         (m)->right.x = (m)->up.y = (m)->at.z = 1.0f;                          \
@@ -57,7 +56,7 @@ RwMatrix* RwMatrixTransform(RwMatrix* matrix, const RwMatrix* transform,
                             RwOpCombineType combineOp);
 RwMatrix* RwMatrixOrthoNormalize(RwMatrix* matrixOut,
                                  const RwMatrix* matrixIn);
-void RwMatrixUpdate(RwMatrix* matrix);
+RwMatrix* RwMatrixUpdate(RwMatrix* matrix);
 RwMatrix* RwMatrixMultiply(RwMatrix* matrixOut, const RwMatrix* matrixIn1,
                            const RwMatrix* matrixIn2);
 RwMatrix* RwMatrixInvert(RwMatrix* matrixOut, const RwMatrix* matrixIn);
