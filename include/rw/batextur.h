@@ -7,7 +7,7 @@ RwTexDictionary* RwTexDictionaryGetCurrent(void);
 RwTexDictionary* RwTexDictionarySetCurrent(RwTexDictionary* dictionary);
 RwTexDictionary* RwTexDictionaryCreate(void);
 int RwTexDictionaryDestroy(RwTexDictionary* dictionary);
-RwTexture* RwTextureSetMaskName(RwTexture* texture, const char* maskName);
+RwTexture* RwTextureSetMaskName(RwTexture* texture, char* maskName);
 RwTexture* RwTexDictionaryAddTexture(RwTexDictionary* dictionary,
                                      RwTexture* texture);
 RwTexDictionary* RwTexDictionaryForAllTextures(

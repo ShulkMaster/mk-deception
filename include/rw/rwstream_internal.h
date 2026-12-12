@@ -23,5 +23,4 @@ RwFrameList* _rwFrameListDeinitialize(RwFrameList* frameList);
 RpGeometryList* GeometryListDeinitialize(RpGeometryList* geometryList);
 RpMaterialList* _rpMaterialListStreamRead(RWbastreamUnk02* stream,
                                           RpMaterialList* materialList);
-RpMaterialList* _rpMaterialListInitialize(RpMaterialList* materialList);
 #endif

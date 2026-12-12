@@ -8,46 +8,16 @@
 #include "gameware/baresour.h"
 #include "gameware/p2core.h"
 
-
-
-
-
-
-
 typedef struct RpGeometry RpGeometry;
 typedef struct RpClump RpClump;
 typedef struct RwFrame RwFrame;
 typedef struct RpAtomic RpAtomic;
 typedef struct RwCamera RwCamera;
 typedef struct RpWorld RpWorld;
-typedef struct RpWorldSector RpWorldSector;
 typedef struct RpMaterial RpMaterial;
-typedef unsigned short RxVertexIndex;
-typedef struct RpBuildMesh RpBuildMesh;
-typedef struct RpMesh RpMesh;
 typedef struct RpTriangle RpTriangle;
-typedef struct RpSector RpSector;
 typedef struct RpLight RpLight;
-typedef struct RpTie RpTie;
-typedef struct RpLightTie RpLightTie;
 typedef RpLight* (*RpLightCallBack)(RpLight*, void*);
-
-struct RpTie {
-    RwLLLink lAtomicInWorldSector;
-    RpAtomic* atomic;
-    RwLLLink lWorldSectorInAtomic;
-    RpWorldSector* worldSector;
-};
-
-struct RpLightTie {
-    RwLLLink lightInWorldSector;
-    RpLight* light;
-    RwLLLink worldSectorInLight;
-    RpWorldSector* worldSector;
-};
-
-int _rpTieDestroy(RpTie* tie);
-int _rpLightTieDestroy(RpLightTie* tie);
 
 typedef struct RwTexCoords {
     float u;
@@ -63,29 +33,6 @@ typedef struct RpMeshHeader {
 } RpMeshHeader;
 RETAIL_LAYOUT_CHECK(RpMeshHeaderSizeCheck, sizeof(RpMeshHeader) == 0x10);
 
-typedef struct RpBuildMeshTriangle {
-    RxVertexIndex vertIndex[3];
-    RpMaterial* material;
-    unsigned short matIndex;
-    unsigned short textureIndex;
-    unsigned short rasterIndex;
-    unsigned short pipelineIndex;
-} RpBuildMeshTriangle;
-
-struct RpBuildMesh {
-    unsigned int triangleBufferSize;
-    unsigned int numTriangles;
-    RpBuildMeshTriangle* meshTriangles;
-};
-
-struct RpMesh {
-    RxVertexIndex* indices;
-    unsigned int numIndices;
-    RpMaterial* material;
-};
-RETAIL_LAYOUT_CHECK(RpMeshSizeCheck, sizeof(RpMesh) == 0x0C);
-
-typedef RpMesh* (*RpMeshCallBack)(RpMesh*, RpMeshHeader*, void*);
 typedef RpMaterial* (*RpMaterialCallBack)(RpMaterial*, void*);
 
 struct RpTriangle {
@@ -140,7 +87,6 @@ typedef struct RpInterpolator {
     float position;
 } RpInterpolator;
 
-
 typedef struct RpMaterialList {
     RpMaterial** materials;
     int numMaterials;
@@ -148,50 +94,9 @@ typedef struct RpMaterialList {
 } RpMaterialList;
 RETAIL_LAYOUT_CHECK(RpMaterialListSizeCheck, sizeof(RpMaterialList) == 0x0C);
 
-RpMaterialList* _rpMaterialListDeinitialize(RpMaterialList* materialList);
 RpMaterialList* _rpMaterialListInitialize(RpMaterialList* materialList);
-RpMaterial* _rpMaterialListGetMaterial(const RpMaterialList* materialList,
-                                       int index);
-RpMaterialList* _rpMaterialListSetSize(RpMaterialList* materialList,
-                                       int size);
-int _rpMaterialListAppendMaterial(RpMaterialList* materialList,
-                                      RpMaterial* material);
-int _rpMaterialListFindMaterialIndex(const RpMaterialList* materialList,
-                                         const RpMaterial* material);
-int RpMaterialDestroy(RpMaterial* material);
-RpMaterial* RpMaterialCreate(void);
+RpMaterial* _rpMaterialListGetMaterial(RpMaterialList* materialList, int index);
 RpMaterial* RpMaterialSetTexture(RpMaterial* material, RwTexture* texture);
-RpMaterial* RpMaterialStreamRead(RWbastreamUnk02* stream);
-void* _rpMaterialOpen(void* instance, int offset, int size);
-void* _rpMaterialClose(void* instance, int offset, int size);
-RpMeshHeader* _rpMeshHeaderCreate(unsigned int size);
-void* _rpMeshClose(void* instance, int offset, int size);
-void* _rpMeshOpen(void* instance, int offset, int size);
-void* _rpGeometryOpen(void* instance, int offset, int size);
-void* _rpGeometryClose(void* instance, int offset, int size);
-int _rpWorldObjRegisterExtensions(void);
-RpBuildMesh* _rpBuildMeshCreate(unsigned int bufferSize);
-int _rpBuildMeshDestroy(RpBuildMesh* mesh);
-int _rpMeshDestroy(RpMeshHeader* meshHeader);
-RpMeshHeader* _rpMeshOptimise(RpBuildMesh* mesh, int flags);
-RpBuildMesh* _rpBuildMeshAddTriangle(
-    RpBuildMesh* mesh, RpMaterial* material, int vert1, int vert2,
-    int vert3, unsigned short matIndex, unsigned short textureIndex,
-    unsigned short rasterIndex, unsigned short pipelineIndex);
-RpMeshHeader* _rpMeshHeaderForAllMeshes(RpMeshHeader* meshHeader,
-                                        RpMeshCallBack callback, void* data);
-RWbastreamUnk02* _rpMeshWrite(const RpMeshHeader* meshHeader,
-                              const void* object, RWbastreamUnk02* stream,
-                              const RpMaterialList* materialList);
-RpMeshHeader* _rpMeshRead(RWbastreamUnk02* stream, const void* object,
-                          const RpMaterialList* materialList);
-int _rpMeshSize(const RpMeshHeader* meshHeader, const void* object);
-
-
-
-
-
-
 
 struct RpAtomic {
     RwObject object;
@@ -216,12 +121,6 @@ static inline RpAtomic* rpAtomicFromClumpNode(RwLLLink* link)
 {
     return RW_CONTAINER_OF(link, RpAtomic, inClumpLink);
 }
-
-
-
-
-
-
 
 typedef struct RpGeometryChunkInfo {
     unsigned int format;
@@ -255,26 +154,15 @@ typedef struct RpGeometry {
 } RpGeometry;
 RETAIL_LAYOUT_CHECK(RpGeometrySizeCheck, sizeof(RpGeometry) == 0x60);
 
-int RpGeometryAddMorphTargets(RpGeometry* geometry, int count);
-int RpGeometryAddMorphTarget(RpGeometry* geometry);
 RpGeometry* RpGeometryForAllMaterials(RpGeometry* geometry,
                                       RpMaterialCallBack callback, void* data);
-RpGeometry* RpGeometryLock(RpGeometry* geometry, int lockMode);
 RpGeometry* RpGeometryUnlock(RpGeometry* geometry);
-RpGeometry* RpGeometryCreate(int numVertices, int numTriangles,
-                             unsigned int format);
-RpGeometry* _rpGeometryAddRef(RpGeometry* geometry);
 int RpGeometryDestroy(RpGeometry* geometry);
 int RpGeometryRegisterPlugin(int size, unsigned int pluginID,
                                  RWCBPluginDefaultConstructor constructCB,
                                  RWCBPluginDefaultDestructor destructCB,
                                  RWCBPluginDefaultCopy copyCB);
-int RpGeometryRegisterPluginStream(
-    unsigned int pluginID, RWCBStreamRead readCB,
-    RWCBStreamWrite writeCB,
-    RWCBStreamSize getSizeCB);
 RpGeometry* RpGeometryStreamRead(RWbastreamUnk02* stream);
-
 
 typedef struct RpMorphTarget {
     RpGeometry* parentGeom;
@@ -308,86 +196,11 @@ RpClump* RpClumpAddAtomic(RpClump*, RpAtomic*);
 RpClump* RpClumpForAllAtomics(RpClump* clump, RpAtomicCallBack callback,
                               void* data);
 
-typedef struct RpVertexNormal {
-    signed char x, y, z;
-    unsigned char pad;
-} RpVertexNormal;
-
-struct RpSector {
-    int type;
-};
-
-typedef struct RpPlaneSector {
-    int type;
-    float value;
-    RpSector* leftSubTree;
-    RpSector* rightSubTree;
-    float leftValue;
-    float rightValue;
-} RpPlaneSector;
-
-struct RpWorldSector {
-    int type;
-    RpTriangle* triangles;
-    RwV3d* vertices;
-    RpVertexNormal* normals;
-    RwTexCoords* texCoords[8];
-    RwRGBA* preLitLum;
-    RWbaresourUnk03* repEntry;
-    RwLinkList collAtomicsInWorldSector;
-    RwLinkList lightsInWorldSector;
-    RWbabboxUnk00 boundingBox;
-    RWbabboxUnk00 tightBoundingBox;
-    RpMeshHeader* mesh;
-    RWp2coreUnk01* pipeline;
-    unsigned short matListWindowBase;
-    unsigned short numVertices;
-    unsigned short numTriangles;
-    unsigned short pad;
-};
-
-typedef enum RpWorldRenderOrder {
-    rpWORLDRENDERNARENDERORDER = 0,
-    rpWORLDRENDERFRONT2BACK,
-    rpWORLDRENDERBACK2FRONT
-} RpWorldRenderOrder;
-
-typedef RpWorldSector* (*RpWorldSectorCallBackRender)(RpWorldSector* worldSector);
-typedef RpWorldSector* (*RpWorldSectorCallBack)(RpWorldSector*, void*);
-
-struct RpWorld {
-    RwObject object;
-    unsigned int flags;
-    RpWorldRenderOrder renderOrder;
-    RpMaterialList matList;
-    RpSector* rootSector;
-    int numTexCoordSets;
-    int numClumpsInWorld;
-    RwLLLink* currentClumpLink;
-    RwLinkList clumpList;
-    RwLinkList lightList;
-    RwLinkList directionalLightList;
-    RwV3d worldOrigin;
-    RWbabboxUnk00 boundingBox;
-    RpWorldSectorCallBackRender renderCallBack;
-    RWp2coreUnk01* pipeline;
-};
-
-RETAIL_LAYOUT_CHECK(RpWorldDirectionalLightListOffsetCheck,
-    RW_OFFSET_OF(RpWorld, directionalLightList) == 0x3C);
-RETAIL_LAYOUT_CHECK(RpWorldSizeCheck, sizeof(RpWorld) == 0x70);
-
-RpWorld* RpWorldLock(RpWorld* world);
-RpWorld* RpWorldUnlock(RpWorld* world);
 int RpWorldDestroy(RpWorld* world);
-void RpWorldSetSectorRenderCallBack(RpWorld*, RpWorldSectorCallBackRender);
 RpWorld* RpWorldCreate(RWbabboxUnk00* boundingBox);
-RpWorld* RpWorldAddAtomic(RpWorld* world, RpAtomic* atomic);
-RpWorld* RpWorldRemoveAtomic(RpWorld* world, RpAtomic* atomic);
 RpWorld* RpWorldAddClump(RpWorld* world, RpClump* clump);
 RpWorld* RpWorldRemoveClump(RpWorld* world, RpClump* clump);
-RpWorld* RpClumpGetWorld(const RpClump* clump);
-RpWorld* RpWorldForAllWorldSectors(RpWorld*, RpWorldSectorCallBack, void*);
+RpWorld* RpClumpGetWorld(RpClump* clump);
 RpWorld* RpWorldForAllLights(RpWorld*, RpLightCallBack, void*);
 int RpWorldPluginAttach(void);
 

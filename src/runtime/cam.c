@@ -121,7 +121,6 @@ static Vec unit_direction;
 static Vec unit_rotation;
 static float last_camera_distance = 2.6f;
 
-RwRaster* RwRasterSubRaster(RwRaster* raster, RwRaster* parent, RwRect* rect);
 
 static float p_run_camera_script(void);
 static float p_run_interaction_camera(void);

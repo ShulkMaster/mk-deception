@@ -52,7 +52,8 @@ typedef struct RpSkinGlobals {
     RWbamemoryUnk00* skinFreeList;
     unsigned int reserved_0x1C;
     int numInstances;
-    RWp2coreUnk01* pipelines[6];
+    RWp2coreUnk01* pipelines[2];
+    unsigned char reserved_0x2C[0x10];
 } RpSkinGlobals;
 
 extern RpSkinGlobals _rpSkinGlobals;
@@ -61,7 +62,7 @@ void* _rpSkinInstanceCallback(
     void* object, RxGameCubeAtomicAllInOneInstanceData* instanceData);
 void* _rpSkinAtomicReinstanceCallBack(
     void* object, RxGameCubeAtomicAllInOneInstanceData* instanceData);
-void _rpSkinLoadMatrix(const RwMatrix* matrix, unsigned int index, int count);
+void _rpSkinLoadMatrix(RwMatrix* matrix, unsigned int index, int count);
 
 typedef enum RpSkinType {
     rpSKINTYPEGENERIC = 1,

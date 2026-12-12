@@ -588,11 +588,11 @@ static void gcSetup480P(void) {
     raw = _mwMemMalloc(permanent_heap, _RwDlFifoSize + (xfbBytes * 4) + 0x1F, 5, 0,
                        0, 0);
     _RwDl_FIFO_XFB = raw;
-    _RwDlDefaultFifo = (void*)(((uptr)raw + 0x1F) & ~(uptr)0x1F);
+    _RwDlDefaultFifo = (unsigned char*)(((uptr)raw + 0x1F) & ~(uptr)0x1F);
     gc_native_display.fifo = _RwDlDefaultFifo;
     DCInvalidateRange(_RwDlDefaultFifo, _RwDlFifoSize);
 
-    xfb1 = (unsigned char*)_RwDlDefaultFifo + _RwDlFifoSize;
+    xfb1 = _RwDlDefaultFifo + _RwDlFifoSize;
     xfb2 = xfb1 + xfbHalf;
     _RwGCXFBDisp = xfb1;
     _RwGCXFB1 = xfb1;
@@ -801,7 +801,7 @@ void gc_native_display_init(void) {
     gc_native_display.fifo = fifo;
     DCInvalidateRange(fifo, _RwDlFifoSize);
 
-    xfb1 = (unsigned char*)_RwDlDefaultFifo + _RwDlFifoSize;
+    xfb1 = _RwDlDefaultFifo + _RwDlFifoSize;
     xfb2 = xfb1 + xfbHalf;
     _RwGCXFBDisp = xfb1;
     _RwGCXFB1 = xfb1;

@@ -3112,17 +3112,11 @@ RwTexture* material_get_texture_pointer(RpMaterial* material, int use_matfx) {
     effect = RpMatFXMaterialGetEffects(material);
     switch (effect) {
     case rpMATFXEFFECTDUAL:
-        return ((RpMatFXDualData*)MatFXGetData(
-                    material, rpMATFXEFFECTDUAL))
-            ->texture;
+        return MatFXGetData(material, rpMATFXEFFECTDUAL)->data.dual.texture;
     case rpMATFXEFFECTDUALUVTRANSFORM:
-        return ((RpMatFXDualData*)MatFXGetData(
-                    material, rpMATFXEFFECTDUAL))
-            ->texture;
+        return MatFXGetData(material, rpMATFXEFFECTDUAL)->data.dual.texture;
     case rpMATFXEFFECTBUMPMAP:
-        return ((RpMatFXBumpMapData*)MatFXGetData(
-                    material, rpMATFXEFFECTBUMPMAP))
-            ->texture;
+        return MatFXGetData(material, rpMATFXEFFECTBUMPMAP)->data.bump.texture;
     case rpMATFXEFFECTNULL:
     default:
         return 0;
@@ -3141,19 +3135,13 @@ void material_set_texture_pointer(
     effect = RpMatFXMaterialGetEffects(material);
     switch (effect) {
     case rpMATFXEFFECTDUAL:
-        ((RpMatFXDualData*)MatFXGetData(
-             material, rpMATFXEFFECTDUAL))
-            ->texture = texture;
+        MatFXGetData(material, rpMATFXEFFECTDUAL)->data.dual.texture = texture;
         return;
     case rpMATFXEFFECTDUALUVTRANSFORM:
-        ((RpMatFXDualData*)MatFXGetData(
-             material, rpMATFXEFFECTDUAL))
-            ->texture = texture;
+        MatFXGetData(material, rpMATFXEFFECTDUAL)->data.dual.texture = texture;
         return;
     case rpMATFXEFFECTBUMPMAP:
-        ((RpMatFXBumpMapData*)MatFXGetData(
-             material, rpMATFXEFFECTBUMPMAP))
-            ->texture = texture;
+        MatFXGetData(material, rpMATFXEFFECTBUMPMAP)->data.bump.texture = texture;
         return;
     case rpMATFXEFFECTNULL:
     default:
@@ -3171,18 +3159,15 @@ static RpMaterial* material_null_texture_pointer(
     effect = RpMatFXMaterialGetEffects(material);
     if (effect != rpMATFXEFFECTNULL) {
         if (effect == rpMATFXEFFECTDUAL) {
-            dual = MatFXGetData(
-                material, rpMATFXEFFECTDUAL);
+            dual = &MatFXGetData(material, rpMATFXEFFECTDUAL)->data.dual;
             dual->texture = 0;
         } else if (effect == rpMATFXEFFECTBUMPMAP) {
-            bump = MatFXGetData(
-                material, rpMATFXEFFECTBUMPMAP);
+            bump = &MatFXGetData(material, rpMATFXEFFECTBUMPMAP)->data.bump;
             bump->bumped_texture = 0;
             bump->coefficient = 0.0f;
         } else if (effect != rpMATFXEFFECTUVTRANSFORM &&
                    effect == rpMATFXEFFECTDUALUVTRANSFORM) {
-            dual = MatFXGetData(
-                material, rpMATFXEFFECTDUAL);
+            dual = &MatFXGetData(material, rpMATFXEFFECTDUAL)->data.dual;
             dual->texture = 0;
         }
     }

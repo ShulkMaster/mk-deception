@@ -7,27 +7,19 @@
 #include "gameware/dlrendst.h"
 #include "gameware/setup.h"
 
-extern unsigned int _RwDlFifoSize;
+extern int _RwDlFifoSize;
 extern void* _RwDl_FIFO_XFB;
-extern void* _RwDlDefaultFifo;
-extern void* _RwGCXFB1;
-extern void* _RwGCXFB2;
-extern void* volatile _RwGCXFBCopy;
-extern void* volatile _RwGCXFBDisp;
+extern unsigned char* _RwDlDefaultFifo;
+extern unsigned char* _RwGCXFB1;
+extern unsigned char* _RwGCXFB2;
+extern unsigned char* volatile _RwGCXFBCopy;
+extern unsigned char* volatile _RwGCXFBDisp;
 void RwGameCubeGetXFBs(void** displayed, void** copying);
 
 extern int _RwDlPixelFormat;
 extern GXRenderModeObj* _RwDlRenderMode;
 
 typedef struct RwMatrix RwMatrix;
-
-typedef struct RwGameCubeVtxFmt {
-    unsigned int reserved_0x00;
-    unsigned int vatA;
-    unsigned int reserved_0x08[2];
-    unsigned int vcdLo;
-    unsigned int vcdHi;
-} RwGameCubeVtxFmt;
 
 typedef struct RpGameCubeVtxFmt {
     unsigned char positionType;
@@ -55,13 +47,11 @@ typedef struct RwGameCubeVertexArray {
 typedef struct RwGameCubeVertexBuffer {
     unsigned short displayListToken;
     unsigned short meshSerialNum;
-    unsigned int flags; /* Bit 0: vertex colors contain alpha. */
+    unsigned int flags;
     unsigned int numArrays;
     RwGameCubeVertexArray arrays[1];
 } RwGameCubeVertexBuffer;
 
-RETAIL_LAYOUT_CHECK(RwGameCubeVtxFmtSizeCheck,
-    sizeof(RwGameCubeVtxFmt) == 0x18);
 RETAIL_LAYOUT_CHECK(RpGameCubeVtxFmtSizeCheck,
     sizeof(RpGameCubeVtxFmt) == 0x18);
 RETAIL_LAYOUT_CHECK(RwGameCubeVertexArraySizeCheck,

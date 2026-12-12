@@ -141,11 +141,12 @@ RwRaster* RwRasterCreate(int width, int height, int depth, int flags);
 int RwRasterDestroy(RwRaster* raster);
 RwRaster* RwRasterUnlock(RwRaster* raster);
 int RwRasterGetNumLevels(RwRaster* raster);
-void* RwRasterLock(RwRaster* raster, unsigned char level, int flags);
+unsigned char* RwRasterLock(RwRaster* raster, unsigned char level, int flags);
+RwRaster* RwRasterSubRaster(RwRaster* raster, RwRaster* parent, RwRect* rect);
 
 RwTexture* RwTextureCreate(RwRaster* raster);
 int RwTextureDestroy(RwTexture* texture);
-RwTexture* RwTextureSetName(RwTexture* texture, const char* name);
+RwTexture* RwTextureSetName(RwTexture* texture, char* name);
 RwTexture* RwTexDictionaryRemoveTexture(RwTexture* texture);
 
 #ifdef __cplusplus

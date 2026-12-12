@@ -6,7 +6,6 @@
 typedef struct RwMatrix RwMatrix;
 
 extern int _rpDlGeomVtxFmtOffset;
-extern int _RwGameCubeTextureExtOffset;
 extern RwMatrix _RwDlInvCamLTM;
 
 #endif

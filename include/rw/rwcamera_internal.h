@@ -60,9 +60,8 @@ int RwCameraFrustumTestSphere(const RwCamera* camera,
                               const RwSphere* sphere);
 RwCamera* RwCameraSetViewWindow(RwCamera* camera,
                                 const RwV2d* viewWindow);
-RwCamera* RwCameraShowRaster(RwCamera* camera, void* device,
-                             unsigned int flags);
-struct RpWorld* RwCameraGetWorld(const RwCamera* camera);
+RwCamera* RwCameraShowRaster(RwCamera* camera, void* device, int flags);
+struct RpWorld* RwCameraGetWorld(RwCamera* camera);
 struct RpWorld* RpWorldAddCamera(struct RpWorld* world, RwCamera* camera);
 struct RpWorld* RpWorldRemoveCamera(struct RpWorld* world, RwCamera* camera);
 
