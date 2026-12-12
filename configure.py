@@ -2879,7 +2879,7 @@ config.libs = [
             Object(Matching, "rpworld.a/bameshop.obj", source="bameshop.c", extra_cflags=["-opt", "off", "-opt", "space", "-inline", "noauto"]),
             Object(Matching, "rpworld.a/basector.obj", source="basector.c", extra_cflags=["-opt", "off", "-opt", "space"]),
             Object(Matching, "rpworld.a/bapipew.obj", source="bapipew.c", extra_cflags=["-opt", "off", "-opt", "space", "-inline", "noauto"]),
-            Object(NonMatching, "rpworld.a/alphapass.obj", source="alphapass.c"),
+            Object(Matching, "rpworld.a/alphapass.obj", source="alphapass.c", extra_cflags=["-opt", "off", "-opt", "space", "-inline", "noauto"]),
             Object(NonMatching, "rpworld.a/baworld.obj", source="baworld.c"),
             Object(NonMatching, "rpworld.a/baworobj.obj", source="baworobj.c"),
             Object(Matching, "rpworld.a/wrldpipe.obj", source="wrldpipe.c", extra_cflags=["-opt", "off", "-opt", "space", "-inline", "noauto"]),
