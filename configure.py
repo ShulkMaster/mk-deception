@@ -2806,7 +2806,7 @@ config.libs = [
         [
             Object(Matching, "rwcore.a/bacolor.obj", source="bacolor.c", extra_cflags=["-opt", "off", "-opt", "space"]),
             Object(Matching, "rwcore.a/babinfrm.obj", source="babinfrm.c", extra_cflags=["-opt", "off", "-opt", "space"]),
-            Object(NonMatching, "rwcore.a/babintex.obj", source="babintex.c"),
+            Object(Matching, "rwcore.a/babintex.obj", source="babintex.c", extra_cflags=["-opt", "off", "-opt", "space", "-inline", "noauto"]),
             Object(Matching, "rwcore.a/bacamera.obj", source="bacamera.c", extra_cflags=["-opt", "off", "-opt", "space", "-inline", "noauto", "-fp_contract", "on"]),
             Object(NonMatching, "rwcore.a/dl2drend.obj", source="dl2drend.c"),
             Object(NonMatching, "rwcore.a/dlsprite.obj", source="dlsprite.c"),
