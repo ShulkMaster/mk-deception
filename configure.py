@@ -2865,7 +2865,7 @@ config.libs = [
             Object(Matching, "rpmatfx.a/multiTexEffect.obj", source="multiTexEffect.c", extra_cflags=["-opt", "off", "-opt", "space", "-inline", "noauto"]),
             Object(NonMatching, "rpmatfx.a/multiTexGcnData.obj", source="multiTexGcnData.c"),
             Object(Matching, "rpmatfx.a/multiTexGcnPipe.obj", source="multiTexGcnPipe.c", extra_cflags=["-opt", "off", "-opt", "space"]),
-            Object(NonMatching, "rpmatfx.a/multiTexGcn.obj", source="multiTexGcn.c"),
+            Object(Matching, "rpmatfx.a/multiTexGcn.obj", source="multiTexGcn.c", extra_cflags=["-opt", "off", "-opt", "space"]),
             Object(NonMatching, "rpmatfx.a/nbtGen.obj", source="nbtGen.c"),
         ],
     ),
