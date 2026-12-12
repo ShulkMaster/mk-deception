@@ -2887,7 +2887,7 @@ config.libs = [
             Object(NonMatching, "rpworld.a/nodeGameCubeAtomicAllInOne.obj", source="nodeGameCubeAtomicAllInOne.c"),
             Object(NonMatching, "rpworld.a/gcpipe.obj", source="gcpipe.c"),
             Object(Matching, "rpworld.a/setup.obj", source="setup.c", extra_cflags=["-opt", "off", "-opt", "space"]),
-            Object(NonMatching, "rpworld.a/instanceworld.obj", source="instanceworld.c"),
+            Object(Matching, "rpworld.a/instanceworld.obj", source="instanceworld.c", extra_cflags=["-opt", "off", "-opt", "space", "-inline", "noauto"]),
             Object(Matching, "rpworld.a/gclights.obj", source="gclights.c", extra_cflags=["-opt", "off", "-opt", "space", "-inline", "noauto"]),
             Object(NonMatching, "rpworld.a/gcmorph.obj", source="gcmorph.c"),
             Object(Matching, "rpworld.a/ibuffer.obj", source="ibuffer.c", extra_cflags=["-opt", "off", "-opt", "space"]),
