@@ -569,7 +569,7 @@ void switch_to_bgnd_moveset(PlyrPdata* pdata, int moveset_index) {
         plyr_weapon_grab(pdata, primary);
         plyr_weapon_show(
             pdata, 1, (PlyrMirrorSlots*)&moveset->primary_weapon);
-        player_object = MK_HDR_LIVE(plyr_pdata->tracked_obj, plyr_pdata->tracked_obj_instance);
+        player_object = MK_HDR_LIVE(plyr_pdata->tracked_obj.obj, plyr_pdata->tracked_obj.instance);
 
         if (player_object != 0) {
             MkObj* reflection = MK_HDR_LIVE(moveset->reflection_weapon, moveset->reflection_weapon_instance);
@@ -641,7 +641,7 @@ static inline void baraka_retract_blades(PlyrPdata* pdata) {
     }
 }
 
-static inline void baraka_extend_blades(PlyrPdata* pdata) {
+static inline void baraka_weapon_show(PlyrPdata* pdata) {
     MkProc* proc = MK_LIVE(pdata->baraka_blades_monitor, (int)pdata->baraka_blades_monitor_instance);
     struct BarakaBladesPdata* blades;
 
@@ -675,7 +675,7 @@ static int baraka_advance_active_moveset(
 
     if (context == &pdata->weapon_styles[2]->mirror_slots) {
         baraka_retract_blades(pdata);
-        baraka_extend_blades(pdata);
+        baraka_weapon_show(pdata);
     } else {
         baraka_retract_blades(pdata);
         plyr_weapon_show(pdata, 1, context);
@@ -932,7 +932,7 @@ int get_player_number(MkObj* object) {
 
 static inline void plyr_set_attached_objects_hidden(
     PlyrPdata* player, int hidden) {
-    MkObj* fighter = MK_HDR_LIVE(player->tracked_obj, player->tracked_obj_instance);
+    MkObj* fighter = MK_HDR_LIVE(player->tracked_obj.obj, player->tracked_obj.instance);
     MkObj* object;
     MkPtr* next;
     MkPtr* link;
@@ -985,7 +985,7 @@ void show_player(PlyrPdata* player) {
     if (player == 0) {
         return;
     }
-    object = MK_HDR_LIVE(player->tracked_obj, player->tracked_obj_instance);
+    object = MK_HDR_LIVE(player->tracked_obj.obj, player->tracked_obj.instance);
 
     if (object != 0) {
         unhide_obj(object);
@@ -1013,7 +1013,7 @@ void hide_player(PlyrPdata* player, int hide_weapons) {
     MkObj* object;
     int i;
 
-    object = MK_HDR_LIVE(player->tracked_obj, player->tracked_obj_instance);
+    object = MK_HDR_LIVE(player->tracked_obj.obj, player->tracked_obj.instance);
 
     if (object != 0) {
         hide_obj(object);
@@ -1292,7 +1292,7 @@ static inline void pw_plyr_inline(void) {
     MkProc* hand_proc;
 
     plyr_pdata = (PlyrPdata*)apdata;
-    object = MK_HDR_LIVE(plyr_pdata->tracked_obj, plyr_pdata->tracked_obj_instance);
+    object = MK_HDR_LIVE(plyr_pdata->tracked_obj.obj, plyr_pdata->tracked_obj.instance);
     plyr_obj = object;
     anim_proc = MK_LIVE(plyr_pdata->anim_proc, (int)plyr_pdata->anim_proc_instance);
     plyr_anim_proc = anim_proc;
@@ -1304,9 +1304,9 @@ static inline void pw_plyr_inline(void) {
         }
         g_perform_validation = 0;
     }
-    hand_proc = MK_LIVE(plyr_pdata->left_hand_anim_proc, (int)plyr_pdata->left_hand_anim_instance);
+    hand_proc = MK_LIVE(plyr_pdata->left_hand_anim.proc, (int)plyr_pdata->left_hand_anim.instance);
     plyr_lefthand_anim_proc = hand_proc;
-    hand_proc = MK_LIVE(plyr_pdata->right_hand_anim_proc, (int)plyr_pdata->right_hand_anim_instance);
+    hand_proc = MK_LIVE(plyr_pdata->right_hand_anim.proc, (int)plyr_pdata->right_hand_anim.instance);
     plyr_righthand_anim_proc = hand_proc;
     if (g_game_info.plyr0.slot.mirror_a != 0 &&
         g_game_info.plyr1.slot.mirror_a != 0) {
@@ -1359,7 +1359,7 @@ void set_attack_type(int attack_type) {
     plyr_pdata->attack_type = attack_type;
 }
 
-static inline void initialize_player_shadow(
+static inline void init_plyr_shadow(
     int pid, MkObj* shadow) {
     PlyrPdata* pdata = plyr_pdata;
     MkObj* object = plyr_obj;
@@ -1416,9 +1416,9 @@ float p_plyr_start(void) {
                     runtime->primary_mirror_bone_map;
             }
             if (aproc->pid == 0x1001) {
-                initialize_player_shadow(0x6002, shadow);
+                init_plyr_shadow(0x6002, shadow);
             } else {
-                initialize_player_shadow(0x6003, shadow);
+                init_plyr_shadow(0x6003, shadow);
             }
         }
     }
@@ -1465,7 +1465,7 @@ float p_plyr_start(void) {
     }
 
     plyr_pdata = (PlyrPdata*)apdata;
-    sidekick = MK_HDR_LIVE(plyr_pdata->tracked_obj, plyr_pdata->tracked_obj_instance);
+    sidekick = MK_HDR_LIVE(plyr_pdata->tracked_obj.obj, plyr_pdata->tracked_obj.instance);
 
     plyr_obj = sidekick;
     proc = MK_LIVE(plyr_pdata->anim_proc, (int)plyr_pdata->anim_proc_instance);
@@ -1479,10 +1479,10 @@ float p_plyr_start(void) {
         }
         g_perform_validation = 0;
     }
-    proc = MK_LIVE(plyr_pdata->left_hand_anim_proc, (int)plyr_pdata->left_hand_anim_instance);
+    proc = MK_LIVE(plyr_pdata->left_hand_anim.proc, (int)plyr_pdata->left_hand_anim.instance);
 
     plyr_lefthand_anim_proc = proc;
-    proc = MK_LIVE(plyr_pdata->right_hand_anim_proc, (int)plyr_pdata->right_hand_anim_instance);
+    proc = MK_LIVE(plyr_pdata->right_hand_anim.proc, (int)plyr_pdata->right_hand_anim.instance);
 
     plyr_righthand_anim_proc = proc;
     if (g_game_info.plyr0.slot.mirror_a != 0 &&
@@ -1587,7 +1587,7 @@ void delete_player(int player_index) {
         return;
     }
     if (player->slot.pdata != 0) {
-        object = MK_HDR_LIVE(player->slot.pdata->tracked_obj, player->slot.pdata->tracked_obj_instance);
+        object = MK_HDR_LIVE(player->slot.pdata->tracked_obj.obj, player->slot.pdata->tracked_obj.instance);
 
         if (object != 0) {
             MkObj* mirror = player->slot.mirror_a;
@@ -1598,8 +1598,8 @@ void delete_player(int player_index) {
                 }
                 player->slot.mirror_a = 0;
             }
-            player->slot.pdata->tracked_obj = 0;
-            player->slot.pdata->tracked_obj_instance = 0;
+            player->slot.pdata->tracked_obj.obj = 0;
+            player->slot.pdata->tracked_obj.instance = 0;
             if (player->slot.mirror_b != 0) {
                 MkHdr* shadow = (MkHdr*)player->slot.mirror_b;
                 if (shadow->instance != 0) {
@@ -1704,7 +1704,7 @@ static void setup_plyr_anims(PlyrPdata* pdata) {
     int mode;
     int load_signs;
 
-    object = MK_HDR_LIVE(pdata->tracked_obj, pdata->tracked_obj_instance);
+    object = MK_HDR_LIVE(pdata->tracked_obj.obj, pdata->tracked_obj.instance);
 
     if (object == 0) {
         return;
@@ -1713,14 +1713,14 @@ static void setup_plyr_anims(PlyrPdata* pdata) {
     BIND_PLAYER_ANIM(
         create_mkproc_anim, pdata->anim_proc, pdata->anim_proc_instance);
     BIND_PLAYER_ANIM(
-        create_mkproc_hand_anim, pdata->left_hand_anim_proc,
-        pdata->left_hand_anim_instance);
+        create_mkproc_hand_anim, pdata->left_hand_anim.proc,
+        pdata->left_hand_anim.instance);
     BIND_PLAYER_ANIM(
         create_mkproc_hand_anim, pdata->field_7C.proc,
         pdata->field_7C.instance);
     BIND_PLAYER_ANIM(
-        create_mkproc_hand_anim, pdata->right_hand_anim_proc,
-        pdata->right_hand_anim_instance);
+        create_mkproc_hand_anim, pdata->right_hand_anim.proc,
+        pdata->right_hand_anim.instance);
     BIND_PLAYER_ANIM(
         create_mkproc_hand_anim, pdata->field_84.proc,
         pdata->field_84.instance);
@@ -1753,8 +1753,8 @@ static void setup_plyr_anims(PlyrPdata* pdata) {
 
     if (pdata->face_animations[0] != 0) {
         BIND_PLAYER_ANIM(
-            create_mkproc_face_anim, pdata->face_anim_proc,
-            pdata->face_anim_proc_instance);
+            create_mkproc_face_anim, pdata->face_anim.proc,
+            pdata->face_anim.instance);
         BIND_PLAYER_ANIM(
             create_mkproc_face_anim, pdata->field_8C.proc,
             pdata->field_8C.instance);
@@ -1859,7 +1859,7 @@ static inline MkObj* create_player_load_costume(PlyrInfo* player) {
     return loaded_model_as_mkobj(object);
 }
 
-static inline void create_player_attach_face_texture(PlyrInfo* player) {
+static inline void init_player_facial_damage(PlyrInfo* player) {
     int art_slot;
     const char* face_texture;
     PlyrPdata* pdata = player->slot.pdata;
@@ -2039,15 +2039,15 @@ void create_player(int player_index, PlyrInfo* player) {
         return;
     }
 
-    player->slot.pdata->tracked_obj = player->slot.mirror_a;
-    player->slot.pdata->tracked_obj_instance =
+    player->slot.pdata->tracked_obj.obj = player->slot.mirror_a;
+    player->slot.pdata->tracked_obj.instance =
         player->slot.mirror_a->hdr.instance;
-    create_player_attach_face_texture(player);
+    init_player_facial_damage(player);
 
     player->slot.mirror_a->flags.gravity_enabled = 1;
     player->slot.mirror_a->flags.rotation_enabled = 1;
-    player->slot.pdata->tracked_obj = player->slot.mirror_a;
-    player->slot.pdata->tracked_obj_instance =
+    player->slot.pdata->tracked_obj.obj = player->slot.mirror_a;
+    player->slot.pdata->tracked_obj.instance =
         player->slot.mirror_a->hdr.instance;
     player->slot.mirror_a->flags.bit09_4 = 1;
     player->slot.mirror_a->flags.launched = 1;
@@ -2630,7 +2630,7 @@ void start_plyrs(void) {
     xfer_proc(g_game_info.plyr1.idle_proc, p_plyr_start);
 }
 
-static inline void randomize_player(PlyrInfo* player) {
+static inline void rnd_plyr(PlyrInfo* player) {
     int character;
     int attempts = 0;
     int alternate;
@@ -2649,8 +2649,8 @@ static inline void randomize_player(PlyrInfo* player) {
 }
 
 void rnd_plyrs(void) {
-    randomize_player(&g_game_info.plyr0);
-    randomize_player(&g_game_info.plyr1);
+    rnd_plyr(&g_game_info.plyr0);
+    rnd_plyr(&g_game_info.plyr1);
     resolve_alternate_palettes(&g_game_info.plyr1);
 }
 
@@ -2751,17 +2751,17 @@ void vdestroy_mkpdata_plyr(PlyrPdata* pdata) {
 
 #pragma opt_common_subs off
 void destroy_mkpdata_plyr(PlyrPdata* pdata) {
-    DESTROY_PLYR_REF(pdata->tracked_obj, pdata->tracked_obj_instance);
+    DESTROY_PLYR_REF(pdata->tracked_obj.obj, pdata->tracked_obj.instance);
     DESTROY_PLYR_REF(
         pdata->aux_weapon_latch.obj, pdata->aux_weapon_latch.instance);
     DESTROY_PLYR_REF(pdata->mirror_obj.obj, pdata->mirror_obj.instance);
     DESTROY_PLYR_REF(pdata->anim_proc, pdata->anim_proc_instance);
     DESTROY_PLYR_REF(
-        pdata->left_hand_anim_proc, pdata->left_hand_anim_instance);
+        pdata->left_hand_anim.proc, pdata->left_hand_anim.instance);
     DESTROY_PLYR_REF(
-        pdata->right_hand_anim_proc, pdata->right_hand_anim_instance);
+        pdata->right_hand_anim.proc, pdata->right_hand_anim.instance);
     DESTROY_PLYR_REF(
-        pdata->face_anim_proc, pdata->face_anim_proc_instance);
+        pdata->face_anim.proc, pdata->face_anim.instance);
     DESTROY_PLYR_REF(pdata->field_7C.proc, pdata->field_7C.instance);
     DESTROY_PLYR_REF(pdata->field_84.proc, pdata->field_84.instance);
     DESTROY_PLYR_REF(pdata->field_8C.proc, pdata->field_8C.instance);
@@ -2793,25 +2793,25 @@ PlyrPdata* get_mkpdata_plyr(void) {
         free_mkpdata_plyrs = pdata->vtbl;
         pdata->vtbl = &vtbl_mkpdata_plyr;
         mk_set_instance(&pdata->instance);
-        pdata->tracked_obj = 0;
-        pdata->tracked_obj_instance = 0;
+        pdata->tracked_obj.obj = 0;
+        pdata->tracked_obj.instance = 0;
         pdata->held_opponent_latch.obj = 0;
         pdata->held_opponent_latch.instance = 0;
         pdata->aux_weapon_latch.obj = 0;
         pdata->aux_weapon_latch.instance = 0;
         pdata->mirror_obj.obj = 0;
         pdata->mirror_obj.instance = 0;
-        pdata->hold_proc = 0;
-        pdata->hold_proc_instance = 0;
+        pdata->hold.proc = 0;
+        pdata->hold.instance = 0;
         pdata->item_links = 0;
         pdata->anim_proc = 0;
         pdata->anim_proc_instance = 0;
-        pdata->left_hand_anim_proc = 0;
-        pdata->left_hand_anim_instance = 0;
-        pdata->right_hand_anim_proc = 0;
-        pdata->right_hand_anim_instance = 0;
-        pdata->face_anim_proc = 0;
-        pdata->face_anim_proc_instance = 0;
+        pdata->left_hand_anim.proc = 0;
+        pdata->left_hand_anim.instance = 0;
+        pdata->right_hand_anim.proc = 0;
+        pdata->right_hand_anim.instance = 0;
+        pdata->face_anim.proc = 0;
+        pdata->face_anim.instance = 0;
         pdata->field_7C.proc = 0;
         pdata->field_7C.instance = 0;
         pdata->field_84.proc = 0;
@@ -2971,10 +2971,10 @@ static inline void release_other_player_inline(void) {
     plyr_pdata->his_plyr_pdata->held_by_player = 0;
     plyr_pdata->his_plyr_pdata->hold_state = 0;
 
-    hold_proc = MK_LIVE(plyr_pdata->hold_proc, (int)plyr_pdata->hold_proc_instance);
+    hold_proc = MK_LIVE(plyr_pdata->hold.proc, (int)plyr_pdata->hold.instance);
     if (hold_proc != 0) {
-        plyr_pdata->hold_proc = 0;
-        plyr_pdata->hold_proc_instance = 0;
+        plyr_pdata->hold.proc = 0;
+        plyr_pdata->hold.instance = 0;
         if (hold_proc->instance != 0) {
             hold_proc->vtbl->destroy(hold_proc);
         }
@@ -2994,7 +2994,7 @@ void release_other_player(void) {
 
 int check_release_other_player(void) {
     MkProc* hold_proc =
-        MK_LIVE(plyr_pdata->hold_proc, (int)plyr_pdata->hold_proc_instance);
+        MK_LIVE(plyr_pdata->hold.proc, (int)plyr_pdata->hold.instance);
 
     if (hold_proc != 0) {
         release_other_player_inline();
@@ -3047,7 +3047,7 @@ MkHdr* plyr_grab_other_flip_states(
 
     held = MK_HDR_LIVE(plyr_pdata->held_opponent_latch.obj, plyr_pdata->held_opponent_latch.instance);
 
-    hold_proc = MK_LIVE(plyr_pdata->hold_proc, (int)plyr_pdata->hold_proc_instance);
+    hold_proc = MK_LIVE(plyr_pdata->hold.proc, (int)plyr_pdata->hold.instance);
 
     if (held != 0 || hold_proc != 0) {
         return (MkHdr*)hold_proc;
@@ -3094,8 +3094,8 @@ MkHdr* plyr_grab_other_flip_states(
         matcher->flags_08.flip_parent_angle_y = 1;
         matcher->flags_08.release_parent_weight = 1;
         matcher->child_weight = 0.75f;
-        plyr_pdata->hold_proc = (MkProc*)matcher;
-        plyr_pdata->hold_proc_instance = matcher->hdr.instance;
+        plyr_pdata->hold.proc = (MkProc*)matcher;
+        plyr_pdata->hold.instance = matcher->hdr.instance;
     }
     return (MkHdr*)matcher;
 }

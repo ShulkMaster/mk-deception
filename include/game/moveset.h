@@ -66,18 +66,10 @@ typedef struct PlyrStyleDefinition {
 
 typedef PlyrStyleDefinition PlyrMoveBlendData;
 
-typedef struct PlyrMirrorObjLatch {
-    MkObj* obj;
-    unsigned int instance;
-} PlyrMirrorObjLatch;
-
 typedef struct PlyrWeaponMirrorSlot {
-    PlyrMirrorObjLatch primary;
-    PlyrMirrorObjLatch mirror;
-    union {
-        PlyrMirrorObjLatch secondary;
-        MkHdrLatch secondary_hdr;
-    };
+    MkObjRef primary;
+    MkObjRef mirror;
+    MkObjRef secondary;
 } PlyrWeaponMirrorSlot;
 
 #ifdef VERSION_GQNE5D
@@ -103,14 +95,14 @@ typedef struct GlobalMoveset {
             unsigned int primary_weapon_instance;
             MkObj* reflection_weapon;
             unsigned int reflection_weapon_instance;
-            PlyrMirrorObjLatch weapon_latch_1C;
+            MkObjRef weapon_latch_1C;
             MkObj* secondary_weapon;
             unsigned int secondary_weapon_instance;
 #ifdef VERSION_GQNE5D
-            PlyrMirrorObjLatch weapon_latches_2C[8];
+            MkObjRef weapon_latches_2C[8];
 #endif
 #ifdef VERSION_SLUS_208_81
-            PlyrMirrorObjLatch weapon_latches_2C[2];
+            MkObjRef weapon_latches_2C[2];
 #endif
         };
     };

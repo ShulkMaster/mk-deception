@@ -93,9 +93,9 @@ void run_reaction_cleanup_function(PlyrPdata* player) {
         saved_object = plyr_obj;
         saved_opponent_object = his_obj;
         his_pdata = player->his_plyr_pdata;
-        object = MK_HDR_LIVE(player->tracked_obj, player->tracked_obj_instance);
+        object = MK_HDR_LIVE(player->tracked_obj.obj, player->tracked_obj.instance);
         plyr_obj = object;
-        opponent_object = MK_HDR_LIVE(player->his_plyr_pdata->tracked_obj, player->his_plyr_pdata->tracked_obj_instance);
+        opponent_object = MK_HDR_LIVE(player->his_plyr_pdata->tracked_obj.obj, player->his_plyr_pdata->tracked_obj.instance);
         his_obj = opponent_object;
         if (object == 0 || opponent_object == 0) {
             return;
@@ -273,7 +273,7 @@ void high_flash_check(void) {
     check_hit_flash(0x1D, 1.7f);
 }
 
-static inline void fight_fx_flash(
+static inline void launch_emitter_at_obj_emit_based_with_offset(
     int player,
     MkObj* object,
     const char* effect_name,
@@ -306,7 +306,7 @@ void fight_fx_im_hit_with_breaker_flash(
     int bone,
     int use_bone,
     float y_offset) {
-    fight_fx_flash(player, object, "breaker_hit_fx", bone, use_bone, y_offset);
+    launch_emitter_at_obj_emit_based_with_offset(player, object, "breaker_hit_fx", bone, use_bone, y_offset);
 }
 #pragma auto_inline reset
 
@@ -317,7 +317,7 @@ void fight_fx_im_hit_flash(
     int use_bone,
     ScriptRawArgs* script_args,
     float y_offset) {
-    fight_fx_flash(player, object, "hit_fx", bone, use_bone, y_offset);
+    launch_emitter_at_obj_emit_based_with_offset(player, object, "hit_fx", bone, use_bone, y_offset);
 }
 
 void general_flash_fx(
@@ -327,7 +327,7 @@ void general_flash_fx(
     int bone,
     int use_bone,
     float y_offset) {
-    fight_fx_flash(player, object, effect_name, bone, use_bone, y_offset);
+    launch_emitter_at_obj_emit_based_with_offset(player, object, effect_name, bone, use_bone, y_offset);
 }
 
 static inline void start_blade_clash_fx(
@@ -398,11 +398,11 @@ static inline void reaction_cleanup_active_player(void) {
         saved_opponent_object = his_obj;
         plyr_pdata = saved_player;
         his_pdata = saved_player->his_plyr_pdata;
-        cleanup_object = MK_HDR_LIVE(saved_player->tracked_obj, saved_player->tracked_obj_instance);
+        cleanup_object = MK_HDR_LIVE(saved_player->tracked_obj.obj, saved_player->tracked_obj.instance);
 
         plyr_obj = cleanup_object;
         cleanup_opponent_object =
-            MK_HDR_LIVE(saved_player->his_plyr_pdata->tracked_obj, saved_player->his_plyr_pdata->tracked_obj_instance);
+            MK_HDR_LIVE(saved_player->his_plyr_pdata->tracked_obj.obj, saved_player->his_plyr_pdata->tracked_obj.instance);
         his_obj = cleanup_opponent_object;
         if (cleanup_object != 0 && cleanup_opponent_object != 0) {
             saved_cmdscript = active_cmdscript;
@@ -466,7 +466,7 @@ int reaction_xfer_remote(
     saved_state = plyr_pdata->state;
     original_previous_state = plyr_pdata->previous_state;
     plyr_obj->flags.wall_restricted = 0;
-    hold_proc = MK_HDR_LIVE(plyr_pdata->hold_proc, plyr_pdata->hold_proc_instance);
+    hold_proc = MK_HDR_LIVE(plyr_pdata->hold.proc, plyr_pdata->hold.instance);
     if (hold_proc != 0) {
         release_other_player();
         if (plyr_pdata == g_game_info.plyr0.slot.pdata) {
@@ -666,7 +666,7 @@ int reaction_xfer_him(int reaction, float damage_scale, int block_type) {
     saved_state = plyr_pdata->state;
     original_previous_state = plyr_pdata->previous_state;
     plyr_obj->flags.wall_restricted = 0;
-    hold_proc = MK_HDR_LIVE(plyr_pdata->hold_proc, plyr_pdata->hold_proc_instance);
+    hold_proc = MK_HDR_LIVE(plyr_pdata->hold.proc, plyr_pdata->hold.instance);
 
     if (hold_proc != 0) {
         release_other_player();

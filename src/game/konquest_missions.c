@@ -122,7 +122,7 @@ struct KonquestSuccessCondition {
 };
 
 struct KonquestBackgroundBox {
-    struct KonquestScreenLatch pieces[5];
+    ScreenObjLatch pieces[5];
 };
 
 struct KonquestRequiredAttack {
@@ -193,8 +193,8 @@ struct KonquestMissionState {
     unsigned int player_one_switch_state;
     unsigned int player_two_switch_state;
     int field_30C;
-    struct KonquestStringLatch move_string;
-    struct KonquestStringLatch move_param_string;
+    StringObjLatch move_string;
+    StringObjLatch move_param_string;
     StringObj* progress_string;
     unsigned int progress_string_instance;
     StringObj* countdown_string;
@@ -206,7 +206,7 @@ struct KonquestMissionState {
     unsigned int script_process_instance;
     MkObj* monk;
     unsigned int monk_instance;
-    struct KonquestTextureLatch monk_face_texture;
+    AniTextureControlItem monk_face_texture;
     PlyrInfo* fight;
     PlyrInfo* drone;
     int num_rounds;
@@ -310,7 +310,7 @@ static float p_finish_transform_player(void);
 static void start_hero_transform_effect(MkObj* object);
 static float p_blood_rush(void);
 
-static inline void hide_screen_latch(struct KonquestScreenLatch* latch) {
+static inline void hide_screen_latch(ScreenObjLatch* latch) {
     ScreenObj* object = MK_LIVE(latch->object, latch->instance);
 
     if (object != 0) {
@@ -329,7 +329,7 @@ static void hide_background_box(int style) {
 }
 
 static inline ScreenObj* load_prompt(
-    struct TextWindowPdata* pdata, struct KonquestScreenLatch* latch,
+    struct TextWindowPdata* pdata, ScreenObjLatch* latch,
     const char* name, int insert) {
     ScreenObj* object = MK_LIVE(latch->object, latch->instance);
 
@@ -349,7 +349,7 @@ static inline ScreenObj* load_prompt(
 }
 
 static inline void place_frame_piece(
-    struct KonquestScreenLatch* latch, int x, int y,
+    ScreenObjLatch* latch, int x, int y,
     float scale_x, float scale_y, int scaled) {
     ScreenObj* object = MK_LIVE(latch->object, latch->instance);
 
@@ -369,11 +369,11 @@ static inline void place_frame_piece(
 }
 
 static inline ScreenObj* screen_latch_live_object(
-    const struct KonquestScreenLatch* latch) {
+    const ScreenObjLatch* latch) {
     return MK_LIVE(latch->object, latch->instance);
 }
 
-static inline void destroy_screen_latch(struct KonquestScreenLatch* latch) {
+static inline void destroy_screen_latch(ScreenObjLatch* latch) {
     if (screen_latch_live_object(latch) != 0) {
         ScreenObj* object = latch->object;
 
@@ -559,7 +559,7 @@ static void trial_load_monk(void) {
         }
         face_texture = konquest_create_monk_face_ani_texture(monk);
         if (face_texture != 0) {
-            mission_state->monk_face_texture.texture = face_texture;
+            mission_state->monk_face_texture.atc = face_texture;
             mission_state->monk_face_texture.instance = face_texture->instance;
         }
         return;
@@ -2043,7 +2043,7 @@ void trial_set_move_message(
 }
 
 static void create_backdrop_item(
-    struct KonquestScreenLatch* latch, unsigned int art_id, int x, int y,
+    ScreenObjLatch* latch, unsigned int art_id, int x, int y,
     int priority, int width, int height) {
     ScreenObj* object = MK_LIVE(latch->object, latch->instance);
 
@@ -3248,8 +3248,8 @@ void drone_lip_synch(int sound_id, LipSyncKeyframe* keyframes) {
     if (aproc->pid == 0x1001 || aproc->pid == 0x1002) {
         AnimPdata* animation;
 
-        process = MK_LIVE(plyr_pdata->face_anim_proc,
-            plyr_pdata->face_anim_proc_instance);
+        process = MK_LIVE(plyr_pdata->face_anim.proc,
+            plyr_pdata->face_anim.instance);
         if (process == 0) {
             return;
         }

@@ -538,7 +538,7 @@ static inline StorageProfileSlot* find_next_matching_profile(
 #define PPL_LIST_PID_P2 0x9027
 #define PPL_NAME_SLOTS 14
 
-static inline int ppl_count_matching_profiles(const unsigned char* code) {
+static inline int count_all_matching_codes(const unsigned char* code) {
     int device;
     int slotIndex;
     int count;
@@ -557,7 +557,7 @@ static inline int ppl_count_matching_profiles(const unsigned char* code) {
     return count;
 }
 
-static inline int ppl_fill_matching_names(
+static inline int ppl_get_multi_profile_names(
     const unsigned char* code, char** out) {
     int device;
     int slotIndex;
@@ -627,7 +627,7 @@ static inline int are_names_the_same(char* first, char* second) {
     return 1;
 }
 
-static inline int profile_count_available_named(char* name) {
+static inline int count_all_matching_names(char* name) {
     int device;
     int slot;
     int hits;
@@ -761,7 +761,7 @@ int does_name_already_exist(const char* name) {
     }
     profile_normalize_name(local);
 
-    return profile_count_available_named(local) != 0;
+    return count_all_matching_names(local) != 0;
 }
 
 static void pne_set_players_name_to_default(char* name, int* charPos) {
@@ -775,7 +775,7 @@ static void pne_set_players_name_to_default(char* name, int* charPos) {
     while (matches != 0 && suffix < 0x63) {
         suffix++;
         sprintf(name, "%s %d", nbc_find_text(0xb, 1), suffix);
-        matches = profile_count_available_named(name);
+        matches = count_all_matching_names(name);
     }
 
     nameLen = strlen(name);
@@ -990,7 +990,7 @@ StorageProfileSlot* scan_storage_for_code(int* state, int player, int port,
             fire_screen_studio_event(0x1FE4, 1);
         }
 
-        matchCount = ppl_count_matching_profiles(code);
+        matchCount = count_all_matching_codes(code);
         switch (matchCount) {
         case 0:
             *device = -1;
@@ -1023,7 +1023,7 @@ StorageProfileSlot* scan_storage_for_code(int* state, int player, int port,
         timer = 0;
 
         while (selected == 0) {
-            matchCount = ppl_count_matching_profiles(code);
+            matchCount = count_all_matching_codes(code);
             if (previousCount != matchCount) {
                 goto rescan;
             }
@@ -1084,7 +1084,7 @@ int ppl_get_multi_profile_count(int player) {
         list = (ProfileCodePdata*)pdata_of_proc(proc);
         if (list != 0) {
             code = list->code;
-            count = ppl_count_matching_profiles(code);
+            count = count_all_matching_codes(code);
         }
     }
     return count;
@@ -1170,7 +1170,7 @@ int ppl_get_multi_profile_names_p1(char** out) {
         list = (ProfileCodePdata*)pdata_of_proc(proc);
         if (list != 0) {
             code = list->code;
-            count = ppl_fill_matching_names(code, out);
+            count = ppl_get_multi_profile_names(code, out);
         }
     }
     return count;
@@ -1192,7 +1192,7 @@ int ppl_get_multi_profile_names_p2(char** out) {
         list = (ProfileCodePdata*)pdata_of_proc(proc);
         if (list != 0) {
             code = list->code;
-            count = ppl_fill_matching_names(code, out);
+            count = ppl_get_multi_profile_names(code, out);
         }
     }
     return count;

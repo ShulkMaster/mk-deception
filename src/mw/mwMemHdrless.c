@@ -73,7 +73,7 @@ void* hdrlessHeapAlloc(u32 size, _mwMemHeap* heap, u32 flags, MwMemMallocRequest
     return result;
 }
 
-static inline void hdrlessHeapAlignArena(_mwMemHeap* heap) {
+static inline void hdrlessHeapCorrectPads(_mwMemHeap* heap) {
     u32 alignment_inverse;
     u32 alignment_mask;
     u32 block_size;
@@ -101,7 +101,7 @@ static inline void hdrlessHeapResetArena(_mwMemHeap* heap) {
     u32 index;
     u8 arena_padding;
 
-    hdrlessHeapAlignArena(heap);
+    hdrlessHeapCorrectPads(heap);
     index = 0;
     heap->usedList = 0;
     heap->freeList = 0;

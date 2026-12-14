@@ -61,11 +61,6 @@ struct LadderPlacement {
 };
 
 
-struct LadderStringRef {
-    StringObj* object;
-    unsigned int instance;
-};
-
 struct LadderHudEntry {
     int background_id;
     char* texture_name;
@@ -499,7 +494,7 @@ int ladder_piece_bones[18] = {
 };
 
 static struct LadderEntry* current_ladder_tbl;
-static struct LadderStringRef bgnd_name_item;
+static StringObjLatch bgnd_name_item;
 static int curr_ladder_char;
 static int curr_ladder_pos;
 

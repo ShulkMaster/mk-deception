@@ -702,7 +702,7 @@ void pz_fighter_event(PuzzleFighterEvent* event) {
     }
 }
 
-static inline void pz_fighter_compact_requests(unsigned int priority)
+static void pz_fighter_clear_out_buffered_msgs(unsigned int priority)
 {
     unsigned int index;
     unsigned int copy_index;
@@ -752,7 +752,7 @@ static inline void pz_fighter_request_breakout(
         }
     }
 }
-static inline int pz_fighter_request_is_accepted(
+static int pz_fighter_accept_new_move(
     unsigned int move, unsigned int priority)
 {
     unsigned int index;
@@ -774,7 +774,7 @@ static inline int pz_fighter_request_is_accepted(
     }
     return 1;
 }
-static inline int pz_fighter_request_can_continue(
+static int pz_fighter_continuation_move(
     unsigned int player, unsigned int move, unsigned int priority,
     unsigned int event_type)
 {
@@ -822,7 +822,7 @@ static void pz_fighter_fight_request(
 
     pz_fighter_classify_move_8012260C(
         block_count, chain_count, &move, &priority, event_type);
-    continuation = pz_fighter_request_can_continue(
+    continuation = pz_fighter_continuation_move(
         player, move, priority, event_type);
 
     if (continuation == 1) {
@@ -832,7 +832,7 @@ static void pz_fighter_fight_request(
         return;
     }
 
-    accepted = pz_fighter_request_is_accepted(move, priority);
+    accepted = pz_fighter_accept_new_move(move, priority);
 
     if (!accepted) {
         return;
@@ -858,7 +858,7 @@ static void pz_fighter_fight_request(
         return;
     }
 
-    pz_fighter_compact_requests(priority);
+    pz_fighter_clear_out_buffered_msgs(priority);
 
     pz_fighter_request_breakout(player, priority);
 
@@ -1076,7 +1076,7 @@ static inline int pz_super_bar_above(unsigned int player, float level) {
     return 0;
 }
 
-static inline int pz_fighter_has_pending_event_one(void) {
+static int is_special_move_pending(void) {
     unsigned int index;
 
     for (index = 0; index < g_pz_fighters_engine.pending_move_count; index++) {
@@ -1196,7 +1196,7 @@ static float p_puzzle_fighter_master(void) {
                    state1 == 4) {
             pz_fighter_individual_plyr_do_something(1, state1);
         } else {
-            pending_active = pz_fighter_has_pending_event_one();
+            pending_active = is_special_move_pending();
             if (pending_active == 1 &&
                 pz_fighter_state_pair_invalid(state1, state2) == 0) {
                 xfer_proc(

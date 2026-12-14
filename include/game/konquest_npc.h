@@ -20,7 +20,7 @@ struct KonquestNpcAnimState {
     int state_08;
     MkObj* object;
     struct CollisionObj* editor_object;
-    struct KonquestTextureLatch texture_latch;
+    AniTextureControlItem texture_latch;
     union {
         int dialog_anim;
         struct KonquestDialogAnimation* dialog_sequence;

@@ -52,7 +52,7 @@ static void apply_special_fx_to_player(void* texture);
 
 struct FreezeLightPdata {
     MkHdr hdr;
-    PlyrMirrorObjLatch* light;
+    MkObjRef* light;
     MkObj* player_object;
     PlyrPdata* player;
 };
@@ -99,11 +99,6 @@ union FxScreenLoadFlags {
     struct FxScreenLoadFlagBits bits;
 };
 
-struct FxScreenObjLatch {
-    ScreenObj* object;
-    unsigned int instance;
-};
-
 struct FxRayPlane {
     int axis;
     float coordinate;
@@ -139,16 +134,16 @@ struct FightingStyleSignPdata {
 
 ScreenObj* player_fstyle_sign[2] = { 0, 0 };
 static struct LensFlareData flare_data;
-PlyrMirrorObjLatch p1_freeze_light_item;
-PlyrMirrorObjLatch p2_freeze_light_item;
-FxHdrLatch p1_freeze_proc_item;
-FxHdrLatch p2_freeze_proc_item;
+MkObjRef p1_freeze_light_item;
+MkObjRef p2_freeze_light_item;
+MkHdrLatch p1_freeze_proc_item;
+MkHdrLatch p2_freeze_proc_item;
 GroundFxCallback small_ground_fx;
 GroundFxCallback large_ground_fx;
-static struct FxScreenObjLatch p1_skewer_item;
-static struct FxScreenObjLatch p1_skewer_tip_item;
-static struct FxScreenObjLatch p2_skewer_item;
-static struct FxScreenObjLatch p2_skewer_tip_item;
+static ScreenObjLatch p1_skewer_item;
+static ScreenObjLatch p1_skewer_tip_item;
+static ScreenObjLatch p2_skewer_item;
+static ScreenObjLatch p2_skewer_tip_item;
 static int f_p1_showing_fatatality;
 static int f_p2_showing_fatatality;
 static int f_p1_show_fatality_off;
@@ -256,7 +251,7 @@ static int cam_to_sun_blocked(
     if (count == 0 || planes == 0) {
         return 0;
     }
-    camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
+    camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
     if (camera == 0) {
         return 0;
     }
@@ -274,7 +269,7 @@ static void calc_angle_cam_to_sun(Vec* angles) {
     MkObj* camera;
     Vec direction;
 
-    camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
+    camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
     uv_v3_to_v3(&direction, &camera->pos.value, &sun);
     v3_to_xy_ang(angles, &direction);
     angles->x -= camera->ang.x;
@@ -363,7 +358,7 @@ float lensflare_proc2(void) {
     float horizontal;
 
     pdata = (struct LensflarePdata*)apdata;
-    camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
+    camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
 
     if (camera == 0) {
         mkproc_die();
@@ -1023,7 +1018,7 @@ RpAtomic* set_atomic_material_alpha(RpAtomic* atomic, unsigned int alpha) {
 }
 
 static float p_freeze_light(void) {
-    PlyrMirrorObjLatch* item;
+    MkObjRef* item;
     struct FreezeLightPdata* pdata;
     MkObj* light;
 
@@ -1048,8 +1043,8 @@ static float p_freeze_light(void) {
 void unfreeze_player(void) {
     MkObj* player_object;
     PlyrPdata* player;
-    PlyrMirrorObjLatch* light_latch;
-    FxHdrLatch* proc_latch;
+    MkObjRef* light_latch;
+    MkHdrLatch* proc_latch;
     MkObj* object;
     MkHdr* hdr;
 
@@ -1117,7 +1112,7 @@ void unfreeze_player(void) {
         object->hdr.typed_vtbl->destroy(&object->hdr);
     }
 
-    hdr = MK_LIVE(proc_latch->object, proc_latch->instance);
+    hdr = MK_LIVE(proc_latch->hdr, proc_latch->instance);
 
     if (hdr != 0 && hdr->instance != 0U) {
         hdr->typed_vtbl->destroy(hdr);
@@ -1148,9 +1143,9 @@ void freeze_player(void) {
 static void apply_special_fx_to_player(void* texture) {
     MkObj* player_object;
     PlyrPdata* player;
-    PlyrMirrorObjLatch* light_latch;
+    MkObjRef* light_latch;
     int proc_id;
-    FxHdrLatch* proc_latch;
+    MkHdrLatch* proc_latch;
     struct FreezeLightPdata* proc_data;
     MkObj* object;
     MkObj* light;
@@ -1219,7 +1214,7 @@ static void apply_special_fx_to_player(void* texture) {
             proc_id, FX_FREEZE_PROC_PRIORITY, p_freeze_light, sizeof(*proc_data),
             (MkHdr**)&proc_data);
         if (proc != 0) {
-            proc_latch->object = &proc->hdr;
+            proc_latch->hdr = &proc->hdr;
             proc_latch->instance = proc->instance;
             proc_data->light = light_latch;
             proc_data->player_object = player_object;

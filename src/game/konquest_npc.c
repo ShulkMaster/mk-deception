@@ -89,7 +89,7 @@ struct NpcManagerModelSlot;
 struct NpcManagerModelSlot {
     unsigned int art_id;
     MkObj* object;
-    struct KonquestTextureLatch texture_latch;
+    AniTextureControlItem texture_latch;
     KonquestNpcData* data;
     float age;
     int available;
@@ -107,15 +107,10 @@ struct NpcManagerPdata {
     struct NpcManagerModelSlot models[22];
 };
 
-struct BloodFallObjectRef {
-    MkObj* object;
-    unsigned int instance;
-};
-
 struct BloodFallPdata {
     MkHdr hdr;
     float ground_y;
-    struct BloodFallObjectRef objects[3];
+    MkObjRef objects[3];
     unsigned int emitters[3];
 };
 
@@ -655,7 +650,7 @@ static int is_this_a_current_event_for_today( const KonquestTime* event);
 
 static inline AniTextureControl* npc_get_lip_texture(
     struct KonquestNpcAnimState* animation) {
-    AniTextureControl* texture = animation->texture_latch.texture;
+    AniTextureControl* texture = animation->texture_latch.atc;
     if (texture != 0) {
         if (texture->instance == animation->texture_latch.instance) {
             return texture;
@@ -899,7 +894,7 @@ static void npc_manager_find_model_for_npc(KonquestNpc* npc) {
                     struct KonquestNpcAnimState* animation;
 
                     npc->animation->object = manager->models[index].object;
-                    lip_texture = MK_LIVE(manager->models[index].texture_latch.texture, manager->models[index].texture_latch.instance);
+                    lip_texture = MK_LIVE(manager->models[index].texture_latch.atc, manager->models[index].texture_latch.instance);
 
                     if (!lip_texture) {
                         if (npc->art_id == 0) {
@@ -919,7 +914,7 @@ static void npc_manager_find_model_for_npc(KonquestNpc* npc) {
                                 0x6002B, npc->art_id,
                                 npc->animation->object->clump, 1);
                             if (lip_texture != 0) {
-                                manager->models[index].texture_latch.texture = lip_texture;
+                                manager->models[index].texture_latch.atc = lip_texture;
                                 manager->models[index].texture_latch.instance =
                                     lip_texture->instance;
                             }
@@ -1015,7 +1010,7 @@ static void npc_manager_load_new_npc_model(KonquestNpc* npc) {
         slot->art_id = art_id;
         slot->object = object;
         if (lip_texture != 0) {
-            slot->texture_latch.texture = lip_texture;
+            slot->texture_latch.atc = lip_texture;
             slot->texture_latch.instance = lip_texture->instance;
         }
         slot->age = 0.0f;
@@ -1025,7 +1020,7 @@ static void npc_manager_load_new_npc_model(KonquestNpc* npc) {
     if (npc->animation != 0) {
         npc->animation->object = object;
         if (lip_texture != 0) {
-            npc->animation->texture_latch.texture = lip_texture;
+            npc->animation->texture_latch.atc = lip_texture;
             npc->animation->texture_latch.instance = lip_texture->instance;
         }
     }
@@ -1199,7 +1194,7 @@ void npc_make_visible(KonquestNpc* npc) {
             proc->destroy_cb = npc_post_sleep;
             npc->animation = animation;
             npc->proc = proc;
-            animation->texture_latch.texture = 0;
+            animation->texture_latch.atc = 0;
             animation->texture_latch.instance = 0;
             animation->owner_npc = npc;
             animation->proc = 0;
@@ -1233,12 +1228,12 @@ static void npc_manager_release_npc_model(KonquestNpc* npc) {
                 }
                 texture = npc_get_lip_texture(npc->animation);
                 if (texture != 0) {
-                    MkHdr* texture_hdr = (MkHdr*)npc->animation->texture_latch.texture;
+                    MkHdr* texture_hdr = (MkHdr*)npc->animation->texture_latch.atc;
 
                     if (texture_hdr->instance != 0) {
                         texture_hdr->typed_vtbl->destroy(texture_hdr);
                     }
-                    npc->animation->texture_latch.texture = 0;
+                    npc->animation->texture_latch.atc = 0;
                     npc->animation->texture_latch.instance = 0;
                 }
                 slot->data = 0;
@@ -4594,7 +4589,7 @@ float p_do_lip_synch(void) {
                         lip->player.animation, animation, 3, 0.15f);
                 }
             } else {
-                AniTextureControl* texture = MK_LIVE(lip->texture_latch.texture, lip->texture_latch.instance);
+                AniTextureControl* texture = MK_LIVE(lip->texture_latch.atc, lip->texture_latch.instance);
 
                 if (texture != 0) {
                     set_ani_texture_frame(texture, frame);
@@ -4605,7 +4600,7 @@ float p_do_lip_synch(void) {
     }
     if (lip->mode == 1) {
         if (mslSoundIsValid(lip->sound_handle) == 0) {
-            AniTextureControl* texture = MK_LIVE(lip->texture_latch.texture, lip->texture_latch.instance);
+            AniTextureControl* texture = MK_LIVE(lip->texture_latch.atc, lip->texture_latch.instance);
 
             if (texture != 0) {
                 set_ani_texture_frame(texture, 0);
@@ -4618,7 +4613,7 @@ float p_do_lip_synch(void) {
             AniTextureControl* texture;
 
             snd_stop(lip->sound_handle);
-            texture = MK_LIVE(lip->texture_latch.texture, lip->texture_latch.instance);
+            texture = MK_LIVE(lip->texture_latch.atc, lip->texture_latch.instance);
 
             if (texture != 0) {
                 set_ani_texture_frame(texture, 0);
@@ -4652,7 +4647,7 @@ void npc_lip_synch(int sound_id, LipSyncKeyframe* keyframes) {
         lip->texture_latch = animation->texture_latch;
         lip->sound_handle = sound_id;
 
-        texture = MK_LIVE(lip->texture_latch.texture, lip->texture_latch.instance);
+        texture = MK_LIVE(lip->texture_latch.atc, lip->texture_latch.instance);
 
         if (texture != 0) {
             lip->keyframes = keyframes;
@@ -4681,7 +4676,7 @@ void kill_lip_sync_procs(void) {
                     KonquestLipSyncPdata* lip =
                         (KonquestLipSyncPdata*)pdata_of_proc(proc);
                     unsigned int sound_handle = lip->sound_handle;
-                    AniTextureControl* texture = MK_LIVE(lip->texture_latch.texture, lip->texture_latch.instance);
+                    AniTextureControl* texture = MK_LIVE(lip->texture_latch.atc, lip->texture_latch.instance);
 
                     if (sound_handle != 0) {
                         snd_stop(sound_handle);
@@ -5035,7 +5030,7 @@ static inline void npc_stop_lip_sync_procs(void) {
                     KonquestLipSyncPdata* lip =
                         (KonquestLipSyncPdata*)pdata_of_proc(proc);
                     unsigned int sound_handle = lip->sound_handle;
-                    texture = MK_LIVE(lip->texture_latch.texture, lip->texture_latch.instance);
+                    texture = MK_LIVE(lip->texture_latch.atc, lip->texture_latch.instance);
 
                     if (sound_handle != 0) {
                         snd_stop(sound_handle);
@@ -5642,7 +5637,7 @@ KonquestNpc* konquest_make_monk_an_npc(void) {
             animation->alpha = 0xFF;
             texture = konquest_create_monk_face_ani_texture(monk);
             if (texture != 0) {
-                animation->texture_latch.texture = texture;
+                animation->texture_latch.atc = texture;
                 animation->texture_latch.instance = texture->instance;
             }
             animation->owner_npc = npc;
@@ -5946,7 +5941,7 @@ static float p_blood_fall_control(void) {
     int index;
 
     for (index = 0; index < 3; index++) {
-        MkObj* object = MK_HDR_LIVE(pdata->objects[index].object, pdata->objects[index].instance);
+        MkObj* object = MK_HDR_LIVE(pdata->objects[index].obj, pdata->objects[index].instance);
         if (object != 0) {
             no_objects = 0;
             if (object->pos.value.y > pdata->ground_y) {
@@ -6049,7 +6044,7 @@ void npc_start_blood_fall(void) {
             }
             return;
         }
-        pdata->objects[index].object = object;
+        pdata->objects[index].obj = object;
         pdata->objects[index].instance = object->hdr.instance;
         pdata->emitters[index] = effect;
         fx_resume_emit(effect);
@@ -6311,7 +6306,7 @@ void make_damashi_npc(MkObj* object) {
             npc->animation = animation;
             npc->proc = proc;
             animation->alpha = 0xFF;
-            animation->texture_latch.texture = 0;
+            animation->texture_latch.atc = 0;
             animation->texture_latch.instance = 0;
             animation->owner_npc = npc;
             animation->proc = 0;

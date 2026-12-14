@@ -63,7 +63,7 @@ struct GxLightBlock {
 };
 
 RwMatrix SpecularMatrix;
-void* ImagePixels = loading_image;
+unsigned char* ImagePixels = loading_image;
 static RWbaimageUnk00* Image;
 static int MKSpecularInstances;
 

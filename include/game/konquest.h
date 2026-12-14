@@ -2,6 +2,7 @@
 #define GAME_KONQUEST_H
 
 #include "math/gxVect.h"
+#include "runtime/mk_obj.h"
 #include "runtime/mk_proc.h"
 #include "mwScreenEngine/TextureCollection.h"
 
@@ -22,11 +23,6 @@ struct KonquestNpcData;
 struct KonquestTileRecord;
 struct KonquestTime;
 void set_current_time(struct KonquestTime* time);
-
-struct KonquestStringLatch {
-    struct StringObj* object;
-    unsigned int instance;
-};
 
 struct KonquestRegionAsset {
     const struct MkFileEntry* fight_files;

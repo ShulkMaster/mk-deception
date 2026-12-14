@@ -817,7 +817,7 @@ void pz_fighter_reaction_xfer_him(int reaction) {
         plyr_pdata->scream_sound_handle = 0;
     }
 
-    hold_proc = MK_LIVE(plyr_pdata->hold_proc, plyr_pdata->hold_proc_instance);
+    hold_proc = MK_LIVE(plyr_pdata->hold.proc, plyr_pdata->hold.instance);
 
     if (hold_proc != 0) {
         release_other_player();

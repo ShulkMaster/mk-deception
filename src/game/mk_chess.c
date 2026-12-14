@@ -985,15 +985,15 @@ static inline void mk_chess_power_cell_announcement(void)
     }
 }
 
-static inline ScreenObj* mk_chess_live_screen(ChessScreenRef* owner) {
-    return MK_LIVE(owner->screen, owner->instance);
+static inline ScreenObj* mk_chess_live_screen(ScreenObjLatch* owner) {
+    return MK_LIVE(owner->object, owner->instance);
 }
 
 static inline void mk_chess_refresh_side_health(unsigned int side_index) {
     ScreenObj* bar;
 
     if (mk_chess_pdata->sides[side_index]->hud->selected_piece != 0) {
-        bar = MK_LIVE(mk_chess_pdata->sides[side_index]->team_art[3].screen,
+        bar = MK_LIVE(mk_chess_pdata->sides[side_index]->team_art[3].object,
                       mk_chess_pdata->sides[side_index]->team_art[3].instance);
         bar->scale_x = 6.0f * mk_chess_pdata->sides[side_index]->hud->selected_piece->health;
         if (side_index == 1) {
@@ -1075,19 +1075,19 @@ static inline void mk_chess_close_spell_bars_vertical(ChessHudState* hud, int ne
     ScreenObj* image;
     turn_controllers_off();
     hud->countdown += hud->field_14;
-    image = MK_LIVE(mk_chess_pdata->manager.bar_38.screen, mk_chess_pdata->manager.bar_38.instance);
+    image = MK_LIVE(mk_chess_pdata->manager.bar_38.object, mk_chess_pdata->manager.bar_38.instance);
     unhide_screen_obj(image);
     image->y += 8;
     image->scale_y -= 0.07f;
-    image = MK_LIVE(mk_chess_pdata->manager.bar_28.screen, mk_chess_pdata->manager.bar_28.instance);
+    image = MK_LIVE(mk_chess_pdata->manager.bar_28.object, mk_chess_pdata->manager.bar_28.instance);
     unhide_screen_obj(image);
     image->y -= hud->countdown;
-    image = MK_LIVE(mk_chess_pdata->manager.bar_30.screen, mk_chess_pdata->manager.bar_30.instance);
+    image = MK_LIVE(mk_chess_pdata->manager.bar_30.object, mk_chess_pdata->manager.bar_30.instance);
     unhide_screen_obj(image);
     image->y += hud->countdown;
     if (image->y > screen_height / 2 - 32) {
         image->y = screen_height / 2 - 32;
-        hide_screen_obj(MK_LIVE(mk_chess_pdata->manager.bar_38.screen, mk_chess_pdata->manager.bar_38.instance));
+        hide_screen_obj(MK_LIVE(mk_chess_pdata->manager.bar_38.object, mk_chess_pdata->manager.bar_38.instance));
         hud->state = next_state;
         snd_req(0x397);
         if (hud->side == 1) {
@@ -1106,14 +1106,14 @@ static inline int mk_chess_close_spell_bars_horizontal(ChessHudState* hud)
     ScreenObj* image;
     turn_controllers_off();
     hud->countdown += hud->field_14;
-    image = MK_LIVE(mk_chess_pdata->manager.bar_28.screen, mk_chess_pdata->manager.bar_28.instance);
+    image = MK_LIVE(mk_chess_pdata->manager.bar_28.object, mk_chess_pdata->manager.bar_28.instance);
     image->x += hud->countdown;
-    image = MK_LIVE(mk_chess_pdata->manager.bar_30.screen, mk_chess_pdata->manager.bar_30.instance);
+    image = MK_LIVE(mk_chess_pdata->manager.bar_30.object, mk_chess_pdata->manager.bar_30.instance);
     image->x += hud->countdown;
     if (image->x < -255 || image->x > screen_width) {
         hide_screen_obj(image);
-        hide_screen_obj(MK_LIVE(mk_chess_pdata->manager.bar_28.screen, mk_chess_pdata->manager.bar_28.instance));
-        hide_screen_obj(MK_LIVE(mk_chess_pdata->manager.bar_38.screen, mk_chess_pdata->manager.bar_38.instance));
+        hide_screen_obj(MK_LIVE(mk_chess_pdata->manager.bar_28.object, mk_chess_pdata->manager.bar_28.instance));
+        hide_screen_obj(MK_LIVE(mk_chess_pdata->manager.bar_38.object, mk_chess_pdata->manager.bar_38.instance));
         return 1;
     }
     return 0;
@@ -1735,11 +1735,6 @@ static inline void mk_chess_start_piece_initialization(ChessPiece* piece) {
     }
 }
 
-typedef struct ChessRingObjectRef {
-    MkObj* object;
-    unsigned int instance;
-} ChessRingObjectRef;
-
 typedef struct ChessMagicRingsPdata {
     MkHdr hdr;
     char pad08[4];
@@ -1752,7 +1747,7 @@ typedef struct ChessMagicRingsPdata {
     int fade_ticks;
     float initial_scale;
     Vec scale;
-    ChessRingObjectRef rings[2];
+    MkObjRef rings[2];
     int phase[2];
     float elapsed[2];
     int active[2];
@@ -2077,7 +2072,7 @@ static inline void mk_chess_slide_bottom_image(ChessSideHudState* hud,
 
 static inline void mk_chess_hide_bottom_team_image(ChessSideHudState* hud, int index)
 {
-    ScreenObj* image = MK_LIVE(mk_chess_pdata->sides[hud->saved_piece->side]->team_art[index].screen, mk_chess_pdata->sides[hud->saved_piece->side]->team_art[index].instance);
+    ScreenObj* image = MK_LIVE(mk_chess_pdata->sides[hud->saved_piece->side]->team_art[index].object, mk_chess_pdata->sides[hud->saved_piece->side]->team_art[index].instance);
     if (image != 0) hide_screen_obj(image);
 }
 
@@ -2650,9 +2645,9 @@ static inline void initialize_magic_ring(ChessMagicRingsPdata** data_ptr,
     (*data_ptr)->phase[i] = 0;
     (*data_ptr)->elapsed[i] = 1.0f + initial_scale / (*data_ptr)->scale_per_tick;
     (*data_ptr)->active[i] = 0;
-    (*data_ptr)->rings[i].object = 0;
+    (*data_ptr)->rings[i].obj = 0;
     (*data_ptr)->rings[i].instance = 0;
-    (*data_ptr)->rings[i].object = object;
+    (*data_ptr)->rings[i].obj = object;
     (*data_ptr)->rings[i].instance = object->hdr.instance;
     mk_insert(&object->hdr, &process->pdata_list_b);
     obj_create_sobjs(object);
@@ -3409,7 +3404,7 @@ static inline void append_chess_spell_row(ChessHudState* hud, ChessPiece* caster
     StringObj* string;
     if (mk_chess_hud_spell_available(caster, spell) == 0) {
         ScreenObj* image = MK_LIVE(
-            mk_chess_pdata->manager.spell_hud[*marker + 3].screen,
+            mk_chess_pdata->manager.spell_hud[*marker + 3].object,
             mk_chess_pdata->manager.spell_hud[*marker + 3].instance);
         image->pfx2d->verts[0].a = 255;
         image->x = *marker_x - image->pfx2d->tex_w / 2;
@@ -5026,7 +5021,7 @@ static void mk_chess_register_name_and_portrait_in_team(
     unsigned int side_index,
     unsigned int portrait_index,
     ChessLibraryEntry* library) {
-    ChessScreenRef* portrait_ref;
+    ScreenObjLatch* portrait_ref;
     ScreenObj* portrait;
     unsigned int flags;
 
@@ -5035,9 +5030,9 @@ static void mk_chess_register_name_and_portrait_in_team(
         flags = 0x20000000;
     }
     portrait_ref = &mk_chess_pdata->sides[side_index]->portraits[portrait_index];
-    if (MK_LIVE((portrait_ref)->screen, (portrait_ref)->instance) == 0) {
+    if (MK_LIVE((portrait_ref)->object, (portrait_ref)->instance) == 0) {
         portrait = mk_chess_create_portrait_from_library(library, flags);
-        portrait_ref->screen = portrait;
+        portrait_ref->object = portrait;
         portrait_ref->instance = portrait->instance;
         hide_screen_obj(portrait);
     }
@@ -7016,16 +7011,16 @@ static void mk_chess_request_for_target(ChessHudState* hud) {
     if (piece != 0) {
         ScreenObj* image;
         StringObj* string;
-        ChessScreenRef* portrait;
+        ScreenObjLatch* portrait;
         hud->images = 0;
-        image = MK_LIVE(mk_chess_pdata->manager.spell_hud[11].screen, mk_chess_pdata->manager.spell_hud[11].instance);
+        image = MK_LIVE(mk_chess_pdata->manager.spell_hud[11].object, mk_chess_pdata->manager.spell_hud[11].instance);
         image->x = text_x - image->pfx2d->tex_w / 2 + 8;
         image->y = 155;
         image->pfx2d->verts[0].a = 255;
         unhide_screen_obj(image);
         mk_insert((MkHdr*)image, &hud->images);
         portrait = &mk_chess_pdata->sides[piece->side]->portraits[piece->type];
-        image = MK_LIVE((portrait)->screen, (portrait)->instance);
+        image = MK_LIVE((portrait)->object, (portrait)->instance);
         image->pfx2d->verts[0].a = 255;
         hud->image_58 = (MkHdr*)image;
         hud->rescue_piece_type = piece->type;
@@ -7062,7 +7057,7 @@ static void mk_chess_request_for_target(ChessHudState* hud) {
 static unsigned int mk_chess_spell_hud_handle_bar_slide_out(ChessHudState* hud) {
     int direction = 1;
     int finished = 0;
-    ScreenObj* screen = MK_LIVE(mk_chess_pdata->manager.bar_28.screen, mk_chess_pdata->manager.bar_28.instance);
+    ScreenObj* screen = MK_LIVE(mk_chess_pdata->manager.bar_28.object, mk_chess_pdata->manager.bar_28.instance);
 
     if (hud->side != 0) {
         direction = -1;
@@ -7075,7 +7070,7 @@ static unsigned int mk_chess_spell_hud_handle_bar_slide_out(ChessHudState* hud) 
     } else if (screen->x < screen_width - 255 && direction == -1) {
         screen->x = screen_width - 255;
     }
-    screen = MK_LIVE(mk_chess_pdata->manager.bar_30.screen, mk_chess_pdata->manager.bar_30.instance);
+    screen = MK_LIVE(mk_chess_pdata->manager.bar_30.object, mk_chess_pdata->manager.bar_30.instance);
     unhide_screen_obj(screen);
     screen->x += hud->countdown;
     if (screen->x > -35 && direction == 1) {
@@ -7091,7 +7086,7 @@ static unsigned int mk_chess_spell_hud_handle_bar_slide_out(ChessHudState* hud) 
         hud->state = 1;
         hud->countdown = (-10.0f * game_speed);
         hud->field_14 = 0;
-        screen = MK_LIVE(mk_chess_pdata->manager.bar_38.screen, mk_chess_pdata->manager.bar_38.instance);
+        screen = MK_LIVE(mk_chess_pdata->manager.bar_38.object, mk_chess_pdata->manager.bar_38.instance);
         unhide_screen_obj(screen);
         screen->scale_y = 0.25f;
         center_y = screen_height / 2 + screen_height / 2;
@@ -7265,7 +7260,7 @@ static void mk_chess_spell_hud_pick_a_piece_for_rescue(ChessHudState* hud)
     case 4:
         if (hud->image_58 != 0) {
             ChessPiece* piece;
-            ChessScreenRef* portrait;
+            ScreenObjLatch* portrait;
             ScreenObj* image;
             unsigned int side;
             MkPtr* link;
@@ -7275,7 +7270,7 @@ static void mk_chess_spell_hud_pick_a_piece_for_rescue(ChessHudState* hud)
             piece = mk_chess_fetch_deadpool_piece_next_type(hud->side, hud->rescue_piece_type);
             hide_screen_obj((ScreenObj*)hud->image_58);
             portrait = &mk_chess_pdata->sides[piece->side]->portraits[piece->type];
-            image = MK_LIVE((portrait)->screen, (portrait)->instance);
+            image = MK_LIVE((portrait)->object, (portrait)->instance);
             image->pfx2d->verts[0].a = 255;
             hud->image_58 = (MkHdr*)image;
             hud->rescue_piece_type = piece->type;
@@ -7310,7 +7305,7 @@ static void mk_chess_spell_hud_pick_a_piece_for_rescue(ChessHudState* hud)
     case 3:
         if (hud->image_58 != 0) {
             ChessPiece* piece;
-            ChessScreenRef* portrait;
+            ScreenObjLatch* portrait;
             ScreenObj* image;
             unsigned int side;
             MkPtr* link;
@@ -7320,7 +7315,7 @@ static void mk_chess_spell_hud_pick_a_piece_for_rescue(ChessHudState* hud)
             piece = mk_chess_fetch_deadpool_piece_previous_type(hud->side, hud->rescue_piece_type);
             hide_screen_obj((ScreenObj*)hud->image_58);
             portrait = &mk_chess_pdata->sides[piece->side]->portraits[piece->type];
-            image = MK_LIVE((portrait)->screen, (portrait)->instance);
+            image = MK_LIVE((portrait)->object, (portrait)->instance);
             image->pfx2d->verts[0].a = 255;
             hud->image_58 = (MkHdr*)image;
             hud->rescue_piece_type = piece->type;
@@ -7601,7 +7596,7 @@ static unsigned int mk_chess_spell_hud_choose_target_v2(ChessHudState* hud,
     float bottom_up, bottom_right, bottom_forward;
     cam_calc_right_at_up_offsets(&cursor->pos.value, &top_forward, &top_right, &top_up);
     top_fade = (top_up < -5.2f) ? 1 : 0;
-    paper = MK_LIVE(mk_chess_pdata->manager.spell_hud[14].screen, mk_chess_pdata->manager.spell_hud[14].instance);
+    paper = MK_LIVE(mk_chess_pdata->manager.spell_hud[14].object, mk_chess_pdata->manager.spell_hud[14].instance);
     alpha = paper->pfx2d->verts[0].a;
     if (top_fade) {
         if (alpha > 50) alpha -= 10;
@@ -7610,11 +7605,11 @@ static unsigned int mk_chess_spell_hud_choose_target_v2(ChessHudState* hud,
         if (alpha > 255U) alpha = 255;
     }
     mk_chess_set_target_paper_alpha(paper, alpha);
-    paper = MK_LIVE(mk_chess_pdata->manager.spell_hud[15].screen, mk_chess_pdata->manager.spell_hud[15].instance);
+    paper = MK_LIVE(mk_chess_pdata->manager.spell_hud[15].object, mk_chess_pdata->manager.spell_hud[15].instance);
     mk_chess_set_target_paper_alpha(paper, alpha);
     cam_calc_right_at_up_offsets(&cursor->pos.value, &bottom_forward, &bottom_right, &bottom_up);
     bottom_fade = mk_chess_cursor_in_bottom_paper_zone(&bottom_up, &bottom_right);
-    paper = MK_LIVE(mk_chess_pdata->manager.spell_hud[18].screen, mk_chess_pdata->manager.spell_hud[18].instance);
+    paper = MK_LIVE(mk_chess_pdata->manager.spell_hud[18].object, mk_chess_pdata->manager.spell_hud[18].instance);
     alpha = mk_chess_target_paper_alpha(paper, bottom_fade);
     mk_chess_set_target_paper_alpha(paper, alpha);
     switch (hud->input_state) {
@@ -7707,16 +7702,16 @@ static void mk_chess_spell_targetting_display_hud(ChessHudState* hud, int hide)
     int finished = 0;
     int vertical_step;
 
-    mk_chess_restore_scroll_alpha(MK_LIVE(mode->manager.spell_hud[18].screen, mode->manager.spell_hud[18].instance));
-    mk_chess_restore_scroll_alpha(MK_LIVE(mk_chess_pdata->manager.spell_hud[15].screen, mk_chess_pdata->manager.spell_hud[15].instance));
-    mk_chess_restore_scroll_alpha(MK_LIVE(mk_chess_pdata->manager.spell_hud[14].screen, mk_chess_pdata->manager.spell_hud[14].instance));
-    top_left_paper = MK_LIVE(mk_chess_pdata->manager.spell_hud[14].screen, mk_chess_pdata->manager.spell_hud[14].instance);
-    top_right_paper = MK_LIVE(mk_chess_pdata->manager.spell_hud[15].screen, mk_chess_pdata->manager.spell_hud[15].instance);
-    top_left_roll = MK_LIVE(mk_chess_pdata->manager.spell_hud[12].screen, mk_chess_pdata->manager.spell_hud[12].instance);
-    top_right_roll = MK_LIVE(mk_chess_pdata->manager.spell_hud[13].screen, mk_chess_pdata->manager.spell_hud[13].instance);
-    bottom_paper = MK_LIVE(mk_chess_pdata->manager.spell_hud[18].screen, mk_chess_pdata->manager.spell_hud[18].instance);
-    bottom_left_roll = MK_LIVE(mk_chess_pdata->manager.spell_hud[16].screen, mk_chess_pdata->manager.spell_hud[16].instance);
-    bottom_right_roll = MK_LIVE(mk_chess_pdata->manager.spell_hud[17].screen, mk_chess_pdata->manager.spell_hud[17].instance);
+    mk_chess_restore_scroll_alpha(MK_LIVE(mode->manager.spell_hud[18].object, mode->manager.spell_hud[18].instance));
+    mk_chess_restore_scroll_alpha(MK_LIVE(mk_chess_pdata->manager.spell_hud[15].object, mk_chess_pdata->manager.spell_hud[15].instance));
+    mk_chess_restore_scroll_alpha(MK_LIVE(mk_chess_pdata->manager.spell_hud[14].object, mk_chess_pdata->manager.spell_hud[14].instance));
+    top_left_paper = MK_LIVE(mk_chess_pdata->manager.spell_hud[14].object, mk_chess_pdata->manager.spell_hud[14].instance);
+    top_right_paper = MK_LIVE(mk_chess_pdata->manager.spell_hud[15].object, mk_chess_pdata->manager.spell_hud[15].instance);
+    top_left_roll = MK_LIVE(mk_chess_pdata->manager.spell_hud[12].object, mk_chess_pdata->manager.spell_hud[12].instance);
+    top_right_roll = MK_LIVE(mk_chess_pdata->manager.spell_hud[13].object, mk_chess_pdata->manager.spell_hud[13].instance);
+    bottom_paper = MK_LIVE(mk_chess_pdata->manager.spell_hud[18].object, mk_chess_pdata->manager.spell_hud[18].instance);
+    bottom_left_roll = MK_LIVE(mk_chess_pdata->manager.spell_hud[16].object, mk_chess_pdata->manager.spell_hud[16].instance);
+    bottom_right_roll = MK_LIVE(mk_chess_pdata->manager.spell_hud[17].object, mk_chess_pdata->manager.spell_hud[17].instance);
     if (hide == 0) {
         snd_req(0x394);
         top_left_paper->x = screen_width / 2;
@@ -7948,16 +7943,16 @@ static float p_mk_chess_spell_hud(void)
         case 2:
             turn_controllers_off();
             hud->countdown += hud->field_14;
-            image = MK_LIVE(mk_chess_pdata->manager.bar_38.screen, mk_chess_pdata->manager.bar_38.instance);
+            image = MK_LIVE(mk_chess_pdata->manager.bar_38.object, mk_chess_pdata->manager.bar_38.instance);
             unhide_screen_obj(image);
             image->scale_y += 0.06f * game_speed;
             image->y -= (int)(8.0f * game_speed);
-            image = MK_LIVE(mk_chess_pdata->manager.bar_28.screen, mk_chess_pdata->manager.bar_28.instance);
+            image = MK_LIVE(mk_chess_pdata->manager.bar_28.object, mk_chess_pdata->manager.bar_28.instance);
             unhide_screen_obj(image);
             image->y -= hud->countdown;
             if (image->y > screen_height / 2 + 118)
                 image->y = screen_height / 2 + 118;
-            image = MK_LIVE(mk_chess_pdata->manager.bar_30.screen, mk_chess_pdata->manager.bar_30.instance);
+            image = MK_LIVE(mk_chess_pdata->manager.bar_30.object, mk_chess_pdata->manager.bar_30.instance);
             unhide_screen_obj(image);
             image->y += hud->countdown;
             if (image->y < screen_height / 2 - 150) {
@@ -8042,17 +8037,17 @@ static void mk_chess_show_spell_hud(unsigned int side) {
         hud->cursor_slot = 0;
         hud->field_54 = 0;
         if (hud->side == 0) {
-            image = MK_LIVE(mk_chess_pdata->manager.bar_28.screen,
+            image = MK_LIVE(mk_chess_pdata->manager.bar_28.object,
                             mk_chess_pdata->manager.bar_28.instance);
             image->x = -255;
         } else {
-            image = MK_LIVE(mk_chess_pdata->manager.bar_28.screen,
+            image = MK_LIVE(mk_chess_pdata->manager.bar_28.object,
                             mk_chess_pdata->manager.bar_28.instance);
             image->x = screen_width;
         }
         unhide_screen_obj(image);
         image->y = screen_height / 2;
-        image = MK_LIVE(mk_chess_pdata->manager.bar_30.screen, mk_chess_pdata->manager.bar_30.instance);
+        image = MK_LIVE(mk_chess_pdata->manager.bar_30.object, mk_chess_pdata->manager.bar_30.instance);
         unhide_screen_obj(image);
         image->y = screen_height / 2 - 32;
         if (hud->side == 0) {
@@ -8062,7 +8057,7 @@ static void mk_chess_show_spell_hud(unsigned int side) {
             hud->countdown = (-12.0f * game_speed);
             hud->field_14 = (-2.0f * game_speed);
         }
-        image = MK_LIVE(mk_chess_pdata->manager.bar_38.screen, mk_chess_pdata->manager.bar_38.instance);
+        image = MK_LIVE(mk_chess_pdata->manager.bar_38.object, mk_chess_pdata->manager.bar_38.instance);
         hide_screen_obj(image);
         image->y = 370;
         if (hud->side == 0) {
@@ -8070,7 +8065,7 @@ static void mk_chess_show_spell_hud(unsigned int side) {
         } else {
             image->x = screen_width - 255;
         }
-        image = MK_LIVE(mk_chess_pdata->manager.spell_hud[11].screen, mk_chess_pdata->manager.spell_hud[11].instance);
+        image = MK_LIVE(mk_chess_pdata->manager.spell_hud[11].object, mk_chess_pdata->manager.spell_hud[11].instance);
         hide_screen_obj(image);
         image->pfx2d->verts[0].a = 255;
         image->y = 341;
@@ -9413,7 +9408,7 @@ static void mk_chess_set_up_fight_cam(Vec* first, Vec* second, Vec* near_point, 
     Vec axis;
     Vec normal = {0.0f, 0.0f, 0.0f};
     Vec center;
-    MkObj* camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
+    MkObj* camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
     ChessCameraInfo* info = mk_chess_pdata != 0 ? &mk_chess_pdata->camera : 0;
     float inverse_length;
     float normal_x, normal_z, approach_x, approach_z, dot;
@@ -9654,7 +9649,7 @@ static void mk_chess_set_up_zoom_cam(Vec* target) {
     Vec middle_1;
     Vec middle_2;
     Vec to;
-    MkObj* camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
+    MkObj* camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
     ChessCameraInfo* info = mk_chess_pdata != 0 ? &mk_chess_pdata->camera : 0;
     ChessManagerInfo* manager = mk_chess_pdata != 0 ? &mk_chess_pdata->manager : 0;
     int side_sign = -1;
@@ -9861,7 +9856,7 @@ static void mk_chess_set_up_zoom_cam_return(Vec* destination) {
     Vec to;
     int position_class;
     int return_class;
-    MkObj* camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
+    MkObj* camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
     ChessCameraInfo* info = mk_chess_pdata != 0 ? &mk_chess_pdata->camera : 0;
     int timing;
 
@@ -10581,7 +10576,7 @@ static float mk_chess_request_piece_fight(ChessPiece* piece, unsigned char x,
     ChessModeState* owner = mk_chess_pdata;
     ChessCameraInfo* camera = owner != 0 ? &owner->camera : 0;
     ChessManagerInfo* manager = owner != 0 ? &owner->manager : 0;
-    MkObj* camera_object = camera_item.node;
+    MkObj* camera_object = camera_item.obj;
     CmdScript* script;
     CmdScript* previous_script;
     MkPtr* link;
@@ -11331,13 +11326,13 @@ static float p_drone_monitor(void) {
                     drone->controller->flags.bit6 = 0;
                 }
             } else if (controller->flags.trap_placement_active) {
-                if ((int)drone->action_state == 0) {
+                if (drone->action_state == 0) {
                     mk_chess_drone_think_in_trap_placement(drone);
                     drone->action_delay = 300;
                 } else {
                     mk_chess_drone_complete_action(drone);
                 }
-            } else if ((int)drone->action_state != 0) {
+            } else if (drone->action_state != 0) {
                 mk_chess_drone_complete_action(drone);
             }
         }
@@ -11488,7 +11483,7 @@ static void mk_chess_load_board_spell_hud(void) {
     ScreenObj* object;
 
     for (index = 0; index < 19; index++) {
-        mk_chess_pdata->manager.spell_hud[index].screen = 0;
+        mk_chess_pdata->manager.spell_hud[index].object = 0;
         mk_chess_pdata->manager.spell_hud[index].instance = 0;
         switch (index) {
         case 0:
@@ -11539,7 +11534,7 @@ static void mk_chess_load_board_spell_hud(void) {
         default:
             continue;
         }
-        mk_chess_pdata->manager.spell_hud[index].screen = object;
+        mk_chess_pdata->manager.spell_hud[index].object = object;
         mk_chess_pdata->manager.spell_hud[index].instance = object->instance;
         hide_screen_obj(object);
     }
@@ -11551,60 +11546,60 @@ static void mk_chess_load_team_art(unsigned int side_index) {
     MkObj* model;
     MkSobj* first_sobj;
 
-    mk_chess_pdata->sides[side_index]->team_art[0].screen = 0;
+    mk_chess_pdata->sides[side_index]->team_art[0].object = 0;
     mk_chess_pdata->sides[side_index]->team_art[0].instance = 0;
-    mk_chess_pdata->sides[side_index]->team_art[1].screen = 0;
+    mk_chess_pdata->sides[side_index]->team_art[1].object = 0;
     mk_chess_pdata->sides[side_index]->team_art[1].instance = 0;
-    mk_chess_pdata->sides[side_index]->team_art[2].screen = 0;
+    mk_chess_pdata->sides[side_index]->team_art[2].object = 0;
     mk_chess_pdata->sides[side_index]->team_art[2].instance = 0;
-    mk_chess_pdata->sides[side_index]->team_art[3].screen = 0;
+    mk_chess_pdata->sides[side_index]->team_art[3].object = 0;
     mk_chess_pdata->sides[side_index]->team_art[3].instance = 0;
     mk_chess_pdata->sides[side_index]->team_model = 0;
     mk_chess_pdata->sides[side_index]->team_model_instance = 0;
-    mk_chess_pdata->sides[side_index]->team_art[4].screen = 0;
+    mk_chess_pdata->sides[side_index]->team_art[4].object = 0;
     mk_chess_pdata->sides[side_index]->team_art[4].instance = 0;
     if (side_index == 1) {
         art = load_named_2d_pfxobj(0xD003C, 0xC01C, "BLUE_BORDER", 0x20000000, 0x52);
-        mk_chess_pdata->sides[side_index]->team_art[0].screen = art;
+        mk_chess_pdata->sides[side_index]->team_art[0].object = art;
         mk_chess_pdata->sides[side_index]->team_art[0].instance = art->instance;
         hide_screen_obj(art);
         art = load_named_2d_pfxobj(0xD003C, 0xC01C, "POWERBAR_FRAME", 0x20000000, 0x4E);
-        mk_chess_pdata->sides[side_index]->team_art[1].screen = art;
+        mk_chess_pdata->sides[side_index]->team_art[1].object = art;
         mk_chess_pdata->sides[side_index]->team_art[1].instance = art->instance;
         hide_screen_obj(art);
         art = load_named_2d_pfxobj(0xD003C, 0xC01C, "POWERBAR_FILL_RED", 0x20000000, 0x50);
-        mk_chess_pdata->sides[side_index]->team_art[2].screen = art;
+        mk_chess_pdata->sides[side_index]->team_art[2].object = art;
         mk_chess_pdata->sides[side_index]->team_art[2].instance = art->instance;
         art->scale_x = 6.0f;
         hide_screen_obj(art);
         art = load_named_2d_pfxobj(0xD003C, 0xC01C, "POWERBAR_FILL_GREEN", 0x20000000, 0x4F);
-        mk_chess_pdata->sides[side_index]->team_art[3].screen = art;
+        mk_chess_pdata->sides[side_index]->team_art[3].object = art;
         mk_chess_pdata->sides[side_index]->team_art[3].instance = art->instance;
         hide_screen_obj(art);
         art = load_named_2d_pfxobj(0xD003C, 0xC01C, "PLYR_TWO_TURN", 0, 0x52);
-        mk_chess_pdata->sides[side_index]->team_art[4].screen = art;
+        mk_chess_pdata->sides[side_index]->team_art[4].object = art;
         mk_chess_pdata->sides[side_index]->team_art[4].instance = art->instance;
         hide_screen_obj(art);
     } else {
         art = load_named_2d_pfxobj(0xD003C, 0xC01C, "RED_BORDER", 0, 0x52);
-        mk_chess_pdata->sides[side_index]->team_art[0].screen = art;
+        mk_chess_pdata->sides[side_index]->team_art[0].object = art;
         mk_chess_pdata->sides[side_index]->team_art[0].instance = art->instance;
         hide_screen_obj(art);
         art = load_named_2d_pfxobj(0xD003C, 0xC01C, "POWERBAR_FRAME", 0, 0x4E);
-        mk_chess_pdata->sides[side_index]->team_art[1].screen = art;
+        mk_chess_pdata->sides[side_index]->team_art[1].object = art;
         mk_chess_pdata->sides[side_index]->team_art[1].instance = art->instance;
         hide_screen_obj(art);
         art = load_named_2d_pfxobj(0xD003C, 0xC01C, "POWERBAR_FILL_RED", 0, 0x50);
-        mk_chess_pdata->sides[side_index]->team_art[2].screen = art;
+        mk_chess_pdata->sides[side_index]->team_art[2].object = art;
         mk_chess_pdata->sides[side_index]->team_art[2].instance = art->instance;
         art->scale_x = 6.0f;
         hide_screen_obj(art);
         art = load_named_2d_pfxobj(0xD003C, 0xC01C, "POWERBAR_FILL_GREEN", 0, 0x4F);
-        mk_chess_pdata->sides[side_index]->team_art[3].screen = art;
+        mk_chess_pdata->sides[side_index]->team_art[3].object = art;
         mk_chess_pdata->sides[side_index]->team_art[3].instance = art->instance;
         hide_screen_obj(art);
         art = load_named_2d_pfxobj(0xD003C, 0xC01C, "PLYR_ONE_TURN", 0, 0x52);
-        mk_chess_pdata->sides[side_index]->team_art[4].screen = art;
+        mk_chess_pdata->sides[side_index]->team_art[4].object = art;
         mk_chess_pdata->sides[side_index]->team_art[4].instance = art->instance;
         hide_screen_obj(art);
     }
@@ -11631,7 +11626,7 @@ static void mk_chess_team_init(int side) {
     mk_chess_pdata->sides[side]->live_piece_count = 0;
     mk_chess_pdata->sides[side]->captured_piece_count = 0;
     for (index = 0; index < 6; index++) {
-        mk_chess_pdata->sides[side]->portraits[index].screen = 0;
+        mk_chess_pdata->sides[side]->portraits[index].object = 0;
         mk_chess_pdata->sides[side]->portraits[index].instance = 0;
         mk_chess_pdata->sides[side]->field_C4[index][0] = 0;
         mk_chess_pdata->sides[side]->field_C4[index][1] = 0;
@@ -11865,10 +11860,10 @@ static void mk_chess_load_common_data(void)
         g_board_game_controller.class_definitions[config->class_index].text = config;
         for (side = 0; side < 2; ++side) {
             ScreenObj* image;
-            g_board_game_controller.class_definitions[config->class_index].portraits[side].screen = 0;
+            g_board_game_controller.class_definitions[config->class_index].portraits[side].object = 0;
             g_board_game_controller.class_definitions[config->class_index].portraits[side].instance = 0;
             image = load_named_2d_pfxobj(0xD003C, 0xC01C, config->portrait_name, 0, 0x4E);
-            g_board_game_controller.class_definitions[config->class_index].portraits[side].screen = image;
+            g_board_game_controller.class_definitions[config->class_index].portraits[side].object = image;
             g_board_game_controller.class_definitions[config->class_index].portraits[side].instance = image->instance;
             hide_screen_obj(image);
         }
@@ -11902,7 +11897,7 @@ static void mk_chess_load_common_data(void)
 
 void mk_chess_camera_init(void) {
     Vec target = {0.0f, 0.0f, 0.0f};
-    MkObj* initial_camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
+    MkObj* initial_camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
 
     CameraSize(Camera, 0, gxMathTan(0.28797933f), DEFAULT_ASPECTRATIO);
     if (board_game_save_data.restore_pending != 0) {
@@ -11911,7 +11906,7 @@ void mk_chess_camera_init(void) {
         initial_camera->pos.value.z = board_game_save_data.camera_position.z;
     } else {
         ChessManagerInfo* manager = mk_chess_pdata != 0 ? &mk_chess_pdata->manager : 0;
-        MkObj* camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
+        MkObj* camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
         Vec origin;
 
         camera->pos.value.y = 30.2f;
@@ -11948,7 +11943,7 @@ static void mk_chess_camera_init_for_place_traps(void) {
     Vec target;
 
     mk_chess_camera_init();
-    camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
+    camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
     camera->pos.value.x = -38.45f;
     camera->pos.value.y = 24.8f;
     camera->pos.value.z = 0.0f;
@@ -11964,7 +11959,7 @@ static void mk_chess_camera_init_for_place_traps(void) {
 /* TODO: [provisional] linker-stripped (MAP UNUSED 0x128); body inferred from mk_chess_camera_init, compiles to 0x114. */
 void mk_chess_arttool_camera_init(void) {
     Vec target = {0.0f, 0.0f, 0.0f};
-    MkObj* camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
+    MkObj* camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
 
     CameraSize(Camera, 0, gxMathTan(0.28797933f), DEFAULT_ASPECTRATIO);
     mk_chess_pdata->camera.completion = 0;
@@ -13341,7 +13336,7 @@ static float x_chess_r2(void) {
     case 0:
         snd_req(0x379);
         manager = mk_chess_pdata != 0 ? &mk_chess_pdata->manager : 0;
-        camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
+        camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
         camera->pos.value.y = 30.2f;
         if (manager->active_side == 1) {
             camera->pos.value.x = 0.0f;
@@ -13357,7 +13352,7 @@ static float x_chess_r2(void) {
         update_mkobj(camera != 0 ? as_mkhdr(&camera->hdr) : 0);
         _mkproc_sleep_ticks = 1.0f;
         aproc->vtbl->sleep();
-        mk_chess_set_viewing_quadrant(MK_HDR_LIVE(camera_item.node, camera_item.instance));
+        mk_chess_set_viewing_quadrant(MK_HDR_LIVE(camera_item.obj, camera_item.instance));
         break;
     }
     aproc->vtbl->jump_sleep(p_monitor_chess_input, 0.0f);
@@ -13368,7 +13363,7 @@ static float x_chess_r2(void) {
 static float mk_chess_zoom_completed(void) {
     ChessCameraInfo* camera_info =
         mk_chess_pdata != 0 ? &mk_chess_pdata->camera : 0;
-    MkObj* camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
+    MkObj* camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
 
     camera_info->viewing_camera = camera_info->zoom_camera;
     camera_info->current_look_at.x = camera_info->desired_look_at.x;
@@ -13383,7 +13378,7 @@ static float mk_chess_zoom_completed(void) {
 
 
 static float mk_chess_zoom_return_completed(void) {
-    MkObj* camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
+    MkObj* camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
 
     if (camera != 0) {
         mk_chess_set_viewing_quadrant(camera);
@@ -13410,7 +13405,7 @@ static void mk_chess_monitor_cam_zoom_scenerios(ChessInputPdata* input) {
         info->field_4C = 0;
         if (info->field_50 == 0) {
             Vec target = {0.0f, 0.0f, 0.0f};
-            MkObj* camera = camera_item.node;
+            MkObj* camera = camera_item.obj;
             camera = MK_HDR_LIVE(camera, camera_item.instance);
             set_camera_position(&info->saved_position);
             if (camera != 0) mk_chess_set_viewing_quadrant(camera);
@@ -13424,7 +13419,7 @@ static void mk_chess_monitor_cam_zoom_scenerios(ChessInputPdata* input) {
     if (info->field_50 == 0 && info->field_4C == 0) {
         if (!((float)mk_chess_pdata->turn_timeout < 660.0f * game_speed) && check_switch(pad, 1) != 0) {
             ChessManagerInfo* current = mk_chess_pdata != 0 ? &mk_chess_pdata->manager : 0;
-            MkObj* camera = camera_item.node;
+            MkObj* camera = camera_item.obj;
             ChessPiece* piece = mk_chess_piece_at_cursor(
                 &mk_chess_pdata->cursors[current->active_side]);
             ChessCameraInfo* completion_info;
@@ -13820,7 +13815,7 @@ static void start_gnd_blast(ChessPiece* piece, Vec* scale, int spawn_secondary,
 
 static inline void mk_chess_restart_ring(ChessMagicRingsPdata* data, unsigned int index) {
     RwRGBA color = {255, 255, 255, 255};
-    MkObj* object = MK_HDR_LIVE(data->rings[index].object, data->rings[index].instance);
+    MkObj* object = MK_HDR_LIVE(data->rings[index].obj, data->rings[index].instance);
     if (object == 0) {
         data->active[index] = 0;
     } else {
@@ -13847,7 +13842,7 @@ static float p_magic_rings_fx(void) {
     if (data->mode > 0) data->mode--;
     for (i = 0; i < 2; i++) {
         if (data->active[i] != 0) {
-            MkObj* object = MK_HDR_LIVE(data->rings[i].object, data->rings[i].instance);
+            MkObj* object = MK_HDR_LIVE(data->rings[i].obj, data->rings[i].instance);
             float scale;
             if (object == 0) data->active[i] = 0;
             scale = data->elapsed[i] * data->scale_per_tick;

@@ -34,13 +34,13 @@
         }                                                                 \
     } while (0)
 
-static int plyr_obj_item_grab(PlyrPdata* player, PlyrMirrorObjLatch* item_latch,
-                              PlyrMirrorObjLatch* secondary_latch, MkObj* item,
+static int plyr_obj_item_grab(PlyrPdata* player, MkObjRef* item_latch,
+                              MkObjRef* secondary_latch, MkObj* item,
                               int bone_index, Vec* position, Vec* child_offset,
                               Vec* rotation, int insert_at_head);
 static MkObj* plyr_obj_item_release(PlyrPdata* player,
-                             PlyrMirrorObjLatch* item_latch,
-                             PlyrMirrorObjLatch* secondary_latch);
+                             MkObjRef* item_latch,
+                             MkObjRef* secondary_latch);
 static void start_weapon_trail(MkObj* weapon, MkObj* trail_model);
 static Vec trail_p_to_c_uv = {1.0f, 0.0f, 0.0f};
 
@@ -277,7 +277,7 @@ static void impale_victim(PlyrPdata* victim, MkObj* weapon,
     MkHdr* weapon_hdr;
 
     if (impale->bone_index > 0) {
-        RESOLVE_WEAPON_LATCH(victim_object, &victim->tracked_obj_latch);
+        RESOLVE_WEAPON_LATCH(victim_object, &victim->tracked_obj);
         if (victim_object != 0) {
             mkobj_zero_bone_rots(weapon);
             if (weapon != 0) {
@@ -350,7 +350,7 @@ void get_weapon_collision_def(MkObj* object, WeaponCollisionDef* collision) {
     collision->offset.z = object->weapon_definition->field_58;
 }
 
-static inline MkObj* weapon_latch_object(PlyrMirrorObjLatch* latch) {
+static inline MkObj* weapon_latch_object(MkObjRef* latch) {
     MkObj* object = latch->obj;
     if (object != 0) {
         if (object->hdr.instance == latch->instance) {
@@ -363,7 +363,7 @@ static inline MkObj* weapon_latch_object(PlyrMirrorObjLatch* latch) {
     return object;
 }
 
-static void _weapon_trail_show(PlyrMirrorObjLatch* latch) {
+static void _weapon_trail_show(MkObjRef* latch) {
     MkObj* weapon = MK_HDR_LIVE(latch->obj, latch->instance);
 
     if (weapon != 0) {
@@ -405,7 +405,7 @@ void plyr_weapon_trail_show(PlyrMirrorSlots* slots) {
     }
 }
 
-static void _weapon_trail_hide(PlyrMirrorObjLatch* latch) {
+static void _weapon_trail_hide(MkObjRef* latch) {
     MkObj* weapon = weapon_latch_object(latch);
 
     if (weapon != 0) {
@@ -555,8 +555,8 @@ void plyr_weapon_grab(PlyrPdata* player, MkObj* item) {
 }
 
 static int plyr_obj_item_grab(PlyrPdata* player,
-                       PlyrMirrorObjLatch* item_latch,
-                       PlyrMirrorObjLatch* secondary_latch, MkObj* item,
+                       MkObjRef* item_latch,
+                       MkObjRef* secondary_latch, MkObj* item,
                        int bone_index, Vec* position,
                        Vec* child_offset, Vec* rotation,
                        int insert_at_head) {
@@ -569,7 +569,7 @@ static int plyr_obj_item_grab(PlyrPdata* player,
 
     matcher = 0;
     player_object = MK_HDR_LIVE(
-        player->tracked_obj_latch.obj, player->tracked_obj_latch.instance);
+        player->tracked_obj.obj, player->tracked_obj.instance);
     if (player_object == 0) {
         return 0;
     }
@@ -673,15 +673,15 @@ static MkHdr* find_bone_matcher_for_obj(MkPtr** list, MkObj* item) {
 }
 
 static MkObj* plyr_obj_item_release(PlyrPdata* player,
-                             PlyrMirrorObjLatch* item_latch,
-                             PlyrMirrorObjLatch* secondary_latch) {
+                             MkObjRef* item_latch,
+                             MkObjRef* secondary_latch) {
     MkObj* player_object;
     MkObj* item;
     MkPtr* link_ptr;
     MkPtr* next;
 
     player_object = MK_HDR_LIVE(
-        player->tracked_obj_latch.obj, player->tracked_obj_latch.instance);
+        player->tracked_obj.obj, player->tracked_obj.instance);
     if (player_object == 0) {
         return 0;
     }
@@ -750,7 +750,7 @@ void plyr_weapon_show(PlyrPdata* player, int show_aux,
 
     if (player->character_id == 0x12) {
         object = MK_HDR_LIVE(
-            player->tracked_obj_latch.obj, player->tracked_obj_latch.instance);
+            player->tracked_obj.obj, player->tracked_obj.instance);
         if (object != 0) {
             if (player->plyr_info->flags_14_bits.alternate_costume) {
                 obj_hide_material_by_id(object, 0x83);
@@ -817,7 +817,7 @@ void plyr_weapon_hide(PlyrPdata* player, int show_aux,
 
     if (player->character_id == 0x12) {
         object = MK_HDR_LIVE(
-            player->tracked_obj_latch.obj, player->tracked_obj_latch.instance);
+            player->tracked_obj.obj, player->tracked_obj.instance);
         if (object != 0) {
             if (player->plyr_info->flags_14_bits.alternate_costume) {
                 obj_unhide_material_by_id(object, 0x83);
@@ -855,7 +855,7 @@ void plyr_match_weapon_flip_to_obj_flip(PlyrPdata* player) {
     MkObj* weapon_object;
 
     player_object = MK_HDR_LIVE(
-        player->tracked_obj_latch.obj, player->tracked_obj_latch.instance);
+        player->tracked_obj.obj, player->tracked_obj.instance);
     if (player_object == 0) {
         return;
     }

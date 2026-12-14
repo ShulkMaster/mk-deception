@@ -10,11 +10,6 @@
 typedef struct AnimScript AnimScript;
 typedef struct KonquestNpc KonquestNpc;
 
-struct KonquestTextureLatch {
-    AniTextureControl* texture;
-    unsigned int instance;
-};
-
 struct KonquestLipSyncAnimation {
     AnimPdata* animation;
     AnimScript** table;
@@ -25,7 +20,7 @@ typedef struct KonquestLipSyncPdata {
     int mode;
     KonquestNpc* npc;
     union {
-        struct KonquestTextureLatch texture_latch;
+        AniTextureControlItem texture_latch;
         struct KonquestLipSyncAnimation player;
     };
     LipSyncKeyframe* keyframes;
@@ -34,8 +29,6 @@ typedef struct KonquestLipSyncPdata {
     int stop_requested;
 } KonquestLipSyncPdata;
 
-RETAIL_LAYOUT_CHECK(KonquestTextureLatchSizeCheck,
-    sizeof(struct KonquestTextureLatch) == 0x08);
 RETAIL_LAYOUT_CHECK(KonquestLipSyncAnimationSizeCheck,
     sizeof(struct KonquestLipSyncAnimation) == 0x08);
 RETAIL_LAYOUT_CHECK(KonquestLipSyncPdataSizeCheck,

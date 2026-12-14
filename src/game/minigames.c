@@ -8133,7 +8133,7 @@ static float p_puzzle_fighter_real_one(void) {
     turn_camera_on();
     skip_camera_intro();
 
-    camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
+    camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
 
     camera->pos.value.x = puzzle_cam_start_pos.x;
     camera->pos.value.y = puzzle_cam_start_pos.y;

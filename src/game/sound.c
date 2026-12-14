@@ -285,7 +285,7 @@ float p_track_sound(void) {
         return -1.0f;
     }
 
-    camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
+    camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
     if (camera == 0) {
         return -1.0f;
     }
@@ -570,7 +570,7 @@ static int get_sound_bank_number(unsigned int bank) {
     }
 }
 
-static inline int sound_bank_use_count(int bank)
+static int number_slots_using_bank(int bank)
 {
     int count = 0;
     int i;
@@ -615,7 +615,7 @@ static void unload_sound_bank(s32 bank) {
     }
 }
 
-static inline void unload_mode_bank_list(void)
+static void unload_slots_on_list(void)
 {
     int list_index;
     unsigned int* banks = bank_load_table[0].banks;
@@ -625,7 +625,7 @@ static inline void unload_mode_bank_list(void)
         int bank = get_sound_bank_number(banks[list_index * 2]);
 
         if (bank != -1) {
-            int use_count = sound_bank_use_count(bank);
+            int use_count = number_slots_using_bank(bank);
 
             if (use_count == 1 && sbank_data[bank].handle != 0) {
                 unload_sound_bank(bank);
@@ -651,11 +651,11 @@ void setup_sound_bank_list_by_mode(int mode, int transition_mode) {
         load_banks_on_list_async(mode);
         break;
     case 1:
-        unload_mode_bank_list();
+        unload_slots_on_list();
         load_banks_on_list_async(mode);
         break;
     case 2:
-        unload_mode_bank_list();
+        unload_slots_on_list();
         if (bank_load_table[mode].slot_list != -1) {
             unload_slots_not_on_list(bank_load_table[mode].slot_list);
         }
@@ -791,7 +791,7 @@ static void unload_sound_bank_slot(int slot) {
     if (slot >= 0 && slot < 0x1D) {
         LoadedSoundBank* loaded = &loaded_sbank_data[slot];
         int bank = loaded->bank_index;
-        int use_count = sound_bank_use_count(bank);
+        int use_count = number_slots_using_bank(bank);
 
         if (use_count == 1) {
             unload_sound_bank(bank);
@@ -824,7 +824,7 @@ static void unload_slots_not_on_list(int mode) {
         vtable->sleep();                         \
     } while (0)
 
-static inline int is_sound_bank_ready(int bank) {
+static int is_async_bankload_complete(int bank) {
     if (bank == -1) {
         return 1;
     }
@@ -840,13 +840,13 @@ static inline int is_sound_bank_ready(int bank) {
 void wait_for_a_sound_bank_to_load(int bank) {
     int timeout = 0x708;
 
-    while (is_sound_bank_ready(bank) == 0 &&
+    while (is_async_bankload_complete(bank) == 0 &&
            --timeout != 0) {
         SOUND_BANK_WAIT_SLEEP();
     }
 }
 
-static inline int are_sound_banks_loaded(void) {
+static int are_async_bankloads_complete(void) {
     int bank;
 
     for (bank = 0; bank < SOUND_BANK_COUNT; bank++) {
@@ -860,7 +860,7 @@ static inline int are_sound_banks_loaded(void) {
 void wait_for_sound_banks_to_load(void) {
     int timeout = 0x708;
 
-    while (!are_sound_banks_loaded() && --timeout != 0) {
+    while (!are_async_bankloads_complete() && --timeout != 0) {
         SOUND_BANK_WAIT_SLEEP();
     }
 }
@@ -1008,7 +1008,7 @@ static void check_and_load_sound_bank_async(int bank, int slot) {
 
     if (loaded_sbank_data[slot].bank_index != -1 && slot >= 0 && slot < 0x1D) {
         int old_bank = loaded_sbank_data[slot].bank_index;
-        int use_count = sound_bank_use_count(old_bank);
+        int use_count = number_slots_using_bank(old_bank);
         if (use_count == 1 && old_bank != -1 && old_bank >= 0 && old_bank < SOUND_BANK_COUNT) {
             unload_filename[0] = '\0';
             strcat(unload_filename, sbank_data[old_bank].name);
