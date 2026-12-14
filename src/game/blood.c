@@ -1249,9 +1249,9 @@ static inline void blood_interpolate_direction(
     direction->z = weighted_current.z + direction->z - position->z;
 }
 
-static inline void queue_blood_spawn(
-    MkObj* object, struct BloodSpawnStep* step, BloodModelData* spawn_state,
-    int bone, unsigned int art_id, PlyrPdata* owner, int timer) {
+static void obj_start_bleed(
+    MkObj* object, int bone, int timer, struct BloodSpawnStep* step,
+    BloodModelData* spawn_state, unsigned int art_id, PlyrPdata* owner) {
     MkProc* proc;
     struct BleedPdata* pdata;
 
@@ -1922,32 +1922,39 @@ void reset_blood_decals(void) {
     reset_blood_splat_list();
 }
 
-static inline MkProc* blood_create_proc(int priority, int pid, MkProcEntryFn entry) {
+static void start_bleed_pfx_proc(void) {
     MkProcInitFlags flags;
     MkProc* allocated_proc;
+    MkProc* proc;
 
     flags.value = 0;
     allocated_proc = get_mkproc_nostack(flags);
-    return create_mkproc(priority, allocated_proc, pid, entry, 0);
-}
-
-static int bleed_startup__fire_off_splat_watcher_func;
-
-static inline void blood_start_processes(void) {
-    MkProc* proc;
-
-    proc = blood_create_proc(0x30, 0x5013, p_bleed);
-    if (proc != 0) {
-        bleed_proc_item.proc = proc;
-        bleed_proc_item.instance = proc->instance;
-    }
-
-    proc = blood_create_proc(0x2E, 0x5014, p_pfx_bleed);
+    proc = create_mkproc(0x2E, allocated_proc, 0x5014, p_pfx_bleed, 0);
     if (proc != 0) {
         bleed_pfx_proc_item.proc = proc;
         bleed_pfx_proc_item.instance = proc->instance;
     }
+}
 
+static void start_bleed_proc(void) {
+    MkProcInitFlags flags;
+    MkProc* allocated_proc;
+    MkProc* proc;
+
+    flags.value = 0;
+    allocated_proc = get_mkproc_nostack(flags);
+    proc = create_mkproc(0x30, allocated_proc, 0x5013, p_bleed, 0);
+    if (proc != 0) {
+        bleed_proc_item.proc = proc;
+        bleed_proc_item.instance = proc->instance;
+    }
+}
+
+static int bleed_startup__fire_off_splat_watcher_func;
+
+static void blood_start_processes(void) {
+    start_bleed_proc();
+    start_bleed_pfx_proc();
     if (bleed_startup__fire_off_splat_watcher_func != 0) {
         start_blood_splat_watcher();
     }
@@ -2088,15 +2095,15 @@ void plyr_obj_load_bld_data(
     bld_path_build_edges(model, 9, source_paths[9], &std_bp_parms);
 }
 
-static inline unsigned int get_plyr_blood_artid(PlyrPdata* pdata, char* name,
-                                                int slot) {
-    return get_artid_of_named_item_in_slot(
-        get_shared_art_section_for_plyr_pdata(pdata), name, slot);
+static unsigned int get_art_id_by_blood_type(PlyrPdata* pdata, int blood_type) {
+    char* name = blood_map[blood_type];
+    int section = get_shared_art_section_for_plyr_pdata(pdata);
+
+    return get_artid_of_named_item_in_slot(section, name, 1);
 }
 
 void plyr_bleed_mouth(PlyrPdata* pdata) {
     MkObj* object;
-    char* blood_name;
     unsigned int blood_art_id;
 
     if (get_blood_level() >= blood_type_list[3] &&
@@ -2104,8 +2111,7 @@ void plyr_bleed_mouth(PlyrPdata* pdata) {
         object = MK_HDR_LIVE(pdata->tracked_obj.obj, pdata->tracked_obj.instance);
 
         if (object != 0) {
-            blood_name = blood_map[4];
-            blood_art_id = get_plyr_blood_artid(pdata, blood_name, 1);
+            blood_art_id = get_art_id_by_blood_type(pdata, 4);
             obj_spawn_bld(
                 object, 0, 2, frontL_bld_script2,
                 &pdata->blood_model.paths[1],
@@ -2116,13 +2122,6 @@ void plyr_bleed_mouth(PlyrPdata* pdata) {
                 9, 0, blood_art_id, pdata);
         }
     }
-}
-
-static inline unsigned int large_blood_art_for_player(PlyrPdata* owner) {
-    char* name = blood_map[4];
-    int section = get_shared_art_section_for_plyr_pdata(owner);
-
-    return get_artid_of_named_item_in_slot(section, name, 1);
 }
 
 void plyr_bleed_large_ext(
@@ -2137,38 +2136,28 @@ void plyr_bleed_large_ext(
         if (object != 0 && pdata->next_large_bleed_tick <
                 (unsigned int)exec_tick_ctr) {
             pdata->next_large_bleed_tick = exec_tick_ctr + 45;
-            blood_art_id = large_blood_art_for_player(owner);
+            blood_art_id = get_art_id_by_blood_type(owner, 4);
 
-            queue_blood_spawn(
-                object, armfrontL_bld_script2, &pdata->blood_model,
-                bone, blood_art_id, owner, 1);
-            queue_blood_spawn(
-                object, frontL_bld_script2, &pdata->blood_model,
-                bone, blood_art_id, owner, 3);
-            queue_blood_spawn(
-                object, sideL_bld_script2, &pdata->blood_model,
-                bone, blood_art_id, owner, 5);
-            queue_blood_spawn(
-                object, backL_bld_script2, &pdata->blood_model,
-                bone, blood_art_id, owner, 7);
-            queue_blood_spawn(
-                object, armbackL_bld_script2, &pdata->blood_model,
-                bone, blood_art_id, owner, 9);
-            queue_blood_spawn(
-                object, armfrontR_bld_script2, &pdata->blood_model,
-                bone, blood_art_id, owner, 11);
-            queue_blood_spawn(
-                object, frontR_bld_script2, &pdata->blood_model,
-                bone, blood_art_id, owner, 13);
-            queue_blood_spawn(
-                object, sideR_bld_script2, &pdata->blood_model,
-                bone, blood_art_id, owner, 15);
-            queue_blood_spawn(
-                object, backR_bld_script2, &pdata->blood_model,
-                bone, blood_art_id, owner, 17);
-            queue_blood_spawn(
-                object, armbackR_bld_script2, &pdata->blood_model,
-                bone, blood_art_id, owner, 19);
+            obj_start_bleed(object, bone, 1, armfrontL_bld_script2,
+                            &pdata->blood_model, blood_art_id, owner);
+            obj_start_bleed(object, bone, 3, frontL_bld_script2,
+                            &pdata->blood_model, blood_art_id, owner);
+            obj_start_bleed(object, bone, 5, sideL_bld_script2,
+                            &pdata->blood_model, blood_art_id, owner);
+            obj_start_bleed(object, bone, 7, backL_bld_script2,
+                            &pdata->blood_model, blood_art_id, owner);
+            obj_start_bleed(object, bone, 9, armbackL_bld_script2,
+                            &pdata->blood_model, blood_art_id, owner);
+            obj_start_bleed(object, bone, 11, armfrontR_bld_script2,
+                            &pdata->blood_model, blood_art_id, owner);
+            obj_start_bleed(object, bone, 13, frontR_bld_script2,
+                            &pdata->blood_model, blood_art_id, owner);
+            obj_start_bleed(object, bone, 15, sideR_bld_script2,
+                            &pdata->blood_model, blood_art_id, owner);
+            obj_start_bleed(object, bone, 17, backR_bld_script2,
+                            &pdata->blood_model, blood_art_id, owner);
+            obj_start_bleed(object, bone, 19, armbackR_bld_script2,
+                            &pdata->blood_model, blood_art_id, owner);
         }
     }
 }
@@ -2185,56 +2174,56 @@ void plyr_bleed_medium_cycle(PlyrPdata* pdata, int bone) {
         if (object != 0 && pdata->next_large_bleed_tick <
                 (unsigned int)exec_tick_ctr) {
             pdata->next_large_bleed_tick = exec_tick_ctr + 45;
-            blood_art_id = large_blood_art_for_player(pdata);
+            blood_art_id = get_art_id_by_blood_type(pdata, 4);
 
             switch (cycle_index) {
             case 0:
-                queue_blood_spawn(object, armfrontL_bld_script1,
-                    &pdata->blood_model, bone, blood_art_id, pdata, 1);
-                queue_blood_spawn(object, frontL_bld_script2,
-                    &pdata->blood_model, bone, blood_art_id, pdata, 3);
-                queue_blood_spawn(object, sideL_bld_script1,
-                    &pdata->blood_model, bone, blood_art_id, pdata, 5);
-                queue_blood_spawn(object, armbackL_bld_script1,
-                    &pdata->blood_model, bone, blood_art_id, pdata, 7);
-                queue_blood_spawn(object, armfrontR_bld_script1,
-                    &pdata->blood_model, bone, blood_art_id, pdata, 9);
-                queue_blood_spawn(object, sideR_bld_script1,
-                    &pdata->blood_model, bone, blood_art_id, pdata, 11);
-                queue_blood_spawn(object, backR_bld_script1,
-                    &pdata->blood_model, bone, blood_art_id, pdata, 13);
+                obj_start_bleed(object, bone, 1, armfrontL_bld_script1,
+                                &pdata->blood_model, blood_art_id, pdata);
+                obj_start_bleed(object, bone, 3, frontL_bld_script2,
+                                &pdata->blood_model, blood_art_id, pdata);
+                obj_start_bleed(object, bone, 5, sideL_bld_script1,
+                                &pdata->blood_model, blood_art_id, pdata);
+                obj_start_bleed(object, bone, 7, armbackL_bld_script1,
+                                &pdata->blood_model, blood_art_id, pdata);
+                obj_start_bleed(object, bone, 9, armfrontR_bld_script1,
+                                &pdata->blood_model, blood_art_id, pdata);
+                obj_start_bleed(object, bone, 11, sideR_bld_script1,
+                                &pdata->blood_model, blood_art_id, pdata);
+                obj_start_bleed(object, bone, 13, backR_bld_script1,
+                                &pdata->blood_model, blood_art_id, pdata);
                 break;
             case 1:
-                queue_blood_spawn(object, armfrontL_bld_script1,
-                    &pdata->blood_model, bone, blood_art_id, pdata, 1);
-                queue_blood_spawn(object, sideL_bld_script1,
-                    &pdata->blood_model, bone, blood_art_id, pdata, 3);
-                queue_blood_spawn(object, backL_bld_script1,
-                    &pdata->blood_model, bone, blood_art_id, pdata, 5);
-                queue_blood_spawn(object, armfrontR_bld_script1,
-                    &pdata->blood_model, bone, blood_art_id, pdata, 7);
-                queue_blood_spawn(object, frontR_bld_script2,
-                    &pdata->blood_model, bone, blood_art_id, pdata, 9);
-                queue_blood_spawn(object, backR_bld_script1,
-                    &pdata->blood_model, bone, blood_art_id, pdata, 11);
-                queue_blood_spawn(object, armbackR_bld_script1,
-                    &pdata->blood_model, bone, blood_art_id, pdata, 13);
+                obj_start_bleed(object, bone, 1, armfrontL_bld_script1,
+                                &pdata->blood_model, blood_art_id, pdata);
+                obj_start_bleed(object, bone, 3, sideL_bld_script1,
+                                &pdata->blood_model, blood_art_id, pdata);
+                obj_start_bleed(object, bone, 5, backL_bld_script1,
+                                &pdata->blood_model, blood_art_id, pdata);
+                obj_start_bleed(object, bone, 7, armfrontR_bld_script1,
+                                &pdata->blood_model, blood_art_id, pdata);
+                obj_start_bleed(object, bone, 9, frontR_bld_script2,
+                                &pdata->blood_model, blood_art_id, pdata);
+                obj_start_bleed(object, bone, 11, backR_bld_script1,
+                                &pdata->blood_model, blood_art_id, pdata);
+                obj_start_bleed(object, bone, 13, armbackR_bld_script1,
+                                &pdata->blood_model, blood_art_id, pdata);
                 break;
             case 2:
-                queue_blood_spawn(object, armfrontL_bld_script2,
-                    &pdata->blood_model, bone, blood_art_id, pdata, 1);
-                queue_blood_spawn(object, frontL_bld_script1,
-                    &pdata->blood_model, bone, blood_art_id, pdata, 3);
-                queue_blood_spawn(object, backL_bld_script1,
-                    &pdata->blood_model, bone, blood_art_id, pdata, 5);
-                queue_blood_spawn(object, armbackL_bld_script1,
-                    &pdata->blood_model, bone, blood_art_id, pdata, 7);
-                queue_blood_spawn(object, frontR_bld_script1,
-                    &pdata->blood_model, bone, blood_art_id, pdata, 9);
-                queue_blood_spawn(object, sideR_bld_script1,
-                    &pdata->blood_model, bone, blood_art_id, pdata, 11);
-                queue_blood_spawn(object, armbackR_bld_script1,
-                    &pdata->blood_model, bone, blood_art_id, pdata, 13);
+                obj_start_bleed(object, bone, 1, armfrontL_bld_script2,
+                                &pdata->blood_model, blood_art_id, pdata);
+                obj_start_bleed(object, bone, 3, frontL_bld_script1,
+                                &pdata->blood_model, blood_art_id, pdata);
+                obj_start_bleed(object, bone, 5, backL_bld_script1,
+                                &pdata->blood_model, blood_art_id, pdata);
+                obj_start_bleed(object, bone, 7, armbackL_bld_script1,
+                                &pdata->blood_model, blood_art_id, pdata);
+                obj_start_bleed(object, bone, 9, frontR_bld_script1,
+                                &pdata->blood_model, blood_art_id, pdata);
+                obj_start_bleed(object, bone, 11, sideR_bld_script1,
+                                &pdata->blood_model, blood_art_id, pdata);
+                obj_start_bleed(object, bone, 13, armbackR_bld_script1,
+                                &pdata->blood_model, blood_art_id, pdata);
                 break;
             }
             cycle_index++;
@@ -2259,38 +2248,38 @@ void plyr_bleed_small_cycle_ext(
         if (object != 0 && pdata->next_large_bleed_tick <
                 (unsigned int)exec_tick_ctr) {
             pdata->next_large_bleed_tick = exec_tick_ctr + 45;
-            blood_art_id = large_blood_art_for_player(owner);
+            blood_art_id = get_art_id_by_blood_type(owner, 4);
 
             switch (cycle_index) {
             case 0:
-                queue_blood_spawn(object, armfrontL_bld_script1,
-                    &pdata->blood_model, bone, blood_art_id, owner, 1);
-                queue_blood_spawn(object, backL_bld_script1,
-                    &pdata->blood_model, bone, blood_art_id, owner, 3);
-                queue_blood_spawn(object, frontR_bld_script1,
-                    &pdata->blood_model, bone, blood_art_id, owner, 5);
-                queue_blood_spawn(object, armbackR_bld_script1,
-                    &pdata->blood_model, bone, blood_art_id, owner, 7);
+                obj_start_bleed(object, bone, 1, armfrontL_bld_script1,
+                                &pdata->blood_model, blood_art_id, owner);
+                obj_start_bleed(object, bone, 3, backL_bld_script1,
+                                &pdata->blood_model, blood_art_id, owner);
+                obj_start_bleed(object, bone, 5, frontR_bld_script1,
+                                &pdata->blood_model, blood_art_id, owner);
+                obj_start_bleed(object, bone, 7, armbackR_bld_script1,
+                                &pdata->blood_model, blood_art_id, owner);
                 break;
             case 1:
-                queue_blood_spawn(object, frontL_bld_script1,
-                    &pdata->blood_model, bone, blood_art_id, owner, 1);
-                queue_blood_spawn(object, frontR_bld_script1,
-                    &pdata->blood_model, bone, blood_art_id, owner, 3);
-                queue_blood_spawn(object, armbackL_bld_script1,
-                    &pdata->blood_model, bone, blood_art_id, owner, 5);
-                queue_blood_spawn(object, sideR_bld_script1,
-                    &pdata->blood_model, bone, blood_art_id, owner, 7);
+                obj_start_bleed(object, bone, 1, frontL_bld_script1,
+                                &pdata->blood_model, blood_art_id, owner);
+                obj_start_bleed(object, bone, 3, frontR_bld_script1,
+                                &pdata->blood_model, blood_art_id, owner);
+                obj_start_bleed(object, bone, 5, armbackL_bld_script1,
+                                &pdata->blood_model, blood_art_id, owner);
+                obj_start_bleed(object, bone, 7, sideR_bld_script1,
+                                &pdata->blood_model, blood_art_id, owner);
                 break;
             case 2:
-                queue_blood_spawn(object, armfrontL_bld_script1,
-                    &pdata->blood_model, bone, blood_art_id, owner, 1);
-                queue_blood_spawn(object, sideL_bld_script1,
-                    &pdata->blood_model, bone, blood_art_id, owner, 3);
-                queue_blood_spawn(object, armfrontR_bld_script1,
-                    &pdata->blood_model, bone, blood_art_id, owner, 5);
-                queue_blood_spawn(object, backR_bld_script1,
-                    &pdata->blood_model, bone, blood_art_id, owner, 7);
+                obj_start_bleed(object, bone, 1, armfrontL_bld_script1,
+                                &pdata->blood_model, blood_art_id, owner);
+                obj_start_bleed(object, bone, 3, sideL_bld_script1,
+                                &pdata->blood_model, blood_art_id, owner);
+                obj_start_bleed(object, bone, 5, armfrontR_bld_script1,
+                                &pdata->blood_model, blood_art_id, owner);
+                obj_start_bleed(object, bone, 7, backR_bld_script1,
+                                &pdata->blood_model, blood_art_id, owner);
                 break;
             }
             cycle_index++;

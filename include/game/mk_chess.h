@@ -138,7 +138,7 @@ typedef struct ChessPiece {
     unsigned int initial_stance_script;
     unsigned int requested_script;
     struct AnimPdata* animation;
-    union { int proc_state; struct MkProc* proc; };
+    struct MkProc* proc;
     int field_64;
     ChessPieceMovement* movement;
     struct ChessPieceMoveMap* move_map;
@@ -216,9 +216,9 @@ typedef struct ChessSideState {
     MkHdr* input_data;
     struct MkProc* input_proc;
     struct MkProc* team_proc;
-    union { ChessSideHudState* hud; MkHdr* hud_header; };
-    union { unsigned int field_64; struct MkProc* drone_proc; };
-    union { struct ChessSideController* controller; MkHdr* controller_header; };
+    ChessSideHudState* hud;
+    struct MkProc* drone_proc;
+    struct ChessSideController* controller;
     ScreenObjLatch team_art[5];
     ScreenObjLatch portraits[6];
     unsigned int field_C4[6][2];
@@ -483,8 +483,8 @@ typedef struct ChessManagerInfo {
 } ChessManagerInfo;
 
 typedef struct ChessCursor {
-    union { int state; MkHdr* object; };
-    union { int selection; unsigned int object_instance; };
+    MkHdr* object;
+    unsigned int object_instance;
     unsigned char cell_x;
     unsigned char cell_y;
 } ChessCursor;

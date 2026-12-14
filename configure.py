@@ -258,7 +258,9 @@ asm_sequence_inputs = [
         "os.a/OSContext.s",
         "os.a/OSMemory.s",
         "os.a/OSReset.s",
+        "rpskin.a/skinmatrixblend.s",
         "rpskin.a/skingcnasm.s",
+        "rpworld.a/gcmorph.s",
     ]
 ]
 config.custom_build_rules = [
@@ -2867,7 +2869,7 @@ config.libs = [
             Object(Matching, "rpmatfx.a/multiTexGcnData.obj", source="multiTexGcnData.c"),
             Object(Matching, "rpmatfx.a/multiTexGcnPipe.obj", source="multiTexGcnPipe.c"),
             Object(Matching, "rpmatfx.a/multiTexGcn.obj", source="multiTexGcn.c"),
-            Object(NonMatching, "rpmatfx.a/nbtGen.obj", source="nbtGen.c", extra_cflags=["-inline", "off"]),
+            Object(Matching, "rpmatfx.a/nbtGen.obj", source="nbtGen.c", extra_cflags=["-inline", "off"]),
         ],
     ),
     RenderWareLib(
@@ -2890,7 +2892,7 @@ config.libs = [
             Object(Matching, "rpworld.a/setup.obj", source="setup.c"),
             Object(Matching, "rpworld.a/instanceworld.obj", source="instanceworld.c"),
             Object(Matching, "rpworld.a/gclights.obj", source="gclights.c"),
-            Object(NonMatching, "rpworld.a/gcmorph.obj", source="gcmorph.c"),
+            Object(Matching, "rpworld.a/gcmorph.obj", source="gcmorph.c", extra_cflags=["-inline", "off"]),
             Object(Matching, "rpworld.a/ibuffer.obj", source="ibuffer.c"),
             Object(Matching, "rpworld.a/vtxfmt.obj", source="vtxfmt.c"),
             Object(Matching, "rpworld.a/geomcond.obj", source="geomcond.c"),
@@ -2915,7 +2917,7 @@ config.libs = [
             Object(Matching, "rpskin.a/bsplit.obj", source="bsplit.c"),
             Object(Matching, "rpskin.a/skinplatform.obj", source="skinplatform.c"),
             Object(Matching, "rpskin.a/skinstream.obj", source="skinstream.c"),
-            Object(NonMatching, "rpskin.a/skinmatrixblend.obj", source="skinmatrixblend.c"),
+            Object(Matching, "rpskin.a/skinmatrixblend.obj", source="skinmatrixblend.c"),
             Object(Matching, "rpskin.a/skingcnasm.obj", source="skingcnasm.c"),
             Object(Matching, "rpskin.a/skingcn.obj", source="skingcn.c", extra_cflags=["-inline", "off"]),
         ],

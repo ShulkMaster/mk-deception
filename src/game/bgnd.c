@@ -777,33 +777,28 @@ static void sh_update_blood_fall_pebbles(
 static float p_sh_bottom_floor_blood_fall(void);
 static void sh_init_bottom_floor_blood_fall_pebbles( ShBloodFallProcessData* data);
 
-static inline void sh_load_blood_fall_model(int index, unsigned int art_oid,
-                                            int sobj_id, int count) {
-    SlaughterhouseData* data;
+static void load_sh_pebble_obj(unsigned int art_oid, int sobj_id,
+                               MkHdrLatch* object_latch,
+                               MkHdrLatch* pebble_latch, int count) {
     MkObj* object;
     MkSobj* sobj;
     PebbleData* pebbles;
 
-    data = g_slaughterhouse_pdata;
-    object = MK_HDR_LIVE((MkObj*) data->lower_level_pebbles[index].hdr, data->lower_level_pebbles[index].instance);
-
-    if (object == 0) {
-        object = load_model_from_slot(0x2001E, art_oid, 0xA01D);
-        if (object != 0) {
-            data->lower_level_pebbles[index].hdr = &object->hdr;
-            data->lower_level_pebbles[index].instance = object->hdr.instance;
-            object->light_flags = 4;
-            object->flags.airborne = 1;
-            obj_create_sobjs(object);
-            insert_fgnd_mkobj(object);
-            hide_obj(object);
-            sobj = obj_find_sobj_by_id(object, sobj_id);
-            sobj->flags09_bits.bit4 = 1;
-            pebbles = create_pebble_userdata(sobj, count, 0x40);
-            if (pebbles != 0) {
-                data->blood_fall_pebbles[index].hdr = &pebbles->hdr;
-                data->blood_fall_pebbles[index].instance = pebbles->hdr.instance;
-            }
+    object = load_model_from_slot(0x2001E, art_oid, 0xA01D);
+    if (object != 0) {
+        object_latch->hdr = &object->hdr;
+        object_latch->instance = object->hdr.instance;
+        object->light_flags = 4;
+        object->flags.airborne = 1;
+        obj_create_sobjs(object);
+        insert_fgnd_mkobj(object);
+        hide_obj(object);
+        sobj = obj_find_sobj_by_id(object, sobj_id);
+        sobj->flags09_bits.bit4 = 1;
+        pebbles = create_pebble_userdata(sobj, count, 0x40);
+        if (pebbles != 0) {
+            pebble_latch->hdr = &pebbles->hdr;
+            pebble_latch->instance = pebbles->hdr.instance;
         }
     }
 }
@@ -1058,7 +1053,7 @@ static inline void bl_set_vector(Vec* vector, float x, float y, float z) {
     vector->z = z;
 }
 
-static inline void bl_spawn_launch_column_piece(MkSobj* piece,
+static void bl_launch_column_piece(MkSobj* piece,
                                                 const Vec* direction,
                                                 float gravity, int mode) {
     BlFinalColumnPieceData* launch_data;
@@ -1080,7 +1075,7 @@ static inline void bl_spawn_launch_column_piece(MkSobj* piece,
     }
 }
 
-static inline void bl_spawn_flip_column_piece(MkSobj* piece,
+static void bl_flip_column_piece_onto_base(MkSobj* piece,
                                               unsigned int replacement_sobj_id,
                                               float x, float y, float z) {
     BlColumnPieceData* flip_data;
@@ -1101,7 +1096,7 @@ static inline void bl_spawn_flip_column_piece(MkSobj* piece,
     }
 }
 
-static inline void bl_spawn_final_column_piece(MkSobj* piece,
+static void bl_launch_final_column_piece(MkSobj* piece,
                                                const Vec* direction,
                                                float gravity) {
     BlFinalColumnPieceData* launch_data;
@@ -4224,18 +4219,8 @@ void bgnd_set_object_visual_position(BgndDisplayedItem* item, Vec* position, Vec
     }
 }
 
-void bgnd_place_weapon_at_position(
-    int primary_object_id, int secondary_object_id, int primary_sobj_id,
-    int secondary_sobj_id, int paired,
-    float primary_x, float primary_y, float primary_z,
-    float primary_angle_x, float primary_angle_y, float primary_angle_z,
-    float secondary_x, float secondary_y, float secondary_z,
-    float secondary_angle_x, float secondary_angle_y,
-    float secondary_angle_z, int pickup_sobj_id, float radius, float height,
-    float collision_x, float collision_y, float collision_z, int permanent) {
+static BgndDisplayedItem* bgnd_fetch_next_available_bgnd_obj(void) {
     BgndDisplayedItem* item;
-    CollisionShape shape;
-    Vec center;
 
     item = (BgndDisplayedItem*)get_mkhdr_generic(sizeof(BgndDisplayedItem));
     item->type = 0;
@@ -4262,6 +4247,23 @@ void bgnd_place_weapon_at_position(
     item->placement_flags = 0;
     item->flag_0 = 0;
     item->placement_id = g_game_info.field_78++;
+    return item;
+}
+
+void bgnd_place_weapon_at_position(
+    int primary_object_id, int secondary_object_id, int primary_sobj_id,
+    int secondary_sobj_id, int paired,
+    float primary_x, float primary_y, float primary_z,
+    float primary_angle_x, float primary_angle_y, float primary_angle_z,
+    float secondary_x, float secondary_y, float secondary_z,
+    float secondary_angle_x, float secondary_angle_y,
+    float secondary_angle_z, int pickup_sobj_id, float radius, float height,
+    float collision_x, float collision_y, float collision_z, int permanent) {
+    BgndDisplayedItem* item;
+    CollisionShape shape;
+    Vec center;
+
+    item = bgnd_fetch_next_available_bgnd_obj();
 
     if (item != 0) {
         if (paired == 0) {
@@ -4433,31 +4435,7 @@ void bgnd_place_object_at_position(
     CollisionShape shape;
     Vec center;
 
-    item = (BgndDisplayedItem*)get_mkhdr_generic(sizeof(BgndDisplayedItem));
-    item->type = 0;
-    item->primary_object = 0;
-    item->secondary_object = 0;
-    item->display_sobj = 0;
-    item->secondary_sobj = 0;
-    item->object_id = 0;
-    item->secondary_object_id = 0;
-    item->sobj_id = 0;
-    item->field_28 = 0;
-    item->source_sobj_id = 0;
-    item->field_30 = 0;
-    item->position.x = item->position.y = item->position.z = 0.0f;
-    item->angles.x = item->angles.y = item->angles.z = 0.0f;
-    item->secondary_position.x = item->secondary_position.y = item->secondary_position.z = 0.0f;
-    item->secondary_angles.x = item->secondary_angles.y = item->secondary_angles.z = 0.0f;
-    item->collision_center.x = item->collision_center.y =
-        item->collision_center.z = 0.0f;
-    item->collision_radius = 0.0f;
-    item->collision_height = 0.0f;
-    item->field_78 = 0.0f;
-    item->pickup_script = 0;
-    item->placement_flags = 0;
-    item->flag_0 = 0;
-    item->placement_id = g_game_info.field_78++;
+    item = bgnd_fetch_next_available_bgnd_obj();
 
     if (item != 0) {
         center.x = position->x;
@@ -8416,7 +8394,7 @@ static float p_beetle_lair_column_breaking(void) {
     flip_x = 0.15f * data->direction.x;
     flip_y = 0.15f * data->direction.y;
     flip_z = 0.15f * data->direction.z;
-    bl_spawn_flip_column_piece(piece, first_piece_id, flip_x, flip_y, flip_z);
+    bl_flip_column_piece_onto_base(piece, first_piece_id, flip_x, flip_y, flip_z);
 
     bgnd_launch_fx_at_position("blast_col_fx", effect_x, blast_y, effect_z);
     bgnd_launch_fx_at_position("blast2_col_fx", effect_x, blast_y, effect_z);
@@ -8426,7 +8404,7 @@ static float p_beetle_lair_column_breaking(void) {
     bl_set_vector(&piece->pos_vel, 0.55f * data->direction.x, 0.02f,
                   0.55f * data->direction.z);
     bl_set_column_piece_motion(piece, &axis, -0.5f);
-    bl_spawn_launch_column_piece(piece, &data->direction, 0.002f, 1);
+    bl_launch_column_piece(piece, &data->direction, 0.002f, 1);
 
     piece = obj_find_sobj_by_id(g_game_info.bgnd_obj, first_piece_id + 2);
     bl_enable_column_piece_motion(piece);
@@ -8439,7 +8417,7 @@ static float p_beetle_lair_column_breaking(void) {
     piece->pos_vel.z = random_z;
     bl_set_column_piece_motion(piece, &axis, -0.18f);
     rotate_xz(&piece->pos_vel, &piece->pos_vel, -0.7853982f);
-    bl_spawn_launch_column_piece(piece, &data->direction, 0.003f, 0);
+    bl_launch_column_piece(piece, &data->direction, 0.003f, 0);
 
     piece = obj_find_sobj_by_id(g_game_info.bgnd_obj, first_piece_id + 3);
     bl_enable_column_piece_motion(piece);
@@ -8447,7 +8425,7 @@ static float p_beetle_lair_column_breaking(void) {
                   1.05f * data->direction.z);
     bl_set_column_piece_motion(piece, &axis, -1.8f);
     rotate_xz(&piece->pos_vel, &piece->pos_vel, 0.5235988f);
-    bl_spawn_launch_column_piece(piece, &data->direction, 0.0025f, 0);
+    bl_launch_column_piece(piece, &data->direction, 0.0025f, 0);
 
     piece = obj_find_sobj_by_id(g_game_info.bgnd_obj, first_piece_id + 5);
     bl_enable_column_piece_motion(piece);
@@ -8456,7 +8434,7 @@ static float p_beetle_lair_column_breaking(void) {
     piece->ang_vel.x = piece->ang_vel.y = piece->ang_vel.z = 0.0f;
     piece->ang_vel.z = 0.01f;
     rotate_xz(&piece->pos_vel, &piece->pos_vel, -1.5707964f);
-    bl_spawn_final_column_piece(piece, &data->direction, 0.002f);
+    bl_launch_final_column_piece(piece, &data->direction, 0.002f);
     return -1.0f;
 }
 
@@ -10465,19 +10443,24 @@ void bgnd_start_sh_fx(void) {
     turn_fog_on();
     hide_sobj(obj_find_sobj_by_id(g_game_info.bgnd_obj, 9));
 }
-void bgnd_sh_level_1(void) {
-    SlaughterhouseData* data;
+static void sh_kill_upper_level(void) {
+    MkSobj* sobj;
 
     obj_create_sobjs_by_id(g_game_info.bgnd_obj, 0x28);
     if (g_game_info.bgnd_obj != 0) {
-        MkSobj* sobj = obj_find_sobj_by_id(g_game_info.bgnd_obj, 0x28);
+        sobj = obj_find_sobj_by_id(g_game_info.bgnd_obj, 0x28);
         if (sobj != 0) {
-            unhide_sobj_and_children(sobj);
+            hide_sobj_and_children(sobj);
         }
     }
+}
+
+static void sh_kill_lower_level(void) {
+    MkSobj* sobj;
+
     obj_create_sobjs_by_id(g_game_info.bgnd_obj, 0x1E);
     if (g_game_info.bgnd_obj != 0) {
-        MkSobj* sobj = obj_find_sobj_by_id(g_game_info.bgnd_obj, 0x1E);
+        sobj = obj_find_sobj_by_id(g_game_info.bgnd_obj, 0x1E);
         if (sobj != 0) {
             hide_sobj_and_children(sobj);
         }
@@ -10499,6 +10482,19 @@ void bgnd_sh_level_1(void) {
     destroy_mkprocs_pid(0xA011);
     hide_sobj(obj_find_sobj_by_id(g_game_info.bgnd_obj, 0x14));
     hide_sobj(obj_find_sobj_by_id(g_game_info.bgnd_obj, 0x15));
+}
+
+void bgnd_sh_level_1(void) {
+    SlaughterhouseData* data;
+
+    obj_create_sobjs_by_id(g_game_info.bgnd_obj, 0x28);
+    if (g_game_info.bgnd_obj != 0) {
+        MkSobj* sobj = obj_find_sobj_by_id(g_game_info.bgnd_obj, 0x28);
+        if (sobj != 0) {
+            unhide_sobj_and_children(sobj);
+        }
+    }
+    sh_kill_lower_level();
 
     if (g_slaughterhouse_pdata == 0) {
         data = (SlaughterhouseData*)get_mkhdr(
@@ -10526,19 +10522,35 @@ void bgnd_sh_level_1(void) {
     }
 }
 
-void bgnd_sh_level_2(void) {
+static void start_sh_bottom_floor_blood_fall(void) {
     ShBloodFallProcessData* process_data;
     MkSobj* sobj;
     MkProc* process;
     RwMatrix* matrix;
 
-    obj_create_sobjs_by_id(g_game_info.bgnd_obj, 0x28);
-    if (g_game_info.bgnd_obj != 0) {
-        sobj = obj_find_sobj_by_id(g_game_info.bgnd_obj, 0x28);
-        if (sobj != 0) {
-            hide_sobj_and_children(sobj);
+    sobj = obj_find_sobj_by_id(g_game_info.bgnd_obj, 6);
+    process_data = 0;
+    if (sobj != 0 && g_slaughterhouse_pdata != 0) {
+        matrix = RwFrameGetLTM(sobj->frame);
+        process = _create_mkproc_generic_tinystack(
+            0xA005, 0x2E, p_sh_bottom_floor_blood_fall,
+            sizeof(ShBloodFallProcessData), (MkHdr**)&process_data);
+        if (process != 0) {
+            process_data->active_splats = 0;
+            process_data->gravity = -0.001f;
+            process_data->origin.x = matrix->pos.x;
+            process_data->origin.y = matrix->pos.y;
+            process_data->origin.z = matrix->pos.z;
+            sh_init_bottom_floor_blood_fall_pebbles(process_data);
+            mk_insert(&process->hdr, &g_game_info.bgnd_obj->child_list);
         }
     }
+}
+
+void bgnd_sh_level_2(void) {
+    MkSobj* sobj;
+
+    sh_kill_upper_level();
     obj_create_sobjs_by_id(g_game_info.bgnd_obj, 0x1E);
     if (g_game_info.bgnd_obj != 0) {
         sobj = obj_find_sobj_by_id(g_game_info.bgnd_obj, 0x1E);
@@ -10559,23 +10571,7 @@ void bgnd_sh_level_2(void) {
     sobj->flags_08_bits.angular_velocity_enabled = 1;
     sobj->ang_vel.z = 0.03f;
 
-    sobj = obj_find_sobj_by_id(g_game_info.bgnd_obj, 6);
-    process_data = 0;
-    if (sobj != 0 && g_slaughterhouse_pdata != 0) {
-        matrix = RwFrameGetLTM(sobj->frame);
-        process = _create_mkproc_generic_tinystack(
-            0xA005, 0x2E, p_sh_bottom_floor_blood_fall,
-            sizeof(ShBloodFallProcessData), (MkHdr**)&process_data);
-        if (process != 0) {
-            process_data->active_splats = 0;
-            process_data->gravity = -0.001f;
-            process_data->origin.x = matrix->pos.x;
-            process_data->origin.y = matrix->pos.y;
-            process_data->origin.z = matrix->pos.z;
-            sh_init_bottom_floor_blood_fall_pebbles(process_data);
-            mk_insert(&process->hdr, &g_game_info.bgnd_obj->child_list);
-        }
-    }
+    start_sh_bottom_floor_blood_fall();
 
     if (g_slaughterhouse_pdata != 0) {
         if (mslSoundIsValid(g_slaughterhouse_pdata->upper_ambient_sound)) {
@@ -10601,9 +10597,26 @@ static void sh_load_objs(void) {
         return;
     }
 
-    sh_load_blood_fall_model(0, 0x013F000C, 7, 20);
-    sh_load_blood_fall_model(1, 0x013F000A, 0, 10);
-    sh_load_blood_fall_model(2, 0x013F0009, 0, 10);
+    object = MK_HDR_LIVE((MkObj*) g_slaughterhouse_pdata->lower_level_pebbles[0].hdr, g_slaughterhouse_pdata->lower_level_pebbles[0].instance);
+
+    if (object == 0) {
+        load_sh_pebble_obj(0x013F000C, 7, &g_slaughterhouse_pdata->lower_level_pebbles[0],
+                           &g_slaughterhouse_pdata->blood_fall_pebbles[0], 20);
+    }
+
+    object = MK_HDR_LIVE((MkObj*) g_slaughterhouse_pdata->lower_level_pebbles[1].hdr, g_slaughterhouse_pdata->lower_level_pebbles[1].instance);
+
+    if (object == 0) {
+        load_sh_pebble_obj(0x013F000A, 0, &g_slaughterhouse_pdata->lower_level_pebbles[1],
+                           &g_slaughterhouse_pdata->blood_fall_pebbles[1], 10);
+    }
+
+    object = MK_HDR_LIVE((MkObj*) g_slaughterhouse_pdata->lower_level_pebbles[2].hdr, g_slaughterhouse_pdata->lower_level_pebbles[2].instance);
+
+    if (object == 0) {
+        load_sh_pebble_obj(0x013F0009, 0, &g_slaughterhouse_pdata->lower_level_pebbles[2],
+                           &g_slaughterhouse_pdata->blood_fall_pebbles[2], 10);
+    }
 
     object = MK_HDR_LIVE((MkObj*) g_slaughterhouse_pdata->lower_level_pebbles[3].hdr, g_slaughterhouse_pdata->lower_level_pebbles[3].instance);
 

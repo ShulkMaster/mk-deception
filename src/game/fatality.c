@@ -353,19 +353,6 @@ static FatalityState fatality_state;
 
 static float p_3d_distance_handler(void);
 
-static inline MkObj* fatality_get_severed_limb(
-    PlyrPdata* fighter, int index) {
-    MkObjRef* latch;
-    MkObj* object;
-
-    latch = &fighter->severed_limbs[index];
-    object = latch->obj;
-    if (object != 0 && object->hdr.instance != latch->instance) {
-        object = 0;
-    }
-    return object;
-}
-
 static void start_3d_projectile_iceball(MkProcEntryFn entry);
 static float subzero_freeze_victim(void);
 static float p_face_obj(void);
