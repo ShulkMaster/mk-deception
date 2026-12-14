@@ -687,7 +687,7 @@ static float p_lookat_cam(void) {
     float sine;
     float cosine;
 
-    camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
+    camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
 
     if (camera == 0) {
         aproc->vtbl->jump_sleep(p_camera_proc, 0.0f);

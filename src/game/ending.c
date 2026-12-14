@@ -39,11 +39,6 @@ struct EndingScrollPdata {
     float accumulator;
 };
 
-struct EndingScreenObjItem {
-    ScreenObj* object;
-    unsigned int instance;
-};
-
 struct EndingDataEntry {
     int fighter;
     MkFileInfo* art_section;
@@ -59,12 +54,12 @@ struct EndingDataEntry {
 };
 
 static int ending_speech;
-struct EndingScreenObjItem ending_image_1a_item;
-struct EndingScreenObjItem ending_image_1b_item;
-struct EndingScreenObjItem ending_image_2a_item;
-struct EndingScreenObjItem ending_image_2b_item;
-struct EndingScreenObjItem ending_image_3a_item;
-struct EndingScreenObjItem ending_image_3b_item;
+ScreenObjLatch ending_image_1a_item;
+ScreenObjLatch ending_image_1b_item;
+ScreenObjLatch ending_image_2a_item;
+ScreenObjLatch ending_image_2b_item;
+ScreenObjLatch ending_image_3a_item;
+ScreenObjLatch ending_image_3b_item;
 
 struct EndingDataEntry ending_data_table[26] = {
     {7, &sec_ending_ashrah, "run_ashrah_ending", "GICO_ENDING_ASHRAH02",

@@ -372,7 +372,7 @@ float dist_behind_me(void) {
     Vec direction;
     float distance;
 
-    object = MK_HDR_LIVE(plyr_pdata->tracked_obj, plyr_pdata->tracked_obj_instance);
+    object = MK_HDR_LIVE(plyr_pdata->tracked_obj.obj, plyr_pdata->tracked_obj.instance);
 
     if (object == 0) {
         return 0.0f;

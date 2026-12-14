@@ -83,11 +83,6 @@ struct PlayerBodyExplodePdata {
     float scale;
 };
 
-struct MkObjRef {
-    MkObj* object;
-    unsigned int instance;
-};
-
 struct FishScreamPdata {
     MkHdr hdr;
     int player_index;
@@ -199,8 +194,8 @@ struct YinyangFishPair {
     AnimPdata* active_fish;
 };
 
-static struct MkObjRef debug_p1_axis_item;
-static struct MkObjRef debug_p2_axis_item;
+static MkObjRef debug_p1_axis_item;
+static MkObjRef debug_p2_axis_item;
 static MslSoundHandle yinyang_current_music;
 static int yinyang_evil_music_index;
 static int yinyang_good_music_index;
@@ -579,18 +574,18 @@ static float p_cam_bounce_monitor(void) {
 }
 
 static float p_skytemple_bodysplat(void) {
-    struct MkObjRef splat;
+    MkObjRef splat;
     MkObj* object;
     struct MabGenericPositionPdata* pdata;
     float scale;
 
-    splat.object = 0;
+    splat.obj = 0;
     splat.instance = 0;
     pdata = (struct MabGenericPositionPdata*)apdata;
     object = load_named_model_from_slot(0x2001E, "BODYSPLAT", 0x2094, 0);
     if (object != 0) {
         insert_fgnd_mkobj(object);
-        splat.object = object;
+        splat.obj = object;
         object->pos.value.x = pdata->position.x;
         object->pos.value.y = pdata->position.y;
         object->pos.value.z = pdata->position.z;
@@ -605,7 +600,7 @@ static float p_skytemple_bodysplat(void) {
 
     scale = 1.0f;
     while (scale < 2.5f) {
-        object = MK_HDR_LIVE(splat.object, splat.instance);
+        object = MK_HDR_LIVE(splat.obj, splat.instance);
         if (object != 0) {
             object->scale.x = scale;
             object->scale.z = scale;
@@ -1373,13 +1368,13 @@ static float p_fish_attack(void) {
 
 static float p_fish_attack_bloodsplat(void) {
     Vec effect_origin = {0.0f, 1.6f, 0.0f};
-    struct MkObjRef splat;
+    MkObjRef splat;
     MkObj* object;
     struct MabGenericPositionPdata* pdata;
     Vec direction;
     float scale;
 
-    splat.object = 0;
+    splat.obj = 0;
     splat.instance = 0;
     scale = 0.5f;
     pdata = (struct MabGenericPositionPdata*)apdata;
@@ -1394,12 +1389,12 @@ static float p_fish_attack_bloodsplat(void) {
         object->scale.z = 0.5f;
         uv_v3_to_v3(&direction, &effect_origin, &object->pos.value);
         v3_to_xy_ang(&object->ang, &direction);
-        splat.object = object;
+        splat.obj = object;
         splat.instance = object->hdr.instance;
     }
 
     while (scale < 0.75f) {
-        object = MK_HDR_LIVE(splat.object, splat.instance);
+        object = MK_HDR_LIVE(splat.obj, splat.instance);
         if (object != 0) {
             object->scale.x = scale;
             object->scale.z = scale;
@@ -1415,19 +1410,19 @@ void debug_create_axis_indicator(PlyrInfo* player, Vec* position) {
     MkObj* object;
 
     if (player->plyr_num == 0) {
-        object = MK_HDR_LIVE(debug_p1_axis_item.object, debug_p1_axis_item.instance);
+        object = MK_HDR_LIVE(debug_p1_axis_item.obj, debug_p1_axis_item.instance);
     } else {
-        object = MK_HDR_LIVE(debug_p2_axis_item.object, debug_p2_axis_item.instance);
+        object = MK_HDR_LIVE(debug_p2_axis_item.obj, debug_p2_axis_item.instance);
     }
 
     if (object == 0) {
         object = load_model_from_slot(0, 0x1000C, 0x5001);
         if (object != 0) {
             if (player->plyr_num == 0) {
-                debug_p1_axis_item.object = object;
+                debug_p1_axis_item.obj = object;
                 debug_p1_axis_item.instance = object->hdr.instance;
             } else {
-                debug_p2_axis_item.object = object;
+                debug_p2_axis_item.obj = object;
                 debug_p2_axis_item.instance = object->hdr.instance;
             }
             insert_fgnd_mkobj(object);

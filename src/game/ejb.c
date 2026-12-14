@@ -421,7 +421,7 @@ int is_plyr_blocking(PlyrPdata* player) {
         return ((unsigned int)state >> 11) & 1;
     }
 
-    object = MK_HDR_LIVE(player->tracked_obj, player->tracked_obj_instance);
+    object = MK_HDR_LIVE(player->tracked_obj.obj, player->tracked_obj.instance);
 
     if (object == 0) {
         return 0;
@@ -1602,7 +1602,7 @@ void animpdata_ani_to_end_at1(AnimPdata* anim) {
     ani_clamped_advance_to_frame(anim, anim->high_frame);
 }
 
-static inline void advance_animation_through_end(AnimPdata* animation) {
+static inline void animpdata_ani_through_end(AnimPdata* animation) {
     int advancing = 1;
 
     while (advancing != 0) {
@@ -1614,7 +1614,7 @@ static inline void advance_animation_through_end(AnimPdata* animation) {
 }
 
 void ani_through_end(void) {
-    advance_animation_through_end(plyr_anim_pdata);
+    animpdata_ani_through_end(plyr_anim_pdata);
 }
 
 void animpdata_ani_to_end(AnimPdata* anim) {
@@ -2233,9 +2233,9 @@ static inline BoneMatcherState* prepare_two_player_animation(
         xfer_proc(opponent_anim_proc, p_anim_idle);
     }
 
-    tracked_object = opponent->tracked_obj;
+    tracked_object = opponent->tracked_obj.obj;
     tracked_object =
-        MK_HDR_LIVE(tracked_object, opponent->tracked_obj_instance);
+        MK_HDR_LIVE(tracked_object, opponent->tracked_obj.instance);
     if (tracked_object != 0) {
         process = opponent->transient_proc;
         process = MK_LIVE(process, opponent->transient_proc_instance);
@@ -2302,7 +2302,7 @@ float two_player_animation_match_attacker(
     if (process != 0) {
         xfer_proc(process, p_anim_idle);
     }
-    tracked_object = MK_HDR_LIVE(opponent->tracked_obj, opponent->tracked_obj_instance);
+    tracked_object = MK_HDR_LIVE(opponent->tracked_obj.obj, opponent->tracked_obj.instance);
     if (tracked_object != 0) {
         process = MK_LIVE(opponent->transient_proc, opponent->transient_proc_instance);
         if (process != 0 && process != aproc && process->instance != 0) {
@@ -2407,7 +2407,7 @@ void idle_victim(void) {
         xfer_proc(process, p_anim_idle);
     }
 
-    tracked_object = MK_HDR_LIVE(opponent->tracked_obj, opponent->tracked_obj_instance);
+    tracked_object = MK_HDR_LIVE(opponent->tracked_obj.obj, opponent->tracked_obj.instance);
 
     if (tracked_object != 0) {
         process = MK_LIVE(opponent->transient_proc, opponent->transient_proc_instance);

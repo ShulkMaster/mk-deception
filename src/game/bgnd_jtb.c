@@ -66,7 +66,7 @@ static int is_behind_relative_to_cam(MkObj* object, MkObj* reference) {
     float camera_to_object_z;
     float camera_to_object_x;
 
-    camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
+    camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
     camera_to_object_z = camera->pos.value.z - object->pos.value.z;
     camera_to_reference_z = camera->pos.value.z - reference->pos.value.z;
     camera_x = camera->pos.value.x;

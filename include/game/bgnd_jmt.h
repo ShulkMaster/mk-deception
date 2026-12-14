@@ -1,15 +1,10 @@
 #ifndef GAME_BGND_JMT_H
 #define GAME_BGND_JMT_H
 
-typedef struct MkProc MkProc;
+#include "runtime/mk_struct.h"
 
-typedef struct RopeProcLatch {
-    MkProc* proc;
-    unsigned int instance;
-} RopeProcLatch;
-
-extern RopeProcLatch rope_proc_item;
-extern RopeProcLatch sobj_ctrl_proc_item;
+extern MkProcLatch rope_proc_item;
+extern MkProcLatch sobj_ctrl_proc_item;
 
 void bgnd_preload_obj_attach_rope(int model_index);
 void bgnd_attach_rope_to_bgnd_obj(int rope_model_index, int target_model_index, int object_id);
