@@ -247,7 +247,7 @@ static inline void subtract_script_loop_offset(
     *angle = norm_angle(*angle);
 }
 
-static inline void rebuild_anim_track_table(AnimPdata* anim) {
+static inline void _alloc_frame_ptrs(AnimPdata* anim) {
     void** track_data;
     AnimScript* script;
     int track_count;
@@ -982,7 +982,7 @@ static float p_pose_handanim(void) {
                 (anim_pdata->script->frame_count - 1);
             anim_pdata->step = 1.0f;
             anim_pdata->frame_callback = 0;
-            rebuild_anim_track_table(anim_pdata);
+            _alloc_frame_ptrs(anim_pdata);
 
             goto transition_hand;
         } else if (anim_pdata->hand_anim_script != 0 &&
@@ -1104,7 +1104,7 @@ int advance_anim(AnimPdata* anim) {
     return advance_anim_state(anim);
 }
 
-static inline void anim_unpack_quat(
+static inline void unpack_quat64_frame(
     Quat* out, struct AnimPackedQuatFrame* frame) {
     float scale = 0.00048828125f;
     unsigned int word;
@@ -1627,10 +1627,10 @@ int pose_anim(AnimPdata* anim, int update_object) {
                     goto interpolate_quat;
                 }
                 case 4:
-                    anim_unpack_quat(
+                    unpack_quat64_frame(
                         &previous_quat,
                         (struct AnimPackedQuatFrame*)mka_prev_fp);
-                    anim_unpack_quat(
+                    unpack_quat64_frame(
                         &next_quat,
                         (struct AnimPackedQuatFrame*)mka_next_fp);
                 interpolate_quat:
@@ -1683,7 +1683,7 @@ int pose_anim(AnimPdata* anim, int update_object) {
                             if (transition_pass != 0) {
                                 selected_proc = MK_LIVE(owner->field_8C.proc, owner->field_8C.instance);
                             } else {
-                                selected_proc = MK_LIVE(owner->face_anim_latch.proc, owner->face_anim_latch.instance);
+                                selected_proc = MK_LIVE(owner->face_anim.proc, owner->face_anim.instance);
                             }
                             if (selected_proc == 0) {
                                 continue;
@@ -1696,7 +1696,7 @@ int pose_anim(AnimPdata* anim, int update_object) {
                             if (transition_pass != 0) {
                                 selected_proc = MK_LIVE(owner->field_7C.proc, owner->field_7C.instance);
                             } else {
-                                selected_proc = MK_LIVE(owner->left_hand_anim_latch.proc, owner->left_hand_anim_latch.instance);
+                                selected_proc = MK_LIVE(owner->left_hand_anim.proc, owner->left_hand_anim.instance);
                             }
                             scripts = anim_shared_scripts();
                             hand_flags = 0;
@@ -1706,7 +1706,7 @@ int pose_anim(AnimPdata* anim, int update_object) {
                             if (transition_pass != 0) {
                                 selected_proc = MK_LIVE(owner->field_84.proc, owner->field_84.instance);
                             } else {
-                                selected_proc = MK_LIVE(owner->right_hand_anim_latch.proc, owner->right_hand_anim_latch.instance);
+                                selected_proc = MK_LIVE(owner->right_hand_anim.proc, owner->right_hand_anim.instance);
                             }
                             scripts = anim_shared_scripts();
                             hand_flags = 8;
@@ -1762,13 +1762,13 @@ int pose_anim(AnimPdata* anim, int update_object) {
                     }
                     switch (group) {
                     case 1:
-                        pose = MK_HDR_LIVE((BoneMatcherState*)owner->mirror_slots->weapon[0].secondary_hdr.hdr, owner->mirror_slots->weapon[0].secondary_hdr.instance);
+                        pose = MK_HDR_LIVE((BoneMatcherState*)owner->mirror_slots->weapon[0].secondary.obj, owner->mirror_slots->weapon[0].secondary.instance);
                         break;
                     case 2:
-                        pose = MK_HDR_LIVE((BoneMatcherState*)owner->mirror_slots->weapon[1].secondary_hdr.hdr, owner->mirror_slots->weapon[1].secondary_hdr.instance);
+                        pose = MK_HDR_LIVE((BoneMatcherState*)owner->mirror_slots->weapon[1].secondary.obj, owner->mirror_slots->weapon[1].secondary.instance);
                         break;
                     case 3:
-                        pose = MK_HDR_LIVE((BoneMatcherState*)owner->hold_hdr_latch.hdr, owner->hold_hdr_latch.instance);
+                        pose = MK_HDR_LIVE((BoneMatcherState*)owner->hold.proc, owner->hold.instance);
                         break;
                     default:
                         pose = 0;
@@ -1918,7 +1918,7 @@ int pose_anim(AnimPdata* anim, int update_object) {
                         ? &previous_quat
                         : &bone->rotation;
 
-                    anim_unpack_quat(exact_quat, frame);
+                    unpack_quat64_frame(exact_quat, frame);
                     if (!bone->field_60) {
                         bone->field_60 = channel_weight;
                         continue;
@@ -1955,7 +1955,7 @@ int pose_anim(AnimPdata* anim, int update_object) {
                             if (transition_pass != 0) {
                                 selected_proc = MK_LIVE(owner->field_8C.proc, owner->field_8C.instance);
                             } else {
-                                selected_proc = MK_LIVE(owner->face_anim_latch.proc, owner->face_anim_latch.instance);
+                                selected_proc = MK_LIVE(owner->face_anim.proc, owner->face_anim.instance);
                             }
                             if (selected_proc == 0) {
                                 continue;
@@ -1968,7 +1968,7 @@ int pose_anim(AnimPdata* anim, int update_object) {
                             if (transition_pass != 0) {
                                 selected_proc = MK_LIVE(owner->field_7C.proc, owner->field_7C.instance);
                             } else {
-                                selected_proc = MK_LIVE(owner->left_hand_anim_latch.proc, owner->left_hand_anim_latch.instance);
+                                selected_proc = MK_LIVE(owner->left_hand_anim.proc, owner->left_hand_anim.instance);
                             }
                             scripts = anim_shared_scripts();
                             hand_flags = 0;
@@ -1978,7 +1978,7 @@ int pose_anim(AnimPdata* anim, int update_object) {
                             if (transition_pass != 0) {
                                 selected_proc = MK_LIVE(owner->field_84.proc, owner->field_84.instance);
                             } else {
-                                selected_proc = MK_LIVE(owner->right_hand_anim_latch.proc, owner->right_hand_anim_latch.instance);
+                                selected_proc = MK_LIVE(owner->right_hand_anim.proc, owner->right_hand_anim.instance);
                             }
                             scripts = anim_shared_scripts();
                             hand_flags = 8;
@@ -2053,13 +2053,13 @@ int pose_anim(AnimPdata* anim, int update_object) {
                     }
                     switch (group) {
                     case 1:
-                        pose = MK_HDR_LIVE((BoneMatcherState*)owner->fighter_definition->mirror_slots.weapon[0].secondary_hdr.hdr, owner->fighter_definition->mirror_slots.weapon[0].secondary_hdr.instance);
+                        pose = MK_HDR_LIVE((BoneMatcherState*)owner->fighter_definition->mirror_slots.weapon[0].secondary.obj, owner->fighter_definition->mirror_slots.weapon[0].secondary.instance);
                         break;
                     case 2:
-                        pose = MK_HDR_LIVE((BoneMatcherState*)owner->fighter_definition->mirror_slots.weapon[1].secondary_hdr.hdr, owner->fighter_definition->mirror_slots.weapon[1].secondary_hdr.instance);
+                        pose = MK_HDR_LIVE((BoneMatcherState*)owner->fighter_definition->mirror_slots.weapon[1].secondary.obj, owner->fighter_definition->mirror_slots.weapon[1].secondary.instance);
                         break;
                     case 3:
-                        pose = MK_HDR_LIVE((BoneMatcherState*)owner->hold_hdr_latch.hdr, owner->hold_hdr_latch.instance);
+                        pose = MK_HDR_LIVE((BoneMatcherState*)owner->hold.proc, owner->hold.instance);
                         break;
                     default:
                         pose = 0;
@@ -2579,7 +2579,7 @@ int transition_to_anim_script_frame(
     if ((flags & 7) != 4) {
         anim->frame_callback = 0;
     }
-    rebuild_anim_track_table(anim);
+    _alloc_frame_ptrs(anim);
     if ((flags & 0x10) != 0) {
         float frame_ratio =
             anim->old_frame / (float)(anim->old_script->frame_count - 1);
@@ -2839,7 +2839,7 @@ int set_anim_script_frame(
     anim->previous_frame = frame;
     anim->low_frame = 0.0f;
     anim->high_frame = (anim->script->frame_count - 1);
-    rebuild_anim_track_table(anim);
+    _alloc_frame_ptrs(anim);
 
     if ((flags & 0x10) != 0) {
         float ratio = anim->old_frame / (float)(anim->old_script->frame_count - 1);

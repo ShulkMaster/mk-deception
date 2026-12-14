@@ -57,7 +57,7 @@ typedef struct AtcMaterialIdBits {
 
 struct AniTextureControlItem {
     AniTextureControl* atc;
-    int instance;
+    unsigned int instance;
 };
 
 struct AniTextureControl {

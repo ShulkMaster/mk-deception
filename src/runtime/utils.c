@@ -253,30 +253,6 @@ enum {
     kMatFxDualUvTransform = 6
 };
 
-#define UV_WRAP(comp)                                                          \
-    do {                                                                       \
-        float _v = (comp);                                                     \
-        if (_v >= 1.0f) {                                                      \
-            (comp) = (float)fmod((double)_v, 1.0);                             \
-        } else if (_v <= -1.0f) {                                              \
-            (comp) = (float)fmod((double)_v, 1.0);                             \
-        }                                                                      \
-    } while (0)
-
-#define UV_ADVANCE_PAIR(u, v, rateU, rateV)                                    \
-    do {                                                                       \
-        (u) = (rateU) * game_speed + (u);                                      \
-        (v) = (rateV) * game_speed + (v);                                      \
-        UV_WRAP(u);                                                            \
-        UV_WRAP(v);                                                            \
-    } while (0)
-
-#define UV_CLEAR_DIRTY(mtx)                                                    \
-    do {                                                                       \
-        unsigned int* _flags = &(mtx).flags;                                   \
-        *_flags = *_flags & ~kUvMtxDirty;                                      \
-    } while (0)
-
 static RpMaterial* material_set_uv_scroll_matrix(RpMaterial* material,
                                                  void* matrix);
 static RpMaterial* material_set_uv_scroll_matrix_2(RpMaterial* material,
@@ -284,6 +260,7 @@ static RpMaterial* material_set_uv_scroll_matrix_2(RpMaterial* material,
 static void uv_scroll_dual_pass(UvScrollControl* ctrl);
 static void uv_scroll_pass_2(UvScrollControl* ctrl);
 static void uv_scroll_pass_1(UvScrollControl* ctrl);
+static void add_offset_to_uv_matrix(RwMatrix* matrix, float du, float dv);
 
 static inline void uv_init_transform_pair(UvScrollControl* ctrl) {
     float one = 1.0f;
@@ -316,33 +293,11 @@ static inline void uv_init_transform_pair(UvScrollControl* ctrl) {
     ctrl->mtx2.flags = ctrl->mtx2.flags | kUvMtxFlags;
 }
 
-static inline void material_advance_uv_pair(RwV3d* uv, float rateU, float rateV) {
-    uv->x = rateU * game_speed + uv->x;
-    uv->y = rateV * game_speed + uv->y;
-    UV_WRAP(uv->x);
-    UV_WRAP(uv->y);
-}
 static void* material_scroll_uvs_callback(void* mat, void* data);
 
 static RpAtomic* atomic_scroll_uvs_callback(RpAtomic* atomic, void* data);
 static float p_process_uvscrolling(void);
-
-static inline UvScrollControl* create_uv_scroll_control(void) {
-    UvScrollControl* ctrl;
-    ctrl = (UvScrollControl*)get_mkhdr_generic(sizeof(UvScrollControl));
-    if (ctrl != 0) {
-        ctrl->target = 0;
-        ctrl->target_is_atomic = 1;
-        ctrl->pass_flags = 0;
-        ctrl->rateU1 = 0.0f;
-        ctrl->rateV1 = 0.0f;
-        ctrl->rateU2 = 0.0f;
-        ctrl->rateV2 = 0.0f;
-        MKMatrixSetIdentity(&ctrl->mtx1);
-        MKMatrixSetIdentity(&ctrl->mtx2);
-    }
-    return ctrl;
-}
+static UvScrollControl* get_uv_scroll_control(void);
 
 static void fn_stub1(void);
 
@@ -550,9 +505,9 @@ void init_global_vars(void) {
     p1_freeze_light_item.instance = 0;
     p2_freeze_light_item.obj = 0;
     p2_freeze_light_item.instance = 0;
-    p1_freeze_proc_item.object = 0;
+    p1_freeze_proc_item.hdr = 0;
     p1_freeze_proc_item.instance = 0;
-    p2_freeze_proc_item.object = 0;
+    p2_freeze_proc_item.hdr = 0;
     p2_freeze_proc_item.instance = 0;
     rope_proc_item.proc = 0;
     rope_proc_item.instance = 0;
@@ -829,18 +784,7 @@ UvScrollControl* sobj_start_uv_scroll(MkObj* owner, MkSobj* subobject, float u1,
     if (owner == 0) {
         return 0;
     }
-    ctrl = (UvScrollControl*)get_mkhdr_generic(sizeof(UvScrollControl));
-    if (ctrl != 0) {
-        ctrl->target = 0;
-        ctrl->target_is_atomic = 1;
-        ctrl->pass_flags = 0;
-        ctrl->rateU1 = 0.0f;
-        ctrl->rateV1 = 0.0f;
-        ctrl->rateU2 = 0.0f;
-        ctrl->rateV2 = 0.0f;
-        MKMatrixSetIdentity(&ctrl->mtx1);
-        MKMatrixSetIdentity(&ctrl->mtx2);
-    }
+    ctrl = get_uv_scroll_control();
     if (ctrl != 0) {
         ctrl->owner = owner;
         ctrl->owner_instance = owner->hdr.instance;
@@ -902,7 +846,7 @@ UvScrollControl* material_start_uv_scroll(MkObj* owner, RpMaterial* material,
     if (owner == 0) {
         return 0;
     }
-    ctrl = create_uv_scroll_control();
+    ctrl = get_uv_scroll_control();
     if (ctrl != 0) {
         int effects;
         RwBlendFunction src;
@@ -938,6 +882,23 @@ UvScrollControl* material_start_uv_scroll(MkObj* owner, RpMaterial* material,
         mk_insert(&ctrl->hdr, &uv_scroll_control_list);
     } else {
         return 0;
+    }
+    return ctrl;
+}
+
+static UvScrollControl* get_uv_scroll_control(void) {
+    UvScrollControl* ctrl;
+    ctrl = (UvScrollControl*)get_mkhdr_generic(sizeof(UvScrollControl));
+    if (ctrl != 0) {
+        ctrl->target = 0;
+        ctrl->target_is_atomic = 1;
+        ctrl->pass_flags = 0;
+        ctrl->rateU1 = 0.0f;
+        ctrl->rateV1 = 0.0f;
+        ctrl->rateU2 = 0.0f;
+        ctrl->rateV2 = 0.0f;
+        MKMatrixSetIdentity(&ctrl->mtx1);
+        MKMatrixSetIdentity(&ctrl->mtx2);
     }
     return ctrl;
 }
@@ -1001,7 +962,6 @@ UvScrollControl* find_uv_scroll_control_for_obj(MkObj* object) {
     }
     return 0;
 }
-#pragma dont_inline on
 static RpAtomic* atomic_scroll_uvs_callback(RpAtomic* atomic, void* data) {
     UvScrollControl* ctrl;
     unsigned int flags;
@@ -1018,7 +978,6 @@ static RpAtomic* atomic_scroll_uvs_callback(RpAtomic* atomic, void* data) {
     }
     return atomic;
 }
-#pragma dont_inline reset
 
 static void* material_scroll_uvs_callback(void* mat, void* data) {
     UvScrollControl* ctrl;
@@ -1028,22 +987,34 @@ static void* material_scroll_uvs_callback(void* mat, void* data) {
     flags = ctrl->pass_flags;
     pass1 = flags & kUvPass1;
     if (pass1 != 0 && (flags & kUvPass2) != 0) {
-        material_advance_uv_pair(&ctrl->mtx1.pos, ctrl->rateU1, ctrl->rateV1);
-        UV_CLEAR_DIRTY(ctrl->mtx1);
-        material_advance_uv_pair(&ctrl->mtx2.pos, ctrl->rateU2, ctrl->rateV2);
-        UV_CLEAR_DIRTY(ctrl->mtx2);
+        add_offset_to_uv_matrix(&ctrl->mtx1, ctrl->rateU1, ctrl->rateV1);
+        add_offset_to_uv_matrix(&ctrl->mtx2, ctrl->rateU2, ctrl->rateV2);
         material_set_uv_scroll_matrix(mat, &ctrl->mtx1);
         material_set_uv_scroll_matrix_2(mat, &ctrl->mtx2);
     } else if (pass1 != 0) {
-        material_advance_uv_pair(&ctrl->mtx1.pos, ctrl->rateU1, ctrl->rateV1);
-        UV_CLEAR_DIRTY(ctrl->mtx1);
+        add_offset_to_uv_matrix(&ctrl->mtx1, ctrl->rateU1, ctrl->rateV1);
         material_set_uv_scroll_matrix(mat, &ctrl->mtx1);
     } else if ((flags & kUvPass2) != 0) {
-        material_advance_uv_pair(&ctrl->mtx2.pos, ctrl->rateU2, ctrl->rateV2);
-        UV_CLEAR_DIRTY(ctrl->mtx2);
+        add_offset_to_uv_matrix(&ctrl->mtx2, ctrl->rateU2, ctrl->rateV2);
         material_set_uv_scroll_matrix_2(mat, &ctrl->mtx2);
     }
     return mat;
+}
+
+static void add_offset_to_uv_matrix(RwMatrix* matrix, float du, float dv) {
+    matrix->pos.x = du * game_speed + matrix->pos.x;
+    matrix->pos.y = dv * game_speed + matrix->pos.y;
+    if (matrix->pos.x >= 1.0f) {
+        matrix->pos.x = fmod(matrix->pos.x, 1.0);
+    } else if (matrix->pos.x <= -1.0f) {
+        matrix->pos.x = fmod(matrix->pos.x, 1.0);
+    }
+    if (matrix->pos.y >= 1.0f) {
+        matrix->pos.y = fmod(matrix->pos.y, 1.0);
+    } else if (matrix->pos.y <= -1.0f) {
+        matrix->pos.y = fmod(matrix->pos.y, 1.0);
+    }
+    matrix->flags &= ~kUvMtxDirty;
 }
 
 static RpMaterial* material_set_uv_scroll_matrix(RpMaterial* material,
@@ -1064,52 +1035,22 @@ static RpMaterial* material_set_uv_scroll_matrix_2(RpMaterial* material,
     return material;
 }
 
-#pragma dont_inline on
 static void uv_scroll_pass_1(UvScrollControl* ctrl) {
-    RpAtomic* atomic;
-    RpGeometry* geom;
-    float rate_v;
-
-    rate_v = ctrl->rateV1;
-    ctrl->mtx1.pos.x += ctrl->rateU1 * game_speed;
-    ctrl->mtx1.pos.y += rate_v * game_speed;
-    UV_WRAP(ctrl->mtx1.pos.x);
-    UV_WRAP(ctrl->mtx1.pos.y);
-    UV_CLEAR_DIRTY(ctrl->mtx1);
-    atomic = ctrl->atomic;
-    geom = atomic->geometry;
-    RpGeometryForAllMaterials(geom, material_set_uv_scroll_matrix, &ctrl->mtx1);
+    add_offset_to_uv_matrix(&ctrl->mtx1, ctrl->rateU1, ctrl->rateV1);
+    RpGeometryForAllMaterials(ctrl->atomic->geometry, material_set_uv_scroll_matrix, &ctrl->mtx1);
 }
 
 static void uv_scroll_pass_2(UvScrollControl* ctrl) {
-    RpAtomic* atomic;
-    RpGeometry* geom;
-    float rateV = ctrl->rateV2;
-    UV_ADVANCE_PAIR(ctrl->mtx2.pos.x, ctrl->mtx2.pos.y, ctrl->rateU2, rateV);
-    UV_CLEAR_DIRTY(ctrl->mtx2);
-    atomic = ctrl->atomic;
-    geom = atomic->geometry;
-    RpGeometryForAllMaterials(geom, material_set_uv_scroll_matrix_2, &ctrl->mtx2);
+    add_offset_to_uv_matrix(&ctrl->mtx2, ctrl->rateU2, ctrl->rateV2);
+    RpGeometryForAllMaterials(ctrl->atomic->geometry, material_set_uv_scroll_matrix_2, &ctrl->mtx2);
 }
 
 static void uv_scroll_dual_pass(UvScrollControl* ctrl) {
-    float rate_v;
-    rate_v = ctrl->rateV1;
-    ctrl->mtx1.pos.x += ctrl->rateU1 * game_speed;
-    ctrl->mtx1.pos.y += rate_v * game_speed;
-    UV_WRAP(ctrl->mtx1.pos.x);
-    UV_WRAP(ctrl->mtx1.pos.y);
-    UV_CLEAR_DIRTY(ctrl->mtx1);
-    rate_v = ctrl->rateV2;
-    ctrl->mtx2.pos.x += ctrl->rateU2 * game_speed;
-    ctrl->mtx2.pos.y += rate_v * game_speed;
-    UV_WRAP(ctrl->mtx2.pos.x);
-    UV_WRAP(ctrl->mtx2.pos.y);
-    UV_CLEAR_DIRTY(ctrl->mtx2);
+    add_offset_to_uv_matrix(&ctrl->mtx1, ctrl->rateU1, ctrl->rateV1);
+    add_offset_to_uv_matrix(&ctrl->mtx2, ctrl->rateU2, ctrl->rateV2);
     RpGeometryForAllMaterials(ctrl->atomic->geometry, material_set_uv_scroll_matrix, &ctrl->mtx1);
     RpGeometryForAllMaterials(ctrl->atomic->geometry, material_set_uv_scroll_matrix_2, &ctrl->mtx2);
 }
-#pragma dont_inline reset
 
 void set_screen_obj_alpha(ScreenObj* obj, float alpha) {
     float scaled_alpha;
@@ -2034,7 +1975,7 @@ void load_and_set_refl_on_weapon(void) {
     int art_section;
     unsigned int art_id;
     RwTexture* texture;
-    PlyrMirrorObjLatch* latch;
+    MkObjRef* latch;
     MkObj* object;
 
     art_section = get_shared_art_section_for_player(plyr_obj);

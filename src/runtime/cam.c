@@ -82,29 +82,19 @@ struct ScriptedCameraData {
     float radial_distance;
 };
 
-struct FadeBoxItem {
-    ScreenObj* node;
-    unsigned int instance;
-};
-
-struct CameraScriptMonitorItem {
-    MkProc* node;
-    unsigned int instance;
-};
-
 float DEFAULT_ASPECTRATIO = 1.3333334f;
 float DEFAULT_FIELD_OF_VIEW = 72.0f;
 RwCamera* Camera = 0;
 float cam_fov = 0.0f;
 int camera_mode = 0;
-CameraItem camera_item;
+MkObjRef camera_item;
 MkObj* camera_obj;
 RwMatrix* camera_mat;
 float camera_speed;
 float cam_rot_speed;
 float field_of_view_ratio;
 int force_midpoint_calculation_update;
-struct CameraScriptMonitorItem camera_script_monitor_item;
+MkProcLatch camera_script_monitor_item;
 CameraInfo camera_info;
 static float left_frustum_plane_dist;
 static float right_frustum_plane_dist;
@@ -167,7 +157,7 @@ static int BezierCamera_GetNextPoint(BezierCamera* camera, Vec* point);
 
 #define RESOLVE_CAMERA_OBJ(cam_)                                                               \
     do {                                                                                       \
-        (cam_) = camera_item.node;                                                             \
+        (cam_) = camera_item.obj;                                                             \
         (cam_) = MK_HDR_LIVE((cam_), camera_item.instance);                                    \
     } while (0)
 
@@ -389,7 +379,7 @@ static RpMaterial* set_material_alpha(RpMaterial* material, void* data);
 static int is_shape_in_frustum(Vec* position, CollisionShape* shape);
 static float konquest_interior_camera_loop(void);
 
-static inline int scripted_camera_move_toward(Vec* target, float rate) {
+static int move_to_game_position(Vec* target, float rate) {
     MkObj* camera;
     Vec delta;
     float distance;
@@ -602,7 +592,7 @@ int init_camera(void) {
     }
     camera_obj = get_mkobj_frame(0x1003, rwCameraParentFrame(Camera));
     if (camera_obj != 0) {
-        camera_item.node = camera_obj;
+        camera_item.obj = camera_obj;
         camera_item.instance = camera_obj->hdr.instance;
         camera_mat = camera_obj->field_24;
         insert_fgnd_mkobj(camera_obj);
@@ -620,7 +610,7 @@ int init_camera(void) {
     camera_info.pdata->camera = Camera;
     zero_pdata_payload(sizeof(CameraPdata), &camera_info.pdata->hdr);
     camera_mode = 1;
-    camera_script_monitor_item.node = 0;
+    camera_script_monitor_item.proc = 0;
     camera_script_monitor_item.instance = 0;
     return 1;
 }
@@ -795,7 +785,7 @@ void get_play_camera_position(Vec* position) {
     float scaled_y;
     float scaled_z;
 
-    camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
+    camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
     separation.x = g_game_info.plyr0.slot.mirror_a->pos.value.x -
          g_game_info.plyr1.slot.mirror_a->pos.value.x;
     separation.y = g_game_info.plyr0.slot.mirror_a->pos.value.y -
@@ -962,7 +952,7 @@ void adj_cam_pos(void) {
     float current_distance_sq;
     float inverse_length;
 
-    camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
+    camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
     midpoint.y += camera->ground_colls_y;
     if (g_game_info.plyr0.slot.mirror_a == 0 ||
         g_game_info.plyr1.slot.mirror_a == 0) {
@@ -1083,7 +1073,7 @@ void adj_cam_pos(void) {
     }
 
     distance_divisor = last_camera_distance / 2.6f;
-    camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
+    camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
     camera->pos.value.x -= old_cam_pos_offset.x;
     rate = 0.1f / distance_divisor;
     camera->pos.value.y -= old_cam_pos_offset.y;
@@ -1096,7 +1086,7 @@ void adj_cam_pos(void) {
 
     rotate_to_game_angle(&camera_info.pdata->target_ang, rate, 0);
 
-    camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
+    camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
     old_cam_ang_offset.x = cam_ang_offset.x;
     old_cam_ang_offset.y = cam_ang_offset.y;
     old_cam_ang_offset.z = cam_ang_offset.z;
@@ -1184,11 +1174,11 @@ static inline MkObj* camera_live_node(void) {
 
 void CameraDestroy(RwCamera* camera) {
     if (camera_live_node() != 0) {
-        MkObj* owner = camera_item.node;
+        MkObj* owner = camera_item.obj;
         if (owner->hdr.instance != 0) {
             owner->hdr.typed_vtbl->destroy(&owner->hdr);
         }
-        camera_item.node = 0;
+        camera_item.obj = 0;
         camera_item.instance = 0;
     }
     camera_obj = 0;
@@ -1651,7 +1641,7 @@ static int radial_move_to_game_position(Vec* target_position,
     float next_angle;
     float next_height;
 
-    camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
+    camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
     if (camera == 0) {
         return 0;
     }
@@ -1778,8 +1768,8 @@ void set_camera_target_angle(Vec* angle) {
 }
 
 static int number_of_danger_zones;
-static struct FadeBoxItem upper_fade_box_item;
-static struct FadeBoxItem lower_fade_box_item;
+static ScreenObjLatch upper_fade_box_item;
+static ScreenObjLatch lower_fade_box_item;
 static float conversation_interaction_angle;
 
 void get_target_movement_vector(const Vec* current_position,
@@ -2279,7 +2269,7 @@ static void attract_glitch_move_gamecam(struct AttractCameraState* state) {
     get_play_camera_position(&state->current_position);
     if (g_game_info.plyr0.slot.mirror_a != 0 &&
         g_game_info.plyr1.slot.mirror_a != 0) {
-        camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
+        camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
         if (g_game_info.plyr0.slot.mirror_a != 0 &&
             g_game_info.plyr1.slot.mirror_a != 0) {
             state->target_position.x =
@@ -2319,7 +2309,7 @@ float p_attract_camera(void) {
     int next_mode;
     MkObj* camera;
 
-    camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
+    camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
     state.camera = camera;
     state.countdown = 0;
     state.mode = -1;
@@ -2857,13 +2847,13 @@ void camera_special_function(int function) {
         break;
     case 4:
         get_play_camera_position(&position);
-        camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
+        camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
         camera->pos.value.x = position.x;
         camera->pos.value.y = position.y;
         camera->pos.value.z = position.z;
         if (g_game_info.plyr0.slot.mirror_a != 0 &&
             g_game_info.plyr1.slot.mirror_a != 0) {
-            camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
+            camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
             if (g_game_info.plyr0.slot.mirror_a != 0 &&
                 g_game_info.plyr1.slot.mirror_a != 0) {
                 position.x = g_game_info.plyr1.slot.mirror_a->pos.value.x +
@@ -2879,7 +2869,7 @@ void camera_special_function(int function) {
             position.y = -((3.0f * gxMathTan(0.1f)) -
                            (1.55f + camera->ground_colls_y));
         }
-        camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
+        camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
         direction.x = position.x - camera->pos.value.x;
         direction.y = position.y - camera->pos.value.y;
         direction.z = position.z - camera->pos.value.z;
@@ -3081,7 +3071,7 @@ float p_scripted_camera(void) {
                     }
                 } else {
                     scripted_camera_data.pos_move_done =
-                        scripted_camera_move_toward(
+                        move_to_game_position(
                             &target_position,
                             scripted_camera_data.movement_rate);
                 }
@@ -3173,7 +3163,7 @@ static float p_run_camera_script(void) {
             camera_obj->flags.gravity_enabled = 1;
         }
     }
-    camera_script_monitor_item.node = 0;
+    camera_script_monitor_item.proc = 0;
     camera_script_monitor_item.instance = 0;
     return -1.0f;
 }
@@ -3181,7 +3171,7 @@ static float p_run_camera_script(void) {
 void run_camera_script(
     ScriptSlot* script_slot, unsigned int function_index, int flags) {
     MkHdr* pdata_hdr;
-    MkProc* monitor = camera_script_monitor_item.node;
+    MkProc* monitor = camera_script_monitor_item.proc;
     MkProc* process;
 
     monitor = MK_LIVE(monitor, camera_script_monitor_item.instance);
@@ -3196,7 +3186,7 @@ void run_camera_script(
         float initial_speed;
         Vec endpoint;
 
-        camera_script_monitor_item.node = process;
+        camera_script_monitor_item.proc = process;
         camera_script_monitor_item.instance = process->instance;
         ((struct CameraScriptPdata*)pdata_hdr)->script_slot = script_slot;
         ((struct CameraScriptPdata*)pdata_hdr)->function_index =
@@ -3297,7 +3287,7 @@ float get_volume_from_distance(Vec* position, float far_distance,
     float volume = 0.0f;
     float distance;
 
-    camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
+    camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
     if (camera == 0) {
         return -1.0f;
     }
@@ -3365,7 +3355,7 @@ static float p_special_move_cam(void) {
         return 0.0f;
     }
 
-    camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
+    camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
     if (camera == 0) {
         mkproc_jump_sleep(p_camera_proc);
         return 0.0f;
@@ -3432,17 +3422,17 @@ static float p_special_move_cam(void) {
             current_ang_z = delta_ang_z * blend + start_ang_z;
         }
 
-        camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
+        camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
         camera->pos.value.x = current_pos_x;
         camera->pos.value.y = current_pos_y;
         camera->pos.value.z = current_pos_z;
 
-        camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
+        camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
         camera->ang.x = current_ang_x;
         camera->ang.y = current_ang_y;
         camera->ang.z = current_ang_z;
 
-        camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
+        camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
         old_cam_ang_offset.x = cam_ang_offset.x;
         old_cam_ang_offset.y = cam_ang_offset.y;
         old_cam_ang_offset.z = cam_ang_offset.z;
@@ -3916,7 +3906,7 @@ static float p_interaction_cam(void) {
     check_reverse_interaction_cam_targets();
     g_ic_data.created_process = 0;
     snap_angles = g_ic_data.ticks == 1;
-    entry_camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
+    entry_camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
 
     if (entry_camera == 0) {
         return -1.0f;
@@ -3986,12 +3976,12 @@ static float p_interaction_cam(void) {
             g_ic_data.ticks--;
         }
 
-        active_camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
+        active_camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
         active_camera->pos.value.x = desired_camera_position.x;
         active_camera->pos.value.y = desired_camera_position.y;
         active_camera->pos.value.z = desired_camera_position.z;
         look_at_interaction_target(&look_target, snap_angles);
-        active_camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
+        active_camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
         old_cam_ang_offset.x = cam_ang_offset.x;
         old_cam_ang_offset.y = cam_ang_offset.y;
         old_cam_ang_offset.z = cam_ang_offset.z;
@@ -4198,7 +4188,7 @@ float konquest_camera_loop(void) {
                 camera_info.pdata->target_pos.z = collision_point.z;
             }
 
-            position_done = scripted_camera_move_toward(
+            position_done = move_to_game_position(
                 &camera_info.pdata->target_pos, 0.1f * camera_info.pdata->speed);
             if (position_done != 0) {
                 camera_info.pdata->flags_bits.pos_done = 1;
@@ -4209,7 +4199,7 @@ float konquest_camera_loop(void) {
             konquest_camera_turn_toward(&camera_info.pdata->target_ang,
                                         0.1f * camera_info.pdata->speed);
         } else {
-            scripted_camera_move_toward(&camera_info.pdata->target_pos, 1.0f);
+            move_to_game_position(&camera_info.pdata->target_pos, 1.0f);
             camera_info.pdata->flags_bits.pos_done = 0;
 
             konquest_camera_turn_toward(&camera_info.pdata->target_ang, 1.0f);
@@ -4881,7 +4871,7 @@ static float p_animate_camera_move(void) {
         camera_mat->pos.y = world_offset.y;
         camera_mat->pos.z = world_offset.z;
 
-        active_camera = camera_item.node;
+        active_camera = camera_item.obj;
         active_camera = (active_camera != 0)
                             ? ((active_camera->hdr.instance == camera_item.instance)
                                    ? active_camera
@@ -5111,9 +5101,9 @@ void add_widescreen_bars(float height) {
     ScreenObj* lower;
     struct WidescreenBarPdata* pdata = 0;
 
-    upper = MK_LIVE(upper_fade_box_item.node, upper_fade_box_item.instance);
+    upper = MK_LIVE(upper_fade_box_item.object, upper_fade_box_item.instance);
 
-    lower = MK_LIVE(lower_fade_box_item.node, lower_fade_box_item.instance);
+    lower = MK_LIVE(lower_fade_box_item.object, lower_fade_box_item.instance);
 
     if (find_mkproc_pid(0x8229) != 0) {
         destroy_mkprocs_pid(0x8229);
@@ -5121,14 +5111,14 @@ void add_widescreen_bars(float height) {
             if (lower->instance != 0) {
                 lower->typed_vtbl->destroy(lower);
             }
-            lower_fade_box_item.node = 0;
+            lower_fade_box_item.object = 0;
             lower_fade_box_item.instance = 0;
         }
         if (upper != 0) {
             if (upper->instance != 0) {
                 upper->typed_vtbl->destroy(upper);
             }
-            upper_fade_box_item.node = 0;
+            upper_fade_box_item.object = 0;
             upper_fade_box_item.instance = 0;
         }
     }
@@ -5138,9 +5128,9 @@ void add_widescreen_bars(float height) {
     if (upper == 0 || lower == 0) {
         return;
     }
-    upper_fade_box_item.node = upper;
+    upper_fade_box_item.object = upper;
     upper_fade_box_item.instance = upper->instance;
-    lower_fade_box_item.node = lower;
+    lower_fade_box_item.object = lower;
     lower_fade_box_item.instance = lower->instance;
     snd_req(0x15A4);
     _create_mkproc_generic_tinystack(
@@ -5164,9 +5154,9 @@ static float p_move_widescreen_bars(void) {
 
     pdata = (struct WidescreenBarPdata*)pdata_of_proc(aproc);
     left_edge = -(screen_width - 0x280) / 2.0f;
-    upper = MK_LIVE(upper_fade_box_item.node, upper_fade_box_item.instance);
+    upper = MK_LIVE(upper_fade_box_item.object, upper_fade_box_item.instance);
 
-    lower = MK_LIVE(lower_fade_box_item.node, lower_fade_box_item.instance);
+    lower = MK_LIVE(lower_fade_box_item.object, lower_fade_box_item.instance);
 
     if (upper == 0 || lower == 0) {
         return -1.0f;
@@ -5221,14 +5211,14 @@ static float p_move_widescreen_bars(void) {
             if (lower->instance != 0) {
                 lower->typed_vtbl->destroy(lower);
             }
-            lower_fade_box_item.node = 0;
+            lower_fade_box_item.object = 0;
             lower_fade_box_item.instance = 0;
         }
         if (upper != 0) {
             if (upper->instance != 0) {
                 upper->typed_vtbl->destroy(upper);
             }
-            upper_fade_box_item.node = 0;
+            upper_fade_box_item.object = 0;
             upper_fade_box_item.instance = 0;
         }
     } else if (mode_of_play == 7 && konquest_pdata != 0) {
@@ -5242,9 +5232,9 @@ void remove_widescreen_bars(void) {
     ScreenObj* lower;
     struct WidescreenBarPdata* pdata = 0;
 
-    upper = MK_LIVE(upper_fade_box_item.node, upper_fade_box_item.instance);
+    upper = MK_LIVE(upper_fade_box_item.object, upper_fade_box_item.instance);
 
-    lower = MK_LIVE(lower_fade_box_item.node, lower_fade_box_item.instance);
+    lower = MK_LIVE(lower_fade_box_item.object, lower_fade_box_item.instance);
 
     if (find_mkproc_pid(0x8229) != 0) {
         destroy_mkprocs_pid(0x8229);
@@ -5676,8 +5666,8 @@ static float generic_victory_camera(void) {
     travel_time = config->travel_time;
     end_round_cam_done = 0;
 
-    camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
-    camera_node = camera_item.node;
+    camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
+    camera_node = camera_item.obj;
     if (camera != 0) {
         camera_capture_forward_look(&moving_look_target, &camera->pos.value);
     }
@@ -5791,7 +5781,7 @@ static float kick_camera(void) {
         return 0.0f;
     }
     attacker = pdata->attacker;
-    flip_bone_offset = is_player_on_left(camera_item.node, attacker);
+    flip_bone_offset = is_player_on_left(camera_item.obj, attacker);
     if (flip_bone_offset != 0) {
         bone_offset.x *= -1.0f;
     }

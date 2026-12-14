@@ -95,7 +95,7 @@ void insert_ani_texture_control_item(AniTextureControl* atc, AniTextureControlIt
 AniTextureControl* ck_ani_texture_control_item(AniTextureControlItem* item) {
     AniTextureControl* atc;
 
-    atc = MK_LIVE(item->atc, (unsigned int)item->instance);
+    atc = MK_LIVE(item->atc, item->instance);
     return atc;
 }
 
