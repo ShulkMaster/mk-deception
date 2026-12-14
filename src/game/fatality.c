@@ -323,7 +323,7 @@ typedef struct FatalitySonicWavePdata {
     unsigned int owner_instance;
     MkObj* projectile;
     unsigned int projectile_instance;
-    PlyrMirrorObjLatch waves[5];
+    MkObjRef waves[5];
     PebbleData* pebble;
     Vec wave_offsets[5];
     Vec wave_positions[5];
@@ -355,7 +355,7 @@ static float p_3d_distance_handler(void);
 
 static inline MkObj* fatality_get_severed_limb(
     PlyrPdata* fighter, int index) {
-    PlyrMirrorObjLatch* latch;
+    MkObjRef* latch;
     MkObj* object;
 
     latch = &fighter->severed_limbs[index];
@@ -527,7 +527,7 @@ static inline void fatality_adjust_to_radius(
     fatality_state.attacker_object->pos.value.z += z;
     fatality_state.victim_object->pos.value.x += x;
     fatality_state.victim_object->pos.value.z += z;
-    camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
+    camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
     if (camera != 0) {
         camera->pos.value.x += x;
         camera->pos.value.z += z;
@@ -2426,7 +2426,7 @@ static float p_raiden_summon_lightning_bolt(void) {
     } else {
         bolt->flags.hidden = 0;
         owner_object = MK_HDR_LIVE(
-            data->owner->tracked_obj, data->owner->tracked_obj_instance);
+            data->owner->tracked_obj.obj, data->owner->tracked_obj.instance);
         if (owner_object == 0) {
             data->bone_id = -1;
         }
@@ -2505,7 +2505,7 @@ RaidenLightningBoltPdata* ft_raiden_summon_lightning_bolt(
     if (model != 0) {
         subobject = obj_create_sobjs_by_id(model, 1);
         if (subobject != 0) {
-            parent = MK_HDR_LIVE(player->tracked_obj, player->tracked_obj_instance);
+            parent = MK_HDR_LIVE(player->tracked_obj.obj, player->tracked_obj.instance);
             if (parent != 0) {
                 data->bolt = model;
                 data->bolt_instance = model->hdr.instance;

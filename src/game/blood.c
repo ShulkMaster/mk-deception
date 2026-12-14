@@ -36,11 +36,6 @@ struct BloodSplat {
     int reuse_count;
 };
 
-struct BloodProcLatch {
-    MkProc* proc;
-    unsigned int instance;
-};
-
 struct DecalEmitterWatcherPdata {
     MkHdr hdr;
     char pad08[8];
@@ -1217,9 +1212,9 @@ int scorpion_blood_bloodpath_frontR_edges[36];
 int scorpion_blood_bloodpath_sideR_edges[35];
 int scorpion_blood_bloodpath_backR_edges[30];
 int scorpion_blood_bloodpath_armbackR_edges[12];
-extern struct BloodProcLatch bleed_proc_item;
-extern struct BloodProcLatch bleed_pfx_proc_item;
-extern struct BloodProcLatch ncs_pfx_decal_emitter_proc;
+extern MkProcLatch bleed_proc_item;
+extern MkProcLatch bleed_pfx_proc_item;
+extern MkProcLatch ncs_pfx_decal_emitter_proc;
 
 void fx_resume_emit(unsigned int emitter);
 
@@ -1277,7 +1272,7 @@ static inline void queue_blood_spawn(
     }
 }
 
-static inline void prepare_blood_path(
+static void bld_path_build_edges(
     BloodModelData* model, int path_index,
     const BloodPath* source, const Vec* weights) {
     BloodPath* destination = &model->paths[path_index];
@@ -1361,10 +1356,10 @@ void gusher_destroy_list(void) {
     gusher_list = 0;
 }
 
-struct BloodProcLatch bleed_proc_item;
-struct BloodProcLatch bleed_pfx_proc_item;
+MkProcLatch bleed_proc_item;
+MkProcLatch bleed_pfx_proc_item;
 MkPtr* gusher_list;
-struct BloodProcLatch ncs_pfx_decal_emitter_proc;
+MkProcLatch ncs_pfx_decal_emitter_proc;
 
 void kill_gusher(MkProc* proc) {
     MkVtableMkproc* vtbl;
@@ -1897,7 +1892,7 @@ static float p_decal_emitter_watcher(void) {
     return 1.0f;
 }
 
-static inline void blood_reset_splats(void) {
+static void reset_blood_splat_list(void) {
     int index;
 
     memset(ncs_blood_splat_list, 0, sizeof(ncs_blood_splat_list));
@@ -1924,7 +1919,7 @@ void reset_blood_decals(void) {
         index++;
     }
 
-    blood_reset_splats();
+    reset_blood_splat_list();
 }
 
 static inline MkProc* blood_create_proc(int priority, int pid, MkProcEntryFn entry) {
@@ -1979,7 +1974,7 @@ void bleed_restart(void) {
     gusher_list = 0;
     bleed_startup__fire_off_splat_watcher_func = 1;
 
-    blood_reset_splats();
+    reset_blood_splat_list();
 
     bleed_startup__fire_off_splat_watcher_func = 0;
 
@@ -2014,7 +2009,7 @@ void bleed_init(void) {
     gusher_list = 0;
     bleed_startup__fire_off_splat_watcher_func = 1;
 
-    blood_reset_splats();
+    reset_blood_splat_list();
 }
 
 void plyr_obj_load_bld_data(
@@ -2081,16 +2076,16 @@ void plyr_obj_load_bld_data(
     }
 
     obj_bld_surface_build_polys(object, &model->surface, source_surface);
-    prepare_blood_path(model, 0, source_paths[0], &std_bp_parms);
-    prepare_blood_path(model, 1, source_paths[1], &std_bp_parms);
-    prepare_blood_path(model, 2, source_paths[2], &std_bp_parms);
-    prepare_blood_path(model, 3, source_paths[3], &std_bp_parms);
-    prepare_blood_path(model, 4, source_paths[4], &std_bp_parms);
-    prepare_blood_path(model, 5, source_paths[5], &std_bp_parms);
-    prepare_blood_path(model, 6, source_paths[6], &std_bp_parms);
-    prepare_blood_path(model, 7, source_paths[7], &std_bp_parms);
-    prepare_blood_path(model, 8, source_paths[8], &std_bp_parms);
-    prepare_blood_path(model, 9, source_paths[9], &std_bp_parms);
+    bld_path_build_edges(model, 0, source_paths[0], &std_bp_parms);
+    bld_path_build_edges(model, 1, source_paths[1], &std_bp_parms);
+    bld_path_build_edges(model, 2, source_paths[2], &std_bp_parms);
+    bld_path_build_edges(model, 3, source_paths[3], &std_bp_parms);
+    bld_path_build_edges(model, 4, source_paths[4], &std_bp_parms);
+    bld_path_build_edges(model, 5, source_paths[5], &std_bp_parms);
+    bld_path_build_edges(model, 6, source_paths[6], &std_bp_parms);
+    bld_path_build_edges(model, 7, source_paths[7], &std_bp_parms);
+    bld_path_build_edges(model, 8, source_paths[8], &std_bp_parms);
+    bld_path_build_edges(model, 9, source_paths[9], &std_bp_parms);
 }
 
 static inline unsigned int get_plyr_blood_artid(PlyrPdata* pdata, char* name,
@@ -2106,7 +2101,7 @@ void plyr_bleed_mouth(PlyrPdata* pdata) {
 
     if (get_blood_level() >= blood_type_list[3] &&
         pdata->blood_model.surface.records != 0) {
-        object = MK_HDR_LIVE(pdata->tracked_obj, pdata->tracked_obj_instance);
+        object = MK_HDR_LIVE(pdata->tracked_obj.obj, pdata->tracked_obj.instance);
 
         if (object != 0) {
             blood_name = blood_map[4];
@@ -2137,7 +2132,7 @@ void plyr_bleed_large_ext(
 
     if (get_blood_level() >= blood_type_list[3] &&
         pdata->blood_model.surface.records != 0) {
-        object = MK_HDR_LIVE(pdata->tracked_obj, pdata->tracked_obj_instance);
+        object = MK_HDR_LIVE(pdata->tracked_obj.obj, pdata->tracked_obj.instance);
 
         if (object != 0 && pdata->next_large_bleed_tick <
                 (unsigned int)exec_tick_ctr) {
@@ -2185,7 +2180,7 @@ void plyr_bleed_medium_cycle(PlyrPdata* pdata, int bone) {
 
     if (get_blood_level() >= blood_type_list[3] &&
         pdata->blood_model.surface.records != 0) {
-        object = MK_HDR_LIVE(pdata->tracked_obj, pdata->tracked_obj_instance);
+        object = MK_HDR_LIVE(pdata->tracked_obj.obj, pdata->tracked_obj.instance);
 
         if (object != 0 && pdata->next_large_bleed_tick <
                 (unsigned int)exec_tick_ctr) {
@@ -2259,7 +2254,7 @@ void plyr_bleed_small_cycle_ext(
 
     if (get_blood_level() >= blood_type_list[3] &&
         pdata->blood_model.surface.records != 0) {
-        object = MK_HDR_LIVE(pdata->tracked_obj, pdata->tracked_obj_instance);
+        object = MK_HDR_LIVE(pdata->tracked_obj.obj, pdata->tracked_obj.instance);
 
         if (object != 0 && pdata->next_large_bleed_tick <
                 (unsigned int)exec_tick_ctr) {
@@ -2688,7 +2683,7 @@ remove_particle:
 }
 
 
-static inline MkPfx* blood_create_bound_pfx(
+static MkPfx* create_bleed_pfx(
     MkObj* object, int bone_id, struct BloodParticleDefinition* definition,
     unsigned int art_id, PlyrPdata* owner) {
     MkProc* proc;
@@ -2733,7 +2728,7 @@ static inline MkPfx* blood_create_bound_pfx(
     return pfx;
 }
 
-static inline MkPfx* blood_find_bound_pfx(
+static MkPfx* find_bone_pfx(
     MkObj* object, int bone_id, unsigned int art_id) {
     MkBone* bone;
     MkPtr* item;
@@ -2794,10 +2789,10 @@ static int obj_spawn_bld(
     spawned = 0;
     if (object->bones[record->bone]->parent_matrix != 0) {
 
-        pfx = blood_find_bound_pfx(object, bone_id, art_id);
+        pfx = find_bone_pfx(object, bone_id, art_id);
 
         if (pfx == 0) {
-            pfx = blood_create_bound_pfx(object, bone_id, definition, art_id, owner);
+            pfx = create_bleed_pfx(object, bone_id, definition, art_id, owner);
         }
 
         if (pfx != 0) {
@@ -3008,7 +3003,7 @@ static int obj_set_bld_vel(
     return result;
 }
 
-static inline int blood_surface_find_neighbor(
+static int bld_surface_poly_find_edge_poly(
     const BloodSurface* surface, int triangle_index, int corner) {
     const int* candidate;
     const int (*triangles)[3] = surface->triangles;
@@ -3109,7 +3104,7 @@ static void obj_bld_surface_build_polys(
         }
 
         for (corner = 0; corner < 3; corner++) {
-            record->neighbors[corner] = blood_surface_find_neighbor(
+            record->neighbors[corner] = bld_surface_poly_find_edge_poly(
                 output, triangle_index, corner);
         }
 

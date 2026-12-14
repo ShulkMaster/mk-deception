@@ -63,11 +63,6 @@ struct AxisPdata {
     int bone_index;
 };
 
-struct AxisTargetLatch {
-    MkObj* object;
-    unsigned int instance;
-};
-
 int hide_axis;
 MkPtr* cloth_mkobj_list;
 MkPtr* weapon_trail_mkobj_list;
@@ -78,7 +73,7 @@ MkBone* cloth_coll_bone;
 float cloth_coll_radius_sq;
 int* coll_cnt;
 float cloth_ground_plane;
-struct AxisTargetLatch target_obj_item;
+MkObjRef target_obj_item;
 ClothBone* cloth_bone;
 ClothCollisionVolume* mks_cc1;
 ClothCollisionPlane* mks_ccp1;
@@ -196,7 +191,7 @@ static MkObj* start_axis_indicator(
                 pdata->axis_instance = axis->hdr.instance;
                 pdata->target = target;
                 if (target != 0) {
-                    target_obj_item.object = target;
+                    target_obj_item.obj = target;
                     target_obj_item.instance = target->hdr.instance;
                 }
                 pdata->state = 0;

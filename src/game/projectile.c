@@ -70,7 +70,7 @@ union ProjectileFlags {
 
 struct ProjectilePdata {
     MkHdr hdr;
-    PlyrProcLatch player_process_latch;
+    MkProcLatch player_process_latch;
     union ProjectileTarget target;
     MkObj* retarget_object;
     MkProc* process;
@@ -165,7 +165,7 @@ static inline void projectile_set_process_handler(MkProcEntryFn handler) {
     }
 }
 
-static inline MkProc* projectile_start_end_script(
+static inline MkProc* start_projectile_end_script(
     PlyrPdata* owner, PlyrPdata* opponent,
     unsigned int script_index) {
     struct ProjectileScriptPdata* script_data;
@@ -203,11 +203,11 @@ static inline MkProc* projectile_start_script_snapshot(
         return 0;
     }
     if (source == g_game_info.plyr0.slot.mirror_a) {
-        process = projectile_start_end_script(
+        process = start_projectile_end_script(
             g_game_info.plyr0.slot.pdata, projectile->target.impaled_target,
             *script_index);
     } else {
-        process = projectile_start_end_script(
+        process = start_projectile_end_script(
             g_game_info.plyr1.slot.pdata, projectile->target.impaled_target,
             *script_index);
     }
@@ -1260,8 +1260,8 @@ static float p_ground_target_collide(void) {
     }
 
     hold_proc = MK_LIVE(
-        proj_pdata->target.impaled_target->his_plyr_pdata->hold_proc,
-        proj_pdata->target.impaled_target->his_plyr_pdata->hold_proc_instance);
+        proj_pdata->target.impaled_target->his_plyr_pdata->hold.proc,
+        proj_pdata->target.impaled_target->his_plyr_pdata->hold.instance);
     if (hold_proc != 0) {
         return 1.0f;
     }
@@ -1286,7 +1286,7 @@ static float p_ground_target_collide(void) {
 
 
 int check_for_throw(PlyrPdata* player) {
-    MkProc* hold_proc = MK_LIVE(player->his_plyr_pdata->hold_proc, player->his_plyr_pdata->hold_proc_instance);
+    MkProc* hold_proc = MK_LIVE(player->his_plyr_pdata->hold.proc, player->his_plyr_pdata->hold.instance);
 
     if (hold_proc != 0) {
         return 1;

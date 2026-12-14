@@ -16,7 +16,7 @@ void nbc_script_debug_point(int arg0, int arg1, float arg2) {}
 float bgnd_get_camera_z_pos(void) {
     MkObj* cam;
 
-    cam = camera_item.node;
+    cam = camera_item.obj;
     cam = MK_HDR_LIVE(cam, camera_item.instance);
     if (cam != 0) {
         return cam->pos.value.z;
@@ -27,7 +27,7 @@ float bgnd_get_camera_z_pos(void) {
 float bgnd_get_camera_y_angle(void) {
     MkObj* cam;
 
-    cam = camera_item.node;
+    cam = camera_item.obj;
     cam = MK_HDR_LIVE(cam, camera_item.instance);
     if (cam != 0) {
         return cam->ang.y;

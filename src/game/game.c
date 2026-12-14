@@ -65,7 +65,7 @@ int force_bgnd_num;
 int f_fatality_finished;
 int f_fatality_available;
 int f_fatality_was_done;
-MkHdrLatch game_timer_item;
+StringObjLatch game_timer_item;
 static unsigned int start_time;
 static int game_time_tick;
 static int last_timer_sec;
@@ -779,23 +779,13 @@ void destroy_onscreen_fight_2d_objects(void) {
     delete_screen_obj_oid(0x2013);
     destroy_pwr_bars();
 
-    timer = MK_LIVE((StringObj*)game_timer_item.hdr, game_timer_item.instance);
+    timer = MK_LIVE(game_timer_item.object, game_timer_item.instance);
     if (timer != 0) {
         destroy_string_obj(timer);
     }
 }
 
-typedef struct ScreenObjLatch {
-    ScreenObj* obj;
-    unsigned int instance;
-} ScreenObjLatch;
-
-typedef struct StringObjLatch {
-    StringObj* obj;
-    unsigned int instance;
-} StringObjLatch;
-
-static inline int game_count_active_players(void) {
+static int count_active_players(void) {
     int count = 0;
 
     if (g_game_info.plyr0.player_state == 2) {
@@ -831,14 +821,14 @@ void do_win_effect(void) {
     StringObj* winner_text;
     char message[0x50];
 
-    fatality_left_latch.obj = 0;
+    fatality_left_latch.object = 0;
     fatality_left_latch.instance = 0;
     fatality_left = 0;
-    fatality_right_latch.obj = 0;
+    fatality_right_latch.object = 0;
     fatality_right_latch.instance = 0;
-    winner_text_latch.obj = 0;
+    winner_text_latch.object = 0;
     winner_text_latch.instance = 0;
-    flawless_text_latch.obj = 0;
+    flawless_text_latch.object = 0;
     flawless_text_latch.instance = 0;
     fatality_right = 0;
     flawless_text = 0;
@@ -923,7 +913,7 @@ void do_win_effect(void) {
     winner_text = string_center_xy(
         0x2023, 0x11, message, screen_width / 2, 0x154, 0x1D);
     if (winner_text != 0) {
-        winner_text_latch.obj = winner_text;
+        winner_text_latch.object = winner_text;
         winner_text_latch.instance = winner_text->instance;
     }
 
@@ -962,20 +952,20 @@ void do_win_effect(void) {
             unsigned int* left_instance_address = &fatality_left->instance;
             unsigned int* right_instance_address = &fatality_right->instance;
 
-            fatality_left_latch.obj = fatality_left;
+            fatality_left_latch.object = fatality_left;
             fatality_left_latch.instance = *left_instance_address;
-            fatality_right_latch.obj = fatality_right;
+            fatality_right_latch.object = fatality_right;
             fatality_right_latch.instance = *right_instance_address;
 
             while (alpha < 0xFF) {
-                fatality_left = fatality_left_latch.obj != 0
+                fatality_left = fatality_left_latch.object != 0
                     ? (*left_instance_address == fatality_left_latch.instance
-                           ? fatality_left_latch.obj
+                           ? fatality_left_latch.object
                            : 0)
                     : 0;
-                fatality_right = fatality_right_latch.obj != 0
+                fatality_right = fatality_right_latch.object != 0
                     ? (*right_instance_address == fatality_right_latch.instance
-                           ? fatality_right_latch.obj
+                           ? fatality_right_latch.object
                            : 0)
                     : 0;
                 if (fatality_left != 0) {
@@ -992,14 +982,14 @@ void do_win_effect(void) {
                 win_effect_sleep(1.0f);
             }
 
-            fatality_left = fatality_left_latch.obj != 0
+            fatality_left = fatality_left_latch.object != 0
                 ? (*left_instance_address == fatality_left_latch.instance
-                       ? fatality_left_latch.obj
+                       ? fatality_left_latch.object
                        : 0)
                 : 0;
-            fatality_right = fatality_right_latch.obj != 0
+            fatality_right = fatality_right_latch.object != 0
                 ? (*right_instance_address == fatality_right_latch.instance
-                       ? fatality_right_latch.obj
+                       ? fatality_right_latch.object
                        : 0)
                 : 0;
             if (fatality_left != 0) {
@@ -1015,7 +1005,7 @@ void do_win_effect(void) {
         flawless_text = string_center_xy(
             0x2023, 0x11, get_string(6), screen_width / 2, 0x12C, 0x1D);
         flawless_text_latch.instance = flawless_text->instance;
-        flawless_text_latch.obj = flawless_text;
+        flawless_text_latch.object = flawless_text;
         snd_req(0x16);
         win_effect_sleep(hold_ticks);
     }
@@ -1031,13 +1021,13 @@ void do_win_effect(void) {
     alpha = 0xFF;
     while (alpha != 0) {
         winner_text = MK_LIVE(
-            winner_text_latch.obj, winner_text_latch.instance);
+            winner_text_latch.object, winner_text_latch.instance);
         fatality_left = MK_LIVE(
-            fatality_left_latch.obj, fatality_left_latch.instance);
+            fatality_left_latch.object, fatality_left_latch.instance);
         fatality_right = MK_LIVE(
-            fatality_right_latch.obj, fatality_right_latch.instance);
+            fatality_right_latch.object, fatality_right_latch.instance);
         flawless_text = MK_LIVE(
-            flawless_text_latch.obj, flawless_text_latch.instance);
+            flawless_text_latch.object, flawless_text_latch.instance);
 
         if (winner_text != 0) {
             set_string_obj_alpha(winner_text, (float)alpha / 255.0f);
@@ -1069,10 +1059,10 @@ void do_win_effect(void) {
     }
 
     if (g_game_info.pause_flag_bits.fatality_window != 0) {
-        active_profiles = game_count_active_players();
+        active_profiles = count_active_players();
         if (active_profiles == 2) {
             if (victor != 0 && g_game_info.pselect.wager_awarded > 0) {
-                icon_x = MK_LIVE((MkHdr*)victor->name_latch.object, victor->name_latch.instance) != 0
+                icon_x = MK_LIVE(victor->name_latch.object, victor->name_latch.instance) != 0
                              ? 0x58
                              : 0x3F;
                 show_koin_award(
@@ -1087,13 +1077,13 @@ void do_win_effect(void) {
     }
     if (g_game_info.pause_flag_bits.fatality_window != 0 &&
         mode_of_play == 0) {
-        active_profiles = game_count_active_players();
+        active_profiles = count_active_players();
         if (active_profiles == 1 &&
             ((round_winner == 1 && g_game_info.plyr0.player_state == 2) ||
              (round_winner == 2 && g_game_info.plyr1.player_state == 2)) &&
             ((round_winner == 1 && p1_profile_status == 1) ||
              (round_winner == 2 && p2_profile_status == 1))) {
-            icon_x = MK_LIVE((MkHdr*)victor->name_latch.object, victor->name_latch.instance) != 0
+            icon_x = MK_LIVE(victor->name_latch.object, victor->name_latch.instance) != 0
                          ? 0x58
                          : 0x3F;
             show_koin_award(
@@ -1330,7 +1320,7 @@ int round_over(void) {
 
     update_plyr_medals();
     if (g_game_info.pause_flag_bits.fatality_window) {
-        active_players = game_count_active_players();
+        active_players = count_active_players();
 
         if (active_players == 1 && mode_of_play == 0) {
             if (round_winner == 1 &&
@@ -1374,7 +1364,7 @@ int round_over(void) {
         break;
     }
 
-    active_players = game_count_active_players();
+    active_players = count_active_players();
 
     if (active_players == 1 &&
         g_game_info.pause_flag_bits.fatality_window &&
@@ -1412,7 +1402,7 @@ int round_over(void) {
     }
 
     if (g_game_info.pause_flag_bits.fatality_window) {
-        active_players = game_count_active_players();
+        active_players = count_active_players();
 
         if (active_players == 2 &&
             (mode_of_play == 1 || mode_of_play == 0)) {
@@ -1452,7 +1442,7 @@ int round_over(void) {
         }
 
         if (mode_of_play == 0) {
-            active_players = game_count_active_players();
+            active_players = count_active_players();
             if (active_players == 2) {
                 if (winner == 1) {
                     if (g_game_info.field_1FC == 1) {
@@ -1516,7 +1506,7 @@ int round_over(void) {
 static void reset_game_timer(void) {
     StringObj* timer;
 
-    timer = MK_LIVE((StringObj*)game_timer_item.hdr, game_timer_item.instance);
+    timer = MK_LIVE(game_timer_item.object, game_timer_item.instance);
     if (timer != 0 && timer->instance != 0) {
         timer->typed_vtbl->destroy(timer);
     }
@@ -1666,7 +1656,7 @@ void round_init(void) {
 #pragma dont_inline on
 
 void game_init(void) {
-    MkHdr* timer;
+    StringObj* timer;
 
     g_game_info.plyr0.field_40 = 0;
     g_game_info.plyr1.field_40 = 0;
@@ -1702,14 +1692,14 @@ void game_init(void) {
     bleed_startup();
     create_wall_monitor();
 
-    timer = game_timer_item.hdr;
+    timer = game_timer_item.object;
     timer = MK_LIVE(timer, game_timer_item.instance);
     if (timer != 0 && timer->instance != 0) {
         timer->typed_vtbl->destroy(timer);
     }
 
     reset_camera_paths();
-    game_timer_item.hdr = 0;
+    game_timer_item.object = 0;
     game_timer_item.instance = 0;
     df_press_start_proc_item.hdr = 0;
     df_press_start_proc_item.instance = 0;
@@ -1767,7 +1757,7 @@ int update_game_timer(void) {
         last_timer_sec = g_game_info.round_timer;
         sprintf(timer_string, "%02d", g_game_info.round_timer);
 
-        timer = MK_LIVE((StringObj*)game_timer_item.hdr, game_timer_item.instance);
+        timer = MK_LIVE(game_timer_item.object, game_timer_item.instance);
         if (timer != 0 && timer->instance != 0) {
             timer->typed_vtbl->destroy(timer);
         }
@@ -1775,7 +1765,7 @@ int update_game_timer(void) {
         timer = string_center_xy(
             0x2013, 4, timer_string, screen_width / 2, 0x196, 0x14);
         if (timer != 0) {
-            game_timer_item.hdr = (MkHdr*)timer;
+            game_timer_item.object = timer;
             game_timer_item.instance = timer->instance;
         }
     }
@@ -2500,7 +2490,7 @@ float p_game_loop(void) {
         game_save_loop_count++;
         force_bgnd_num = -1;
 
-        active_players = game_count_active_players();
+        active_players = count_active_players();
         if (active_players == 2) {
             g_game_info.plyr1.player_index = 0x2C;
             g_game_info.plyr0.player_index = 0x2C;
@@ -2530,7 +2520,7 @@ float p_game_loop(void) {
             break;
         }
 
-        active_players = game_count_active_players();
+        active_players = count_active_players();
         if (active_players == 1) {
             if ((g_game_info.plyr0.player_state == 2 && winner == 1) ||
                 (g_game_info.plyr1.player_state == 2 && winner == 2)) {

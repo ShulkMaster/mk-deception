@@ -202,7 +202,7 @@ static struct PfxBankVtable vtbl_effectbank = {
 static unsigned int bank_instance_counter[15] = { 0 };
 static PfxBehavior* behavior_buffer;
 
-static inline void copy_emitter_keep_transform(
+static inline void copy_emitter(
     PfxVmEmitter* emitter, PfxVmEmitter* source) {
     static void* old_ltm;
 
@@ -1311,7 +1311,7 @@ static void build_step_effect(
             environment = active_pfx_environment();
             emitter_source = environment->emitter;
             emitter = pfx_get_emitter(&effect->vm, emitter_index);
-            copy_emitter_keep_transform(emitter, emitter_source);
+            copy_emitter(emitter, emitter_source);
         }
         active_pfx_environment()->emitter = effect->vm.emitters;
     }
@@ -1377,7 +1377,7 @@ static void build_step_effect(
     for (emitter_index = 1;
          emitter_index < effect->vm.emitter_count;
          emitter_index++) {
-        copy_emitter_keep_transform(
+        copy_emitter(
             pfx_get_emitter(&effect->vm, emitter_index),
             pfx_get_emitter(&effect->vm, 0));
     }
@@ -2453,7 +2453,7 @@ static void build_parametric_effect_from_table(
             emitter_source = environment->emitter;
             emitter = pfx_get_emitter(
                 &effect->vm, emitter_index);
-            copy_emitter_keep_transform(emitter, emitter_source);
+            copy_emitter(emitter, emitter_source);
         }
         environment->emitter = effect->vm.emitters;
     }
@@ -2517,7 +2517,7 @@ static void build_parametric_effect_from_table(
     for (emitter_index = 1;
          emitter_index < effect->vm.emitter_count;
          emitter_index++) {
-        copy_emitter_keep_transform(
+        copy_emitter(
             pfx_get_emitter(&effect->vm, emitter_index),
             pfx_get_emitter(&effect->vm, 0));
     }
@@ -2699,7 +2699,7 @@ void pfxscript_initialize(void) {
                   p_update_effects, 0);
 }
 
-static inline void pfxscript_run_all_banks(void) {
+static inline void banks_run_fx(void) {
     int index;
 
     for (index = 0; index < 15; index++) {
@@ -2713,7 +2713,7 @@ static inline void pfxscript_run_all_banks(void) {
 }
 
 static float p_update_effects(void) {
-    pfxscript_run_all_banks();
+    banks_run_fx();
     return 1.0f;
 }
 

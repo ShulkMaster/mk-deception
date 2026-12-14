@@ -397,9 +397,9 @@ static inline void tombstone_grid_origin(
 }
 
 static inline ScreenObj* krypt_pdata_live_open_button_obj(KryptPdata* owner) {
-    ScreenObj* object = owner->open_button.obj;
+    ScreenObj* object = owner->open_button.object;
     if (object != 0) {
-        if (object->instance == owner->open_button.obj_instance) {
+        if (object->instance == owner->open_button.instance) {
             return object;
         }
         object = 0;
@@ -410,9 +410,9 @@ static inline ScreenObj* krypt_pdata_live_open_button_obj(KryptPdata* owner) {
 }
 
 static inline ScreenObj* krypt_pdata_live_exit_button_obj(KryptPdata* owner) {
-    ScreenObj* object = owner->exit_button.obj;
+    ScreenObj* object = owner->exit_button.object;
     if (object != 0) {
-        if (object->instance == owner->exit_button.obj_instance) {
+        if (object->instance == owner->exit_button.instance) {
             return object;
         }
         object = 0;
@@ -427,7 +427,7 @@ static inline void krypt_set_wallet_text_visible(int visible) {
     int i;
 
     for (i = 0; i < 6; i++) {
-        wallet_text = MK_LIVE(krypt_pdata->wallet_text[i].obj, krypt_pdata->wallet_text[i].obj_instance);
+        wallet_text = MK_LIVE(krypt_pdata->wallet_text[i].object, krypt_pdata->wallet_text[i].instance);
         if (wallet_text != 0) {
             if (visible) unhide_string_obj(wallet_text); else hide_string_obj(wallet_text);
         }
@@ -440,15 +440,15 @@ static inline void krypt_update_wallet_text(void) {
 
     for (i = 0; i < 6; i++) {
         format_value_to_display(value, krypt_pdata->profile_common->koins[i]);
-        string_obj = krypt_pdata->wallet_text[i].obj;
-        string_obj = MK_LIVE(string_obj, krypt_pdata->wallet_text[i].obj_instance);
+        string_obj = krypt_pdata->wallet_text[i].object;
+        string_obj = MK_LIVE(string_obj, krypt_pdata->wallet_text[i].instance);
         if (string_obj != 0) {
             update_string_obj(string_obj, 0, value);
         } else {
             string_obj = string_center_xy(
                 0x8310, 0, value, screen_width / 2 + koin_position_offsets[i], 0x22, 0x4B);
-            krypt_pdata->wallet_text[i].obj = string_obj;
-            krypt_pdata->wallet_text[i].obj_instance = string_obj->instance;
+            krypt_pdata->wallet_text[i].object = string_obj;
+            krypt_pdata->wallet_text[i].instance = string_obj->instance;
         }
     }
 }
@@ -537,7 +537,7 @@ static void award_koins(void) {
         mkproc_sleep();
     } else {
         start_counting_noise();
-        wallet_text = MK_LIVE(krypt_pdata->wallet_text[koin_type].obj, krypt_pdata->wallet_text[koin_type].obj_instance);
+        wallet_text = MK_LIVE(krypt_pdata->wallet_text[koin_type].object, krypt_pdata->wallet_text[koin_type].instance);
         display_numerical_change(
             wallet_text, 0, old_total, amount, 1, 0x14);
         stop_counting_noise();
@@ -791,7 +791,7 @@ static void update_use_key_string(void) {
     char text[32];
 
     pdata = krypt_pdata;
-    use_key_text = MK_LIVE(pdata->use_key_string.obj, pdata->use_key_string.obj_instance);
+    use_key_text = MK_LIVE(pdata->use_key_string.object, pdata->use_key_string.instance);
 
     krypt_pdata->available_key_coffin = scan_for_next_available_key_coffin();
     if (krypt_pdata->available_key_coffin != 0) {
@@ -882,7 +882,7 @@ static float p_follow_camera(void) {
     struct KryptCameraFollowPdata* pdata;
     MkObj* obj;
 
-    camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
+    camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
 
     pdata = (struct KryptCameraFollowPdata*)pdata_of_proc(aproc);
     if (pdata == 0) {
@@ -925,7 +925,7 @@ static float p_fog_follow_camera(void) {
     MkSobj* fog;
 
     pdata = (MkObjLatch*)pdata_of_proc(aproc);
-    camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
+    camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
 
     if (pdata != 0 && camera != 0) {
         fog = MK_HDR_LIVE((MkSobj*)pdata->obj, pdata->obj_instance);
@@ -1265,7 +1265,7 @@ static int deduct_koins(int amount, unsigned int koin_type) {
     }
 
     start_counting_noise();
-    wallet_text = MK_LIVE(krypt_pdata->wallet_text[koin_type].obj, krypt_pdata->wallet_text[koin_type].obj_instance);
+    wallet_text = MK_LIVE(krypt_pdata->wallet_text[koin_type].object, krypt_pdata->wallet_text[koin_type].instance);
     display_numerical_change(wallet_text, 0, old_total, -amount, 1, 0x14);
     stop_counting_noise();
     _mkproc_sleep_ticks = 30.0f;
@@ -1333,8 +1333,8 @@ static int do_dialog(int dialog_type) {
     StringObj* dialog_text;
     const char* message;
 
-    hud_icon_a = MK_LIVE(krypt_pdata->open_button.obj, krypt_pdata->open_button.obj_instance);
-    hud_icon_b = MK_LIVE(krypt_pdata->exit_button.obj, krypt_pdata->exit_button.obj_instance);
+    hud_icon_a = MK_LIVE(krypt_pdata->open_button.object, krypt_pdata->open_button.instance);
+    hud_icon_b = MK_LIVE(krypt_pdata->exit_button.object, krypt_pdata->exit_button.instance);
     message = 0;
     dialog_left = load_named_2d_pfxobj(0x140066, 0x830F, "DIALOG_LEFT", 0, KRYPT_DIALOG_PRIORITY);
     dialog_left->x = screen_width / 2 - 0xC0;
@@ -1630,9 +1630,9 @@ static float handle_controller_input(void) {
             krypt_pdata->wallet_open = 1;
             snd_req(0x3B8);
         }
-        open_button = MK_LIVE(krypt_pdata->wallet_back.obj, krypt_pdata->wallet_back.obj_instance);
+        open_button = MK_LIVE(krypt_pdata->wallet_back.object, krypt_pdata->wallet_back.instance);
 
-        exit_button = MK_LIVE(krypt_pdata->wallet_front.obj, krypt_pdata->wallet_front.obj_instance);
+        exit_button = MK_LIVE(krypt_pdata->wallet_front.object, krypt_pdata->wallet_front.instance);
 
         if (open_button != 0 && exit_button != 0) {
             if (open_button->y + 6 < 0) {
@@ -1644,7 +1644,7 @@ static float handle_controller_input(void) {
             }
         }
         for (index = 0; index < 6; index++) {
-            text = MK_LIVE(krypt_pdata->wallet_text[index].obj, krypt_pdata->wallet_text[index].obj_instance);
+            text = MK_LIVE(krypt_pdata->wallet_text[index].object, krypt_pdata->wallet_text[index].instance);
             if (text != 0) {
                 if (text->y < 34) {
                     text->y += 6;
@@ -1659,9 +1659,9 @@ static float handle_controller_input(void) {
             krypt_pdata->wallet_open = 0;
             snd_req(0x3B9);
         }
-        open_button = MK_LIVE(krypt_pdata->wallet_back.obj, krypt_pdata->wallet_back.obj_instance);
+        open_button = MK_LIVE(krypt_pdata->wallet_back.object, krypt_pdata->wallet_back.instance);
 
-        exit_button = MK_LIVE(krypt_pdata->wallet_front.obj, krypt_pdata->wallet_front.obj_instance);
+        exit_button = MK_LIVE(krypt_pdata->wallet_front.object, krypt_pdata->wallet_front.instance);
 
         if (open_button != 0 && exit_button != 0) {
             if (open_button->y - 6 > -100) {
@@ -1673,7 +1673,7 @@ static float handle_controller_input(void) {
             }
         }
         for (index = 0; index < 6; index++) {
-            text = MK_LIVE(krypt_pdata->wallet_text[index].obj, krypt_pdata->wallet_text[index].obj_instance);
+            text = MK_LIVE(krypt_pdata->wallet_text[index].object, krypt_pdata->wallet_text[index].instance);
             if (text != 0) {
                 if (text->y > -66) {
                     text->y -= 6;
@@ -1780,10 +1780,10 @@ static void start_closing_coffin_effects(Vec* origin) {
         fx_set(fountain, 0x204, 1.0f);
     }
 }
-void move_picture_to_camera(KryptScreenObjLatch* picture_latch) {
+void move_picture_to_camera(ScreenObjLatch* picture_latch) {
     ScreenObj* picture;
 
-    picture = MK_LIVE(picture_latch->obj, picture_latch->obj_instance);
+    picture = MK_LIVE(picture_latch->object, picture_latch->instance);
     unhide_screen_obj(picture);
     picture->scale_x = 0.1f;
     picture->scale_y = 0.1f;
@@ -1951,10 +1951,10 @@ static float p_move_camera_and_open_coffin(void) {
     }
 
     move_picture_to_camera(&krypt_pdata->award_frame);
-    notice_top = MK_LIVE(krypt_pdata->award_notice_top.obj, krypt_pdata->award_notice_top.obj_instance);
-    notice_left = MK_LIVE(krypt_pdata->award_notice_left.obj, krypt_pdata->award_notice_left.obj_instance);
-    notice_right = MK_LIVE(krypt_pdata->award_notice_right.obj, krypt_pdata->award_notice_right.obj_instance);
-    notice_bottom = MK_LIVE(krypt_pdata->award_notice_bottom.obj, krypt_pdata->award_notice_bottom.obj_instance);
+    notice_top = MK_LIVE(krypt_pdata->award_notice_top.object, krypt_pdata->award_notice_top.instance);
+    notice_left = MK_LIVE(krypt_pdata->award_notice_left.object, krypt_pdata->award_notice_left.instance);
+    notice_right = MK_LIVE(krypt_pdata->award_notice_right.object, krypt_pdata->award_notice_right.instance);
+    notice_bottom = MK_LIVE(krypt_pdata->award_notice_bottom.object, krypt_pdata->award_notice_bottom.instance);
     unhide_screen_obj(notice_top);
     unhide_screen_obj(notice_left);
     unhide_screen_obj(notice_right);
@@ -1983,10 +1983,10 @@ static float p_move_camera_and_open_coffin(void) {
     }
 
     destroy_mkobjs_oid(0x8311);
-    notice_top = MK_LIVE(krypt_pdata->award_notice_top.obj, krypt_pdata->award_notice_top.obj_instance);
-    notice_left = MK_LIVE(krypt_pdata->award_notice_left.obj, krypt_pdata->award_notice_left.obj_instance);
-    notice_right = MK_LIVE(krypt_pdata->award_notice_right.obj, krypt_pdata->award_notice_right.obj_instance);
-    notice_bottom = MK_LIVE(krypt_pdata->award_notice_bottom.obj, krypt_pdata->award_notice_bottom.obj_instance);
+    notice_top = MK_LIVE(krypt_pdata->award_notice_top.object, krypt_pdata->award_notice_top.instance);
+    notice_left = MK_LIVE(krypt_pdata->award_notice_left.object, krypt_pdata->award_notice_left.instance);
+    notice_right = MK_LIVE(krypt_pdata->award_notice_right.object, krypt_pdata->award_notice_right.instance);
+    notice_bottom = MK_LIVE(krypt_pdata->award_notice_bottom.object, krypt_pdata->award_notice_bottom.instance);
     hide_screen_obj(notice_top);
     hide_screen_obj(notice_left);
     hide_screen_obj(notice_right);
@@ -2068,67 +2068,67 @@ void init_heads_up_display(void) {
     if (screen_obj != 0) {
         screen_obj->x = screen_width - 0x32 - screen_obj->pfx2d->tex_w;
         screen_obj->y = screen_height - 0x52;
-        krypt_pdata->open_button.obj = screen_obj;
-        krypt_pdata->open_button.obj_instance = screen_obj->instance;
+        krypt_pdata->open_button.object = screen_obj;
+        krypt_pdata->open_button.instance = screen_obj->instance;
     }
     screen_obj = load_named_2d_pfxobj_xy(
         0x140066, 0x830F, "EXIT_BUTTON", 0, 0x32, screen_height - 0x52, 0x4C);
-    krypt_pdata->exit_button.obj = screen_obj;
-    krypt_pdata->exit_button.obj_instance = screen_obj->instance;
+    krypt_pdata->exit_button.object = screen_obj;
+    krypt_pdata->exit_button.instance = screen_obj->instance;
 
     string_obj = string_left_xy(0x8310, 7, "l", 0x32, 0x32, 0x4D);
-    krypt_pdata->hud_label_l.obj = string_obj;
-    krypt_pdata->hud_label_l.obj_instance = string_obj->instance;
+    krypt_pdata->hud_label_l.object = string_obj;
+    krypt_pdata->hud_label_l.instance = string_obj->instance;
     string = get_string_by_id(0x20011);
     string_obj = string_left_xy(0x8310, 0, string, 0x56, 0x37, 0x4D);
-    krypt_pdata->hud_string_20011.obj = string_obj;
-    krypt_pdata->hud_string_20011.obj_instance = string_obj->instance;
+    krypt_pdata->hud_string_20011.object = string_obj;
+    krypt_pdata->hud_string_20011.instance = string_obj->instance;
     right_label = string_right_xy(
         0x8310, 7, "R", screen_width - 0x32, 0x32, 0x4D);
-    krypt_pdata->hud_label_r.obj = right_label;
-    krypt_pdata->hud_label_r.obj_instance = right_label->instance;
+    krypt_pdata->hud_label_r.object = right_label;
+    krypt_pdata->hud_label_r.instance = right_label->instance;
     string = get_string_by_id(0x20012);
     right_text = string_right_xy(
         0x8310, 0, string, screen_width - 0x5A, 0x37, 0x4D);
-    krypt_pdata->use_key_string.obj = right_text;
-    krypt_pdata->use_key_string.obj_instance = right_text->instance;
+    krypt_pdata->use_key_string.object = right_text;
+    krypt_pdata->use_key_string.instance = right_text->instance;
 
     screen_obj = load_named_2d_pfxobj_xy(
         0x140066, 0x830F, "WALLET_A", 0, screen_width / 2 - 0x140, 0, 0x4C);
-    krypt_pdata->wallet_back.obj = screen_obj;
-    krypt_pdata->wallet_back.obj_instance = screen_obj->instance;
+    krypt_pdata->wallet_back.object = screen_obj;
+    krypt_pdata->wallet_back.instance = screen_obj->instance;
     screen_obj = load_named_2d_pfxobj_xy(
         0x140066, 0x830F, "WALLET_B", 0, screen_width / 2 + 0xC0, 0, 0x4C);
-    krypt_pdata->wallet_front.obj = screen_obj;
-    krypt_pdata->wallet_front.obj_instance = screen_obj->instance;
+    krypt_pdata->wallet_front.object = screen_obj;
+    krypt_pdata->wallet_front.instance = screen_obj->instance;
 
     krypt_update_wallet_text();
 
     award_notice_top = load_named_2d_pfxobj_xy(
         0x140066, 0x830F, "AWARD_NOTICE_TOP", 0,
         screen_width / 2 - 0x100, screen_height / 2 + 0x80, 0x4C);
-    krypt_pdata->award_notice_top.obj = award_notice_top;
-    krypt_pdata->award_notice_top.obj_instance = award_notice_top->instance;
+    krypt_pdata->award_notice_top.object = award_notice_top;
+    krypt_pdata->award_notice_top.instance = award_notice_top->instance;
     award_notice_left = load_named_2d_pfxobj_xy(
         0x140066, 0x830F, "AWARD_NOTICE_LEFT", 0,
         screen_width / 2 - 0xD0, screen_height / 2 - 0x80, 0x4C);
-    krypt_pdata->award_notice_left.obj = award_notice_left;
-    krypt_pdata->award_notice_left.obj_instance = award_notice_left->instance;
+    krypt_pdata->award_notice_left.object = award_notice_left;
+    krypt_pdata->award_notice_left.instance = award_notice_left->instance;
     award_notice_right = load_named_2d_pfxobj_xy(
         0x140066, 0x830F, "AWARD_NOTICE_RIGHT", 0,
         screen_width / 2 + 0xC0, screen_height / 2 - 0x80, 0x4C);
-    krypt_pdata->award_notice_right.obj = award_notice_right;
-    krypt_pdata->award_notice_right.obj_instance = award_notice_right->instance;
+    krypt_pdata->award_notice_right.object = award_notice_right;
+    krypt_pdata->award_notice_right.instance = award_notice_right->instance;
     award_notice_bottom = load_named_2d_pfxobj_xy(
         0x140066, 0x830F, "AWARD_NOTICE_BOTTOM", 0,
         screen_width / 2 - 0x100, screen_height / 2 - 0xC0, 0x4C);
-    krypt_pdata->award_notice_bottom.obj = award_notice_bottom;
-    krypt_pdata->award_notice_bottom.obj_instance = award_notice_bottom->instance;
+    krypt_pdata->award_notice_bottom.object = award_notice_bottom;
+    krypt_pdata->award_notice_bottom.instance = award_notice_bottom->instance;
     award_frame = load_named_2d_pfxobj_xy(
         0x140066, 0x830F, "AWARDFRAME", 0,
         screen_width / 2 - 0x80, screen_height / 2 - 0x80, 0x4C);
-    krypt_pdata->award_frame.obj = award_frame;
-    krypt_pdata->award_frame.obj_instance = award_frame->instance;
+    krypt_pdata->award_frame.object = award_frame;
+    krypt_pdata->award_frame.instance = award_frame->instance;
 
     krypt_pdata->wallet_open_ticks = 0x78;
     krypt_pdata->wallet_open = 1;
@@ -2155,21 +2155,21 @@ void heads_up_display_visible(int visible) {
     StringObj* value_a;
     StringObj* value_b;
 
-    wallet_back = MK_LIVE(krypt_pdata->wallet_back.obj, krypt_pdata->wallet_back.obj_instance);
+    wallet_back = MK_LIVE(krypt_pdata->wallet_back.object, krypt_pdata->wallet_back.instance);
 
-    wallet_front = MK_LIVE(krypt_pdata->wallet_front.obj, krypt_pdata->wallet_front.obj_instance);
+    wallet_front = MK_LIVE(krypt_pdata->wallet_front.object, krypt_pdata->wallet_front.instance);
 
-    icon_a = MK_LIVE(krypt_pdata->open_button.obj, krypt_pdata->open_button.obj_instance);
+    icon_a = MK_LIVE(krypt_pdata->open_button.object, krypt_pdata->open_button.instance);
 
-    icon_b = MK_LIVE(krypt_pdata->exit_button.obj, krypt_pdata->exit_button.obj_instance);
+    icon_b = MK_LIVE(krypt_pdata->exit_button.object, krypt_pdata->exit_button.instance);
 
-    label_a = MK_LIVE(krypt_pdata->hud_label_l.obj, krypt_pdata->hud_label_l.obj_instance);
+    label_a = MK_LIVE(krypt_pdata->hud_label_l.object, krypt_pdata->hud_label_l.instance);
 
-    value_a = MK_LIVE(krypt_pdata->hud_string_20011.obj, krypt_pdata->hud_string_20011.obj_instance);
+    value_a = MK_LIVE(krypt_pdata->hud_string_20011.object, krypt_pdata->hud_string_20011.instance);
 
-    label_b = MK_LIVE(krypt_pdata->hud_label_r.obj, krypt_pdata->hud_label_r.obj_instance);
+    label_b = MK_LIVE(krypt_pdata->hud_label_r.object, krypt_pdata->hud_label_r.instance);
 
-    value_b = MK_LIVE(krypt_pdata->use_key_string.obj, krypt_pdata->use_key_string.obj_instance);
+    value_b = MK_LIVE(krypt_pdata->use_key_string.object, krypt_pdata->use_key_string.instance);
 
     if (wallet_back != 0) {
         if (visible) unhide_screen_obj(wallet_back); else hide_screen_obj(wallet_back);
@@ -2206,13 +2206,13 @@ void heads_up_display_visible(int visible) {
 
 #pragma auto_inline off
 static inline void krypt_set_wallet_text_y(int y) {
-    KryptStringObjLatch* wallet_text;
+    StringObjLatch* wallet_text;
     StringObj* text;
     int i;
 
     for (i = 0; i < 6; i++) {
         wallet_text = krypt_pdata->wallet_text;
-        text = MK_LIVE(wallet_text[i].obj, wallet_text[i].obj_instance);
+        text = MK_LIVE(wallet_text[i].object, wallet_text[i].instance);
         if (text != 0) {
             text->y = y;
         }
@@ -2223,13 +2223,13 @@ void force_wallet_to_open_position(void) {
     ScreenObj* wallet_back;
     ScreenObj* wallet_front;
     StringObj* text;
-    KryptStringObjLatch* wallet_text;
+    StringObjLatch* wallet_text;
     char value[8];
     int i;
 
-    wallet_back = MK_LIVE(krypt_pdata->wallet_back.obj, krypt_pdata->wallet_back.obj_instance);
+    wallet_back = MK_LIVE(krypt_pdata->wallet_back.object, krypt_pdata->wallet_back.instance);
 
-    wallet_front = MK_LIVE(krypt_pdata->wallet_front.obj, krypt_pdata->wallet_front.obj_instance);
+    wallet_front = MK_LIVE(krypt_pdata->wallet_front.object, krypt_pdata->wallet_front.instance);
 
     if (wallet_back != 0 && wallet_front != 0) {
         wallet_back->y = 0;
@@ -2241,14 +2241,14 @@ void force_wallet_to_open_position(void) {
     for (i = 0; i < 6; i++) {
         format_value_to_display(value, krypt_pdata->profile_common->koins[i]);
         wallet_text = krypt_pdata->wallet_text;
-        text = MK_LIVE(wallet_text[i].obj, wallet_text[i].obj_instance);
+        text = MK_LIVE(wallet_text[i].object, wallet_text[i].instance);
         if (text != 0) {
             update_string_obj(text, 0, value);
         } else {
             text = string_center_xy(0x8310, 0, value,
                                     screen_width / 2 + koin_position_offsets[i], 0x22, 0x4B);
-            krypt_pdata->wallet_text[i].obj = text;
-            krypt_pdata->wallet_text[i].obj_instance = text->instance;
+            krypt_pdata->wallet_text[i].object = text;
+            krypt_pdata->wallet_text[i].instance = text->instance;
         }
     }
     krypt_pdata->wallet_open_ticks = 0x78;

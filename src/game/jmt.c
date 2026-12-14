@@ -47,7 +47,7 @@ static inline void jmt_init_decoy_visuals(
 
 struct JmtDecoyPdata {
     MkHdr hdr;
-    PlyrProcLatch player_proc_latch;
+    MkProcLatch player_proc_latch;
     PlyrPdata* his_plyr_pdata;
     MkObj* his_obj;
     MkObj* decoy_object;
@@ -79,7 +79,7 @@ int clone_bones[] = {
 
 struct JmtKabalSmokePdata {
     MkHdr hdr;
-    PlyrProcLatch player_proc_latch;
+    MkProcLatch player_proc_latch;
     PlyrPdata* his_plyr_pdata;
     MkObj* his_obj;
     MkObj* owner;

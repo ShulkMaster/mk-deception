@@ -2,6 +2,7 @@
 #define MKD_PLYR_INFO_H
 
 #include "dolphin/types.h"
+#include "runtime/mk_struct.h"
 
 typedef struct MkObj MkObj;
 typedef struct Vec Vec;
@@ -10,16 +11,6 @@ typedef struct FighterRuntimeData FighterAiTableContainer;
 typedef struct FighterRuntimeData FighterRuntimeData;
 typedef struct MkProc MkProc;
 typedef struct MkFileEntry MkFileEntry;
-
-typedef struct FighterObjectRef {
-    MkObj* object;
-    unsigned int instance;
-} FighterObjectRef;
-
-typedef struct PlyrScreenLatch {
-    void* object;
-    unsigned int instance;
-} PlyrScreenLatch;
 
 typedef struct PlyrFightingLightState {
     union {
@@ -33,10 +24,10 @@ typedef struct PlyrFightingLightState {
             unsigned char flags_pad[3];
         };
     };
-    PlyrScreenLatch base;
-    PlyrScreenLatch red;
-    PlyrScreenLatch green;
-    PlyrScreenLatch airborne;
+    ScreenObjLatch base;
+    ScreenObjLatch red;
+    ScreenObjLatch green;
+    ScreenObjLatch airborne;
 } PlyrFightingLightState;
 
 typedef struct FighterAiMoveRow {
@@ -140,7 +131,7 @@ typedef struct PlyrInfo {
     int field_40;
     int field_44;
     int field_48;
-    PlyrScreenLatch name_latch;
+    StringObjLatch name_latch;
     int player_index;
     FighterSlot slot;
     MkProc* idle_proc;

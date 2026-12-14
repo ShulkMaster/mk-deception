@@ -191,7 +191,7 @@ static inline void moves_sleep(float ticks) {
     vtable->sleep();
 }
 
-static inline int moves_find_active_weapon(
+static int am_i_allowed_to_drop_a_weapon(
     MkPtr** weapon_list, BgndDisplayedItem** result) {
     BgndDisplayedItem* pickup;
     MkPtr* link;
@@ -299,7 +299,7 @@ static inline void moves_prepare_sidekick_entrance(
     sidekick->flags.bit0A_6 = 0;
 }
 
-static inline void victory_wait_for_pre_animation(void) {
+static void wait_for_me_to_finish_animating(void) {
     GlobalMoveset* fighter = plyr_pdata->fighter_definition;
     int ticks = 240;
 
@@ -564,7 +564,7 @@ static inline void moves_select_special_weapon_style(PlyrPdata* const player) {
     }
 }
 
-static inline void moves_activate_style_weapons(PlyrPdata* const* const player_owner) {
+static void grab_weapons(PlyrPdata* const* const player_owner) {
     PlyrPdata* const player = *player_owner;
     PlyrMirrorSlots* slots;
 
@@ -596,7 +596,7 @@ static inline void moves_activate_style_weapons(PlyrPdata* const* const player_o
 }
 
 
-static inline void moves_create_sidekick_exit_process(void) {
+static void sidekick_exit_now(void) {
     MkHdr* exit_header;
     PlyrPdata* player;
     MkProc* proc;
@@ -617,7 +617,7 @@ static inline void moves_create_sidekick_exit_process(void) {
 }
 
 
-static inline void moves_launch_sidekick_watchdog(PlyrPdata* player) {
+static void launch_sidekick_watchdog_hider(PlyrPdata* player) {
     struct MovesSidekickPdata* watchdog_pdata;
     MkProc* proc;
 
@@ -1090,7 +1090,7 @@ float victory(void) {
     plyr_obj->flags.bit09_4 = 0;
     plyr_obj->flags.head_tracking = 0;
 
-    victory_wait_for_pre_animation();
+    wait_for_me_to_finish_animating();
 
     plyr_weapon_hide(plyr_pdata, 0, plyr_pdata->mirror_slots);
     if (plyr_pdata->runtime_data->script_138 == 0) {
@@ -2085,7 +2085,7 @@ static float p_plyr_sidekick_switch(void) {
     unhide_obj(sidekick);
     sidekick_anim->step = 1.25f;
 
-    moves_launch_sidekick_watchdog(player);
+    launch_sidekick_watchdog_hider(player);
 
     if (g_game_info.flag_bits.level_fatality_active != 0 ||
         g_game_info.flag_bits.level_transition_active != 0) {
@@ -2160,7 +2160,7 @@ int advance_my_sidekick_from_behind_with_moveset(void) {
     } else {
         destroy_mkprocs_pid(0xC029);
     }
-    moves_create_sidekick_exit_process();
+    sidekick_exit_now();
 
     set_root_and_obj_movement_weights(plyr_anim_pdata, 0.0f, 1.0f);
     plyr_obj->pos.value.x = position_x;
@@ -2988,7 +2988,7 @@ void advance_active_moveset(PlyrPdata* player) {
         if (player->character_id == 0x1B) {
             if (g_game_info.feature_flags.bits.online_game != 0) {
                 player->player_slot = 0;
-                sidekick = MK_HDR_LIVE(player->tracked_obj_latch.obj, player->tracked_obj_latch.instance);
+                sidekick = MK_HDR_LIVE(player->tracked_obj.obj, player->tracked_obj.instance);
                 if (sidekick != 0) {
                     player->sidekick_active = 0;
                     tag_team_activate_player(
@@ -4680,7 +4680,7 @@ static float x_pickup(void) {
 void drop_active_weapon_to_original_position(PlyrPdata* player) {
     BgndDisplayedItem* pickup;
 
-    if (moves_find_active_weapon(&player->active_weapon_links, &pickup) != 1) {
+    if (am_i_allowed_to_drop_a_weapon(&player->active_weapon_links, &pickup) != 1) {
         return;
     }
 
@@ -5438,7 +5438,7 @@ void start_special_weapon_monitor(int unused) {
             plyr_weapon_hide(plyr_pdata, 0, &plyr_pdata->fighter_definition->mirror_slots);
         }
 
-        moves_activate_style_weapons(&plyr_pdata);
+        grab_weapons(&plyr_pdata);
         plyr_weapon_trail_show(plyr_pdata->mirror_slots);
 
         pdata->monitor_token = aproc->entry;

@@ -57,6 +57,8 @@ SwitchMapEntry p2_profile_switch_map[PROFILE_SWITCHMAP_COUNT];
 
 static float p_rumble_controller(void);
 static float p_do_controller_removed(void);
+static void set_switch_map(PlyrInfo* player, SwitchMapEntry* map);
+static void set_profile_switch_map(PlyrInfo* player);
 
 struct ControllerRemovedPdata {
     MkHdr hdr;
@@ -64,14 +66,9 @@ struct ControllerRemovedPdata {
     int controllers_disabled;
 };
 
-struct ControllerScreenObjRef {
-    ScreenObj* object;
-    int instance;
-};
-
 int p1_use_temp_switch_map;
 int p2_use_temp_switch_map;
-static struct ControllerScreenObjRef cnt_rem_fadebox_item;
+static ScreenObjLatch cnt_rem_fadebox_item;
 int p2_temp_rumble_state;
 int p1_temp_rumble_state;
 int p2_rumble_on;
@@ -96,25 +93,6 @@ int p1_rumble_on;
                          (player_x) + 0xA0 + CONTROLLER_SCREEN_CENTER, 0xBE, 0);      \
     } while (0)
 
-static inline void assign_pad_switch_map(PlyrInfo* player, SwitchMapEntry* map) {
-    int port;
-
-    if (player == 0) {
-        return;
-    }
-    if (player->player_state != 2) {
-        return;
-    }
-    port = player->pad_index;
-    if (port < 0) {
-        return;
-    }
-    if (port > 3) {
-        return;
-    }
-    g_game_info.pads[port].switch_map = map;
-}
-
 static inline int game_state_requires_active_player(int game_state) {
     if (game_state == 0x1B) {
         return 1;
@@ -133,15 +111,6 @@ static inline int game_state_requires_active_player(int game_state) {
     }
     return 0;
 }
-
-static inline int controller_removed_screen_active(void) {
-    if (find_mkproc_pid(0x2065) != 0 || find_mkproc_pid(0x2066) != 0) {
-        return 1;
-    }
-    return 0;
-}
-
-
 
 void init_port_info_struct(void) {
     unsigned int i;
@@ -187,7 +156,7 @@ int is_plyr_controller_enabled(PlyrInfo* player) {
         return 1;
     }
 
-    if (controller_removed_screen_active() == 0) {
+    if (is_controller_removed() == 0) {
         switch (mode_of_play) {
         case 0:
         case 8:
@@ -310,30 +279,8 @@ void set_game_switch_maps(void) {
     set_game_switch_map(&g_game_info.plyr1);
 }
 
-static inline SwitchMapEntry* populate_player_profile_switch_map(int player_index) {
-    int i;
-    SwitchMapEntry* profile_map;
-    PlayerProfile* profile;
-
-    if (player_index == 0) {
-        profile_map = p1_profile_switch_map;
-        profile = &p1_profile;
-    } else {
-        profile_map = p2_profile_switch_map;
-        profile = &p2_profile;
-    }
-    for (i = 0; i < PROFILE_SWITCHMAP_COUNT; i++) {
-        profile_map[i].mask = profile->common.switch_map[i];
-        profile_map[i].proc_fn = default_switch_map[i].proc_fn;
-        profile_map[i].label = default_switch_map[i].label;
-    }
-    return profile_map;
-}
-
-#pragma auto_inline off
 void set_game_switch_map(PlyrInfo* player) {
     int* use_temp_map;
-    SwitchMapEntry* profile_map;
     int* profile_status;
     SwitchMapEntry* temp_map;
 
@@ -349,35 +296,39 @@ void set_game_switch_map(PlyrInfo* player) {
 
     if (*profile_status != 0) {
         if (*use_temp_map != 0) {
-            assign_pad_switch_map(player, temp_map);
-            return;
+            set_switch_map(player, temp_map);
+        } else {
+            set_profile_switch_map(player);
         }
-        profile_map = populate_player_profile_switch_map(player->plyr_num);
-        assign_pad_switch_map(player, profile_map);
     } else if (*use_temp_map != 0) {
-        assign_pad_switch_map(player, temp_map);
+        set_switch_map(player, temp_map);
     } else {
-        assign_pad_switch_map(player, default_switch_map);
+        set_default_switch_map(player);
     }
 }
-#pragma auto_inline reset
-void set_default_switch_map(PlyrInfo* player) {
-    int port;
 
-    if (player == 0) {
-        return;
+void set_default_switch_map(PlyrInfo* player) {
+    set_switch_map(player, default_switch_map);
+}
+
+static void set_profile_switch_map(PlyrInfo* player) {
+    int i;
+    SwitchMapEntry* profile_map;
+    PlayerProfile* profile;
+
+    if (player->plyr_num == 0) {
+        profile_map = p1_profile_switch_map;
+        profile = &p1_profile;
+    } else {
+        profile_map = p2_profile_switch_map;
+        profile = &p2_profile;
     }
-    if (player->player_state != 2) {
-        return;
+    for (i = 0; i < PROFILE_SWITCHMAP_COUNT; i++) {
+        profile_map[i].mask = profile->common.switch_map[i];
+        profile_map[i].proc_fn = default_switch_map[i].proc_fn;
+        profile_map[i].label = default_switch_map[i].label;
     }
-    port = player->pad_index;
-    if (port < 0) {
-        return;
-    }
-    if (port > 3) {
-        return;
-    }
-    g_game_info.pads[port].switch_map = default_switch_map;
+    set_switch_map(player, profile_map);
 }
 
 void init_temp_switch_map(int player, int use_profile) {
@@ -409,6 +360,25 @@ void init_temp_switch_map(int player, int use_profile) {
             temp_map[i].label = default_switch_map[i].label;
         }
     }
+}
+
+static void set_switch_map(PlyrInfo* player, SwitchMapEntry* map) {
+    int port;
+
+    if (player == 0) {
+        return;
+    }
+    if (player->player_state != 2) {
+        return;
+    }
+    port = player->pad_index;
+    if (port < 0) {
+        return;
+    }
+    if (port > 3) {
+        return;
+    }
+    g_game_info.pads[port].switch_map = map;
 }
 
 void unassign_player(PlyrInfo* player) {

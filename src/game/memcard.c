@@ -42,7 +42,7 @@ ProfileCommon* p1_profile_common;
 #define SAVE_PROFILE_STRIDE 0xFAA0
 #define SAVE_EVENT_PROGRESS 0x1FBB
 
-static inline char* storage_device_name(int device) {
+static char* get_storage_device_name(int device) {
     char* name = (char*)STR_SPACE;
 
     if (device < 0 || device >= 2) {
@@ -57,7 +57,7 @@ void get_storage_device_name_list(char** out) {
     char* name;
 
     for (i = 0; i < STORAGE_MAX_DEVICES; i++) {
-        name = storage_device_name(i);
+        name = get_storage_device_name(i);
         if (strlen(name) == 0) {
             name = (char*)get_device_reference_name(i);
         }
@@ -123,7 +123,7 @@ void format_or_recreate_left_device(void) {
     }
 }
 
-static inline void load_mc_icon_list(GVTexturePair out, int device) {
+static void create_mc_icon_list(GVTexturePair out, int device) {
     int i;
     unsigned char icon;
 
@@ -140,11 +140,11 @@ static inline void load_mc_icon_list(GVTexturePair out, int device) {
 }
 
 void create_right_mc_icon_list(GVTexturePair out, int count) {
-    load_mc_icon_list(out, wls_device_cursor + 1);
+    create_mc_icon_list(out, wls_device_cursor + 1);
 }
 
 void create_left_mc_icon_list(GVTexturePair out, int count) {
-    load_mc_icon_list(out, wls_device_cursor);
+    create_mc_icon_list(out, wls_device_cursor);
 }
 
 static inline void clear_mcard_text_matrix(char** out) {
@@ -230,7 +230,7 @@ static inline char* storage_device_display_name(int device) {
     if (device < 0 || device >= 2) {
         return name;
     }
-    name = storage_device_name(device);
+    name = get_storage_device_name(device);
     if (strlen(name) == 0) {
         name = (char*)get_device_reference_name(device);
     }
@@ -244,7 +244,7 @@ char* get_right_storage_device_name(void) {
     if (device < 0 || device >= 2) {
         return name;
     }
-    name = storage_device_name(device);
+    name = get_storage_device_name(device);
     if (strlen(name) == 0) {
         name = (char*)get_device_reference_name(device);
     }

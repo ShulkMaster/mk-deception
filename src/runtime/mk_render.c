@@ -41,7 +41,7 @@ static int in_batch;
 static void BTreeInsert(struct TranslSortNode* node);
 static void btree_render(struct TranslSortNode* node);
 
-static inline void rotate_left(struct TranslSortNode* node) {
+static inline void BTreeLeftRotate(struct TranslSortNode* node) {
     struct TranslSortNode* right = node->right;
     node->right = right->left;
     if (right->left != 0) {
@@ -59,7 +59,7 @@ static inline void rotate_left(struct TranslSortNode* node) {
     node->parent = right;
 }
 
-static inline void rotate_right(struct TranslSortNode* node) {
+static inline void BTreeRightRotate(struct TranslSortNode* node) {
     struct TranslSortNode* left = node->left;
     node->left = left->right;
     if (left->right != 0) {
@@ -277,11 +277,11 @@ static void BTreeInsert(struct TranslSortNode* node) {
             } else {
                 if (node == node->parent->right) {
                     node = node->parent;
-                    rotate_left(node);
+                    BTreeLeftRotate(node);
                 }
                 node->parent->flags.bits.black = 1;
                 node->parent->parent->flags.bits.black = 0;
-                rotate_right(node->parent->parent);
+                BTreeRightRotate(node->parent->parent);
             }
         } else {
             uncle = node->parent->parent->left;
@@ -293,11 +293,11 @@ static void BTreeInsert(struct TranslSortNode* node) {
             } else {
                 if (node == node->parent->left) {
                     node = node->parent;
-                    rotate_right(node);
+                    BTreeRightRotate(node);
                 }
                 node->parent->flags.bits.black = 1;
                 node->parent->parent->flags.bits.black = 0;
-                rotate_left(node->parent->parent);
+                BTreeLeftRotate(node->parent->parent);
             }
         }
     }

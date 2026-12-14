@@ -124,7 +124,7 @@ static inline CmdScript* find_cmdscript_for_process(MkProc* proc) {
     return 0;
 }
 
-static inline void init_cmdscript_fields(CmdScript* cs) {
+static void init_cmdscript(CmdScript* cs) {
     cs->func_name = 0;
     cs->mko = 0;
     cs->pc = 0;
@@ -848,7 +848,7 @@ void set_process_as_scriptable(MkProc* proc) {
         if (cs == 0) {
             cs = 0;
         } else {
-            init_cmdscript_fields(cs);
+            init_cmdscript(cs);
         }
         if (cs != 0) {
             mk_append((MkHdr*)cs, &proc->pdata_list);
@@ -889,7 +889,7 @@ CmdScript* alloc_cmdscript(void) {
     if (cs == 0) {
         return 0;
     }
-    init_cmdscript_fields(cs);
+    init_cmdscript(cs);
     return cs;
 }
 
@@ -1018,7 +1018,7 @@ void script_system_reset(void) {
         }
         current->state = 0;
     }
-    init_cmdscript_fields(&global_script_interpreter);
+    init_cmdscript(&global_script_interpreter);
 }
 
 void init_cmdscript_system(void) {

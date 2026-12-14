@@ -112,7 +112,7 @@ static inline int ssf_find_info_index(const MkFileEntry* table, MkFileInfo* info
     return 0;
 }
 
-static inline const MkFileEntry* ssf_find_member_entry(MkFileInfo* info) {
+static inline const MkFileEntry* get_ssf_dir_entry(MkFileInfo* info) {
     const MkFileEntry* entry = current_ssf.ssf_file;
 
     entry++;
@@ -129,7 +129,7 @@ static inline const MkFileEntry* ssf_find_member_entry(MkFileInfo* info) {
 static const MkFileEntry* ssf_member_open_async_withcallback(
     MkFileInfo* info, MkFileOpenCallback callback, void* user) {
     int open_state = 1;
-    const MkFileEntry* entry = ssf_find_member_entry(info);
+    const MkFileEntry* entry = get_ssf_dir_entry(info);
 
     if (mk_hwfile_is_file_ready(current_ssf.hwfile) == 0) {
         if (ssf_open_linked_callback_attached == 0) {

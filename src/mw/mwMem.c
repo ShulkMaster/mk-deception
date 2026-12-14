@@ -60,7 +60,7 @@ static void privWipeHeapHierarchy(_mwMemHeap* heap);
 static void privWipeVirtual(_mwMemHeap* virtualHeap);
 static void privWipeHeap(_mwMemHeap* heap);
 
-static inline void mwMemResetHeapByStrategy(_mwMemHeap* heap, int wipeMode) {
+static inline void privResetHeap(_mwMemHeap* heap, int wipeMode) {
     switch (heap->strategy) {
     case MW_MEM_STRATEGY_FIXED:
         fixedBlockHeapResetHeap(heap, wipeMode);
@@ -108,7 +108,7 @@ static inline int mwMemIsHeapValid(_mwMemHeap* heap) {
     return 0;
 }
 
-static inline u32 mwMemAllocStatSize(_mwMemHeap* heap, void* block) {
+static inline u32 privGetStatSizeFromBlock(_mwMemHeap* heap, void* block) {
     MwMemUsedHeader* usedHdr;
     u32 size;
 
@@ -713,7 +713,7 @@ static void* _mwMemMallocVirtual(MwMemMallocRequest* request) {
     if (result != 0) {
         _mwMemHeap* originHeap = request->allocationHeap;
 
-        statSize = mwMemAllocStatSize(originHeap, result);
+        statSize = privGetStatSizeFromBlock(originHeap, result);
         privUpdateStatsAddMemory(originHeap, statSize);
     }
 
@@ -891,7 +891,7 @@ static int privInitSystemHeap(u32 arenaSize, u8* buffer, u32 strategyType,
 
     privSetupHeap(heap, 0, arenaSize, name, MW_MEM_STRATEGY_NORMAL);
 
-    mwMemResetHeapByStrategy(heap, 0);
+    privResetHeap(heap, 0);
     *outHeap = heap;
 
     defaultParams.strategyCallback = 0;

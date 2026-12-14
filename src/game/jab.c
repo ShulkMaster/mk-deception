@@ -141,11 +141,6 @@ struct FlashScreenPdata {
     float duration;
 };
 
-struct JabObjectRef {
-    MkHdr* object;
-    unsigned int instance;
-};
-
 struct JabPointLightPdata {
     MkHdr hdr;
     MkObj* tracked_object;
@@ -1776,7 +1771,7 @@ float p_bind_obj_to_obj_bone(void) {
 }
 
 void jab_start_jade_boomerang_throw(
-    struct JabObjectRef* proc_ref, struct JabObjectRef* boomerang_ref,
+    MkProcLatch* proc_ref, MkObjRef* boomerang_ref,
     float unused_parameter) {
     struct JadeBindPdata* pdata;
     MkObj* player;
@@ -1793,16 +1788,16 @@ void jab_start_jade_boomerang_throw(
         case JADE_CHARACTER_ID:
             break;
         }
-        player = MK_HDR_LIVE(player_data->tracked_obj, player_data->tracked_obj_instance);
+        player = MK_HDR_LIVE(player_data->tracked_obj.obj, player_data->tracked_obj.instance);
         if (player != 0) {
-            boomerang = MK_HDR_LIVE((MkObj*)boomerang_ref->object, boomerang_ref->instance);
+            boomerang = MK_HDR_LIVE(boomerang_ref->obj, boomerang_ref->instance);
             if (boomerang == 0) {
                 boomerang = load_named_model_for_player(
                     "BRANG",
                     player_data->plyr_num, 0xD000, 0);
                 if (boomerang != 0) {
                     insert_fgnd_mkobj(boomerang);
-                    boomerang_ref->object = &boomerang->hdr;
+                    boomerang_ref->obj = boomerang;
                     boomerang_ref->instance = boomerang->hdr.instance;
                 }
             }
@@ -1812,7 +1807,7 @@ void jab_start_jade_boomerang_throw(
                 boomerang->flags.angular_velocity_enabled = 1;
                 boomerang->flags.rotation_enabled = 0;
 
-                live_proc = MK_LIVE((MkProc*)proc_ref->object, proc_ref->instance);
+                live_proc = MK_LIVE(proc_ref->proc, proc_ref->instance);
                 bind_proc = live_proc;
                 if (live_proc == 0) {
                     bind_proc = _create_mkproc_generic_nostack(
@@ -1824,7 +1819,7 @@ void jab_start_jade_boomerang_throw(
                 }
 
                 if (bind_proc != 0) {
-                    proc_ref->object = (MkHdr*)bind_proc;
+                    proc_ref->proc = bind_proc;
                     proc_ref->instance = bind_proc->instance;
                     pdata->child = boomerang;
                     pdata->child_instance = boomerang->hdr.instance;
@@ -1841,13 +1836,13 @@ void jab_start_jade_boomerang_throw(
     }
 }
 
-void jab_release_jade_boomerang(struct JabObjectRef* proc_ref) {
+void jab_release_jade_boomerang(MkProcLatch* proc_ref) {
     struct JadeBindPdata* pdata;
     MkObj* boomerang;
     MkProc* proc;
     MkVtableMkproc* vtbl;
 
-    proc = MK_LIVE((MkProc*) proc_ref->object, proc_ref->instance);
+    proc = MK_LIVE(proc_ref->proc, proc_ref->instance);
 
     if (proc != 0) {
         pdata = (struct JadeBindPdata*)pdata_of_proc(proc);
@@ -1862,7 +1857,7 @@ void jab_release_jade_boomerang(struct JabObjectRef* proc_ref) {
             vtbl->destroy(proc);
         }
     }
-    proc_ref->object = 0;
+    proc_ref->proc = 0;
     proc_ref->instance = 0;
 }
 

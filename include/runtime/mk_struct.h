@@ -37,6 +37,26 @@ typedef struct MkHdrLatch {
     unsigned int instance;
 } MkHdrLatch;
 
+typedef struct MkProcLatch {
+    struct MkProc* proc;
+    unsigned int instance;
+} MkProcLatch;
+
+typedef struct MkObjRef {
+    struct MkObj* obj;
+    unsigned int instance;
+} MkObjRef;
+
+typedef struct ScreenObjLatch {
+    struct ScreenObj* object;
+    unsigned int instance;
+} ScreenObjLatch;
+
+typedef struct StringObjLatch {
+    struct StringObj* object;
+    unsigned int instance;
+} StringObjLatch;
+
 typedef struct MkObjLatch {
     MkHdr hdr;
     MkHdr* obj;

@@ -34,11 +34,6 @@
 #include "game/mk_chess.h"
 #include "game/bgnd.h"
 
-struct AtmObjLatch {
-    MkHdr* obj;
-    unsigned int instance;
-};
-
 struct BioFileEntry {
     MkFileInfo* primary;
     MkFileInfo* alt;
@@ -69,8 +64,8 @@ static const float bio_text_scale_b = 0.92f;
 static const float bio_text_scale_c = 0.8f;
 
 static int atm_current_page;
-static struct AtmObjLatch press_start_item;
-static struct AtmObjLatch press_start_proc_item;
+static StringObjLatch press_start_item;
+static MkProcLatch press_start_proc_item;
 static MkHdr* atm_flash_pdata;
 static int atm_logo_tapped_out;
 static int atm_movie_tapped_out;
@@ -173,9 +168,9 @@ struct BioFileEntry bio_file_table[26] = {
         g_game_info.assigned_player_count = _ap_zero; \
         one_player_ladder_init(); \
         setup_sound_banks(1); \
-        press_start_item.obj = 0; \
+        press_start_item.object = 0; \
         press_start_item.instance = 0; \
-        press_start_proc_item.obj = 0; \
+        press_start_proc_item.proc = 0; \
         press_start_proc_item.instance = 0; \
         load_font(0); \
         turn_controllers_on(); \
@@ -246,7 +241,7 @@ static StringObj* press_start_item_live(void) {
     StringObj* item;
     StringObj* live;
 
-    item = (StringObj*)press_start_item.obj;
+    item = press_start_item.object;
     live = MK_LIVE(item, press_start_item.instance);
     return live;
 }
@@ -263,7 +258,7 @@ static void atm_setup_press_start_flasher(void) {
     if (proc != 0) {
         proc->pre_destroy = pre_atm_flash;
         proc->destroy_cb = post_atm_flash;
-        press_start_proc_item.obj = (MkHdr*)proc;
+        press_start_proc_item.proc = proc;
         press_start_proc_item.instance = proc->instance;
     }
 
@@ -271,7 +266,7 @@ static void atm_setup_press_start_flasher(void) {
     x = screen_width / 2;
     str_obj = string_center_xy(0x2010, 0, text, x, 0x41, 0x1D);
     if (str_obj != 0) {
-        press_start_item.obj = (MkHdr*)str_obj;
+        press_start_item.object = str_obj;
         press_start_item.instance = str_obj->instance;
     }
 }
@@ -755,9 +750,9 @@ float p_attract_mode(void) {
     g_game_info.assigned_player_count = zero;
     one_player_ladder_init();
     setup_sound_banks(1);
-    press_start_item.obj = 0;
+    press_start_item.object = 0;
     press_start_item.instance = 0;
-    press_start_proc_item.obj = 0;
+    press_start_proc_item.proc = 0;
     press_start_proc_item.instance = 0;
     load_font(0);
     turn_controllers_on();

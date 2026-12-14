@@ -137,8 +137,8 @@ struct RopeInfo g_rope_info[] = {
 static int n_rope_info = sizeof(g_rope_info) / sizeof(g_rope_info[0]);
 
 
-RopeProcLatch rope_proc_item;
-RopeProcLatch sobj_ctrl_proc_item;
+MkProcLatch rope_proc_item;
+MkProcLatch sobj_ctrl_proc_item;
 int g_ticks_delay;
 int g_delay_rnd;
 

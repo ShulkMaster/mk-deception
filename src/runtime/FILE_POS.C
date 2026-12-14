@@ -33,7 +33,7 @@ inline static int file_tell(FILE* file)
     return position;
 }
 
-int fseek(FILE* stream, u32 offset, int whence)
+int fseek(FILE* stream, long offset, int whence)
 {
     int code;
     __begin_critical_region(2);

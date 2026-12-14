@@ -17,7 +17,7 @@
 #include "runtime/sound.h"
 
 struct PbarHideStringItem {
-    PlyrScreenLatch* latch;
+    StringObjLatch* latch;
     unsigned char alpha;
 };
 
@@ -43,35 +43,33 @@ static float p1_bar_back_start;
 static float p1_bar_red_start;
 static float p2_bar_back_start;
 static float p2_bar_red_start;
-static PlyrScreenLatch p1_name_item;
-static PlyrScreenLatch p2_name_item;
-static PlyrScreenLatch p1_pbar_item;
-static PlyrScreenLatch p2_pbar_item;
-static PlyrScreenLatch p1_pbar_red_item;
-static PlyrScreenLatch p2_pbar_red_item;
-static PlyrScreenLatch p1_pbar_back_item;
-static PlyrScreenLatch p2_pbar_back_item;
-static PlyrScreenLatch p1_pbar_backb_item;
-static PlyrScreenLatch p2_pbar_backb_item;
-static PlyrScreenLatch p1_bolt_1_item;
-static PlyrScreenLatch p1_bolt_2_item;
-static PlyrScreenLatch p1_bolt_3_item;
-static PlyrScreenLatch p2_bolt_1_item;
-static PlyrScreenLatch p2_bolt_2_item;
-static PlyrScreenLatch p2_bolt_3_item;
-PlyrScreenLatch p1_bar_icon_item;
-PlyrScreenLatch p2_bar_icon_item;
-static PlyrScreenLatch pbar_cntr_item;
-static PlyrScreenLatch pbar_cntr_dragon_item;
-static PlyrProcLatch pwr_bar_proc_item;
+static StringObjLatch p1_name_item;
+static StringObjLatch p2_name_item;
+static ScreenObjLatch p1_pbar_item;
+static ScreenObjLatch p2_pbar_item;
+static ScreenObjLatch p1_pbar_red_item;
+static ScreenObjLatch p2_pbar_red_item;
+static ScreenObjLatch p1_pbar_back_item;
+static ScreenObjLatch p2_pbar_back_item;
+static ScreenObjLatch p1_pbar_backb_item;
+static ScreenObjLatch p2_pbar_backb_item;
+static ScreenObjLatch p1_bolt_1_item;
+static ScreenObjLatch p1_bolt_2_item;
+static ScreenObjLatch p1_bolt_3_item;
+static ScreenObjLatch p2_bolt_1_item;
+static ScreenObjLatch p2_bolt_2_item;
+static ScreenObjLatch p2_bolt_3_item;
+ScreenObjLatch p1_bar_icon_item;
+ScreenObjLatch p2_bar_icon_item;
+static ScreenObjLatch pbar_cntr_item;
+static ScreenObjLatch pbar_cntr_dragon_item;
+static MkProcLatch pwr_bar_proc_item;
 static int f_p2_force_adjustment;
 static int f_p1_force_adjustment;
 static float p2_disp_life;
 static float p1_disp_life;
 
-extern PlyrScreenLatch game_timer_item;
-
-PlyrScreenLatch* pbar_hide_screen_items[] = {
+ScreenObjLatch* pbar_hide_screen_items[] = {
     &p1_bar_icon_item, &p2_bar_icon_item,
     &g_game_info.plyr0.fighting_lights.base,
     &g_game_info.plyr1.fighting_lights.base,
@@ -79,7 +77,7 @@ PlyrScreenLatch* pbar_hide_screen_items[] = {
     &p1_bolt_1_item, &p1_bolt_2_item, &p1_bolt_3_item,
     &p2_bolt_1_item, &p2_bolt_2_item, &p2_bolt_3_item, 0
 };
-PlyrScreenLatch* pbar_item_list[] = {
+ScreenObjLatch* pbar_item_list[] = {
     &p1_pbar_item, &p2_pbar_item,
     &p1_pbar_back_item, &p2_pbar_back_item,
     &p1_pbar_backb_item, &p2_pbar_backb_item,
@@ -97,7 +95,7 @@ PlyrScreenLatch* pbar_item_list[] = {
     &g_game_info.plyr0.fighting_lights.airborne,
     &g_game_info.plyr1.fighting_lights.airborne, 0
 };
-PlyrScreenLatch* pbar_string_item_list[] = {
+StringObjLatch* pbar_string_item_list[] = {
     &p1_name_item, &p2_name_item, &game_timer_item,
     &g_game_info.plyr0.name_latch, &g_game_info.plyr1.name_latch, 0
 };
@@ -132,8 +130,8 @@ static inline int pbar_green_triggered(PlyrInfo* player,
     return 0;
 }
 
-static inline void set_latched_quad_alpha(PlyrScreenLatch* latch) {
-    ScreenObj* object = MK_LIVE((ScreenObj*)latch->object, latch->instance);
+static inline void set_latched_quad_alpha(ScreenObjLatch* latch) {
+    ScreenObj* object = MK_LIVE(latch->object, latch->instance);
     if (object != 0) {
         object->pfx2d->verts[0].a = 0xFF;
         object->pfx2d->verts[1].a = 0xFF;
@@ -143,9 +141,9 @@ static inline void set_latched_quad_alpha(PlyrScreenLatch* latch) {
 }
 
 static inline ScreenObj* ensure_combo_bolt(
-    PlyrScreenLatch* latch, int player_index, int x_offset,
+    ScreenObjLatch* latch, int player_index, int x_offset,
     PlyrInfo* player, int threshold) {
-    ScreenObj* object = MK_LIVE((ScreenObj*)latch->object, latch->instance);
+    ScreenObj* object = MK_LIVE(latch->object, latch->instance);
 
     if (object == 0) {
         object = load_2d_pfxobj(
@@ -171,7 +169,7 @@ static inline ScreenObj* ensure_combo_bolt(
     return object;
 }
 
-static inline void place_plyr_medals(PlyrInfo* plyr, int object_index, int x) {
+static void update_thisplyr_medals(PlyrInfo* plyr, int object_index, int x) {
     int medal_index;
 
     for (medal_index = 0; medal_index < plyr->field_40; medal_index++) {
@@ -190,14 +188,14 @@ static inline void place_plyr_medals(PlyrInfo* plyr, int object_index, int x) {
     }
 }
 
-static inline void clear_screen_latch(PlyrScreenLatch* latch) {
+static inline void clear_screen_latch(ScreenObjLatch* latch) {
     latch->object = 0;
     latch->instance = 0;
 }
 
 void show_wins_in_a_row(void) {
     StringObj* string = 0;
-    PlyrScreenLatch* latch;
+    StringObjLatch* latch;
     char text[0x50];
     int wins;
     int right_x;
@@ -343,21 +341,21 @@ static float p_update_fighting_state_lights(void) {
             state = player_2_state;
         }
 
-        light = MK_LIVE((ScreenObj*)state->red.object, state->red.instance);
+        light = MK_LIVE(state->red.object, state->red.instance);
         if (light != 0) {
             update_fsl_obj_alpha(light, state->red_active);
         } else {
             return -1.0f;
         }
 
-        light = MK_LIVE((ScreenObj*)state->green.object, state->green.instance);
+        light = MK_LIVE(state->green.object, state->green.instance);
         if (light != 0) {
             update_fsl_obj_alpha(light, state->green_active);
         } else {
             return -1.0f;
         }
 
-        light = MK_LIVE((ScreenObj*)state->airborne.object, state->airborne.instance);
+        light = MK_LIVE(state->airborne.object, state->airborne.instance);
         if (light != 0) {
             update_fsl_obj_alpha(light, state->airborne_active);
         } else {
@@ -481,7 +479,8 @@ void init_fighting_state_lights(void) {
 static float p_unhide_pbar_items(void) {
     struct PbarFadePdata* pdata = (struct PbarFadePdata*)apdata;
     struct PbarHideStringItem* string_item;
-    PlyrScreenLatch* latch;
+    ScreenObjLatch* screen_latch;
+    StringObjLatch* string_latch;
     ScreenObj* screen;
     StringObj* string;
     unsigned int alpha;
@@ -491,8 +490,8 @@ static float p_unhide_pbar_items(void) {
     alpha = (unsigned char)pdata->alpha;
     screen_index = 0;
     while (pbar_hide_screen_items[screen_index] != 0) {
-        latch = pbar_hide_screen_items[screen_index];
-        screen = MK_LIVE((ScreenObj*)latch->object, latch->instance);
+        screen_latch = pbar_hide_screen_items[screen_index];
+        screen = MK_LIVE(screen_latch->object, screen_latch->instance);
         if (screen != 0 && screen->pfx2d->verts[0].a < 0xFF) {
             screen->pfx2d->verts[0].a = alpha;
             screen->pfx2d->verts[1].a = alpha;
@@ -503,9 +502,9 @@ static float p_unhide_pbar_items(void) {
     }
     string_index = 0;
     while (pbar_hide_string_items[string_index].latch != 0) {
-        latch = pbar_hide_string_items[string_index].latch;
+        string_latch = pbar_hide_string_items[string_index].latch;
         string_item = &pbar_hide_string_items[string_index];
-        string = MK_LIVE((StringObj*)latch->object, (latch)->instance);
+        string = MK_LIVE(string_latch->object, string_latch->instance);
         if (string != 0) {
             if (alpha <= string_item->alpha) {
                 set_string_obj_alpha(string, alpha);
@@ -547,7 +546,8 @@ void retract_power_bars(void) {
     ScreenObj* p2_back;
     ScreenObj* p2_red;
     struct PbarHideStringItem* string_item;
-    PlyrScreenLatch* latch;
+    ScreenObjLatch* screen_latch;
+    StringObjLatch* string_latch;
     ScreenObj* screen;
     StringObj* string;
     int screen_index;
@@ -556,10 +556,10 @@ void retract_power_bars(void) {
     if (!ok_to_slide_pwr_bars()) {
         return;
     }
-    p1_back = MK_LIVE((ScreenObj*)p1_pbar_back_item.object, p1_pbar_back_item.instance);
-    p1_red = MK_LIVE((ScreenObj*)p1_pbar_red_item.object, p1_pbar_red_item.instance);
-    p2_back = MK_LIVE((ScreenObj*)p2_pbar_back_item.object, p2_pbar_back_item.instance);
-    p2_red = MK_LIVE((ScreenObj*)p2_pbar_red_item.object, p2_pbar_red_item.instance);
+    p1_back = MK_LIVE(p1_pbar_back_item.object, p1_pbar_back_item.instance);
+    p1_red = MK_LIVE(p1_pbar_red_item.object, p1_pbar_red_item.instance);
+    p2_back = MK_LIVE(p2_pbar_back_item.object, p2_pbar_back_item.instance);
+    p2_red = MK_LIVE(p2_pbar_red_item.object, p2_pbar_red_item.instance);
     if (p1_back == 0 || p2_back == 0 || p1_red == 0 || p2_red == 0) {
         return;
     }
@@ -579,8 +579,8 @@ void retract_power_bars(void) {
 
     for (screen_index = 0;
          pbar_hide_screen_items[screen_index] != 0; screen_index++) {
-        latch = pbar_hide_screen_items[screen_index];
-        screen = MK_LIVE((ScreenObj*)latch->object, latch->instance);
+        screen_latch = pbar_hide_screen_items[screen_index];
+        screen = MK_LIVE(screen_latch->object, screen_latch->instance);
         if (screen != 0) {
             screen->pfx2d->verts[0].a = 0;
             screen->pfx2d->verts[1].a = 0;
@@ -591,8 +591,8 @@ void retract_power_bars(void) {
     for (string_index = 0;
          pbar_hide_string_items[string_index].latch != 0; string_index++) {
         string_item = &pbar_hide_string_items[string_index];
-        latch = string_item->latch;
-        string = MK_LIVE((StringObj*)latch->object, latch->instance);
+        string_latch = string_item->latch;
+        string = MK_LIVE(string_latch->object, string_latch->instance);
         if (string != 0) {
             set_string_obj_alpha(string, 0.0f);
         }
@@ -601,10 +601,10 @@ void retract_power_bars(void) {
 }
 
 static float p_extend_powerbars(void) {
-    ScreenObj* p1_back = MK_LIVE((ScreenObj*)p1_pbar_back_item.object, p1_pbar_back_item.instance);
-    ScreenObj* p1_red = MK_LIVE((ScreenObj*)p1_pbar_red_item.object, p1_pbar_red_item.instance);
-    ScreenObj* p2_back = MK_LIVE((ScreenObj*)p2_pbar_back_item.object, p2_pbar_back_item.instance);
-    ScreenObj* p2_red = MK_LIVE((ScreenObj*)p2_pbar_red_item.object, p2_pbar_red_item.instance);
+    ScreenObj* p1_back = MK_LIVE(p1_pbar_back_item.object, p1_pbar_back_item.instance);
+    ScreenObj* p1_red = MK_LIVE(p1_pbar_red_item.object, p1_pbar_red_item.instance);
+    ScreenObj* p2_back = MK_LIVE(p2_pbar_back_item.object, p2_pbar_back_item.instance);
+    ScreenObj* p2_red = MK_LIVE(p2_pbar_red_item.object, p2_pbar_red_item.instance);
     MkHdr* pdata;
 
     if (p1_back == 0 || p2_back == 0 || p1_red == 0 || p2_red == 0) {
@@ -677,7 +677,8 @@ void extend_powerbars(void) {
 }
 
 float p_move_pbars_off_screen(void) {
-    PlyrScreenLatch* latch;
+    ScreenObjLatch* screen_latch;
+    StringObjLatch* string_latch;
     ScreenObj* screen;
     StringObj* string;
     int frame;
@@ -688,8 +689,8 @@ float p_move_pbars_off_screen(void) {
     for (frame = 0; frame < 20; frame++) {
         for (screen_index = 0;
              pbar_item_list[screen_index] != 0; screen_index++) {
-            latch = pbar_item_list[screen_index];
-            screen = MK_LIVE((ScreenObj*)latch->object, latch->instance);
+            screen_latch = pbar_item_list[screen_index];
+            screen = MK_LIVE(screen_latch->object, screen_latch->instance);
             if (screen != 0) {
                 screen->y += 6;
             }
@@ -702,8 +703,8 @@ float p_move_pbars_off_screen(void) {
         }
         for (string_index = 0;
              pbar_string_item_list[string_index] != 0; string_index++) {
-            latch = pbar_string_item_list[string_index];
-            string = MK_LIVE((StringObj*)latch->object, latch->instance);
+            string_latch = pbar_string_item_list[string_index];
+            string = MK_LIVE(string_latch->object, string_latch->instance);
             if (string != 0) {
                 string->render_y += 6;
             }
@@ -717,8 +718,7 @@ float p_move_pbars_off_screen(void) {
 static void update_combo_break_counts(void) {
     if (g_game_info.plyr0.slot.pdata->breaker_strength !=
         p1_last_combo_break_count) {
-        ScreenObj* object = MK_LIVE(
-            (ScreenObj*)p1_bolt_1_item.object, p1_bolt_1_item.instance);
+        ScreenObj* object = MK_LIVE(p1_bolt_1_item.object, p1_bolt_1_item.instance);
 
         if (object == 0) {
             object = load_2d_pfxobj(0x10005, 0x2017, 0x20019, 0, 0x1B);
@@ -833,8 +833,8 @@ static void update_power_bar_verts(void) {
     float life;
     float fill;
 
-    player1 = MK_LIVE((ScreenObj*)p1_pbar_item.object, p1_pbar_item.instance);
-    player2 = MK_LIVE((ScreenObj*)p2_pbar_item.object, p2_pbar_item.instance);
+    player1 = MK_LIVE(p1_pbar_item.object, p1_pbar_item.instance);
+    player2 = MK_LIVE(p2_pbar_item.object, p2_pbar_item.instance);
     if (player1 == 0 || player2 == 0) {
         return;
     }
@@ -1038,8 +1038,8 @@ void update_plyr_medals(void) {
         }
     }
 
-    place_plyr_medals(&g_game_info.plyr0, 0, BAR_BACK_X + 0x100);
-    place_plyr_medals(&g_game_info.plyr1, 3,
+    update_thisplyr_medals(&g_game_info.plyr0, 0, BAR_BACK_X + 0x100);
+    update_thisplyr_medals(&g_game_info.plyr1, 3,
                       screen_width - (BAR_BACK_X + 0x120));
 }
 
@@ -1053,7 +1053,8 @@ static void init_plyr_medals(void) {
 
 void destroy_pwr_bars(void) {
     MkProc* process;
-    PlyrScreenLatch* latch;
+    ScreenObjLatch* screen_latch;
+    StringObjLatch* string_latch;
     ScreenObj* screen;
     StringObj* string;
     PlyrFightingLightState* state;
@@ -1071,8 +1072,8 @@ void destroy_pwr_bars(void) {
     }
     for (screen_index = 0;
          pbar_item_list[screen_index] != 0; screen_index++) {
-        latch = pbar_item_list[screen_index];
-        screen = MK_LIVE((ScreenObj*)latch->object, latch->instance);
+        screen_latch = pbar_item_list[screen_index];
+        screen = MK_LIVE(screen_latch->object, screen_latch->instance);
         if (screen != 0 && screen->instance != 0) {
             screen->typed_vtbl->destroy(screen);
         }
@@ -1080,8 +1081,8 @@ void destroy_pwr_bars(void) {
     delete_screen_obj_oid(0x2015);
     for (string_index = 0;
          pbar_string_item_list[string_index] != 0; string_index++) {
-        latch = pbar_string_item_list[string_index];
-        string = MK_LIVE((StringObj*)latch->object, (latch)->instance);
+        string_latch = pbar_string_item_list[string_index];
+        string = MK_LIVE(string_latch->object, string_latch->instance);
         if (string != 0 && string->instance != 0) {
             string->typed_vtbl->destroy(string);
         }
@@ -1096,19 +1097,19 @@ void destroy_pwr_bars(void) {
         state->flags_word = 0;
         state->flags_word = 0;
 
-        screen = MK_LIVE((ScreenObj*)state->base.object, state->base.instance);
+        screen = MK_LIVE(state->base.object, state->base.instance);
         if (screen != 0 && screen->instance != 0) {
             screen->typed_vtbl->destroy(screen);
         }
-        screen = MK_LIVE((ScreenObj*)state->red.object, state->red.instance);
+        screen = MK_LIVE(state->red.object, state->red.instance);
         if (screen != 0 && screen->instance != 0) {
             screen->typed_vtbl->destroy(screen);
         }
-        screen = MK_LIVE((ScreenObj*)state->green.object, state->green.instance);
+        screen = MK_LIVE(state->green.object, state->green.instance);
         if (screen != 0 && screen->instance != 0) {
             screen->typed_vtbl->destroy(screen);
         }
-        screen = MK_LIVE((ScreenObj*)state->airborne.object, state->airborne.instance);
+        screen = MK_LIVE(state->airborne.object, state->airborne.instance);
         if (screen != 0 && screen->instance != 0) {
             screen->typed_vtbl->destroy(screen);
         }
@@ -1188,8 +1189,10 @@ void init_pwr_bars(void) {
         ScreenObjDrawFlags bits;
     } p2_flags;
 
-    clear_screen_latch(&p1_name_item);
-    clear_screen_latch(&p2_name_item);
+    p1_name_item.object = 0;
+    p1_name_item.instance = 0;
+    p2_name_item.object = 0;
+    p2_name_item.instance = 0;
     clear_screen_latch(&p1_pbar_item);
     clear_screen_latch(&p2_pbar_item);
     clear_screen_latch(&p1_pbar_back_item);

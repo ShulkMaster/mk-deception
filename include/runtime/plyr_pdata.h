@@ -82,11 +82,6 @@ typedef struct FatalityRadiusCheck {
 
 typedef FighterRuntimeData PlyrStatusData;
 
-typedef struct PlyrProcLatch {
-    struct MkProc* proc;
-    unsigned int instance;
-} PlyrProcLatch;
-
 #define PLYR_ANI_DIZZY 8
 #define PLYR_ANI_ICEBALL_END 9
 #define PLYR_ANI_BIG_BOSS_TAUNT 10
@@ -140,7 +135,7 @@ typedef struct PlyrPdata {
                 unsigned int opponent_proc_instance;
             };
         };
-        PlyrProcLatch player_proc_latch;
+        MkProcLatch player_proc_latch;
     };
     struct PlyrPdata* his_plyr_pdata;
     MkObj* his_obj;
@@ -150,60 +145,30 @@ typedef struct PlyrPdata {
     unsigned int own_player_proc_instance;
     struct MkProc* aux_player_proc;
     unsigned int aux_player_proc_instance;
-    union {
-        struct {
-            MkObj* tracked_obj;
-            unsigned int tracked_obj_instance;
-        };
-        PlyrMirrorObjLatch tracked_obj_latch;
-    };
-    PlyrMirrorObjLatch held_opponent_latch;
-    PlyrMirrorObjLatch aux_weapon_latch;
-    PlyrMirrorObjLatch mirror_obj;
-    union {
-        struct {
-            struct MkProc* hold_proc;
-            unsigned int hold_proc_instance;
-        };
-        MkHdrLatch hold_hdr_latch;
-    };
+    MkObjRef tracked_obj;
+    MkObjRef held_opponent_latch;
+    MkObjRef aux_weapon_latch;
+    MkObjRef mirror_obj;
+    MkProcLatch hold;
     MkPtr* item_links;
     struct MkProc* anim_proc;
     unsigned int anim_proc_instance;
-    union {
-        struct {
-            struct MkProc* left_hand_anim_proc;
-            unsigned int left_hand_anim_instance;
-        };
-        PlyrProcLatch left_hand_anim_latch;
-    };
-    union {
-        struct {
-            struct MkProc* right_hand_anim_proc;
-            unsigned int right_hand_anim_instance;
-        };
-        PlyrProcLatch right_hand_anim_latch;
-    };
-    union {
-        struct {
-            struct MkProc* face_anim_proc;
-            unsigned int face_anim_proc_instance;
-        };
-        PlyrProcLatch face_anim_latch;
-    };
-    PlyrProcLatch field_7C;
-    PlyrProcLatch field_84;
-    PlyrProcLatch field_8C;
+    MkProcLatch left_hand_anim;
+    MkProcLatch right_hand_anim;
+    MkProcLatch face_anim;
+    MkProcLatch field_7C;
+    MkProcLatch field_84;
+    MkProcLatch field_8C;
 #ifdef VERSION_GQNE5D
-    PlyrProcLatch goro_hand_anim[4];
+    MkProcLatch goro_hand_anim[4];
 #endif
     struct MkProc* transient_proc;
     unsigned int transient_proc_instance;
     unsigned int reserved_BC[8];
-    PlyrMirrorObjLatch impaled_item_a;
-    PlyrMirrorObjLatch impaled_item_b;
-    PlyrMirrorObjLatch impaled_item_a_secondary;
-    PlyrMirrorObjLatch impaled_item_b_secondary;
+    MkObjRef impaled_item_a;
+    MkObjRef impaled_item_b;
+    MkObjRef impaled_item_a_secondary;
+    MkObjRef impaled_item_b_secondary;
     unsigned int reserved_FC;
     struct MkProc* spear_proc;
     unsigned int spear_proc_instance;
@@ -218,9 +183,9 @@ typedef struct PlyrPdata {
     struct MkProc* limb_update_proc;
     unsigned int limb_update_proc_instance;
     MkPtr* attach_proc_list;
-    PlyrMirrorObjLatch severed_limbs[15];
+    MkObjRef severed_limbs[15];
     union {
-        PlyrMirrorObjLatch held_by_object_latch;
+        MkObjRef held_by_object_latch;
         struct {
             int held_by_player;
             int hold_state;

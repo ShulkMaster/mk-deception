@@ -219,7 +219,7 @@ struct KonquestCameraScriptPdata {
 
 struct KonquestDialogPdata {
     MkHdr hdr;
-    struct KonquestStringLatch lines[3];
+    StringObjLatch lines[3];
     struct KonquestNpcAnimState* dialog_art;
     int skip_print_delay;
     int active;
@@ -242,8 +242,8 @@ struct KonquestNisParticipant {
 struct KonquestAwardArtPdata {
     MkHdr hdr;
     int mode;
-    KryptScreenObjLatch art[6];
-    struct KonquestStringLatch description;
+    ScreenObjLatch art[6];
+    StringObjLatch description;
     int complete;
     union {
         int value;
@@ -732,23 +732,23 @@ struct KonquestDayOfWeek days_of_week[7] = {
 };
 
 struct KonquestRegionAsset konquest_region_data[9] = {
-    {kon_earthrealm_0_file_table, kq_er1_fight_file_table, {"er0.mko"},
+    {kon_earthrealm_0_file_table, kq_er1_fight_file_table, "er0.mko",
      "er1_mission_dialog_eng.mko", "EARTHREALM"},
-    {kon_earthrealm_1_file_table, kq_er1_fight_file_table, {"er1.mko"},
+    {kon_earthrealm_1_file_table, kq_er1_fight_file_table, "er1.mko",
      "er1_mission_dialog_eng.mko", "EARTHREALM"},
-    {kon_earthrealm_2_file_table, kq_er2_fight_file_table, {"er2.mko"},
+    {kon_earthrealm_2_file_table, kq_er2_fight_file_table, "er2.mko",
      "er2_mission_dialog_eng.mko", "EARTHREALM"},
-    {kon_netherrealm_1_file_table, kq_nr1_fight_file_table, {"nr1.mko"},
+    {kon_netherrealm_1_file_table, kq_nr1_fight_file_table, "nr1.mko",
      "nr1_mission_dialog_eng.mko", "NETHERREALM"},
-    {kon_chaosrealm_1_file_table, kq_cr1_fight_file_table, {"cr1.mko"},
+    {kon_chaosrealm_1_file_table, kq_cr1_fight_file_table, "cr1.mko",
      "cr1_mission_dialog_eng.mko", "CHAOSREALM"},
-    {kon_outworld_1_file_table, kq_ow1_fight_file_table, {"ow1.mko"},
+    {kon_outworld_1_file_table, kq_ow1_fight_file_table, "ow1.mko",
      "ow1_mission_dialog_eng.mko", "OUTWORLD"},
-    {kon_orderrealm_1_file_table, kq_or1_fight_file_table, {"or1.mko"},
+    {kon_orderrealm_1_file_table, kq_or1_fight_file_table, "or1.mko",
      "or1_mission_dialog_eng.mko", "ORDERREALM"},
-    {kon_edenia_1_file_table, kq_ed1_fight_file_table, {"ed1.mko"},
+    {kon_edenia_1_file_table, kq_ed1_fight_file_table, "ed1.mko",
      "ed1_mission_dialog_eng.mko", "EDENIA"},
-    {kon_nexus_1_file_table, kq_nx1_fight_file_table, {"nx1.mko"},
+    {kon_nexus_1_file_table, kq_nx1_fight_file_table, "nx1.mko",
      "nx1_mission_dialog_eng.mko", "NEXUS"},
 };
 
@@ -927,9 +927,9 @@ static int konquest_fade_off_tick(struct KonquestFadePdata* pdata) {
 }
 
 static inline ScreenObj* konquest_pdata_live_hud_objects_2_object(struct KonquestPdata* owner) {
-    ScreenObj* object = owner->hud_objects[2].obj;
+    ScreenObj* object = owner->hud_objects[2].object;
     if (object != 0) {
-        if (object->instance == owner->hud_objects[2].obj_instance) {
+        if (object->instance == owner->hud_objects[2].instance) {
             return object;
         }
         object = 0;
@@ -1034,27 +1034,27 @@ static void set_award_art_alpha(
     ScreenObj* screen;
     StringObj* description;
 
-    screen = MK_LIVE(pdata->art[0].obj, pdata->art[0].obj_instance);
+    screen = MK_LIVE(pdata->art[0].object, pdata->art[0].instance);
     if (screen != 0) {
         set_screen_obj_alpha(screen, alpha);
     }
-    screen = MK_LIVE(pdata->art[1].obj, pdata->art[1].obj_instance);
+    screen = MK_LIVE(pdata->art[1].object, pdata->art[1].instance);
     if (screen != 0) {
         set_screen_obj_alpha(screen, alpha);
     }
-    screen = MK_LIVE(pdata->art[2].obj, pdata->art[2].obj_instance);
+    screen = MK_LIVE(pdata->art[2].object, pdata->art[2].instance);
     if (screen != 0) {
         set_screen_obj_alpha(screen, alpha);
     }
-    screen = MK_LIVE(pdata->art[3].obj, pdata->art[3].obj_instance);
+    screen = MK_LIVE(pdata->art[3].object, pdata->art[3].instance);
     if (screen != 0) {
         set_screen_obj_alpha(screen, alpha);
     }
-    screen = MK_LIVE(pdata->art[4].obj, pdata->art[4].obj_instance);
+    screen = MK_LIVE(pdata->art[4].object, pdata->art[4].instance);
     if (screen != 0) {
         set_screen_obj_alpha(screen, alpha);
     }
-    screen = MK_LIVE(pdata->art[5].obj, pdata->art[5].obj_instance);
+    screen = MK_LIVE(pdata->art[5].object, pdata->art[5].instance);
     if (screen != 0) {
         set_screen_obj_alpha(screen, alpha);
     }
@@ -3171,41 +3171,41 @@ static void init_heads_up_display(void) {
     object = load_named_2d_pfxobj_xy(
         0x60030, 0x8301, "MINIFRAME", 0, screen_width / 2,
         screen_height / 2, KONQUEST_LAYER_MINIFRAME);
-    konquest_pdata->award_picture.obj = object;
-    konquest_pdata->award_picture.obj_instance = object->instance;
+    konquest_pdata->award_picture.object = object;
+    konquest_pdata->award_picture.instance = object->instance;
     hide_screen_obj(object);
 
     object = load_2d_pfxobj_xy(
         0x60030, 0x8301, 0x0A8C0014, 0,
         screen_width - 0xE2, screen_height - 0xA8, KONQUEST_LAYER_MINIFRAME);
-    konquest_pdata->hud_objects[3].obj = object;
-    konquest_pdata->hud_objects[3].obj_instance = object->instance;
+    konquest_pdata->hud_objects[3].object = object;
+    konquest_pdata->hud_objects[3].instance = object->instance;
     object = load_2d_pfxobj_xy(
         0x60030, 0x8301, 0x0A8C0015, 0,
         screen_width - 0xDA, screen_height - 0xA8, KONQUEST_LAYER_MINIFRAME);
-    konquest_pdata->hud_objects[4].obj = object;
-    konquest_pdata->hud_objects[4].obj_instance = object->instance;
+    konquest_pdata->hud_objects[4].object = object;
+    konquest_pdata->hud_objects[4].instance = object->instance;
     if (object != 0) {
         object->scale_x = 20.6f;
     }
     object = load_2d_pfxobj_xy(
         0x60030, 0x8301, 0x0A8C0016, 0,
         screen_width - 0x35, screen_height - 0xA8, KONQUEST_LAYER_MINIFRAME);
-    konquest_pdata->hud_objects[5].obj = object;
-    konquest_pdata->hud_objects[5].obj_instance = object->instance;
+    konquest_pdata->hud_objects[5].object = object;
+    konquest_pdata->hud_objects[5].instance = object->instance;
     object = load_2d_pfxobj_xy(
         0x60030, 0x8301, 0x0A8C0013, 0,
         screen_width - 0x78, 0x26, KONQUEST_LAYER_MINIFRAME_TOP);
-    konquest_pdata->hud_objects[6].obj = object;
-    konquest_pdata->hud_objects[6].obj_instance = object->instance;
+    konquest_pdata->hud_objects[6].object = object;
+    konquest_pdata->hud_objects[6].instance = object->instance;
 
     object = load_2d_pfxobj(
         0x60030, 0x8301, days_of_week[0].art, 0, KONQUEST_LAYER_HUD);
     if (object != 0) {
         object->x = (screen_width - 0x32) - object->pfx2d->tex_w;
         object->y = screen_height - 0x4A;
-        konquest_pdata->hud_day_art.obj = object;
-        konquest_pdata->hud_day_art.obj_instance = object->instance;
+        konquest_pdata->hud_day_art.object = object;
+        konquest_pdata->hud_day_art.instance = object->instance;
     }
 
     label = string_right_xy(
@@ -3232,13 +3232,13 @@ static void init_heads_up_display(void) {
     object = load_2d_pfxobj_xy(
         0x60030, 0x8301, 0x0A8C0009, 0, 0x14,
         screen_height - 0x9B, KONQUEST_LAYER_HUD_FRAME);
-    konquest_pdata->hud_objects[1].obj = object;
-    konquest_pdata->hud_objects[1].obj_instance = object->instance;
+    konquest_pdata->hud_objects[1].object = object;
+    konquest_pdata->hud_objects[1].instance = object->instance;
     object = load_2d_pfxobj_xy(
         0x60030, 0x8301, 0x0A8C000A, 0, 0x14,
         screen_height - 0x9B, KONQUEST_LAYER_HUD_ARROW_TOP);
-    konquest_pdata->hud_objects[0].obj = object;
-    konquest_pdata->hud_objects[0].obj_instance = object->instance;
+    konquest_pdata->hud_objects[0].object = object;
+    konquest_pdata->hud_objects[0].instance = object->instance;
     _create_mkproc_generic_tinystack(
         0x9018, KONQUEST_PROC_PRIORITY, p_adjust_compass, sizeof(*compass_pdata),
         &compass_pdata);
@@ -3251,8 +3251,8 @@ static void init_heads_up_display(void) {
         if (object != 0) {
             object->x = (screen_width - 0x32) - object->pfx2d->tex_w;
             object->y = 0x1E;
-            konquest_pdata->hud_region_art.obj = object;
-            konquest_pdata->hud_region_art.obj_instance = object->instance;
+            konquest_pdata->hud_region_art.object = object;
+            konquest_pdata->hud_region_art.instance = object->instance;
         }
     }
     konquest_hide_hud(0);
@@ -3263,9 +3263,9 @@ static float p_adjust_compass(void) {
     ScreenObj* compass;
     int index;
 
-    camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
+    camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
 
-    compass = MK_LIVE(konquest_pdata->hud_objects[0].obj, konquest_pdata->hud_objects[0].obj_instance);
+    compass = MK_LIVE(konquest_pdata->hud_objects[0].object, konquest_pdata->hud_objects[0].instance);
 
     for (index = 0; index < 4; index++) {
         float angle;
@@ -3345,7 +3345,7 @@ static float p_adjust_objective_arrow_and_beam(void) {
     struct KonquestPdata* pdata = konquest_pdata;
     MkObj* hero = konquest_live_hero(pdata);
     Vec forward = {0.0f, 0.0f, 1.0f};
-    MkObj* camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
+    MkObj* camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
     Vec rotated;
     Vec target_position = {0.0f, 0.0f, 0.0f};
     ScreenObj* arrow = konquest_pdata_live_hud_objects_2_object(pdata);
@@ -3511,7 +3511,7 @@ static void update_time_screen_objs(int update_all) {
 
     minute_object = MK_LIVE(konquest_pdata->hud_minute_label.object, konquest_pdata->hud_minute_label.instance);
 
-    day_object = MK_LIVE(konquest_pdata->hud_day_art.obj, konquest_pdata->hud_day_art.obj_instance);
+    day_object = MK_LIVE(konquest_pdata->hud_day_art.object, konquest_pdata->hud_day_art.instance);
 
     date_object = MK_LIVE(konquest_pdata->hud_date_label.object, konquest_pdata->hud_date_label.instance);
 
@@ -3529,8 +3529,8 @@ static void update_time_screen_objs(int update_all) {
             day_object->x =
                 (screen_width - 0x32) - day_object->pfx2d->tex_w;
             day_object->y = screen_height - 0x4A;
-            konquest_pdata->hud_day_art.obj = day_object;
-            konquest_pdata->hud_day_art.obj_instance = day_object->instance;
+            konquest_pdata->hud_day_art.object = day_object;
+            konquest_pdata->hud_day_art.instance = day_object->instance;
         }
         if (g_game_info.flag_bits.load_complete == 0) {
             hide_screen_obj(day_object);
@@ -5735,7 +5735,7 @@ void hide_objective_arrow_and_beam(void) {
     MkObj* beam;
     MkSobj* sky_object;
 
-    arrow = MK_LIVE(konquest_pdata->hud_objects[2].obj, konquest_pdata->hud_objects[2].obj_instance);
+    arrow = MK_LIVE(konquest_pdata->hud_objects[2].object, konquest_pdata->hud_objects[2].instance);
     beam = MK_HDR_LIVE(konquest_pdata->objective_beam, konquest_pdata->objective_beam_instance);
     if (arrow == 0 || beam == 0) {
         return;
@@ -5755,7 +5755,7 @@ void show_objective_arrow_and_beam(void) {
     ScreenObj* arrow;
     MkObj* beam;
 
-    arrow = MK_LIVE(konquest_pdata->hud_objects[2].obj, konquest_pdata->hud_objects[2].obj_instance);
+    arrow = MK_LIVE(konquest_pdata->hud_objects[2].object, konquest_pdata->hud_objects[2].instance);
     beam = MK_HDR_LIVE(konquest_pdata->objective_beam, konquest_pdata->objective_beam_instance);
 
     if (arrow == 0 || beam == 0) {
@@ -5804,7 +5804,7 @@ void check_objective_table(void) {
                 ScreenObj* hidden_arrow;
                 MkObj* hidden_beam;
 
-                hidden_arrow = MK_LIVE(konquest_pdata->hud_objects[2].obj, konquest_pdata->hud_objects[2].obj_instance);
+                hidden_arrow = MK_LIVE(konquest_pdata->hud_objects[2].object, konquest_pdata->hud_objects[2].instance);
 
                 hidden_beam = MK_HDR_LIVE(konquest_pdata->objective_beam, konquest_pdata->objective_beam_instance);
 
@@ -6170,7 +6170,7 @@ void render_konquest_shadows(void) {
     MkObj* hero;
     int game_mode;
 
-    camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
+    camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
     update_mkobj(camera);
 
     pdata = konquest_pdata;
@@ -6402,20 +6402,20 @@ void change_monk_age(int age) {
         grounding->animation->proc = animation_proc;
 
         target = grounding->animation;
-        face_texture = target->texture_latch.texture != 0
-            ? (grounding->animation->texture_latch.texture->instance ==
+        face_texture = target->texture_latch.atc != 0
+            ? (grounding->animation->texture_latch.atc->instance ==
                        target->texture_latch.instance
-                   ? target->texture_latch.texture : 0)
+                   ? target->texture_latch.atc : 0)
             : 0;
 
         if (face_texture != 0) {
-            if (grounding->animation->texture_latch.texture->instance != 0) {
-                ((MkHdr*)grounding->animation->texture_latch.texture)
+            if (grounding->animation->texture_latch.atc->instance != 0) {
+                ((MkHdr*)grounding->animation->texture_latch.atc)
                     ->typed_vtbl->destroy(
                         (MkHdr*)grounding->animation
-                            ->texture_latch.texture);
+                            ->texture_latch.atc);
             }
-            grounding->animation->texture_latch.texture = 0;
+            grounding->animation->texture_latch.atc = 0;
             grounding->animation->texture_latch.instance = 0;
         }
 
@@ -6435,7 +6435,7 @@ void change_monk_age(int age) {
             }
         }
         if (face_texture != 0) {
-            grounding->animation->texture_latch.texture = face_texture;
+            grounding->animation->texture_latch.atc = face_texture;
             grounding->animation->texture_latch.instance =
                 face_texture->instance;
         }
@@ -7967,7 +7967,7 @@ static void handle_monk_input(void) {
         if (stick_length <= 1.0f) {
             magnitude = stick_length;
         }
-        camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
+        camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
 
         if (magnitude > 0.01f) {
             konquest_pdata->npc_interaction_state = 0;
@@ -8823,20 +8823,20 @@ void konquest_show_hud(void) {
 
     konquest_pdata->hud_visible = 1;
     if (konquest_pdata->objective.visible != 0) {
-        object = MK_LIVE(konquest_pdata->hud_objects[2].obj, konquest_pdata->hud_objects[2].obj_instance);
+        object = MK_LIVE(konquest_pdata->hud_objects[2].object, konquest_pdata->hud_objects[2].instance);
         if (object != 0) unhide_screen_obj(object);
     }
-    object = MK_LIVE(konquest_pdata->hud_objects[0].obj, konquest_pdata->hud_objects[0].obj_instance);
+    object = MK_LIVE(konquest_pdata->hud_objects[0].object, konquest_pdata->hud_objects[0].instance);
     if (object != 0) unhide_screen_obj(object);
-    object = MK_LIVE(konquest_pdata->hud_objects[1].obj, konquest_pdata->hud_objects[1].obj_instance);
+    object = MK_LIVE(konquest_pdata->hud_objects[1].object, konquest_pdata->hud_objects[1].instance);
     if (object != 0) unhide_screen_obj(object);
-    object = MK_LIVE(konquest_pdata->hud_objects[3].obj, konquest_pdata->hud_objects[3].obj_instance);
+    object = MK_LIVE(konquest_pdata->hud_objects[3].object, konquest_pdata->hud_objects[3].instance);
     if (object != 0) unhide_screen_obj(object);
-    object = MK_LIVE(konquest_pdata->hud_objects[4].obj, konquest_pdata->hud_objects[4].obj_instance);
+    object = MK_LIVE(konquest_pdata->hud_objects[4].object, konquest_pdata->hud_objects[4].instance);
     if (object != 0) unhide_screen_obj(object);
-    object = MK_LIVE(konquest_pdata->hud_objects[5].obj, konquest_pdata->hud_objects[5].obj_instance);
+    object = MK_LIVE(konquest_pdata->hud_objects[5].object, konquest_pdata->hud_objects[5].instance);
     if (object != 0) unhide_screen_obj(object);
-    object = MK_LIVE(konquest_pdata->hud_objects[6].obj, konquest_pdata->hud_objects[6].obj_instance);
+    object = MK_LIVE(konquest_pdata->hud_objects[6].object, konquest_pdata->hud_objects[6].instance);
     if (object != 0) unhide_screen_obj(object);
     label = MK_LIVE(konquest_pdata->hud_hour_label.object, konquest_pdata->hud_hour_label.instance);
     if (label != 0) unhide_string_obj(label);
@@ -8844,11 +8844,11 @@ void konquest_show_hud(void) {
     if (label != 0) unhide_string_obj(label);
     label = MK_LIVE(konquest_pdata->hud_period_label.object, konquest_pdata->hud_period_label.instance);
     if (label != 0) unhide_string_obj(label);
-    object = MK_LIVE(konquest_pdata->hud_region_art.obj, konquest_pdata->hud_region_art.obj_instance);
+    object = MK_LIVE(konquest_pdata->hud_region_art.object, konquest_pdata->hud_region_art.instance);
     if (object != 0) unhide_screen_obj(object);
     label = MK_LIVE(konquest_pdata->hud_tile_label.object, konquest_pdata->hud_tile_label.instance);
     if (label != 0) unhide_string_obj(label);
-    object = MK_LIVE(konquest_pdata->hud_day_art.obj, konquest_pdata->hud_day_art.obj_instance);
+    object = MK_LIVE(konquest_pdata->hud_day_art.object, konquest_pdata->hud_day_art.instance);
     if (object != 0) unhide_screen_obj(object);
     label = MK_LIVE(konquest_pdata->hud_date_label.object, konquest_pdata->hud_date_label.instance);
     if (label != 0) unhide_string_obj(label);
@@ -8871,23 +8871,23 @@ static float p_fade_konquest_hud(void) {
 
     for (;;) {
         alpha += step;
-        object = MK_LIVE(konquest_pdata->hud_objects[2].obj, konquest_pdata->hud_objects[2].obj_instance);
+        object = MK_LIVE(konquest_pdata->hud_objects[2].object, konquest_pdata->hud_objects[2].instance);
         if (object != 0) set_screen_obj_alpha(object, alpha);
-        object = MK_LIVE(konquest_pdata->hud_objects[0].obj, konquest_pdata->hud_objects[0].obj_instance);
+        object = MK_LIVE(konquest_pdata->hud_objects[0].object, konquest_pdata->hud_objects[0].instance);
         if (object != 0) set_screen_obj_alpha(object, alpha);
-        object = MK_LIVE(konquest_pdata->hud_objects[1].obj, konquest_pdata->hud_objects[1].obj_instance);
+        object = MK_LIVE(konquest_pdata->hud_objects[1].object, konquest_pdata->hud_objects[1].instance);
         if (object != 0) set_screen_obj_alpha(object, alpha);
-        object = MK_LIVE(konquest_pdata->hud_day_art.obj, konquest_pdata->hud_day_art.obj_instance);
+        object = MK_LIVE(konquest_pdata->hud_day_art.object, konquest_pdata->hud_day_art.instance);
         if (object != 0) set_screen_obj_alpha(object, alpha);
-        object = MK_LIVE(konquest_pdata->hud_region_art.obj, konquest_pdata->hud_region_art.obj_instance);
+        object = MK_LIVE(konquest_pdata->hud_region_art.object, konquest_pdata->hud_region_art.instance);
         if (object != 0) set_screen_obj_alpha(object, alpha);
-        object = MK_LIVE(konquest_pdata->hud_objects[3].obj, konquest_pdata->hud_objects[3].obj_instance);
+        object = MK_LIVE(konquest_pdata->hud_objects[3].object, konquest_pdata->hud_objects[3].instance);
         if (object != 0) set_screen_obj_alpha(object, alpha);
-        object = MK_LIVE(konquest_pdata->hud_objects[4].obj, konquest_pdata->hud_objects[4].obj_instance);
+        object = MK_LIVE(konquest_pdata->hud_objects[4].object, konquest_pdata->hud_objects[4].instance);
         if (object != 0) set_screen_obj_alpha(object, alpha);
-        object = MK_LIVE(konquest_pdata->hud_objects[5].obj, konquest_pdata->hud_objects[5].obj_instance);
+        object = MK_LIVE(konquest_pdata->hud_objects[5].object, konquest_pdata->hud_objects[5].instance);
         if (object != 0) set_screen_obj_alpha(object, alpha);
-        object = MK_LIVE(konquest_pdata->hud_objects[6].obj, konquest_pdata->hud_objects[6].obj_instance);
+        object = MK_LIVE(konquest_pdata->hud_objects[6].object, konquest_pdata->hud_objects[6].instance);
         if (object != 0) set_screen_obj_alpha(object, alpha);
         label = MK_LIVE(konquest_pdata->hud_hour_label.object, konquest_pdata->hud_hour_label.instance);
         if (label != 0) set_string_obj_alpha(label, alpha);
@@ -8928,23 +8928,23 @@ void konquest_hide_hud(int unused) {
 
     konquest_pdata->hud_visible = 0;
 
-    object = MK_LIVE(konquest_pdata->hud_objects[2].obj, konquest_pdata->hud_objects[2].obj_instance);
+    object = MK_LIVE(konquest_pdata->hud_objects[2].object, konquest_pdata->hud_objects[2].instance);
     if (object != 0) hide_screen_obj(object);
-    object = MK_LIVE(konquest_pdata->hud_objects[0].obj, konquest_pdata->hud_objects[0].obj_instance);
+    object = MK_LIVE(konquest_pdata->hud_objects[0].object, konquest_pdata->hud_objects[0].instance);
     if (object != 0) hide_screen_obj(object);
-    object = MK_LIVE(konquest_pdata->hud_objects[1].obj, konquest_pdata->hud_objects[1].obj_instance);
+    object = MK_LIVE(konquest_pdata->hud_objects[1].object, konquest_pdata->hud_objects[1].instance);
     if (object != 0) hide_screen_obj(object);
-    object = MK_LIVE(konquest_pdata->hud_day_art.obj, konquest_pdata->hud_day_art.obj_instance);
+    object = MK_LIVE(konquest_pdata->hud_day_art.object, konquest_pdata->hud_day_art.instance);
     if (object != 0) hide_screen_obj(object);
-    object = MK_LIVE(konquest_pdata->hud_region_art.obj, konquest_pdata->hud_region_art.obj_instance);
+    object = MK_LIVE(konquest_pdata->hud_region_art.object, konquest_pdata->hud_region_art.instance);
     if (object != 0) hide_screen_obj(object);
-    object = MK_LIVE(konquest_pdata->hud_objects[3].obj, konquest_pdata->hud_objects[3].obj_instance);
+    object = MK_LIVE(konquest_pdata->hud_objects[3].object, konquest_pdata->hud_objects[3].instance);
     if (object != 0) hide_screen_obj(object);
-    object = MK_LIVE(konquest_pdata->hud_objects[4].obj, konquest_pdata->hud_objects[4].obj_instance);
+    object = MK_LIVE(konquest_pdata->hud_objects[4].object, konquest_pdata->hud_objects[4].instance);
     if (object != 0) hide_screen_obj(object);
-    object = MK_LIVE(konquest_pdata->hud_objects[5].obj, konquest_pdata->hud_objects[5].obj_instance);
+    object = MK_LIVE(konquest_pdata->hud_objects[5].object, konquest_pdata->hud_objects[5].instance);
     if (object != 0) hide_screen_obj(object);
-    object = MK_LIVE(konquest_pdata->hud_objects[6].obj, konquest_pdata->hud_objects[6].obj_instance);
+    object = MK_LIVE(konquest_pdata->hud_objects[6].object, konquest_pdata->hud_objects[6].instance);
     if (object != 0) hide_screen_obj(object);
     label = MK_LIVE(konquest_pdata->hud_hour_label.object, konquest_pdata->hud_hour_label.instance);
     if (label != 0) hide_string_obj(label);
@@ -9657,7 +9657,7 @@ void konquest_end_npc_nis(void) {
 
 static void vdestroy_dialog_pdata(struct KonquestDialogPdata* pdata) {
     StringObj* object;
-    struct KonquestStringLatch* line;
+    StringObjLatch* line;
 
     if (pdata->dialog_art != 0 && pdata->dialog_art->owner_npc != 0) {
         pdata->dialog_art->owner_npc->flags_1C_field_bit2 = 0;
@@ -10295,7 +10295,7 @@ static float p_head_tracking(void) {
 
     hero = MK_HDR_LIVE(konquest_pdata->hero_object, konquest_pdata->hero_instance);
 
-    camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
+    camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
 
     pdata = (struct KonquestHeadTrackingPdata*)pdata_of_proc(aproc);
     if (hero == 0) {
@@ -10496,8 +10496,8 @@ void load_objective_beam(void) {
         arrow = load_2d_pfxobj_xy(
             0x60030, 0x8301, 0x0A8C000B, 0, 0x52,
             screen_height - 0x5A, KONQUEST_LAYER_HUD_ARROW);
-        konquest_pdata->hud_objects[2].obj = arrow;
-        konquest_pdata->hud_objects[2].obj_instance = arrow->instance;
+        konquest_pdata->hud_objects[2].object = arrow;
+        konquest_pdata->hud_objects[2].instance = arrow->instance;
 
         _create_mkproc_generic_tinystack(
             0x9016, KONQUEST_PROC_PRIORITY, p_adjust_objective_arrow_and_beam,
@@ -11628,14 +11628,14 @@ static float p_show_koin_award_text(void) {
         0x1E, KONQUEST_LAYER_HUD);
     konquest_pdata->award_text.object = text_object;
     konquest_pdata->award_text.instance = text_object->instance;
-    konquest_pdata->award_art.obj = icon_object;
-    konquest_pdata->award_art.obj_instance = icon_object->instance;
+    konquest_pdata->award_art.object = icon_object;
+    konquest_pdata->award_art.instance = icon_object->instance;
 
     _mkproc_sleep_ticks = 120.0f;
     aproc->vtbl->sleep();
 
     text = MK_LIVE(konquest_pdata->award_text.object, konquest_pdata->award_text.instance);
-    icon = MK_LIVE(konquest_pdata->award_art.obj, konquest_pdata->award_art.obj_instance);
+    icon = MK_LIVE(konquest_pdata->award_art.object, konquest_pdata->award_art.instance);
     if (text != 0) {
         if (text->instance != 0) {
             text->typed_vtbl->destroy(text);
@@ -11647,8 +11647,8 @@ static float p_show_koin_award_text(void) {
         if (icon->instance != 0) {
             icon->typed_vtbl->destroy(icon);
         }
-        konquest_pdata->award_art.obj = 0;
-        konquest_pdata->award_art.obj_instance = 0;
+        konquest_pdata->award_art.object = 0;
+        konquest_pdata->award_art.instance = 0;
     }
     return -1.0f;
 }
@@ -11721,9 +11721,9 @@ static inline StringObj* konquest_live_award_text(struct KonquestPdata* owner) {
 }
 
 static inline ScreenObj* konquest_live_award_art(struct KonquestPdata* owner) {
-    ScreenObj* object = owner->award_art.obj;
+    ScreenObj* object = owner->award_art.object;
     if (object != 0) {
-        if (object->instance == owner->award_art.obj_instance) {
+        if (object->instance == owner->award_art.instance) {
             return object;
         }
         object = 0;
@@ -11767,8 +11767,8 @@ void pickup_pui(KonquestPuiDefinition* item) {
                 if (art_object->instance != 0) {
                     art_object->typed_vtbl->destroy(art_object);
                 }
-                konquest_pdata->award_art.obj = 0;
-                konquest_pdata->award_art.obj_instance = 0;
+                konquest_pdata->award_art.object = 0;
+                konquest_pdata->award_art.instance = 0;
             }
             destroy_mkprocs_pid(0x8247);
         }
@@ -12231,29 +12231,29 @@ static void load_art_for_inventory_award(struct KonquestAwardArtPdata* pdata) {
         0x60027, 0x8301, "AWARD_TGA", 0,
         screen_width / 2 - 0x80, screen_height / 2 - 0x80, KONQUEST_LAYER_AWARD_IMAGE);
     set_screen_obj_alpha(object, 0.0f);
-    pdata->art[0].obj = object;
-    pdata->art[0].obj_instance = object->instance;
+    pdata->art[0].object = object;
+    pdata->art[0].instance = object->instance;
 
     object = load_named_2d_pfxobj_xy(
         0x60030, 0x8301, "RECEIVENOTICEB", 0,
         screen_width / 2 - 0x89, screen_height / 2 - 0x80, KONQUEST_LAYER_AWARD_FRAME);
     set_screen_obj_alpha(object, 0.0f);
-    pdata->art[3].obj = object;
-    pdata->art[3].obj_instance = object->instance;
+    pdata->art[3].object = object;
+    pdata->art[3].instance = object->instance;
 
     object = load_named_2d_pfxobj_xy(
         0x60030, 0x8301, "RECEIVENOTICEC", 0,
         screen_width / 2 + 0x80, screen_height / 2 - 0x80, KONQUEST_LAYER_AWARD_FRAME);
     set_screen_obj_alpha(object, 0.0f);
-    pdata->art[2].obj = object;
-    pdata->art[2].obj_instance = object->instance;
+    pdata->art[2].object = object;
+    pdata->art[2].instance = object->instance;
 
     object = load_named_2d_pfxobj_xy(
         0x60030, 0x8301, "RECEIVENOTICEA", 0,
         (screen_width - 0x280) / 2, screen_height / 2 + 0x6D, KONQUEST_LAYER_AWARD_FRAME);
     set_screen_obj_alpha(object, 0.0f);
-    pdata->art[4].obj = object;
-    pdata->art[4].obj_instance = object->instance;
+    pdata->art[4].object = object;
+    pdata->art[4].instance = object->instance;
 
     type = pdata->item->type;
     if (type >= 3 && type <= 8) {
@@ -12288,56 +12288,56 @@ static void load_art_for_inventory_award(struct KonquestAwardArtPdata* pdata) {
 }
 
 static void destroy_award_art(struct KonquestAwardArtPdata* pdata) {
-    KryptScreenObjLatch* art;
-    struct KonquestStringLatch* description;
+    ScreenObjLatch* art;
+    StringObjLatch* description;
 
     art = &pdata->art[0];
-    if (MK_LIVE(pdata->art[0].obj, pdata->art[0].obj_instance) != 0) {
-        if (art->obj->instance != 0) {
-            art->obj->typed_vtbl->destroy(art->obj);
+    if (MK_LIVE(pdata->art[0].object, pdata->art[0].instance) != 0) {
+        if (art->object->instance != 0) {
+            art->object->typed_vtbl->destroy(art->object);
         }
-        art->obj = 0;
-        art->obj_instance = 0;
+        art->object = 0;
+        art->instance = 0;
     }
     art = &pdata->art[1];
-    if (MK_LIVE(pdata->art[1].obj, pdata->art[1].obj_instance) != 0) {
-        if (art->obj->instance != 0) {
-            art->obj->typed_vtbl->destroy(art->obj);
+    if (MK_LIVE(pdata->art[1].object, pdata->art[1].instance) != 0) {
+        if (art->object->instance != 0) {
+            art->object->typed_vtbl->destroy(art->object);
         }
-        art->obj = 0;
-        art->obj_instance = 0;
+        art->object = 0;
+        art->instance = 0;
     }
     art = &pdata->art[3];
-    if (MK_LIVE(pdata->art[3].obj, pdata->art[3].obj_instance) != 0) {
-        if (art->obj->instance != 0) {
-            art->obj->typed_vtbl->destroy(art->obj);
+    if (MK_LIVE(pdata->art[3].object, pdata->art[3].instance) != 0) {
+        if (art->object->instance != 0) {
+            art->object->typed_vtbl->destroy(art->object);
         }
-        art->obj = 0;
-        art->obj_instance = 0;
+        art->object = 0;
+        art->instance = 0;
     }
     art = &pdata->art[2];
-    if (MK_LIVE(pdata->art[2].obj, pdata->art[2].obj_instance) != 0) {
-        if (art->obj->instance != 0) {
-            art->obj->typed_vtbl->destroy(art->obj);
+    if (MK_LIVE(pdata->art[2].object, pdata->art[2].instance) != 0) {
+        if (art->object->instance != 0) {
+            art->object->typed_vtbl->destroy(art->object);
         }
-        art->obj = 0;
-        art->obj_instance = 0;
+        art->object = 0;
+        art->instance = 0;
     }
     art = &pdata->art[4];
-    if (MK_LIVE(pdata->art[4].obj, pdata->art[4].obj_instance) != 0) {
-        if (art->obj->instance != 0) {
-            art->obj->typed_vtbl->destroy(art->obj);
+    if (MK_LIVE(pdata->art[4].object, pdata->art[4].instance) != 0) {
+        if (art->object->instance != 0) {
+            art->object->typed_vtbl->destroy(art->object);
         }
-        art->obj = 0;
-        art->obj_instance = 0;
+        art->object = 0;
+        art->instance = 0;
     }
     art = &pdata->art[5];
-    if (MK_LIVE(pdata->art[5].obj, pdata->art[5].obj_instance) != 0) {
-        if (art->obj->instance != 0) {
-            art->obj->typed_vtbl->destroy(art->obj);
+    if (MK_LIVE(pdata->art[5].object, pdata->art[5].instance) != 0) {
+        if (art->object->instance != 0) {
+            art->object->typed_vtbl->destroy(art->object);
         }
-        art->obj = 0;
-        art->obj_instance = 0;
+        art->object = 0;
+        art->instance = 0;
     }
     description = &pdata->description;
     if (MK_LIVE(pdata->description.object, pdata->description.instance) != 0) {
@@ -12389,43 +12389,43 @@ static float p_display_award_image(void) {
             0x60027, 0x8301, art_id, 0,
             screen_width / 2 - 0xC0, screen_height / 2 - 0x80, KONQUEST_LAYER_AWARD_IMAGE);
         set_screen_obj_alpha(object, 0.0f);
-        pdata->art[0].obj = object;
-        pdata->art[0].obj_instance = object->instance;
+        pdata->art[0].object = object;
+        pdata->art[0].instance = object->instance;
 
         object = load_2d_pfxobj_xy(
             0x60027, 0x8301, (art_id + 1), 0,
             screen_width / 2 + 0x40, screen_height / 2 - 0x80, KONQUEST_LAYER_AWARD_IMAGE);
         set_screen_obj_alpha(object, 0.0f);
-        pdata->art[1].obj = object;
-        pdata->art[1].obj_instance = object->instance;
+        pdata->art[1].object = object;
+        pdata->art[1].instance = object->instance;
 
         object = load_named_2d_pfxobj_xy(
             0x60030, 0x830F, "AWARD_NOTICE_TOP", 0,
             screen_width / 2 - 0x100, screen_height / 2 + 0x80, KONQUEST_LAYER_AWARD_FRAME);
         set_screen_obj_alpha(object, 0.0f);
-        pdata->art[4].obj = object;
-        pdata->art[4].obj_instance = object->instance;
+        pdata->art[4].object = object;
+        pdata->art[4].instance = object->instance;
 
         object = load_named_2d_pfxobj_xy(
             0x60030, 0x830F, "AWARD_NOTICE_LEFT", 0,
             screen_width / 2 - 0xD0, screen_height / 2 - 0x80, KONQUEST_LAYER_AWARD_FRAME);
         set_screen_obj_alpha(object, 0.0f);
-        pdata->art[3].obj = object;
-        pdata->art[3].obj_instance = object->instance;
+        pdata->art[3].object = object;
+        pdata->art[3].instance = object->instance;
 
         object = load_named_2d_pfxobj_xy(
             0x60030, 0x830F, "AWARD_NOTICE_RIGHT", 0,
             screen_width / 2 + 0xC0, screen_height / 2 - 0x80, KONQUEST_LAYER_AWARD_FRAME);
         set_screen_obj_alpha(object, 0.0f);
-        pdata->art[2].obj = object;
-        pdata->art[2].obj_instance = object->instance;
+        pdata->art[2].object = object;
+        pdata->art[2].instance = object->instance;
 
         object = load_named_2d_pfxobj_xy(
             0x60030, 0x830F, "AWARD_NOTICE_BOTTOM", 0,
             screen_width / 2 - 0x100, screen_height / 2 - 0xC0, KONQUEST_LAYER_AWARD_FRAME);
         set_screen_obj_alpha(object, 0.0f);
-        pdata->art[5].obj = object;
-        pdata->art[5].obj_instance = object->instance;
+        pdata->art[5].object = object;
+        pdata->art[5].instance = object->instance;
 
         snd_req(SND_KONQUEST_AWARD_IMAGE);
         move_picture_to_camera(&konquest_pdata->award_picture);
@@ -12489,18 +12489,18 @@ static float p_display_award_image(void) {
 }
 
 static void initialize_award_art(struct KonquestAwardArtPdata* pdata) {
-    pdata->art[0].obj = 0;
-    pdata->art[0].obj_instance = 0;
-    pdata->art[1].obj = 0;
-    pdata->art[1].obj_instance = 0;
-    pdata->art[3].obj = 0;
-    pdata->art[3].obj_instance = 0;
-    pdata->art[2].obj = 0;
-    pdata->art[2].obj_instance = 0;
-    pdata->art[4].obj = 0;
-    pdata->art[4].obj_instance = 0;
-    pdata->art[5].obj = 0;
-    pdata->art[5].obj_instance = 0;
+    pdata->art[0].object = 0;
+    pdata->art[0].instance = 0;
+    pdata->art[1].object = 0;
+    pdata->art[1].instance = 0;
+    pdata->art[3].object = 0;
+    pdata->art[3].instance = 0;
+    pdata->art[2].object = 0;
+    pdata->art[2].instance = 0;
+    pdata->art[4].object = 0;
+    pdata->art[4].instance = 0;
+    pdata->art[5].object = 0;
+    pdata->art[5].instance = 0;
     pdata->description.object = 0;
     pdata->description.instance = 0;
 }
@@ -14042,7 +14042,7 @@ void konquest_use_portal(
             0xA023, KONQUEST_HUD_FADE_PROC_PRIORITY, p_fade_konquest_hud, 0, 0);
         g_fade_hud_in = 0;
 
-        arrow = MK_LIVE(konquest_pdata->hud_objects[2].obj, konquest_pdata->hud_objects[2].obj_instance);
+        arrow = MK_LIVE(konquest_pdata->hud_objects[2].object, konquest_pdata->hud_objects[2].instance);
 
         beam = MK_HDR_LIVE(konquest_pdata->objective_beam, konquest_pdata->objective_beam_instance);
 
@@ -14299,7 +14299,7 @@ void konquest_hero_portal_in(void) {
         }
 
         konquest_hide_hud(0);
-        arrow = MK_LIVE(konquest_pdata->hud_objects[2].obj, konquest_pdata->hud_objects[2].obj_instance);
+        arrow = MK_LIVE(konquest_pdata->hud_objects[2].object, konquest_pdata->hud_objects[2].instance);
 
         beam = MK_HDR_LIVE(konquest_pdata->objective_beam, konquest_pdata->objective_beam_instance);
 
@@ -14372,7 +14372,7 @@ void konquest_hero_portal_in(void) {
             aproc->vtbl->sleep();
         }
 
-        arrow = MK_LIVE(konquest_pdata->hud_objects[2].obj, konquest_pdata->hud_objects[2].obj_instance);
+        arrow = MK_LIVE(konquest_pdata->hud_objects[2].object, konquest_pdata->hud_objects[2].instance);
 
         beam = MK_HDR_LIVE(konquest_pdata->objective_beam, konquest_pdata->objective_beam_instance);
 

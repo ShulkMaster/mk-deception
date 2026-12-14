@@ -88,7 +88,7 @@ size_t fwrite(const void* address, size_t size, size_t count, FILE* file);
 char* fgets(char* buffer, int maxLength, FILE* file);
 int fputs(const char* buffer, FILE* file);
 int feof(FILE* file);
-int fseek(FILE* file, u32 offset, int origin);
+int fseek(FILE* file, long offset, int origin);
 int fflush(FILE* file);
 long ftell(FILE* file);
 int fwide(FILE* file, int mode);

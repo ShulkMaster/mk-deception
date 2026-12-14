@@ -30,16 +30,6 @@ typedef struct CoffinEntry {
     char* long_description; /* +0x24 - get_long_coffin_description */
 } CoffinEntry; /* 0x28 */
 
-typedef struct KryptScreenObjLatch {
-    ScreenObj* obj;
-    unsigned int obj_instance;
-} KryptScreenObjLatch; /* 0x08 */
-
-typedef struct KryptStringObjLatch {
-    StringObj* obj;
-    unsigned int obj_instance;
-} KryptStringObjLatch; /* 0x08 */
-
 #ifdef VERSION_GQNE5D
 #define KONTENT_ITEM_COUNT 0x1B7
 #endif
@@ -83,25 +73,25 @@ typedef struct KryptPdata {
     PebbleData* lid_closed_pebbles;  /* +0x34 - sobj 0x5A, 0x24 */
     PebbleData* lid_open_pebbles;    /* +0x38 - sobj 0x5B, 0x24 */
     PebbleData* fire_pot_pebbles;    /* +0x3C - sobj 0x32, 6 pots */
-    KryptScreenObjLatch wallet_back;  /* +0x40 */
-    KryptScreenObjLatch wallet_front; /* +0x48 */
+    ScreenObjLatch wallet_back;  /* +0x40 */
+    ScreenObjLatch wallet_front; /* +0x48 */
     int layout_dirty;  /* +0x50 - p_krypt_loop refreshes pebbles */
     int current_row;   /* +0x54 */
     int current_column; /* +0x58 */
     ScreenObj* award_image_left;  /* +0x5C */
     ScreenObj* award_image_right; /* +0x60 */
-    KryptScreenObjLatch award_notice_top;    /* +0x64 */
-    KryptScreenObjLatch award_notice_left;   /* +0x6C */
-    KryptScreenObjLatch award_notice_right;  /* +0x74 */
-    KryptScreenObjLatch award_notice_bottom; /* +0x7C */
-    KryptScreenObjLatch award_frame;         /* +0x84 */
-    KryptScreenObjLatch open_button; /* +0x8C */
-    KryptScreenObjLatch exit_button; /* +0x94 */
-    KryptStringObjLatch wallet_text[6]; /* +0x9C */
-    KryptStringObjLatch hud_label_l; /* +0xCC */
-    KryptStringObjLatch hud_label_r; /* +0xD4 */
-    KryptStringObjLatch hud_string_20011; /* +0xDC */
-    KryptStringObjLatch use_key_string; /* +0xE4 */
+    ScreenObjLatch award_notice_top;    /* +0x64 */
+    ScreenObjLatch award_notice_left;   /* +0x6C */
+    ScreenObjLatch award_notice_right;  /* +0x74 */
+    ScreenObjLatch award_notice_bottom; /* +0x7C */
+    ScreenObjLatch award_frame;         /* +0x84 */
+    ScreenObjLatch open_button; /* +0x8C */
+    ScreenObjLatch exit_button; /* +0x94 */
+    StringObjLatch wallet_text[6]; /* +0x9C */
+    StringObjLatch hud_label_l; /* +0xCC */
+    StringObjLatch hud_label_r; /* +0xD4 */
+    StringObjLatch hud_string_20011; /* +0xDC */
+    StringObjLatch use_key_string; /* +0xE4 */
     int tombstone_hud_ticks; /* +0xEC - countdown; update_* refresh while >0 */
     struct MkPfx* pfx_koins;   /* +0xF0 */
     struct MkPfx* pfx_letters; /* +0xF4 */
@@ -154,7 +144,7 @@ int load_binary_data(
     int* loaded, int entry_count);
 void display_prize_description(CoffinEntry* entries, int index, int last_index, int available,
                                unsigned int string_bank, int priority);
-void move_picture_to_camera(KryptScreenObjLatch* picture_latch);
+void move_picture_to_camera(ScreenObjLatch* picture_latch);
 void remove_prize_description(void);
 MkObj* load_krypt_character(char* character_name);
 void set_pebble_positions_for_row(int row, int start_col, int count, Vec* origin);

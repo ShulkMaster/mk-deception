@@ -121,7 +121,7 @@ struct SpearProcFlagBits {
 
 struct SpearProcPdata {
     MkHdr hdr;
-    PlyrProcLatch player_proc_latch;
+    MkProcLatch player_proc_latch;
     PlyrPdata* opponent_pdata;
     MkObj* opponent_object;
     union {
@@ -305,7 +305,7 @@ struct Gore2Particle {
     float vertical_acceleration;
     int bounce_count;
     float bounce_scale;
-    FighterObjectRef owner;
+    MkObjRef owner;
     int bone;
     PlyrPdata* decal_owner;
 };
@@ -325,7 +325,7 @@ static MkObj* sc_spear_obj;
 struct NcsGroundCollisionWatchPdata {
     MkHdr hdr;
     PlyrPdata* blood_owner;
-    FighterObjectRef objects[3];
+    MkObjRef objects[3];
     int emitters[3];
 };
 
@@ -1299,7 +1299,7 @@ static float p_watch_obj_for_gnd_coll(void) {
     }
 
     for (index = 0; index < 3; index++) {
-        MkObj* object = MK_HDR_LIVE(pdata->objects[index].object,
+        MkObj* object = MK_HDR_LIVE(pdata->objects[index].obj,
             pdata->objects[index].instance);
         if (object != 0) {
             active_count++;
@@ -1308,7 +1308,7 @@ static float p_watch_obj_for_gnd_coll(void) {
                 object->pos.value.y = 0.001f + g_game_info.ground_height;
                 spawn_bld_splat(
                     "blsplat", pdata->blood_owner, &object->pos.value);
-                pdata->objects[index].object = 0;
+                pdata->objects[index].obj = 0;
                 pdata->objects[index].instance = 0;
                 if (object->hdr.instance != 0) {
                     object->hdr.typed_vtbl->destroy(&object->hdr);
@@ -1396,7 +1396,7 @@ static void trigger_blood_glops(
                 glop->pos_vel.z = gxMathCos(angle) * (0.02f + frand(0.03f));
                 glop->gravity = -0.002f;
                 update_mkobj(glop);
-                watcher->objects[index].object = glop;
+                watcher->objects[index].obj = glop;
                 watcher->objects[index].instance = glop->hdr.instance;
                 watcher->emitters[index] = effect;
                 watcher->blood_owner = player;
@@ -1408,7 +1408,7 @@ static void trigger_blood_glops(
 
     if (watcher != 0) {
         for (index = 0; index < 3; index++) {
-            glop = MK_HDR_LIVE(watcher->objects[index].object, watcher->objects[index].instance);
+            glop = MK_HDR_LIVE(watcher->objects[index].obj, watcher->objects[index].instance);
             if (glop != 0 && glop->hdr.instance != 0) {
                 glop->hdr.typed_vtbl->destroy(&glop->hdr);
             }
@@ -1578,7 +1578,7 @@ static float p_gore2_update(void) {
                         }
                     }
                 } else {
-                    MkObj* owner = MK_HDR_LIVE(particle->owner.object,
+                    MkObj* owner = MK_HDR_LIVE(particle->owner.obj,
                                                particle->owner.instance);
                     if (owner == 0) {
                         state->bits.visible = 0;
@@ -1835,7 +1835,7 @@ int attach_gore2_obj(
         particle->translation.x = 0.0f;
     }
     particle->flags.bits.attached = 1;
-    particle->owner.object = owner;
+    particle->owner.obj = owner;
     particle->owner.instance = owner->hdr.instance;
     particle->bone = bone;
     pool->flags[particle_index].bits.visible = 1;
@@ -2364,7 +2364,7 @@ static float p_pfx_sc_spear(void) {
         return -1.0f;
     }
     owner = spear_pdata->owner;
-    target = MK_HDR_LIVE(owner->tracked_obj, owner->tracked_obj_instance);
+    target = MK_HDR_LIVE(owner->tracked_obj.obj, owner->tracked_obj.instance);
     if (target == 0) {
         return -1.0f;
     }
@@ -2497,7 +2497,7 @@ static float p_sc_spear4_getup(void) {
     float speed;
     float inverse_length;
 
-    target_object = MK_HDR_LIVE(pdata_sc_spear->owner->tracked_obj, pdata_sc_spear->owner->tracked_obj_instance);
+    target_object = MK_HDR_LIVE(pdata_sc_spear->owner->tracked_obj.obj, pdata_sc_spear->owner->tracked_obj.instance);
     if (target_object == 0) {
         (aproc->vtbl)->jump_sleep(
             p_sc_spear_kill, 0.0f);
@@ -2543,7 +2543,7 @@ static float p_sc_spear4_victory(void) {
     float direction_squared;
     float inverse_length;
 
-    target_object = MK_HDR_LIVE(pdata_sc_spear->owner->tracked_obj, pdata_sc_spear->owner->tracked_obj_instance);
+    target_object = MK_HDR_LIVE(pdata_sc_spear->owner->tracked_obj.obj, pdata_sc_spear->owner->tracked_obj.instance);
     if (target_object == 0) {
         (aproc->vtbl)->jump_sleep(
             p_sc_spear_kill, 0.0f);
@@ -2587,7 +2587,7 @@ static float p_sc_spear4(void) {
     MkObj* target;
     int collision;
 
-    target = MK_HDR_LIVE(pdata_sc_spear->owner->tracked_obj, pdata_sc_spear->owner->tracked_obj_instance);
+    target = MK_HDR_LIVE(pdata_sc_spear->owner->tracked_obj.obj, pdata_sc_spear->owner->tracked_obj.instance);
     if (target == 0) {
         (aproc->vtbl)->jump_sleep(
             p_sc_spear_kill, 0.0f);
@@ -2781,7 +2781,7 @@ static float p_sc_spear2_victory(void) {
     float dz;
     float root;
 
-    camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
+    camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
     if (camera == 0) {
         return 1.0f;
     }
@@ -2809,7 +2809,7 @@ static float p_sc_spear2(void) {
     int collision;
     int outcome;
 
-    target = MK_HDR_LIVE(pdata_sc_spear->owner->tracked_obj, pdata_sc_spear->owner->tracked_obj_instance);
+    target = MK_HDR_LIVE(pdata_sc_spear->owner->tracked_obj.obj, pdata_sc_spear->owner->tracked_obj.instance);
     if (target == 0) {
         (aproc->vtbl)->jump_sleep(
             p_sc_spear_kill, 0.0f);
@@ -2940,7 +2940,7 @@ static float p_sc_spear1(void) {
 
     sc_spear_obj->flags.gravity_enabled = 1;
     plyr_aux_weapon_release(pdata_sc_spear->owner);
-    target = MK_HDR_LIVE(pdata_sc_spear->owner->tracked_obj, pdata_sc_spear->owner->tracked_obj_instance);
+    target = MK_HDR_LIVE(pdata_sc_spear->owner->tracked_obj.obj, pdata_sc_spear->owner->tracked_obj.instance);
     if (target == 0) {
         (aproc->vtbl)->jump_sleep(
             p_sc_spear_kill, 0.0f);
@@ -3093,7 +3093,7 @@ MkProc* fire_spear_at_camera(PlyrPdata* player, unsigned int ticks) {
     Vec delta;
 
     proc = 0;
-    camera = MK_HDR_LIVE(camera_item.node, camera_item.instance);
+    camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
     if (camera != 0) {
         weapon = MK_HDR_LIVE(player->aux_weapon_latch.obj, player->aux_weapon_latch.instance);
         if (weapon != 0) {

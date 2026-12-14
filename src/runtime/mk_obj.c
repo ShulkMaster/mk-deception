@@ -1031,7 +1031,7 @@ static float p_goro_arms_fixup(void) {
 void mirror_guy(MkObj* source, MkObj* mirror, PlyrPdata* pdata) {
     int i;
     PlyrMirrorBoneMap* map;
-    PlyrMirrorObjLatch* latch;
+    MkObjRef* latch;
     MkObj* linked_obj;
     MkBone* bone;
     RwMatrix* matrix;
@@ -1133,8 +1133,8 @@ void create_shadow_proc(int pid, PlyrPdata* controller, MkObj* source,
     }
 }
 
-static void shadow_update_pair(PlyrMirrorObjLatch* source_latch,
-                               PlyrMirrorObjLatch* shadow_latch) {
+static void shadow_update_pair(MkObjRef* source_latch,
+                               MkObjRef* shadow_latch) {
     MkObj* source;
     MkObj* shadow;
 
@@ -2426,7 +2426,7 @@ void obj_create_sobjs(MkObj* obj) {
     }
 }
 
-static inline MkSobj* create_sobj_for_frame(RwFrame* frame, unsigned int flags) {
+static MkSobj* get_mksobj(RwFrame* frame, unsigned int flags) {
     MkSobj* new_sobj;
     RwMatrix* frameMatrix;
 
@@ -2488,7 +2488,7 @@ static RpAtomic* atomic_create_sobj_callback(
     sobj = MK_ATOMIC_PLUGIN(atomic)->sobj;
     if (sobj == 0) {
         owner = data->obj;
-        new_sobj = create_sobj_for_frame(atomic->object.parent, flags);
+        new_sobj = get_mksobj(atomic->object.parent, flags);
         new_sobj->atomic = atomic;
         sobj = new_sobj;
         mk_insert(&new_sobj->hdr, &owner->sobj_list);
@@ -3354,7 +3354,7 @@ void limb_sever_show_z_meat_chunks_all_plyr_num(int plyr) {
     }
 }
 
-static inline unsigned int limb_material_bank_base(MkObj* obj) {
+static unsigned int limb_get_mat_id_offset_for_plyr(MkObj* obj) {
     if (get_player_number(obj) == 0) {
         if (g_game_info.plyr0.slot.pdata->sidekick_active != 0) {
             return 0x400;
@@ -3393,7 +3393,7 @@ void limb_sever_show_z_meat_chunks_all(MkObj* obj) {
     unsigned int chunk_index;
     int chunk_id;
 
-    material_id_base = limb_material_bank_base(obj);
+    material_id_base = limb_get_mat_id_offset_for_plyr(obj);
 
     chunk_index = 0;
     while (limb_meat_chunk_list[chunk_index] > -1) {
@@ -3433,7 +3433,7 @@ void limb_sever_show_z_meat_chunks(
     int shown;
 
     shown = 0;
-    material_id_base = limb_material_bank_base(obj);
+    material_id_base = limb_get_mat_id_offset_for_plyr(obj);
     material_ids = limb_meats_mat_id_tbl[limb];
     while (*material_ids != -1) {
         limb_show_limb_meat_chunk(obj, *material_ids, material_id_base);
@@ -3473,7 +3473,7 @@ void limb_sever_hide_z_meat_chunks_all(MkObj* obj) {
     unsigned int chunk_index;
     int chunk_id;
 
-    material_id_base = limb_material_bank_base(obj);
+    material_id_base = limb_get_mat_id_offset_for_plyr(obj);
 
     chunk_index = 0;
     while (limb_meat_chunk_list[chunk_index] > -1) {

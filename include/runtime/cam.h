@@ -39,11 +39,6 @@ typedef struct VictoryCameraConfig {
     float travel_time;
 } VictoryCameraConfig;
 
-typedef struct CameraItem {
-    MkObj* node;
-    unsigned int instance;
-} CameraItem;
-
 typedef struct CameraPdataFlags {
     unsigned int pos_done : 1;
     unsigned int konquest_mode : 1;
@@ -248,7 +243,7 @@ void get_current_target(Vec* target);
 
 extern RwMatrix* camera_mat;
 extern CameraInfo camera_info;
-extern CameraItem camera_item;
+extern MkObjRef camera_item;
 extern MkObj* camera_obj;
 extern int force_midpoint_calculation_update;
 extern int end_round_cam_done;

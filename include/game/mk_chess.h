@@ -36,11 +36,6 @@ typedef struct ChessRestriction {
     unsigned int expiry_clock;
 } ChessRestriction;
 
-typedef struct ChessScreenRef {
-    ScreenObj* screen;
-    unsigned int instance;
-} ChessScreenRef;
-
 typedef struct ChessClassFlags {
     unsigned char spellcaster : 1;
     unsigned char pad : 7;
@@ -65,7 +60,7 @@ typedef struct ChessClassDefinition {
         unsigned int flags_word;
     };
     unsigned int field_16C;
-    ChessScreenRef portraits[2];
+    ScreenObjLatch portraits[2];
     const struct ChessClassText* text;
     const struct ChessSpellDefinition* spell_definitions;
 } ChessClassDefinition;
@@ -224,8 +219,8 @@ typedef struct ChessSideState {
     union { ChessSideHudState* hud; MkHdr* hud_header; };
     union { unsigned int field_64; struct MkProc* drone_proc; };
     union { struct ChessSideController* controller; MkHdr* controller_header; };
-    ChessScreenRef team_art[5];
-    ChessScreenRef portraits[6];
+    ScreenObjLatch team_art[5];
+    ScreenObjLatch portraits[6];
     unsigned int field_C4[6][2];
     MkObj* team_model;
     unsigned int team_model_instance;
@@ -465,11 +460,11 @@ typedef struct ChessManagerInfo {
     ChessGameEventData event_data;
     ChessPiece* event_piece_24;
     union {
-        ChessScreenRef spell_hud[19];
+        ScreenObjLatch spell_hud[19];
         struct {
-            ChessScreenRef bar_28;
-            ChessScreenRef bar_30;
-            ChessScreenRef bar_38;
+            ScreenObjLatch bar_28;
+            ScreenObjLatch bar_30;
+            ScreenObjLatch bar_38;
             char pad40[0x40];
             ScreenObj* hud_cursor;
             unsigned int hud_cursor_instance;
