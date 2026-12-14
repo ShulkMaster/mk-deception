@@ -379,14 +379,6 @@ static inline void npc_switch_camera_focus_inline(int focus_mode) {
     camera_set_glitch_flag();
 }
 
-static inline int npc_is_same(
-    KonquestNpc* left, KonquestNpc* right) {
-    if (left == right) {
-        return 1;
-    }
-    return 0;
-}
-
 static int npc_get_next_waypoint(KonquestNpc* npc) {
     struct KonquestPathData* path;
     int waypoint_count;
@@ -2844,21 +2836,7 @@ void start_running_npcs(void) {
     npc_manager_update_potential_npc_list();
 }
 
-void add_npc(KonquestNpcData* data) {
-    int i;
-    KonquestNpc* npc = (KonquestNpc*)get_mkhdr(
-        &vtbl_konquest_npc_struct, sizeof(*npc));
-
-    if (npc != 0) {
-        zero_pdata_payload(sizeof(*npc), &npc->hdr);
-        npc->state_268 = -3;
-        npc->state_264 = -3;
-        npc->state_26C = -3;
-        npc->distance_270 = MK_FLT_MAX;
-        npc->value_274 = 0.0f;
-        npc->distance_278 = MK_FLT_MAX;
-    }
-
+static void npc_init(KonquestNpc* npc) {
     npc->data = 0;
     npc->path = 0;
     npc->animation = 0;
@@ -2878,6 +2856,24 @@ void add_npc(KonquestNpcData* data) {
     npc->flags = 0;
     memset(npc->runtime_state, 0, sizeof(npc->runtime_state));
     npc->saved_animation_step = 1.0f;
+}
+
+void add_npc(KonquestNpcData* data) {
+    int i;
+    KonquestNpc* npc = (KonquestNpc*)get_mkhdr(
+        &vtbl_konquest_npc_struct, sizeof(*npc));
+
+    if (npc != 0) {
+        zero_pdata_payload(sizeof(*npc), &npc->hdr);
+        npc->state_268 = -3;
+        npc->state_264 = -3;
+        npc->state_26C = -3;
+        npc->distance_270 = MK_FLT_MAX;
+        npc->value_274 = 0.0f;
+        npc->distance_278 = MK_FLT_MAX;
+    }
+
+    npc_init(npc);
     npc->data = data;
 
     if (npc->path == 0) {
@@ -5084,7 +5080,7 @@ void npc_wait_for_dialog(void) {
 int is_this_the_monk_npc(KonquestNpc* npc) {
     KonquestNpc* monk = MK_HDR_LIVE(konquest_pdata->hero_grounding, konquest_pdata->grounding_instance);
 
-    if (npc_is_same(monk, npc)) {
+    if (monk == npc) {
         return 1;
     }
     return 0;
@@ -5564,25 +5560,7 @@ KonquestNpc* konquest_make_monk_an_npc(void) {
         npc->value_274 = 0.0f;
         npc->distance_278 = MK_FLT_MAX;
     }
-    npc->data = 0;
-    npc->path = 0;
-    npc->animation = 0;
-    npc->proc = 0;
-    npc->state = 0;
-    npc->queued_animation = 0;
-    npc->queued_animation_frame = 0.0f;
-    npc->animation_flags = 0;
-    npc->camera_distance_squared = 0.0f;
-    npc->conversation_count = 0;
-    npc->punch_count = 0;
-    npc->saved_script_stack_depth = 0;
-    npc->wait_ticks = 0.0f;
-    npc->animation_speed = 1.0f;
-    npc->turn_proc = 0;
-    npc->turn_proc_instance = 0;
-    npc->flags = 0;
-    memset(npc->runtime_state, 0, sizeof(npc->runtime_state));
-    npc->saved_animation_step = 1.0f;
+    npc_init(npc);
     npc->data = get_data_table_by_name("hero_npc");
     if (npc->data == 0) {
         return 0;
@@ -6246,25 +6224,7 @@ void make_damashi_npc(MkObj* object) {
             npc->value_274 = 0.0f;
             npc->distance_278 = MK_FLT_MAX;
         }
-        npc->data = 0;
-        npc->path = 0;
-        npc->animation = 0;
-        npc->proc = 0;
-        npc->state = 0;
-        npc->queued_animation = 0;
-        npc->queued_animation_frame = 0.0f;
-        npc->animation_flags = 0;
-        npc->camera_distance_squared = 0.0f;
-        npc->conversation_count = 0;
-        npc->punch_count = 0;
-        npc->saved_script_stack_depth = 0;
-        npc->wait_ticks = 0.0f;
-        npc->animation_speed = 1.0f;
-        npc->turn_proc = 0;
-        npc->turn_proc_instance = 0;
-        npc->flags = 0;
-        memset(npc->runtime_state, 0, sizeof(npc->runtime_state));
-        npc->saved_animation_step = 1.0f;
+        npc_init(npc);
         npc->data =
             get_data_table_by_name("damashi_npc");
         if (!npc->data) {
