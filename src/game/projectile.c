@@ -165,69 +165,6 @@ static inline void projectile_set_process_handler(MkProcEntryFn handler) {
     }
 }
 
-static inline MkProc* start_projectile_end_script(
-    PlyrPdata* owner, PlyrPdata* opponent,
-    unsigned int script_index) {
-    struct ProjectileScriptPdata* script_data;
-    MkProc* process;
-
-    script_data = 0;
-    process = _create_mkproc_generic_tinystack(
-        0xB00A, 0x1F, p_proj_end_run_script,
-        sizeof(struct ProjectileScriptPdata), (MkHdr**)&script_data);
-    if (process != 0 && script_data != 0) {
-        script_data->owner = owner;
-        script_data->opponent = opponent;
-        script_data->script_index = script_index;
-        set_process_as_scriptable(process);
-        script_data->last_position.z = 0.0f;
-        script_data->last_position.y = 0.0f;
-        script_data->last_position.x = 0.0f;
-        script_data->velocity.z = 0.0f;
-        script_data->velocity.y = 0.0f;
-        script_data->velocity.x = 0.0f;
-    }
-    return process;
-}
-
-static inline MkProc* projectile_start_script_snapshot(
-    struct ProjectilePdata* projectile, const unsigned int* script_index) {
-    struct ProjectileScriptPdata* script_data;
-    MkObj* source;
-    MkObj* object;
-    MkProc* process;
-
-    source = MK_HDR_LIVE(
-        projectile->source_object, projectile->source_object_instance);
-    if (source == 0) {
-        return 0;
-    }
-    if (source == g_game_info.plyr0.slot.mirror_a) {
-        process = start_projectile_end_script(
-            g_game_info.plyr0.slot.pdata, projectile->target.impaled_target,
-            *script_index);
-    } else {
-        process = start_projectile_end_script(
-            g_game_info.plyr1.slot.pdata, projectile->target.impaled_target,
-            *script_index);
-    }
-    if (process == 0) {
-        return 0;
-    }
-
-    script_data = (struct ProjectileScriptPdata*)pdata_of_proc(process);
-    object = MK_HDR_LIVE(projectile->object, projectile->object_instance);
-    if (script_data != 0 && object != 0) {
-        script_data->last_position.x = object->pos.value.x;
-        script_data->last_position.y = object->pos.value.y;
-        script_data->last_position.z = object->pos.value.z;
-        script_data->velocity.x = object->pos_vel.x;
-        script_data->velocity.y = object->pos_vel.y;
-        script_data->velocity.z = object->pos_vel.z;
-    }
-    return process;
-}
-
 void set_active_projectile_target_ground(
     float ticks, float collision_ticks, float collision_radius) {
     if (proj_pdata != 0) {
@@ -936,8 +873,110 @@ static void projectile_impale(struct ProjectilePdata* pdata, MkObj* victim) {
     victim->flags.gravity_enabled = 0;
 }
 
+static MkProc* start_projectile_end_script(
+    PlyrPdata* owner, PlyrPdata* opponent,
+    unsigned int script_index) {
+    struct ProjectileScriptPdata* script_data;
+    MkProc* process;
+
+    script_data = 0;
+    process = _create_mkproc_generic_tinystack(
+        0xB00A, 0x1F, p_proj_end_run_script,
+        sizeof(struct ProjectileScriptPdata), (MkHdr**)&script_data);
+    if (process != 0 && script_data != 0) {
+        script_data->owner = owner;
+        script_data->opponent = opponent;
+        script_data->script_index = script_index;
+        set_process_as_scriptable(process);
+        script_data->last_position.z = 0.0f;
+        script_data->last_position.y = 0.0f;
+        script_data->last_position.x = 0.0f;
+        script_data->velocity.z = 0.0f;
+        script_data->velocity.y = 0.0f;
+        script_data->velocity.x = 0.0f;
+    }
+    return process;
+}
+
+static MkProc* projectile_start_script_snapshot(
+    struct ProjectilePdata* projectile, const unsigned int* script_index) {
+    struct ProjectileScriptPdata* script_data;
+    MkObj* source;
+    MkObj* object;
+    MkProc* process;
+
+    source = MK_HDR_LIVE(
+        projectile->source_object, projectile->source_object_instance);
+    if (source == 0) {
+        return 0;
+    }
+    if (source == g_game_info.plyr0.slot.mirror_a) {
+        process = start_projectile_end_script(
+            g_game_info.plyr0.slot.pdata, projectile->target.impaled_target,
+            *script_index);
+    } else {
+        process = start_projectile_end_script(
+            g_game_info.plyr1.slot.pdata, projectile->target.impaled_target,
+            *script_index);
+    }
+    if (process == 0) {
+        return 0;
+    }
+
+    script_data = (struct ProjectileScriptPdata*)pdata_of_proc(process);
+    object = MK_HDR_LIVE(projectile->object, projectile->object_instance);
+    if (script_data != 0 && object != 0) {
+        script_data->last_position.x = object->pos.value.x;
+        script_data->last_position.y = object->pos.value.y;
+        script_data->last_position.z = object->pos.value.z;
+        script_data->velocity.x = object->pos_vel.x;
+        script_data->velocity.y = object->pos_vel.y;
+        script_data->velocity.z = object->pos_vel.z;
+    }
+    return process;
+}
+
+static void call_projectile_end_script(struct ProjectilePdata* projectile) {
+    projectile->target.impaled_target->his_plyr_pdata->duck_reaction_active = 0;
+    if (projectile->flags.bytes.setup.bits.end_script_set) {
+        projectile_start_script_snapshot(projectile, &projectile->end_callback_index);
+    }
+}
+
+static void call_projectile_hit_gnd_script(struct ProjectilePdata* projectile) {
+    projectile->target.impaled_target->his_plyr_pdata->duck_reaction_active = 0;
+    if (projectile->sound_handle != 0) {
+        snd_stop(projectile->sound_handle);
+        projectile->sound_handle = 0;
+    }
+    if (projectile->flags.bytes.setup.bits.ground_script_set) {
+        projectile_start_script_snapshot(projectile, &projectile->ground_script_index);
+    }
+}
+
+static void call_projectile_block_script(struct ProjectilePdata* projectile) {
+    projectile->target.impaled_target->his_plyr_pdata->duck_reaction_active = 0;
+    if (projectile->sound_handle != 0) {
+        snd_stop(projectile->sound_handle);
+        projectile->sound_handle = 0;
+    }
+    if (projectile->flags.bytes.setup.bits.block_script_set) {
+        projectile_start_script_snapshot(projectile, &projectile->block_script_index);
+    }
+}
+
+static void call_projectile_hit_script(struct ProjectilePdata* projectile) {
+    projectile->target.impaled_target->his_plyr_pdata->duck_reaction_active = 0;
+    if (projectile->sound_handle != 0) {
+        snd_stop(projectile->sound_handle);
+        projectile->sound_handle = 0;
+    }
+    if (projectile->flags.bytes.setup.bits.hit_script_set) {
+        projectile_start_script_snapshot(projectile, &projectile->hit_script_index);
+    }
+}
+
 static float p_projectile_handler(void) {
-    struct ProjectilePdata* projectile;
     PlyrPdata* victim;
     PlyrPdata* impaled;
     MkObj* object;
@@ -1030,17 +1069,7 @@ static float p_projectile_handler(void) {
             if (object->pos.value.y < 0.2f + g_game_info.ground_height) {
                 trial_state_collision_check(
                     0, target == g_game_info.plyr0.slot.mirror_a);
-                projectile = proj_pdata;
-                projectile->target.impaled_target->his_plyr_pdata
-                    ->duck_reaction_active = 0;
-                if (projectile->sound_handle != 0) {
-                    snd_stop(projectile->sound_handle);
-                    projectile->sound_handle = 0;
-                }
-                if (projectile->flags.bytes.setup.bits.ground_script_set) {
-                    projectile_start_script_snapshot(
-                        projectile, &projectile->ground_script_index);
-                }
+                call_projectile_hit_gnd_script(proj_pdata);
                 if (proj_pdata->flight_sound != 0) {
                     snd_req(proj_pdata->flight_sound);
                 }
@@ -1082,17 +1111,7 @@ static float p_projectile_handler(void) {
                     }
                     proj_pdata->flags.bytes.behavior.bits.track_2d = 0;
                     proj_pdata->flags.bytes.behavior.bits.track_3d = 0;
-                    projectile = proj_pdata;
-                    projectile->target.impaled_target->his_plyr_pdata
-                        ->duck_reaction_active = 0;
-                    if (projectile->sound_handle != 0) {
-                        snd_stop(projectile->sound_handle);
-                        projectile->sound_handle = 0;
-                    }
-                    if (projectile->flags.bytes.setup.bits.hit_script_set) {
-                        projectile_start_script_snapshot(
-                            projectile, &projectile->hit_script_index);
-                    }
+                    call_projectile_hit_script(proj_pdata);
                     if (proj_pdata->reaction != -1) {
                         if (mode_of_play != 6) {
                             reaction_xfer_him(
@@ -1117,17 +1136,7 @@ static float p_projectile_handler(void) {
                         if (proj_pdata->impact_sound != 0) {
                             snd_req(proj_pdata->impact_sound);
                         }
-                        projectile = proj_pdata;
-                        projectile->target.impaled_target->his_plyr_pdata
-                            ->duck_reaction_active = 0;
-                        if (projectile->sound_handle != 0) {
-                            snd_stop(projectile->sound_handle);
-                            projectile->sound_handle = 0;
-                        }
-                        if (projectile->flags.bytes.setup.bits.block_script_set) {
-                            projectile_start_script_snapshot(
-                                projectile, &projectile->block_script_index);
-                        }
+                        call_projectile_block_script(proj_pdata);
                     }
                     if (impale) {
                         projectile_impale(proj_pdata, object);
@@ -1183,7 +1192,6 @@ static float p_projectile_continue(void) {
 }
 
 static float p_ground_target(void) {
-    struct ProjectilePdata* projectile;
     MkObj* object;
 
     object = MK_HDR_LIVE(proj_pdata->object, proj_pdata->object_instance);
@@ -1209,17 +1217,7 @@ static float p_ground_target(void) {
         if (proj_pdata->flight_sound != 0) {
             snd_req(proj_pdata->flight_sound);
         }
-        projectile = proj_pdata;
-        projectile->target.impaled_target->his_plyr_pdata->duck_reaction_active = 0;
-        if (projectile->sound_handle != 0) {
-            snd_stop(projectile->sound_handle);
-            projectile->sound_handle = 0;
-        }
-
-        if (projectile->flags.bytes.setup.bits.hit_script_set) {
-            projectile_start_script_snapshot(
-                projectile, &projectile->hit_script_index);
-        }
+        call_projectile_hit_script(proj_pdata);
 
         object->pos_vel.z = 0.0f;
         object->pos_vel.y = 0.0f;
@@ -1355,17 +1353,7 @@ static float p_projectile_downward(void) {
 
     if (object->pos.value.y < 0.2 + g_game_info.ground_height) {
         trial_state_collision_check(0, proj_pdata->target.impaled_target->plyr_num);
-        projectile = proj_pdata;
-        projectile->target.impaled_target->his_plyr_pdata->duck_reaction_active = 0;
-        if (projectile->sound_handle != 0) {
-            snd_stop(projectile->sound_handle);
-            projectile->sound_handle = 0;
-        }
-
-        if (projectile->flags.bytes.setup.bits.ground_script_set) {
-            projectile_start_script_snapshot(
-                projectile, &projectile->ground_script_index);
-        }
+        call_projectile_hit_gnd_script(proj_pdata);
 
         if (proj_pdata->flight_sound != 0) {
             snd_req(proj_pdata->flight_sound);
@@ -1383,16 +1371,7 @@ static float p_projectile_downward(void) {
         victim = projectile->target.impaled_target;
         if (!victim->state_flags.bits.projectile_invulnerable &&
             victim->state != 0x1222 && projectile->reaction != -1) {
-            victim->his_plyr_pdata->duck_reaction_active = 0;
-            if (projectile->sound_handle != 0) {
-                snd_stop(projectile->sound_handle);
-                projectile->sound_handle = 0;
-            }
-
-            if (projectile->flags.bytes.setup.bits.hit_script_set) {
-                projectile_start_script_snapshot(
-                    projectile, &projectile->hit_script_index);
-            }
+            call_projectile_hit_script(proj_pdata);
 
             trial_state_collision_check(1, proj_pdata->target.impaled_target->plyr_num);
             reaction_xfer_him(proj_pdata->reaction, proj_pdata->reaction_scale,
@@ -1427,18 +1406,11 @@ static float p_projectile_impaled(void) {
 }
 
 float p_projectile_die(void) {
-    struct ProjectilePdata* projectile;
-
     if (proj_pdata->sound_handle != 0) {
         snd_stop(proj_pdata->sound_handle);
         proj_pdata->sound_handle = 0;
     }
-    projectile = proj_pdata;
-    projectile->target.impaled_target->his_plyr_pdata->duck_reaction_active = 0;
-    if (projectile->flags.bytes.setup.bits.end_script_set) {
-        projectile_start_script_snapshot(
-            projectile, &projectile->end_callback_index);
-    }
+    call_projectile_end_script(proj_pdata);
     return -1.0f;
 }
 

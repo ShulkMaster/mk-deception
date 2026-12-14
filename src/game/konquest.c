@@ -592,6 +592,7 @@ static MkProc* konquest_display_award_tga(
 static float p_display_award_image(void);
 static void destroy_award_art(struct KonquestAwardArtPdata* pdata);
 static void load_art_for_inventory_award(struct KonquestAwardArtPdata* pdata);
+static void load_art_for_chest_award(struct KonquestAwardArtPdata* pdata);
 static int adjust_sky_for_new_time_of_day(
     KonquestColorRow* sky_table, int last_row);
 static float get_previous_color_table_time_interval(
@@ -624,6 +625,7 @@ static void create_konquest_light(void);
 void load_objective_table(void);
 void check_objective_table(void);
 static void attach_objective_to_npc(KonquestNpcData* npc_data, int type);
+static void set_objective_position(Vec* position);
 static void attach_objective_to_trigger(
     struct KonquestTriggerDefinition* trigger, float x, float y, float z);
 void scan_for_current_objective(void);
@@ -660,10 +662,16 @@ static float p_head_tracking(void);
 static float p_konquest_load_nis_anims(void);
 static float p_konquest_transition_to_state(void);
 static void load_and_init_konquest_map_specific_data(int region);
+static void init_pui_timed_events(void);
 static void load_konquest_tiles(void);
 static float p_run_trigger_script(void);
 static void update_konquest_pui(KonquestPuiRuntime* pui);
 static void setup_konquest_pui(KonquestPuiRuntime* pui);
+static void setup_no_update_pui(KonquestPuiRuntime* pui);
+static void setup_floating_pui(KonquestPuiRuntime* pui);
+static void setup_spin_float_pui(KonquestPuiRuntime* pui);
+static void setup_dropped_pui(KonquestPuiRuntime* pui);
+static void setup_spin_only_pui(KonquestPuiRuntime* pui);
 static void update_time_screen_objs(int update_all);
 static int adjust_light_for_new_time_of_day(
     RpLight* light, KonquestColorRow* light_table, int last_row);
@@ -677,6 +685,7 @@ static float p_monk_punch(void);
 static float p_monk_move(void);
 static void check_footsteps(void);
 static float ramp_game_speed(void);
+static void enter_meditation(void);
 static float p_monitor_meditation_time(void);
 static float p_monk_meditate(void);
 static void handle_monk_input(void);
@@ -1716,6 +1725,40 @@ MkSobj* get_tile_sobj_by_id(int id) {
     return obj_find_sobj_by_id(model, id);
 }
 
+static void init_pui_timed_events(void) {
+    MkHdr* process_data;
+    unsigned int event_count;
+    KonquestTime first_event_time;
+
+    first_event_time = (KonquestTime){0};
+
+    event_count = get_row_count_for_table_by_pointer(
+        konquest_pdata->script_owner,
+        konquest_pdata->region_table->pui_event_table);
+    if (event_count != 0) {
+        unsigned int index;
+        MkProc* proc;
+        KonquestPuiEventRow* event;
+        unsigned int allocation_size;
+
+        proc = _create_mkproc_generic_nostack(
+            0xA019, KONQUEST_PROC_PRIORITY, p_pui_timed_event_manager,
+            sizeof(*process_data), &process_data);
+        if (proc != 0) {
+            set_process_as_scriptable(proc);
+        }
+        allocation_size = event_count * sizeof(*g_pui_events);
+        event = konquest_pdata->region_table->pui_event_table;
+        g_pui_events = get_mem(allocation_size);
+        memset(g_pui_events, 0, allocation_size);
+        for (index = 0; index < event_count; index++, event++) {
+            calc_next_occurrence_of_event(
+                &g_pui_events[index], &event->time,
+                &first_event_time);
+        }
+    }
+}
+
 void load_konquest_data(void) {
     const MkFileEntry* file;
     char* strings;
@@ -1796,10 +1839,7 @@ static void shadow_exclusion_system_init(void) {
 }
 
 static void load_and_init_konquest_map_specific_data(int region) {
-    MkHdr* process_data;
     KonquestTileRecord* tile;
-    unsigned int event_count;
-    KonquestTime first_event_time;
 
     load_ssf(konquest_region_data[region].fight_files);
     if (konquest_editor_mode_on == 0) {
@@ -1871,33 +1911,7 @@ static void load_and_init_konquest_map_specific_data(int region) {
         konquest_pdata->script_owner,
         konquest_pdata->region_table->pui_footer);
 
-    first_event_time = (KonquestTime){0};
-
-    event_count = get_row_count_for_table_by_pointer(
-        konquest_pdata->script_owner,
-        konquest_pdata->region_table->pui_event_table);
-    if (event_count != 0) {
-        unsigned int index;
-        MkProc* proc;
-        KonquestPuiEventRow* event;
-        unsigned int allocation_size;
-
-        proc = _create_mkproc_generic_nostack(
-            0xA019, KONQUEST_PROC_PRIORITY, p_pui_timed_event_manager,
-            sizeof(*process_data), &process_data);
-        if (proc != 0) {
-            set_process_as_scriptable(proc);
-        }
-        allocation_size = event_count * sizeof(*g_pui_events);
-        event = konquest_pdata->region_table->pui_event_table;
-        g_pui_events = get_mem(allocation_size);
-        memset(g_pui_events, 0, allocation_size);
-        for (index = 0; index < event_count; index++, event++) {
-            calc_next_occurrence_of_event(
-                &g_pui_events[index], &event->time,
-                &first_event_time);
-        }
-    }
+    init_pui_timed_events();
 }
 
 float p_setup_konquest_map(void) {
@@ -3349,8 +3363,6 @@ static float p_adjust_objective_arrow_and_beam(void) {
     Vec rotated;
     Vec target_position = {0.0f, 0.0f, 0.0f};
     ScreenObj* arrow = konquest_pdata_live_hud_objects_2_object(pdata);
-    Vec display_position;
-    Vec tracked_position;
     float delta_x;
     float delta_z;
     float distance_squared;
@@ -3375,8 +3387,6 @@ static float p_adjust_objective_arrow_and_beam(void) {
     }
 
     if (konquest_pdata->objective_field_2F0) {
-        ScreenObj* current_arrow;
-        MkObj* beam;
         switch (pdata->objective.target_type) {
         case 1: {
             struct KonquestTriggerStruct* trigger;
@@ -3408,60 +3418,16 @@ static float p_adjust_objective_arrow_and_beam(void) {
         }
         }
 
-        display_position = target_position;
-        current_arrow = konquest_pdata_live_hud_objects_2_object(konquest_pdata);
-
-        beam = konquest_pdata_live_objective_beam_object(konquest_pdata);
-
-        if (current_arrow && beam &&
-            get_game_state() != 0x14) {
-            if (konquest_pdata->hud_visible) {
-                unhide_screen_obj(current_arrow);
-            }
-            unhide_obj(beam);
-            display_position.y = 0.0f;
-            konquest_pdata->objective.position.x = display_position.x;
-            konquest_pdata->objective.position.y = display_position.y;
-            konquest_pdata->objective.position.z = display_position.z;
-            beam->pos.value.x = display_position.x;
-            beam->pos.value.y = display_position.y;
-            beam->pos.value.z = display_position.z;
-            update_mkobj(beam != 0 ? as_mkhdr(&beam->hdr) : 0);
-            konquest_pdata->objective.visible = 1;
-            konquest_pdata->objective_field_2F0 = 1;
-        }
+        set_objective_position(&target_position);
         konquest_pdata->objective_field_2F0 = 0;
     } else if (pdata->objective.target_type == 3) {
         KonquestNpc* npc;
-        ScreenObj* current_arrow;
-        MkObj* beam;
 
         npc = find_npc_by_data(pdata->objective.npc_data);
         if (npc == 0) {
             return -1.0f;
         }
-        tracked_position = npc->data->position;
-        current_arrow = konquest_pdata_live_hud_objects_2_object(konquest_pdata);
-
-        beam = konquest_pdata_live_objective_beam_object(konquest_pdata);
-
-        if (current_arrow && beam &&
-            get_game_state() != 0x14) {
-            if (konquest_pdata->hud_visible) {
-                unhide_screen_obj(current_arrow);
-            }
-            unhide_obj(beam);
-            tracked_position.y = 0.0f;
-            konquest_pdata->objective.position.x = tracked_position.x;
-            konquest_pdata->objective.position.y = tracked_position.y;
-            konquest_pdata->objective.position.z = tracked_position.z;
-            beam->pos.value.x = tracked_position.x;
-            beam->pos.value.y = tracked_position.y;
-            beam->pos.value.z = tracked_position.z;
-            update_mkobj(beam != 0 ? as_mkhdr(&beam->hdr) : 0);
-            konquest_pdata->objective.visible = 1;
-            konquest_pdata->objective_field_2F0 = 1;
-        }
+        set_objective_position(&npc->data->position);
     }
 
     delta_z = pdata->objective.position.z - hero->pos.value.z;
@@ -5709,6 +5675,35 @@ void trigger_set_time_for_enable(struct KonquestTriggerDefinition* definition,
     }
 }
 
+static void set_objective_position(Vec* position) {
+    Vec display_position;
+    ScreenObj* current_arrow;
+    MkObj* beam;
+
+    display_position = *position;
+    current_arrow = konquest_pdata_live_hud_objects_2_object(konquest_pdata);
+
+    beam = konquest_pdata_live_objective_beam_object(konquest_pdata);
+
+    if (current_arrow && beam &&
+        get_game_state() != 0x14) {
+        if (konquest_pdata->hud_visible) {
+            unhide_screen_obj(current_arrow);
+        }
+        unhide_obj(beam);
+        display_position.y = 0.0f;
+        konquest_pdata->objective.position.x = display_position.x;
+        konquest_pdata->objective.position.y = display_position.y;
+        konquest_pdata->objective.position.z = display_position.z;
+        beam->pos.value.x = display_position.x;
+        beam->pos.value.y = display_position.y;
+        beam->pos.value.z = display_position.z;
+        update_mkobj(beam != 0 ? as_mkhdr(&beam->hdr) : 0);
+        konquest_pdata->objective.visible = 1;
+        konquest_pdata->objective_field_2F0 = 1;
+    }
+}
+
 static void attach_objective_to_trigger(
     struct KonquestTriggerDefinition* trigger, float x, float y, float z) {
     struct KonquestObjectiveState* objective = &konquest_pdata->objective;
@@ -6597,10 +6592,7 @@ static float p_monk_move(void) {
 }
 
 static float p_monk_meditate(void) {
-    MkHdr* monitor_pdata;
-    struct KonquestGameSpeedPdata* speed_pdata;
     MkObj* hero;
-    MkObj* meditation_hero;
     struct MonkStateData* state;
     int initial_state;
     int mode_index;
@@ -6640,38 +6632,7 @@ static float p_monk_meditate(void) {
                         ->game_modes[konquest_pdata->game_mode_index] = 4;
                 }
 
-                meditation_hero = MK_HDR_LIVE(konquest_pdata->hero_object, konquest_pdata->hero_instance);
-                speed_pdata = 0;
-                monitor_pdata = 0;
-                if (meditation_hero != 0) {
-                    snd_req(SND_KONQUEST_MEDITATE_START);
-                    meditation_hero->flags.force_anim_speed = 1;
-                    if (konquest_pdata->hero_state != 9 &&
-                        monk_state_data[9].transition_order >=
-                            monk_state_data[konquest_pdata->hero_state]
-                                .transition_order) {
-                        konquest_pdata->hero_state = 9;
-                    }
-                    if (_create_mkproc_generic_tinystack(
-                            0x8233, KONQUEST_PROC_PRIORITY, ramp_game_speed,
-                            sizeof(*speed_pdata),
-                            (MkHdr**)&speed_pdata) &&
-                        speed_pdata != 0) {
-                        if (KONQUEST_REFRESH_IS_60HZ()) {
-                            speed_pdata->multiplier = 2.0f;
-                            speed_pdata->target_scale =
-                                pow(2.0, 5.0);
-                        } else {
-                            speed_pdata->multiplier = 1.928f;
-                            speed_pdata->target_scale =
-                                pow(1.928f, 5.0);
-                        }
-                    }
-                    _create_mkproc_generic_tinystack(
-                        0x8238, KONQUEST_PROC_PRIORITY, p_monitor_meditation_time,
-                        sizeof(*monitor_pdata), &monitor_pdata);
-                    meditate_stream = snd_req(SND_KONQUEST_MEDITATE_STREAM);
-                }
+                enter_meditation();
                 break;
             case 10:
                 if (hero != 0) {
@@ -6713,6 +6674,41 @@ static float p_monitor_meditation_time(void) {
         exit_meditation();
     }
     return -1.0f;
+}
+
+static void enter_meditation(void) {
+    MkObj* hero;
+    struct KonquestGameSpeedPdata* speed_pdata;
+    MkHdr* monitor_pdata;
+
+    hero = MK_HDR_LIVE(konquest_pdata->hero_object, konquest_pdata->hero_instance);
+    speed_pdata = 0;
+    monitor_pdata = 0;
+    if (hero != 0) {
+        snd_req(SND_KONQUEST_MEDITATE_START);
+        hero->flags.force_anim_speed = 1;
+        if (konquest_pdata->hero_state != 9 &&
+            monk_state_data[9].transition_order >=
+                monk_state_data[konquest_pdata->hero_state].transition_order) {
+            konquest_pdata->hero_state = 9;
+        }
+        if (_create_mkproc_generic_tinystack(
+                0x8233, KONQUEST_PROC_PRIORITY, ramp_game_speed,
+                sizeof(*speed_pdata), (MkHdr**)&speed_pdata) &&
+            speed_pdata != 0) {
+            if (KONQUEST_REFRESH_IS_60HZ()) {
+                speed_pdata->multiplier = 2.0f;
+                speed_pdata->target_scale = pow(2.0, 5.0);
+            } else {
+                speed_pdata->multiplier = 1.928f;
+                speed_pdata->target_scale = pow(1.928f, 5.0);
+            }
+        }
+        _create_mkproc_generic_tinystack(
+            0x8238, KONQUEST_PROC_PRIORITY, p_monitor_meditation_time,
+            sizeof(*monitor_pdata), &monitor_pdata);
+        meditate_stream = snd_req(SND_KONQUEST_MEDITATE_STREAM);
+    }
 }
 
 static float ramp_game_speed(void) {
@@ -11784,80 +11780,108 @@ void pickup_pui(KonquestPuiDefinition* item) {
     }
 }
 
+static void setup_no_update_pui(KonquestPuiRuntime* pui) {
+    MkObj* object;
+
+    object = MK_HDR_LIVE(pui->object, pui->object_instance);
+    if (object != 0) {
+        object->flags.airborne = 1;
+        object->flags.angular_velocity_enabled = 1;
+    }
+}
+
+static void setup_spin_float_pui(KonquestPuiRuntime* pui) {
+    MkObj* object;
+
+    object = MK_HDR_LIVE(pui->object, pui->object_instance);
+    if (object != 0) {
+        object->flags.angular_velocity_enabled = 1;
+        object->flags.rotation_enabled = 1;
+        object->flags.airborne = 1;
+        object->flags.moving = 0;
+        object->pos_vel.z = 0.0f;
+        object->pos_vel.y = 0.0f;
+        object->pos_vel.x = 0.0f;
+        object->pos_vel.y = 0.005f;
+        object->ang_vel.y = 0.05f;
+    }
+}
+
+static void setup_floating_pui(KonquestPuiRuntime* pui) {
+    MkObj* object;
+
+    object = MK_HDR_LIVE(pui->object, pui->object_instance);
+    if (object != 0) {
+        object->flags.airborne = 1;
+        object->flags.angular_velocity_enabled = 1;
+        object->flags.moving = 0;
+        object->pos_vel.z = 0.0f;
+        object->pos_vel.y = 0.0f;
+        object->pos_vel.x = 0.0f;
+        object->pos_vel.y = 0.005f;
+    }
+}
+
 static void setup_konquest_pui(KonquestPuiRuntime* pui) {
+    switch (pui->state) {
+    case 0:
+        setup_no_update_pui(pui);
+        return;
+    case 1:
+        setup_floating_pui(pui);
+        return;
+    case 2:
+        setup_spin_float_pui(pui);
+        return;
+    case 3:
+        setup_dropped_pui(pui);
+        return;
+    case 4:
+        setup_spin_only_pui(pui);
+        return;
+    }
+}
+
+static void setup_spin_only_pui(KonquestPuiRuntime* pui) {
+    MkObj* object;
+
+    object = MK_HDR_LIVE(pui->object, pui->object_instance);
+    if (object != 0) {
+        object->flags.angular_velocity_enabled = 1;
+        object->flags.rotation_enabled = 1;
+        object->flags.airborne = 1;
+        object->flags.moving = 0;
+        object->ang_vel.y = 0.05f;
+    }
+}
+
+static void setup_dropped_pui(KonquestPuiRuntime* pui) {
     struct KonquestTriggerStruct* owner;
     MkObj* object;
     MkObj* hero;
     float inverse_length;
-    float x;
     float z;
+    float x;
 
-    switch (pui->state) {
-    case 0:
-        object = MK_HDR_LIVE(pui->object, pui->object_instance);
-        if (object != 0) {
-            object->flags.airborne = 1;
-            object->flags.angular_velocity_enabled = 1;
-        }
-        return;
-    case 1:
-        object = MK_HDR_LIVE(pui->object, pui->object_instance);
-        if (object != 0) {
-            object->flags.airborne = 1;
-            object->flags.angular_velocity_enabled = 1;
-            object->flags.moving = 0;
-            object->pos_vel.z = 0.0f;
-            object->pos_vel.y = 0.0f;
-            object->pos_vel.x = 0.0f;
-            object->pos_vel.y = 0.005f;
-        }
-        return;
-    case 2:
-        object = MK_HDR_LIVE(pui->object, pui->object_instance);
-        if (object != 0) {
-            object->flags.angular_velocity_enabled = 1;
-            object->flags.rotation_enabled = 1;
-            object->flags.airborne = 1;
-            object->flags.moving = 0;
-            object->pos_vel.z = 0.0f;
-            object->pos_vel.y = 0.0f;
-            object->pos_vel.x = 0.0f;
-            object->pos_vel.y = 0.005f;
-            object->ang_vel.y = 0.05f;
-        }
-        return;
-    case 3:
-        owner = MK_HDR_LIVE(pui->owner, pui->owner_instance);
-        object = MK_HDR_LIVE(pui->object, pui->object_instance);
-        hero = MK_HDR_LIVE(konquest_pdata->hero_object, konquest_pdata->hero_instance);
-        if (hero != 0 && object != 0 && owner != 0) {
-            x = hero->field_24->at.x;
-            z = hero->field_24->at.z;
-            inverse_length = gxMathFastInvSqrt(x * x + z * z);
-            x *= inverse_length;
-            z *= inverse_length;
-            x = 0.06f * x;
-            z = 0.06f * z;
-            object->pos_vel.x = x;
-            object->pos_vel.y = 0.15f;
-            object->pos_vel.z = z;
-            object->gravity = -0.007f;
-            object->flags.airborne = 1;
-            object->flags.angular_velocity_enabled = 1;
-            owner->owned_data->state = 0;
-            pui->drop_timer = 60.0f;
-        }
-        return;
-    case 4:
-        object = MK_HDR_LIVE(pui->object, pui->object_instance);
-        if (object != 0) {
-            object->flags.angular_velocity_enabled = 1;
-            object->flags.rotation_enabled = 1;
-            object->flags.airborne = 1;
-            object->flags.moving = 0;
-            object->ang_vel.y = 0.05f;
-        }
-        return;
+    owner = MK_HDR_LIVE(pui->owner, pui->owner_instance);
+    object = MK_HDR_LIVE(pui->object, pui->object_instance);
+    hero = MK_HDR_LIVE(konquest_pdata->hero_object, konquest_pdata->hero_instance);
+    if (hero != 0 && object != 0 && owner != 0) {
+        x = hero->field_24->at.x;
+        z = hero->field_24->at.z;
+        inverse_length = gxMathFastInvSqrt(x * x + z * z);
+        x *= inverse_length;
+        z *= inverse_length;
+        x = 0.06f * x;
+        z = 0.06f * z;
+        object->pos_vel.x = x;
+        object->pos_vel.y = 0.15f;
+        object->pos_vel.z = z;
+        object->gravity = -0.007f;
+        object->flags.airborne = 1;
+        object->flags.angular_velocity_enabled = 1;
+        owner->owned_data->state = 0;
+        pui->drop_timer = 60.0f;
     }
 }
 
@@ -12180,6 +12204,58 @@ int is_character_unlocked_in_profile(
     return 0;
 }
 
+static void load_art_for_chest_award(struct KonquestAwardArtPdata* pdata) {
+    ScreenObj* object;
+    int art_id;
+
+    load_ssf(krypt_art_file_table);
+    art_id = load_pix_section(
+        0x60027, chest_data, pdata->value, konquest_data_loaded, 0);
+
+    object = load_2d_pfxobj_xy(
+        0x60027, 0x8301, art_id, 0,
+        screen_width / 2 - 0xC0, screen_height / 2 - 0x80, KONQUEST_LAYER_AWARD_IMAGE);
+    set_screen_obj_alpha(object, 0.0f);
+    pdata->art[0].object = object;
+    pdata->art[0].instance = object->instance;
+
+    object = load_2d_pfxobj_xy(
+        0x60027, 0x8301, (art_id + 1), 0,
+        screen_width / 2 + 0x40, screen_height / 2 - 0x80, KONQUEST_LAYER_AWARD_IMAGE);
+    set_screen_obj_alpha(object, 0.0f);
+    pdata->art[1].object = object;
+    pdata->art[1].instance = object->instance;
+
+    object = load_named_2d_pfxobj_xy(
+        0x60030, 0x830F, "AWARD_NOTICE_TOP", 0,
+        screen_width / 2 - 0x100, screen_height / 2 + 0x80, KONQUEST_LAYER_AWARD_FRAME);
+    set_screen_obj_alpha(object, 0.0f);
+    pdata->art[4].object = object;
+    pdata->art[4].instance = object->instance;
+
+    object = load_named_2d_pfxobj_xy(
+        0x60030, 0x830F, "AWARD_NOTICE_LEFT", 0,
+        screen_width / 2 - 0xD0, screen_height / 2 - 0x80, KONQUEST_LAYER_AWARD_FRAME);
+    set_screen_obj_alpha(object, 0.0f);
+    pdata->art[3].object = object;
+    pdata->art[3].instance = object->instance;
+
+    object = load_named_2d_pfxobj_xy(
+        0x60030, 0x830F, "AWARD_NOTICE_RIGHT", 0,
+        screen_width / 2 + 0xC0, screen_height / 2 - 0x80, KONQUEST_LAYER_AWARD_FRAME);
+    set_screen_obj_alpha(object, 0.0f);
+    pdata->art[2].object = object;
+    pdata->art[2].instance = object->instance;
+
+    object = load_named_2d_pfxobj_xy(
+        0x60030, 0x830F, "AWARD_NOTICE_BOTTOM", 0,
+        screen_width / 2 - 0x100, screen_height / 2 - 0xC0, KONQUEST_LAYER_AWARD_FRAME);
+    set_screen_obj_alpha(object, 0.0f);
+    pdata->art[5].object = object;
+    pdata->art[5].instance = object->instance;
+
+}
+
 static void load_art_for_inventory_award(struct KonquestAwardArtPdata* pdata) {
     KonquestPuiDefinition* item;
     ScreenObj* object;
@@ -12364,8 +12440,6 @@ void stop_chest_camera_script(void) {
 
 static float p_display_award_image(void) {
     struct KonquestAwardArtPdata* pdata;
-    ScreenObj* object;
-    int art_id;
     int mode_index;
     float alpha;
 
@@ -12381,52 +12455,7 @@ static float p_display_award_image(void) {
 
     switch (pdata->mode) {
     case 0:
-        load_ssf(krypt_art_file_table);
-        art_id = load_pix_section(
-            0x60027, chest_data, pdata->value, konquest_data_loaded, 0);
-
-        object = load_2d_pfxobj_xy(
-            0x60027, 0x8301, art_id, 0,
-            screen_width / 2 - 0xC0, screen_height / 2 - 0x80, KONQUEST_LAYER_AWARD_IMAGE);
-        set_screen_obj_alpha(object, 0.0f);
-        pdata->art[0].object = object;
-        pdata->art[0].instance = object->instance;
-
-        object = load_2d_pfxobj_xy(
-            0x60027, 0x8301, (art_id + 1), 0,
-            screen_width / 2 + 0x40, screen_height / 2 - 0x80, KONQUEST_LAYER_AWARD_IMAGE);
-        set_screen_obj_alpha(object, 0.0f);
-        pdata->art[1].object = object;
-        pdata->art[1].instance = object->instance;
-
-        object = load_named_2d_pfxobj_xy(
-            0x60030, 0x830F, "AWARD_NOTICE_TOP", 0,
-            screen_width / 2 - 0x100, screen_height / 2 + 0x80, KONQUEST_LAYER_AWARD_FRAME);
-        set_screen_obj_alpha(object, 0.0f);
-        pdata->art[4].object = object;
-        pdata->art[4].instance = object->instance;
-
-        object = load_named_2d_pfxobj_xy(
-            0x60030, 0x830F, "AWARD_NOTICE_LEFT", 0,
-            screen_width / 2 - 0xD0, screen_height / 2 - 0x80, KONQUEST_LAYER_AWARD_FRAME);
-        set_screen_obj_alpha(object, 0.0f);
-        pdata->art[3].object = object;
-        pdata->art[3].instance = object->instance;
-
-        object = load_named_2d_pfxobj_xy(
-            0x60030, 0x830F, "AWARD_NOTICE_RIGHT", 0,
-            screen_width / 2 + 0xC0, screen_height / 2 - 0x80, KONQUEST_LAYER_AWARD_FRAME);
-        set_screen_obj_alpha(object, 0.0f);
-        pdata->art[2].object = object;
-        pdata->art[2].instance = object->instance;
-
-        object = load_named_2d_pfxobj_xy(
-            0x60030, 0x830F, "AWARD_NOTICE_BOTTOM", 0,
-            screen_width / 2 - 0x100, screen_height / 2 - 0xC0, KONQUEST_LAYER_AWARD_FRAME);
-        set_screen_obj_alpha(object, 0.0f);
-        pdata->art[5].object = object;
-        pdata->art[5].instance = object->instance;
-
+        load_art_for_chest_award(pdata);
         snd_req(SND_KONQUEST_AWARD_IMAGE);
         move_picture_to_camera(&konquest_pdata->award_picture);
         break;

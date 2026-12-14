@@ -87,7 +87,8 @@ static float p_setup_krypt(void);
 static float update_tombstone_koins(void);
 static float update_tombstone_letters(void);
 static float update_tombstone_numbers(void);
-static void func_003ED070(PfxVm* pfx);
+static void do_update(PfxVm* pfx);
+static void move_wallet(int delta);
 
 struct KryptFogFadePdata {
     MkHdr hdr;
@@ -318,7 +319,7 @@ static inline float update_tombstone_common(PfxVm* pfx, void (*rebuild)(PfxVm* p
         rebuild(pfx);
         krypt_pdata->tombstone_hud_ticks -= 1;
     } else {
-        func_003ED070(pfx);
+        do_update(pfx);
     }
     return 1.0f;
 }
@@ -422,18 +423,7 @@ static inline ScreenObj* krypt_pdata_live_exit_button_obj(KryptPdata* owner) {
     return object;
 }
 
-static inline void krypt_set_wallet_text_visible(int visible) {
-    StringObj* wallet_text;
-    int i;
-
-    for (i = 0; i < 6; i++) {
-        wallet_text = MK_LIVE(krypt_pdata->wallet_text[i].object, krypt_pdata->wallet_text[i].instance);
-        if (wallet_text != 0) {
-            if (visible) unhide_string_obj(wallet_text); else hide_string_obj(wallet_text);
-        }
-    }
-}
-static inline void krypt_update_wallet_text(void) {
+static void set_koin_values(void) {
     StringObj* string_obj;
     char value[8];
     int i;
@@ -486,25 +476,6 @@ static inline unsigned int coffin_award_art_oid(CoffinEntry* entries, int index)
 static inline CoffinEntry* selected_coffin_entry(void) {
     return &coffin_data[
         krypt_pdata->current_column + krypt_pdata->current_row * 20];
-}
-
-static inline void show_coffin_award(int selected) {
-    unsigned int art_oid;
-
-    if (krypt_pdata->award_image_left == 0) {
-        load_ssf(krypt_art_file_table);
-        art_oid = coffin_award_art_oid(
-            coffin_data,
-            krypt_pdata->current_column + krypt_pdata->current_row * 20);
-        krypt_pdata->award_image_left = load_2d_pfxobj_xy(
-            0x150067, 0x830F, art_oid, 0,
-            screen_width / 2 - 0xC0, screen_height / 2 - 0x80, 0x4C);
-        krypt_pdata->award_image_right = load_2d_pfxobj_xy(
-            0x150067, 0x830F, (art_oid + 1), 0,
-            screen_width / 2 + 0x40, screen_height / 2 - 0x80, 0x4C);
-    }
-    display_prize_description(
-        coffin_data, selected, 0x190, krypt_data_loaded, 0x20000, 0x4A);
 }
 
 static void award_koins(void) {
@@ -1445,7 +1416,6 @@ static float handle_controller_input(void) {
     unsigned int* totals;
     ScreenObj* open_button;
     ScreenObj* exit_button;
-    StringObj* text;
     MkFileInfo* section;
     int index;
     int cost;
@@ -1630,28 +1600,7 @@ static float handle_controller_input(void) {
             krypt_pdata->wallet_open = 1;
             snd_req(0x3B8);
         }
-        open_button = MK_LIVE(krypt_pdata->wallet_back.object, krypt_pdata->wallet_back.instance);
-
-        exit_button = MK_LIVE(krypt_pdata->wallet_front.object, krypt_pdata->wallet_front.instance);
-
-        if (open_button != 0 && exit_button != 0) {
-            if (open_button->y + 6 < 0) {
-                open_button->y += 6;
-                exit_button->y += 6;
-            } else {
-                open_button->y = 0;
-                exit_button->y = 0;
-            }
-        }
-        for (index = 0; index < 6; index++) {
-            text = MK_LIVE(krypt_pdata->wallet_text[index].object, krypt_pdata->wallet_text[index].instance);
-            if (text != 0) {
-                if (text->y < 34) {
-                    text->y += 6;
-                    text->render_y += 6;
-                } else text->y = 34;
-            }
-        }
+        move_wallet(6);
     } else if (krypt_pdata->wallet_open_ticks != 0) {
         krypt_pdata->wallet_open_ticks--;
     } else {
@@ -1659,28 +1608,7 @@ static float handle_controller_input(void) {
             krypt_pdata->wallet_open = 0;
             snd_req(0x3B9);
         }
-        open_button = MK_LIVE(krypt_pdata->wallet_back.object, krypt_pdata->wallet_back.instance);
-
-        exit_button = MK_LIVE(krypt_pdata->wallet_front.object, krypt_pdata->wallet_front.instance);
-
-        if (open_button != 0 && exit_button != 0) {
-            if (open_button->y - 6 > -100) {
-                open_button->y -= 6;
-                exit_button->y -= 6;
-            } else {
-                open_button->y = -100;
-                exit_button->y = -100;
-            }
-        }
-        for (index = 0; index < 6; index++) {
-            text = MK_LIVE(krypt_pdata->wallet_text[index].object, krypt_pdata->wallet_text[index].instance);
-            if (text != 0) {
-                if (text->y > -66) {
-                    text->y -= 6;
-                    text->render_y -= 6;
-                } else text->y = -66;
-            }
-        }
+        move_wallet(-6);
     }
     if (check_switch_edge(krypt_pdata->player_port, 1) != 0 &&
         krypt_pdata->available_key_coffin != 0) {
@@ -1804,6 +1732,62 @@ void move_picture_to_camera(ScreenObjLatch* picture_latch) {
     picture->scale_y = 1.0f;
 }
 #pragma opt_propagation off
+static void show_coffin_pic(void) {
+    ScreenObj* notice_top;
+    ScreenObj* notice_left;
+    ScreenObj* notice_right;
+    ScreenObj* notice_bottom;
+    unsigned int art_oid;
+
+    notice_top = MK_LIVE(krypt_pdata->award_notice_top.object, krypt_pdata->award_notice_top.instance);
+    notice_left = MK_LIVE(krypt_pdata->award_notice_left.object, krypt_pdata->award_notice_left.instance);
+    notice_right = MK_LIVE(krypt_pdata->award_notice_right.object, krypt_pdata->award_notice_right.instance);
+    notice_bottom = MK_LIVE(krypt_pdata->award_notice_bottom.object, krypt_pdata->award_notice_bottom.instance);
+    unhide_screen_obj(notice_top);
+    unhide_screen_obj(notice_left);
+    unhide_screen_obj(notice_right);
+    unhide_screen_obj(notice_bottom);
+    if (krypt_pdata->award_image_left == 0) {
+        load_ssf(krypt_art_file_table);
+        art_oid = coffin_award_art_oid(
+            coffin_data,
+            krypt_pdata->current_column + krypt_pdata->current_row * 20);
+        krypt_pdata->award_image_left = load_2d_pfxobj_xy(
+            0x150067, 0x830F, art_oid, 0,
+            screen_width / 2 - 0xC0, screen_height / 2 - 0x80, 0x4C);
+        krypt_pdata->award_image_right = load_2d_pfxobj_xy(
+            0x150067, 0x830F, (art_oid + 1), 0,
+            screen_width / 2 + 0x40, screen_height / 2 - 0x80, 0x4C);
+    }
+}
+
+static void hide_coffin_pic(void) {
+    ScreenObj* notice_top;
+    ScreenObj* notice_left;
+    ScreenObj* notice_right;
+    ScreenObj* notice_bottom;
+    ScreenObj* object;
+
+    notice_top = MK_LIVE(krypt_pdata->award_notice_top.object, krypt_pdata->award_notice_top.instance);
+    notice_left = MK_LIVE(krypt_pdata->award_notice_left.object, krypt_pdata->award_notice_left.instance);
+    notice_right = MK_LIVE(krypt_pdata->award_notice_right.object, krypt_pdata->award_notice_right.instance);
+    notice_bottom = MK_LIVE(krypt_pdata->award_notice_bottom.object, krypt_pdata->award_notice_bottom.instance);
+    hide_screen_obj(notice_top);
+    hide_screen_obj(notice_left);
+    hide_screen_obj(notice_right);
+    hide_screen_obj(notice_bottom);
+    object = krypt_pdata->award_image_left;
+    hide_screen_obj(object);
+    object = krypt_pdata->award_image_left;
+    if (object->instance != 0) object->typed_vtbl->destroy(object);
+    krypt_pdata->award_image_left = 0;
+    object = krypt_pdata->award_image_right;
+    hide_screen_obj(object);
+    object = krypt_pdata->award_image_right;
+    if (object->instance != 0) object->typed_vtbl->destroy(object);
+    krypt_pdata->award_image_right = 0;
+}
+
 void display_prize_description(CoffinEntry* entries, int index, int last_index, int available,
                                unsigned int string_bank, int priority) {
     const char* title;
@@ -1880,10 +1864,6 @@ static float p_move_camera_and_open_coffin(void) {
     MkSobj* coffin;
     MkSobj* lid;
     ScreenObj* object;
-    ScreenObj* notice_top;
-    ScreenObj* notice_left;
-    ScreenObj* notice_right;
-    ScreenObj* notice_bottom;
     int selected;
     int column;
     int row;
@@ -1951,16 +1931,9 @@ static float p_move_camera_and_open_coffin(void) {
     }
 
     move_picture_to_camera(&krypt_pdata->award_frame);
-    notice_top = MK_LIVE(krypt_pdata->award_notice_top.object, krypt_pdata->award_notice_top.instance);
-    notice_left = MK_LIVE(krypt_pdata->award_notice_left.object, krypt_pdata->award_notice_left.instance);
-    notice_right = MK_LIVE(krypt_pdata->award_notice_right.object, krypt_pdata->award_notice_right.instance);
-    notice_bottom = MK_LIVE(krypt_pdata->award_notice_bottom.object, krypt_pdata->award_notice_bottom.instance);
-    unhide_screen_obj(notice_top);
-    unhide_screen_obj(notice_left);
-    unhide_screen_obj(notice_right);
-    unhide_screen_obj(notice_bottom);
-
-    show_coffin_award(selected);
+    show_coffin_pic();
+    display_prize_description(
+        coffin_data, selected, 0x190, krypt_data_loaded, 0x20000, 0x4A);
     entry = selected_coffin_entry();
     snd_req(award_sound_table[entry->award_sound_index]);
 
@@ -1983,24 +1956,7 @@ static float p_move_camera_and_open_coffin(void) {
     }
 
     destroy_mkobjs_oid(0x8311);
-    notice_top = MK_LIVE(krypt_pdata->award_notice_top.object, krypt_pdata->award_notice_top.instance);
-    notice_left = MK_LIVE(krypt_pdata->award_notice_left.object, krypt_pdata->award_notice_left.instance);
-    notice_right = MK_LIVE(krypt_pdata->award_notice_right.object, krypt_pdata->award_notice_right.instance);
-    notice_bottom = MK_LIVE(krypt_pdata->award_notice_bottom.object, krypt_pdata->award_notice_bottom.instance);
-    hide_screen_obj(notice_top);
-    hide_screen_obj(notice_left);
-    hide_screen_obj(notice_right);
-    hide_screen_obj(notice_bottom);
-    object = krypt_pdata->award_image_left;
-    hide_screen_obj(object);
-    object = krypt_pdata->award_image_left;
-    if (object->instance != 0) object->typed_vtbl->destroy(object);
-    krypt_pdata->award_image_left = 0;
-    object = krypt_pdata->award_image_right;
-    hide_screen_obj(object);
-    object = krypt_pdata->award_image_right;
-    if (object->instance != 0) object->typed_vtbl->destroy(object);
-    krypt_pdata->award_image_right = 0;
+    hide_coffin_pic();
     del_string_obj_by_id(0xA00F);
 
     lid = obj_find_sobj_by_id(g_game_info.bgnd_obj, 0x3D);
@@ -2102,7 +2058,7 @@ void init_heads_up_display(void) {
     krypt_pdata->wallet_front.object = screen_obj;
     krypt_pdata->wallet_front.instance = screen_obj->instance;
 
-    krypt_update_wallet_text();
+    set_koin_values();
 
     award_notice_top = load_named_2d_pfxobj_xy(
         0x140066, 0x830F, "AWARD_NOTICE_TOP", 0,
@@ -2142,6 +2098,18 @@ void init_heads_up_display(void) {
     } else {
         hide_string_obj(right_label);
         hide_string_obj(right_text);
+    }
+}
+
+static void display_koin_strings(int visible) {
+    StringObj* wallet_text;
+    int i;
+
+    for (i = 0; i < 6; i++) {
+        wallet_text = MK_LIVE(krypt_pdata->wallet_text[i].object, krypt_pdata->wallet_text[i].instance);
+        if (wallet_text != 0) {
+            if (visible) unhide_string_obj(wallet_text); else hide_string_obj(wallet_text);
+        }
     }
 }
 
@@ -2201,42 +2169,44 @@ void heads_up_display_visible(int visible) {
             hide_string_obj(value_b);
         }
     }
-    krypt_set_wallet_text_visible(visible);
+    display_koin_strings(visible);
 }
 
-#pragma auto_inline off
-static inline void krypt_set_wallet_text_y(int y) {
-    StringObjLatch* wallet_text;
+static void move_koin_values(int delta) {
     StringObj* text;
+    int index;
+
+    for (index = 0; index < 6; index++) {
+        text = MK_LIVE(krypt_pdata->wallet_text[index].object, krypt_pdata->wallet_text[index].instance);
+        if (text != 0) {
+            if (delta > 0 && text->y < 34) {
+                text->y += delta;
+                text->render_y += delta;
+            } else if (delta < 0 && text->y > -66) {
+                text->y += delta;
+                text->render_y += delta;
+            } else if (delta > 0) {
+                text->y = 34;
+            } else {
+                text->y = -66;
+            }
+        }
+    }
+}
+
+static void force_koin_position(int y) {
+    StringObj* text;
+    StringObjLatch* wallet_text;
+    char value[8];
     int i;
 
     for (i = 0; i < 6; i++) {
         wallet_text = krypt_pdata->wallet_text;
         text = MK_LIVE(wallet_text[i].object, wallet_text[i].instance);
         if (text != 0) {
-            text->y = y;
+            text->y = y + 0x22;
         }
     }
-}
-
-void force_wallet_to_open_position(void) {
-    ScreenObj* wallet_back;
-    ScreenObj* wallet_front;
-    StringObj* text;
-    StringObjLatch* wallet_text;
-    char value[8];
-    int i;
-
-    wallet_back = MK_LIVE(krypt_pdata->wallet_back.object, krypt_pdata->wallet_back.instance);
-
-    wallet_front = MK_LIVE(krypt_pdata->wallet_front.object, krypt_pdata->wallet_front.instance);
-
-    if (wallet_back != 0 && wallet_front != 0) {
-        wallet_back->y = 0;
-        wallet_front->y = 0;
-    }
-
-    krypt_set_wallet_text_y(0x22);
 
     for (i = 0; i < 6; i++) {
         format_value_to_display(value, krypt_pdata->profile_common->koins[i]);
@@ -2251,6 +2221,49 @@ void force_wallet_to_open_position(void) {
             krypt_pdata->wallet_text[i].instance = text->instance;
         }
     }
+}
+
+static void move_wallet(int delta) {
+    ScreenObj* wallet_back;
+    ScreenObj* wallet_front;
+
+    wallet_back = MK_LIVE(krypt_pdata->wallet_back.object, krypt_pdata->wallet_back.instance);
+
+    wallet_front = MK_LIVE(krypt_pdata->wallet_front.object, krypt_pdata->wallet_front.instance);
+
+    if (wallet_back != 0 && wallet_front != 0) {
+        if (delta > 0 && wallet_back->y + delta < 0) {
+            wallet_back->y += delta;
+            wallet_front->y += delta;
+        } else if (delta < 0 && wallet_back->y + delta > -100) {
+            wallet_back->y += delta;
+            wallet_front->y += delta;
+        } else if (delta > 0) {
+            wallet_back->y = 0;
+            wallet_front->y = 0;
+        } else {
+            wallet_back->y = -100;
+            wallet_front->y = -100;
+        }
+    }
+    move_koin_values(delta);
+}
+
+#pragma auto_inline off
+void force_wallet_to_open_position(void) {
+    ScreenObj* wallet_back;
+    ScreenObj* wallet_front;
+
+    wallet_back = MK_LIVE(krypt_pdata->wallet_back.object, krypt_pdata->wallet_back.instance);
+
+    wallet_front = MK_LIVE(krypt_pdata->wallet_front.object, krypt_pdata->wallet_front.instance);
+
+    if (wallet_back != 0 && wallet_front != 0) {
+        wallet_back->y = 0;
+        wallet_front->y = 0;
+    }
+
+    force_koin_position(0);
     krypt_pdata->wallet_open_ticks = 0x78;
     krypt_pdata->wallet_open = 1;
 }
@@ -2545,7 +2558,7 @@ static void init_tombstone_letters(void* pfx) {
     init_tombstone_common(pfx, 0x48, 0.3f, KRYPT_TOMBSTONE_TEXTURE + 0x5, 0x100, 0x20, 0x20, 0x40);
 }
 
-static void func_003ED070(PfxVm* pfx) {
+static void do_update(PfxVm* pfx) {
     Vec* src_position;
     Vec* dst_position;
     float* dst_f;
