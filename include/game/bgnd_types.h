@@ -19,7 +19,7 @@ typedef struct BgndMisc {
     LightDef** lights_spec;
     LightDef** lights_plyr;
     float shadow_strength;
-    float shadow_cam_light[3];
+    Vec shadow_cam_light;
     unsigned int script;
     float mirror_plane_offset;
 } BgndMisc;
@@ -66,8 +66,6 @@ typedef struct BgndDataTable {
     unsigned int cam_ended_script;
     BgndMisc* misc;
 } BgndDataTable;
-
-typedef BgndDataTable ArtSection;
 
 typedef struct GlobalBackgroundEntry {
     const struct MkFileEntry* ssf_entry;

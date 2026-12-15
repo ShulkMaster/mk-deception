@@ -1,7 +1,7 @@
 #ifndef GAME_ANIM_TABLES_H
 #define GAME_ANIM_TABLES_H
 
-typedef struct AnimScript AniData;
+typedef struct AnimScript AnimScript;
 
 #define SHARED_ANI_JAX_PISTON_HIGH 0
 #define SHARED_ANI_CHEST_STUMBLE 1
@@ -164,12 +164,12 @@ typedef struct AnimScript AniData;
 #define KONQUEST_ANI_NPC_ATTACK 4
 #define KONQUEST_ANI_COUNT 36
 
-extern AniData* shared_ani[SHARED_ANI_COUNT];
-extern AniData* pz_shared_ani[PZ_ANI_COUNT];
-extern AniData* bgnd_animations[BGND_ANI_COUNT];
-extern AniData** bgnd_animation_table;
-extern AniData* konquest_animations[KONQUEST_ANI_COUNT];
-extern AniData* konq_nis_anims[20];
-extern AniData* npc_fast_anims[175];
+extern AnimScript* shared_ani[SHARED_ANI_COUNT];
+extern AnimScript* pz_shared_ani[PZ_ANI_COUNT];
+extern AnimScript* bgnd_animations[BGND_ANI_COUNT];
+extern AnimScript** bgnd_animation_table;
+extern AnimScript* konquest_animations[KONQUEST_ANI_COUNT];
+extern AnimScript* konq_nis_anims[20];
+extern AnimScript* npc_fast_anims[175];
 
 #endif

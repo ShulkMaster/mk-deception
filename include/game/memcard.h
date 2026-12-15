@@ -14,6 +14,7 @@ int init_memcard(void);
 extern "C"
 #endif
 int get_mu_access_progress(void);
+void set_mu_access_progress(int progress);
 void reset_storage_device_status_structure(int device);
 void storage_status_change_calculations(int device);
 int create_new_mk5_profile_file(int device);

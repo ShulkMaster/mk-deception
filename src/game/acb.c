@@ -157,7 +157,7 @@ void* get_movelist_strings(int* out_max) {
 
 void start_movelist(void) {
     MovelistPdata* movelist_pdata;
-    GameInfoPlyr* pad_ptr;
+    PlyrInfo* pad_ptr;
     int side_flag;
     int char_index;
     MkProc* proc;
@@ -238,7 +238,7 @@ static void add_move_desc(int style_index, const char* name, const char* button_
 static void init_movelist(MovelistPdata* movelist_pdata) {
     int row_count;
     int style_slot;
-    GameInfoPlyr* screen_wrapper;
+    PlyrInfo* screen_wrapper;
     PlyrPdata* char_data;
     MovelistRow* move_table;
     int row_index;
@@ -246,7 +246,7 @@ static void init_movelist(MovelistPdata* movelist_pdata) {
     ScreenObj* named_pfx;
     int half_obj_w;
     int half_screen_w;
-    MoveTableContainer* table_container;
+    FighterRuntimeData* table_container;
     ScriptSlot* cmo;
     char* row_rewrite_src;
     const char* row_name;

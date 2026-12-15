@@ -128,7 +128,7 @@ typedef struct KonquestNpc {
     Vec initial_position;
     float current_waypoint_angle;
     int state;
-    AniData* queued_animation;
+    AnimScript* queued_animation;
     float queued_animation_frame;
     unsigned int animation_flags;
     int conversation_count;

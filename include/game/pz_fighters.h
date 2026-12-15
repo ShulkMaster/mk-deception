@@ -7,7 +7,7 @@ typedef struct ScreenObj ScreenObj;
 typedef struct AniTextureControl AniTextureControl;
 typedef struct PuzzlePresentState PuzzlePresentState;
 typedef struct MkProc MkProc;
-typedef struct AnimScript AniData;
+typedef struct AnimScript AnimScript;
 typedef struct PuzzleAttackParameters PuzzleAttackParameters;
 typedef struct ScriptSlot ScriptSlot;
 typedef struct PuzzleFighterMove PuzzleFighterMove;
@@ -157,9 +157,9 @@ int pz_fighter_fatality_over(void);
 int pz_fighter_is_round_over(void);
 extern float p_plyr_pz_fighter_start(void);
 
-void pz_fighter_attack(AniData* animation, PuzzleAttackParameters* attack, int reaction);
+void pz_fighter_attack(AnimScript* animation, PuzzleAttackParameters* attack, int reaction);
 void pz_fighter_startup_attack(
-    AniData* animation, float frame, float blend_rate, float step, float weight,
+    AnimScript* animation, float frame, float blend_rate, float step, float weight,
     unsigned int voice_event, unsigned int whoosh_event, int transition,
     unsigned int reaction_mode, float desired_distance);
 

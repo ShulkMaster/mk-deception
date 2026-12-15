@@ -147,19 +147,7 @@ typedef struct PfxEmitterInstruction {
 #ifdef VERSION_SLUS_208_81
     char pad10[0x20];
 #endif
-    union {
-        PfxSpawnArguments spawn;
-        union {
-            struct {
-                int start;
-                int end;
-            } integer;
-            struct {
-                float start;
-                float end;
-            } scalar;
-        } value;
-    };
+    PfxSpawnArguments spawn;
 } PfxEmitterInstruction;
 
 typedef struct PfxVmEmitter {
