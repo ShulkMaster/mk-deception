@@ -35,7 +35,7 @@ typedef struct MkmaterialPluginData {
     unsigned int flags;
     float field_04;
     union {
-        unsigned char bytes_08[4];
+        RwRGBA tint;
         unsigned int word_08;
     };
     float field_0C;

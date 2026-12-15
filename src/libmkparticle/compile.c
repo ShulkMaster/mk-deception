@@ -41,10 +41,10 @@ static void check_update_code(PfxVm* pfx)
     int i;
 
     for (i = 0;
-         i < pfx_behavior(pfx, 0)->update_instruction_count;
+         i < pfx_behavior(pfx, 0)->update.count;
          i++) {
         PfxUpdateInstruction* instruction =
-            &pfx_behavior(pfx, 0)->update_instructions[i];
+            &pfx_behavior(pfx, 0)->update.instructions[i];
 
         if (instruction->opcode == 10 &&
             instruction->arguments.table.index_field.description == 0x302) {

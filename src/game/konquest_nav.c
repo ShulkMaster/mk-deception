@@ -374,16 +374,14 @@ static int nav_find_area_for_point(Vec* position) {
     int tileIndex = get_tile_from_position(position);
     KonquestTileRecord* tile;
     int i;
-    int areaOffset;
 
     if (tileIndex < 0) {
         return -1;
     }
     i = 0;
-    areaOffset = 0;
     tile = &konquest_pdata->tile_structs[tileIndex];
     while (i < tile->navigation_count) {
-        int areaIndex = tile->navigation_areas[areaOffset];
+        int areaIndex = tile->navigation_areas[i];
         int areaCount = konquest_pdata->nav_data->areaCount;
         struct NavArea* area;
 
@@ -396,7 +394,6 @@ static int nav_find_area_for_point(Vec* position) {
             return areaIndex;
         }
         i++;
-        areaOffset++;
     }
     return -1;
 }

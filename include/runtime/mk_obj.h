@@ -134,14 +134,9 @@ typedef struct ClothBone {
     char pad_5C[4];
     Vec collision_offset;
     char pad_6C[4];
-    union {
-        ClothCollisionPoint collision_points[3];
-        struct {
-            char pad_local_70[0x20];
-            Vec local_cloth_position;
-            char pad_local_9C[4];
-        };
-    };
+    ClothCollisionPoint collision_points[2];
+    Vec local_cloth_position;
+    char pad_9C[4];
     Vec target_vector;
     char pad_AC[4];
     Vec world_target;
@@ -185,7 +180,7 @@ typedef struct MkSobjFlags09 {
     unsigned int bit5 : 1;
     unsigned int bit4 : 1;
     unsigned int bit3 : 1;
-    unsigned int bit2 : 1;
+    unsigned int true_clip : 1;
     unsigned int has_pebbles : 1;
     unsigned int bit0 : 1;
 } MkSobjFlags09;
@@ -231,7 +226,7 @@ typedef struct MkSobj {
 } MkSobj;
 
 typedef struct LimbSet {
-    char pad00[0x780];
+    struct RwMatrix matrices[30];
     unsigned int moved_bones;
 } LimbSet;
 
@@ -289,15 +284,11 @@ typedef struct MkObj {
     int fallback_bone_index;
     int* matrix_indices;
     unsigned int matrix_count;
-    union {
-        void* field_5C;
-        MkObjItemAttachData* item_attach_data;
-        struct WeaponDefinition* weapon_definition;
-    };
+    struct WeaponDefinition* weapon_definition;
     int field_60;
     float bone_angle_64;
     float bone_angle_68;
-    void* ground_colls;
+    struct GroundCollisionEntry* ground_colls;
     float ground_colls_y;
     ClothBone* cloth_bones;
     unsigned int cloth_bone_count;
@@ -320,33 +311,24 @@ typedef struct MkObj {
     char padCC[4];
     union {
         struct {
-            union {
-                struct {
-                    Vec ang;
-                    unsigned int ang_pad;
-                };
-                RwMatrixPosition ang_row;
-            };
-            union {
-                struct {
-                    Vec ang_vel;
-                    unsigned int ang_vel_pad;
-                };
-                RwMatrixPosition ang_vel_row;
-            };
-            union {
-                struct {
-                    Vec scale;
-                    unsigned int scale_pad;
-                };
-                RwMatrixPosition scale_row;
-            };
+            Vec ang;
+            unsigned int ang_pad;
         };
+        RwMatrixPosition ang_row;
+    };
+    union {
         struct {
-            Quat orientation_quat;
-            char padE0_quat[0x0C];
-            Quat secondary_quat;
+            Vec ang_vel;
+            unsigned int ang_vel_pad;
         };
+        RwMatrixPosition ang_vel_row;
+    };
+    union {
+        struct {
+            Vec scale;
+            unsigned int scale_pad;
+        };
+        RwMatrixPosition scale_row;
     };
 } MkObj;
 
@@ -357,7 +339,6 @@ static inline MkBone* mk_obj_get_bone(MkObj* object, unsigned int index) {
 #ifndef __cplusplus
 RETAIL_LAYOUT_CHECK(MkFlippedBoneMapSizeCheck,
     sizeof(MkFlippedBoneMap) == 0x08);
-RETAIL_LAYOUT_CHECK(MkBoneSizeCheck, sizeof(MkBone) == 0x110);
 RETAIL_LAYOUT_CHECK(ClothCollisionPointSizeCheck,
     sizeof(ClothCollisionPoint) == 0x10);
 RETAIL_LAYOUT_CHECK(ClothBoneSizeCheck, sizeof(ClothBone) == 0x130);
@@ -365,8 +346,7 @@ RETAIL_LAYOUT_CHECK(MkxMemSizeCheck, sizeof(MkxMem) == 0x0C);
 RETAIL_LAYOUT_CHECK(MkSobjSizeCheck, sizeof(MkSobj) == 0x84);
 RETAIL_LAYOUT_CHECK(MksobjPluginDataSizeCheck,
     sizeof(MksobjPluginData) == 0x10);
-RETAIL_LAYOUT_CHECK(MkObjItemAttachDataSizeCheck,
-    sizeof(MkObjItemAttachData) == 0x70);
+
 RETAIL_LAYOUT_CHECK(MkObjSizeCheck, sizeof(MkObj) == 0x100);
 #endif
 
@@ -379,9 +359,9 @@ RpMaterial* sobj_find_material_by_id(MkSobj* sobj,
                                      unsigned int material_id);
 RpMaterial* sobj_find_material_with_texture(
     MkSobj* sobj, const char* texture_name);
-void sobj_set_priority(void* sobj, int priority);
-void hide_sobj(void* sobj);
-void unhide_sobj(void* sobj);
+void sobj_set_priority(MkSobj* sobj, int priority);
+void hide_sobj(MkSobj* sobj);
+void unhide_sobj(MkSobj* sobj);
 void hide_sobj_and_children(MkSobj* sobj);
 void unhide_sobj_and_children(MkSobj* sobj);
 
@@ -389,7 +369,7 @@ MkSobj* obj_create_sobjs_by_id(MkObj* obj, int id);
 MkSobj* obj_find_child_sobj_by_id(MkObj* obj, unsigned int id, int depth);
 int sobj_does_atomic_have_children(MkSobj* sobj);
 void set_true_clip_flag_on_sobj_and_children(MkSobj* sobj, int flag);
-void insert_fgnd_mkobj(void* obj);
+void insert_fgnd_mkobj(MkObj* obj);
 void update_mkobj(void* obj);
 void vdestroy_mksobj(MkSobj* sobj);
 void update_mksobj(MkSobj* sobj);
@@ -404,14 +384,14 @@ void obj_set_material_fade(MkObj* obj, unsigned int id, signed char alpha);
 struct MkProc* fade_material(float delta, MkObj* obj, unsigned int sobj_id,
                              unsigned int material_id, int frames);
 void obj_set_sobj_priority(MkObj* obj, int id, int priority);
-MkSobj* hide_sobj_by_sobj_id(void* obj, unsigned int id);
-MkSobj* unhide_sobj_by_sobj_id(void* obj, unsigned int id);
+MkSobj* hide_sobj_by_sobj_id(MkObj* obj, unsigned int id);
+MkSobj* unhide_sobj_by_sobj_id(MkObj* obj, unsigned int id);
 void hide_obj(void* obj);
 void unhide_obj(void* obj);
 MkSobj* obj_first_sobj(MkObj* obj);
-void sobj_disable_blending(void* sobj);
+void sobj_disable_blending(MkSobj* sobj);
 void obj_create_sobjs(MkObj* obj);
-void obj_set_z_offsets(void* obj, float offset);
+void obj_set_z_offsets(MkObj* obj, float offset);
 void sobj_use_material_color(MkSobj* sobj);
 void sobj_swap_material_texture(
     MkSobj* sobj, unsigned int material_id, RwTexture* texture);
@@ -433,7 +413,7 @@ void create_shadow_proc(int pid, struct PlyrPdata* controller, MkObj* source,
                         MkObj* shadow);
 void limb_sever_hide_z_meat_chunks_all(MkObj* obj);
 void obj_set_all_sobjs_priority(MkObj* obj, int priority);
-void obj_set_pos_vel(MkObj* obj, void* velocity);
+void obj_set_pos_vel(MkObj* obj, Vec* velocity);
 void render_fgnd_mkobjs(void);
 extern unsigned int uploaded_light_state;
 RwTexture* material_get_texture_pointer(
@@ -442,9 +422,9 @@ void material_set_texture_pointer(
     RpMaterial* material, RwTexture* texture, int use_matfx);
 void* get_mkx_mem(void* allocation);
 MkObj* get_mkobj(int type, RpClump* clump);
-void destroy_clump(void* clump);
+void destroy_clump(RpClump* clump);
 MkObj* get_mkobj_frame(int type, RwFrame* frame);
-void destroy_mkobj(void* obj);
+void destroy_mkobj(MkObj* obj);
 
 extern MkPtr* fgnd_mkobj_list;
 extern MkPtr* board_piece_light_list;
@@ -454,7 +434,7 @@ extern MkPtr* gore2_light_list;
 extern MkPtr* special_light_list;
 extern MkPtr* weapon_trail_light_list;
 
-void set_bone_world_pos(void* obj, int bone, void* pos);
+void set_bone_world_pos(MkObj* obj, int bone, Vec* pos);
 
 void destroy_mkobjs_oid(int oid);
 
@@ -481,63 +461,65 @@ typedef struct ScalePdata {
     float elapsed;
 } ScalePdata;
 
-extern void insert_ground_me_mkobj(void* obj);
-void remove_fgnd_mkobj(void* obj);
+extern void insert_ground_me_mkobj(MkObj* obj);
+void remove_fgnd_mkobj(MkObj* obj);
 RpMaterial* obj_find_material_by_id(MkObj* obj, int material_id);
 void obj_set_gravity(MkObj* object, float gravity);
-void pull_bone_hierarchy_mkobj(void* obj);
-void material_set_zbias(void* material, float zbias);
-void hide_atomic(void* atomic);
-void obj_set_ang_vel(MkObj* object, void* velocity);
-void* get_bone_with_tag(void* object, int tag);
+void pull_bone_hierarchy_mkobj(MkObj* obj);
+void material_set_zbias(RpMaterial* material, float zbias);
+void hide_atomic(RpAtomic* atomic);
+void obj_set_ang_vel(MkObj* obj, Vec* velocity);
+MkBone* get_bone_with_tag(MkObj* obj, int tag);
 void limb_sever_show_z_meat_chunks_all(MkObj* object);
-void unhide_atomic(void* atomic);
+void unhide_atomic(RpAtomic* atomic);
 void init_weapon_trail_light_list(void);
 void mkobj_zero_bone_rots(MkObj* object);
-void* mkobj_get_matrix(void* obj);
+struct RwMatrix* mkobj_get_matrix(MkObj* obj);
 extern MkPtr* plyr_light_list;
 void bind_rplight_to_obj(RpLight* light, MkObj* obj);
 extern MkPtr* point_light_list;
 extern MkPtr* skinned_obj_light_list;
 extern MkPtr* bgnd_spec_light_list;
-void obj_set_light_flag(void* object, int flag);
+void obj_set_light_flag(MkObj* obj, int flag);
 void obj_set_flipped_bones(MkObj* obj, MkFlippedBoneMap* bone_map);
-void obj_set_ground_colls(void* object, void* value);
+void obj_set_ground_colls(MkObj* obj, struct GroundCollisionEntry* colls);
 void mkobj_bones_dest_mat_no_update(MkObj* object);
-void sobj_set_ang(MkSobj* sobj, void* value);
+void sobj_set_ang(MkSobj* sobj, Vec* ang);
 void kill_head_tracking(void);
 void sobj_get_pos_vel(MkSobj* sobj, Vec* out);
 void get_bone_relative_pos(MkObj* obj, int bone, Vec* out);
 void obj_clear_bone_collapse_flag(MkObj* object, int bone);
 void obj_force_culling_off(MkObj* object);
 void mks_set_flipped_bones(MkFlippedBoneMap* bone_map);
-void material_set_reflection_texture(void* material, void* texture);
-void material_restore_reflection_texture(void* material);
-void material_cache_reflection_texture(void* material);
-void obj_set_ang(void* object, void* value);
-void obj_set_ground_colls_y(void* object, float value);
-void obj_get_ang(void* out, void* object);
-void sobj_set_pos(MkSobj* sobj, void* value);
-void sobj_set_ang_vel(MkSobj* sobj, void* value);
+void material_set_reflection_texture(RpMaterial* material,
+                                     RwTexture* texture);
+void material_restore_reflection_texture(RpMaterial* material);
+void material_cache_reflection_texture(RpMaterial* material);
+void obj_set_ang(MkObj* obj, Vec* ang);
+void obj_set_ground_colls_y(MkObj* obj, float y);
+void obj_get_ang(MkObj* obj, Vec* out);
+void sobj_set_pos(MkSobj* sobj, Vec* pos);
+void sobj_set_ang_vel(MkSobj* sobj, Vec* velocity);
 void obj_enable_grounding(MkObj* obj);
 void sobj_no_zwrite(MkSobj* sobj);
 void sobj_get_pos(MkSobj* sobj, Vec* out);
 void obj_turn_gravity_off(MkObj* obj);
-Quat* obj_get_bone_rot_quat(void* obj, int bone);
+Quat* obj_get_bone_rot_quat(MkObj* obj, int bone);
 void obj_set_sobj_pos(MkObj* obj, unsigned int id, Vec* pos);
 LimbSet* limb_sever_find_limbset(PlyrInfo* player);
 void auto_calc_limbobj_bone_world_pos(MkObj* obj, int bone);
 void obj_set_bone_collapse_flag(MkObj* obj, int bone);
 void limb_sever_reset_limbs(PlyrInfo* player);
 void sobj_get_ang_vel(MkSobj* sobj, Vec* out);
-void* start_scale_proc(void* obj, void* script);
-void obj_set_scale(MkObj*, void*);
-void limb_sever_show_z_meat_chunks(MkObj* obj, int limb, int show_all);
+ScalePdata* start_scale_proc(MkObj* obj, ScaleScriptEntry* script);
+void obj_set_scale(MkObj* obj, Vec* scale);
+void limb_sever_show_z_meat_chunks(MkObj* obj, int limb,
+                                   int include_children);
 void obj_match_pos_ang_to_src_obj(MkObj* destination, MkObj* source);
-void limb_sever_show_z_meat_chunks_all_plyr_num(int a);
+void limb_sever_show_z_meat_chunks_all_plyr_num(int plyr);
 void sobj_get_ang(MkSobj* sobj, Vec* out);
 void obj_get_pos_vel(MkObj* obj, Vec* out);
-void sobj_set_pos_vel(MkSobj* sobj, void* value);
+void sobj_set_pos_vel(MkSobj* sobj, Vec* velocity);
 void obj_get_scale(MkObj* obj, Vec* out);
 void mks_start_goro_arms_fixup(void);
 void delete_light_lists(void);
@@ -547,6 +529,6 @@ void mkobj_get_matrix_at(MkObj* obj, Vec* at);
 MkObj* obj_sever_limb(
     MkObj* obj, int limb, Vec* limb_velocities, int include_children);
 void obj_get_ang_vel(MkObj* obj, Vec* out);
-void sobj_set_alpha(void* sobj, int alpha);
-int is_sobj_hidden(void* sobj);
+void sobj_set_alpha(MkSobj* sobj, int alpha);
+int is_sobj_hidden(MkSobj* sobj);
 #endif

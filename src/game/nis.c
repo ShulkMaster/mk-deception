@@ -75,9 +75,6 @@ static float p_check_skip_nis(void);
 static float p_run_nis_cancel_function(void);
 static float p_run_nis_scene(void);
 
-static void mkproc_sleep(void) {
-    aproc->vtbl->sleep();
-}
 
 void show_shujinko_unlock_screen(int string_id) {
     int x_pos;
@@ -90,7 +87,7 @@ void show_shujinko_unlock_screen(int string_id) {
     insert_2d_obj((ScreenObj*)str_obj);
     fade_from_black(8, 1);
     _mkproc_sleep_ticks = 180.0f;
-    mkproc_sleep();
+    aproc->vtbl->sleep();
     _create_mkproc_generic_tinystack(0x9031, NIS_PROC_PRIORITY, p_fade_fullscreen_image, 0, 0);
 }
 
@@ -99,18 +96,18 @@ static float p_fade_fullscreen_image(void) {
     unsigned int alpha;
 
     _mkproc_sleep_ticks = 60.0f;
-    mkproc_sleep();
+    aproc->vtbl->sleep();
     sleep_ticks = 1.0f;
     alpha = 0xFF;
     while ((unsigned char)alpha > 2) {
         pfx_2d_obj_set_alpha_by_id(0x7F01, alpha);
         _mkproc_sleep_ticks = sleep_ticks;
-        mkproc_sleep();
+        aproc->vtbl->sleep();
         alpha -= 2;
     }
     pfx_2d_obj_set_alpha_by_id(0x7F01, 0);
     _mkproc_sleep_ticks = sleep_ticks;
-    mkproc_sleep();
+    aproc->vtbl->sleep();
     delete_screen_obj_oid(0x7F01);
     return -1.0f;
 }
@@ -189,7 +186,7 @@ float p_konquest_ending(void) {
     setup_sound_banks(8);
     wait_for_sound_banks_to_load();
     _mkproc_sleep_ticks = 1.0f;
-    mkproc_sleep();
+    aproc->vtbl->sleep();
     xfer_proc(info->plyr0.idle_proc, p_idle);
     xfer_proc(info->plyr1.idle_proc, p_idle);
     kill_head_tracking();
@@ -328,7 +325,7 @@ void nis_wait_for_event(int event, int timeout) {
             timeout--;
         }
         _mkproc_sleep_ticks = sleep_ticks;
-        mkproc_sleep();
+        aproc->vtbl->sleep();
     }
 }
 

@@ -32,7 +32,6 @@ static RwCamera* ShadowCamera;
 static RpAtomic* shadow_getFirstAtomic(RpAtomic* atomic, void* out);
 static int Im2DRenderQuad(int alpha, float p1, float p2, float p3,
                           float p4, float depth, float p6, float p7);
-static inline void shadow_destroy_shadowbox(MkObj** box_ptr);
 
 struct Im2DVertex {
     float u;
@@ -45,19 +44,6 @@ struct Im2DVertex {
     float x;
     float y;
 };
-
-static inline void shadow_destroy_shadowbox(MkObj** box_ptr) {
-    MkObj* box;
-
-    box = *box_ptr;
-    if (box == NULL) {
-        return;
-    }
-    if (box->hdr.instance != 0) {
-        box->hdr.typed_vtbl->destroy(&box->hdr);
-    }
-    *box_ptr = NULL;
-}
 
 static int Im2DRenderQuad(int alpha, float p1, float p2, float p3,
                           float p4, float depth, float p6, float p7) {
@@ -336,7 +322,6 @@ static RpAtomic* shadow_getFirstAtomic(RpAtomic* atomic, void* out) {
 int init_shadow_system(void) {
     unsigned int resolution;
     unsigned int aa_resolution;
-    RwRaster* raster;
 
     if (ShadowCamera != NULL) {
         return 1;
@@ -356,16 +341,14 @@ int init_shadow_system(void) {
     if (ShadowIPCamera == NULL) {
         return 0;
     }
-    raster = ShadowRasterCreate(resolution);
-    ShadowCameraRaster = raster;
-    if (raster == NULL) {
+    ShadowCameraRaster = ShadowRasterCreate(resolution);
+    if (ShadowCameraRaster == NULL) {
         return 0;
     }
-    ShadowCamera->frameBuffer = raster;
+    ShadowCamera->frameBuffer = ShadowCameraRaster;
     if (ShadowAA != 0 && ShadowRasterAA == NULL) {
-        raster = ShadowRasterCreate(aa_resolution);
-        ShadowRasterAA = raster;
-        if (raster == NULL) {
+        ShadowRasterAA = ShadowRasterCreate(aa_resolution);
+        if (ShadowRasterAA == NULL) {
             return 0;
         }
     }
@@ -376,7 +359,6 @@ int init_shadow_system(void) {
 int SetupShadow(PlyrPdata* owner) {
     RpMaterial* material;
     MkSobj* sobj;
-    unsigned int filter;
 
     owner->shadow_raster = RwRasterCreate(save_res_for_shadowbox,
                                             save_res_for_shadowbox, 0x20,
@@ -411,12 +393,9 @@ int SetupShadow(PlyrPdata* owner) {
     if (material != NULL) {
         material->texture = RwTextureCreate(owner->shadow_raster);
         if (material->texture != NULL) {
-            filter = material->texture->filter_flags;
-            filter = (filter & ~0xFF) | 2;
-            material->texture->filter_flags = filter;
-            filter = material->texture->filter_flags;
-            filter = (filter & 0xFFFF00FF) | 0x3300;
-            material->texture->filter_flags = filter;
+            material->texture->filter_flags = (material->texture->filter_flags & ~0xFF) | 2;
+            material->texture->filter_flags =
+                (material->texture->filter_flags & 0xFFFF00FF) | 0x3300;
             owner->shadow_texture = material->texture;
         }
     }
@@ -490,8 +469,7 @@ int UpdateShadowCameraLightSource(const float* angles) {
     return 1;
 }
 
-void UpdateShadow(MkObj* fighter_object, PlyrPdata* owner, MkObj* object) {
-    MkObj* fighter;
+void UpdateShadow(MkObj* fighter, PlyrPdata* owner, MkObj* object) {
     RwMatrix* dir_matrix;
     MkObj* validated;
     MKVECTOR center;
@@ -524,9 +502,7 @@ void UpdateShadow(MkObj* fighter_object, PlyrPdata* owner, MkObj* object) {
     float angle;
     float mag_a;
     float mag_b;
-    int clear_flags;
 
-    fighter = fighter_object;
     shadow_scale = 1.7f;
     if (owner->character_id == 0x1D) {
         shadow_scale = 2.5f;
@@ -563,9 +539,8 @@ void UpdateShadow(MkObj* fighter_object, PlyrPdata* owner, MkObj* object) {
             ShadowCameraUpdate(ShadowCamera, validated->clump, 0);
         }
     }
-    clear_flags = ShadowAA;
     ShadowCameraUpdate_flag = 0;
-    if (clear_flags != 0) {
+    if (ShadowAA != 0) {
         ShadowRasterResample(owner->shadow_raster, ShadowCameraRaster, ShadowIPCamera);
         owner->shadow_blur_raster = ShadowRasterAA;
     } else {
@@ -656,15 +631,6 @@ void init_shadow(PlyrPdata* owner, MkObj* object) {
             &object->frame->modelling);
     }
     if (SetupShadow(owner) == 0) {
-        if (owner->shadow_raster != NULL) {
-            RwRasterDestroy(owner->shadow_raster);
-            owner->shadow_raster = NULL;
-        }
-        if (owner->shadow_texture != NULL) {
-            owner->shadow_texture->raster = NULL;
-            RwTextureDestroy(owner->shadow_texture);
-            owner->shadow_texture = NULL;
-        }
-        shadow_destroy_shadowbox(&owner->shadowbox);
+        TearDownShadow(owner);
     }
 }

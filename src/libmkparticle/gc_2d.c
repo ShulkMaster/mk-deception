@@ -105,6 +105,5 @@ void native2d_instance_geometry(Pfx2dObj* obj) {
 }
 
 void native2d_init_object(Pfx2dObj* obj) {
-    memset(obj->gpu, 0,
-           RW_OFFSET_OF(Pfx2dObj, padB8) - RW_OFFSET_OF(Pfx2dObj, gpu));
+    memset(obj->gpu, 0, sizeof(obj->gpu) + sizeof(obj->alpha_texture));
 }

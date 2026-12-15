@@ -6,11 +6,11 @@
 
 #include "fdlibm.h"
 
-static PfxVmField* fieldstack[2] = { 0, 0 };
+static PfxFieldDescription* fieldstack[2] = { 0, 0 };
 static int fieldstack_top;
 PfxVm* g_current_effect;
 
-static void push_field(PfxVmField* field)
+static void push_field(PfxFieldDescription* field)
 {
     int top = fieldstack_top;
     if (top < 2) {
@@ -19,7 +19,7 @@ static void push_field(PfxVmField* field)
     }
 }
 
-static void pop_field(PfxVmField** field)
+static void pop_field(PfxFieldDescription** field)
 {
     if (fieldstack_top > 0) {
         int top = fieldstack_top - 1;
@@ -476,12 +476,12 @@ static void do_texture_anim(float frame_time, int count,
     int index;
     const PfxTextureFrame* frames;
     animation.frame_time = arguments->texture_anim.frame_time;
-    animation.mode = arguments->texture_anim.first_frame;
+    animation.mode = arguments->texture_anim.mode;
     animation.frame_count = arguments->texture_anim.frame_count;
     source = arguments->texture_anim.frame_source;
     frames = source->frames;
     for (index = 0; index < count; index++) {
-        int frame = arguments->texture_anim.mode +
+        int frame = arguments->texture_anim.frame_offset +
                     pfx_texture_getframe(&animation, *(const float*)ages);
         *(PfxTextureFrame*)destination = frames[frame];
         destination += texture_stride;
@@ -537,9 +537,9 @@ void pfxvm_execute_behavior_update(PfxBehavior* behavior, float frame_time)
     if (behavior->particle_count == 0) {
         return;
     }
-    instruction = behavior->update_instructions;
+    instruction = behavior->update.instructions;
     for (instruction_index = 0;
-         instruction_index < behavior->update_instruction_count;
+         instruction_index < behavior->update.count;
          instruction_index++, instruction++) {
         previous = &behavior->previous_streams[instruction->field.stream];
         current = &behavior->current_streams[instruction->field.stream];
@@ -633,7 +633,7 @@ void pfxvm_execute_behavior_update(PfxBehavior* behavior, float frame_time)
             break;
         case 10: {
             PfxSpawnTable* table;
-            PfxVmField* index_field =
+            PfxFieldDescription* index_field =
                 &instruction->arguments.table.index_field;
             unsigned char* index_values =
                 behavior->previous_streams[index_field->stream].data +
@@ -655,8 +655,8 @@ void pfxvm_execute_behavior_update(PfxBehavior* behavior, float frame_time)
             break;
         }
         case 11: {
-            PfxVmField* bounce_field;
-            PfxVmField* velocity_field = &instruction->arguments.field;
+            PfxFieldDescription* bounce_field;
+            PfxFieldDescription* velocity_field = &instruction->arguments.field;
             float bounce_scale = instruction->scalar_04;
             unsigned char* updated_bounce_counts;
             unsigned char* velocities;
@@ -770,24 +770,23 @@ void pfxvm_execute_behavior_update(PfxBehavior* behavior, float frame_time)
     }
 }
 
-void set_vm_field(PfxVmField* field, unsigned int description) {
+void set_vm_field(PfxFieldDescription* field, unsigned int description) {
     field->description = description;
     field->stream = map_field_to_stream(description);
 }
-
-static PfxUpdateInstruction dummy_instruction;
 
 static PfxUpdateInstruction* add_update_insn(PfxBehavior* behavior,
                                              int opcode,
                                              unsigned int field)
 {
+    static PfxUpdateInstruction dummy_instruction;
     PfxUpdateInstruction* instruction;
-    int index = behavior->update_instruction_count;
+    int index = behavior->update.count;
     if (index >= 12) {
         return &dummy_instruction;
     }
-    behavior->update_instruction_count = index + 1;
-    instruction = &behavior->update_instructions[index];
+    behavior->update.count = index + 1;
+    instruction = &behavior->update.instructions[index];
     instruction->opcode = opcode;
     set_vm_field(&instruction->field, field);
     return instruction;
@@ -916,8 +915,8 @@ void pfxvm_update_animate_texture(PfxBehavior* behavior,
     set_vm_field(&instruction->arguments.texture_anim.age_field, age_field);
     instruction->arguments.texture_anim.frame_time = frame_time;
     instruction->arguments.texture_anim.frame_count = frame_count;
-    instruction->arguments.texture_anim.mode = frame_offset;
-    instruction->arguments.texture_anim.first_frame = mode;
+    instruction->arguments.texture_anim.frame_offset = frame_offset;
+    instruction->arguments.texture_anim.mode = mode;
     instruction->arguments.texture_anim.frame_source = frame_source;
 }
 

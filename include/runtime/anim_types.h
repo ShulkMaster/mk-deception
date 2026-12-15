@@ -6,7 +6,6 @@
 #include "runtime/mk_proc.h"
 
 typedef struct AnimTagFrame AnimTagFrame;
-typedef struct AnimEntryName AnimEntryName;
 typedef struct AnimScript AniData;
 typedef struct MkObj MkObj;
 typedef struct PlyrPdata PlyrPdata;
@@ -23,7 +22,8 @@ typedef struct AnimMergedChannelHeader {
 } AnimMergedChannelHeader;
 
 typedef struct AnimScript {
-    char pad00[0x18];
+    unsigned int identifier;
+    char name[0x14];
     unsigned int frame_count;
     int track_count;
     unsigned int merged_frame_stride;
@@ -40,6 +40,14 @@ typedef struct AnimScript {
     };
 } AnimScript;
 
+#ifdef VERSION_GQNE5D
+#define ANIM_PDATA_SIZE 0x104
+#endif
+
+#ifdef VERSION_SLUS_208_81
+#define ANIM_PDATA_SIZE 0x100
+#endif
+
 typedef struct AnimPdata {
     MkHdr hdr;
     MkProc* proc;
@@ -52,8 +60,6 @@ typedef struct AnimPdata {
     unsigned int last_exec_tick;
     unsigned int updates_this_tick;
     union {
-        unsigned int script_word;
-        AnimEntryName* script_entry;
         AniData* animation;
         AnimScript* script;
     };
@@ -98,7 +104,9 @@ typedef struct AnimPdata {
     int track_capacity;
     void** track_data;
     AnimTagFrame* tag_frame;
+#ifdef VERSION_GQNE5D
     unsigned char* bone_remap;
+#endif
     AnimScript* hand_anim_script;
     AnimScript* next_hand_script;
     float hand_transition_frames;
@@ -112,6 +120,6 @@ typedef struct AnimPdata {
     char pad100[4];
 } AnimPdata;
 
-RETAIL_LAYOUT_CHECK(AnimPdataSizeCheck, sizeof(AnimPdata) == 0x104);
+RETAIL_LAYOUT_CHECK(AnimPdataSizeCheck, sizeof(AnimPdata) == ANIM_PDATA_SIZE);
 
 #endif

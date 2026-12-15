@@ -10,6 +10,12 @@ struct OptionsSoundPdata {
     MslSoundHandle sound_handle;
 };
 
+struct PauseMenuPdata {
+    MkHdr hdr;
+    int player;
+    int was_paused;
+};
+
 extern int target_game_mode;
 
 extern int need_to_reload_systemart;

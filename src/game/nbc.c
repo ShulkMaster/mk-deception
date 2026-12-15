@@ -4,17 +4,17 @@
 #include "runtime/utils.h"
 
 struct TextTableInfo {
-    const char** strings;
+    const char* (*strings)[NBC_LANGUAGE_COUNT];
     int count;
 };
 
-const char* nbc_general_text[] = {
+const char* nbc_general_text[][NBC_LANGUAGE_COUNT] = {
 #include "game/nbc_general_text.inc"
 };
 
 struct TextTableInfo text_table_info[] = {
-    {gc_mc_msg_text, 0x91},
-    {nbc_general_text, 0x4E},
+    {gc_mc_msg_text, sizeof(gc_mc_msg_text) / sizeof(gc_mc_msg_text[0])},
+    {nbc_general_text, sizeof(nbc_general_text) / sizeof(nbc_general_text[0])},
 };
 
 void set_u8_bit(unsigned char* bits, int num_bits, int bit, int value) {
@@ -54,9 +54,9 @@ int get_u8_bit(unsigned char* bits, int num_bits, int bit) {
 
 const char* nbc_find_text(int index, int table) {
     int language;
-    const char** strings;
+    const char* (*strings)[NBC_LANGUAGE_COUNT];
 
-    if (table < 0 || (unsigned int)table >= 2) {
+    if (table < 0 || (unsigned int)table >= sizeof(text_table_info) / sizeof(text_table_info[0])) {
         return " ";
     }
     if (index < 0 || index >= text_table_info[table].count) {
@@ -66,11 +66,11 @@ const char* nbc_find_text(int index, int table) {
     if (language == 5) {
         language = 0;
     }
-    if (language < 0 || language >= 5) {
+    if (language < 0 || language >= NBC_LANGUAGE_COUNT) {
         return " ";
     }
     strings = text_table_info[table].strings;
-    return (strings + index * 5)[language];
+    return strings[index][language];
 }
 
 int nbc_get_language(void) {
@@ -105,15 +105,12 @@ void eat_switch_action(int player, int action) {
 }
 
 int check_switch_action(int player, int action) {
-    int result;
-
     if (player == -1) {
         return 0;
     }
     switch (action) {
     case 2:
-        result = check_switch_edge(player, 6);
-        if (result != 0) {
+        if (check_switch_edge(player, 6)) {
             return 1;
         }
         break;
@@ -123,14 +120,12 @@ int check_switch_action(int player, int action) {
         }
         break;
     case 1:
-        result = check_switch_edge(player, 7);
-        if (result != 0) {
+        if (check_switch_edge(player, 7)) {
             return 1;
         }
         break;
     case 3:
-        result = check_switch_edge(player, 5);
-        if (result != 0) {
+        if (check_switch_edge(player, 5)) {
             return 1;
         }
         break;

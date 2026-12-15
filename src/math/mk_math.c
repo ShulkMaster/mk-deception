@@ -212,14 +212,7 @@ float xz_unit_vector_recip(Vec* out, Vec* from, Vec* to) {
 }
 
 void xz_unit_vector(Vec* out, Vec* from, Vec* to) {
-    float inv;
-
-    out->y = 0.0f;
-    out->x = to->x - from->x;
-    out->z = to->z - from->z;
-    inv = mk_inv_sqrt(out->x * out->x + out->z * out->z);
-    out->x = out->x * inv;
-    out->z *= inv;
+    xz_unit_vector_recip(out, from, to);
 }
 
 float xz_to_y_ang(Vec* v) {
@@ -266,17 +259,11 @@ void uv_from_angles_xy(Vec* out, float angX, float angY) {
 float uv_v3_to_v3_dist(Vec* out, Vec* from, Vec* to) {
     float len;
     float inv;
-    float x_squared;
-    float y_squared;
-    float z_squared;
 
     out->x = to->x - from->x;
     out->y = to->y - from->y;
     out->z = to->z - from->z;
-    x_squared = out->x * out->x;
-    y_squared = out->y * out->y;
-    z_squared = out->z * out->z;
-    len = gxMathFastSqrt(z_squared + (x_squared + y_squared));
+    len = gxMathFastSqrt(out->x * out->x + out->y * out->y + out->z * out->z);
     if (len > 0.0f) {
         inv = 1.0f / len;
     } else {
@@ -402,11 +389,9 @@ float norm_angle(float ang) {
 
 void v3_to_xz_ang(Vec* ang, Vec* v) {
     float len;
-    float length_squared;
     ang->z = gxMathArcTanYX(v->y, v->x);
     ang->y = 0.0f;
-    length_squared = v->x * v->x + v->y * v->y;
-    len = gxMathFastSqrt(length_squared);
+    len = gxMathFastSqrt(v->x * v->x + v->y * v->y);
     ang->x = gxMathArcTanYX(v->z, len);
 }
 
@@ -519,15 +504,6 @@ float quat_extract_ang_y(Quat* q) {
     }
 }
 
-static inline void interpolate_quat_components(
-    Quat* out, const Quat* q1, const Quat* q2,
-    float weight_1, float weight_2) {
-    out->x = weight_1 * q1->x + weight_2 * q2->x;
-    out->y = weight_1 * q1->y + weight_2 * q2->y;
-    out->z = weight_1 * q1->z + weight_2 * q2->z;
-    out->w = weight_1 * q1->w + weight_2 * q2->w;
-}
-
 void interp_quat(Quat* out, Quat* q1, Quat* q2, float t) {
     float oneMinusT;
     float dot;
@@ -557,7 +533,10 @@ void interp_quat(Quat* out, Quat* q1, Quat* q2, float t) {
         oneMinusT = invSin * gxMathSin(oneMinusT * theta);
     }
     oneMinusT *= sign;
-    interpolate_quat_components(out, q1, q2, t, oneMinusT);
+    out->x = t * q1->x + oneMinusT * q2->x;
+    out->y = t * q1->y + oneMinusT * q2->y;
+    out->z = t * q1->z + oneMinusT * q2->z;
+    out->w = t * q1->w + oneMinusT * q2->w;
     if (dot > 1.001f) {
         len = out->x * out->x + out->y * out->y + out->z * out->z + out->w * out->w;
         if (len < 0.999f || len > 1.001f) {

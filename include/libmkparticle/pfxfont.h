@@ -34,10 +34,6 @@ typedef struct FontMetrics {
     GlyphMetrics glyphs[1];
 } FontMetrics;
 
-static inline float font_metrics_get_cell_height(FontMetrics* metrics) {
-    return metrics->cell_height;
-}
-
 typedef struct PfxFontSlot {
     FontFace* face;
     FontMetrics* metrics;
@@ -73,13 +69,10 @@ typedef struct PfxFontInstance {
 
 typedef struct PfxFontString {
     PfxFontTransform* transform;
-    char pad04[0x50];
+    char transform_storage[0x50];
     int height;
     int width;
-    union {
-        FontFace* face;
-        RwTexture* texture;
-    };
+    FontFace* face;
     PfxFontInstance instance0;
 } PfxFontString;
 

@@ -88,7 +88,7 @@ static void _pfxvm_init_divert(unsigned char* data, int stride, int count,
 void _pfxvm_execute_initial_behavior(PfxBehavior* behavior, float frame_time)
 {
     const int particle_count = behavior->active_particle_count;
-    PfxInitInstruction* instruction = behavior->init_instructions;
+    PfxInitInstruction* instruction = behavior->init.instructions;
     unsigned char* destination;
     int stride;
     int index;
@@ -97,7 +97,7 @@ void _pfxvm_execute_initial_behavior(PfxBehavior* behavior, float frame_time)
         return;
     }
 
-    for (index = 0; index < behavior->init_instruction_count;
+    for (index = 0; index < behavior->init.count;
          index++, instruction++) {
         destination =
             behavior->current_streams[instruction->field.stream].data +
@@ -151,9 +151,8 @@ void pfxvm_initial_set_float_range(PfxBehavior* behavior, unsigned int field,
                                    PfxFloatRange* range)
 {
     PfxInitInstruction* instruction = add_init_insn(behavior, 2, field);
-    PfxFloatRange* destination = &instruction->argument.range;
 
-    memcpy(destination, range, sizeof(*range));
+    memcpy(&instruction->argument.range, range, sizeof(*range));
 }
 
 void pfxvm_initial_multiply_float_range(PfxBehavior* behavior,
@@ -161,9 +160,8 @@ void pfxvm_initial_multiply_float_range(PfxBehavior* behavior,
                                         PfxFloatRange* range)
 {
     PfxInitInstruction* instruction = add_init_insn(behavior, 3, field);
-    PfxFloatRange* destination = &instruction->argument.range;
 
-    memcpy(destination, range, sizeof(*range));
+    memcpy(&instruction->argument.range, range, sizeof(*range));
 }
 
 void pfxvm_initial_add_v3(PfxBehavior* behavior, unsigned int field,
@@ -178,7 +176,6 @@ void pfxvm_initial_divert(PfxBehavior* behavior, unsigned int field,
                           PfxFloatRange* range)
 {
     PfxInitInstruction* instruction = add_init_insn(behavior, 5, field);
-    PfxFloatRange* destination = &instruction->argument.range;
 
-    memcpy(destination, range, sizeof(*range));
+    memcpy(&instruction->argument.range, range, sizeof(*range));
 }

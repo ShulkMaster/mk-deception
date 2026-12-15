@@ -10,6 +10,7 @@ class ScreenActionStack;
 
 enum {
     kArgSetFocus = 0x3F6,
+    kArgExitSpecial = 0x3EE,
     kArgSetConfirmUser = 0x3FA,
     kArgPlayUntil = 0x3FD,
     kArgBlockUntil = 0x3FF,

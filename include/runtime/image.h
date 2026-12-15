@@ -76,7 +76,7 @@ struct AniTextureControl {
     RpMaterial* materials[3];
     RpAtomic* atomic;
     ScreenObj* screen_obj;
-    int screen_obj_instance;
+    unsigned int screen_obj_instance;
     RwTexture* textures[44];
     RwTexture* alpha_textures[44];
 };

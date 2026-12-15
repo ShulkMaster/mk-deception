@@ -2,6 +2,8 @@
 #define GAME_PROJECTILE_H
 
 #include "math/gxVect.h"
+#include "msl/msl_types.h"
+#include "runtime/mk_struct.h"
 
 typedef struct ProjectileImpaleInfo {
     int parent_bone;
@@ -14,6 +16,70 @@ typedef struct ProjectileImpaleInfo {
 typedef struct MkObj MkObj;
 typedef struct LightDef LightDef;
 typedef struct PlyrPdata PlyrPdata;
+
+union ProjectileTarget {
+    PlyrPdata* impaled_target;
+    struct ProjectilePdata* retarget_source;
+};
+
+struct ProjectileFlagBits {
+    unsigned int impale_info_set : 1;
+    unsigned int random_position_set : 1;
+    unsigned int random_rotation_set : 1;
+    unsigned int collision_info_set : 1;
+    unsigned int hit_script_set : 1;
+    unsigned int end_script_set : 1;
+    unsigned int block_script_set : 1;
+    unsigned int ground_script_set : 1;
+    unsigned int velocity_damping_set : 1;
+    unsigned int not_duckable : 1;
+    unsigned int track_2d : 1;
+    unsigned int track_3d : 1;
+    unsigned int continue_through_hit : 1;
+};
+
+union ProjectileFlags {
+    unsigned int word;
+    struct ProjectileFlagBits bits;
+};
+
+struct ProjectilePdata {
+    MkHdr hdr;
+    MkProcLatch player_process_latch;
+    union ProjectileTarget target;
+    MkObj* retarget_object;
+    struct MkProc* process;
+    unsigned int process_instance;
+    MkObj* source_object;
+    unsigned int source_object_instance;
+    MkObj* object;
+    unsigned int object_instance;
+    float max_ticks;
+    unsigned int hit_script_index;
+    unsigned int end_callback_index;
+    unsigned int block_script_index;
+    unsigned int ground_script_index;
+    int reaction;
+    float reaction_scale;
+    int reaction_flags;
+    float collision_radius;
+    float collision_height;
+    float collision_depth;
+    float ground_collision_ticks;
+    float ground_height;
+    Vec velocity_damping;
+    Vec target_position;
+    ProjectileImpaleInfo* impale_info;
+    Vec random_position;
+    Vec random_rotation;
+    MslSoundHandle sound_handle;
+    MkObj* tracking_light;
+    unsigned int tracking_light_instance;
+    int flight_sound;
+    int impact_sound;
+    int down_sound;
+    union ProjectileFlags flags;
+};
 
 #ifdef __cplusplus
 extern "C" {

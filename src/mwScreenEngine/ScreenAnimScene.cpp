@@ -52,7 +52,7 @@ int ScreenAnimScene::CalculateMaxTime() {
 void ScreenAnimScene::PlayUntilTime(int time) {
     m_flags |= ANIM_SCENE_PLAYING;
     m_untilTime = time;
-    if (m_untilTime > (float)m_time) {
+    if (m_untilTime > m_time) {
         m_flags |= ANIM_SCENE_FORWARD;
     } else {
         m_flags &= ~ANIM_SCENE_FORWARD;
@@ -92,16 +92,16 @@ void ScreenAnimScene::Process(int dt) {
     finished = 0;
 
     if ((m_flags & ANIM_SCENE_FORWARD) > 0) {
-        m_time += (int)((float)dt * m_speed);
+        m_time += (int)(dt * m_speed);
         if ((m_flags & ANIM_SCENE_UNTIL_TIME) > 0) {
-            if ((float)m_time > m_untilTime) {
+            if (m_time > m_untilTime) {
                 m_time = m_untilTime;
             }
         }
     } else {
-        m_time -= (int)((float)dt * m_speed);
+        m_time -= (int)(dt * m_speed);
         if ((m_flags & ANIM_SCENE_UNTIL_TIME) > 0) {
-            if ((float)m_time < m_untilTime) {
+            if (m_time < m_untilTime) {
                 m_time = m_untilTime;
             }
         }
@@ -125,8 +125,8 @@ void ScreenAnimScene::Process(int dt) {
     }
 
     if ((m_flags & ANIM_SCENE_UNTIL_TIME) > 0) {
-        if (((m_flags & ANIM_SCENE_FORWARD) > 0 && (float)m_time >= m_untilTime) ||
-            ((m_flags & ANIM_SCENE_FORWARD) <= 0 && (float)m_time <= m_untilTime)) {
+        if (((m_flags & ANIM_SCENE_FORWARD) > 0 && m_time >= m_untilTime) ||
+            ((m_flags & ANIM_SCENE_FORWARD) <= 0 && m_time <= m_untilTime)) {
             m_flags &= ~ANIM_SCENE_PLAYING;
             m_flags &= ~ANIM_SCENE_UNTIL_TIME;
         }
@@ -164,9 +164,7 @@ void ScreenAnimScene::Stop() {
 }
 
 unsigned int ScreenAnimScene::GetState() {
-    unsigned int bit = m_flags & ANIM_SCENE_PLAYING;
-
-    return ((-bit) & ~bit) >> 31;
+    return (m_flags & ANIM_SCENE_PLAYING) > 0;
 }
 
 void ScreenAnimScene::ResetTime() {

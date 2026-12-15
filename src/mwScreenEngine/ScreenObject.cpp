@@ -64,16 +64,16 @@ void ScreenObject::Dispose() {
 }
 
 void ScreenObject::Render(ScreenRenderInfo* info) {
-    SEObjectExt* ext;
+    SEObject_t* ext;
     SETransform* xform;
     ScreenRenderInfo local;
-    ScreenChildList* list;
+    SEElements_t* list;
     ScreenObject* child;
     unsigned int count;
     unsigned int i;
 
     ext = m_ext;
-    if ((ext->flags & 1) == 0) {
+    if ((ext->flags & kObjectFlagVisible) == 0) {
         return;
     }
 
@@ -104,8 +104,8 @@ void ScreenObject::Render(ScreenRenderInfo* info) {
 }
 
 void ScreenObject::SetMatrixStack(ScreenMatrixStack* stack) {
-    SEObjectExt* ext;
-    ScreenChildList* list;
+    SEObject_t* ext;
+    SEElements_t* list;
     ScreenObject* child;
     unsigned int count;
     unsigned int i;
@@ -291,7 +291,7 @@ void ScreenObject::ProcessSubActions(ScreenMgr* mgr, const ScreenAction* action,
             }
             actionType = event->GetAction(matchIndex);
             matched_action = ScreenActionStack::CreateAction(actionType);
-            matched_action->Init(event, (int)matchIndex, this, (int)actionType, params, flags);
+            matched_action->Init(event, matchIndex, this, actionType, params, flags);
             stack->PushAction(matched_action);
             return;
         }
@@ -300,7 +300,7 @@ void ScreenObject::ProcessSubActions(ScreenMgr* mgr, const ScreenAction* action,
             actionType = event->GetAction(subActionIndex);
             ScreenParams* params = event->GetParams(subActionIndex);
             ScreenAction* created = ScreenActionStack::CreateAction(actionType);
-            created->Init(event, (int)subActionIndex, this, (int)actionType, params, flags);
+            created->Init(event, subActionIndex, this, actionType, params, flags);
             stack->PushAction(created);
         }
     }
@@ -308,14 +308,7 @@ void ScreenObject::ProcessSubActions(ScreenMgr* mgr, const ScreenAction* action,
 }
 
 void ScreenObject::ProcessSubActions(const ScreenAction* action, int match) {
-    Screen* screen;
-    ScreenSet* set;
-    ScreenMgr* mgr;
-
-    screen = m_screen;
-    set = screen->m_set;
-    mgr = set->m_mgr;
-    ProcessSubActions(mgr, action, match);
+    ProcessSubActions(m_screen->m_set->m_mgr, action, match);
 }
 
 void ScreenObject::ProcessEvent(ScreenMgr* mgr, int eventId, int arg) {
@@ -340,15 +333,14 @@ void ScreenObject::ProcessEvent(ScreenMgr* mgr, int eventId, int arg) {
         for (j = 0; j < numActions; j++) {
             actionType = event->GetAction(j);
             params = event->GetParams(j);
-            created = ScreenActionStack::CreateAction((unsigned int)actionType);
-            created->Init(event, (int)j, this, actionType, params,
-                          (unsigned int)arg);
+            created = ScreenActionStack::CreateAction(actionType);
+            created->Init(event, j, this, actionType, params, arg);
             stack->PushAction(created);
         }
     }
 }
 
-int ScreenObject::HasEvent(int eventId) {
+unsigned int ScreenObject::HasEvent(int eventId) {
     unsigned int numEvents;
     unsigned int i;
     ScreenEvent* event;
@@ -367,7 +359,7 @@ void ScreenObject::FireEvent(ScreenMgr* mgr, int event, int arg, unsigned int fl
     int focusIndex;
     ScreenObject* focus;
 
-    if ((m_ext->flags & 2) == 0 && flag == 1) {
+    if ((m_ext->flags & kObjectFlagEnabled) == 0 && flag == 1) {
         return;
     }
 
@@ -386,7 +378,7 @@ void ScreenObject::FireEvent(ScreenMgr* mgr, int event, int arg, unsigned int fl
 
 void ScreenObject::BroadcastEvent(ScreenMgr* mgr, int event, int arg) {
     unsigned int tag;
-    ScreenChildList* list;
+    SEElements_t* list;
     SEBaseElement_t* entry;
     unsigned int count;
     unsigned int i;
@@ -405,10 +397,10 @@ void ScreenObject::BroadcastEvent(ScreenMgr* mgr, int event, int arg) {
             entry->liveObject->BroadcastEvent(mgr, event, arg);
         } else {
             switch (event) {
-            case 0x3e8:
-            case 0x3e9:
-            case 0x3ea:
-            case 0x3eb:
+            case SE_EVT_LOAD:
+            case SE_EVT_UNLOAD:
+            case SE_EVT_OPEN:
+            case SE_EVT_CLOSE:
             case 0x407:
             case 0x408:
                 entry->liveObject->ProcessEngineEvent(mgr, event);
@@ -435,13 +427,13 @@ ScreenObject* ScreenObject::FindNextFocusObject(int eventId) {
         event = GetEvent(i);
         if (eventId == event->m_id) {
             for (j = event->m_numActions - 1; j >= 0; j--) {
-                actionType = event->GetAction((unsigned int)j);
+                actionType = event->GetAction(j);
                 if (actionType == 0x3e8) {
-                    params = event->GetParams((unsigned int)j);
+                    params = event->GetParams(j);
                     return (ScreenObject*)params->GetScreenNode(0);
                 }
                 if (actionType == kArgSetFocus) {
-                    params = event->GetParams((unsigned int)j);
+                    params = event->GetParams(j);
                     return (ScreenObject*)params->GetScreenNode(1);
                 }
             }
@@ -538,9 +530,9 @@ void ScreenObject::SetComponent(ScreenAnimControl* ctrl, float* values, int) {
         break;
     case 0x18:
         if (values[0] == 1.0f) {
-            m_ext->flags |= 2;
+            m_ext->flags |= kObjectFlagEnabled;
         } else {
-            m_ext->flags &= ~2u;
+            m_ext->flags &= ~kObjectFlagEnabled;
         }
         break;
     case 0x15:
@@ -549,11 +541,7 @@ void ScreenObject::SetComponent(ScreenAnimControl* ctrl, float* values, int) {
     case 0x16:
         SetColorTranslation(reinterpret_cast<SEVec4_t*>(values));
         break;
-    case 0x17: {
-        Screen* screen;
-        ScreenSet* set;
-        ScreenMgr* mgr;
-
+    case 0x17:
         asInt = values[0];
         last = GetLastEvent(ctrl);
         if (ctrl->flag == -1) {
@@ -563,15 +551,11 @@ void ScreenObject::SetComponent(ScreenAnimControl* ctrl, float* values, int) {
             SetLastEvent(ctrl, asInt);
             ctrl->flag = 1;
         } else if (asInt != last) {
-            screen = m_screen;
-            set = screen->m_set;
-            mgr = set->m_mgr;
-            FireEvent(mgr, asInt, 0, 0);
+            FireEvent(m_screen->m_set->m_mgr, asInt, 0, 0);
             SetLastEvent(ctrl, asInt);
             ctrl->flag = 1;
         }
         break;
-    }
     default:
         break;
     }

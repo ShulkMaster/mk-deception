@@ -2,9 +2,6 @@
 #define MKD_GAME_PZ_FATALITY_H
 
 typedef struct Vec Vec;
-typedef struct PuzzleFighterMove PuzzleFighterMove;
-
-typedef float (*PuzzleFatalityProcessFn)(void);
 
 typedef struct PuzzleAttackParameters {
     float frame;
@@ -24,12 +21,6 @@ typedef struct PuzzleAttackParameters {
     unsigned int has_followup;
 } PuzzleAttackParameters;
 
-float pz_fighter_ani_attack(
-    float end_frame, int reaction, float reaction_frame,
-    float hit_distance, unsigned int reaction_mode);
-
-float pz_fighter_process_random_fatality_event(
-    PuzzleFighterMove* move, PuzzleFatalityProcessFn reaction);
 void cleanup_pz_fatality_stuff(void);
 
 void pz_fighters_fatality_preround_event(void);

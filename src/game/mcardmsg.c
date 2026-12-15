@@ -153,18 +153,15 @@ int ck_mcard_msg(void) {
 
 void recover_from_message(void) {
     MkProc* proc;
-    int clear;
 
-    clear = 0;
     proc = aproc;
-    f_writing_to_memcard = clear;
+    f_writing_to_memcard = 0;
     if (proc != 0) {
-        proc->flags_bits.skip_if_paused = clear;
+        proc->flags_bits.skip_if_paused = 0;
     }
-    pause_procs(clear);
+    pause_procs(0);
     if (is_this_a_hault_message() != 0) {
-        clear = get_game_state();
-        if (clear == GAME_STATE_MCARD_HAULT) {
+        if (get_game_state() == GAME_STATE_MCARD_HAULT) {
             pop_game_state(GAME_STATE_MCARD_HAULT);
         }
     }
@@ -173,32 +170,23 @@ void recover_from_message(void) {
 
 void prepare_for_haulting_message(void) {
     MkProc* proc;
-    int enable;
-    int state;
 
-    enable = 1;
     proc = aproc;
-    mcard_hault_msg_active = enable;
+    mcard_hault_msg_active = 1;
     if (proc != 0) {
-        state = 0;
-        proc->flags_bits.skip_if_paused = state;
+        proc->flags_bits.skip_if_paused = 0;
     }
     pause_procs(1);
-    state = get_game_state();
-    if (state != GAME_STATE_MCARD_HAULT) {
+    if (get_game_state() != GAME_STATE_MCARD_HAULT) {
         push_game_state(GAME_STATE_MCARD_HAULT);
     }
 }
 
 void prepare_for_sleeping_message(void) {
     MkProc* proc;
-    int pause;
-    int clear_hault;
 
-    pause = 1;
-    clear_hault = 0;
     proc = aproc;
-    mcard_hault_msg_active = clear_hault;
-    proc->flags_bits.skip_if_paused = pause;
-    pause_procs(pause);
+    mcard_hault_msg_active = 0;
+    proc->flags_bits.skip_if_paused = 1;
+    pause_procs(1);
 }

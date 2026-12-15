@@ -3,8 +3,6 @@
 #include "mwScreenEngine/ScreenUtil.h"
 #include "runtime/cstring.h"
 
-#define SCREEN_SET_ALLOC_TAG 0x494E4954
-
 ScreenSet::ScreenSet() {
     m_numChildren = 0;
     m_parent = 0;
@@ -19,7 +17,7 @@ ScreenSet::ScreenSet() {
 
 ScreenSet::~ScreenSet() {}
 
-int ScreenSet::Init() {
+unsigned int ScreenSet::Init() {
     if (m_resourceLib == 0) {
         ScreenResourceLibrary* parentLib;
         if (m_parent != 0) {
@@ -59,7 +57,7 @@ void ScreenSet::Dispose() {
     m_inited = 0;
 }
 
-int ScreenSet::IsInited() const {
+unsigned int ScreenSet::IsInited() const {
     return (m_inited & 1) > 0;
 }
 
@@ -176,7 +174,7 @@ void ScreenSet::BroadcastEvent(ScreenMgr* mgr, int event, int arg) {
 }
 
 void* ScreenSet::operator new(size_t size) {
-    return ScreenUtil::Malloc(size, SCREEN_SET_ALLOC_TAG, "SS-Set");
+    return ScreenUtil::Malloc(size, kMallocTagInit, "SS-Set");
 }
 
 void ScreenSet::operator delete(void* p) {

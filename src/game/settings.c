@@ -10,8 +10,20 @@
 #include "platform/gcmcard.h"
 #include "mw/mwScreenEngineGlue.h"
 
-static const float default_volume_scale = 100.0f;
-static const float default_volume_offset = 0.005f;
+#ifdef VERSION_GQNE5D
+#define SAVE_SETTINGS_PROC_PRIORITY 0x1F
+#endif
+
+#ifdef VERSION_SLUS_208_81
+#define SAVE_SETTINGS_PROC_PRIORITY 0x1E
+void func_00176C30(int device);
+void func_00276100(void);
+void func_00276D80(int device);
+void func_00278A90(int device);
+extern int D_005D6E2C;
+extern int D_005D6E58;
+extern int D_005D6E74;
+#endif
 
 GameSettings default_game_settings = {
     0.75f, 0.75f, 0.75f, 0.75f, 0.75f, 1.0f, 2, 2, 2, 2, 2, 60, 5, 3, 1,
@@ -23,10 +35,9 @@ GameSettings game_settings;
 int game_settings_status;
 int game_settings_device;
 
-static const float sleep_ticks_one = 1.0f;
-static const float sleep_ticks_neg_one = -1.0f;
-
 static float p_save_game_settings(void);
+static int find_first_potential_device_for_game_settings(void);
+static int find_first_device_for_game_settings(void);
 
 int get_kombat_difficulty(void) {
     return game_settings.kombat_difficulty;
@@ -58,87 +69,55 @@ void set_game_option(int option_id, int value) {
     index = option_id - 0x332C;
     switch (index) {
     case 0:
-        if (value < 0) {
-            return;
+        if (value >= 0 && value < 5) {
+            game_settings.kombat_difficulty = value;
         }
-        if (value >= 5) {
-            return;
-        }
-        game_settings.kombat_difficulty = value;
-        return;
+        break;
     case 1:
-        if (value < 0) {
-            return;
+        if (value >= 0 && value < 5) {
+            game_settings.arcade_difficulty = value;
         }
-        if (value >= 5) {
-            return;
-        }
-        game_settings.arcade_difficulty = value;
-        return;
+        break;
     case 2:
-        if (value < 0) {
-            return;
+        if (value >= 0 && value < 5) {
+            game_settings.puzzle_difficulty = value;
         }
-        if (value >= 5) {
-            return;
-        }
-        game_settings.puzzle_difficulty = value;
-        return;
+        break;
     case 3:
-        if (value < 1) {
-            return;
+        if (value >= 1 && value <= 3) {
+            game_settings.rounds_to_win = value;
         }
-        if (value > 3) {
-            return;
-        }
-        game_settings.rounds_to_win = value;
-        return;
+        break;
     case 4:
-        if (value < 1) {
-            return;
+        if (value >= 1 && value <= 2) {
+            game_settings.puzzle_rounds_to_win = value;
         }
-        if (value > 2) {
-            return;
-        }
-        game_settings.puzzle_rounds_to_win = value;
-        return;
+        break;
     case 5:
-        if (value < 20) {
-            return;
-        }
-        if (value > 95) {
-            return;
-        }
-        if (value < game_settings.round_time) {
-            game_settings.round_time -= 5;
-            if (game_settings.round_time < 20) {
-                game_settings.round_time = 20;
+        if (value >= 20 && value <= 95) {
+            if (value < game_settings.round_time) {
+                game_settings.round_time -= 5;
+                if (game_settings.round_time < 20) {
+                    game_settings.round_time = 20;
+                }
+            } else {
+                game_settings.round_time += 5;
+                if (game_settings.round_time > 95) {
+                    game_settings.round_time = 95;
+                }
             }
-            return;
         }
-        game_settings.round_time += 5;
-        if (game_settings.round_time > 95) {
-            game_settings.round_time = 95;
-        }
-        return;
+        break;
     case 6:
-        if (value < 0) {
-            return;
+        if (value >= 0 && value <= 1) {
+            game_settings.death_traps = value;
         }
-        if (value > 1) {
-            return;
-        }
-        game_settings.death_traps = value;
-        return;
+        break;
     case 7:
-        if (value < 0) {
-            return;
+        if (value >= 0 && value <= 3) {
+            game_settings.blood_level = value;
         }
-        if (value > 3) {
-            return;
-        }
-        game_settings.blood_level = value;
-        return;
+        break;
     }
 }
 
@@ -169,25 +148,23 @@ int get_game_option(int option_id) {
 }
 
 void set_volume(int channel, int percent) {
-    int clamped;
-
-    clamped = percent;
-    if (clamped < 0) {
-        clamped = 0;
+    if (percent < 0) {
+        percent = 0;
     }
-    if (clamped > 100) {
-        clamped = 100;
+    if (percent > 100) {
+        percent = 100;
     }
     game_settings.volume[channel] =
-        default_volume_offset + (float)clamped / default_volume_scale;
+        0.005f + (float)percent / 100.0f;
 }
 
 int get_volume(int channel) {
-    return game_settings.volume[channel] * default_volume_scale;
+    return game_settings.volume[channel] * 100.0f;
 }
 
 #pragma dont_inline on
 int save_game_settings(void) {
+#ifdef VERSION_GQNE5D
     const char* text;
     int result;
 
@@ -211,7 +188,8 @@ int save_game_settings(void) {
             game_settings_device = -1;
         }
 
-        if (storage_status[0].status != 1 || storage_status[1].status != 1) {
+        if (storage_status[0].status != STORAGE_STATUS_ABSENT ||
+            storage_status[1].status != STORAGE_STATUS_ABSENT) {
             break;
         }
         mcard_msg_no_cards_at_settings();
@@ -231,6 +209,100 @@ int save_game_settings(void) {
     mcard_msg_end();
     game_settings_device = -1;
     return 0;
+#endif
+#ifdef VERSION_SLUS_208_81
+    StorageDevice* storage;
+    const char* text;
+    int device;
+    int found;
+
+    device = game_settings_device;
+    found = 0;
+    if (is_memcard_scanner_running() == 0) {
+        update_storage_status(0);
+    }
+    if (device >= 0 && device < STORAGE_MAX_DEVICES) {
+        storage = &storage_status[device];
+        if (storage->status == STORAGE_STATUS_OK) {
+            text = nbc_find_text(0x3E, 1);
+            if (save_settings_to_memcard_w_error(device, 1, text, &storage->settings, 0, &storage->freeBlocks,
+                                                 &storage->freeBytes) != 0) {
+                game_settings_device = device;
+                return 1;
+            }
+            game_settings_device = -1;
+        }
+    }
+
+    for (;;) {
+        if (is_memcard_scanner_running() == 0) {
+            update_storage_status(0);
+        }
+        if (found == 0) {
+            device = find_first_device_for_game_settings();
+            if (device != -1) {
+                found = 1;
+            }
+        }
+        if (found == 0) {
+            device = find_first_potential_device_for_game_settings();
+            if (device != -1) {
+                func_00276D80(device);
+                if (D_005D6E58 == 1) {
+                    func_00176C30(device);
+                    found = 1;
+                } else {
+                    found = 0;
+                }
+                mcard_msg_end();
+            }
+        }
+        if (found != 0) {
+            storage = &storage_status[device];
+            text = nbc_find_text(0x3E, 1);
+            if (save_settings_to_memcard_w_error(device, 1, text, &storage->settings, 0, &storage->freeBlocks,
+                                                 &storage->freeBytes) != 0) {
+                game_settings_device = device;
+                return 1;
+            }
+            game_settings_device = -1;
+            return 0;
+        }
+        if (storage_status[0].status == STORAGE_STATUS_ABSENT && storage_status[1].status == STORAGE_STATUS_ABSENT) {
+            func_00276100();
+            mcard_msg_end();
+            if (D_005D6E74 == 2) {
+                continue;
+            }
+        }
+        if (storage_status[0].status == STORAGE_STATUS_FULL) {
+            func_00278A90(0);
+            mcard_msg_end();
+            if (D_005D6E2C == 2) {
+                continue;
+            }
+        }
+        if (storage_status[1].status == STORAGE_STATUS_FULL) {
+            func_00278A90(1);
+            mcard_msg_end();
+            if (D_005D6E2C == 2) {
+                continue;
+            }
+        }
+        break;
+    }
+
+    if (get_language() == 2) {
+        text = nbc_find_text(0x3F, 1);
+        mcard_msg_no_storage(text);
+    } else {
+        text = nbc_find_text(0x3E, 1);
+        mcard_msg_no_storage(text);
+    }
+    mcard_msg_end();
+    game_settings_device = -1;
+    return 0;
+#endif
 }
 #pragma dont_inline reset
 
@@ -238,17 +310,41 @@ void save_game_settings_in_action_handler(void) {
     MkProc* proc;
 
     proc = find_mkproc_pid(0x300D);
-    if (proc == 0) {
-        _create_mkproc_generic_bigstack(0x300D, 0x1F, p_save_game_settings, 0, 0);
+    if (proc != 0) {
+        return;
     }
+    _create_mkproc_generic_bigstack(0x300D, SAVE_SETTINGS_PROC_PRIORITY, p_save_game_settings, 0, 0);
 }
 
 static float p_save_game_settings(void) {
     save_game_settings();
-    _mkproc_sleep_ticks = sleep_ticks_one;
+    _mkproc_sleep_ticks = 1.0f;
     aproc->vtbl->sleep();
     fire_screen_studio_event(0x1FEB, 0);
-    return sleep_ticks_neg_one;
+    return -1.0f;
+}
+
+static int find_first_potential_device_for_game_settings(void) {
+    int count = 0;
+    int device = 0;
+    int found = 0;
+
+    while (found == 0 && count < STORAGE_MAX_DEVICES) {
+        if (storage_status[device].status == STORAGE_STATUS_NO_FILE ||
+            storage_status[device].status == STORAGE_STATUS_UNFORMATTED) {
+            found = 1;
+        } else {
+            device++;
+            count++;
+            if (device >= STORAGE_MAX_DEVICES) {
+                device = 0;
+            }
+        }
+    }
+    if (found != 0) {
+        return device;
+    }
+    return -1;
 }
 
 static int find_first_device_for_game_settings(void) {
@@ -256,13 +352,13 @@ static int find_first_device_for_game_settings(void) {
     int device = 0;
     int found = 0;
 
-    while (found == 0 && count < 2) {
-        if (storage_status[device].status == 0) {
+    while (found == 0 && count < STORAGE_MAX_DEVICES) {
+        if (storage_status[device].status == STORAGE_STATUS_OK) {
             found = 1;
         } else {
             device++;
             count++;
-            if (device >= 2) {
+            if (device >= STORAGE_MAX_DEVICES) {
                 device = 0;
             }
         }
@@ -274,7 +370,7 @@ static int find_first_device_for_game_settings(void) {
 }
 
 static int load_gsettings(int device) {
-    if (device < 0 || device >= 2) {
+    if (device < 0 || device >= STORAGE_MAX_DEVICES) {
         return 0;
     }
     if (is_device_present(device) != 0) {
@@ -311,20 +407,16 @@ void set_gsettings_to_default(GameSettings* dst) {
 
 int save_gsettings(int device) {
     StorageDevice* storage;
-    int result;
 
-    if (device < 0 || device >= 2) {
-        result = 0;
-    } else {
-        storage = &storage_status[device];
-        if (storage->status == 0) {
-            memcpy(&storage->settings, &game_settings, sizeof(GameSettings));
-            result = 1;
-        } else {
-            result = 0;
-        }
+    if (device < 0 || device >= STORAGE_MAX_DEVICES) {
+        return 0;
     }
-    return result;
+    storage = &storage_status[device];
+    if (storage->status == STORAGE_STATUS_OK) {
+        memcpy(&storage->settings, &game_settings, sizeof(GameSettings));
+        return 1;
+    }
+    return 0;
 }
 
 void init_gsettings(void) {

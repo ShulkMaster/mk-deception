@@ -3,15 +3,14 @@
 
 #include "dolphin/types.h"
 #include "libmkparticle/color.h"
+#include "libmkparticle/fields.h"
 #include "libmkparticle/pfxmath.h"
-#include "math/gxVect.h"
 
 typedef struct PfxMetrics PfxMetrics;
 typedef struct PfxBehavior PfxBehavior;
 typedef struct PfxVm PfxVm;
 typedef struct PfxParametricState PfxParametricState;
 struct PfxSpawnTable;
-struct PfxFieldDescription;
 
 typedef struct PfxVec3 {
     float x;
@@ -52,30 +51,28 @@ struct PfxParametricState {
 };
 
 typedef struct PfxTransform {
-    union {
-        PfxMatrix matrix;
-        struct {
-            char pad00[0x30];
-            Vec position;
-            char pad3C[4];
-        };
-    };
+    PfxMatrix matrix;
     int live;
     int particle_field_stride;
 } PfxTransform;
 
 typedef struct PfxRuntimeBuffer {
-    unsigned char* particle_data;
-    int particle_stride;
-    unsigned char* render_data;
-    int render_stride;
-    char pad10[0x10];
+    PfxFieldBuffer streams[4];
 } PfxRuntimeBuffer;
 
 typedef struct PfxTextureFrame {
     float u;
     float v;
 } PfxTextureFrame;
+
+typedef struct PfxTextureAnim {
+    short frame_count;
+    short mode;
+    float frame_time;
+    float u_step;
+    float v_step;
+    PfxTextureFrame* frames;
+} PfxTextureAnim;
 
 typedef struct PfxEmitterFlags {
 #ifdef VERSION_GQNE5D
@@ -136,7 +133,6 @@ typedef union PfxSpawnArguments {
         int clamp_y;
         float y;
     } from_position;
-    unsigned int words[8];
     float scalars[8];
 } PfxSpawnArguments;
 
@@ -195,11 +191,7 @@ typedef struct PfxVmEmitter {
     int flag_0x20;
     char pad364[0xC];
 #endif
-    union {
-        void* user_data;
-        void* transform;
-        PfxMatrix* pfx_transform;
-    };
+    PfxMatrix* transform;
 } PfxVmEmitter;
 
 typedef struct PfxEmitterTransfer {
@@ -263,12 +255,7 @@ struct PfxVm {
     struct RwTexture* alpha_texture;
 #endif
     int render_blend_mode;
-    short texture_frame_count;
-    short texture_mode;
-    float texture_frame_time;
-    float texture_u_step;
-    float texture_v_step;
-    PfxTextureFrame* texture_frames;
+    PfxTextureAnim texture_anim;
     PfxVec3 geometry_axis0;
     PfxVec3 geometry_axis1;
     float geometry_scale0;
@@ -286,16 +273,9 @@ struct PfxVm {
     PfxBehavior** behavior_list;
     int render_flags;
     int field_count;
-    struct PfxFieldDescription* field_descriptions;
+    PfxFieldDescription* field_descriptions;
     int field_0x1E0;
-    union {
-        PfxVec3 field_0x1E4;
-        struct {
-            float field1E4;
-            float field1E8;
-            float field1EC;
-        };
-    };
+    PfxVec3 field_0x1E4;
     PfxVec3 world_position;
     PfxVec3 field_0x1FC;
     float field_0x208;
@@ -316,6 +296,7 @@ struct PfxVm {
     int total_birth_count;
 };
 
+RETAIL_LAYOUT_CHECK(PfxTextureAnimSizeCheck, (sizeof(PfxTextureAnim) == 0x14));
 RETAIL_LAYOUT_CHECK(PfxEmitterTransferSizeCheck,
     (sizeof(PfxEmitterTransfer) == 0x10));
 #ifdef VERSION_GQNE5D

@@ -98,7 +98,7 @@ static float p_baraka_jaw_controller(void);
 static float p_baraka_blades_controller(void);
 float p_plyr_start(void);
 
-GlobalPlayerEntry global_player_data[44] = {
+GlobalPlayerEntry global_player_data[PLYR_CHARACTER_COUNT] = {
     {"SCORPION", scorpion_file_table, scorpion_alt_file_table,
      "scorpion.mko"},
     {"BARAKA", baraka_file_table, baraka_alt_file_table, "baraka.mko"},
@@ -137,11 +137,13 @@ GlobalPlayerEntry global_player_data[44] = {
     {"MONSTER", freak_file_table, freak_file_table, "freak.mko"},
     {"ONAGA", dragonking_file_table, dragonking_file_table,
      "dragonking.mko"},
+#ifdef VERSION_GQNE5D
     {"GORO", goro_file_table, goro_alt_file_table, "goro.mko"},
     {"SHAO KAHN", shaokahn_file_table, shaokahn_alt_file_table,
      "shaokahn.mko"},
     {"RANDOM", shaokahn_file_table, shaokahn_alt_file_table,
      "shaokahn.mko"},
+#endif
     {"JAX", mkda_jax_file_table, mkda_jax_alt_file_table, "mkda_jax.mko"},
     {"RAIDEN", mkda_rayden_file_table, mkda_rayden_file_table,
      "mkda_rayden.mko"},
@@ -165,6 +167,7 @@ GlobalPlayerEntry global_player_data[44] = {
      "mkda_drahmin.mko"},
 };
 
+#ifdef VERSION_GQNE5D
 unsigned char goro_hand_to_hand2_remapping[0x56] = {
     0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07,
     0x08, 0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F,
@@ -178,6 +181,7 @@ unsigned char goro_hand_to_hand2_remapping[0x56] = {
     0x48, 0x49, 0x4A, 0x4B, 0x4C, 0x4D, 0x4E, 0x4F,
     0x50, 0x51, 0x52, 0x53, 0x54, 0x55,
 };
+#endif
 
 struct JawMovement {
     float delta;
@@ -227,11 +231,6 @@ struct PlyrSidekickProcPdata {
 };
 
 static float p_plyr_sidekick(void);
-
-struct AnimEntryName {
-    unsigned int identifier;
-    char name[1];
-};
 
 
 int fetch_shujinko_special_number_for(unsigned int move_id);
@@ -293,8 +292,7 @@ void tag_team_activate_player(MkObj* object, int active) {
         for (i = 0; i < count; i++) {
             RpMaterial* material = geometry->matList.materials[i];
             SpecularMaterialPluginData* specular =
-                (SpecularMaterialPluginData*)((unsigned char*)material +
-                                             SpecularMaterialOffset);
+                MK_SPECULAR_MATERIAL_PLUGIN(material);
             unsigned int masked_flags = MK_MATERIAL_PLUGIN(material)->flags % 0x1000;
             int primary = ((MK_MATERIAL_PLUGIN(material)->flags >> 10) & 1) ^ 1;
             int alternate;
@@ -334,8 +332,8 @@ static float p_plyr_script_in_proc(void) {
     return -1.0f;
 }
 
-void plyr_start_script_in_plyr_pdata_proc(
-    PlyrPdata* fighter, int proc_id, unsigned int function) {
+static inline void plyr_start_script_in_slot(
+    PlyrPdata* owner, int proc_id, unsigned int function) {
     struct PlyrScriptProcPdata* pdata;
     MkProc* proc;
 
@@ -343,13 +341,16 @@ void plyr_start_script_in_plyr_pdata_proc(
         proc_id, 0x1F, p_plyr_script_in_proc, sizeof(*pdata),
         (MkHdr**)&pdata);
     if (proc != 0 && pdata != 0) {
-        pdata->script = fighter->cmo;
+        pdata->script = owner->cmo;
         pdata->func_index = function;
         set_process_as_scriptable(proc);
     }
 }
 
-static float p_plyr_script_in_proc(void);
+void plyr_start_script_in_plyr_pdata_proc(
+    PlyrPdata* fighter, int proc_id, unsigned int function) {
+    plyr_start_script_in_slot(fighter, proc_id, function);
+}
 
 void plyr_start_script_in_proc(int proc_id, unsigned int function) {
     MkProc* proc;
@@ -380,15 +381,15 @@ void setup_vomit_slip_sound(void) {
 }
 
 int plyr_in_spin_react(PlyrPdata* pdata) {
-    MkProc* proc = MK_LIVE(pdata->anim_proc, (int)pdata->anim_proc_instance);
+    MkProc* proc = MK_LIVE(pdata->anim_proc, pdata->anim_proc_instance);
     AnimPdata* animation;
 
     if (proc != 0) {
         animation = (AnimPdata*)pdata_of_proc(proc);
         if (animation != 0 &&
-            (strcmp(animation->script_entry->name,
+            (strcmp(animation->script->name,
                     "SS_R_kabaldash_2_lo") == 0 ||
-             strcmp(animation->script_entry->name,
+             strcmp(animation->script->name,
                     "SS_R_kabaldash_2_in") == 0)) {
             return 1;
         }
@@ -408,8 +409,8 @@ int plyr_pdata_get_state(PlyrPdata* pdata) {
     return pdata->state;
 }
 
-void* plyr_pdata_get_pchr(PlyrPdata* pdata) {
-    return pdata->pchr;
+int plyr_pdata_get_pchr(PlyrPdata* pdata) {
+    return pdata->character_id;
 }
 
 ScriptSlot* plyr_pdata_get_cmo(PlyrPdata* pdata) {
@@ -424,7 +425,7 @@ MkObj* plyr_pdata_get_his_obj(PlyrPdata* pdata) {
     return pdata->his_obj;
 }
 
-void* plyr_pdata_get_plyr_obj(PlyrPdata* pdata) {
+MkObj* plyr_pdata_get_plyr_obj(PlyrPdata* pdata) {
     return pdata->plyr_info->slot.mirror_a;
 }
 
@@ -489,16 +490,7 @@ MkObj* plyr_pdata_get_sidekick_obj(PlyrPdata* pdata) {
 }
 
 MkObj* get_my_sidekick_obj(void) {
-    MkObj* obj;
-
-    obj = plyr_pdata->sidekick_obj;
-    if (obj != 0) {
-        if (((MkHdr*)obj)->instance == plyr_pdata->sidekick_instance) {
-            return obj;
-        }
-        return 0;
-    }
-    return 0;
+    return MK_HDR_LIVE(plyr_pdata->sidekick_obj, plyr_pdata->sidekick_instance);
 }
 
 MkObj* get_my_plyr_obj(void) {
@@ -545,9 +537,13 @@ void switch_to_bgnd_moveset(PlyrPdata* pdata, int moveset_index) {
         return;
     }
     moveset = &global_movesets[moveset_index + 6];
-    primary = MK_HDR_LIVE(moveset->primary_weapon, moveset->primary_weapon_instance);
+    primary = MK_HDR_LIVE(
+        moveset->mirror_slots.weapon[0].primary.obj,
+        moveset->mirror_slots.weapon[0].primary.instance);
 
-    secondary = MK_HDR_LIVE(moveset->secondary_weapon, moveset->secondary_weapon_instance);
+    secondary = MK_HDR_LIVE(
+        moveset->mirror_slots.weapon[1].primary.obj,
+        moveset->mirror_slots.weapon[1].primary.instance);
 
     if (primary != 0 || secondary != 0) {
         plyr_weapon_release(pdata);
@@ -568,22 +564,24 @@ void switch_to_bgnd_moveset(PlyrPdata* pdata, int moveset_index) {
 
         plyr_weapon_grab(pdata, primary);
         plyr_weapon_show(
-            pdata, 1, (PlyrMirrorSlots*)&moveset->primary_weapon);
+            pdata, 1, &moveset->mirror_slots);
         player_object = MK_HDR_LIVE(plyr_pdata->tracked_obj.obj, plyr_pdata->tracked_obj.instance);
 
         if (player_object != 0) {
-            MkObj* reflection = MK_HDR_LIVE(moveset->reflection_weapon, moveset->reflection_weapon_instance);
+            MkObj* reflection = MK_HDR_LIVE(
+                moveset->mirror_slots.weapon[0].mirror.obj,
+                moveset->mirror_slots.weapon[0].mirror.instance);
 
             if (reflection == 0) {
                 reflection = load_bgnd_weapon_reflection(
                     primary->weapon_definition);
                 if (reflection != 0) {
-                    moveset->reflection_weapon = reflection;
-                    moveset->reflection_weapon_instance =
+                    moveset->mirror_slots.weapon[0].mirror.obj = reflection;
+                    moveset->mirror_slots.weapon[0].mirror.instance =
                         reflection->hdr.instance;
                     mk_insert(
                         &reflection->hdr,
-                        &moveset->reflection_owner->reflections);
+                        &moveset->cmo->pdata_list);
                 }
             }
         }
@@ -592,7 +590,7 @@ void switch_to_bgnd_moveset(PlyrPdata* pdata, int moveset_index) {
     if (secondary != 0) {
         plyr_weapon2_grab(pdata, secondary);
         plyr_weapon_show(
-            pdata, 1, (PlyrMirrorSlots*)&moveset->primary_weapon);
+            pdata, 1, &moveset->mirror_slots);
         secondary->light_flags = 0x100C;
     }
     pdata->active_move_display = moveset->definition;
@@ -603,12 +601,12 @@ void register_baraka_cb_functions(void) {
     plyr_pdata->baraka_moveset_callback = baraka_advance_active_moveset;
 }
 
-static inline void baraka_retract_blades(PlyrPdata* pdata) {
-    MkProc* proc = MK_LIVE(pdata->baraka_blades_monitor, (int)pdata->baraka_blades_monitor_instance);
+static inline void baraka_weapon_hide(PlyrPdata* pdata) {
+    MkProc* proc = MK_LIVE(pdata->baraka_blades_monitor, pdata->baraka_blades_monitor_instance);
     struct BarakaBladesPdata* blades;
     PlyrMirrorSlots* slots;
-    MkObj* first;
-    MkObj* second;
+    BoneMatcherState* first;
+    BoneMatcherState* second;
 
     if (proc == 0) {
         return;
@@ -626,23 +624,23 @@ static inline void baraka_retract_blades(PlyrPdata* pdata) {
     if (slots == 0) {
         return;
     }
-    first = MK_HDR_LIVE(slots->weapon[0].secondary.obj, slots->weapon[0].secondary.instance);
-    second = MK_HDR_LIVE(slots->weapon[1].secondary.obj, slots->weapon[1].secondary.instance);
+    first = MK_HDR_LIVE(slots->weapon[0].secondary.matcher, slots->weapon[0].secondary.instance);
+    second = MK_HDR_LIVE(slots->weapon[1].secondary.matcher, slots->weapon[1].secondary.instance);
     if (first != 0 && second != 0) {
-        first->flags.tightrope_restricted = 1;
-        first->flags.bit09_6 = 0;
-        first->flags.launched = 1;
-        first->flags.moving = 0;
-        second->flags.tightrope_restricted = 1;
-        second->flags.bit09_6 = 0;
-        second->flags.launched = 1;
-        second->flags.moving = 0;
+        first->flags_09.snap_child_transform = 1;
+        first->flags_09.copy_child_flip = 0;
+        first->flags_09.use_unmirrored_parent = 1;
+        first->flags_08.blend_child_transform = 0;
+        second->flags_09.snap_child_transform = 1;
+        second->flags_09.copy_child_flip = 0;
+        second->flags_09.use_unmirrored_parent = 1;
+        second->flags_08.blend_child_transform = 0;
         blades->command = 0;
     }
 }
 
 static inline void baraka_weapon_show(PlyrPdata* pdata) {
-    MkProc* proc = MK_LIVE(pdata->baraka_blades_monitor, (int)pdata->baraka_blades_monitor_instance);
+    MkProc* proc = MK_LIVE(pdata->baraka_blades_monitor, pdata->baraka_blades_monitor_instance);
     struct BarakaBladesPdata* blades;
 
     if (proc == 0) {
@@ -674,32 +672,17 @@ static int baraka_advance_active_moveset(
     }
 
     if (context == &pdata->weapon_styles[2]->mirror_slots) {
-        baraka_retract_blades(pdata);
+        baraka_weapon_hide(pdata);
         baraka_weapon_show(pdata);
     } else {
-        baraka_retract_blades(pdata);
+        baraka_weapon_hide(pdata);
         plyr_weapon_show(pdata, 1, context);
     }
     return 0;
 }
 
-static inline void plyr_start_script_in_slot(
-    PlyrPdata* owner, int proc_id, unsigned int function) {
-    struct PlyrScriptProcPdata* pdata;
-    MkProc* proc;
-
-    proc = _create_mkproc_generic_tinystack(
-        proc_id, 0x1F, p_plyr_script_in_proc, sizeof(*pdata),
-        (MkHdr**)&pdata);
-    if (proc != 0 && pdata != 0) {
-        pdata->script = owner->cmo;
-        pdata->func_index = function;
-        set_process_as_scriptable(proc);
-    }
-}
-
 void show_baraka_one_blade_only(PlyrPdata* pdata, int first_blade) {
-    MkProc* proc = MK_LIVE(pdata->baraka_blades_monitor, (int)pdata->baraka_blades_monitor_instance);
+    MkProc* proc = MK_LIVE(pdata->baraka_blades_monitor, pdata->baraka_blades_monitor_instance);
     struct BarakaBladesPdata* blades;
 
     if (proc != 0) {
@@ -746,8 +729,8 @@ void start_baraka_blades_monitor(void) {
         controller->blade_a_step = 0.0f;
         controller->blade_a_target = 0.0f;
         controller->blade_b_step = 0.0f;
-        mk_insert((MkHdr*)proc, &plyr_pdata->fighter_definition->cmo->pdata_list);
-        mk_insert((MkHdr*)proc, &plyr_obj->child_list);
+        mk_insert(&proc->hdr, &plyr_pdata->fighter_definition->cmo->pdata_list);
+        mk_insert(&proc->hdr, &plyr_obj->child_list);
     }
 }
 
@@ -791,25 +774,21 @@ static float p_baraka_blades_controller(void) {
 }
 
 void start_baraka_jaw_monitor(void) {
-    union {
-        MkHdr* hdr;
-        struct BarakaJawPdata* jaw;
-    } pdata;
+    struct BarakaJawPdata* jaw = 0;
     MkProc* monitor;
 
-    pdata.hdr = 0;
     destroy_mkprocs_pid(0xC002);
     monitor = _create_mkproc_generic_bigstack(
         0xC002, 0x12, p_baraka_jaw_controller, sizeof(struct BarakaJawPdata),
-        &pdata.hdr);
+        (MkHdr**)&jaw);
     if (monitor != 0) {
-        pdata.jaw->animation = plyr_anim_pdata;
-        pdata.jaw->animation_instance = plyr_anim_pdata->hdr.instance;
-        pdata.jaw->pending_movement = 0;
-        pdata.jaw->active_movement = 0;
+        jaw->animation = plyr_anim_pdata;
+        jaw->animation_instance = plyr_anim_pdata->hdr.instance;
+        jaw->pending_movement = 0;
+        jaw->active_movement = 0;
         plyr_pdata->jaw_monitor = monitor;
         plyr_pdata->jaw_monitor_instance = monitor->instance;
-        pdata.jaw->jaw_bone = get_bone_with_tag(plyr_obj, 1);
+        jaw->jaw_bone = get_bone_with_tag(plyr_obj, 1);
         mk_insert(&monitor->hdr, &plyr_obj->child_list);
     }
 }
@@ -930,8 +909,7 @@ int get_player_number(MkObj* object) {
     return -1;
 }
 
-static inline void plyr_set_attached_objects_hidden(
-    PlyrPdata* player, int hidden) {
+static inline void show_player_extras(PlyrPdata* player) {
     MkObj* fighter = MK_HDR_LIVE(player->tracked_obj.obj, player->tracked_obj.instance);
     MkObj* object;
     MkPtr* next;
@@ -940,19 +918,11 @@ static inline void plyr_set_attached_objects_hidden(
     if (fighter != 0) {
         object = MK_HDR_LIVE(player->aux_weapon_latch.obj, player->aux_weapon_latch.instance);
         if (object != 0) {
-            if (hidden) {
-                hide_obj(object);
-            } else {
-                unhide_obj(object);
-            }
+            unhide_obj(object);
         }
         object = MK_HDR_LIVE(player->mirror_obj.obj, player->mirror_obj.instance);
         if (object != 0) {
-            if (hidden) {
-                hide_obj(object);
-            } else {
-                unhide_obj(object);
-            }
+            unhide_obj(object);
         }
         if (mklist_is_valid(&fighter->list_44)) {
             link = fighter->list_44;
@@ -965,11 +935,44 @@ static inline void plyr_set_attached_objects_hidden(
                     object = link->hdr->vtbl == MK_VTABLE_ADDRESS(vtbl_mkobj)
                         ? (MkObj*)link->hdr : 0;
                     if (object != 0) {
-                        if (hidden) {
-                            hide_obj(object);
-                        } else if (object->oid != 0x1008) {
+                        if (object->oid != 0x1008) {
                             unhide_obj(object);
                         }
+                    }
+                    link = link->next;
+                }
+            }
+        }
+    }
+}
+
+static inline void hide_player_extras(PlyrPdata* player) {
+    MkObj* fighter = MK_HDR_LIVE(player->tracked_obj.obj, player->tracked_obj.instance);
+    MkObj* object;
+    MkPtr* next;
+    MkPtr* link;
+
+    if (fighter != 0) {
+        object = MK_HDR_LIVE(player->aux_weapon_latch.obj, player->aux_weapon_latch.instance);
+        if (object != 0) {
+            hide_obj(object);
+        }
+        object = MK_HDR_LIVE(player->mirror_obj.obj, player->mirror_obj.instance);
+        if (object != 0) {
+            hide_obj(object);
+        }
+        if (mklist_is_valid(&fighter->list_44)) {
+            link = fighter->list_44;
+            while (link != 0) {
+                if (link->instance != link->hdr->instance) {
+                    next = link->next;
+                    discard_stale_mkptr(link);
+                    link = next;
+                } else {
+                    object = link->hdr->vtbl == MK_VTABLE_ADDRESS(vtbl_mkobj)
+                        ? (MkObj*)link->hdr : 0;
+                    if (object != 0) {
+                        hide_obj(object);
                     }
                     link = link->next;
                 }
@@ -994,7 +997,7 @@ void show_player(PlyrPdata* player) {
         plyr_weapon_show(player, 1, player->mirror_slots);
     }
 
-    plyr_set_attached_objects_hidden(player, 0);
+    show_player_extras(player);
 
     info = player->plyr_info;
     if ((g_game_info.section->flags70 & 8) != 0 &&
@@ -1025,7 +1028,7 @@ void hide_player(PlyrPdata* player, int hide_weapons) {
         }
     }
 
-    plyr_set_attached_objects_hidden(player, 1);
+    hide_player_extras(player);
 
     if (player->plyr_info->slot.mirror_b != 0) {
         hide_obj(player->plyr_info->slot.mirror_b);
@@ -1131,7 +1134,7 @@ static float p_load_plyr_model_async(void) {
     } else {
         model_files = global_player_data[char_id].model_files;
     }
-    if (char_id < 0 || char_id >= 0x2C) {
+    if (char_id < 0 || char_id >= PLYR_CHARACTER_COUNT) {
         return -1.0f;
     }
     model_script = global_player_data[char_id].model_script;
@@ -1184,7 +1187,7 @@ static inline void load_style_weapons(
                 weapon->hdr.instance;
             mk_insert(
                 &weapon->hdr,
-                &style->script->pdata_list);
+                &style->cmo->pdata_list);
             reflection = load_weapon_reflection(
                 style->definition->primary_weapon,
                 player_object);
@@ -1195,7 +1198,7 @@ static inline void load_style_weapons(
                     reflection->hdr.instance;
                 mk_insert(
                     &reflection->hdr,
-                    &style->script->pdata_list);
+                    &style->cmo->pdata_list);
                 obj_create_sobjs(reflection);
                 sobj_set_priority(
                     obj_first_sobj(reflection), 6);
@@ -1215,7 +1218,7 @@ static inline void load_style_weapons(
                 weapon->hdr.instance;
             mk_insert(
                 &weapon->hdr,
-                &style->script->pdata_list);
+                &style->cmo->pdata_list);
             reflection = load_weapon_reflection(
                 style->definition->secondary_weapon,
                 player_object);
@@ -1226,7 +1229,7 @@ static inline void load_style_weapons(
                     reflection->hdr.instance;
                 mk_insert(
                     &reflection->hdr,
-                    &style->script->pdata_list);
+                    &style->cmo->pdata_list);
                 obj_create_sobjs(reflection);
                 sobj_set_priority(
                     obj_first_sobj(reflection), 6);
@@ -1247,15 +1250,15 @@ int load_player_style_scripts(PlyrPdata* pdata) {
     language = initial_language;
     for (index = 0; index < 3; index++, language++) {
         if (pdata->runtime_data->style_scripts[index] != 0) {
-            pdata->weapon_styles[index]->script =
+            pdata->weapon_styles[index]->cmo =
                 cmdscript_loadfile_by_name(
                     language,
                     pdata->runtime_data->style_scripts[index]);
-            if (pdata->weapon_styles[index]->script->table_count != 0) {
+            if (pdata->weapon_styles[index]->cmo->table_count != 0) {
                 pdata->weapon_styles[index]->definition =
                     get_data_table(
-                        pdata->weapon_styles[index]->script,
-                        pdata->weapon_styles[index]->script->table_count);
+                        pdata->weapon_styles[index]->cmo,
+                        pdata->weapon_styles[index]->cmo->table_count);
                 pdata->weapon_styles[index]->animation_header =
                     pdata->weapon_styles[index]
                         ->definition->animation_header;
@@ -1272,11 +1275,28 @@ int load_player_style_scripts(PlyrPdata* pdata) {
     return 1;
 }
 
+static inline int load_player_script(PlyrPdata* pdata) {
+    const char* script_name;
+
+    if (pdata->character_id < 0 || pdata->character_id >= PLYR_CHARACTER_COUNT) {
+        return 0;
+    }
+    script_name = global_player_data[pdata->character_id].model_script;
+    pdata->cmo = cmdscript_loadfile_by_name(
+        pdata->plyr_num == 0 ? 3 : 7, script_name);
+    if (pdata->cmo->table_count == 0) {
+        return 0;
+    }
+    pdata->runtime_data = get_data_table(pdata->cmo, pdata->cmo->table_count);
+    generate_ai_table_player(pdata);
+    return 1;
+}
+
 void ps_plyr(void) {
     plyr_pdata->saved_anim.high_frame = plyr_anim_pdata->high_frame;
     plyr_pdata->saved_anim.low_frame = plyr_anim_pdata->low_frame;
     plyr_pdata->saved_anim.flags = plyr_anim_pdata->flags;
-    plyr_pdata->saved_anim.script_word = plyr_anim_pdata->script_word;
+    plyr_pdata->saved_anim.script = plyr_anim_pdata->script;
     g_perform_validation = 1;
     plyr_pdata = 0;
     plyr_obj = 0;
@@ -1294,19 +1314,19 @@ static inline void pw_plyr_inline(void) {
     plyr_pdata = (PlyrPdata*)apdata;
     object = MK_HDR_LIVE(plyr_pdata->tracked_obj.obj, plyr_pdata->tracked_obj.instance);
     plyr_obj = object;
-    anim_proc = MK_LIVE(plyr_pdata->anim_proc, (int)plyr_pdata->anim_proc_instance);
+    anim_proc = MK_LIVE(plyr_pdata->anim_proc, plyr_pdata->anim_proc_instance);
     plyr_anim_proc = anim_proc;
     if (anim_proc != 0) {
         plyr_anim_pdata = (AnimPdata*)pdata_of_proc(anim_proc);
         if (g_perform_validation == 1 &&
-            plyr_pdata->saved_anim.script_word != 0) {
+            plyr_pdata->saved_anim.script != 0) {
             get_game_state();
         }
         g_perform_validation = 0;
     }
-    hand_proc = MK_LIVE(plyr_pdata->left_hand_anim.proc, (int)plyr_pdata->left_hand_anim.instance);
+    hand_proc = MK_LIVE(plyr_pdata->left_hand_anim.proc, plyr_pdata->left_hand_anim.instance);
     plyr_lefthand_anim_proc = hand_proc;
-    hand_proc = MK_LIVE(plyr_pdata->right_hand_anim.proc, (int)plyr_pdata->right_hand_anim.instance);
+    hand_proc = MK_LIVE(plyr_pdata->right_hand_anim.proc, plyr_pdata->right_hand_anim.instance);
     plyr_righthand_anim_proc = hand_proc;
     if (g_game_info.plyr0.slot.mirror_a != 0 &&
         g_game_info.plyr1.slot.mirror_a != 0) {
@@ -1374,12 +1394,41 @@ static inline void init_plyr_shadow(
     }
 }
 
-float p_plyr_start(void) {
-    MkObj* shadow = 0;
+static inline void init_sidekick_plyr(void) {
     FighterRuntimeData* runtime;
     MkObj* sidekick;
     MkObj* saved_object;
-    MkProc* proc;
+    MkProc* head_proc;
+    unsigned int start_script;
+
+    saved_object = plyr_obj;
+    if (plyr_pdata->sidekick_available != 0) {
+        runtime = plyr_pdata->runtime_data;
+        sidekick = plyr_pdata->sidekick_obj;
+        plyr_obj = sidekick = MK_HDR_LIVE(sidekick, plyr_pdata->sidekick_instance);
+        if (plyr_pdata->plyr_info->flags_14_bits.alternate_costume) {
+            sidekick->ground_colls = runtime->alternate_ground_collision;
+            start_script = runtime->alternate_start_script;
+        } else {
+            start_script = runtime->primary_start_script;
+            sidekick->ground_colls = runtime->primary_ground_collision;
+        }
+        if (start_script != 0) {
+            cmdscript_setup_execution(plyr_pdata->cmo, start_script);
+            cmdscript_execute(plyr_pdata->cmo);
+        }
+        head_proc = create_mkproc_headtracking(
+            0x6005, plyr_obj, plyr_pdata);
+        if (head_proc != 0) {
+            mk_insert(&head_proc->hdr, &plyr_obj->child_list);
+        }
+        plyr_obj = saved_object;
+    }
+}
+
+float p_plyr_start(void) {
+    MkObj* shadow = 0;
+    FighterRuntimeData* runtime;
     MkProc* head_proc;
     unsigned int start_script;
     int shadow_slot;
@@ -1464,32 +1513,7 @@ float p_plyr_start(void) {
         plyr_pdata->his_obj = g_game_info.plyr0.slot.mirror_a;
     }
 
-    plyr_pdata = (PlyrPdata*)apdata;
-    sidekick = MK_HDR_LIVE(plyr_pdata->tracked_obj.obj, plyr_pdata->tracked_obj.instance);
-
-    plyr_obj = sidekick;
-    proc = MK_LIVE(plyr_pdata->anim_proc, (int)plyr_pdata->anim_proc_instance);
-
-    plyr_anim_proc = proc;
-    if (proc != 0) {
-        plyr_anim_pdata = (AnimPdata*)pdata_of_proc(proc);
-        if (g_perform_validation == 1 &&
-            plyr_pdata->saved_anim.script_word != 0) {
-            get_game_state();
-        }
-        g_perform_validation = 0;
-    }
-    proc = MK_LIVE(plyr_pdata->left_hand_anim.proc, (int)plyr_pdata->left_hand_anim.instance);
-
-    plyr_lefthand_anim_proc = proc;
-    proc = MK_LIVE(plyr_pdata->right_hand_anim.proc, (int)plyr_pdata->right_hand_anim.instance);
-
-    plyr_righthand_anim_proc = proc;
-    if (g_game_info.plyr0.slot.mirror_a != 0 &&
-        g_game_info.plyr1.slot.mirror_a != 0) {
-        his_obj = plyr_pdata->his_obj;
-        his_pdata = plyr_pdata->his_plyr_pdata;
-    }
+    pw_plyr_inline();
 
     plyr_pdata->taunt_life_scale = 1.0f;
     plyr_pdata->fatality_advance = 0;
@@ -1498,29 +1522,7 @@ float p_plyr_start(void) {
     if (head_proc != 0) {
         mk_insert(&head_proc->hdr, &plyr_obj->child_list);
     }
-    saved_object = plyr_obj;
-    if (plyr_pdata->sidekick_available != 0) {
-        runtime = plyr_pdata->runtime_data;
-        sidekick = plyr_pdata->sidekick_obj;
-        plyr_obj = sidekick = sidekick != 0 ? (plyr_pdata->sidekick_obj->hdr.instance == plyr_pdata->sidekick_instance ? plyr_pdata->sidekick_obj : 0) : 0;
-        if (plyr_pdata->plyr_info->flags_14_bits.alternate_costume) {
-            sidekick->ground_colls = runtime->alternate_ground_collision;
-            start_script = runtime->alternate_start_script;
-        } else {
-            start_script = runtime->primary_start_script;
-            sidekick->ground_colls = runtime->primary_ground_collision;
-        }
-        if (start_script != 0) {
-            cmdscript_setup_execution(plyr_pdata->cmo, start_script);
-            cmdscript_execute(plyr_pdata->cmo);
-        }
-        head_proc = create_mkproc_headtracking(
-            0x6005, plyr_obj, plyr_pdata);
-        if (head_proc != 0) {
-            mk_insert(&head_proc->hdr, &plyr_obj->child_list);
-        }
-        plyr_obj = saved_object;
-    }
+    init_sidekick_plyr();
     player_initialize_chores();
     player_state = aproc->pid == 0x1001
         ? g_game_info.plyr0.player_state
@@ -1568,6 +1570,20 @@ void plyr_turn_off_mirrorguy(PlyrInfo* player) {
     }
 }
 
+static inline void unload_player2_scripts(void) {
+    unload_script(7);
+    unload_script(8);
+    unload_script(9);
+    unload_script(10);
+}
+
+static inline void unload_player1_scripts(void) {
+    unload_script(3);
+    unload_script(4);
+    unload_script(5);
+    unload_script(6);
+}
+
 void delete_player(int player_index) {
     PlyrInfo* player;
     PlyrPdata* pdata;
@@ -1593,8 +1609,7 @@ void delete_player(int player_index) {
             MkObj* mirror = player->slot.mirror_a;
             if (object == mirror) {
                 if (mirror->hdr.instance != 0) {
-                    ((void (*)(MkHdr*))mirror->hdr.vtbl->destroy)(
-                        (MkHdr*)mirror);
+                    mirror->hdr.typed_vtbl->destroy(&mirror->hdr);
                 }
                 player->slot.mirror_a = 0;
             }
@@ -1603,7 +1618,7 @@ void delete_player(int player_index) {
             if (player->slot.mirror_b != 0) {
                 MkHdr* shadow = (MkHdr*)player->slot.mirror_b;
                 if (shadow->instance != 0) {
-                    ((void (*)(MkHdr*))shadow->vtbl->destroy)(shadow);
+                    shadow->typed_vtbl->destroy(shadow);
                 }
                 player->slot.mirror_b = 0;
                 TearDownShadow(player->slot.pdata);
@@ -1622,7 +1637,7 @@ void delete_player(int player_index) {
 
         if (object != 0) {
             if (object->hdr.instance != 0) {
-                ((void (*)(MkHdr*))object->hdr.vtbl->destroy)((MkHdr*)object);
+                object->hdr.typed_vtbl->destroy(&object->hdr);
             }
             player->slot.pdata->sidekick_obj = 0;
             player->slot.pdata->sidekick_instance = 0;
@@ -1635,7 +1650,7 @@ void delete_player(int player_index) {
         }
         pdata = player->slot.pdata;
         if (pdata->instance != 0) {
-            ((void (*)(MkHdr*))((MkHdr*)pdata)->vtbl->destroy)((MkHdr*)pdata);
+            ((MkHdr*)pdata)->typed_vtbl->destroy((MkHdr*)pdata);
         }
         if (sidekick_player == 0) {
             destroy_mkprocs_pid(0xC028);
@@ -1649,15 +1664,9 @@ void delete_player(int player_index) {
         kill_fstyle_signs_for_plyr(player);
         term_player_collision(player);
         if (player_index == 0) {
-            unload_script(3);
-            unload_script(4);
-            unload_script(5);
-            unload_script(6);
+            unload_player1_scripts();
         } else {
-            unload_script(7);
-            unload_script(8);
-            unload_script(9);
-            unload_script(10);
+            unload_player2_scripts();
         }
     }
 }
@@ -1690,7 +1699,8 @@ void delete_player(int player_index) {
         }                                                               \
     } while (0)
 
-static inline void bind_player_movesets(PlyrPdata* pdata, int moveset_base) {
+static inline void setup_player_movesets(PlyrPdata* pdata) {
+    int moveset_base = pdata == g_game_info.plyr0.slot.pdata ? 0 : 3;
     int index;
 
     for (index = 0; index < sizeof(pdata->weapon_styles) / sizeof(pdata->weapon_styles[0]); index++) {
@@ -1698,11 +1708,22 @@ static inline void bind_player_movesets(PlyrPdata* pdata, int moveset_base) {
     }
 }
 
+static inline int ok_to_display_fstyle_signs(void) {
+    int mode = mode_of_play;
+
+    if ((mode == 0 || mode == 10) &&
+        g_game_info.feature_flags.bits.powerbars_locked) {
+        return 0;
+    }
+    if (mode == 6) {
+        return 0;
+    }
+    return 1;
+}
+
 static void setup_plyr_anims(PlyrPdata* pdata) {
     AnimPdata* animation;
     MkObj* object;
-    int mode;
-    int load_signs;
 
     object = MK_HDR_LIVE(pdata->tracked_obj.obj, pdata->tracked_obj.instance);
 
@@ -1725,28 +1746,20 @@ static void setup_plyr_anims(PlyrPdata* pdata) {
         create_mkproc_hand_anim, pdata->field_84.proc,
         pdata->field_84.instance);
 
+#ifdef VERSION_GQNE5D
     if (pdata->character_id == 0x1E) {
         BIND_GORO_ANIM(0);
         BIND_GORO_ANIM(1);
         BIND_GORO_ANIM(2);
         BIND_GORO_ANIM(3);
     }
+#endif
 
-    bind_player_movesets(pdata,
-                         pdata == g_game_info.plyr0.slot.pdata ? 0 : 3);
+    setup_player_movesets(pdata);
     load_player_style_scripts(pdata);
     advance_active_moveset(pdata);
 
-    mode = mode_of_play;
-    if ((mode == 0 || mode == 10) &&
-        g_game_info.feature_flags.bits.powerbars_locked) {
-        load_signs = 0;
-    } else if (mode == 6) {
-        load_signs = 0;
-    } else {
-        load_signs = 1;
-    }
-    if (load_signs != 0) {
+    if (ok_to_display_fstyle_signs() != 0) {
         load_player_fstyle_signs(pdata);
     }
     load_player_anim_files(pdata);
@@ -1813,21 +1826,8 @@ static void load_player_anim_files(PlyrPdata* pdata) {
     wait_for_slot_load(slot);
 }
 
-static inline MkObj* loaded_model_as_mkobj(void* model) {
-    MkObj* object;
-
-    if (model != 0) {
-        object = model;
-    } else {
-        object = 0;
-    }
-    return object;
-}
-
-static inline MkObj* create_player_load_costume(PlyrInfo* player) {
-    PlyrPdata* pdata = player->slot.pdata;
+static inline MkObj* load_plyr_model(PlyrPdata* pdata, int pid) {
     MkObj* object = 0;
-    int pid = player->idle_proc->pid;
     FighterRuntimeData* runtime = pdata->runtime_data;
     const char* art_section;
 
@@ -1856,7 +1856,10 @@ static inline MkObj* create_player_load_costume(PlyrInfo* player) {
         object = load_named_model_from_slot(
             0x4000A, "COSTUME", pid, 1);
     }
-    return loaded_model_as_mkobj(object);
+    if (object != 0) {
+        return object;
+    }
+    return 0;
 }
 
 static inline void init_player_facial_damage(PlyrInfo* player) {
@@ -1909,7 +1912,7 @@ static inline void init_player_facial_damage(PlyrInfo* player) {
     frame_count = get_ani_texture_numframes(texture);
     if (frame_count != 4 && frame_count != 5) {
         if (texture->instance != 0) {
-            ((void (*)(MkHdr*))texture->vtbl->destroy)((MkHdr*)texture);
+            ((MkVtableAniTextureControl*)texture->vtbl)->destroy(texture);
         }
     } else {
         insert_ani_texture_control_item(texture, &pdata->facial_texture);
@@ -1945,17 +1948,14 @@ void create_player(int player_index, PlyrInfo* player) {
 
     MkProc* player_proc;
     MkProc* aux_proc;
-    PlyrPdata* pdata;
     MkObj* object;
-    const char* script_name;
     int player_pid = 0;
     int aux_pid = 0;
-    int loaded;
 
     player->plyr_num = player_index;
-    if (player->player_index == 0x2C) {
+    if (player->player_index == PLYR_CHARACTER_COUNT) {
         do {
-            player->player_index = randu0(0x2C);
+            player->player_index = randu0(PLYR_CHARACTER_COUNT);
             if (randu0(0x19) == 0) {
                 player->flags_14_bits.alternate_costume = 1;
             } else {
@@ -2000,7 +2000,7 @@ void create_player(int player_index, PlyrInfo* player) {
     player->slot.pdata->aux_player_proc = player->field_68;
     player->slot.pdata->aux_player_proc_instance =
         player->field_68->instance;
-    player->slot.pdata->saved_anim.script_word = 0;
+    player->slot.pdata->saved_anim.script = 0;
     player->slot.pdata->plyr_num = player_index;
     player->plyr_num = player_index;
     plyr_pdata = 0;
@@ -2012,28 +2012,12 @@ void create_player(int player_index, PlyrInfo* player) {
         load_ssf(global_player_data[player->player_index].model_files);
     }
 
-    pdata = player->slot.pdata;
-    if (pdata->character_id < 0 || pdata->character_id >= 0x2C) {
-        loaded = 0;
-    } else {
-        script_name = global_player_data[pdata->character_id].model_script;
-        pdata->cmo = cmdscript_loadfile_by_name(
-            pdata->plyr_num == 0 ? 3 : 7, script_name);
-        if (pdata->cmo->table_count == 0) {
-            loaded = 0;
-        } else {
-            pdata->runtime_data =
-                get_data_table(pdata->cmo, pdata->cmo->table_count);
-            generate_ai_table_player(pdata);
-            loaded = 1;
-        }
-    }
-    if (loaded == 0) {
+    if (load_player_script(player->slot.pdata) == 0) {
         delete_player(player->idle_proc->pid);
         return;
     }
 
-    object = create_player_load_costume(player);
+    object = load_plyr_model(player->slot.pdata, player->idle_proc->pid);
     player->slot.mirror_a = object;
     if (player->slot.mirror_a == 0) {
         return;
@@ -2120,14 +2104,11 @@ void create_player(int player_index, PlyrInfo* player) {
 static void create_sidekick(int player_index, PlyrInfo* player) {
     PlyrPdata* pdata = player->slot.pdata;
     AniTextureControl* texture;
-    FighterRuntimeData* runtime;
     PlyrPdata* face_pdata;
     FighterRuntimeData* face_runtime;
     MkObj* object;
-    const char* art_section;
     const char* face_texture;
     unsigned int face_art_id;
-    int player_pid;
     int art_slot;
     int frame_count;
     int palette;
@@ -2140,34 +2121,8 @@ static void create_sidekick(int player_index, PlyrInfo* player) {
         return;
     }
 
-    object = 0;
     pdata->sidekick_available = 1;
-    player_pid = player->idle_proc->pid;
-    runtime = pdata->runtime_data;
-    if (pdata->plyr_info->flags_14_bits.alternate_costume) {
-        art_section = pdata->plyr_info->flags_14_bits.alternate_palette
-            ? runtime->alternate_palette_art_section
-            : runtime->alternate_art_section;
-    } else {
-        art_section = pdata->plyr_info->flags_14_bits.alternate_palette
-            ? runtime->palette_art_section
-            : runtime->primary_art_section;
-    }
-
-    if (player_pid == 0x1001) {
-        load_art_section_by_name(0x3000A, art_section);
-        if (runtime->shared_art_section != 0) {
-            load_art_section_by_name(0x3000B, runtime->shared_art_section);
-        }
-        object = load_named_model_from_slot(0x3000A, "COSTUME", player_pid, 1);
-    } else if (player_pid == 0x1002) {
-        load_art_section_by_name(0x4000A, art_section);
-        if (runtime->shared_art_section != 0) {
-            load_art_section_by_name(0x4000B, runtime->shared_art_section);
-        }
-        object = load_named_model_from_slot(0x4000A, "COSTUME", player_pid, 1);
-    }
-    object = loaded_model_as_mkobj(object);
+    object = load_plyr_model(pdata, player->idle_proc->pid);
     if (object == 0) {
         return;
     }
@@ -2207,8 +2162,8 @@ static void create_sidekick(int player_index, PlyrInfo* player) {
                     frame_count = get_ani_texture_numframes(texture);
                     if (frame_count != 4 && frame_count != 5) {
                         if (texture->instance != 0) {
-                            ((void (*)(MkHdr*))texture->vtbl->destroy)(
-                                (MkHdr*)texture);
+                            ((MkVtableAniTextureControl*)texture->vtbl)->destroy(
+                                texture);
                         }
                     } else {
                         insert_ani_texture_control_item(
@@ -2373,7 +2328,7 @@ float active_sidekick_swap_change_style(PlyrPdata* pdata) {
 }
 
 static inline MkHdr* plyr_live_animation(PlyrPdata* owner) {
-    return pdata_of_proc(MK_LIVE(owner->anim_proc, (int)owner->anim_proc_instance));
+    return pdata_of_proc(MK_LIVE(owner->anim_proc, owner->anim_proc_instance));
 }
 
 float active_sidekick_swap(PlyrPdata* pdata, int mode) {
@@ -2396,7 +2351,7 @@ float active_sidekick_swap(PlyrPdata* pdata, int mode) {
     player = pdata->plyr_info;
     sidekick = MK_HDR_LIVE(pdata->sidekick_obj, pdata->sidekick_instance);
     sidekick_animation =
-        (AnimPdata*)pdata_of_proc(MK_LIVE(pdata->sidekick_anim_proc, (int)pdata->sidekick_anim_instance));
+        (AnimPdata*)pdata_of_proc(MK_LIVE(pdata->sidekick_anim_proc, pdata->sidekick_anim_instance));
     player_animation = (AnimPdata*)plyr_live_animation(pdata);
 
     unhide_obj(sidekick);
@@ -2405,12 +2360,12 @@ float active_sidekick_swap(PlyrPdata* pdata, int mode) {
     sidekick->pos_vel.x = 0.0f;
     sidekick->gravity = 0.0f;
     sidekick->pos.value.y = g_game_info.ground_height;
-    if (plyr_pdata->status_data->reaction_cleanup != 0) {
+    if (plyr_pdata->runtime_data->reaction_cleanup != 0) {
         saved_interpreter = active_cmdscript;
         active_cmdscript = &global_script_interpreter;
         cmdscript_setup_execution(
             plyr_pdata->cmo,
-            plyr_pdata->status_data->reaction_cleanup);
+            plyr_pdata->runtime_data->reaction_cleanup);
         cmdscript_execute(plyr_pdata->cmo);
         active_cmdscript = saved_interpreter;
     }
@@ -2523,7 +2478,7 @@ float sidekick_cool_vanish(PlyrPdata* pdata) {
     AnimPdata* animation;
     int function;
 
-    anim_proc = MK_LIVE(pdata->sidekick_anim_proc, (int)pdata->sidekick_anim_instance);
+    anim_proc = MK_LIVE(pdata->sidekick_anim_proc, pdata->sidekick_anim_instance);
 
     animation = (AnimPdata*)pdata_of_proc(anim_proc);
     sidekick = MK_HDR_LIVE(pdata->sidekick_obj, pdata->sidekick_instance);
@@ -2582,7 +2537,7 @@ static float p_plyr_sidekick(void) {
     AnimPdata* animation;
     MkObj* sidekick;
 
-    anim_proc = MK_LIVE(pdata->player->sidekick_anim_proc, (int)pdata->player->sidekick_anim_instance);
+    anim_proc = MK_LIVE(pdata->player->sidekick_anim_proc, pdata->player->sidekick_anim_instance);
 
     animation = (AnimPdata*)pdata_of_proc(anim_proc);
     sidekick = MK_HDR_LIVE(pdata->player->sidekick_obj, pdata->player->sidekick_instance);
@@ -2636,7 +2591,7 @@ static inline void rnd_plyr(PlyrInfo* player) {
     int alternate;
 
     do {
-        character = randu0(0x2C);
+        character = randu0(PLYR_CHARACTER_COUNT);
         alternate = randu0(4) == 0;
         attempts++;
     } while (is_char_locked(character, alternate) != 0 && attempts < 50);
@@ -2765,6 +2720,7 @@ void destroy_mkpdata_plyr(PlyrPdata* pdata) {
     DESTROY_PLYR_REF(pdata->field_7C.proc, pdata->field_7C.instance);
     DESTROY_PLYR_REF(pdata->field_84.proc, pdata->field_84.instance);
     DESTROY_PLYR_REF(pdata->field_8C.proc, pdata->field_8C.instance);
+#ifdef VERSION_GQNE5D
     DESTROY_PLYR_REF(
         pdata->goro_hand_anim[0].proc, pdata->goro_hand_anim[0].instance);
     DESTROY_PLYR_REF(
@@ -2773,6 +2729,7 @@ void destroy_mkpdata_plyr(PlyrPdata* pdata) {
         pdata->goro_hand_anim[2].proc, pdata->goro_hand_anim[2].instance);
     DESTROY_PLYR_REF(
         pdata->goro_hand_anim[3].proc, pdata->goro_hand_anim[3].instance);
+#endif
 
     destroy_list(&pdata->active_weapon_links);
     if (pdata->blood_model.surface.records != 0) {
@@ -2818,6 +2775,7 @@ PlyrPdata* get_mkpdata_plyr(void) {
         pdata->field_84.instance = 0;
         pdata->field_8C.proc = 0;
         pdata->field_8C.instance = 0;
+#ifdef VERSION_GQNE5D
         pdata->goro_hand_anim[0].proc = 0;
         pdata->goro_hand_anim[0].instance = 0;
         pdata->goro_hand_anim[1].proc = 0;
@@ -2826,6 +2784,7 @@ PlyrPdata* get_mkpdata_plyr(void) {
         pdata->goro_hand_anim[2].instance = 0;
         pdata->goro_hand_anim[3].proc = 0;
         pdata->goro_hand_anim[3].instance = 0;
+#endif
         pdata->transient_proc = 0;
         pdata->transient_proc_instance = 0;
         pdata->reserved_BC[0] = 0;
@@ -2840,9 +2799,9 @@ PlyrPdata* get_mkpdata_plyr(void) {
         pdata->impaled_item_a.instance = 0;
         pdata->impaled_item_b.obj = 0;
         pdata->impaled_item_b.instance = 0;
-        pdata->impaled_item_a_secondary.obj = 0;
+        pdata->impaled_item_a_secondary.matcher = 0;
         pdata->impaled_item_a_secondary.instance = 0;
-        pdata->impaled_item_b_secondary.obj = 0;
+        pdata->impaled_item_b_secondary.matcher = 0;
         pdata->impaled_item_b_secondary.instance = 0;
         pdata->reserved_FC = 0;
         pdata->spear_proc = 0;
@@ -2971,7 +2930,7 @@ static inline void release_other_player_inline(void) {
     plyr_pdata->his_plyr_pdata->held_by_player = 0;
     plyr_pdata->his_plyr_pdata->hold_state = 0;
 
-    hold_proc = MK_LIVE(plyr_pdata->hold.proc, (int)plyr_pdata->hold.instance);
+    hold_proc = MK_LIVE(plyr_pdata->hold.proc, plyr_pdata->hold.instance);
     if (hold_proc != 0) {
         plyr_pdata->hold.proc = 0;
         plyr_pdata->hold.instance = 0;
@@ -2979,7 +2938,7 @@ static inline void release_other_player_inline(void) {
             hold_proc->vtbl->destroy(hold_proc);
         }
 
-        animation_proc = MK_LIVE(plyr_pdata->his_plyr_pdata->anim_proc, (int)plyr_pdata->his_plyr_pdata->anim_proc_instance);
+        animation_proc = MK_LIVE(plyr_pdata->his_plyr_pdata->anim_proc, plyr_pdata->his_plyr_pdata->anim_proc_instance);
         if (animation_proc != 0) {
             animation = (AnimPdata*)pdata_of_proc(animation_proc);
             animation->hand_transition = 1.0f;
@@ -2994,7 +2953,7 @@ void release_other_player(void) {
 
 int check_release_other_player(void) {
     MkProc* hold_proc =
-        MK_LIVE(plyr_pdata->hold.proc, (int)plyr_pdata->hold.instance);
+        MK_LIVE(plyr_pdata->hold.proc, plyr_pdata->hold.instance);
 
     if (hold_proc != 0) {
         release_other_player_inline();
@@ -3047,7 +3006,7 @@ MkHdr* plyr_grab_other_flip_states(
 
     held = MK_HDR_LIVE(plyr_pdata->held_opponent_latch.obj, plyr_pdata->held_opponent_latch.instance);
 
-    hold_proc = MK_LIVE(plyr_pdata->hold.proc, (int)plyr_pdata->hold.instance);
+    hold_proc = MK_LIVE(plyr_pdata->hold.proc, plyr_pdata->hold.instance);
 
     if (held != 0 || hold_proc != 0) {
         return (MkHdr*)hold_proc;
@@ -3057,7 +3016,7 @@ MkHdr* plyr_grab_other_flip_states(
     opponent_animation = 0;
 
     if (opponent_flip != 0) {
-        opponent_anim_proc = MK_LIVE(plyr_pdata->his_plyr_pdata->anim_proc, (int)plyr_pdata->his_plyr_pdata->anim_proc_instance);
+        opponent_anim_proc = MK_LIVE(plyr_pdata->his_plyr_pdata->anim_proc, plyr_pdata->his_plyr_pdata->anim_proc_instance);
 
         if (opponent_anim_proc != 0) {
             opponent_animation =
@@ -3106,7 +3065,7 @@ void exit_plyr_proc(void) {
     plyr_pdata->saved_anim.high_frame = plyr_anim_pdata->high_frame;
     plyr_pdata->saved_anim.low_frame = plyr_anim_pdata->low_frame;
     plyr_pdata->saved_anim.flags = plyr_anim_pdata->flags;
-    plyr_pdata->saved_anim.script_word = plyr_anim_pdata->script_word;
+    plyr_pdata->saved_anim.script = plyr_anim_pdata->script;
     g_perform_validation = 1;
     plyr_pdata = 0;
     plyr_obj = 0;
@@ -3138,7 +3097,7 @@ void swap_active_plyr_proc(void) {
 }
 
 void init_plyr_info_struct(PlyrInfo* player) {
-    player->player_index = 0x2C;
+    player->player_index = PLYR_CHARACTER_COUNT;
     player->field_0C = 1.0f;
     player->slot.pdata = 0;
     player->field_14 = 0;

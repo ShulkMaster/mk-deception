@@ -32,14 +32,13 @@ struct BgndDamagePdata {
 };
 
 struct BgndUpdateData;
-struct BgndUpdateVtable;
 typedef void (*BgndSlotUpdateFn)(struct BgndUpdateData* update, int index);
 
 struct BgndUpdateSlot {
     int blend_divisor;
     int blend_numerator;
     BgndSlotUpdateFn update_fn;
-    int enabled;
+    int flags;
     float start_value;
     float end_value;
     float shadow_scale;
@@ -49,8 +48,8 @@ struct BgndUpdateSlot {
     float sin_rate;
     float sin_phase;
     float fall_acceleration;
-    float field_34;
-    float field_38;
+    float wave_offset;
+    float angle;
     Vec direction;
 };
 
@@ -60,17 +59,8 @@ struct BgndUpdateCommand {
     struct BgndUpdateSlot slot;
 };
 
-typedef int (*BgndUpdateDestroyFn)(
-    struct BgndUpdateData* update, struct BgndUpdateVtable* vtable);
-
-struct BgndUpdateVtable {
-    void* reserved[4];
-    BgndUpdateDestroyFn destroy;
-};
-
 struct BgndUpdateData {
-    struct BgndUpdateVtable* vtbl;
-    unsigned int instance;
+    MkHdr hdr;
     Vec origin;
     MkSobj* object;
     float origin_length;
@@ -78,13 +68,6 @@ struct BgndUpdateData {
     int remove_hide;
     int active_slot;
     struct BgndUpdateCommand commands[2];
-};
-
-struct BgndUpdateCommandBlock {
-    char pad00[0x28];
-    int delay;
-    int slot_index;
-    struct BgndUpdateSlot slot;
 };
 
 struct RopeSegment {
@@ -96,11 +79,11 @@ struct RopeSegment {
     float pad2C;
     float length_scale;
     float damping;
-    float field_38;
-    float field_3C;
+    float mass;
+    float velocity_scale;
     float inverse_length_scale;
     int mode;
-    float field_48;
+    float max_stretch;
     int bone_tag;
     MkBone* bone;
     char pad54[0x0C];
@@ -109,18 +92,17 @@ struct RopeSegment {
 struct RopeInfo {
     int bone_tag;
     int mode;
-    float field_08;
+    float max_stretch;
     float inverse_length_scale;
-    float field_10;
-    float field_14;
+    float mass;
+    float velocity_scale;
 };
 
 struct RopeControllerData {
     MkHdr hdr;
     MkObj* model;
     int segment_count;
-    struct RopeSegment segments[3];
-    char pad130[0x60];
+    struct RopeSegment segments[4];
     float damping;
     MkObj* attached_model;
     int attached_object_id;
@@ -136,12 +118,10 @@ struct RopeInfo g_rope_info[] = {
 };
 static int n_rope_info = sizeof(g_rope_info) / sizeof(g_rope_info[0]);
 
-
 MkProcLatch rope_proc_item;
 MkProcLatch sobj_ctrl_proc_item;
 int g_ticks_delay;
 int g_delay_rnd;
-
 
 static void rope_controller_init(struct RopeControllerData* rope, MkObj* model);
 static void rope_controller_update(struct RopeControllerData* rope);
@@ -183,7 +163,7 @@ void start_cliff_watcher(float wait_ticks) {
     pdata->watcher_round = -1;
 }
 
-void set_cliff_watcher_round(int round) {
+static struct BgndDamagePdata* get_cliff_watcher_pdata(void) {
     MkProc* proc;
     struct BgndDamagePdata* pdata;
 
@@ -196,24 +176,22 @@ void set_cliff_watcher_round(int round) {
             pdata = 0;
         }
     }
+    return pdata;
+}
+
+void set_cliff_watcher_round(int round) {
+    struct BgndDamagePdata* pdata;
+
+    pdata = get_cliff_watcher_pdata();
     if (pdata != 0) {
         pdata->watcher_round = round;
     }
 }
 
 int get_cliff_watcher_round(void) {
-    MkProc* proc;
     struct BgndDamagePdata* pdata;
 
-    proc = find_mkproc_pid(0xB010);
-    if (proc == 0) {
-        pdata = 0;
-    } else {
-        pdata = (struct BgndDamagePdata*)pdata_of_proc(proc);
-        if (pdata == 0) {
-            pdata = 0;
-        }
-    }
+    pdata = get_cliff_watcher_pdata();
     if (pdata == 0) {
         return 0;
     }
@@ -221,36 +199,18 @@ int get_cliff_watcher_round(void) {
 }
 
 void clear_cliff_data(void) {
-    MkProc* proc;
     struct BgndDamagePdata* pdata;
 
-    proc = find_mkproc_pid(0xB010);
-    if (proc == 0) {
-        pdata = 0;
-    } else {
-        pdata = (struct BgndDamagePdata*)pdata_of_proc(proc);
-        if (pdata == 0) {
-            pdata = 0;
-        }
-    }
+    pdata = get_cliff_watcher_pdata();
     if (pdata != 0) {
         memset(&pdata->state, 0, sizeof(pdata->state));
     }
 }
 
 struct BgndDamageState* get_cliff_data(void) {
-    MkProc* proc;
     struct BgndDamagePdata* pdata;
 
-    proc = find_mkproc_pid(0xB010);
-    if (proc == 0) {
-        pdata = 0;
-    } else {
-        pdata = (struct BgndDamagePdata*)pdata_of_proc(proc);
-        if (pdata == 0) {
-            pdata = 0;
-        }
-    }
+    pdata = get_cliff_watcher_pdata();
     if (pdata == 0) {
         return 0;
     }
@@ -315,33 +275,17 @@ static float p_watch_cliffs(void) {
         cmdscript_execute(g_game_info.cmdscript);
         active_cmdscript = previous_script;
         if (script->instance != 0) {
-            ((int (*)(CmdScript*, void*))script->vtbl->destroy)(
-                script, script->vtbl);
+            ((int (*)(CmdScript*))script->vtbl->destroy)(script);
         }
     }
     return 1.0f;
 }
 
 int check_damage_valid_fc(int player, float amount) {
-    struct BgndDamagePdata* pdata;
     struct BgndDamageState* damage;
-    MkProc* proc;
 
     if (g_game_info.bgnd_id == 6) {
-        proc = find_mkproc_pid(0xB010);
-        if (proc == 0) {
-            pdata = 0;
-        } else {
-            pdata = (struct BgndDamagePdata*)pdata_of_proc(proc);
-            if (pdata == 0) {
-                pdata = 0;
-            }
-        }
-        if (pdata == 0) {
-            damage = 0;
-        } else {
-            damage = &pdata->state;
-        }
+        damage = get_cliff_data();
         if (damage != 0 && damage->valid != 0) {
             return 1;
         }
@@ -443,7 +387,7 @@ void mks_removehide_by_group(int group_id, int remove_hide) {
     link = proc->pdata_list;
     while (link != 0) {
         update = (struct BgndUpdateData*)link->hdr;
-        if (link->instance != update->instance) {
+        if (link->instance != update->hdr.instance) {
             next = link->next;
             discard_stale_mkptr(link);
             link = next;
@@ -479,7 +423,7 @@ void mks_shadow_scale(int group_id, int blend_ticks,
     link = proc->pdata_list;
     while (link != 0) {
         update = (struct BgndUpdateData*)link->hdr;
-        if (link->instance != update->instance) {
+        if (link->instance != update->hdr.instance) {
             next = link->next;
             discard_stale_mkptr(link);
             link = next;
@@ -490,7 +434,7 @@ void mks_shadow_scale(int group_id, int blend_ticks,
                 update->commands[slot_index].slot.blend_divisor = blend_ticks;
                 update->commands[slot_index].delay = g_ticks_delay +
                     randu0(g_delay_rnd + 1);
-                update->commands[slot_index].slot.field_34 = 0.0f;
+                update->commands[slot_index].slot.wave_offset = 0.0f;
                 update->commands[slot_index].slot.update_fn = update_func_shadow_scale;
                 update->commands[slot_index].slot_index = slot_index;
 
@@ -505,7 +449,7 @@ void mks_shadow_scale(int group_id, int blend_ticks,
                 update->commands[previous_index].slot.shadow_scale = start_scale;
                 update->commands[previous_index].slot.start_value = start_scale;
                 update->commands[previous_index].slot.end_value = end_scale;
-                update->commands[previous_index].slot.enabled = 1;
+                update->commands[previous_index].slot.flags = 1;
             }
             link = link->next;
         }
@@ -533,7 +477,7 @@ void mks_blend_start_update_by_group(int group_id, int blend_ticks) {
     link = proc->pdata_list;
     while (link != 0) {
         update = (struct BgndUpdateData*)link->hdr;
-        if (link->instance != update->instance) {
+        if (link->instance != update->hdr.instance) {
             next = link->next;
             discard_stale_mkptr(link);
             link = next;
@@ -544,7 +488,7 @@ void mks_blend_start_update_by_group(int group_id, int blend_ticks) {
                 update->commands[slot_index].slot.blend_divisor = blend_ticks;
                 update->commands[slot_index].delay = g_ticks_delay +
                     randu0(g_delay_rnd + 1);
-                update->commands[slot_index].slot.field_34 = 0.0f;
+                update->commands[slot_index].slot.wave_offset = 0.0f;
                 update->commands[slot_index].slot.update_fn = update_func_blend_start;
                 update->commands[slot_index].slot_index = slot_index;
 
@@ -582,7 +526,7 @@ void mks_gravity_update_by_group(int group_id, int blend_ticks,
     link = proc->pdata_list;
     while (link != 0) {
         update = (struct BgndUpdateData*)link->hdr;
-        if (link->instance != update->instance) {
+        if (link->instance != update->hdr.instance) {
             next = link->next;
             discard_stale_mkptr(link);
             link = next;
@@ -593,7 +537,7 @@ void mks_gravity_update_by_group(int group_id, int blend_ticks,
                 update->commands[slot_index].slot.blend_divisor = blend_ticks;
                 update->commands[slot_index].delay = g_ticks_delay +
                     randu0(g_delay_rnd + 1);
-                update->commands[slot_index].slot.field_34 = 0.0f;
+                update->commands[slot_index].slot.wave_offset = 0.0f;
                 update->commands[slot_index].slot.update_fn = update_func_fall;
                 update->commands[slot_index].slot_index = slot_index;
 
@@ -623,12 +567,9 @@ void mks_away_vel_update_by_group(int group_id, int blend_ticks,
     struct BgndUpdateData* update;
     MkPtr* link;
     int slot_index;
-    struct BgndUpdateCommandBlock* command;
     MkPtr* next;
-    struct BgndUpdateCommandBlock* previous;
     MkSobj* object;
     float inverse_length;
-    float varied_speed;
     float position_x;
     float position_y;
     float position_z;
@@ -647,22 +588,20 @@ void mks_away_vel_update_by_group(int group_id, int blend_ticks,
     link = proc->pdata_list;
     while (link != 0) {
         update = (struct BgndUpdateData*)link->hdr;
-        if (link->instance != update->instance) {
+        if (link->instance != update->hdr.instance) {
             next = link->next;
             discard_stale_mkptr(link);
             link = next;
         } else {
             if (update->group_id == group_id || group_id == -1) {
-                slot_index = update->active_slot;
-                command = (struct BgndUpdateCommandBlock*)((unsigned char*)update +
-                                                    slot_index * sizeof(struct BgndUpdateCommand));
-                command->slot.blend_numerator = blend_ticks;
-                command->slot.blend_divisor = blend_ticks;
-                command->delay = g_ticks_delay +
+                slot_index = bgnd_update_active_slot(update);
+                update->commands[slot_index].slot.blend_numerator = blend_ticks;
+                update->commands[slot_index].slot.blend_divisor = blend_ticks;
+                update->commands[slot_index].delay = g_ticks_delay +
                     randu0(g_delay_rnd + 1);
-                command->slot.field_34 = 0.0f;
-                command->slot.update_fn = update_func_awayxz;
-                command->slot_index = slot_index;
+                update->commands[slot_index].slot.wave_offset = 0.0f;
+                update->commands[slot_index].slot.update_fn = update_func_awayxz;
+                update->commands[slot_index].slot_index = slot_index;
 
                 update->active_slot++;
                 if (update->active_slot >= 2) {
@@ -672,13 +611,9 @@ void mks_away_vel_update_by_group(int group_id, int blend_ticks,
                 if (previous_index < 0) {
                     previous_index = 1;
                 }
-                previous = (struct BgndUpdateCommandBlock*)((unsigned char*)update +
-                                                     previous_index * sizeof(struct BgndUpdateCommand));
-                varied_speed = speed +
-                               (frand(random_range) - 0.5f * random_range);
-                previous->slot.speed = varied_speed;
-                previous->slot.initial_speed = varied_speed;
-                previous->slot.speed_param = speed_param;
+                update->commands[previous_index].slot.initial_speed = update->commands[previous_index].slot.speed =
+                    speed + (frand(random_range) - 0.5f * random_range);
+                update->commands[previous_index].slot.speed_param = speed_param;
 
                 object = update->object;
                 position_y = object->pos.y;
@@ -687,9 +622,9 @@ void mks_away_vel_update_by_group(int group_id, int blend_ticks,
                 inverse_length = gxMathFastInvSqrt(
                     position_z * position_z +
                     (position_x * position_x + position_y * position_y));
-                previous->slot.direction.x = position_x * inverse_length;
-                previous->slot.direction.y = position_y * inverse_length;
-                previous->slot.direction.z = position_z * inverse_length;
+                update->commands[previous_index].slot.direction.x = position_x * inverse_length;
+                update->commands[previous_index].slot.direction.y = position_y * inverse_length;
+                update->commands[previous_index].slot.direction.z = position_z * inverse_length;
             }
             link = link->next;
         }
@@ -725,7 +660,7 @@ void mks_set_sin_update_by_group(
     link = proc->pdata_list;
     while (link != 0) {
         update = (struct BgndUpdateData*)link->hdr;
-        if (link->instance != update->instance) {
+        if (link->instance != update->hdr.instance) {
             next = link->next;
             discard_stale_mkptr(link);
             link = next;
@@ -736,7 +671,7 @@ void mks_set_sin_update_by_group(
                 update->commands[slot_index].slot.blend_divisor = blend_ticks;
                 update->commands[slot_index].delay = g_ticks_delay +
                     randu0(g_delay_rnd + 1);
-                update->commands[slot_index].slot.field_34 = 0.0f;
+                update->commands[slot_index].slot.wave_offset = 0.0f;
                 update->commands[slot_index].slot.update_fn = update_func_sin;
                 update->commands[slot_index].slot_index = slot_index;
 
@@ -756,8 +691,8 @@ void mks_set_sin_update_by_group(
                 update->commands[previous_index].slot.speed_param = speed_param;
                 update->commands[previous_index].slot.sin_rate = sin_rate;
                 update->commands[previous_index].slot.sin_phase = sin_phase;
-                update->commands[previous_index].slot.enabled = update_flags;
-                update->commands[previous_index].slot.enabled |= extra_flags;
+                update->commands[previous_index].slot.flags = update_flags;
+                update->commands[previous_index].slot.flags |= extra_flags;
             }
             link = link->next;
         }
@@ -789,12 +724,7 @@ void start_sobj_ctrl_proc(void) {
 void destroy_sobj_ctrl_proc(void) {
     MkProc* proc;
 
-    proc = sobj_ctrl_proc_item.proc;
-    if (proc != 0) {
-        proc = proc->instance == sobj_ctrl_proc_item.instance ? proc : 0;
-    } else {
-        proc = 0;
-    }
+    proc = MK_LIVE(sobj_ctrl_proc_item.proc, sobj_ctrl_proc_item.instance);
     if (proc != 0 && proc->instance != 0) {
         proc->vtbl->destroy(proc);
     }
@@ -864,15 +794,15 @@ static void insert_obj_ctrl_section(MkSobj* object, int section) {
     update->active_slot = 0;
 
     for (index = 0; index < 2; index++) {
-        update->commands[index].slot.field_34 = 0.0f;
-        update->commands[index].slot.field_38 = 0.0f;
+        update->commands[index].slot.wave_offset = 0.0f;
+        update->commands[index].slot.angle = 0.0f;
         update->commands[index].slot.direction.z = 0.0f;
         update->commands[index].slot.direction.y = 0.0f;
         update->commands[index].slot.direction.x = 0.0f;
         update->commands[index].slot.blend_divisor = 0;
         update->commands[index].slot.blend_numerator = 0;
         update->commands[index].slot.update_fn = 0;
-        update->commands[index].slot.enabled = 0;
+        update->commands[index].slot.flags = 0;
         update->commands[index].slot.start_value = 0.0f;
         update->commands[index].slot.end_value = 0.0f;
         update->commands[index].slot.shadow_scale = 0.0f;
@@ -883,46 +813,62 @@ static void insert_obj_ctrl_section(MkSobj* object, int section) {
     }
 }
 
-static inline void update_bgnd_command_slots(struct BgndUpdateData* update) {
+static void update_magnitude(struct BgndUpdateData* update, int index) {
     float blend;
+
+    if (update->commands[index].slot.flags != 0 && (update->commands[index].slot.flags & 1) != 0) {
+        if (update->commands[index].slot.blend_divisor == 0) {
+            update->commands[index].slot.shadow_scale = 0.0f;
+        } else {
+            blend = (float)update->commands[index].slot.blend_numerator / (float)update->commands[index].slot.blend_divisor;
+            update->commands[index].slot.shadow_scale =
+                update->commands[index].slot.start_value * blend + update->commands[index].slot.end_value * (1.0f - blend);
+        }
+    }
+}
+
+static void update_frequency(struct BgndUpdateData* update, int index) {
+    float blend;
+
+    if (update->commands[index].slot.blend_divisor == 0) {
+        update->commands[index].slot.speed = update->commands[index].slot.speed_param;
+    } else {
+        blend = (float)update->commands[index].slot.blend_numerator / (float)update->commands[index].slot.blend_divisor;
+        update->commands[index].slot.speed = update->commands[index].slot.initial_speed * blend + update->commands[index].slot.speed_param * (1.0f - blend);
+    }
+}
+
+static void obj_ctrl_update(struct BgndUpdateData* update) {
     int index;
 
-    for (index = 0; index < 2; index++) {
-        if (update->commands[index].slot.update_fn != 0) {
-            if (update->commands[index].delay > 0) {
-                update->commands[index].delay--;
-            } else {
-                update->commands[index].slot.update_fn(update, index);
-                if (update->commands[index].slot.blend_divisor != -1) {
-                    if (update->commands[index].slot.enabled != 0 &&
-                        (update->commands[index].slot.enabled & 1) != 0) {
-                        if (update->commands[index].slot.blend_divisor == 0) {
-                            update->commands[index].slot.shadow_scale = 0.0f;
-                        } else {
-                            blend =
-                                (float)update->commands[index].slot.blend_numerator /
-                                (float)update->commands[index].slot.blend_divisor;
-                            update->commands[index].slot.shadow_scale =
-                                update->commands[index].slot.start_value * blend +
-                                update->commands[index].slot.end_value * (1.0f - blend);
-                        }
-                    }
+    if (update->object != 0) {
+        if (update->remove_hide >= 0) {
+            update->remove_hide--;
+            if (update->remove_hide < 0) {
+                update->remove_hide = -1;
+                if (update->object != 0) {
+                    hide_sobj(update->object);
+                }
+                if (update->hdr.instance != 0) {
+                    update->hdr.typed_vtbl->destroy(&update->hdr);
+                }
+            }
+        }
 
-                    if (update->commands[index].slot.blend_divisor == 0) {
-                        update->commands[index].slot.speed =
-                            update->commands[index].slot.speed_param;
-                    } else {
-                        blend =
-                            (float)update->commands[index].slot.blend_numerator /
-                            (float)update->commands[index].slot.blend_divisor;
-                        update->commands[index].slot.speed =
-                            update->commands[index].slot.initial_speed * blend +
-                            update->commands[index].slot.speed_param * (1.0f - blend);
-                    }
-                    update->commands[index].slot.blend_numerator--;
-                    if (update->commands[index].slot.blend_numerator < 0) {
-                        update->commands[index].slot.blend_numerator = 0;
-                        update->commands[index].slot.update_fn = 0;
+        for (index = 0; index < 2; index++) {
+            if (update->commands[index].slot.update_fn != 0) {
+                if (update->commands[index].delay > 0) {
+                    update->commands[index].delay--;
+                } else {
+                    update->commands[index].slot.update_fn(update, index);
+                    if (update->commands[index].slot.blend_divisor != -1) {
+                        update_magnitude(update, index);
+                        update_frequency(update, index);
+                        update->commands[index].slot.blend_numerator--;
+                        if (update->commands[index].slot.blend_numerator < 0) {
+                            update->commands[index].slot.blend_numerator = 0;
+                            update->commands[index].slot.update_fn = 0;
+                        }
                     }
                 }
             }
@@ -935,22 +881,7 @@ static float p_obj_ctrl(void) {
 
     while (apdata != 0) {
         update = (struct BgndUpdateData*)apdata;
-        if (update->object != 0) {
-            if (update->remove_hide >= 0) {
-                update->remove_hide--;
-                if (update->remove_hide < 0) {
-                    update->remove_hide = -1;
-                    if (update->object != 0) {
-                        hide_sobj(update->object);
-                    }
-                    if (update->instance != 0) {
-                        update->vtbl->destroy(update, update->vtbl);
-                    }
-                }
-            }
-
-            update_bgnd_command_slots(update);
-        }
+        obj_ctrl_update(update);
         next_apdata();
     }
     return 1.0f;
@@ -965,8 +896,8 @@ static void update_func_shadow_scale(struct BgndUpdateData* update, int index) {
         if (object != 0) {
             hide_sobj(object);
         }
-        if (update->instance != 0) {
-            update->vtbl->destroy(update, update->vtbl);
+        if (update->hdr.instance != 0) {
+            update->hdr.typed_vtbl->destroy(&update->hdr);
         }
         return;
     }
@@ -1037,8 +968,8 @@ static void update_func_rotate(struct BgndUpdateData* update, int index) {
     frame->modelling.pos.x = 0.0f;
     angle = norm_angle_inline(
         update_seconds_per_frame * update->commands[index].slot.speed +
-        update->commands[index].slot.field_38);
-    update->commands[index].slot.field_38 = angle;
+        update->commands[index].slot.angle);
+    update->commands[index].slot.angle = angle;
     RwMatrixRotate(
         &frame->modelling,
         (const RwV3d*)&update->commands[index].slot.direction,
@@ -1082,15 +1013,15 @@ static void update_func_sin(struct BgndUpdateData* update, int index) {
     frame_time = (float)(update->commands[index].slot.blend_divisor -
                          update->commands[index].slot.blend_numerator) / 60.0f;
 
-    if ((update->commands[index].slot.enabled & 4) != 0) {
+    if ((update->commands[index].slot.flags & 4) != 0) {
         base_angle = update->origin_length *
                      (update->commands[index].slot.sin_rate +
                       frand(update->commands[index].slot.sin_phase));
-    } else if ((update->commands[index].slot.enabled & 8) != 0) {
+    } else if ((update->commands[index].slot.flags & 8) != 0) {
         base_angle = object->pos.x *
                      (update->commands[index].slot.sin_rate +
                       frand(update->commands[index].slot.sin_phase));
-    } else if ((update->commands[index].slot.enabled & 0x20) != 0) {
+    } else if ((update->commands[index].slot.flags & 0x20) != 0) {
         base_angle = gxMathArcTanYX(update->origin.x, update->origin.z);
         random_offset = frand(update->commands[index].slot.sin_phase);
         base_angle *= update->commands[index].slot.sin_rate + random_offset;
@@ -1103,12 +1034,15 @@ static void update_func_sin(struct BgndUpdateData* update, int index) {
     sine = gxMathSin(
         6.28f * update->commands[index].slot.speed * frame_time + base_angle);
     value = update->commands[index].slot.shadow_scale * sine;
-    object->pos.y += value - update->commands[index].slot.field_34;
-    update->commands[index].slot.field_34 = value;
+    object->pos.y += value - update->commands[index].slot.wave_offset;
+    update->commands[index].slot.wave_offset = value;
 }
 
-static inline struct RopeControllerData* find_rope_for_model(MkProc* proc, MkObj* rope_model) {
+static struct RopeControllerData* get_rope_pdata_from_obj(MkObj* rope_model) {
+    MkProc* proc;
     struct RopeControllerData* rope;
+
+    proc = MK_LIVE(rope_proc_item.proc, rope_proc_item.instance);
     if (proc == 0) {
         rope = 0;
     } else {
@@ -1136,10 +1070,8 @@ static inline struct RopeControllerData* find_rope_for_model(MkProc* proc, MkObj
     return rope;
 }
 
-
 void bgnd_detach_rope(int model_index) {
     MkObj* model;
-    MkProc* proc;
     struct RopeControllerData* rope;
 
     model = g_bgnd_preloaded_models[model_index];
@@ -1147,9 +1079,7 @@ void bgnd_detach_rope(int model_index) {
         return;
     }
 
-    proc = MK_LIVE(rope_proc_item.proc, rope_proc_item.instance);
-
-    rope = find_rope_for_model(proc, model);
+    rope = get_rope_pdata_from_obj(model);
 
     if (rope != 0) {
         rope->segments[rope->segment_count - 1].mode = 2;
@@ -1160,7 +1090,6 @@ void bgnd_detach_rope(int model_index) {
 
 void bgnd_rope_adjust_length(int model_index, int preserve_shape, float length) {
     MkObj* model;
-    MkProc* proc;
     struct RopeControllerData* rope;
 
     model = g_bgnd_preloaded_models[model_index];
@@ -1168,9 +1097,7 @@ void bgnd_rope_adjust_length(int model_index, int preserve_shape, float length) 
         return;
     }
 
-    proc = MK_LIVE(rope_proc_item.proc, rope_proc_item.instance);
-
-    rope = find_rope_for_model(proc, model);
+    rope = get_rope_pdata_from_obj(model);
 
     if (rope != 0) {
         float scale;
@@ -1193,7 +1120,6 @@ void bgnd_attach_rope_to_bgnd_obj(
     int rope_model_index, int target_model_index, int object_id) {
     MkObj* target_model;
     MkObj* rope_model;
-    MkProc* proc;
     struct RopeControllerData* rope;
 
     rope_model = g_bgnd_preloaded_models[rope_model_index];
@@ -1205,9 +1131,7 @@ void bgnd_attach_rope_to_bgnd_obj(
         return;
     }
     if (rope_model != 0 && target_model != 0) {
-        proc = MK_LIVE(rope_proc_item.proc, rope_proc_item.instance);
-
-        rope = find_rope_for_model(proc, rope_model);
+        rope = get_rope_pdata_from_obj(rope_model);
 
         if (rope != 0) {
             rope->segments[rope->segment_count - 1].mode = 3;
@@ -1271,8 +1195,51 @@ static inline void rope_bone_world_matrix(
 
     gxMat33x33((Mat33*)out, (Mat33*)parent, (Mat33*)modelling);
     gxMatV3MatAddV3(
-        (Vec*)&out->pos, (Vec*)&parent->pos, (Mat33*)modelling,
-        (Vec*)&modelling->pos);
+        &out->pos_vec, &parent->pos_vec, (Mat33*)modelling,
+        &modelling->pos_vec);
+}
+
+static struct RopeSegment* get_child_rope_bone(
+    struct RopeControllerData* rope, int index) {
+    index++;
+    if (index >= rope->segment_count) {
+        return 0;
+    }
+    return &rope->segments[index];
+}
+
+static struct RopeSegment* get_parent_rope_bone(
+    struct RopeControllerData* rope, int index) {
+    index--;
+    if (index < 0) {
+        return 0;
+    }
+    return &rope->segments[index];
+}
+
+static void set_bone_world_mat(MkBone* bone, MkObj* model) {
+    rope_bone_world_matrix(&bone->matrix, bone->parent_matrix, model);
+}
+
+static inline void compute_bone_world_mat(
+    MkBone* bone, MkObj* model, RwMatrix* matrix) {
+    RwMatrix* model_matrix;
+
+    model_matrix = &model->frame->modelling;
+    gxMat33x33(
+        (Mat33*)matrix, (const Mat33*)bone->parent_matrix,
+        (const Mat33*)model_matrix);
+    gxMatV3MatAddV3(
+        &matrix->pos_vec, &bone->parent_matrix->pos_vec,
+        (Mat33*)model_matrix, &model_matrix->pos_vec);
+}
+
+static void get_bone_world_mat(MkBone* bone, MkObj* model, RwMatrix* matrix) {
+    if (bone->flags_54_bits.calculation_locked) {
+        *matrix = bone->matrix;
+    } else {
+        compute_bone_world_mat(bone, model, matrix);
+    }
 }
 
 static void rope_controller_init(struct RopeControllerData* rope, MkObj* model) {
@@ -1317,54 +1284,29 @@ static void rope_controller_init(struct RopeControllerData* rope, MkObj* model) 
 
         segment->bone = bone;
         bone->flags_54_bits.calculation_locked = 1;
-        rope_bone_world_matrix(
-            &bone->matrix, bone->parent_matrix, model);
+        set_bone_world_mat(bone, model);
 
         child = bone->transform_parent;
         if (child != 0) {
             MKMATRIX bone_matrix;
             MKMATRIX child_matrix;
             child->flags_54_bits.calculation_locked = 1;
-            rope_bone_world_matrix(
-                &child->matrix, child->parent_matrix,
-                model);
+            set_bone_world_mat(child, model);
 
-            if (bone->flags_54_bits.calculation_locked) {
-                bone_matrix = bone->matrix;
-            } else {
-                RwMatrix* modelling = &model->frame->modelling;
-
-                gxMat33x33(
-                    (Mat33*)&bone_matrix, (Mat33*)bone->parent_matrix,
-                    (Mat33*)modelling);
-                gxMatV3MatAddV3(
-                    (Vec*)&bone_matrix.pos, (Vec*)&bone->parent_matrix->pos,
-                    (Mat33*)modelling, (Vec*)&modelling->pos);
-            }
-            if (child->flags_54_bits.calculation_locked) {
-                child_matrix = child->matrix;
-            } else {
-                RwMatrix* modelling = &model->frame->modelling;
-
-                gxMat33x33(
-                    (Mat33*)&child_matrix, (Mat33*)child->parent_matrix,
-                    (Mat33*)modelling);
-                gxMatV3MatAddV3(
-                    (Vec*)&child_matrix.pos, (Vec*)&child->parent_matrix->pos,
-                    (Mat33*)modelling, (Vec*)&modelling->pos);
-            }
+            get_bone_world_mat(bone, model, &bone_matrix);
+            get_bone_world_mat(child, model, &child_matrix);
             PSVECSubtract(
-                (Vec*)&bone_matrix.pos, (Vec*)&child_matrix.pos,
+                &bone_matrix.pos_vec, &child_matrix.pos_vec,
                 &segment->span);
             segment->length_scale = PSVECMag(&segment->span);
         }
 
         segment->damping = 0.75f;
         segment->mode = info->mode;
-        segment->field_38 = info->field_10;
-        segment->field_3C = info->field_14;
+        segment->mass = info->mass;
+        segment->velocity_scale = info->velocity_scale;
         segment->inverse_length_scale = info->inverse_length_scale;
-        segment->field_48 = info->field_08;
+        segment->max_stretch = info->max_stretch;
     }
 }
 
@@ -1407,49 +1349,6 @@ static inline void rope_point_bone_at_midpoint(
     PSVECSubtract(span, midpoint, direction);
     rope_point_bone_at(
         bone, initial_matrix, direction, axis, quaternion, source, rotation);
-}
-
-static struct RopeSegment* get_child_rope_bone(
-    struct RopeControllerData* rope, int index) {
-    index++;
-    if (index >= rope->segment_count) {
-        return 0;
-    }
-    return &rope->segments[index];
-}
-
-static struct RopeSegment* get_parent_rope_bone(
-    struct RopeControllerData* rope, int index) {
-    index--;
-    if (index < 0) {
-        return 0;
-    }
-    return &rope->segments[index];
-}
-
-static void set_bone_world_mat(MkBone* bone, MkObj* model) {
-    rope_bone_world_matrix(&bone->matrix, bone->parent_matrix, model);
-}
-
-static inline void compute_bone_world_mat(
-    MkBone* bone, MkObj* model, RwMatrix* matrix) {
-    RwMatrix* model_matrix;
-
-    model_matrix = &model->frame->modelling;
-    gxMat33x33(
-        (Mat33*)matrix, (const Mat33*)bone->parent_matrix,
-        (const Mat33*)model_matrix);
-    gxMatV3MatAddV3(
-        &matrix->pos_vec, &bone->parent_matrix->pos_vec,
-        (Mat33*)model_matrix, &model_matrix->pos_vec);
-}
-
-static void get_bone_world_mat(MkBone* bone, MkObj* model, RwMatrix* matrix) {
-    if (bone->flags_54_bits.calculation_locked) {
-        *matrix = bone->matrix;
-    } else {
-        compute_bone_world_mat(bone, model, matrix);
-    }
 }
 
 static void rope_controller_update(struct RopeControllerData* rope) {
@@ -1501,7 +1400,7 @@ static void rope_controller_update(struct RopeControllerData* rope) {
 
         if (segment->mode == 2) {
             acceleration.x = 0.0f;
-            acceleration.y = -segment->field_38 * segment->damping;
+            acceleration.y = -segment->mass * segment->damping;
             acceleration.z = 0.0f;
             PSVECAdd(&acceleration, &segment->offset, &acceleration);
 
@@ -1512,18 +1411,18 @@ static void rope_controller_update(struct RopeControllerData* rope) {
 
             PSVECScale(
                 &acceleration, &velocity_delta,
-                update_seconds_per_frame * game_speed / segment->field_38);
+                update_seconds_per_frame * game_speed / segment->mass);
             PSVECAdd(&segment->span, &segment->velocity, &segment->span);
             PSVECAdd(
                 &segment->velocity, &velocity_delta, &segment->velocity);
 
-            if (segment->field_48 >= 0.0f) {
+            if (segment->max_stretch >= 0.0f) {
                 float span_length;
                 float maximum_length;
 
                 span_length = PSVECMag(&segment->span);
                 maximum_length =
-                    segment->length_scale + segment->field_48;
+                    segment->length_scale + segment->max_stretch;
                 if (span_length > maximum_length) {
                     float scale;
                     scale = rope->damping * (span_length - maximum_length) +
@@ -1544,9 +1443,9 @@ static void rope_controller_update(struct RopeControllerData* rope) {
                 }
             }
 
-            segment->velocity.x *= segment->field_3C;
-            segment->velocity.y *= segment->field_3C;
-            segment->velocity.z *= segment->field_3C;
+            segment->velocity.x *= segment->velocity_scale;
+            segment->velocity.y *= segment->velocity_scale;
+            segment->velocity.z *= segment->velocity_scale;
         }
 
         bone->parent_matrix->pos.x =
@@ -1645,4 +1544,3 @@ static void rope_controller_update(struct RopeControllerData* rope) {
         }
     }
 }
-#include "rw/rtquat.h"

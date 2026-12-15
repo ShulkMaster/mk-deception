@@ -95,16 +95,9 @@ struct KryptFogFadePdata {
     int alpha_step;
 };
 
-struct KryptCameraFollowPdata {
-    MkHdr hdr;
-    void* field_0x08;
-    MkObj* obj;
-    unsigned int obj_instance;
-};
-
 struct KryptCharacterAnimProcPdata {
     MkHdr hdr;
-    MkHdr* obj;
+    MkObj* obj;
     unsigned int obj_instance;
     unsigned int script_index;
 };
@@ -135,21 +128,10 @@ static int background_sounds[35] = {
     0x3ED, 0x3EE, 0x3EF, 0x3F0, 0x3F1, 0x3F2, 0x3F3,
 };
 
-struct KryptPointLightDef {
-    int type;
-    MkProcEntryFn proc;
-    int flags;
-    RwRGBAReal color;
-    float radius;
-    float field_20;
-    float field_24;
-    float field_28;
-};
-
 static float p_follow_camera(void);
 
-struct KryptPointLightDef camera_point_light = {
-    2, p_follow_camera, 3, {1.0f, 1.0f, 1.0f, 1.0f}, 8.0f, 0.0f, 3.0f, 0.0f,
+struct LightDefPoint camera_point_light = {
+    2, p_follow_camera, 3, {1.0f, 1.0f, 1.0f, 1.0f}, 8.0f, {0.0f, 3.0f, 0.0f},
 };
 int footstep_frames[2][2] = {{20, 60}, {15, 37}};
 unsigned int filter_masks[6] = {0x6000, 0x10004, 0, 0x48, 0x220, 0x10};
@@ -202,38 +184,36 @@ static float p_play_random_noise(void);
 static float p_move_camera_and_open_coffin(void);
 static float handle_controller_input(void);
 static void init_konquest_keys(void);
-static inline void rebuild_visible_coffin_rows(void);
+static void adjust_level_of_detail(void);
 void force_wallet_to_open_position(void);
 void heads_up_display_visible(int visible);
 void init_heads_up_display(void);
 
-static inline void mkproc_jump_sleep(MkProcEntryFn entry) {
-    aproc->vtbl->jump_sleep(entry, 0.0f);
-}
-
-static inline void mkproc_sleep(void) {
-    aproc->vtbl->sleep();
-}
-
-static inline void place_visible_coffin_rows_from(Vec* origin) {
-    int col;
+static int get_front_row(void) {
     int row;
-    int first_row;
-    float x;
 
-    first_row = krypt_pdata->current_row - 1;
-    if (first_row > 0x10) first_row = 0x10;
-    if (first_row < 0) first_row = 0;
+    row = krypt_pdata->current_row - 1;
+    if (row > 0x10) row = 0x10;
+    if (row < 0) row = 0;
+    return row;
+}
+
+static int get_leftmost_column(void) {
+    int col;
+
     col = krypt_pdata->current_column - 4;
     if (col < 0) col = 0;
     else if (col > 0xB) col = 0xB;
-    x = 3.0f * (float)col + -28.5f;
-    for (row = first_row; row < first_row + 4; row++) {
-        origin->x = x;
-        origin->y = 0.0f;
-        origin->z = -(5.0f * (float)row - 50.0f);
-        set_pebble_positions_for_row(row, col, 9, origin);
-    }
+    return col;
+}
+
+static void hide_all_pebbles(void) {
+    krypt_pdata->coffin_pebble_type0->count = 0;
+    krypt_pdata->coffin_pebble_type1->count = 0;
+    krypt_pdata->coffin_pebble_type2->count = 0;
+    krypt_pdata->coffin_pebble_type3->count = 0;
+    krypt_pdata->lid_closed_pebbles->count = 0;
+    krypt_pdata->lid_open_pebbles->count = 0;
 }
 
 static inline MkHdr* krypt_object_header(MkObj* object) {
@@ -243,35 +223,54 @@ static inline MkHdr* krypt_object_header(MkObj* object) {
     return 0;
 }
 
-static inline char* gallery_coffin_blurb(int coffin) {
-    CoffinEntry* entries;
-
-    entries = coffin_data;
-    if (gallery_data_loaded == 0) {
+static char* get_coffin_prize_description(
+    CoffinEntry* entries, int index, int last_index, int available) {
+    if (!available) {
         return 0;
     }
-    if (coffin < 0 || coffin > KONTENT_ITEM_COUNT) {
+    if (index < 0 || index > last_index) {
         return 0;
     }
-    return entries[coffin].blurb;
+    return entries[index].blurb;
 }
 
-static inline char* gallery_coffin_long_description(int coffin) {
-    CoffinEntry* entries;
+static char* get_long_prize_description(
+    CoffinEntry* entries, int index, int last_index, int available) {
+    if (!available) {
+        return 0;
+    }
+    if (index < 0 || index > last_index) {
+        return 0;
+    }
+    return entries[index].long_description;
+}
 
-    entries = coffin_data;
-    if (gallery_data_loaded == 0) {
-        return 0;
+static int get_prize_category(CoffinEntry* entries, int index, int last_index, int available) {
+    if (!available) {
+        return -1;
     }
-    if (coffin < 0 || coffin > KONTENT_ITEM_COUNT) {
-        return 0;
+    if (index < 0 || index > last_index) {
+        return -1;
     }
-    return entries[coffin].long_description;
+    return entries[index].kontent_type;
+}
+
+static int get_movie_number(CoffinEntry* entries, int index, int last_index, int available) {
+    if (!available) {
+        return -1;
+    }
+    if (index < 0 || index > last_index) {
+        return -1;
+    }
+    if (entries[index].movie_kind == 0x14U) {
+        return entries[index].unlock_or_movie;
+    }
+    return -1;
 }
 
 static int kontent_gallery_movie_tapout(void);
 
-static inline int coffin_matches_kontent_category(CoffinEntry* entry) {
+static int matches_category_filter(CoffinEntry* entry) {
     if (entry == 0) {
         return 0;
     }
@@ -280,38 +279,6 @@ static inline int coffin_matches_kontent_category(CoffinEntry* entry) {
         return 1;
     }
     return 0;
-}
-
-static inline void rebase_coffin_strings(char* strings) {
-    int i;
-
-    for (i = 0; i < KONTENT_ITEM_COUNT; i++) {
-        coffin_data[i].blurb = strings + (unsigned int)coffin_data[i].blurb;
-        coffin_data[i].long_description =
-            strings + (unsigned int)coffin_data[i].long_description;
-    }
-}
-
-static inline void krypt_load_gallery_data(void) {
-    int stringLength;
-    char* strings;
-    const MkFileEntry* file;
-
-    file = mk_file_open_language(&sec_kryptdata, "rb", (void*)1);
-    if (file != 0) {
-        stringLength = mk_file_length(file) - 0x4498;
-        strings = get_mem(stringLength);
-        if (strings != 0) {
-            coffin_data = get_mem(sizeof(CoffinEntry) * KONTENT_ITEM_COUNT);
-            if (coffin_data != 0) {
-                mk_file_read(coffin_data, sizeof(CoffinEntry), KONTENT_ITEM_COUNT, file);
-                mk_file_read(strings, 1, stringLength, file);
-                mk_file_close(file);
-                rebase_coffin_strings(strings);
-                gallery_data_loaded = 1;
-            }
-        }
-    }
 }
 
 static inline float update_tombstone_common(PfxVm* pfx, void (*rebuild)(PfxVm* pfx)) {
@@ -356,7 +323,7 @@ static inline void init_tombstone_common(PfxVm* pfx, int particle_count, float s
 
     set_pfx_texture(vm, 0x00140064, tex_name);
     pfx_texture_animate(vm, anim_a, anim_b, anim_c, anim_d, 1.0f);
-    vm->texture_mode = 0;
+    vm->texture_anim.mode = 0;
 }
 
 static inline void tombstone_viewport_origin(int* out_row, int* out_col) {
@@ -443,36 +410,6 @@ static void set_koin_values(void) {
     }
 }
 
-static inline const char* prize_description_text(CoffinEntry* entries, int index, int last_index,
-                                           int available) {
-    char* description;
-
-    if (!available) {
-        description = 0;
-    } else if (index < 0 || index > last_index) {
-        description = 0;
-    } else {
-        description = entries[index].blurb;
-    }
-    return description;
-}
-
-static inline unsigned int coffin_award_art_oid(CoffinEntry* entries, int index) {
-    MkFileInfo* art_section;
-    unsigned int art_oid;
-
-    if (krypt_data_loaded == 0) {
-        return 0;
-    }
-    art_oid = entries[index].gallery_art;
-    art_section = get_mk_file_info_from_current_ssf(art_oid);
-    if (is_section_loading_or_loaded(0x150067, art_section) == 0) {
-        unload_section_slot(0x150067);
-    }
-    load_art_section(0x150067, art_section);
-    return (art_oid + 0x3EA) << 16;
-}
-
 static inline CoffinEntry* selected_coffin_entry(void) {
     return &coffin_data[
         krypt_pdata->current_column + krypt_pdata->current_row * 20];
@@ -491,7 +428,7 @@ static void award_koins(void) {
         return;
     }
     entry = selected_coffin_entry();
-    if ((unsigned int)entry->movie_kind < 100U) {
+    if (entry->movie_kind < 100U) {
         return;
     }
     koin_type = entry->movie_kind - 100;
@@ -505,7 +442,7 @@ static void award_koins(void) {
         totals[koin_type] -= amount;
         profile->lifetime_koins[koin_type] -= amount;
         _mkproc_sleep_ticks = 1.0f;
-        mkproc_sleep();
+        aproc->vtbl->sleep();
     } else {
         start_counting_noise();
         wallet_text = MK_LIVE(krypt_pdata->wallet_text[koin_type].object, krypt_pdata->wallet_text[koin_type].instance);
@@ -513,60 +450,60 @@ static void award_koins(void) {
             wallet_text, 0, old_total, amount, 1, 0x14);
         stop_counting_noise();
         _mkproc_sleep_ticks = 30.0f;
-        mkproc_sleep();
+        aproc->vtbl->sleep();
     }
 }
 
-static inline void move_krypt_selection(CameraPdata* camera, int direction) {
-    if (camera == 0) {
-        return;
-    }
-    if (direction == 0) {
+static void move_right(CameraPdata* camera) {
+    if (camera != 0) {
         if (camera->target_pos.x < 28.5f) {
             camera->target_pos.x += 3.0f;
             krypt_pdata->current_column++;
             krypt_pdata->layout_dirty = 1;
-            krypt_pdata->field_0x108 = 0;
+            krypt_pdata->move_blocked = 0;
         } else {
-            krypt_pdata->field_0x108 = 1;
-            return;
+            krypt_pdata->move_blocked = 1;
         }
-    } else if (direction == 1) {
+    }
+}
+
+static void move_left(CameraPdata* camera) {
+    if (camera != 0) {
         if (camera->target_pos.x > -28.5f) {
             camera->target_pos.x -= 3.0f;
             krypt_pdata->current_column--;
             krypt_pdata->layout_dirty = 1;
-            krypt_pdata->field_0x108 = 0;
+            krypt_pdata->move_blocked = 0;
         } else {
-            krypt_pdata->field_0x108 = 1;
-            return;
+            krypt_pdata->move_blocked = 1;
         }
-    } else if (direction == 2) {
+    }
+}
+
+static void move_forward(CameraPdata* camera) {
+    if (camera != 0) {
         if (camera->target_pos.z > -40.0f) {
             camera->target_pos.z -= 5.0f;
             krypt_pdata->current_row++;
             krypt_pdata->layout_dirty = 1;
-            krypt_pdata->field_0x108 = 0;
+            krypt_pdata->move_blocked = 0;
         } else {
-            krypt_pdata->field_0x108 = 1;
-            return;
+            krypt_pdata->move_blocked = 1;
         }
-    } else {
+    }
+}
+
+static void move_backward(CameraPdata* camera) {
+    if (camera != 0) {
         if (camera->target_pos.z < 55.0f) {
             camera->target_pos.z += 5.0f;
             krypt_pdata->current_row--;
             krypt_pdata->layout_dirty = 1;
-            krypt_pdata->field_0x108 = 0;
+            krypt_pdata->move_blocked = 0;
         } else {
-            krypt_pdata->field_0x108 = 1;
-            return;
+            krypt_pdata->move_blocked = 1;
         }
-
     }
-}
-
-static inline void sobj_enable_pebble_bit(MkSobj* sobj) {
-    sobj->flags09_bits.bit4 = 1;
 }
 
 float p_krypt_mode(void) {
@@ -586,7 +523,7 @@ float p_krypt_mode(void) {
 
 static float p_init_krypt_mode(void) {
     RwResourcesSetArenaSize(0x100000);
-    zero_pdata_payload(sizeof(KryptPdata), (MkHdr*)krypt_pdata);
+    zero_pdata_payload(sizeof(KryptPdata), &krypt_pdata->hdr);
     if (menu_player == 0) {
         krypt_pdata->player_port = g_game_info.plyr0.pad_index;
         set_player_state(&g_game_info.plyr0, 2);
@@ -605,15 +542,11 @@ static float p_init_krypt_mode(void) {
     krypt_pdata->tombstone_hud_ticks = 3;
     set_mode_of_play(0xB);
     push_game_state(0xB);
-    mkproc_jump_sleep(p_setup_krypt);
+    aproc->vtbl->jump_sleep(p_setup_krypt, 0.0f);
     return 0.0f;
 }
 
 static float p_setup_krypt(void) {
-    char* string_pool;
-    const MkFileEntry* file;
-    int file_len;
-    int string_len;
     MkObj* light;
     Vec cam_pos = {-1.126f, 6.534f, 58.529f};
     Vec cam_ang = {0.215f, 0.38f, 0.0f};
@@ -628,24 +561,8 @@ static float p_setup_krypt(void) {
     load_font(0);
     load_font(7);
 
-    if (krypt_data_loaded == 0) {
-        file = mk_file_open_language(&sec_kryptdata, "rb", (void*)1);
-        if (file != 0) {
-            file_len = mk_file_length(file);
-            string_len = file_len - 0x4498;
-            string_pool = get_mem(string_len);
-            if (string_pool != 0) {
-                coffin_data = get_mem(sizeof(CoffinEntry) * KONTENT_ITEM_COUNT);
-                if (coffin_data != 0) {
-                    mk_file_read(coffin_data, sizeof(CoffinEntry), KONTENT_ITEM_COUNT, file);
-                    mk_file_read(string_pool, 1, string_len, file);
-                    mk_file_close(file);
-                    rebase_coffin_strings(string_pool);
-                    krypt_data_loaded = 1;
-                }
-            }
-        }
-    }
+    load_binary_data(
+        &sec_kryptdata, &coffin_data, prize_description_block, &krypt_data_loaded, KONTENT_ITEM_COUNT);
 
     setup_sound_banks(4);
     wait_for_sound_banks_to_load();
@@ -659,11 +576,11 @@ static float p_setup_krypt(void) {
     load_ssf(krypt_art_file_table);
     xfer_camera(p_krypt_camera_proc, 1);
     _mkproc_sleep_ticks = 2.0f;
-    mkproc_sleep();
+    aproc->vtbl->sleep();
     set_camera_position(&cam_pos);
     set_camera_angle(&cam_ang);
 
-    rebuild_visible_coffin_rows();
+    adjust_level_of_detail();
 
     pfx_create_raw_userdata(0, 0, 0x24, 0x202, 2, init_tombstone_koins, 0x823B,
                             update_tombstone_koins, (void**)&krypt_pdata->pfx_koins);
@@ -702,7 +619,7 @@ static float p_setup_krypt(void) {
         monitor_pdata->delay_ticks = 0;
     }
 
-    mkproc_jump_sleep(p_krypt_loop);
+    aproc->vtbl->jump_sleep(p_krypt_loop, 0.0f);
     return 0.0f;
 }
 
@@ -710,7 +627,7 @@ static float p_krypt_loop(void) {
     handle_controller_input();
     if (krypt_pdata->layout_dirty != 0) {
         krypt_pdata->tombstone_hud_ticks = 3;
-        rebuild_visible_coffin_rows();
+        adjust_level_of_detail();
         krypt_pdata->layout_dirty = 0;
     }
     return 1.0f;
@@ -739,7 +656,7 @@ static int scan_for_next_available_key_coffin(void) {
 
     for (index = 1; index < 400; index++) {
         entry = &coffin_data[index];
-        if ((unsigned int)entry->prize_kind == 6) {
+        if (entry->prize_kind == 6) {
             key_bit = get_konquest_key_bit(entry->cost);
             if (get_u8_bit(krypt_pdata->profile_konquest->inventory_bits,
                            krypt_pdata->konquest_key_bit_count, key_bit) != 0) {
@@ -848,14 +765,25 @@ int load_pix_section(
     return ((gallery_art + 0x3EA) << 16) | flags;
 }
 
+static void load_pix_section_async(
+    int slot, const CoffinEntry* entries, int index, int enabled) {
+    MkFileInfo* section;
+
+    if (enabled != 0) {
+        section = get_mk_file_info_from_current_ssf(entries[index].gallery_art);
+        unload_section_slot(slot);
+        load_art_section_async(slot, section);
+    }
+}
+
 static float p_follow_camera(void) {
     MkObj* camera;
-    struct KryptCameraFollowPdata* pdata;
+    LightPdata* pdata;
     MkObj* obj;
 
     camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
 
-    pdata = (struct KryptCameraFollowPdata*)pdata_of_proc(aproc);
+    pdata = (LightPdata*)pdata_of_proc(aproc);
     if (pdata == 0) {
         return -1.0f;
     }
@@ -957,7 +885,7 @@ void setup_tombstones(void) {
 
     sobj = obj_find_sobj_by_id(g_game_info.bgnd_obj, 0x15);
     if (sobj != 0) {
-        sobj_enable_pebble_bit(sobj);
+        sobj->flags09_bits.bit4 = 1;
         pebble = create_pebble_userdata(sobj, 5, 0);
         krypt_pdata->pebble_wall_a = pebble;
         for (i = 0; i < 5; i++) {
@@ -968,7 +896,7 @@ void setup_tombstones(void) {
 
     sobj = obj_find_sobj_by_id(g_game_info.bgnd_obj, 0x16);
     if (sobj != 0) {
-        sobj_enable_pebble_bit(sobj);
+        sobj->flags09_bits.bit4 = 1;
         pebble = create_pebble_userdata(sobj, 5, 0);
         krypt_pdata->pebble_wall_b = pebble;
         for (i = 0; i < 5; i++) {
@@ -979,7 +907,7 @@ void setup_tombstones(void) {
 
     sobj = obj_find_sobj_by_id(g_game_info.bgnd_obj, 0x17);
     if (sobj != 0) {
-        sobj_enable_pebble_bit(sobj);
+        sobj->flags09_bits.bit4 = 1;
         pebble = create_pebble_userdata(sobj, 5, 0);
         krypt_pdata->pebble_wall_c = pebble;
         for (i = 0; i < 5; i++) {
@@ -990,7 +918,7 @@ void setup_tombstones(void) {
 
     sobj = obj_find_sobj_by_id(g_game_info.bgnd_obj, 0x18);
     if (sobj != 0) {
-        sobj_enable_pebble_bit(sobj);
+        sobj->flags09_bits.bit4 = 1;
         pebble = create_pebble_userdata(sobj, 5, 0);
         krypt_pdata->pebble_wall_d = pebble;
         for (i = 0; i < 5; i++) {
@@ -1003,8 +931,8 @@ void setup_tombstones(void) {
     if (sobj != 0) {
         sobj_b = obj_find_sobj_by_id(g_game_info.bgnd_obj, 10);
         if (sobj_b != 0) {
-            sobj_enable_pebble_bit(sobj_b);
-            sobj_enable_pebble_bit(sobj);
+            sobj_b->flags09_bits.bit4 = 1;
+            sobj->flags09_bits.bit4 = 1;
             krypt_pdata->pebble_grid_a = create_pebble_userdata(sobj, 0xc, 0);
             krypt_pdata->pebble_grid_b = create_pebble_userdata(sobj_b, 0xc, 0);
             for (i = 0; i < 0xc; i++) {
@@ -1028,22 +956,22 @@ void setup_tombstones(void) {
 
     sobj = obj_find_sobj_by_id(g_game_info.bgnd_obj, 1);
     if (sobj != 0) {
-        sobj_enable_pebble_bit(sobj);
+        sobj->flags09_bits.bit4 = 1;
         krypt_pdata->coffin_pebble_type0 = create_pebble_userdata(sobj, 10, 0);
     }
     sobj = obj_find_sobj_by_id(g_game_info.bgnd_obj, 3);
     if (sobj != 0) {
-        sobj_enable_pebble_bit(sobj);
+        sobj->flags09_bits.bit4 = 1;
         krypt_pdata->coffin_pebble_type1 = create_pebble_userdata(sobj, 10, 0);
     }
     sobj = obj_find_sobj_by_id(g_game_info.bgnd_obj, 5);
     if (sobj != 0) {
-        sobj_enable_pebble_bit(sobj);
+        sobj->flags09_bits.bit4 = 1;
         krypt_pdata->coffin_pebble_type2 = create_pebble_userdata(sobj, 10, 0);
     }
     sobj = obj_find_sobj_by_id(g_game_info.bgnd_obj, 7);
     if (sobj != 0) {
-        sobj_enable_pebble_bit(sobj);
+        sobj->flags09_bits.bit4 = 1;
         krypt_pdata->coffin_pebble_type3 = create_pebble_userdata(sobj, 10, 0);
     }
 
@@ -1059,18 +987,18 @@ void setup_tombstones(void) {
 
     sobj = obj_find_sobj_by_id(g_game_info.bgnd_obj, 0x5a);
     if (sobj != 0) {
-        sobj_enable_pebble_bit(sobj);
+        sobj->flags09_bits.bit4 = 1;
         krypt_pdata->lid_closed_pebbles = create_pebble_userdata(sobj, 0x24, 0);
     }
     sobj = obj_find_sobj_by_id(g_game_info.bgnd_obj, 0x5b);
     if (sobj != 0) {
-        sobj_enable_pebble_bit(sobj);
+        sobj->flags09_bits.bit4 = 1;
         krypt_pdata->lid_open_pebbles = create_pebble_userdata(sobj, 0x24, 0);
     }
 
     sobj = obj_find_sobj_by_id(g_game_info.bgnd_obj, 0x32);
     if (sobj != 0) {
-        sobj_enable_pebble_bit(sobj);
+        sobj->flags09_bits.bit4 = 1;
         krypt_pdata->fire_pot_pebbles = create_pebble_userdata(sobj, 6, 0);
         position_fire_pots();
     }
@@ -1085,8 +1013,8 @@ void setup_tombstones(void) {
         if (_create_mkproc_generic_tinystack(
                 0x823a, 0x1f, p_fog_follow_camera, sizeof(*fog_pdata),
                 (MkHdr**)&fog_pdata) != 0 && fog_pdata != 0) {
-            fog_pdata->obj = (MkHdr*)sobj;
-            fog_pdata->obj_instance = ((MkHdr*)sobj)->instance;
+            fog_pdata->obj = &sobj->hdr;
+            fog_pdata->obj_instance = sobj->hdr.instance;
         }
     }
 
@@ -1163,16 +1091,25 @@ void set_pebble_positions_for_row(int row, int start_col, int count, Vec* origin
     }
 }
 
-static inline void rebuild_visible_coffin_rows(void) {
+static void adjust_level_of_detail(void) {
     Vec origin = {0.0f, 0.0f, 0.0f};
-    krypt_pdata->coffin_pebble_type0->count = 0;
-    krypt_pdata->coffin_pebble_type1->count = 0;
-    krypt_pdata->coffin_pebble_type2->count = 0;
-    krypt_pdata->coffin_pebble_type3->count = 0;
-    krypt_pdata->lid_closed_pebbles->count = 0;
-    krypt_pdata->lid_open_pebbles->count = 0;
-    place_visible_coffin_rows_from(&origin);
+    int col;
+    int row;
+    int first_row;
+    float x;
+
+    hide_all_pebbles();
+    first_row = get_front_row();
+    col = get_leftmost_column();
+    x = 3.0f * (float)col + -28.5f;
+    for (row = first_row; row < first_row + 4; row++) {
+        origin.x = x;
+        origin.y = 0.0f;
+        origin.z = -(5.0f * (float)row - 50.0f);
+        set_pebble_positions_for_row(row, col, 9, &origin);
+    }
 }
+
 static float p_counting_sound(void) {
     static int counter = 0;
 
@@ -1220,7 +1157,7 @@ static int deduct_koins(int amount, unsigned int koin_type) {
         update_use_key_string();
         snd_req(0x3C2);
         _mkproc_sleep_ticks = 60.0f;
-        mkproc_sleep();
+        aproc->vtbl->sleep();
         return 1;
     }
 
@@ -1240,16 +1177,16 @@ static int deduct_koins(int amount, unsigned int koin_type) {
     display_numerical_change(wallet_text, 0, old_total, -amount, 1, 0x14);
     stop_counting_noise();
     _mkproc_sleep_ticks = 30.0f;
-    mkproc_sleep();
+    aproc->vtbl->sleep();
     return 1;
 }
 static float p_single_move_footstep_proc(void) {
     random_snd_req(KRYPT_SINGLE_FOOTSTEP_SOUND);
     _mkproc_sleep_ticks = 19.0f;
-    mkproc_sleep();
+    aproc->vtbl->sleep();
     random_snd_req(KRYPT_SINGLE_FOOTSTEP_SOUND);
     _mkproc_sleep_ticks = 17.0f;
-    mkproc_sleep();
+    aproc->vtbl->sleep();
     snd_req(KRYPT_SINGLE_FOOTSTEP_END_SOUND);
     return -1.0f;
 }
@@ -1262,12 +1199,12 @@ static void play_single_move_footsteps(void) {
 
 static float p_running_footstep_proc(void) {
     for (;;) {
-        if (krypt_pdata->field_0x108 != 0) {
+        if (krypt_pdata->move_blocked != 0) {
             break;
         }
         random_snd_req(KRYPT_RUNNING_FOOTSTEP_SOUND);
         _mkproc_sleep_ticks = 14.0f;
-        mkproc_sleep();
+        aproc->vtbl->sleep();
     }
 
     if (find_mkproc_pid(0x8242) == 0) {
@@ -1279,17 +1216,17 @@ static float p_running_footstep_proc(void) {
 static void start_running_footstep_process(void) {
     MkHdr* pdata = 0;
 
-    if (find_mkproc_pid(0x8243) == 0 && krypt_pdata->field_0x108 == 0) {
+    if (find_mkproc_pid(0x8243) == 0 && krypt_pdata->move_blocked == 0) {
         _create_mkproc_generic_tinystack(0x8243, KRYPT_PROC_PRIORITY, p_running_footstep_proc, sizeof(MkHdr), &pdata);
     }
 }
 
 static void stop_running_footstep_process(void) {
     destroy_mkprocs_pid(0x8243);
-    if (find_mkproc_pid(0x8242) == 0 && krypt_pdata->field_0x108 == 0) {
+    if (find_mkproc_pid(0x8242) == 0 && krypt_pdata->move_blocked == 0) {
         play_single_move_footsteps();
     }
-    krypt_pdata->field_0x108 = 0;
+    krypt_pdata->move_blocked = 0;
 }
 static int do_dialog(int dialog_type) {
     int result;
@@ -1388,7 +1325,7 @@ static int do_dialog(int dialog_type) {
             eat_switch_edge(krypt_pdata->player_port, 8);
         }
         _mkproc_sleep_ticks = 1.0f;
-        mkproc_sleep();
+        aproc->vtbl->sleep();
     }
 
     if (dialog_left->instance != 0) dialog_left->typed_vtbl->destroy(dialog_left);
@@ -1416,7 +1353,6 @@ static float handle_controller_input(void) {
     unsigned int* totals;
     ScreenObj* open_button;
     ScreenObj* exit_button;
-    MkFileInfo* section;
     int index;
     int cost;
     int kind;
@@ -1432,7 +1368,7 @@ static float handle_controller_input(void) {
         if (check_switch(krypt_pdata->player_port, 0xD) != 0) {
             if (++counter > 30U) {
                 counter = 25;
-                move_krypt_selection(camera, 0);
+                move_right(camera);
                 start_running_footstep_process();
             }
         } else {
@@ -1444,7 +1380,7 @@ static float handle_controller_input(void) {
         if (check_switch(krypt_pdata->player_port, 0xF) != 0) {
             if (++counter > 30U) {
                 counter = 25;
-                move_krypt_selection(camera, 1);
+                move_left(camera);
                 start_running_footstep_process();
             }
         } else {
@@ -1456,7 +1392,7 @@ static float handle_controller_input(void) {
         if (check_switch(krypt_pdata->player_port, 0xC) != 0) {
             if (++counter > 30U) {
                 counter = 25;
-                move_krypt_selection(camera, 2);
+                move_forward(camera);
                 start_running_footstep_process();
             }
         } else {
@@ -1468,7 +1404,7 @@ static float handle_controller_input(void) {
         if (check_switch(krypt_pdata->player_port, 0xE) != 0) {
             if (++counter > 30U) {
                 counter = 25;
-                move_krypt_selection(camera, 3);
+                move_backward(camera);
                 start_running_footstep_process();
             }
         } else {
@@ -1478,19 +1414,19 @@ static float handle_controller_input(void) {
         }
     } else if (check_switch_edge(krypt_pdata->player_port, 0xD) != 0) {
         right_button_down = 1;
-        move_krypt_selection(camera, 0);
+        move_right(camera);
         play_single_move_footsteps();
     } else if (check_switch_edge(krypt_pdata->player_port, 0xF) != 0) {
         left_button_down = 1;
-        move_krypt_selection(camera, 1);
+        move_left(camera);
         play_single_move_footsteps();
     } else if (check_switch_edge(krypt_pdata->player_port, 0xC) != 0) {
         up_button_down = 1;
-        move_krypt_selection(camera, 2);
+        move_forward(camera);
         play_single_move_footsteps();
     } else if (check_switch_edge(krypt_pdata->player_port, 0xE) != 0) {
         down_button_down = 1;
-        move_krypt_selection(camera, 3);
+        move_backward(camera);
         play_single_move_footsteps();
     } else if (check_switch_edge(krypt_pdata->player_port, 6) != 0) {
         index = krypt_pdata->current_column + krypt_pdata->current_row * 20;
@@ -1527,23 +1463,18 @@ static float handle_controller_input(void) {
                     load_ssf(krypt_art_file_table);
                     index = krypt_pdata->current_column +
                             krypt_pdata->current_row * 20;
-                    entry = coffin_data;
-                    if (krypt_data_loaded != 0) {
-                        section = get_mk_file_info_from_current_ssf(entry[index].gallery_art);
-                        unload_section_slot(0x150067);
-                        load_art_section_async(0x150067, section);
-                    }
+                    load_pix_section_async(0x150067, coffin_data, index, krypt_data_loaded);
                     index = krypt_pdata->current_column +
                             krypt_pdata->current_row * 20;
                     set_coffin_bit(krypt_pdata->profile_common->coffin_bits, index, 1);
                     entry = &coffin_data[index];
-                    if ((unsigned int)entry->movie_kind != 0 &&
-                        (unsigned int)entry->movie_kind < 20) {
+                    if (entry->movie_kind != 0 &&
+                        entry->movie_kind < 20) {
                         mark_as_unlocked(krypt_pdata->player_profile,
                                          entry->movie_kind, entry->unlock_or_movie);
                     }
                     if (deduct_koins(cost, kind) != 0) {
-                        mkproc_jump_sleep(p_move_camera_and_open_coffin);
+                        aproc->vtbl->jump_sleep(p_move_camera_and_open_coffin, 0.0f);
                         return 0.0f;
                     }
                     open_button = krypt_pdata_live_open_button_obj(krypt_pdata);
@@ -1555,8 +1486,8 @@ static float handle_controller_input(void) {
                                 krypt_pdata->current_row * 20;
                         set_coffin_bit(krypt_pdata->profile_common->coffin_bits, index, 0);
                         entry = &coffin_data[index];
-                        if ((unsigned int)entry->movie_kind != 0 &&
-                            (unsigned int)entry->movie_kind < 20) {
+                        if (entry->movie_kind != 0 &&
+                            entry->movie_kind < 20) {
                             mark_as_locked(krypt_pdata->player_profile,
                                            entry->movie_kind, entry->unlock_or_movie);
                         }
@@ -1725,7 +1656,7 @@ void move_picture_to_camera(ScreenObjLatch* picture_latch) {
         picture->y = screen_height / 2 -
             (int)(256.0f * picture->scale_y / 2.0f);
         _mkproc_sleep_ticks = 1.0f;
-        mkproc_sleep();
+        aproc->vtbl->sleep();
     }
     hide_screen_obj(picture);
     picture->scale_x = 1.0f;
@@ -1738,6 +1669,7 @@ static void show_coffin_pic(void) {
     ScreenObj* notice_right;
     ScreenObj* notice_bottom;
     unsigned int art_oid;
+    int index;
 
     notice_top = MK_LIVE(krypt_pdata->award_notice_top.object, krypt_pdata->award_notice_top.instance);
     notice_left = MK_LIVE(krypt_pdata->award_notice_left.object, krypt_pdata->award_notice_left.instance);
@@ -1749,9 +1681,8 @@ static void show_coffin_pic(void) {
     unhide_screen_obj(notice_bottom);
     if (krypt_pdata->award_image_left == 0) {
         load_ssf(krypt_art_file_table);
-        art_oid = coffin_award_art_oid(
-            coffin_data,
-            krypt_pdata->current_column + krypt_pdata->current_row * 20);
+        index = krypt_pdata->current_column + krypt_pdata->current_row * 20;
+        art_oid = load_pix_section(0x150067, coffin_data, index, krypt_data_loaded, 0);
         krypt_pdata->award_image_left = load_2d_pfxobj_xy(
             0x150067, 0x830F, art_oid, 0,
             screen_width / 2 - 0xC0, screen_height / 2 - 0x80, 0x4C);
@@ -1795,19 +1726,13 @@ void display_prize_description(CoffinEntry* entries, int index, int last_index, 
     StringObj* description_obj;
     int kontent_type;
 
-    if (!available) {
-        kontent_type = -1;
-    } else if (index < 0 || index > last_index) {
-        kontent_type = -1;
-    } else {
-        kontent_type = entries[index].kontent_type;
-    }
+    kontent_type = get_prize_category(entries, index, last_index, available);
     title = get_string_by_id(string_bank | kontent_type);
     string_center_xy(
         0xA00F, 9, title, screen_width / 2,
         screen_height / 2 + 0x8A, priority);
-    description = prize_description_text(entries, index, last_index, available);
-    if ((unsigned int)entries[index].kontent_type == 0xC &&
+    description = get_coffin_prize_description(entries, index, last_index, available);
+    if (entries[index].kontent_type == 0xC &&
         (get_language() == 0 || get_language() == 5)) {
         char* separator = strchr(description, ':');
         if (separator != 0) *separator = '\n';
@@ -1826,6 +1751,17 @@ void display_prize_description(CoffinEntry* entries, int index, int last_index, 
 void remove_prize_description(void) {
     del_string_obj_by_id(0xA00F);
 }
+static void fade_fog_layer(int alpha_step) {
+    struct KryptFogFadePdata* pdata;
+
+    pdata = 0;
+    if (_create_mkproc_generic_tinystack(
+            0x823F, KRYPT_PROC_PRIORITY, p_fade_fog, sizeof(struct KryptFogFadePdata),
+            (MkHdr**)&pdata) != 0 && pdata != 0) {
+        pdata->alpha_step = alpha_step;
+    }
+}
+
 static float p_fade_fog(void) {
     struct KryptFogFadePdata* pdata;
     unsigned int alpha;
@@ -1848,7 +1784,7 @@ static float p_fade_fog(void) {
             obj_set_sobj_alpha(g_game_info.bgnd_obj, 0x46, alpha);
             _mkproc_sleep_ticks = 1.0f;
             alpha += step;
-            mkproc_sleep();
+            aproc->vtbl->sleep();
         }
     }
 
@@ -1867,8 +1803,6 @@ static float p_move_camera_and_open_coffin(void) {
     int selected;
     int column;
     int row;
-    struct KryptFogFadePdata* fade_out_pdata;
-    struct KryptFogFadePdata* fade_in_pdata;
 
     selected = krypt_pdata->current_column + krypt_pdata->current_row * 20;
     camera = get_pdata_of_camera();
@@ -1885,15 +1819,10 @@ static float p_move_camera_and_open_coffin(void) {
     coffin_position.y = 0.0f;
     coffin_position.z = -(5.0f * row - 50.0f);
     move_coffin_to_position(&coffin_position);
-    rebuild_visible_coffin_rows();
+    adjust_level_of_detail();
     krypt_pdata->tombstone_hud_ticks = 3;
 
-    fade_out_pdata = 0;
-    if (_create_mkproc_generic_tinystack(
-            0x823F, KRYPT_PROC_PRIORITY, p_fade_fog, sizeof(struct KryptFogFadePdata),
-            (MkHdr**)&fade_out_pdata) != 0 && fade_out_pdata != 0) {
-        fade_out_pdata->alpha_step = -8;
-    }
+    fade_fog_layer(-8);
 
     camera->target_pos.x = coffin_position.x + camera_offset.x;
     camera->target_pos.y = coffin_position.y + camera_offset.y;
@@ -1903,7 +1832,7 @@ static float p_move_camera_and_open_coffin(void) {
     camera->target_ang.z = camera_angles.z;
     camera->flags_bits.pos_done = 0;
     _mkproc_sleep_ticks = 1.0f;
-    mkproc_sleep();
+    aproc->vtbl->sleep();
 
     start_opening_coffin_effects(&coffin_position);
     shake_camera(10, 0.0075f);
@@ -1914,7 +1843,7 @@ static float p_move_camera_and_open_coffin(void) {
         coffin->pos_vel.y = 0.02f;
         while (coffin->pos.y < 0.5f) {
             _mkproc_sleep_ticks = 1.0f;
-            mkproc_sleep();
+            aproc->vtbl->sleep();
         }
         coffin->pos_vel.y = 0.0f;
     }
@@ -1925,7 +1854,7 @@ static float p_move_camera_and_open_coffin(void) {
         lid->ang_vel.z = 0.06f;
         while (lid->ang.z < 2.3561945f) {
             _mkproc_sleep_ticks = 1.0f;
-            mkproc_sleep();
+            aproc->vtbl->sleep();
         }
         lid->ang_vel.z = 0.0f;
     }
@@ -1945,11 +1874,11 @@ static float p_move_camera_and_open_coffin(void) {
     for (;;) {
         if (check_switch_edge(krypt_pdata->player_port, 6) != 0) {
             _mkproc_sleep_ticks = 1.0f;
-            mkproc_sleep();
+            aproc->vtbl->sleep();
             break;
         }
         _mkproc_sleep_ticks = 1.0f;
-        mkproc_sleep();
+        aproc->vtbl->sleep();
     }
     if (object->instance != 0) {
         object->typed_vtbl->destroy(object);
@@ -1965,7 +1894,7 @@ static float p_move_camera_and_open_coffin(void) {
         lid->ang_vel.z = -0.06f;
         while (lid->ang.z - 0.08f > 0.0f) {
             _mkproc_sleep_ticks = 1.0f;
-            mkproc_sleep();
+            aproc->vtbl->sleep();
         }
         lid->ang_vel.z = 0.0f;
         lid->ang.z = 0.0f;
@@ -1981,12 +1910,7 @@ static float p_move_camera_and_open_coffin(void) {
     camera->target_ang.y = 3.1415927f;
     camera->speed = 1.0f;
     shake_camera(8, 0.0075f);
-    fade_in_pdata = 0;
-    if (_create_mkproc_generic_tinystack(
-            0x823F, KRYPT_PROC_PRIORITY, p_fade_fog, sizeof(struct KryptFogFadePdata),
-            (MkHdr**)&fade_in_pdata) != 0 && fade_in_pdata != 0) {
-        fade_in_pdata->alpha_step = 8;
-    }
+    fade_fog_layer(8);
 
     start_closing_coffin_effects(&coffin_position);
 
@@ -1996,7 +1920,7 @@ static float p_move_camera_and_open_coffin(void) {
         coffin->pos_vel.y = -0.02f;
         while (coffin->pos.y > -0.503f) {
             _mkproc_sleep_ticks = 1.0f;
-            mkproc_sleep();
+            aproc->vtbl->sleep();
         }
         coffin->pos_vel.y = 0.0f;
         coffin->pos.y = -0.503f;
@@ -2004,7 +1928,7 @@ static float p_move_camera_and_open_coffin(void) {
     heads_up_display_visible(1);
 
     award_koins();
-    mkproc_jump_sleep(p_krypt_loop);
+    aproc->vtbl->jump_sleep(p_krypt_loop, 0.0f);
     return 0.0f;
 }
 
@@ -2311,8 +2235,8 @@ static void set_koin_positions_and_colors(PfxVm* pfx) {
             is_near = coffin_uses_near_tombstone(coffin_idx);
             if (is_near != 0) pos->z = z_near;
             else pos->z = z_far;
-            *uv = (unsigned int)coffin_data[coffin_idx].prize_kind;
-            if ((unsigned int)coffin_data[coffin_idx].prize_kind == 6U) {
+            *uv = coffin_data[coffin_idx].prize_kind;
+            if (coffin_data[coffin_idx].prize_kind == 6U) {
                 is_open = get_coffin_bit(
                     krypt_pdata->profile_common->coffin_bits, coffin_idx) != 0;
                 if (is_open != 0) *uv += 1.0f;
@@ -2384,10 +2308,10 @@ static void set_number_positions_and_values(PfxVm* pfx) {
 
             if (thousands != 0) {
                 pos->x = base_x - s_tomb_digit_x_outer;
-                if ((unsigned int)coffin_data[coffin_idx].prize_kind == 6U)
+                if (coffin_data[coffin_idx].prize_kind == 6U)
                     pos->y = -10.0f;
                 else pos->y = 1.6f;
-                if ((unsigned int)coffin_data[coffin_idx].coffin_type == 4U)
+                if (coffin_data[coffin_idx].coffin_type == 4U)
                     pos->z = z_near;
                 else pos->z = z_far;
                 pos = (Vec*)((char*)pos + pos_stride);
@@ -2405,10 +2329,10 @@ static void set_number_positions_and_values(PfxVm* pfx) {
             }
 
             if (slot >= 3) {
-                if ((unsigned int)coffin_data[coffin_idx].prize_kind == 6U)
+                if (coffin_data[coffin_idx].prize_kind == 6U)
                     pos->y = -10.0f;
                 else pos->y = 1.6f;
-                if ((unsigned int)coffin_data[coffin_idx].coffin_type == 4U)
+                if (coffin_data[coffin_idx].coffin_type == 4U)
                     pos->z = z_near;
                 else pos->z = z_far;
                 pos = (Vec*)((char*)pos + pos_stride);
@@ -2427,10 +2351,10 @@ static void set_number_positions_and_values(PfxVm* pfx) {
             }
 
             if (slot >= 2) {
-                if ((unsigned int)coffin_data[coffin_idx].prize_kind == 6U)
+                if (coffin_data[coffin_idx].prize_kind == 6U)
                     pos->y = -10.0f;
                 else pos->y = 1.6f;
-                if ((unsigned int)coffin_data[coffin_idx].coffin_type == 4U)
+                if (coffin_data[coffin_idx].coffin_type == 4U)
                     pos->z = z_near;
                 else pos->z = z_far;
                 pos = (Vec*)((char*)pos + pos_stride);
@@ -2451,10 +2375,10 @@ static void set_number_positions_and_values(PfxVm* pfx) {
             }
 
             if (slot >= 1) {
-                if ((unsigned int)coffin_data[coffin_idx].prize_kind == 6U)
+                if (coffin_data[coffin_idx].prize_kind == 6U)
                     pos->y = -10.0f;
                 else pos->y = 1.6f;
-                if ((unsigned int)coffin_data[coffin_idx].coffin_type == 4U)
+                if (coffin_data[coffin_idx].coffin_type == 4U)
                     pos->z = z_near;
                 else pos->z = z_far;
                 pos = (Vec*)((char*)pos + pos_stride);
@@ -2533,7 +2457,7 @@ static void set_letter_positions_and_values(PfxVm* pfx) {
 
             pos->x = base_x + 0.14f;
             pos->y = 1.9f;
-            if ((unsigned int)coffin_data[coffin_idx].coffin_type == 4U)
+            if (coffin_data[coffin_idx].coffin_type == 4U)
                 pos->z = z_near;
             else pos->z = z_far;
             base_x += s_tomb_col_spacing;
@@ -2662,7 +2586,7 @@ static float p_monitor_krypt_characters(void) {
             if (proc != 0 && animation_pdata != 0) {
                 zero_pdata_payload(sizeof(struct KryptCharacterAnimProcPdata),
                                    &animation_pdata->hdr);
-                animation_pdata->obj = &object->hdr;
+                animation_pdata->obj = object;
                 animation_pdata->obj_instance = object->hdr.instance;
                 animation_pdata->script_index = script_index;
                 set_process_as_scriptable(proc);
@@ -2670,10 +2594,10 @@ static float p_monitor_krypt_characters(void) {
             }
         }
         _mkproc_sleep_ticks = 1.0f;
-        mkproc_sleep();
+        aproc->vtbl->sleep();
         while (find_mkproc_pid(0x8240) != 0) {
             _mkproc_sleep_ticks = 1.0f;
-            mkproc_sleep();
+            aproc->vtbl->sleep();
         }
         pdata->delay_ticks = randu0(0x12C) + 0x12C;
         pdata->elapsed_ticks = 0;
@@ -2703,7 +2627,7 @@ static float p_krypt_animate(void) {
                 volume = get_volume_from_distance(&object->pos.value, 40.0f, 10.0f);
                 if (volume) {
                     pan_vol_pitch_random_snd_req(
-                        0x2B, get_pan_value(&object->pos.value), volume, 1.0f);
+                        KRYPT_SINGLE_FOOTSTEP_SOUND, get_pan_value(&object->pos.value), volume, 1.0f);
                 }
             }
             krypt_pdata->footstep_frame_index++;
@@ -2720,7 +2644,7 @@ static float p_krypt_animate(void) {
                 volume = get_volume_from_distance(&object->pos.value, 40.0f, 10.0f);
                 if (volume) {
                     pan_vol_pitch_random_snd_req(
-                        0x2A, get_pan_value(&object->pos.value), volume, 1.0f);
+                        KRYPT_RUNNING_FOOTSTEP_SOUND, get_pan_value(&object->pos.value), volume, 1.0f);
                 }
             }
             krypt_pdata->footstep_frame_index++;
@@ -2749,7 +2673,7 @@ static inline MkObj* load_krypt_character_model(char* character_name) {
         sobj = obj_first_sobj(object);
         if (sobj != 0) {
             sobj->flags09_bits.bit4 = 0;
-            sobj->flags09_bits.bit2 = 0;
+            sobj->flags09_bits.true_clip = 0;
         }
         object->flags.airborne = 1;
         object->flags.angular_velocity_enabled = 1;
@@ -2791,7 +2715,7 @@ MkObj* load_krypt_character(char* character_name) {
 
 static float p_run_character_animation(void) {
     struct KryptCharacterAnimProcPdata* pdata;
-    MkHdr* obj;
+    MkObj* obj;
     AnimPdata* animation;
 
     pdata = (struct KryptCharacterAnimProcPdata*)pdata_of_proc(aproc);
@@ -2801,20 +2725,19 @@ static float p_run_character_animation(void) {
     cmdscript_setup_execution(g_game_info.cmdscript, pdata->script_index);
     cmdscript_execute(g_game_info.cmdscript);
 
-    obj = MK_LIVE(pdata->obj, pdata->obj_instance);
+    obj = MK_HDR_LIVE(pdata->obj, pdata->obj_instance);
 
     if (obj != 0) {
         if (MK_LIVE(krypt_pdata->anim_pdata->proc, krypt_pdata->anim_pdata->proc_instance) != 0) {
             animation = krypt_pdata->anim_pdata;
             if (animation->proc->instance != 0) {
-                animation->proc->hdr.typed_vtbl->destroy((MkHdr*)animation->proc);
+                animation->proc->hdr.typed_vtbl->destroy(&animation->proc->hdr);
             }
             krypt_pdata->anim_pdata->proc = 0;
             krypt_pdata->anim_pdata->proc_instance = 0;
         }
         if (krypt_pdata->anim_pdata->hdr.instance != 0) {
-            krypt_pdata->anim_pdata->hdr.typed_vtbl->destroy(
-                (MkHdr*)krypt_pdata->anim_pdata);
+            krypt_pdata->anim_pdata->hdr.typed_vtbl->destroy(&krypt_pdata->anim_pdata->hdr);
         }
         krypt_pdata->anim_pdata = 0;
         krypt_pdata->anim_proc = 0;
@@ -2822,12 +2745,12 @@ static float p_run_character_animation(void) {
     return -1.0f;
 }
 void set_krypt_character_pos(Vec* position) {
-    MkObjLatch* pdata;
+    struct KryptCharacterAnimProcPdata* pdata;
     MkObj* obj;
 
-    pdata = (MkObjLatch*)pdata_of_proc(aproc);
+    pdata = (struct KryptCharacterAnimProcPdata*)pdata_of_proc(aproc);
     if (pdata != 0) {
-        obj = (MkObj*)MK_LIVE(pdata->obj, pdata->obj_instance);
+        obj = MK_HDR_LIVE(pdata->obj, pdata->obj_instance);
         if (obj != 0) {
             obj->flags.pin_animation = 0;
             obj->pos.value.x = position->x;
@@ -2837,13 +2760,13 @@ void set_krypt_character_pos(Vec* position) {
         }
     }
 }
-void set_krypt_character_angle(ScriptRawArgs* script_args, float angle) {
-    MkObjLatch* pdata;
+void set_krypt_character_angle(float angle) {
+    struct KryptCharacterAnimProcPdata* pdata;
     MkObj* obj;
 
-    pdata = (MkObjLatch*)pdata_of_proc(aproc);
+    pdata = (struct KryptCharacterAnimProcPdata*)pdata_of_proc(aproc);
     if (pdata != 0) {
-        obj = (MkObj*)MK_LIVE(pdata->obj, pdata->obj_instance);
+        obj = MK_HDR_LIVE(pdata->obj, pdata->obj_instance);
         if (obj != 0) {
             obj->flags.pin_animation = 0;
             obj->ang.y = angle;
@@ -2851,22 +2774,26 @@ void set_krypt_character_angle(ScriptRawArgs* script_args, float angle) {
         }
     }
 }
-void set_krypt_character_previous_root_angle(ScriptRawArgs* script_args, float angle) {
-    MkObjLatch* pdata;
+void set_krypt_character_previous_root_angle(float angle) {
+    struct KryptCharacterAnimProcPdata* pdata;
     MkObj* obj;
 
-    pdata = (MkObjLatch*)pdata_of_proc(aproc);
+    pdata = (struct KryptCharacterAnimProcPdata*)pdata_of_proc(aproc);
     if (pdata != 0) {
-        obj = (MkObj*)MK_LIVE(pdata->obj, pdata->obj_instance);
+        obj = MK_HDR_LIVE(pdata->obj, pdata->obj_instance);
         if (obj != 0) {
             obj->bone_angle_68 = angle;
             update_mkobj(obj);
         }
     }
 }
-void set_krypt_character_anim_script(
-    int animation_id, int flags, ScriptRawArgs* script_args, float step) {
+static void reset_krypt_footstep_index(void) {
     krypt_pdata->footstep_frame_index = 0;
+}
+
+void set_krypt_character_anim_script(
+    int animation_id, int flags, float step) {
+    reset_krypt_footstep_index();
     set_anim_script(
         krypt_pdata->anim_pdata,
         get_animation(animation_id), flags);
@@ -2875,7 +2802,7 @@ void set_krypt_character_anim_script(
 
 void transition_to_krypt_character_anim_script(
     int animation_id, int flags, int step) {
-    krypt_pdata->footstep_frame_index = 0;
+    reset_krypt_footstep_index();
     transition_to_anim_script(krypt_pdata->anim_pdata, get_animation(animation_id), flags, 0.1f);
     krypt_pdata->anim_pdata->step = step;
 }
@@ -2889,15 +2816,15 @@ int get_krypt_current_column(void) {
 }
 
 void* get_krypt_character_obj(void) {
-    MkObjLatch* pdata;
-    MkHdr* obj;
+    struct KryptCharacterAnimProcPdata* pdata;
+    MkObj* obj;
 
-    pdata = (MkObjLatch*)pdata_of_proc(aproc);
+    pdata = (struct KryptCharacterAnimProcPdata*)pdata_of_proc(aproc);
     if (pdata == 0) {
         return 0;
     }
 
-    obj = MK_LIVE(pdata->obj, pdata->obj_instance);
+    obj = MK_HDR_LIVE(pdata->obj, pdata->obj_instance);
     if (obj != 0) {
         return obj;
     }
@@ -2921,7 +2848,7 @@ float p_kontent(void) {
 }
 
 float p_kontent_setup(void) {
-    zero_pdata_payload(sizeof(struct KontentPdata), (MkHdr*)kontent_pdata);
+    zero_pdata_payload(sizeof(struct KontentPdata), &kontent_pdata->hdr);
     mode_of_play = 5;
     if (menu_player == 0) {
         kontent_pdata->player_port = g_game_info.plyr0.pad_index;
@@ -2940,9 +2867,8 @@ float p_kontent_setup(void) {
     gallery_data_loaded = 0;
     kontent_pdata->category = get_menu_mode_sub_var() - 0x2BE;
     load_ssf(galleryart_file_table);
-    if (gallery_data_loaded == 0) {
-        krypt_load_gallery_data();
-    }
+    load_binary_data(
+        &sec_kryptdata, &coffin_data, prize_description_block, &gallery_data_loaded, KONTENT_ITEM_COUNT);
     switch (kontent_pdata->category) {
     case 2:
         load_art_section(0x150068, &sec_ending_thumbs);
@@ -2989,7 +2915,7 @@ int get_number_kontent_items(void) {
     case 4:
         for (i = 400; i < KONTENT_ITEM_COUNT; i++) {
             entry = &coffin_data[i];
-            valid = coffin_matches_kontent_category(entry);
+            valid = matches_category_filter(entry);
             if (valid != 0) {
                 kontent_pdata->items[kontent_pdata->item_count] = i;
                 kontent_pdata->item_count++;
@@ -3002,7 +2928,7 @@ int get_number_kontent_items(void) {
         for (i = 0; i < 400; i++) {
             if (get_coffin_bit(kontent_pdata->profile_common->coffin_bits, i) != 0) {
                 entry = &coffin_data[i];
-                valid = coffin_matches_kontent_category(entry);
+                valid = matches_category_filter(entry);
                 if (valid != 0) {
                     kontent_pdata->items[kontent_pdata->item_count] = i;
                     kontent_pdata->item_count++;
@@ -3031,7 +2957,7 @@ void create_gallery_image_list(GVTexturePair out, int count) {
             } else if (coffin < 0 || coffin > KONTENT_ITEM_COUNT) {
                 oid = 0;
             } else {
-                oid = (unsigned int)coffin_data[coffin].gallery_art | 0x03E90000;
+                oid = coffin_data[coffin].gallery_art | 0x03E90000;
             }
             out.colors[i] = load_tga(0x150068, oid);
         }
@@ -3052,11 +2978,9 @@ static int kontent_gallery_movie_tapout(void) {
 }
 
 void start_loading_kontent_image(void) {
-    CoffinEntry* entries;
     int coffin;
     int type;
     int movie;
-    MkFileInfo* section;
 
     coffin = kontent_pdata->items[kontent_pdata->current_selection];
     if (kontent_pdata->item_count == 0) {
@@ -3076,60 +3000,27 @@ void start_loading_kontent_image(void) {
         return;
     }
 
-    entries = coffin_data;
-    if (gallery_data_loaded == 0) {
-        type = -1;
-    } else if (coffin < 0 || coffin > KONTENT_ITEM_COUNT) {
-        type = -1;
-    } else {
-        type = coffin_data[coffin].kontent_type;
-    }
+    type = get_prize_category(coffin_data, coffin, KONTENT_ITEM_COUNT, gallery_data_loaded);
     if (type == 5 || type == 9) {
-        if (gallery_data_loaded == 0) {
-            movie = -1;
-        } else if (coffin < 0 || coffin > KONTENT_ITEM_COUNT) {
-            movie = -1;
-        } else if ((unsigned int)entries[coffin].movie_kind == 0x14U) {
-            movie = entries[coffin].unlock_or_movie;
-        } else {
-            movie = -1;
-        }
+        movie = get_movie_number(coffin_data, coffin, KONTENT_ITEM_COUNT, gallery_data_loaded);
         if (movie != -1) {
             play_movie(movie, kontent_gallery_movie_tapout);
         }
     } else if (kontent_pdata->current_selection < kontent_pdata->item_count) {
         load_ssf(krypt_art_file_table);
-        entries = coffin_data;
-        if (gallery_data_loaded != 0) {
-            section = get_mk_file_info_from_current_ssf(entries[coffin].gallery_art);
-            unload_section_slot(0x150067);
-            load_art_section_async(0x150067, section);
-        }
+        load_pix_section_async(0x150067, coffin_data, coffin, gallery_data_loaded);
         fire_screen_studio_event(0x1FEA, 1);
     }
 }
 void create_fullscreen_gallery_image_list(GVTexturePair out, int count) {
     int coffin;
-    MkFileInfo* section;
     unsigned int oid;
-    int gallery_art;
     int i;
     StringObj* text;
     CoffinEntry* entry;
 
     coffin = kontent_pdata->items[kontent_pdata->current_selection];
-    entry = coffin_data;
-    if (gallery_data_loaded == 0) {
-        oid = 0;
-    } else {
-        gallery_art = entry[coffin].gallery_art;
-        section = get_mk_file_info_from_current_ssf(gallery_art);
-        if (is_section_loading_or_loaded(0x150067, section) == 0) {
-            unload_section_slot(0x150067);
-        }
-        load_art_section(0x150067, section);
-        oid = (gallery_art + 0x3EA) * 0x10000U | 2;
-    }
+    oid = load_pix_section(0x150067, coffin_data, coffin, gallery_data_loaded, 2);
     for (i = 0; i < count; i++) {
         out.colors[i] = load_tga(0x150067, oid + i);
     }
@@ -3159,13 +3050,16 @@ char* get_coffin_blurb(void) {
         if (kontent_pdata->category == 2) {
             return global_player_data[coffin].name;
         }
-        return gallery_coffin_blurb(coffin);
+        return get_coffin_prize_description(
+            coffin_data, coffin, KONTENT_ITEM_COUNT, gallery_data_loaded);
     }
     return "";
 }
 
 char* get_long_coffin_description(void) {
-    return gallery_coffin_long_description(kontent_pdata->items[kontent_pdata->current_selection]);
+    return get_long_prize_description(
+        coffin_data, kontent_pdata->items[kontent_pdata->current_selection], KONTENT_ITEM_COUNT,
+        gallery_data_loaded);
 }
 
 void get_gallery_page_number_string(char* out) {

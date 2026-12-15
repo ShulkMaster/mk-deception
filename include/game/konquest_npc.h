@@ -11,7 +11,6 @@
 #include "runtime/mk_struct.h"
 
 struct CollisionObj;
-typedef struct ScriptRawArgs ScriptRawArgs;
 struct KonquestDialogAnimation;
 struct KonquestNpc;
 
@@ -147,12 +146,10 @@ typedef struct KonquestNpc {
     KonquestTime wake_time;
     MkProc* turn_proc;
     unsigned int turn_proc_instance;
-    int state_264;
-    int state_268;
-    int state_26C;
-    float distance_270;
-    float value_274;
-    float distance_278;
+    int previous_nav_area;
+    int nav_area;
+    int destination_nav_area;
+    Vec nav_destination;
     unsigned int art_id;
 } KonquestNpc;
 
@@ -267,7 +264,7 @@ void npc_play_conversation_part(int dialog_id, int animation_id, int conversatio
 void npc_play_dialog_and_anim_sequence(int dialog_id, int animation_id);
 void npc_play_two_player_one_shot_anims(int npc_animation_id, int monk_animation_id);
 void npc_run_punch_animation(
-    int animation_id, int flags, int unused, int use_blend, ScriptRawArgs* script_args,
+    int animation_id, int flags, int unused, int use_blend,
     float gravity);
 void npc_set_flags(int flags, int enabled);
 void npc_set_his_ang_y(KonquestNpcData* data, float angle);

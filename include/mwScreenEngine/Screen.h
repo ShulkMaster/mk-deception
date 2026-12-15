@@ -12,21 +12,13 @@ class ScreenMatrixStack;
 class ScreenSet;
 struct SEStringTable_t;
 
-struct SERefTable {
-    unsigned int count;
-    unsigned int refs[1];
-};
-
-typedef ScreenAnimControl SEAnimEffectItem_t;
-typedef ScreenAnimEffect SEAnimEffect_t;
-
 struct SEAnimEffects_t {
     int count;
-    SEAnimEffect_t* effects[1];
+    ScreenAnimEffect* effects[1];
 };
 
 #define SEAnimEffectAtOffset(list, byteOffset) \
-    (*(SEAnimEffect_t**)((char*)(list) + 4 + (byteOffset)))
+    (*(ScreenAnimEffect**)((char*)(list) + 4 + (byteOffset)))
 
 struct SEAnimTrack_t {
     unsigned int unk00;
@@ -49,43 +41,27 @@ struct SEAnimBlock_t {
     ScreenAnimScene scenes[1];
 };
 
-typedef SEAnimBlock_t ScreenAnimSceneList;
-
-struct ScreenObjectRoot {
-    unsigned int typeTag;
-    int pad04;
-    ScreenObject* root;
-};
-
 struct SEScreen_t {
     unsigned int magic;
     unsigned int unk04;
     unsigned int unk08;
-    ScreenObjectRoot* objects;
-    ScreenAnimSceneList* animScenes;
+    SEObject_t* objects;
+    SEAnimBlock_t* animScenes;
     SEStringTable_t* strings;
 };
-
-typedef SEScreen_t ScreenData;
 
 struct SEScreenSet_t {
     unsigned int magic;
     unsigned int unk04;
-    unsigned int* screenOffs;
+    SEScreen_t** screens;
     unsigned int unk0c;
     int numScreens;
-    union {
-        SeRef nameOffs[1];
-        char* names[1];
-    };
+    char* names[1];
 };
 
 struct SEStringTable_t {
     unsigned int count;
-    union {
-        SeRef stringRefs[1];
-        char* strings[1];
-    };
+    char* strings[1];
 };
 
 class Screen {
@@ -109,13 +85,13 @@ public:
     void SetHeadControl(ScreenNode* node);
 
     int m_state;
-    int m_opened;
+    unsigned int m_opened;
     char m_name[0x44];
     int field_0x4C;
     int m_loaded;
     ScreenSet* m_set;
-    ScreenData* m_data;
-    int m_visible;
+    SEScreen_t* m_data;
+    unsigned int m_visible;
     ScreenNode* m_headIdle;
     ScreenNode* m_headControl;
     ScreenMatrixStack* m_matrixStack;

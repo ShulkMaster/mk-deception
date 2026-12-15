@@ -104,17 +104,14 @@ void pfxfont_set_string_color(PfxFontString* dest, unsigned int* color) {
 }
 
 void pfxfont_string_init(PfxFontString* ctx) {
-    float one;
-
     memset(ctx, 0, sizeof(*ctx));
     pfx_native_set_rgba(&ctx->instance0.native_color, 255.0f, 255.0f, 255.0f, 255.0f);
 
-    ctx->transform = (PfxFontTransform*)(((uptr)ctx + 0x13) & ~(uptr)0xF);
-    one = 1.0f;
-    ctx->transform->rx = one;
-    ctx->transform->uy = one;
-    ctx->transform->az = one;
-    ctx->transform->field_0x3C = one;
+    ctx->transform = (PfxFontTransform*)(((uptr)ctx->transform_storage + 0xF) & ~(uptr)0xF);
+    ctx->transform->rx = 1.0f;
+    ctx->transform->uy = 1.0f;
+    ctx->transform->az = 1.0f;
+    ctx->transform->field_0x3C = 1.0f;
 }
 
 static unsigned char hex_char(const char* p) {
@@ -124,7 +121,7 @@ static unsigned char hex_char(const char* p) {
 
     value = 0;
     for (i = 0; i < 2; i++) {
-        value = (value & 0xff) << 4;
+        value <<= 4;
         c = (signed char)*p;
         if (c >= '0' && c <= '9') {
             value = (c + value) - '0';
@@ -176,11 +173,9 @@ void pfxfont_string_set(PfxFontString* ctx, PfxFontSlot* font, const char* text,
     float pen_x;
     float pen_y;
     float max_w;
-    float zero;
     float line_w;
     float line_w_at_space;
     NativeFontQuad quad;
-    PfxConfig* cfg;
     int remaining;
     PfxFontInstance* cur;
     PfxFontInstance* prev;
@@ -192,7 +187,6 @@ void pfxfont_string_set(PfxFontString* ctx, PfxFontSlot* font, const char* text,
     int est;
     int alloc_size;
     GlyphMetrics* g;
-    void* raw;
     unsigned char ch;
 
     max_w = 0.0f;
@@ -216,8 +210,6 @@ void pfxfont_string_set(PfxFontString* ctx, PfxFontSlot* font, const char* text,
         return;
     }
 
-    cfg = &_pfx_config;
-    zero = 0.0f;
     while (remaining > 0) {
         pos = 0;
         line_end = 0;
@@ -251,10 +243,10 @@ void pfxfont_string_set(PfxFontString* ctx, PfxFontSlot* font, const char* text,
             line_end++;
         }
 
-        if (wrap_w > zero && line_w > zero) {
+        if (wrap_w > 0.0f && line_w > 0.0f) {
             switch (halign) {
             case 0:
-                pen_x = zero;
+                pen_x = 0.0f;
                 break;
             case 1:
                 pen_x = (wrap_w - line_w) / 2.0f;
@@ -283,15 +275,14 @@ void pfxfont_string_set(PfxFontString* ctx, PfxFontSlot* font, const char* text,
                     run_len = find_drawable_boundary(text + pos, &pos, cur);
                     est = nativefont_estimate_geometry_size(run_len);
                     if (est != 0) {
-                        alloc_size = est + cfg->align_add;
-                        raw = font_memory_alloc(alloc_size);
-                        cur->verts_raw = raw;
+                        alloc_size = est + _pfx_config.align_add;
+                        cur->verts_raw = font_memory_alloc(alloc_size);
                         if (cur->verts_raw == 0) {
                             cur->verts = 0;
                             return;
                         }
-                        cur->verts = (void*)((uptr)cur->verts_raw + (uptr)cfg->align_add);
-                        cur->verts = (void*)((uptr)cur->verts & ~(uptr)cfg->align_mask);
+                        cur->verts = (void*)((uptr)cur->verts_raw + (uptr)_pfx_config.align_add);
+                        cur->verts = (void*)((uptr)cur->verts & ~(uptr)_pfx_config.align_mask);
                         cur->verts_bytes = alloc_size;
                     }
                     cur->char_count = run_len;

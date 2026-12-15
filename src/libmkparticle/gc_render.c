@@ -52,11 +52,11 @@ static void set_vertex_format(PfxVm* vm)
 {
     GXClearVtxDesc();
     GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
-    GXSetVtxAttrFmt(0, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
+    GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
     GXSetVtxDesc(GX_VA_CLR0, GX_DIRECT);
-    GXSetVtxAttrFmt(0, GX_VA_CLR0, GX_CLR_RGBA, GX_RGBA8, 0);
+    GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_CLR0, GX_CLR_RGBA, GX_RGBA8, 0);
     GXSetVtxDesc(GX_VA_TEX0, GX_DIRECT);
-    GXSetVtxAttrFmt(0, GX_VA_TEX0, GX_TEX_ST, GX_F32, 0);
+    GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_TEX0, GX_TEX_ST, GX_F32, 0);
 }
 
 static void gc_set_render_state(BOOL use_alpha_map)
@@ -72,14 +72,8 @@ static void gc_set_render_state(BOOL use_alpha_map)
 
 static inline void write_particle_vertex(
     const PfxVec3* point, PfxColor* color, float u, float v) {
-    int red, green, blue, alpha;
-
     GXPosition3f32(point->x, point->y, point->z);
-    red = color->r;
-    green = color->g;
-    blue = color->b;
-    alpha = color->a;
-    GXColor4u8(red, green, blue, alpha);
+    GXColor4u8(color->r, color->g, color->b, color->a);
     GXTexCoord2f32(u, v);
 }
 
@@ -137,35 +131,35 @@ static void gc_generic_render(PfxVm* vm) {
         colors = pfx_get_field(vm, -2, 0x101);
         color_stride = position_stride;
     }
-    if (vm->texture_frame_count != 0) {
+    if (vm->texture_anim.frame_count != 0) {
         if (vm->render_flags & 0x100) {
             uv_mode = 1;
-            du = vm->texture_u_step;
-            dv = vm->texture_v_step;
+            du = vm->texture_anim.u_step;
+            dv = vm->texture_anim.v_step;
             uv_stream = pfx_get_field(vm, -2, 0x104);
         } else {
             uv_mode = 0;
-            du = vm->texture_u_step;
-            dv = vm->texture_v_step;
+            du = vm->texture_anim.u_step;
+            dv = vm->texture_anim.v_step;
         }
     } else {
         uv_mode = 2;
         bottom = right = dv = du = 1.0f;
         v = u = 0.0f;
     }
-    GXBegin(0x80, 0, count * 4);
+    GXBegin(0x80, GX_VTXFMT0, count * 4);
     for (i = 0; i < count; i++) {
         switch (uv_mode) {
         case 0: {
             int frame = pfx_texture_getframe(
-                (const PfxTextureAnim*)&vm->texture_frame_count, *ages);
-            u = vm->texture_frames[frame].u; v = vm->texture_frames[frame].v;
+                &vm->texture_anim, *ages);
+            u = vm->texture_anim.frames[frame].u; v = vm->texture_anim.frames[frame].v;
             right = u + du; bottom = v + dv;
             break;
         }
         case 1:
             u = uv_stream->u; v = uv_stream->v;
-            uv_stream = (PfxTextureFrame*)((unsigned char*)uv_stream + position_stride);
+            uv_stream = PFX_FIELD_AT(uv_stream, position_stride);
             right = u + du; bottom = v + dv;
             break;
         }
@@ -217,11 +211,11 @@ static void gc_generic_render(PfxVm* vm) {
         write_particle_vertex(&point, colors, right, bottom);
         point.x += axis0.x; point.y += axis0.y; point.z += axis0.z;
         write_particle_vertex(&point, colors, right, v);
-        positions = (PfxVec3*)((unsigned char*)positions + position_stride);
-        colors = (PfxColor*)((unsigned char*)colors + color_stride);
-        ages = (float*)((unsigned char*)ages + age_stride);
-        if (scales) scales = (float*)((unsigned char*)scales + position_stride);
-        if (angles) angles = (float*)((unsigned char*)angles + position_stride);
+        positions = PFX_FIELD_AT(positions, position_stride);
+        colors = PFX_FIELD_AT(colors, color_stride);
+        ages = PFX_FIELD_AT(ages, age_stride);
+        if (scales) scales = PFX_FIELD_AT(scales, position_stride);
+        if (angles) angles = PFX_FIELD_AT(angles, position_stride);
     }
 }
 

@@ -3,7 +3,6 @@
 
 #include "dolphin/types.h"
 #include "runtime/mk_obj.h"
-#include "game/cloth_wind.h"
 
 typedef struct ClothInitEntry ClothInitEntry;
 
@@ -42,10 +41,7 @@ typedef struct ClothCollisionPlane {
         } flags_6C_bits;
     };
     float weights[4];
-    union {
-        MkBone* reference_bone;
-        MkBone* reference_bones[4];
-    };
+    MkBone* reference_bones[4];
     Vec normal;
     char pad9C[4];
     float distance;
@@ -61,7 +57,7 @@ typedef struct ClothCollisionVolume {
     void (*collision_fn)(void);
     unsigned int bone_count;
     ClothBone* bones[12];
-    unsigned int bone_settings[13];
+    int bone_settings[13];
     unsigned char reserved_84[0xBC];
 } ClothCollisionVolume;
 RETAIL_LAYOUT_CHECK(ClothCollisionVolumeSizeCheck, sizeof(ClothCollisionVolume) == 0x140);
@@ -72,8 +68,8 @@ void mks_npc_set_ground_y_all_cloth_bones(int model_index, float ground_y);
 void mks_npc_cb1_eq_cloth_bone(int model_index, int bone_id);
 void mks_npc_cloth_bones_init_by_tbl(
     int model_index,
-    int table_id,
-    int flags);
+    ClothInitEntry* table,
+    int count);
 void mks_npc_start_cloth_bones(int model_index);
 void obj_translate_cloth(MkObj* object, Vec* translation);
 void mks_ccp1_insert_cb1(void);
@@ -88,7 +84,7 @@ void mks_set_ground_y_all_cloth_bones(float ground_y);
 void mks_cb2_eq_cloth_bone(int bone_id);
 void mks_cb1_eq_cloth_bone(int bone_id);
 void mks_mat_id_set_zbias(int material_id, float zbias);
-void mks_cloth_bones_init_by_tbl(ClothInitEntry* table, int flags);
+void mks_cloth_bones_init_by_tbl(ClothInitEntry* table, int count);
 int find_cloth_bone_id_from_tag(MkObj* obj, int tag);
 void mks_debug_display_cloth_ontop(int enabled);
 void mks_debug_display_cloth_coll_plane(float arg0);
@@ -98,6 +94,7 @@ void vdestroy_cloth_coll_volume(MkHdr* hdr);
 void vdestroy_cloth_coll_plane(MkHdr* hdr);
 void vdestroy_cloth_coll(MkHdr* hdr);
 void start_cloth_proc(void);
+void mks_bgnd_start_wind(float x, float y, float z);
 
 void mks_ccp1_eq_insert_cloth_coll_plane(int, float, float, float, float);
 void mks_cc1_set_coll_fnc_eq_cloth_coll_point_cyl_inside(void);

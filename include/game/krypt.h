@@ -5,7 +5,6 @@
 #include "runtime/anim_pdata.h"
 #include "runtime/image.h"
 typedef struct MkFileInfo MkFileInfo;
-typedef struct ScriptRawArgs ScriptRawArgs;
 #include "runtime/mk_struct.h"
 #include "runtime/sound_tracker.h"
 #include "mwScreenEngine/TextureCollection.h"
@@ -14,21 +13,18 @@ typedef struct ScriptRawArgs ScriptRawArgs;
 extern "C" {
 #endif
 
-/* GQNE5D-derived Krypt/Kontent layouts and gameplay interfaces. */
-
-/* Per-coffin record in the kryptdata binary (stride 0x28, indices 0..0x1B7). */
 typedef struct CoffinEntry {
-    int coffin_type; /* +0x00 - 4 = near-z tombstone */
-    int cost;        /* +0x04 - koin price digits */
-    int prize_kind;  /* +0x08 - 6 = open / wallet prize */
-    int gallery_art; /* +0x0C - full-size section/member id */
-    int kontent_type; /* +0x10 - gallery filter / movie classification */
-    char* blurb; /* +0x14 - get_coffin_blurb */
-    int award_sound_index; /* +0x18 */
-    int movie_kind; /* +0x1C - also koin type + 100 for currency awards */
-    int unlock_or_movie; /* +0x20 - unlock/movie id or currency award amount */
-    char* long_description; /* +0x24 - get_long_coffin_description */
-} CoffinEntry; /* 0x28 */
+    unsigned int coffin_type;
+    unsigned int cost;
+    unsigned int prize_kind;
+    unsigned int gallery_art;
+    unsigned int kontent_type;
+    char* blurb;
+    int award_sound_index;
+    unsigned int movie_kind;
+    int unlock_or_movie;
+    char* long_description;
+} CoffinEntry;
 
 #ifdef VERSION_GQNE5D
 #define KONTENT_ITEM_COUNT 0x1B7
@@ -53,74 +49,65 @@ typedef struct KontentPdata {
 
 struct MkPfx;
 
-/*
- * Main krypt mode payload (size 0x150; zeroed in p_init_krypt_mode).
- * Only fields touched by setup / tombstone / getters are named.
- */
 typedef struct KryptPdata {
-    MkHdr hdr;              /* +0x00 */
-    int player_port;         /* +0x08 */
-    PebbleData* pebble_wall_a;   /* +0x0C - sobj id 0x15, 5 pebbles */
-    PebbleData* pebble_wall_b;   /* +0x10 - sobj id 0x16 */
-    PebbleData* pebble_wall_c;   /* +0x14 - sobj id 0x17 */
-    PebbleData* pebble_wall_d;   /* +0x18 - sobj id 0x18 */
-    PebbleData* coffin_pebble_type0; /* +0x1C - sobj 1 - pattern type 0 */
-    PebbleData* coffin_pebble_type1; /* +0x20 - sobj 3 - pattern type 1 */
-    PebbleData* coffin_pebble_type2; /* +0x24 - sobj 5 - pattern type 2 */
-    PebbleData* coffin_pebble_type3; /* +0x28 - sobj 7 - pattern type 3 */
-    PebbleData* pebble_grid_a;       /* +0x2C - sobj 9, 12 pebbles */
-    PebbleData* pebble_grid_b;       /* +0x30 - sobj 10 */
-    PebbleData* lid_closed_pebbles;  /* +0x34 - sobj 0x5A, 0x24 */
-    PebbleData* lid_open_pebbles;    /* +0x38 - sobj 0x5B, 0x24 */
-    PebbleData* fire_pot_pebbles;    /* +0x3C - sobj 0x32, 6 pots */
-    ScreenObjLatch wallet_back;  /* +0x40 */
-    ScreenObjLatch wallet_front; /* +0x48 */
-    int layout_dirty;  /* +0x50 - p_krypt_loop refreshes pebbles */
-    int current_row;   /* +0x54 */
-    int current_column; /* +0x58 */
-    ScreenObj* award_image_left;  /* +0x5C */
-    ScreenObj* award_image_right; /* +0x60 */
-    ScreenObjLatch award_notice_top;    /* +0x64 */
-    ScreenObjLatch award_notice_left;   /* +0x6C */
-    ScreenObjLatch award_notice_right;  /* +0x74 */
-    ScreenObjLatch award_notice_bottom; /* +0x7C */
-    ScreenObjLatch award_frame;         /* +0x84 */
-    ScreenObjLatch open_button; /* +0x8C */
-    ScreenObjLatch exit_button; /* +0x94 */
-    StringObjLatch wallet_text[6]; /* +0x9C */
-    StringObjLatch hud_label_l; /* +0xCC */
-    StringObjLatch hud_label_r; /* +0xD4 */
-    StringObjLatch hud_string_20011; /* +0xDC */
-    StringObjLatch use_key_string; /* +0xE4 */
-    int tombstone_hud_ticks; /* +0xEC - countdown; update_* refresh while >0 */
-    struct MkPfx* pfx_koins;   /* +0xF0 */
-    struct MkPfx* pfx_letters; /* +0xF4 */
-    struct MkPfx* pfx_numbers; /* +0xF8 */
-    int award_applied; /* +0xFC */
-    AnimPdata* anim_pdata; /* +0x100 - get_krypt_anim_pdata */
-    MkProc* anim_proc; /* +0x104 */
-    int field_0x108;
-    int footstep_frame_index; /* +0x10C - reset by animation script setters */
-    int wallet_open_ticks; /* +0x110 */
-    int wallet_open;       /* +0x114 */
-    int* konquest_key_table; /* +0x118 */
-    int konquest_key_max;    /* +0x11C */
-    int available_key_coffin; /* +0x120 */
-    int konquest_key_bit_count; /* +0x124 */
-    MkPtr* tracked_sound_list;        /* +0x128 - fire-pot sound list head */
-    TrackedSound* fire_pot_sounds[6]; /* +0x12C..+0x140 */
-    struct PlayerProfile* player_profile; /* +0x144 */
-    struct ProfileCommon* profile_common;    /* +0x148 */
-    struct KonquestProfileSave* profile_konquest; /* +0x14C */
+    MkHdr hdr;
+    int player_port;
+    PebbleData* pebble_wall_a;
+    PebbleData* pebble_wall_b;
+    PebbleData* pebble_wall_c;
+    PebbleData* pebble_wall_d;
+    PebbleData* coffin_pebble_type0;
+    PebbleData* coffin_pebble_type1;
+    PebbleData* coffin_pebble_type2;
+    PebbleData* coffin_pebble_type3;
+    PebbleData* pebble_grid_a;
+    PebbleData* pebble_grid_b;
+    PebbleData* lid_closed_pebbles;
+    PebbleData* lid_open_pebbles;
+    PebbleData* fire_pot_pebbles;
+    ScreenObjLatch wallet_back;
+    ScreenObjLatch wallet_front;
+    int layout_dirty;
+    int current_row;
+    int current_column;
+    ScreenObj* award_image_left;
+    ScreenObj* award_image_right;
+    ScreenObjLatch award_notice_top;
+    ScreenObjLatch award_notice_left;
+    ScreenObjLatch award_notice_right;
+    ScreenObjLatch award_notice_bottom;
+    ScreenObjLatch award_frame;
+    ScreenObjLatch open_button;
+    ScreenObjLatch exit_button;
+    StringObjLatch wallet_text[6];
+    StringObjLatch hud_label_l;
+    StringObjLatch hud_label_r;
+    StringObjLatch hud_string_20011;
+    StringObjLatch use_key_string;
+    int tombstone_hud_ticks;
+    struct MkPfx* pfx_koins;
+    struct MkPfx* pfx_letters;
+    struct MkPfx* pfx_numbers;
+    int award_applied;
+    AnimPdata* anim_pdata;
+    MkProc* anim_proc;
+    int move_blocked;
+    int footstep_frame_index;
+    int wallet_open_ticks;
+    int wallet_open;
+    int* konquest_key_table;
+    int konquest_key_max;
+    int available_key_coffin;
+    int konquest_key_bit_count;
+    MkPtr* tracked_sound_list;
+    TrackedSound* fire_pot_sounds[6];
+    struct PlayerProfile* player_profile;
+    struct ProfileCommon* profile_common;
+    struct KonquestProfileSave* profile_konquest;
 } KryptPdata;
 
-/* Mode shell */
 float p_krypt_mode(void);
 
-
-
-
-/* Kontent gallery */
 void hide_kontent_bio_text(void);
 void unhide_kontent_bio_text(void);
 void kill_kontent_bio_text(void);
@@ -135,7 +122,6 @@ int get_number_kontent_items(void);
 float p_kontent_setup(void);
 float p_kontent(void);
 
-/* Tombstone / coffin grid */
 void setup_tombstones(void);
 int load_pix_section(
     int slot, const CoffinEntry* entries, int index, int enabled, int flags);
@@ -149,25 +135,17 @@ void remove_prize_description(void);
 MkObj* load_krypt_character(char* character_name);
 void set_pebble_positions_for_row(int row, int start_col, int count, Vec* origin);
 
-
-
-
-
-
-
-/* Thin showcase getters (Cluster B; Agent B may deepen) */
 void* get_krypt_anim_pdata(void);
 void* get_krypt_character_obj(void);
 int get_krypt_current_column(void);
 int get_krypt_current_row(void);
 void transition_to_krypt_character_anim_script(int animation_id, int flags, int step);
 void set_krypt_character_anim_script(
-    int animation_id, int flags, ScriptRawArgs* script_args, float step);
-void set_krypt_character_previous_root_angle(ScriptRawArgs* script_args, float angle);
-void set_krypt_character_angle(ScriptRawArgs* script_args, float angle);
+    int animation_id, int flags, float step);
+void set_krypt_character_previous_root_angle(float angle);
+void set_krypt_character_angle(float angle);
 void set_krypt_character_pos(Vec* position);
 
-/* Sbss globals */
 extern int krypt_data_loaded;
 extern int gallery_data_loaded;
 extern KontentPdata* kontent_pdata;
@@ -179,4 +157,4 @@ extern KryptPdata* krypt_pdata;
 }
 #endif
 
-#endif /* GAME_KRYPT_H */
+#endif

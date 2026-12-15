@@ -449,6 +449,19 @@ static void do_fight_effect(void) {
     }
 }
 
+static void start_plyrs_animating(void) {
+    MkProc* proc;
+
+    proc = MK_LIVE(g_game_info.plyr0.slot.pdata->anim_proc, g_game_info.plyr0.slot.pdata->anim_proc_instance);
+    if (proc != 0) {
+        xfer_proc(proc, p_animate);
+    }
+    proc = MK_LIVE(g_game_info.plyr1.slot.pdata->anim_proc, g_game_info.plyr1.slot.pdata->anim_proc_instance);
+    if (proc != 0) {
+        xfer_proc(proc, p_animate);
+    }
+}
+
 void cleanup_fight(void) {
     memset(global_movesets, 0, sizeof(global_movesets));
 }
@@ -609,17 +622,13 @@ float do_join_in(void) {
 }
 
 int ok_to_join_in(void) {
-    int state;
-
     if (mode_of_play == 4) {
         return 0;
     }
-    if ((unsigned int)(mode_of_play - 7) <= 1 ||
-        mode_of_play == 10) {
+    if (mode_of_play == 7 || mode_of_play == 8 || mode_of_play == 10) {
         return 0;
     }
-    state = get_game_state();
-    switch (state) {
+    switch (get_game_state()) {
     case 7:
     case 0x12:
         return 1;
@@ -782,6 +791,66 @@ void destroy_onscreen_fight_2d_objects(void) {
     timer = MK_LIVE(game_timer_item.object, game_timer_item.instance);
     if (timer != 0) {
         destroy_string_obj(timer);
+    }
+}
+
+static void update_two_player_game_stats(void) {
+    int winning_side = winner;
+
+    if (!g_game_info.feature_flags.bits.online_game) {
+        if (winning_side == 1) {
+            if (p1_profile_status == 1) {
+                p1_profile.common.versus_wins++;
+            }
+            if (p2_profile_status == 1) {
+                p2_profile.common.versus_losses++;
+            }
+        } else if (winning_side == 2) {
+            if (p2_profile_status == 1) {
+                p2_profile.common.versus_wins++;
+            }
+            if (p1_profile_status == 1) {
+                p1_profile.common.versus_losses++;
+            }
+        }
+    } else if (winning_side == 1) {
+        if (p1_profile_status == 1) {
+            p1_profile.common.online_wins++;
+        }
+        if (p2_profile_status == 1) {
+            p2_profile.common.online_losses++;
+        }
+    } else if (winning_side == 2) {
+        if (p2_profile_status == 1) {
+            p2_profile.common.online_wins++;
+        }
+        if (p1_profile_status == 1) {
+            p1_profile.common.online_losses++;
+        }
+    }
+}
+
+static void update_single_player_game_stats(void) {
+    if (winner == 1) {
+        if (p1_profile_status == 1) {
+            p1_profile.common.arcade_wins++;
+            if (g_game_info.pause_flag_bits.ladder_complete) {
+                p1_profile.common.ladder_completions++;
+            }
+        }
+        if (p2_profile_status == 1) {
+            p2_profile.common.arcade_losses++;
+        }
+    } else if (winner == 2) {
+        if (p2_profile_status == 1) {
+            p2_profile.common.arcade_wins++;
+            if (g_game_info.pause_flag_bits.ladder_complete) {
+                p2_profile.common.ladder_completions++;
+            }
+        }
+        if (p1_profile_status == 1) {
+            p1_profile.common.arcade_losses++;
+        }
     }
 }
 
@@ -982,16 +1051,10 @@ void do_win_effect(void) {
                 win_effect_sleep(1.0f);
             }
 
-            fatality_left = fatality_left_latch.object != 0
-                ? (*left_instance_address == fatality_left_latch.instance
-                       ? fatality_left_latch.object
-                       : 0)
-                : 0;
-            fatality_right = fatality_right_latch.object != 0
-                ? (*right_instance_address == fatality_right_latch.instance
-                       ? fatality_right_latch.object
-                       : 0)
-                : 0;
+            fatality_left = MK_LIVE(
+                fatality_left_latch.object, fatality_left_latch.instance);
+            fatality_right = MK_LIVE(
+                fatality_right_latch.object, fatality_right_latch.instance);
             if (fatality_left != 0) {
                 pfx_2d_obj_set_alpha(fatality_left, alpha);
             }
@@ -1377,27 +1440,7 @@ int round_over(void) {
         }
 
         if (mode_of_play == 0) {
-            if (winner == 1) {
-                if (p1_profile_status == 1) {
-                    p1_profile.common.arcade_wins++;
-                    if (g_game_info.pause_flag_bits.ladder_complete) {
-                        p1_profile.common.ladder_completions++;
-                    }
-                }
-                if (p2_profile_status == 1) {
-                    p2_profile.common.arcade_losses++;
-                }
-            } else if (winner == 2) {
-                if (p2_profile_status == 1) {
-                    p2_profile.common.arcade_wins++;
-                    if (g_game_info.pause_flag_bits.ladder_complete) {
-                        p2_profile.common.ladder_completions++;
-                    }
-                }
-                if (p1_profile_status == 1) {
-                    p1_profile.common.arcade_losses++;
-                }
-            }
+            update_single_player_game_stats();
         }
     }
 
@@ -1406,39 +1449,7 @@ int round_over(void) {
 
         if (active_players == 2 &&
             (mode_of_play == 1 || mode_of_play == 0)) {
-            int winning_side = winner;
-
-            if (!g_game_info.feature_flags.bits.online_game) {
-                if (winning_side == 1) {
-                    if (p1_profile_status == 1) {
-                        p1_profile.common.versus_wins++;
-                    }
-                    if (p2_profile_status == 1) {
-                        p2_profile.common.versus_losses++;
-                    }
-                } else if (winning_side == 2) {
-                    if (p2_profile_status == 1) {
-                        p2_profile.common.versus_wins++;
-                    }
-                    if (p1_profile_status == 1) {
-                        p1_profile.common.versus_losses++;
-                    }
-                }
-            } else if (winning_side == 1) {
-                if (p1_profile_status == 1) {
-                    p1_profile.common.online_wins++;
-                }
-                if (p2_profile_status == 1) {
-                    p2_profile.common.online_losses++;
-                }
-            } else if (winning_side == 2) {
-                if (p2_profile_status == 1) {
-                    p2_profile.common.online_wins++;
-                }
-                if (p1_profile_status == 1) {
-                    p1_profile.common.online_losses++;
-                }
-            }
+            update_two_player_game_stats();
         }
 
         if (mode_of_play == 0) {
@@ -1478,14 +1489,7 @@ int round_over(void) {
             }
         }
 
-        g_game_info.pselect.wager_placed = 0;
-        g_game_info.pselect.wager_koin_index = 0;
-        g_game_info.pselect.wager_amount = 0;
-        g_game_info.pselect.wager_awarded = 0;
-        g_game_info.pselect.field_1e0 = 1;
-        g_game_info.pselect.award_koin_type = 6;
-        g_game_info.pselect.last_koin_award = 0;
-        g_game_info.pselect.award_koin_amount = 0;
+        init_bet_info_struct();
         return 1;
     }
 
@@ -1535,7 +1539,7 @@ static void reset_game_timer(void) {
     }
 
     game_time_tick = 0x3C;
-    g_game_info.field_218 = exec_tick_ctr;
+    g_game_info.next_splat_sound_tick = exec_tick_ctr;
     last_timer_sec = -1;
     update_game_timer();
 }
@@ -1692,8 +1696,7 @@ void game_init(void) {
     bleed_startup();
     create_wall_monitor();
 
-    timer = game_timer_item.object;
-    timer = MK_LIVE(timer, game_timer_item.instance);
+    timer = MK_LIVE(game_timer_item.object, game_timer_item.instance);
     if (timer != 0 && timer->instance != 0) {
         timer->typed_vtbl->destroy(timer);
     }
@@ -1792,11 +1795,9 @@ static float get_num_sections_to_load(void) {
 #pragma dont_inline on
 
 static struct LoadingScreenEntry* get_loading_table(void) {
-    unsigned int mode;
     unsigned int region;
 
-    mode = mode_of_play;
-    switch (mode) {
+    switch (mode_of_play) {
     case 0:
     case 1:
     case 4:
@@ -1808,7 +1809,7 @@ static struct LoadingScreenEntry* get_loading_table(void) {
         return loading_chess_pic_tbl;
     case 7:
     case 8:
-        if ((int)mode == 7) {
+        if (mode_of_play == 7) {
             region = konquest_pdata->region_index;
         } else {
             region = konquest_save_data.region;
@@ -1844,8 +1845,7 @@ static float p_load_screen(void) {
     float progress;
 
     pdata = (struct LoadScreenPdata*)apdata;
-    meter = pdata->meter;
-    meter = MK_LIVE(meter, pdata->meter_instance);
+    meter = MK_LIVE(pdata->meter, pdata->meter_instance);
 
     if (meter == 0) {
         ScreenObj* image;
@@ -1968,24 +1968,11 @@ int is_load_meter_active(void) {
 
 #pragma dont_inline reset
 
-void display_load_meter(int section_slot) {
-    struct LoadScreenPdata* pdata;
+static int get_loading_image_offset(void) {
     struct LoadingScreenEntry* table;
     int* image_index;
     int current_index;
 
-    g_game_info.flag_bits.load_complete = 0;
-    g_game_info.flag_bits.high_res_path = 1;
-    init_file_loading_table();
-
-    if (_create_mkproc_generic_bigstack(
-            0x203C, 0x1F, p_load_screen, sizeof(struct LoadScreenPdata),
-            (MkHdr**)&pdata) == 0) {
-        return;
-    }
-
-    pdata->meter = 0;
-    pdata->meter_instance = 0;
     switch (mode_of_play) {
     case 0:
     case 10:
@@ -2016,7 +2003,25 @@ void display_load_meter(int section_slot) {
     }
     current_index = *image_index;
     *image_index = current_index + 1;
-    pdata->image_index = current_index;
+    return current_index;
+}
+
+void display_load_meter(int section_slot) {
+    struct LoadScreenPdata* pdata;
+
+    g_game_info.flag_bits.load_complete = 0;
+    g_game_info.flag_bits.high_res_path = 1;
+    init_file_loading_table();
+
+    if (_create_mkproc_generic_bigstack(
+            0x203C, 0x1F, p_load_screen, sizeof(struct LoadScreenPdata),
+            (MkHdr**)&pdata) == 0) {
+        return;
+    }
+
+    pdata->meter = 0;
+    pdata->meter_instance = 0;
+    pdata->image_index = get_loading_image_offset();
     pdata->section_slot = section_slot;
     pdata->table = get_loading_table();
     pdata->file_count = get_num_sections_to_load();
@@ -2185,7 +2190,7 @@ static void ck_do_fatality(void) {
     int fatality_occurred = 0;
     PlyrInfo* victor;
     PlyrInfo* victim;
-    MkHdr* spawned_pdata;
+    struct FinishHimPdata* finish_pdata;
     int timeout;
 
     float ending_ticks;
@@ -2212,8 +2217,8 @@ static void ck_do_fatality(void) {
         is_big_boss(victim->slot.pdata) == 0) {
         if (_create_mkproc_generic_bigstack(
                 0x900A, 0x1F, p_say_finish_him,
-                sizeof(struct FinishHimPdata), &spawned_pdata) != 0) {
-            ((struct FinishHimPdata*)spawned_pdata)->alternate_voice =
+                sizeof(struct FinishHimPdata), (MkHdr**)&finish_pdata) != 0) {
+            finish_pdata->alternate_voice =
                 am_i_female(victim->slot.pdata);
         }
         finish_music();
@@ -2257,11 +2262,11 @@ static void ck_do_fatality(void) {
     }
     timeout = 0;
     while (plyr_ending_timings[timeout].character_id >= 0) {
-             if (victor->player_index == plyr_ending_timings[timeout].character_id) {
+        if (victor->player_index == plyr_ending_timings[timeout].character_id) {
             break;
         }
-             timeout++;
-         }
+        timeout++;
+    }
 
     switch (g_game_info.field_200) {
     case 1:
@@ -2332,7 +2337,6 @@ static float p_do_ending(void) {
 float p_game_loop(void) {
     int timeout;
     int active_players;
-    MkProc* proc;
 
     set_game_switch_maps();
     if (get_game_state() == 7 && mode_of_play != 8) {
@@ -2340,14 +2344,7 @@ float p_game_loop(void) {
     }
     round_init();
 
-    proc = MK_LIVE(g_game_info.plyr0.slot.pdata->anim_proc, g_game_info.plyr0.slot.pdata->anim_proc_instance);
-    if (proc != 0) {
-        xfer_proc(proc, p_animate);
-    }
-    proc = MK_LIVE(g_game_info.plyr1.slot.pdata->anim_proc, g_game_info.plyr1.slot.pdata->anim_proc_instance);
-    if (proc != 0) {
-        xfer_proc(proc, p_animate);
-    }
+    start_plyrs_animating();
 
     if ((mode_of_play == 0 || mode_of_play == 10) &&
         g_game_info.feature_flags.bits.powerbars_locked) {
@@ -2571,10 +2568,6 @@ float p_game_loop(void) {
 }
 
 float p_gamelogic(void) {
-    struct LoadScreenPdata* pdata;
-    struct LoadingScreenEntry* table;
-    int* image_index;
-    int current_index;
     int active_players;
     int pause_slot;
     const char* pause_name;
@@ -2598,50 +2591,7 @@ float p_gamelogic(void) {
         push_game_state(7);
     }
 
-    g_game_info.flag_bits.load_complete = 0;
-    g_game_info.flag_bits.high_res_path = 1;
-    init_file_loading_table();
-    if (_create_mkproc_generic_bigstack(
-            0x203C, 0x1F, p_load_screen, sizeof(struct LoadScreenPdata),
-            (MkHdr**)&pdata) != 0) {
-        pdata->meter = 0;
-        pdata->meter_instance = 0;
-        switch (mode_of_play) {
-        case 0:
-        case 10:
-            table = loading_fight_pic_tbl;
-            image_index = &game_settings.fight_loading_image;
-            break;
-        case 6:
-            table = loading_puzzle_pic_tbl;
-            image_index = &game_settings.puzzle_loading_image;
-            break;
-        case 9:
-            table = loading_chess_pic_tbl;
-            image_index = &game_settings.chess_loading_image;
-            break;
-        case 7:
-        case 8:
-            image_index = &game_settings.konquest_loading_image;
-            table = get_loading_table();
-            break;
-        default:
-            table = loading_fight_pic_tbl;
-            image_index = &game_settings.fight_loading_image;
-            break;
-        }
-        if (table[*image_index].left_image == 0xFFFFFFFFu) {
-            *image_index = 0;
-        }
-        current_index = *image_index;
-        *image_index = current_index + 1;
-        pdata->image_index = current_index;
-        pdata->section_slot = 0x50014;
-        pdata->table = get_loading_table();
-        pdata->file_count = get_num_sections_to_load();
-        _mkproc_sleep_ticks = 1.0f;
-        aproc->vtbl->sleep();
-    }
+    display_load_meter(0x50014);
 
     turn_camera_on();
     if (g_game_info.feature_flags.bits.online_game) {
@@ -2674,13 +2624,7 @@ float p_gamelogic(void) {
     }
     force_bgnd_num = -1;
     if (g_game_info.bgnd_id < 0 || g_game_info.bgnd_id >= 0x23) {
-        active_players = 0;
-        if (g_game_info.plyr0.player_state == 2) {
-            active_players++;
-        }
-        if (g_game_info.plyr1.player_state == 2) {
-            active_players++;
-        }
+        active_players = count_active_players();
         if (active_players == 1 && mode_of_play == 0) {
             g_game_info.bgnd_id = ladder_get_current_bgnd();
         }

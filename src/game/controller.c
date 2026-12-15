@@ -57,6 +57,8 @@ SwitchMapEntry p2_profile_switch_map[PROFILE_SWITCHMAP_COUNT];
 
 static float p_rumble_controller(void);
 static float p_do_controller_removed(void);
+static void print_controller_message(int screen_oid, int player_x, int port_number);
+static int should_controller_unpause_procs(void);
 static void set_switch_map(PlyrInfo* player, SwitchMapEntry* map);
 static void set_profile_switch_map(PlyrInfo* player);
 
@@ -73,44 +75,6 @@ int p2_temp_rumble_state;
 int p1_temp_rumble_state;
 int p2_rumble_on;
 int p1_rumble_on;
-
-#define DRAW_CONTROLLER_REMOVED_TEXT(screen_oid, player_x, port_number, text_buffer) \
-    do {                                                                            \
-        string_center_xy((screen_oid), 3, get_string(0x1D),                          \
-                         CONTROLLER_SCREEN_CENTER + 0x140, 0x154, 0);                \
-        string_center_xy((screen_oid), 0, get_string(0x1E),                          \
-                         (player_x) + 0xA0 + CONTROLLER_SCREEN_CENTER, 0x122, 0);     \
-        string_center_xy((screen_oid), 0, get_string(0x1F),                          \
-                         (player_x) + 0xA0 + CONTROLLER_SCREEN_CENTER, 0x10E, 0);     \
-        string_center_xy((screen_oid), 0, get_string(0x20),                          \
-                         (player_x) + 0xA0 + CONTROLLER_SCREEN_CENTER, 0xFA, 0);      \
-        sprintf((text_buffer), get_string(0x21), (port_number) + 1);                 \
-        string_center_xy((screen_oid), 0, (text_buffer),                             \
-                         (player_x) + 0xA0 + CONTROLLER_SCREEN_CENTER, 0xE6, 0);      \
-        string_center_xy((screen_oid), 0, get_string(0x22),                          \
-                         (player_x) + 0xA0 + CONTROLLER_SCREEN_CENTER, 0xD2, 0);      \
-        string_center_xy((screen_oid), 0, get_string(0x23),                          \
-                         (player_x) + 0xA0 + CONTROLLER_SCREEN_CENTER, 0xBE, 0);      \
-    } while (0)
-
-static inline int game_state_requires_active_player(int game_state) {
-    if (game_state == 0x1B) {
-        return 1;
-    }
-    if (game_state == 0x1A) {
-        return 1;
-    }
-    if (game_state == 0x0D) {
-        return 1;
-    }
-    if (game_state == 0x0E) {
-        return 1;
-    }
-    if (game_state == 0x19) {
-        return 1;
-    }
-    return 0;
-}
 
 void init_port_info_struct(void) {
     unsigned int i;
@@ -148,7 +112,7 @@ int is_plyr_controller_enabled(PlyrInfo* player) {
         active = 1;
     }
 
-    if (game_state_requires_active_player(get_game_state()) && active == 0 &&
+    if (check_for_non_game_locked_controller_state() && active == 0 &&
         get_game_state() != 0x1A) {
         return 0;
     }
@@ -193,7 +157,10 @@ int check_for_non_game_locked_controller_state(void) {
     if (game_state == 0x0E) {
         return 1;
     }
-    return game_state == 0x19;
+    if (game_state == 0x19) {
+        return 1;
+    }
+    return 0;
 }
 
 PlyrInfo* get_player_for_port(int port) {
@@ -403,7 +370,6 @@ void unassign_player(PlyrInfo* player) {
 int assign_player(int port) {
     PlyrInfo* player;
     int old_port;
-    int removed_proc_active;
 
     if (g_game_info.pads[port].flag_bits.connected == 0) {
         return 0;
@@ -411,12 +377,7 @@ int assign_player(int port) {
     if (g_game_info.pads[port].player != 0 && are_controllers_locked() != 0) {
         return 0;
     }
-    if (find_mkproc_pid(0x2065) != 0 || find_mkproc_pid(0x2066) != 0) {
-        removed_proc_active = 1;
-    } else {
-        removed_proc_active = 0;
-    }
-    if (removed_proc_active != 0) {
+    if (is_controller_removed() != 0) {
         return 0;
     }
 
@@ -433,18 +394,8 @@ int assign_player(int port) {
 
     if (player != 0 && port >= 0) {
         old_port = player->pad_index;
-        if (old_port != -1 && player != 0) {
-            if (old_port > -1) {
-                g_game_info.pads[old_port].player = 0;
-                flush_controller_switch_buffers();
-            }
-            if (player->pad_index == 2) {
-                g_game_info.pads[player->pad_index].flag_bits.connected = 0;
-            }
-            player->pad_index = -1;
-            if (g_game_info.assigned_player_count > 0) {
-                g_game_info.assigned_player_count--;
-            }
+        if (old_port != -1) {
+            unassign_player(player);
         }
 
         if (g_game_info.assigned_player_count < 2) {
@@ -452,18 +403,8 @@ int assign_player(int port) {
         }
 
         old_port = player->pad_index;
-        if (old_port > 0 && old_port != port && player != 0) {
-            if (old_port > -1) {
-                g_game_info.pads[old_port].player = 0;
-                flush_controller_switch_buffers();
-            }
-            if (player->pad_index == 2) {
-                g_game_info.pads[player->pad_index].flag_bits.connected = 0;
-            }
-            player->pad_index = -1;
-            if (g_game_info.assigned_player_count > 0) {
-                g_game_info.assigned_player_count--;
-            }
+        if (old_port > 0 && old_port != port) {
+            unassign_player(player);
         }
 
         g_game_info.pads[port].player = player;
@@ -557,14 +498,7 @@ void controller_removed(int port) {
     PlyrInfo* player;
     int pid;
 
-    proc = find_mkproc_pid(RUMBLE_PROC_PID);
-    if (proc != 0 && proc->instance != 0) {
-        proc->vtbl->destroy(proc);
-    }
-    turn_rumble_off(0);
-    turn_rumble_off(1);
-    turn_rumble_off(2);
-    turn_rumble_off(3);
+    turn_all_rumble_motors_off();
 
     player = g_game_info.pads[port].player;
     pid = 0x2066;
@@ -583,6 +517,16 @@ void controller_removed(int port) {
             }
         }
     }
+}
+
+static int should_controller_unpause_procs(void) {
+    if (is_mcardmsg_active()) {
+        return 0;
+    }
+    if (find_mkproc_pid(0x208B) != 0) {
+        return 0;
+    }
+    return 1;
 }
 
 void update_cnt_removed_controller_state(void) {
@@ -619,13 +563,13 @@ int is_controller_removed(void) {
 
 void update_pause_menu_controller_state(void) {
     MkProc* proc;
-    struct ControllerRemovedPdata* pdata;
+    struct PauseMenuPdata* pdata;
 
     proc = find_mkproc_pid(0x208B);
     if (proc != 0) {
-        pdata = (struct ControllerRemovedPdata*)pdata_of_proc(proc);
+        pdata = (struct PauseMenuPdata*)pdata_of_proc(proc);
         if (pdata != 0) {
-            pdata->controllers_disabled = g_game_info.pause_flag_bits.controllers_disabled;
+            pdata->was_paused = g_game_info.pause_flag_bits.controllers_disabled;
         }
     }
 }
@@ -640,10 +584,6 @@ static float p_do_controller_removed(void) {
     int screen_oid;
     int other_proc_pid;
     struct ControllerRemovedPdata* pdata;
-    int controllers_locked;
-    int can_unpause;
-    char initial_text[0x50];
-    char retry_text[0x50];
 
     load_font(0);
     load_font(3);
@@ -666,19 +606,7 @@ static float p_do_controller_removed(void) {
         aproc->vtbl->sleep();
     }
 
-    switch (get_game_state()) {
-    case 0:
-    case 2:
-    case 3:
-    case 9:
-    case 12:
-        controllers_locked = 0;
-        break;
-    default:
-        controllers_locked = 1;
-        break;
-    }
-    if (controllers_locked == 0) {
+    if (are_controllers_locked() == 0) {
         unmute_all_game_sounds();
         return -1.0f;
     }
@@ -719,7 +647,7 @@ static float p_do_controller_removed(void) {
         }
     }
 
-    DRAW_CONTROLLER_REMOVED_TEXT(screen_oid, player_x, player_pad, initial_text);
+    print_controller_message(screen_oid, player_x, player_pad);
     if (!g_game_info.feature_flags.bits.online_game) {
         pause_procs(1);
     }
@@ -739,22 +667,10 @@ static float p_do_controller_removed(void) {
                 fadebox->scale_y = 40.0f;
                 pfx_2d_obj_set_alpha(fadebox, 0xA5);
             }
-            DRAW_CONTROLLER_REMOVED_TEXT(screen_oid, player_x, player_pad, retry_text);
+            print_controller_message(screen_oid, player_x, player_pad);
         }
 
-        switch (get_game_state()) {
-        case 0:
-        case 2:
-        case 3:
-        case 9:
-        case 12:
-            controllers_locked = 0;
-            break;
-        default:
-            controllers_locked = 1;
-            break;
-        }
-        if (controllers_locked == 0) {
+        if (are_controllers_locked() == 0) {
             break;
         }
 
@@ -770,14 +686,7 @@ static float p_do_controller_removed(void) {
     }
 
     init_controller();
-    if (is_mcardmsg_active()) {
-        can_unpause = 0;
-    } else if (find_mkproc_pid(0x208B) != 0) {
-        can_unpause = 0;
-    } else {
-        can_unpause = 1;
-    }
-    if (can_unpause) {
+    if (should_controller_unpause_procs()) {
         pause_procs(0);
     }
     delete_screen_obj_oid(screen_oid);
@@ -796,6 +705,19 @@ static float p_do_controller_removed(void) {
         unmute_all_game_sounds();
     }
     return -1.0f;
+}
+
+static void print_controller_message(int screen_oid, int player_x, int port_number) {
+    char text[0x50];
+
+    string_center_xy(screen_oid, 3, get_string(0x1D), CONTROLLER_SCREEN_CENTER + 0x140, 0x154, 0);
+    string_center_xy(screen_oid, 0, get_string(0x1E), player_x + 0xA0 + CONTROLLER_SCREEN_CENTER, 0x122, 0);
+    string_center_xy(screen_oid, 0, get_string(0x1F), player_x + 0xA0 + CONTROLLER_SCREEN_CENTER, 0x10E, 0);
+    string_center_xy(screen_oid, 0, get_string(0x20), player_x + 0xA0 + CONTROLLER_SCREEN_CENTER, 0xFA, 0);
+    sprintf(text, get_string(0x21), port_number + 1);
+    string_center_xy(screen_oid, 0, text, player_x + 0xA0 + CONTROLLER_SCREEN_CENTER, 0xE6, 0);
+    string_center_xy(screen_oid, 0, get_string(0x22), player_x + 0xA0 + CONTROLLER_SCREEN_CENTER, 0xD2, 0);
+    string_center_xy(screen_oid, 0, get_string(0x23), player_x + 0xA0 + CONTROLLER_SCREEN_CENTER, 0xBE, 0);
 }
 
 void ck_rumble_controller(int player, int strength, int ticks) {

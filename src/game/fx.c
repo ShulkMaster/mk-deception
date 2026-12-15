@@ -85,20 +85,6 @@ struct LensFlareData {
     int count;
 };
 
-struct FxScreenLoadFlagBits {
-    unsigned char bit7 : 1;
-    unsigned char bit6 : 1;
-    unsigned char reverse : 1;
-    unsigned char bit4 : 1;
-    unsigned char alternate : 1;
-    unsigned char low_bits : 3;
-};
-
-union FxScreenLoadFlags {
-    int value;
-    struct FxScreenLoadFlagBits bits;
-};
-
 struct FxRayPlane {
     int axis;
     float coordinate;
@@ -106,20 +92,18 @@ struct FxRayPlane {
     Vec maximum;
 };
 
-static const char fx_string_base[228];
-
 const struct LensFlareDefinition yinyang_lens_data[] = {
-    { -0.65f, &fx_string_base[0] }, { -0.5f, &fx_string_base[11] },
-    { -0.35f, &fx_string_base[22] }, { -0.08f, &fx_string_base[33] },
-    { 0.19f, &fx_string_base[33] }, { 0.5f, &fx_string_base[45] },
-    { 0.75f, &fx_string_base[56] }, { 1.0f, &fx_string_base[67] },
+    { -0.65f, "YY_FLARES3" }, { -0.5f, "YY_FLARES2" },
+    { -0.35f, "YY_FLARES1" }, { -0.08f, "YY_FLAREDOT" },
+    { 0.19f, "YY_FLAREDOT" }, { 0.5f, "YY_FLARES5" },
+    { 0.75f, "YY_FLARES6" }, { 1.0f, "YY_FLARES7" },
     { 0.0f, 0 },
 };
 const struct LensFlareDefinition courtyard_lens_data[] = {
-    { -0.65f, &fx_string_base[78] }, { -0.5f, &fx_string_base[89] },
-    { -0.35f, &fx_string_base[100] }, { -0.08f, &fx_string_base[111] },
-    { 0.19f, &fx_string_base[111] }, { 0.5f, &fx_string_base[123] },
-    { 0.75f, &fx_string_base[134] }, { 1.0f, &fx_string_base[145] },
+    { -0.65f, "CY_FLARES3" }, { -0.5f, "CY_FLARES2" },
+    { -0.35f, "CY_FLARES1" }, { -0.08f, "CY_FLAREDOT" },
+    { 0.19f, "CY_FLAREDOT" }, { 0.5f, "CY_FLARES5" },
+    { 0.75f, "CY_FLARES6" }, { 1.0f, "CY_FLARES7" },
     { 0.0f, 0 },
 };
 float lensflare_proc2(void);
@@ -230,14 +214,6 @@ static int rayintersection(
         return 0;
     }
 }
-
-static const char fx_string_base[228] =
-    "YY_FLARES3\0YY_FLARES2\0YY_FLARES1\0YY_FLAREDOT\0"
-    "YY_FLARES5\0YY_FLARES6\0YY_FLARES7\0"
-    "CY_FLARES3\0CY_FLARES2\0CY_FLARES1\0CY_FLAREDOT\0"
-    "CY_FLARES5\0CY_FLARES6\0CY_FLARES7\0"
-    "Tried to unfreeze a player who is NOT frozen!!\0"
-    "TELE_ENERGY\0FX.C-created";
 
 static int cam_to_sun_blocked(
     struct FxRayPlane** planes, int count) {
@@ -459,13 +435,7 @@ void yinyang_start_lensflare(void) {
                     yinyang_flare_obstructions, 0);
 }
 
-static inline ScreenObj* global_moveset_live_style_sign(GlobalMoveset* owner) {
-    ScreenObj* object = owner->style_sign;
-    return MK_LIVE(object, owner->style_sign_instance);
-}
-
-static inline int fighting_style_sign_can_restart(int player)
-{
+static inline int fx_fatality_available_for(int player) {
     int winner;
 
     if (get_fatality_available_flag() == 0) {
@@ -509,11 +479,11 @@ void show_fighting_style(GlobalMoveset* moveset, int player) {
     }
 
     pid = fighting_style_sign_pid(player);
-    sign = global_moveset_live_style_sign(moveset);
+    sign = MK_LIVE(moveset->style_sign, moveset->style_sign_instance);
 
     if (sign == 0 ||
         (player_fstyle_sign[player] == sign &&
-         fighting_style_sign_can_restart(player) == 0)) {
+         fx_fatality_available_for(player) == 0)) {
         return;
     }
 
@@ -542,15 +512,19 @@ static void update_skewer_positions(int player) {
     ScreenObj* p2_tip = 0;
     ScreenObj* sign;
     PlyrPdata* player_data;
-    union FxScreenLoadFlags flags;
+    union {
+        int value;
+        ScreenObjFlags flag_bits;
+        ScreenObjDrawFlags draw_flags;
+    } flags;
 
     flags.value = 0;
     if (player == 0) {
         p1_body = MK_LIVE(p1_skewer_item.object, p1_skewer_item.instance);
 
         if (p1_body == 0) {
-            flags.bits.reverse = 0;
-            flags.bits.alternate = 1;
+            flags.draw_flags.flip_u = 0;
+            flags.flag_bits.scaled = 1;
             p1_body = load_2d_pfxobj(
                 0x10005, 0x2052, 0x2001A, flags.value, 0x2B);
             if (p1_body != 0) {
@@ -594,15 +568,15 @@ static void update_skewer_positions(int player) {
         p2_body = MK_LIVE(p2_skewer_item.object, p2_skewer_item.instance);
 
         if (p2_body == 0) {
-            flags.bits.reverse = 0;
-            flags.bits.alternate = 1;
+            flags.draw_flags.flip_u = 0;
+            flags.flag_bits.scaled = 1;
             p2_body = load_2d_pfxobj(
                 0x10005, 0x2053, 0x2001A, flags.value, 0x2B);
             if (p2_body != 0) {
                 p2_skewer_item.object = p2_body;
                 p2_skewer_item.instance = p2_body->instance;
-                flags.bits.reverse = 1;
-                flags.bits.alternate = 0;
+                flags.draw_flags.flip_u = 1;
+                flags.flag_bits.scaled = 0;
                 p2_tip = load_2d_pfxobj(
                     0x10005, 0x2053, 0x2001B,
                     flags.value, 0x2B);
@@ -693,23 +667,6 @@ static void clear_p1_fstyle_sign(void) {
     }
 }
 
-static inline int fx_fatality_available_for(int winner) {
-    int winning_player;
-
-    if (get_fatality_available_flag() == 0) {
-        return 0;
-    }
-    if (g_game_info.pause_flag_bits.fatality_window) {
-        winning_player = check_for_winner();
-    } else {
-        return 0;
-    }
-    if (winning_player == winner) {
-        return 1;
-    }
-    return 0;
-}
-
 static float fighting_style_sign_proc(void) {
     struct FightingStyleSignPdata* pdata;
     GlobalMoveset* moveset;
@@ -738,7 +695,7 @@ static float fighting_style_sign_proc(void) {
         }
         insert_screen_obj(player_fstyle_sign[0]);
 
-        fatality = fx_fatality_available_for(1);
+        fatality = fx_fatality_available_for(0);
         if (fatality != 0 && f_p1_show_fatality_off == 0) {
             f_p1_showing_fatatality = 1;
             sign = load_2d_pfxobj(
@@ -790,7 +747,7 @@ static float fighting_style_sign_proc(void) {
         }
         insert_screen_obj(player_fstyle_sign[1]);
 
-        fatality = fx_fatality_available_for(2);
+        fatality = fx_fatality_available_for(1);
         if (fatality != 0 && f_p2_show_fatality_off == 0) {
             f_p2_showing_fatatality = 1;
             sign = load_2d_pfxobj(
@@ -1068,7 +1025,7 @@ void unfreeze_player(void) {
     }
     if (!player->state_flags.bits.frozen) {
         debug_print_message(
-            &fx_string_base[156]);
+            "Tried to unfreeze a player who is NOT frozen!!");
         return;
     }
 
@@ -1124,12 +1081,12 @@ void turn_into_energy_player(void) {
 
     if (plyr_pdata->plyr_num == 0) {
         texture = load_named_tga_from_slot(
-            0x3000B, &fx_string_base[203]);
+            0x3000B, "TELE_ENERGY");
         apply_special_fx_to_player(texture);
         return;
     }
     texture = load_named_tga_from_slot(
-        0x4000B, &fx_string_base[203]);
+        0x4000B, "TELE_ENERGY");
     apply_special_fx_to_player(texture);
 }
 
@@ -1270,7 +1227,7 @@ MkPfx* create_pfx(
     if (name != 0) {
         build.name = name;
     } else {
-        build.name = &fx_string_base[215];
+        build.name = "FX.C-created";
     }
     if (definition->kill_plane_x != 0 ||
         definition->kill_plane_y != 0 ||
@@ -1329,7 +1286,7 @@ MkPfx* create_pfx(
                 definition->frame_height,
                 definition->frame_count,
                 definition->frame_time);
-            vm->texture_mode = definition->texture_mode;
+            vm->texture_anim.mode = definition->texture_mode;
         }
     }
 

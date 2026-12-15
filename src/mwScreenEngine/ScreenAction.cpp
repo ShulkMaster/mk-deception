@@ -52,7 +52,7 @@ int ScreenAction::Update(ScreenMgr* mgr, ScreenActionStack& stack,
     m_alive = 0;
     m_yield = 0;
 
-    if ((unsigned int)mgr->ProcessRegisterActions(this) != 0) {
+    if (mgr->ProcessRegisterActions(this) != 0) {
         return 1;
     }
 

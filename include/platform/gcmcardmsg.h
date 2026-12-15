@@ -1,6 +1,10 @@
 #ifndef PLATFORM_GCMCARDMSG_H
 #define PLATFORM_GCMCARDMSG_H
 
+#include "game/nbc.h"
+
+#define GC_MC_MSG_COUNT 0x91
+
 int is_this_a_hault_message(void);
 void mcard_msg_end(void);
 int gc_no_space_routine(const char* nameOrNull, int device);
@@ -14,11 +18,11 @@ void mcard_msg_create_failed(void);
 void mcard_msg_create_successful(void);
 void mcard_msg_save_successful(void);
 void mcard_msg_confirm_erase(void);
-void mcard_msg_load_no_card_konq_region_hault(const char* profileName, int unused, int device);
+void mcard_msg_load_no_card_konq_region_hault(const char* profileName, int player, int device);
 void mcard_msg_profile_damaged_in_konquest(void);
 void mcard_msg_profile_reset_confirmation(void);
 void mcard_msg_cant_enter_konquest(int device, const char* profileName);
-void mcard_msg_save_no_card_konq_region_hault(const char* profileName, int unused);
+void mcard_msg_save_no_card_konq_region_hault(const char* profileName, int player);
 void mcard_msg_quit_confirmation(void);
 void mcard_msg_save_error_konq_region(int device);
 void mcard_msg_name_conflict(void);
@@ -47,7 +51,7 @@ void mcard_msg_deleting_data(int device);
 void mcard_msg_create(int device);
 void mcard_msg_save(int device);
 
-extern const char* gc_mc_msg_text[];
+extern const char* gc_mc_msg_text[GC_MC_MSG_COUNT][NBC_LANGUAGE_COUNT];
 extern int gc_mc_default_name[];
 extern int msg_format_confirmation_answer;
 extern int msg_format_failed_answer;

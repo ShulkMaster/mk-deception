@@ -1,7 +1,6 @@
 #ifndef GAME_BGND_MAB_H
 #define GAME_BGND_MAB_H
 
-struct MkHdr;
 struct MkObj;
 struct PlyrInfo;
 struct Vec;
@@ -9,7 +8,8 @@ struct YinyangFishPair;
 struct FenceSection;
 struct MkFlippedBoneMap;
 
-void start_fish_attack(struct MkObj* target, int attack_kind, int target_kind);
+void start_fish_attack(
+    struct MkObj* target, struct YinyangFishPair* pairs, int use_bad_fish);
 void debug_create_axis_indicator(struct PlyrInfo* player, struct Vec* position);
 void init_plyr_severed_limb_list(struct PlyrInfo* player);
 void yinyang_make_fish_jump(struct YinyangFishPair* fish, int count);
@@ -27,7 +27,7 @@ void misc_data_set_col_obj_id(int object_id);
 void misc_data_set_col_obj_id2(int object_id);
 void* misc_data_get_obj_ptr1(void);
 void misc_data_set_obj_ptr1(void* object);
-void do_yinyang_statue_explosion(struct MkHdr* statue);
+void do_yinyang_statue_explosion(struct MkObj* statue);
 void yinyang_set_good_fish_hide_flag(struct YinyangFishPair* fish, int hide, int count);
 void yinyang_set_bad_fish_hide_flag(struct YinyangFishPair* fish, int hide, int count);
 void set_evil_condition(int active);

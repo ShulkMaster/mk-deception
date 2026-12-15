@@ -74,15 +74,8 @@
 
 
 
-struct FixedHeapConfigStorage {
-    FixedHeapConfig heaps;
-    u32 field_0x34;
-};
-RETAIL_LAYOUT_CHECK(FixedHeapConfigStorageSizeCheck,
-    sizeof(struct FixedHeapConfigStorage) == 0x38);
-
 static int game_state_stack[8];
-static struct FixedHeapConfigStorage current_heap_block_counts;
+static FixedHeapConfig current_heap_block_counts;
 static int game_state_stack_depth = -1;
 static MkPtr* uv_scroll_control_list;
 static int set_2dobj_oid;
@@ -103,12 +96,6 @@ struct LoadProfilePdata {
     int port;
     unsigned char* code;
 };
-
-static const float kFadeScaleX = 50.0f;
-static const float kFadeScaleY = 40.0f;
-static const float kFadeSleepTick = 1.0f;
-static const float kFadeDoneTick = -1.0f;
-static const float kMinGameVol = 0.0f;
 
 #define FADE_PROC_PID 0x2098
 #define FADE_BLACK_OID 0x2057
@@ -193,8 +180,6 @@ struct BlinkCursorPdata {
     int off_ticks;
 };
 
-static const float kBlinkDoneTick = -1.0f;
-
 static float p_blink_cursor(void);
 static void show_or_hide_2dobj(MkHdr* hdr);
 
@@ -208,28 +193,12 @@ struct DebugDamagePdata {
 };
 static float p_debug_damage_txt(void);
 
-static inline int fade_pause_allows_tick(void) {
+static inline int ok_to_fade_screen(void) {
     if (g_game_info.feature_flags.bits.online_game == 0 &&
         is_controller_removed() != 0) {
         return 0;
     }
     return 1;
-}
-
-static inline const char* movie_path_for_id(int movie_id)
-{
-    const char* path;
-
-    if (movie_id >= 0x2D || movie_id < 0) {
-        movie_id = 0;
-    }
-    if (is_widescreen_mode() != 0) {
-        path = movie_info[movie_id].ws_path;
-        if (path != 0) {
-            return path;
-        }
-    }
-    return movie_info[movie_id].path;
 }
 
 struct MaterialColorById {
@@ -245,12 +214,7 @@ static void fade_screen(int frames, int color, int flag, int to_fade);
 enum {
     kUvPass1 = 1,
     kUvPass2 = 2,
-    kUvMtxDirty = 0x20000,
-    kUvMtxFlags = 0x20003,
-    kMatFxNone = 0,
-    kMatFxDual = 4,
-    kMatFxUvTransform = 5,
-    kMatFxDualUvTransform = 6
+    kUvMtxDirty = 0x20000
 };
 
 static RpMaterial* material_set_uv_scroll_matrix(RpMaterial* material,
@@ -261,37 +225,6 @@ static void uv_scroll_dual_pass(UvScrollControl* ctrl);
 static void uv_scroll_pass_2(UvScrollControl* ctrl);
 static void uv_scroll_pass_1(UvScrollControl* ctrl);
 static void add_offset_to_uv_matrix(RwMatrix* matrix, float du, float dv);
-
-static inline void uv_init_transform_pair(UvScrollControl* ctrl) {
-    float one = 1.0f;
-    float zero = 0.0f;
-    ctrl->mtx1.at.z = one;
-    ctrl->mtx1.up.y = one;
-    ctrl->mtx1.right.x = one;
-    ctrl->mtx1.up.x = zero;
-    ctrl->mtx1.right.z = zero;
-    ctrl->mtx1.right.y = zero;
-    ctrl->mtx1.at.y = zero;
-    ctrl->mtx1.at.x = zero;
-    ctrl->mtx1.up.z = zero;
-    ctrl->mtx1.pos.z = zero;
-    ctrl->mtx1.pos.y = zero;
-    ctrl->mtx1.pos.x = zero;
-    ctrl->mtx1.flags = ctrl->mtx1.flags | kUvMtxFlags;
-    ctrl->mtx2.at.z = one;
-    ctrl->mtx2.up.y = one;
-    ctrl->mtx2.right.x = one;
-    ctrl->mtx2.up.x = zero;
-    ctrl->mtx2.right.z = zero;
-    ctrl->mtx2.right.y = zero;
-    ctrl->mtx2.at.y = zero;
-    ctrl->mtx2.at.x = zero;
-    ctrl->mtx2.up.z = zero;
-    ctrl->mtx2.pos.z = zero;
-    ctrl->mtx2.pos.y = zero;
-    ctrl->mtx2.pos.x = zero;
-    ctrl->mtx2.flags = ctrl->mtx2.flags | kUvMtxFlags;
-}
 
 static void* material_scroll_uvs_callback(void* mat, void* data);
 
@@ -385,25 +318,44 @@ int simple_3d_projectile_collision(
     return 1;
 }
 
+void destroy_players(void) {
+    delete_player(0);
+    delete_player(1);
+    g_game_info.pause_flag_bits.shared_hand_anims_loaded = 0;
+    cleanup_player_globals();
+}
+
+void create_empty_world(void) {
+    RWbabboxUnk00 bounds;
+
+    bounds.unk0C.unk08 = -100.0f;
+    bounds.unk0C.unk04 = -100.0f;
+    bounds.unk0C.unk00 = -100.0f;
+    bounds.unk00.unk08 = 100.0f;
+    bounds.unk00.unk04 = 100.0f;
+    bounds.unk00.unk00 = 100.0f;
+    World = RpWorldCreate(&bounds);
+}
+
+void turn_off_post_effects(void) {
+    depth_of_field_active = 0;
+    use_feedback_effect = 0;
+}
+
 void get_clean_system(void) {
     MkProc* proc;
-    RWbabboxUnk00 bounds;
 
     reset_game_speed();
     turn_camera_off();
     turn_fog_off();
-    depth_of_field_active = 0;
-    use_feedback_effect = 0;
+    turn_off_post_effects();
     reset_obstacle_internal_id();
     turn_all_rumble_motors_off();
     turn_all_ports_on();
     turn_switch_log_off();
     destroy_list(&pfx_render_list);
     destroy_list(&pfx_clone_render_list);
-    delete_player(0);
-    delete_player(1);
-    g_game_info.pause_flag_bits.shared_hand_anims_loaded = 0;
-    cleanup_player_globals();
+    destroy_players();
     destroy_background_extras();
     movie_player_reset();
     script_system_reset();
@@ -451,13 +403,7 @@ void get_clean_system(void) {
     bgnd_music_ptr2 = 0;
     toggle_normal_2d_rendering(1);
     mcard_msg_active = 0;
-    bounds.unk0C.unk08 = -100.0f;
-    bounds.unk0C.unk04 = -100.0f;
-    bounds.unk0C.unk00 = -100.0f;
-    bounds.unk00.unk08 = 100.0f;
-    bounds.unk00.unk04 = 100.0f;
-    bounds.unk00.unk00 = 100.0f;
-    World = RpWorldCreate(&bounds);
+    create_empty_world();
     init_collision_system();
     init_camera();
     init_screen_engine();
@@ -599,16 +545,7 @@ void pop_game_state(void) {
 }
 
 int player_control_allowed(void) {
-    int depth;
-    int state;
-
-    depth = game_state_stack_depth;
-    if (depth < 0) {
-        state = 0;
-    } else {
-        state = game_state_stack[depth];
-    }
-    if (state == 7) {
+    if (get_game_state() == 7) {
         return ck_eat_online_switches() == 0;
     }
     return 0;
@@ -716,23 +653,10 @@ int random_percent(float percent) {
 float sfrand_ab(float a, float b) {
     float high;
     float low;
-    float range;
-    float fraction;
-    float scaled;
-    unsigned int random_low;
-    unsigned int random_value;
-    unsigned int random_high;
 
     high = a >= b ? a : b;
     low = a <= b ? a : b;
-    range = (high - low) >= 0.0f ? high - low : -(high - low);
-    random_low = (unsigned char)genlrand();
-    random_high = (unsigned char)genlrand() << 8;
-    random_value = random_high | random_low;
-    fraction = random_value;
-    fraction /= 65535.0f;
-    scaled = range * fraction;
-    return low + scaled;
+    return low + frand(high - low);
 }
 
 AniTextureControl* replace_sobj_texture_with_named_wiff(
@@ -758,15 +682,12 @@ AniTextureControl* replace_sobj_texture_with_named_wiff(
 UvScrollControl* start_sobj_uv_scroll(
     MkObj* owner, int sobj_id, float u1, float v1, float u2, float v2) {
     MkSobj* subobject;
-    UvScrollControl* result;
 
     subobject = obj_create_sobjs_by_id(owner, sobj_id);
     if (subobject != 0) {
-        result = sobj_start_uv_scroll(owner, subobject, u1, v1, u2, v2);
-    } else {
-        result = 0;
+        return sobj_start_uv_scroll(owner, subobject, u1, v1, u2, v2);
     }
-    return result;
+    return 0;
 }
 
 UvScrollControl* sobj_start_uv_scroll(MkObj* owner, MkSobj* subobject, float u1,
@@ -788,15 +709,16 @@ UvScrollControl* sobj_start_uv_scroll(MkObj* owner, MkSobj* subobject, float u1,
     if (ctrl != 0) {
         ctrl->owner = owner;
         ctrl->owner_instance = owner->hdr.instance;
-        uv_init_transform_pair(ctrl);
+        RwMatrixSetIdentityMacro(&ctrl->mtx1);
+        RwMatrixSetIdentityMacro(&ctrl->mtx2);
         skin = RpSkinGeometryGetSkin(subobject->atomic->geometry);
         if (skin != 0) {
-            RpSkinAtomicSetType(subobject->atomic, 2);
+            RpSkinAtomicSetType(subobject->atomic, rpSKINTYPEMATFX);
             geom = subobject->atomic->geometry;
             count = geom->matList.numMaterials;
             for (i = 0; i < count; i++) {
                 RpMatFXMaterialSetEffects(geom->matList.materials[i],
-                                          kMatFxUvTransform);
+                                          rpMATFXEFFECTUVTRANSFORM);
             }
         } else {
             RpMatFXAtomicEnableEffects(subobject->atomic);
@@ -805,14 +727,14 @@ UvScrollControl* sobj_start_uv_scroll(MkObj* owner, MkSobj* subobject, float u1,
             for (i = 0; i < count; i++) {
                 material = geom->matList.materials[i];
                 effects = RpMatFXMaterialGetEffects(material);
-                if (effects == kMatFxDual) {
+                if (effects == rpMATFXEFFECTDUAL) {
                     dual_texture = RpMatFXMaterialGetDualTexture(material);
                     RpMatFXMaterialGetDualBlendModes(material, &src, &dst);
-                    RpMatFXMaterialSetEffects(material, kMatFxDualUvTransform);
+                    RpMatFXMaterialSetEffects(material, rpMATFXEFFECTDUALUVTRANSFORM);
                     RpMatFXMaterialSetDualBlendModes(material, src, dst);
                     RpMatFXMaterialSetDualTexture(material, dual_texture);
-                } else if (effects == kMatFxNone) {
-                    RpMatFXMaterialSetEffects(material, kMatFxUvTransform);
+                } else if (effects == rpMATFXEFFECTNULL) {
+                    RpMatFXMaterialSetEffects(material, rpMATFXEFFECTUVTRANSFORM);
                 }
             }
         }
@@ -855,16 +777,17 @@ UvScrollControl* material_start_uv_scroll(MkObj* owner, RpMaterial* material,
         ctrl->owner = owner;
         ctrl->owner_instance = owner->hdr.instance;
         mk_insert(&ctrl->hdr, &owner->child_list);
-        uv_init_transform_pair(ctrl);
+        RwMatrixSetIdentityMacro(&ctrl->mtx1);
+        RwMatrixSetIdentityMacro(&ctrl->mtx2);
         effects = RpMatFXMaterialGetEffects(material);
-        if (effects == kMatFxDual) {
+        if (effects == rpMATFXEFFECTDUAL) {
             RwTexture* dual_texture = RpMatFXMaterialGetDualTexture(material);
             RpMatFXMaterialGetDualBlendModes(material, &src, &dst);
-            RpMatFXMaterialSetEffects(material, kMatFxDualUvTransform);
+            RpMatFXMaterialSetEffects(material, rpMATFXEFFECTDUALUVTRANSFORM);
             RpMatFXMaterialSetDualBlendModes(material, src, dst);
             RpMatFXMaterialSetDualTexture(material, dual_texture);
         } else {
-            RpMatFXMaterialSetEffects(material, kMatFxUvTransform);
+            RpMatFXMaterialSetEffects(material, rpMATFXEFFECTUVTRANSFORM);
         }
         ctrl->rateU1 = u1;
         ctrl->rateV1 = v1;
@@ -1113,7 +1036,6 @@ static void fade_screen(int frames, int color, int flag, int to_fade) {
     float volume;
     int next_alpha;
     int wait_count;
-    int tick_allowed;
 
     frames = ((float)frames * inverse_game_speed);
     if (find_mkproc_pid(FADE_PROC_PID) == 0) {
@@ -1156,8 +1078,8 @@ static void fade_screen(int frames, int color, int flag, int to_fade) {
                 obj->x = -0x32;
                 obj->y = -0x32;
                 obj->flag_bits.scaled = 1;
-                obj->scale_x = kFadeScaleX;
-                obj->scale_y = kFadeScaleY;
+                obj->scale_x = 50.0f;
+                obj->scale_y = 40.0f;
                 obj->priority = 0x13;
 
                 initial_fade = pdata;
@@ -1217,16 +1139,10 @@ static void fade_screen(int frames, int color, int flag, int to_fade) {
 
         wait_count = 0x104;
         while (find_mkproc_pid(FADE_PROC_PID) != 0) {
-            _mkproc_sleep_ticks = kFadeSleepTick;
+            _mkproc_sleep_ticks = 1.0f;
             aproc->vtbl->sleep();
 
-            if (g_game_info.feature_flags.bits.online_game == 0 &&
-                is_controller_removed() != 0) {
-                tick_allowed = 0;
-            } else {
-                tick_allowed = 1;
-            }
-            if (tick_allowed != 0) {
+            if (ok_to_fade_screen() != 0) {
                 wait_count--;
             }
             if (wait_count < 0) {
@@ -1248,18 +1164,18 @@ static float p_fade_screen(void) {
     int done;
     int branch_done;
 
-    if (fade_pause_allows_tick() == 0) {
-        return kFadeSleepTick;
+    if (ok_to_fade_screen() == 0) {
+        return 1.0f;
     }
 
     pdata = (struct FadeScreenPdata*)apdata;
     if (pdata == 0) {
-        return kFadeDoneTick;
+        return -1.0f;
     }
 
     obj = MK_LIVE(pdata->screen_obj, pdata->screen_instance);
     if (obj == 0) {
-        return kFadeDoneTick;
+        return -1.0f;
     }
 
     if (pdata->to_fade != 0) {
@@ -1334,7 +1250,7 @@ static float p_fade_screen(void) {
         }
     }
 
-    return done != 0 ? kFadeDoneTick : kFadeSleepTick;
+    return done != 0 ? -1.0f : 1.0f;
 }
 
 void create_fade_box(void) {
@@ -1348,8 +1264,8 @@ void create_fade_box(void) {
         obj->x = -0x32;
         obj->y = -0x32;
         obj->flag_bits.scaled = 1;
-        obj->scale_x = kFadeScaleX;
-        obj->scale_y = kFadeScaleY;
+        obj->scale_x = 50.0f;
+        obj->scale_y = 40.0f;
     }
 }
 
@@ -1374,11 +1290,19 @@ void pfx_2d_obj_set_alpha_by_id(int id, int alpha) {
     apply_to_mklist(obj_set_alpha_by_id, &screen_obj_list);
 }
 
+void pfx_2d_string_set_alpha(StringObj* obj, unsigned char alpha) {
+    PfxFontInstance* part;
+
+    part = &obj->pfx.instance0;
+    while (part != 0) {
+        part->rgba[3] = alpha;
+        part = part->next;
+    }
+}
+
 static void obj_set_alpha_by_id(MkHdr* hdr) {
     ScreenObj* screen;
     StringObj* text;
-    PfxFontInstance* part;
-    unsigned char alpha;
     int i;
 
     if (hdr->vtbl == MK_VTABLE_ADDRESS(vtbl_mkpdata_screen_obj)) {
@@ -1408,12 +1332,7 @@ static void obj_set_alpha_by_id(MkHdr* hdr) {
     if (text->oid != set_2dobj_oid) {
         return;
     }
-    alpha = set_2dobj_alpha;
-    part = &text->pfx.instance0;
-    while (part != 0) {
-        part->rgba[3] = alpha;
-        part = part->next;
-    }
+    pfx_2d_string_set_alpha(text, set_2dobj_alpha);
 }
 
 int load_profile(int player, int port, unsigned char* code) {
@@ -1476,7 +1395,7 @@ float p_load_profile(void) {
     int player;
     unsigned char* code;
     int port;
-    StorageProfileSlot* profile;
+    PlayerProfile* profile;
 
     scan_state = slot = device = 0;
     pdata = (struct LoadProfilePdata*)apdata;
@@ -1506,7 +1425,7 @@ float p_load_profile(void) {
                 p2_profile_load_complete = PROFILE_LOAD_OK;
                 mark_profile_as_in_use(device, slot);
             }
-            memory_load_profile(player, (PlayerProfile*)profile);
+            memory_load_profile(player, profile);
             fire_screen_studio_event(PROFILE_LOAD_EVENT, 1);
         } else if (player == 0) {
             p1_profile_status = 0;
@@ -1597,7 +1516,7 @@ int save_profile(int player, int mode) {
     }
 
     device_status = &storage_status[device];
-    memory_save_profile(player, (PlayerProfile*)&device_status->profiles[slot]);
+    memory_save_profile(player, &device_status->profiles[slot]);
     return save_to_memcard_w_error(
         device, mode, nbc_find_text(0x30, 1), &device_status->settings, 0,
         &device_status->freeBlocks, &device_status->freeBytes);
@@ -1751,8 +1670,6 @@ void display_numerical_change(
 
 void service_game_timers(void) {
     int next;
-    int depth;
-    int top;
 
     next = tick_count + 1;
     tick_count = next;
@@ -1760,25 +1677,11 @@ void service_game_timers(void) {
         return;
     }
 
-    depth = game_state_stack_depth;
     tick_count = 0;
     g_game_info.elapsed_seconds += 1;
 
-    if (depth < 0) {
-        top = 0;
-    } else {
-        top = game_state_stack[depth];
-    }
-
-    if (top != 7) {
-        if (depth < 0) {
-            top = 0;
-        } else {
-            top = game_state_stack[depth];
-        }
-        if (top != 0x12) {
-            return;
-        }
+    if (get_game_state() != 7 && get_game_state() != 0x12) {
+        return;
     }
     g_game_info.play_seconds += 1;
 }
@@ -1809,7 +1712,7 @@ static void show_or_hide_2dobj(MkHdr* hdr) {
     if (text->oid != set_2dobj_oid) {
         return;
     }
-    ((StringObjVisBits*)&text->flags)->hidden = (set_2dobj_hide_state & 1);
+    text->visibility.hidden = (set_2dobj_hide_state & 1);
 }
 
 void hide_or_show_2d_obj_by_id(int oid, int hide) {
@@ -1853,10 +1756,10 @@ static float p_blink_cursor(void) {
         if (object != 0) {
             instance = object->instance;
         } else {
-            return kBlinkDoneTick;
+            return -1.0f;
         }
     } else {
-        return kBlinkDoneTick;
+        return -1.0f;
     }
 
     for (;;) {
@@ -1866,7 +1769,7 @@ static float p_blink_cursor(void) {
             _mkproc_sleep_ticks = on_ticks;
             aproc->vtbl->sleep();
         } else {
-            return kBlinkDoneTick;
+            return -1.0f;
         }
 
         live = MK_LIVE(object, instance);
@@ -1875,7 +1778,7 @@ static float p_blink_cursor(void) {
             _mkproc_sleep_ticks = off_ticks;
             aproc->vtbl->sleep();
         } else {
-            return kBlinkDoneTick;
+            return -1.0f;
         }
     }
 }
@@ -2017,77 +1920,74 @@ void load_and_set_refl_on_weapon(void) {
 }
 
 void setup_fixed_block_heaps(void) {
-    unsigned int mode;
-
-    current_heap_block_counts.heaps.mkobjCount = 100;
-    current_heap_block_counts.heaps.mksobjCount = 600;
-    current_heap_block_counts.heaps.mkprocCount = 0xA0;
-    current_heap_block_counts.heaps.bigstackCount = 0x19;
-    current_heap_block_counts.heaps.tinystackCount = 0x87;
-    current_heap_block_counts.heaps.mkptrCount = 0xC00;
-    current_heap_block_counts.heaps.fixed16Count = 0x100;
-    current_heap_block_counts.heaps.fixed32Count = 0x100;
-    current_heap_block_counts.heaps.fixed64Count = 0x100;
-    current_heap_block_counts.heaps.fixed128Count = 0x80;
-    current_heap_block_counts.heaps.fixed512Count = 0x80;
-    current_heap_block_counts.heaps.fixed1024Count = 0x18;
+    current_heap_block_counts.mkobjCount = 100;
+    current_heap_block_counts.mksobjCount = 600;
+    current_heap_block_counts.mkprocCount = 0xA0;
+    current_heap_block_counts.bigstackCount = 0x19;
+    current_heap_block_counts.tinystackCount = 0x87;
+    current_heap_block_counts.mkptrCount = 0xC00;
+    current_heap_block_counts.fixed16Count = 0x100;
+    current_heap_block_counts.fixed32Count = 0x100;
+    current_heap_block_counts.fixed64Count = 0x100;
+    current_heap_block_counts.fixed128Count = 0x80;
+    current_heap_block_counts.fixed512Count = 0x80;
+    current_heap_block_counts.fixed1024Count = 0x18;
     current_heap_block_counts.field_0x34 = 0;
 
-    mode = jump_target_mode;
-    switch (mode) {
+    switch (jump_target_mode) {
     case 4:
-        current_heap_block_counts.heaps.mkptrCount = 6000;
-        current_heap_block_counts.heaps.mkobjCount = 0x15E;
-        current_heap_block_counts.heaps.mksobjCount = 0x2D0;
-        current_heap_block_counts.heaps.fixed16Count = 0x200;
-        current_heap_block_counts.heaps.fixed32Count = 0x1EA;
-        current_heap_block_counts.heaps.fixed64Count = 0x47E;
-        current_heap_block_counts.heaps.fixed128Count = 200;
-        current_heap_block_counts.heaps.fixed512Count = 0xD2;
-        current_heap_block_counts.heaps.fixed1024Count = 5;
+        current_heap_block_counts.mkptrCount = 6000;
+        current_heap_block_counts.mkobjCount = 0x15E;
+        current_heap_block_counts.mksobjCount = 0x2D0;
+        current_heap_block_counts.fixed16Count = 0x200;
+        current_heap_block_counts.fixed32Count = 0x1EA;
+        current_heap_block_counts.fixed64Count = 0x47E;
+        current_heap_block_counts.fixed128Count = 200;
+        current_heap_block_counts.fixed512Count = 0xD2;
+        current_heap_block_counts.fixed1024Count = 5;
         break;
     case 1:
     case 6:
     case 0xB:
-        current_heap_block_counts.heaps.mkobjCount = 0x10;
-        current_heap_block_counts.heaps.mksobjCount = 0x10;
-        current_heap_block_counts.heaps.fixed16Count = 600;
-        current_heap_block_counts.heaps.fixed32Count = 800;
-        current_heap_block_counts.heaps.fixed64Count = 500;
-        current_heap_block_counts.heaps.fixed128Count = 0x80;
-        current_heap_block_counts.heaps.fixed1024Count = 0x20;
+        current_heap_block_counts.mkobjCount = 0x10;
+        current_heap_block_counts.mksobjCount = 0x10;
+        current_heap_block_counts.fixed16Count = 600;
+        current_heap_block_counts.fixed32Count = 800;
+        current_heap_block_counts.fixed64Count = 500;
+        current_heap_block_counts.fixed128Count = 0x80;
+        current_heap_block_counts.fixed1024Count = 0x20;
         break;
     case 8:
-        current_heap_block_counts.heaps.mkobjCount = 0x10;
-        current_heap_block_counts.heaps.mksobjCount = 0x10;
-        current_heap_block_counts.heaps.fixed16Count = 200;
-        current_heap_block_counts.heaps.fixed32Count = 400;
-        current_heap_block_counts.heaps.fixed64Count = 500;
-        current_heap_block_counts.heaps.fixed128Count = 0x80;
-        current_heap_block_counts.heaps.fixed1024Count = 0x20;
+        current_heap_block_counts.mkobjCount = 0x10;
+        current_heap_block_counts.mksobjCount = 0x10;
+        current_heap_block_counts.fixed16Count = 200;
+        current_heap_block_counts.fixed32Count = 400;
+        current_heap_block_counts.fixed64Count = 500;
+        current_heap_block_counts.fixed128Count = 0x80;
+        current_heap_block_counts.fixed1024Count = 0x20;
         break;
     case 3:
-        current_heap_block_counts.heaps.fixed16Count = 200;
-        current_heap_block_counts.heaps.fixed32Count = 100;
-        current_heap_block_counts.heaps.fixed64Count = 0x96;
-        current_heap_block_counts.heaps.fixed128Count = 0x80;
-        current_heap_block_counts.heaps.fixed512Count = 0xDC;
-        current_heap_block_counts.heaps.fixed1024Count = 1;
+        current_heap_block_counts.fixed16Count = 200;
+        current_heap_block_counts.fixed32Count = 100;
+        current_heap_block_counts.fixed64Count = 0x96;
+        current_heap_block_counts.fixed128Count = 0x80;
+        current_heap_block_counts.fixed512Count = 0xDC;
+        current_heap_block_counts.fixed1024Count = 1;
         break;
     case 2:
-        current_heap_block_counts.heaps.fixed512Count = 0xAF;
-        current_heap_block_counts.heaps.fixed64Count = 0x114;
+        current_heap_block_counts.fixed512Count = 0xAF;
+        current_heap_block_counts.fixed64Count = 0x114;
         break;
     default:
         break;
     }
 
     mwMemDestroyFixedBlockHeaps();
-    mwMemAllocateFixedBlockHeaps(&current_heap_block_counts.heaps);
+    mwMemAllocateFixedBlockHeaps(&current_heap_block_counts);
 }
 
 int get_mkptr_count(void) {
-    return current_heap_block_counts.heaps.mkptrCount;
+    return current_heap_block_counts.mkptrCount;
 }
 
 float sobj_get_bounding_sphere_radius(MkSobj* sobj) {
@@ -2123,7 +2023,6 @@ float sobj_set_bounding_sphere_radius(MkSobj* sobj, float radius) {
 void show_koin_award(int player, int amount, int koin_type, int y) {
     int x;
     char text[0x6C];
-    int state;
 
     if (koin_type < 0 || koin_type >= 6) {
         return;
@@ -2144,12 +2043,7 @@ void show_koin_award(int player, int amount, int koin_type, int y) {
     } else {
         string_right_xy(0x209A, 1, text, x + 0x73, y + 4, 0x1D);
     }
-    if (game_state_stack_depth < 0) {
-        state = 0;
-    } else {
-        state = game_state_stack[game_state_stack_depth];
-    }
-    if (state != 5) {
+    if (get_game_state() != 5) {
         if (mode_of_play == 6) {
             snd_req(0x1B17);
         } else {
@@ -2172,10 +2066,10 @@ void award_koins_to_player(int player, int amount, int koin_type) {
     }
 }
 
-void get_point_on_circle(float* center, float radius, float angle, float* out) {
-    out[0] = radius * gxMathSin(angle) + center[0];
-    out[1] = center[1];
-    out[2] = radius * gxMathCos(angle) + center[2];
+void get_point_on_circle(Vec* center, float radius, float angle, Vec* out) {
+    out->x = radius * gxMathSin(angle) + center->x;
+    out->y = center->y;
+    out->z = radius * gxMathCos(angle) + center->z;
 }
 
 int get_puzzle_rounds_to_win(void) {
@@ -2220,11 +2114,11 @@ int play_movie(int movie_id, MovieTapoutFn tapout_cb) {
     }
 
     extra = movie_info[movie_id].tex_extra;
-    path = movie_path_for_id(movie_id);
+    path = get_movie_name(movie_id);
 
     play_type = movie_info[movie_id].play_type;
     if (play_type == 1) {
-        path = movie_path_for_id(movie_id);
+        path = get_movie_name(movie_id);
         mkMovieTexPlay(0, path, width, height, extra, 0);
     } else if (play_type == 0) {
         if (strncmp("V_", path, 2) == 0 || strncmp("VP_", path, 3) == 0) {
@@ -2247,6 +2141,22 @@ int play_movie(int movie_id, MovieTapoutFn tapout_cb) {
         return 0;
     }
     return 0;
+}
+
+const char* get_movie_name(int movie_id)
+{
+    const char* path;
+
+    if (movie_id >= 0x2D || movie_id < 0) {
+        movie_id = 0;
+    }
+    if (is_widescreen_mode() != 0) {
+        path = movie_info[movie_id].ws_path;
+        if (path != 0) {
+            return path;
+        }
+    }
+    return movie_info[movie_id].path;
 }
 
 void display_debug_damage(PlyrInfo* player, float damage) {
@@ -2282,8 +2192,6 @@ void display_debug_damage(PlyrInfo* player, float damage) {
 static float p_debug_damage_txt(void) {
     struct DebugDamagePdata* pdata;
     StringObj* object;
-    PfxFontInstance* part;
-    unsigned char alpha;
 
     pdata = (struct DebugDamagePdata*)apdata;
     if (pdata == 0) {
@@ -2309,12 +2217,7 @@ static float p_debug_damage_txt(void) {
         pdata->alpha -= 8;
         object = MK_LIVE(pdata->object, pdata->object_instance);
         if (object != 0) {
-            alpha = pdata->alpha;
-            part = &object->pfx.instance0;
-            while (part != 0) {
-                part->rgba[3] = alpha;
-                part = part->next;
-            }
+            pfx_2d_string_set_alpha(object, pdata->alpha);
             if (pdata->direction == 0) {
                 object->render_x--;
                 object->render_y++;

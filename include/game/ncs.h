@@ -36,7 +36,7 @@ float mkobj_pos_pos_dot_normal_xz(
 struct MkObj* limb_sever_set_motion(
     struct MkObj* owner, int limb, struct Vec* velocity, float gravity,
     struct NcsLimbUpdatePdata* motion, int enable_ground, float ground_offset,
-    int ground_value, float vertical_bounce_scale, int field_18,
+    int ground_value, float vertical_bounce_scale, int frames_left,
     int include_children);
 
 void limb_sever_bone_attach(
@@ -45,7 +45,8 @@ void limb_sever_bone_attach(
     struct PlyrInfo* owner_player, int limb, int target_bone,
     int include_children);
 
-void limb_sever_explode_apart_plyr_num(int a, float b, float c, float d, int e);
+void limb_sever_explode_apart_plyr_num(
+    int player, float arg1, float arg2, float strength, int mode);
 void stop_prison_grab_proc(void);
 void done_prison_grab_proc(struct PrisonGrabPdata* pdata);
 void mkscripts_set_anim_check_flag(int zone_check, int grab_check);
@@ -53,7 +54,7 @@ void destroy_gore2_obj(unsigned int object_id, int particle_index);
 void limb_sever_update_slide_end_coeff(struct NcsLimbUpdatePdata* limb, float coefficient);
 struct MkObj* limb_sever_throw_away(
     struct PlyrInfo* player, int bone, int include_children);
-void start_sweat_particles_scripts(int a, int b);
+void start_sweat_particles_scripts(int particle_mask, int bone);
 void start_gore2_update(void);
 extern void start_mkpfx_FadeSnapShot(void);
 float p_sc_spear_retract(void);
@@ -61,7 +62,7 @@ float p_sc_spear_kill(void);
 
 void start_sweat_particles(int particle_mask, int bone, PlyrPdata* player, MkObj* object);
 
-MkProc* start_scorpion_spear(int field_34);
+MkProc* start_scorpion_spear(int hit_bone);
 int pfx_plyr_bankowner(struct PlyrInfo* player);
 
 extern const char* mkpfx_ncs_decal_array[7];
@@ -106,7 +107,7 @@ int attach_gore2_obj(
 struct PrisonGrabPdata* start_prison_grab_proc(
     MkObj* object, Vec* direction, float angle, float strength);
 MkProc* fire_sc_spear(
-    PlyrPdata* player, Vec* velocity, int field_34,
-    int flag_40, MkHdr* bound_object, int flag_20);
+    PlyrPdata* player, Vec* velocity, int hit_bone,
+    int no_hit_reaction, MkHdr* bound_object, int getup);
 
 #endif

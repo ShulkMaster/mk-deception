@@ -2,15 +2,9 @@
 #include "mwScreenEngine/ScreenUtil.h"
 #include "mwScreenEngine/ScreenClient.h"
 #include "mwScreenEngine/ScreenAction.h"
+#include "mwScreenEngine/ScreenEvent.h"
 
 #include "runtime/cstring.h"
-
-static unsigned int s_openEventData[7] = {
-    0x430, 0, 0, 0, 0, 0, 0,
-};
-
-#define SCREEN_BRANCH_CAPACITY 16
-#define SCREEN_CONFIRM_CAPACITY 4
 
 ScreenMgr::ScreenMgr() {
     m_registerCount = 0;
@@ -49,7 +43,7 @@ void ScreenMgr::Reset() {
     for (i = 0; i < SCREEN_CONFIRM_CAPACITY; i++) {
         m_confirm[i] = 0;
     }
-    for (stack_index = 0; stack_index < SCREEN_BRANCH_CAPACITY; stack_index++) {
+    for (stack_index = 0; stack_index < SCREEN_STACK_CAPACITY; stack_index++) {
         m_stack[stack_index] = 0;
     }
 }
@@ -88,10 +82,10 @@ int ScreenMgr::LoadScreen(char* path, unsigned int flags) {
 
     if (found == 0) {
         int matched = UpdateBranchPath(path);
-        if (matched >= m_branchDepth && (unsigned int)m_currentSet->IsInited() != 0) {
+        if (matched >= m_branchDepth && m_currentSet->IsInited() != 0) {
             LoadCompleted(m_currentSet);
         } else {
-            if ((unsigned int)InitBranchPath() == 0) {
+            if (InitBranchPath() == 0) {
                 return 0;
             }
         }
@@ -111,13 +105,13 @@ int ScreenMgr::LoadScreen(char* path, unsigned int flags) {
     return 1;
 }
 
-int ScreenMgr::InitBranchPath() {
+unsigned int ScreenMgr::InitBranchPath() {
     int i;
 
     for (i = 0; i < m_branchDepth; i++) {
         ScreenSet* set = m_branch[i];
-        if ((unsigned int)set->IsInited() == 0) {
-            if ((unsigned int)set->Init() == 0) {
+        if (set->IsInited() == 0) {
+            if (set->Init() == 0) {
                 return 0;
             }
         }
@@ -229,7 +223,7 @@ int ScreenMgr::FindScreen(char* path, Screen** outScreen) {
 
     if (m_rootSet != 0) {
         parent = FindParent(m_rootSet, parts, nParts, depth);
-        if (parent != 0 && (unsigned int)parent->IsInited() != 0) {
+        if (parent != 0 && parent->IsInited() != 0) {
             *outScreen = parent->GetScreen(parts[nParts - 1]);
         }
     }
@@ -300,7 +294,7 @@ int ScreenMgr::RemoveScreen(Screen* screen) {
     if (m_activeCount != -1 && screen != 0 && m_stack[m_activeCount] == screen) {
         ScreenObject* root = m_stack[m_activeCount]->GetRoot();
         if (root != 0) {
-            root->ProcessEvent(this, 0x3ed, 0);
+            root->ProcessEvent(this, SE_EVT_FOCUS_LOSE, 0);
         }
     }
 
@@ -323,7 +317,7 @@ int ScreenMgr::RemoveScreen(Screen* screen) {
     }
 
     if (m_activeCount != -1) {
-        m_stack[m_activeCount]->GetRoot()->ProcessEvent(this, 0x3ec, 0);
+        m_stack[m_activeCount]->GetRoot()->ProcessEvent(this, SE_EVT_FOCUS_GAIN, 0);
     }
     return found;
 }
@@ -342,7 +336,7 @@ void ScreenMgr::RemoveScreens(ScreenSet* set) {
         if (screen->m_set == set) {
             if (screen->m_state != 2) {
                 screen->m_state = 2;
-                screen->BroadcastEvent(this, 0x3eb, 0);
+                screen->BroadcastEvent(this, SE_EVT_CLOSE, 0);
             }
             screen->BroadcastEvent(this, 0x408, 0);
             int j;
@@ -355,7 +349,7 @@ void ScreenMgr::RemoveScreens(ScreenSet* set) {
 
     int start = m_activeCount + 1;
     int j;
-    for (j = start; j < SCREEN_BRANCH_CAPACITY; j++) {
+    for (j = start; j < SCREEN_STACK_CAPACITY; j++) {
         m_stack[j] = 0;
     }
     m_actionStack.Process(this, 0);
@@ -367,6 +361,7 @@ void ScreenMgr::AppendScreen(Screen* screen) {
 }
 
 void ScreenMgr::InsertScreen(Screen* screen, int index) {
+    static ScreenEvent OpenEventData = { kArgSetScreenVisible };
     int i;
     ScreenAction* action;
 
@@ -380,15 +375,14 @@ void ScreenMgr::InsertScreen(Screen* screen, int index) {
     }
 
     screen->m_visible = 0;
-    if ((unsigned int)screen->m_opened == 0) {
+    if (screen->m_opened == 0) {
         screen->BroadcastEvent(this, 0x409, 0);
     }
     screen->BroadcastEvent(this, 0x407, 0);
 
-    action = ScreenActionStack::CreateAction(0x430);
-    action->Init(
-        (ScreenEvent*)s_openEventData, 0x430,
-        screen->GetRoot(), 0x430, 0, 0);
+    action = ScreenActionStack::CreateAction(kArgSetScreenVisible);
+    action->Init(&OpenEventData, kArgSetScreenVisible, screen->GetRoot(),
+                 kArgSetScreenVisible, 0, 0);
     m_actionStack.PushAction(action);
 
     if (m_activeCount != -1) {
@@ -399,11 +393,11 @@ void ScreenMgr::InsertScreen(Screen* screen, int index) {
         } else {
             ScreenObject* topRoot = m_stack[m_activeCount]->GetRoot();
             if (topRoot != 0) {
-                topRoot->ProcessEvent(this, 0x3ed, 0);
+                topRoot->ProcessEvent(this, SE_EVT_FOCUS_LOSE, 0);
             }
             ScreenObject* root = screen->GetRoot();
             if (root != 0) {
-                root->ProcessEvent(this, 0x3ec, 0);
+                root->ProcessEvent(this, SE_EVT_FOCUS_GAIN, 0);
             }
         }
     }
@@ -417,7 +411,7 @@ void ScreenMgr::CloseScreen(Screen* screen) {
         return;
     }
     screen->m_state = 2;
-    screen->BroadcastEvent(this, 0x3eb, 0);
+    screen->BroadcastEvent(this, SE_EVT_CLOSE, 0);
     ScreenInstancer::CloseScreen(screen);
 }
 
@@ -434,12 +428,12 @@ void ScreenMgr::OpenScreen(Screen* screen) {
     if (screen == 0) {
         return;
     }
-    if ((unsigned int)screen->m_opened == 0) {
-        screen->BroadcastEvent(this, 0x3e8, 0);
+    if (screen->m_opened == 0) {
+        screen->BroadcastEvent(this, SE_EVT_LOAD, 0);
         screen->m_opened = 1;
     }
     screen->m_state = 0;
-    screen->BroadcastEvent(this, 0x3ea, 0);
+    screen->BroadcastEvent(this, SE_EVT_OPEN, 0);
 }
 
 void ScreenMgr::DisposeSet(ScreenSet* set, unsigned int flags) {
@@ -453,8 +447,8 @@ void ScreenMgr::DisposeSet(ScreenSet* set, unsigned int flags) {
     }
 
     parent = set->GetParent();
-    if ((unsigned int)set->IsInited() != 0) {
-        set->BroadcastEvent(this, 0x3e9, 0);
+    if (set->IsInited() != 0) {
+        set->BroadcastEvent(this, SE_EVT_UNLOAD, 0);
         RemoveScreens(set);
         set->Dispose();
         if (set == m_currentSet) {
@@ -561,7 +555,7 @@ void ScreenMgr::SetConfirmUser(int index, unsigned int value, int checkCount) {
     m_confirm[index] = value;
 
     for (i = 0; i < checkCount; i++) {
-        if ((int)m_confirm[i] == 0) {
+        if (m_confirm[i] == 0) {
             allSet = 0;
             break;
         }
@@ -575,14 +569,14 @@ void ScreenMgr::SetConfirmUser(int index, unsigned int value, int checkCount) {
 void ScreenMgr::ResetStagesTo(int value) {
     int i;
 
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < SCREEN_CONFIRM_CAPACITY; i++) {
         m_confirm[i] = value;
     }
 }
 
 int ScreenMgr::GetStage(int index) {
     if (index > 0) {
-        if (index < 4) {
+        if (index < SCREEN_CONFIRM_CAPACITY) {
             return m_confirm[index - 1];
         }
     }
@@ -593,7 +587,7 @@ void ScreenMgr::SetStage(int index, int value) {
     if (index <= 0) {
         return;
     }
-    if (index >= 4) {
+    if (index >= SCREEN_CONFIRM_CAPACITY) {
         return;
     }
     m_confirm[index - 1] = value;
@@ -603,7 +597,7 @@ void ScreenMgr::RegisterActionHandler(unsigned int id, ScreenRegisterFn fn) {
     ScreenUtil::ReportError("RegisterActionHandler", "ScreenMgr.cpp", 0);
 }
 
-int ScreenMgr::ProcessRegisterActions(const ScreenAction* action) {
+unsigned int ScreenMgr::ProcessRegisterActions(const ScreenAction* action) {
     unsigned int id;
     int i;
 

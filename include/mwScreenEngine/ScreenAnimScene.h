@@ -1,7 +1,6 @@
 #ifndef MWSCREENENGINE_SCREENANIMSCENE_H
 #define MWSCREENENGINE_SCREENANIMSCENE_H
 
-struct SERefTable;
 struct SEAnimSceneData_t;
 struct SEElements_t;
 

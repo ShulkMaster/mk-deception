@@ -37,8 +37,8 @@ void Screen::Dispose() {
 }
 
 ScreenAnimScene* Screen::GetAnimScene(int index) {
-    ScreenData* data;
-    ScreenAnimSceneList* scenes;
+    SEScreen_t* data;
+    SEAnimBlock_t* scenes;
 
     data = m_data;
     if (data != 0) {
@@ -51,9 +51,9 @@ ScreenAnimScene* Screen::GetAnimScene(int index) {
 }
 
 void Screen::ShutoffAnimScenes() {
-    ScreenData* data;
+    SEScreen_t* data;
     int count;
-    ScreenAnimSceneList* scenes;
+    SEAnimBlock_t* scenes;
 
     data = m_data;
     if (data == 0) {
@@ -79,10 +79,10 @@ void Screen::BroadcastEvent(ScreenMgr* mgr, int event, int arg) {
 }
 
 void Screen::UpdateSceneAnimation(int dt) {
-    ScreenData* data;
+    SEScreen_t* data;
     int i;
     int count;
-    ScreenAnimSceneList* scenes;
+    SEAnimBlock_t* scenes;
 
     data = m_data;
     if (data == 0) {
@@ -100,15 +100,15 @@ void Screen::UpdateSceneAnimation(int dt) {
 
 ScreenObject* Screen::GetRoot() {
     ScreenObject* root;
-    ScreenData* data;
-    ScreenObjectRoot* objects;
+    SEScreen_t* data;
+    SEObject_t* objects;
 
     root = 0;
     data = m_data;
     if (data != 0) {
         objects = data->objects;
         if (objects != 0) {
-            root = objects->root;
+            root = objects->liveObject;
         }
     }
     return root;
@@ -135,8 +135,8 @@ void Screen::InitMatrixStack() {
 }
 
 void Screen::RenderAll() {
-    ScreenData* data;
-    ScreenObjectRoot* objects;
+    SEScreen_t* data;
+    SEObject_t* objects;
     ScreenRenderInfo info = s_renderInfoInit;
 
     info.matrixStack = m_matrixStack;
@@ -149,10 +149,10 @@ void Screen::RenderAll() {
     if (objects == 0) {
         return;
     }
-    if ((unsigned int)m_visible == 0) {
+    if (m_visible == 0) {
         return;
     }
-    objects->root->Render(&info);
+    objects->liveObject->Render(&info);
 }
 
 char* Screen::GetName() {

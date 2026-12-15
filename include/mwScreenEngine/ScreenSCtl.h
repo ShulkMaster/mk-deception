@@ -3,6 +3,7 @@
 
 #include "mwScreenEngine/TextureCollection.h"
 #include "mwScreenEngine/ScreenControl.h"
+#include "math/mk_math_types.h"
 
 typedef struct AniTextureControl AniTextureControl;
 class ScreenPoly;
@@ -34,7 +35,7 @@ public:
     unsigned char ShouldAutoScrollDown();
     void RestoreString();
 
-    ScreenNode* textNode;
+    ScreenText* textNode;
     char* editBuf;
     char* gvString;
     signed char curChar;
@@ -95,27 +96,27 @@ public:
     ScreenColor_t color;
     ScreenColor_t* cellColors;
     int padAC;
-    ScreenNode* nodeB0;
-    ScreenNode* nodeB4;
-    float layout0[3];
-    float layout1[3];
-    int scrollX;
-    int unkD4;
-    int scrollY;
-    int unkDC;
-    int rows;
-    int cols;
-    int unkE8;
-    int unkEC;
-    int flagF0;
-    int bindNodeB0;
-    int bindNodeB4;
+    ScreenPoly* columnMarker;
+    ScreenPoly* rowMarker;
+    _MKV3D columnMarkerOffset;
+    _MKV3D rowMarkerOffset;
+    int firstColumn;
+    int firstRow;
+    int currentColumn;
+    int currentRow;
+    int visibleColumns;
+    int visibleRows;
+    int columnCount;
+    int rowCount;
+    int wrap;
+    int hasColumnMarker;
+    int hasRowMarker;
     int useColor;
-    int cellArray;
-    int flag104;
-    int flag108;
-    int hasExtraRes;
-    int extraResId;
+    int hasGameVariables;
+    int hasColumns;
+    int hasRows;
+    int hasScrollSound;
+    int scrollSoundId;
 };
 
 class SpreadSheet_text : public SpreadSheet {
@@ -128,7 +129,7 @@ public:
     virtual void FinishSetup(ScreenParams* params, int nodeIndex);
     virtual void ClearContents();
     int pad114;
-    ScreenText** unk118;
+    ScreenText** cells;
     char** strings;
 };
 
@@ -142,11 +143,9 @@ public:
     virtual void FinishSetup(ScreenParams* params, int nodeIndex);
     virtual void ClearContents();
     int pad114;
-    ScreenPoly** unk118;
+    ScreenPoly** cells;
     GMTextureInfo_t textures;
 };
-
-typedef GVTextureCollection ImageListTexCollection;
 
 class ImageList : public ScreenControl {
 public:
@@ -167,13 +166,11 @@ public:
     void SubmitOption();
 
     GMTextureInfo_t textureInfo;
-    ScreenNode** itemNodes;
-    ScreenNode* linkNode;
+    ScreenPoly** itemNodes;
+    ScreenPoly* linkNode;
 
     unsigned char padB4[0x40];
-    float layoutX;
-    float layoutY;
-    float layoutZ;
+    _MKV3D layout;
     int scrollBase;
     int focusIndex;
     int itemCount;
@@ -192,9 +189,7 @@ RETAIL_LAYOUT_CHECK(check_ImageList_layout,
      (uptr)&((ImageList*)0)->itemNodes == 0xAC &&
      (uptr)&((ImageList*)0)->linkNode == 0xB0 &&
      (uptr)&((ImageList*)0)->padB4 == 0xB4 &&
-     (uptr)&((ImageList*)0)->layoutX == 0xF4 &&
-     (uptr)&((ImageList*)0)->layoutY == 0xF8 &&
-     (uptr)&((ImageList*)0)->layoutZ == 0xFC &&
+     (uptr)&((ImageList*)0)->layout == 0xF4 &&
      (uptr)&((ImageList*)0)->scrollBase == 0x100 &&
      (uptr)&((ImageList*)0)->focusIndex == 0x104 &&
      (uptr)&((ImageList*)0)->itemCount == 0x108 &&
@@ -215,7 +210,7 @@ public:
     int curTextureInstance;
     ScreenPoly* statusNode;
     int started;
-    void* images[16];
+    RwTexture* images[16];
     int imageCount;
     float unkF8;
 };
@@ -243,8 +238,8 @@ public:
     void RefreshCollection(int doUpdate);
     void SubmitOption();
 
-    ScreenNode** itemNodes;
-    ScreenNode* linkedNode;
+    ScreenText** itemNodes;
+    ScreenPoly* linkedNode;
     char** strings;
     int paramB0;
     ScreenColor_t color;

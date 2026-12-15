@@ -75,12 +75,6 @@ struct VersionCodePdata {
     unsigned int ticks;
 };
 
-struct PauseMenuPdata {
-    MkHdr hdr;
-    int player;
-    int was_paused;
-};
-
 static float p_controller_watcher(void);
 
 int menu_mode_net = -1;
@@ -96,15 +90,11 @@ int lan_networking_selected;
 int target_game_mode;
 int menu_player;
 
-static const float sleep_ticks_neg_one = -1.0f;
-static const float sleep_ticks_one = 1.0f;
-
 #define MENU_TARGET_OPTIONS 15
 #define MENU_TARGET_CREATE_PROFILE 18
 #define MENU_TARGET_VIEW_PROFILE 19
 #define MENU_TARGET_DELETE_PROFILE 20
 #define MENU_TARGET_IDLE 24
-
 
 static ModeSelectPortrait portrait_list[] = {
     { "msel_goro.sec", 0x1E },
@@ -250,7 +240,7 @@ void adjust_brightness(int delta) {
 void play_current_soundtrack(void) {
     struct SoundtrackScreenPdata* pdata;
 
-        pdata = get_screen_pdata();
+    pdata = get_screen_pdata();
     if (pdata != 0) {
         snd_req(pdata->sound_ids[pdata->current]);
     }
@@ -259,7 +249,7 @@ void play_current_soundtrack(void) {
 const char* get_current_soundtrack_composer(void) {
     struct SoundtrackScreenPdata* pdata;
 
-        pdata = get_screen_pdata();
+    pdata = get_screen_pdata();
     if (pdata != 0) {
         return pdata->composers[pdata->current];
     }
@@ -269,7 +259,7 @@ const char* get_current_soundtrack_composer(void) {
 const char* get_current_soundtrack_description(void) {
     struct SoundtrackScreenPdata* pdata;
 
-        pdata = get_screen_pdata();
+    pdata = get_screen_pdata();
     if (pdata != 0) {
         return pdata->descriptions[pdata->current];
     }
@@ -279,7 +269,7 @@ const char* get_current_soundtrack_description(void) {
 const char* get_current_soundtrack_title(void) {
     struct SoundtrackScreenPdata* pdata;
 
-        pdata = get_screen_pdata();
+    pdata = get_screen_pdata();
     if (pdata != 0) {
         return pdata->titles[pdata->current].title;
     }
@@ -289,7 +279,7 @@ const char* get_current_soundtrack_title(void) {
 int get_current_soundtrack(void) {
     struct SoundtrackScreenPdata* pdata;
 
-        pdata = get_screen_pdata();
+    pdata = get_screen_pdata();
     if (pdata != 0) {
         return pdata->current;
     }
@@ -299,7 +289,7 @@ int get_current_soundtrack(void) {
 void set_current_soundtrack(int index) {
     struct SoundtrackScreenPdata* pdata;
 
-        pdata = get_screen_pdata();
+    pdata = get_screen_pdata();
     if (pdata != 0) {
         pdata->current = index;
     }
@@ -364,7 +354,7 @@ float p_soundtrack(void) {
     turn_controllers_on();
     wait_for_screen_close();
     gamelogic_jump(6, p_main_menu);
-    return sleep_ticks_neg_one;
+    return -1.0f;
 }
 
 const char* get_screens_online_options_newaccountpassword(void) {
@@ -593,11 +583,32 @@ void controller_setup_p1_state(int enabled) {
     }
 }
 
+static void loaded_profile_to_active_player(void) {
+    if (menu_player == 1 && p1_profile_status == 1) {
+        move_profile_p1_to_p2();
+    }
+}
+
+static void cconfig_set_default(int player) {
+    MkProc* proc;
+    struct ControllerConfigPdata* pdata;
+
+    proc = find_mkproc_pid(0x2001);
+    if (proc != 0) {
+        pdata = (struct ControllerConfigPdata*)pdata_of_proc(proc);
+        if (pdata != 0) {
+            init_temp_switch_map(player, 1);
+            pdata->p1_last_button = 1;
+            pdata->p2_last_button = 1;
+            pdata->p1_cell = 1;
+            pdata->p2_cell = 1;
+        }
+    }
+}
+
 static float p_controller_config(void) {
     PlyrInfo* p1;
     PlyrInfo* p2;
-    MkProc* proc;
-    struct ControllerConfigPdata* live_pdata;
     struct ControllerConfigPdata* pdata;
     int button_index;
     int* button_ptr;
@@ -614,35 +625,12 @@ static float p_controller_config(void) {
     unassign_player(p1);
     p2 = &g_game_info.plyr1;
     unassign_player(p2);
-    if (menu_player == 1 && p1_profile_status == 1) {
-        move_profile_p1_to_p2();
-    }
+    loaded_profile_to_active_player();
 
     load_screen("common/options/op_controllerconfig", 0x90046, 0, 1);
 
-    proc = find_mkproc_pid(0x2001);
-    if (proc != 0) {
-        live_pdata = (struct ControllerConfigPdata*)pdata_of_proc(proc);
-        if (live_pdata != 0) {
-            init_temp_switch_map(0, 1);
-            live_pdata->p1_last_button = 1;
-            live_pdata->p2_last_button = 1;
-            live_pdata->p1_cell = 1;
-            live_pdata->p2_cell = 1;
-        }
-    }
-
-    proc = find_mkproc_pid(0x2001);
-    if (proc != 0) {
-        live_pdata = (struct ControllerConfigPdata*)pdata_of_proc(proc);
-        if (live_pdata != 0) {
-            init_temp_switch_map(1, 1);
-            live_pdata->p1_last_button = 1;
-            live_pdata->p2_last_button = 1;
-            live_pdata->p1_cell = 1;
-            live_pdata->p2_cell = 1;
-        }
-    }
+    cconfig_set_default(0);
+    cconfig_set_default(1);
 
     turn_camera_on();
     turn_controllers_on();
@@ -672,7 +660,7 @@ static float p_controller_config(void) {
                 } while (button_index < 7);
             }
         }
-        _mkproc_sleep_ticks = sleep_ticks_one;
+        _mkproc_sleep_ticks = 1.0f;
         aproc->vtbl->sleep();
     }
 
@@ -689,7 +677,7 @@ static float p_controller_config(void) {
     set_player_state(p1, 0);
     set_player_state(p2, 0);
     pop_game_state();
-    return sleep_ticks_neg_one;
+    return -1.0f;
 }
 
 static float p_version_code(void) {
@@ -700,11 +688,11 @@ static float p_version_code(void) {
     if (check_switch(0, 7) != 0 && check_switch(0, 2) != 0) {
         pdata->ticks++;
         if (pdata->ticks < 0x168) {
-            return sleep_ticks_one;
+            return 1.0f;
         }
     } else {
         pdata->ticks = 0;
-        return sleep_ticks_one;
+        return 1.0f;
     }
     load_font(0);
     if (is_widescreen_mode() != 0) {
@@ -716,7 +704,7 @@ static float p_version_code(void) {
     if (text != 0) {
         text->visibility.keep_when_suppress = 1;
     }
-    return sleep_ticks_neg_one;
+    return -1.0f;
 }
 
 static float p_game_options(void) {
@@ -759,13 +747,12 @@ static float p_game_options(void) {
     set_default_button_repeat_time();
     snd_stop(sound_handle);
     gamelogic_jump(6, p_main_menu);
-    return sleep_ticks_neg_one;
+    return -1.0f;
 }
 
 static float p_pause_menu(void) {
     MkProcEntryFn next_proc;
     struct PauseMenuPdata* pdata;
-    MkVtableMkproc* vtbl;
     unsigned int scheme;
     int screen_slot;
     const char* screen_name;
@@ -834,9 +821,8 @@ static float p_pause_menu(void) {
         } else {
             g_game_info.pause_flag_bits.controllers_disabled = 0;
         }
-        _mkproc_sleep_ticks = sleep_ticks_one;
-        vtbl = aproc->vtbl;
-        vtbl->sleep();
+        _mkproc_sleep_ticks = 1.0f;
+        aproc->vtbl->sleep();
     }
 
     g_game_info.switch_input_flags.eat_switches = 0;
@@ -872,9 +858,8 @@ static float p_pause_menu(void) {
         eat_switch_edge(pdata->player, 4);
         eat_switch_edge(pdata->player, 5);
     } else {
-        _mkproc_sleep_ticks = sleep_ticks_one;
-        vtbl = aproc->vtbl;
-        vtbl->sleep();
+        _mkproc_sleep_ticks = 1.0f;
+        aproc->vtbl->sleep();
     }
 
     pause_procs(0);
@@ -893,7 +878,7 @@ static float p_pause_menu(void) {
         g_game_info.pause_flag_bits.controllers_disabled = 1;
     }
     set_game_switch_maps();
-    return sleep_ticks_neg_one;
+    return -1.0f;
 }
 
 const char* get_pause_menu_name(void) {
@@ -970,7 +955,7 @@ float p_pause_menu_switch(void) {
     int was_paused;
 
     if (switch_pdata->player->player_state != 2) {
-        return sleep_ticks_neg_one;
+        return -1.0f;
     }
 
     can_pause = ok_to_show_pause_menu();
@@ -990,19 +975,76 @@ float p_pause_menu_switch(void) {
             }
         }
     }
-    return sleep_ticks_neg_one;
+    return -1.0f;
 }
 
-#pragma opt_common_subs off
-float p_main_menu(void) {
-    int tries;
+static void enable_main_menu_timeout(void) {
+    main_menu_timeout_ticks = 0xE10;
+    do_main_menu_timeout = 1;
+}
+
+static void check_for_2_profile_in_main(void) {
+    if (p1_profile_status == 1) {
+        if (p2_profile_status == 1) {
+            unload_p2_player_profile();
+        }
+    } else if (p2_profile_status == 1) {
+        move_profile_p2_to_p1();
+    }
+}
+
+static void start_controller_watcher(void) {
+    struct ControllerWatcherPdata* pdata;
+
+    pdata = 0;
+    _create_mkproc_generic_nostack(0x902F, 0x1F, p_controller_watcher,
+                                   sizeof(struct ControllerWatcherPdata),
+                                   (MkHdr**)&pdata);
+    if (pdata != 0) {
+        pdata->last_num_controllers = get_num_controllers();
+    }
+}
+
+static void pick_random_modesel_portrait(void) {
     unsigned short portrait;
+    int tries;
+    unsigned int flags;
+
+    tries = 0x78;
+    portrait = 0;
+    do {
+        unsigned char alternate;
+
+        portrait = randu0(0x34);
+        flags = portrait_list[portrait].flags;
+        alternate = (flags >> 16) & 1;
+        flags &= 0xFFFEFFFF;
+        if (is_char_locked(flags, alternate) == 0) {
+            break;
+        }
+        tries--;
+    } while (tries > 0);
+    if (tries == 0) {
+        portrait = 0;
+    }
+
+    load_ssf(msel_art_file_table);
+    add_art_section_by_name_async(0x90046, portrait_list[portrait].sec_name);
+}
+
+static void load_main_menu(void) {
+    pick_random_modesel_portrait();
+
+    start_controller_watcher();
+
+    preload_screen_data("common/main_menu/m_mode_select", 0x90046);
+    load_screen("common/main_menu/m_mode_select", 0x90046, 0, 0);
+}
+
+float p_main_menu(void) {
     unsigned int switchTime;
     int konquestPort;
     PlyrInfo* p1;
-    unsigned int flags;
-    struct ControllerWatcherPdata* watcherPdata;
-    MkVtableMkproc* vtbl;
     PlyrInfo* p2;
     int mode;
 
@@ -1028,13 +1070,7 @@ float p_main_menu(void) {
         break;
     }
 
-    if (p1_profile_status == 1) {
-        if (p2_profile_status == 1) {
-            unload_p2_player_profile();
-        }
-    } else if (p2_profile_status == 1) {
-        move_profile_p2_to_p1();
-    }
+    check_for_2_profile_in_main();
 
     set_mode_of_play(0xD);
     push_game_state(9);
@@ -1055,42 +1091,12 @@ float p_main_menu(void) {
     wait_for_sound_banks_to_load();
     unload_section_slot(0x90046);
 
-    tries = 0x78;
-    portrait = 0;
-    do {
-        unsigned char alternate;
+    load_main_menu();
 
-        portrait = randu0(0x34);
-        flags = portrait_list[portrait].flags;
-        alternate = (flags >> 16) & 1;
-        flags &= 0xFFFEFFFF;
-        if (is_char_locked(flags, alternate) == 0) {
-            break;
-        }
-        tries--;
-    } while (tries > 0);
-    if (tries == 0) {
-        portrait = 0;
-    }
-
-    load_ssf(msel_art_file_table);
-    add_art_section_by_name_async(0x90046, portrait_list[portrait].sec_name);
-
-    watcherPdata = 0;
-    _create_mkproc_generic_nostack(0x902F, 0x1F, p_controller_watcher,
-                                   sizeof(struct ControllerWatcherPdata),
-                                   (MkHdr**)&watcherPdata);
-    if (watcherPdata != 0) {
-        watcherPdata->last_num_controllers = get_num_controllers();
-    }
-
-    preload_screen_data("common/main_menu/m_mode_select", 0x90046);
-    load_screen("common/main_menu/m_mode_select", 0x90046, 0, 0);
     turn_camera_on();
     turn_controllers_on();
 
-    main_menu_timeout_ticks = 0xE10;
-    do_main_menu_timeout = 1;
+    enable_main_menu_timeout();
     target_game_mode = MENU_TARGET_IDLE;
 
     for (;;) {
@@ -1117,38 +1123,28 @@ float p_main_menu(void) {
                 break;
             case 6:
                 set_mode_of_play(0);
-                if (menu_player == 1 && p1_profile_status == 1) {
-                    move_profile_p1_to_p2();
-                }
+                loaded_profile_to_active_player();
                 gamelogic_jump(1, p_pselect);
                 break;
             case 7:
                 set_mode_of_play(1);
-                if (menu_player == 1 && p1_profile_status == 1) {
-                    move_profile_p1_to_p2();
-                }
+                loaded_profile_to_active_player();
                 gamelogic_jump(1, p_pselect);
                 break;
             case 11:
                 set_mode_of_play(4);
-                if (menu_player == 1 && p1_profile_status == 1) {
-                    move_profile_p1_to_p2();
-                }
+                loaded_profile_to_active_player();
                 gamelogic_jump(1, p_pselect);
                 break;
             case 9:
                 set_mode_of_play(6);
-                if (menu_player == 1 && p1_profile_status == 1) {
-                    move_profile_p1_to_p2();
-                }
+                loaded_profile_to_active_player();
                 one_player_ladder_init();
                 gamelogic_jump(6, p_pz_pselect);
                 break;
             case 8:
                 set_mode_of_play(9);
-                if (menu_player == 1 && p1_profile_status == 1) {
-                    move_profile_p1_to_p2();
-                }
+                loaded_profile_to_active_player();
                 gamelogic_jump(6, p_bg_pselect);
                 break;
             case MENU_TARGET_OPTIONS:
@@ -1206,12 +1202,10 @@ float p_main_menu(void) {
             disc_error_occurred = 0;
         }
 
-        _mkproc_sleep_ticks = sleep_ticks_one;
-        vtbl = aproc->vtbl;
-        vtbl->sleep();
+        _mkproc_sleep_ticks = 1.0f;
+        aproc->vtbl->sleep();
     }
 }
-#pragma opt_common_subs reset
 
 static float p_controller_watcher(void) {
     struct ControllerWatcherPdata* pdata;
@@ -1223,7 +1217,7 @@ static float p_controller_watcher(void) {
         pdata->last_num_controllers = count;
         fire_screen_studio_event(0x1FED, 0);
     }
-    return sleep_ticks_one;
+    return 1.0f;
 }
 
 void menu_init(void) {

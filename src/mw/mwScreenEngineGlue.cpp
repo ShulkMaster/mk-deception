@@ -8,7 +8,6 @@
 #include "game/memcard.h"
 
 static float p_handle_screen_engine_controller(void);
-static float p_screen_engine_tick(void);
 extern "C" {
 #include "game/plyrprofile.h"
 }
@@ -158,7 +157,6 @@ public:
 RETAIL_LAYOUT_CHECK(ScreenEngineClientSizeCheck, sizeof(mkScreenEngineClient) == 0x80);
 
 
-static int check_allow_screen_engine_control(void);
 
 static PausedStudioEvent paused_event_queue[12];
 static ScreenMgr screen_manager;
@@ -330,21 +328,6 @@ static unsigned int stick_bits[4] = {0, 0, 0, 0};
 
 extern "C" void free_string(void* string);
 
-int get_popup_type(void);
-
-char* get_popup_options_text(void);
-
-char* get_popup_title_text(void);
-
-char* get_popup_message_text(void);
-
-void set_multi_profile_cursor_p1(int cursor);
-
-void set_multi_profile_cursor_p2(int cursor);
-
-void queue_paused_event(unsigned int event, int flag, int arg);
-void handle_paused_events(void);
-int check_pause_screen_engine(void);
 
 struct RepeatButtonPdata {
     MkHdr hdr;
@@ -355,16 +338,11 @@ struct RepeatButtonPdata {
     int repeating;
 };
 
-static float p_repeat_analog_stick_input(void);
-static float p_repeat_button_input(void);
 
 static const float kGvFloatZero = 0.0f;
 
-GVTextureCollection* AllocateTextureCache(unsigned int count);
 
-int wager_load_koin_count_string_array(PLYR_NUM player);
 
-enum { kMallocTagInit = 0x494E4954 };
 
 enum { kScreenPolyPfxOid = 0x900B };
 static inline unsigned char ScreenPolyModulateChannel(unsigned char src, float translation, float scale);
@@ -421,15 +399,6 @@ static inline StringObj* screen_text_live_string(const ScreenText* text);
 static inline ScreenObj* screen_poly_live_object(const ScreenPoly* poly);
 static inline MkObj* ScreenModelLive(const ScreenModel* self);
 
-enum {
-    kSeTagOBJ = 'OBJ ',
-    kSeTagGROP = 'GROP',
-    kSeTagTEXT = 'TEXT',
-    kSeTagPOLY = 'POLY',
-    kSeTagPTCL = 'PTCL',
-    kSeTagCHAR = 'CHAR'
-};
-
 static void _ChangeCase(SEElements_t* list, unsigned int toUpper);
 
 class mkScreenEngineMatrixStack : public ScreenMatrixStack {
@@ -471,11 +440,9 @@ enum {
 extern "C" {
 extern void fx_resume_emit(unsigned int handle);
 }
-static inline void ProcessActionSubActions(const ScreenAction* action);
 
 static inline void TextItemFreeScrollState(TextItem* self);
 
-static inline void SpreadSheetFireSpEvent(SpreadSheet* self, int event);
 static inline void SpreadSheetSetRowStateFire(SpreadSheet* self, int row, int value);
 static inline int SpreadSheetGetRowState(SpreadSheet* self, int row);
 static inline void SpreadSheetSetColStateFire(SpreadSheet* self, int col, int value);
@@ -496,21 +463,18 @@ static inline void check_stick_edge_event(int port, int player, int switchIndex,
     check_edge_event(port, stick_bits[player - 1], player, switchIndex,
                      eventId, 1, 1);
 }
-ScreenObj* create_screen_engine_render_obj();
 
-void play_ui_sound(int sound);
-void ScreenItow(int value, char* destination);
 void update_auto_screen_bgnd_tune_volume();
 
 static inline void spreadsheet_set_image_layout(
-    float* layout, float x, float y, float originX, float originY) {
-    layout[0] = x - originX;
-    layout[1] = y - originY;
-    layout[2] = 0.0f;
+    _MKV3D* layout, float x, float y, float originX, float originY) {
+    layout->x = x - originX;
+    layout->y = y - originY;
+    layout->z = 0.0f;
 }
 
 static inline void spreadsheet_text_set_layout(
-    ScreenText* text, float* layout, float originX, float originY,
+    ScreenText* text, _MKV3D* layout, float originX, float originY,
     float originZ) {
     float x;
     float y;
@@ -525,16 +489,16 @@ static inline void spreadsheet_text_set_layout(
         y = 480 - live->y;
         z = 0.0f;
     }
-    layout[0] = x - originX;
-    layout[1] = y - originY;
-    layout[2] = z - originZ;
+    layout->x = x - originX;
+    layout->y = y - originY;
+    layout->z = z - originZ;
 }
 
 static inline void ChangeCaseText(ScreenText* text, int toUpper) {
     StringObj* obj;
     int length;
 
-    obj = MK_LIVE(text->stringObj, (unsigned int)text->stringObjInstance);
+    obj = MK_LIVE(text->stringObj, text->stringObjInstance);
     if (obj == 0) {
         length = 0;
     } else if (obj->text == 0) {
@@ -543,7 +507,7 @@ static inline void ChangeCaseText(ScreenText* text, int toUpper) {
         length = strlen(obj->text);
     }
     if (length == 1) {
-        obj = MK_LIVE(text->stringObj, (unsigned int)text->stringObjInstance);
+        obj = MK_LIVE(text->stringObj, text->stringObjInstance);
         if (obj != 0) {
             char* str = (char*)obj->text;
             char ch;
@@ -577,10 +541,10 @@ static inline void ChangeCaseDepth3(SEElements_t* list, unsigned int toUpper) {
     count = list->count;
     for (i = 0; i < count; i++) {
         SEBaseElement_t* entry = list->entries[i];
-        if (entry->typeTag == (unsigned int)kSeTagOBJ ||
-            entry->typeTag == (unsigned int)kSeTagGROP) {
+        if (entry->typeTag == kScreenTagOBJ ||
+            entry->typeTag == kScreenTagGROP) {
             _ChangeCase(((SEObject_t*)entry)->children, toUpper);
-        } else if (entry->typeTag == (unsigned int)kSeTagTEXT) {
+        } else if (entry->typeTag == kScreenTagTEXT) {
             ScreenText* text = (ScreenText*)entry->liveObject;
             if (text->GetStringLen() == 1) {
                 text->ChangeCase(toUpper);
@@ -596,10 +560,10 @@ static inline void ChangeCaseDepth2(SEElements_t* list, unsigned int toUpper) {
     count = list->count;
     for (i = 0; i < count; i++) {
         SEBaseElement_t* entry = list->entries[i];
-        if (entry->typeTag == (unsigned int)kSeTagOBJ ||
-            entry->typeTag == (unsigned int)kSeTagGROP) {
+        if (entry->typeTag == kScreenTagOBJ ||
+            entry->typeTag == kScreenTagGROP) {
             ChangeCaseDepth3(((SEObject_t*)entry)->children, toUpper);
-        } else if (entry->typeTag == (unsigned int)kSeTagTEXT) {
+        } else if (entry->typeTag == kScreenTagTEXT) {
             ScreenText* text = (ScreenText*)entry->liveObject;
             ChangeCaseText(text, toUpper);
         }
@@ -657,9 +621,9 @@ static inline unsigned char TextListMoveHitsBoundary(int focus, int count, int d
 
 static inline void image_list_set_layout(
     ImageList* list, float x, float y, float originX, float originY) {
-    list->layoutX = x - originX;
-    list->layoutY = y - originY;
-    list->layoutZ = 0.0f;
+    list->layout.x = x - originX;
+    list->layout.y = y - originY;
+    list->layout.z = 0.0f;
 }
 
 static inline void ScreenTextRenderString(StringObj* obj, ScreenRenderInfo* info,
@@ -668,7 +632,7 @@ static inline void ScreenTextRenderString(StringObj* obj, ScreenRenderInfo* info
     unsigned char b;
     unsigned char g;
     unsigned char r;
-    unsigned char color[4];
+    ScreenColor color;
     Vec delta;
 
     switch (obj->visibility.hidden) {
@@ -687,11 +651,11 @@ static inline void ScreenTextRenderString(StringObj* obj, ScreenRenderInfo* info
         g = obj->pfx.instance0.rgba[1];
         b = obj->pfx.instance0.rgba[2];
         a = obj->pfx.instance0.rgba[3];
-        color[0] = ScreenPolyModulateChannel(r, info->colorTranslation[0], info->colorScale[0]);
-        color[1] = ScreenPolyModulateChannel(g, info->colorTranslation[1], info->colorScale[1]);
-        color[2] = ScreenPolyModulateChannel(b, info->colorTranslation[2], info->colorScale[2]);
-        color[3] = ScreenPolyModulateChannel(a, info->colorTranslation[3], info->colorScale[3]);
-        pfxfont_set_string_color(&obj->pfx, (unsigned int*)color);
+        color.rgba.r = ScreenPolyModulateChannel(r, info->colorTranslation[0], info->colorScale[0]);
+        color.rgba.g = ScreenPolyModulateChannel(g, info->colorTranslation[1], info->colorScale[1]);
+        color.rgba.b = ScreenPolyModulateChannel(b, info->colorTranslation[2], info->colorScale[2]);
+        color.rgba.a = ScreenPolyModulateChannel(a, info->colorTranslation[3], info->colorScale[3]);
+        pfxfont_set_string_color(&obj->pfx, &color.value);
         pfxfont_set_transform(&obj->pfx, ltm);
 
         delta.x = obj->render_x - obj->x;
@@ -792,47 +756,31 @@ void mkScreenEngineClient::DestroyMatrixStack(ScreenMatrixStack* stack) {
 ScreenObject* mkScreenEngineClient::CreateInstance(ScreenMgr* mgr, int typeId,
                                                    ScreenParams* params) {
     ScreenObject* result = 0;
-    TextItem* textItem;
-    KeyPad* keyPad;
-    SpreadSheet_text* ssText;
-    SpreadSheet_image* ssImage;
-    ImageList* imageList;
-    WifImage* wifImage;
-    TextList* textList;
-    KeyEntry* keyEntry;
 
     switch (typeId) {
     case kSeInstTEXT:
-        textItem = new TextItem;
-        result = textItem;
+        result = new TextItem;
         break;
     case kSeInstKPAD:
-        keyPad = new KeyPad;
-        result = keyPad;
+        result = new KeyPad;
         break;
     case kSeInstSPSH:
-        ssText = new SpreadSheet_text;
-        result = ssText;
+        result = new SpreadSheet_text;
         break;
     case kSeInstSPSI:
-        ssImage = new SpreadSheet_image;
-        result = ssImage;
+        result = new SpreadSheet_image;
         break;
     case kSeInstIMLI:
-        imageList = new ImageList;
-        result = imageList;
+        result = new ImageList;
         break;
     case kSeInstWIFI:
-        wifImage = new WifImage;
-        result = wifImage;
+        result = new WifImage;
         break;
     case kSeInstLIST:
-        textList = new TextList;
-        result = textList;
+        result = new TextList;
         break;
     case kSeInstKENT:
-        keyEntry = new KeyEntry;
-        result = keyEntry;
+        result = new KeyEntry;
         break;
     default:
         break;
@@ -877,8 +825,8 @@ int mkScreenEngineClient::LoadScreen(ScreenSet* set, Screen* screen, unsigned in
 }
 
 void mkScreenEngineClient::ReadStringData(ScreenSet* set, void* data, unsigned int size) {
-    char* cursor = (char*)data;
-    char* end = (char*)data + size;
+    unsigned char* cursor = (unsigned char*)data;
+    unsigned char* end = (unsigned char*)data + size;
     char line[0x800];
     char* langWanted;
     char* slash1;
@@ -901,7 +849,7 @@ void mkScreenEngineClient::ReadStringData(ScreenSet* set, void* data, unsigned i
 
     while (cursor < end) {
         n = 0;
-        while (*(unsigned char*)cursor != '\n' && cursor < end) {
+        while (*cursor != '\n' && cursor < end) {
             line[n] = *cursor++;
             n += 1;
             if (n >= 0x800) {
@@ -926,7 +874,7 @@ void mkScreenEngineClient::ReadStringData(ScreenSet* set, void* data, unsigned i
             continue;
         }
 
-        nbytes = (unsigned int)strlen(slash3 + 1) / 6;
+        nbytes = strlen(slash3 + 1) / 6;
         if (nbytes != 0) {
             decoded = (char*)ScreenUtil::Malloc(nbytes, kMallocTagInit, "real string");
             hex = slash3 + 1;
@@ -1110,17 +1058,17 @@ void* mkScreenEngineClient::CreateElement(ScreenMgr* mgr, Screen* screen, Screen
                                           void* data) {
     unsigned int tag;
 
-    tag = *(unsigned int*)data;
-    if (tag == kSeTagPOLY) {
+    tag = ((SEBaseElement_t*)data)->typeTag;
+    if (tag == kScreenTagPOLY) {
         return this->CreatePoly((SEPoly_t*)data);
     }
-    if (tag == kSeTagTEXT) {
+    if (tag == kScreenTagTEXT) {
         return this->CreateText(screen, (SEText_t*)data);
     }
-    if (tag == kSeTagPTCL) {
+    if (tag == kScreenTagPTCL) {
         return this->CreateParticleNode((SEParticle_t*)data);
     }
-    if (tag == kSeTagCHAR) {
+    if (tag == kScreenTagCHAR) {
         return this->CreateModelNode(screen, (SECharacter_t*)data);
     }
     return 0;
@@ -1216,7 +1164,7 @@ void mkScreenEngineClient::unload_custom_fonts(int unloadId) {
 int ScreenText::InstanceText() {
     SEText_t* se;
     StringObj* created;
-    unsigned char color[4];
+    ScreenColor color;
 
     se = this->seData;
     created = create_wrapped_string(kScreenTextStringOid, this->font, this->string,
@@ -1226,11 +1174,11 @@ int ScreenText::InstanceText() {
         this->stringObj = created;
         this->stringObjInstance = created->instance;
         se = this->seData;
-        color[0] = se->color[0];
-        color[1] = se->color[1];
-        color[2] = se->color[2];
-        color[3] = se->color[3];
-        pfxfont_set_string_color(&created->pfx, (unsigned int*)color);
+        color.rgba.r = se->color[0];
+        color.rgba.g = se->color[1];
+        color.rgba.b = se->color[2];
+        color.rgba.a = se->color[3];
+        pfxfont_set_string_color(&created->pfx, &color.value);
     }
     return created != 0;
 }
@@ -1380,7 +1328,6 @@ void mkScreenEngineClient::HandleAction(ScreenMgr* mgr, const ScreenAction* acti
     int value;
     int value2;
     int resource;
-    unsigned char* colorBytes;
     SEVec4_t colorScale;
 
     params = action->m_params;
@@ -1427,24 +1374,23 @@ void mkScreenEngineClient::HandleAction(ScreenMgr* mgr, const ScreenAction* acti
 
             text = (ScreenText*)params->GetScreenObject(0);
             ScreenColor colorValue = params->GetColor(1);
-            text->SetColor((ScreenColor_t*)&colorValue);
+            text->SetColor(&colorValue.rgba);
         }
         break;
     case 0x1394: {
         node = params->GetScreenObject(0);
         value = params->GetInt(1);
         ScreenColor vertexColor = params->GetColor(2);
-        ((ScreenPoly*)node)->SetColor(value, (ScreenColor_t*)&vertexColor);
+        ((ScreenPoly*)node)->SetColor(value, &vertexColor.rgba);
         break;
     }
     case 0x1395: {
         ScreenObject* object = params->GetScreenObject(0);
         ScreenColor colorValue = params->GetColor(1);
-        colorBytes = (unsigned char*)&colorValue.value;
-        colorScale.x = (float)colorBytes[0] / 255.0f;
-        colorScale.y = (float)colorBytes[1] / 255.0f;
-        colorScale.z = (float)colorBytes[2] / 255.0f;
-        colorScale.w = (float)colorBytes[3] / 255.0f;
+        colorScale.x = (float)colorValue.rgba.r / 255.0f;
+        colorScale.y = (float)colorValue.rgba.g / 255.0f;
+        colorScale.z = (float)colorValue.rgba.b / 255.0f;
+        colorScale.w = (float)colorValue.rgba.a / 255.0f;
         object->SetColorScale(&colorScale);
         break;
     }
@@ -1532,27 +1478,7 @@ void mkScreenEngineClient::HandleAction(ScreenMgr* mgr, const ScreenAction* acti
         if (player >= 0) {
             menu_player = player;
         }
-        target_game_mode = params->GetInt(0);
-        player = menu_player;
-        switch (target_game_mode) {
-        case 6:
-        case 8:
-        case 9:
-        case 11:
-        case 21:
-            if (player == 0) {
-                set_player_state(&g_game_info.players[0], 1);
-                set_player_state(&g_game_info.players[1], 0);
-            } else if (player == 1) {
-                set_player_state(&g_game_info.players[1], 1);
-                set_player_state(&g_game_info.players[0], 0);
-            }
-            break;
-        case 7:
-            set_player_state(&g_game_info.players[0], 1);
-            set_player_state(&g_game_info.players[1], 1);
-            break;
-        }
+        set_target_game_mode(menu_player, params->GetInt(0));
         if ((void*)aproc->hdr.vtbl != (void*)&vtbl_mkproc_nostack) {
             fade_to_black(8, 1);
         }
@@ -1602,7 +1528,7 @@ void mkScreenEngineClient::HandleAction(ScreenMgr* mgr, const ScreenAction* acti
     case 0x1f43:
         player = action->m_flags - 1;
         pselect_start_code_entry(
-            player, (&g_game_info.players[0])[player].pad_index);
+            player, g_game_info.players[player].pad_index);
         break;
     case 0x2ee1:
         player = action->m_flags - 1;
@@ -1621,13 +1547,13 @@ void mkScreenEngineClient::HandleAction(ScreenMgr* mgr, const ScreenAction* acti
     }
     case 0x1f44:
         if (pselect_background_select_available() != 0) {
-            ProcessActionSubActions(action);
+            action->m_object->ProcessSubActions(action, 0);
         }
         break;
     case 0x1f48:
         if (g_game_info.feature_flags.bits.online_game != 0 &&
             g_game_info.feature_flags.bits.field_bit6 != 0) {
-            ProcessActionSubActions(action);
+            action->m_object->ProcessSubActions(action, 0);
         }
         break;
     case 0x1f4f:
@@ -1663,7 +1589,7 @@ void mkScreenEngineClient::HandleAction(ScreenMgr* mgr, const ScreenAction* acti
     case 0x1f50:
         if (g_game_info.feature_flags.bits.online_game == 0 &&
             count_all_profiles() != 0) {
-            ProcessActionSubActions(action);
+            action->m_object->ProcessSubActions(action, 0);
         }
         break;
     case 0x1f51:
@@ -1681,7 +1607,7 @@ void mkScreenEngineClient::HandleAction(ScreenMgr* mgr, const ScreenAction* acti
                     break;
                 }
             }
-            ProcessActionSubActions(action);
+            action->m_object->ProcessSubActions(action, 0);
         }
         break;
     case 0x1f53:
@@ -1693,7 +1619,7 @@ void mkScreenEngineClient::HandleAction(ScreenMgr* mgr, const ScreenAction* acti
     case 0x432:
         value = params->GetInt(0);
         if (value != 0 && value == 2) {
-            ProcessActionSubActions(action);
+            action->m_object->ProcessSubActions(action, 0);
         }
         break;
     case 0xff0007:
@@ -1743,7 +1669,7 @@ void mkScreenEngineClient::HandleAction(ScreenMgr* mgr, const ScreenAction* acti
         break;
     case 0x1f62:
         if (g_game_info.pad_overlay.pselect.wager_placed != 0) {
-            ProcessActionSubActions(action);
+            action->m_object->ProcessSubActions(action, 0);
         }
         break;
     case 0x2ee0:
@@ -1761,7 +1687,7 @@ void mkScreenEngineClient::HandleAction(ScreenMgr* mgr, const ScreenAction* acti
         break;
     case 0x1f64:
         if (pselect_is_random(action->m_flags - 1) != 0) {
-            ProcessActionSubActions(action);
+            action->m_object->ProcessSubActions(action, 0);
         }
         break;
     case 0x36b2:
@@ -1896,14 +1822,7 @@ ScreenText::ScreenText(SEText_t* se) {
 }
 
 ScreenText::~ScreenText() {
-    if (screen_text_live_string(this) != 0) {
-        StringObj* obj = this->stringObj;
-        if (obj->instance != 0) {
-            obj->typed_vtbl->destroy(obj);
-        }
-        this->stringObj = 0;
-        this->stringObjInstance = 0;
-    }
+    ScreenText::Close();
 }
 void ScreenText::Close() {
     if (screen_text_live_string(this) != 0) {
@@ -1961,12 +1880,12 @@ int ScreenText::GetWidth() {
 void ScreenText::SetColor(ScreenColor_t* color) {
     StringObj* live = screen_text_live_string(this);
     if (live != 0) {
-        unsigned int packed;
-        ((unsigned char*)&packed)[0] = color->r;
-        ((unsigned char*)&packed)[1] = color->g;
-        ((unsigned char*)&packed)[2] = color->b;
-        ((unsigned char*)&packed)[3] = color->a;
-        pfxfont_set_string_color(&live->pfx, &packed);
+        ScreenColor packed;
+        packed.rgba.r = color->r;
+        packed.rgba.g = color->g;
+        packed.rgba.b = color->b;
+        packed.rgba.a = color->a;
+        pfxfont_set_string_color(&live->pfx, &packed.value);
         this->m_flags |= 1;
     }
 }
@@ -1990,13 +1909,13 @@ void ScreenText::GetColor(ScreenColor_t* color) {
 void ScreenText::SetString(char* string) {
     StringObj* live = screen_text_live_string(this);
     if (live != 0) {
-        unsigned int savedColor;
-        ((unsigned char*)&savedColor)[0] = live->pfx.instance0.rgba[0];
-        ((unsigned char*)&savedColor)[1] = live->pfx.instance0.rgba[1];
-        ((unsigned char*)&savedColor)[2] = live->pfx.instance0.rgba[2];
-        ((unsigned char*)&savedColor)[3] = live->pfx.instance0.rgba[3];
+        ScreenColor savedColor;
+        savedColor.rgba.r = live->pfx.instance0.rgba[0];
+        savedColor.rgba.g = live->pfx.instance0.rgba[1];
+        savedColor.rgba.b = live->pfx.instance0.rgba[2];
+        savedColor.rgba.a = live->pfx.instance0.rgba[3];
         update_string_obj_pfx(live, this->font, string);
-        pfxfont_set_string_color(&live->pfx, &savedColor);
+        pfxfont_set_string_color(&live->pfx, &savedColor.value);
     }
 }
 
@@ -2065,7 +1984,7 @@ void ScreenText::SetComponent(ScreenAnimControl* ctrl, float* values, int) {
     int i;
 
     t = ctrl->type;
-    obj = MK_LIVE(stringObj, (unsigned int)stringObjInstance);
+    obj = MK_LIVE(stringObj, stringObjInstance);
     if (obj == 0) {
         return;
     }
@@ -2276,14 +2195,7 @@ ScreenPoly::ScreenPoly() {
 }
 
 ScreenPoly::~ScreenPoly() {
-    if (screen_poly_live_object(this) != 0) {
-        ScreenObj* obj = this->screenObj;
-        if (obj->instance != 0) {
-            obj->typed_vtbl->destroy(obj);
-        }
-        this->screenObj = 0;
-        this->screenObjInstance = 0;
-    }
+    ScreenPoly::Close();
 }
 void ScreenPoly::Close() {
     if (screen_poly_live_object(this) != 0) {
@@ -2675,16 +2587,16 @@ void ImageList::ProcessParams(ScreenParams* params) {
         link = params->GetScreenNode(5);
         nodeIndex = 6;
     }
-    this->itemNodes = (ScreenNode**)ScreenUtil::Malloc((size_t)this->itemCount * sizeof(ScreenNode*), kMallocTagInit,
+    this->itemNodes = (ScreenPoly**)ScreenUtil::Malloc(this->itemCount * sizeof(ScreenPoly*), kMallocTagInit,
         "SS-Image List");
     for (int i = 0; i < this->itemCount; i++) {
         this->itemNodes[i] =
-            params->GetScreenNode(i + nodeIndex);
+            (ScreenPoly*)params->GetScreenNode(i + nodeIndex);
         this->itemNodes[i]->SetVisible(0);
     }
     if (this->hasLinkNode != 0) {
-        this->linkNode = link;
-        poly = (ScreenPoly*)this->itemNodes[0];
+        this->linkNode = (ScreenPoly*)link;
+        poly = this->itemNodes[0];
         if (poly != 0) {
             float y;
             float x;
@@ -2742,7 +2654,7 @@ int ImageList::HandleAction(ScreenMgr* mgr, const ScreenAction* action) {
 
 void ImageList::HandleEvent(ScreenMgr* mgr, int event, int arg) {
     unsigned int countScratch;
-    ImageListTexCollection* col;
+    GVTextureCollection* col;
     int count;
 
     switch (event) {
@@ -2877,7 +2789,7 @@ void ImageList::RefreshOption() {
 
 void ImageList::RefreshCollection() {
     unsigned int countScratch;
-    ImageListTexCollection* col;
+    GVTextureCollection* col;
     unsigned int ready;
 
     if (ScreenControl::m_pGameVariables == 0) {
@@ -2920,7 +2832,7 @@ void ImageList::SubmitOption() {
 
 void ImageList::Update() {
     int i;
-    ImageListTexCollection* col;
+    GVTextureCollection* col;
     int count;
     int wrapped;
     ScreenPoly* link;
@@ -2940,8 +2852,8 @@ void ImageList::Update() {
         int idx = this->scrollBase + i;
         if (idx < count || this->wrap != 0) {
             wrapped = idx % count;
-            ((ScreenPoly*)this->itemNodes[i])->SetTexture(col->colors[wrapped]);
-            ((ScreenPoly*)this->itemNodes[i])->SetAlphaTexture(col->alphas[wrapped]);
+            this->itemNodes[i]->SetTexture(col->colors[wrapped]);
+            this->itemNodes[i]->SetAlphaTexture(col->alphas[wrapped]);
             if (col->colors[wrapped] != 0) {
                 this->itemNodes[i]->SetVisible(1);
             } else {
@@ -2952,7 +2864,7 @@ void ImageList::Update() {
         }
         i += 1;
     }
-    link = (ScreenPoly*)this->linkNode;
+    link = this->linkNode;
     if (link == 0) {
         return;
     }
@@ -2962,9 +2874,9 @@ void ImageList::Update() {
     }
     _MKV3D marker;
 
-    ((ScreenPoly*)this->itemNodes[idx])->GetPosition(0, &marker);
-    marker.x -= this->layoutX;
-    marker.y -= this->layoutY;
+    this->itemNodes[idx]->GetPosition(0, &marker);
+    marker.x -= this->layout.x;
+    marker.y -= this->layout.y;
     link->SetPositionOffset(&marker);
     this->linkNode->SetVisible(1);
 }
@@ -3037,19 +2949,19 @@ void TextList::ProcessParams(ScreenParams* params) {
         this->paramB0 = params->GetInt(6);
     }
     if (this->hasLinkedNode != 0) {
-        this->linkedNode = params->GetScreenNode(6);
+        this->linkedNode = (ScreenPoly*)params->GetScreenNode(6);
         nodeIndex = 7;
     }
-    this->itemNodes = (ScreenNode**)ScreenUtil::Malloc((size_t)this->itemCount * sizeof(*this->itemNodes), kMallocTagInit,
+    this->itemNodes = (ScreenText**)ScreenUtil::Malloc(this->itemCount * sizeof(*this->itemNodes), kMallocTagInit,
         "SS-5TextList");
     i = 0;
     while (i < this->itemCount) {
         node = params->GetScreenNode(nodeIndex);
         nodeIndex += 1;
-        this->itemNodes[i++] = node;
+        this->itemNodes[i++] = (ScreenText*)node;
     }
     if (this->itemCount > 0) {
-        ((ScreenText*)this->itemNodes[this->focusMax - this->focusIndex])->GetColor(&this->color);
+        this->itemNodes[this->focusMax - this->focusIndex]->GetColor(&this->color);
     }
     if (ScreenControl::m_pGameVariables != 0) {
         this->unkD4 = 1;
@@ -3072,7 +2984,7 @@ void TextList::ClearStrings() {
 
     i = 0;
     while (i < this->itemCount) {
-        text = (ScreenText*)this->itemNodes[i];
+        text = this->itemNodes[i];
         if (text != 0) {
             text->SetString(0);
         }
@@ -3420,13 +3332,13 @@ void TextList::Update() {
             if (this->linkedNode != 0 && strIdx == this->focusMax) {
                 _MKV3D verts[4];
 
-                ((ScreenText*)this->itemNodes[i])->SetVertsToBoundingBox(verts);
+                this->itemNodes[i]->SetVertsToBoundingBox(verts);
                 for (v = 0; v < 4; v++) {
-                    ((ScreenPoly*)this->linkedNode)->SetPosition(v, &verts[v]);
+                    this->linkedNode->SetPosition(v, &verts[v]);
                 }
             }
             this->itemNodes[i]->Dispose();
-            ((ScreenText*)this->itemNodes[i])->SetString(this->strings[strIdx]);
+            this->itemNodes[i]->SetString(this->strings[strIdx]);
             this->itemNodes[i]->Init();
             this->itemNodes[i]->SetVisible(1);
         } else {
@@ -3518,7 +3430,7 @@ void WifImage::HandleEvent(ScreenMgr* mgr, int event, int arg) {
         set_ani_texture_numframes(atc, this->imageCount);
         set_ani_texture_framerate(atc, this->unkF8);
         for (i = 0; i < this->imageCount; i++) {
-            set_ani_texture_rwtexture(atc, i, (RwTexture*)this->images[i]);
+            set_ani_texture_rwtexture(atc, i, this->images[i]);
         }
         set_ani_texture_screen_obj(atc, live);
         insert_ani_texture_control(atc);
@@ -3567,7 +3479,7 @@ void TextItem::RefreshOption() {
     wasAtEnd = autoScroll;
     prevLimit = this->scrollLimit;
     TextItemFreeScrollState(this);
-    text = (ScreenText*)this->textNode;
+    text = this->textNode;
     this->indexTable =
         text->GetStartArray(this->gvString, this->scrollLimit);
 
@@ -3576,7 +3488,7 @@ void TextItem::RefreshOption() {
         wasAtEnd = 0;
     }
 
-    pageLines = ((ScreenText*)this->textNode)->GetLinesAvailable();
+    pageLines = this->textNode->GetLinesAvailable();
     if (wasAtEnd != 0) {
         this->scrollPos += this->scrollLimit - prevLimit;
         remain = this->scrollLimit - pageLines;
@@ -3610,7 +3522,7 @@ void TextItem::Dispose() {
 }
 
 void TextItem::ProcessParams(ScreenParams* params) {
-    this->textNode = params->GetScreenNode(1);
+    this->textNode = (ScreenText*)params->GetScreenNode(1);
     this->m_optionId = params->GetResourceID(0);
 }
 
@@ -3646,7 +3558,7 @@ int TextItem::HandleAction(ScreenMgr* mgr, const ScreenAction* action) {
         }
         break;
     case (int)0xF1000004u: {
-        int pageLines = ((ScreenText*)this->textNode)->GetLinesAvailable();
+        int pageLines = this->textNode->GetLinesAvailable();
         if (this->scrollPos < this->scrollLimit - pageLines) {
             this->ProcessSubActions(action, 0);
         }
@@ -3676,7 +3588,7 @@ int TextItem::HandleAction(ScreenMgr* mgr, const ScreenAction* action) {
         if (this->textNode == 0 || this->indexTable == 0 || this->editBuf == 0) {
             break;
         }
-        int pageLines = ((ScreenText*)this->textNode)->GetLinesAvailable();
+        int pageLines = this->textNode->GetLinesAvailable();
         this->scrollPos = this->scrollLimit - pageLines;
         if (this->scrollPos < 0) {
             this->scrollPos = 0;
@@ -3707,7 +3619,7 @@ int TextItem::HandleAction(ScreenMgr* mgr, const ScreenAction* action) {
 }
 unsigned char TextItem::ShouldAutoScrollDown() {
     return (this->scrollLimit - this->scrollPos -
-            ((ScreenText*)this->textNode)->GetLinesAvailable()) == 0;
+            this->textNode->GetLinesAvailable()) == 0;
 }
 
 void TextItem::ScrollText(int dir, int amount) {
@@ -3717,7 +3629,7 @@ void TextItem::ScrollText(int dir, int amount) {
             this->scrollPos = 0;
         }
     } else {
-        int pageLines = ((ScreenText*)this->textNode)->GetLinesAvailable();
+        int pageLines = this->textNode->GetLinesAvailable();
         this->scrollPos += amount;
         if (this->scrollLimit - this->scrollPos < pageLines) {
             this->scrollPos = this->scrollLimit - pageLines;
@@ -3736,7 +3648,7 @@ void TextItem::UpdateString() {
 
     if (this->scrollLimit > 1) {
         if (this->editBuf != 0) {
-            pageLines = ((ScreenText*)this->textNode)->GetLinesAvailable();
+            pageLines = this->textNode->GetLinesAvailable();
             holeAt = this->scrollPos + pageLines;
             this->RestoreString();
             if (holeAt < this->scrollLimit) {
@@ -3745,10 +3657,10 @@ void TextItem::UpdateString() {
                 this->editBuf[this->indexTable[holeAt]] = 0;
             }
 
-            ((ScreenText*)this->textNode)->SetString(this->editBuf + this->indexTable[this->scrollPos]);
+            this->textNode->SetString(this->editBuf + this->indexTable[this->scrollPos]);
         }
     } else {
-        ((ScreenText*)this->textNode)->SetString(this->gvString);
+        this->textNode->SetString(this->gvString);
     }
 }
 
@@ -3864,10 +3776,10 @@ static void _ChangeCase(SEElements_t* list, unsigned int toUpper) {
     count = list->count;
     for (i = 0; i < count; i++) {
         SEBaseElement_t* entry = list->entries[i];
-        if (entry->typeTag == (unsigned int)kSeTagOBJ ||
-            entry->typeTag == (unsigned int)kSeTagGROP) {
+        if (entry->typeTag == kScreenTagOBJ ||
+            entry->typeTag == kScreenTagGROP) {
             ChangeCaseDepth2(((SEObject_t*)entry)->children, toUpper);
-        } else if (entry->typeTag == (unsigned int)kSeTagTEXT) {
+        } else if (entry->typeTag == kScreenTagTEXT) {
             ScreenText* text = (ScreenText*)entry->liveObject;
             ChangeCaseText(text, toUpper);
         }
@@ -3974,29 +3886,29 @@ void KeyPad::ProcessParams(ScreenParams* params) {
 }
 
 SpreadSheet::SpreadSheet() {
-    rows = 0;
-    cols = 0;
-    unkE8 = 0;
-    unkEC = 0;
-    flagF0 = 0;
-    cellArray = 0;
-    flag104 = 1;
-    flag108 = 1;
-    scrollX = 0;
-    unkD4 = 0;
-    scrollY = 0;
-    unkDC = 0;
-    nodeB0 = 0;
-    nodeB4 = 0;
+    visibleColumns = 0;
+    visibleRows = 0;
+    columnCount = 0;
+    rowCount = 0;
+    wrap = 0;
+    hasGameVariables = 0;
+    hasColumns = 1;
+    hasRows = 1;
+    firstColumn = 0;
+    firstRow = 0;
+    currentColumn = 0;
+    currentRow = 0;
+    columnMarker = 0;
+    rowMarker = 0;
 }
 
 SpreadSheet_text::SpreadSheet_text() {
     strings = 0;
-    unk118 = 0;
+    cells = 0;
 }
 
 SpreadSheet_image::SpreadSheet_image() {
-    unk118 = 0;
+    cells = 0;
     textures.data = 0;
     textures.ready = 0;
 }
@@ -4012,9 +3924,9 @@ void SpreadSheet::Init() {
 }
 
 void SpreadSheet_text::Dispose() {
-    if (this->unk118 != 0) {
-        ScreenUtil::Free(this->unk118);
-        this->unk118 = 0;
+    if (this->cells != 0) {
+        ScreenUtil::Free(this->cells);
+        this->cells = 0;
     }
     if (this->cellColors != 0) {
         ScreenUtil::Free(this->cellColors);
@@ -4025,16 +3937,16 @@ void SpreadSheet_text::Dispose() {
         (ScreenControl::m_pGameVariables)->FreeStringCollection(this->m_gvContext,
             this->m_collectionId,
             this->strings,
-            this->unkE8 * this->unkEC);
+            this->columnCount * this->rowCount);
         this->strings = 0;
     }
     ScreenControl::Dispose();
 }
 
 void SpreadSheet_image::Dispose() {
-    if (this->unk118 != 0) {
-        ScreenUtil::Free(this->unk118);
-        this->unk118 = 0;
+    if (this->cells != 0) {
+        ScreenUtil::Free(this->cells);
+        this->cells = 0;
     }
     if (this->textures.ready != 0) {
         this->ClearContents();
@@ -4050,76 +3962,71 @@ void SpreadSheet::ProcessParams(ScreenParams* params) {
     int nextIndex;
     int bits;
 
-    this->rows = params->GetInt(0);
-    this->cols = params->GetInt(1);
-    this->unkE8 = params->GetInt(2);
-    this->unkEC = params->GetInt(3);
-    this->flag104 = this->unkE8 > 0;
-    this->flag108 = this->unkEC > 0;
+    this->visibleColumns = params->GetInt(0);
+    this->visibleRows = params->GetInt(1);
+    this->columnCount = params->GetInt(2);
+    this->rowCount = params->GetInt(3);
+    this->hasColumns = this->columnCount > 0;
+    this->hasRows = this->rowCount > 0;
     this->m_collectionId = params->GetResourceID(4);
     this->m_optionId = params->GetResourceID(5);
     this->useColor = params->GetBoolean(6);
     bits = params->GetInt(7);
     bits &= 1;
-    this->bindNodeB0 = bits > 0;
+    this->hasColumnMarker = bits > 0;
     bits = params->GetInt(7);
     bits &= 2;
-    this->bindNodeB4 = bits > 0;
-    this->flagF0 = params->GetBoolean(8);
+    this->hasRowMarker = bits > 0;
+    this->wrap = params->GetBoolean(8);
     nextIndex = 9;
-    this->hasExtraRes =
+    this->hasScrollSound =
         params->GetBoolean(nextIndex++);
     if (this->useColor != 0) {
         ScreenColor colorWord = params->GetColor(nextIndex++);
-        unsigned char* colorBytes;
-        colorBytes = (unsigned char*)&colorWord.value;
-        this->color.r = colorBytes[0];
-        this->color.g = colorBytes[1];
-        this->color.b = colorBytes[2];
-        this->color.a = colorBytes[3];
+        this->color = colorWord.rgba;
     }
-    if (this->hasExtraRes != 0) {
-        this->extraResId =
+    if (this->hasScrollSound != 0) {
+        this->scrollSoundId =
             params->GetResourceID(nextIndex++);
     }
-    if (this->bindNodeB0 != 0) {
-        this->nodeB0 =
-            params->GetScreenNode(nextIndex++);
+    if (this->hasColumnMarker != 0) {
+        this->columnMarker =
+            (ScreenPoly*)params->GetScreenNode(nextIndex++);
     }
-    if (this->bindNodeB4 != 0) {
-        this->nodeB4 =
-            params->GetScreenNode(nextIndex++);
+    if (this->hasRowMarker != 0) {
+        this->rowMarker =
+            (ScreenPoly*)params->GetScreenNode(nextIndex++);
     }
     this->FinishSetup(params, nextIndex);
     if (ScreenControl::m_pGameVariables != 0) {
-        this->cellArray = 1;
-        this->unkEC = 0;
-        this->unkE8 = 0;
+        this->hasGameVariables = 1;
+        this->rowCount = 0;
+        this->columnCount = 0;
     } else {
-        this->rows = 0;
-        this->cols = 0;
-        this->unkE8 = 0;
-        this->unkEC = 0;
+        this->visibleColumns = 0;
+        this->visibleRows = 0;
+        this->columnCount = 0;
+        this->rowCount = 0;
     }
 }
 
 void SpreadSheet_text::FinishSetup(ScreenParams* params, int nodeIndex) {
     int paramCount = params->GetCount();
-    int count = this->rows * this->cols;
-    this->unk118 = (ScreenText**)ScreenUtil::Malloc((size_t)(paramCount - nodeIndex) * sizeof(ScreenText*),
+    int count = this->visibleColumns * this->visibleRows;
+    this->cells = (ScreenText**)ScreenUtil::Malloc((paramCount - nodeIndex) * sizeof(ScreenText*),
         kMallocTagInit,
         "SS-Spreadsheet");
     this->cellColors = (ScreenColor_t*)ScreenUtil::Malloc(count * sizeof(ScreenColor_t), kMallocTagInit,
         "SS-Spreadsheet");
     for (int i = 0; i < count; i++) {
-        this->unk118[i] = (ScreenText*)params->GetScreenNode(nodeIndex++);
-        this->unk118[i]->GetColor(&this->cellColors[i]);
+        this->cells[i] = (ScreenText*)params->GetScreenNode(nodeIndex++);
+        this->cells[i]->GetColor(&this->cellColors[i]);
     }
-    if (this->bindNodeB0 != 0) {
-        spreadsheet_text_set_layout(*this->unk118, this->layout0, 0.0f, 0.0f, 0.0f);
+    if (this->hasColumnMarker != 0) {
+        spreadsheet_text_set_layout(*this->cells, &this->columnMarkerOffset, 0.0f, 0.0f, 0.0f);
     }
-    if (this->bindNodeB4 != 0) {
-        spreadsheet_text_set_layout(*this->unk118, this->layout1, 0.0f, 0.0f, 0.0f);
+    if (this->hasRowMarker != 0) {
+        spreadsheet_text_set_layout(*this->cells, &this->rowMarkerOffset, 0.0f, 0.0f, 0.0f);
     }
 }
 
@@ -4130,29 +4037,29 @@ void SpreadSheet_image::FinishSetup(ScreenParams* params, int nodeIndex) {
     ScreenPoly* linked;
 
     paramCount = params->GetCount();
-    count = this->rows * this->cols;
-    this->unk118 = (ScreenPoly**)ScreenUtil::Malloc((size_t)(paramCount - nodeIndex) * sizeof(ScreenPoly*),
+    count = this->visibleColumns * this->visibleRows;
+    this->cells = (ScreenPoly**)ScreenUtil::Malloc((paramCount - nodeIndex) * sizeof(ScreenPoly*),
         kMallocTagInit,
         "SS-Spreadsheet");
     for (int i = 0; i < count; i++) {
-        this->unk118[i] = (ScreenPoly*)params->GetScreenNode(nodeIndex++);
+        this->cells[i] = (ScreenPoly*)params->GetScreenNode(nodeIndex++);
     }
-    if (this->bindNodeB0 != 0) {
-        first = *this->unk118;
-        linked = (ScreenPoly*)this->nodeB0;
+    if (this->hasColumnMarker != 0) {
+        first = *this->cells;
+        linked = this->columnMarker;
         int vertexIndex = ScreenPoly::vert_map[0];
         float firstY = 480.0f - first->verts[vertexIndex].y;
         float firstX = first->verts[vertexIndex].x;
         float linkedY = 480.0f - linked->verts[vertexIndex].y;
         float linkedX = linked->verts[vertexIndex].x;
-        spreadsheet_set_image_layout(this->layout0, firstX, firstY, linkedX, linkedY);
+        spreadsheet_set_image_layout(&this->columnMarkerOffset, firstX, firstY, linkedX, linkedY);
     }
-    if (this->bindNodeB4 != 0) {
-        first = *this->unk118;
+    if (this->hasRowMarker != 0) {
+        first = *this->cells;
         int vertexIndex = ScreenPoly::vert_map[0];
         float firstY = 480.0f - first->verts[vertexIndex].y;
         float firstX = first->verts[vertexIndex].x;
-        spreadsheet_set_image_layout(this->layout1, firstX, firstY, 0.0f, 0.0f);
+        spreadsheet_set_image_layout(&this->rowMarkerOffset, firstX, firstY, 0.0f, 0.0f);
     }
 }
 
@@ -4207,13 +4114,13 @@ int SpreadSheet::HandleAction(ScreenMgr* mgr, const ScreenAction* action) {
         this->SubmitOption();
         break;
     case 0x53500000:
-        rowIndex = this->unkD4 + params->GetInt(0);
+        rowIndex = this->firstRow + params->GetInt(0);
         p1 = params->GetInt(1);
         SpreadSheetSetRowStateFire(this, rowIndex, p1);
         break;
     case 0x53500001:
         p0 = params->GetInt(0);
-        rowIndex = this->unkD4 + p0;
+        rowIndex = this->firstRow + p0;
         p1 = params->GetInt(1);
         state = SpreadSheetGetRowState(this, rowIndex);
         state += p1;
@@ -4221,73 +4128,72 @@ int SpreadSheet::HandleAction(ScreenMgr* mgr, const ScreenAction* action) {
         break;
     case 0x53500002:
         p0 = params->GetInt(0);
-        rowIndex = this->unkD4 + p0;
+        rowIndex = this->firstRow + p0;
         state = SpreadSheetGetRowState(this, rowIndex);
         SpreadSheetSetRowStateFire(this, rowIndex, state - params->GetInt(1));
         break;
     case 0x53500003:
-        rowIndex = this->unkDC;
+        rowIndex = this->currentRow;
         state = SpreadSheetGetRowState(this, rowIndex);
         SpreadSheetSetRowStateFire(this, rowIndex, state - params->GetInt(0));
         break;
     case 0x53500004:
-        rowIndex = this->unkDC;
+        rowIndex = this->currentRow;
         p0 = params->GetInt(0);
         state = SpreadSheetGetRowState(this, rowIndex);
         state += p0;
         SpreadSheetSetRowStateFire(this, rowIndex, state);
         break;
     case 0x53500005:
-        rowIndex = this->unkDC;
+        rowIndex = this->currentRow;
         state = SpreadSheetGetRowState(this, rowIndex);
         SpreadSheetSetRowStateFire(this, rowIndex, state - params->GetInt(0));
         break;
     case 0x53500006: {
-        ScreenCompareOp comparison;
-        rowIndex = this->unkD4;
-        comparison = (ScreenCompareOp)params->GetInt(0);
+        int comparison;
+        rowIndex = this->firstRow;
+        comparison = params->GetInt(0);
         p1 = params->GetInt(1);
         SpreadSheetCompareSubActions(this, action, rowIndex, comparison, p1);
         break;
     }
     case 0x53500007:
-        state = SpreadSheetGetRowState(this, this->unkD4 + params->GetInt(0));
+        state = SpreadSheetGetRowState(this, this->firstRow + params->GetInt(0));
         p1 = params->GetInt(1);
         p2 = params->GetInt(2);
         SpreadSheetCompareSubActions(this, action, state, p1, p2);
         break;
     case 0x53500008:
-        rowIndex = this->unkEC - this->unkD4;
-        if (this->cols < rowIndex) {
-            rowIndex = this->cols;
+        rowIndex = this->rowCount - this->firstRow;
+        if (this->visibleRows < rowIndex) {
+            rowIndex = this->visibleRows;
         }
         p0 = params->GetInt(0);
         p1 = params->GetInt(1);
         SpreadSheetCompareSubActions(this, action, rowIndex, p0, p1);
         break;
     case 0x53500009:
-        rowIndex = this->unkDC - this->unkD4;
+        rowIndex = this->currentRow - this->firstRow;
         p0 = params->GetInt(0);
         p1 = params->GetInt(1);
-        SpreadSheetCompareSubActions(this, action, rowIndex, p0,
-                                     p1);
+        SpreadSheetCompareSubActions(this, action, rowIndex, p0, p1);
         break;
     case 0x5350000A:
-        rowIndex = this->unkDC;
+        rowIndex = this->currentRow;
         p0 = params->GetInt(0);
         p1 = params->GetInt(1);
         SpreadSheetCompareSubActions(this, action, rowIndex, p0, p1);
         break;
     case 0x5350000C:
-        rowIndex = this->unkDC;
+        rowIndex = this->currentRow;
         p0 = params->GetInt(0);
         p1 = params->GetInt(1);
-        if (this->unkEC > 0) {
-            if (this->unkEC == 1) {
+        if (this->rowCount > 0) {
+            if (this->rowCount == 1) {
                 lhs = p1;
             } else if (rowIndex == 0) {
                 lhs = 0;
-            } else if (rowIndex == this->unkEC - 1) {
+            } else if (rowIndex == this->rowCount - 1) {
                 lhs = 2;
             } else {
                 lhs = 1;
@@ -4296,20 +4202,20 @@ int SpreadSheet::HandleAction(ScreenMgr* mgr, const ScreenAction* action) {
         }
         break;
     case 0x5350000B:
-        state = SpreadSheetGetRowState(this, this->unkDC);
+        state = SpreadSheetGetRowState(this, this->currentRow);
         p0 = params->GetInt(0);
         p1 = params->GetInt(1);
         SpreadSheetCompareSubActions(this, action, state, p0, p1);
         break;
     case 0x53500030:
         p0 = params->GetInt(0);
-        columnIndex = this->scrollX + p0;
+        columnIndex = this->firstColumn + p0;
         p1 = params->GetInt(1);
         SpreadSheetSetColStateFire(this, columnIndex, p1);
         break;
     case 0x53500031:
         p0 = params->GetInt(0);
-        columnIndex = this->scrollX + p0;
+        columnIndex = this->firstColumn + p0;
         p1 = params->GetInt(1);
         state = SpreadSheetGetColState(this, columnIndex);
         state += p1;
@@ -4317,71 +4223,70 @@ int SpreadSheet::HandleAction(ScreenMgr* mgr, const ScreenAction* action) {
         break;
     case 0x53500032:
         p0 = params->GetInt(0);
-        columnIndex = this->scrollX + p0;
+        columnIndex = this->firstColumn + p0;
         state = SpreadSheetGetColState(this, columnIndex);
         SpreadSheetSetColStateFire(this, columnIndex, state - params->GetInt(1));
         break;
     case 0x53500033:
-        columnIndex = this->scrollY;
+        columnIndex = this->currentColumn;
         p0 = params->GetInt(0);
         SpreadSheetSetColStateFire(this, columnIndex, p0);
         break;
     case 0x53500039:
-        columnIndex = this->scrollY - this->scrollX;
+        columnIndex = this->currentColumn - this->firstColumn;
         p0 = params->GetInt(0);
         p1 = params->GetInt(1);
-        SpreadSheetCompareSubActions(this, action, columnIndex, p0,
-                                     p1);
+        SpreadSheetCompareSubActions(this, action, columnIndex, p0, p1);
         break;
     case 0x53500034:
-        columnIndex = this->scrollY;
+        columnIndex = this->currentColumn;
         p0 = params->GetInt(0);
         state = SpreadSheetGetColState(this, columnIndex);
         state += p0;
         SpreadSheetSetColStateFire(this, columnIndex, state);
         break;
     case 0x53500035:
-        columnIndex = this->scrollY;
+        columnIndex = this->currentColumn;
         state = SpreadSheetGetColState(this, columnIndex);
         SpreadSheetSetColStateFire(this, columnIndex, state - params->GetInt(0));
         break;
     case 0x53500036:
-        columnIndex = this->scrollX;
+        columnIndex = this->firstColumn;
         p0 = params->GetInt(0);
         p1 = params->GetInt(1);
         SpreadSheetCompareSubActions(this, action, columnIndex, p0, p1);
         break;
     case 0x53500037:
-        state = SpreadSheetGetColState(this, this->scrollX + params->GetInt(0));
+        state = SpreadSheetGetColState(this, this->firstColumn + params->GetInt(0));
         p1 = params->GetInt(1);
         p2 = params->GetInt(2);
         SpreadSheetCompareSubActions(this, action, state, p1, p2);
         break;
     case 0x53500038:
-        rowIndex = this->unkE8 - this->scrollX;
-        if (this->rows < rowIndex) {
-            rowIndex = this->rows;
+        rowIndex = this->columnCount - this->firstColumn;
+        if (this->visibleColumns < rowIndex) {
+            rowIndex = this->visibleColumns;
         }
         p0 = params->GetInt(0);
         p1 = params->GetInt(1);
         SpreadSheetCompareSubActions(this, action, rowIndex, p0, p1);
         break;
     case 0x5350003A:
-        columnIndex = this->scrollY;
+        columnIndex = this->currentColumn;
         p0 = params->GetInt(0);
         p1 = params->GetInt(1);
         if (ScreenIntegerCompare(columnIndex, p0, p1) != 0 ||
-            (this->unkE8 == 1 && p1 != 1)) {
+            (this->columnCount == 1 && p1 != 1)) {
             this->ProcessSubActions(action, 0);
         }
         break;
     case 0x5350003C:
-        columnIndex = this->scrollY;
+        columnIndex = this->currentColumn;
         p0 = params->GetInt(0);
         p1 = params->GetInt(1);
         if (columnIndex == 0) {
             lhs = 0;
-        } else if (columnIndex == this->unkE8 - 1) {
+        } else if (columnIndex == this->columnCount - 1) {
             lhs = 2;
         } else {
             lhs = 1;
@@ -4389,7 +4294,7 @@ int SpreadSheet::HandleAction(ScreenMgr* mgr, const ScreenAction* action) {
         SpreadSheetCompareSubActions(this, action, lhs, p0, p1);
         break;
     case 0x5350003B:
-        state = SpreadSheetGetColState(this, this->scrollY);
+        state = SpreadSheetGetColState(this, this->currentColumn);
         p0 = params->GetInt(0);
         p1 = params->GetInt(1);
         SpreadSheetCompareSubActions(this, action, state, p0, p1);
@@ -4415,17 +4320,17 @@ int SpreadSheet::HandleAction(ScreenMgr* mgr, const ScreenAction* action) {
 void SpreadSheet::HandleEvent(ScreenMgr* mgr, int event, int arg) {
     switch (event) {
     case 0x407:
-        this->scrollX = 0;
-        this->unkD4 = 0;
-        this->scrollY = 0;
-        this->unkDC = 0;
-        (ScreenControl::m_pGameVariables)->SetIntArray(this->m_pad9C,
-            this->m_optionId, &this->scrollX, 4);
+        this->firstColumn = 0;
+        this->firstRow = 0;
+        this->currentColumn = 0;
+        this->currentRow = 0;
+        ScreenControl::m_pGameVariables->SetIntArray(this->m_pad9C,
+            this->m_optionId, &this->firstColumn, 4);
         this->RefreshCollection(1);
         this->RefreshOption(1);
         break;
     case 0x405:
-        if (this->unkE8 == 0 || this->unkEC == 0) {
+        if (this->columnCount == 0 || this->rowCount == 0) {
             this->RefreshCollection(0);
             this->RefreshOption(1);
         }
@@ -4443,32 +4348,32 @@ void SpreadSheet::ScrollDown(int delta) {
     int winMax;
     int position_in_window;
 
-    if (this->cellArray == 0 || this->unkEC < 1) {
+    if (this->hasGameVariables == 0 || this->rowCount < 1) {
         return;
     }
-    winMax = this->cols - 1;
-    if (delta >= this->unkEC) {
-        delta = delta % this->unkEC;
+    winMax = this->visibleRows - 1;
+    if (delta >= this->rowCount) {
+        delta = delta % this->rowCount;
     }
-    this->unkDC += delta;
-    position_in_window = this->unkDC - this->unkD4;
-    if (this->unkDC < this->unkEC) {
-        if (position_in_window >= this->cols) {
-            this->unkD4 = this->unkDC - winMax;
+    this->currentRow += delta;
+    position_in_window = this->currentRow - this->firstRow;
+    if (this->currentRow < this->rowCount) {
+        if (position_in_window >= this->visibleRows) {
+            this->firstRow = this->currentRow - winMax;
         }
-    } else if (this->flagF0 != 0) {
-        this->unkD4 = 0;
-        this->unkDC = 0;
+    } else if (this->wrap != 0) {
+        this->firstRow = 0;
+        this->currentRow = 0;
     } else {
-        this->unkDC = this->unkEC - 1;
-        this->unkD4 = this->unkEC - this->cols;
-        if (this->unkD4 < 0) {
-            this->unkD4 = 0;
+        this->currentRow = this->rowCount - 1;
+        this->firstRow = this->rowCount - this->visibleRows;
+        if (this->firstRow < 0) {
+            this->firstRow = 0;
         }
         delta = 0;
     }
-    if (delta != 0 && this->hasExtraRes != 0) {
-        play_ui_sound(this->extraResId);
+    if (delta != 0 && this->hasScrollSound != 0) {
+        play_ui_sound(this->scrollSoundId);
     }
     this->Update();
 }
@@ -4476,39 +4381,39 @@ void SpreadSheet::ScrollDown(int delta) {
 void SpreadSheet::ScrollUp(int delta) {
     int rem;
 
-    if (this->cellArray == 0 || this->unkEC < 1) {
+    if (this->hasGameVariables == 0 || this->rowCount < 1) {
         return;
     }
-    if (delta >= this->unkEC) {
-        delta = delta % this->unkEC;
+    if (delta >= this->rowCount) {
+        delta = delta % this->rowCount;
     }
-    this->unkDC -= delta;
-    if (this->unkDC >= 0) {
-        rem = (this->unkDC - this->unkD4) % this->cols;
+    this->currentRow -= delta;
+    if (this->currentRow >= 0) {
+        rem = (this->currentRow - this->firstRow) % this->visibleRows;
         if (rem < 0) {
-            this->unkD4 -= delta;
-            if (this->unkD4 < 0) {
-                this->unkD4 = 0;
+            this->firstRow -= delta;
+            if (this->firstRow < 0) {
+                this->firstRow = 0;
             }
         }
-    } else if (this->flagF0 != 0) {
-        this->unkDC = this->unkEC - 1;
-        this->unkD4 = this->unkEC - this->cols;
-        if (this->unkD4 < 0) {
-            this->unkD4 = 0;
+    } else if (this->wrap != 0) {
+        this->currentRow = this->rowCount - 1;
+        this->firstRow = this->rowCount - this->visibleRows;
+        if (this->firstRow < 0) {
+            this->firstRow = 0;
         }
     } else {
-        if (this->unkD4 != 0) {
-            this->unkD4 -= delta;
-            if (this->unkD4 < 0) {
-                this->unkD4 = 0;
+        if (this->firstRow != 0) {
+            this->firstRow -= delta;
+            if (this->firstRow < 0) {
+                this->firstRow = 0;
             }
         }
-        this->unkDC = 0;
+        this->currentRow = 0;
         delta = 0;
     }
-    if (delta != 0 && this->hasExtraRes != 0) {
-        play_ui_sound(this->extraResId);
+    if (delta != 0 && this->hasScrollSound != 0) {
+        play_ui_sound(this->scrollSoundId);
     }
     this->Update();
 }
@@ -4516,61 +4421,62 @@ void SpreadSheet::ScrollUp(int delta) {
 void SpreadSheet::ScrollLeft(int delta) {
     int rem;
 
-    if (this->cellArray == 0 || this->unkE8 < 1) {
+    if (this->hasGameVariables == 0 || this->columnCount < 1) {
         return;
     }
-    if (delta >= this->unkE8) {
-        delta = delta % this->unkE8;
+    if (delta >= this->columnCount) {
+        delta = delta % this->columnCount;
     }
-    this->scrollY -= delta;
-    if (this->scrollY >= 0) {
-        rem = (this->scrollY - this->scrollX) % this->rows;
+    this->currentColumn -= delta;
+    if (this->currentColumn >= 0) {
+        rem = (this->currentColumn - this->firstColumn) % this->visibleColumns;
         if (rem == -1) {
-            this->scrollX -= delta;
+            this->firstColumn -= delta;
         }
-    } else if (this->flagF0 != 0) {
-        this->scrollY = this->unkE8 - 1;
-        this->scrollX = this->unkE8 - this->scrollY - 1;
+    } else if (this->wrap != 0) {
+        this->currentColumn = this->columnCount - 1;
+        this->firstColumn = this->columnCount - this->currentColumn - 1;
     } else {
-        this->scrollX = 0;
-        this->scrollY = 0;
+        this->firstColumn = 0;
+        this->currentColumn = 0;
         delta = 0;
     }
-    if (delta != 0 && this->hasExtraRes != 0) {
-        play_ui_sound(this->extraResId);
+    if (delta != 0 && this->hasScrollSound != 0) {
+        play_ui_sound(this->scrollSoundId);
     }
     this->Update();
 }
+
 void SpreadSheet::ScrollRight(int delta) {
     int rem;
 
-    if (this->cellArray == 0 || this->unkE8 < 1) {
+    if (this->hasGameVariables == 0 || this->columnCount < 1) {
         return;
     }
-    if (delta >= this->unkE8) {
-        delta = delta % this->unkE8;
+    if (delta >= this->columnCount) {
+        delta = delta % this->columnCount;
     }
-    this->scrollY += delta;
-    rem = (this->scrollY - this->scrollX) % this->rows;
-    if (this->scrollY < this->unkE8) {
+    this->currentColumn += delta;
+    rem = (this->currentColumn - this->firstColumn) % this->visibleColumns;
+    if (this->currentColumn < this->columnCount) {
         if (rem == 0) {
-            this->scrollX += delta;
+            this->firstColumn += delta;
         }
-    } else if (this->flagF0 != 0) {
-        this->scrollX = 0;
-        this->scrollY = 0;
+    } else if (this->wrap != 0) {
+        this->firstColumn = 0;
+        this->currentColumn = 0;
     } else {
-        this->scrollY = this->unkE8 - 1;
+        this->currentColumn = this->columnCount - 1;
         delta = 0;
     }
-    if (delta != 0 && this->hasExtraRes != 0) {
-        play_ui_sound(this->extraResId);
+    if (delta != 0 && this->hasScrollSound != 0) {
+        play_ui_sound(this->scrollSoundId);
     }
     this->Update();
 }
 
 int SpreadSheet::get_current_row() {
-    return this->unkDC;
+    return this->currentRow;
 }
 
 void SpreadSheet::RefreshOption() {
@@ -4581,35 +4487,35 @@ void SpreadSheet::RefreshOption(int doUpdate) {
     if (ScreenControl::m_pGameVariables == 0) {
         return;
     }
-    (ScreenControl::m_pGameVariables)->GetIntArray(this->m_pad9C,
-        this->m_optionId, &this->scrollX, 4);
-    if (this->scrollY < 0 || this->unkE8 == 0) {
-        this->scrollY = 0;
-    } else if (this->scrollY >= this->unkE8) {
-        this->scrollY = this->unkE8 - 1;
+    ScreenControl::m_pGameVariables->GetIntArray(this->m_pad9C,
+        this->m_optionId, &this->firstColumn, 4);
+    if (this->currentColumn < 0 || this->columnCount == 0) {
+        this->currentColumn = 0;
+    } else if (this->currentColumn >= this->columnCount) {
+        this->currentColumn = this->columnCount - 1;
     }
-    if (this->scrollY < this->scrollX) {
-        this->scrollX = this->scrollY;
-    } else if (this->scrollY >= this->scrollX + this->rows) {
-        this->scrollX = this->scrollY - this->rows + 1;
+    if (this->currentColumn < this->firstColumn) {
+        this->firstColumn = this->currentColumn;
+    } else if (this->currentColumn >= this->firstColumn + this->visibleColumns) {
+        this->firstColumn = this->currentColumn - this->visibleColumns + 1;
     }
-    if (this->unkDC < 0 || this->unkEC == 0) {
-        this->unkDC = 0;
-    } else if (this->unkDC >= this->unkEC) {
-        this->unkDC = this->unkEC - 1;
+    if (this->currentRow < 0 || this->rowCount == 0) {
+        this->currentRow = 0;
+    } else if (this->currentRow >= this->rowCount) {
+        this->currentRow = this->rowCount - 1;
     }
-    if (this->unkDC < this->unkD4) {
-        this->unkD4 = this->unkDC;
-    } else if (this->unkDC >= this->unkD4 + this->cols) {
-        this->unkD4 = this->unkDC - this->cols + 1;
+    if (this->currentRow < this->firstRow) {
+        this->firstRow = this->currentRow;
+    } else if (this->currentRow >= this->firstRow + this->visibleRows) {
+        this->firstRow = this->currentRow - this->visibleRows + 1;
     }
-    if (this->unkEC <= this->cols) {
-        this->unkD4 = 0;
+    if (this->rowCount <= this->visibleRows) {
+        this->firstRow = 0;
     }
-    if (this->unkE8 <= this->rows) {
-        this->scrollX = 0;
+    if (this->columnCount <= this->visibleColumns) {
+        this->firstColumn = 0;
     }
-    if (this->cellArray != 0 && doUpdate != 0) {
+    if (this->hasGameVariables != 0 && doUpdate != 0) {
         this->Update();
     }
 }
@@ -4627,47 +4533,47 @@ void SpreadSheet::RefreshCollection(int doUpdate) {
     }
     this->ClearContents();
     this->AllocateCollection();
-    if (this->scrollY >= this->unkE8 && this->unkE8 > 0) {
-        this->scrollY = this->unkE8 - 1;
-        this->scrollX = this->scrollY - this->rows + 1;
-        if (this->scrollX < 0) {
-            this->scrollX = 0;
+    if (this->currentColumn >= this->columnCount && this->columnCount > 0) {
+        this->currentColumn = this->columnCount - 1;
+        this->firstColumn = this->currentColumn - this->visibleColumns + 1;
+        if (this->firstColumn < 0) {
+            this->firstColumn = 0;
         }
     }
-    if (this->unkDC >= this->unkEC && this->unkEC > 0) {
-        this->unkDC = this->unkEC - 1;
-        this->unkD4 = this->unkDC - this->cols + 1;
-        if (this->unkD4 < 0) {
-            this->unkD4 = 0;
+    if (this->currentRow >= this->rowCount && this->rowCount > 0) {
+        this->currentRow = this->rowCount - 1;
+        this->firstRow = this->currentRow - this->visibleRows + 1;
+        if (this->firstRow < 0) {
+            this->firstRow = 0;
         }
     }
-    if (this->cellArray != 0 && doUpdate != 0) {
+    if (this->hasGameVariables != 0 && doUpdate != 0) {
         this->Update();
     }
 }
 
 void SpreadSheet_text::AllocateCollection() {
-    (ScreenControl::m_pGameVariables)->FreeStringCollection(this->m_pad9C,
+    ScreenControl::m_pGameVariables->FreeStringCollection(this->m_pad9C,
         this->m_collectionId, this->strings,
-        this->unkE8 * this->unkEC);
+        this->columnCount * this->rowCount);
     this->strings = 0;
-    this->unkEC =
-        (ScreenControl::m_pGameVariables)->GetStringMatrixCollection(
-            this->m_pad9C, this->m_collectionId, &this->strings, this->unkE8);
+    this->rowCount =
+        ScreenControl::m_pGameVariables->GetStringMatrixCollection(
+            this->m_pad9C, this->m_collectionId, &this->strings, this->columnCount);
 }
 
 void SpreadSheet_image::AllocateCollection() {
     unsigned int count;
 
     count = 0;
-    (ScreenControl::m_pGameVariables)->FreeTextureCollection(this->m_pad9C,
+    ScreenControl::m_pGameVariables->FreeTextureCollection(this->m_pad9C,
         this->m_collectionId, &this->textures);
     this->textures.data = 0;
     this->textures.ready = 0;
-    this->unkEC =
-        (ScreenControl::m_pGameVariables)->GetTextureCollection(
+    this->rowCount =
+        ScreenControl::m_pGameVariables->GetTextureCollection(
             this->m_pad9C, this->m_collectionId, &this->textures, count);
-    this->unkE8 = count;
+    this->columnCount = count;
     this->textures.ready = 1;
 }
 
@@ -4678,31 +4584,31 @@ void SpreadSheet::SubmitOption() {
     if (ScreenControl::m_pGameVariables == 0) {
         return;
     }
-    (ScreenControl::m_pGameVariables)->SetIntArray(this->m_pad9C,
-        this->m_optionId, &this->scrollX, 4);
+    ScreenControl::m_pGameVariables->SetIntArray(this->m_pad9C,
+        this->m_optionId, &this->firstColumn, 4);
 }
 
 void SpreadSheet_text::ClearContents() {
     int count;
     ScreenText* text;
     StringObj* live;
-    unsigned int color;
+    ScreenColor color;
 
-    count = this->rows * this->cols;
-    if (this->unk118 == 0) {
+    count = this->visibleColumns * this->visibleRows;
+    if (this->cells == 0) {
         return;
     }
     for (int i = 0; i < count; i++) {
-        text = this->unk118[i];
+        text = this->cells[i];
         if (text != 0) {
             live = screen_text_live_string(text);
             if (live != 0) {
-                ((unsigned char*)&color)[0] = live->pfx.instance0.rgba[0];
-                ((unsigned char*)&color)[1] = live->pfx.instance0.rgba[1];
-                ((unsigned char*)&color)[2] = live->pfx.instance0.rgba[2];
-                ((unsigned char*)&color)[3] = live->pfx.instance0.rgba[3];
+                color.rgba.r = live->pfx.instance0.rgba[0];
+                color.rgba.g = live->pfx.instance0.rgba[1];
+                color.rgba.b = live->pfx.instance0.rgba[2];
+                color.rgba.a = live->pfx.instance0.rgba[3];
                 update_string_obj_pfx(live, text->font, "");
-                pfxfont_set_string_color(&live->pfx, &color);
+                pfxfont_set_string_color(&live->pfx, &color.value);
             }
         }
     }
@@ -4710,18 +4616,15 @@ void SpreadSheet_text::ClearContents() {
 
 void SpreadSheet_image::ClearContents() {
     int count;
-    int i;
 
-    count = this->rows * this->cols;
-    if (this->unk118 == 0) {
+    count = this->visibleColumns * this->visibleRows;
+    if (this->cells == 0) {
         return;
     }
-    i = 0;
-    while (i < count) {
-        if (this->unk118[i] != 0) {
-            this->unk118[i]->SetTexture(0);
+    for (int i = 0; i < count; i++) {
+        if (this->cells[i] != 0) {
+            this->cells[i]->SetTexture(0);
         }
-        i++;
     }
 }
 
@@ -4738,82 +4641,82 @@ void SpreadSheet_text::Update() {
     float pos;
     ScreenPoly* marker;
 
-    if (this->rows < 1 || this->cols < 1) {
+    if (this->visibleColumns < 1 || this->visibleRows < 1) {
         return;
     }
-    sourceCount = this->unkEC * this->unkE8;
-    if (this->unkEC < 1 || this->unkE8 < 1) {
+    sourceCount = this->rowCount * this->columnCount;
+    if (this->rowCount < 1 || this->columnCount < 1) {
         for (cell = 0; cell < sourceCount; cell++) {
-            ((ScreenNode*)this->unk118[cell])->SetVisible(0);
+            this->cells[cell]->SetVisible(0);
         }
     }
     if (this->strings == 0) {
         return;
     }
-    visibleRows = this->rows < this->unkE8 ? this->rows : this->unkE8;
-    visibleCols = this->cols < this->unkEC ? this->cols : this->unkEC;
-    for (y = 0; y < this->cols; y++) {
-        for (x = 0; x < this->rows; x++) {
-            source = x + this->scrollX +
-                     this->unkE8 * (y + this->unkD4);
-            cell = x + y * this->rows;
+    visibleRows = this->visibleColumns < this->columnCount ? this->visibleColumns : this->columnCount;
+    visibleCols = this->visibleRows < this->rowCount ? this->visibleRows : this->rowCount;
+    for (y = 0; y < this->visibleRows; y++) {
+        for (x = 0; x < this->visibleColumns; x++) {
+            source = x + this->firstColumn +
+                     this->columnCount * (y + this->firstRow);
+            cell = x + y * this->visibleColumns;
             if (y < visibleCols && x < visibleRows && source < sourceCount) {
-                ((ScreenNode*)this->unk118[cell])->Dispose();
+                this->cells[cell]->Dispose();
                 content = this->strings[source];
-                this->unk118[cell]->SetString(content);
-                ((ScreenNode*)this->unk118[cell])->Init();
-                ((ScreenNode*)this->unk118[cell])->SetVisible(1);
+                this->cells[cell]->SetString(content);
+                this->cells[cell]->Init();
+                this->cells[cell]->SetVisible(1);
                 if (this->useColor != 0) {
-                    if ((this->bindNodeB0 != 0 &&
-                         this->scrollY == x + this->scrollX) ||
-                        (this->bindNodeB4 != 0 &&
-                         this->unkDC == y + this->unkD4)) {
-                        this->unk118[cell]->SetColor(&this->color);
-                    } else if (this->bindNodeB0 != 0 || this->bindNodeB4 != 0) {
-                        this->unk118[cell]->SetColor(&this->cellColors[cell]);
+                    if ((this->hasColumnMarker != 0 &&
+                         this->currentColumn == x + this->firstColumn) ||
+                        (this->hasRowMarker != 0 &&
+                         this->currentRow == y + this->firstRow)) {
+                        this->cells[cell]->SetColor(&this->color);
+                    } else if (this->hasColumnMarker != 0 || this->hasRowMarker != 0) {
+                        this->cells[cell]->SetColor(&this->cellColors[cell]);
                     }
                 }
             } else {
-                ((ScreenNode*)this->unk118[cell])->SetVisible(0);
+                this->cells[cell]->SetVisible(0);
             }
-            if (this->bindNodeB0 != 0 &&
-                this->scrollY == x + this->scrollX) {
-                live = MK_LIVE(this->unk118[cell]->stringObj, (unsigned int)this->unk118[cell]->stringObjInstance);
+            if (this->hasColumnMarker != 0 &&
+                this->currentColumn == x + this->firstColumn) {
+                live = MK_LIVE(this->cells[cell]->stringObj, this->cells[cell]->stringObjInstance);
                 if (live != 0) {
                     pos = live->x;
                 } else {
-                    pos = this->unk118[cell]->seData->posX;
+                    pos = this->cells[cell]->seData->posX;
                 }
-                pos -= this->layout0[0];
-                this->nodeB0->SetVisible(1);
-                marker = (ScreenPoly*)this->nodeB0;
+                pos -= this->columnMarkerOffset.x;
+                this->columnMarker->SetVisible(1);
+                marker = this->columnMarker;
                 marker->offsetX = pos;
                 marker->offsetY = kGvFloatZero;
             }
         }
-        if (this->bindNodeB4 != 0 &&
-            this->unkDC == y + this->unkD4) {
-            cell = this->scrollY + y * this->rows -
-                   this->scrollX;
-            live = MK_LIVE(this->unk118[cell]->stringObj, (unsigned int)this->unk118[cell]->stringObjInstance);
+        if (this->hasRowMarker != 0 &&
+            this->currentRow == y + this->firstRow) {
+            cell = this->currentColumn + y * this->visibleColumns -
+                   this->firstColumn;
+            live = MK_LIVE(this->cells[cell]->stringObj, this->cells[cell]->stringObjInstance);
             if (live != 0) {
                 pos = 480 - live->y;
             } else {
-                pos = this->unk118[cell]->seData->posY;
+                pos = this->cells[cell]->seData->posY;
             }
-            pos -= this->layout1[1];
-            this->nodeB4->SetVisible(1);
-            marker = (ScreenPoly*)this->nodeB4;
+            pos -= this->rowMarkerOffset.y;
+            this->rowMarker->SetVisible(1);
+            marker = this->rowMarker;
             marker->offsetX = kGvFloatZero;
             marker->offsetY = pos;
         }
     }
-    if (this->unkE8 == 0 || this->unkEC == 0) {
-        if (this->nodeB0 != 0) {
-            this->nodeB0->SetVisible(0);
+    if (this->columnCount == 0 || this->rowCount == 0) {
+        if (this->columnMarker != 0) {
+            this->columnMarker->SetVisible(0);
         }
-        if (this->nodeB4 != 0) {
-            this->nodeB4->SetVisible(0);
+        if (this->rowMarker != 0) {
+            this->rowMarker->SetVisible(0);
         }
     }
     this->FireEvent(&screen_manager, 0x53500000, 0, 0);
@@ -4829,68 +4732,65 @@ void SpreadSheet_image::Update() {
     int source;
     int visibleRows;
     int visibleCols;
-    ScreenPoly* marker;
     _MKV3D markerPos;
     _MKV3D secondMarkerPos;
 
-    if (this->rows < 1 || this->cols < 1) {
+    if (this->visibleColumns < 1 || this->visibleRows < 1) {
         return;
     }
     if (this->textures.data == 0) {
         return;
     }
     sourceCount = this->textures.data->count;
-    if (this->unkEC < 1 || this->unkE8 < 1) {
+    if (this->rowCount < 1 || this->columnCount < 1) {
         for (cell = 0; cell < sourceCount; cell++) {
-            ((ScreenNode*)this->unk118[cell])->SetVisible(0);
+            this->cells[cell]->SetVisible(0);
         }
     }
     if (this->textures.ready == 0) {
         return;
     }
-    visibleRows = this->rows < this->unkE8 ? this->rows : this->unkE8;
-    visibleCols = this->cols < this->unkEC ? this->cols : this->unkEC;
-    for (y = 0; y < this->cols; y++) {
-        for (x = 0; x < this->rows; x++) {
-            source = x + this->scrollX +
-                     this->unkE8 * (y + this->unkD4);
-            cell = x + y * this->rows;
+    visibleRows = this->visibleColumns < this->columnCount ? this->visibleColumns : this->columnCount;
+    visibleCols = this->visibleRows < this->rowCount ? this->visibleRows : this->rowCount;
+    for (y = 0; y < this->visibleRows; y++) {
+        for (x = 0; x < this->visibleColumns; x++) {
+            source = x + this->firstColumn +
+                     this->columnCount * (y + this->firstRow);
+            cell = x + y * this->visibleColumns;
             if (y < visibleCols && x < visibleRows && source < sourceCount) {
-                ((ScreenNode*)this->unk118[cell])->Dispose();
-                this->unk118[cell]->SetTexture(this->textures.data->colors[source]);
-                ((ScreenNode*)this->unk118[cell])->Init();
-                ((ScreenNode*)this->unk118[cell])->SetVisible(1);
+                this->cells[cell]->Dispose();
+                this->cells[cell]->SetTexture(this->textures.data->colors[source]);
+                this->cells[cell]->Init();
+                this->cells[cell]->SetVisible(1);
             } else {
-                ((ScreenNode*)this->unk118[cell])->SetVisible(0);
+                this->cells[cell]->SetVisible(0);
             }
-            if (this->bindNodeB0 != 0 && y == 0 &&
-                this->scrollY == x + this->scrollX) {
-                this->unk118[cell]->GetPosition(0, &markerPos);
-                markerPos.x -= this->layout0[0];
-                markerPos.y -= this->layout0[1];
-                this->nodeB0->SetVisible(1);
-                marker = (ScreenPoly*)this->nodeB0;
-                marker->SetPositionOffset(&markerPos);
+            if (this->hasColumnMarker != 0 && y == 0 &&
+                this->currentColumn == x + this->firstColumn) {
+                this->cells[cell]->GetPosition(0, &markerPos);
+                markerPos.x -= this->columnMarkerOffset.x;
+                markerPos.y -= this->columnMarkerOffset.y;
+                this->columnMarker->SetVisible(1);
+                this->columnMarker->SetPositionOffset(&markerPos);
             }
         }
-        if (this->bindNodeB4 != 0 &&
-            this->unkDC == y + this->unkD4) {
-            cell = this->scrollY + y * this->rows -
-                   this->scrollX;
-            this->unk118[cell]->GetPosition(0, &secondMarkerPos);
-            secondMarkerPos.x -= this->layout1[0];
-            secondMarkerPos.y -= this->layout1[1];
-            this->nodeB4->SetVisible(1);
-            marker = (ScreenPoly*)this->nodeB4;
-            marker->SetPositionOffset(&secondMarkerPos);
+        if (this->hasRowMarker != 0 &&
+            this->currentRow == y + this->firstRow) {
+            cell = this->currentColumn + y * this->visibleColumns -
+                   this->firstColumn;
+            this->cells[cell]->GetPosition(0, &secondMarkerPos);
+            secondMarkerPos.x -= this->rowMarkerOffset.x;
+            secondMarkerPos.y -= this->rowMarkerOffset.y;
+            this->rowMarker->SetVisible(1);
+            this->rowMarker->SetPositionOffset(&secondMarkerPos);
         }
     }
-    if (this->unkE8 == 0 || this->unkEC == 0) {
-        if (this->nodeB0 != 0) {
-            this->nodeB0->SetVisible(0);
+    if (this->columnCount == 0 || this->rowCount == 0) {
+        if (this->columnMarker != 0) {
+            this->columnMarker->SetVisible(0);
         }
-        if (this->nodeB4 != 0) {
-            this->nodeB4->SetVisible(0);
+        if (this->rowMarker != 0) {
+            this->rowMarker->SetVisible(0);
         }
     }
     this->FireEvent(&screen_manager, 0x53500000, 0, 0);
@@ -5317,9 +5217,9 @@ char* mkGameVariables::GetString(int id) {
         get_gallery_page_number_string(temp_string_buf);
         return temp_string_buf;
     case 0x97:
-        return (char*)movelist_get_counter();
+        return movelist_get_counter();
     case 0x96:
-        return (char*)movelist_get_character_name();
+        return movelist_get_character_name();
     case 0x1f74:
         return pselect_get_player_name(0);
     case 0x1f75:
@@ -5476,7 +5376,7 @@ int mkGameVariables::GetStringCollection(int id, char*** out) {
         strings = (char**)ScreenUtil::Malloc(5 * sizeof(char*), 0, "Game Options: Text Collection");
         *out = strings;
         for (i = 0; i < 5; i++) {
-            strings[i] = get_string_by_id((unsigned int)(i + 6) | 0x10000);
+            strings[i] = get_string_by_id((i + 6) | 0x10000);
         }
         return 5;
     case 0x33f5:
@@ -5489,28 +5389,28 @@ int mkGameVariables::GetStringCollection(int id, char*** out) {
         strings = (char**)ScreenUtil::Malloc(2 * sizeof(char*), 0, "Game Options: Text Collection");
         *out = strings;
         for (i = 0; i < 2; i++) {
-            strings[i] = get_string_by_id((unsigned int)(i + 0xb) | 0x10000);
+            strings[i] = get_string_by_id((i + 0xb) | 0x10000);
         }
         return 2;
     case 0x33f8:
         strings = (char**)ScreenUtil::Malloc(4 * sizeof(char*), 0, "Game Options: Text Collection");
         *out = strings;
         for (i = 0; i < 4; i++) {
-            strings[i] = get_string_by_id((unsigned int)(i + 0xd) | 0x10000);
+            strings[i] = get_string_by_id((i + 0xd) | 0x10000);
         }
         return 4;
     case 0x37dd:
         strings = (char**)ScreenUtil::Malloc(2 * sizeof(char*), 0, "Game Options: Progressive scan");
         *out = strings;
         for (i = 0; i < 2; i++) {
-            strings[i] = get_string_by_id((unsigned int)(i + 0xb) | 0x10000);
+            strings[i] = get_string_by_id((i + 0xb) | 0x10000);
         }
         return 2;
     case 0x37dc:
         strings = (char**)ScreenUtil::Malloc(2 * sizeof(char*), 0, "Game Options: Wide screen adjust");
         *out = strings;
         for (i = 0; i < 2; i++) {
-            strings[i] = get_string_by_id((unsigned int)(i + 0xb) | 0x10000);
+            strings[i] = get_string_by_id((i + 0xb) | 0x10000);
         }
         return 2;
     }
@@ -5542,7 +5442,7 @@ char view_profile_stats_string9[16];
 int wager_load_koin_count_string_array(PLYR_NUM player) {
     char buffer[80];
 
-    if (player == 0 && p1_profile_status == 1) {
+    if (player == PLYR_NUM_PLYR1 && p1_profile_status == 1) {
         sprintf(buffer, "%d", p1_profile.common.koins[5]);
         strcpy(wager_p1_koin_count_string_matrix[0], buffer);
         sprintf(buffer, "%d", p1_profile.common.koins[4]);
@@ -5556,7 +5456,7 @@ int wager_load_koin_count_string_array(PLYR_NUM player) {
         sprintf(buffer, "%d", p1_profile.common.koins[0]);
         strcpy(wager_p1_koin_count_string_matrix[5], buffer);
         return 1;
-    } else if (player == 1 && p2_profile_status == 1) {
+    } else if (player == PLYR_NUM_PLYR2 && p2_profile_status == 1) {
         sprintf(buffer, "%d", p2_profile.common.koins[5]);
         strcpy(wager_p2_koin_count_string_matrix[0], buffer);
         sprintf(buffer, "%d", p2_profile.common.koins[4]);
@@ -5858,8 +5758,7 @@ void handle_paused_events(void) {
     int i;
     int flags;
 
-    i = 0;
-    do {
+    for (i = 0; i < 12; i++) {
         if (paused_event_queue[i].event == 0) {
             break;
         }
@@ -5869,12 +5768,11 @@ void handle_paused_events(void) {
                                            (flags == -1) ? 1 : 0, 0);
         } else {
             screen_manager.FireEvent(paused_event_queue[i].event,
-                                       flags & 0xFF, ((flags >> 8) & 0xFF));
+                                       flags & 0xFF, (flags >> 8) & 0xFF);
         }
         paused_event_queue[i].event = 0;
         paused_event_queue[i].flags = 0;
-        i += 1;
-    } while (i < 12);
+    }
 }
 
 int check_pause_screen_engine(void) {
@@ -5906,7 +5804,6 @@ static int check_allow_screen_engine_control(void) {
 }
 
 static float p_screen_engine_tick(void) {
-    ScreenMgr* mgr;
     int dt;
     int deferred;
     float rr;
@@ -5914,8 +5811,7 @@ static float p_screen_engine_tick(void) {
     rr = refresh_rate();
     dt = kMsPerSec / rr;
 
-    mgr = &screen_manager;
-    if (mgr->m_activeCount < 0) {
+    if (screen_manager.m_activeCount < 0) {
         movie_player_reset();
         screen_manager.Dispose(1);
         fxbanks_unload_by_owner(8);
@@ -5963,14 +5859,14 @@ void load_screen(const char* name, int slot, MkHdr* share_pdata, int unload_slot
         unload_section_slot(slot);
     }
 
-    current = MK_LIVE(screen_engine_client.share_pdata, (unsigned int)screen_engine_client.share_instance);
+    current = MK_LIVE(screen_engine_client.share_pdata, screen_engine_client.share_instance);
 
     if ((share_pdata == 0 || current == 0 || share_pdata == current) && share_pdata != 0) {
         screen_engine_client.share_pdata = share_pdata;
         screen_engine_client.share_instance = share_pdata->instance;
     }
 
-    loaded = (&screen_manager)->LoadScreen((char*)name, 1);
+    loaded = screen_manager.LoadScreen((char*)name, 1);
     if (loaded == 0) {
         return;
     }
@@ -6007,7 +5903,7 @@ void load_screen(const char* name, int slot, MkHdr* share_pdata, int unload_slot
             ctrl_pdata->field10 = 0;
             ctrl->flags_bits.skip_if_paused = 1;
         }
-        mk_insert((MkHdr*)ctrl, &tick->pdata_list_b);
+        mk_insert(&ctrl->hdr, &tick->pdata_list_b);
     }
 }
 
@@ -6035,37 +5931,28 @@ void preload_screen_data(const char* name, int slot) {
 }
 
 void wait_for_screen_close(void) {
-    float sleep;
-    int pid_base;
-    MkVtableMkproc* vtbl;
-
-    sleep = kSleepOne;
-    pid_base = 0x10000;
-    while (find_mkproc_pid(pid_base - 0x6FEF) != 0) {
-        _mkproc_sleep_ticks = sleep;
-        vtbl = (MkVtableMkproc*)aproc->hdr.vtbl;
-        vtbl->sleep();
+    while (find_mkproc_pid(SCREEN_ENGINE_PID) != 0) {
+        _mkproc_sleep_ticks = kSleepOne;
+        ((MkVtableMkproc*)aproc->hdr.vtbl)->sleep();
     }
 }
 
 void screen_share_pdata(MkHdr* share) {
-    mkScreenEngineClient* client;
     MkHdr* current;
 
-    client = &screen_engine_client;
-    current = MK_LIVE(client->share_pdata, (unsigned int)client->share_instance);
+    current = MK_LIVE(screen_engine_client.share_pdata, screen_engine_client.share_instance);
     if (share != 0 && current != 0 && share != current) {
         return;
     }
     if (share == 0) {
         return;
     }
-    client->share_pdata = share;
+    screen_engine_client.share_pdata = share;
     screen_engine_client.share_instance = share->instance;
 }
 
 void* get_screen_pdata(void) {
-    return MK_LIVE(screen_engine_client.share_pdata, (unsigned int)screen_engine_client.share_instance);
+    return MK_LIVE(screen_engine_client.share_pdata, screen_engine_client.share_instance);
 }
 
 void screen_engine_render(void) {
@@ -6099,20 +5986,18 @@ void screen_engine_cleanup(void) {
     screen_manager.Dispose(1);
     screen_engine_client.cleanup();
     pause_screen_engine_proc = 0;
-    destroy_mkprocs_pid(0x9011);
-    destroy_mkprocs_pid(0x901F);
+    destroy_mkprocs_pid(SCREEN_ENGINE_PID);
+    destroy_mkprocs_pid(SCREEN_ENGINE_CTRL_PID);
     memset(paused_event_queue, 0, sizeof(paused_event_queue));
 }
 
 char* get_current_screen_name(void) {
-    ScreenMgr* mgr;
     Screen* screen;
 
-    mgr = &screen_manager;
-    if (mgr->m_activeCount < 0) {
+    if (screen_manager.m_activeCount < 0) {
         screen = 0;
     } else {
-        screen = mgr->m_stack[mgr->m_activeCount];
+        screen = screen_manager.m_stack[screen_manager.m_activeCount];
     }
     if (screen == 0) {
         return 0;
@@ -6144,7 +6029,6 @@ void refresh_active_screen(void) {
 static float p_repeat_button_input(void) {
     RepeatButtonPdata* pdata;
     int user = -1;
-    float sleep;
 
     pdata = (RepeatButtonPdata*)apdata;
     if (pdata == 0) {
@@ -6174,8 +6058,7 @@ static float p_repeat_button_input(void) {
     } else {
         return kSleepNegOne;
     }
-    sleep = button_repeat_time;
-    return sleep;
+    return button_repeat_time;
 }
 
 unsigned int get_stick_bits(int port) {
@@ -6460,29 +6343,25 @@ static inline void SpreadSheetCompareSubActions(SpreadSheet* self, const ScreenA
 }
 
 static inline int SpreadSheetGetColState(SpreadSheet* self, int col) {
-    return (ScreenControl::m_pGameVariables)->GetColState(self->m_pad9C,
+    return ScreenControl::m_pGameVariables->GetColState(self->m_pad9C,
         self->m_collectionId, col);
 }
 
 static inline void SpreadSheetSetColStateFire(SpreadSheet* self, int col, int value) {
-    (ScreenControl::m_pGameVariables)->SetColState(self->m_pad9C,
+    ScreenControl::m_pGameVariables->SetColState(self->m_pad9C,
         self->m_collectionId, col, value);
-    SpreadSheetFireSpEvent(self, 0x53500001);
+    self->FireEvent(&screen_manager, 0x53500001, 0, 0);
 }
 
 static inline int SpreadSheetGetRowState(SpreadSheet* self, int row) {
-    return (ScreenControl::m_pGameVariables)->GetRowState(self->m_pad9C,
+    return ScreenControl::m_pGameVariables->GetRowState(self->m_pad9C,
         self->m_collectionId, row);
 }
 
 static inline void SpreadSheetSetRowStateFire(SpreadSheet* self, int row, int value) {
-    (ScreenControl::m_pGameVariables)->SetRowState(self->m_pad9C,
+    ScreenControl::m_pGameVariables->SetRowState(self->m_pad9C,
         self->m_collectionId, row, value);
-    SpreadSheetFireSpEvent(self, 0x53500000);
-}
-
-static inline void SpreadSheetFireSpEvent(SpreadSheet* self, int event) {
-    self->FireEvent(&screen_manager, event, 0, 0);
+    self->FireEvent(&screen_manager, 0x53500000, 0, 0);
 }
 
 static inline void TextItemFreeScrollState(TextItem* self) {
@@ -6495,10 +6374,6 @@ static inline void TextItemFreeScrollState(TextItem* self) {
         ScreenUtil::Free(self->editBuf);
         self->editBuf = 0;
     }
-}
-
-static inline void ProcessActionSubActions(const ScreenAction* action) {
-    action->m_object->ProcessSubActions(action, 0);
 }
 
 static inline MkObj* ScreenModelLive(const ScreenModel* self) {

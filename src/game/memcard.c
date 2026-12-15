@@ -14,10 +14,6 @@
 #include "mw/mwScreenEngineGlue.h"
 #include "runtime/utils.h"
 
-#define STR_SPACE " "
-#define STR_COUNT_UNIT "%d %s"
-#define STR_EMPTY_NAME ""
-
 static int states_when_device_present[7] = {0, 2, 5, 4, 6, 7, 3};
 static int states_when_device_error[4] = {3, 4, 6, 7};
 
@@ -43,9 +39,9 @@ ProfileCommon* p1_profile_common;
 #define SAVE_EVENT_PROGRESS 0x1FBB
 
 static char* get_storage_device_name(int device) {
-    char* name = (char*)STR_SPACE;
+    char* name = " ";
 
-    if (device < 0 || device >= 2) {
+    if (device < 0 || device >= STORAGE_MAX_DEVICES) {
         return name;
     }
     name = DEVICE_AT(device)->name;
@@ -68,7 +64,6 @@ void get_storage_device_name_list(char** out) {
 void check_format_or_recreate(void) {
     int device;
     int flag;
-    MkVtableMkproc* vtbl;
 
     for (device = 0; device < STORAGE_MAX_DEVICES; device++) {
         flag = 0;
@@ -92,8 +87,7 @@ void check_format_or_recreate(void) {
             format_request_flag[device] = 0;
         }
         _mkproc_sleep_ticks = 1.0f;
-        vtbl = aproc->vtbl;
-        vtbl->sleep();
+        aproc->vtbl->sleep();
         fire_screen_studio_event(PPWLS_EVENT_REFRESH, 0);
     }
 }
@@ -112,13 +106,13 @@ void format_or_recreate_right_device(void) {
     int device;
 
     device = wls_device_cursor + 1;
-    if (device >= 0 && device < 2) {
+    if (device >= 0 && device < STORAGE_MAX_DEVICES) {
         format_request_flag[device] = 1;
     }
 }
 
 void format_or_recreate_left_device(void) {
-    if (wls_device_cursor >= 0 && wls_device_cursor < 2) {
+    if (wls_device_cursor >= 0 && wls_device_cursor < STORAGE_MAX_DEVICES) {
         format_request_flag[wls_device_cursor] = 1;
     }
 }
@@ -134,7 +128,7 @@ static void create_mc_icon_list(GVTexturePair out, int device) {
         return;
     }
     for (i = 0; i < STORAGE_MAX_SLOTS; i++) {
-        icon = DEVICE_AT(device)->profiles[i].icon;
+        icon = DEVICE_AT(device)->profiles[i].common.icon;
         out.colors[i] = load_named_tga_from_slot(PPWLS_SCREEN_SLOT, ppwls_icon[icon].color);
     }
 }
@@ -147,46 +141,29 @@ void create_left_mc_icon_list(GVTexturePair out, int count) {
     create_mc_icon_list(out, wls_device_cursor);
 }
 
-static inline void clear_mcard_text_matrix(char** out) {
+static void get_storage_device_profile_names(int device, char** out) {
     int i;
 
     for (i = 0; i < STORAGE_MAX_SLOTS; i++) {
         out[i] = 0;
     }
+    if (device < 0) {
+        return;
+    }
+    if (device >= STORAGE_MAX_DEVICES) {
+        return;
+    }
+    for (i = 0; i < STORAGE_MAX_SLOTS; i++) {
+        out[i] = DEVICE_AT(device)->profiles[i].common.name;
+    }
 }
 
 void get_right_mcard_text_matrix(char** out) {
-    int i;
-    int device;
-
-    device = wls_device_cursor + 1;
-    clear_mcard_text_matrix(out);
-    if (device < 0) {
-        return;
-    }
-    if (device >= STORAGE_MAX_DEVICES) {
-        return;
-    }
-    for (i = 0; i < STORAGE_MAX_SLOTS; i++) {
-        out[i] = DEVICE_AT(device)->profiles[i].name;
-    }
+    get_storage_device_profile_names(wls_device_cursor + 1, out);
 }
 
 void get_left_mcard_text_matrix(char** out) {
-    int i;
-    int device;
-
-    device = wls_device_cursor;
-    clear_mcard_text_matrix(out);
-    if (device < 0) {
-        return;
-    }
-    if (device >= STORAGE_MAX_DEVICES) {
-        return;
-    }
-    for (i = 0; i < STORAGE_MAX_SLOTS; i++) {
-        out[i] = DEVICE_AT(device)->profiles[i].name;
-    }
+    get_storage_device_profile_names(wls_device_cursor, out);
 }
 
 char* get_right_storage_device_space_needed(void) {
@@ -200,16 +177,16 @@ char* get_right_storage_device_space_needed(void) {
     if (device < 0 || device >= STORAGE_MAX_DEVICES) {
         return result;
     }
-    needed = STORAGE_BLOCKS_REQUIRED - (int)DEVICE_AT(device)->freeBlocks;
+    needed = STORAGE_BLOCKS_REQUIRED - DEVICE_AT(device)->freeBlocks;
     if (needed < 0) {
         needed = 0;
     }
     if (needed == 1) {
         unit = nbc_find_text(0x1e, 1);
-        sprintf(result, STR_COUNT_UNIT, needed, unit);
+        sprintf(result, "%d %s", needed, unit);
     } else {
         unit = nbc_find_text(0x1f, 1);
-        sprintf(result, STR_COUNT_UNIT, needed, unit);
+        sprintf(result, "%d %s", needed, unit);
     }
     return right_full_card_space_string;
 }
@@ -218,16 +195,16 @@ int get_right_storage_device_display_status(void) {
     int device;
 
     device = wls_device_cursor + 1;
-    if (device < 0 || device >= 2) {
+    if (device < 0 || device >= STORAGE_MAX_DEVICES) {
         return -1;
     }
     return find_device_display_status(device);
 }
 
 static inline char* storage_device_display_name(int device) {
-    char* name = (char*)STR_EMPTY_NAME;
+    char* name = "";
 
-    if (device < 0 || device >= 2) {
+    if (device < 0 || device >= STORAGE_MAX_DEVICES) {
         return name;
     }
     name = get_storage_device_name(device);
@@ -238,10 +215,10 @@ static inline char* storage_device_display_name(int device) {
 }
 
 char* get_right_storage_device_name(void) {
-    char* name = (char*)STR_EMPTY_NAME;
+    char* name = "";
     int device = wls_device_cursor + 1;
 
-    if (device < 0 || device >= 2) {
+    if (device < 0 || device >= STORAGE_MAX_DEVICES) {
         return name;
     }
     name = get_storage_device_name(device);
@@ -257,25 +234,25 @@ char* get_left_storage_device_space_needed(void) {
     const char* unit;
 
     result = left_full_card_space_string;
-    if (wls_device_cursor < 0 || wls_device_cursor >= 2) {
+    if (wls_device_cursor < 0 || wls_device_cursor >= STORAGE_MAX_DEVICES) {
         return result;
     }
-    needed = STORAGE_BLOCKS_REQUIRED - (int)DEVICE_AT(wls_device_cursor)->freeBlocks;
+    needed = STORAGE_BLOCKS_REQUIRED - DEVICE_AT(wls_device_cursor)->freeBlocks;
     if (needed < 0) {
         needed = 0;
     }
     if (needed == 1) {
         unit = nbc_find_text(0x1e, 1);
-        sprintf(result, STR_COUNT_UNIT, needed, unit);
+        sprintf(result, "%d %s", needed, unit);
     } else {
         unit = nbc_find_text(0x1f, 1);
-        sprintf(result, STR_COUNT_UNIT, needed, unit);
+        sprintf(result, "%d %s", needed, unit);
     }
     return left_full_card_space_string;
 }
 
 int get_left_storage_device_status(void) {
-    if (wls_device_cursor < 0 || wls_device_cursor >= 2) {
+    if (wls_device_cursor < 0 || wls_device_cursor >= STORAGE_MAX_DEVICES) {
         return -1;
     }
     return find_device_display_status(wls_device_cursor);
@@ -330,7 +307,7 @@ void set_sal_cursor(int device) {
 }
 
 void set_wls_left_cursor(int device) {
-    if (device < 0 || device >= 2) {
+    if (device < 0 || device >= STORAGE_MAX_DEVICES) {
         wls_device_cursor = 0;
         return;
     }
@@ -376,7 +353,7 @@ int is_storage_device_full(int device) {
     StorageDevice* dev;
 
     dev = DEVICE_AT(device);
-    if (dev->freeBlocks < 0x3Au || (unsigned int)dev->freeBytes < 1u) {
+    if (dev->freeBlocks < STORAGE_BLOCKS_REQUIRED || (unsigned int)dev->freeBytes < 1u) {
         return 1;
     }
     return 0;
@@ -392,7 +369,7 @@ void kill_async_memcard_scan(void) {
 
 void reset_sg_status(StorageDevice* device, int slot) {
     device->inUse[slot] = 0;
-    set_profile_to_default((PlayerProfile*)&device->profiles[slot]);
+    set_profile_to_default(&device->profiles[slot]);
 }
 
 /* TODO: [provisional] linker-stripped (MAP UNUSED 0x68); body of reset_storage_device_status_structure's inlined slot loop, compiles to 0x60. */
@@ -429,7 +406,7 @@ int create_new_mk5_profile_file(int device) {
     int ok;
     StorageDevice* base;
 
-    if (device < 0 || device >= 2) {
+    if (device < 0 || device >= STORAGE_MAX_DEVICES) {
         return 0;
     }
     base = DEVICE_AT(device);
@@ -443,11 +420,11 @@ int create_new_mk5_profile_file(int device) {
     return ok;
 }
 
-int compare_checksums(const char* a, const char* b) {
+int compare_checksums(const char* left, const char* right) {
     int i;
 
     for (i = 0; i < 4; i++) {
-        if (*a++ != *b++) {
+        if (*left++ != *right++) {
             return 0;
         }
     }
@@ -465,7 +442,7 @@ void move_player_pin(unsigned char* src, unsigned char* dest) {
 void move_player_name(char* src, char* dest) {
     int i;
 
-    for (i = 0; i < 0xB; i++) {
+    for (i = 0; i < STORAGE_NAME_LEN; i++) {
         *dest++ = *src++;
     }
 }
@@ -482,8 +459,19 @@ void storage_status_change_calculations(int device) {
     }
 }
 
+static void start_load_message(int mode, int device) {
+    switch (mode) {
+    case 1:
+    case 2:
+        mcard_msg_read(device);
+        break;
+    default:
+        break;
+    }
+}
+
 int load_konquest_region_from_memcard_w_error(
-    int device, int slot, int arg, int region, void* buffer, char* cardName,
+    int device, int slot, int mode, int region, void* buffer, char* cardName,
     int nameLen, unsigned int* freeBlocks, int* freeBytes) {
     int result;
     int scratch;
@@ -500,17 +488,10 @@ int load_konquest_region_from_memcard_w_error(
         }
         while (cont == 0) {
             attempts = 2;
-            switch (arg) {
-            case 1:
-            case 2:
-                mcard_msg_read(device);
-                break;
-            default:
-                break;
-            }
+            start_load_message(mode, device);
             while (attempts-- != 0 && result != 0) {
                 result = load_from_memcard2(
-                    device, 0, (region - 1 + slot * 8) * SAVE_CHUNK_SIZE + 0x28B8, STR_EMPTY_NAME, "MKD", buffer,
+                    device, 0, (region - 1 + slot * 8) * SAVE_CHUNK_SIZE + STORAGE_LOAD_SIZE, "", "MKD", buffer,
                     SAVE_CHUNK_SIZE, cardName, nameLen, freeBlocks, freeBytes, &scratch);
             }
             if (result == 0 &&
@@ -569,14 +550,7 @@ int load_from_memcard_w_error(int device, int mode, void* settings, char* cardNa
         cont = 0;
         while (cont == 0) {
             cont = 2;
-            switch (mode) {
-                case 1:
-                case 2:
-                    mcard_msg_read(device);
-                    break;
-                default:
-                    break;
-            }
+            start_load_message(mode, device);
             while (cont-- != 0 && result != 0) {
                 result = load_from_memcard2(device, 0, 0, "", "MKD", settings,
                                             STORAGE_LOAD_SIZE, cardName, nameLen, freeBlocks,
@@ -612,6 +586,33 @@ int load_from_memcard_w_error(int device, int mode, void* settings, char* cardNa
             return 0;
         }
     }
+}
+
+static void start_save_message(int mode, int device) {
+    switch (mode) {
+    case 0:
+        break;
+    case 1:
+    case 6:
+    case 7:
+        mcard_msg_save(device);
+        break;
+    case 2:
+    case 8:
+        mcard_msg_auto_save(device);
+        break;
+    case 3:
+        mcard_msg_create(device);
+        break;
+    case 4:
+        mcard_msg_deleting_data(device);
+        break;
+    case 5:
+        mcard_msg_deleting_data(device);
+        break;
+    }
+    _mkproc_sleep_ticks = 3.0f;
+    aproc->vtbl->sleep();
 }
 
 static void end_save_message(int mode, int result, int device, int flag) {
@@ -680,35 +681,13 @@ int save_konquest_region_to_memcard_w_error(int device, int slot, int mode, cons
         resolved = 0;
         f_writing_to_memcard = 1;
         while (resolved == 0) {
-            switch (mode) {
-            case 1:
-            case 6:
-            case 7:
-                mcard_msg_save(device);
-                break;
-            case 2:
-            case 8:
-                mcard_msg_auto_save(device);
-                break;
-            case 3:
-                mcard_msg_create(device);
-                break;
-            case 4:
-                mcard_msg_deleting_data(device);
-                break;
-            case 5:
-                mcard_msg_deleting_data(device);
-                break;
-            }
-
-            _mkproc_sleep_ticks = 3.0f;
-            aproc->vtbl->sleep();
+            start_save_message(mode, device);
 
             tries = 2;
             while (tries-- != 0 && result != 0) {
                 result = save_to_memcard2(
                     device, 0,
-                    (region_index + (unsigned int)slot * 8) * SAVE_CHUNK_SIZE + 0x28B8,
+                    (region_index + (unsigned int)slot * 8) * SAVE_CHUNK_SIZE + STORAGE_LOAD_SIZE,
                     flag, "", "MKD", regionBuf, SAVE_CHUNK_SIZE,
                     freeBlocks, freeBytes, 0, flag, mode, 0);
             }
@@ -737,7 +716,6 @@ int save_konquest_region_to_memcard_w_error(int device, int slot, int mode, cons
 int save_settings_to_memcard_w_error(int device, int mode, const char* title,
                                      GameSettings* settings, int flag,
                                      unsigned int* freeBlocks, int* freeBytes) {
-    MkVtableMkproc* vtbl;
     int result;
     int resolved;
     int tries;
@@ -751,32 +729,7 @@ int save_settings_to_memcard_w_error(int device, int mode, const char* title,
     f_writing_to_memcard = 1;
     while (resolved == 0) {
         save_gsettings(device);
-        switch (mode) {
-        case 0:
-            break;
-        case 1:
-        case 6:
-        case 7:
-            mcard_msg_save(device);
-            break;
-        case 2:
-        case 8:
-            mcard_msg_auto_save(device);
-            break;
-        case 3:
-            mcard_msg_create(device);
-            break;
-        case 4:
-            mcard_msg_deleting_data(device);
-            break;
-        case 5:
-            mcard_msg_deleting_data(device);
-            break;
-        }
-
-        _mkproc_sleep_ticks = 3.0f;
-        vtbl = aproc->vtbl;
-        vtbl->sleep();
+        start_save_message(mode, device);
 
         tries = 2;
         resolved = 0;
@@ -807,7 +760,6 @@ int save_to_memcard_w_error(int device, int mode, const char* title, void* setti
     int result;
     int cont;
     int tries;
-    MkVtableMkproc* vtbl;
 
     result = 0;
     dev = DEVICE_AT(device);
@@ -824,42 +776,16 @@ int save_to_memcard_w_error(int device, int mode, const char* title, void* setti
             mu_access_progress = 0;
             fire_screen_studio_event(SAVE_EVENT_PROGRESS, 0);
             _mkproc_sleep_ticks = 1.0f;
-            vtbl = aproc->vtbl;
-            vtbl->sleep();
+            aproc->vtbl->sleep();
         }
         while (cont == 0) {
-            switch (mode) {
-            case 0:
-                break;
-            case 1:
-            case 6:
-            case 7:
-                mcard_msg_save(device);
-                break;
-            case 2:
-            case 8:
-                mcard_msg_auto_save(device);
-                break;
-            case 3:
-                mcard_msg_create(device);
-                break;
-            case 4:
-                mcard_msg_deleting_data(device);
-                break;
-            case 5:
-                mcard_msg_deleting_data(device);
-                break;
-            }
-            _mkproc_sleep_ticks = 3.0f;
-            vtbl = aproc->vtbl;
-            vtbl->sleep();
+            start_save_message(mode, device);
 
             if (mode == 3) {
                 mu_access_progress = 9;
                 fire_screen_studio_event(SAVE_EVENT_PROGRESS, 0);
                 _mkproc_sleep_ticks = 1.0f;
-                vtbl = aproc->vtbl;
-                vtbl->sleep();
+                aproc->vtbl->sleep();
                 tries = 2;
                 result = 4;
                 while (tries-- != 0 && result != 0) {
@@ -870,8 +796,7 @@ int save_to_memcard_w_error(int device, int mode, const char* title, void* setti
                 mu_access_progress = 0x12;
                 fire_screen_studio_event(SAVE_EVENT_PROGRESS, 0);
                 _mkproc_sleep_ticks = 1.0f;
-                vtbl = aproc->vtbl;
-                vtbl->sleep();
+                aproc->vtbl->sleep();
                 if (result == 0) {
                     unsigned int fileOffset;
                     int profileByteOffset;
@@ -901,8 +826,7 @@ int save_to_memcard_w_error(int device, int mode, const char* title, void* setti
                         mu_access_progress = profile * 7 + (chunk + 0x13);
                         fire_screen_studio_event(SAVE_EVENT_PROGRESS, 0);
                         _mkproc_sleep_ticks = 1.0f;
-                        vtbl = aproc->vtbl;
-                        vtbl->sleep();
+                        aproc->vtbl->sleep();
                         profile += 1;
                     }
                 }
@@ -922,8 +846,7 @@ int save_to_memcard_w_error(int device, int mode, const char* title, void* setti
                 mu_access_progress = 100;
                 fire_screen_studio_event(SAVE_EVENT_PROGRESS, 0);
                 _mkproc_sleep_ticks = 1.0f;
-                vtbl = aproc->vtbl;
-                vtbl->sleep();
+                aproc->vtbl->sleep();
             }
 
             mcard_msg_middle_sleep(mode, 0);
@@ -958,12 +881,16 @@ int save_to_memcard_w_error(int device, int mode, const char* title, void* setti
     }
 }
 
-static inline void name_empty_storage_profiles(StorageDevice* base) {
+static void update_empty_name_to_current_language(int device) {
     int i;
+    StorageDevice* base;
 
-    for (i = 0; i < STORAGE_MAX_SLOTS; i++) {
-        if (base->profiles[i].present == 0) {
-            strcpy(base->profiles[i].name, nbc_find_text(7, 1));
+    if (device >= 0 && device < STORAGE_MAX_DEVICES && DEVICE_AT(device)->status == STORAGE_STATUS_OK) {
+        base = DEVICE_AT(device);
+        for (i = 0; i < STORAGE_MAX_SLOTS; i++) {
+            if (base->profiles[i].present == 0) {
+                strcpy(base->profiles[i].common.name, nbc_find_text(7, 1));
+            }
         }
     }
 }
@@ -973,15 +900,13 @@ void insert_mu(int device, int arg1, int arg2) {
     if (g_bMemCardScreensDisabled == 1) {
         return;
     }
-    if (device < 0 || device >= 2) {
+    if (device < 0 || device >= STORAGE_MAX_DEVICES) {
         reset_storage_device_status_structure(device);
         return;
     }
     load_from_memcard_w_error(device, 2, &DEVICE_AT(device)->settings, DEVICE_AT(device)->name, STORAGE_NAME_LEN,
                               &DEVICE_AT(device)->freeBlocks, &DEVICE_AT(device)->freeBytes);
-    if (device >= 0 && device < 2 && DEVICE_AT(device)->status == 0) {
-        name_empty_storage_profiles(DEVICE_AT(device));
-    }
+    update_empty_name_to_current_language(device);
 }
 
 void remove_mu(int device, int arg1, int arg2) {
@@ -989,8 +914,8 @@ void remove_mu(int device, int arg1, int arg2) {
         return;
     }
     reset_storage_device_status_structure(device);
-    DEVICE_AT(device)->status = 1;
-    strcpy(DEVICE_AT(device)->name, STR_EMPTY_NAME);
+    DEVICE_AT(device)->status = STORAGE_STATUS_ABSENT;
+    strcpy(DEVICE_AT(device)->name, "");
     DEVICE_AT(device)->freeBlocks = 0;
     DEVICE_AT(device)->freeBytes = 0;
 }
@@ -1003,7 +928,7 @@ int init_memcard(void) {
     if (ok != 0) {
         reset_all_storage_devices_status_structure();
         for (i = 0; i < STORAGE_MAX_DEVICES; i++) {
-            DEVICE_AT(i)->status = 1;
+            DEVICE_AT(i)->status = STORAGE_STATUS_ABSENT;
         }
     }
     return ok;

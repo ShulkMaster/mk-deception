@@ -19,7 +19,7 @@ void jab_attach_drink_obj_to_hand(MkObj* drink, Vec* offset, const Vec* angles);
 void jab_start_jade_boomerang_throw(MkProcLatch* proc_ref, MkObjRef* boomerang_ref, float unused_parameter);
 void jab_stop_dragon_king_shake(void);
 void jab_destroy_drink_obj_in_hand(void);
-void jab_flash_screen(int color, float intensity, float duration);
+void jab_flash_screen(int count, float off_time, float on_time);
 void initialize_clone_lights(LightDef** definitions);
 void jab_shake_dragon_king(float distance, float speed);
 void jab_release_jade_boomerang(MkProcLatch* proc_ref);

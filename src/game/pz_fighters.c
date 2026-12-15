@@ -28,8 +28,6 @@
 
 #define PZ_FIGHTER_DISTANCE_FIXED 0x04
 
-struct PuzzleProjectile;
-
 struct FirstMoveMadeRow {
     MkProcEntryFn reaction;
     unsigned int percent;
@@ -213,40 +211,6 @@ static inline void pz_fighter_start_immediate_request(
     }
 }
 
-static inline void pz_fighter_check_board_spread(
-    unsigned int player, unsigned int block_count,
-    unsigned int chain_count, int use_chain_count,
-    unsigned int* block_line, int* old_position_state_in_center) {
-    unsigned int player1_blocks;
-    unsigned int player2_blocks;
-    unsigned int favored_player;
-    int difference;
-
-    favored_player = 0;
-    puzzle_fighter_get_num_blocks_on_screen(
-        &player1_blocks, &player2_blocks);
-    if (player2_blocks < player1_blocks) {
-        favored_player = 1;
-    }
-    difference = (int)player1_blocks - (int)player2_blocks;
-    if (difference < 0) {
-        difference *= -1;
-    }
-    if (difference < 8) {
-        *block_line = player1_blocks;
-        *old_position_state_in_center = 1;
-    } else if (difference >= 12 && *old_position_state_in_center == 1) {
-        *old_position_state_in_center = 0;
-        if (*block_line > 25 && *block_line < 65 &&
-            player == favored_player &&
-            (block_count > 6 ||
-             (use_chain_count != 0 && chain_count > 2))) {
-            *old_position_state_in_center = 0;
-            pz_fighter_fight_request(player, 0, 0, 8);
-        }
-    }
-}
-
 static inline void pz_fighter_breakout_of_random_fatality(void) {
     if (g_pz_fighters_engine.random_fatality_active == 1 &&
         g_pz_fighters_engine.fighter_move.player != 0 &&
@@ -293,9 +257,41 @@ static inline void pz_fighter_queue_super_move(unsigned int player) {
     }
 }
 
-void pz_fighter_event(PuzzleFighterEvent* event) {
+static inline void pz_fighter_state_change_move_check(
+    unsigned int player, unsigned int block_count,
+    unsigned int chain_count) {
     static unsigned int block_line;
     static int old_position_state_in_center;
+    unsigned int player1_blocks;
+    unsigned int player2_blocks;
+    unsigned int favored_player;
+    int difference;
+
+    favored_player = 0;
+    puzzle_fighter_get_num_blocks_on_screen(
+        &player1_blocks, &player2_blocks);
+    if (player2_blocks < player1_blocks) {
+        favored_player = 1;
+    }
+    difference = (int)player1_blocks - (int)player2_blocks;
+    if (difference < 0) {
+        difference *= -1;
+    }
+    if (difference < 8) {
+        block_line = player1_blocks;
+        old_position_state_in_center = 1;
+    } else if (difference >= 12 && old_position_state_in_center == 1) {
+        old_position_state_in_center = 0;
+        if (block_line > 25 && block_line < 65 &&
+            player == favored_player &&
+            (block_count > 6 || chain_count > 2)) {
+            old_position_state_in_center = 0;
+            pz_fighter_fight_request(player, 0, 0, 8);
+        }
+    }
+}
+
+void pz_fighter_event(PuzzleFighterEvent* event) {
     unsigned int block_count;
     unsigned int chain_count;
 
@@ -562,9 +558,8 @@ void pz_fighter_event(PuzzleFighterEvent* event) {
     case 6:
         chain_count = event->chain_count;
         block_count = event->block_count;
-        pz_fighter_check_board_spread(
-            event->player, block_count, chain_count, 1,
-            &block_line, &old_position_state_in_center);
+        pz_fighter_state_change_move_check(
+            event->player, block_count, chain_count);
         pz_fighter_fight_request(
             event->player, event->block_count,
             (unsigned int)event->chain_count, 1);
@@ -591,9 +586,8 @@ void pz_fighter_event(PuzzleFighterEvent* event) {
                 }
             }
             block_count = event->block_count;
-            pz_fighter_check_board_spread(
-                event->player, block_count, 0, 0,
-                &block_line, &old_position_state_in_center);
+            pz_fighter_state_change_move_check(
+                event->player, block_count, 0);
             pz_fighter_fight_request(
                 event->player, event->block_count, 0, 0);
             g_pz_fighters_engine.start_flag_bits.player0_started = 1;
@@ -728,7 +722,7 @@ static void pz_fighter_clear_out_buffered_msgs(unsigned int priority)
         }
     }
 }
-static inline void pz_fighter_request_breakout(
+static void pz_fighter_should_issue_move_breakout(
     unsigned int player, unsigned int priority)
 {
     if (g_pz_fighters_engine.random_fatality_active == 1) {
@@ -774,34 +768,24 @@ static int pz_fighter_accept_new_move(
     }
     return 1;
 }
+static inline int pz_super_bar_above(unsigned int player, float level) {
+    if (puzzle_fighter_get_super_bar_level(player) > level) {
+        return 1;
+    }
+    return 0;
+}
+
 static int pz_fighter_continuation_move(
     unsigned int player, unsigned int move, unsigned int priority,
     unsigned int event_type)
 {
-    int super_ready;
-    if (g_pz_fighters_engine.random_fatality_active == 1) {
-        if (priority <= 14) {
-            if (puzzle_fighter_get_super_bar_level(0) > 0.95f) {
-                super_ready = 1;
-            } else {
-                super_ready = 0;
-            }
-            if (super_ready == 0) {
-                if (puzzle_fighter_get_super_bar_level(1) > 0.95f) {
-                    super_ready = 1;
-                } else {
-                    super_ready = 0;
-                }
-                if (super_ready == 0 &&
-                    g_pz_fighters_engine.immediate_request_active == 0) {
-                    goto check_continuation;
-                }
-            }
-        }
+    if (g_pz_fighters_engine.random_fatality_active == 1 &&
+        (priority > 14 || pz_super_bar_above(0, 0.95f) ||
+         pz_super_bar_above(1, 0.95f) ||
+         g_pz_fighters_engine.immediate_request_active != 0)) {
         pz_fighter_disallow_continuation();
         return 0;
     }
-check_continuation:
     if (g_pz_fighters_engine.random_fatality_active == 1 &&
         g_pz_fighters_engine.fighter_move.player == player &&
         g_pz_fighters_engine.fighter_move.runtime_bits.enabled == 1 &&
@@ -860,7 +844,7 @@ static void pz_fighter_fight_request(
 
     pz_fighter_clear_out_buffered_msgs(priority);
 
-    pz_fighter_request_breakout(player, priority);
+    pz_fighter_should_issue_move_breakout(player, priority);
 
     if (event_type == 3) {
         pz_fighter_buffer_new_move(1, player, move, priority);
@@ -1069,13 +1053,6 @@ void pz_fighter_classify_move_8012260C(
     }
 }
 
-static inline int pz_super_bar_above(unsigned int player, float level) {
-    if (puzzle_fighter_get_super_bar_level(player) > level) {
-        return 1;
-    }
-    return 0;
-}
-
 static int is_special_move_pending(void) {
     unsigned int index;
 
@@ -1087,8 +1064,8 @@ static int is_special_move_pending(void) {
     return 0;
 }
 
-static inline int pz_fighter_state_pair_invalid(int first, int second) {
-    switch (first) {
+static int are_any_fighters_doing_anything_useful(void) {
+    switch (g_pz_fighters_engine.fighter_state[0]) {
     case 0:
     case 1:
     case 5:
@@ -1096,7 +1073,7 @@ static inline int pz_fighter_state_pair_invalid(int first, int second) {
     default:
         return 1;
     }
-    switch (second) {
+    switch (g_pz_fighters_engine.fighter_state[1]) {
     default:
         return 1;
     case 0:
@@ -1168,8 +1145,8 @@ static float p_puzzle_fighter_master(void) {
             g_pz_fighters_engine.pending_balance;
 
         g_pz_fighters_engine.balance_update_timer = 360;
-        if ((float)balance_step > 0.1f ||
-            (float)balance_step < -0.1f) {
+        if (balance_step > 0.1f ||
+            balance_step < -0.1f) {
             g_pz_fighters_engine.balance_out_of_range = 1;
         } else {
             g_pz_fighters_engine.balance_out_of_range = 0;
@@ -1198,7 +1175,7 @@ static float p_puzzle_fighter_master(void) {
         } else {
             pending_active = is_special_move_pending();
             if (pending_active == 1 &&
-                pz_fighter_state_pair_invalid(state1, state2) == 0) {
+                are_any_fighters_doing_anything_useful() == 0) {
                 xfer_proc(
                     g_game_info.plyr0.idle_proc,
                     p_plyr_pz_fighter_entry);
@@ -1247,34 +1224,19 @@ static int pz_fighter_check_for_player_to_center_position_control(void) {
     float wall_dz;
     unsigned int player1_busy;
     unsigned int player2_busy;
-    int super_ready;
 
-    if (g_pz_fighters_engine.fighter_state[0] != 8 &&
-        g_pz_fighters_engine.fighter_state[1] != 8 &&
-        g_pz_fighters_engine.fighter_state[0] != 2 &&
-        g_pz_fighters_engine.fighter_state[1] != 2) {
-        if (puzzle_fighter_get_super_bar_level(0) > 0.98f) {
-            super_ready = 1;
-        } else {
-            super_ready = 0;
-        }
-        if (super_ready != 1) {
-            if (puzzle_fighter_get_super_bar_level(1) > 0.98f) {
-                super_ready = 1;
-            } else {
-                super_ready = 0;
-            }
-            if (super_ready != 1 &&
-                g_pz_fighters_engine.super_move_active != 1 &&
-                g_game_info.plyr0.slot.pdata->state != 0x605 &&
-                g_game_info.plyr1.slot.pdata->state != 0x605) {
-                goto apply_control;
-            }
-        }
+    if (g_pz_fighters_engine.fighter_state[0] == 8 ||
+        g_pz_fighters_engine.fighter_state[1] == 8 ||
+        g_pz_fighters_engine.fighter_state[0] == 2 ||
+        g_pz_fighters_engine.fighter_state[1] == 2 ||
+        pz_super_bar_above(0, 0.98f) == 1 ||
+        pz_super_bar_above(1, 0.98f) == 1 ||
+        g_pz_fighters_engine.super_move_active == 1 ||
+        g_game_info.plyr0.slot.pdata->state == 0x605 ||
+        g_game_info.plyr1.slot.pdata->state == 0x605) {
+        return 0;
     }
-    return 0;
 
-apply_control:
     if (g_pz_fighters_engine.fighter_state[0] == 0 ||
         g_pz_fighters_engine.fighter_state[0] == 1) {
         player1_busy = 0;
@@ -1428,9 +1390,49 @@ apply_control:
     return 0;
 }
 
+static int pz_fighter_check_in_desired_position_backwards_only(
+    unsigned int player) {
+    int result;
+    float distance;
+
+    g_pz_fighters_engine.fighters_positioned = result = 0;
+    distance = pz_fighter_signed_idle_distance(player);
+    if (distance < -0.1f) {
+        if (player == 0) {
+            g_pz_fighters_engine.fighter_state[0] = 1;
+        } else if (player == 1) {
+            g_pz_fighters_engine.fighter_state[1] = 1;
+        }
+        xfer_proc(
+            pz_fighter_player_proc(player),
+            pz_fighter_move_into_desired_position);
+        result = 1;
+    }
+    return result;
+}
+
+static int pz_fighter_check_in_desired_position(unsigned int player) {
+    int result;
+    float distance;
+
+    g_pz_fighters_engine.fighters_positioned = result = 0;
+    distance = pz_fighter_signed_idle_distance(player);
+    if (distance < -0.1f || distance > 0.1f) {
+        if (player == 0) {
+            g_pz_fighters_engine.fighter_state[0] = 1;
+        } else if (player == 1) {
+            g_pz_fighters_engine.fighter_state[1] = 1;
+        }
+        xfer_proc(
+            pz_fighter_player_proc(player),
+            pz_fighter_move_into_desired_position);
+        result = 1;
+    }
+    return result;
+}
+
 static int pz_fighter_individual_plyr_do_something(
     unsigned int player, unsigned int other_state) {
-    int result;
     float player_distance;
     float signed_distance;
 
@@ -1491,39 +1493,12 @@ static int pz_fighter_individual_plyr_do_something(
     }
 
     if (other_state == 4) {
-        g_pz_fighters_engine.fighters_positioned = result = 0;
-        signed_distance = pz_fighter_signed_idle_distance(player);
-        if (signed_distance < -0.1f) {
-            if (player == 0) {
-                g_pz_fighters_engine.fighter_state[0] = 1;
-            } else if (player == 1) {
-                g_pz_fighters_engine.fighter_state[1] = 1;
-            }
-            xfer_proc(
-                pz_fighter_player_proc(player),
-                pz_fighter_move_into_desired_position);
-            return 1;
-        }
-    } else {
-        g_pz_fighters_engine.fighters_positioned = result = 0;
-        signed_distance = pz_fighter_signed_idle_distance(player);
-        if (signed_distance < -0.1f || signed_distance > 0.1f) {
-            if (player == 0) {
-                g_pz_fighters_engine.fighter_state[0] = 1;
-            } else if (player == 1) {
-                g_pz_fighters_engine.fighter_state[1] = 1;
-            }
-            xfer_proc(
-                pz_fighter_player_proc(player),
-                pz_fighter_move_into_desired_position);
-            result = 1;
-        }
+        return pz_fighter_check_in_desired_position_backwards_only(player);
     }
-    return result;
+    return pz_fighter_check_in_desired_position(player);
 }
 
-static int pz_fighters_idle_process(void) {
-    PuzzleFightersEngine* fighters;
+static int pz_fighter_check_in_desired_positions(void) {
     MkObj* player1;
     MkObj* player2;
     float dx;
@@ -1532,43 +1507,46 @@ static int pz_fighters_idle_process(void) {
     float player2_distance;
     int moved;
 
-    fighters = &g_pz_fighters_engine;
-    if (fighters->positioning_active == 0) {
-        fighters->fighters_positioned = moved = 0;
-        player1 = g_game_info.plyr0.slot.mirror_a;
-        dz = player1->pos.value.z - fighters->player1_idle.z;
-        dx = player1->pos.value.x - fighters->player1_idle.x;
-        player1_distance = dx * dx + dz * dz;
-        if (dx > 0.0f) {
-            player1_distance = -1.0f * player1_distance;
-        }
-        player2 = g_game_info.plyr1.slot.mirror_a;
-        dx = player2->pos.value.x - g_pz_fighters_engine.player2_idle.x;
-        player2_distance = player2->pos.value.z - g_pz_fighters_engine.player2_idle.z;
-        player2_distance = dx * dx + player2_distance * player2_distance;
-        if (dx < 0.0f) {
-            player2_distance = player2_distance * -1.0f;
-        }
-        if (player1_distance < -0.1f || player1_distance > 0.1f) {
-            g_pz_fighters_engine.fighter_state[0] = 1;
-            xfer_proc(
-                g_game_info.plyr0.idle_proc,
-                pz_fighter_move_into_desired_position);
-            moved = 1;
-        }
-        if (player2_distance < -0.1f || player2_distance > 0.1f) {
-            g_pz_fighters_engine.fighter_state[1] = 1;
-            xfer_proc(
-                g_game_info.plyr1.idle_proc,
-                pz_fighter_move_into_desired_position);
-            moved = 1;
-        }
-        if (moved == 1) {
-            fighters->positioning_active = 1;
-            return 1;
-        }
+    g_pz_fighters_engine.fighters_positioned = 0;
+    moved = 0;
+    player1 = g_game_info.plyr0.slot.mirror_a;
+    dx = player1->pos.value.x - g_pz_fighters_engine.player1_idle.x;
+    dz = player1->pos.value.z - g_pz_fighters_engine.player1_idle.z;
+    player1_distance = dx * dx + dz * dz;
+    if (dx > 0.0f) {
+        player1_distance = -1.0f * player1_distance;
     }
-    fighters->positioning_active = 0;
+    player2 = g_game_info.plyr1.slot.mirror_a;
+    dx = player2->pos.value.x - g_pz_fighters_engine.player2_idle.x;
+    dz = player2->pos.value.z - g_pz_fighters_engine.player2_idle.z;
+    player2_distance = dx * dx + dz * dz;
+    if (dx < 0.0f) {
+        player2_distance = -1.0f * player2_distance;
+    }
+    if (player1_distance < -0.1f || player1_distance > 0.1f) {
+        g_pz_fighters_engine.fighter_state[0] = 1;
+        xfer_proc(
+            g_game_info.plyr0.idle_proc,
+            pz_fighter_move_into_desired_position);
+        moved = 1;
+    }
+    if (player2_distance < -0.1f || player2_distance > 0.1f) {
+        g_pz_fighters_engine.fighter_state[1] = 1;
+        xfer_proc(
+            g_game_info.plyr1.idle_proc,
+            pz_fighter_move_into_desired_position);
+        moved = 1;
+    }
+    return moved;
+}
+
+static int pz_fighters_idle_process(void) {
+    if (g_pz_fighters_engine.positioning_active == 0 &&
+        pz_fighter_check_in_desired_positions() == 1) {
+        g_pz_fighters_engine.positioning_active = 1;
+        return 1;
+    }
+    g_pz_fighters_engine.positioning_active = 0;
     g_pz_fighters_engine.fighters_positioned = 1;
     if (pz_fighter_check_fatality_random_event() == 1) {
         return 1;
@@ -1577,52 +1555,13 @@ static int pz_fighters_idle_process(void) {
 }
 
 static int pz_fighters_inside_super_move_scenerio(void) {
-    MkObj* player1;
-    MkObj* player2;
-    float dx;
-    float dz;
-    float player2_z;
-    float player1_distance;
-    float player2_distance;
-    int moved;
     int player;
     int dispatch;
 
-    if (g_pz_fighters_engine.positioning_active == 0) {
-        g_pz_fighters_engine.fighters_positioned = moved = 0;
-        player1 = g_game_info.plyr0.slot.mirror_a;
-        dz = player1->pos.value.z - g_pz_fighters_engine.player1_idle.z;
-        dx = player1->pos.value.x - g_pz_fighters_engine.player1_idle.x;
-        player1_distance = dx * dx + dz * dz;
-        if (dx > 0.0f) {
-            player1_distance = -1.0f * player1_distance;
-        }
-        player2 = g_game_info.plyr1.slot.mirror_a;
-        dx = player2->pos.value.x - g_pz_fighters_engine.player2_idle.x;
-        player2_z = player2->pos.value.z;
-        player2_distance = player2_z - g_pz_fighters_engine.player2_idle.z;
-        player2_distance = dx * dx + player2_distance * player2_distance;
-        if (dx < 0.0f) {
-            player2_distance = -1.0f * player2_distance;
-        }
-        if (player1_distance < -0.1f || player1_distance > 0.1f) {
-            g_pz_fighters_engine.fighter_state[0] = 1;
-            xfer_proc(
-                g_game_info.plyr0.idle_proc,
-                pz_fighter_move_into_desired_position);
-            moved = 1;
-        }
-        if (player2_distance < -0.1f || player2_distance > 0.1f) {
-            g_pz_fighters_engine.fighter_state[1] = 1;
-            xfer_proc(
-                g_game_info.plyr1.idle_proc,
-                pz_fighter_move_into_desired_position);
-            moved = 1;
-        }
-        if (moved == 1) {
-            g_pz_fighters_engine.positioning_active = 1;
-            return 1;
-        }
+    if (g_pz_fighters_engine.positioning_active == 0 &&
+        pz_fighter_check_in_desired_positions() == 1) {
+        g_pz_fighters_engine.positioning_active = 1;
+        return 1;
     }
 
     g_pz_fighters_engine.positioning_active = 0;
@@ -1679,8 +1618,9 @@ static inline void pz_fighter_pop_pending_event(void) {
     g_pz_fighters_engine.fighter_move.policy_word = 0;
 }
 
-/* TODO: [provisional] linker-stripped (MAP UNUSED 0x108); body of the copies inlined in both pending-move handlers, compiles to 0xF0. */
-static void pz_fighter_handle_bomb_reaction(void) {
+static int pz_fighter_handle_bomb_reaction(void) {
+    int handled = 0;
+
     pz_fighter_shake_camera(3, 0.02f);
     g_pz_fighters_engine.fighter_move.mode = 15;
     if (g_game_info.plyr0.slot.pdata->state != 0x605 ||
@@ -1690,6 +1630,7 @@ static void pz_fighter_handle_bomb_reaction(void) {
         xfer_proc(
             g_game_info.plyr0.idle_proc,
             pz_fighters_react_to_bomb_explosion);
+        handled = 1;
     }
     if (g_game_info.plyr1.slot.pdata->state != 0x605 ||
         g_pz_fighters_engine.fighter_move.policy_bits.bit4) {
@@ -1698,7 +1639,9 @@ static void pz_fighter_handle_bomb_reaction(void) {
         xfer_proc(
             g_game_info.plyr1.idle_proc,
             pz_fighters_react_to_bomb_explosion);
+        handled = 1;
     }
+    return handled;
 }
 
 static inline int pz_dispatch_happy_reaction(unsigned int* happy_source) {
@@ -1964,32 +1907,6 @@ void pz_fighter_set_y_constrain(MkObj* fighter, int enabled, float y) {
     g_pz_fighters_engine.y_constraint[player] = y;
 }
 
-static inline int pz_dispatch_immediate_bomb_reaction(void) {
-    int handled = 0;
-
-    pz_fighter_shake_camera(3, 0.02f);
-    g_pz_fighters_engine.fighter_move.mode = 15;
-    if (g_game_info.plyr0.slot.pdata->state != 0x605 ||
-        g_pz_fighters_engine.fighter_move.policy_bits.bit4) {
-        g_pz_fighters_engine.fighter_state[0] = 3;
-        g_game_info.plyr0.slot.pdata->state |= 0x1200;
-        xfer_proc(
-            g_game_info.plyr0.idle_proc,
-            pz_fighters_react_to_bomb_explosion);
-        handled = 1;
-    }
-    if (g_game_info.plyr1.slot.pdata->state != 0x605 ||
-        g_pz_fighters_engine.fighter_move.policy_bits.bit4) {
-        g_pz_fighters_engine.fighter_state[1] = 3;
-        g_game_info.plyr1.slot.pdata->state |= 0x1200;
-        xfer_proc(
-            g_game_info.plyr1.idle_proc,
-            pz_fighters_react_to_bomb_explosion);
-        handled = 1;
-    }
-    return handled;
-}
-
 static void pz_fighter_process_immediate_request(void) {
     if (g_pz_fighters_engine.random_fatality_active != 0 &&
         g_pz_fighters_engine.fighter_move.policy_bits.bit4 &&
@@ -2002,7 +1919,7 @@ static void pz_fighter_process_immediate_request(void) {
 
     g_pz_fighters_engine.immediate_request_active = 0;
     if (g_pz_fighters_engine.immediate_request_type == 8) {
-        if (pz_dispatch_immediate_bomb_reaction() == 1) {
+        if (pz_fighter_handle_bomb_reaction() == 1) {
             g_pz_fighters_engine.random_fatality_active = 1;
             g_pz_fighters_engine.fighter_move.policy_word = 0;
             g_pz_fighters_engine.fighter_move.policy_bits.bit4 = 1;
@@ -2012,7 +1929,7 @@ static void pz_fighter_process_immediate_request(void) {
 
     if (g_pz_fighters_engine.immediate_request_type == 9) {
         if (g_pz_fighters_engine.fighter_move.policy_bits.bit4) {
-            if (pz_dispatch_immediate_bomb_reaction() == 1) {
+            if (pz_fighter_handle_bomb_reaction() == 1) {
                 g_pz_fighters_engine.fighter_move.policy_word = 0;
                 g_pz_fighters_engine.random_fatality_active = 1;
                 g_pz_fighters_engine.fighter_move.policy_bits.bit4 = 1;
@@ -2580,7 +2497,6 @@ static float pz_fighter_handle_move(PuzzleFighterMove* move) {
     float dz;
     float distance;
     int opponent;
-    int super_ready;
 
     script_move = move->script_move;
     if (move->player == 0) {
@@ -2615,12 +2531,7 @@ static float pz_fighter_handle_move(PuzzleFighterMove* move) {
         if (move->player == 0) {
             opponent = 1;
         }
-        if (puzzle_fighter_get_super_bar_level(opponent) > 0.95f) {
-            super_ready = 1;
-        } else {
-            super_ready = 0;
-        }
-        if (super_ready == 1) {
+        if (pz_super_bar_above(opponent, 0.95f) == 1) {
             script_move = 5;
         }
     }
@@ -3123,15 +3034,6 @@ float p_plyr_pz_fighter_start(void) {
     return 0.0f;
 }
 
-static inline void release_pz_fighter_y_constraint(MkObj* object) {
-    int player = 0;
-    if (object->oid == 0x1002) {
-        player = 1;
-    }
-    object->flags.launched = 1;
-    g_pz_fighters_engine.y_constraint_enabled[player] = 0;
-}
-
 float p_plyr_pz_fighter_entry(void) {
     int player;
 
@@ -3161,7 +3063,7 @@ float p_plyr_pz_fighter_entry(void) {
     init_ground_move();
     plyr_obj->flags.bit09_4 = 1;
     back_to_normal();
-    release_pz_fighter_y_constraint(plyr_obj);
+    pz_fighter_set_y_constrain(plyr_obj, 0, 0.0f);
     aproc->vtbl->jump_sleep(p_plyr_pz_fighter_loop, 0.0f);
     return 0.0f;
 }

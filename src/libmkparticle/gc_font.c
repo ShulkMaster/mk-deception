@@ -3,13 +3,11 @@
 #include "libmkparticle/texture_bridge.h"
 #include "dolphin/types.h"
 #include "dolphin/gx.h"
+#include "dolphin/gx/GXVert.h"
 #include "dolphin/os/OSCache.h"
 #include "math/gxQuat.h"
 
 #include "platform/display_metrics.h"
-
-#define WGPIPE_S16 (*(volatile short*)GXFIFO_ADDR)
-#define WGPIPE_F32 (*(volatile float*)GXFIFO_ADDR)
 
 static void set_vertex_format(void);
 
@@ -35,20 +33,20 @@ static float fn_stub2(float x) {
 
 static const unsigned int alignment_mask = 0xFFFFFFE0u;
 
-static int fn_stub3(NativeFontInstance* inst) {
+static int fn_stub3(PfxFontInstance* inst) {
     inst->size &= alignment_mask;
     return 0;
 }
 
-void nativefont_string_render(NativeFontString* ctx, float x, float y) {
-    NativeFontInstance* inst;
+void nativefont_string_render(PfxFontString* ctx, float x, float y) {
+    PfxFontInstance* inst;
     Mtx pos;
     GXColor mat;
     unsigned char* rgba;
     PfxFontTransform* src;
 
     inst = &ctx->instance0;
-    pfxaux_upload_texture(ctx->texture);
+    pfxaux_upload_texture(ctx->face);
 
     while (inst != 0) {
         rgba = inst->rgba;
@@ -80,13 +78,13 @@ void nativefont_string_render(NativeFontString* ctx, float x, float y) {
 
 static void set_vertex_format(void) {
     GXClearVtxDesc();
-    GXSetVtxAttrFmt(0, 9, 0, 3, 1);
-    GXSetVtxAttrFmt(0, 0xD, 1, 4, 0);
-    GXSetVtxDesc(9, 1);
-    GXSetVtxDesc(0xD, 1);
+    GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XY, GX_S16, 1);
+    GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_TEX0, GX_TEX_ST, GX_F32, 0);
+    GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
+    GXSetVtxDesc(GX_VA_TEX0, GX_DIRECT);
 }
 
-void nativefont_instance_lock(NativeFontInstance* inst) {
+void nativefont_instance_lock(PfxFontInstance* inst) {
     if (inst == 0) {
         return;
     }
@@ -107,7 +105,7 @@ void nativefont_instance_lock(NativeFontInstance* inst) {
     GXResetWriteGatherPipe();
 }
 
-void nativefont_instance_unlock(NativeFontInstance* inst) {
+void nativefont_instance_unlock(PfxFontInstance* inst) {
     if (inst == 0) {
         return;
     }
@@ -117,44 +115,25 @@ void nativefont_instance_unlock(NativeFontInstance* inst) {
     DCFlushRange(inst->dl, inst->size);
 }
 
-void nativefont_instance_addglyph(NativeFontString* ctx, NativeFontInstance* inst,
+void nativefont_instance_addglyph(PfxFontString* ctx, PfxFontInstance* inst,
                                   NativeFontQuad* quad) {
-    short y;
-    float v;
-
     if (quad == 0 || inst->locked == 0) {
         return;
     }
 
-    GXBegin(0x80, 0, 4);
+    GXBegin(0x80, GX_VTXFMT0, 4);
 
-    y = (short)quad->y1 << 1;
-    WGPIPE_S16 = (short)quad->x0 << 1;
-    WGPIPE_S16 = y;
-    v = quad->v1;
-    WGPIPE_F32 = quad->u0;
-    WGPIPE_F32 = v;
+    GXPosition2s16((short)quad->x0 << 1, (short)quad->y1 << 1);
+    GXTexCoord2f32(quad->u0, quad->v1);
 
-    y = (short)quad->y0 << 1;
-    WGPIPE_S16 = (short)quad->x0 << 1;
-    WGPIPE_S16 = y;
-    v = quad->v0;
-    WGPIPE_F32 = quad->u0;
-    WGPIPE_F32 = v;
+    GXPosition2s16((short)quad->x0 << 1, (short)quad->y0 << 1);
+    GXTexCoord2f32(quad->u0, quad->v0);
 
-    y = (short)quad->y0 << 1;
-    WGPIPE_S16 = (short)quad->x1 << 1;
-    WGPIPE_S16 = y;
-    v = quad->v0;
-    WGPIPE_F32 = quad->u1;
-    WGPIPE_F32 = v;
+    GXPosition2s16((short)quad->x1 << 1, (short)quad->y0 << 1);
+    GXTexCoord2f32(quad->u1, quad->v0);
 
-    y = (short)quad->y1 << 1;
-    WGPIPE_S16 = (short)quad->x1 << 1;
-    WGPIPE_S16 = y;
-    v = quad->v1;
-    WGPIPE_F32 = quad->u1;
-    WGPIPE_F32 = v;
+    GXPosition2s16((short)quad->x1 << 1, (short)quad->y1 << 1);
+    GXTexCoord2f32(quad->u1, quad->v1);
 }
 
 void nativefont_end_render(void) {
@@ -171,7 +150,7 @@ void nativefont_begin_render(void) {
     set_2d_projection();
 }
 
-void nativefont_string_cleanup(NativeFontString* ctx) {
+void nativefont_string_cleanup(PfxFontString* ctx) {
 }
 
 void pfxfont_release_delayed_vertex_buffers(void) {}

@@ -98,18 +98,12 @@ struct FishAttackPdata {
     int turn_limit;
     int turning_left;
     int active;
-    struct FishModelPair* models;
-    int use_good_fish;
+    struct YinyangFishPair* pairs;
+    int use_bad_fish;
     MkObj* target;
     unsigned int target_instance;
     MkObj* fish;
     unsigned int fish_instance;
-};
-
-struct FishModelPair {
-    MkObj* bad_fish;
-    MkObj* good_fish;
-    MkObj* reserved;
 };
 
 struct FishAttackData {
@@ -175,12 +169,12 @@ struct ObjectMonitorPdata {
     float vertical_step;
     float settle_height;
     void (*callback)(MkSobj* object);
-    MkHdr* target;
+    MkObj* target;
     unsigned int target_instance;
 };
 
 struct ObjectMonitorConfig {
-    MkHdr* target;
+    MkObj* target;
     struct ObjectMonitorThresholds thresholds;
     float velocity_scale;
     float vertical_step;
@@ -197,14 +191,16 @@ struct YinyangFishPair {
 static MkObjRef debug_p1_axis_item;
 static MkObjRef debug_p2_axis_item;
 static MslSoundHandle yinyang_current_music;
-static int yinyang_evil_music_index;
-static int yinyang_good_music_index;
+static unsigned int yinyang_evil_music_index;
+static unsigned int yinyang_good_music_index;
 static int yinyang_ok_to_switch;
 static int yy_evil_time_active;
 struct MiscBgndData misc_bgnd_data;
 static CollisionShape fortress_exclusion_zone;
 
 static float p_player_body_explode(void);
+static void random_splat_sound(void);
+static void monitor_sobj_explosion(struct ObjectMonitorConfig* config);
 static float p_xpd_obj_monitor(void);
 static float p_monitor_objs_sobjs(void);
 static void p_statue_xpd_callback(MkSobj* object);
@@ -663,19 +659,8 @@ static float p_xpd_obj_monitor(void) {
         if (frame > 10 && frame < 100) {
             sound_delay--;
             if (sound_delay < 0) {
-                int sound;
-
                 sound_delay = randu0(30);
-                sound = randu0(4);
-                if (sound == 0) {
-                    snd_req(MAB_SND_ROCK_BOUNCE_1);
-                } else if (sound == 1) {
-                    snd_req(MAB_SND_ROCK_BOUNCE_2);
-                } else if (sound == 2) {
-                    snd_req(MAB_SND_ROCK_BOUNCE_3);
-                } else {
-                    snd_req(MAB_SND_ROCK_BOUNCE_4);
-                }
+                random_splat_sound();
             }
         }
         _mkproc_sleep_ticks = 1.0f;
@@ -684,6 +669,20 @@ static float p_xpd_obj_monitor(void) {
     } while (frame < 120);
 
     return -1.0f;
+}
+
+static void random_splat_sound(void) {
+    int sound = randu0(4);
+
+    if (sound == 0) {
+        snd_req(MAB_SND_ROCK_BOUNCE_1);
+    } else if (sound == 1) {
+        snd_req(MAB_SND_ROCK_BOUNCE_2);
+    } else if (sound == 2) {
+        snd_req(MAB_SND_ROCK_BOUNCE_3);
+    } else {
+        snd_req(MAB_SND_ROCK_BOUNCE_4);
+    }
 }
 
 static void p_statue_xpd_callback(MkSobj* object) {
@@ -708,8 +707,7 @@ static void p_statue_xpd_callback(MkSobj* object) {
     }
 }
 
-void do_yinyang_statue_explosion(MkHdr* statue) {
-    struct ObjectMonitorPdata* pdata;
+void do_yinyang_statue_explosion(MkObj* statue) {
     struct ObjectMonitorConfig config;
 
     if (statue == 0) {
@@ -727,18 +725,23 @@ void do_yinyang_statue_explosion(MkHdr* statue) {
     config.vertical_step = 0.003f;
     config.settle_height = 0.15f;
     config.callback = p_statue_xpd_callback;
+    monitor_sobj_explosion(&config);
+}
+
+static void monitor_sobj_explosion(struct ObjectMonitorConfig* config) {
+    struct ObjectMonitorPdata* pdata;
 
     if (_create_mkproc_generic_nostack(
             0x2095, MAB_PROC_PRIORITY, p_monitor_objs_sobjs,
             sizeof(struct ObjectMonitorPdata), (MkHdr**)&pdata) != 0) {
-        pdata->velocity_scale = config.velocity_scale;
-        pdata->target = config.target;
-        pdata->target_instance = config.target->instance;
-        pdata->thresholds.min_pos = config.thresholds.min_pos;
-        pdata->thresholds.min_vel = config.thresholds.min_vel;
-        pdata->vertical_step = config.vertical_step;
-        pdata->settle_height = config.settle_height;
-        pdata->callback = config.callback;
+        pdata->velocity_scale = config->velocity_scale;
+        pdata->target = config->target;
+        pdata->target_instance = config->target->hdr.instance;
+        pdata->thresholds.min_pos = config->thresholds.min_pos;
+        pdata->thresholds.min_vel = config->thresholds.min_vel;
+        pdata->vertical_step = config->vertical_step;
+        pdata->settle_height = config->settle_height;
+        pdata->callback = config->callback;
     }
 }
 
@@ -752,7 +755,7 @@ static float p_monitor_objs_sobjs(void) {
 
     pdata = (struct ObjectMonitorPdata*)apdata;
     all_settled = 1;
-    target = (MkObj*)MK_LIVE(pdata->target, pdata->target_instance);
+    target = MK_HDR_LIVE(pdata->target, pdata->target_instance);
 
     if (target != 0) {
         iterator = first_mkptr(&target->sobj_list);
@@ -845,7 +848,6 @@ void yinyang_make_fish_jump(struct YinyangFishPair* fish, int count) {
     while (index < count) {
         unsigned char bad_hidden;
         float angle;
-        int wrapped_angle;
 
         if (camera_obj == 0) {
             continue;
@@ -861,9 +863,7 @@ void yinyang_make_fish_jump(struct YinyangFishPair* fish, int count) {
         current->good_fish->pos.value.z = jump_position.z;
         angle = 0.63f + (1.57f + xz_to_y_ang(&jump_direction));
         index++;
-        wrapped_angle = (int)(166886.1f * angle) & 0xFFFFF;
-        current->good_fish->ang.y =
-            0.000005992112f * (float)wrapped_angle;
+        current->good_fish->ang.y = norm_angle_inline(angle);
         current->good_fish->flags.angular_velocity_enabled = 1;
         current->good_fish->flags.airborne = 1;
 
@@ -1027,7 +1027,8 @@ static float p_player_body_explode(void) {
     return -1.0f;
 }
 
-void start_fish_attack(MkObj* target, int attack_kind, int target_kind) {
+void start_fish_attack(
+    MkObj* target, struct YinyangFishPair* pairs, int use_bad_fish) {
     struct FishAttackPdata* fish_pdata;
     struct FishScreamPdata* scream_pdata;
     void* blood_proc;
@@ -1038,8 +1039,8 @@ void start_fish_attack(MkObj* target, int attack_kind, int target_kind) {
                 0x209A, MAB_PROC_PRIORITY, p_fish_attack,
                 sizeof(struct FishAttackPdata),
                 (MkHdr**)&fish_pdata) != 0) {
-            fish_pdata->use_good_fish = target_kind;
-            fish_pdata->models = (struct FishModelPair*)attack_kind;
+            fish_pdata->use_bad_fish = use_bad_fish;
+            fish_pdata->pairs = pairs;
             fish_pdata->target = target;
             fish_pdata->target_instance = target->hdr.instance;
             fish_pdata->fish_index = fish_index;
@@ -1139,16 +1140,16 @@ static float p_fish_attack(void) {
     fish_index = pdata->fish_index;
 
     if (pdata->active == 1) {
-        if (pdata->use_good_fish != 0) {
-            pdata->models[fish_index].good_fish =
+        if (pdata->use_bad_fish != 0) {
+            pdata->pairs[fish_index].bad_fish =
                 load_named_model_from_slot(
                 0x2001E, "YY_BAD_FISH", 0x2097, 0);
-            fish = pdata->models[fish_index].good_fish;
+            fish = pdata->pairs[fish_index].bad_fish;
         } else {
-            pdata->models[fish_index].bad_fish =
+            pdata->pairs[fish_index].good_fish =
                 load_named_model_from_slot(
                 0x2001E, "YY_GOOD_FISH", 0x2096, 0);
-            fish = pdata->models[fish_index].bad_fish;
+            fish = pdata->pairs[fish_index].good_fish;
         }
         if (fish != 0) {
             pdata->fish = fish;
@@ -1524,10 +1525,10 @@ void yinyang_reset_music_index(void) {
 }
 
 void yinyang_start_music(void) {
-    if ((unsigned int)yinyang_evil_music_index >= 3) {
+    if (yinyang_evil_music_index >= 3) {
         yinyang_evil_music_index = 0;
     }
-    if ((unsigned int)yinyang_good_music_index >= 4) {
+    if (yinyang_good_music_index >= 4) {
         yinyang_good_music_index = 0;
     }
 
@@ -1573,13 +1574,13 @@ void yinyang_finish_music(void) {
 
 void yinyang_play_good_tune(void) {
     yinyang_good_music_index++;
-    if ((unsigned int)yinyang_good_music_index >= 4) {
+    if (yinyang_good_music_index >= 4) {
         yinyang_good_music_index = 1;
     }
-    if ((unsigned int)yinyang_evil_music_index >= 3) {
+    if (yinyang_evil_music_index >= 3) {
         yinyang_evil_music_index = 0;
     }
-    if ((unsigned int)yinyang_good_music_index >= 4) {
+    if (yinyang_good_music_index >= 4) {
         yinyang_good_music_index = 0;
     }
     if (yy_evil_time_active != 0) {
@@ -1593,13 +1594,13 @@ void yinyang_play_good_tune(void) {
 
 void yinyang_play_evil_tune(void) {
     yinyang_evil_music_index++;
-    if ((unsigned int)yinyang_evil_music_index >= 3) {
+    if (yinyang_evil_music_index >= 3) {
         yinyang_evil_music_index = 0;
     }
-    if ((unsigned int)yinyang_evil_music_index >= 3) {
+    if (yinyang_evil_music_index >= 3) {
         yinyang_evil_music_index = 0;
     }
-    if ((unsigned int)yinyang_good_music_index >= 4) {
+    if (yinyang_good_music_index >= 4) {
         yinyang_good_music_index = 0;
     }
     if (yy_evil_time_active != 0) {

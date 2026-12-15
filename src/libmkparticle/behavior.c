@@ -36,15 +36,15 @@ void bind_behavior_to_effect(PfxBehavior* behavior, PfxVm* pfx)
         behavior->auxiliary_stream_300_stride = 0;
     }
 
-    for (index = 0; index < behavior->update_instruction_count; index++) {
+    for (index = 0; index < behavior->update.count; index++) {
         PfxUpdateInstruction* instruction;
 
-        instruction = &behavior->update_instructions[index];
+        instruction = &behavior->update.instructions[index];
         instruction->field.offset =
             get_field_offset(pfx, instruction->field.description);
         switch (instruction->opcode) {
         case 10: {
-            int table_index = instruction->argument_0x14;
+            int table_index = instruction->arguments.field.description;
 
             if (table_index < 0 || table_index >= 2) {
                 return;
@@ -57,20 +57,20 @@ void bind_behavior_to_effect(PfxBehavior* behavior, PfxVm* pfx)
         }
         case 2:
         case 11:
-            instruction->argument_offset =
-                get_field_offset(pfx, instruction->argument_0x14);
+            instruction->arguments.field.offset =
+                get_field_offset(pfx, instruction->arguments.field.description);
             break;
         case 12:
-            instruction->argument_offset =
-                get_field_offset(pfx, instruction->argument_0x14);
+            instruction->arguments.field.offset =
+                get_field_offset(pfx, instruction->arguments.field.description);
             break;
         case 13:
-            instruction->argument_offset =
-                get_field_offset(pfx, instruction->argument_0x14);
+            instruction->arguments.field.offset =
+                get_field_offset(pfx, instruction->arguments.field.description);
             break;
         case 14:
-            instruction->argument_offset =
-                get_field_offset(pfx, instruction->argument_0x14);
+            instruction->arguments.field.offset =
+                get_field_offset(pfx, instruction->arguments.field.description);
             break;
         }
     }
@@ -82,18 +82,18 @@ void bind_behavior_to_effect(PfxBehavior* behavior, PfxVm* pfx)
         behavior->age_field = 0x301;
     }
 
-    for (index = 0; index < behavior->kill_instruction_count; index++) {
+    for (index = 0; index < behavior->kill.count; index++) {
         PfxKillInstruction* instruction;
 
-        instruction = &behavior->kill_instructions[index];
+        instruction = &behavior->kill.instructions[index];
         instruction->field.offset =
             get_field_offset(pfx, instruction->field.description);
     }
 
-    for (index = 0; index < behavior->init_instruction_count; index++) {
+    for (index = 0; index < behavior->init.count; index++) {
         PfxInitInstruction* instruction;
 
-        instruction = &behavior->init_instructions[index];
+        instruction = &behavior->init.instructions[index];
         instruction->field.offset =
             get_field_offset(pfx, instruction->field.description);
     }
@@ -130,14 +130,13 @@ PfxKillInstruction* add_kill_insn(PfxBehavior* behavior, int opcode,
 {
     PfxKillInstruction* instruction;
 
-    instruction = &behavior->kill_instructions[
-        behavior->kill_instruction_count];
+    instruction = &behavior->kill.instructions[behavior->kill.count];
     instruction->opcode = opcode;
     set_vm_field(&instruction->field, field);
     instruction->component_offset = 0;
     instruction->target = 0;
     instruction->use_reference_field = 0;
-    behavior->kill_instruction_count++;
+    behavior->kill.count++;
     return instruction;
 }
 
@@ -170,9 +169,9 @@ void pfx_behaviors_frame_begin(PfxVm* pfx)
         }
 
         pfx->behavior_list[0]->current_streams[1].data =
-            pfx->runtime_buffer_b->render_data;
+            pfx->runtime_buffer_b->streams[1].data;
         pfx->behavior_list[0]->current_streams[0].data =
-            pfx->runtime_buffer_b->particle_data;
+            pfx->runtime_buffer_b->streams[0].data;
         particle_offset = pfx->behavior_list[0]->particle_count;
         for (index = 1; index < pfx->behavior_count; index++) {
             pfx->behavior_list[index]->current_streams[1].data =
@@ -205,14 +204,14 @@ void behavior_fixup_targets(PfxBehavior* behavior,
     int instruction_index;
 
     for (instruction_index = 0;
-         instruction_index < behavior->kill_instruction_count;
+         instruction_index < behavior->kill.count;
          instruction_index++) {
         int target_index;
 
         for (target_index = 0; target_index < target_count; target_index++) {
-            if (behavior->kill_instructions[instruction_index].target ==
+            if (behavior->kill.instructions[instruction_index].target ==
                 old_targets[target_index]) {
-                behavior->kill_instructions[instruction_index].target =
+                behavior->kill.instructions[instruction_index].target =
                     new_targets[target_index];
                 break;
             }
@@ -235,8 +234,7 @@ PfxInitInstruction* add_init_insn(PfxBehavior* behavior, int opcode,
 {
     PfxInitInstruction* instruction;
 
-    instruction = &behavior->init_instructions[
-        behavior->init_instruction_count++];
+    instruction = &behavior->init.instructions[behavior->init.count++];
     instruction->opcode = opcode;
     set_vm_field(&instruction->field, field);
     return instruction;
@@ -252,28 +250,32 @@ void pfx_behavior_scan_fields(PfxBehavior* behavior,
         return;
     }
 
-    for (index = 0; index < behavior->update_instruction_count; index++) {
+    for (index = 0; index < behavior->update.count; index++) {
         int storage;
 
-        add_field(render_fields, behavior->update_instructions[index].field.description);
-        switch (behavior->update_instructions[index].opcode) {
+        add_field(render_fields, behavior->update.instructions[index].field.description);
+        switch (behavior->update.instructions[index].opcode) {
         case 2:
         case 9:
         case 11:
         case 15:
-            storage = behavior->update_instructions[index].argument_0x14 & 0xF00;
+            storage =
+                behavior->update.instructions[index].arguments.field.description & 0xF00;
             if (storage == 0x300 || storage == 0x100) {
-                add_field(particle_fields, behavior->update_instructions[index].argument_0x14);
+                add_field(particle_fields,
+                          behavior->update.instructions[index].arguments.field.description);
             }
             break;
         case 10:
-            storage = behavior->update_instructions[index].field.description & 0xF00;
+            storage = behavior->update.instructions[index].field.description & 0xF00;
             if (storage == 0x300 || storage == 0x100) {
-                add_field(particle_fields, behavior->update_instructions[index].field.description);
+                add_field(particle_fields, behavior->update.instructions[index].field.description);
             }
-            storage = behavior->update_instructions[index].argument_0x18 & 0xF00;
+            storage = behavior->update.instructions[index].arguments.field.stream &
+                      0xF00;
             if (storage == 0x300 || storage == 0x100) {
-                add_field(particle_fields, behavior->update_instructions[index].argument_0x18);
+                add_field(particle_fields,
+                          behavior->update.instructions[index].arguments.field.stream);
             }
             break;
         case 1:
@@ -283,34 +285,37 @@ void pfx_behavior_scan_fields(PfxBehavior* behavior,
         case 6:
         case 7:
         case 8:
-            add_field(particle_fields, behavior->update_instructions[index].field.description);
+            add_field(particle_fields, behavior->update.instructions[index].field.description);
             break;
         case 12:
-            add_field(particle_fields, behavior->update_instructions[index].argument_0x14);
+            add_field(particle_fields,
+                      behavior->update.instructions[index].arguments.field.description);
             break;
         case 13:
-            add_field(particle_fields, behavior->update_instructions[index].argument_0x14);
+            add_field(particle_fields,
+                      behavior->update.instructions[index].arguments.field.description);
             break;
         case 14:
-            add_field(particle_fields, behavior->update_instructions[index].argument_0x14);
+            add_field(particle_fields,
+                      behavior->update.instructions[index].arguments.field.description);
             break;
         case 17:
-            storage = behavior->update_instructions[index].field.description & 0xF00;
+            storage = behavior->update.instructions[index].field.description & 0xF00;
             if (storage == 0x300 || storage == 0x100) {
-                add_field(particle_fields, behavior->update_instructions[index].field.description);
+                add_field(particle_fields, behavior->update.instructions[index].field.description);
             }
             break;
         case 16:
-            add_field(particle_fields, behavior->update_instructions[index].field.description);
+            add_field(particle_fields, behavior->update.instructions[index].field.description);
             break;
         }
     }
 
-    for (index = 0; index < behavior->kill_instruction_count; index++) {
+    for (index = 0; index < behavior->kill.count; index++) {
         unsigned int description;
         int storage;
 
-        description = behavior->kill_instructions[index].field.description;
+        description = behavior->kill.instructions[index].field.description;
         storage = description & 0xF00;
         if (storage == 0x300 || storage == 0x100) {
             add_field(particle_fields, description);
@@ -325,17 +330,16 @@ void pfxvm_update_make_last_insn_first(PfxBehavior* behavior)
     if (behavior == 0) {
         return;
     }
-    if (behavior->update_instruction_count < 1) {
+    if (behavior->update.count < 1) {
         return;
     }
 
     memcpy(&instruction,
-           &behavior->update_instructions[
-               behavior->update_instruction_count - 1],
+           &behavior->update.instructions[behavior->update.count - 1],
            sizeof(instruction));
-    memmove(&behavior->update_instructions[1],
-            &behavior->update_instructions[0],
-            (behavior->update_instruction_count - 1) * sizeof(instruction));
-    memcpy(&behavior->update_instructions[0], &instruction,
+    memmove(&behavior->update.instructions[1],
+            &behavior->update.instructions[0],
+            (behavior->update.count - 1) * sizeof(instruction));
+    memcpy(&behavior->update.instructions[0], &instruction,
            sizeof(instruction));
 }

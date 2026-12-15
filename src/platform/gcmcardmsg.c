@@ -33,7 +33,7 @@ static char message_buffer[0x1e];
 static char message_buf_temp1[0x1e];
 static char message_buf_temp2[0x1e];
 
-int gc_mc_default_name[2] = {0x6a, 0x6b};
+int gc_mc_default_name[STORAGE_MAX_DEVICES] = {0x6a, 0x6b};
 
 int mcard_msg_card_changed_at_format_answer;
 int mcard_msg_confirm_erase_answer;
@@ -147,10 +147,8 @@ static inline int is_hault_message_id(int id) {
 static void mcard_msg_card_change_at_format_rtn(void);
 
 static inline void mcard_msg_handle_halt_dismissal(void) {
-    if (check_switch_action(get_p1_pad(), 0) != 0 ||
-        check_switch_action(get_p2_pad(), 0) != 0) {
-        eat_switch_action(get_p1_pad(), 0);
-        eat_switch_action(get_p2_pad(), 0);
+    if (pad_action_pressed(0)) {
+        eat_pad_action(0);
         snd_req(0x1aa5);
         mcard_hault_msg_active = 0;
         pause_procs(0);
@@ -247,13 +245,13 @@ void (*msg_routine_table[])(void) = {
     mcmsg_nothing,
 };
 
-const char* gc_mc_msg_text[] = {
+const char* gc_mc_msg_text[GC_MC_MSG_COUNT][NBC_LANGUAGE_COUNT] = {
 #include "platform/gcmcardmsg_text_literals.inc"
 };
 
 
 void mcard_msg_save(int device) {
-    if (device < 0 || device >= 2) {
+    if (device < 0 || device >= STORAGE_MAX_DEVICES) {
         return;
     }
     init_memcard_msg_screen();
@@ -270,7 +268,7 @@ void mcard_msg_save(int device) {
 }
 
 void mcard_msg_create(int device) {
-    if (device < 0 || device >= 2) {
+    if (device < 0 || device >= STORAGE_MAX_DEVICES) {
         return;
     }
     init_memcard_msg_screen();
@@ -287,7 +285,7 @@ void mcard_msg_create(int device) {
 }
 
 void mcard_msg_deleting_data(int device) {
-    if (device < 0 || device >= 2) {
+    if (device < 0 || device >= STORAGE_MAX_DEVICES) {
         return;
     }
     init_memcard_msg_screen();
@@ -324,7 +322,7 @@ void mcard_msg_no_storage(const char* text) {
 }
 
 void mcard_msg_deleting_file(int device) {
-    if (device < 0 || device >= 2) {
+    if (device < 0 || device >= STORAGE_MAX_DEVICES) {
         return;
     }
     init_memcard_msg_screen();
@@ -341,7 +339,7 @@ void mcard_msg_deleting_file(int device) {
 }
 
 void mcard_msg_delete_successful(int device) {
-    if (device < 0 || device >= 2) {
+    if (device < 0 || device >= STORAGE_MAX_DEVICES) {
         return;
     }
     init_memcard_msg_screen();
@@ -358,7 +356,7 @@ void mcard_msg_delete_successful(int device) {
 }
 
 void mcard_msg_delete_failed(int device) {
-    if (device < 0 || device >= 2) {
+    if (device < 0 || device >= STORAGE_MAX_DEVICES) {
         return;
     }
     init_memcard_msg_screen();
@@ -402,7 +400,7 @@ void mcard_msg_delete_failed_generic(void) {
 
 void mcard_msg_mu_removed(const char* nameOrNull, int device) {
 
-    if (device < 0 || device >= 2) {
+    if (device < 0 || device >= STORAGE_MAX_DEVICES) {
         return;
     }
     init_memcard_msg_screen();
@@ -461,20 +459,12 @@ static inline void mcard_msg_no_cards_at_boot(void) {
 }
 
 static void mcard_msg_no_cards_at_boot_rtn(void) {
-    if (check_switch_action(get_p1_pad(), 0) != 0 ||
-        check_switch_action(get_p2_pad(), 0) != 0) {
-        eat_switch_action(get_p1_pad(), 0);
-        eat_switch_action(get_p2_pad(), 0);
-        snd_req(0x1aa5);
-        mcard_hault_msg_active = 0;
-        pause_procs(0);
-        mcard_msg_remove_screen();
-        mcard_msg__no_cards_at_boot_answer = 1;
+    if (pad_action_pressed(0)) {
+        eat_pad_action(0);
+        format_msg_accept(&mcard_msg__no_cards_at_boot_answer, 1);
     }
-    if (check_switch_action(get_p1_pad(), 1) != 0 ||
-        check_switch_action(get_p2_pad(), 1) != 0) {
-        eat_switch_action(get_p1_pad(), 1);
-        eat_switch_action(get_p2_pad(), 1);
+    if (pad_action_pressed(1)) {
+        eat_pad_action(1);
         mcard_hault_msg_active = 0;
         snd_req(0x1aa5);
         pause_procs(0);
@@ -512,17 +502,15 @@ static void mcard_msg_no_cards_at_settings_rtn(void) {
 }
 
 static void mcard_msg_no_cards_at_cap_rtn(void) {
-    if (check_switch_action(get_p1_pad(), 0) != 0 ||
-        check_switch_action(get_p2_pad(), 0) != 0) {
-        eat_switch_action(get_p1_pad(), 0);
-        eat_switch_action(get_p2_pad(), 0);
+    if (pad_action_pressed(0)) {
+        eat_pad_action(0);
         format_msg_accept(&mcard_msg_no_cards_at_cap_answer, 1);
     }
 }
 
 void mcard_msg_sys_corrupt(const char* nameOrNull, int device) {
 
-    if (device < 0 || device >= 2) {
+    if (device < 0 || device >= STORAGE_MAX_DEVICES) {
         return;
     }
     if (nameOrNull == 0) {
@@ -561,7 +549,7 @@ static void mcard_msg_sys_corrupt_rtn(void) {
 
 void mcard_msg_another_market(const char* name, int device) {
 
-    if (device < 0 || device >= 2) {
+    if (device < 0 || device >= STORAGE_MAX_DEVICES) {
         return;
     }
     if (name == 0) {
@@ -603,7 +591,7 @@ static void mcard_msg_another_market_rtn(void) {
 
 void mcard_msg_card_damaged(const char* nameOrNull, int device) {
 
-    if (device < 0 || device >= 2) {
+    if (device < 0 || device >= STORAGE_MAX_DEVICES) {
         return;
     }
     if (nameOrNull == 0) {
@@ -638,7 +626,7 @@ static void mcard_msg_card_damaged_rtn(void) {
 
 void mcard_msg_wrong_device(const char* name, int device) {
 
-    if (device < 0 || device >= 2) {
+    if (device < 0 || device >= STORAGE_MAX_DEVICES) {
         return;
     }
     if (name == 0) {
@@ -675,7 +663,7 @@ static void mcard_msg_wrong_device_rtn(void) {
 }
 
 static inline void mcard_msg_no_space(const char* nameOrNull, int device) {
-    if (device < 0 || device >= 2) {
+    if (device < 0 || device >= STORAGE_MAX_DEVICES) {
         return;
     }
     if (nameOrNull == 0) {
@@ -718,7 +706,7 @@ static void mcard_msg_no_space_rtn(void) {
 
 void mcard_msg_incompatible_card(const char* nameOrNull, int device) {
 
-    if (device < 0 || device >= 2) {
+    if (device < 0 || device >= STORAGE_MAX_DEVICES) {
         return;
     }
     if (nameOrNull == 0) {
@@ -754,7 +742,7 @@ static void mcard_msg_incompatible_card_rtn(void) {
 
 void mcard_msg_crc_failure(const char* nameOrNull, int device) {
 
-    if (device < 0 || device >= 2) {
+    if (device < 0 || device >= STORAGE_MAX_DEVICES) {
         return;
     }
     if (nameOrNull == 0) {
@@ -777,13 +765,11 @@ void mcard_msg_crc_failure(const char* nameOrNull, int device) {
 }
 
 static void mcard_msg_crc_failure_rtn(void) {
-    if (check_switch_action(get_p1_pad(), 0) != 0 ||
-        check_switch_action(get_p2_pad(), 0) != 0) {
+    if (pad_action_pressed(0)) {
         eat_pad_action(0);
         format_msg_accept(&msg_crc_failure_answer, 1);
     }
-    if (check_switch_action(get_p1_pad(), 1) != 0 ||
-        check_switch_action(get_p2_pad(), 1) != 0) {
+    if (pad_action_pressed(1)) {
         eat_pad_action(1);
         format_msg_accept(&msg_crc_failure_answer, 2);
     }
@@ -795,7 +781,7 @@ static void mcard_msg_crc_failure_rtn(void) {
 }
 
 void mcard_msg_card_gone(const char* profileName, int device) {
-    if (device < 0 || device >= 2) {
+    if (device < 0 || device >= STORAGE_MAX_DEVICES) {
         return;
     }
     if (profileName == 0) {
@@ -854,7 +840,7 @@ static void mcard_msg_card_gone_rtn(void) {
 }
 
 void mcard_msg_no_file(int device) {
-    if (device < 0 || device >= 2) {
+    if (device < 0 || device >= STORAGE_MAX_DEVICES) {
         return;
     }
     init_memcard_msg_screen();
@@ -882,7 +868,7 @@ static void mcard_msg_no_file_rtn(void) {
 }
 
 void mcard_msg_format_confirmation(int device) {
-    if (device < 0 || device >= 2) {
+    if (device < 0 || device >= STORAGE_MAX_DEVICES) {
         return;
     }
     init_memcard_msg_screen();
@@ -896,8 +882,7 @@ void mcard_msg_format_confirmation(int device) {
     msg_format_confirmation_answer = 0;
     mcard_msg_active = 0x13;
     prepare_for_haulting_message();
-    _mkproc_sleep_ticks = 1.0f;
-    aproc->vtbl->sleep();
+    sleep_aproc(1.0f);
 }
 
 static void mcard_msg_format_confirmation_rtn(void) {
@@ -912,7 +897,7 @@ static void mcard_msg_format_confirmation_rtn(void) {
 }
 
 void mcard_msg_formating(int device) {
-    if (device < 0 || device >= 2) {
+    if (device < 0 || device >= STORAGE_MAX_DEVICES) {
         return;
     }
     init_memcard_msg_screen();
@@ -929,7 +914,7 @@ void mcard_msg_formating(int device) {
 }
 
 void mcard_msg_format_successful(int device) {
-    if (device < 0 || device >= 2) {
+    if (device < 0 || device >= STORAGE_MAX_DEVICES) {
         return;
     }
     init_memcard_msg_screen();
@@ -946,7 +931,7 @@ void mcard_msg_format_successful(int device) {
 }
 
 void mcard_msg_format_failed(int device) {
-    if (device < 0 || device >= 2) {
+    if (device < 0 || device >= STORAGE_MAX_DEVICES) {
         return;
     }
     init_memcard_msg_screen();
@@ -979,13 +964,7 @@ static void mcard_msg_debug_rtn(void) {
 }
 
 static void mcard_msg_no_room_for_profile_rtn(void) {
-    if (check_switch_action(get_p1_pad(), 0) != 0 || check_switch_action(get_p2_pad(), 0) != 0) {
-        eat_pad_action(0);
-        snd_req(0x1aa5);
-        mcard_hault_msg_active = 0;
-        pause_procs(0);
-        mcard_msg_remove_screen();
-    }
+    mcard_msg_handle_halt_dismissal();
 }
 
 static void mcard_msg_save_cancelled_rtn(void) {
@@ -1025,17 +1004,11 @@ void mcard_msg_name_conflict(void) {
 }
 
 static void mcard_msg_name_conflict_rtn(void) {
-    if (pad_action_pressed(0)) {
-        eat_pad_action(0);
-        snd_req(0x1aa5);
-        mcard_hault_msg_active = 0;
-        pause_procs(0);
-        mcard_msg_remove_screen();
-    }
+    mcard_msg_handle_halt_dismissal();
 }
 
 void mcard_msg_save_error_konq_region(int device) {
-    if (device < 0 || device >= 2) {
+    if (device < 0 || device >= STORAGE_MAX_DEVICES) {
         return;
     }
     init_memcard_msg_screen();
@@ -1055,16 +1028,12 @@ void mcard_msg_save_error_konq_region(int device) {
 }
 
 static void msg_save_error_konq_region_rtn(void) {
-    if (check_switch_action(get_p1_pad(), 0) != 0 ||
-        check_switch_action(get_p2_pad(), 0) != 0) {
-        eat_switch_action(get_p1_pad(), 0);
-        eat_switch_action(get_p2_pad(), 0);
+    if (pad_action_pressed(0)) {
+        eat_pad_action(0);
         format_msg_accept(&msg_save_error_konq_region_answer, 1);
     }
-    if (check_switch_action(get_p1_pad(), 1) != 0 ||
-        check_switch_action(get_p2_pad(), 1) != 0) {
-        eat_switch_action(get_p1_pad(), 1);
-        eat_switch_action(get_p2_pad(), 1);
+    if (pad_action_pressed(1)) {
+        eat_pad_action(1);
         format_msg_accept(&msg_save_error_konq_region_answer, 2);
     }
 }
@@ -1083,16 +1052,12 @@ void mcard_msg_quit_confirmation(void) {
 }
 
 static void msg_quit_confirmation_rtn(void) {
-    if (check_switch_action(get_p1_pad(), 0) != 0 ||
-        check_switch_action(get_p2_pad(), 0) != 0) {
-        eat_switch_action(get_p1_pad(), 0);
-        eat_switch_action(get_p2_pad(), 0);
+    if (pad_action_pressed(0)) {
+        eat_pad_action(0);
         format_msg_accept(&msg_quit_confirmation_answer, 1);
     }
-    if (check_switch_action(get_p1_pad(), 1) != 0 ||
-        check_switch_action(get_p2_pad(), 1) != 0) {
-        eat_switch_action(get_p1_pad(), 1);
-        eat_switch_action(get_p2_pad(), 1);
+    if (pad_action_pressed(1)) {
+        eat_pad_action(1);
         format_msg_accept(&msg_quit_confirmation_answer, 2);
     }
 }
@@ -1102,7 +1067,7 @@ void mcard_msg_save_no_card_konq_region_hault(const char* profileName, int playe
     if (profileName == 0) {
         profileName = STR_MC_FMT_SPACE;
     }
-    if (player < 0 || player >= 2) {
+    if (player < 0 || player >= STORAGE_MAX_DEVICES) {
         player = 0;
     }
     init_memcard_msg_screen();
@@ -1161,7 +1126,7 @@ static void mcard_msg_save_no_card_konq_region_hault_rtn(void) {
 }
 
 void mcard_msg_cant_enter_konquest(int device, const char* profileName) {
-    if (device < 0 || device >= 2) {
+    if (device < 0 || device >= STORAGE_MAX_DEVICES) {
         return;
     }
     if (profileName == 0) {
@@ -1187,16 +1152,12 @@ void mcard_msg_cant_enter_konquest(int device, const char* profileName) {
 }
 
 static void mcard_msg_cant_enter_konquest_rtn(void) {
-    if (check_switch_action(get_p1_pad(), 0) != 0 ||
-        check_switch_action(get_p2_pad(), 0) != 0) {
-        eat_switch_action(get_p1_pad(), 0);
-        eat_switch_action(get_p2_pad(), 0);
+    if (pad_action_pressed(0)) {
+        eat_pad_action(0);
         format_msg_accept(&msg_cant_enter_konquest_answer, 2);
     }
-    if (check_switch_action(get_p1_pad(), 1) != 0 ||
-        check_switch_action(get_p2_pad(), 1) != 0) {
-        eat_switch_action(get_p1_pad(), 1);
-        eat_switch_action(get_p2_pad(), 1);
+    if (pad_action_pressed(1)) {
+        eat_pad_action(1);
         format_msg_accept(&msg_cant_enter_konquest_answer, 1);
     }
 }
@@ -1246,7 +1207,7 @@ void mcard_msg_load_no_card_konq_region_hault(
     if (profileName == 0) {
         profileName = STR_MC_FMT_SPACE;
     }
-    if (player < 0 || player >= 2) {
+    if (player < 0 || player >= STORAGE_MAX_DEVICES) {
         player = 0;
     }
     init_memcard_msg_screen();
@@ -1395,7 +1356,7 @@ void mcard_msg_save_failed(int device) {
 }
 
 void mcard_msg_auto_save(int device) {
-    if (device < 0 || device >= 2) {
+    if (device < 0 || device >= STORAGE_MAX_DEVICES) {
         return;
     }
     init_memcard_msg_screen();
@@ -1486,8 +1447,7 @@ void mcard_msg_end(void) {
         return;
     }
     if (is_hault_message_id(active) == 0 && active != 0) {
-        _mkproc_sleep_ticks = 120.0f;
-        aproc->vtbl->sleep();
+        sleep_aproc(120.0f);
     }
     mcard_msg_remove_screen();
     recover_from_message();
@@ -1510,7 +1470,7 @@ static inline int gc_any_status_changed(const int* previous) {
 }
 
 void gc_boot_space_check(void) {
-    int prevStatus[2];
+    int prevStatus[STORAGE_MAX_DEVICES];
     int device;
     int statusRc;
     int anyPresent;

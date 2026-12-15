@@ -42,6 +42,7 @@ typedef struct BgndDisplayedItem {
 } BgndDisplayedItem;
 RETAIL_LAYOUT_CHECK(BgndDisplayedItemSize, (sizeof(BgndDisplayedItem) == 0x88));
 
+void bgnd_make_object_pickable(BgndDisplayedItem* item);
 BgndDisplayedItem* bgnd_get_item_from_displayed_list(int item_id);
 void bgnd_set_object_visual_position(BgndDisplayedItem* item, Vec* position, Vec* secondary_position);
 void disable_bgnd_obj_repel(BgndDisplayedItem* item);

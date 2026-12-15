@@ -169,7 +169,6 @@ int ScreenPlayAnimUntilAction::Update(ScreenMgr* mgr,
     ScreenParams* params;
     int time;
     ScreenAnimScene* scene;
-    SEAnimSceneData_t* sceneData;
     int maxTime;
 
     params = m_params;
@@ -189,8 +188,7 @@ int ScreenPlayAnimUntilAction::Update(ScreenMgr* mgr,
                 if (time < 0) {
                     time = 0;
                 } else {
-                    sceneData = scene->m_data;
-                    maxTime = sceneData->maxTime;
+                    maxTime = scene->m_data->maxTime;
                     if (time > maxTime) {
                         time = maxTime;
                     }

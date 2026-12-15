@@ -1,14 +1,6 @@
 #ifndef MKD_GAME_MK_CHESS_H
 #define MKD_GAME_MK_CHESS_H
 
-float p_board_switch_4(void);
-float p_board_switch_over_3(void);
-float p_board_switch_3(void);
-float p_board_switch_1(void);
-float p_board_switch_r2(void);
-float p_board_switch_l1(void);
-float p_board_switch_2(void);
-
 #include "runtime/mk_struct.h"
 #include "math/gxVect.h"
 #include "msl/msl_types.h"
@@ -59,7 +51,7 @@ typedef struct ChessClassDefinition {
         ChessClassFlags flags;
         unsigned int flags_word;
     };
-    unsigned int field_16C;
+    unsigned int name_length;
     ScreenObjLatch portraits[2];
     const struct ChessClassText* text;
     const struct ChessSpellDefinition* spell_definitions;
@@ -76,28 +68,21 @@ typedef struct ChessPieceFlags {
 } ChessPieceFlags;
 
 typedef struct ChessMovementEvent {
-    unsigned char coordinates[6];
+    unsigned char origin_x;
+    unsigned char origin_y;
+    unsigned char target_x;
+    unsigned char target_y;
+    unsigned char approach_x;
+    unsigned char approach_y;
     struct ChessPiece* piece;
-    float value;
+    float distance;
 } ChessMovementEvent;
 
 typedef struct ChessPieceMovement {
     MkHdr hdr;
     struct AnimPdata* animation;
     struct ChessPiece* piece;
-    union {
-        struct {
-            unsigned char cell_x;
-            unsigned char cell_y;
-            unsigned char event_byte_12;
-            unsigned char event_byte_13;
-            unsigned char event_byte_14;
-            unsigned char event_byte_15;
-            struct ChessPiece* event_piece;
-            float event_value;
-        };
-        ChessMovementEvent event_data;
-    };
+    ChessMovementEvent event;
     float desired_cell_blend;
 } ChessPieceMovement;
 
@@ -125,7 +110,7 @@ typedef struct ChessPiece {
     };
     MkObj* object;
     struct MkPtr* effects;
-    int field_14;
+    int character_id;
     int library_index;
     int state;
     float health;
@@ -163,7 +148,6 @@ typedef struct ChessCell {
     int square_type;
     union {
         unsigned int flags_word;
-        unsigned char flags;
         struct {
             unsigned char emitter_active : 1;
             unsigned char second_emitter_active : 1;
@@ -208,6 +192,11 @@ typedef struct ChessSideHudState {
     ChessPiece* saved_piece;
 } ChessSideHudState;
 
+typedef struct ChessStrategyState {
+    int strategy;
+    unsigned int field_04[5];
+} ChessStrategyState;
+
 typedef struct ChessSideState {
     MkHdr hdr;
     ChessPiece* pieces[17];
@@ -231,13 +220,7 @@ typedef struct ChessSideState {
     unsigned int cooldown;
     unsigned int saved_field_110;
     unsigned int saved_state_114[6];
-    union {
-        unsigned int strategy_state[6];
-        struct {
-            int strategy;
-            char pad130[0x14];
-        };
-    };
+    ChessStrategyState strategy_state;
     unsigned int field_144;
     unsigned int spell;
     unsigned int spell_target;
@@ -276,7 +259,7 @@ typedef struct ChessSaveFlags {
 } ChessSaveFlags;
 
 typedef struct ChessSaveInputFlags {
-    unsigned char pad_bit7 : 1;
+    unsigned char p1_attacking : 1;
     unsigned char p1_power_squares : 2;
     unsigned char p2_power_squares : 2;
     unsigned char p1_on_power_square : 1;
@@ -288,39 +271,25 @@ typedef struct ChessSpellState {
     MkHdr hdr;
     unsigned int side;
     int state;
-    char pad10[8];
+    int countdown;
+    int field_14;
     int input_state;
-    char pad1C[4];
+    struct MkPtr* images;
     unsigned int caster_index;
     unsigned int spell_number;
     ChessPiece* caster;
-    char pad2C[4];
-    unsigned int field_30;
-    char pad34[4];
+    int selected_name;
+    unsigned int cursor_slot;
+    int names_state;
     unsigned int target_rules;
-    char pad3C[4];
+    struct MkPtr* strings;
     ChessPiece* temporary_piece;
     unsigned int target_x[MK_CHESS_SPELL_TARGET_COUNT];
     unsigned int target_y[MK_CHESS_SPELL_TARGET_COUNT];
-    char pad54[8];
+    int field_54;
+    ScreenObj* rescue_portrait;
     int rescue_piece_type;
-    char pad60[4];
 } ChessSpellState;
-
-typedef struct ChessSaveSide {
-    int restore_pending;
-    ChessSaveInputFlags input_flags;
-    ChessSaveFlags flags;
-    char pad06[0x0E];
-    int field_14;
-    char pad18[0x6EC];
-    int field_704;
-    unsigned int forced_fight_count;
-    unsigned int fight_stat_70C;
-    unsigned int fight_stat_710;
-    unsigned int fight_stat_714;
-    char pad718[0x30];
-} ChessSaveSide;
 
 typedef struct ChessSavedEffect {
     int kind;
@@ -347,53 +316,41 @@ typedef struct ChessSavedTeam {
     unsigned int live_piece_count;
     unsigned int captured_piece_count;
     ChessSavedPiece pieces[17];
-    char pad6F0[0x14];
+    int field_704;
+    unsigned int forced_fight_count;
+    unsigned int fight_stat_70C;
+    unsigned int fight_stat_710;
+    unsigned int fight_stat_714;
     unsigned int saved_field_FC;
     unsigned int saved_field_100;
     unsigned int saved_field_110;
-    unsigned int strategy_state[6];
+    ChessStrategyState strategy_state;
     unsigned int saved_state_114[6];
     unsigned int desired_x;
     unsigned int desired_y;
 } ChessSavedTeam;
 
 typedef struct ChessBoardSave {
+    int restore_pending;
     union {
-        struct { ChessSaveSide sides[2]; char padE90[0x14]; };
+        unsigned int control_flags_word;
         struct {
-            int restore_pending;
-            union {
-                unsigned int control_flags_word;
-                struct {
-                    ChessSaveInputFlags input_flags;
-                    ChessSaveFlags flags;
-                };
-            };
-            Vec camera_position;
-            ChessSavedTeam teams[2];
+            ChessSaveInputFlags input_flags;
+            ChessSaveFlags flags;
         };
     };
+    Vec camera_position;
+    ChessSavedTeam teams[2];
     union {
         unsigned int ai_settings_word;
         struct {
             unsigned char p1_king_fight : 1;
             unsigned char p1_difficulty : 4;
-            unsigned char p1_pad : 3;
-            unsigned char p1_pad_lo : 1;
+            unsigned short p1_type : 4;
             unsigned char p2_king_fight : 1;
             unsigned char p2_difficulty : 4;
-            unsigned char p2_pad : 2;
-        } ai_bits;
-        struct {
-            unsigned short pad_hi : 5;
-            unsigned short p1_type : 4;
-            unsigned short pad_lo : 7;
-        } ai_half_bits;
-        struct {
-            unsigned int pad_hi : 14;
             unsigned int p2_type : 4;
-            unsigned int pad_lo : 14;
-        } ai_word_bits;
+        } ai_bits;
     };
     unsigned char active_x[2];
     unsigned char active_y[2];
@@ -408,37 +365,20 @@ typedef struct ChessBoardSave {
     int winning_side;
     struct {
         int type;
-        union {
-            struct {
-                float x;
-                float y;
-                float z;
-                float scale;
-            };
-            float saved_parameters[4];
-        };
+        float saved_parameters[4];
     } cells[10][10];
     unsigned char origin_x, origin_y, destination_x, destination_y;
     int field_16B0;
-    int field_16B4;
-    int profile_stat_ceiling;
-    int field_16BC;
+    unsigned int field_16B4;
+    unsigned int profile_stat_ceiling;
+    unsigned int field_16BC;
     int last_update_tick;
 } ChessBoardSave;
-
-typedef struct ChessBattlePieceRow {
-    int index;
-    unsigned int character_number;
-    char pad08[8];
-} ChessBattlePieceRow;
 
 typedef struct ChessBoardGameController {
     struct ScriptSlot* command_script;
     ChessClassDefinition class_definitions[6];
-    union {
-        ChessBattlePieceRow* battle_piece_rows;
-        struct ChessLibraryEntry* piece_libraries;
-    };
+    struct ChessLibraryEntry* piece_libraries;
     unsigned int* piece_art_rows;
 } ChessBoardGameController;
 
@@ -458,7 +398,7 @@ typedef struct ChessManagerInfo {
     int saved_input_state;
     ChessPiece* active_piece_by_side[2];
     ChessGameEventData event_data;
-    ChessPiece* event_piece_24;
+    ChessPiece* fight_defender;
     union {
         ScreenObjLatch spell_hud[19];
         struct {
@@ -473,7 +413,7 @@ typedef struct ChessManagerInfo {
     };
     ChessSpellState* spell;
     struct ChessDirectionState* directional_state;
-    int clock;
+    unsigned int clock;
     unsigned int saved_field_110;
     int spell_completion_clock;
     unsigned int saved_field_118;
@@ -483,7 +423,7 @@ typedef struct ChessManagerInfo {
 } ChessManagerInfo;
 
 typedef struct ChessCursor {
-    MkHdr* object;
+    MkObj* object;
     unsigned int object_instance;
     unsigned char cell_x;
     unsigned char cell_y;
@@ -506,17 +446,17 @@ typedef struct ChessCameraInfo {
     float (*look_at_completion)(void);
     ChessPiece* zoom_camera;
     ChessPiece* viewing_camera;
-    char pad20[0x0C];
+    Vec snap_position;
     Vec saved_position;
     Vec desired_look_at;
     unsigned int look_at_ticks;
     int zoom_sound_enabled;
     int field_4C;
-    int field_50;
+    int zoom_held;
 } ChessCameraInfo;
 
 typedef struct ChessCameraSoundState {
-    MslSoundHandle field_00;
+    MslSoundHandle music;
     MslSoundHandle zoom_sound;
 } ChessCameraSoundState;
 

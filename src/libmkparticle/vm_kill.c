@@ -296,8 +296,8 @@ void pfxvm_execute_behavior_kill(PfxBehavior* behavior)
     int index;
     PfxKillInstruction* instruction;
 
-    instruction = behavior->kill_instructions;
-    for (index = 0; index < behavior->kill_instruction_count;
+    instruction = behavior->kill.instructions;
+    for (index = 0; index < behavior->kill.count;
          index++, instruction++) {
         unsigned char* field;
         int stride;

@@ -6,7 +6,7 @@
 extern PfxVm* g_current_effect;
 
 void pfxvm_execute_behavior_update(PfxBehavior* behavior, float frame_time);
-void set_vm_field(PfxVmField* field, unsigned int description);
+void set_vm_field(PfxFieldDescription* field, unsigned int description);
 void pfxvm_update_age(PfxBehavior* behavior, unsigned int field);
 void pfxvm_update_add(PfxBehavior* behavior, unsigned int destination,
                       unsigned int source);

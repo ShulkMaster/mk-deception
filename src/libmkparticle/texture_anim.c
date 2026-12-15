@@ -32,9 +32,9 @@ void pfx_texture_animate(PfxVm* vm,
     }
 
     frames = pfx_effect_memory_alloc(vm, frame_count * sizeof(PfxTextureFrame), 4);
-    vm->texture_frames = frames;
-    vm->texture_frame_time = frame_time;
-    vm->texture_frame_count = frame_count;
+    vm->texture_anim.frames = frames;
+    vm->texture_anim.frame_time = frame_time;
+    vm->texture_anim.frame_count = frame_count;
     frames_per_row = texture_width / frame_width;
 
     if (_pfx_config.normalized_texture_coords != 0) {
@@ -48,8 +48,8 @@ void pfx_texture_animate(PfxVm* vm,
         v_step = frame_height;
     }
 
-    vm->texture_u_step = u_step;
-    vm->texture_v_step = v_step;
+    vm->texture_anim.u_step = u_step;
+    vm->texture_anim.v_step = v_step;
     column = 0;
     u = 0.0f;
     v = 0.0f;

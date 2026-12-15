@@ -72,7 +72,21 @@ static mslSysInitParam g_sysinitDefault = {sizeof(mslSysInitParam), 0, 0, 64, 0,
 #include "game/konquest_region.h"
 #include "game/bgnd_mab.h"
 
-enum { SOUND_BANK_COUNT = sizeof(sbank_data) / sizeof(sbank_data[0]) };
+enum {
+    SOUND_BANK_COUNT = sizeof(sbank_data) / sizeof(sbank_data[0]),
+    SOUND_BANK_SLOT_COUNT = sizeof(loaded_sbank_data) / sizeof(loaded_sbank_data[0]),
+    SOUND_COUNT = sizeof(mk_sound_table) / sizeof(mk_sound_table[0]),
+    SOUND_LOAD_MODE_COUNT = sizeof(bank_load_table) / sizeof(bank_load_table[0]),
+    SOUND_SUBGROUP_COUNT = sizeof(subgroup_volume) / sizeof(subgroup_volume[0]),
+    RANDOM_SOUND_REQUEST_COUNT =
+        sizeof(random_sound_request) / sizeof(random_sound_request[0]),
+    VOICE_CALL_COUNT = sizeof(voice_call_table) / sizeof(voice_call_table[0]),
+    HIT_CALL_COUNT = sizeof(hit_call_table) / sizeof(hit_call_table[0]),
+    FOOT_CALL_COUNT = sizeof(foot_call_table) / sizeof(foot_call_table[0]),
+    FOOT_TYPE_COUNT = sizeof(mk_foot_sound_table) / sizeof(mk_foot_sound_table[0]),
+    FOOT_BANK_COUNT = sizeof(mk_foot_sound_table[0]) / sizeof(mk_foot_sound_table[0][0]),
+    PLYR_SOUND_BANK_COUNT = sizeof(mk_plyr_sound_table) / sizeof(mk_plyr_sound_table[0])
+};
 
 static int snd_calculate_volume(struct SoundRequest* request);
 
@@ -94,15 +108,45 @@ static void unload_slots_not_on_list(int slot_list);
 static void check_and_load_sound_bank_async(int bank, int slot);
 static void lsba_callbank(_mslAsyncResponse* response);
 
+static inline MslSoundHandle play_sound_vol(int sound_id, float volume) {
+    struct SoundRequest request;
+    MslSoundHandle handle = 0;
+
+    if (sound_id == -1) {
+        return 0;
+    }
+    if (sound_id < 0 || sound_id >= SOUND_COUNT) {
+        return 0;
+    }
+
+    request.sound_id = sound_id;
+    request.volume = volume;
+    request.apply_group_volume = 1;
+    if (snd_calculate_volume(&request)) {
+        SoundEntry* entry = &mk_sound_table[sound_id];
+
+        handle = mslBankPlayVol(
+            request.bank, entry->bank_sound_id, entry->track, entry->priority, request.volume,
+            entry->play_flags);
+    }
+    return handle;
+}
+
+static inline MslSoundHandle play_sound(int sound_id) {
+    if (sound_id == -1) {
+        return 0;
+    }
+    if (sound_id < 0 || sound_id >= SOUND_COUNT) {
+        return 0;
+    }
+    return play_sound_vol(sound_id, 1.0f);
+}
+
 void dk_voice_call(int voice_group, unsigned int cooldown_ticks) {
     int group0[3] = {0x1C4, 0x1C4, 0x1C5};
     int group1[3] = {0x1B4, 0x1B5, 0x1B4};
     int group2[3] = {0x1C0, 0x1BF, 0x1C0};
-    struct SoundRequest request0;
-    struct SoundRequest request1;
-    struct SoundRequest request2;
     unsigned int choice;
-    int sound_id;
 
     choice = randu0(3);
     if (!can_big_boss_make_special_vo_call(cooldown_ticks)) {
@@ -111,87 +155,47 @@ void dk_voice_call(int voice_group, unsigned int cooldown_ticks) {
 
     switch (voice_group) {
     case 0:
-        sound_id = group0[choice];
-        if (sound_id != -1 && sound_id >= 0 && sound_id < 0x1C0C) {
-            if (sound_id != -1 && sound_id >= 0 && sound_id < 0x1C0C) {
-                request0.sound_id = sound_id;
-                request0.volume = 1.0f;
-                request0.apply_group_volume = 1;
-                if (snd_calculate_volume(&request0)) {
-                    SoundEntry* entry = &mk_sound_table[sound_id];
-                    mslBankPlayVol(
-                        request0.bank, entry->bank_sound_id, entry->track, entry->priority,
-                        request0.volume, entry->play_flags);
-                }
-            }
-        }
+        play_sound(group0[choice]);
         break;
     case 1:
-        sound_id = group1[choice];
-        if (sound_id != -1 && sound_id >= 0 && sound_id < 0x1C0C) {
-            if (sound_id != -1 && sound_id >= 0 && sound_id < 0x1C0C) {
-                request1.sound_id = sound_id;
-                request1.volume = 1.0f;
-                request1.apply_group_volume = 1;
-                if (snd_calculate_volume(&request1)) {
-                    SoundEntry* entry = &mk_sound_table[sound_id];
-                    mslBankPlayVol(
-                        request1.bank, entry->bank_sound_id, entry->track, entry->priority,
-                        request1.volume, entry->play_flags);
-                }
-            }
-        }
+        play_sound(group1[choice]);
         break;
     case 2:
-        sound_id = group2[choice];
-        if (sound_id != -1 && sound_id >= 0 && sound_id < 0x1C0C) {
-            if (sound_id != -1 && sound_id >= 0 && sound_id < 0x1C0C) {
-                request2.sound_id = sound_id;
-                request2.volume = 1.0f;
-                request2.apply_group_volume = 1;
-                if (snd_calculate_volume(&request2)) {
-                    SoundEntry* entry = &mk_sound_table[sound_id];
-                    mslBankPlayVol(
-                        request2.bank, entry->bank_sound_id, entry->track, entry->priority,
-                        request2.volume, entry->play_flags);
-                }
-            }
-        }
+        play_sound(group2[choice]);
         break;
     }
 }
 
-static inline MslSoundHandle play_tracked_sound(int sound_id, float volume,
-                                                float pan)
+static inline MslSoundHandle snd_play_pan_volume(int sound_id, float pan,
+                                             float volume)
 {
-    struct SoundRequest play_request;
-    MslSoundHandle handle = 0;
+    struct SoundRequest request;
+    MslSoundHandle handle;
 
+    handle = 0;
     if (sound_id == -1) {
         return handle;
     }
-    if (sound_id < 0 || sound_id >= 0x1C0C) {
+    if (sound_id < 0 || sound_id >= SOUND_COUNT) {
         handle = 0;
     } else {
-    SoundEntry* entry;
+        SoundEntry* entry;
 
-    play_request.sound_id = sound_id;
-    play_request.volume = volume;
-    play_request.apply_group_volume = 1;
-    if (snd_calculate_volume(&play_request)) {
-        if (pan < -2.0f) {
-            pan = -2.0f;
+        request.sound_id = sound_id;
+        request.volume = volume;
+        request.apply_group_volume = 1;
+        if (snd_calculate_volume(&request)) {
+            if (pan < -2.0f) {
+                pan = -2.0f;
+            }
+            if (pan > 2.0f) {
+                pan = 2.0f;
+            }
+            entry = &mk_sound_table[sound_id];
+            handle = mslBankPlayVolPanPitch(
+                request.bank, entry->bank_sound_id, entry->track, entry->priority,
+                request.volume, pan, 1.0f, entry->play_flags);
         }
-        if (pan > 2.0f) {
-            pan = 2.0f;
-        }
-        entry = &mk_sound_table[sound_id];
-        handle = mslBankPlayVolPanPitch(
-            play_request.bank, entry->bank_sound_id,
-            entry->track, entry->priority,
-            play_request.volume, pan, 1.0f,
-            entry->play_flags);
-    }
     }
     return handle;
 }
@@ -222,7 +226,7 @@ static inline void update_tracked_sound(TrackedSound* sound,
                 handle = sound->sound_handle;
                 sound_id = sound->sound_id;
                 if (handle != 0 && sound_id != -1 &&
-                    sound_id >= 0 && sound_id < 0x1C0C) {
+                    sound_id >= 0 && sound_id < SOUND_COUNT) {
                     update_request.sound_id = sound_id;
                     update_request.volume = volume;
                     update_request.apply_group_volume = 0;
@@ -246,10 +250,10 @@ static inline void update_tracked_sound(TrackedSound* sound,
                 sound_id = sound->sound_id;
                 if (sound_id == -1) {
                     handle = 0;
-                } else if (sound_id < 0 || sound_id >= 0x1C0C) {
+                } else if (sound_id < 0 || sound_id >= SOUND_COUNT) {
                     handle = 0;
                 } else {
-                    handle = play_tracked_sound(sound_id, volume, pan);
+                    handle = snd_play_pan_volume(sound_id, pan, volume);
                 }
                 sound->sound_handle = handle;
             }
@@ -393,40 +397,6 @@ void mute_all_game_sounds(void) {
     }
 }
 
-static inline MslSoundHandle play_sound_vol(int sound_id, float volume) {
-    struct SoundRequest request;
-    MslSoundHandle handle = 0;
-
-    if (sound_id == -1) {
-        return 0;
-    }
-    if (sound_id < 0 || sound_id >= 0x1C0C) {
-        return 0;
-    }
-
-    request.sound_id = sound_id;
-    request.volume = volume;
-    request.apply_group_volume = 1;
-    if (snd_calculate_volume(&request)) {
-        SoundEntry* entry = &mk_sound_table[sound_id];
-
-        handle = mslBankPlayVol(
-            request.bank, entry->bank_sound_id, entry->track, entry->priority, request.volume,
-            entry->play_flags);
-    }
-    return handle;
-}
-
-static inline MslSoundHandle play_sound(int sound_id) {
-    if (sound_id == -1) {
-        return 0;
-    }
-    if (sound_id < 0 || sound_id >= 0x1C0C) {
-        return 0;
-    }
-    return play_sound_vol(sound_id, 1.0f);
-}
-
 void finish_music(void) {
     MslSoundHandle handle;
     int sound_id;
@@ -549,9 +519,7 @@ void snd_set_game_vol(float volume) {
     }
 }
 
-
-
-static void debug_print_unload_general_bank(int bank) {
+static void fn_stub1(int bank) {
     debug_print_message("+++++++++++++++++++++++++++++++++++++++++\n");
     debug_print_message("++++ unload general: %i  +++++++++++++\n", bank);
     debug_print_message("+++++++++++++++++++++++++++++++++++++++++\n");
@@ -578,7 +546,7 @@ static int number_slots_using_bank(int bank)
     if (bank == -1) {
         return count;
     }
-    for (i = 0; i < 0x1D; i++) {
+    for (i = 0; i < SOUND_BANK_SLOT_COUNT; i++) {
         if (loaded_sbank_data[i].bank_index == bank) {
             count++;
         }
@@ -637,7 +605,7 @@ static void unload_slots_on_list(void)
 }
 
 void setup_sound_bank_list_by_mode(int mode, int transition_mode) {
-    if (mode < 0 || mode >= 0xF) {
+    if (mode < 0 || mode >= SOUND_LOAD_MODE_COUNT) {
         return;
     }
     if (transition_mode < 0 || transition_mode >= 3) {
@@ -664,12 +632,10 @@ void setup_sound_bank_list_by_mode(int mode, int transition_mode) {
     }
 }
 
-
-
 void setup_sound_banks(int mode) {
     int transition_mode;
 
-    if (mode < 0 || mode >= 0xF) {
+    if (mode < 0 || mode >= SOUND_LOAD_MODE_COUNT) {
         return;
     }
 
@@ -680,32 +646,35 @@ void setup_sound_banks(int mode) {
     setup_sound_bank_list_by_mode(mode, transition_mode);
 }
 
-static void debug_print_load_konq_general_bank(int bank) {
+static void fn_stub2(int bank) {
     debug_print_message("++++ load konq general: %i +++++++++++++\n", bank);
     debug_print_message("++++++++++++++++++++++++++++++++++++++++++++\n");
 }
 
-static void load_sound_bank_and_slot_async(int bank, unsigned int slot) {
+static void load_sound_bank_async(int bank) {
     char filename[0x98];
-    if (bank != -1) {
-        SoundBankData* bank_data = &sbank_data[bank];
 
-        if (bank_data->handle == 0 && bank != -1) {
-            filename[0] = '\0';
-            strcat(filename, bank_data->name);
-            strcat(filename, ".msb");
-            if (bank_data->handle == 0 && sbank_data[bank].async_state == 0) {
-                bank_data->handle = 0;
-                sbank_data[bank].async_state = 1;
-                bank_data->callback.response.callback = lsba_callbank;
-                bank_data->callback.response.result = 0;
-                bank_data->callback.bank_index = &bank_data->bank_index;
-                bank_data->callback.response.status = 0;
-                mslBankLoadAsync(msi, 0, filename, &bank_data->callback.response);
-            }
+    if (sbank_data[bank].handle == 0 && bank != -1) {
+        filename[0] = '\0';
+        strcat(filename, sbank_data[bank].name);
+        strcat(filename, ".msb");
+        if (sbank_data[bank].handle == 0 && sbank_data[bank].async_state == 0) {
+            sbank_data[bank].handle = 0;
+            sbank_data[bank].async_state = 1;
+            sbank_data[bank].callback.response.callback = lsba_callbank;
+            sbank_data[bank].callback.response.result = 0;
+            sbank_data[bank].callback.bank_index = &sbank_data[bank].bank_index;
+            sbank_data[bank].callback.response.status = 0;
+            mslBankLoadAsync(msi, 0, filename, &sbank_data[bank].callback.response);
         }
+    }
+}
+
+static void load_sound_bank_and_slot_async(int bank, int slot) {
+    if (bank != -1) {
+        load_sound_bank_async(bank);
         loaded_sbank_data[slot].bank_index = bank;
-        loaded_sbank_data[slot].active = bank_data->active;
+        loaded_sbank_data[slot].active = sbank_data[bank].active;
     }
 }
 
@@ -716,7 +685,7 @@ static void load_banks_on_list_async(int mode) {
 
     for (i = 0; i < count; i++) {
         unsigned int raw_bank = banks[i * 2];
-        unsigned int slot;
+        int slot;
         int bank;
 
         bank = get_sound_bank_number(raw_bank);
@@ -725,21 +694,6 @@ static void load_banks_on_list_async(int mode) {
         load_sound_bank_and_slot_async(bank, slot);
     }
 }
-
-#define CANCEL_OR_UNLOAD_BANK(bank_data, filename)                               \
-    do {                                                                          \
-        if ((bank_data)->handle != 0) {                                           \
-            mslBankUnLoad((bank_data)->handle);                                   \
-            (bank_data)->handle = 0;                                              \
-        } else if ((bank_data)->async_state == 1) {                               \
-            int cancel_status = mslBankLoadAsyncCancelNamed((filename));          \
-                                                                                  \
-            if (cancel_status == 0 && (bank_data)->handle != 0) {                 \
-                mslBankUnLoad((bank_data)->handle);                               \
-            }                                                                     \
-            (bank_data)->handle = 0;                                              \
-        }                                                                         \
-    } while (0)
 
 static int is_bank_on_list(int bank, int mode) {
     unsigned int* banks = bank_load_table[mode].banks;
@@ -788,7 +742,7 @@ static int is_slot_on_list(int slot, int mode) {
 }
 
 static void unload_sound_bank_slot(int slot) {
-    if (slot >= 0 && slot < 0x1D) {
+    if (slot >= 0 && slot < SOUND_BANK_SLOT_COUNT) {
         LoadedSoundBank* loaded = &loaded_sbank_data[slot];
         int bank = loaded->bank_index;
         int use_count = number_slots_using_bank(bank);
@@ -804,7 +758,7 @@ static void unload_sound_bank_slot(int slot) {
 static void unload_slots_not_on_list(int mode) {
     int slot;
 
-    for (slot = 0; slot < 0x1D; slot++) {
+    for (slot = 0; slot < SOUND_BANK_SLOT_COUNT; slot++) {
         if (loaded_sbank_data[slot].bank_index != -1) {
             int present = is_slot_on_list(slot, mode);
 
@@ -814,15 +768,6 @@ static void unload_slots_not_on_list(int mode) {
         }
     }
 }
-
-#define SOUND_BANK_WAIT_SLEEP()                  \
-    do {                                         \
-        MkVtableMkproc* vtable;                  \
-                                                 \
-        _mkproc_sleep_ticks = 1.0f;              \
-        vtable = aproc->vtbl;                    \
-        vtable->sleep();                         \
-    } while (0)
 
 static int is_async_bankload_complete(int bank) {
     if (bank == -1) {
@@ -842,7 +787,8 @@ void wait_for_a_sound_bank_to_load(int bank) {
 
     while (is_async_bankload_complete(bank) == 0 &&
            --timeout != 0) {
-        SOUND_BANK_WAIT_SLEEP();
+        _mkproc_sleep_ticks = 1.0f;
+        aproc->vtbl->sleep();
     }
 }
 
@@ -861,15 +807,14 @@ void wait_for_sound_banks_to_load(void) {
     int timeout = 0x708;
 
     while (!are_async_bankloads_complete() && --timeout != 0) {
-        SOUND_BANK_WAIT_SLEEP();
+        _mkproc_sleep_ticks = 1.0f;
+        aproc->vtbl->sleep();
     }
 }
 
 void unload_pz_fighter_fatality_banks(void) {
     unload_sound_bank_slot(0x15);
 }
-
-#undef SOUND_BANK_WAIT_SLEEP
 
 void load_pz_fighter_fatality_bank(int bank) {
     check_and_load_sound_bank_async(bank, 0x15);
@@ -945,6 +890,12 @@ static int get_indirect_bank(unsigned int indirect_bank) {
     return bank;
 }
 
+static void reset_bank_async_bank_load_from_failure(int bank) {
+    sbank_data[bank].handle = 0;
+    sbank_data[bank].async_state = 0;
+    sbank_data[bank].callback.response.status = 0;
+}
+
 static inline void sound_publish_bank_response(int bank, _mslAsyncResponse* response) {
     _mslBank* handle;
 
@@ -955,24 +906,16 @@ static inline void sound_publish_bank_response(int bank, _mslAsyncResponse* resp
         sbank_data[bank].async_state = 0;
         break;
     case 1:
-        sbank_data[bank].handle = 0;
-        sbank_data[bank].async_state = 0;
-        sbank_data[bank].callback.response.status = 0;
+        reset_bank_async_bank_load_from_failure(bank);
         break;
     case 2:
-        sbank_data[bank].handle = 0;
-        sbank_data[bank].async_state = 0;
-        sbank_data[bank].callback.response.status = 0;
+        reset_bank_async_bank_load_from_failure(bank);
         break;
     case 3:
-        sbank_data[bank].handle = 0;
-        sbank_data[bank].async_state = 0;
-        sbank_data[bank].callback.response.status = 0;
+        reset_bank_async_bank_load_from_failure(bank);
         break;
     case 4:
-        sbank_data[bank].handle = 0;
-        sbank_data[bank].async_state = 0;
-        sbank_data[bank].callback.response.status = 0;
+        reset_bank_async_bank_load_from_failure(bank);
         break;
     }
 }
@@ -993,74 +936,21 @@ static void lsba_callbank(_mslAsyncResponse* response) {
 }
 
 static void check_and_load_sound_bank_async(int bank, int slot) {
-    char unload_filename[0x98];
-    char load_filename[0x98];
-
     if (bank == -1) {
         return;
     }
     if (bank < 0 || bank >= SOUND_BANK_COUNT) {
         return;
     }
-    if (slot < 0 || slot >= 0x1D) {
+    if (slot < 0 || slot >= SOUND_BANK_SLOT_COUNT) {
         return;
     }
 
-    if (loaded_sbank_data[slot].bank_index != -1 && slot >= 0 && slot < 0x1D) {
-        int old_bank = loaded_sbank_data[slot].bank_index;
-        int use_count = number_slots_using_bank(old_bank);
-        if (use_count == 1 && old_bank != -1 && old_bank >= 0 && old_bank < SOUND_BANK_COUNT) {
-            unload_filename[0] = '\0';
-            strcat(unload_filename, sbank_data[old_bank].name);
-            strcat(unload_filename, ".msb");
-            if (sbank_data[old_bank].handle != 0) {
-                mslBankUnLoad(sbank_data[old_bank].handle);
-                sbank_data[old_bank].handle = 0;
-            } else if (sbank_data[old_bank].async_state == 1) {
-                switch (mslBankLoadAsyncCancelNamed(unload_filename)) {
-                case 0:
-                    if (sbank_data[old_bank].handle != 0) {
-                        mslBankUnLoad(sbank_data[old_bank].handle);
-                    }
-                    sbank_data[old_bank].handle = 0;
-                    break;
-                case 1:
-                    sbank_data[old_bank].handle = 0;
-                    break;
-                default:
-                    sbank_data[old_bank].handle = 0;
-                    break;
-                }
-            }
-        }
-        loaded_sbank_data[slot].bank_index = -1;
-        loaded_sbank_data[slot].active = 0;
+    if (loaded_sbank_data[slot].bank_index != -1) {
+        unload_sound_bank_slot(slot);
     }
-
-    if (bank != -1) {
-        SoundBankData* bank_data = &sbank_data[bank];
-
-        if (bank_data->handle == 0 && bank != -1) {
-            load_filename[0] = '\0';
-            strcat(load_filename, bank_data->name);
-            strcat(load_filename, ".msb");
-            if (bank_data->handle == 0 && sbank_data[bank].async_state == 0) {
-                bank_data->handle = 0;
-                sbank_data[bank].async_state = 1;
-                sbank_data[bank].callback.response.callback = lsba_callbank;
-                sbank_data[bank].callback.response.result = 0;
-                sbank_data[bank].callback.bank_index = &bank_data->bank_index;
-                sbank_data[bank].callback.response.status = 0;
-                mslBankLoadAsync(msi, 0, load_filename, &bank_data->callback.response);
-            }
-        }
-        loaded_sbank_data[slot].bank_index = bank;
-        loaded_sbank_data[slot].active = sbank_data[bank].active;
-    }
+    load_sound_bank_and_slot_async(bank, slot);
 }
-
-
-#undef CANCEL_OR_UNLOAD_BANK
 
 struct DelayedSoundPdata {
     MkHdr hdr;
@@ -1073,7 +963,7 @@ void snd_req_delay(int sound_id, int delay) {
     struct DelayedSoundPdata* pdata;
     MkProc* proc;
 
-    if (sound_id == -1 || sound_id < 0 || sound_id >= 0x1C0C) {
+    if (sound_id == -1 || sound_id < 0 || sound_id >= SOUND_COUNT) {
         return;
     }
     proc = _create_mkproc_generic_tinystack(
@@ -1086,29 +976,11 @@ void snd_req_delay(int sound_id, int delay) {
 }
 
 static float p_snd_req_delay(void) {
-    struct SoundRequest request;
-    int sound_id;
-
     if (aproc->pid != 0x3006) {
         return -1.0f;
     }
     if (apdata != 0) {
-        sound_id = ((struct DelayedSoundPdata*)apdata)->sound_id;
-        if (sound_id != -1 && sound_id >= 0 && sound_id < 0x1C0C) {
-            if (sound_id != -1 && sound_id >= 0 && sound_id < 0x1C0C) {
-                SoundEntry* entry;
-
-                request.sound_id = sound_id;
-                request.volume = 1.0f;
-                request.apply_group_volume = 1;
-                if (snd_calculate_volume(&request)) {
-                    entry = &mk_sound_table[sound_id];
-                    mslBankPlayVol(
-                        request.bank, entry->bank_sound_id, entry->track, entry->priority,
-                        request.volume, entry->play_flags);
-                }
-            }
-        }
+        play_sound(((struct DelayedSoundPdata*)apdata)->sound_id);
     }
     return -1.0f;
 }
@@ -1131,7 +1003,7 @@ MslSoundHandle pan_vol_pitch_snd_req(
     if (sound_id == -1) {
         return 0;
     }
-    if (sound_id < 0 || sound_id >= 0x1C0C) {
+    if (sound_id < 0 || sound_id >= SOUND_COUNT) {
         return 0;
     }
 
@@ -1161,88 +1033,24 @@ MslSoundHandle pan_vol_pitch_snd_req(
     return handle;
 }
 
-static inline MslSoundHandle snd_play_pan_volume(int sound_id, float pan,
-                                                 float volume)
-{
-    struct SoundRequest request;
-    MslSoundHandle handle;
-
-    handle = 0;
-    if (sound_id == -1) {
-        return handle;
-    }
-    if (sound_id < 0 || sound_id >= 0x1C0C) {
-        handle = 0;
-    } else {
-        SoundEntry* entry;
-
-        request.sound_id = sound_id;
-        request.volume = volume;
-        request.apply_group_volume = 1;
-        if (snd_calculate_volume(&request)) {
-            if (pan < -2.0f) {
-                pan = -2.0f;
-            }
-            if (pan > 2.0f) {
-                pan = 2.0f;
-            }
-            entry = &mk_sound_table[sound_id];
-            handle = mslBankPlayVolPanPitch(
-                request.bank, entry->bank_sound_id, entry->track, entry->priority,
-                request.volume, pan, 1.0f, entry->play_flags);
-        }
-    }
-    return handle;
-}
-
 MslSoundHandle pan_vol_snd_req(int sound_id, float pan, float volume) {
     if (sound_id == -1) {
         return 0;
     }
-    if (sound_id < 0 || sound_id >= 0x1C0C) {
+    if (sound_id < 0 || sound_id >= SOUND_COUNT) {
         return 0;
     }
     return snd_play_pan_volume(sound_id, pan, volume);
-}
-
-static inline MslSoundHandle play_panned_sound(
-    int sound_id, float pan, float volume) {
-    struct SoundRequest request;
-    MslSoundHandle handle = 0;
-    SoundEntry* entry;
-
-    if (sound_id == -1) {
-        return handle;
-    }
-    if (sound_id < 0 || sound_id >= 0x1C0C) {
-        return 0;
-    }
-    request.sound_id = sound_id;
-    request.volume = volume;
-    request.apply_group_volume = 1;
-    if (snd_calculate_volume(&request)) {
-        if (pan < -2.0f) {
-            pan = -2.0f;
-        }
-        if (pan > 2.0f) {
-            pan = 2.0f;
-        }
-        entry = &mk_sound_table[sound_id];
-        handle = mslBankPlayVolPanPitch(
-            request.bank, entry->bank_sound_id, entry->track, entry->priority,
-            request.volume, pan, 1.0f, entry->play_flags);
-    }
-    return handle;
 }
 
 MslSoundHandle pan_snd_req(int sound_id, float pan) {
     if (sound_id == -1) {
         return 0;
     }
-    if (sound_id < 0 || sound_id >= 0x1C0C) {
+    if (sound_id < 0 || sound_id >= SOUND_COUNT) {
         return 0;
     }
-    return play_panned_sound(sound_id, pan, 1.0f);
+    return snd_play_pan_volume(sound_id, pan, 1.0f);
 }
 
 void set_snd_vol(MslSoundHandle handle, int sound_id, float volume) {
@@ -1265,7 +1073,7 @@ MslSoundHandle snd_req_vol(int sound_id, float volume) {
     if (sound_id == -1) {
         return 0;
     }
-    if (sound_id < 0 || sound_id >= 0x1C0C) {
+    if (sound_id < 0 || sound_id >= SOUND_COUNT) {
         return 0;
     }
 
@@ -1286,7 +1094,7 @@ MslSoundHandle snd_req(int sound_id) {
     if (sound_id == -1) {
         return 0;
     }
-    if (sound_id < 0 || sound_id >= 0x1C0C) {
+    if (sound_id < 0 || sound_id >= SOUND_COUNT) {
         return 0;
     }
     return play_sound_vol(sound_id, 1.0f);
@@ -1307,7 +1115,7 @@ static int snd_calculate_volume(struct SoundRequest* request) {
         request->volume = 1.0f;
     }
     sound_id = request->sound_id;
-    if (sound_id >= 0 && (unsigned int)sound_id < 0x1C0C) {
+    if (sound_id >= 0 && (unsigned int)sound_id < SOUND_COUNT) {
         if (mode_of_play == 6 && mk_sound_table[sound_id].bank_index == 7) {
             bank = sbank_data[0x72].handle;
         } else {
@@ -1316,7 +1124,7 @@ static int snd_calculate_volume(struct SoundRequest* request) {
         request->bank = bank;
         if (request->bank != 0) {
             subgroup_index = mk_sound_table[request->sound_id].subgroup;
-            if (subgroup_index < 12) {
+            if (subgroup_index < SOUND_SUBGROUP_COUNT) {
                 setting_index = subgroup_volume[subgroup_index].setting_index;
                 if (setting_index < 6) {
                     request->volume =
@@ -1362,7 +1170,7 @@ MslSoundHandle plyr_snd_req_no_plyr_proc(
                 voice_offset = p2_char_fvoice ? 0 : 0x5C;
             }
         }
-        if (player_bank >= 0 && player_bank < 0x19) {
+        if (player_bank >= 0 && player_bank < PLYR_SOUND_BANK_COUNT) {
             handle = play_sound(
                 sound_offset + mk_plyr_sound_table[player_bank] + voice_offset);
         }
@@ -1393,9 +1201,9 @@ MslSoundHandle foot_snd_req(int foot_type) {
     if (mode_of_play == 6) {
         return 0;
     }
-    if (foot_type >= 0 && foot_type < 7) {
+    if (foot_type >= 0 && foot_type < FOOT_TYPE_COUNT) {
         foot_bank = loaded_sbank_data[8].active;
-        if (foot_bank >= 0 && foot_bank < 4) {
+        if (foot_bank >= 0 && foot_bank < FOOT_BANK_COUNT) {
             handle = play_sound(mk_foot_sound_table[foot_type][foot_bank]);
         }
     }
@@ -1405,7 +1213,7 @@ MslSoundHandle foot_snd_req(int foot_type) {
 MslSoundHandle random_foot(int group) {
     MslSoundHandle handle = 0;
 
-    if (group >= 0 && group < 3) {
+    if (group >= 0 && group < FOOT_CALL_COUNT) {
         int* sounds = foot_call_table[group].sounds;
         int count = foot_call_table[group].count;
 
@@ -1421,7 +1229,7 @@ MslSoundHandle random_foot(int group) {
 MslSoundHandle random_voice(int group) {
     MslSoundHandle handle = 0;
 
-    if (group >= 0 && group < 0x17) {
+    if (group >= 0 && group < VOICE_CALL_COUNT) {
         int* sounds = voice_call_table[group].sounds;
         int count = voice_call_table[group].count;
 
@@ -1450,7 +1258,7 @@ MslSoundHandle pan_vol_pitch_random_snd_req(int group, float pan, float volume, 
     int choice;
     int sound_id;
 
-    if (group >= 0 && group < 0xB5) {
+    if (group >= 0 && group < RANDOM_SOUND_REQUEST_COUNT) {
         sounds = random_sound_request[group].sounds;
         if (sounds != 0) {
             count = random_sound_request[group].count;
@@ -1538,7 +1346,7 @@ MslSoundHandle pan_vol_pitch_random_hit(
     SoundCallTable* table;
     unsigned int choice;
 
-    if (group >= 0 && group < 0x13) {
+    if (group >= 0 && group < HIT_CALL_COUNT) {
         if (mode_of_play == 6) {
             table = pf_hit_call_table;
             sounds = table[group].sounds;
@@ -1563,7 +1371,6 @@ MslSoundHandle pan_vol_pitch_random_hit(
 MslSoundHandle random_hit(int group) {
     return pan_vol_pitch_random_hit(group, 0.0f, 1.0f, 1.0f);
 }
-
 
 int init_sounds(void) {
     current_sound_shuffle_state = 0;

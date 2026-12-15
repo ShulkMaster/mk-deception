@@ -3,11 +3,6 @@
 #include "mwScreenEngine/ScreenAnimControl.h"
 #include "mwScreenEngine/ScreenObject.h"
 
-#define ANIM_DIRECTION_FORWARD 0
-#define ANIM_DIRECTION_REVERSE 1
-#define ANIM_POST_LOOP 2
-#define ANIM_POST_PING_PONG 3
-
 int ScreenAnimEffect::GetMaxTime() {
     int count;
     int maxTime;
@@ -18,7 +13,7 @@ int ScreenAnimEffect::GetMaxTime() {
     i = 0;
     count = m_tracks->count;
     while (i < count) {
-        t = ScreenAnimControlAt(m_tracks, i)->GetMaxTime();
+        t = m_tracks->controls[i]->GetMaxTime();
         if (t > maxTime) {
             maxTime = t;
         }
@@ -30,7 +25,7 @@ int ScreenAnimEffect::GetMaxTime() {
 ScreenObject* ScreenAnimEffect::GetObject(SEElements_t* elements) {
     unsigned int index = m_elementIndex;
 
-    if (index < (unsigned int)elements->count) {
+    if (index < elements->count) {
         return ScreenAnimEffectObjectAt(elements, index);
     }
     return 0;
@@ -54,21 +49,21 @@ unsigned int ScreenAnimEffect::Process(int time, int direction,
     if (obj != 0) {
         count = m_tracks->count;
         for (i = 0; i < count; i++) {
-            ctrl = ScreenAnimControlAt(m_tracks, i);
-            firstKey = ScreenAnimKeyAt(ctrl->m_keys, 0);
+            ctrl = m_tracks->controls[i];
+            firstKey = ctrl->m_keys->keys[0];
             n = firstKey->m_count / 3;
             ctrl->GetValue(values, time);
             obj->SetComponent(ctrl, values, n * 4);
 
-            if (direction == ANIM_DIRECTION_FORWARD) {
+            if (direction == kAnimDirectionForward) {
                 maxT = ctrl->GetMaxTime();
-                if (time >= maxT && ctrl->m_postMode != ANIM_POST_LOOP &&
-                    ctrl->m_postMode != ANIM_POST_PING_PONG) {
+                if (time >= maxT && ctrl->m_postMode != ANIM_EXTRAPOLATE_LOOP &&
+                    ctrl->m_postMode != ANIM_EXTRAPOLATE_PING_PONG) {
                     done += 1;
                 }
-            } else if (direction == ANIM_DIRECTION_REVERSE) {
-                if (time < 0 && ctrl->m_postMode != ANIM_POST_LOOP &&
-                    ctrl->m_postMode != ANIM_POST_PING_PONG) {
+            } else if (direction == kAnimDirectionReverse) {
+                if (time < 0 && ctrl->m_postMode != ANIM_EXTRAPOLATE_LOOP &&
+                    ctrl->m_postMode != ANIM_EXTRAPOLATE_PING_PONG) {
                     done += 1;
                 }
             }

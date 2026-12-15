@@ -37,8 +37,6 @@ struct SEElements_t {
     SEBaseElement_t* entries[1];
 };
 
-typedef SEElements_t ScreenChildList;
-
 struct SEBaseElement_t {
     unsigned int typeTag;
     int pad04;
@@ -50,19 +48,15 @@ struct SEBaseAttribute_T {
     unsigned int value;
 };
 
-typedef SEBaseAttribute_T SEBaseAttribute_t;
-
 struct SEAttributes_t {
     unsigned int count;
-    SEBaseAttribute_t* attributes[1];
+    SEBaseAttribute_T* attributes[1];
 };
 
 struct SEObjectClassInfo {
     int typeId;
     SEAttributes_t* params;
 };
-
-typedef unsigned int SeRef;
 
 struct SEObject_t {
     unsigned int typeTag;
@@ -71,11 +65,9 @@ struct SEObject_t {
     unsigned int flags;
     ScreenEventList* events;
     SETransform* transform;
-    ScreenChildList* children;
+    SEElements_t* children;
     SEObjectClassInfo* classInfo;
 };
-
-typedef SEObject_t SEObjectExt;
 
 struct ScreenAnimLastEvent {
     ScreenAnimControl* control;
@@ -101,6 +93,11 @@ enum {
     kScreenTagSCTL = 'SCtl'
 };
 
+enum {
+    kObjectFlagVisible = 0x1,
+    kObjectFlagEnabled = 0x2
+};
+
 class ScreenObject : public ScreenNode {
 public:
     ScreenObject();
@@ -111,12 +108,12 @@ public:
     virtual void SetComponent(ScreenAnimControl* ctrl, float* values, int unused);
     virtual void SetVisible(unsigned int visible) {
         if (visible != 0) {
-            m_ext->flags |= 1;
+            m_ext->flags |= kObjectFlagVisible;
         } else {
-            m_ext->flags &= ~1U;
+            m_ext->flags &= ~kObjectFlagVisible;
         }
     }
-    virtual unsigned int IsVisible() { return m_ext->flags & 1; }
+    virtual unsigned int IsVisible() { return m_ext->flags & kObjectFlagVisible; }
     virtual int HandleAction(ScreenMgr* mgr, const ScreenAction* action);
     virtual void SetMatrixStack(ScreenMatrixStack* stack);
     virtual void HandleEvent(ScreenMgr* mgr, int event, int arg);
@@ -136,7 +133,7 @@ public:
     void ProcessSubActions(ScreenMgr* mgr, const ScreenAction* action, int match);
     void ProcessSubActions(const ScreenAction* action, int match);
     void ProcessEvent(ScreenMgr* mgr, int event, int arg);
-    int HasEvent(int event);
+    unsigned int HasEvent(int event);
     void FireEvent(ScreenMgr* mgr, int event, int arg, unsigned int flag);
     void BroadcastEvent(ScreenMgr* mgr, int event, int arg);
     ScreenObject* FindNextFocusObject(int event);
@@ -145,7 +142,7 @@ public:
     void SetLastEvent(ScreenAnimControl* ctrl, int event);
 
     Screen3DVector m_extraTranslation;
-    SEObjectExt* m_ext;
+    SEObject_t* m_ext;
     Screen* m_screen;
     ScreenObject* m_parent;
     ScreenObject* m_focus[4];

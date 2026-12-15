@@ -3,7 +3,13 @@
 
 #include "mwScreenEngine/ScreenAnimKey.h"
 
-struct SERefTable;
+struct SEAnimKeys_t {
+    unsigned int count;
+    ScreenAnimKey* keys[1];
+};
+
+#define ANIM_EXTRAPOLATE_LOOP 2
+#define ANIM_EXTRAPOLATE_PING_PONG 3
 
 class ScreenAnimControl {
 public:
@@ -13,7 +19,7 @@ public:
     unsigned int pad0C;
     int m_preMode;
     int m_postMode;
-    SERefTable* m_keys;
+    SEAnimKeys_t* m_keys;
 
     void GetValue(float* out, int time);
     float Ease(float t, float easeOut, float easeIn);
@@ -22,8 +28,5 @@ public:
     int GetMaxTime();
     void CopyValue(float* dst, float* src, unsigned int count);
 };
-
-#define ScreenAnimKeyAt(table, i) \
-    ((ScreenAnimKey*)((table)->refs[(unsigned int)(i)]))
 
 #endif

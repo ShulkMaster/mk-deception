@@ -6,9 +6,9 @@
 typedef struct MkBone MkBone;
 
 void set_anim_script(
-    AnimPdata* animation, AniData* script, unsigned int flags);
+    AnimPdata* animation, AnimScript* script, unsigned int flags);
 int set_anim_script_frame(
-    AnimPdata* animation, AniData* script, unsigned int flags,
+    AnimPdata* animation, AnimScript* script, unsigned int flags,
     float frame);
 int pose_anim(AnimPdata* animation, int update_object);
 int advance_anim(AnimPdata* animation);

@@ -4,7 +4,9 @@
 #include "runtime/fonts.h"
 #include "runtime/mk_proc.h"
 
-extern MkProcEntryFn atm_list[];
+typedef void (*AttractPageFn)(void);
+
+extern AttractPageFn atm_list[];
 
 StringObj* put_bio_text(int unlock_bit, int use_alt);
 void atm_reset_current_page(int page);

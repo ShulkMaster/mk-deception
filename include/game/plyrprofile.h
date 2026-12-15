@@ -9,7 +9,9 @@
 #include "game/konquest_save.h"
 #include "runtime/mk_proc.h"
 
-typedef struct StorageProfileSlot StorageProfileSlot;
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 extern int p1_profile_device;
 extern int p1_profile_slot;
@@ -21,7 +23,14 @@ extern int profile_code_state[2];
 
 #define SECTION_MEMORY_SCHEME_PROFILE 4
 
+#ifdef VERSION_GQNE5D
 #define PROFILE_SIZE 0x5C0
+#endif
+
+#ifdef VERSION_SLUS_208_81
+#define PROFILE_SIZE 0x2C80
+#endif
+
 #define PROFILE_SWITCHMAP_COUNT 16
 
 struct ProfilePuzzleStats {
@@ -29,7 +38,7 @@ struct ProfilePuzzleStats {
     unsigned int versus_losses;
     unsigned int total_wins;
     unsigned int total_losses;
-    char pad10[8];
+    unsigned int field_10[2];
     unsigned int best_chain;
     char pad1C[4];
     unsigned int best_counter_drop;
@@ -85,9 +94,10 @@ typedef struct PlayerProfile {
     int bg_team_valid;
     int bg_team[5];
     struct ProfilePuzzleStats puzzle_stats;
-    unsigned char pad550[0x5B8 - 0x550];
+    unsigned char pad550[0x5B4 - 0x550];
+    int present;
     int idChecksum;
-    unsigned char pad5BC[0x5C0 - 0x5BC];
+    unsigned char pad5BC[PROFILE_SIZE - 0x5BC];
 } PlayerProfile;
 RETAIL_LAYOUT_CHECK(check_PlayerProfile_size, (sizeof(PlayerProfile) == PROFILE_SIZE));
 
@@ -121,25 +131,16 @@ void reset_ppwls_timeout(void);
 void set_ppwls_input_done(void);
 void init_player_profiles(void);
 void unload_player_profiles(void);
-#ifdef __cplusplus
-extern "C"
-#endif
 void unload_p1_player_profile(void);
-#ifdef __cplusplus
-extern "C"
-#endif
 void unload_p2_player_profile(void);
 
 void memory_save_profile(int player, PlayerProfile* dest);
 void memory_load_profile(int player, PlayerProfile* src);
-StorageProfileSlot* scan_storage_for_code(int* state, int player, int port,
-                                          unsigned char* code, int* device, int* slot);
+PlayerProfile* scan_storage_for_code(int* state, int player, int port,
+                                     unsigned char* code, int* device, int* slot);
 int move_profile_p1_to_p2(void);
 int move_profile_p2_to_p1(void);
 int count_all_profiles(void);
-#ifdef __cplusplus
-extern "C"
-#endif
 char* ppv_get_current_profile_name(void);
 void mark_profile_as_in_use(int device, int slot);
 
@@ -148,30 +149,12 @@ float p_view_profile(void);
 float p_delete_profile(void);
 void erase_player_profile(int device, int slot);
 void check_new_mu_for_in_use_profiles(int device);
-#ifdef __cplusplus
-extern "C"
-#endif
 void ppc_set_button_answer(int answer);
-#ifdef __cplusplus
-extern "C"
-#endif
 void ppc_set_current_icon_selection(int icon);
-#ifdef __cplusplus
-extern "C"
-#endif
 int ppc_get_code_state(void);
-#ifdef __cplusplus
-extern "C"
-#endif
 void ppc_transition_pause(int paused);
-#ifdef __cplusplus
-extern "C"
-#endif
 int pne_is_name_already_used(void);
 void pp_name_entry_proces_char_entry(const char* key_name);
-#ifdef __cplusplus
-extern "C"
-#endif
 char* get_current_create_a_profile_name(void);
 
 void set_profile_to_default(PlayerProfile* profile);
@@ -197,29 +180,18 @@ int ppl_get_multi_profile_names_p2(char** out);
 void ppl_get_multi_profile_icon_p1(GVTexturePair out, int count);
 void ppl_get_multi_profile_icon_p2(GVTexturePair out, int count);
 
-#ifdef __cplusplus
-extern "C"
-#endif
 void ppv_get_current_profile_koins(char* dest, int index);
-#ifdef __cplusplus
-extern "C"
-#endif
 void ppv_get_current_profile_arcade_finishes(char* dest);
 void ppv_view_profile_icon_list(GVTexturePair out);
-#ifdef __cplusplus
-extern "C"
-#endif
 void ppv_update_profile_cursor(int delta);
 void get_profile_stats(char** outs);
-#ifdef __cplusplus
-extern "C"
-#endif
 void format_value_to_display(char* dest, unsigned int value);
-#ifdef __cplusplus
-extern "C"
-#endif
 char* get_heros_name(int which);
 
 int move_to_profile(int count, unsigned char* code, int* devicePtr, int* slotPtr);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif

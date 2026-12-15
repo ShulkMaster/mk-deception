@@ -140,22 +140,22 @@ typedef struct BgndFadeObjectData {
 typedef struct BgndPulsateData {
     MkHdr hdr;
     MkSobj* object;
-    int field_0C;
-    float field_10;
-    int field_14;
-    float field_18;
-    int field_1C;
-    int field_20;
+    int max_hold_ticks;
+    float fade_in_step;
+    int min_hold_ticks;
+    float fade_out_step;
+    int ticks;
+    int state;
     float alpha;
     unsigned int alpha_int;
-    unsigned int field_2C;
-    unsigned int field_30;
-    float field_34;
-    float field_38;
-    float field_3C;
-    float field_40;
-    float field_44;
-    float field_48;
+    unsigned int min_alpha;
+    unsigned int max_alpha;
+    float scale_step_xz;
+    float scale_step_y;
+    float min_scale_xz;
+    float min_scale_y;
+    float max_scale_xz;
+    float max_scale_y;
 } BgndPulsateData;
 
 typedef struct BgndPointLightLifeData {
@@ -288,24 +288,6 @@ typedef struct BgndPebbleControl {
     unsigned int bounce_param;
 } BgndPebbleControl;
 
-typedef struct BgndPebbleCollection {
-    MkHdr hdr;
-    MKMATRIX* matrices;
-    int count;
-    int capacity;
-    PebbleRenderData* render_data;
-    BgndPebbleControl* pebbles;
-    PebbleFlags* flags;
-} BgndPebbleCollection;
-
-typedef struct BgndPebblePlayerData {
-    MkHdr hdr;
-    BgndPebbleCollection* collection;
-    MkSobj* sobj;
-    unsigned int count;
-    int mode;
-} BgndPebblePlayerData;
-
 typedef struct BgndSobjLaunchEntry BgndSobjLaunchEntry;
 typedef int (*BgndSobjLaunchTest)(BgndSobjLaunchEntry*, unsigned int);
 
@@ -348,7 +330,7 @@ typedef struct BgndPebbleMonitor {
     MkHdr hdr;
     PebbleData* pebble_data;
     MkSobj* object;
-    int count;
+    unsigned int count;
     int mode;
 } BgndPebbleMonitor;
 
@@ -364,24 +346,19 @@ typedef struct BgndCrackPlacer {
     unsigned int delay;
 } BgndCrackPlacer;
 
-typedef union BgndCollisionItemFlags {
-    unsigned char raw;
-    struct {
-        unsigned char bit7 : 1;
-        unsigned char bit6 : 1;
-        unsigned char return_result : 1;
-        unsigned char disabled : 1;
-        unsigned char pad_low : 4;
-    } bits;
-} BgndCollisionItemFlags;
-
 typedef struct BgndCollisionItem {
     MkHdr hdr;
     unsigned int collision_id;
     unsigned int monitor_mode;
     unsigned int script_function;
     unsigned int collision_mode;
-    BgndCollisionItemFlags flags;
+    struct {
+        unsigned char bit7 : 1;
+        unsigned char bit6 : 1;
+        unsigned char return_result : 1;
+        unsigned char disabled : 1;
+        unsigned char pad_low : 4;
+    } flags;
 } BgndCollisionItem;
 
 
@@ -438,44 +415,11 @@ unsigned int g_active_bgnd_danger_zone = 0;
 static PebbleData* g_bl_beetles = 0;
 extern SlaughterhouseData* g_slaughterhouse_pdata;
 
-static inline void bgnd_reset_crack_pool(void) {
-    unsigned int i;
-    BgndCrack* cracks;
-
-    g_bgnd_last_crack_overwritten = 0;
-    cracks = g_bgnd_cracks->user_data;
-    g_game_info.crack_count = 0.0f;
-    for (i = 0; i < 10; i++) {
-        cracks[i].active = 0;
-        cracks[i].position.z = 0.0f;
-        cracks[i].position.y = 0.0f;
-        cracks[i].position.x = 0.0f;
-        cracks[i].position.y = 10000.0f;
-        MKMatrixTranslate(&g_bgnd_cracks->pebbles[i].matrix,
-                          &cracks[i].position, 0);
-    }
-}
-
-static inline MkObj* bgnd_get_live_tracked_obj(PlyrPdata* player) {
-    MkObj* object;
-
-    object = player->tracked_obj.obj;
-    if (object != 0) {
-        if (object->hdr.instance == player->tracked_obj.instance) {
-            return object;
-        }
-        object = 0;
-    } else {
-        object = 0;
-    }
-    return object;
-}
-
-BgndPebbleCollection* g_pebbles[20] = {
+PebbleData* g_pebbles[20] = {
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 };
-BgndPebblePlayerData* g_pebbles_pdata[20] = {
+BgndPebbleMonitor* g_pebbles_pdata[20] = {
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 };
@@ -619,13 +563,13 @@ SlaughterhouseVtable vtbl_slaughterhouse_pdata = {
     vdestroy_slaughterhouse_pdata,
 };
 
-MorphScript linear_slow_script = {2, &linear_slow_keys[0].frame};
-MorphScript linear_140_script = {2, &linear_140_keys[0].frame};
-MorphScript linear_240_script = {2, &linear_240_keys[0].frame};
-MorphScript cos_script = {8, &cos_keys[0].frame};
-MorphScript cos_fast_script = {8, &cos_fast_keys[0].frame};
-MorphScript skytemple_banner_script = {8, &skytemple_banner_keys[0].frame};
-MorphScript kuatan_banner_script = {24, &kuatan_banner_keys[0].frame};
+MorphScript linear_slow_script = {2, linear_slow_keys};
+MorphScript linear_140_script = {2, linear_140_keys};
+MorphScript linear_240_script = {2, linear_240_keys};
+MorphScript cos_script = {8, cos_keys};
+MorphScript cos_fast_script = {8, cos_fast_keys};
+MorphScript skytemple_banner_script = {8, skytemple_banner_keys};
+MorphScript kuatan_banner_script = {24, kuatan_banner_keys};
 AnimScript** bgnd_animation_table = bgnd_animations;
 MkFlippedBoneMap flipped_nb_slave_bones = {12, _flipped_nb_slave_bones};
 
@@ -737,9 +681,7 @@ static inline void sh_launch_fatality_model(MkHdrLatch* latch,
         float y_squared;
         float z_squared;
 
-        object->pos.value.x = source->pos.value.x;
-        object->pos.value.y = source->pos.value.y;
-        object->pos.value.z = source->pos.value.z;
+        gxVectCopy(&object->pos.value, &source->pos.value);
         object->flags.airborne = 0;
         object->flags.gravity_enabled = 0;
         object->flags.angular_velocity_enabled = 0;
@@ -756,9 +698,7 @@ static inline void sh_launch_fatality_model(MkHdrLatch* latch,
         object->pos_vel.x = x * inverse_length;
         object->pos_vel.y *= inverse_length;
         object->pos_vel.z *= inverse_length;
-        object->pos_vel.x *= speed;
-        object->pos_vel.y *= speed;
-        object->pos_vel.z *= speed;
+        gxVectScale(&object->pos_vel, &object->pos_vel, speed);
         object->ang_vel.x = sfrand(0.05f);
         object->ang_vel.y = sfrand(0.05f);
         object->ang_vel.z = sfrand(0.05f);
@@ -795,7 +735,7 @@ static void load_sh_pebble_obj(unsigned int art_oid, int sobj_id,
         hide_obj(object);
         sobj = obj_find_sobj_by_id(object, sobj_id);
         sobj->flags09_bits.bit4 = 1;
-        pebbles = create_pebble_userdata(sobj, count, 0x40);
+        pebbles = create_pebble_userdata(sobj, count, sizeof(ShBloodPebbleControl));
         if (pebbles != 0) {
             pebble_latch->hdr = &pebbles->hdr;
             pebble_latch->instance = pebbles->hdr.instance;
@@ -803,6 +743,8 @@ static void load_sh_pebble_obj(unsigned int art_oid, int sobj_id,
     }
 }
 static void sh_load_objs(void);
+static void sh_kill_bottom_floor_fx(void);
+static void bgnd_restore_a_plyr(PlyrInfo* player);
 
 static inline void sh_hide_latched_object(MkHdrLatch* latch) {
     MkHdr* object;
@@ -914,49 +856,14 @@ static void start_beetle_lair_column_breaking(
 
 static inline void beetle_lair_emit_glass_smoke(const Vec* smoke_position) {
     unsigned int handle;
-    MkPfx* effect;
 
-    handle = fx_by_owner("glass_base_explosion_fx", 4);
-    if (handle != 0) {
-        fx_reset(handle);
-        effect = pfx_from_handle(handle);
-        if (effect != 0) {
-            g_latest_obj_pfx =
-                (MkObj*)pfx_get_emitter_obj(effect, 0);
-            if (g_latest_obj_pfx == 0) {
-                g_latest_obj_pfx =
-                    pfx_bind_to_new_obj(effect, 0x8227);
-            }
-            if (g_latest_obj_pfx != 0) {
-                g_latest_obj_pfx->flags.airborne = 1;
-                g_latest_obj_pfx->pos.value.x = -1.0f;
-                g_latest_obj_pfx->pos.value.y = 0.2f;
-                g_latest_obj_pfx->pos.value.z = 1.9f;
-                update_mkobj(g_latest_obj_pfx);
-                resume_effect("glass_base_explosion_fx");
-            }
-        }
-    }
+    bgnd_launch_fx_at_position("glass_base_explosion_fx", -1.0f, 0.2f, 1.9f);
     handle = fx_by_owner("glass_base_explosion_fx", 4);
     fx_set_param_v3(
         handle, 0x201, smoke_position->x,
         smoke_position->y, smoke_position->z);
 }
 
-static inline void beetle_lair_launch_glass_script(void) {
-    BgndScriptProcData* script_data;
-    MkProc* process;
-
-    script_data = 0;
-    process = _create_mkproc_generic_tinystack(
-        0xC012, 0x1F, p_bgnd_script_in_proc,
-        sizeof(BgndScriptProcData), (MkHdr**)&script_data);
-    if (process != 0 && script_data != 0) {
-        script_data->script_index = 7;
-        set_process_as_scriptable(process);
-    }
-
-}
 typedef struct BlWallBreakCameraData {
     MkHdr hdr;
     PlyrPdata* player;
@@ -1018,33 +925,6 @@ static inline void bl_enable_column_piece_motion(MkSobj* piece) {
     piece->flags_08_bits.pos_enabled = 1;
     piece->flags_08_bits.pos_vel_enabled = 1;
     piece->flags_08_bits.angular_velocity_enabled = 1;
-}
-
-static inline float bl_column_vector_length(const Vec* vector) {
-#ifdef VERSION_GQNE5D
-    union {
-        float f;
-        unsigned int u;
-    } input, estimate;
-    float squared;
-
-    squared = vector->x * vector->x + vector->y * vector->y +
-        vector->z * vector->z;
-    input.f = squared;
-    if (squared <= 0.0f) {
-        return 0.0f;
-    }
-    estimate.u =
-        (unsigned int)GXMathSqrtTable[(input.u >> 11) & 0x1FFF] << 8;
-    estimate.u |=
-        (((input.u & 0x7F800000U) + 0x3F800000U) >> 1) & 0x7F800000U;
-    return 0.5f *
-        (estimate.f * (3.0f - (estimate.f * estimate.f) / squared));
-#endif
-#ifdef VERSION_SLUS_208_81
-    return gxMathFastSqrt(vector->x * vector->x + vector->y * vector->y +
-        vector->z * vector->z);
-#endif
 }
 
 static inline void bl_set_vector(Vec* vector, float x, float y, float z) {
@@ -1117,111 +997,16 @@ static void bl_launch_final_column_piece(MkSobj* piece,
     }
 }
 
-static inline void bl_launch_final_column_fx(const char* name, MkSobj* piece) {
-    MkPfx* effect;
-    unsigned int handle;
-    float z;
-    float y;
-    float x;
-
-    z = piece->pos.z;
-    y = piece->pos.y;
-    x = piece->pos.x;
-    handle = fx_by_owner(name, 4);
-    if (handle != 0) {
-        fx_reset(handle);
-        effect = pfx_from_handle(handle);
-        if (effect != 0) {
-            g_latest_obj_pfx = (MkObj*)pfx_get_emitter_obj(effect, 0);
-            if (g_latest_obj_pfx == 0) {
-                g_latest_obj_pfx =
-                    pfx_bind_to_new_obj(effect, 0x8227);
-            }
-            if (g_latest_obj_pfx != 0) {
-                g_latest_obj_pfx->flags.airborne = 1;
-                g_latest_obj_pfx->pos.value.x = x;
-                g_latest_obj_pfx->pos.value.y = y;
-                g_latest_obj_pfx->pos.value.z = z;
-                update_mkobj(g_latest_obj_pfx);
-                resume_effect(name);
-            }
-        }
-    }
-}
-
-static inline void bl_launch_column_misc_fx(MkSobj* piece) {
-    MkPfx* effect;
-    MkObj* emitter_object;
-    int handle;
-    float z;
-    float y;
-    float x;
-
-    z = piece->pos.z;
-    y = piece->pos.y;
-    x = piece->pos.x;
-    handle = fx_by_owner("misc_col_fx", 4);
-    if (handle != 0) {
-        handle = fx_next_emitter(handle);
-        if (handle != 0) {
-            fx_resume_emit(handle);
-            effect = pfx_from_emitter(handle);
-            if (effect != 0) {
-                emitter_object = pfx_bind_emitter_num_to_new_obj(
-                    effect, 0x6015, emitter_id_from_handle(handle));
-                if (emitter_object != 0) {
-                    emitter_object->flags.airborne = 1;
-                    emitter_object->pos.value.x = x;
-                    emitter_object->pos.value.y = y;
-                    emitter_object->pos.value.z = z;
-                    update_mkobj(emitter_object);
-                }
-            }
-        }
-    }
-}
-
 static inline void bl_launch_column_dust(const char* name, MkSobj* piece) {
-    MkPfx* effect;
     MkPfx* first_dust;
-    unsigned int handle;
-    float z;
-    float y;
-    float x;
 
-    z = piece->pos.z;
-    y = piece->pos.y;
-    x = piece->pos.x;
-    handle = fx_by_owner(name, 4);
-    if (handle != 0) {
-        fx_reset(handle);
-        effect = pfx_from_handle(handle);
-        if (effect != 0) {
-            g_latest_obj_pfx = (MkObj*)pfx_get_emitter_obj(effect, 0);
-            if (g_latest_obj_pfx == 0) {
-                g_latest_obj_pfx =
-                    pfx_bind_to_new_obj(effect, 0x8227);
-            }
-            if (g_latest_obj_pfx != 0) {
-                g_latest_obj_pfx->flags.airborne = 1;
-                g_latest_obj_pfx->pos.value.x = x;
-                g_latest_obj_pfx->pos.value.y = y;
-                g_latest_obj_pfx->pos.value.z = z;
-                update_mkobj(g_latest_obj_pfx);
-                resume_effect(name);
-            }
-        }
-    }
-
+    bgnd_launch_fx_at_position(name, piece->pos.x, piece->pos.y, piece->pos.z);
     first_dust = find_pfx_by_name("dust_small_1");
     if (first_dust != 0) {
         first_dust->depth_bias = 50.0f;
     }
 }
 
-static inline int bgnd_list_exists(MkPtr** list) {
-    return list != 0;
-}
 static float p_npc_track_colshape(void);
 
 static float bgnd_npc_play_ani(void);
@@ -1239,19 +1024,6 @@ static inline void bgnd_set_randomized_component(float* destination,
 }
 
 
-static inline BgndPebbleCollection* bgnd_create_pebble_collection(
-    MkSobj* object, unsigned int count) {
-    BgndPebbleCollection* collection;
-    unsigned int i;
-
-    collection = (BgndPebbleCollection*)create_pebble_userdata(
-        object, count, sizeof(BgndPebbleControl));
-    for (i = 0; i < count; i++) {
-        MKMatrixTranslate(&collection->matrices[i], &object->pos, 0);
-    }
-    return collection;
-}
-
 static void bgnd_set_collision_info(BgndObstacleEventData* event) {
     MkObj* opponent_object;
     MkObj* player_object;
@@ -1259,10 +1031,10 @@ static void bgnd_set_collision_info(BgndObstacleEventData* event) {
     PlyrPdata* player;
 
     player = event->player_pdata;
-    player_object = bgnd_get_live_tracked_obj(player);
+    player_object = MK_HDR_LIVE(player->tracked_obj.obj, player->tracked_obj.instance);
     if (player_object != 0) {
         opponent = player->his_plyr_pdata;
-        opponent_object = bgnd_get_live_tracked_obj(opponent);
+        opponent_object = MK_HDR_LIVE(opponent->tracked_obj.obj, opponent->tracked_obj.instance);
         if (opponent_object != 0) {
             g_game_info.collision_player_info = player->plyr_info;
             g_game_info.active_player =
@@ -1286,11 +1058,11 @@ static inline void bgnd_collision_if_add_monitor(
     item = (BgndCollisionItem*)get_mkhdr_generic(sizeof(BgndCollisionItem));
     item->monitor_mode = monitor_mode;
     item->collision_id = collision_id;
-    item->flags.bits.bit7 = bit7;
+    item->flags.bit7 = bit7;
     item->script_function = script_function;
-    item->flags.bits.return_result = 0;
-    item->flags.bits.bit6 = 0;
-    item->flags.bits.disabled = 0;
+    item->flags.return_result = 0;
+    item->flags.bit6 = 0;
+    item->flags.disabled = 0;
     item->collision_mode = collision_mode;
     mk_insert(&item->hdr, &g_bgnd_collision_to_script_if[list_index]);
 }
@@ -1521,7 +1293,7 @@ int load_background(int bgnd_id) {
     g_game_info.bgnd_id = bgnd_id;
     ctx.bgnd_obj = g_game_info.bgnd_obj;
     ctx.art_id = art_id;
-    ctx.pad = 0;
+    ctx.field_08 = 0;
     active_cmdscript->mko = g_game_info.cmdscript;
     g_game_info.cmdscript->load_ctx = &ctx;
 
@@ -1564,11 +1336,11 @@ static void add_mkx_light_obj_to_bgnd_cleanup_list(MkHdr* header) {
 }
 
 static inline MkObj* bgnd_live_primary_weapon(const GlobalMoveset* moveset) {
-    return MK_HDR_LIVE(moveset->primary_weapon, moveset->primary_weapon_instance);
+    return MK_HDR_LIVE(moveset->mirror_slots.weapon[0].primary.obj, moveset->mirror_slots.weapon[0].primary.instance);
 }
 
 static inline MkObj* bgnd_live_secondary_weapon(const GlobalMoveset* moveset) {
-    return MK_HDR_LIVE(moveset->secondary_weapon, moveset->secondary_weapon_instance);
+    return MK_HDR_LIVE(moveset->mirror_slots.weapon[1].primary.obj, moveset->mirror_slots.weapon[1].primary.instance);
 }
 
 static inline MkProc* bgnd_live_proc(MkProc* const* proc, const unsigned int* instance) {
@@ -1586,20 +1358,20 @@ void destroy_background_extras(void) {
     for (index = 0; index < 2; index++) {
         GlobalMoveset* moveset = &global_movesets[index + 6];
         if (bgnd_live_primary_weapon(moveset) != 0) {
-            MkObj* object = moveset->primary_weapon;
+            MkObj* object = moveset->mirror_slots.weapon[0].primary.obj;
             if (object->hdr.instance != 0) {
                 object->hdr.typed_vtbl->destroy(&object->hdr);
             }
-            moveset->primary_weapon = 0;
-            moveset->primary_weapon_instance = 0;
+            moveset->mirror_slots.weapon[0].primary.obj = 0;
+            moveset->mirror_slots.weapon[0].primary.instance = 0;
         }
         if (bgnd_live_secondary_weapon(moveset) != 0) {
-            MkObj* object = moveset->secondary_weapon;
+            MkObj* object = moveset->mirror_slots.weapon[1].primary.obj;
             if (object->hdr.instance != 0) {
                 object->hdr.typed_vtbl->destroy(&object->hdr);
             }
-            moveset->secondary_weapon = 0;
-            moveset->secondary_weapon_instance = 0;
+            moveset->mirror_slots.weapon[1].primary.obj = 0;
+            moveset->mirror_slots.weapon[1].primary.instance = 0;
         }
     }
     if (g_game_info.field_64 != 0) {
@@ -1677,17 +1449,17 @@ void load_bgnd_style(int player, const char* script_name) {
 
     if (player < 2) {
         moveset = &global_movesets[player + 6];
-        moveset->script =
+        moveset->cmo =
             cmdscript_loadfile_by_name(player + 12, script_name);
-        if (moveset->script != 0) {
-            if (moveset->script->table_count != 0) {
+        if (moveset->cmo != 0) {
+            if (moveset->cmo->table_count != 0) {
                 moveset->definition = get_data_table(
-                    moveset->script, moveset->script->table_count);
+                    moveset->cmo, moveset->cmo->table_count);
                 moveset->animation_header =
                     moveset->definition->animation_header;
             }
             if (moveset->definition->primary_weapon != 0) {
-                weapon = MK_HDR_LIVE(moveset->primary_weapon, moveset->primary_weapon_instance);
+                weapon = MK_HDR_LIVE(moveset->mirror_slots.weapon[0].primary.obj, moveset->mirror_slots.weapon[0].primary.instance);
 
                 if (weapon != 0) {
                     return;
@@ -1695,15 +1467,15 @@ void load_bgnd_style(int player, const char* script_name) {
                 weapon = load_weapon_from_slot(
                     moveset->definition->primary_weapon, 0x2001E);
                 if (weapon != 0) {
-                    moveset->primary_weapon = weapon;
-                    moveset->primary_weapon_instance = weapon->hdr.instance;
-                    mk_insert((MkHdr*)weapon, &moveset->script->pdata_list);
-                    mk_insert((MkHdr*)weapon,
+                    moveset->mirror_slots.weapon[0].primary.obj = weapon;
+                    moveset->mirror_slots.weapon[0].primary.instance = weapon->hdr.instance;
+                    mk_insert(&weapon->hdr, &moveset->cmo->pdata_list);
+                    mk_insert(&weapon->hdr,
                               &g_game_info.bgnd_obj->child_list);
                 }
             }
             if (moveset->definition->secondary_weapon != 0) {
-                weapon = MK_HDR_LIVE(moveset->secondary_weapon, moveset->secondary_weapon_instance);
+                weapon = MK_HDR_LIVE(moveset->mirror_slots.weapon[1].primary.obj, moveset->mirror_slots.weapon[1].primary.instance);
 
                 if (weapon != 0) {
                     return;
@@ -1711,10 +1483,10 @@ void load_bgnd_style(int player, const char* script_name) {
                 weapon = load_weapon_from_slot(
                     moveset->definition->secondary_weapon, 0x2001E);
                 if (weapon != 0) {
-                    moveset->secondary_weapon = weapon;
-                    moveset->secondary_weapon_instance = weapon->hdr.instance;
-                    mk_insert((MkHdr*)weapon, &moveset->script->pdata_list);
-                    mk_insert((MkHdr*)weapon,
+                    moveset->mirror_slots.weapon[1].primary.obj = weapon;
+                    moveset->mirror_slots.weapon[1].primary.instance = weapon->hdr.instance;
+                    mk_insert(&weapon->hdr, &moveset->cmo->pdata_list);
+                    mk_insert(&weapon->hdr,
                               &g_game_info.bgnd_obj->child_list);
                 }
             }
@@ -2676,127 +2448,106 @@ void bgnd_make_mkobj_transl(MkObj* object) {
 static float p_pulsate_object(void) {
     BgndPulsateData* data;
     MkSobj* object;
-    RpAtomic* atomic;
-    RpGeometry* geometry;
-    unsigned int alpha;
     unsigned int sine_index;
 
     data = (BgndPulsateData*)apdata;
     object = data->object;
     if ((object->atomic->object.flags & 4) == 0) {
-        data->field_20 = 2;
-        data->field_1C = 1;
+        data->state = 2;
+        data->ticks = 1;
         data->alpha = 0.0f;
         data->alpha_int = data->alpha;
-        object = data->object;
-        alpha = data->alpha_int;
-        atomic = object->atomic;
-        geometry = atomic->geometry;
-        geometry->flags |= 0x40;
-        set_atomic_material_alpha(atomic, alpha);
-        set_atomic_material_specular(object->atomic, alpha);
+        obj_sobj_set_material(data->object, data->alpha_int);
         return 1.0f;
     }
 
-    if (--data->field_1C != 0) {
-        switch (data->field_20) {
+    if (--data->ticks != 0) {
+        switch (data->state) {
         case 1:
-            if (data->alpha > (float)data->field_2C + data->field_18) {
-                data->alpha -= data->field_18;
+            if (data->alpha > (float)data->min_alpha + data->fade_out_step) {
+                data->alpha -= data->fade_out_step;
             } else {
-                data->field_1C = 1;
-                data->alpha = data->field_2C;
+                data->ticks = 1;
+                data->alpha = data->min_alpha;
             }
 
-            if (data->alpha > (float)data->field_2C) {
+            if (data->alpha > (float)data->min_alpha) {
                 sine_index = (
-                    (data->alpha - (float)data->field_2C) *
-                    (float)(0x100U / (data->field_30 - data->field_2C)));
-                if (data->object->scale.x > data->field_3C) {
+                    (data->alpha - (float)data->min_alpha) *
+                    (float)(0x100U / (data->max_alpha - data->min_alpha)));
+                if (data->object->scale.x > data->min_scale_xz) {
                     data->object->scale.x =
                         soul_sine[sine_index] *
-                        (data->field_44 - data->field_3C) + data->field_3C;
+                        (data->max_scale_xz - data->min_scale_xz) + data->min_scale_xz;
                     data->object->scale.z =
                         soul_sine[sine_index] *
-                        (data->field_44 - data->field_3C) + data->field_3C;
+                        (data->max_scale_xz - data->min_scale_xz) + data->min_scale_xz;
                 }
-                if (data->object->scale.y > data->field_40) {
+                if (data->object->scale.y > data->min_scale_y) {
                     data->object->scale.y =
                         soul_sine[sine_index] *
-                        (data->field_48 - data->field_40) + data->field_40;
+                        (data->max_scale_y - data->min_scale_y) + data->min_scale_y;
                 }
             }
             data->alpha_int = data->alpha;
-            object = data->object;
-            alpha = data->alpha_int;
-            atomic = object->atomic;
-            geometry = atomic->geometry;
-            geometry->flags |= 0x40;
-            set_atomic_material_alpha(atomic, alpha);
-            set_atomic_material_specular(object->atomic, alpha);
+            obj_sobj_set_material(data->object, data->alpha_int);
             break;
         case 3:
-            data->alpha += data->field_10;
-            if (data->alpha < (float)data->field_2C) {
-                data->alpha += data->field_10;
+            data->alpha += data->fade_in_step;
+            if (data->alpha < (float)data->min_alpha) {
+                data->alpha += data->fade_in_step;
             }
-            if (data->alpha >= (float)data->field_30) {
-                data->field_1C = 1;
-                data->alpha = data->field_30;
+            if (data->alpha >= (float)data->max_alpha) {
+                data->ticks = 1;
+                data->alpha = data->max_alpha;
             }
 
-            if (data->alpha >= (float)data->field_2C &&
-                data->alpha < (float)data->field_30) {
+            if (data->alpha >= (float)data->min_alpha &&
+                data->alpha < (float)data->max_alpha) {
                 sine_index = (
-                    (data->alpha - (float)data->field_2C) *
-                    (float)(0x100U / (data->field_30 - data->field_2C)));
-                if (data->object->scale.x < data->field_44) {
+                    (data->alpha - (float)data->min_alpha) *
+                    (float)(0x100U / (data->max_alpha - data->min_alpha)));
+                if (data->object->scale.x < data->max_scale_xz) {
                     data->object->scale.x =
                         soul_sine[sine_index] *
-                        (data->field_44 - data->field_3C) + data->field_3C;
+                        (data->max_scale_xz - data->min_scale_xz) + data->min_scale_xz;
                     data->object->scale.z =
                         soul_sine[sine_index] *
-                        (data->field_44 - data->field_3C) + data->field_3C;
+                        (data->max_scale_xz - data->min_scale_xz) + data->min_scale_xz;
                 }
-                if (data->object->scale.y < data->field_48) {
+                if (data->object->scale.y < data->max_scale_y) {
                     data->object->scale.y =
                         soul_sine[sine_index] *
-                        (data->field_48 - data->field_40) + data->field_40;
+                        (data->max_scale_y - data->min_scale_y) + data->min_scale_y;
                 }
-            } else if (data->alpha < (float)data->field_2C) {
-                data->object->scale.x = data->field_3C;
-                data->object->scale.z = data->field_3C;
+            } else if (data->alpha < (float)data->min_alpha) {
+                data->object->scale.x = data->min_scale_xz;
+                data->object->scale.z = data->min_scale_xz;
             }
             data->alpha_int = data->alpha;
-            object = data->object;
-            alpha = data->alpha_int;
-            atomic = object->atomic;
-            geometry = atomic->geometry;
-            geometry->flags |= 0x40;
-            set_atomic_material_alpha(atomic, alpha);
-            set_atomic_material_specular(object->atomic, alpha);
+            obj_sobj_set_material(data->object, data->alpha_int);
             break;
         default:
             break;
         }
         return 1.0f;
     } else {
-        switch (data->field_20) {
+        switch (data->state) {
         case 0:
-            data->field_20 = 1;
-            data->field_1C = 1000;
+            data->state = 1;
+            data->ticks = 1000;
             break;
         case 1:
-            data->field_20 = 2;
-            data->field_1C = data->field_14;
+            data->state = 2;
+            data->ticks = data->min_hold_ticks;
             break;
         case 2:
-            data->field_20 = 3;
-            data->field_1C = 1000;
+            data->state = 3;
+            data->ticks = 1000;
             break;
         case 3:
-            data->field_20 = 0;
-            data->field_1C = data->field_0C;
+            data->state = 0;
+            data->ticks = data->max_hold_ticks;
             break;
         default:
             break;
@@ -2807,9 +2558,6 @@ static float p_pulsate_object(void) {
 static float p_bgnd_pulsate_object(void) {
     BgndPulsateData* data;
     MkSobj* object;
-    RpAtomic* atomic;
-    RpGeometry* geometry;
-    unsigned int alpha;
     unsigned int sine_index;
 
     data = (BgndPulsateData*)apdata;
@@ -2819,119 +2567,101 @@ static float p_bgnd_pulsate_object(void) {
 
     object = data->object;
     if ((object->atomic->object.flags & 4) == 0) {
-        data->field_20 = 2;
-        data->field_1C = 1;
+        data->state = 2;
+        data->ticks = 1;
         data->alpha = 0.0f;
         data->alpha_int = data->alpha;
-        object = data->object;
-        alpha = data->alpha_int;
-        atomic = object->atomic;
-        geometry = atomic->geometry;
-        geometry->flags |= 0x40;
-        set_atomic_material_alpha(atomic, alpha);
-        set_atomic_material_specular(object->atomic, alpha);
+        obj_sobj_set_material(data->object, data->alpha_int);
         return 1.0f;
     }
 
-    if (--data->field_1C != 0) {
-        switch (data->field_20) {
+    if (--data->ticks != 0) {
+        switch (data->state) {
         case 1:
-            if (data->alpha > (float)data->field_2C + data->field_18) {
-                data->alpha -= data->field_18;
+            if (data->alpha > (float)data->min_alpha + data->fade_out_step) {
+                data->alpha -= data->fade_out_step;
             } else {
-                data->field_1C = 1;
-                data->alpha = data->field_2C;
+                data->ticks = 1;
+                data->alpha = data->min_alpha;
             }
 
-            if (data->alpha > (float)data->field_2C) {
+            if (data->alpha > (float)data->min_alpha) {
                 sine_index = (
-                    (data->alpha - (float)data->field_2C) *
-                    (float)(0x100U / (data->field_30 - data->field_2C)));
-                if (data->object->scale.x > data->field_3C) {
+                    (data->alpha - (float)data->min_alpha) *
+                    (float)(0x100U / (data->max_alpha - data->min_alpha)));
+                if (data->object->scale.x > data->min_scale_xz) {
                     data->object->scale.x =
                         soul_sine[sine_index] *
-                        (data->field_44 - data->field_3C) + data->field_3C;
+                        (data->max_scale_xz - data->min_scale_xz) + data->min_scale_xz;
                     data->object->scale.z =
                         soul_sine[sine_index] *
-                        (data->field_44 - data->field_3C) + data->field_3C;
+                        (data->max_scale_xz - data->min_scale_xz) + data->min_scale_xz;
                 }
-                if (data->object->scale.y > data->field_40) {
+                if (data->object->scale.y > data->min_scale_y) {
                     data->object->scale.y =
                         soul_sine[sine_index] *
-                        (data->field_48 - data->field_40) + data->field_40;
+                        (data->max_scale_y - data->min_scale_y) + data->min_scale_y;
                 }
             }
             data->alpha_int = data->alpha;
-            object = data->object;
-            alpha = data->alpha_int;
-            atomic = object->atomic;
-            geometry = atomic->geometry;
-            geometry->flags |= 0x40;
-            set_atomic_material_alpha(atomic, alpha);
-            set_atomic_material_specular(object->atomic, alpha);
+            obj_sobj_set_material(data->object, data->alpha_int);
             break;
         case 3:
-            data->alpha += data->field_10;
-            if (data->alpha < (float)data->field_2C) {
-                data->alpha += data->field_10;
+            data->alpha += data->fade_in_step;
+            if (data->alpha < (float)data->min_alpha) {
+                data->alpha += data->fade_in_step;
             }
-            if (data->alpha >= (float)data->field_30) {
-                data->field_1C = 1;
-                data->alpha = data->field_30;
+            if (data->alpha >= (float)data->max_alpha) {
+                data->ticks = 1;
+                data->alpha = data->max_alpha;
             }
 
-            if (data->alpha >= (float)data->field_2C &&
-                data->alpha < (float)data->field_30) {
+            if (data->alpha >= (float)data->min_alpha &&
+                data->alpha < (float)data->max_alpha) {
                 sine_index = (
-                    (data->alpha - (float)data->field_2C) *
-                    (float)(0x100U / (data->field_30 - data->field_2C)));
-                if (data->object->scale.x < data->field_44) {
+                    (data->alpha - (float)data->min_alpha) *
+                    (float)(0x100U / (data->max_alpha - data->min_alpha)));
+                if (data->object->scale.x < data->max_scale_xz) {
                     data->object->scale.x =
                         soul_sine[sine_index] *
-                        (data->field_44 - data->field_3C) + data->field_3C;
+                        (data->max_scale_xz - data->min_scale_xz) + data->min_scale_xz;
                     data->object->scale.z =
                         soul_sine[sine_index] *
-                        (data->field_44 - data->field_3C) + data->field_3C;
+                        (data->max_scale_xz - data->min_scale_xz) + data->min_scale_xz;
                 }
-                if (data->object->scale.y < data->field_48) {
+                if (data->object->scale.y < data->max_scale_y) {
                     data->object->scale.y =
                         soul_sine[sine_index] *
-                        (data->field_48 - data->field_40) + data->field_40;
+                        (data->max_scale_y - data->min_scale_y) + data->min_scale_y;
                 }
-            } else if (data->alpha < (float)data->field_2C) {
-                data->object->scale.x = data->field_3C;
-                data->object->scale.z = data->field_3C;
+            } else if (data->alpha < (float)data->min_alpha) {
+                data->object->scale.x = data->min_scale_xz;
+                data->object->scale.z = data->min_scale_xz;
             }
             data->alpha_int = data->alpha;
-            object = data->object;
-            alpha = data->alpha_int;
-            atomic = object->atomic;
-            geometry = atomic->geometry;
-            geometry->flags |= 0x40;
-            set_atomic_material_alpha(atomic, alpha);
-            set_atomic_material_specular(object->atomic, alpha);
+            obj_sobj_set_material(data->object, data->alpha_int);
             break;
         default:
             break;
         }
         return 1.0f;
     } else {
-        switch (data->field_20) {
+        switch (data->state) {
         case 0:
-            data->field_20 = 1;
-            data->field_1C = 1000;
+            data->state = 1;
+            data->ticks = 1000;
             break;
         case 1:
-            data->field_20 = 2;
-            data->field_1C = data->field_14;
+            data->state = 2;
+            data->ticks = data->min_hold_ticks;
             break;
         case 2:
-            data->field_20 = 3;
-            data->field_1C = 1000;
+            data->state = 3;
+            data->ticks = 1000;
             break;
         case 3:
-            data->field_20 = 0;
-            data->field_1C = data->field_0C;
+            data->state = 0;
+            data->ticks = data->max_hold_ticks;
             break;
         default:
             break;
@@ -2946,9 +2676,6 @@ void bgnd_pulsate_object_with_caps(
     MkProc* process;
     MkSobj* object;
     MkSobj* found;
-    RpAtomic* atomic;
-    RpGeometry* geometry;
-    unsigned int alpha;
 
     data = 0;
     object = obj_find_sobj_by_id(g_game_info.bgnd_obj, object_id);
@@ -2962,30 +2689,24 @@ void bgnd_pulsate_object_with_caps(
                 make_subobject_transl(found);
             }
             data->object = object;
-            data->field_0C = max_hold_ticks;
-            data->field_10 = fade_in_step;
-            data->field_14 = min_hold_ticks;
-            data->field_18 = fade_out_step;
-            data->field_20 = 0;
-            data->field_1C = max_hold_ticks;
+            data->max_hold_ticks = max_hold_ticks;
+            data->fade_in_step = fade_in_step;
+            data->min_hold_ticks = min_hold_ticks;
+            data->fade_out_step = fade_out_step;
+            data->state = 0;
+            data->ticks = max_hold_ticks;
             data->alpha = max_alpha;
-            data->field_34 = 0.0f;
-            data->field_38 = 0.0f;
-            data->field_44 = 1.0f;
-            data->field_48 = 1.0f;
-            data->field_3C = 1.0f;
-            data->field_40 = 1.0f;
-            data->field_2C = min_alpha;
-            data->field_30 = max_alpha;
+            data->scale_step_xz = 0.0f;
+            data->scale_step_y = 0.0f;
+            data->max_scale_xz = 1.0f;
+            data->max_scale_y = 1.0f;
+            data->min_scale_xz = 1.0f;
+            data->min_scale_y = 1.0f;
+            data->min_alpha = min_alpha;
+            data->max_alpha = max_alpha;
             data->alpha_int = data->alpha;
 
-            object = data->object;
-            alpha = data->alpha_int;
-            atomic = object->atomic;
-            geometry = atomic->geometry;
-            geometry->flags |= 0x40;
-            set_atomic_material_alpha(atomic, alpha);
-            set_atomic_material_specular(object->atomic, alpha);
+            obj_sobj_set_material(data->object, data->alpha_int);
             mk_insert(&process->hdr, &g_game_info.bgnd_obj->child_list);
         }
     }
@@ -3000,9 +2721,6 @@ void bgnd_pulsate_object_with_caps_and_scale(
     MkProc* process;
     MkSobj* object;
     MkSobj* found;
-    RpAtomic* atomic;
-    RpGeometry* geometry;
-    unsigned int alpha;
 
     data = 0;
     object = obj_find_sobj_by_id(g_game_info.bgnd_obj, object_id);
@@ -3017,34 +2735,28 @@ void bgnd_pulsate_object_with_caps_and_scale(
                 make_subobject_transl(found);
             }
             data->object = object;
-            data->field_0C = max_hold_ticks;
-            data->field_10 = fade_in_step;
-            data->field_14 = min_hold_ticks;
-            data->field_18 = fade_out_step;
-            data->field_20 = 0;
-            data->field_1C = max_hold_ticks;
+            data->max_hold_ticks = max_hold_ticks;
+            data->fade_in_step = fade_in_step;
+            data->min_hold_ticks = min_hold_ticks;
+            data->fade_out_step = fade_out_step;
+            data->state = 0;
+            data->ticks = max_hold_ticks;
             data->alpha = max_alpha;
-            data->field_2C = min_alpha;
-            data->field_30 = max_alpha;
-            data->field_34 = scale_step_xz;
-            data->field_38 = scale_step_y;
+            data->min_alpha = min_alpha;
+            data->max_alpha = max_alpha;
+            data->scale_step_xz = scale_step_xz;
+            data->scale_step_y = scale_step_y;
             data->object->scale.x = 1.0f;
             data->object->scale.y = 1.0f;
             data->object->scale.z = 1.0f;
-            data->field_44 = max_scale_xz;
-            data->field_48 = max_scale_y;
-            data->field_3C = min_scale_xz;
-            data->field_40 = min_scale_y;
+            data->max_scale_xz = max_scale_xz;
+            data->max_scale_y = max_scale_y;
+            data->min_scale_xz = min_scale_xz;
+            data->min_scale_y = min_scale_y;
             data->object->flags_08_bits.scale_enabled = 1;
             data->alpha_int = data->alpha;
 
-            object = data->object;
-            alpha = data->alpha_int;
-            atomic = object->atomic;
-            geometry = atomic->geometry;
-            geometry->flags |= 0x40;
-            set_atomic_material_alpha(atomic, alpha);
-            set_atomic_material_specular(object->atomic, alpha);
+            obj_sobj_set_material(data->object, data->alpha_int);
             mk_insert(&process->hdr, &g_game_info.bgnd_obj->child_list);
         }
     }
@@ -3056,9 +2768,6 @@ void bgnd_pulsate_object(
     MkProc* process;
     MkSobj* object;
     MkSobj* found;
-    RpAtomic* atomic;
-    RpGeometry* geometry;
-    unsigned int alpha;
 
     data = 0;
     object = obj_create_sobjs_by_id(g_game_info.bgnd_obj, object_id);
@@ -3074,30 +2783,24 @@ void bgnd_pulsate_object(
             sobj_set_priority(object, 0xE);
             object->z_offset = -0.2f;
             data->object = object;
-            data->field_0C = max_hold_ticks;
-            data->field_10 = fade_in_step;
-            data->field_14 = min_hold_ticks;
-            data->field_18 = fade_out_step;
-            data->field_20 = 0;
-            data->field_1C = max_hold_ticks;
+            data->max_hold_ticks = max_hold_ticks;
+            data->fade_in_step = fade_in_step;
+            data->min_hold_ticks = min_hold_ticks;
+            data->fade_out_step = fade_out_step;
+            data->state = 0;
+            data->ticks = max_hold_ticks;
             data->alpha = 255.0f;
-            data->field_2C = 0;
-            data->field_30 = 0xFF;
-            data->field_34 = 0.0f;
-            data->field_38 = 0.0f;
-            data->field_44 = 1.0f;
-            data->field_48 = 1.0f;
-            data->field_3C = 1.0f;
-            data->field_40 = 1.0f;
+            data->min_alpha = 0;
+            data->max_alpha = 0xFF;
+            data->scale_step_xz = 0.0f;
+            data->scale_step_y = 0.0f;
+            data->max_scale_xz = 1.0f;
+            data->max_scale_y = 1.0f;
+            data->min_scale_xz = 1.0f;
+            data->min_scale_y = 1.0f;
             data->alpha_int = data->alpha;
 
-            object = data->object;
-            alpha = data->alpha_int;
-            atomic = object->atomic;
-            geometry = atomic->geometry;
-            geometry->flags |= 0x40;
-            set_atomic_material_alpha(atomic, alpha);
-            set_atomic_material_specular(object->atomic, alpha);
+            obj_sobj_set_material(data->object, data->alpha_int);
             mk_insert(&process->hdr, &g_game_info.bgnd_obj->child_list);
         }
     }
@@ -3105,12 +2808,9 @@ void bgnd_pulsate_object(
 void pulsate_object(
     MkHdr* owner, int sobj_id, int max_hold_ticks, int min_hold_ticks,
     float fade_in_step, float fade_out_step) {
-    unsigned int alpha;
     BgndPulsateData* data;
     MkSobj* object;
     MkObj* owner_object;
-    RpGeometry* geometry;
-    RpAtomic* atomic;
     MkProc* process;
 
     data = 0;
@@ -3123,49 +2823,27 @@ void pulsate_object(
         if (process != 0 && data != 0) {
             make_subobject_transl(object);
             data->object = object;
-            data->field_0C = max_hold_ticks;
-            data->field_10 = fade_in_step;
-            data->field_14 = min_hold_ticks;
-            data->field_18 = fade_out_step;
-            data->field_20 = 0;
-            data->field_1C = max_hold_ticks;
+            data->max_hold_ticks = max_hold_ticks;
+            data->fade_in_step = fade_in_step;
+            data->min_hold_ticks = min_hold_ticks;
+            data->fade_out_step = fade_out_step;
+            data->state = 0;
+            data->ticks = max_hold_ticks;
             data->alpha = 255.0f;
-            data->field_2C = 0;
-            data->field_30 = 0xFF;
-            data->field_34 = 0.0f;
-            data->field_38 = 0.0f;
-            data->field_44 = 1.0f;
-            data->field_48 = 1.0f;
-            data->field_3C = 1.0f;
-            data->field_40 = 1.0f;
+            data->min_alpha = 0;
+            data->max_alpha = 0xFF;
+            data->scale_step_xz = 0.0f;
+            data->scale_step_y = 0.0f;
+            data->max_scale_xz = 1.0f;
+            data->max_scale_y = 1.0f;
+            data->min_scale_xz = 1.0f;
+            data->min_scale_y = 1.0f;
             data->alpha_int = data->alpha;
 
-            object = data->object;
-            alpha = data->alpha_int;
-            atomic = object->atomic;
-            geometry = atomic->geometry;
-            geometry->flags |= 0x40;
-            set_atomic_material_alpha(atomic, alpha);
-            set_atomic_material_specular(object->atomic, alpha);
+            obj_sobj_set_material(data->object, data->alpha_int);
             mk_insert(&process->hdr, &owner_object->child_list);
         }
     }
-}
-
-static inline void bgnd_fade_apply_alpha(BgndFadeObjectData** handle) {
-    unsigned int alpha;
-    MkSobj* object;
-    RpAtomic* atomic;
-    RpGeometry* geometry;
-
-    (*handle)->alpha_int = (*handle)->alpha;
-    object = (*handle)->object;
-    alpha = (*handle)->alpha_int;
-    atomic = object->atomic;
-    geometry = atomic->geometry;
-    geometry->flags |= 0x40;
-    set_atomic_material_alpha(atomic, alpha);
-    set_atomic_material_specular(object->atomic, alpha);
 }
 
 static float p_bgnd_fade_object(void) {
@@ -3181,7 +2859,8 @@ static float p_bgnd_fade_object(void) {
         data->complete = 1;
         data->alpha = 0.0f;
     }
-    bgnd_fade_apply_alpha(&data);
+    data->alpha_int = data->alpha;
+    obj_sobj_set_material(data->object, data->alpha_int);
     if (data->alpha == 0.0f) {
         hide_sobj(data->object);
         return -1.0f;
@@ -3189,7 +2868,7 @@ static float p_bgnd_fade_object(void) {
     return 1.0f;
 }
 
-void bgnd_fade_object(int object_id, ScriptRawArgs* script_args, float fade_step) {
+void bgnd_fade_object(int object_id, float fade_step) {
     MkProc* process;
     MkSobj* object;
     MkSobj* found;
@@ -3209,7 +2888,8 @@ void bgnd_fade_object(int object_id, ScriptRawArgs* script_args, float fade_step
             data->object = object;
             data->fade_step = fade_step;
             data->alpha = 255.0f;
-            bgnd_fade_apply_alpha(&data);
+            data->alpha_int = data->alpha;
+            obj_sobj_set_material(data->object, data->alpha_int);
             mk_insert(&process->hdr, &g_game_info.bgnd_obj->child_list);
         }
     }
@@ -3289,7 +2969,7 @@ float bgnd_current_rx_get_info(int info_id) {
         return 0.0f;
     }
 }
-void bgnd_current_rx_set_info(int info_id, ScriptRawArgs* script_args, float value) {
+void bgnd_current_rx_set_info(int info_id, float value) {
     PlyrPdata* player;
 
     switch (info_id) {
@@ -3539,6 +3219,16 @@ void bgnd_takeover_plyr(PlyrInfo* player) {
     player->slot.mirror_a->flags.bit0B_3 = 1;
     player->slot.mirror_a->flags.face_opponent = 0;
 }
+static void bgnd_restore_a_plyr(PlyrInfo* player) {
+    player->slot.pdata->state_flags.bits.bit3 = 0;
+    player->slot.mirror_a->flags.launched = 1;
+    player->slot.mirror_a->flags.bit09_6 = 1;
+    player->slot.mirror_a->flags.tightrope_restricted = 1;
+    player->slot.mirror_a->flags.head_tracking = 1;
+    player->slot.mirror_a->flags.bit0B_6 = 0;
+    player->slot.mirror_a->flags.bit0B_3 = 0;
+    player->slot.mirror_a->flags.face_opponent = 1;
+}
 void dont_fence_plyr_in(int disabled) {
     plyr_obj->flags.bit0B_6 = disabled;
 }
@@ -3644,14 +3334,7 @@ float bgnd_process_collision_info(
         PlyrPdata* player = g_game_info.collision_player_pdata;
         PlyrInfo* info = player->plyr_info;
 
-        info->slot.pdata->state_flags.bits.bit3 = 1;
-        info->slot.mirror_a->flags.launched = 0;
-        info->slot.mirror_a->flags.bit09_6 = 0;
-        info->slot.mirror_a->flags.tightrope_restricted = 0;
-        info->slot.mirror_a->flags.head_tracking = 0;
-        info->slot.mirror_a->flags.bit0B_6 = 1;
-        info->slot.mirror_a->flags.bit0B_3 = 1;
-        info->slot.mirror_a->flags.face_opponent = 0;
+        bgnd_takeover_plyr(info);
         result = g_game_info.collision_player_pdata->plyr_num;
         break;
     }
@@ -3659,14 +3342,7 @@ float bgnd_process_collision_info(
         PlyrPdata* player = g_game_info.collision_player_pdata->his_plyr_pdata;
         PlyrInfo* info = player->plyr_info;
 
-        info->slot.pdata->state_flags.bits.bit3 = 1;
-        info->slot.mirror_a->flags.launched = 0;
-        info->slot.mirror_a->flags.bit09_6 = 0;
-        info->slot.mirror_a->flags.tightrope_restricted = 0;
-        info->slot.mirror_a->flags.head_tracking = 0;
-        info->slot.mirror_a->flags.bit0B_6 = 1;
-        info->slot.mirror_a->flags.bit0B_3 = 1;
-        info->slot.mirror_a->flags.face_opponent = 0;
+        bgnd_takeover_plyr(info);
         result = g_game_info.collision_player_pdata->his_plyr_pdata->
             plyr_num;
         break;
@@ -4147,6 +3823,31 @@ void disable_bgnd_obj_repel(BgndDisplayedItem* item) {
     }
 }
 
+void bgnd_make_object_pickable(BgndDisplayedItem* item) {
+    if (item != 0) {
+        enable_bgnd_obj_repel(item);
+        mk_insert(&item->hdr, &g_game_info.field_64);
+        if (item->primary_object != 0) {
+            insert_fgnd_mkobj(item->primary_object);
+            update_mkobj(item->primary_object);
+            hide_obj(item->primary_object);
+        }
+        if (item->secondary_object != 0) {
+            insert_fgnd_mkobj(item->secondary_object);
+            update_mkobj(item->secondary_object);
+            hide_obj(item->secondary_object);
+        }
+        if (item->display_sobj != 0) {
+            update_mksobj(item->display_sobj);
+            unhide_sobj(item->display_sobj);
+        }
+        if (item->secondary_sobj != 0) {
+            update_mksobj(item->secondary_sobj);
+            unhide_sobj(item->secondary_sobj);
+        }
+    }
+}
+
 /* TODO: [provisional] linker-stripped (MAP UNUSED 0xFC); body = retail inlined copy + PS2 body; compiles to 0xFC. */
 void bgnd_make_object_available_pickupable(int item_id) {
     MkPtr* link;
@@ -4269,7 +3970,7 @@ void bgnd_place_weapon_at_position(
         if (paired == 0) {
             item->type = 0;
             item->primary_object =
-                MK_HDR_LIVE(global_movesets[6].primary_weapon, global_movesets[6].primary_weapon_instance);
+                MK_HDR_LIVE(global_movesets[6].mirror_slots.weapon[0].primary.obj, global_movesets[6].mirror_slots.weapon[0].primary.instance);
             item->object_id = primary_object_id;
             item->display_sobj = obj_find_sobj_by_id(
                 g_game_info.bgnd_obj, primary_sobj_id);
@@ -4301,9 +4002,9 @@ void bgnd_place_weapon_at_position(
         } else {
             item->type = 1;
             item->primary_object =
-                MK_HDR_LIVE(global_movesets[6].primary_weapon, global_movesets[6].primary_weapon_instance);
+                MK_HDR_LIVE(global_movesets[6].mirror_slots.weapon[0].primary.obj, global_movesets[6].mirror_slots.weapon[0].primary.instance);
             item->primary_object =
-                MK_HDR_LIVE(global_movesets[6].secondary_weapon, global_movesets[6].secondary_weapon_instance);
+                MK_HDR_LIVE(global_movesets[6].mirror_slots.weapon[1].primary.obj, global_movesets[6].mirror_slots.weapon[1].primary.instance);
             item->object_id = primary_object_id;
             item->secondary_object_id = secondary_object_id;
             item->display_sobj = obj_find_sobj_by_id(
@@ -4376,36 +4077,9 @@ void bgnd_place_weapon_at_position(
             &shape, primary_object_id + 0x100);
 
         if (permanent != 0) {
-            if (item != 0) {
-                if (item->obstacle != 0 &&
-                    !g_game_info.feature_flags.bits.online_game) {
-                    item->obstacle->flags.disabled = 0;
-                }
-                mk_insert(&item->hdr, &g_game_info.field_64);
-                if (item->primary_object != 0) {
-                    insert_fgnd_mkobj(item->primary_object);
-                    update_mkobj(item->primary_object);
-                    hide_obj(item->primary_object);
-                }
-                if (item->secondary_object != 0) {
-                    insert_fgnd_mkobj(item->secondary_object);
-                    update_mkobj(item->secondary_object);
-                    hide_obj(item->secondary_object);
-                }
-                if (item->display_sobj != 0) {
-                    update_mksobj(item->display_sobj);
-                    unhide_sobj(item->display_sobj);
-                }
-                if (item->secondary_sobj != 0) {
-                    update_mksobj(item->secondary_sobj);
-                    unhide_sobj(item->secondary_sobj);
-                }
-            }
+            bgnd_make_object_pickable(item);
         } else {
-            if (item->obstacle != 0 &&
-                !g_game_info.feature_flags.bits.online_game) {
-                item->obstacle->flags.disabled = 1;
-            }
+            disable_bgnd_obj_repel(item);
             mk_insert(&item->hdr, &g_game_info.displayed_items);
             if (item->primary_object != 0) {
                 insert_fgnd_mkobj(item->primary_object);
@@ -4474,31 +4148,7 @@ void bgnd_place_object_at_position(
         item->obstacle = add_shape_to_background_obstacle_list(
             &shape, object_id + 0x100);
 
-        if (item != 0) {
-            if (item->obstacle != 0 &&
-                !g_game_info.feature_flags.bits.online_game) {
-                item->obstacle->flags.disabled = 0;
-            }
-            mk_insert(&item->hdr, &g_game_info.field_64);
-            if (item->primary_object != 0) {
-                insert_fgnd_mkobj(item->primary_object);
-                update_mkobj(item->primary_object);
-                hide_obj(item->primary_object);
-            }
-            if (item->secondary_object != 0) {
-                insert_fgnd_mkobj(item->secondary_object);
-                update_mkobj(item->secondary_object);
-                hide_obj(item->secondary_object);
-            }
-            if (item->display_sobj != 0) {
-                update_mksobj(item->display_sobj);
-                unhide_sobj(item->display_sobj);
-            }
-            if (item->secondary_sobj != 0) {
-                update_mksobj(item->secondary_sobj);
-                unhide_sobj(item->secondary_sobj);
-            }
-        }
+        bgnd_make_object_pickable(item);
     }
 }
 
@@ -4616,7 +4266,6 @@ static float p_hide_walls(void) {
 void bgnd_remove_wall_from_hider(unsigned int object_id) {
     BgndWallHiderRuntime* runtime;
     MkPtr* link;
-    MkPtr* next;
     unsigned int index;
     BgndWallHiderData* hider = g_game_info.wall_hider;
 
@@ -4625,9 +4274,7 @@ void bgnd_remove_wall_from_hider(unsigned int object_id) {
         while (link != 0) {
             runtime = (BgndWallHiderRuntime*)link->hdr;
             if (link->instance != runtime->hdr.instance) {
-                next = link->next;
-                discard_stale_mkptr(link);
-                link = next;
+                link = discard_stale_mkptr_and_advance(link);
             } else {
                 index = 0;
                 while (index < runtime->hide_count) {
@@ -4775,18 +4422,8 @@ void bgnd_set_new_ground_plane(float ground_y) {
         g_game_info.ground_height = ground_y;
     }
     cloth_change_ground_plane_for(ground_y);
-    if (g_game_info.plyr0.slot.mirror_a != 0) {
-        g_game_info.plyr0.slot.mirror_a->ground_colls_y = ground_y;
-        shadow_set_new_ground_plane(
-            g_game_info.plyr0.slot.pdata,
-            g_game_info.plyr0.slot.mirror_b, ground_y);
-    }
-    if (g_game_info.plyr1.slot.mirror_a != 0) {
-        g_game_info.plyr1.slot.mirror_a->ground_colls_y = ground_y;
-        shadow_set_new_ground_plane(
-            g_game_info.plyr1.slot.pdata,
-            g_game_info.plyr1.slot.mirror_b, ground_y);
-    }
+    bgnd_set_player_shadow_ground_plane(0, ground_y);
+    bgnd_set_player_shadow_ground_plane(1, ground_y);
     cam_set_ground_plane(ground_y);
 }
 float bgnd_move_plyrs_to_initial_pos(void) {
@@ -4826,7 +4463,6 @@ void bgnd_swap_level(int level) {
     CmdScript* script;
     CmdScript* previous_script;
     BgndWallHiderData* hider;
-    float ground_plane;
 
     script = alloc_cmdscript();
     previous_script = active_cmdscript;
@@ -4868,24 +4504,7 @@ void bgnd_swap_level(int level) {
                 g_game_info.misc->shadow_cam_light);
         }
         ShadowStrength = g_game_info.misc->shadow_strength;
-        ground_plane = g_game_info.misc->ground_plane;
-        if (g_game_info.bgnd_id >= 0) {
-            g_game_info.ground_height = ground_plane;
-        }
-        cloth_change_ground_plane_for(ground_plane);
-        if (g_game_info.plyr0.slot.mirror_a != 0) {
-            g_game_info.plyr0.slot.mirror_a->ground_colls_y = ground_plane;
-            shadow_set_new_ground_plane(
-                g_game_info.plyr0.slot.pdata,
-                g_game_info.plyr0.slot.mirror_b, ground_plane);
-        }
-        if (g_game_info.plyr1.slot.mirror_a != 0) {
-            g_game_info.plyr1.slot.mirror_a->ground_colls_y = ground_plane;
-            shadow_set_new_ground_plane(
-                g_game_info.plyr1.slot.pdata,
-                g_game_info.plyr1.slot.mirror_b, ground_plane);
-        }
-        cam_set_ground_plane(ground_plane);
+        bgnd_set_new_ground_plane(g_game_info.misc->ground_plane);
         if (g_game_info.misc->enter_script != 0) {
             cmdscript_setup_execution(
                 g_game_info.cmdscript,
@@ -4926,7 +4545,6 @@ static int bgnd_collision_to_script_interface(BgndObstacleEventData* event) {
     CmdScript* previous_script;
     MkPtr** list;
     MkPtr* link;
-    MkPtr* next;
 
     if (g_game_info.plyr0.slot.pdata->state != 0x4203 &&
         g_game_info.plyr1.slot.pdata->state != 0x4203) {
@@ -4950,25 +4568,23 @@ static int bgnd_collision_to_script_interface(BgndObstacleEventData* event) {
             while (link != 0) {
                 item = (BgndCollisionItem*)link->hdr;
                 if (link->instance != item->hdr.instance) {
-                    next = link->next;
-                    discard_stale_mkptr(link);
-                    link = next;
+                    link = discard_stale_mkptr_and_advance(link);
                     continue;
                 }
                 if ((item->collision_mode != 0 || event->flag_bits.player_side) &&
-                    !item->flags.bits.disabled &&
+                    !item->flags.disabled &&
                     event->event_id == item->collision_id &&
                     (item->monitor_mode == 0 ||
                      (item->monitor_mode == 1 && event->player_pdata->state == 0x609) ||
                      (item->monitor_mode == 2 && (event->player_pdata->state & 0x400)) ||
                      (item->monitor_mode == 3 && (event->player_pdata->state & 0x1000))) &&
-                    (!item->flags.bits.bit7 || event->player_pdata != 0)) {
+                    (!item->flags.bit7 || event->player_pdata != 0)) {
                     unsigned int player_side;
 
                     script = alloc_cmdscript();
                     previous_script = active_cmdscript;
                     player_side = event->flag_bits.player_side;
-                    if (player_side == 1 && item->flags.bits.bit6 == 1 &&
+                    if (player_side == 1 && item->flags.bit6 == 1 &&
                         event->player_pdata->state != 0x609) {
                         return 0;
                     }
@@ -4987,7 +4603,7 @@ static int bgnd_collision_to_script_interface(BgndObstacleEventData* event) {
                     if (script->instance != 0) {
                         ((MkHdr*)script)->typed_vtbl->destroy((MkHdr*)script);
                     }
-                    return item->flags.bits.return_result;
+                    return item->flags.return_result;
                 }
                 link = link->next;
             }
@@ -5012,7 +4628,7 @@ void bgnd_collision_if_disable_col(int list_index, unsigned int collision_id) {
                 link = next;
             } else {
                 if (item->collision_id == collision_id) {
-                    item->flags.bits.disabled = 1;
+                    item->flags.disabled = 1;
                     return;
                 }
                 link = link->next;
@@ -5037,7 +4653,7 @@ void bgnd_collision_if_enable_col(int list_index, unsigned int collision_id) {
                 link = next;
             } else {
                 if (item->collision_id == collision_id) {
-                    item->flags.bits.disabled = 0;
+                    item->flags.disabled = 0;
                     return;
                 }
                 link = link->next;
@@ -5053,11 +4669,11 @@ void bgnd_collison_if_monitor_col(
     item = (BgndCollisionItem*)get_mkhdr_generic(sizeof(BgndCollisionItem));
     item->monitor_mode = monitor_mode;
     item->collision_id = collision_id;
-    item->flags.bits.bit7 = bit7;
+    item->flags.bit7 = bit7;
     item->script_function = script_function;
-    item->flags.bits.return_result = return_result;
-    item->flags.bits.bit6 = bit6;
-    item->flags.bits.disabled = 0;
+    item->flags.return_result = return_result;
+    item->flags.bit6 = bit6;
+    item->flags.disabled = 0;
     item->collision_mode = 1;
     mk_insert(&item->hdr, &g_bgnd_collision_to_script_if[list_index]);
 }
@@ -5112,7 +4728,7 @@ void bgnd_collison_if_set_info(void) {
     bgnd_set_collision_info(g_active_obstacle_event_data);
 }
 void bgnd_collison_if_set_return_result(int result) {
-    g_active_bgnd_col_item->flags.bits.return_result = result;
+    g_active_bgnd_col_item->flags.return_result = result;
 }
 void bgnd_collison_if_to_scripts_activate(void) {
     set_arena_obstacle_callback(bgnd_collision_to_script_interface);
@@ -5335,38 +4951,11 @@ void bgnd_launch_plyr_blood_fx(int effect, int bone_id) {
 }
 void bgnd_launch_fx_at_sobj_pos(
     const char* name, unsigned int object_id, float y_offset) {
-    MkPfx* effect;
     MkSobj* object;
-    unsigned int handle;
-    float x;
-    float y;
-    float z;
 
     object = obj_find_sobj_by_id(g_game_info.bgnd_obj, object_id);
     if (object != 0) {
-        z = object->pos.z;
-        y = object->pos.y + y_offset;
-        x = object->pos.x;
-        handle = fx_by_owner(name, 4);
-        if (handle != 0) {
-            fx_reset(handle);
-            effect = pfx_from_handle(handle);
-            if (effect != 0) {
-                g_latest_obj_pfx = (MkObj*)pfx_get_emitter_obj(effect, 0);
-                if (g_latest_obj_pfx == 0) {
-                    g_latest_obj_pfx =
-                        pfx_bind_to_new_obj(effect, 0x8227);
-                }
-                if (g_latest_obj_pfx != 0) {
-                    g_latest_obj_pfx->flags.airborne = 1;
-                    g_latest_obj_pfx->pos.value.x = x;
-                    g_latest_obj_pfx->pos.value.y = y;
-                    g_latest_obj_pfx->pos.value.z = z;
-                    update_mkobj(g_latest_obj_pfx);
-                    resume_effect(name);
-                }
-            }
-        }
+        bgnd_launch_fx_at_position(name, object->pos.x, object->pos.y + y_offset, object->pos.z);
     }
 }
 void bgnd_launch_fx_at_bid_of_mkobj(const char* name, MkObj* object,
@@ -5412,20 +5001,7 @@ unsigned int bgnd_pfxhandle_spawn_at_bid(const char* name, MkObj* object,
     return handle;
 }
 void bgnd_launch_fx_at_plyr_bid(const char* name, int bone) {
-    unsigned int handle;
-    MkObj* object;
-    MkPfx* effect;
-
-    object = plyr_obj;
-    handle = fx_by_owner(name, 4);
-    if (handle != 0 && object != 0) {
-        fx_restart_emit(handle);
-        effect = pfx_from_handle(handle);
-        if (effect != 0) {
-            pfx_bind_emitter_to_obj_bone(effect, object, bone);
-            fx_resume_emit(handle);
-        }
-    }
+    bgnd_launch_fx_at_bid_of_mkobj(name, plyr_obj, bone);
 }
 MkObj* bgnd_fx_get_binded_obj(unsigned int handle) {
     MkPfx* effect;
@@ -5688,9 +5264,7 @@ void bgnd_init_cracks(void) {
     }
 }
 void bgnd_remove_cracks(void) {
-    if (g_bgnd_cracks != 0) {
-        bgnd_reset_crack_pool();
-    }
+    bgnd_init_cracks();
     g_bgnd_cracks = 0;
 }
 void bgnd_start_cracks(void) {
@@ -5720,14 +5294,14 @@ void bgnd_start_cracks(void) {
     pebble_data = create_pebble_userdata(
         object, 10, sizeof(BgndCrack));
     g_bgnd_cracks = pebble_data;
-    if (pebble_data != 0 && g_bgnd_cracks != 0) {
-        bgnd_reset_crack_pool();
+    if (pebble_data != 0) {
+        bgnd_init_cracks();
     }
 }
 static float p_pebble_path_monitor(void) {
     BgndPebbleMonitor* monitor;
     BgndPebbleControl* pebble;
-    BgndPebbleCollection* collection;
+    PebbleData* collection;
     BgndPebbleControl* pebbles;
     unsigned int i;
     int any_active;
@@ -5735,8 +5309,8 @@ static float p_pebble_path_monitor(void) {
     float distance_squared;
 
     monitor = (BgndPebbleMonitor*)pdata_of_proc(aproc);
-    collection = (BgndPebbleCollection*)monitor->pebble_data;
-    pebbles = collection->pebbles;
+    collection = monitor->pebble_data;
+    pebbles = collection->user_data;
     any_active = 0;
     if (g_game_info.bgnd_obj == 0 || pebbles == 0) {
         return -1.0f;
@@ -5746,7 +5320,7 @@ static float p_pebble_path_monitor(void) {
         return 1.0f;
     }
 
-    for (i = 0; i < (unsigned int)monitor->count; i++) {
+    for (i = 0; i < monitor->count; i++) {
         pebble = &pebbles[i];
         if (pebble->state == 1) {
             continue;
@@ -5757,7 +5331,7 @@ static float p_pebble_path_monitor(void) {
             pebble->position.y = 0.0f;
             pebble->position.x = 0.0f;
             pebble->position.y = -20000.0f;
-            MKMatrixTranslate(&collection->matrices[i], &pebble->position, 0);
+            MKMatrixTranslate(&collection->pebbles[i].matrix, &pebble->position, 0);
             if (pebble->state == 10) {
                 pebble->state = 1;
             }
@@ -5765,7 +5339,7 @@ static float p_pebble_path_monitor(void) {
         }
         if (pebble->state == 4 || pebble->state == 12) {
             MKMatrixRotatXZYScaleTranslate(
-                &collection->matrices[i], pebble->angles.x,
+                &collection->pebbles[i].matrix, pebble->angles.x,
                 pebble->angles.z, pebble->angles.y, &pebble->scale,
                 &pebble->position);
             if (pebble->state == 12) {
@@ -5782,7 +5356,7 @@ static float p_pebble_path_monitor(void) {
                 cmdscript_execute(g_game_info.cmdscript);
             } else {
                 MKMatrixRotatXZYScaleTranslate(
-                    &collection->matrices[i], pebble->angles.x,
+                    &collection->pebbles[i].matrix, pebble->angles.x,
                     pebble->angles.z, pebble->angles.y, &pebble->scale,
                     &pebble->position);
                 continue;
@@ -5797,7 +5371,7 @@ static float p_pebble_path_monitor(void) {
                 pebble->state = 4;
             }
             MKMatrixRotatXZYScaleTranslate(
-                &collection->matrices[i], pebble->angles.x,
+                &collection->pebbles[i].matrix, pebble->angles.x,
                 pebble->angles.z, pebble->angles.y, &pebble->scale,
                 &pebble->position);
             continue;
@@ -5821,7 +5395,7 @@ static float p_pebble_path_monitor(void) {
                 pebble->state = 1;
             }
             MKMatrixRotatXZYScaleTranslate(
-                &collection->matrices[i], pebble->angles.x,
+                &collection->pebbles[i].matrix, pebble->angles.x,
                 pebble->angles.z, pebble->angles.y, &pebble->scale,
                 &pebble->position);
             continue;
@@ -5885,7 +5459,7 @@ static float p_pebble_path_monitor(void) {
             }
         }
         MKMatrixRotatXZYScaleTranslate(
-            &collection->matrices[i], pebble->angles.x, pebble->angles.z,
+            &collection->pebbles[i].matrix, pebble->angles.x, pebble->angles.z,
             pebble->angles.y, &pebble->scale, &pebble->position);
     }
     if (any_active) {
@@ -5899,15 +5473,15 @@ static float p_pebble_path_monitor(void) {
 static float p_pebble_burst_monitor(void) {
     BgndPebbleControl* pebble;
     BgndPebbleMonitor* monitor;
-    BgndPebbleCollection* collection;
+    PebbleData* collection;
     unsigned int end_state;
     BgndPebbleControl* pebbles;
     unsigned int i;
     int any_active;
 
     monitor = (BgndPebbleMonitor*)pdata_of_proc(aproc);
-    collection = (BgndPebbleCollection*)monitor->pebble_data;
-    pebbles = collection->pebbles;
+    collection = monitor->pebble_data;
+    pebbles = collection->user_data;
     any_active = 0;
     if (g_game_info.bgnd_obj == 0 || pebbles == 0) {
         return -1.0f;
@@ -5921,7 +5495,7 @@ static float p_pebble_burst_monitor(void) {
         return 1.0f;
     }
 
-    for (i = 0; i < (unsigned int)monitor->count; i++) {
+    for (i = 0; i < monitor->count; i++) {
         pebble = &pebbles[i];
         if (pebble->state == 1) {
             continue;
@@ -5951,13 +5525,13 @@ static float p_pebble_burst_monitor(void) {
             pebble->position.y = 0.0f;
             pebble->position.x = 0.0f;
             pebble->position.y = -200.0f;
-            MKMatrixTranslate(&collection->matrices[i], &pebble->position, 0);
+            MKMatrixTranslate(&collection->pebbles[i].matrix, &pebble->position, 0);
             if (pebble->state == 10) {
                 pebble->state = 1;
             }
         } else if (pebble->state == 4 || pebble->state == 12) {
             MKMatrixRotatXZYScaleTranslate(
-                &collection->matrices[i], pebble->angles.x,
+                &collection->pebbles[i].matrix, pebble->angles.x,
                 pebble->angles.z, pebble->angles.y, &pebble->scale,
                 &pebble->position);
             if (pebble->state == 12) {
@@ -5968,7 +5542,7 @@ static float p_pebble_burst_monitor(void) {
             pebble->angles.y += pebble->angular_velocity.y;
             pebble->angles.z += pebble->angular_velocity.z;
             MKMatrixRotatXZYScaleTranslate(
-                &collection->matrices[i], pebble->angles.x,
+                &collection->pebbles[i].matrix, pebble->angles.x,
                 pebble->angles.z, pebble->angles.y, &pebble->scale,
                 &pebble->position);
         } else if (pebble->state == 8 || pebble->state == 13) {
@@ -5994,7 +5568,7 @@ static float p_pebble_burst_monitor(void) {
                 pebble->state = end_state;
             }
             MKMatrixRotatXZYScaleTranslate(
-                &collection->matrices[i], pebble->angles.x,
+                &collection->pebbles[i].matrix, pebble->angles.x,
                 pebble->angles.z, pebble->angles.y, &pebble->scale,
                 &pebble->position);
         } else {
@@ -6038,7 +5612,7 @@ static float p_pebble_burst_monitor(void) {
                 }
             }
             MKMatrixRotatXZYScaleTranslate(
-                &collection->matrices[i], pebble->angles.x,
+                &collection->pebbles[i].matrix, pebble->angles.x,
                 pebble->angles.z, pebble->angles.y, &pebble->scale,
                 &pebble->position);
         }
@@ -6053,14 +5627,14 @@ static float p_pebble_burst_monitor(void) {
 }
 static float p_pebble_manual_monitor(void) {
     BgndPebbleControl* pebble;
-    BgndPebbleCollection* collection;
+    PebbleData* collection;
     BgndPebbleControl* pebbles;
     unsigned int i;
     BgndPebbleMonitor* monitor;
 
     monitor = (BgndPebbleMonitor*)pdata_of_proc(aproc);
-    collection = (BgndPebbleCollection*)monitor->pebble_data;
-    pebbles = collection->pebbles;
+    collection = monitor->pebble_data;
+    pebbles = collection->user_data;
     if (g_game_info.bgnd_obj == 0) {
         return -1.0f;
     }
@@ -6069,7 +5643,7 @@ static float p_pebble_manual_monitor(void) {
          g_game_info.plyr1.slot.mirror_a == 0)) {
         return 1.0f;
     }
-    for (i = 0; i < (unsigned int)monitor->count; i++) {
+    for (i = 0; i < monitor->count; i++) {
         pebble = &pebbles[i];
 
         v3_add_v3_scaled(&pebble->position, &pebble->position,
@@ -6078,18 +5652,17 @@ static float p_pebble_manual_monitor(void) {
         v3_add_v3_scaled(&pebble->angles, &pebble->angles,
                          &pebble->angular_velocity, game_speed);
         MKMatrixRotatXZYScaleTranslate(
-            &collection->matrices[i], pebble->angles.x, pebble->angles.z,
+            &collection->pebbles[i].matrix, pebble->angles.x, pebble->angles.z,
             pebble->angles.y, &pebble->scale, &pebble->position);
     }
     return 1.0f;
 }
-static inline void bgnd_init_pebble_range(unsigned int player, unsigned int first,
-                                          unsigned int end) {
+void bgnd_init_pebbles(unsigned int player, unsigned int first, unsigned int end) {
     BgndPebbleControl* pebble;
     unsigned int index;
 
     for (index = first; index < end; index++) {
-        pebble = &g_pebbles[player]->pebbles[index];
+        pebble = &((BgndPebbleControl*)g_pebbles[player]->user_data)[index];
         pebble->position.z = 0.0f;
         pebble->position.y = 0.0f;
         pebble->position.x = 0.0f;
@@ -6114,20 +5687,16 @@ static inline void bgnd_init_pebble_range(unsigned int player, unsigned int firs
         pebble->bounce_velocity.z = 0.0f;
         pebble->bounce_velocity.y = 0.5f;
         MKMatrixRotatXZYScaleTranslate(
-            &g_pebbles[player]->matrices[index],
+            &g_pebbles[player]->pebbles[index].matrix,
             pebble->angles.x, pebble->angles.z, pebble->angles.y,
             &pebble->scale, &pebble->position);
     }
-}
-
-void bgnd_init_pebbles(int player, unsigned int first, unsigned int end) {
-    bgnd_init_pebble_range(player, first, end);
 }
 void bgnd_pebble_gravity(int player, float gravity) {
     BgndPebbleControl* pebbles;
     unsigned int index;
 
-    pebbles = g_pebbles[player]->pebbles;
+    pebbles = g_pebbles[player]->user_data;
     for (index = 0; index < g_pebbles_pdata[player]->count;
          index++) {
         pebbles[index].gravity = gravity;
@@ -6140,7 +5709,7 @@ void bgnd_pebble_rand_scale(int player, float base,
     float scale;
     unsigned int index;
 
-    pebbles = g_pebbles[player]->pebbles;
+    pebbles = g_pebbles[player]->user_data;
     for (index = 0; index < g_pebbles_pdata[player]->count;
          index++) {
         pebble = &pebbles[index];
@@ -6154,18 +5723,18 @@ void bgnd_hide_pebbles(int player) {
     unsigned int index;
     BgndPebbleControl* pebbles;
 
-    pebbles = g_pebbles[player]->pebbles;
+    pebbles = g_pebbles[player]->user_data;
     for (index = 0; index < g_pebbles_pdata[player]->count;
          index++) {
         pebbles[index].state = 0;
         pebbles[index].position.y = -200.0f;
-        MKMatrixTranslate(&g_pebbles[player]->matrices[index],
+        MKMatrixTranslate(&g_pebbles[player]->pebbles[index].matrix,
             &pebbles[index].position, 0);
     }
-    hide_sobj(g_pebbles_pdata[player]->sobj);
+    hide_sobj(g_pebbles_pdata[player]->object);
 }
 void bgnd_unhide_pebbles(int player) {
-    unhide_sobj(g_pebbles_pdata[player]->sobj);
+    unhide_sobj(g_pebbles_pdata[player]->object);
 }
 MkObj* bgnd_fetch_obj(int model_id) {
     return g_bgnd_preloaded_models[model_id];
@@ -6214,106 +5783,37 @@ void bgnd_set_material_color(int model_index, unsigned int object_id,
 void bgnd_create_pebbles(
     int model_index, unsigned int object_id, unsigned int player, int mode,
     unsigned int count) {
-    MkSobj* object;
-
-    switch (model_index) {
-    case BGND_MODEL_BACKGROUND:
-        object = obj_find_sobj_by_id(g_game_info.bgnd_obj, object_id);
-        if (object == 0) {
-            object = 0;
-        }
-        break;
-    default:
-        unhide_obj(g_bgnd_preloaded_models[model_index]);
-        if (g_bgnd_preloaded_models[model_index] == 0) {
-            object = 0;
-        } else {
-            object = obj_find_sobj_by_id(
-                g_bgnd_preloaded_models[model_index], object_id);
-            if (object == 0) {
-                object = obj_first_sobj(g_bgnd_preloaded_models[model_index]);
-                if (object == 0) {
-                    object = 0;
-                }
-            }
-        }
-        break;
-    }
-    bgnd_create_pebbles_with_sobj(object, player, mode, count);
+    bgnd_create_pebbles_with_sobj(bgnd_fetch_sobj(model_index, object_id), player, mode, count);
 }
-static inline BgndPebblePlayerData* bgnd_create_pebble_process(
-    MkSobj* object, BgndPebbleCollection* collection, int mode, unsigned int count) {
-    MkProc* process;
-    BgndPebblePlayerData* player_data;
-    BgndPebblePlayerData* result;
-
-    process = 0;
-    player_data = 0;
-    switch (mode) {
-    case 0:
-        process = _create_mkproc_generic_tinystack(
-            0xC014, 0x2E, p_pebble_path_monitor,
-            sizeof(BgndPebblePlayerData), (MkHdr**)&player_data);
-        break;
-    case 1:
-        process = _create_mkproc_generic_tinystack(
-            0xC014, 0x2E, p_pebble_burst_monitor,
-            sizeof(BgndPebblePlayerData), (MkHdr**)&player_data);
-        break;
-    case 2:
-        process = _create_mkproc_generic_tinystack(
-            0xC014, 0x2E, p_pebble_manual_monitor,
-            sizeof(BgndPebblePlayerData), (MkHdr**)&player_data);
-        break;
-    }
-    if (process == 0) {
-        result = 0;
-    } else {
-        player_data->sobj = object;
-        player_data->count = count;
-        player_data->mode = mode;
-        player_data->collection = collection;
-        set_process_as_scriptable(process);
-        mk_insert(&process->hdr, &g_game_info.bgnd_obj->child_list);
-        result = player_data;
-    }
-    return result;
-}
-
 BgndPebbleControl* bgnd_create_pebbles_with_sobj(
     MkSobj* object, unsigned int player, int mode, unsigned int count) {
-    BgndPebblePlayerData* result;
+    BgndPebbleMonitor* result;
 
     if (player >= 20) {
         return 0;
     }
-    object->flags_08_bits.pos_enabled = 1;
-    object->z_offset = 0.0f;
-    object->flags09_bits.bit4 = 1;
-    object->flags09_bits.bit3 = 1;
-
-    g_pebbles[player] = bgnd_create_pebble_collection(object, count);
+    g_pebbles[player] = ncs_create_pebbles_with_sobj(object, count);
     if (g_pebbles[player] == 0) {
         return 0;
     }
     hide_sobj(object);
 
-    bgnd_init_pebble_range(player, 0, count);
+    bgnd_init_pebbles(player, 0, count);
 
-    result = bgnd_create_pebble_process(object, g_pebbles[player], mode, count);
+    result = ncs_create_pebble_monitor_proc(object, g_pebbles[player], mode, count);
     g_pebbles_pdata[player] = result;
-    return result->collection->pebbles;
+    return result->pebble_data->user_data;
 }
 void bgnd_pebble_simple_launch_at_time(int player, int index,
                                        unsigned int delay,
                                        int behavior_param) {
-    BgndPebblePlayerData* player_data;
+    BgndPebbleMonitor* player_data;
     BgndPebbleControl* pebble;
 
     player_data = g_pebbles_pdata[player];
-    pebble = player_data->collection->pebbles;
+    pebble = player_data->pebble_data->user_data;
     pebble += index;
-    unhide_sobj(player_data->sobj);
+    unhide_sobj(player_data->object);
 
     pebble->angular_velocity.z = 0.0f;
     pebble->angular_velocity.y = 0.0f;
@@ -6337,8 +5837,8 @@ void bgnd_pebble_launch_at_time(
     float angle_z, unsigned int delay, int behavior_param) {
     BgndPebbleControl* pebble;
 
-    unhide_sobj(g_pebbles_pdata[player]->sobj);
-    pebble = g_pebbles_pdata[player]->collection->pebbles;
+    unhide_sobj(g_pebbles_pdata[player]->object);
+    pebble = g_pebbles_pdata[player]->pebble_data->user_data;
     pebble += index;
 
     pebble->angular_velocity.z = 0.0f;
@@ -6368,7 +5868,7 @@ void bgnd_pebble_launch_at_time(
     pebble->bounce_param = behavior_param;
 
     MKMatrixRotatXZYScaleTranslate(
-        &g_pebbles_pdata[player]->collection->matrices[index],
+        &g_pebbles_pdata[player]->pebble_data->pebbles[index].matrix,
                                    pebble->angles.x, pebble->angles.z,
                                    pebble->angles.y, &pebble->scale,
                                    &pebble->position);
@@ -6441,7 +5941,7 @@ void bgnd_pebble_change_current_end_behavior(int end_behavior) {
 }
 void bgnd_pebble_set_current_pebble(int player, int index) {
     g_current_pebble =
-        &g_pebbles_pdata[player]->collection->pebbles[index];
+        &((BgndPebbleControl*)g_pebbles_pdata[player]->pebble_data->user_data)[index];
 }
 void bgnd_pebble_set_current_info(unsigned int field, float value) {
     switch (field) {
@@ -6535,7 +6035,7 @@ float bgnd_pebble_fetch_current_info(unsigned int field) {
 }
 static void bgnd_pebble_burst_at(int player, const Vec* position,
                                  unsigned int first, unsigned int end) {
-    BgndPebbleCollection* collection;
+    PebbleData* collection;
     BgndPebbleControl* pebbles;
     unsigned int index;
     BgndPebbleControl* pebble;
@@ -6549,7 +6049,7 @@ static void bgnd_pebble_burst_at(int player, const Vec* position,
     if (collection == 0) {
         return;
     }
-    pebbles = collection->pebbles;
+    pebbles = collection->user_data;
 
     for (index = first; index < end; index++) {
         if (position != 0) {
@@ -6604,18 +6104,18 @@ static void bgnd_pebble_burst_at(int player, const Vec* position,
     for (index = first; index < end; index++) {
         pebble = &pebbles[index];
         MKMatrixRotatXZYScaleTranslate(
-            &g_pebbles[player]->matrices[index], pebble->angles.x,
+            &g_pebbles[player]->pebbles[index].matrix, pebble->angles.x,
             pebble->angles.z, pebble->angles.y, &pebble->scale,
             &pebble->position);
     }
-    unhide_sobj(g_pebbles_pdata[player]->sobj);
+    unhide_sobj(g_pebbles_pdata[player]->object);
 }
 
 void bgnd_pebble_burst_set_value(int player, unsigned int first,
                                  unsigned int end, int field,
                                  float x, float y, float z, float x_spread,
                                  float y_spread, float z_spread) {
-    BgndPebbleCollection* collection;
+    PebbleData* collection;
     BgndPebbleControl* pebbles;
     unsigned int index;
     Vec* value;
@@ -6630,7 +6130,7 @@ void bgnd_pebble_burst_set_value(int player, unsigned int first,
         return;
     }
 
-    pebbles = collection->pebbles;
+    pebbles = collection->user_data;
     for (index = first; index < end; index++) {
         switch (field) {
         case 0:
@@ -6660,7 +6160,7 @@ void bgnd_pebble_burst_set_value(int player, unsigned int first,
 void bgnd_pebble_burst_set_value_min_max(int player, unsigned int first,
                                          unsigned int end, int field, float minimum,
                                          float maximum) {
-    BgndPebbleCollection* collection;
+    PebbleData* collection;
     BgndPebbleControl* pebbles;
     unsigned int index;
     Vec* value;
@@ -6680,7 +6180,7 @@ void bgnd_pebble_burst_set_value_min_max(int player, unsigned int first,
         return;
     }
 
-    pebbles = collection->pebbles;
+    pebbles = collection->user_data;
     for (index = first; index < end; index++) {
         switch (field) {
         case 0:
@@ -6715,7 +6215,7 @@ void bgnd_pebble_burst_set_value_min_max(int player, unsigned int first,
 }
 void bgnd_pebble_burst_set_end_state(int player, unsigned int first,
                                      unsigned int end, int state) {
-    BgndPebbleCollection* collection;
+    PebbleData* collection;
     BgndPebbleControl* pebbles;
     unsigned int index;
 
@@ -6726,7 +6226,7 @@ void bgnd_pebble_burst_set_end_state(int player, unsigned int first,
 
     collection = g_pebbles[player];
     if (collection != 0) {
-        pebbles = collection->pebbles;
+        pebbles = collection->user_data;
         for (index = first; index < end; index++) {
             pebbles[index].end_behavior = state;
         }
@@ -6757,7 +6257,7 @@ void bgnd_pebble_burst_at_pos(int unused, int first, int second,
 void pebble_set_pos(int player, int index, Vec* position) {
     BgndPebbleControl* pebbles;
 
-    pebbles = g_pebbles_pdata[player]->collection->pebbles;
+    pebbles = g_pebbles_pdata[player]->pebble_data->user_data;
     pebbles[index].position.x = position->x;
     pebbles[index].position.y = position->y;
     pebbles[index].position.z = position->z;
@@ -6765,7 +6265,7 @@ void pebble_set_pos(int player, int index, Vec* position) {
 void pebble_get_pos(int player, int index, Vec* position) {
     BgndPebbleControl* pebbles;
 
-    pebbles = g_pebbles_pdata[player]->collection->pebbles;
+    pebbles = g_pebbles_pdata[player]->pebble_data->user_data;
     position->x = pebbles[index].position.x;
     position->y = pebbles[index].position.y;
     position->z = pebbles[index].position.z;
@@ -6773,7 +6273,7 @@ void pebble_get_pos(int player, int index, Vec* position) {
 void pebble_set_vel(int player, int index, Vec* velocity) {
     BgndPebbleControl* pebble;
 
-    pebble = &g_pebbles_pdata[player]->collection->pebbles[index];
+    pebble = &((BgndPebbleControl*)g_pebbles_pdata[player]->pebble_data->user_data)[index];
     pebble->velocity.x = velocity->x;
     pebble->velocity.y = velocity->y;
     pebble->velocity.z = velocity->z;
@@ -6781,7 +6281,7 @@ void pebble_set_vel(int player, int index, Vec* velocity) {
 void pebble_set_scale(int player, int index, Vec* scale) {
     BgndPebbleControl* pebble;
 
-    pebble = &g_pebbles_pdata[player]->collection->pebbles[index];
+    pebble = &((BgndPebbleControl*)g_pebbles_pdata[player]->pebble_data->user_data)[index];
     pebble->scale.x = scale->x;
     pebble->scale.y = scale->y;
     pebble->scale.z = scale->z;
@@ -6789,7 +6289,7 @@ void pebble_set_scale(int player, int index, Vec* scale) {
 void pebble_set_ang(int player, int index, Vec* angles) {
     BgndPebbleControl* pebble;
 
-    pebble = &g_pebbles_pdata[player]->collection->pebbles[index];
+    pebble = &((BgndPebbleControl*)g_pebbles_pdata[player]->pebble_data->user_data)[index];
     pebble->angles.x = angles->x;
     pebble->angles.y = angles->y;
     pebble->angles.z = angles->z;
@@ -6797,7 +6297,7 @@ void pebble_set_ang(int player, int index, Vec* angles) {
 void pebble_set_ang_vel(int player, int index, Vec* velocity) {
     BgndPebbleControl* pebble;
 
-    pebble = &g_pebbles_pdata[player]->collection->pebbles[index];
+    pebble = &((BgndPebbleControl*)g_pebbles_pdata[player]->pebble_data->user_data)[index];
     pebble->angular_velocity.x = 57.295776f * velocity->x;
     pebble->angular_velocity.y = 57.295776f * velocity->y;
     pebble->angular_velocity.z = 57.295776f * velocity->z;
@@ -6805,24 +6305,29 @@ void pebble_set_ang_vel(int player, int index, Vec* velocity) {
 void pebble_setup_bounce_props(int player, int index, Vec* velocity,
                                int flags) {
     BgndPebbleControl* pebble;
-    BgndPebbleControl* pebbles;
 
-    pebble = &g_pebbles_pdata[player]->collection->pebbles[index];
+    pebble = &((BgndPebbleControl*)g_pebbles_pdata[player]->pebble_data->user_data)[index];
     pebble->bounce_velocity.x = velocity->x;
     pebble->bounce_velocity.y = velocity->y;
     pebble->bounce_velocity.z = velocity->z;
     pebble->bounce_flags = flags;
 }
 void pebble_hide_me(int player, int index) {
-    g_pebbles_pdata[player]->collection->pebbles[index].state = 0;
+    BgndPebbleControl* pebbles;
+
+    pebbles = g_pebbles_pdata[player]->pebble_data->user_data;
+    pebbles[index].state = 0;
 }
 void pebble_unhide_me(int player, int index) {
-    g_pebbles_pdata[player]->collection->pebbles[index].state = 2;
+    BgndPebbleControl* pebbles;
+
+    pebbles = g_pebbles_pdata[player]->pebble_data->user_data;
+    pebbles[index].state = 2;
 }
 void pebble_turn_culling_on(int player) {
     MkSobj* object;
 
-    object = g_pebbles_pdata[player]->sobj;
+    object = g_pebbles_pdata[player]->object;
     if (object != 0) {
         object->flags09_bits.bit3 = 0;
     }
@@ -6830,7 +6335,7 @@ void pebble_turn_culling_on(int player) {
 void pebble_turn_culling_off(int player) {
     MkSobj* object;
 
-    object = g_pebbles_pdata[player]->sobj;
+    object = g_pebbles_pdata[player]->object;
     if (object != 0) {
         object->flags09_bits.bit3 = 1;
     }
@@ -6855,7 +6360,7 @@ void ncs_set_pebble_pos(PebbleData* data, int index, Vec* position) {
     MKMatrixTranslate(&data->pebbles[index].matrix, position, 0);
 }
 BgndPebbleMonitor* ncs_create_pebble_monitor_proc(
-    MkSobj* object, PebbleData* pebble_data, int mode, int count) {
+    MkSobj* object, PebbleData* pebble_data, int mode, unsigned int count) {
     BgndPebbleMonitor* monitor;
     MkProc* process;
 
@@ -7330,7 +6835,7 @@ void bgnd_set_sobj_launch_params_exact(
 }
 void bgnd_set_launch_velocity_based_on_sobj_pos(
     int velocity_index, unsigned int source_id, unsigned int target_id,
-    ScriptRawArgs* script_args, float horizontal_velocity, float vertical_velocity) {
+    float horizontal_velocity, float vertical_velocity) {
     Vec* velocity;
     Vec* source;
     Vec* target;
@@ -7400,11 +6905,9 @@ void bgnd_npc_start_ani(
 void bgnd_create_named_npc_in_slot(
     unsigned int npc_id, const char* model_name, unsigned int animation_id,
     unsigned int bone_table) {
-    char message[180];
     BgndNpcAniCommand* command;
     BgndNpc* npc;
     MkObj* object;
-    int art_slot;
 
     command = 0;
     npc = (BgndNpc*)get_mkhdr_generic(0x88);
@@ -7418,35 +6921,7 @@ void bgnd_create_named_npc_in_slot(
     npc->field_D0 = 0.0f;
     npc->field_CC = 0.0f;
 
-    if (npc_id < 15) {
-        if (mode_of_play == 9 || mode_of_play == 10) {
-            art_slot = 0x8003D;
-        } else {
-            art_slot = 0x2001E;
-        }
-        if (g_game_info.bgnd_id == 0x16) {
-            art_slot = 0x18006D;
-        }
-        g_bgnd_preloaded_models[npc_id] = load_named_model_from_slot(
-            art_slot, model_name, npc_id + 0xC000, 0);
-        if (g_bgnd_preloaded_models[npc_id] != 0) {
-            g_bgnd_preloaded_models[npc_id]->pos.value.z = 0.0f;
-            g_bgnd_preloaded_models[npc_id]->pos.value.y = 0.0f;
-            g_bgnd_preloaded_models[npc_id]->pos.value.x = 0.0f;
-            g_bgnd_preloaded_models[npc_id]->light_flags = 1;
-            obj_create_sobjs(g_bgnd_preloaded_models[npc_id]);
-            hide_obj(g_bgnd_preloaded_models[npc_id]);
-            insert_fgnd_mkobj(g_bgnd_preloaded_models[npc_id]);
-            if (g_bgnd_preloaded_models[npc_id] != 0 &&
-                g_game_info.bgnd_obj != 0) {
-                mk_insert(
-                    &g_bgnd_preloaded_models[npc_id]->hdr,
-                    &g_game_info.bgnd_obj->child_list);
-            }
-        } else {
-            sprintf(message, "Could not load bgnd preload model %s", model_name);
-        }
-    }
+    bgnd_preload_named_model(model_name, npc_id);
 
     object = g_bgnd_preloaded_models[npc_id];
     object->flags.gravity_enabled = 0;
@@ -7539,14 +7014,11 @@ void bgnd_npc_set_y_ang(unsigned int npc_id, float angle) {
 
 void bgnd_npc_adjust_y_ang(unsigned int npc_id, float angle) {
     BgndNpc* npc;
-    int fixed_angle;
 
     npc = bgnd_fetch_npc(npc_id);
     npc->object->flags.angular_velocity_enabled = 1;
     npc->object->ang.y += angle;
-    fixed_angle = 166886.1f * npc->object->ang.y;
-    fixed_angle &= 0xFFFFF;
-    npc->object->ang.y = 0.000005992112f * (float)fixed_angle;
+    npc->object->ang.y = norm_angle_inline(npc->object->ang.y);
 }
 
 float bgnd_npc_get_ang_y(unsigned int npc_id) {
@@ -7742,7 +7214,7 @@ static float p_npc_track_colshape(void) {
     npc = data->npc;
     obstacle = npc->obstacle;
     object = npc->object;
-    if (bgnd_list_exists(&obstacle->shapes)) {
+    if (&obstacle->shapes != 0) {
         node = obstacle->shapes;
         while (node != 0) {
             collision = (CollisionObj*)node->hdr;
@@ -7919,59 +7391,20 @@ void bgnd_set_active_danger_zone(unsigned int zone) {
     }
 }
 void bgnd_enable_danger_zone(unsigned int zone_index, int enabled) {
-    BgndCollisionItem* item;
     BgndDangerZone* zone;
-    MkPtr** list;
-    MkPtr* link;
-    unsigned int obstacle_id;
-    MkPtr* next;
 
     if (zone_index < 24) {
         zone = &bgnd_danger_zones[zone_index];
         if (zone->obstacle != 0) {
             if (enabled != 0) {
                 if (zone->collision_script_function != 0) {
-                    obstacle_id = zone->obstacle_id;
-                    list = &g_bgnd_collision_to_script_if[7];
-                    if (list != 0) {
-                        link = *list;
-                        while (link != 0) {
-                            item = (BgndCollisionItem*)link->hdr;
-                            if (link->instance != item->hdr.instance) {
-                                next = link->next;
-                                discard_stale_mkptr(link);
-                                link = next;
-                            } else if (item->collision_id == obstacle_id) {
-                                item->flags.bits.disabled = 0;
-                                break;
-                            } else {
-                                link = link->next;
-                            }
-                        }
-                    }
+                    bgnd_collision_if_enable_col(7, zone->obstacle_id);
                 }
                 set_background_obstacle_disable_flag(
                     bgnd_danger_zones[zone_index].obstacle_id, 0);
             } else {
                 if (zone->collision_script_function != 0) {
-                    obstacle_id = zone->obstacle_id;
-                    list = &g_bgnd_collision_to_script_if[7];
-                    if (list != 0) {
-                        link = *list;
-                        while (link != 0) {
-                            item = (BgndCollisionItem*)link->hdr;
-                            if (link->instance != item->hdr.instance) {
-                                next = link->next;
-                                discard_stale_mkptr(link);
-                                link = next;
-                            } else if (item->collision_id == obstacle_id) {
-                                item->flags.bits.disabled = 1;
-                                break;
-                            } else {
-                                link = link->next;
-                            }
-                        }
-                    }
+                    bgnd_collision_if_disable_col(7, zone->obstacle_id);
                 }
                 set_background_obstacle_disable_flag(
                     bgnd_danger_zones[zone_index].obstacle_id, 1);
@@ -8084,17 +7517,9 @@ static int beetle_lair_react_to_glass_danger_zone(PlyrPdata* player) {
 static float p_bl_flip_column_piece(void) {
     Vec rotation_axis = {0.0f, 1.0f, 0.0f};
     BlColumnPieceData* data;
-    MkPfx* effect;
     MkSobj* piece;
     MkSobj* replacement;
-    unsigned int handle;
     int replacement_sobj_id;
-    float dust_x;
-    float dust_y;
-    float dust_z;
-    float flip_x;
-    float flip_y;
-    float flip_z;
 
     data = (BlColumnPieceData*)apdata;
     if (data == 0) {
@@ -8125,54 +7550,10 @@ static float p_bl_flip_column_piece(void) {
     }
     piece->pos.y = 0.2f;
 
-    flip_z = piece->pos.z;
-    flip_y = piece->pos.y;
-    flip_x = piece->pos.x;
-    handle = fx_by_owner("flip_col_fx", 4);
-    if (handle != 0) {
-        fx_reset(handle);
-        effect = pfx_from_handle(handle);
-        if (effect != 0) {
-            g_latest_obj_pfx = (MkObj*)pfx_get_emitter_obj(effect, 0);
-            if (g_latest_obj_pfx == 0) {
-                g_latest_obj_pfx =
-                    pfx_bind_to_new_obj(effect, 0x8227);
-            }
-            if (g_latest_obj_pfx != 0) {
-                g_latest_obj_pfx->flags.airborne = 1;
-                g_latest_obj_pfx->pos.value.x = flip_x;
-                g_latest_obj_pfx->pos.value.y = flip_y;
-                g_latest_obj_pfx->pos.value.z = flip_z;
-                update_mkobj(g_latest_obj_pfx);
-                resume_effect("flip_col_fx");
-            }
-        }
-    }
+    bgnd_launch_fx_at_position("flip_col_fx", piece->pos.x, piece->pos.y, piece->pos.z);
 
     snd_req(0x8B);
-    dust_z = piece->pos.z;
-    dust_y = piece->pos.y;
-    dust_x = piece->pos.x;
-    handle = fx_by_owner("dust_small_gnd_pnd_2", 4);
-    if (handle != 0) {
-        fx_reset(handle);
-        effect = pfx_from_handle(handle);
-        if (effect != 0) {
-            g_latest_obj_pfx = (MkObj*)pfx_get_emitter_obj(effect, 0);
-            if (g_latest_obj_pfx == 0) {
-                g_latest_obj_pfx =
-                    pfx_bind_to_new_obj(effect, 0x8227);
-            }
-            if (g_latest_obj_pfx != 0) {
-                g_latest_obj_pfx->flags.airborne = 1;
-                g_latest_obj_pfx->pos.value.x = dust_x;
-                g_latest_obj_pfx->pos.value.y = dust_y;
-                g_latest_obj_pfx->pos.value.z = dust_z;
-                update_mkobj(g_latest_obj_pfx);
-                resume_effect("dust_small_gnd_pnd_2");
-            }
-        }
-    }
+    bgnd_launch_fx_at_position("dust_small_gnd_pnd_2", piece->pos.x, piece->pos.y, piece->pos.z);
 
     shake_camera(3, 0.03f);
     _mkproc_sleep_ticks = 1.0f;
@@ -8223,7 +7604,7 @@ static float p_launch_column_piece(void) {
     snd_req_vol(0x8C, 1.0f);
     hide_sobj(piece);
 
-    bl_launch_column_misc_fx(piece);
+    pfxhandle_bgnd_spawn_at_position("misc_col_fx", piece->pos.x, piece->pos.y, piece->pos.z);
 
     if (dust_num == 0) {
         bl_launch_column_dust("dust_small_1", piece);
@@ -8269,8 +7650,8 @@ static float p_launch_final_column_piece(void) {
     hide_sobj(piece);
     snd_req_vol(0x8C, 1.0f);
 
-    bl_launch_final_column_fx("final_col_fx", piece);
-    bl_launch_final_column_fx("dust_small_gnd_pnd", piece);
+    bgnd_launch_fx_at_position("final_col_fx", piece->pos.x, piece->pos.y, piece->pos.z);
+    bgnd_launch_fx_at_position("dust_small_gnd_pnd", piece->pos.x, piece->pos.y, piece->pos.z);
     return -1.0f;
 }
 
@@ -8317,7 +7698,8 @@ static float p_beetle_lair_column_breaking(void) {
         return -1.0f;
     }
     direction = &data->direction;
-    length = bl_column_vector_length(direction);
+    length = gxMathFastSqrt(direction->x * direction->x +
+        direction->y * direction->y + direction->z * direction->z);
     speed = (2.0f * length) / 5.0f;
     x = data->direction.x;
     x_squared = x * x;
@@ -8828,36 +8210,10 @@ static float p_beetle_lair_watch_remaining_fall_scene(void) {
         g_game_info.wall_hider->flag_bits.disabled = 0;
     }
 
-    g_game_info.plyr0.slot.pdata->state_flags.bits.bit3 = 0;
-    g_game_info.plyr0.slot.mirror_a->flags.launched = 1;
-    g_game_info.plyr0.slot.mirror_a->flags.bit09_6 = 1;
-    g_game_info.plyr0.slot.mirror_a->flags.tightrope_restricted = 1;
-    g_game_info.plyr0.slot.mirror_a->flags.head_tracking = 1;
-    g_game_info.plyr0.slot.mirror_a->flags.bit0B_6 = 0;
-    g_game_info.plyr0.slot.mirror_a->flags.bit0B_3 = 0;
-    g_game_info.plyr0.slot.mirror_a->flags.face_opponent = 1;
+    bgnd_restore_a_plyr(&g_game_info.plyr0);
+    bgnd_restore_a_plyr(&g_game_info.plyr1);
 
-    g_game_info.plyr1.slot.pdata->state_flags.bits.bit3 = 0;
-    g_game_info.plyr1.slot.mirror_a->flags.launched = 1;
-    g_game_info.plyr1.slot.mirror_a->flags.bit09_6 = 1;
-    g_game_info.plyr1.slot.mirror_a->flags.tightrope_restricted = 1;
-    g_game_info.plyr1.slot.mirror_a->flags.head_tracking = 1;
-    g_game_info.plyr1.slot.mirror_a->flags.bit0B_6 = 0;
-    g_game_info.plyr1.slot.mirror_a->flags.bit0B_3 = 0;
-    g_game_info.plyr1.slot.mirror_a->flags.face_opponent = 1;
-
-    g_game_info.plyr0.slot.mirror_a->flags.bit0B_6 = 0;
-    g_game_info.plyr0.slot.mirror_a->flags.tightrope_restricted = 1;
-    g_game_info.plyr0.slot.pdata->state_flags.bits.bit3 = 0;
-    g_game_info.plyr1.slot.mirror_a->flags.tightrope_restricted = 1;
-    g_game_info.plyr1.slot.mirror_a->flags.bit0B_6 = 0;
-    g_game_info.plyr1.slot.pdata->state_flags.bits.bit3 = 0;
-    turn_controllers_on();
-    g_game_info.flag_bits.level_transition_active = 0;
-    g_game_info.flag_bits.level_fatality_active = 0;
-    g_game_info.plyr0.slot.pdata->collision_disabled = 0;
-    g_game_info.plyr1.slot.pdata->collision_disabled = 0;
-    drone_ai_ok_to_think();
+    bgnd_level_transition_end();
     return -1.0f;
 }
 
@@ -8905,22 +8261,8 @@ static float p_beetle_lair_wall_breaking_controller(void) {
         }
     }
 
-    g_game_info.plyr0.slot.pdata->state_flags.bits.bit3 = 1;
-    g_game_info.plyr0.slot.mirror_a->flags.launched = 0;
-    g_game_info.plyr0.slot.mirror_a->flags.bit09_6 = 0;
-    g_game_info.plyr0.slot.mirror_a->flags.tightrope_restricted = 0;
-    g_game_info.plyr0.slot.mirror_a->flags.head_tracking = 0;
-    g_game_info.plyr0.slot.mirror_a->flags.bit0B_6 = 1;
-    g_game_info.plyr0.slot.mirror_a->flags.bit0B_3 = 1;
-    g_game_info.plyr0.slot.mirror_a->flags.face_opponent = 0;
-    g_game_info.plyr1.slot.pdata->state_flags.bits.bit3 = 1;
-    g_game_info.plyr1.slot.mirror_a->flags.launched = 0;
-    g_game_info.plyr1.slot.mirror_a->flags.bit09_6 = 0;
-    g_game_info.plyr1.slot.mirror_a->flags.tightrope_restricted = 0;
-    g_game_info.plyr1.slot.mirror_a->flags.head_tracking = 0;
-    g_game_info.plyr1.slot.mirror_a->flags.bit0B_6 = 1;
-    g_game_info.plyr1.slot.mirror_a->flags.bit0B_3 = 1;
-    g_game_info.plyr1.slot.mirror_a->flags.face_opponent = 0;
+    bgnd_takeover_plyr(&g_game_info.plyr0);
+    bgnd_takeover_plyr(&g_game_info.plyr1);
 
     player = data->player;
     process = _create_mkproc_generic_tinystack(
@@ -9094,14 +8436,7 @@ float r_beetle_lair_transition(void) {
     int launched;
 
     launched = 0;
-    drone_ai_dont_think();
-    turn_controllers_off();
-    g_game_info.flag_bits.level_transition_active = 1;
-    g_game_info.flag_bits.level_fatality_active = 0;
-    plyr_weapon_trail_hide(g_game_info.plyr0.slot.pdata->mirror_slots);
-    plyr_weapon_trail_hide(g_game_info.plyr1.slot.pdata->mirror_slots);
-    g_game_info.plyr0.slot.pdata->collision_disabled = 1;
-    g_game_info.plyr1.slot.pdata->collision_disabled = 1;
+    bgnd_level_transition_start();
     high_flash_check();
     face_opponent_now();
     danger_zone_eligible_on();
@@ -9289,7 +8624,7 @@ static int beetle_lair_collision_cb(BgndObstacleEventData* event) {
                 }
             }
 
-            beetle_lair_launch_glass_script();
+            bgnd_start_script_in_proc(0xC012, 7);
 
             smoke_position = (Vec){0.0f, 0.0f, 0.0f};
             smoke_position.x += event->impact_vector->x;
@@ -9521,13 +8856,35 @@ static void bl_init_beetle_pebbles_second_floor(BlBeetlePdata* data) {
     }
     data->pebble_data->count = 10;
 }
+static float NORM_ANGLE_IN_DEGREES(float angle) {
+    if (angle > 360.0f) {
+        angle -= 360.0f;
+    } else if (angle < -360.0f) {
+        angle += 360.0f;
+    }
+    if (angle > 360.0f) {
+        angle -= 360.0f;
+    } else if (angle < -360.0f) {
+        angle += 360.0f;
+    }
+    return angle;
+}
+
+static float NORM_ANGLE_FOR_QUICK_TURN(float angle) {
+    if (angle > 200.0f) {
+        angle -= 360.0f;
+    } else if (angle < -200.0f) {
+        angle = 360.0f + angle;
+    }
+    return angle;
+}
+
 static void bl_process_general_movement(
     BlBeetleControl* beetle, const Vec* target, int heading_ticks,
     float distance_limit_sq, float heading_offset, float heading_divisor,
     float movement_scale_a, float movement_scale_b, int surface) {
     unsigned int direction_roll;
     float heading;
-    float heading_step;
     float motion_scale;
     float angle;
     float x;
@@ -9576,18 +8933,7 @@ static void bl_process_general_movement(
             }
             beetle->heading_step =
                 (180.0f * heading) / 3.1415927f - beetle->heading_degrees;
-            heading_step = beetle->heading_step;
-            if (heading_step > 360.0f) {
-                heading_step -= 360.0f;
-            } else if (heading_step < -360.0f) {
-                heading_step += 360.0f;
-            }
-            if (heading_step > 360.0f) {
-                heading_step -= 360.0f;
-            } else if (heading_step < -360.0f) {
-                heading_step += 360.0f;
-            }
-            beetle->heading_step = heading_step;
+            beetle->heading_step = NORM_ANGLE_IN_DEGREES(beetle->heading_step);
             beetle->heading_step /= heading_divisor;
             beetle->heading_ticks = heading_ticks;
         } else {
@@ -9762,31 +9108,12 @@ static void bl_process_beetle_track_plyr(BlBeetleControl* beetle) {
         }
 
         if (distance_sq > 3.0f) {
-            float heading_step;
-
             heading = gxMathArcTanYX(x, z);
             beetle->heading_step =
                 (180.0f * heading) / 3.1415927f + sfrand(30.0f) -
                 beetle->heading_degrees;
-            heading_step = beetle->heading_step;
-            if (heading_step > 360.0f) {
-                heading_step -= 360.0f;
-            } else if (heading_step < -360.0f) {
-                heading_step += 360.0f;
-            }
-            if (heading_step > 360.0f) {
-                heading_step -= 360.0f;
-            } else if (heading_step < -360.0f) {
-                heading_step += 360.0f;
-            }
-            beetle->heading_step = heading_step;
-            heading_step = beetle->heading_step;
-            if (heading_step > 200.0f) {
-                heading_step -= 360.0f;
-            } else if (heading_step < -200.0f) {
-                heading_step = 360.0f + heading_step;
-            }
-            beetle->heading_step = heading_step;
+            beetle->heading_step = NORM_ANGLE_IN_DEGREES(beetle->heading_step);
+            beetle->heading_step = NORM_ANGLE_FOR_QUICK_TURN(beetle->heading_step);
             beetle->heading_step /= 25.0f;
             beetle->heading_ticks = 25;
         } else {
@@ -9837,23 +9164,10 @@ static void bl_process_beetle_chilling(BlBeetleControl* beetle) {
 
             if (x * x + y * y + z * z >
                 beetle->distance_limit_sq - 0.2f) {
-                float heading_step;
-
                 beetle->heading_step =
                     (180.0f * gxMathArcTanYX(x, z)) / 3.1415927f -
                     beetle->heading_degrees;
-                heading_step = beetle->heading_step;
-                if (heading_step > 360.0f) {
-                    heading_step -= 360.0f;
-                } else if (heading_step < -360.0f) {
-                    heading_step += 360.0f;
-                }
-                if (heading_step > 360.0f) {
-                    heading_step -= 360.0f;
-                } else if (heading_step < -360.0f) {
-                    heading_step += 360.0f;
-                }
-                beetle->heading_step = heading_step;
+                beetle->heading_step = NORM_ANGLE_IN_DEGREES(beetle->heading_step);
                 beetle->heading_step /= 30.0f;
                 beetle->heading_ticks = 30;
             } else {
@@ -9961,6 +9275,14 @@ static void bl_process_beetle_transition_personality(
         }
     }
 }
+static void bl_choose_new_anchor_point(BlBeetleControl* beetle) {
+    beetle->movement_target.x = beetle->position.x;
+    beetle->movement_target.y = beetle->position.y;
+    beetle->movement_target.z = beetle->position.z;
+    beetle->distance_limit_sq = 1.0f + frand(3.0f);
+    beetle->distance_limit_sq *= 2.0f;
+}
+
 static void bl_process_beetle_runaway_personality(
     BlBeetleControl* beetle) {
     Vec delta;
@@ -9997,11 +9319,7 @@ static void bl_process_beetle_runaway_personality(
                 } else {
                     beetle->movement_state = 0;
                     beetle->heading_ticks = 0;
-                    beetle->movement_target.x = beetle->position.x;
-                    beetle->movement_target.y = beetle->position.y;
-                    beetle->movement_target.z = beetle->position.z;
-                    beetle->distance_limit_sq = 1.0f + frand(3.0f);
-                    beetle->distance_limit_sq *= 2.0f;
+                    bl_choose_new_anchor_point(beetle);
                 }
             } else if (beetle->personality_ticks < 50) {
                 beetle->speed_scale *= 0.96f;
@@ -10046,11 +9364,7 @@ static void bl_process_beetle_under_glass_traveller_personality(
                 beetle->heading_ticks = 0;
                 beetle->personality_ticks =
                     randu0(300) + 180;
-                beetle->movement_target.x = beetle->position.x;
-                beetle->movement_target.y = beetle->position.y;
-                beetle->movement_target.z = beetle->position.z;
-                beetle->distance_limit_sq = 1.0f + frand(3.0f);
-                beetle->distance_limit_sq *= 2.0f;
+                bl_choose_new_anchor_point(beetle);
             } else if (beetle->personality_ticks < 50) {
                 beetle->speed_scale *= 0.97f;
                 beetle->fast_motion = 0;
@@ -10087,11 +9401,7 @@ static void bl_process_beetle_under_glass_personality(
                 beetle->heading_ticks = 0;
                 beetle->personality_ticks =
                     randu0(300) + 180;
-                beetle->movement_target.x = beetle->position.x;
-                beetle->movement_target.y = beetle->position.y;
-                beetle->movement_target.z = beetle->position.z;
-                beetle->distance_limit_sq = 1.0f + frand(3.0f);
-                beetle->distance_limit_sq *= 2.0f;
+                bl_choose_new_anchor_point(beetle);
             } else if (beetle->personality_ticks < 50) {
                 beetle->speed_scale *= 0.97f;
                 beetle->fast_motion = 0;
@@ -10134,11 +9444,7 @@ static void bl_process_beetle_follow_plyr_personality(
                 beetle->movement_state = 0;
                 beetle->personality_ticks = 120;
             }
-            beetle->movement_target.x = beetle->position.x;
-            beetle->movement_target.y = beetle->position.y;
-            beetle->movement_target.z = beetle->position.z;
-            beetle->distance_limit_sq = 1.0f + frand(3.0f);
-            beetle->distance_limit_sq *= 2.0f;
+            bl_choose_new_anchor_point(beetle);
         } else if (beetle->personality_ticks < 50) {
             beetle->speed_scale *= 0.97f;
         } else if (beetle->personality_ticks < 120) {
@@ -10412,6 +9718,17 @@ void start_bl_beetles_live_top_floor(void) {
     }
 }
 
+static SlaughterhouseData* get_new_slaughterhouse_pdata(void) {
+    SlaughterhouseData* data;
+
+    data = (SlaughterhouseData*)get_mkhdr(
+        &vtbl_slaughterhouse_pdata, sizeof(SlaughterhouseData));
+    if (data != 0) {
+        zero_pdata_payload(sizeof(SlaughterhouseData), &data->hdr);
+    }
+    return data;
+}
+
 #pragma opt_common_subs off
 static void destroy_slaughterhouse_pdata(SlaughterhouseData* pdata) {
     sh_destroy_latched_object(&pdata->blood_fall_pebbles[0]);
@@ -10474,14 +9791,7 @@ static void sh_kill_lower_level(void) {
         sh_hide_latched_object(&g_slaughterhouse_pdata->lower_level_pebbles[2]);
     }
 
-    destroy_mkprocs_pid(0xA005);
-    destroy_mkprocs_pid(0xA00D);
-    destroy_mkprocs_pid(0xA00F);
-    destroy_mkprocs_pid(0xA00E);
-    destroy_mkprocs_pid(0xA010);
-    destroy_mkprocs_pid(0xA011);
-    hide_sobj(obj_find_sobj_by_id(g_game_info.bgnd_obj, 0x14));
-    hide_sobj(obj_find_sobj_by_id(g_game_info.bgnd_obj, 0x15));
+    sh_kill_bottom_floor_fx();
 }
 
 void bgnd_sh_level_1(void) {
@@ -10497,11 +9807,7 @@ void bgnd_sh_level_1(void) {
     sh_kill_lower_level();
 
     if (g_slaughterhouse_pdata == 0) {
-        data = (SlaughterhouseData*)get_mkhdr(
-            &vtbl_slaughterhouse_pdata, sizeof(SlaughterhouseData));
-        if (data != 0) {
-            zero_pdata_payload(sizeof(SlaughterhouseData), &data->hdr);
-        }
+        data = get_new_slaughterhouse_pdata();
         g_slaughterhouse_pdata = data;
         if (data == 0) {
             return;
@@ -10547,17 +9853,9 @@ static void start_sh_bottom_floor_blood_fall(void) {
     }
 }
 
-void bgnd_sh_level_2(void) {
+static void start_sh_grinders_and_wheels(void) {
     MkSobj* sobj;
 
-    sh_kill_upper_level();
-    obj_create_sobjs_by_id(g_game_info.bgnd_obj, 0x1E);
-    if (g_game_info.bgnd_obj != 0) {
-        sobj = obj_find_sobj_by_id(g_game_info.bgnd_obj, 0x1E);
-        if (sobj != 0) {
-            unhide_sobj_and_children(sobj);
-        }
-    }
     sobj = obj_find_sobj_by_id(g_game_info.bgnd_obj, 1);
     sobj->flags_08_bits.angular_velocity_enabled = 1;
     sobj->ang_vel.y = 0.05f;
@@ -10570,7 +9868,19 @@ void bgnd_sh_level_2(void) {
     sobj = obj_find_sobj_by_id(g_game_info.bgnd_obj, 11);
     sobj->flags_08_bits.angular_velocity_enabled = 1;
     sobj->ang_vel.z = 0.03f;
+}
 
+void bgnd_sh_level_2(void) {
+    MkSobj* sobj;
+
+    sh_kill_upper_level();
+    obj_create_sobjs_by_id(g_game_info.bgnd_obj, 0x1E);
+    if (g_game_info.bgnd_obj != 0) {
+        sobj = obj_find_sobj_by_id(g_game_info.bgnd_obj, 0x1E);
+        if (sobj != 0) {
+            unhide_sobj_and_children(sobj);
+        }
+    }    start_sh_grinders_and_wheels();
     start_sh_bottom_floor_blood_fall();
 
     if (g_slaughterhouse_pdata != 0) {
@@ -10646,41 +9956,28 @@ static void sh_load_objs(void) {
 }
 
 void sh_lower_level_pebble_hide(void) {
-    MkObj* object;
-
     if (g_slaughterhouse_pdata != 0) {
-        object = MK_HDR_LIVE((MkObj*) g_slaughterhouse_pdata->lower_level_pebbles[0].hdr, g_slaughterhouse_pdata->lower_level_pebbles[0].instance);
-        if (object != 0) {
-            hide_obj(object);
-        }
-
-        object = MK_HDR_LIVE((MkObj*) g_slaughterhouse_pdata->lower_level_pebbles[1].hdr, g_slaughterhouse_pdata->lower_level_pebbles[1].instance);
-        if (object != 0) {
-            hide_obj(object);
-        }
-
-        object = MK_HDR_LIVE((MkObj*) g_slaughterhouse_pdata->lower_level_pebbles[2].hdr, g_slaughterhouse_pdata->lower_level_pebbles[2].instance);
-        if (object != 0) {
-            hide_obj(object);
-        }
+        sh_hide_latched_object(&g_slaughterhouse_pdata->lower_level_pebbles[0]);
+        sh_hide_latched_object(&g_slaughterhouse_pdata->lower_level_pebbles[1]);
+        sh_hide_latched_object(&g_slaughterhouse_pdata->lower_level_pebbles[2]);
     }
 }
 
 void sh_lower_level_pebble_unhide(void) {
-    MkObj* object;
+    MkHdr* object;
 
     if (g_slaughterhouse_pdata != 0) {
-        object = MK_HDR_LIVE((MkObj*) g_slaughterhouse_pdata->lower_level_pebbles[0].hdr, g_slaughterhouse_pdata->lower_level_pebbles[0].instance);
+        object = MK_LIVE(g_slaughterhouse_pdata->lower_level_pebbles[0].hdr, g_slaughterhouse_pdata->lower_level_pebbles[0].instance);
         if (object != 0) {
             unhide_obj(object);
         }
 
-        object = MK_HDR_LIVE((MkObj*) g_slaughterhouse_pdata->lower_level_pebbles[1].hdr, g_slaughterhouse_pdata->lower_level_pebbles[1].instance);
+        object = MK_LIVE(g_slaughterhouse_pdata->lower_level_pebbles[1].hdr, g_slaughterhouse_pdata->lower_level_pebbles[1].instance);
         if (object != 0) {
             unhide_obj(object);
         }
 
-        object = MK_HDR_LIVE((MkObj*) g_slaughterhouse_pdata->lower_level_pebbles[2].hdr, g_slaughterhouse_pdata->lower_level_pebbles[2].instance);
+        object = MK_LIVE(g_slaughterhouse_pdata->lower_level_pebbles[2].hdr, g_slaughterhouse_pdata->lower_level_pebbles[2].instance);
         if (object != 0) {
             unhide_obj(object);
         }
@@ -10708,9 +10005,7 @@ static void sh_pebble_set_new_bottom_floor_blood_fall_pos(
     rotate_xz(&rotated_direction, &direction, angle);
     angle = MK_FABS(angle);
     distance = angle / 3.1415927f + frand(1.5f);
-    rotated_direction.x *= distance;
-    rotated_direction.y *= distance;
-    rotated_direction.z *= distance;
+    gxVectScale(&rotated_direction, &rotated_direction, distance);
     control->position.x = rotated_direction.x + origin->x;
     control->position.y = origin->y;
     control->position.z = rotated_direction.z + origin->z;
@@ -10749,17 +10044,13 @@ static void sh_init_bottom_floor_blood_fall_pebbles(
             control->velocity.y = -0.01f - frand(0.01f);
             control->angle_degrees = frand(360.0f);
             control->angle_step = 3.0f + frand(2.0f);
-            control->angles.x = control->position.x;
-            control->angles.y = control->position.y;
-            control->angles.z = control->position.z;
+            gxVectCopy(&control->angles, &control->position);
             control->angles.y = 0.0f;
             control->angles.x = -1.0f * control->angles.x;
             control->angles.y = -1.0f * control->angles.y;
             control->angles.z = -1.0f * control->angles.z;
             control->state = 0;
-            control->scale.x = large_scale.x;
-            control->scale.y = large_scale.y;
-            control->scale.z = large_scale.z;
+            gxVectCopy(&control->scale, &large_scale);
             MKMatrixScale(&large->pebbles[index].matrix, &large_scale, 0);
             index++;
         }
@@ -10782,17 +10073,13 @@ static void sh_init_bottom_floor_blood_fall_pebbles(
             control->velocity.y = -0.01f - frand(0.01f);
             control->angle_degrees = frand(360.0f);
             control->angle_step = 3.0f + frand(5.0f);
-            control->angles.x = control->position.x;
-            control->angles.y = control->position.y;
-            control->angles.z = control->position.z;
+            gxVectCopy(&control->angles, &control->position);
             control->angles.y = 0.0f;
             control->angles.x = -1.0f * control->angles.x;
             control->angles.y = -1.0f * control->angles.y;
             control->angles.z = -1.0f * control->angles.z;
             control->state = 0;
-            control->scale.x = small_scale.x;
-            control->scale.y = small_scale.y;
-            control->scale.z = small_scale.z;
+            gxVectCopy(&control->scale, &small_scale);
             MKMatrixScale(&small->pebbles[index].matrix, &small_scale, 0);
             index++;
         }
@@ -10815,17 +10102,13 @@ static void sh_init_bottom_floor_blood_fall_pebbles(
             control->velocity.y = -0.01f - frand(0.01f);
             control->angle_degrees = frand(360.0f);
             control->angle_step = 3.0f + frand(2.0f);
-            control->angles.x = control->position.x;
-            control->angles.y = control->position.y;
-            control->angles.z = control->position.z;
+            gxVectCopy(&control->angles, &control->position);
             control->angles.y = 0.0f;
             control->angles.x = -1.0f * control->angles.x;
             control->angles.y = -1.0f * control->angles.y;
             control->angles.z = -1.0f * control->angles.z;
             control->state = 0;
-            control->scale.x = largest_scale.x;
-            control->scale.y = largest_scale.y;
-            control->scale.z = largest_scale.z;
+            gxVectCopy(&control->scale, &largest_scale);
             MKMatrixScale(&largest->pebbles[index].matrix, &largest_scale, 0);
             index++;
         }
@@ -10872,8 +10155,7 @@ static void sh_update_blood_fall_pebbles(
                     control->velocity.x = inverse_length * control->velocity.x;
                     control->velocity.y = inverse_length * control->velocity.y;
                     control->velocity.z = inverse_length * control->velocity.z;
-                    control->velocity.z = -(control->velocity.z >= 0.0f ?
-                        control->velocity.z : -control->velocity.z);
+                    control->velocity.z = -MK_FABS(control->velocity.z);
                     control->velocity.x = 0.1f * control->velocity.x;
                     control->velocity.y = 0.1f * control->velocity.y;
                     control->velocity.z = 0.1f * control->velocity.z;
@@ -10978,9 +10260,7 @@ static void sh_update_blood_fall_pebbles(
 
                     control->lifetime -= 1.0f;
                     control->velocity.y *= -0.4f;
-                    splat_position.x = control->position.x;
-                    splat_position.y = control->position.y;
-                    splat_position.z = control->position.z;
+                    gxVectCopy(&splat_position, &control->position);
                     splat_position.y = g_game_info.ground_height;
                     spawn_bld_splat("blsplat", 0, &splat_position);
                 }
@@ -11023,6 +10303,17 @@ static float p_sh_bottom_floor_blood_fall(void) {
         pebbles, &data->active_splats, &data->origin, data->gravity);
     return 1.0f;
 }
+static void sh_kill_bottom_floor_fx(void) {
+    destroy_mkprocs_pid(0xA005);
+    destroy_mkprocs_pid(0xA00D);
+    destroy_mkprocs_pid(0xA00F);
+    destroy_mkprocs_pid(0xA00E);
+    destroy_mkprocs_pid(0xA010);
+    destroy_mkprocs_pid(0xA011);
+    hide_sobj(obj_find_sobj_by_id(g_game_info.bgnd_obj, 0x14));
+    hide_sobj(obj_find_sobj_by_id(g_game_info.bgnd_obj, 0x15));
+}
+
 float p_sh_throw_plyr_in_grinder(void) {
     static float scale = 0.16f;
     Vec target;
@@ -11036,15 +10327,7 @@ float p_sh_throw_plyr_in_grinder(void) {
     float second_z;
     int voice;
 
-    drone_ai_dont_think();
-    turn_controllers_off();
-    g_game_info.flag_bits.level_fatality_active = 1;
-    g_game_info.flag_bits.level_transition_active = 0;
-    plyr_weapon_trail_hide(g_game_info.plyr0.slot.pdata->mirror_slots);
-    plyr_weapon_trail_hide(g_game_info.plyr1.slot.pdata->mirror_slots);
-    g_game_info.plyr0.slot.pdata->collision_disabled = 1;
-    g_game_info.plyr1.slot.pdata->collision_disabled = 1;
-    g_game_info.field_200 = 0x18;
+    bgnd_level_fatality_start(0x18);
     bgnd_process_collision_info(9, 0.0f, 0.0f, 0.0f,
                                 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
     bgnd_process_collision_info(7, 0.0f, 0.0f, 0.0f,
@@ -11053,14 +10336,7 @@ float p_sh_throw_plyr_in_grinder(void) {
     zero_velocity.y = 0.0f;
     zero_velocity.z = 0.0f;
     obj_set_pos_vel(g_game_info.player_objects[1], &zero_velocity);
-    destroy_mkprocs_pid(0xA005);
-    destroy_mkprocs_pid(0xA00D);
-    destroy_mkprocs_pid(0xA00F);
-    destroy_mkprocs_pid(0xA00E);
-    destroy_mkprocs_pid(0xA010);
-    destroy_mkprocs_pid(0xA011);
-    hide_sobj(obj_find_sobj_by_id(g_game_info.bgnd_obj, 0x14));
-    hide_sobj(obj_find_sobj_by_id(g_game_info.bgnd_obj, 0x15));
+    sh_kill_bottom_floor_fx();
 
     _mkproc_sleep_ticks = 1.0f;
     aproc->vtbl->sleep();
@@ -11074,9 +10350,7 @@ float p_sh_throw_plyr_in_grinder(void) {
     plyr_obj->flags.bit0B_3 = 1;
 
     first = obj_find_sobj_by_id(g_game_info.bgnd_obj, 1);
-    target.x = first->pos.x;
-    target.y = first->pos.y;
-    target.z = first->pos.z;
+    gxVectCopy(&target, &first->pos);
     second = obj_find_sobj_by_id(g_game_info.bgnd_obj, 2);
     second_x = second->pos.x;
     second_z = second->pos.z;
@@ -11158,13 +10432,7 @@ float p_sh_throw_plyr_in_grinder(void) {
     _mkproc_sleep_ticks = 240.0f;
     aproc->vtbl->sleep();
     kill_plyr_life(plyr_pdata->plyr_num);
-    set_level_fatality_done_flag_state(1);
-    reset_collision_system();
-    g_game_info.flag_bits.level_fatality_active = 0;
-    g_game_info.flag_bits.level_transition_active = 0;
-    g_game_info.plyr0.slot.pdata->collision_disabled = 0;
-    g_game_info.plyr1.slot.pdata->collision_disabled = 0;
-    drone_ai_ok_to_think();
+    bgnd_level_fatality_end();
     aproc->vtbl->jump_sleep(j_exit, 0.0f);
     return 0.0f;
 }
@@ -11207,12 +10475,8 @@ static void sh_start_fatality_body_parts(PlyrPdata* player) {
             float scale_value = 1.0f + frand(0.8f);
             ShBloodPebbleControl* control = &controls[index];
 
-            scale.x *= scale_value;
-            scale.y *= scale_value;
-            scale.z *= scale_value;
-            control->position.x = source->pos.value.x;
-            control->position.y = source->pos.value.y;
-            control->position.z = source->pos.value.z;
+            gxVectScale(&scale, &scale, scale_value);
+            gxVectCopy(&control->position, &source->pos.value);
             control->velocity.x = sfrand(0.5f);
             control->velocity.y = 0.5f + sfrand(0.8f);
             control->velocity.z = 1.0f + frand(0.5f);
@@ -11226,9 +10490,7 @@ static void sh_start_fatality_body_parts(PlyrPdata* player) {
             control->state = 0;
             control->angle_degrees = frand(360.0f);
             control->angle_step = 3.0f + frand(2.0f);
-            control->scale.x = scale.x;
-            control->scale.y = scale.y;
-            control->scale.z = scale.z;
+            gxVectCopy(&control->scale, &scale);
             MKMatrixScale(&pebble_data->pebbles[index].matrix, &scale, 0);
             control->lifetime = frand(60.0f);
             index++;
@@ -11248,25 +10510,19 @@ static void sh_start_fatality_body_parts(PlyrPdata* player) {
         speed = 0.2f + frand(0.2f);
         control = pebble_data->user_data;
         pebble_data->count = 1;
-        control->position.x = source->pos.value.x;
-        control->position.y = source->pos.value.y;
-        control->position.z = source->pos.value.z;
+        gxVectCopy(&control->position, &source->pos.value);
         control->velocity.x = sfrand(0.3f);
         control->velocity.y = 0.5f + sfrand(0.5f);
         control->velocity.z = 1.0f + frand(0.5f);
         sh_normalize_fatality_velocity(&control->velocity);
-        control->velocity.x *= speed;
-        control->velocity.y *= speed;
-        control->velocity.z *= speed;
+        gxVectScale(&control->velocity, &control->velocity, speed);
         control->angles.x = sfrand(0.8f);
         control->angles.y = sfrand(0.8f);
         control->angles.z = sfrand(0.8f);
         control->state = 0;
         control->angle_degrees = frand(360.0f);
         control->angle_step = 3.0f + frand(2.0f);
-        control->scale.x = scale.x;
-        control->scale.y = scale.y;
-        control->scale.z = scale.z;
+        gxVectCopy(&control->scale, &scale);
         MKMatrixScale(&pebble_data->pebbles[0].matrix, &scale, 0);
         control->lifetime = 0.0f;
     }
@@ -11456,9 +10712,7 @@ static float p_sh_fatality_body_parts(void) {
 
             control->lifetime = 0.0f;
             if (control->state == 0) {
-                geometry.x = control->velocity.x * game_speed;
-                geometry.y = control->velocity.y * game_speed;
-                geometry.z = control->velocity.z * game_speed;
+                gxVectScale(&geometry, &control->velocity, game_speed);
                 control->position.x += geometry.x;
                 control->position.y += geometry.y;
                 control->position.z += geometry.z;
@@ -11478,9 +10732,7 @@ static float p_sh_fatality_body_parts(void) {
                     control->state = 1;
                 }
             } else {
-                geometry.x = control->velocity.x * game_speed;
-                geometry.y = control->velocity.y * game_speed;
-                geometry.z = control->velocity.z * game_speed;
+                gxVectScale(&geometry, &control->velocity, game_speed);
                 control->position.x += geometry.x;
                 control->position.y += geometry.y;
                 control->position.z += geometry.z;
@@ -11502,7 +10754,7 @@ void skytemple_set_fence_pebble_vel(
     unsigned int index;
     BgndPebbleControl* pebbles;
 
-    pebbles = g_pebbles[player]->pebbles;
+    pebbles = g_pebbles[player]->user_data;
     for (index = 0; index < count; index++) {
         pebbles[index].velocity.x = x + frand(0.05f);
         pebbles[index].velocity.y = y + sfrand(0.06f);
@@ -11518,7 +10770,7 @@ void skytemple_arrange_fence_pebbles_around_pos(int player, unsigned int count,
     unsigned int index;
     BgndPebbleControl* pebbles;
 
-    pebbles = g_pebbles[player]->pebbles;
+    pebbles = g_pebbles[player]->user_data;
     for (index = 0; index < count; index++) {
         pebbles[index].position.x = position->x + sfrand(2.0f);
         pebbles[index].position.y = position->y + sfrand(2.0f);

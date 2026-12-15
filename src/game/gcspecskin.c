@@ -11,6 +11,7 @@
 #include "rw/rpmatfx.h"
 #include "rw/rpskin.h"
 #include "rw/rtquat.h"
+#include "rw/rplight.h"
 #include "rw/rwframe.h"
 #include "rw/rwcamera_internal.h"
 #include "rw/gamecube_texture.h"
@@ -18,24 +19,6 @@
 #include "math/gxMath.h"
 #include "game/gcspecskin.h"
 #include "runtime/mk_plugins.h"
-
-struct SpecularGeometryData {
-    void* field_00;
-    int material_index;
-};
-
-struct SpecLight {
-    unsigned char object_type;
-    unsigned char light_type;
-    unsigned char flags;
-    unsigned char private_flags;
-    RwFrame* frame;
-    unsigned char pad08[0x0C];
-    float radius;
-    RwRGBAReal color;
-    unsigned char pad28[0x0C];
-    RwLLLink in_world;
-};
 
 struct SpecWorld {
     unsigned char pad00[0x34];
@@ -47,15 +30,6 @@ struct SpecMesh {
     unsigned short* indices;
     unsigned int num_indices;
     RpMaterial* material;
-};
-
-struct SpecMeshHeader {
-    unsigned int flags;
-    unsigned short num_meshes;
-    unsigned short serial_num;
-    unsigned int total_indices;
-    unsigned int first_mesh_offset;
-    struct SpecMesh meshes[1];
 };
 
 struct SpecDisplayList {
@@ -77,11 +51,6 @@ struct SpecDisplayResource {
     struct SpecDisplayHeader header;
 };
 
-struct SpecMatrixPalette {
-    RwMatrix matrix[30];
-    unsigned int valid_bits;
-};
-
 static void* MKReflectionRenderCallback(
     void* object, RxGameCubeAtomicAllInOneInstanceData* resource);
 static void* MKSpecSkinRenderCallback(
@@ -98,11 +67,11 @@ extern GXLightObj _RwGCLightObjs[8];
 static float lastZOffset;
 static float oldZNear;
 static float oldZFar;
-struct SpecLight* pAmbLight;
-struct SpecLight* pPointLight2;
-struct SpecLight* pPointLight1;
-struct SpecLight* pDirLight2;
-struct SpecLight* pDirLight1;
+RpLight* pAmbLight;
+RpLight* pPointLight2;
+RpLight* pPointLight1;
+RpLight* pDirLight2;
+RpLight* pDirLight1;
 static float z_dist;
 static float z_scale;
 static float z_near;
@@ -115,36 +84,13 @@ RWp2coreUnk01* ReflectionAtomicPipeline;
 RWp2coreUnk01* SpecSkinMaterialPipeline;
 RWp2coreUnk01* SpecSkinAtomicPipeline;
 
-static inline void* rw_plugin_data(void* owner, int offset) {
-    return (unsigned char*)owner + offset;
-}
-
-static inline SpecularMaterialPluginData* specular_data(RpMaterial* material) {
-    return rw_plugin_data(
-        material, SpecularMaterialOffset);
-}
-
-static inline MkmaterialPluginData* mkmaterial_data(RpMaterial* material) {
-    return rw_plugin_data(
-        material, MkmaterialLocalOffset);
-}
-
-static inline struct SpecularGeometryData* specular_geometry(RpGeometry* geometry) {
-    return rw_plugin_data(
-        geometry, SpecularGeometryOffset);
-}
-
 static inline void* geometry_vertex_format(RpGeometry* geometry) {
-    return *(void**)rw_plugin_data(geometry, _rpDlGeomVtxFmtOffset);
-}
-
-static inline MksobjPluginData* mksobj_data(RpAtomic* atomic) {
-    return rw_plugin_data(atomic, MksobjLocalOffset);
+    return *(void**)((unsigned char*)geometry + _rpDlGeomVtxFmtOffset);
 }
 
 static inline void upload_material_transform(
     RpAtomic* atomic, struct SpecMesh* mesh) {
-    MkSobj* sobj = mksobj_data(atomic)->sobj;
+    MkSobj* sobj = MK_ATOMIC_PLUGIN(atomic)->sobj;
     RpSkin* skin =
         RpSkinGeometryGetSkin(atomic->geometry);
 
@@ -234,16 +180,16 @@ static void FindGlobalLights(void) {
         link = world->directional_lights.next;
         end = &world->directional_lights;
         for (; link != end; link = link->next) {
-            struct SpecLight* light = RW_CONTAINER_OF(link, struct SpecLight, in_world);
+            RpLight* light = RW_CONTAINER_OF(link, RpLight, inWorld);
 
             if (light == 0) {
                 continue;
             }
-            if ((light->flags & 1) == 0 &&
-                (light->flags & 2) == 0) {
+            if ((light->object.object.flags & 1) == 0 &&
+                (light->object.object.flags & 2) == 0) {
                 continue;
             }
-            switch (light->light_type) {
+            switch (light->object.object.subType) {
             case 1:
                 if (pDirLight1 == 0) {
                     pDirLight1 = light;
@@ -271,16 +217,16 @@ static void FindLocalLights(void) {
         link = world->point_lights.next;
         end = &world->point_lights;
         for (; link != end; link = link->next) {
-            struct SpecLight* light = RW_CONTAINER_OF(link, struct SpecLight, in_world);
+            RpLight* light = RW_CONTAINER_OF(link, RpLight, inWorld);
 
             if (light == 0) {
                 continue;
             }
-            if ((light->flags & 1) == 0 &&
-                (light->flags & 2) == 0) {
+            if ((light->object.object.flags & 1) == 0 &&
+                (light->object.object.flags & 2) == 0) {
                 continue;
             }
-            switch (light->light_type) {
+            switch (light->object.object.subType) {
             case 0x80:
                 break;
             default:
@@ -299,7 +245,7 @@ static void FindLocalLights(void) {
 
 static inline void spec_point_metrics(
     float* const squared_distance, float* const radius,
-    Vec* delta, struct SpecLight* light) {
+    Vec* delta, RpLight* light) {
     *radius = light->radius;
     *squared_distance = delta->x * delta->x + delta->y * delta->y +
                         delta->z * delta->z;
@@ -319,7 +265,7 @@ static inline GXLightObj* initialize_point_light_geometry(
 }
 
 static inline void upload_point_light(
-    struct SpecLight* light,
+    RpLight* light,
     RxGameCubeAtomicAllInOneInstanceData* lighting,
     Vec* delta,
     float inverse_distance,
@@ -363,11 +309,11 @@ static inline GXLightObj* initialize_directional_light_geometry(
 }
 
 static inline void upload_directional_light(
-    struct SpecLight** light_slot,
+    RpLight** light_slot,
     RxGameCubeAtomicAllInOneInstanceData* lighting,
     float intensity,
     RwV3d* direction) {
-    struct SpecLight* light;
+    RpLight* light;
     RwMatrix* light_ltm;
     GXColor color;
     int light_index;
@@ -377,7 +323,7 @@ static inline void upload_directional_light(
     int blue;
     float color_scale;
 
-    light_ltm = RwFrameGetLTM((*light_slot)->frame);
+    light_ltm = RwFrameGetLTM(rpLightParentFrame(*light_slot));
     RwV3dTransformVector(
         direction, &light_ltm->at, &_RwDlInvCamLTM);
     light_index = lighting->lightIndex;
@@ -397,17 +343,37 @@ static inline void upload_directional_light(
     lighting->lightIndex++;
 }
 
+static void GCSpecularMatrixSetup(RpAtomic* atomic, RpMaterial* material) {
+    RwMatrix combined;
+    float texture_matrix[3][4];
+    RwMatrix inverse;
+
+    SpecularMaterialCalcMatrix(material);
+    combined.flags = 0x20003;
+    inverse.flags = 0x20003;
+    RwMatrixInvert(&inverse, &SpecularMatrix);
+    RwMatrixMultiply(
+        &combined, RwFrameGetLTM(atomic->object.parent), &inverse);
+
+    texture_matrix[0][0] = -0.5f * -combined.right.x;
+    texture_matrix[0][1] = -0.5f * -combined.up.x;
+    texture_matrix[0][2] = -0.5f * -combined.at.x;
+    texture_matrix[0][3] = -0.5f;
+    texture_matrix[1][0] = -0.5f * combined.right.y;
+    texture_matrix[1][1] = -0.5f * combined.up.y;
+    texture_matrix[1][2] = -0.5f * combined.at.y;
+    texture_matrix[1][3] = 0.5f;
+    GXLoadTexMtxImm(texture_matrix, 0x39, 1);
+}
+
 static RpAtomic* GCSpecSkinLighting(
     RpAtomic* atomic, RxGameCubeAtomicAllInOneInstanceData* lighting) {
     RpMaterial* specular_material;
     RwMatrix* atomic_ltm;
     RwMatrix* light_ltm;
-    RwMatrix inverse_specular;
-    float texture_matrix[3][4];
-    RwMatrix combined;
     RwV3d direction;
-    struct SpecLight* point1;
-    struct SpecLight* point2;
+    RpLight* point1;
+    RpLight* point2;
     Vec point1_delta;
     Vec point2_delta;
     float point2_radius;
@@ -449,7 +415,7 @@ static RpAtomic* GCSpecSkinLighting(
         strongest_point_intensity = 0.0f;
         if (pPointLight1 != 0) {
             atomic_ltm = RwFrameGetLTM(atomic->object.parent);
-            light_ltm = RwFrameGetLTM(pPointLight1->frame);
+            light_ltm = RwFrameGetLTM(rpLightParentFrame(pPointLight1));
             point1 = pPointLight1;
             point1_delta.x = light_ltm->pos.x - atomic_ltm->pos.x;
             point1_delta.y = light_ltm->pos.y - atomic_ltm->pos.y;
@@ -460,7 +426,7 @@ static RpAtomic* GCSpecSkinLighting(
                 point1_delta.y * point1_delta.y +
                 point1_delta.z * point1_delta.z;
             if (pPointLight2 != 0) {
-                light_ltm = RwFrameGetLTM(pPointLight2->frame);
+                light_ltm = RwFrameGetLTM(rpLightParentFrame(pPointLight2));
                 point2 = pPointLight2;
                 point2_delta.x = light_ltm->pos.x - atomic_ltm->pos.x;
                 point2_delta.y = light_ltm->pos.y - atomic_ltm->pos.y;
@@ -512,23 +478,7 @@ static RpAtomic* GCSpecSkinLighting(
             upload_directional_light(
                 &pDirLight1, lighting, directional_intensity, &direction);
 
-            SpecularMaterialCalcMatrix(specular_material);
-            combined.flags = 0x20003;
-            inverse_specular.flags = 0x20003;
-            RwMatrixInvert(&inverse_specular, &SpecularMatrix);
-            RwMatrixMultiply(
-                &combined,
-                RwFrameGetLTM(atomic->object.parent),
-                &inverse_specular);
-            texture_matrix[0][0] = -0.5f * -combined.right.x;
-            texture_matrix[0][1] = -0.5f * -combined.up.x;
-            texture_matrix[0][2] = -0.5f * -combined.at.x;
-            texture_matrix[0][3] = -0.5f;
-            texture_matrix[1][0] = -0.5f * combined.right.y;
-            texture_matrix[1][1] = -0.5f * combined.up.y;
-            texture_matrix[1][2] = -0.5f * combined.at.y;
-            texture_matrix[1][3] = 0.5f;
-            GXLoadTexMtxImm(texture_matrix, 0x39, 1);
+            GCSpecularMatrixSetup(atomic, specular_material);
         }
         if (pDirLight2 != 0) {
             upload_directional_light(
@@ -541,7 +491,7 @@ static RpAtomic* GCSpecSkinLighting(
 static void GCSpecSkinMaterial(struct SpecMesh* mesh, int alpha_pass) {
     RpMaterial* material = mesh->material;
     SpecularMaterialPluginData* specular = MK_SPECULAR_MATERIAL_PLUGIN(material);
-    struct SpecLight* light;
+    RpLight* light;
     RwTexture* base_texture;
     RwTexture* specular_texture;
     RwTexture* alpha_texture;
@@ -615,7 +565,7 @@ static void GCSpecSkinMaterial(struct SpecMesh* mesh, int alpha_pass) {
     GXSetNumTevStages(3);
 
     material_scale = 2.0f * material->surface.specular;
-    light = specular_data(material)->light;
+    light = mk_get_specular_material_plugin(material)->light;
     scale = (1.0f <= material_scale) ? 1.0f : material_scale;
     specular_color.r = specular->tint.red * (scale * light->color.red);
     specular_color.g = specular->tint.green * (scale * light->color.green);
@@ -660,7 +610,7 @@ static void GCSpecSkinMaterial(struct SpecMesh* mesh, int alpha_pass) {
 static void GCSpecSkinMaterialNoSpecmap(struct SpecMesh* mesh) {
     RpMaterial* material = mesh->material;
     SpecularMaterialPluginData* specular = MK_SPECULAR_MATERIAL_PLUGIN(material);
-    struct SpecLight* light;
+    RpLight* light;
     RwTexture* base_texture;
     RwTexture* specular_texture;
     GXColor default_ambient = {0, 0, 0, 0xFF};
@@ -729,7 +679,7 @@ static void GCSpecSkinMaterialNoSpecmap(struct SpecMesh* mesh) {
     diffuse.a = 0;
     GXSetChanMatColor(0, diffuse);
     material_scale = 2.0f * material->surface.specular;
-    light = specular_data(material)->light;
+    light = mk_get_specular_material_plugin(material)->light;
     scale = 1.0f <= material_scale ? 1.0f : material_scale;
     specular_color.r = specular->tint.red * (scale * light->color.red);
     specular_color.g = specular->tint.green * (scale * light->color.green);
@@ -753,7 +703,7 @@ static void SpecSkinProcessMaterialList(
     struct SpecMesh* alpha_meshes[64];
     struct SpecMesh* reflection_meshes[64];
     int reflection_priority[64];
-    struct SpecMeshHeader* mesh_header;
+    RpMeshHeader* mesh_header;
     RwGameCubeVertexBuffer* display_header;
     unsigned int num_meshes;
     struct SpecMesh* mesh;
@@ -769,9 +719,9 @@ static void SpecSkinProcessMaterialList(
         (struct SpecDisplayList*)((RwGameCubeVertexArray*)(display_header + 1) +
                                  (display_header->numArrays - 1));
     bLastMatUploadedRoot = 1;
-    mesh_header = (struct SpecMeshHeader*)resource->meshHeader;
-    first_mesh = mesh_header->meshes;
-    num_meshes = mesh_header->num_meshes;
+    mesh_header = (RpMeshHeader*)resource->meshHeader;
+    first_mesh = (struct SpecMesh*)(mesh_header + 1);
+    num_meshes = mesh_header->numMeshes;
 
     for (mesh_index = 0, mesh = first_mesh;
          mesh_index < num_meshes;
@@ -782,7 +732,7 @@ static void SpecSkinProcessMaterialList(
         if (MK_SPECULAR_MATERIAL_PLUGIN(material)->flags.bits.hidden != 0) {
             continue;
         }
-        flags = mkmaterial_data(mesh->material)->flags;
+        flags = MK_MATERIAL_PLUGIN(mesh->material)->flags;
 
         if ((flags & 0x40000000) == 0x40000000) {
             int insert = -1;
@@ -998,31 +948,13 @@ int SpecularCreatePipelines(void) {
 
 void SetupAtomicSpecularity(RpAtomic* atomic) {
     RpGeometry* geometry = atomic->geometry;
-    struct SpecularGeometryData* extension = specular_geometry(geometry);
-    RwMatrix inverse;
-    float texture_matrix[3][4];
-    RwMatrix combined;
-
+    struct SpecularGeometryPluginData* extension =
+        MK_SPECULAR_GEOMETRY_PLUGIN(geometry);
     if (extension->material_index == -1) {
         return;
     }
 
-    SpecularMaterialCalcMatrix(geometry->matList.materials[0]);
-    combined.flags = 0x20003;
-    inverse.flags = 0x20003;
-    RwMatrixInvert(&inverse, &SpecularMatrix);
-    RwMatrixMultiply(
-        &combined, RwFrameGetLTM(atomic->object.parent), &inverse);
-
-    texture_matrix[0][0] = -0.5f * -combined.right.x;
-    texture_matrix[0][1] = -0.5f * -combined.up.x;
-    texture_matrix[0][2] = -0.5f * -combined.at.x;
-    texture_matrix[0][3] = -0.5f;
-    texture_matrix[1][0] = -0.5f * combined.right.y;
-    texture_matrix[1][1] = -0.5f * combined.up.y;
-    texture_matrix[1][2] = -0.5f * combined.at.y;
-    texture_matrix[1][3] = 0.5f;
-    GXLoadTexMtxImm(texture_matrix, 0x39, 1);
+    GCSpecularMatrixSetup(atomic, geometry->matList.materials[0]);
 }
 
 void CleanupSpecularity(
@@ -1031,7 +963,7 @@ void CleanupSpecularity(
     GXBool textured;
     int stage_count;
 
-    specular = specular_data(material);
+    specular = mk_get_specular_material_plugin(material);
     stage_count = alpha_texture != 0 ? 2 : 1;
     textured = base_texture != 0;
 
@@ -1050,7 +982,7 @@ void ProcessSpecularity(
     int has_specular_map) {
     static int specTexNum = 3;
     SpecularMaterialPluginData* specular;
-    struct SpecLight* light;
+    RpLight* light;
     RwTexture* texture;
     GXColor color;
     float scale;
@@ -1059,7 +991,7 @@ void ProcessSpecularity(
     int tev_stage;
     int tex_coord;
 
-    specular = specular_data(material);
+    specular = mk_get_specular_material_plugin(material);
     initial_stage = (has_specular_map != 0) + 1;
     tev_stage = initial_stage;
     if (alpha_texture != 0) {

@@ -1,8 +1,6 @@
 #include "mwScreenEngine/Screen.h"
 #include "mwScreenEngine/ScreenAnimControl.h"
 
-#define ANIM_EXTRAPOLATE_LOOP 2
-#define ANIM_EXTRAPOLATE_PING_PONG 3
 #define ANIM_KEY_LINEAR 2
 #define ANIM_KEY_HOLD 8
 
@@ -47,7 +45,7 @@ void ScreenAnimControl::GetValue(float* out, int time) {
         return;
     }
 
-    first = ScreenAnimKeyAt(m_keys, 0);
+    first = m_keys->keys[0];
     n = first->GetComponentCount();
 
     if (count == 1) {
@@ -64,7 +62,7 @@ void ScreenAnimControl::GetValue(float* out, int time) {
             m_preMode == ANIM_EXTRAPOLATE_PING_PONG) {
             time = maxT + ((time - minT) % (maxT - minT));
         } else {
-            ScreenAnimKeyAt(m_keys, 0)->GetValue(valB);
+            m_keys->keys[0]->GetValue(valB);
             CopyValue(out, valB, n);
             return;
         }
@@ -73,55 +71,55 @@ void ScreenAnimControl::GetValue(float* out, int time) {
             m_postMode == ANIM_EXTRAPOLATE_PING_PONG) {
             time = minT + ((time - minT) % (maxT - minT));
         } else {
-            ScreenAnimKeyAt(m_keys, m_keys->count - 1)->GetValue(valB);
+            m_keys->keys[(unsigned int)(m_keys->count - 1)]->GetValue(valB);
             CopyValue(out, valB, n);
             return;
         }
     }
 
-    if (ScreenAnimKeyAt(m_keys, 0)->GetTime() >= time) {
-        ScreenAnimKeyAt(m_keys, 0)->GetValue(valB);
+    if (m_keys->keys[0]->GetTime() >= time) {
+        m_keys->keys[0]->GetValue(valB);
         CopyValue(out, valB, n);
         return;
     }
-    if (ScreenAnimKeyAt(m_keys, m_keys->count - 1)->GetTime() <= time) {
-        ScreenAnimKeyAt(m_keys, m_keys->count - 1)->GetValue(valB);
+    if (m_keys->keys[(unsigned int)(m_keys->count - 1)]->GetTime() <= time) {
+        m_keys->keys[(unsigned int)(m_keys->count - 1)]->GetValue(valB);
         CopyValue(out, valB, n);
         return;
     }
 
     for (i = 1; i < m_keys->count; i++) {
-        if (ScreenAnimKeyAt(m_keys, i)->GetTime() <= time) {
+        if (m_keys->keys[i]->GetTime() <= time) {
             continue;
         }
-        if ((ScreenAnimKeyAt(m_keys, i - 1)->GetFlags() & ANIM_KEY_HOLD) != 0) {
-            ScreenAnimKeyAt(m_keys, i - 1)->GetValue(valB);
+        if ((m_keys->keys[(unsigned int)(i - 1)]->GetFlags() & ANIM_KEY_HOLD) != 0) {
+            m_keys->keys[(unsigned int)(i - 1)]->GetValue(valB);
             CopyValue(out, valB, n);
             return;
         }
 
-        keyB = ScreenAnimKeyAt(m_keys, i);
-        keyA = ScreenAnimKeyAt(m_keys, i - 1);
+        keyB = m_keys->keys[i];
+        keyA = m_keys->keys[(unsigned int)(i - 1)];
         easeT = anim_segment_time(time, keyA, keyB);
-        keyA = ScreenAnimKeyAt(m_keys, i - 1);
-        keyB = ScreenAnimKeyAt(m_keys, i);
+        keyA = m_keys->keys[(unsigned int)(i - 1)];
+        keyB = m_keys->keys[i];
         easeT = anim_ease_keys(this, easeT, keyA, keyB);
 
-        ScreenAnimKeyAt(m_keys, i)->GetValue(valB);
-        ScreenAnimKeyAt(m_keys, i - 1)->GetValue(valA);
+        m_keys->keys[i]->GetValue(valB);
+        m_keys->keys[(unsigned int)(i - 1)]->GetValue(valA);
 
-        if (((ScreenAnimKeyAt(m_keys, i - 1)->GetFlags() & ANIM_KEY_LINEAR) != 0 &&
-             (ScreenAnimKeyAt(m_keys, i)->GetFlags() & ANIM_KEY_LINEAR) != 0) ||
-            ((ScreenAnimKeyAt(m_keys, i - 1)->GetFlags() & ANIM_KEY_LINEAR) != 0 &&
-             (ScreenAnimKeyAt(m_keys, i)->GetFlags() & ANIM_KEY_HOLD) != 0)) {
+        if (((m_keys->keys[(unsigned int)(i - 1)]->GetFlags() & ANIM_KEY_LINEAR) != 0 &&
+             (m_keys->keys[i]->GetFlags() & ANIM_KEY_LINEAR) != 0) ||
+            ((m_keys->keys[(unsigned int)(i - 1)]->GetFlags() & ANIM_KEY_LINEAR) != 0 &&
+             (m_keys->keys[i]->GetFlags() & ANIM_KEY_HOLD) != 0)) {
             for (j = 0; j < n; j++) {
                 out[j] = easeT * (valB[j] - valA[j]) + valA[j];
             }
             return;
         }
 
-        ScreenAnimKeyAt(m_keys, i)->GetInTan(inTan);
-        ScreenAnimKeyAt(m_keys, i - 1)->GetOutTan(outTan);
+        m_keys->keys[i]->GetInTan(inTan);
+        m_keys->keys[(unsigned int)(i - 1)]->GetOutTan(outTan);
         ComputeHermiteBasis(easeT, basis);
         for (j = 0; j < n; j++) {
             out[j] = basis[0] * valA[j] + basis[1] * valB[j] +
@@ -188,11 +186,11 @@ void ScreenAnimControl::ComputeHermiteBasis(float t, float* out) {
 }
 
 int ScreenAnimControl::GetMinTime() {
-    SERefTable* keys = m_keys;
+    SEAnimKeys_t* keys = m_keys;
     int result;
 
     if (keys->count != 0) {
-        result = ScreenAnimKeyAt(keys, 0)->GetTime();
+        result = keys->keys[0]->GetTime();
     } else {
         result = 0;
     }
@@ -201,13 +199,13 @@ int ScreenAnimControl::GetMinTime() {
 
 int ScreenAnimControl::GetMaxTime() {
     unsigned int count;
-    SERefTable* keys;
+    SEAnimKeys_t* keys;
     int result;
 
     keys = m_keys;
     count = keys->count;
     if (count != 0) {
-        result = ScreenAnimKeyAt(keys, count - 1)->GetTime();
+        result = keys->keys[(unsigned int)(count - 1)]->GetTime();
     } else {
         result = 0;
     }

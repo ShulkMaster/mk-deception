@@ -113,7 +113,7 @@ MkPfx* start_pfx_glass_shards(
                                 0x100, 0x40, 0x40, 0x10, 5.0f);
         }
         pfx_get_emitter(&glass->vm, 0)->birth_rate = spawn_count;
-        glass->vm.texture_mode = 1;
+        glass->vm.texture_anim.mode = 1;
     } else {
         return 0;
     }

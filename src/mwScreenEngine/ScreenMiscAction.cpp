@@ -1,5 +1,3 @@
-/* BUILD: -inline off: keep bl ScreenIntegerCompare from Question Update. */
-
 #include "mwScreenEngine/ScreenMiscAction.h"
 #include "mwScreenEngine/ScreenActionStack.h"
 #include "mwScreenEngine/ScreenControl.h"
@@ -11,12 +9,6 @@
 #include "mwScreenEngine/ScreenUtil.h"
 #include "mwScreenEngine/GameVariables.h"
 
-
-
-
-enum { kObjectFlagEnabled = 0x2 };
-
-
 int ScreenVisibleAction::Update(ScreenMgr*, ScreenActionStack&,
                                 int) {
     ScreenParams* params;
@@ -27,7 +19,7 @@ int ScreenVisibleAction::Update(ScreenMgr*, ScreenActionStack&,
     if (params != 0) {
         node = params->GetScreenNode(0);
         visible = params->GetBoolean(1);
-        node->SetVisible((unsigned int)visible);
+        node->SetVisible(visible);
     }
 
     m_alive = 0;
@@ -196,7 +188,7 @@ int ScreenQuestionAction::Update(ScreenMgr* mgr, ScreenActionStack&,
         i = 3;
         do {
             matched = ScreenIntegerCompare(mgr->GetStage(i), op, rhs);
-            if (matched == 1u) {
+            if (matched == 1) {
                 break;
             }
         } while (i-- != 0);
@@ -204,12 +196,11 @@ int ScreenQuestionAction::Update(ScreenMgr* mgr, ScreenActionStack&,
         matched = ScreenIntegerCompare(lhs, op, rhs);
     }
 
-    if (matched != 0u) {
+    if (matched != 0) {
         object->ProcessSubActions(this, 0);
     }
     return 1;
 }
-
 
 int ScreenEnableAction::Update(ScreenMgr* mgr, ScreenActionStack&,
                                int) {
@@ -265,7 +256,7 @@ int ScreenUserConfirmAction::Update(ScreenMgr* mgr, ScreenActionStack&,
             confirmId = params->GetInt(0);
             value = params->GetInt(1);
             flag = params->GetBoolean(2);
-            mgr->SetConfirmUser(value - 1, (unsigned int)(flag != 0), confirmId);
+            mgr->SetConfirmUser(value - 1, flag != 0, confirmId);
         } else {
             stageIndex = m_flags;
             if (params->GetInt(0) != 0) {
@@ -315,13 +306,13 @@ int ScreenSendObjectEventAction::Update(ScreenMgr* mgr, ScreenActionStack& stack
         if (m_arg == kArgBroadcastEvent) {
             eventId = params->GetResourceID(0);
             stack.StartLocal();
-            mgr->BroadcastEvent(eventId, 0, (int)m_flags);
+            mgr->BroadcastEvent(eventId, 0, m_flags);
             stack.EndLocal();
         } else {
             object = params->GetScreenObject(0);
             eventId = params->GetResourceID(1);
             stack.StartLocal();
-            object->FireEvent(mgr, eventId, (int)m_flags, 0);
+            object->FireEvent(mgr, eventId, m_flags, 0);
             stack.EndLocal();
         }
     }

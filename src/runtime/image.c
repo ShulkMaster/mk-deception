@@ -574,21 +574,17 @@ static inline void atc_update_materials(AniTextureControl* atc, int frame, RwTex
 
 static void update_atc_block(MkHdr* hdr) {
     AniTextureControl* atc = (AniTextureControl*)hdr;
-    ScreenObj* raw;
     ScreenObj* screen;
     RwTexture* tex;
-    int frame;
 
     atc->frame_f = atc->framerate * game_speed + atc->frame_f;
     if (atc->frame_f >= (float)atc->numframes) {
         atc->frame_f = fmod(atc->frame_f, (float)atc->numframes);
     }
     atc->frame = atc->frame_f;
-    frame = atc->frame;
-    tex = get_ani_texture_rwtexture(atc, frame);
-    raw = atc->screen_obj;
-    if (raw != 0) {
-        screen = MK_LIVE(atc->screen_obj, (unsigned int)atc->screen_obj_instance);
+    tex = get_ani_texture_rwtexture(atc, atc->frame);
+    if (atc->screen_obj != 0) {
+        screen = MK_LIVE(atc->screen_obj, atc->screen_obj_instance);
         if (screen == 0) {
             atc->instance = 0;
             mkhdr_memfree((MkHdr*)atc);
@@ -599,7 +595,7 @@ static void update_atc_block(MkHdr* hdr) {
             }
         }
     } else {
-        atc_update_materials(atc, frame, tex);
+        atc_update_materials(atc, atc->frame, tex);
     }
 }
 
@@ -633,7 +629,6 @@ void render_2d_objs(int layer) {
     StringObj* str;
     ScreenObj* eng;
     MkVtable5* vtbl;
-    ScreenObjFlags* hflags;
 
     if (mklist_is_valid(&screen_obj_list)) {
         ptr = screen_obj_list;
@@ -656,8 +651,7 @@ void render_2d_objs(int layer) {
                         set_render_state(8, 0);
                         set_render_state(7, 2);
                         pfx2d_begin_render();
-                        hflags = &obj->flag_bits;
-                        if (hflags->hidden == 0
+                        if (obj->flag_bits.hidden == 0
                             && (suppress_normal_2d_items == 0 || obj->flag_bits.bit1 != 0)
                             && obj->pfx2d != 0) {
                             if (obj->blend != 0) {
@@ -705,16 +699,10 @@ void render_2d_objs(int layer) {
 ScreenObj* load_named_2d_pfxobj(int slot, int oid, const char* name, int flags, int priority) {
     RwTexture* tex;
     ScreenObj* obj;
-    int saved_oid;
-    int saved_flags;
-    int saved_pri;
 
-    saved_oid = oid;
-    saved_flags = flags;
-    saved_pri = priority;
     tex = load_named_tga_from_slot(slot, name);
     if (tex != 0) {
-        obj = load_2d_pfxobj_with_texture(saved_oid, tex, saved_flags, saved_pri);
+        obj = load_2d_pfxobj_with_texture(oid, tex, flags, priority);
     } else {
         obj = 0;
     }
@@ -724,16 +712,10 @@ ScreenObj* load_named_2d_pfxobj(int slot, int oid, const char* name, int flags, 
 ScreenObj* load_2d_pfxobj(int slot, int oid, unsigned int art_oid, int flags, int priority) {
     RwTexture* tex;
     ScreenObj* obj;
-    int saved_oid;
-    int saved_flags;
-    int saved_pri;
 
-    saved_oid = oid;
-    saved_flags = flags;
-    saved_pri = priority;
     tex = load_tga(slot, art_oid);
     if (tex != 0) {
-        obj = load_2d_pfxobj_with_texture(saved_oid, tex, saved_flags, saved_pri);
+        obj = load_2d_pfxobj_with_texture(oid, tex, flags, priority);
     } else {
         obj = 0;
     }
@@ -744,18 +726,12 @@ ScreenObj* load_2d_pfxobj(int slot, int oid, unsigned int art_oid, int flags, in
 ScreenObj* load_named_2d_pfxobj_xy(int slot, int oid, const char* name, int flags, int x, int y,
                                     int priority) {
     ScreenObj* obj;
-    int saved_x;
-    int saved_y;
-    int saved_pri;
 
-    saved_pri = priority;
-    saved_x = x;
-    saved_y = y;
-    obj = load_named_2d_pfxobj(slot, oid, name, flags, saved_pri);
+    obj = load_named_2d_pfxobj(slot, oid, name, flags, priority);
     if (obj != 0) {
-        obj->x = saved_x;
-        obj->y = saved_y;
-        obj->priority = saved_pri;
+        obj->x = x;
+        obj->y = y;
+        obj->priority = priority;
     } else {
         obj = 0;
     }
@@ -764,15 +740,11 @@ ScreenObj* load_named_2d_pfxobj_xy(int slot, int oid, const char* name, int flag
 
 ScreenObj* load_2d_pfxobj_xy(int slot, int oid, unsigned int art_oid, int flags, int x, int y, int priority) {
     ScreenObj* obj;
-    int saved_x;
-    int saved_y;
 
-    saved_x = x;
-    saved_y = y;
     obj = load_2d_pfxobj(slot, oid, art_oid, flags, priority);
     if (obj != 0) {
-        obj->x = saved_x;
-        obj->y = saved_y;
+        obj->x = x;
+        obj->y = y;
     } else {
         obj = 0;
     }

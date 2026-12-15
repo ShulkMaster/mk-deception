@@ -151,13 +151,17 @@ static inline void copy_profile_switch_defaults(PlayerProfile* profile) {
     }
 }
 
-static inline void clear_storage_in_use(int device, int slot) {
-    if ((device != -1) & (slot != -1)) {
-        if (device >= 0 && device < STORAGE_MAX_DEVICES &&
-            slot >= 0 && slot < STORAGE_MAX_SLOTS) {
-            DEVICE_AT(device)->inUse[slot] = 0;
-        }
+static inline void mark_profile_as_not_in_use(int device, int slot) {
+    if (device < 0) {
+        return;
     }
+    if (device >= STORAGE_MAX_DEVICES) {
+        return;
+    }
+    if (slot < 0 || slot >= STORAGE_MAX_SLOTS) {
+        return;
+    }
+    DEVICE_AT(device)->inUse[slot] = 0;
 }
 
 static inline void set_profile_to_default_impl(PlayerProfile* profile) {
@@ -175,6 +179,14 @@ static inline void set_profile_to_default_impl(PlayerProfile* profile) {
         PROFILE_DEFAULT_LAST_CHARACTER_TRAINED_WITH;
     profile->common.unlock_cat7.value = PROFILE_DEFAULT_UNLOCK_CAT7_LO;
     profile->common.unlock_cat6 = PROFILE_DEFAULT_UNLOCK_CAT5;
+}
+
+static inline void p1_set_profile_to_default(void) {
+    set_profile_to_default_impl(&p1_profile);
+}
+
+static inline void p2_set_profile_to_default(void) {
+    set_profile_to_default_impl(&p2_profile);
 }
 
 static inline int find_device_display_status_impl(int device, int compact_no_file) {
@@ -247,8 +259,6 @@ static inline void delete_selected_profile(void) {
         mcard_msg_end();
     }
 }
-static inline void format_profile_stat_pair(char* result, unsigned int raw_first, unsigned int raw_second);
-
 static inline void next_profile(int* device, int* slot) {
     if (*device < 0 || *device >= STORAGE_MAX_DEVICES || *slot < 0 || *slot >= STORAGE_MAX_SLOTS) {
         return;
@@ -323,7 +333,7 @@ static inline void find_previous_profile(int* device, int* slot) {
     *slot = -1;
 }
 
-static inline StorageProfileSlot* find_next_profile(int* device, int* slot) {
+static inline PlayerProfile* find_next_profile(int* device, int* slot) {
     int startSlot;
     int startDevice;
     int walkDevice;
@@ -450,7 +460,7 @@ static inline int are_kodes_the_same(
 static inline int find_free_profile_slot(StorageDevice* storage) {
     int slot = -1;
     int i;
-    if (storage->status == 0) {
+    if (storage->status == STORAGE_STATUS_OK) {
         for (i = 0; i < STORAGE_MAX_SLOTS; i++) {
             if (storage->profiles[i].present == 0) {
                 slot = i;
@@ -466,18 +476,13 @@ static inline unsigned long long profile_unlock_bits_masked(
     return bits->value & mask;
 }
 
-static inline void mark_bitset_unlocked(
-    ProfileUnlockBits64* bits, unsigned long long mask) {
-    bits->value |= mask;
-}
-
 static inline int is_name_the_same(
-    PlayerProfile* live, StorageProfileSlot* slot) {
+    PlayerProfile* live, PlayerProfile* slot) {
     char* stored_name;
     char* live_name;
     int i;
 
-    stored_name = slot->name;
+    stored_name = slot->common.name;
     live_name = live->common.name;
     for (i = 0; i < STORAGE_NAME_LEN; i++) {
         if (*live_name != *stored_name) {
@@ -490,20 +495,19 @@ static inline int is_name_the_same(
 }
 
 static inline int compare_profiles(
-    PlayerProfile* live, StorageProfileSlot* slot) {
-    if (are_kodes_the_same(slot->pin, live->common.pin) == 0) return 0;
+    PlayerProfile* live, PlayerProfile* slot) {
+    if (are_kodes_the_same(slot->common.pin, live->common.pin) == 0) return 0;
     if (is_name_the_same(live, slot) == 0) return 0;
     return live->idChecksum == slot->idChecksum;
 }
 
-/* TODO: [near miss] 99.67%; first compare_profiles swaps slot/pin temps r6/r8, coloring only. */
 static inline int profile_device_slot_fully_matches(
     PlayerProfile* live, StorageDevice* device, int index) {
-    StorageProfileSlot* slot = &device->profiles[index];
+    PlayerProfile* slot = &device->profiles[index];
     return compare_profiles(live, slot);
 }
 
-static inline StorageProfileSlot* find_next_matching_profile(
+static inline PlayerProfile* find_next_matching_profile(
     const unsigned char* code, int* device, int* slot) {
     int walkDevice;
     int walkSlot;
@@ -518,7 +522,7 @@ static inline StorageProfileSlot* find_next_matching_profile(
     while (walkDevice != startDevice || walkSlot != startSlot) {
         if (DEVICE_AT(walkDevice)->profiles[walkSlot].present == 1 &&
             DEVICE_AT(walkDevice)->inUse[walkSlot] == 0 &&
-            are_kodes_the_same(DEVICE_AT(walkDevice)->profiles[walkSlot].pin, code) != 0) {
+            are_kodes_the_same(DEVICE_AT(walkDevice)->profiles[walkSlot].common.pin, code) != 0) {
             *device = walkDevice;
             *slot = walkSlot;
             return &DEVICE_AT(walkDevice)->profiles[walkSlot];
@@ -547,7 +551,7 @@ static inline int count_all_matching_codes(const unsigned char* code) {
     for (device = 0; device < STORAGE_MAX_DEVICES; device++) {
         for (slotIndex = 0; slotIndex < STORAGE_MAX_SLOTS; slotIndex++) {
             if (DEVICE_AT(device)->profiles[slotIndex].present != 0) {
-                if (are_kodes_the_same(DEVICE_AT(device)->profiles[slotIndex].pin, code) != 0 &&
+                if (are_kodes_the_same(DEVICE_AT(device)->profiles[slotIndex].common.pin, code) != 0 &&
                     DEVICE_AT(device)->inUse[slotIndex] == 0) {
                     count += 1;
                 }
@@ -568,8 +572,8 @@ static inline int ppl_get_multi_profile_names(
         for (slotIndex = 0; slotIndex < STORAGE_MAX_SLOTS; slotIndex++) {
             if (DEVICE_AT(device)->profiles[slotIndex].present != 0 &&
                 DEVICE_AT(device)->inUse[slotIndex] == 0) {
-                if (are_kodes_the_same(DEVICE_AT(device)->profiles[slotIndex].pin, code) != 0) {
-                    out[count] = DEVICE_AT(device)->profiles[slotIndex].name;
+                if (are_kodes_the_same(DEVICE_AT(device)->profiles[slotIndex].common.pin, code) != 0) {
+                    out[count] = DEVICE_AT(device)->profiles[slotIndex].common.name;
                     count += 1;
                 }
             }
@@ -578,10 +582,7 @@ static inline int ppl_get_multi_profile_names(
     return count;
 }
 
-static void ppl_get_multi_profile_icons(
-    unsigned char* code, GVTexturePair* out, int count);
-
-static inline StorageProfileSlot* find_current_profile(
+static inline PlayerProfile* find_current_profile(
     const int* devicePtr, const int* slotPtr) {
     int slot;
     int device;
@@ -637,7 +638,7 @@ static inline int count_all_matching_names(char* name) {
         for (slot = 0; slot < STORAGE_MAX_SLOTS; slot++) {
             if (DEVICE_AT(device)->profiles[slot].present != 0) {
                 if (are_names_the_same(
-                        name, DEVICE_AT(device)->profiles[slot].name) != 0 &&
+                        name, DEVICE_AT(device)->profiles[slot].common.name) != 0 &&
                     DEVICE_AT(device)->inUse[slot] == 0) {
                     hits++;
                 }
@@ -647,7 +648,7 @@ static inline int count_all_matching_names(char* name) {
     return hits;
 }
 
-static inline void profile_normalize_name(char* name) {
+static inline void pne_remove_dashes_from_name(char* name) {
     int i;
     for (i = 0; i < 10; i++) {
         if (*name == '_') {
@@ -660,11 +661,11 @@ static inline void profile_normalize_name(char* name) {
 #define COFFIN_BIT_COUNT 0x258
 
 void init_player_profiles(void) {
-    set_profile_to_default_impl(&p1_profile);
+    p1_set_profile_to_default();
     p1_profile_status = 0;
     p1_profile_device = -1;
     p1_profile_slot = -1;
-    set_profile_to_default_impl(&p2_profile);
+    p2_set_profile_to_default();
     p2_profile_status = 0;
     p2_profile_device = -1;
     p2_profile_slot = -1;
@@ -680,8 +681,10 @@ void unload_player_profiles(void) {
 }
 
 void unload_p1_player_profile(void) {
-    clear_storage_in_use(p1_profile_device, p1_profile_slot);
-    set_profile_to_default_impl(&p1_profile);
+    if ((p1_profile_device != -1) & (p1_profile_slot != -1)) {
+        mark_profile_as_not_in_use(p1_profile_device, p1_profile_slot);
+    }
+    p1_set_profile_to_default();
     p1_rumble_on = 0;
     p1_profile_status = 0;
     p1_profile_device = -1;
@@ -691,8 +694,10 @@ void unload_p1_player_profile(void) {
 }
 
 void unload_p2_player_profile(void) {
-    clear_storage_in_use(p2_profile_device, p2_profile_slot);
-    set_profile_to_default_impl(&p2_profile);
+    if ((p2_profile_device != -1) & (p2_profile_slot != -1)) {
+        mark_profile_as_not_in_use(p2_profile_device, p2_profile_slot);
+    }
+    p2_set_profile_to_default();
     p2_rumble_on = 0;
     p2_profile_status = 0;
     p2_profile_device = -1;
@@ -756,10 +761,10 @@ int does_name_already_exist(const char* name) {
 
     p = local;
     q = name;
-    for (i = 0; i < 0xB; i++) {
+    for (i = 0; i < STORAGE_NAME_LEN; i++) {
         *p++ = *q++;
     }
-    profile_normalize_name(local);
+    pne_remove_dashes_from_name(local);
 
     return count_all_matching_names(local) != 0;
 }
@@ -924,7 +929,7 @@ int move_profile_p1_to_p2(void) {
     p2_profile_device = p1_profile_device;
     p2_profile_slot = p1_profile_slot;
     profile_code_state[1] = profile_code_state[0];
-    set_profile_to_default_impl(&p1_profile);
+    p1_set_profile_to_default();
     p1_profile_status = 0;
     p1_profile_device = -1;
     p1_profile_slot = -1;
@@ -943,7 +948,7 @@ int move_profile_p2_to_p1(void) {
     p1_profile_device = p2_profile_device;
     p1_profile_slot = p2_profile_slot;
     profile_code_state[0] = profile_code_state[1];
-    set_profile_to_default_impl(&p2_profile);
+    p2_set_profile_to_default();
     p2_profile_status = 0;
     p2_profile_device = -1;
     p2_profile_slot = -1;
@@ -969,14 +974,14 @@ void memory_save_profile(int player, PlayerProfile* dest) {
     }
 }
 
-StorageProfileSlot* scan_storage_for_code(int* state, int player, int port,
+PlayerProfile* scan_storage_for_code(int* state, int player, int port,
                                           unsigned char* code, int* device, int* slot) {
     int matchCount;
     int previousCount;
     int cursor;
     int eventPlayer;
     int selected;
-    StorageProfileSlot* profile;
+    PlayerProfile* profile;
     int timer;
 
     selected = 0;
@@ -1096,7 +1101,7 @@ static void ppl_get_multi_profile_icons(
     int device;
     int slot;
     int screenSlot;
-    StorageProfileSlot* profile;
+    PlayerProfile* profile;
 
     device = STORAGE_MAX_DEVICES - 1;
     slot = STORAGE_MAX_SLOTS - 1;
@@ -1109,7 +1114,7 @@ static void ppl_get_multi_profile_icons(
         profile = find_next_matching_profile(code, &device, &slot);
         if (profile != 0) {
             out->colors[i] =
-                load_named_tga_from_slot(screenSlot, ppwls_icon[profile->icon].color);
+                load_named_tga_from_slot(screenSlot, ppwls_icon[profile->common.icon].color);
         }
     }
 }
@@ -1221,7 +1226,7 @@ int validate_konq_load_location(int player) {
     PlayerProfile* live;
     int* devicePtr;
     int* slotPtr;
-    StorageProfileSlot* found;
+    PlayerProfile* found;
     StorageDevice* deviceStatus;
     int device;
     int slotIndex;
@@ -1283,7 +1288,7 @@ int validate_konq_load_location(int player) {
             *slotPtr = scanSlot;
             return 1;
         }
-        if (deviceStatus->status == 1) {
+        if (deviceStatus->status == STORAGE_STATUS_ABSENT) {
             mcard_msg_load_no_card_konq_region_hault(
                 p1_profile.common.name, player, device);
             if (msg_load_no_card_konq_region_hault_answer == 2) {
@@ -1305,7 +1310,7 @@ int validate_konq_save_location(int player) {
     PlayerProfile* live;
     int* devicePtr;
     int* slotPtr;
-    StorageProfileSlot* found;
+    PlayerProfile* found;
     int device;
     int slot;
     int scanDevice;
@@ -1380,7 +1385,7 @@ int validate_save_location(int player) {
     PlayerProfile* live;
     int* devicePtr;
     int* slotPtr;
-    StorageProfileSlot* found;
+    PlayerProfile* found;
     int device;
     int slotIndex;
     int scanDevice;
@@ -1450,7 +1455,7 @@ void check_new_mu_for_in_use_profiles(int device) {
     int slot;
     int identity_matches;
 
-    if (DEVICE_AT(device)->status != 0) {
+    if (DEVICE_AT(device)->status != STORAGE_STATUS_OK) {
         return;
     }
 
@@ -1518,20 +1523,20 @@ void summarize_unlocked_items(void) {
                 continue;
             }
             gp_data.cat1.value |=
-                DEVICE_AT(device)->profiles[slot].unlock_cat1.value;
+                DEVICE_AT(device)->profiles[slot].common.unlock_cat1.value;
             gp_data.cat2.value |=
-                DEVICE_AT(device)->profiles[slot].unlock_cat2.value;
+                DEVICE_AT(device)->profiles[slot].common.unlock_cat2.value;
             gp_data.cat3.value |=
-                DEVICE_AT(device)->profiles[slot].unlock_cat3;
-            gp_data.cat5 |= DEVICE_AT(device)->profiles[slot].unlock_cat6;
+                DEVICE_AT(device)->profiles[slot].common.unlock_cat3;
+            gp_data.cat5 |= DEVICE_AT(device)->profiles[slot].common.unlock_cat6;
             gp_data.cat7.value |=
-                DEVICE_AT(device)->profiles[slot].unlock_cat7.value;
+                DEVICE_AT(device)->profiles[slot].common.unlock_cat7.value;
             gp_data.cat8.value |=
-                DEVICE_AT(device)->profiles[slot].unlock_cat8.value;
+                DEVICE_AT(device)->profiles[slot].common.unlock_cat8.value;
             gp_data.pz_chars.value |=
-                DEVICE_AT(device)->profiles[slot].unlock_cat9.value;
+                DEVICE_AT(device)->profiles[slot].common.unlock_cat9.value;
             gp_data.pz_bgnds.value |=
-                DEVICE_AT(device)->profiles[slot].unlock_cat10;
+                DEVICE_AT(device)->profiles[slot].common.unlock_cat10;
         }
     }
     pselect_update_profile_settings();
@@ -1548,12 +1553,12 @@ void mark_as_unlocked(PlayerProfile* profile, int category, int character) {
     case 1:
         if (character < 0 || character >= 44) return;
         mask = 1ULL << character;
-        mark_bitset_unlocked(&profile->common.unlock_cat1, mask);
+        profile->common.unlock_cat1.value |= mask;
         return;
     case 2:
         if (character < 0 || character >= 44) return;
         mask = 1ULL << character;
-        mark_bitset_unlocked(&profile->common.unlock_cat2, mask);
+        profile->common.unlock_cat2.value |= mask;
         return;
     case 3:
         if (character < 0 || character >= 35) return;
@@ -1562,7 +1567,7 @@ void mark_as_unlocked(PlayerProfile* profile, int category, int character) {
     case 6:
         if (character < 0 || character >= 44) return;
         mask = 1ULL << character;
-        mark_bitset_unlocked(&profile->common.unlock_cat4, mask);
+        profile->common.unlock_cat4.value |= mask;
         return;
     case 4:
         if (character < 0 || character >= 11) return;
@@ -1577,12 +1582,12 @@ void mark_as_unlocked(PlayerProfile* profile, int category, int character) {
         if (character < 0 || character >= 44) return;
         bits = category == 7 ? &profile->common.unlock_cat7 : &profile->common.unlock_cat8;
         mask = 1ULL << character;
-        mark_bitset_unlocked(bits, mask);
+        bits->value = bits->value | mask;
         return;
     case 9:
         if (character < 0 || character >= 44) return;
         mask = 1ULL << character;
-        mark_bitset_unlocked(&profile->common.unlock_cat9, mask);
+        profile->common.unlock_cat9.value |= mask;
         return;
     case 10:
         if (character < 0 || character >= 35) return;
@@ -1811,8 +1816,6 @@ float p_create_profile(void) {
     int attempts;
     int device;
     int profileCount;
-    int i;
-    char* name_cursor;
 
     set_mode_of_play(3);
     turn_controllers_off();
@@ -1886,13 +1889,7 @@ float p_create_profile(void) {
                 continue;
             }
 
-            name_cursor = player_name;
-            for (i = 0; i < 10; i++) {
-                if (*name_cursor == '_') {
-                    *name_cursor = '\0';
-                }
-                name_cursor++;
-            }
+            pne_remove_dashes_from_name(player_name);
 
             ppc_set_stage_value(2);
             fire_screen_studio_event(PROFILE_CREATE_EVENT_STAGE, 0);
@@ -2012,18 +2009,18 @@ float p_create_profile(void) {
                                     goto exit;
                                 }
                                 reset_sg_status(DEVICE_AT(device), slot);
-                                DEVICE_AT(device)->profiles[slot].icon = player_icon;
+                                DEVICE_AT(device)->profiles[slot].common.icon = player_icon;
                                 move_player_name(
                                     player_name,
-                                    DEVICE_AT(device)->profiles[slot].name);
+                                    DEVICE_AT(device)->profiles[slot].common.name);
                                 move_player_pin(
                                     player_kode,
-                                    DEVICE_AT(device)->profiles[slot].pin);
+                                    DEVICE_AT(device)->profiles[slot].common.pin);
                                 DEVICE_AT(device)->profiles[slot].present = 1;
                                 DEVICE_AT(device)->profiles[slot].idChecksum =
                                     (int)random();
                                 select_location_done = save_to_memcard_w_error(
-                                    device, 6, nbc_find_text(0x30, 1),
+                                    device, 6, nbc_find_text(NBC_MEMCARD_TITLE, 1),
                                     &DEVICE_AT(device)->settings, 0,
                                     &DEVICE_AT(device)->freeBlocks,
                                     &DEVICE_AT(device)->freeBytes);
@@ -2113,7 +2110,8 @@ void pp_name_entry_proces_char_entry(const char* key_name) {
         return;
     }
     i = 0;
-    while (i < 39 && found == 0) {
+    while (i < (int)(sizeof(pne_alpha_data_table) / sizeof(pne_alpha_data_table[0])) &&
+           found == 0) {
         strcmp(key_name, pne_alpha_data_table[i].name);
         if (strcmp(key_name, pne_alpha_data_table[i].name) == 0) {
             found = 1;
@@ -2264,7 +2262,7 @@ void ppv_update_profile_cursor(int delta) {
 }
 
 void ppv_view_profile_icon_list(GVTexturePair out) {
-    StorageProfileSlot* profile;
+    PlayerProfile* profile;
     int i;
     int device;
     int slot;
@@ -2309,7 +2307,7 @@ void ppv_view_profile_icon_list(GVTexturePair out) {
         }
         if (profile != 0) {
             out.colors[i] =
-                load_named_tga_from_slot(PROFILE_MENU_SCREEN_SLOT, ppwls_icon[profile->icon].alpha);
+                load_named_tga_from_slot(PROFILE_MENU_SCREEN_SLOT, ppwls_icon[profile->common.icon].alpha);
         }
     }
 }
@@ -2332,22 +2330,22 @@ static void pv_recalculate_profiles_and_position(int* outDevice, int* outSlot,
 }
 
 char* ppv_get_current_profile_name(void) {
-    StorageProfileSlot* slot;
+    PlayerProfile* slot;
 
     slot = find_current_profile(&pos_device, &pos_slot);
     if (slot != 0) {
-        return slot->name;
+        return slot->common.name;
     }
     return (char*)nbc_find_text(NBC_EMPTY_PROFILE_NAME, 1);
 }
 
 void ppv_get_current_profile_arcade_finishes(char* dest) {
-    StorageProfileSlot* slot;
+    PlayerProfile* slot;
     int value;
 
     slot = find_current_profile(&pos_device, &pos_slot);
     if (slot != 0) {
-        value = slot->arcade_finishes;
+        value = slot->common.ladder_completions;
     } else {
         value = 0;
     }
@@ -2369,7 +2367,7 @@ static inline void format_profile_stat_pair(char* result, unsigned int raw_first
 }
 
 void get_profile_stats(char** outs) {
-    StorageProfileSlot* slot;
+    PlayerProfile* slot;
     char result[24];
     int out_index;
 
@@ -2379,45 +2377,45 @@ void get_profile_stats(char** outs) {
 
     slot = find_current_profile(&pos_device, &pos_slot);
     if (slot != 0) {
-        format_profile_stat_pair(result, slot->view_stats_early[0][0],
-                                 slot->view_stats_early[0][1]);
+        format_profile_stat_pair(result, slot->common.arcade_wins,
+                                 slot->common.arcade_losses);
         strcpy(outs[0], result);
-        format_profile_stat_pair(result, slot->view_stats_early[1][0],
-                                 slot->view_stats_early[1][1]);
+        format_profile_stat_pair(result, slot->common.versus_wins,
+                                 slot->common.versus_losses);
         strcpy(outs[1], result);
-        format_profile_stat_pair(result, slot->view_stats_early[2][0],
-                                 slot->view_stats_early[2][1]);
+        format_profile_stat_pair(result, slot->common.online_wins,
+                                 slot->common.online_losses);
         strcpy(outs[2], result);
-        format_profile_stat_pair(result, slot->view_stats_mid[0][0],
-                                 slot->view_stats_mid[0][1]);
+        format_profile_stat_pair(result, slot->chess_local_ai_wins,
+                                 slot->chess_local_ai_losses);
         strcpy(outs[3], result);
-        format_profile_stat_pair(result, slot->view_stats_mid[1][0],
-                                 slot->view_stats_mid[1][1]);
+        format_profile_stat_pair(result, slot->chess_local_human_wins,
+                                 slot->chess_local_human_losses);
         strcpy(outs[4], result);
-        format_profile_stat_pair(result, slot->view_stats_mid[2][0],
-                                 slot->view_stats_mid[2][1]);
+        format_profile_stat_pair(result, slot->chess_online_wins,
+                                 slot->chess_online_losses);
         strcpy(outs[5], result);
-        format_profile_stat_pair(result, slot->view_stats_late[0][0],
-                                 slot->view_stats_late[0][1]);
+        format_profile_stat_pair(result, slot->puzzle_stats.versus_wins,
+                                 slot->puzzle_stats.versus_losses);
         strcpy(outs[6], result);
-        format_profile_stat_pair(result, slot->view_stats_late[1][0],
-                                 slot->view_stats_late[1][1]);
+        format_profile_stat_pair(result, slot->puzzle_stats.total_wins,
+                                 slot->puzzle_stats.total_losses);
         strcpy(outs[7], result);
-        format_profile_stat_pair(result, slot->view_stats_late[2][0],
-                                 slot->view_stats_late[2][1]);
+        format_profile_stat_pair(result, slot->puzzle_stats.field_10[0],
+                                 slot->puzzle_stats.field_10[1]);
         strcpy(outs[8], result);
     }
 }
 
 void ppv_get_current_profile_koins(char* dest, int index) {
-    StorageProfileSlot* slot;
+    PlayerProfile* slot;
     int value;
 
     slot = find_current_profile(&pos_device, &pos_slot);
     if (index < 0 || index >= 6 || slot == 0) {
         value = 0;
     } else {
-        value = slot->koins[index];
+        value = slot->common.koins[index];
     }
     format_value_to_display(dest, value);
 }
@@ -2434,19 +2432,13 @@ void format_wins_losses_to_string(char* result, unsigned int wins, unsigned int 
 float p_delete_profile(void) {
     int statusChanged;
 
-    number_profiles = 0;
-    position = 0;
-    screen_obj = 0;
-    scan_cards_timer = 0x3C;
-    pos_device = -1;
-    pos_slot = -1;
-    pprofile_player = menu_player;
+    begin_profile_view();
 
     if (pprofile_player == 0 || pprofile_player == 1) {
-        pprofile_pad = (&g_game_info.plyr0)[pprofile_player].pad_index;
+        pprofile_pad = g_game_info.players[pprofile_player].pad_index;
         set_mode_of_play(3);
         push_game_state(0xD);
-        set_player_state(&(&g_game_info.plyr0)[pprofile_player], 2);
+        set_player_state(&g_game_info.players[pprofile_player], 2);
         setup_sound_banks(1);
         wait_for_sound_banks_to_load();
         unload_player_profiles();
@@ -2497,7 +2489,7 @@ float p_delete_profile(void) {
         fade_to_black(PROFILE_MENU_FADE_FRAMES, 1);
     }
 
-    set_player_state(&(&g_game_info.plyr0)[pprofile_player], 0);
+    set_player_state(&g_game_info.players[pprofile_player], 0);
     set_mode_of_play(0xD);
     pop_game_state();
     gamelogic_jump(6, p_main_menu);

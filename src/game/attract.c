@@ -71,8 +71,6 @@ static int atm_logo_tapped_out;
 static int atm_movie_tapped_out;
 static int memcard_boot_screen_displayed;
 
-
-
 static void atm_old_mkda_logo(void);
 static void atm_bio_screen(void);
 static float p_bio_press_start_flasher(void);
@@ -89,35 +87,33 @@ static void atm_mkda_logo(void);
 static int atm_mkd_logo_tapout(void);
 static int atm_movie_tapout(void);
 
-static void mkproc_sleep(void);
-
-MkProcEntryFn atm_list[] = {
-    (MkProcEntryFn)atm_midway_logo,
-    (MkProcEntryFn)atm_intro_movie,
-    (MkProcEntryFn)atm_mkda_logo,
-    (MkProcEntryFn)atm_demo_fight,
-    (MkProcEntryFn)atm_quad_movie,
-    (MkProcEntryFn)atm_demo_chess,
-    (MkProcEntryFn)atm_bio_screen,
-    (MkProcEntryFn)atm_demo_puzzle,
-    (MkProcEntryFn)atm_mkda_logo,
-    (MkProcEntryFn)atm_demo_fight,
-    (MkProcEntryFn)atm_quad_movie,
-    (MkProcEntryFn)atm_demo_chess,
-    (MkProcEntryFn)atm_bio_screen,
-    (MkProcEntryFn)atm_demo_puzzle,
-    (MkProcEntryFn)atm_mkda_logo,
-    (MkProcEntryFn)atm_demo_fight,
-    (MkProcEntryFn)atm_quad_movie,
-    (MkProcEntryFn)atm_demo_chess,
-    (MkProcEntryFn)atm_bio_screen,
-    (MkProcEntryFn)atm_demo_puzzle,
-    (MkProcEntryFn)atm_mkda_logo,
-    (MkProcEntryFn)atm_demo_fight,
-    (MkProcEntryFn)atm_quad_movie,
-    (MkProcEntryFn)atm_demo_chess,
-    (MkProcEntryFn)atm_bio_screen,
-    (MkProcEntryFn)atm_demo_puzzle,
+AttractPageFn atm_list[] = {
+    atm_midway_logo,
+    atm_intro_movie,
+    atm_mkda_logo,
+    atm_demo_fight,
+    atm_quad_movie,
+    atm_demo_chess,
+    atm_bio_screen,
+    atm_demo_puzzle,
+    atm_mkda_logo,
+    atm_demo_fight,
+    atm_quad_movie,
+    atm_demo_chess,
+    atm_bio_screen,
+    atm_demo_puzzle,
+    atm_mkda_logo,
+    atm_demo_fight,
+    atm_quad_movie,
+    atm_demo_chess,
+    atm_bio_screen,
+    atm_demo_puzzle,
+    atm_mkda_logo,
+    atm_demo_fight,
+    atm_quad_movie,
+    atm_demo_chess,
+    atm_bio_screen,
+    atm_demo_puzzle,
 };
 
 struct BioFileEntry bio_file_table[26] = {
@@ -149,48 +145,32 @@ struct BioFileEntry bio_file_table[26] = {
     {&sec_bio_sin_pri, &sec_bio_sin_alt, 0x61, 0x8, 0xDD, 0xDE},
 };
 
-#define ATTRACT_PAGE_SETUP() \
-    do { \
-        int _ap_zero; \
-        _ap_zero = 0; \
-        set_section_memory_scheme(SECTION_MEMORY_SCHEME_ATTRACT); \
-        g_game_info.plyr0.player_index = 0x2C; \
-        g_game_info.plyr1.player_index = 0x2C; \
-        g_game_info.plyr0.field_14 = _ap_zero; \
-        g_game_info.plyr1.field_14 = _ap_zero; \
-        g_game_info.feature_flags.bits.powerbars_locked = _ap_zero; \
-        set_mode_of_play(0xD); \
-        atm_logo_tapped_out = _ap_zero; \
-        atm_movie_tapped_out = _ap_zero; \
-        push_game_state(3); \
-        set_player_state(&g_game_info.plyr0, _ap_zero); \
-        set_player_state(&g_game_info.plyr1, _ap_zero); \
-        g_game_info.assigned_player_count = _ap_zero; \
-        one_player_ladder_init(); \
-        setup_sound_banks(1); \
-        press_start_item.object = 0; \
-        press_start_item.instance = 0; \
-        press_start_proc_item.proc = 0; \
-        press_start_proc_item.instance = 0; \
-        load_font(0); \
-        turn_controllers_on(); \
-    } while (0)
 static int attract_widescreen_x(void);
-static void destroy_pfx_link(MkHdr* obj);
-static void set_game_info_flag_bit5(int value);
-static int check_start_or_a(void);
-static int atm_tapout_scan(void);
+static void atm_init(void) {
+    int zero;
 
-static void mkproc_sleep(void) {
-    aproc->vtbl->sleep();
-}
-
-static void set_game_info_flag_bit5(int value) {
-    if (value != 0) {
-        g_game_info.feature_flags.bits.powerbars_locked = 1;
-    } else {
-        g_game_info.feature_flags.bits.powerbars_locked = 0;
-    }
+    zero = 0;
+    set_section_memory_scheme(SECTION_MEMORY_SCHEME_ATTRACT);
+    g_game_info.plyr0.player_index = 0x2C;
+    g_game_info.plyr1.player_index = 0x2C;
+    g_game_info.plyr0.field_14 = zero;
+    g_game_info.plyr1.field_14 = zero;
+    g_game_info.feature_flags.bits.powerbars_locked = zero;
+    set_mode_of_play(0xD);
+    atm_logo_tapped_out = zero;
+    atm_movie_tapped_out = zero;
+    push_game_state(3);
+    set_player_state(&g_game_info.plyr0, zero);
+    set_player_state(&g_game_info.plyr1, zero);
+    g_game_info.assigned_player_count = zero;
+    one_player_ladder_init();
+    setup_sound_banks(1);
+    press_start_item.object = 0;
+    press_start_item.instance = 0;
+    press_start_proc_item.proc = 0;
+    press_start_proc_item.instance = 0;
+    load_font(0);
+    turn_controllers_on();
 }
 
 static int attract_widescreen_x(void) {
@@ -203,20 +183,7 @@ static int attract_widescreen_x(void) {
     return -0x40;
 }
 
-static void destroy_pfx_link(MkHdr* obj) {
-    void (*destroy_fn)(MkHdr*);
-
-    if (obj == 0) {
-        return;
-    }
-    if (obj->instance == 0) {
-        return;
-    }
-    destroy_fn = (void (*)(MkHdr*))obj->vtbl->destroy;
-    destroy_fn(obj);
-}
-
-static int check_start_or_a(void) {
+static int atm_switch_scan(void) {
     if (check_switch_edge_any_pad(0xB) != 0) {
         return 1;
     }
@@ -228,25 +195,10 @@ static int check_start_or_a(void) {
 
 static int atm_tapout_scan(void) {
     scan_switches();
-    if (check_switch_edge_any_pad(0xB) != 0) {
-        return 1;
-    }
-    if (check_switch_edge_any_pad(6) != 0) {
-        return 1;
-    }
-    return 0;
+    return atm_switch_scan();
 }
 
-static StringObj* press_start_item_live(void) {
-    StringObj* item;
-    StringObj* live;
-
-    item = press_start_item.object;
-    live = MK_LIVE(item, press_start_item.instance);
-    return live;
-}
-
-static void atm_setup_press_start_flasher(void) {
+static void plot_startup_message(void) {
     MkProc* proc;
     MkHdr* pdata;
     StringObj* str_obj;
@@ -277,14 +229,14 @@ static void atm_old_mkda_logo(void) {
     int pressed;
     int x;
 
-    ATTRACT_PAGE_SETUP();
+    atm_init();
     g_game_info.assigned_player_count = 0;
     load_ssf(attract_file_table);
     load_art_section(0x90046, &sec_attract);
-    atm_setup_press_start_flasher();
+    plot_startup_message();
 
     _mkproc_sleep_ticks = sleep_ticks_one;
-    mkproc_sleep();
+    aproc->vtbl->sleep();
 
     x = attract_widescreen_x();
     load_2d_pfxobj_xy(0x90046, 0x2018, 0x01460000, 0, x, 0, 0x1E);
@@ -295,12 +247,14 @@ static void atm_old_mkda_logo(void) {
 
     frame = 0;
     while (frame < 0x708) {
-        pressed = check_start_or_a();
+        pressed = atm_switch_scan();
         if (pressed != 0) {
             turn_controllers_off();
-            start_item = press_start_item_live();
-            destroy_pfx_link((MkHdr*)start_item);
-            set_game_info_flag_bit5(0);
+            start_item = MK_LIVE(press_start_item.object, press_start_item.instance);
+            if (start_item != 0 && start_item->instance != 0) {
+                start_item->typed_vtbl->destroy(start_item);
+            }
+            g_game_info.feature_flags.bits.powerbars_locked = 0;
             reset_game_speed();
             snd_req(0x1B47);
             fade_to_black(4, 1);
@@ -310,7 +264,7 @@ static void atm_old_mkda_logo(void) {
 
         randu0(0x1F4);
         _mkproc_sleep_ticks = sleep_ticks_one;
-        mkproc_sleep();
+        aproc->vtbl->sleep();
         frame++;
     }
 
@@ -330,21 +284,19 @@ static int get_bio_char_table_offset(int unlock_bit)
     return -1;
 }
 
-static int gp_unlock_bit_set(unsigned int hi, unsigned int lo, int bit) {
-    unsigned long long bits;
+static int gp_unlock_bit_set(unsigned long long bits, int bit) {
     unsigned long long mask;
 
-    bits = ((unsigned long long)hi << 32) | (unsigned long long)lo;
     mask = (long long)(int)(1U << (unsigned int)bit);
     return (bits & mask) != 0ull;
 }
 
-static inline int next_unlocked_bio(int* next_index, unsigned int hi,
-                                    unsigned int lo) {
+static inline int next_unlocked_bio(int* next_index,
+                                    unsigned long long unlocked) {
     for (;;) {
         int index = *next_index;
         int bit = bio_file_table[index].unlock_bit;
-        if (gp_unlock_bit_set(hi, lo, bit) != 0) {
+        if (gp_unlock_bit_set(unlocked, bit) != 0) {
             return index;
         }
         *next_index = index + 1;
@@ -366,30 +318,25 @@ static void atm_bio_screen(void) {
     int frame;
     int pressed;
     int x;
-    unsigned int primary_unlock_hi;
-    unsigned int primary_unlock_lo;
     MkProc* flasher;
     struct BioFlasherPdata* pdata;
     const char* text;
     struct BioFileEntry* entry;
     unsigned char color[4];
 
-    ATTRACT_PAGE_SETUP();
+    atm_init();
     g_game_info.assigned_player_count = 0;
 
     if (next_bio_screen < 0) {
         next_bio_screen = randu0(0x1AU);
     }
 
-    primary_unlock_hi = (unsigned int)(gp_data.cat7.value >> 32);
-    primary_unlock_lo = (unsigned int)gp_data.cat7.value;
-    bio_index = next_unlocked_bio(&next_bio_screen,
-        primary_unlock_hi, primary_unlock_lo);
+    bio_index = next_unlocked_bio(&next_bio_screen, gp_data.cat7.value);
 
     use_alt = 0;
     if (randu0(2U) != 0) {
         unlock_bit = bio_file_table[next_bio_screen].unlock_bit;
-        if ((gp_data.cat8.value & (long long)(int)(1U << (unsigned int)unlock_bit)) != 0ull) {
+        if (gp_unlock_bit_set(gp_data.cat8.value, unlock_bit)) {
             use_alt = 1;
         }
     }
@@ -465,18 +412,18 @@ static void atm_bio_screen(void) {
             snd_req(sound_id);
         }
 
-        pressed = check_start_or_a();
+        pressed = atm_switch_scan();
         if (pressed != 0) {
             atm_current_page = 2;
             g_game_info.field_210 = g_game_info.field_210 + 1;
             snd_req(0x1B47);
             _mkproc_sleep_ticks = sleep_ticks_bio_tap;
-            mkproc_sleep();
+            aproc->vtbl->sleep();
             break;
         }
 
         _mkproc_sleep_ticks = sleep_ticks_one;
-        mkproc_sleep();
+        aproc->vtbl->sleep();
         frame++;
     }
 
@@ -537,7 +484,7 @@ static float p_bio_press_start_flasher(void) {
     }
 
     _mkproc_sleep_ticks = sleep_ticks_twenty;
-    mkproc_sleep();
+    aproc->vtbl->sleep();
 
     raw = pdata->press_start_obj;
     obj = MK_LIVE(raw, pdata->press_start_inst);
@@ -555,13 +502,12 @@ static float p_bio_press_start_flasher(void) {
 }
 
 void atm_reset_current_page(int page) {
-
     atm_current_page = page;
     g_game_info.field_210 = g_game_info.field_210 + 1;
 }
 
 static void atm_midway_logo(void) {
-    ATTRACT_PAGE_SETUP();
+    atm_init();
     g_game_info.assigned_player_count = 0;
     play_movie(0x2A, atm_movie_tapout);
     turn_controllers_off();
@@ -572,17 +518,17 @@ static float p_flash_atm_text(void) {
     StringObj* item;
 
     _mkproc_sleep_ticks = sleep_ticks_twenty;
-    mkproc_sleep();
+    aproc->vtbl->sleep();
 
-    item = press_start_item_live();
+    item = MK_LIVE(press_start_item.object, press_start_item.instance);
     if (item != 0) {
         item->visibility.hidden = 0;
     }
 
     _mkproc_sleep_ticks = sleep_ticks_twenty;
-    mkproc_sleep();
+    aproc->vtbl->sleep();
 
-    item = press_start_item_live();
+    item = MK_LIVE(press_start_item.object, press_start_item.instance);
     if (item != 0) {
         item->visibility.hidden = 1;
     }
@@ -599,17 +545,17 @@ static void pre_atm_flash(void) {
 }
 
 static void atm_demo_puzzle(void) {
-    ATTRACT_PAGE_SETUP();
+    atm_init();
     g_game_info.assigned_player_count = 0;
-    set_game_info_flag_bit5(1);
+    g_game_info.feature_flags.bits.powerbars_locked = 1;
     gamelogic_jump(3, p_puzzle_fighter);
 }
 
 static void atm_demo_chess(void) {
-    ATTRACT_PAGE_SETUP();
+    atm_init();
     g_game_info.assigned_player_count = 0;
     rnd_plyrs();
-    set_game_info_flag_bit5(1);
+    g_game_info.feature_flags.bits.powerbars_locked = 1;
     set_mode_of_play(9);
     gamelogic_jump(5, p_mk_chess);
 }
@@ -617,7 +563,7 @@ static void atm_demo_chess(void) {
 static void atm_demo_fight(void) {
     int bgnd;
 
-    ATTRACT_PAGE_SETUP();
+    atm_init();
     g_game_info.assigned_player_count = 0;
     rnd_plyrs();
     bgnd = get_next_bgnd();
@@ -629,19 +575,18 @@ static void atm_demo_fight(void) {
 }
 
 static void atm_quad_movie(void) {
-    ATTRACT_PAGE_SETUP();
+    atm_init();
     g_game_info.assigned_player_count = 0;
     play_movie(0x2B, atm_movie_tapout);
     if (atm_movie_tapped_out != 0) {
-        atm_current_page = 2;
-        g_game_info.field_210++;
+        atm_reset_current_page(2);
     }
     turn_controllers_off();
     gamelogic_jump(0, p_atm_loop);
 }
 
 static void atm_intro_movie(void) {
-    ATTRACT_PAGE_SETUP();
+    atm_init();
     g_game_info.assigned_player_count = 0;
     play_movie(MOVIE_ID_INTRO, atm_movie_tapout);
     turn_controllers_off();
@@ -651,7 +596,7 @@ static void atm_intro_movie(void) {
 static void atm_mkda_logo(void) {
     int lang;
 
-    ATTRACT_PAGE_SETUP();
+    atm_init();
     g_game_info.assigned_player_count = 0;
     lang = get_language();
     if (lang == 3) {
@@ -695,17 +640,16 @@ float p_atm_start_button(void) {
     pause_procs(1);
     snd_req_vol(0x1AA5, sleep_ticks_one_point_five);
     _mkproc_sleep_ticks = sleep_ticks_fifteen;
-    mkproc_sleep();
+    aproc->vtbl->sleep();
     fade_to_black(0xC, 1);
     pause_procs(0);
-    atm_current_page = 2;
-    g_game_info.field_210 = g_game_info.field_210 + 1;
+    atm_reset_current_page(2);
     gamelogic_jump(0, p_atm_loop);
     return sleep_ticks_neg_one;
 }
 
 float p_atm_loop(void) {
-    MkProcEntryFn page;
+    AttractPageFn page;
 
     unassign_player(&g_game_info.plyr0);
     unassign_player(&g_game_info.plyr1);
@@ -714,8 +658,7 @@ float p_atm_loop(void) {
     push_game_state(3);
 
     if (atm_current_page >= 0x1A) {
-        atm_current_page = 1;
-        g_game_info.field_210 = g_game_info.field_210 + 1;
+        atm_reset_current_page(1);
     }
 
     page = atm_list[atm_current_page++];
@@ -731,7 +674,6 @@ float p_attract_mode(void) {
     int x2;
     ScreenObj* legal_b;
     ScreenObj* legal_a;
-    void (*destroy_fn)(MkHdr*);
 
     zero = 0;
     set_section_memory_scheme(SECTION_MEMORY_SCHEME_ATTRACT);
@@ -766,11 +708,7 @@ float p_attract_mode(void) {
         load_ssf(attract_file_table);
         load_art_section_language(SEC_SLOT_HANDLE_ATTRACT_LEGAL, &sec_legal_screen);
 
-        if (is_widescreen_mode() != 0) {
-            x = ((screen_width - 0x280) / 2) - 0x40;
-        } else {
-            x = -0x40;
-        }
+        x = attract_widescreen_x();
 
         legal_a = load_2d_pfxobj_xy(SEC_SLOT_HANDLE_ATTRACT_LEGAL, 0x2018, 0x017E0000, 0, x,
                                     0, 0x1E);
@@ -786,17 +724,11 @@ float p_attract_mode(void) {
         destroy_fade_box();
         turn_camera_off();
 
-        if (legal_a != 0) {
-            if (legal_a->instance != 0U) {
-                destroy_fn = (void (*)(MkHdr*))legal_a->vtbl->destroy;
-                destroy_fn((MkHdr*)legal_a);
-            }
+        if (legal_a != 0 && legal_a->instance != 0) {
+            legal_a->typed_vtbl->destroy(legal_a);
         }
-        if (legal_b != 0) {
-            if (legal_b->instance != 0U) {
-                destroy_fn = (void (*)(MkHdr*))legal_b->vtbl->destroy;
-                destroy_fn((MkHdr*)legal_b);
-            }
+        if (legal_b != 0 && legal_b->instance != 0) {
+            legal_b->typed_vtbl->destroy(legal_b);
         }
 
         memcard_boot_screen_displayed = 1;

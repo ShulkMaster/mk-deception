@@ -343,10 +343,10 @@ static void* MkmaterialDataConstructor(void* object, int offset, int size) {
     if (MkmaterialLocalOffset > 0) {
         MK_MATERIAL_PLUGIN(object)->flags = 0;
         MK_MATERIAL_PLUGIN(object)->field_04 = 0.0f;
-        MK_MATERIAL_PLUGIN(object)->bytes_08[0] = 0xFF;
-        MK_MATERIAL_PLUGIN(object)->bytes_08[1] = 0xFF;
-        MK_MATERIAL_PLUGIN(object)->bytes_08[2] = 0xFF;
-        MK_MATERIAL_PLUGIN(object)->bytes_08[3] = 0xFF;
+        MK_MATERIAL_PLUGIN(object)->tint.red = 0xFF;
+        MK_MATERIAL_PLUGIN(object)->tint.green = 0xFF;
+        MK_MATERIAL_PLUGIN(object)->tint.blue = 0xFF;
+        MK_MATERIAL_PLUGIN(object)->tint.alpha = 0xFF;
         MK_MATERIAL_PLUGIN(object)->field_0C = 5.0f;
         MK_MATERIAL_PLUGIN(object)->z_bias = 0.0f;
         MK_MATERIAL_PLUGIN(object)->vec4 = 0;

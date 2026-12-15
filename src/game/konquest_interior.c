@@ -416,8 +416,7 @@ void set_interior_cam_pos_and_ang(void) {
     Vec angle_offset = {0.0f, 0.0f, 0.0f};
     MkObj* camera;
 
-    camera = camera_item.obj;
-    camera = MK_HDR_LIVE(camera, camera_item.instance);
+    camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
 
     if (camera != 0) {
         position.x = konquest_pdata->fallback_tile_position.x +
