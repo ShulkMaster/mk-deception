@@ -648,7 +648,7 @@ static float p_do_controller_removed(void) {
     }
 
     print_controller_message(screen_oid, player_x, player_pad);
-    if (!g_game_info.feature_flags.bits.online_game) {
+    if (!g_game_info.feature_flags.online_game) {
         pause_procs(1);
     }
 
@@ -674,7 +674,7 @@ static float p_do_controller_removed(void) {
             break;
         }
 
-        if (!g_game_info.feature_flags.bits.online_game) {
+        if (!g_game_info.feature_flags.online_game) {
             if (display_off == 0) {
                 pause_procs(1);
             } else {

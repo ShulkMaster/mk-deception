@@ -128,9 +128,9 @@ void annihilate_art_section_data(SecSlotFileEntry* entry) {
 void process_anim_section_data(SecSlotFileEntry* entry) {
     AnimScript* data;
     SecArtMember* palette_members;
-    AniData** palette;
+    AnimScript** palette;
     int i;
-    AniData** palette_table = entry->palette_table;
+    AnimScript** palette_table = entry->palette_table;
     SecFileHeader* sec = (SecFileHeader*)entry->buffer;
     if (sec->magic == SEC_MAGIC) {
         entry->members = sec_file_members(sec);

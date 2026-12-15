@@ -7,7 +7,7 @@
 #include "rw/rplight.h"
 #include "rw/rwframe.h"
 
-LightPdata* light_pdata;
+MkxRpLight* light_pdata;
 MkObj* light_obj;
 
 static int main_plyr_light_created;
@@ -590,9 +590,9 @@ created:
     light->object.object.flags = light->object.object.flags & 0xFC;
     if (def->procFn != 0) {
         mkproc = _create_mkproc_generic_tinystack(
-            0x5009, 0x28, def->procFn, sizeof(LightPdata), &lp);
+            0x5009, 0x28, def->procFn, sizeof(MkxRpLight), &lp);
         if (mkproc != 0) {
-            ((LightPdata*)lp)->light = light;
+            ((MkxRpLight*)lp)->light = light;
             mkproc->pre_destroy = pre_light;
             mkproc->destroy_cb = post_light;
             if (mkobj == 0) {
@@ -600,11 +600,11 @@ created:
                 if (mkobj == 0) {
                     goto failed;
                 }
-                ((LightPdata*)lp)->obj = 0;
-                ((LightPdata*)lp)->obj_instance = 0;
+                ((MkxRpLight*)lp)->obj = 0;
+                ((MkxRpLight*)lp)->obj_instance = 0;
             }
-            ((LightPdata*)lp)->obj = mkobj;
-            ((LightPdata*)lp)->obj_instance = mkobj->hdr.instance;
+            ((MkxRpLight*)lp)->obj = mkobj;
+            ((MkxRpLight*)lp)->obj_instance = mkobj->hdr.instance;
         }
     }
 
@@ -632,6 +632,6 @@ static void post_light(void) {
 }
 
 static void pre_light(void) {
-    light_pdata = LIGHT_PDATA_FROM_HDR(apdata);
+    light_pdata = MKX_RPLIGHT_FROM_HDR(apdata);
     light_obj = MK_HDR_LIVE(light_pdata->obj, light_pdata->obj_instance);
 }

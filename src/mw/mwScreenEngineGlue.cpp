@@ -651,10 +651,10 @@ static inline void ScreenTextRenderString(StringObj* obj, ScreenRenderInfo* info
         g = obj->pfx.instance0.rgba[1];
         b = obj->pfx.instance0.rgba[2];
         a = obj->pfx.instance0.rgba[3];
-        color.rgba.r = ScreenPolyModulateChannel(r, info->colorTranslation[0], info->colorScale[0]);
-        color.rgba.g = ScreenPolyModulateChannel(g, info->colorTranslation[1], info->colorScale[1]);
-        color.rgba.b = ScreenPolyModulateChannel(b, info->colorTranslation[2], info->colorScale[2]);
-        color.rgba.a = ScreenPolyModulateChannel(a, info->colorTranslation[3], info->colorScale[3]);
+        color.rgba.r = ScreenPolyModulateChannel(r, info->colorTranslation.x, info->colorScale.x);
+        color.rgba.g = ScreenPolyModulateChannel(g, info->colorTranslation.y, info->colorScale.y);
+        color.rgba.b = ScreenPolyModulateChannel(b, info->colorTranslation.z, info->colorScale.z);
+        color.rgba.a = ScreenPolyModulateChannel(a, info->colorTranslation.w, info->colorScale.w);
         pfxfont_set_string_color(&obj->pfx, &color.value);
         pfxfont_set_transform(&obj->pfx, ltm);
 
@@ -991,7 +991,7 @@ public:
     virtual int Update(ScreenMgr* mgr, ScreenActionStack& stack, int dt) {
         this->m_alive = 0;
         this->m_yield = 0;
-        if (g_game_info.feature_flags.bits.online_game != 0) {
+        if (g_game_info.feature_flags.online_game != 0) {
             ScreenObject* owner = this->m_object;
             if (owner != 0) {
                 owner->ProcessSubActions(this, 0);
@@ -1551,8 +1551,8 @@ void mkScreenEngineClient::HandleAction(ScreenMgr* mgr, const ScreenAction* acti
         }
         break;
     case 0x1f48:
-        if (g_game_info.feature_flags.bits.online_game != 0 &&
-            g_game_info.feature_flags.bits.field_bit6 != 0) {
+        if (g_game_info.feature_flags.online_game != 0 &&
+            g_game_info.feature_flags.field_bit6 != 0) {
             action->m_object->ProcessSubActions(action, 0);
         }
         break;
@@ -1587,13 +1587,13 @@ void mkScreenEngineClient::HandleAction(ScreenMgr* mgr, const ScreenAction* acti
         pselect_handicap_show(1, 0);
         break;
     case 0x1f50:
-        if (g_game_info.feature_flags.bits.online_game == 0 &&
+        if (g_game_info.feature_flags.online_game == 0 &&
             count_all_profiles() != 0) {
             action->m_object->ProcessSubActions(action, 0);
         }
         break;
     case 0x1f51:
-        if (g_game_info.feature_flags.bits.online_game == 0) {
+        if (g_game_info.feature_flags.online_game == 0) {
             if (params->GetInt(0) - 1 == 0) {
                 if (p1_profile_status != 1) {
                     break;
@@ -2347,17 +2347,17 @@ void ScreenPoly::Render(ScreenRenderInfo* info) {
         }
         dst->y = 480.0f - world.y;
 
-        value.word = info->colorScale[0] *
-                (255.0f * info->colorTranslation[0] + (float)(unsigned int)this->verts[i].rgba[0]);
+        value.word = info->colorScale.x *
+                (255.0f * info->colorTranslation.x + (float)(unsigned int)this->verts[i].rgba[0]);
         dst->r = value.bytes[3];
-        value.word = info->colorScale[1] *
-                (255.0f * info->colorTranslation[1] + (float)(unsigned int)this->verts[i].rgba[1]);
+        value.word = info->colorScale.y *
+                (255.0f * info->colorTranslation.y + (float)(unsigned int)this->verts[i].rgba[1]);
         dst->g = value.bytes[3];
-        value.word = info->colorScale[2] *
-                (255.0f * info->colorTranslation[2] + (float)(unsigned int)this->verts[i].rgba[2]);
+        value.word = info->colorScale.z *
+                (255.0f * info->colorTranslation.z + (float)(unsigned int)this->verts[i].rgba[2]);
         dst->b = value.bytes[3];
-        value.word = info->colorScale[3] *
-                (255.0f * info->colorTranslation[3] + (float)(unsigned int)this->verts[i].rgba[3]);
+        value.word = info->colorScale.w *
+                (255.0f * info->colorTranslation.w + (float)(unsigned int)this->verts[i].rgba[3]);
         dst->a = value.bytes[3];
     }
 
@@ -4939,7 +4939,7 @@ int mkGameVariables::GetInt(int id) {
     case 0x1fc9:
         return get_right_storage_device_display_status();
     case 0x1fc6:
-        if (g_game_info.feature_flags.bits.online_game != 0) {
+        if (g_game_info.feature_flags.online_game != 0) {
             return 1;
         }
         return arena_focus_var;
@@ -5779,7 +5779,7 @@ int check_pause_screen_engine(void) {
     int deferred;
 
     deferred = 0;
-    if ((g_game_info.feature_flags.bits.online_game == 0 && is_controller_removed() != 0) ||
+    if ((g_game_info.feature_flags.online_game == 0 && is_controller_removed() != 0) ||
         pause_screen_engine_proc != 0) {
         deferred = 1;
     }
@@ -5794,7 +5794,7 @@ static int check_allow_screen_engine_control(void) {
 
     deferred = check_pause_screen_engine();
     if (deferred == 0) {
-        if (g_game_info.feature_flags.bits.online_game != 0) {
+        if (g_game_info.feature_flags.online_game != 0) {
             if (is_controller_removed() != 0 || pause_screen_engine_proc != 0) {
                 return 1;
             }

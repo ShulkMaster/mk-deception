@@ -194,7 +194,7 @@ struct DebugDamagePdata {
 static float p_debug_damage_txt(void);
 
 static inline int ok_to_fade_screen(void) {
-    if (g_game_info.feature_flags.bits.online_game == 0 &&
+    if (g_game_info.feature_flags.online_game == 0 &&
         is_controller_removed() != 0) {
         return 0;
     }
@@ -235,11 +235,11 @@ static UvScrollControl* get_uv_scroll_control(void);
 static void fn_stub1(void);
 
 int am_i_female(PlyrPdata* fighter) {
-    unsigned int* flags;
+    FighterRuntimeData* data;
 
     if (fighter != 0) {
-        flags = fighter->status_flags;
-        if (flags != 0 && (*flags & 1) != 0) {
+        data = fighter->runtime_data;
+        if (data != 0 && (data->flags & 1) != 0) {
             return 0;
         }
     }
@@ -247,11 +247,11 @@ int am_i_female(PlyrPdata* fighter) {
 }
 
 int has_sidekick(PlyrPdata* fighter) {
-    unsigned int* flags;
+    FighterRuntimeData* data;
 
     if (fighter != 0) {
-        flags = fighter->status_flags;
-        if (flags != 0 && (*flags & 2) != 0) {
+        data = fighter->runtime_data;
+        if (data != 0 && (data->flags & 2) != 0) {
             return 1;
         }
     }
@@ -259,11 +259,11 @@ int has_sidekick(PlyrPdata* fighter) {
 }
 
 int is_big_boss(PlyrPdata* fighter) {
-    unsigned int* flags;
+    FighterRuntimeData* data;
 
     if (fighter != 0) {
-        flags = fighter->status_flags;
-        if (flags != 0 && (*flags & 4) != 0) {
+        data = fighter->runtime_data;
+        if (data != 0 && (data->flags & 4) != 0) {
             return 1;
         }
     }
@@ -271,11 +271,11 @@ int is_big_boss(PlyrPdata* fighter) {
 }
 
 int is_blind(PlyrPdata* fighter) {
-    unsigned int* flags;
+    FighterRuntimeData* data;
 
     if (fighter != 0) {
-        flags = fighter->status_flags;
-        if (flags != 0 && (*flags & 8) != 0) {
+        data = fighter->runtime_data;
+        if (data != 0 && (data->flags & 8) != 0) {
             return 1;
         }
     }

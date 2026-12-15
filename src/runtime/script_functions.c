@@ -158,7 +158,7 @@ static void _start_gusher(void) {
 
 static void _plyr_spawn_his_anim_limb(void) {
     struct ScriptRawArgs* args = current_args;
-    AniData* animation = get_animation(args->slots[3].i);
+    AnimScript* animation = get_animation(args->slots[3].i);
 
     args = current_args;
     active_cmdscript->registers[0].pointer =
@@ -190,7 +190,7 @@ static void _transition_to_anim_script_frame(void) {
 
 static void _two_player_animation_blend(void) {
     struct ScriptRawArgs* args = current_args;
-    AniData* animation = get_animation(args->slots[0].i);
+    AnimScript* animation = get_animation(args->slots[0].i);
 
     args = current_args;
     active_cmdscript->registers[0].f = two_player_animation_blend(
@@ -426,7 +426,7 @@ static void _set_background_color(void) {
 
 static void _camera_init_animation(void) {
     int animation_id;
-    AniData* animation;
+    AnimScript* animation;
 
     parse_args("i",
                &animation_id);
@@ -823,7 +823,7 @@ static void _if_switching_to(void) {
     if (style >= 3 || (player->sidekick_available != 0 && style >= 2)) {
         style = 0;
     }
-    if (command == (int)player->weapon_styles[style]->animation_header) {
+    if (command == player->weapon_styles[style]->fighter_id) {
         if (player->drone_request != 0) {
             if (drone_ai_check_switching_to(command) != 0) {
                 active_cmdscript->registers[0].i = 1;
@@ -920,7 +920,7 @@ static void _set_player_hiframe(void) {
 }
 
 static void _set_player_movement_weight(void) {
-    plyr_anim_pdata->weight =
+    plyr_anim_pdata->obj_movement_weight =
         current_args->slots[0].f;
 }
 
@@ -1244,7 +1244,7 @@ static float j_call_player_script_function(void) {
 }
 
 void* get_animation(int animation_id) {
-    AniData** animations;
+    AnimScript** animations;
 
     if ((unsigned int)animation_id + 0x60000U == 0x4BFA) {
         return 0;

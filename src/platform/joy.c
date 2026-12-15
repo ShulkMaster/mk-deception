@@ -32,7 +32,7 @@ void dodge_3d_scan(void) {
         xz_distance_between_players() < 9.0f) {
         trial_increment_state_value(plyr_pdata->plyr_num, 0x15, 0);
         plyr_anim_pdata->step = 1.75f;
-        plyr_anim_pdata->weight = 1.2f;
+        plyr_anim_pdata->obj_movement_weight = 1.2f;
         if (plyr_pdata->dodge_sound_played == 0) {
             snd_req(0xDC3);
             plyr_pdata->dodge_sound_played = 1;
@@ -68,7 +68,7 @@ float joy_duck_loop(void) {
     if (plyr_pdata->state != 0x101) {
         plyr_pdata->duck_loop_counter = 0;
         set_my_state(0x100);
-        if (plyr_anim_pdata->animation !=
+        if (plyr_anim_pdata->script !=
             plyr_pdata->fighter_definition->duck_animation) {
             plyr_anim_pdata->flags |= 0x40;
             blend_to_ani(plyr_pdata->fighter_definition->duck_animation, 0,
@@ -158,7 +158,7 @@ float joy_duck_remote_start(void) {
     if (plyr_pdata->state != 0x101) {
         plyr_pdata->duck_loop_counter = 0;
         set_my_state(0x100);
-        if (plyr_anim_pdata->animation !=
+        if (plyr_anim_pdata->script !=
             plyr_pdata->fighter_definition->duck_animation) {
             plyr_anim_pdata->flags |= 0x40;
             blend_to_ani(plyr_pdata->fighter_definition->duck_animation, 0,
@@ -269,11 +269,11 @@ float p_joy_loop(void) {
     }
 
     allow_stance_transition = 0;
-    if (!g_game_info.feature_flags.bits.online_game) {
+    if (!g_game_info.feature_flags.online_game) {
         allow_stance_transition = 1;
     }
     if (allow_stance_transition != 0 &&
-        plyr_anim_pdata->animation ==
+        plyr_anim_pdata->script ==
             plyr_pdata->fighter_definition->duck_animation) {
         set_my_state(0);
         blend_to_stance(0.1f);

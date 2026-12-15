@@ -860,8 +860,8 @@ int player_is_stationary(PlyrPdata* player) {
     if (animation == 0) {
         return 0;
     }
-    if (animation->animation ==
-        player->fighter_definition->standing_animation_script) {
+    if (animation->script ==
+        player->fighter_definition->duck_exit_animation) {
         return 1;
     }
     return 0;
@@ -1652,7 +1652,7 @@ void set_camera_destination(Vec* position) {
     camera_info.pdata->target_pos.x = position->x;
     camera_info.pdata->target_pos.y = position->y;
     camera_info.pdata->target_pos.z = position->z;
-    camera_info.pdata->flags_bits.pos_done = 0;
+    camera_info.pdata->flags.pos_done = 0;
 }
 
 void set_camera_target_angle(Vec* angle) {
@@ -2338,7 +2338,7 @@ void find_best_conversation_camera_position(void) {
                 camera_to_focus.z * focus_to_hero.z >
             0.0f) {
             scripted_camera_data.glitch = 1;
-            camera_info.pdata->flags_bits.konquest_mode = 1;
+            camera_info.pdata->flags.konquest_mode = 1;
         }
     }
 }
@@ -2359,7 +2359,7 @@ float camera_get_pos(unsigned int axis) {
 
 void cam_recalc_midpoint(void) {
     force_midpoint_calculation_update = 1;
-    if (g_game_info.feature_flags.bits.powerbars_locked != 0) {
+    if (g_game_info.feature_flags.powerbars_locked != 0) {
         xfer_camera(p_attract_camera, 1);
     } else {
         xfer_camera(p_camera_proc, 1);
@@ -3110,7 +3110,7 @@ void special_move_cam_setup(
     float orbit_yaw_offset, float orbit_radius, float camera_height,
     float look_yaw_offset, float look_pitch, int ease_ticks, int total_ticks,
     int unused) {
-    if (!g_game_info.feature_flags.bits.powerbars_locked) {
+    if (!g_game_info.feature_flags.powerbars_locked) {
         if (am_i_on_the_left() != 0) {
             orbit_yaw_offset = -orbit_yaw_offset;
             look_yaw_offset = -look_yaw_offset;
@@ -3132,7 +3132,7 @@ void special_move_cam_setup2(
     float orbit_yaw_offset, float orbit_radius, float camera_height,
     float look_yaw_offset, float look_pitch, int ease_ticks, int total_ticks,
     int unused, MkObj* target, MkObj* reference_object) {
-    if (!g_game_info.feature_flags.bits.powerbars_locked) {
+    if (!g_game_info.feature_flags.powerbars_locked) {
         if (am_i_on_the_left2(target, reference_object) != 0) {
             orbit_yaw_offset = -orbit_yaw_offset;
             look_yaw_offset = -look_yaw_offset;
@@ -3673,7 +3673,7 @@ float p_konquest_camera_proc(void) {
     }
     camera_info.pdata->target_ang.x = 0.17f;
     camera_info.pdata->speed = 1.0f;
-    camera_info.pdata->flags_bits.konquest_mode = 1;
+    camera_info.pdata->flags.konquest_mode = 1;
     mkproc_jump_sleep(konquest_camera_loop);
     return 0.0f;
 }
@@ -3718,17 +3718,17 @@ float konquest_camera_loop(void) {
     facing_dx = camera->pos.value.x - camera_info.pdata->target_pos.x;
     if (facing_dx * camera->field_24->at.x +
         facing_dz * camera->field_24->at.z < 0.0f) {
-        camera_info.pdata->flags_bits.konquest_mode = 1;
+        camera_info.pdata->flags.konquest_mode = 1;
     }
-    if (camera_info.pdata->flags_bits.konquest_mode) {
+    if (camera_info.pdata->flags.konquest_mode) {
         set_camera_position(&camera_info.pdata->target_pos);
         set_camera_angle(&camera_info.pdata->target_ang);
         update_mkobj(camera != 0 ? as_mkhdr(&camera->hdr) : 0);
-        camera_info.pdata->flags_bits.konquest_mode = 0;
+        camera_info.pdata->flags.konquest_mode = 0;
     }
 
     for (;;) {
-        if (camera_info.pdata->flags_bits.konquest_mode) {
+        if (camera_info.pdata->flags.konquest_mode) {
             return 1.0f;
         }
         focus = camera_info.pdata->movement_focus;
@@ -3736,7 +3736,7 @@ float konquest_camera_loop(void) {
             return -1.0f;
         }
         if (!focus->flags.still_move ||
-            !camera_info.pdata->flags_bits.pos_done) {
+            !camera_info.pdata->flags.pos_done) {
             gxVectCopy(&focus_position, &focus->pos.value);
         }
 
@@ -3767,16 +3767,16 @@ float konquest_camera_loop(void) {
             position_done = move_to_game_position(
                 &camera_info.pdata->target_pos, 0.1f * camera_info.pdata->speed);
             if (position_done != 0) {
-                camera_info.pdata->flags_bits.pos_done = 1;
+                camera_info.pdata->flags.pos_done = 1;
             } else {
-                camera_info.pdata->flags_bits.pos_done = 0;
+                camera_info.pdata->flags.pos_done = 0;
             }
 
             rotate_to_game_angle(&camera_info.pdata->target_ang,
                                  0.1f * camera_info.pdata->speed, 0);
         } else {
             move_to_game_position(&camera_info.pdata->target_pos, 1.0f);
-            camera_info.pdata->flags_bits.pos_done = 0;
+            camera_info.pdata->flags.pos_done = 0;
 
             rotate_to_game_angle(&camera_info.pdata->target_ang, 1.0f, 0);
         }
@@ -3810,7 +3810,7 @@ static float konquest_interior_camera_loop(void) {
         _mkproc_sleep_ticks = 1.0f;
         mkproc_sleep();
     }
-    camera_info.pdata->flags_bits.konquest_mode = 1;
+    camera_info.pdata->flags.konquest_mode = 1;
     return 1.0f;
 }
 
@@ -3848,9 +3848,9 @@ float p_krypt_camera_loop(void) {
     for (;;) {
         pos_done = move_to_game_position(&pdata->target_pos, 0.1f * pdata->speed);
         if (pos_done != 0) {
-            pdata->flags_bits.pos_done = 1;
+            pdata->flags.pos_done = 1;
         } else {
-            pdata->flags_bits.pos_done = 0;
+            pdata->flags.pos_done = 0;
         }
 
         rotate_to_game_angle(&pdata->target_ang, 0.1f * pdata->speed, 1);
@@ -4284,7 +4284,7 @@ static float p_animate_camera_move(void) {
     for (;;) {
         quat_to_mat(&bone_matrix, &bone->bones[0]->rotation);
         mat_x_mat(&final_matrix, &camera_anim_fixup_matrix, &bone_matrix);
-        if (camera_info.pdata->flags_bits.animation_mirror) {
+        if (camera_info.pdata->flags.animation_mirror) {
             mat_x_mat(&bone_matrix, &final_matrix, &camera_info.pdata->mat_mirror);
             bone_matrix.right.x = -bone_matrix.right.x;
             bone_matrix.right.y = -bone_matrix.right.y;
@@ -4293,7 +4293,7 @@ static float p_animate_camera_move(void) {
             set_mat(&bone_matrix, &final_matrix);
         }
 
-        if (camera_info.pdata->flags_bits.parent_relative) {
+        if (camera_info.pdata->flags.parent_relative) {
             mat_x_mat(&final_matrix, &camera_info.pdata->mat_parent, &bone_matrix);
         } else {
             mat_x_mat(&final_matrix, &bone_matrix, &camera_info.pdata->mat_parent);
@@ -4387,7 +4387,7 @@ float p_animated_intro_done(void) {
     camera_info.pdata->target_pos.x = camera->pos.value.x;
     camera_info.pdata->target_pos.y = camera->pos.value.y;
     camera_info.pdata->target_pos.z = camera->pos.value.z;
-    camera_info.pdata->flags_bits.pos_done = 0;
+    camera_info.pdata->flags.pos_done = 0;
     camera = camera_obj;
     camera_info.pdata->target_ang.x = camera->ang.x;
     camera_info.pdata->target_ang.y = camera->ang.y;
@@ -4407,12 +4407,12 @@ float p_animate_and_freeze(void) {
     }
 }
 
-void camera_init_animation(AniData* anim_path, MkProcEntryFn override_entry) {
+void camera_init_animation(AnimScript* anim_path, MkProcEntryFn override_entry) {
     camera_info.pdata->anim_path = anim_path;
     old_camera_function = override_entry != 0 ? override_entry : camera_info.proc->entry;
     MKMatrixSetIdentity(&camera_info.pdata->mat_parent);
     MKMatrixSetIdentity(&camera_info.pdata->mat_mirror);
-    camera_info.pdata->flags_bits.animation_mirror = 0;
+    camera_info.pdata->flags.animation_mirror = 0;
     camera_info.pdata->speed = 1.0f;
     camera_info.pdata->aux_data = 0;
 }
@@ -4452,7 +4452,7 @@ void camera_wait_for_animation_completion(void) {
 }
 
 void camera_set_animation_parent_angle(const Vec* angle, int relative) {
-    camera_info.pdata->flags_bits.parent_relative = relative;
+    camera_info.pdata->flags.parent_relative = relative;
     YXZ_angles_to_MKMATRIX(angle, &camera_info.pdata->mat_parent);
 }
 
@@ -4482,7 +4482,7 @@ void camera_set_animation_mirror_plane(int mode) {
     }
 
     pdata->mat_mirror.flags &= ~0x20000;
-    get_pdata_of_camera()->flags_bits.animation_mirror = 1;
+    get_pdata_of_camera()->flags.animation_mirror = 1;
 }
 
 void camera_set_anim_aux_data(CameraAnimEvent* data) {
@@ -4693,10 +4693,10 @@ float p_mk_chess_cam_control(void) {
     for (;;) {
         if ((mk_chess_allow_cam_control() == 1 &&
              mk_chess_allow_setting_of_viewing_quadrant() != 0) ||
-            g_game_info.feature_flags.bits.powerbars_locked) {
+            g_game_info.feature_flags.powerbars_locked) {
             moved = get_stick_pos(mk_chess_return_active_pad(), 1,
                                   &horizontal, &vertical);
-            if (g_game_info.feature_flags.bits.powerbars_locked) {
+            if (g_game_info.feature_flags.powerbars_locked) {
                 moved = mk_chess_fake_demo_cam(&horizontal);
             }
             if (moved != 0) {
@@ -4716,7 +4716,7 @@ float p_mk_chess_cam_control(void) {
 
             moved = get_stick_pos(mk_chess_return_active_pad(), 1,
                                   &horizontal, &vertical);
-            if (g_game_info.feature_flags.bits.powerbars_locked) {
+            if (g_game_info.feature_flags.powerbars_locked) {
                 moved = 0;
             }
             if (moved != 0) {

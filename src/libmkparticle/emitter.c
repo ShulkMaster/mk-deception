@@ -247,11 +247,11 @@ int pfx_emitter_insn_is_static(PfxEmitterInstruction* instruction)
     case 0:
         return 1;
     case 8:
-        return instruction->value.integer.start ==
-               instruction->value.integer.end;
+        return instruction->spawn.integer_range.minimum ==
+               instruction->spawn.integer_range.maximum;
     case 9:
-        return instruction->value.scalar.start ==
-               instruction->value.scalar.end;
+        return instruction->spawn.scalar_range.minimum ==
+               instruction->spawn.scalar_range.maximum;
     default:
         return 0;
     }
