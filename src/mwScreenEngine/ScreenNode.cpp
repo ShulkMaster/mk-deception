@@ -1,8 +1,9 @@
 #include "mwScreenEngine/ScreenNode.h"
+#include "mwScreenEngine/ScreenObject.h"
 #include "mwScreenEngine/ScreenUtil.h"
 
 ScreenNode::ScreenNode() {
-    typeTag = 0x42415345;
+    typeTag = kScreenTagBASE;
     next = 0;
 }
 
@@ -15,7 +16,7 @@ void ScreenNode::SetComponent(ScreenAnimControl*, float*,
                               int) {}
 
 void* ScreenNode::operator new(size_t size) {
-    return ScreenUtil::Malloc(size, 0x494e4954, "SS-Node");
+    return ScreenUtil::Malloc(size, kMallocTagInit, "SS-Node");
 }
 
 void ScreenNode::operator delete(void* p) {

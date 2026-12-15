@@ -191,6 +191,61 @@ static inline void moves_sleep(float ticks) {
     vtable->sleep();
 }
 
+static void get_dist_vector(Vec* offset, MkObj* object, BgndDisplayedItem* pickup) {
+    MkSobj* transform;
+
+    transform = pickup->display_sobj;
+    if (transform == 0) {
+        transform = pickup->secondary_sobj;
+    }
+    offset->x = object->pos.value.x - transform->pos.x;
+    offset->y = object->pos.value.y - transform->pos.y;
+    offset->z = object->pos.value.z - transform->pos.z;
+}
+
+static int am_i_allowed_to_pickup_an_available_weapon(
+    MkObj* object, BgndDisplayedItem** result, Vec* offset) {
+    BgndDisplayedItem* pickup;
+    MkPtr* link;
+    MkPtr* next;
+    float vertical_distance;
+    MkPtr** pickup_list;
+
+    *result = 0;
+    if ((plyr_pdata->state & 0x200) != 0 ||
+        is_plyr_airborn(object, plyr_pdata) == 1) {
+        return 0;
+    }
+    pickup_list = &g_game_info.field_64;
+    if (pickup_list != 0) {
+        link = *pickup_list;
+        while (link != 0) {
+            pickup = (BgndDisplayedItem*)link->hdr;
+            if (link->instance != pickup->hdr.instance) {
+                next = link->next;
+                discard_stale_mkptr(link);
+                link = next;
+                continue;
+            }
+
+            get_dist_vector(offset, object, pickup);
+            if (offset->x * offset->x + offset->z * offset->z < 2.9f) {
+                vertical_distance = offset->y;
+                vertical_distance = vertical_distance >= 0.0f
+                                        ? vertical_distance
+                                        : -vertical_distance;
+                if (vertical_distance < 1.5f) {
+                    offset->y = 0.0f;
+                    *result = pickup;
+                    return 1;
+                }
+            }
+            link = link->next;
+        }
+    }
+    return 0;
+}
+
 static int am_i_allowed_to_drop_a_weapon(
     MkPtr** weapon_list, BgndDisplayedItem** result) {
     BgndDisplayedItem* pickup;
@@ -217,48 +272,6 @@ static int am_i_allowed_to_drop_a_weapon(
     return 0;
 }
 
-static inline int moves_find_nearby_pickup(
-    MkObj* object, MkPtr** pickup_list, BgndDisplayedItem** result, Vec* offset) {
-    MkSobj* transform;
-    BgndDisplayedItem* pickup;
-    MkPtr* link;
-    MkPtr* next;
-    float vertical_distance;
-
-    if (pickup_list != 0) {
-        link = *pickup_list;
-        while (link != 0) {
-            pickup = (BgndDisplayedItem*)link->hdr;
-            if (link->instance != pickup->hdr.instance) {
-                next = link->next;
-                discard_stale_mkptr(link);
-                link = next;
-                continue;
-            }
-
-            transform = pickup->display_sobj;
-            if (transform == 0) {
-                transform = pickup->secondary_sobj;
-            }
-            offset->x = object->pos.value.x - transform->pos.x;
-            offset->y = object->pos.value.y - transform->pos.y;
-            offset->z = object->pos.value.z - transform->pos.z;
-            if (offset->x * offset->x + offset->z * offset->z < 2.9f) {
-                vertical_distance = offset->y;
-                vertical_distance = vertical_distance >= 0.0f
-                                        ? vertical_distance
-                                        : -vertical_distance;
-                if (vertical_distance < 1.5f) {
-                    offset->y = 0.0f;
-                    *result = pickup;
-                    return 1;
-                }
-            }
-            link = link->next;
-        }
-    }
-    return 0;
-}
 
 static inline void moves_dispatch_attack(AiFightstyleAttack* action) {
     plyr_going_to_attack_with(action);
@@ -309,6 +322,26 @@ static void wait_for_me_to_finish_animating(void) {
     }
     while (plyr_anim_pdata->frame < plyr_anim_pdata->high_frame &&
            plyr_pdata->state != 0x4200 && ticks != 0) {
+        ticks--;
+        moves_sleep(1.0f);
+    }
+}
+
+static void wait_for_other_guy_to_finish_animating(void) {
+    PlyrPdata* opponent;
+    MkProc* opponent_anim_proc;
+    AnimPdata* opponent_anim;
+    int ticks;
+
+    ticks = 240;
+    opponent = plyr_pdata->his_plyr_pdata;
+    opponent_anim_proc = MK_LIVE(opponent->anim_proc,
+                                 opponent->anim_proc_instance);
+    opponent_anim = (AnimPdata*)pdata_of_proc(opponent_anim_proc);
+    while (opponent_anim->frame < opponent_anim->high_frame &&
+           opponent->state != 0x4200 &&
+           opponent->state != 0 &&
+           opponent->state != 0x4203 && ticks != 0) {
         ticks--;
         moves_sleep(1.0f);
     }
@@ -437,14 +470,19 @@ static inline void j_flying_kick_airborne(void) {
     }
 }
 
+static void fly_punch_collision_check(void) {
+    if (collision_2(7, 1.0f, 0.0f) != 0) {
+        stop_me();
+        set_collision_made_flag();
+        reaction_xfer_him(0x2B, 0.1f, 0);
+    }
+}
+
 static inline void flying_punch_airborne(void) {
     while (plyr_anim_pdata->frame < 10.0f) {
         ani_1_frame();
-        if (plyr_pdata->collision_result == -1 &&
-            collision_2(7, 1.0f, 0.0f) != 0) {
-            stop_me();
-            set_collision_made_flag();
-            reaction_xfer_him(0x2B, 0.1f, 0);
+        if (plyr_pdata->collision_result == -1) {
+            fly_punch_collision_check();
         }
         if (plyr_obj->pos.value.y < plyr_obj->ground_colls_y + 1.0f ||
             !plyr_obj->flags.moving) {
@@ -484,13 +522,9 @@ static inline void flying_punch_airborne(void) {
     }
 }
 
-static inline void moves_transition_block(
-    int state, AniData** intro, AniData** loop) {
+static void set_block_ani_speed(void) {
     int ticks;
 
-    set_my_state(state);
-    plyr_pdata->his_attack_counter = get_his_attack_counter();
-    blend_to_ani_nosleep(*intro, 3, 0.5f);
     if (aproc->pid == 0x1001) {
         ticks = g_game_info.plyr1.slot.pdata->shared_attack_until -
                 exec_tick_ctr;
@@ -513,43 +547,19 @@ static inline void moves_transition_block(
     }
     plyr_anim_pdata->frame = plyr_anim_pdata->high_frame;
     plyr_anim_pdata->step = 1.0f;
+}
+
+static inline void moves_transition_block(
+    int state, AniData** intro, AniData** loop) {
+    set_my_state(state);
+    plyr_pdata->his_attack_counter = get_his_attack_counter();
+    blend_to_ani_nosleep(*intro, 3, 0.5f);
+    set_block_ani_speed();
     blend_to_ani_nosleep(*loop, 0, 0.5f);
 }
 
-#define MOVES_BLOCK_BODY(block_state, intro_animation, loop_animation)       \
-    do {                                                                    \
-        int ticks;                                                          \
-        set_my_state(block_state);                                          \
-        plyr_pdata->his_attack_counter = get_his_attack_counter();          \
-        blend_to_ani_nosleep(intro_animation, 3, 0.5f);                     \
-        if (aproc->pid == 0x1001) {                                         \
-            ticks = g_game_info.plyr1.slot.pdata->shared_attack_until -     \
-                    exec_tick_ctr;                                          \
-        } else {                                                            \
-            ticks = g_game_info.plyr0.slot.pdata->shared_attack_until -     \
-                    exec_tick_ctr;                                          \
-        }                                                                   \
-        plyr_anim_pdata->step =                                             \
-            (plyr_anim_pdata->high_frame - plyr_anim_pdata->frame) / ticks; \
-        if (plyr_anim_pdata->step > 1.0f) { \
-            plyr_anim_pdata->step = 1.0f; \
-        } else if (plyr_anim_pdata->step <= 0.0f) { \
-            plyr_anim_pdata->step = 1.0f; \
-        } \
-        while (plyr_anim_pdata->frame < plyr_anim_pdata->high_frame) { \
-            if (am_i_blocking() == 0) { \
-                break; \
-            } \
-            moves_sleep(1.0f); \
-        } \
-        plyr_anim_pdata->frame = plyr_anim_pdata->high_frame;               \
-        plyr_anim_pdata->step = 1.0f;                                       \
-        blend_to_ani_nosleep(loop_animation, 0, 0.5f);                      \
-        aproc->vtbl->jump_sleep(j_block_loop, 0.0f);                                           \
-    } while (0)
-
-
-static inline void moves_select_special_weapon_style(PlyrPdata* const player) {
+static void register_first_weapons_moveset_to_specials_weapons_moveset(void) {
+    PlyrPdata* player = plyr_pdata;
     unsigned int style_index;
     GlobalMoveset* style;
 
@@ -595,9 +605,38 @@ static void grab_weapons(PlyrPdata* const* const player_owner) {
     }
 }
 
+static void activate_weapons(PlyrPdata* player, PlyrMirrorSlots* slots) {
+    if (slots != 0) {
+        if (is_weapon_style(player->fighter_definition) != 0) {
+            if (MK_HDR_LIVE(slots->weapon[0].primary.obj, slots->weapon[0].primary.instance) != 0) {
+                plyr_weapon_grab(
+                    player, MK_HDR_LIVE(slots->weapon[0].primary.obj, slots->weapon[0].primary.instance));
+            }
+            if (MK_HDR_LIVE(slots->weapon[1].primary.obj, slots->weapon[1].primary.instance) != 0) {
+                plyr_weapon2_grab(
+                    player, MK_HDR_LIVE(slots->weapon[1].primary.obj, slots->weapon[1].primary.instance));
+            }
+            if (MK_HDR_LIVE(slots->weapon[2].primary.obj, slots->weapon[2].primary.instance) != 0) {
+                plyr_weapon3_grab(
+                    player, MK_HDR_LIVE(slots->weapon[2].primary.obj, slots->weapon[2].primary.instance));
+            }
+            if (MK_HDR_LIVE(slots->weapon[3].primary.obj, slots->weapon[3].primary.instance) != 0) {
+                plyr_weapon4_grab(
+                    player, MK_HDR_LIVE(slots->weapon[3].primary.obj, slots->weapon[3].primary.instance));
+            }
+            plyr_weapon_show(player, 1, slots);
+            if (player->baraka_moveset_callback != 0) {
+                player->baraka_moveset_callback(player, slots);
+            }
+        }
+        if (player->baraka_moveset_callback != 0) {
+            player->baraka_moveset_callback(player, slots);
+        }
+    }
+}
 
 static void sidekick_exit_now(void) {
-    MkHdr* exit_header;
+    struct MovesSidekickPdata* pdata;
     PlyrPdata* player;
     MkProc* proc;
 
@@ -605,17 +644,16 @@ static void sidekick_exit_now(void) {
     if (player->plyr_num == 0) {
         proc = _create_mkproc_generic_bigstack(
             0xC028, 8, p_sidekick_exit_now, sizeof(struct MovesSidekickPdata),
-            &exit_header);
+            (MkHdr**)&pdata);
     } else {
         proc = _create_mkproc_generic_bigstack(
             0xC029, 8, p_sidekick_exit_now, sizeof(struct MovesSidekickPdata),
-            &exit_header);
+            (MkHdr**)&pdata);
     }
-    if (proc != 0 && exit_header != 0) {
-        ((struct MovesSidekickPdata*)exit_header)->player = player;
+    if (proc != 0 && pdata != 0) {
+        pdata->player = player;
     }
 }
-
 
 static void launch_sidekick_watchdog_hider(PlyrPdata* player) {
     struct MovesSidekickPdata* watchdog_pdata;
@@ -633,7 +671,6 @@ static void launch_sidekick_watchdog_hider(PlyrPdata* player) {
     if (proc != 0 && watchdog_pdata != 0) {
         watchdog_pdata->player = player;
     }
-
 }
 
 static inline CmdScript* moves_get_player_script(PlyrPdata* player, MkProc** player_proc) {
@@ -1001,9 +1038,9 @@ void idle_his_anim_proc(void) {
 }
 
 float dizzy(void) {
-    struct SwitchLogEntry* entry;
     PlyrPdata* player;
     MkObj* opponent;
+
     if (plyr_pdata->character_id == 1) {
         if (is_local_plyr() != 0) {
             while (is_weapon_style(plyr_pdata->fighter_definition)) {
@@ -1039,21 +1076,7 @@ float dizzy(void) {
     xfer_proc(plyr_anim_proc, p_animate);
     while (f_fatality_finished == 0) {
         check_for_suicide();
-        if (plyr_obj == g_game_info.plyr0.slot.mirror_a) {
-            p1_current_log_index = p1_log_index;
-            entry = &p1_switch_log[p1_log_index];
-            p1_last_switch_bit = entry->switch_index;
-            p1_last_switch_time = entry->tick;
-            p1_current_switch_bit = entry->switch_index;
-            p1_current_switch_time = entry->tick;
-        } else {
-            p2_current_log_index = p2_log_index;
-            entry = &p2_switch_log[p2_log_index];
-            p2_last_switch_bit = entry->switch_index;
-            p2_last_switch_time = entry->tick;
-            p2_current_switch_bit = entry->switch_index;
-            p2_current_switch_time = entry->tick;
-        }
+        update_my_last_switch();
         moves_sleep(1.0f);
     }
     aproc->vtbl->jump_sleep(fall_dead, 0.0f);
@@ -1065,11 +1088,6 @@ int get_victory_flip_flags(void) {
 }
 
 float victory(void) {
-    int ticks;
-    PlyrPdata* opponent;
-    AnimPdata* opponent_anim;
-    MkProc* opponent_anim_proc;
-
     if (mode_of_play == 8) {
         blend_to_stance(0.1f);
         for (;;) {
@@ -1112,18 +1130,7 @@ float victory(void) {
         rotate_towards_him(0.2f);
     }
 
-    ticks = 240;
-    opponent = plyr_pdata->his_plyr_pdata;
-    opponent_anim_proc = MK_LIVE(opponent->anim_proc,
-                                         opponent->anim_proc_instance);
-    opponent_anim = (AnimPdata*)pdata_of_proc(opponent_anim_proc);
-    while (opponent_anim->frame < opponent_anim->high_frame &&
-           opponent->state != 0x4200 &&
-           opponent->state != 0 &&
-           opponent->state != 0x4203 && ticks != 0) {
-        ticks--;
-        moves_sleep(1.0f);
-    }
+    wait_for_other_guy_to_finish_animating();
 
     clear_both_face_opponent_flags();
     xfer_proc(plyr_anim_proc, p_anim_idle);
@@ -1150,11 +1157,9 @@ float victory(void) {
 float joy_dash_back(void) {
     avoid_double_ani();
     init_ground_move_no_aniproc();
-    if ((plyr_pdata->fighter_definition)
-            ->weapon_rest_animation != 0) {
+    if (plyr_pdata->fighter_definition->weapon_rest_animation != 0) {
         plyr_spawn_anim(
-            (plyr_pdata->fighter_definition)
-                ->weapon_rest_animation,
+            plyr_pdata->fighter_definition->weapon_rest_animation,
             p_animate_weapon_rest);
     }
     trial_increment_state_value(plyr_pdata->plyr_num, 0x17, 0);
@@ -1448,10 +1453,28 @@ float step_right(void) {
     return 0.0f;
 }
 
-static float jump_away_opponent_j_exit(void) {
+static float jump_landing(void) {
     MkHdr* object;
-    Vec direction;
     float high_frame;
+
+    player_feet_land_chores();
+    stop_me();
+    plyr_obj->flags.launched = 1;
+    object = plyr_obj != 0 ? as_mkhdr(&plyr_obj->hdr) : 0;
+    update_bone_hierarchy(object);
+    object = plyr_obj != 0 ? as_mkhdr(&plyr_obj->hdr) : 0;
+    ground_me(object);
+    plyr_obj->gravity = 0.0f;
+    plyr_obj->flags.moving = 0;
+    high_frame = plyr_anim_pdata->high_frame;
+    plyr_anim_pdata->landing_start = high_frame - 10.0f;
+    plyr_anim_pdata->landing_end = plyr_anim_pdata->high_frame;
+    xfer_proc(plyr_anim_proc, aniproc_land);
+    return 0.0f;
+}
+
+static float jump_away_opponent_j_exit(void) {
+    Vec direction;
 
     rotate_towards_him(0.2f);
     avoid_double_ani();
@@ -1470,19 +1493,7 @@ static float jump_away_opponent_j_exit(void) {
     setup_to_match_land_frame(0.07f, -0.0035f, 18.0f);
     snd_req_vol(0xD71, 0.5f);
     wait_to_land();
-    player_feet_land_chores();
-    stop_me();
-    plyr_obj->flags.launched = 1;
-    object = plyr_obj != 0 ? as_mkhdr(&plyr_obj->hdr) : 0;
-    update_bone_hierarchy(object);
-    object = plyr_obj != 0 ? as_mkhdr(&plyr_obj->hdr) : 0;
-    ground_me(object);
-    plyr_obj->gravity = 0.0f;
-    plyr_obj->flags.moving = 0;
-    high_frame = plyr_anim_pdata->high_frame;
-    plyr_anim_pdata->landing_start = high_frame - 10.0f;
-    plyr_anim_pdata->landing_end = plyr_anim_pdata->high_frame;
-    xfer_proc(plyr_anim_proc, aniproc_land);
+    jump_landing();
     aproc->vtbl->jump_sleep(j_exit_blend_stance, 0.0f);
     return 0.0f;
 }
@@ -1613,31 +1624,14 @@ float step_backward(void) {
 }
 
 static float jump_landing_j_exit(void) {
-    MkHdr* object;
-    float high_frame;
-
-    player_feet_land_chores();
-    stop_me();
-    plyr_obj->flags.launched = 1;
-    object = plyr_obj != 0 ? as_mkhdr(&plyr_obj->hdr) : 0;
-    update_bone_hierarchy(object);
-    object = plyr_obj != 0 ? as_mkhdr(&plyr_obj->hdr) : 0;
-    ground_me(object);
-    plyr_obj->gravity = 0.0f;
-    plyr_obj->flags.moving = 0;
-    high_frame = plyr_anim_pdata->high_frame;
-    plyr_anim_pdata->landing_start = high_frame - 10.0f;
-    plyr_anim_pdata->landing_end = plyr_anim_pdata->high_frame;
-    xfer_proc(plyr_anim_proc, aniproc_land);
+    jump_landing();
     aproc->vtbl->jump_sleep(j_exit, 0.0f);
     return 0.0f;
 }
 
 float jump_towards_opponent_bgnd_transition(void) {
-    MkHdr* object;
     float flight_ticks;
     float remaining_ticks;
-    float high_frame;
 
     face_opponent_now();
     init_air_move_no_aniproc();
@@ -1661,27 +1655,12 @@ float jump_towards_opponent_bgnd_transition(void) {
     }
     aproc->flags_bits.use_game_speed = 0;
 
-    player_feet_land_chores();
-    stop_me();
-    plyr_obj->flags.launched = 1;
-    object = plyr_obj != 0 ? as_mkhdr(&plyr_obj->hdr) : 0;
-    update_bone_hierarchy(object);
-    object = plyr_obj != 0 ? as_mkhdr(&plyr_obj->hdr) : 0;
-    ground_me(object);
-    plyr_obj->gravity = 0.0f;
-    plyr_obj->flags.moving = 0;
-    high_frame = plyr_anim_pdata->high_frame;
-    plyr_anim_pdata->landing_start = high_frame - 10.0f;
-    plyr_anim_pdata->landing_end = plyr_anim_pdata->high_frame;
-    xfer_proc(plyr_anim_proc, aniproc_land);
-    return 0.0f;
+    return jump_landing();
 }
 
 float jump_towards_opponent(void) {
-    MkHdr* object;
     float flight_ticks;
     float remaining_ticks;
-    float high_frame;
     int state;
 
     rotate_towards_him(0.2f);
@@ -1730,26 +1709,11 @@ float jump_towards_opponent(void) {
     }
     aproc->flags_bits.use_game_speed = 0;
 
-    player_feet_land_chores();
-    stop_me();
-    plyr_obj->flags.launched = 1;
-    object = plyr_obj != 0 ? as_mkhdr(&plyr_obj->hdr) : 0;
-    update_bone_hierarchy(object);
-    object = plyr_obj != 0 ? as_mkhdr(&plyr_obj->hdr) : 0;
-    ground_me(object);
-    plyr_obj->gravity = 0.0f;
-    plyr_obj->flags.moving = 0;
-    high_frame = plyr_anim_pdata->high_frame;
-    plyr_anim_pdata->landing_start = high_frame - 10.0f;
-    plyr_anim_pdata->landing_end = plyr_anim_pdata->high_frame;
-    xfer_proc(plyr_anim_proc, aniproc_land);
-    return 0.0f;
+    return jump_landing();
 }
 
 float jump_away_opponent(void) {
-    MkHdr* object;
     Vec direction;
-    float high_frame;
 
     rotate_towards_him(0.2f);
     avoid_double_ani();
@@ -1768,20 +1732,7 @@ float jump_away_opponent(void) {
     setup_to_match_land_frame(0.07f, -0.0035f, 18.0f);
     snd_req_vol(0xD71, 0.5f);
     wait_to_land();
-    player_feet_land_chores();
-    stop_me();
-    plyr_obj->flags.launched = 1;
-    object = plyr_obj != 0 ? as_mkhdr(&plyr_obj->hdr) : 0;
-    update_bone_hierarchy(object);
-    object = plyr_obj != 0 ? as_mkhdr(&plyr_obj->hdr) : 0;
-    ground_me(object);
-    plyr_obj->gravity = 0.0f;
-    plyr_obj->flags.moving = 0;
-    high_frame = plyr_anim_pdata->high_frame;
-    plyr_anim_pdata->landing_start = high_frame - 10.0f;
-    plyr_anim_pdata->landing_end = plyr_anim_pdata->high_frame;
-    xfer_proc(plyr_anim_proc, aniproc_land);
-    return 0.0f;
+    return jump_landing();
 }
 
 void share_my_attack_info(float duration, float divisor) {
@@ -1808,9 +1759,7 @@ void attack_to_frame_x(AniData* animation, float frame, float blend_rate,
     plyr_pdata->last_collision_tick = game_tick_ctr;
     plyr_pdata->throw_restriction = 1;
     clear_collision_result();
-    plyr_pdata->shared_attack_until =
-        exec_tick_ctr + (int)(0.5f + frame / step);
-    plyr_pdata->attack_counter++;
+    share_my_attack_info(frame, step);
     plyr_anim_pdata->flags |= 0x40;
     if (animation != 0) {
         blend_to_ani(animation, transition, blend_rate);
@@ -1892,10 +1841,8 @@ float x_advance_fatality(void) {
 
 float switch_proc_advance_moveset(void) {
     PlyrPdata* player_data;
-    struct MovesSidekickPdata* pdata;
     int player_num;
     int fighter_state;
-    MkProc* proc;
     int player_state;
     MkProc* idle_proc;
     PlyrInfo* player;
@@ -1939,18 +1886,7 @@ float switch_proc_advance_moveset(void) {
                     advance_active_moveset(player_data);
                     snd_req(0xDC1);
                 } else {
-                    if (player_data->plyr_num == 0) {
-                        proc = _create_mkproc_generic_bigstack(
-                            0xC028, 8, p_plyr_sidekick_switch,
-                            sizeof(struct MovesSidekickPdata), (MkHdr**)&pdata);
-                    } else {
-                        proc = _create_mkproc_generic_bigstack(
-                            0xC029, 8, p_plyr_sidekick_switch,
-                            sizeof(struct MovesSidekickPdata), (MkHdr**)&pdata);
-                    }
-                    if (proc != 0 && pdata != 0) {
-                        pdata->player = player_data;
-                    }
+                    advance_sidekick_with_moveset(player_data);
                 }
             }
         }
@@ -2191,12 +2127,8 @@ static float p_sidekick_exit_now(void) {
 
     anim = (AnimPdata*)pdata_of_proc(anim_proc);
     transition_to_anim_script(
-        anim,
-        (player->fighter_definition)
-            ->walk_backward_loop,
-        0, 0.2f);
-    fighter =
-        player->fighter_definition;
+        anim, player->fighter_definition->walk_backward_loop, 0, 0.2f);
+    fighter = player->fighter_definition;
     anim->step = 1.2f * fighter->definition->walk_backward_step;
     sidekick->flags.bit09_6 = 1;
     _mkproc_sleep_ticks = 45.0f;
@@ -2971,7 +2903,6 @@ void sidekick_intro_check(void) {
 }
 
 void advance_active_moveset(PlyrPdata* player) {
-    PlyrMirrorSlots* slots;
     MkObj* sidekick;
 
     trial_increment_state_value(player->plyr_num, 0x10, 0);
@@ -3026,34 +2957,7 @@ void advance_active_moveset(PlyrPdata* player) {
     player->active_move_display =
         player->fighter_definition->definition;
     player->mirror_slots = &player->fighter_definition->mirror_slots;
-    slots = player->mirror_slots;
-    if (slots != 0) {
-        if (is_weapon_style(player->fighter_definition) != 0) {
-            if (MK_HDR_LIVE(slots->weapon[0].primary.obj, slots->weapon[0].primary.instance) != 0) {
-                plyr_weapon_grab(
-                    player, MK_HDR_LIVE(slots->weapon[0].primary.obj, slots->weapon[0].primary.instance));
-            }
-            if (MK_HDR_LIVE(slots->weapon[1].primary.obj, slots->weapon[1].primary.instance) != 0) {
-                plyr_weapon2_grab(
-                    player, MK_HDR_LIVE(slots->weapon[1].primary.obj, slots->weapon[1].primary.instance));
-            }
-            if (MK_HDR_LIVE(slots->weapon[2].primary.obj, slots->weapon[2].primary.instance) != 0) {
-                plyr_weapon3_grab(
-                    player, MK_HDR_LIVE(slots->weapon[2].primary.obj, slots->weapon[2].primary.instance));
-            }
-            if (MK_HDR_LIVE(slots->weapon[3].primary.obj, slots->weapon[3].primary.instance) != 0) {
-                plyr_weapon4_grab(
-                    player, MK_HDR_LIVE(slots->weapon[3].primary.obj, slots->weapon[3].primary.instance));
-            }
-            plyr_weapon_show(player, 1, slots);
-            if (player->baraka_moveset_callback != 0) {
-                player->baraka_moveset_callback(player, slots);
-            }
-        }
-        if (player->baraka_moveset_callback != 0) {
-            player->baraka_moveset_callback(player, slots);
-        }
-    }
+    activate_weapons(player, player->mirror_slots);
     show_fighting_style(player->fighter_definition, player->plyr_num);
 }
 
@@ -3100,22 +3004,34 @@ static float block_a_intro_glitch(void) {
 }
 
 static float block_a(void) {
-    MOVES_BLOCK_BODY(0xA00, shared_ani[SHARED_ANI_BLOCK_A_INTRO], shared_ani[SHARED_ANI_BLOCK_A_LOOP]);
+    moves_transition_block(
+        0xA00, &shared_ani[SHARED_ANI_BLOCK_A_INTRO],
+        &shared_ani[SHARED_ANI_BLOCK_A_LOOP]);
+    aproc->vtbl->jump_sleep(j_block_loop, 0.0f);
     return 0.0f;
 }
 
 static float block_b(void) {
-    MOVES_BLOCK_BODY(0xA01, shared_ani[SHARED_ANI_BLOCK_B_INTRO], shared_ani[SHARED_ANI_BLOCK_B_LOOP]);
+    moves_transition_block(
+        0xA01, &shared_ani[SHARED_ANI_BLOCK_B_INTRO],
+        &shared_ani[SHARED_ANI_BLOCK_B_LOOP]);
+    aproc->vtbl->jump_sleep(j_block_loop, 0.0f);
     return 0.0f;
 }
 
 static float block_c(void) {
-    MOVES_BLOCK_BODY(0xA02, shared_ani[SHARED_ANI_BLOCK_C_INTRO], shared_ani[SHARED_ANI_BLOCK_C_LOOP]);
+    moves_transition_block(
+        0xA02, &shared_ani[SHARED_ANI_BLOCK_C_INTRO],
+        &shared_ani[SHARED_ANI_BLOCK_C_LOOP]);
+    aproc->vtbl->jump_sleep(j_block_loop, 0.0f);
     return 0.0f;
 }
 
 static float block_d(void) {
-    MOVES_BLOCK_BODY(0xA03, shared_ani[SHARED_ANI_BLOCK_D_INTRO], shared_ani[SHARED_ANI_BLOCK_D_LOOP]);
+    moves_transition_block(
+        0xA03, &shared_ani[SHARED_ANI_BLOCK_D_INTRO],
+        &shared_ani[SHARED_ANI_BLOCK_D_LOOP]);
+    aproc->vtbl->jump_sleep(j_block_loop, 0.0f);
     return 0.0f;
 }
 
@@ -3207,8 +3123,7 @@ float j_block_loop(void) {
                 if (plyr_pdata->state == 0xA00) {
                     plyr_pdata->combo_depth = 0;
                 }
-                (plyr_pdata->his_plyr_pdata)
-                    ->duck_reaction_active = 0;
+                plyr_pdata->his_plyr_pdata->duck_reaction_active = 0;
                 plyr_pdata->field_6DC = exec_tick_ctr;
                 aproc->vtbl->jump_sleep(drone_blocking_done, 0.0f);
                 return 0.0f;
@@ -3448,10 +3363,8 @@ static float j_flying_punch_early(void) {
     start_plyr_attack(0.0f);
     while (plyr_anim_pdata->frame < 11.0f) {
         ani_1_frame();
-        if (plyr_pdata->collision_result == -1 && collision_2(7, 1.0f, 0.0f) != 0) {
-            stop_me();
-            set_collision_made_flag();
-            reaction_xfer_him(0x2B, 0.1f, 0);
+        if (plyr_pdata->collision_result == -1) {
+            fly_punch_collision_check();
         }
         moves_sleep(1.0f);
     }
@@ -3681,68 +3594,98 @@ static float j_flying_kick2_early(void) {
     return 0.0f;
 }
 
-void update_my_last_switch(void) {
+static void p1_attack_switch_begin(void) {
+    p1_current_log_index = p1_log_index;
+    p1_current_switch_bit = p1_switch_log[p1_log_index].switch_index;
+    p1_current_switch_time = p1_switch_log[p1_log_index].tick;
+}
+
+static void p2_attack_switch_begin(void) {
+    p2_current_log_index = p2_log_index;
+    p2_current_switch_bit = p2_switch_log[p2_log_index].switch_index;
+    p2_current_switch_time = p2_switch_log[p2_log_index].tick;
+}
+
+static void my_attack_switch_begin(void) {
     if (plyr_obj == g_game_info.plyr0.slot.mirror_a) {
-        p1_current_log_index = p1_log_index;
-        p1_last_switch_bit = p1_switch_log[p1_current_log_index].switch_index;
-        p1_last_switch_time = p1_switch_log[p1_current_log_index].tick;
-        p1_current_switch_bit = p1_switch_log[p1_log_index].switch_index;
-        p1_current_switch_time = p1_switch_log[p1_log_index].tick;
+        p1_attack_switch_begin();
     } else {
-        p2_current_log_index = p2_log_index;
-        p2_last_switch_bit = p2_switch_log[p2_current_log_index].switch_index;
-        p2_last_switch_time = p2_switch_log[p2_current_log_index].tick;
-        p2_current_switch_bit = p2_switch_log[p2_log_index].switch_index;
-        p2_current_switch_time = p2_switch_log[p2_log_index].tick;
+        p2_attack_switch_begin();
     }
 }
 
-void advance_my_current_switch(void) {
+static void update_p1_last_switch(void) {
+    p1_current_log_index = p1_log_index;
+    p1_last_switch_bit = p1_switch_log[p1_current_log_index].switch_index;
+    p1_last_switch_time = p1_switch_log[p1_current_log_index].tick;
+    p1_current_switch_bit = p1_switch_log[p1_log_index].switch_index;
+    p1_current_switch_time = p1_switch_log[p1_log_index].tick;
+}
+
+static void update_p2_last_switch(void) {
+    p2_current_log_index = p2_log_index;
+    p2_last_switch_bit = p2_switch_log[p2_current_log_index].switch_index;
+    p2_last_switch_time = p2_switch_log[p2_current_log_index].tick;
+    p2_current_switch_bit = p2_switch_log[p2_log_index].switch_index;
+    p2_current_switch_time = p2_switch_log[p2_log_index].tick;
+}
+
+void update_my_last_switch(void) {
+    if (plyr_obj == g_game_info.plyr0.slot.mirror_a) {
+        update_p1_last_switch();
+    } else {
+        update_p2_last_switch();
+    }
+}
+
+static void advance_p1_current_switch(void) {
     int previous_index;
     int destination;
 
-    if (plyr_obj == g_game_info.plyr0.slot.mirror_a) {
-        previous_index = p1_log_index;
-        if (p1_current_log_index != previous_index) {
-            p1_current_log_index++;
-            if (p1_current_log_index >= 30) {
-                p1_current_log_index = 0;
+    previous_index = p1_log_index;
+    if (p1_current_log_index != previous_index) {
+        p1_current_log_index++;
+        if (p1_current_log_index >= 30) {
+            p1_current_log_index = 0;
+        }
+        if (p1_current_log_index <= previous_index) {
+            if (previous_index - p1_current_log_index > 1) {
+                destination = p1_current_log_index + 1;
+                p1_log_index = destination;
+                p1_switch_log[destination].joy_state =
+                    p1_switch_log[previous_index].joy_state;
+                p1_switch_log[destination].label =
+                    p1_switch_log[previous_index].label;
+                p1_switch_log[destination].switch_index =
+                    p1_switch_log[previous_index].switch_index;
+                p1_switch_log[destination].tick =
+                    p1_switch_log[previous_index].tick;
             }
-            if (p1_current_log_index <= previous_index) {
-                if (previous_index - p1_current_log_index > 1) {
-                    destination = p1_current_log_index + 1;
-                    p1_log_index = destination;
-                    p1_switch_log[destination].joy_state =
-                        p1_switch_log[previous_index].joy_state;
-                    p1_switch_log[destination].label =
-                        p1_switch_log[previous_index].label;
-                    p1_switch_log[destination].switch_index =
-                        p1_switch_log[previous_index].switch_index;
-                    p1_switch_log[destination].tick =
-                        p1_switch_log[previous_index].tick;
-                }
-            } else if (30 - p1_current_log_index + previous_index > 1) {
-                p1_log_index = p1_current_log_index + 1;
-                if (p1_current_log_index >= 30) {
-                    destination = p1_current_log_index - 30;
-                    p1_log_index = destination;
-                    p1_switch_log[destination].joy_state =
-                        p1_switch_log[previous_index].joy_state;
-                    p1_switch_log[destination].label =
-                        p1_switch_log[previous_index].label;
-                    p1_switch_log[destination].switch_index =
-                        p1_switch_log[previous_index].switch_index;
-                    p1_switch_log[destination].tick =
-                        p1_switch_log[previous_index].tick;
-                }
+        } else if (30 - p1_current_log_index + previous_index > 1) {
+            p1_log_index = p1_current_log_index + 1;
+            if (p1_current_log_index >= 30) {
+                destination = p1_current_log_index - 30;
+                p1_log_index = destination;
+                p1_switch_log[destination].joy_state =
+                    p1_switch_log[previous_index].joy_state;
+                p1_switch_log[destination].label =
+                    p1_switch_log[previous_index].label;
+                p1_switch_log[destination].switch_index =
+                    p1_switch_log[previous_index].switch_index;
+                p1_switch_log[destination].tick =
+                    p1_switch_log[previous_index].tick;
             }
         }
-        p1_current_switch_bit =
-            p1_switch_log[p1_current_log_index].switch_index;
-        p1_current_switch_time =
-            p1_switch_log[p1_current_log_index].tick;
-        return;
     }
+    p1_current_switch_bit =
+        p1_switch_log[p1_current_log_index].switch_index;
+    p1_current_switch_time =
+        p1_switch_log[p1_current_log_index].tick;
+}
+
+static void advance_p2_current_switch(void) {
+    int previous_index;
+    int destination;
 
     previous_index = p2_log_index;
     if (p2_current_log_index != previous_index) {
@@ -3781,6 +3724,14 @@ void advance_my_current_switch(void) {
     }
     p2_current_switch_bit = p2_switch_log[p2_current_log_index].switch_index;
     p2_current_switch_time = p2_switch_log[p2_current_log_index].tick;
+}
+
+void advance_my_current_switch(void) {
+    if (plyr_obj == g_game_info.plyr0.slot.mirror_a) {
+        advance_p1_current_switch();
+    } else {
+        advance_p2_current_switch();
+    }
 }
 
 static float do_my_2nd_fatality_remote(void) {
@@ -3866,26 +3817,16 @@ void pre_attack_chores(void) {
         set_my_state(0x1200);
     }
     if (plyr_pdata->state == 0x120B) {
-        trial_increment_state_value(plyr_pdata->plyr_num, 7, 0);
-        plyr_pdata->block_requirement = 2;
+        set_block_requirement(2);
     }
     xfer_proc(plyr_anim_proc, p_animate);
 }
 
 float x_attack_1(void) {
     AiFightstyleAttack* action;
-    unsigned int* sequences = &jump_table[0].value;
     int joy_state;
 
-    if (plyr_obj == g_game_info.plyr0.slot.mirror_a) {
-        p1_current_log_index = p1_log_index;
-        p1_current_switch_bit = p1_switch_log[p1_log_index].switch_index;
-        p1_current_switch_time = p1_switch_log[p1_log_index].tick;
-    } else {
-        p2_current_log_index = p2_log_index;
-        p2_current_switch_bit = p2_switch_log[p2_log_index].switch_index;
-        p2_current_switch_time = p2_switch_log[p2_log_index].tick;
-    }
+    my_attack_switch_begin();
     trial_increment_state_value(plyr_pdata->plyr_num, 1, 0);
     trial_increment_state_value(
         plyr_pdata->plyr_num, plyr_pdata->player_slot + 8, 0);
@@ -3904,119 +3845,119 @@ float x_attack_1(void) {
     switch (plyr_pdata->character_id) {
     case 0:
         if (his_pdata->hit_count < 2) {
-            scan_switch_sequences(&sequences[0xB78 / 4]);
+            scan_switch_sequences(&scan_scorpion_1[0].value);
         }
         break;
     case 28:
         if (his_pdata->hit_count < 2) {
-            scan_switch_sequences(&sequences[0xC0C / 4]);
+            scan_switch_sequences(&scan_freak_1[0].value);
         }
         break;
     case 5:
-        scan_switch_sequences(&sequences[0x668 / 4]);
+        scan_switch_sequences(&scan_nightwolf_1[0].value);
         break;
     case 21:
-        scan_switch_sequences(&sequences[0xAE0 / 4]);
+        scan_switch_sequences(&scan_jade_1[0].value);
         break;
     case 27:
         if (his_pdata->hit_count < 1) {
             if (plyr_pdata->sidekick_active == 1) {
-                scan_switch_sequences(&sequences[0xD1C / 4]);
+                scan_switch_sequences(&scan_smoke_1[0].value);
             } else {
-                scan_switch_sequences(&sequences[0xD04 / 4]);
+                scan_switch_sequences(&scan_noob_1[0].value);
             }
         }
         break;
     case 14:
-        scan_switch_sequences(&sequences[0x11A0 / 4]);
+        scan_switch_sequences(&scan_skab_1[0].value);
         break;
     case 24:
-        scan_switch_sequences(&sequences[0x124C / 4]);
+        scan_switch_sequences(&scan_cassius_1[0].value);
         break;
     case 6:
-        scan_switch_sequences(&sequences[0x6FC / 4]);
+        scan_switch_sequences(&scan_ermac_1[0].value);
         break;
     case 7:
-        scan_switch_sequences(&sequences[0x81C / 4]);
+        scan_switch_sequences(&scan_ashrah_1[0].value);
         break;
     case 8:
         if (his_pdata->hit_count < 2) {
-            scan_switch_sequences(&sequences[0x8B4 / 4]);
+            scan_switch_sequences(&scan_sindel_1[0].value);
         }
         break;
     case 1:
-        scan_switch_sequences(&sequences[0x930 / 4]);
+        scan_switch_sequences(&scan_baraka_1[0].value);
         break;
     case 12:
         if (his_pdata->hit_count < 5 && moves_his_state_is_not(0x3203) == 1) {
-            scan_switch_sequences(&sequences[0x9AC / 4]);
+            scan_switch_sequences(&scan_kenshi_1[0].value);
         }
         break;
     case 3:
         if (his_pdata->hit_count < 2) {
-            scan_switch_sequences(&sequences[0xA5C / 4]);
+            scan_switch_sequences(&scan_subzero_1[0].value);
         }
         break;
     case 11:
         if (his_pdata->hit_count < 5) {
-            scan_switch_sequences(&sequences[0x5FC / 4]);
+            scan_switch_sequences(&scan_hotaru_1[0].value);
         }
         break;
     case 9:
-        scan_switch_sequences(&sequences[0x564 / 4]);
+        scan_switch_sequences(&scan_limei_1[0].value);
         break;
     case 4:
-        scan_switch_sequences(&sequences[0x798 / 4]);
+        scan_switch_sequences(&scan_mileena_1[0].value);
         break;
     case 10:
-        scan_switch_sequences(&sequences[0x4D0 / 4]);
+        scan_switch_sequences(&scan_boraicho_1[0].value);
         break;
     case 19:
-        scan_switch_sequences(&sequences[0xC80 / 4]);
+        scan_switch_sequences(&scan_kabal_1[0].value);
         break;
     case 22:
         if ((his_pdata->state & 0x400) == 0) {
-            scan_switch_sequences(&sequences[0xE1C / 4]);
+            scan_switch_sequences(&scan_dairou_1[0].value);
         }
         break;
     case 20:
-        scan_switch_sequences(&sequences[0xE9C / 4]);
+        scan_switch_sequences(&scan_kobra_1[0].value);
         break;
     case 23:
-        scan_switch_sequences(&sequences[0x1088 / 4]);
+        scan_switch_sequences(&scan_raiden_1[0].value);
         break;
     case 16:
-        scan_switch_sequences(&sequences[0xFF0 / 4]);
+        scan_switch_sequences(&scan_liukang_1[0].value);
         break;
     case 18:
         if (his_pdata->hit_count < 2) {
-            scan_switch_sequences(&sequences[0x1120 / 4]);
+            scan_switch_sequences(&scan_kira_1[0].value);
         }
         break;
     case 15:
-        scan_switch_sequences(&sequences[0xF44 / 4]);
+        scan_switch_sequences(&scan_tanya_1[0].value);
         break;
     case 25:
         if (his_pdata->hit_count < 2) {
-            scan_switch_sequences(&sequences[0x12E4 / 4]);
+            scan_switch_sequences(&scan_shujinko_1[0].value);
         }
         break;
     case 26:
         if (his_pdata->hit_count < 2) {
-            scan_switch_sequences(&sequences[0x12E4 / 4]);
+            scan_switch_sequences(&scan_shujinko_1[0].value);
         }
         break;
     case 29:
-        scan_switch_sequences(&sequences[0x13D0 / 4]);
+        scan_switch_sequences(&scan_dk_1[0].value);
         break;
     case 31:
-        scan_switch_sequences(&sequences[0x1440 / 4]);
+        scan_switch_sequences(&scan_shaokahn_1[0].value);
         if (plyr_pdata->taunts_performed < 3) {
-            scan_switch_sequences(&sequences[0x146C / 4]);
+            scan_switch_sequences(&scan_shaokahn_1a[0].value);
         }
         break;
     case 30:
-        scan_switch_sequences(&sequences[0x14EC / 4]);
+        scan_switch_sequences(&scan_goro_1[0].value);
         break;
     }
 
@@ -4032,18 +3973,9 @@ float x_attack_1(void) {
 
 float x_attack_2(void) {
     AiFightstyleAttack* action;
-    unsigned int* sequences = &jump_table[0].value;
     int joy_state;
 
-    if (plyr_obj == g_game_info.plyr0.slot.mirror_a) {
-        p1_current_log_index = p1_log_index;
-        p1_current_switch_bit = p1_switch_log[p1_log_index].switch_index;
-        p1_current_switch_time = p1_switch_log[p1_log_index].tick;
-    } else {
-        p2_current_log_index = p2_log_index;
-        p2_current_switch_bit = p2_switch_log[p2_log_index].switch_index;
-        p2_current_switch_time = p2_switch_log[p2_log_index].tick;
-    }
+    my_attack_switch_begin();
     trial_increment_state_value(plyr_pdata->plyr_num, 2, 0);
     trial_increment_state_value(
         plyr_pdata->plyr_num, plyr_pdata->player_slot + 8, 0);
@@ -4061,91 +3993,91 @@ float x_attack_2(void) {
 
     switch (plyr_pdata->character_id) {
     case 11:
-        scan_switch_sequences(&sequences[0x630 / 4]);
+        scan_switch_sequences(&scan_hotaru_2[0].value);
         break;
     case 6:
-        scan_switch_sequences(&sequences[0x714 / 4]);
+        scan_switch_sequences(&scan_ermac_2[0].value);
         break;
     case 16:
-        scan_switch_sequences(&sequences[0x1008 / 4]);
+        scan_switch_sequences(&scan_liukang_2[0].value);
         break;
     case 5:
-        scan_switch_sequences(&sequences[0x6B0 / 4]);
+        scan_switch_sequences(&scan_nightwolf_2[0].value);
         break;
     case 0:
-        scan_switch_sequences(&sequences[0xBC8 / 4]);
+        scan_switch_sequences(&scan_scorpion_2[0].value);
         break;
     case 31:
-        scan_switch_sequences(&sequences[0x1484 / 4]);
+        scan_switch_sequences(&scan_shaokahn_2[0].value);
         break;
     case 7:
-        scan_switch_sequences(&sequences[0x848 / 4]);
+        scan_switch_sequences(&scan_ashrah_2[0].value);
         break;
     case 28:
-        scan_switch_sequences(&sequences[0xC24 / 4]);
+        scan_switch_sequences(&scan_freak_2[0].value);
         break;
     case 14:
-        scan_switch_sequences(&sequences[0x11CC / 4]);
+        scan_switch_sequences(&scan_skab_2[0].value);
         break;
     case 24:
-        scan_switch_sequences(&sequences[0x1280 / 4]);
+        scan_switch_sequences(&scan_cassius_2[0].value);
         break;
     case 1:
-        scan_switch_sequences(&sequences[0x948 / 4]);
+        scan_switch_sequences(&scan_baraka_2[0].value);
         break;
     case 9:
-        scan_switch_sequences(&sequences[0x598 / 4]);
+        scan_switch_sequences(&scan_limei_2[0].value);
         break;
     case 3:
-        scan_switch_sequences(&sequences[0xA90 / 4]);
+        scan_switch_sequences(&scan_subzero_2[0].value);
         break;
     case 12:
-        scan_switch_sequences(&sequences[0x9C8 / 4]);
+        scan_switch_sequences(&scan_kenshi_2[0].value);
         break;
     case 25:
-        scan_switch_sequences(&sequences[0x132C / 4]);
+        scan_switch_sequences(&scan_shujinko_2[0].value);
         break;
     case 26:
-        scan_switch_sequences(&sequences[0x132C / 4]);
+        scan_switch_sequences(&scan_shujinko_2[0].value);
         break;
     case 27:
         if (plyr_pdata->sidekick_active == 1) {
-            scan_switch_sequences(&sequences[0xD68 / 4]);
+            scan_switch_sequences(&scan_smoke_2[0].value);
         } else {
-            scan_switch_sequences(&sequences[0xD34 / 4]);
+            scan_switch_sequences(&scan_noob_2[0].value);
         }
         break;
     case 10:
         if ((his_pdata->state & 0x400) == 0) {
-            scan_switch_sequences(&sequences[0x4E8 / 4]);
+            scan_switch_sequences(&scan_boraicho_2[0].value);
         }
         break;
     case 4:
-        scan_switch_sequences(&sequences[0x7B8 / 4]);
+        scan_switch_sequences(&scan_mileena_2[0].value);
         break;
     case 19:
-        scan_switch_sequences(&sequences[0xC98 / 4]);
+        scan_switch_sequences(&scan_kabal_2[0].value);
         break;
     case 22:
-        scan_switch_sequences(&sequences[0xE54 / 4]);
+        scan_switch_sequences(&scan_dairou_2[0].value);
         break;
     case 20:
-        scan_switch_sequences(&sequences[0xEC8 / 4]);
+        scan_switch_sequences(&scan_kobra_2[0].value);
         break;
     case 23:
-        scan_switch_sequences(&sequences[0x10D8 / 4]);
+        scan_switch_sequences(&scan_raiden_2[0].value);
         break;
     case 15:
-        scan_switch_sequences(&sequences[0xF78 / 4]);
+        scan_switch_sequences(&scan_tanya_2[0].value);
         break;
     case 21:
-        scan_switch_sequences(&sequences[0xB14 / 4]);
+        scan_switch_sequences(&scan_jade_2[0].value);
         break;
     case 29:
-        scan_switch_sequences(&sequences[0x1410 / 4]);
+        scan_switch_sequences(&scan_dk_2[0].value);
         break;
     case 30:
-        scan_switch_sequences(&sequences[0x1520 / 4]);
+        scan_switch_sequences(&scan_goro_2[0].value);
         break;
     }
 
@@ -4160,18 +4092,9 @@ float x_attack_2(void) {
 
 float x_attack_3(void) {
     AiFightstyleAttack* action;
-    unsigned int* sequences = &jump_table[0].value;
     int joy_state;
 
-    if (plyr_obj == g_game_info.plyr0.slot.mirror_a) {
-        p1_current_log_index = p1_log_index;
-        p1_current_switch_bit = p1_switch_log[p1_log_index].switch_index;
-        p1_current_switch_time = p1_switch_log[p1_log_index].tick;
-    } else {
-        p2_current_log_index = p2_log_index;
-        p2_current_switch_bit = p2_switch_log[p2_log_index].switch_index;
-        p2_current_switch_time = p2_switch_log[p2_log_index].tick;
-    }
+    my_attack_switch_begin();
     trial_increment_state_value(plyr_pdata->plyr_num, 3, 0);
     trial_increment_state_value(
         plyr_pdata->plyr_num, plyr_pdata->player_slot + 8, 0);
@@ -4194,87 +4117,87 @@ float x_attack_3(void) {
 
     switch (plyr_pdata->character_id) {
     case 6:
-        scan_switch_sequences(&sequences[0x72C / 4]);
+        scan_switch_sequences(&scan_ermac_3[0].value);
         break;
     case 8:
-        scan_switch_sequences(&sequences[0x8FC / 4]);
+        scan_switch_sequences(&scan_sindel_3[0].value);
         break;
     case 1:
-        scan_switch_sequences(&sequences[0x980 / 4]);
+        scan_switch_sequences(&scan_baraka_3[0].value);
         break;
     case 27:
-        scan_switch_sequences(&sequences[0xD9C / 4]);
+        scan_switch_sequences(&scan_noobsmoke_3[0].value);
         break;
     case 3:
         if (his_pdata->hit_count < 2) {
-            scan_switch_sequences(&sequences[0xAB0 / 4]);
+            scan_switch_sequences(&scan_subzero_3[0].value);
         }
         break;
     case 0:
-        scan_switch_sequences(&sequences[0xBE0 / 4]);
+        scan_switch_sequences(&scan_scorpion_3[0].value);
         break;
     case 28:
-        scan_switch_sequences(&sequences[0xC3C / 4]);
+        scan_switch_sequences(&scan_freak_3[0].value);
         break;
     case 19:
-        scan_switch_sequences(&sequences[0xCCC / 4]);
+        scan_switch_sequences(&scan_kabal_3[0].value);
         break;
     case 14:
-        scan_switch_sequences(&sequences[0x1200 / 4]);
+        scan_switch_sequences(&scan_skab_3[0].value);
         break;
     case 24:
-        scan_switch_sequences(&sequences[0x1298 / 4]);
+        scan_switch_sequences(&scan_cassius_3[0].value);
         break;
     case 9:
-        scan_switch_sequences(&sequences[0x5B0 / 4]);
+        scan_switch_sequences(&scan_limei_3[0].value);
         break;
     case 12:
-        scan_switch_sequences(&sequences[0xA18 / 4]);
+        scan_switch_sequences(&scan_kenshi_3[0].value);
         break;
     case 10:
-        scan_switch_sequences(&sequences[0x51C / 4]);
+        scan_switch_sequences(&scan_boraicho_3[0].value);
         break;
     case 7:
-        scan_switch_sequences(&sequences[0x884 / 4]);
+        scan_switch_sequences(&scan_ashrah_3[0].value);
         break;
     case 22:
-        scan_switch_sequences(&sequences[0xE6C / 4]);
+        scan_switch_sequences(&scan_dairou_3[0].value);
         break;
     case 23:
-        scan_switch_sequences(&sequences[0x10F0 / 4]);
+        scan_switch_sequences(&scan_raiden_3[0].value);
         break;
     case 18:
-        scan_switch_sequences(&sequences[0x1138 / 4]);
+        scan_switch_sequences(&scan_kira_3[0].value);
         break;
     case 4:
-        scan_switch_sequences(&sequences[0x7D0 / 4]);
+        scan_switch_sequences(&scan_mileena_3[0].value);
         break;
     case 15:
         if (his_pdata->hit_count < 5) {
-            scan_switch_sequences(&sequences[0xFC0 / 4]);
+            scan_switch_sequences(&scan_tanya_3[0].value);
         }
         break;
     case 21:
-        scan_switch_sequences(&sequences[0xB48 / 4]);
+        scan_switch_sequences(&scan_jade_3[0].value);
         break;
     case 16:
-        scan_switch_sequences(&sequences[0x103C / 4]);
+        scan_switch_sequences(&scan_liukang_3[0].value);
         break;
     case 29:
-        scan_switch_sequences(&sequences[0x1428 / 4]);
+        scan_switch_sequences(&scan_dk_3[0].value);
         break;
     case 25:
-        scan_switch_sequences(&sequences[0x1358 / 4]);
+        scan_switch_sequences(&scan_shujinko_3[0].value);
         break;
     case 26:
-        scan_switch_sequences(&sequences[0x1358 / 4]);
+        scan_switch_sequences(&scan_shujinko_3[0].value);
         break;
     case 31:
-        scan_switch_sequences(&sequences[0x14D4 / 4]);
+        scan_switch_sequences(&scan_shaokahn_3[0].value);
         break;
     case 30:
         if ((his_pdata->state & 0x400) == 0) {
-            scan_switch_sequences(&sequences[0x1538 / 4]);
+            scan_switch_sequences(&scan_goro_3[0].value);
         }
         break;
     }
@@ -4290,19 +4213,8 @@ float x_attack_3(void) {
 
 float x_attack_4(void) {
     AiFightstyleAttack* action;
-    unsigned int* sequences;
     int joy_state;
-
-    sequences = &jump_table[0].value;
-    if (plyr_obj == g_game_info.plyr0.slot.mirror_a) {
-        p1_current_log_index = p1_log_index;
-        p1_current_switch_bit = p1_switch_log[p1_log_index].switch_index;
-        p1_current_switch_time = p1_switch_log[p1_log_index].tick;
-    } else {
-        p2_current_log_index = p2_log_index;
-        p2_current_switch_bit = p2_switch_log[p2_log_index].switch_index;
-        p2_current_switch_time = p2_switch_log[p2_log_index].tick;
-    }
+    my_attack_switch_begin();
     trial_increment_state_value(plyr_pdata->plyr_num, 4, 0);
     trial_increment_state_value(
         plyr_pdata->plyr_num, plyr_pdata->player_slot + 8, 0);
@@ -4325,83 +4237,83 @@ float x_attack_4(void) {
     switch (plyr_pdata->character_id) {
     case 6:
         if (his_pdata->hit_count < 5 && moves_his_state_is_not(0x3203) == 1) {
-            scan_switch_sequences(&sequences[0x760 / 4]);
+            scan_switch_sequences(&scan_ermac_4[0].value);
         }
         break;
     case 28:
         scan_switch_sequences(scan_freak_4);
         break;
     case 36:
-        scan_switch_sequences(&sequences[0xC68 / 4]);
+        scan_switch_sequences(&scan_kunglao_4[0].value);
         break;
     case 5:
-        scan_switch_sequences(&sequences[0x6E4 / 4]);
+        scan_switch_sequences(&scan_nightwolf_4[0].value);
         break;
     case 14:
-        scan_switch_sequences(&sequences[0x1218 / 4]);
+        scan_switch_sequences(&scan_skab_4[0].value);
         break;
     case 4:
-        scan_switch_sequences(&sequences[0x7F0 / 4]);
+        scan_switch_sequences(&scan_mileena_4[0].value);
         break;
     case 7:
-        scan_switch_sequences(&sequences[0x89C / 4]);
+        scan_switch_sequences(&scan_ashrah_4[0].value);
         break;
     case 11:
-        scan_switch_sequences(&sequences[0x650 / 4]);
+        scan_switch_sequences(&scan_hotaru_4[0].value);
         break;
     case 24:
-        scan_switch_sequences(&sequences[0x12CC / 4]);
+        scan_switch_sequences(&scan_cassius_4[0].value);
         break;
     case 9:
-        scan_switch_sequences(&sequences[0x5C8 / 4]);
+        scan_switch_sequences(&scan_limei_4[0].value);
         break;
     case 12:
-        scan_switch_sequences(&sequences[0xA44 / 4]);
+        scan_switch_sequences(&scan_kenshi_4[0].value);
         break;
     case 3:
-        scan_switch_sequences(&sequences[0xAC8 / 4]);
+        scan_switch_sequences(&scan_subzero_4[0].value);
         break;
     case 10:
-        scan_switch_sequences(&sequences[0x54C / 4]);
+        scan_switch_sequences(&scan_boraicho_4[0].value);
         break;
     case 19:
         if (his_pdata->hit_count < 2 && his_pdata->state != 0x421A) {
-            scan_switch_sequences(&sequences[0xCEC / 4]);
+            scan_switch_sequences(&scan_kabal_4[0].value);
         }
         break;
     case 20:
-        scan_switch_sequences(&sequences[0xF10 / 4]);
+        scan_switch_sequences(&scan_kobra_4[0].value);
         break;
     case 23:
-        scan_switch_sequences(&sequences[0x1108 / 4]);
+        scan_switch_sequences(&scan_raiden_4[0].value);
         break;
     case 18:
-        scan_switch_sequences(&sequences[0x116C / 4]);
+        scan_switch_sequences(&scan_kira_4[0].value);
         break;
     case 27:
         if (plyr_pdata->sidekick_active == 1) {
-            scan_switch_sequences(&sequences[0xDC8 / 4]);
+            scan_switch_sequences(&scan_smoke_4[0].value);
         } else {
-            scan_switch_sequences(&sequences[0xDFC / 4]);
+            scan_switch_sequences(&scan_noob_4[0].value);
         }
         break;
     case 21:
-        scan_switch_sequences(&sequences[0xB60 / 4]);
+        scan_switch_sequences(&scan_jade_4[0].value);
         break;
     case 15:
-        scan_switch_sequences(&sequences[0xFD8 / 4]);
+        scan_switch_sequences(&scan_tanya_4[0].value);
         break;
     case 16:
-        scan_switch_sequences(&sequences[0x1070 / 4]);
+        scan_switch_sequences(&scan_liukang_4[0].value);
         break;
     case 25:
         if (his_pdata->hit_count < 5 && moves_his_state_is_not(0x3203) == 1) {
-            scan_switch_sequences(&sequences[0x13A0 / 4]);
+            scan_switch_sequences(&scan_shujinko_4[0].value);
         }
         break;
     case 26:
         if (his_pdata->hit_count < 5 && moves_his_state_is_not(0x3203) == 1) {
-            scan_switch_sequences(&sequences[0x13A0 / 4]);
+            scan_switch_sequences(&scan_shujinko_4[0].value);
         }
         break;
     }
@@ -4415,16 +4327,23 @@ float x_attack_4(void) {
     return 1.0f;
 }
 
+static void register_plyr_throw(unsigned int script) {
+    temp_throw_switch.opcode = 2;
+    temp_throw_switch.argument = script;
+}
+
+static void register_temp_throw(int script) {
+    temp_throw_switch.opcode = 4;
+    temp_throw_switch.argument = script;
+}
+
 static float x_attack_5_remote(void) {
     pre_attack_chores();
     if (plyr_pdata->status_data->throw_script == 0) {
-        temp_throw_switch.opcode = 4;
-        temp_throw_switch.argument = 0x8F;
+        register_temp_throw(0x8F);
         moves_dispatch_attack(&temp_throw_switch);
     } else if (is_big_boss(plyr_pdata) == 0) {
-        unsigned int throw_script = plyr_pdata->status_data->throw_script;
-        temp_throw_switch.opcode = 2;
-        temp_throw_switch.argument = throw_script;
+        register_plyr_throw(plyr_pdata->status_data->throw_script);
         moves_dispatch_attack(&temp_throw_switch);
     }
     set_my_state(0);
@@ -4436,15 +4355,7 @@ static float x_attack_5_remote(void) {
 float x_attack_5(void) {
     unsigned int throw_script;
 
-    if (plyr_obj == g_game_info.plyr0.slot.mirror_a) {
-        p1_current_log_index = p1_log_index;
-        p1_current_switch_bit = p1_switch_log[p1_log_index].switch_index;
-        p1_current_switch_time = p1_switch_log[p1_log_index].tick;
-    } else {
-        p2_current_log_index = p2_log_index;
-        p2_current_switch_bit = p2_switch_log[p2_log_index].switch_index;
-        p2_current_switch_time = p2_switch_log[p2_log_index].tick;
-    }
+    my_attack_switch_begin();
     trial_increment_state_value(
         plyr_pdata->plyr_num, plyr_pdata->player_slot + 8, 0);
     plyr_pdata->blocking_disabled = 1;
@@ -4461,12 +4372,10 @@ float x_attack_5(void) {
     pre_attack_chores();
     throw_script = plyr_pdata->status_data->throw_script;
     if (throw_script == 0) {
-        temp_throw_switch.opcode = 4;
-        temp_throw_switch.argument = 0x8F;
+        register_temp_throw(0x8F);
         moves_dispatch_attack(&temp_throw_switch);
     } else {
-        temp_throw_switch.opcode = 2;
-        temp_throw_switch.argument = throw_script;
+        register_plyr_throw(throw_script);
         moves_dispatch_attack(&temp_throw_switch);
     }
     set_my_state(0);
@@ -4654,23 +4563,10 @@ static float fn_stub1(void) {
 }
 
 static float x_pickup(void) {
-    MkObj* object;
     BgndDisplayedItem* nearby_pickup;
     Vec offset;
-    int found;
 
-    nearby_pickup = 0;
-    object = plyr_obj;
-    if ((plyr_pdata->state & 0x200) != 0 ||
-        is_plyr_airborn(object, plyr_pdata) == 1) {
-        found = 0;
-    } else {
-        found = moves_find_nearby_pickup(
-            object, &g_game_info.field_64,
-            &nearby_pickup, &offset);
-    }
-
-    if (found == 1) {
+    if (am_i_allowed_to_pickup_an_available_weapon(plyr_obj, &nearby_pickup, &offset) == 1) {
         do_pickup(nearby_pickup, &offset, 1);
     }
     aproc->vtbl->jump_sleep(j_exit, 0.0f);
@@ -5077,17 +4973,13 @@ float throw_spear(void) {
     float attack_ticks;
 
     set_my_secondary_state(0x101);
-    trial_increment_state_value(plyr_pdata->plyr_num, 6, 0);
-    plyr_pdata->block_requirement = 0;
+    set_block_requirement(0);
     plyr_pdata->saved_position_x = plyr_obj->pos.value.x;
     plyr_pdata->saved_position_z = plyr_obj->pos.value.z;
     plyr_pdata->duck_reaction_active = 1;
     trial_register_attack(get_player_number(plyr_obj), 3, 0x33);
 
-    spear_proc = MK_LIVE(plyr_pdata->spear_proc, plyr_pdata->spear_proc_instance);
-    if (spear_proc != 0) {
-        xfer_proc(spear_proc, p_sc_spear_kill);
-    }
+    kill_spear();
 
     if (plyr_pdata->character_id != 0x19 && plyr_pdata->character_id != 0x1A) {
         blend_to_ani(plyr_pdata->animation_data[0], 0x43, 0.1f);
@@ -5131,10 +5023,7 @@ float throw_spear(void) {
 
     if (!g_game_info.flag_bits.lens_flare_enabled) {
         if (g_game_info.pause_flag_bits.fatality_window == 1) {
-            spear_proc = MK_LIVE(plyr_pdata->spear_proc, plyr_pdata->spear_proc_instance);
-            if (spear_proc != 0) {
-                xfer_proc(spear_proc, p_sc_spear_kill);
-            }
+            kill_spear();
         }
     } else if (his_pdata->state == 0x604 || his_pdata->state == 0x603) {
         aproc->vtbl->jump_sleep(tug_in_spear, 0.0f);
@@ -5423,7 +5312,7 @@ void start_special_weapon_monitor(int unused) {
         return;
     }
 
-    moves_select_special_weapon_style(plyr_pdata);
+    register_first_weapons_moveset_to_specials_weapons_moveset();
 
     if (plyr_pdata->mirror_slots == &plyr_pdata->fighter_definition->mirror_slots) {
         return;
@@ -5609,8 +5498,7 @@ static float p_scorpion_scale(void) {
     return 1.0f;
 }
 
-void start_scorpion_teleport_scale(
-    ScriptRawArgs* script_args, float scale_rate, float hold_ticks) {
+void start_scorpion_teleport_scale(float scale_rate, float hold_ticks) {
     struct MovesScalePdata* data;
     MkProc* proc;
 
@@ -5733,5 +5621,3 @@ void kobra_teleport_position(void) {
     clear_my_face_opponent_flag();
     bgnd_clear_danger_zone_callback(plyr_pdata);
 }
-
-#undef MOVES_BLOCK_BODY

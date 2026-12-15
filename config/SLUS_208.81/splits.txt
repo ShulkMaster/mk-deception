@@ -12,6 +12,30 @@ Sections:
 	.sbss       type:bss align:8 start:0x005D6280 end:0x005D7700
 	.bss        type:bss align:16 start:0x005D7700 end:0x00759700
 
+plyr.o:
+	.text       start:0x0012EF90 end:0x0013583C
+
+cam.o:
+	.text       start:0x00179D80 end:0x001893A0
+
+ejb.o:
+	.text       start:0x001EFE60 end:0x001FE2E4
+
+ai.o:
+	.text       start:0x00240E20 end:0x0025BBAC
+
+blood.o:
+	.text       start:0x00270B80 end:0x00274DE4
+
+settings.o:
+	.text       start:0x0028C950 end:0x0028D328
+
+projectile.o:
+	.text       start:0x003CD510 end:0x003D1010
+
+ladder.o:
+	.text       start:0x003E7680 end:0x003E937C
+
 mwMem.o:
 	.text       start:0x003B9CF0 end:0x003BB9E0
 	.data       start:0x00569AA0 end:0x00569AAC
@@ -78,3 +102,9 @@ mk_mem.o:
 
 minigames.o:
 	.text       start:0x002D6DD0 end:0x002E993C
+
+weapon.o:
+	.text       start:0x00227B70 end:0x00229D98
+
+collision.o:
+	.text       start:0x001978A0 end:0x001A0CCC

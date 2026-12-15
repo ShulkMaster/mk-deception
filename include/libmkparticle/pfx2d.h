@@ -5,12 +5,6 @@
 extern "C" {
 #endif
 
-typedef struct PfxNativeRasterView {
-    char pad00[0x28];
-    int width;
-    int height;
-} PfxNativeRasterView;
-
 typedef struct RwTexture RwTexture;
 
 typedef struct Pfx2dVert {

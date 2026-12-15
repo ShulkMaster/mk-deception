@@ -360,9 +360,7 @@ static inline void build_col_shape_sphere(
     shape->type = 1;
     shape->sphere.radius = radius;
     if (center != 0) {
-        shape->sphere.center.x = center->x;
-        shape->sphere.center.y = center->y;
-        shape->sphere.center.z = center->z;
+        gxVectCopy(&shape->sphere.center, center);
     } else {
         shape->sphere.center.x = shape->sphere.center.y =
             shape->sphere.center.z = 0.0f;
@@ -436,7 +434,6 @@ static inline void update_col_node(
 static inline void update_all_collision_flags(
     MkPtr** list, unsigned int flags, int toggle) {
     MkPtr* item;
-    MkPtr* next;
     CollisionObj* object;
 
     if (list == 0) {
@@ -446,9 +443,7 @@ static inline void update_all_collision_flags(
     while (item != 0) {
         object = (CollisionObj*)item->hdr;
         if (item->instance != object->hdr.instance) {
-            next = item->next;
-            discard_stale_mkptr(item);
-            item = next;
+            item = discard_stale_mkptr_and_advance(item);
         } else if (toggle != 0) {
             object->flags ^= flags;
             item = item->next;
@@ -462,7 +457,6 @@ static inline void update_all_collision_flags(
 static inline int is_point_inside_any_of_these_collisions_with_buffer(
     MkPtr** list, const Vec* point, float radius) {
     MkPtr* item;
-    MkPtr* next;
     CollisionObj* object;
 
     if (mklist_is_valid(list)) {
@@ -470,9 +464,7 @@ static inline int is_point_inside_any_of_these_collisions_with_buffer(
         while (item != 0) {
             object = (CollisionObj*)item->hdr;
             if (item->instance != object->hdr.instance) {
-                next = item->next;
-                discard_stale_mkptr(item);
-                item = next;
+                item = discard_stale_mkptr_and_advance(item);
                 continue;
             }
             if (is_point_inside_shape_with_buffer(
@@ -504,14 +496,10 @@ static inline void initialize_vertical_collision_cylinder(
     float height) {
     shape->type = 2;
     shape->cylinder.radius = radius;
-    shape->cylinder.axis.value.x = UNITVECT_Y.x;
-    shape->cylinder.axis.value.y = UNITVECT_Y.y;
-    shape->cylinder.axis.value.z = UNITVECT_Y.z;
+    gxVectCopy(&shape->cylinder.axis.value, &UNITVECT_Y);
     shape->cylinder.height = height;
 
-    shape->cylinder.center.value.x = center->x;
-    shape->cylinder.center.value.y = center->y;
-    shape->cylinder.center.value.z = center->z;
+    gxVectCopy(&shape->cylinder.center.value, center);
 }
 
 static inline float ray_intersection_with_box_face(
@@ -604,7 +592,7 @@ static inline void calculate_radius_for_vertical_box(CollisionShape* shape) {
     CollisionBox* box;
     int index;
 
-    if ((int)shape->type == 3) {
+    if (shape->type == 3) {
         box = &shape->box;
         get_center_for_box(&center, box);
         for (index = 0; index < 4; index++) {
@@ -662,9 +650,7 @@ static inline int repel_box_quad(
     struct CollisionRepelInfo* info, Vec* retained_center, int* retained) {
     if (repel_cylinder_and_quad(cylinder, side, info, 1) != 0) {
         if (*retained == 0) {
-            retained_center->x = cylinder->cylinder.center.value.x;
-            retained_center->y = cylinder->cylinder.center.value.y;
-            retained_center->z = cylinder->cylinder.center.value.z;
+            gxVectCopy(retained_center, &cylinder->cylinder.center.value);
             if (info->preserve_first_contact == 0) {
                 *retained = 1;
             }
@@ -903,13 +889,12 @@ void set_collision_render_state(int enabled) {
     g_game_info.pause_flag_bits.paused = enabled;
 }
 
-#pragma optimization_level 0
-void update_collision_obj_pos(CollisionObj* object, const Vec* position) {
+void update_collision_obj_pos(CollisionObj* object, Vec* position) {
     switch (object->shape.type & 7) {
-    case 1:
-        break;
     case 2:
         gxVectCopy(&object->shape.cylinder.center.value, position);
+        break;
+    case 1:
         break;
     case 3:
         return;
@@ -919,7 +904,6 @@ void update_collision_obj_pos(CollisionObj* object, const Vec* position) {
         return;
     }
 }
-#pragma optimization_level reset
 
 static void update_player_collision_nodes(PlayerCollisionData* collision) {
     unsigned int index;
@@ -1350,9 +1334,9 @@ static void render_konquest_collision_obj(MkHdr* hdr) {
 
     object = (CollisionObj*)hdr;
 
-    if ((int)(object->shape.type & 7) == 2) {
+    if ((object->shape.type & 7) == 2) {
         render_col_shape_inline(&object->shape, &rgba_cyan);
-    } else if ((int)(object->shape.type & 7) == 4) {
+    } else if ((object->shape.type & 7) == 4) {
         render_col_shape_inline(&object->shape, &rgba_green);
     } else {
         render_col_shape_inline(&object->shape, &rgba_blue);
@@ -1402,7 +1386,6 @@ static void render_konquest_shadow_objects(MkHdr* hdr) {
 static void render_player_joints(PlayerCollisionData* collision) {
     CollisionShape shape;
     unsigned int index;
-
 
     if (collision->joints != 0) {
         for (index = 0; index < collision->joint_count; index++) {
@@ -1519,6 +1502,31 @@ void render_collision_regions(void) {
     set_render_state(8, saved_state_8);
 }
 
+static inline void get_center_for_sphere(Vec* center, const CollisionSphere* sphere) {
+    gxVectCopy(center, &sphere->center);
+}
+
+static inline void get_center_for_cylinder(Vec* center, const CollisionCylinder* cylinder) {
+    gxVectCopy(center, &cylinder->center.value);
+    v3_x_v_add_v3(center, &cylinder->axis.value, 0.5f * cylinder->height);
+}
+
+static inline void get_center_for_quad(Vec* center, const CollisionQuad* quad) {
+    gxVectCopy(center, &quad->vertices[0].value);
+    center->x += quad->vertices[1].value.x;
+    center->y += quad->vertices[1].value.y;
+    center->z += quad->vertices[1].value.z;
+    center->x += quad->vertices[2].value.x;
+    center->y += quad->vertices[2].value.y;
+    center->z += quad->vertices[2].value.z;
+    center->x += quad->vertices[3].value.x;
+    center->y += quad->vertices[3].value.y;
+    center->z += quad->vertices[3].value.z;
+    center->x = 0.25f * center->x;
+    center->y = 0.25f * center->y;
+    center->z = 0.25f * center->z;
+}
+
 static void xz_unit_vector_to_shape(
     Vec* result, CollisionShape* shape, Vec* point) {
     int type;
@@ -1562,42 +1570,22 @@ static void get_center_for_shape(const CollisionShape* shape, Vec* center) {
 
     kind = shape->type & 7;
     if (kind == 2) {
-        center->x = shape->cylinder.center.value.x;
-        center->y = shape->cylinder.center.value.y;
-        center->z = shape->cylinder.center.value.z;
-        v3_x_v_add_v3(
-            center, &shape->cylinder.axis.value, 0.5f * shape->cylinder.height);
+        get_center_for_cylinder(center, &shape->cylinder);
     } else if (kind == 3) {
         get_center_for_box(center, &shape->box);
     } else if (kind == 4) {
-        center->x = shape->quad.vertices[0].value.x;
-        center->y = shape->quad.vertices[0].value.y;
-        center->z = shape->quad.vertices[0].value.z;
-        center->x += shape->quad.vertices[1].value.x;
-        center->y += shape->quad.vertices[1].value.y;
-        center->z += shape->quad.vertices[1].value.z;
-        center->x += shape->quad.vertices[2].value.x;
-        center->y += shape->quad.vertices[2].value.y;
-        center->z += shape->quad.vertices[2].value.z;
-        center->x += shape->quad.vertices[3].value.x;
-        center->y += shape->quad.vertices[3].value.y;
-        center->z += shape->quad.vertices[3].value.z;
-        center->x = 0.25f * center->x;
-        center->y = 0.25f * center->y;
-        center->z = 0.25f * center->z;
+        get_center_for_quad(center, &shape->quad);
     } else if (kind == 1) {
-        center->x = shape->sphere.center.x;
-        center->y = shape->sphere.center.y;
-        center->z = shape->sphere.center.z;
+        get_center_for_sphere(center, &shape->sphere);
     }
 }
 
 static int collide_sphere_and_quad(
     const CollisionShape* sphere, const CollisionShape* quad) {
-    Vec normal __attribute__((aligned(16)));
-    Vec inward __attribute__((aligned(16)));
-    Vec edge_1 __attribute__((aligned(16)));
-    Vec edge_0 __attribute__((aligned(16)));
+    MKVECTOR normal;
+    MKVECTOR inward;
+    MKVECTOR edge_1;
+    MKVECTOR edge_0;
     float sphere_plane;
     float quad_plane;
     Vec edge;
@@ -1947,27 +1935,33 @@ int collide_sphere_vs_plyr(
     return collide_shape_vs_plyr(player, &shape);
 }
 
+static inline void build_col_shape_cylinder_w_ang(
+    CollisionShape* shape, const Vec* angles, const Vec* center,
+    float radius, float height) {
+    shape->type = 2;
+    shape->cylinder.radius = radius;
+    shape->cylinder.height = height;
+    if (center != 0) {
+        gxVectCopy(&shape->cylinder.center.value, center);
+    } else {
+        shape->cylinder.center.value.x = 0.0f;
+        shape->cylinder.center.value.y = 0.0f;
+        shape->cylinder.center.value.z = 0.0f;
+    }
+    if (angles != 0) {
+        uv_from_angles_xy(
+            &shape->cylinder.axis.value, angles->x, angles->y);
+    } else {
+        gxVectCopy(&shape->cylinder.axis.value, &UNITVECT_Z);
+    }
+}
+
 int collide_cylinder_vs_plyr(
     PlyrInfo* player, Vec* center, const Vec* angles,
     float radius, float height) {
     CollisionShape shape;
 
-    shape.type = 2;
-    shape.cylinder.radius = radius;
-    shape.cylinder.height = height;
-    if (center != 0) {
-        gxVectCopy(&shape.cylinder.center.value, center);
-    } else {
-        shape.cylinder.center.value.x = 0.0f;
-        shape.cylinder.center.value.y = 0.0f;
-        shape.cylinder.center.value.z = 0.0f;
-    }
-    if (angles != 0) {
-        uv_from_angles_xy(
-            &shape.cylinder.axis.value, angles->x, angles->y);
-    } else {
-        gxVectCopy(&shape.cylinder.axis.value, &UNITVECT_Z);
-    }
+    build_col_shape_cylinder_w_ang(&shape, angles, center, radius, height);
     return collide_shape_vs_plyr(player, &shape);
 }
 
@@ -2198,24 +2192,16 @@ static void render_col_shape_as_box(
     corners[1].x = shape->box.corners[2].value.x + displacement.x;
     corners[1].y = shape->box.corners[2].value.y + displacement.y;
     corners[1].z = shape->box.corners[2].value.z + displacement.z;
-    corners[2].x = shape->box.corners[3].value.x;
-    corners[2].y = shape->box.corners[3].value.y;
-    corners[2].z = shape->box.corners[3].value.z;
-    corners[3].x = shape->box.corners[2].value.x;
-    corners[3].y = shape->box.corners[2].value.y;
-    corners[3].z = shape->box.corners[2].value.z;
+    gxVectCopy(&corners[2], &shape->box.corners[3].value);
+    gxVectCopy(&corners[3], &shape->box.corners[2].value);
     corners[4].x = shape->box.corners[0].value.x + displacement.x;
     corners[4].y = shape->box.corners[0].value.y + displacement.y;
     corners[4].z = shape->box.corners[0].value.z + displacement.z;
     corners[5].x = shape->box.corners[1].value.x + displacement.x;
     corners[5].y = shape->box.corners[1].value.y + displacement.y;
     corners[5].z = shape->box.corners[1].value.z + displacement.z;
-    corners[6].x = shape->box.corners[0].value.x;
-    corners[6].y = shape->box.corners[0].value.y;
-    corners[6].z = shape->box.corners[0].value.z;
-    corners[7].x = shape->box.corners[1].value.x;
-    corners[7].y = shape->box.corners[1].value.y;
-    corners[7].z = shape->box.corners[1].value.z;
+    gxVectCopy(&corners[6], &shape->box.corners[0].value);
+    gxVectCopy(&corners[7], &shape->box.corners[1].value);
 
     vertex = vertices;
     for (index = 0; index < 8; index++) {
@@ -2237,18 +2223,10 @@ static void render_col_shape_as_quad(
     RwIm3DVertex* vertex;
     int index;
 
-    positions[0].x = shape->quad.vertices[0].value.x;
-    positions[0].y = shape->quad.vertices[0].value.y;
-    positions[0].z = shape->quad.vertices[0].value.z;
-    positions[1].x = shape->quad.vertices[1].value.x;
-    positions[1].y = shape->quad.vertices[1].value.y;
-    positions[1].z = shape->quad.vertices[1].value.z;
-    positions[2].x = shape->quad.vertices[2].value.x;
-    positions[2].y = shape->quad.vertices[2].value.y;
-    positions[2].z = shape->quad.vertices[2].value.z;
-    positions[3].x = shape->quad.vertices[3].value.x;
-    positions[3].y = shape->quad.vertices[3].value.y;
-    positions[3].z = shape->quad.vertices[3].value.z;
+    gxVectCopy(&positions[0], &shape->quad.vertices[0].value);
+    gxVectCopy(&positions[1], &shape->quad.vertices[1].value);
+    gxVectCopy(&positions[2], &shape->quad.vertices[2].value);
+    gxVectCopy(&positions[3], &shape->quad.vertices[3].value);
 
     vertex = vertices;
     for (index = 0; index < 4; index++) {
@@ -2287,15 +2265,11 @@ void build_col_shape_vertical_cylinder(
     float height) {
     shape->type = 2;
     shape->cylinder.radius = radius;
-    shape->cylinder.axis.value.x = UNITVECT_Y.x;
-    shape->cylinder.axis.value.y = UNITVECT_Y.y;
-    shape->cylinder.axis.value.z = UNITVECT_Y.z;
+    gxVectCopy(&shape->cylinder.axis.value, &UNITVECT_Y);
     shape->cylinder.height = height;
 
     if (center != 0) {
-        shape->cylinder.center.value.x = center->x;
-        shape->cylinder.center.value.y = center->y;
-        shape->cylinder.center.value.z = center->z;
+        gxVectCopy(&shape->cylinder.center.value, center);
     } else {
         shape->cylinder.center.value.x = 0.0f;
         shape->cylinder.center.value.y = 0.0f;
@@ -2353,18 +2327,12 @@ static void build_col_shape_vertical_box_from_corners(
 
     shape->box.axis_0_min = corner_2->y;
     shape->box.axis_0_max = corner_0->y;
-    shape->box.corners[0].value.x = corner_2->x;
-    shape->box.corners[0].value.y = corner_2->y;
-    shape->box.corners[0].value.z = corner_2->z;
-    shape->box.corners[1].value.x = corner_1->x;
-    shape->box.corners[1].value.y = corner_1->y;
-    shape->box.corners[1].value.z = corner_1->z;
+    gxVectCopy(&shape->box.corners[0].value, corner_2);
+    gxVectCopy(&shape->box.corners[1].value, corner_1);
     shape->box.corners[2].value.x = corner_0->x;
     shape->box.corners[2].value.z = corner_0->z;
     shape->box.corners[2].value.y = corner_3->y;
-    shape->box.corners[3].value.x = corner_3->x;
-    shape->box.corners[3].value.y = corner_3->y;
-    shape->box.corners[3].value.z = corner_3->z;
+    gxVectCopy(&shape->box.corners[3].value, corner_3);
 }
 
 void build_col_shape_vertical_box(
@@ -3100,10 +3068,7 @@ CollisionObj* add_shape_to_global_collision_list(
     unsigned int flags) {
     CollisionObj* result;
 
-    result = (CollisionObj*)get_mkhdr_generic(sizeof(CollisionObj));
-    if (result != 0) {
-        result->flags = 0;
-    }
+    result = allocate_collision_obj();
 
     if (result != 0) {
         result->shape = *shape;
@@ -3361,9 +3326,7 @@ int repel_against_global_collision_list(
     target_position.z = position->z + movement->z;
     initialize_vertical_collision_cylinder(&shape, &target_position, 0.35f, 2.4f);
     shape.cylinder.center.value.y -= 1.0f;
-    result_position->x = target_position.x;
-    result_position->y = target_position.y;
-    result_position->z = target_position.z;
+    gxVectCopy(result_position, &target_position);
     reverse_direction.x = -movement->x;
     reverse_direction.y = -movement->y;
     reverse_direction.z = -movement->z;
@@ -3496,7 +3459,6 @@ int repel_point_against_global_collision_list_toward_target(
     Vec* target, Vec* start, Vec* result_point,
     unsigned int ignored_flags) {
     CollisionObj* collision;
-    MkPtr* next;
     MkPtr* item;
     Vec direction;
     float segment_length;
@@ -3520,13 +3482,11 @@ int repel_point_against_global_collision_list_toward_target(
         while (item != 0) {
             collision = (CollisionObj*)item->hdr;
             if (item->instance != collision->hdr.instance) {
-                next = item->next;
-                discard_stale_mkptr(item);
-                item = next;
+                item = discard_stale_mkptr_and_advance(item);
                 continue;
             }
             if ((collision->flags & ignored_flags) == 0 &&
-                (int)(collision->shape.type & 7) != 4) {
+                (collision->shape.type & 7) != 4) {
                 inside = is_point_inside_shape_with_buffer(
                     &collision->shape, target, 0.0f);
                 if (inside != 0) {
@@ -3550,7 +3510,6 @@ int repel_point_against_global_collision_list_toward_target(
 
 int collide_segment_against_global_collision_list_quads(
     Vec* start, Vec* end, Vec* hit_point) {
-    MkPtr* next;
     CollisionObj* collision;
     MkPtr* item;
     Vec direction;
@@ -3576,9 +3535,7 @@ int collide_segment_against_global_collision_list_quads(
 
             collision = (CollisionObj*)item->hdr;
             if (item->instance != collision->hdr.instance) {
-                next = item->next;
-                discard_stale_mkptr(item);
-                item = next;
+                item = discard_stale_mkptr_and_advance(item);
                 continue;
             }
             shape_kind = collision->shape.type & 7;
@@ -3612,7 +3569,6 @@ static int repel_shape_against_obstacle_list(
     MkPtr* obstacle_item;
     ArenaObstacle* obstacle;
     MkPtr* collision_item;
-    MkPtr* next;
     int collided;
     int index;
     CollisionObj* collision;
@@ -3637,9 +3593,7 @@ static int repel_shape_against_obstacle_list(
             MkHdr* obstacle_header = obstacle_item->hdr;
 
             if (obstacle_item->instance != obstacle_header->instance) {
-                next = obstacle_item->next;
-                discard_stale_mkptr(obstacle_item);
-                obstacle_item = next;
+                obstacle_item = discard_stale_mkptr_and_advance(obstacle_item);
                 continue;
             }
             obstacle = (ArenaObstacle*)obstacle_header;
@@ -3652,24 +3606,22 @@ static int repel_shape_against_obstacle_list(
                 while (collision_item != 0) {
                     collision = (CollisionObj*)collision_item->hdr;
                     if (collision_item->instance != collision->hdr.instance) {
-                        next = collision_item->next;
-                        discard_stale_mkptr(collision_item);
-                        collision_item = next;
+                        collision_item = discard_stale_mkptr_and_advance(collision_item);
                         continue;
                     }
 
                     collided = 0;
-                    if ((int)(collision->shape.type & 7) == 4) {
+                    if ((collision->shape.type & 7) == 4) {
                         if (repel_a_from_b(
                                 shape, &collision->shape, movement) != 0) {
                             collided = 1;
                         }
-                    } else if ((int)(collision->shape.type & 7) == 2) {
+                    } else if ((collision->shape.type & 7) == 2) {
                         if (repel_a_from_b(
                                 shape, &collision->shape, movement) != 0) {
                             collided = 1;
                         }
-                    } else if ((int)(collision->shape.type & 7) == 3) {
+                    } else if ((collision->shape.type & 7) == 3) {
                         if (repel_a_from_b(
                                 shape, &collision->shape, movement) != 0) {
                             collided = 1;
@@ -4024,16 +3976,13 @@ int is_point_inside_shadow_exclusion_zone(
     const Vec* point, float radius) {
     CollisionObjList* list_object;
     MkPtr* list_item;
-    MkPtr* next;
 
     if (mklist_is_valid(&konquest_shadow_collision_lists)) {
         list_item = konquest_shadow_collision_lists;
         while (list_item != 0) {
             list_object = (CollisionObjList*)list_item->hdr;
             if (list_item->instance != list_object->hdr.instance) {
-                next = list_item->next;
-                discard_stale_mkptr(list_item);
-                list_item = next;
+                list_item = discard_stale_mkptr_and_advance(list_item);
                 continue;
             }
             if (is_point_inside_any_of_these_collisions_with_buffer(

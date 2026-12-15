@@ -77,7 +77,7 @@ static inline void movelist_show_style(MovelistPdata* screen_pdata) {
     movelist_set_pfx_byte_flags(pfx_obj, 0, 0);
 }
 
-void* movelist_get_character_name(void) {
+char* movelist_get_character_name(void) {
     int player_index;
 
     if (pause_player == 1) {
@@ -88,7 +88,7 @@ void* movelist_get_character_name(void) {
     return global_player_data[player_index].name;
 }
 
-void* movelist_get_counter(void) {
+char* movelist_get_counter(void) {
     MovelistPdata* screen_pdata;
 
     screen_pdata = get_screen_pdata();

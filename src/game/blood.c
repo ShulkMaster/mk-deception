@@ -1843,7 +1843,7 @@ void spawn_decal_emitter(
         pfx, g_game_info.bgnd_obj, 0, emitter_index);
     emitter_vm = pfx_get_emitter(
         &pfx->vm, emitter_index);
-    emitter_vm->transform = matrix;
+    emitter_vm->transform = (PfxMatrix*)matrix;
     watcher->matrix_count++;
 }
 
@@ -2693,10 +2693,10 @@ static MkPfx* create_bleed_pfx(
         &pfx->vm.color1B4, definition->red, definition->green,
         definition->blue, definition->alpha);
     pfx->vm.z_bias = definition->field_0C;
-    pfx->vm.texture_frame_time = 1.0f;
-    pfx->vm.texture_frame_count = 0x10;
-    pfx->vm.texture_u_step = 0.25f;
-    pfx->vm.texture_v_step = 0.25f;
+    pfx->vm.texture_anim.frame_time = 1.0f;
+    pfx->vm.texture_anim.frame_count = 0x10;
+    pfx->vm.texture_anim.u_step = 0.25f;
+    pfx->vm.texture_anim.v_step = 0.25f;
     pfx->vm.flag150_40 = 1;
     pfx->vm.flag150_80 = 1;
     mk_insert(&pfx->hdr, &object->bones[bone_id]->list_80);

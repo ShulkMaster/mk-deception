@@ -146,7 +146,7 @@ typedef struct GameInfo {
     int field_08;
     BgndDataTable* section;
     BgndMisc* misc;
-    void* mode_table;
+    struct ChessTableHeader* mode_table;
     int bgnd_id;
     int active_level;
     ScriptSlot* cmdscript;
@@ -214,7 +214,7 @@ typedef struct GameInfo {
     int play_seconds;
     int field_210;
     int field_214;
-    int field_218;
+    unsigned int next_splat_sound_tick;
 } GameInfo;
 
 RETAIL_LAYOUT_CHECK(GameInfoSizeCheck, sizeof(GameInfo) == 0x21C);

@@ -27,20 +27,12 @@ struct ObstacleInfo {
     unsigned int last_id;
 };
 
-struct ConstrainObstacleVtable {
-    MkVtableCastFn fn0;
-    MkVtableCastFn fn1;
-    MkVtableCastFn fn2;
-    MkVtblFn fn3;
-    void (*destroy)(ArenaObstacle*);
-};
-
-struct ConstrainObstacleVtable vtbl_obstacle = {
+MkHdrVtable vtbl_obstacle = {
     not_mkproc,
     not_mkpdata,
     not_mksobj,
     not_mkmaterial,
-    vdestroy_obstacle,
+    (MkHdrDestroyFn)vdestroy_obstacle,
 };
 
 static struct ObstacleInfo obstacle_info_table[8] = {
@@ -85,6 +77,12 @@ static inline float tightrope_projection(const MkObj* object) {
 #define CONSTRAIN_P2_OBJECT (g_game_info.plyr1.slot.mirror_a)
 #define CONSTRAIN_P1_PDATA (g_game_info.plyr0.slot.pdata)
 #define CONSTRAIN_P2_PDATA (g_game_info.plyr1.slot.pdata)
+
+static void destroy_obstacle(ArenaObstacle* obstacle) {
+    if (obstacle->hdr.instance != 0) {
+        obstacle->hdr.typed_vtbl->destroy(&obstacle->hdr);
+    }
+}
 
 void set_background_obstacle_disable_flag(
     int obstacle_id, int disabled) {
@@ -148,10 +146,8 @@ void delete_obstacle_from_background_by_id(int obstacle_id) {
                 discard_stale_mkptr(link);
                 link = next;
             } else {
-                if ((int)obstacle->obstacle_id == obstacle_id &&
-                    obstacle->hdr.instance != 0) {
-                    ((struct ConstrainObstacleVtable*)obstacle->hdr.vtbl)
-                        ->destroy(obstacle);
+                if ((int)obstacle->obstacle_id == obstacle_id) {
+                    destroy_obstacle(obstacle);
                 }
                 link = link->next;
             }
@@ -173,6 +169,13 @@ int get_obstacle_type_from_id(unsigned int obstacle_id) {
     return 8;
 }
 
+static void generate_obstacle_internal_id(ArenaObstacle* obstacle) {
+    obstacle->internal.value = 0;
+    obstacle->internal.bits.flag_0 = 0;
+    obstacle->internal.bits.flag_1 = 0;
+    obstacle->internal.bits.internal_id = next_internal_id++;
+}
+
 ArenaObstacle* add_shape_to_background_obstacle_list(
     const CollisionShape* shape,
     unsigned int obstacle_id) {
@@ -182,10 +185,7 @@ ArenaObstacle* add_shape_to_background_obstacle_list(
     obstacle = (ArenaObstacle*)get_mkhdr(
         &vtbl_obstacle, sizeof(ArenaObstacle));
     if (obstacle != 0) {
-        obstacle->internal.value = 0;
-        obstacle->internal.bits.flag_0 = 0;
-        obstacle->internal.bits.flag_1 = 0;
-        obstacle->internal.bits.internal_id = next_internal_id++;
+        generate_obstacle_internal_id(obstacle);
         obstacle->obstacle_id = 0;
         obstacle->type = 8;
         obstacle->flags_word = 0;
@@ -204,10 +204,7 @@ ArenaObstacle* add_shape_to_background_obstacle_list(
         collision_obj_set_shape(collision, shape);
         mk_insert(&collision->hdr, &obstacle->shapes);
     } else {
-        if (obstacle->hdr.instance != 0) {
-            ((struct ConstrainObstacleVtable*)obstacle->hdr.vtbl)
-                ->destroy(obstacle);
-        }
+        destroy_obstacle(obstacle);
         return 0;
     }
     return obstacle;
@@ -219,10 +216,7 @@ ArenaObstacle* get_obstacle(void) {
     obstacle = (ArenaObstacle*)get_mkhdr(
         &vtbl_obstacle, sizeof(ArenaObstacle));
     if (obstacle != 0) {
-        obstacle->internal.value = 0;
-        obstacle->internal.bits.flag_0 = 0;
-        obstacle->internal.bits.flag_1 = 0;
-        obstacle->internal.bits.internal_id = next_internal_id++;
+        generate_obstacle_internal_id(obstacle);
         obstacle->obstacle_id = 0;
         obstacle->type = 8;
         obstacle->flags_word = 0;
@@ -545,15 +539,49 @@ void set_constrain_last_pos(int player, Vec* position) {
     }
 }
 
-static float p_constrain_players(void) {
+static void keep_players_facing_opponent(void) {
+    float delta_z;
+    float delta_x;
+
+    if (CONSTRAIN_P1_OBJECT != 0 && CONSTRAIN_P2_OBJECT != 0) {
+        delta_x =
+            CONSTRAIN_P2_OBJECT->pos.value.x - CONSTRAIN_P1_OBJECT->pos.value.x;
+        delta_z =
+            CONSTRAIN_P2_OBJECT->pos.value.z - CONSTRAIN_P1_OBJECT->pos.value.z;
+        if (CONSTRAIN_P1_OBJECT->flags.face_opponent) {
+            CONSTRAIN_P1_OBJECT->ang.y =
+                gxMathArcTanYX(delta_x, delta_z);
+        }
+        if (CONSTRAIN_P2_OBJECT->flags.face_opponent) {
+            CONSTRAIN_P2_OBJECT->ang.y =
+                gxMathArcTanYX(-delta_x, -delta_z);
+        }
+    }
+}
+
+static void save_dist_of_players(void) {
+    if (CONSTRAIN_P1_OBJECT != 0) {
+        constrain_state.player[0].position.x = CONSTRAIN_P1_OBJECT->pos.value.x;
+        constrain_state.player[0].position.y = CONSTRAIN_P1_OBJECT->pos.value.y;
+        constrain_state.player[0].position.z = CONSTRAIN_P1_OBJECT->pos.value.z;
+        constrain_state.player[0].projection =
+            CONSTRAIN_P1_OBJECT->pos.value.x * tightrope_uv.x +
+            CONSTRAIN_P1_OBJECT->pos.value.z * tightrope_uv.z;
+    }
+
+    if (CONSTRAIN_P2_OBJECT != 0) {
+        constrain_state.player[1].position.x = CONSTRAIN_P2_OBJECT->pos.value.x;
+        constrain_state.player[1].position.y = CONSTRAIN_P2_OBJECT->pos.value.y;
+        constrain_state.player[1].position.z = CONSTRAIN_P2_OBJECT->pos.value.z;
+        constrain_state.player[1].projection =
+            CONSTRAIN_P2_OBJECT->pos.value.x * tightrope_uv.x +
+            CONSTRAIN_P2_OBJECT->pos.value.z * tightrope_uv.z;
+    }
+}
+
+static void ground_players(void) {
     MkObj* sidekick;
     PlyrPdata* pdata;
-    Vec player_1_bone;
-    Vec player_2_bone;
-    float delta_x;
-    float delta_z;
-
-    tightrope_set_this_tick = 0;
 
     if (CONSTRAIN_P1_OBJECT != 0 &&
         CONSTRAIN_P1_OBJECT->flags.launched) {
@@ -585,21 +613,16 @@ static float p_constrain_players(void) {
             }
         }
     }
+}
 
-    if (CONSTRAIN_P1_OBJECT != 0 && CONSTRAIN_P2_OBJECT != 0) {
-        delta_x =
-            CONSTRAIN_P2_OBJECT->pos.value.x - CONSTRAIN_P1_OBJECT->pos.value.x;
-        delta_z =
-            CONSTRAIN_P2_OBJECT->pos.value.z - CONSTRAIN_P1_OBJECT->pos.value.z;
-        if (CONSTRAIN_P1_OBJECT->flags.face_opponent) {
-            CONSTRAIN_P1_OBJECT->ang.y =
-                gxMathArcTanYX(delta_x, delta_z);
-        }
-        if (CONSTRAIN_P2_OBJECT->flags.face_opponent) {
-            CONSTRAIN_P2_OBJECT->ang.y =
-                gxMathArcTanYX(-delta_x, -delta_z);
-        }
-    }
+static float p_constrain_players(void) {
+    Vec player_1_bone;
+    Vec player_2_bone;
+
+    tightrope_set_this_tick = 0;
+
+    ground_players();
+    keep_players_facing_opponent();
 
     keep_players_on_tightrope();
 
@@ -618,25 +641,15 @@ static float p_constrain_players(void) {
 
     repel_players();
 
-    if (CONSTRAIN_P1_OBJECT != 0) {
-        constrain_state.player[0].position.x = CONSTRAIN_P1_OBJECT->pos.value.x;
-        constrain_state.player[0].position.y = CONSTRAIN_P1_OBJECT->pos.value.y;
-        constrain_state.player[0].position.z = CONSTRAIN_P1_OBJECT->pos.value.z;
-        constrain_state.player[0].projection =
-            CONSTRAIN_P1_OBJECT->pos.value.x * tightrope_uv.x +
-            CONSTRAIN_P1_OBJECT->pos.value.z * tightrope_uv.z;
-    }
-
-    if (CONSTRAIN_P2_OBJECT != 0) {
-        constrain_state.player[1].position.x = CONSTRAIN_P2_OBJECT->pos.value.x;
-        constrain_state.player[1].position.y = CONSTRAIN_P2_OBJECT->pos.value.y;
-        constrain_state.player[1].position.z = CONSTRAIN_P2_OBJECT->pos.value.z;
-        constrain_state.player[1].projection =
-            CONSTRAIN_P2_OBJECT->pos.value.x * tightrope_uv.x +
-            CONSTRAIN_P2_OBJECT->pos.value.z * tightrope_uv.z;
-    }
+    save_dist_of_players();
 
     return 1.0f;
+}
+
+static void repel_player(MkObj* player, float amount) {
+    if (player->flags.bit09_4 != 0) {
+        xz_x_v_add_xz(&player->pos.value, &tightrope_uv, amount);
+    }
 }
 
 static void repel_players(void) {
@@ -667,27 +680,11 @@ static void repel_players(void) {
         projection_1 = tightrope_projection(player_1);
         projection_2 = tightrope_projection(player_2);
         if (projection_1 > projection_2) {
-            if (CONSTRAIN_P1_OBJECT->flags.bit09_4 != 0) {
-                xz_x_v_add_xz(
-                    &CONSTRAIN_P1_OBJECT->pos.value, &tightrope_uv,
-                    repel_strength * (repel_distance * repel_distance));
-            }
-            if (CONSTRAIN_P2_OBJECT->flags.bit09_4 != 0) {
-                xz_x_v_add_xz(
-                    &CONSTRAIN_P2_OBJECT->pos.value, &tightrope_uv,
-                    -repel_strength * (repel_distance * repel_distance));
-            }
+            repel_player(CONSTRAIN_P1_OBJECT, repel_strength * (repel_distance * repel_distance));
+            repel_player(CONSTRAIN_P2_OBJECT, -repel_strength * (repel_distance * repel_distance));
         } else {
-            if (CONSTRAIN_P1_OBJECT->flags.bit09_4 != 0) {
-                xz_x_v_add_xz(
-                    &CONSTRAIN_P1_OBJECT->pos.value, &tightrope_uv,
-                    -repel_strength * (repel_distance * repel_distance));
-            }
-            if (CONSTRAIN_P2_OBJECT->flags.bit09_4 != 0) {
-                xz_x_v_add_xz(
-                    &CONSTRAIN_P2_OBJECT->pos.value, &tightrope_uv,
-                    repel_strength * (repel_distance * repel_distance));
-            }
+            repel_player(CONSTRAIN_P1_OBJECT, -repel_strength * (repel_distance * repel_distance));
+            repel_player(CONSTRAIN_P2_OBJECT, repel_strength * (repel_distance * repel_distance));
         }
     }
 

@@ -94,7 +94,7 @@ void ScreenUtil::PreloadData(int id) {
     m_pClient->PreloadData(id);
 }
 
-int ScreenUtil::IsPreloadDataDone(int id) {
+unsigned int ScreenUtil::IsPreloadDataDone(int id) {
     return m_pClient->IsPreloadDataDone(id);
 }
 

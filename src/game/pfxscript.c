@@ -25,6 +25,8 @@
 #include "platform/main.h"
 #include "rw/rwcore_types.h"
 
+#define PFX_EFFECT_BANK_HANDLE 0xDEADBABE
+
 #ifdef VERSION_GQNE5D
 #define PFX_UPDATE_PROC_PRIORITY 0x2E
 #endif
@@ -41,7 +43,7 @@ struct PfxSpawnTableSlot {
 
 struct PfxScriptEnvironment {
     int active;
-    int field04;
+    int is_parametric;
     MkPfx* source_effect;
     PfxVm* effect;
     PfxVmEmitter* emitter;
@@ -58,7 +60,7 @@ struct PfxScriptEnvironment {
     PfxBehavior* next_behavior;
 };
 
-struct PfxVertexColorArgs {
+struct PfxScriptColorRow {
     unsigned int red;
     unsigned int green;
     unsigned int blue;
@@ -66,20 +68,10 @@ struct PfxVertexColorArgs {
 };
 
 struct PfxLightArgs {
-    unsigned int red;
-    unsigned int green;
-    unsigned int blue;
-    unsigned int alpha;
-    float direction_components[3];
+    struct PfxScriptColorRow color;
+    float attenuation[3];
     int mode;
     Vec position;
-};
-
-struct PfxScriptColorRow {
-    int red;
-    int green;
-    int blue;
-    int alpha;
 };
 
 struct PfxParametricEmitterDescription {
@@ -92,16 +84,14 @@ struct PfxParametricEffectDescription {
     int effect_id;
     char* texture_name;
     struct PfxParametricEmitterDescription* emitter;
-    float* table_a;
-    float* table_b;
+    float* texture_curve;
+    float* size_curve;
     struct PfxScriptColorRow* color_table;
-    float field1C;
-    float field20;
-    float field24;
+    Vec acceleration;
     char pad28[4];
-    float field2C;
+    float vertical_acceleration;
     char pad30[4];
-    float field34;
+    float lifetime;
     float emitter_lifetime;
     float allocation_count;
     int blend_mode;
@@ -204,7 +194,7 @@ static PfxBehavior* behavior_buffer;
 
 static inline void copy_emitter(
     PfxVmEmitter* emitter, PfxVmEmitter* source) {
-    static void* old_ltm;
+    static PfxMatrix* old_ltm;
 
     old_ltm = emitter->transform;
     memcpy(emitter, source, sizeof(*emitter));
@@ -248,10 +238,7 @@ static inline char* parametric_effect_name(
     return name;
 }
 
-static inline void bank_record_effect(MkPfx* effect) {
-    struct PfxBank* bank;
-
-    bank = current_effect_bank;
+static inline void bank_add_fx(struct PfxBank* bank, MkPfx* effect) {
     if (bank->effect_capacity < bank->effect_count) {
         bank->effects[bank->effect_capacity].effect = effect;
         bank->effects[bank->effect_capacity].effect_instance =
@@ -270,7 +257,7 @@ static unsigned int banks_find_owned_fx(
 static void build_step_effect(
     ScriptSlot* script, struct PfxStepEffectDescription* description, int emitter_count);
 static void build_parametric_effect_from_table(
-    ScriptSlot* script, struct PfxParametricEffectDescription* description, int update);
+    ScriptSlot* script, struct PfxParametricEffectDescription* description, int emitter_count);
 static void resolve_pfx_handle(
     int handle, struct PfxResolvedHandle* resolved);
 static void initialize_effect(PfxVm* effect);
@@ -290,7 +277,24 @@ static inline MkPfx* resolve_effect_handle(int handle) {
 
 static float p_update_effects(void);
 
-static inline struct PfxScriptEnvironment* active_pfx_environment(void) {
+static inline PfxVmEmitter* emitter_from_runtime(PfxVm* runtime, int index);
+
+static inline PfxVmEmitter* emitter_from_handle(int handle) {
+    PfxVm* runtime = &resolve_effect_handle(handle)->vm;
+    return emitter_from_runtime(runtime, (handle & 0xF0000) >> 16);
+}
+
+static inline PfxVmEmitter* emitter_from_runtime(PfxVm* runtime, int index) {
+    if (runtime == 0) {
+        return 0;
+    }
+    if (index < 0 || index >= runtime->emitter_count) {
+        return 0;
+    }
+    return &runtime->emitters[index];
+}
+
+static inline struct PfxScriptEnvironment* pfxscript_globals(void) {
     if (pfxscript_environment.active != 0) {
         return &pfxscript_environment;
     }
@@ -338,18 +342,10 @@ MkPfx* pfx_from_handle(unsigned int handle) {
 }
 
 unsigned int fx_next_emitter(unsigned int handle) {
-    struct PfxResolvedHandle resolved;
     MkPfx* effect;
-    int type;
     int emitter_index;
 
-    type = (handle & 0xC000) >> 14;
-    if (type != 1 && type != 2) {
-        effect = 0;
-    } else {
-        resolve_pfx_handle((handle & 0xFFFF3FFF) | 0x4000, &resolved);
-        effect = resolved.effect;
-    }
+    effect = resolve_effect_handle(handle);
 
     if (effect == 0) {
         return 0;
@@ -523,7 +519,7 @@ static inline struct PfxBank* bank_from_handle(unsigned int handle)
 }
 
 unsigned int fx2(unsigned int bank_handle, const char* name) {
-    if (bank_handle != 0xDEADBABE) {
+    if (bank_handle != PFX_EFFECT_BANK_HANDLE) {
         return 0;
     }
     return bank_find_fx(bank_from_handle(bank_handle), name);
@@ -541,14 +537,14 @@ void fx_hide(unsigned int handle, int hidden) {
 void fx_set(unsigned int handle, int field, float value) {
     struct PfxResolvedHandle resolved;
     float* destination;
-    PfxVm* emitters;
+    PfxVm* vm;
 
     resolve_pfx_handle(handle, &resolved);
     if (resolved.effect != 0) {
-        emitters = &resolved.effect->vm;
+        vm = &resolved.effect->vm;
 
         if ((field & 0xF00) == 0x200) {
-            destination = pfx_get_field(emitters, -2, field);
+            destination = pfx_get_field(vm, -2, field);
             if (destination != 0) {
                 *destination = value;
             }
@@ -559,14 +555,14 @@ void fx_set(unsigned int handle, int field, float value) {
 void fx_get_v3(unsigned int handle, int field, Vec* value) {
     struct PfxResolvedHandle resolved;
     Vec* source;
-    PfxVm* emitters;
+    PfxVm* vm;
 
     resolve_pfx_handle(handle, &resolved);
     if (resolved.effect != 0) {
-        emitters = &resolved.effect->vm;
+        vm = &resolved.effect->vm;
 
         if ((field & 0xF00) == 0x200) {
-            source = pfx_get_field(emitters, -2, field);
+            source = pfx_get_field(vm, -2, field);
             if (source != 0) {
                 value->x = source->x;
                 value->y = source->y;
@@ -586,22 +582,9 @@ void fx_set_param_v3(
         effect = resolve_effect_handle(handle);
         if (effect != 0) {
             if (parameter == 0x202) {
-                PfxVm* runtime;
                 PfxVmEmitter* emitter;
-                int emitter_index;
 
-                effect = resolve_effect_handle(handle);
-                runtime = &effect->vm;
-                if (runtime == 0) {
-                    emitter = 0;
-                } else {
-                    emitter_index = (handle & 0xF0000) >> 16;
-                    if (emitter_index < 0 || emitter_index >= runtime->emitter_count) {
-                        emitter = 0;
-                    } else {
-                        emitter = &runtime->emitters[emitter_index];
-                    }
-                }
+                emitter = emitter_from_handle(handle);
                 if (emitter != 0) {
                     target = &emitter->position;
                 }
@@ -636,17 +619,17 @@ void fx_set_render_priority(unsigned int handle, int priority) {
     }
 }
 
-void create_y_mirror_effect(int field_28) {
+void create_y_mirror_effect(int priority) {
     struct PfxScriptEnvironment* environment;
     PfxClone* clone;
     MkObj* render_object;
 
-    environment = active_pfx_environment();
+    environment = pfxscript_globals();
     if (environment->effect != 0) {
-        environment = active_pfx_environment();
+        environment = pfxscript_globals();
         clone = pfx_create_clone(environment->source_effect);
         render_object = pfx_clone_bind_render_to_new_obj(clone, 0xFF00);
-        clone->priority = field_28;
+        clone->priority = priority;
         render_object->scale.x = 1.0f;
         render_object->scale.y = -1.0f;
         render_object->scale.z = 1.0f;
@@ -655,8 +638,8 @@ void create_y_mirror_effect(int field_28) {
     }
 }
 
-void set_vertex_color(const struct PfxVertexColorArgs* color) {
-    struct PfxScriptEnvironment* environment = active_pfx_environment();
+void set_vertex_color(const struct PfxScriptColorRow* color) {
+    struct PfxScriptEnvironment* environment = pfxscript_globals();
     PfxVm* effect;
 
     effect = environment->effect;
@@ -668,7 +651,7 @@ void set_vertex_color(const struct PfxVertexColorArgs* color) {
 }
 
 void set_light(struct PfxLightArgs* light) {
-    struct PfxScriptEnvironment* environment = active_pfx_environment();
+    struct PfxScriptEnvironment* environment = pfxscript_globals();
     PfxVm* effect;
     int component;
 
@@ -676,14 +659,15 @@ void set_light(struct PfxLightArgs* light) {
     if (effect != 0 && !effect->flag150_08) {
         for (component = 0; component < 3; component++) {
             effect->light_attenuation[component] =
-                light->direction_components[component];
+                light->attenuation[component];
         }
         effect->light_position.x = light->position.x;
         effect->light_position.y = light->position.y;
         effect->light_position.z = light->position.z;
         pfx_native_set_rgba(
             &effect->light_color,
-            light->red, light->green, light->blue, light->alpha);
+            light->color.red, light->color.green,
+            light->color.blue, light->color.alpha);
         effect->flag150_08 = 1;
         effect->flag150_04 = light->mode;
     }
@@ -693,7 +677,7 @@ void z_bias(float bias) {
     struct PfxScriptEnvironment* environment;
     PfxVm* effect;
 
-    environment = active_pfx_environment();
+    environment = pfxscript_globals();
     effect = environment->effect;
     if (effect != 0) {
         effect->z_bias = bias;
@@ -704,7 +688,7 @@ void face_y(void) {
     struct PfxScriptEnvironment* environment;
     PfxVm* effect;
 
-    environment = active_pfx_environment();
+    environment = pfxscript_globals();
     effect = environment->effect;
     if (effect != 0) {
         effect->flag151_80 = 1;
@@ -715,7 +699,7 @@ void particle_size(float size) {
     struct PfxScriptEnvironment* environment;
     PfxVm* effect;
 
-    environment = active_pfx_environment();
+    environment = pfxscript_globals();
     effect = environment->effect;
     if (effect != 0 &&
         effect->flag150_40 != 0) {
@@ -723,18 +707,18 @@ void particle_size(float size) {
     }
 }
 
-void set_decal_plane(float* plane) {
+void set_decal_plane(Vec* axes) {
     PfxVm* effect;
 
-    effect = active_pfx_environment()->effect;
+    effect = pfxscript_globals()->effect;
     if (effect != 0) {
         effect->flag150_10 = 1;
-        effect->geometry_axis0.x = plane[0];
-        effect->geometry_axis0.y = plane[1];
-        effect->geometry_axis0.z = plane[2];
-        effect->geometry_axis1.x = plane[3];
-        effect->geometry_axis1.y = plane[4];
-        effect->geometry_axis1.z = plane[5];
+        effect->geometry_axis0.x = axes[0].x;
+        effect->geometry_axis0.y = axes[0].y;
+        effect->geometry_axis0.z = axes[0].z;
+        effect->geometry_axis1.x = axes[1].x;
+        effect->geometry_axis1.y = axes[1].y;
+        effect->geometry_axis1.z = axes[1].z;
     }
 }
 
@@ -742,7 +726,7 @@ void set_aspect_ratio(float x, float y) {
     struct PfxScriptEnvironment* environment;
     PfxVm* effect;
 
-    environment = active_pfx_environment();
+    environment = pfxscript_globals();
     effect = environment->effect;
     if (effect != 0) {
         effect->geometry_scale0 = x;
@@ -754,7 +738,7 @@ void set_bounding_radius(float radius) {
     struct PfxScriptEnvironment* environment;
     PfxVm* effect;
 
-    environment = active_pfx_environment();
+    environment = pfxscript_globals();
     effect = environment->effect;
     if (effect != 0) {
         effect->cull_radius = radius;
@@ -766,8 +750,8 @@ void enable_profiling(int enabled) {
     g_profile_enabled = enabled;
 }
 
-void initial_multiply_float(int unused, float minimum, float maximum) {
-    struct PfxScriptEnvironment* environment = active_pfx_environment();
+void initial_multiply_float(int field, float minimum, float maximum) {
+    struct PfxScriptEnvironment* environment = pfxscript_globals();
     PfxFloatRange range;
 
     if (environment->behavior != 0) {
@@ -775,12 +759,12 @@ void initial_multiply_float(int unused, float minimum, float maximum) {
         range.variation = maximum;
         pfxvm_initial_multiply_float_range(
             environment->behavior,
-            unused, &range);
+            field, &range);
     }
 }
 
-void initial_set_float(int unused, float minimum, float maximum) {
-    struct PfxScriptEnvironment* environment = active_pfx_environment();
+void initial_set_float(int field, float minimum, float maximum) {
+    struct PfxScriptEnvironment* environment = pfxscript_globals();
     PfxFloatRange range;
 
     if (environment->behavior != 0) {
@@ -788,12 +772,12 @@ void initial_set_float(int unused, float minimum, float maximum) {
         range.variation = maximum;
         pfxvm_initial_set_float_range(
             environment->behavior,
-            unused, &range);
+            field, &range);
     }
 }
 
-void initial_divert(int unused, float minimum, float maximum) {
-    struct PfxScriptEnvironment* environment = active_pfx_environment();
+void initial_divert(int field, float minimum, float maximum) {
+    struct PfxScriptEnvironment* environment = pfxscript_globals();
     PfxFloatRange range;
 
     if (environment->behavior != 0) {
@@ -801,14 +785,14 @@ void initial_divert(int unused, float minimum, float maximum) {
         range.variation = maximum;
         pfxvm_initial_divert(
             environment->behavior,
-            unused, &range);
+            field, &range);
     }
 }
 
 void initial_add_v3(int destination, int source) {
     struct PfxScriptEnvironment* environment;
 
-    environment = active_pfx_environment();
+    environment = pfxscript_globals();
     if (environment->behavior != 0) {
         pfxvm_initial_add_v3(
             environment->behavior, destination, source);
@@ -818,14 +802,14 @@ void initial_add_v3(int destination, int source) {
 void initial_reflect(int field) {
     struct PfxScriptEnvironment* environment;
 
-    environment = active_pfx_environment();
+    environment = pfxscript_globals();
     if (environment->behavior != 0) {
         pfxvm_initial_reflect(environment->behavior, field);
     }
 }
 
 void kill_on_y_less_than_field(int field, int reference_field) {
-    struct PfxScriptEnvironment* environment = active_pfx_environment();
+    struct PfxScriptEnvironment* environment = pfxscript_globals();
 
     if (environment->behavior != 0) {
         pfxvm_kill_on_y_less_than_field(
@@ -834,8 +818,8 @@ void kill_on_y_less_than_field(int field, int reference_field) {
 }
 
 void change_on_y_less_than_field(int field, int source) {
-    PfxBehavior* behavior = active_pfx_environment()->behavior;
-    PfxBehavior* next_behavior = active_pfx_environment()->next_behavior;
+    PfxBehavior* behavior = pfxscript_globals()->behavior;
+    PfxBehavior* next_behavior = pfxscript_globals()->next_behavior;
 
     if (behavior != 0 && next_behavior != 0) {
         pfxvm_change_on_y_less_than_field(behavior, field, source, next_behavior);
@@ -843,8 +827,8 @@ void change_on_y_less_than_field(int field, int source) {
 }
 
 void change_on_y_less(int field, float value) {
-    PfxBehavior* behavior = active_pfx_environment()->behavior;
-    PfxBehavior* next_behavior = active_pfx_environment()->next_behavior;
+    PfxBehavior* behavior = pfxscript_globals()->behavior;
+    PfxBehavior* next_behavior = pfxscript_globals()->next_behavior;
 
     if (behavior != 0 && next_behavior != 0) {
         pfxvm_change_on_y_less(behavior, field, value, next_behavior);
@@ -852,8 +836,8 @@ void change_on_y_less(int field, float value) {
 }
 
 void change_on_less(int field, float value) {
-    PfxBehavior* behavior = active_pfx_environment()->behavior;
-    PfxBehavior* next_behavior = active_pfx_environment()->next_behavior;
+    PfxBehavior* behavior = pfxscript_globals()->behavior;
+    PfxBehavior* next_behavior = pfxscript_globals()->next_behavior;
 
     if (behavior != 0 && next_behavior != 0) {
         pfxvm_change_on_less(behavior, field, value, next_behavior);
@@ -861,8 +845,8 @@ void change_on_less(int field, float value) {
 }
 
 void change_on_greater(int field, float value) {
-    PfxBehavior* behavior = active_pfx_environment()->behavior;
-    PfxBehavior* next_behavior = active_pfx_environment()->next_behavior;
+    PfxBehavior* behavior = pfxscript_globals()->behavior;
+    PfxBehavior* next_behavior = pfxscript_globals()->next_behavior;
 
     if (behavior != 0 && next_behavior != 0) {
         pfxvm_change_on_greater(behavior, field, value, next_behavior);
@@ -872,7 +856,7 @@ void change_on_greater(int field, float value) {
 void kill_roundrobin(int field) {
     struct PfxScriptEnvironment* environment;
 
-    environment = active_pfx_environment();
+    environment = pfxscript_globals();
     if (environment->behavior != 0) {
         pfxvm_kill_roundrobin(environment->behavior, field);
     }
@@ -881,7 +865,7 @@ void kill_roundrobin(int field) {
 void kill_percent(float percent) {
     struct PfxScriptEnvironment* environment;
 
-    environment = active_pfx_environment();
+    environment = pfxscript_globals();
     if (environment->behavior != 0) {
         pfxvm_kill_percent(environment->behavior, percent);
     }
@@ -890,7 +874,7 @@ void kill_percent(float percent) {
 void kill_on_greater(int field, float value) {
     struct PfxScriptEnvironment* environment;
 
-    environment = active_pfx_environment();
+    environment = pfxscript_globals();
     if (environment->behavior != 0) {
         pfxvm_kill_on_greater(environment->behavior, field, value);
     }
@@ -899,7 +883,7 @@ void kill_on_greater(int field, float value) {
 void udpate_roundrobin(int field) {
     struct PfxScriptEnvironment* environment;
 
-    environment = active_pfx_environment();
+    environment = pfxscript_globals();
     if (environment->behavior != 0) {
         pfxvm_update_roundrobin(environment->behavior, field);
     }
@@ -908,7 +892,7 @@ void udpate_roundrobin(int field) {
 void update_assign(int destination, int source) {
     struct PfxScriptEnvironment* environment;
 
-    environment = active_pfx_environment();
+    environment = pfxscript_globals();
     if (environment->behavior != 0) {
         pfxvm_update_assign(
             environment->behavior, destination, source);
@@ -917,7 +901,7 @@ void update_assign(int destination, int source) {
 
 void update_texanim_hold(int texture_field, int age_field, float frame_time,
                          int frame_count, int frame_offset) {
-    struct PfxScriptEnvironment* environment = active_pfx_environment();
+    struct PfxScriptEnvironment* environment = pfxscript_globals();
 
     if (environment->behavior != 0) {
         pfxvm_update_animate_texture(
@@ -928,7 +912,7 @@ void update_texanim_hold(int texture_field, int age_field, float frame_time,
 
 void update_texanim(int texture_field, int age_field, float frame_time,
                     int frame_count, int frame_offset) {
-    struct PfxScriptEnvironment* environment = active_pfx_environment();
+    struct PfxScriptEnvironment* environment = pfxscript_globals();
 
     if (environment->behavior != 0) {
         pfxvm_update_animate_texture(
@@ -939,7 +923,7 @@ void update_texanim(int texture_field, int age_field, float frame_time,
 
 void update_fade_alpha2(int color_field, int age_field, float start_time,
                         float duration, int start_alpha, int end_alpha) {
-    struct PfxScriptEnvironment* environment = active_pfx_environment();
+    struct PfxScriptEnvironment* environment = pfxscript_globals();
 
     if (environment->behavior != 0) {
         pfxvm_update_fade_alpha(
@@ -956,7 +940,7 @@ void update_lerp_color(
     unsigned int row_count;
     int index;
 
-    behavior = active_pfx_environment()->behavior;
+    behavior = pfxscript_globals()->behavior;
     if (behavior != 0 && g_pfx_cmo != 0) {
         row_count = get_row_count_for_table_by_pointer(g_pfx_cmo, table);
         if (row_count != 0) {
@@ -978,7 +962,7 @@ void update_lerp_color(
 
 void update_fade_alpha(int color_field, int age_field, float start_time,
                        float duration) {
-    struct PfxScriptEnvironment* environment = active_pfx_environment();
+    struct PfxScriptEnvironment* environment = pfxscript_globals();
 
     if (environment->behavior != 0) {
         pfxvm_update_fade_alpha(
@@ -990,7 +974,7 @@ void update_fade_alpha(int color_field, int age_field, float start_time,
 void update_wrapbox(int field, float scale, float x, float y, float z) {
     struct PfxScriptEnvironment* environment;
 
-    environment = active_pfx_environment();
+    environment = pfxscript_globals();
     if (environment->behavior != 0) {
         pfxvm_update_wrapbox(environment->behavior, field, scale, x, y, z);
     }
@@ -999,7 +983,7 @@ void update_wrapbox(int field, float scale, float x, float y, float z) {
 void update_mul_scalar(int field, float x, float y, float z) {
     struct PfxScriptEnvironment* environment;
 
-    environment = active_pfx_environment();
+    environment = pfxscript_globals();
     if (environment->behavior != 0) {
         pfxvm_update_mul_scalar(environment->behavior, field, x, y, z);
     }
@@ -1008,7 +992,7 @@ void update_mul_scalar(int field, float x, float y, float z) {
 void update_copy(int field) {
     struct PfxScriptEnvironment* environment;
 
-    environment = active_pfx_environment();
+    environment = pfxscript_globals();
     if (environment->behavior != 0) {
         pfxvm_update_copy(environment->behavior, field);
     }
@@ -1017,7 +1001,7 @@ void update_copy(int field) {
 void update_add_constant(int field, float value) {
     struct PfxScriptEnvironment* environment;
 
-    environment = active_pfx_environment();
+    environment = pfxscript_globals();
     if (environment->behavior != 0) {
         pfxvm_update_add_constant(environment->behavior, field, value);
     }
@@ -1026,7 +1010,7 @@ void update_add_constant(int field, float value) {
 void update_add_constant_v3(int field, float x, float y, float z) {
     struct PfxScriptEnvironment* environment;
 
-    environment = active_pfx_environment();
+    environment = pfxscript_globals();
     if (environment->behavior != 0) {
         pfxvm_update_add_constant_v3(environment->behavior, field, x, y, z);
     }
@@ -1034,7 +1018,7 @@ void update_add_constant_v3(int field, float x, float y, float z) {
 
 void update_bounce(int field, int velocity_field, int bounce_count_field,
                    float scale) {
-    struct PfxScriptEnvironment* environment = active_pfx_environment();
+    struct PfxScriptEnvironment* environment = pfxscript_globals();
 
     if (environment->behavior != 0) {
         pfxvm_update_bounce(
@@ -1046,7 +1030,7 @@ void update_bounce(int field, int velocity_field, int bounce_count_field,
 void update_add(int destination, int source) {
     PfxBehavior* behavior;
 
-    behavior = active_pfx_environment()->behavior;
+    behavior = pfxscript_globals()->behavior;
     if (behavior != 0) {
         pfxvm_update_add(behavior, destination, source);
         if ((source & 0xF00) != 0x200) {
@@ -1056,7 +1040,7 @@ void update_add(int destination, int source) {
 }
 
 void update_attract(int field, int target_field, float strength) {
-    struct PfxScriptEnvironment* environment = active_pfx_environment();
+    struct PfxScriptEnvironment* environment = pfxscript_globals();
 
     if (environment->behavior != 0) {
         pfxvm_update_attract(
@@ -1125,9 +1109,9 @@ static inline void animate_effect_texture(
     float width;
     float height;
 
-    environment = active_pfx_environment();
+    environment = pfxscript_globals();
     if (environment->emitter != 0) {
-        environment = active_pfx_environment();
+        environment = pfxscript_globals();
         effect = environment->effect;
         if (effect != 0 && effect->render_texture != 0) {
             texture = effect->render_texture->raster;
@@ -1141,7 +1125,7 @@ static inline void animate_effect_texture(
                 (horizontal_scale * width),
                 (height / (horizontal_scale * (float)vertical_frames)),
                 vertical_frames, speed);
-            effect->texture_mode = 1;
+            effect->texture_anim.mode = 1;
         }
     }
 }
@@ -1153,7 +1137,6 @@ static void build_step_effect(
     int* remaining_effects;
     char* effect_name;
     PfxVm* runtime;
-    PfxVm* script_runtime;
     PfxVmEmitter* emitter;
     PfxVmEmitter* first_emitter;
     PfxVmEmitter* emitter_source;
@@ -1173,7 +1156,7 @@ static void build_step_effect(
     PfxFieldSet next_flags;
     MkPfx* effect;
 
-    environment = active_pfx_environment();
+    environment = pfxscript_globals();
     remaining_effects = environment->remaining_effects;
     if (remaining_effects == 0) {
         return;
@@ -1183,10 +1166,10 @@ static void build_step_effect(
     }
 
     clear_spawn_table_slots(table_slots);
-    active_pfx_environment()->spawn_tables = table_slots;
+    pfxscript_globals()->spawn_tables = table_slots;
     effect_name = description->effect_name;
     memset(&build, 0, sizeof(build));
-    environment = active_pfx_environment();
+    environment = pfxscript_globals();
     build.name = environment->effect_name_override;
     if (build.name == 0) {
         build.name = effect_name;
@@ -1200,11 +1183,11 @@ static void build_step_effect(
         build.flag_bits.emitter_user_data = 1;
     }
 
-    active_pfx_environment()->effect = 0;
-    active_pfx_environment()->texture_name = description->texture->name;
-    active_pfx_environment()->initialization_script =
+    pfxscript_globals()->effect = 0;
+    pfxscript_globals()->texture_name = description->texture->name;
+    pfxscript_globals()->initialization_script =
         description->emitter->initialization_script;
-    environment = active_pfx_environment();
+    environment = pfxscript_globals();
     if (environment->initialization_script == 0U) {
         return;
     }
@@ -1212,18 +1195,18 @@ static void build_step_effect(
     memset(&emitter_template, 0, sizeof(emitter_template));
     g_pfx_cmo = script;
     emitter_template.birth_rate = parametric_birthrate;
-    active_pfx_environment()->emitter = &emitter_template;
+    pfxscript_globals()->emitter = &emitter_template;
     push_script_stack_frame(0);
     cmdscript_setup_execution(
-        script, active_pfx_environment()->initialization_script);
+        script, pfxscript_globals()->initialization_script);
     cmdscript_execute(script);
-    active_pfx_environment()->emitter = 0;
+    pfxscript_globals()->emitter = 0;
     g_pfx_cmo = 0;
 
-    active_pfx_environment()->behavior_count =
+    pfxscript_globals()->behavior_count =
         get_row_count_for_table_by_pointer(
             script, description->behavior_scripts);
-    environment = active_pfx_environment();
+    environment = pfxscript_globals();
     build.behavior_count = environment->behavior_count;
     if (build.behavior_count == 0) {
         return;
@@ -1235,12 +1218,12 @@ static void build_step_effect(
          behavior_index++) {
         behavior = &behavior_buffer[behavior_index];
         memset(behavior, 0, sizeof(*behavior));
-        active_pfx_environment()->behavior = &behavior_buffer[behavior_index];
+        pfxscript_globals()->behavior = &behavior_buffer[behavior_index];
         if (behavior_index < build.behavior_count - 1) {
-            active_pfx_environment()->next_behavior =
+            pfxscript_globals()->next_behavior =
                 &behavior_buffer[behavior_index] + 1;
         } else {
-            active_pfx_environment()->next_behavior = 0;
+            pfxscript_globals()->next_behavior = 0;
         }
         push_script_stack_frame(0);
         cmdscript_setup_execution(
@@ -1292,7 +1275,7 @@ static void build_step_effect(
         scan_fields.particle_flags |= 2;
     }
 
-    active_pfx_environment()->emitter = &emitter_template;
+    pfxscript_globals()->emitter = &emitter_template;
     g_pfx_cmo = script;
     build.emitter_count = emitter_count;
     new_pfx_create_raw_userdata(
@@ -1303,25 +1286,25 @@ static void build_step_effect(
         return;
     }
 
-    environment = active_pfx_environment();
+    environment = pfxscript_globals();
     if (environment->emitter != 0) {
         for (emitter_index = 0;
              emitter_index < effect->vm.emitter_count;
              emitter_index++) {
-            environment = active_pfx_environment();
+            environment = pfxscript_globals();
             emitter_source = environment->emitter;
             emitter = pfx_get_emitter(&effect->vm, emitter_index);
             copy_emitter(emitter, emitter_source);
         }
-        active_pfx_environment()->emitter = effect->vm.emitters;
+        pfxscript_globals()->emitter = effect->vm.emitters;
     }
     g_pfx_cmo = 0;
 
     for (emitter_index = 0; emitter_index < 2; emitter_index++) {
-        if (active_pfx_environment()->spawn_tables[emitter_index].type != 0) {
+        if (pfxscript_globals()->spawn_tables[emitter_index].type != 0) {
             pfx_register_table(
                 &effect->vm, emitter_index,
-                active_pfx_environment()->spawn_tables[emitter_index].table);
+                pfxscript_globals()->spawn_tables[emitter_index].table);
         }
     }
     pfx_copy_behavior_list(&effect->vm, build.behavior_count, behavior_buffer);
@@ -1338,11 +1321,11 @@ static void build_step_effect(
         if (behavior != 0) {
             for (instruction_index = 0;
                  instruction_index <
-                     behavior->update_instruction_count;
+                     behavior->update.count;
                  instruction_index++) {
-                instruction = &behavior->update_instructions[instruction_index];
+                instruction = &behavior->update.instructions[instruction_index];
                 if (instruction->opcode == 0xE) {
-                    instruction->target = &effect->vm.texture_frame_count;
+                    instruction->arguments.texture_anim.frame_source = &effect->vm.texture_anim;
                 }
             }
         }
@@ -1354,24 +1337,24 @@ static void build_step_effect(
     first_emitter->position.y = description->emitter->origin.y;
     first_emitter->position.z = description->emitter->origin.z;
     if (build.flag_bits.emitter_user_data) {
-        memset(first_emitter->pfx_transform, 0,
-               sizeof(*first_emitter->pfx_transform));
-        first_emitter->pfx_transform->elements[0][0] = 1.0f;
-        first_emitter->pfx_transform->elements[1][1] = 1.0f;
-        first_emitter->pfx_transform->elements[2][2] = 1.0f;
-        first_emitter->pfx_transform->elements[3][3] = 1.0f;
-        first_emitter->pfx_transform->elements[3][0] =
+        memset(first_emitter->transform, 0,
+               sizeof(*first_emitter->transform));
+        first_emitter->transform->elements[0][0] = 1.0f;
+        first_emitter->transform->elements[1][1] = 1.0f;
+        first_emitter->transform->elements[2][2] = 1.0f;
+        first_emitter->transform->elements[3][3] = 1.0f;
+        first_emitter->transform->elements[3][0] =
             description->emitter->origin.x;
-        first_emitter->pfx_transform->elements[3][1] =
+        first_emitter->transform->elements[3][1] =
             description->emitter->origin.y;
-        first_emitter->pfx_transform->elements[3][2] =
+        first_emitter->transform->elements[3][2] =
             description->emitter->origin.z;
     }
     effect->depth_bias = description->depth_bias;
     runtime = &effect->vm;
     first_emitter->flags.cycle_paused = 1;
     effect->flag_bits.visible = 0;
-    active_pfx_environment()->source_effect = effect;
+    pfxscript_globals()->source_effect = effect;
     runtime->effect_id = description->effect_id;
     first_emitter->birth_rate = description->emitter_lifetime;
     for (emitter_index = 1;
@@ -1382,12 +1365,11 @@ static void build_step_effect(
             pfx_get_emitter(&effect->vm, 0));
     }
 
-    script_runtime = runtime;
-    script_runtime->color1B4.r = 0xFF;
-    script_runtime->color1B4.g = 0xFF;
-    script_runtime->color1B4.b = 0xFF;
-    script_runtime->color1B4.a = 0xFF;
-    script_runtime->flag150_80 = 1;
+    runtime->color1B4.r = 0xFF;
+    runtime->color1B4.g = 0xFF;
+    runtime->color1B4.b = 0xFF;
+    runtime->color1B4.a = 0xFF;
+    runtime->flag150_80 = 1;
     pfx_render_set_blendmode(runtime, description->blend_mode);
     if (description->texture->frame_count > 1) {
         animate_effect_texture(description->texture->horizontal_scale,
@@ -1397,25 +1379,33 @@ static void build_step_effect(
 
     if (pfx_verify(runtime) != 0) {
         (*remaining_effects)--;
-        bank_record_effect(effect);
+        bank_add_fx(current_effect_bank, effect);
         for (emitter_index = 0;
              emitter_index < runtime->emitter_count;
              emitter_index++) {
             pfx_emitter_reset(pfx_get_emitter(runtime, emitter_index));
         }
-        active_pfx_environment()->spawn_tables = 0;
+        pfxscript_globals()->spawn_tables = 0;
     }
 }
 
-static inline void pfx_reset_behavior_particles(PfxVm* runtime)
-{
+static inline void pfx_kill_all_particles(PfxVm* runtime) {
     int field_index;
 
-    for (field_index = 0;
-         field_index < runtime->behavior_count;
-         field_index++) {
-        runtime->behavior_list[field_index]->particle_count = 0;
+    if (runtime->parametric != 0) {
+        memset(
+            runtime->parametric + 1, 0,
+            runtime->parametric->particle_capacity *
+                sizeof(PfxParametricParticle));
+    } else {
+        for (field_index = 0;
+             field_index < runtime->behavior_count;
+             field_index++) {
+            runtime->behavior_list[field_index]->particle_count = 0;
+        }
     }
+
+    runtime->particle_cursor = 0;
 }
 
 static inline void pfx_reset_effect_emitters(MkPfx* effect) {
@@ -1440,16 +1430,7 @@ void reset_effect(const char* name) {
         runtime = &effect->vm;
         pfx_reset_effect_emitters(effect);
 
-        if (runtime->parametric != 0) {
-            memset(
-                runtime->parametric + 1, 0,
-                runtime->parametric->particle_capacity *
-                    sizeof(PfxParametricParticle));
-        } else {
-            pfx_reset_behavior_particles(runtime);
-        }
-
-        runtime->particle_cursor = 0;
+        pfx_kill_all_particles(runtime);
         runtime->elapsed_time = 0.0f;
     }
 }
@@ -1470,16 +1451,7 @@ void reset_effect_ppfx(MkPfx* effect) {
         pfx_emitter_reset(emitter);
     }
 
-    if (runtime->parametric != 0) {
-        memset(
-            runtime->parametric + 1, 0,
-            runtime->parametric->particle_capacity *
-                sizeof(PfxParametricParticle));
-    } else {
-        pfx_reset_behavior_particles(runtime);
-    }
-
-    runtime->particle_cursor = 0;
+    pfx_kill_all_particles(runtime);
     runtime->elapsed_time = 0.0f;
 }
 
@@ -1496,34 +1468,8 @@ void fx_reset(unsigned int handle) {
 
     runtime = &effect->vm;
     fx_reset_emit(handle);
-    if (runtime->parametric != 0) {
-        memset(
-            runtime->parametric + 1, 0,
-            runtime->parametric->particle_capacity *
-                sizeof(PfxParametricParticle));
-    } else {
-        pfx_reset_behavior_particles(runtime);
-    }
-
-    runtime->particle_cursor = 0;
+    pfx_kill_all_particles(runtime);
     runtime->elapsed_time = 0.0f;
-}
-
-static inline PfxVmEmitter* emitter_from_runtime(PfxVm* runtime, int index);
-
-static inline PfxVmEmitter* emitter_from_handle(int handle) {
-    PfxVm* runtime = &resolve_effect_handle(handle)->vm;
-    return emitter_from_runtime(runtime, (handle & 0xF0000) >> 16);
-}
-
-static inline PfxVmEmitter* emitter_from_runtime(PfxVm* runtime, int index) {
-    if (runtime == 0) {
-        return 0;
-    }
-    if (index < 0 || index >= runtime->emitter_count) {
-        return 0;
-    }
-    return &runtime->emitters[index];
 }
 
 void fx_restart_emit(unsigned int handle) {
@@ -1610,7 +1556,7 @@ void kill_at_plane(float plane) {
     struct PfxScriptEnvironment* environment;
     PfxVm* effect;
 
-    environment = active_pfx_environment();
+    environment = pfxscript_globals();
     effect = environment->effect;
     if (effect != 0) {
         effect->kill_plane = plane;
@@ -1621,7 +1567,7 @@ void set_cycle_emission(int enabled) {
     struct PfxScriptEnvironment* environment;
     PfxVmEmitter* emitter;
 
-    environment = active_pfx_environment();
+    environment = pfxscript_globals();
     emitter = environment->emitter;
     if (emitter != 0) {
         emitter->birth_limit = enabled;
@@ -1632,7 +1578,7 @@ void set_cycle_length(float length, float position) {
     struct PfxScriptEnvironment* environment;
     PfxVmEmitter* emitter;
 
-    environment = active_pfx_environment();
+    environment = pfxscript_globals();
     emitter = environment->emitter;
     if (emitter != 0) {
         emitter->cycle_length = length;
@@ -1642,7 +1588,7 @@ void set_cycle_length(float length, float position) {
 
 static inline int pfxscript_add_table(int type, PfxSpawnTable* table,
                                       int row_count) {
-    struct PfxSpawnTableSlot* slots = active_pfx_environment()->spawn_tables;
+    struct PfxSpawnTableSlot* slots = pfxscript_globals()->spawn_tables;
     int index;
 
     for (index = 0; index < 2; index++) {
@@ -1664,7 +1610,7 @@ void spawn_random_size(float* table) {
     unsigned int value_size;
     int slot_index;
 
-    environment = active_pfx_environment();
+    environment = pfxscript_globals();
     emitter = environment->emitter;
     if (emitter == 0) {
         return;
@@ -1688,8 +1634,8 @@ void spawn_random_size(float* table) {
 
     slot_index = pfxscript_add_table(3, copied_table, row_count);
 
-    environment = active_pfx_environment();
-    if (environment->field04 != 0) {
+    environment = pfxscript_globals();
+    if (environment->is_parametric != 0) {
         pfxvm_spawn_set_field_from_table(emitter, 0x402, slot_index);
     } else {
         pfxvm_spawn_set_field_from_table(emitter, 0x102, slot_index);
@@ -1697,14 +1643,14 @@ void spawn_random_size(float* table) {
 }
 
 void set_growth_coefficient(float coefficient) {
-    if (active_pfx_environment()->effect != 0) {
-        active_pfx_environment()->growth_coefficient = coefficient;
+    if (pfxscript_globals()->effect != 0) {
+        pfxscript_globals()->growth_coefficient = coefficient;
     }
 }
 
 void set_drag_coefficient(float coefficient) {
-    if (active_pfx_environment()->effect != 0) {
-        active_pfx_environment()->drag_coefficient = coefficient;
+    if (pfxscript_globals()->effect != 0) {
+        pfxscript_globals()->drag_coefficient = coefficient;
     }
 }
 
@@ -1712,7 +1658,7 @@ void set_rotation(float angle, float variance) {
     PfxVm* effect;
     PfxVmEmitter* emitter;
 
-    effect = active_pfx_environment()->effect;
+    effect = pfxscript_globals()->effect;
     if (effect != 0) {
         emitter = pfx_get_emitter(effect, 0);
         pfxvm_spawn_line_1f(emitter, 0x403, angle - variance,
@@ -1730,9 +1676,9 @@ void texture_animation_with_vsize(
     float width;
     float height;
 
-    environment = active_pfx_environment();
+    environment = pfxscript_globals();
     if (environment->emitter != 0) {
-        environment = active_pfx_environment();
+        environment = pfxscript_globals();
         effect = environment->effect;
         if (effect != 0 && effect->render_texture != 0) {
             texture = effect->render_texture->raster;
@@ -1746,41 +1692,17 @@ void texture_animation_with_vsize(
                 (horizontal_scale * width),
                 (vertical_scale * height),
                 vertical_frames, speed);
-            effect->texture_mode = 1;
+            effect->texture_anim.mode = 1;
         }
     }
 }
 
 void texture_animation(float horizontal_scale, int vertical_frames, float speed) {
-    struct PfxScriptEnvironment* environment;
-    PfxVm* effect;
-    RwRaster* texture;
-    float width;
-    float height;
-
-    environment = active_pfx_environment();
-    if (environment->emitter != 0) {
-        environment = active_pfx_environment();
-        effect = environment->effect;
-        if (effect != 0 && effect->render_texture != 0) {
-            texture = effect->render_texture->raster;
-            width = texture->width;
-            height = texture->height;
-            if (effect->is_parametric != 0) {
-                effect->render_flags |= 0x100;
-            }
-            pfx_texture_animate(
-                effect, width,
-                (horizontal_scale * width),
-                (height / (horizontal_scale * (float)vertical_frames)),
-                vertical_frames, speed);
-            effect->texture_mode = 1;
-        }
-    }
+    animate_effect_texture(horizontal_scale, vertical_frames, speed);
 }
 
 void spawn_color(int field, int red, int green, int blue, int alpha) {
-    struct PfxScriptEnvironment* environment = active_pfx_environment();
+    struct PfxScriptEnvironment* environment = pfxscript_globals();
 
     if (environment->emitter != 0) {
         pfxvm_spawn_point_color(
@@ -1792,7 +1714,7 @@ void emission_duration(float duration) {
     struct PfxScriptEnvironment* environment;
     PfxVmEmitter* emitter;
 
-    environment = active_pfx_environment();
+    environment = pfxscript_globals();
     emitter = environment->emitter;
     if (emitter != 0) {
         emitter->cycle_length = duration;
@@ -1804,7 +1726,7 @@ void emission_duration(float duration) {
 void emit_cylindrical(
     int field, float x, float y, float z, float radius,
     float height, float start, float end) {
-    struct PfxScriptEnvironment* environment = active_pfx_environment();
+    struct PfxScriptEnvironment* environment = pfxscript_globals();
     PfxVec3 axis;
 
     if (environment->emitter != 0) {
@@ -1821,7 +1743,7 @@ void emit_cartesian(
     int field, float x, float y, float z,
     float width, float height, float depth) {
     float half = 0.5f;
-    struct PfxScriptEnvironment* environment = active_pfx_environment();
+    struct PfxScriptEnvironment* environment = pfxscript_globals();
 
     if (environment->emitter != 0) {
         pfxvm_spawn_box(
@@ -1834,7 +1756,7 @@ void emit_cartesian(
 void emit_disc2(
     int field, float x, float y, float z,
     float inner_radius, float outer_radius) {
-    struct PfxScriptEnvironment* environment = active_pfx_environment();
+    struct PfxScriptEnvironment* environment = pfxscript_globals();
     PfxVec3 axis;
 
     if (environment->emitter != 0) {
@@ -1849,7 +1771,7 @@ void emit_disc2(
 
 void emit_disc(
     int field, float x, float y, float z, float outer_radius) {
-    struct PfxScriptEnvironment* environment = active_pfx_environment();
+    struct PfxScriptEnvironment* environment = pfxscript_globals();
     PfxVec3 axis;
 
     if (environment->emitter != 0) {
@@ -1866,7 +1788,7 @@ void emit_spherical_section(int field, float x, float y, float z,
                             float angle, float angle_spread) {
     struct PfxScriptEnvironment* environment;
 
-    environment = active_pfx_environment();
+    environment = pfxscript_globals();
     if (environment->emitter != 0) {
         pfxvm_spawn_sphere_section(
             environment->emitter, field, x, y, z, radius,
@@ -1877,7 +1799,7 @@ void emit_spherical_section(int field, float x, float y, float z,
 void emit_from_pos_clamp_y(int field, int source, float x, float y, float z,
                            float minimum_length, float length_range,
                            float clamped_y) {
-    struct PfxScriptEnvironment* environment = active_pfx_environment();
+    struct PfxScriptEnvironment* environment = pfxscript_globals();
 
     if (environment->emitter != 0) {
         pfxvm_spawn_from_pos(
@@ -1888,7 +1810,7 @@ void emit_from_pos_clamp_y(int field, int source, float x, float y, float z,
 
 void emit_from_pos(int field, int source, float x, float y, float z,
                    float minimum_length, float length_range) {
-    struct PfxScriptEnvironment* environment = active_pfx_environment();
+    struct PfxScriptEnvironment* environment = pfxscript_globals();
 
     if (environment->emitter != 0) {
         pfxvm_spawn_from_pos(
@@ -1898,7 +1820,7 @@ void emit_from_pos(int field, int source, float x, float y, float z,
 }
 
 void emit_spherical_from_boundary(int field, float radius) {
-    struct PfxScriptEnvironment* environment = active_pfx_environment();
+    struct PfxScriptEnvironment* environment = pfxscript_globals();
 
     if (environment->emitter != 0) {
         pfxvm_spawn_sphere(
@@ -1908,7 +1830,7 @@ void emit_spherical_from_boundary(int field, float radius) {
 }
 
 void emit_spherical(int field, float radius) {
-    struct PfxScriptEnvironment* environment = active_pfx_environment();
+    struct PfxScriptEnvironment* environment = pfxscript_globals();
 
     if (environment->emitter != 0) {
         pfxvm_spawn_sphere(
@@ -1919,7 +1841,7 @@ void emit_spherical(int field, float radius) {
 
 void emit_cuboid(int field, float x, float y, float z) {
     float half = 0.5f;
-    struct PfxScriptEnvironment* environment = active_pfx_environment();
+    struct PfxScriptEnvironment* environment = pfxscript_globals();
 
     if (environment->emitter != 0) {
         pfxvm_spawn_box(
@@ -1932,7 +1854,7 @@ void emit_from_point(float x, float y, float z) {
     struct PfxScriptEnvironment* environment;
     PfxVmEmitter* emitter;
 
-    environment = active_pfx_environment();
+    environment = pfxscript_globals();
     emitter = environment->emitter;
     if (emitter != 0) {
         emitter->position.x = x;
@@ -1942,7 +1864,7 @@ void emit_from_point(float x, float y, float z) {
 }
 
 void emit_color(int field, int red, int green, int blue, int alpha) {
-    struct PfxScriptEnvironment* environment = active_pfx_environment();
+    struct PfxScriptEnvironment* environment = pfxscript_globals();
 
     if (environment->emitter != 0) {
         pfxvm_spawn_point_color(
@@ -1953,20 +1875,20 @@ void emit_color(int field, int red, int green, int blue, int alpha) {
 void emit_uv(int field, float u, float v) {
     struct PfxScriptEnvironment* environment;
 
-    environment = active_pfx_environment();
+    environment = pfxscript_globals();
     if (environment->emitter != 0) {
         pfxvm_spawn_uv(environment->emitter, field, u, v);
     }
 }
 
-void emit_in_range(int unused, float center, float width) {
-    struct PfxScriptEnvironment* environment = active_pfx_environment();
+void emit_in_range(int field, float center, float width) {
+    struct PfxScriptEnvironment* environment = pfxscript_globals();
     float half_width;
 
     if (environment->emitter != 0) {
         half_width = width;
         half_width *= 0.5f;
-        pfxvm_spawn_line_1f(environment->emitter, unused,
+        pfxvm_spawn_line_1f(environment->emitter, field,
                             center - half_width, center + half_width);
     }
 }
@@ -1974,7 +1896,7 @@ void emit_in_range(int unused, float center, float width) {
 void emit_value(int field, float value) {
     struct PfxScriptEnvironment* environment;
 
-    environment = active_pfx_environment();
+    environment = pfxscript_globals();
     if (environment->emitter != 0) {
         pfxvm_spawn_value(environment->emitter, field, value);
     }
@@ -1983,7 +1905,7 @@ void emit_value(int field, float value) {
 void emit_value_i(int field, int value) {
     struct PfxScriptEnvironment* environment;
 
-    environment = active_pfx_environment();
+    environment = pfxscript_globals();
     if (environment->emitter != 0) {
         pfxvm_spawn_line_1i(
             environment->emitter, field, value, value);
@@ -1995,7 +1917,7 @@ void emit_constant_rate(void) {
     struct PfxScriptEnvironment* environment;
     PfxVmEmitter* emitter;
 
-    environment = active_pfx_environment();
+    environment = pfxscript_globals();
     emitter = environment->emitter;
     if (emitter != 0) {
         emitter->flags.constant_rate = 1;
@@ -2004,7 +1926,7 @@ void emit_constant_rate(void) {
 #endif
 
 void emit_roundrobin_mechanism(int field, int source) {
-    struct PfxScriptEnvironment* environment = active_pfx_environment();
+    struct PfxScriptEnvironment* environment = pfxscript_globals();
 
     if (environment->emitter != 0) {
         pfxvm_spawn_roundrobin_mechanism(
@@ -2017,7 +1939,7 @@ void bind_to_bone(int bone_index) {
     MkPfx* effect;
     MkObj* object;
 
-    environment = active_pfx_environment();
+    environment = pfxscript_globals();
     effect = environment->source_effect;
     if (bone_index == 0 || active_cmdscript == 0 || active_cmdscript->mko == 0) {
         return;
@@ -2108,7 +2030,7 @@ int load_effect_bank(char* name) {
         return 0;
     }
     load_effect_bank_with_context(name, load_context);
-    return 0xDEADBABE;
+    return PFX_EFFECT_BANK_HANDLE;
 }
 
 struct PfxLoadScriptLatch {
@@ -2332,11 +2254,11 @@ void load_effect_bank_with_context(char* name, LoadBgndCtx* context) {
                     &pfxscript_environment, 0,
                     sizeof(pfxscript_environment));
                 pfxscript_environment.active = 1;
-                active_pfx_environment()->remaining_effects = remaining_effects;
+                pfxscript_globals()->remaining_effects = remaining_effects;
             }
             cmdscript_setup_execution(load.script, rows[row_number - 1].function_index);
             cmdscript_execute(load.script);
-            built_effect = active_pfx_environment()->effect;
+            built_effect = pfxscript_globals()->effect;
             if (pfxscript_environment.active != 0) {
                 memset(
                     &pfxscript_environment, 0,
@@ -2357,17 +2279,16 @@ void load_effect_bank_with_context(char* name, LoadBgndCtx* context) {
 }
 
 static void build_parametric_effect_from_table(
-    ScriptSlot* script, struct PfxParametricEffectDescription* description, int update) {
+    ScriptSlot* script, struct PfxParametricEffectDescription* description, int emitter_count) {
     struct PfxParametricEmitterDescription* emitter_description;
     struct PfxScriptEnvironment* environment;
     char* effect_name;
-    PfxVm* script_runtime;
     PfxVm* runtime;
     PfxVmEmitter* emitter;
     PfxVmEmitter* first_emitter;
     struct PfxScriptColorRow* color_table;
-    float* table_a;
-    float* table_b;
+    float* texture_curve;
+    float* size_curve;
     unsigned int create_flags = 2;
     int* remaining_effects;
     int row;
@@ -2379,7 +2300,7 @@ static void build_parametric_effect_from_table(
     struct PfxSpawnTableSlot table_slots[2];
     MkPfx* effect;
 
-    remaining_effects = active_pfx_environment()->remaining_effects;
+    remaining_effects = pfxscript_globals()->remaining_effects;
     if (remaining_effects == 0) {
         return;
     }
@@ -2388,11 +2309,11 @@ static void build_parametric_effect_from_table(
     }
 
     clear_spawn_table_slots(table_slots);
-    environment = active_pfx_environment();
+    environment = pfxscript_globals();
     environment->spawn_tables = table_slots;
     effect_name = parametric_effect_name(description);
     memset(&build, 0, sizeof(build));
-    build.name = active_pfx_environment()->effect_name_override;
+    build.name = pfxscript_globals()->effect_name_override;
     if (build.name == 0) {
         build.name = effect_name;
     }
@@ -2406,10 +2327,10 @@ static void build_parametric_effect_from_table(
             script, description->color_table) > 1U) {
         create_flags |= 0x10;
     }
-    if (description->table_a != 0) {
+    if (description->texture_curve != 0) {
         create_flags |= 0x20;
     }
-    if (description->table_b != 0) {
+    if (description->size_curve != 0) {
         create_flags |= 0x40;
     }
 
@@ -2433,10 +2354,10 @@ static void build_parametric_effect_from_table(
     build.behavior_count = 0;
     g_effect_description = description;
     g_pfx_cmo = script;
-    environment->field04 = 1;
+    environment->is_parametric = 1;
     memset(&emitter_template, 0, sizeof(emitter_template));
     environment->emitter = 0;
-    build.emitter_count = update;
+    build.emitter_count = emitter_count;
     new_pfx_create_raw_userdata(
         &build, 0, (1.1f * description->allocation_count),
         create_flags, 0, (PfxInitCb)initialize_effect, 0, 0,
@@ -2477,17 +2398,17 @@ static void build_parametric_effect_from_table(
     first_emitter->position.y = description->emitter->origin.y;
     first_emitter->position.z = description->emitter->origin.z;
     if (build.flag_bits.emitter_user_data) {
-        memset(first_emitter->pfx_transform, 0,
-               sizeof(*first_emitter->pfx_transform));
-        first_emitter->pfx_transform->elements[0][0] = 1.0f;
-        first_emitter->pfx_transform->elements[1][1] = 1.0f;
-        first_emitter->pfx_transform->elements[2][2] = 1.0f;
-        first_emitter->pfx_transform->elements[3][3] = 1.0f;
-        first_emitter->pfx_transform->elements[3][0] =
+        memset(first_emitter->transform, 0,
+               sizeof(*first_emitter->transform));
+        first_emitter->transform->elements[0][0] = 1.0f;
+        first_emitter->transform->elements[1][1] = 1.0f;
+        first_emitter->transform->elements[2][2] = 1.0f;
+        first_emitter->transform->elements[3][3] = 1.0f;
+        first_emitter->transform->elements[3][0] =
             description->emitter->origin.x;
-        first_emitter->pfx_transform->elements[3][1] =
+        first_emitter->transform->elements[3][1] =
             description->emitter->origin.y;
-        first_emitter->pfx_transform->elements[3][2] =
+        first_emitter->transform->elements[3][2] =
             description->emitter->origin.z;
     }
 
@@ -2511,8 +2432,8 @@ static void build_parametric_effect_from_table(
     runtime->parametric->acceleration.x = 0.0f;
     runtime->parametric->acceleration.y = 0.0f;
     runtime->parametric->acceleration.z = 0.0f;
-    runtime->parametric->vertical_acceleration = description->field2C;
-    runtime->parametric->lifetime = description->field34;
+    runtime->parametric->vertical_acceleration = description->vertical_acceleration;
+    runtime->parametric->lifetime = description->lifetime;
     first_emitter->birth_rate = description->emitter_lifetime;
     for (emitter_index = 1;
          emitter_index < effect->vm.emitter_count;
@@ -2539,59 +2460,58 @@ static void build_parametric_effect_from_table(
                     color_table[row].alpha;
             }
         } else {
-            script_runtime = runtime;
-            script_runtime->color1B4.r = color_table->red;
-            script_runtime->color1B4.g = color_table->green;
-            script_runtime->color1B4.b = color_table->blue;
-            script_runtime->color1B4.a = color_table->alpha;
-            script_runtime->flag150_80 = 1;
+            runtime->color1B4.r = color_table->red;
+            runtime->color1B4.g = color_table->green;
+            runtime->color1B4.b = color_table->blue;
+            runtime->color1B4.a = color_table->alpha;
+            runtime->flag150_80 = 1;
         }
     }
-    table_a = description->table_a;
-    if (table_a != 0) {
+    texture_curve = description->texture_curve;
+    if (texture_curve != 0) {
         runtime->parametric->texture_curve_count =
-            get_row_count_for_table_by_pointer(script, table_a);
+            get_row_count_for_table_by_pointer(script, texture_curve);
         for (row = 0; row < runtime->parametric->texture_curve_count; row++) {
-            runtime->parametric->texture_curve[row] = table_a[row];
+            runtime->parametric->texture_curve[row] = texture_curve[row];
         }
     }
-    table_b = description->table_b;
-    if (table_b != 0) {
+    size_curve = description->size_curve;
+    if (size_curve != 0) {
         runtime->parametric->size_curve_count =
-            get_row_count_for_table_by_pointer(script, table_b);
+            get_row_count_for_table_by_pointer(script, size_curve);
         for (row = 0; row < runtime->parametric->size_curve_count; row++) {
-            runtime->parametric->size_curve[row] = table_b[row];
+            runtime->parametric->size_curve[row] = size_curve[row];
         }
     }
-    if (first_emitter->pfx_transform != 0) {
+    if (first_emitter->transform != 0) {
         for (matrix_row = 0; matrix_row < 4; matrix_row++) {
             for (matrix_column = 0; matrix_column < 4; matrix_column++) {
                 if (matrix_row == matrix_column) {
-                    first_emitter->pfx_transform
+                    first_emitter->transform
                         ->elements[matrix_row][matrix_column] = 1.0f;
                 } else {
-                    first_emitter->pfx_transform
+                    first_emitter->transform
                         ->elements[matrix_row][matrix_column] = 0.0f;
                 }
             }
         }
-        first_emitter->pfx_transform->elements[3][0] =
+        first_emitter->transform->elements[3][0] =
             description->emitter->origin.x;
-        first_emitter->pfx_transform->elements[3][1] =
+        first_emitter->transform->elements[3][1] =
             description->emitter->origin.y;
-        first_emitter->pfx_transform->elements[3][2] =
+        first_emitter->transform->elements[3][2] =
             description->emitter->origin.z;
     }
-    runtime->parametric->acceleration.x = description->field1C;
-    runtime->parametric->acceleration.y = description->field20;
-    runtime->parametric->acceleration.z = description->field24;
+    runtime->parametric->acceleration.x = description->acceleration.x;
+    runtime->parametric->acceleration.y = description->acceleration.y;
+    runtime->parametric->acceleration.z = description->acceleration.z;
     pfx_render_set_blendmode(runtime, description->blend_mode);
     runtime->parametric->damping = environment->drag_coefficient;
     runtime->parametric->texture_rate = environment->growth_coefficient;
 
     if (pfx_verify(runtime) != 0) {
         (*remaining_effects)--;
-        bank_record_effect(effect);
+        bank_add_fx(current_effect_bank, effect);
         for (emitter_index = 0;
              emitter_index < runtime->emitter_count;
              emitter_index++) {
@@ -2636,16 +2556,16 @@ static void initialize_effect(PfxVm* effect) {
     char* texture_name;
     LoadBgndCtx* load_ctx;
 
-    environment = active_pfx_environment();
+    environment = pfxscript_globals();
     if (environment->effect == 0) {
-        environment = active_pfx_environment();
+        environment = pfxscript_globals();
         environment->effect = effect;
     }
 
-    environment = active_pfx_environment();
-    effect->is_parametric = environment->field04;
+    environment = pfxscript_globals();
+    effect->is_parametric = environment->is_parametric;
 
-    environment = active_pfx_environment();
+    environment = pfxscript_globals();
     texture_name = environment->texture_name;
     script = g_pfx_cmo;
     load_ctx = script->load_ctx;
@@ -2662,22 +2582,22 @@ static void initialize_effect(PfxVm* effect) {
         effect->flag150_40 = 0;
     }
 
-    environment = active_pfx_environment();
+    environment = pfxscript_globals();
     if (environment->emitter == 0) {
         emitter = pfx_get_emitter(effect, 0);
         script = g_pfx_cmo;
         emitter->birth_rate = parametric_birthrate;
-        environment = active_pfx_environment();
+        environment = pfxscript_globals();
         environment->emitter = emitter;
         push_script_stack_frame(0);
         cmdscript_setup_execution(
-            script, active_pfx_environment()->initialization_script);
+            script, pfxscript_globals()->initialization_script);
         cmdscript_execute(script);
-        active_pfx_environment()->emitter = 0;
+        pfxscript_globals()->emitter = 0;
     }
 }
 
-static inline void clear_pfxscript_banks(void)
+static inline void banks_init(void)
 {
     int index;
 
@@ -2690,7 +2610,7 @@ static inline void clear_pfxscript_banks(void)
 void pfxscript_initialize(void) {
     MkProcInitFlags flags;
 
-    clear_pfxscript_banks();
+    banks_init();
     flags.value = 0;
     cached_handle = 0;
     flags.bits.no_destroy = 1;
@@ -2826,7 +2746,7 @@ static unsigned int banks_find_owned_fx(
     return 0;
 }
 
-static inline void pfx_destroy_bank_effects(struct PfxBank* bank) {
+static inline void destroy_effectbank(struct PfxBank* bank) {
     int effect_index = 0;
     struct PfxEffectLatch* effect_latch;
     MkPfx* effect;
@@ -2842,12 +2762,12 @@ static inline void pfx_destroy_bank_effects(struct PfxBank* bank) {
             }
         }
     }
+    bank->hdr.instance = 0;
+    mkhdr_memfree(&bank->hdr);
 }
 
 static void vdestroy_effectbank(struct PfxBank* bank) {
-    pfx_destroy_bank_effects(bank);
-    bank->hdr.instance = 0;
-    mkhdr_memfree(&bank->hdr);
+    destroy_effectbank(bank);
 }
 
 static void resolve_pfx_handle(

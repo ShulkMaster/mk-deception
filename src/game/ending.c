@@ -211,10 +211,7 @@ void ending_show_text(int string_id, int duration) {
         -1, -1, 0, 0, 0x50014);
 }
 
-float p_credits_screen(void) {
-    struct EndingScrollPdata* scroll_pdata;
-    ScriptSlot* credits_script;
-
+static void ending_mode_setup(void) {
     push_game_state(0xC);
     set_process_as_scriptable(aproc);
     set_section_memory_scheme(7);
@@ -239,13 +236,15 @@ float p_credits_screen(void) {
     load_ssf(bio_text_file_table);
     load_string_bank(0x20000, "bio_strings_eng.mko");
     load_ssf(endings_file_table);
-    load_font(8);
-    if (mode_of_play == 6) {
-        load_puzzle_champion_screen();
-    }
-    snd_req(0x1C06);
-    load_screen(
-        "common/credits/kontent_credits", 0x140064, 0, 1);
+}
+
+static void start_early_out_monitor(void) {
+    _create_mkproc_generic_tinystack(
+        0x902D, 0x1F, p_early_out_monitor, 0, 0);
+}
+
+static void start_scrolling_text_lines(void) {
+    struct EndingScrollPdata* scroll_pdata;
 
     _create_mkproc_generic_nostack(
         0x209E,
@@ -255,8 +254,22 @@ float p_credits_screen(void) {
         (MkHdr**)&scroll_pdata);
     scroll_pdata->accumulator = 0.0f;
     scroll_pdata->step = 0.5f * game_speed;
-    _create_mkproc_generic_tinystack(
-        0x902D, 0x1F, p_early_out_monitor, 0, 0);
+}
+
+float p_credits_screen(void) {
+    ScriptSlot* credits_script;
+
+    ending_mode_setup();
+    load_font(8);
+    if (mode_of_play == 6) {
+        load_puzzle_champion_screen();
+    }
+    snd_req(0x1C06);
+    load_screen(
+        "common/credits/kontent_credits", 0x140064, 0, 1);
+
+    start_scrolling_text_lines();
+    start_early_out_monitor();
 
     load_ssf(endings_file_table);
     credits_script =
@@ -370,6 +383,24 @@ static float p_ending_script_in_proc(void) {
     return -1.0f;
 }
 
+static void ending_start_script_in_proc_bigstack(ScriptSlot* script, int script_function) {
+    MkProc* ending_proc;
+    struct EndingScriptPdata* pdata;
+
+    pdata = 0;
+    ending_proc = _create_mkproc_generic_bigstack(
+        0x20A0,
+        0x1F,
+        p_ending_script_in_proc,
+        sizeof(struct EndingScriptPdata),
+        (MkHdr**)&pdata);
+    if (ending_proc != 0 && pdata != 0) {
+        pdata->func_index = script_function;
+        pdata->script = script;
+        set_process_as_scriptable(ending_proc);
+    }
+}
+
 static int should_i_get_bad_ending(int champion) {
     int index;
 
@@ -395,86 +426,68 @@ static int check_exit_button(void) {
     return 0;
 }
 
-float p_champion_screen(void) {
-    const char* image_b;
-    const char* image_a;
-    int champion;
-    int screen_x;
+static void run_champion_screen(int champion) {
     int ticks;
+    int screen_x;
+    const char* image_a;
+    const char* image_b;
+
+    ending_mode_setup();
+    load_art_section(0x140064, &sec_ending_champion);
+    snd_req(0x1AAB);
+
+    if (should_i_get_bad_ending(champion)) {
+        image_a = "CHAMPION_A";
+        image_b = "CHAMPION_B";
+    } else {
+        image_a = "CHAMPION_A";
+        image_b = "CHAMPION_B";
+    }
+
+    if (is_widescreen_mode()) {
+        screen_x = (screen_width - 0x280) / 2 - 0x40;
+    } else {
+        screen_x = -0x40;
+    }
+    load_named_2d_pfxobj_xy(
+        0x140064,
+        0x4002,
+        image_a,
+        0,
+        screen_x,
+        0,
+        0x1E);
+    load_named_2d_pfxobj_xy(
+        0x140064,
+        0x4003,
+        image_b,
+        0,
+        screen_x + 0x200,
+        0,
+        0x1E);
+    fade_from_black(0x1E, 1);
+    turn_controllers_on();
+
+    ticks = 0;
+    while (ticks < 0x320) {
+        if (check_exit_button() != 0) {
+            ticks = 0x320;
+        }
+        _mkproc_sleep_ticks = 1.0f;
+        aproc->vtbl->sleep();
+        ticks++;
+    }
+    turn_controllers_off();
+    fade_to_black(0xC, 1);
+}
+
+float p_champion_screen(void) {
+    int champion;
 
     push_game_state(0xC);
     champion = char_for_ending;
     if (champion != 0x2C) {
-        push_game_state(0xC);
-        set_process_as_scriptable(aproc);
-        set_section_memory_scheme(7);
-        turn_controllers_on();
-        turn_camera_on();
-
-        ending_image_1a_item.object = 0;
-        ending_image_1a_item.instance = 0;
-        ending_image_1b_item.object = 0;
-        ending_image_1b_item.instance = 0;
-        ending_image_2a_item.object = 0;
-        ending_image_2a_item.instance = 0;
-        ending_image_2b_item.object = 0;
-        ending_image_2b_item.instance = 0;
-        ending_image_3a_item.object = 0;
-        ending_image_3a_item.instance = 0;
-        ending_image_3b_item.object = 0;
-        ending_image_3b_item.instance = 0;
-        ending_speech = 0;
-        f_ending_speech_paused = 0;
-
-        load_ssf(bio_text_file_table);
-        load_string_bank(0x20000, "bio_strings_eng.mko");
-        load_ssf(endings_file_table);
-        load_art_section(0x140064, &sec_ending_champion);
-        snd_req(0x1AAB);
-
-        if (should_i_get_bad_ending(champion)) {
-            image_a = "CHAMPION_A";
-            image_b = "CHAMPION_B";
-        } else {
-            image_a = "CHAMPION_A";
-            image_b = "CHAMPION_B";
-        }
-
-        if (is_widescreen_mode()) {
-            screen_x = (screen_width - 0x280) / 2 - 0x40;
-        } else {
-            screen_x = -0x40;
-        }
-        load_named_2d_pfxobj_xy(
-            0x140064,
-            0x4002,
-            image_a,
-            0,
-            screen_x,
-            0,
-            0x1E);
-        load_named_2d_pfxobj_xy(
-            0x140064,
-            0x4003,
-            image_b,
-            0,
-            screen_x + 0x200,
-            0,
-            0x1E);
-        fade_from_black(0x1E, 1);
-        turn_controllers_on();
-
-        ticks = 0;
-        while (ticks < 0x320) {
-            if (check_exit_button() != 0) {
-                ticks = 0x320;
-            }
-            _mkproc_sleep_ticks = 1.0f;
-            aproc->vtbl->sleep();
-            ticks++;
-        }
-        turn_controllers_off();
-        fade_to_black(0xC, 1);
+        run_champion_screen(champion);
     }
     gamelogic_jump(9, p_character_ending_sequence);
     return -1.0f;
@@ -657,36 +670,11 @@ static int get_char_table_offset(int fighter) {
 void run_ending(int fighter) {
     ScreenObj* image;
     ScriptSlot* script;
-    MkProc* ending_proc;
-    struct EndingScriptPdata* pdata;
     int script_function;
     int screen_x;
     int index;
 
-    push_game_state(0xC);
-    set_process_as_scriptable(aproc);
-    set_section_memory_scheme(7);
-    turn_controllers_on();
-    turn_camera_on();
-
-    ending_image_1a_item.object = 0;
-    ending_image_1a_item.instance = 0;
-    ending_image_1b_item.object = 0;
-    ending_image_1b_item.instance = 0;
-    ending_image_2a_item.object = 0;
-    ending_image_2a_item.instance = 0;
-    ending_image_2b_item.object = 0;
-    ending_image_2b_item.instance = 0;
-    ending_image_3a_item.object = 0;
-    ending_image_3a_item.instance = 0;
-    ending_image_3b_item.object = 0;
-    ending_image_3b_item.instance = 0;
-    ending_speech = 0;
-    f_ending_speech_paused = 0;
-
-    load_ssf(bio_text_file_table);
-    load_string_bank(0x20000, "bio_strings_eng.mko");
-    load_ssf(endings_file_table);
+    ending_mode_setup();
     load_font(8);
 
     index = get_char_table_offset(fighter);
@@ -752,18 +740,7 @@ void run_ending(int fighter) {
     script = cmdscript_loadfile_by_name(0x10, "endings.mko");
     script_function =
         get_script_function_by_name(script, ending_data_table[index].script_function);
-    pdata = 0;
-    ending_proc = _create_mkproc_generic_bigstack(
-        0x20A0,
-        0x1F,
-        p_ending_script_in_proc,
-        sizeof(struct EndingScriptPdata),
-        (MkHdr**)&pdata);
-    if (ending_proc != 0 && pdata != 0) {
-        pdata->func_index = script_function;
-        pdata->script = script;
-        set_process_as_scriptable(ending_proc);
-    }
+    ending_start_script_in_proc_bigstack(script, script_function);
 
     while (find_mkproc_pid(0x20A0) != 0) {
         if (check_exit_button() != 0) {

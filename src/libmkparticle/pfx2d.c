@@ -1,6 +1,6 @@
 #include "libmkparticle/pfx2d.h"
 #include "libmkparticle/gc_2d.h"
-#include "libmkparticle/pfx_rw_types.h"
+#include "rw/rwcore_types.h"
 #include "rw/rwengine.h"
 #include "platform/fast_rw.h"
 
@@ -59,8 +59,8 @@ void pfx2d_build_default_geometry(Pfx2dObj* obj) {
     float height_f;
     int i;
 
-    obj->tex_w = pfx_rw_texture_view(obj->texture)->raster->width;
-    obj->tex_h = pfx_rw_texture_view(obj->texture)->raster->height;
+    obj->tex_w = obj->texture->raster->originalWidth;
+    obj->tex_h = obj->texture->raster->originalHeight;
     width_f = obj->tex_w;
     height_f = obj->tex_h;
 

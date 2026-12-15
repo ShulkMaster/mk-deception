@@ -57,12 +57,25 @@ static int gc_crc_failure_routine(const char* name, int device)
     return continue_loading;
 }
 
+static void reset_last_card_serial_number(int device) {
+    if (device >= 0 && device < STORAGE_MAX_DEVICES) {
+        last_card_serial_no[device] = 0;
+    }
+}
+
+static int memcard_card_changes_in_slot_since_last_scan(int device) {
+    if ((removals & mcmasks[device]) != 0 || (insertions & mcmasks[device]) != 0) {
+        return 1;
+    }
+    return 0;
+}
+
 static int mem_card_mount(int device, int slot, int check) {
     unsigned char* work;
     CARDCallback detach;
     s32 rc;
 
-    if (device < 0 || device >= 2 || slot < 0 || slot >= 1)
+    if (device < 0 || device >= STORAGE_MAX_DEVICES || slot < 0 || slot >= 1)
         return -99;
     if (device == 0) {
         work = mc_workArea_0;
@@ -73,11 +86,11 @@ static int mem_card_mount(int device, int slot, int check) {
     }
     do {
         rc = CARDMount(device, work, detach);
-    } while (rc == -1);
-    if (check && (rc == 0 || rc == -6)) {
+    } while (rc == CARD_RESULT_BUSY);
+    if (check && (rc == CARD_RESULT_READY || rc == CARD_RESULT_BROKEN)) {
         do {
             rc = CARDCheck(device);
-        } while (rc == -1);
+        } while (rc == CARD_RESULT_BUSY);
     }
     switch (rc) {
     case CARD_RESULT_READY:
@@ -101,17 +114,17 @@ static int mem_card_mount(int device, int slot, int check) {
 static int mem_card_unmount(int device, int slot) {
     s32 rc;
 
-    if (device < 0 || device >= 2 || slot < 0 || slot >= 1)
+    if (device < 0 || device >= STORAGE_MAX_DEVICES || slot < 0 || slot >= 1)
         return -99;
     do {
         rc = CARDUnmount(device);
-    } while (rc == -1);
+    } while (rc == CARD_RESULT_BUSY);
     switch (rc) {
-    case 0:
+    case CARD_RESULT_READY:
         return 0;
-    case -3:
+    case CARD_RESULT_NOCARD:
         return -10;
-    case -128:
+    case CARD_RESULT_FATAL_ERROR:
     default:
         return -99;
     }
@@ -120,7 +133,7 @@ static int mem_card_unmount(int device, int slot) {
 static void gc_mem_card_status_changes(void) {
     int i;
 
-    for (i = 0; i < 2; i++) {
+    for (i = 0; i < STORAGE_MAX_DEVICES; i++) {
         gc_mem_card_status_changes_for_one_device(i);
     }
 }
@@ -131,7 +144,7 @@ static int mem_card_format(int device) {
 
     do {
         rc = CARDFormat(device);
-    } while (rc == -1);
+    } while (rc == CARD_RESULT_BUSY);
     switch (rc) {
     case CARD_RESULT_READY:
         result = 0;
@@ -151,19 +164,19 @@ static int mem_card_format(int device) {
 static int mem_card_open(int device, int slot, const char* fileName, CARDFileInfo* fileInfo) {
     s32 rc;
 
-    if (device < 0 || device >= 2 || slot < 0 || slot >= 1) {
+    if (device < 0 || device >= STORAGE_MAX_DEVICES || slot < 0 || slot >= 1) {
         return -99;
     }
     do {
         rc = CARDOpen(device, fileName, fileInfo);
-    } while (rc == -1);
+    } while (rc == CARD_RESULT_BUSY);
     switch (rc) {
-    case 0: return 0;
-    case -3: return -10;
-    case -4: return -4;
-    case -6:
-    case -10:
-    case -128:
+    case CARD_RESULT_READY: return 0;
+    case CARD_RESULT_NOCARD: return -10;
+    case CARD_RESULT_NOFILE: return -4;
+    case CARD_RESULT_BROKEN:
+    case CARD_RESULT_NOPERM:
+    case CARD_RESULT_FATAL_ERROR:
     default: return -99;
     }
 }
@@ -207,11 +220,11 @@ static int mem_card_close(CARDFileInfo* fileInfo) {
     gc_seek_position = 0;
     do {
         rc = CARDClose(fileInfo);
-    } while (rc == -1);
+    } while (rc == CARD_RESULT_BUSY);
     switch (rc) {
-    case 0: return 0;
-    case -3: return -10;
-    case -128:
+    case CARD_RESULT_READY: return 0;
+    case CARD_RESULT_NOCARD: return -10;
+    case CARD_RESULT_FATAL_ERROR:
     default: return -99;
     }
 }
@@ -231,16 +244,16 @@ static int mem_card_write(CARDFileInfo* fileInfo, void* buffer, const int size) 
         }
         do {
             rc = CARDWrite(fileInfo, gc_memcard_io_buffer, writeLen, gc_seek_position << 13);
-        } while (rc == -1);
+        } while (rc == CARD_RESULT_BUSY);
         switch (rc) {
-        case 0: result = 0; break;
-        case -3: result = -10; break;
-        case -4: result = -4; break;
-        case -5:
+        case CARD_RESULT_READY: result = 0; break;
+        case CARD_RESULT_NOCARD: result = -10; break;
+        case CARD_RESULT_NOFILE: result = -4; break;
+        case CARD_RESULT_IOERROR:
         case CARD_RESULT_NOPERM:
         case CARD_RESULT_LIMIT:
-        case -14:
-        case -128:
+        case CARD_RESULT_CANCELED:
+        case CARD_RESULT_FATAL_ERROR:
         default: result = -99; break;
         }
     }
@@ -322,7 +335,7 @@ int update_storage_status(int flag) {
     int device;
     int any = 0;
 
-    for (device = 0; device < 2; device++) {
+    for (device = 0; device < STORAGE_MAX_DEVICES; device++) {
         if (update_storage_status_for_one_device(device)) {
             any = 1;
         }
@@ -334,7 +347,7 @@ int update_storage_status_for_one_device(long device) {
     int changed = 0;
     unsigned int mask;
 
-    if (device < 0 || device >= 2) {
+    if (device < 0 || device >= STORAGE_MAX_DEVICES) {
         return changed;
     }
     gc_mem_card_status_changes_for_one_device(device);
@@ -368,7 +381,7 @@ static int gc_get_memcard_serial_number(int device, u64* out) {
     serial = 0;
     *out = 0;
 
-    if (device > 0 || device < 2) {
+    if (device > 0 || device < STORAGE_MAX_DEVICES) {
         mapped = mem_card_mount(device, 0, 0);
 
         switch (mapped) {
@@ -429,12 +442,12 @@ void gc_mem_card_status_changes_for_one_device(int device) {
 
     serial = 0;
     do {
-    } while (CARDProbeEx(device, 0, 0) == -1);
+    } while (CARDProbeEx(device, 0, 0) == CARD_RESULT_BUSY);
 
     serialRc = gc_get_memcard_serial_number(device, &serial);
 
     switch (serialRc) {
-    case 0: {
+    case CARD_RESULT_READY: {
         unsigned int mask = mcmasks[device];
         if ((last_card_state & (int)mask) != 0) {
             if (serial != last_card_serial_no[device]) {
@@ -450,10 +463,10 @@ void gc_mem_card_status_changes_for_one_device(int device) {
         last_card_serial_no[device] = serial;
         return;
     }
-    case -6:
-    case -2:
-    case -0xd:
-    case -0x80: {
+    case CARD_RESULT_BROKEN:
+    case CARD_RESULT_WRONGDEVICE:
+    case CARD_RESULT_ENCODING:
+    case CARD_RESULT_FATAL_ERROR: {
         unsigned int mask = mcmasks[device];
         if ((last_card_state & (int)mask) == 0) {
             insertions |= (int)mask;
@@ -462,7 +475,7 @@ void gc_mem_card_status_changes_for_one_device(int device) {
         last_card_serial_no[device] = 0;
         return;
     }
-    case -3: {
+    case CARD_RESULT_NOCARD: {
         unsigned int mask = mcmasks[device];
         insertions &= ~(int)mask;
         if ((last_card_state & (int)mask) != 0) {
@@ -494,7 +507,7 @@ int save_to_memcard2(const int device, int modeFlag, unsigned int offset, int cr
     sectorSize = 0;
     *freeBytes = 0;
     gc_seek_position = 0;
-    if (device < 0 || device >= 2) {
+    if (device < 0 || device >= STORAGE_MAX_DEVICES) {
         return 0;
     }
     if (modeFlag != 0) {
@@ -512,13 +525,13 @@ int save_to_memcard2(const int device, int modeFlag, unsigned int offset, int cr
     chan = device;
     do {
         rc = CARDProbeEx(chan, 0, &sectorSize);
-    } while (rc == -1);
+    } while (rc == CARD_RESULT_BUSY);
     gc_mem_card_status_changes();
     if (rc != 0) {
         switch (rc) {
-        case -3: result = 1; break;
-        case -2: result = 10; break;
-        case -128:
+        case CARD_RESULT_NOCARD: result = 1; break;
+        case CARD_RESULT_WRONGDEVICE: result = 10; break;
+        case CARD_RESULT_FATAL_ERROR:
         default: result = 4; break;
         }
         goto done;
@@ -545,13 +558,13 @@ int save_to_memcard2(const int device, int modeFlag, unsigned int offset, int cr
     *freeBlocks = 0;
     do {
         rc = CARDFreeBlocks(chan, (s32*)freeBlocks, (s32*)freeBytes);
-    } while (rc == -1);
+    } while (rc == CARD_RESULT_BUSY);
     if (rc != 0) {
         *freeBlocks = 0;
         switch (rc) {
-        case -3: result = 1; break;
-        case -6: result = 11; break;
-        case -128:
+        case CARD_RESULT_NOCARD: result = 1; break;
+        case CARD_RESULT_BROKEN: result = 11; break;
+        case CARD_RESULT_FATAL_ERROR:
         default: result = 4; break;
         }
         goto close_file;
@@ -565,21 +578,19 @@ int save_to_memcard2(const int device, int modeFlag, unsigned int offset, int cr
         }
         do {
             rc = CARDCreate(chan, fileName, 0x74000, &fileInfo);
-        } while (rc == -1);
+        } while (rc == CARD_RESULT_BUSY);
         if (rc != 0) {
             switch (rc) {
-            case -3: result = 0; break;
-            case -8:
-            case -9: result = 5; break;
-            case -2: result = 7; break;
-            case -7: result = 6; break;
-            case -5:
-            case -12:
-            case -128:
+            case CARD_RESULT_NOCARD: result = 0; break;
+            case CARD_RESULT_NOENT:
+            case CARD_RESULT_INSSPACE: result = 5; break;
+            case CARD_RESULT_WRONGDEVICE: result = 7; break;
+            case CARD_RESULT_EXIST: result = 6; break;
+            case CARD_RESULT_IOERROR:
+            case CARD_RESULT_NAMETOOLONG:
+            case CARD_RESULT_FATAL_ERROR:
             default:
-                if (device >= 0 && device < 2) {
-                    last_card_serial_no[device] = 0;
-                }
+                reset_last_card_serial_number(device);
                 result = 4;
                 break;
             }
@@ -587,14 +598,14 @@ int save_to_memcard2(const int device, int modeFlag, unsigned int offset, int cr
         }
         do {
             rc = CARDSetAttributes(fileInfo.chan, fileInfo.fileNo, 0xc);
-        } while (rc == -1);
+        } while (rc == CARD_RESULT_BUSY);
         if (rc != 0) {
             switch (rc) {
-            case -4: result = 2; break;
-            case -3: result = 1; break;
-            case -5:
-            case -10:
-            case -128:
+            case CARD_RESULT_NOFILE: result = 2; break;
+            case CARD_RESULT_NOCARD: result = 1; break;
+            case CARD_RESULT_IOERROR:
+            case CARD_RESULT_NOPERM:
+            case CARD_RESULT_FATAL_ERROR:
             default: result = 4; break;
             }
             goto unmount_file;
@@ -637,13 +648,13 @@ int save_to_memcard2(const int device, int modeFlag, unsigned int offset, int cr
     *freeBlocks = 0;
     do {
         rc = CARDFreeBlocks(chan, (s32*)freeBlocks, (s32*)freeBytes);
-    } while (rc == -1);
+    } while (rc == CARD_RESULT_BUSY);
     if (rc != 0) {
         *freeBlocks = 0;
         switch (rc) {
-        case -3: result = 1; break;
-        case -6: result = 11; break;
-        case -128:
+        case CARD_RESULT_NOCARD: result = 1; break;
+        case CARD_RESULT_BROKEN: result = 11; break;
+        case CARD_RESULT_FATAL_ERROR:
         default: result = 4; break;
         }
         goto close_file;
@@ -707,7 +718,7 @@ int load_from_memcard2(const int device, int modeFlag, unsigned int offset, cons
     *checksumFailOut = 0;
     gc_seek_position = 0;
 
-    if (device < 0 || device >= 2)
+    if (device < 0 || device >= STORAGE_MAX_DEVICES)
         return 4;
     if (modeFlag != 0)
         return 4;
@@ -715,12 +726,12 @@ int load_from_memcard2(const int device, int modeFlag, unsigned int offset, cons
     chan = device;
     do {
         rc = CARDProbeEx(chan, 0, &sectorSize);
-    } while (rc == -1);
+    } while (rc == CARD_RESULT_BUSY);
     if (rc != 0) {
         switch (rc) {
-        case -3: result = 1; break;
-        case -2: result = 10; break;
-        case -128:
+        case CARD_RESULT_NOCARD: result = 1; break;
+        case CARD_RESULT_WRONGDEVICE: result = 10; break;
+        case CARD_RESULT_FATAL_ERROR:
         default: result = 4; break;
         }
         goto done;
@@ -745,13 +756,13 @@ int load_from_memcard2(const int device, int modeFlag, unsigned int offset, cons
 
     do {
         rc = CARDFreeBlocks(chan, (s32*)freeBlocks, (s32*)freeBytes);
-    } while (rc == -1);
+    } while (rc == CARD_RESULT_BUSY);
     if (rc != 0) {
         *freeBlocks = 0;
         switch (rc) {
-        case -3: result = 1; break;
-        case -6:
-        case -128:
+        case CARD_RESULT_NOCARD: result = 1; break;
+        case CARD_RESULT_BROKEN:
+        case CARD_RESULT_FATAL_ERROR:
         default: result = 4; break;
         }
         goto unmount_file;
@@ -838,7 +849,7 @@ int gc_delete_file(int device, const char* fileName) {
     unsigned int chan;
     int result;
 
-    if (device < 0 || device >= 2) {
+    if (device < 0 || device >= STORAGE_MAX_DEVICES) {
         return 0;
     }
 
@@ -857,13 +868,13 @@ int gc_delete_file(int device, const char* fileName) {
     }
     do {
         rc = CARDDelete(chan, fileName);
-    } while (rc == -1);
+    } while (rc == CARD_RESULT_BUSY);
     if (rc != 0) {
         switch (rc) {
-        case -3: result = 1; break;
-        case -4: result = 2; break;
-        case -10: result = 5; break;
-        case -128:
+        case CARD_RESULT_NOCARD: result = 1; break;
+        case CARD_RESULT_NOFILE: result = 2; break;
+        case CARD_RESULT_NOPERM: result = 5; break;
+        case CARD_RESULT_FATAL_ERROR:
         default: result = 4; break;
         }
         goto unmount_file;
@@ -884,7 +895,6 @@ int gc_format_procedure(int device) {
     int mask;
     s32 sectorSize;
     s32 rc;
-    int cardChanged;
     int confirmed;
     int formatted;
     int slot;
@@ -915,16 +925,11 @@ int gc_format_procedure(int device) {
         chan = device;
         do {
             rc = CARDProbeEx(device, 0, &sectorSize);
-        } while (rc == -1);
+        } while (rc == CARD_RESULT_BUSY);
 
         gc_mem_card_status_changes();
 
-        if ((removals & mcmasks[device]) != 0 || (insertions & mcmasks[device]) != 0) {
-            cardChanged = 1;
-        } else {
-            cardChanged = 0;
-        }
-        if (cardChanged) {
+        if (memcard_card_changes_in_slot_since_last_scan(device)) {
             mcard_msg_card_changed_at_format(device);
             if (mcard_msg_card_changed_at_format_answer == 2) {
                 f_writing_to_memcard = 0;
@@ -932,7 +937,7 @@ int gc_format_procedure(int device) {
             }
             do {
                 rc = CARDProbeEx(device, 0, &sectorSize);
-            } while (rc == -1);
+            } while (rc == CARD_RESULT_BUSY);
             gc_mem_card_status_changes();
             mcard_msg_formating(device);
         }
@@ -975,7 +980,7 @@ int format_card_and_create_mkda_file(int device) {
     result = gc_format_procedure(device);
     if (result != 0) {
         reset_storage_device_status_structure(device);
-        DEVICE_AT(device)->status = 2;
+        DEVICE_AT(device)->status = STORAGE_STATUS_NO_FILE;
     }
     if (result != 0) {
         result = create_new_mk5_profile_file(device);
@@ -1058,8 +1063,8 @@ int check_save_profile_result(int* result, int device, int flag) {
         break;
     case 2:
         if (is_storage_device_full(device) != 0) {
-            *result = 5;
-            DEVICE_AT(device)->status = 5;
+            *result = STORAGE_STATUS_FULL;
+            DEVICE_AT(device)->status = STORAGE_STATUS_FULL;
             name = nbc_find_text(0x70, 0);
             cont = !gc_no_space_routine(name, device);
         } else {
@@ -1192,8 +1197,8 @@ int check_load_profile_result(int* result, int device) {
         if (is_storage_device_full(device) != 0) {
             reset_storage_device_status_structure(device);
             strcpy(dev->name, "");
-            *result = 5;
-            dev->status = 5;
+            *result = STORAGE_STATUS_FULL;
+            dev->status = STORAGE_STATUS_FULL;
             name = nbc_find_text(0x70, 0);
             cont = !gc_no_space_routine(name, device);
         } else {
@@ -1358,7 +1363,7 @@ int bad_load_region_data_result_resolution(int* result, int device) {
 const char* get_device_reference_name(int device) {
     const char* name = "";
 
-    if (device < 0 || device >= 2) {
+    if (device < 0 || device >= STORAGE_MAX_DEVICES) {
         return name;
     }
     return nbc_find_text(gc_mc_default_name[device], 0);

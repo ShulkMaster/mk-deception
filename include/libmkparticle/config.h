@@ -11,7 +11,7 @@ typedef struct PfxConfig {
     int align_add;
     int align_mask;
     PfxShaderEstimateSizeFn estimate_size;
-    char pad10[4];
+    PfxHaltFn warn;
     PfxHaltFn halt;
     char pad18[8];
 } PfxConfig;

@@ -1,5 +1,4 @@
 
-
 #include "mwScreenEngine/Screen.h"
 #include "mwScreenEngine/ScreenControl.h"
 #include "mwScreenEngine/ScreenObject.h"
@@ -13,12 +12,10 @@
 #include "runtime/cstring.h"
 
 enum {
-    kMagicSSET = 0x53534554,
-    kMagicDONE = 0x444F4E45,
-    kMagicSNGC = 0x534E4743,
-    kMallocTag = 0x494E4954
+    kMagicSSET = 'SSET',
+    kMagicDONE = 'DONE',
+    kMagicSNGC = 'SNGC'
 };
-
 
 #define RelocateScreenOffset(slot, offset, relocated) \
     if ((offset) != 0) { (slot) = (relocated); }
@@ -30,13 +27,12 @@ int ScreenInstancer::CreateScreen(Screen* screen, SEScreen_t* seScreen) {
     ScreenObject* root;
     ScreenMgr* mgr;
 
-
     mgr = screen->m_set->m_mgr;
     if (seScreen == 0) {
         return 0;
     }
 
-    rootSe = (SEObject_t*)seScreen->objects;
+    rootSe = seScreen->objects;
     root = CreateObject(mgr, screen, 0, rootSe);
     rootSe->liveObject = root;
     screen->m_data = seScreen;
@@ -50,7 +46,7 @@ void ScreenInstancer::DestroyObject(ScreenObject* object) {
     int i;
     int n;
     SEBaseElement_t* entry;
-    ScreenChildList* list;
+    SEElements_t* list;
     ScreenObject* child;
     int tag;
 
@@ -92,7 +88,7 @@ void ScreenInstancer::CloseObject(ScreenObject* object) {
     int i;
     int n;
     SEBaseElement_t* entry;
-    ScreenChildList* list;
+    SEElements_t* list;
     int tag;
 
     list = object->m_ext->children;
@@ -127,7 +123,7 @@ static void ProcessControls(SEObject_t* seObj) {
     ScreenObject* live;
     int i;
     int n;
-    ScreenChildList* children;
+    SEElements_t* children;
     SEBaseElement_t* entry;
     int tag;
     if (seObj->classInfo != 0 && seObj->classInfo->params != 0) {
@@ -164,7 +160,7 @@ ScreenObject* ScreenInstancer::CreateObject(ScreenMgr* mgr, Screen* screen,
 
     info = seObj->classInfo;
     if (info == 0) {
-        obj = (ScreenObject*)ScreenUtil::Malloc(sizeof(ScreenObject), kMallocTag,
+        obj = (ScreenObject*)ScreenUtil::Malloc(sizeof(ScreenObject), kMallocTagInit,
                                                 "SS-Objects");
         memcpy(obj, &templateObj, sizeof(ScreenObject));
     } else {
@@ -172,7 +168,7 @@ ScreenObject* ScreenInstancer::CreateObject(ScreenMgr* mgr, Screen* screen,
         obj = client->CreateInstance(
             mgr, info->typeId, (ScreenParams*)info->params);
         if (obj == 0) {
-            obj = (ScreenObject*)ScreenUtil::Malloc(sizeof(ScreenObject), kMallocTag,
+            obj = (ScreenObject*)ScreenUtil::Malloc(sizeof(ScreenObject), kMallocTagInit,
                                                     "SS-Objects");
             memcpy(obj, &templateObj, sizeof(ScreenObject));
             seObj->classInfo = 0;
@@ -196,7 +192,7 @@ ScreenObject* ScreenInstancer::CreateObject(ScreenMgr* mgr, Screen* screen,
     if (obj->m_objTag == kScreenTagSCTL) {
         screen->SetHeadControl(obj);
         screen->SetHeadIdle(obj);
-    } else if ((unsigned int)obj->HasEvent(SE_EVT_IDLE) != 0) {
+    } else if (obj->HasEvent(SE_EVT_IDLE) != 0) {
         screen->SetHeadIdle(obj);
     }
 
@@ -271,7 +267,7 @@ void PatchPolyObject(SEBaseElement_t* baseElem, unsigned char*,
     }
 }
 
-void PatchAttribue(SEBaseAttribute_t* attr, unsigned char* base,
+void PatchAttribue(SEBaseAttribute_T* attr, unsigned char* base,
                    SEStringTable_t* strings) {
     int type;
     unsigned int idx;
@@ -298,19 +294,17 @@ void PatchAttribue(SEBaseAttribute_t* attr, unsigned char* base,
     }
 }
 
-
 void PatchAttribueList(SEAttributes_t* list, unsigned char* base,
                        SEStringTable_t* strings) {
     for (unsigned int i = 0; i < list->count; ++i) {
-        SEBaseAttribute_t** slot = &list->attributes[i];
-        SEBaseAttribute_t* value = list->attributes[i];
+        SEBaseAttribute_T** slot = &list->attributes[i];
+        SEBaseAttribute_T* value = list->attributes[i];
         if (value != 0) {
-            *slot = (SEBaseAttribute_t*)((unsigned char*)value + (unsigned int)base);
+            *slot = (SEBaseAttribute_T*)((unsigned char*)value + (unsigned int)base);
         }
         PatchAttribue(*slot, base, strings);
     }
 }
-
 
 void PatchScreenAction(SEAction_t* action, unsigned char* base,
                        SEStringTable_t* strings) {
@@ -323,7 +317,6 @@ void PatchScreenAction(SEAction_t* action, unsigned char* base,
         PatchAttribueList(action->attrs, base, strings);
     }
 }
-
 
 void PatchScreenEvent(SEEvent_t* event, unsigned char* base,
                       SEStringTable_t* strings) {
@@ -341,7 +334,7 @@ void PatchScreenObject(SEObject_t* obj, unsigned char* base,
     unsigned int i;
     unsigned int offset;
     ScreenEventList* events;
-    ScreenChildList* children;
+    SEElements_t* children;
     SEBaseElement_t* entry;
     int tag;
     SEObjectClassInfo* classInfo;
@@ -356,7 +349,7 @@ void PatchScreenObject(SEObject_t* obj, unsigned char* base,
     }
     offset = (unsigned int)obj->children;
     if (offset != 0) {
-        obj->children = (ScreenChildList*)(offset + (unsigned int)base);
+        obj->children = (SEElements_t*)(offset + (unsigned int)base);
     }
     offset = (unsigned int)obj->classInfo;
     if (offset != 0) {
@@ -379,7 +372,7 @@ void PatchScreenObject(SEObject_t* obj, unsigned char* base,
     events = obj->events;
     if (events != 0) {
         i = 0;
-        while (i < (unsigned int)events->count) {
+        while (i < events->count) {
             ScreenEvent** slot = &events->events[i];
             offset = (unsigned int)events->events[i];
             if (offset != 0) {
@@ -394,7 +387,7 @@ void PatchScreenObject(SEObject_t* obj, unsigned char* base,
     if (children != 0) {
         i = 0;
 
-        while (i < (unsigned int)children->count) {
+        while (i < children->count) {
             SEBaseElement_t** slot = &children->entries[i];
             offset = (unsigned int)children->entries[i];
             if (offset != 0) {
@@ -426,48 +419,48 @@ void PatchScreenObject(SEObject_t* obj, unsigned char* base,
 }
 
 void PatchAnimEffects(SEAnimEffects_t* effects, unsigned char* base) {
-    SEAnimEffect_t* effect;
-    SEAnimEffect_t** effectSlot;
-    SERefTable* tracks;
-    SEAnimEffectItem_t* item;
-    SERefTable* keys;
+    ScreenAnimEffect* effect;
+    ScreenAnimEffect** effectSlot;
+    SEAnimControls_t* tracks;
+    ScreenAnimControl* item;
+    SEAnimKeys_t* keys;
     unsigned int off;
-    unsigned int* track_slot;
-    unsigned int* key_slot;
+    ScreenAnimControl** track_slot;
+    ScreenAnimKey** key_slot;
 
     for (int i = 0; i < effects->count; i++) {
         effectSlot = &effects->effects[i];
         off = (unsigned int)*effectSlot;
         if (off != 0) {
-            effects->effects[i] = (SEAnimEffect_t*)(off + (unsigned int)base);
+            effects->effects[i] = (ScreenAnimEffect*)(off + (unsigned int)base);
         }
         effect = *effectSlot;
         if (effect != 0) {
             off = (unsigned int)effect->m_tracks;
             if (off != 0) {
                 effect->m_tracks =
-                    (SERefTable*)(off + (unsigned int)base);
+                    (SEAnimControls_t*)(off + (unsigned int)base);
             }
             effect = *effectSlot;
             tracks = effect->m_tracks;
             for (int j = 0; j < (int)tracks->count; j++) {
-                track_slot = &tracks->refs[j];
-                off = *track_slot;
+                track_slot = &tracks->controls[j];
+                off = (unsigned int)*track_slot;
                 if (off != 0) {
-                    tracks->refs[j] = off + (unsigned int)base;
+                    tracks->controls[j] = (ScreenAnimControl*)(off + (unsigned int)base);
                 }
-                item = (SEAnimEffectItem_t*)*track_slot;
+                item = *track_slot;
                 off = (unsigned int)item->m_keys;
                 if (off != 0) {
                     item->m_keys =
-                        (SERefTable*)(off + (unsigned int)base);
+                        (SEAnimKeys_t*)(off + (unsigned int)base);
                 }
                 keys = item->m_keys;
                 for (int k = 0; k < (int)keys->count; k++) {
-                    key_slot = &keys->refs[k];
-                    off = *key_slot;
+                    key_slot = &keys->keys[k];
+                    off = (unsigned int)*key_slot;
                     if (off != 0) {
-                        keys->refs[k] = off + (unsigned int)base;
+                        keys->keys[k] = (ScreenAnimKey*)(off + (unsigned int)base);
                     }
                 }
             }
@@ -479,14 +472,13 @@ void PatchAnims(SEAnimBlock_t* block, unsigned char* base) {
     unsigned int i;
     unsigned int j;
     ScreenAnimScene* scene;
-    SERefTable* keyList;
+    SEElements_t* elements;
     SEAnimSceneData_t* data;
     SEAnimTrack_t* track;
     unsigned int off;
 
-
     i = 0;
-    while (i < (unsigned int)block->count) {
+    while (i < block->count) {
         scene = &block->scenes[i];
 
         off = (unsigned int)scene->m_elements;
@@ -500,20 +492,18 @@ void PatchAnims(SEAnimBlock_t* block, unsigned char* base) {
                 (SEAnimSceneData_t*)(off + (unsigned int)base);
         }
 
-
-        keyList = (SERefTable*)scene->m_elements;
+        elements = scene->m_elements;
         j = 0;
-        while (j < keyList->count) {
-            unsigned int* slot = &keyList->refs[j];
-            off = keyList->refs[j];
+        while (j < elements->count) {
+            SEBaseElement_t** slot = &elements->entries[j];
+            off = (unsigned int)elements->entries[j];
             if (off != 0) {
-                *slot = off + (unsigned int)base;
+                *slot = (SEBaseElement_t*)(off + (unsigned int)base);
             }
             j += 1;
         }
 
         scene->m_flags = 0x20;
-
 
         data = scene->m_data;
         if ((int)(data->flags & 1) <= 0) {
@@ -538,22 +528,22 @@ void PatchAnims(SEAnimBlock_t* block, unsigned char* base) {
 
 void ProcessScreenData(Screen*, void* data, unsigned int,
                        void*) {
-    ScreenData* se;
+    SEScreen_t* se;
     unsigned int base;
     unsigned int i;
     SEStringTable_t* strings;
-    SeRef* stringSlot;
-    SeRef strOff;
+    char** stringSlot;
+    unsigned int strOff;
 
     if (data == 0) {
         return;
     }
-    if (((ScreenData*)data)->magic != kMagicSNGC) {
+    if (((SEScreen_t*)data)->magic != kMagicSNGC) {
         return;
     }
 
     base = (unsigned int)data;
-    se = (ScreenData*)base;
+    se = (SEScreen_t*)base;
 
     if (se->animScenes != 0) {
         se->animScenes =
@@ -561,7 +551,7 @@ void ProcessScreenData(Screen*, void* data, unsigned int,
     }
     if (se->objects != 0) {
         se->objects =
-            (ScreenObjectRoot*)((unsigned int)se->objects + base);
+            (SEObject_t*)((unsigned int)se->objects + base);
     }
     if (se->strings != 0) {
         se->strings =
@@ -576,16 +566,16 @@ void ProcessScreenData(Screen*, void* data, unsigned int,
         i = 0;
         while (i < se->strings->count) {
             strings = se->strings;
-            stringSlot = &strings->stringRefs[i];
-            strOff = strings->stringRefs[i];
+            stringSlot = &strings->strings[i];
+            strOff = (unsigned int)strings->strings[i];
             if (strOff != 0) {
-                *stringSlot = strOff + base;
+                *stringSlot = (char*)(strOff + base);
             }
             i += 1;
         }
     }
 
-    PatchScreenObject((SEObject_t*)se->objects, (unsigned char*)base,
+    PatchScreenObject(se->objects, (unsigned char*)base,
                       se->strings);
 }
 
@@ -618,15 +608,14 @@ int ScreenInstancer::LoadSetData(ScreenSet* set, void* data, unsigned int,
     if (magic == kMagicSSET) {
         int numScreens = blob->numScreens;
         set->m_numScreens = numScreens;
-        set->m_screens = (Screen*)ScreenUtil::Malloc((size_t)numScreens * sizeof(Screen),
-                                                     kMallocTag, "SS-Screens");
+        set->m_screens = (Screen*)ScreenUtil::Malloc(numScreens * sizeof(Screen),
+                                                     kMallocTagInit, "SS-Screens");
         for (int templateIndex = 0; templateIndex < numScreens; templateIndex++) {
             memcpy(&set->m_screens[templateIndex], &templateScreen, sizeof(Screen));
         }
 
-        if (needReloc != 0 && blob->screenOffs != 0) {
-            blob->screenOffs =
-                (unsigned int*)((unsigned int)blob->screenOffs + base);
+        if (needReloc != 0 && blob->screens != 0) {
+            blob->screens = (SEScreen_t**)((unsigned int)blob->screens + base);
         }
 
         for (i = 0; i < numScreens; i++) {
@@ -640,19 +629,16 @@ int ScreenInstancer::LoadSetData(ScreenSet* set, void* data, unsigned int,
             screen->SetName(blob->names[i]);
             screen->m_set = set;
 
-            if (blob->screenOffs != 0) {
-                screenOff = blob->screenOffs[i];
+            if (blob->screens != 0) {
+                screenOff = (unsigned int)blob->screens[i];
                 if (screenOff != 0) {
                     if (needReloc != 0) {
-                        RelocateScreenOffset(blob->screenOffs[i], screenOff, base + screenOff);
-                        screen->m_data =
-                            (SEScreen_t*)blob->screenOffs[i];
-                        ProcessScreenData(
-                            screen, (void*)blob->screenOffs[i], 0, 0);
+                        RelocateScreenOffset(blob->screens[i], screenOff,
+                                             (SEScreen_t*)(base + screenOff));
+                        screen->m_data = blob->screens[i];
+                        ProcessScreenData(screen, blob->screens[i], 0, 0);
                     }
-                    CreateScreen(
-                        screen,
-                        (SEScreen_t*)blob->screenOffs[i]);
+                    CreateScreen(screen, blob->screens[i]);
                 }
             }
         }

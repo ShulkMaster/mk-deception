@@ -1076,7 +1076,8 @@ config.libs = [
                    extra_cflags=["-O4,s", "-use_lmw_stmw on",
                                  "-str reuse,pool,readonly"]),
             Object(Matching, "fx.o", source="game/fx.c",
-                   extra_cflags=["-O4,s", "-use_lmw_stmw on"]),
+                   extra_cflags=["-O4,s", "-use_lmw_stmw on",
+                                 "-str reuse,pool,readonly"]),
             Object(Matching, "jab.o", source="game/jab.c",
                    extra_cflags=["-O4,s", "-use_lmw_stmw on",
                                  "-str reuse,pool,readonly",
@@ -3002,7 +3003,7 @@ cflags_ps2_game = [
     "-lang=c",
 ]
 ps2_game_units = [
-    ("fx.o", "game/fx.c", []),
+    ("fx.o", "game/fx.c", ["-str reuse,pool,readonly"]),
     ("jdn.o", "game/jdn.c", []),
     ("ncs.o", "game/ncs.c", ["-str reuse,pool,readonly", "-inline noauto,deferred"]),
     ("acb.o", "game/acb.c", ["-str reuse,pool,readonly"]),
@@ -3023,7 +3024,16 @@ ps2_game_units = [
     ("konquest_save.o", "game/konquest_save.c", ["-str reuse,pool,readonly", "-inline auto,deferred,bottomup"]),
     ("krypt.o", "game/krypt.c", ["-str reuse,pool,readonly", "-inline auto,deferred"]),
     ("mk_mem.o", "runtime/mk_mem.c", []),
+    ("cam.o", "runtime/cam.c", ["-str reuse,pool,readonly", "-inline auto,deferred"]),
+    ("blood.o", "game/blood.c", ["-str reuse,pool,readonly", "-inline auto,deferred"]),
+    ("settings.o", "game/settings.c", []),
+    ("ladder.o", "game/ladder.c", ["-str reuse,pool,readonly", "-inline auto,deferred"]),
     ("minigames.o", "game/minigames.c", ["-str reuse,pool,readonly", "-inline noauto,deferred"]),
+    ("weapon.o", "game/weapon.c", ["-str reuse,pool,readonly", "-inline auto,bottomup"]),
+    ("collision.o", "game/collision.c", ["-inline auto,deferred"]),
+    ("projectile.o", "game/projectile.c", []),
+    ("ejb.o", "game/ejb.c", ["-inline auto,deferred,bottomup"]),
+    ("plyr.o", "game/plyr.c", ["-str reuse,pool,readonly"]),
 ]
 ps2_config = ps2_project.Ps2ProjectConfig(
     version=config.version,

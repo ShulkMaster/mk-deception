@@ -37,10 +37,6 @@
 #define JADE_BIND_PID 0xA027
 #define JADE_CHARACTER_ID 0x15
 #define KABAL_DASH_REACTION_STATE 0x421A
-#define MKOBJ_FLAG_SCALE_ACTIVE 0x02
-#define MKOBJ_FLAG_JADE_ATTACHED 0x08
-#define MKOBJ_FLAG_JADE_VISIBLE 0x40
-#define MKSOBJ_FLAG_UPDATE_ANGULAR 0x04
 
 
 static void splatter_init(PfxVm* vm);
@@ -136,9 +132,9 @@ static float grinder_meat_size = 0.3f;
 
 struct FlashScreenPdata {
     MkHdr hdr;
-    int color;
-    float intensity;
-    float duration;
+    int count;
+    float off_time;
+    float on_time;
 };
 
 struct JabPointLightPdata {
@@ -199,7 +195,7 @@ static void start_kenshi_lift_smoke(float field_29C, float field_2A0) {
         pfx_texture_animate(
             &lift_smoke->vm, 0x40, 0x10, 0x10, 0x10, 4.0f);
         pfx_bind_emitter_to_obj_bone(lift_smoke, plyr_obj, 0);
-        lift_smoke->vm.texture_mode = 0;
+        lift_smoke->vm.texture_anim.mode = 0;
         pfx_get_emitter(&lift_smoke->vm, 0)->birth_rate = 24.0f;
         lift_smoke->vm.particle_capacity = 0xA8;
         lift_smoke->depth_bias = -50.0f;
@@ -508,14 +504,14 @@ float pfx_react_falling_attach_smoke_to_bones_proc(void) {
     Vec* last_velocity;
     Vec* source_positions;
     int last_index;
-    unsigned char* destination_colors;
-    unsigned char* last_color;
+    PfxColor* destination_colors;
+    PfxColor* last_color;
     float* destination_timers;
     float* last_timer;
     Vec* last_position;
     int last_field_offset;
     float* destination_scales;
-    unsigned char* source_colors;
+    PfxColor* source_colors;
     float* source_scales;
     PfxVm* vm;
     int field_stride;
@@ -557,8 +553,8 @@ float pfx_react_falling_attach_smoke_to_bones_proc(void) {
 
     index = 0;
     while (index < vm->particle_cursor) {
-        source_colors[3] -= (int)(apfx->field_2A4 * game_speed);
-        if ((int)source_colors[3] <= 10.0f + apfx->field_2A4) {
+        source_colors->a -= (int)(apfx->field_2A4 * game_speed);
+        if ((int)source_colors->a <= 10.0f + apfx->field_2A4) {
             index--;
             source_positions->x = last_position->x;
             source_positions->y = last_position->y;
@@ -566,24 +562,24 @@ float pfx_react_falling_attach_smoke_to_bones_proc(void) {
             source_velocities->x = last_velocity->x;
             source_velocities->y = last_velocity->y;
             source_velocities->z = last_velocity->z;
-            source_colors[0] = last_color[0];
-            source_colors[1] = last_color[1];
-            source_colors[2] = last_color[2];
-            source_colors[3] = last_color[3];
+            source_colors->r = last_color->r;
+            source_colors->g = last_color->g;
+            source_colors->b = last_color->b;
+            source_colors->a = last_color->a;
             *source_scales = *last_scale;
             *source_timers = *last_timer;
 
             last_position = PFX_FIELD_AT(last_position, -field_stride);
-            last_color -= field_stride;
+            last_color = PFX_FIELD_AT(last_color, -field_stride);
             last_scale = PFX_FIELD_AT(last_scale, -field_stride);
             last_velocity = PFX_FIELD_AT(last_velocity, -vector_stride);
             last_timer = PFX_FIELD_AT(last_timer, -vector_stride);
             vm->particle_cursor--;
         } else {
-            destination_colors[0] = source_colors[0];
-            destination_colors[1] = source_colors[1];
-            destination_colors[2] = source_colors[2];
-            destination_colors[3] = source_colors[3];
+            destination_colors->r = source_colors->r;
+            destination_colors->g = source_colors->g;
+            destination_colors->b = source_colors->b;
+            destination_colors->a = source_colors->a;
             *destination_timers = *source_timers + game_speed;
             if (*source_scales < 0.5f) {
                 *source_scales += 0.05f * game_speed;
@@ -603,8 +599,8 @@ float pfx_react_falling_attach_smoke_to_bones_proc(void) {
             destination_velocities->y = source_velocities->y;
             destination_velocities->z = source_velocities->z;
 
-            destination_colors += field_stride;
-            source_colors += field_stride;
+            destination_colors = PFX_FIELD_AT(destination_colors, field_stride);
+            source_colors = PFX_FIELD_AT(source_colors, field_stride);
             destination_timers = PFX_FIELD_AT(destination_timers, vector_stride);
             source_timers = PFX_FIELD_AT(source_timers, vector_stride);
             destination_scales = PFX_FIELD_AT(destination_scales, field_stride);
@@ -663,20 +659,20 @@ float pfx_react_falling_attach_smoke_to_bones_proc(void) {
                 destination_velocities->y = 0.005f;
                 destination_velocities->z = 0.0f;
                 destination_velocities->x = 0.0f;
-                destination_colors[3] = 0xB4;
+                destination_colors->a = 0xB4;
                 if (apfx->field_29C < 40.0f) {
-                    destination_colors[3] =
-                        (destination_colors[3] * 2) / 3;
+                    destination_colors->a =
+                        (destination_colors->a * 2) / 3;
                 }
-                destination_colors[0] = 0x8E;
-                destination_colors[1] = 0x87;
-                destination_colors[2] = 0x82;
+                destination_colors->r = 0x8E;
+                destination_colors->g = 0x87;
+                destination_colors->b = 0x82;
                 *destination_scales = 0.7f;
                 *destination_timers = 0.0f;
 
                 destination_positions = PFX_FIELD_AT(destination_positions, field_stride);
                 destination_velocities = PFX_FIELD_AT(destination_velocities, vector_stride);
-                destination_colors += field_stride;
+                destination_colors = PFX_FIELD_AT(destination_colors, field_stride);
                 destination_scales = PFX_FIELD_AT(destination_scales, field_stride);
                 destination_timers = PFX_FIELD_AT(destination_timers, vector_stride);
                 index++;
@@ -702,7 +698,7 @@ void sh_start_grinder_meat_spew(Vec* position, PlyrPdata* player) {
             &effect->vm, 0x2001E, 0x013F0010);
         pfx_texture_animate(
             &effect->vm, 0x80, 0x20, 0x20, 0x10, 4.0f);
-        effect->vm.texture_mode = 1;
+        effect->vm.texture_anim.mode = 1;
         pfx_get_emitter(&effect->vm, 0)->birth_rate = 2.0f;
         effect->vm.particle_capacity = 0x82;
         effect->depth_bias = -50.0f;
@@ -717,7 +713,7 @@ void sh_start_grinder_meat_spew(Vec* position, PlyrPdata* player) {
 
 float pfx_sh_grinder_meat_spew(void) {
     PfxEmitter* emitter;
-    unsigned char* last_color;
+    PfxColor* last_color;
     Vec* source_velocities;
     Vec* destination_velocities;
     float* last_angle;
@@ -725,8 +721,8 @@ float pfx_sh_grinder_meat_spew(void) {
     Vec* destination_positions;
     float* source_timers;
     Vec* source_positions;
-    unsigned char* destination_colors;
-    unsigned char* source_colors;
+    PfxColor* destination_colors;
+    PfxColor* source_colors;
     PfxVm* vm;
     MkObj* emitter_object;
     float* last_timer;
@@ -801,16 +797,16 @@ float pfx_sh_grinder_meat_spew(void) {
             source_velocities->x = last_velocity->x;
             source_velocities->y = last_velocity->y;
             source_velocities->z = last_velocity->z;
-            source_colors[0] = last_color[0];
-            source_colors[1] = last_color[1];
-            source_colors[2] = last_color[2];
-            source_colors[3] = last_color[3];
+            source_colors->r = last_color->r;
+            source_colors->g = last_color->g;
+            source_colors->b = last_color->b;
+            source_colors->a = last_color->a;
             *source_timers = *last_timer;
             *source_scales = *last_scale;
             *source_angles = *last_angle;
 
             last_position = PFX_FIELD_AT(last_position, -field_stride);
-            last_color -= field_stride;
+            last_color = PFX_FIELD_AT(last_color, -field_stride);
             last_scale = PFX_FIELD_AT(last_scale, -field_stride);
             last_angle = PFX_FIELD_AT(last_angle, -field_stride);
             last_velocity = PFX_FIELD_AT(last_velocity, -vector_stride);
@@ -842,10 +838,10 @@ float pfx_sh_grinder_meat_spew(void) {
             *destination_timers = *source_timers + game_speed;
             *destination_scales = *source_scales;
             *destination_angles = *source_angles;
-            destination_colors[0] = source_colors[0];
-            destination_colors[1] = source_colors[1];
-            destination_colors[2] = source_colors[2];
-            destination_colors[3] = source_colors[3];
+            destination_colors->r = source_colors->r;
+            destination_colors->g = source_colors->g;
+            destination_colors->b = source_colors->b;
+            destination_colors->a = source_colors->a;
 
             source_velocities = PFX_FIELD_AT(source_velocities, vector_stride);
             destination_velocities = PFX_FIELD_AT(destination_velocities, vector_stride);
@@ -857,8 +853,8 @@ float pfx_sh_grinder_meat_spew(void) {
             destination_scales = PFX_FIELD_AT(destination_scales, field_stride);
             source_angles = PFX_FIELD_AT(source_angles, field_stride);
             destination_angles = PFX_FIELD_AT(destination_angles, field_stride);
-            source_colors += field_stride;
-            destination_colors += field_stride;
+            source_colors = PFX_FIELD_AT(source_colors, field_stride);
+            destination_colors = PFX_FIELD_AT(destination_colors, field_stride);
         }
         index++;
     }
@@ -899,17 +895,17 @@ float pfx_sh_grinder_meat_spew(void) {
                 *destination_timers = 0.0f;
                 *destination_scales = grinder_meat_size + sfrand(0.2f);
                 *destination_angles = frand(6.2831855f);
-                destination_colors[0] = 0x96;
-                destination_colors[1] = 0x96;
-                destination_colors[2] = 0x96;
-                destination_colors[3] = 0xFF;
+                destination_colors->r = 0x96;
+                destination_colors->g = 0x96;
+                destination_colors->b = 0x96;
+                destination_colors->a = 0xFF;
 
                 destination_positions = PFX_FIELD_AT(destination_positions, field_stride);
                 destination_velocities = PFX_FIELD_AT(destination_velocities, vector_stride);
                 destination_scales = PFX_FIELD_AT(destination_scales, field_stride);
                 destination_timers = PFX_FIELD_AT(destination_timers, vector_stride);
                 destination_angles = PFX_FIELD_AT(destination_angles, field_stride);
-                destination_colors += field_stride;
+                destination_colors = PFX_FIELD_AT(destination_colors, field_stride);
                 index++;
             }
         }
@@ -938,7 +934,7 @@ void sh_start_grinder_chunk_spew(Vec* position, PlyrPdata* player) {
             &effect->vm, 0x2001E, 0x013F0013);
         pfx_texture_animate(
             &effect->vm, 0x100, 0x40, 0x55, 0xC, 4.0f);
-        effect->vm.texture_mode = 1;
+        effect->vm.texture_anim.mode = 1;
         pfx_get_emitter(&effect->vm, 0)->birth_rate = 2.0f;
         effect->vm.particle_capacity = 0x82;
         effect->depth_bias = -50.0f;
@@ -963,7 +959,7 @@ void sh_start_grinder_crush_blood(Vec* position, PlyrPdata* player, MkObj* objec
             &effect->vm, 0x2001E, 0x013F000E);
         pfx_texture_animate(
             &effect->vm, 0x80, 0x2A, 0x40, 6, 1.0f);
-        effect->vm.texture_mode = 1;
+        effect->vm.texture_anim.mode = 1;
         pfx_get_emitter(&effect->vm, 0)->birth_rate = 15.0f;
         effect->vm.particle_capacity = 0x12C;
         effect->depth_bias = -50.0f;
@@ -983,8 +979,8 @@ float pfx_sh_grinder_crush_blood(void) {
     Vec* destination_velocities;
     Vec* destination_positions;
     Vec* source_positions;
-    unsigned char* destination_colors;
-    unsigned char* source_colors;
+    PfxColor* destination_colors;
+    PfxColor* source_colors;
     PfxVm* vm;
     float* source_zero_fields;
     float* destination_zero_fields;
@@ -992,7 +988,7 @@ float pfx_sh_grinder_crush_blood(void) {
     float* destination_scales;
     float* source_angles;
     Vec* last_position;
-    unsigned char* last_color;
+    PfxColor* last_color;
     int field_stride;
     int index;
     MkHdr* emitter_object;
@@ -1033,16 +1029,16 @@ float pfx_sh_grinder_crush_blood(void) {
     vector_stride = vm->particle_vector_stride;
     last_index = vm->particle_cursor - 1;
     last_position = PFX_FIELD_AT(source_positions, field_stride * last_index);
-    last_color = source_colors + field_stride * last_index;
+    last_color = PFX_FIELD_AT(source_colors, field_stride * last_index);
     last_scale = PFX_FIELD_AT(source_scales, field_stride * last_index);
     last_angle = PFX_FIELD_AT(source_angles, field_stride * last_index);
     last_velocity = PFX_FIELD_AT(source_velocities, vector_stride * last_index);
     last_zero_field = PFX_FIELD_AT(source_zero_fields, vector_stride * last_index);
 
     while (index < vm->particle_cursor) {
-        source_colors[3] =
-            (source_colors[3] - (int)(15.0f * game_speed));
-        if ((int)source_colors[3] < 0x19) {
+        source_colors->a =
+            (source_colors->a - (int)(15.0f * game_speed));
+        if ((int)source_colors->a < 0x19) {
             index--;
             source_positions->x = last_position->x;
             source_positions->y = last_position->y;
@@ -1050,16 +1046,16 @@ float pfx_sh_grinder_crush_blood(void) {
             source_velocities->x = last_velocity->x;
             source_velocities->y = last_velocity->y;
             source_velocities->z = last_velocity->z;
-            source_colors[0] = last_color[0];
-            source_colors[1] = last_color[1];
-            source_colors[2] = last_color[2];
-            source_colors[3] = last_color[3];
+            source_colors->r = last_color->r;
+            source_colors->g = last_color->g;
+            source_colors->b = last_color->b;
+            source_colors->a = last_color->a;
             *source_zero_fields = *last_zero_field;
             *source_scales = *last_scale;
             *source_angles = *last_angle;
 
             last_position = PFX_FIELD_AT(last_position, -field_stride);
-            last_color -= field_stride;
+            last_color = PFX_FIELD_AT(last_color, -field_stride);
             last_scale = PFX_FIELD_AT(last_scale, -field_stride);
             last_angle = PFX_FIELD_AT(last_angle, -field_stride);
             last_velocity = PFX_FIELD_AT(last_velocity, -vector_stride);
@@ -1079,10 +1075,10 @@ float pfx_sh_grinder_crush_blood(void) {
             *destination_zero_fields = *source_zero_fields + game_speed;
             *destination_scales = *source_scales;
             *destination_angles = *source_angles;
-            destination_colors[0] = source_colors[0];
-            destination_colors[1] = source_colors[1];
-            destination_colors[2] = source_colors[2];
-            destination_colors[3] = source_colors[3];
+            destination_colors->r = source_colors->r;
+            destination_colors->g = source_colors->g;
+            destination_colors->b = source_colors->b;
+            destination_colors->a = source_colors->a;
 
             source_positions = PFX_FIELD_AT(source_positions, field_stride);
             destination_positions = PFX_FIELD_AT(destination_positions, field_stride);
@@ -1094,8 +1090,8 @@ float pfx_sh_grinder_crush_blood(void) {
             destination_scales = PFX_FIELD_AT(destination_scales, field_stride);
             source_angles = PFX_FIELD_AT(source_angles, field_stride);
             destination_angles = PFX_FIELD_AT(destination_angles, field_stride);
-            source_colors += field_stride;
-            destination_colors += field_stride;
+            source_colors = PFX_FIELD_AT(source_colors, field_stride);
+            destination_colors = PFX_FIELD_AT(destination_colors, field_stride);
         }
         index++;
     }
@@ -1109,7 +1105,7 @@ void sh_spawn_grinder_crush_blood(void) {
     float* zero_fields;
     float* angles;
     float* scales;
-    unsigned char* colors;
+    PfxColor* colors;
     PfxVm* vm;
     int index;
     int field_stride;
@@ -1139,7 +1135,7 @@ void sh_spawn_grinder_crush_blood(void) {
 
         velocities = PFX_FIELD_AT(velocities, vector_stride * vm->particle_cursor);
         zero_fields = PFX_FIELD_AT(zero_fields, vector_stride * vm->particle_cursor);
-        colors += field_stride * vm->particle_cursor;
+        colors = PFX_FIELD_AT(colors, field_stride * vm->particle_cursor);
         positions = PFX_FIELD_AT(positions, field_stride * vm->particle_cursor);
         scales = PFX_FIELD_AT(scales, field_stride * vm->particle_cursor);
         angles = PFX_FIELD_AT(angles, field_stride * vm->particle_cursor);
@@ -1171,17 +1167,17 @@ void sh_spawn_grinder_crush_blood(void) {
             *zero_fields = 0.0f;
             *scales = 0.5f + sfrand(0.05f);
             *angles = frand(6.2831855f);
-            colors[0] = 0x7D;
-            colors[1] = 0x7D;
-            colors[2] = 0x7D;
-            colors[3] = 0xFF;
+            colors->r = 0x7D;
+            colors->g = 0x7D;
+            colors->b = 0x7D;
+            colors->a = 0xFF;
 
             positions = PFX_FIELD_AT(positions, field_stride);
             velocities = PFX_FIELD_AT(velocities, vector_stride);
             scales = PFX_FIELD_AT(scales, field_stride);
             zero_fields = PFX_FIELD_AT(zero_fields, vector_stride);
             angles = PFX_FIELD_AT(angles, field_stride);
-            colors += field_stride;
+            colors = PFX_FIELD_AT(colors, field_stride);
             index++;
         }
     }
@@ -1199,7 +1195,7 @@ void sh_start_grinder_crush_chunks(Vec* position, PlyrPdata* player) {
             &effect->vm, 0x2001E, 0x013F0013);
         pfx_texture_animate(
             &effect->vm, 0x100, 0x40, 0x55, 0xC, 4.0f);
-        effect->vm.texture_mode = 1;
+        effect->vm.texture_anim.mode = 1;
         pfx_get_emitter(&effect->vm, 0)->birth_rate = 5.0f;
         effect->vm.particle_capacity = 0x12C;
         effect->depth_bias = -50.0f;
@@ -1393,7 +1389,7 @@ static void sh_spawn_grinder_crush_chunks(void) {
     int* states;
     float* angles;
     float* scales;
-    unsigned char* colors;
+    PfxColor* colors;
     PfxVm* vm;
     int index;
     int field_stride;
@@ -1425,7 +1421,7 @@ static void sh_spawn_grinder_crush_chunks(void) {
         velocities = PFX_FIELD_AT(velocities, vector_stride * vm->particle_cursor);
         timers = PFX_FIELD_AT(timers, vector_stride * vm->particle_cursor);
         states = PFX_FIELD_AT(states, vector_stride * vm->particle_cursor);
-        colors += field_stride * vm->particle_cursor;
+        colors = PFX_FIELD_AT(colors, field_stride * vm->particle_cursor);
         positions = PFX_FIELD_AT(positions, field_stride * vm->particle_cursor);
         scales = PFX_FIELD_AT(scales, field_stride * vm->particle_cursor);
         angles = PFX_FIELD_AT(angles, field_stride * vm->particle_cursor);
@@ -1458,10 +1454,10 @@ static void sh_spawn_grinder_crush_chunks(void) {
             *states = 0;
             *scales = 0.5f + sfrand(0.3f);
             *angles = frand(6.2831855f);
-            colors[0] = 0xFF;
-            colors[1] = 0xFF;
-            colors[2] = 0xFF;
-            colors[3] = 0xFF;
+            colors->r = 0xFF;
+            colors->g = 0xFF;
+            colors->b = 0xFF;
+            colors->a = 0xFF;
 
             positions = PFX_FIELD_AT(positions, field_stride);
             velocities = PFX_FIELD_AT(velocities, vector_stride);
@@ -1469,7 +1465,7 @@ static void sh_spawn_grinder_crush_chunks(void) {
             states = PFX_FIELD_AT(states, vector_stride);
             scales = PFX_FIELD_AT(scales, field_stride);
             angles = PFX_FIELD_AT(angles, field_stride);
-            colors += field_stride;
+            colors = PFX_FIELD_AT(colors, field_stride);
             index++;
         }
     }
@@ -1529,7 +1525,7 @@ static void jab_kill_kabal_react_fx(void) {
 
     process = find_mkproc_pid(0xA026);
     if (process != 0 && process->instance != 0) {
-        ((MkHdr*)process)->typed_vtbl->destroy((MkHdr*)process);
+        process->vtbl->destroy(process);
     }
     jab_reset_kabal_dash_react_fx_emitters();
     g_plyr_pdata = 0;
@@ -2057,12 +2053,12 @@ float p_flash_screen(void) {
     }
     snd_req(0x1CA);
 
-    while (flash_count < pdata->color) {
+    while (flash_count < pdata->count) {
         for (;;) {
             if (visible != 0) {
                 pfx_2d_obj_set_alpha(flash, 0xFF);
                 elapsed += get_game_speed();
-                if (elapsed >= pdata->duration) {
+                if (elapsed >= pdata->on_time) {
                     elapsed = 0.0f;
                     visible = 0;
                     flash_count++;
@@ -2071,7 +2067,7 @@ float p_flash_screen(void) {
             } else {
                 pfx_2d_obj_set_alpha(flash, 0);
                 elapsed += get_game_speed();
-                if (elapsed >= pdata->intensity) {
+                if (elapsed >= pdata->off_time) {
                     elapsed = 0.0f;
                     visible = 1;
                     if (flash_count % 2 != 0) {
@@ -2093,7 +2089,7 @@ float p_flash_screen(void) {
     return -1.0f;
 }
 
-void jab_flash_screen(int color, float intensity, float duration) {
+void jab_flash_screen(int count, float off_time, float on_time) {
     struct FlashScreenPdata* pdata;
 
     if (_create_mkproc_generic_tinystack(
@@ -2101,9 +2097,9 @@ void jab_flash_screen(int color, float intensity, float duration) {
             (MkHdr**)&pdata) != 0 &&
         pdata != 0) {
         zero_pdata_payload(sizeof(struct FlashScreenPdata), &pdata->hdr);
-        pdata->color = color;
-        pdata->intensity = intensity;
-        pdata->duration = duration;
+        pdata->count = count;
+        pdata->off_time = off_time;
+        pdata->on_time = on_time;
     }
 }
 
@@ -2165,19 +2161,13 @@ MkObj* jab_attach_point_light_to_obj_bone(
 MkObj* jab_spawn_point_light_at_world_pos(
     LightDef* definition, Vec* position) {
     MkObj* light;
-    MkHdr* light_hdr;
 
     light = load_light(definition, &point_light_list, 0);
     if (light != 0) {
         light->pos.value.x = position->x;
         light->pos.value.y = position->y;
         light->pos.value.z = position->z;
-        if (light != 0) {
-            light_hdr = as_mkhdr(&light->hdr);
-        } else {
-            light_hdr = 0;
-        }
-        update_mkobj(light_hdr);
+        update_mkobj(light != 0 ? as_mkhdr(&light->hdr) : 0);
         return light;
     }
     return 0;

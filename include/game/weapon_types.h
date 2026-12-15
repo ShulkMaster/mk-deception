@@ -40,14 +40,13 @@ struct WeaponDefinition {
     int* trail_chain_roots;
     const char* reflection_model_name;
     int field_48;
-    Vec field_4c;
-    float field_58;
+    struct WeaponCollisionDef collision;
     int field_5c;
     Vec clash_fx_offset;
     WeaponImpaleData* impale_data;
 };
 
-typedef WeaponDefinition MkObjItemAttachData;
+
 RETAIL_LAYOUT_CHECK(WeaponDefinitionSizeCheck, sizeof(WeaponDefinition) == 0x70);
 
 #endif

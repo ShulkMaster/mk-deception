@@ -199,17 +199,8 @@ float pad_l1_proc(void) {
 }
 
 float pad_rrt_proc(void) {
-    int eat_switch;
-
     if (is_plyr_controller_enabled(switch_pdata->player)) {
-        if (is_controller_removed()) {
-            eat_switch = 1;
-        } else if (g_game_info.switch_input_flags.eat_switches) {
-            eat_switch = 1;
-        } else {
-            eat_switch = 0;
-        }
-        if (eat_switch != 0) {
+        if (switch_input_eaten()) {
             return -1.0f;
         }
 
@@ -235,17 +226,8 @@ float pad_rrt_proc(void) {
 }
 
 float pad_rlt_proc(void) {
-    int eat_switch;
-
     if (is_plyr_controller_enabled(switch_pdata->player)) {
-        if (is_controller_removed()) {
-            eat_switch = 1;
-        } else if (g_game_info.switch_input_flags.eat_switches) {
-            eat_switch = 1;
-        } else {
-            eat_switch = 0;
-        }
-        if (eat_switch != 0) {
+        if (switch_input_eaten()) {
             return -1.0f;
         }
 
@@ -271,17 +253,8 @@ float pad_rlt_proc(void) {
 }
 
 float pad_rdn_proc(void) {
-    int eat_switch;
-
     if (is_plyr_controller_enabled(switch_pdata->player)) {
-        if (is_controller_removed()) {
-            eat_switch = 1;
-        } else if (g_game_info.switch_input_flags.eat_switches) {
-            eat_switch = 1;
-        } else {
-            eat_switch = 0;
-        }
-        if (eat_switch != 0) {
+        if (switch_input_eaten()) {
             return -1.0f;
         }
 

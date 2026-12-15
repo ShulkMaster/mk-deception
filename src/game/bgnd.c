@@ -563,13 +563,13 @@ SlaughterhouseVtable vtbl_slaughterhouse_pdata = {
     vdestroy_slaughterhouse_pdata,
 };
 
-MorphScript linear_slow_script = {2, &linear_slow_keys[0].frame};
-MorphScript linear_140_script = {2, &linear_140_keys[0].frame};
-MorphScript linear_240_script = {2, &linear_240_keys[0].frame};
-MorphScript cos_script = {8, &cos_keys[0].frame};
-MorphScript cos_fast_script = {8, &cos_fast_keys[0].frame};
-MorphScript skytemple_banner_script = {8, &skytemple_banner_keys[0].frame};
-MorphScript kuatan_banner_script = {24, &kuatan_banner_keys[0].frame};
+MorphScript linear_slow_script = {2, linear_slow_keys};
+MorphScript linear_140_script = {2, linear_140_keys};
+MorphScript linear_240_script = {2, linear_240_keys};
+MorphScript cos_script = {8, cos_keys};
+MorphScript cos_fast_script = {8, cos_fast_keys};
+MorphScript skytemple_banner_script = {8, skytemple_banner_keys};
+MorphScript kuatan_banner_script = {24, kuatan_banner_keys};
 AnimScript** bgnd_animation_table = bgnd_animations;
 MkFlippedBoneMap flipped_nb_slave_bones = {12, _flipped_nb_slave_bones};
 
@@ -1293,7 +1293,7 @@ int load_background(int bgnd_id) {
     g_game_info.bgnd_id = bgnd_id;
     ctx.bgnd_obj = g_game_info.bgnd_obj;
     ctx.art_id = art_id;
-    ctx.pad = 0;
+    ctx.field_08 = 0;
     active_cmdscript->mko = g_game_info.cmdscript;
     g_game_info.cmdscript->load_ctx = &ctx;
 
@@ -1336,11 +1336,11 @@ static void add_mkx_light_obj_to_bgnd_cleanup_list(MkHdr* header) {
 }
 
 static inline MkObj* bgnd_live_primary_weapon(const GlobalMoveset* moveset) {
-    return MK_HDR_LIVE(moveset->primary_weapon, moveset->primary_weapon_instance);
+    return MK_HDR_LIVE(moveset->mirror_slots.weapon[0].primary.obj, moveset->mirror_slots.weapon[0].primary.instance);
 }
 
 static inline MkObj* bgnd_live_secondary_weapon(const GlobalMoveset* moveset) {
-    return MK_HDR_LIVE(moveset->secondary_weapon, moveset->secondary_weapon_instance);
+    return MK_HDR_LIVE(moveset->mirror_slots.weapon[1].primary.obj, moveset->mirror_slots.weapon[1].primary.instance);
 }
 
 static inline MkProc* bgnd_live_proc(MkProc* const* proc, const unsigned int* instance) {
@@ -1358,20 +1358,20 @@ void destroy_background_extras(void) {
     for (index = 0; index < 2; index++) {
         GlobalMoveset* moveset = &global_movesets[index + 6];
         if (bgnd_live_primary_weapon(moveset) != 0) {
-            MkObj* object = moveset->primary_weapon;
+            MkObj* object = moveset->mirror_slots.weapon[0].primary.obj;
             if (object->hdr.instance != 0) {
                 object->hdr.typed_vtbl->destroy(&object->hdr);
             }
-            moveset->primary_weapon = 0;
-            moveset->primary_weapon_instance = 0;
+            moveset->mirror_slots.weapon[0].primary.obj = 0;
+            moveset->mirror_slots.weapon[0].primary.instance = 0;
         }
         if (bgnd_live_secondary_weapon(moveset) != 0) {
-            MkObj* object = moveset->secondary_weapon;
+            MkObj* object = moveset->mirror_slots.weapon[1].primary.obj;
             if (object->hdr.instance != 0) {
                 object->hdr.typed_vtbl->destroy(&object->hdr);
             }
-            moveset->secondary_weapon = 0;
-            moveset->secondary_weapon_instance = 0;
+            moveset->mirror_slots.weapon[1].primary.obj = 0;
+            moveset->mirror_slots.weapon[1].primary.instance = 0;
         }
     }
     if (g_game_info.field_64 != 0) {
@@ -1449,17 +1449,17 @@ void load_bgnd_style(int player, const char* script_name) {
 
     if (player < 2) {
         moveset = &global_movesets[player + 6];
-        moveset->script =
+        moveset->cmo =
             cmdscript_loadfile_by_name(player + 12, script_name);
-        if (moveset->script != 0) {
-            if (moveset->script->table_count != 0) {
+        if (moveset->cmo != 0) {
+            if (moveset->cmo->table_count != 0) {
                 moveset->definition = get_data_table(
-                    moveset->script, moveset->script->table_count);
+                    moveset->cmo, moveset->cmo->table_count);
                 moveset->animation_header =
                     moveset->definition->animation_header;
             }
             if (moveset->definition->primary_weapon != 0) {
-                weapon = MK_HDR_LIVE(moveset->primary_weapon, moveset->primary_weapon_instance);
+                weapon = MK_HDR_LIVE(moveset->mirror_slots.weapon[0].primary.obj, moveset->mirror_slots.weapon[0].primary.instance);
 
                 if (weapon != 0) {
                     return;
@@ -1467,15 +1467,15 @@ void load_bgnd_style(int player, const char* script_name) {
                 weapon = load_weapon_from_slot(
                     moveset->definition->primary_weapon, 0x2001E);
                 if (weapon != 0) {
-                    moveset->primary_weapon = weapon;
-                    moveset->primary_weapon_instance = weapon->hdr.instance;
-                    mk_insert(&weapon->hdr, &moveset->script->pdata_list);
+                    moveset->mirror_slots.weapon[0].primary.obj = weapon;
+                    moveset->mirror_slots.weapon[0].primary.instance = weapon->hdr.instance;
+                    mk_insert(&weapon->hdr, &moveset->cmo->pdata_list);
                     mk_insert(&weapon->hdr,
                               &g_game_info.bgnd_obj->child_list);
                 }
             }
             if (moveset->definition->secondary_weapon != 0) {
-                weapon = MK_HDR_LIVE(moveset->secondary_weapon, moveset->secondary_weapon_instance);
+                weapon = MK_HDR_LIVE(moveset->mirror_slots.weapon[1].primary.obj, moveset->mirror_slots.weapon[1].primary.instance);
 
                 if (weapon != 0) {
                     return;
@@ -1483,9 +1483,9 @@ void load_bgnd_style(int player, const char* script_name) {
                 weapon = load_weapon_from_slot(
                     moveset->definition->secondary_weapon, 0x2001E);
                 if (weapon != 0) {
-                    moveset->secondary_weapon = weapon;
-                    moveset->secondary_weapon_instance = weapon->hdr.instance;
-                    mk_insert(&weapon->hdr, &moveset->script->pdata_list);
+                    moveset->mirror_slots.weapon[1].primary.obj = weapon;
+                    moveset->mirror_slots.weapon[1].primary.instance = weapon->hdr.instance;
+                    mk_insert(&weapon->hdr, &moveset->cmo->pdata_list);
                     mk_insert(&weapon->hdr,
                               &g_game_info.bgnd_obj->child_list);
                 }
@@ -3970,7 +3970,7 @@ void bgnd_place_weapon_at_position(
         if (paired == 0) {
             item->type = 0;
             item->primary_object =
-                MK_HDR_LIVE(global_movesets[6].primary_weapon, global_movesets[6].primary_weapon_instance);
+                MK_HDR_LIVE(global_movesets[6].mirror_slots.weapon[0].primary.obj, global_movesets[6].mirror_slots.weapon[0].primary.instance);
             item->object_id = primary_object_id;
             item->display_sobj = obj_find_sobj_by_id(
                 g_game_info.bgnd_obj, primary_sobj_id);
@@ -4002,9 +4002,9 @@ void bgnd_place_weapon_at_position(
         } else {
             item->type = 1;
             item->primary_object =
-                MK_HDR_LIVE(global_movesets[6].primary_weapon, global_movesets[6].primary_weapon_instance);
+                MK_HDR_LIVE(global_movesets[6].mirror_slots.weapon[0].primary.obj, global_movesets[6].mirror_slots.weapon[0].primary.instance);
             item->primary_object =
-                MK_HDR_LIVE(global_movesets[6].secondary_weapon, global_movesets[6].secondary_weapon_instance);
+                MK_HDR_LIVE(global_movesets[6].mirror_slots.weapon[1].primary.obj, global_movesets[6].mirror_slots.weapon[1].primary.instance);
             item->object_id = primary_object_id;
             item->secondary_object_id = secondary_object_id;
             item->display_sobj = obj_find_sobj_by_id(

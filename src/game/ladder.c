@@ -37,6 +37,28 @@
 #define LADDER_ANI_PIECE_TWO 4
 #define LADDER_ANI_TRAVEL_CAMERA 31
 
+#ifdef VERSION_GQNE5D
+#define LADDER_CAMERA_SPEED(speed) ((speed) * game_speed)
+#define LADDER_FRAMES(frames) ((frames) * inverse_game_speed)
+#define SND_LADDER_INTRO 0x1A9F
+#define SND_LADDER_ADVANCE 0x1AA0
+#define SND_LADDER_PUZZLE_INTRO 0x1AA1
+#define SND_LADDER_PUZZLE_ADVANCE 0x1AA2
+#define LADDER_ARENA_FONT 9
+#define LADDER_DIFFICULTY_STRING 0x24
+#endif
+
+#ifdef VERSION_SLUS_208_81
+#define LADDER_CAMERA_SPEED(speed) (speed)
+#define LADDER_FRAMES(frames) (frames)
+#define SND_LADDER_INTRO 0x1B16
+#define SND_LADDER_ADVANCE 0x1B17
+#define SND_LADDER_PUZZLE_INTRO 0x1B18
+#define SND_LADDER_PUZZLE_ADVANCE 0x1B19
+#define LADDER_ARENA_FONT 19
+#define LADDER_DIFFICULTY_STRING 0x21
+#endif
+
 struct LadderCoinType {
     int type;
     char* name;
@@ -59,7 +81,6 @@ struct LadderPlacement {
     float angle_y;
     int mirrored;
 };
-
 
 struct LadderHudEntry {
     int background_id;
@@ -534,15 +555,27 @@ static int get_ladder_coin_award(int position) {
     if (mode_of_play == 6) {
         if (position > 6) return 0;
         award = pz_koin_award_table[position] * 5;
+#ifdef VERSION_GQNE5D
         difficulty = game_settings.puzzle_difficulty;
+#endif
     } else {
         award = koin_award_table[position] * 5;
+#ifdef VERSION_GQNE5D
         difficulty = game_settings.kombat_difficulty;
+#endif
     }
-    if (difficulty == 0) return 0.5f * (float)award;
-    if (difficulty == 1) return 0.75f * (float)award;
-    if (difficulty == 3) return 1.1f * (float)award;
-    if (difficulty == 4) award = 1.25f * (float)award;
+#ifdef VERSION_SLUS_208_81
+    difficulty = game_settings.kombat_difficulty;
+#endif
+    if (difficulty == 0) {
+        award = 0.5f * (float)award;
+    } else if (difficulty == 1) {
+        award = 0.75f * (float)award;
+    } else if (difficulty == 3) {
+        award = 1.1f * (float)award;
+    } else if (difficulty == 4) {
+        award = 1.25f * (float)award;
+    }
     return award;
 }
 
@@ -671,7 +704,6 @@ static void place_plyr_on_ladder(int position, int alternate_model) {
     case 5:
         piece_animation = bgnd_animations[LADDER_ANI_PIECES_ONE_THREE_FIVE];
         break;
-    case 4:
     default:
         piece_animation = bgnd_animations[LADDER_ANI_DEFAULT_PIECE];
         break;
@@ -739,7 +771,7 @@ float p_ladder_select(void) {
     load_font(0);
     load_font(1);
     load_font(3);
-    load_font(9);
+    load_font(LADDER_ARENA_FONT);
     setup_sound_banks(11);
     wait_for_sound_banks_to_load();
     set_process_as_scriptable(aproc);
@@ -796,17 +828,17 @@ float p_ladder_select(void) {
     set_intro_camera_path((void*)1);
     bgnd_anim_camera_setup();
     if (curr_ladder_pos == 0) {
-        if (mode_of_play == 6) snd_req(0x1AA1);
+        if (mode_of_play == 6) snd_req(SND_LADDER_PUZZLE_INTRO);
         camera = get_pdata_of_camera();
-        camera->speed = 1.5f * game_speed;
+        camera->speed = LADDER_CAMERA_SPEED(1.5f);
         camera_init_animation(bgnd_animations[BGND_ANI_INTRO_CAMERA], p_animated_intro_done);
-        if (mode_of_play != 6) camera->speed = 0.5f * game_speed;
+        if (mode_of_play != 6) camera->speed = LADDER_CAMERA_SPEED(0.5f);
         camera_run_animation(0);
     } else {
         if (mode_of_play == 6) {
-            snd_req(0x1AA2);
+            snd_req(SND_LADDER_PUZZLE_ADVANCE);
         } else {
-            snd_req(0x1AA0);
+            snd_req(SND_LADDER_ADVANCE);
         }
         if (mode_of_play == 6) {
             Vec angle = {0.0326f, 3.1415927f, 0.0f};
@@ -827,13 +859,20 @@ float p_ladder_select(void) {
     turn_camera_on();
     fade_from_black(20, 0);
     camera = get_pdata_of_camera();
-    camera->speed = 1.5f * game_speed;
+    camera->speed = LADDER_CAMERA_SPEED(1.5f);
     if (curr_ladder_pos == 0 && mode_of_play != 6) {
+#ifdef VERSION_GQNE5D
         frames = (72.0f * inverse_game_speed);
         ladder_sleep(frames);
-        snd_req(0x1A9F);
+        snd_req(SND_LADDER_INTRO);
+#endif
+#ifdef VERSION_SLUS_208_81
+        ladder_sleep(36.0f);
+        snd_req(SND_LADDER_INTRO);
+        ladder_sleep(36.0f);
+#endif
         if (camera != 0) {
-            frames = (22.0f * inverse_game_speed);
+            frames = LADDER_FRAMES(22.0f);
             for (i = 0; i < frames; i++) {
                 camera->speed *= 0.9f;
                 ladder_sleep(1.0f);
@@ -841,12 +880,20 @@ float p_ladder_select(void) {
             camera->speed *= 1e-7f;
         }
         wait_for_cpu_opponent_download(opponent);
+#ifdef VERSION_GQNE5D
         resume_frames = frames;
         if (game_speed == 1.2f) resume_frames = frames + 6;
         for (i = 0; i < resume_frames; i++) {
             camera->speed += 2.0f / (float)frames;
             ladder_sleep(1.0f);
         }
+#endif
+#ifdef VERSION_SLUS_208_81
+        for (i = 0; i < 20; i++) {
+            camera->speed += 0.1f;
+            ladder_sleep(1.0f);
+        }
+#endif
     } else if (mode_of_play == 6) {
         Vec position;
 
@@ -941,8 +988,14 @@ float p_ladder_select(void) {
                 g_game_info.pselect.award_koin_type, 0x23);
             ladder_sleep(30.0f);
         }
+#ifdef VERSION_GQNE5D
         ladder_sleep(90.0f);
     } else ladder_sleep(90.0f * inverse_game_speed);
+#endif
+#ifdef VERSION_SLUS_208_81
+    }
+    ladder_sleep(90.0f);
+#endif
     fade_to_black(10, 1);
     if (tracking != 0 && tracking->hdr.instance != 0)
         tracking->vtbl->destroy(tracking);
@@ -972,14 +1025,7 @@ static void build_ladder_hud_data(void) {
 
     arena_name = 0;
     ladder_position = curr_ladder_pos;
-    if (is_bgnd_locked(
-            current_ladder_tbl[ladder_position].background_id)) {
-        background_id =
-            current_ladder_tbl[ladder_position].locked_background_id;
-    } else {
-        background_id =
-            current_ladder_tbl[ladder_position].background_id;
-    }
+    background_id = ladder_get_bgnd_at_pos(ladder_position);
 
     text = get_string_by_id(
         global_background_data[background_id].field8 |
@@ -995,7 +1041,7 @@ static void build_ladder_hud_data(void) {
         }
         arena_name = string_center_xy(
             0x209A,
-            9,
+            LADDER_ARENA_FONT,
             text,
             x,
             y,
@@ -1030,30 +1076,23 @@ static void build_ladder_hud_data(void) {
     }
 
     award = get_curr_difficulty();
-    sprintf(text_buffer, get_string(0x24), award);
+    sprintf(text_buffer, get_string(LADDER_DIFFICULTY_STRING), award);
     string_left_xy(
         0x209A, 0, text_buffer, 0x31, 0x17B, 0x1D);
 
-    if (g_game_info.plyr0.player_state != 2 ||
-        p1_profile_status != 1) {
-        if (g_game_info.plyr1.player_state != 2) {
-            return;
-        }
-        if (p2_profile_status != 1) {
-            return;
-        }
-    }
+    if ((g_game_info.plyr0.player_state == 2 && p1_profile_status == 1) ||
+        (g_game_info.plyr1.player_state == 2 && p2_profile_status == 1)) {
+        award = get_ladder_coin_award(curr_ladder_pos);
+        g_game_info.pselect.award_koin_amount = award;
 
-    award = get_ladder_coin_award(curr_ladder_pos);
-    g_game_info.pselect.award_koin_amount = award;
-
-    if (mode_of_play != 6) {
-        get_rnd_ladder_koin_type();
-        show_koin_award(
-            0,
-            g_game_info.pselect.award_koin_amount,
-            g_game_info.pselect.award_koin_type,
-            0x23);
+        if (mode_of_play != 6) {
+            get_rnd_ladder_koin_type();
+            show_koin_award(
+                0,
+                g_game_info.pselect.award_koin_amount,
+                g_game_info.pselect.award_koin_type,
+                0x23);
+        }
     }
 }
 
@@ -1126,17 +1165,13 @@ void init_current_ladder_char(void) {
     curr_ladder_char = -1;
 }
 
-#pragma opt_common_subs off
 int advance_ladder_position(void) {
     int ladder_size;
-    int mode;
-    int table_index;
-    int next_position;
 
-    ladder_size = 8;
-    mode = mode_of_play;
-    if (mode == 6) {
+    if (mode_of_play == 6) {
         ladder_size = 6;
+    } else {
+        ladder_size = 8;
     }
 
     if (curr_ladder_pos == 0 || curr_ladder_char == -1) {
@@ -1147,30 +1182,15 @@ int advance_ladder_position(void) {
         }
     }
 
-    next_position = ++curr_ladder_pos;
-    if (next_position == ladder_size) {
+    if (++curr_ladder_pos == ladder_size) {
         g_game_info.pause_flag_bits.ladder_complete = 1;
-        curr_ladder_pos = 0;
-        curr_ladder_char = -1;
-        g_game_info.play_seconds = 0;
-
-        if (mode == 6) {
-            pz_loss_in_a_row = 0;
-            table_index = randu0(5);
-            ladder_data_tbl_offset = table_index;
-            current_ladder_tbl = pz_ladder_data_table_list[table_index];
-        } else {
-            table_index = randu0(14);
-            ladder_data_tbl_offset = table_index;
-            current_ladder_tbl = ladder_data_table_list[table_index];
-        }
+        one_player_ladder_init();
         return 1;
     }
 
-    g_game_info.bgnd_id = ladder_get_bgnd_at_pos(next_position);
+    g_game_info.bgnd_id = ladder_get_current_bgnd();
     return 0;
 }
-#pragma opt_common_subs reset
 
 int get_ladder_position(void) {
     return curr_ladder_pos;
@@ -1185,15 +1205,12 @@ int get_chess_coin_award(int coin_index) {
 
     award = chess_koin_award_table[coin_index] * 5;
     if (game_settings.arcade_difficulty == 0) {
-        return (0.5f * (float)award);
-    }
-    if (game_settings.arcade_difficulty == 1) {
-        return (0.75f * (float)award);
-    }
-    if (game_settings.arcade_difficulty == 3) {
-        return (1.1f * (float)award);
-    }
-    if (game_settings.arcade_difficulty == 4) {
+        award = (0.5f * (float)award);
+    } else if (game_settings.arcade_difficulty == 1) {
+        award = (0.75f * (float)award);
+    } else if (game_settings.arcade_difficulty == 3) {
+        award = (1.1f * (float)award);
+    } else if (game_settings.arcade_difficulty == 4) {
         award = (1.25f * (float)award);
     }
     return award;
@@ -1210,12 +1227,10 @@ int get_chess_leader_won_coin_award(void) {
 
     award = 200;
     if (difficulty == 2) {
-        return award * 1.0f;
-    }
-    if (difficulty == 3) {
-        return award * 1.5f;
-    }
-    if (difficulty == 4) {
+        award = award * 1.0f;
+    } else if (difficulty == 3) {
+        award = award * 1.5f;
+    } else if (difficulty == 4) {
         award = award * 2.0f;
     }
     return award;

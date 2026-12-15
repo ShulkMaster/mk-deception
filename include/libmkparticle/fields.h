@@ -1,6 +1,7 @@
 #ifndef LIBMKPARTICLE_FIELDS_H
 #define LIBMKPARTICLE_FIELDS_H
 
+#include "dolphin/types.h"
 #include "libmkparticle/table.h"
 
 typedef struct PfxVm PfxVm;
@@ -27,6 +28,9 @@ typedef struct PfxFieldDescription {
     int offset;
 } PfxFieldDescription;
 
+RETAIL_LAYOUT_CHECK(PfxFieldDescriptionSizeCheck,
+    (sizeof(PfxFieldDescription) == 0xC));
+
 extern PfxFieldDefinition properties[];
 extern PfxFieldDefinition render_fields[6];
 extern PfxFieldDefinition parametric_fields[4];
@@ -45,7 +49,7 @@ void fill_field_description(PfxFieldDescription* descriptions,
 
 int get_field_offset(PfxVm* pfx, int description);
 int has_field_description(PfxVm* pfx, int description);
-void* pfx_get_field(PfxVm* pfx, int particle, int description);
+void* pfx_get_field(PfxVm* pfx, int index, int description);
 
 #define PFX_FIELD_AT(field, byte_offset)                                  \
     ((void*)((unsigned char*)(field) + (byte_offset)))

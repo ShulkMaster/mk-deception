@@ -364,7 +364,7 @@ void __pfxvm_execute_spawn(PfxVm* pfx, PfxVmEmitter* emitter)
          instruction_index++, instruction++) {
         unsigned char* destination;
         int table_source_offset;
-        PfxTransform* transform;
+        PfxMatrix* transform;
         int particle_offset;
 
         if (pfx->behavior_list != 0 && pfx->behavior_list[0] != 0) {
@@ -496,7 +496,6 @@ void __pfxvm_execute_spawn(PfxVm* pfx, PfxVmEmitter* emitter)
                     instruction->spawn.shape.argument1);
                 break;
             case 15: {
-                PfxTransform* transform;
                 int source_offset;
                 unsigned char* source;
                 if (pfx->behavior_list != 0 && pfx->behavior_list[0] != 0) {
@@ -514,9 +513,9 @@ void __pfxvm_execute_spawn(PfxVm* pfx, PfxVmEmitter* emitter)
                 end.z = ((PfxVec3*)source)->z;
                 transform = emitter->transform;
                 if (transform != 0) {
-                    end.x -= transform->position.x;
-                    end.y -= transform->position.y;
-                    end.z -= transform->position.z;
+                    end.x -= transform->elements[3][0];
+                    end.y -= transform->elements[3][1];
+                    end.z -= transform->elements[3][2];
                 }
                 start.x = emitter->position.x +
                     instruction->spawn.from_position.offset.x;
@@ -557,22 +556,22 @@ void __pfxvm_execute_spawn(PfxVm* pfx, PfxVmEmitter* emitter)
             if (instruction->field_description == 0x100 ||
                 instruction->field_description == 0x400) {
                 v3_x_mat_4(&transformed, (PfxVec3*)destination,
-                           &transform->matrix);
+                           transform);
                 memcpy(destination, &transformed, sizeof(transformed));
                 if (instruction->field_description == 0x100 &&
                     emitter->field_40 != 0) {
                     switch (emitter->field_40) {
                     case 2:
                         v3_x_mat_4(&transformed, (PfxVec3*)destination,
-                                   (PfxMatrix*)pfx);
+                                   &pfx->matrix);
                         break;
                     case 1:
                         transformed.x = ((PfxVec3*)destination)->x +
-                            ((PfxMatrix*)pfx)->elements[3][0];
+                            pfx->matrix.elements[3][0];
                         transformed.y = ((PfxVec3*)destination)->y +
-                            ((PfxMatrix*)pfx)->elements[3][1];
+                            pfx->matrix.elements[3][1];
                         transformed.z = ((PfxVec3*)destination)->z +
-                            ((PfxMatrix*)pfx)->elements[3][2];
+                            pfx->matrix.elements[3][2];
                         break;
                     default:
                         transformed.x = 0.0f;
@@ -584,11 +583,11 @@ void __pfxvm_execute_spawn(PfxVm* pfx, PfxVmEmitter* emitter)
                 }
             } else if (instruction->field_description == 0x300) {
                 rotate_v3_by_mat4((PfxVec3*)destination,
-                                  &transform->matrix);
+                                  transform);
             } else if (instruction->field_description == 0x103) {
                 *(float*)destination += gxMathArcTanYX(
-                    transform->matrix.elements[0][2],
-                    transform->matrix.elements[0][0]);
+                    transform->elements[0][2],
+                    transform->elements[0][0]);
             }
         }
     }

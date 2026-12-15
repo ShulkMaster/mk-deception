@@ -15,8 +15,6 @@
 #include "runtime/cstring.h"
 #include "runtime/cstdio.h"
 
-static const float s_zero = 0.0f;
-
 static int crash_integer;
 static int crash_pointer;
 static int srcBlend;
@@ -26,20 +24,6 @@ static int max_global_particle_count;
 static int current_particle_count;
 static int global_particle_count;
 static signed char* volatile null_value;
-
-struct PfxDiagnosticStrings {
-    char invalid_struct_field[37];
-    char warning_format[16];
-    char halt_format[13];
-};
-
-static struct PfxDiagnosticStrings diagnostic_strings = {
-    "Invalid field ID for get_struct_size",
-    "PFX WARNING:%s\n",
-    "PFX HALT:%s\n"
-};
-
-static void v3_x_mat_4(PfxVec3* out, PfxVec3* v, float (*m)[4]);
 
 int get_propfield_size(int type) {
     int index;
@@ -132,22 +116,22 @@ int pfx_frame_begin(PfxVm* pfx) {
         emitter = 0;
     }
     if (emitter != 0) {
-        if (emitter->pfx_transform != 0) {
+        if (emitter->transform != 0) {
             float (*matrix)[4];
 
-            matrix = emitter->pfx_transform->elements;
+            matrix = emitter->transform->elements;
             pfx->world_position.x =
                 matrix[3][0] +
                 (emitter->position.z * matrix[2][0] +
                  (emitter->position.x * matrix[0][0] +
                   emitter->position.y * matrix[1][0]));
-            matrix = emitter->pfx_transform->elements;
+            matrix = emitter->transform->elements;
             pfx->world_position.y =
                 matrix[3][1] +
                 (emitter->position.z * matrix[2][1] +
                  (emitter->position.x * matrix[0][1] +
                   emitter->position.y * matrix[1][1]));
-            matrix = emitter->pfx_transform->elements;
+            matrix = emitter->transform->elements;
             pfx->world_position.z =
                 matrix[3][2] +
                 (emitter->position.z * matrix[2][2] +
@@ -174,22 +158,22 @@ int pfx_frame_begin(PfxVm* pfx) {
         }
     }
 
-    if (pfx->runtime_buffer_a->particle_stride == 0) {
+    if (pfx->runtime_buffer_a->streams[0].stride == 0) {
         particle_stride = pfx_get_struct_size(pfx, 0x100);
         render_stride = pfx_get_struct_size(pfx, 0x300);
-        pfx->runtime_buffer_a->particle_stride = particle_stride;
-        pfx->runtime_buffer_b->particle_stride = particle_stride;
-        pfx->runtime_buffer_a->render_stride = render_stride;
-        pfx->runtime_buffer_b->render_stride = render_stride;
+        pfx->runtime_buffer_a->streams[0].stride = particle_stride;
+        pfx->runtime_buffer_b->streams[0].stride = particle_stride;
+        pfx->runtime_buffer_a->streams[1].stride = render_stride;
+        pfx->runtime_buffer_b->streams[1].stride = render_stride;
     }
 
     old_buffer = pfx->runtime_buffer_a;
     pfx->runtime_buffer_a = pfx->runtime_buffer_b;
     pfx->runtime_buffer_b = old_buffer;
-    pfx->runtime_buffer_b->render_data =
-        streampool_lock(1, pfx->particle_capacity * pfx->runtime_buffer_b->render_stride);
-    pfx->runtime_buffer_b->particle_data =
-        streampool_lock(0, pfx->particle_capacity * pfx->runtime_buffer_b->particle_stride);
+    pfx->runtime_buffer_b->streams[1].data =
+        streampool_lock(1, pfx->particle_capacity * pfx->runtime_buffer_b->streams[1].stride);
+    pfx->runtime_buffer_b->streams[0].data =
+        streampool_lock(0, pfx->particle_capacity * pfx->runtime_buffer_b->streams[0].stride);
 
     if (pfx->frame_flag_bits.frame_end_pending != 0) {
         pfx->frame_flag_bits.frame_end_pending = 0;
@@ -198,7 +182,7 @@ int pfx_frame_begin(PfxVm* pfx) {
     }
 
     buffer = pfx->runtime_buffer_b;
-    if (buffer->particle_data == 0 || buffer->render_data == 0) {
+    if (buffer->streams[0].data == 0 || buffer->streams[1].data == 0) {
         pfx->particle_cursor = 0;
         for (index = 0; index < pfx->behavior_count; index++) {
             pfx->behavior_list[index]->particle_count = 0;
@@ -219,17 +203,17 @@ void pfx_frame_end(PfxVm* pfx) {
     }
     if (pfx->frame_flag_bits.bit4 != 0) {
         count = pfx->particle_capacity;
-        particle_bytes = count * pfx->runtime_buffer_b->particle_stride;
-        render_bytes = count * pfx->runtime_buffer_b->render_stride;
+        particle_bytes = count * pfx->runtime_buffer_b->streams[0].stride;
+        render_bytes = count * pfx->runtime_buffer_b->streams[1].stride;
     } else {
         count = pfx->particle_cursor;
-        particle_bytes = count * pfx->runtime_buffer_b->particle_stride;
-        render_bytes = count * pfx->runtime_buffer_b->render_stride;
+        particle_bytes = count * pfx->runtime_buffer_b->streams[0].stride;
+        render_bytes = count * pfx->runtime_buffer_b->streams[1].stride;
     }
-    if (pfx->runtime_buffer_b->particle_data != 0) {
+    if (pfx->runtime_buffer_b->streams[0].data != 0) {
         streampool_unlock(0, particle_bytes);
     }
-    if (pfx->runtime_buffer_b->render_data != 0) {
+    if (pfx->runtime_buffer_b->streams[1].data != 0) {
         streampool_unlock(1, render_bytes);
     }
 }
@@ -238,12 +222,7 @@ void pfx_frame_end_check(PfxVm* pfx) {
 }
 
 void update_live_particles(PfxVm* pfx) {
-    int live;
-    int index;
-
-    live = pfx->particle_cursor;
-    index = pfx->active_transform;
-    pfx->transforms[index].live = live;
+    pfx->transforms[pfx->active_transform].live = pfx->particle_cursor;
 }
 
 void* pfx_get_field(PfxVm* pfx, int index, int field) {
@@ -317,7 +296,7 @@ void* pfx_get_field(PfxVm* pfx, int index, int field) {
         if (field == descriptions[i].description) {
             unsigned char* data;
 
-            data = ((PfxFieldBuffer*)buffer)[descriptions[i].stream].data;
+            data = buffer->streams[descriptions[i].stream].data;
             if (data != 0) {
                 data += descriptions[i].offset;
             }
@@ -377,8 +356,17 @@ int pfx_get_struct_size(PfxVm* pfx, int field) {
     case 0x600:
         return pfx->particle_user_data_size;
     default:
-        pfx_halt(diagnostic_strings.invalid_struct_field);
+        pfx_halt("Invalid field ID for get_struct_size");
         return 0;
+    }
+}
+
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x54); pfx_halt shape, warn slot inferred. */
+void pfx_warn(const char* message) {
+    if (_pfx_config.warn != 0) {
+        _pfx_config.warn(message);
+    } else {
+        printf("PFX WARNING:%s\n", message);
     }
 }
 
@@ -386,7 +374,7 @@ void pfx_halt(const char* message) {
     if (_pfx_config.halt != 0) {
         _pfx_config.halt(message);
     } else {
-        printf(diagnostic_strings.halt_format, message);
+        printf("PFX HALT:%s\n", message);
     }
     crash_integer = *null_value;
     crash_pointer = 1 / (int)null_value;
@@ -407,10 +395,17 @@ void pfx_count_add(PfxVm* pfx) {
     current_particle_count += pfx->transforms[pfx->active_transform].live;
 }
 
-static void v3_x_mat_4(PfxVec3* out, PfxVec3* v, float (*m)[4]) {
-    out->x = m[3][0] + (v->z * m[2][0] + (v->x * m[0][0] + v->y * m[1][0]));
-    out->y = m[3][1] + (v->z * m[2][1] + (v->x * m[0][1] + v->y * m[1][1]));
-    out->z = m[3][2] + (v->z * m[2][2] + (v->x * m[0][2] + v->y * m[1][2]));
+static void v3_x_mat_4(PfxVec3* output, PfxVec3* vector,
+                       const PfxMatrix* matrix) {
+    output->x = matrix->elements[3][0] +
+        (vector->z * matrix->elements[2][0] +
+         (vector->x * matrix->elements[0][0] + vector->y * matrix->elements[1][0]));
+    output->y = matrix->elements[3][1] +
+        (vector->z * matrix->elements[2][1] +
+         (vector->x * matrix->elements[0][1] + vector->y * matrix->elements[1][1]));
+    output->z = matrix->elements[3][2] +
+        (vector->z * matrix->elements[2][2] +
+         (vector->x * matrix->elements[0][2] + vector->y * matrix->elements[1][2]));
 }
 
 void pfx_parametric_spawn(PfxVm* pfx, float frame_time) {
@@ -440,9 +435,9 @@ void pfx_parametric_spawn(PfxVm* pfx, float frame_time) {
             for (birth = 0; birth < birth_count; birth++) {
                 particle->birth_time = pfx->elapsed_time;
                 particle->position = emitter->position;
-                if (emitter->pfx_transform != 0) {
+                if (emitter->transform != 0) {
                     v3_x_mat_4(&transformed, &particle->position,
-                               emitter->pfx_transform->elements);
+                               emitter->transform);
                     memcpy(&particle->position, &transformed, sizeof(transformed));
                 }
                 pfx->particle_cursor = cursor;
@@ -506,17 +501,17 @@ void pfx_parametric_update(PfxVm* pfx, float frame_time) {
 
     if (pfx->elapsed_time != 0.0f && pfx->particle_cursor != 0) {
         pfxmetrics_event(pfx->metrics, 0x1003);
-        if (pfx->flag151_40 != 0U && size == 0) {
+        if (pfx->flag151_40 != 0 && size == 0) {
             return;
         }
-        if (pfx->flag151_20 != 0U && texture == 0) {
+        if (pfx->flag151_20 != 0 && texture == 0) {
             return;
         }
 
         texture_curve = pfx->render_flags & 0x20;
         size_curve = pfx->render_flags & 0x40;
         color_curve = pfx->render_flags & 0x10;
-        texture_frames = pfx->texture_frame_count;
+        texture_frames = pfx->texture_anim.frame_count;
         has_damping = state->damping != 0.0f;
         age_scaled_size = pfx->flag151_10;
         if (age_scaled_size) {
@@ -543,7 +538,7 @@ void pfx_parametric_update(PfxVm* pfx, float frame_time) {
 
                 if (!(position->y <= state->minimum_y)) {
                     valid_count++;
-                    if (texture_curve != 0 && pfx->flag151_20 == 0U) {
+                    if (texture_curve != 0 && pfx->flag151_20 == 0) {
                         curve_position = normalized_age *
                                          (float)(state->texture_curve_count - 1);
                         curve_index = curve_position;
@@ -556,7 +551,7 @@ void pfx_parametric_update(PfxVm* pfx, float frame_time) {
                                    fraction * state->texture_curve[curve_index + 1];
                         *texture += state->texture_rate * age;
                     }
-                    if (pfx->flag151_20 != 0U) {
+                    if (pfx->flag151_20 != 0) {
                         *texture = state->particles[index].texture + state->texture_rate * age;
                     }
                     if (size_curve != 0) {
@@ -570,7 +565,7 @@ void pfx_parametric_update(PfxVm* pfx, float frame_time) {
                         *size = state->size_curve[curve_index] * (1.0f - fraction) +
                                 state->size_curve[curve_index + 1] * fraction;
                     }
-                    if (pfx->flag151_40 != 0U) {
+                    if (pfx->flag151_40 != 0) {
                         *size = state->particles[index].size;
                     }
                     if (age_scaled_size) {
@@ -605,16 +600,16 @@ void pfx_parametric_update(PfxVm* pfx, float frame_time) {
                         int frame;
 
                         frame = pfx_texture_getframe(
-                            (const PfxTextureAnim*)&pfx->texture_frame_count, age);
-                        uv->u = pfx->texture_frames[frame].u;
-                        uv->v = pfx->texture_frames[frame].v;
+                            &pfx->texture_anim, age);
+                        uv->u = pfx->texture_anim.frames[frame].u;
+                        uv->v = pfx->texture_anim.frames[frame].v;
                     }
                     stride = pfx->transforms[0].particle_field_stride;
-                    position = (PfxVec3*)((unsigned char*)position + stride);
-                    texture = (float*)((unsigned char*)texture + stride);
-                    size = (float*)((unsigned char*)size + stride);
-                    color = (PfxColor*)((unsigned char*)color + stride);
-                    uv = (PfxTextureFrame*)((unsigned char*)uv + stride);
+                    position = PFX_FIELD_AT(position, stride);
+                    texture = PFX_FIELD_AT(texture, stride);
+                    size = PFX_FIELD_AT(size, stride);
+                    color = PFX_FIELD_AT(color, stride);
+                    uv = PFX_FIELD_AT(uv, stride);
                 }
             }
         }
@@ -680,13 +675,11 @@ void pfxsystem_skip_render_frame(void) {
 void pfxsystem_set_frame_info(int unused0, int unused1, const float* matrix,
                               RwCamera* camera) {
     int i;
-    float* row;
 
     memcpy(&pfxsystem_globals.camera_facing, matrix,
            sizeof(pfxsystem_globals.camera_facing));
     for (i = 0; i < 4; i++) {
-        row = pfxsystem_globals.camera_facing.elements[i];
-        row[3] = s_zero;
+        pfxsystem_globals.camera_facing.elements[i][3] = 0.0f;
     }
     pfxsystem_globals.camera = camera;
 }

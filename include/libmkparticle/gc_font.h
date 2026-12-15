@@ -3,9 +3,6 @@
 
 #include "libmkparticle/pfxfont.h"
 
-typedef PfxFontInstance NativeFontInstance;
-typedef PfxFontString NativeFontString;
-
 typedef struct NativeFontQuad {
     float x0;
     float y0;
@@ -19,14 +16,14 @@ typedef struct NativeFontQuad {
 
 int nativefont_system_init(void);
 int nativefont_estimate_geometry_size(int glyph_count);
-void nativefont_string_render(NativeFontString* ctx, float x, float y);
-void nativefont_instance_lock(NativeFontInstance* inst);
-void nativefont_instance_unlock(NativeFontInstance* inst);
-void nativefont_instance_addglyph(NativeFontString* ctx, NativeFontInstance* inst,
+void nativefont_string_render(PfxFontString* ctx, float x, float y);
+void nativefont_instance_lock(PfxFontInstance* inst);
+void nativefont_instance_unlock(PfxFontInstance* inst);
+void nativefont_instance_addglyph(PfxFontString* ctx, PfxFontInstance* inst,
                                   NativeFontQuad* quad);
 void nativefont_end_render(void);
 void nativefont_begin_render(void);
-void nativefont_string_cleanup(NativeFontString* ctx);
+void nativefont_string_cleanup(PfxFontString* ctx);
 void pfxfont_release_delayed_vertex_buffers(void);
 
 #endif

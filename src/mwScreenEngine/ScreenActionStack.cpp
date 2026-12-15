@@ -33,7 +33,7 @@ void ScreenActionStack::StartLocal() {
     m_localMode = 1;
 }
 
-int ScreenActionStack::EndLocal() {
+unsigned int ScreenActionStack::EndLocal() {
     ScreenAction* localTail;
     ScreenAction* head;
 
@@ -242,21 +242,21 @@ ScreenAction* ScreenActionStack::CreateAction(unsigned int type) {
         case kArgElse:
             action = new ScreenElseAction();
             break;
-        case 0x41a:
-        case 0x41b:
-        case 0x41c:
-        case 0x41d:
-        case 0x41e:
-        case 0x41f:
-        case 0x2af9:
+        case kArgQuestionVisible:
+        case kArgQuestionFocus:
+        case kArgQuestionEnabled:
+        case kArgQuestionStage:
+        case kArgQuestionAllStages:
+        case kArgQuestionAnyStage:
+        case kArgQuestionGameVar:
             action = new ScreenQuestionAction();
             break;
-        case 0x403:
+        case kArgEnableObject:
         case 0x431:
             action = new ScreenEnableAction();
             break;
         case 0x3ef:
-        case 0x430:
+        case kArgSetScreenVisible:
             action = new SetScreenVisibleAction();
             break;
         case 0x3ea:
@@ -268,12 +268,12 @@ ScreenAction* ScreenActionStack::CreateAction(unsigned int type) {
             action = new ScreenSetForwardAction();
             break;
         case 0x3e8:
-        case 0x3f6:
-        case 0x42f:
+        case kArgSetFocus:
+        case kArgClearFocus:
             action = new ScreenSetFocusAction();
             break;
         case 0x3eb:
-        case 0x3ee:
+        case kArgExitSpecial:
             action = new ScreenExitScreenAction();
             break;
         case 0x3f2:
@@ -294,8 +294,8 @@ ScreenAction* ScreenActionStack::CreateAction(unsigned int type) {
         case 0x3fb:
             action = new ScreenPlayAnimAction(kAnimDirectionReverse);
             break;
-        case 0x400:
-        case 0x420:
+        case kArgWaitAnim:
+        case kArgWaitAnimCond:
             action = new ScreenWaitAnimAction();
             break;
         case 0x3fc:
@@ -313,18 +313,18 @@ ScreenAction* ScreenActionStack::CreateAction(unsigned int type) {
         case kArgBlockUntil:
             action = new ScreenBlockEventsUntilAction();
             break;
-        case 0x3fa:
-        case 0x404:
-        case 0x405:
-        case 0x406:
-        case 0x407:
+        case kArgSetConfirmUser:
+        case kArgResetStage:
+        case kArgSetStage:
+        case kArgIncStage:
+        case kArgDecStage:
             action = new ScreenUserConfirmAction();
             break;
         case 0x401:
             action = new ScreenInsertScreenAction();
             break;
         case 0x3ec:
-        case 0x408:
+        case kArgBroadcastEvent:
             action = new ScreenSendObjectEventAction();
             break;
         }

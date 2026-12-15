@@ -14,6 +14,9 @@ struct ScreenRegisterEntry {
     ScreenRegisterFn fn;
     unsigned int id;
 };
+#define SCREEN_STACK_CAPACITY 16
+#define SCREEN_CONFIRM_CAPACITY 4
+
 class ScreenMgr {
 public:
     ScreenMgr();
@@ -29,7 +32,7 @@ public:
 
     int LoadScreen(char* path, unsigned int flags);
 
-    int InitBranchPath();
+    unsigned int InitBranchPath();
     int UpdateBranchPath(char* path);
     int FindScreen(char* path, Screen** outScreen);
     ScreenSet* FindParent(ScreenSet* set, char** parts, int nParts, int& depth);
@@ -57,7 +60,7 @@ public:
     int GetStage(int index);
     void SetStage(int index, int value);
     void RegisterActionHandler(unsigned int id, ScreenRegisterFn fn);
-    int ProcessRegisterActions(const ScreenAction* action);
+    unsigned int ProcessRegisterActions(const ScreenAction* action);
 
     int m_exitStagePending;
     int m_exitStageValue;
@@ -72,11 +75,11 @@ public:
     char m_loadPath[0x80];
     char m_screenName[0x40];
     int m_activeCount;
-    Screen* m_stack[16];
+    Screen* m_stack[SCREEN_STACK_CAPACITY];
     int m_unk1e8;
     unsigned char m_pad1ec[0x40];
     ScreenActionStack m_actionStack;
-    unsigned int m_confirm[4];
+    int m_confirm[SCREEN_CONFIRM_CAPACITY];
     int m_registerCount;
     ScreenRegisterEntry* m_registerTable;
     unsigned int m_eventLatch;

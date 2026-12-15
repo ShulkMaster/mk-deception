@@ -5,21 +5,14 @@
 #include "libmkparticle/fields.h"
 #include "libmkparticle/pfxmath.h"
 #include "libmkparticle/range.h"
+#include "libmkparticle/vm.h"
 
-typedef struct PfxVm PfxVm;
-
-typedef struct PfxVmField {
-    int description;
-    int stream;
-    int offset;
-} PfxVmField;
-
-static inline int pfx_field_get_offset(PfxVmField* const field) {
+static inline int pfx_field_get_offset(PfxFieldDescription* const field) {
     return field->offset;
 }
 
 typedef union PfxUpdateArguments {
-    PfxVmField field;
+    PfxFieldDescription field;
     struct {
         float x;
         float y;
@@ -28,37 +21,36 @@ typedef union PfxUpdateArguments {
     } PFX_VECTOR_ALIGN vector;
     struct {
         void* table;
-        PfxVmField index_field;
+        PfxFieldDescription index_field;
     } table;
     struct {
-        PfxVmField age_field;
+        PfxFieldDescription age_field;
         float start_time;
         float duration;
         int start_alpha;
         int end_alpha;
     } fade;
     struct {
-        PfxVmField age_field;
+        PfxFieldDescription age_field;
         float duration;
         int last_color;
         int first_color;
         void* colors;
     } color_lerp;
     struct {
-        PfxVmField age_field;
+        PfxFieldDescription age_field;
         float frame_time;
         short frame_count;
-        short mode;
-        int first_frame;
-        void* frame_source;
+        short frame_offset;
+        int mode;
+        PfxTextureAnim* frame_source;
     } texture_anim;
     unsigned int words[7];
-    float scalars[7];
 } PfxUpdateArguments;
 
 typedef struct PfxKillInstruction {
     int opcode;
-    PfxVmField field;
+    PfxFieldDescription field;
     int component_offset;
     struct PfxBehavior* target;
     int use_reference_field;
@@ -70,26 +62,14 @@ typedef struct PfxKillInstruction {
 
 typedef struct PfxUpdateInstruction {
     int opcode;
-    union {
-        int field_04;
-        float scalar_04;
-    };
-    PfxVmField field;
-    union {
-        PfxUpdateArguments arguments;
-        struct {
-            unsigned int argument_0x14;
-            unsigned int argument_0x18;
-            int argument_offset;
-            char pad20[0xC];
-            void* target;
-        };
-    };
+    float scalar_04;
+    PfxFieldDescription field;
+    PfxUpdateArguments arguments;
 } PfxUpdateInstruction;
 
 typedef struct PfxInitInstruction {
     int opcode;
-    PfxVmField field;
+    PfxFieldDescription field;
     union {
         PfxFloatRange range;
         unsigned int source_field;
@@ -111,31 +91,22 @@ typedef struct PfxBehavior {
     unsigned int age_field;
     int has_age_field;
     int age_field_offset;
-    union {
-        unsigned char segment_0x58[0x84];
-        struct {
-            int kill_instruction_count;
-            PfxKillInstruction kill_instructions[4];
-        };
-    };
-    union {
-        unsigned char segment_0xDC[0x244];
-        struct {
-            int update_instruction_count;
-            PfxUpdateInstruction update_instructions[12];
-        };
-    };
-    union {
-        unsigned char segment_0x320[0x64];
-        struct {
-            int init_instruction_count;
-            PfxInitInstruction init_instructions[4];
-        };
-    };
+    struct {
+        int count;
+        PfxKillInstruction instructions[4];
+    } kill;
+    struct {
+        int count;
+        PfxUpdateInstruction instructions[12];
+    } update;
+    struct {
+        int count;
+        PfxInitInstruction instructions[4];
+    } init;
     void* link_0x384;
 } PfxBehavior;
 
-RETAIL_LAYOUT_CHECK(PfxVmFieldSizeCheck, (sizeof(PfxVmField) == 0xC));
+RETAIL_LAYOUT_CHECK(PfxFieldDescriptionSizeCheck, (sizeof(PfxFieldDescription) == 0xC));
 RETAIL_LAYOUT_CHECK(PfxKillInstructionSizeCheck,
     (sizeof(PfxKillInstruction) == 0x20));
 RETAIL_LAYOUT_CHECK(PfxInitInstructionSizeCheck,

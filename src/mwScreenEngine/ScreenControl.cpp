@@ -5,10 +5,6 @@
 #include "mwScreenEngine/ScreenParams.h"
 #include "mwScreenEngine/ScreenUtil.h"
 
-enum {
-    kMallocTagInit = 0x494E4954
-};
-
 static GameVariableDispatcher _staticDispatcher;
 GameVariableDispatcher* ScreenControl::m_pGameVariables = &_staticDispatcher;
 
@@ -124,14 +120,14 @@ void ScreenControl::Update() {}
 
 static void _RefreshData(ScreenObject* obj, int refreshOptions) {
     ScreenObject* child;
-    ScreenChildList* children;
+    SEElements_t* children;
     unsigned int tag;
     SEBaseElement_t* entry;
     unsigned int i;
 
     i = 0;
     children = obj->m_ext->children;
-    while (i < (unsigned int)children->count) {
+    while (i < children->count) {
         entry = children->entries[i];
         tag = entry->typeTag;
         if (tag == kScreenTagGROP || tag == kScreenTagOBJ) {

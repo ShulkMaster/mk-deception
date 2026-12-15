@@ -17,51 +17,6 @@
 #include "gameware/baimage.h"
 
 
-struct SpecularFlags {
-    unsigned char unused_7 : 1;
-    signed char reflective : 1;
-    signed char flag_5 : 1;
-    signed char flag_4 : 1;
-    signed char flag_3 : 1;
-    unsigned char unused_2_0 : 3;
-};
-
-struct SpecularTint {
-    unsigned char component[4];
-};
-
-struct SpecularMaterialExt {
-    RpLight* light;
-    void* frame;
-    void* phong_texture;
-    unsigned int saved_tex_c;
-    RpSurfaceProperties saved_surface;
-    int clip_value;
-    float shininess;
-    struct SpecularTint tint;
-    float gloss;
-    struct SpecularFlags flags;
-};
-
-struct MkMaterialExt {
-    unsigned int flags;
-    float shininess;
-    struct SpecularTint tint;
-    int field_0xC;
-    float gloss;
-};
-
-struct SpecularGeometryExt {
-    void* field_0x00;
-    int material_index;
-};
-
-struct GxLightBlock {
-    RwMatrix primary[15];
-    RwMatrix secondary[15];
-    int field_0x780;
-};
-
 RwMatrix SpecularMatrix;
 unsigned char* ImagePixels = loading_image;
 static RWbaimageUnk00* Image;
@@ -73,32 +28,9 @@ static RpAtomic* specskin_atomic_setup(RpAtomic* atomic, void* data);
 static void* MKSpecularOpen(void* instance, int offset, int size);
 static void* MKSpecularClose(void* instance, int offset, int size);
 
-static inline struct SpecularMaterialExt* specular_material_ext(RpMaterial* material) {
-    return (struct SpecularMaterialExt*)((char*)material + SpecularMaterialOffset);
-}
-
-static inline struct MkMaterialExt* mk_material_ext(RpMaterial* material) {
-    return (struct MkMaterialExt*)((char*)material + MkmaterialLocalOffset);
-}
-
-static inline struct SpecularGeometryExt* specular_geometry_ext(
-    RpGeometry* geometry) {
-    return (struct SpecularGeometryExt*)((char*)geometry + SpecularGeometryOffset);
-}
-
-static inline RpAtomic* atomic_from_clump_link(RwLLLink* link) {
-    return RW_CONTAINER_OF(link, RpAtomic, inClumpLink);
-}
-
 static inline MkSobj* atomic_mksobj(RpAtomic* atomic) {
     return MK_ATOMIC_PLUGIN(atomic)->sobj;
 }
-
-static inline RpMaterial* material_at_index(
-    const RpMaterialList* list, int index) {
-    return list->materials[index];
-}
-
 
 static inline void specular_normalize(RwV3d* vector) {
     float x = vector->x;
@@ -124,28 +56,28 @@ static inline void specular_normalize_in_place(RwV3d* vector) {
 }
 
 static RpMaterial* restore_specular_texture_material_callback(RpMaterial* material, void* data) {
-    struct SpecularMaterialExt* spec;
+    SpecularMaterialPluginData* spec;
 
-    spec = specular_material_ext(material);
-    if (spec->light != 0 && spec->saved_tex_c != 0) {
+    spec = mk_get_specular_material_plugin(material);
+    if (spec->light != 0 && spec->saved_texture != 0) {
         material_restore_reflection_texture(material);
-        material->surface = spec->saved_surface;
+        material->surface = spec->savedSurface;
     }
     return material;
 }
 
 static RpMaterial* swap_specular_texture_material_callback(RpMaterial* material, void* texture) {
-    struct SpecularMaterialExt* spec;
+    SpecularMaterialPluginData* spec;
     void* reflection_texture;
     RpSurfaceProperties surface;
 
     reflection_texture = texture;
-    spec = specular_material_ext(material);
+    spec = mk_get_specular_material_plugin(material);
     if (spec->light != 0) {
         material_cache_reflection_texture(material);
         material_set_reflection_texture(material, reflection_texture);
         surface = material->surface;
-        spec->saved_surface = surface;
+        spec->savedSurface = surface;
         surface.specular = 1.0f;
         material->surface = surface;
     }
@@ -166,10 +98,10 @@ RpAtomic* force_specular_texture_atomic_callback(RpAtomic* atomic,
     material_count = geometry->matList.numMaterials;
     index = 0;
     while (index < material_count) {
-        if (specular_material_ext(material_at_index(
-                &geometry->matList, index))->light != 0) {
+        if (mk_get_specular_material_plugin(
+                geometry->matList.materials[index])->light != 0) {
             material_set_reflection_texture(
-                material_at_index(&geometry->matList, index),
+                geometry->matList.materials[index],
                 reflection_texture);
         }
         index++;
@@ -194,7 +126,7 @@ RpAtomic* swap_specular_texture_atomic_callback(RpAtomic* atomic,
 }
 
 void SpecularMaterialCalcMatrix(RpMaterial* material) {
-    struct SpecularMaterialExt* spec;
+    SpecularMaterialPluginData* spec;
     RwMatrix* light_matrix;
     RwMatrix* frame_matrix;
     RwV3d reflected;
@@ -205,9 +137,9 @@ void SpecularMaterialCalcMatrix(RpMaterial* material) {
     float scaled_y;
     float scaled_z;
 
-    spec = specular_material_ext(material);
-    if (spec->light != 0 && spec->light->object.object.parent != 0) {
-        light_matrix = RwFrameGetLTM(spec->light->object.object.parent);
+    spec = mk_get_specular_material_plugin(material);
+    if (spec->light != 0 && rpLightParentFrame(spec->light) != 0) {
+        light_matrix = RwFrameGetLTM(rpLightParentFrame(spec->light));
         frame_matrix = RwFrameGetLTM(spec->frame);
         reflected = frame_matrix->at;
 
@@ -241,11 +173,11 @@ void SpecularMaterialCalcMatrix(RpMaterial* material) {
     }
 }
 
-void SpecularMaterialSetup(RpMaterial* material, RpLight* light, void* frame,
-                           void* phong_texture) {
-    struct SpecularMaterialExt* spec;
+void SpecularMaterialSetup(RpMaterial* material, RpLight* light, RwFrame* frame,
+                           RwTexture* phong_texture) {
+    SpecularMaterialPluginData* spec;
 
-    spec = specular_material_ext(material);
+    spec = mk_get_specular_material_plugin(material);
     if (material->surface.specular > 1.0f) {
         material->surface.specular = 1.0f;
     }
@@ -257,29 +189,28 @@ void SpecularMaterialSetup(RpMaterial* material, RpLight* light, void* frame,
     }
     spec->light = light;
     spec->frame = frame;
-    spec->phong_texture = phong_texture;
-    if (spec->tint.component[0] < 0x40) {
-        spec->tint.component[0] = 0x40;
+    spec->texture = phong_texture;
+    if (spec->tint.red < 0x40) {
+        spec->tint.red = 0x40;
     }
-    if (spec->tint.component[1] < 0x40) {
-        spec->tint.component[1] = 0x40;
+    if (spec->tint.green < 0x40) {
+        spec->tint.green = 0x40;
     }
-    if (spec->tint.component[2] < 0x40) {
-        spec->tint.component[2] = 0x40;
+    if (spec->tint.blue < 0x40) {
+        spec->tint.blue = 0x40;
     }
     material->pipeline = SpecSkinMaterialPipeline;
 }
 
-void specskin_initialize_clump(void* clump) {
+void specskin_initialize_clump(RpClump* clump) {
     RpClumpForAllAtomics(clump, specskin_atomic_setup, 0);
 }
 
-void specskin_turn_off_specularity_on_clump(void* clump) {
-    RpClump* clump_ptr = clump;
-    RwLLLink* end = &clump_ptr->atomicList;
+void specskin_turn_off_specularity_on_clump(RpClump* clump) {
+    RwLLLink* end = &clump->atomicList;
     RwLLLink* link;
 
-    link = clump_ptr->atomicList.next;
+    link = clump->atomicList.next;
     while (link != end) {
         RwLLLink* next;
         RpGeometry* geometry;
@@ -289,7 +220,7 @@ void specskin_turn_off_specularity_on_clump(void* clump) {
         RpMaterial* material;
         RpSurfaceProperties surface;
 
-        geometry = atomic_from_clump_link(link)->geometry;
+        geometry = rpAtomicFromClumpNode(link)->geometry;
         next = link->next;
         geometry->flags &= ~0x20;
         material_list = &geometry->matList;
@@ -306,12 +237,11 @@ void specskin_turn_off_specularity_on_clump(void* clump) {
     }
 }
 
-void specskin_force_clipping_clump(void* clump, int value) {
-    RpClump* clump_ptr = clump;
-    RwLLLink* end = &clump_ptr->atomicList;
+void specskin_force_clipping_clump(RpClump* clump, int value) {
+    RwLLLink* end = &clump->atomicList;
     RwLLLink* link;
 
-    link = clump_ptr->atomicList.next;
+    link = clump->atomicList.next;
     while (link != end) {
         RwLLLink* next;
         RpGeometry* geometry;
@@ -319,14 +249,14 @@ void specskin_force_clipping_clump(void* clump, int value) {
         unsigned int material_count;
         unsigned int index;
 
-        geometry = atomic_from_clump_link(link)->geometry;
+        geometry = rpAtomicFromClumpNode(link)->geometry;
         next = link->next;
         material_list = &geometry->matList;
         material_count = material_list->numMaterials;
         index = 0;
         while (index < material_count) {
-            specular_material_ext(
-                _rpMaterialListGetMaterial(material_list, index))->clip_value = value;
+            mk_get_specular_material_plugin(
+                _rpMaterialListGetMaterial(material_list, index))->clipValue = value;
             index++;
         }
         link = next;
@@ -337,11 +267,10 @@ static RpAtomic* specskin_atomic_setup(RpAtomic* atomic, void* data) {
     MkSobj* mksobj;
     RpGeometry* geometry;
     RpAtomic* atom;
-    struct GxLightBlock* light_block;
+    struct SpecMatrixPalette* palette;
     int count;
     RwMatrix* slot0;
     RwMatrix* slot1;
-    unsigned int flags;
 
     mksobj = atomic_mksobj(atomic);
     geometry = atomic->geometry;
@@ -350,42 +279,14 @@ static RpAtomic* specskin_atomic_setup(RpAtomic* atomic, void* data) {
     atom->pipeline = SpecSkinAtomicPipeline;
     RpGeometryForAllMaterials(geometry, specskin_material_setup, 0);
     if (mksobj != 0 && mksobj->matrices == 0) {
-        light_block = RwEngineInstance->fpMalloc(0x790, 0x30000);
-        mksobj->matrices = (RwMatrix*)light_block;
-        light_block->field_0x780 = 0;
+        palette = RwEngineInstance->fpMalloc(0x790, 0x30000);
+        mksobj->matrices = (RwMatrix*)palette;
+        palette->valid_bits = 0;
         for (count = 0; count < 0xF; count++) {
-            slot0 = &light_block->primary[count];
-            slot1 = &light_block->secondary[count];
-            slot0->at.z = 1.0f;
-            slot0->up.y = 1.0f;
-            slot0->right.x = 1.0f;
-            slot0->up.x = 0.0f;
-            slot0->right.z = 0.0f;
-            slot0->right.y = 0.0f;
-            slot0->at.y = 0.0f;
-            slot0->at.x = 0.0f;
-            slot0->up.z = 0.0f;
-            slot0->pos.z = 0.0f;
-            slot0->pos.y = 0.0f;
-            slot0->pos.x = 0.0f;
-            flags = slot0->flags;
-            flags = (flags | 0x20000) | 3;
-            slot0->flags = flags;
-            slot1->at.z = 1.0f;
-            slot1->up.y = 1.0f;
-            slot1->right.x = 1.0f;
-            slot1->up.x = 0.0f;
-            slot1->right.z = 0.0f;
-            slot1->right.y = 0.0f;
-            slot1->at.y = 0.0f;
-            slot1->at.x = 0.0f;
-            slot1->up.z = 0.0f;
-            slot1->pos.z = 0.0f;
-            slot1->pos.y = 0.0f;
-            slot1->pos.x = 0.0f;
-            flags = slot1->flags;
-            flags = (flags | 0x20000) | 3;
-            slot1->flags = flags;
+            slot0 = &palette->matrix[count];
+            slot1 = slot0 + 15;
+            RwMatrixSetIdentityMacro(slot0);
+            RwMatrixSetIdentityMacro(slot1);
         }
     }
     return atom;
@@ -426,7 +327,7 @@ RpMaterial* specskin_material_setup(RpMaterial* material,
     if (light == 0) {
         return 0;
     }
-    shininess = specular_material_ext(mat)->shininess;
+    shininess = mk_get_specular_material_plugin(mat)->shininess;
     if (shininess != 0.0f) {
         for (coeff_count = 0; coeff_count < 2; coeff_count++) {
             coeff_pair = &PhongCoefficients[coeff_count];
@@ -447,8 +348,7 @@ RpMaterial* specskin_material_setup(RpMaterial* material,
     return material;
 }
 
-void specular_condition_clump(void* clump) {
-    RpClump* clump_ptr;
+void specular_condition_clump(RpClump* clump) {
     RwLLLink* link;
     RpGeometry* geometry;
     RwLLLink* end;
@@ -456,41 +356,39 @@ void specular_condition_clump(void* clump) {
     RpSkin* skin;
     unsigned int material_count;
     unsigned int material_index;
-    struct MkMaterialExt* mkmat;
-    struct SpecularMaterialExt* spec;
+    MkmaterialPluginData* mkmat;
+    SpecularMaterialPluginData* spec;
     RpMaterial* material;
     unsigned int flags;
     float material_shininess;
-    struct SpecularTint material_tint;
+    RwRGBA material_tint;
     float material_gloss;
 
-    clump_ptr = clump;
-    link = clump_ptr->atomicList.next;
-    end = &clump_ptr->atomicList;
+    link = clump->atomicList.next;
+    end = &clump->atomicList;
     while (link != end) {
-        geometry = atomic_from_clump_link(link)->geometry;
+        geometry = rpAtomicFromClumpNode(link)->geometry;
         next = link->next;
         skin = RpSkinGeometryGetSkin(geometry);
         material_count = geometry->matList.numMaterials;
         material_index = 0;
         while (material_index < material_count) {
-            material = material_at_index(
-                &geometry->matList, material_index);
-            spec = specular_material_ext(material);
-            mkmat = mk_material_ext(material);
+            material = geometry->matList.materials[material_index];
+            spec = mk_get_specular_material_plugin(material);
+            mkmat = MK_MATERIAL_PLUGIN(material);
             flags = mkmat->flags;
-            material_shininess = mkmat->shininess;
+            material_shininess = mkmat->field_04;
             material_tint = mkmat->tint;
-            material_gloss = mkmat->gloss;
+            material_gloss = mkmat->z_bias;
             spec->shininess = material_shininess;
             spec->tint = material_tint;
             spec->gloss = material_gloss;
-            spec->flags.reflective = (flags & 0x80000000) == 0x80000000;
-            spec->flags.flag_5 = (flags & 0x08000000) == 0x08000000;
-            spec->flags.flag_4 = (flags & 0x20000000) == 0x20000000;
-            spec->flags.flag_3 = (flags & 0x40000000) == 0x40000000;
+            spec->flags.bits.reflectionPass = (flags & 0x80000000) == 0x80000000;
+            spec->flags.bits.cullFront = (flags & 0x08000000) == 0x08000000;
+            spec->flags.bits.swapMode = (flags & 0x20000000) == 0x20000000;
+            spec->flags.skinRender.deferred = (flags & 0x40000000) == 0x40000000;
             if (material_shininess > 0.0f) {
-                specular_geometry_ext(geometry)->material_index =
+                MK_SPECULAR_GEOMETRY_PLUGIN(geometry)->material_index =
                     material_index;
                 if (skin == 0) {
                     specskin_material_setup(material, (void*)1);

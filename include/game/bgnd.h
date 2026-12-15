@@ -39,10 +39,7 @@ typedef struct BgndAppendTextureEntry {
 typedef struct LoadBgndCtx {
     int art_id;
     MkObj* bgnd_obj;
-    union {
-        void* field_08;
-        int pad;
-    };
+    void* field_08;
 } LoadBgndCtx;
 
 #ifdef __cplusplus

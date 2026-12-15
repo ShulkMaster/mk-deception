@@ -13,23 +13,19 @@ int pfx_estimate_render_size(PfxVm* vm)
 {
     int size;
     int index;
-    PfxConfig* config;
-    PfxFieldDefinition* field_table;
 
     size = 0;
     index = 0;
-    config = &_pfx_config;
-    field_table = render_fields;
     while (index < _num_render_fields) {
         int flags = vm->render_flags;
 
-        if ((flags & field_table[index].flag) != 0) {
-            if (field_table[index].flag == 0x100) {
+        if ((flags & render_fields[index].flag) != 0) {
+            if (render_fields[index].flag == 0x100) {
                 size += 0x10;
             } else {
-                size += get_size(field_table[index].type);
+                size += get_size(render_fields[index].type);
             }
-            size = (size + config->align_add) & ~config->align_mask;
+            size = (size + _pfx_config.align_add) & ~_pfx_config.align_mask;
         }
         index++;
     }
@@ -190,8 +186,7 @@ void pfx_set_memory(PfxVm* pfx, void* memory, PfxEstimate* estimate)
     }
 
     if (estimate->emitter_user_data_size != 0) {
-        pfx_get_emitter(pfx, 0)->user_data =
-            cursor;
+        pfx_get_emitter(pfx, 0)->transform = (PfxMatrix*)cursor;
     }
     cursor += estimate->emitter_user_data_size;
 
@@ -252,15 +247,12 @@ void pfx_copy_behavior_list(PfxVm* pfx, int count, const PfxBehavior* source)
 
     if (count == pfx->behavior_count) {
         for (index = 0; index < count; index++) {
-            unsigned char* destination = pfx_behavior(pfx, index)->segment_0xDC;
-            memcpy(destination,
-                   source[index].segment_0xDC, sizeof(source[index].segment_0xDC));
-            destination = pfx_behavior(pfx, index)->segment_0x58;
-            memcpy(destination,
-                   source[index].segment_0x58, sizeof(source[index].segment_0x58));
-            destination = pfx_behavior(pfx, index)->segment_0x320;
-            memcpy(destination,
-                   source[index].segment_0x320, sizeof(source[index].segment_0x320));
+            memcpy(&pfx_behavior(pfx, index)->update, &source[index].update,
+                   sizeof(source[index].update));
+            memcpy(&pfx_behavior(pfx, index)->kill, &source[index].kill,
+                   sizeof(source[index].kill));
+            memcpy(&pfx_behavior(pfx, index)->init, &source[index].init,
+                   sizeof(source[index].init));
         }
         if (count != 0) {
             pfx_behavior(pfx, 0)->link_0x384 = source[0].link_0x384;

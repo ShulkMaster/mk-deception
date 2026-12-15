@@ -12,7 +12,7 @@ public:
 
     int IsActionBlockingEvents();
     void StartLocal();
-    int EndLocal();
+    unsigned int EndLocal();
     void PushAction(ScreenAction* action);
     void Process(ScreenMgr* mgr, int dt);
     void RemoveActions(ScreenSet* set);

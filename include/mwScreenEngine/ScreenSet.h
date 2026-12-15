@@ -11,10 +11,10 @@ public:
     ScreenSet();
     virtual ~ScreenSet();
 
-    int Init();
+    unsigned int Init();
     void DoneLoadingScreens();
     void Dispose();
-    int IsInited() const;
+    unsigned int IsInited() const;
 
     char* GetName();
     void SetName(char* name);

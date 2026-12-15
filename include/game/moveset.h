@@ -12,11 +12,6 @@ typedef struct ScriptSlot ScriptSlot;
 typedef struct WeaponDefinition WeaponDefinition;
 typedef struct AnimScript AniData;
 
-typedef struct MovesetReflectionOwner {
-    char pad00[0x94];
-    MkPtr* reflections;
-} MovesetReflectionOwner;
-
 typedef struct AiFightstyleAttack {
     int opcode;
     union {
@@ -66,10 +61,15 @@ typedef struct PlyrStyleDefinition {
 
 typedef PlyrStyleDefinition PlyrMoveBlendData;
 
+typedef struct BoneMatcherLatch {
+    struct BoneMatcherState* matcher;
+    unsigned int instance;
+} BoneMatcherLatch;
+
 typedef struct PlyrWeaponMirrorSlot {
     MkObjRef primary;
     MkObjRef mirror;
-    MkObjRef secondary;
+    BoneMatcherLatch secondary;
 } PlyrWeaponMirrorSlot;
 
 #ifdef VERSION_GQNE5D
@@ -87,25 +87,8 @@ typedef struct PlyrMirrorSlots {
 typedef struct GlobalMoveset {
     union { unsigned int animation_header; int fighter_id; };
     PlyrStyleDefinition* definition;
-    union { ScriptSlot* script; ScriptSlot* cmo; MovesetReflectionOwner* reflection_owner; };
-    union {
-        PlyrMirrorSlots mirror_slots;
-        struct {
-            MkObj* primary_weapon;
-            unsigned int primary_weapon_instance;
-            MkObj* reflection_weapon;
-            unsigned int reflection_weapon_instance;
-            MkObjRef weapon_latch_1C;
-            MkObj* secondary_weapon;
-            unsigned int secondary_weapon_instance;
-#ifdef VERSION_GQNE5D
-            MkObjRef weapon_latches_2C[8];
-#endif
-#ifdef VERSION_SLUS_208_81
-            MkObjRef weapon_latches_2C[2];
-#endif
-        };
-    };
+    ScriptSlot* cmo;
+    PlyrMirrorSlots mirror_slots;
     ScreenObj* style_sign;
     unsigned int style_sign_instance;
     union {

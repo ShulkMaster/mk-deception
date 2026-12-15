@@ -544,7 +544,7 @@ static inline void pz_chomper_update_state(
                 g_pz_fighter_fatality_engine.controller
                     ->hazard_initialized[side] = 5;
                 g_pz_fighter_fatality_engine.controller->preround_timer =
-                    (int)randu0(250) + 250;
+                    randu0(250) + 250;
             } else {
                 g_pz_fighter_fatality_engine.controller
                     ->hazard_initialized[side] = 0;
@@ -723,6 +723,33 @@ static void pw_face_bleeding(void) {
 static void ps_face_bleeding(void) {
     plyr_pdata = 0;
     plyr_obj = 0;
+}
+
+static void pz_fighter_fatality_load_effect_bank(char* bank) {
+    LoadBgndCtx effect_context;
+
+    effect_context.art_id = 0x70036;
+    effect_context.bgnd_obj = 0;
+    effect_context.field_08 = 0;
+    load_effect_bank_with_context(bank, &effect_context);
+}
+
+static void start_misc_face_bleed(MkObj* object, PlyrPdata* player_data) {
+    struct PuzzleFaceBleedPdata* bleed_data;
+    MkProc* bleed_process;
+
+    bleed_process = _create_mkproc_generic_bigstack(
+        0x2001, 0x1F, p_face_bleeding, sizeof(struct PuzzleFaceBleedPdata),
+        (MkHdr**)&bleed_data);
+    if (bleed_process != 0 && bleed_data != 0) {
+        bleed_data->duration = 200;
+        bleed_data->interval = 20;
+        bleed_data->state = 0;
+        bleed_data->object = object;
+        bleed_data->player_data = player_data;
+        bleed_process->pre_destroy = pw_face_bleeding;
+        bleed_process->destroy_cb = ps_face_bleeding;
+    }
 }
 
 static float pz_fighter_fatality_medium_shove(void) {
@@ -981,13 +1008,13 @@ static inline void pz_launch_grinder_meat_alt2(void) {
         -0.004f, 0.5f, 0.1f);
 }
 
-static inline void pz_grinder_create_final_path(Vec* position, Vec* velocity) {
-    MkObj* object = g_pz_fighters_engine.grinder_meat_final;
+static inline void launch_specific_meat_chunk_from_at(
+    MkObj* object, Vec* from, Vec* at) {
     Vec terminal = {0.04f, 0.08f, 0.03f};
 
     unhide_obj(object);
     ft_create_flesh_path(
-        object, position, 0, 0, velocity, 0, &terminal, 0,
+        object, from, 0, 0, at, 0, &terminal, 0,
         -0.004f, 0.5f, 0.1f);
 }
 
@@ -1008,17 +1035,35 @@ static inline void pz_launch_grinder_meat_final(void) {
         final_position.x *= -1.0f;
         final_velocity.x *= -1.0f;
     }
-    pz_grinder_create_final_path(&final_position, &final_velocity);
+    launch_specific_meat_chunk_from_at(
+        g_pz_fighters_engine.grinder_meat_final, &final_position,
+        &final_velocity);
 }
 
-/* TODO: [Scope warn] path_velocity block. */
+static MkObj* launch_random_meat_chunk_from_at(Vec* from, Vec* at) {
+    Vec terminal = {0.04f, 0.08f, 0.03f};
+    MkObj* object = g_pz_fighters_engine.grinder_meat_default;
+    unsigned short choice = randu0(100);
+
+    if (choice < 20) {
+        object = g_pz_fighters_engine.grinder_meat_alt0;
+    } else if (choice < 40) {
+        object = g_pz_fighters_engine.grinder_meat_alt1;
+    } else if (choice < 60) {
+        object = g_pz_fighters_engine.grinder_meat_alt2;
+    }
+
+    unhide_obj(object);
+    ft_create_flesh_path(
+        object, from, 0, 0, at, 0, &terminal, 0, -0.004f, 0.5f, 0.1f);
+    return object;
+}
+
 static float p_grinder_meat_throw_controller(void) {
     struct PuzzleGrinderMeatController* meat =
         (struct PuzzleGrinderMeatController*)apdata;
-    MkObj* object;
     Vec throw_velocity;
     Vec drift_velocity;
-    unsigned short choice;
 
     if (meat->delay != 0) {
         meat->delay--;
@@ -1037,27 +1082,10 @@ static float p_grinder_meat_throw_controller(void) {
             drift_velocity.x *= -1.0f;
         }
 
-        {
-            Vec path_velocity = {0.04f, 0.08f, 0.03f};
-
-            object = g_pz_fighters_engine.grinder_meat_default;
-            choice = randu0(100);
-            if (choice < 20) {
-                object = g_pz_fighters_engine.grinder_meat_alt0;
-            } else if (choice < 40) {
-                object = g_pz_fighters_engine.grinder_meat_alt1;
-            } else if (choice < 60) {
-                object = g_pz_fighters_engine.grinder_meat_alt2;
-            }
-
-            unhide_obj(object);
-            ft_create_flesh_path(
-                object, &throw_velocity, 0, 0, &drift_velocity, 0,
-                &path_velocity, 0, -0.004f, 0.5f, 0.1f);
-            meat->object = object;
-            if (meat->object == 0) {
-                return -1.0f;
-            }
+        meat->object = launch_random_meat_chunk_from_at(
+            &throw_velocity, &drift_velocity);
+        if (meat->object == 0) {
+            return -1.0f;
         }
         meat->phase = 1;
     } else {
@@ -1278,12 +1306,23 @@ static float p_grinder_noise(void) {
     return 1.0f;
 }
 
+static void pz_fighter_make_grinder_bloody(void) {
+    MkSobj* body_sobj;
+
+    body_sobj = obj_first_sobj(
+        g_pz_fighter_fatality_engine.scene_objects[plyr_pdata->plyr_num]);
+    if (body_sobj != 0 && body_sobj->atomic->geometry != 0) {
+        RpGeometryForAllMaterials(
+            body_sobj->atomic->geometry, material_set_texture,
+            g_pz_fighter_fatality_engine.grinder_texture);
+    }
+}
+
 float r_pz_fighter_grinding(void) {
     struct PuzzleGrinderNoisePdata* noise;
     struct PuzzleGrinderMeatController* meat;
     float effect_x;
     float effect_z;
-    MkSobj* body_sobj;
     PlyrPdata* player;
 
     pz_fighter_clear_out_external_forces();
@@ -1335,13 +1374,7 @@ float r_pz_fighter_grinding(void) {
 
     pz_launch_grinder_meat_alt0();
     snd_req_delay(0x1ADD, 40);
-    body_sobj = obj_first_sobj(
-        g_pz_fighter_fatality_engine.scene_objects[plyr_pdata->plyr_num]);
-    if (body_sobj != 0 && body_sobj->atomic->geometry != 0) {
-        RpGeometryForAllMaterials(
-            body_sobj->atomic->geometry, material_set_texture,
-            g_pz_fighter_fatality_engine.grinder_texture);
-    }
+    pz_fighter_make_grinder_bloody();
     ani_to_frame_x(36.0f);
 
     pz_launch_grinder_meat_alt2();
@@ -1484,7 +1517,6 @@ static float pz_fighters_grinder_fatality_prep(void) {
 
 static float pz_fighters_grinder_fatality_preround(void) {
     struct PuzzleGrinderMeatController* meat_controller;
-    unsigned short direction_random;
     unsigned int direction;
     unsigned int delay;
 
@@ -1495,8 +1527,7 @@ static float pz_fighters_grinder_fatality_preround(void) {
     g_pz_fighter_fatality_engine.controller->preround_timer = 120;
 
     delay = randu0(10) + 10;
-    direction_random = randu0(100);
-    direction = (unsigned int)(direction_random - 50) >> 31;
+    direction = randu0(100) < 50;
     meat_controller = 0;
     if (_create_mkproc_generic_tinystack(
             0xC001, 0x1F, p_grinder_meat_throw_controller, sizeof(struct PuzzleGrinderMeatController),
@@ -1522,30 +1553,21 @@ static float pz_fighters_grinder_fatality_in_progress(void) {
     return pz_fatality_finish_timed_fatality();
 }
 
-static inline void publish_initial_grinders(
-    MkObj** grinders) {
-    MkObj* primary;
-    MkObj* secondary;
-
-    primary = grinders[0];
+static inline void pz_fighter_set_grinder_obj(
+    MkObj* primary, MkObj* secondary) {
     g_pz_fighter_fatality_engine.scene_objects[0] = primary;
-    secondary = grinders[1];
     g_pz_fighter_fatality_engine.scene_objects[1] = secondary;
     obj_create_sobjs(primary);
     obj_create_sobjs(secondary);
 }
 
 static float pz_fighter_load_and_place_initial_grinders(void) {
-    LoadBgndCtx effect_context;
     MkObj* grinders[2];
     unsigned int i;
     struct PuzzleFatalityController* controller;
 
     load_art_section(0x70036, &sec_pz_danger_grinder);
-    effect_context.art_id = 0x70036;
-    effect_context.bgnd_obj = 0;
-    effect_context.field_08 = 0;
-    load_effect_bank_with_context("pz_grinder_fx.mko", &effect_context);
+    pz_fighter_fatality_load_effect_bank("pz_grinder_fx.mko");
     g_pz_fighters_engine.fatality_index = 0;
 
     for (i = 0; i < 2; i++) {
@@ -1567,7 +1589,7 @@ static float pz_fighter_load_and_place_initial_grinders(void) {
         insert_fgnd_mkobj(grinders[i]);
     }
 
-    publish_initial_grinders(grinders);
+    pz_fighter_set_grinder_obj(grinders[0], grinders[1]);
     g_pz_fighter_fatality_engine.grinder_texture =
         load_tga(0x70036, 0x081E0002);
     controller = 0;
@@ -1654,7 +1676,7 @@ static int dropped_heart_snd_cb(void) {
     return 0;
 }
 
-static inline void pz_launch_chomper_flesh_path(void) {
+static inline void pz_fighter_chomper_drop_heart(void) {
     Vec flesh_velocity = {0.0f, 0.05f, 0.0f};
     Vec flesh_terminal_velocity = {0.05f, 0.05f, -0.05f};
 
@@ -1665,7 +1687,7 @@ static inline void pz_launch_chomper_flesh_path(void) {
         dropped_heart_snd_cb, -0.0015f, 0.7f, 0.1f);
 }
 
-static inline float pz_fighter_signed_squared_distance_to_post(
+static inline float pz_fighter_fetch_plyr_to_his_chomper_distance(
     int attacker, MkObj* object) {
     Vec offset = {0.5f, 0.0f, 0.0f};
     float object_x;
@@ -1897,11 +1919,11 @@ static float pz_fighters_chomper_fatality_prep(void) {
     case 0: {
         attacker = g_pz_fighters_engine.fatality_attacker;
         attacker_object = pz_fighter_get_player_obj(attacker);
-        signed_distance_sq = pz_fighter_signed_squared_distance_to_post(
+        signed_distance_sq = pz_fighter_fetch_plyr_to_his_chomper_distance(
                 attacker, attacker_object);
         hazard_ready = 0;
 
-        if ((unsigned int)g_pz_fighters_engine.fatality_attacker == 0) {
+        if (g_pz_fighters_engine.fatality_attacker == 0) {
             if (g_pz_fighter_fatality_engine.scene_objects[0]->pos.value.x < -edge) {
                 g_pz_fighter_fatality_engine.scene_objects[0]->pos_vel.x = 0.02f;
             } else {
@@ -1986,7 +2008,7 @@ static float pz_fighters_chomper_fatality_prep(void) {
             event = 0;
             minigame_event(&event);
         }
-        if ((unsigned int)g_pz_fighters_engine.fatality_victim == 1) {
+        if (g_pz_fighters_engine.fatality_victim == 1) {
             g_game_info.plyr0.slot.pdata->fatality_shove_active = 1;
         } else {
             g_game_info.plyr1.slot.pdata->fatality_shove_active = 1;
@@ -2025,6 +2047,37 @@ static float pz_fighters_chomper_fatality_prep(void) {
     return 0.0f;
 }
 
+static void pz_fighter_place_heart_on_spike(void) {
+    if (g_pz_fighters_engine.fatality_attacker == 1) {
+        g_pz_fighters_engine.fatality_piece->pos.value.x = 1.56f;
+        g_pz_fighters_engine.fatality_piece->pos.value.z = -0.27f;
+    } else {
+        g_pz_fighters_engine.fatality_piece->pos.value.x = -1.62f;
+        g_pz_fighters_engine.fatality_piece->pos.value.z = -0.28f;
+    }
+    g_pz_fighters_engine.fatality_piece->pos.value.y = 0.2f;
+    g_pz_fighters_engine.fatality_piece->flags.gravity_enabled = 1;
+    g_pz_fighters_engine.fatality_piece->pos_vel.x = 0.0f;
+    g_pz_fighters_engine.fatality_piece->pos_vel.y = 0.0f;
+    g_pz_fighters_engine.fatality_piece->pos_vel.z = 0.0f;
+}
+
+static void pz_fighter_make_chomper_bloody(void) {
+    MkSobj* spike;
+    RpMaterial* material;
+
+    spike = g_pz_fighter_fatality_engine
+                .hazard_groups[g_pz_fighters_engine.fatality_attacker]
+                .objects[0];
+    if (spike != 0) {
+        material = sobj_find_material_with_texture(spike, "spikes");
+        if (material != 0) {
+            RpMaterialSetTexture(
+                material, g_pz_fighter_fatality_engine.grinder_texture);
+        }
+    }
+}
+
 static float pz_fighters_chomper_fatality_in_progress(void) {
     static int mode_timer = 0;
     static int launch_sounds = 1;
@@ -2033,11 +2086,6 @@ static float pz_fighters_chomper_fatality_in_progress(void) {
     MkObj* attacker_object;
     PlyrPdata* attacker_data;
     PlyrPdata* victim_data;
-    MkObj* saved_object;
-    PlyrPdata* saved_pdata;
-    struct PuzzleFaceBleedPdata* bleed_data;
-    MkProc* bleed_process;
-    RpMaterial* material;
 
     switch (g_pz_fighter_fatality_engine.active_effect) {
     case 2: {
@@ -2077,21 +2125,7 @@ static float pz_fighters_chomper_fatality_in_progress(void) {
         pz_fighter_shake_camera(1, 0.01f);
         plyr_bleed_mouth(plyr_pdata);
         face_bleed_me(3);
-        saved_pdata = plyr_pdata;
-        saved_object = plyr_obj;
-
-        bleed_process = _create_mkproc_generic_bigstack(
-            0x2001, 0x1F, p_face_bleeding, sizeof(struct PuzzleFaceBleedPdata),
-            (MkHdr**)&bleed_data);
-        if (bleed_process != 0 && bleed_data != 0) {
-            bleed_data->duration = 200;
-            bleed_data->interval = 20;
-            bleed_data->state = 0;
-            bleed_data->object = saved_object;
-            bleed_data->player_data = saved_pdata;
-            bleed_process->pre_destroy = pw_face_bleeding;
-            bleed_process->destroy_cb = ps_face_bleeding;
-        }
+        start_misc_face_bleed(plyr_obj, plyr_pdata);
         xfer_proc(
             pz_fighter_get_player_proc(
                 g_pz_fighters_engine.fatality_attacker),
@@ -2175,33 +2209,12 @@ static float pz_fighters_chomper_fatality_in_progress(void) {
             snd_req_vol(0x1AAE, 1.0f);
             snd_req_delay(0x1AAF, 7);
 
-            spike = g_pz_fighter_fatality_engine
-                        .hazard_groups[g_pz_fighters_engine.fatality_attacker]
-                        .objects[0];
-            if (spike != 0) {
-                material = sobj_find_material_with_texture(spike, "spikes");
-                if (material != 0) {
-                    RpMaterialSetTexture(
-                        material,
-                        g_pz_fighter_fatality_engine.grinder_texture);
-                }
-            }
+            pz_fighter_make_chomper_bloody();
             plyr_pdata =
                 pz_get_pdata_by_id(g_pz_fighters_engine.fatality_attacker);
             snd_major_hit_voice();
             g_pz_fighter_fatality_engine.active_effect = 5;
-            if ((unsigned int)g_pz_fighters_engine.fatality_attacker == 1) {
-                g_pz_fighters_engine.fatality_piece->pos.value.x = 1.56f;
-                g_pz_fighters_engine.fatality_piece->pos.value.z = -0.27f;
-            } else {
-                g_pz_fighters_engine.fatality_piece->pos.value.x = -1.62f;
-                g_pz_fighters_engine.fatality_piece->pos.value.z = -0.28f;
-            }
-            g_pz_fighters_engine.fatality_piece->pos.value.y = 0.2f;
-            g_pz_fighters_engine.fatality_piece->flags.gravity_enabled = 1;
-            g_pz_fighters_engine.fatality_piece->pos_vel.x = 0.0f;
-            g_pz_fighters_engine.fatality_piece->pos_vel.y = 0.0f;
-            g_pz_fighters_engine.fatality_piece->pos_vel.z = 0.0f;
+            pz_fighter_place_heart_on_spike();
             xfer_proc(
                 pz_fighter_get_player_proc(
                     g_pz_fighters_engine.fatality_attacker),
@@ -2245,7 +2258,7 @@ static float pz_fighters_chomper_fatality_in_progress(void) {
             g_pz_fighters_engine.fatality_piece->pos_vel.y = 0.0f;
             if (g_pz_fighters_engine.fatality_motion == 1.0f &&
                 flesh_path_timer <= 0.0f) {
-                pz_launch_chomper_flesh_path();
+                pz_fighter_chomper_drop_heart();
                 g_pz_fighter_fatality_engine.active_effect = 6;
             }
             if (randu0(100) < 40) {
@@ -2280,7 +2293,7 @@ static float pz_fighters_chomper_fatality_in_progress(void) {
     return 0.0f;
 }
 
-static inline void pz_fighter_register_chomper_columns(
+static inline void pz_fighter_set_chomper_obj(
     MkObj* primary, MkObj* secondary) {
     g_pz_fighter_fatality_engine.scene_objects[0] = primary;
     g_pz_fighter_fatality_engine.scene_objects[1] = secondary;
@@ -2297,7 +2310,6 @@ static inline void pz_fighter_register_chomper_columns(
 }
 
 static float pz_fighter_load_and_place_initial_chompers(void) {
-    LoadBgndCtx effect_context;
     MkObj* columns[2];
     struct PuzzleFatalityController* controller;
     unsigned int i;
@@ -2333,7 +2345,7 @@ static float pz_fighter_load_and_place_initial_chompers(void) {
         insert_fgnd_mkobj(columns[i]);
     }
 
-    pz_fighter_register_chomper_columns(columns[0], columns[1]);
+    pz_fighter_set_chomper_obj(columns[0], columns[1]);
     g_pz_fighter_fatality_engine.grinder_texture =
         load_tga(0x70036, 0x081F0002);
 
@@ -2370,10 +2382,7 @@ static float pz_fighter_load_and_place_initial_chompers(void) {
     }
 
     load_pz_fighter_fatality_bank(0x81);
-    effect_context.art_id = 0x70036;
-    effect_context.bgnd_obj = 0;
-    effect_context.field_08 = 0;
-    load_effect_bank_with_context("pz_chomper_fx.mko", &effect_context);
+    pz_fighter_fatality_load_effect_bank("pz_chomper_fx.mko");
     return 0.0f;
 }
 
@@ -2418,7 +2427,7 @@ static void pz_fighter_chomper_entering_fatality(
     reset_chomper_motion(2);
 }
 
-static inline void pz_fighter_chomper2_offset_post(s32 player, float* post_x, float* post_z) {
+static inline void pz_fighter_get_chomper2_post(s32 player, float* post_x, float* post_z) {
     Vec offset = {0.05f, 0.0f, 0.0f};
 
     if (player == 0) {
@@ -2585,7 +2594,7 @@ static float pz_fighter_chomper2_victim_crushed(void) {
     float blood_x;
     float blood_z;
 
-    pz_fighter_chomper2_offset_post(plyr_pdata->plyr_num, &blood_x, &blood_z);
+    pz_fighter_get_chomper2_post(plyr_pdata->plyr_num, &blood_x, &blood_z);
     blood_z -= 0.2f;
     bgnd_launch_fx_at_position(
         "chunk_crush1_fx", blood_x, 0.1f, blood_z);
@@ -2642,7 +2651,7 @@ static float pz_fighters_chomper2_fatality_prep(void) {
         attacker = g_pz_fighters_engine.fatality_attacker;
         attacker_object = pz_fighter_get_player_obj(attacker);
         direction = 1;
-        pz_fighter_chomper2_offset_post(attacker, &target_x, &target_z);
+        pz_fighter_get_chomper2_post(attacker, &target_x, &target_z);
 
         attacker_x = attacker_object->pos.value.x;
         delta_x = target_x - attacker_x;
@@ -2658,7 +2667,7 @@ static float pz_fighters_chomper2_fatality_prep(void) {
         signed_distance = direction * ((delta_x * delta_x) + (delta_z * delta_z));
 
         edge = 1.15f;
-        if ((unsigned int)g_pz_fighters_engine.fatality_attacker == 0) {
+        if (g_pz_fighters_engine.fatality_attacker == 0) {
             if (g_pz_fighter_fatality_engine.scene_objects[0]->pos.value.x < -edge) {
                 g_pz_fighter_fatality_engine.scene_objects[0]->pos_vel.x = 0.02f;
             } else {
@@ -2824,7 +2833,7 @@ static float pz_fighters_chomper2_fatality_in_progress(void) {
                         g_pz_fighters_engine.fatality_victim),
                     pz_fighter_wipe_blood_off);
 
-                pz_fighter_chomper2_offset_post(attacker_data->plyr_num, &blood_x, &blood_z);
+                pz_fighter_get_chomper2_post(attacker_data->plyr_num, &blood_x, &blood_z);
                 blood_z -= 0.2f;
 
                 bgnd_launch_fx_at_position(
@@ -2875,7 +2884,7 @@ static float pz_fighters_chomper2_fatality_in_progress(void) {
     return 0.0f;
 }
 
-static inline void pz_fighter_register_chomper2_columns(
+static inline void pz_fighter_set_chomper2_obj(
     MkObj* primary, MkObj* secondary) {
     g_pz_fighter_fatality_engine.scene_objects[0] = primary;
     g_pz_fighter_fatality_engine.scene_objects[1] = secondary;
@@ -2888,7 +2897,6 @@ static inline void pz_fighter_register_chomper2_columns(
 }
 
 static float pz_fighter_load_and_place_initial_chompers2(void) {
-    LoadBgndCtx effect_context;
     MkObj* columns[2];
     struct PuzzleFatalityController* controller;
     unsigned int i;
@@ -2924,7 +2932,7 @@ static float pz_fighter_load_and_place_initial_chompers2(void) {
         insert_fgnd_mkobj(columns[i]);
     }
 
-    pz_fighter_register_chomper2_columns(columns[0], columns[1]);
+    pz_fighter_set_chomper2_obj(columns[0], columns[1]);
 
     if (_create_mkproc_generic_tinystack(
             0xC001, 0x1F, p_chomper2_controller, sizeof(struct PuzzleFatalityController),
@@ -2959,10 +2967,7 @@ static float pz_fighter_load_and_place_initial_chompers2(void) {
     }
 
     load_pz_fighter_fatality_bank(0x81);
-    effect_context.art_id = 0x70036;
-    effect_context.bgnd_obj = 0;
-    effect_context.field_08 = 0;
-    load_effect_bank_with_context("pz_crusher_fx.mko", &effect_context);
+    pz_fighter_fatality_load_effect_bank("pz_crusher_fx.mko");
     return 0.0f;
 }
 
@@ -3061,7 +3066,7 @@ static void pz_fighter_set_objects_falling_obj(
     }
 }
 
-static inline void pz_fighter_offset_fatality_post(
+static inline void pz_fighter_get_objects_falling_post(
     int player, float* target_x, float* target_z) {
     Vec offset = {0.05f, 0.0f, 0.0f};
 
@@ -3290,7 +3295,7 @@ static void pz_fighter_fatality_launch_eyes(void) {
     float angle_offset;
     MkObj* fighter = g_game_info.plyr0.slot.mirror_a;
 
-    if ((unsigned int)g_pz_fighters_engine.fatality_attacker == 1) {
+    if (g_pz_fighters_engine.fatality_attacker == 1) {
         fighter = g_game_info.plyr1.slot.mirror_a;
     }
 
@@ -3377,14 +3382,14 @@ static float pz_fighter_objects_falling_actively_fighting(int active) {
     return pz_fatality_set_random_hazard_phase(active);
 }
 
-static inline float pz_fighter_signed_post_distance(
+static inline float pz_fighter_fetch_plyr_to_his_objects_falling_distance(
     MkObj* object, int player, int direction) {
     float target_z;
     float target_x;
     float delta_x;
     float delta_z;
 
-    pz_fighter_offset_fatality_post(player, &target_x, &target_z);
+    pz_fighter_get_objects_falling_post(player, &target_x, &target_z);
     delta_x = target_x - object->pos.value.x;
     delta_z = target_z - object->pos.value.z;
     if (target_x < 0.0f) {
@@ -3419,7 +3424,7 @@ static float pz_fighters_objects_falling_fatality_prep(void) {
 
                 victim_object = pz_fighter_get_player_obj(victim);
                 direction = 1;
-                signed_distance = pz_fighter_signed_post_distance(
+                signed_distance = pz_fighter_fetch_plyr_to_his_objects_falling_distance(
                     victim_object, victim, direction);
 
                 if (player_distance < 1.5f) {
@@ -3557,16 +3562,12 @@ static float pz_fighters_objects_falling_fatality_in_progress(void) {
 }
 
 static float pz_fighter_load_and_place_initial_objects_falling(void) {
-    LoadBgndCtx effect_context;
     MkObj* objects[2];
     struct PuzzleFatalityController* controller;
     unsigned int i;
 
     load_art_section(0x70036, &sec_pz_danger_1ton);
-    effect_context.art_id = 0x70036;
-    effect_context.bgnd_obj = 0;
-    effect_context.field_08 = 0;
-    load_effect_bank_with_context("pz_1ton_fx.mko", &effect_context);
+    pz_fighter_fatality_load_effect_bank("pz_1ton_fx.mko");
     g_pz_fighters_engine.fatality_index = 3;
 
     for (i = 0; i < 2; i++) {
@@ -3621,7 +3622,7 @@ static void pz_fighter_objects_falling_entering_fatality(
     g_pz_fighter_fatality_engine.controller->phase = 0;
 }
 
-static inline void pz_lightning_target_position(int victim, float* target_x, float* target_z) {
+static inline void pz_fighter_get_lightning_post(int victim, float* target_x, float* target_z) {
     Vec offset = {0.05f, 0.0f, 0.0f};
     if (screen_width > 650) {
         offset.x = 0.35f;
@@ -3736,7 +3737,7 @@ static float pz_fighters_lightning_fatality_prep(void) {
 
                 victim_object = pz_fighter_get_player_obj(victim);
                 direction = 1;
-                pz_lightning_target_position(victim, &target_x, &target_z);
+                pz_fighter_get_lightning_post(victim, &target_x, &target_z);
 
                 victim_x = victim_object->pos.value.x;
                 delta_x = target_x - victim_x;
@@ -3940,7 +3941,7 @@ static float pz_fighter_lightning_strike_victim_1(void) {
     snd_req(0x1ABF);
 
     for (; cycle < 100; cycle++) {
-        _mkproc_sleep_ticks = (float)randu0(30) + 60.0f;
+        _mkproc_sleep_ticks = randu0(30) + 60.0f;
         aproc->vtbl->sleep();
         frame = randu0(3) + 0x1ABE;
         volume = 0.5f + frand(0.5f);
@@ -3985,14 +3986,10 @@ static float pz_fighters_lightning_fatality_in_progress(void) {
 }
 
 static float pz_fighter_load_and_place_initial_lightning(void) {
-    LoadBgndCtx effect_context;
     struct PuzzleFatalityController* controller;
 
     load_art_section(0x70036, &sec_pz_danger_lightning);
-    effect_context.art_id = 0x70036;
-    effect_context.bgnd_obj = 0;
-    effect_context.field_08 = 0;
-    load_effect_bank_with_context("pz_lightning_fx.mko", &effect_context);
+    pz_fighter_fatality_load_effect_bank("pz_lightning_fx.mko");
     g_pz_fighters_engine.fatality_index = 4;
 
     if (_create_mkproc_generic_tinystack(
@@ -4070,7 +4067,7 @@ static float r_pz_fighter_eaten(void) {
     snd_req(0x1AC3);
     ani_loop_more_frames(20.0f);
 
-    if ((unsigned int)g_pz_fighters_engine.fatality_victim == 0) {
+    if (g_pz_fighters_engine.fatality_victim == 0) {
         saliva = fx_by_owner("saliva1", 4);
         fx_resume_emit(saliva);
     } else {
@@ -4203,7 +4200,7 @@ static inline void pz_snake_start_victim_anim(void) {
   unsigned int animation_flags;
 
   animation_flags = 0x23;
-  if ((unsigned int)g_pz_fighters_engine.fatality_attacker != 0) {
+  if (g_pz_fighters_engine.fatality_attacker != 0) {
     animation_flags |= 8;
   }
   transition_to_anim_script_frame(
@@ -4266,11 +4263,11 @@ static float pz_fighters_snake_fatality_prep(void) {
 
     lower_bound = -0.04f;
     upper_bound = 0.006f;
-    if ((unsigned int)g_pz_fighters_engine.fatality_victim == 0) {
+    if (g_pz_fighters_engine.fatality_victim == 0) {
         lower_bound = -0.006f;
         upper_bound = 0.04f;
     }
-    if ((unsigned int)g_pz_fighters_engine.fatality_victim != 0) {
+    if (g_pz_fighters_engine.fatality_victim != 0) {
         victim_data = g_game_info.plyr1.slot.pdata;
         attacker_data = g_game_info.plyr0.slot.pdata;
     }
@@ -4290,7 +4287,7 @@ static float pz_fighters_snake_fatality_prep(void) {
         }
         loser_anim = 0;
         animation_flags = 0x23;
-        if ((unsigned int)g_pz_fighters_engine.fatality_attacker == 0) {
+        if (g_pz_fighters_engine.fatality_attacker == 0) {
             animation_flags |= 8;
         }
         transition_to_anim_script_frame(
@@ -4361,7 +4358,6 @@ static float pz_fighters_snake_fatality_in_progress(void) {
 }
 
 static float pz_fighter_load_and_place_initial_snake(void) {
-    LoadBgndCtx effect_context;
     MkObj* snakes[2];
     AnimPdata* snake_pdata[2];
     unsigned int i;
@@ -4371,10 +4367,7 @@ static float pz_fighter_load_and_place_initial_snake(void) {
     MkObj* secondary_snake;
 
     load_art_section(0x70036, &sec_pz_danger_snake);
-    effect_context.art_id = 0x70036;
-    effect_context.bgnd_obj = 0;
-    effect_context.field_08 = 0;
-    load_effect_bank_with_context("pz_snake_fx.mko", &effect_context);
+    pz_fighter_fatality_load_effect_bank("pz_snake_fx.mko");
     g_pz_fighters_engine.fatality_index = 5;
 
     for (i = 0; i < 2; i++) {
@@ -4616,7 +4609,7 @@ static float r_pz_fighter_summon_burn(void) {
     return 0.0f;
 }
 
-static inline float pz_burn_signed_distance(
+static inline float pz_fighter_fetch_plyr_to_his_burn_distance(
     MkObj* object, int attacker, int direction) {
     float target_x;
     float target_z;
@@ -4655,7 +4648,7 @@ static float pz_fighters_burn_fatality_prep(void) {
     attacker = g_pz_fighters_engine.fatality_attacker;
     attacker_object = pz_fighter_get_player_obj(attacker);
     direction = 1;
-    signed_distance = pz_burn_signed_distance(
+    signed_distance = pz_fighter_fetch_plyr_to_his_burn_distance(
         attacker_object, attacker, direction);
 
     if (start_burn == 0) {
@@ -4726,7 +4719,7 @@ static float pz_fighters_burn_fatality_in_progress(void) {
     return pz_fatality_finish_timed_fatality();
 }
 
-static inline void pz_fighter_register_burners(
+static inline void pz_fighter_set_burn_obj(
     MkObj* primary,
     MkObj* secondary) {
     g_pz_fighter_fatality_engine.scene_objects[0] = primary;
@@ -4736,17 +4729,13 @@ static inline void pz_fighter_register_burners(
 }
 
 static float pz_fighter_load_and_place_initial_burn(void) {
-    LoadBgndCtx effect_context;
     MkObj* burners[2];
     struct PuzzleFatalityController* controller;
     float effect_x;
     unsigned int i;
 
     load_art_section(0x70036, &sec_pz_danger_burn);
-    effect_context.art_id = 0x70036;
-    effect_context.bgnd_obj = 0;
-    effect_context.field_08 = 0;
-    load_effect_bank_with_context("pz_burn_fx.mko", &effect_context);
+    pz_fighter_fatality_load_effect_bank("pz_burn_fx.mko");
     g_pz_fighters_engine.fatality_index = 6;
 
     for (i = 0; i < 2; i++) {
@@ -4766,7 +4755,7 @@ static float pz_fighter_load_and_place_initial_burn(void) {
         insert_fgnd_mkobj(burners[i]);
     }
 
-    pz_fighter_register_burners(burners[0], burners[1]);
+    pz_fighter_set_burn_obj(burners[0], burners[1]);
 
     controller = 0;
     if (_create_mkproc_generic_tinystack(
@@ -4921,7 +4910,7 @@ void pz_fighters_fatality_prep_chores(void) {
 }
 
 void pz_fighters_fatality_preround_event(void) {
-    float (*functions[10])(void) = {
+    PuzzleFatalityProcessFn functions[10] = {
         pz_fighters_grinder_fatality_preround,
         pz_fighters_chomper_preround,
         pz_fighters_chomper2_preround,

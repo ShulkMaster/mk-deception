@@ -146,12 +146,10 @@ typedef struct KonquestNpc {
     KonquestTime wake_time;
     MkProc* turn_proc;
     unsigned int turn_proc_instance;
-    int state_264;
-    int state_268;
-    int state_26C;
-    float distance_270;
-    float value_274;
-    float distance_278;
+    int previous_nav_area;
+    int nav_area;
+    int destination_nav_area;
+    Vec nav_destination;
     unsigned int art_id;
 } KonquestNpc;
 

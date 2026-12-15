@@ -19,6 +19,11 @@
 #include "runtime/cstring.h"
 #include "game/plyrprofile.h"
 
+#define KONQUEST_SAVE_PUI_COUNT 0x19
+#define KONQUEST_SAVE_TRIGGER_COUNT 0xC8
+#define KONQUEST_SAVE_NPC_COUNT 0x96
+#define KONQUEST_SAVE_NPC_EVENT_COUNT 7
+
 typedef struct KonquestPuiSaveEntry {
     int inventory_bit;
     float pos_x;
@@ -42,16 +47,16 @@ typedef struct KonquestNpcSaveEntry {
             unsigned char flags_rest[3];
         } flag_bits;
     };
-    float pos_y;
-    float pos_z;
     float pos_x;
+    float pos_z;
+    float angle_y;
     int path_id;
-    float path_param_a;
-    float path_param_b;
+    float destination_x;
+    float destination_z;
     unsigned int path_flags;
-    signed char path_field30;
-    signed char path_field34;
-    signed char path_field3C;
+    signed char current_waypoint;
+    signed char target_waypoint;
+    signed char step_direction;
 } KonquestNpcSaveEntry;
 
 typedef struct KonquestRegionBuffer {
@@ -59,17 +64,16 @@ typedef struct KonquestRegionBuffer {
     unsigned char loaded_snapshot;
     int region_id;
     int pui_count;
-    KonquestPuiSaveEntry pui_entries[0x19];
-    KonquestTriggerSaveEntry trigger_entries[0xC8];
+    KonquestPuiSaveEntry pui_entries[KONQUEST_SAVE_PUI_COUNT];
+    KonquestTriggerSaveEntry trigger_entries[KONQUEST_SAVE_TRIGGER_COUNT];
     int npc_count;
-    KonquestNpcSaveEntry npc_entries[0x96];
+    KonquestNpcSaveEntry npc_entries[KONQUEST_SAVE_NPC_COUNT];
     char tail[4];
 } KonquestRegionBuffer;
 
 int f_writing_konquest_profile;
 
 KonquestRegionBuffer konq_region_data_buffer;
-static const float kPathDefaultFloat = 0.0f;
 
 static inline void copy_common_konquest_profile_data(
     struct KonquestProfileSave* profile) {
@@ -135,6 +139,7 @@ int save_konq_memory_to_krd_buffer(int region) {
     MkPtr** pui_list;
     MkPtr* node;
     int pui_count;
+    MkPtr** npc_list;
     MkPtr* npc_node;
     MkPtr* trigger_next;
     MkPtr* pui_node;
@@ -163,7 +168,7 @@ int save_konq_memory_to_krd_buffer(int region) {
                 continue;
             }
             if (trigger != 0 && trigger->flag_bits.bit4 == 0) {
-                if (trigger_count >= 0xC8) {
+                if (trigger_count >= KONQUEST_SAVE_TRIGGER_COUNT) {
                     break;
                 }
                 if (trigger->timed_action == 2) {
@@ -192,7 +197,7 @@ int save_konq_memory_to_krd_buffer(int region) {
             }
             pui = (const struct KonquestPuiRuntime*)pui_node->hdr;
             if (should_this_pui_be_saved(pui) != 0) {
-                if (pui_count >= 0x19) {
+                if (pui_count >= KONQUEST_SAVE_PUI_COUNT) {
                     break;
                 }
                 buffer->pui_entries[pui_count].inventory_bit =
@@ -209,9 +214,9 @@ int save_konq_memory_to_krd_buffer(int region) {
     }
     buffer->pui_count = pui_count;
     npc_count = 0;
-    trigger_list = &konquest_pdata->npc_list;
-    if (trigger_list != 0) {
-        npc_node = *trigger_list;
+    npc_list = &konquest_pdata->npc_list;
+    if (npc_list != 0) {
+        npc_node = *npc_list;
         while (npc_node != 0) {
             unsigned int* packed_flags;
             int flag_index;
@@ -224,33 +229,33 @@ int save_konq_memory_to_krd_buffer(int region) {
                 npc_node = npc_next;
                 continue;
             }
-            if (npc_count < 0x96 && npc != 0) {
-                buffer->npc_entries[npc_count].pos_x = npc->data->angle_y;
-                buffer->npc_entries[npc_count].pos_y = npc->data->position.x;
+            if (npc_count < KONQUEST_SAVE_NPC_COUNT && npc != 0) {
+                buffer->npc_entries[npc_count].angle_y = npc->data->angle_y;
+                buffer->npc_entries[npc_count].pos_x = npc->data->position.x;
                 buffer->npc_entries[npc_count].pos_z = npc->data->position.z;
                 buffer->npc_entries[npc_count].flags = npc->flags;
                 buffer->npc_entries[npc_count].flag_bits.cleared_flag = 0;
                 if (npc->path != 0) {
                     buffer->npc_entries[npc_count].path_id = npc->path->table_index;
-                    buffer->npc_entries[npc_count].path_field30 =
+                    buffer->npc_entries[npc_count].current_waypoint =
                         npc->path->current_waypoint;
-                    buffer->npc_entries[npc_count].path_field34 =
+                    buffer->npc_entries[npc_count].target_waypoint =
                         npc->path->target_waypoint;
-                    buffer->npc_entries[npc_count].path_field3C =
+                    buffer->npc_entries[npc_count].step_direction =
                         npc->path->step_direction;
-                    buffer->npc_entries[npc_count].path_param_a = npc->path->destination.x;
-                    buffer->npc_entries[npc_count].path_param_b = npc->path->destination.z;
+                    buffer->npc_entries[npc_count].destination_x = npc->path->destination.x;
+                    buffer->npc_entries[npc_count].destination_z = npc->path->destination.z;
                 } else {
                     buffer->npc_entries[npc_count].path_id = 0;
-                    buffer->npc_entries[npc_count].path_field30 = 0;
-                    buffer->npc_entries[npc_count].path_field34 = 0;
-                    buffer->npc_entries[npc_count].path_field3C = 0;
-                    buffer->npc_entries[npc_count].path_param_a = kPathDefaultFloat;
-                    buffer->npc_entries[npc_count].path_param_b = kPathDefaultFloat;
+                    buffer->npc_entries[npc_count].current_waypoint = 0;
+                    buffer->npc_entries[npc_count].target_waypoint = 0;
+                    buffer->npc_entries[npc_count].step_direction = 0;
+                    buffer->npc_entries[npc_count].destination_x = 0.0f;
+                    buffer->npc_entries[npc_count].destination_z = 0.0f;
                 }
                 packed_flags = &buffer->npc_entries[npc_count].path_flags;
                 *packed_flags = 0;
-                for (flag_index = 0; flag_index < 7; flag_index++) {
+                for (flag_index = 0; flag_index < KONQUEST_SAVE_NPC_EVENT_COUNT; flag_index++) {
                     if (npc->events[flag_index].enabled != 0) {
                         *packed_flags |= 1U << flag_index;
                     }
@@ -306,7 +311,7 @@ int load_konq_memory_from_krd_buffer(void) {
         buffer->region_id != profile->active_region) {
         return 1;
     }
-    for (trigger_index = 0; trigger_index < 0xC8; trigger_index++) {
+    for (trigger_index = 0; trigger_index < KONQUEST_SAVE_TRIGGER_COUNT; trigger_index++) {
         if (buffer->trigger_entries[trigger_index].trigger_id == -1) {
             break;
         }
@@ -346,8 +351,8 @@ int load_konq_memory_from_krd_buffer(void) {
                 continue;
             }
             if (npc != 0) {
-                npc->data->angle_y = buffer->npc_entries[npc_index].pos_x;
-                npc->data->position.x = buffer->npc_entries[npc_index].pos_y;
+                npc->data->angle_y = buffer->npc_entries[npc_index].angle_y;
+                npc->data->position.x = buffer->npc_entries[npc_index].pos_x;
                 npc->data->position.z = buffer->npc_entries[npc_index].pos_z;
                 npc->tile_index =
                     get_tile_from_position(&npc->data->position);
@@ -362,10 +367,10 @@ int load_konq_memory_from_krd_buffer(void) {
                     } else if (buffer->npc_entries[npc_index].path_id == -1) {
                         npc->path->waypoints = 0;
                         npc->path->destination.x =
-                            buffer->npc_entries[npc_index].path_param_a;
-                        npc->path->destination.y = kPathDefaultFloat;
+                            buffer->npc_entries[npc_index].destination_x;
+                        npc->path->destination.y = 0.0f;
                         npc->path->destination.z =
-                            buffer->npc_entries[npc_index].path_param_b;
+                            buffer->npc_entries[npc_index].destination_z;
                         npc->path->waypoint_count = 1;
                     } else if (buffer->npc_entries[npc_index].path_id == 0) {
                         npc->path->waypoints = 0;
@@ -386,13 +391,13 @@ int load_konq_memory_from_krd_buffer(void) {
                     npc->path->table_index =
                         buffer->npc_entries[npc_index].path_id;
                     npc->path->target_waypoint =
-                        buffer->npc_entries[npc_index].path_field34;
+                        buffer->npc_entries[npc_index].target_waypoint;
                     npc->path->current_waypoint =
-                        buffer->npc_entries[npc_index].path_field30;
+                        buffer->npc_entries[npc_index].current_waypoint;
                     npc->path->step_direction =
-                        buffer->npc_entries[npc_index].path_field3C;
+                        buffer->npc_entries[npc_index].step_direction;
                 }
-                for (flag_index = 0; flag_index < 7; flag_index++) {
+                for (flag_index = 0; flag_index < KONQUEST_SAVE_NPC_EVENT_COUNT; flag_index++) {
                     npc->events[flag_index].enabled =
                         (buffer->npc_entries[npc_index].path_flags &
                          (1U << flag_index)) != 0;
@@ -496,15 +501,11 @@ int load_krd_buffer_from_memcard(int player, int arg) {
     return 1;
 }
 
-void full_konquest_load_from_memcard(void) {
-    struct KonquestProfileSave* profile;
-    KonquestRegionBuffer* buffer;
-    CameraPdata* camera_pdata;
+void load_konq_common_data_from_buffer(void) {
+    struct KonquestProfileSave* profile = p1_profile_konquest;
+    CameraPdata* camera_pdata = get_pdata_of_camera();
     MkObj* monk;
 
-    profile = p1_profile_konquest;
-    buffer = &konq_region_data_buffer;
-    camera_pdata = get_pdata_of_camera();
     if (profile->profile_serial != 0) {
         set_current_time(&profile->common_time);
     }
@@ -519,6 +520,13 @@ void full_konquest_load_from_memcard(void) {
             update_tile_grid();
         }
     }
+}
+
+void full_konquest_load_from_memcard(void) {
+    KonquestRegionBuffer* buffer;
+
+    buffer = &konq_region_data_buffer;
+    load_konq_common_data_from_buffer();
     if (p1_profile_konquest->active_region > 0) {
         if (buffer->region_id != p1_profile_konquest->active_region) {
             if (load_krd_buffer_from_memcard(0, 1) != 0) {

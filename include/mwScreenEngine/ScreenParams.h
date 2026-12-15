@@ -1,7 +1,8 @@
 #ifndef MWSCREENENGINE_SCREENPARAMS_H
 #define MWSCREENENGINE_SCREENPARAMS_H
 
-class ScreenNode;
+#include "mwScreenEngine/ScreenNode.h"
+
 class ScreenObject;
 
 enum ScreenParamType {
@@ -21,7 +22,10 @@ struct ScreenParamValue {
 };
 
 struct ScreenColor {
-    unsigned int value;
+    union {
+        unsigned int value;
+        ScreenColor_t rgba;
+    };
 };
 
 class ScreenParams {

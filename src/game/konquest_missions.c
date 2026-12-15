@@ -52,6 +52,9 @@
 #include "game/mcardmsg.h"
 #include "game/ai.h"
 #include "game/ncs.h"
+#include "game/switch.h"
+
+#define TRIAL_CONDITION_BLEEDING 0x18
 
 #define TRIAL_ANI_MONK 0
 #define TRIAL_ANI_LOSER_START 2
@@ -156,16 +159,8 @@ struct KonquestComboRequirement {
 struct KonquestMissionState {
     MkHdr hdr;
     union {
-        struct {
-            struct KonquestComboRequirement combo;
-            char pad014[0x17C];
-            int bleeding_required;
-            char pad194[0x11C];
-        };
-        struct {
-            struct KonquestSuccessCondition success_conditions[35];
-            char success_pad238[0x78];
-        };
+        struct KonquestComboRequirement combo;
+        struct KonquestSuccessCondition success_conditions[35];
         struct KonquestRequiredSequenceList required_sequences;
     };
     int display_item_a;
@@ -256,11 +251,6 @@ struct TrialWrapupData {
     struct TrialWrapupEntry* failure_table;
 };
 
-struct KonquestSwitchPdata {
-    MkHdr hdr;
-    PlyrInfo* player;
-};
-
 static struct KonquestMissionState* mission_state;
 static struct KonquestMissionStateLatch mission_state_item;
 static AnimPdata* current_anim_pdata;
@@ -281,6 +271,8 @@ struct TrialWrapupData generic_char_wrapup_data = {
 };
 int text_window_state;
 
+static void enable_lip_synch_anim(void);
+static void disable_lip_synch_anim(void);
 static float p_run_special_move(void);
 static float call_mission_script(void);
 static void trial_load_monk(void);
@@ -385,26 +377,6 @@ static inline void destroy_screen_latch(ScreenObjLatch* latch) {
     }
 }
 
-static inline MkObj* get_mission_monk(void) {
-    struct KonquestMissionState* state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);
-    MkObj* live;
-
-    mission_state = state;
-    if (state == 0) {
-        live = 0;
-    } else {
-        live = MK_HDR_LIVE(state->monk, state->monk_instance);
-    }
-    return live;
-}
-
-static inline unsigned int* get_trial_sign_list(void) {
-    static unsigned int sign_list[3] = {
-        0x0A93000F, 0x0A930010, 0x0A930011
-    };
-
-    return sign_list;
-}
 static float fn_stub1(void);
 
 static float fn_stub2(void);
@@ -424,11 +396,13 @@ static inline void destroy_current_countdown_string(void) {
         mission_state->countdown_string_instance = 0;
     }
 }
+static int is_active_player_on_the_right(void);
 static float p_flip_move_description(void);
 
 static void trial_reset_state(void);
 static int register_condition(const struct KonquestMissionCondition* condition);
 static float p_trial_tick(void);
+static int trial_drone_wins_needed(void);
 
 static inline struct TrialWrapupEntry* wrapup_select_entry(
     struct TrialWrapupEntry* table, unsigned short choice) {
@@ -440,6 +414,8 @@ static inline struct TrialWrapupEntry* wrapup_select_entry(
     return table;
 }
 
+static struct TrialWrapupEntry* get_wrapup_entry_to_use(
+    struct TrialWrapupEntry* table);
 static const char* fn_stub3(void);
 
 MkObj* trial_get_monk(void) {
@@ -467,7 +443,9 @@ void konquest_map_setup_fight(
         konquest_pdata->region_table->background_id |
         (background_root << 16);
     if (fight_name != 0) {
-        strncpy(konquest_save_data.script_name, fight_name, 0x40);
+        strncpy(
+            konquest_save_data.script_name, fight_name,
+            sizeof(konquest_save_data.script_name));
     } else {
         konquest_save_data.script_name[0] = '\0';
     }
@@ -672,7 +650,7 @@ static float p_finish_transform_monk(void) {
             ->jump_sleep(p_idle, 0.0f);
         return 0.0f;
     }
-    monk = get_mission_monk();
+    monk = trial_get_monk();
     xfer_proc(monk_process, p_anim_idle);
     set_anim_script_frame(
         animation, bgnd_animations[TRIAL_ANI_MONK_TRANSFORM], 0x43, 32.0f);
@@ -720,7 +698,7 @@ static float p_finish_transform_player(void) {
     mission_state = state;
     animation_process = MK_LIVE(state->fight->slot.pdata->anim_proc, state->fight->slot.pdata->anim_proc_instance);
     animation = (AnimPdata*)pdata_of_proc(animation_process);
-    monk = get_mission_monk();
+    monk = trial_get_monk();
 
     xfer_proc(animation_process, p_anim_idle);
     set_anim_script_frame(
@@ -827,7 +805,7 @@ static void trial_transform_monk(int into_monk) {
     struct KonquestMissionState* state;
     MkProc* process;
 
-    monk = get_mission_monk();
+    monk = trial_get_monk();
     state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);
     mission_state = state;
     if (state == 0) {
@@ -957,7 +935,6 @@ void trial_round_init(void) {
     int i;
     struct KonquestRequiredSequenceList* sequences;
     MkProc* process;
-    int flipped;
 
     mission_state = state;
     if (state == 0) {
@@ -1047,15 +1024,8 @@ void trial_round_init(void) {
     if (mission_state->display_item_c != 0) {
         _create_mkproc_generic_nostack(
             0x9004, TRIAL_PROC_PRIORITY, p_flip_move_description, 0, 0);
-        state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);
-        mission_state = state;
-        if (state != 0) {
-            flipped = is_a_to_the_right_of_b(
-                state->fight->slot.mirror_a, state->drone->slot.mirror_a);
-        } else {
-            flipped = 0;
-        }
-        mission_state->move_description_flipped = flipped;
+        mission_state->move_description_flipped =
+            is_active_player_on_the_right();
     }
     trial_show_move_message();
     increment_progress_count(0);
@@ -1065,6 +1035,18 @@ void trial_round_init(void) {
     }
     mission_state->field_2E8 = 0;
     g_game_info.round_timer = mission_state->round_timer;
+}
+
+static struct TrialWrapupEntry* get_wrapup_entry_to_use(
+    struct TrialWrapupEntry* table) {
+    unsigned short choice = randu0(
+        get_row_count_for_table_by_pointer(plyr_pdata->cmo, table));
+    int i;
+
+    for (i = 0; i < choice; i++) {
+        table++;
+    }
+    return table;
 }
 
 static float successful_trial_player_wrapup(void) {
@@ -1085,22 +1067,13 @@ static float successful_trial_drone_wrapup(void) {
     struct TrialWrapupData* wrapup =
         mission_state->drone->slot.pdata->status_data->trial_wrapup_data;
     struct TrialWrapupEntry* entry;
-    MkProc* animation_process;
-    AnimPdata* animation_pdata;
     AnimScript* animation;
-    unsigned short choice;
-    int i;
     float duration;
     float post_sound_delay;
     float animation_duration;
 
     if (wrapup != 0) {
-        entry = wrapup->success_table;
-        choice = randu0(get_row_count_for_table_by_pointer(
-                plyr_pdata->cmo, entry));
-        for (i = 0; i < choice; i++) {
-            entry++;
-        }
+        entry = get_wrapup_entry_to_use(wrapup->success_table);
         wrapup->selected_success = entry;
         generic = 0;
     } else {
@@ -1121,19 +1094,7 @@ static float successful_trial_drone_wrapup(void) {
         plyr_weapon_hide(plyr_pdata, 0, plyr_pdata->mirror_slots);
     }
 
-    if (apdata != 0) {
-        PlyrPdata* pdata = (PlyrPdata*)apdata;
-
-        animation_process = MK_LIVE(pdata->anim_proc, pdata->anim_proc_instance);
-
-        if (animation_process != 0) {
-            animation_pdata =
-                (AnimPdata*)pdata_of_proc(animation_process);
-            if (animation_pdata != 0) {
-                animation_pdata->flags |= 0x4000;
-            }
-        }
-    }
+    enable_lip_synch_anim();
 
     duration = duration_of_lip_sync(lip_sync);
     if (entry->animation_id >= 3000) {
@@ -1168,19 +1129,7 @@ static float successful_trial_drone_wrapup(void) {
     _mkproc_sleep_ticks = duration;
     aproc->vtbl->sleep();
 
-    if (apdata != 0) {
-        PlyrPdata* pdata = (PlyrPdata*)apdata;
-
-        animation_process = MK_LIVE(pdata->anim_proc, pdata->anim_proc_instance);
-
-        if (animation_process != 0) {
-            animation_pdata =
-                (AnimPdata*)pdata_of_proc(animation_process);
-            if (animation_pdata != 0) {
-                animation_pdata->flags &= ~0x4000;
-            }
-        }
-    }
+    disable_lip_synch_anim();
     if (is_weapon_style(plyr_pdata->fighter_definition)) {
         plyr_weapon_show(plyr_pdata, 0, plyr_pdata->mirror_slots);
     }
@@ -1197,22 +1146,13 @@ static float failed_trial_drone_wrapup(void) {
     struct TrialWrapupData* wrapup =
         mission_state->drone->slot.pdata->status_data->trial_wrapup_data;
     struct TrialWrapupEntry* entry;
-    MkProc* animation_process;
-    AnimPdata* animation_pdata;
     AnimScript* animation;
-    unsigned short choice;
-    int i;
     float duration;
     float post_sound_delay;
     float animation_duration;
 
     if (wrapup != 0) {
-        entry = wrapup->failure_table;
-        choice = randu0(get_row_count_for_table_by_pointer(
-                plyr_pdata->cmo, entry));
-        for (i = 0; i < choice; i++) {
-            entry++;
-        }
+        entry = get_wrapup_entry_to_use(wrapup->failure_table);
         wrapup->selected_failure = entry;
         generic = 0;
     } else {
@@ -1230,19 +1170,7 @@ static float failed_trial_drone_wrapup(void) {
     _mkproc_sleep_ticks = 30.0f;
     aproc->vtbl->sleep();
 
-    if (apdata != 0) {
-        PlyrPdata* pdata = (PlyrPdata*)apdata;
-
-        animation_process = MK_LIVE(pdata->anim_proc, pdata->anim_proc_instance);
-
-        if (animation_process != 0) {
-            animation_pdata =
-                (AnimPdata*)pdata_of_proc(animation_process);
-            if (animation_pdata != 0) {
-                animation_pdata->flags |= 0x4000;
-            }
-        }
-    }
+    enable_lip_synch_anim();
 
     duration = duration_of_lip_sync(lip_sync);
     if (entry->animation_id >= 3000) {
@@ -1277,19 +1205,7 @@ static float failed_trial_drone_wrapup(void) {
     _mkproc_sleep_ticks = duration;
     aproc->vtbl->sleep();
 
-    if (apdata != 0) {
-        PlyrPdata* pdata = (PlyrPdata*)apdata;
-
-        animation_process = MK_LIVE(pdata->anim_proc, pdata->anim_proc_instance);
-
-        if (animation_process != 0) {
-            animation_pdata =
-                (AnimPdata*)pdata_of_proc(animation_process);
-            if (animation_pdata != 0) {
-                animation_pdata->flags &= ~0x4000;
-            }
-        }
-    }
+    disable_lip_synch_anim();
     mission_state->player_two_wrapup_state = 2;
     aproc->vtbl
         ->jump_sleep(j_exit_blend_stance, 0.0f);
@@ -1345,7 +1261,6 @@ void skip_end_of_trial_wrapup(void) {
     mission_state->player_two_wrapup_state = 2;
 }
 int trial_end_round(void) {
-    struct KonquestMissionState* state;
     int drone_round_limit;
     int player_rounds;
     int drone_rounds;
@@ -1367,24 +1282,16 @@ int trial_end_round(void) {
     mission_state->player_two_switch_state = 0;
     mission_state->field_30C = 0;
 
-    state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);
-    mission_state = state;
-    if (state == 0) {
-        drone_round_limit = 0;
-    } else if (state->display_flags & 1) {
-        drone_round_limit = state->num_rounds;
-    } else {
-        drone_round_limit = 1;
-    }
+    drone_round_limit = trial_drone_wins_needed();
 
     if (round_winner == 1) {
         g_game_info.plyr0.field_40++;
-        if (state->fight->plyr_num == 0) {
+        if (mission_state->fight->plyr_num == 0) {
             player_won_round = 1;
         }
     } else if (round_winner == 2) {
         g_game_info.plyr1.field_40++;
-        if (state->fight->plyr_num == 1) {
+        if (mission_state->fight->plyr_num == 1) {
             player_won_round = 1;
         }
     }
@@ -1500,6 +1407,19 @@ void trial_start_new_round(void) {
         mission_state->drone->field_10;
 }
 
+static int trial_drone_wins_needed(void) {
+    struct KonquestMissionState* state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);
+
+    mission_state = state;
+    if (state == 0) {
+        return 0;
+    }
+    if (state->display_flags & 1) {
+        return state->num_rounds;
+    }
+    return 1;
+}
+
 static float p_trial_tick(void) {
     struct KonquestMissionState* state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);
 
@@ -1528,7 +1448,8 @@ float p_konquest_register_bleeding(void) {
         !g_game_info.flag_bits.lens_flare_enabled) {
         return -1.0f;
     }
-    if (state->trial_type != 0 || state->bleeding_required <= 0) {
+    if (state->trial_type != 0 ||
+        state->success_conditions[TRIAL_CONDITION_BLEEDING].required_count <= 0) {
         return -1.0f;
     }
     if (state->drone->slot.pdata->postround_value == 0.0f) {
@@ -1539,7 +1460,8 @@ float p_konquest_register_bleeding(void) {
     } else {
         become_plyr1_proc();
     }
-    trial_increment_state_value(plyr_pdata->plyr_num, 0x18, 1);
+    trial_increment_state_value(
+        plyr_pdata->plyr_num, TRIAL_CONDITION_BLEEDING, 1);
     return 30.0f;
 }
 
@@ -1862,9 +1784,7 @@ void trial_set_type(int type) {
     }
     state->trial_type = type;
     if (type == 2) {
-        struct KonquestMissionState* active_state = mission_state;
-
-        active_state->display_flags = 9;
+        mission_state->display_flags = 9;
         mission_state->randomized_side = randu0(2);
     }
 }
@@ -2115,7 +2035,7 @@ static void trial_show_move_message(void) {
         rewrite_button_string(
             movelist_charmap, text,
             mission_state->move_description_flipped,
-            (int*)g_game_info
+            g_game_info
                 .pads[mission_state->fight->pad_index].switch_map);
         string = MK_LIVE(mission_state->move_param_string.object, mission_state->move_param_string.instance);
         if (string != 0) {
@@ -2233,10 +2153,10 @@ void drone_dispatch_switches(int player) {
     }
     for (index = 0, mask = 1; index < 16; index++, mask <<= 1) {
         if ((switch_state & mask) != 0) {
-            struct KonquestSwitchPdata* pdata;
+            SwitchPdata* pdata;
             MkProc* process = _create_mkproc_generic_tinystack(
                 0x3002, 6, switch_map[index].proc_fn,
-                sizeof(struct KonquestSwitchPdata), (MkHdr**)&pdata);
+                sizeof(SwitchPdata), (MkHdr**)&pdata);
 
             if (process != 0) {
                 process->pre_destroy = pre_switchp;
@@ -2308,10 +2228,10 @@ void drone_change_to_style(int player, int style) {
     fighter_style = &info->slot.pdata->player_slot;
     wait_for_player_to_stand(player);
     while (*fighter_style != style && attempts < 5) {
-        struct KonquestSwitchPdata* pdata;
+        SwitchPdata* pdata;
         MkProc* process = _create_mkproc_generic_tinystack(
             0x3002, 6, switch_proc_advance_moveset,
-            sizeof(struct KonquestSwitchPdata), (MkHdr**)&pdata);
+            sizeof(SwitchPdata), (MkHdr**)&pdata);
 
         if (process != 0) {
             process->pre_destroy = pre_switchp;
@@ -2426,7 +2346,7 @@ float trial_run_loser_animation_script(void) {
 }
 
 void trial_show_monk(int show) {
-    MkObj* monk = get_mission_monk();
+    MkObj* monk = trial_get_monk();
 
     if (monk != 0) {
         monk->flags.hidden = !show;
@@ -2434,7 +2354,7 @@ void trial_show_monk(int show) {
 }
 
 void drone_face_monk(void) {
-    MkObj* monk = get_mission_monk();
+    MkObj* monk = trial_get_monk();
 
     if (monk != 0) {
         rotate_towards_position(&monk->pos.value, 0.05f);
@@ -2487,22 +2407,24 @@ void drone_set_special_directions(int unused, int flags) {
     setDroneOverrideSwitch(unused, &info);
 }
 
+static int is_active_player_on_the_right(void) {
+    struct KonquestMissionState* state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);
+
+    mission_state = state;
+    if (state != 0) {
+        return is_a_to_the_right_of_b(
+            state->fight->slot.mirror_a, state->drone->slot.mirror_a);
+    }
+    return 0;
+}
+
 static float p_flip_move_description(void) {
-    struct KonquestMissionState* state;
     int flipped;
 
     if (mission_state->display_item_c == 0) {
         return -1.0f;
     }
-    state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);
-    mission_state = state;
-    if (state != 0) {
-        flipped = is_a_to_the_right_of_b(
-            state->fight->slot.mirror_a,
-            state->drone->slot.mirror_a);
-    } else {
-        flipped = 0;
-    }
+    flipped = is_active_player_on_the_right();
     if (flipped != mission_state->move_description_flipped) {
         mission_state->move_description_flipped = flipped;
         trial_show_move_message();
@@ -2554,14 +2476,7 @@ void trial_show_text_window(
     }
 
     text = get_string_by_id(style);
-    state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);
-    mission_state = state;
-    if (state != 0) {
-        drone_is_right = is_a_to_the_right_of_b(
-            state->fight->slot.mirror_a, state->drone->slot.mirror_a);
-    } else {
-        drone_is_right = 0;
-    }
+    drone_is_right = is_active_player_on_the_right();
     if (drone_is_right != 0) {
         swap_buttons = 1;
     }
@@ -2594,7 +2509,7 @@ void trial_show_text_window(
         if (pdata->button_charmap != 0) {
             rewrite_button_string(
                 danton20_charmap, pdata->text, swap_buttons,
-                (int*)g_game_info.pads[pdata->controller_port].switch_map);
+                g_game_info.pads[pdata->controller_port].switch_map);
         }
         set_default_switch_maps();
         while (text_window_state == 0) {
@@ -2644,7 +2559,6 @@ void trial_do_dialog(
 
 static float p_finish_countdown(void) {
     StringObj* string;
-    struct KonquestMissionState* state;
 
     aproc->flags_bits.use_game_speed = 1;
     string = MK_LIVE(mission_state->countdown_string, mission_state->countdown_string_instance);
@@ -2654,16 +2568,7 @@ static float p_finish_countdown(void) {
         aproc->vtbl->sleep();
     }
 
-    state = mission_state;
-    string = MK_LIVE(mission_state->countdown_string, mission_state->countdown_string_instance);
-    if (string != 0) {
-        string = state->countdown_string;
-        if (string->instance != 0) {
-            string->typed_vtbl->destroy(string);
-        }
-        mission_state->countdown_string = 0;
-        mission_state->countdown_string_instance = 0;
-    }
+    destroy_current_countdown_string();
     return -1.0f;
 }
 
@@ -3117,6 +3022,9 @@ static inline void sign_fade_out(ScreenObj* sign) {
 }
 
 static void trial_announce_success(void) {
+    static unsigned int sign_list[3] = {
+        0x0A93000F, 0x0A930010, 0x0A930011
+    };
     unsigned short sign_index;
     ScreenObj* sign;
 
@@ -3130,7 +3038,7 @@ static void trial_announce_success(void) {
     sign_index = randu0(3);
     sign = load_2d_pfxobj_xy(
         0x2001E, 0x9009,
-        get_trial_sign_list()[sign_index], 0,
+        sign_list[sign_index], 0,
         ((screen_width - 0x280) / 2) + 0xC0,
         0x138, 0x24);
     if (sign != 0) {
@@ -3223,6 +3131,38 @@ static float fn_stub2(void) {
     return 60.0f;
 }
 
+static void enable_lip_synch_anim(void) {
+    if (apdata != 0) {
+        PlyrPdata* pdata = (PlyrPdata*)apdata;
+        MkProc* animation_process = MK_LIVE(pdata->anim_proc, pdata->anim_proc_instance);
+
+        if (animation_process != 0) {
+            AnimPdata* animation_pdata =
+                (AnimPdata*)pdata_of_proc(animation_process);
+
+            if (animation_pdata != 0) {
+                animation_pdata->flags |= 0x4000;
+            }
+        }
+    }
+}
+
+static void disable_lip_synch_anim(void) {
+    if (apdata != 0) {
+        PlyrPdata* pdata = (PlyrPdata*)apdata;
+        MkProc* animation_process = MK_LIVE(pdata->anim_proc, pdata->anim_proc_instance);
+
+        if (animation_process != 0) {
+            AnimPdata* animation_pdata =
+                (AnimPdata*)pdata_of_proc(animation_process);
+
+            if (animation_pdata != 0) {
+                animation_pdata->flags &= ~0x4000;
+            }
+        }
+    }
+}
+
 void drone_lip_synch(int sound_id, LipSyncKeyframe* keyframes) {
     KonquestLipSyncPdata* lip;
     MkProc* process = _create_mkproc_generic_nostack(
@@ -3304,7 +3244,7 @@ void trial_restart_round(void) {
     set_camera_target_angle(&camera_obj->ang);
     force_midpoint_calculation_update = 0;
     xfer_camera(p_camera_proc, 1);
-    monk = get_mission_monk();
+    monk = trial_get_monk();
     if (monk != 0) {
         monk->flags.hidden = 1;
     }

@@ -14,6 +14,7 @@ typedef struct PuzzleFighterMove PuzzleFighterMove;
 typedef struct PlyrPdata PlyrPdata;
 
 typedef void (*PuzzleObjectArrivalFn)(int x, int y);
+typedef float (*PuzzleFatalityProcessFn)(void);
 
 typedef struct PuzzleAttackPolicyFlags {
     unsigned char bit7 : 1;
@@ -84,8 +85,8 @@ typedef struct PuzzleFightersEngine {
     int fatality_abort;
     int fatality_active;
     int fatality_ready;
-    int fatality_victim;
-    int fatality_attacker;
+    unsigned int fatality_victim;
+    unsigned int fatality_attacker;
     MkObj* grinder_meat_alt2;
     MkObj* grinder_meat_final;
     MkObj* fatality_piece;
@@ -183,6 +184,11 @@ MkObj* pz_fighter_get_player_obj(unsigned int player);
 MkProc* pz_fighter_get_player_proc(unsigned int player);
 PlyrPdata* pz_get_pdata_by_id(int player);
 float pz_fighter_handle_distance_attack(PuzzleFighterMove* move);
+float pz_fighter_ani_attack(
+    float end_frame, int reaction, float reaction_frame,
+    float hit_distance, unsigned int reaction_mode);
+float pz_fighter_process_random_fatality_event(
+    PuzzleFighterMove* move, PuzzleFatalityProcessFn reaction);
 void pz_fighter_classify_move_8012260C(unsigned int block_count, int chain_count,
                                        unsigned int* move, unsigned int* priority,
                                        unsigned int event_type);

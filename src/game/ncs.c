@@ -63,8 +63,6 @@
 #define NCS_SND_SPEAR_PULL 0x2E3
 #endif
 
-extern LightDef* pbl_gore2_lights[3];
-
 static void trigger_blood_glops(
     PlyrPdata* player, int bone, MkObj* source, int blood_type);
 
@@ -82,7 +80,7 @@ struct NcsLimbAttachPdata {
     int owner_bone;
     Vec offset;
     Vec rotation;
-    int expire_tick;
+    int frames_left;
 };
 
 struct NcsLimbUpdatePdata {
@@ -91,8 +89,8 @@ struct NcsLimbUpdatePdata {
     PlyrPdata* fighter;
     LimbSet* limbset;
     int severed_mask;
-    int field_18;
-    int expire_tick;
+    int frames_left;
+    unsigned int expire_tick;
     int x_collision_mask;
     int z_collision_mask;
     float x_collision_limit[15];
@@ -134,7 +132,7 @@ struct SpearProcPdata {
     BoneMatcherState* bonematcher;
     MkHdr* bound_object;
     unsigned int bound_object_instance;
-    int field_34;
+    int hit_bone;
     int blocked_ticks;
     MkPfx* effect;
     unsigned int effect_instance;
@@ -154,12 +152,6 @@ struct PrisonGrabPdata {
     int done;
     float target_angle;
     int aligned;
-};
-
-struct NcsKonquestCharacterPdata {
-    MkHdr hdr;
-    char pad08[4];
-    MkObj* characters[8];
 };
 
 struct Gore2ObjectType {
@@ -264,8 +256,6 @@ static struct Gore2ObjectType pbl_gore2_obj_list[10] = {
     {0x0002000F, 3, 0.1f},
     {0x00020010, 15, 0.1f},
 };
-
-
 
 struct LightDefAmbient pbl_gore2_ambient_light = {
     1, 0, 3, {0.1f, 0.1f, 0.1f, 0.0f},
@@ -395,27 +385,6 @@ static inline MkProc* ncs_create_attach_proc(
     return process;
 }
 
-static inline MkProc* limb_sever_create_update_proc(
-    PlyrInfo* player, int proc_id, struct NcsLimbUpdatePdata** pdata) {
-    MkProc* proc;
-    LimbSet* limbset = limb_sever_find_limbset(player);
-
-    if (limbset == 0) {
-        return 0;
-    }
-    proc = _create_mkproc_generic_nostack(
-        proc_id, NCS_PROC_PRIORITY, p_limb_sever_update,
-        sizeof(struct NcsLimbUpdatePdata), (MkHdr**)pdata);
-    if (proc == 0) {
-        return 0;
-    }
-    zero_pdata_payload(sizeof(struct NcsLimbUpdatePdata), &(*pdata)->hdr);
-    (*pdata)->player = player;
-    (*pdata)->fighter = player->slot.pdata;
-    (*pdata)->limbset = limbset;
-    return proc;
-}
-
 void ncs_script_debug_quickie(int command, float value, int unused) {
     if (command != -1) {
         return;
@@ -518,8 +487,6 @@ void mkscripts_set_anim_check_flag(int zone_check, int grab_check) {
 void animpdata_ani_to_frame_x_with_flag_check(
     AnimPdata* animation, float target_frame, int zone_check,
     int grab_check) {
-    MkVtableMkproc* proc_vtbl;
-
     if (target_frame > animation->high_frame) {
         target_frame = animation->high_frame;
     }
@@ -531,8 +498,7 @@ void animpdata_ani_to_frame_x_with_flag_check(
         advance_anim(animation);
         pose_anim(animation, 1);
         _mkproc_sleep_ticks = 1.0f;
-        proc_vtbl = aproc->vtbl;
-        proc_vtbl->sleep();
+        aproc->vtbl->sleep();
         if (animation->step * game_speed + animation->frame >
             target_frame) {
             break;
@@ -548,7 +514,7 @@ static float p_limb_sever_update(void) {
     if (pdata == 0) {
         mkproc_die();
     }
-    if (pdata->field_18 < 0 || pdata->limbset == 0) {
+    if (pdata->frames_left < 0 || pdata->limbset == 0) {
         return -1.0f;
     }
 
@@ -652,19 +618,18 @@ static float p_limb_sever_update(void) {
                 position.y = g_game_info.ground_height + 0.0005f;
                 position.z = object->pos.value.z;
                 spawn_bld_splat("blpuddle", pdata->fighter, &position);
-                if ((unsigned int)g_game_info.field_218 <
+                if (g_game_info.next_splat_sound_tick <
                         (unsigned int)exec_tick_ctr &&
-                    (unsigned int)exec_tick_ctr <
-                        (unsigned int)pdata->expire_tick) {
+                    (unsigned int)exec_tick_ctr < pdata->expire_tick) {
                     random_hit(0x0C);
-                    g_game_info.field_218 =
+                    g_game_info.next_splat_sound_tick =
                         exec_tick_ctr + randu0(10) + 15;
                 }
                 pdata->ground_mask &= ~(1U << limb);
             }
         }
     }
-    pdata->field_18--;
+    pdata->frames_left--;
     return 1.0f;
 }
 
@@ -703,7 +668,7 @@ static float p_limb_sever_attach(void) {
         }
         return -1.0f;
     }
-    if (pdata->expire_tick < 0) {
+    if (pdata->frames_left < 0) {
         return -1.0f;
     }
 
@@ -734,7 +699,7 @@ static float p_limb_sever_attach(void) {
     severed_matrix->pos.y = severed->pos.value.y;
     severed_matrix->pos.z = severed->pos.value.z;
     update_mkobj(severed);
-    pdata->expire_tick--;
+    pdata->frames_left--;
     return 1.0f;
 }
 
@@ -742,7 +707,7 @@ static float p_limb_sever_attach(void) {
 MkObj* limb_sever_set_motion(
     MkObj* owner, int limb, Vec* velocity, float gravity,
     struct NcsLimbUpdatePdata* motion, int enable_ground, float ground_offset,
-    int ground_value, float vertical_bounce_scale, int field_18, int include_children) {
+    int ground_value, float vertical_bounce_scale, int frames_left, int include_children) {
     MkObj* severed = 0;
 
     if (motion != 0) {
@@ -776,7 +741,7 @@ MkObj* limb_sever_set_motion(
             motion->slide_end_coefficient = 1.0f;
         }
         motion->vertical_bounce_scale = vertical_bounce_scale;
-        motion->field_18 = field_18;
+        motion->frames_left = frames_left;
         update_mkobj(severed);
     }
 done:
@@ -823,6 +788,27 @@ MkProc* plyr_spawn_his_anim_limb(
     return proc;
 }
 
+static inline MkProc* limb_sever_create_new_proc(
+    PlyrInfo* player, int proc_id, struct NcsLimbUpdatePdata** pdata) {
+    MkProc* proc;
+    LimbSet* limbset = limb_sever_find_limbset(player);
+
+    if (limbset == 0) {
+        return 0;
+    }
+    proc = _create_mkproc_generic_nostack(
+        proc_id, NCS_PROC_PRIORITY, p_limb_sever_update,
+        sizeof(struct NcsLimbUpdatePdata), (MkHdr**)pdata);
+    if (proc == 0) {
+        return 0;
+    }
+    zero_pdata_payload(sizeof(struct NcsLimbUpdatePdata), &(*pdata)->hdr);
+    (*pdata)->player = player;
+    (*pdata)->fighter = player->slot.pdata;
+    (*pdata)->limbset = limbset;
+    return proc;
+}
+
 struct NcsLimbUpdatePdata* limb_sever_find_existing_update_proc(
     PlyrInfo* player, int limb, int proc_id) {
     PlyrPdata* fighter;
@@ -835,7 +821,7 @@ struct NcsLimbUpdatePdata* limb_sever_find_existing_update_proc(
                           fighter->limb_update_proc_instance);
     if (update_proc == 0 ||
         (pdata = (struct NcsLimbUpdatePdata*)pdata_of_proc(update_proc)) == 0) {
-        update_proc = limb_sever_create_update_proc(player, proc_id, &pdata);
+        update_proc = limb_sever_create_new_proc(player, proc_id, &pdata);
         if (update_proc == 0) {
             return 0;
         }
@@ -846,14 +832,10 @@ struct NcsLimbUpdatePdata* limb_sever_find_existing_update_proc(
     return pdata;
 }
 
-#pragma auto_inline on
-struct NcsLimbAttachPdata* limb_sever_find_existing_attach_proc(
-    PlyrInfo* player, int limb, int proc_id) {
+static inline void limb_sever_disable_existing_update_proc(
+    PlyrInfo* player, int limb) {
     PlyrPdata* fighter;
     MkProc* process;
-    MkPtr** list;
-    MkPtr* link;
-    struct NcsLimbAttachPdata* pdata;
 
     fighter = player->slot.pdata;
     process = MK_HDR_LIVE(
@@ -866,6 +848,17 @@ struct NcsLimbAttachPdata* limb_sever_find_existing_attach_proc(
             update->severed_mask &= ~(1 << limb);
         }
     }
+}
+
+#pragma auto_inline on
+struct NcsLimbAttachPdata* limb_sever_find_existing_attach_proc(
+    PlyrInfo* player, int limb, int proc_id) {
+    MkProc* process;
+    MkPtr** list;
+    MkPtr* link;
+    struct NcsLimbAttachPdata* pdata;
+
+    limb_sever_disable_existing_update_proc(player, limb);
     list = &player->slot.pdata->attach_proc_list;
     if (list != 0) {
         link = *list;
@@ -1173,7 +1166,7 @@ void limb_sever_bone_attach(
     pdata->limb = limb;
     pdata->target_bone = target_bone;
     pdata->owner_bone = owner_bone;
-    pdata->expire_tick = 600;
+    pdata->frames_left = 600;
 }
 
 MkObj* limb_sever_pop_head_up(
@@ -1249,7 +1242,7 @@ void start_blood_splat_watcher(void) {
 void mks_spawn_blood_pool_at_bid(
     PlyrInfo* source, MkObj* object, int bone, int large) {
     Vec position;
-    if ((unsigned int)bone != 0x40000000) {
+    if (bone != 0x40000000) {
         if (object != 0) {
             get_bone_world_pos(object, bone, &position);
         } else {
@@ -1587,7 +1580,7 @@ static float p_gore2_update(void) {
                             owner->field_24;
                         MKMATRIX* matrix;
 
-                        if ((unsigned int)particle->bone != 0x40000000) {
+                        if (particle->bone != 0x40000000) {
                             MkBone* bone = owner->bones[particle->bone];
 
                             if (bone != 0) {
@@ -1799,7 +1792,7 @@ int attach_gore2_obj(
     if (type >= 10) {
         return -1;
     }
-    if ((unsigned int)bone != 0x40000000) {
+    if (bone != 0x40000000) {
         MkBone* attach_bone = plyr_obj->bones[bone];
 
         if (attach_bone == 0) {
@@ -2018,7 +2011,7 @@ static float p_camera_wall_show_hide_alpha(void) {
 void ncs_camera_wall_show_hide_alpha(
     NcsCameraWallRegion* regions) {
     MkProc* process;
-    MkHdr* pdata;
+    struct NcsCameraWallPdata* pdata;
     NcsCameraWallRegion* region;
     int region_index;
     int index;
@@ -2027,7 +2020,7 @@ void ncs_camera_wall_show_hide_alpha(
         g_game_info.camera_proc, g_game_info.camera_proc_instance);
     pdata = 0;
     if (process != 0) {
-        pdata = pdata_of_proc(process);
+        pdata = (struct NcsCameraWallPdata*)pdata_of_proc(process);
         if (pdata == 0) {
             process = 0;
         }
@@ -2035,17 +2028,17 @@ void ncs_camera_wall_show_hide_alpha(
     if (process == 0) {
         process = _create_mkproc_generic_nostack(
             0x6008, NCS_PROC_PRIORITY, p_camera_wall_show_hide_alpha,
-            sizeof(struct NcsCameraWallPdata), &pdata);
+            sizeof(struct NcsCameraWallPdata), (MkHdr**)&pdata);
         if (process == 0) {
             return;
         }
     }
 
-    zero_pdata_payload(sizeof(struct NcsCameraWallPdata), pdata);
+    zero_pdata_payload(sizeof(struct NcsCameraWallPdata), &pdata->hdr);
     g_game_info.camera_proc = process;
     g_game_info.camera_proc_instance = process->instance;
-    ((struct NcsCameraWallPdata*)pdata)->regions = regions;
-    ((struct NcsCameraWallPdata*)pdata)->active_region = -1;
+    pdata->regions = regions;
+    pdata->active_region = -1;
 
     for (region_index = 0; regions[region_index].type < 3; region_index++) {
         region = &regions[region_index];
@@ -2073,22 +2066,22 @@ void ncs_camera_wall_show_hide_alpha(
         }
     }
     for (index = 0; index < 8; index++) {
-        ((struct NcsCameraWallPdata*)pdata)->characters[index] = 0;
+        pdata->characters[index] = 0;
     }
-    ((struct NcsCameraWallPdata*)pdata)->special_alpha_initialized = 0;
+    pdata->special_alpha_initialized = 0;
 }
 
 void ncs_dkp_camera_konqchar_show_hide_alpha(
     int character_index, MkObj* character) {
     MkProc* process;
-    struct NcsKonquestCharacterPdata* pdata;
+    struct NcsCameraWallPdata* pdata;
 
     process = MK_LIVE(g_game_info.camera_proc, g_game_info.camera_proc_instance);
     if (process == 0) {
         return;
     }
 
-    pdata = (struct NcsKonquestCharacterPdata*)pdata_of_proc(process);
+    pdata = (struct NcsCameraWallPdata*)pdata_of_proc(process);
     if (pdata == 0 || character_index < 0x0B || character_index > 0x12) {
         return;
     }
@@ -2109,8 +2102,7 @@ static float p_prison_grab(void) {
     if (pdata == 0) {
         return -1.0f;
     }
-    object = pdata->object;
-    object = MK_HDR_LIVE(object, pdata->object_instance);
+    object = MK_HDR_LIVE(pdata->object, pdata->object_instance);
     if (object == 0) {
         return -1.0f;
     }
@@ -2499,15 +2491,13 @@ static float p_sc_spear4_getup(void) {
 
     target_object = MK_HDR_LIVE(pdata_sc_spear->owner->tracked_obj.obj, pdata_sc_spear->owner->tracked_obj.instance);
     if (target_object == 0) {
-        (aproc->vtbl)->jump_sleep(
-            p_sc_spear_kill, 0.0f);
+        aproc->vtbl->jump_sleep(p_sc_spear_kill, 0.0f);
         return 0.0f;
     }
     get_bone_world_pos(
         target_object, get_bid_with_flip(target_object, 0x19), &target);
     if (target.y > sc_spear_obj->pos.value.y) {
-        (aproc->vtbl)->jump_sleep(
-            p_sc_spear_kill, 0.0f);
+        aproc->vtbl->jump_sleep(p_sc_spear_kill, 0.0f);
         return 0.0f;
     }
 
@@ -2545,8 +2535,7 @@ static float p_sc_spear4_victory(void) {
 
     target_object = MK_HDR_LIVE(pdata_sc_spear->owner->tracked_obj.obj, pdata_sc_spear->owner->tracked_obj.instance);
     if (target_object == 0) {
-        (aproc->vtbl)->jump_sleep(
-            p_sc_spear_kill, 0.0f);
+        aproc->vtbl->jump_sleep(p_sc_spear_kill, 0.0f);
         return 0.0f;
     }
     get_bone_world_pos(
@@ -2556,8 +2545,7 @@ static float p_sc_spear4_victory(void) {
     dz = target.z - spear->pos.value.z;
     distance = gxMathFastSqrt(dx * dx + dz * dz);
     if (distance < 0.5f) {
-        (aproc->vtbl)->jump_sleep(
-            p_sc_spear_kill, 0.0f);
+        aproc->vtbl->jump_sleep(p_sc_spear_kill, 0.0f);
         return 0.0f;
     }
 
@@ -2589,22 +2577,19 @@ static float p_sc_spear4(void) {
 
     target = MK_HDR_LIVE(pdata_sc_spear->owner->tracked_obj.obj, pdata_sc_spear->owner->tracked_obj.instance);
     if (target == 0) {
-        (aproc->vtbl)->jump_sleep(
-            p_sc_spear_kill, 0.0f);
+        aproc->vtbl->jump_sleep(p_sc_spear_kill, 0.0f);
         return 0.0f;
     }
     if (g_game_info.flag_bits.level_fatality_active ||
         g_game_info.flag_bits.level_transition_active) {
-        (aproc->vtbl)->jump_sleep(
-            p_sc_spear_kill, 0.0f);
+        aproc->vtbl->jump_sleep(p_sc_spear_kill, 0.0f);
         return 0.0f;
     }
     collision = simple_3d_projectile_collision(
         &target->pos.value, &target->pos.value, &sc_spear_obj->pos.value,
         1, 1.5f, 200.0f, 0.25f);
     if (collision == 0) {
-        (aproc->vtbl)->jump_sleep(
-            p_sc_spear_kill, 0.0f);
+        aproc->vtbl->jump_sleep(p_sc_spear_kill, 0.0f);
         return 0.0f;
     }
     if (!pdata_sc_spear->flag_bits.no_hit_reaction) {
@@ -2612,14 +2597,12 @@ static float p_sc_spear4(void) {
                 sc_spear_obj->field_24->at.y * target->field_24->at.y +
                 sc_spear_obj->field_24->at.z * target->field_24->at.z <
             0.75f) {
-            (aproc->vtbl)->jump_sleep(
-                p_sc_spear_kill, 0.0f);
+            aproc->vtbl->jump_sleep(p_sc_spear_kill, 0.0f);
             return 0.0f;
         }
     }
     if (collision == 2) {
-        (aproc->vtbl)->jump_sleep(
-            p_sc_spear_kill, 0.0f);
+        aproc->vtbl->jump_sleep(p_sc_spear_kill, 0.0f);
         return 0.0f;
     }
     return 1.0f;
@@ -2637,7 +2620,7 @@ static float p_sc_spear3(void) {
         effect->field_2A8 = 0.0f;
         effect->effect_state = 1;
     }
-    (aproc->vtbl)->jump_sleep(p_sc_spear4, 0.0f);
+    aproc->vtbl->jump_sleep(p_sc_spear4, 0.0f);
     return 0.0f;
 }
 
@@ -2645,7 +2628,7 @@ static float p_sc_spear3_pre(void) {
     Vec angle;
 
     v3_to_xy_ang(&angle, (Vec*)&sc_spear_obj->field_24->at);
-    (aproc->vtbl)->jump_sleep(p_sc_spear3, 50.0f);
+    aproc->vtbl->jump_sleep(p_sc_spear3, 50.0f);
     return 50.0f;
 }
 
@@ -2676,8 +2659,7 @@ static float p_sc_spear_retract_victory(void) {
     sc_spear_obj->pos_vel.y = 0.035f * sc_spear_obj->pos_vel.y;
     sc_spear_obj->pos_vel.z = 0.035f * sc_spear_obj->pos_vel.z;
     sc_spear_obj->flags.gravity_enabled = 1;
-    (aproc->vtbl)->jump_sleep(
-        p_sc_spear4_victory, 1.0f);
+    aproc->vtbl->jump_sleep(p_sc_spear4_victory, 1.0f);
     return 1.0f;
 }
 
@@ -2706,8 +2688,7 @@ float p_sc_spear_retract(void) {
             sc_spear_obj->pos_vel.x = 0.065f * sc_spear_obj->pos_vel.x;
             sc_spear_obj->pos_vel.y = 0.065f * sc_spear_obj->pos_vel.y;
             sc_spear_obj->pos_vel.z = 0.065f * sc_spear_obj->pos_vel.z;
-            (aproc->vtbl)->jump_sleep(
-                p_sc_spear4_getup, 1.0f);
+            aproc->vtbl->jump_sleep(p_sc_spear4_getup, 1.0f);
             return 1.0f;
         }
         sc_spear_obj->pos_vel.x *= -2.25f;
@@ -2718,7 +2699,7 @@ float p_sc_spear_retract(void) {
         }
     }
     sc_spear_obj->flags.gravity_enabled = 1;
-    (aproc->vtbl)->jump_sleep(p_sc_spear4, 1.0f);
+    aproc->vtbl->jump_sleep(p_sc_spear4, 1.0f);
     return 1.0f;
 }
 
@@ -2727,8 +2708,7 @@ static float p_sc_spear_blocked(void) {
 
     effect = MK_HDR_LIVE(pdata_sc_spear->effect, pdata_sc_spear->effect_instance);
     if (effect == 0) {
-        (aproc->vtbl)->jump_sleep(
-            p_sc_spear_kill, 0.0f);
+        aproc->vtbl->jump_sleep(p_sc_spear_kill, 0.0f);
         return 0.0f;
     }
 
@@ -2753,30 +2733,43 @@ static float p_sc_spear_blocked(void) {
     sc_spear_obj->pos_vel.x *= -2.25f;
     sc_spear_obj->pos_vel.y = 0.0f;
     sc_spear_obj->pos_vel.z *= -2.25f;
-    (aproc->vtbl)->jump_sleep(p_sc_spear4, 1.0f);
+    aproc->vtbl->jump_sleep(p_sc_spear4, 1.0f);
     return 1.0f;
 }
 
-static float p_sc_spear2_getup(void) {
+static inline void dampen_rope_waves(void) {
     MkPfx* effect;
 
+    effect = MK_HDR_LIVE(pdata_sc_spear->effect, pdata_sc_spear->effect_instance);
+    if (effect != 0) {
+        effect->field_2A0 = 0.75f;
+        effect->field_2A8 = 0.005f;
+    }
+}
+
+static inline void react_from_spear(void) {
+    if (!pdata_sc_spear->flag_bits.no_hit_reaction) {
+        if (mode_of_play == 6) {
+            pz_fighter_reaction_xfer_him(0x22);
+        } else {
+            reaction_xfer_him(0xA3, 0.06f, 0);
+        }
+    }
+}
+
+static float p_sc_spear2_getup(void) {
     if (sc_spear_obj->pos.value.y > g_game_info.ground_height + 4.0f &&
         sc_spear_obj->pos_vel.y) {
         sc_spear_obj->pos_vel.z = 0.0f;
         sc_spear_obj->pos_vel.y = 0.0f;
         sc_spear_obj->pos_vel.x = 0.0f;
-        effect = MK_HDR_LIVE(pdata_sc_spear->effect, pdata_sc_spear->effect_instance);
-        if (effect != 0) {
-            effect->field_2A0 = 0.75f;
-            effect->field_2A8 = 0.005f;
-        }
+        dampen_rope_waves();
     }
     return 1.0f;
 }
 
 static float p_sc_spear2_victory(void) {
     MkObj* camera;
-    MkPfx* effect;
     float dx;
     float dz;
     float root;
@@ -2794,11 +2787,7 @@ static float p_sc_spear2_victory(void) {
         sc_spear_obj->pos_vel.z = 0.0f;
         sc_spear_obj->pos_vel.y = 0.0f;
         sc_spear_obj->pos_vel.x = 0.0f;
-        effect = MK_HDR_LIVE(pdata_sc_spear->effect, pdata_sc_spear->effect_instance);
-        if (effect != 0) {
-            effect->field_2A0 = 0.75f;
-            effect->field_2A8 = 0.005f;
-        }
+        dampen_rope_waves();
     }
     return 1.0f;
 }
@@ -2811,8 +2800,7 @@ static float p_sc_spear2(void) {
 
     target = MK_HDR_LIVE(pdata_sc_spear->owner->tracked_obj.obj, pdata_sc_spear->owner->tracked_obj.instance);
     if (target == 0) {
-        (aproc->vtbl)->jump_sleep(
-            p_sc_spear_kill, 0.0f);
+        aproc->vtbl->jump_sleep(p_sc_spear_kill, 0.0f);
         return 0.0f;
     }
 
@@ -2834,21 +2822,9 @@ static float p_sc_spear2(void) {
                    g_game_info.flag_bits.level_transition_active) {
             outcome = 2;
         } else {
-            MkPfx* effect;
-
             outcome = 1;
-            effect = MK_HDR_LIVE(pdata_sc_spear->effect, pdata_sc_spear->effect_instance);
-            if (effect != 0) {
-                effect->field_2A0 = 0.75f;
-                effect->field_2A8 = 0.005f;
-            }
-            if (!pdata_sc_spear->flag_bits.no_hit_reaction) {
-                if (mode_of_play == 6) {
-                    pz_fighter_reaction_xfer_him(0x22);
-                } else {
-                    reaction_xfer_him(0xA3, 0.06f, 0);
-                }
-            }
+            dampen_rope_waves();
+            react_from_spear();
             if (pdata_sc_spear->owner->collision_result == 2) {
                 outcome = 3;
             }
@@ -2878,22 +2854,19 @@ static float p_sc_spear2(void) {
                 &spear_rotation, &sc_spear_obj->bones[0]->rotation);
         }
         pdata_sc_spear->bonematcher = start_bone_matcher(
-            pdata_sc_spear->owner->his_obj, pdata_sc_spear->field_34, sc_spear_obj, 0, 2.0f);
+            pdata_sc_spear->owner->his_obj, pdata_sc_spear->hit_bone, sc_spear_obj, 0, 2.0f);
         if (pdata_sc_spear->bonematcher == 0) {
-            (aproc->vtbl)->jump_sleep(
-                p_sc_spear_kill, 0.0f);
+            aproc->vtbl->jump_sleep(p_sc_spear_kill, 0.0f);
             return 0.0f;
         }
         if (!pdata_sc_spear->flag_bits.no_hit_reaction) {
             pdata_sc_spear->bonematcher->child_offset.z = 0.4f;
-            (aproc->vtbl)->jump_sleep(
-                p_sc_spear3_pre, 25.0f);
+            aproc->vtbl->jump_sleep(p_sc_spear3_pre, 25.0f);
             return 25.0f;
         }
         pdata_sc_spear->bonematcher->child_offset.z = 0.25f;
         pdata_sc_spear->bonematcher->flags_08.copy_bone_matrix = 1;
-        (aproc->vtbl)->jump_sleep(
-            player_sleep_forever, 1.0f);
+        aproc->vtbl->jump_sleep(player_sleep_forever, 1.0f);
         return 1.0f;
     case 3:
         if (pdata_sc_spear->owner->character_id == 0x19 ||
@@ -2910,8 +2883,7 @@ static float p_sc_spear2(void) {
             pdata_sc_spear->owner->state = 0x4206;
         }
         pdata_sc_spear->owner->secondary_state = 0;
-        (aproc->vtbl)->jump_sleep(
-            p_sc_spear_blocked, 0.0f);
+        aproc->vtbl->jump_sleep(p_sc_spear_blocked, 0.0f);
         return 0.0f;
     case 4:
         pdata_sc_spear->owner->duck_reaction_active = 0;
@@ -2921,8 +2893,7 @@ static float p_sc_spear2(void) {
         pdata_sc_spear->owner->secondary_state = 0;
         break;
     case 5:
-        (aproc->vtbl)->jump_sleep(
-            p_sc_spear_kill, 0.0f);
+        aproc->vtbl->jump_sleep(p_sc_spear_kill, 0.0f);
         return 0.0f;
     case 0:
     case 2:
@@ -2942,8 +2913,7 @@ static float p_sc_spear1(void) {
     plyr_aux_weapon_release(pdata_sc_spear->owner);
     target = MK_HDR_LIVE(pdata_sc_spear->owner->tracked_obj.obj, pdata_sc_spear->owner->tracked_obj.instance);
     if (target == 0) {
-        (aproc->vtbl)->jump_sleep(
-            p_sc_spear_kill, 0.0f);
+        aproc->vtbl->jump_sleep(p_sc_spear_kill, 0.0f);
         return 0.0f;
     }
 
@@ -2967,8 +2937,7 @@ static float p_sc_spear1(void) {
         0, 0, 0x64, 2, 0, 0, 0x501A,
         p_pfx_sc_spear, (void**)&effect);
     if (effect_proc == 0) {
-        (aproc->vtbl)->jump_sleep(
-            p_sc_spear_kill, 0.0f);
+        aproc->vtbl->jump_sleep(p_sc_spear_kill, 0.0f);
         return 0.0f;
     }
     mkproc_change_priority(effect_proc, NCS_SPEAR_PRIORITY);
@@ -3005,22 +2974,20 @@ static float p_sc_spear1(void) {
     snd_req(NCS_SND_SPEAR_THROW);
 
     if (pdata_sc_spear->flag_bits.getup) {
-        (aproc->vtbl)->jump_sleep(
-            p_sc_spear2_getup, 1.0f);
+        aproc->vtbl->jump_sleep(p_sc_spear2_getup, 1.0f);
         return 1.0f;
     }
     if (pdata_sc_spear->flag_bits.victory) {
-        (aproc->vtbl)->jump_sleep(
-            p_sc_spear2_victory, 1.0f);
+        aproc->vtbl->jump_sleep(p_sc_spear2_victory, 1.0f);
         return 1.0f;
     }
-    (aproc->vtbl)->jump_sleep(p_sc_spear2, 1.0f);
+    aproc->vtbl->jump_sleep(p_sc_spear2, 1.0f);
     return 1.0f;
 }
 
 MkProc* fire_sc_spear(
-    PlyrPdata* player, Vec* velocity, int field_34,
-    int flag_40, MkHdr* bound_object, int flag_20) {
+    PlyrPdata* player, Vec* velocity, int hit_bone,
+    int no_hit_reaction, MkHdr* bound_object, int getup) {
     MkObj* weapon;
     struct SpearProcPdata* pdata;
     MkProc* proc;
@@ -3053,11 +3020,11 @@ MkProc* fire_sc_spear(
             pdata->opponent_object = player->his_obj;
             pdata->opponent_pdata = player->his_plyr_pdata;
             pdata->player_proc_latch = player->player_proc_latch;
-            pdata->field_34 = field_34;
+            pdata->hit_bone = hit_bone;
             pdata->flags = 0;
             pdata->bonematcher = 0;
-            pdata->flag_bits.no_hit_reaction = flag_40;
-            pdata->flag_bits.getup = flag_20;
+            pdata->flag_bits.no_hit_reaction = no_hit_reaction;
+            pdata->flag_bits.getup = getup;
             pdata->flag_bits.victory = 0;
             if (bound_object != 0) {
                 pdata->bound_object = bound_object;
@@ -3122,7 +3089,7 @@ MkProc* fire_spear_at_camera(PlyrPdata* player, unsigned int ticks) {
                 pdata->opponent_object = player->his_obj;
                 pdata->opponent_pdata = player->his_plyr_pdata;
                 pdata->player_proc_latch = player->player_proc_latch;
-                pdata->field_34 = 0;
+                pdata->hit_bone = 0;
                 pdata->flags = 0;
                 pdata->bonematcher = 0;
                 pdata->flag_bits.no_hit_reaction = 0;
@@ -3159,7 +3126,7 @@ MkProc* fire_spear_at_camera(PlyrPdata* player, unsigned int ticks) {
     return proc;
 }
 
-MkProc* start_scorpion_spear(int field_34) {
+MkProc* start_scorpion_spear(int hit_bone) {
     Vec velocity;
     float facing_x;
     float facing_z;
@@ -3173,7 +3140,7 @@ MkProc* start_scorpion_spear(int field_34) {
         velocity.z = facing_z;
     }
     scale_v3(&velocity, &velocity, 0.15f);
-    return fire_sc_spear(plyr_pdata, &velocity, field_34, 0, 0, 0);
+    return fire_sc_spear(plyr_pdata, &velocity, hit_bone, 0, 0, 0);
 }
 
 static float p_mkpfx_fadingrun(void) {
@@ -3197,7 +3164,6 @@ static float p_mkpfx_fadingrun(void) {
 }
 
 void start_mkpfx_FadeSnapShot(void) {
-
     if (fading_screen.fade_obj != 0) {
         DeleteCameraSnapShot();
         destroy_mkprocs_pid(0x6007);

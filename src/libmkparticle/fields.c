@@ -123,24 +123,22 @@ int get_field_offset(PfxVm* pfx, int description)
 {
     unsigned char* field_base;
     unsigned char* data;
-    int field_description;
     int index;
 
-    field_description = description;
-    if ((field_description & 0xF00) == 0x200) {
+    if ((description & 0xF00) == 0x200) {
         field_base = (unsigned char*)&pfx->field_0x1FC;
-        data = pfx_get_field(pfx, 0, field_description);
+        data = pfx_get_field(pfx, 0, description);
         if (data != 0) {
             return data - field_base;
         }
         return 0;
     }
-    if ((field_description & 0xF00) == 0x500) {
+    if ((description & 0xF00) == 0x500) {
         return 0;
     }
 
     for (index = 0; index < pfx->field_count; index++) {
-        if (field_description ==
+        if (description ==
             pfx->field_descriptions[index].description) {
             return pfx->field_descriptions[index].offset;
         }

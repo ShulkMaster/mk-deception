@@ -31,7 +31,7 @@ int save_konquest_region_to_memcard_w_error(
     int device, int slot, int mode, const char* title, unsigned char region,
     void* regionBuf, int flag, unsigned int* freeBlocks, int* freeBytes);
 int load_konquest_region_from_memcard_w_error(
-    int device, int slot, int arg, int region, void* buffer, char* cardName,
+    int device, int slot, int mode, int region, void* buffer, char* cardName,
     int nameLen, unsigned int* freeBlocks, int* freeBytes);
 
 void reset_format_or_recreate_flags(void);

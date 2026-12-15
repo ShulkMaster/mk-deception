@@ -34,8 +34,6 @@
 #include "game/fx.h"
 #include "math/mk_math.h"
 
-
-
 struct ReactionImageFaderPdata {
     MkHdr hdr;
     ScreenObj* object;
@@ -203,76 +201,6 @@ ScreenObj* display_image_by_plyr(
 }
 #pragma auto_inline reset
 
-static inline void reaction_flash_at_height(MkObj* object, float y_offset) {
-    unsigned int effect;
-    Vec position;
-
-    if (plyr_pdata->plyr_num == 0) {
-        effect = fx_by_owner("hit_fx", 1);
-    } else {
-        effect = fx_by_owner("hit_fx", 2);
-    }
-    effect = fx_next_emitter(effect);
-    get_bone_world_pos(object, 0, &position);
-    position.y = y_offset + g_game_info.ground_height;
-    mk_chess_launch_fx_at_pos_with_obj_emit_based(
-        effect, position.x, position.y, position.z);
-}
-
-void flash_hit_at_bid_with_y(int bone, float y_offset) {
-    reaction_flash_at_height(plyr_obj, y_offset);
-}
-
-static inline void flash_object_hit_at_bid(MkObj* object, int bone) {
-    unsigned int effect;
-    Vec position;
-    if (plyr_pdata->plyr_num == 0) {
-        effect = fx_by_owner("hit_fx", 1);
-    } else {
-        effect = fx_by_owner("hit_fx", 2);
-    }
-    effect = fx_next_emitter(effect);
-    get_bone_world_pos(object, bone, &position);
-    mk_chess_launch_fx_at_pos_with_obj_emit_based(effect, position.x, position.y, position.z);
-}
-
-void flash_hit_at_bid(int bone) {
-    flash_object_hit_at_bid(plyr_obj, bone);
-}
-
-static inline void check_hit_flash(int trial_state, float height) {
-    unsigned int effect;
-    MkObj* object;
-    Vec position;
-
-    if (plyr_pdata->hit_flash_enabled != 0) {
-        trial_increment_state_value(plyr_pdata->plyr_num, trial_state, 1);
-        object = plyr_obj;
-        if (plyr_pdata->plyr_num == 0) {
-            effect = fx_by_owner("hit_fx", 1);
-        } else {
-            effect = fx_by_owner("hit_fx", 2);
-        }
-        effect = fx_next_emitter(effect);
-        get_bone_world_pos(object, 0, &position);
-        position.y = height + g_game_info.ground_height;
-        mk_chess_launch_fx_at_pos_with_obj_emit_based(
-            effect, position.x, position.y, position.z);
-    }
-}
-
-void low_flash_check(void) {
-    check_hit_flash(0x1F, 0.5f);
-}
-
-void medium_flash_check(void) {
-    check_hit_flash(0x1E, 1.15f);
-}
-
-void high_flash_check(void) {
-    check_hit_flash(0x1D, 1.7f);
-}
-
 static inline void launch_emitter_at_obj_emit_based_with_offset(
     int player,
     MkObj* object,
@@ -299,6 +227,36 @@ static inline void launch_emitter_at_obj_emit_based_with_offset(
         effect, position.x, position.y, position.z);
 }
 
+void flash_hit_at_bid_with_y(int bone, float y_offset) {
+    launch_emitter_at_obj_emit_based_with_offset(
+        plyr_pdata->plyr_num, plyr_obj, "hit_fx", bone, 0, y_offset);
+}
+
+void flash_hit_at_bid(int bone) {
+    launch_emitter_at_obj_emit_based_with_offset(
+        plyr_pdata->plyr_num, plyr_obj, "hit_fx", bone, 1, 0.0f);
+}
+
+static inline void check_hit_flash(int trial_state, float height) {
+    if (plyr_pdata->hit_flash_enabled != 0) {
+        trial_increment_state_value(plyr_pdata->plyr_num, trial_state, 1);
+        launch_emitter_at_obj_emit_based_with_offset(
+            plyr_pdata->plyr_num, plyr_obj, "hit_fx", 0, 0, height);
+    }
+}
+
+void low_flash_check(void) {
+    check_hit_flash(0x1F, 0.5f);
+}
+
+void medium_flash_check(void) {
+    check_hit_flash(0x1E, 1.15f);
+}
+
+void high_flash_check(void) {
+    check_hit_flash(0x1D, 1.7f);
+}
+
 #pragma auto_inline on
 void fight_fx_im_hit_with_breaker_flash(
     int player,
@@ -315,7 +273,6 @@ void fight_fx_im_hit_flash(
     MkObj* object,
     int bone,
     int use_bone,
-    ScriptRawArgs* script_args,
     float y_offset) {
     launch_emitter_at_obj_emit_based_with_offset(player, object, "hit_fx", bone, use_bone, y_offset);
 }
@@ -353,7 +310,7 @@ void fight_fx_blades_clash(PlyrPdata* player) {
 
     player_num = player->plyr_num;
     bone = 0;
-    blade = MK_HDR_LIVE(player->fighter_definition->primary_weapon, player->fighter_definition->primary_weapon_instance);
+    blade = MK_HDR_LIVE(player->fighter_definition->mirror_slots.weapon[0].primary.obj, player->fighter_definition->mirror_slots.weapon[0].primary.instance);
     if (blade == 0 || blade->flags.hidden == 1) {
         bone = 0x1C;
         blade = player->plyr_info->slot.mirror_a;
@@ -782,8 +739,7 @@ int reaction_xfer_him(int reaction, float damage_scale, int block_type) {
             damage_scale =
                 trial_damage_callback(0, block_type, damage_scale);
         }
-        boost_source =
-            g_game_info.plyr1.slot.pdata;
+        boost_source = g_game_info.plyr1.slot.pdata;
         damage_scale *= 0.8f;
         if (boost_source->damage_boost_until >
             (unsigned int)game_tick_ctr) {
@@ -793,8 +749,7 @@ int reaction_xfer_him(int reaction, float damage_scale, int block_type) {
             damage_scale *= 1.15f;
         }
         adjust_p1_life(-damage_scale);
-        (g_game_info.plyr0.slot.pdata)
-            ->combo_damage += damage_scale;
+        g_game_info.plyr0.slot.pdata->combo_damage += damage_scale;
         if (g_game_info.plyr0.field_0C == 0.0f) {
             blocked = 0;
         }
@@ -806,8 +761,7 @@ int reaction_xfer_him(int reaction, float damage_scale, int block_type) {
             damage_scale =
                 trial_damage_callback(1, block_type, damage_scale);
         }
-        boost_source =
-            g_game_info.plyr0.slot.pdata;
+        boost_source = g_game_info.plyr0.slot.pdata;
         damage_scale *= 0.8f;
         if (boost_source->damage_boost_until >
             (unsigned int)game_tick_ctr) {
@@ -817,8 +771,7 @@ int reaction_xfer_him(int reaction, float damage_scale, int block_type) {
             damage_scale *= 1.15f;
         }
         adjust_p2_life(-damage_scale);
-        (g_game_info.plyr1.slot.pdata)
-            ->combo_damage += damage_scale;
+        g_game_info.plyr1.slot.pdata->combo_damage += damage_scale;
         if (g_game_info.plyr1.field_0C == 0.0f) {
             blocked = 0;
         }
@@ -1057,8 +1010,7 @@ void damage_player(PlyrPdata* source, float amount) {
     float damage;
 
     if (source->plyr_num == 0) {
-        boost_source =
-            g_game_info.plyr1.slot.pdata;
+        boost_source = g_game_info.plyr1.slot.pdata;
         damage = amount;
         damage *= 0.8f;
         if (boost_source->damage_boost_until > (unsigned int)game_tick_ctr) {
@@ -1068,8 +1020,7 @@ void damage_player(PlyrPdata* source, float amount) {
             damage *= 1.15f;
         }
         adjust_p1_life(-damage);
-        (g_game_info.plyr0.slot.pdata)
-            ->combo_damage += damage;
+        g_game_info.plyr0.slot.pdata->combo_damage += damage;
         return;
     }
 
@@ -1083,8 +1034,7 @@ void damage_player(PlyrPdata* source, float amount) {
         damage *= 1.15f;
     }
     adjust_p2_life(-damage);
-    (g_game_info.plyr1.slot.pdata)->combo_damage +=
-        damage;
+    g_game_info.plyr1.slot.pdata->combo_damage += damage;
 }
 
 void damage_him(float amount) {
@@ -1093,8 +1043,7 @@ void damage_him(float amount) {
 
     if (plyr_pdata != 0) {
         if (aproc->pid == 0x1001) {
-            boost_source =
-                g_game_info.plyr0.slot.pdata;
+            boost_source = g_game_info.plyr0.slot.pdata;
             damage = amount;
             damage *= 0.8f;
             if (boost_source->damage_boost_until >
@@ -1105,13 +1054,11 @@ void damage_him(float amount) {
                 damage *= 1.15f;
             }
             adjust_p2_life(-damage);
-            (g_game_info.plyr1.slot.pdata)
-                ->combo_damage += damage;
+            g_game_info.plyr1.slot.pdata->combo_damage += damage;
             return;
         }
 
-        boost_source =
-            g_game_info.plyr1.slot.pdata;
+        boost_source = g_game_info.plyr1.slot.pdata;
         damage = amount;
         damage *= 0.8f;
         if (boost_source->damage_boost_until > (unsigned int)game_tick_ctr) {
@@ -1121,8 +1068,7 @@ void damage_him(float amount) {
             damage *= 1.15f;
         }
         adjust_p1_life(-damage);
-        (g_game_info.plyr0.slot.pdata)
-            ->combo_damage += damage;
+        g_game_info.plyr0.slot.pdata->combo_damage += damage;
     }
 }
 
@@ -1132,8 +1078,7 @@ void damage_me(float amount) {
 
     if (plyr_pdata != 0) {
         if (aproc->pid == 0x1001) {
-            boost_source =
-                g_game_info.plyr1.slot.pdata;
+            boost_source = g_game_info.plyr1.slot.pdata;
             damage = amount;
             damage *= 0.8f;
             if (boost_source->damage_boost_until >
@@ -1144,13 +1089,11 @@ void damage_me(float amount) {
                 damage *= 1.15f;
             }
             adjust_p1_life(-damage);
-            (g_game_info.plyr0.slot.pdata)
-                ->combo_damage += damage;
+            g_game_info.plyr0.slot.pdata->combo_damage += damage;
             return;
         }
 
-        boost_source =
-            g_game_info.plyr0.slot.pdata;
+        boost_source = g_game_info.plyr0.slot.pdata;
         damage = amount;
         damage *= 0.8f;
         if (boost_source->damage_boost_until > (unsigned int)game_tick_ctr) {
@@ -1160,8 +1103,7 @@ void damage_me(float amount) {
             damage *= 1.15f;
         }
         adjust_p2_life(-damage);
-        (g_game_info.plyr1.slot.pdata)
-            ->combo_damage += damage;
+        g_game_info.plyr1.slot.pdata->combo_damage += damage;
     }
 }
 
@@ -1179,8 +1121,7 @@ void damage_p2(float amount) {
         damage *= 1.15f;
     }
     adjust_p2_life(-damage);
-    (g_game_info.plyr1.slot.pdata)->combo_damage +=
-        damage;
+    g_game_info.plyr1.slot.pdata->combo_damage += damage;
 }
 
 void damage_p1(float amount) {
@@ -1197,8 +1138,7 @@ void damage_p1(float amount) {
         damage *= 1.15f;
     }
     adjust_p1_life(-damage);
-    (g_game_info.plyr0.slot.pdata)->combo_damage +=
-        damage;
+    g_game_info.plyr0.slot.pdata->combo_damage += damage;
 }
 
 static float r_call_other_player_char_script_function(void) {
@@ -1309,8 +1249,7 @@ static float r_complete_ermac_slam(void) {
     snd_req(0x1D7);
     if (plyr_pdata != 0) {
         if (aproc->pid == 0x1001) {
-            boost_source =
-                g_game_info.plyr1.slot.pdata;
+            boost_source = g_game_info.plyr1.slot.pdata;
             damage = 0.07f;
             damage *= 0.8f;
             if (boost_source->damage_boost_until >
@@ -1321,11 +1260,9 @@ static float r_complete_ermac_slam(void) {
                 damage *= 1.15f;
             }
             adjust_p1_life(-damage);
-            (g_game_info.plyr0.slot.pdata)
-                ->combo_damage += damage;
+            g_game_info.plyr0.slot.pdata->combo_damage += damage;
         } else {
-            boost_source =
-                g_game_info.plyr0.slot.pdata;
+            boost_source = g_game_info.plyr0.slot.pdata;
             damage = 0.07f;
             damage *= 0.8f;
             if (boost_source->damage_boost_until >
@@ -1336,8 +1273,7 @@ static float r_complete_ermac_slam(void) {
                 damage *= 1.15f;
             }
             adjust_p2_life(-damage);
-            (g_game_info.plyr1.slot.pdata)
-                ->combo_damage += damage;
+            g_game_info.plyr1.slot.pdata->combo_damage += damage;
         }
     }
     adjust_my_damage_multiplier(0.6f);
@@ -1716,8 +1652,7 @@ static float r_mileena_hit(void) {
 
     if (plyr_pdata != 0) {
         if (aproc->pid == 0x1001) {
-            boost_source =
-                g_game_info.plyr1.slot.pdata;
+            boost_source = g_game_info.plyr1.slot.pdata;
             damage = 0.12f;
             damage *= 0.8f;
             if (boost_source->damage_boost_until >
@@ -1728,11 +1663,9 @@ static float r_mileena_hit(void) {
                 damage *= 1.15f;
             }
             adjust_p1_life(-damage);
-            (g_game_info.plyr0.slot.pdata)
-                ->combo_damage += damage;
+            g_game_info.plyr0.slot.pdata->combo_damage += damage;
         } else {
-            boost_source =
-                g_game_info.plyr0.slot.pdata;
+            boost_source = g_game_info.plyr0.slot.pdata;
             damage = 0.12f;
             damage *= 0.8f;
             if (boost_source->damage_boost_until >
@@ -1743,8 +1676,7 @@ static float r_mileena_hit(void) {
                 damage *= 1.15f;
             }
             adjust_p2_life(-damage);
-            (g_game_info.plyr1.slot.pdata)
-                ->combo_damage += damage;
+            g_game_info.plyr1.slot.pdata->combo_damage += damage;
         }
     }
     aproc->vtbl->jump_sleep(r_face3_onback, 0.0f);
@@ -2386,33 +2318,27 @@ static float r_esp1_B(void) {
         if (aproc->pid == 0x1001) {
             damage = 0.14f;
             damage *= 0.8f;
-            if ((g_game_info.plyr1.slot.pdata)
-                    ->damage_boost_until >
+            if (g_game_info.plyr1.slot.pdata->damage_boost_until >
                 (unsigned int)game_tick_ctr) {
-                damage *= (
-                    g_game_info.plyr1.slot.pdata)->damage_boost;
+                damage *= g_game_info.plyr1.slot.pdata->damage_boost;
             }
             if (should_weapon_block(g_game_info.plyr0.slot.pdata) != 0) {
                 damage *= 1.15f;
             }
             adjust_p1_life(-damage);
-            (g_game_info.plyr0.slot.pdata)
-                ->combo_damage += damage;
+            g_game_info.plyr0.slot.pdata->combo_damage += damage;
         } else {
             damage = 0.14f;
             damage *= 0.8f;
-            if ((g_game_info.plyr0.slot.pdata)
-                    ->damage_boost_until >
+            if (g_game_info.plyr0.slot.pdata->damage_boost_until >
                 (unsigned int)game_tick_ctr) {
-                damage *= (
-                    g_game_info.plyr0.slot.pdata)->damage_boost;
+                damage *= g_game_info.plyr0.slot.pdata->damage_boost;
             }
             if (should_weapon_block(g_game_info.plyr1.slot.pdata) != 0) {
                 damage *= 1.15f;
             }
             adjust_p2_life(-damage);
-            (g_game_info.plyr1.slot.pdata)
-                ->combo_damage += damage;
+            g_game_info.plyr1.slot.pdata->combo_damage += damage;
         }
     }
     ani_to_end();
@@ -2445,8 +2371,7 @@ static float r_summon_flames(void) {
     blend_to_ani(his_pdata->animation_data[PLYR_ANI_REACTION_C], 3, 0.1f);
     ani_to_end();
     plyr_pdata->summon_position_x = 15.0f;
-    (aproc->vtbl)
-        ->jump_sleep(j_blend_to_stance_in_x, 0.0f);
+    aproc->vtbl->jump_sleep(j_blend_to_stance_in_x, 0.0f);
     return 0.0f;
 }
 
@@ -2580,8 +2505,7 @@ float r_hit_wall(void) {
     init_air_move_no_aniproc();
     if (plyr_pdata != 0) {
         if (aproc->pid == 0x1001) {
-            boost_source =
-                g_game_info.plyr1.slot.pdata;
+            boost_source = g_game_info.plyr1.slot.pdata;
             damage = 0.06f;
             damage *= 0.8f;
             if (boost_source->damage_boost_until >
@@ -2592,11 +2516,9 @@ float r_hit_wall(void) {
                 damage *= 1.15f;
             }
             adjust_p1_life(-damage);
-            (g_game_info.plyr0.slot.pdata)
-                ->combo_damage += damage;
+            g_game_info.plyr0.slot.pdata->combo_damage += damage;
         } else {
-            boost_source =
-                g_game_info.plyr0.slot.pdata;
+            boost_source = g_game_info.plyr0.slot.pdata;
             damage = 0.06f;
             damage *= 0.8f;
             if (boost_source->damage_boost_until >
@@ -2607,8 +2529,7 @@ float r_hit_wall(void) {
                 damage *= 1.15f;
             }
             adjust_p2_life(-damage);
-            (g_game_info.plyr1.slot.pdata)
-                ->combo_damage += damage;
+            g_game_info.plyr1.slot.pdata->combo_damage += damage;
         }
     }
     plyr_pdata->hit_count++;

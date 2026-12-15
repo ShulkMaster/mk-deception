@@ -7,8 +7,6 @@
 
 #include "runtime/cstring.h"
 
-enum { kExitSpecialArg = 0x3EE };
-
 int ScreenOpenScreenAction::Update(ScreenMgr* mgr, ScreenActionStack& stack,
                                    int) {
     ScreenParams* params;
@@ -43,7 +41,7 @@ int ScreenOpenScreenAction::Update(ScreenMgr* mgr, ScreenActionStack& stack,
         }
 
         stack.EndLocal();
-        if ((unsigned int)stack.EndLocal() == 1u) {
+        if (stack.EndLocal() == 1) {
             return 1;
         }
     }
@@ -81,14 +79,14 @@ int ScreenExitScreenAction::Update(ScreenMgr* mgr, ScreenActionStack& stack,
         if (params == 0) {
             m_alive = 0;
             m_yield = 0;
-            if (m_arg == kExitSpecialArg) {
+            if (m_arg == kArgExitSpecial) {
                 mgr->m_exitStageValue = 0;
                 mgr->m_exitStagePending = 1;
             }
             return 0;
         }
 
-        if (m_arg == kExitSpecialArg) {
+        if (m_arg == kArgExitSpecial) {
             if ((int)params->GetCount() > 1) {
                 m_stageValue = params->GetInt(1);
             } else {
@@ -103,18 +101,18 @@ int ScreenExitScreenAction::Update(ScreenMgr* mgr, ScreenActionStack& stack,
         m_loadResult = 0;
         m_screen = mgr->CloseTopScreen();
         m_phase += 1;
-        if ((unsigned int)stack.EndLocal() == 1u) {
+        if (stack.EndLocal() == 1) {
             return 1;
         }
     }
 
     if (m_phase == 1) {
         stack.StartLocal();
-        if (m_arg != kExitSpecialArg) {
+        if (m_arg != kArgExitSpecial) {
             m_loadResult = mgr->LoadScreen(m_screenName, 0);
         }
         m_phase += 1;
-        if ((unsigned int)stack.EndLocal() == 1u) {
+        if (stack.EndLocal() == 1) {
             return 1;
         }
     }
@@ -123,7 +121,7 @@ int ScreenExitScreenAction::Update(ScreenMgr* mgr, ScreenActionStack& stack,
         mgr->FindScreen(m_screenName, &found);
         if (found != 0) {
             stack.StartLocal();
-            if (m_arg != kExitSpecialArg) {
+            if (m_arg != kArgExitSpecial) {
                 if (mgr->m_activeCount < 0) {
                     top = 0;
                 } else {
@@ -138,7 +136,7 @@ int ScreenExitScreenAction::Update(ScreenMgr* mgr, ScreenActionStack& stack,
             mgr->OpenScreen(found);
             stack.EndLocal();
 
-            if (m_arg != kExitSpecialArg) {
+            if (m_arg != kArgExitSpecial) {
                 m_alive = 0;
                 m_yield = 0;
             } else {
@@ -157,7 +155,7 @@ int ScreenExitScreenAction::Update(ScreenMgr* mgr, ScreenActionStack& stack,
             stack.StartLocal();
             set = m_screen->m_set;
             mgr->RemoveScreen(m_screen);
-            if (m_arg == kExitSpecialArg) {
+            if (m_arg == kArgExitSpecial) {
                 mgr->DisposeSet(set, 0);
             }
             mgr->LoadScreen(m_screenName, 0);
@@ -193,7 +191,7 @@ int ScreenReplaceScreenAction::Update(ScreenMgr* mgr, ScreenActionStack& stack,
             stack.StartLocal();
             m_screen = found;
             mgr->CloseScreen(found);
-            if ((unsigned int)stack.EndLocal() == 1u) {
+            if (stack.EndLocal() == 1) {
                 return 1;
             }
         }
@@ -218,7 +216,7 @@ int ScreenReplaceScreenAction::Update(ScreenMgr* mgr, ScreenActionStack& stack,
                 m_phase += 1;
             }
 
-            if ((unsigned int)stack.EndLocal() == 1u) {
+            if (stack.EndLocal() == 1) {
                 return 1;
             }
         }
@@ -272,7 +270,7 @@ int ScreenTransitionScreenAction::Update(ScreenMgr* mgr,
         stack.StartLocal();
         m_screen = mgr->CloseTopScreen();
         m_phase += 1;
-        if ((unsigned int)stack.EndLocal() == 1u) {
+        if (stack.EndLocal() == 1) {
             return 1;
         }
     }
@@ -285,7 +283,7 @@ int ScreenTransitionScreenAction::Update(ScreenMgr* mgr,
             mgr->OpenScreen(foundPhase1);
             m_phase += 1;
         }
-        if ((unsigned int)stack.EndLocal() == 1u) {
+        if (stack.EndLocal() == 1) {
             return 1;
         }
     }
@@ -298,14 +296,14 @@ int ScreenTransitionScreenAction::Update(ScreenMgr* mgr,
         stack.StartLocal();
         m_loadResult = mgr->LoadScreen(m_screenName, 0);
         m_phase += 1;
-        if ((unsigned int)stack.EndLocal() == 1u) {
+        if (stack.EndLocal() == 1) {
             return 1;
         }
     }
 
     if (m_phase == 3 && stack.GetHead() == this) {
         if (m_preloadId != -1) {
-            if ((unsigned int)ScreenUtil::IsPreloadDataDone(m_preloadId) == 0u) {
+            if (ScreenUtil::IsPreloadDataDone(m_preloadId) == 0) {
                 return 1;
             }
         }
@@ -322,7 +320,7 @@ int ScreenTransitionScreenAction::Update(ScreenMgr* mgr,
         } else if (m_loadResult == 0) {
             m_loadResult = mgr->InitBranchPath();
         }
-        if ((unsigned int)stack.EndLocal() == 1u) {
+        if (stack.EndLocal() == 1) {
             return 1;
         }
     }
@@ -420,7 +418,7 @@ int ScreenCloseScreenAction::Update(ScreenMgr* mgr, ScreenActionStack& stack,
             m_yield = 0;
         }
 
-        if ((unsigned int)stack.EndLocal() == 1u) {
+        if (stack.EndLocal() == 1) {
             return 1;
         }
     }
