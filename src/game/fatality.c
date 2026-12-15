@@ -1,4 +1,3 @@
-/* TODO: [blocked] link: retail has anonymous 4-byte gaps in .data, .bss and .sbss and a 2-byte .rodata gap with no symbol users or relocations. */
 #include "runtime/mk_obj.h"
 #include "math/gxMath.h"
 #include "game/projectile.h"

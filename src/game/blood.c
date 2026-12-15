@@ -22,6 +22,24 @@
 #include "math/mk_math.h"
 #include "math/gxMath.h"
 
+#ifdef VERSION_GQNE5D
+#define BLEED_FALL_WATCHER_PRIORITY 0x1F
+#define BLEED_FOOTPRINT_PRIORITY 0x2C
+#define BLEED_GUSHER_PRIORITY 0x2E
+#define BLEED_PFX_PROC_PRIORITY 0x2E
+#define BLEED_PROC_PRIORITY 0x30
+#define BLEED_DECAL_WATCHER_PRIORITY 0x30
+#endif
+
+#ifdef VERSION_SLUS_208_81
+#define BLEED_FALL_WATCHER_PRIORITY 0x1E
+#define BLEED_FOOTPRINT_PRIORITY 0x2B
+#define BLEED_GUSHER_PRIORITY 0x2D
+#define BLEED_PFX_PROC_PRIORITY 0x2D
+#define BLEED_PROC_PRIORITY 0x2F
+#define BLEED_DECAL_WATCHER_PRIORITY 0x2F
+#endif
+
 static int obj_spawn_bld(
     MkObj* object, struct BloodVelocityState* previous, int batch_count,
     struct BloodSpawnStep* step, struct BloodPath* path, int point_index,
@@ -65,8 +83,8 @@ struct BleedGroundWatcherPdata {
     MkObj* blood_object;
     unsigned int blood_object_instance;
     unsigned int effect_handle;
-    signed char create_decal : 1;
-    unsigned char pad_flags : 7;
+    int create_decal : 1;
+    unsigned int pad_flags : 31;
 };
 
 struct FootPrintPdata {
@@ -113,8 +131,8 @@ struct BleedPdata {
 };
 
 struct BloodVelocityFlags {
-    unsigned char bit7 : 1;
-    unsigned char reserved : 7;
+    unsigned int bit7 : 1;
+    unsigned int reserved : 31;
 };
 
 struct BloodVelocityState {
@@ -1233,22 +1251,6 @@ static void obj_bld_surface_build_polys(
     MkObj* object, BloodSurface* output, const BloodSurface* source);
 static void bloodfx_init(void* userdata);
 
-static inline void blood_interpolate_direction(
-    Vec* direction, Vec* current, Vec* next,
-    float current_weight, float next_weight, Vec* position) {
-    Vec weighted_current;
-
-    weighted_current.x = current->x * current_weight;
-    weighted_current.y = current->y * current_weight;
-    weighted_current.z = current->z * current_weight;
-    direction->x = next->x * next_weight;
-    direction->y = next->y * next_weight;
-    direction->z = next->z * next_weight;
-    direction->x = weighted_current.x + direction->x - position->x;
-    direction->y = weighted_current.y + direction->y - position->y;
-    direction->z = weighted_current.z + direction->z - position->z;
-}
-
 static void obj_start_bleed(
     MkObj* object, int bone, int timer, struct BloodSpawnStep* step,
     BloodModelData* spawn_state, unsigned int art_id, PlyrPdata* owner) {
@@ -1256,25 +1258,27 @@ static void obj_start_bleed(
     struct BleedPdata* pdata;
 
     proc = MK_HDR_LIVE(bleed_proc_item.proc, bleed_proc_item.instance);
-    if (proc != 0) {
-        pdata = (struct BleedPdata*)get_mkpdata_generic(sizeof(*pdata));
-        if (pdata != 0) {
-            pdata->object = object;
-            pdata->object_instance = object->hdr.instance;
-            pdata->step = step;
-            pdata->spawn_state = spawn_state;
-            pdata->timer = timer;
-            pdata->bone = bone;
-            pdata->art_id = art_id;
-            pdata->owner = owner;
-            mk_insert(&pdata->hdr, &proc->pdata_list);
-        }
+    if (proc == 0) {
+        return;
     }
+    pdata = (struct BleedPdata*)get_mkpdata_generic(sizeof(*pdata));
+    if (pdata == 0) {
+        return;
+    }
+    pdata->object = object;
+    pdata->object_instance = object->hdr.instance;
+    pdata->step = step;
+    pdata->spawn_state = spawn_state;
+    pdata->timer = timer;
+    pdata->bone = bone;
+    pdata->art_id = art_id;
+    pdata->owner = owner;
+    mk_insert(&pdata->hdr, &proc->pdata_list);
 }
 
 static void bld_path_build_edges(
     BloodModelData* model, int path_index,
-    const BloodPath* source, const Vec* weights) {
+    BloodPath* source, Vec* weights) {
     BloodPath* destination = &model->paths[path_index];
     BloodSurface* surface;
     BloodSurfaceRecord* record;
@@ -1319,13 +1323,6 @@ int is_blood_disabled(void) {
     return get_blood_level() < 2;
 }
 
-static inline MkHdr* blood_as_generic_pdata(MkHdr* hdr) {
-    if ((void*)hdr->vtbl == (void*)&vtbl_mkpdata_generic) {
-        return hdr;
-    }
-    return 0;
-}
-
 void gusher_destroy_list(void) {
     MkPtr* next;
     MkPtr* ptr;
@@ -1343,7 +1340,7 @@ void gusher_destroy_list(void) {
                 continue;
             }
 
-            hdr = blood_as_generic_pdata(hdr);
+            hdr = hdr->vtbl == MK_VTABLE_ADDRESS(vtbl_mkpdata_generic) ? hdr : 0;
             if (hdr != 0 && hdr->instance != 0U) {
                 MkHdrVtable* vtbl;
 
@@ -1382,7 +1379,7 @@ GusherPdata* start_gusher(
         return 0;
     }
     if (_create_mkproc_generic_nostack(
-            0x501B, 0x2E, p_gusher, sizeof(GusherPdata),
+            0x501B, BLEED_GUSHER_PRIORITY, p_gusher, sizeof(GusherPdata),
             (MkHdr**)&pdata) != 0) {
         pdata->current_step = steps;
         pdata->steps = steps;
@@ -1501,7 +1498,7 @@ void spawn_bld_fall(
         pfx = pfx_from_emitter(effect);
         if (pfx != 0 &&
             _create_mkproc_generic_nostack(
-                0x601B, 0x1F, p_watch_bleed_obj_for_gnd_coll,
+                0x601B, BLEED_FALL_WATCHER_PRIORITY, p_watch_bleed_obj_for_gnd_coll,
                 sizeof(struct BleedGroundWatcherPdata),
                 (MkHdr**)&watcher) != 0) {
             zero_pdata_payload(
@@ -1630,19 +1627,6 @@ void spawn_bld_fall(
     }
 }
 
-static inline MkObj* bleed_ground_object(struct BleedGroundWatcherPdata* pdata)
-{
-    MkObj* object = pdata->blood_object;
-
-    if (object != 0) {
-        if (object->hdr.instance == pdata->blood_object_instance) {
-            return object;
-        }
-        return 0;
-    }
-    return 0;
-}
-
 static float p_watch_bleed_obj_for_gnd_coll(void) {
     struct BleedGroundWatcherPdata* pdata;
     MkObj* object;
@@ -1652,7 +1636,7 @@ static float p_watch_bleed_obj_for_gnd_coll(void) {
         return -1.0f;
     }
 
-    object = bleed_ground_object(pdata);
+    object = MK_HDR_LIVE(pdata->blood_object, pdata->blood_object_instance);
     if (object != 0) {
         if (object->pos.value.y > g_game_info.ground_height) {
             object->pos_vel.y -= 0.0015f * game_speed;
@@ -1686,7 +1670,7 @@ static MkProc* start_footprint_proc(
     obj_set_bone_calc_world_mat_flag(object, 0xB);
     obj_set_bone_calc_world_mat_flag(object, 0xA);
     foot_proc = _create_mkproc_generic_nostack(
-        0x5018, 0x2C, p_foot_print_wait,
+        0x5018, BLEED_FOOTPRINT_PRIORITY, p_foot_print_wait,
         sizeof(struct FootPrintPdata), (MkHdr**)&foot_pdata);
     if (foot_proc == 0) {
         return 0;
@@ -1869,7 +1853,7 @@ void start_decal_emitter_watcher(void) {
     int index;
 
     proc = _create_mkproc_generic_nostack(
-        0x601A, 0x30, p_decal_emitter_watcher,
+        0x601A, BLEED_DECAL_WATCHER_PRIORITY, p_decal_emitter_watcher,
         sizeof(struct DecalEmitterWatcherPdata), (MkHdr**)&pdata);
     if (proc != 0) {
         zero_pdata_payload(sizeof(struct DecalEmitterWatcherPdata), &pdata->hdr);
@@ -1882,14 +1866,23 @@ void start_decal_emitter_watcher(void) {
 }
 
 static float p_decal_emitter_watcher(void) {
-    MkPfx* pfx;
+    struct DecalEmitterWatcherPdata* pdata;
 
-    pfx = (MkPfx*)apdata;
-    if (pfx == 0) {
+    pdata = (struct DecalEmitterWatcherPdata*)apdata;
+    if (pdata == 0) {
         return -1.0f;
     }
-    pfx->field_294 = 0;
+    pdata->matrix_count = 0;
     return 1.0f;
+}
+
+static void bleed_kill_active_pfx(void) {
+    MkProc* proc;
+
+    proc = MK_LIVE(bleed_pfx_proc_item.proc, bleed_pfx_proc_item.instance);
+    if (proc != 0) {
+        destroy_list(&proc->pdata_list);
+    }
 }
 
 static void reset_blood_splat_list(void) {
@@ -1929,7 +1922,7 @@ static void start_bleed_pfx_proc(void) {
 
     flags.value = 0;
     allocated_proc = get_mkproc_nostack(flags);
-    proc = create_mkproc(0x2E, allocated_proc, 0x5014, p_pfx_bleed, 0);
+    proc = create_mkproc(BLEED_PFX_PROC_PRIORITY, allocated_proc, 0x5014, p_pfx_bleed, 0);
     if (proc != 0) {
         bleed_pfx_proc_item.proc = proc;
         bleed_pfx_proc_item.instance = proc->instance;
@@ -1943,7 +1936,7 @@ static void start_bleed_proc(void) {
 
     flags.value = 0;
     allocated_proc = get_mkproc_nostack(flags);
-    proc = create_mkproc(0x30, allocated_proc, 0x5013, p_bleed, 0);
+    proc = create_mkproc(BLEED_PROC_PRIORITY, allocated_proc, 0x5013, p_bleed, 0);
     if (proc != 0) {
         bleed_proc_item.proc = proc;
         bleed_proc_item.instance = proc->instance;
@@ -1961,7 +1954,6 @@ static void blood_start_processes(void) {
 }
 
 void bleed_restart(void) {
-    MkProc* proc;
     MkProc* foot_proc;
 
     destroy_mkprocs_pid(0x5013);
@@ -1970,10 +1962,7 @@ void bleed_restart(void) {
     destroy_mkprocs_pid(0x501B);
     destroy_mkprocs_pid(0x5015);
 
-    proc = MK_LIVE(bleed_pfx_proc_item.proc, bleed_pfx_proc_item.instance);
-    if (proc != 0) {
-        destroy_list(&proc->pdata_list);
-    }
+    bleed_kill_active_pfx();
     bleed_proc_item.proc = 0;
     bleed_proc_item.instance = 0;
     bleed_pfx_proc_item.proc = 0;
@@ -2163,7 +2152,7 @@ void plyr_bleed_large_ext(
 }
 
 void plyr_bleed_medium_cycle(PlyrPdata* pdata, int bone) {
-    static int cycle_index;
+    static int ctr;
     MkObj* object;
     unsigned int blood_art_id;
 
@@ -2176,7 +2165,7 @@ void plyr_bleed_medium_cycle(PlyrPdata* pdata, int bone) {
             pdata->next_large_bleed_tick = exec_tick_ctr + 45;
             blood_art_id = get_art_id_by_blood_type(pdata, 4);
 
-            switch (cycle_index) {
+            switch (ctr) {
             case 0:
                 obj_start_bleed(object, bone, 1, armfrontL_bld_script1,
                                 &pdata->blood_model, blood_art_id, pdata);
@@ -2226,9 +2215,9 @@ void plyr_bleed_medium_cycle(PlyrPdata* pdata, int bone) {
                                 &pdata->blood_model, blood_art_id, pdata);
                 break;
             }
-            cycle_index++;
-            if (cycle_index > 2) {
-                cycle_index = 0;
+            ctr++;
+            if (ctr > 2) {
+                ctr = 0;
             }
         }
     }
@@ -2237,7 +2226,7 @@ void plyr_bleed_medium_cycle(PlyrPdata* pdata, int bone) {
 
 void plyr_bleed_small_cycle_ext(
     PlyrPdata* pdata, int bone, PlyrPdata* owner) {
-    static int cycle_index;
+    static int ctr;
     MkObj* object;
     unsigned int blood_art_id;
 
@@ -2250,7 +2239,7 @@ void plyr_bleed_small_cycle_ext(
             pdata->next_large_bleed_tick = exec_tick_ctr + 45;
             blood_art_id = get_art_id_by_blood_type(owner, 4);
 
-            switch (cycle_index) {
+            switch (ctr) {
             case 0:
                 obj_start_bleed(object, bone, 1, armfrontL_bld_script1,
                                 &pdata->blood_model, blood_art_id, owner);
@@ -2282,9 +2271,9 @@ void plyr_bleed_small_cycle_ext(
                                 &pdata->blood_model, blood_art_id, owner);
                 break;
             }
-            cycle_index++;
-            if (cycle_index > 2) {
-                cycle_index = 0;
+            ctr++;
+            if (ctr > 2) {
+                ctr = 0;
             }
         }
     }
@@ -2901,6 +2890,7 @@ static int obj_set_bld_vel(
     int result;
     BloodPath* path;
     Vec direction;
+    Vec weighted_current;
     float current_weight;
     float next_weight;
     float inverse_distance;
@@ -2936,9 +2926,15 @@ static int obj_set_bld_vel(
         weight_scale = 1.0f / weight_scale;
         current_weight *= weight_scale;
         next_weight *= weight_scale;
-        blood_interpolate_direction(
-            &direction, current, next, current_weight, next_weight,
-            position);
+        weighted_current.x = current->x * current_weight;
+        weighted_current.y = current->y * current_weight;
+        weighted_current.z = current->z * current_weight;
+        direction.x = next->x * next_weight;
+        direction.y = next->y * next_weight;
+        direction.z = next->z * next_weight;
+        direction.x = weighted_current.x + direction.x - position->x;
+        direction.y = weighted_current.y + direction.y - position->y;
+        direction.z = weighted_current.z + direction.z - position->z;
 
         duration = length_v3(&direction);
         inverse_distance = 1.0f / duration;
@@ -3119,4 +3115,3 @@ static void bloodfx_init(void* userdata) {
     blood->frame_flag_bits.bit4 = 1;
     blood->frame_flag_bits.frame_end_pending = 1;
 }
-#include "rw/rtquat.h"

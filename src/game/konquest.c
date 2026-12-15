@@ -188,7 +188,7 @@ struct KonquestPortalRow {
     float camera_y_offset;
     float hero_distance;
     float camera_distance;
-    int field_1C;
+    int direction_mode;
 };
 
 struct KonquestPortalPdata {
@@ -198,7 +198,7 @@ struct KonquestPortalPdata {
     float camera_y_offset;
     float hero_distance;
     float camera_distance;
-    int field_24;
+    int direction_mode;
 };
 
 struct KonquestTeleportPdata {
@@ -408,45 +408,9 @@ struct KonquestDoorPdata {
 };
 
 static struct MonkStateData monk_state_data[29];
-struct KonquestPuiVtable {
-    MkVtableCastFn fn0;
-    MkVtableCastFn fn1;
-    MkVtableCastFn fn2;
-    MkVtblFn fn3;
-    void (*destroy)(KonquestPuiRuntime* owner);
-};
-RETAIL_LAYOUT_CHECK(check_KonquestPuiVtable_size, (sizeof(struct KonquestPuiVtable) == sizeof(MkVtable5)));
-
-struct KonquestSobjVtable {
-    MkVtableCastFn fn0;
-    MkVtableCastFn fn1;
-    MkVtableCastFn fn2;
-    MkVtblFn fn3;
-    void (*destroy)(KonquestChildObject* owner);
-};
-RETAIL_LAYOUT_CHECK(check_KonquestSobjVtable_size, (sizeof(struct KonquestSobjVtable) == sizeof(MkVtable5)));
-
-struct KonquestObjectVtable {
-    MkVtableCastFn fn0;
-    MkVtableCastFn fn1;
-    MkVtableCastFn fn2;
-    MkVtblFn fn3;
-    void (*destroy)(struct KonquestObject* owner);
-};
-RETAIL_LAYOUT_CHECK(check_KonquestObjectVtable_size, (sizeof(struct KonquestObjectVtable) == sizeof(MkVtable5)));
-
-struct KonquestDialogVtable {
-    MkVtableCastFn fn0;
-    MkVtableCastFn fn1;
-    MkVtableCastFn fn2;
-    MkVtblFn fn3;
-    void (*destroy)(struct KonquestDialogPdata* owner);
-};
-RETAIL_LAYOUT_CHECK(check_KonquestDialogVtable_size, (sizeof(struct KonquestDialogVtable) == sizeof(MkVtable5)));
-
-extern struct KonquestPuiVtable vtbl_konquest_pui;
-static struct KonquestSobjVtable vtbl_konquest_sobj_struct;
-static struct KonquestObjectVtable vtbl_konquest_obj;
+extern MkHdrVtable vtbl_konquest_pui;
+static MkHdrVtable vtbl_konquest_sobj_struct;
+static MkHdrVtable vtbl_konquest_obj;
 extern struct KonquestDayOfWeek days_of_week[7];
 AniData* konquest_animations[KONQUEST_ANI_COUNT];
 struct KonquestSavedState konquest_save_data;
@@ -494,7 +458,7 @@ static float p_konquest_kill_dialog_procs(void);
 static float p_konquest_dialog(void);
 static float p_konquest_pause_menu(void);
 static void vdestroy_dialog_pdata(struct KonquestDialogPdata* pdata);
-static struct KonquestDialogVtable vtbl_dialog_pdata;
+static MkHdrVtable vtbl_dialog_pdata;
 static float p_fade_ambient_sounds(void);
 static MkProc* create_dialog_proc(
     struct KonquestNpcAnimState* dialog_art, const char* text, int print_speed);
@@ -666,6 +630,7 @@ static void init_pui_timed_events(void);
 static void load_konquest_tiles(void);
 static float p_run_trigger_script(void);
 static void update_konquest_pui(KonquestPuiRuntime* pui);
+static void update_floating_pui(KonquestPuiRuntime* pui);
 static void setup_konquest_pui(KonquestPuiRuntime* pui);
 static void setup_no_update_pui(KonquestPuiRuntime* pui);
 static void setup_floating_pui(KonquestPuiRuntime* pui);
@@ -697,9 +662,9 @@ static int is_in_range(struct KonquestTriggerStruct* trigger);
 static int is_button_pressed(struct KonquestTriggerStruct* button);
 static int is_leaving_area(struct KonquestTriggerStruct* trigger);
 
-struct KonquestPuiVtable vtbl_konquest_pui = {
+MkHdrVtable vtbl_konquest_pui = {
     not_mkproc, is_mkpdata, not_mksobj, not_mkmaterial,
-    vdestroy_konquest_pui,
+    (MkHdrDestroyFn)vdestroy_konquest_pui,
 };
 
 static struct MonkStateData monk_state_data[29] = {
@@ -785,14 +750,14 @@ static KonquestTriggerPredicate trigger_function_table[4] = {
     0, is_in_range, is_button_pressed, is_leaving_area,
 };
 
-static struct KonquestObjectVtable vtbl_konquest_obj = {
+static MkHdrVtable vtbl_konquest_obj = {
     not_mkproc, is_mkpdata, not_mksobj, not_mkmaterial,
-    vdestroy_konquest_obj,
+    (MkHdrDestroyFn)vdestroy_konquest_obj,
 };
 
-static struct KonquestSobjVtable vtbl_konquest_sobj_struct = {
+static MkHdrVtable vtbl_konquest_sobj_struct = {
     not_mkproc, is_mkpdata, not_mksobj, not_mkmaterial,
-    vdestroy_konquest_sobj,
+    (MkHdrDestroyFn)vdestroy_konquest_sobj,
 };
 
 static Vec old_hero_position = {0.0f, 500.0f, 0.0f};
@@ -810,9 +775,9 @@ struct GroundCollisionEntry monk_laying_on_ground_colls[4] = {
     {-1, {0.0f, 0.0f, 0.0f}, 0.0f},
 };
 
-static struct KonquestDialogVtable vtbl_dialog_pdata = {
+static MkHdrVtable vtbl_dialog_pdata = {
     not_mkproc, is_mkpdata, not_mksobj, not_mkmaterial,
-    vdestroy_dialog_pdata,
+    (MkHdrDestroyFn)vdestroy_dialog_pdata,
 };
 
 int koin_strings[6] = {0xA3, 0xA7, 0xA5, 0xA4, 0xA2, 0xA6};
@@ -992,6 +957,10 @@ static inline void position_fight_message(ScreenObj* object, int y_offset) {
 }
 
 static float p_weather(void);
+static void set_sobj_alpha(MkObj* parent, unsigned int object_id,
+    unsigned int material_id, float alpha);
+static void fade_clouds_out_and_lighten(MkSobj* clouds);
+static void fade_clouds_in_and_darken(MkSobj* clouds);
 
 
 static inline MkObj* konquest_live_damashi(struct KonquestPdata* owner) {
@@ -1071,10 +1040,6 @@ static void set_award_art_alpha(
     if (description != 0) {
         set_string_obj_alpha(description, alpha);
     }
-}
-
-static inline int konquest_num_puis(void) {
-    return konquest_pdata->pui_end - konquest_pdata->pui_begin - 1;
 }
 
 static void update_dropped_pui(struct KonquestPuiRuntime* pui);
@@ -3284,7 +3249,7 @@ static float p_adjust_compass(void) {
     for (index = 0; index < 4; index++) {
         float angle;
 
-        angle = -(1.5707964f * index - 7.0685835f);
+        angle = 7.0685835f - 1.5707964f * index;
         compass->pfx2d->verts[index].x =
             90.5f * gxMathCos(angle - camera->ang.y) + 64.0f;
         compass->pfx2d->verts[index].y =
@@ -3810,7 +3775,7 @@ void load_konquest_tiles(void) {
         tile_objects = MK_HDR_LIVE(konquest_pdata->tile_objects, konquest_pdata->tile_objects_instance);
         context.art_id = 0x60029;
         context.bgnd_obj = tile_objects;
-        context.pad = 0;
+        context.field_08 = 0;
         active_cmdscript->mko = konquest_pdata->script_owner;
         konquest_pdata->script_owner->load_ctx = &context;
         load_effect_bank(
@@ -3821,7 +3786,7 @@ void load_konquest_tiles(void) {
     common_tile_objects = MK_HDR_LIVE(konquest_pdata->tile_objects, konquest_pdata->tile_objects_instance);
     common_context.art_id = 0x60030;
     common_context.bgnd_obj = common_tile_objects;
-    common_context.pad = 0;
+    common_context.field_08 = 0;
     save_current_ssf();
     load_ssf(konquest_common_file_table);
     active_cmdscript->mko = konquest_pdata->script_owner;
@@ -10654,7 +10619,7 @@ static int is_it_safe_to_spawn_pui(KonquestPuiDefinition* item) {
         if (inventory_index >= 0) {
             active = get_u8_bit(
                 p1_profile_konquest->inventory_bits,
-                (konquest_pdata->pui_end - konquest_pdata->pui_begin) - 1,
+                get_num_puis(),
                 inventory_index);
         } else {
             active = 0;
@@ -10769,8 +10734,7 @@ void kill_pui(KonquestPuiDefinition* item) {
             if (inventory_index >= 0) {
                 set_u8_bit(
                     konquest_pdata->pui_inventory_bits,
-                    (konquest_pdata->pui_end -
-                     konquest_pdata->pui_begin) - 1,
+                    get_num_puis(),
                     inventory_index, 0);
             }
             if (item->clear_inventory_for_unique_event != 0) {
@@ -10778,8 +10742,7 @@ void kill_pui(KonquestPuiDefinition* item) {
                 if (inventory_index >= 0) {
                     set_u8_bit(
                         p1_profile_konquest->inventory_bits,
-                        (konquest_pdata->pui_end -
-                         konquest_pdata->pui_begin) - 1,
+                        get_num_puis(),
                         inventory_index, 0);
                 }
             }
@@ -10837,7 +10800,7 @@ void kill_dynamic_pui(KonquestPuiDefinition* item) {
             if (inventory_index >= 0) {
                 owned = get_u8_bit(
                     konquest_pdata->pui_inventory_bits,
-                    (konquest_pdata->pui_end - konquest_pdata->pui_begin) - 1,
+                    get_num_puis(),
                     inventory_index);
             } else {
                 owned = 0;
@@ -11088,7 +11051,7 @@ static MkProc* pui_set_chest_state(
 static inline int konquest_pui_inventory_collected(int inventory_index) {
     if (inventory_index >= 0) {
         return get_u8_bit(p1_profile_konquest->inventory_bits,
-                          konquest_num_puis(), inventory_index);
+                          get_num_puis(), inventory_index);
     }
     return 0;
 }
@@ -11394,7 +11357,7 @@ static KonquestPuiRuntime* create_new_konquest_pui(
         if (inventory_index >= 0) {
             set_u8_bit(
                 p1_profile_konquest->inventory_bits,
-                (konquest_pdata->pui_end - konquest_pdata->pui_begin) - 1,
+                get_num_puis(),
                 inventory_index, 0);
         }
     }
@@ -11427,7 +11390,7 @@ void spawn_pui(
         if (inventory_index >= 0) {
             active = get_u8_bit(
                 konquest_pdata->pui_inventory_bits,
-                (konquest_pdata->pui_end - konquest_pdata->pui_begin) - 1,
+                get_num_puis(),
                 inventory_index);
         } else {
             active = 0;
@@ -11454,8 +11417,7 @@ void spawn_pui(
                 if (inventory_index >= 0) {
                     saved = get_u8_bit(
                         p1_profile_konquest->inventory_bits,
-                        (konquest_pdata->pui_end -
-                         konquest_pdata->pui_begin) - 1,
+                        get_num_puis(),
                         inventory_index);
                 } else {
                     saved = 0;
@@ -11885,11 +11847,30 @@ static void setup_dropped_pui(KonquestPuiRuntime* pui) {
     }
 }
 
+static void update_floating_pui(KonquestPuiRuntime* pui) {
+    MkObj* object;
+
+    object = MK_HDR_LIVE(pui->object, pui->object_instance);
+    object->pos.value.x += object->pos_vel.x * game_speed;
+    object->pos.value.y += object->pos_vel.y * game_speed;
+    object->pos.value.z += object->pos_vel.z * game_speed;
+    if (object->pos_vel.y > 0.0f) {
+        if (object->pos.value.y > pui->base_y + 0.25f) {
+            object->pos.value.y = pui->base_y + 0.25f;
+            object->pos_vel.y *= -1.0f;
+        }
+    } else if (object->pos.value.y < pui->base_y) {
+        object->pos.value.y = pui->base_y;
+        object->pos_vel.y *= -1.0f;
+    }
+    object->pos_vel.z = 0.0f;
+    object->pos_vel.x = 0.0f;
+}
+
 static void update_konquest_pui(KonquestPuiRuntime* runtime) {
     KonquestPuiRuntime* pui = runtime;
     MkObj* object;
     MkObj* effect_object;
-    MkObj* moving_object;
     MkSobj* child;
     MkSobj* effect_child;
 
@@ -11912,38 +11893,10 @@ static void update_konquest_pui(KonquestPuiRuntime* runtime) {
         update_dropped_pui(pui);
         break;
     case 1:
-        moving_object = MK_HDR_LIVE(pui->object, pui->object_instance);
-        moving_object->pos.value.x += moving_object->pos_vel.x * game_speed;
-        moving_object->pos.value.y += moving_object->pos_vel.y * game_speed;
-        moving_object->pos.value.z += moving_object->pos_vel.z * game_speed;
-        if (moving_object->pos_vel.y > 0.0f) {
-            if (moving_object->pos.value.y > pui->base_y + 0.25f) {
-                moving_object->pos.value.y = pui->base_y + 0.25f;
-                moving_object->pos_vel.y *= -1.0f;
-            }
-        } else if (moving_object->pos.value.y < pui->base_y) {
-            moving_object->pos.value.y = pui->base_y;
-            moving_object->pos_vel.y *= -1.0f;
-        }
-        moving_object->pos_vel.z = 0.0f;
-        moving_object->pos_vel.x = 0.0f;
+        update_floating_pui(pui);
         break;
     case 2:
-        moving_object = MK_HDR_LIVE(pui->object, pui->object_instance);
-        moving_object->pos.value.x += moving_object->pos_vel.x * game_speed;
-        moving_object->pos.value.y += moving_object->pos_vel.y * game_speed;
-        moving_object->pos.value.z += moving_object->pos_vel.z * game_speed;
-        if (moving_object->pos_vel.y > 0.0f) {
-            if (moving_object->pos.value.y > pui->base_y + 0.25f) {
-                moving_object->pos.value.y = pui->base_y + 0.25f;
-                moving_object->pos_vel.y *= -1.0f;
-            }
-        } else if (moving_object->pos.value.y < pui->base_y) {
-            moving_object->pos.value.y = pui->base_y;
-            moving_object->pos_vel.y *= -1.0f;
-        }
-        moving_object->pos_vel.z = 0.0f;
-        moving_object->pos_vel.x = 0.0f;
+        update_floating_pui(pui);
         break;
     }
 
@@ -12080,7 +12033,7 @@ int player_has_item(void* item) {
     }
     if (index >= 0) {
         return get_u8_bit(
-            p1_profile_konquest->inventory_bits, konquest_num_puis(), index);
+            p1_profile_konquest->inventory_bits, get_num_puis(), index);
     }
     return 0;
 }
@@ -12102,7 +12055,7 @@ void player_remove_item_from_inventory(void* item) {
     }
     if (index >= 0) {
         set_u8_bit(
-            p1_profile_konquest->inventory_bits, konquest_num_puis(), index, 0);
+            p1_profile_konquest->inventory_bits, get_num_puis(), index, 0);
     }
 }
 
@@ -12113,7 +12066,7 @@ void player_add_item_to_inventory(KonquestPuiDefinition* item) {
     index = find_pui_inventory_index(item);
     if (index >= 0) {
         set_u8_bit(
-            p1_profile_konquest->inventory_bits, konquest_num_puis(), index, 1);
+            p1_profile_konquest->inventory_bits, get_num_puis(), index, 1);
         if (item != 0) {
             switch (item->type) {
             case 3:
@@ -12991,8 +12944,7 @@ int display_konquest_text(
     return text_window_state;
 }
 
-MkObj* konquest_start_damashi(
-    ScriptRawArgs* script_args, float x, float y, float z) {
+MkObj* konquest_start_damashi(float x, float y, float z) {
     MkObj* object;
     unsigned int effect;
     MkPfx* particle;
@@ -13125,7 +13077,6 @@ void set_konquest_region_number(int region) {
         p1_profile_konquest->objective_index = 0;
         game_settings.konquest_loading_image = 0;
     }
-    return;
 }
 
 int get_previous_konquest_region_number(void) {
@@ -13185,12 +13136,66 @@ void save_hero_position_and_angle_prior_to_fight(float angle_offset) {
     }
 }
 
+static void fade_clouds_in_and_darken(MkSobj* clouds) {
+    float alpha;
+    float ticks;
+
+    ticks = 0.0f;
+    while (ticks < 300.0f) {
+        unhide_sobj(clouds);
+        if (ticks / 300.0f <= 1.0f) {
+            alpha = ticks / 300.0f;
+        } else {
+            alpha = 1.0f;
+        }
+        set_sobj_alpha(g_game_info.sky, 0x3C, 4, alpha);
+        update_mksobj(clouds);
+        alpha = 1.0f - ticks / 300.0f;
+        alpha = alpha >= 0.75f ? alpha : 0.75f;
+        konquest_pdata->sky_color_multiplier = alpha;
+        alpha = konquest_pdata->sky_color_multiplier;
+        alpha = alpha <= 1.0f ? alpha : 1.0f;
+        konquest_pdata->sky_color_multiplier = alpha;
+        _mkproc_sleep_ticks = 1.0f;
+        ticks += game_speed;
+        aproc->vtbl->sleep();
+    }
+    set_sobj_alpha(g_game_info.sky, 0x3C, 4, 1.0f);
+    update_mksobj(clouds);
+    konquest_pdata->sky_color_multiplier = 0.75f;
+}
+
+static void fade_clouds_out_and_lighten(MkSobj* clouds) {
+    float ticks;
+    float progress;
+    float alpha;
+
+    ticks = 0.0f;
+    while (ticks < 300.0f) {
+        unhide_sobj(clouds);
+
+        alpha = 1.0f - (progress = ticks / 300.0f);
+        alpha = alpha <= 1.0f ? alpha : 1.0f;
+        set_sobj_alpha(g_game_info.sky, 0x3C, 4, alpha);
+        update_mksobj(clouds);
+        alpha = progress;
+        alpha = alpha >= 0.75f ? alpha : 0.75f;
+        konquest_pdata->sky_color_multiplier = alpha;
+        alpha = konquest_pdata->sky_color_multiplier;
+        alpha = alpha <= 1.0f ? alpha : 1.0f;
+        konquest_pdata->sky_color_multiplier = alpha;
+        _mkproc_sleep_ticks = 1.0f;
+        ticks += game_speed;
+        aproc->vtbl->sleep();
+    }
+    set_sobj_alpha(g_game_info.sky, 0x3C, 4, 0.0f);
+    update_mksobj(clouds);
+    konquest_pdata->sky_color_multiplier = 1.0f;
+}
+
 static float p_weather(void) {
     struct KonquestWeatherPdata* pdata;
     MkSobj* weather_object;
-    float progress;
-    float alpha;
-    float ticks;
 
     pdata = (struct KonquestWeatherPdata*)pdata_of_proc(aproc);
     if (pdata == 0) {
@@ -13214,98 +13219,12 @@ static float p_weather(void) {
             add_hours_to_time(&pdata->end_time, duration_hours);
             weather_object = obj_find_sobj_by_id(g_game_info.sky, 0x3C);
             if (weather_object != 0) {
-                MkSobj* alpha_object;
-                RpMaterial* material;
-                ticks = 0.0f;
-                while (ticks < 300.0f) {
-                    unhide_sobj(weather_object);
-                    progress = ticks / 300.0f;
-                    if (progress <= 1.0f) {
-                        alpha = progress;
-                    } else {
-                        alpha = 1.0f;
-                    }
-                    alpha_object = obj_find_sobj_by_id(g_game_info.sky, 0x3C);
-                    if (alpha_object != 0) {
-                        if (alpha == 0.0f) {
-                            hide_sobj(alpha_object);
-                        } else {
-                            unhide_sobj(alpha_object);
-                        }
-                        material = sobj_find_material_by_id(alpha_object, 4);
-                        if (material != 0) {
-                            material->color.alpha =
-                                (255.0f * alpha);
-                        }
-                    }
-                    update_mksobj(weather_object);
-                    alpha = 1.0f - progress;
-                    alpha = alpha >= 0.75f ? alpha : 0.75f;
-                    konquest_pdata->sky_color_multiplier = alpha;
-                    alpha = konquest_pdata->sky_color_multiplier;
-                    alpha = alpha <= 1.0f ? alpha : 1.0f;
-                    konquest_pdata->sky_color_multiplier = alpha;
-                    _mkproc_sleep_ticks = 1.0f;
-                    ticks += game_speed;
-                    aproc->vtbl->sleep();
-                }
-                alpha_object = obj_find_sobj_by_id(g_game_info.sky, 0x3C);
-                if (alpha_object != 0) {
-                    unhide_sobj(alpha_object);
-                    material = sobj_find_material_by_id(alpha_object, 4);
-                    if (material != 0) {
-                        material->color.alpha = 0xFF;
-                    }
-                }
-                update_mksobj(weather_object);
-                konquest_pdata->sky_color_multiplier = 0.75f;
+                fade_clouds_in_and_darken(weather_object);
             }
 
             if (konquest_pdata->weather_type < 1) {
                 if (weather_object != 0) {
-                    MkSobj* alpha_object;
-                    RpMaterial* material;
-                    ticks = 0.0f;
-                    while (ticks < 300.0f) {
-                        unhide_sobj(weather_object);
-
-                        alpha = 1.0f - (progress = ticks / 300.0f);
-                        alpha = alpha <= 1.0f ? alpha : 1.0f;
-                        alpha_object =
-                            obj_find_sobj_by_id(g_game_info.sky, 0x3C);
-                        if (alpha_object != 0) {
-                            if (alpha == 0.0f) {
-                                hide_sobj(alpha_object);
-                            } else {
-                                unhide_sobj(alpha_object);
-                            }
-                            material = sobj_find_material_by_id(alpha_object, 4);
-                            if (material != 0) {
-                                material->color.alpha =
-                                    (255.0f * alpha);
-                            }
-                        }
-                        update_mksobj(weather_object);
-                        alpha = progress;
-                        alpha = alpha >= 0.75f ? alpha : 0.75f;
-                        konquest_pdata->sky_color_multiplier = alpha;
-                        alpha = konquest_pdata->sky_color_multiplier;
-                        alpha = alpha <= 1.0f ? alpha : 1.0f;
-                        konquest_pdata->sky_color_multiplier = alpha;
-                        _mkproc_sleep_ticks = 1.0f;
-                        ticks += game_speed;
-                        aproc->vtbl->sleep();
-                    }
-                    alpha_object = obj_find_sobj_by_id(g_game_info.sky, 0x3C);
-                    if (alpha_object != 0) {
-                        hide_sobj(alpha_object);
-                        material = sobj_find_material_by_id(alpha_object, 4);
-                        if (material != 0) {
-                            material->color.alpha = 0;
-                        }
-                    }
-                    update_mksobj(weather_object);
-                    konquest_pdata->sky_color_multiplier = 1.0f;
+                    fade_clouds_out_and_lighten(weather_object);
                 }
                 return 1.0f;
             }
@@ -13334,48 +13253,7 @@ static float p_weather(void) {
 
         weather_object = obj_find_sobj_by_id(g_game_info.sky, 0x3C);
         if (weather_object != 0) {
-            MkSobj* alpha_object;
-            RpMaterial* material;
-            ticks = 0.0f;
-            while (ticks < 300.0f) {
-                unhide_sobj(weather_object);
-
-                alpha = 1.0f - (progress = ticks / 300.0f);
-                alpha = alpha <= 1.0f ? alpha : 1.0f;
-                alpha_object = obj_find_sobj_by_id(g_game_info.sky, 0x3C);
-                if (alpha_object != 0) {
-                    if (alpha == 0.0f) {
-                        hide_sobj(alpha_object);
-                    } else {
-                        unhide_sobj(alpha_object);
-                    }
-                    material = sobj_find_material_by_id(alpha_object, 4);
-                    if (material != 0) {
-                        material->color.alpha =
-                            (255.0f * alpha);
-                    }
-                }
-                update_mksobj(weather_object);
-                alpha = progress;
-                alpha = alpha >= 0.75f ? alpha : 0.75f;
-                konquest_pdata->sky_color_multiplier = alpha;
-                alpha = konquest_pdata->sky_color_multiplier;
-                alpha = alpha <= 1.0f ? alpha : 1.0f;
-                konquest_pdata->sky_color_multiplier = alpha;
-                _mkproc_sleep_ticks = 1.0f;
-                ticks += game_speed;
-                aproc->vtbl->sleep();
-            }
-            alpha_object = obj_find_sobj_by_id(g_game_info.sky, 0x3C);
-            if (alpha_object != 0) {
-                hide_sobj(alpha_object);
-                material = sobj_find_material_by_id(alpha_object, 4);
-                if (material != 0) {
-                    material->color.alpha = 0;
-                }
-            }
-            update_mksobj(weather_object);
-            konquest_pdata->sky_color_multiplier = 1.0f;
+            fade_clouds_out_and_lighten(weather_object);
         }
     }
     return 1.0f;
@@ -13870,7 +13748,6 @@ void konquest_teleport_hero_to_location(Vec* target) {
             konquest_pdata->game_mode_index--;
         }
     }
-    return;
 }
 
 void npc_play_teleported_sound(void) {
@@ -13913,7 +13790,7 @@ static float p_hero_use_portal(void) {
     position.x = position.y = position.z = 0.0f;
     direction.x = direction.y = direction.z = 0.0f;
 
-    if (pdata->field_24 != 0) {
+    if (pdata->direction_mode != 0) {
         direction.z = pdata->hero_distance;
         rotate_xz(&position, &direction, record->angles.y);
     } else {
@@ -13935,7 +13812,7 @@ static float p_hero_use_portal(void) {
     hero->ang.y = gxMathArcTanYX(position.x, position.z);
     update_mkobj(hero != 0 ? as_mkhdr(&hero->hdr) : 0);
 
-    if (pdata->field_24 != 0) {
+    if (pdata->direction_mode != 0) {
         position.x = position.y = position.z = 0.0f;
         position.z = pdata->camera_distance;
         rotate_xz(&direction, &position, record->angles.y);
@@ -14130,7 +14007,7 @@ void konquest_use_portal(
             portal_pdata->camera_y_offset = camera_y_offset;
             portal_pdata->hero_distance = hero_distance;
             portal_pdata->camera_distance = camera_distance;
-            portal_pdata->field_24 = direction_mode;
+            portal_pdata->direction_mode = direction_mode;
         }
 
         while (MK_LIVE(portal.hdr, portal.instance)) {
@@ -14390,7 +14267,7 @@ void konquest_hero_portal_in(void) {
                 portal_pdata->camera_y_offset = row->camera_y_offset;
                 portal_pdata->hero_distance = row->hero_distance;
                 portal_pdata->camera_distance = row->camera_distance;
-                portal_pdata->field_24 = row->field_1C;
+                portal_pdata->direction_mode = row->direction_mode;
             } else if (proc->instance != 0) {
                 proc->hdr.typed_vtbl->destroy(&proc->hdr);
             }
@@ -14433,7 +14310,6 @@ void konquest_hero_portal_in(void) {
             konquest_pdata->game_mode_index--;
         }
     }
-    return;
 }
 
 void konquest_set_current_portal_uid(int uid) {
