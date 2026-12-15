@@ -24,12 +24,13 @@ typedef int (*MovieTapoutFn)(void);
 
 void display_debug_damage(PlyrInfo* player, float damage);
 
+const char* get_movie_name(int movie_id);
 int play_movie(int movie_id, MovieTapoutFn tapout);
 void screen_engine_play_movie(int index);
 int are_death_traps_on(void);
 int get_blood_level(void);
 int get_puzzle_rounds_to_win(void);
-void get_point_on_circle(float* center, float radius, float angle, float* out);
+void get_point_on_circle(Vec* center, float radius, float angle, Vec* out);
 void award_koins_to_player(int player, int amount, int koin_type);
 void show_koin_award(int player, int amount, int koin_type, int y);
 float sobj_set_bounding_sphere_radius(MkSobj* sobj, float radius);
@@ -69,6 +70,7 @@ void save_both_profiles(int unused);
 float p_load_profile(void);
 int load_profile(int player, int port, unsigned char* code);
 void pfx_2d_obj_set_alpha_by_id(int id, int alpha);
+void pfx_2d_string_set_alpha(StringObj* obj, unsigned char alpha);
 void pfx_2d_obj_set_alpha(ScreenObj* obj, unsigned char alpha);
 void destroy_fade_box(void);
 void create_fade_box(void);
@@ -129,6 +131,9 @@ void init_global_vars(void);
 unsigned long long stop_usec_timer(int id);
 void start_usec_timer(int id);
 void get_clean_system(void);
+void destroy_players(void);
+void create_empty_world(void);
+void turn_off_post_effects(void);
 int simple_3d_projectile_collision(
     Vec* previous_position, Vec* current_position,
     Vec* target_position, int mode, float collision_radius_squared,

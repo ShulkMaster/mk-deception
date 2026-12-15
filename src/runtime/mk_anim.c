@@ -12,6 +12,7 @@
 #include "runtime/mk_pdata.h"
 #include "runtime/mk_proc.h"
 #include "runtime/plyr_pdata.h"
+#include "math/gxMat.h"
 #include "math/gxMath.h"
 #include "math/mk_math.h"
 #include "platform/main.h"
@@ -20,8 +21,6 @@
 #include "rw/rwcore_types.h"
 #include "rw/rwframe.h"
 #include "game/anim_tables.h"
-
-#define RW_MATRIX_MAT33(matrix_) ((Mat33*)(matrix_))
 
 static float p_morph(void);
 static void do_morph(MkHdr* hdr);
@@ -34,7 +33,7 @@ struct MorphState {
     RpAtomic* atomic;
     RpInterpolator* interpolator;
     struct MorphScript* script;
-    unsigned short* frame_table;
+    struct MorphFrameHeader* frame_table;
     int frame_count;
     unsigned short* current_frame;
     unsigned int flags;
@@ -136,7 +135,7 @@ AnimPdata* anim_pdata;
 MkObj* anim_obj;
 static float flip_factor;
 MkFlippedBoneMap* flipped_bones;
-unsigned short* mka_hdr;
+AnimScript* mka_hdr;
 AnimChannelHeader* mka_channel_hdr;
 AnimMergedChannelHeader* mka_merge_channel_hdr;
 float mka_sought_fno;
@@ -183,6 +182,16 @@ static inline void* anim_script_data(void* script, unsigned int offset) {
 
 
 static void _bone_make_parents_my_children(MkBone* bone);
+
+static RpHAnimHierarchy* get_hierarchy(RpClump* clump) {
+    RpHAnimHierarchy* hierarchy = 0;
+
+    RwFrameForAllChildren(
+        clump->object.parent,
+        get_child_frame_hierarchy,
+        &hierarchy);
+    return hierarchy;
+}
 
 static inline void select_flip_map(
     AnimPdata* anim, unsigned int* flags) {
@@ -286,10 +295,6 @@ static inline void _alloc_frame_ptrs(AnimPdata* anim) {
     anim->tag_frame = anim_script_data(script, script->tag_data_offset);
 }
 
-static inline int mkptr_list_exists(MkPtr** list) {
-    return list != 0;
-}
-
 static inline int anim_selection_script(
     AnimPdata* hand,
     struct AnimSelectionFrame* selection,
@@ -322,14 +327,13 @@ static void do_morph(MkHdr* hdr) {
         float frame = morph->frame;
 
         morph->frame = frame + morph->frame_step;
-        pose_morph(hdr);
+        pose_morph(morph);
     }
 }
 
-int pose_morph(MkHdr* hdr) {
+int pose_morph(struct MorphState* morph) {
     int result;
     int next_target;
-    struct MorphState* morph;
     struct MorphFrameHeader* frame;
     float span;
     float fraction;
@@ -339,7 +343,6 @@ int pose_morph(MkHdr* hdr) {
     float position;
     int target;
 
-    morph = (struct MorphState*)hdr;
     result = set_morph_frameno(morph);
     mka_bytes_per_frame = sizeof(struct MorphFrameHeader);
     mka_sought_fno = morph->frame;
@@ -491,9 +494,8 @@ static unsigned short* morph_find_frame(
                 mka_next_fp = current;
                 mka_next_fno = current_frame;
             } else {
-                unsigned short* last = (unsigned short*)(
-                    (unsigned char*)morph->frame_table +
-                    morph->frame_count * sizeof(struct MorphFrameHeader));
+                unsigned short* last =
+                    &morph->frame_table[morph->frame_count].frame;
                 float last_frame = *last;
 
                 if (mka_sought_fno <
@@ -508,7 +510,7 @@ static unsigned short* morph_find_frame(
             }
         } else if (delta < 0.0f) {
             if (mka_sought_fno < 0.5f * current_frame) {
-                mka_next_fp = morph->frame_table;
+                mka_next_fp = &morph->frame_table->frame;
                 mka_next_fno = 0.0f;
             } else {
                 mka_prev_fp = current;
@@ -580,15 +582,12 @@ struct MorphState* obj_start_morph(
             morph->script = script;
             morph->frame_table = script->frame_table;
             morph->frame_count = script->frame_count;
-            morph->current_frame = morph->frame_table;
+            morph->current_frame = &morph->frame_table->frame;
             morph->frame = 0.0f;
             morph->low_frame = 0.0f;
             morph->high_frame =
-                (((struct MorphFrameHeader*)morph->frame_table)
-                            [morph->frame_count]
-                                .frame -
-                        1);
-            pose_morph(&morph->hdr);
+                (morph->frame_table[morph->frame_count].frame - 1);
+            pose_morph(morph);
             mk_insert(&morph->hdr, &morph_proc->pdata_list);
             mk_insert(&morph->hdr, &obj->child_list);
         }
@@ -659,7 +658,7 @@ BoneMatcherState* start_bone_matcher(
     memcpy(
         &matcher->child_matrix,
         child_bone->parent_matrix,
-        0x30);
+        sizeof(Mat33));
     YXZ_angles_to_MKMATRIX(&ani_flip_angs, &flip_matrix);
     mat_x_mat(
         &matcher->flipped_child_matrix,
@@ -766,7 +765,7 @@ static float p_bone_matcher(void) {
                         memcpy(
                             child_bone->parent_matrix,
                             &matcher->flipped_child_matrix,
-                            0x30);
+                            sizeof(Mat33));
                     }
                 }
             }
@@ -777,7 +776,7 @@ static float p_bone_matcher(void) {
             memcpy(
                 child_bone->parent_matrix,
                 &matcher->child_matrix,
-                0x30);
+                sizeof(Mat33));
         }
     }
 
@@ -793,7 +792,7 @@ static float p_bone_matcher(void) {
         if (clone_obj == 0) {
             mkproc_die();
         }
-        memcpy(&clone_obj->frame->modelling, parent_bone, 0x30);
+        memcpy(&clone_obj->frame->modelling, &parent_bone->matrix, sizeof(Mat33));
         RwFrameUpdateObjects(clone_obj->frame);
     }
 
@@ -817,7 +816,7 @@ static float p_bone_matcher(void) {
 
     if (matcher->flags_08.copy_bone_matrix != 0) {
         child_matrix = child_obj->field_24;
-        memcpy(child_matrix, parent_bone, 0x30);
+        memcpy(child_matrix, &parent_bone->matrix, sizeof(Mat33));
         if (parent_bone->flags_55_bits.collision_deferred != 0) {
             child_matrix->right.x = 0.0001f;
             child_matrix->up.y = 0.0001f;
@@ -1031,7 +1030,6 @@ static inline int advance_anim_state(AnimPdata* anim) {
     MkObj* obj;
     float speed;
 
-    obj = anim->obj;
     speed = game_speed;
     obj = MK_HDR_LIVE(anim->obj, anim->obj_instance);
     if (obj != 0 && obj->flags.force_anim_speed) {
@@ -1192,10 +1190,6 @@ static inline float anim_accumulate_weight(float* total, float weight) {
     return ratio;
 }
 
-static inline AnimScript** anim_shared_scripts(void) {
-    return &shared_ani[SHARED_ANI_HAND_ANIMS];
-}
-
 #pragma opt_propagation off
 static void unpack_quat160_frame(Quat* out, struct AnimQuatFrame* frame) {
     float scale = 4.6566129e-10f;
@@ -1332,7 +1326,7 @@ int pose_anim(AnimPdata* anim, int update_object) {
                 _set_old_frameno(anim);
                 pass_weight = 1.0f - transition_weight;
                 script = anim->old_script;
-                mka_hdr = (unsigned short*)script;
+                mka_hdr = script;
                 mka_sought_fno = anim->old_frame;
                 track_index = anim->track_capacity;
                 flags = anim->old_flags;
@@ -1342,7 +1336,7 @@ int pose_anim(AnimPdata* anim, int update_object) {
                 if (script == 0) {
                     return result;
                 }
-                mka_hdr = (unsigned short*)script;
+                mka_hdr = script;
                 pass_weight = transition_weight;
                 track_index = 0;
                 mka_sought_fno = anim->frame;
@@ -1354,7 +1348,7 @@ int pose_anim(AnimPdata* anim, int update_object) {
             channel_weight = anim->hand_transition * pass_weight;
             active_group = 0;
 
-            script = (AnimScript*)mka_hdr;
+            script = mka_hdr;
             mka_channel_hdr = script->tracks;
             mka_merge_channel_hdr = script->merged_tracks;
             if (merged_flag != 0) {
@@ -1381,7 +1375,7 @@ int pose_anim(AnimPdata* anim, int update_object) {
             flip_flag = flags & 8;
             suppress_face_flag = flags & 0x4000;
             pin_flag = flags & 0x400;
-            for (i = 0; i < (unsigned int)((AnimScript*)mka_hdr)->track_count;
+            for (i = 0; i < (unsigned int)mka_hdr->track_count;
                  merged_flag != 0
                      ? (void)(mka_prev_fp = (unsigned short*)(
                                   (unsigned char*)mka_prev_fp +
@@ -1511,9 +1505,7 @@ int pose_anim(AnimPdata* anim, int update_object) {
                 }
 
                 if (merged_flag == 0) {
-                    unsigned short* current =
-
-                            anim->track_data[track_index];
+                    unsigned short* current = anim->track_data[track_index];
 
                     current = find_frame(current);
                     anim->track_data[track_index] = current;
@@ -1698,7 +1690,7 @@ int pose_anim(AnimPdata* anim, int update_object) {
                             } else {
                                 selected_proc = MK_LIVE(owner->left_hand_anim.proc, owner->left_hand_anim.instance);
                             }
-                            scripts = anim_shared_scripts();
+                            scripts = &shared_ani[SHARED_ANI_HAND_ANIMS];
                             hand_flags = 0;
                             script_count = 0x40;
                             break;
@@ -1708,7 +1700,7 @@ int pose_anim(AnimPdata* anim, int update_object) {
                             } else {
                                 selected_proc = MK_LIVE(owner->right_hand_anim.proc, owner->right_hand_anim.instance);
                             }
-                            scripts = anim_shared_scripts();
+                            scripts = &shared_ani[SHARED_ANI_HAND_ANIMS];
                             hand_flags = 8;
                             script_count = 0x40;
                             break;
@@ -1718,7 +1710,7 @@ int pose_anim(AnimPdata* anim, int update_object) {
                             } else {
                                 selected_proc = MK_LIVE(owner->goro_hand_anim[1].proc, owner->goro_hand_anim[1].instance);
                             }
-                            scripts = anim_shared_scripts();
+                            scripts = &shared_ani[SHARED_ANI_HAND_ANIMS];
                             hand_flags = 0;
                             script_count = 0x40;
                             break;
@@ -1728,7 +1720,7 @@ int pose_anim(AnimPdata* anim, int update_object) {
                             } else {
                                 selected_proc = MK_LIVE(owner->goro_hand_anim[3].proc, owner->goro_hand_anim[3].instance);
                             }
-                            scripts = anim_shared_scripts();
+                            scripts = &shared_ani[SHARED_ANI_HAND_ANIMS];
                             hand_flags = 8;
                             script_count = 0x40;
                             break;
@@ -1762,10 +1754,10 @@ int pose_anim(AnimPdata* anim, int update_object) {
                     }
                     switch (group) {
                     case 1:
-                        pose = MK_HDR_LIVE((BoneMatcherState*)owner->mirror_slots->weapon[0].secondary.obj, owner->mirror_slots->weapon[0].secondary.instance);
+                        pose = MK_HDR_LIVE(owner->mirror_slots->weapon[0].secondary.matcher, owner->mirror_slots->weapon[0].secondary.instance);
                         break;
                     case 2:
-                        pose = MK_HDR_LIVE((BoneMatcherState*)owner->mirror_slots->weapon[1].secondary.obj, owner->mirror_slots->weapon[1].secondary.instance);
+                        pose = MK_HDR_LIVE(owner->mirror_slots->weapon[1].secondary.matcher, owner->mirror_slots->weapon[1].secondary.instance);
                         break;
                     case 3:
                         pose = MK_HDR_LIVE((BoneMatcherState*)owner->hold.proc, owner->hold.instance);
@@ -1970,7 +1962,7 @@ int pose_anim(AnimPdata* anim, int update_object) {
                             } else {
                                 selected_proc = MK_LIVE(owner->left_hand_anim.proc, owner->left_hand_anim.instance);
                             }
-                            scripts = anim_shared_scripts();
+                            scripts = &shared_ani[SHARED_ANI_HAND_ANIMS];
                             hand_flags = 0;
                             script_count = 0x40;
                             break;
@@ -1980,7 +1972,7 @@ int pose_anim(AnimPdata* anim, int update_object) {
                             } else {
                                 selected_proc = MK_LIVE(owner->right_hand_anim.proc, owner->right_hand_anim.instance);
                             }
-                            scripts = anim_shared_scripts();
+                            scripts = &shared_ani[SHARED_ANI_HAND_ANIMS];
                             hand_flags = 8;
                             script_count = 0x40;
                             break;
@@ -1990,7 +1982,7 @@ int pose_anim(AnimPdata* anim, int update_object) {
                             } else {
                                 selected_proc = MK_LIVE(owner->goro_hand_anim[1].proc, owner->goro_hand_anim[1].instance);
                             }
-                            scripts = anim_shared_scripts();
+                            scripts = &shared_ani[SHARED_ANI_HAND_ANIMS];
                             hand_flags = 0;
                             script_count = 0x40;
                             break;
@@ -2000,7 +1992,7 @@ int pose_anim(AnimPdata* anim, int update_object) {
                             } else {
                                 selected_proc = MK_LIVE(owner->goro_hand_anim[3].proc, owner->goro_hand_anim[3].instance);
                             }
-                            scripts = anim_shared_scripts();
+                            scripts = &shared_ani[SHARED_ANI_HAND_ANIMS];
                             hand_flags = 8;
                             script_count = 0x40;
                             break;
@@ -2053,10 +2045,10 @@ int pose_anim(AnimPdata* anim, int update_object) {
                     }
                     switch (group) {
                     case 1:
-                        pose = MK_HDR_LIVE((BoneMatcherState*)owner->fighter_definition->mirror_slots.weapon[0].secondary.obj, owner->fighter_definition->mirror_slots.weapon[0].secondary.instance);
+                        pose = MK_HDR_LIVE(owner->fighter_definition->mirror_slots.weapon[0].secondary.matcher, owner->fighter_definition->mirror_slots.weapon[0].secondary.instance);
                         break;
                     case 2:
-                        pose = MK_HDR_LIVE((BoneMatcherState*)owner->fighter_definition->mirror_slots.weapon[1].secondary.obj, owner->fighter_definition->mirror_slots.weapon[1].secondary.instance);
+                        pose = MK_HDR_LIVE(owner->fighter_definition->mirror_slots.weapon[1].secondary.matcher, owner->fighter_definition->mirror_slots.weapon[1].secondary.instance);
                         break;
                     case 3:
                         pose = MK_HDR_LIVE((BoneMatcherState*)owner->hold.proc, owner->hold.instance);
@@ -2091,7 +2083,7 @@ int pose_anim(AnimPdata* anim, int update_object) {
 
                     unpack_posquat_frame(&matrix->pos, &bone->rotation_90, frame);
                     gxQuatQuatToMat(
-                        RW_MATRIX_MAT33(bone->parent_matrix),
+                        (Mat33*)bone->parent_matrix,
                         &bone->rotation_90);
                     bone->flags_54_bits.pose_matrix_applied = 1;
                     continue;
@@ -2279,7 +2271,7 @@ static unsigned short* find_frame(unsigned short* current) {
             }
         } else if (delta < 0.0f) {
             if (mka_sought_fno < 0.5f * current_frame) {
-                unsigned short* first = mka_hdr;
+                unsigned short* first = (unsigned short*)mka_hdr;
 
                 mka_next_fp = first;
                 first = (unsigned short*)((unsigned char*)first +
@@ -2526,6 +2518,47 @@ static int _set_frameno(AnimPdata* anim) {
     return result;
 }
 
+static void take_y_rot_from_root_apply_to_obj(MkObj* obj, MKMATRIX* yaw_matrix) {
+    Quat* root_rotation;
+    MkBone* root;
+
+    root = obj->bones[obj->fallback_bone_index];
+
+    if (root != 0 && root->parent_matrix != 0) {
+        Quat correction;
+        Quat old_rotation;
+        Vec adjusted_position;
+        float root_yaw;
+
+        root_rotation = &root->rotation;
+        root_yaw = quat_extract_ang_y(root_rotation);
+
+        obj->ang.y += root_yaw - obj->bone_angle_68;
+        y_angle_to_MKMATRIX(yaw_matrix, root_yaw);
+        v3_x_mat_sub_v3(
+            &adjusted_position,
+            &root->translation.value,
+            yaw_matrix,
+            &obj->pos.value);
+        scale_v3(
+            &obj->pos.value,
+            &adjusted_position,
+            -1.0f);
+        obj->bone_angle_68 = root_yaw;
+        y_angle_to_MKMATRIX(
+            yaw_matrix,
+            obj->bone_angle_64 - root_yaw);
+        if (RtQuatConvertFromMatrix(
+                &correction, yaw_matrix)) {
+            gxQuatCopy(&old_rotation, root_rotation);
+            gxQuatMul(
+                root_rotation, &correction, &old_rotation);
+            gxQuatNorm(root_rotation);
+        }
+    }
+    obj->flags.root_transform_pending = 0;
+}
+
 int transition_to_anim_script_frame(
     AnimPdata* anim,
     AnimScript* script,
@@ -2535,11 +2568,7 @@ int transition_to_anim_script_frame(
     MkObj* obj;
     MkPtr* child_link;
     unsigned int i;
-    float speed;
-    float maximum_step;
-    float frame_step;
     float saved_step;
-    int maximum_step_int;
 
     if (script == 0) {
         return 0;
@@ -2600,40 +2629,9 @@ int transition_to_anim_script_frame(
                 (anim->transition_weight < 1.0f &&
                  anim->transition_weight > 0.0f)) {
             if (obj->flags.root_transform_pending != 0) {
-                MkBone* root = obj->bones[obj->fallback_bone_index];
+                MKMATRIX yaw_matrix;
 
-                if (root != 0 && root->parent_matrix != 0) {
-                    MKMATRIX yaw_matrix;
-                    Vec adjusted_position;
-                    Quat old_rotation;
-                    Quat correction;
-                    Quat* root_rotation = &root->rotation;
-                    float root_yaw = quat_extract_ang_y(root_rotation);
-
-                    obj->ang.y += root_yaw - obj->bone_angle_68;
-                    y_angle_to_MKMATRIX(&yaw_matrix, root_yaw);
-                    v3_x_mat_sub_v3(
-                        &adjusted_position,
-                        &root->translation.value,
-                        &yaw_matrix,
-                        &obj->pos.value);
-                    scale_v3(
-                        &obj->pos.value,
-                        &adjusted_position,
-                        -1.0f);
-                    obj->bone_angle_68 = root_yaw;
-                    y_angle_to_MKMATRIX(
-                        &yaw_matrix,
-                        obj->bone_angle_64 - root_yaw);
-                    if (RtQuatConvertFromMatrix(
-                            &correction, &yaw_matrix)) {
-                        gxQuatCopy(&old_rotation, root_rotation);
-                        gxQuatMul(
-                            root_rotation, &correction, &old_rotation);
-                        gxQuatNorm(root_rotation);
-                    }
-                }
-                obj->flags.root_transform_pending = 0;
+                take_y_rot_from_root_apply_to_obj(obj, &yaw_matrix);
             }
             for (i = 0; i < obj->bone_count; i++) {
                 MkBone* bone = obj->bones[i];
@@ -2645,7 +2643,7 @@ int transition_to_anim_script_frame(
                     bone->rotation_e0.w = bone->rotation.w;
                 }
             }
-            if (mkptr_list_exists(&obj->list_44)) {
+            if (&obj->list_44 != 0) {
                 child_link = obj->list_44;
                 while (child_link != 0) {
                     MkObj* child;
@@ -2681,54 +2679,7 @@ int transition_to_anim_script_frame(
     saved_step = anim->step;
     anim->step = 1.0f;
 
-    speed = game_speed;
-    obj = MK_HDR_LIVE(anim->obj, anim->obj_instance);
-    if (obj != 0 && obj->flags.force_anim_speed) {
-        speed = 1.0f;
-    }
-    anim->hand_transition += anim->hand_transition_step * speed;
-    if (anim->hand_transition <= 0.0f) {
-        anim->hand_transition = 0.0f;
-    } else {
-        if (anim->hand_transition > anim->hand_transition_limit) {
-            anim->hand_transition = anim->hand_transition_limit;
-        }
-        if (anim->transition_weight < 1.0f) {
-            anim->transition_weight +=
-                speed * (anim->transition_step + anim->transition_accel);
-            if (anim->transition_weight > 1.0f) {
-                anim->transition_weight = 1.0f;
-                anim->transition_step = 0.0f;
-                anim->transition_accel = 0.0f;
-                anim->flags &= ~0x100;
-            }
-        }
-        if (anim->transition_weight < 1.0f) {
-            frame_step = speed * (anim->old_step + anim->old_step_accel);
-            maximum_step = (float)anim->old_script->frame_count / 3.0f;
-            maximum_step_int = maximum_step;
-            if (frame_step > 0.0f) {
-                if (frame_step > maximum_step) {
-                    frame_step = maximum_step_int;
-                }
-            } else if (frame_step < -maximum_step) {
-                frame_step = -maximum_step_int;
-            }
-            anim->old_frame += frame_step;
-        }
-        anim->previous_frame = anim->frame;
-        frame_step = speed * (anim->step + anim->step_accel);
-        maximum_step = (float)anim->script->frame_count / 3.0f;
-        maximum_step_int = maximum_step;
-        if (frame_step > 0.0f) {
-            if (frame_step > maximum_step) {
-                frame_step = maximum_step_int;
-            }
-        } else if (frame_step < -maximum_step) {
-            frame_step = -maximum_step_int;
-        }
-        anim->frame += frame_step;
-    }
+    advance_anim_state(anim);
     anim->step = saved_step;
     anim->frame = frame;
     obj = MK_HDR_LIVE(anim->obj, anim->obj_instance);
@@ -2761,46 +2712,6 @@ void transition_to_anim_script(
         anim, script, flags, transition_frames, 0.0f);
 }
 
-
-static inline void anim_apply_pending_root_transform(MkObj* obj, MKMATRIX* yaw_matrix) {
-    Quat* root_rotation;
-    MkBone* root;
-
-    root = obj->bones[obj->fallback_bone_index];
-
-    if (root != 0 && root->parent_matrix != 0) {
-        Quat correction;
-        Quat old_rotation;
-        Vec adjusted_position;
-        float root_yaw;
-
-        root_rotation = &root->rotation;
-        root_yaw = quat_extract_ang_y(root_rotation);
-
-        obj->ang.y += root_yaw - obj->bone_angle_68;
-        y_angle_to_MKMATRIX(yaw_matrix, root_yaw);
-        v3_x_mat_sub_v3(
-            &adjusted_position,
-            &root->translation.value,
-            yaw_matrix,
-            &obj->pos.value);
-        scale_v3(
-            &obj->pos.value,
-            &adjusted_position,
-            -1.0f);
-        obj->bone_angle_68 = root_yaw;
-        y_angle_to_MKMATRIX(
-            yaw_matrix,
-            obj->bone_angle_64 - root_yaw);
-        if (RtQuatConvertFromMatrix(
-                &correction, yaw_matrix)) {
-            gxQuatCopy(&old_rotation, root_rotation);
-            gxQuatMul(
-                root_rotation, &correction, &old_rotation);
-            gxQuatNorm(root_rotation);
-        }
-    }
-}
 
 int set_anim_script_frame(
     AnimPdata* anim,
@@ -2859,8 +2770,7 @@ int set_anim_script_frame(
             if (obj->flags.root_transform_pending != 0) {
                 MKMATRIX yaw_matrix;
 
-                anim_apply_pending_root_transform(obj, &yaw_matrix);
-                obj->flags.root_transform_pending = 0;
+                take_y_rot_from_root_apply_to_obj(obj, &yaw_matrix);
             }
         }
     }
@@ -2922,20 +2832,27 @@ float anim_script_lastframe(AnimScript* script) {
 void reset_ani_data_space(void) {
 }
 
-MkProc* create_mkproc_face_anim(
-    int pid, MkProcEntryFn entry, AnimPdata** out_anim) {
+static MkProc* create_mkproc_anim_pp(
+    int priority, int pid, MkProcEntryFn entry, AnimPdata** out_anim) {
     MkProcInitFlags flags = mkproc_init_flags_for_animation();
     MkProc* proc = get_mkproc_tinystack(flags);
     AnimPdata* anim = get_mkpdata_anim();
 
     *out_anim = anim;
-    proc = create_mkproc(0xD, proc, pid, entry, &anim->hdr);
+    proc = create_mkproc(priority, proc, pid, entry, &anim->hdr);
     if (proc != 0) {
         anim->proc = proc;
         anim->proc_instance = proc->instance;
         proc->pre_destroy = pw_anim;
         proc->destroy_cb = ps_anim;
     }
+    return proc;
+}
+
+MkProc* create_mkproc_face_anim(
+    int pid, MkProcEntryFn entry, AnimPdata** out_anim) {
+    MkProc* proc = create_mkproc_anim_pp(0xD, pid, entry, out_anim);
+
     if (proc != 0) {
         (*out_anim)->auxiliary_track = 1;
     }
@@ -2944,18 +2861,8 @@ MkProc* create_mkproc_face_anim(
 
 MkProc* create_mkproc_hand_anim(
     int pid, MkProcEntryFn entry, AnimPdata** out_anim) {
-    MkProcInitFlags flags = mkproc_init_flags_for_animation();
-    MkProc* proc = get_mkproc_tinystack(flags);
-    AnimPdata* anim = get_mkpdata_anim();
+    MkProc* proc = create_mkproc_anim_pp(0xD, pid, entry, out_anim);
 
-    *out_anim = anim;
-    proc = create_mkproc(0xD, proc, pid, entry, &anim->hdr);
-    if (proc != 0) {
-        anim->proc = proc;
-        anim->proc_instance = proc->instance;
-        proc->pre_destroy = pw_anim;
-        proc->destroy_cb = ps_anim;
-    }
     if (proc != 0) {
         (*out_anim)->auxiliary_track = 1;
     }
@@ -2964,36 +2871,12 @@ MkProc* create_mkproc_hand_anim(
 
 MkProc* create_mkproc_anim2(
     int pid, MkProcEntryFn entry, AnimPdata** out_anim) {
-    MkProcInitFlags flags = mkproc_init_flags_for_animation();
-    MkProc* proc = get_mkproc_tinystack(flags);
-    AnimPdata* anim = get_mkpdata_anim();
-
-    *out_anim = anim;
-    proc = create_mkproc(0xC, proc, pid, entry, &anim->hdr);
-    if (proc != 0) {
-        anim->proc = proc;
-        anim->proc_instance = proc->instance;
-        proc->pre_destroy = pw_anim;
-        proc->destroy_cb = ps_anim;
-    }
-    return proc;
+    return create_mkproc_anim_pp(0xC, pid, entry, out_anim);
 }
 
 MkProc* create_mkproc_anim(
     int pid, MkProcEntryFn entry, AnimPdata** out_anim) {
-    MkProcInitFlags flags = mkproc_init_flags_for_animation();
-    MkProc* proc = get_mkproc_tinystack(flags);
-    AnimPdata* anim = get_mkpdata_anim();
-
-    *out_anim = anim;
-    proc = create_mkproc(0xB, proc, pid, entry, &anim->hdr);
-    if (proc != 0) {
-        anim->proc = proc;
-        anim->proc_instance = proc->instance;
-        proc->pre_destroy = pw_anim;
-        proc->destroy_cb = ps_anim;
-    }
-    return proc;
+    return create_mkproc_anim_pp(0xB, pid, entry, out_anim);
 }
 
 void vdestroy_mkpdata_anim(AnimPdata* anim) {
@@ -3100,7 +2983,6 @@ void mkobj_destroy_bones(MkObj* obj) {
 
 int build_bones_tbl(MkObj* obj, const int* tags) {
     RpHAnimHierarchy* hierarchy;
-    RpClump* clump;
     int bone_count;
     const int* tag;
 
@@ -3108,12 +2990,7 @@ int build_bones_tbl(MkObj* obj, const int* tags) {
         return 1;
     }
 
-    clump = obj->clump;
-    hierarchy = 0;
-    RwFrameForAllChildren(
-        clump->object.parent,
-        get_child_frame_hierarchy,
-        &hierarchy);
+    hierarchy = get_hierarchy(obj->clump);
     if (hierarchy == 0) {
         return 0;
     }
@@ -3196,8 +3073,6 @@ MkBone* alloc_bone(void) {
 }
 
 static void process_obj_bones(MkObj* obj, int* tags) {
-    RpClump* clump = obj->clump;
-    RpHAnimHierarchy* found_hierarchy = 0;
     RpHAnimHierarchy* hierarchy;
     MkBone* parent_stack[256];
     int bone_indices[256];
@@ -3213,11 +3088,7 @@ static void process_obj_bones(MkObj* obj, int* tags) {
     int first_root;
     MkBone* parent;
 
-    RwFrameForAllChildren(
-        clump->object.parent,
-        get_child_frame_hierarchy,
-        &found_hierarchy);
-    hierarchy = found_hierarchy;
+    hierarchy = get_hierarchy(obj->clump);
     if (hierarchy == 0) {
         return;
     }

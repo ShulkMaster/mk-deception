@@ -167,8 +167,8 @@ typedef struct PlyrPdata {
     unsigned int reserved_BC[8];
     MkObjRef impaled_item_a;
     MkObjRef impaled_item_b;
-    MkObjRef impaled_item_a_secondary;
-    MkObjRef impaled_item_b_secondary;
+    BoneMatcherLatch impaled_item_a_secondary;
+    BoneMatcherLatch impaled_item_b_secondary;
     unsigned int reserved_FC;
     struct MkProc* spear_proc;
     unsigned int spear_proc_instance;
@@ -193,10 +193,7 @@ typedef struct PlyrPdata {
     };
     int (*aux_update_callback)(void);
     PlyrWeaponImpactData* weapon_impact;
-    union {
-        void* pchr;
-        int character_id;
-    };
+    int character_id;
     PLYR_NUM plyr_num;
     PlyrMirrorBoneMap* mirror_bone_map;
     char pad1D8[4];
@@ -289,12 +286,7 @@ typedef struct PlyrPdata {
     float saved_position_x;
     float saved_position_y;
     float saved_position_z;
-#ifdef VERSION_GQNE5D
     AnimPdata saved_anim;
-#endif
-#ifdef VERSION_SLUS_208_81
-    char pad5C0[0x100];
-#endif
     float facial_damage;
     int attack_region;
     int attack_type;

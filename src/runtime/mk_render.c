@@ -174,11 +174,11 @@ void InsertPFXCloneInTranslTree(MkHdr* clone_hdr) {
     camera_matrix = camera_mat;
     flags.source.word = 0;
     flags.source.bits.pfx_clone = 1;
-    delta_y = transform->position.y;
+    delta_y = transform->matrix.elements[3][1];
     delta_y -= camera_matrix->pos.y;
-    delta_x = transform->position.x;
+    delta_x = transform->matrix.elements[3][0];
     delta_x -= camera_matrix->pos.x;
-    depth = transform->position.z;
+    depth = transform->matrix.elements[3][2];
     depth -= camera_matrix->pos.z;
     depth = depth * camera_matrix->at.z +
             (delta_x * camera_matrix->at.x + delta_y * camera_matrix->at.y);

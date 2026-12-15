@@ -19,7 +19,7 @@ RETAIL_LAYOUT_CHECK(MorphFrameHeaderSize, (sizeof(struct MorphFrameHeader) == 8)
 
 typedef struct MorphScript {
     unsigned int frame_count;
-    unsigned short* frame_table;
+    struct MorphFrameHeader* frame_table;
 } MorphScript;
 
 float p_animate(void);
@@ -27,9 +27,8 @@ void reset_ani_data_space(void);
 void start_morph_proc(void);
 
 extern struct MkFlippedBoneMap flipped_human_bones;
-int pose_morph(MkHdr* hdr);
-
 struct MorphState;
+int pose_morph(struct MorphState* morph);
 struct MorphState* obj_start_morph(
     MkObj* obj, unsigned int sobj_id, MorphScript* script, unsigned int flags);
 

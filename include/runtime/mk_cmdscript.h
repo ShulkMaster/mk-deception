@@ -65,7 +65,7 @@ typedef union ScriptRawArg {
 
 typedef struct ScriptRawArgs {
     unsigned int header;
-    ScriptRawArg slots[16];
+    ScriptRawArg slots[24];
 } ScriptRawArgs;
 
 /* Register file index of the script VM (fourteen 4-byte cells). */

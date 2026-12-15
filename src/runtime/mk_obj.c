@@ -216,14 +216,6 @@ static RpAtomic* AtomicFaceCamera(RpAtomic* atomic, void* data);
 static MkSobj* rwframe_find_child_sobj_by_id(
     RwFrame* frame, unsigned int id, int depth);
 
-static inline float normalize_obj_angle(float angle) {
-    int fixed;
-
-    fixed = angle * 166886.1f;
-    fixed &= 0xFFFFF;
-    return (float)fixed * 0.000005992112f;
-}
-
 MkSobj* obj_find_child_sobj_by_id(MkObj* obj, unsigned int id, int depth) {
     RwFrame* frame;
     RwFrame* next;
@@ -290,7 +282,7 @@ void set_true_clip_flag_on_sobj_and_children(MkSobj* sobj, int flag) {
     RwFrame* next;
 
     frame = sobj->frame;
-    sobj->flags09_bits.bit2 = flag;
+    sobj->flags09_bits.true_clip = flag;
     frame = frame->child;
     while (frame != 0) {
         next = frame->next;
@@ -326,7 +318,7 @@ static void rwframe_set_true_clip_flag_on_objects_and_children(
         if (object->type == 1) {
             sobj = MK_ATOMIC_PLUGIN(object)->sobj;
             if (sobj != 0) {
-                sobj->flags09_bits.bit2 = flag;
+                sobj->flags09_bits.true_clip = flag;
             }
         }
         link = next_link;
@@ -342,7 +334,7 @@ static void rwframe_set_true_clip_flag_on_objects_and_children(
             if (object->type == 1) {
                 sobj = MK_ATOMIC_PLUGIN(object)->sobj;
                 if (sobj != 0) {
-                    sobj->flags09_bits.bit2 = flag;
+                    sobj->flags09_bits.true_clip = flag;
                 }
             }
         }
@@ -378,7 +370,7 @@ static RwObject* rwobject_set_true_clip_flag(RwObject* object, int flag) {
         plugin = MK_ATOMIC_PLUGIN(object);
         sobj = plugin->sobj;
         if (sobj != 0) {
-            sobj->flags09_bits.bit2 = flag;
+            sobj->flags09_bits.true_clip = flag;
         }
     }
     return object;
@@ -429,13 +421,12 @@ void obj_set_gravity(MkObj* obj, float gravity) {
     }
 }
 
-Quat* obj_get_bone_rot_quat(void* obj, int bone) {
-    MkObj* mkobj = obj;
+Quat* obj_get_bone_rot_quat(MkObj* obj, int bone) {
     MkBone* mkbone;
 
-    mkbone = mkobj->bones[bone];
+    mkbone = obj->bones[bone];
     if (mkbone == 0) {
-        mkbone = mkobj->bones[mkobj->fallback_bone_index];
+        mkbone = obj->bones[obj->fallback_bone_index];
         if (mkbone == 0) {
             return 0;
         }
@@ -457,18 +448,15 @@ void obj_set_flipped_bones(MkObj* obj, MkFlippedBoneMap* bone_map) {
     obj->flipped_bone_map = bone_map;
 }
 
-void obj_set_light_flag(void* obj, int flag) {
-    MkObj* object = obj;
-    object->light_flags = flag;
+void obj_set_light_flag(MkObj* obj, int flag) {
+    obj->light_flags = flag;
 }
 
-void obj_set_ang_vel(MkObj* obj, void* velocity) {
-    Vec* vel = velocity;
-
+void obj_set_ang_vel(MkObj* obj, Vec* velocity) {
     obj->flags.rotation_enabled = 1;
-    obj->ang_vel.x = vel->x;
-    obj->ang_vel.y = vel->y;
-    obj->ang_vel.z = vel->z;
+    obj->ang_vel.x = velocity->x;
+    obj->ang_vel.y = velocity->y;
+    obj->ang_vel.z = velocity->z;
 }
 
 void obj_get_pos_vel(MkObj* obj, Vec* out) {
@@ -477,31 +465,23 @@ void obj_get_pos_vel(MkObj* obj, Vec* out) {
     out->z = obj->pos_vel.z;
 }
 
-void obj_set_pos_vel(MkObj* obj, void* velocity) {
-    Vec* vel = velocity;
-
+void obj_set_pos_vel(MkObj* obj, Vec* velocity) {
     obj->flags.gravity_enabled = 1;
-    obj->pos_vel.x = vel->x;
-    obj->pos_vel.y = vel->y;
-    obj->pos_vel.z = vel->z;
+    obj->pos_vel.x = velocity->x;
+    obj->pos_vel.y = velocity->y;
+    obj->pos_vel.z = velocity->z;
 }
 
-void obj_get_ang(void* obj, void* out) {
-    MkObj* mkobj = obj;
-    Vec* value = out;
-
-    value->x = mkobj->ang.x;
-    value->y = mkobj->ang.y;
-    value->z = mkobj->ang.z;
+void obj_get_ang(MkObj* obj, Vec* out) {
+    out->x = obj->ang.x;
+    out->y = obj->ang.y;
+    out->z = obj->ang.z;
 }
 
-void obj_set_ang(void* obj, void* ang) {
-    MkObj* mkobj = obj;
-    Vec* value = ang;
-
-    mkobj->ang.x = value->x;
-    mkobj->ang.y = value->y;
-    mkobj->ang.z = value->z;
+void obj_set_ang(MkObj* obj, Vec* ang) {
+    obj->ang.x = ang->x;
+    obj->ang.y = ang->y;
+    obj->ang.z = ang->z;
 }
 
 void obj_get_pos(MkObj* obj, Vec* out) {
@@ -525,9 +505,7 @@ void obj_get_scale(MkObj* obj, Vec* out) {
     }
 }
 
-void obj_set_scale(MkObj* obj, void* value) {
-    Vec* scale = value;
-
+void obj_set_scale(MkObj* obj, Vec* scale) {
     if (obj != 0) {
         obj->flags.scale_active = 1;
         obj->scale.x = scale->x;
@@ -536,14 +514,12 @@ void obj_set_scale(MkObj* obj, void* value) {
     }
 }
 
-void obj_set_ground_colls_y(void* obj, float y) {
-    MkObj* object = obj;
-    object->ground_colls_y = y;
+void obj_set_ground_colls_y(MkObj* obj, float y) {
+    obj->ground_colls_y = y;
 }
 
-void obj_set_ground_colls(void* obj, void* colls) {
-    MkObj* object = obj;
-    object->ground_colls = colls;
+void obj_set_ground_colls(MkObj* obj, struct GroundCollisionEntry* colls) {
+    obj->ground_colls = colls;
 }
 
 void sobj_get_ang_vel(MkSobj* sobj, Vec* out) {
@@ -552,13 +528,11 @@ void sobj_get_ang_vel(MkSobj* sobj, Vec* out) {
     out->z = sobj->ang_vel.z;
 }
 
-void sobj_set_ang_vel(MkSobj* sobj, void* velocity) {
-    Vec* vel = velocity;
-
+void sobj_set_ang_vel(MkSobj* sobj, Vec* velocity) {
     sobj->flags_08_bits.angular_velocity_enabled = 1;
-    sobj->ang_vel.x = vel->x;
-    sobj->ang_vel.y = vel->y;
-    sobj->ang_vel.z = vel->z;
+    sobj->ang_vel.x = velocity->x;
+    sobj->ang_vel.y = velocity->y;
+    sobj->ang_vel.z = velocity->z;
 }
 
 void sobj_get_pos_vel(MkSobj* sobj, Vec* out) {
@@ -567,14 +541,12 @@ void sobj_get_pos_vel(MkSobj* sobj, Vec* out) {
     out->z = sobj->pos_vel.z;
 }
 
-void sobj_set_pos_vel(MkSobj* mksobj, void* vel) {
-    Vec* velocity = vel;
-
-    mksobj->flags_08_bits.pos_enabled = 1;
-    mksobj->flags_08_bits.pos_vel_enabled = 1;
-    mksobj->pos_vel.x = velocity->x;
-    mksobj->pos_vel.y = velocity->y;
-    mksobj->pos_vel.z = velocity->z;
+void sobj_set_pos_vel(MkSobj* sobj, Vec* velocity) {
+    sobj->flags_08_bits.pos_enabled = 1;
+    sobj->flags_08_bits.pos_vel_enabled = 1;
+    sobj->pos_vel.x = velocity->x;
+    sobj->pos_vel.y = velocity->y;
+    sobj->pos_vel.z = velocity->z;
 }
 
 void sobj_get_ang(MkSobj* sobj, Vec* out) {
@@ -583,9 +555,7 @@ void sobj_get_ang(MkSobj* sobj, Vec* out) {
     out->z = sobj->ang.z;
 }
 
-void sobj_set_ang(MkSobj* sobj, void* value) {
-    Vec* ang = value;
-
+void sobj_set_ang(MkSobj* sobj, Vec* ang) {
     sobj->flags_08_bits.ang_dirty = 1;
     sobj->ang.x = ang->x;
     sobj->ang.y = ang->y;
@@ -598,9 +568,7 @@ void sobj_get_pos(MkSobj* sobj, Vec* out) {
     out->z = sobj->pos.z;
 }
 
-void sobj_set_pos(MkSobj* sobj, void* value) {
-    Vec* pos = value;
-
+void sobj_set_pos(MkSobj* sobj, Vec* pos) {
     sobj->flags_08_bits.pos_dirty = 1;
     sobj->pos.x = pos->x;
     sobj->pos.y = pos->y;
@@ -614,19 +582,16 @@ Vec* sobj_get_world_pos(MkSobj* sobj) {
     return &matrix->pos_row.value;
 }
 
-int is_sobj_hidden(void* sobj) {
-    MkSobj* object = sobj;
-    return ((object->atomic->object.flags >> 2) & 1) == 0;
+int is_sobj_hidden(MkSobj* sobj) {
+    return ((sobj->atomic->object.flags >> 2) & 1) == 0;
 }
 
-void unhide_atomic(void* atomic) {
-    RpAtomic* object = atomic;
-    object->object.flags = 4;
+void unhide_atomic(RpAtomic* atomic) {
+    atomic->object.flags = 4;
 }
 
-void hide_atomic(void* atomic) {
-    RpAtomic* object = atomic;
-    object->object.flags &= ~4u;
+void hide_atomic(RpAtomic* atomic) {
+    atomic->object.flags &= ~4u;
 }
 
 static RwFrame* rwframe_unhide_objects_and_children(RwFrame* frame, void* data);
@@ -992,7 +957,7 @@ void mks_start_goro_arms_fixup(void) {
     proc = _create_mkproc_generic_nostack(
         0x502E, 0xE, p_goro_arms_fixup, 0, 0);
     if (proc != 0) {
-        mk_insert_no_own((MkHdr*)plyr_obj, &proc->pdata_list);
+        mk_insert_no_own(&plyr_obj->hdr, &proc->pdata_list);
     }
     mks_start_goro_xtra_weapons();
 }
@@ -1007,7 +972,7 @@ static float p_goro_arms_fixup(void) {
     if (obj == 0) {
         return 1.0f;
     }
-    for (i = 0; i < 12; i++) {
+    for (i = 0; i < (int)(sizeof(goro_arms_fixup_map) / sizeof(goro_arms_fixup_map[0])); i++) {
         if (goro_arms_fixup_map[i].source_bone < (int)obj->bone_count &&
             goro_arms_fixup_map[i].target_bone < (int)obj->bone_count) {
             source = obj->bones[goro_arms_fixup_map[i].source_bone];
@@ -1558,7 +1523,6 @@ void get_bone_offset_world_pos(
 
 static void set_bone_world_pos_xz(
     MkObj* obj, int bone, Vec* pos) {
-    MkObj* mkobj;
     MkBone* mkbone;
     RwMatrix* parent;
     RwMatrix* matrix;
@@ -1566,52 +1530,49 @@ static void set_bone_world_pos_xz(
     RwMatrix* frame_matrix;
     MkSobj* sobj;
     Vec current;
-    Vec* target;
     RwMatrix* matrices;
     int i;
     int matrix_i;
     int matrix_index;
 
-    mkobj = obj;
-    target = pos;
-    if (bone >= (int)mkobj->bone_count) {
-        current = mkobj->pos.value;
+    if (bone >= (int)obj->bone_count) {
+        current = obj->pos.value;
     } else if (bone == -1) {
-        current = mkobj->pos.value;
+        current = obj->pos.value;
     } else {
-        mkbone = mkobj->bones[bone];
+        mkbone = obj->bones[bone];
         if (mkbone == 0 || (parent = mkbone->parent_matrix) == 0) {
-            current.x = mkobj->pos.value.x;
-            current.y = mkobj->pos.value.y;
-            current.z = mkobj->pos.value.z;
+            current.x = obj->pos.value.x;
+            current.y = obj->pos.value.y;
+            current.z = obj->pos.value.z;
         } else {
             v3_x_mat_add_v3(
                 &current, &parent->pos_row.value,
-                mkobj->field_24, &mkobj->pos.value);
+                obj->field_24, &obj->pos.value);
         }
     }
-    mkobj->pos.value.x += target->x - current.x;
-    mkobj->pos.value.z += target->z - current.z;
-    mkobj->flags.bit08_7 = 1;
+    obj->pos.value.x += pos->x - current.x;
+    obj->pos.value.z += pos->z - current.z;
+    obj->flags.bit08_7 = 1;
 
-    matrix = mkobj->field_24;
-    matrix->pos = *(RwV3d*)&mkobj->pos.value;
+    matrix = obj->field_24;
+    matrix->pos_row.value = obj->pos.value;
     matrix->flags &= ~0x20000;
-    if (mkobj->flags.bit0A_4 == 0) {
-        RwFrameUpdateObjects(mkobj->frame);
-        for (i = 1; i < mkobj->clump_count; i++) {
-            frame = mkobj->clumps[i]->object.parent;
+    if (obj->flags.bit0A_4 == 0) {
+        RwFrameUpdateObjects(obj->frame);
+        for (i = 1; i < obj->clump_count; i++) {
+            frame = obj->clumps[i]->object.parent;
             frame_matrix = &frame->modelling;
             frame_matrix->pos = matrix->pos;
             RwFrameUpdateObjects(frame);
         }
     }
-    if (mkobj->matrix_count > 1) {
-        sobj = (MkSobj*)first_mkhdr(&mkobj->sobj_list);
+    if (obj->matrix_count > 1) {
+        sobj = (MkSobj*)first_mkhdr(&obj->sobj_list);
         if (sobj != 0 && (matrices = sobj->matrices) != 0) {
             matrix_i = 1;
-            while (matrix_i < (int)mkobj->matrix_count) {
-                matrix_index = mkobj->matrix_indices[matrix_i];
+            while (matrix_i < (int)obj->matrix_count) {
+                matrix_index = obj->matrix_indices[matrix_i];
                 matrices[matrix_index].pos = matrix->pos;
                 matrix_i++;
             }
@@ -1619,12 +1580,7 @@ static void set_bone_world_pos_xz(
     }
 }
 
-static inline RwMatrix* sobj_matrices(MkSobj* sobj) {
-    return sobj->matrices;
-}
-
-void set_bone_world_pos(void* obj, int bone, void* pos) {
-    MkObj* mkobj;
+void set_bone_world_pos(MkObj* obj, int bone, Vec* pos) {
     MkBone* mkbone;
     RwMatrix* parent;
     RwMatrix* matrix;
@@ -1632,66 +1588,62 @@ void set_bone_world_pos(void* obj, int bone, void* pos) {
     RwMatrix* frame_matrix;
     MkSobj* sobj;
     Vec current;
-    Vec* target;
     int i;
     int matrix_index;
 
-    mkobj = obj;
-    target = pos;
-    if (bone >= (int)mkobj->bone_count) {
-        current = mkobj->pos.value;
+    if (bone >= (int)obj->bone_count) {
+        current = obj->pos.value;
     } else if (bone == -1) {
-        current = mkobj->pos.value;
+        current = obj->pos.value;
     } else {
-        mkbone = mkobj->bones[bone];
+        mkbone = obj->bones[bone];
         if (mkbone == 0 || (parent = mkbone->parent_matrix) == 0) {
-            current.x = mkobj->pos.value.x;
-            current.y = mkobj->pos.value.y;
-            current.z = mkobj->pos.value.z;
+            current.x = obj->pos.value.x;
+            current.y = obj->pos.value.y;
+            current.z = obj->pos.value.z;
         } else {
             v3_x_mat_add_v3(
                 &current, &parent->pos_row.value,
-                mkobj->field_24, &mkobj->pos.value);
+                obj->field_24, &obj->pos.value);
         }
     }
-    mkobj->pos.value.x += target->x - current.x;
-    mkobj->pos.value.y += target->y - current.y;
-    mkobj->pos.value.z += target->z - current.z;
-    mkobj->flags.bit08_7 = 1;
+    obj->pos.value.x += pos->x - current.x;
+    obj->pos.value.y += pos->y - current.y;
+    obj->pos.value.z += pos->z - current.z;
+    obj->flags.bit08_7 = 1;
 
-    matrix = mkobj->field_24;
-    matrix->pos = *(RwV3d*)&mkobj->pos.value;
+    matrix = obj->field_24;
+    matrix->pos_row.value = obj->pos.value;
     matrix->flags &= ~0x20000;
-    if (mkobj->flags.bit0A_4 == 0) {
-        RwFrameUpdateObjects(mkobj->frame);
-        for (i = 1; i < mkobj->clump_count; i++) {
-            frame = mkobj->clumps[i]->object.parent;
+    if (obj->flags.bit0A_4 == 0) {
+        RwFrameUpdateObjects(obj->frame);
+        for (i = 1; i < obj->clump_count; i++) {
+            frame = obj->clumps[i]->object.parent;
             frame_matrix = &frame->modelling;
             frame_matrix->pos = matrix->pos;
             RwFrameUpdateObjects(frame);
         }
     }
-    if (mkobj->matrix_count > 1) {
+    if (obj->matrix_count > 1) {
         RwMatrix* matrices;
 
-        sobj = (MkSobj*)first_mkhdr(&mkobj->sobj_list);
-        if (sobj != 0 && (matrices = sobj_matrices(sobj)) != 0) {
-            for (i = 1; i < (int)mkobj->matrix_count; i++) {
-                matrix_index = mkobj->matrix_indices[i];
+        sobj = (MkSobj*)first_mkhdr(&obj->sobj_list);
+        if (sobj != 0 && sobj->matrices != 0) {
+            matrices = sobj->matrices;
+            for (i = 1; i < (int)obj->matrix_count; i++) {
+                matrix_index = obj->matrix_indices[i];
                 matrices[matrix_index].pos = matrix->pos;
             }
         }
     }
 }
 
-void* get_bone_with_tag(void* obj, int tag) {
-    MkObj* mkobj;
+MkBone* get_bone_with_tag(MkObj* obj, int tag) {
     MkBone* bone;
     unsigned int i;
 
-    mkobj = obj;
-    for (i = 0; i < mkobj->bone_count; i++) {
-        bone = mkobj->bones[i];
+    for (i = 0; i < obj->bone_count; i++) {
+        bone = obj->bones[i];
         if (bone != 0 && bone->tag == tag) {
             return bone;
         }
@@ -1920,11 +1872,9 @@ void mkobj_bones_dest_mat_no_update(MkObj* obj) {
 void mkobj_zero_bone_rots(MkObj* obj) {
     unsigned int i;
     MkBone* bone;
-    MkObj* mkobj;
 
-    mkobj = obj;
-    for (i = 0; i < mkobj->bone_count; i++) {
-        bone = mkobj->bones[i];
+    for (i = 0; i < obj->bone_count; i++) {
+        bone = obj->bones[i];
         if (bone != 0) {
             gxQuatSetZero(&bone->rotation);
             gxQuatSetZero(&bone->rotation_e0);
@@ -1947,7 +1897,7 @@ void mkobj_zero_bone_rots(MkObj* obj) {
             bone->flags_54_bits.pose_matrix_applied = 0;
         }
     }
-    update_mkobj(obj != 0 ? as_mkhdr(&mkobj->hdr) : 0);
+    update_mkobj(obj != 0 ? as_mkhdr(&obj->hdr) : 0);
 }
 
 static inline RpMaterial* find_geometry_material_by_id(
@@ -1975,7 +1925,6 @@ MkProc* fade_material(float delta, MkObj* obj, unsigned int sobj_id,
     struct FadeMaterialPdata* pdata;
     MkProc* proc;
 
-    material = 0;
     sobj = find_sobj_by_id_inline(obj, sobj_id);
     if (sobj == 0) {
         return 0;
@@ -2139,16 +2088,14 @@ static inline void obj_create_default_sobjs(MkObj* obj) {
     }
 }
 
-void obj_set_z_offsets(void* obj, float offset) {
-    MkObj* mkobj;
+void obj_set_z_offsets(MkObj* obj, float offset) {
     MkPtr* ptr;
     MkSobj* sobj;
 
-    mkobj = obj;
-    if (mkobj->sobj_list == 0) {
-        obj_create_default_sobjs(mkobj);
+    if (obj->sobj_list == 0) {
+        obj_create_default_sobjs(obj);
     }
-    ptr = first_mkptr(&mkobj->sobj_list);
+    ptr = first_mkptr(&obj->sobj_list);
     while (ptr != 0) {
         sobj = (MkSobj*)ptr->hdr;
         if (sobj != 0) {
@@ -2163,50 +2110,48 @@ MkSobj* obj_first_sobj(MkObj* obj) {
 }
 
 void update_mksobj(MkSobj* sobj) {
-    MkSobj* mksobj;
     RwMatrix* matrix;
     RwFrame* face_frame;
     RwMatrix* face_matrix;
     RwMatrix* camera_matrix;
     int changed;
 
-    mksobj = sobj;
-    matrix = &mksobj->frame->modelling;
+    matrix = &sobj->frame->modelling;
     changed = 0;
 
-    if (mksobj->flags_08_bits.pos_vel_enabled != 0) {
-        mksobj->pos.x += mksobj->pos_vel.x * obj_game_speed;
-        mksobj->pos.y += mksobj->pos_vel.y * obj_game_speed;
-        mksobj->pos.z += mksobj->pos_vel.z * obj_game_speed;
+    if (sobj->flags_08_bits.pos_vel_enabled != 0) {
+        sobj->pos.x += sobj->pos_vel.x * obj_game_speed;
+        sobj->pos.y += sobj->pos_vel.y * obj_game_speed;
+        sobj->pos.z += sobj->pos_vel.z * obj_game_speed;
     }
-    if (mksobj->flags_08_bits.pos_vel_enabled != 0 ||
-        mksobj->flags_08_bits.pos_enabled != 0 ||
-        mksobj->flags_08_bits.pos_dirty != 0) {
+    if (sobj->flags_08_bits.pos_vel_enabled != 0 ||
+        sobj->flags_08_bits.pos_enabled != 0 ||
+        sobj->flags_08_bits.pos_dirty != 0) {
         changed = 1;
-        mksobj->flags_08_bits.pos_dirty = 0;
-        matrix->pos = *(RwV3d*)&mksobj->pos;
+        sobj->flags_08_bits.pos_dirty = 0;
+        matrix->pos_row.value = sobj->pos;
     }
 
-    if (mksobj->flags_08_bits.angular_velocity_enabled != 0) {
-        mksobj->ang.x += mksobj->ang_vel.x * obj_game_speed;
-        mksobj->ang.y += mksobj->ang_vel.y * obj_game_speed;
-        mksobj->ang.z += mksobj->ang_vel.z * obj_game_speed;
+    if (sobj->flags_08_bits.angular_velocity_enabled != 0) {
+        sobj->ang.x += sobj->ang_vel.x * obj_game_speed;
+        sobj->ang.y += sobj->ang_vel.y * obj_game_speed;
+        sobj->ang.z += sobj->ang_vel.z * obj_game_speed;
     }
-    if (mksobj->flags_08_bits.angular_velocity_enabled != 0 ||
-        mksobj->flags_08_bits.ang_enabled != 0 ||
-        mksobj->flags_08_bits.ang_dirty != 0 ||
-        mksobj->flags_08_bits.scale_enabled != 0) {
-        mksobj->flags_08_bits.ang_dirty = 0;
-        mksobj->ang.x = normalize_obj_angle(mksobj->ang.x);
-        mksobj->ang.y = normalize_obj_angle(mksobj->ang.y);
-        mksobj->ang.z = normalize_obj_angle(mksobj->ang.z);
+    if (sobj->flags_08_bits.angular_velocity_enabled != 0 ||
+        sobj->flags_08_bits.ang_enabled != 0 ||
+        sobj->flags_08_bits.ang_dirty != 0 ||
+        sobj->flags_08_bits.scale_enabled != 0) {
+        sobj->flags_08_bits.ang_dirty = 0;
+        sobj->ang.x = norm_angle_inline(sobj->ang.x);
+        sobj->ang.y = norm_angle_inline(sobj->ang.y);
+        sobj->ang.z = norm_angle_inline(sobj->ang.z);
         YXZ_angles_to_MKMATRIX(
-            &mksobj->ang, matrix);
+            &sobj->ang, matrix);
         changed = 1;
     }
-    if (mksobj->flags09_bits.bit5 != 0) {
-        if (mksobj->atomic != 0) {
-            face_frame = mksobj->atomic->object.parent;
+    if (sobj->flags09_bits.bit5 != 0) {
+        if (sobj->atomic != 0) {
+            face_frame = sobj->atomic->object.parent;
             if (face_frame != 0) {
                 face_frame->object.privateFlags |= 0x20;
                 face_matrix = &face_frame->modelling;
@@ -2218,14 +2163,14 @@ void update_mksobj(MkSobj* sobj) {
             }
         }
     }
-    if (mksobj->flags_08_bits.scale_enabled != 0) {
+    if (sobj->flags_08_bits.scale_enabled != 0) {
         mat_scaled_by_v3(
-            matrix, matrix, &mksobj->scale);
+            matrix, matrix, &sobj->scale);
         changed = 1;
     }
     if (changed != 0) {
         matrix->flags &= ~0x20000;
-        RwFrameUpdateObjects(mksobj->frame);
+        RwFrameUpdateObjects(sobj->frame);
     }
 }
 
@@ -2245,24 +2190,22 @@ static inline MkHdr* mksobj_bound_object(const MkSobj* sobj)
 }
 
 void vdestroy_mksobj(MkSobj* sobj) {
-    MkSobj* mksobj;
     MkHdr* bound;
 
-    mksobj = sobj;
-    mksobj->hdr.instance = 0;
-    bound = mksobj_bound_object(mksobj);
+    sobj->hdr.instance = 0;
+    bound = mksobj_bound_object(sobj);
     if (bound != 0) {
-        bound = mksobj->bound_hdr;
+        bound = sobj->bound_hdr;
         if (bound->instance != 0) {
             bound->typed_vtbl->destroy(bound);
         }
-        mksobj->bound_hdr = 0;
-        mksobj->bound_instance = 0;
+        sobj->bound_hdr = 0;
+        sobj->bound_instance = 0;
     }
-    if (mksobj->matrices != 0) {
-        RwEngineInstance->fpFree(mksobj->matrices);
+    if (sobj->matrices != 0) {
+        RwEngineInstance->fpFree(sobj->matrices);
     }
-    _mwMemFree(mksobj, 0, 0);
+    _mwMemFree(sobj, 0, 0);
 }
 
 void obj_set_sobj_pos(MkObj* obj, unsigned int id, Vec* pos) {
@@ -2502,7 +2445,7 @@ static RpAtomic* atomic_create_sobj_callback(
     return atomic;
 }
 
-void material_restore_reflection_texture(void* material) {
+void material_restore_reflection_texture(RpMaterial* material) {
     SpecularMaterialPluginData* spec;
 
     spec = mk_get_specular_material_plugin(material);
@@ -2512,7 +2455,7 @@ void material_restore_reflection_texture(void* material) {
     }
 }
 
-void material_cache_reflection_texture(void* material) {
+void material_cache_reflection_texture(RpMaterial* material) {
     SpecularMaterialPluginData* spec;
 
     spec = mk_get_specular_material_plugin(material);
@@ -2522,14 +2465,14 @@ void material_cache_reflection_texture(void* material) {
     }
 }
 
-void material_set_reflection_texture(void* material, void* tex) {
+void material_set_reflection_texture(RpMaterial* material, RwTexture* tex) {
     SpecularMaterialPluginData* spec;
 
     spec = mk_get_specular_material_plugin(material);
     spec->texture = tex;
 }
 
-void material_set_zbias(void* material, float zbias) {
+void material_set_zbias(RpMaterial* material, float zbias) {
     MkmaterialPluginData* mkmat;
     SpecularMaterialPluginData* spec;
 
@@ -2693,7 +2636,7 @@ static void _destroy_mkobj_oid_mask(MkHdr* obj) {
     if (mkobj->matrix_indices != 0) {
         free_mem(mkobj->matrix_indices);
     }
-    mkobj->field_5C = 0;
+    mkobj->weapon_definition = 0;
     _mwMemFree(mkobj, 0, 0);
 }
 
@@ -2772,7 +2715,7 @@ void update_obj_pos(MkObj* mkobj) {
     int matrix_index;
 
     matrix = mkobj->field_24;
-    matrix->pos = *(RwV3d*)&mkobj->pos.value;
+    matrix->pos_row.value = mkobj->pos.value;
     matrix->flags &= ~0x20000;
     if (mkobj->flags.bit0A_4 == 0) {
         RwFrameUpdateObjects(mkobj->frame);
@@ -2846,9 +2789,9 @@ void update_mkobj(void* obj) {
         mkobj->flags.transform_dirty != 0 ||
         mkobj->flags.scale_active != 0) {
         mkobj->flags.transform_dirty = 0;
-        mkobj->ang.x = normalize_obj_angle(mkobj->ang.x);
-        mkobj->ang.y = normalize_obj_angle(mkobj->ang.y);
-        mkobj->ang.z = normalize_obj_angle(mkobj->ang.z);
+        mkobj->ang.x = norm_angle_inline(mkobj->ang.x);
+        mkobj->ang.y = norm_angle_inline(mkobj->ang.y);
+        mkobj->ang.z = norm_angle_inline(mkobj->ang.z);
         YXZ_angles_to_MKMATRIX(
             &mkobj->ang, matrix);
         changed = 1;
@@ -2875,7 +2818,7 @@ void update_mkobj(void* obj) {
                mkobj->flags.bit08_7 != 0) {
         changed = 1;
         mkobj->flags.bit08_7 = 0;
-        matrix->pos = *(RwV3d*)&mkobj->pos.value;
+        matrix->pos_row.value = mkobj->pos.value;
     }
     if (mkobj->flags.scale_active != 0) {
         gxMatScaledByV3(
@@ -2977,7 +2920,7 @@ void vdestroy_mkx_rplight(MkxRpLight* link) {
     if (RpLightGetWorld(link->light) != 0) {
         RpWorldRemoveLight(World, link->light);
     }
-    frame = ((RwObject*)link->light)->parent;
+    frame = link->light->object.object.parent;
     if (frame != 0) {
         RwFrameDestroy(frame);
     }
@@ -3043,16 +2986,13 @@ void vdestroy_mkobj(MkObj* mkobj) {
     if (mkobj->matrix_indices != 0) {
         free_mem(mkobj->matrix_indices);
     }
-    mkobj->field_5C = 0;
+    mkobj->weapon_definition = 0;
     _mwMemFree(mkobj, 0, 0);
 }
 
-void destroy_mkobj(void* obj) {
+void destroy_mkobj(MkObj* mkobj) {
     int i;
     RpClump* clump;
-    MkObj* mkobj;
-
-    mkobj = obj;
 
     mkobj->hdr.instance = 0;
     if (mkobj->flags.bit0A_3 != 0) {
@@ -3084,11 +3024,11 @@ void destroy_mkobj(void* obj) {
     if (mkobj->matrix_indices != 0) {
         free_mem(mkobj->matrix_indices);
     }
-    mkobj->field_5C = 0;
+    mkobj->weapon_definition = 0;
     _mwMemFree(mkobj, 0, 0);
 }
 
-void destroy_clump(void* clump) {
+void destroy_clump(RpClump* clump) {
     pull_clump_from_world(clump);
     RpClumpForAllAtomics(
         clump, atomic_null_texture_pointers, 0);
@@ -3174,14 +3114,14 @@ static RpMaterial* material_null_texture_pointer(
     return material;
 }
 
-void* start_scale_proc(void* obj, void* script) {
+ScalePdata* start_scale_proc(MkObj* obj, ScaleScriptEntry* script) {
     ScalePdata* pdata;
 
     _create_mkproc_generic_nostack(
         0x5022, 0x20, p_scale, sizeof(ScalePdata), (MkHdr**)&pdata);
     if (pdata != 0) {
         pdata->obj = obj;
-        pdata->obj_instance = ((MkObj*)obj)->hdr.instance;
+        pdata->obj_instance = obj->hdr.instance;
         pdata->script = script;
         pdata->script_start = script;
         pdata->prior_scale.z = 1.0f;
@@ -3259,7 +3199,7 @@ LimbSet* limb_sever_find_limbset(PlyrInfo* player) {
 }
 
 void limb_sever_reset_limbs(PlyrInfo* player) {
-    struct LimbSet* limb_set;
+    LimbSet* limb_set;
     PlyrPdata* fighter;
     MkObj* limb;
     MkSobj* sobj;
@@ -3267,7 +3207,7 @@ void limb_sever_reset_limbs(PlyrInfo* player) {
     MkHdr* hdr;
     MkPtr* next;
     MkPtr* walk;
-    void* effect;
+    MkPfx* effect;
     int i;
 
     limb_set = 0;
@@ -3275,7 +3215,7 @@ void limb_sever_reset_limbs(PlyrInfo* player) {
     if (player->slot.mirror_a != 0) {
         sobj = (MkSobj*)first_mkhdr(&player->slot.mirror_a->sobj_list);
         if (sobj != 0) {
-            limb_set = (struct LimbSet*)sobj->matrices;
+            limb_set = (LimbSet*)sobj->matrices;
         }
     }
 
@@ -3300,7 +3240,7 @@ void limb_sever_reset_limbs(PlyrInfo* player) {
 
     hdr = MK_LIVE((MkHdr*) fighter->limb_update_proc, fighter->limb_update_proc_instance);
 
-    if (hdr != 0 && hdr != (MkHdr*)aproc && hdr->instance != 0) {
+    if (hdr != 0 && hdr != &aproc->hdr && hdr->instance != 0) {
         hdr->typed_vtbl->destroy(hdr);
     }
     fighter->limb_update_proc = 0;
@@ -3315,7 +3255,7 @@ void limb_sever_reset_limbs(PlyrInfo* player) {
                 discard_stale_mkptr(walk);
                 walk = next;
             } else {
-                if (hdr != 0 && hdr != (MkHdr*)aproc &&
+                if (hdr != 0 && hdr != &aproc->hdr &&
                     hdr->instance != 0) {
                     hdr->typed_vtbl->destroy(hdr);
                 }
@@ -3491,7 +3431,7 @@ static void _move_bones_from_obj_to_limbobj(
 MkObj* obj_sever_limb(
     MkObj* obj, int limb, Vec* limb_velocities, int include_children) {
     MkObj* source;
-    struct LimbSet* limb_set;
+    LimbSet* limb_set;
     MkObj* severed;
     int severed_type;
     PlyrInfo* player;
@@ -3509,7 +3449,7 @@ MkObj* obj_sever_limb(
     ClothBone* chain_cloth_bone;
     MkObj* chain;
     Vec* limb_velocity;
-    void* effect;
+    MkPfx* effect;
     Vec root_offset;
     RwMatrixPosition correction;
     RwMatrixPosition saved_pos;
@@ -3534,7 +3474,7 @@ MkObj* obj_sever_limb(
         return 0;
     }
     sobj->flags09_bits.bit4 = 1;
-    limb_set = (struct LimbSet*)sobj->matrices;
+    limb_set = (LimbSet*)sobj->matrices;
     if (limb_set == 0) {
         return 0;
     }
@@ -3551,19 +3491,19 @@ MkObj* obj_sever_limb(
 
     sobj_ref = get_mkptr_not_owns_mkhdr(&sobj->hdr);
     insert_mkptr(sobj_ref, &severed->sobj_list);
-    severed->matrix_indices = get_mem(0x3C);
+    severed->matrix_indices = get_mem(15 * sizeof(int));
     if (severed->matrix_indices == 0) {
         if (severed->hdr.instance != 0) {
-            ((void (*)(MkHdr*))severed->hdr.vtbl->destroy)(&severed->hdr);
+            severed->hdr.typed_vtbl->destroy(&severed->hdr);
         }
         return 0;
     }
     severed->flipped_bone_map = source->flipped_bone_map;
     severed->bone_count = source->bone_count;
-    severed->bones = get_mem(severed->bone_count * 4);
+    severed->bones = get_mem(severed->bone_count * sizeof(MkBone*));
     if (severed->bones == 0) {
         if (severed->hdr.instance != 0) {
-            ((void (*)(MkHdr*))severed->hdr.vtbl->destroy)(&severed->hdr);
+            severed->hdr.typed_vtbl->destroy(&severed->hdr);
         }
         return 0;
     }
@@ -3571,7 +3511,7 @@ MkObj* obj_sever_limb(
         severed->bones[i] = 0;
     }
 
-    severed->field_24 = &((RwMatrix*)limb_set)[limb];
+    severed->field_24 = &limb_set->matrices[limb];
     _move_bones_from_obj_to_limbobj(
         source, severed, limb, include_children);
     severed->pos = source->pos;
@@ -3825,14 +3765,14 @@ static inline void scan_tree_to_xfer_bone_tree_from_obj_to_limb_obj(
 static void _move_bones_from_obj_to_limbobj(
     MkObj* source_arg, MkObj* limb_arg, int bone_index, int include_children) {
     MkSobj* sobj;
-    struct LimbSet* limb_set;
+    LimbSet* limb_set;
     int* child;
 
     sobj = obj_first_sobj(source_arg);
     if (sobj == 0) {
         return;
     }
-    limb_set = (struct LimbSet*)sobj->matrices;
+    limb_set = (LimbSet*)sobj->matrices;
     if (limb_set == 0) {
         return;
     }
@@ -3881,7 +3821,7 @@ static void xfer_bone_tree_from_obj_to_limb_obj(
             if (new_bone == 0) {
                 return;
             }
-            memcpy(new_bone, source_bone, 0x110);
+            memcpy(new_bone, source_bone, sizeof(MkBone));
             new_bone->bone_index = destination_index;
             new_bone->field_60 = 0.0f;
             new_bone->field_64 = 0.0f;
@@ -3989,7 +3929,7 @@ MkObj* get_mkobj_frame(int type, RwFrame* frame) {
         obj->field_34 = 0.0f;
         obj->ground_colls = 0;
         obj->ground_colls_y = 0.0f;
-        obj->field_5C = 0;
+        obj->weapon_definition = 0;
         obj->field_60 = 0;
         obj->cloth_bones = 0;
         obj->cloth_bone_count = 0;
@@ -4001,12 +3941,12 @@ done:
     return obj;
 }
 
-void insert_ground_me_mkobj(void* obj) {
-    mk_insert(obj, &ground_me_mkobj_list);
+void insert_ground_me_mkobj(MkObj* obj) {
+    mk_insert(&obj->hdr, &ground_me_mkobj_list);
 }
 
-void pull_bone_hierarchy_mkobj(void* obj) {
-    mk_pull_discard(obj, &bone_hierarchy_mkobj_list);
+void pull_bone_hierarchy_mkobj(MkObj* obj) {
+    mk_pull_discard(&obj->hdr, &bone_hierarchy_mkobj_list);
 }
 
 void insert_bone_hierarchy_mkobj(MkObj* obj) {
@@ -4017,12 +3957,12 @@ MkPtr* insert_particle_mkobj(MkObj* obj) {
     return mk_insert(&obj->hdr, &particle_mkobj_list);
 }
 
-void remove_fgnd_mkobj(void* obj) {
-    mk_pull_discard(obj, &fgnd_mkobj_list);
+void remove_fgnd_mkobj(MkObj* obj) {
+    mk_pull_discard(&obj->hdr, &fgnd_mkobj_list);
 }
 
-void insert_fgnd_mkobj(void* obj) {
-    mk_insert(obj, &fgnd_mkobj_list);
+void insert_fgnd_mkobj(MkObj* obj) {
+    mk_insert(&obj->hdr, &fgnd_mkobj_list);
 }
 
 void render_fgnd_mkobjs(void) {
@@ -4050,7 +3990,7 @@ void obj_set_rw_lights(MkObj* obj) {
         return;
     }
     entry = light_mklists;
-    for (i = 0; i < 13; i++, entry++) {
+    for (i = 0; i < (int)(sizeof(light_mklists) / sizeof(light_mklists[0])); i++, entry++) {
         switch (entry->state) {
         case 0:
             if ((flags & entry->mask) == 0) {
@@ -4104,7 +4044,7 @@ void obj_set_rw_lights(MkObj* obj) {
 void force_rw_lights(void) {
     int i;
 
-    for (i = 0; i < 13; i++) {
+    for (i = 0; i < (int)(sizeof(light_mklists) / sizeof(light_mklists[0])); i++) {
         light_mklists[i].state = 2;
     }
     last_obj_light_flags = 0xFFFFFFFF;
@@ -4112,8 +4052,7 @@ void force_rw_lights(void) {
 }
 
 #pragma dont_inline on
-void sobj_set_priority(void* sobj_arg, int priority) {
-    MkSobj* sobj = sobj_arg;
+void sobj_set_priority(MkSobj* sobj, int priority) {
     RpAtomic* atomic;
     MkSobj* linked;
 
@@ -4161,16 +4100,16 @@ void obj_set_sobj_priority(MkObj* obj, int id, int priority) {
     }
 }
 
-void sobj_set_alpha(void* sobj, int alpha) {
-    set_atomic_material_alpha(((MkSobj*)sobj)->atomic, alpha);
+void sobj_set_alpha(MkSobj* sobj, int alpha) {
+    set_atomic_material_alpha(sobj->atomic, alpha);
 }
 
 void sobj_no_zwrite(MkSobj* sobj) {
     sobj->flags09_bits.bit7 = 1;
 }
 
-void sobj_disable_blending(void* sobj) {
-    ((MkSobj*)sobj)->render_flags = 0x20001;
+void sobj_disable_blending(MkSobj* sobj) {
+    sobj->render_flags = 0x20001;
 }
 
 void sobj_set_transl_flag(MkSobj* sobj) {
@@ -4197,7 +4136,7 @@ void atomic_set_transl_flag(RpAtomic* atomic) {
     }
 }
 
-MkSobj* unhide_sobj_by_sobj_id(void* obj, unsigned int id) {
+MkSobj* unhide_sobj_by_sobj_id(MkObj* obj, unsigned int id) {
     MkSobj* sobj;
 
     sobj = obj_find_sobj_by_id(obj, id);
@@ -4207,7 +4146,7 @@ MkSobj* unhide_sobj_by_sobj_id(void* obj, unsigned int id) {
     return sobj;
 }
 
-MkSobj* hide_sobj_by_sobj_id(void* obj, unsigned int id) {
+MkSobj* hide_sobj_by_sobj_id(MkObj* obj, unsigned int id) {
     MkSobj* sobj;
 
     sobj = obj_find_sobj_by_id(obj, id);
@@ -4217,15 +4156,11 @@ MkSobj* hide_sobj_by_sobj_id(void* obj, unsigned int id) {
     return sobj;
 }
 
-void unhide_sobj(void* sobj_arg) {
-    MkSobj* sobj = sobj_arg;
-
+void unhide_sobj(MkSobj* sobj) {
     sobj->atomic->object.flags = 0x4;
 }
 
-void hide_sobj(void* sobj_arg) {
-    MkSobj* sobj = sobj_arg;
-
+void hide_sobj(MkSobj* sobj) {
     sobj->atomic->object.flags &= ~0x4u;
 }
 
@@ -4259,6 +4194,6 @@ void mkobj_get_matrix_at(MkObj* obj, Vec* at) {
     at->z = obj->field_24->at.z;
 }
 
-void* mkobj_get_matrix(void* obj) {
-    return ((MkObj*)obj)->field_24;
+RwMatrix* mkobj_get_matrix(MkObj* obj) {
+    return obj->field_24;
 }

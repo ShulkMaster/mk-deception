@@ -12,7 +12,6 @@ typedef struct MkSobj MkSobj;
 typedef struct MkObj MkObj;
 typedef struct RwCamera RwCamera;
 struct ScriptSlot;
-typedef struct ScriptRawArgs ScriptRawArgs;
 typedef struct RwRect RwRect;
 
 void CameraDestroy(RwCamera* camera);
@@ -135,8 +134,8 @@ void get_target_movement_vector(const Vec* current_position,
                                 float duration);
 void get_new_target(const Vec* target, const Vec* step, Vec* current);
 void interaction_cam_set_target_info(
-    float angle_a, float field_14, float field_18, float angle_b,
-    float field_20, float field_24, int duration);
+    float camera_yaw, float camera_radius, float camera_height, float look_yaw,
+    float look_radius, float look_height, int duration);
 void special_move_cam_setup2(
     float orbit_yaw_offset, float orbit_radius, float camera_height,
     float look_yaw_offset, float look_pitch, int ease_ticks, int total_ticks,
@@ -196,7 +195,7 @@ void camera_set_check_konquest_collisions_flag(int enabled);
 void camera_set_glitch_flag(void);
 void camera_set_lookat_offset_explicit(float x, float y, float z);
 void camera_set_lookat_offset(Vec* offset);
-void camera_set_lookat_offset_obj_rel(Vec* offset, ScriptRawArgs* script_args);
+void camera_set_lookat_offset_obj_rel(Vec* offset);
 void camera_set_custom_camera_movement_flag(int enabled);
 void camera_set_radial_movement(int enabled);
 void camera_set_center_of_rotation(Vec* center);
@@ -206,7 +205,7 @@ void camera_set_final_speed(float speed);
 void camera_set_initial_speed(float speed);
 void camera_set_movement_offset_explicit(float x, float y, float z);
 void camera_set_movement_offset(Vec* offset);
-void camera_set_movement_offset_obj_rel(Vec* offset, ScriptRawArgs* script_args);
+void camera_set_movement_offset_obj_rel(Vec* offset);
 void camera_set_look_mode(int mode);
 void camera_set_movement_mode(int mode);
 int camera_is_ang_move_done(void);
@@ -215,15 +214,14 @@ void camera_reset_ang_done_flag(void);
 void camera_reset_pos_done_flag(void);
 void camera_special_function(int mode);
 void camera_setup_simple_rotation(int ticks, float rotation);
-void camera_setup_tightrope_angle_offset(ScriptRawArgs* script_args, float height,
-                                         float angle);
-void camera_setup_radial_position(ScriptRawArgs* script_args, float distance,
-                                  float angle, float height);
-void camera_setup_radial_sweep(ScriptRawArgs* script_args, float travel_time,
-                               float rotation_step, float initial_speed,
-                               float final_speed, float radial_step,
-                               float radial_distance, float center_x,
-                               float center_y, float start_angle);
+void camera_setup_tightrope_angle_offset(float height, float angle);
+void camera_setup_radial_position(float distance, float angle,
+                                  float height);
+void camera_setup_radial_sweep(float travel_time, float rotation_step,
+                               float initial_speed, float final_speed,
+                               float radial_step, float radial_distance,
+                               float center_x, float center_y,
+                               float start_angle);
 void camera_get_screen_pos_from_world_pos(Vec* world, RwV2d* screen);
 void find_best_conversation_camera_position(void);
 int is_a_to_the_right_of_b(MkObj* a, MkObj* b);
@@ -259,8 +257,8 @@ void init_scripted_camera(void);
 float p_puzzle_game_camera_proc(void);
 float p_mk_chess_cam_chase_cursor(void);
 float p_mk_chess_cam_bezier_controller(void);
-void toggle_danger_zone(int enabled);
-void run_interaction_camera_script(void* owner, void* script);
+void toggle_danger_zone(int index);
+void run_interaction_camera_script(struct ScriptSlot* script_slot, void* script);
 void remove_widescreen_bars(void);
 
 void CameraSize(RwCamera* camera, RwRect* rect, float view_window, float aspect_ratio);

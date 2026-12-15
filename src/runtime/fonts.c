@@ -1,4 +1,5 @@
 #include "runtime/fonts.h"
+#include "game/controller_types.h"
 
 #include "runtime/image.h"
 #include "runtime/asset.h"
@@ -166,7 +167,7 @@ void string_obj_set_valign(StringObj* obj, PfxFontSlot* font, int valign) {
     int font_height;
     float h;
 
-    h = font_metrics_get_cell_height(font->metrics);
+    h = font->metrics->cell_height;
     obj->valign = valign;
     obj->render_y = obj->y;
     font_height = h;
@@ -233,7 +234,7 @@ float get_font_height(int font) {
 
     metrics = font_table[font].slot.metrics;
     if (metrics != NULL) {
-        return font_metrics_get_cell_height(metrics);
+        return metrics->cell_height;
     }
     return kZeroHeight;
 }
@@ -372,7 +373,7 @@ int button_for_char(const char* keys, char key) {
     return -1;
 }
 
-void rewrite_button_string(const char* keys, char* text, int swap, int* map) {
+void rewrite_button_string(const char* keys, char* text, int swap, const SwitchMapEntry* map) {
     int key_idx;
     int out_bit;
     int code;
@@ -383,7 +384,7 @@ void rewrite_button_string(const char* keys, char* text, int swap, int* map) {
         if (key_idx >= 0) {
             bit = 1;
             out_bit = 0;
-            code = map[key_idx * 3];
+            code = map[key_idx].mask;
             if (swap != 0 && code == 0x2000) {
                 code = 0x8000;
             } else if (swap != 0 && code == 0x8000) {

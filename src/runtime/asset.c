@@ -109,17 +109,15 @@ void annihilate_art_section_data(SecSlotFileEntry* entry) {
     SecArtMember* member;
     int mtype;
     RwTexture* tex;
-    unsigned int pin;
 
     i = 0;
-    pin = 1;
     while (i < (unsigned int)entry->member_count) {
         member = &entry->members[i];
         mtype = (member->type & 0x3FFFFFFFu);
         if (mtype == SEC_MEMBER_TEXTURE || mtype == SEC_MEMBER_TEXTURE_ALT) {
             tex = member->texture;
             if (tex != NULL) {
-                tex->ref_count = pin;
+                tex->ref_count = 1;
                 RwTextureDestroy(tex);
             }
         }
@@ -363,15 +361,15 @@ void* get_nav_data(int handle, unsigned int art_oid) {
     unsigned int section_id;
     unsigned int member_index;
     SecSlotFileEntry* entry;
+    unsigned char* buffer;
     void* data;
 
     section_id = art_oid >> 16;
     member_index = art_oid & 0xFFFFu;
     entry = get_sec_slot_file_from_handle_and_id(handle, section_id);
     if (entry != NULL) {
-        SecArtMember* members = entry->members;
-        unsigned char* buffer = entry->buffer;
-        data = buffer + members[member_index].data_offset;
+        buffer = entry->buffer;
+        data = buffer + entry->members[member_index].data_offset;
     } else {
         data = NULL;
     }

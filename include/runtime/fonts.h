@@ -11,6 +11,7 @@ typedef struct StringObjVisBits {
 } StringObjVisBits;
 
 struct StringObj;
+struct SwitchMapEntry;
 
 typedef struct StringObjVtable {
     MkVtableCastFn fn0;
@@ -100,7 +101,7 @@ void unhide_string_obj(StringObj* obj);
 void hide_string_obj(StringObj* obj);
 
 int button_for_char(const char* keys, char key);
-void rewrite_button_string(const char* keys, char* text, int swap, int* map);
+void rewrite_button_string(const char* keys, char* text, int swap, const struct SwitchMapEntry* map);
 
 #ifdef __cplusplus
 }

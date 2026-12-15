@@ -27,6 +27,15 @@ struct LightDefDirectional {
     Vec angles;
 };
 
+struct LightDefPoint {
+    int type;
+    MkProcEntryFn procFn;
+    int flags;
+    RwRGBAReal color;
+    float radius;
+    Vec position;
+};
+
 struct LightDef {
     int type;
     MkProcEntryFn procFn;

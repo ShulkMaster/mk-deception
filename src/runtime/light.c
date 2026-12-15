@@ -7,27 +7,17 @@
 #include "rw/rplight.h"
 #include "rw/rwframe.h"
 
-struct SpecularLightDef {
-    int type;
-    MkProcEntryFn procFn;
-    int flags;
-    RwRGBAReal color;
-    float field1C;
-    float field20;
-    float field24;
-};
-
 LightPdata* light_pdata;
 MkObj* light_obj;
 
 static int main_plyr_light_created;
 
-static struct SpecularLightDef default_specular_light_def = {
-    3, 0, 1, {0.75f, 0.75f, 0.75f, 1.0f}, 0.9f, 2.87f, 0.0f,
+static struct LightDefDirectional default_specular_light_def = {
+    3, 0, 1, {0.75f, 0.75f, 0.75f, 1.0f}, {0.9f, 2.87f, 0.0f},
 };
 
-static struct SpecularLightDef default_bgnd_specular_light_def = {
-    3, 0, 2, {0.75f, 0.75f, 0.75f, 1.0f}, 0.1f, 0.27f, 0.8f,
+static struct LightDefDirectional default_bgnd_specular_light_def = {
+    3, 0, 2, {0.75f, 0.75f, 0.75f, 1.0f}, {0.1f, 0.27f, 0.8f},
 };
 
 static void pre_light(void);
@@ -49,23 +39,12 @@ static inline MkxRpLight* probe_mkx(MkHdr* hdr) {
     return 0;
 }
 
-static inline MkObj* valid_linked_obj(MkxRpLight* mkx) {
-    MkObj* obj = mkx->obj;
-
-    if (obj != 0) {
-        obj = obj->hdr.instance == mkx->obj_instance ? obj : 0;
-    } else {
-        obj = 0;
-    }
-    return obj;
-}
-
 static MkxRpLight* fetch_light_associated_with_obj(MkObj* obj)
 {
     unsigned int index;
     for (index = 0; index < 2; ++index) {
         MkxRpLight* entry = fetch_light(&point_light_list, 2, index);
-        if (entry != 0 && valid_linked_obj(entry) == obj) {
+        if (entry != 0 && MK_HDR_LIVE(entry->obj, entry->obj_instance) == obj) {
             return entry;
         }
     }
@@ -324,7 +303,7 @@ void load_back_in_lights(LightDef** defs, MkPtr** list) {
                 }
                 spotIndex++;
                 restore_light_world(spot_light, def);
-                obj = valid_linked_obj(entry);
+                obj = MK_HDR_LIVE(entry->obj, entry->obj_instance);
                 if (obj != 0) {
                     obj->ang.x = def->field1C;
                     obj->ang.y = def->field20;
@@ -342,7 +321,6 @@ static MkxRpLight* fetch_light(MkPtr** list, unsigned int type, unsigned int ind
     MkPtr* node;
     MkPtr* next;
     MkxRpLight* mkx;
-    int ok;
     MkHdr* hdr;
     int lightType;
 
@@ -355,17 +333,7 @@ static MkxRpLight* fetch_light(MkPtr** list, unsigned int type, unsigned int ind
                 discard_stale_mkptr(node);
                 node = next;
             } else {
-                ok = 0;
-                if (hdr != 0) {
-                    if (hdr->light_vtbl->destroy == vdestroy_mkx_rplight) {
-                        ok = 1;
-                    }
-                }
-                if (ok != 0) {
-                    mkx = MKX_RPLIGHT_FROM_HDR(hdr);
-                } else {
-                    mkx = 0;
-                }
+                mkx = probe_mkx(hdr);
                 if (mkx != 0) {
                     lightType = mkx->light->object.object.subType;
                     switch (lightType) {
@@ -419,23 +387,21 @@ void clear_all_lights_in(MkPtr** list) {
 
     RpLight* light;
     MkxRpLight* mkx;
-    MkxRpLight* validated;
 
     if (list == 0) {
         return;
     }
     node = *list;
     while (node != 0) {
-        mkx = MKX_RPLIGHT_FROM_HDR(node->hdr);
-        if (node->instance != mkx->hdr.instance) {
+        if (node->instance != node->hdr->instance) {
             next = node->next;
             discard_stale_mkptr(node);
             node = next;
             continue;
         }
-        validated = probe_mkx(node->hdr);
-        if (validated != 0) {
-            light = validated->light;
+        mkx = probe_mkx(node->hdr);
+        if (mkx != 0) {
+            light = mkx->light;
             if (light != 0 && RpLightGetWorld(light) != 0) {
                 RpWorldRemoveLight(World, light);
             }
@@ -507,7 +473,7 @@ MkObj* load_light(LightDef* def, MkPtr** list, MkObj* parent) {
             if (MK_HDR_LIVE(headMkx->obj, headMkx->obj_instance) != 0) {
                 MkObj* owner = headMkx->obj;
                 if (owner->hdr.instance != 0) {
-                    ((MkVtableMkobj*)owner->hdr.vtbl)->destroy(owner);
+                    owner->hdr.typed_vtbl->destroy(&owner->hdr);
                 }
                 headMkx->obj = 0;
                 headMkx->obj_instance = 0;
@@ -611,7 +577,7 @@ MkObj* load_light(LightDef* def, MkPtr** list, MkObj* parent) {
 failed:
     if (mkobj != 0 && parent == 0) {
         if (mkobj->hdr.instance != 0) {
-            ((MkVtableMkobj*)mkobj->hdr.vtbl)->destroy(mkobj);
+            mkobj->hdr.typed_vtbl->destroy(&mkobj->hdr);
         }
         mkobj = 0;
     }
