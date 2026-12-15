@@ -421,7 +421,7 @@ void init_fighting_state_lights(void) {
             state->base.object = base;
             state->base.instance = base->instance;
         } else {
-            flags.bits.bit5 = 1;
+            flags.bits.flip_u = 1;
             base = load_2d_pfxobj(
                 0x10005, 0x2027, 0x2002B, flags.word, 0x28);
             if (base != 0) {
@@ -554,7 +554,7 @@ static int ok_to_slide_pwr_bars(void) {
         case 8:
             return 0;
         default:
-            if (g_game_info.feature_flags.bits.powerbars_locked == 1) {
+            if (g_game_info.feature_flags.powerbars_locked == 1) {
                 return 0;
             }
             return 1;
@@ -794,52 +794,52 @@ static float p_power_bar_proc(void) {
     if (f_p1_force_adjustment == 1) {
         f_p1_force_adjustment = 0;
         changed = 1;
-        p1_disp_life = g_game_info.plyr0.field_0C;
+        p1_disp_life = g_game_info.plyr0.life;
     }
     if (f_p2_force_adjustment == 1) {
         f_p2_force_adjustment = 0;
         changed = 1;
-        p2_disp_life = g_game_info.plyr1.field_0C;
+        p2_disp_life = g_game_info.plyr1.life;
     }
 
-    if (p1_disp_life > g_game_info.plyr0.field_0C) {
+    if (p1_disp_life > g_game_info.plyr0.life) {
         p1_disp_life -= bar_speed;
         if (p1_disp_life <= 0.06f && f_p1_warning_given == 0) {
-            if (g_game_info.plyr0.field_0C > 0.0f &&
+            if (g_game_info.plyr0.life > 0.0f &&
                 !g_game_info.pause_flag_bits.fatality_window) {
                 snd_req(0xDC2);
             }
             f_p1_warning_given = 1;
         }
-        if (p1_disp_life < g_game_info.plyr0.field_0C) {
-            p1_disp_life = g_game_info.plyr0.field_0C;
+        if (p1_disp_life < g_game_info.plyr0.life) {
+            p1_disp_life = g_game_info.plyr0.life;
         }
         changed = 1;
-    } else if (p1_disp_life < g_game_info.plyr0.field_0C) {
+    } else if (p1_disp_life < g_game_info.plyr0.life) {
         p1_disp_life += bar_speed;
-        if (p1_disp_life > g_game_info.plyr0.field_0C) {
-            p1_disp_life = g_game_info.plyr0.field_0C;
+        if (p1_disp_life > g_game_info.plyr0.life) {
+            p1_disp_life = g_game_info.plyr0.life;
         }
         changed = 1;
     }
 
-    if (p2_disp_life > g_game_info.plyr1.field_0C) {
+    if (p2_disp_life > g_game_info.plyr1.life) {
         p2_disp_life -= bar_speed;
         if (p2_disp_life <= 0.06f && f_p2_warning_given == 0) {
-            if (g_game_info.plyr1.field_0C > 0.0f &&
+            if (g_game_info.plyr1.life > 0.0f &&
                 !g_game_info.pause_flag_bits.fatality_window) {
                 snd_req(0xDC2);
             }
             f_p2_warning_given = 1;
         }
-        if (p2_disp_life < g_game_info.plyr1.field_0C) {
-            p2_disp_life = g_game_info.plyr1.field_0C;
+        if (p2_disp_life < g_game_info.plyr1.life) {
+            p2_disp_life = g_game_info.plyr1.life;
         }
         changed = 1;
-    } else if (p2_disp_life < g_game_info.plyr1.field_0C) {
+    } else if (p2_disp_life < g_game_info.plyr1.life) {
         p2_disp_life += bar_speed;
-        if (p2_disp_life > g_game_info.plyr1.field_0C) {
-            p2_disp_life = g_game_info.plyr1.field_0C;
+        if (p2_disp_life > g_game_info.plyr1.life) {
+            p2_disp_life = g_game_info.plyr1.life;
         }
         changed = 1;
     }
@@ -922,25 +922,25 @@ int adjust_p2_life(float amount) {
 
     if ((mode_of_play == 10 || mode_of_play == 0 || mode_of_play == 1) &&
         g_game_info.flag_bits.lens_flare_enabled == 0) {
-        if (g_game_info.plyr0.field_0C <= 0.0f) {
+        if (g_game_info.plyr0.life <= 0.0f) {
             return 1;
         }
         return 0;
     }
     if (amount == -1.0f) {
-        g_game_info.plyr1.field_0C = 0.0f;
-    } else if (g_game_info.feature_flags.bits.powerbars_locked == 0) {
-        g_game_info.plyr1.field_0C += amount;
+        g_game_info.plyr1.life = 0.0f;
+    } else if (g_game_info.feature_flags.powerbars_locked == 0) {
+        g_game_info.plyr1.life += amount;
     }
     if (amount > 0.0f) {
-        if (g_game_info.plyr1.field_0C > 1.0f) {
-            g_game_info.plyr1.field_0C = 1.0f;
+        if (g_game_info.plyr1.life > 1.0f) {
+            g_game_info.plyr1.life = 1.0f;
         }
-    } else if (g_game_info.plyr1.field_0C <= 0.0f) {
+    } else if (g_game_info.plyr1.life <= 0.0f) {
         if (mode_of_play == 4) {
-            g_game_info.plyr1.field_0C = 1.0f;
+            g_game_info.plyr1.life = 1.0f;
         } else {
-            g_game_info.plyr1.field_0C = 0.0f;
+            g_game_info.plyr1.life = 0.0f;
             depleted = 1;
         }
     }
@@ -955,25 +955,25 @@ int adjust_p1_life(float amount) {
 
     if ((mode_of_play == 10 || mode_of_play == 0 || mode_of_play == 1) &&
         g_game_info.flag_bits.lens_flare_enabled == 0) {
-        if (g_game_info.plyr0.field_0C <= 0.0f) {
+        if (g_game_info.plyr0.life <= 0.0f) {
             return 1;
         }
         return 0;
     }
     if (amount == -1.0f) {
-        g_game_info.plyr0.field_0C = 0.0f;
-    } else if (g_game_info.feature_flags.bits.powerbars_locked == 0) {
-        g_game_info.plyr0.field_0C += amount;
+        g_game_info.plyr0.life = 0.0f;
+    } else if (g_game_info.feature_flags.powerbars_locked == 0) {
+        g_game_info.plyr0.life += amount;
     }
     if (amount > 0.0f) {
-        if (g_game_info.plyr0.field_0C > 1.0f) {
-            g_game_info.plyr0.field_0C = 1.0f;
+        if (g_game_info.plyr0.life > 1.0f) {
+            g_game_info.plyr0.life = 1.0f;
         }
-    } else if (g_game_info.plyr0.field_0C <= 0.0f) {
+    } else if (g_game_info.plyr0.life <= 0.0f) {
         if (mode_of_play == 4) {
-            g_game_info.plyr0.field_0C = 1.0f;
+            g_game_info.plyr0.life = 1.0f;
         } else {
-            g_game_info.plyr0.field_0C = 0.0f;
+            g_game_info.plyr0.life = 0.0f;
             depleted = 1;
         }
     }
@@ -1057,7 +1057,7 @@ void destroy_pwr_bars(void) {
 static void pbar_show_center_dragon(void) {
     ScreenObj* object;
 
-    if (is_timer_off() || g_game_info.feature_flags.bits.powerbars_locked ||
+    if (is_timer_off() || g_game_info.feature_flags.powerbars_locked ||
         mode_of_play == 4) {
         object = load_2d_pfxobj(
             0x10005, 0x204F, 0x20017, 0, 0x15);
@@ -1085,15 +1085,15 @@ static void pbar_show_center_dragon(void) {
 void pbar_force_pb_setting_with_offset(unsigned int player, float offset) {
     if (player == 0) {
         f_p1_force_adjustment = 1;
-        g_game_info.plyr0.field_0C += offset;
-        if (g_game_info.plyr0.field_0C > 1.0f) {
-            g_game_info.plyr0.field_0C = 1.0f;
+        g_game_info.plyr0.life += offset;
+        if (g_game_info.plyr0.life > 1.0f) {
+            g_game_info.plyr0.life = 1.0f;
         }
     } else {
         f_p2_force_adjustment = 1;
-        g_game_info.plyr1.field_0C += offset;
-        if (g_game_info.plyr1.field_0C > 1.0f) {
-            g_game_info.plyr1.field_0C = 1.0f;
+        g_game_info.plyr1.life += offset;
+        if (g_game_info.plyr1.life > 1.0f) {
+            g_game_info.plyr1.life = 1.0f;
         }
     }
 }
@@ -1123,7 +1123,7 @@ void init_pwr_bars(void) {
     StringObj* name;
     union {
         int word;
-        ScreenObjDrawFlags bits;
+        ScreenObjFlags bits;
     } p2_flags;
 
     p1_name_item.object = 0;
@@ -1162,8 +1162,8 @@ void init_pwr_bars(void) {
     } else {
         f_p1_force_adjustment = 1;
         f_p2_force_adjustment = 1;
-        g_game_info.plyr0.field_0C = g_game_info.plyr0.field_10;
-        g_game_info.plyr1.field_0C = g_game_info.plyr1.field_10;
+        g_game_info.plyr0.life = g_game_info.plyr0.max_life;
+        g_game_info.plyr1.life = g_game_info.plyr1.max_life;
     }
 
     p2_flags.word = 0;
@@ -1172,7 +1172,7 @@ void init_pwr_bars(void) {
     if (object != 0) {
         p1_pbar_item.object = object;
         p1_pbar_item.instance = object->instance;
-        object->draw_flags.on = 0;
+        object->flag_bits.on = 0;
     }
     object = load_2d_pfxobj(
         0x10005, 0x2017, 0x20015, 0, 0x1A);
@@ -1189,7 +1189,7 @@ void init_pwr_bars(void) {
         object->pfx2d->verts[3].x =
             262.0f + (24.0f + (float)BAR_BACK_X);
         object->pfx2d->verts[3].y = 417.0f;
-        object->draw_flags.on = 0;
+        object->flag_bits.on = 0;
         p1_pbar_red_item.object = object;
         p1_pbar_red_item.instance = object->instance;
     }
@@ -1200,7 +1200,7 @@ void init_pwr_bars(void) {
     if (object != 0) {
         p2_pbar_item.object = object;
         p2_pbar_item.instance = object->instance;
-        object->draw_flags.on = 0;
+        object->flag_bits.on = 0;
     }
     object = load_2d_pfxobj(
         0x10005, 0x2017, 0x20015, p2_flags.word, 0x1A);
@@ -1222,7 +1222,7 @@ void init_pwr_bars(void) {
             ((float)screen_width -
              ((262.0f + (24.0f + (float)BAR_BACK_X)) - 262.0f));
         object->pfx2d->verts[3].y = 417.0f;
-        object->draw_flags.on = 0;
+        object->flag_bits.on = 0;
         p2_pbar_red_item.object = object;
         p2_pbar_red_item.instance = object->instance;
     }

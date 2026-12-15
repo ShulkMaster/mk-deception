@@ -1851,7 +1851,7 @@ static float pz_fighter_victim_head_poked(void) {
 
     for (i = 0; i < 10; i++) {
         blend_to_ani(pz_shared_ani[PZ_ANI_HEAD_POKED], 3, 0.1f);
-        plyr_anim_pdata->weight = 0.0f;
+        plyr_anim_pdata->obj_movement_weight = 0.0f;
         ani_to_end();
     }
     aproc->vtbl->jump_sleep(pz_fighter_exit, 0.0f);

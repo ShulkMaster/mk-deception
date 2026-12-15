@@ -19,11 +19,9 @@ typedef struct MkProcCreateFlagBits {
     unsigned int pad : 29;
 } MkProcCreateFlagBits;
 
-typedef struct MkProcInitFlags {
-    union {
-        int value;
-        MkProcCreateFlagBits bits;
-    };
+typedef union MkProcInitFlags {
+    int value;
+    MkProcCreateFlagBits bits;
 } MkProcInitFlags;
 
 static inline MkProcInitFlags mkproc_init_flags_none(void) {
@@ -134,10 +132,6 @@ struct MkProc {
 #endif
     union {
         int flags;
-        struct {
-            unsigned char scheduling_flags;
-            unsigned char flags_pad_bytes[3];
-        };
         struct {
             unsigned int one_shot : 1;
             unsigned int defer_run : 1;

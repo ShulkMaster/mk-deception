@@ -131,7 +131,7 @@ int get_taunts_performed(void) {
 int check_for_online_condition(PlyrPdata* pdata) {
     PlyrPdata* opponent;
 
-    if (g_game_info.feature_flags.bits.online_game == 0) {
+    if (g_game_info.feature_flags.online_game == 0) {
         return 0;
     }
     if (pdata == 0) {
@@ -573,7 +573,7 @@ static float p_kabal_smoke(void) {
     if (check_for_throw(player->slot.pdata) != 0) {
         return 1.0f;
     }
-    if (g_game_info.feature_flags.bits.online_game == 0) {
+    if (g_game_info.feature_flags.online_game == 0) {
         center.x = pdata->origin.x;
         center.y = pdata->origin.y;
         center.z = pdata->origin.z;
@@ -859,7 +859,7 @@ static float p_decoy(void) {
     if (check_for_throw(player->slot.pdata) != 0) {
         return 1.0f;
     }
-    if (g_game_info.feature_flags.bits.online_game == 0) {
+    if (g_game_info.feature_flags.online_game == 0) {
         center.x = decoy->pos.value.x;
         center.y = decoy->pos.value.y;
         center.z = decoy->pos.value.z;
@@ -1392,25 +1392,25 @@ int rotate_towards_sync(float angle) {
 }
 
 void online_combo_record(void) {
-    if (g_game_info.feature_flags.bits.online_game != 0) {
+    if (g_game_info.feature_flags.online_game != 0) {
         return;
     }
 }
 
 void online_combo_adjust(float* horizontal, float* vertical) {
-    if (g_game_info.feature_flags.bits.online_game != 0) {
+    if (g_game_info.feature_flags.online_game != 0) {
         return;
     }
 }
 
 void enable_no_sync_anim_f(int enabled) {
-    if (g_game_info.feature_flags.bits.online_game != 0) {
+    if (g_game_info.feature_flags.online_game != 0) {
         return;
     }
 }
 
 void enable_no_adjustment_f(int enabled) {
-    if (g_game_info.feature_flags.bits.online_game != 0) {
+    if (g_game_info.feature_flags.online_game != 0) {
         return;
     }
 }
@@ -1420,7 +1420,7 @@ void kill_plyr_life(int player) {
 }
 
 int is_reaction_xfer_him_allowed(void) {
-    if (g_game_info.feature_flags.bits.online_game == 0) {
+    if (g_game_info.feature_flags.online_game == 0) {
         return 1;
     }
     if (jmt_is_local_plyr() == 1) {

@@ -515,7 +515,7 @@ void load_konq_common_data_from_buffer(void) {
             set_monk_position(profile->monk_pos.x, profile->monk_pos.y,
                               profile->monk_pos.z, profile->monk_angle);
             if (camera_pdata != 0) {
-                camera_pdata->flags_bits.konquest_mode = 1;
+                camera_pdata->flags.konquest_mode = 1;
             }
             update_tile_grid();
         }

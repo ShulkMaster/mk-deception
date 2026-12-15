@@ -25,21 +25,15 @@ typedef struct ScreenObjVtable {
 } ScreenObjVtable;
 
 typedef struct ScreenObjFlags {
-    unsigned int pad0 : 2;
-    unsigned int bit5 : 1;
+    unsigned int on : 1;
+    unsigned int bit6 : 1;
+    unsigned int flip_u : 1;
     unsigned int hidden : 1;
     unsigned int scaled : 1;
     unsigned int bit2 : 1;
     unsigned int bit1 : 1;
     unsigned int bit0 : 1;
 } ScreenObjFlags;
-
-typedef struct ScreenObjDrawFlags {
-    unsigned int on : 1;
-    unsigned int bit6 : 1;
-    unsigned int flip_u : 1;
-    unsigned int pad : 5;
-} ScreenObjDrawFlags;
 
 typedef struct AtcFlagBits {
     unsigned char filter : 1;
@@ -91,7 +85,6 @@ struct ScreenObj {
     union {
         unsigned int flags_word;
         ScreenObjFlags flag_bits;
-        ScreenObjDrawFlags draw_flags;
     };
     RwRaster* texture;
     int x;

@@ -924,10 +924,10 @@ void trial_game_init(void) {
     load_font(7);
     mission_state->tune_table =
         get_data_table_by_name("bgnd_music");
-    g_game_info.plyr0.field_0C = 1.0f;
-    g_game_info.plyr1.field_0C = 1.0f;
-    g_game_info.plyr0.field_10 = 1.0f;
-    g_game_info.plyr1.field_10 = 1.0f;
+    g_game_info.plyr0.life = 1.0f;
+    g_game_info.plyr1.life = 1.0f;
+    g_game_info.plyr0.max_life = 1.0f;
+    g_game_info.plyr1.max_life = 1.0f;
 }
 
 void trial_round_init(void) {
@@ -1065,7 +1065,7 @@ static float successful_trial_drone_wrapup(void) {
     LipSyncKeyframe* lip_sync;
     int generic;
     struct TrialWrapupData* wrapup =
-        mission_state->drone->slot.pdata->status_data->trial_wrapup_data;
+        mission_state->drone->slot.pdata->runtime_data->trial_wrapup_data;
     struct TrialWrapupEntry* entry;
     AnimScript* animation;
     float duration;
@@ -1144,7 +1144,7 @@ static float failed_trial_drone_wrapup(void) {
     LipSyncKeyframe* lip_sync;
     int generic;
     struct TrialWrapupData* wrapup =
-        mission_state->drone->slot.pdata->status_data->trial_wrapup_data;
+        mission_state->drone->slot.pdata->runtime_data->trial_wrapup_data;
     struct TrialWrapupEntry* entry;
     AnimScript* animation;
     float duration;
@@ -1394,17 +1394,17 @@ int trial_end_round(void) {
 void trial_start_new_round(void) {
     g_game_info.flag_bits.field_bit0 = 0;
     if (mission_state->round_health_restoration > 0.0) {
-        mission_state->fight->field_0C +=
+        mission_state->fight->life +=
             mission_state->round_health_restoration;
     } else {
-        mission_state->fight->field_0C =
-            mission_state->fight->field_10;
+        mission_state->fight->life =
+            mission_state->fight->max_life;
     }
-    if (mission_state->fight->field_0C > 1.0) {
-        mission_state->fight->field_0C = 1.0f;
+    if (mission_state->fight->life > 1.0) {
+        mission_state->fight->life = 1.0f;
     }
-    mission_state->drone->field_0C =
-        mission_state->drone->field_10;
+    mission_state->drone->life =
+        mission_state->drone->max_life;
 }
 
 static int trial_drone_wins_needed(void) {
@@ -1702,8 +1702,8 @@ int trial_check_state(void) {
     if (!g_game_info.flag_bits.lens_flare_enabled) {
         return 0;
     }
-    fight_health = state->fight->field_0C;
-    drone_health = state->drone->field_0C;
+    fight_health = state->fight->life;
+    drone_health = state->drone->life;
     switch (state->trial_type) {
     case 0: {
         struct KonquestSuccessCondition* conditions = state->success_conditions;
@@ -2073,7 +2073,7 @@ static void increment_progress_count(unsigned char increment) {
         snd_req(SND_TRIAL_PROGRESS);
     }
     if (increment > 0 && (mission_state->display_flags & 2)) {
-        mission_state->drone->field_0C = 1.0f;
+        mission_state->drone->life = 1.0f;
     }
     if (mission_state->display_item_a != 0) {
         sprintf(
@@ -2268,9 +2268,9 @@ void drone_set_health(int player, float health) {
 
     if ((player == 0 && mission_state->fight->plyr_num == 0) ||
         (player == 1 && mission_state->fight->plyr_num == 1)) {
-        current_health = &g_game_info.plyr0.field_0C;
+        current_health = &g_game_info.plyr0.life;
     } else {
-        current_health = &g_game_info.plyr1.field_0C;
+        current_health = &g_game_info.plyr1.life;
     }
     *current_health = health;
 }
@@ -3718,14 +3718,14 @@ void drone_set_handicap(int player, float handicap) {
     }
     if ((player == 0 && state->fight->plyr_num == 0) ||
         (player == 1 && state->fight->plyr_num == 1)) {
-        g_game_info.plyr0.field_10 = handicap;
-        if (g_game_info.plyr0.field_0C > handicap) {
-            g_game_info.plyr0.field_0C = handicap;
+        g_game_info.plyr0.max_life = handicap;
+        if (g_game_info.plyr0.life > handicap) {
+            g_game_info.plyr0.life = handicap;
         }
     } else {
-        g_game_info.plyr1.field_10 = handicap;
-        if (g_game_info.plyr1.field_0C > handicap) {
-            g_game_info.plyr1.field_0C = handicap;
+        g_game_info.plyr1.max_life = handicap;
+        if (g_game_info.plyr1.life > handicap) {
+            g_game_info.plyr1.life = handicap;
         }
     }
 }

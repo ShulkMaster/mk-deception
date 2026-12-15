@@ -65,7 +65,7 @@ struct LoadPlyrModelPdata {
     union LoadPlyrFlags flags;
 };
 
-AniData* shared_ani[SHARED_ANI_COUNT];
+AnimScript* shared_ani[SHARED_ANI_COUNT];
 static PlyrPdata _mkpdata_plyrs[PLYR_PDATA_POOL_COUNT];
 int g_perform_validation = 1;
 PlyrPdata* free_mkpdata_plyrs;
@@ -1259,7 +1259,7 @@ int load_player_style_scripts(PlyrPdata* pdata) {
                     get_data_table(
                         pdata->weapon_styles[index]->cmo,
                         pdata->weapon_styles[index]->cmo->table_count);
-                pdata->weapon_styles[index]->animation_header =
+                pdata->weapon_styles[index]->fighter_id =
                     pdata->weapon_styles[index]
                         ->definition->animation_header;
                 if (is_weapon_style(pdata->weapon_styles[index]) != 0) {
@@ -1495,8 +1495,8 @@ float p_plyr_start(void) {
             _mkproc_sleep_ticks = 2.0f;
             aproc->vtbl->sleep();
         }
-        plyr_pdata->opponent_proc = g_game_info.plyr1.idle_proc;
-        plyr_pdata->opponent_proc_instance =
+        plyr_pdata->player_proc_latch.proc = g_game_info.plyr1.idle_proc;
+        plyr_pdata->player_proc_latch.instance =
             g_game_info.plyr1.idle_proc->instance;
         plyr_pdata->his_plyr_pdata = g_game_info.plyr1.slot.pdata;
         plyr_pdata->his_obj = g_game_info.plyr1.slot.mirror_a;
@@ -1506,8 +1506,8 @@ float p_plyr_start(void) {
             _mkproc_sleep_ticks = 2.0f;
             aproc->vtbl->sleep();
         }
-        plyr_pdata->opponent_proc = g_game_info.plyr0.idle_proc;
-        plyr_pdata->opponent_proc_instance =
+        plyr_pdata->player_proc_latch.proc = g_game_info.plyr0.idle_proc;
+        plyr_pdata->player_proc_latch.instance =
             g_game_info.plyr0.idle_proc->instance;
         plyr_pdata->his_plyr_pdata = g_game_info.plyr0.slot.pdata;
         plyr_pdata->his_obj = g_game_info.plyr0.slot.mirror_a;
@@ -1712,7 +1712,7 @@ static inline int ok_to_display_fstyle_signs(void) {
     int mode = mode_of_play;
 
     if ((mode == 0 || mode == 10) &&
-        g_game_info.feature_flags.bits.powerbars_locked) {
+        g_game_info.feature_flags.powerbars_locked) {
         return 0;
     }
     if (mode == 6) {
@@ -1814,7 +1814,7 @@ static void load_player_anim_files(PlyrPdata* pdata) {
             if (style->definition != 0) {
                 section = find_section_by_name(
                     style->definition->animation_section_name);
-                style->animation_header =
+                style->fighter_id =
                     style->definition->animation_header;
                 if (section != 0) {
                     add_anim_section_async(
@@ -2039,7 +2039,7 @@ void create_player(int player_index, PlyrInfo* player) {
     player->slot.mirror_a->flags.face_opponent = 0;
     player->slot.mirror_a->flags.weapon_effect = 1;
     player->slot.mirror_a->flipped_bone_map = &flipped_human_bones;
-    player->field_0C = 1.0f;
+    player->life = 1.0f;
 
     setup_plyr_anims(player->slot.pdata);
     player->slot.mirror_a->light_flags = 0x100C;
@@ -2339,7 +2339,7 @@ float active_sidekick_swap(PlyrPdata* pdata, int mode) {
     AnimPdata* player_animation;
     struct PlyrSidekickProcPdata* process_data;
     CmdScript* saved_interpreter;
-    AniData* saved_animation;
+    AnimScript* saved_animation;
     int saved_hide_bit;
     unsigned int saved_animation_flags;
     float saved_frame;
@@ -2370,10 +2370,10 @@ float active_sidekick_swap(PlyrPdata* pdata, int mode) {
         active_cmdscript = saved_interpreter;
     }
 
-    saved_animation = sidekick_animation->animation;
+    saved_animation = sidekick_animation->script;
     saved_hide_bit = (sidekick->hide_flags & 0x40) != 0;
     saved_step = sidekick_animation->step;
-    saved_weight = sidekick_animation->weight;
+    saved_weight = sidekick_animation->obj_movement_weight;
     saved_frame = sidekick_animation->frame;
     saved_animation_flags = sidekick_animation->flags;
     player->slot.pdata->sidekick_active =
@@ -2401,7 +2401,7 @@ float active_sidekick_swap(PlyrPdata* pdata, int mode) {
     player->slot.mirror_a->ang.y = saved_angle.y;
     player->slot.mirror_a->ang.z = saved_angle.z;
     set_root_and_obj_movement_weights(
-        sidekick_animation, 0.0f, player_animation->weight);
+        sidekick_animation, 0.0f, player_animation->obj_movement_weight);
     set_root_and_obj_movement_weights(
         player_animation, 0.0f, saved_weight);
     update_mkobj(sidekick != 0 ? as_mkhdr(&sidekick->hdr) : 0);
@@ -2414,11 +2414,11 @@ float active_sidekick_swap(PlyrPdata* pdata, int mode) {
 
     if ((player_animation->flags & 8) != 0) {
         set_anim_script_frame(
-            sidekick_animation, player_animation->animation,
+            sidekick_animation, player_animation->script,
             0xB, player_animation->frame);
     } else {
         set_anim_script_frame(
-            sidekick_animation, player_animation->animation,
+            sidekick_animation, player_animation->script,
             3, player_animation->frame);
     }
     sidekick_animation->step = player_animation->step;
@@ -2827,8 +2827,8 @@ PlyrPdata* get_mkpdata_plyr(void) {
             pdata->severed_limbs[index].obj = 0;
             pdata->severed_limbs[index].instance = 0;
         }
-        pdata->held_by_player = 0;
-        pdata->hold_state = 0;
+        pdata->held_by_object_latch.obj = 0;
+        pdata->held_by_object_latch.instance = 0;
         pdata->state_flags.bits.pad_bit7 = 0;
         pdata->aux_update_callback = 0;
         for (index = 0; index < 3; index++) {
@@ -2895,7 +2895,7 @@ static float p_animate_weapon_rest_lp(void) {
     return rest_ticks < 0 ? -1.0f : 1.0f;
 }
 
-void plyr_spawn_anim(AniData* hand_animation, MkProcEntryFn entry) {
+void plyr_spawn_anim(AnimScript* hand_animation, MkProcEntryFn entry) {
     AnimPdata* animation;
 
     if (create_mkproc_anim2(0x5002, entry, &animation) != 0) {
@@ -2927,8 +2927,8 @@ static inline void release_other_player_inline(void) {
     plyr_pdata->held_opponent_latch.obj = 0;
     plyr_pdata->held_opponent_latch.instance = 0;
 
-    plyr_pdata->his_plyr_pdata->held_by_player = 0;
-    plyr_pdata->his_plyr_pdata->hold_state = 0;
+    plyr_pdata->his_plyr_pdata->held_by_object_latch.obj = 0;
+    plyr_pdata->his_plyr_pdata->held_by_object_latch.instance = 0;
 
     hold_proc = MK_LIVE(plyr_pdata->hold.proc, plyr_pdata->hold.instance);
     if (hold_proc != 0) {
@@ -3098,7 +3098,7 @@ void swap_active_plyr_proc(void) {
 
 void init_plyr_info_struct(PlyrInfo* player) {
     player->player_index = PLYR_CHARACTER_COUNT;
-    player->field_0C = 1.0f;
+    player->life = 1.0f;
     player->slot.pdata = 0;
     player->field_14 = 0;
     player->slot.mirror_a = 0;

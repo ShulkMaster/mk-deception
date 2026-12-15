@@ -7,7 +7,6 @@
 typedef struct MkObj MkObj;
 typedef struct Vec Vec;
 typedef struct PlayerCollisionData PlayerCollisionData;
-typedef struct FighterRuntimeData FighterAiTableContainer;
 typedef struct FighterRuntimeData FighterRuntimeData;
 typedef struct MkProc MkProc;
 typedef struct MkFileEntry MkFileEntry;
@@ -102,8 +101,6 @@ typedef struct GlobalPlayerEntry {
     const char* model_script;
 } GlobalPlayerEntry;
 
-typedef FighterRuntimeData MoveTableContainer;
-
 typedef struct FighterSlot {
     struct PlyrPdata* pdata;
     MkObj* mirror_a;
@@ -120,8 +117,8 @@ typedef struct PlyrInfo {
     int pad_index;
     int plyr_num;
     int player_state;
-    float field_0C;
-    float field_10;
+    float life;
+    float max_life;
     union {
         int field_14;
         PlyrInfoFlags14 flags_14_bits;
@@ -137,7 +134,5 @@ typedef struct PlyrInfo {
     MkProc* idle_proc;
     MkProc* field_68;
 } PlyrInfo;
-
-typedef PlyrInfo GameInfoPlyr;
 
 #endif

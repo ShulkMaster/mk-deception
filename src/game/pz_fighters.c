@@ -62,7 +62,7 @@ struct PuzzleObjectMotion {
 };
 
 
-AniData* pz_shared_ani[PZ_ANI_COUNT];
+AnimScript* pz_shared_ani[PZ_ANI_COUNT];
 PuzzleFightersEngine g_pz_fighters_engine;
 struct PuzzleFighterMoveTables g_pz_fighter_tables;
 ScriptSlot* pz_shared_cmo;
@@ -1732,7 +1732,7 @@ void pz_fighter_anim_object_to(
             motion->velocity_y = velocity->y;
         }
 
-        motion->object->flag_bits.bit5 = mirror;
+        motion->object->flag_bits.flip_u = mirror;
         if (mirror == 1 && motion->object->scale_x > 0.0f) {
             motion->object->scale_x *= -1.0f;
             motion->object->pfx2d->mirror = 1;
@@ -2587,7 +2587,7 @@ void pz_fighter_force_repel_during_attack(void) {
 }
 
 void pz_fighter_attack(
-    AniData* animation, PuzzleAttackParameters* attack, int reaction) {
+    AnimScript* animation, PuzzleAttackParameters* attack, int reaction) {
     float weight = attack->weight;
 
     if (attack->walk_to_range == 1) {
@@ -2682,7 +2682,7 @@ float pz_fighter_ani_attack(
 }
 
 void pz_fighter_startup_attack(
-    AniData* animation, float frame, float blend_rate, float step,
+    AnimScript* animation, float frame, float blend_rate, float step,
     float weight, unsigned int voice_event, unsigned int whoosh_event,
     int transition, unsigned int reaction_mode, float desired_distance) {
     float distance;

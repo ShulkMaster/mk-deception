@@ -1059,7 +1059,7 @@ void render_minigame_list(void) {
     }
 #endif
 #ifdef VERSION_SLUS_208_81
-    if (g_game_info.feature_flags.bits.online_game == 0 || puzzle_mode_net == 0) {
+    if (g_game_info.feature_flags.online_game == 0 || puzzle_mode_net == 0) {
         if (puzzle_ctrl->result_text[0]) {
             pfxfont_begin_render();
             pfxfont_string_render(&puzzle_ctrl->result_text[0]->pfx,
@@ -1300,7 +1300,7 @@ static void minigame_puzzlefighter_setup(void) {
     if (puzzle_ctrl->result_text[1] != 0) {
         pull_string_obj(puzzle_ctrl->result_text[1]);
     }
-    if (g_game_info.feature_flags.bits.powerbars_locked != 0) {
+    if (g_game_info.feature_flags.powerbars_locked != 0) {
         puzzle_ctrl->timed_match_ticks = 0x708;
     }
 
@@ -1659,7 +1659,7 @@ static void puzzle_fighter_mode_clear(void) {
     puzzle_ctrl->players[0]->center_event_word = 0;
     puzzle_ctrl->players[1]->center_event_word = 0;
 
-    if (g_game_info.feature_flags.bits.powerbars_locked != 0) {
+    if (g_game_info.feature_flags.powerbars_locked != 0) {
         puzzle_ctrl->players[0]->flags.ai_controlled = 1;
         puzzle_ctrl->players[1]->flags.ai_controlled = 1;
         puzzle_ctrl->players[0]->ai_fallback_move = 3;
@@ -2106,7 +2106,7 @@ static int init_pz_pfx_2d(void) {
     MkPfx* puzzle_effect = 0;
     MkPfx* ice_effect = 0;
     MkProc* proc;
-    PfxEmitter* emitter;
+    PfxVmEmitter* emitter;
     float birth_rate;
     int ice_count;
 
@@ -6171,11 +6171,11 @@ rotation_command:
 
     if (player->rotation_angle != 0.0f &&
         (player->ai_no_pause_band < 3 ||
-         g_game_info.feature_flags.bits.powerbars_locked != 0)) {
+         g_game_info.feature_flags.powerbars_locked != 0)) {
         return 0;
     }
 
-    if (g_game_info.feature_flags.bits.powerbars_locked != 0) {
+    if (g_game_info.feature_flags.powerbars_locked != 0) {
         if (player->timed_drop_initialized == 0) {
             player->timed_drop_initialized = 1;
             player->ai_pause_ticks = 5;
@@ -7281,7 +7281,7 @@ static void pz_preinit_world(int network_setup) {
         return;
     }
 
-    if (g_game_info.feature_flags.bits.powerbars_locked != 0 ||
+    if (g_game_info.feature_flags.powerbars_locked != 0 ||
         g_game_info.bgnd_id >= 0x23) {
         __pz_start_msg.background = randu0(6);
     } else {
@@ -7559,7 +7559,7 @@ static float p_pz_mode_play(void) {
         return 1.0f;
     }
 
-    if (g_game_info.feature_flags.bits.powerbars_locked != 0) {
+    if (g_game_info.feature_flags.powerbars_locked != 0) {
         puzzle_ctrl->timed_match_ticks--;
         if (puzzle_ctrl->timed_match_ticks == 0) {
             aproc->vtbl->jump_sleep(p_pz_mode_exit, 1.0f);
@@ -7639,8 +7639,8 @@ static float p_pz_mode_who_won(void) {
     if (puzzle_ctrl->players[0]->round_result_value >= rounds_to_win ||
         puzzle_ctrl->players[1]->round_result_value >=
             get_puzzle_rounds_to_win() ||
-        g_game_info.feature_flags.bits.powerbars_locked != 0) {
-        if (g_game_info.feature_flags.bits.powerbars_locked != 0) {
+        g_game_info.feature_flags.powerbars_locked != 0) {
+        if (g_game_info.feature_flags.powerbars_locked != 0) {
             df_press_start_proc_item.hdr = 0;
             df_press_start_proc_item.instance = 0;
             df_press_start_item.hdr = 0;
@@ -7733,7 +7733,7 @@ static float p_pz_mode_fill(void) {
                 get_puzzle_rounds_to_win() ||
             puzzle_ctrl->players[1]->round_result_value >=
                 get_puzzle_rounds_to_win() ||
-            g_game_info.feature_flags.bits.powerbars_locked != 0) {
+            g_game_info.feature_flags.powerbars_locked != 0) {
             for (ticks = 0; ticks < 60; ticks++) {
                 _mkproc_sleep_ticks = 1.0f;
                 aproc->vtbl->sleep();
@@ -7750,11 +7750,11 @@ static float p_pz_mode_fill(void) {
         }
 
         if (puzzle_ctrl->flags.input_latched == 0 &&
-            g_game_info.feature_flags.bits.online_game == 0) {
+            g_game_info.feature_flags.online_game == 0) {
             if (game_save_loop_count != 0) {
                 ck_do_profile_save();
             }
-            g_game_info.feature_flags.bits.powerbars_locked = 1;
+            g_game_info.feature_flags.powerbars_locked = 1;
             atm_reset_current_page(1);
             aproc->vtbl->jump_sleep(p_pz_mode_exit, 0.0f);
             return 0.0f;
@@ -8022,7 +8022,7 @@ static float p_pz_mode_exit(void) {
     if (exit_requested != 0) {
         return 1000.0f;
     }
-    if (g_game_info.feature_flags.bits.powerbars_locked != 0) {
+    if (g_game_info.feature_flags.powerbars_locked != 0) {
         fade_to_black(12, 1);
         pop_game_state();
         gamelogic_jump(0, p_atm_loop);
@@ -8159,7 +8159,7 @@ float p_puzzle_fighter(void) {
 
     set_game_switch_maps();
     set_section_memory_scheme(2);
-    if (g_game_info.feature_flags.bits.powerbars_locked != 0) {
+    if (g_game_info.feature_flags.powerbars_locked != 0) {
         push_game_state(3);
     } else {
         push_game_state(0x12);
@@ -8191,20 +8191,20 @@ float p_puzzle_fighter(void) {
     turn_camera_on();
     mode_of_play = 6;
     puzzle_mode_net = 0;
-    if (g_game_info.feature_flags.bits.online_game == 0) {
+    if (g_game_info.feature_flags.online_game == 0) {
         pz_preinit_world(is_pz_net_master);
     }
 
     display_load_meter(get_pause_menu_ssh());
     g_game_info.field_08 = 1;
-    UpdateShadowCameraLightSource(g_game_info.misc->shadow_cam_light);
+    UpdateShadowCameraLightSource(&g_game_info.misc->shadow_cam_light.x);
     ShadowStrength = g_game_info.misc->shadow_strength;
     if (g_game_info.misc->lights_plyr != 0) {
         load_lights(g_game_info.misc->lights_plyr, &plyr_light_list);
     }
     init_weapon_trail_light_list();
 
-    if (g_game_info.feature_flags.bits.powerbars_locked != 0) {
+    if (g_game_info.feature_flags.powerbars_locked != 0) {
         pz_select_rnd_char(&g_game_info.plyr0);
         pz_select_rnd_char(&g_game_info.plyr1);
         resolve_alternate_palettes(&g_game_info.plyr1);

@@ -300,8 +300,8 @@ void pselect_update_profile_settings(void) {
 int pselect_background_select_available(void) {
     int players;
 
-    if (g_game_info.feature_flags.bits.online_game) {
-        return g_game_info.feature_flags.bits.field_bit6 != 0;
+    if (g_game_info.feature_flags.online_game) {
+        return g_game_info.feature_flags.field_bit6 != 0;
     }
 
     if (mode_of_play == 6) {
@@ -2056,7 +2056,7 @@ float p_bg_pselect(void) {
     turn_camera_on();
     turn_controllers_on();
 
-    if (g_game_info.feature_flags.bits.online_game != 0) {
+    if (g_game_info.feature_flags.online_game != 0) {
         ck_for_controller_removed();
     }
 
@@ -2131,7 +2131,7 @@ float p_pz_pselect(void) {
     turn_controllers_on();
     turn_camera_on();
 
-    if (g_game_info.feature_flags.bits.online_game != 0) {
+    if (g_game_info.feature_flags.online_game != 0) {
         ck_for_controller_removed();
     }
 
@@ -2219,7 +2219,7 @@ float p_pselect(void) {
     turn_controllers_on();
     turn_camera_on();
 
-    if (g_game_info.feature_flags.bits.online_game != 0) {
+    if (g_game_info.feature_flags.online_game != 0) {
         ck_for_controller_removed();
     }
 
@@ -2249,8 +2249,8 @@ float p_pselect(void) {
 
             if (target_game_mode == 0) {
                 turn_controllers_off();
-                gi->plyr0.field_10 = (float)psel_p1_handicap / 100.0f;
-                gi->plyr1.field_10 = (float)psel_p2_handicap / 100.0f;
+                gi->plyr0.max_life = (float)psel_p1_handicap / 100.0f;
+                gi->plyr1.max_life = (float)psel_p2_handicap / 100.0f;
 
                 switch (mode_of_play) {
                 case 0:
@@ -2373,8 +2373,8 @@ static void pselect_init(void) {
     name_sound_active = 0;
     g_game_info.plyr0.field_14 = 0;
     g_game_info.plyr1.field_14 = 0;
-    g_game_info.plyr0.field_10 = sleep_ticks_one;
-    g_game_info.plyr1.field_10 = sleep_ticks_one;
+    g_game_info.plyr0.max_life = sleep_ticks_one;
+    g_game_info.plyr1.max_life = sleep_ticks_one;
     psel_p1_handicap = 100;
     psel_p2_handicap = 100;
     load_lights(pselect_light_list, &bgnd_light_list);

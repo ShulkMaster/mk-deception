@@ -9,7 +9,6 @@
 
 typedef struct MkObj MkObj;
 typedef struct LightDef LightDef;
-typedef struct LightPdata LightPdata;
 typedef struct MkxRpLight MkxRpLight;
 
 struct LightDefAmbient {
@@ -51,13 +50,6 @@ struct LightDef {
     float coneAngle;
 };
 
-struct LightPdata {
-    MkHdr hdr;
-    RpLight* light;
-    MkObj* obj;
-    unsigned int obj_instance;
-};
-
 struct MkxRpLight {
     MkHdr hdr;
     RpLight* light;
@@ -66,11 +58,9 @@ struct MkxRpLight {
 };
 
 RETAIL_LAYOUT_CHECK(LightDefSizeCheck, sizeof(LightDef) == 0x3C);
-RETAIL_LAYOUT_CHECK(LightPdataSizeCheck, sizeof(LightPdata) == 0x14);
 RETAIL_LAYOUT_CHECK(MkxRpLightSizeCheck, sizeof(MkxRpLight) == 0x14);
 
 #define MKX_RPLIGHT_FROM_HDR(hdr_) ((MkxRpLight*)(hdr_))
-#define LIGHT_PDATA_FROM_HDR(hdr_) ((LightPdata*)(hdr_))
 
 int adjust_point_light_associated_with_obj_radius(MkObj* obj, float delta);
 void obj_add_to_skinned_obj_light_list_with_ambient(MkObj* obj, LightDef* def);
@@ -90,7 +80,7 @@ MkxRpLight* get_mkx_rplight(RpLight* light);
 void vdestroy_mkx_rplight(MkxRpLight* light);
 
 extern MkObj* light_obj;
-extern LightPdata* light_pdata;
+extern MkxRpLight* light_pdata;
 extern MkPtr* bgnd_light_list;
 
 #endif

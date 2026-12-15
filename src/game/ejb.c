@@ -133,7 +133,7 @@ static void (*ejb_function_pointers[0x35])(void) = {
     temp_vomit,
 };
 static float ani_with_new_angle_y(
-    AniData* animation, int transition, float frame,
+    AnimScript* animation, int transition, float frame,
     float step, float blend);
 
 struct EjbPlyrForcePdata* plyr_force_pdata;
@@ -197,7 +197,7 @@ static inline int blend_to_stance_inline(float blend_rate) {
     } else {
         transition_to_anim_script(
             plyr_anim_pdata,
-            plyr_pdata->fighter_definition->standing_animation_script,
+            plyr_pdata->fighter_definition->duck_exit_animation,
             0x20, blend_rate);
     }
     xfer_proc(plyr_anim_proc, p_animate);
@@ -277,9 +277,9 @@ int does_he_have_life_left(void) {
     float life;
 
     if (aproc->pid == 0x1001) {
-        life = g_game_info.plyr1.field_0C;
+        life = g_game_info.plyr1.life;
     } else {
-        life = g_game_info.plyr0.field_0C;
+        life = g_game_info.plyr0.life;
     }
     if (life == 0.0f) {
         return 0;
@@ -291,9 +291,9 @@ int do_i_have_life_left(void) {
     float life;
 
     if (aproc->pid == 0x1001) {
-        life = g_game_info.plyr0.field_0C;
+        life = g_game_info.plyr0.life;
     } else {
-        life = g_game_info.plyr1.field_0C;
+        life = g_game_info.plyr1.life;
     }
     if (life == 0.0f) {
         return 0;
@@ -579,8 +579,8 @@ static inline int getup_should_stay_down(void) {
 
     if (g_game_info.pause_flag_bits.fatality_window) {
         life = aproc->pid == 0x1001
-            ? g_game_info.plyr0.field_0C
-            : g_game_info.plyr1.field_0C;
+            ? g_game_info.plyr0.life
+            : g_game_info.plyr1.life;
         if (life != 0.0f) {
             return 0;
         } else if (mode_of_play == 0xA &&
@@ -593,8 +593,8 @@ static inline int getup_should_stay_down(void) {
         }
     } else {
         life = aproc->pid == 0x1001
-            ? g_game_info.plyr0.field_0C
-            : g_game_info.plyr1.field_0C;
+            ? g_game_info.plyr0.life
+            : g_game_info.plyr1.life;
         if (life == 0.0f) {
             plyr_obj->pos_vel.z = 0.0f;
             plyr_obj->pos_vel.y = 0.0f;
@@ -771,9 +771,9 @@ float j_getup_back_9(void) {
     float life;
 
     if (aproc->pid == 0x1001) {
-        life = g_game_info.plyr0.field_0C;
+        life = g_game_info.plyr0.life;
     } else {
-        life = g_game_info.plyr1.field_0C;
+        life = g_game_info.plyr1.life;
     }
     if (life == 0.0f) {
         plyr_pdata->death_type = 0;
@@ -799,7 +799,7 @@ float aniproc_land(void) {
         anim_pdata, anim_pdata->landing_end);
     fighter = plyr_pdata->fighter_definition;
     transition_to_anim_script(
-        anim_pdata, fighter->standing_animation_script, 0, 0.1f);
+        anim_pdata, fighter->duck_exit_animation, 0, 0.1f);
     plyr_pdata->saved_anim.script = 0;
     aproc->vtbl->jump_sleep(p_animate, 0.0f);
     return 0.0f;
@@ -879,7 +879,7 @@ void land_chores(
 }
 
 void launch_n_land_ani(
-    AniData* animation, float launch_frame, float launch_step,
+    AnimScript* animation, float launch_frame, float launch_step,
     float landing_frame, int landing_animation, float velocity_y,
     float gravity, float blend) {
     float clamped_discriminant;
@@ -1063,7 +1063,7 @@ void rotate_towards_him(float max_step) {
             toggle_obj_and_ani_flips(plyr_anim_pdata);
             fighter = plyr_pdata->fighter_definition;
             transition_to_anim_script(
-                plyr_anim_pdata, fighter->standing_animation_script, 0, 0.125f);
+                plyr_anim_pdata, fighter->duck_exit_animation, 0, 0.125f);
             plyr_anim_pdata->step = 1.0f;
             ejb_sleep_ticks(1.0f);
             while (plyr_anim_pdata->frame < 8.0f) {
@@ -1093,7 +1093,7 @@ void rotate_towards_him(float max_step) {
 
 
 static float ani_with_new_angle_y(
-    AniData* animation, int transition, float frame,
+    AnimScript* animation, int transition, float frame,
     float step, float blend) {
     float old_x;
     float old_z;
@@ -1218,13 +1218,13 @@ static inline void init_move_impl(void) {
     float weight;
 
     plyr_obj->flags.still_move = 0;
-    plyr_anim_pdata->weight_velocity = 0.0f;
+    plyr_anim_pdata->root_movement_weight = 0.0f;
     if (mode_of_play == 6) {
         weight = 0.25f;
     } else {
         weight = 1.0f;
     }
-    plyr_anim_pdata->weight = weight;
+    plyr_anim_pdata->obj_movement_weight = weight;
     plyr_anim_pdata->step = 1.0f;
     plyr_pdata->collision_result = -1;
     plyr_pdata->collision_disabled = 0;
@@ -1276,7 +1276,7 @@ void init_move(void) {
 }
 
 void set_ani_weight(float weight) {
-    plyr_anim_pdata->weight = weight;
+    plyr_anim_pdata->obj_movement_weight = weight;
 }
 
 void set_ani_speed(float speed) {
@@ -1507,7 +1507,7 @@ void ani_1_frame(void) {
 }
 
 void newani_to_frame_x(
-    AniData* animation, float frame, float step,
+    AnimScript* animation, float frame, float step,
     float weight, float blend, int flip_mode) {
     int other_flip;
     int flags;
@@ -1535,8 +1535,8 @@ void newani_to_frame_x(
         plyr_anim_pdata, animation, flags | 3, blend);
     ejb_sleep_ticks(1.0f);
     plyr_anim_pdata->step = step;
-    plyr_anim_pdata->weight_velocity = 0.0f;
-    plyr_anim_pdata->weight = weight;
+    plyr_anim_pdata->root_movement_weight = 0.0f;
+    plyr_anim_pdata->obj_movement_weight = weight;
     ejb_anim_advance_to_frame(plyr_anim_pdata, frame);
 }
 
@@ -1570,7 +1570,7 @@ int should_i_weapon_block(void) {
 }
 
 void blend_to_ani_INOUT(
-    AniData* in_animation, AniData* out_animation, float blend_rate,
+    AnimScript* in_animation, AnimScript* out_animation, float blend_rate,
     float in_speed, float out_speed) {
     float animation_speed;
 
@@ -1601,25 +1601,25 @@ void blend_to_ani_INOUT(
 }
 
 void blend_to_ani_nosleep(
-    AniData* animation, int transition, float blend_rate) {
+    AnimScript* animation, int transition, float blend_rate) {
     transition_to_anim_script(
         plyr_anim_pdata, animation, transition, blend_rate);
 }
 
 void glitch_to_ani_frame(
-    AniData* animation, int flags, float frame) {
+    AnimScript* animation, int flags, float frame) {
     set_anim_script_frame(plyr_anim_pdata, animation, flags, frame);
     ejb_sleep_ticks(1.0f);
 }
 
 void blend_to_ani_frame(
-    AniData* animation, int flags, float blend, float frame) {
+    AnimScript* animation, int flags, float blend, float frame) {
     transition_to_anim_script_frame(
         plyr_anim_pdata, animation, flags, blend, frame);
     ejb_sleep_ticks(1.0f);
 }
 
-void blend_to_ani(AniData* animation, int transition, float blend_rate) {
+void blend_to_ani(AnimScript* animation, int transition, float blend_rate) {
     transition_to_anim_script(
         plyr_anim_pdata, animation, transition, blend_rate);
     ejb_sleep_ticks(1.0f);
@@ -1842,7 +1842,7 @@ static inline void glitch_to_stance_impl(float blend_rate) {
     } else {
         set_anim_script(
             plyr_anim_pdata,
-            plyr_pdata->fighter_definition->standing_animation_script,
+            plyr_pdata->fighter_definition->duck_exit_animation,
             0x20);
     }
     xfer_proc(plyr_anim_proc, p_animate);
@@ -1878,7 +1878,7 @@ float p_comboexit_to_stance(void) {
     return 0.0f;
 }
 
-void glitch_to_ani(AniData* animation, int transition) {
+void glitch_to_ani(AnimScript* animation, int transition) {
     set_anim_script(plyr_anim_pdata, animation, transition);
     ejb_sleep_ticks(1.0f);
 }
@@ -1914,7 +1914,7 @@ static inline void idle_victim_impl(void) {
     PlyrPdata* opponent;
     MkProc* process;
 
-    process = MK_LIVE(plyr_pdata->player_proc, plyr_pdata->player_proc_instance);
+    process = MK_LIVE(plyr_pdata->player_proc_latch.proc, plyr_pdata->player_proc_latch.instance);
 
     if (process != 0) {
         xfer_proc(process, p_idle);
@@ -1937,7 +1937,7 @@ static inline void idle_victim_impl(void) {
 }
 
 static inline void _two_player_animation_blend_core(
-    BoneMatcherState* matcher, AniData* animation, int attacker_mode,
+    BoneMatcherState* matcher, AnimScript* animation, int attacker_mode,
     float attacker_step, float victim_frame) {
     PlyrPdata* opponent;
     MkProc* opponent_anim_proc;
@@ -1983,7 +1983,7 @@ static inline void _two_player_animation_blend_core(
 }
 
 float two_player_animation_match_attacker(
-    AniData* animation, float attacker_step) {
+    AnimScript* animation, float attacker_step) {
     idle_victim_impl();
     if (plyr_obj->flags.bit0A_6 != 0) {
         plyr_grab_other_flip_states(0, 2);
@@ -1996,7 +1996,7 @@ float two_player_animation_match_attacker(
 }
 
 float two_player_animation_blend(
-    AniData* animation, float attacker_step, float victim_frame,
+    AnimScript* animation, float attacker_step, float victim_frame,
     int attacker_mode, int victim_mode) {
     BoneMatcherState* matcher;
 
@@ -2013,7 +2013,7 @@ float two_player_animation_blend(
 }
 
 float two_player_animation_flip(
-    AniData* animation, float attacker_step) {
+    AnimScript* animation, float attacker_step) {
     BoneMatcherState* matcher;
 
     idle_victim_impl();
@@ -2023,7 +2023,7 @@ float two_player_animation_flip(
     return 0.0f;
 }
 
-void two_player_animation(AniData* animation, float attacker_blend) {
+void two_player_animation(AnimScript* animation, float attacker_blend) {
     two_player_animation_blend(
         animation, attacker_blend, 0.0f, 1, 0);
 }
@@ -2037,7 +2037,7 @@ void idle_victim(void) {
     PlyrPdata* opponent;
     MkProc* process;
 
-    process = MK_LIVE(plyr_pdata->player_proc, plyr_pdata->player_proc_instance);
+    process = MK_LIVE(plyr_pdata->player_proc_latch.proc, plyr_pdata->player_proc_latch.instance);
 
     if (process != 0) {
         xfer_proc(process, p_idle);
@@ -3109,15 +3109,15 @@ float j_stay_down_dead(void) {
     }
     set_my_state_impl(0x4200);
     life = aproc->pid == 0x1001
-        ? g_game_info.plyr0.field_0C
-        : g_game_info.plyr1.field_0C;
+        ? g_game_info.plyr0.life
+        : g_game_info.plyr1.life;
     if (life == 0.0f && g_game_info.flag_bits.field_bit0 != 0) {
         plyr_obj->flags.head_tracking = 0;
         plyr_obj->flags.tightrope_restricted = 0;
         if (getup_should_stay_down() == 0) {
             end_of_round_check();
         }
-        if (g_game_info.feature_flags.bits.online_game) {
+        if (g_game_info.feature_flags.online_game) {
             go_into_major_pain_please = 0;
         }
         if (!is_big_boss(plyr_pdata)) {
@@ -3136,8 +3136,8 @@ float j_stay_down_dead(void) {
             blend_to_stance_inline(0.05f);
 
             while ((aproc->pid == 0x1001
-                        ? g_game_info.plyr0.field_0C
-                        : g_game_info.plyr1.field_0C) == 0.0f) {
+                        ? g_game_info.plyr0.life
+                        : g_game_info.plyr1.life) == 0.0f) {
                 frames = 1.0f;
                 animation = plyr_anim_pdata;
                 while (frames > 0.0f) {
@@ -3150,8 +3150,8 @@ float j_stay_down_dead(void) {
         }
 
         while ((aproc->pid == 0x1001
-                    ? g_game_info.plyr0.field_0C
-                    : g_game_info.plyr1.field_0C) == 0.0f) {
+                    ? g_game_info.plyr0.life
+                    : g_game_info.plyr1.life) == 0.0f) {
             ejb_sleep_ticks(1.0f);
         }
     }
@@ -3314,8 +3314,8 @@ static void taunt_raise_my_life_bar(void) {
     life_amount = 0.1f;
     life_amount = plyr_pdata->taunt_life_scale * life_amount;
     plyr_pdata->taunt_life_scale *= 0.8f;
-    if (g_game_info.plyr0.field_0C != 0.0f &&
-        g_game_info.plyr1.field_0C != 0.0f) {
+    if (g_game_info.plyr0.life != 0.0f &&
+        g_game_info.plyr1.life != 0.0f) {
         if (aproc->pid == 0x1001) {
             adjust_player_life(0, life_amount);
         } else {
@@ -3344,8 +3344,8 @@ int taunt_increase_life(float amount, float multiplier) {
     }
     life_amount = plyr_pdata->taunt_life_scale * amount;
     plyr_pdata->taunt_life_scale *= multiplier;
-    if (g_game_info.plyr0.field_0C != 0.0f &&
-        g_game_info.plyr1.field_0C != 0.0f) {
+    if (g_game_info.plyr0.life != 0.0f &&
+        g_game_info.plyr1.life != 0.0f) {
         if (aproc->pid == 0x1001) {
             adjust_player_life(0, life_amount);
         } else {
@@ -3562,9 +3562,9 @@ int is_fast_getup(void) {
     int direction_pressed;
 
     if (aproc->pid == 0x1001) {
-        life = g_game_info.plyr0.field_0C;
+        life = g_game_info.plyr0.life;
     } else {
-        life = g_game_info.plyr1.field_0C;
+        life = g_game_info.plyr1.life;
     }
     if (life == 0.0f) {
         return 0;
@@ -3607,8 +3607,8 @@ float front_rollup_check(void) {
         return 0.0f;
     }
     life = aproc->pid == 0x1001
-        ? g_game_info.plyr0.field_0C
-        : g_game_info.plyr1.field_0C;
+        ? g_game_info.plyr0.life
+        : g_game_info.plyr1.life;
     if (life == 0.0f) {
         return 0.0f;
     }
@@ -3660,8 +3660,8 @@ float back_rollup_check_reverse(void) {
         return 0.0f;
     }
     life = aproc->pid == 0x1001
-        ? g_game_info.plyr0.field_0C
-        : g_game_info.plyr1.field_0C;
+        ? g_game_info.plyr0.life
+        : g_game_info.plyr1.life;
     if (life == 0.0f) {
         return 0.0f;
     }
@@ -3715,8 +3715,8 @@ float back_rollup_check(void) {
         return 0.0f;
     }
     life = aproc->pid == 0x1001
-        ? g_game_info.plyr0.field_0C
-        : g_game_info.plyr1.field_0C;
+        ? g_game_info.plyr0.life
+        : g_game_info.plyr1.life;
     if (life == 0.0f) {
         return 0.0f;
     }
@@ -3876,8 +3876,8 @@ void back_to_normal(void) {
     plyr_obj->flags.bit09_6 = 1;
     plyr_obj->flags.bit09_4 = 1;
     plyr_obj->gravity = 0.0f;
-    plyr_anim_pdata->weight_velocity = 0.0f;
-    plyr_anim_pdata->weight =
+    plyr_anim_pdata->root_movement_weight = 0.0f;
+    plyr_anim_pdata->obj_movement_weight =
         mode_of_play == 6 ? 0.25f : 1.0f;
     plyr_anim_pdata->step = 1.0f;
     plyr_pdata->special_move_disabled = 0;

@@ -173,7 +173,7 @@ struct GroundCollisionEntry npc_ground_colls[3] = {
     {-1, {0.0f, 0.0f, 0.0f}, 0.0f},
 };
 extern struct GroundCollisionEntry npc_punched_ground_colls[5];
-AniData* npc_fast_anims[175];
+AnimScript* npc_fast_anims[175];
 static struct KonquestNpcShadows npc_shadows;
 extern struct KonquestNpcStateDef g_event_tbl[8];
 static char* dialog_text;
@@ -1335,7 +1335,7 @@ void npc_make_invisible(KonquestNpc* npc) {
                 (AnimPdata*)pdata_of_proc(npc->animation->proc);
 
             npc->queued_animation_frame = animation->frame;
-            npc->queued_animation = animation->animation;
+            npc->queued_animation = animation->script;
             npc->animation_flags = animation->flags;
         }
         script = get_cmdscript_for_proc(npc->proc);
@@ -3066,7 +3066,7 @@ static void npc_post_sleep(void) {
             (AnimPdata*)pdata_of_proc(animation->proc);
 
         if (animation_pdata != 0) {
-            g_active_npc->queued_animation = animation_pdata->animation;
+            g_active_npc->queued_animation = animation_pdata->script;
             g_active_npc->animation_flags = animation_pdata->flags;
             g_active_npc->queued_animation_frame = animation_pdata->frame;
         }
@@ -3253,7 +3253,7 @@ void npc_stand_still(void) {
             (AnimPdata*)pdata_of_proc(
                 g_active_npc->animation->proc);
 
-        if (animation->animation !=
+        if (animation->script !=
             get_animation(g_active_npc->data->idle_animation)) {
             transition_to_anim_script(
                 animation, get_animation(g_active_npc->data->idle_animation), 0, 0.05f);
@@ -3373,7 +3373,7 @@ void npc_run_punch_animation(
         animation_pdata = (AnimPdata*)pdata_of_proc(reaction->proc);
 
         if (animation_pdata != 0) {
-            AniData* animation = get_animation(animation_id);
+            AnimScript* animation = get_animation(animation_id);
 
             if (animation != 0) {
                 float final_frame =
@@ -3436,7 +3436,7 @@ void npc_shove_reaction_standard_setup(void) {
 void npc_run_shove_animation(int animation_id) {
     AnimPdata* animation_pdata =
         (AnimPdata*)pdata_of_proc(g_active_npc->animation->proc);
-    AniData* animation = get_animation(animation_id);
+    AnimScript* animation = get_animation(animation_id);
 
     if (animation != 0) {
         float final_frame = anim_script_lastframe(animation) - 10.0f;
@@ -3820,13 +3820,13 @@ void npc_blend_to_ani(
 
     if (aproc->pid != 0xA014) {
         if (NPC_EVENT_HAS_ACTIVE_ANIMATION(g_active_npc) != 0) {
-            AniData* target = get_animation(animation_id);
+            AnimScript* target = get_animation(animation_id);
             AnimPdata* animation =
                 (AnimPdata*)pdata_of_proc(
                     g_active_npc->animation->proc);
 
             animation->step = speed;
-            if (animation->animation != target ||
+            if (animation->script != target ||
                 animation->flags != flags || animation->step != speed) {
                 transition_to_anim_script(
                     animation, target, flags, blend);
@@ -4330,7 +4330,7 @@ void npc_travel_path(
                 AnimPdata* animation =
                     (AnimPdata*)pdata_of_proc(
                         g_active_npc->animation->proc);
-                AniData* target_animation;
+                AnimScript* target_animation;
 
                 animation->step = g_active_npc->path->speed;
                 if (g_active_npc->path->use_animation_override == 0) {
@@ -4345,7 +4345,7 @@ void npc_travel_path(
                     target_animation =
                         get_animation(g_active_npc->path->animation_override);
                 }
-                if (animation->animation != target_animation) {
+                if (animation->script != target_animation) {
                     transition_to_anim_script(
                         animation, target_animation, 0, 0.1f);
                     _mkproc_sleep_ticks = 1.0f;
@@ -4469,7 +4469,7 @@ float p_do_lip_synch(void) {
                 return -1.0f;
             }
             if (lip->mode == 3) {
-                AniData* animation =
+                AnimScript* animation =
                     lip->player.table[frame + 6];
 
                 if (animation != 0) {
@@ -4782,10 +4782,10 @@ static float p_wait_for_dialog(void) {
             npc->animation->dialog_sequence);
         unsigned int index;
         struct KonquestDialogAnimation* sequence;
-        AniData* saved_animation;
+        AnimScript* saved_animation;
         int saved_flags;
 
-        saved_animation = animation->animation;
+        saved_animation = animation->script;
         index = 0;
         sequence = npc->animation->dialog_sequence;
         saved_flags = animation->flags;
@@ -4827,7 +4827,7 @@ static float p_wait_for_dialog(void) {
             }
             break;
         }
-        if (animation->animation != saved_animation ||
+        if (animation->script != saved_animation ||
             (int)animation->flags != saved_flags) {
             animation->step = 1.0f;
             transition_to_anim_script(
@@ -4840,7 +4840,7 @@ static float p_wait_for_dialog(void) {
     while (npc->flags_1C_field_bit2) {
         _mkproc_sleep_ticks = 1.0f;
         aproc->vtbl->sleep();
-        if (animation->animation) {
+        if (animation->script) {
             advance_anim(animation);
             pose_anim(animation, 1);
         }
@@ -5031,7 +5031,7 @@ void npc_play_conversation_part(
                     monk->animation->proc, p_animate);
                 animation = (AnimPdata*)pdata_of_proc(
                     monk->animation->proc);
-                animation->animation = 0;
+                animation->script = 0;
                 animation->step = 1.0f;
                 set_anim_script(
                     animation,
@@ -5054,7 +5054,7 @@ void npc_play_conversation_part(
                 g_active_npc->animation->proc, p_animate);
             animation = (AnimPdata*)pdata_of_proc(
                 g_active_npc->animation->proc);
-            animation->animation = 0;
+            animation->script = 0;
             animation->step = 1.0f;
             set_anim_script(
                 animation,
@@ -5460,14 +5460,14 @@ void npc_attack(int attack_arg_a, int attack_arg_b) {
             g_active_npc->animation->object == 0 ? 0 :
             g_active_npc->animation->proc != 0;
         if (has_active_animation != 0) {
-            AniData* idle = get_animation(idle_animation);
+            AnimScript* idle = get_animation(idle_animation);
             AnimPdata* current =
                 (AnimPdata*)pdata_of_proc(
                     g_active_npc->animation->proc);
 
             float expected_step = 1.0f;
             current->step = expected_step;
-            if (current->animation != idle || current->flags != 0 ||
+            if (current->script != idle || current->flags != 0 ||
                 current->step != expected_step) {
                 transition_to_anim_script(
                     current, idle, 0, 0.05f);
@@ -5611,7 +5611,7 @@ void npc_set_anim_proc(MkProcEntryFn entry) {
 
 void npc_glitch_him_to_ani(
     KonquestNpcData* data, int animation_id, int flags) {
-    AniData* animation;
+    AnimScript* animation;
     KonquestNpc* npc = find_npc_by_data(data);
 
     animation = get_animation(animation_id);
@@ -5629,7 +5629,7 @@ void npc_glitch_him_to_ani(
 }
 
 void npc_glitch_to_ani(int animation_id, int flags) {
-    AniData* animation;
+    AnimScript* animation;
     KonquestNpc* npc;
 
     npc = g_active_npc;

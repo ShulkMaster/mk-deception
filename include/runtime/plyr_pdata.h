@@ -80,8 +80,6 @@ typedef struct FatalityRadiusCheck {
     float radius;
 } FatalityRadiusCheck;
 
-typedef FighterRuntimeData PlyrStatusData;
-
 #define PLYR_ANI_DIZZY 8
 #define PLYR_ANI_ICEBALL_END 9
 #define PLYR_ANI_BIG_BOSS_TAUNT 10
@@ -124,19 +122,7 @@ typedef FighterRuntimeData PlyrStatusData;
 typedef struct PlyrPdata {
     void* vtbl;
     unsigned int instance;
-    union {
-        struct {
-            union {
-                struct MkProc* player_proc;
-                struct MkProc* opponent_proc;
-            };
-            union {
-                unsigned int player_proc_instance;
-                unsigned int opponent_proc_instance;
-            };
-        };
-        MkProcLatch player_proc_latch;
-    };
+    MkProcLatch player_proc_latch;
     struct PlyrPdata* his_plyr_pdata;
     MkObj* his_obj;
     PlyrInfo* plyr_info;
@@ -184,13 +170,7 @@ typedef struct PlyrPdata {
     unsigned int limb_update_proc_instance;
     MkPtr* attach_proc_list;
     MkObjRef severed_limbs[15];
-    union {
-        MkObjRef held_by_object_latch;
-        struct {
-            int held_by_player;
-            int hold_state;
-        };
-    };
+    MkObjRef held_by_object_latch;
     int (*aux_update_callback)(void);
     PlyrWeaponImpactData* weapon_impact;
     int character_id;
@@ -268,7 +248,7 @@ typedef struct PlyrPdata {
     GlobalMoveset* fighter_definition;
     PlyrMirrorSlots* mirror_slots;
     PlyrStyleDefinition* active_move_display;
-    AniData* animation_data[PLYR_ANI_COUNT];
+    AnimScript* animation_data[PLYR_ANI_COUNT];
     AnimScript* face_animations[26];
     RwSphere shadow_sphere;
     Vec shadow_ground_point;
@@ -300,12 +280,7 @@ typedef struct PlyrPdata {
     int repeated_action_count;
     unsigned int previous_action;
     int death_type;
-    union {
-        unsigned int* status_flags;
-        PlyrStatusData* status_data;
-        FighterRuntimeData* runtime_data;
-        FighterAiTableContainer* ai_tables;
-    };
+    FighterRuntimeData* runtime_data;
     int fatality_shove_active;
     struct MkProc* jaw_monitor;
     unsigned int jaw_monitor_instance;

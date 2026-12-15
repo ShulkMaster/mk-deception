@@ -227,7 +227,7 @@ float pfx_kenshi_lift_smoke(void) {
     int last_vector_offset;
     MkObj* tracked_object;
     int vector_stride;
-    PfxEmitter* emitter;
+    PfxVmEmitter* emitter;
     float* destination_timers;
     float* source_timers;
     int index;
@@ -499,7 +499,7 @@ float pfx_react_falling_attach_smoke_to_bones_proc(void) {
     float* last_scale;
     int initial_cursor;
     Vec* source_velocities;
-    PfxEmitter* emitter;
+    PfxVmEmitter* emitter;
     Vec* destination_positions;
     Vec* last_velocity;
     Vec* source_positions;
@@ -712,7 +712,7 @@ void sh_start_grinder_meat_spew(Vec* position, PlyrPdata* player) {
 }
 
 float pfx_sh_grinder_meat_spew(void) {
-    PfxEmitter* emitter;
+    PfxVmEmitter* emitter;
     PfxColor* last_color;
     Vec* source_velocities;
     Vec* destination_velocities;
@@ -1110,7 +1110,7 @@ void sh_spawn_grinder_crush_blood(void) {
     int index;
     int field_stride;
     int vector_stride;
-    PfxEmitter* emitter;
+    PfxVmEmitter* emitter;
     float length_sq;
     float inverse_length;
     float speed;
@@ -1394,7 +1394,7 @@ static void sh_spawn_grinder_crush_chunks(void) {
     int index;
     int field_stride;
     int vector_stride;
-    PfxEmitter* emitter;
+    PfxVmEmitter* emitter;
     float length_sq;
     float inverse_length;
     float speed;
