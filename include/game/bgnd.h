@@ -7,7 +7,6 @@ typedef struct MkObj MkObj;
 typedef struct MkHdr MkHdr;
 typedef struct MkSobj MkSobj;
 typedef struct PlyrPdata PlyrPdata;
-typedef struct ScriptRawArgs ScriptRawArgs;
 typedef struct PlyrInfo PlyrInfo;
 typedef struct RpAtomic RpAtomic;
 typedef struct PebbleData PebbleData;
@@ -50,8 +49,6 @@ typedef struct LoadBgndCtx {
 extern "C" {
 #endif
 
-/* Critical Krypt / background entry points (Wave 2 NonMatching scaffold). */
-
 void bgnd_pfx_resume_effect(const char* name);
 void bgnd_pfx_reset_effect(const char* name);
 void bgnd_pebble_set_current_pebble(int player, int index);
@@ -69,7 +66,7 @@ void bgnd_clear_danger_zone_callback(PlyrPdata* pdata);
 void bgnd_rx_notify(PlyrInfo* player_info, int reaction,
                     unsigned int power_level, unsigned int flags);
 float bgnd_current_rx_get_info(int info_id);
-void bgnd_current_rx_set_info(int info_id, ScriptRawArgs* script_args, float value);
+void bgnd_current_rx_set_info(int info_id, float value);
 void pebble_get_pos(int player, int index, Vec* position);
 void pebble_set_pos(int player, int index, Vec* position);
 void pebble_set_vel(int player, int index, Vec* velocity);
@@ -109,7 +106,7 @@ void bgnd_append_texture_to_material_tbl(
 void bgnd_set_material_color(
     int model_index, unsigned int object_id, int red, int green,
     int blue, int alpha);
-void bgnd_fade_object(int object_id, ScriptRawArgs* script_args, float fade_step);
+void bgnd_fade_object(int object_id, float fade_step);
 void bgnd_replace_tex_with_wiff_and_ani(
     int object_id, const char* wiff_name, float frame_rate,
     int first_frame, int texture_type);
@@ -140,7 +137,7 @@ void sh_lower_level_pebble_unhide(void);
 void sh_lower_level_pebble_hide(void);
 void bgnd_add_new_normal_check_for_hider(
     float normal_x, float normal_y, float normal_z, float distance);
-void bgnd_init_pebbles(int player, unsigned int first, unsigned int end);
+void bgnd_init_pebbles(unsigned int player, unsigned int first, unsigned int end);
 void bgnd_unhide_sobj_list(unsigned int* object_ids);
 void load_bgnd_style(int player, const char* script_name);
 int is_bgnd_locked(int bgnd_id);
@@ -333,7 +330,7 @@ void bgnd_no_z_test(unsigned int);
 void bgnd_npc_set_pos(unsigned int, float, float, float);
 void bgnd_set_viewing_of_danger_zones(int enabled);
 void bgnd_sobj_set_rel_pos(unsigned int, float, float, float);
-int bgnd_get_obj_pointer(int);
+int bgnd_get_obj_pointer(int player);
 void bgnd_run_camera_script(int, int);
 void bgnd_clear_face_opponent_flags(void);
 void bgnd_hide_active_sobj(void);
@@ -401,7 +398,7 @@ void bgnd_set_collision_plane_for_launched_sobj(
     int test_type, unsigned int function_index, unsigned int argument);
 void bgnd_set_launch_velocity_based_on_sobj_pos(
     int velocity_index, unsigned int source_id, unsigned int target_id,
-    ScriptRawArgs* script_args, float horizontal_velocity, float vertical_velocity);
+    float horizontal_velocity, float vertical_velocity);
 void bgnd_set_sobj_launch_params(
     int velocity_index, int angle_index, unsigned int angle_source,
     float impact_scale, float angle_scale, float random_x, float random_y,
@@ -421,7 +418,7 @@ PebbleData* ncs_create_pebbles_with_sobj(MkSobj* object, unsigned int count);
 struct BgndPebbleControl* bgnd_create_pebbles_with_sobj(
     MkSobj* object, unsigned int player, int mode, unsigned int count);
 struct BgndPebbleMonitor* ncs_create_pebble_monitor_proc(
-    MkSobj* object, PebbleData* pebble_data, int mode, int count);
+    MkSobj* object, PebbleData* pebble_data, int mode, unsigned int count);
 void bgnd_create_danger_zone(
     int shape_type, unsigned int zone_index, unsigned int obstacle_id,
     float height, unsigned int collision_script_function);
@@ -475,4 +472,4 @@ extern ProfileUnlockBits64 default_pz_bgnd_bits;
 }
 #endif
 
-#endif /* GAME_BGND_H */
+#endif
