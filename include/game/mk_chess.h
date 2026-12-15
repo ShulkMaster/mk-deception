@@ -399,18 +399,7 @@ typedef struct ChessManagerInfo {
     ChessPiece* active_piece_by_side[2];
     ChessGameEventData event_data;
     ChessPiece* fight_defender;
-    union {
-        ScreenObjLatch spell_hud[19];
-        struct {
-            ScreenObjLatch bar_28;
-            ScreenObjLatch bar_30;
-            ScreenObjLatch bar_38;
-            char pad40[0x40];
-            ScreenObj* hud_cursor;
-            unsigned int hud_cursor_instance;
-            char pad88[0x38];
-        };
-    };
+    ScreenObjLatch spell_hud[19];
     ChessSpellState* spell;
     struct ChessDirectionState* directional_state;
     unsigned int clock;

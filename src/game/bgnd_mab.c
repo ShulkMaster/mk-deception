@@ -475,7 +475,7 @@ void skytemple_player_explode(
             effect->flag_bits.scaled = 1;
             effect->scale_x = 2.0f;
             effect->scale_y = 2.0f;
-            effect->flag_bits.bit5 = 1;
+            effect->flag_bits.flip_u = 1;
         }
     }
 

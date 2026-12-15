@@ -418,7 +418,7 @@ ScreenObj* load_wiff_screen_pfxobj(int a, int b, int oid, AniTextureControl** ou
     atc->screen_obj = obj;
     atc->screen_obj_instance = obj->instance;
     mk_insert((MkHdr*)atc, &ani_texture_control_list);
-    if (obj->flag_bits.bit5) {
+    if (obj->flag_bits.flip_u) {
         obj->pfx2d->scale_x = -1.0f;
         obj->pfx2d->mirror = 1;
     }
@@ -756,7 +756,7 @@ ScreenObj* load_2d_pfxobj_with_texture(int oid, RwTexture* texture, int flags, i
     Pfx2dObj* pfx;
     float texture_u;
     unsigned int ff;
-    ScreenObjDrawFlags* dflags;
+    ScreenObjFlags* dflags;
 
     obj = (ScreenObj*)get_mkhdr(&vtbl_mkpdata_screen_obj, sizeof(ScreenObj));
     if (obj != 0) {
@@ -779,7 +779,7 @@ ScreenObj* load_2d_pfxobj_with_texture(int oid, RwTexture* texture, int flags, i
     }
     obj->oid = oid;
     obj->flags_word = flags;
-    dflags = &obj->draw_flags;
+    dflags = &obj->flag_bits;
     dflags->on = 1;
     dflags->bit6 = 0;
     obj->priority = priority;
@@ -871,47 +871,36 @@ void pull_screen_obj(ScreenObj* obj) {
     }
 }
 
-ScreenObj* insert_2d_obj(ScreenObj* obj) {
-    ScreenObj* as_engine;
+int get_2d_obj_z_depth(ScreenObj* obj) {
+    MkVtable5* vtbl;
     ScreenObj* as_screen;
     StringObj* as_string;
+    ScreenObj* as_engine;
+
+    vtbl = obj->vtbl;
+    as_screen = vtbl == MK_VTABLE_ADDRESS(vtbl_mkpdata_screen_obj) ? obj : 0;
+    if (as_screen != 0) {
+        return as_screen->priority;
+    }
+    as_string = vtbl == MK_VTABLE_ADDRESS(vtbl_mkpdata_string_obj) ? (StringObj*)obj : 0;
+    if (as_string != 0) {
+        return as_string->priority;
+    }
+    as_engine = vtbl == MK_VTABLE_ADDRESS(vtbl_screen_engine) ? obj : 0;
+    if (as_engine != 0) {
+        return 0x11;
+    }
+    return 0;
+}
+
+ScreenObj* insert_2d_obj(ScreenObj* obj) {
     int pri;
-    MkVtable5* vtbl;
     ScreenObj* cur;
     MkPtr* insert;
-    int cur_pri;
     MkPtr* next;
     MkPtr* ptr;
 
-    vtbl = obj->vtbl;
-    if (vtbl == MK_VTABLE_ADDRESS(vtbl_mkpdata_screen_obj)) {
-        as_screen = obj;
-    } else {
-        as_screen = 0;
-    }
-    if (as_screen != 0) {
-        pri = as_screen->priority;
-    } else {
-        if (vtbl == MK_VTABLE_ADDRESS(vtbl_mkpdata_string_obj)) {
-            as_string = (StringObj*)obj;
-        } else {
-            as_string = 0;
-        }
-        if (as_string != 0) {
-            pri = as_string->priority;
-        } else {
-            if (vtbl == MK_VTABLE_ADDRESS(vtbl_screen_engine)) {
-                as_engine = obj;
-            } else {
-                as_engine = 0;
-            }
-            if (as_engine != 0) {
-                pri = 0x11;
-            } else {
-                pri = 0;
-            }
-        }
-    }
+    pri = get_2d_obj_z_depth(obj);
     if (pri == 0) {
         mk_append((MkHdr*)obj, &screen_obj_list);
         return obj;
@@ -925,36 +914,7 @@ ScreenObj* insert_2d_obj(ScreenObj* obj) {
                 discard_stale_mkptr(ptr);
                 ptr = next;
             } else {
-                vtbl = cur->vtbl;
-                if (vtbl == MK_VTABLE_ADDRESS(vtbl_mkpdata_screen_obj)) {
-                    as_screen = cur;
-                } else {
-                    as_screen = 0;
-                }
-                if (as_screen != 0) {
-                    cur_pri = as_screen->priority;
-                } else {
-                    if (vtbl == MK_VTABLE_ADDRESS(vtbl_mkpdata_string_obj)) {
-                        as_string = (StringObj*)cur;
-                    } else {
-                        as_string = 0;
-                    }
-                    if (as_string != 0) {
-                        cur_pri = as_string->priority;
-                    } else {
-                        if (vtbl == MK_VTABLE_ADDRESS(vtbl_screen_engine)) {
-                            as_engine = cur;
-                        } else {
-                            as_engine = 0;
-                        }
-                        if (as_engine != 0) {
-                            cur_pri = 0x11;
-                        } else {
-                            cur_pri = 0;
-                        }
-                    }
-                }
-                if (pri >= cur_pri) {
+                if (pri >= get_2d_obj_z_depth(cur)) {
                     insert = get_mkptr_owns_mkhdr((MkHdr*)obj);
                     insert_mkptr_before(insert, ptr);
                     return obj;
@@ -968,192 +928,11 @@ ScreenObj* insert_2d_obj(ScreenObj* obj) {
 }
 
 ScreenObj* insert_string_obj(ScreenObj* obj) {
-    MkPtr* ptr;
-    MkPtr* next;
-    ScreenObj* as_engine;
-    ScreenObj* as_screen;
-    StringObj* as_string;
-    MkVtable5* vtbl;
-    int pri;
-    MkVtable5* cur_vtbl;
-    int cur_pri;
-    MkPtr* insert;
-
-    vtbl = obj->vtbl;
-    if (vtbl == MK_VTABLE_ADDRESS(vtbl_mkpdata_screen_obj)) {
-        as_screen = obj;
-    } else {
-        as_screen = 0;
-    }
-    if (as_screen != 0) {
-        pri = as_screen->priority;
-    } else {
-        if (vtbl == MK_VTABLE_ADDRESS(vtbl_mkpdata_string_obj)) {
-            as_string = (StringObj*)obj;
-        } else {
-            as_string = 0;
-        }
-        if (as_string != 0) {
-            pri = as_string->priority;
-        } else {
-            if (vtbl == MK_VTABLE_ADDRESS(vtbl_screen_engine)) {
-                as_screen = obj;
-            } else {
-                as_screen = 0;
-            }
-            if (as_screen != 0) {
-                pri = 0x11;
-            } else {
-                pri = 0;
-            }
-        }
-    }
-    if (pri == 0) {
-        mk_append((MkHdr*)obj, &screen_obj_list);
-        return obj;
-    }
-    if (mklist_is_valid(&screen_obj_list)) {
-        ptr = screen_obj_list;
-        while (ptr != 0) {
-            if (ptr->instance != ptr->hdr->instance) {
-                next = ptr->next;
-                discard_stale_mkptr(ptr);
-                ptr = next;
-            } else {
-                cur_vtbl = ptr->hdr->vtbl;
-                if (cur_vtbl == MK_VTABLE_ADDRESS(vtbl_mkpdata_screen_obj)) {
-                    as_screen = (ScreenObj*)ptr->hdr;
-                } else {
-                    as_screen = 0;
-                }
-                if (as_screen != 0) {
-                    cur_pri = as_screen->priority;
-                } else {
-                    if (cur_vtbl == MK_VTABLE_ADDRESS(vtbl_mkpdata_string_obj)) {
-                        as_string = (StringObj*)ptr->hdr;
-                    } else {
-                        as_string = 0;
-                    }
-                    if (as_string != 0) {
-                        cur_pri = as_string->priority;
-                    } else {
-                        if (cur_vtbl == MK_VTABLE_ADDRESS(vtbl_screen_engine)) {
-                            as_engine = (ScreenObj*)ptr->hdr;
-                        } else {
-                            as_engine = 0;
-                        }
-                        if (as_engine != 0) {
-                            cur_pri = 0x11;
-                        } else {
-                            cur_pri = 0;
-                        }
-                    }
-                }
-                if (pri >= cur_pri) {
-                    insert = get_mkptr_owns_mkhdr((MkHdr*)obj);
-                    insert_mkptr_before(insert, ptr);
-                    return obj;
-                }
-                ptr = ptr->next;
-            }
-        }
-    }
-    mk_append((MkHdr*)obj, &screen_obj_list);
-    return obj;
+    return insert_2d_obj(obj);
 }
 
 ScreenObj* insert_screen_obj(ScreenObj* obj) {
-    MkPtr* ptr;
-    MkPtr* next;
-    ScreenObj* as_engine;
-    ScreenObj* as_screen;
-    StringObj* as_string;
-    MkVtable5* vtbl;
-    int pri;
-    int cur_pri;
-    MkPtr* insert;
-
-    vtbl = obj->vtbl;
-    if (vtbl == MK_VTABLE_ADDRESS(vtbl_mkpdata_screen_obj)) {
-        as_screen = obj;
-    } else {
-        as_screen = 0;
-    }
-    if (as_screen != 0) {
-        pri = as_screen->priority;
-    } else {
-        if (vtbl == MK_VTABLE_ADDRESS(vtbl_mkpdata_string_obj)) {
-            as_string = (StringObj*)obj;
-        } else {
-            as_string = 0;
-        }
-        if (as_string != 0) {
-            pri = as_string->priority;
-        } else {
-            if (vtbl == MK_VTABLE_ADDRESS(vtbl_screen_engine)) {
-                as_screen = obj;
-            } else {
-                as_screen = 0;
-            }
-            if (as_screen != 0) {
-                pri = 0x11;
-            } else {
-                pri = 0;
-            }
-        }
-    }
-    if (pri == 0) {
-        mk_append((MkHdr*)obj, &screen_obj_list);
-        return obj;
-    }
-    if (mklist_is_valid(&screen_obj_list)) {
-        ptr = screen_obj_list;
-        while (ptr != 0) {
-            if (ptr->instance != ptr->hdr->instance) {
-                next = ptr->next;
-                discard_stale_mkptr(ptr);
-                ptr = next;
-            } else {
-                MkVtable5* current_vtbl = ptr->hdr->vtbl;
-                if (current_vtbl == MK_VTABLE_ADDRESS(vtbl_mkpdata_screen_obj)) {
-                    as_screen = (ScreenObj*)ptr->hdr;
-                } else {
-                    as_screen = 0;
-                }
-                if (as_screen != 0) {
-                    cur_pri = as_screen->priority;
-                } else {
-                    if (current_vtbl == MK_VTABLE_ADDRESS(vtbl_mkpdata_string_obj)) {
-                        as_string = (StringObj*)ptr->hdr;
-                    } else {
-                        as_string = 0;
-                    }
-                    if (as_string != 0) {
-                        cur_pri = as_string->priority;
-                    } else {
-                        if (current_vtbl == MK_VTABLE_ADDRESS(vtbl_screen_engine)) {
-                            as_engine = (ScreenObj*)ptr->hdr;
-                        } else {
-                            as_engine = 0;
-                        }
-                        if (as_engine != 0) {
-                            cur_pri = 0x11;
-                        } else {
-                            cur_pri = 0;
-                        }
-                    }
-                }
-                if (pri >= cur_pri) {
-                    insert = get_mkptr_owns_mkhdr((MkHdr*)obj);
-                    insert_mkptr_before(insert, ptr);
-                    return obj;
-                }
-                ptr = ptr->next;
-            }
-        }
-    }
-    mk_append((MkHdr*)obj, &screen_obj_list);
-    return obj;
+    return insert_2d_obj(obj);
 }
 
 void unhide_screen_obj(ScreenObj* obj) {

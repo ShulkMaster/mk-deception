@@ -84,7 +84,7 @@ void mkscripts_destroy_bonematcher(MkHdr* bonematcher);
 void mkscripts_mkobj_insert_mkobj_cleanuplist(MkHdr* object, MkObj* owner);
 MkProc* plyr_spawn_his_anim_limb(
     struct PlyrInfo* player, int limb, int include_children,
-    AniData* animation_script, int transition, MkProcEntryFn entry,
+    AnimScript* animation_script, int transition, MkProcEntryFn entry,
     float animation_step);
 struct NcsLimbUpdatePdata* limb_sever_find_existing_update_proc(
     struct PlyrInfo* player, int limb, int proc_id);

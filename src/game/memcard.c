@@ -934,6 +934,10 @@ int init_memcard(void) {
     return ok;
 }
 
+void set_mu_access_progress(int progress) {
+    mu_access_progress = progress;
+}
+
 int get_mu_access_progress(void) {
     return mu_access_progress;
 }

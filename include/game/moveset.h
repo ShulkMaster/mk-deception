@@ -10,7 +10,7 @@ typedef struct MkObj MkObj;
 typedef struct MkPtr MkPtr;
 typedef struct ScriptSlot ScriptSlot;
 typedef struct WeaponDefinition WeaponDefinition;
-typedef struct AnimScript AniData;
+typedef struct AnimScript AnimScript;
 
 typedef struct AiFightstyleAttack {
     int opcode;
@@ -25,19 +25,13 @@ typedef struct PlyrStyleDefinition {
     WeaponDefinition* primary_weapon;
     WeaponDefinition* secondary_weapon;
     const char* style_sign_name;
-    union { int display_width; int style_sign_width; };
+    int style_sign_width;
     const char* style_section_name;
     const char* animation_section_name;
     int use_fighting_stance;
     float fields_20[2];
-    union {
-        float walk_forward_start_step;
-        float step;
-    };
-    union {
-        float walk_forward_start_weight;
-        float weight;
-    };
+    float walk_forward_start_step;
+    float walk_forward_start_weight;
     float walk_forward_start_frame;
     unsigned int field_34;
     float walk_backward_start_step;
@@ -58,8 +52,6 @@ typedef struct PlyrStyleDefinition {
     FighterAiTable ai_tables[14];
     AiFightstyleAttack attacks[25];
 } PlyrStyleDefinition;
-
-typedef PlyrStyleDefinition PlyrMoveBlendData;
 
 typedef struct BoneMatcherLatch {
     struct BoneMatcherState* matcher;
@@ -85,61 +77,52 @@ typedef struct PlyrMirrorSlots {
 } PlyrMirrorSlots;
 
 typedef struct GlobalMoveset {
-    union { unsigned int animation_header; int fighter_id; };
+    int fighter_id;
     PlyrStyleDefinition* definition;
     ScriptSlot* cmo;
     PlyrMirrorSlots mirror_slots;
     ScreenObj* style_sign;
     unsigned int style_sign_instance;
     union {
-        AniData* animation_data[78];
+        AnimScript* animation_data[78];
         struct {
             union {
-                AniData* primary_animations[57];
+                AnimScript* primary_animations[57];
                 struct {
-                    union { AniData* duck_exit_animation; AniData* standing_animation_script; };
-                    union {
-                        AniData* forced_step_animation;
-                        AniData* walk_forward_start;
-                    };
-                    AniData* walk_backward_start;
-                    AniData* strafe_left_start;
-                    AniData* strafe_right_start;
-                    AniData* walk_forward_loop;
-                    AniData* walk_backward_loop;
-                    AniData* strafe_left_loop;
-                    AniData* strafe_right_loop;
-                    AniData* weapon_block_animation;
-                    AniData* weapon_block_loop;
-                    AniData* animations_A0[2];
-                    AniData* duck_block_intro;
-                    AniData* duck_block_animation;
-                    AniData* weapon_block_reaction;
-                    AniData* animations_B4[4];
-                    AniData* duck_animation;
-                    AniData* animations_C8[11];
-                    AniData* spear_throw_start;
-                    AniData* spear_throw_loop;
-                    AniData* spear_throw_end;
-                    union {
-                        AniData* spear_hit;
-                        AniData* projectile_return_loop;
-                    };
-                    union {
-                        AniData* spear_tug_start;
-                        AniData* projectile_return_end;
-                    };
-                    AniData* spear_tug_loop;
-                    AniData* spear_tug_end;
-                    AniData* animations_110[18];
+                    AnimScript* duck_exit_animation;
+                    AnimScript* walk_forward_start;
+                    AnimScript* walk_backward_start;
+                    AnimScript* strafe_left_start;
+                    AnimScript* strafe_right_start;
+                    AnimScript* walk_forward_loop;
+                    AnimScript* walk_backward_loop;
+                    AnimScript* strafe_left_loop;
+                    AnimScript* strafe_right_loop;
+                    AnimScript* weapon_block_animation;
+                    AnimScript* weapon_block_loop;
+                    AnimScript* animations_A0[2];
+                    AnimScript* duck_block_intro;
+                    AnimScript* duck_block_animation;
+                    AnimScript* weapon_block_reaction;
+                    AnimScript* animations_B4[4];
+                    AnimScript* duck_animation;
+                    AnimScript* animations_C8[11];
+                    AnimScript* spear_throw_start;
+                    AnimScript* spear_throw_loop;
+                    AnimScript* spear_throw_end;
+                    AnimScript* spear_hit;
+                    AnimScript* spear_tug_start;
+                    AnimScript* spear_tug_loop;
+                    AnimScript* spear_tug_end;
+                    AnimScript* animations_110[18];
                 };
             };
             union {
-                AniData* alternate_animations[21];
+                AnimScript* alternate_animations[21];
                 struct {
-                    AniData* judo_throw_reaction;
-                    AniData* animations_15C[19];
-                    AniData* weapon_rest_animation;
+                    AnimScript* judo_throw_reaction;
+                    AnimScript* animations_15C[19];
+                    AnimScript* weapon_rest_animation;
                 };
             };
         };

@@ -751,7 +751,7 @@ done:
 
 MkProc* plyr_spawn_his_anim_limb(
     PlyrInfo* player, int limb, int include_children,
-    AniData* animation_script, int transition, MkProcEntryFn entry,
+    AnimScript* animation_script, int transition, MkProcEntryFn entry,
     float animation_step) {
     AnimPdata* animation;
     MkProc* proc;
@@ -2243,8 +2243,8 @@ int dkp_check_plyr_state_for_grab(PlyrPdata* player) {
     int state;
 
     if (f_fatality_was_done != 0 ||
-        g_game_info.plyr0.field_0C == 0.0f ||
-        g_game_info.plyr1.field_0C == 0.0f) {
+        g_game_info.plyr0.life == 0.0f ||
+        g_game_info.plyr1.life == 0.0f) {
         return 0;
     }
 

@@ -155,7 +155,7 @@ static void atm_init(void) {
     g_game_info.plyr1.player_index = 0x2C;
     g_game_info.plyr0.field_14 = zero;
     g_game_info.plyr1.field_14 = zero;
-    g_game_info.feature_flags.bits.powerbars_locked = zero;
+    g_game_info.feature_flags.powerbars_locked = zero;
     set_mode_of_play(0xD);
     atm_logo_tapped_out = zero;
     atm_movie_tapped_out = zero;
@@ -254,7 +254,7 @@ static void atm_old_mkda_logo(void) {
             if (start_item != 0 && start_item->instance != 0) {
                 start_item->typed_vtbl->destroy(start_item);
             }
-            g_game_info.feature_flags.bits.powerbars_locked = 0;
+            g_game_info.feature_flags.powerbars_locked = 0;
             reset_game_speed();
             snd_req(0x1B47);
             fade_to_black(4, 1);
@@ -291,23 +291,40 @@ static int gp_unlock_bit_set(unsigned long long bits, int bit) {
     return (bits & mask) != 0ull;
 }
 
-static inline int next_unlocked_bio(int* next_index,
-                                    unsigned long long unlocked) {
+static void pick_a_bio_character(int* bio_index, int* use_alt) {
+    static int next_bio_screen = -1;
+    int index;
+    int unlock_bit;
+
+    if (next_bio_screen < 0) {
+        next_bio_screen = randu0(0x1AU);
+    }
+
     for (;;) {
-        int index = *next_index;
-        int bit = bio_file_table[index].unlock_bit;
-        if (gp_unlock_bit_set(unlocked, bit) != 0) {
-            return index;
+        index = next_bio_screen;
+        if (gp_unlock_bit_set(gp_data.cat7.value, bio_file_table[index].unlock_bit) != 0) {
+            break;
         }
-        *next_index = index + 1;
-        if ((unsigned int)*next_index >= 0x1AU) {
-            *next_index = 0;
+        next_bio_screen = index + 1;
+        if ((unsigned int)next_bio_screen >= 0x1AU) {
+            next_bio_screen = 0;
         }
     }
+    *bio_index = index;
+
+    *use_alt = 0;
+    if (randu0(2U) != 0) {
+        unlock_bit = bio_file_table[next_bio_screen].unlock_bit;
+        if (gp_unlock_bit_set(gp_data.cat8.value, unlock_bit)) {
+            *use_alt = 1;
+        }
+    }
+
+    next_bio_screen++;
+    next_bio_screen = (unsigned int)next_bio_screen % 0x1AU;
 }
 
 static void atm_bio_screen(void) {
-    static int next_bio_screen = -1;
     int bio_index;
     int use_alt;
     int unlock_bit;
@@ -327,22 +344,7 @@ static void atm_bio_screen(void) {
     atm_init();
     g_game_info.assigned_player_count = 0;
 
-    if (next_bio_screen < 0) {
-        next_bio_screen = randu0(0x1AU);
-    }
-
-    bio_index = next_unlocked_bio(&next_bio_screen, gp_data.cat7.value);
-
-    use_alt = 0;
-    if (randu0(2U) != 0) {
-        unlock_bit = bio_file_table[next_bio_screen].unlock_bit;
-        if (gp_unlock_bit_set(gp_data.cat8.value, unlock_bit)) {
-            use_alt = 1;
-        }
-    }
-
-    next_bio_screen++;
-    next_bio_screen = (unsigned int)next_bio_screen % 0x1AU;
+    pick_a_bio_character(&bio_index, &use_alt);
     load_font(0);
 
     flasher = _create_mkproc_generic_tinystack(
@@ -547,7 +549,7 @@ static void pre_atm_flash(void) {
 static void atm_demo_puzzle(void) {
     atm_init();
     g_game_info.assigned_player_count = 0;
-    g_game_info.feature_flags.bits.powerbars_locked = 1;
+    g_game_info.feature_flags.powerbars_locked = 1;
     gamelogic_jump(3, p_puzzle_fighter);
 }
 
@@ -555,7 +557,7 @@ static void atm_demo_chess(void) {
     atm_init();
     g_game_info.assigned_player_count = 0;
     rnd_plyrs();
-    g_game_info.feature_flags.bits.powerbars_locked = 1;
+    g_game_info.feature_flags.powerbars_locked = 1;
     set_mode_of_play(9);
     gamelogic_jump(5, p_mk_chess);
 }
@@ -568,7 +570,7 @@ static void atm_demo_fight(void) {
     rnd_plyrs();
     bgnd = get_next_bgnd();
     g_game_info.bgnd_id = bgnd;
-    g_game_info.feature_flags.bits.powerbars_locked = 1;
+    g_game_info.feature_flags.powerbars_locked = 1;
     b_game_timer_off = 0;
     set_mode_of_play(0);
     gamelogic_jump(2, p_gamelogic);
@@ -624,7 +626,7 @@ float p_atm_start_button(void) {
     MkProc* proc;
 
     game = &g_game_info;
-    if (game->feature_flags.bits.powerbars_locked == 0) {
+    if (game->feature_flags.powerbars_locked == 0) {
         return sleep_ticks_neg_one;
     }
 
@@ -634,7 +636,7 @@ float p_atm_start_button(void) {
     }
 
     turn_controllers_off();
-    game->feature_flags.bits.powerbars_locked = 0;
+    game->feature_flags.powerbars_locked = 0;
     proc = aproc;
     proc->flags_bits.skip_if_paused = 1;
     pause_procs(1);
@@ -682,7 +684,7 @@ float p_attract_mode(void) {
     game->plyr1.player_index = 0x2C;
     game->plyr0.field_14 = zero;
     game->plyr1.field_14 = zero;
-    game->feature_flags.bits.powerbars_locked = zero;
+    game->feature_flags.powerbars_locked = zero;
     set_mode_of_play(0xD);
     atm_logo_tapped_out = zero;
     atm_movie_tapped_out = zero;

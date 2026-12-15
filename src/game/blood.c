@@ -144,7 +144,6 @@ struct BloodVelocityState {
     int point_index;
     union {
         unsigned int flags_word;
-        unsigned char flags;
         struct BloodVelocityFlags flag_bits;
     };
     int path_point;
@@ -1757,7 +1756,7 @@ void spawn_decal_emitter(
     MkProc* watcher_proc;
     struct DecalEmitterWatcherPdata* watcher;
     MkPfx* pfx;
-    PfxEmitter* emitter_vm;
+    PfxVmEmitter* emitter_vm;
     int emitter;
     int emitter_index;
     unsigned int handle;

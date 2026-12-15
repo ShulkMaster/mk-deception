@@ -2,7 +2,7 @@
 #define GAME_EJB_H
 
 typedef struct MkObj MkObj;
-typedef struct AnimScript AniData;
+typedef struct AnimScript AnimScript;
 typedef struct PlyrPdata PlyrPdata;
 typedef struct Vec Vec;
 typedef struct AnimPdata AnimPdata;
@@ -12,7 +12,7 @@ int is_plyr_airborn(MkObj* object, PlyrPdata* player);
 void face_opponent_now(void);
 int is_my_chest_to_screen(void);
 void ani_to_frame_x(float frame);
-void glitch_to_ani_frame(AniData* animation, int flags, float frame);
+void glitch_to_ani_frame(AnimScript* animation, int flags, float frame);
 void head_tracking_off(void);
 void glitch_to_stance(float blend_rate);
 void set_ani_speed(float speed);
@@ -24,7 +24,7 @@ int joypad_state_5(PlyrPdata* pdata);
 int am_i_flipped_or_turned(void);
 int am_i_flipped(void);
 void back_to_normal(void);
-void blend_to_ani(AniData* animation, int transition, float blend_rate);
+void blend_to_ani(AnimScript* animation, int transition, float blend_rate);
 int blend_to_stance(float blend_rate);
 void disable_this_move_exec(unsigned int move, int ticks);
 void enable_this_move_exec(unsigned int move);
@@ -98,7 +98,7 @@ void set_anim_hiframe(float frame);
 void check_to_register_miss(void);
 void set_collision_made_flag(void);
 int was_button_pressed(int button);
-void newani_to_frame_x(AniData* animation, float frame, float step, float weight, float blend, int flip_mode);
+void newani_to_frame_x(AnimScript* animation, float frame, float step, float weight, float blend, int flip_mode);
 void nudge_towards_him(float max_step);
 int am_i_duck_blocking(void);
 float j_getup_back_3(void);
@@ -122,7 +122,7 @@ void set_my_damage_multiplier(float multiplier);
 int was_i_hit_x_times(unsigned int hits);
 void adjust_his_damage_multiplier(float multiplier);
 void face_opponent_180(void);
-void two_player_animation(AniData* animation, float attacker_blend);
+void two_player_animation(AnimScript* animation, float attacker_blend);
 int ani_col_abort(float, int, float, float, int, float, int);
 void end_air_move(void);
 void init_3d_move_no_face(void);
@@ -160,18 +160,18 @@ float step_throw_into_check(void);
 int stay_down_check(void);
 void ejb_release_other_player(int reaction);
 float j_getup_front_4(void);
-void launch_n_land_ani(AniData* animation, float launch_frame, float launch_step, float landing_frame, int landing_animation, float velocity_y, float gravity, float blend);
+void launch_n_land_ani(AnimScript* animation, float launch_frame, float launch_step, float landing_frame, int landing_animation, float velocity_y, float gravity, float blend);
 void plyr_rotate_obj_y180(void);
 void ani_through_end(void);
 float back_rollup_check_reverse(void);
-float two_player_animation_flip(AniData* animation, float attacker_step);
-void blend_to_ani_nosleep(AniData* animation, int transition, float blend_rate);
+float two_player_animation_flip(AnimScript* animation, float attacker_step);
+void blend_to_ani_nosleep(AnimScript* animation, int transition, float blend_rate);
 void disable_joy_temp(int ticks);
 float p_chamber_to_stance_2(void);
 float j_getup_front_6(void);
 void uv_my_angle_y(Vec* direction, float angle_offset);
 float slamdown_reaction_max_hit_rules(void);
-float two_player_animation_blend(AniData*, float, float, int, int);
+float two_player_animation_blend(AnimScript*, float, float, int, int);
 int get_his_previous_state(void);
 void hit_START_chores( int first_sound, int second_sound, float shake_ticks, float shake_strength);
 void weapon_trail_off(void);
@@ -196,7 +196,7 @@ extern void face_position_now(Vec* position);
 void turn_me_pi(void);
 int my_pad_position(void);
 int disable_impale_check(void);
-void blend_to_ani_frame(AniData* animation, int flags, float blend, float frame);
+void blend_to_ani_frame(AnimScript* animation, int flags, float blend, float frame);
 void slow_ani_x_if_miss( float miss_speed, float hit_speed, float frame);
 void random_voice_him(int group);
 void set_his_damage_multiplier(float multiplier);
@@ -205,7 +205,7 @@ extern void create_wall_monitor(void);
 extern void player_postround_chores(void);
 extern void init_debug_variables(void);
 
-void glitch_to_ani(AniData* animation, int transition);
+void glitch_to_ani(AnimScript* animation, int transition);
 int am_i_airborn(void);
 void animpdata_ani_to_blend_frame(AnimPdata* anim, float blend_frames);
 void animpdata_ani_to_end_at1(AnimPdata* anim);
@@ -223,12 +223,12 @@ void ani_loop_more_frames(float frames);
 void slow_ani_x(float speed, float frame);
 void ani_to_fall_to_frame(float landing_frame, int sound_id, float target_frame);
 void force_forward(float force, int duration, float damping, int animation);
-float two_player_animation_match_attacker(AniData* animation, float attacker_step);
+float two_player_animation_match_attacker(AnimScript* animation, float attacker_step);
 
 void plyr_going_to_attack_with(const AiFightstyleAttack* action_ref);
 void setup_to_match_land_frame(float vertical_velocity, float gravity, float frames);
 
-void blend_to_ani_INOUT(AniData* in_animation, AniData* out_animation, float blend_rate,
+void blend_to_ani_INOUT(AnimScript* in_animation, AnimScript* out_animation, float blend_rate,
                         float in_speed, float out_speed);
 
 #endif

@@ -628,12 +628,12 @@ static float p_constrain_players(void) {
 
     if (CONSTRAIN_P1_OBJECT != 0 && CONSTRAIN_P2_OBJECT != 0) {
         if (CONSTRAIN_P1_OBJECT != 0 &&
-            g_game_info.plyr0.field_0C == 0.0f) {
+            g_game_info.plyr0.life == 0.0f) {
             get_bone_world_pos(
                 CONSTRAIN_P1_OBJECT, 0x10, &player_1_bone);
         }
         if (CONSTRAIN_P2_OBJECT != 0 &&
-            g_game_info.plyr1.field_0C == 0.0f) {
+            g_game_info.plyr1.life == 0.0f) {
             get_bone_world_pos(
                 CONSTRAIN_P2_OBJECT, 0x10, &player_2_bone);
         }
@@ -812,7 +812,7 @@ static void set_tightrope(Vec* direction) {
     tightrope_uv.z = direction->z;
     tightrope_perp_uv.x = tightrope_uv.z;
     tightrope_perp_uv.z = -tightrope_uv.x;
-    if (!g_game_info.feature_flags.bits.online_game) {
+    if (!g_game_info.feature_flags.online_game) {
         tightrope_dist =
             CONSTRAIN_P1_OBJECT->pos.value.x * tightrope_perp_uv.x +
             CONSTRAIN_P1_OBJECT->pos.value.y * tightrope_perp_uv.y +

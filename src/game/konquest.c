@@ -264,7 +264,7 @@ struct MonkStateData {
     int animation_event_frames[4];
     int animation_event_bones[4];
     int transition_order;
-    AniData* animation;
+    AnimScript* animation;
     float animation_step;
     int transition;
     MkProcEntryFn control_proc;
@@ -412,9 +412,9 @@ extern MkHdrVtable vtbl_konquest_pui;
 static MkHdrVtable vtbl_konquest_sobj_struct;
 static MkHdrVtable vtbl_konquest_obj;
 extern struct KonquestDayOfWeek days_of_week[7];
-AniData* konquest_animations[KONQUEST_ANI_COUNT];
+AnimScript* konquest_animations[KONQUEST_ANI_COUNT];
 struct KonquestSavedState konquest_save_data;
-AniData* konq_nis_anims[0x14];
+AnimScript* konq_nis_anims[0x14];
 static PlyrPdata pdata_monk;
 
 static int konquest_save_on_exit = 1;
@@ -6146,7 +6146,7 @@ static float p_load_hero_art_section(void) {
     return -1.0f;
 }
 
-MkProc* load_hero_model(AniData* animation_script) {
+MkProc* load_hero_model(AnimScript* animation_script) {
     int slot;
     int hero_age;
     MkObj* hero;
@@ -6420,7 +6420,7 @@ static inline void run_monk_move_frames(int initial_state)
     int current_state;
     int animation_complete;
 
-    if (anim_pdata->animation != monk_state_data[konquest_pdata->hero_state].animation) {
+    if (anim_pdata->script != monk_state_data[konquest_pdata->hero_state].animation) {
         transition_to_anim_script(
             anim_pdata,
             monk_state_data[konquest_pdata->hero_state].animation,
@@ -6542,7 +6542,7 @@ static float p_monk_meditate(void) {
                     hero->flags.bit09_6 = 1;
                     konquest_pdata->hero_state = 0;
                     hero->flags.still_move = 1;
-                    konquest_pdata->hero_anim->weight = 1.0f;
+                    konquest_pdata->hero_anim->obj_movement_weight = 1.0f;
                 }
                 break;
             }
@@ -7080,7 +7080,7 @@ static float p_collide_monk(void) {
             hero->pos.value.y = collision_position.y;
             hero->pos.value.z = collision_position.z;
             if (camera != 0) {
-                camera->flags_bits.pos_done = 0;
+                camera->flags.pos_done = 0;
             }
         }
 
@@ -7181,7 +7181,7 @@ static void adjust_shadow_for_new_time_of_day(
 
 float p_adjust_directional_light(void) {
     KonquestColorRow* light_table;
-    LightPdata* pdata;
+    MkxRpLight* pdata;
     MkObj* object;
     int last_row;
     int current_index;
@@ -7189,7 +7189,7 @@ float p_adjust_directional_light(void) {
     light_table = konquest_pdata->region_table->directional_light_table;
     last_row = get_row_count_for_table_by_pointer(
                    konquest_pdata->script_owner, light_table) - 1;
-    pdata = (LightPdata*)pdata_of_proc(aproc);
+    pdata = (MkxRpLight*)pdata_of_proc(aproc);
     if (pdata == 0) {
         return -1.0f;
     }
@@ -7344,13 +7344,13 @@ static void update_sun_moon_position(float angle) {
 float p_adjust_ambient_light(void) {
     KonquestColorRow* light_table;
     int last_row;
-    LightPdata* pdata;
+    MkxRpLight* pdata;
 
     light_table = konquest_pdata->region_table->ambient_light_table;
     last_row = get_row_count_for_table_by_pointer(
                    konquest_pdata->script_owner, light_table) -
                1;
-    pdata = (LightPdata*)pdata_of_proc(aproc);
+    pdata = (MkxRpLight*)pdata_of_proc(aproc);
     if (pdata == 0) {
         return -1.0f;
     }
@@ -7366,13 +7366,13 @@ float p_adjust_ambient_light(void) {
 float p_adjust_sky_ambient_light(void) {
     KonquestColorRow* light_table;
     int last_row;
-    LightPdata* pdata;
+    MkxRpLight* pdata;
 
     light_table = konquest_pdata->region_table->sky_ambient_light_table;
     last_row = get_row_count_for_table_by_pointer(
                    konquest_pdata->script_owner, light_table) -
                1;
-    pdata = (LightPdata*)pdata_of_proc(aproc);
+    pdata = (MkxRpLight*)pdata_of_proc(aproc);
     if (pdata == 0) {
         return -1.0f;
     }
@@ -7719,17 +7719,17 @@ static void move_forward(MkObj* hero, float magnitude) {
     if (magnitude < 0.625f) {
         request_monk_state_change(1);
         monk_state_data[1].animation_step = 0.5f + magnitude;
-        konquest_pdata->hero_anim->weight = 1.0f;
+        konquest_pdata->hero_anim->obj_movement_weight = 1.0f;
     } else {
         request_monk_state_change(2);
         if (run_pressed != 0) {
             float animation_speed = 1.8f * magnitude;
 
-            konquest_pdata->hero_anim->weight = animation_speed;
+            konquest_pdata->hero_anim->obj_movement_weight = animation_speed;
             monk_state_data[2].animation_step = animation_speed;
         } else {
             monk_state_data[2].animation_step = 1.5f * magnitude;
-            konquest_pdata->hero_anim->weight = 1.2f * magnitude;
+            konquest_pdata->hero_anim->obj_movement_weight = 1.2f * magnitude;
         }
         hero->flags.bit09_6 = 0;
     }
@@ -7752,7 +7752,7 @@ static void stop_moving(MkObj* hero) {
         hero->flags.bit09_6 = 1;
         konquest_pdata->hero_state = 0;
         hero->flags.still_move = 1;
-        konquest_pdata->hero_anim->weight = 1.0f;
+        konquest_pdata->hero_anim->obj_movement_weight = 1.0f;
     }
 }
 
@@ -12025,7 +12025,7 @@ void stop_chest_camera_script(void) {
 
     camera_pdata = get_pdata_of_camera();
     if (camera_pdata != 0 && find_mkproc_pid(0x9006) != 0) {
-        camera_pdata->flags_bits.konquest_mode = 1;
+        camera_pdata->flags.konquest_mode = 1;
         if (get_game_state() == 0x14) {
             set_interior_cam_pos_and_ang();
         }
@@ -13320,7 +13320,7 @@ void konquest_teleport_hero_to_location(Vec* target) {
             hero->flags.bit09_6 = 1;
             konquest_pdata->hero_state = 0;
             hero->flags.still_move = 1;
-            konquest_pdata->hero_anim->weight = 1.0f;
+            konquest_pdata->hero_anim->obj_movement_weight = 1.0f;
         }
         transition_to_anim_script(
             konquest_pdata->hero_anim,
@@ -13602,7 +13602,7 @@ void konquest_use_portal(
             hero->flags.bit09_6 = 1;
             konquest_pdata->hero_state = 0;
             hero->flags.still_move = 1;
-            konquest_pdata->hero_anim->weight = 1.0f;
+            konquest_pdata->hero_anim->obj_movement_weight = 1.0f;
         }
         transition_to_anim_script(
             konquest_pdata->hero_anim,
@@ -13859,7 +13859,7 @@ void konquest_hero_portal_in(void) {
             hero->flags.bit09_6 = 1;
             konquest_pdata->hero_state = 0;
             hero->flags.still_move = 1;
-            konquest_pdata->hero_anim->weight = 1.0f;
+            konquest_pdata->hero_anim->obj_movement_weight = 1.0f;
         }
         transition_to_anim_script(
             konquest_pdata->hero_anim,
@@ -13969,7 +13969,7 @@ static float p_konquest_fade_screen(void) {
     ScreenObj* object;
     int complete;
 
-    if (!g_game_info.feature_flags.bits.online_game &&
+    if (!g_game_info.feature_flags.online_game &&
         is_controller_removed() != 0) {
         return 1.0f;
     }

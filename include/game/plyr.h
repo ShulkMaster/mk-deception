@@ -10,7 +10,7 @@ typedef struct PlyrPdata PlyrPdata;
 PlyrPdata* get_mkpdata_plyr(void);
 void vdestroy_mkpdata_plyr(PlyrPdata* pdata);
 void init_mkpdata_plyrs(void);
-void plyr_spawn_anim(AniData* animation, MkProcEntryFn entry);
+void plyr_spawn_anim(AnimScript* animation, MkProcEntryFn entry);
 float p_animate_weapon_rest(void);
 float p_plyr_aux(void);
 float p_plyr_aux2(void);

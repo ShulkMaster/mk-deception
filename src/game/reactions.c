@@ -750,7 +750,7 @@ int reaction_xfer_him(int reaction, float damage_scale, int block_type) {
         }
         adjust_p1_life(-damage_scale);
         g_game_info.plyr0.slot.pdata->combo_damage += damage_scale;
-        if (g_game_info.plyr0.field_0C == 0.0f) {
+        if (g_game_info.plyr0.life == 0.0f) {
             blocked = 0;
         }
     } else {
@@ -772,7 +772,7 @@ int reaction_xfer_him(int reaction, float damage_scale, int block_type) {
         }
         adjust_p2_life(-damage_scale);
         g_game_info.plyr1.slot.pdata->combo_damage += damage_scale;
-        if (g_game_info.plyr1.field_0C == 0.0f) {
+        if (g_game_info.plyr1.life == 0.0f) {
             blocked = 0;
         }
     }
@@ -914,8 +914,8 @@ int reaction_xfer_him(int reaction, float damage_scale, int block_type) {
         if (block_type == 1) {
             bgnd_clear_danger_zone_callback(victim);
         }
-        if ((g_game_info.plyr0.field_0C == 0.0f ||
-             g_game_info.plyr1.field_0C == 0.0f) &&
+        if ((g_game_info.plyr0.life == 0.0f ||
+             g_game_info.plyr1.life == 0.0f) &&
             !both_special) {
             bgnd_clear_danger_zone_callback(victim);
         }
@@ -1175,7 +1175,7 @@ static float r_chest2_separate(void) {
         plyr_obj != 0 ? as_mkhdr(&plyr_obj->hdr) : 0);
     ground_me(plyr_obj != 0 ? as_mkhdr(&plyr_obj->hdr) : 0);
     force_away(0.1f, 9, 0.9f, 8);
-    plyr_anim_pdata->weight = 1.0f;
+    plyr_anim_pdata->obj_movement_weight = 1.0f;
     plyr_anim_pdata->step = 0.7f;
     glitch_to_ani(shared_ani[SHARED_ANI_CHEST_STUMBLE], 3);
     set_anim_hiframe(47.0f);
@@ -1480,7 +1480,7 @@ static float r_combo_breaker(void) {
     update_bone_hierarchy(
         plyr_obj != 0 ? as_mkhdr(&plyr_obj->hdr) : 0);
     ground_me(plyr_obj != 0 ? as_mkhdr(&plyr_obj->hdr) : 0);
-    plyr_anim_pdata->weight = 1.3f;
+    plyr_anim_pdata->obj_movement_weight = 1.3f;
     plyr_anim_pdata->step = 0.7f;
     face_opponent_now();
     got_hit_fx(2, 5, 2, 0, 0, 0.0f, 0);
@@ -1762,7 +1762,7 @@ static float r_cyrax_blade(void) {
     start_blood_particles(0x18, 0x10, plyr_pdata, plyr_obj);
     random_voice(3);
     blend_to_ani(his_pdata->animation_data[PLYR_ANI_REACTION], 3, 0.1f);
-    plyr_anim_pdata->weight = 0.0f;
+    plyr_anim_pdata->obj_movement_weight = 0.0f;
     plyr_anim_pdata->step = 0.75f;
     xfer_proc(plyr_anim_proc, p_animate);
     while (plyr_anim_pdata->frame < plyr_anim_pdata->high_frame - 20.0f &&
@@ -2184,7 +2184,7 @@ static float r_gut3_onfeet_hard(void) {
     plyr_obj->flags.launched = 0;
     blend_to_ani(shared_ani[SHARED_ANI_GUT_ON_FEET], 3, 0.33f);
     plyr_anim_pdata->step = 0.85f;
-    plyr_anim_pdata->weight = 1.6f;
+    plyr_anim_pdata->obj_movement_weight = 1.6f;
     ani_to_frame_x(24.0f);
     plyr_obj->flags.launched = 1;
     update_bone_hierarchy(
@@ -2233,7 +2233,7 @@ static float r_jax_piston_hi(void) {
     face_opponent_now();
     got_hit_fx(0, 1, 5, 4, 0, 0.025f, 0);
     blend_to_ani(shared_ani[SHARED_ANI_JAX_PISTON_HIGH], 3, 0.33f);
-    plyr_anim_pdata->weight = 0.0f;
+    plyr_anim_pdata->obj_movement_weight = 0.0f;
     ani_to_blend_frame(10.0f);
     aproc->vtbl->jump_sleep(p_blend_to_stance_in_10, 0.0f);
     return 0.0f;
@@ -2245,7 +2245,7 @@ static float r_jax_piston_lo(void) {
     got_hit_fx(2, 4, 5, 0, 0, 0.0f, 0);
     adjust_my_damage_multiplier(0.75f);
     blend_to_ani(shared_ani[SHARED_ANI_JAX_PISTON_LOW], 3, 0.2f);
-    plyr_anim_pdata->weight = 0.0f;
+    plyr_anim_pdata->obj_movement_weight = 0.0f;
     ani_to_frame_x(20.0f);
     plyr_pdata->summon_position_x = 15.0f;
     aproc->vtbl->jump_sleep(j_blend_to_stance_in_x, 0.0f);
@@ -2279,7 +2279,7 @@ static float chest_stumble_both(void) {
     update_bone_hierarchy(
         plyr_obj != 0 ? as_mkhdr(&plyr_obj->hdr) : 0);
     ground_me(plyr_obj != 0 ? as_mkhdr(&plyr_obj->hdr) : 0);
-    plyr_anim_pdata->weight = 1.3f;
+    plyr_anim_pdata->obj_movement_weight = 1.3f;
     plyr_anim_pdata->step = 0.7f;
     blend_to_ani_frame(shared_ani[SHARED_ANI_CHEST_STUMBLE], 3, 0.33f, 7.0f);
     set_anim_hiframe(47.0f);
@@ -2393,7 +2393,7 @@ static float r_subzero_iceball(void) {
         aproc->vtbl->jump_sleep(j_exit, 0.0f);
         return 0.0f;
     }
-    if (g_game_info.feature_flags.bits.online_game == 0 ? 0 : demo_interrupt) {
+    if (g_game_info.feature_flags.online_game == 0 ? 0 : demo_interrupt) {
         aproc->vtbl->jump_sleep(blend_to_stance_j_exit, 0.0f);
         return 0.0f;
     }

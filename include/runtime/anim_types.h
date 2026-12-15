@@ -6,7 +6,6 @@
 #include "runtime/mk_proc.h"
 
 typedef struct AnimTagFrame AnimTagFrame;
-typedef struct AnimScript AniData;
 typedef struct MkObj MkObj;
 typedef struct PlyrPdata PlyrPdata;
 
@@ -59,10 +58,7 @@ typedef struct AnimPdata {
     int auxiliary_track;
     unsigned int last_exec_tick;
     unsigned int updates_this_tick;
-    union {
-        AniData* animation;
-        AnimScript* script;
-    };
+    AnimScript* script;
     unsigned int flags;
     float previous_frame;
     float frame;
@@ -74,14 +70,8 @@ typedef struct AnimPdata {
     Vec anim_offset;
     float anim_angle;
     float field_60;
-    union {
-        float weight;
-        float obj_movement_weight;
-    };
-    union {
-        float weight_velocity;
-        float root_movement_weight;
-    };
+    float obj_movement_weight;
+    float root_movement_weight;
     AnimScript* old_script;
     unsigned int old_flags;
     float old_frame;

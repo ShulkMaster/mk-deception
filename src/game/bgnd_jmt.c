@@ -242,8 +242,8 @@ static float p_watch_cliffs(void) {
         can_fall = 0;
     } else if (g_game_info.pause_flag_bits.fatality_window == 1) {
         can_fall = 0;
-    } else if (g_game_info.plyr0.field_0C == 0.0f ||
-               g_game_info.plyr1.field_0C == 0.0f) {
+    } else if (g_game_info.plyr0.life == 0.0f ||
+               g_game_info.plyr1.life == 0.0f) {
         can_fall = 0;
     } else if (are_death_traps_on() == 0) {
         can_fall = 0;
@@ -310,8 +310,8 @@ int can_fallingcliff_fall(void) {
     if (g_game_info.pause_flag_bits.fatality_window == 1) {
         return 0;
     }
-    if (g_game_info.plyr0.field_0C == 0.0f ||
-        g_game_info.plyr1.field_0C == 0.0f) {
+    if (g_game_info.plyr0.life == 0.0f ||
+        g_game_info.plyr1.life == 0.0f) {
         return 0;
     }
     return are_death_traps_on() != 0;

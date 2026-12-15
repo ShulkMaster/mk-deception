@@ -778,12 +778,12 @@ static void load_pix_section_async(
 
 static float p_follow_camera(void) {
     MkObj* camera;
-    LightPdata* pdata;
+    MkxRpLight* pdata;
     MkObj* obj;
 
     camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
 
-    pdata = (LightPdata*)pdata_of_proc(aproc);
+    pdata = (MkxRpLight*)pdata_of_proc(aproc);
     if (pdata == 0) {
         return -1.0f;
     }
@@ -1830,7 +1830,7 @@ static float p_move_camera_and_open_coffin(void) {
     camera->target_ang.x = camera_angles.x;
     camera->target_ang.y = camera_angles.y;
     camera->target_ang.z = camera_angles.z;
-    camera->flags_bits.pos_done = 0;
+    camera->flags.pos_done = 0;
     _mkproc_sleep_ticks = 1.0f;
     aproc->vtbl->sleep();
 
@@ -2567,7 +2567,7 @@ static float p_monitor_krypt_characters(void) {
     if (camera == 0) {
         return -1.0f;
     }
-    if (pdata->elapsed_ticks >= pdata->delay_ticks && camera->flags_bits.pos_done != 0) {
+    if (pdata->elapsed_ticks >= pdata->delay_ticks && camera->flags.pos_done != 0) {
         character_names = get_data_table_by_name("krypt_character_names");
         character_scripts =
             get_data_table_by_name("krypt_character_info_table");

@@ -79,14 +79,14 @@ void ScreenObject::Render(ScreenRenderInfo* info) {
 
     xform = ext->transform;
     if (xform != 0) {
-        local.colorScale[0] = info->colorScale[0] * xform->colorScale[0];
-        local.colorScale[1] = info->colorScale[1] * xform->colorScale[1];
-        local.colorScale[2] = info->colorScale[2] * xform->colorScale[2];
-        local.colorScale[3] = info->colorScale[3] * xform->colorScale[3];
-        local.colorTranslation[0] = info->colorTranslation[0] + xform->colorTranslation[0];
-        local.colorTranslation[1] = info->colorTranslation[1] + xform->colorTranslation[1];
-        local.colorTranslation[2] = info->colorTranslation[2] + xform->colorTranslation[2];
-        local.colorTranslation[3] = info->colorTranslation[3] + xform->colorTranslation[3];
+        local.colorScale.x = info->colorScale.x * xform->colorScale.x;
+        local.colorScale.y = info->colorScale.y * xform->colorScale.y;
+        local.colorScale.z = info->colorScale.z * xform->colorScale.z;
+        local.colorScale.w = info->colorScale.w * xform->colorScale.w;
+        local.colorTranslation.x = info->colorTranslation.x + xform->colorTranslation.x;
+        local.colorTranslation.y = info->colorTranslation.y + xform->colorTranslation.y;
+        local.colorTranslation.z = info->colorTranslation.z + xform->colorTranslation.z;
+        local.colorTranslation.w = info->colorTranslation.w + xform->colorTranslation.w;
         local.flags = info->flags | m_flags;
         local.matrixStack = m_matrixStack;
         info = &local;
@@ -135,14 +135,14 @@ void ScreenObject::SetColorScale(SEVec4_t* color) {
     if (xform == 0) {
         return;
     }
-    xform->colorScale[0] = color->x;
-    xform->colorScale[1] = color->y;
-    xform->colorScale[2] = color->z;
-    xform->colorScale[3] = color->w;
-    Clamp01(&m_ext->transform->colorScale[0]);
-    Clamp01(&m_ext->transform->colorScale[1]);
-    Clamp01(&m_ext->transform->colorScale[2]);
-    Clamp01(&m_ext->transform->colorScale[3]);
+    xform->colorScale.x = color->x;
+    xform->colorScale.y = color->y;
+    xform->colorScale.z = color->z;
+    xform->colorScale.w = color->w;
+    Clamp01(&m_ext->transform->colorScale.x);
+    Clamp01(&m_ext->transform->colorScale.y);
+    Clamp01(&m_ext->transform->colorScale.z);
+    Clamp01(&m_ext->transform->colorScale.w);
     m_flags |= 1;
 }
 
@@ -153,14 +153,14 @@ void ScreenObject::SetColorTranslation(SEVec4_t* color) {
     if (xform == 0) {
         return;
     }
-    xform->colorTranslation[0] = color->x;
-    xform->colorTranslation[1] = color->y;
-    xform->colorTranslation[2] = color->z;
-    xform->colorTranslation[3] = color->w;
-    Clamp01(&m_ext->transform->colorTranslation[0]);
-    Clamp01(&m_ext->transform->colorTranslation[1]);
-    Clamp01(&m_ext->transform->colorTranslation[2]);
-    Clamp01(&m_ext->transform->colorTranslation[3]);
+    xform->colorTranslation.x = color->x;
+    xform->colorTranslation.y = color->y;
+    xform->colorTranslation.z = color->z;
+    xform->colorTranslation.w = color->w;
+    Clamp01(&m_ext->transform->colorTranslation.x);
+    Clamp01(&m_ext->transform->colorTranslation.y);
+    Clamp01(&m_ext->transform->colorTranslation.z);
+    Clamp01(&m_ext->transform->colorTranslation.w);
     m_flags |= 1;
 }
 

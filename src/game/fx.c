@@ -515,7 +515,6 @@ static void update_skewer_positions(int player) {
     union {
         int value;
         ScreenObjFlags flag_bits;
-        ScreenObjDrawFlags draw_flags;
     } flags;
 
     flags.value = 0;
@@ -523,7 +522,7 @@ static void update_skewer_positions(int player) {
         p1_body = MK_LIVE(p1_skewer_item.object, p1_skewer_item.instance);
 
         if (p1_body == 0) {
-            flags.draw_flags.flip_u = 0;
+            flags.flag_bits.flip_u = 0;
             flags.flag_bits.scaled = 1;
             p1_body = load_2d_pfxobj(
                 0x10005, 0x2052, 0x2001A, flags.value, 0x2B);
@@ -554,7 +553,7 @@ static void update_skewer_positions(int player) {
                 player_data = g_game_info.plyr0.slot.pdata;
                 if (player_data->active_move_display != 0) {
                     p1_body->scale_x =
-                        (float)(player_data->active_move_display->display_width +
+                        (float)(player_data->active_move_display->style_sign_width +
                                 SKEWER_LEFT_OVERHANG +
                                 SKEWER_RIGHT_OVERHANG) / 8.0f;
                 }
@@ -568,14 +567,14 @@ static void update_skewer_positions(int player) {
         p2_body = MK_LIVE(p2_skewer_item.object, p2_skewer_item.instance);
 
         if (p2_body == 0) {
-            flags.draw_flags.flip_u = 0;
+            flags.flag_bits.flip_u = 0;
             flags.flag_bits.scaled = 1;
             p2_body = load_2d_pfxobj(
                 0x10005, 0x2053, 0x2001A, flags.value, 0x2B);
             if (p2_body != 0) {
                 p2_skewer_item.object = p2_body;
                 p2_skewer_item.instance = p2_body->instance;
-                flags.draw_flags.flip_u = 1;
+                flags.flag_bits.flip_u = 1;
                 flags.flag_bits.scaled = 0;
                 p2_tip = load_2d_pfxobj(
                     0x10005, 0x2053, 0x2001B,
@@ -639,7 +638,7 @@ static void clear_p1_fstyle_sign(void) {
 
     if (player_fstyle_sign[0] != 0) {
         width = g_game_info.plyr0.slot.pdata
-            ->active_move_display->display_width;
+            ->active_move_display->style_sign_width;
         while (player_fstyle_sign[0]->x > width) {
             player_fstyle_sign[0]->x -= 0x1E;
             update_skewer_positions(0);

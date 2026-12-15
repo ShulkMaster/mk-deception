@@ -1014,8 +1014,8 @@ static void pz_fighter_dash_back_fast(void) {
     snd_req(0xD71);
     blend_to_ani(shared_ani[SHARED_ANI_DASH_BACK], 3, 0.2f);
     plyr_anim_pdata->step = 0.9f;
-    plyr_anim_pdata->weight_velocity = 0.0f;
-    plyr_anim_pdata->weight = 1.0f;
+    plyr_anim_pdata->root_movement_weight = 0.0f;
+    plyr_anim_pdata->obj_movement_weight = 1.0f;
     ani_to_frame_x(12.0f);
     init_air_move();
     ani_to_frame_x(17.0f);
@@ -1032,8 +1032,8 @@ static void pz_fighter_large_dash_back_fast(void) {
     snd_req(0xD71);
     blend_to_ani(shared_ani[SHARED_ANI_DASH_BACK], 3, 0.2f);
     plyr_anim_pdata->step = 0.75f;
-    plyr_anim_pdata->weight_velocity = 0.0f;
-    plyr_anim_pdata->weight = 1.8f;
+    plyr_anim_pdata->root_movement_weight = 0.0f;
+    plyr_anim_pdata->obj_movement_weight = 1.8f;
     ani_to_frame_x(12.0f);
     init_air_move();
     ani_to_frame_x(17.0f);
@@ -2141,7 +2141,7 @@ void pz_fighter_walk_FB_true(
         blend_to_ani(
             plyr_pdata->fighter_definition->walk_forward_start, 0x23, 0.2f);
         plyr_anim_pdata->step = forward_speed;
-        plyr_anim_pdata->weight = object_weight_setting;
+        plyr_anim_pdata->obj_movement_weight = object_weight_setting;
         ani_to_frame_x_call(
             face_opponent_now, plyr_anim_pdata->high_frame - 13.0f);
     } else {
@@ -2151,7 +2151,7 @@ void pz_fighter_walk_FB_true(
             plyr_pdata->fighter_definition->walk_backward_start, 0x23,
             0.2f);
         plyr_anim_pdata->step = backward_speed;
-        plyr_anim_pdata->weight = object_weight_setting;
+        plyr_anim_pdata->obj_movement_weight = object_weight_setting;
         ani_to_frame_x_call(
             face_opponent_now, plyr_anim_pdata->high_frame - 14.0f);
     }
@@ -2180,7 +2180,7 @@ void pz_fighter_walk_FB_true(
     }
     ani_to_frame_x_call(
         face_opponent_now, plyr_anim_pdata->high_frame - 10.0f);
-    plyr_anim_pdata->weight = object_weight_setting;
+    plyr_anim_pdata->obj_movement_weight = object_weight_setting;
 }
 
 float pz_fighter_perform_scripted_move(void) {
@@ -2588,7 +2588,7 @@ static float pz_fighter_jax_attack_start(void) {
     g_global_projectile->launch_immediately = 1;
     ani_to_end();
     blend_to_ani(
-        plyr_pdata->fighter_definition->projectile_return_loop, 0, 0.1f);
+        plyr_pdata->fighter_definition->spear_hit, 0, 0.1f);
     ticks = 0;
     do {
         ani_1_frame();
@@ -2600,7 +2600,7 @@ static float pz_fighter_jax_attack_start(void) {
         ticks++;
     } while (ticks < 125);
     blend_to_ani(
-        plyr_pdata->fighter_definition->projectile_return_end, 3, 0.1f);
+        plyr_pdata->fighter_definition->spear_tug_start, 3, 0.1f);
     ani_to_blend_frame(15.0f);
     blend_to_stance(0.15f);
     aproc->vtbl->jump_sleep(pz_fighter_exit, 0.0f);

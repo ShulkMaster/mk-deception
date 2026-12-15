@@ -26,8 +26,6 @@ typedef struct PfxSlot {
     struct PfxSlotFlagBits flag_bits;
 } PfxSlot;
 
-typedef PfxVmEmitter PfxEmitter;
-
 typedef struct MkPfx MkPfx;
 
 struct PfxCloneFlagBits {
@@ -123,7 +121,9 @@ void mkpfx_camera_end(void);
 void mkpfx_camera_begin(void);
 void mkpfx_set_environment(void);
 MkHdr* pfx_get_emitter_obj(MkPfx* pfx, int index);
+void destroy_pfx_clone(PfxClone* clone);
 void vdestroy_pfx_clone(PfxClone* clone);
+void destroy_pfx(MkPfx* pfx);
 void vdestroy_pfx(MkPfx* pfx);
 void render_pfx_clone(PfxClone* clone);
 #ifdef __cplusplus

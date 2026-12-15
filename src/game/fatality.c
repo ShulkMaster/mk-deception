@@ -98,7 +98,7 @@
 
 static MslSoundHandle fatality_loop_sound;
 int fatality_anim_slot;
-static AniData* fatality_anim_script;
+static AnimScript* fatality_anim_script;
 
 typedef struct FatalityFakeBoneMatcher FatalityFakeBoneMatcher;
 
@@ -372,7 +372,7 @@ static void start_loading_fatality_anims(int secondary) {
         unload_section_slot_file(fatality_anim_slot, file_count);
     }
     load_ssf(fatalityanims_file_table);
-    definition = fatality_state.player->status_data->fatality_definition;
+    definition = fatality_state.player->runtime_data->fatality_definition;
     section = find_section_by_name(
         secondary ? definition->secondary_section : definition->primary_section);
     add_anim_section_async(
@@ -434,12 +434,12 @@ static void post_init_fatality_world(void) {
     destroy_mkprocs_pid(0x2026);
     g_game_info.plyr0.slot.pdata->impaled_projectile_state = 0;
     g_game_info.plyr1.slot.pdata->impaled_projectile_state = 0;
-    if (g_game_info.plyr0.slot.pdata != 0 && g_game_info.plyr0.slot.pdata->status_data != 0 &&
-        g_game_info.plyr0.slot.pdata->status_data->reaction_cleanup != 0) {
+    if (g_game_info.plyr0.slot.pdata != 0 && g_game_info.plyr0.slot.pdata->runtime_data != 0 &&
+        g_game_info.plyr0.slot.pdata->runtime_data->reaction_cleanup != 0) {
         run_reaction_cleanup_function(g_game_info.plyr0.slot.pdata);
     }
-    if (g_game_info.plyr1.slot.pdata != 0 && g_game_info.plyr1.slot.pdata->status_data != 0 &&
-        g_game_info.plyr1.slot.pdata->status_data->reaction_cleanup != 0) {
+    if (g_game_info.plyr1.slot.pdata != 0 && g_game_info.plyr1.slot.pdata->runtime_data != 0 &&
+        g_game_info.plyr1.slot.pdata->runtime_data->reaction_cleanup != 0) {
         run_reaction_cleanup_function(g_game_info.plyr1.slot.pdata);
     }
     stop_tunes();
@@ -479,7 +479,7 @@ float start_fatality(void) {
     } else {
         start_loading_fatality_anims(0);
         post_init_fatality_world();
-        definition = plyr_pdata->status_data->fatality_definition;
+        definition = plyr_pdata->runtime_data->fatality_definition;
         if (definition->primary_script != 0 &&
             definition->primary_script != 0xFFFFFFFFU &&
             (definition->primary_victim_script == 0 ||
@@ -505,7 +505,7 @@ float start_2nd_fatality(void) {
     } else {
         start_loading_fatality_anims(1);
         post_init_fatality_world();
-        definition = plyr_pdata->status_data->fatality_definition;
+        definition = plyr_pdata->runtime_data->fatality_definition;
         if (definition->secondary_script != 0 &&
             definition->secondary_script != 0xFFFFFFFFU &&
             (definition->secondary_victim_script == 0 ||
@@ -524,7 +524,7 @@ float start_2nd_fatality(void) {
 
 float start_suicide(void) {
     BgndMisc* section_script;
-    AniData* camera_script;
+    AnimScript* camera_script;
     unsigned int camera_index;
 
     g_game_info.field_200 = 3;
@@ -532,8 +532,8 @@ float start_suicide(void) {
         g_game_info.field_200 = 0;
     } else {
         post_init_fatality_world();
-        if (plyr_pdata->status_data->fatality_definition->suicide_script != 0 &&
-            plyr_pdata->status_data->fatality_definition->suicide_script != 0xFFFFFFFFU) {
+        if (plyr_pdata->runtime_data->fatality_definition->suicide_script != 0 &&
+            plyr_pdata->runtime_data->fatality_definition->suicide_script != 0xFFFFFFFFU) {
             if (is_my_chest_to_screen() == 0) {
                 plyr_anim_pdata->flags ^= 0x08;
                 plyr_obj->flags.bit0A_6 ^= 1;
@@ -586,17 +586,17 @@ float start_suicide(void) {
             if (plyr_pdata->character_id == 0x1B) {
                 if (plyr_pdata->sidekick_active == 0) {
                     cmdscript_setup_execution(
-                        plyr_pdata->cmo, plyr_pdata->status_data->fatality_definition->suicide_script);
+                        plyr_pdata->cmo, plyr_pdata->runtime_data->fatality_definition->suicide_script);
                     cmdscript_execute(plyr_pdata->cmo);
                 } else {
                     cmdscript_setup_execution(
                         plyr_pdata->cmo,
-                        plyr_pdata->status_data->fatality_definition->suicide_sidekick_script);
+                        plyr_pdata->runtime_data->fatality_definition->suicide_sidekick_script);
                     cmdscript_execute(plyr_pdata->cmo);
                 }
             } else {
                 cmdscript_setup_execution(
-                    plyr_pdata->cmo, plyr_pdata->status_data->fatality_definition->suicide_script);
+                    plyr_pdata->cmo, plyr_pdata->runtime_data->fatality_definition->suicide_script);
                 cmdscript_execute(plyr_pdata->cmo);
             }
         }
@@ -639,8 +639,8 @@ static int init_fatality_world(void) {
     fatality_state.player_info =
         plyr_pdata->his_plyr_pdata->plyr_info;
     fatality_state.victim_object = his_obj;
-    process = MK_HDR_LIVE(plyr_pdata->player_proc,
-                          plyr_pdata->player_proc_instance);
+    process = MK_HDR_LIVE(plyr_pdata->player_proc_latch.proc,
+                          plyr_pdata->player_proc_latch.instance);
     fatality_state.victim_proc = process;
     process = MK_HDR_LIVE(his_pdata->anim_proc, his_pdata->anim_proc_instance);
     fatality_state.victim_anim_proc = process;
@@ -670,7 +670,7 @@ static void run_fatality_sequence(
     unsigned int main_script, unsigned int victim_script) {
     BgndMisc* section_script;
     CmdScript* victim_cmdscript;
-    AniData* camera_script;
+    AnimScript* camera_script;
     MkObj* attacker;
     int pal_mode;
     unsigned int camera_index;
@@ -816,11 +816,11 @@ void fatality_release_other_player(void) {
 }
 
 int fatality_check_distance(unsigned int action) {
-    PlyrStatusData* status;
+    FighterRuntimeData* status;
     float squared_distance;
     float distance;
 
-    status = plyr_pdata->status_data;
+    status = plyr_pdata->runtime_data;
     squared_distance = xz_distance_between_players();
     distance = gxMathFastSqrt(squared_distance);
     if (action == (unsigned int)do_my_fatality) {

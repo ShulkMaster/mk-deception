@@ -255,7 +255,7 @@ typedef struct ChessScaleMessagePdata {
     int fade_after_midpoint;
 } ChessScaleMessagePdata;
 
-AniData** mkc_animations;
+AnimScript** mkc_animations;
 extern int g_active_team;
 extern int G_BOARD_GAME_BIGSTACK_COUNTER;
 
@@ -285,8 +285,8 @@ struct ChessButtonsMessage {
     unsigned char spell_field_5c;
 };
 
-AniData* mkc_anims[89];
-AniData* mkc_in_fight_anims[89];
+AnimScript* mkc_anims[89];
+AnimScript* mkc_in_fight_anims[89];
 static struct ChessButtonsMessage __chess_buttons_msg;
 static struct ChessTeamMessage __chess_team_msg;
 static struct ChessTrapMessage __chess_trap_msg;
@@ -978,19 +978,19 @@ static inline void mk_chess_close_spell_bars_vertical(ChessSpellState* hud, int 
     ScreenObj* image;
     turn_controllers_off();
     hud->countdown += hud->field_14;
-    image = MK_LIVE(mk_chess_pdata->manager.bar_38.object, mk_chess_pdata->manager.bar_38.instance);
+    image = MK_LIVE(mk_chess_pdata->manager.spell_hud[2].object, mk_chess_pdata->manager.spell_hud[2].instance);
     unhide_screen_obj(image);
     image->y += 8;
     image->scale_y -= 0.07f;
-    image = MK_LIVE(mk_chess_pdata->manager.bar_28.object, mk_chess_pdata->manager.bar_28.instance);
+    image = MK_LIVE(mk_chess_pdata->manager.spell_hud[0].object, mk_chess_pdata->manager.spell_hud[0].instance);
     unhide_screen_obj(image);
     image->y -= hud->countdown;
-    image = MK_LIVE(mk_chess_pdata->manager.bar_30.object, mk_chess_pdata->manager.bar_30.instance);
+    image = MK_LIVE(mk_chess_pdata->manager.spell_hud[1].object, mk_chess_pdata->manager.spell_hud[1].instance);
     unhide_screen_obj(image);
     image->y += hud->countdown;
     if (image->y > screen_height / 2 - 32) {
         image->y = screen_height / 2 - 32;
-        hide_screen_obj(MK_LIVE(mk_chess_pdata->manager.bar_38.object, mk_chess_pdata->manager.bar_38.instance));
+        hide_screen_obj(MK_LIVE(mk_chess_pdata->manager.spell_hud[2].object, mk_chess_pdata->manager.spell_hud[2].instance));
         hud->state = next_state;
         snd_req(0x397);
         if (hud->side == 1) {
@@ -1009,14 +1009,14 @@ static inline int mk_chess_close_spell_bars_horizontal(ChessSpellState* hud)
     ScreenObj* image;
     turn_controllers_off();
     hud->countdown += hud->field_14;
-    image = MK_LIVE(mk_chess_pdata->manager.bar_28.object, mk_chess_pdata->manager.bar_28.instance);
+    image = MK_LIVE(mk_chess_pdata->manager.spell_hud[0].object, mk_chess_pdata->manager.spell_hud[0].instance);
     image->x += hud->countdown;
-    image = MK_LIVE(mk_chess_pdata->manager.bar_30.object, mk_chess_pdata->manager.bar_30.instance);
+    image = MK_LIVE(mk_chess_pdata->manager.spell_hud[1].object, mk_chess_pdata->manager.spell_hud[1].instance);
     image->x += hud->countdown;
     if (image->x < -255 || image->x > screen_width) {
         hide_screen_obj(image);
-        hide_screen_obj(MK_LIVE(mk_chess_pdata->manager.bar_28.object, mk_chess_pdata->manager.bar_28.instance));
-        hide_screen_obj(MK_LIVE(mk_chess_pdata->manager.bar_38.object, mk_chess_pdata->manager.bar_38.instance));
+        hide_screen_obj(MK_LIVE(mk_chess_pdata->manager.spell_hud[0].object, mk_chess_pdata->manager.spell_hud[0].instance));
+        hide_screen_obj(MK_LIVE(mk_chess_pdata->manager.spell_hud[2].object, mk_chess_pdata->manager.spell_hud[2].instance));
         return 1;
     }
     return 0;
@@ -1085,7 +1085,7 @@ static float p_mk_chess_fade_images(void);
 static inline void mk_chess_start_pick_image_fade(ChessSpellState* hud, float (*completed)(void))
 {
     ChessImageFadePdata* fade;
-    mk_insert((MkHdr*)MK_LIVE(mk_chess_pdata->manager.hud_cursor, mk_chess_pdata->manager.hud_cursor_instance), &hud->images);
+    mk_insert((MkHdr*)MK_LIVE(mk_chess_pdata->manager.spell_hud[11].object, mk_chess_pdata->manager.spell_hud[11].instance), &hud->images);
     if (_create_mkproc_generic_tinystack(0xC022, 31, p_mk_chess_fade_images,
             sizeof(ChessImageFadePdata), (MkHdr**)&fade) != 0) {
         fade->images = &hud->images;
@@ -3703,7 +3703,7 @@ static void mk_chess_game_over(void) {
         gamelogic_jump(0, p_attract_mode);
         return;
     }
-    if (g_game_info.feature_flags.bits.online_game == 0) ck_do_profile_save();
+    if (g_game_info.feature_flags.online_game == 0) ck_do_profile_save();
     gamelogic_jump(5, p_mk_chess_game_over);
 }
 
@@ -3833,7 +3833,7 @@ static float p_mk_chess_fade_single_piece(void) {
 
 
 int mk_chess_allow_setting_of_viewing_quadrant(void) {
-    return g_game_info.feature_flags.bits.online_game == 0;
+    return g_game_info.feature_flags.online_game == 0;
 }
 
 
@@ -6729,7 +6729,7 @@ static void mk_chess_request_for_target(ChessSpellState* hud) {
 static unsigned int mk_chess_spell_hud_handle_bar_slide_out(ChessSpellState* hud) {
     int direction = 1;
     int finished = 0;
-    ScreenObj* screen = MK_LIVE(mk_chess_pdata->manager.bar_28.object, mk_chess_pdata->manager.bar_28.instance);
+    ScreenObj* screen = MK_LIVE(mk_chess_pdata->manager.spell_hud[0].object, mk_chess_pdata->manager.spell_hud[0].instance);
 
     if (hud->side != 0) {
         direction = -1;
@@ -6742,7 +6742,7 @@ static unsigned int mk_chess_spell_hud_handle_bar_slide_out(ChessSpellState* hud
     } else if (screen->x < screen_width - 255 && direction == -1) {
         screen->x = screen_width - 255;
     }
-    screen = MK_LIVE(mk_chess_pdata->manager.bar_30.object, mk_chess_pdata->manager.bar_30.instance);
+    screen = MK_LIVE(mk_chess_pdata->manager.spell_hud[1].object, mk_chess_pdata->manager.spell_hud[1].instance);
     unhide_screen_obj(screen);
     screen->x += hud->countdown;
     if (screen->x > -35 && direction == 1) {
@@ -6758,7 +6758,7 @@ static unsigned int mk_chess_spell_hud_handle_bar_slide_out(ChessSpellState* hud
         hud->state = 1;
         hud->countdown = (-10.0f * game_speed);
         hud->field_14 = 0;
-        screen = MK_LIVE(mk_chess_pdata->manager.bar_38.object, mk_chess_pdata->manager.bar_38.instance);
+        screen = MK_LIVE(mk_chess_pdata->manager.spell_hud[2].object, mk_chess_pdata->manager.spell_hud[2].instance);
         unhide_screen_obj(screen);
         screen->scale_y = 0.25f;
         center_y = screen_height / 2 + screen_height / 2;
@@ -6813,8 +6813,8 @@ static void mk_chess_spell_hud_handle_names_slide_out(
     names->state = 4;
     turn_controllers_on();
 
-    cursor = MK_LIVE(mk_chess_pdata->manager.hud_cursor,
-                     mk_chess_pdata->manager.hud_cursor_instance);
+    cursor = MK_LIVE(mk_chess_pdata->manager.spell_hud[11].object,
+                     mk_chess_pdata->manager.spell_hud[11].instance);
     if (mk_chess_place_spell_hud_cursor_at_open_slot(
             cursor, names->side, names->cursor_slot) == 0) {
         hide_screen_obj(cursor);
@@ -6832,8 +6832,8 @@ static void mk_chess_spell_hud_retract_all_for_targetting(ChessSpellState* hud) 
     ScreenObj* cursor;
     int has_strings;
 
-    cursor = MK_LIVE(mk_chess_pdata->manager.hud_cursor,
-                     mk_chess_pdata->manager.hud_cursor_instance);
+    cursor = MK_LIVE(mk_chess_pdata->manager.spell_hud[11].object,
+                     mk_chess_pdata->manager.spell_hud[11].instance);
     mk_insert((MkHdr*)cursor, &hud->images);
     has_strings = restore_chess_spell_string_opacity(&hud->strings);
     if (has_strings && _create_mkproc_generic_tinystack(
@@ -6865,7 +6865,7 @@ static void mk_chess_spell_hud_pick_a_spell_input(ChessSpellState* hud)
     switch (hud->input_state) {
     case 1:
         snd_req(0x392);
-        cursor = MK_LIVE(mk_chess_pdata->manager.hud_cursor, mk_chess_pdata->manager.hud_cursor_instance);
+        cursor = MK_LIVE(mk_chess_pdata->manager.spell_hud[11].object, mk_chess_pdata->manager.spell_hud[11].instance);
         if (hud->cursor_slot != 0 && mk_chess_place_spell_hud_cursor_at_open_slot(
                 cursor, hud->side, hud->cursor_slot - 1) == 1) {
             hud->cursor_slot--;
@@ -6881,7 +6881,7 @@ static void mk_chess_spell_hud_pick_a_spell_input(ChessSpellState* hud)
         break;
     case 2:
         snd_req(0x392);
-        cursor = MK_LIVE(mk_chess_pdata->manager.hud_cursor, mk_chess_pdata->manager.hud_cursor_instance);
+        cursor = MK_LIVE(mk_chess_pdata->manager.spell_hud[11].object, mk_chess_pdata->manager.spell_hud[11].instance);
         if (hud->cursor_slot + 1 < 8 && mk_chess_place_spell_hud_cursor_at_open_slot(
                 cursor, hud->side, hud->cursor_slot + 1) == 1) {
             hud->cursor_slot++;
@@ -7034,8 +7034,8 @@ static void mk_chess_spell_hud_retract_all_during_deadpool_select(
     if (hud->rescue_portrait != 0) {
         mk_insert((MkHdr*)hud->rescue_portrait, &hud->images);
     }
-    cursor = MK_LIVE(mk_chess_pdata->manager.hud_cursor,
-                     mk_chess_pdata->manager.hud_cursor_instance);
+    cursor = MK_LIVE(mk_chess_pdata->manager.spell_hud[11].object,
+                     mk_chess_pdata->manager.spell_hud[11].instance);
     mk_insert((MkHdr*)cursor, &hud->images);
     if (targetting == 1) {
         if (_create_mkproc_generic_tinystack(
@@ -7594,16 +7594,16 @@ static float p_mk_chess_spell_hud(void)
         case 2:
             turn_controllers_off();
             hud->countdown += hud->field_14;
-            image = MK_LIVE(mk_chess_pdata->manager.bar_38.object, mk_chess_pdata->manager.bar_38.instance);
+            image = MK_LIVE(mk_chess_pdata->manager.spell_hud[2].object, mk_chess_pdata->manager.spell_hud[2].instance);
             unhide_screen_obj(image);
             image->scale_y += 0.06f * game_speed;
             image->y -= (int)(8.0f * game_speed);
-            image = MK_LIVE(mk_chess_pdata->manager.bar_28.object, mk_chess_pdata->manager.bar_28.instance);
+            image = MK_LIVE(mk_chess_pdata->manager.spell_hud[0].object, mk_chess_pdata->manager.spell_hud[0].instance);
             unhide_screen_obj(image);
             image->y -= hud->countdown;
             if (image->y > screen_height / 2 + 118)
                 image->y = screen_height / 2 + 118;
-            image = MK_LIVE(mk_chess_pdata->manager.bar_30.object, mk_chess_pdata->manager.bar_30.instance);
+            image = MK_LIVE(mk_chess_pdata->manager.spell_hud[1].object, mk_chess_pdata->manager.spell_hud[1].instance);
             unhide_screen_obj(image);
             image->y += hud->countdown;
             if (image->y < screen_height / 2 - 150) {
@@ -7688,17 +7688,17 @@ static void mk_chess_show_spell_hud(unsigned int side) {
         hud->cursor_slot = 0;
         hud->field_54 = 0;
         if (hud->side == 0) {
-            image = MK_LIVE(mk_chess_pdata->manager.bar_28.object,
-                            mk_chess_pdata->manager.bar_28.instance);
+            image = MK_LIVE(mk_chess_pdata->manager.spell_hud[0].object,
+                            mk_chess_pdata->manager.spell_hud[0].instance);
             image->x = -255;
         } else {
-            image = MK_LIVE(mk_chess_pdata->manager.bar_28.object,
-                            mk_chess_pdata->manager.bar_28.instance);
+            image = MK_LIVE(mk_chess_pdata->manager.spell_hud[0].object,
+                            mk_chess_pdata->manager.spell_hud[0].instance);
             image->x = screen_width;
         }
         unhide_screen_obj(image);
         image->y = screen_height / 2;
-        image = MK_LIVE(mk_chess_pdata->manager.bar_30.object, mk_chess_pdata->manager.bar_30.instance);
+        image = MK_LIVE(mk_chess_pdata->manager.spell_hud[1].object, mk_chess_pdata->manager.spell_hud[1].instance);
         unhide_screen_obj(image);
         image->y = screen_height / 2 - 32;
         if (hud->side == 0) {
@@ -7708,7 +7708,7 @@ static void mk_chess_show_spell_hud(unsigned int side) {
             hud->countdown = (-12.0f * game_speed);
             hud->field_14 = (-2.0f * game_speed);
         }
-        image = MK_LIVE(mk_chess_pdata->manager.bar_38.object, mk_chess_pdata->manager.bar_38.instance);
+        image = MK_LIVE(mk_chess_pdata->manager.spell_hud[2].object, mk_chess_pdata->manager.spell_hud[2].instance);
         hide_screen_obj(image);
         image->y = 370;
         if (hud->side == 0) {
@@ -7946,16 +7946,16 @@ void mk_chess_advantage_hud(void)
     snd_req_delay(0, 10);
     _mkproc_sleep_ticks = 65.0f;
     aproc->vtbl->sleep();
-    board_game_save_data.knowledge_health[0] = g_game_info.plyr0.field_0C;
-    board_game_save_data.knowledge_health[1] = g_game_info.plyr1.field_0C;
+    board_game_save_data.knowledge_health[0] = g_game_info.plyr0.life;
+    board_game_save_data.knowledge_health[1] = g_game_info.plyr1.life;
 }
 
 
 void mk_chess_in_fight_setup(void) {
     load_ssf(mkchess_ingame_art_file_table);
     load_string_bank(0x20000, "boardgame_strings_eng.mko");
-    g_game_info.plyr0.field_0C = 1.0f;
-    g_game_info.plyr1.field_0C = 1.0f;
+    g_game_info.plyr0.life = 1.0f;
+    g_game_info.plyr1.life = 1.0f;
 }
 
 
@@ -9821,42 +9821,42 @@ static void mk_chess_set_vars_for_a_mk_fight(void) {
         if (first->side == 0) {
             g_game_info.plyr0.player_index = first->character_id;
             g_game_info.plyr1.player_index = second->character_id;
-            g_game_info.plyr0.field_10 = first->health;
-            if (first->type == 1) g_game_info.plyr0.field_10 = 1.0f;
-            g_game_info.plyr1.field_10 = second->health;
-            if (second->type == 1) g_game_info.plyr1.field_10 = 1.0f;
+            g_game_info.plyr0.max_life = first->health;
+            if (first->type == 1) g_game_info.plyr0.max_life = 1.0f;
+            g_game_info.plyr1.max_life = second->health;
+            if (second->type == 1) g_game_info.plyr1.max_life = 1.0f;
         } else {
             g_game_info.plyr0.player_index = second->character_id;
             g_game_info.plyr1.player_index = first->character_id;
-            g_game_info.plyr0.field_10 = second->health;
-            if (second->type == 1) g_game_info.plyr0.field_10 = 1.0f;
-            g_game_info.plyr1.field_10 = first->health;
-            if (first->type == 1) g_game_info.plyr1.field_10 = 1.0f;
+            g_game_info.plyr0.max_life = second->health;
+            if (second->type == 1) g_game_info.plyr0.max_life = 1.0f;
+            g_game_info.plyr1.max_life = first->health;
+            if (first->type == 1) g_game_info.plyr1.max_life = 1.0f;
         }
     } else if (first->side == 0) {
         g_game_info.plyr0.player_index = first->character_id;
         g_game_info.plyr1.player_index = second->character_id;
-        g_game_info.plyr0.field_10 = first->health;
+        g_game_info.plyr0.max_life = first->health;
         if (first->type == 1) {
-            g_game_info.plyr0.field_10 = second->health;
+            g_game_info.plyr0.max_life = second->health;
             g_game_info.plyr0.player_index = second->character_id;
         }
-        g_game_info.plyr1.field_10 = second->health;
+        g_game_info.plyr1.max_life = second->health;
         if (second->type == 1) {
-            g_game_info.plyr1.field_10 = first->health;
+            g_game_info.plyr1.max_life = first->health;
             g_game_info.plyr1.player_index = g_game_info.plyr0.player_index;
         }
     } else {
         g_game_info.plyr0.player_index = second->character_id;
         g_game_info.plyr1.player_index = first->character_id;
-        g_game_info.plyr0.field_10 = second->health;
+        g_game_info.plyr0.max_life = second->health;
         if (second->type == 1) {
-            g_game_info.plyr0.field_10 = first->health;
+            g_game_info.plyr0.max_life = first->health;
             g_game_info.plyr0.player_index = first->character_id;
         }
-        g_game_info.plyr1.field_10 = first->health;
+        g_game_info.plyr1.max_life = first->health;
         if (first->type == 1) {
-            g_game_info.plyr1.field_10 = second->health;
+            g_game_info.plyr1.max_life = second->health;
             g_game_info.plyr1.player_index = g_game_info.plyr0.player_index;
         }
     }
@@ -10050,7 +10050,7 @@ static void mk_chess_end_of_turn(void)
     destroy_mkprocs_pid(0xC027);
     mk_chess_pdata->turn_timeout = (1800.0f * inverse_game_speed);
     mk_chess_pdata->input_transition_busy = 0;
-    if (g_game_info.feature_flags.bits.online_game == 0) {
+    if (g_game_info.feature_flags.online_game == 0) {
         switch (game_settings.arcade_difficulty) {
         case 0: mk_chess_pdata->turn_timeout = 10800; break;
         case 1: mk_chess_pdata->turn_timeout = 7200; break;
@@ -11244,13 +11244,13 @@ static void mk_chess_restore_teams(void) {
     unsigned char field;
     unsigned char index;
     unsigned char side;
-    float health = g_game_info.plyr0.field_0C;
+    float health = g_game_info.plyr0.life;
 
     for (side = 0; side < 2; side++) {
         mk_chess_team_init(side);
         mk_chess_load_team_art(side);
         if (side != 0) {
-            health = g_game_info.plyr1.field_0C;
+            health = g_game_info.plyr1.life;
         }
         mk_chess_pdata->sides[side]->live_piece_count = board_game_save_data.teams[side].live_piece_count;
         for (index = 0; index < board_game_save_data.teams[side].live_piece_count; index++) {
@@ -11533,11 +11533,11 @@ static float p_mk_chess_start_fatality(void) {
 
 int mk_chess_did_the_king_just_lose(void) {
     if (board_game_save_data.ai_bits.p2_king_fight == 1 &&
-        g_game_info.plyr1.field_0C == 0.0f) {
+        g_game_info.plyr1.life == 0.0f) {
         return 1;
     }
     if (board_game_save_data.ai_bits.p1_king_fight == 1 &&
-        g_game_info.plyr0.field_0C == 0.0f) {
+        g_game_info.plyr0.life == 0.0f) {
         return 1;
     }
     return 0;
@@ -11579,13 +11579,13 @@ void mk_chess_game_just_ended(void)
     if (round_winner == 3 || round_winner == 0) {
         round_winner = 1;
         winner = 1;
-        g_game_info.plyr0.field_0C = 0.03f;
-        g_game_info.plyr1.field_0C = 0.0f;
+        g_game_info.plyr0.life = 0.03f;
+        g_game_info.plyr1.life = 0.0f;
     }
-    if (round_winner == 2 && g_game_info.plyr1.field_0C < 0.03f)
-        g_game_info.plyr1.field_0C = 0.03f;
-    if (round_winner == 1 && g_game_info.plyr0.field_0C < 0.03f)
-        g_game_info.plyr0.field_0C = 0.03f;
+    if (round_winner == 2 && g_game_info.plyr1.life < 0.03f)
+        g_game_info.plyr1.life = 0.03f;
+    if (round_winner == 1 && g_game_info.plyr0.life < 0.03f)
+        g_game_info.plyr0.life = 0.03f;
     background = load_named_2d_pfxobj(0xE003E, 0xC01C, "WIN_SQUARE", 0, 0x52);
     background->y = (screen_height - background->pfx2d->tex_h) / 2;
     background->x = (screen_width - background->pfx2d->tex_w) / 2;
@@ -11910,7 +11910,7 @@ static float p_mk_chess_continue(void) {
     MkProc* proc;
     unsigned int index;
 
-    if (g_game_info.feature_flags.bits.powerbars_locked != 0) {
+    if (g_game_info.feature_flags.powerbars_locked != 0) {
         push_game_state(3);
     } else {
         push_game_state(0x17);
@@ -11924,7 +11924,7 @@ static float p_mk_chess_continue(void) {
     turn_camera_on();
     load_ssf(gameart_file_table);
     load_art_section(0x10005, &sec_fightingart);
-    if (g_game_info.feature_flags.bits.online_game != 0) {
+    if (g_game_info.feature_flags.online_game != 0) {
         ck_for_controller_removed();
     }
     proc = _create_mkproc_generic_bigstack(
@@ -12137,7 +12137,7 @@ static float p_mk_chess_game_over(void)
     int values[10];
     int remaining = 3600;
     ScreenObj* image;
-    if (g_game_info.feature_flags.bits.powerbars_locked) push_game_state(3);
+    if (g_game_info.feature_flags.powerbars_locked) push_game_state(3);
     else push_game_state(24);
     board_game_save_data.flags.board_input_seen = 0;
     turn_controllers_off();
@@ -12175,7 +12175,7 @@ static float p_mk_chess_game_over(void)
     turn_camera_on();
     fade_from_black(8, 1);
     snd_req(0x3B4);
-    if (g_game_info.feature_flags.bits.online_game) {
+    if (g_game_info.feature_flags.online_game) {
         _mkproc_sleep_ticks = 240.0f;
         aproc->vtbl->sleep();
         remaining = 3360;
@@ -12228,7 +12228,7 @@ float mk_chess_transition_from_fight(void) {
     mk_chess_set_game_mode(5);
     del_string_obj_by_id(0x2023);
     if (game_save_loop_count >= 8) {
-        if (!g_game_info.feature_flags.bits.online_game) {
+        if (!g_game_info.feature_flags.online_game) {
             ck_do_profile_save();
         }
     } else {
@@ -12253,7 +12253,7 @@ float mk_chess_transition_from_fight(void) {
         }
 
         if (p1_profile_status == 1) {
-            if (g_game_info.feature_flags.bits.online_game) {
+            if (g_game_info.feature_flags.online_game) {
                 if (winner == 1) {
                     p1_profile.chess_online_wins++;
                 } else {
@@ -12292,7 +12292,7 @@ float mk_chess_transition_from_fight(void) {
         }
 
         if (p2_profile_status == 1) {
-            if (g_game_info.feature_flags.bits.online_game) {
+            if (g_game_info.feature_flags.online_game) {
                 if (winner == 2) {
                     p2_profile.chess_online_wins++;
                 } else {
@@ -12330,22 +12330,22 @@ float mk_chess_transition_from_fight(void) {
             }
         }
 
-        if (!g_game_info.feature_flags.bits.online_game) {
+        if (!g_game_info.feature_flags.online_game) {
             ck_do_profile_save();
         }
         gamelogic_jump(5, p_mk_chess_game_over);
     }
 
     if (winner == 1) {
-        if (g_game_info.plyr0.field_0C >
+        if (g_game_info.plyr0.life >
             board_game_save_data.player_health[0]) {
-            g_game_info.plyr0.field_0C =
+            g_game_info.plyr0.life =
                 board_game_save_data.player_health[0];
         }
     } else if (winner == 2 &&
-               g_game_info.plyr1.field_0C >
+               g_game_info.plyr1.life >
                    board_game_save_data.player_health[1]) {
-        g_game_info.plyr1.field_0C =
+        g_game_info.plyr1.life =
             board_game_save_data.player_health[1];
     }
     gamelogic_jump(5, p_mk_chess_continue);
@@ -12976,7 +12976,7 @@ float p_mk_chess(void) {
     board_game_save_data.teams[1].fight_stat_710 = 0;
     board_game_save_data.teams[1].fight_stat_714 = 0;
 
-    if (g_game_info.feature_flags.bits.powerbars_locked == 1) {
+    if (g_game_info.feature_flags.powerbars_locked == 1) {
         board_game_save_data.input_flags.input_locked = 1;
         mk_chess_set_default_chess_demo_game();
     }
@@ -13150,7 +13150,7 @@ float p_board_switch_3(void) {
 
 
 float p_board_switch_over_3(void) {
-    if (g_game_info.feature_flags.bits.online_game == 0) {
+    if (g_game_info.feature_flags.online_game == 0) {
         board_game_save_data.flags.board_input_seen = 1;
     }
     return -1.0f;

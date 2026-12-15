@@ -36,7 +36,7 @@ typedef struct MovelistStyleSlot {
 typedef struct MovelistPdata {
     MkHdr hdr;
 
-    GameInfoPlyr* plyr;
+    PlyrInfo* plyr;
     SwitchMapEntry* switch_map;
     MovelistStyleSlot styles[5];
     char counter_buf[8];

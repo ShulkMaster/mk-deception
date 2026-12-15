@@ -1261,7 +1261,7 @@ int load_background(int bgnd_id) {
                     &plyr_light_list);
 
     if ((g_game_info.section->flags70 & 1) != 0) {
-        UpdateShadowCameraLightSource(g_game_info.misc->shadow_cam_light);
+        UpdateShadowCameraLightSource(&g_game_info.misc->shadow_cam_light.x);
     }
 
     data_table = g_game_info.section;
@@ -1455,7 +1455,7 @@ void load_bgnd_style(int player, const char* script_name) {
             if (moveset->cmo->table_count != 0) {
                 moveset->definition = get_data_table(
                     moveset->cmo, moveset->cmo->table_count);
-                moveset->animation_header =
+                moveset->fighter_id =
                     moveset->definition->animation_header;
             }
             if (moveset->definition->primary_weapon != 0) {
@@ -1973,14 +1973,14 @@ void bgnd_sobj_set_rel_pos(unsigned int object_id, float x,
     }
 }
 void bgnd_clean_up_floor(void) {
-    g_game_info.floor_flags.clean_floor = 1;
+    g_game_info.bgnd_flags.clean_floor = 1;
 }
 void bgnd_set_plyr_gravity(float gravity) {
     plyr_obj->gravity = gravity;
     plyr_obj->flags.moving = 1;
 }
 void bgnd_allow_dirty_floor(void) {
-    g_game_info.floor_flags.clean_floor = 0;
+    g_game_info.bgnd_flags.clean_floor = 0;
 }
 void bgnd_turn_on_backface_culling(int unused) {}
 void bgnd_turn_off_backface_culling(int unused) {}
@@ -2173,7 +2173,7 @@ void bgnd_shadow_control(unsigned int enabled) {
 float bgnd_blood_control(int player, int enabled, float value) {
     switch (player) {
     case 0:
-        g_game_info.blood_flags.blood_enabled = enabled;
+        g_game_info.bgnd_flags.blood_enabled = enabled;
         break;
     default:
         break;
@@ -2369,7 +2369,7 @@ void mks_xfer_collision_info_plyr_to_script(int script_function,
     MkProc* process;
 
     if (player == 1) {
-        process = MK_LIVE(g_active_obstacle_event_data->player_pdata->player_proc, g_active_obstacle_event_data->player_pdata->player_proc_instance);
+        process = MK_LIVE(g_active_obstacle_event_data->player_pdata->player_proc_latch.proc, g_active_obstacle_event_data->player_pdata->player_proc_latch.instance);
     } else {
         process = MK_LIVE(g_active_obstacle_event_data->player_pdata->own_player_proc, g_active_obstacle_event_data->player_pdata->own_player_proc_instance);
     }
@@ -3810,7 +3810,7 @@ void enable_bgnd_obj_repel(BgndDisplayedItem* item) {
     ArenaObstacle* obstacle;
 
     obstacle = item->obstacle;
-    if (obstacle != 0 && !g_game_info.feature_flags.bits.online_game) {
+    if (obstacle != 0 && !g_game_info.feature_flags.online_game) {
         obstacle->flags.disabled = 0;
     }
 }
@@ -3818,7 +3818,7 @@ void disable_bgnd_obj_repel(BgndDisplayedItem* item) {
     ArenaObstacle* obstacle;
 
     obstacle = item->obstacle;
-    if (obstacle != 0 && !g_game_info.feature_flags.bits.online_game) {
+    if (obstacle != 0 && !g_game_info.feature_flags.online_game) {
         obstacle->flags.disabled = 1;
     }
 }
@@ -4501,7 +4501,7 @@ void bgnd_swap_level(int level) {
         }
         if ((g_game_info.section->flags70 & 1) != 0) {
             UpdateShadowCameraLightSource(
-                g_game_info.misc->shadow_cam_light);
+                &g_game_info.misc->shadow_cam_light.x);
         }
         ShadowStrength = g_game_info.misc->shadow_strength;
         bgnd_set_new_ground_plane(g_game_info.misc->ground_plane);
@@ -4548,8 +4548,8 @@ static int bgnd_collision_to_script_interface(BgndObstacleEventData* event) {
 
     if (g_game_info.plyr0.slot.pdata->state != 0x4203 &&
         g_game_info.plyr1.slot.pdata->state != 0x4203) {
-        if (g_game_info.plyr0.field_0C == 0.0f ||
-            g_game_info.plyr1.field_0C == 0.0f) {
+        if (g_game_info.plyr0.life == 0.0f ||
+            g_game_info.plyr1.life == 0.0f) {
             return 0;
         }
         if (!g_game_info.flag_bits.lens_flare_enabled) {
@@ -8114,7 +8114,7 @@ static float victim_fall_down_a_level(void) {
 
 static float winner_watching_him_fall(void) {
     Vec bone_position;
-    AniData* animation;
+    AnimScript* animation;
     MkSobj* debris_piece;
     float effect_x;
     float effect_y;
@@ -8555,8 +8555,8 @@ static int beetle_lair_collision_cb(BgndObstacleEventData* event) {
 
     eligible = 0;
     reaction_flag = (g_current_reaction_info.flags & 0x100);
-    if (g_game_info.plyr0.field_0C == 0.0f ||
-        g_game_info.plyr1.field_0C == 0.0f) {
+    if (g_game_info.plyr0.life == 0.0f ||
+        g_game_info.plyr1.life == 0.0f) {
         return 0;
     }
     if (event->player_pdata != 0 &&
@@ -8580,7 +8580,7 @@ static int beetle_lair_collision_cb(BgndObstacleEventData* event) {
         }
     } else if (event->field_04 == 5) {
         if ((event->event_id == 0x97 || event->event_id == 0x40) &&
-            eligible != 0 && !g_game_info.floor_flags.field_74_bit6) {
+            eligible != 0 && !g_game_info.bgnd_flags.field_74_bit6) {
             if (event->flag_bits.player_side == 1) {
                 if (event->player_pdata->state != 0x609) {
                     return 0;
@@ -8633,7 +8633,7 @@ static int beetle_lair_collision_cb(BgndObstacleEventData* event) {
             smoke_position.x = 0.35f * smoke_position.x;
             smoke_position.z = 0.35f * smoke_position.z;
             beetle_lair_emit_glass_smoke(&smoke_position);
-            g_game_info.floor_flags.field_74_bit6 = 1;
+            g_game_info.bgnd_flags.field_74_bit6 = 1;
             if (bgnd_danger_zones[1].obstacle != 0) {
                 delete_obstacle_from_background_by_id(
                     bgnd_danger_zones[1].obstacle_id);
@@ -8671,7 +8671,7 @@ static int beetle_lair_collision_cb(BgndObstacleEventData* event) {
             return 1;
         }
         if ((event->event_id == 0x40 || event->event_id == 0x97) &&
-            g_game_info.floor_flags.field_74_bit6 == 1) {
+            g_game_info.bgnd_flags.field_74_bit6 == 1) {
             return 1;
         }
     }
@@ -9067,7 +9067,7 @@ static void bl_process_beetle_climb_a_wall(BlBeetleControl* beetle) {
         break;
     case 1:
         if (--beetle->wall_ticks <= 0 &&
-            !g_game_info.floor_flags.field_74_bit6) {
+            !g_game_info.bgnd_flags.field_74_bit6) {
             beetle->wall_state = 2;
             return;
         }
@@ -9335,7 +9335,7 @@ static void bl_process_beetle_under_glass_traveller_personality(
     unsigned int personality;
 
     if (beetle->movement_state == 0) {
-        if (g_game_info.floor_flags.field_74_bit6 == 1) {
+        if (g_game_info.bgnd_flags.field_74_bit6 == 1) {
             beetle->movement_state = 1;
             beetle->personality_ticks = 300;
             beetle->heading_ticks = 0;
@@ -9379,7 +9379,7 @@ static void bl_process_beetle_under_glass_personality(
     unsigned int personality;
 
     if (beetle->movement_state == 0) {
-        if (g_game_info.floor_flags.field_74_bit6 == 1) {
+        if (g_game_info.bgnd_flags.field_74_bit6 == 1) {
             beetle->movement_state = 1;
             beetle->personality_ticks = 300;
             beetle->heading_ticks = 0;
@@ -10957,7 +10957,7 @@ int is_bgnd_locked(int bgnd_id) {
         return 1;
     }
 
-    if (g_game_info.feature_flags.bits.online_game && !g_game_info.feature_flags.bits.field_bit6) {
+    if (g_game_info.feature_flags.online_game && !g_game_info.feature_flags.field_bit6) {
         return 0;
     }
 

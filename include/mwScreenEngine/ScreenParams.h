@@ -14,7 +14,6 @@ struct ScreenParamValue {
     int type;
     union {
         int data;
-        unsigned int unsigned_data;
         float float_data;
         struct SEBaseElement_t* ref;
         char* string_data;

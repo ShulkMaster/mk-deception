@@ -23,8 +23,8 @@ struct SETransform {
     Screen3DVector scale;
     Screen3DVector translation;
     Screen3DVector pivot;
-    float colorScale[4];
-    float colorTranslation[4];
+    SEVec4_t colorScale;
+    SEVec4_t colorTranslation;
 };
 
 struct ScreenEventList {
@@ -77,8 +77,8 @@ struct ScreenAnimLastEvent {
 struct ScreenRenderInfo {
     unsigned int flags;
     ScreenMatrixStack* matrixStack;
-    float colorScale[4];
-    float colorTranslation[4];
+    SEVec4_t colorScale;
+    SEVec4_t colorTranslation;
 };
 
 enum {

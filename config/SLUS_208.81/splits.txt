@@ -12,23 +12,101 @@ Sections:
 	.sbss       type:bss align:8 start:0x005D6280 end:0x005D7700
 	.bss        type:bss align:16 start:0x005D7700 end:0x00759700
 
+light.o:
+	.text       start:0x00127A20 end:0x00128BD8
+
 plyr.o:
 	.text       start:0x0012EF90 end:0x0013583C
+
+mk_obj.o:
+	.text       start:0x00135D10 end:0x0013DB48
+
+bgnd.o:
+	.text       start:0x0013DB50 end:0x0015ADD8
+
+switch.o:
+	.text       start:0x00167860 end:0x00169828
+
+io.o:
+	.text       start:0x00169870 end:0x0016B42C
+
+cloth.o:
+	.text       start:0x00171750 end:0x00174F80
+
+memcard.o:
+	.text       start:0x00175E60 end:0x00178158
+
+image.o:
+	.text       start:0x00178160 end:0x00179D78
 
 cam.o:
 	.text       start:0x00179D80 end:0x001893A0
 
+attract.o:
+	.text       start:0x00196450 end:0x00197898
+
+joy.o:
+	.text       start:0x001EEB50 end:0x001EFE58
+
 ejb.o:
 	.text       start:0x001EFE60 end:0x001FE2E4
+
+mk_particle.o:
+	.text       start:0x00216B20 end:0x00218428
+
+mk_plugins.o:
+	.text       start:0x00218C70 end:0x00219AF8
+
+mk_cmdscript.o:
+	.text       start:0x00219B00 end:0x0021C490
+
+specular.o:
+	.text       start:0x0021C9D0 end:0x0021D5C4
+
+shadow.o:
+	.text       start:0x0021FE40 end:0x002218D0
+
+hashtable.o:
+	.text       start:0x0023A050 end:0x0023A71C
+
+plyrprofile.o:
+	.text       start:0x0023A9C0 end:0x00240E18
 
 ai.o:
 	.text       start:0x00240E20 end:0x0025BBAC
 
+mtRand2.o:
+	.text       start:0x00265940 end:0x002660C8
+
+mk_fileinfo.o:
+	.text       start:0x00266C40 end:0x002671F4
+
 blood.o:
 	.text       start:0x00270B80 end:0x00274DE4
 
+controller.o:
+	.text       start:0x0027ADF0 end:0x0027D224
+
+jab.o:
+	.text       start:0x002871A0 end:0x0028B9B4
+
 settings.o:
 	.text       start:0x0028C950 end:0x0028D328
+
+asset.o:
+	.text       start:0x0036C580 end:0x0036E408
+
+mwMemFixed.o:
+	.text       start:0x003B9190 end:0x003B9770
+
+mwMemHeap.o:
+	.text       start:0x003BBE70 end:0x003BCF90
+
+mwMemNormal.o:
+	.text       start:0x003BD050 end:0x003BDB44
+
+mk_render.o:
+	.text       start:0x003CC6E0 end:0x003CD504
 
 projectile.o:
 	.text       start:0x003CD510 end:0x003D1010
@@ -108,3 +186,9 @@ weapon.o:
 
 collision.o:
 	.text       start:0x001978A0 end:0x001A0CCC
+
+ending.o:
+	.text       start:0x00476B90 end:0x00478194
+
+section_slot_file.o:
+	.text       start:0x00478950 end:0x004793E8

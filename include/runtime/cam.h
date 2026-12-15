@@ -63,12 +63,9 @@ typedef struct CameraPdata {
     unsigned int anim_instance;
     MkObj* bone_obj;
     unsigned int bone_instance;
-    AniData* anim_path;
+    AnimScript* anim_path;
     struct CameraAnimEvent* aux_data;
-    union {
-        unsigned int flags;
-        CameraPdataFlags flags_bits;
-    };
+    CameraPdataFlags flags;
     float pause_ticks;
     void* intro_path;
     char pad_78[8];
@@ -154,7 +151,7 @@ CameraPdata* get_pdata_of_camera(void);
 
 void cam_set_intro_cam_speed(float speed);
 void cam_set_intro_cam_pause_ticks(float ticks);
-void camera_init_animation(AniData* anim_path, MkProcEntryFn override_entry);
+void camera_init_animation(AnimScript* anim_path, MkProcEntryFn override_entry);
 void camera_run_animation(int wait_flag);
 void camera_wait_for_animation_completion(void);
 void camera_run_animation_start_end(float start_frame, float end_frame,

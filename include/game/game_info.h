@@ -62,16 +62,11 @@ typedef struct GameSwitchInputFlags {
     unsigned char pad_2_0 : 3;
 } GameSwitchInputFlags;
 
-typedef struct GameFeatureFlagBits {
+typedef struct GameFeatureFlags {
     unsigned int online_game : 1;
     unsigned int field_bit6 : 1;
     unsigned int powerbars_locked : 1;
     unsigned int pad_4_0 : 5;
-} GameFeatureFlagBits;
-
-typedef union GameFeatureFlags {
-    unsigned char raw;
-    GameFeatureFlagBits bits;
 } GameFeatureFlags;
 
 typedef struct BgndWallHiderRuntime BgndWallHiderRuntime;
@@ -110,14 +105,11 @@ typedef struct BgndWallHiderData {
     union {
         unsigned int flags;
         struct {
-            union {
-                unsigned char flags_byte;
-                struct {
-                    unsigned char disabled : 1;
-                    unsigned char kill_process : 1;
-                    unsigned char pad_low : 6;
-                } flag_bits;
-            };
+            struct {
+                unsigned char disabled : 1;
+                unsigned char kill_process : 1;
+                unsigned char pad_low : 6;
+            } flag_bits;
             char pad11[3];
         };
     };
@@ -172,15 +164,10 @@ typedef struct GameInfo {
         struct {
             unsigned char clean_floor : 1;
             unsigned char field_74_bit6 : 1;
-            unsigned char field_74_pad_bits : 6;
-            unsigned char field_75_77[3];
-        } floor_flags;
-        struct {
-            unsigned char blood_pad_high : 2;
             unsigned char blood_enabled : 1;
-            unsigned char blood_pad_low : 5;
-            unsigned char blood_pad_75_77[3];
-        } blood_flags;
+            unsigned char field_74_pad_bits : 5;
+            unsigned char field_75_77[3];
+        } bgnd_flags;
     };
     int field_78;
     unsigned int bgnd_timer_ticks[3];

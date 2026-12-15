@@ -3,7 +3,7 @@
 
 struct GlobalMoveset;
 struct PlyrPdata;
-typedef struct AnimScript AniData;
+typedef struct AnimScript AnimScript;
 struct MovesAttackInfo;
 typedef struct MkObj MkObj;
 typedef struct PlyrPdata PlyrPdata;
@@ -87,10 +87,10 @@ extern float glitch_to_stance_j_exit(void);
 extern void big_boss_death(void);
 extern void sidekick_intro_check(void);
 
-void attack_opponent_with(AniData* animation, struct MovesAttackInfo* info, int reaction);
+void attack_opponent_with(AnimScript* animation, struct MovesAttackInfo* info, int reaction);
 void configure_iceball(MkObj* iceball);
 void attack_to_frame_x(
-    AniData* animation, float frame, float blend_rate, float step, float weight,
+    AnimScript* animation, float frame, float blend_rate, float step, float weight,
     unsigned int voice_event, unsigned int whoosh_event, int transition);
 
 void advance_sidekick_with_moveset(PlyrPdata* player);
