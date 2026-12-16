@@ -255,10 +255,7 @@ typedef struct MkObj {
     };
     int oid;
     int clump_count;
-    union {
-        RpClump* clump;
-        RpClump* clumps[2];
-    };
+    RpClump* clumps[2];
     RwFrame* frame;
     struct RwMatrix* field_24;
     MkPtr* child_list;

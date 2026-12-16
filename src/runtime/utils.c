@@ -179,7 +179,7 @@ struct DebugDamagePdata {
 };
 static float p_debug_damage_txt(void);
 
-static inline int ok_to_fade_screen(void) {
+static int ok_to_fade_screen(void) {
     if (g_game_info.feature_flags.online_game == 0 &&
         is_controller_removed() != 0) {
         return 0;
@@ -834,7 +834,7 @@ static float p_process_uvscrolling(void) {
                     if (ctrl->atomic != 0) {
                         atomic_scroll_uvs_callback(ctrl->atomic, ctrl);
                     } else {
-                        clump = owner->clump;
+                        clump = owner->clumps[0];
                         RpClumpForAllAtomics(clump, atomic_scroll_uvs_callback, ctrl);
                     }
                 } else {
@@ -1033,7 +1033,7 @@ static void fade_screen(int frames, int color, int flag, int to_fade) {
 
         proc = _create_mkproc_generic_nostack(
             FADE_PROC_PID, 0x1F, p_fade_screen,
-            sizeof(struct FadeScreenPdata), (MkHdr**)&pdata);
+            sizeof(struct FadeScreenPdata), &pdata);
         if (proc != 0) {
             pdata->frames = frames;
             pdata->color = color;
@@ -1327,7 +1327,7 @@ int load_profile(int player, int port, unsigned char* code) {
 
     pdata = 0;
     proc = _create_mkproc_generic_bigstack(
-        LOAD_PROFILE_PROC_PID, 0x1F, p_load_profile, sizeof(struct LoadProfilePdata), (MkHdr**)&pdata);
+        LOAD_PROFILE_PROC_PID, 0x1F, p_load_profile, sizeof(struct LoadProfilePdata), &pdata);
     if (proc != 0) {
         pdata->player = player;
         pdata->port = port;
@@ -1525,7 +1525,7 @@ void sobj_set_color_for_all_materials(MkSobj* sobj, const RwRGBA* color) {
 
 void obj_set_color_for_all_materials(MkObj* obj, const RwRGBA* color) {
     RpClumpForAllAtomics(
-        obj->clump, (RpAtomicCallBack)set_atomic_material_color, (void*)color);
+        obj->clumps[0], (RpAtomicCallBack)set_atomic_material_color, (void*)color);
 }
 
 void obj_set_color_for_material_by_id(
@@ -1535,7 +1535,7 @@ void obj_set_color_for_material_by_id(
     color_by_id.color = *color;
     color_by_id.id = id;
     RpClumpForAllAtomics(
-        obj->clump, (RpAtomicCallBack)set_atomic_material_color_by_id,
+        obj->clumps[0], (RpAtomicCallBack)set_atomic_material_color_by_id,
         &color_by_id);
 }
 
@@ -1712,7 +1712,7 @@ void blink_cursor(ScreenObj* obj, int proc_id, int on_ticks, int off_ticks) {
     struct BlinkCursorPdata* pdata;
 
     proc = _create_mkproc_generic_bigstack(
-        proc_id, 0x1F, p_blink_cursor, 0x28, (MkHdr**)&mab_generic_pdata);
+        proc_id, 0x1F, p_blink_cursor, 0x28, &mab_generic_pdata);
     if (proc != 0) {
         pdata = mab_generic_pdata;
         pdata->obj = obj;
@@ -1793,7 +1793,7 @@ int get_language(void) {
 
 MkProc* proc_create(MkProcEntryFn proc_fn, int proc_id) {
     return _create_mkproc_generic_bigstack(
-        proc_id, 0x1F, proc_fn, 0x28, (MkHdr**)&mab_generic_pdata);
+        proc_id, 0x1F, proc_fn, 0x28, &mab_generic_pdata);
 }
 
 MkObj* find_obj_by_id(int id) {
@@ -1827,7 +1827,7 @@ void reset_severed_limbs(int player) {
     PlyrInfo* player_info;
 
     player_info = player == 0 ? &g_game_info.plyr0 : &g_game_info.plyr1;
-    if (player_info->slot.mirror_a != 0) {
+    if (player_info->mirror_a != 0) {
         limb_sever_reset_limbs(player_info);
     }
 }
@@ -1885,7 +1885,7 @@ void load_and_set_refl_on_weapon(void) {
 
     if (object != 0) {
         RpClumpForAllAtomics(
-            object->clump, force_specular_texture_atomic_callback, texture);
+            object->clumps[0], force_specular_texture_atomic_callback, texture);
     }
 
     latch = &plyr_pdata->mirror_slots->weapon[1].primary;
@@ -1893,7 +1893,7 @@ void load_and_set_refl_on_weapon(void) {
 
     if (object != 0) {
         RpClumpForAllAtomics(
-            object->clump, force_specular_texture_atomic_callback, texture);
+            object->clumps[0], force_specular_texture_atomic_callback, texture);
     }
 
     latch = &plyr_pdata->aux_weapon_latch;
@@ -1901,7 +1901,7 @@ void load_and_set_refl_on_weapon(void) {
 
     if (object != 0) {
         RpClumpForAllAtomics(
-            object->clump, force_specular_texture_atomic_callback, texture);
+            object->clumps[0], force_specular_texture_atomic_callback, texture);
     }
 }
 
@@ -2158,7 +2158,7 @@ void display_debug_damage(PlyrInfo* player, float damage) {
     }
     damage *= -1.0f;
     get_bone_offset_world_pos(
-        player->slot.mirror_a, 9, &bone_offset, &world_position);
+        player->mirror_a, 9, &bone_offset, &world_position);
     camera_get_screen_pos_from_world_pos(&world_position, &screen_position);
     sprintf(text, "%d", (int)(100.0f * damage));
     object = string_center_xy(
@@ -2166,7 +2166,7 @@ void display_debug_damage(PlyrInfo* player, float damage) {
         screen_position.y, 0x1D);
     if (_create_mkproc_generic_nostack(
             0x209D, 0x1F, p_debug_damage_txt,
-            sizeof(struct DebugDamagePdata), (MkHdr**)&pdata) != 0) {
+            sizeof(struct DebugDamagePdata), &pdata) != 0) {
         pdata->object = object;
         pdata->object_instance = object->instance;
         pdata->delay = 60;

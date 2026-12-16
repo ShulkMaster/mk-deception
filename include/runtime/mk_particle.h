@@ -18,17 +18,15 @@ struct SpearProcPdata;
 typedef struct PfxSlot {
     MkHdr* hdr;
     unsigned int instance;
-    signed char owns_bind : 1;
-    unsigned char flags_rest : 7;
+    int owns_bind : 1;
 } PfxSlot;
 
 typedef struct MkPfx MkPfx;
 
 struct PfxCloneFlagBits {
-    unsigned char destroyed : 1;
-    unsigned char owns_bind : 1;
-    unsigned char owns_bind2 : 1;
-    unsigned char flags_rest : 5;
+    unsigned int destroyed : 1;
+    unsigned int owns_bind : 1;
+    unsigned int owns_bind2 : 1;
 };
 
 typedef struct PfxClone {

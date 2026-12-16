@@ -71,7 +71,7 @@ static RpAtomic* pebble_render_nothing_callback(RpAtomic* atomic) {
     return 0;
 }
 
-static inline int cull_pebbles(RpAtomic* atomic, PebbleData* pebble_data) {
+static int cull_pebbles(RpAtomic* atomic, PebbleData* pebble_data) {
     RwCamera* camera;
     RwMatrix* cull_ltm;
     RwSphere* atomic_sphere;

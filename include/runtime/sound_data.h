@@ -8,7 +8,6 @@ typedef struct SoundEntry {
     int priority;
     float base_volume;
     unsigned char subgroup;
-    unsigned char pad15[3];
     int play_flags;
 } SoundEntry;
 

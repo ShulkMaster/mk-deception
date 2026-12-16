@@ -515,20 +515,20 @@ void UpdateShadow(MkObj* fighter, PlyrPdata* owner, MkObj* object) {
     ShadowCameraSetFrustum(ShadowCamera, shadow_scale);
     ShadowCameraSetCenter(ShadowCamera, &fighter->pos.value);
     ShadowCameraUpdate_flag = 1;
-    ShadowCameraUpdate(ShadowCamera, object->clump, 1);
+    ShadowCameraUpdate(ShadowCamera, object->clumps[0], 1);
     if (owner->mirror_slots != NULL) {
         validated = MK_HDR_LIVE(owner->mirror_slots->weapon[0].primary.obj, owner->mirror_slots->weapon[0].primary.instance);
         if (validated != NULL && !validated->flags.hidden) {
             validated = MK_HDR_LIVE(owner->mirror_slots->weapon[0].mirror.obj, owner->mirror_slots->weapon[0].mirror.instance);
             if (validated != NULL) {
-                ShadowCameraUpdate(ShadowCamera, validated->clump, 0);
+                ShadowCameraUpdate(ShadowCamera, validated->clumps[0], 0);
             }
         }
         validated = MK_HDR_LIVE(owner->mirror_slots->weapon[1].primary.obj, owner->mirror_slots->weapon[1].primary.instance);
         if (validated != NULL && !validated->flags.hidden) {
             validated = MK_HDR_LIVE(owner->mirror_slots->weapon[1].mirror.obj, owner->mirror_slots->weapon[1].mirror.instance);
             if (validated != NULL) {
-                ShadowCameraUpdate(ShadowCamera, validated->clump, 0);
+                ShadowCameraUpdate(ShadowCamera, validated->clumps[0], 0);
             }
         }
     }
@@ -536,7 +536,7 @@ void UpdateShadow(MkObj* fighter, PlyrPdata* owner, MkObj* object) {
     if (validated != NULL && !validated->flags.hidden) {
         validated = MK_HDR_LIVE(owner->mirror_obj.obj, owner->mirror_obj.instance);
         if (validated != NULL) {
-            ShadowCameraUpdate(ShadowCamera, validated->clump, 0);
+            ShadowCameraUpdate(ShadowCamera, validated->clumps[0], 0);
         }
     }
     ShadowCameraUpdate_flag = 0;
@@ -620,7 +620,7 @@ void init_shadow(PlyrPdata* owner, MkObj* object) {
     RpAtomic* atomic;
 
     if (owner != NULL) {
-        RpClumpForAllAtomics(object->clump, shadow_getFirstAtomic, &atomic);
+        RpClumpForAllAtomics(object->clumps[0], shadow_getFirstAtomic, &atomic);
         if (atomic->interpolator.flags & 2) {
             _rpAtomicResyncInterpolatedSphere(atomic);
         }
