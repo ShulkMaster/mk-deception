@@ -158,29 +158,25 @@ typedef struct ChessCell {
     float saved_parameters[4];
 } ChessCell;
 
-typedef struct ChessBoardRow {
-    ChessCell cells[MK_CHESS_BOARD_COLUMNS];
-} ChessBoardRow;
+typedef struct ChessBoard {
+    ChessCell cells[MK_CHESS_BOARD_COLUMNS][MK_CHESS_BOARD_COLUMNS];
+    struct MkProc* monitor;
+} ChessBoard;
 
 typedef struct ChessSideHudState {
     MkHdr hdr;
     union {
         struct {
-            struct {
-                unsigned char cursor_update : 1;
-                unsigned char cursor_scaling : 1;
-                unsigned char cursor_moving : 1;
-                unsigned char cursor_mode : 2;
-                unsigned char cursor_hidden : 1;
-                unsigned char slide_active : 1;
-                unsigned char slide_out : 1;
-            } flag_bits;
-            struct {
-                unsigned char sliding : 1;
-                unsigned char slide_out : 1;
-                unsigned char turn_forfeit : 1;
-                unsigned char : 5;
-            } team_art_bits;
+            unsigned char cursor_update : 1;
+            unsigned char cursor_scaling : 1;
+            unsigned char cursor_moving : 1;
+            unsigned char cursor_mode : 2;
+            unsigned char cursor_hidden : 1;
+            unsigned char slide_active : 1;
+            unsigned char slide_out : 1;
+            unsigned char team_art_sliding : 1;
+            unsigned char team_art_slide_out : 1;
+            unsigned char turn_forfeit : 1;
         };
         unsigned int flags_word;
     };
@@ -253,20 +249,6 @@ typedef struct ChessSideController {
     unsigned int side;
 } ChessSideController;
 
-typedef struct ChessSaveFlags {
-    unsigned char board_input_seen : 1;
-    unsigned char pad : 7;
-} ChessSaveFlags;
-
-typedef struct ChessSaveInputFlags {
-    unsigned char p1_attacking : 1;
-    unsigned char p1_power_squares : 2;
-    unsigned char p2_power_squares : 2;
-    unsigned char p1_on_power_square : 1;
-    unsigned char p2_on_power_square : 1;
-    unsigned char input_locked : 1;
-} ChessSaveInputFlags;
-
 typedef struct ChessSpellState {
     MkHdr hdr;
     unsigned int side;
@@ -316,7 +298,7 @@ typedef struct ChessSavedTeam {
     unsigned int live_piece_count;
     unsigned int captured_piece_count;
     ChessSavedPiece pieces[17];
-    int field_704;
+    int final_piece_count;
     unsigned int forced_fight_count;
     unsigned int fight_stat_70C;
     unsigned int fight_stat_710;
@@ -335,8 +317,13 @@ typedef struct ChessBoardSave {
     union {
         unsigned int control_flags_word;
         struct {
-            ChessSaveInputFlags input_flags;
-            ChessSaveFlags flags;
+            unsigned char p1_attacking : 1;
+            unsigned char p1_power_squares : 2;
+            unsigned char p2_power_squares : 2;
+            unsigned char p1_on_power_square : 1;
+            unsigned char p2_on_power_square : 1;
+            unsigned char input_locked : 1;
+            unsigned char board_input_seen : 1;
         };
     };
     Vec camera_position;
@@ -350,7 +337,7 @@ typedef struct ChessBoardSave {
             unsigned char p2_king_fight : 1;
             unsigned char p2_difficulty : 4;
             unsigned int p2_type : 4;
-        } ai_bits;
+        };
     };
     unsigned char active_x[2];
     unsigned char active_y[2];
@@ -369,9 +356,9 @@ typedef struct ChessBoardSave {
     } cells[10][10];
     unsigned char origin_x, origin_y, destination_x, destination_y;
     int field_16B0;
-    unsigned int field_16B4;
+    unsigned int max_clock;
     unsigned int profile_stat_ceiling;
-    unsigned int field_16BC;
+    unsigned int max_elapsed;
     int last_update_tick;
 } ChessBoardSave;
 
@@ -383,15 +370,9 @@ typedef struct ChessBoardGameController {
 } ChessBoardGameController;
 
 typedef struct ChessManagerInfo {
-    union {
-        unsigned char flags;
-        struct {
-            unsigned char bit7 : 1;
-            unsigned char bit6 : 1;
-            unsigned char suppress_power_cell_announcement : 1;
-            unsigned char pad : 5;
-        } flag_bits;
-    };
+    unsigned char bit7 : 1;
+    unsigned char bit6 : 1;
+    unsigned char suppress_power_cell_announcement : 1;
     unsigned int active_side;
     unsigned int winning_side;
     int input_state;
@@ -460,7 +441,7 @@ typedef struct ChessModeState {
     MkHdr hdr;
     ChessCursor cursor;
     ChessCursor cursors[MK_CHESS_CURSOR_COUNT];
-    ChessBoardRow* board;
+    ChessBoard* board;
     ChessSideState* sides[2];
     ChessManagerInfo manager;
     unsigned int turn_timeout;

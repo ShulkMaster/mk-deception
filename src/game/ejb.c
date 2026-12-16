@@ -577,7 +577,7 @@ int am_i_flipped(void) {
 static inline int getup_should_stay_down(void) {
     float life;
 
-    if (g_game_info.pause_flag_bits.fatality_window) {
+    if (g_game_info.flag_bits.fatality_window) {
         life = aproc->pid == 0x1001
             ? g_game_info.plyr0.life
             : g_game_info.plyr1.life;
@@ -3121,7 +3121,7 @@ float j_stay_down_dead(void) {
             go_into_major_pain_please = 0;
         }
         if (!is_big_boss(plyr_pdata)) {
-            if (g_game_info.pause_flag_bits.fatality_window) {
+            if (g_game_info.flag_bits.fatality_window) {
                 if (go_into_twitch_death_please == 1) {
                     go_into_twitch_death_please = 0;
                     aproc->vtbl->jump_sleep(go_into_twitch_death, 0.0f);
@@ -3398,7 +3398,7 @@ static void scorpion_summon_collide(void) {
     delta_z = his_obj->pos.value.z - plyr_pdata->summon_position_z;
     distance_x = delta_x * delta_x;
     distance_z = delta_z * delta_z;
-    if (his_pdata->state_flags.bits.projectile_invulnerable != 1) {
+    if (his_pdata->state_flags.projectile_invulnerable != 1) {
         if (local_collision_allowed_plyr_pdata() != 0 &&
             distance_x + distance_z < 0.25f) {
             trial_state_collision_check(1, his_pdata->plyr_num);
@@ -3517,7 +3517,7 @@ void player_initialize_chores(void) {
     plyr_pdata->combo_depth = 0;
     plyr_pdata->field_6DC = 0;
     plyr_pdata->scream_sound_handle = 0;
-    plyr_pdata->state_flags.bits.dizzy = 0;
+    plyr_pdata->state_flags.dizzy = 0;
     init_ground_move();
     back_to_normal();
     plyr_obj->flags.launched = 1;
@@ -3801,7 +3801,7 @@ float end_of_round_check(void) {
     if (mode_of_play != 8 ||
         trial_show_standard_fight_messages() != 0) {
         if (winner) {
-            if (g_game_info.pause_flag_bits.fatality_window &&
+            if (g_game_info.flag_bits.fatality_window &&
                 f_fatality_finished) {
                 if (f_fatality_was_done != 0 &&
                     is_big_boss(his_pdata) == 0) {
@@ -3811,11 +3811,11 @@ float end_of_round_check(void) {
                     return 0.0f;
                 }
             } else if (is_big_boss(plyr_pdata) &&
-                !g_game_info.pause_flag_bits.fatality_window) {
+                !g_game_info.flag_bits.fatality_window) {
                 aproc->vtbl->jump_sleep(big_boss_end_of_round, 0.0f);
                 return 0.0f;
             }
-        } else if (g_game_info.pause_flag_bits.fatality_window) {
+        } else if (g_game_info.flag_bits.fatality_window) {
             if (f_fatality_was_done || g_game_info.flag_bits.level_fatality_done != 0) {
                 return 0.0f;
             }
@@ -3833,7 +3833,7 @@ float end_of_round_check(void) {
                 aproc->vtbl->jump_sleep(fall_dead, 0.0f);
                 return 0.0f;
             }
-            if (plyr_pdata->state_flags.bits.dizzy != 0) {
+            if (plyr_pdata->state_flags.dizzy != 0) {
                 aproc->vtbl->jump_sleep(fall_dead, 0.0f);
                 return 0.0f;
             }
@@ -3851,7 +3851,7 @@ float end_of_round_check(void) {
             return 0.0f;
         }
     } else if (plyr_pdata->state == 0x4200 ||
-               plyr_pdata->state_flags.bits.dizzy != 0) {
+               plyr_pdata->state_flags.dizzy != 0) {
         skip_end_of_trial_wrapup();
     } else {
         end_of_trial_wrapup(winner);
@@ -3896,10 +3896,10 @@ void back_to_normal(void) {
     plyr_pdata->summon_position_y = 0.0f;
     plyr_pdata->strafe_direction = 0;
     plyr_pdata->attack_type = 0;
-    if (plyr_pdata->state_flags.bits.frozen) {
+    if (plyr_pdata->state_flags.frozen) {
         unfreeze_player();
     }
-    plyr_pdata->state_flags.bits.pad_bit2 = 0;
+    plyr_pdata->state_flags.pad_bit2 = 0;
     wall_eligible_off();
     set_my_state_impl(0);
     trial_register_combo(

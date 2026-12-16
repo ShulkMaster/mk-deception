@@ -462,7 +462,7 @@ int reaction_xfer_remote(
     plyr_pdata->state = saved_state;
     plyr_pdata->previous_state = original_previous_state;
     set_my_state(0x600);
-    if (plyr_pdata->state_flags.bits.frozen) {
+    if (plyr_pdata->state_flags.frozen) {
         unfreeze_player();
     }
     if (state_for_bgnd == 0x4210) {
@@ -860,7 +860,7 @@ int reaction_xfer_him(int reaction, float damage_scale, int block_type) {
     if (aproc->pid == 0x5019 && force_air != 0) {
         plyr_pdata->state |= 0x606;
     }
-    if (plyr_pdata->state_flags.bits.frozen) {
+    if (plyr_pdata->state_flags.frozen) {
         unfreeze_player();
     }
     stop_prison_grab_proc();

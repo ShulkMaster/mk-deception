@@ -387,6 +387,10 @@ char* get_script_string_arg(int index) {
     return (char*)value;
 }
 
+ScriptSlot* get_cmo_by_index(int index) {
+    return &script_slot_list[index].body;
+}
+
 void* get_function_attributes_table(ScriptSlot* slot, int func_index) {
     unsigned int attrs_id;
     unsigned int* attributes;
@@ -757,11 +761,70 @@ ScriptSlot* cmdscript_loadfile(int slot_index, MkFileInfo* file_info) {
     return body;
 }
 
-ScriptSlot* cmdscript_finish_load(int slot_index) {
-    ScriptSlotEntry* entry;
+static void fixup_function_references(ScriptSlot* slot) {
+    unsigned int* walk;
+
+    walk = slot->bytecode;
+    while (walk < slot->bytecode_end) {
+        unsigned int function_id;
+        unsigned int argument_count;
+        ScriptBuiltinFn resolved;
+
+        if (*walk == 0) {
+            walk++;
+            continue;
+        }
+        function_id = *walk;
+        function_id -= 1;
+        if ((function_id & 0xff000000) != 0) {
+            resolved = builtin_script_function_table[function_id & 0x00ffffff];
+        } else {
+            if (function_id >= (unsigned int)number_of_script_functions) {
+                break;
+            }
+            resolved = script_callable_function_table[function_id];
+        }
+        *walk = (unsigned int)resolved;
+        argument_count = walk[1];
+        walk += 2;
+        walk += argument_count & 0xffff;
+    }
+}
+
+static void process_cmdscript_data(ScriptSlot* slot) {
     unsigned int* header;
     unsigned char* cursor;
-    unsigned int* walk;
+
+    header = slot->load_buf;
+    slot->func_count = *header++;
+    slot->bytecode_size = *header++;
+    slot->name_section_size = *header++;
+    slot->string_limit = *header++;
+    slot->schema_section_size = *header++;
+    slot->table_count = *header++;
+    slot->max_table = *header++;
+    slot->data_words = *header++;
+    cursor = (unsigned char*)header;
+    slot->func_defs = (ScriptFuncDef*)cursor;
+    cursor += slot->func_count * sizeof(ScriptFuncDef);
+    slot->table_defs = (ScriptTableDef*)cursor;
+    cursor += slot->max_table * sizeof(ScriptTableDef);
+    slot->string_reloc = (char*)cursor;
+    cursor += slot->name_section_size;
+    slot->string_base = (int)cursor;
+    cursor += slot->string_limit;
+    slot->table_schema_base = (int)cursor;
+    cursor += slot->schema_section_size;
+    slot->table_data = (unsigned int*)cursor;
+    cursor += slot->data_words;
+    slot->bytecode = (unsigned int*)cursor;
+    slot->bytecode_end = (unsigned int*)(cursor + slot->bytecode_size);
+    fixup_data_tables(slot);
+    fixup_function_references(slot);
+}
+
+ScriptSlot* cmdscript_finish_load(int slot_index) {
+    ScriptSlotEntry* entry;
     int state;
 
     entry = slot_entry_at(slot_index);
@@ -775,58 +838,7 @@ ScriptSlot* cmdscript_finish_load(int slot_index) {
         if (entry->state != 2) {
             entry->state = 2;
             entry->async_req = 0;
-            header = entry->body.load_buf;
-            entry->body.func_count = *header++;
-            entry->body.bytecode_size = *header++;
-            entry->body.name_section_size = *header++;
-            entry->body.string_limit = *header++;
-            entry->body.schema_section_size = *header++;
-            entry->body.table_count = *header++;
-            entry->body.max_table = *header++;
-            entry->body.data_words = *header++;
-            cursor = (unsigned char*)header;
-            entry->body.func_defs = (ScriptFuncDef*)cursor;
-            cursor += entry->body.func_count * sizeof(ScriptFuncDef);
-            entry->body.table_defs = (ScriptTableDef*)cursor;
-            cursor += entry->body.max_table * sizeof(ScriptTableDef);
-            entry->body.string_reloc = (char*)cursor;
-            cursor += entry->body.name_section_size;
-            entry->body.string_base = (int)cursor;
-            cursor += entry->body.string_limit;
-            entry->body.table_schema_base = (int)cursor;
-            cursor += entry->body.schema_section_size;
-            entry->body.table_data = (unsigned int*)cursor;
-            cursor += entry->body.data_words;
-            entry->body.bytecode = (unsigned int*)cursor;
-            entry->body.bytecode_end = (unsigned int*)(cursor + entry->body.bytecode_size);
-
-            fixup_data_tables(&entry->body);
-
-            walk = entry->body.bytecode;
-            while (walk < entry->body.bytecode_end) {
-                unsigned int function_id;
-                unsigned int argument_count;
-                ScriptBuiltinFn resolved;
-
-                if (*walk == 0) {
-                    walk++;
-                    continue;
-                }
-                function_id = *walk;
-                function_id -= 1;
-                if ((function_id & 0xff000000) != 0) {
-                    resolved = builtin_script_function_table[function_id & 0x00ffffff];
-                } else {
-                    if (function_id >= (unsigned int)number_of_script_functions) {
-                        break;
-                    }
-                    resolved = script_callable_function_table[function_id];
-                }
-                *walk = (unsigned int)resolved;
-                argument_count = walk[1];
-                walk += 2;
-                walk += argument_count & 0xffff;
-            }
+            process_cmdscript_data(&entry->body);
         }
     }
     return &entry->body;
@@ -973,53 +985,21 @@ static void fixup_data_tables(ScriptSlot* slot) {
     slot->tables_fixed_up = 1;
 }
 
-static inline void cancel_script_request(ScriptSlotEntry* entry) {
-    if (entry->async_req != 0) {
-        MkProc* saved = 0;
-        if (aproc != 0) {
-            saved = aproc;
-            aproc = 0;
-        }
-        mk_hwfile_cancel(&entry->async_req);
-        if (saved != 0) {
-            aproc = saved;
-        }
-        mk_hwfile_free_request(entry->async_req);
-        entry->async_req = 0;
-    }
-}
-
 void script_system_reset(void) {
     ScriptSlotEntry* current;
-    ScriptSlot* slot;
     unsigned int i;
 
     for (i = 1; i < SCRIPT_SLOT_COUNT; i++) {
         current = &script_slot_list[i];
 
         if (current->state == 2 || current->state == 1) {
-            slot = &current->body;
-            if (slot != 0) {
-                ScriptSlotEntry* entry;
-                entry = slot_entry_at(current->body.slot_index);
-                entry->state = 0;
-                cancel_script_request(entry);
-                if (entry->file != 0) {
-                    mk_file_close(entry->file);
-                    entry->file = 0;
-                }
-                entry->file_info = 0;
-                if (current->body.load_buf != 0) {
-                    _mwMemFree(current->body.load_buf, 0, 0);
-                }
-                destroy_list(&slot->pdata_list);
-                memset(slot, 0, sizeof(ScriptSlot));
-            }
+            cmdscript_unload(&script_slot_list[i].body);
         }
         current->state = 0;
     }
     init_cmdscript(&global_script_interpreter);
 }
+
 
 void init_cmdscript_system(void) {
     hashtable_dynamic_init(&c_table_list, 0x17, SystemSwappableHeap);

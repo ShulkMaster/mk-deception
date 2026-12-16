@@ -763,7 +763,7 @@ static float p_pause_menu(void) {
     jump_mode = 6;
 
     eat_switch_edge(pdata->player, 0xB);
-    g_game_info.switch_input_flags.eat_switches = 1;
+    g_game_info.flag_bits.eat_switches = 1;
     pause_player = g_game_info.pads[pdata->player].player->plyr_num;
     set_default_switch_maps();
 
@@ -819,13 +819,13 @@ static float p_pause_menu(void) {
         if (g_game_info.feature_flags.online_game == 0) {
             pause_procs(1);
         } else {
-            g_game_info.pause_flag_bits.controllers_disabled = 0;
+            g_game_info.flag_bits.controllers_disabled = 0;
         }
         _mkproc_sleep_ticks = 1.0f;
         aproc->vtbl->sleep();
     }
 
-    g_game_info.switch_input_flags.eat_switches = 0;
+    g_game_info.flag_bits.eat_switches = 0;
     switch (target_game_mode) {
     case 5:
         pop_game_state();
@@ -875,7 +875,7 @@ static float p_pause_menu(void) {
     }
 
     if (pdata->was_paused != 0) {
-        g_game_info.pause_flag_bits.controllers_disabled = 1;
+        g_game_info.flag_bits.controllers_disabled = 1;
     }
     set_game_switch_maps();
     return -1.0f;
@@ -967,7 +967,7 @@ float p_pause_menu_switch(void) {
         if (proc != 0) {
             proc->flags_bits.skip_if_paused = 1;
             pdata->player = player;
-            was_paused = g_game_info.pause_flag_bits.controllers_disabled;
+            was_paused = g_game_info.flag_bits.controllers_disabled;
             turn_controllers_on();
             pdata->was_paused = was_paused;
             if (g_game_info.feature_flags.online_game == 0) {

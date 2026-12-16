@@ -24,6 +24,8 @@ int are_controllers_locked(void);
 int assign_player(int port);
 void ck_rumble_controller(int player, int strength, int ticks);
 void unassign_player(PlyrInfo* player);
+void bind_player_to_port(PlyrInfo* player, int port);
+void assign_remote_port(PlyrInfo* player);
 void init_temp_switch_map(int player, int use_profile);
 void init_player_switch_maps(void);
 int check_for_non_game_locked_controller_state(void);

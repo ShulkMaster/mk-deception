@@ -2,24 +2,19 @@
 #define MWSCREENENGINE_SCREEN_POLY_H
 
 #include "mwScreenEngine/ScreenNode.h"
+#include "mwScreenEngine/ScreenMatrixStack.h"
 
 typedef struct RwTexture RwTexture;
 typedef struct ScreenObj ScreenObj;
 struct _MKV3D;
 class ScreenPoly;
 
-typedef struct SEPolyPosition {
-    float x;
-    float y;
-    float z;
-} SEPolyPosition;
-
 typedef struct SEPoly_t {
     unsigned int typeTag;
     int reserved04;
     ScreenPoly* liveObject;
     unsigned int flags;
-    SEPolyPosition positions[4];
+    Screen3DVector positions[4];
     unsigned char colors[4][4];
     float uvs[4][2];
     char* textureString;

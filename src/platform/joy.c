@@ -204,7 +204,7 @@ float p_joy_loop(void) {
     }
 
     end_of_round_check();
-    if (g_game_info.pause_flag_bits.controllers_disabled) {
+    if (g_game_info.flag_bits.controllers_disabled) {
         return 1.0f;
     }
     if (!player_control_allowed()) {

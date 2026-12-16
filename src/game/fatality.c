@@ -1065,8 +1065,8 @@ BoneMatcherState* regrab_weapon(
         attachment->parent_obj = bound_object;
         attachment->parent_instance = bound_object->hdr.instance;
         attachment->parent_bid = bone_id;
-        attachment->flags_08.copy_bone_matrix = 1;
-        attachment->flags_08.blend_child_transform = 0;
+        attachment->flags.copy_bone_matrix = 1;
+        attachment->flags.blend_child_transform = 0;
     }
     return attachment;
 }
@@ -1078,13 +1078,13 @@ BoneMatcherState* weapon_bm_ignore(int weapon, int ignored) {
         (matcher = MK_HDR_LIVE(
              plyr_pdata->mirror_slots->weapon[0].secondary.matcher,
              plyr_pdata->mirror_slots->weapon[0].secondary.instance)) != 0) {
-        matcher->flags_08.inactive = ignored;
+        matcher->flags.inactive = ignored;
     } else {
         matcher = MK_HDR_LIVE(
             plyr_pdata->mirror_slots->weapon[1].secondary.matcher,
             plyr_pdata->mirror_slots->weapon[1].secondary.instance);
         if (matcher != 0) {
-            matcher->flags_08.inactive = ignored;
+            matcher->flags.inactive = ignored;
         }
     }
     return matcher;
@@ -1093,7 +1093,7 @@ BoneMatcherState* weapon_bm_ignore(int weapon, int ignored) {
 void bone_matcher_set_ang_pos(
     BoneMatcherState* matcher, MkObj* object, int bone_index,
     const Vec* angles, Vec* offset, int copy_bone_matrix) {
-    matcher->flags_08.copy_bone_matrix = copy_bone_matrix;
+    matcher->flags.copy_bone_matrix = copy_bone_matrix;
     if (angles != 0) {
         YXZ_angles_to_MKMATRIX(
             angles,
@@ -1525,7 +1525,7 @@ FatalityFakeBoneMatcher* ft_fake_bone_matcher(
             matcher = 0;
         } else {
             bone = child->bones[child_bone];
-            bone->flags_54_bits.calculation_locked = 1;
+            bone->flags.calculation_locked = 1;
             if (blend != 0.0f) {
                 matcher->blend = blend;
                 matcher->blend_target = blend;
@@ -1578,7 +1578,7 @@ void reset_fake_bone_matcher(
         return;
     }
     bone = child->bones[child_bone];
-    bone->flags_54_bits.calculation_locked = 1;
+    bone->flags.calculation_locked = 1;
     if (blend != 0.0f) {
         matcher->blend = blend;
         matcher->blend_target = blend;
@@ -2212,7 +2212,7 @@ MkObj* fatality_boraicho_get_jug(Vec* angles, Vec* offset) {
             0,
             0.0f);
         fatality_state.range34.fields34.bone_matcher = matcher;
-        matcher->flags_08.copy_bone_matrix = 1;
+        matcher->flags.copy_bone_matrix = 1;
         YXZ_angles_to_MKMATRIX(
             angles, jug->bones[0]->parent_matrix);
         YXZ_angles_to_quat(angles, &jug->bones[0]->rotation);
@@ -2763,12 +2763,12 @@ static void sindel_load_projectile_obj_for_sonic_waves(
                 projectile->light_flags = plyr_obj->light_flags;
                 mk_insert(&projectile->hdr, &plyr_obj->child_list);
                 subobject->flags_word_08 = 0;
-                subobject->flags_08_bits.pos_enabled = 1;
-                subobject->flags_08_bits.bit0 = 0;
-                subobject->flags09_bits.bit7 = 1;
-                subobject->flags09_bits.bit4 = 1;
-                subobject->flags09_bits.bit3 = 1;
-                subobject->flags09_bits.has_pebbles = 1;
+                subobject->flags.pos_enabled = 1;
+                subobject->flags.bit08_0 = 0;
+                subobject->flags.bit09_7 = 1;
+                subobject->flags.bit09_4 = 1;
+                subobject->flags.bit09_3 = 1;
+                subobject->flags.has_pebbles = 1;
                 subobject->z_offset = 0.0f;
                 sobj_set_priority(subobject, 0x12);
                 return;
@@ -3006,23 +3006,23 @@ static void start_3d_projectile_iceball(MkProcEntryFn entry) {
 
     subobject = obj_create_sobjs_by_id(iceball, 1);
     if (subobject != 0) {
-        subobject->flags_08_bits.ang_enabled = 1;
-        subobject->flags_08_bits.angular_velocity_enabled = 1;
+        subobject->flags.ang_enabled = 1;
+        subobject->flags.angular_velocity_enabled = 1;
         subobject->ang_vel.x = 0.4f;
         subobject->z_offset = -50.0f;
     }
 
     subobject = obj_create_sobjs_by_id(iceball, 2);
     if (subobject != 0) {
-        subobject->flags_08_bits.ang_dirty = 1;
-        subobject->flags09_bits.bit7 = 1;
-        subobject->flags_08_bits.bit0 = 0;
+        subobject->flags.ang_dirty = 1;
+        subobject->flags.bit09_7 = 1;
+        subobject->flags.bit08_0 = 0;
     }
 
     subobject = obj_create_sobjs_by_id(iceball, 3);
     if (subobject != 0) {
-        subobject->flags09_bits.bit5 = 1;
-        subobject->flags09_bits.bit7 = 1;
+        subobject->flags.bit09_5 = 1;
+        subobject->flags.bit09_7 = 1;
         subobject->z_offset = -50.0f;
     }
 }
@@ -3417,13 +3417,13 @@ void subzero_start_ice_chunks(PlyrPdata* player) {
                         sz_hk_icechunk_map[index].pebble_id, 0);
                     if (chunk != 0) {
                         subobject->flags_word_08 = 0;
-                        subobject->flags_08_bits.pos_enabled = 1;
-                        subobject->flags_08_bits.ang_enabled = 1;
-                        subobject->flags_08_bits.bit0 = 0;
-                        subobject->flags09_bits.bit7 = 1;
-                        subobject->flags09_bits.bit4 = 1;
-                        subobject->flags09_bits.bit3 = 1;
-                        subobject->flags09_bits.has_pebbles = 1;
+                        subobject->flags.pos_enabled = 1;
+                        subobject->flags.ang_enabled = 1;
+                        subobject->flags.bit08_0 = 0;
+                        subobject->flags.bit09_7 = 1;
+                        subobject->flags.bit09_4 = 1;
+                        subobject->flags.bit09_3 = 1;
+                        subobject->flags.has_pebbles = 1;
                         subobject->z_offset = -49.0f;
                         sobj_set_priority(subobject, 0x12);
                         subobject->pos.z = 0.0f;

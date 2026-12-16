@@ -159,20 +159,6 @@ MovieInfoEntry movie_info[MOVIE_INFO_COUNT] = {
     { "TITLEFN.SFD", 640, 480, "TITLEFW.SFD", 704, 480, 0, 0 },
 };
 
-struct FadeScreenPdata {
-    MkHdr hdr;
-    int to_fade;
-    int frames;
-    int color;
-    int audio_flag;
-    ScreenObj* screen_obj;
-    unsigned int screen_instance;
-    unsigned char color_r;
-    unsigned char color_g;
-    unsigned char color_b;
-    unsigned char alpha;
-};
-
 struct BlinkCursorPdata {
     MkHdr hdr;
     ScreenObj* obj;
@@ -321,7 +307,7 @@ int simple_3d_projectile_collision(
 void destroy_players(void) {
     delete_player(0);
     delete_player(1);
-    g_game_info.pause_flag_bits.shared_hand_anims_loaded = 0;
+    g_game_info.flag_bits.shared_hand_anims_loaded = 0;
     cleanup_player_globals();
 }
 
@@ -813,7 +799,7 @@ static UvScrollControl* get_uv_scroll_control(void) {
     UvScrollControl* ctrl;
     ctrl = (UvScrollControl*)get_mkhdr_generic(sizeof(UvScrollControl));
     if (ctrl != 0) {
-        ctrl->target = 0;
+        ctrl->atomic = 0;
         ctrl->target_is_atomic = 1;
         ctrl->pass_flags = 0;
         ctrl->rateU1 = 0.0f;
@@ -845,7 +831,7 @@ static float p_process_uvscrolling(void) {
             owner = MK_HDR_LIVE(ctrl->owner, ctrl->owner_instance);
             if (owner != 0) {
                 if (ctrl->target_is_atomic != 0) {
-                    if (ctrl->target != 0) {
+                    if (ctrl->atomic != 0) {
                         atomic_scroll_uvs_callback(ctrl->atomic, ctrl);
                     } else {
                         clump = owner->clump;
@@ -1864,13 +1850,13 @@ int get_level_fatality_done_flag_state(void) {
 }
 
 void pause_procs(int flag) {
-    g_game_info.pause_flag_bits.controller_disable_guard = flag;
-    if (flag != 0 && !g_game_info.pause_flag_bits.rumble_stopped_for_pause) {
+    g_game_info.flag_bits.controller_disable_guard = flag;
+    if (flag != 0 && !g_game_info.flag_bits.rumble_stopped_for_pause) {
         turn_all_rumble_motors_off();
-        g_game_info.pause_flag_bits.rumble_stopped_for_pause = 1;
+        g_game_info.flag_bits.rumble_stopped_for_pause = 1;
     }
     if (flag == 0) {
-        g_game_info.pause_flag_bits.rumble_stopped_for_pause = 0;
+        g_game_info.flag_bits.rumble_stopped_for_pause = 0;
     }
 }
 

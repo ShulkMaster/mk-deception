@@ -1183,7 +1183,7 @@ int advance_ladder_position(void) {
     }
 
     if (++curr_ladder_pos == ladder_size) {
-        g_game_info.pause_flag_bits.ladder_complete = 1;
+        g_game_info.flag_bits.ladder_complete = 1;
         one_player_ladder_init();
         return 1;
     }

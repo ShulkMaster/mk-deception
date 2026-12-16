@@ -621,6 +621,37 @@ int destroy_ani_texture_control(AniTextureControl* atc) {
     mkhdr_memfree((MkHdr*)atc);
 }
 
+static void end_2d_render(void) {
+    pfx2d_end_render();
+}
+
+static void start_2d_render(void) {
+    set_render_state(6, 0);
+    set_render_state(8, 0);
+    set_render_state(7, 2);
+    pfx2d_begin_render();
+}
+
+static void render_screen_obj(ScreenObj* obj) {
+    if (obj->flag_bits.hidden == 0
+        && (suppress_normal_2d_items == 0 || obj->flag_bits.bit1 != 0)
+        && obj->pfx2d != 0) {
+        if (obj->blend != 0) {
+            set_render_state(0xa, (obj->blend >> 16));
+            set_render_state(0xb, (obj->blend & 0xffff));
+        }
+        obj->pfx2d->x = obj->x;
+        obj->pfx2d->y = obj->y;
+        obj->pfx2d->scale_x = obj->scale_x;
+        obj->pfx2d->scale_y = obj->scale_y;
+        pfx2d_render(obj->pfx2d);
+        if (obj->blend != 0) {
+            set_render_state(0xa, 5);
+            set_render_state(0xb, 6);
+        }
+    }
+}
+
 void render_2d_objs(int layer) {
     ScreenObj* obj;
     MkPtr* ptr;
@@ -647,28 +678,9 @@ void render_2d_objs(int layer) {
                 }
                 if (screen != 0) {
                     if (layer == obj->flag_bits.bit2) {
-                        set_render_state(6, 0);
-                        set_render_state(8, 0);
-                        set_render_state(7, 2);
-                        pfx2d_begin_render();
-                        if (obj->flag_bits.hidden == 0
-                            && (suppress_normal_2d_items == 0 || obj->flag_bits.bit1 != 0)
-                            && obj->pfx2d != 0) {
-                            if (obj->blend != 0) {
-                                set_render_state(0xa, (obj->blend >> 16));
-                                set_render_state(0xb, (obj->blend & 0xffff));
-                            }
-                            obj->pfx2d->x = obj->x;
-                            obj->pfx2d->y = obj->y;
-                            obj->pfx2d->scale_x = obj->scale_x;
-                            obj->pfx2d->scale_y = obj->scale_y;
-                            pfx2d_render(obj->pfx2d);
-                            if (obj->blend != 0) {
-                                set_render_state(0xa, 5);
-                                set_render_state(0xb, 6);
-                            }
-                        }
-                        pfx2d_end_render();
+                        start_2d_render();
+                        render_screen_obj(obj);
+                        end_2d_render();
                     }
                 } else {
                     if (vtbl == MK_VTABLE_ADDRESS(vtbl_mkpdata_string_obj)) {
@@ -751,12 +763,8 @@ ScreenObj* load_2d_pfxobj_xy(int slot, int oid, unsigned int art_oid, int flags,
     return obj;
 }
 
-ScreenObj* load_2d_pfxobj_with_texture(int oid, RwTexture* texture, int flags, int priority) {
+static ScreenObj* get_screen_obj(void) {
     ScreenObj* obj;
-    Pfx2dObj* pfx;
-    float texture_u;
-    unsigned int ff;
-    ScreenObjFlags* dflags;
 
     obj = (ScreenObj*)get_mkhdr(&vtbl_mkpdata_screen_obj, sizeof(ScreenObj));
     if (obj != 0) {
@@ -774,6 +782,17 @@ ScreenObj* load_2d_pfxobj_with_texture(int oid, RwTexture* texture, int flags, i
         obj->pfx2d = 0;
         mk_insert((MkHdr*)obj, &master_clean_up_list);
     }
+    return obj;
+}
+
+ScreenObj* load_2d_pfxobj_with_texture(int oid, RwTexture* texture, int flags, int priority) {
+    ScreenObj* obj;
+    Pfx2dObj* pfx;
+    float texture_u;
+    unsigned int ff;
+    ScreenObjFlags* dflags;
+
+    obj = get_screen_obj();
     if (obj == 0) {
         return 0;
     }

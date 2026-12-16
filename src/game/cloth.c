@@ -251,9 +251,9 @@ static ClothCollisionVolume* get_cloth_coll(MkBone* bone, float radius) {
         volume->collision_fn = cloth_coll_point_cyl_rel;
         volume->cylinder_bottom = -radius;
         volume->cylinder_top = radius + 1.0f / bone->inverse_length;
-        volume->reference_bone->flags_54_bits.calculation_locked = 1;
+        volume->reference_bone->flags.calculation_locked = 1;
         if (volume->reference_bone->transform_parent != 0) {
-            volume->reference_bone->transform_parent->flags_54_bits.calculation_locked = 1;
+            volume->reference_bone->transform_parent->flags.calculation_locked = 1;
         }
     }
     return volume;
@@ -443,7 +443,7 @@ void cloth_bones_init_by_tbl(
         if (cloth_bone != 0) {
             cloth_bone->active = 1;
             bone = cloth_bone->bone;
-            bone->flags_54_bits.hierarchy_driven = 1;
+            bone->flags.hierarchy_driven = 1;
             if (object == g_game_info.plyr0.slot.mirror_a ||
                 object == g_game_info.plyr1.slot.mirror_a) {
                 if (table[index].initial_x != 0.0f) {
@@ -481,11 +481,11 @@ void start_cloth_bones(MkObj* obj) {
     for (bone_index = 0; bone_index < obj->bone_count; bone_index++) {
         render_bone = obj->bones[bone_index];
         if (render_bone != 0 &&
-            render_bone->flags_54_bits.cloth_candidate) {
+            render_bone->flags.cloth_candidate) {
             cloth_count++;
-            render_bone->flags_54_bits.calculation_locked = 1;
+            render_bone->flags.calculation_locked = 1;
             if (render_bone->transform_parent != 0) {
-                render_bone->transform_parent->flags_54_bits
+                render_bone->transform_parent->flags
                     .calculation_locked = 1;
             }
         }
@@ -502,14 +502,14 @@ void start_cloth_bones(MkObj* obj) {
                 bone = &obj->cloth_bones[cloth_index];
                 while (bone_index < obj->bone_count) {
                     render_bone = obj->bones[bone_index];
-                    if (render_bone->flags_54_bits.cloth_candidate &&
+                    if (render_bone->flags.cloth_candidate &&
                         render_bone->cloth_link == 0) {
                         break;
                     }
                     bone_index++;
                 }
                 while ((parent_bone = render_bone->transform_parent) != 0 &&
-                       parent_bone->flags_54_bits.cloth_candidate &&
+                       parent_bone->flags.cloth_candidate &&
                        parent_bone->cloth_link == 0) {
                     render_bone = parent_bone;
                 }
@@ -583,9 +583,9 @@ static void calc_cloth_dwp(ClothBone* bone) {
     float wind_scale;
 
     render_bone = bone->bone;
-    if (!render_bone->flags_55_bits.collision_deferred &&
+    if (!render_bone->flags.collision_deferred &&
         render_bone->parent_matrix != 0 &&
-        render_bone->flags_54_bits.hierarchy_driven) {
+        render_bone->flags.hierarchy_driven) {
         parent_bone = render_bone->transform_parent;
         PSVECScale(
             &bone->velocity, &velocity,
@@ -608,7 +608,7 @@ static void calc_cloth_dwp(ClothBone* bone) {
         if (parent_bone != 0) {
             parent_cloth = parent_bone->cloth_link;
             if (parent_cloth != 0 &&
-                parent_bone->flags_54_bits.hierarchy_driven) {
+                parent_bone->flags.hierarchy_driven) {
                 target_origin = &parent_cloth->force_position;
             } else {
                 target_origin = &parent_bone->matrix.pos_vec;
@@ -701,14 +701,14 @@ static void calc_cloth_stretch(ClothBone* bone) {
     float parent_adjustment;
 
     render_bone = bone->bone;
-    if (!render_bone->flags_55_bits.collision_deferred &&
+    if (!render_bone->flags.collision_deferred &&
         render_bone->parent_matrix != 0 &&
-        render_bone->flags_54_bits.hierarchy_driven) {
+        render_bone->flags.hierarchy_driven) {
         parent_bone = render_bone->transform_parent;
         if (parent_bone != 0) {
             parent_cloth = parent_bone->cloth_link;
             if (parent_cloth != 0 &&
-                parent_bone->flags_54_bits.hierarchy_driven) {
+                parent_bone->flags.hierarchy_driven) {
                 PSVECSubtract(
                     &bone->force_position,
                     &parent_cloth->force_position, &difference);
@@ -787,9 +787,9 @@ static void set_cloth_pos(ClothBone* bone) {
     float interpolation;
 
     render_bone = bone->bone;
-    if (!render_bone->flags_55_bits.collision_deferred &&
+    if (!render_bone->flags.collision_deferred &&
         render_bone->parent_matrix != 0 &&
-        render_bone->flags_54_bits.hierarchy_driven) {
+        render_bone->flags.hierarchy_driven) {
         parent_bone = render_bone->transform_parent;
         PSVECSubtract(
             &bone->force_position, &render_bone->matrix.pos_vec,
@@ -840,9 +840,9 @@ static void set_cloth_pos(ClothBone* bone) {
         PSVECSubtract(
             &render_bone->parent_matrix->pos_vec,
             &parent_bone->parent_matrix->pos_vec, &object_position);
-        if (render_bone->flags_55_bits.scale_controlled &&
-            !parent_bone->flags_54_bits.hierarchy_driven &&
-            parent_bone->flags_55_bits.scale_controlled) {
+        if (render_bone->flags.scale_controlled &&
+            !parent_bone->flags.hierarchy_driven &&
+            parent_bone->flags.scale_controlled) {
             zero_scale.x = zero_scale.y = zero_scale.z = 0.0f;
             inverse_parent.right.x = inverse_parent.up.y =
                 inverse_parent.at.z = 1.0f;
@@ -1176,8 +1176,8 @@ static void do_cloth_colls(MkHdr* collision) {
     cloth_coll = volume;
     if (volume != 0) {
         cloth_coll_bone = cloth_coll->reference_bone;
-        if (cloth_coll_bone->flags_55_bits.collision_disabled ||
-            cloth_coll_bone->flags_55_bits.collision_deferred) {
+        if (cloth_coll_bone->flags.collision_disabled ||
+            cloth_coll_bone->flags.collision_deferred) {
             return;
         }
         cloth_coll_radius_sq = cloth_coll->radius;
@@ -1208,10 +1208,10 @@ static void do_cloth_colls(MkHdr* collision) {
             plane = 0;
         }
         if (plane != 0) {
-            if (!plane->flags_6C_bits.flags_80) {
+            if (!plane->flags_80) {
                 cloth_coll_bone = plane->reference_bones[0];
-                if (cloth_coll_bone->flags_55_bits.collision_disabled ||
-                    cloth_coll_bone->flags_55_bits.collision_deferred) {
+                if (cloth_coll_bone->flags.collision_disabled ||
+                    cloth_coll_bone->flags.collision_deferred) {
                     return;
                 }
                 gxMat33Tx31(
@@ -1243,7 +1243,7 @@ static void do_cloth_colls(MkHdr* collision) {
 
             } else {
                 cloth_coll_bone = 0;
-                if (plane->flags_6C_bits.flags_40) {
+                if (plane->flags_40) {
                     point_0 = plane->reference_bones[0]->matrix.pos_row;
                     point_1 = plane->reference_bones[1]->matrix.pos_row;
                     PSVECSubtract(
@@ -1599,7 +1599,7 @@ void mks_cb1_set_scale(
     if (mks_cb1 != 0) {
         bone = mks_cb1->bone;
         while (bone != 0) {
-            bone->flags_55_bits.scale_controlled = 1;
+            bone->flags.scale_controlled = 1;
             bone->scale.x = scale_x;
             bone->scale.y = scale_y;
             bone->scale.z = scale_z;
@@ -1640,7 +1640,7 @@ static ClothCollisionPlane* insert_cloth_coll_plane(
     if (plane != 0) {
         Vec* normal = &plane->normal;
         plane->reference_bones[0] = object->bones[bone_index];
-        plane->reference_bones[0]->flags_54_bits.calculation_locked = 1;
+        plane->reference_bones[0]->flags.calculation_locked = 1;
         plane->bone_count = 0;
         plane->flags_storage = 0;
         plane->distance = distance;
@@ -1704,16 +1704,16 @@ static ClothCollisionPlane* insert_cloth_coll_plane_4_pts(
     if (plane != 0) {
         plane->bone_count = 0;
         plane->reference_bones[0] = 0;
-        plane->flags_6C_bits.flags_80 = 1;
-        plane->flags_6C_bits.flags_40 = 1;
+        plane->flags_80 = 1;
+        plane->flags_40 = 1;
         plane->reference_bones[0] = object->bones[bone_index_0];
-        plane->reference_bones[0]->flags_54_bits.calculation_locked = 1;
+        plane->reference_bones[0]->flags.calculation_locked = 1;
         plane->reference_bones[1] = object->bones[bone_index_1];
-        plane->reference_bones[1]->flags_54_bits.calculation_locked = 1;
+        plane->reference_bones[1]->flags.calculation_locked = 1;
         plane->reference_bones[2] = object->bones[bone_index_2];
-        plane->reference_bones[2]->flags_54_bits.calculation_locked = 1;
+        plane->reference_bones[2]->flags.calculation_locked = 1;
         plane->reference_bones[3] = object->bones[bone_index_3];
-        plane->reference_bones[3]->flags_54_bits.calculation_locked = 1;
+        plane->reference_bones[3]->flags.calculation_locked = 1;
         plane->weights[0] = weight_0;
         plane->weights[1] = weight_1;
         plane->weights[2] = weight_2;

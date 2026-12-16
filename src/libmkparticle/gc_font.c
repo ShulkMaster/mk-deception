@@ -43,7 +43,7 @@ void nativefont_string_render(PfxFontString* ctx, float x, float y) {
     Mtx pos;
     GXColor mat;
     unsigned char* rgba;
-    PfxFontTransform* src;
+    PfxMatrix* src;
 
     inst = &ctx->instance0;
     pfxaux_upload_texture(ctx->face);
@@ -57,17 +57,17 @@ void nativefont_string_render(PfxFontString* ctx, float x, float y) {
         GXSetChanMatColor(4, mat);
 
         src = ctx->transform;
-        pos[0][0] = src->rx;
-        pos[0][1] = src->ry;
-        pos[0][2] = src->rz;
-        pos[1][0] = src->ux;
-        pos[1][1] = src->uy;
-        pos[1][2] = src->uz;
-        pos[2][0] = src->ax;
-        pos[2][1] = src->ay;
-        pos[2][2] = src->az;
-        pos[0][3] = (int)(0.5f + (src->tx + x));
-        pos[1][3] = (int)(0.5f + (src->ty + ((float)screen_height - y)));
+        pos[0][0] = src->elements[0][0];
+        pos[0][1] = src->elements[0][1];
+        pos[0][2] = src->elements[0][2];
+        pos[1][0] = src->elements[1][0];
+        pos[1][1] = src->elements[1][1];
+        pos[1][2] = src->elements[1][2];
+        pos[2][0] = src->elements[2][0];
+        pos[2][1] = src->elements[2][1];
+        pos[2][2] = src->elements[2][2];
+        pos[0][3] = (int)(0.5f + (src->elements[3][0] + x));
+        pos[1][3] = (int)(0.5f + (src->elements[3][1] + ((float)screen_height - y)));
         pos[2][3] = 0.0f;
 
         GXLoadPosMtxImm(pos, 0);

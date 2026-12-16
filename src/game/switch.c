@@ -31,7 +31,7 @@ static inline int switch_input_eaten(void) {
     if (is_controller_removed()) {
         return 1;
     }
-    if (g_game_info.switch_input_flags.eat_switches) {
+    if (g_game_info.flag_bits.eat_switches) {
         return 1;
     }
     return 0;
@@ -354,7 +354,7 @@ int ck_eat_online_switches(void) {
     if (is_controller_removed()) {
         return 1;
     }
-    return g_game_info.switch_input_flags.eat_switches != 0;
+    return g_game_info.flag_bits.eat_switches != 0;
 }
 
 static float switch_proc_right(void) {

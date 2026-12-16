@@ -234,13 +234,13 @@ static float p_watch_cliffs(void) {
         return 1.0f;
     }
 
-    if (g_game_info.pause_flag_bits.controllers_disabled == 1) {
+    if (g_game_info.flag_bits.controllers_disabled == 1) {
         can_fall = 0;
     } else if (!g_game_info.flag_bits.lens_flare_enabled) {
         can_fall = 0;
     } else if (g_game_info.flag_bits.field_bit0 == 1) {
         can_fall = 0;
-    } else if (g_game_info.pause_flag_bits.fatality_window == 1) {
+    } else if (g_game_info.flag_bits.fatality_window == 1) {
         can_fall = 0;
     } else if (g_game_info.plyr0.life == 0.0f ||
                g_game_info.plyr1.life == 0.0f) {
@@ -298,7 +298,7 @@ int get_exec_tick_ctr(void) {
 }
 
 int can_fallingcliff_fall(void) {
-    if (g_game_info.pause_flag_bits.controllers_disabled == 1) {
+    if (g_game_info.flag_bits.controllers_disabled == 1) {
         return 0;
     }
     if (!g_game_info.flag_bits.lens_flare_enabled) {
@@ -307,7 +307,7 @@ int can_fallingcliff_fall(void) {
     if (g_game_info.flag_bits.field_bit0 == 1) {
         return 0;
     }
-    if (g_game_info.pause_flag_bits.fatality_window == 1) {
+    if (g_game_info.flag_bits.fatality_window == 1) {
         return 0;
     }
     if (g_game_info.plyr0.life == 0.0f ||
@@ -781,7 +781,7 @@ static void insert_obj_ctrl_section(MkSobj* object, int section) {
     update = (struct BgndUpdateData*)pdata;
     update->object = object;
     update->group_id = section;
-    object->flags_08_bits.pos_enabled = 1;
+    object->flags.pos_enabled = 1;
     update->origin.x = object->pos.x;
     update->origin.y = object->pos.y;
     update->origin.z = object->pos.z;
@@ -903,7 +903,7 @@ static void update_func_shadow_scale(struct BgndUpdateData* update, int index) {
     }
 
     shadow_scale = update->commands[index].slot.shadow_scale;
-    object->flags_08_bits.scale_enabled = 1;
+    object->flags.scale_enabled = 1;
     object->scale.x = 1.0f;
     object->scale.y = 1.0f;
     object->scale.z = shadow_scale;
@@ -1235,7 +1235,7 @@ static inline void compute_bone_world_mat(
 }
 
 static void get_bone_world_mat(MkBone* bone, MkObj* model, RwMatrix* matrix) {
-    if (bone->flags_54_bits.calculation_locked) {
+    if (bone->flags.calculation_locked) {
         *matrix = bone->matrix;
     } else {
         compute_bone_world_mat(bone, model, matrix);
@@ -1283,14 +1283,14 @@ static void rope_controller_init(struct RopeControllerData* rope, MkObj* model) 
         }
 
         segment->bone = bone;
-        bone->flags_54_bits.calculation_locked = 1;
+        bone->flags.calculation_locked = 1;
         set_bone_world_mat(bone, model);
 
         child = bone->transform_parent;
         if (child != 0) {
             MKMATRIX bone_matrix;
             MKMATRIX child_matrix;
-            child->flags_54_bits.calculation_locked = 1;
+            child->flags.calculation_locked = 1;
             set_bone_world_mat(child, model);
 
             get_bone_world_mat(bone, model, &bone_matrix);
@@ -1387,7 +1387,7 @@ static void rope_controller_update(struct RopeControllerData* rope) {
         }
 
         if (segment->mode == 1) {
-            if (bone->flags_54_bits.calculation_locked) {
+            if (bone->flags.calculation_locked) {
                 set_bone_world_mat(bone, model);
             }
             continue;
@@ -1500,7 +1500,7 @@ static void rope_controller_update(struct RopeControllerData* rope) {
             }
         }
 
-        if (bone->flags_54_bits.calculation_locked) {
+        if (bone->flags.calculation_locked) {
             set_bone_world_mat(bone, model);
         }
     }
@@ -1539,7 +1539,7 @@ static void rope_controller_update(struct RopeControllerData* rope) {
             }
         }
 
-        if (bone->flags_54_bits.calculation_locked) {
+        if (bone->flags.calculation_locked) {
             set_bone_world_mat(bone, model);
         }
     }

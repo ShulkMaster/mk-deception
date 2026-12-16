@@ -65,12 +65,6 @@ struct PuzzleReactionDelayPdata {
     void* saved_pdata;
 };
 
-struct PuzzleCameraShakePdata {
-    MkHdr hdr;
-    int duration;
-    float strength;
-};
-
 
 struct PuzzleSpacingChoice {
     MkProcEntryFn entry;
@@ -351,22 +345,22 @@ float pz_fighter_clear_out_external_forces(void) {
 }
 
 void pz_fighter_allow_continuation(void) {
-    g_pz_fighters_engine.fighter_move.policy_bits.easy_continuation = 0;
-    g_pz_fighters_engine.fighter_move.policy_bits.continuation_allowed = 1;
+    g_pz_fighters_engine.fighter_move.easy_continuation = 0;
+    g_pz_fighters_engine.fighter_move.continuation_allowed = 1;
 }
 
 void pz_fighter_disallow_continuation(void) {
-    g_pz_fighters_engine.fighter_move.policy_bits.continuation_allowed = 0;
-    g_pz_fighters_engine.fighter_move.runtime_bits.enabled = 0;
+    g_pz_fighters_engine.fighter_move.continuation_allowed = 0;
+    g_pz_fighters_engine.fighter_move.continuation_enabled = 0;
 }
 
 void pz_fighter_reset_continuation(void) {
-    g_pz_fighters_engine.fighter_move.policy_bits.continuation_pending = 0;
+    g_pz_fighters_engine.fighter_move.continuation_pending = 0;
 }
 
 void pz_fighter_allow_easy_continuation(void) {
-    g_pz_fighters_engine.fighter_move.policy_bits.easy_continuation = 1;
-    g_pz_fighters_engine.fighter_move.policy_bits.continuation_allowed = 1;
+    g_pz_fighters_engine.fighter_move.easy_continuation = 1;
+    g_pz_fighters_engine.fighter_move.continuation_allowed = 1;
 }
 
 static float p_present_control(void) {
@@ -832,7 +826,7 @@ void pz_fighter_reaction_xfer_him(int reaction) {
 
     plyr_anim_pdata->flags |= 0x40;
     plyr_anim_pdata->step = 1.0f;
-    if (plyr_pdata->state_flags.bits.frozen) {
+    if (plyr_pdata->state_flags.frozen) {
         unfreeze_player();
     }
     xfer_proc(plyr_anim_proc, p_anim_idle);
@@ -1089,7 +1083,7 @@ float pz_fighter_dizzy(void) {
     init_ground_move_no_aniproc();
     rotate_towards_him(0.1f);
     set_my_state(0x4203);
-    plyr_pdata->state_flags.bits.dizzy = 1;
+    plyr_pdata->state_flags.dizzy = 1;
     plyr_obj->flags.head_tracking = 0;
     blend_to_ani(shared_ani[SHARED_ANI_DIZZY], flags, 0.1f);
     xfer_proc(plyr_anim_proc, p_animate);
@@ -2082,7 +2076,7 @@ int pz_fighter_walk_until_danger_or_in_wrong_direction(void) {
 
 static float p_pz_shake_camera(void) {
     int i;
-    struct PuzzleCameraShakePdata* pdata = (struct PuzzleCameraShakePdata*)apdata;
+    CameraShakePdata* pdata = (CameraShakePdata*)apdata;
     int first;
     int second;
     int offset;
@@ -2091,7 +2085,7 @@ static float p_pz_shake_camera(void) {
     aproc->vtbl->sleep();
     minigame_get_bgnd_y_value(&first, &second);
 
-    for (i = 0; i < pdata->duration; i++) {
+    for (i = 0; i < pdata->count; i++) {
         offset = 340.0f * pdata->strength;
         minigame_set_bgnd_y_value(first + offset, second + offset);
         _mkproc_sleep_ticks = 3.0f;
@@ -2106,7 +2100,7 @@ static float p_pz_shake_camera(void) {
 }
 
 void pz_fighter_shake_camera(int duration, float strength) {
-    struct PuzzleCameraShakePdata* pdata;
+    CameraShakePdata* pdata;
 
     shake_camera(duration, strength);
     if (g_pz_cam_already_shaking == 1) {
@@ -2116,8 +2110,8 @@ void pz_fighter_shake_camera(int duration, float strength) {
     g_pz_cam_already_shaking = 1;
     if (_create_mkproc_generic_tinystack(
             0x1007, 0x1E, p_pz_shake_camera,
-            sizeof(struct PuzzleCameraShakePdata), (MkHdr**)&pdata) != 0) {
-        pdata->duration = duration;
+            sizeof(CameraShakePdata), (MkHdr**)&pdata) != 0) {
+        pdata->count = duration;
         pdata->strength = strength;
     }
 }
@@ -2572,7 +2566,7 @@ static float pz_fighter_jax_attack_start(void) {
         ani_1_frame();
         _mkproc_sleep_ticks = 1.0f;
         aproc->vtbl->sleep();
-        if (g_pz_fighters_engine.fighter_move.policy_bits.special_move_4) {
+        if (g_pz_fighters_engine.fighter_move.special_move_4) {
             break;
         }
         ticks++;
@@ -2594,7 +2588,7 @@ static float pz_fighter_jax_attack_start(void) {
         ani_1_frame();
         _mkproc_sleep_ticks = 1.0f;
         aproc->vtbl->sleep();
-        if (g_pz_fighters_engine.fighter_move.policy_bits.special_move_5) {
+        if (g_pz_fighters_engine.fighter_move.special_move_5) {
             break;
         }
         ticks++;
@@ -2613,8 +2607,8 @@ static float pz_fighter_scorpion_attack_start(void) {
     pz_fighter_create_space_between_fighters_for_special_moves();
     set_my_secondary_state(0x101);
     set_block_requirement(0);
-    plyr_pdata->saved_position_x = plyr_obj->pos.value.x;
-    plyr_pdata->saved_position_z = plyr_obj->pos.value.z;
+    plyr_pdata->saved_position.x = plyr_obj->pos.value.x;
+    plyr_pdata->saved_position.z = plyr_obj->pos.value.z;
     plyr_pdata->duck_reaction_active = 1;
     blend_to_ani(
         plyr_pdata->fighter_definition->spear_throw_start, 3, 0.1f);
@@ -2759,9 +2753,9 @@ float pz_fighter_perform_special_move(void) {
 
 int pz_fighter_should_handle_special_move(unsigned int player, unsigned int move) {
     if (move == 4) {
-        g_pz_fighters_engine.fighter_move.policy_bits.special_move_4 = 1;
+        g_pz_fighters_engine.fighter_move.special_move_4 = 1;
     } else if (move == 5) {
-        g_pz_fighters_engine.fighter_move.policy_bits.special_move_5 = 1;
+        g_pz_fighters_engine.fighter_move.special_move_5 = 1;
     } else if (move == 1) {
         return 1;
     }

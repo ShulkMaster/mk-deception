@@ -71,15 +71,11 @@ typedef struct MkPtr {
     unsigned int instance;
     union {
         unsigned int flags_word;
-        struct {
-            unsigned char no_own : 1;
-            unsigned char flags_pad : 7;
-            unsigned char flags_rest[3];
-        } f;
+        unsigned char no_own : 1;
     };
 } MkPtr;
 
-#define MKPTR_NO_OWN(p) ((p)->f.no_own != 0)
+#define MKPTR_NO_OWN(p) ((p)->no_own != 0)
 
 typedef void (*MkListApplyFn)(MkHdr* hdr);
 

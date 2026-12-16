@@ -597,11 +597,11 @@ static int mk_chess_drone_get_close_to_piece(ChessSideState* drone,
 
 static inline unsigned int mk_chess_drone_owned_power_cells(ChessSideState* drone) {
     unsigned int count = 0;
-    ChessPiece* piece = mk_chess_pdata->board[1].cells[4].piece;
+    ChessPiece* piece = mk_chess_pdata->board->cells[1][4].piece;
     if (piece != 0 && piece->side == drone->pieces[0]->side) {
         count = 1;
     }
-    piece = mk_chess_pdata->board[8].cells[5].piece;
+    piece = mk_chess_pdata->board->cells[8][5].piece;
     if (piece != 0 && piece->side == drone->pieces[0]->side) {
         count++;
     }
@@ -707,7 +707,7 @@ static inline int mk_chess_drone_fetch_best_non_open_cell_near(ChessPiece* king,
             ChessPiece* candidate;
             mk_chess_event_direction(y - king_y, x - king_x, &distance);
             if (distance == 1) {
-                candidate = mk_chess_pdata->board[x].cells[y].piece;
+                candidate = mk_chess_pdata->board->cells[x][y].piece;
                 if (candidate != 0 && side == candidate->side &&
                     (found != 1 || randu0(100) >= 50)) {
                     *selected_x = x;
@@ -730,7 +730,7 @@ static inline int mk_chess_drone_fetch_best_open_cell_near(ChessPiece* king,
         for (y = 0; y < 10; y++) {
             unsigned int distance;
             mk_chess_event_direction(y - king_y, x - king_x, &distance);
-            if (distance == 1 && mk_chess_pdata->board[x].cells[y].piece == 0) {
+            if (distance == 1 && mk_chess_pdata->board->cells[x][y].piece == 0) {
                 *selected_x = x;
                 *selected_y = y;
                 return 1;
@@ -745,7 +745,7 @@ static inline ChessPiece* mk_chess_drone_opening_target(ChessSideState* drone, i
     unsigned int i;
     for (i = 0; i < drone->live_piece_count; i++) {
         ChessPiece* piece = drone->pieces[i];
-        if (piece->type == type && mk_chess_pdata->board[piece->cell_x].cells[piece->cell_y].square_type != 1)
+        if (piece->type == type && mk_chess_pdata->board->cells[piece->cell_x][piece->cell_y].square_type != 1)
             return drone->pieces[i];
     }
     return 0;
@@ -850,10 +850,10 @@ static inline void mk_chess_begin_hud_slide_out(ChessSideHudState* hud)
     if (hud->selected_piece != 0) {
         hud->saved_piece = hud->selected_piece;
         hud->selected_piece = 0;
-        hud->flag_bits.slide_out = 1;
-        hud->flag_bits.slide_active = 1;
-    } else if (hud->flag_bits.slide_active == 1) {
-        hud->flag_bits.slide_out = 1;
+        hud->slide_out = 1;
+        hud->slide_active = 1;
+    } else if (hud->slide_active == 1) {
+        hud->slide_out = 1;
     }
 }
 
@@ -914,7 +914,7 @@ typedef struct ChessSceneFadePdata {
 
 
 static inline ChessPiece* mk_chess_get_piece_at_cell(unsigned char x, unsigned char y) {
-    ChessCell* cell = &mk_chess_pdata->board[x].cells[y];
+    ChessCell* cell = &mk_chess_pdata->board->cells[x][y];
 
     return cell->piece;
 }
@@ -1211,9 +1211,9 @@ static inline int mk_chess_drone_fetch_handicap_level(ChessPiece* piece, ChessPi
 }
 
 static inline void mk_chess_save_fighter_handicaps(ChessPiece* first, ChessPiece* second) {
-    board_game_save_data.ai_bits.p1_difficulty =
+    board_game_save_data.p1_difficulty =
         mk_chess_drone_fetch_handicap_level(first, second);
-    board_game_save_data.ai_bits.p2_difficulty =
+    board_game_save_data.p2_difficulty =
         mk_chess_drone_fetch_handicap_level(second, first);
 }
 
@@ -1521,15 +1521,15 @@ static inline void mk_chess_prepare_reset_cursor(ChessCursor* cursor) {
     sobj = obj_first_sobj(object);
     object->light_flags = 13;
     sobj_set_priority(sobj, 9);
-    sobj->flags09_bits.bit6 = 1;
-    sobj->flags09_bits.bit7 = 1;
+    sobj->flags.bit09_6 = 1;
+    sobj->flags.bit09_7 = 1;
     object->flags.airborne = 1;
     insert_fgnd_mkobj(object);
     hide_obj(object);
 }
 
 static inline void mk_chess_put_cursor_at_cell(ChessCursor* cursor, unsigned char x, unsigned char y) {
-    ChessCell* cell = &mk_chess_pdata->board[x].cells[y];
+    ChessCell* cell = &mk_chess_pdata->board->cells[x][y];
     MkObj* object = MK_HDR_LIVE(cursor->object, cursor->object_instance);
     cursor->cell_x = x;
     cursor->cell_y = y;
@@ -1663,9 +1663,9 @@ static inline MkSobj* mk_chess_prepare_team_pebbles(MkObj* object,
     if (object != 0 && g_game_info.bgnd_obj != 0) {
         mk_insert(&object->hdr, &g_game_info.bgnd_obj->child_list);
     }
-    sobj->flags09_bits.bit7 = 1;
-    sobj->flags_08_bits.bit0 = 0;
-    sobj->flags_08_bits.pos_enabled = 1;
+    sobj->flags.bit09_7 = 1;
+    sobj->flags.bit08_0 = 0;
+    sobj->flags.pos_enabled = 1;
     sobj->z_offset = 0.0f;
     sobj_set_priority(sobj, 9);
     return sobj;
@@ -1721,11 +1721,6 @@ static inline void mk_chess_scale_display_msg_at_loc(ScreenObj* image,
     allocation->object->flag_bits.scaled = 1;
 }
 
-typedef struct ChessBoardWithMonitor {
-    ChessBoardRow rows[10];
-    MkProc* monitor;
-} ChessBoardWithMonitor;
-
 static float p_monitor_chess_input(void);
 static float p_team_monitor(void);
 
@@ -1762,14 +1757,14 @@ static inline void mk_chess_load_common_cursor(int cursor_index, unsigned int ar
     if (selection) object->light_flags = 16;
     subobject = obj_first_sobj(object);
     if (selection) {
-        subobject->flags09_bits.bit7 = 1;
+        subobject->flags.bit09_7 = 1;
         sobj_set_priority(subobject, 19);
         object->light_flags = 13;
     } else {
         object->light_flags = 13;
         sobj_set_priority(subobject, 9);
-        subobject->flags09_bits.bit6 = 1;
-        subobject->flags09_bits.bit7 = 1;
+        subobject->flags.bit09_6 = 1;
+        subobject->flags.bit09_7 = 1;
     }
     object->flags.airborne = 1;
     insert_fgnd_mkobj(object);
@@ -2276,7 +2271,7 @@ static inline int mk_chess_drone_handle_aggressive_strategy(ChessSideState* dron
     }
     for (index = 0; index < enemies->live_piece_count; index++) {
         piece = enemies->pieces[index];
-        if (mk_chess_pdata->board[piece->cell_x].cells[piece->cell_y].square_type != 1) {
+        if (mk_chess_pdata->board->cells[piece->cell_x][piece->cell_y].square_type != 1) {
             rating = 0;
         } else if (piece->type == 1) {
             rating = 1;
@@ -2333,7 +2328,7 @@ static inline int mk_chess_power_cell_high_priority_check(
     unsigned int x, y, index;
     for (x = 0; x < 10; x++) {
         for (y = 0; y < 10; y++) {
-            ChessCell* cell = &mk_chess_pdata->board[x].cells[y];
+            ChessCell* cell = &mk_chess_pdata->board->cells[x][y];
             if (cell->square_type == 1 &&
                 (cell->piece == 0 || side != cell->piece->side)) {
                 for (index = 0;
@@ -2344,7 +2339,7 @@ static inline int mk_chess_power_cell_high_priority_check(
                         *selected = candidate;
                         *target_x = x;
                         *target_y = y;
-                        *occupied = mk_chess_pdata->board[x].cells[y].piece != 0;
+                        *occupied = mk_chess_pdata->board->cells[x][y].piece != 0;
                         return 1;
                     }
                 }
@@ -2381,7 +2376,7 @@ static inline int mk_chess_determine_open_surrounding_spot_near_piece(
         candidate_y[count] = piece_y;
         if (move_cursor_based_on_quadrant(piece->side,
                 &candidate_x[count], &candidate_y[count], direction, 0, 10, 0) != 0 &&
-            mk_chess_pdata->board[candidate_x[count]].cells[candidate_y[count]].piece == 0 &&
+            mk_chess_pdata->board->cells[candidate_x[count]][candidate_y[count]].piece == 0 &&
             (!home_rows || (piece->side == 0 && candidate_y[count] < 2) ||
              (piece->side == 1 && candidate_y[count] > 7))) {
             count++;
@@ -2456,8 +2451,8 @@ static inline void initialize_magic_ring(ChessMagicRingsPdata** data_ptr,
     sobj = obj_first_sobj(object);
     object->light_flags = 13;
     sobj_set_priority(sobj, 9);
-    sobj->flags09_bits.bit6 = 1;
-    sobj->flags09_bits.bit7 = 1;
+    sobj->flags.bit09_6 = 1;
+    sobj->flags.bit09_7 = 1;
     object->flags.airborne = 1;
     insert_fgnd_mkobj(object);
     object->pos.value.x = (*data_ptr)->position.x;
@@ -2631,13 +2626,13 @@ static inline void mk_chess_choose_default_character(
 }
 
 static inline void initialize_restored_chess_board(void) {
-    ChessBoardRow* board;
+    ChessBoard* board;
     int x;
     board = mk_chess_pdata->board;
     for (x = 0; x < MK_CHESS_BOARD_COLUMNS; x++) {
         int y;
         for (y = 0; y < MK_CHESS_BOARD_COLUMNS; y++) {
-            ChessCell* cell = &board[x].cells[y];
+            ChessCell* cell = &board->cells[x][y];
             cell->piece = 0;
             cell->square_type = 0;
             cell->flags_word = 0;
@@ -2820,8 +2815,8 @@ static inline void mk_chess_begin_pre_fight_cursor(void)
     ChessSideHudState* hud = current_owner->sides[current_manager->active_side]->hud;
     MkObj* cursor = MK_HDR_LIVE(current_owner->cursor.object, current_owner->cursor.object_instance);
 
-    hud->flag_bits.cursor_scaling = 1;
-    hud->flag_bits.cursor_moving = 0;
+    hud->cursor_scaling = 1;
+    hud->cursor_moving = 0;
     hud->cursor_scale_step = 0.0f;
     cursor->flags.scale_active = 0;
     (mk_chess_pdata != 0 ? &mk_chess_pdata->camera : 0)->completion = mk_chess_pre_fight_cam_ended;
@@ -2830,8 +2825,8 @@ static inline void mk_chess_begin_pre_fight_cursor(void)
 static inline void mk_chess_place_moved_piece(ChessPiece* piece,
     unsigned char x, unsigned char y)
 {
-    ChessCell* destination = &mk_chess_pdata->board[x].cells[y];
-    ChessCell* previous = &mk_chess_pdata->board[piece->cell_x].cells[piece->cell_y];
+    ChessCell* destination = &mk_chess_pdata->board->cells[x][y];
+    ChessCell* previous = &mk_chess_pdata->board->cells[piece->cell_x][piece->cell_y];
     if (previous->piece == piece) {
         previous->piece = 0;
     }
@@ -2905,8 +2900,8 @@ static inline void mk_chess_iteratate_thru_all_board_cells(
 }
 
 static inline void mk_chess_count_all_power_squares(void) {
-    board_game_save_data.input_flags.p1_power_squares = 0;
-    board_game_save_data.input_flags.p2_power_squares = 0;
+    board_game_save_data.p1_power_squares = 0;
+    board_game_save_data.p2_power_squares = 0;
     mk_chess_iteratate_thru_all_board_cells(mk_chess_count_p1_power_squares);
     mk_chess_iteratate_thru_all_board_cells(mk_chess_count_p2_power_squares);
 }
@@ -2949,7 +2944,7 @@ static inline int mk_chess_iterate_over_all_pieces_and_deadpool(
 
 static inline ChessCell* mk_chess_fetch_piece_cell(ChessPiece* piece)
 {
-    return &mk_chess_pdata->board[piece->cell_x].cells[piece->cell_y];
+    return &mk_chess_pdata->board->cells[piece->cell_x][piece->cell_y];
 }
 
 static inline void mk_chess_show_my_team(unsigned int side) {
@@ -2998,7 +2993,7 @@ static inline void mk_chess_check_for_game_over(void)
             mk_chess_set_game_mode(8);
             break;
         }
-        if (team->hud->team_art_bits.turn_forfeit) {
+        if (team->hud->turn_forfeit) {
             mk_chess_pdata->manager.winning_side = side == 0;
             mk_chess_set_game_mode(8);
             break;
@@ -3076,7 +3071,7 @@ static inline int mk_chess_check_piece_alive(ChessPiece* piece) {
 static inline void mk_chess_select_cursor_piece(unsigned int side) {
     ChessManagerInfo* manager = mk_chess_pdata != 0 ? &mk_chess_pdata->manager : 0;
     ChessCursor* cursor = &mk_chess_pdata->cursors[manager->active_side];
-    ChessCell* cell = &mk_chess_pdata->board[cursor->cell_x].cells[cursor->cell_y];
+    ChessCell* cell = &mk_chess_pdata->board->cells[cursor->cell_x][cursor->cell_y];
     mk_chess_pdata->manager.active_piece_by_side[side] = cell->piece;
 }
 
@@ -3234,9 +3229,9 @@ static inline ChessPiece* mk_chess_fetch_deadpool_piece_first_type(unsigned int 
 static inline void mk_chess_put_piece_at_cell(ChessPiece* piece,
     unsigned char x, unsigned char y) {
     ChessCell* old_cell =
-        &mk_chess_pdata->board[piece->cell_x].cells[piece->cell_y];
+        &mk_chess_pdata->board->cells[piece->cell_x][piece->cell_y];
     ChessCell* cell =
-        &mk_chess_pdata->board[x].cells[y];
+        &mk_chess_pdata->board->cells[x][y];
 
     if (old_cell->piece == piece) {
         old_cell->piece = 0;
@@ -3269,7 +3264,7 @@ static inline void mk_chess_blink_string(StringObj* text, int interval) {
 }
 
 static inline void mk_chess_demo_string_check(void) {
-    if (board_game_save_data.input_flags.input_locked) {
+    if (board_game_save_data.input_locked) {
         StringObj* text = string_center_xy(0x2010, 0, get_string(1), screen_width / 2, 65, 29);
         mk_chess_blink_string(text, 20);
     }
@@ -3277,7 +3272,7 @@ static inline void mk_chess_demo_string_check(void) {
 
 static inline int mk_chess_trap_hud_placement_rules_check(
     unsigned int x, unsigned int y) {
-    return mk_chess_pdata->board[x].cells[y].square_type == 0;
+    return mk_chess_pdata->board->cells[x][y].square_type == 0;
 }
 
 static inline void mk_chess_finish_trap_placement(ChessSideState* side) {
@@ -3365,7 +3360,7 @@ static inline void mk_chess_clear_piece_from_cell(
 
 static inline void mk_chess_start_special_cell(unsigned int x, unsigned int y)
 {
-    ChessCell* cell = &mk_chess_pdata->board[x].cells[y];
+    ChessCell* cell = &mk_chess_pdata->board->cells[x][y];
     switch (cell->square_type) {
     case 1:
         cell->emitter = fx_by_owner("health_effect", 4);
@@ -3381,7 +3376,7 @@ static inline void mk_chess_start_special_cell(unsigned int x, unsigned int y)
 
 static inline void mk_chess_cell_initial_activation(unsigned int x, unsigned int y)
 {
-    ChessCell* cell = &mk_chess_pdata->board[x].cells[y];
+    ChessCell* cell = &mk_chess_pdata->board->cells[x][y];
     unsigned int emitter;
     MkPfx* particle;
     MkObj* object;
@@ -3459,7 +3454,7 @@ static inline void mk_chess_activate_power_cell(ChessCell* cell)
 
 static inline void mk_chess_cell_reactivation_after_fight(unsigned int x, unsigned int y)
 {
-    ChessCell* cell = &mk_chess_pdata->board[x].cells[y];
+    ChessCell* cell = &mk_chess_pdata->board->cells[x][y];
     unsigned int emitter;
     MkPfx* particle;
     MkObj* object;
@@ -3511,8 +3506,8 @@ static inline void mk_chess_load_model_in_cell(ChessCell* cell)
     subobject = obj_first_sobj(object);
     object->light_flags = 13;
     sobj_set_priority(subobject, 9);
-    subobject->flags09_bits.bit6 = 1;
-    subobject->flags09_bits.bit7 = 1;
+    subobject->flags.bit09_6 = 1;
+    subobject->flags.bit09_7 = 1;
     object->flags.airborne = 1;
     insert_fgnd_mkobj(object);
     cell->object->flags.scale_active = 1;
@@ -3687,19 +3682,19 @@ static void mk_chess_game_over(void) {
     if (name->instance != 0) name->typed_vtbl->destroy(name);
     if (title->instance != 0) title->typed_vtbl->destroy(title);
     if (image->instance != 0) image->typed_vtbl->destroy(image);
-    board_game_save_data.teams[0].field_704 = mk_chess_pdata->sides[0]->live_piece_count;
-    board_game_save_data.teams[1].field_704 = mk_chess_pdata->sides[1]->live_piece_count;
+    board_game_save_data.teams[0].final_piece_count = mk_chess_pdata->sides[0]->live_piece_count;
+    board_game_save_data.teams[1].final_piece_count = mk_chess_pdata->sides[1]->live_piece_count;
     board_game_save_data.winning_side = winner;
-    if (board_game_save_data.field_16B4 < mk_chess_pdata->manager.clock) {
-        board_game_save_data.field_16B4 = mk_chess_pdata->manager.clock;
+    if (board_game_save_data.max_clock < mk_chess_pdata->manager.clock) {
+        board_game_save_data.max_clock = mk_chess_pdata->manager.clock;
     }
     if (board_game_save_data.profile_stat_ceiling > mk_chess_pdata->manager.clock) {
         board_game_save_data.profile_stat_ceiling = mk_chess_pdata->manager.clock;
     }
-    if (board_game_save_data.field_16BC < elapsed) {
-        board_game_save_data.field_16BC = elapsed;
+    if (board_game_save_data.max_elapsed < elapsed) {
+        board_game_save_data.max_elapsed = elapsed;
     }
-    if (board_game_save_data.input_flags.input_locked) {
+    if (board_game_save_data.input_locked) {
         gamelogic_jump(0, p_attract_mode);
         return;
     }
@@ -4124,8 +4119,8 @@ static void mk_chess_locate_closest_piece_in_area_to(unsigned int side, unsigned
     }
     for (x = first_x; x < end_x; x++) {
         for (y = first_y; y < end_y; y++) {
-            if (mk_chess_pdata->board[x].cells[y].piece != 0 &&
-                side == mk_chess_pdata->board[x].cells[y].piece->side) {
+            if (mk_chess_pdata->board->cells[x][y].piece != 0 &&
+                side == mk_chess_pdata->board->cells[x][y].piece->side) {
                 int dx;
                 int dy;
                 unsigned int axis_distance;
@@ -4138,7 +4133,7 @@ static void mk_chess_locate_closest_piece_in_area_to(unsigned int side, unsigned
                     (distance == *best_distance && axis_distance < *best_axis_distance)) {
                     *best_axis_distance = axis_distance;
                     *best_distance = distance;
-                    *selected = mk_chess_pdata->board[x].cells[y].piece;
+                    *selected = mk_chess_pdata->board->cells[x][y].piece;
                 }
             }
         }
@@ -4225,7 +4220,7 @@ static void mk_chess_move_cursor_to_next_diagnal_piece(unsigned int side, unsign
         selected_y = current_y;
         selected_x = current_x;
         mk_chess_move_all_cursors_to(selected_x, selected_y);
-        mk_chess_hud_set_piece_portrait(mk_chess_pdata->board[selected->cell_x].cells[selected->cell_y].piece);
+        mk_chess_hud_set_piece_portrait(mk_chess_pdata->board->cells[selected->cell_x][selected->cell_y].piece);
     }
 }
 
@@ -4243,11 +4238,11 @@ static void mk_chess_move_cursor_to_next_piece(unsigned int side, unsigned int d
     while (moving != 0) {
         ChessPiece* piece;
         moving = move_cursor_based_on_quadrant(side, &x, &y, direction, 0, 10, 0);
-        piece = mk_chess_pdata->board[x].cells[y].piece;
+        piece = mk_chess_pdata->board->cells[x][y].piece;
         if (piece != 0 && side == piece->side) {
             snd_req(0x36A);
             mk_chess_move_all_cursors_to(x, y);
-            mk_chess_hud_set_piece_portrait(mk_chess_pdata->board[x].cells[y].piece);
+            mk_chess_hud_set_piece_portrait(mk_chess_pdata->board->cells[x][y].piece);
             return;
         }
     }
@@ -4318,7 +4313,7 @@ static void mk_chess_cursor_go_to_new_track(
     hud_y = y;
     hud_x = x;
     hud = mk_chess_pdata->sides[manager->active_side]->hud;
-    hud->flag_bits.cursor_update = 1;
+    hud->cursor_update = 1;
     hud->cell_x = hud_x;
     hud->cell_y = hud_y;
     cursor_y = y;
@@ -4526,7 +4521,7 @@ static void mk_chess_move_cursor_to_next_square_track_line(
         hud = mk_chess_pdata->sides[manager->active_side]->hud;
         hud_y = y;
         hud_x = x;
-        hud->flag_bits.cursor_update = 1;
+        hud->cursor_update = 1;
         hud->cell_x = hud_x;
         hud->cell_y = hud_y;
         cursor_y = y;
@@ -4545,8 +4540,7 @@ finish:
     if (old_x != mk_chess_pdata->cursor.cell_x || old_y != mk_chess_pdata->cursor.cell_y) {
         snd_req(0x36D);
     }
-    selected = mk_chess_pdata->board[mk_chess_pdata->cursor.cell_x]
-        .cells[mk_chess_pdata->cursor.cell_y].piece;
+    selected = mk_chess_pdata->board->cells[mk_chess_pdata->cursor.cell_x][mk_chess_pdata->cursor.cell_y].piece;
     if (selected != 0) {
         mk_chess_hud_set_piece_portrait(selected);
     }
@@ -4615,7 +4609,7 @@ static void mk_chess_reset_cursors(void) {
 
 
 static void mk_chess_remove_piece_from_board(ChessPiece* piece) {
-    mk_chess_pdata->board[piece->cell_x].cells[piece->cell_y].piece = 0;
+    mk_chess_pdata->board->cells[piece->cell_x][piece->cell_y].piece = 0;
     if (mk_chess_pdata->manager.active_piece_by_side[piece->side] != 0 &&
         mk_chess_pdata->manager.active_piece_by_side[piece->side]->id == piece->id) {
         mk_chess_pdata->manager.active_piece_by_side[piece->side] =
@@ -4689,8 +4683,8 @@ static ChessPiece* mk_chess_move_piece_from_deadpool_to(
     piece->object->ang.y = 0.0f;
     piece->object->ang.x = 0.0f;
     piece->object->ang.y = 3.1415927f * (float)side;
-    cell = &mk_chess_pdata->board[(unsigned char)x].cells[(unsigned char)y];
-    old_cell = &mk_chess_pdata->board[piece->cell_x].cells[piece->cell_y];
+    cell = &mk_chess_pdata->board->cells[(unsigned char)x][(unsigned char)y];
+    old_cell = &mk_chess_pdata->board->cells[piece->cell_x][piece->cell_y];
     if (old_cell->piece == piece) {
         old_cell->piece = 0;
     }
@@ -4723,7 +4717,7 @@ static ChessPiece* mk_chess_move_piece_from_deadpool_to(
 
 static void mk_chess_remove_piece_at_cell_into_deadpool(
     unsigned char x, unsigned char y) {
-    ChessPiece** piece_slot = &mk_chess_pdata->board[x].cells[y].piece;
+    ChessPiece** piece_slot = &mk_chess_pdata->board->cells[x][y].piece;
     ChessPiece* piece = *piece_slot;
 
     obj_clear_bone_collapse_flag(piece->object, 1);
@@ -4775,7 +4769,7 @@ static void mk_chess_register_name_and_portrait_in_team(
 
 
 static void mk_chess_cursor_tracker_update(ChessSideHudState* hud) {
-    ChessCell* cell = &mk_chess_pdata->board[mk_chess_pdata->cursor.cell_x].cells[
+    ChessCell* cell = &mk_chess_pdata->board->cells[mk_chess_pdata->cursor.cell_x][
         mk_chess_pdata->cursor.cell_y];
     Vec direction = {0.0f, 0.0f, 0.0f};
     MkObj* cursor;
@@ -4794,7 +4788,7 @@ static void mk_chess_cursor_tracker_update(ChessSideHudState* hud) {
     if (squared_distance > 50.0f) {
         cursor->pos.value.x = cell->position.x;
         cursor->pos.value.z = cell->position.z;
-        hud->flag_bits.cursor_update = 0;
+        hud->cursor_update = 0;
         return;
     }
     arrived = 0;
@@ -4822,7 +4816,7 @@ static void mk_chess_cursor_tracker_update(ChessSideHudState* hud) {
         cursor->pos.value.x = cell->position.x;
         cursor->pos.value.y = cell->position.y;
         cursor->pos.value.z = cell->position.z;
-        hud->flag_bits.cursor_update = 0;
+        hud->cursor_update = 0;
         return;
     }
     inverse_length = gxMathFastInvSqrt(direction.x * direction.x + direction.z * direction.z);
@@ -4844,10 +4838,10 @@ void mk_chess_place_special_cell_at(
     unsigned int x, unsigned int y, int type, float px, float py, float pz,
     float scale, int restored)
 {
-    ChessBoardRow* board = mk_chess_pdata->board;
+    ChessBoard* board = mk_chess_pdata->board;
     ChessCell* cell;
     if (x >= 10 || y >= 10 || (unsigned int)type >= 3) return;
-    cell = &board[x].cells[y];
+    cell = &board->cells[x][y];
     cell->square_type = type;
     cell->saved_parameters[0] = px;
     cell->saved_parameters[1] = py;
@@ -4877,7 +4871,7 @@ static void mk_chess_disarmed_msg(void) {
 
 
 static void mk_chess_cell_end_of_turn(unsigned int x, unsigned int y) {
-    ChessCell* cell = &mk_chess_pdata->board[x].cells[y];
+    ChessCell* cell = &mk_chess_pdata->board->cells[x][y];
     int remaining;
     ChessPiece* piece;
     MkObj* object;
@@ -4931,7 +4925,7 @@ static void mk_chess_cell_end_of_turn(unsigned int x, unsigned int y) {
 
 static void mk_chess_cell_monitor(unsigned int x, unsigned int y)
 {
-    ChessCell* cell = &mk_chess_pdata->board[x].cells[y];
+    ChessCell* cell = &mk_chess_pdata->board->cells[x][y];
     ChessPiece* piece;
     MkObj* object;
     float dx, dz;
@@ -4953,17 +4947,17 @@ static void mk_chess_cell_monitor(unsigned int x, unsigned int y)
     dx = cell->position.x - object->pos.value.x;
     if (!(dx * dx + dz * dz < 1.0f)) return;
     mk_chess_activate_power_cell(cell);
-    if (!mk_chess_pdata->manager.flag_bits.suppress_power_cell_announcement) {
+    if (!mk_chess_pdata->manager.suppress_power_cell_announcement) {
         mk_chess_count_all_power_squares();
-        if (cell->piece->side == 0 && board_game_save_data.input_flags.p1_power_squares == 2) {
+        if (cell->piece->side == 0 && board_game_save_data.p1_power_squares == 2) {
             mk_chess_power_cell_announcement();
-        } else if (cell->piece->side == 1 && board_game_save_data.input_flags.p2_power_squares == 2) {
+        } else if (cell->piece->side == 1 && board_game_save_data.p2_power_squares == 2) {
             mk_chess_power_cell_announcement();
         } else {
             snd_req_delay(0x2F, 30);
         }
     }
-    mk_chess_pdata->manager.flag_bits.suppress_power_cell_announcement = 0;
+    mk_chess_pdata->manager.suppress_power_cell_announcement = 0;
     cell->saved_parameters[1] = cell->piece->side;
     cell->saved_parameters[2] = cell->piece->id;
     event.origin_x = x;
@@ -4974,7 +4968,7 @@ static void mk_chess_cell_monitor(unsigned int x, unsigned int y)
 
 
 static void mk_chess_cell_hide(unsigned int x, unsigned int y, int hidden) {
-    ChessCell* cell = &mk_chess_pdata->board[x].cells[y];
+    ChessCell* cell = &mk_chess_pdata->board->cells[x][y];
 
     if (hidden == 1 && cell->flag_bits.hidden == 0) {
         if (cell->object != 0) {
@@ -5057,8 +5051,7 @@ void mk_chess_deactivate_my_properties(void) {
 void mk_chess_snap_to_my_cell_now(void) {
     ChessCell* cell;
 
-    cell = &mk_chess_pdata->board[g_active_piece->cell_x]
-                .cells[g_active_piece->cell_y];
+    cell = &mk_chess_pdata->board->cells[g_active_piece->cell_x][g_active_piece->cell_y];
     g_active_piece->object->flags.pin_animation = 0;
     g_active_piece->object->pos.value.x = cell->position.x;
     g_active_piece->object->pos.value.z = cell->position.z;
@@ -5085,10 +5078,10 @@ void mk_chess_set_cell_offset(float x, float y, float z) {
 
 void mk_chess_put_active_piece_at_cell(float x, float y, int snap) {
     ChessPiece* piece = g_active_piece;
-    ChessCell* cell = &mk_chess_pdata->board[(unsigned char)x].cells[(unsigned char)y];
+    ChessCell* cell = &mk_chess_pdata->board->cells[(unsigned char)x][(unsigned char)y];
 
     mk_chess_clear_piece_from_cell(
-        &mk_chess_pdata->board[piece->cell_x].cells[piece->cell_y], piece);
+        &mk_chess_pdata->board->cells[piece->cell_x][piece->cell_y], piece);
     cell->piece = piece;
     piece->cell_x = x;
     piece->cell_y = y;
@@ -5107,7 +5100,7 @@ static float p_mk_chess_piece_constrain_to_cell(void) {
     ChessPiece* piece = g_active_piece;
     MkObj* object = piece->object;
     Vec target = {0.0f, 0.0f, 0.0f};
-    ChessCell* cell = &mk_chess_pdata->board[piece->cell_x].cells[piece->cell_y];
+    ChessCell* cell = &mk_chess_pdata->board->cells[piece->cell_x][piece->cell_y];
     float target_z;
     float target_x;
     float dx;
@@ -5284,7 +5277,7 @@ void mk_chess_queue_up_piece_event(int event, int delay) {
 void mk_chess_blend_to_my_cell_pos(float distance) {
     ChessPiece* piece = g_active_piece;
     MkObj* object = piece->object;
-    ChessCell* cell = &mk_chess_pdata->board[piece->cell_x].cells[piece->cell_y];
+    ChessCell* cell = &mk_chess_pdata->board->cells[piece->cell_x][piece->cell_y];
     float dx;
     float dz;
     float original_x;
@@ -5310,8 +5303,7 @@ void mk_chess_blend_to_my_cell_pos(float distance) {
 
 void mk_chess_snap_into_cell_orgin_over_x_frames(float frames) {
     while (frames-- > 0.0f) {
-        ChessCell* cell = &mk_chess_pdata->board[g_active_piece->cell_x]
-                              .cells[g_active_piece->cell_y];
+        ChessCell* cell = &mk_chess_pdata->board->cells[g_active_piece->cell_x][g_active_piece->cell_y];
         AnimPdata* animation;
 
         g_active_piece->object->pos.value.x =
@@ -5345,7 +5337,7 @@ void mk_chess_blend_into_cell_orgin_in_x_frames_by_caller(void) {
 void mk_chess_blend_into_cell_orgin_in_x_frames(float frames) {
     Vec step = {0.0f, 0.0f, 0.0f};
     ChessPiece* piece = g_active_piece;
-    ChessCell* cell = &mk_chess_pdata->board[piece->cell_x].cells[piece->cell_y];
+    ChessCell* cell = &mk_chess_pdata->board->cells[piece->cell_x][piece->cell_y];
     AnimPdata* animation;
 
     step.x = cell->position.x;
@@ -5483,8 +5475,8 @@ void mk_chess_ani_to_blend_frame(float blend_frames) {
 
 void mk_chess_rotate_towards_cell(float x, float y, float step, int track_other, float offset) {
     ChessPiece* other;
-    ChessCell* target_cell = &mk_chess_pdata->board[(unsigned int)x].cells[(unsigned int)y];
-    ChessCell* start_cell = &mk_chess_pdata->board[g_active_piece->cell_x].cells[g_active_piece->cell_y];
+    ChessCell* target_cell = &mk_chess_pdata->board->cells[(unsigned int)x][(unsigned int)y];
+    ChessCell* start_cell = &mk_chess_pdata->board->cells[g_active_piece->cell_x][g_active_piece->cell_y];
     float desired;
     float difference;
     float other_desired;
@@ -5594,8 +5586,8 @@ void mk_chess_ani_until_reached_destination(
     float delta_x;
     float delta_z;
 
-    target = &mk_chess_pdata->board[(unsigned int)target_x].cells[(unsigned int)target_y];
-    start = &mk_chess_pdata->board[(unsigned int)start_x].cells[(unsigned int)start_y];
+    target = &mk_chess_pdata->board->cells[(unsigned int)target_x][(unsigned int)target_y];
+    start = &mk_chess_pdata->board->cells[(unsigned int)start_x][(unsigned int)start_y];
     start_height = g_active_piece->object->pos.value.y;
     descending = 0;
     bob_ticks = 20;
@@ -5687,8 +5679,8 @@ void mk_chess_launch_n_land_ani_with_xz(
     unsigned int sound)
 {
     AnimPdata* animation = g_active_piece->animation;
-    ChessCell* target = &mk_chess_pdata->board[(unsigned int)target_x].cells[(unsigned int)target_y];
-    ChessCell* start = &mk_chess_pdata->board[(unsigned int)start_x].cells[(unsigned int)start_y];
+    ChessCell* target = &mk_chess_pdata->board->cells[(unsigned int)target_x][(unsigned int)target_y];
+    ChessCell* start = &mk_chess_pdata->board->cells[(unsigned int)start_x][(unsigned int)start_y];
     AnimPdata* current;
     float flight_time;
     float rotation = 0.0f;
@@ -5927,7 +5919,7 @@ static float p_mk_chess_piece_init(void) {
 
 static void mk_chess_iterate_thru_move(ChessPiece* piece, ChessPieceMoveMap* map,
     ChessMovementSkill* skill, int x_step, int y_step) {
-    ChessBoardRow* board = mk_chess_pdata->board;
+    ChessBoard* board = mk_chess_pdata->board;
     unsigned int distance = skill->limits >> 16;
     unsigned int remaining = skill->limits & 0xFFFF;
     int x;
@@ -5938,8 +5930,8 @@ static void mk_chess_iterate_thru_move(ChessPiece* piece, ChessPieceMoveMap* map
     y = last_y + y_step * (int)distance;
 
     while (x < 10 && x >= 0 && y < 10 && y >= 0 && remaining != 0) {
-        if (board[x].cells[y].piece != 0) {
-            ChessPiece* target = board[x].cells[y].piece;
+        if (board->cells[x][y].piece != 0) {
+            ChessPiece* target = board->cells[x][y].piece;
             if (piece->side != target->side) {
                 ChessManagerInfo* manager = mk_chess_pdata != 0 ? &mk_chess_pdata->manager : 0;
                 ChessRestriction* target_restriction = target == 0 ? 0 : &target->access_restrictions[2];
@@ -6043,7 +6035,7 @@ static float p_mk_chess_attack_burst(void) {
 
 
 static inline void mk_chess_place_movement_spot_indicator(ChessMoveLinePdata* data, float distance) {
-    ChessCell* cell = &mk_chess_pdata->board[data->start_x].cells[data->start_y];
+    ChessCell* cell = &mk_chess_pdata->board->cells[data->start_x][data->start_y];
     Vec position = {0.0f, 0.0f, 0.0f};
     Vec offset = {0.0f, 0.0f, 0.0f};
     unsigned int index;
@@ -6080,7 +6072,7 @@ static float p_mk_chess_move_line(void) {
     data->speed += data->acceleration;
     if (current >= data->length) {
         if (data->attack != 0) {
-            ChessCell* cell = &mk_chess_pdata->board[data->target_x].cells[data->target_y];
+            ChessCell* cell = &mk_chess_pdata->board->cells[data->target_x][data->target_y];
             bgnd_unhide_pebbles(data->group + 2);
             bgnd_pebble_set_current_pebble(data->group + 2, data->pebble);
             bgnd_pebble_set_current_info(15, 4.0f);
@@ -6116,7 +6108,7 @@ static void mk_chess_place_move_line_from_to(int group, int pebble, unsigned int
     int dy = target_y - start_y;
     int dx = target_x - start_x;
     direction = mk_chess_event_direction(dy, dx, &distance);
-    cell = &mk_chess_pdata->board[start_x].cells[start_y];
+    cell = &mk_chess_pdata->board->cells[start_x][start_y];
     bgnd_unhide_pebbles(group);
     bgnd_pebble_set_current_pebble(group, pebble);
     bgnd_pebble_set_current_info(15, 4.0f);
@@ -6230,7 +6222,7 @@ static float p_mk_chess_place_traps(void)
         _mkproc_sleep_ticks = 1.0f;
         aproc->vtbl->sleep();
     }
-    mk_chess_pdata->manager.flag_bits.bit7 = 0;
+    mk_chess_pdata->manager.bit7 = 0;
     turn_controllers_off();
     for (side = 0; side < 2; side++) {
         mk_chess_pdata->sides[side]->desired_x = hud->trap_x[side];
@@ -6334,7 +6326,7 @@ static void mk_chess_show_select_trap_hud(void)
         obj_create_sobjs(object);
         object->light_flags = 16;
         subobject = obj_first_sobj(object);
-        subobject->flags09_bits.bit7 = 1;
+        subobject->flags.bit09_7 = 1;
         sobj_set_priority(subobject, 19);
         object->light_flags = 13;
         object->flags.airborne = 1;
@@ -6511,7 +6503,7 @@ static float p_mk_chess_cast_spell(void) {
         unsigned char y = caster->cell_y;
         ChessModeState* const data = mk_chess_pdata;
         ChessCursor* cursor = &data->cursors[spell->side];
-        ChessCell* cell = &data->board[caster->cell_x].cells[y];
+        ChessCell* cell = &data->board->cells[caster->cell_x][y];
         MkObj* object = MK_HDR_LIVE(cursor->object, cursor->object_instance);
         cursor->cell_x = caster->cell_x;
         cursor->cell_y = y;
@@ -7289,7 +7281,7 @@ static unsigned int mk_chess_spell_hud_choose_target_v2(ChessSpellState* hud,
         ChessPiece* piece;
         cell_x = mk_chess_pdata->cursors[2].cell_x;
         if (mk_chess_check_spell_target_rules(hud,
-                &mk_chess_pdata->board[cell_x].cells[cell_y], *excluded_side, cell_x, cell_y) == 0) {
+                &mk_chess_pdata->board->cells[cell_x][cell_y], *excluded_side, cell_x, cell_y) == 0) {
             snd_req(0x370);
         } else {
             piece = mk_chess_get_piece_at_cell(mk_chess_pdata->cursors[2].cell_x,
@@ -7889,51 +7881,51 @@ void mk_chess_advantage_hud(void)
     unsigned int row = 0;
     unsigned int lifetime;
     ScreenObj* image;
-    if (board_game_save_data.input_flags.p1_power_squares != 0) {
-        count = board_game_save_data.input_flags.p1_power_squares;
-        if (board_game_save_data.input_flags.p1_attacking) count++;
-    } else if (board_game_save_data.input_flags.p2_power_squares != 0) {
-        count = board_game_save_data.input_flags.p2_power_squares;
-        if (!board_game_save_data.input_flags.p1_attacking) count++;
+    if (board_game_save_data.p1_power_squares != 0) {
+        count = board_game_save_data.p1_power_squares;
+        if (board_game_save_data.p1_attacking) count++;
+    } else if (board_game_save_data.p2_power_squares != 0) {
+        count = board_game_save_data.p2_power_squares;
+        if (!board_game_save_data.p1_attacking) count++;
     }
     lifetime = (count - 1) * 8 + 125;
     _mkproc_sleep_ticks = 40.0f;
     aproc->vtbl->sleep();
-    if (board_game_save_data.input_flags.p1_on_power_square == 1) {
+    if (board_game_save_data.p1_on_power_square == 1) {
         mk_chess_schedule_bonus_row("ON_POWER_CELL", 0, -201, 0,
             lifetime, mk_chess_on_pwr_cell_1_bonus_slid_into_place_cb);
     } else {
-        if (board_game_save_data.input_flags.p1_attacking) {
+        if (board_game_save_data.p1_attacking) {
             mk_chess_schedule_bonus_row("MKC_IN_GAME_ATTACKER_BONUS", 0, -209, 0,
                 lifetime, mk_chess_attacker_1_bonus_slid_into_place_cb);
             row = 1;
         }
-        if (board_game_save_data.input_flags.p1_power_squares != 0) {
+        if (board_game_save_data.p1_power_squares != 0) {
             mk_chess_schedule_bonus_row("MKC_POWER_CELL_BONUS_25", 0, -238, row,
                 lifetime, mk_chess_pwr_cell_1_bonus_slid_into_place_cb);
             row++;
         }
-        if (board_game_save_data.input_flags.p1_power_squares > 1) {
+        if (board_game_save_data.p1_power_squares > 1) {
             mk_chess_schedule_bonus_row("MKC_POWER_CELL_BONUS_25", 0, -238, row,
                 lifetime, mk_chess_pwr_cell_1_bonus_slid_into_place_cb);
         }
     }
     row = 0;
-    if (board_game_save_data.input_flags.p2_on_power_square == 1) {
+    if (board_game_save_data.p2_on_power_square == 1) {
         mk_chess_schedule_bonus_row("ON_POWER_CELL", 1, -201, 0,
             lifetime, mk_chess_on_pwr_cell_2_bonus_slid_into_place_cb);
     } else {
-        if (!board_game_save_data.input_flags.p1_attacking) {
+        if (!board_game_save_data.p1_attacking) {
             mk_chess_schedule_bonus_row("MKC_IN_GAME_ATTACKER_BONUS", 1, -209, 0,
                 lifetime, mk_chess_attacker_2_bonus_slid_into_place_cb);
             row = 1;
         }
-        if (board_game_save_data.input_flags.p2_power_squares != 0) {
+        if (board_game_save_data.p2_power_squares != 0) {
             mk_chess_schedule_bonus_row("MKC_POWER_CELL_BONUS_25", 1, -238, row,
                 lifetime, mk_chess_pwr_cell_2_bonus_slid_into_place_cb);
             row++;
         }
-        if (board_game_save_data.input_flags.p2_power_squares > 1) {
+        if (board_game_save_data.p2_power_squares > 1) {
             mk_chess_schedule_bonus_row("MKC_POWER_CELL_BONUS_25", 1, -238, row,
                 lifetime, mk_chess_pwr_cell_2_bonus_slid_into_place_cb);
         }
@@ -8039,7 +8031,7 @@ static void mk_chess_bottom_hud_transition_update(ChessSideHudState* hud)
     ChessPiece* piece;
     ScreenObj* image;
     int x;
-    if (hud->flag_bits.slide_out == 1) step = (-6.0f * game_speed);
+    if (hud->slide_out == 1) step = (-6.0f * game_speed);
     piece = hud->saved_piece;
     image = mk_chess_live_screen(&mk_chess_pdata->sides[piece->side]->portraits[piece->type]);
     mk_chess_slide_bottom_image(hud, image, 61, step);
@@ -8048,10 +8040,10 @@ static void mk_chess_bottom_hud_transition_update(ChessSideHudState* hud)
             (x < screen_width - 129 && g_board_game_controller.piece_libraries[hud->saved_piece->library_index].field_08 == 0))) {
         mk_chess_bottom_hud_snap_update(hud, 1);
         hud->selected_piece = hud->saved_piece;
-        hud->flag_bits.slide_active = 0;
+        hud->slide_active = 0;
         return;
     }
-    if (hud->flag_bits.slide_out == 1 && (x < -130 || x > screen_width + 10)) {
+    if (hud->slide_out == 1 && (x < -130 || x > screen_width + 10)) {
         piece = hud->saved_piece;
         if (piece != 0) {
             image = mk_chess_live_screen(&mk_chess_pdata->sides[piece->side]->portraits[piece->type]);
@@ -8066,7 +8058,7 @@ static void mk_chess_bottom_hud_transition_update(ChessSideHudState* hud)
         }
         hud->selected_piece = 0;
         hud->saved_piece = 0;
-        hud->flag_bits.slide_out = 0;
+        hud->slide_out = 0;
         return;
     }
     piece = hud->saved_piece;
@@ -8092,8 +8084,8 @@ static void mk_chess_hud_set_piece_portrait(ChessPiece* piece)
     ChessSideHudState* hud = mk_chess_pdata->sides[piece->side]->hud;
     ScreenObj* portrait;
     ScreenObj* class_image;
-    hud->flag_bits.slide_out = 0;
-    if (hud->flag_bits.slide_active == 1) {
+    hud->slide_out = 0;
+    if (hud->slide_active == 1) {
         if (hud->selected_piece != hud->saved_piece) {
             ChessPiece* previous = hud->saved_piece;
             hide_screen_obj(mk_chess_live_screen(&mk_chess_pdata->sides[previous->side]->portraits[previous->type]));
@@ -8130,9 +8122,9 @@ static void mk_chess_hud_set_piece_portrait(ChessPiece* piece)
                 mk_chess_live_screen(&mk_chess_pdata->sides[piece->side]->team_art[3])->x = screen_width + 103;
             }
         }
-        hud->flag_bits.slide_active = 1;
+        hud->slide_active = 1;
     } else {
-        hud->flag_bits.slide_active = 0;
+        hud->slide_active = 0;
     }
 }
 
@@ -8333,8 +8325,8 @@ static void mk_chess_handle_guy_falling_from_sky_event(ChessPiece* piece) {
     }
     for (x = 3; x < 7; x++) {
         for (y = 3; y < 7; y++) {
-            if (mk_chess_pdata->board[x].cells[y].piece == 0 &&
-                mk_chess_pdata->board[(unsigned char)(x + 1)].cells[y].piece == 0) {
+            if (mk_chess_pdata->board->cells[x][y].piece == 0 &&
+                mk_chess_pdata->board->cells[(unsigned char)(x + 1)][y].piece == 0) {
                 available++;
             }
         }
@@ -8342,10 +8334,10 @@ static void mk_chess_handle_guy_falling_from_sky_event(ChessPiece* piece) {
     selection = randu0(available);
     for (x = 3; x < 7; x++) {
         for (y = 3; y < 7; y++) {
-            if (mk_chess_pdata->board[x].cells[y].piece == 0 &&
-                mk_chess_pdata->board[(unsigned char)(x + 1)].cells[y].piece == 0) {
+            if (mk_chess_pdata->board->cells[x][y].piece == 0 &&
+                mk_chess_pdata->board->cells[(unsigned char)(x + 1)][y].piece == 0) {
                 if (selection == 0) {
-                    ChessCell* cell = &mk_chess_pdata->board[x].cells[y];
+                    ChessCell* cell = &mk_chess_pdata->board->cells[x][y];
                     piece->object->pos.value.x = cell->position.x - 1.3f;
                     piece->object->pos.value.y = 14.6f;
                     piece->object->pos.value.z = cell->position.z;
@@ -8632,8 +8624,7 @@ void mk_chess_piece_event_from_script(int event)
 {
     ChessPieceMovement* movement = g_active_piece->movement;
     ChessCell* cell =
-        &mk_chess_pdata->board[g_active_piece->movement->event.target_x]
-             .cells[g_active_piece->movement->event.target_y];
+        &mk_chess_pdata->board->cells[g_active_piece->movement->event.target_x][g_active_piece->movement->event.target_y];
     ChessPiece* target = cell->piece;
     unsigned int occurrence;
     switch (event) {
@@ -9338,7 +9329,7 @@ static void mk_chess_classify_zoom_cam_pos_return(
     Vec* from, Vec* to, int* position_class, int* return_class) {
     ChessManagerInfo* manager = mk_chess_pdata != 0 ? &mk_chess_pdata->manager : 0;
     ChessCursor* cursor = &mk_chess_pdata->cursors[manager->active_side];
-    ChessCell* cell = &mk_chess_pdata->board[cursor->cell_x].cells[cursor->cell_y];
+    ChessCell* cell = &mk_chess_pdata->board->cells[cursor->cell_x][cursor->cell_y];
     MkObj* object = cell->piece->object;
     float object_x;
     float object_z;
@@ -9592,7 +9583,7 @@ static float p_mk_chess_fade_scene_for_fight(void) {
     make_subobject_transl(overlay);
     make_subobject_transl(background);
     sobj_set_priority(overlay, 8);
-    overlay->flags09_bits.bit7 = 1;
+    overlay->flags.bit09_7 = 1;
     sobj_set_priority(background, 9);
     obj_sobj_set_material(overlay, 0);
     unhide_sobj(overlay);
@@ -9619,7 +9610,7 @@ static float p_mk_chess_fade_scene_for_fight(void) {
         overlay_alpha = 255 - background_alpha;
     }
     hide_sobj(background);
-    overlay->flags09_bits.bit7 = 0;
+    overlay->flags.bit09_7 = 0;
     return -1.0f;
 }
 
@@ -9711,12 +9702,12 @@ static void mk_chess_save_current_state(ChessPiece* attacker, unsigned char x, u
         board_game_save_data.player_health[0] = attacker->health;
         board_game_save_data.player_health[1] = defender->health;
         if (attacker->type == 5) {
-            board_game_save_data.ai_bits.p1_king_fight = 1;
+            board_game_save_data.p1_king_fight = 1;
         }
-        board_game_save_data.ai_bits.p1_type = attacker->type;
-        board_game_save_data.ai_bits.p2_type = defender->type;
+        board_game_save_data.p1_type = attacker->type;
+        board_game_save_data.p2_type = defender->type;
         if (defender->type == 5) {
-            board_game_save_data.ai_bits.p2_king_fight = 1;
+            board_game_save_data.p2_king_fight = 1;
         }
         mk_chess_save_fighter_handicaps(attacker, defender);
     } else {
@@ -9725,22 +9716,22 @@ static void mk_chess_save_current_state(ChessPiece* attacker, unsigned char x, u
         board_game_save_data.player_health[0] = defender->health;
         board_game_save_data.player_health[1] = attacker->health;
         if (attacker->type == 5) {
-            board_game_save_data.ai_bits.p2_king_fight = 1;
+            board_game_save_data.p2_king_fight = 1;
         }
-        board_game_save_data.ai_bits.p2_type = attacker->type;
-        board_game_save_data.ai_bits.p1_type = defender->type;
+        board_game_save_data.p2_type = attacker->type;
+        board_game_save_data.p1_type = defender->type;
         if (defender->type == 5) {
-            board_game_save_data.ai_bits.p1_king_fight = 1;
+            board_game_save_data.p1_king_fight = 1;
         }
         mk_chess_save_fighter_handicaps(defender, attacker);
     }
     for (cell_x = 0; cell_x < MK_CHESS_BOARD_COLUMNS; cell_x++) {
         for (cell_y = 0; cell_y < MK_CHESS_BOARD_COLUMNS; cell_y++) {
             unsigned int field;
-            board_game_save_data.cells[cell_x][cell_y].type = mk_chess_pdata->board[cell_x].cells[cell_y].square_type;
+            board_game_save_data.cells[cell_x][cell_y].type = mk_chess_pdata->board->cells[cell_x][cell_y].square_type;
             for (field = 0; field < 4; field++) {
                 board_game_save_data.cells[cell_x][cell_y].saved_parameters[field] =
-                    mk_chess_pdata->board[cell_x].cells[cell_y].saved_parameters[field];
+                    mk_chess_pdata->board->cells[cell_x][cell_y].saved_parameters[field];
             }
         }
     }
@@ -9754,7 +9745,7 @@ static void mk_chess_save_current_state(ChessPiece* attacker, unsigned char x, u
 static void mk_chess_count_p1_power_squares(unsigned int x, unsigned int y) {
     ChessCell* cell;
 
-    cell = &mk_chess_pdata->board[x].cells[y];
+    cell = &mk_chess_pdata->board->cells[x][y];
     if (cell->square_type != 1) {
         return;
     }
@@ -9764,14 +9755,14 @@ static void mk_chess_count_p1_power_squares(unsigned int x, unsigned int y) {
     if (cell->piece->side != 0) {
         return;
     }
-    board_game_save_data.input_flags.p1_power_squares++;
+    board_game_save_data.p1_power_squares++;
 }
 
 
 static void mk_chess_count_p2_power_squares(unsigned int x, unsigned int y) {
     ChessCell* cell;
 
-    cell = &mk_chess_pdata->board[x].cells[y];
+    cell = &mk_chess_pdata->board->cells[x][y];
     if (cell->square_type != 1) {
         return;
     }
@@ -9781,15 +9772,15 @@ static void mk_chess_count_p2_power_squares(unsigned int x, unsigned int y) {
     if (cell->piece->side != 1) {
         return;
     }
-    board_game_save_data.input_flags.p2_power_squares++;
+    board_game_save_data.p2_power_squares++;
 }
 
 
 int mk_chess_get_current_difficulty_for_ai(unsigned int side) {
     if (side == 0) {
-        return board_game_save_data.ai_bits.p1_difficulty;
+        return board_game_save_data.p1_difficulty;
     }
-    return board_game_save_data.ai_bits.p2_difficulty;
+    return board_game_save_data.p2_difficulty;
 }
 
 
@@ -9797,25 +9788,25 @@ static void mk_chess_set_vars_for_a_mk_fight(void) {
     ChessManagerInfo* manager = mk_chess_pdata != 0 ? &mk_chess_pdata->manager : 0;
     ChessPiece* second = manager->fight_defender;
     ChessPiece* first = manager->event_data.other_piece;
-    ChessCell* second_cell = &mk_chess_pdata->board[second->cell_x].cells[second->cell_y];
-    ChessCell* first_cell = &mk_chess_pdata->board[first->cell_x].cells[first->cell_y];
+    ChessCell* second_cell = &mk_chess_pdata->board->cells[second->cell_x][second->cell_y];
+    ChessCell* first_cell = &mk_chess_pdata->board->cells[first->cell_x][first->cell_y];
     g_game_info.assigned_player_count = 2;
     if (first->side == 0) {
-        board_game_save_data.input_flags.p1_attacking = 1;
+        board_game_save_data.p1_attacking = 1;
     } else {
-        board_game_save_data.input_flags.p1_attacking = 0;
+        board_game_save_data.p1_attacking = 0;
     }
-    board_game_save_data.input_flags.p1_on_power_square = 0;
-    board_game_save_data.input_flags.p2_on_power_square = 0;
+    board_game_save_data.p1_on_power_square = 0;
+    board_game_save_data.p2_on_power_square = 0;
     if (second_cell->square_type == 1) {
-        if (second->side == 0) board_game_save_data.input_flags.p1_on_power_square = 1;
-        else board_game_save_data.input_flags.p2_on_power_square = 1;
+        if (second->side == 0) board_game_save_data.p1_on_power_square = 1;
+        else board_game_save_data.p2_on_power_square = 1;
     }
     mk_chess_count_all_power_squares();
     if (first->side == 0 && first_cell->square_type == 1) {
-        board_game_save_data.input_flags.p1_power_squares--;
+        board_game_save_data.p1_power_squares--;
     } else if (first->side == 1 && first_cell->square_type == 1) {
-        board_game_save_data.input_flags.p2_power_squares--;
+        board_game_save_data.p2_power_squares--;
     }
     if ((second->type == 1 && first->type == 1) || (second->type != 1 && first->type != 1)) {
         if (first->side == 0) {
@@ -10026,7 +10017,7 @@ static void mk_chess_end_of_turn(void)
     ChessSideState* team;
     unsigned int active_side;
     if (mk_chess_pdata->manager.active_side == 1) next_side = 0;
-    if (board_game_save_data.input_flags.input_locked &&
+    if (board_game_save_data.input_locked &&
         mk_chess_pdata->manager.clock >= 20)
         gamelogic_jump(0, p_atm_loop);
     mk_chess_set_game_mode(11);
@@ -10224,9 +10215,9 @@ static float mk_chess_request_piece_fight(ChessPiece* piece, unsigned char x,
         gxVectCopy(&first, &piece->object->pos.value);
         gxVectCopy(&second, &defender->object->pos.value);
         mk_chess_begin_pre_fight_cursor();
-        near_point = &mk_chess_pdata->board[piece->cell_x].cells[piece->cell_y].position;
+        near_point = &mk_chess_pdata->board->cells[piece->cell_x][piece->cell_y].position;
         gxVectCopy(&first, near_point);
-        far_point = &mk_chess_pdata->board[defender->cell_x].cells[defender->cell_y].position;
+        far_point = &mk_chess_pdata->board->cells[defender->cell_x][defender->cell_y].position;
         gxVectCopy(&second, far_point);
         if (piece->side == 1) {
             gxVectCopy(&first, far_point);
@@ -10620,7 +10611,7 @@ static void mk_chess_timeout_msg(unsigned int message, unsigned int side)
     if (message == 5) {
         if (mk_chess_check_leader_surrounded_at_only_piece(mk_chess_pdata, side)) {
             ChessSideState* team = mk_chess_pdata->sides[side];
-            team->hud->team_art_bits.turn_forfeit = 1;
+            team->hud->turn_forfeit = 1;
             snd_req(0x35);
         } else {
             image = load_named_2d_pfxobj(0xD003C, 0xC01C, "TURN_LOST_MSG", 0, 0x52);
@@ -10704,39 +10695,39 @@ static float p_team_monitor(void)
     team = sides[side];
     mode = mk_chess_pdata->manager.input_state;
     if (hud->selected_piece != hud->saved_piece) {
-        if (!hud->flag_bits.slide_active) mk_chess_bottom_hud_snap_update(hud, 0);
+        if (!hud->slide_active) mk_chess_bottom_hud_snap_update(hud, 0);
         else mk_chess_bottom_hud_transition_update(hud);
-    } else if (hud->selected_piece != 0 && !hud->flag_bits.slide_active) {
+    } else if (hud->selected_piece != 0 && !hud->slide_active) {
         ChessManagerInfo* manager = mk_chess_pdata != 0 ? &mk_chess_pdata->manager : 0;
         ScreenObj* portrait = mk_chess_live_screen(&sides[hud->selected_piece->side]->portraits[hud->selected_piece->type]);
         if (portrait != 0) mk_chess_update_selected_portrait(hud, side, manager, portrait);
     }
-    if (hud->team_art_bits.sliding == 1) {
+    if (hud->team_art_sliding == 1) {
         int direction = hud->side == 0 ? 1 : -1;
         ScreenObj* image = mk_chess_live_screen(&mk_chess_pdata->sides[hud->side]->team_art[4]);
         if (image != 0) unhide_screen_obj(image);
-        if (!hud->team_art_bits.slide_out) {
+        if (!hud->team_art_slide_out) {
             image->x += direction * 10;
             if (hud->side == 0 && image->x > 0) {
                 image->x = 0;
-                hud->team_art_bits.sliding = 0;
+                hud->team_art_sliding = 0;
             } else if (hud->side == 1 && image->x < screen_width - 128) {
                 image->x = screen_width - 128;
-                hud->team_art_bits.sliding = 0;
+                hud->team_art_sliding = 0;
             }
         } else {
             image->x -= direction * 10;
             if ((hud->side == 0 && image->x < -128) || (hud->side == 1 && image->x > screen_width)) {
                 hide_screen_obj(image);
-                hud->team_art_bits.sliding = 0;
+                hud->team_art_sliding = 0;
             }
         }
     }
-    if (hud->flag_bits.cursor_update == 1) mk_chess_cursor_tracker_update(hud);
-    if (hud->flag_bits.cursor_scaling == 1) {
+    if (hud->cursor_update == 1) mk_chess_cursor_tracker_update(hud);
+    if (hud->cursor_scaling == 1) {
         MkObj* cursor = mk_chess_cursor_live_object(&mk_chess_pdata->cursor);
         if (!cursor->flags.scale_active) {
-            if (hud->cursor_scale_step > 0.0f) hud->flag_bits.cursor_scaling = 0;
+            if (hud->cursor_scale_step > 0.0f) hud->cursor_scaling = 0;
             else {
                 cursor->flags.scale_active = 1;
                 cursor->scale.z = 1.0f;
@@ -10750,23 +10741,23 @@ static float p_team_monitor(void)
             cursor->scale.z *= hud->cursor_scale_step;
         }
     }
-    if (hud->flag_bits.cursor_moving == 1) {
+    if (hud->cursor_moving == 1) {
         MkObj* cursor = mk_chess_cursor_live_object(&mk_chess_pdata->cursor);
-        if (hud->flag_bits.cursor_mode == 0) {
+        if (hud->cursor_mode == 0) {
             cursor->flags.scale_active = 1;
             cursor->scale.z = 1.0f;
             cursor->scale.y = 1.0f;
             cursor->scale.x = 1.0f;
             hud->cursor_scale_step = 1.06f;
-            hud->flag_bits.cursor_mode = 1;
-        } else if (hud->flag_bits.cursor_mode == 1U) {
+            hud->cursor_mode = 1;
+        } else if (hud->cursor_mode == 1U) {
             cursor->scale.x *= hud->cursor_scale_step;
             cursor->scale.z *= hud->cursor_scale_step;
             if (cursor->scale.x > 1.5f) {
                 hud->cursor_scale_step = 0.96f;
-                hud->flag_bits.cursor_mode = 2;
+                hud->cursor_mode = 2;
             }
-        } else if (hud->flag_bits.cursor_mode == 2U) {
+        } else if (hud->cursor_mode == 2U) {
             cursor->scale.x *= hud->cursor_scale_step;
             cursor->scale.z *= hud->cursor_scale_step;
             if (cursor->scale.x < 1.0f) {
@@ -10775,8 +10766,8 @@ static float p_team_monitor(void)
                 cursor->scale.z = 1.0f;
                 cursor->scale.y = 1.0f;
                 cursor->scale.x = 1.0f;
-                hud->flag_bits.cursor_moving = 0;
-                if (hud->flag_bits.cursor_hidden == 1) hide_obj(cursor);
+                hud->cursor_moving = 0;
+                if (hud->cursor_hidden == 1) hide_obj(cursor);
             }
         }
     }
@@ -10786,7 +10777,7 @@ static float p_team_monitor(void)
         MkPtr** effects;
         MkPtr* link;
         piece = team->pieces[index];
-        cell = &mk_chess_pdata->board[piece->cell_x].cells[piece->cell_y];
+        cell = &mk_chess_pdata->board->cells[piece->cell_x][piece->cell_y];
         if (piece->flags.unknown_bit4 == 1) {
             advance_anim(piece->animation);
             pose_anim(team->pieces[index]->animation, 1);
@@ -10925,7 +10916,6 @@ static void mk_chess_alive_pieces_initialize(void) {
 static void mk_chess_game_manager_init(int restoring)
 {
     unsigned int side;
-    ChessBoardWithMonitor* board;
     MkProc* monitor;
 
     if (restoring == 0) {
@@ -10964,14 +10954,13 @@ static void mk_chess_game_manager_init(int restoring)
             g_chess_definition_info.teams[side].type;
     }
     monitor = _create_mkproc_generic_bigstack(0xC01D, 31, p_board_monitor, 0, 0);
-    board = (ChessBoardWithMonitor*)mk_chess_pdata->board;
-    board->monitor = monitor;
+    mk_chess_pdata->board->monitor = monitor;
     mk_chess_reset_cursors();
     if (restoring == 1) {
         mk_chess_pdata->manager.active_side = board_game_save_data.active_side;
         for (side = 0; side < 2; ++side) {
-            mk_chess_pdata->manager.active_piece_by_side[side] = mk_chess_pdata->board[
-                board_game_save_data.active_x[side]].cells[board_game_save_data.active_y[side]].piece;
+            mk_chess_pdata->manager.active_piece_by_side[side] = mk_chess_pdata->board->cells[
+                board_game_save_data.active_x[side]][board_game_save_data.active_y[side]].piece;
         }
         mk_chess_pdata->manager.clock = board_game_save_data.saved_clock;
         mk_chess_pdata->manager.saved_field_110 = board_game_save_data.saved_field_110;
@@ -11128,7 +11117,7 @@ static void mk_chess_load_team_art(unsigned int side_index) {
     obj_create_sobjs(model);
     model->light_flags = 0x10;
     first_sobj = obj_first_sobj(model);
-    first_sobj->flags09_bits.bit7 = 1;
+    first_sobj->flags.bit09_7 = 1;
     sobj_set_priority(first_sobj, 0x13);
     model->light_flags = 0xD;
     model->flags.airborne = 1;
@@ -11532,11 +11521,11 @@ static float p_mk_chess_start_fatality(void) {
 #pragma auto_inline on
 
 int mk_chess_did_the_king_just_lose(void) {
-    if (board_game_save_data.ai_bits.p2_king_fight == 1 &&
+    if (board_game_save_data.p2_king_fight == 1 &&
         g_game_info.plyr1.life == 0.0f) {
         return 1;
     }
-    if (board_game_save_data.ai_bits.p1_king_fight == 1 &&
+    if (board_game_save_data.p1_king_fight == 1 &&
         g_game_info.plyr0.life == 0.0f) {
         return 1;
     }
@@ -11636,15 +11625,15 @@ void mk_chess_game_just_ended(void)
         ((round_winner == 1 && p1_profile_status == 1) ||
          (round_winner == 2 && p2_profile_status == 1))) {
         if (round_winner == 1) {
-            g_game_info.pselect.last_koin_award = get_chess_coin_award(board_game_save_data.ai_bits.p2_type);
-            if (board_game_save_data.ai_bits.p1_king_fight)
+            g_game_info.pselect.last_koin_award = get_chess_coin_award(board_game_save_data.p2_type);
+            if (board_game_save_data.p1_king_fight)
                 g_game_info.pselect.last_koin_award += get_chess_leader_won_coin_award();
-            get_rnd_chess_koin_type(board_game_save_data.ai_bits.p2_type);
+            get_rnd_chess_koin_type(board_game_save_data.p2_type);
         } else {
-            g_game_info.pselect.last_koin_award = get_chess_coin_award(board_game_save_data.ai_bits.p1_type);
-            if (board_game_save_data.ai_bits.p2_king_fight)
+            g_game_info.pselect.last_koin_award = get_chess_coin_award(board_game_save_data.p1_type);
+            if (board_game_save_data.p2_king_fight)
                 g_game_info.pselect.last_koin_award += get_chess_leader_won_coin_award();
-            get_rnd_chess_koin_type(board_game_save_data.ai_bits.p1_type);
+            get_rnd_chess_koin_type(board_game_save_data.p1_type);
         }
         name = MK_LIVE((ScreenObj*)winner_info->name_latch.object, winner_info->name_latch.instance);
         award_y = name != 0 ? 88 : 63;
@@ -11851,7 +11840,7 @@ static float p_mk_chess_game_restore(void)
         int* square_type_slot;
         if (attacker->health < 0.03f) attacker->health = 0.03f;
         board_game_save_data.teams[attacker->side].fight_stat_714++;
-        square_type_slot = &mk_chess_pdata->board[board_game_save_data.destination_x].cells[board_game_save_data.destination_y].square_type;
+        square_type_slot = &mk_chess_pdata->board->cells[board_game_save_data.destination_x][board_game_save_data.destination_y].square_type;
         if (*square_type_slot == 1) {
             if (randu0(100) < 100) {
                 roll = randu0(100);
@@ -11860,7 +11849,7 @@ static float p_mk_chess_game_restore(void)
                 else if (roll < 80) snd_req_delay(17, 15);
                 else snd_req_delay(18, 15);
             }
-            mk_chess_pdata->manager.flag_bits.suppress_power_cell_announcement = 1;
+            mk_chess_pdata->manager.suppress_power_cell_announcement = 1;
         } else if (attacker->type == 5) {
             mk_chess_announce_restored_king_win();
         }
@@ -11937,7 +11926,7 @@ static float p_mk_chess_continue(void) {
     mk_chess_pdata->loaded_library_count = 0;
     mk_chess_pdata->sides[0] = (ChessSideState*)get_mkpdata_generic(sizeof(ChessSideState));
     mk_chess_pdata->sides[1] = (ChessSideState*)get_mkpdata_generic(sizeof(ChessSideState));
-    mk_chess_pdata->board = get_mem(sizeof(ChessBoardWithMonitor));
+    mk_chess_pdata->board = get_mem(sizeof(ChessBoard));
     for (index = 0; index < 17; index++) {
         mk_chess_pdata->sides[0]->pieces[index] = get_mem(sizeof(ChessPiece));
         mk_chess_pdata->sides[1]->pieces[index] = get_mem(sizeof(ChessPiece));
@@ -12139,7 +12128,7 @@ static float p_mk_chess_game_over(void)
     ScreenObj* image;
     if (g_game_info.feature_flags.powerbars_locked) push_game_state(3);
     else push_game_state(24);
-    board_game_save_data.flags.board_input_seen = 0;
+    board_game_save_data.board_input_seen = 0;
     turn_controllers_off();
     set_section_memory_scheme(8);
     set_mode_of_play(12);
@@ -12153,22 +12142,22 @@ static float p_mk_chess_game_over(void)
     load_font(5);
     load_font(2);
     load_font(8);
-    values[0] = board_game_save_data.teams[0].field_704;
+    values[0] = board_game_save_data.teams[0].final_piece_count;
     values[1] = board_game_save_data.teams[0].fight_stat_714;
     values[2] = board_game_save_data.teams[0].forced_fight_count;
     values[3] = board_game_save_data.teams[0].fight_stat_70C;
     values[4] = board_game_save_data.teams[0].fight_stat_710;
-    values[5] = board_game_save_data.teams[1].field_704;
+    values[5] = board_game_save_data.teams[1].final_piece_count;
     values[6] = board_game_save_data.teams[1].fight_stat_714;
     values[7] = board_game_save_data.teams[1].forced_fight_count;
     values[8] = board_game_save_data.teams[1].fight_stat_70C;
     values[9] = board_game_save_data.teams[1].fight_stat_710;
     mk_chess_display_stats(&strings, values, board_game_save_data.winning_side);
-    if (board_game_save_data.teams[board_game_save_data.winning_side].field_704 == 16U) {
+    if (board_game_save_data.teams[board_game_save_data.winning_side].final_piece_count == 16U) {
         image = load_named_2d_pfxobj(0x160069, 0x2058, "CHESS_FLAWLESS", 0, 46);
         show_centered_chess_game_over_message(image, 0.03666667f, 100, 0x2D, 120);
     }
-    if (board_game_save_data.teams[board_game_save_data.winning_side == 0].field_704 == 0U) {
+    if (board_game_save_data.teams[board_game_save_data.winning_side == 0].final_piece_count == 0U) {
         image = load_named_2d_pfxobj(0x160069, 0x2058, "CHESS_ANNIHILATION", 0, 46);
         show_centered_chess_game_over_message(image, 0.022f, 250, 0x2E, 280);
     }
@@ -12181,8 +12170,8 @@ static float p_mk_chess_game_over(void)
         remaining = 3360;
     }
     turn_controllers_on();
-    board_game_save_data.flags.board_input_seen = 0;
-    while (!board_game_save_data.flags.board_input_seen && --remaining > 0) {
+    board_game_save_data.board_input_seen = 0;
+    while (!board_game_save_data.board_input_seen && --remaining > 0) {
         _mkproc_sleep_ticks = 1.0f;
         aproc->vtbl->sleep();
     }
@@ -12201,10 +12190,10 @@ void mk_chess_set_breaker_value(void) {
 
     if (plyr_pdata->plyr_num == 0) {
         difficulty =
-            board_game_save_data.ai_bits.p1_type;
+            board_game_save_data.p1_type;
     } else {
         difficulty =
-            board_game_save_data.ai_bits.p2_type;
+            board_game_save_data.p2_type;
     }
 
     switch (difficulty) {
@@ -12239,16 +12228,16 @@ float mk_chess_transition_from_fight(void) {
         if (winner == 1) {
             board_game_save_data.winning_side = 0;
             board_game_save_data.teams[0].fight_stat_714++;
-            board_game_save_data.teams[1].field_704 =
+            board_game_save_data.teams[1].final_piece_count =
                 board_game_save_data.teams[1].live_piece_count - 1;
-            board_game_save_data.teams[0].field_704 =
+            board_game_save_data.teams[0].final_piece_count =
                 board_game_save_data.teams[0].live_piece_count;
         } else {
             board_game_save_data.winning_side = 1;
             board_game_save_data.teams[1].fight_stat_714++;
-            board_game_save_data.teams[0].field_704 =
+            board_game_save_data.teams[0].final_piece_count =
                 board_game_save_data.teams[0].live_piece_count - 1;
-            board_game_save_data.teams[1].field_704 =
+            board_game_save_data.teams[1].final_piece_count =
                 board_game_save_data.teams[1].live_piece_count;
         }
 
@@ -12729,10 +12718,10 @@ static float x_chess_3(void)
             mk_chess_pdata->turn_timeout = 3000;
             manager = mk_chess_pdata != 0 ? &mk_chess_pdata->manager : 0;
             hud = mk_chess_pdata->sides[manager->active_side]->hud;
-            hud->flag_bits.cursor_moving = 1;
+            hud->cursor_moving = 1;
             hud->cursor_scale_step = 1.0f;
-            hud->flag_bits.cursor_mode = 0;
-            hud->flag_bits.cursor_hidden = 1;
+            hud->cursor_mode = 0;
+            hud->cursor_hidden = 1;
             snd_req(0x36E);
             board_game_save_data.teams[mk_chess_pdata->manager.active_side].fight_stat_710++;
             mk_chess_request_piece_move(mk_chess_pdata->manager.event_data.piece, x, y, 1);
@@ -12744,10 +12733,10 @@ static float x_chess_3(void)
             mk_chess_pdata->turn_timeout = 3000;
             manager = mk_chess_pdata != 0 ? &mk_chess_pdata->manager : 0;
             hud = mk_chess_pdata->sides[manager->active_side]->hud;
-            hud->flag_bits.cursor_moving = 1;
+            hud->cursor_moving = 1;
             hud->cursor_scale_step = 1.0f;
-            hud->flag_bits.cursor_mode = 0;
-            hud->flag_bits.cursor_hidden = 0;
+            hud->cursor_mode = 0;
+            hud->cursor_hidden = 0;
             snd_req(0x36E);
             board_game_save_data.teams[mk_chess_pdata->manager.active_side].fight_stat_710++;
             mk_chess_request_piece_fight(mk_chess_pdata->manager.event_data.piece, x, y, 0);
@@ -12963,9 +12952,9 @@ float p_mk_chess(void) {
     board_game_save_data.control_flags_word = 0;
     board_game_save_data.restore_pending = 0;
     board_game_save_data.field_16B0 = 0;
-    board_game_save_data.field_16B4 = 0;
+    board_game_save_data.max_clock = 0;
     board_game_save_data.profile_stat_ceiling = 100000;
-    board_game_save_data.field_16BC = 0;
+    board_game_save_data.max_elapsed = 0;
     board_game_save_data.last_update_tick = exec_tick_ctr;
     board_game_save_data.teams[0].forced_fight_count = 0;
     board_game_save_data.teams[0].fight_stat_70C = 0;
@@ -12977,7 +12966,7 @@ float p_mk_chess(void) {
     board_game_save_data.teams[1].fight_stat_714 = 0;
 
     if (g_game_info.feature_flags.powerbars_locked == 1) {
-        board_game_save_data.input_flags.input_locked = 1;
+        board_game_save_data.input_locked = 1;
         mk_chess_set_default_chess_demo_game();
     }
 
@@ -13060,7 +13049,7 @@ static float p_monitor_chess_input(void)
         port = g_game_info.plyr1.pad_index;
     }
     mk_chess_handle_repeatable_input(port, input);
-    if (!board_game_save_data.input_flags.input_locked) {
+    if (!board_game_save_data.input_locked) {
         if (mk_chess_game_mode_allows_input(1) && mk_chess_input_side_allowed(input)) {
             mk_chess_monitor_cam_zoom_scenerios(input);
         }
@@ -13091,7 +13080,7 @@ static float p_monitor_chess_input(void)
 static int mk_chess_input_possibile(void) {
     if (mk_chess_check_input_from_correct_side_no_ai() != 0) {
         if (mk_chess_game_mode_allows_input(0) &&
-            board_game_save_data.input_flags.input_locked == 0) {
+            board_game_save_data.input_locked == 0) {
             return 1;
         }
     }
@@ -13151,7 +13140,7 @@ float p_board_switch_3(void) {
 
 float p_board_switch_over_3(void) {
     if (g_game_info.feature_flags.online_game == 0) {
-        board_game_save_data.flags.board_input_seen = 1;
+        board_game_save_data.board_input_seen = 1;
     }
     return -1.0f;
 }
@@ -13202,7 +13191,7 @@ static void start_gnd_blast(ChessPiece* piece, Vec* scale, int spawn_secondary,
                             float initial_scale) {
     ChessGroundBlastPdata* pdata;
     MkObj* object;
-    ChessCell* cell = &mk_chess_pdata->board[piece->cell_x].cells[piece->cell_y];
+    ChessCell* cell = &mk_chess_pdata->board->cells[piece->cell_x][piece->cell_y];
     MkSobj* sobj;
     object = load_named_model_from_slot(0xD003C, "GND_BLAST", 0xC01E, 0);
 
@@ -13214,8 +13203,8 @@ static void start_gnd_blast(ChessPiece* piece, Vec* scale, int spawn_secondary,
         sobj = obj_first_sobj(object);
         object->light_flags = 0xD;
         sobj_set_priority(sobj, 9);
-        sobj->flags09_bits.bit6 = 1;
-        sobj->flags09_bits.bit7 = 1;
+        sobj->flags.bit09_6 = 1;
+        sobj->flags.bit09_7 = 1;
         object->flags.airborne = 1;
         insert_fgnd_mkobj(object);
         object->light_flags = 0;
@@ -13427,7 +13416,7 @@ static void start_gnd_light_beam_effect(Vec* position, const char* model_name,
             obj_create_sobjs(object);
             object->light_flags = 0x10;
             sobj = obj_first_sobj(object);
-            sobj->flags09_bits.bit7 = 1;
+            sobj->flags.bit09_7 = 1;
             sobj_set_priority(sobj, 0x13);
             object->light_flags = 0xD;
             object->flags.airborne = 1;
@@ -13438,8 +13427,8 @@ static void start_gnd_light_beam_effect(Vec* position, const char* model_name,
             sobj = obj_first_sobj(object);
             object->light_flags = 0xD;
             sobj_set_priority(sobj, 9);
-            sobj->flags09_bits.bit6 = 1;
-            sobj->flags09_bits.bit7 = 1;
+            sobj->flags.bit09_6 = 1;
+            sobj->flags.bit09_7 = 1;
             object->flags.airborne = 1;
             insert_fgnd_mkobj(object);
             sobj_start_uv_scroll(object, sobj, 0.0f, -0.02f, 0.0f, 0.0f);
@@ -13550,7 +13539,7 @@ static float p_mk_chess_imprison(void) {
 static void start_imprison_effect(ChessPiece* piece, unsigned int duration) {
     ChessImprisonPdata* pdata;
     ChessManagerInfo* manager = mk_chess_pdata != 0 ? &mk_chess_pdata->manager : 0;
-    ChessCell* cell = &mk_chess_pdata->board[piece->cell_x].cells[piece->cell_y];
+    ChessCell* cell = &mk_chess_pdata->board->cells[piece->cell_x][piece->cell_y];
     ChessPieceEffect* effect;
     MkObj* object;
 
@@ -13654,7 +13643,7 @@ void mk_chess_launch_special_fx(unsigned int kind, unsigned int mode, unsigned i
     if (mode == 2) piece = g_active_piece;
     else piece = mk_chess_get_piece_at_cell(spell->target_x[mode], spell->target_y[mode]);
     if (piece != 0) cell = mk_chess_fetch_piece_cell(piece);
-    else cell = &mk_chess_pdata->board[spell->target_x[mode]].cells[spell->target_y[mode]];
+    else cell = &mk_chess_pdata->board->cells[spell->target_x[mode]][spell->target_y[mode]];
     switch (kind) {
     case 16: mk_chess_do_smoke_effect(); return;
     case 17: fx_pause_emit(fx_by_owner("shifter_smoke", 4)); return;
@@ -13667,7 +13656,7 @@ void mk_chess_launch_special_fx(unsigned int kind, unsigned int mode, unsigned i
         if (randu0(100) < 2) snd_req_delay(0x373, 30);
         return;
     case 4: {
-        ChessCell* effect_cell = &mk_chess_pdata->board[piece->cell_x].cells[piece->cell_y];
+        ChessCell* effect_cell = &mk_chess_pdata->board->cells[piece->cell_x][piece->cell_y];
         mk_chess_special_emitter("fat_kill_flames", &effect_cell->position, "fat_kill_flames", 19);
         obj_set_bone_collapse_flag(piece->object, 1);
         obj_set_bone_collapse_flag(piece->object, 2);
@@ -13907,11 +13896,11 @@ static int mk_chess_drone_random_piece_move(ChessSideState* drone) {
     drone->field_144 = 2;
     while (found == 0) {
         piece = drone->pieces[randu0(drone->live_piece_count)];
-        if (mk_chess_pdata->board[piece->cell_x].cells[piece->cell_y].square_type == 1 &&
+        if (mk_chess_pdata->board->cells[piece->cell_x][piece->cell_y].square_type == 1 &&
             randu0(100) < 80) {
             continue;
         }
-        if (board_game_save_data.input_flags.input_locked == 0 &&
+        if (board_game_save_data.input_locked == 0 &&
             mk_chess_pdata->manager.clock < 12) {
             ChessPiece* king = mk_chess_drone_pick_piece_by_type_on_team(drone->pieces[0]->side, 5);
             if (mk_chess_is_piece_near_piece(piece, king) != 0) {
@@ -13934,8 +13923,8 @@ static int mk_chess_drone_random_piece_move(ChessSideState* drone) {
                 ChessRestriction* restriction = mk_chess_get_piece_restriction(piece, 0);
                 unsigned int clock;
                 if (restriction->expiry_clock < (clock = manager->clock)) {
-                    ChessPiece* defender = mk_chess_pdata->board[
-                        piece->move_map->targets[choice].cell_x].cells[
+                    ChessPiece* defender = mk_chess_pdata->board->cells[
+                        piece->move_map->targets[choice].cell_x][
                         piece->move_map->targets[choice].cell_y].piece;
                     if (mk_chess_get_piece_restriction(defender, 2)->expiry_clock < clock &&
                         (mk_chess_drone_calc_fight_favorability_rating(piece, defender) > 4 ||
@@ -13968,11 +13957,11 @@ static int mk_chess_drone_fetch_non_king_vulnerable_matchup(ChessSideState* dron
     for (index = 0; index < count; index++) {
         original_x = attackers[index]->cell_x;
         original_y = attackers[index]->cell_y;
-        mk_chess_pdata->board[original_x].cells[original_y].piece = 0;
+        mk_chess_pdata->board->cells[original_x][original_y].piece = 0;
         attackers[index]->cell_x = defenders[index]->cell_x;
         attackers[index]->cell_y = defenders[index]->cell_y;
         piece = attackers[index];
-        mk_chess_pdata->board[piece->cell_x].cells[piece->cell_y].piece = piece;
+        mk_chess_pdata->board->cells[piece->cell_x][piece->cell_y].piece = piece;
         mk_chess_determine_all_possible_moves();
         threatened = mk_chess_can_opponent_attack_my_piece(!drone->pieces[0]->side, king);
         if (threatened == 0 && (found == 0 || randu0(100) < 30)) {
@@ -13983,10 +13972,10 @@ static int mk_chess_drone_fetch_non_king_vulnerable_matchup(ChessSideState* dron
         defenders[index]->cell_x = attackers[index]->cell_x;
         defenders[index]->cell_y = attackers[index]->cell_y;
         piece = attackers[index];
-        mk_chess_pdata->board[piece->cell_x].cells[piece->cell_y].piece = defenders[index];
+        mk_chess_pdata->board->cells[piece->cell_x][piece->cell_y].piece = defenders[index];
         attackers[index]->cell_x = original_x;
         attackers[index]->cell_y = original_y;
-        mk_chess_pdata->board[original_x].cells[original_y].piece = attackers[index];
+        mk_chess_pdata->board->cells[original_x][original_y].piece = attackers[index];
     }
     mk_chess_determine_all_possible_moves();
     return found;
@@ -14016,12 +14005,12 @@ static int mk_chess_drone_force_a_fight(ChessSideState* drone, int mode) {
     }
     for (index = 0; index < drone->live_piece_count; index++) {
         ChessPiece* piece = drone->pieces[index];
-        if (mk_chess_pdata->board[piece->cell_x].cells[piece->cell_y].square_type == 0 &&
+        if (mk_chess_pdata->board->cells[piece->cell_x][piece->cell_y].square_type == 0 &&
             piece->type != 5) {
             for (move = 0; move < drone->pieces[index]->move_map->target_count; move++) {
                 target = &drone->pieces[index]->move_map->targets[move];
                 if (target->kind == 1) {
-                    defender = mk_chess_pdata->board[target->cell_x].cells[target->cell_y].piece;
+                    defender = mk_chess_pdata->board->cells[target->cell_x][target->cell_y].piece;
                     rating = mk_chess_drone_calc_fight_favorability_rating(drone->pieces[index], defender);
                     if (rating > 7) {
                         if (high_count < 3) {
@@ -14147,7 +14136,7 @@ static int mk_chess_drone_heal_ai_casting(ChessSideState* drone) {
         drone->target_0_y = drone->pieces[index]->cell_y;
         piece = drone->pieces[index];
         if (piece->type != 1) {
-            if (mk_chess_pdata->board[piece->cell_x].cells[piece->cell_y].square_type == 0) {
+            if (mk_chess_pdata->board->cells[piece->cell_x][piece->cell_y].square_type == 0) {
                 if (drone->strategy_state.strategy == 3) {
                     if (mk_chess_is_piece_near_piece(piece, king) && piece->health < 0.4f) {
                         return 1;
@@ -14241,7 +14230,7 @@ static int mk_chess_drone_rescue_ai_casting(ChessSideState* drone) {
     if (drone->pieces[0]->side == 0U) {
         for (x = 0; x < 10; x++) {
             for (y = 0; y < 2; y++) {
-                if (mk_chess_pdata->board[x].cells[y].piece == 0) {
+                if (mk_chess_pdata->board->cells[x][y].piece == 0) {
                     drone->target_1_x = x;
                     drone->target_1_y = y;
                     return 1;
@@ -14251,7 +14240,7 @@ static int mk_chess_drone_rescue_ai_casting(ChessSideState* drone) {
     } else if (drone->pieces[0]->side == 1U) {
         for (x = 0; x < 10; x++) {
             for (y = 8; y < 10; y++) {
-                if (mk_chess_pdata->board[x].cells[y].piece == 0) {
+                if (mk_chess_pdata->board->cells[x][y].piece == 0) {
                     drone->target_1_x = x;
                     drone->target_1_y = y;
                     return 1;
@@ -14504,26 +14493,26 @@ static int mk_chess_drone_validate_target(
     }
     switch (category) {
     case 2: {
-        ChessPiece* piece = mk_chess_pdata->board[x].cells[y].piece;
+        ChessPiece* piece = mk_chess_pdata->board->cells[x][y].piece;
         if (piece == 0 || drone->pieces[0]->side == piece->side) {
             return 0;
         }
         break;
     }
     case 1: {
-        ChessPiece* piece = mk_chess_pdata->board[x].cells[y].piece;
+        ChessPiece* piece = mk_chess_pdata->board->cells[x][y].piece;
         if (piece == 0 || drone->pieces[0]->side != piece->side) {
             return 0;
         }
         break;
     }
     case 3:
-        if (mk_chess_pdata->board[x].cells[y].piece == 0) {
+        if (mk_chess_pdata->board->cells[x][y].piece == 0) {
             return 0;
         }
         break;
     case 7:
-        if (mk_chess_pdata->board[x].cells[y].piece != 0) {
+        if (mk_chess_pdata->board->cells[x][y].piece != 0) {
             return 0;
         }
         break;
@@ -14532,7 +14521,7 @@ static int mk_chess_drone_validate_target(
     case 8:
         return drone->captured_piece_count != 0;
     case 16:
-        if (mk_chess_pdata->board[x].cells[y].piece != 0) {
+        if (mk_chess_pdata->board->cells[x][y].piece != 0) {
             return 0;
         }
         if (hud->side == 0) {
@@ -14545,7 +14534,7 @@ static int mk_chess_drone_validate_target(
         return 1;
     }
     if (category != 8 &&
-        mk_chess_check_spell_target_rules(hud, &mk_chess_pdata->board[x].cells[y], 2, x, y) != 0) {
+        mk_chess_check_spell_target_rules(hud, &mk_chess_pdata->board->cells[x][y], 2, x, y) != 0) {
         return 1;
     }
     return 0;
@@ -14686,11 +14675,11 @@ static unsigned int mk_chess_drone_calc_fight_favorability_rating(
     }
     attack_health += 0.1f;
     if (attacker->side == 0) {
-        attack_health += 0.25f * (unsigned int)board_game_save_data.input_flags.p1_power_squares;
-        defend_health += 0.25f * (unsigned int)board_game_save_data.input_flags.p2_power_squares;
+        attack_health += 0.25f * (unsigned int)board_game_save_data.p1_power_squares;
+        defend_health += 0.25f * (unsigned int)board_game_save_data.p2_power_squares;
     } else {
-        attack_health += 0.25f * (unsigned int)board_game_save_data.input_flags.p2_power_squares;
-        defend_health += 0.25f * (unsigned int)board_game_save_data.input_flags.p1_power_squares;
+        attack_health += 0.25f * (unsigned int)board_game_save_data.p2_power_squares;
+        defend_health += 0.25f * (unsigned int)board_game_save_data.p1_power_squares;
     }
     if (attack_health > 1.0f) {
         attack_health = 1.0f;
@@ -14868,15 +14857,15 @@ static void mk_chess_calc_all_attackers_in_turn(
                         work_remaining = 6;
                     }
                     if (move == 2) {
-                        captured = mk_chess_pdata->board[x].cells[y].piece;
+                        captured = mk_chess_pdata->board->cells[x][y].piece;
                         captured->flags.unknown_bit2 = 1;
                     } else {
                         captured = 0;
                     }
                     old_x = piece->cell_x;
                     old_y = piece->cell_y;
-                    mk_chess_pdata->board[x].cells[y].piece = piece;
-                    mk_chess_pdata->board[old_x].cells[old_y].piece = 0;
+                    mk_chess_pdata->board->cells[x][y].piece = piece;
+                    mk_chess_pdata->board->cells[old_x][old_y].piece = 0;
                     piece->cell_x = x;
                     piece->cell_y = y;
                     mk_chess_determine_all_possible_moves();
@@ -14927,11 +14916,11 @@ static void mk_chess_calc_all_attackers_in_turn(
                         mk_insert(info != 0 ? as_mkhdr(&info->hdr) : 0, &attackers[prev_turn]);
                         counts[prev_turn]++;
                     }
-                    mk_chess_pdata->board[x].cells[y].piece = captured;
+                    mk_chess_pdata->board->cells[x][y].piece = captured;
                     if (captured != 0) {
                         captured->flags.unknown_bit2 = 0;
                     }
-                    mk_chess_pdata->board[old_x].cells[old_y].piece = piece;
+                    mk_chess_pdata->board->cells[old_x][old_y].piece = piece;
                     piece->cell_x = old_x;
                     piece->cell_y = old_y;
                 }
@@ -15014,7 +15003,7 @@ static int mk_chess_drone_move_best_matchup_against_piece(
             unsigned int x;
             x = piece->cell_x;
             y = piece->cell_y;
-            if (mk_chess_pdata->board[x].cells[y].square_type != 0) {
+            if (mk_chess_pdata->board->cells[x][y].square_type != 0) {
                 destroy_list(&attackers[0]);
                 destroy_list(&attackers[1]);
                 return 0;
@@ -15064,7 +15053,7 @@ static int mk_chess_drone_help_piece_by_blocking(
         if (piece != threatened) {
             for (x = min_x; x <= max_x; x++) {
                 for (y = min_y; y <= max_y; y++) {
-                    if (mk_chess_pdata->board[x].cells[y].piece == 0 &&
+                    if (mk_chess_pdata->board->cells[x][y].piece == 0 &&
                         ((piece->move_map->rows[y] >> (3 * x)) & 7) != 0) {
                         unsigned int rating = mk_chess_drone_calc_fight_favorability_rating(attacker, piece);
                         if (best_rating > rating) {
@@ -15100,7 +15089,7 @@ static int mk_chess_drone_move_piece_out_of_danger(unsigned int side, ChessPiece
         for (y = 0; y < 10; y++) {
             unsigned int move = (piece->move_map->rows[y] >> (3 * x)) & 7;
             if (move != 0 && move != 2) {
-                mk_chess_pdata->board[x].cells[y].piece = piece;
+                mk_chess_pdata->board->cells[x][y].piece = piece;
                 piece->cell_x = x;
                 piece->cell_y = y;
                 mk_chess_determine_all_possible_moves();
@@ -15113,8 +15102,8 @@ static int mk_chess_drone_move_piece_out_of_danger(unsigned int side, ChessPiece
                     best_y = y;
                     found = 1;
                 }
-                mk_chess_pdata->board[x].cells[y].piece = 0;
-                mk_chess_pdata->board[old_x].cells[old_y].piece = piece;
+                mk_chess_pdata->board->cells[x][y].piece = 0;
+                mk_chess_pdata->board->cells[old_x][old_y].piece = piece;
                 piece->cell_x = old_x;
                 piece->cell_y = old_y;
                 mk_chess_determine_all_possible_moves();
@@ -15280,7 +15269,7 @@ static unsigned int mk_chess_drone_prepare_high_priority_items(unsigned int side
             mk_chess_pdata->sides[side],
             selected->cell_x, selected->cell_y, target_x, target_y); return 1; }
         roll = randu0(100);
-        rating = mk_chess_drone_calc_fight_favorability_rating(selected, mk_chess_pdata->board[target_x].cells[target_y].piece);
+        rating = mk_chess_drone_calc_fight_favorability_rating(selected, mk_chess_pdata->board->cells[target_x][target_y].piece);
         if ((mk_chess_pdata->sides[side]->strategy_state.strategy == 2 && roll > 70) ||
             (rating > 6 && roll < 40) || (rating > 4 && roll < 15) || roll < 10) {
             mk_chess_drone_request_move(
@@ -15360,26 +15349,26 @@ static int mk_chess_drone_piece_best_path_to(
             unsigned int move = (piece->move_map->rows[y] >> (3 * x)) & 7;
             if (move != 0) {
                 if (move == 2) {
-                    captured = mk_chess_pdata->board[x].cells[y].piece;
+                    captured = mk_chess_pdata->board->cells[x][y].piece;
                 } else {
                     captured = 0;
                 }
                 old_x = piece->cell_x;
                 old_y = piece->cell_y;
-                mk_chess_pdata->board[x].cells[y].piece = piece;
-                mk_chess_pdata->board[old_x].cells[old_y].piece = 0;
+                mk_chess_pdata->board->cells[x][y].piece = piece;
+                mk_chess_pdata->board->cells[old_x][old_y].piece = 0;
                 piece->cell_x = x;
                 piece->cell_y = y;
                 mk_chess_rebuild_piece_path_moves(piece);
                 if (((piece->move_map->rows[target_y] >> (3 * target_x)) & 7) == 0) {
-                    mk_chess_pdata->board[x].cells[y].piece = captured;
-                    mk_chess_pdata->board[old_x].cells[old_y].piece = piece;
+                    mk_chess_pdata->board->cells[x][y].piece = captured;
+                    mk_chess_pdata->board->cells[old_x][old_y].piece = piece;
                     piece->cell_x = old_x;
                     piece->cell_y = old_y;
                     mk_chess_rebuild_piece_path_moves(piece);
                 } else {
-                    mk_chess_pdata->board[x].cells[y].piece = captured;
-                    mk_chess_pdata->board[old_x].cells[old_y].piece = piece;
+                    mk_chess_pdata->board->cells[x][y].piece = captured;
+                    mk_chess_pdata->board->cells[old_x][old_y].piece = piece;
                     piece->cell_x = old_x;
                     piece->cell_y = old_y;
                     mk_chess_rebuild_piece_path_moves(piece);
@@ -15417,10 +15406,10 @@ static int mk_chess_drone_best_path_to(
     *selected = 0;
     for (index = 0; index < drone->live_piece_count; index++) {
         piece = drone->pieces[index];
-        if (mk_chess_pdata->board[piece->cell_x].cells[piece->cell_y].square_type != 1) {
+        if (mk_chess_pdata->board->cells[piece->cell_x][piece->cell_y].square_type != 1) {
             unsigned int candidate_capture, candidate_rating;
             int candidate_x, candidate_y;
-            if (board_game_save_data.input_flags.input_locked == 0) {
+            if (board_game_save_data.input_locked == 0) {
                 ChessPiece* king = mk_chess_drone_pick_piece_by_type_on_team(drone->pieces[0]->side, 5);
                 if (mk_chess_is_piece_near_piece(piece, king) != 0 &&
                     randu0(100) < 90) {
@@ -15458,7 +15447,7 @@ static int mk_chess_drone_best_path_to_power_cell(
     ChessPiece** selected, unsigned int* capture, unsigned int* rating,
     int* next_x, int* next_y)
 {
-    ChessPiece* piece = mk_chess_pdata->board[x].cells[y].piece;
+    ChessPiece* piece = mk_chess_pdata->board->cells[x][y].piece;
     if (piece != 0 && drone->pieces[0]->side == piece->side) {
         return 0;
     }
@@ -15528,10 +15517,10 @@ static int mk_chess_drone_get_close_to_piece(ChessSideState* drone,
     for (index = 0; index < drone->live_piece_count; index++) {
         unsigned int best_distance;
         unsigned int x, y;
-        if (mk_chess_pdata->board[drone->pieces[index]->cell_x].cells[drone->pieces[index]->cell_y].square_type == 1) {
+        if (mk_chess_pdata->board->cells[drone->pieces[index]->cell_x][drone->pieces[index]->cell_y].square_type == 1) {
             continue;
         }
-        if (board_game_save_data.input_flags.input_locked == 0 && drone->live_piece_count > 6) {
+        if (board_game_save_data.input_locked == 0 && drone->live_piece_count > 6) {
             ChessPiece* king = mk_chess_drone_pick_piece_by_type_on_team(drone->pieces[0]->side, 5);
             if (mk_chess_is_piece_near_piece(drone->pieces[index], king) != 0 &&
                 randu0(100) < 100) {
@@ -15642,12 +15631,12 @@ static void mk_chess_drone_handle_power_cell_change_strategy(
     unsigned int roll;
 
     owned_cells = 0;
-    power_cell_piece = mk_chess_pdata->board[1].cells[4].piece;
+    power_cell_piece = mk_chess_pdata->board->cells[1][4].piece;
     if (power_cell_piece != 0 &&
         power_cell_piece->side == drone->pieces[0]->side) {
         owned_cells++;
     }
-    power_cell_piece = mk_chess_pdata->board[8].cells[5].piece;
+    power_cell_piece = mk_chess_pdata->board->cells[8][5].piece;
     if (power_cell_piece != 0 &&
         power_cell_piece->side == drone->pieces[0]->side) {
         owned_cells++;
@@ -15696,7 +15685,7 @@ static int mk_chess_drone_teleport_weak_side_piece_to(
             piece = drone->pieces[index];
             if ((piece->type == 0 || piece->type == 1) &&
                 (piece->cell_x <= 1 || piece->cell_x >= 9)) {
-                if (mk_chess_pdata->board[piece[index].cell_x].cells[piece[index].cell_y].square_type != 1 &&
+                if (mk_chess_pdata->board->cells[piece[index].cell_x][piece[index].cell_y].square_type != 1 &&
                     (found == 0 || randu0(100) < 70)) {
                     found = 1;
                     selected = piece;
@@ -15728,8 +15717,7 @@ static int mk_chess_drone_handle_defend_the_king_strategy(ChessSideState* drone)
     if (mk_chess_drone_fetch_best_open_cell_near(king, &x, &y) != 0) {
         for (index = 0; index < drone->live_piece_count; index++) {
             if (drone->pieces[index] != king &&
-                mk_chess_pdata->board[drone->pieces[index]->cell_x]
-                    .cells[drone->pieces[index]->cell_y].square_type != 1 &&
+                mk_chess_pdata->board->cells[drone->pieces[index]->cell_x][drone->pieces[index]->cell_y].square_type != 1 &&
                 ((drone->pieces[index]->move_map->rows[y] >> (x * 3)) & 7) != 0 &&
                 mk_chess_is_piece_near_piece(drone->pieces[index], king) == 0) {
                 mk_chess_drone_request_move(drone,
@@ -15848,11 +15836,11 @@ static int mk_chess_drone_handle_strategy(ChessSideState* drone) {
     case 4:
         owned_cells = 0;
         roll = (unsigned short)randu0(100);
-        piece = mk_chess_pdata->board[1].cells[4].piece;
+        piece = mk_chess_pdata->board->cells[1][4].piece;
         if (piece != 0 && piece->side == drone->pieces[0]->side) {
             owned_cells++;
         }
-        piece = mk_chess_pdata->board[8].cells[5].piece;
+        piece = mk_chess_pdata->board->cells[8][5].piece;
         if (piece != 0 && piece->side == drone->pieces[0]->side) {
             owned_cells++;
         }
@@ -15904,12 +15892,12 @@ static void mk_chess_drone_select_cell_for_trap(unsigned int side,
             if (side == 1) *y = randu0(2) + 8;
             break;
         }
-    } while (mk_chess_pdata->board[*x].cells[*y].square_type != 0);
+    } while (mk_chess_pdata->board->cells[*x][*y].square_type != 0);
 }
 
 
 static void mk_chess_drone_setup_your_traps(ChessSideState* drone) {
-    if (board_game_save_data.input_flags.input_locked) {
+    if (board_game_save_data.input_locked) {
         drone->controller->flags.trap_placement_active = 1;
         drone->placement_countdown = randu0(2) + 1;
         drone->field_168 = 1;
@@ -15958,7 +15946,7 @@ static int mk_chess_drone_handle_the_big_chill_opening_move(ChessSideState* dron
     ChessPiece* target;
     unsigned int x, y;
     if (mk_chess_drone_check_spell(drone, 1, 2) == 1 &&
-        mk_chess_pdata->board[drone->desired_x].cells[drone->desired_y].piece != 0) {
+        mk_chess_pdata->board->cells[drone->desired_x][drone->desired_y].piece != 0) {
         unsigned int x, y;
         if (mk_chess_drone_fetch_best_non_open_cell_near(king, &x, &y) &&
             mk_chess_drone_attempt_to_cast_spell(drone, 1, 2, x, y, drone->desired_x, drone->desired_y)) return 1;
@@ -16004,7 +15992,7 @@ static int mk_chess_drone_think(ChessSideState* drone) {
     }
     if (drone->captured_piece_count != 0) {
         roll = randu0(100);
-        if (roll < 20 || (board_game_save_data.input_flags.input_locked && roll < 25)) {
+        if (roll < 20 || (board_game_save_data.input_locked && roll < 25)) {
             if (mk_chess_drone_attempt_to_cast_spell_with_random_targets(drone,
                     mk_chess_find_spell_caster_idx(drone, 0), 2) != 0) {
                 return 1;
@@ -16069,7 +16057,7 @@ static void mk_chess_drone_complete_action(ChessSideState* drone) {
         }
     }
 
-    if (g_game_info.pause_flag_bits.controllers_disabled == 1) {
+    if (g_game_info.flag_bits.controllers_disabled == 1) {
         return;
     }
 

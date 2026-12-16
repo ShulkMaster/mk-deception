@@ -123,7 +123,7 @@ int main(void) {
 
     for (;;) {
         exec_tick_ctr += 1;
-        if (!g_game_info.pause_flag_bits.controller_disable_guard && network_pause_procs == 0) {
+        if (!g_game_info.flag_bits.controller_disable_guard && network_pause_procs == 0) {
             game_tick_ctr += 1;
         }
         do_delayed_mem_frees();
@@ -133,7 +133,7 @@ int main(void) {
         if (is_controller_removed() == 0 && ck_mcard_msg() != 0) {
             mcard_msg_handler();
         }
-        if (!g_game_info.pause_flag_bits.controller_disable_guard) {
+        if (!g_game_info.flag_bits.controller_disable_guard) {
             unstack_switches();
         }
         mkpfx_set_environment();

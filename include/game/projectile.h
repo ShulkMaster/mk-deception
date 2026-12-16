@@ -36,6 +36,7 @@ struct ProjectileFlagBits {
     unsigned int track_2d : 1;
     unsigned int track_3d : 1;
     unsigned int continue_through_hit : 1;
+    unsigned int remote_impale : 1;
 };
 
 union ProjectileFlags {
@@ -124,6 +125,7 @@ MkObj* start_projectile_from_plyr_bone(
     float speed, float tolerance, Vec* bone_offset);
 int check_for_throw(PlyrPdata* player);
 float p_projectile_die(void);
+float p_remote_hit(void);
 void get_projectile_script_velocity(Vec* velocity);
 void get_projectile_script_last_pos(Vec* position);
 PlyrPdata* get_projectile_script_plyr_pdata(void);

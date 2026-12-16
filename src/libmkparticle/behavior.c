@@ -75,7 +75,7 @@ void bind_behavior_to_effect(PfxBehavior* behavior, PfxVm* pfx)
         }
     }
 
-    if ((pfx->particle_flags & 2) != 0) {
+    if ((pfx->particles.flags & 2) != 0) {
         behavior->has_age_field = 1;
         behavior->age_field_offset =
             get_field_offset(pfx, 0x301);

@@ -28,10 +28,7 @@ typedef struct KonquestTileRecord {
     Vec position;
     struct MkSobj* scene;
     MkPtr* objects;
-    union {
-        int state;
-        void* visible_set;
-    };
+    unsigned int visible_tile_bits;
     unsigned int collision_art_id;
     MkPtr* collisions;
     struct CollisionObjList* collision_object_list;

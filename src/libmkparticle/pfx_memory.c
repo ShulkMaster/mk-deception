@@ -70,18 +70,18 @@ void pfx_estimate_size(PfxVm* pfx, PfxEstimate* estimate,
 {
     PfxFieldSet fields;
 
-    if (pfx->particle_capacity == 0) {
+    if (pfx->particles.capacity == 0) {
         return;
     }
 
     fields.render_flags = pfx->render_flags;
-    fields.particle_flags = pfx->particle_flags;
+    fields.particle_flags = pfx->particles.flags;
     memset(estimate, 0, sizeof(PfxEstimate));
     estimate->particle_user_data_size = build->particle_user_data_size;
 
     if (pfx->is_parametric == 0) {
         estimate->particle_memory_size =
-            pfx_particle_estimate_size(pfx->particle_flags, estimate);
+            pfx_particle_estimate_size(pfx->particles.flags, estimate);
     }
     estimate->render_memory_size = pfx_estimate_render_size(pfx);
     if (pfx->is_parametric != 0) {
@@ -91,7 +91,7 @@ void pfx_estimate_size(PfxVm* pfx, PfxEstimate* estimate,
             pfx_shader_estimate_size(pfx->render_flags);
     }
     if (pfx->is_parametric != 0) {
-        estimate->parametric_memory_size = pfx->particle_capacity * sizeof(PfxParametricParticle) + sizeof(PfxParametricState);
+        estimate->parametric_memory_size = pfx->particles.capacity * sizeof(PfxParametricParticle) + sizeof(PfxParametricState);
     } else {
         estimate->parametric_memory_size = 0;
     }
@@ -105,7 +105,7 @@ void pfx_estimate_size(PfxVm* pfx, PfxEstimate* estimate,
             (estimate->field_count + 1) * sizeof(PfxFieldDescription);
     }
 
-    if (build->flag_bits.emitter_user_data != 0) {
+    if (build->emitter_user_data != 0) {
         estimate->emitter_user_data_size = 0x40;
     }
     if (build->emitter_user_data_size != 0) {
@@ -141,7 +141,7 @@ void pfx_estimate_size(PfxVm* pfx, PfxEstimate* estimate,
                      estimate->emitter_memory_size +
                      estimate->metrics_memory_size +
                      estimate->emitter_user_data_block_size +
-                     estimate->particle_user_data_size * pfx->particle_capacity +
+                     estimate->particle_user_data_size * pfx->particles.capacity +
                      estimate->runtime_buffers_size;
 }
 
@@ -154,9 +154,8 @@ void pfx_set_memory(PfxVm* pfx, void* memory, PfxEstimate* estimate)
     cursor = memory;
     memset(cursor, 0, estimate->size);
     if (pfx->is_parametric == 0) {
-        pfx_particle_set_memory((PfxParticleMemory*)&pfx->particle_capacity,
-                                estimate, cursor);
-        cursor += estimate->particle_user_data_size * pfx->particle_capacity;
+        pfx_particle_set_memory(&pfx->particles, estimate, cursor);
+        cursor += estimate->particle_user_data_size * pfx->particles.capacity;
     }
 
     if (((sptr)cursor & 0xF) != 0) {
@@ -169,7 +168,7 @@ void pfx_set_memory(PfxVm* pfx, void* memory, PfxEstimate* estimate)
 
     if (pfx->is_parametric != 0) {
         pfx->parametric = (PfxParametricState*)cursor;
-        pfx->parametric->particle_capacity = pfx->particle_capacity;
+        pfx->parametric->particle_capacity = pfx->particles.capacity;
         pfx->parametric->minimum_y = -10000.0f;
         cursor += estimate->parametric_memory_size;
     } else {
@@ -216,7 +215,7 @@ void pfx_set_memory(PfxVm* pfx, void* memory, PfxEstimate* estimate)
         pfx->field_descriptions = (PfxFieldDescription*)cursor;
         cursor += (estimate->field_count + 1) * sizeof(PfxFieldDescription);
         fields.render_flags = pfx->render_flags;
-        fields.particle_flags = pfx->particle_flags;
+        fields.particle_flags = pfx->particles.flags;
         fill_field_description(pfx->field_descriptions, fields,
                                pfx->is_parametric);
     }

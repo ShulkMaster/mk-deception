@@ -886,7 +886,7 @@ static inline int get_max_victim_regions(PlyrPdata* pdata) {
 }
 
 void set_collision_render_state(int enabled) {
-    g_game_info.pause_flag_bits.paused = enabled;
+    g_game_info.flag_bits.paused = enabled;
 }
 
 void update_collision_obj_pos(CollisionObj* object, Vec* position) {
@@ -1002,7 +1002,7 @@ void reset_player_collision(PlyrInfo* player) {
     for (index = 0; index < definition_count; index++) {
         bone_index = col_def_list[index].node_id & 0xFFF;
         player->slot.mirror_a->bones[
-            bone_index]->flags_54_bits.calculation_locked = 1;
+            bone_index]->flags.calculation_locked = 1;
 
         if (col_def_list[index].joint_radius) {
             region_index = storage->joint_count;
@@ -1055,8 +1055,8 @@ static inline PlayerCollisionNode* add_attack_collision_node(
     if (index >= 36U) {
         return 0;
     }
-    if (g_game_info.pause_flag_bits.paused != 0 &&
-        g_game_info.switch_input_flags.field_bit5 == 0 &&
+    if (g_game_info.flag_bits.paused != 0 &&
+        g_game_info.flag_bits.field_bit5 == 0 &&
         storage->recorded_count >= 36U) {
         return 0;
     }
@@ -1069,8 +1069,8 @@ static inline PlayerCollisionNode* add_attack_collision_node(
     }
     storage->attack_count++;
 
-    if (g_game_info.pause_flag_bits.paused != 0 &&
-        g_game_info.switch_input_flags.field_bit5 == 0) {
+    if (g_game_info.flag_bits.paused != 0 &&
+        g_game_info.flag_bits.field_bit5 == 0) {
         recorded = storage->recorded_shapes;
         recorded[storage->recorded_count] = storage->attacks[index].world_shape;
         storage->recorded_count++;
@@ -1261,8 +1261,8 @@ void set_plyr_attack_region(
     int index;
 
     collision = plyr_pdata->plyr_info->collision_data;
-    if (g_game_info.pause_flag_bits.paused != 0 &&
-        g_game_info.switch_input_flags.field_bit5 == 0) {
+    if (g_game_info.flag_bits.paused != 0 &&
+        g_game_info.flag_bits.field_bit5 == 0) {
         collision->render_recorded = 0;
         collision->recorded_count = 0;
     }
@@ -1437,7 +1437,7 @@ void render_collision_regions(void) {
     int saved_state_6;
     int saved_state_8;
 
-    if (g_game_info.pause_flag_bits.paused == 0) {
+    if (g_game_info.flag_bits.paused == 0) {
         return;
     }
 
@@ -1455,7 +1455,7 @@ void render_collision_regions(void) {
     saved_state_6 = state_6;
     saved_state_8 = state_8;
 
-    if (g_game_info.switch_input_flags.view_danger_zones) {
+    if (g_game_info.flag_bits.view_danger_zones) {
         if (g_game_info.plyr0.collision_data != 0) {
             g_game_info.plyr0.collision_data->render_recorded = 1;
         }
@@ -1466,16 +1466,16 @@ void render_collision_regions(void) {
             (MkListApplyFn)render_bgnd_danger_zone_obstacle,
             &constrain_info.obstacles);
     } else {
-        if (!g_game_info.switch_input_flags.field_bit5) {
+        if (!g_game_info.flag_bits.field_bit5) {
             render_players_joints();
         }
-        if (!g_game_info.switch_input_flags.hide_obstacles) {
+        if (!g_game_info.flag_bits.hide_obstacles) {
             render_background_danger_areas();
             apply_to_mklist(
                 (MkListApplyFn)render_obstacle,
                 &constrain_info.obstacles);
         }
-        if (mode_of_play == 7 && !g_game_info.switch_input_flags.hide_konquest_collision) {
+        if (mode_of_play == 7 && !g_game_info.flag_bits.hide_konquest_collision) {
             render_hero_collision();
             apply_to_mklist(
                 render_konquest_collision_obj, &global_collision_list);
@@ -1899,8 +1899,8 @@ static int collide_shape_vs_plyr(
     unsigned int region_index;
 
     collision = player->collision_data;
-    if (g_game_info.pause_flag_bits.paused != 0 &&
-        g_game_info.switch_input_flags.field_bit5 == 0) {
+    if (g_game_info.flag_bits.paused != 0 &&
+        g_game_info.flag_bits.field_bit5 == 0) {
         if (collision->render_recorded != 0) {
             collision->recorded_count = 0;
             collision->render_recorded = 0;

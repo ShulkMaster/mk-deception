@@ -59,7 +59,7 @@ PebbleData* create_pebble_userdata(MkSobj* sobj, int count, int user_data_size) 
     for (i = 0; i < count; i++) {
         RwMatrixSetIdentityMacro(&pebble_data->pebbles[i].matrix);
     }
-    sobj->flags09_bits.has_pebbles = 1;
+    sobj->flags.has_pebbles = 1;
     pebble_data->count = count;
     pebble_data->capacity = count;
     sobj->bound_hdr = &pebble_data->hdr;
@@ -148,7 +148,7 @@ static RpAtomic* pebble_render_callback(RpAtomic* atomic) {
     if (atomic_ltm == 0) {
         return atomic;
     }
-    if (!sobj->flags09_bits.bit3) {
+    if (!sobj->flags.bit09_3) {
         if (cull_pebbles(atomic, pebble_data) == 0) {
             return 0;
         }

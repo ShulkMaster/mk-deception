@@ -13,18 +13,6 @@
 #include "runtime/mk_obj_lists.h"
 #include "game/weapon_types.h"
 
-typedef struct  {
-    unsigned int : 8;
-    unsigned int collision_disabled : 1;
-    unsigned int collision_deferred : 1;
-    unsigned int scale_controlled : 1;
-    unsigned int pad_bit4 : 1;
-    unsigned int pad_bit3 : 1;
-    unsigned int reparent_toggle : 1;
-    unsigned int preserve_rotation : 1;
-    unsigned int pad_bit0 : 1;
-} MkBoneFlags55;
-
 typedef struct MkFlippedBoneMap {
     int count;
     int* bone_indices;
@@ -36,7 +24,7 @@ struct GroundCollisionEntry {
     float radius;
 };
 
-typedef struct MkBoneFlags54 {
+typedef struct MkBoneFlags {
     unsigned int transform_parented : 1;
     unsigned int tag_1000 : 1;
     unsigned int cloth_candidate : 1;
@@ -45,7 +33,15 @@ typedef struct MkBoneFlags54 {
     unsigned int hierarchy_driven : 1;
     unsigned int pose_matrix_applied : 1;
     unsigned int has_children : 1;
-} MkBoneFlags54;
+    unsigned int collision_disabled : 1;
+    unsigned int collision_deferred : 1;
+    unsigned int scale_controlled : 1;
+    unsigned int pad_bit4 : 1;
+    unsigned int pad_bit3 : 1;
+    unsigned int reparent_toggle : 1;
+    unsigned int preserve_rotation : 1;
+    unsigned int pad_bit0 : 1;
+} MkBoneFlags;
 
 typedef struct MkBone {
     struct RwMatrix matrix;
@@ -55,8 +51,7 @@ typedef struct MkBone {
     int limb_id;
     int bone_index;
     union {
-        MkBoneFlags54 flags_54_bits;
-        MkBoneFlags55 flags_55_bits;
+        MkBoneFlags flags;
         unsigned int flags_word_54;
     };
     struct ClothBone* cloth_link;
@@ -173,19 +168,7 @@ typedef struct MkxMem {
     void* allocation;
 } MkxMem;
 
-typedef struct MkSobjFlags09 {
-    unsigned int : 8;
-    unsigned int bit7 : 1;
-    unsigned int bit6 : 1;
-    unsigned int bit5 : 1;
-    unsigned int bit4 : 1;
-    unsigned int bit3 : 1;
-    unsigned int true_clip : 1;
-    unsigned int has_pebbles : 1;
-    unsigned int bit0 : 1;
-} MkSobjFlags09;
-
-typedef struct MkSobjFlags08 {
+typedef struct MkSobjFlags {
     unsigned int pos_dirty : 1;
     unsigned int pos_enabled : 1;
     unsigned int pos_vel_enabled : 1;
@@ -193,15 +176,22 @@ typedef struct MkSobjFlags08 {
     unsigned int ang_enabled : 1;
     unsigned int angular_velocity_enabled : 1;
     unsigned int scale_enabled : 1;
-    unsigned int bit0 : 1;
-} MkSobjFlags08;
+    unsigned int bit08_0 : 1;
+    unsigned int bit09_7 : 1;
+    unsigned int bit09_6 : 1;
+    unsigned int bit09_5 : 1;
+    unsigned int bit09_4 : 1;
+    unsigned int bit09_3 : 1;
+    unsigned int true_clip : 1;
+    unsigned int has_pebbles : 1;
+    unsigned int bit09_0 : 1;
+} MkSobjFlags;
 
 typedef struct MkSobj {
     MkHdr hdr;
     union {
         unsigned int flags_word_08;
-        MkSobjFlags08 flags_08_bits;
-        MkSobjFlags09 flags09_bits;
+        MkSobjFlags flags;
     };
     unsigned int id_flags;
     int priority;

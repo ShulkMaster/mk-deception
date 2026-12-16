@@ -116,7 +116,7 @@ int is_plyr_controller_enabled(PlyrInfo* player) {
         get_game_state() != 0x1A) {
         return 0;
     }
-    if (g_game_info.switch_input_flags.eat_switches) {
+    if (g_game_info.flag_bits.eat_switches) {
         return 1;
     }
 
@@ -131,7 +131,7 @@ int is_plyr_controller_enabled(PlyrInfo* player) {
             }
             break;
         }
-        if (g_game_info.pause_flag_bits.controllers_disabled) {
+        if (g_game_info.flag_bits.controllers_disabled) {
             return 0;
         }
         if (g_game_info.pads[player->pad_index].flag_bits.disabled) {
@@ -212,6 +212,16 @@ PlyrInfo* get_player_for_port(int port) {
         }
     }
     return player;
+}
+
+void assign_remote_port(PlyrInfo* player) {
+    if (player->pad_index == -1) {
+        bind_player_to_port(player, 2);
+        if (g_game_info.assigned_player_count < 2) {
+            g_game_info.assigned_player_count++;
+        }
+        g_game_info.pads[player->pad_index].flag_bits.connected = 1;
+    }
 }
 
 void init_player_switch_maps(void) {
@@ -348,6 +358,27 @@ static void set_switch_map(PlyrInfo* player, SwitchMapEntry* map) {
     g_game_info.pads[port].switch_map = map;
 }
 
+void bind_player_to_port(PlyrInfo* player, int port) {
+    int old_port;
+
+    old_port = player->pad_index;
+    if (old_port > 0 && old_port != port) {
+        unassign_player(player);
+    }
+
+    g_game_info.pads[port].player = player;
+    g_game_info.pads[port].player->pad_index = port;
+    if (g_game_info.pads[port].player != 0 &&
+        g_game_info.pads[port].player->slot.pdata != 0) {
+        g_game_info.pads[port].player->slot.pdata->controller_port = port;
+    }
+    if (player == &g_game_info.plyr0) {
+        g_game_info.pads[port].player->plyr_num = 0;
+    } else {
+        g_game_info.pads[port].player->plyr_num = 1;
+    }
+}
+
 void unassign_player(PlyrInfo* player) {
     int port;
 
@@ -402,22 +433,7 @@ int assign_player(int port) {
             g_game_info.assigned_player_count++;
         }
 
-        old_port = player->pad_index;
-        if (old_port > 0 && old_port != port) {
-            unassign_player(player);
-        }
-
-        g_game_info.pads[port].player = player;
-        g_game_info.pads[port].player->pad_index = port;
-        if (g_game_info.pads[port].player != 0 &&
-            g_game_info.pads[port].player->slot.pdata != 0) {
-            g_game_info.pads[port].player->slot.pdata->controller_port = port;
-        }
-        if (player == &g_game_info.plyr0) {
-            g_game_info.pads[port].player->plyr_num = 0;
-        } else {
-            g_game_info.pads[port].player->plyr_num = 1;
-        }
+        bind_player_to_port(player, port);
     } else {
         g_game_info.assigned_player_count--;
         if (player != 0) {
@@ -429,6 +445,7 @@ int assign_player(int port) {
     }
     return 1;
 }
+
 
 int are_controllers_locked(void) {
     switch (get_game_state()) {
@@ -510,7 +527,7 @@ void controller_removed(int port) {
             pid, 4, p_do_controller_removed, sizeof(struct ControllerRemovedPdata), (MkHdr**)&pdata);
         if (proc != 0) {
             pdata->port = port;
-            pdata->controllers_disabled = g_game_info.pause_flag_bits.controllers_disabled;
+            pdata->controllers_disabled = g_game_info.flag_bits.controllers_disabled;
             proc->flags_bits.skip_if_paused = 1;
             if (sounds_muted == 0) {
                 mute_all_game_sounds();
@@ -537,7 +554,7 @@ void update_cnt_removed_controller_state(void) {
     if (proc != 0) {
         pdata = (struct ControllerRemovedPdata*)pdata_of_proc(proc);
         if (pdata != 0) {
-            pdata->controllers_disabled = g_game_info.pause_flag_bits.controllers_disabled;
+            pdata->controllers_disabled = g_game_info.flag_bits.controllers_disabled;
         }
     }
 
@@ -545,7 +562,7 @@ void update_cnt_removed_controller_state(void) {
     if (proc != 0) {
         pdata = (struct ControllerRemovedPdata*)pdata_of_proc(proc);
         if (pdata != 0) {
-            pdata->controllers_disabled = g_game_info.pause_flag_bits.controllers_disabled;
+            pdata->controllers_disabled = g_game_info.flag_bits.controllers_disabled;
         }
     }
 }
@@ -569,7 +586,7 @@ void update_pause_menu_controller_state(void) {
     if (proc != 0) {
         pdata = (struct PauseMenuPdata*)pdata_of_proc(proc);
         if (pdata != 0) {
-            pdata->was_paused = g_game_info.pause_flag_bits.controllers_disabled;
+            pdata->was_paused = g_game_info.flag_bits.controllers_disabled;
         }
     }
 }
@@ -695,7 +712,7 @@ static float p_do_controller_removed(void) {
     eat_switch_edge(player_pad, CONTROLLER_ACCEPT_SWITCH);
 
     if (pdata->controllers_disabled != 0) {
-        g_game_info.pause_flag_bits.controllers_disabled = 1;
+        g_game_info.flag_bits.controllers_disabled = 1;
     }
 
     if (find_mkproc_pid(other_proc_pid) == 0) {

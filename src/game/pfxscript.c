@@ -530,7 +530,7 @@ void fx_hide(unsigned int handle, int hidden) {
 
     resolve_pfx_handle(handle, &resolved);
     if (resolved.effect != 0) {
-        resolved.effect->vm.frame_flag_bits.disabled = hidden;
+        resolved.effect->vm.disabled = hidden;
     }
 }
 
@@ -742,7 +742,7 @@ void set_bounding_radius(float radius) {
     effect = environment->effect;
     if (effect != 0) {
         effect->cull_radius = radius;
-        effect->frame_flag_bits.cull_enabled = 1;
+        effect->cull_enabled = 1;
     }
 }
 
@@ -1180,7 +1180,7 @@ static void build_step_effect(
     if (description->emitter->origin.x != 0.0f ||
         description->emitter->origin.y != 0.0f ||
         description->emitter->origin.z != 0.0f) {
-        build.flag_bits.emitter_user_data = 1;
+        build.emitter_user_data = 1;
     }
 
     pfxscript_globals()->effect = 0;
@@ -1336,7 +1336,7 @@ static void build_step_effect(
     first_emitter->position.x = description->emitter->origin.x;
     first_emitter->position.y = description->emitter->origin.y;
     first_emitter->position.z = description->emitter->origin.z;
-    if (build.flag_bits.emitter_user_data) {
+    if (build.emitter_user_data) {
         memset(first_emitter->transform, 0,
                sizeof(*first_emitter->transform));
         first_emitter->transform->elements[0][0] = 1.0f;
@@ -1405,7 +1405,7 @@ static inline void pfx_kill_all_particles(PfxVm* runtime) {
         }
     }
 
-    runtime->particle_cursor = 0;
+    runtime->particles.cursor = 0;
 }
 
 static inline void pfx_reset_effect_emitters(MkPfx* effect) {
@@ -2346,7 +2346,7 @@ static void build_parametric_effect_from_table(
     if (emitter_description->origin.x != 0.0f ||
         emitter_description->origin.y != 0.0f ||
         emitter_description->origin.z != 0.0f) {
-        build.flag_bits.emitter_user_data = 1;
+        build.emitter_user_data = 1;
     }
 
     build.behavior_count = environment->behavior_count;
@@ -2397,7 +2397,7 @@ static void build_parametric_effect_from_table(
     first_emitter->position.x = description->emitter->origin.x;
     first_emitter->position.y = description->emitter->origin.y;
     first_emitter->position.z = description->emitter->origin.z;
-    if (build.flag_bits.emitter_user_data) {
+    if (build.emitter_user_data) {
         memset(first_emitter->transform, 0,
                sizeof(*first_emitter->transform));
         first_emitter->transform->elements[0][0] = 1.0f;
@@ -2691,7 +2691,7 @@ static void bank_run_fx(struct PfxBank* bank) {
                 pfx_parametric_spawn(runtime, game_speed);
                 pfx_parametric_update(runtime, game_speed);
             } else {
-                runtime->particle_cursor = 0;
+                runtime->particles.cursor = 0;
             }
             pfx_frame_end(runtime);
         } else {
@@ -2708,7 +2708,7 @@ static void bank_run_fx(struct PfxBank* bank) {
             }
         }
 
-        if (runtime->particle_cursor == 0) {
+        if (runtime->particles.cursor == 0) {
             for (emitter_index = 0;
                  emitter_index < runtime->emitter_count;
                  emitter_index++) {

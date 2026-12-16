@@ -441,7 +441,7 @@ static inline int fx_fatality_available_for(int player) {
     if (get_fatality_available_flag() == 0) {
         return 0;
     }
-    if (g_game_info.pause_flag_bits.fatality_window) {
+    if (g_game_info.flag_bits.fatality_window) {
         winner = check_for_winner();
     } else {
         return 0;
@@ -982,7 +982,7 @@ static float p_freeze_light(void) {
     item = pdata->light;
     light = MK_HDR_LIVE(item->obj, item->instance);
 
-    if (pdata->player->state_flags.bits.frozen == 0) {
+    if (pdata->player->state_flags.frozen == 0) {
         if (light != 0 && light->hdr.instance != 0) {
             light->hdr.typed_vtbl->destroy(&light->hdr);
         }
@@ -1022,7 +1022,7 @@ void unfreeze_player(void) {
     if (player == 0) {
         return;
     }
-    if (!player->state_flags.bits.frozen) {
+    if (!player->state_flags.frozen) {
         debug_print_message(
             "Tried to unfreeze a player who is NOT frozen!!");
         return;
@@ -1032,7 +1032,7 @@ void unfreeze_player(void) {
     RpClumpForAllAtomics(
         player_object->clump,
         restore_specular_texture_atomic_callback, 0);
-    player->state_flags.bits.frozen = 0;
+    player->state_flags.frozen = 0;
 
     object = MK_HDR_LIVE(player->mirror_slots->weapon[0].primary.obj,
                          player->mirror_slots->weapon[0].primary.instance);
@@ -1124,7 +1124,7 @@ static void apply_special_fx_to_player(void* texture) {
     if (player_object == 0 || plyr_pdata == 0) {
         return;
     }
-    if (plyr_pdata->state_flags.bits.frozen) {
+    if (plyr_pdata->state_flags.frozen) {
         return;
     }
 
@@ -1132,7 +1132,7 @@ static void apply_special_fx_to_player(void* texture) {
     RpClumpForAllAtomics(
         player_object->clump,
         swap_specular_texture_atomic_callback, texture);
-    plyr_pdata->state_flags.bits.frozen = 1;
+    plyr_pdata->state_flags.frozen = 1;
 
     object = MK_HDR_LIVE(plyr_pdata->mirror_slots->weapon[0].primary.obj,
                          plyr_pdata->mirror_slots->weapon[0].primary.instance);
@@ -1192,7 +1192,7 @@ int can_i_do_fatality_now(int player) {
     if (get_fatality_available_flag() == 0) {
         return 0;
     }
-    if (g_game_info.pause_flag_bits.fatality_window != 0) {
+    if (g_game_info.flag_bits.fatality_window != 0) {
         winner = check_for_winner();
     } else {
         return 0;
@@ -1270,7 +1270,7 @@ MkPfx* create_pfx(
         definition->blue, definition->alpha);
 
     pfx_get_emitter(vm, 0)->birth_rate = definition->birth_rate;
-    vm->particle_capacity = definition->particle_capacity;
+    vm->particles.capacity = definition->particle_capacity;
     pfx_get_emitter(vm, 0)->field_40 = definition->emitter_field_40;
 
     if ((definition->flags & 4) == 0) {

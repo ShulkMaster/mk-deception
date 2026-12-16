@@ -60,7 +60,7 @@ static inline void destroy_owned_pfx_slots(MkPfx* pfx) {
         while (i < pfx->vm.emitter_count) {
             PfxSlot* slot = &pfx->slot_table[i];
 
-            if (slot->flag_bits.owns_bind) {
+            if (slot->owns_bind) {
                 MkHdr* hdr = MK_LIVE(slot->hdr, slot->instance);
                 vtbl_call_destroy(hdr);
             }
@@ -96,7 +96,7 @@ static inline void pfx_bind_owned_emitter(MkPfx* pfx, MkObj* obj, int emitter)
     RwMatrix* ltm;
 
     if (pfx != 0 && obj != 0 && emitter >= 0 && emitter < pfx->vm.emitter_count) {
-        pfx->slot_table[emitter].flag_bits.owns_bind = 1;
+        pfx->slot_table[emitter].owns_bind = 1;
         pfx->slot_table[emitter].hdr = &obj->hdr;
         pfx->slot_table[emitter].instance = obj->hdr.instance;
         ltm = &obj->frame->modelling;
@@ -113,7 +113,7 @@ static inline MkObj* pfx_acquire_bound_object(MkPfx* pfx, int object_type) {
         obj = 0;
     } else {
         slot = pfx->slot_table;
-        if (slot->flag_bits.owns_bind != 0) {
+        if (slot->owns_bind != 0) {
             obj = pfx_slot_bound_object(slot);
             if (obj != 0) {
                 return obj;
@@ -134,7 +134,7 @@ static inline void scan_pfx_emitter_fields(MkPfx* pfx, PfxVmEmitter* emitter)
 
     pfx_emitter_scan_for_fields(emitter, &field_pair);
     pfx->vm.render_flags |= field_pair.render_flags;
-    pfx->vm.particle_flags |= field_pair.particle_flags;
+    pfx->vm.particles.flags |= field_pair.particle_flags;
 }
 static void copy_emitter(PfxVmEmitter* dst, PfxVmEmitter* src);
 static int alloc_pfx_memory(MkPfx* pfx, PfxBuildInfo* build);
@@ -319,7 +319,7 @@ static void apfx_set_transform_matrix(void) {
     if (vm == 0) {
         return;
     }
-    slot = vm->active_transform;
+    slot = vm->particles.active_transform;
     dst = vm->transforms[slot].matrix.elements;
     src = pfx->bone_mat;
     if (src == 0) {
@@ -368,9 +368,9 @@ void* new_pfx_create_raw_userdata(PfxBuildInfo* build, int extra_size, int parti
 
     pfxvm_init(&pfx->vm);
 
-    pfx->vm.particle_capacity = particle_capacity;
+    pfx->vm.particles.capacity = particle_capacity;
     pfx->vm.render_flags = render_flags;
-    pfx->vm.particle_flags = particle_flags;
+    pfx->vm.particles.flags = particle_flags;
     pfx->tracked_object = 0;
     pfx->tracked_object_instance = 0;
     pfx->effect_state = 0;
@@ -477,7 +477,7 @@ void pfx_bind_emitter_num_to_obj(MkPfx* pfx, MkObj* obj, int flag, int emitter) 
     if (pfx == 0 || obj == 0 || emitter < 0 || emitter >= pfx->vm.emitter_count) {
         return;
     }
-    pfx->slot_table[emitter].flag_bits.owns_bind = flag;
+    pfx->slot_table[emitter].owns_bind = flag;
     pfx->slot_table[emitter].hdr = &obj->hdr;
     pfx->slot_table[emitter].instance = obj->hdr.instance;
     ltm = &obj->frame->modelling;
@@ -490,7 +490,7 @@ void pfx_bind_emitter_to_obj(MkPfx* pfx, MkObj* obj, int flag) {
     RwMatrix* ltm;
 
     if (pfx != 0 && obj != 0 && pfx->vm.emitter_count > 0) {
-        pfx->slot_table->flag_bits.owns_bind = flag;
+        pfx->slot_table->owns_bind = flag;
         pfx->slot_table->hdr = &obj->hdr;
         pfx->slot_table->instance = obj->hdr.instance;
         ltm = &obj->frame->modelling;
@@ -509,7 +509,7 @@ MkObj* pfx_bind_emitter_num_to_new_obj(MkPfx* pfx, int object_type, int emitter)
     }
 
     slot = &pfx->slot_table[emitter];
-    if (pfx->slot_table[emitter].flag_bits.owns_bind) {
+    if (pfx->slot_table[emitter].owns_bind) {
         MkHdr* bound;
 
         existing = 0;
@@ -546,7 +546,7 @@ void pfx_bind_emitter_to_sobj(MkPfx* pfx, MkSobj* sobj, int flag) {
     void* ltm;
     PfxVmEmitter* emitter_vm;
 
-    pfx->slot_table->flag_bits.owns_bind = flag;
+    pfx->slot_table->owns_bind = flag;
     pfx->slot_table->hdr = &sobj->hdr;
     pfx->slot_table->instance = sobj->hdr.instance;
     ltm = RwFrameGetLTM(sobj->frame);
@@ -558,7 +558,7 @@ void pfx_bind_emitter_num_to_sobj(MkPfx* pfx, MkSobj* sobj, int flag, int emitte
     void* ltm;
     PfxVmEmitter* emitter_vm;
 
-    pfx->slot_table[emitter].flag_bits.owns_bind = flag;
+    pfx->slot_table[emitter].owns_bind = flag;
     pfx->slot_table[emitter].hdr = &sobj->hdr;
     pfx->slot_table[emitter].instance = sobj->hdr.instance;
     ltm = RwFrameGetLTM(sobj->frame);
@@ -589,7 +589,7 @@ void pfx_bind_emitter_to_obj_bone(MkPfx* pfx, MkObj* obj, int bone) {
     void* bone_mat;
 
     slot = pfx->slot_table;
-    slot->flag_bits.owns_bind = 0;
+    slot->owns_bind = 0;
     pfx->slot_table->hdr = &obj->hdr;
     pfx->slot_table->instance = obj->hdr.instance;
 
@@ -610,7 +610,7 @@ void pfx_bind_emitter_num_to_obj_bone(MkPfx* pfx, MkObj* obj, unsigned int bone,
     PfxVmEmitter* emitter_vm;
     void* bone_mat;
 
-    pfx->slot_table[emitter].flag_bits.owns_bind = 0;
+    pfx->slot_table[emitter].owns_bind = 0;
     pfx->slot_table[emitter].hdr = &obj->hdr;
     pfx->slot_table[emitter].instance = obj->hdr.instance;
 
@@ -691,7 +691,7 @@ void pfx_end_batch(void) {
 }
 
 void hide_pfx(MkPfx* pfx, int hide) {
-    pfx->vm.frame_flag_bits.disabled = hide;
+    pfx->vm.disabled = hide;
 }
 
 void render_pfx(MkPfx* pfx) {
@@ -724,7 +724,7 @@ void render_pfx(MkPfx* pfx) {
         apfx = 0;
     }
 
-    if (pfx->vm.frame_flag_bits.visible != 0) {
+    if (pfx->vm.visible != 0) {
         pfx_set_inverse_camera(pfx, inverse_camera_matrix);
         pfx_count_add(&pfx->vm);
         pfx_set_renderstate(&pfx->vm);
@@ -746,7 +746,7 @@ void render_pfx_clone(PfxClone* clone) {
     }
 
     pfx = clone->parent;
-    mat = pfx->vm.transforms[pfx->vm.active_transform].matrix.elements;
+    mat = pfx->vm.transforms[pfx->vm.particles.active_transform].matrix.elements;
     memcpy(save, mat, sizeof(save));
     memcpy(mat, clone->matrix_copy, sizeof(save));
 
@@ -757,7 +757,7 @@ void render_pfx_clone(PfxClone* clone) {
     mat[2][3] = zero;
     mat[3][3] = one;
 
-    if (pfx->vm.frame_flag_bits.visible != 0) {
+    if (pfx->vm.visible != 0) {
         pfx_set_inverse_camera(pfx, inverse_camera_matrix);
         pfx_count_add(&pfx->vm);
         pfx_set_renderstate(&pfx->vm);
@@ -868,7 +868,7 @@ void mkpfx_get_origin(MkPfx* pfx, float origin[3]) {
     RwMatrix* ltm;
     PfxTransform* transform;
 
-    slot = pfx->vm.active_transform;
+    slot = pfx->vm.particles.active_transform;
     transform = &pfx->vm.transforms[slot];
     bound = MK_LIVE(pfx->slot_table->hdr, pfx->slot_table->instance);
 

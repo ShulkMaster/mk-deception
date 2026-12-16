@@ -49,7 +49,7 @@ static void check_update_code(PfxVm* pfx)
         if (instruction->opcode == 10 &&
             instruction->arguments.table.index_field.description == 0x302) {
             fixup_table_spawn(pfx, instruction->field.description);
-            pfx->particle_flags |= 0x200;
+            pfx->particles.flags |= 0x200;
         }
     }
 }
@@ -66,7 +66,7 @@ static void check_for_missing_spawns(PfxVm* pfx)
 {
     PfxVmEmitter* emitter;
 
-    if ((pfx->particle_flags & 2) != 0) {
+    if ((pfx->particles.flags & 2) != 0) {
         emitter = pfx_get_emitter(pfx, 0);
         if (!has_spawncode_for(emitter, 0x301)) {
             pfxvm_spawn_value(pfx_get_emitter(pfx, 0), 0x301, 0.0f);

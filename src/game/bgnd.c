@@ -734,7 +734,7 @@ static void load_sh_pebble_obj(unsigned int art_oid, int sobj_id,
         insert_fgnd_mkobj(object);
         hide_obj(object);
         sobj = obj_find_sobj_by_id(object, sobj_id);
-        sobj->flags09_bits.bit4 = 1;
+        sobj->flags.bit09_4 = 1;
         pebbles = create_pebble_userdata(sobj, count, sizeof(ShBloodPebbleControl));
         if (pebbles != 0) {
             pebble_latch->hdr = &pebbles->hdr;
@@ -922,9 +922,9 @@ static inline void bl_set_column_piece_motion(MkSobj* piece,
 }
 
 static inline void bl_enable_column_piece_motion(MkSobj* piece) {
-    piece->flags_08_bits.pos_enabled = 1;
-    piece->flags_08_bits.pos_vel_enabled = 1;
-    piece->flags_08_bits.angular_velocity_enabled = 1;
+    piece->flags.pos_enabled = 1;
+    piece->flags.pos_vel_enabled = 1;
+    piece->flags.angular_velocity_enabled = 1;
 }
 
 static inline void bl_set_vector(Vec* vector, float x, float y, float z) {
@@ -1130,7 +1130,7 @@ void init_bgnd_info_struct(void) {
     g_game_info.active_level = 0;
     g_game_info.bgnd_obj = 0;
     g_game_info.sky = 0;
-    g_game_info.field_78 = 0;
+    g_game_info.next_placement_id = 0;
     g_game_info.mode_table = 0;
 }
 int load_background(int bgnd_id) {
@@ -1156,7 +1156,7 @@ int load_background(int bgnd_id) {
 
     init_misc_bgnd_data();
 
-    g_game_info.field_64 = 0;
+    g_game_info.pickup_items = 0;
     g_game_info.displayed_items = 0;
     g_game_info.npc_list = 0;
     g_current_reaction_info.handler_enabled = 0;
@@ -1374,8 +1374,8 @@ void destroy_background_extras(void) {
             moveset->mirror_slots.weapon[1].primary.instance = 0;
         }
     }
-    if (g_game_info.field_64 != 0) {
-        destroy_list(&g_game_info.field_64);
+    if (g_game_info.pickup_items != 0) {
+        destroy_list(&g_game_info.pickup_items);
     }
     if (g_game_info.displayed_items != 0) {
         destroy_list(&g_game_info.displayed_items);
@@ -1745,7 +1745,7 @@ void bgnd_start_sobj_uv_scroll_tbl(BgndUvScrollEntry* entries) {
                 object = obj_find_sobj_by_id(
                     g_game_info.bgnd_obj, object_id);
                 if (object != 0) {
-                    object->flags09_bits.bit5 = translucent;
+                    object->flags.bit09_5 = translucent;
                 }
             }
         }
@@ -1763,7 +1763,7 @@ void bgnd_start_sobj_uv_scroll(
         if (translucent == 1) {
             object = obj_find_sobj_by_id(g_game_info.bgnd_obj, object_id);
             if (object != 0) {
-                object->flags09_bits.bit5 = translucent;
+                object->flags.bit09_5 = translucent;
             }
         }
     }
@@ -1783,7 +1783,7 @@ void bgnd_sobj_set_pos(unsigned int object_id, float x,
 
     object = obj_create_sobjs_by_id(g_game_info.bgnd_obj, object_id);
     if (object != 0) {
-        object->flags_08_bits.pos_enabled = 1;
+        object->flags.pos_enabled = 1;
         object->pos.x = x;
         object->pos.y = y;
         object->pos.z = z;
@@ -1822,7 +1822,7 @@ void bgnd_sobj_set_pos_vel(unsigned int object_id, float x,
 
     object = obj_create_sobjs_by_id(g_game_info.bgnd_obj, object_id);
     if (object != 0) {
-        object->flags_08_bits.pos_vel_enabled = 1;
+        object->flags.pos_vel_enabled = 1;
         object->pos_vel.x = x;
         object->pos_vel.y = y;
         object->pos_vel.z = z;
@@ -1834,7 +1834,7 @@ void bgnd_sobj_set_ang(unsigned int object_id, float x,
 
     object = obj_create_sobjs_by_id(g_game_info.bgnd_obj, object_id);
     if (object != 0) {
-        object->flags_08_bits.ang_enabled = 1;
+        object->flags.ang_enabled = 1;
         object->ang.x = x;
         object->ang.y = y;
         object->ang.z = z;
@@ -1966,7 +1966,7 @@ void bgnd_sobj_set_rel_pos(unsigned int object_id, float x,
 
     object = obj_find_sobj_by_id(g_game_info.bgnd_obj, object_id);
     if (object != 0) {
-        object->flags_08_bits.pos_enabled = 1;
+        object->flags.pos_enabled = 1;
         object->pos.x += x;
         object->pos.y += y;
         object->pos.z += z;
@@ -2024,7 +2024,7 @@ void bgnd_restore_player(void) {
     back_to_normal();
     plyr_obj->flags.tightrope_restricted = 0;
     plyr_obj->flags.bit0B_6 = 0;
-    plyr_pdata->state_flags.bits.bit3 = 0;
+    plyr_pdata->state_flags.bit3 = 0;
 }
 
 int bgnd_start_sobj_uv_scroll_w_control(
@@ -2043,7 +2043,7 @@ int bgnd_start_sobj_uv_scroll_w_control(
         if (translucent == 1) {
             object = obj_find_sobj_by_id(g_game_info.bgnd_obj, sobj_id);
             if (object != 0) {
-                object->flags09_bits.bit5 = translucent;
+                object->flags.bit09_5 = translucent;
             }
         }
         if (control != 0) {
@@ -2130,7 +2130,7 @@ void bgnd_no_z_write(unsigned int object_id) {
     if (g_game_info.bgnd_obj != 0) {
         object = obj_find_sobj_by_id(g_game_info.bgnd_obj, object_id);
         if (object != 0) {
-            object->flags09_bits.bit7 = 1;
+            object->flags.bit09_7 = 1;
         }
     }
 }
@@ -2141,7 +2141,7 @@ void bgnd_no_z_test(unsigned int object_id) {
     if (g_game_info.bgnd_obj != 0) {
         object = obj_find_sobj_by_id(g_game_info.bgnd_obj, object_id);
         if (object != 0) {
-            object->flags09_bits.bit6 = 1;
+            object->flags.bit09_6 = 1;
         }
     }
 }
@@ -2152,7 +2152,7 @@ void bgnd_always_face_y(unsigned int object_id) {
     if (g_game_info.bgnd_obj != 0) {
         object = obj_find_sobj_by_id(g_game_info.bgnd_obj, object_id);
         if (object != 0) {
-            object->flags09_bits.bit5 = 1;
+            object->flags.bit09_5 = 1;
         }
     }
 }
@@ -2240,7 +2240,7 @@ void bgnd_rotate_sobj(unsigned int object_id, float x, float y,
 
     object = obj_create_sobjs_by_id(g_game_info.bgnd_obj, object_id);
     if (object != 0) {
-        object->flags_08_bits.angular_velocity_enabled = 1;
+        object->flags.angular_velocity_enabled = 1;
         object->ang_vel.x = x;
         object->ang_vel.y = y;
         object->ang_vel.z = z;
@@ -2753,7 +2753,7 @@ void bgnd_pulsate_object_with_caps_and_scale(
             data->max_scale_y = max_scale_y;
             data->min_scale_xz = min_scale_xz;
             data->min_scale_y = min_scale_y;
-            data->object->flags_08_bits.scale_enabled = 1;
+            data->object->flags.scale_enabled = 1;
             data->alpha_int = data->alpha;
 
             obj_sobj_set_material(data->object, data->alpha_int);
@@ -3091,10 +3091,10 @@ void bgnd_set_active_sobj_in_obj(int model_index, unsigned int object_id) {
     }
 }
 void bgnd_active_sobj_no_zwrite(void) {
-    g_active_sobj->flags09_bits.bit7 = 1;
+    g_active_sobj->flags.bit09_7 = 1;
 }
 void bgnd_active_sobj_no_ztest(void) {
-    g_active_sobj->flags09_bits.bit6 = 1;
+    g_active_sobj->flags.bit09_6 = 1;
 }
 void bgnd_set_active_sobj_zoffset(float z_offset) {
     g_active_sobj->z_offset = z_offset;
@@ -3106,8 +3106,8 @@ void bgnd_reset_sobj(int object_id) {
     MkSobj* object;
 
     object = obj_find_sobj_by_id(g_game_info.bgnd_obj, object_id);
-    object->flags_08_bits.pos_vel_enabled = 0;
-    object->flags_08_bits.angular_velocity_enabled = 0;
+    object->flags.pos_vel_enabled = 0;
+    object->flags.angular_velocity_enabled = 0;
     object->pos_vel.z = 0.0f;
     object->pos_vel.y = 0.0f;
     object->pos_vel.x = 0.0f;
@@ -3116,19 +3116,19 @@ void bgnd_reset_sobj(int object_id) {
     object->ang_vel.x = 0.0f;
 }
 void bgnd_set_active_sobj_pos(float x, float y, float z) {
-    g_active_sobj->flags_08_bits.pos_enabled = 1;
+    g_active_sobj->flags.pos_enabled = 1;
     g_active_sobj->pos.x = x;
     g_active_sobj->pos.y = y;
     g_active_sobj->pos.z = z;
 }
 void bgnd_set_active_sobj_ang(float x, float y, float z) {
-    g_active_sobj->flags_08_bits.ang_enabled = 1;
+    g_active_sobj->flags.ang_enabled = 1;
     g_active_sobj->ang.x = x;
     g_active_sobj->ang.y = y;
     g_active_sobj->ang.z = z;
 }
 void bgnd_set_active_sobj_scale(float x, float y, float z) {
-    g_active_sobj->flags_08_bits.scale_enabled = 1;
+    g_active_sobj->flags.scale_enabled = 1;
     g_active_sobj->scale.x = x;
     g_active_sobj->scale.y = y;
     g_active_sobj->scale.z = z;
@@ -3137,7 +3137,7 @@ void bgnd_set_active_sobj_rop(int priority) {
     sobj_set_priority(g_active_sobj, priority);
 }
 void bgnd_set_active_sobj_pos_vel(float x, float y, float z) {
-    g_active_sobj->flags_08_bits.pos_vel_enabled = 1;
+    g_active_sobj->flags.pos_vel_enabled = 1;
     if (x != 555999.6f) {
         g_active_sobj->pos_vel.x = x;
     }
@@ -3166,8 +3166,8 @@ void bgnd_hide_active_sobj(void) {
     hide_sobj(g_active_sobj);
 }
 void bgnd_rotate_xz_about_orgin_active_sobj(float angle) {
-    g_active_sobj->flags_08_bits.pos_enabled = 1;
-    g_active_sobj->flags_08_bits.ang_enabled = 1;
+    g_active_sobj->flags.pos_enabled = 1;
+    g_active_sobj->flags.ang_enabled = 1;
     rotate_xz(&g_active_sobj->pos, &g_active_sobj->pos, angle);
     g_active_sobj->ang.y = angle;
     update_mksobj(g_active_sobj);
@@ -3199,7 +3199,7 @@ float bgnd_process_active_sobj_info(
     int info_id, float angle_component, float offset) {
     switch (info_id) {
     case 6:
-        g_active_sobj->flags_08_bits.ang_enabled = 1;
+        g_active_sobj->flags.ang_enabled = 1;
         g_active_sobj->ang.x = g_active_sobj->ang.y =
             g_active_sobj->ang.z = 0.0f;
         g_active_sobj->ang.y = offset + gxMathArcCos(angle_component);
@@ -3210,7 +3210,7 @@ float bgnd_process_active_sobj_info(
     return 0.0f;
 }
 void bgnd_takeover_plyr(PlyrInfo* player) {
-    player->slot.pdata->state_flags.bits.bit3 = 1;
+    player->slot.pdata->state_flags.bit3 = 1;
     player->slot.mirror_a->flags.launched = 0;
     player->slot.mirror_a->flags.bit09_6 = 0;
     player->slot.mirror_a->flags.tightrope_restricted = 0;
@@ -3220,7 +3220,7 @@ void bgnd_takeover_plyr(PlyrInfo* player) {
     player->slot.mirror_a->flags.face_opponent = 0;
 }
 static void bgnd_restore_a_plyr(PlyrInfo* player) {
-    player->slot.pdata->state_flags.bits.bit3 = 0;
+    player->slot.pdata->state_flags.bit3 = 0;
     player->slot.mirror_a->flags.launched = 1;
     player->slot.mirror_a->flags.bit09_6 = 1;
     player->slot.mirror_a->flags.tightrope_restricted = 1;
@@ -3349,11 +3349,11 @@ float bgnd_process_collision_info(
     }
     case 0x21:
         g_game_info.collision_player_pdata->his_plyr_pdata->plyr_info->
-            slot.pdata->state_flags.bits.bit3 = 0;
+            slot.pdata->state_flags.bit3 = 0;
         break;
     case 0x22:
         g_game_info.collision_player_pdata->plyr_info->slot.pdata->
-            state_flags.bits.bit3 = 0;
+            state_flags.bit3 = 0;
         break;
 
     case 9: {
@@ -3826,7 +3826,7 @@ void disable_bgnd_obj_repel(BgndDisplayedItem* item) {
 void bgnd_make_object_pickable(BgndDisplayedItem* item) {
     if (item != 0) {
         enable_bgnd_obj_repel(item);
-        mk_insert(&item->hdr, &g_game_info.field_64);
+        mk_insert(&item->hdr, &g_game_info.pickup_items);
         if (item->primary_object != 0) {
             insert_fgnd_mkobj(item->primary_object);
             update_mkobj(item->primary_object);
@@ -3864,7 +3864,7 @@ void bgnd_make_object_available_pickupable(int item_id) {
             } else if (item->type == item_id) {
                 mk_pull_discard(&item->hdr, &g_game_info.displayed_items);
                 enable_bgnd_obj_repel(item);
-                mk_insert(&item->hdr, &g_game_info.field_64);
+                mk_insert(&item->hdr, &g_game_info.pickup_items);
                 if (item->sobj_id != 0) {
                     unhide_sobj(obj_create_sobjs_by_id(
                         g_game_info.bgnd_obj, item->sobj_id));
@@ -3947,7 +3947,7 @@ static BgndDisplayedItem* bgnd_fetch_next_available_bgnd_obj(void) {
     item->pickup_script = 0;
     item->placement_flags = 0;
     item->flag_0 = 0;
-    item->placement_id = g_game_info.field_78++;
+    item->placement_id = g_game_info.next_placement_id++;
     return item;
 }
 
@@ -3975,7 +3975,7 @@ void bgnd_place_weapon_at_position(
             item->display_sobj = obj_find_sobj_by_id(
                 g_game_info.bgnd_obj, primary_sobj_id);
             item->primary_object->flags.airborne = 1;
-            item->display_sobj->flags_08_bits.pos_enabled = 1;
+            item->display_sobj->flags.pos_enabled = 1;
             item->primary_object->pos.value.x = primary_x;
             item->primary_object->pos.value.y = primary_y;
             item->primary_object->pos.value.z = primary_z;
@@ -3986,7 +3986,7 @@ void bgnd_place_weapon_at_position(
             item->display_sobj->pos.y = primary_y;
             item->display_sobj->pos.z = primary_z;
             item->primary_object->flags.angular_velocity_enabled = 1;
-            item->display_sobj->flags_08_bits.ang_enabled = 1;
+            item->display_sobj->flags.ang_enabled = 1;
             item->primary_object->ang.x = primary_angle_x;
             item->primary_object->ang.y = primary_angle_y;
             item->primary_object->ang.z = primary_angle_z;
@@ -4012,7 +4012,7 @@ void bgnd_place_weapon_at_position(
             item->secondary_sobj = obj_find_sobj_by_id(
                 g_game_info.bgnd_obj, secondary_sobj_id);
             item->primary_object->flags.airborne = 1;
-            item->display_sobj->flags_08_bits.pos_enabled = 1;
+            item->display_sobj->flags.pos_enabled = 1;
             item->primary_object->pos.value.x = primary_x;
             item->primary_object->pos.value.y = primary_y;
             item->primary_object->pos.value.z = primary_z;
@@ -4023,7 +4023,7 @@ void bgnd_place_weapon_at_position(
             item->display_sobj->pos.y = primary_y;
             item->display_sobj->pos.z = primary_z;
             item->primary_object->flags.angular_velocity_enabled = 1;
-            item->display_sobj->flags_08_bits.ang_enabled = 1;
+            item->display_sobj->flags.ang_enabled = 1;
             item->primary_object->ang.x = primary_angle_x;
             item->primary_object->ang.y = primary_angle_y;
             item->primary_object->ang.z = primary_angle_z;
@@ -4034,7 +4034,7 @@ void bgnd_place_weapon_at_position(
             item->display_sobj->ang.y = primary_angle_y;
             item->display_sobj->ang.z = primary_angle_z;
             item->secondary_object->flags.airborne = 1;
-            item->secondary_sobj->flags_08_bits.pos_enabled = 1;
+            item->secondary_sobj->flags.pos_enabled = 1;
             item->secondary_object->pos.value.x = secondary_x;
             item->secondary_object->pos.value.y = secondary_y;
             item->secondary_object->pos.value.z = secondary_z;
@@ -4045,7 +4045,7 @@ void bgnd_place_weapon_at_position(
             item->secondary_sobj->pos.y = secondary_y;
             item->secondary_sobj->pos.z = secondary_z;
             item->secondary_object->flags.angular_velocity_enabled = 1;
-            item->secondary_sobj->flags_08_bits.ang_enabled = 1;
+            item->secondary_sobj->flags.ang_enabled = 1;
             item->secondary_object->ang.x = secondary_angle_x;
             item->secondary_object->ang.y = secondary_angle_y;
             item->secondary_object->ang.z = secondary_angle_z;
@@ -4121,14 +4121,14 @@ void bgnd_place_object_at_position(
         item->display_sobj =
             obj_find_sobj_by_id(g_game_info.bgnd_obj, sobj_id);
         item->primary_object = 0;
-        item->display_sobj->flags_08_bits.pos_enabled = 1;
+        item->display_sobj->flags.pos_enabled = 1;
         item->position.x = position->x;
         item->position.y = position->y;
         item->position.z = position->z;
         item->display_sobj->pos.x = position->x;
         item->display_sobj->pos.y = position->y;
         item->display_sobj->pos.z = position->z;
-        item->display_sobj->flags_08_bits.ang_enabled = 1;
+        item->display_sobj->flags.ang_enabled = 1;
         item->angles.x = angles->x;
         item->angles.y = angles->y;
         item->angles.z = angles->z;
@@ -4428,12 +4428,12 @@ void bgnd_set_new_ground_plane(float ground_y) {
 }
 float bgnd_move_plyrs_to_initial_pos(void) {
     unsigned int player0_state =
-        g_game_info.plyr0.slot.pdata->state_flags.raw_word;
+        g_game_info.plyr0.slot.pdata->state_flags_word;
     unsigned int player1_state =
-        g_game_info.plyr1.slot.pdata->state_flags.raw_word;
+        g_game_info.plyr1.slot.pdata->state_flags_word;
 
-    g_game_info.plyr0.slot.pdata->state_flags.bits.bit3 = 1;
-    g_game_info.plyr1.slot.pdata->state_flags.bits.bit3 = 1;
+    g_game_info.plyr0.slot.pdata->state_flags.bit3 = 1;
+    g_game_info.plyr1.slot.pdata->state_flags.bit3 = 1;
     g_game_info.plyr0.slot.mirror_a->flags.tightrope_restricted = 0;
     g_game_info.plyr1.slot.mirror_a->flags.tightrope_restricted = 0;
     g_game_info.plyr0.slot.mirror_a->flags.bit0B_6 = 1;
@@ -4455,8 +4455,8 @@ float bgnd_move_plyrs_to_initial_pos(void) {
     force_midpoint_calculation_update = 1;
     _mkproc_sleep_ticks = 4.0f;
     aproc->vtbl->sleep();
-    g_game_info.plyr0.slot.pdata->state_flags.raw_word = player0_state;
-    g_game_info.plyr1.slot.pdata->state_flags.raw_word = player1_state;
+    g_game_info.plyr0.slot.pdata->state_flags_word = player0_state;
+    g_game_info.plyr1.slot.pdata->state_flags_word = player1_state;
     return 0.0f;
 }
 void bgnd_swap_level(int level) {
@@ -5275,22 +5275,22 @@ void bgnd_start_cracks(void) {
     object = obj_first_sobj(g_bgnd_preloaded_models[0]);
     g_bgnd_preloaded_models[0]->light_flags = 1;
     unhide_obj(g_bgnd_preloaded_models[0]);
-    object->flags_08_bits.pos_enabled = 1;
+    object->flags.pos_enabled = 1;
     unhide_sobj(object);
     object->z_offset = -50.0f;
-    object->flags_08_bits.scale_enabled = 1;
+    object->flags.scale_enabled = 1;
     object->scale.x = 3.0f;
     object->scale.y = 3.0f;
     object->scale.z = 3.0f;
     sobj_set_priority(object, 9);
-    object->flags09_bits.bit6 = 1;
-    object->flags09_bits.bit7 = 1;
+    object->flags.bit09_6 = 1;
+    object->flags.bit09_7 = 1;
     atomic = object->atomic;
     atomic->geometry->flags |= 0x40;
     set_atomic_material_alpha(atomic, 0xAA);
     set_atomic_material_specular(object->atomic, 0xAA);
-    object->flags09_bits.bit4 = 1;
-    object->flags09_bits.bit3 = 1;
+    object->flags.bit09_4 = 1;
+    object->flags.bit09_3 = 1;
     pebble_data = create_pebble_userdata(
         object, 10, sizeof(BgndCrack));
     g_bgnd_cracks = pebble_data;
@@ -5466,7 +5466,7 @@ static float p_pebble_path_monitor(void) {
         return 1.0f;
     }
     if (pebbles[0].end_behavior == 13) {
-        monitor->object->flags09_bits.bit7 = 1;
+        monitor->object->flags.bit09_7 = 1;
     }
     return -1.0f;
 }
@@ -5621,7 +5621,7 @@ static float p_pebble_burst_monitor(void) {
         return 1.0f;
     }
     if (pebbles[0].end_behavior == 13) {
-        monitor->object->flags09_bits.bit7 = 1;
+        monitor->object->flags.bit09_7 = 1;
     }
     return -1.0f;
 }
@@ -6329,7 +6329,7 @@ void pebble_turn_culling_on(int player) {
 
     object = g_pebbles_pdata[player]->object;
     if (object != 0) {
-        object->flags09_bits.bit3 = 0;
+        object->flags.bit09_3 = 0;
     }
 }
 void pebble_turn_culling_off(int player) {
@@ -6337,7 +6337,7 @@ void pebble_turn_culling_off(int player) {
 
     object = g_pebbles_pdata[player]->object;
     if (object != 0) {
-        object->flags09_bits.bit3 = 1;
+        object->flags.bit09_3 = 1;
     }
 }
 PebbleData* ncs_create_pebbles_with_sobj(MkSobj* object,
@@ -6345,10 +6345,10 @@ PebbleData* ncs_create_pebbles_with_sobj(MkSobj* object,
     PebbleData* pebble_data;
     unsigned int i;
 
-    object->flags_08_bits.pos_enabled = 1;
+    object->flags.pos_enabled = 1;
     object->z_offset = 0.0f;
-    object->flags09_bits.bit4 = 1;
-    object->flags09_bits.bit3 = 1;
+    object->flags.bit09_4 = 1;
+    object->flags.bit09_3 = 1;
     pebble_data = create_pebble_userdata(
         object, count, sizeof(BgndPebbleControl));
     for (i = 0; i < count; i++) {
@@ -6491,22 +6491,22 @@ float bgnd_launch_chunk(
     if (position == 0) {
         return 0.0f;
     }
-    object->flags_08_bits.pos_enabled = 1;
+    object->flags.pos_enabled = 1;
     gxVectCopy(&object->pos, position);
     if (velocity != 0) {
-        object->flags_08_bits.pos_vel_enabled = 1;
+        object->flags.pos_vel_enabled = 1;
         gxVectCopy(&object->pos_vel, velocity);
     }
     if (angular_velocity != 0) {
-        object->flags_08_bits.angular_velocity_enabled = 1;
+        object->flags.angular_velocity_enabled = 1;
         gxVectCopy(&object->ang_vel, angular_velocity);
     }
     if (angles != 0) {
-        object->flags_08_bits.ang_enabled = 1;
+        object->flags.ang_enabled = 1;
         gxVectCopy(&object->ang, angles);
     }
     if (scale != 0) {
-        object->flags_08_bits.scale_enabled = 1;
+        object->flags.scale_enabled = 1;
         gxVectCopy(&object->scale, scale);
     }
     update_mksobj(object);
@@ -6734,29 +6734,29 @@ void bgnd_launch_sobj(
         return;
     }
 
-    object->flags_08_bits.pos_enabled = 1;
+    object->flags.pos_enabled = 1;
     if (position_index != 0xFF) {
         vector = &g_bgnd_scratch_pad_vectors[position_index];
         gxVectCopy(&object->pos, vector);
     }
-    object->flags_08_bits.ang_enabled = 1;
+    object->flags.ang_enabled = 1;
     if (angle_index != 0xFF) {
         vector = &g_bgnd_scratch_pad_vectors[angle_index];
         gxVectCopy(&object->ang, vector);
     }
     if (velocity_index != 0xFF) {
         vector = &g_bgnd_scratch_pad_vectors[velocity_index];
-        object->flags_08_bits.pos_vel_enabled = 1;
+        object->flags.pos_vel_enabled = 1;
         gxVectCopy(&object->pos_vel, vector);
     }
     if (angular_velocity_index != 0xFF) {
         vector = &g_bgnd_scratch_pad_vectors[angular_velocity_index];
-        object->flags_08_bits.angular_velocity_enabled = 1;
+        object->flags.angular_velocity_enabled = 1;
         gxVectCopy(&object->ang_vel, vector);
     }
     if (scale_index != 0xFF) {
         vector = &g_bgnd_scratch_pad_vectors[scale_index];
-        object->flags_08_bits.scale_enabled = 1;
+        object->flags.scale_enabled = 1;
         gxVectCopy(&object->scale, vector);
     }
 
@@ -7481,7 +7481,7 @@ void bgnd_set_danger_zone_y_angle(float y_angle) {
     }
 }
 void bgnd_set_viewing_of_danger_zones(int enabled) {
-    g_game_info.switch_input_flags.view_danger_zones = enabled;
+    g_game_info.flag_bits.view_danger_zones = enabled;
     set_collision_render_state(enabled);
 }
 static int beetle_lair_react_to_glass_danger_zone(PlyrPdata* player) {
@@ -7527,8 +7527,8 @@ static float p_bl_flip_column_piece(void) {
     }
 
     piece = data->piece;
-    piece->flags_08_bits.pos_vel_enabled = 1;
-    piece->flags_08_bits.angular_velocity_enabled = 1;
+    piece->flags.pos_vel_enabled = 1;
+    piece->flags.angular_velocity_enabled = 1;
     piece->pos_vel.x = data->rotation_source.x;
     piece->pos_vel.y = data->rotation_source.y;
     piece->pos_vel.z = data->rotation_source.z;
@@ -7772,7 +7772,7 @@ static float p_beetle_lair_column_breaking(void) {
     }
 
     piece = obj_find_sobj_by_id(g_game_info.bgnd_obj, first_piece_id + 4);
-    piece->flags_08_bits.pos_enabled = 1;
+    piece->flags.pos_enabled = 1;
     flip_x = 0.15f * data->direction.x;
     flip_y = 0.15f * data->direction.y;
     flip_z = 0.15f * data->direction.z;
@@ -7951,8 +7951,8 @@ static float p_beetle_lair_front_wall_breaking(void) {
     wall->pos.x = wall_position.x;
     wall->pos.y = wall_position.y;
     wall->pos.z = wall_position.z;
-    wall->flags_08_bits.pos_enabled = 1;
-    wall->flags_08_bits.scale_enabled = 1;
+    wall->flags.pos_enabled = 1;
+    wall->flags.scale_enabled = 1;
     wall->scale.x = 2.0f;
     wall->scale.y = 3.0f;
     wall->scale.z = 3.0f;
@@ -8047,8 +8047,8 @@ static float victim_fall_down_a_level(void) {
     g_bgnd_preloaded_models[8]->scale.y = 2.0f;
     g_bgnd_preloaded_models[8]->scale.z = 2.0f;
     sobj_set_priority(debris_piece, 9);
-    debris_piece->flags09_bits.bit6 = 1;
-    debris_piece->flags09_bits.bit7 = 1;
+    debris_piece->flags.bit09_6 = 1;
+    debris_piece->flags.bit09_7 = 1;
     unhide_obj(g_bgnd_preloaded_models[8]);
 
     shake_camera(3, 0.03f);
@@ -8494,8 +8494,8 @@ float r_beetle_lair_transition(void) {
     launch_me_up(0.025f, 0.0f);
     blend_to_ani(shared_ani[101], 0, 0.1f);
     set_ani_speed(1.0f);
-    g_game_info.plyr0.slot.pdata->state_flags.bits.bit3 = 1;
-    g_game_info.plyr1.slot.pdata->state_flags.bits.bit3 = 1;
+    g_game_info.plyr0.slot.pdata->state_flags.bit3 = 1;
+    g_game_info.plyr1.slot.pdata->state_flags.bit3 = 1;
 
     while (launched == 0) {
         ani_loop_more_frames(1.0f);
@@ -9702,8 +9702,8 @@ void start_bl_beetles_live_top_floor(void) {
     data = 0;
     object = obj_find_sobj_by_id(g_game_info.bgnd_obj, 0xF0);
     object->z_offset = 50.0f;
-    object->flags09_bits.bit4 = 1;
-    object->flags09_bits.bit3 = 1;
+    object->flags.bit09_4 = 1;
+    object->flags.bit09_3 = 1;
     g_bl_beetles = create_pebble_userdata(object, 0x1F, 0x78);
     if (g_bl_beetles != 0) {
         process = _create_mkproc_generic_tinystack(
@@ -9857,16 +9857,16 @@ static void start_sh_grinders_and_wheels(void) {
     MkSobj* sobj;
 
     sobj = obj_find_sobj_by_id(g_game_info.bgnd_obj, 1);
-    sobj->flags_08_bits.angular_velocity_enabled = 1;
+    sobj->flags.angular_velocity_enabled = 1;
     sobj->ang_vel.y = 0.05f;
     sobj = obj_find_sobj_by_id(g_game_info.bgnd_obj, 2);
-    sobj->flags_08_bits.angular_velocity_enabled = 1;
+    sobj->flags.angular_velocity_enabled = 1;
     sobj->ang_vel.y = -0.05f;
     sobj = obj_find_sobj_by_id(g_game_info.bgnd_obj, 10);
-    sobj->flags_08_bits.angular_velocity_enabled = 1;
+    sobj->flags.angular_velocity_enabled = 1;
     sobj->ang_vel.z = -0.03f;
     sobj = obj_find_sobj_by_id(g_game_info.bgnd_obj, 11);
-    sobj->flags_08_bits.angular_velocity_enabled = 1;
+    sobj->flags.angular_velocity_enabled = 1;
     sobj->ang_vel.z = 0.03f;
 }
 
@@ -10341,7 +10341,7 @@ float p_sh_throw_plyr_in_grinder(void) {
     _mkproc_sleep_ticks = 1.0f;
     aproc->vtbl->sleep();
     sh_set_grinder_speed(0.15f);
-    plyr_pdata->state_flags.bits.bit3 = 1;
+    plyr_pdata->state_flags.bit3 = 1;
     plyr_obj->flags.launched = 0;
     plyr_obj->flags.bit09_6 = 0;
     plyr_obj->flags.tightrope_restricted = 0;
@@ -10981,10 +10981,10 @@ void bgnd_level_transition_start(void) {
 void bgnd_level_transition_end(void) {
     g_game_info.plyr0.slot.mirror_a->flags.bit0B_6 = 0;
     g_game_info.plyr0.slot.mirror_a->flags.tightrope_restricted = 1;
-    g_game_info.plyr0.slot.pdata->state_flags.bits.bit3 = 0;
+    g_game_info.plyr0.slot.pdata->state_flags.bit3 = 0;
     g_game_info.plyr1.slot.mirror_a->flags.tightrope_restricted = 1;
     g_game_info.plyr1.slot.mirror_a->flags.bit0B_6 = 0;
-    g_game_info.plyr1.slot.pdata->state_flags.bits.bit3 = 0;
+    g_game_info.plyr1.slot.pdata->state_flags.bit3 = 0;
     turn_controllers_on();
     g_game_info.flag_bits.level_transition_active = 0;
     g_game_info.flag_bits.level_fatality_active = 0;

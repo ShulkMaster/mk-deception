@@ -219,17 +219,6 @@ struct BarakaBladesPdata {
     int command;
 };
 
-struct PlyrScriptProcPdata {
-    MkHdr hdr;
-    unsigned int func_index;
-    ScriptSlot* script;
-};
-
-struct PlyrSidekickProcPdata {
-    MkHdr hdr;
-    PlyrPdata* player;
-};
-
 static float p_plyr_sidekick(void);
 
 
@@ -317,13 +306,13 @@ void tag_team_activate_player(MkObj* object, int active) {
 }
 
 void plyr_invulnerable_to_projectiles(PlyrPdata* pdata, int enabled) {
-    pdata->state_flags.bits.projectile_invulnerable = enabled;
+    pdata->state_flags.projectile_invulnerable = enabled;
 }
 
 static float p_plyr_script_in_proc(void) {
-    struct PlyrScriptProcPdata* pdata;
+    ScriptProcPdata* pdata;
 
-    pdata = (struct PlyrScriptProcPdata*)pdata_of_proc(aproc);
+    pdata = (ScriptProcPdata*)pdata_of_proc(aproc);
     if (pdata->func_index == 0) {
         return -1.0f;
     }
@@ -334,7 +323,7 @@ static float p_plyr_script_in_proc(void) {
 
 static inline void plyr_start_script_in_slot(
     PlyrPdata* owner, int proc_id, unsigned int function) {
-    struct PlyrScriptProcPdata* pdata;
+    ScriptProcPdata* pdata;
     MkProc* proc;
 
     proc = _create_mkproc_generic_tinystack(
@@ -354,7 +343,7 @@ void plyr_start_script_in_plyr_pdata_proc(
 
 void plyr_start_script_in_proc(int proc_id, unsigned int function) {
     MkProc* proc;
-    struct PlyrScriptProcPdata* pdata;
+    ScriptProcPdata* pdata;
 
     pdata = 0;
     proc = _create_mkproc_generic_tinystack(
@@ -627,14 +616,14 @@ static inline void baraka_weapon_hide(PlyrPdata* pdata) {
     first = MK_HDR_LIVE(slots->weapon[0].secondary.matcher, slots->weapon[0].secondary.instance);
     second = MK_HDR_LIVE(slots->weapon[1].secondary.matcher, slots->weapon[1].secondary.instance);
     if (first != 0 && second != 0) {
-        first->flags_09.snap_child_transform = 1;
-        first->flags_09.copy_child_flip = 0;
-        first->flags_09.use_unmirrored_parent = 1;
-        first->flags_08.blend_child_transform = 0;
-        second->flags_09.snap_child_transform = 1;
-        second->flags_09.copy_child_flip = 0;
-        second->flags_09.use_unmirrored_parent = 1;
-        second->flags_08.blend_child_transform = 0;
+        first->flags.snap_child_transform = 1;
+        first->flags.copy_child_flip = 0;
+        first->flags.use_unmirrored_parent = 1;
+        first->flags.blend_child_transform = 0;
+        second->flags.snap_child_transform = 1;
+        second->flags.copy_child_flip = 0;
+        second->flags.use_unmirrored_parent = 1;
+        second->flags.blend_child_transform = 0;
         blades->command = 0;
     }
 }
@@ -717,11 +706,11 @@ void start_baraka_blades_monitor(void) {
         plyr_pdata->baraka_blades_monitor_instance = proc->instance;
         controller->blade_a = plyr_obj->bones[58];
         controller->blade_b = plyr_obj->bones[59];
-        controller->blade_a->flags_55_bits.scale_controlled = 1;
+        controller->blade_a->flags.scale_controlled = 1;
         controller->blade_a->scale.x = 0.0f;
         controller->blade_a->scale.y = 1.0f;
         controller->blade_a->scale.z = 1.0f;
-        controller->blade_b->flags_55_bits.scale_controlled = 1;
+        controller->blade_b->flags.scale_controlled = 1;
         controller->blade_b->scale.x = 0.0f;
         controller->blade_b->scale.y = 1.0f;
         controller->blade_b->scale.z = 1.0f;
@@ -1356,7 +1345,7 @@ float p_plyr_aux(void) {
 float p_plyr_aux2(void) {
     if (plyr_pdata->postround_value != 0.0f &&
         g_game_info.flag_bits.field_bit0 == 0 &&
-        !g_game_info.pause_flag_bits.fatality_window) {
+        !g_game_info.flag_bits.fatality_window) {
         if (plyr_pdata->plyr_num == 0) {
             damage_p1(-1.0f * plyr_pdata->postround_value);
         } else {
@@ -2090,9 +2079,9 @@ void create_player(int player_index, PlyrInfo* player) {
 
     load_player_particle_banks(player);
     create_sidekick(player_index, player);
-    if (!g_game_info.pause_flag_bits.shared_hand_anims_loaded &&
+    if (!g_game_info.flag_bits.shared_hand_anims_loaded &&
         mode_of_play != 6) {
-        g_game_info.pause_flag_bits.shared_hand_anims_loaded = 1;
+        g_game_info.flag_bits.shared_hand_anims_loaded = 1;
         load_shared_and_hand_anims();
     }
     load_ssf(misc_anims_list_file_table);
@@ -2337,7 +2326,7 @@ float active_sidekick_swap(PlyrPdata* pdata, int mode) {
     MkProc* process;
     AnimPdata* sidekick_animation;
     AnimPdata* player_animation;
-    struct PlyrSidekickProcPdata* process_data;
+    PlyrSidekickProcPdata* process_data;
     CmdScript* saved_interpreter;
     AnimScript* saved_animation;
     int saved_hide_bit;
@@ -2532,7 +2521,7 @@ float sidekick_cool_vanish(PlyrPdata* pdata) {
 }
 
 static float p_plyr_sidekick(void) {
-    struct PlyrSidekickProcPdata* pdata = (struct PlyrSidekickProcPdata*)apdata;
+    PlyrSidekickProcPdata* pdata = (PlyrSidekickProcPdata*)apdata;
     MkProc* anim_proc;
     AnimPdata* animation;
     MkObj* sidekick;
@@ -2657,7 +2646,7 @@ void puzzle_fighter_scale(MkObj* object, float scale) {
         }
         bone = object->bones[index];
         if (bone != 0) {
-            bone->flags_55_bits.scale_controlled = 1;
+            bone->flags.scale_controlled = 1;
             if (direct_scale != 0) {
                 bone->scale.x = direct_scale[scale_index].x;
                 bone->scale.y = direct_scale[scale_index].y;
@@ -2676,7 +2665,7 @@ void puzzle_fighter_scale(MkObj* object, float scale) {
         object->bones[0x30]->parent_matrix != 0) {
         MkBone* bone = object->bones[0x30];
 
-        bone->flags_55_bits.scale_controlled = 1;
+        bone->flags.scale_controlled = 1;
         if (direct_scale != 0) {
             bone->scale.x = direct_scale[6].x;
             bone->scale.y = direct_scale[6].y;
@@ -2829,7 +2818,7 @@ PlyrPdata* get_mkpdata_plyr(void) {
         }
         pdata->held_by_object_latch.obj = 0;
         pdata->held_by_object_latch.instance = 0;
-        pdata->state_flags.bits.pad_bit7 = 0;
+        pdata->state_flags.pad_bit7 = 0;
         pdata->aux_update_callback = 0;
         for (index = 0; index < 3; index++) {
             pdata->weapon_styles[index] = 0;
@@ -3049,9 +3038,9 @@ MkHdr* plyr_grab_other_flip_states(
         matcher->child_offset.z = 0.0f;
         matcher->child_offset.y = 0.0f;
         matcher->child_offset.x = 0.0f;
-        matcher->flags_08.preserve_bone_matrix = 1;
-        matcher->flags_08.flip_parent_angle_y = 1;
-        matcher->flags_08.release_parent_weight = 1;
+        matcher->flags.preserve_bone_matrix = 1;
+        matcher->flags.flip_parent_angle_y = 1;
+        matcher->flags.release_parent_weight = 1;
         matcher->child_weight = 0.75f;
         plyr_pdata->hold.proc = (MkProc*)matcher;
         plyr_pdata->hold.instance = matcher->hdr.instance;

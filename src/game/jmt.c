@@ -582,7 +582,7 @@ static float p_kabal_smoke(void) {
                 player, &center, &angles, 0.25f, 1.75f) != 0) {
             trial_state_collision_check(1, player->plyr_num);
             if (is_big_boss(player->slot.pdata) == 0 &&
-                !player->slot.pdata->state_flags.bits.projectile_invulnerable) {
+                !player->slot.pdata->state_flags.projectile_invulnerable) {
                 reaction_xfer_him(0xF8, 0.0f, 0);
             }
         }
@@ -868,7 +868,7 @@ static float p_decoy(void) {
                 player, &center, &angles, 0.25f, 1.75f) != 0) {
             trial_state_collision_check(1, player->plyr_num);
             if (is_big_boss(player->slot.pdata) == 0 &&
-                !player->slot.pdata->state_flags.bits.projectile_invulnerable) {
+                !player->slot.pdata->state_flags.projectile_invulnerable) {
                 reaction_xfer_him(0xA0, 0.0f, 0);
             }
         }

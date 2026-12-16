@@ -50,14 +50,14 @@ static void discard_mkptr(MkPtr* ptr);
 
 #define SET_NO_OWN(ptr_)                                                           \
     do {                                                                           \
-        (ptr_)->f.no_own = 1;                                                      \
+        (ptr_)->no_own = 1;                                                      \
     } while (0)
 
 #define MAYBE_DESTROY_OWNED(ptr_)                                                  \
     do {                                                                           \
         MkHdr* hdr_ = (ptr_)->hdr;                                                 \
         if (hdr_ != 0) {                                                           \
-            if ((ptr_)->f.no_own == 0) {                                            \
+            if ((ptr_)->no_own == 0) {                                            \
                 if ((ptr_)->instance == hdr_->instance) {                          \
                     if (hdr_->instance != 0) {                                     \
                         hdr_->typed_vtbl->destroy(hdr_);              \
@@ -298,7 +298,7 @@ void destroy_mkptr(MkPtr* ptr) {
     }
     hdr = ptr->hdr;
     if (hdr != 0) {
-        if (ptr->f.no_own == 0) {
+        if (ptr->no_own == 0) {
             if (ptr->instance == hdr->instance) {
                 if (hdr->instance != 0) {
                     hdr->typed_vtbl->destroy(hdr);
@@ -347,7 +347,7 @@ void mk_pull_destroy(MkHdr* hdr, MkPtr** list) {
         }
         owned = ptr->hdr;
         if (owned != 0) {
-            if (ptr->f.no_own == 0) {
+            if (ptr->no_own == 0) {
                 if (ptr->instance == owned->instance) {
                     if (owned->instance != 0) {
                         owned->typed_vtbl->destroy(owned);
@@ -734,7 +734,7 @@ static void discard_mkptr(MkPtr* ptr) {
     }
     hdr = ptr->hdr;
     if (hdr != 0) {
-        if (ptr->f.no_own == 0) {
+        if (ptr->no_own == 0) {
             if (ptr->instance == hdr->instance) {
                 if (hdr->instance != 0) {
                     hdr->typed_vtbl->destroy(hdr);

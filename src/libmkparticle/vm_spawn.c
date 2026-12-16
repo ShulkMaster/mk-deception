@@ -371,7 +371,7 @@ void __pfxvm_execute_spawn(PfxVm* pfx, PfxVmEmitter* emitter)
             particle_offset = pfx->behavior_list[0]->active_particle_count *
                 pfx_get_struct_size(pfx, instruction->field_description);
         } else {
-            particle_offset = pfx->particle_cursor *
+            particle_offset = pfx->particles.cursor *
                 pfx_get_struct_size(pfx, instruction->field_description);
         }
         destination = pfx_get_field(pfx, -2, instruction->field_description);
@@ -404,7 +404,7 @@ void __pfxvm_execute_spawn(PfxVm* pfx, PfxVmEmitter* emitter)
                 unsigned char* source;
                 int table_index;
 
-                table_source_offset = pfx->particle_cursor *
+                table_source_offset = pfx->particles.cursor *
                     pfx_get_struct_size(
                         pfx, instruction->spawn.table.source_field);
                 source = pfx_get_field(
@@ -429,7 +429,7 @@ void __pfxvm_execute_spawn(PfxVm* pfx, PfxVmEmitter* emitter)
                 rnd_line_1i(0, instruction->spawn.table.table->count - 1,
                             (int*)destination);
                 table_index = *(int*)destination;
-                position_offset = pfx->particle_cursor *
+                position_offset = pfx->particles.cursor *
                     pfx_get_struct_size(pfx, 0x100);
                 position = pfx_get_field(pfx, -2, 0x100);
                 position += position_offset;
@@ -503,7 +503,7 @@ void __pfxvm_execute_spawn(PfxVm* pfx, PfxVmEmitter* emitter)
                         pfx->behavior_list[0]->active_particle_count *
                         pfx_get_struct_size(pfx, instruction->spawn.from_position.source_field);
                 } else {
-                    source_offset = pfx->particle_cursor *
+                    source_offset = pfx->particles.cursor *
                         pfx_get_struct_size(pfx, instruction->spawn.from_position.source_field);
                 }
                 source = pfx_get_field(pfx, -2, instruction->spawn.from_position.source_field);
@@ -535,7 +535,7 @@ void __pfxvm_execute_spawn(PfxVm* pfx, PfxVmEmitter* emitter)
             }
             case 16:
                 ((int*)destination)[0] =
-                    pfx->total_birth_count + pfx->particle_capacity -
+                    pfx->total_birth_count + pfx->particles.capacity -
                     instruction->spawn.integer_range.maximum;
                 ((int*)destination)[1] =
                     instruction->spawn.integer_range.maximum;
@@ -592,7 +592,7 @@ void __pfxvm_execute_spawn(PfxVm* pfx, PfxVmEmitter* emitter)
         }
     }
 
-    pfx->particle_cursor++;
+    pfx->particles.cursor++;
     if (pfx->behavior_list != 0 && pfx->behavior_list[0] != 0) {
         pfx->behavior_list[0]->active_particle_count++;
     }

@@ -296,8 +296,8 @@ static inline void init_tombstone_common(PfxVm* pfx, int particle_count, float s
                                   int anim_d) {
     PfxVm* vm;
 
-    pfx->particle_capacity = particle_count;
-    pfx->particle_cursor = particle_count;
+    pfx->particles.capacity = particle_count;
+    pfx->particles.cursor = particle_count;
 
     pfx->flag150_40 = 1;
     pfx->billboard_size = scale;
@@ -885,7 +885,7 @@ void setup_tombstones(void) {
 
     sobj = obj_find_sobj_by_id(g_game_info.bgnd_obj, 0x15);
     if (sobj != 0) {
-        sobj->flags09_bits.bit4 = 1;
+        sobj->flags.bit09_4 = 1;
         pebble = create_pebble_userdata(sobj, 5, 0);
         krypt_pdata->pebble_wall_a = pebble;
         for (i = 0; i < 5; i++) {
@@ -896,7 +896,7 @@ void setup_tombstones(void) {
 
     sobj = obj_find_sobj_by_id(g_game_info.bgnd_obj, 0x16);
     if (sobj != 0) {
-        sobj->flags09_bits.bit4 = 1;
+        sobj->flags.bit09_4 = 1;
         pebble = create_pebble_userdata(sobj, 5, 0);
         krypt_pdata->pebble_wall_b = pebble;
         for (i = 0; i < 5; i++) {
@@ -907,7 +907,7 @@ void setup_tombstones(void) {
 
     sobj = obj_find_sobj_by_id(g_game_info.bgnd_obj, 0x17);
     if (sobj != 0) {
-        sobj->flags09_bits.bit4 = 1;
+        sobj->flags.bit09_4 = 1;
         pebble = create_pebble_userdata(sobj, 5, 0);
         krypt_pdata->pebble_wall_c = pebble;
         for (i = 0; i < 5; i++) {
@@ -918,7 +918,7 @@ void setup_tombstones(void) {
 
     sobj = obj_find_sobj_by_id(g_game_info.bgnd_obj, 0x18);
     if (sobj != 0) {
-        sobj->flags09_bits.bit4 = 1;
+        sobj->flags.bit09_4 = 1;
         pebble = create_pebble_userdata(sobj, 5, 0);
         krypt_pdata->pebble_wall_d = pebble;
         for (i = 0; i < 5; i++) {
@@ -931,8 +931,8 @@ void setup_tombstones(void) {
     if (sobj != 0) {
         sobj_b = obj_find_sobj_by_id(g_game_info.bgnd_obj, 10);
         if (sobj_b != 0) {
-            sobj_b->flags09_bits.bit4 = 1;
-            sobj->flags09_bits.bit4 = 1;
+            sobj_b->flags.bit09_4 = 1;
+            sobj->flags.bit09_4 = 1;
             krypt_pdata->pebble_grid_a = create_pebble_userdata(sobj, 0xc, 0);
             krypt_pdata->pebble_grid_b = create_pebble_userdata(sobj_b, 0xc, 0);
             for (i = 0; i < 0xc; i++) {
@@ -956,49 +956,49 @@ void setup_tombstones(void) {
 
     sobj = obj_find_sobj_by_id(g_game_info.bgnd_obj, 1);
     if (sobj != 0) {
-        sobj->flags09_bits.bit4 = 1;
+        sobj->flags.bit09_4 = 1;
         krypt_pdata->coffin_pebble_type0 = create_pebble_userdata(sobj, 10, 0);
     }
     sobj = obj_find_sobj_by_id(g_game_info.bgnd_obj, 3);
     if (sobj != 0) {
-        sobj->flags09_bits.bit4 = 1;
+        sobj->flags.bit09_4 = 1;
         krypt_pdata->coffin_pebble_type1 = create_pebble_userdata(sobj, 10, 0);
     }
     sobj = obj_find_sobj_by_id(g_game_info.bgnd_obj, 5);
     if (sobj != 0) {
-        sobj->flags09_bits.bit4 = 1;
+        sobj->flags.bit09_4 = 1;
         krypt_pdata->coffin_pebble_type2 = create_pebble_userdata(sobj, 10, 0);
     }
     sobj = obj_find_sobj_by_id(g_game_info.bgnd_obj, 7);
     if (sobj != 0) {
-        sobj->flags09_bits.bit4 = 1;
+        sobj->flags.bit09_4 = 1;
         krypt_pdata->coffin_pebble_type3 = create_pebble_userdata(sobj, 10, 0);
     }
 
     sobj = obj_find_sobj_by_id(g_game_info.bgnd_obj, 0x3c);
     if (sobj != 0) {
-        sobj->flags_08_bits.pos_enabled = 1;
-        sobj->flags_08_bits.pos_vel_enabled = 1;
+        sobj->flags.pos_enabled = 1;
+        sobj->flags.pos_vel_enabled = 1;
     }
     sobj = obj_find_sobj_by_id(g_game_info.bgnd_obj, 0x3d);
     if (sobj != 0) {
-        sobj->flags_08_bits.angular_velocity_enabled = 1;
+        sobj->flags.angular_velocity_enabled = 1;
     }
 
     sobj = obj_find_sobj_by_id(g_game_info.bgnd_obj, 0x5a);
     if (sobj != 0) {
-        sobj->flags09_bits.bit4 = 1;
+        sobj->flags.bit09_4 = 1;
         krypt_pdata->lid_closed_pebbles = create_pebble_userdata(sobj, 0x24, 0);
     }
     sobj = obj_find_sobj_by_id(g_game_info.bgnd_obj, 0x5b);
     if (sobj != 0) {
-        sobj->flags09_bits.bit4 = 1;
+        sobj->flags.bit09_4 = 1;
         krypt_pdata->lid_open_pebbles = create_pebble_userdata(sobj, 0x24, 0);
     }
 
     sobj = obj_find_sobj_by_id(g_game_info.bgnd_obj, 0x32);
     if (sobj != 0) {
-        sobj->flags09_bits.bit4 = 1;
+        sobj->flags.bit09_4 = 1;
         krypt_pdata->fire_pot_pebbles = create_pebble_userdata(sobj, 6, 0);
         position_fire_pots();
     }
@@ -1008,7 +1008,7 @@ void setup_tombstones(void) {
         MkObjLatch* fog_pdata;
 
         sobj_set_priority(sobj, 0x14);
-        sobj->flags_08_bits.pos_enabled = 1;
+        sobj->flags.pos_enabled = 1;
         fog_pdata = 0;
         if (_create_mkproc_generic_tinystack(
                 0x823a, 0x1f, p_fog_follow_camera, sizeof(*fog_pdata),
@@ -1021,8 +1021,8 @@ void setup_tombstones(void) {
     for (i = 0; i < 5; i++) {
         sobj = obj_find_sobj_by_id(g_game_info.bgnd_obj, i + 0x1e);
         if (sobj != 0) {
-            sobj->flags_08_bits.pos_enabled = 1;
-            sobj->flags_08_bits.ang_enabled = 1;
+            sobj->flags.pos_enabled = 1;
+            sobj->flags.ang_enabled = 1;
             hide_sobj(sobj);
         }
     }
@@ -2394,7 +2394,7 @@ static void set_number_positions_and_values(PfxVm* pfx) {
     }
 
     fill = particle;
-    while (fill < pfx->particle_cursor) {
+    while (fill < pfx->particles.cursor) {
         pos->x = 0.0f;
         pos->y = -1.0f;
         pos->z = 0.0f;
@@ -2498,7 +2498,7 @@ static void do_update(PfxVm* pfx) {
     dst_position = pfx_get_field(pfx, -2, 0x100);
     position_stride = pfx_get_struct_size(pfx, 0x100);
 
-    for (i = 0; i < pfx->particle_cursor; i++) {
+    for (i = 0; i < pfx->particles.cursor; i++) {
         *dst_position = *src_position;
         src_position = (Vec*)((char*)src_position + position_stride);
         dst_position = (Vec*)((char*)dst_position + position_stride);
@@ -2672,8 +2672,8 @@ static inline MkObj* load_krypt_character_model(char* character_name) {
         obj_create_sobjs(object);
         sobj = obj_first_sobj(object);
         if (sobj != 0) {
-            sobj->flags09_bits.bit4 = 0;
-            sobj->flags09_bits.true_clip = 0;
+            sobj->flags.bit09_4 = 0;
+            sobj->flags.true_clip = 0;
         }
         object->flags.airborne = 1;
         object->flags.angular_velocity_enabled = 1;
