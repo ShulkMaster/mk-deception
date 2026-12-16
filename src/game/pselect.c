@@ -231,12 +231,12 @@ struct PselectCharEntry pselect_pz_char_tbl[12] = {
     {23, 94, "PZ_HEAD_RAIDEN", "PZ_HEAD_RAIDEN_LOCKED", "RAIDEN_PZ_BODY", 0, "STORM", "STORM_RIGHT", 0, 0},
 };
 
-struct LightDefAmbient pselect_ambient = {
+LightDef pselect_ambient = {
     1, 0, 3, {0.6f, 0.6f, 0.6f, 0.0f},
 };
 
 LightDef* pselect_light_list[3] = {
-    (LightDef*)&pselect_ambient, 0, 0,
+    &pselect_ambient, 0, 0,
 };
 
 static int rnd_sleep_tbl[19] = {
@@ -343,7 +343,7 @@ void pselect_random_select(int player) {
 
     if (_create_mkproc_generic_nostack(0x902C, 0x1F,
                                        p_random_player_select, sizeof(struct RandomSelectPdata),
-                                       (MkHdr**)&pdata) == 0) {
+                                       &pdata) == 0) {
         return;
     }
 
@@ -836,7 +836,7 @@ void pselect_start_code_entry(int player, int port) {
     destroy_mkprocs_pid(player + 0x9026);
     proc = _create_mkproc_generic_bigstack(player + 0x9026, 0x1F,
                                            p_enter_profile_code, sizeof(ProfileCodePdata),
-                                           (MkHdr**)&pdata);
+                                           &pdata);
     eat_switch_edge(port, 2);
     eat_switch_edge(port, 6);
     if (proc == 0) {
@@ -1530,7 +1530,7 @@ static void start_loading_alternate_body(int player) {
     proc_id = player + 0x9035;
     destroy_mkprocs_pid(proc_id);
     if (_create_mkproc_generic_bigstack(proc_id, 0x1F, p_load_alternate_body,
-                                        sizeof(struct AltBodyPdata), (MkHdr**)&pdata) != 0) {
+                                        sizeof(struct AltBodyPdata), &pdata) != 0) {
         pdata->player = player;
     }
 }
@@ -1539,7 +1539,7 @@ static void play_name_sound(int sound_id) {
     struct NameSoundPdata* pdata;
 
     if (_create_mkproc_generic_nostack(0x9029, 0x1F, p_play_name_sound,
-                                       sizeof(struct NameSoundPdata), (MkHdr**)&pdata) != 0) {
+                                       sizeof(struct NameSoundPdata), &pdata) != 0) {
         pdata->sound_id = sound_id;
         pdata->countdown = 0xB4;
     }
@@ -1905,7 +1905,7 @@ static void save_bg_profile(int player) {
     struct BgSaveProfilePdata* pdata;
 
     if (_create_mkproc_generic_bigstack(0x902A, 0x1F, p_save_bg_profile,
-                                        sizeof(struct BgSaveProfilePdata), (MkHdr**)&pdata) == 0) {
+                                        sizeof(struct BgSaveProfilePdata), &pdata) == 0) {
         fire_screen_studio_event(player + 0x1FDD, player + 1);
     } else {
         pdata->player = player;

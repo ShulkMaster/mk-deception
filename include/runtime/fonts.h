@@ -56,7 +56,7 @@ typedef struct FontTableEntry {
 } FontTableEntry;
 
 typedef struct FontStringRow {
-    const char* langs[6];
+    char* langs[6];
 } FontStringRow;
 
 #ifdef __cplusplus
@@ -74,7 +74,7 @@ void unload_font(int slot);
 void init_font_system(void);
 void destroy_fonts(void);
 
-const char* get_string(int id);
+char* get_string(int id);
 
 const char* get_string_ext(const char** table, int max_id, int id);
 

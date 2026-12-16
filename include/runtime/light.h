@@ -11,7 +11,7 @@ typedef struct MkObj MkObj;
 typedef struct LightDef LightDef;
 typedef struct MkxRpLight MkxRpLight;
 
-struct LightDefAmbient {
+struct LightDef {
     int type;
     MkProcEntryFn procFn;
     int flags;
@@ -19,35 +19,22 @@ struct LightDefAmbient {
 };
 
 struct LightDefDirectional {
-    int type;
-    MkProcEntryFn procFn;
-    int flags;
-    RwRGBAReal color;
+    LightDef def;
     Vec angles;
 };
 
 struct LightDefPoint {
-    int type;
-    MkProcEntryFn procFn;
-    int flags;
-    RwRGBAReal color;
+    LightDef def;
     float radius;
     Vec position;
 };
 
-struct LightDef {
-    int type;
-    MkProcEntryFn procFn;
-    int flags;
-    RwRGBAReal color;
-    float field1C;
-    float field20;
-    float field24;
-    float field28;
-    float field2C;
-    float field30;
-    float spotRadius;
-    float coneAngle;
+struct LightDefSpot {
+    LightDef def;
+    Vec position;
+    Vec angles;
+    float radius;
+    float cone_angle;
 };
 
 struct MkxRpLight {
@@ -57,7 +44,8 @@ struct MkxRpLight {
     unsigned int obj_instance;
 };
 
-RETAIL_LAYOUT_CHECK(LightDefSizeCheck, sizeof(LightDef) == 0x3C);
+RETAIL_LAYOUT_CHECK(LightDefSizeCheck, sizeof(LightDef) == 0x1C);
+RETAIL_LAYOUT_CHECK(LightDefSpotSizeCheck, sizeof(struct LightDefSpot) == 0x3C);
 RETAIL_LAYOUT_CHECK(MkxRpLightSizeCheck, sizeof(MkxRpLight) == 0x14);
 
 #define MKX_RPLIGHT_FROM_HDR(hdr_) ((MkxRpLight*)(hdr_))
@@ -66,7 +54,7 @@ int adjust_point_light_associated_with_obj_radius(MkObj* obj, float delta);
 void obj_add_to_skinned_obj_light_list_with_ambient(MkObj* obj, LightDef* def);
 void obj_change_to_bgnd_obj_light_list(MkObj* obj, LightDef* def);
 void obj_change_to_skinned_obj_light_list(MkObj* obj, LightDef* def);
-RpLight* create_spot_light(MkObj* parent, LightDef* def);
+RpLight* create_spot_light(MkObj* parent, struct LightDefSpot* def);
 RpLight* create_default_bgnd_specular_light(void);
 RpLight* create_default_specular_light(void);
 RpLight* get_bgnd_specular_light(void);

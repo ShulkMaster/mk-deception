@@ -61,13 +61,6 @@ struct LightMkList {
     int state;
 };
 
-struct HotAmbientLightDef {
-    int type;
-    MkProcEntryFn proc;
-    int flags;
-    float color[4];
-};
-
 struct FadeMaterialPdata {
     MkHdr hdr;
     MkObj* obj;
@@ -134,7 +127,7 @@ unsigned int uploaded_light_state;
 static MkPtr* limb_bone_list;
 static struct HeadTrackingPdata* pdata_headtracking;
 
-static struct HotAmbientLightDef hot_ambient_light = {
+static LightDef hot_ambient_light = {
     1, 0, 3, {1.0f, 1.0f, 1.0f, 1.0f}
 };
 
@@ -225,7 +218,7 @@ MkSobj* obj_find_child_sobj_by_id(MkObj* obj, unsigned int id, int depth) {
     while (frame != 0) {
         next = frame->next;
         result = rwframe_find_child_sobj_by_id(frame, id, depth);
-        if (result != 0) {
+        if (result) {
             return result;
         }
         frame = next;
@@ -264,7 +257,7 @@ static MkSobj* rwframe_find_child_sobj_by_id(RwFrame* frame, unsigned int id,
         while (child != 0) {
             next = child->next;
             sobj = rwframe_find_child_sobj_by_id(child, id, depth);
-            if (sobj != 0) {
+            if (sobj) {
                 return sobj;
             }
             child = next;
@@ -690,7 +683,7 @@ MkProc* create_mkproc_headtracking(int pid, MkObj* obj, PlyrPdata* target) {
 
     proc = _create_mkproc_generic_nostack(
         pid, 0x14, p_plyr_head_tracking, sizeof(struct HeadTrackingPdata),
-        (MkHdr**)&pdata);
+        &pdata);
     if (proc != 0) {
         proc->pre_destroy = trackhead_prewake;
         proc->destroy_cb = trackhead_postsleep;
@@ -742,8 +735,8 @@ static float p_plyr_head_tracking(void) {
             return 1.0f;
         }
 
-        if (g_game_info.plyr0.slot.mirror_a == obj ||
-            g_game_info.plyr1.slot.mirror_a == obj) {
+        if (g_game_info.plyr0.mirror_a == obj ||
+            g_game_info.plyr1.mirror_a == obj) {
             state = target->state;
             switch (state) {
             case 0x6000:
@@ -996,7 +989,6 @@ static float p_goro_arms_fixup(void) {
 void mirror_guy(MkObj* source, MkObj* mirror, PlyrPdata* pdata) {
     int i;
     PlyrMirrorBoneMap* map;
-    MkObjRef* latch;
     MkObj* linked_obj;
     MkBone* bone;
     RwMatrix* matrix;
@@ -1035,8 +1027,8 @@ void mirror_guy(MkObj* source, MkObj* mirror, PlyrPdata* pdata) {
         RwFrameUpdateObjects(mirror->frame);
     }
 
-    latch = &pdata->mirror_slots->weapon[0].mirror;
-    linked_obj = MK_HDR_LIVE(latch->obj, latch->instance);
+    linked_obj = MK_HDR_LIVE(pdata->mirror_slots->weapon[0].mirror.obj,
+                             pdata->mirror_slots->weapon[0].mirror.instance);
 
     if (linked_obj != 0 && !linked_obj->flags.hidden) {
         matrix = linked_obj->field_24;
@@ -1049,8 +1041,8 @@ void mirror_guy(MkObj* source, MkObj* mirror, PlyrPdata* pdata) {
         RwFrameUpdateObjects(linked_obj->frame);
     }
 
-    latch = &pdata->mirror_slots->weapon[1].mirror;
-    linked_obj = MK_HDR_LIVE(latch->obj, latch->instance);
+    linked_obj = MK_HDR_LIVE(pdata->mirror_slots->weapon[1].mirror.obj,
+                             pdata->mirror_slots->weapon[1].mirror.instance);
 
     if (linked_obj != 0 && !linked_obj->flags.hidden) {
         matrix = linked_obj->field_24;
@@ -1063,8 +1055,7 @@ void mirror_guy(MkObj* source, MkObj* mirror, PlyrPdata* pdata) {
         RwFrameUpdateObjects(linked_obj->frame);
     }
 
-    latch = &pdata->mirror_obj;
-    linked_obj = MK_HDR_LIVE(latch->obj, latch->instance);
+    linked_obj = MK_HDR_LIVE(pdata->mirror_obj.obj, pdata->mirror_obj.instance);
 
     if (linked_obj != 0 && !linked_obj->flags.hidden) {
         matrix = linked_obj->field_24;
@@ -1084,7 +1075,7 @@ void create_shadow_proc(int pid, PlyrPdata* controller, MkObj* source,
     MkProc* proc;
 
     proc = _create_mkproc_generic_nostack(
-        pid, 0x2A, p_shadow_obj, sizeof(struct ShadowPdata), (MkHdr**)&pdata);
+        pid, 0x2A, p_shadow_obj, sizeof(struct ShadowPdata), &pdata);
     if (proc != 0) {
         pdata->source = source;
         pdata->source_instance = source->hdr.instance;
@@ -1238,6 +1229,7 @@ static void limb_bone_calc_world_pos(MkHdr* data) {
     }
     if (pdata->hdr.instance != 0) {
         pdata->hdr.typed_vtbl->destroy(&pdata->hdr);
+        return;
     }
 }
 
@@ -1671,6 +1663,7 @@ void get_bone_relative_pos(MkObj* obj, int bone, Vec* out) {
         out->x = mkbone->parent_matrix->pos.x;
         out->y = mkbone->parent_matrix->pos.y;
         out->z = mkbone->parent_matrix->pos.z;
+        return;
     }
 }
 
@@ -1937,7 +1930,7 @@ MkProc* fade_material(float delta, MkObj* obj, unsigned int sobj_id,
 
     proc = _create_mkproc_generic_nostack(
         0x5010, 0x20, p_fade_material, sizeof(struct FadeMaterialPdata),
-        (MkHdr**)&pdata);
+        &pdata);
     if (pdata != 0) {
         pdata->obj = obj;
         pdata->obj_instance = obj->hdr.instance;
@@ -2540,9 +2533,9 @@ RpMaterial* obj_find_material_with_texture(
     find.name = texture_name;
     find.texture = 0;
     find.material = 0;
-    if (obj->clump != 0) {
+    if (obj->clumps[0] != 0) {
         RpClumpForAllAtomics(
-            obj->clump, atomic_find_texture_callback, &find);
+            obj->clumps[0], atomic_find_texture_callback, &find);
     }
     return find.material;
 }
@@ -2575,7 +2568,7 @@ static RpMaterial* material_find_texture_callback(
 
 RpAtomic* obj_get_1st_atomic(MkObj* obj) {
     RpClumpForAllAtomics(
-        obj->clump, obj_get_1st_atomic_callback, 0);
+        obj->clumps[0], obj_get_1st_atomic_callback, 0);
     return atomic1;
 }
 
@@ -2669,7 +2662,7 @@ void start_obj_proc(void) {
 
 void init_weapon_trail_light_list(void) {
     load_light(
-        (LightDef*)&hot_ambient_light,
+        &hot_ambient_light,
         &weapon_trail_light_list, 0);
 }
 
@@ -2796,9 +2789,9 @@ void update_mkobj(void* obj) {
             &mkobj->ang, matrix);
         changed = 1;
     }
-    if (mkobj->flags.bit09_0 != 0 && mkobj->clump != 0) {
+    if (mkobj->flags.bit09_0 != 0 && mkobj->clumps[0] != 0) {
         RpClumpForAllAtomics(
-            mkobj->clump, AtomicFaceCamera, 0);
+            mkobj->clumps[0], AtomicFaceCamera, 0);
     }
     if (mkobj->flags.moving != 0) {
         mkobj->flags.gravity_enabled = 1;
@@ -2917,7 +2910,7 @@ void vdestroy_mkx_rplight(MkxRpLight* link) {
     RwFrame* frame;
 
     link->hdr.instance = 0;
-    if (RpLightGetWorld(link->light) != 0) {
+    if (RpLightGetWorld(link->light)) {
         RpWorldRemoveLight(World, link->light);
     }
     frame = link->light->object.object.parent;
@@ -3015,7 +3008,7 @@ void destroy_mkobj(MkObj* mkobj) {
             mkobj->clumps[i] = 0;
         }
     }
-    if (mkobj->bones != 0) {
+    if (mkobj->bones) {
         mkobj_destroy_bones(mkobj);
     }
     if (mkobj->cloth_bones != 0) {
@@ -3118,7 +3111,7 @@ ScalePdata* start_scale_proc(MkObj* obj, ScaleScriptEntry* script) {
     ScalePdata* pdata;
 
     _create_mkproc_generic_nostack(
-        0x5022, 0x20, p_scale, sizeof(ScalePdata), (MkHdr**)&pdata);
+        0x5022, 0x20, p_scale, sizeof(ScalePdata), &pdata);
     if (pdata != 0) {
         pdata->obj = obj;
         pdata->obj_instance = obj->hdr.instance;
@@ -3188,7 +3181,7 @@ LimbSet* limb_sever_find_limbset(PlyrInfo* player) {
     LimbSet* result;
 
     result = 0;
-    limb_obj = player->slot.mirror_a;
+    limb_obj = player->mirror_a;
     if (limb_obj != 0) {
         sobj = (MkSobj*)first_mkhdr(&limb_obj->sobj_list);
         if (sobj != 0) {
@@ -3211,16 +3204,16 @@ void limb_sever_reset_limbs(PlyrInfo* player) {
     int i;
 
     limb_set = 0;
-    fighter = player->slot.pdata;
-    if (player->slot.mirror_a != 0) {
-        sobj = (MkSobj*)first_mkhdr(&player->slot.mirror_a->sobj_list);
+    fighter = player->pdata;
+    if (player->mirror_a != 0) {
+        sobj = (MkSobj*)first_mkhdr(&player->mirror_a->sobj_list);
         if (sobj != 0) {
             limb_set = (LimbSet*)sobj->matrices;
         }
     }
 
-    limb = player->slot.mirror_a;
-    for (i = 0; i < (int)player->slot.mirror_a->bone_count; i++) {
+    limb = player->mirror_a;
+    for (i = 0; i < (int)player->mirror_a->bone_count; i++) {
         bone = limb->bones[i];
         bone->parent_matrix = bone->original_parent_matrix;
     }
@@ -3265,7 +3258,7 @@ void limb_sever_reset_limbs(PlyrInfo* player) {
     }
     fighter->attach_proc_list = 0;
 
-    limb_sever_hide_z_meat_chunks_all(player->slot.mirror_a);
+    limb_sever_hide_z_meat_chunks_all(player->mirror_a);
     if (player->player_index == 6 &&
         player->flags_14_bits.alternate_costume == 0) {
         effect = find_pfx_by_name_by_bankowner(
@@ -3274,7 +3267,7 @@ void limb_sever_reset_limbs(PlyrInfo* player) {
             reset_effect_ppfx(effect);
         }
         pfx_spawn_at_bid(
-            "eyelt", player->slot.mirror_a, 0x10);
+            "eyelt", player->mirror_a, 0x10);
         effect = find_pfx_by_name_by_bankowner(
             "eyert", 1U << player->plyr_num);
         if (effect != 0) {
@@ -3282,24 +3275,24 @@ void limb_sever_reset_limbs(PlyrInfo* player) {
         }
         pfx_spawn_at_bid(
             "eyert",
-            player->slot.mirror_a, 0x10);
+            player->mirror_a, 0x10);
     }
 }
 
 void limb_sever_show_z_meat_chunks_all_plyr_num(int plyr) {
     if (plyr == 0) {
-        limb_sever_show_z_meat_chunks_all(g_game_info.plyr0.slot.mirror_a);
+        limb_sever_show_z_meat_chunks_all(g_game_info.plyr0.mirror_a);
     } else if (plyr == 1) {
-        limb_sever_show_z_meat_chunks_all(g_game_info.plyr1.slot.mirror_a);
+        limb_sever_show_z_meat_chunks_all(g_game_info.plyr1.mirror_a);
     }
 }
 
 static unsigned int limb_get_mat_id_offset_for_plyr(MkObj* obj) {
     if (get_player_number(obj) == 0) {
-        if (g_game_info.plyr0.slot.pdata->sidekick_active != 0) {
+        if (g_game_info.plyr0.pdata->sidekick_active != 0) {
             return 0x400;
         }
-    } else if (g_game_info.plyr1.slot.pdata->sidekick_active != 0) {
+    } else if (g_game_info.plyr1.pdata->sidekick_active != 0) {
         return 0x400;
     }
     return 0;
@@ -3464,8 +3457,8 @@ MkObj* obj_sever_limb(
         player = &g_game_info.plyr0;
         severed_type = 0x1005;
     } else if (source->oid == 0x1002) {
-        player = &g_game_info.plyr1;
         severed_type = 0x1006;
+        player = &g_game_info.plyr1;
     } else {
         severed_type = 0x1007;
     }
@@ -3492,7 +3485,7 @@ MkObj* obj_sever_limb(
     sobj_ref = get_mkptr_not_owns_mkhdr(&sobj->hdr);
     insert_mkptr(sobj_ref, &severed->sobj_list);
     severed->matrix_indices = get_mem(15 * sizeof(int));
-    if (severed->matrix_indices == 0) {
+    if (!severed->matrix_indices) {
         if (severed->hdr.instance != 0) {
             severed->hdr.typed_vtbl->destroy(&severed->hdr);
         }
@@ -3501,7 +3494,7 @@ MkObj* obj_sever_limb(
     severed->flipped_bone_map = source->flipped_bone_map;
     severed->bone_count = source->bone_count;
     severed->bones = get_mem(severed->bone_count * sizeof(MkBone*));
-    if (severed->bones == 0) {
+    if (!severed->bones) {
         if (severed->hdr.instance != 0) {
             severed->hdr.typed_vtbl->destroy(&severed->hdr);
         }
@@ -3624,7 +3617,7 @@ MkObj* obj_sever_limb(
                     };
 
                     mk_insert(&chain->hdr, &fgnd_mkobj_list);
-                    specskin_initialize_clump(chain->clump);
+                    specskin_initialize_clump(chain->clumps[0]);
                     chain->light_flags = source->light_flags;
                     mk_insert(&chain->hdr, &source->child_list);
                     update_mkobj(chain);
@@ -3868,7 +3861,7 @@ MkObj* get_mkobj(int type, RpClump* clump) {
     obj = get_mkobj_frame(type, clump->object.parent);
     if (obj != 0) {
         obj->clump_count = 1;
-        obj->clump = clump;
+        obj->clumps[0] = clump;
     }
     return obj;
 }

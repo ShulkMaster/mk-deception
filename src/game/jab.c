@@ -1808,7 +1808,7 @@ void jab_start_jade_boomerang_throw(
                 if (live_proc == 0) {
                     bind_proc = _create_mkproc_generic_nostack(
                         JADE_BIND_PID, 0x1F, p_bind_obj_to_obj_bone,
-                        sizeof(struct JadeBindPdata), (MkHdr**)&pdata);
+                        sizeof(struct JadeBindPdata), &pdata);
                 }
                 if (live_proc != 0) {
                     pdata = (struct JadeBindPdata*)pdata_of_proc(live_proc);
@@ -1858,9 +1858,9 @@ void jab_release_jade_boomerang(MkProcLatch* proc_ref) {
 }
 
 void obj_scale_over_time(MkObj* object, Vec* target, float ticks) {
+    float delta_x;
     float delta_y;
     float delta_z;
-    float delta_x;
 
     object->flags.scale_active = 1;
 
@@ -1939,7 +1939,7 @@ void jab_attach_drink_obj_to_hand(
 
     player = get_my_plyr_obj();
     drink->light_flags = player->light_flags;
-    specskin_initialize_clump(drink->clump);
+    specskin_initialize_clump(drink->clumps[0]);
     matcher = start_bone_matcher(
         player, 0x19, drink, 0, 0.0f);
     if (matcher != 0) {
@@ -1952,7 +1952,7 @@ void jab_attach_drink_obj_to_hand(
 
 void jab_destroy_drink_obj_in_hand(void) {
     if (get_mode_of_play() == 8) {
-        one_shot_script_func(g_game_info.plyr1.slot.pdata->cmo, 0x16, 1);
+        one_shot_script_func(g_game_info.plyr1.pdata->cmo, 0x16, 1);
     }
 }
 
@@ -2016,7 +2016,7 @@ void jab_shake_dragon_king(float distance, float speed) {
     if (object != 0 &&
         _create_mkproc_generic_nostack(
             DRAGON_KING_SHAKE_PID, 0x1F, p_dk_death_shake,
-            sizeof(struct DragonKingShakePdata), (MkHdr**)&pdata) != 0 &&
+            sizeof(struct DragonKingShakePdata), &pdata) != 0 &&
         pdata != 0) {
         zero_pdata_payload(sizeof(struct DragonKingShakePdata), &pdata->hdr);
         pdata->object = object;
@@ -2094,7 +2094,7 @@ void jab_flash_screen(int count, float off_time, float on_time) {
 
     if (_create_mkproc_generic_tinystack(
             FLASH_SCREEN_PID, 0x1F, p_flash_screen, sizeof(struct FlashScreenPdata),
-            (MkHdr**)&pdata) != 0 &&
+            &pdata) != 0 &&
         pdata != 0) {
         zero_pdata_payload(sizeof(struct FlashScreenPdata), &pdata->hdr);
         pdata->count = count;
@@ -2138,7 +2138,7 @@ MkObj* jab_attach_point_light_to_obj_bone(
     if (light != 0) {
         proc = _create_mkproc_generic_tinystack(
             POINT_LIGHT_TRACKER_PID, 0x1F, p_jab_point_light_tracker,
-            sizeof(struct JabPointLightPdata), (MkHdr**)&pdata);
+            sizeof(struct JabPointLightPdata), &pdata);
         if (proc == 0) {
             if (light->hdr.instance != 0U) {
                 light->hdr.typed_vtbl->destroy(&light->hdr);

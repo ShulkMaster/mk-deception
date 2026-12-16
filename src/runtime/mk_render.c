@@ -10,11 +10,10 @@
 #include "rw/rwcamera_internal.h"
 
 struct TranslNodeFlagBits {
-    unsigned char black : 1;
-    unsigned char pfx : 1;
-    unsigned char pfx_clone : 1;
-    unsigned char pad_high : 5;
-    unsigned char pad[3];
+    unsigned int black : 1;
+    unsigned int pfx : 1;
+    unsigned int pfx_clone : 1;
+    unsigned int pad_high : 29;
 };
 
 union TranslNodeFlags {
@@ -41,7 +40,7 @@ static int in_batch;
 static void BTreeInsert(struct TranslSortNode* node);
 static void btree_render(struct TranslSortNode* node);
 
-static inline void BTreeLeftRotate(struct TranslSortNode* node) {
+static void BTreeLeftRotate(struct TranslSortNode* node) {
     struct TranslSortNode* right = node->right;
     node->right = right->left;
     if (right->left != 0) {
@@ -59,7 +58,7 @@ static inline void BTreeLeftRotate(struct TranslSortNode* node) {
     node->parent = right;
 }
 
-static inline void BTreeRightRotate(struct TranslSortNode* node) {
+static void BTreeRightRotate(struct TranslSortNode* node) {
     struct TranslSortNode* left = node->left;
     node->left = left->right;
     if (left->right != 0) {

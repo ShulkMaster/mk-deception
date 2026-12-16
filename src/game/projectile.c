@@ -81,7 +81,7 @@ static MkProc* start_projectile_end_script(
     script_data = 0;
     process = _create_mkproc_generic_tinystack(
         0xB00A, 0x1F, p_proj_end_run_script,
-        sizeof(struct ProjectileScriptPdata), (MkHdr**)&script_data);
+        sizeof(struct ProjectileScriptPdata), &script_data);
     if (process != 0 && script_data != 0) {
         script_data->owner = owner;
         script_data->opponent = opponent;
@@ -169,13 +169,13 @@ static void call_projectile_hit_script(struct ProjectilePdata* projectile) {
         source = MK_HDR_LIVE(
             projectile->source_object, projectile->source_object_instance);
         if (source != 0) {
-            if (source == g_game_info.plyr0.slot.mirror_a) {
+            if (source == g_game_info.plyr0.mirror_a) {
                 process = start_projectile_end_script(
-                    g_game_info.plyr0.slot.pdata, projectile->target.impaled_target,
+                    g_game_info.plyr0.pdata, projectile->target.impaled_target,
                     projectile->hit_script_index);
             } else {
                 process = start_projectile_end_script(
-                    g_game_info.plyr1.slot.pdata, projectile->target.impaled_target,
+                    g_game_info.plyr1.pdata, projectile->target.impaled_target,
                     projectile->hit_script_index);
             }
             if (process != 0) {
@@ -209,13 +209,13 @@ static void call_projectile_block_script(struct ProjectilePdata* projectile) {
         source = MK_HDR_LIVE(
             projectile->source_object, projectile->source_object_instance);
         if (source != 0) {
-            if (source == g_game_info.plyr0.slot.mirror_a) {
+            if (source == g_game_info.plyr0.mirror_a) {
                 process = start_projectile_end_script(
-                    g_game_info.plyr0.slot.pdata, projectile->target.impaled_target,
+                    g_game_info.plyr0.pdata, projectile->target.impaled_target,
                     projectile->block_script_index);
             } else {
                 process = start_projectile_end_script(
-                    g_game_info.plyr1.slot.pdata, projectile->target.impaled_target,
+                    g_game_info.plyr1.pdata, projectile->target.impaled_target,
                     projectile->block_script_index);
             }
             if (process != 0) {
@@ -249,13 +249,13 @@ static void call_projectile_hit_gnd_script(struct ProjectilePdata* projectile) {
         source = MK_HDR_LIVE(
             projectile->source_object, projectile->source_object_instance);
         if (source != 0) {
-            if (source == g_game_info.plyr0.slot.mirror_a) {
+            if (source == g_game_info.plyr0.mirror_a) {
                 process = start_projectile_end_script(
-                    g_game_info.plyr0.slot.pdata, projectile->target.impaled_target,
+                    g_game_info.plyr0.pdata, projectile->target.impaled_target,
                     projectile->ground_script_index);
             } else {
                 process = start_projectile_end_script(
-                    g_game_info.plyr1.slot.pdata, projectile->target.impaled_target,
+                    g_game_info.plyr1.pdata, projectile->target.impaled_target,
                     projectile->ground_script_index);
             }
             if (process != 0) {
@@ -285,13 +285,13 @@ static void call_projectile_end_script(struct ProjectilePdata* projectile) {
         source = MK_HDR_LIVE(
             projectile->source_object, projectile->source_object_instance);
         if (source != 0) {
-            if (source == g_game_info.plyr0.slot.mirror_a) {
+            if (source == g_game_info.plyr0.mirror_a) {
                 process = start_projectile_end_script(
-                    g_game_info.plyr0.slot.pdata, projectile->target.impaled_target,
+                    g_game_info.plyr0.pdata, projectile->target.impaled_target,
                     projectile->end_callback_index);
             } else {
                 process = start_projectile_end_script(
-                    g_game_info.plyr1.slot.pdata, projectile->target.impaled_target,
+                    g_game_info.plyr1.pdata, projectile->target.impaled_target,
                     projectile->end_callback_index);
             }
             if (process != 0) {
@@ -456,7 +456,7 @@ static float p_ground_target_collide(void) {
     proj_pdata->target.impaled_target->his_plyr_pdata->saved_position.x = object->pos.value.x;
     proj_pdata->target.impaled_target->his_plyr_pdata->saved_position.y = object->pos.value.y;
     proj_pdata->target.impaled_target->his_plyr_pdata->saved_position.z = object->pos.value.z;
-    if (proj_pdata->target.impaled_target == g_game_info.plyr0.slot.pdata) {
+    if (proj_pdata->target.impaled_target == g_game_info.plyr0.pdata) {
         player_info = &g_game_info.plyr0;
     } else {
         player_info = &g_game_info.plyr1;
@@ -551,9 +551,9 @@ float p_remote_hit(void) {
 
 static void trial_collision_check(int collision, MkObj* target) {
     if (collision == 1 || collision == 2) {
-        trial_state_collision_check(0, target == g_game_info.plyr0.slot.mirror_a ? 1 : 0);
+        trial_state_collision_check(0, target == g_game_info.plyr0.mirror_a ? 1 : 0);
     } else if (collision == 0) {
-        trial_state_collision_check(1, target == g_game_info.plyr0.slot.mirror_a ? 1 : 0);
+        trial_state_collision_check(1, target == g_game_info.plyr0.mirror_a ? 1 : 0);
     }
 }
 
@@ -673,7 +673,7 @@ static float p_projectile_handler(void) {
 
             if (object->pos.value.y < 0.2f + g_game_info.ground_height) {
                 trial_state_collision_check(
-                    0, target == g_game_info.plyr0.slot.mirror_a);
+                    0, target == g_game_info.plyr0.mirror_a);
                 call_projectile_hit_gnd_script(proj_pdata);
                 if (proj_pdata->flight_sound != 0) {
                     snd_req(proj_pdata->flight_sound);
@@ -1080,7 +1080,7 @@ static MkProc* start_proj_obj_watch(MkObj* object) {
 
     process = _create_mkproc_generic_tinystack(
         0xB013, 0x1F, p_proj_obj_watch,
-        sizeof(struct ProjectileWatchPdata), (MkHdr**)&watch);
+        sizeof(struct ProjectileWatchPdata), &watch);
     if (process == 0) {
         return 0;
     }
@@ -1122,7 +1122,7 @@ static MkObj* start_projectile_from_specific_plyr_bone(
     }
     process = _create_mkproc_generic_tinystack(
         0x2026, 0x1F, p_projectile_handler,
-        sizeof(struct ProjectilePdata), (MkHdr**)&projectile);
+        sizeof(struct ProjectilePdata), &projectile);
     if (process == 0) {
         if (object != existing_object && object->hdr.instance != 0) {
             object->hdr.typed_vtbl->destroy(&object->hdr);
@@ -1215,7 +1215,7 @@ MkObj* set_active_projectile_tracking_light(LightDef* definition) {
         if (light != 0) {
             process = _create_mkproc_generic_tinystack(
                 0x2026, 0x1F, p_point_light_follower,
-                sizeof(struct ProjectileFollowerPdata), (MkHdr**)&follower);
+                sizeof(struct ProjectileFollowerPdata), &follower);
             if (process == 0) {
                 if (light->hdr.instance != 0) {
                     light->hdr.typed_vtbl->destroy(&light->hdr);

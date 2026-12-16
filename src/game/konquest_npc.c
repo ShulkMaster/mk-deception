@@ -311,7 +311,7 @@ static float p_hero_turn_and_face(void);
 void make_collision_volume_for_npc(KonquestNpc* npc);
 static float p_blood_fall_control(void);
 
-static inline int is_it_safe_to_make_this_npc_invisible(KonquestNpc* npc) {
+static int is_it_safe_to_make_this_npc_invisible(KonquestNpc* npc) {
     if (npc->reaction_active) {
         return 0;
     }
@@ -460,7 +460,7 @@ static inline void npc_launch_waypoint_script(
     struct KonquestWaypointScriptPdata* pdata;
     MkProc* proc = _create_mkproc_generic_tinystack(
         0xA017, KONQUEST_NPC_PROC_PRIORITY, p_npc_waypoint_script,
-        sizeof(*pdata), (MkHdr**)&pdata);
+        sizeof(*pdata), &pdata);
 
     if (proc != 0) {
         set_process_as_scriptable(proc);
@@ -538,7 +538,7 @@ static void save_script_stack(KonquestNpc* npc, CmdScript* script) {
     active_cmdscript = saved_script;
 }
 
-static inline void npc_remove_from_visible_list(KonquestNpc* npc) {
+static void npc_remove_from_visible_list(KonquestNpc* npc) {
     int index;
 
     for (index = 0; index < 15; index++) {
@@ -605,7 +605,7 @@ static unsigned int find_mouth_wiff_artid(MkObj* object) {
     search.texture_name[0] = 0;
     search.root = "kon_mouth0";
     RpClumpForAllAtomics(
-        object->clump, AtomicFindTextureWithRootString, &search);
+        object->clumps[0], AtomicFindTextureWithRootString, &search);
     if (search.texture_name[0] != 0) {
         unsigned int art_id;
 
@@ -933,7 +933,7 @@ static void npc_manager_find_model_for_npc(KonquestNpc* npc) {
                             npc->art_id != -1) {
                             lip_texture = append_wiff_to_clump_material_id(
                                 0x6002B, npc->art_id,
-                                npc->animation->object->clump, 1);
+                                npc->animation->object->clumps[0], 1);
                             if (lip_texture != 0) {
                                 manager->models[index].texture_latch.atc = lip_texture;
                                 manager->models[index].texture_latch.instance =
@@ -1023,7 +1023,7 @@ static void npc_manager_load_new_npc_model(KonquestNpc* npc) {
         }
         if (npc->art_id != 0 && npc->art_id != -1) {
             lip_texture = append_wiff_to_clump_material_id(
-                0x6002B, npc->art_id, object->clump, 1);
+                0x6002B, npc->art_id, object->clumps[0], 1);
         }
     }
 
@@ -1227,7 +1227,7 @@ void npc_make_visible(KonquestNpc* npc) {
     if (npc->animation == 0) {
         MkProc* proc = _create_mkproc_generic_bigstack(
             0xA002, 8, p_npc_proc, sizeof(*animation),
-            (MkHdr**)&animation);
+            &animation);
 
         if (proc != 0) {
             set_process_as_scriptable(proc);
@@ -1550,34 +1550,33 @@ static void npc_set_path(
         npc->path->current_waypoint = -1;
         npc->path->target_waypoint = waypoint;
         npc->path->previous_waypoint = -1;
-        return;
-    }
-
-    npc->path->current_waypoint = waypoint;
-    npc->path->target_waypoint = waypoint;
-    npc->path->previous_waypoint = waypoint;
-    if (waypoints != 0) {
-        struct KonquestPathData* script_path;
-        KonquestWaypoint* script_waypoints;
-
-        set_npc_position(npc, &waypoints[waypoint].position);
-        script_path = npc->path;
-        script_index = script_path->current_waypoint;
-        script_waypoints = script_path->waypoints;
-        if (script_waypoints != 0 &&
-            script_waypoints[script_index].script_function != 0) {
-            npc_launch_waypoint_script(npc, script_index);
-        }
     } else {
-        npc->data->position.x = npc->initial_position.x;
-        npc->data->position.y = npc->initial_position.y;
-        npc->data->position.z = npc->initial_position.z;
-        npc->tile_index = get_tile_from_position(&npc->initial_position);
-        if (npc_event_has_active_animation(npc) != 0) {
-            npc->animation->object->flags.pin_animation = 0;
-            npc->animation->object->pos.value.x = npc->initial_position.x;
-            npc->animation->object->pos.value.y = npc->initial_position.y;
-            npc->animation->object->pos.value.z = npc->initial_position.z;
+        npc->path->current_waypoint = waypoint;
+        npc->path->target_waypoint = waypoint;
+        npc->path->previous_waypoint = waypoint;
+        if (waypoints != 0) {
+            struct KonquestPathData* script_path;
+            KonquestWaypoint* script_waypoints;
+
+            set_npc_position(npc, &waypoints[waypoint].position);
+            script_path = npc->path;
+            script_index = script_path->current_waypoint;
+            script_waypoints = script_path->waypoints;
+            if (script_waypoints != 0 &&
+                script_waypoints[script_index].script_function != 0) {
+                npc_launch_waypoint_script(npc, script_index);
+            }
+        } else {
+            npc->data->position.x = npc->initial_position.x;
+            npc->data->position.y = npc->initial_position.y;
+            npc->data->position.z = npc->initial_position.z;
+            npc->tile_index = get_tile_from_position(&npc->initial_position);
+            if (npc_event_has_active_animation(npc) != 0) {
+                npc->animation->object->flags.pin_animation = 0;
+                npc->animation->object->pos.value.x = npc->initial_position.x;
+                npc->animation->object->pos.value.y = npc->initial_position.y;
+                npc->animation->object->pos.value.z = npc->initial_position.z;
+            }
         }
     }
 }
@@ -2464,34 +2463,35 @@ static void npc_event_setup(KonquestNpc* npc) {
 }
 
 static void npc_invisible_update(KonquestNpc* npc) {
-    if (konquest_editor_mode_on == 0) {
-        int previous_state;
+    int previous_state;
 
+    if (konquest_editor_mode_on != 0) {
+        return;
+    }
         g_active_npc = npc;
-        if (npc->skip_visibility == 0) {
-            npc_resolve_events(npc);
-            previous_state = npc->state;
-            if (npc->events[previous_state].script_function != 0) {
-                ScriptSlot* slot;
-                unsigned int script_function;
+    if (npc->skip_visibility == 0) {
+        npc_resolve_events(npc);
+        previous_state = npc->state;
+        if (npc->events[previous_state].script_function != 0) {
+            ScriptSlot* slot;
+            unsigned int script_function;
 
-                if (npc->wait_ticks == 0.0f) {
-                    npc_event_setup(npc);
-                }
-                cmdscript_set_parameters(active_cmdscript, 1, npc->data);
-                slot = konquest_pdata->script_owner;
-                script_function =
-                    npc->events[npc->state].script_function;
-                npc_cmdscript_setup_execution(slot, script_function);
-                cmdscript_execute(konquest_pdata->script_owner);
-                if (*active_cmdscript->pc == 0 &&
-                    previous_state == npc->state) {
-                    npc_force_state_for_npc(npc, 0);
-                }
+            if (npc->wait_ticks == 0.0f) {
+                npc_event_setup(npc);
+            }
+            cmdscript_set_parameters(active_cmdscript, 1, npc->data);
+            slot = konquest_pdata->script_owner;
+            script_function =
+                npc->events[npc->state].script_function;
+            npc_cmdscript_setup_execution(slot, script_function);
+            cmdscript_execute(konquest_pdata->script_owner);
+            if (*active_cmdscript->pc == 0 &&
+                previous_state == npc->state) {
+                npc_force_state_for_npc(npc, 0);
             }
         }
-        g_active_npc = 0;
     }
+    g_active_npc = 0;
 }
 
 float p_npc_manager(void) {
@@ -2678,7 +2678,7 @@ static MkProc* create_npc_manager_process(void) {
     proc = find_mkproc_pid(0xA014);
     if (proc == 0) {
         proc = _create_mkproc_generic_nostack(
-            0xA014, KONQUEST_NPC_PROC_PRIORITY, p_npc_manager, sizeof(*manager), (MkHdr**)&manager);
+            0xA014, KONQUEST_NPC_PROC_PRIORITY, p_npc_manager, sizeof(*manager), &manager);
         if (proc != 0) {
             zero_pdata_payload(sizeof(*manager), &manager->hdr);
             manager->visible_tile_set = konquest_pdata->current_tile;
@@ -2954,9 +2954,10 @@ static void npc_resolve_events(KonquestNpc* npc) {
     if (mode == 4 || mode == 3) {
         return;
     }
-    if ((monk == 0 || monk->state != 7) &&
-        npc->ignore_events == 0 &&
-        npc->skip_visibility == 0) {
+    if (monk != 0 && monk->state == 7) {
+        return;
+    }
+    if (npc->ignore_events == 0 && npc->skip_visibility == 0) {
         if (npc->state_change_pending != 0) {
             npc->state_change_pending = 0;
             return;
@@ -3477,7 +3478,7 @@ void npc_turn_and_face_player(int turn_player) {
         if (turn_proc == 0) {
             turn_proc = _create_mkproc_generic_nostack(
                 0xA01E, KONQUEST_NPC_PROC_PRIORITY, p_turn_and_face,
-                sizeof(struct TurnAndFacePdata), (MkHdr**)&pdata);
+                sizeof(struct TurnAndFacePdata), &pdata);
             if (turn_proc != 0) {
                 pdata->target_kind = 0xA002;
                 pdata->target.npc = g_active_npc;
@@ -3496,7 +3497,7 @@ void npc_turn_and_face_player(int turn_player) {
         if (turn_player != 0) {
             turn_proc = _create_mkproc_generic_nostack(
                 0xA01E, KONQUEST_NPC_PROC_PRIORITY, p_turn_and_face,
-                sizeof(struct TurnAndFacePdata), (MkHdr**)&pdata);
+                sizeof(struct TurnAndFacePdata), &pdata);
             if (turn_proc != 0) {
                 pdata->target.object = monk;
                 pdata->saved_pin_animation =
@@ -3540,7 +3541,7 @@ void npc_turn_and_face_angle(KonquestNpc* npc, float angle) {
 
         turn_proc = _create_mkproc_generic_nostack(
             0xA01E, KONQUEST_NPC_PROC_PRIORITY, p_turn_and_face,
-            sizeof(struct TurnAndFacePdata), (MkHdr**)&pdata);
+            sizeof(struct TurnAndFacePdata), &pdata);
         if (turn_proc != 0) {
             pdata->angle = angle;
             pdata->saved_pin_animation =
@@ -3600,7 +3601,7 @@ void hero_turn_to_face_position(const Vec* position) {
         angle = gxMathArcTanYX(direction.x, direction.z);
         if (_create_mkproc_generic_nostack(
                 0xA01E, KONQUEST_NPC_PROC_PRIORITY, p_hero_turn_and_face,
-                sizeof(*pdata), (MkHdr**)&pdata) != 0) {
+                sizeof(*pdata), &pdata) != 0) {
             pdata->angle = angle;
             pdata->target.object = hero;
         }
@@ -3640,33 +3641,32 @@ void npc_turn_and_face_next_waypoint(void) {
     if (g_active_npc->path == 0) {
         return;
     }
-    if (MK_LIVE(g_active_npc->turn_proc, g_active_npc->turn_proc_instance) != 0) {
-        return;
-    }
-    if (npc_event_has_active_animation(g_active_npc) == 1) {
-        turn_immediately = g_active_npc->wait_for_animation == 0;
-    } else {
-        turn_immediately = 1;
-    }
-    if (turn_immediately != 0) {
-        g_active_npc->data->angle_y = npc_find_angle_to_next_waypoint(g_active_npc);
-        return;
-    }
+    if (MK_LIVE(g_active_npc->turn_proc, g_active_npc->turn_proc_instance) == 0) {
+        if (npc_event_has_active_animation(g_active_npc) == 1) {
+            turn_immediately = !g_active_npc->wait_for_animation;
+        } else {
+            turn_immediately = 1;
+        }
+        if (turn_immediately != 0) {
+            g_active_npc->data->angle_y = npc_find_angle_to_next_waypoint(g_active_npc);
+            return;
+        }
 
-    proc = _create_mkproc_generic_nostack(
-        0xA01E, KONQUEST_NPC_PROC_PRIORITY, p_turn_and_face, sizeof(*pdata), (MkHdr**)&pdata);
-    if (proc != 0) {
-        pdata->angle = npc_find_angle_to_next_waypoint(g_active_npc);
-        pdata->target_kind = 0xA002;
-        pdata->target.npc = g_active_npc;
-        pdata->use_angle = 1;
-        g_active_npc->turn_proc = proc;
-        g_active_npc->turn_proc_instance = proc->instance;
-    }
-    while (MK_LIVE(g_active_npc->turn_proc, g_active_npc->turn_proc_instance) != 0) {
-        npc_ani_1_frame();
-        _mkproc_sleep_ticks = 1.0f;
-        aproc->vtbl->sleep();
+        proc = _create_mkproc_generic_nostack(
+            0xA01E, KONQUEST_NPC_PROC_PRIORITY, p_turn_and_face, sizeof(*pdata), &pdata);
+        if (proc != 0) {
+            pdata->angle = npc_find_angle_to_next_waypoint(g_active_npc);
+            pdata->target_kind = 0xA002;
+            pdata->target.npc = g_active_npc;
+            pdata->use_angle = 1;
+            g_active_npc->turn_proc = proc;
+            g_active_npc->turn_proc_instance = proc->instance;
+        }
+        while (MK_LIVE(g_active_npc->turn_proc, g_active_npc->turn_proc_instance) != 0) {
+            npc_ani_1_frame();
+            _mkproc_sleep_ticks = 1.0f;
+            aproc->vtbl->sleep();
+        }
     }
 }
 
@@ -3850,6 +3850,7 @@ void npc_blend_to_ani_string(int* animation_ids) {
     if (aproc->pid == 0xA014) {
         if (g_active_npc->wait_ticks > 0.0f) {
             npc_suspend_cmdscript();
+            return;
         } else {
             g_active_npc->queued_animation =
                 get_animation(animation_ids[count - 1]);
@@ -3860,6 +3861,7 @@ void npc_blend_to_ani_string(int* animation_ids) {
                 g_active_npc->queued_animation->frame_count /
                     g_active_npc->animation_speed;
             npc_suspend_cmdscript();
+            return;
         }
     } else if (g_active_npc->animation != 0) {
         AnimPdata* animation =
@@ -4472,7 +4474,7 @@ void npc_lip_synch(int sound_id, LipSyncKeyframe* keyframes) {
     }
     if (_create_mkproc_generic_nostack(
             0x8232, KONQUEST_NPC_PROC_PRIORITY, p_do_lip_synch, sizeof(*lip),
-            (MkHdr**)&lip) != 0) {
+            &lip) != 0) {
         AniTextureControl* texture;
         struct KonquestNpcAnimState* animation;
 
@@ -5371,7 +5373,7 @@ KonquestNpc* konquest_make_monk_an_npc(void) {
     if (npc->animation == 0) {
         MkProc* proc = _create_mkproc_generic_bigstack(
             0xA002, 8, p_npc_idle, sizeof(*animation),
-            (MkHdr**)&animation);
+            &animation);
 
         if (proc != 0) {
             AniTextureControl* texture;
@@ -5715,7 +5717,7 @@ void npc_start_blood_fall(void) {
     }
     proc = _create_mkproc_generic_nostack(
         0x601B, KONQUEST_NPC_PROC_PRIORITY, p_blood_fall_control, sizeof(*pdata),
-        (MkHdr**)&pdata);
+        &pdata);
     if (proc == 0) {
         return;
     }
@@ -5935,7 +5937,7 @@ void make_damashi_npc(MkObj* object) {
     if (npc->animation == 0) {
         MkProc* proc = _create_mkproc_generic_bigstack(
             0xA002, 8, p_npc_idle, sizeof(*animation),
-            (MkHdr**)&animation);
+            &animation);
 
         if (proc != 0) {
             AnimPdata* animation_pdata;

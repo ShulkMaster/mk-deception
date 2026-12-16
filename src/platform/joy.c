@@ -301,8 +301,8 @@ float p_joy_loop(void) {
 }
 
 float p_joy_entry(void) {
-    float playback_rate = plyr_anim_pdata->step;
     int saved_state = plyr_pdata->state;
+    float playback_rate = plyr_anim_pdata->step;
     float old_step = plyr_anim_pdata->old_step;
     float transition_step = plyr_anim_pdata->transition_step;
     int waited;

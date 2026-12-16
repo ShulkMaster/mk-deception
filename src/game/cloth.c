@@ -178,7 +178,7 @@ static MkObj* start_axis_indicator(
 
         if (track != 0) {
             proc = _create_mkproc_generic_nostack(
-                0x5004, 0x17, track, sizeof(struct AxisPdata), (MkHdr**)&pdata);
+                0x5004, 0x17, track, sizeof(struct AxisPdata), &pdata);
             if (pdata != 0) {
                 proc->pre_destroy = pw_axis;
                 proc->destroy_cb = ps_axis;
@@ -444,8 +444,8 @@ void cloth_bones_init_by_tbl(
             cloth_bone->active = 1;
             bone = cloth_bone->bone;
             bone->flags.hierarchy_driven = 1;
-            if (object == g_game_info.plyr0.slot.mirror_a ||
-                object == g_game_info.plyr1.slot.mirror_a) {
+            if (object == g_game_info.plyr0.mirror_a ||
+                object == g_game_info.plyr1.mirror_a) {
                 if (table[index].initial_x != 0.0f) {
                     table[index].initial_x = 0.0f;
                 }
@@ -1511,7 +1511,7 @@ void mks_bgnd_start_wind(float x, float y, float z) {
         0x2B,
         p_wind,
         sizeof(struct ClothWindPdata),
-        (MkHdr**)&pdata);
+        &pdata);
     if (proc != 0) {
         if (g_game_info.bgnd_obj != 0) {
             mk_insert(&proc->hdr, &g_game_info.bgnd_obj->child_list);

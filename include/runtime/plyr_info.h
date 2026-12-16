@@ -74,8 +74,8 @@ struct FighterRuntimeData {
     float fields_88[4];
     const char* chess_animation_section;
     void* table_9C;
-    const char* const* effect_banks;
-    const char* const* alternate_effect_banks;
+    char** effect_banks;
+    char** alternate_effect_banks;
     int puzzle_supermove_index;
     Vec* half_sever_velocities;
     void* table_B0;
@@ -101,12 +101,6 @@ typedef struct GlobalPlayerEntry {
     const char* model_script;
 } GlobalPlayerEntry;
 
-typedef struct FighterSlot {
-    struct PlyrPdata* pdata;
-    MkObj* mirror_a;
-    MkObj* mirror_b;
-} FighterSlot;
-
 typedef struct PlyrInfoFlags14 {
     unsigned int alternate_costume : 1;
     unsigned int alternate_palette : 1;
@@ -130,7 +124,9 @@ typedef struct PlyrInfo {
     int field_48;
     StringObjLatch name_latch;
     int player_index;
-    FighterSlot slot;
+    struct PlyrPdata* pdata;
+    MkObj* mirror_a;
+    MkObj* mirror_b;
     MkProc* idle_proc;
     MkProc* field_68;
 } PlyrInfo;

@@ -6,12 +6,10 @@
 typedef union SpecularMaterialFlags {
     unsigned int word;
     struct {
-        signed char hidden : 1;
-        signed char reflectionPass : 1;
-        signed char cullFront : 1;
-        signed char swapMode : 1;
-        unsigned char reserved : 4;
-        unsigned char field_0x01[3];
+        int hidden : 1;
+        int reflectionPass : 1;
+        int cullFront : 1;
+        int swapMode : 1;
     } bits;
     struct {
         unsigned char value;
@@ -19,11 +17,9 @@ typedef union SpecularMaterialFlags {
     } raw;
     /* GQNE5D skin rendering reads these two signed one-bit fields. */
     struct {
-        signed char hidden : 1;
-        signed char reserved_1_3 : 3;
-        signed char deferred : 1;
-        signed char reserved_5_7 : 3;
-        unsigned char field_0x01[3];
+        int hidden : 1;
+        int reserved_1_3 : 3;
+        int deferred : 1;
     } skinRender;
 } SpecularMaterialFlags;
 

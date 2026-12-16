@@ -503,7 +503,7 @@ static int nb_which_side(PlyrPdata* fighter, BgndNpc* hit) {
     int use_left_reaction;
 
     use_left_reaction = 0;
-    current_object = fighter->plyr_info->slot.mirror_a;
+    current_object = fighter->plyr_info->mirror_a;
     plyr_obj = current_object;
     his_obj = fighter->his_obj;
     plyr_anim_pdata = &fighter->saved_anim;
@@ -533,11 +533,11 @@ static int nb_npc_hurt_player(
     float facing_length_inverse;
     float alignment;
 
-    player_object = g_game_info.plyr0.slot.mirror_a;
-    fighter = g_game_info.plyr0.slot.pdata;
+    player_object = g_game_info.plyr0.mirror_a;
+    fighter = g_game_info.plyr0.pdata;
     if (player_index == 1) {
-        player_object = g_game_info.plyr1.slot.mirror_a;
-        fighter = g_game_info.plyr1.slot.pdata;
+        player_object = g_game_info.plyr1.mirror_a;
+        fighter = g_game_info.plyr1.pdata;
     }
 
     random_hit(0xD);

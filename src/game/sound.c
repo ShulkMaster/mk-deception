@@ -355,7 +355,7 @@ void start_sound_tracking_process(MkPtr** sound_list) {
     MkProc* proc;
 
     proc = _create_mkproc_generic_tinystack(
-        0x8227, 0x1F, p_track_sound, sizeof(SoundTrackerPdata), (MkHdr**)&pdata);
+        0x8227, 0x1F, p_track_sound, sizeof(SoundTrackerPdata), &pdata);
     if (proc != 0 && pdata != 0) {
         pdata->sound_list = sound_list;
     }
@@ -828,19 +828,19 @@ static int get_indirect_bank(unsigned int indirect_bank) {
 
     switch (indirect_bank) {
     case 0x01000000:
-        fighter = g_game_info.plyr0.slot.pdata;
+        fighter = g_game_info.plyr0.pdata;
         if (fighter != 0 && fighter->runtime_data != 0) bank = fighter->runtime_data->fields_60[0];
         break;
     case 0x01000001:
-        fighter = g_game_info.plyr0.slot.pdata;
+        fighter = g_game_info.plyr0.pdata;
         if (fighter != 0 && fighter->runtime_data != 0) bank = fighter->runtime_data->fields_60[1];
         break;
     case 0x01000002:
-        fighter = g_game_info.plyr1.slot.pdata;
+        fighter = g_game_info.plyr1.pdata;
         if (fighter != 0 && fighter->runtime_data != 0) bank = fighter->runtime_data->fields_60[0];
         break;
     case 0x01000003:
-        fighter = g_game_info.plyr1.slot.pdata;
+        fighter = g_game_info.plyr1.pdata;
         if (fighter != 0 && fighter->runtime_data != 0) bank = fighter->runtime_data->fields_60[1];
         break;
     case 0x01000004:
@@ -856,19 +856,19 @@ static int get_indirect_bank(unsigned int indirect_bank) {
         if (g_game_info.section != 0) bank = g_game_info.section->sound_bank_3;
         break;
     case 0x01000008:
-        fighter = g_game_info.plyr0.slot.pdata;
+        fighter = g_game_info.plyr0.pdata;
         if (fighter != 0 && fighter->runtime_data != 0) bank = fighter->runtime_data->fields_70[2];
         break;
     case 0x01000009:
-        fighter = g_game_info.plyr0.slot.pdata;
+        fighter = g_game_info.plyr0.pdata;
         if (fighter != 0 && fighter->runtime_data != 0) bank = fighter->runtime_data->fields_70[3];
         break;
     case 0x0100000A:
-        fighter = g_game_info.plyr1.slot.pdata;
+        fighter = g_game_info.plyr1.pdata;
         if (fighter != 0 && fighter->runtime_data != 0) bank = fighter->runtime_data->fields_70[2];
         break;
     case 0x0100000B:
-        fighter = g_game_info.plyr1.slot.pdata;
+        fighter = g_game_info.plyr1.pdata;
         if (fighter != 0 && fighter->runtime_data != 0) bank = fighter->runtime_data->fields_70[3];
         break;
     case 0x0100000C:
@@ -968,7 +968,7 @@ void snd_req_delay(int sound_id, int delay) {
     }
     proc = _create_mkproc_generic_tinystack(
         0x3006, 0x27, p_snd_req_delay, sizeof(struct DelayedSoundPdata),
-        (MkHdr**)&pdata);
+        &pdata);
     if (proc != 0) {
         proc->sleep_ticks = delay;
         pdata->sound_id = sound_id;
@@ -1158,13 +1158,13 @@ MslSoundHandle plyr_snd_req_no_plyr_proc(
     int voice_offset = 0;
 
     if (sound_offset >= 0 && sound_offset < 0x5C) {
-        if (fighter == g_game_info.plyr0.slot.pdata) {
+        if (fighter == g_game_info.plyr0.pdata) {
             player_bank = loaded_sbank_data[9].active;
             if (player_bank == 0x13) {
                 voice_offset = p1_char_fvoice ? 0 : 0x5C;
             }
         }
-        if (fighter == g_game_info.plyr1.slot.pdata) {
+        if (fighter == g_game_info.plyr1.pdata) {
             player_bank = loaded_sbank_data[10].active;
             if (player_bank == 0x13) {
                 voice_offset = p2_char_fvoice ? 0 : 0x5C;
@@ -1319,7 +1319,7 @@ void random_snd_req_delay(int group, int delay) {
 
     proc = _create_mkproc_generic_tinystack(
         0x3010, 0x27, p_random_snd_req_delay,
-        sizeof(struct DelayedRandomSoundPdata), (MkHdr**)&pdata);
+        sizeof(struct DelayedRandomSoundPdata), &pdata);
     if (proc != 0) {
         proc->sleep_ticks = delay;
         pdata->group = group;

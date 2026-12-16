@@ -249,12 +249,12 @@ int is_he_airborn(void) {
 int is_pX_airborn(int player_number) {
     if (player_number == 0) {
         return is_plyr_airborn_impl(
-            g_game_info.plyr0.slot.mirror_a,
-            g_game_info.plyr0.slot.pdata);
+            g_game_info.plyr0.mirror_a,
+            g_game_info.plyr0.pdata);
     }
     return is_plyr_airborn_impl(
-        g_game_info.plyr1.slot.mirror_a,
-        g_game_info.plyr1.slot.pdata);
+        g_game_info.plyr1.mirror_a,
+        g_game_info.plyr1.pdata);
 }
 
 int am_i_airborn(void) {
@@ -954,8 +954,8 @@ void nudge_towards_him(float max_step) {
     float error;
     float absolute_error;
 
-    if (g_game_info.plyr0.slot.mirror_a == 0 ||
-        g_game_info.plyr1.slot.mirror_a == 0) {
+    if (g_game_info.plyr0.mirror_a == 0 ||
+        g_game_info.plyr1.mirror_a == 0) {
         return;
     }
 
@@ -981,8 +981,8 @@ void rotate_towards_position(Vec* target, float max_step) {
     float dx;
     float dz;
 
-    if (g_game_info.plyr0.slot.mirror_a == 0 ||
-        g_game_info.plyr1.slot.mirror_a == 0) {
+    if (g_game_info.plyr0.mirror_a == 0 ||
+        g_game_info.plyr1.mirror_a == 0) {
         return;
     }
     dx = target->x - plyr_obj->pos.value.x;
@@ -1037,8 +1037,8 @@ void rotate_towards_him(float max_step) {
     float delta_z;
     GlobalMoveset* fighter;
 
-    if (g_game_info.plyr0.slot.mirror_a == 0 ||
-        g_game_info.plyr1.slot.mirror_a == 0) {
+    if (g_game_info.plyr0.mirror_a == 0 ||
+        g_game_info.plyr1.mirror_a == 0) {
         return;
     }
     if (plyr_obj->flags.bit0B_3 != 1) {
@@ -1895,15 +1895,13 @@ void ejb_release_other_player(int reaction) {
 }
 
 void ejb_too_close_repell(void) {
-    MkObj* player_one;
-    MkObj* player_two;
     float delta_x;
     float delta_z;
 
-    player_one = g_game_info.plyr0.slot.mirror_a;
-    player_two = g_game_info.plyr1.slot.mirror_a;
-    delta_x = player_one->pos.value.x - player_two->pos.value.x;
-    delta_z = player_one->pos.value.z - player_two->pos.value.z;
+    delta_x = g_game_info.plyr0.mirror_a->pos.value.x -
+              g_game_info.plyr1.mirror_a->pos.value.x;
+    delta_z = g_game_info.plyr0.mirror_a->pos.value.z -
+              g_game_info.plyr1.mirror_a->pos.value.z;
     if (delta_x * delta_x + delta_z * delta_z < 1.0f) {
         reaction_xfer_him(0x135, 0.0f, 2);
     }
@@ -2203,7 +2201,7 @@ int ani_col_abort(
             plyr_pdata->collision_result = 0;
         }
         trial_state_collision_check(
-            0, plyr_pdata == g_game_info.plyr0.slot.pdata);
+            0, plyr_pdata == g_game_info.plyr0.pdata);
     }
     if (plyr_pdata->collision_result != 0) {
         return 1;
@@ -2220,7 +2218,7 @@ void check_to_register_miss(void) {
             plyr_pdata->collision_result = 0;
         }
         trial_state_collision_check(
-            0, plyr_pdata == g_game_info.plyr0.slot.pdata);
+            0, plyr_pdata == g_game_info.plyr0.pdata);
     }
 }
 
@@ -2357,7 +2355,7 @@ float ani_to_frame_x_col(
                         plyr_pdata->collision_result = 0;
                     }
                     trial_state_collision_check(
-                        0, plyr_pdata == g_game_info.plyr0.slot.pdata);
+                        0, plyr_pdata == g_game_info.plyr0.pdata);
                 }
                 break;
             }
@@ -2409,7 +2407,7 @@ float ani_to_frame_x_col(
             plyr_pdata->collision_result = 0;
         }
         trial_state_collision_check(
-            0, plyr_pdata == g_game_info.plyr0.slot.pdata);
+            0, plyr_pdata == g_game_info.plyr0.pdata);
     }
     online_combo_record();
     return 0.0f;
@@ -2492,12 +2490,12 @@ static inline int joypad_state_5_impl(PlyrPdata* pdata) {
         return 2;
     }
     if (check_switch(pdata->controller_port, 0xD) != 0) {
-        float direction = which_way_is_towards_impl(pdata->plyr_info->slot.mirror_a, pdata->his_plyr_pdata->plyr_info->slot.mirror_a);
+        float direction = which_way_is_towards_impl(pdata->plyr_info->mirror_a, pdata->his_plyr_pdata->plyr_info->mirror_a);
 
         return direction < 0.0f ? 3 : 4;
     }
     if (check_switch(pdata->controller_port, 0xF) != 0) {
-        float direction = which_way_is_towards_impl(pdata->plyr_info->slot.mirror_a, pdata->his_plyr_pdata->plyr_info->slot.mirror_a);
+        float direction = which_way_is_towards_impl(pdata->plyr_info->mirror_a, pdata->his_plyr_pdata->plyr_info->mirror_a);
 
         return direction > 0.0f ? 3 : 4;
     }
@@ -2521,12 +2519,12 @@ int joypad_state_5(PlyrPdata* pdata) {
         return state == 0x100 ? 0 : 2;
     }
     if (check_switch(pdata->controller_port, 0xD) != 0) {
-        float direction = which_way_is_towards_impl(pdata->plyr_info->slot.mirror_a, pdata->his_plyr_pdata->plyr_info->slot.mirror_a);
+        float direction = which_way_is_towards_impl(pdata->plyr_info->mirror_a, pdata->his_plyr_pdata->plyr_info->mirror_a);
 
         return direction < 0.0f ? 3 : 4;
     }
     if (check_switch(pdata->controller_port, 0xF) != 0) {
-        float direction = which_way_is_towards_impl(pdata->plyr_info->slot.mirror_a, pdata->his_plyr_pdata->plyr_info->slot.mirror_a);
+        float direction = which_way_is_towards_impl(pdata->plyr_info->mirror_a, pdata->his_plyr_pdata->plyr_info->mirror_a);
 
         return direction > 0.0f ? 3 : 4;
     }
@@ -2579,14 +2577,14 @@ static inline void create_force_proc(
     if (process != 0 && process->instance != 0) {
         process->vtbl->destroy(process);
     }
-    if (plyr_obj == g_game_info.plyr0.slot.mirror_a) {
+    if (plyr_obj == g_game_info.plyr0.mirror_a) {
         process = _create_mkproc_generic_tinystack(
             0x1005, 0xA, p_force_away,
-            sizeof(struct EjbPlyrForcePdata), (MkHdr**)&force_data);
-    } else if (plyr_obj == g_game_info.plyr1.slot.mirror_a) {
+            sizeof(struct EjbPlyrForcePdata), &force_data);
+    } else if (plyr_obj == g_game_info.plyr1.mirror_a) {
         process = _create_mkproc_generic_tinystack(
             0x1006, 0xA, p_force_away,
-            sizeof(struct EjbPlyrForcePdata), (MkHdr**)&force_data);
+            sizeof(struct EjbPlyrForcePdata), &force_data);
     }
     if (process != 0) {
         force_data->object = plyr_obj;
@@ -2652,17 +2650,17 @@ void create_wall_monitor(void) {
 }
 
 static float p_wall_monitor(void) {
-    if (g_game_info.plyr0.slot.mirror_a != 0 &&
-        g_game_info.plyr1.slot.mirror_a != 0) {
-        if (g_game_info.plyr0.slot.mirror_a
+    if (g_game_info.plyr0.mirror_a != 0 &&
+        g_game_info.plyr1.mirror_a != 0) {
+        if (g_game_info.plyr0.mirror_a
                 ->flags.wall_restricted &&
-            g_game_info.plyr0.slot.pdata->state == 0x602) {
+            g_game_info.plyr0.pdata->state == 0x602) {
             xfer_player_proc(
                 g_game_info.plyr0.idle_proc, r_hit_wall);
         }
-        if (g_game_info.plyr1.slot.mirror_a
+        if (g_game_info.plyr1.mirror_a
                 ->flags.wall_restricted &&
-            g_game_info.plyr1.slot.pdata->state == 0x602) {
+            g_game_info.plyr1.pdata->state == 0x602) {
             xfer_player_proc(
                 g_game_info.plyr1.idle_proc, r_hit_wall);
         }
@@ -2687,30 +2685,28 @@ void stop_me(void) {
 }
 
 float xz_distance_between_players(void) {
-    MkObj* player_one;
-    MkObj* player_two;
     float delta_x;
     float delta_z;
 
-    player_one = g_game_info.plyr0.slot.mirror_a;
-    player_two = g_game_info.plyr1.slot.mirror_a;
-    delta_x = player_one->pos.value.x - player_two->pos.value.x;
-    delta_z = player_one->pos.value.z - player_two->pos.value.z;
+    delta_x = g_game_info.plyr0.mirror_a->pos.value.x -
+              g_game_info.plyr1.mirror_a->pos.value.x;
+    delta_z = g_game_info.plyr0.mirror_a->pos.value.z -
+              g_game_info.plyr1.mirror_a->pos.value.z;
     return delta_x * delta_x + delta_z * delta_z;
 }
 
 static inline void uv_his_angle_y(Vec* direction, float angle_offset) {
     float angle;
 
-    if (plyr_pdata == g_game_info.plyr0.slot.pdata) {
-        angle = g_game_info.plyr1.slot.mirror_a->ang.y + angle_offset;
+    if (plyr_pdata == g_game_info.plyr0.pdata) {
+        angle = g_game_info.plyr1.mirror_a->ang.y + angle_offset;
         angle = 0.000005992112f *
                 (float)((int)(166886.1f * angle) & 0xFFFFF);
         direction->x = gxMathSin(angle);
         direction->y = 0.0f;
         direction->z = gxMathCos(angle);
-    } else if (plyr_pdata == g_game_info.plyr1.slot.pdata) {
-        angle = g_game_info.plyr0.slot.mirror_a->ang.y + angle_offset;
+    } else if (plyr_pdata == g_game_info.plyr1.pdata) {
+        angle = g_game_info.plyr0.mirror_a->ang.y + angle_offset;
         angle = 0.000005992112f *
                 (float)((int)(166886.1f * angle) & 0xFFFFF);
         direction->x = gxMathSin(angle);
@@ -2860,10 +2856,10 @@ void adjust_my_damage_multiplier(float multiplier) {
 
 void set_his_damage_multiplier(float multiplier) {
     if (aproc->pid == 0x1001) {
-        g_game_info.plyr1.slot.pdata->damage_multiplier = multiplier;
+        g_game_info.plyr1.pdata->damage_multiplier = multiplier;
         return;
     }
-    g_game_info.plyr0.slot.pdata->damage_multiplier = multiplier;
+    g_game_info.plyr0.pdata->damage_multiplier = multiplier;
 }
 
 void adjust_his_damage_multiplier(float multiplier) {
@@ -2875,9 +2871,9 @@ void adjust_his_damage_multiplier(float multiplier) {
 
 int get_his_attack_counter(void) {
     if (aproc->pid == 0x1001) {
-        return g_game_info.plyr1.slot.pdata->attack_counter;
+        return g_game_info.plyr1.pdata->attack_counter;
     }
-    return g_game_info.plyr0.slot.pdata->attack_counter;
+    return g_game_info.plyr0.pdata->attack_counter;
 }
 
 int was_i_hit_x_times(unsigned int hits) {
@@ -2916,7 +2912,7 @@ static int check_button_and_pad(
     int drone_state;
     int next_index;
 
-    if (plyr_obj == g_game_info.plyr0.slot.mirror_a) {
+    if (plyr_obj == g_game_info.plyr0.mirror_a) {
         current_index = p1_current_log_index;
         next_index = p1_current_log_index;
         if (p1_current_log_index != p1_log_index) {
@@ -2996,8 +2992,8 @@ void ani_no_pos(void) {
 }
 
 void disable_both_repel_flags(void) {
-    g_game_info.plyr0.slot.mirror_a->flags.bit09_4 = 0;
-    g_game_info.plyr1.slot.mirror_a->flags.bit09_4 = 0;
+    g_game_info.plyr0.mirror_a->flags.bit09_4 = 0;
+    g_game_info.plyr1.mirror_a->flags.bit09_4 = 0;
 }
 
 void disable_my_attacks(int ticks) {
@@ -3259,7 +3255,7 @@ static void subzero_propell_collision(void) {
             plyr_pdata->collision_result = 0;
         }
         trial_state_collision_check(
-            0, plyr_pdata == g_game_info.plyr0.slot.pdata);
+            0, plyr_pdata == g_game_info.plyr0.pdata);
     }
     xfer_proc(plyr_anim_proc, p_anim_idle);
 }
@@ -3376,7 +3372,7 @@ int player_area_collision_check(
             plyr_pdata->his_plyr_pdata->plyr_info,
             &plyr_obj->pos.value, &plyr_obj->ang, radius, height) != 0) {
         trial_state_collision_check(
-            1, plyr_pdata == g_game_info.plyr0.slot.pdata);
+            1, plyr_pdata == g_game_info.plyr0.pdata);
         if (is_plyr_blocking(his_pdata) != 0) {
             plyr_pdata->collision_result = 2;
         } else {
@@ -3419,12 +3415,12 @@ static void tremor_collision_check(void) {
         is_plyr_airborn_impl(
             plyr_pdata->his_obj, plyr_pdata->his_plyr_pdata) == 0) {
         trial_state_collision_check(
-            1, plyr_obj == g_game_info.plyr0.slot.mirror_a);
+            1, plyr_obj == g_game_info.plyr0.mirror_a);
         reaction_xfer_him(0xB1, 0.13f, 2);
         return;
     }
     trial_state_collision_check(
-        0, plyr_obj == g_game_info.plyr0.slot.mirror_a);
+        0, plyr_obj == g_game_info.plyr0.mirror_a);
 }
 
 static void zero_my_hit_count(void) {
@@ -3493,8 +3489,8 @@ void plyr_going_to_attack_with_action(unsigned int action) {
 
 void player_postround_chores(void) {
     drone_ai_reset_all();
-    g_game_info.plyr0.slot.pdata->postround_value = 0.0f;
-    g_game_info.plyr1.slot.pdata->postround_value = 0.0f;
+    g_game_info.plyr0.pdata->postround_value = 0.0f;
+    g_game_info.plyr1.pdata->postround_value = 0.0f;
 }
 
 void player_initialize_chores(void) {

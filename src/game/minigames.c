@@ -1619,9 +1619,9 @@ static void puzzle_fighter_mode_clear(void) {
     supermove_balance =
         get_data_table(g_game_info.cmdscript, 9);
     puzzle_ctrl->players[0]->equipped_supermove =
-        g_game_info.plyr0.slot.pdata->runtime_data->puzzle_supermove_index;
+        g_game_info.plyr0.pdata->runtime_data->puzzle_supermove_index;
     puzzle_ctrl->players[1]->equipped_supermove =
-        g_game_info.plyr1.slot.pdata->runtime_data->puzzle_supermove_index;
+        g_game_info.plyr1.pdata->runtime_data->puzzle_supermove_index;
     puzzle_ctrl->players[0]->drop_interval = 30;
     puzzle_ctrl->players[1]->drop_interval = 30;
     puzzle_ctrl->players[0]->super_gain_per_block =
@@ -3104,7 +3104,7 @@ static void puzzle_fighter_display_floor_msg(struct PuzzlePlayerState* player,
     placement = 0;
     proc = _create_mkproc_generic_nostack(
         0x6010, PUZZLE_PROC_PRIORITY, p_puzzle_fighter_chain_msg,
-        sizeof(struct PuzzleMessagePdata), (MkHdr**)&pdata);
+        sizeof(struct PuzzleMessagePdata), &pdata);
     if (proc == 0) {
         return;
     }
@@ -3174,7 +3174,7 @@ static void puzzle_fighter_display_chain_msg(struct PuzzlePlayerState* player) {
 
     proc = _create_mkproc_generic_nostack(
         0x6010, PUZZLE_PROC_PRIORITY, p_puzzle_fighter_chain_msg,
-        sizeof(struct PuzzleMessagePdata), (MkHdr**)&pdata);
+        sizeof(struct PuzzleMessagePdata), &pdata);
     if (proc == 0) {
         return;
     }
@@ -3259,7 +3259,7 @@ static void puzzle_fighter_display_block_count_msg(
     placement_index = player == puzzle_ctrl->players[0] ? 1 : 2;
     proc = _create_mkproc_generic_nostack(
         0x6010, PUZZLE_PROC_PRIORITY, p_puzzle_fighter_chain_msg,
-        sizeof(struct PuzzleMessagePdata), (MkHdr**)&pdata);
+        sizeof(struct PuzzleMessagePdata), &pdata);
     if (proc != 0) {
         zero_pdata_payload(sizeof(struct PuzzleMessagePdata), &pdata->hdr);
         pdata->lifetime_ticks = 0x57;
@@ -3520,7 +3520,7 @@ pz_display_supermove_msg_sideways(struct PuzzlePlayerState* player) {
 
     proc = _create_mkproc_generic_nostack(
         0x6010, PUZZLE_PROC_PRIORITY, p_puzzle_fighter_chain_msg,
-        sizeof(struct PuzzleMessagePdata), (MkHdr**)&pdata);
+        sizeof(struct PuzzleMessagePdata), &pdata);
     if (proc == 0) {
         return 0;
     }
@@ -6807,7 +6807,7 @@ static int puzzle_fighter_mode_play__new_piece(struct PuzzlePlayerState* player,
         if (player->invisibility_ticks == 0) {
             if (_create_mkproc_generic_nostack(
                     0x6010, PUZZLE_PROC_PRIORITY, p_pzsm_invisible, 0,
-                    (MkHdr**)&invisible_pdata) != 0) {
+                    &invisible_pdata) != 0) {
                 invisible_pdata->player = player;
             } else {
                 goto clear_invisibility;
@@ -7142,7 +7142,7 @@ static void puzzle_switch_set_movement(int command) {
     if (switch_state->player_state != 2) {
         return;
     }
-    player = puzzle_switch_select_player(switch_state->slot.pdata);
+    player = puzzle_switch_select_player(switch_state->pdata);
     if (player->input_command < 6) {
         player->input_command = command;
     }
@@ -7159,7 +7159,7 @@ static void puzzle_switch__supermove(int command) {
         puzzle_ctrl->flags.accept_input == 0) {
         return;
     }
-    player = puzzle_switch_select_player(switch_state->slot.pdata);
+    player = puzzle_switch_select_player(switch_state->pdata);
     if (player->super_active != 0) {
         player->super_active = 0;
         player->selected_supermove = player->equipped_supermove;
@@ -7237,13 +7237,13 @@ static void puzzle_update_winner(int winner, struct PuzzlePlayerState* player) {
         puzzle_ctrl->winner_character_id = player->winner_character_id;
         if (player == puzzle_ctrl->players[0]) {
             puzzle_ctrl->winner_runtime_data =
-                g_game_info.plyr0.slot.pdata->runtime_data;
-            puzzle_ctrl->losing_fighter = g_game_info.plyr1.slot.pdata;
+                g_game_info.plyr0.pdata->runtime_data;
+            puzzle_ctrl->losing_fighter = g_game_info.plyr1.pdata;
             victory_index = player->round_result_value == 1 ? 0 : 2;
         } else {
             puzzle_ctrl->winner_runtime_data =
-                g_game_info.plyr1.slot.pdata->runtime_data;
-            puzzle_ctrl->losing_fighter = g_game_info.plyr0.slot.pdata;
+                g_game_info.plyr1.pdata->runtime_data;
+            puzzle_ctrl->losing_fighter = g_game_info.plyr0.pdata;
             victory_index = player->round_result_value == 1 ? 1 : 3;
         }
         pull_screen_obj(puzzle_ctrl->victory_objects[victory_index]);
@@ -8228,11 +8228,11 @@ float p_puzzle_fighter(void) {
     setup_sound_banks(5);
     load_art_section_language(
         0x70034,
-        pz_super_move_table[g_game_info.plyr0.slot.pdata->runtime_data->puzzle_supermove_index]
+        pz_super_move_table[g_game_info.plyr0.pdata->runtime_data->puzzle_supermove_index]
             .art_section);
     load_art_section_language(
         0x70035,
-        pz_super_move_table[g_game_info.plyr1.slot.pdata->runtime_data->puzzle_supermove_index]
+        pz_super_move_table[g_game_info.plyr1.pdata->runtime_data->puzzle_supermove_index]
             .art_section);
     load_art_section(0x70038, &sec_pz_plyr_art);
     pz_event.type = 1;

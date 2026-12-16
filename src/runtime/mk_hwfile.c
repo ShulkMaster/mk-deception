@@ -77,6 +77,24 @@ static mwFile* async_to_mwFile(MkHwFileRequest* request) {
     return request->mwFile;
 }
 
+static inline void internal_wait_for_completion(void** command) {
+    mwFileAsyncResult result;
+
+    if (command != 0) {
+        if (*command != 0) {
+            while (*command != 0 &&
+                   !mwFileIsCommandCompleted(*command, &result)) {
+                if (aproc != 0 && aproc->stack_top != 0) {
+                    _mkproc_sleep_ticks = 1.0f;
+                    aproc->vtbl->sleep();
+                } else {
+                    mwFileTick();
+                }
+            }
+        }
+    }
+}
+
 static inline MkHwFileRequest* hwfile_pool_alloc(MkHwFileHandlePool* pool) {
     MkHwFileRequest* request;
     signed char* free_entry;
@@ -271,39 +289,11 @@ void mk_hwfile_close(MkHwFileRequest* request) {
 }
 
 void mk_hwfile_wait_for_completion_or_null_request(void** command) {
-    mwFileAsyncResult result;
-
-    if (command != 0) {
-        if (*command != 0) {
-            while (*command != 0 &&
-                   !mwFileIsCommandCompleted(*command, &result)) {
-                if (aproc != 0 && aproc->stack_top != 0) {
-                    _mkproc_sleep_ticks = 1.0f;
-                    aproc->vtbl->sleep();
-                } else {
-                    mwFileTick();
-                }
-            }
-        }
-    }
+    internal_wait_for_completion(command);
 }
 
 void mk_hwfile_wait_for_completion(void** command) {
-    mwFileAsyncResult result;
-
-    if (command != 0) {
-        if (*command != 0) {
-            while (*command != 0 &&
-                   !mwFileIsCommandCompleted(*command, &result)) {
-                if (aproc != 0 && aproc->stack_top != 0) {
-                    _mkproc_sleep_ticks = 1.0f;
-                    aproc->vtbl->sleep();
-                } else {
-                    mwFileTick();
-                }
-            }
-        }
-    }
+    internal_wait_for_completion(command);
 }
 
 void mk_hwfile_free_request(void* command) {

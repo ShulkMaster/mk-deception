@@ -173,13 +173,6 @@ struct InteractionCameraData {
     int blocked;
 };
 
-struct InteractionCameraProcData {
-    MkHdr hdr;
-    ScriptSlot* script_slot;
-    unsigned int function_index;
-    int field_10;
-};
-
 struct SpecialMoveCameraData {
     MkObj* target;
     unsigned int target_instance;
@@ -698,32 +691,32 @@ void get_play_camera_position(Vec* position) {
     float scaled_z;
 
     camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
-    separation.x = g_game_info.plyr0.slot.mirror_a->pos.value.x -
-         g_game_info.plyr1.slot.mirror_a->pos.value.x;
-    separation.y = g_game_info.plyr0.slot.mirror_a->pos.value.y -
-         g_game_info.plyr1.slot.mirror_a->pos.value.y;
-    separation.z = g_game_info.plyr0.slot.mirror_a->pos.value.z -
-         g_game_info.plyr1.slot.mirror_a->pos.value.z;
+    separation.x = g_game_info.plyr0.mirror_a->pos.value.x -
+         g_game_info.plyr1.mirror_a->pos.value.x;
+    separation.y = g_game_info.plyr0.mirror_a->pos.value.y -
+         g_game_info.plyr1.mirror_a->pos.value.y;
+    separation.z = g_game_info.plyr0.mirror_a->pos.value.z -
+         g_game_info.plyr1.mirror_a->pos.value.z;
     distance_squared = separation.x * separation.x + separation.y * separation.y + separation.z * separation.z;
     player_distance = gxMathFastSqrt(distance_squared);
     half_span = player_distance;
     half_span *= 0.5f;
-    half_span += g_game_info.plyr0.slot.pdata->fighter_definition->definition
+    half_span += g_game_info.plyr0.pdata->fighter_definition->definition
                      ->camera_distance_offset;
-    half_span += g_game_info.plyr1.slot.pdata->fighter_definition->definition
+    half_span += g_game_info.plyr1.pdata->fighter_definition->definition
                      ->camera_distance_offset;
 
-    if (g_game_info.plyr0.slot.mirror_a != 0 &&
-        g_game_info.plyr1.slot.mirror_a != 0) {
+    if (g_game_info.plyr0.mirror_a != 0 &&
+        g_game_info.plyr1.mirror_a != 0) {
         midpoint_x =
-            0.5f * (g_game_info.plyr1.slot.mirror_a->pos.value.x +
-                     g_game_info.plyr0.slot.mirror_a->pos.value.x);
+            0.5f * (g_game_info.plyr1.mirror_a->pos.value.x +
+                     g_game_info.plyr0.mirror_a->pos.value.x);
         midpoint_y =
-            0.5f * (g_game_info.plyr1.slot.mirror_a->pos.value.y +
-                     g_game_info.plyr0.slot.mirror_a->pos.value.y);
+            0.5f * (g_game_info.plyr1.mirror_a->pos.value.y +
+                     g_game_info.plyr0.mirror_a->pos.value.y);
         midpoint_z =
-            0.5f * (g_game_info.plyr1.slot.mirror_a->pos.value.z +
-                     g_game_info.plyr0.slot.mirror_a->pos.value.z);
+            0.5f * (g_game_info.plyr1.mirror_a->pos.value.z +
+                     g_game_info.plyr0.mirror_a->pos.value.z);
     }
 
     inverse_distance = gxMathFastInvSqrt(distance_squared);
@@ -737,8 +730,8 @@ void get_play_camera_position(Vec* position) {
 
     scaled_x = camera_direction.x * camera_distance;
     scaled_y = camera_direction.y * camera_distance;
-    scaled_z = camera_direction.z * camera_distance;
     position->x = midpoint_x + scaled_x;
+    scaled_z = camera_direction.z * camera_distance;
     position->y = midpoint_y + scaled_y;
     position->z = midpoint_z + scaled_z;
     if (camera_distance < 3.8999999f) {
@@ -862,14 +855,14 @@ int player_is_stationary(PlyrPdata* player) {
 }
 
 static void get_players_midpoint(Vec* midpoint) {
-    if (g_game_info.plyr0.slot.mirror_a != 0 &&
-        g_game_info.plyr1.slot.mirror_a != 0) {
-        midpoint->x = g_game_info.plyr1.slot.mirror_a->pos.value.x +
-                      g_game_info.plyr0.slot.mirror_a->pos.value.x;
-        midpoint->y = g_game_info.plyr1.slot.mirror_a->pos.value.y +
-                      g_game_info.plyr0.slot.mirror_a->pos.value.y;
-        midpoint->z = g_game_info.plyr1.slot.mirror_a->pos.value.z +
-                      g_game_info.plyr0.slot.mirror_a->pos.value.z;
+    if (g_game_info.plyr0.mirror_a != 0 &&
+        g_game_info.plyr1.mirror_a != 0) {
+        midpoint->x = g_game_info.plyr1.mirror_a->pos.value.x +
+                      g_game_info.plyr0.mirror_a->pos.value.x;
+        midpoint->y = g_game_info.plyr1.mirror_a->pos.value.y +
+                      g_game_info.plyr0.mirror_a->pos.value.y;
+        midpoint->z = g_game_info.plyr1.mirror_a->pos.value.z +
+                      g_game_info.plyr0.mirror_a->pos.value.z;
         midpoint->x = 0.5f * midpoint->x;
         midpoint->y = 0.5f * midpoint->y;
         midpoint->z = 0.5f * midpoint->z;
@@ -897,8 +890,8 @@ void adj_cam_pos(void) {
 
     camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
     midpoint.y += camera->ground_colls_y;
-    if (g_game_info.plyr0.slot.mirror_a == 0 ||
-        g_game_info.plyr1.slot.mirror_a == 0) {
+    if (g_game_info.plyr0.mirror_a == 0 ||
+        g_game_info.plyr1.mirror_a == 0) {
         return;
     }
     if (!camera_vector_length_sq(&tightrope_uv) || camera_mode != 1) {
@@ -907,15 +900,15 @@ void adj_cam_pos(void) {
 
     player_distance = get_constrain_player_distance();
     if (force_midpoint_calculation_update != 0 ||
-        !player_is_stationary(g_game_info.plyr0.slot.pdata) ||
-        !player_is_stationary(g_game_info.plyr1.slot.pdata)) {
+        !player_is_stationary(g_game_info.plyr0.pdata) ||
+        !player_is_stationary(g_game_info.plyr1.pdata)) {
         if (player_distance > 0.1225f) {
             force_midpoint_calculation_update = 0;
             half_span = player_distance;
             half_span *= 0.5f;
-            half_span += g_game_info.plyr0.slot.pdata->fighter_definition
+            half_span += g_game_info.plyr0.pdata->fighter_definition
                              ->definition->camera_distance_offset;
-            half_span += g_game_info.plyr1.slot.pdata->fighter_definition
+            half_span += g_game_info.plyr1.pdata->fighter_definition
                              ->definition->camera_distance_offset;
 
             get_players_midpoint(&midpoint);
@@ -1161,7 +1154,7 @@ void shake_camera(int count, float strength) {
     CameraShakePdata* shake;
 
     if (_create_mkproc_generic_tinystack(0x1007, 0x1E, p_shake_camera,
-                                         sizeof(CameraShakePdata), (MkHdr**)&shake) != 0) {
+                                         sizeof(CameraShakePdata), &shake) != 0) {
         shake->count = count;
         shake->strength = strength;
     }
@@ -1186,7 +1179,7 @@ void shake_camera_y(int count, float strength) {
     CameraShakePdata* shake;
 
     if (_create_mkproc_generic_tinystack(0x1007, 0x1E, p_shake_camera_y,
-                                         sizeof(CameraShakePdata), (MkHdr**)&shake) != 0) {
+                                         sizeof(CameraShakePdata), &shake) != 0) {
         shake->count = count;
         shake->strength = strength;
     }
@@ -1625,8 +1618,8 @@ void skip_camera_intro(void) {
     get_play_camera_position(&position);
     set_camera_position(&position);
 
-    if (g_game_info.plyr0.slot.mirror_a != 0 &&
-        g_game_info.plyr1.slot.mirror_a != 0) {
+    if (g_game_info.plyr0.mirror_a != 0 &&
+        g_game_info.plyr1.mirror_a != 0) {
         RESOLVE_CAMERA_OBJ(camera);
         get_players_midpoint(&position);
         position.y =
@@ -1723,6 +1716,7 @@ float p_puzzle_game_camera_proc(void) {
     target_position.z = camera->pos.value.z;
     target_angles.x = camera->ang.x;
     target_angles.y = camera->ang.y;
+    target_angles.z = camera->ang.z;
 
     for (;;) {
         remove_camera_offsets();
@@ -1751,9 +1745,9 @@ static void attract_setup_chase_cam(struct AttractCameraState* state) {
     state->move_rate = 0.2f;
     state->angle_rate = 0.2f;
     if (randu0(2) == 0) {
-        state->reference.target = g_game_info.plyr0.slot.mirror_a;
+        state->reference.target = g_game_info.plyr0.mirror_a;
     } else {
-        state->reference.target = g_game_info.plyr1.slot.mirror_a;
+        state->reference.target = g_game_info.plyr1.mirror_a;
     }
 }
 
@@ -1778,7 +1772,7 @@ static void attract_setup_flyby(struct AttractCameraState* state) {
     float inverse_length;
 
     offset_distance = 2.0f + frand(3.0f);
-    player = g_game_info.plyr0.slot.mirror_a;
+    player = g_game_info.plyr0.mirror_a;
     player_dot = player->pos.value.z * tightrope_perp_uv.z +
                  (player->pos.value.x * tightrope_perp_uv.x +
                   player->pos.value.y * tightrope_perp_uv.y);
@@ -1814,8 +1808,8 @@ static void attract_setup_flyby(struct AttractCameraState* state) {
         travel.z *= reverse_distance;
     }
 
-    end_x = start.x + travel.x;
     end_y = start.y + travel.y;
+    end_x = start.x + travel.x;
     end_z = start.z + travel.z;
     length_squared = travel.z * travel.z +
                      (travel.x * travel.x + travel.y * travel.y);
@@ -1994,8 +1988,8 @@ static void attract_glitch_move_gamecam(struct AttractCameraState* state) {
     Vec direction;
 
     get_play_camera_position(&state->current_position);
-    if (g_game_info.plyr0.slot.mirror_a != 0 &&
-        g_game_info.plyr1.slot.mirror_a != 0) {
+    if (g_game_info.plyr0.mirror_a != 0 &&
+        g_game_info.plyr1.mirror_a != 0) {
         camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
         get_players_midpoint(&state->target_position);
         state->target_position.y =
@@ -2333,6 +2327,7 @@ void find_best_conversation_camera_position(void) {
             0.0f) {
             scripted_camera_data.glitch = 1;
             camera_info.pdata->flags.konquest_mode = 1;
+            return;
         }
     }
 }
@@ -2558,8 +2553,8 @@ void camera_special_function(int function) {
     case 4:
         get_play_camera_position(&position);
         set_camera_position(&position);
-        if (g_game_info.plyr0.slot.mirror_a != 0 &&
-            g_game_info.plyr1.slot.mirror_a != 0) {
+        if (g_game_info.plyr0.mirror_a != 0 &&
+            g_game_info.plyr1.mirror_a != 0) {
             camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
             get_players_midpoint(&position);
             position.y = -((3.0f * gxMathTan(0.1f)) -
@@ -2844,7 +2839,7 @@ void run_camera_script(
     }
     process = _create_mkproc_generic_bigstack(
         0x9006, 0x1D, p_run_camera_script, sizeof(struct CameraScriptPdata),
-        (MkHdr**)&script);
+        &script);
     if (process != 0) {
         camera_script_monitor_item.proc = process;
         camera_script_monitor_item.instance = process->instance;
@@ -3119,6 +3114,7 @@ void special_move_cam_setup(
         smc_data.target = plyr_obj;
         smc_data.target_instance = plyr_obj->hdr.instance;
         xfer_camera(p_special_move_cam, 1);
+        return;
     }
 }
 
@@ -3141,6 +3137,7 @@ void special_move_cam_setup2(
         smc_data.target = target;
         smc_data.target_instance = target->hdr.instance;
         xfer_camera(p_special_move_cam, 1);
+        return;
     }
 }
 
@@ -3551,8 +3548,8 @@ static float p_interaction_cam(void) {
             camera_radius =
                 blend * (g_ic_data.camera_radius - entry_radius) +
                 entry_radius;
-            cyl.x = camera_yaw;
             cyl.y = camera_radius;
+            cyl.x = camera_yaw;
             cyl.z = camera_height;
             convert_cyl_coords_to_cart_coords(&desired_camera_position, &cyl);
             desired_camera_position.x += conversation_midpoint.x;
@@ -3619,12 +3616,12 @@ void interaction_cam_set_target_info(
 }
 
 static float p_run_interaction_camera(void) {
-    struct InteractionCameraProcData* data;
+    struct CameraScriptPdata* data;
 
-    data = (struct InteractionCameraProcData*)pdata_of_proc(aproc);
+    data = (struct CameraScriptPdata*)pdata_of_proc(aproc);
     cmdscript_setup_execution(data->script_slot, data->function_index);
     cmdscript_execute(data->script_slot);
-    while (MK_HDR_LIVE(konquest_pdata->movement_npc, konquest_pdata->movement_npc_instance) != 0) {
+    while (MK_HDR_LIVE(konquest_pdata->movement_npc, konquest_pdata->movement_npc_instance)) {
         _mkproc_sleep_ticks = 1.0f;
         mkproc_sleep();
     }
@@ -3633,7 +3630,7 @@ static float p_run_interaction_camera(void) {
 
 void run_interaction_camera_script(struct ScriptSlot* script_slot, void* script) {
     MkProc* process;
-    struct InteractionCameraProcData* data;
+    struct CameraScriptPdata* data;
 
     if (g_active_npc != 0 &&
         g_active_npc->flags_1D_bit6 != 0) {
@@ -3644,20 +3641,19 @@ void run_interaction_camera_script(struct ScriptSlot* script_slot, void* script)
     process = find_mkproc_pid(0x9006);
     if (process != 0) {
         g_ic_data.created_process = 0;
-        data = (struct InteractionCameraProcData*)pdata_of_proc(process);
+        data = (struct CameraScriptPdata*)pdata_of_proc(process);
         data->function_index = (unsigned int)script;
         xfer_proc(process, p_run_interaction_camera);
-        return;
-    }
-
-    g_ic_data.created_process = 1;
-    process = _create_mkproc_generic_bigstack(
-        0x9006, 0x1F, p_run_interaction_camera,
-        sizeof(struct InteractionCameraProcData), (MkHdr**)&data);
-    if (process != 0) {
-        set_process_as_scriptable(process);
-        data->script_slot = script_slot;
-        data->function_index = (unsigned int)script;
+    } else {
+        g_ic_data.created_process = 1;
+        process = _create_mkproc_generic_bigstack(
+            0x9006, 0x1F, p_run_interaction_camera,
+            sizeof(struct CameraScriptPdata), &data);
+        if (process != 0) {
+            set_process_as_scriptable(process);
+            data->script_slot = script_slot;
+            data->function_index = (unsigned int)script;
+        }
     }
 }
 
@@ -3782,7 +3778,7 @@ float konquest_camera_loop(void) {
 }
 
 float p_konquest_interior_camera_proc(void) {
-    if (camera_info.pdata == 0) {
+    if (!camera_info.pdata) {
         return -1.0f;
     }
     mkproc_jump_sleep(konquest_interior_camera_loop);
@@ -3841,7 +3837,7 @@ float p_krypt_camera_loop(void) {
 
     for (;;) {
         pos_done = move_to_game_position(&pdata->target_pos, 0.1f * pdata->speed);
-        if (pos_done != 0) {
+        if (pos_done) {
             pdata->flags.pos_done = 1;
         } else {
             pdata->flags.pos_done = 0;
@@ -4109,8 +4105,6 @@ static int is_shape_in_frustum(Vec* position, CollisionShape* shape) {
     float player_dot;
     float player_1_dot;
     float player_2_dot;
-    float position_z;
-    float position_x;
 
     switch (shape->type & 7) {
     case 3:
@@ -4125,39 +4119,37 @@ static int is_shape_in_frustum(Vec* position, CollisionShape* shape) {
         break;
     }
 
-    position_x = position->x;
-    from_center_to_position.x = position_x - center.x;
-    position_z = position->z;
-    from_center_to_position.z = position_z - center.z;
+    from_center_to_position.x = position->x - center.x;
+    from_center_to_position.z = position->z - center.z;
     from_player_1_to_position.x =
-        position_x - g_game_info.plyr0.slot.mirror_a->pos.value.x;
+        position->x - g_game_info.plyr0.mirror_a->pos.value.x;
     from_player_1_to_position.z =
-        position_z - g_game_info.plyr0.slot.mirror_a->pos.value.z;
+        position->z - g_game_info.plyr0.mirror_a->pos.value.z;
     if (xz_dot_xz(&from_center_to_position,
                   &from_player_1_to_position) <= 0.0f) {
         return 0;
     }
 
     projection =
-        ((center.x - g_game_info.plyr0.slot.mirror_a->pos.value.x) *
-             (g_game_info.plyr1.slot.mirror_a->pos.value.x -
-              g_game_info.plyr0.slot.mirror_a->pos.value.x) +
-         (center.z - g_game_info.plyr0.slot.mirror_a->pos.value.z) *
-             (g_game_info.plyr1.slot.mirror_a->pos.value.z -
-              g_game_info.plyr0.slot.mirror_a->pos.value.z));
+        ((center.x - g_game_info.plyr0.mirror_a->pos.value.x) *
+             (g_game_info.plyr1.mirror_a->pos.value.x -
+              g_game_info.plyr0.mirror_a->pos.value.x) +
+         (center.z - g_game_info.plyr0.mirror_a->pos.value.z) *
+             (g_game_info.plyr1.mirror_a->pos.value.z -
+              g_game_info.plyr0.mirror_a->pos.value.z));
     projection /=
-        dist2_xz_to_xz(&g_game_info.plyr1.slot.mirror_a->pos.value,
-                       &g_game_info.plyr0.slot.mirror_a->pos.value);
+        dist2_xz_to_xz(&g_game_info.plyr1.mirror_a->pos.value,
+                       &g_game_info.plyr0.mirror_a->pos.value);
     if (projection > 1.0) {
         return 0;
     }
 
-    closest.x = g_game_info.plyr0.slot.mirror_a->pos.value.x +
-                projection * (g_game_info.plyr1.slot.mirror_a->pos.value.x -
-                              g_game_info.plyr0.slot.mirror_a->pos.value.x);
-    closest.z = g_game_info.plyr0.slot.mirror_a->pos.value.z +
-                projection * (g_game_info.plyr1.slot.mirror_a->pos.value.z -
-                              g_game_info.plyr0.slot.mirror_a->pos.value.z);
+    closest.x = g_game_info.plyr0.mirror_a->pos.value.x +
+                projection * (g_game_info.plyr1.mirror_a->pos.value.x -
+                              g_game_info.plyr0.mirror_a->pos.value.x);
+    closest.z = g_game_info.plyr0.mirror_a->pos.value.z +
+                projection * (g_game_info.plyr1.mirror_a->pos.value.z -
+                              g_game_info.plyr0.mirror_a->pos.value.z);
     from_center_to_closest.x = closest.x - center.x;
     from_center_to_closest.z = closest.z - center.z;
     if (xz_dot_xz(&from_center_to_closest,
@@ -4166,9 +4158,9 @@ static int is_shape_in_frustum(Vec* position, CollisionShape* shape) {
     }
 
     from_player_2_to_position.x =
-        position->x - g_game_info.plyr1.slot.mirror_a->pos.value.x;
+        position->x - g_game_info.plyr1.mirror_a->pos.value.x;
     from_player_2_to_position.z =
-        position->z - g_game_info.plyr1.slot.mirror_a->pos.value.z;
+        position->z - g_game_info.plyr1.mirror_a->pos.value.z;
     normalize_xz(&from_center_to_position);
     normalize_xz(&from_player_1_to_position);
     normalize_xz(&from_player_2_to_position);
@@ -4530,7 +4522,7 @@ void add_widescreen_bars(float height) {
     snd_req(0x15A4);
     _create_mkproc_generic_tinystack(
         0x8229, 0x1F, p_move_widescreen_bars,
-        sizeof(struct WidescreenBarPdata), (MkHdr**)&pdata);
+        sizeof(struct WidescreenBarPdata), &pdata);
     if (pdata != 0) {
         pdata->step = height;
         pdata->direction = 1;
@@ -4541,9 +4533,9 @@ void add_widescreen_bars(float height) {
 }
 
 static float p_move_widescreen_bars(void) {
+    struct WidescreenBarPdata* pdata;
     ScreenObj* upper;
     ScreenObj* lower;
-    struct WidescreenBarPdata* pdata;
     float left_edge;
     float step;
 
@@ -4631,7 +4623,7 @@ void remove_widescreen_bars(void) {
 
     lower = MK_LIVE(lower_fade_box_item.object, lower_fade_box_item.instance);
 
-    if (find_mkproc_pid(0x8229) != 0) {
+    if (find_mkproc_pid(0x8229)) {
         destroy_mkprocs_pid(0x8229);
     }
     if (mode_of_play == 7) {
@@ -4642,7 +4634,7 @@ void remove_widescreen_bars(void) {
     }
     _create_mkproc_generic_tinystack(
             0x8229, 0x1F, p_move_widescreen_bars,
-            sizeof(struct WidescreenBarPdata), (MkHdr**)&pdata);
+            sizeof(struct WidescreenBarPdata), &pdata);
     if (pdata != 0) {
         pdata->step = 0.0f;
         pdata->direction = 0;
@@ -4670,8 +4662,8 @@ void camera_get_screen_pos_from_world_pos(Vec* world, RwV2d* screen) {
         (world->z * Camera->viewMatrix.at.x +
          (world->x * Camera->viewMatrix.right.x +
           world->y * Camera->viewMatrix.up.x));
-    reciprocal_depth = 1.0f / projected_z;
     offset_y = raster->offsetY;
+    reciprocal_depth = 1.0f / projected_z;
     screen->x = (float)raster->width * (projected_x * reciprocal_depth) +
         (float)raster->offsetX;
     screen->y = (float)height -
@@ -5127,9 +5119,9 @@ void do_victory_camera(VictoryCameraConfig* config) {
     if (pdata != 0 && mode_of_play != 8) {
         end_round_cam_done = 0;
         pdata->attacker = plyr_obj;
-        pdata->victim = plyr_obj == g_game_info.plyr0.slot.mirror_a
-                            ? g_game_info.plyr1.slot.mirror_a
-                            : g_game_info.plyr0.slot.mirror_a;
+        pdata->victim = plyr_obj == g_game_info.plyr0.mirror_a
+                            ? g_game_info.plyr1.mirror_a
+                            : g_game_info.plyr0.mirror_a;
         pdata->victory_camera_config = config;
         xfer_proc(camera_proc, generic_victory_camera);
     }
@@ -5164,7 +5156,7 @@ static float kick_camera(void) {
     }
     if (_create_mkproc_generic_tinystack(
             0x1007, 0x1E, p_shake_camera, sizeof(CameraShakePdata),
-            (MkHdr**)&shake) != 0) {
+            &shake) != 0) {
         shake->count = 5;
         shake->strength = 0.02f;
     }
@@ -5177,7 +5169,7 @@ static float kick_camera(void) {
     target_position.z = camera->pos.value.z + target_offset.z;
     get_current_target(&look_position);
 
-    while (move_to_game_position(&target_position, 0.1f) == 0) {
+    while (!move_to_game_position(&target_position, 0.1f)) {
         look_at_target(&look_position);
         add_camera_offsets();
         _mkproc_sleep_ticks = 1.0f;
@@ -5186,7 +5178,7 @@ static float kick_camera(void) {
 
     get_bone_offset_world_pos(attacker, 0x10, &bone_offset,
                               &target_position);
-    while (move_to_game_position(&target_position, 0.1f) == 0) {
+    while (!move_to_game_position(&target_position, 0.1f)) {
         _mkproc_sleep_ticks = 1.0f;
         mkproc_sleep();
     }

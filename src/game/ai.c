@@ -785,10 +785,10 @@ static float p_lookat_cam(void) {
         }
     }
 
-    if (target == g_game_info.plyr0.slot.mirror_a) {
-        show_player(g_game_info.plyr1.slot.pdata);
+    if (target == g_game_info.plyr0.mirror_a) {
+        show_player(g_game_info.plyr1.pdata);
     } else {
-        show_player(g_game_info.plyr0.slot.pdata);
+        show_player(g_game_info.plyr0.pdata);
     }
     if (at_cam_data.active != 0) {
         camera->pos.value.x = saved_position.x;
@@ -6638,7 +6638,7 @@ static int drone_ai_check_change_style(struct DroneAI* drone) {
     deadline += exec_tick_ctr;
     deadline += 120;
     drone->next_style_change_tick = deadline;
-    player_object = drone->player->plyr_info->slot.mirror_a;
+    player_object = drone->player->plyr_info->mirror_a;
     if (player_object->flags.hidden == 1) {
         return 0;
     }
@@ -6743,9 +6743,9 @@ float drone_ai_perform_attack(void) {
 void drone_ai_reset_all(void) {
     struct DroneAI* drone;
 
-    drone = drone_get_ai_from_obj(g_game_info.plyr0.slot.mirror_a);
+    drone = drone_get_ai_from_obj(g_game_info.plyr0.mirror_a);
     drone_ai_initialize(drone);
-    drone = drone_get_ai_from_obj(g_game_info.plyr1.slot.mirror_a);
+    drone = drone_get_ai_from_obj(g_game_info.plyr1.mirror_a);
     drone_ai_initialize(drone);
 }
 
@@ -8359,7 +8359,7 @@ void drone_ai_increase_big_boss_stage(PlyrPdata* victim) {
     CmdScript* script;
 
     drone = &g_DroneAI1;
-    if (g_game_info.plyr1.slot.pdata->character_id == 0x1D) {
+    if (g_game_info.plyr1.pdata->character_id == 0x1D) {
         drone = &g_DroneAI2;
     }
     drone->big_boss_stage_hits++;
@@ -8369,20 +8369,20 @@ void drone_ai_increase_big_boss_stage(PlyrPdata* victim) {
         drone->damage_transition_tick = game_tick_ctr + 240;
     }
 
-    if (g_game_info.plyr1.slot.pdata == victim) {
-        opponent_proc = get_player_number(g_game_info.plyr0.slot.mirror_a) == 0
+    if (g_game_info.plyr1.pdata == victim) {
+        opponent_proc = get_player_number(g_game_info.plyr0.mirror_a) == 0
                             ? g_game_info.plyr0.idle_proc
                             : g_game_info.plyr1.idle_proc;
         script = get_cmdscript_for_proc(opponent_proc);
-        g_game_info.plyr0.slot.pdata->blocking_disabled = 1;
-        g_game_info.plyr0.slot.pdata->blocking_disabled_2 = 1;
-    } else if (g_game_info.plyr0.slot.pdata == victim) {
-        opponent_proc = get_player_number(g_game_info.plyr1.slot.mirror_a) == 0
+        g_game_info.plyr0.pdata->blocking_disabled = 1;
+        g_game_info.plyr0.pdata->blocking_disabled_2 = 1;
+    } else if (g_game_info.plyr0.pdata == victim) {
+        opponent_proc = get_player_number(g_game_info.plyr1.mirror_a) == 0
                             ? g_game_info.plyr0.idle_proc
                             : g_game_info.plyr1.idle_proc;
         script = get_cmdscript_for_proc(opponent_proc);
-        g_game_info.plyr1.slot.pdata->blocking_disabled = 1;
-        g_game_info.plyr1.slot.pdata->blocking_disabled_2 = 1;
+        g_game_info.plyr1.pdata->blocking_disabled = 1;
+        g_game_info.plyr1.pdata->blocking_disabled_2 = 1;
     } else {
         return;
     }
@@ -8395,9 +8395,9 @@ void drone_ai_increase_big_boss_stage(PlyrPdata* victim) {
 float drone_ai_get_big_boss_damage_scale(PlyrPdata* player) {
     struct DroneAI* drone;
 
-    if (player == g_game_info.plyr0.slot.pdata) {
+    if (player == g_game_info.plyr0.pdata) {
         drone = &g_DroneAI1;
-    } else if (player == g_game_info.plyr1.slot.pdata) {
+    } else if (player == g_game_info.plyr1.pdata) {
         drone = &g_DroneAI2;
     } else {
         return 1.0f;
@@ -8521,7 +8521,7 @@ static unsigned int handicap_calc_likelihood_of_blocking_in_reaction(
             likelihood += 55;
         }
     }
-    if (drone->player->his_plyr_pdata->plyr_info->slot.mirror_a
+    if (drone->player->his_plyr_pdata->plyr_info->mirror_a
             ->flags.hidden == 1) {
         if (drone->boss_stage == 4) {
             likelihood -= 8;
@@ -8611,7 +8611,7 @@ unsigned int handicap_calc_likelihood_of_blocking(struct DroneAI* drone) {
         likelihood += 3;
     }
     if (drone->player->his_plyr_pdata->plyr_info
-            ->slot.mirror_a->flags.hidden == 1) {
+            ->mirror_a->flags.hidden == 1) {
         if (drone->boss_stage == 4) {
             likelihood -= 8;
         } else {
@@ -8709,7 +8709,7 @@ static int handicap_likelihood_for_combo_breaker(struct DroneAI* drone) {
     if (drone->match_mode == 1 && drone->player->breaker_strength == 1) {
         likelihood = 0;
     }
-    if (drone->player->his_plyr_pdata->plyr_info->slot.mirror_a
+    if (drone->player->his_plyr_pdata->plyr_info->mirror_a
             ->flags.hidden == 1) {
         likelihood += 10;
     }
@@ -8831,7 +8831,7 @@ int handicap_get_current_difficulty(struct DroneAI* drone) {
 
     if (his_pdata == 0) {
         opponent_rounds = 0;
-    } else if (his_pdata == g_game_info.plyr0.slot.pdata) {
+    } else if (his_pdata == g_game_info.plyr0.pdata) {
         opponent_rounds = g_game_info.plyr0.field_44;
     } else {
         opponent_rounds = g_game_info.plyr1.field_44;

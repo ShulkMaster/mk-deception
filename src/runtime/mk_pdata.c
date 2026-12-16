@@ -31,7 +31,7 @@ MkProc* create_mkproc_fx(int proc_id, MkProcEntryFn proc_fn, MkHdr** pdata_out) 
 }
 
 MkProc* _create_mkproc_generic_bigstack(int proc_id, int priority, MkProcEntryFn proc_fn,
-                                        int pdata_size, MkHdr** pdata_out) {
+                                        int pdata_size, void* pdata_out) {
     MkProc* mkproc;
     MkHdr* pdata;
     MkProcInitFlags flags;
@@ -44,8 +44,8 @@ MkProc* _create_mkproc_generic_bigstack(int proc_id, int priority, MkProcEntryFn
     mkproc = get_mkproc_bigstack(flags);
     if (pdata_out != 0) {
         pdata = get_mkhdr(&vtbl_mkpdata_generic, pdata_size);
-        *pdata_out = pdata;
-        mkproc = create_mkproc(priority, mkproc, proc_id, proc_fn, *pdata_out);
+        *(MkHdr**)pdata_out = pdata;
+        mkproc = create_mkproc(priority, mkproc, proc_id, proc_fn, *(MkHdr**)pdata_out);
     } else {
         mkproc = create_mkproc(priority, mkproc, proc_id, proc_fn, 0);
     }
@@ -53,7 +53,7 @@ MkProc* _create_mkproc_generic_bigstack(int proc_id, int priority, MkProcEntryFn
 }
 
 MkProc* _create_mkproc_generic_tinystack(int proc_id, int priority, MkProcEntryFn proc_fn,
-                                         int pdata_size, MkHdr** pdata_out) {
+                                         int pdata_size, void* pdata_out) {
     MkProc* mkproc;
     MkHdr* pdata;
     MkProcInitFlags flags;
@@ -66,8 +66,8 @@ MkProc* _create_mkproc_generic_tinystack(int proc_id, int priority, MkProcEntryF
     mkproc = get_mkproc_tinystack(flags);
     if (pdata_out != 0) {
         pdata = get_mkhdr(&vtbl_mkpdata_generic, pdata_size);
-        *pdata_out = pdata;
-        mkproc = create_mkproc(priority, mkproc, proc_id, proc_fn, *pdata_out);
+        *(MkHdr**)pdata_out = pdata;
+        mkproc = create_mkproc(priority, mkproc, proc_id, proc_fn, *(MkHdr**)pdata_out);
     } else {
         mkproc = create_mkproc(priority, mkproc, proc_id, proc_fn, 0);
     }
@@ -75,7 +75,7 @@ MkProc* _create_mkproc_generic_tinystack(int proc_id, int priority, MkProcEntryF
 }
 
 MkProc* _create_mkproc_generic_nostack(int proc_id, int priority, MkProcEntryFn proc_fn,
-                                       int pdata_size, MkHdr** pdata_out) {
+                                       int pdata_size, void* pdata_out) {
     MkProc* mkproc;
     MkHdr* pdata;
     MkProcInitFlags flags;
@@ -88,8 +88,8 @@ MkProc* _create_mkproc_generic_nostack(int proc_id, int priority, MkProcEntryFn 
     mkproc = get_mkproc_nostack(flags);
     if (pdata_out != 0) {
         pdata = get_mkhdr(&vtbl_mkpdata_generic, pdata_size);
-        *pdata_out = pdata;
-        mkproc = create_mkproc(priority, mkproc, proc_id, proc_fn, *pdata_out);
+        *(MkHdr**)pdata_out = pdata;
+        mkproc = create_mkproc(priority, mkproc, proc_id, proc_fn, *(MkHdr**)pdata_out);
     } else {
         mkproc = create_mkproc(priority, mkproc, proc_id, proc_fn, 0);
     }

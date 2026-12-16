@@ -614,10 +614,10 @@ static void _xfer_camera(void) {
 static void _camera_set_movement_focus(void) {
     switch (current_args->slots[0].i) {
     case 0:
-        camera_set_movement_focus_obj(g_game_info.plyr0.slot.mirror_a);
+        camera_set_movement_focus_obj(g_game_info.plyr0.mirror_a);
         break;
     case 1:
-        camera_set_movement_focus_obj(g_game_info.plyr1.slot.mirror_a);
+        camera_set_movement_focus_obj(g_game_info.plyr1.mirror_a);
         break;
     case 2:
         camera_set_movement_focus_obj(camera_get_victim());
@@ -757,10 +757,10 @@ static void _camera_set_lookat_focus_obj(void) {
 static void _camera_set_lookat_focus(void) {
     switch (current_args->slots[0].i) {
     case 0:
-        camera_set_lookat_focus(g_game_info.plyr0.slot.mirror_a);
+        camera_set_lookat_focus(g_game_info.plyr0.mirror_a);
         break;
     case 1:
-        camera_set_lookat_focus(g_game_info.plyr1.slot.mirror_a);
+        camera_set_lookat_focus(g_game_info.plyr1.mirror_a);
         break;
     case 2:
         camera_set_lookat_focus(camera_get_victim());

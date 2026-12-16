@@ -459,9 +459,9 @@ void Render(void) {
                 render_konquest_shadows();
             }
             if (get_bgnd_flags() & 1) {
-                PlyrPdata* fighter = g_game_info.plyr0.slot.pdata;
-                if (fighter != 0 && g_game_info.plyr0.slot.mirror_a != 0 &&
-                    g_game_info.plyr0.slot.mirror_b != 0) {
+                PlyrPdata* fighter = g_game_info.plyr0.pdata;
+                if (fighter != 0 && g_game_info.plyr0.mirror_a != 0 &&
+                    g_game_info.plyr0.mirror_b != 0) {
                     MkObj* flag_obj = fighter->shadowbox;
 
                     if (flag_obj != 0) {
@@ -469,22 +469,22 @@ void Render(void) {
 
                         if (shadow_obj == 0) {
                             plyr_turn_off_mirrorguy(&g_game_info.plyr0);
-                        } else if (g_game_info.plyr0.slot.mirror_b->hdr.instance != 0 &&
+                        } else if (g_game_info.plyr0.mirror_b->hdr.instance != 0 &&
                                    !flag_obj->flags.hidden) {
-                            UpdateShadow(g_game_info.plyr0.slot.mirror_a,
+                            UpdateShadow(g_game_info.plyr0.mirror_a,
                                          fighter,
-                                         g_game_info.plyr0.slot.mirror_b);
+                                         g_game_info.plyr0.mirror_b);
                             if (g_game_info.section->flags70 & 8) {
-                                mirror_guy(g_game_info.plyr0.slot.mirror_a,
-                                           g_game_info.plyr0.slot.mirror_b,
-                                           g_game_info.plyr0.slot.pdata);
+                                mirror_guy(g_game_info.plyr0.mirror_a,
+                                           g_game_info.plyr0.mirror_b,
+                                           g_game_info.plyr0.pdata);
                             }
                         }
                     }
                 }
-                fighter = g_game_info.plyr1.slot.pdata;
-                if (fighter != 0 && g_game_info.plyr1.slot.mirror_a != 0 &&
-                    g_game_info.plyr1.slot.mirror_b != 0) {
+                fighter = g_game_info.plyr1.pdata;
+                if (fighter != 0 && g_game_info.plyr1.mirror_a != 0 &&
+                    g_game_info.plyr1.mirror_b != 0) {
                     MkObj* flag_obj = fighter->shadowbox;
 
                     if (flag_obj != 0) {
@@ -492,15 +492,15 @@ void Render(void) {
 
                         if (shadow_obj == 0) {
                             plyr_turn_off_mirrorguy(&g_game_info.plyr1);
-                        } else if (g_game_info.plyr1.slot.mirror_b->hdr.instance != 0 &&
+                        } else if (g_game_info.plyr1.mirror_b->hdr.instance != 0 &&
                                    !flag_obj->flags.hidden) {
-                            UpdateShadow(g_game_info.plyr1.slot.mirror_a,
+                            UpdateShadow(g_game_info.plyr1.mirror_a,
                                          fighter,
-                                         g_game_info.plyr1.slot.mirror_b);
+                                         g_game_info.plyr1.mirror_b);
                             if (g_game_info.section->flags70 & 8) {
-                                mirror_guy(g_game_info.plyr1.slot.mirror_a,
-                                           g_game_info.plyr1.slot.mirror_b,
-                                           g_game_info.plyr1.slot.pdata);
+                                mirror_guy(g_game_info.plyr1.mirror_a,
+                                           g_game_info.plyr1.mirror_b,
+                                           g_game_info.plyr1.pdata);
                             }
                         }
                     }
@@ -604,7 +604,7 @@ static void render_sky(void) {
     fog_on = 0;
     setup_default_render_state();
     fog_on = saved_fog;
-    RpClumpRender(g_game_info.sky->clump);
+    RpClumpRender(g_game_info.sky->clumps[0]);
     RwCameraEndUpdate(Camera);
     RwCameraSetFarClipPlane(Camera, saved_far_plane);
 }

@@ -70,7 +70,7 @@ static int pos_slot = -1;
 
 struct ProfileNameKey {
     const char* name;
-    unsigned char value;
+    char value;
 };
 
 struct ProfileNameKey pne_alpha_data_table[39] = {
@@ -2102,94 +2102,94 @@ void pp_name_entry_proces_char_entry(const char* key_name) {
     int found;
     int key;
     int i;
-    unsigned char value;
+    char value;
 
     found = 0;
     key = 0;
-    if (key_name == 0) {
-        return;
-    }
-    i = 0;
-    while (i < (int)(sizeof(pne_alpha_data_table) / sizeof(pne_alpha_data_table[0])) &&
-           found == 0) {
-        strcmp(key_name, pne_alpha_data_table[i].name);
-        if (strcmp(key_name, pne_alpha_data_table[i].name) == 0) {
-            found = 1;
-            key = i;
-        }
-        i++;
-    }
-    if (found == 0) {
-        return;
-    }
-
-    switch (key) {
-    case 0:
-    case 1:
-    case 2:
-    case 3:
-    case 4:
-    case 5:
-    case 6:
-    case 7:
-    case 8:
-    case 9:
-    case 10:
-    case 11:
-    case 12:
-    case 13:
-    case 14:
-    case 15:
-    case 16:
-    case 17:
-    case 18:
-    case 19:
-    case 20:
-    case 21:
-    case 22:
-    case 23:
-    case 24:
-    case 25:
-    case 26:
-    case 27:
-    case 28:
-    case 29:
-    case 30:
-    case 31:
-    case 32:
-    case 33:
-    case 34:
-    case 35:
-    case 36:
-        initialize_player_name_entry();
-        if (pne_char_position < 10) {
-            value = pne_alpha_data_table[key].value;
-            pp_store_player_name_char(value, pne_char_position);
-            fire_screen_studio_event(0x2FA8, 0);
-            if (pne_char_position < 10) {
-                pne_char_position++;
+    if (key_name != 0) {
+        i = 0;
+        while (i < (int)(sizeof(pne_alpha_data_table) / sizeof(pne_alpha_data_table[0])) &&
+               found == 0) {
+            strcmp(key_name, pne_alpha_data_table[i].name);
+            if (strcmp(key_name, pne_alpha_data_table[i].name) == 0) {
+                found = 1;
+                key = i;
             }
+            i++;
         }
-        break;
-    case 37:
-        if (first_button_press != 0) {
+        if (found == 0) {
+            return;
+        }
+
+        switch (key) {
+        case 0:
+        case 1:
+        case 2:
+        case 3:
+        case 4:
+        case 5:
+        case 6:
+        case 7:
+        case 8:
+        case 9:
+        case 10:
+        case 11:
+        case 12:
+        case 13:
+        case 14:
+        case 15:
+        case 16:
+        case 17:
+        case 18:
+        case 19:
+        case 20:
+        case 21:
+        case 22:
+        case 23:
+        case 24:
+        case 25:
+        case 26:
+        case 27:
+        case 28:
+        case 29:
+        case 30:
+        case 31:
+        case 32:
+        case 33:
+        case 34:
+        case 35:
+        case 36:
             initialize_player_name_entry();
-            pne_char_position = 1;
+            if (pne_char_position < 10) {
+                value = pne_alpha_data_table[key].value;
+                pp_store_player_name_char(value, pne_char_position);
+                fire_screen_studio_event(0x2FA8, 0);
+                if (pne_char_position < 10) {
+                    pne_char_position++;
+                }
+            }
+            break;
+        case 37:
+            if (first_button_press != 0) {
+                initialize_player_name_entry();
+                pne_char_position = 1;
+            }
+            if (pne_char_position >= 1) {
+                pne_char_position--;
+                value = pne_alpha_data_table[key].value;
+                pp_store_player_name_char(value, pne_char_position);
+                fire_screen_studio_event(0x2FA8, 0);
+            }
+            break;
+        case 38:
+            if (pne_char_position > 0) {
+                name_entry_done = 1;
+                return;
+            }
+            break;
+        default:
+            break;
         }
-        if (pne_char_position >= 1) {
-            pne_char_position--;
-            value = pne_alpha_data_table[key].value;
-            pp_store_player_name_char(value, pne_char_position);
-            fire_screen_studio_event(0x2FA8, 0);
-        }
-        break;
-    case 38:
-        if (pne_char_position > 0) {
-            name_entry_done = 1;
-        }
-        break;
-    default:
-        break;
     }
 }
 
@@ -2336,7 +2336,7 @@ char* ppv_get_current_profile_name(void) {
     if (slot != 0) {
         return slot->common.name;
     }
-    return (char*)nbc_find_text(NBC_EMPTY_PROFILE_NAME, 1);
+    return nbc_find_text(NBC_EMPTY_PROFILE_NAME, 1);
 }
 
 void ppv_get_current_profile_arcade_finishes(char* dest) {

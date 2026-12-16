@@ -126,7 +126,7 @@ void release_kamidogu(MkObj* owner, void* bonematcher) {
         return;
     }
     owner->flags.airborne = 1;
-    if (_create_mkproc_generic_nostack(0x902E, NIS_PROC_PRIORITY, p_drop_kamidogu, sizeof(struct KamidoguDropPdata), (MkHdr**)&pdata) == 0) {
+    if (_create_mkproc_generic_nostack(0x902E, NIS_PROC_PRIORITY, p_drop_kamidogu, sizeof(struct KamidoguDropPdata), &pdata) == 0) {
         return;
     }
     set_mat(&matrix, owner->field_24);
@@ -335,7 +335,7 @@ void nis_init(ScriptSlot* cmdscript, unsigned int scene_func, unsigned int cance
 
     nis_clear_event_list();
     push_game_state(0x16);
-    proc = _create_mkproc_generic_bigstack(0x900C, NIS_PROC_PRIORITY, p_run_nis_scene, sizeof(struct NisPdata), (MkHdr**)&pdata);
+    proc = _create_mkproc_generic_bigstack(0x900C, NIS_PROC_PRIORITY, p_run_nis_scene, sizeof(struct NisPdata), &pdata);
     if (proc == 0) {
         return;
     }

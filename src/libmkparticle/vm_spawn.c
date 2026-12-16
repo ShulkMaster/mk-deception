@@ -412,7 +412,7 @@ void __pfxvm_execute_spawn(PfxVm* pfx, PfxVmEmitter* emitter)
                 source += table_source_offset;
                 if (pfx_field_get_type(
                         instruction->spawn.table.source_field) == 3) {
-                    table_index = (int)*(float*)source;
+                    table_index = *(float*)source;
                 } else {
                     table_index = *(int*)source;
                 }

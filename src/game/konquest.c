@@ -1206,7 +1206,7 @@ static void pui_fire_pfx_sequence(
     }
     if (_create_mkproc_generic_nostack(
             0xA01D, KONQUEST_PROC_PRIORITY, p_pui_pfx_sequence,
-            sizeof(*pdata), (MkHdr**)&pdata) == 0) {
+            sizeof(*pdata), &pdata) == 0) {
         return;
     }
     zero_pdata_payload(sizeof(*pdata), &pdata->hdr);
@@ -1493,7 +1493,7 @@ float p_konquest_mode(void) {
 
     if (_create_mkproc_generic_bigstack(
             0x2001, KONQUEST_MODE_PROC_PRIORITY, p_init_konquest_mode, sizeof(*konquest_pdata),
-            (MkHdr**)&konquest_pdata) != 0) {
+            &konquest_pdata) != 0) {
         return -1.0f;
     }
     gamelogic_jump(0, p_atm_loop);
@@ -1518,15 +1518,15 @@ int get_konquest_game_mode(void) {
     return konquest_pdata->game_modes[konquest_pdata->game_mode_index];
 }
 
-static inline void set_directional_light_values(
+static void set_directional_light_values(
     struct LightDefDirectional* light, struct LightDefDirectional* definition) {
-    if (definition->type == 3) {
+    if (definition->def.type == 3) {
         memcpy(light, definition, sizeof(*definition));
     }
 }
 
-static inline void set_ambient_light_values(
-    struct LightDefAmbient* light, struct LightDefAmbient* definition) {
+static void set_ambient_light_values(
+    LightDef* light, LightDef* definition) {
     if (definition->type == 1) {
         memcpy(light, definition, sizeof(*definition));
     }
@@ -2487,7 +2487,7 @@ void start_konquest_ambient_sounds(void) {
         snd_req(konquest_pdata->region_table->ambient_sound);
     _create_mkproc_generic_tinystack(
         0x8226, KONQUEST_PROC_PRIORITY, p_cross_fade_ambient_sounds, sizeof(*fade),
-        (MkHdr**)&fade);
+        &fade);
     if (fade != 0) {
         fade->step_a = 0.0f;
         fade->step_b = 0.0f;
@@ -2504,7 +2504,7 @@ static void init_ambient_sounds(void) {
         snd_req(konquest_pdata->region_table->ambient_sound);
     _create_mkproc_generic_tinystack(
         0x8226, KONQUEST_PROC_PRIORITY, p_cross_fade_ambient_sounds, sizeof(*fade),
-        (MkHdr**)&fade);
+        &fade);
     if (fade != 0) {
         fade->step_a = 0.0f;
         fade->step_b = 0.0f;
@@ -3954,7 +3954,7 @@ void load_tile_objects(struct KonquestTileObjectDefinition* definitions) {
     model->light_flags = 1;
     insert_fgnd_mkobj(model);
     obj_create_sobjs(model);
-    RpClumpForAllAtomics(model->clump, hide_an_atomic, 0);
+    RpClumpForAllAtomics(model->clumps[0], hide_an_atomic, 0);
 
     definition = definitions;
     index = 0;
@@ -4811,7 +4811,7 @@ void execute_trigger(struct KonquestTriggerStruct* trigger) {
         } else {
             proc = _create_mkproc_generic_bigstack(
                 0x9019, KONQUEST_TRIGGER_PROC_PRIORITY, p_run_trigger_script, sizeof(*pdata),
-                (MkHdr**)&pdata);
+                &pdata);
             if (proc != 0) {
                 set_process_as_scriptable(proc);
                 trigger->script_proc = proc;
@@ -5191,7 +5191,7 @@ static void make_new_door_open_proc(KonquestChildObject* door,
     } else {
         proc = _create_mkproc_generic_tinystack(
             0xA018, KONQUEST_PROC_PRIORITY, p_konquest_open_door,
-            sizeof(*pdata), (MkHdr**)&pdata);
+            sizeof(*pdata), &pdata);
         if (proc != 0) {
             door->state_object = &proc->hdr;
             door->state_object_instance = proc->instance;
@@ -5369,7 +5369,7 @@ void konquest_transition_object_to_state(
 
         proc = _create_mkproc_generic_tinystack(
             0x8231, KONQUEST_PROC_PRIORITY, p_konquest_transition_to_state,
-            sizeof(*pdata), (MkHdr**)&pdata);
+            sizeof(*pdata), &pdata);
         if (proc != 0) {
             proc->flags_bits.use_game_speed = 1;
             pdata->object = child;
@@ -6559,7 +6559,7 @@ static void enter_meditation(void) {
         request_monk_state_change(9);
         if (_create_mkproc_generic_tinystack(
                 0x8233, KONQUEST_PROC_PRIORITY, ramp_game_speed,
-                sizeof(*speed_pdata), (MkHdr**)&speed_pdata) &&
+                sizeof(*speed_pdata), &speed_pdata) &&
             speed_pdata != 0) {
             if (KONQUEST_REFRESH_IS_60HZ()) {
                 speed_pdata->multiplier = 2.0f;
@@ -6641,7 +6641,7 @@ static void exit_meditation(void) {
         snd_req(SND_KONQUEST_MEDITATE_END);
         if (_create_mkproc_generic_tinystack(
                 0x8233, KONQUEST_PROC_PRIORITY, ramp_game_speed, sizeof(*pdata),
-                (MkHdr**)&pdata) != 0 &&
+                &pdata) != 0 &&
             pdata != 0) {
             if (KONQUEST_REFRESH_IS_60HZ()) {
                 pdata->multiplier = 0.5f;
@@ -6892,7 +6892,7 @@ static float p_monk_unconscious(void) {
 
     if (_create_mkproc_generic_tinystack(
             0x8233, KONQUEST_PROC_PRIORITY, ramp_game_speed, sizeof(*speed_pdata),
-            (MkHdr**)&speed_pdata) != 0 &&
+            &speed_pdata) != 0 &&
         speed_pdata != 0) {
         if (KONQUEST_REFRESH_IS_60HZ()) {
             speed_pdata->multiplier = 2.0f;
@@ -6916,7 +6916,7 @@ static float p_monk_unconscious(void) {
     snd_req(SND_KONQUEST_MEDITATE_END);
     if (_create_mkproc_generic_tinystack(
             0x8233, KONQUEST_PROC_PRIORITY, ramp_game_speed, sizeof(*speed_pdata),
-            (MkHdr**)&speed_pdata) != 0 &&
+            &speed_pdata) != 0 &&
         speed_pdata != 0) {
         if (KONQUEST_REFRESH_IS_60HZ()) {
             speed_pdata->multiplier = 0.5f;
@@ -7087,15 +7087,14 @@ static void attach_camera_to_monk(void) {
 
 void set_default_konquest_light_values(void) {
     struct LightDefDirectional directional_light = {
-        3, p_adjust_directional_light, 3,
-        {0.0f, 0.0f, 0.0f, 1.0f},
+        {3, p_adjust_directional_light, 3, {0.0f, 0.0f, 0.0f, 1.0f}},
         {0.6f, 0.0f, 0.0f}
     };
-    struct LightDefAmbient sky_ambient_light = {
+    LightDef sky_ambient_light = {
         1, p_adjust_sky_ambient_light, 8,
         {1.0f, 1.0f, 1.0f, 1.0f}
     };
-    struct LightDefAmbient ambient_light = {
+    LightDef ambient_light = {
         1, p_adjust_ambient_light, 2,
         {0.06f, 0.06f, 0.075f, 1.0f}
     };
@@ -7477,14 +7476,14 @@ static void create_konquest_light(void) {
     MkObj* light_object;
 
     light_object = load_light(
-        (LightDef*)&konquest_pdata->directional_light, &bgnd_light_list, 0);
+        &konquest_pdata->directional_light.def, &bgnd_light_list, 0);
     if (light_object != 0) {
         light_object->flags.angular_velocity_enabled = 1;
     }
     load_light(
-        (LightDef*)&konquest_pdata->ambient_light, &bgnd_light_list, 0);
+        &konquest_pdata->ambient_light, &bgnd_light_list, 0);
     load_light(
-        (LightDef*)&konquest_pdata->sky_ambient_light, &special_light_list, 0);
+        &konquest_pdata->sky_ambient_light, &special_light_list, 0);
 }
 
 static int adjust_light_for_new_time_of_day(
@@ -9074,7 +9073,7 @@ void konquest_start_npc_interaction(void) {
     }
     if (_create_mkproc_generic_tinystack(
             0x822B, KONQUEST_PROC_PRIORITY, p_fade_ambient_sounds, sizeof(*fade),
-            (MkHdr**)&fade)) {
+            &fade)) {
         fade->step = -0.013333333f;
         fade->current_volume = 1.0f;
         fade->target_volume = 0.6f;
@@ -9088,7 +9087,7 @@ void konquest_start_npc_interaction(void) {
     if (is_this_the_monk_npc(g_active_npc) == 0) {
         _create_mkproc_generic_tinystack(
             0xA01F, KONQUEST_INTERACTION_PROC_PRIORITY, p_konquest_interaction,
-            sizeof(*interaction), (MkHdr**)&interaction);
+            sizeof(*interaction), &interaction);
         zero_pdata_payload(sizeof(*interaction), &interaction->hdr);
         interaction->npc = g_active_npc;
         interaction->separation_active = 1;
@@ -9120,7 +9119,7 @@ void start_character_separation_process(float separation) {
 
         _create_mkproc_generic_tinystack(
             0xA01F, KONQUEST_INTERACTION_PROC_PRIORITY, p_konquest_interaction, sizeof(*pdata),
-            (MkHdr**)&pdata);
+            &pdata);
         zero_pdata_payload(sizeof(*pdata), &pdata->hdr);
         pdata->npc = g_active_npc;
         pdata->separation_active = 1;
@@ -9213,7 +9212,7 @@ void konquest_end_npc_interaction(void) {
     }
     if (_create_mkproc_generic_tinystack(
             0x822B, KONQUEST_PROC_PRIORITY, p_fade_ambient_sounds, sizeof(*fade),
-            (MkHdr**)&fade) != 0) {
+            &fade) != 0) {
         fade->step = 0.013333333f;
         fade->current_volume = 0.6f;
         fade->target_volume = 1.0f;
@@ -9281,7 +9280,7 @@ void konquest_start_npc_nis(void) {
     }
     if (_create_mkproc_generic_tinystack(
             0x822B, KONQUEST_PROC_PRIORITY, p_fade_ambient_sounds, sizeof(*fade),
-            (MkHdr**)&fade)) {
+            &fade)) {
         fade->step = -0.013333333f;
         fade->current_volume = 1.0f;
         fade->target_volume = 0.6f;
@@ -9320,7 +9319,7 @@ void konquest_end_npc_nis(void) {
     }
     if (_create_mkproc_generic_tinystack(
             0x822B, KONQUEST_PROC_PRIORITY, p_fade_ambient_sounds, sizeof(*fade),
-            (MkHdr**)&fade) != 0) {
+            &fade) != 0) {
         fade->step = 0.013333333f;
         fade->current_volume = 0.6f;
         fade->target_volume = 1.0f;
@@ -9940,7 +9939,7 @@ AniTextureControl* konquest_create_monk_face_ani_texture(MkObj* object) {
             slot, texture_name, 0);
         if (art_oid != 0) {
             texture = append_wiff_to_clump_material_id(
-                slot, art_oid, object->clump, 1);
+                slot, art_oid, object->clumps[0], 1);
         }
     }
     return texture;
@@ -9952,7 +9951,7 @@ static void start_head_tracking(void) {
     head_tracking = 0;
     if (_create_mkproc_generic_tinystack(
             0x6005, KONQUEST_PROC_PRIORITY, p_head_tracking, sizeof(*head_tracking),
-            (MkHdr**)&head_tracking) != 0 &&
+            &head_tracking) != 0 &&
         head_tracking != 0) {
         head_tracking->angle_y = 0.0f;
         konquest_pdata->npc_interaction_state = 0;
@@ -10506,7 +10505,7 @@ int spawn_dynamic_pui_at_pos(
 
     proc = _create_mkproc_generic_nostack(
         0xA021, KONQUEST_PROC_PRIORITY, p_spawn_dynamic_pui, sizeof(*pdata),
-        (MkHdr**)&pdata);
+        &pdata);
     if (proc != 0) {
         set_process_as_scriptable(proc);
         pdata->item = item;
@@ -10674,7 +10673,7 @@ static MkProc* pui_set_chest_state(
     }
 
     proc = _create_mkproc_generic_tinystack(
-        0xA022, KONQUEST_PROC_PRIORITY, p_close_konquest_chest, sizeof(*pdata), (MkHdr**)&pdata);
+        0xA022, KONQUEST_PROC_PRIORITY, p_close_konquest_chest, sizeof(*pdata), &pdata);
     if (proc != 0) {
         struct KonquestTriggerStruct* owner;
 
@@ -11296,7 +11295,7 @@ void pickup_pui(KonquestPuiDefinition* item) {
         }
         if (_create_mkproc_generic_tinystack(
                 0x8247, KONQUEST_PROC_PRIORITY, p_show_koin_award_text,
-                sizeof(*award), (MkHdr**)&award) != 0 && award != 0) {
+                sizeof(*award), &award) != 0 && award != 0) {
             award->icon_offset = item->type - 3;
             award->amount = item->value;
         }
@@ -12067,7 +12066,7 @@ static MkProc* konquest_display_award_tga(
     }
     proc = _create_mkproc_generic_bigstack(
         0x8239, KONQUEST_PROC_PRIORITY, p_display_award_image, sizeof(*pdata),
-        (MkHdr**)&pdata);
+        &pdata);
     if (proc != 0 && pdata != 0) {
         pdata->mode = display_mode;
         if (display_mode == 0) {
@@ -12369,7 +12368,7 @@ void konquest_start_nis_anims_load(
 
     if (_create_mkproc_generic_bigstack(
             0x901B, KONQUEST_PROC_PRIORITY, p_konquest_load_nis_anims, sizeof(*pdata),
-            (MkHdr**)&pdata) != 0) {
+            &pdata) != 0) {
         pdata->slot = 0xA002F;
         pdata->animation_name = animation_name;
         pdata->art_name = art_name;
@@ -12401,7 +12400,7 @@ static void display_time_progression_text(
 
     if (_create_mkproc_generic_bigstack(
             0x9002, aproc->priority + 1, p_show_text_window,
-            sizeof(*window), (MkHdr**)&window)) {
+            sizeof(*window), &window)) {
         zero_pdata_payload(sizeof(*window), &window->hdr);
         window->left = screen_width * left_fraction;
         window->bottom = screen_height - screen_height * bottom_fraction;
@@ -12451,7 +12450,7 @@ int display_konquest_text(
 
     if (_create_mkproc_generic_bigstack(
             0x9002, aproc->priority + 1, p_show_text_window,
-            sizeof(*window), (MkHdr**)&window) == 0) {
+            sizeof(*window), &window) == 0) {
         return 0;
     }
     zero_pdata_payload(sizeof(*window), &window->hdr);
@@ -12805,7 +12804,7 @@ static void start_weather_process(void) {
 
     weather = 0;
     weather_proc = _create_mkproc_generic_tinystack(
-        0x8237, KONQUEST_PROC_PRIORITY, p_weather, sizeof(*weather), (MkHdr**)&weather);
+        0x8237, KONQUEST_PROC_PRIORITY, p_weather, sizeof(*weather), &weather);
     if (weather_proc != 0 && weather != 0) {
         set_process_as_scriptable(weather_proc);
         activate_cmdscript();
@@ -13070,7 +13069,7 @@ void show_fight_message(int message) {
     pdata = 0;
     proc = _create_mkproc_generic_tinystack(
         0x9030, KONQUEST_PROC_PRIORITY, p_show_fight_message,
-        sizeof(struct KonquestFightMessagePdata), (MkHdr**)&pdata);
+        sizeof(struct KonquestFightMessagePdata), &pdata);
     if (proc != 0 && pdata != 0) {
         pdata->message = message;
     }
@@ -13252,7 +13251,7 @@ void konquest_teleport_hero_to_location(Vec* target) {
         teleport.instance = 0;
         proc = _create_mkproc_generic_tinystack(
             0xA028, KONQUEST_PROC_PRIORITY, p_hero_teleport, sizeof(*teleport_pdata),
-            (MkHdr**)&teleport_pdata);
+            &teleport_pdata);
         if (proc != 0) {
             teleport.instance = proc->instance;
             teleport.hdr = &proc->hdr;
@@ -13535,7 +13534,7 @@ void konquest_use_portal(
         portal.instance = 0;
         proc = _create_mkproc_generic_bigstack(
             0xA028, KONQUEST_PROC_PRIORITY, p_hero_use_portal, sizeof(*portal_pdata),
-            (MkHdr**)&portal_pdata);
+            &portal_pdata);
         if (proc != 0) {
             portal.instance = proc->instance;
             portal.hdr = &proc->hdr;
@@ -13793,7 +13792,7 @@ void konquest_hero_portal_in(void) {
         portal.instance = 0;
         proc = _create_mkproc_generic_bigstack(
             0xA028, KONQUEST_PROC_PRIORITY, p_hero_portal_in, sizeof(*portal_pdata),
-            (MkHdr**)&portal_pdata);
+            &portal_pdata);
         if (proc != 0 && portal_pdata != 0) {
             row = konquest_get_current_region_portal();
             if (row != 0) {
@@ -13930,7 +13929,7 @@ static void konquest_fade_screen(
 
     proc = _create_mkproc_generic_nostack(
         0x2098, KONQUEST_PROC_PRIORITY, p_konquest_fade_screen,
-        sizeof(struct FadeScreenPdata), (MkHdr**)&pdata);
+        sizeof(struct FadeScreenPdata), &pdata);
     if (proc == 0) {
         return;
     }
@@ -14012,7 +14011,7 @@ void kill_konquest_dialog_procs(void) {
 
     pdata = 0;
     proc = _create_mkproc_generic_tinystack(
-        0x8248, 0x1f, p_konquest_kill_dialog_procs, sizeof(MkHdr), (MkHdr**)&pdata);
+        0x8248, 0x1f, p_konquest_kill_dialog_procs, sizeof(MkHdr), &pdata);
     if (proc != 0 && pdata != 0) {
         pdata->attempts = 0;
     }

@@ -257,19 +257,18 @@ static struct Gore2ObjectType pbl_gore2_obj_list[10] = {
     {0x00020010, 15, 0.1f},
 };
 
-struct LightDefAmbient pbl_gore2_ambient_light = {
+LightDef pbl_gore2_ambient_light = {
     1, 0, 3, {0.1f, 0.1f, 0.1f, 0.0f},
 };
 
 struct LightDefDirectional pbl_gore2_direct_light = {
-    3, p_track_cam_ang_y_light, 1,
-    {0.75f, 0.75f, 0.75f, 1.0f},
+    {3, p_track_cam_ang_y_light, 1, {0.75f, 0.75f, 0.75f, 1.0f}},
     {0.6f, 2.89f, 0.0f},
 };
 
 LightDef* pbl_gore2_lights[3] = {
-    (LightDef*)&pbl_gore2_ambient_light,
-    (LightDef*)&pbl_gore2_direct_light,
+    &pbl_gore2_ambient_light,
+    &pbl_gore2_direct_light.def,
     0,
 };
 
@@ -374,13 +373,13 @@ static inline MkProc* ncs_create_attach_proc(
     }
     process = _create_mkproc_generic_nostack(
         proc_id, NCS_PROC_PRIORITY, p_limb_sever_attach,
-        sizeof(struct NcsLimbAttachPdata), (MkHdr**)pdata);
+        sizeof(struct NcsLimbAttachPdata), pdata);
     if (process == 0) {
         return 0;
     }
     zero_pdata_payload(sizeof(struct NcsLimbAttachPdata), &(*pdata)->hdr);
     (*pdata)->player = player;
-    (*pdata)->fighter = player->slot.pdata;
+    (*pdata)->fighter = player->pdata;
     (*pdata)->limbset = limbset;
     return process;
 }
@@ -711,8 +710,8 @@ MkObj* limb_sever_set_motion(
 
     if (motion != 0) {
         PlyrPdata* fighter;
-        fighter = owner == g_game_info.plyr0.slot.mirror_a
-            ? g_game_info.plyr0.slot.pdata : g_game_info.plyr1.slot.pdata;
+        fighter = owner == g_game_info.plyr0.mirror_a
+            ? g_game_info.plyr0.pdata : g_game_info.plyr1.pdata;
         severed = MK_HDR_LIVE(fighter->severed_limbs[limb].obj,
             fighter->severed_limbs[limb].instance);
         if (severed == 0) {
@@ -758,7 +757,7 @@ MkProc* plyr_spawn_his_anim_limb(
     proc = create_mkproc_anim2(0x9012, entry, &animation);
     if (proc != 0) {
         severed = obj_sever_limb(
-            player->slot.mirror_a, limb, 0, include_children);
+            player->mirror_a, limb, 0, include_children);
         if (severed == 0) {
             if (proc->instance != 0) {
                 proc->hdr.typed_vtbl->destroy(&proc->hdr);
@@ -769,14 +768,14 @@ MkProc* plyr_spawn_his_anim_limb(
             severed->ground_colls_y = plyr_obj->ground_colls_y;
             severed->flags.launched = 1;
             insert_ground_me_mkobj(severed);
-            severed->light_flags = player->slot.mirror_a->light_flags;
+            severed->light_flags = player->mirror_a->light_flags;
             animation->obj = severed;
             animation->obj_instance = severed->hdr.instance;
-            player->slot.pdata->severed_limbs[limb].obj = severed;
-            player->slot.pdata->severed_limbs[limb].instance =
+            player->pdata->severed_limbs[limb].obj = severed;
+            player->pdata->severed_limbs[limb].instance =
                 severed->hdr.instance;
-            severed->ground_colls = player->slot.mirror_a->ground_colls;
-            severed->ground_colls_y = player->slot.mirror_a->ground_colls_y;
+            severed->ground_colls = player->mirror_a->ground_colls;
+            severed->ground_colls_y = player->mirror_a->ground_colls_y;
             severed->flags.pivot_enabled = 0;
             set_root_and_obj_movement_weights(animation, 0.0f, 1.0f);
             set_anim_script(animation, animation_script, transition);
@@ -796,13 +795,13 @@ static MkProc* limb_sever_create_new_proc(
     }
     proc = _create_mkproc_generic_nostack(
         proc_id, NCS_PROC_PRIORITY, p_limb_sever_update,
-        sizeof(struct NcsLimbUpdatePdata), (MkHdr**)pdata);
+        sizeof(struct NcsLimbUpdatePdata), pdata);
     if (proc == 0) {
         return 0;
     }
     zero_pdata_payload(sizeof(struct NcsLimbUpdatePdata), &(*pdata)->hdr);
     (*pdata)->player = player;
-    (*pdata)->fighter = player->slot.pdata;
+    (*pdata)->fighter = player->pdata;
     (*pdata)->limbset = limbset;
     return proc;
 }
@@ -814,7 +813,7 @@ struct NcsLimbUpdatePdata* limb_sever_find_existing_update_proc(
     struct NcsLimbUpdatePdata* pdata;
 
     limb_sever_destroy_existing_attach_proc(player, limb);
-    fighter = player->slot.pdata;
+    fighter = player->pdata;
     update_proc = MK_LIVE(fighter->limb_update_proc,
                           fighter->limb_update_proc_instance);
     if (update_proc == 0 ||
@@ -823,8 +822,8 @@ struct NcsLimbUpdatePdata* limb_sever_find_existing_update_proc(
         if (update_proc == 0) {
             return 0;
         }
-        player->slot.pdata->limb_update_proc = update_proc;
-        player->slot.pdata->limb_update_proc_instance = update_proc->instance;
+        player->pdata->limb_update_proc = update_proc;
+        player->pdata->limb_update_proc_instance = update_proc->instance;
     }
     pdata->expire_tick = exec_tick_ctr + 60;
     return pdata;
@@ -835,7 +834,7 @@ static void limb_sever_disable_existing_update_proc(
     PlyrPdata* fighter;
     MkProc* process;
 
-    fighter = player->slot.pdata;
+    fighter = player->pdata;
     process = MK_HDR_LIVE(
         fighter->limb_update_proc, fighter->limb_update_proc_instance);
     if (process != 0) {
@@ -857,7 +856,7 @@ struct NcsLimbAttachPdata* limb_sever_find_existing_attach_proc(
     struct NcsLimbAttachPdata* pdata;
 
     limb_sever_disable_existing_update_proc(player, limb);
-    list = &player->slot.pdata->attach_proc_list;
+    list = &player->pdata->attach_proc_list;
     if (list != 0) {
         link = *list;
         while (link != 0) {
@@ -881,7 +880,7 @@ struct NcsLimbAttachPdata* limb_sever_find_existing_attach_proc(
     if (process == 0) {
         return 0;
     }
-    mk_insert(&process->hdr, &player->slot.pdata->attach_proc_list);
+    mk_insert(&process->hdr, &player->pdata->attach_proc_list);
     return pdata;
 }
 
@@ -892,7 +891,7 @@ void limb_sever_destroy_existing_attach_proc(
     MkPtr** list;
     MkPtr* link;
 
-    list = &player->slot.pdata->attach_proc_list;
+    list = &player->pdata->attach_proc_list;
     if (list != 0) {
         link = *list;
         while (link != 0) {
@@ -928,8 +927,8 @@ MkObj* mks_limb_sever(
     PlyrPdata* fighter;
     MkObj* severed;
 
-    fighter = object == g_game_info.plyr0.slot.mirror_a
-        ? g_game_info.plyr0.slot.pdata : g_game_info.plyr1.slot.pdata;
+    fighter = object == g_game_info.plyr0.mirror_a
+        ? g_game_info.plyr0.pdata : g_game_info.plyr1.pdata;
     severed = MK_HDR_LIVE(fighter->severed_limbs[limb].obj, fighter->severed_limbs[limb].instance);
     if (severed == 0) {
         severed = obj_sever_limb(object, limb, 0, include_children);
@@ -945,8 +944,8 @@ MkObj* mks_limb_sever(
 void limb_sever_explode_apart(
     PlyrInfo* player, float arg1, float arg2, float strength, int mode) {
     struct NcsLimbUpdatePdata* update;
-    MKMATRIX* limb_matrix = force_calc_bone_world_mat(player->slot.mirror_a, 9);
-    MkObj* owner = player->slot.mirror_a;
+    MKMATRIX* limb_matrix = force_calc_bone_world_mat(player->mirror_a, 9);
+    MkObj* owner = player->mirror_a;
     Vec local_velocity;
     Vec world_velocity;
     Vec angular_velocity = {0.1f, 0.0f, 0.0f};
@@ -1132,7 +1131,7 @@ void limb_sever_bone_attach(
         pdata->fighter->severed_limbs[limb].instance);
     if (severed == 0) {
         severed = obj_sever_limb(
-            owner_player->slot.mirror_a, limb, 0, include_children);
+            owner_player->mirror_a, limb, 0, include_children);
         if (severed == 0) {
             if (pdata->hdr.instance != 0) {
                 pdata->hdr.typed_vtbl->destroy(&pdata->hdr);
@@ -1142,7 +1141,7 @@ void limb_sever_bone_attach(
     }
 
     obj_set_bone_calc_world_mat_flag(
-        target_player->slot.mirror_a, owner_bone);
+        target_player->mirror_a, owner_bone);
     pdata->offset.x = offset->x;
     pdata->offset.y = offset->y;
     pdata->offset.z = offset->z;
@@ -1152,11 +1151,11 @@ void limb_sever_bone_attach(
     severed->flags.airborne = 1;
     severed->flags.gravity_enabled = 0;
     severed->flags.moving = 0;
-    severed->light_flags = owner_player->slot.mirror_a->light_flags;
-    pdata->owner = owner_player->slot.mirror_a;
-    pdata->owner_instance = owner_player->slot.mirror_a->hdr.instance;
-    pdata->target = target_player->slot.mirror_a;
-    pdata->target_instance = target_player->slot.mirror_a->hdr.instance;
+    severed->light_flags = owner_player->mirror_a->light_flags;
+    pdata->owner = owner_player->mirror_a;
+    pdata->owner_instance = owner_player->mirror_a->hdr.instance;
+    pdata->target = target_player->mirror_a;
+    pdata->target_instance = target_player->mirror_a->hdr.instance;
     pdata->fighter->severed_limbs[limb].obj = severed;
     pdata->fighter->severed_limbs[limb].instance = severed->hdr.instance;
     pdata->limb = limb;
@@ -1178,12 +1177,12 @@ MkObj* limb_sever_pop_head_up(
         local_velocity.y = y_velocity;
         local_velocity.z = z_velocity;
         v3_x_mat(&world_velocity, &local_velocity,
-                 mkobj_get_matrix(player->slot.mirror_a));
+                 mkobj_get_matrix(player->mirror_a));
         head = limb_sever_set_motion(
-            player->slot.mirror_a, 0, &world_velocity, gravity, update,
+            player->mirror_a, 0, &world_velocity, gravity, update,
             1, 0.01f, 3, 0.3f, 0xD2, 1);
         if (head != 0) {
-            limb_sever_show_z_meat_chunks(player->slot.mirror_a, 0, 0);
+            limb_sever_show_z_meat_chunks(player->mirror_a, 0, 0);
         }
     }
     return head;
@@ -1194,7 +1193,7 @@ MkObj* limb_sever_throw_away(
     MkObj* object;
 
     object = obj_sever_limb(
-        player->slot.mirror_a, bone, 0, include_children);
+        player->mirror_a, bone, 0, include_children);
     if (object != 0) {
         object->pos.value.x = -1000000.0f;
         object->pos.value.y = -1000000.0f;
@@ -1242,7 +1241,7 @@ void mks_spawn_blood_pool_at_bid(
         if (object != 0) {
             get_bone_world_pos(object, bone, &position);
         } else {
-            get_bone_world_pos(source->slot.mirror_a, bone, &position);
+            get_bone_world_pos(source->mirror_a, bone, &position);
         }
     } else {
         if (object != 0) {
@@ -1250,16 +1249,16 @@ void mks_spawn_blood_pool_at_bid(
             position.y = object->pos.value.y;
             position.z = object->pos.value.z;
         } else {
-            position.x = source->slot.mirror_a->pos.value.x;
-            position.y = source->slot.mirror_a->pos.value.y;
-            position.z = source->slot.mirror_a->pos.value.z;
+            position.x = source->mirror_a->pos.value.x;
+            position.y = source->mirror_a->pos.value.y;
+            position.z = source->mirror_a->pos.value.z;
         }
     }
     position.y = g_game_info.ground_height + 0.01f;
     if (large != 0) {
-        spawn_bld_splat("blpuddle2", source->slot.pdata, &position);
+        spawn_bld_splat("blpuddle2", source->pdata, &position);
     } else {
-        spawn_bld_splat("blpuddle", source->slot.pdata, &position);
+        spawn_bld_splat("blpuddle", source->pdata, &position);
     }
 }
 
@@ -1267,12 +1266,12 @@ void spawn_blood_pool_at_bid(
     PlyrInfo* source, int bone, int large) {
     Vec position;
 
-    get_bone_world_pos(source->slot.mirror_a, bone, &position);
+    get_bone_world_pos(source->mirror_a, bone, &position);
     position.y = g_game_info.ground_height + 0.01f;
     if (large != 0) {
-        spawn_bld_splat("blpuddle2", source->slot.pdata, &position);
+        spawn_bld_splat("blpuddle2", source->pdata, &position);
     } else {
-        spawn_bld_splat("blpuddle", source->slot.pdata, &position);
+        spawn_bld_splat("blpuddle", source->pdata, &position);
     }
 }
 
@@ -1334,7 +1333,7 @@ static void trigger_blood_glops(
         _create_mkproc_generic_nostack(
             0x601B, NCS_PROC_PRIORITY, p_watch_obj_for_gnd_coll,
             sizeof(struct NcsGroundCollisionWatchPdata),
-            (MkHdr**)&watcher) != 0) {
+            &watcher) != 0) {
         zero_pdata_payload(
             sizeof(struct NcsGroundCollisionWatchPdata), &watcher->hdr);
         angle = frand(3.1415927f);
@@ -1618,7 +1617,7 @@ void start_gore2_update(void) {
     pdata = 0;
     if (_create_mkproc_generic_nostack(
             NCS_GORE2_UPDATE_PID, NCS_PROC_PRIORITY, p_gore2_update,
-            sizeof(struct Gore2UpdatePdata), (MkHdr**)&pdata) != 0) {
+            sizeof(struct Gore2UpdatePdata), &pdata) != 0) {
         zero_pdata_payload(sizeof(struct Gore2UpdatePdata), &pdata->hdr);
         load_light(pbl_gore2_lights[1], &gore2_light_list, 0);
         for (type = 0; type < 10; type++) {
@@ -2020,7 +2019,7 @@ void ncs_camera_wall_show_hide_alpha(
     if (process == 0) {
         process = _create_mkproc_generic_nostack(
             0x6008, NCS_PROC_PRIORITY, p_camera_wall_show_hide_alpha,
-            sizeof(struct NcsCameraWallPdata), (MkHdr**)&pdata);
+            sizeof(struct NcsCameraWallPdata), &pdata);
         if (process == 0) {
             return;
         }
@@ -2187,7 +2186,7 @@ struct PrisonGrabPdata* start_prison_grab_proc(
     pdata = 0;
     if (_create_mkproc_generic_nostack(
             NCS_PRISON_GRAB_PID, NCS_PROC_PRIORITY, p_prison_grab,
-            sizeof(struct PrisonGrabPdata), (MkHdr**)&pdata) != 0) {
+            sizeof(struct PrisonGrabPdata), &pdata) != 0) {
         zero_pdata_payload(sizeof(struct PrisonGrabPdata), &pdata->hdr);
         pdata->object = object;
         pdata->object_instance = object->hdr.instance;
@@ -2628,7 +2627,7 @@ static float p_sc_spear_retract_victory(void) {
     MkObj* owner_object;
     Vec target;
 
-    owner_object = pdata_sc_spear->owner->plyr_info->slot.mirror_a;
+    owner_object = pdata_sc_spear->owner->plyr_info->mirror_a;
     if (pdata_sc_spear->bonematcher != 0) {
         if (pdata_sc_spear->bonematcher->hdr.instance != 0) {
             pdata_sc_spear->bonematcher->hdr.typed_vtbl->destroy(
@@ -2638,8 +2637,8 @@ static float p_sc_spear_retract_victory(void) {
     }
 
     if (am_i_on_the_left2(
-            pdata_sc_spear->owner->plyr_info->slot.mirror_a,
-            pdata_sc_spear->owner->his_plyr_pdata->plyr_info->slot.mirror_a) != 0) {
+            pdata_sc_spear->owner->plyr_info->mirror_a,
+            pdata_sc_spear->owner->his_plyr_pdata->plyr_info->mirror_a) != 0) {
         get_bone_world_pos(owner_object, 0x18, &target);
     } else {
         get_bone_world_pos(owner_object, 0x19, &target);
@@ -2658,7 +2657,7 @@ static float p_sc_spear_retract_victory(void) {
 float p_sc_spear_retract(void) {
     MkObj* owner_object;
 
-    owner_object = pdata_sc_spear->owner->plyr_info->slot.mirror_a;
+    owner_object = pdata_sc_spear->owner->plyr_info->mirror_a;
     pdata_sc_spear->owner->duck_reaction_active = 0;
     if (pdata_sc_spear->bonematcher != 0) {
         if (pdata_sc_spear->bonematcher->hdr.instance != 0) {
@@ -2729,7 +2728,7 @@ static float p_sc_spear_blocked(void) {
     return 1.0f;
 }
 
-static inline void dampen_rope_waves(void) {
+static void dampen_rope_waves(void) {
     MkPfx* effect;
 
     effect = MK_HDR_LIVE(pdata_sc_spear->effect, pdata_sc_spear->effect_instance);
@@ -2739,7 +2738,7 @@ static inline void dampen_rope_waves(void) {
     }
 }
 
-static inline void react_from_spear(void) {
+static void react_from_spear(void) {
     if (!pdata_sc_spear->flag_bits.no_hit_reaction) {
         if (mode_of_play == 6) {
             pz_fighter_reaction_xfer_him(0x22);
@@ -2805,7 +2804,7 @@ static float p_sc_spear2(void) {
     outcome = 0;
     if (collision == 0) {
         trial_state_collision_check(
-            1, target == g_game_info.plyr0.slot.mirror_a);
+            1, target == g_game_info.plyr0.mirror_a);
         if ((pdata_sc_spear->opponent_pdata->state & 0x100) != 0) {
             outcome = 2;
         } else if (pdata_sc_spear->opponent_pdata->state == 0x1222) {
@@ -2823,11 +2822,11 @@ static float p_sc_spear2(void) {
         }
     } else if (collision == 1) {
         trial_state_collision_check(
-            0, target == g_game_info.plyr0.slot.mirror_a);
+            0, target == g_game_info.plyr0.mirror_a);
         outcome = 4;
     } else if (collision == 2) {
         trial_state_collision_check(
-            0, target == g_game_info.plyr0.slot.mirror_a);
+            0, target == g_game_info.plyr0.mirror_a);
         outcome = 5;
     }
 
@@ -2917,8 +2916,8 @@ static float p_sc_spear1(void) {
         sc_spear_obj->ang.x = -0.9f;
     } else if (pdata_sc_spear->flag_bits.victory) {
         if (am_i_on_the_left2(
-                pdata_sc_spear->owner->plyr_info->slot.mirror_a,
-                pdata_sc_spear->owner->his_plyr_pdata->plyr_info->slot.mirror_a) != 0) {
+                pdata_sc_spear->owner->plyr_info->mirror_a,
+                pdata_sc_spear->owner->his_plyr_pdata->plyr_info->mirror_a) != 0) {
             sc_spear_obj->ang.y = target->ang.y - 1.5707964f;
         } else {
             sc_spear_obj->ang.y = target->ang.y + 1.5707964f;
@@ -2941,8 +2940,8 @@ static float p_sc_spear1(void) {
     if (pdata_sc_spear->flag_bits.victory) {
         effect->field_28C = 0x18;
         if (am_i_on_the_left2(
-                pdata_sc_spear->owner->plyr_info->slot.mirror_a,
-                pdata_sc_spear->owner->his_plyr_pdata->plyr_info->slot.mirror_a) == 0) {
+                pdata_sc_spear->owner->plyr_info->mirror_a,
+                pdata_sc_spear->owner->his_plyr_pdata->plyr_info->mirror_a) == 0) {
             effect->field_28C = 0x19;
         }
     } else {
@@ -3006,7 +3005,7 @@ MkProc* fire_sc_spear(
 
         proc = _create_mkproc_generic_nostack(
             0x5019, 2, p_sc_spear1, sizeof(struct SpearProcPdata),
-            (MkHdr**)&pdata);
+            &pdata);
         if (proc != 0) {
             zero_pdata_payload(sizeof(struct SpearProcPdata), &pdata->hdr);
             pdata->opponent_object = player->his_obj;
@@ -3075,7 +3074,7 @@ MkProc* fire_spear_at_camera(PlyrPdata* player, unsigned int ticks) {
 
             proc = _create_mkproc_generic_nostack(
                 0x5019, 2, p_sc_spear1, sizeof(struct SpearProcPdata),
-                (MkHdr**)&pdata);
+                &pdata);
             if (proc != 0) {
                 zero_pdata_payload(sizeof(struct SpearProcPdata), &pdata->hdr);
                 pdata->opponent_object = player->his_obj;
@@ -3091,7 +3090,7 @@ MkProc* fire_spear_at_camera(PlyrPdata* player, unsigned int ticks) {
                 pdata->bound_object_instance = 0;
 
                 weapon->flags.gravity_enabled = 0;
-                target = player->plyr_info->slot.mirror_a;
+                target = player->plyr_info->mirror_a;
                 delta.x = target->pos.value.x - camera->pos.value.x;
                 delta.y = target->pos.value.y - camera->pos.value.y;
                 delta.y += 0.8f;

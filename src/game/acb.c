@@ -164,7 +164,7 @@ void start_movelist(void) {
 
     destroy_mkprocs_pid(0x9008);
     proc = _create_mkproc_generic_bigstack(0x9008, MOVELIST_PROC_PRIORITY, p_loop_movelist, sizeof(MovelistPdata),
-                                           (MkHdr**)&movelist_pdata);
+                                           &movelist_pdata);
     if (proc != 0) {
         movelist_pdata->hdr.vtbl = MK_VTABLE_ADDRESS(vtbl_movelist);
         zero_pdata_payload(sizeof(MovelistPdata), &movelist_pdata->hdr);
@@ -173,15 +173,15 @@ void start_movelist(void) {
             pad_ptr = &g_game_info.plyr1;
             movelist_pdata->plyr = pad_ptr;
             side_flag =
-                is_a_to_the_right_of_b(g_game_info.plyr1.slot.mirror_a,
-                                       g_game_info.plyr0.slot.mirror_a) != 0;
+                is_a_to_the_right_of_b(g_game_info.plyr1.mirror_a,
+                                       g_game_info.plyr0.mirror_a) != 0;
             movelist_pdata->switch_side = side_flag;
         } else {
             pad_ptr = &g_game_info.plyr0;
             movelist_pdata->plyr = pad_ptr;
             side_flag =
-                is_a_to_the_right_of_b(g_game_info.plyr0.slot.mirror_a,
-                                       g_game_info.plyr1.slot.mirror_a) != 0;
+                is_a_to_the_right_of_b(g_game_info.plyr0.mirror_a,
+                                       g_game_info.plyr1.mirror_a) != 0;
             movelist_pdata->switch_side = side_flag;
             movelist_pdata->switch_map = p1_profile_switch_map;
         }
@@ -221,7 +221,7 @@ static void add_move_desc(int style_index, const char* name, const char* button_
         screen_pdata->style_count = style_index + 1;
     }
     if (style_index == 3) {
-        if (is_special_move_available(screen_pdata->plyr->slot.pdata, special_arg) == 0) {
+        if (is_special_move_available(screen_pdata->plyr->pdata, special_arg) == 0) {
             return;
         }
     }
@@ -255,7 +255,7 @@ static void init_movelist(MovelistPdata* movelist_pdata) {
     int row_special_arg;
 
     screen_wrapper = movelist_pdata->plyr;
-    char_data = screen_wrapper->slot.pdata;
+    char_data = screen_wrapper->pdata;
     cmo = char_data->cmo;
     movelist_pdata->style_idx = char_data->player_slot;
     table_container = char_data->runtime_data;

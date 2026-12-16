@@ -56,8 +56,8 @@ int debug_message_handler_set;
 
 static int check_decoy_distance_too_close(void) {
     if (plyr_pdata == 0) return 0;
-    if (g_game_info.plyr0.slot.mirror_a == 0 ||
-        g_game_info.plyr1.slot.mirror_a == 0) return 0;
+    if (g_game_info.plyr0.mirror_a == 0 ||
+        g_game_info.plyr1.mirror_a == 0) return 0;
     if (xz_distance_between_players() < 2.25f) return 1;
     return 0;
 }
@@ -108,6 +108,7 @@ void turn_controllers_off(void) {
         clear_controller_buttons(&g_game_info);
         update_cnt_removed_controller_state();
         update_pause_menu_controller_state();
+        return;
     }
 }
 
@@ -130,7 +131,7 @@ void turn_controllers_on(void) {
     int port;
     g_game_info.flag_bits.controllers_disabled = 0;
     for (port = 0; port < 3; port++) {
-        if (g_game_info.pads[port].player != 0)
+        if (g_game_info.pads[port].player)
             g_game_info.pads[port].flag_bits.disabled = 0;
     }
     update_cnt_removed_controller_state();
@@ -181,7 +182,7 @@ void unstack_switches(void) {
                     MkProc* proc = _create_mkproc_generic_tinystack(
                         0x3002, 6,
                         g_game_info.pads[port].switch_map[switch_index].proc_fn,
-                        sizeof(SwitchPdata), (MkHdr**)&pdata);
+                        sizeof(SwitchPdata), &pdata);
                     if (proc != 0) {
                         int mapped_index;
                         proc->pre_destroy = pre_switchp;
@@ -356,8 +357,8 @@ void log_switch(int player, int switch_index, int tick,
             p1_switch_log[p1_log_index].tick = tick;
             p1_switch_log[p1_log_index].label = label;
             p1_switch_log[p1_log_index].mapped_index = mapped_index;
-            if (g_game_info.plyr0.slot.pdata != 0)
-                p1_switch_log[p1_log_index].joy_state = joypad_state_5(g_game_info.plyr0.slot.pdata);
+            if (g_game_info.plyr0.pdata != 0)
+                p1_switch_log[p1_log_index].joy_state = joypad_state_5(g_game_info.plyr0.pdata);
             else
                 p1_switch_log[p1_log_index].joy_state = 0;
             break;
@@ -382,8 +383,8 @@ void log_switch(int player, int switch_index, int tick,
             p2_switch_log[p2_log_index].tick = tick;
             p2_switch_log[p2_log_index].label = label;
             p2_switch_log[p2_log_index].mapped_index = mapped_index;
-            if (g_game_info.plyr1.slot.pdata != 0)
-                p2_switch_log[p2_log_index].joy_state = joypad_state_5(g_game_info.plyr1.slot.pdata);
+            if (g_game_info.plyr1.pdata != 0)
+                p2_switch_log[p2_log_index].joy_state = joypad_state_5(g_game_info.plyr1.pdata);
             else
                 p2_switch_log[p2_log_index].joy_state = 0;
             break;
@@ -538,7 +539,7 @@ void scan_switch_sequences(unsigned int* sequence) {
     int expected;
     int tick_delta;
 
-    if (plyr_pdata == g_game_info.plyr0.slot.pdata) {
+    if (plyr_pdata == g_game_info.plyr0.pdata) {
         log_index = p1_pad_log_index;
         player_state = g_game_info.plyr0.player_state;
         switch_log = p1_pad_switch_log;

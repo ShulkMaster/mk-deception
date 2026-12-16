@@ -239,8 +239,7 @@ struct FishAttackData fish_data_tbl[13] = {
 };
 
 static struct LightDefDirectional skinned_obj_light_def = {
-    3, p_track_cam_ang_y_light, 0,
-    {1.0f, 1.0f, 1.0f, 1.0f},
+    {3, p_track_cam_ang_y_light, 0, {1.0f, 1.0f, 1.0f, 1.0f}},
     {6.010f, 3.190f, 0.0f},
 };
 
@@ -326,32 +325,32 @@ void skytemple_player_explode(
         player = &g_game_info.plyr1;
     }
 
-    if (player->slot.mirror_a == 0) {
+    if (player->mirror_a == 0) {
         return;
     }
 
-    player->slot.mirror_a->flags.head_tracking = 0;
-    player->slot.mirror_a->pos.value.x = x;
-    player->slot.mirror_a->pos.value.y = y;
-    player->slot.mirror_a->pos.value.z = z;
+    player->mirror_a->flags.head_tracking = 0;
+    player->mirror_a->pos.value.x = x;
+    player->mirror_a->pos.value.y = y;
+    player->mirror_a->pos.value.z = z;
     bgnd_launch_fx_at_position("meat_chunk_explode", x, y, z);
     bgnd_hide_mirror_guys();
 
     init_plyr_severed_limb_list(player);
 
-    limb_sever_show_z_meat_chunks_all(player->slot.mirror_a);
-    anim_proc = MK_HDR_LIVE(player->slot.pdata->anim_proc, player->slot.pdata->anim_proc_instance);
+    limb_sever_show_z_meat_chunks_all(player->mirror_a);
+    anim_proc = MK_HDR_LIVE(player->pdata->anim_proc, player->pdata->anim_proc_instance);
 
     xfer_proc(anim_proc, p_anim_idle);
 
-    saved_facial_damage = player->slot.pdata->facial_damage;
+    saved_facial_damage = player->pdata->facial_damage;
     add_facial_damage(1.0f);
 
     limb_y = y + 0.35f;
     for (limb_index = 0; limb_index < 15; limb_index++) {
         limb = MK_HDR_LIVE(
-            player->slot.pdata->severed_limbs[limb_index].obj,
-            player->slot.pdata->severed_limbs[limb_index].instance);
+            player->pdata->severed_limbs[limb_index].obj,
+            player->pdata->severed_limbs[limb_index].instance);
         if (limb == 0) {
             continue;
         }
@@ -392,7 +391,7 @@ void skytemple_player_explode(
             gusher_direction.y = -1.0f;
             gusher_direction.z = 0.0f;
             gusher = (MkHdr*)start_gusher(
-                heart_beat, player->slot.pdata, limb, 0x10,
+                heart_beat, player->pdata, limb, 0x10,
                 &gusher_position, &gusher_direction);
             if (gusher != 0) {
                 mk_insert(gusher, &gusher_list);
@@ -424,7 +423,7 @@ void skytemple_player_explode(
     if (_create_mkproc_generic_tinystack(
             0x208E, MAB_PROC_PRIORITY, p_xpd_obj_monitor,
             sizeof(struct SkyTempleExplodeMonitorPdata),
-            (MkHdr**)&monitor_pdata) == 0) {
+            &monitor_pdata) == 0) {
         return;
     }
     monitor_pdata->player = player;
@@ -459,8 +458,8 @@ void skytemple_player_explode(
         aproc->vtbl->sleep();
     }
 
-    limb = MK_HDR_LIVE(player->slot.pdata->severed_limbs[0].obj,
-        player->slot.pdata->severed_limbs[0].instance);
+    limb = MK_HDR_LIVE(player->pdata->severed_limbs[0].obj,
+        player->pdata->severed_limbs[0].instance);
     if (limb != 0) {
         ScreenObj* effect;
 
@@ -481,7 +480,7 @@ void skytemple_player_explode(
 
     _mkproc_sleep_ticks = 120.0f;
     aproc->vtbl->sleep();
-    player->slot.pdata->facial_damage = saved_facial_damage;
+    player->pdata->facial_damage = saved_facial_damage;
 }
 
 void bounce_obj_off_camera(struct CameraBounceConfig* config) {
@@ -504,7 +503,7 @@ void bounce_obj_off_camera(struct CameraBounceConfig* config) {
         if (_create_mkproc_generic_tinystack(
                 0x2092, MAB_PROC_PRIORITY, p_cam_bounce_monitor,
                 sizeof(struct CameraBouncePdata),
-                (MkHdr**)&bounce_pdata) != 0) {
+                &bounce_pdata) != 0) {
             bounce_pdata->object = object;
             bounce_pdata->object_instance = object->hdr.instance;
             bounce_pdata->trigger_distance = config->trigger_distance;
@@ -623,7 +622,7 @@ static float p_xpd_obj_monitor(void) {
         for (limb = 0; limb < 15; limb++) {
             MkObj* object;
 
-            object = MK_HDR_LIVE(pdata->player->slot.pdata->severed_limbs[limb].obj, pdata->player->slot.pdata->severed_limbs[limb].instance);
+            object = MK_HDR_LIVE(pdata->player->pdata->severed_limbs[limb].obj, pdata->player->pdata->severed_limbs[limb].instance);
 
             if (object != 0) {
                 if (object->pos.value.y < 0.35f + g_game_info.ground_height) {
@@ -733,7 +732,7 @@ static void monitor_sobj_explosion(struct ObjectMonitorConfig* config) {
 
     if (_create_mkproc_generic_nostack(
             0x2095, MAB_PROC_PRIORITY, p_monitor_objs_sobjs,
-            sizeof(struct ObjectMonitorPdata), (MkHdr**)&pdata) != 0) {
+            sizeof(struct ObjectMonitorPdata), &pdata) != 0) {
         pdata->velocity_scale = config->velocity_scale;
         pdata->target = config->target;
         pdata->target_instance = config->target->hdr.instance;
@@ -931,17 +930,17 @@ void init_plyr_severed_limb_list(PlyrInfo* player) {
 
     for (limb_index = 0; limb_index < 15; limb_index++) {
         MkObj* limb = MK_HDR_LIVE(
-            player->slot.pdata->severed_limbs[limb_index].obj,
-            player->slot.pdata->severed_limbs[limb_index].instance);
+            player->pdata->severed_limbs[limb_index].obj,
+            player->pdata->severed_limbs[limb_index].instance);
 
         if (limb == 0) {
             limb = obj_sever_limb(
-                player->slot.mirror_a, limb_index,
-                player->slot.pdata->runtime_data->half_sever_velocities, 1);
+                player->mirror_a, limb_index,
+                player->pdata->runtime_data->half_sever_velocities, 1);
             if (limb != 0) {
-                player->slot.pdata->severed_limbs[limb_index].obj =
+                player->pdata->severed_limbs[limb_index].obj =
                     limb;
-                player->slot.pdata->severed_limbs[limb_index].instance =
+                player->pdata->severed_limbs[limb_index].instance =
                     limb->hdr.instance;
             }
         }
@@ -973,7 +972,7 @@ void player_body_explode(
 
     if (_create_mkproc_generic_nostack(
             0x2097, MAB_PROC_PRIORITY, p_player_body_explode,
-            sizeof(struct PlayerBodyExplodePdata), (MkHdr**)&pdata) != 0) {
+            sizeof(struct PlayerBodyExplodePdata), &pdata) != 0) {
         pdata->player = player;
         pdata->direction.x = direction->x;
         pdata->direction.y = direction->y;
@@ -983,29 +982,29 @@ void player_body_explode(
 }
 
 static float p_player_body_explode(void) {
-    PlyrInfo* player;
-    struct PlayerBodyExplodePdata* pdata;
     MkProc* anim_proc;
     MkObj* object;
     int body_part;
+    PlyrInfo* player;
+    struct PlayerBodyExplodePdata* pdata;
 
     pdata = (struct PlayerBodyExplodePdata*)apdata;
     player = pdata->player;
 
-    player->slot.mirror_a->flags.head_tracking = 0;
+    player->mirror_a->flags.head_tracking = 0;
     bgnd_hide_mirror_guys();
 
     init_plyr_severed_limb_list(player);
 
-    limb_sever_show_z_meat_chunks_all(player->slot.mirror_a);
-    anim_proc = MK_LIVE(player->slot.pdata->anim_proc, player->slot.pdata->anim_proc_instance);
+    limb_sever_show_z_meat_chunks_all(player->mirror_a);
+    anim_proc = MK_LIVE(player->pdata->anim_proc, player->pdata->anim_proc_instance);
 
     xfer_proc(anim_proc, p_anim_idle);
 
     for (body_part = 0; body_part < 15; body_part++) {
         PlyrPdata* fighter;
 
-        fighter = player->slot.pdata;
+        fighter = player->pdata;
         object = MK_HDR_LIVE(fighter->severed_limbs[body_part].obj,
             fighter->severed_limbs[body_part].instance);
         if (object != 0) {
@@ -1038,7 +1037,7 @@ void start_fish_attack(
         if (_create_mkproc_generic_nostack(
                 0x209A, MAB_PROC_PRIORITY, p_fish_attack,
                 sizeof(struct FishAttackPdata),
-                (MkHdr**)&fish_pdata) != 0) {
+                &fish_pdata) != 0) {
             fish_pdata->use_bad_fish = use_bad_fish;
             fish_pdata->pairs = pairs;
             fish_pdata->target = target;
@@ -1060,8 +1059,8 @@ void start_fish_attack(
 
     if (_create_mkproc_generic_tinystack(
             0x209A, MAB_PROC_PRIORITY, p_fish_attack_sounds, 0x28,
-            (MkHdr**)&scream_pdata) != 0) {
-        if (target == g_game_info.plyr0.slot.mirror_a) {
+            &scream_pdata) != 0) {
+        if (target == g_game_info.plyr0.mirror_a) {
             scream_pdata->player_index = 0;
         } else {
             scream_pdata->player_index = 1;
@@ -1076,8 +1075,8 @@ static float p_fish_attack_sounds(void) {
     scream_pdata = (struct FishScreamPdata*)apdata;
     if (_create_mkproc_generic_tinystack(
             0x209A, MAB_PROC_PRIORITY, p_fish_attack_scream_sounds, 0x28,
-            (MkHdr**)&scream_pdata) != 0) {
-        if (plyr_obj == g_game_info.plyr0.slot.mirror_a) {
+            &scream_pdata) != 0) {
+        if (plyr_obj == g_game_info.plyr0.mirror_a) {
             scream_pdata->player_index = 0;
         } else {
             scream_pdata->player_index = 1;
@@ -1115,13 +1114,13 @@ static float p_fish_attack_scream_sounds(void) {
         player = &g_game_info.plyr1;
     }
 
-    plyr_snd_req_no_plyr_proc(player->slot.pdata, 0x23);
+    plyr_snd_req_no_plyr_proc(player->pdata, 0x23);
     _mkproc_sleep_ticks = 25.0f;
     aproc->vtbl->sleep();
-    plyr_snd_req_no_plyr_proc(player->slot.pdata, 0x22);
+    plyr_snd_req_no_plyr_proc(player->pdata, 0x22);
     _mkproc_sleep_ticks = 45.0f;
     aproc->vtbl->sleep();
-    plyr_snd_req_no_plyr_proc(player->slot.pdata, 0x47);
+    plyr_snd_req_no_plyr_proc(player->pdata, 0x47);
     return -1.0f;
 }
 
@@ -1155,7 +1154,7 @@ static float p_fish_attack(void) {
             pdata->fish = fish;
             pdata->fish_instance = fish->hdr.instance;
             obj_change_to_skinned_obj_light_list(
-                fish, (LightDef*)&skinned_obj_light_def);
+                fish, &skinned_obj_light_def.def);
             if (build_bones_tbl(fish, fish_bones) != 0) {
                 insert_fgnd_mkobj(fish);
             } else {
@@ -1217,7 +1216,7 @@ static float p_fish_attack(void) {
         }
 
         pdata->lifetime--;
-        if (plyr_obj == g_game_info.plyr0.slot.mirror_a) {
+        if (plyr_obj == g_game_info.plyr0.mirror_a) {
             player = &g_game_info.plyr0;
         } else {
             player = &g_game_info.plyr1;
@@ -1347,7 +1346,7 @@ static float p_fish_attack(void) {
                     }
                 }
                 v3_to_xy_ang(&fish->ang, &fish->pos_vel);
-                fighter = player->slot.pdata;
+                fighter = player->pdata;
                 severed_object =
                     MK_HDR_LIVE(fighter->severed_limbs[fish_index].obj, fighter->severed_limbs[fish_index].instance);
                 if (severed_object != 0 && pdata->state_ticks < 20) {
@@ -1484,20 +1483,20 @@ MkObj* cut_player_in_half(MkObj* player_object) {
     PlyrInfo* player;
     MkObj* severed;
 
-    player = player_object == g_game_info.plyr0.slot.mirror_a
+    player = player_object == g_game_info.plyr0.mirror_a
         ? &g_game_info.plyr0 : &g_game_info.plyr1;
 
     severed = obj_sever_limb(
         player_object, 0xE,
-        player->slot.pdata->runtime_data->half_sever_velocities, 1);
+        player->pdata->runtime_data->half_sever_velocities, 1);
     if (severed != 0) {
         limb_sever_show_z_meat_chunks(player_object, 0xE, 1);
         severed->flags.airborne = 1;
         severed->flags.gravity_enabled = 1;
         severed->flags.angular_velocity_enabled = 1;
         severed->flags.rotation_enabled = 1;
-        player->slot.pdata->severed_limbs[0xE].obj = severed;
-        player->slot.pdata->severed_limbs[0xE].instance = severed->hdr.instance;
+        player->pdata->severed_limbs[0xE].obj = severed;
+        player->pdata->severed_limbs[0xE].instance = severed->hdr.instance;
         return severed;
     }
     return 0;
@@ -1627,7 +1626,7 @@ void fortress_setup_exclusion_zone(
 
 void ck_put_weapon_away(PlyrInfo* player) {
     if (player != 0 &&
-        is_weapon_style(player->slot.pdata->fighter_definition) != 0) {
-        advance_active_moveset(g_game_info.active_player->slot.pdata);
+        is_weapon_style(player->pdata->fighter_definition) != 0) {
+        advance_active_moveset(g_game_info.active_player->pdata);
     }
 }

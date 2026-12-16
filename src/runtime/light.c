@@ -13,11 +13,11 @@ MkObj* light_obj;
 static int main_plyr_light_created;
 
 static struct LightDefDirectional default_specular_light_def = {
-    3, 0, 1, {0.75f, 0.75f, 0.75f, 1.0f}, {0.9f, 2.87f, 0.0f},
+    {3, 0, 1, {0.75f, 0.75f, 0.75f, 1.0f}}, {0.9f, 2.87f, 0.0f},
 };
 
 static struct LightDefDirectional default_bgnd_specular_light_def = {
-    3, 0, 2, {0.75f, 0.75f, 0.75f, 1.0f}, {0.1f, 0.27f, 0.8f},
+    {3, 0, 2, {0.75f, 0.75f, 0.75f, 1.0f}}, {0.1f, 0.27f, 0.8f},
 };
 
 static void pre_light(void);
@@ -104,7 +104,7 @@ void obj_change_to_skinned_obj_light_list(MkObj* obj, LightDef* def) {
     }
 }
 
-RpLight* create_soft_spot_light(MkObj* parent, LightDef* def) {
+RpLight* create_soft_spot_light(MkObj* parent, struct LightDefSpot* def) {
     RpLight* light;
     RwFrame* frame;
     MkObj* mkobj;
@@ -113,9 +113,9 @@ RpLight* create_soft_spot_light(MkObj* parent, LightDef* def) {
     if (light == 0) {
         return 0;
     }
-    RpLightSetColor(light, &def->color);
-    RpLightSetConeAngle(light, def->coneAngle);
-    RpLightSetRadius(light, def->spotRadius);
+    RpLightSetColor(light, &def->def.color);
+    RpLightSetConeAngle(light, def->cone_angle);
+    RpLightSetRadius(light, def->radius);
 
     if (parent != 0) {
         frame = parent->frame;
@@ -132,20 +132,20 @@ RpLight* create_soft_spot_light(MkObj* parent, LightDef* def) {
     _rwObjectHasFrameSetFrame(light, frame);
     mkobj->flags.transform_dirty = 1;
     mkobj->flags.bit08_7 = 1;
-    mkobj->light_flags = def->flags;
-    mkobj->pos.value.x = def->field1C;
-    mkobj->pos.value.y = def->field20;
-    mkobj->pos.value.z = def->field24;
-    mkobj->ang_row.value.x = def->field28;
-    mkobj->ang_row.value.y = def->field2C;
-    mkobj->ang_row.value.z = def->field30;
+    mkobj->light_flags = def->def.flags;
+    mkobj->pos.value.x = def->position.x;
+    mkobj->pos.value.y = def->position.y;
+    mkobj->pos.value.z = def->position.z;
+    mkobj->ang_row.value.x = def->angles.x;
+    mkobj->ang_row.value.y = def->angles.y;
+    mkobj->ang_row.value.z = def->angles.z;
     insert_fgnd_mkobj(mkobj);
     update_mkobj(mkobj);
     RpWorldAddLight(World, light);
     return light;
 }
 
-RpLight* create_spot_light(MkObj* parent, LightDef* def) {
+RpLight* create_spot_light(MkObj* parent, struct LightDefSpot* def) {
     RpLight* light;
     RwFrame* frame;
     MkObj* mkobj;
@@ -154,9 +154,9 @@ RpLight* create_spot_light(MkObj* parent, LightDef* def) {
     if (light == 0) {
         return 0;
     }
-    RpLightSetColor(light, &def->color);
-    RpLightSetConeAngle(light, def->coneAngle);
-    RpLightSetRadius(light, def->spotRadius);
+    RpLightSetColor(light, &def->def.color);
+    RpLightSetConeAngle(light, def->cone_angle);
+    RpLightSetRadius(light, def->radius);
 
     if (parent != 0) {
         frame = parent->frame;
@@ -171,13 +171,13 @@ RpLight* create_spot_light(MkObj* parent, LightDef* def) {
         _rwObjectHasFrameSetFrame(light, frame);
         mkobj->flags.transform_dirty = 1;
         mkobj->flags.bit08_7 = 1;
-        mkobj->light_flags = def->flags;
-        mkobj->pos.value.x = def->field1C;
-        mkobj->pos.value.y = def->field20;
-        mkobj->pos.value.z = def->field24;
-        mkobj->ang_row.value.x = def->field28;
-        mkobj->ang_row.value.y = def->field2C;
-        mkobj->ang_row.value.z = def->field30;
+        mkobj->light_flags = def->def.flags;
+        mkobj->pos.value.x = def->position.x;
+        mkobj->pos.value.y = def->position.y;
+        mkobj->pos.value.z = def->position.z;
+        mkobj->ang_row.value.x = def->angles.x;
+        mkobj->ang_row.value.y = def->angles.y;
+        mkobj->ang_row.value.z = def->angles.z;
         insert_fgnd_mkobj(mkobj);
         update_mkobj(mkobj);
         RpWorldAddLight(World, light);
@@ -206,14 +206,14 @@ static inline RpLight* find_specular_light(MkPtr* node) {
 }
 
 RpLight* create_default_bgnd_specular_light(void) {
-    if (load_light((LightDef*)&default_bgnd_specular_light_def, &bgnd_spec_light_list, 0) != 0) {
+    if (load_light(&default_bgnd_specular_light_def.def, &bgnd_spec_light_list, 0) != 0) {
         return find_specular_light(bgnd_spec_light_list);
     }
     return 0;
 }
 
 RpLight* create_default_specular_light(void) {
-    if (load_light((LightDef*)&default_specular_light_def, &plyr_light_list, 0) != 0) {
+    if (load_light(&default_specular_light_def.def, &plyr_light_list, 0) != 0) {
         return find_specular_light(plyr_light_list);
     }
     return 0;
@@ -268,6 +268,7 @@ static inline void restore_light_world(RpLight* light, const LightDef* def) {
 
 void load_back_in_lights(LightDef** defs, MkPtr** list) {
     const LightDef* def;
+    const struct LightDefDirectional* directional;
     MkxRpLight* entry;
     RpLight* spot_light;
     MkObj* obj;
@@ -305,9 +306,10 @@ void load_back_in_lights(LightDef** defs, MkPtr** list) {
                 restore_light_world(spot_light, def);
                 obj = MK_HDR_LIVE(entry->obj, entry->obj_instance);
                 if (obj != 0) {
-                    obj->ang.x = def->field1C;
-                    obj->ang.y = def->field20;
-                    obj->ang.z = def->field24;
+                    directional = (const struct LightDefDirectional*)def;
+                    obj->ang.x = directional->angles.x;
+                    obj->ang.y = directional->angles.y;
+                    obj->ang.z = directional->angles.z;
                     update_mkobj(obj);
                 }
                 break;
@@ -429,6 +431,8 @@ void load_lights(LightDef** defs, MkPtr** list) {
 #pragma push
 #pragma opt_common_subs off
 MkObj* load_light(LightDef* def, MkPtr** list, MkObj* parent) {
+    struct LightDefPoint* point;
+    struct LightDefDirectional* directional;
     RpLight* light;
     RwFrame* frame;
     MkObj* mkobj;
@@ -497,14 +501,15 @@ MkObj* load_light(LightDef* def, MkPtr** list, MkObj* parent) {
         }
         _rwObjectHasFrameSetFrame(light, frame);
         RpLightSetColor(light, &def->color);
-        RpLightSetRadius(light, def->field1C);
+        point = (struct LightDefPoint*)def;
+        RpLightSetRadius(light, point->radius);
         RpWorldAddLight(World, light);
         mkobj->light_flags = def->flags;
         mkobj->flags.airborne = 1;
         if (parent == 0) {
-            mkobj->pos.value.x = def->field20;
-            mkobj->pos.value.y = def->field24;
-            mkobj->pos.value.z = def->field28;
+            mkobj->pos.value.x = point->position.x;
+            mkobj->pos.value.y = point->position.y;
+            mkobj->pos.value.z = point->position.z;
             insert_fgnd_mkobj(mkobj);
             update_mkobj(mkobj);
         }
@@ -548,23 +553,24 @@ MkObj* load_light(LightDef* def, MkPtr** list, MkObj* parent) {
         mkobj->flags.airborne = 1;
         mkobj->flags.angular_velocity_enabled = 1;
         if (parent == 0) {
-            mkobj->ang_row.value.x = def->field1C;
-            mkobj->ang_row.value.y = def->field20;
-            mkobj->ang_row.value.z = def->field24;
+            directional = (struct LightDefDirectional*)def;
+            mkobj->ang_row.value.x = directional->angles.x;
+            mkobj->ang_row.value.y = directional->angles.y;
+            mkobj->ang_row.value.z = directional->angles.z;
             insert_fgnd_mkobj(mkobj);
             update_mkobj(mkobj);
         }
         goto created;
 
     case 4:
-        light = create_spot_light(parent, def);
+        light = create_spot_light(parent, (struct LightDefSpot*)def);
         if (light != 0) {
             goto created;
         }
         goto failed;
 
     case 5:
-        light = create_soft_spot_light(parent, def);
+        light = create_soft_spot_light(parent, (struct LightDefSpot*)def);
         if (light == 0) {
             goto failed;
         }

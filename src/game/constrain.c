@@ -73,10 +73,10 @@ static inline float tightrope_projection(const MkObj* object) {
            object->pos.value.z * tightrope_uv.z;
 }
 
-#define CONSTRAIN_P1_OBJECT (g_game_info.plyr0.slot.mirror_a)
-#define CONSTRAIN_P2_OBJECT (g_game_info.plyr1.slot.mirror_a)
-#define CONSTRAIN_P1_PDATA (g_game_info.plyr0.slot.pdata)
-#define CONSTRAIN_P2_PDATA (g_game_info.plyr1.slot.pdata)
+#define CONSTRAIN_P1_OBJECT (g_game_info.plyr0.mirror_a)
+#define CONSTRAIN_P2_OBJECT (g_game_info.plyr1.mirror_a)
+#define CONSTRAIN_P1_PDATA (g_game_info.plyr0.pdata)
+#define CONSTRAIN_P2_PDATA (g_game_info.plyr1.pdata)
 
 static void destroy_obstacle(ArenaObstacle* obstacle) {
     if (obstacle->hdr.instance != 0) {
@@ -459,7 +459,7 @@ void uv_to_opponent(Vec* direction) {
         return;
     }
 
-    if (plyr_pdata == g_game_info.plyr0.slot.pdata) {
+    if (plyr_pdata == g_game_info.plyr0.pdata) {
         if (constrain_state.player[0].projection <
             constrain_state.player[1].projection) {
             direction->x = tightrope_uv.x;
@@ -473,7 +473,7 @@ void uv_to_opponent(Vec* direction) {
         return;
     }
 
-    if (plyr_pdata == g_game_info.plyr1.slot.pdata) {
+    if (plyr_pdata == g_game_info.plyr1.pdata) {
         if (constrain_state.player[1].projection <
             constrain_state.player[0].projection) {
             direction->x = tightrope_uv.x;
@@ -593,7 +593,7 @@ static void ground_players(void) {
     }
 
     if (CONSTRAIN_P1_OBJECT != 0) {
-        pdata = g_game_info.plyr0.slot.pdata;
+        pdata = g_game_info.plyr0.pdata;
         if (pdata->sidekick_available != 0) {
             sidekick = MK_HDR_LIVE(pdata->sidekick_obj, pdata->sidekick_instance);
 
@@ -604,7 +604,7 @@ static void ground_players(void) {
     }
 
     if (CONSTRAIN_P2_OBJECT != 0) {
-        pdata = g_game_info.plyr1.slot.pdata;
+        pdata = g_game_info.plyr1.pdata;
         if (pdata->sidekick_available != 0) {
             sidekick = MK_HDR_LIVE(pdata->sidekick_obj, pdata->sidekick_instance);
 
@@ -827,11 +827,11 @@ static void adjust_tightrope(void) {
     MkObj* player_1;
     MkObj* player_2;
 
-    player_1 = g_game_info.plyr0.slot.mirror_a;
+    player_1 = g_game_info.plyr0.mirror_a;
     if (player_1 == 0) {
         return;
     }
-    player_2 = g_game_info.plyr1.slot.mirror_a;
+    player_2 = g_game_info.plyr1.mirror_a;
     if (player_2 == 0) {
         return;
     }
@@ -863,9 +863,9 @@ static void keep_players_on_tightrope(void) {
     MkObj* player_2;
     MkObj* player_1;
 
-    player_1 = g_game_info.plyr0.slot.mirror_a;
+    player_1 = g_game_info.plyr0.mirror_a;
     if (player_1 == 0 ||
-        (player_2 = g_game_info.plyr1.slot.mirror_a) == 0) {
+        (player_2 = g_game_info.plyr1.mirror_a) == 0) {
         return;
     }
 
@@ -879,7 +879,7 @@ static void keep_players_on_tightrope(void) {
 
     if (tightrope_set) {
         tightrope_plyr(player_1);
-        tightrope_plyr(g_game_info.plyr1.slot.mirror_a);
+        tightrope_plyr(g_game_info.plyr1.mirror_a);
     }
 }
 

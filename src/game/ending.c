@@ -160,7 +160,7 @@ static void ending_show_text_window(
 
     if (_create_mkproc_generic_bigstack(
             0x9002, aproc->priority + 1, p_show_text_window,
-            sizeof(struct TextWindowPdata), (MkHdr**)&pdata) != 0) {
+            sizeof(struct TextWindowPdata), &pdata) != 0) {
         int width;
         int left;
         int wrap_width;
@@ -245,7 +245,7 @@ static void start_scrolling_text_lines(void) {
         0x1F,
         p_scrolling_text,
         sizeof(struct EndingScrollPdata),
-        (MkHdr**)&scroll_pdata);
+        &scroll_pdata);
     scroll_pdata->accumulator = 0.0f;
     scroll_pdata->step = 0.5f * game_speed;
 }
@@ -387,7 +387,7 @@ static void ending_start_script_in_proc_bigstack(ScriptSlot* script, int script_
         0x1F,
         p_ending_script_in_proc,
         sizeof(ScriptProcPdata),
-        (MkHdr**)&pdata);
+        &pdata);
     if (ending_proc != 0 && pdata != 0) {
         pdata->func_index = script_function;
         pdata->script = script;

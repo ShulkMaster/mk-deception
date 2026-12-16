@@ -826,7 +826,7 @@ static inline void mk_chess_fade_single_piece(ChessPiece* piece, unsigned int al
 {
     ChessPieceFadePdata* fade = 0;
     if (_create_mkproc_generic_tinystack(0xC024, 31, p_mk_chess_fade_single_piece,
-        sizeof(ChessPieceFadePdata), (MkHdr**)&fade) != 0 && fade != 0) {
+        sizeof(ChessPieceFadePdata), &fade) != 0 && fade != 0) {
         fade->piece = piece;
         fade->target_alpha = alpha;
         fade->delay = delay;
@@ -1073,7 +1073,7 @@ static inline int mk_chess_is_spell_available(ChessPiece* caster, unsigned int s
     if (used != 0) {
         return 0;
     }
-    if (expires->expiry_clock >= (unsigned int)manager->clock) {
+    if (expires->expiry_clock >= manager->clock) {
         return 0;
     }
     return 1;
@@ -1087,7 +1087,7 @@ static inline void mk_chess_start_pick_image_fade(ChessSpellState* hud, float (*
     ChessImageFadePdata* fade;
     mk_insert((MkHdr*)MK_LIVE(mk_chess_pdata->manager.spell_hud[11].object, mk_chess_pdata->manager.spell_hud[11].instance), &hud->images);
     if (_create_mkproc_generic_tinystack(0xC022, 31, p_mk_chess_fade_images,
-            sizeof(ChessImageFadePdata), (MkHdr**)&fade) != 0) {
+            sizeof(ChessImageFadePdata), &fade) != 0) {
         fade->images = &hud->images;
         fade->completed = completed;
         fade->owner = hud;
@@ -1116,7 +1116,7 @@ static inline int mk_chess_start_pick_string_fade(ChessSpellState* hud,
         }
     }
     if (has_strings && _create_mkproc_generic_tinystack(0xC022, 31,
-            p_mk_chess_spell_hud_string_fade, sizeof(ChessStringFadePdata), (MkHdr**)&fade) != 0) {
+            p_mk_chess_spell_hud_string_fade, sizeof(ChessStringFadePdata), &fade) != 0) {
         fade->strings = &hud->strings;
         fade->completed = completed;
         fade->owner = hud;
@@ -1454,7 +1454,7 @@ static inline int mk_chess_rebuild_piece_path_moves(ChessPiece* piece) {
     for (index = 0; index < 10; index++) {
         map->rows[index] = 0;
     }
-    if (restriction->expiry_clock >= (unsigned int)manager->clock) {
+    if (restriction->expiry_clock >= manager->clock) {
         return 0;
     }
     for (index = 0;
@@ -1499,10 +1499,10 @@ static inline void mk_chess_create_piece_proc(ChessPiece* piece, int stack_kind)
     piece->field_64 = stack_kind;
     if (stack_kind == 1) {
         piece->proc = _create_mkproc_generic_tinystack(
-            0xC01E, 0x1F, mk_chess_piece_handle_event, sizeof(*data), (MkHdr**)&data);
+            0xC01E, 0x1F, mk_chess_piece_handle_event, sizeof(*data), &data);
     } else {
         piece->proc = _create_mkproc_generic_bigstack(
-            0xC01E, 0x1F, mk_chess_piece_handle_event, sizeof(*data), (MkHdr**)&data);
+            0xC01E, 0x1F, mk_chess_piece_handle_event, sizeof(*data), &data);
     }
     if (piece->proc != 0 && piece->movement != 0 && data != 0) {
         G_BOARD_GAME_BIGSTACK_COUNTER++;
@@ -1601,7 +1601,7 @@ static inline void mk_chess_start_piece_initialization(ChessPiece* piece) {
     ChessPieceProcPdata* data;
     piece->field_64 = 0;
     piece->proc = _create_mkproc_generic_bigstack(
-        0xC01E, 0x1F, p_mk_chess_piece_init, sizeof(ChessPieceProcPdata), (MkHdr**)&data);
+        0xC01E, 0x1F, p_mk_chess_piece_init, sizeof(ChessPieceProcPdata), &data);
     if (piece->proc != 0 && piece->movement != 0 && data != 0) {
         G_BOARD_GAME_BIGSTACK_COUNTER++;
         data->piece = piece;
@@ -1694,32 +1694,6 @@ typedef struct ChessStatsStringLocation {
 extern const ChessStatsStringLocation g_mkc_stats_str_locations[10];
 
 static void mk_chess_display_stats(MkPtr** strings, const int* values, int winning_side);
-
-static inline void mk_chess_scale_display_msg_at_loc(ScreenObj* image,
-    unsigned int center_x, unsigned int center_y, float step, unsigned int delay)
-{
-    ChessScaleMessagePdata* allocation;
-    unsigned int width = image->pfx2d->tex_w;
-    _create_mkproc_generic_tinystack(0xC023, 31, p_mk_chess_scale_display_msg_handler,
-        sizeof(ChessScaleMessagePdata), (MkHdr**)&allocation);
-    allocation->object = image;
-    hide_screen_obj(image);
-    allocation->step = step;
-    allocation->start_scale = 0.1f;
-    allocation->target_scale = 4.5f;
-    allocation->initial_delay = delay;
-    allocation->center_x = center_x;
-    allocation->center_y = center_y;
-    allocation->texture_width = width;
-    allocation->destroy_after_delay = 0;
-    allocation->final_delay = 0;
-    allocation->fade_after_midpoint = 1;
-    allocation->object->scale_x = 0.1f;
-    allocation->object->scale_y = 0.1f;
-    allocation->object->x = -((float)(allocation->texture_width >> 1) * allocation->object->scale_x - (float)center_x);
-    allocation->object->y = -((float)(allocation->object->pfx2d->tex_h / 2) * allocation->object->scale_y - (float)center_y);
-    allocation->object->flag_bits.scaled = 1;
-}
 
 static float p_monitor_chess_input(void);
 static float p_team_monitor(void);
@@ -1914,7 +1888,7 @@ static inline void mk_chess_hide_bottom_team_image(ChessSideHudState* hud, int i
 static inline int mk_chess_should_attached_item_stop(ChessPieceEffect* effect)
 {
     ChessManagerInfo* manager = mk_chess_pdata != 0 ? &mk_chess_pdata->manager : 0;
-    if (effect->flags.bits.bit5 && effect->expiry_clock < (unsigned int)manager->clock) {
+    if (effect->flags.bits.bit5 && effect->expiry_clock < manager->clock) {
         if (effect->flags.bits.bit7) fx_pause_emit(effect->emitter);
         if (effect->flags.bits.bit4) {
             TrackedSound* sound = MK_HDR_LIVE(effect->sound, effect->sound_instance);
@@ -1947,7 +1921,7 @@ static inline void mk_chess_slide_display_msg_at_loc(
 {
     ChessDisplayMessagePdata* slide;
     _create_mkproc_generic_tinystack(0xC023, 31, p_mk_chess_slide_display_msg_handler,
-        sizeof(ChessDisplayMessagePdata), (MkHdr**)&slide);
+        sizeof(ChessDisplayMessagePdata), &slide);
     slide->object = image;
     unhide_screen_obj(image);
     slide->step = (target_x - start_x) / duration;
@@ -1963,7 +1937,7 @@ static inline void mk_chess_request_image_fade(
 {
     ChessDisplayMessagePdata* fade;
     _create_mkproc_generic_tinystack(0xC023, 31, p_mk_chess_fade_display_msg_handler,
-        sizeof(ChessDisplayMessagePdata), (MkHdr**)&fade);
+        sizeof(ChessDisplayMessagePdata), &fade);
     fade->object = image;
     fade->step = step;
     fade->initial_delay = delay;
@@ -2013,32 +1987,6 @@ static inline int mk_chess_check_leader_surrounded_at_only_piece(ChessModeState*
     return 0;
 }
 
-static inline void mk_chess_scale_timeout_image(ScreenObj* image,
-    unsigned int center_x, unsigned int center_y, unsigned int delay)
-{
-    ChessScaleMessagePdata* scale;
-    int width = image->pfx2d->tex_w;
-    _create_mkproc_generic_tinystack(0xC023, 31, p_mk_chess_scale_display_msg_handler,
-        sizeof(ChessScaleMessagePdata), (MkHdr**)&scale);
-    scale->object = image;
-    unhide_screen_obj(image);
-    scale->step = 0.07666667f;
-    scale->start_scale = 0.25f;
-    scale->target_scale = 1.4f;
-    scale->initial_delay = 0;
-    scale->center_x = center_x;
-    scale->center_y = center_y;
-    scale->texture_width = width;
-    scale->destroy_after_delay = 1;
-    scale->final_delay = delay;
-    scale->fade_after_midpoint = 0;
-    scale->object->scale_x = 0.25f;
-    scale->object->scale_y = 0.25f;
-    scale->object->x = -((float)(scale->texture_width >> 1) * scale->object->scale_x - (float)center_x);
-    scale->object->y = -((float)(scale->object->pfx2d->tex_h / 2) * scale->object->scale_y - (float)center_y);
-    scale->object->flag_bits.scaled = 1;
-}
-
 static inline void mk_chess_scale_display_msg_at_loc_with_variable_width(
     float start_scale, float target_scale, unsigned int center_x,
     unsigned int center_y, unsigned int duration, unsigned int width,
@@ -2047,7 +1995,7 @@ static inline void mk_chess_scale_display_msg_at_loc_with_variable_width(
 {
     ChessScaleMessagePdata* scale;
     _create_mkproc_generic_tinystack(0xC023, 31, p_mk_chess_scale_display_msg_handler,
-        sizeof(ChessScaleMessagePdata), (MkHdr**)&scale);
+        sizeof(ChessScaleMessagePdata), &scale);
     scale->object = image;
     if (initial_delay != 0) {
         hide_screen_obj(image);
@@ -2071,18 +2019,20 @@ static inline void mk_chess_scale_display_msg_at_loc_with_variable_width(
     scale->object->flag_bits.scaled = 1;
 }
 
-static inline void mk_chess_scale_fight_image(ScreenObj* image,
-    unsigned int center_x, unsigned int center_y)
+static inline void mk_chess_scale_display_msg_at_loc(float start_scale,
+    float target_scale, unsigned int center_x, unsigned int center_y,
+    unsigned int duration, unsigned int initial_delay, ScreenObj* image,
+    unsigned int final_delay, int destroy_after_delay, int fade_after_midpoint)
 {
-    unsigned int width = image->pfx2d->tex_w;
-    mk_chess_scale_display_msg_at_loc_with_variable_width(
-        0.1f, 1.5f, center_x, center_y, 15, width, 0, image, 0, 0, 0);
+    mk_chess_scale_display_msg_at_loc_with_variable_width(start_scale, target_scale,
+        center_x, center_y, duration, image->pfx2d->tex_w, initial_delay, image,
+        final_delay, destroy_after_delay, fade_after_midpoint);
 }
 
 static inline void mk_chess_display_advantage(ScreenObj* image, unsigned int center_y)
 {
     unsigned int center_x = screen_width / 2;
-    mk_chess_scale_fight_image(image, center_x, center_y);
+    mk_chess_scale_display_msg_at_loc(0.1f, 1.5f, center_x, center_y, 15, 0, image, 0, 0, 0);
 }
 
 
@@ -2137,38 +2087,6 @@ static inline void mk_chess_move_trap_cursor(ChessDirectionState* hud,
     if (side == 0) move_cursor_based_on_quadrant(side, &x, &y, direction, 0, 5, 0);
     else move_cursor_based_on_quadrant(side, &x, &y, direction, 5, 10, 0);
     mk_chess_put_cursor_at_cell(&hud->cursors[side], x, y);
-}
-
-static inline void mk_chess_scale_ready_msg_at_loc(ScreenObj* image, unsigned int center_x,
-    unsigned int center_y)
-{
-    ChessScaleMessagePdata* pdata;
-    unsigned int width = image->pfx2d->tex_w;
-    _create_mkproc_generic_tinystack(0xC023, 31, p_mk_chess_scale_display_msg_handler,
-        sizeof(ChessScaleMessagePdata), (MkHdr**)&pdata);
-    pdata->object = image;
-    unhide_screen_obj(image);
-    pdata->step = 0.044999998f;
-    pdata->start_scale = 0.1f;
-    pdata->target_scale = 1.0f;
-    pdata->initial_delay = 0;
-    pdata->center_x = center_x;
-    pdata->center_y = center_y;
-    pdata->texture_width = width;
-    pdata->destroy_after_delay = 0;
-    pdata->final_delay = 0;
-    pdata->fade_after_midpoint = 0;
-    pdata->object->scale_x = 0.1f;
-    pdata->object->scale_y = 0.1f;
-    pdata->object->x = -((float)(pdata->texture_width >> 1) * pdata->object->scale_x - (float)center_x);
-    pdata->object->y = -((float)(pdata->object->pfx2d->tex_h / 2) * pdata->object->scale_y - (float)center_y);
-    pdata->object->flag_bits.scaled = 1;
-}
-
-static inline void mk_chess_scale_trap_ready(unsigned int center_x, unsigned int center_y,
-    ScreenObj* image)
-{
-    mk_chess_scale_ready_msg_at_loc(image, center_x, center_y);
 }
 
 static int mk_chess_deal_with_threat_to(
@@ -2548,19 +2466,6 @@ static inline int chess_input_from_side_no_ai(PlyrInfo* player) {
     return 0;
 }
 
-static inline void show_centered_chess_game_over_message(
-    ScreenObj* image, float step, unsigned int delay,
-    int sound_id, unsigned int sound_delay)
-{
-    unsigned int center_y;
-    unsigned int center_x;
-
-    center_y = screen_height / 2 + 15;
-    center_x = screen_width / 2;
-    mk_chess_scale_display_msg_at_loc(image, center_x, center_y, step, delay);
-    snd_req_delay(sound_id, sound_delay);
-}
-
 static inline void mk_chess_select_random_team(
     ChessGameDefinition* definition, unsigned int side) {
     unsigned int slot;
@@ -2698,17 +2603,6 @@ static inline void mk_chess_update_selected_portrait(ChessSideHudState* hud,
         if (right < -6.0f && up < -2.4f) obscured = 1;
     } else if (right > 6.0f && up < -2.4f) obscured = 1;
     mk_chess_set_screen_obj_alpha(portrait, mk_chess_target_paper_alpha(portrait, obscured));
-}
-
-static inline void mk_chess_scale_timeout_image_centered(
-    ScreenObj* image, int vertical_offset, unsigned int delay)
-{
-    unsigned int center_y;
-    unsigned int center_x;
-
-    center_y = screen_height / 2 + vertical_offset;
-    center_x = screen_width / 2;
-    mk_chess_scale_timeout_image(image, center_x, center_y, delay);
 }
 
 static inline ChessPiece* mk_chess_initialize_piece(
@@ -2953,7 +2847,7 @@ static inline void mk_chess_show_my_team(unsigned int side) {
     ChessShowSidePdata* display = 0;
     if (side == 1) group = 17;
     if (_create_mkproc_generic_bigstack(0xC021, 31, p_mk_chess_show_my_side,
-        sizeof(ChessShowSidePdata), (MkHdr**)&display) != 0) {
+        sizeof(ChessShowSidePdata), &display) != 0) {
         display->side = mk_chess_pdata->sides[side];
         display->pebble_group = group;
         display->amount = 0.01f;
@@ -3108,10 +3002,10 @@ static inline int mk_chess_spell_piece_access_allowed(
         manager = 0;
     }
     if ((flags & 4) &&
-        mk_chess_get_piece_restriction(piece, 4)->expiry_clock >= (unsigned int)manager->clock) {
+        mk_chess_get_piece_restriction(piece, 4)->expiry_clock >= manager->clock) {
         allowed = 0;
     } else if ((flags & 1) &&
-        mk_chess_get_piece_restriction(piece, 5)->expiry_clock >= (unsigned int)manager->clock) {
+        mk_chess_get_piece_restriction(piece, 5)->expiry_clock >= manager->clock) {
         allowed = 0;
     } else {
         allowed = 1;
@@ -3207,7 +3101,7 @@ static inline void mk_chess_start_rescue_string_fade(
     }
     if (has_strings && _create_mkproc_generic_tinystack(
             0xC022, 0x1F, p_mk_chess_spell_hud_string_fade,
-            sizeof(ChessStringFadePdata), (MkHdr**)&fade)) {
+            sizeof(ChessStringFadePdata), &fade)) {
         fade->strings = strings;
         fade->completed = 0;
         fade->owner = owner;
@@ -3251,7 +3145,7 @@ static inline void mk_chess_blink_string(StringObj* text, int interval) {
     ChessBlinkStringPdata* blink;
     MkProc* process = _create_mkproc_generic_tinystack(
         0xC026, 31, p_mk_chess_blink_string,
-        sizeof(ChessBlinkStringPdata), (MkHdr**)&blink);
+        sizeof(ChessBlinkStringPdata), &blink);
     if (process != 0) {
         blink->text = 0;
         blink->text_instance = 0;
@@ -4698,7 +4592,7 @@ static ChessPiece* mk_chess_move_piece_from_deadpool_to(
     update_mkobj(&piece->object->hdr);
     piece->field_64 = 0;
     piece->proc = _create_mkproc_generic_bigstack(
-        0xC01E, 0x1F, p_mk_chess_piece_init, sizeof(*data), (MkHdr**)&data);
+        0xC01E, 0x1F, p_mk_chess_piece_init, sizeof(*data), &data);
     if (piece->proc != 0 && piece->movement != 0 && data != 0) {
         G_BOARD_GAME_BIGSTACK_COUNTER++;
         data->piece = piece;
@@ -4865,7 +4759,7 @@ static void mk_chess_disarmed_msg(void) {
     ScreenObj* image;
 
     image = load_named_2d_pfxobj(0xD003C, 0xC01C, "DISARMED_MSG", 0, 0x52);
-    mk_chess_scale_timeout_image_centered(image, 50, 0x41);
+    mk_chess_scale_display_msg_at_loc(0.25f, 1.4f, screen_width / 2, screen_height / 2 + 50, 15, 0, image, 0x41, 1, 0);
     snd_req(0x2C);
 }
 
@@ -5857,7 +5751,7 @@ void mk_chess_force_away(float speed, int delay, float damping, int frames) {
     object->pos_vel.x = x * speed;
     g_active_piece->object->pos_vel.z = z * speed;
     if (_create_mkproc_generic_tinystack(0xC01E, 10, p_mk_chess_apply_force,
-                                      sizeof(ChessForcePdata), (MkHdr**)&force) != 0) {
+                                      sizeof(ChessForcePdata), &force) != 0) {
         force->object = g_active_piece->object;
         force->object_instance = g_active_piece->object->hdr.instance;
         force->delay = delay;
@@ -5936,8 +5830,8 @@ static void mk_chess_iterate_thru_move(ChessPiece* piece, ChessPieceMoveMap* map
                 ChessManagerInfo* manager = mk_chess_pdata != 0 ? &mk_chess_pdata->manager : 0;
                 ChessRestriction* target_restriction = target == 0 ? 0 : &target->access_restrictions[2];
                 ChessRestriction* source_restriction = piece == 0 ? 0 : &piece->access_restrictions[0];
-                if (target_restriction->expiry_clock < (unsigned int)manager->clock &&
-                    source_restriction->expiry_clock < (unsigned int)manager->clock) {
+                if (target_restriction->expiry_clock < manager->clock &&
+                    source_restriction->expiry_clock < manager->clock) {
                     map->rows[y] &= ~(7 << (x * 3));
                     map->rows[y] |= 2U << (x * 3);
                     map->targets[map->target_count].cell_x = x;
@@ -5979,7 +5873,7 @@ static int mk_chess_calc_all_moves_cb(ChessPiece* piece,
     for (index = 0; index < 10; index++) {
         map->rows[index] = 0;
     }
-    if (restriction->expiry_clock >= (unsigned int)manager->clock) {
+    if (restriction->expiry_clock >= manager->clock) {
         return 0;
     }
     for (index = 0;
@@ -6119,7 +6013,7 @@ static void mk_chess_place_move_line_from_to(int group, int pebble, unsigned int
     bgnd_pebble_set_current_info(12, 1.0f);
     bgnd_unhide_pebbles(group + 4);
     if (_create_mkproc_generic_tinystack(0xC020, 31, p_mk_chess_move_line,
-            sizeof(ChessMoveLinePdata), (MkHdr**)&data) != 0) {
+            sizeof(ChessMoveLinePdata), &data) != 0) {
         float spacing;
         float degrees;
         data->group = group;
@@ -6207,8 +6101,8 @@ static float p_mk_chess_place_traps(void)
                 int was_selected = selected[side];
                 if (was_selected == 1 && confirmed[side] == 0) {
                     ready[side] = load_named_2d_pfxobj(0xD003C, 0xC01C, "READY_MSG", 0, 82);
-                    if (side == 0) mk_chess_scale_trap_ready(screen_width / 4, screen_height / 2 + 50, ready[side]);
-                    else mk_chess_scale_trap_ready(screen_width * 3 / 4, screen_height / 2 + 50, ready[side]);
+                    if (side == 0) mk_chess_scale_display_msg_at_loc(0.1f, 1.0f, screen_width / 4, screen_height / 2 + 50, 20, 0, ready[side], 0, 0, 0);
+                    else mk_chess_scale_display_msg_at_loc(0.1f, 1.0f, screen_width * 3 / 4, screen_height / 2 + 50, 20, 0, ready[side], 0, 0, 0);
                 }
                 if (was_selected == 1) {
                     confirmed[side] = 1;
@@ -6786,7 +6680,7 @@ static void mk_chess_spell_hud_show_my_spells(ChessSpellState* hud) {
     }
     if (prepare_chess_spell_strings(&hud->strings) && _create_mkproc_generic_tinystack(
             0xC022, 0x1F, p_mk_chess_spell_hud_string_fade,
-            sizeof(*fade), (MkHdr**)&fade)) {
+            sizeof(*fade), &fade)) {
         fade->strings = &hud->strings;
         fade->completed = 0;
         fade->owner = hud;
@@ -6830,7 +6724,7 @@ static void mk_chess_spell_hud_retract_all_for_targetting(ChessSpellState* hud) 
     has_strings = restore_chess_spell_string_opacity(&hud->strings);
     if (has_strings && _create_mkproc_generic_tinystack(
             0xC022, 0x1F, p_mk_chess_spell_hud_string_fade,
-            sizeof(*strings), (MkHdr**)&strings)) {
+            sizeof(*strings), &strings)) {
         strings->strings = &hud->strings;
         strings->completed = 0;
         strings->owner = hud;
@@ -6838,7 +6732,7 @@ static void mk_chess_spell_hud_retract_all_for_targetting(ChessSpellState* hud) 
     }
     if (_create_mkproc_generic_tinystack(
             0xC022, 0x1F, p_mk_chess_fade_images,
-            sizeof(*images), (MkHdr**)&images)) {
+            sizeof(*images), &images)) {
         images->images = &hud->images;
         images->completed = p_mk_chess_completed_all_image_retraction_for_targetting;
         images->owner = hud;
@@ -7032,7 +6926,7 @@ static void mk_chess_spell_hud_retract_all_during_deadpool_select(
     if (targetting == 1) {
         if (_create_mkproc_generic_tinystack(
                 0xC022, 0x1F, p_mk_chess_fade_images,
-                sizeof(*target_images), (MkHdr**)&target_images)) {
+                sizeof(*target_images), &target_images)) {
             target_images->images = &hud->images;
             target_images->completed = p_mk_chess_completed_all_image_retraction_for_targetting;
             target_images->owner = hud;
@@ -7041,7 +6935,7 @@ static void mk_chess_spell_hud_retract_all_during_deadpool_select(
     } else {
         if (_create_mkproc_generic_tinystack(
                 0xC022, 0x1F, p_mk_chess_fade_images,
-                sizeof(*normal_images), (MkHdr**)&normal_images)) {
+                sizeof(*normal_images), &normal_images)) {
             normal_images->images = &hud->images;
             normal_images->completed = p_mk_chess_completed_all_image_retraction;
             normal_images->owner = hud;
@@ -7053,7 +6947,7 @@ static void mk_chess_spell_hud_retract_all_during_deadpool_select(
     has_strings = restore_chess_spell_string_opacity(&hud->strings);
     if (has_strings && _create_mkproc_generic_tinystack(
             0xC022, 0x1F, p_mk_chess_spell_hud_string_fade,
-            sizeof(*strings), (MkHdr**)&strings)) {
+            sizeof(*strings), &strings)) {
         strings->strings = &hud->strings;
         strings->completed = 0;
         strings->owner = hud;
@@ -7330,7 +7224,7 @@ static void mk_chess_spell_hud_show_page(ChessSpellState* hud, int forward) {
     has_strings = prepare_chess_spell_strings(&hud->strings);
     if (has_strings && _create_mkproc_generic_tinystack(
             0xC022, 0x1F, p_mk_chess_spell_hud_string_fade,
-            sizeof(*fade), (MkHdr**)&fade)) {
+            sizeof(*fade), &fade)) {
         fade->strings = &hud->strings;
         fade->completed = 0;
         fade->owner = hud;
@@ -7665,7 +7559,7 @@ static void mk_chess_show_spell_hud(unsigned int side) {
     mk_chess_begin_hud_slide_out(mk_chess_pdata->sides[0]->hud);
     mk_chess_begin_hud_slide_out(mk_chess_pdata->sides[1]->hud);
     if (_create_mkproc_generic_bigstack(0xC022, 0x1F, p_mk_chess_spell_hud,
-            sizeof(*hud), (MkHdr**)&hud) != 0) {
+            sizeof(*hud), &hud) != 0) {
         mk_chess_set_game_mode(9);
         mk_chess_pdata->manager.spell = hud;
         hud->images = 0;
@@ -9995,7 +9889,7 @@ static float mk_chess_check_leader_vs_leader_condition(void) {
         _mkproc_sleep_ticks = 80.0f;
         aproc->vtbl->sleep();
         image = load_named_2d_pfxobj(0xD003C, 0xC01C, "FINALMATCH_MSG", 0, 0x52);
-        mk_chess_scale_timeout_image_centered(image, 50, 100);
+        mk_chess_scale_display_msg_at_loc(0.25f, 1.4f, screen_width / 2, screen_height / 2 + 50, 15, 0, image, 100, 1, 0);
         snd_req(0x34);
 
         _mkproc_sleep_ticks = 80.0f;
@@ -10241,7 +10135,7 @@ static float mk_chess_request_piece_fight(ChessPiece* piece, unsigned char x,
     mk_chess_deactivate_all_special_cells(1);
     allocation = 0;
     if (_create_mkproc_generic_tinystack(0xC01E, 31, p_mk_chess_fade_scene_for_fight,
-        sizeof(ChessSceneFadePdata), (MkHdr**)&allocation) != 0 && allocation != 0) {
+        sizeof(ChessSceneFadePdata), &allocation) != 0 && allocation != 0) {
         allocation->first = defender;
         allocation->second = piece;
         allocation->delay = (20.0f * inverse_game_speed);
@@ -10615,26 +10509,26 @@ static void mk_chess_timeout_msg(unsigned int message, unsigned int side)
             snd_req(0x35);
         } else {
             image = load_named_2d_pfxobj(0xD003C, 0xC01C, "TURN_LOST_MSG", 0, 0x52);
-            mk_chess_scale_timeout_image_centered(image, 50, 65);
+            mk_chess_scale_display_msg_at_loc(0.25f, 1.4f, screen_width / 2, screen_height / 2 + 50, 15, 0, image, 65, 1, 0);
             snd_req(0x37B);
             snd_req_delay(0x33, 30);
         }
         _create_mkproc_generic_bigstack(0xC027, 31, p_mk_chess_turn_expired,
-            sizeof(ChessTurnExpiredPdata), (MkHdr**)&expired);
+            sizeof(ChessTurnExpiredPdata), &expired);
         mk_chess_pdata->input_transition_busy = 1;
         expired->side = side;
         return;
     }
     if (side < 2 && mk_chess_check_leader_surrounded_at_only_piece(mk_chess_pdata, side)) {
         image = load_named_2d_pfxobj(0xD003C, 0xC01C, "FORFEIT_MSG", 0, 0x52);
-        mk_chess_scale_timeout_image_centered(image, 50, 45);
+        mk_chess_scale_display_msg_at_loc(0.25f, 1.4f, screen_width / 2, screen_height / 2 + 50, 15, 0, image, 45, 1, 0);
         image = load_named_2d_pfxobj(0xD003C, 0xC01C, names[message], 0, 0x52);
-        mk_chess_scale_timeout_image_centered(image, 0, 45);
+        mk_chess_scale_display_msg_at_loc(0.25f, 1.4f, screen_width / 2, screen_height / 2, 15, 0, image, 45, 1, 0);
         snd_req(0x37A);
         return;
     }
     image = load_named_2d_pfxobj(0xD003C, 0xC01C, names[message], 0, 0x52);
-    mk_chess_scale_timeout_image_centered(image, 50, 45);
+    mk_chess_scale_display_msg_at_loc(0.25f, 1.4f, screen_width / 2, screen_height / 2 + 50, 15, 0, image, 45, 1, 0);
     snd_req(0x37A);
 }
 
@@ -10937,7 +10831,7 @@ static void mk_chess_game_manager_init(int restoring)
             ((ChessInputPdata*)mk_chess_pdata->sides[side]->input_data)->countdown = 0;
         }
         mk_chess_pdata->sides[side]->team_proc = _create_mkproc_generic_bigstack(
-            0xC01D, 31, p_team_monitor, sizeof(ChessSideHudState), (MkHdr**)&mk_chess_pdata->sides[side]->hud);
+            0xC01D, 31, p_team_monitor, sizeof(ChessSideHudState), &mk_chess_pdata->sides[side]->hud);
         if (mk_chess_pdata->sides[side]->team_proc != 0) {
             mk_chess_pdata->sides[side]->hud->saved_piece = 0;
             mk_chess_pdata->sides[side]->hud->selected_piece = 0;
@@ -10945,7 +10839,7 @@ static void mk_chess_game_manager_init(int restoring)
             mk_chess_pdata->sides[side]->hud->side = side;
         }
         mk_chess_pdata->sides[side]->drone_proc = _create_mkproc_generic_bigstack(
-            0xC01D, 31, p_drone_monitor, sizeof(ChessSideController), (MkHdr**)&mk_chess_pdata->sides[side]->controller);
+            0xC01D, 31, p_drone_monitor, sizeof(ChessSideController), &mk_chess_pdata->sides[side]->controller);
         if (mk_chess_pdata->sides[side]->drone_proc != 0) {
             mk_chess_pdata->sides[side]->controller->flags_word = 0;
             mk_chess_pdata->sides[side]->controller->side = side;
@@ -11490,25 +11384,25 @@ static float p_mk_chess_start_fatality(void) {
         _mkproc_sleep_ticks = 80.0f;
         aproc->vtbl->sleep();
         if (winner == 1) {
-            if (g_game_info.plyr1.slot.pdata->state == 0x4203) {
-                if (g_game_info.plyr0.slot.pdata->character_id != 0x1B ||
-                    g_game_info.plyr0.slot.pdata->sidekick_active == 0) {
-                    xfer_proc(get_player_proc(g_game_info.plyr0.slot.mirror_a),
+            if (g_game_info.plyr1.pdata->state == 0x4203) {
+                if (g_game_info.plyr0.pdata->character_id != 0x1B ||
+                    g_game_info.plyr0.pdata->sidekick_active == 0) {
+                    xfer_proc(get_player_proc(g_game_info.plyr0.mirror_a),
                               do_my_fatality);
                 } else {
-                    xfer_proc(get_player_proc(g_game_info.plyr0.slot.mirror_a),
+                    xfer_proc(get_player_proc(g_game_info.plyr0.mirror_a),
                               do_my_2nd_fatality);
                 }
                 return -1.0f;
             }
         } else {
-            if (g_game_info.plyr0.slot.pdata->state == 0x4203) {
-                if (g_game_info.plyr1.slot.pdata->character_id != 0x1B ||
-                    g_game_info.plyr1.slot.pdata->sidekick_active == 0) {
-                    xfer_proc(get_player_proc(g_game_info.plyr1.slot.mirror_a),
+            if (g_game_info.plyr0.pdata->state == 0x4203) {
+                if (g_game_info.plyr1.pdata->character_id != 0x1B ||
+                    g_game_info.plyr1.pdata->sidekick_active == 0) {
+                    xfer_proc(get_player_proc(g_game_info.plyr1.mirror_a),
                               do_my_fatality);
                 } else {
-                    xfer_proc(get_player_proc(g_game_info.plyr1.slot.mirror_a),
+                    xfer_proc(get_player_proc(g_game_info.plyr1.mirror_a),
                               do_my_2nd_fatality);
                 }
                 return -1.0f;
@@ -11563,7 +11457,7 @@ void mk_chess_game_just_ended(void)
     ScreenObj* name;
     StringObj* message;
     int award_y;
-    get_player_proc(g_game_info.plyr0.slot.mirror_a);
+    get_player_proc(g_game_info.plyr0.mirror_a);
     leader_lost = mk_chess_did_the_king_just_lose();
     if (round_winner == 3 || round_winner == 0) {
         round_winner = 1;
@@ -11615,7 +11509,7 @@ void mk_chess_game_just_ended(void)
         _mkproc_sleep_ticks = 80.0f;
         aproc->vtbl->sleep();
     }
-    if (winner == 2) get_player_proc(g_game_info.plyr1.slot.mirror_a);
+    if (winner == 2) get_player_proc(g_game_info.plyr1.mirror_a);
     f_fatality_finished = 1;
     _mkproc_sleep_ticks = 60.0f;
     aproc->vtbl->sleep();
@@ -11917,7 +11811,7 @@ static float p_mk_chess_continue(void) {
         ck_for_controller_removed();
     }
     proc = _create_mkproc_generic_bigstack(
-        0x2001, 0x23, p_mk_chess_init, sizeof(ChessModeState), (MkHdr**)&mk_chess_pdata);
+        0x2001, 0x23, p_mk_chess_init, sizeof(ChessModeState), &mk_chess_pdata);
     if (proc == 0) {
         gamelogic_jump(0, p_attract_mode);
     }
@@ -12155,11 +12049,13 @@ static float p_mk_chess_game_over(void)
     mk_chess_display_stats(&strings, values, board_game_save_data.winning_side);
     if (board_game_save_data.teams[board_game_save_data.winning_side].final_piece_count == 16U) {
         image = load_named_2d_pfxobj(0x160069, 0x2058, "CHESS_FLAWLESS", 0, 46);
-        show_centered_chess_game_over_message(image, 0.03666667f, 100, 0x2D, 120);
+        mk_chess_scale_display_msg_at_loc(0.1f, 4.5f, screen_width / 2, screen_height / 2 + 15, 120, 100, image, 0, 0, 1);
+        snd_req_delay(0x2D, 120);
     }
     if (board_game_save_data.teams[board_game_save_data.winning_side == 0].final_piece_count == 0U) {
         image = load_named_2d_pfxobj(0x160069, 0x2058, "CHESS_ANNIHILATION", 0, 46);
-        show_centered_chess_game_over_message(image, 0.022f, 250, 0x2E, 280);
+        mk_chess_scale_display_msg_at_loc(0.1f, 4.5f, screen_width / 2, screen_height / 2 + 15, 200, 250, image, 0, 0, 1);
+        snd_req_delay(0x2E, 280);
     }
     turn_camera_on();
     fade_from_black(8, 1);
@@ -13197,7 +13093,7 @@ static void start_gnd_blast(ChessPiece* piece, Vec* scale, int spawn_secondary,
 
     if (object != 0 &&
         _create_mkproc_generic_nostack(0xC023, 0x20, p_gnd_blast,
-                                      sizeof(ChessGroundBlastPdata), (MkHdr**)&pdata) != 0) {
+                                      sizeof(ChessGroundBlastPdata), &pdata) != 0) {
         zero_pdata_payload(sizeof(ChessGroundBlastPdata), &pdata->hdr);
         obj_create_sobjs(object);
         sobj = obj_first_sobj(object);
@@ -13312,7 +13208,7 @@ static void start_magic_rings_effect(Vec* position, Vec* scale, const char* mode
     objects[1] = load_named_model_from_slot(0xD003C, model, 0xC01E, 0);
     if (objects[1] == 0) return;
     process = _create_mkproc_generic_tinystack(0xC023, 0x20, p_magic_rings_fx,
-        sizeof(ChessMagicRingsPdata), (MkHdr**)&data);
+        sizeof(ChessMagicRingsPdata), &data);
     if (process == 0) return;
     zero_pdata_payload(sizeof(ChessMagicRingsPdata), &data->hdr);
     data->maximum_scale = maximum_scale;
@@ -13390,7 +13286,7 @@ static void start_gnd_light_beam_effect(Vec* position, const char* model_name,
 
     if (object != 0 &&
         _create_mkproc_generic_tinystack(0xC023, 0x20, p_gnd_light_beam_fx,
-            sizeof(ChessGroundBeamPdata), (MkHdr**)&pdata) != 0) {
+            sizeof(ChessGroundBeamPdata), &pdata) != 0) {
         zero_pdata_payload(sizeof(ChessGroundBeamPdata), &pdata->hdr);
         pdata->object = object;
         pdata->object_instance = object->hdr.instance;
@@ -13462,7 +13358,7 @@ static void start_protect_effect(ChessPiece* piece, int duration)
         effects[i]->kind = 1;
         effects[i]->flags.word = 0;
         effects[i]->flags.bits.bit5 = 1;
-        effects[i]->expiry_clock = (unsigned int)duration + (unsigned int)manager->clock;
+        effects[i]->expiry_clock = (unsigned int)duration + manager->clock;
         effects[i]->flags.bits.bit7 = 1;
         effects[i]->flags.bits.bit6 = 1;
         object = MK_HDR_LIVE(effects[i]->object, effects[i]->object_instance);
@@ -13510,7 +13406,7 @@ static float p_mk_chess_imprison(void) {
         }
         return -1.0f;
     }
-    if (effect->expiry_clock < (unsigned int)manager->clock) {
+    if (effect->expiry_clock < manager->clock) {
         if (object->scale.y == 1.5f && is_load_meter_active() == 0) {
             snd_req(0x390);
         }
@@ -13561,7 +13457,7 @@ static void start_imprison_effect(ChessPiece* piece, unsigned int duration) {
             effect->object = object;
             effect->object_instance = object->hdr.instance;
             effect->kind = 2;
-            effect->expiry_clock = duration + (unsigned int)manager->clock;
+            effect->expiry_clock = duration + manager->clock;
             effect->flags.word = 0;
             effect->flags.bits.bit6 = 1;
             object->flags.scale_active = 1;
@@ -13580,7 +13476,7 @@ static void start_imprison_effect(ChessPiece* piece, unsigned int duration) {
             unhide_obj(object);
             mk_insert(&effect->hdr, &piece->effects);
             _create_mkproc_generic_tinystack(0xC01E, 0x1F, p_mk_chess_imprison,
-                sizeof(ChessImprisonPdata), (MkHdr**)&pdata);
+                sizeof(ChessImprisonPdata), &pdata);
             pdata->effect = effect;
             pdata->piece = piece;
         }
@@ -13907,7 +13803,7 @@ static int mk_chess_drone_random_piece_move(ChessSideState* drone) {
                 continue;
             }
         }
-        if (mk_chess_get_piece_restriction(piece, 1)->expiry_clock < (unsigned int)manager->clock &&
+        if (mk_chess_get_piece_restriction(piece, 1)->expiry_clock < manager->clock &&
             piece->move_map->target_count != 0) {
             unsigned int choice;
             drone->target_0_x = piece->cell_x;
