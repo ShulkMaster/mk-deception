@@ -217,7 +217,7 @@ void start_mini_mission(int mission);
 void set_interaction_camera_script(void*);
 void handle_controller_input(void);
 void konquest_open_door(int, int);
-void* get_visible_tile_set(int index);
+unsigned int get_visible_tile_set(int index);
 void konquest_camera_return_to_normal(void);
 extern struct KonquestRegionAsset konquest_region_data[9];
 extern struct GroundCollisionEntry monk_ground_colls[];

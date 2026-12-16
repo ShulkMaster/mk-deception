@@ -112,8 +112,8 @@ static inline MkObj* load_goro_weapon_inline(
         build_bones_tbl(weapon, definition->bone_tags);
         for (bone_index = 0; bone_index < weapon->bone_count; bone_index++) {
             if (weapon->bones[bone_index] != 0 &&
-                !weapon->bones[bone_index]->flags_54_bits.cloth_candidate) {
-                weapon->bones[bone_index]->flags_54_bits.calculation_locked = 1;
+                !weapon->bones[bone_index]->flags.cloth_candidate) {
+                weapon->bones[bone_index]->flags.calculation_locked = 1;
             }
         }
         specskin_initialize_clump(weapon->clump);
@@ -609,13 +609,13 @@ static int plyr_obj_item_grab(PlyrPdata* player,
         matcher->mirrored_parent_translation.z = child_offset->z;
         matcher->mirrored_parent_translation.x *= -1.0f;
         if (insert_at_head) {
-            matcher->flags_08.inactive = 0;
-            matcher->flags_08.preserve_bone_matrix = 1;
-            matcher->flags_08.copy_parent_angles = 1;
-            matcher->flags_08.blend_child_transform = 1;
-            matcher->flags_09.copy_child_flip = 1;
+            matcher->flags.inactive = 0;
+            matcher->flags.preserve_bone_matrix = 1;
+            matcher->flags.copy_parent_angles = 1;
+            matcher->flags.blend_child_transform = 1;
+            matcher->flags.copy_child_flip = 1;
         } else {
-            matcher->flags_08.copy_bone_matrix = 1;
+            matcher->flags.copy_bone_matrix = 1;
         }
 
         if (secondary_latch != 0) {
@@ -988,7 +988,7 @@ void mkobj_update_weapon_trail(MkHdr* hdr) {
                 trail_cache->pos.y -= displacement.y;
                 trail_cache->pos.z -= displacement.z;
 #endif
-            } while (!trail_bone->flags_54_bits.transform_parented);
+            } while (!trail_bone->flags.transform_parented);
 
             parent_bone = trail_bone->transform_parent;
             v3_x_mat_add_v3(&trail_bone->parent_matrix->pos_vec,
@@ -1070,9 +1070,9 @@ static void start_weapon_trail(MkObj* weapon, MkObj* trail_model) {
             material_set_zbias(material, 0.2f);
         }
         sobj->render_flags = 0x20002;
-        sobj->flags09_bits.bit4 = 1;
+        sobj->flags.bit09_4 = 1;
 #ifdef VERSION_GQNE5D
-        sobj->flags_08_bits.bit0 = 0;
+        sobj->flags.bit08_0 = 0;
 #endif
         sobj_set_priority(sobj, 0x14);
     }
@@ -1093,8 +1093,8 @@ static void start_weapon_trail(MkObj* weapon, MkObj* trail_model) {
         if (bone == 0) {
             goto fail;
         }
-        bone->flags_54_bits.calculation_locked = 0;
-        bone->flags_54_bits.hierarchy_driven = 1;
+        bone->flags.calculation_locked = 0;
+        bone->flags.hierarchy_driven = 1;
     }
 
     for (map_index = 0; map_index < weapon->weapon_definition->trail_map_count;
@@ -1108,9 +1108,9 @@ static void start_weapon_trail(MkObj* weapon, MkObj* trail_model) {
         if (weapon_bone == 0) {
             goto fail;
         }
-        weapon_bone->flags_54_bits.calculation_locked = 1;
+        weapon_bone->flags.calculation_locked = 1;
         trail_bone->transform_parent = weapon_bone;
-        trail_bone->flags_54_bits.transform_parented = 1;
+        trail_bone->flags.transform_parented = 1;
         trail_bone->translation.value = map->offset;
     }
     return;
@@ -1133,8 +1133,8 @@ static void start_weapon(WeaponDefinition* definition, MkObj* weapon,
         build_bones_tbl(weapon, definition->bone_tags);
         for (bone_index = 0; bone_index < weapon->bone_count; bone_index++) {
             if (weapon->bones[bone_index] != 0 &&
-                !weapon->bones[bone_index]->flags_54_bits.cloth_candidate) {
-                weapon->bones[bone_index]->flags_54_bits.calculation_locked = 1;
+                !weapon->bones[bone_index]->flags.cloth_candidate) {
+                weapon->bones[bone_index]->flags.calculation_locked = 1;
             }
         }
         specskin_initialize_clump(weapon->clump);

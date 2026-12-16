@@ -691,11 +691,11 @@ static void p_statue_xpd_callback(MkSobj* object) {
     position = sobj_get_world_pos(object);
     hide_sobj(object);
     zero_v3(&object->pos_vel);
-    object->flags_08_bits.pos_enabled = 0;
-    object->flags_08_bits.pos_vel_enabled = 0;
+    object->flags.pos_enabled = 0;
+    object->flags.pos_vel_enabled = 0;
     zero_v3(&object->ang_vel);
-    object->flags_08_bits.ang_enabled = 0;
-    object->flags_08_bits.angular_velocity_enabled = 0;
+    object->flags.ang_enabled = 0;
+    object->flags.angular_velocity_enabled = 0;
 
     if (object->id_flags < 7 && object->id_flags != 0) {
         bgnd_launch_fx_at_position(

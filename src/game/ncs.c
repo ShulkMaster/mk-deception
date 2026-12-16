@@ -703,7 +703,6 @@ static float p_limb_sever_attach(void) {
     return 1.0f;
 }
 
-#pragma auto_inline on
 MkObj* limb_sever_set_motion(
     MkObj* owner, int limb, Vec* velocity, float gravity,
     struct NcsLimbUpdatePdata* motion, int enable_ground, float ground_offset,
@@ -747,7 +746,6 @@ MkObj* limb_sever_set_motion(
 done:
     return severed;
 }
-#pragma auto_inline reset
 
 MkProc* plyr_spawn_his_anim_limb(
     PlyrInfo* player, int limb, int include_children,
@@ -788,7 +786,7 @@ MkProc* plyr_spawn_his_anim_limb(
     return proc;
 }
 
-static inline MkProc* limb_sever_create_new_proc(
+static MkProc* limb_sever_create_new_proc(
     PlyrInfo* player, int proc_id, struct NcsLimbUpdatePdata** pdata) {
     MkProc* proc;
     LimbSet* limbset = limb_sever_find_limbset(player);
@@ -832,7 +830,7 @@ struct NcsLimbUpdatePdata* limb_sever_find_existing_update_proc(
     return pdata;
 }
 
-static inline void limb_sever_disable_existing_update_proc(
+static void limb_sever_disable_existing_update_proc(
     PlyrInfo* player, int limb) {
     PlyrPdata* fighter;
     MkProc* process;
@@ -850,10 +848,10 @@ static inline void limb_sever_disable_existing_update_proc(
     }
 }
 
-#pragma auto_inline on
 struct NcsLimbAttachPdata* limb_sever_find_existing_attach_proc(
     PlyrInfo* player, int limb, int proc_id) {
     MkProc* process;
+    MkPtr* next;
     MkPtr** list;
     MkPtr* link;
     struct NcsLimbAttachPdata* pdata;
@@ -865,7 +863,10 @@ struct NcsLimbAttachPdata* limb_sever_find_existing_attach_proc(
         while (link != 0) {
             process = (MkProc*)link->hdr;
             if (link->instance != process->instance) {
-                link = discard_stale_mkptr_and_advance(link);
+                next = link->next;
+
+                discard_stale_mkptr(link);
+                link = next;
             } else {
                 if (process != 0 &&
                     (pdata = (struct NcsLimbAttachPdata*)pdata_of_proc(process)) != 0 &&
@@ -883,9 +884,7 @@ struct NcsLimbAttachPdata* limb_sever_find_existing_attach_proc(
     mk_insert(&process->hdr, &player->slot.pdata->attach_proc_list);
     return pdata;
 }
-#pragma auto_inline reset
 
-#pragma auto_inline on
 void limb_sever_destroy_existing_attach_proc(
     PlyrInfo* player, int limb) {
     MkHdr* object;
@@ -923,9 +922,7 @@ void limb_sever_destroy_existing_attach_proc(
         }
     }
 }
-#pragma auto_inline reset
 
-#pragma auto_inline on
 MkObj* mks_limb_sever(
     MkObj* object, int limb, int include_children) {
     PlyrPdata* fighter;
@@ -944,7 +941,6 @@ MkObj* mks_limb_sever(
     }
     return severed;
 }
-#pragma auto_inline reset
 
 void limb_sever_explode_apart(
     PlyrInfo* player, float arg1, float arg2, float strength, int mode) {
@@ -1419,7 +1415,6 @@ unsigned int start_blood_particles_scripts(int particle_mask, unsigned int bone)
     return start_blood_particles(particle_mask, bone, plyr_pdata, plyr_obj);
 }
 
-#pragma auto_inline on
 unsigned int start_blood_particles(
     int particle_mask, unsigned int bone, PlyrPdata* player, MkObj* object) {
     unsigned int emitter;
@@ -1466,13 +1461,11 @@ unsigned int start_blood_particles(
     active_cmdscript = saved_script;
     return emitter;
 }
-#pragma auto_inline reset
 
 void start_sweat_particles_scripts(int particle_mask, int bone) {
     start_sweat_particles(particle_mask, bone, plyr_pdata, plyr_obj);
 }
 
-#pragma auto_inline on
 void start_sweat_particles(
     int particle_mask, int bone, PlyrPdata* player, MkObj* object) {
     CmdScript* saved_script;
@@ -1502,7 +1495,6 @@ void start_sweat_particles(
     }
     active_cmdscript = saved_script;
 }
-#pragma auto_inline reset
 
 static float p_gore2_update(void) {
     struct Gore2UpdatePdata* pdata;
@@ -1655,12 +1647,12 @@ void start_gore2_update(void) {
                         object->ang.y = 0.0f;
                         object->ang.x = 0.0f;
                         sobj->flags_word_08 = 0;
-                        sobj->flags_08_bits.pos_enabled = 1;
-                        sobj->flags_08_bits.bit0 = 0;
-                        sobj->flags09_bits.bit7 = 0;
-                        sobj->flags09_bits.bit4 = 1;
-                        sobj->flags09_bits.bit3 = 1;
-                        sobj->flags09_bits.has_pebbles = 1;
+                        sobj->flags.pos_enabled = 1;
+                        sobj->flags.bit08_0 = 0;
+                        sobj->flags.bit09_7 = 0;
+                        sobj->flags.bit09_4 = 1;
+                        sobj->flags.bit09_3 = 1;
+                        sobj->flags.has_pebbles = 1;
                         sobj->z_offset = 0.0f;
                         sobj_set_priority(sobj, 0x12);
                         for (particle = 0;
@@ -1798,7 +1790,7 @@ int attach_gore2_obj(
         if (attach_bone == 0) {
             return -1;
         }
-        attach_bone->flags_54_bits.calculation_locked = 1;
+        attach_bone->flags.calculation_locked = 1;
     }
 
     pool = mkpdata_pbl_gore2_update->pools[type];
@@ -1932,7 +1924,7 @@ static float p_camera_wall_show_hide_alpha(void) {
 
                 if (sobj != 0) {
                     sobj_set_color_for_all_materials(sobj, &white);
-                    sobj->flags09_bits.bit7 = 0;
+                    sobj->flags.bit09_7 = 0;
                 }
                 if (id >= 0x0B && id <= 0x12) {
                     int character = id - 0x0B;
@@ -1976,7 +1968,7 @@ static float p_camera_wall_show_hide_alpha(void) {
 
                 if (sobj != 0) {
                     sobj_set_color_for_all_materials(sobj, &white);
-                    sobj->flags09_bits.bit7 = 1;
+                    sobj->flags.bit09_7 = 1;
                 }
                 if (id >= 0x0B && id <= 0x12) {
                     int character = id - 0x0B;
@@ -2002,7 +1994,7 @@ static float p_camera_wall_show_hide_alpha(void) {
                 g_game_info.bgnd_obj, id);
 
             sobj_set_color_for_all_materials(sobj, &white);
-            sobj->flags09_bits.bit7 = 0;
+            sobj->flags.bit09_7 = 0;
         }
     }
     return 1.0f;
@@ -2395,7 +2387,7 @@ static float p_pfx_sc_spear(void) {
     phase = 0.0f;
     distance = 0.0f;
     particle_count = 0;
-    while (particle_count < vm->particle_capacity) {
+    while (particle_count < vm->particles.capacity) {
         float step;
 
         if (distance > length - spacing) {
@@ -2444,7 +2436,7 @@ static float p_pfx_sc_spear(void) {
         particle_position = PFX_FIELD_AT(particle_position, stride);
         particle_count++;
     }
-    vm->particle_cursor = particle_count;
+    vm->particles.cursor = particle_count;
     return 1.0f;
 }
 
@@ -2804,8 +2796,8 @@ static float p_sc_spear2(void) {
         return 0.0f;
     }
 
-    pdata_sc_spear->owner->saved_position_x = sc_spear_obj->pos.value.x;
-    pdata_sc_spear->owner->saved_position_z = sc_spear_obj->pos.value.z;
+    pdata_sc_spear->owner->saved_position.x = sc_spear_obj->pos.value.x;
+    pdata_sc_spear->owner->saved_position.z = sc_spear_obj->pos.value.z;
     pdata_sc_spear->owner->duck_reaction_active = 1;
     collision = simple_3d_projectile_collision(
         &target->pos.value, &pdata_sc_spear->opponent_object->pos.value,
@@ -2865,7 +2857,7 @@ static float p_sc_spear2(void) {
             return 25.0f;
         }
         pdata_sc_spear->bonematcher->child_offset.z = 0.25f;
-        pdata_sc_spear->bonematcher->flags_08.copy_bone_matrix = 1;
+        pdata_sc_spear->bonematcher->flags.copy_bone_matrix = 1;
         aproc->vtbl->jump_sleep(player_sleep_forever, 1.0f);
         return 1.0f;
     case 3:

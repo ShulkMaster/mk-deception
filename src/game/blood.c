@@ -2440,7 +2440,7 @@ static void do_pfx_bleed(MkHdr* hdr) {
     if (apfx != 0) {
         MkPfx* pfx = apfx;
         vm = &pfx->vm;
-        if (!apfx_render_obj->flags.hidden && vm->particle_cursor != 0) {
+        if (!apfx_render_obj->flags.hidden && vm->particles.cursor != 0) {
             struct BloodParticlePosition* source;
             struct BloodParticlePosition* destination;
             struct BloodVelocityState* state;
@@ -2456,7 +2456,7 @@ static void do_pfx_bleed(MkHdr* hdr) {
             removed_count = 0;
             index = 0;
 
-            while (index < vm->particle_cursor - removed_count) {
+            while (index < vm->particles.cursor - removed_count) {
                 if (state->spawn_delay > 0.0f) {
                     state->spawn_delay -= game_speed;
                     memcpy(destination, source, position_stride);
@@ -2625,25 +2625,25 @@ advance_particle:
                 continue;
 
 remove_particle:
-                vm->particle_cursor--;
-                if (index < vm->particle_cursor) {
+                vm->particles.cursor--;
+                if (index < vm->particles.cursor) {
                     struct BloodVelocityState* last_state;
                     struct BloodParticlePosition* last_position;
 
                     last_state = PFX_FIELD_AT(pfx_get_field(vm, -2, 0x600),
-                                              state_stride * vm->particle_cursor);
+                                              state_stride * vm->particles.cursor);
                     memcpy(state, last_state, state_stride);
                     if (removed_count != 0) {
                         last_position =
                             PFX_FIELD_AT(pfx_get_field(vm, -2, 0x100),
-                                         position_stride * vm->particle_cursor);
+                                         position_stride * vm->particles.cursor);
                         memcpy(destination, last_position, position_stride);
                         removed_count--;
                         goto advance_particle;
                     } else {
                         last_position =
                             PFX_FIELD_AT(pfx_get_field(vm, -1, 0x100),
-                                         position_stride * vm->particle_cursor);
+                                         position_stride * vm->particles.cursor);
                         memcpy(source, last_position, position_stride);
                     }
                 }
@@ -2789,7 +2789,7 @@ static int obj_spawn_bld(
             particle_position = pfx_get_field(vm, -2, 0x100);
             state_stride = pfx_get_struct_size(vm, 0x600);
             state = pfx_get_field(vm, -2, 0x600);
-            cursor = vm->particle_cursor;
+            cursor = vm->particles.cursor;
             particle_position = PFX_FIELD_AT(particle_position, position_stride * cursor);
             state = PFX_FIELD_AT(state, state_stride * cursor);
 
@@ -2798,7 +2798,7 @@ static int obj_spawn_bld(
                 elapsed = 0.0f;
                 prior_state = 0;
                 while (elapsed < game_speed) {
-                    if (vm->particle_cursor >= vm->particle_capacity) {
+                    if (vm->particles.cursor >= vm->particles.capacity) {
                         break;
                     }
                     path_point++;
@@ -2867,7 +2867,7 @@ static int obj_spawn_bld(
                     particle_position = PFX_FIELD_AT(particle_position, position_stride);
                     state = PFX_FIELD_AT(state, state_stride);
                     spawned++;
-                    vm->particle_cursor++;
+                    vm->particles.cursor++;
                     elapsed += definition->spawn_interval;
                 }
             }
@@ -3077,8 +3077,8 @@ static void obj_bld_surface_build_polys(
 
         selected_bone = triangle_bones[0];
         record->bone = selected_bone;
-        object->bones[selected_bone]->flags_54_bits.calculation_locked = 1;
-        object->bones[selected_bone]->flags_54_bits.field_bit3 = 1;
+        object->bones[selected_bone]->flags.calculation_locked = 1;
+        object->bones[selected_bone]->flags.field_bit3 = 1;
         for (corner = 0; corner < 3; corner++) {
             record->vertex_indices[corner] = triangles[triangle_index][corner];
             v3_sub_v3(
@@ -3111,6 +3111,6 @@ static void obj_bld_surface_build_polys(
 static void bloodfx_init(void* userdata) {
     PfxVm* blood = userdata;
 
-    blood->frame_flag_bits.bit4 = 1;
-    blood->frame_flag_bits.frame_end_pending = 1;
+    blood->bit4 = 1;
+    blood->frame_end_pending = 1;
 }

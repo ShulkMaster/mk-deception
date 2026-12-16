@@ -788,10 +788,10 @@ static int pz_fighter_continuation_move(
     }
     if (g_pz_fighters_engine.random_fatality_active == 1 &&
         g_pz_fighters_engine.fighter_move.player == player &&
-        g_pz_fighters_engine.fighter_move.runtime_bits.enabled == 1 &&
+        g_pz_fighters_engine.fighter_move.continuation_enabled == 1 &&
         (event_type == 0 || event_type == 1) &&
         (priority > 1 || move == 1 ||
-         g_pz_fighters_engine.fighter_move.policy_bits.easy_continuation)) {
+         g_pz_fighters_engine.fighter_move.easy_continuation)) {
         return 1;
     }
     return 0;
@@ -812,7 +812,7 @@ static void pz_fighter_fight_request(
     if (continuation == 1) {
         g_pz_fighters_engine.fighter_move.continuation_move = move;
         g_pz_fighters_engine.fighter_move.continuation_priority = priority;
-        g_pz_fighters_engine.fighter_move.policy_bits.continuation_pending = 1;
+        g_pz_fighters_engine.fighter_move.continuation_pending = 1;
         return;
     }
 
@@ -1624,7 +1624,7 @@ static int pz_fighter_handle_bomb_reaction(void) {
     pz_fighter_shake_camera(3, 0.02f);
     g_pz_fighters_engine.fighter_move.mode = 15;
     if (g_game_info.plyr0.slot.pdata->state != 0x605 ||
-        g_pz_fighters_engine.fighter_move.policy_bits.bit4) {
+        g_pz_fighters_engine.fighter_move.policy_bit4) {
         g_pz_fighters_engine.fighter_state[0] = 3;
         g_game_info.plyr0.slot.pdata->state |= 0x1200;
         xfer_proc(
@@ -1633,7 +1633,7 @@ static int pz_fighter_handle_bomb_reaction(void) {
         handled = 1;
     }
     if (g_game_info.plyr1.slot.pdata->state != 0x605 ||
-        g_pz_fighters_engine.fighter_move.policy_bits.bit4) {
+        g_pz_fighters_engine.fighter_move.policy_bit4) {
         g_pz_fighters_engine.fighter_state[1] = 3;
         g_game_info.plyr1.slot.pdata->state |= 0x1200;
         xfer_proc(
@@ -1909,7 +1909,7 @@ void pz_fighter_set_y_constrain(MkObj* fighter, int enabled, float y) {
 
 static void pz_fighter_process_immediate_request(void) {
     if (g_pz_fighters_engine.random_fatality_active != 0 &&
-        g_pz_fighters_engine.fighter_move.policy_bits.bit4 &&
+        g_pz_fighters_engine.fighter_move.policy_bit4 &&
         g_pz_fighters_engine.immediate_request_type != 8 &&
         g_pz_fighters_engine.immediate_request_type != 9 &&
         (g_game_info.plyr0.slot.pdata->state == 0x605 ||
@@ -1922,24 +1922,24 @@ static void pz_fighter_process_immediate_request(void) {
         if (pz_fighter_handle_bomb_reaction() == 1) {
             g_pz_fighters_engine.random_fatality_active = 1;
             g_pz_fighters_engine.fighter_move.policy_word = 0;
-            g_pz_fighters_engine.fighter_move.policy_bits.bit4 = 1;
+            g_pz_fighters_engine.fighter_move.policy_bit4 = 1;
         }
         return;
     }
 
     if (g_pz_fighters_engine.immediate_request_type == 9) {
-        if (g_pz_fighters_engine.fighter_move.policy_bits.bit4) {
+        if (g_pz_fighters_engine.fighter_move.policy_bit4) {
             if (pz_fighter_handle_bomb_reaction() == 1) {
                 g_pz_fighters_engine.fighter_move.policy_word = 0;
                 g_pz_fighters_engine.random_fatality_active = 1;
-                g_pz_fighters_engine.fighter_move.policy_bits.bit4 = 1;
+                g_pz_fighters_engine.fighter_move.policy_bit4 = 1;
             }
         } else {
             if (pz_dispatch_happy_reaction(
                     &g_pz_fighters_engine.immediate_request_player) == 1) {
                 g_pz_fighters_engine.fighter_move.policy_word = 0;
                 g_pz_fighters_engine.random_fatality_active = 1;
-                g_pz_fighters_engine.fighter_move.policy_bits.bit4 = 1;
+                g_pz_fighters_engine.fighter_move.policy_bit4 = 1;
             }
         }
         return;
@@ -1964,7 +1964,7 @@ static void pz_fighter_process_immediate_request(void) {
         pz_fighter_set_y_constrain(g_game_info.plyr1.slot.mirror_a, 0, 0.0f);
         g_pz_fighters_engine.fighter_move.mode = 15;
         g_pz_fighters_engine.fighter_move.policy_word = 0;
-        g_pz_fighters_engine.fighter_move.policy_bits.bit7 = 1;
+        g_pz_fighters_engine.fighter_move.policy_bit7 = 1;
         g_pz_fighters_engine.fighter_move.script_move =
             g_pz_fighters_engine.immediate_request_type;
         g_pz_fighters_engine.fighter_move.player =
@@ -2612,10 +2612,10 @@ void pz_fighter_attack(
     } else {
         g_pz_fighters_engine.fighter_move.has_followup = 1;
     }
-    if (g_pz_fighters_engine.fighter_move.policy_bits.continuation_allowed) {
-        g_pz_fighters_engine.fighter_move.runtime_bits.enabled = 1;
+    if (g_pz_fighters_engine.fighter_move.continuation_allowed) {
+        g_pz_fighters_engine.fighter_move.continuation_enabled = 1;
     } else {
-        g_pz_fighters_engine.fighter_move.runtime_bits.enabled = 0;
+        g_pz_fighters_engine.fighter_move.continuation_enabled = 0;
     }
     if (attack->ignore_distance == 1) {
         weight = 0.0f;

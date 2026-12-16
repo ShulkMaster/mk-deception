@@ -179,8 +179,8 @@ static void jab_kira_projectile_hand_explode(void);
 static float p_kabal_dash_react_pfx(void);
 
 static void splatter_init(PfxVm* vm) {
-    vm->frame_flag_bits.bit4 = 1;
-    vm->frame_flag_bits.frame_end_pending = 1;
+    vm->bit4 = 1;
+    vm->frame_end_pending = 1;
 }
 
 static void start_kenshi_lift_smoke(float field_29C, float field_2A0) {
@@ -197,7 +197,7 @@ static void start_kenshi_lift_smoke(float field_29C, float field_2A0) {
         pfx_bind_emitter_to_obj_bone(lift_smoke, plyr_obj, 0);
         lift_smoke->vm.texture_anim.mode = 0;
         pfx_get_emitter(&lift_smoke->vm, 0)->birth_rate = 24.0f;
-        lift_smoke->vm.particle_capacity = 0xA8;
+        lift_smoke->vm.particles.capacity = 0xA8;
         lift_smoke->depth_bias = -50.0f;
         lift_smoke->field_298 = 50.0f;
         lift_smoke->field_29C = field_29C;
@@ -263,8 +263,8 @@ float pfx_kenshi_lift_smoke(void) {
     source_scales = last_scale;
 
     field_stride = vm->transforms[0].particle_field_stride;
-    vector_stride = vm->particle_vector_stride;
-    last_index = vm->particle_cursor - 1;
+    vector_stride = vm->particles.stride;
+    last_index = vm->particles.cursor - 1;
     last_field_offset = field_stride * last_index;
     last_vector_offset = vector_stride * last_index;
     last_position = PFX_FIELD_AT(last_position, last_field_offset);
@@ -273,7 +273,7 @@ float pfx_kenshi_lift_smoke(void) {
     last_velocity = PFX_FIELD_AT(last_velocity, last_vector_offset);
     last_timer = PFX_FIELD_AT(last_timer, last_vector_offset);
 
-    for (index = 0; index < vm->particle_cursor; index++) {
+    for (index = 0; index < vm->particles.cursor; index++) {
         if (apfx->field_2A0 <= 0.0f) {
             destination_colors->a =
                 (source_colors->a - (int)(5.0f * game_speed));
@@ -297,7 +297,7 @@ float pfx_kenshi_lift_smoke(void) {
                 last_scale = PFX_FIELD_AT(last_scale, -field_stride);
                 last_velocity = PFX_FIELD_AT(last_velocity, -vector_stride);
                 last_timer = PFX_FIELD_AT(last_timer, -vector_stride);
-                vm->particle_cursor--;
+                vm->particles.cursor--;
                 continue;
             }
         } else {
@@ -339,8 +339,8 @@ float pfx_kenshi_lift_smoke(void) {
     if (apfx->field_29C > 0.0f) {
         emitter = pfx_get_emitter(vm, 0);
         if (emitter->birth_rate <
-            (float)(vm->particle_capacity - vm->particle_cursor + 1)) {
-            vm->particle_cursor += (int)pfx_get_emitter(vm, 0)->birth_rate;
+            (float)(vm->particles.capacity - vm->particles.cursor + 1)) {
+            vm->particles.cursor += (int)pfx_get_emitter(vm, 0)->birth_rate;
             tracked_object = (MkObj*)MK_LIVE(
                 (MkHdr*)apfx->tracked_object, apfx->tracked_object_instance);
 
@@ -419,7 +419,7 @@ float pfx_kenshi_lift_smoke(void) {
     } else {
         apfx->field_29C = 0.0f;
     }
-    if (vm->particle_cursor == 0) {
+    if (vm->particles.cursor == 0) {
         return -1.0f;
     }
     if (apfx->field_298 > 0.0f) {
@@ -459,7 +459,7 @@ static float adjust_colors(PfxVm* vm) {
     } else {
         apfx->field_29C = 0.0f;
     }
-    if (vm->particle_cursor == 0) {
+    if (vm->particles.cursor == 0) {
         return -1.0f;
     }
     if (apfx->field_298 > 0.0f) {
@@ -484,7 +484,7 @@ static MkPfx* react_falling_attach_smoke_to_bone(MkObj* object, int bone) {
         &smoke->vm, 0x10005, 0x2003C);
     pfx_bind_emitter_to_obj_bone(smoke, object, bone);
     pfx_get_emitter(&smoke->vm, 0)->birth_rate = 8.0f;
-    smoke->vm.particle_capacity = 0x1EF;
+    smoke->vm.particles.capacity = 0x1EF;
     smoke->depth_bias = -50.0f;
     smoke->field_298 = 100.0f;
     smoke->field_29C = 80.0f;
@@ -523,7 +523,7 @@ float pfx_react_falling_attach_smoke_to_bones_proc(void) {
     Vec step;
 
     vm = &apfx->vm;
-    initial_cursor = vm->particle_cursor;
+    initial_cursor = vm->particles.cursor;
     last_velocity = pfx_get_field(vm, -1, 0x300);
     source_velocities = last_velocity;
     destination_velocities = pfx_get_field(vm, -2, 0x300);
@@ -541,8 +541,8 @@ float pfx_react_falling_attach_smoke_to_bones_proc(void) {
     destination_scales = pfx_get_field(vm, -2, 0x102);
 
     field_stride = vm->transforms[0].particle_field_stride;
-    vector_stride = vm->particle_vector_stride;
-    last_index = vm->particle_cursor - 1;
+    vector_stride = vm->particles.stride;
+    last_index = vm->particles.cursor - 1;
     last_field_offset = field_stride * last_index;
     last_vector_offset = vector_stride * last_index;
     last_position = PFX_FIELD_AT(last_position, last_field_offset);
@@ -552,7 +552,7 @@ float pfx_react_falling_attach_smoke_to_bones_proc(void) {
     last_timer = PFX_FIELD_AT(last_timer, last_vector_offset);
 
     index = 0;
-    while (index < vm->particle_cursor) {
+    while (index < vm->particles.cursor) {
         source_colors->a -= (int)(apfx->field_2A4 * game_speed);
         if ((int)source_colors->a <= 10.0f + apfx->field_2A4) {
             index--;
@@ -574,7 +574,7 @@ float pfx_react_falling_attach_smoke_to_bones_proc(void) {
             last_scale = PFX_FIELD_AT(last_scale, -field_stride);
             last_velocity = PFX_FIELD_AT(last_velocity, -vector_stride);
             last_timer = PFX_FIELD_AT(last_timer, -vector_stride);
-            vm->particle_cursor--;
+            vm->particles.cursor--;
         } else {
             destination_colors->r = source_colors->r;
             destination_colors->g = source_colors->g;
@@ -616,11 +616,11 @@ float pfx_react_falling_attach_smoke_to_bones_proc(void) {
     if (apfx->field_29C > 0.0f) {
         emitter = pfx_get_emitter(vm, 0);
         if (emitter->birth_rate <
-            (float)(vm->particle_capacity - initial_cursor)) {
+            (float)(vm->particles.capacity - initial_cursor)) {
             int spawn_count;
 
             spawn_count = pfx_get_emitter(vm, 0)->birth_rate;
-            vm->particle_cursor += spawn_count;
+            vm->particles.cursor += spawn_count;
             object = (MkObj*)MK_LIVE(
                 (MkHdr*)apfx->tracked_object, apfx->tracked_object_instance);
 
@@ -700,7 +700,7 @@ void sh_start_grinder_meat_spew(Vec* position, PlyrPdata* player) {
             &effect->vm, 0x80, 0x20, 0x20, 0x10, 4.0f);
         effect->vm.texture_anim.mode = 1;
         pfx_get_emitter(&effect->vm, 0)->birth_rate = 2.0f;
-        effect->vm.particle_capacity = 0x82;
+        effect->vm.particles.capacity = 0x82;
         effect->depth_bias = -50.0f;
         effect->field_298 = 120.0f;
         effect->blood_owner = player;
@@ -755,7 +755,7 @@ float pfx_sh_grinder_meat_spew(void) {
     }
 
     vm = &apfx->vm;
-    initial_cursor = apfx->vm.particle_cursor;
+    initial_cursor = apfx->vm.particles.cursor;
     last_velocity = pfx_get_field(vm, -1, 0x300);
     source_velocities = last_velocity;
     destination_velocities = pfx_get_field(vm, -2, 0x300);
@@ -776,8 +776,8 @@ float pfx_sh_grinder_meat_spew(void) {
     source_angles = last_angle;
 
     field_stride = vm->transforms[0].particle_field_stride;
-    vector_stride = vm->particle_vector_stride;
-    last_index = vm->particle_cursor - 1;
+    vector_stride = vm->particles.stride;
+    last_index = vm->particles.cursor - 1;
     last_field_offset = field_stride * last_index;
     last_vector_offset = vector_stride * last_index;
     last_position = PFX_FIELD_AT(last_position, last_field_offset);
@@ -788,7 +788,7 @@ float pfx_sh_grinder_meat_spew(void) {
     last_timer = PFX_FIELD_AT(last_timer, last_vector_offset);
 
     index = 0;
-    while (index < vm->particle_cursor) {
+    while (index < vm->particles.cursor) {
         if (source_positions->y < g_game_info.ground_height - 1.0f) {
             index--;
             source_positions->x = last_position->x;
@@ -811,7 +811,7 @@ float pfx_sh_grinder_meat_spew(void) {
             last_angle = PFX_FIELD_AT(last_angle, -field_stride);
             last_velocity = PFX_FIELD_AT(last_velocity, -vector_stride);
             last_timer = PFX_FIELD_AT(last_timer, -vector_stride);
-            vm->particle_cursor--;
+            vm->particles.cursor--;
         } else {
             particle_vector.x = source_velocities->x * game_speed;
             particle_vector.y = source_velocities->y * game_speed;
@@ -862,8 +862,8 @@ float pfx_sh_grinder_meat_spew(void) {
     if (apfx->field_298 > 0.0f) {
         emitter = pfx_get_emitter(vm, 0);
         if (emitter->birth_rate <
-            (float)(vm->particle_capacity - initial_cursor + 1)) {
-            vm->particle_cursor += (int)pfx_get_emitter(vm, 0)->birth_rate;
+            (float)(vm->particles.capacity - initial_cursor + 1)) {
+            vm->particles.cursor += (int)pfx_get_emitter(vm, 0)->birth_rate;
             index = 0;
             while ((float)index < pfx_get_emitter(vm, 0)->birth_rate) {
                 destination_positions->x =
@@ -913,7 +913,7 @@ float pfx_sh_grinder_meat_spew(void) {
 
     result = 1.0f;
     apfx->field_298 -= 1.0f;
-    if (vm->particle_cursor == 0) {
+    if (vm->particles.cursor == 0) {
         if (emitter_object->hdr.instance != 0) {
             emitter_object->hdr.typed_vtbl->destroy(&emitter_object->hdr);
         }
@@ -936,7 +936,7 @@ void sh_start_grinder_chunk_spew(Vec* position, PlyrPdata* player) {
             &effect->vm, 0x100, 0x40, 0x55, 0xC, 4.0f);
         effect->vm.texture_anim.mode = 1;
         pfx_get_emitter(&effect->vm, 0)->birth_rate = 2.0f;
-        effect->vm.particle_capacity = 0x82;
+        effect->vm.particles.capacity = 0x82;
         effect->depth_bias = -50.0f;
         effect->field_298 = 120.0f;
         effect->blood_owner = player;
@@ -961,7 +961,7 @@ void sh_start_grinder_crush_blood(Vec* position, PlyrPdata* player, MkObj* objec
             &effect->vm, 0x80, 0x2A, 0x40, 6, 1.0f);
         effect->vm.texture_anim.mode = 1;
         pfx_get_emitter(&effect->vm, 0)->birth_rate = 15.0f;
-        effect->vm.particle_capacity = 0x12C;
+        effect->vm.particles.capacity = 0x12C;
         effect->depth_bias = -50.0f;
         emitter_object = (MkObj*)pfx_get_emitter_obj(effect, 0);
         emitter_object->pos.value.x = position->x;
@@ -1026,8 +1026,8 @@ float pfx_sh_grinder_crush_blood(void) {
 
     index = 0;
     field_stride = vm->transforms[0].particle_field_stride;
-    vector_stride = vm->particle_vector_stride;
-    last_index = vm->particle_cursor - 1;
+    vector_stride = vm->particles.stride;
+    last_index = vm->particles.cursor - 1;
     last_position = PFX_FIELD_AT(source_positions, field_stride * last_index);
     last_color = PFX_FIELD_AT(source_colors, field_stride * last_index);
     last_scale = PFX_FIELD_AT(source_scales, field_stride * last_index);
@@ -1035,7 +1035,7 @@ float pfx_sh_grinder_crush_blood(void) {
     last_velocity = PFX_FIELD_AT(source_velocities, vector_stride * last_index);
     last_zero_field = PFX_FIELD_AT(source_zero_fields, vector_stride * last_index);
 
-    while (index < vm->particle_cursor) {
+    while (index < vm->particles.cursor) {
         source_colors->a =
             (source_colors->a - (int)(15.0f * game_speed));
         if ((int)source_colors->a < 0x19) {
@@ -1060,7 +1060,7 @@ float pfx_sh_grinder_crush_blood(void) {
             last_angle = PFX_FIELD_AT(last_angle, -field_stride);
             last_velocity = PFX_FIELD_AT(last_velocity, -vector_stride);
             last_zero_field = PFX_FIELD_AT(last_zero_field, -vector_stride);
-            vm->particle_cursor--;
+            vm->particles.cursor--;
         } else {
             delta_x = source_velocities->x * game_speed;
             delta_y = source_velocities->y * game_speed;
@@ -1122,10 +1122,10 @@ void sh_spawn_grinder_crush_blood(void) {
     emitter_object = (MkObj*)pfx_get_emitter_obj(p_grinder_crush_blood_pfx, 0);
     vm = &p_grinder_crush_blood_pfx->vm;
     field_stride = vm->transforms[0].particle_field_stride;
-    vector_stride = vm->particle_vector_stride;
+    vector_stride = vm->particles.stride;
     emitter = pfx_get_emitter(vm, 0);
     if (emitter->birth_rate <
-        (float)(vm->particle_capacity - vm->particle_cursor + 1)) {
+        (float)(vm->particles.capacity - vm->particles.cursor + 1)) {
         velocities = pfx_get_field(vm, -2, 0x300);
         positions = pfx_get_field(vm, -2, 0x100);
         zero_fields = pfx_get_field(vm, -2, 0x301);
@@ -1133,13 +1133,13 @@ void sh_spawn_grinder_crush_blood(void) {
         scales = pfx_get_field(vm, -2, 0x102);
         colors = pfx_get_field(vm, -2, 0x101);
 
-        velocities = PFX_FIELD_AT(velocities, vector_stride * vm->particle_cursor);
-        zero_fields = PFX_FIELD_AT(zero_fields, vector_stride * vm->particle_cursor);
-        colors = PFX_FIELD_AT(colors, field_stride * vm->particle_cursor);
-        positions = PFX_FIELD_AT(positions, field_stride * vm->particle_cursor);
-        scales = PFX_FIELD_AT(scales, field_stride * vm->particle_cursor);
-        angles = PFX_FIELD_AT(angles, field_stride * vm->particle_cursor);
-        vm->particle_cursor += (int)pfx_get_emitter(vm, 0)->birth_rate;
+        velocities = PFX_FIELD_AT(velocities, vector_stride * vm->particles.cursor);
+        zero_fields = PFX_FIELD_AT(zero_fields, vector_stride * vm->particles.cursor);
+        colors = PFX_FIELD_AT(colors, field_stride * vm->particles.cursor);
+        positions = PFX_FIELD_AT(positions, field_stride * vm->particles.cursor);
+        scales = PFX_FIELD_AT(scales, field_stride * vm->particles.cursor);
+        angles = PFX_FIELD_AT(angles, field_stride * vm->particles.cursor);
+        vm->particles.cursor += (int)pfx_get_emitter(vm, 0)->birth_rate;
 
         index = 0;
         while ((float)index < pfx_get_emitter(vm, 0)->birth_rate) {
@@ -1197,7 +1197,7 @@ void sh_start_grinder_crush_chunks(Vec* position, PlyrPdata* player) {
             &effect->vm, 0x100, 0x40, 0x55, 0xC, 4.0f);
         effect->vm.texture_anim.mode = 1;
         pfx_get_emitter(&effect->vm, 0)->birth_rate = 5.0f;
-        effect->vm.particle_capacity = 0x12C;
+        effect->vm.particles.capacity = 0x12C;
         effect->depth_bias = -50.0f;
         effect->blood_owner = player;
         emitter_position = &((MkObj*)pfx_get_emitter_obj(effect, 0))->pos.value;
@@ -1273,8 +1273,8 @@ float pfx_sh_grinder_crush_chunks(void) {
     source_angles = last_angle;
 
     field_stride = vm->transforms[0].particle_field_stride;
-    vector_stride = vm->particle_vector_stride;
-    last_index = vm->particle_cursor - 1;
+    vector_stride = vm->particles.stride;
+    last_index = vm->particles.cursor - 1;
     last_field_offset = field_stride * last_index;
     last_vector_offset = vector_stride * last_index;
     last_position = PFX_FIELD_AT(last_position, last_field_offset);
@@ -1286,7 +1286,7 @@ float pfx_sh_grinder_crush_chunks(void) {
     last_state = PFX_FIELD_AT(last_state, last_vector_offset);
 
     index = 0;
-    while (index < vm->particle_cursor) {
+    while (index < vm->particles.cursor) {
         if ((float)*source_states >= 500.0f) {
             index--;
             source_positions->x = last_position->x;
@@ -1311,7 +1311,7 @@ float pfx_sh_grinder_crush_chunks(void) {
             last_velocity = PFX_FIELD_AT(last_velocity, -vector_stride);
             last_timer = PFX_FIELD_AT(last_timer, -vector_stride);
             last_state = PFX_FIELD_AT(last_state, -vector_stride);
-            vm->particle_cursor--;
+            vm->particles.cursor--;
         } else {
             float ground_height;
             float delta_x;
@@ -1406,10 +1406,10 @@ static void sh_spawn_grinder_crush_chunks(void) {
     emitter_object = (MkObj*)pfx_get_emitter_obj(p_grinder_crush_chunks_pfx, 0);
     vm = &p_grinder_crush_chunks_pfx->vm;
     field_stride = vm->transforms[0].particle_field_stride;
-    vector_stride = vm->particle_vector_stride;
+    vector_stride = vm->particles.stride;
     emitter = pfx_get_emitter(vm, 0);
     if (emitter->birth_rate <
-        (float)(vm->particle_capacity - vm->particle_cursor + 1)) {
+        (float)(vm->particles.capacity - vm->particles.cursor + 1)) {
         velocities = pfx_get_field(vm, -2, 0x300);
         positions = pfx_get_field(vm, -2, 0x100);
         timers = pfx_get_field(vm, -2, 0x301);
@@ -1418,14 +1418,14 @@ static void sh_spawn_grinder_crush_chunks(void) {
         scales = pfx_get_field(vm, -2, 0x102);
         colors = pfx_get_field(vm, -2, 0x101);
 
-        velocities = PFX_FIELD_AT(velocities, vector_stride * vm->particle_cursor);
-        timers = PFX_FIELD_AT(timers, vector_stride * vm->particle_cursor);
-        states = PFX_FIELD_AT(states, vector_stride * vm->particle_cursor);
-        colors = PFX_FIELD_AT(colors, field_stride * vm->particle_cursor);
-        positions = PFX_FIELD_AT(positions, field_stride * vm->particle_cursor);
-        scales = PFX_FIELD_AT(scales, field_stride * vm->particle_cursor);
-        angles = PFX_FIELD_AT(angles, field_stride * vm->particle_cursor);
-        vm->particle_cursor += (int)pfx_get_emitter(vm, 0)->birth_rate;
+        velocities = PFX_FIELD_AT(velocities, vector_stride * vm->particles.cursor);
+        timers = PFX_FIELD_AT(timers, vector_stride * vm->particles.cursor);
+        states = PFX_FIELD_AT(states, vector_stride * vm->particles.cursor);
+        colors = PFX_FIELD_AT(colors, field_stride * vm->particles.cursor);
+        positions = PFX_FIELD_AT(positions, field_stride * vm->particles.cursor);
+        scales = PFX_FIELD_AT(scales, field_stride * vm->particles.cursor);
+        angles = PFX_FIELD_AT(angles, field_stride * vm->particles.cursor);
+        vm->particles.cursor += (int)pfx_get_emitter(vm, 0)->birth_rate;
 
         index = 0;
         while ((float)index < pfx_get_emitter(vm, 0)->birth_rate) {
@@ -1490,11 +1490,11 @@ void sh_set_grinder_speed(float speed) {
     MkSobj* grinder;
 
     grinder = obj_find_sobj_by_id(g_game_info.bgnd_obj, 1);
-    grinder->flags_08_bits.angular_velocity_enabled = 1;
+    grinder->flags.angular_velocity_enabled = 1;
     grinder->ang_vel.y = speed;
 
     grinder = obj_find_sobj_by_id(g_game_info.bgnd_obj, 2);
-    grinder->flags_08_bits.angular_velocity_enabled = 1;
+    grinder->flags.angular_velocity_enabled = 1;
     grinder->ang_vel.y = -speed;
 }
 
@@ -1943,7 +1943,7 @@ void jab_attach_drink_obj_to_hand(
     matcher = start_bone_matcher(
         player, 0x19, drink, 0, 0.0f);
     if (matcher != 0) {
-        matcher->flags_08.copy_bone_matrix = 1;
+        matcher->flags.copy_bone_matrix = 1;
         YXZ_angles_to_MKMATRIX(angles, drink->bones[0]->parent_matrix);
         YXZ_angles_to_quat(angles, &drink->bones[0]->rotation);
         bone_matcher_parent_set_offset(matcher, offset);

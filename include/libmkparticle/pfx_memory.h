@@ -2,18 +2,13 @@
 #define LIBMKPARTICLE_PFX_MEMORY_H
 
 #include "dolphin/types.h"
-
-typedef struct PfxVm PfxVm;
-typedef struct PfxBehavior PfxBehavior;
+#include "libmkparticle/vm.h"
 
 typedef struct PfxBuildInfo {
     int behavior_count;
     int metrics_frame_count;
     int emitter_count;
-    struct {
-        signed char emitter_user_data : 1;
-        unsigned char reserved : 7;
-    } flag_bits;
+    signed char emitter_user_data : 1;
     int emitter_user_data_size;
     int particle_user_data_size;
     const char* name;
@@ -42,21 +37,8 @@ typedef struct PfxEstimate {
     int particle_user_data_size;
 } PfxEstimate;
 
-typedef struct PfxParticleMemory {
-    int capacity;
-    int cursor;
-    int active_transform;
-    int field_0x0C;
-    unsigned int flags;
-    int user_data_size;
-    void* data;
-    int stride;
-} PfxParticleMemory;
-
 RETAIL_LAYOUT_CHECK(PfxBuildInfoSizeCheck, (sizeof(PfxBuildInfo) == 0x1C));
 RETAIL_LAYOUT_CHECK(PfxEstimateSizeCheck, (sizeof(PfxEstimate) == 0x50));
-RETAIL_LAYOUT_CHECK(PfxParticleMemorySizeCheck,
-    (sizeof(PfxParticleMemory) == 0x20));
 
 void pfx_estimate_size(PfxVm* pfx, PfxEstimate* estimate,
                        PfxBuildInfo* build);

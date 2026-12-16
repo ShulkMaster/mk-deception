@@ -260,7 +260,7 @@ static void _get_plyr_pdata_flag(void) {
     shift -= args->slots[1].i;
     pdata = args->slots[0].pointer;
     active_cmdscript->registers[0].i =
-        (pdata->state_flags.raw_word & (1U << shift)) != 0;
+        (pdata->state_flags_word & (1U << shift)) != 0;
 }
 
 static void _set_obj_flag(void) {
@@ -411,7 +411,7 @@ static void _trial_add_required_attack(void) {
 }
 
 static void _pz_fighter_should_continue_move(void) {
-    active_cmdscript->registers[0].i = g_pz_fighters_engine.fighter_move.policy_bits.continuation_pending;
+    active_cmdscript->registers[0].i = g_pz_fighters_engine.fighter_move.continuation_pending;
 }
 
 static void _set_background_color(void) {
@@ -1280,7 +1280,7 @@ void* get_animation(int animation_id) {
         animations = shared_ani;
         animation_id -= 100;
     } else {
-        animations = plyr_pdata->fighter_definition->primary_animations;
+        animations = plyr_pdata->fighter_definition->animation_data;
     }
 
     return animations[animation_id];

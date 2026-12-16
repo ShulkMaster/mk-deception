@@ -353,7 +353,7 @@ static void do_fight_effect(void) {
     }
     round_number = load_2d_pfxobj(
         0x10005, 0x201D,
-        round_numbers_tbl[g_game_info.pselect.field_1f4 - 1], 0, 0x2C);
+        round_numbers_tbl[g_game_info.pselect.round_number - 1], 0, 0x2C);
     if (round_number == 0) {
         if (round != 0) {
             if (round->instance != 0) {
@@ -388,7 +388,7 @@ static void do_fight_effect(void) {
     round_number->x = round->x + 0xC6;
     round_number->y = round->y;
 
-    switch (g_game_info.pselect.field_1f4) {
+    switch (g_game_info.pselect.round_number) {
     case 1:
         snd_req(0x46);
         snd_req_delay(0, 0x6E);
@@ -768,7 +768,7 @@ void move_plyrs_to_round_start(void) {
     }
 
     if (mode_of_play == 8) {
-        if (g_game_info.pselect.field_1f4 != 1) {
+        if (g_game_info.pselect.round_number != 1) {
             show_player(g_game_info.plyr0.slot.pdata);
             show_player(g_game_info.plyr1.slot.pdata);
         }
@@ -834,7 +834,7 @@ static void update_single_player_game_stats(void) {
     if (winner == 1) {
         if (p1_profile_status == 1) {
             p1_profile.common.arcade_wins++;
-            if (g_game_info.pause_flag_bits.ladder_complete) {
+            if (g_game_info.flag_bits.ladder_complete) {
                 p1_profile.common.ladder_completions++;
             }
         }
@@ -844,7 +844,7 @@ static void update_single_player_game_stats(void) {
     } else if (winner == 2) {
         if (p2_profile_status == 1) {
             p2_profile.common.arcade_wins++;
-            if (g_game_info.pause_flag_bits.ladder_complete) {
+            if (g_game_info.flag_bits.ladder_complete) {
                 p2_profile.common.ladder_completions++;
             }
         }
@@ -1073,7 +1073,7 @@ void do_win_effect(void) {
         win_effect_sleep(hold_ticks);
     }
 
-    if (g_game_info.pause_flag_bits.fatality_window != 0 &&
+    if (g_game_info.flag_bits.fatality_window != 0 &&
         f_fatality_was_done == 0) {
         win_effect_sleep(tail_ticks);
     } else if (g_game_info.plyr0.life != g_game_info.plyr0.max_life ||
@@ -1121,7 +1121,7 @@ void do_win_effect(void) {
         fatality_right->typed_vtbl->destroy(fatality_right);
     }
 
-    if (g_game_info.pause_flag_bits.fatality_window != 0) {
+    if (g_game_info.flag_bits.fatality_window != 0) {
         active_profiles = count_active_players();
         if (active_profiles == 2) {
             if (victor != 0 && g_game_info.pselect.wager_awarded > 0) {
@@ -1138,7 +1138,7 @@ void do_win_effect(void) {
             return;
         }
     }
-    if (g_game_info.pause_flag_bits.fatality_window != 0 &&
+    if (g_game_info.flag_bits.fatality_window != 0 &&
         mode_of_play == 0) {
         active_profiles = count_active_players();
         if (active_profiles == 1 &&
@@ -1171,7 +1171,7 @@ void reset_fight(int death_trap) {
     g_game_info.plyr0.slot.pdata->impaled_projectile_state = 0;
     g_game_info.plyr1.slot.pdata->impaled_projectile_state = 0;
 
-    if (g_game_info.pause_flag_bits.fatality_window != 0) {
+    if (g_game_info.flag_bits.fatality_window != 0) {
         return;
     }
 
@@ -1209,7 +1209,7 @@ void reset_fight(int death_trap) {
         }
 
         if (mode_of_play == 8) {
-            if (g_game_info.pselect.field_1f4 != 1) {
+            if (g_game_info.pselect.round_number != 1) {
                 show_player(g_game_info.plyr0.slot.pdata);
                 show_player(g_game_info.plyr1.slot.pdata);
             }
@@ -1273,8 +1273,8 @@ void reset_fight(int death_trap) {
         _mkproc_sleep_ticks = 1.0f;
         aproc->vtbl->sleep();
 
-        g_game_info.plyr0.slot.pdata->state_flags.bits.bit3 = 0;
-        g_game_info.plyr1.slot.pdata->state_flags.bits.bit3 = 0;
+        g_game_info.plyr0.slot.pdata->state_flags.bit3 = 0;
+        g_game_info.plyr1.slot.pdata->state_flags.bit3 = 0;
         g_game_info.plyr0.slot.mirror_a->flags.bit0B_6 = 0;
         g_game_info.plyr1.slot.mirror_a->flags.bit0B_6 = 0;
         return;
@@ -1372,7 +1372,7 @@ int round_over(void) {
             if (round_winner_info->field_40 >= rounds_to_win ||
                 mode_of_play == 10) {
                 winner = round_winner;
-                g_game_info.pause_flag_bits.fatality_window = 1;
+                g_game_info.flag_bits.fatality_window = 1;
                 round_winner_info->field_44++;
                 round_winner_info->slot.pdata->his_plyr_pdata
                     ->plyr_info->field_44 = 0;
@@ -1382,7 +1382,7 @@ int round_over(void) {
     }
 
     update_plyr_medals();
-    if (g_game_info.pause_flag_bits.fatality_window) {
+    if (g_game_info.flag_bits.fatality_window) {
         active_players = count_active_players();
 
         if (active_players == 1 && mode_of_play == 0) {
@@ -1430,13 +1430,13 @@ int round_over(void) {
     active_players = count_active_players();
 
     if (active_players == 1 &&
-        g_game_info.pause_flag_bits.fatality_window &&
+        g_game_info.flag_bits.fatality_window &&
         mode_of_play == 0) {
         ladder_advanced = 0;
         if ((g_game_info.plyr0.player_state == 2 && round_winner == 1) ||
             (g_game_info.plyr1.player_state == 2 && round_winner == 2)) {
             ladder_advanced = advance_ladder_position();
-            g_game_info.pause_flag_bits.ladder_complete = ladder_advanced;
+            g_game_info.flag_bits.ladder_complete = ladder_advanced;
         }
 
         if (mode_of_play == 0) {
@@ -1444,7 +1444,7 @@ int round_over(void) {
         }
     }
 
-    if (g_game_info.pause_flag_bits.fatality_window) {
+    if (g_game_info.flag_bits.fatality_window) {
         active_players = count_active_players();
 
         if (active_players == 2 &&
@@ -1502,7 +1502,7 @@ int round_over(void) {
         reset_fight(g_game_info.flag_bits.level_fatality_done);
     }
     if (mode_of_play != 4) {
-        g_game_info.pselect.field_1f4++;
+        g_game_info.pselect.round_number++;
     }
     return 0;
 }
@@ -1588,7 +1588,7 @@ void round_init(void) {
         }
     }
 
-    if (g_game_info.pselect.field_1f4 == 1) {
+    if (g_game_info.pselect.round_number == 1) {
         Vec player2_angles;
         Vec player1_angles;
 
@@ -1618,7 +1618,7 @@ void round_init(void) {
                 &player2_angles);
         }
         if (mode_of_play == 8) {
-            if (g_game_info.pselect.field_1f4 != 1) {
+            if (g_game_info.pselect.round_number != 1) {
                 show_player(g_game_info.plyr0.slot.pdata);
                 show_player(g_game_info.plyr1.slot.pdata);
             }
@@ -1665,7 +1665,7 @@ void game_init(void) {
     g_game_info.plyr0.field_40 = 0;
     g_game_info.plyr1.field_40 = 0;
     winner = -1;
-    g_game_info.pselect.field_1f4 = 1;
+    g_game_info.pselect.round_number = 1;
     g_game_info.flag_bits.field_bit6 = 0;
     f_fatality_available = 0;
     set_level_fatality_done_flag_state(0);
@@ -2311,7 +2311,7 @@ void ck_do_profile_save(void) {
 }
 
 static float p_do_ending(void) {
-    g_game_info.pause_flag_bits.ladder_complete = 0;
+    g_game_info.flag_bits.ladder_complete = 0;
     if (winner == 1) {
         char_for_ending = g_game_info.plyr0.player_index;
         winner_for_ending = 0;
@@ -2367,7 +2367,7 @@ float p_game_loop(void) {
     if (mode_of_play == 8) {
         trial_start_new_round();
         trial_round_init();
-    } else if (g_game_info.pselect.field_1f4 == 1) {
+    } else if (g_game_info.pselect.round_number == 1) {
         sidekick_intro_check();
         if (bgnd_animations[BGND_ANI_INTRO_CAMERA] != 0 && mode_of_play != 4) {
             set_intro_camera_path((void*)1);
@@ -2419,7 +2419,7 @@ float p_game_loop(void) {
         xfer_camera(p_camera_proc, 1);
     }
 
-    if (g_game_info.pselect.field_1f4 == 1 &&
+    if (g_game_info.pselect.round_number == 1 &&
         (is_big_boss(g_game_info.plyr0.slot.pdata) != 0 ||
          is_big_boss(g_game_info.plyr1.slot.pdata) != 0)) {
         if (is_big_boss(g_game_info.plyr0.slot.pdata) != 0) {
@@ -2529,7 +2529,7 @@ float p_game_loop(void) {
                 } else {
                     fade_to_black(12, 1);
                 }
-                if (g_game_info.pause_flag_bits.ladder_complete) {
+                if (g_game_info.flag_bits.ladder_complete) {
                     aproc->vtbl->jump_sleep(p_do_ending, 0.0f);
                     return 0.0f;
                 }
@@ -2575,7 +2575,7 @@ float p_gamelogic(void) {
     turn_controllers_off();
     start_time = debug_get_msec_timer();
     g_game_info.flag_bits.field_bit6 = 0;
-    g_game_info.pause_flag_bits.fatality_window = 0;
+    g_game_info.flag_bits.fatality_window = 0;
     f_fatality_was_done = 0;
     round_winner = 0;
     if (mode_of_play == 10) {
@@ -2618,7 +2618,7 @@ float p_gamelogic(void) {
         break;
     }
 
-    g_game_info.pselect.field_1f4 = 1;
+    g_game_info.pselect.round_number = 1;
     if (force_bgnd_num >= 0 && force_bgnd_num < 0x23) {
         g_game_info.bgnd_id = force_bgnd_num;
     }

@@ -74,6 +74,17 @@ typedef struct PfxTextureAnim {
     PfxTextureFrame* frames;
 } PfxTextureAnim;
 
+typedef struct PfxParticleMemory {
+    int capacity;
+    int cursor;
+    int active_transform;
+    int previous_transform;
+    int flags;
+    int user_data_size;
+    void* data;
+    int stride;
+} PfxParticleMemory;
+
 typedef struct PfxEmitterFlags {
 #ifdef VERSION_GQNE5D
     unsigned char cycle_paused : 1;
@@ -194,25 +205,16 @@ typedef void (*PfxSpawnCallback)(PfxVm* pfx, int first_particle,
 
 struct PfxVm {
     PfxMatrix matrix;
-    struct {
-        unsigned int disabled : 1;
-        unsigned int cull_enabled : 1;
-        unsigned int visible : 1;
-        unsigned int bit4 : 1;
-        unsigned int frame_end_pending : 1;
-        unsigned int low_bits : 3;
-    } frame_flag_bits;
+    unsigned int disabled : 1;
+    unsigned int cull_enabled : 1;
+    unsigned int visible : 1;
+    unsigned int bit4 : 1;
+    unsigned int frame_end_pending : 1;
+    unsigned int low_bits : 3;
     PfxRuntimeBuffer* runtime_buffer_a;
     PfxRuntimeBuffer* runtime_buffer_b;
     float elapsed_time;
-    int particle_capacity;
-    int particle_cursor;
-    int active_transform;
-    int previous_transform;
-    int particle_flags;
-    int particle_user_data_size;
-    void* particle_data;
-    int particle_vector_stride;
+    PfxParticleMemory particles;
     PfxTransform transforms[3];
     PfxParametricState* parametric;
     char pad14C[4];
@@ -284,6 +286,8 @@ struct PfxVm {
     int total_birth_count;
 };
 
+RETAIL_LAYOUT_CHECK(PfxParticleMemorySizeCheck,
+    (sizeof(PfxParticleMemory) == 0x20));
 RETAIL_LAYOUT_CHECK(PfxTextureAnimSizeCheck, (sizeof(PfxTextureAnim) == 0x14));
 RETAIL_LAYOUT_CHECK(PfxEmitterTransferSizeCheck,
     (sizeof(PfxEmitterTransfer) == 0x10));

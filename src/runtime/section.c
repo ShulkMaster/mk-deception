@@ -204,7 +204,7 @@ int add_anim_section_async(int handle, MkFileInfo* info,
     slot = get_sec_slot_from_handle(handle);
     file = add_sec_slot_file(slot);
     if (clear_palette) {
-        file->flag_bits.clear_palette = 1;
+        file->clear_palette = 1;
     }
     file->palette_table = palette_table;
     file_index = slot->file_count;
@@ -290,7 +290,7 @@ static void unload_sec_slot_file(SecSlotFileEntry* file) {
         if (type == SEC_FILE_TYPE_ART) {
             annihilate_art_section_data(file);
         } else if ((type == SEC_FILE_TYPE_ANIM) &
-                   file->flag_bits.clear_palette) {
+                   file->clear_palette) {
             AnimScript** palette = file->palette_table;
             int index;
             for (index = 0; index < file->member_count; index++) {

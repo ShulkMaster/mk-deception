@@ -945,7 +945,7 @@ void trial_round_init(void) {
     mission_state = state;
     if (state != 0) {
         turn_camera_on();
-        if (g_game_info.pselect.field_1f4 == 1) {
+        if (g_game_info.pselect.round_number == 1) {
             turn_camera_on();
             skip_camera_intro();
             if (mission_state->transform_complete == 0) {
@@ -977,7 +977,7 @@ void trial_round_init(void) {
         g_game_info.plyr0.slot.pdata->breaker_strength = 3;
         g_game_info.plyr1.slot.pdata->breaker_strength = 3;
         if (mission_state->current_setup_function == 0) {
-            g_game_info.pselect.field_1f4 = 1;
+            g_game_info.pselect.round_number = 1;
             mission_state->fight->field_40 = 0;
             mission_state->drone->field_40 = 0;
             mission_state->current_setup_function = 1;
@@ -1332,7 +1332,7 @@ int trial_end_round(void) {
         } else {
             winner = 1;
         }
-        g_game_info.pause_flag_bits.fatality_window = 1;
+        g_game_info.flag_bits.fatality_window = 1;
     }
     f_fatality_finished = 1;
 
@@ -1346,7 +1346,7 @@ int trial_end_round(void) {
     }
 
     winner = -1;
-    g_game_info.pselect.field_1f4++;
+    g_game_info.pselect.round_number++;
     if (player_rounds >= mission_state->num_rounds) {
         value = get_konq_profile_value(5, mission_state->mission_index) + 1;
         if (value >= 0xFF) {
@@ -1370,7 +1370,7 @@ int trial_end_round(void) {
             mission_state->field_2E8 = 2;
             return 0;
         }
-        g_game_info.pause_flag_bits.fatality_window = 0;
+        g_game_info.flag_bits.fatality_window = 0;
         mission_state->display_flags |= 4;
     }
 
@@ -3083,7 +3083,7 @@ static int trial_do_failure(void) {
             g_game_info.plyr1.field_40 = 0;
             g_game_info.plyr0.field_40 = 0;
             g_game_info.flag_bits.level_fatality_done = 1;
-            g_game_info.pselect.field_1f4 = 1;
+            g_game_info.pselect.round_number = 1;
             update_plyr_medals();
         } else {
             mission_state->drone->field_40 = 0;
@@ -3331,7 +3331,7 @@ void trial_start_tunes(void) {
             bgnd_music_ptr1 = snd_req(music);
         }
     } else if (trial_show_standard_fight_messages()) {
-        if (g_game_info.pselect.field_1f4 == 1) {
+        if (g_game_info.pselect.round_number == 1) {
             mission_state->randomized_side = randu0(2);
             music = mission_state->tune_table
                 ->entries[mission_state->randomized_side].round_one_music;
@@ -3351,7 +3351,7 @@ void trial_start_tunes(void) {
                 bgnd_music_ptr1 = snd_req(music);
             }
         }
-    } else if (g_game_info.pselect.field_1f4 == 1) {
+    } else if (g_game_info.pselect.round_number == 1) {
         mission_state->randomized_side = randu0(3);
         music = mission_state->tune_table
             ->basic_round_one_music[mission_state->randomized_side];

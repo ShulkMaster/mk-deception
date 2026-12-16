@@ -41,27 +41,6 @@ typedef struct GcPadSlot {
     };
 } GcPadSlot;
 
-typedef struct GamePauseFlags {
-    unsigned int : 8;
-    unsigned int fatality_window : 1;
-    unsigned int pad_bit6 : 1;
-    unsigned int ladder_complete : 1;
-    unsigned int rumble_stopped_for_pause : 1;
-    unsigned int shared_hand_anims_loaded : 1;
-    unsigned int controller_disable_guard : 1;
-    unsigned int controllers_disabled : 1;
-    unsigned int paused : 1;
-} GamePauseFlags;
-
-typedef struct GameSwitchInputFlags {
-    unsigned char hide_obstacles : 1;
-    unsigned char hide_konquest_collision : 1;
-    unsigned char field_bit5 : 1;
-    unsigned char view_danger_zones : 1;
-    unsigned char eat_switches : 1;
-    unsigned char pad_2_0 : 3;
-} GameSwitchInputFlags;
-
 typedef struct GameFeatureFlags {
     unsigned int online_game : 1;
     unsigned int field_bit6 : 1;
@@ -80,6 +59,19 @@ typedef struct GameInfoFlags {
     unsigned int level_fatality_done : 1;
     unsigned int load_complete : 1;
     unsigned int field_bit0 : 1;
+    unsigned int fatality_window : 1;
+    unsigned int intro_done : 1;
+    unsigned int ladder_complete : 1;
+    unsigned int rumble_stopped_for_pause : 1;
+    unsigned int shared_hand_anims_loaded : 1;
+    unsigned int controller_disable_guard : 1;
+    unsigned int controllers_disabled : 1;
+    unsigned int paused : 1;
+    unsigned int hide_obstacles : 1;
+    unsigned int hide_konquest_collision : 1;
+    unsigned int field_bit5 : 1;
+    unsigned int view_danger_zones : 1;
+    unsigned int eat_switches : 1;
 } GameInfoFlags;
 
 #define GC_PAD_SLOT_STRIDE 0x1C
@@ -95,7 +87,7 @@ typedef struct GameInfoPselectTail {
     int award_koin_amount;
     int last_koin_award;
     int wager_step;
-    int field_1f4;
+    int round_number;
 } GameInfoPselectTail;
 
 typedef struct BgndWallHiderData {
@@ -105,13 +97,9 @@ typedef struct BgndWallHiderData {
     union {
         unsigned int flags;
         struct {
-            struct {
-                unsigned char disabled : 1;
-                unsigned char kill_process : 1;
-                unsigned char pad_low : 6;
-            } flag_bits;
-            char pad11[3];
-        };
+            unsigned char disabled : 1;
+            unsigned char kill_process : 1;
+        } flag_bits;
     };
     BgndWallHiderRuntime* runtime;
 } BgndWallHiderData;
@@ -120,16 +108,6 @@ typedef struct GameInfo {
     union {
         unsigned int flags_word;
         GameInfoFlags flag_bits;
-        GamePauseFlags pause_flag_bits;
-        struct {
-            char pad00[2];
-            GameSwitchInputFlags switch_input_flags;
-            char pad03;
-        }
-#ifdef __cplusplus
-        flag_bytes
-#endif
-        ;
     };
     union {
         unsigned int feature_flags_word;
@@ -155,7 +133,7 @@ typedef struct GameInfo {
     PlyrPdata* collision_player_pdata;
     unsigned int collision_event_id;
     MkPtr* displayed_items;
-    MkPtr* field_64;
+    MkPtr* pickup_items;
     BgndWallHiderData* wall_hider;
     MkProc* camera_proc;
     unsigned int camera_proc_instance;
@@ -166,10 +144,9 @@ typedef struct GameInfo {
             unsigned char field_74_bit6 : 1;
             unsigned char blood_enabled : 1;
             unsigned char field_74_pad_bits : 5;
-            unsigned char field_75_77[3];
         } bgnd_flags;
     };
-    int field_78;
+    int next_placement_id;
     unsigned int bgnd_timer_ticks[3];
     unsigned int bgnd_timer_limits[3];
     MkPtr* npc_list;

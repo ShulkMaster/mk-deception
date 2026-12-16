@@ -107,11 +107,11 @@ void pfxfont_string_init(PfxFontString* ctx) {
     memset(ctx, 0, sizeof(*ctx));
     pfx_native_set_rgba(&ctx->instance0.native_color, 255.0f, 255.0f, 255.0f, 255.0f);
 
-    ctx->transform = (PfxFontTransform*)(((uptr)ctx->transform_storage + 0xF) & ~(uptr)0xF);
-    ctx->transform->rx = 1.0f;
-    ctx->transform->uy = 1.0f;
-    ctx->transform->az = 1.0f;
-    ctx->transform->field_0x3C = 1.0f;
+    ctx->transform = (PfxMatrix*)(((uptr)ctx->transform_storage + 0xF) & ~(uptr)0xF);
+    ctx->transform->elements[0][0] = 1.0f;
+    ctx->transform->elements[1][1] = 1.0f;
+    ctx->transform->elements[2][2] = 1.0f;
+    ctx->transform->elements[3][3] = 1.0f;
 }
 
 static unsigned char hex_char(const char* p) {

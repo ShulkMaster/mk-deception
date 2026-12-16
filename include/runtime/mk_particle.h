@@ -15,15 +15,11 @@ struct BloodParticleDefinition;
 struct PlyrPdata;
 struct SpearProcPdata;
 
-struct PfxSlotFlagBits {
-    signed char owns_bind : 1;
-    unsigned char flags_rest : 7;
-};
-
 typedef struct PfxSlot {
     MkHdr* hdr;
     unsigned int instance;
-    struct PfxSlotFlagBits flag_bits;
+    signed char owns_bind : 1;
+    unsigned char flags_rest : 7;
 } PfxSlot;
 
 typedef struct MkPfx MkPfx;

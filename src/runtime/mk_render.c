@@ -138,10 +138,7 @@ void InsertPFXCloneInTranslTree(MkHdr* clone_hdr) {
     MkPfx* valid_pfx;
     PfxVm* runtime;
     struct TranslSortNode* node;
-    struct {
-        union TranslNodeFlags copy;
-        union TranslNodeFlags source;
-    } flags;
+    union TranslNodeFlags flags_pair[2];
     PfxTransform* transform;
     RwMatrix* camera_matrix;
     float delta_x;
@@ -166,14 +163,14 @@ void InsertPFXCloneInTranslTree(MkHdr* clone_hdr) {
         return;
     }
     runtime = &candidate->vm;
-    if (runtime->particle_cursor == 0) {
+    if (runtime->particles.cursor == 0) {
         return;
     }
-    index = runtime->active_transform;
+    index = runtime->particles.active_transform;
     transform = &runtime->transforms[index];
     camera_matrix = camera_mat;
-    flags.source.word = 0;
-    flags.source.bits.pfx_clone = 1;
+    flags_pair[1].word = 0;
+    flags_pair[1].bits.pfx_clone = 1;
     delta_y = transform->matrix.elements[3][1];
     delta_y -= camera_matrix->pos.y;
     delta_x = transform->matrix.elements[3][0];
@@ -182,7 +179,7 @@ void InsertPFXCloneInTranslTree(MkHdr* clone_hdr) {
     depth -= camera_matrix->pos.z;
     depth = depth * camera_matrix->at.z +
             (delta_x * camera_matrix->at.x + delta_y * camera_matrix->at.y);
-    flags.copy = flags.source;
+    flags_pair[0] = flags_pair[1];
     priority = clone->priority;
     depth += clone->depth_bias;
     node_index = num_render_nodes;
@@ -191,7 +188,7 @@ void InsertPFXCloneInTranslTree(MkHdr* clone_hdr) {
     }
     node = &transl_sort_nodes[node_index];
     num_render_nodes = node_index + 1;
-    node->flags = flags.copy;
+    node->flags = flags_pair[0];
     node->payload = clone;
     node->priority = priority;
     node->depth = depth;
@@ -212,7 +209,7 @@ void InsertPFXInTranslTree(MkHdr* pfx_hdr) {
     float depth;
     int node_index;
     int priority;
-    if (pfx != 0 && !pfx->flag_bits.skip_translucent_sort && pfx->vm.particle_cursor != 0) {
+    if (pfx != 0 && !pfx->flag_bits.skip_translucent_sort && pfx->vm.particles.cursor != 0) {
         float delta_x;
         float delta_y;
 
@@ -326,17 +323,17 @@ void render_mkatomic(RpAtomic* atomic) {
         }
         return;
     }
-    if (sobj->flags09_bits.bit4 || f_render_all_atomics != 0 ||
+    if (sobj->flags.bit09_4 || f_render_all_atomics != 0 ||
         RwCameraFrustumTestSphere(Camera, RpAtomicGetWorldBoundingSphere(atomic)) != 0) {
-        if (sobj->flags09_bits.bit7)
+        if (sobj->flags.bit09_7)
             set_render_state(8, 0);
-        if (sobj->flags09_bits.bit6)
+        if (sobj->flags.bit09_6)
             set_render_state(6, 0);
         if (sobj->render_flags != 0) {
             set_render_state(0xA, sobj->render_flags >> 16);
             set_render_state(0xB, (unsigned short)sobj->render_flags);
         }
-        if (sobj->flags09_bits.bit0) {
+        if (sobj->flags.bit09_0) {
             RwEngineInstance->dOpenDevice.fpRenderStateGet(0xE, &saved_state);
             RwEngineInstance->dOpenDevice.fpRenderStateSet(0xE, 0);
         }
@@ -349,7 +346,7 @@ void render_mkatomic(RpAtomic* atomic) {
             saved_flags = atomic->object.flags;
             atomic->object.flags |= 4;
         }
-        if (sobj->flags09_bits.has_pebbles) {
+        if (sobj->flags.has_pebbles) {
             last_pipeline_used = curr_pipeline_used;
             curr_pipeline_used = 0;
             atomic->renderCallBack(atomic);
@@ -358,15 +355,15 @@ void render_mkatomic(RpAtomic* atomic) {
         }
         if (f_render_all_atomics != 0)
             atomic->object.flags = saved_flags;
-        if (sobj->flags09_bits.bit7)
+        if (sobj->flags.bit09_7)
             set_render_state(8, 1);
-        if (sobj->flags09_bits.bit6)
+        if (sobj->flags.bit09_6)
             set_render_state(6, 1);
         if (sobj->render_flags != 0) {
             set_render_state(0xA, 5);
             set_render_state(0xB, 6);
         }
-        if (sobj->flags09_bits.bit0)
+        if (sobj->flags.bit09_0)
             RwEngineInstance->dOpenDevice.fpRenderStateSet(0xE, saved_state);
     }
 }

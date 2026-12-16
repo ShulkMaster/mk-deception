@@ -168,20 +168,6 @@ struct KonquestTransitionPdata {
     int play_sound;
 };
 
-struct KonquestFadePdata {
-    MkHdr hdr;
-    int to_black;
-    int ticks;
-    int white;
-    int fade_sound;
-    ScreenObj* object;
-    unsigned int object_instance;
-    unsigned char red;
-    unsigned char green;
-    unsigned char blue;
-    unsigned char alpha;
-};
-
 struct KonquestPortalRow {
     int uid;
     Vec target_offset;
@@ -655,6 +641,7 @@ static float p_monk_move(void);
 static void check_footsteps(void);
 static float ramp_game_speed(void);
 static void enter_meditation(void);
+static void stop_moving(MkObj* hero);
 static float p_monitor_meditation_time(void);
 static float p_monk_meditate(void);
 static void handle_monk_input(void);
@@ -835,24 +822,24 @@ static inline struct KonquestTriggerStruct* konquest_live_pui_owner(KonquestPuiR
     return 0;
 }
 
-static int konquest_fade_on_tick(struct KonquestFadePdata* pdata) {
+static int konquest_fade_on_tick(struct FadeScreenPdata* pdata) {
     ScreenObj* object;
     float volume_step;
     float volume;
     int alpha;
 
-    volume_step = 1.0f / (255.0f / pdata->ticks);
-    alpha = pdata->alpha + (unsigned char)pdata->ticks;
+    volume_step = 1.0f / (255.0f / pdata->frames);
+    alpha = pdata->alpha + (unsigned char)pdata->frames;
     if (alpha > 0xFF) {
         pdata->alpha = 0xFF;
     } else {
         pdata->alpha = alpha;
     }
 
-    object = MK_LIVE(pdata->object, pdata->object_instance);
+    object = MK_LIVE(pdata->screen_obj, pdata->screen_instance);
     if (object != 0) {
         pfx_2d_obj_set_alpha(object, pdata->alpha);
-        if (pdata->fade_sound != 0) {
+        if (pdata->audio_flag != 0) {
             volume = snd_get_game_vol() - volume_step;
             if (volume > 0.0f) {
                 snd_set_game_vol(volume);
@@ -870,22 +857,22 @@ static int konquest_fade_on_tick(struct KonquestFadePdata* pdata) {
     }
 }
 
-static int konquest_fade_off_tick(struct KonquestFadePdata* pdata) {
+static int konquest_fade_off_tick(struct FadeScreenPdata* pdata) {
     ScreenObj* object;
     float volume_step;
     float volume;
 
-    volume_step = 1.0f / (255.0f / pdata->ticks);
-    if (pdata->alpha - (unsigned char)pdata->ticks < 0) {
+    volume_step = 1.0f / (255.0f / pdata->frames);
+    if (pdata->alpha - (unsigned char)pdata->frames < 0) {
         pdata->alpha = 0;
     } else {
-        pdata->alpha = pdata->alpha - (unsigned char)pdata->ticks;
+        pdata->alpha = pdata->alpha - (unsigned char)pdata->frames;
     }
 
-    object = MK_LIVE(pdata->object, pdata->object_instance);
+    object = MK_LIVE(pdata->screen_obj, pdata->screen_instance);
     if (object != 0) {
         pfx_2d_obj_set_alpha(object, pdata->alpha);
-        if (pdata->fade_sound != 0) {
+        if (pdata->audio_flag != 0) {
             volume = snd_get_game_vol();
             volume += volume_step;
             if (volume < game_volume) {
@@ -1794,7 +1781,7 @@ static void load_and_init_konquest_map_specific_data(int region) {
         tile->position.y = 0.0f;
         tile->position.z = 1030.0f;
         tile->objects = 0;
-        tile->state = 0x1000;
+        tile->visible_tile_bits = 0x1000;
         konquest_pdata->fallback_tile_position.x = tile->position.x;
         konquest_pdata->fallback_tile_position.y = tile->position.y;
         konquest_pdata->fallback_tile_position.z = tile->position.z;
@@ -2058,9 +2045,9 @@ static void load_sky(void) {
     if (object != 0) {
         hide_sobj(object);
         sobj_set_priority(object, 1);
-        object->flags09_bits.bit7 = 1;
-        object->flags_08_bits.pos_enabled = 1;
-        object->flags_08_bits.ang_enabled = 1;
+        object->flags.bit09_7 = 1;
+        object->flags.pos_enabled = 1;
+        object->flags.ang_enabled = 1;
         sobj_use_material_color(object);
     }
 
@@ -2068,16 +2055,16 @@ static void load_sky(void) {
     if (object != 0) {
         hide_sobj(object);
         sobj_set_priority(object, 1);
-        object->flags09_bits.bit7 = 1;
-        object->flags_08_bits.pos_enabled = 1;
-        object->flags_08_bits.ang_enabled = 1;
+        object->flags.bit09_7 = 1;
+        object->flags.pos_enabled = 1;
+        object->flags.ang_enabled = 1;
         sobj_use_material_color(object);
     }
 
     object = obj_find_sobj_by_id(g_game_info.sky, 20);
     if (object != 0) {
         sobj_set_priority(object, 2);
-        object->flags09_bits.bit7 = 1;
+        object->flags.bit09_7 = 1;
         start_sobj_uv_scroll(
             g_game_info.sky, 20, 0.0005f, -0.001f, 0.0f, 0.0f);
     }
@@ -2105,9 +2092,9 @@ static void load_sky(void) {
 
     object = obj_find_sobj_by_id(g_game_info.sky, 1);
     if (object != 0) {
-        object->flags_08_bits.pos_enabled = 1;
-        object->flags_08_bits.scale_enabled = 1;
-        object->flags09_bits.bit7 = 1;
+        object->flags.pos_enabled = 1;
+        object->flags.scale_enabled = 1;
+        object->flags.bit09_7 = 1;
         hide_sobj(object);
     }
 }
@@ -2744,7 +2731,7 @@ void set_konquest_object_face_y_by_uid(int uid) {
     }
     render_object = MK_HDR_LIVE(record->info->object, record->info->object_instance);
     if (render_object != 0) {
-        render_object->flags09_bits.bit5 = 1;
+        render_object->flags.bit09_5 = 1;
     }
 }
 
@@ -2763,7 +2750,7 @@ void disable_konquest_object_zwrite_by_uid(int uid) {
     }
     render_object = MK_HDR_LIVE(record->info->object, record->info->object_instance);
     if (render_object != 0) {
-        render_object->flags09_bits.bit7 = 1;
+        render_object->flags.bit09_7 = 1;
     }
 }
 
@@ -3699,7 +3686,7 @@ void set_tile_grid_size(int width, int height) {
 }
 
 static void initialize_tile_patch_sobj(MkSobj* object) {
-    object->flags09_bits.bit7 = 1;
+    object->flags.bit09_7 = 1;
     sobj_set_priority(object, 9);
 }
 
@@ -3799,7 +3786,7 @@ static int setup_pebble_system_for_tile_object(
     int* user_data;
 
     use_object_position = (object->id_flags & 0xFFF) != definition->uid;
-    object->flags09_bits.bit4 = 1;
+    object->flags.bit09_4 = 1;
     pebbles = create_pebble_userdata(object, definition->pebble_count, 4);
     if (pebbles != 0) {
         if (use_object_position == 0) {
@@ -3810,7 +3797,7 @@ static int setup_pebble_system_for_tile_object(
             pos_y = object->pos.y;
             pos_z = object->pos.z;
             object->pos.x = object->pos.y = object->pos.z = 0.0f;
-            object->flags_08_bits.pos_dirty = 1;
+            object->flags.pos_dirty = 1;
             update_mksobj(object);
             name = "0";
         }
@@ -3895,8 +3882,8 @@ static int setup_sobj_for_tile_object(
     }
     info = get_new_konquest_sobj_info(object, uid, name);
     if (info != 0) {
-        object->flags_08_bits.pos_enabled = 1;
-        object->flags_08_bits.ang_enabled = 1;
+        object->flags.pos_enabled = 1;
+        object->flags.ang_enabled = 1;
         if (use_object_position != 0) {
             info->position.x = object->pos.x;
             info->position.y = object->pos.y;
@@ -3904,7 +3891,7 @@ static int setup_sobj_for_tile_object(
             object->pos.z = 0.0f;
             object->pos.y = 0.0f;
             object->pos.x = 0.0f;
-            object->flags_08_bits.pos_dirty = 1;
+            object->flags.pos_dirty = 1;
             update_mksobj(object);
         } else {
             info->position.z = 0.0f;
@@ -4360,7 +4347,7 @@ void set_tile_visibility(int tile_index, int state) {
     tile->position.z =
         60.0f * row + origin + 30.0f;
     tile->objects = 0;
-    tile->state = state;
+    tile->visible_tile_bits = state;
     tile->collisions = 0;
     sprintf(tile_name, "TILE%i", tile_index + 1);
     tile->collision_art_id =
@@ -4738,13 +4725,13 @@ static void handle_trigger_preprocess(struct KonquestTriggerStruct* trigger) {
         attachment = obj_find_sobj_by_id(object, 1);
         child = obj_find_sobj_by_id(object, 2);
         if (child != 0) {
-            child->flags_08_bits.pos_enabled = 1;
-            child->flags_08_bits.pos_vel_enabled = 0;
+            child->flags.pos_enabled = 1;
+            child->flags.pos_vel_enabled = 0;
             sobj_set_priority(child, 0x13);
         }
         child = obj_find_sobj_by_id(object, 3);
         if (child != 0) {
-            child->flags09_bits.bit5 = 1;
+            child->flags.bit09_5 = 1;
         }
 
         if (pui->effect_60 != 0) {
@@ -5801,14 +5788,14 @@ void play_beam_advance_sound(int delay) {
     snd_req_delay(SND_KONQUEST_BEAM_ADVANCE, delay);
 }
 
-void* get_visible_tile_set(int index) {
+unsigned int get_visible_tile_set(int index) {
     KonquestTileRecord* tile;
 
     tile = get_nth_tile_struct(index);
     if (tile == 0) {
         return 0;
     }
-    return tile->visible_set;
+    return tile->visible_tile_bits;
 }
 
 static void generate_collisions_for_tile_and_tile_objects(
@@ -5941,7 +5928,7 @@ static void update_visible_tiles(void) {
 
     tile = get_nth_tile_struct(konquest_pdata->current_tile);
     if (tile != 0) {
-        visible_tile_bits = tile->state;
+        visible_tile_bits = tile->visible_tile_bits;
     } else {
         visible_tile_bits = 0;
     }
@@ -6087,25 +6074,15 @@ void set_hero_punched_ground_collisions(int punched) {
 }
 
 void render_konquest_shadows(void) {
-    struct KonquestPdata* pdata;
     MkObj* camera;
-    MkObj* candidate;
     MkObj* hero;
-    int game_mode;
 
     camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
     update_mkobj(camera);
 
-    pdata = konquest_pdata;
-    if (pdata != 0) {
-        candidate = MK_HDR_LIVE(pdata->hero_object, pdata->hero_instance);
-        hero = candidate;
-        if (pdata->game_mode_index < 0) {
-            game_mode = 0;
-        } else {
-            game_mode = pdata->game_modes[pdata->game_mode_index];
-        }
-        if (game_mode == 8) {
+    if (konquest_pdata != 0) {
+        hero = MK_HDR_LIVE(konquest_pdata->hero_object, konquest_pdata->hero_instance);
+        if (get_konquest_game_mode() == 8) {
             ShadowStrength = 0.0f;
         }
     } else {
@@ -6535,15 +6512,7 @@ static float p_monk_meditate(void) {
                 enter_meditation();
                 break;
             case 10:
-                if (hero != 0) {
-                    hero->pos_vel.z = 0.0f;
-                    hero->pos_vel.y = 0.0f;
-                    hero->pos_vel.x = 0.0f;
-                    hero->flags.bit09_6 = 1;
-                    konquest_pdata->hero_state = 0;
-                    hero->flags.still_move = 1;
-                    konquest_pdata->hero_anim->obj_movement_weight = 1.0f;
-                }
+                stop_moving(hero);
                 break;
             }
         }
@@ -6894,7 +6863,6 @@ void set_camera_to_look_at_hero(void) {
 static float p_monk_unconscious(void) {
     struct KonquestGameSpeedPdata* speed_pdata = 0;
     MkObj* hero;
-    MkObj* camera_focus;
     float duration;
     float elapsed;
 
@@ -6917,11 +6885,7 @@ static float p_monk_unconscious(void) {
         konquest_pdata->script_owner,
         konquest_pdata->unconscious_camera_script, 1);
 
-    camera_focus = MK_HDR_LIVE(konquest_pdata->hero_object, konquest_pdata->hero_instance);
-    if (camera_focus != 0) {
-        camera_set_lookat_focus(camera_focus);
-        camera_set_movement_focus_obj(camera_focus);
-    }
+    set_camera_to_look_at_hero();
     camera_setup_simple_rotation(500, 6.2831855f);
     snd_req(SND_KONQUEST_MEDITATE_START);
     hero->flags.force_anim_speed = 1;
@@ -7226,18 +7190,12 @@ float p_adjust_directional_light(void) {
     return -1.0f;
 }
 
-static inline MkSobj* find_sky_object(unsigned int id) {
-    return obj_find_sobj_by_id(g_game_info.sky, id);
-}
-
 static void update_sun_moon_position(float angle) {
     Vec direction = {0.0f, 0.0f, 1.0f};
     Vec rotated_day;
     Vec rotated_night;
-    MkSobj* fade_object;
     MkSobj* sun;
     MkSobj* moon;
-    RpMaterial* material;
     float normalized;
     float alpha;
 
@@ -7264,34 +7222,12 @@ static void update_sun_moon_position(float angle) {
         if (konquest_pdata->time_of_day >= 6.0f &&
             konquest_pdata->time_of_day < 7.0f) {
             alpha = (4.712385f - normalized) / 0.2618f;
-            fade_object = find_sky_object(0x28);
-            if (fade_object != 0) {
-                if (alpha == 0.0f) {
-                    hide_sobj(fade_object);
-                } else {
-                    unhide_sobj(fade_object);
-                }
-                material = sobj_find_material_by_id(fade_object, 3);
-                if (material != 0) {
-                    material->color.alpha = 255.0f * alpha;
-                }
-            }
+            set_sobj_alpha(g_game_info.sky, 0x28, 3, alpha);
         }
         if (konquest_pdata->time_of_day >= 17.0f &&
             konquest_pdata->time_of_day < 18.0f) {
             alpha = 1.0f - ((1.8326f - normalized) / 0.2618f);
-            fade_object = find_sky_object(0x28);
-            if (fade_object != 0) {
-                if (alpha == 0.0f) {
-                    hide_sobj(fade_object);
-                } else {
-                    unhide_sobj(fade_object);
-                }
-                material = sobj_find_material_by_id(fade_object, 3);
-                if (material != 0) {
-                    material->color.alpha = 255.0f * alpha;
-                }
-            }
+            set_sobj_alpha(g_game_info.sky, 0x28, 3, alpha);
         }
     } else {
         normalized = norm_angle(3.1415927f + angle);
@@ -7309,34 +7245,12 @@ static void update_sun_moon_position(float angle) {
         if (konquest_pdata->time_of_day >= 18.0f &&
             konquest_pdata->time_of_day < 19.0f) {
             alpha = (4.712385f - normalized) / 0.2618f;
-            fade_object = find_sky_object(0x1E);
-            if (fade_object != 0) {
-                if (alpha == 0.0f) {
-                    hide_sobj(fade_object);
-                } else {
-                    unhide_sobj(fade_object);
-                }
-                material = sobj_find_material_by_id(fade_object, 2);
-                if (material != 0) {
-                    material->color.alpha = 255.0f * alpha;
-                }
-            }
+            set_sobj_alpha(g_game_info.sky, 0x1E, 2, alpha);
         }
         if (konquest_pdata->time_of_day >= 5.0f &&
             konquest_pdata->time_of_day < 6.0f) {
             alpha = 1.0f - ((1.8326f - normalized) / 0.2618f);
-            fade_object = find_sky_object(0x1E);
-            if (fade_object != 0) {
-                if (alpha == 0.0f) {
-                    hide_sobj(fade_object);
-                } else {
-                    unhide_sobj(fade_object);
-                }
-                material = sobj_find_material_by_id(fade_object, 2);
-                if (material != 0) {
-                    material->color.alpha = 255.0f * alpha;
-                }
-            }
+            set_sobj_alpha(g_game_info.sky, 0x1E, 2, alpha);
         }
     }
 }
@@ -9809,7 +9723,7 @@ void nis_end_scene(void) {
                         xfer_proc(scene->proc, participant->resume_entry);
                     }
                     if (first_sobj != 0) {
-                        first_sobj->flags09_bits.bit4 = 0;
+                        first_sobj->flags.bit09_4 = 0;
                     }
                 }
                 break;
@@ -10228,17 +10142,17 @@ void load_objective_beam(void) {
         if (sobj != 0) {
             sobj_set_priority(sobj, 0x14);
             sobj_start_uv_scroll(beam, sobj, 0.0f, 0.01f, 0.0f, 0.0f);
-            sobj->flags09_bits.bit7 = 1;
-            sobj->flags09_bits.bit0 = 1;
-            sobj->flags_08_bits.scale_enabled = 1;
+            sobj->flags.bit09_7 = 1;
+            sobj->flags.bit09_0 = 1;
+            sobj->flags.scale_enabled = 1;
         }
 
         sobj = obj_find_sobj_by_id(beam, 2);
         if (sobj != 0) {
             sobj_set_priority(sobj, 0xB);
             sobj_start_uv_scroll(beam, sobj, 0.0f, -0.01f, 0.0f, 0.0f);
-            sobj->flags09_bits.bit7 = 1;
-            sobj->flags09_bits.bit0 = 1;
+            sobj->flags.bit09_7 = 1;
+            sobj->flags.bit09_0 = 1;
         }
 
         konquest_pdata->objective_beam = beam;
@@ -10688,7 +10602,7 @@ static float p_close_konquest_chest(void) {
     owner = MK_HDR_LIVE(pdata->owner, pdata->owner_instance);
 
     if (chest != 0) {
-        chest->flags_08_bits.ang_enabled = 1;
+        chest->flags.ang_enabled = 1;
         switch (pdata->direction) {
         case 1:
             snd_req(SND_KONQUEST_CHEST_CLOSE);
@@ -10729,7 +10643,7 @@ static void pui_restore_open_chests(KonquestPuiDefinition* item) {
         if (render_object != 0) {
             chest = obj_find_sobj_by_id(render_object, 10);
             if (chest != 0) {
-                chest->flags_08_bits.ang_enabled = 1;
+                chest->flags.ang_enabled = 1;
                 chest->ang.x = 3.926991f;
             }
         }
@@ -10839,7 +10753,7 @@ static int konquest_pui_check_for_and_replace_old_chest(
                             MkSobj* chest;
 
                             chest = obj_find_sobj_by_id(render_object, 10);
-                            chest->flags_08_bits.ang_enabled = 1;
+                            chest->flags.ang_enabled = 1;
                             chest->ang.x = 3.926991f;
                             pui_set_chest_state(new_pui->item, 1);
                         }
@@ -13965,7 +13879,7 @@ int konquest_is_save_allowed(void) {
 }
 
 static float p_konquest_fade_screen(void) {
-    struct KonquestFadePdata* pdata;
+    struct FadeScreenPdata* pdata;
     ScreenObj* object;
     int complete;
 
@@ -13974,23 +13888,23 @@ static float p_konquest_fade_screen(void) {
         return 1.0f;
     }
 
-    pdata = (struct KonquestFadePdata*)apdata;
+    pdata = (struct FadeScreenPdata*)apdata;
     if (pdata == 0) {
         return -1.0f;
     }
 
-    object = MK_LIVE(pdata->object, pdata->object_instance);
+    object = MK_LIVE(pdata->screen_obj, pdata->screen_instance);
     if (object == 0) {
         return -1.0f;
     }
 
-    if (pdata->to_black != 0) {
+    if (pdata->to_fade != 0) {
         complete = konquest_fade_on_tick(pdata);
     } else {
         complete = konquest_fade_off_tick(pdata);
 
         if (complete != 0) {
-            object = MK_LIVE(pdata->object, pdata->object_instance);
+            object = MK_LIVE(pdata->screen_obj, pdata->screen_instance);
             if (object != 0 && object->instance != 0) {
                 object->typed_vtbl->destroy(object);
             }
@@ -14002,7 +13916,7 @@ static float p_konquest_fade_screen(void) {
 
 static void konquest_fade_screen(
     int ticks, int white, int fade_sound, int to_black) {
-    struct KonquestFadePdata* pdata;
+    struct FadeScreenPdata* pdata;
     ScreenObj* object;
     MkProc* proc;
 
@@ -14016,18 +13930,18 @@ static void konquest_fade_screen(
 
     proc = _create_mkproc_generic_nostack(
         0x2098, KONQUEST_PROC_PRIORITY, p_konquest_fade_screen,
-        sizeof(struct KonquestFadePdata), (MkHdr**)&pdata);
+        sizeof(struct FadeScreenPdata), (MkHdr**)&pdata);
     if (proc == 0) {
         return;
     }
 
-    pdata->ticks = ticks;
-    pdata->white = white;
-    pdata->fade_sound = fade_sound;
-    pdata->to_black = to_black;
-    pdata->red = 0xFF;
-    pdata->green = 0xFF;
-    pdata->blue = 0xFF;
+    pdata->frames = ticks;
+    pdata->color = white;
+    pdata->audio_flag = fade_sound;
+    pdata->to_fade = to_black;
+    pdata->color_r = 0xFF;
+    pdata->color_g = 0xFF;
+    pdata->color_b = 0xFF;
     if (to_black != 0) {
         pdata->alpha = 0;
     } else {
@@ -14035,7 +13949,7 @@ static void konquest_fade_screen(
     }
     proc->flags_bits.skip_if_paused = 1;
 
-    if (pdata->white == 1) {
+    if (pdata->color == 1) {
         object = load_named_2d_pfxobj(
             0, 0x2056, "WHITE_FADEBOX", 0, 0xD);
     } else {
@@ -14046,8 +13960,8 @@ static void konquest_fade_screen(
         return;
     }
 
-    pdata->object = object;
-    pdata->object_instance = object->instance;
+    pdata->screen_obj = object;
+    pdata->screen_instance = object->instance;
     object->x = -50;
     object->y = -50;
     object->priority = 19;
@@ -14055,7 +13969,7 @@ static void konquest_fade_screen(
     object->scale_x = 50.0f;
     object->scale_y = 40.0f;
 
-    if (pdata->to_black) {
+    if (pdata->to_fade) {
         konquest_fade_on_tick(pdata);
     } else {
         konquest_fade_off_tick(pdata);

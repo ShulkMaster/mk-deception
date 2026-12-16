@@ -26,11 +26,6 @@ struct PbarFadePdata {
     int alpha;
 };
 
-struct PbarExtendPdata {
-    MkHdr hdr;
-    int active;
-};
-
 int BAR_BACK_X = 8;
 int PB_CNTR_RING_X = 0x100;
 
@@ -548,7 +543,7 @@ static float p_unhide_pbar_items(void) {
 }
 
 static int ok_to_slide_pwr_bars(void) {
-    if (g_game_info.pselect.field_1f4 == 1) {
+    if (g_game_info.pselect.round_number == 1) {
         switch (mode_of_play) {
         case 4:
         case 8:
@@ -673,9 +668,7 @@ static float p_extend_powerbars(void) {
         p2_red->pfx2d->verts[2].x == p2_bar_red_start) {
         if (_create_mkproc_generic_nostack(
                 0x2094, 0x1F, p_unhide_pbar_items, 0x28, &pdata) != 0) {
-            struct PbarExtendPdata* extend = (struct PbarExtendPdata*)pdata;
-
-            extend->active = 0;
+            ((struct PbarFadePdata*)pdata)->alpha = 0;
             shake_camera(3, 0.01f);
             snd_req(0xD9C);
             bar_speed = 0.01f;
@@ -692,7 +685,7 @@ void extend_powerbars(void) {
     if (ok_to_slide_pwr_bars() && f_powerbars_retracted != 0 &&
         _create_mkproc_generic_nostack(
             0x2094, 0x1F, p_extend_powerbars, 0x28, &pdata) != 0) {
-        ((struct PbarExtendPdata*)pdata)->active = 0;
+        ((struct PbarFadePdata*)pdata)->alpha = 0;
         set_latched_quad_alpha(&p1_pbar_backb_item);
         set_latched_quad_alpha(&p2_pbar_backb_item);
         snd_req(0xD9B);
@@ -806,7 +799,7 @@ static float p_power_bar_proc(void) {
         p1_disp_life -= bar_speed;
         if (p1_disp_life <= 0.06f && f_p1_warning_given == 0) {
             if (g_game_info.plyr0.life > 0.0f &&
-                !g_game_info.pause_flag_bits.fatality_window) {
+                !g_game_info.flag_bits.fatality_window) {
                 snd_req(0xDC2);
             }
             f_p1_warning_given = 1;
@@ -827,7 +820,7 @@ static float p_power_bar_proc(void) {
         p2_disp_life -= bar_speed;
         if (p2_disp_life <= 0.06f && f_p2_warning_given == 0) {
             if (g_game_info.plyr1.life > 0.0f &&
-                !g_game_info.pause_flag_bits.fatality_window) {
+                !g_game_info.flag_bits.fatality_window) {
                 snd_req(0xDC2);
             }
             f_p2_warning_given = 1;

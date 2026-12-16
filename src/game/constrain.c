@@ -771,7 +771,7 @@ static void repel_players(void) {
         }
     }
 
-    if (CONSTRAIN_P1_PDATA->state_flags.bits.bit3 == 0 &&
+    if (CONSTRAIN_P1_PDATA->state_flags.bit3 == 0 &&
         g_game_info.plyr0.collision_data != 0) {
         bgnd_clear_danger_zone_callback(CONSTRAIN_P1_PDATA);
         movement_1.x =
@@ -788,7 +788,7 @@ static void repel_players(void) {
             &movement_1, &CONSTRAIN_P1_OBJECT->pos.value, &constrain_info);
     }
 
-    if (CONSTRAIN_P2_PDATA->state_flags.bits.bit3 == 0 &&
+    if (CONSTRAIN_P2_PDATA->state_flags.bit3 == 0 &&
         g_game_info.plyr1.collision_data != 0) {
         bgnd_clear_danger_zone_callback(CONSTRAIN_P2_PDATA);
         movement_2.x =

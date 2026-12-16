@@ -241,12 +241,6 @@ static void attract_setup_flyby(struct AttractCameraState* state);
 static void attract_update_flyby(struct AttractCameraState* state);
 static void attract_move_flyby(struct AttractCameraState* state);
 
-struct CameraShakePdata {
-    MkHdr hdr;
-    int count;
-    float strength;
-};
-
 struct CameraScriptPdata {
     MkHdr hdr;
     ScriptSlot* script_slot;
@@ -1150,7 +1144,7 @@ void CameraDestroy(RwCamera* camera) {
 
 static float p_shake_camera(void) {
     int index;
-    struct CameraShakePdata* shake = (struct CameraShakePdata*)apdata;
+    CameraShakePdata* shake = (CameraShakePdata*)apdata;
 
     for (index = 0; index < shake->count; index++) {
         cam_ang_offset.x = shake->strength;
@@ -1164,10 +1158,10 @@ static float p_shake_camera(void) {
 }
 
 void shake_camera(int count, float strength) {
-    struct CameraShakePdata* shake;
+    CameraShakePdata* shake;
 
     if (_create_mkproc_generic_tinystack(0x1007, 0x1E, p_shake_camera,
-                                         sizeof(struct CameraShakePdata), (MkHdr**)&shake) != 0) {
+                                         sizeof(CameraShakePdata), (MkHdr**)&shake) != 0) {
         shake->count = count;
         shake->strength = strength;
     }
@@ -1175,7 +1169,7 @@ void shake_camera(int count, float strength) {
 
 static float p_shake_camera_y(void) {
     int index;
-    struct CameraShakePdata* shake = (struct CameraShakePdata*)apdata;
+    CameraShakePdata* shake = (CameraShakePdata*)apdata;
 
     for (index = 0; index < shake->count; index++) {
         cam_ang_offset.y = shake->strength;
@@ -1189,10 +1183,10 @@ static float p_shake_camera_y(void) {
 }
 
 void shake_camera_y(int count, float strength) {
-    struct CameraShakePdata* shake;
+    CameraShakePdata* shake;
 
     if (_create_mkproc_generic_tinystack(0x1007, 0x1E, p_shake_camera_y,
-                                         sizeof(struct CameraShakePdata), (MkHdr**)&shake) != 0) {
+                                         sizeof(CameraShakePdata), (MkHdr**)&shake) != 0) {
         shake->count = count;
         shake->strength = strength;
     }
@@ -1617,7 +1611,7 @@ static int radial_move_to_game_position(Vec* target_position,
 }
 
 int intro_done(void) {
-    return g_game_info.pause_flag_bits.pad_bit6;
+    return g_game_info.flag_bits.intro_done;
 }
 
 void skip_camera_intro(void) {
@@ -1643,7 +1637,7 @@ void skip_camera_intro(void) {
     look_at_target(&position);
     update_mkobj(camera_obj);
     camera_mode = 1;
-    g_game_info.pause_flag_bits.pad_bit6 = 1;
+    g_game_info.flag_bits.intro_done = 1;
     force_midpoint_calculation_update = 1;
     end_round_cam_done = 0;
 }
@@ -2033,7 +2027,7 @@ float p_attract_camera(void) {
     state.camera = camera;
     state.countdown = 0;
     state.mode = -1;
-    g_game_info.pause_flag_bits.pad_bit6 = 1;
+    g_game_info.flag_bits.intro_done = 1;
     if (camera == 0) {
         return -1.0f;
     }
@@ -4001,7 +3995,7 @@ int keep_camera_out_of_danger_zones(Vec* position) {
 
     memset(&scratch, 0, sizeof(scratch));
 
-    if (!g_game_info.pause_flag_bits.pad_bit6) {
+    if (!g_game_info.flag_bits.intro_done) {
         return 0;
     }
     for (index = 0; index < number_of_danger_zones; index++) {
@@ -4064,7 +4058,7 @@ int keep_camera_out_of_danger_zones(Vec* position) {
                                                 &alpha);
                     zone->cooldown = 60;
                     if (linked_sobj != 0) {
-                        linked_sobj->flags09_bits.bit7 = 1;
+                        linked_sobj->flags.bit09_7 = 1;
                     }
                 }
                 break;
@@ -4085,7 +4079,7 @@ int keep_camera_out_of_danger_zones(Vec* position) {
                     for_all_materials_in_atomic(zone->object, set_material_alpha,
                                                 &alpha);
                     if (linked_sobj != 0) {
-                        linked_sobj->flags09_bits.bit7 = 0;
+                        linked_sobj->flags.bit09_7 = 0;
                     }
                 } else if (zone->action == 2) {
                     unhide_atomic(zone->object);
@@ -4378,7 +4372,7 @@ float p_animated_intro_done(void) {
     MkObj* camera;
 
     end_round_cam_done = 0;
-    g_game_info.pause_flag_bits.pad_bit6 = 1;
+    g_game_info.flag_bits.intro_done = 1;
     camera_mode = 1;
     force_midpoint_calculation_update = 0;
     reset_camera_paths();
@@ -5145,7 +5139,7 @@ static float kick_camera(void) {
     MkObj* camera;
     CameraPdata* pdata;
     MkObj* attacker;
-    struct CameraShakePdata* shake;
+    CameraShakePdata* shake;
     Vec target_position;
     Vec bone_offset = {0.05f, 0.0f, 0.8f};
     Vec look_position;
@@ -5169,7 +5163,7 @@ static float kick_camera(void) {
         bone_offset.x *= -1.0f;
     }
     if (_create_mkproc_generic_tinystack(
-            0x1007, 0x1E, p_shake_camera, sizeof(struct CameraShakePdata),
+            0x1007, 0x1E, p_shake_camera, sizeof(CameraShakePdata),
             (MkHdr**)&shake) != 0) {
         shake->count = 5;
         shake->strength = 0.02f;

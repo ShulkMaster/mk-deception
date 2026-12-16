@@ -7,53 +7,53 @@ typedef struct MkFileInfo MkFileInfo;
 #include "runtime/mk_proc.h"
 
 typedef struct ScriptTableDef {
-    char* name;             /* +0x00 */
-    unsigned int is_internal; /* +0x04 nonzero -> index into table_data (retail cmplwi) */
-    int data_index;         /* +0x08 word index or absolute ptr if !is_internal */
-    unsigned int row_count; /* +0x0c */
-} ScriptTableDef; /* 0x10 */
+    char* name;
+    unsigned int is_internal;
+    int data_index;
+    unsigned int row_count;
+} ScriptTableDef;
 
 typedef struct ScriptFuncDef {
-    int name_offset;         /* +0x00 */
-    int code_offset;         /* +0x04 word index into bytecode */
-    unsigned int attrs_id;   /* +0x08 */
-} ScriptFuncDef; /* 0x0c */
+    int name_offset;
+    int code_offset;
+    unsigned int attrs_id;
+} ScriptFuncDef;
 
 typedef struct LoadBgndCtx LoadBgndCtx;
 
 typedef struct ScriptSlot {
-    char name[0x40];              /* +0x00 strcpy target from file_info */
-    int slot_index;               /* +0x40 */
-    unsigned int func_count;      /* +0x44 */
-    unsigned int name_section_size;           /* +0x48 */
-    unsigned int string_limit;    /* +0x4c */
-    unsigned int schema_section_size;           /* +0x50 */
-    unsigned int bytecode_size;       /* +0x54 from mko hdr[0] */
-    unsigned int table_count;     /* +0x58 */
-    unsigned int load_size;       /* +0x5c temp size during load */
-    unsigned int max_table;       /* +0x60 */
-    int data_words;               /* +0x64 */
-    ScriptTableDef* table_defs;   /* +0x68 */
-    unsigned int* table_data;     /* +0x6c */
-    int tables_fixed_up;          /* +0x70 */
-    ScriptFuncDef* func_defs;     /* +0x74 */
-    char* string_reloc;             /* +0x78 */
-    unsigned int string_base;     /* +0x7c */
-    unsigned int table_schema_base; /* +0x80 */
-    void* load_buf;               /* +0x84 */
-    unsigned int* bytecode;       /* +0x88 */
-    unsigned int* bytecode_end;           /* +0x8c */
-    LoadBgndCtx* load_ctx;        /* +0x90 - background load context */
-    MkPtr* pdata_list;            /* +0x94 */
-} ScriptSlot; /* 0x98 */
+    char name[0x40];
+    int slot_index;
+    unsigned int func_count;
+    unsigned int name_section_size;
+    unsigned int string_limit;
+    unsigned int schema_section_size;
+    unsigned int bytecode_size;
+    unsigned int table_count;
+    unsigned int load_size;
+    unsigned int max_table;
+    int data_words;
+    ScriptTableDef* table_defs;
+    unsigned int* table_data;
+    int tables_fixed_up;
+    ScriptFuncDef* func_defs;
+    char* string_reloc;
+    unsigned int string_base;
+    unsigned int table_schema_base;
+    void* load_buf;
+    unsigned int* bytecode;
+    unsigned int* bytecode_end;
+    LoadBgndCtx* load_ctx;
+    MkPtr* pdata_list;
+} ScriptSlot;
 
 typedef struct ScriptSlotEntry {
-    int state;          /* +0x00 0=empty 1=loading 2=ready */
-    MkFileInfo* file_info; /* +0x04 */
-    const MkFileEntry* file;     /* +0x08 */
-    void* async_req;    /* +0x0c */
-    ScriptSlot body;    /* +0x10 .. +0xA7 */
-} ScriptSlotEntry; /* 0xA8 */
+    int state;
+    MkFileInfo* file_info;
+    const MkFileEntry* file;
+    void* async_req;
+    ScriptSlot body;
+} ScriptSlotEntry;
 
 typedef union ScriptRawArg {
     int i;
@@ -68,7 +68,6 @@ typedef struct ScriptRawArgs {
     ScriptRawArg slots[24];
 } ScriptRawArgs;
 
-/* Register file index of the script VM (fourteen 4-byte cells). */
 typedef enum CmdScriptReg {
     CMDSCRIPT_R0,
     CMDSCRIPT_R1,
@@ -87,7 +86,6 @@ typedef enum CmdScriptReg {
     CMDSCRIPT_REG_COUNT
 } CmdScriptReg;
 
-/* Operator word of the _combine_* and _compare_* builtins. */
 typedef enum CmdScriptOp {
     CMDSCRIPT_OP_ADD = 0,
     CMDSCRIPT_OP_SUB = 1,
@@ -109,30 +107,35 @@ typedef enum CmdScriptOp {
 } CmdScriptOp;
 
 typedef struct CmdScript {
-    MkVtable5* vtbl;                /* +0x00 */
-    unsigned int instance;          /* +0x04 */
-    ScriptSlot* mko;                /* +0x08 loaded MKO body / script slot */
-    char* func_name;                /* +0x0c */
-    int arg_word_count;             /* +0x10 hi half of stream word */
-    unsigned int* pc;               /* +0x14 bytecode instruction pointer */
-    unsigned int* prev_pc;          /* +0x18 previous bytecode instruction */
-    ScriptRawArgs* arg_header;      /* +0x1c */
-    int state;                      /* +0x20 0=idle 1=run 2=overflow */
-    void* attrs_table;              /* +0x24 */
-    int unk28;                      /* +0x28 */
-    ScriptRawArg registers[CMDSCRIPT_REG_COUNT]; /* +0x2c .. +0x63: integer/float script registers */
-    CmdScriptStackFrame stack_mem[4]; /* +0x64 .. +0x1A3 */
-    CmdScriptStackFrame* stack_sp;  /* +0x1A4 */
-    CmdScriptStackFrame* stack_end; /* +0x1A8 */
-    MkProcEntryFn continuation;     /* +0x1AC process entry after script execution */
-} CmdScript; /* 0x1B0 */
+    MkVtable5* vtbl;
+    unsigned int instance;
+    ScriptSlot* mko;
+    char* func_name;
+    int arg_word_count;
+    unsigned int* pc;
+    unsigned int* prev_pc;
+    ScriptRawArgs* arg_header;
+    int state;
+    void* attrs_table;
+    int unk28;
+    ScriptRawArg registers[CMDSCRIPT_REG_COUNT];
+    CmdScriptStackFrame stack_mem[4];
+    CmdScriptStackFrame* stack_sp;
+    CmdScriptStackFrame* stack_end;
+    MkProcEntryFn continuation;
+} CmdScript;
 
-/* One-shot tinystack pdata (0x10). */
 typedef struct OneShotScriptPdata {
-    MkHdr hdr;               /* +0x00 */
-    ScriptSlot* script;      /* +0x08 */
-    unsigned int func_index; /* +0x0c */
+    MkHdr hdr;
+    ScriptSlot* script;
+    unsigned int func_index;
 } OneShotScriptPdata;
+
+typedef struct ScriptProcPdata {
+    MkHdr hdr;
+    unsigned int func_index;
+    ScriptSlot* script;
+} ScriptProcPdata;
 
 extern CmdScript* active_cmdscript;
 extern ScriptRawArgs* current_args;

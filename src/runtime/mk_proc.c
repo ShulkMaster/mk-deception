@@ -107,7 +107,7 @@ static void dispatch_proc_list(MkPtr** list) {
         return;
     }
     *paused = 0;
-    if (g_game_info.pause_flag_bits.controller_disable_guard || network_pause_procs != 0) {
+    if (g_game_info.flag_bits.controller_disable_guard || network_pause_procs != 0) {
         *paused = 1;
     }
     link = *list;

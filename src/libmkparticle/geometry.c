@@ -43,7 +43,7 @@ void pfx_get_billboard_vector(PfxVm* vm, PfxVec3* axis0,
         return;
     }
 
-    transform = &vm->transforms[vm->active_transform];
+    transform = &vm->transforms[vm->particles.active_transform];
     if (vm->flag151_80 != 0) {
         axis1->x = pfxsystem_globals.camera_facing.elements[0][0];
         axis1->y = pfxsystem_globals.camera_facing.elements[0][1];

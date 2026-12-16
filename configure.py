@@ -1094,7 +1094,7 @@ config.libs = [
                    extra_cflags=(["-use_lmw_stmw on", "-O4,s", "-str reuse,pool,readonly", "-inline auto,deferred"] if config.version == "GQNE5D" else (["-use_lmw_stmw on", "-O4,s",
                                  "-str reuse,pool,readonly"]))),
             Object(Matching("GQNE5D"), "ncs.o", source="game/ncs.c",
-                   extra_cflags=(["-O4,s", "-use_lmw_stmw on", "-str reuse,pool,readonly", "-inline noauto,deferred"] if config.version == "GQNE5D" else (["-O4,s", "-use_lmw_stmw on",
+                   extra_cflags=(["-O4,s", "-use_lmw_stmw on", "-str reuse,pool,readonly", "-inline auto,deferred,level=2"] if config.version == "GQNE5D" else (["-O4,s", "-use_lmw_stmw on",
                                  "-str reuse,pool,readonly"]))),
             Object(Matching("GQNE5D"), "collision.o", source="game/collision.c",
                    extra_cflags=["-O4,s", "-use_lmw_stmw on", "-inline noauto,deferred"]),
@@ -3005,7 +3005,7 @@ cflags_ps2_game = [
 ps2_game_units = [
     ("fx.o", "game/fx.c", ["-str reuse,pool,readonly"]),
     ("jdn.o", "game/jdn.c", []),
-    ("ncs.o", "game/ncs.c", ["-str reuse,pool,readonly", "-inline noauto,deferred"]),
+    ("ncs.o", "game/ncs.c", ["-str reuse,pool,readonly", "-inline auto,deferred,level=2"]),
     ("acb.o", "game/acb.c", ["-str reuse,pool,readonly"]),
     ("fatality.o", "game/fatality.c", ["-str reuse,pool,readonly"]),
     ("mcardmsg.o", "game/mcardmsg.c", ["-str reuse,pool,readonly"]),

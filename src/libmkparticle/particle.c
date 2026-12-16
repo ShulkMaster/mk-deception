@@ -105,9 +105,9 @@ int pfx_frame_begin(PfxVm* pfx) {
     int render_stride;
     int index;
 
-    pfx->previous_transform = pfx->active_transform;
-    pfx->active_transform = (pfx->active_transform + 1) % 3;
-    pfx->transforms[pfx->active_transform].live = 0;
+    pfx->particles.previous_transform = pfx->particles.active_transform;
+    pfx->particles.active_transform = (pfx->particles.active_transform + 1) % 3;
+    pfx->transforms[pfx->particles.active_transform].live = 0;
     pfxmetrics_event(pfx->metrics, 0x1000);
 
     if (pfx->emitter_count != 0) {
@@ -144,17 +144,17 @@ int pfx_frame_begin(PfxVm* pfx) {
         }
     }
 
-    pfx->frame_flag_bits.visible = 1;
-    if (pfx->frame_flag_bits.disabled != 0) {
-        pfx->frame_flag_bits.visible = 0;
+    pfx->visible = 1;
+    if (pfx->disabled != 0) {
+        pfx->visible = 0;
     }
-    if (pfx->frame_flag_bits.cull_enabled != 0) {
+    if (pfx->cull_enabled != 0) {
         sphere.center.x = pfx->world_position.x;
         sphere.center.y = pfx->world_position.y;
         sphere.center.z = pfx->world_position.z;
         sphere.radius = pfx->cull_radius;
         if (RwCameraFrustumTestSphere(pfxsystem_globals.camera, &sphere) == 0) {
-            pfx->frame_flag_bits.visible = 0;
+            pfx->visible = 0;
         }
     }
 
@@ -171,19 +171,19 @@ int pfx_frame_begin(PfxVm* pfx) {
     pfx->runtime_buffer_a = pfx->runtime_buffer_b;
     pfx->runtime_buffer_b = old_buffer;
     pfx->runtime_buffer_b->streams[1].data =
-        streampool_lock(1, pfx->particle_capacity * pfx->runtime_buffer_b->streams[1].stride);
+        streampool_lock(1, pfx->particles.capacity * pfx->runtime_buffer_b->streams[1].stride);
     pfx->runtime_buffer_b->streams[0].data =
-        streampool_lock(0, pfx->particle_capacity * pfx->runtime_buffer_b->streams[0].stride);
+        streampool_lock(0, pfx->particles.capacity * pfx->runtime_buffer_b->streams[0].stride);
 
-    if (pfx->frame_flag_bits.frame_end_pending != 0) {
-        pfx->frame_flag_bits.frame_end_pending = 0;
+    if (pfx->frame_end_pending != 0) {
+        pfx->frame_end_pending = 0;
         pfx_frame_end(pfx);
-        pfx->frame_flag_bits.frame_end_pending = 1;
+        pfx->frame_end_pending = 1;
     }
 
     buffer = pfx->runtime_buffer_b;
     if (buffer->streams[0].data == 0 || buffer->streams[1].data == 0) {
-        pfx->particle_cursor = 0;
+        pfx->particles.cursor = 0;
         for (index = 0; index < pfx->behavior_count; index++) {
             pfx->behavior_list[index]->particle_count = 0;
         }
@@ -197,16 +197,16 @@ void pfx_frame_end(PfxVm* pfx) {
     int render_bytes;
     int count;
 
-    pfx->transforms[pfx->active_transform].live = pfx->particle_cursor;
-    if (pfx->frame_flag_bits.frame_end_pending != 0) {
+    pfx->transforms[pfx->particles.active_transform].live = pfx->particles.cursor;
+    if (pfx->frame_end_pending != 0) {
         return;
     }
-    if (pfx->frame_flag_bits.bit4 != 0) {
-        count = pfx->particle_capacity;
+    if (pfx->bit4 != 0) {
+        count = pfx->particles.capacity;
         particle_bytes = count * pfx->runtime_buffer_b->streams[0].stride;
         render_bytes = count * pfx->runtime_buffer_b->streams[1].stride;
     } else {
-        count = pfx->particle_cursor;
+        count = pfx->particles.cursor;
         particle_bytes = count * pfx->runtime_buffer_b->streams[0].stride;
         render_bytes = count * pfx->runtime_buffer_b->streams[1].stride;
     }
@@ -222,7 +222,7 @@ void pfx_frame_end_check(PfxVm* pfx) {
 }
 
 void update_live_particles(PfxVm* pfx) {
-    pfx->transforms[pfx->active_transform].live = pfx->particle_cursor;
+    pfx->transforms[pfx->particles.active_transform].live = pfx->particles.cursor;
 }
 
 void* pfx_get_field(PfxVm* pfx, int index, int field) {
@@ -253,13 +253,13 @@ void* pfx_get_field(PfxVm* pfx, int index, int field) {
     case 0x204:
         return &pfx->field_0x208;
     case 0x600:
-        return pfx->particle_data;
+        return pfx->particles.data;
     }
 
     if (pfx->is_parametric != 0 && (field & 0xF00) == 0x300) {
         switch (field) {
         case 0x300:
-            if ((pfx->particle_flags & 1) != 0) {
+            if ((pfx->particles.flags & 1) != 0) {
                 return &pfx->parametric->particles[0].velocity;
             }
             return 0;
@@ -319,7 +319,7 @@ void pfxvm_require_field(PfxVm* pfx, int field) {
 
     changed = 0;
     fields.render_flags = pfx->render_flags;
-    fields.particle_flags = pfx->particle_flags;
+    fields.particle_flags = pfx->particles.flags;
     add_field(&fields, field);
     if (field == 0x403) {
         pfx->flag151_40 = 1;
@@ -330,12 +330,12 @@ void pfxvm_require_field(PfxVm* pfx, int field) {
     if (fields.render_flags != pfx->render_flags) {
         changed = 1;
     }
-    if (fields.particle_flags != pfx->particle_flags) {
+    if (fields.particle_flags != pfx->particles.flags) {
         changed = 1;
     }
     if (!pfx_memory_is_set(pfx) || !changed) {
         pfx->render_flags = fields.render_flags;
-        pfx->particle_flags = fields.particle_flags;
+        pfx->particles.flags = fields.particle_flags;
     }
 }
 
@@ -347,14 +347,14 @@ int pfx_get_struct_size(PfxVm* pfx, int field) {
         if (pfx->is_parametric != 0 && field == 0x300) {
             return sizeof(PfxParametricParticle);
         }
-        return pfx->particle_vector_stride;
+        return pfx->particles.stride;
     case 0x400:
         return sizeof(PfxParametricParticle);
     case 0x200:
     case 0x500:
         return 0;
     case 0x600:
-        return pfx->particle_user_data_size;
+        return pfx->particles.user_data_size;
     default:
         pfx_halt("Invalid field ID for get_struct_size");
         return 0;
@@ -392,7 +392,7 @@ void pfx_count_end(void) {
 }
 
 void pfx_count_add(PfxVm* pfx) {
-    current_particle_count += pfx->transforms[pfx->active_transform].live;
+    current_particle_count += pfx->transforms[pfx->particles.active_transform].live;
 }
 
 static void v3_x_mat_4(PfxVec3* output, PfxVec3* vector,
@@ -425,7 +425,7 @@ void pfx_parametric_spawn(PfxVm* pfx, float frame_time) {
     cursor = state->particle_cursor;
     capacity = state->particle_capacity;
     particle = &state->particles[cursor];
-    old_count = pfx->particle_cursor;
+    old_count = pfx->particles.cursor;
 
     for (emitter_index = 0; emitter_index < pfx->emitter_count;
          emitter_index++) {
@@ -440,7 +440,7 @@ void pfx_parametric_spawn(PfxVm* pfx, float frame_time) {
                                emitter->transform);
                     memcpy(&particle->position, &transformed, sizeof(transformed));
                 }
-                pfx->particle_cursor = cursor;
+                pfx->particles.cursor = cursor;
                 if (emitter->flags.emission_enabled) {
                     __pfxvm_execute_spawn(pfx, emitter);
                 }
@@ -450,10 +450,10 @@ void pfx_parametric_spawn(PfxVm* pfx, float frame_time) {
                     cursor = 0;
                     particle = pfx->parametric->particles;
                 }
-                pfx->particle_cursor = cursor;
+                pfx->particles.cursor = cursor;
             }
             pfx->parametric->particle_cursor = cursor;
-            pfx->particle_cursor = old_count + birth_count;
+            pfx->particles.cursor = old_count + birth_count;
             emitter->birth_count += birth_count;
         }
     }
@@ -499,7 +499,7 @@ void pfx_parametric_update(PfxVm* pfx, float frame_time) {
     color = pfx_get_field(pfx, -2, 0x101);
     uv = pfx_get_field(pfx, -2, 0x104);
 
-    if (pfx->elapsed_time != 0.0f && pfx->particle_cursor != 0) {
+    if (pfx->elapsed_time != 0.0f && pfx->particles.cursor != 0) {
         pfxmetrics_event(pfx->metrics, 0x1003);
         if (pfx->flag151_40 != 0 && size == 0) {
             return;
@@ -613,7 +613,7 @@ void pfx_parametric_update(PfxVm* pfx, float frame_time) {
                 }
             }
         }
-        pfx->particle_cursor = valid_count;
+        pfx->particles.cursor = valid_count;
         pfxmetrics_event(pfx->metrics, 0x2003);
     }
 }
@@ -627,7 +627,7 @@ void pfx_run(PfxVm* pfx, float frame_time) {
     pfx->elapsed_time += frame_time;
     if (pfx_frame_begin(pfx) != 0) {
         g_current_effect = 0;
-        pfx->particle_cursor = 0;
+        pfx->particles.cursor = 0;
         pfx_frame_end(pfx);
         return;
     }
@@ -657,7 +657,7 @@ void pfx_run(PfxVm* pfx, float frame_time) {
         total_particles += behavior->particle_count;
     }
     g_current_effect = 0;
-    pfx->particle_cursor = total_particles;
+    pfx->particles.cursor = total_particles;
     pfxmetrics_event(pfx->metrics, 0x2003);
     pfx_behaviors_frame_end(pfx);
     pfx_frame_end(pfx);

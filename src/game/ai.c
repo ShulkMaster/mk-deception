@@ -2012,11 +2012,11 @@ float drone_ai_watcher(void) {
     if (drone->avoidance_area_duration < 0.0f) {
         drone->avoidance_area_duration = 0.0f;
     }
-    if (g_game_info.pause_flag_bits.controllers_disabled == 1) {
+    if (g_game_info.flag_bits.controllers_disabled == 1) {
         ai_reset_command_state();
         return 1.0f;
     }
-    if (plyr_pdata->state_flags.bits.bit3 != 0) {
+    if (plyr_pdata->state_flags.bit3 != 0) {
         return 1.0f;
     }
     player_proc = get_player_number(plyr_obj) == 0
@@ -4073,9 +4073,9 @@ int drone_ai_check_projectile_head_on(struct DroneAI* drone) {
     if (duck_reaction_active == 0) {
         projectile_distance = 10000.0f;
     } else {
-        delta_z = plyr_obj->pos.value.z - his_pdata->saved_position_z;
+        delta_z = plyr_obj->pos.value.z - his_pdata->saved_position.z;
         delta_x = plyr_obj->pos.value.x;
-        delta_x -= his_pdata->saved_position_x;
+        delta_x -= his_pdata->saved_position.x;
         projectile_distance = delta_x * delta_x + delta_z * delta_z;
     }
 
@@ -4829,7 +4829,7 @@ void drone_ai_watcher_calculate_data(void) {
 
     player = get_player_number(plyr_obj);
     drone = drone_get_ai_from_pnum(player);
-    drone->match_mode = g_game_info.pselect.field_1f4;
+    drone->match_mode = g_game_info.pselect.round_number;
 
     if (get_player_number(plyr_obj) == 1) {
         drone->reaction_scale =
@@ -5789,7 +5789,7 @@ float drone_ai_perform_script_attack(void) {
     } else if (his_pdata->drone_request == 0 &&
                (his_pdata->state & 0x1500) == 0 &&
                g_game_info.flag_bits.field_bit0 == 0 &&
-               g_game_info.pause_flag_bits.fatality_window == 0 &&
+               g_game_info.flag_bits.fatality_window == 0 &&
                (his_pdata->strafe_direction != 0 ||
                 input_direction != 0)) {
         if (drone->boss_stage < 2) {
@@ -6863,7 +6863,7 @@ float drone_start(void) {
     struct DroneAI* drone;
 
     drone = drone_get_ai();
-    if (g_game_info.pselect.field_1f4 > 1) {
+    if (g_game_info.pselect.round_number > 1) {
         init_ground_move();
         back_to_normal();
         if (his_obj != 0 && plyr_obj != 0) {
@@ -6932,7 +6932,7 @@ float drone_entry(void) {
     if (can_enter_loop == 0 ||
         g_game_info.flag_bits.lens_flare_enabled == 0 ||
         action->push_blocked != 0 ||
-        g_game_info.pause_flag_bits.controllers_disabled == 1 ||
+        g_game_info.flag_bits.controllers_disabled == 1 ||
         (action->state & 0x200) != 0) {
         return 1.0f;
     }
@@ -7965,7 +7965,7 @@ int drone_ai_check_switching_to(int command) {
     int should_break_out;
 
     drone = drone_get_ai();
-    if (g_game_info.pause_flag_bits.controllers_disabled == 1) {
+    if (g_game_info.flag_bits.controllers_disabled == 1) {
         ai_reset_command_state();
         drone->super_combo_active = 0;
         return 0;
@@ -8002,7 +8002,7 @@ int drone_ai_check_button_direction(int direction) {
 
     drone = drone_get_ai();
     result = 0;
-    if (g_game_info.pause_flag_bits.controllers_disabled == 1) {
+    if (g_game_info.flag_bits.controllers_disabled == 1) {
         result = ai_reset_command_state();
     } else if (drone->ai_command != 0 &&
                direction == drone->ai_command[drone->ai_command_arg] % 5) {
@@ -8022,7 +8022,7 @@ int drone_ai_check_button_press(int button) {
 
     drone = drone_get_ai();
     result = 0;
-    if (g_game_info.pause_flag_bits.controllers_disabled == 1) {
+    if (g_game_info.flag_bits.controllers_disabled == 1) {
         result = ai_reset_command_state();
     } else if (drone->ai_command != 0) {
         command_button = -2;

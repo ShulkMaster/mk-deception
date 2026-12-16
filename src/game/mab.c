@@ -68,13 +68,13 @@ static float p_lightning_strike_effect(void) {
         insert_fgnd_mkobj(bolt);
         obj_set_pos(bolt, &pdata->position);
         sobj = obj_create_sobjs_by_id(bolt, 1);
-        sobj->flags09_bits.bit7 = 1;
+        sobj->flags.bit09_7 = 1;
         sobj_set_priority(sobj, 0x13);
         update_obj_pos(bolt);
 
         if (sobj != 0) {
             shake_camera(2, 0.02f);
-            sobj->flags09_bits.bit5 = 1;
+            sobj->flags.bit09_5 = 1;
 
             steps = lightning_alpha;
             step_alpha = steps[0].alpha;

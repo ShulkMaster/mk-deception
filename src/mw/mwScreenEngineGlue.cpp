@@ -6224,7 +6224,7 @@ static float p_handle_screen_engine_controller(void) {
         return kSleepOne;
     }
 
-    if (g_game_info.pause_flag_bits.controllers_disabled != 0 ||
+    if (g_game_info.flag_bits.controllers_disabled != 0 ||
         g_game_info.pads[ctrl->port].flag_bits.disabled != 0) {
         return kSleepOne;
     }

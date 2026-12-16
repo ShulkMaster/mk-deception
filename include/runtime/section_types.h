@@ -59,11 +59,6 @@ struct SecSlot {
     SecSlotFileEntry* files;
 };
 
-struct SecSlotFileFlags {
-    unsigned char clear_palette : 1;
-    unsigned char : 7;
-};
-
 struct SecSlotFileEntry {
     MkFileInfo* section_info;
     SsfReq* async_req;
@@ -75,10 +70,7 @@ struct SecSlotFileEntry {
     SecArtMember* members;
     AnimScript** palette_table;
     SecSlotFileEntry* next;
-    union {
-        unsigned char flags;
-        struct SecSlotFileFlags flag_bits;
-    };
+    unsigned char clear_palette : 1;
 };
 
 typedef struct SsfReqLink {

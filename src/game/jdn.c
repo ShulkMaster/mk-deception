@@ -175,8 +175,8 @@ static float pfx_glass_break_run(void) {
     dst_angle = pfx_get_field(vm, -2, 0x103);
     src_angle = last_angle = pfx_get_field(vm, -1, 0x103);
     fstride = vm->transforms[0].particle_field_stride;
-    vstride = vm->particle_vector_stride;
-    last = vm->particle_cursor - 1;
+    vstride = vm->particles.stride;
+    last = vm->particles.cursor - 1;
     last_pos = PFX_FIELD_AT(last_pos, fstride * last);
     last_vel = PFX_FIELD_AT(last_vel, vstride * last);
     last_time = PFX_FIELD_AT(last_time, vstride * last);
@@ -186,10 +186,10 @@ static float pfx_glass_break_run(void) {
     last_angle = PFX_FIELD_AT(last_angle, fstride * last);
     index = 0;
 
-    while (index < vm->particle_cursor) {
+    while (index < vm->particles.cursor) {
         if (*src_life >= (float)(apfx->field_28C - 1)) {
-            vm->particle_cursor--;
-            if (index == vm->particle_cursor) {
+            vm->particles.cursor--;
+            if (index == vm->particles.cursor) {
                 break;
             }
             memcpy(src_pos, last_pos, fstride);
@@ -292,8 +292,8 @@ static float pfx_glass_break_run(void) {
         color.g = 0x80;
         color.b = 0x80;
         color.a = 0xFF;
-        vm->particle_cursor += (int)pfx_get_emitter(vm, 0)->birth_rate;
-        for (spawn_index = 0; spawn_index < vm->particle_cursor; spawn_index++) {
+        vm->particles.cursor += (int)pfx_get_emitter(vm, 0)->birth_rate;
+        for (spawn_index = 0; spawn_index < vm->particles.cursor; spawn_index++) {
             if (reseed_rnd_tbl != 0) reload_rnd_tbl();
             *dst_life = 0.0f;
             if (apfx->field_294 == 9) {
@@ -344,7 +344,7 @@ static float pfx_glass_break_run(void) {
     if ((int)g_kill_shard_fx == 1) {
         return -1.0f;
     }
-    if (vm->particle_cursor == 0) {
+    if (vm->particles.cursor == 0) {
         return -1.0f;
     }
     return 1.0f;

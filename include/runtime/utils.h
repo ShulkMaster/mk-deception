@@ -80,12 +80,26 @@ void fade_to_black(int frames, int flag);
 void fade_to_white(int frames, int flag);
 void set_string_obj_alpha(StringObj* obj, float alpha);
 void set_screen_obj_alpha(ScreenObj* obj, float alpha);
+
+struct FadeScreenPdata {
+    MkHdr hdr;
+    int to_fade;
+    int frames;
+    int color;
+    int audio_flag;
+    ScreenObj* screen_obj;
+    unsigned int screen_instance;
+    unsigned char color_r;
+    unsigned char color_g;
+    unsigned char color_b;
+    unsigned char alpha;
+};
+
 typedef struct UvScrollControl {
     MkHdr hdr;
     MkObj* owner;
     unsigned int owner_instance;
     union {
-        void* target;
         RpAtomic* atomic;
         RpMaterial* material;
     };

@@ -86,37 +86,32 @@ typedef struct GlobalMoveset {
     union {
         AnimScript* animation_data[78];
         struct {
-            union {
-                AnimScript* primary_animations[57];
-                struct {
-                    AnimScript* duck_exit_animation;
-                    AnimScript* walk_forward_start;
-                    AnimScript* walk_backward_start;
-                    AnimScript* strafe_left_start;
-                    AnimScript* strafe_right_start;
-                    AnimScript* walk_forward_loop;
-                    AnimScript* walk_backward_loop;
-                    AnimScript* strafe_left_loop;
-                    AnimScript* strafe_right_loop;
-                    AnimScript* weapon_block_animation;
-                    AnimScript* weapon_block_loop;
-                    AnimScript* animations_A0[2];
-                    AnimScript* duck_block_intro;
-                    AnimScript* duck_block_animation;
-                    AnimScript* weapon_block_reaction;
-                    AnimScript* animations_B4[4];
-                    AnimScript* duck_animation;
-                    AnimScript* animations_C8[11];
-                    AnimScript* spear_throw_start;
-                    AnimScript* spear_throw_loop;
-                    AnimScript* spear_throw_end;
-                    AnimScript* spear_hit;
-                    AnimScript* spear_tug_start;
-                    AnimScript* spear_tug_loop;
-                    AnimScript* spear_tug_end;
-                    AnimScript* animations_110[18];
-                };
-            };
+            AnimScript* duck_exit_animation;
+            AnimScript* walk_forward_start;
+            AnimScript* walk_backward_start;
+            AnimScript* strafe_left_start;
+            AnimScript* strafe_right_start;
+            AnimScript* walk_forward_loop;
+            AnimScript* walk_backward_loop;
+            AnimScript* strafe_left_loop;
+            AnimScript* strafe_right_loop;
+            AnimScript* weapon_block_animation;
+            AnimScript* weapon_block_loop;
+            AnimScript* animations_A0[2];
+            AnimScript* duck_block_intro;
+            AnimScript* duck_block_animation;
+            AnimScript* weapon_block_reaction;
+            AnimScript* animations_B4[4];
+            AnimScript* duck_animation;
+            AnimScript* animations_C8[11];
+            AnimScript* spear_throw_start;
+            AnimScript* spear_throw_loop;
+            AnimScript* spear_throw_end;
+            AnimScript* spear_hit;
+            AnimScript* spear_tug_start;
+            AnimScript* spear_tug_loop;
+            AnimScript* spear_tug_end;
+            AnimScript* animations_110[18];
             union {
                 AnimScript* alternate_animations[21];
                 struct {
@@ -133,7 +128,7 @@ typedef struct GlobalMoveset {
 #ifdef VERSION_GQNE5D
 RETAIL_LAYOUT_CHECK(GlobalMovesetSizeCheck, sizeof(GlobalMoveset) == 0x1AC);
 #ifndef __cplusplus
-RETAIL_LAYOUT_CHECK(GlobalMovesetPrimaryCheck, (unsigned int)&((GlobalMoveset*)0)->primary_animations == 0x74);
+RETAIL_LAYOUT_CHECK(GlobalMovesetPrimaryCheck, (unsigned int)&((GlobalMoveset*)0)->duck_exit_animation == 0x74);
 RETAIL_LAYOUT_CHECK(GlobalMovesetAlternateCheck, (unsigned int)&((GlobalMoveset*)0)->alternate_animations == 0x158);
 #endif
 #endif
@@ -141,7 +136,7 @@ RETAIL_LAYOUT_CHECK(GlobalMovesetAlternateCheck, (unsigned int)&((GlobalMoveset*
 #ifdef VERSION_SLUS_208_81
 RETAIL_LAYOUT_CHECK(GlobalMovesetSizeCheck, sizeof(GlobalMoveset) == 0x17C);
 #ifndef __cplusplus
-RETAIL_LAYOUT_CHECK(GlobalMovesetPrimaryCheck, (unsigned int)&((GlobalMoveset*)0)->primary_animations == 0x44);
+RETAIL_LAYOUT_CHECK(GlobalMovesetPrimaryCheck, (unsigned int)&((GlobalMoveset*)0)->duck_exit_animation == 0x44);
 RETAIL_LAYOUT_CHECK(GlobalMovesetAlternateCheck, (unsigned int)&((GlobalMoveset*)0)->alternate_animations == 0x128);
 #endif
 #endif

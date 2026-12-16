@@ -626,6 +626,50 @@ static AniTextureControl* _get_wiff(SecSlotFileEntry* entry,
     return control;
 }
 
+static void fixup_navigation_data(int* data) {
+    int count;
+    int* reloc;
+    int i;
+
+    count = *data;
+    reloc = data + 1;
+    for (i = 0; i < count; i++) {
+        *reloc = *reloc + (int)data;
+        reloc++;
+    }
+}
+
+static RwTexture* CreateNamedTextureFromStreamImage(RWbastreamUnk02* stream) {
+    RwTexture* tex;
+    unsigned int source_width;
+    unsigned int source_height;
+    char name_buf[0x100];
+    unsigned char namelen;
+
+    tex = NULL;
+    RwStreamRead(stream, &namelen, sizeof(namelen));
+    if (namelen != 0) {
+        RwStreamRead(stream, name_buf, namelen);
+    }
+    name_buf[namelen] = 0;
+    RwStreamRead(stream, &source_width, sizeof(source_width));
+    RwStreamRead(stream, &source_height, sizeof(source_height));
+    inplaceNativeTextureRead(stream, &tex);
+
+    if (tex != NULL) {
+        if (tex->raster != NULL &&
+            RwRasterGetNumLevels(tex->raster) > 1) {
+            tex->filter_flags = (tex->filter_flags & 0xFFFFFF00u) | 4u;
+        } else {
+            tex->filter_flags = (tex->filter_flags & 0xFFFFFF00u) | 2u;
+        }
+        RwTextureSetName(tex, name_buf);
+        tex->raster->originalHeight = source_height;
+        tex->raster->originalWidth = source_width;
+    }
+    return tex;
+}
+
 void process_art_section_data(SecSlotFileEntry* entry) {
     RWbastreamUnk03 mem;
     SecFileHeader* sec;
@@ -635,17 +679,8 @@ void process_art_section_data(SecSlotFileEntry* entry) {
     int last_non_tex;
     char* table_end;
     unsigned int rel;
-    int* reloc_ptr;
-    int reloc_count;
-    int reloc_index;
-    int* reloc;
     RWbastreamUnk02* stream;
     int skip;
-    unsigned char namelen;
-    char name_buf[0x100];
-    unsigned int source_height;
-    unsigned int source_width;
-    RwTexture* tex;
 
     mem.unk04 = entry->size_or_flag;
     mem.unk00 = entry->buffer;
@@ -668,14 +703,7 @@ void process_art_section_data(SecSlotFileEntry* entry) {
                 rel = member->name_offset;
                 member->name_or_data = table_end + rel;
                 if (mtype == SEC_MEMBER_RELOC) {
-                    reloc = (int*)(entry->buffer + member->data_offset);
-                    reloc_count = *reloc;
-                    reloc_ptr = reloc + 1;
-                    for (reloc_index = 0; reloc_index < reloc_count;
-                         reloc_index++) {
-                        *reloc_ptr = *reloc_ptr + (int)reloc;
-                        reloc_ptr++;
-                    }
+                    fixup_navigation_data((int*)(entry->buffer + member->data_offset));
                 }
                 i += 1;
             }
@@ -699,29 +727,8 @@ void process_art_section_data(SecSlotFileEntry* entry) {
                             RwStreamSkip(stream, skip);
                         }
 
-                        tex = NULL;
-                        RwStreamRead(stream, &namelen, sizeof(namelen));
-                        if (namelen != 0) {
-                            RwStreamRead(stream, name_buf, namelen);
-                        }
-                        name_buf[namelen] = 0;
-                        RwStreamRead(stream, &source_width, sizeof(source_width));
-                        RwStreamRead(stream, &source_height, sizeof(source_height));
-                        inplaceNativeTextureRead(stream, &tex);
-
-                        if (tex != NULL) {
-                            if (tex->raster != NULL &&
-                                RwRasterGetNumLevels(tex->raster) > 1) {
-                                tex->filter_flags = (tex->filter_flags & 0xFFFFFF00u) | 4u;
-                            } else {
-                                tex->filter_flags = (tex->filter_flags & 0xFFFFFF00u) | 2u;
-                            }
-                            RwTextureSetName(tex, name_buf);
-                            tex->raster->originalHeight = source_height;
-                            tex->raster->originalWidth = source_width;
-                        }
-
-                        texture_member->data_or_texture = tex;
+                        texture_member->data_or_texture =
+                            CreateNamedTextureFromStreamImage(stream);
                         last_non_tex += 1;
                     }
 
@@ -734,6 +741,7 @@ void process_art_section_data(SecSlotFileEntry* entry) {
         entry->load_state = 1;
     }
 }
+
 
 MkObj* load_model_from_slot_transl(int handle, unsigned int art_oid,
                                  int object_type) {

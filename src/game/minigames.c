@@ -893,7 +893,7 @@ static void render_UI(struct PuzzlePlayerState* player) {
         StringObj* block_count;
         ScreenObj* object;
 
-        if (g_game_info.pause_flag_bits.controller_disable_guard == 0 &&
+        if (g_game_info.flag_bits.controller_disable_guard == 0 &&
             network_pause_procs == 0) {
             if (player->block_count_anim_timer != 0) {
                 player->block_count_anim_timer--;
@@ -961,7 +961,7 @@ static void render_wiffs(struct PuzzlePlayerState* player) {
     if (puzzle_ctrl->match_delay == 0 && player->match_delay == 0) {
         match_active = 0;
     }
-    if (g_game_info.pause_flag_bits.controller_disable_guard == 0 &&
+    if (g_game_info.flag_bits.controller_disable_guard == 0 &&
         network_pause_procs == 0 && board_moving != 0 && match_active != 0) {
         shake_x = signrand(3);
         shake_y = signrand(3);
@@ -980,7 +980,7 @@ static void render_wiffs(struct PuzzlePlayerState* player) {
             if (cell->type != 0 && cell->state != 0) {
                 int color;
 
-                if (g_game_info.pause_flag_bits.controller_disable_guard == 0 &&
+                if (g_game_info.flag_bits.controller_disable_guard == 0 &&
                     network_pause_procs == 0 && board_moving == 0 &&
                     match_active != 0) {
                     shake_x = signrand(3);
@@ -1010,7 +1010,7 @@ static void render_wiffs(struct PuzzlePlayerState* player) {
                     }
                 }
 
-                if (g_game_info.pause_flag_bits.controller_disable_guard == 0 &&
+                if (g_game_info.flag_bits.controller_disable_guard == 0 &&
                     network_pause_procs == 0) {
                     if (--cell->state == 0) {
                         cell->type = 0;
@@ -1084,7 +1084,7 @@ void render_minigame_list(void) {
         render_UI(puzzle_ctrl->players[1]);
     }
 
-    if (g_game_info.pause_flag_bits.controller_disable_guard == 0 &&
+    if (g_game_info.flag_bits.controller_disable_guard == 0 &&
         network_pause_procs == 0) {
         if (puzzle_ctrl->match_delay != 0) {
             puzzle_ctrl->match_delay--;
@@ -1848,7 +1848,7 @@ static void pzpfx_copy_puzzleblocks(struct PuzzlePlayerState* player) {
                     puzzle_ctrl->particle_positions->z;
                 *puzzle_ctrl->ice_timers =
                     player->invisibility_fade;
-                puzzle_ctrl->ice_pfx->particle_cursor++;
+                puzzle_ctrl->ice_pfx->particles.cursor++;
                 puzzle_ctrl->ice_positions = PFX_FIELD_AT(
                     puzzle_ctrl->ice_positions,
                     puzzle_ctrl->ice_position_stride);
@@ -1866,7 +1866,7 @@ static void pzpfx_copy_puzzleblocks(struct PuzzlePlayerState* player) {
             }
 
         advance:
-            puzzle_ctrl->puzzle_pfx->particle_cursor++;
+            puzzle_ctrl->puzzle_pfx->particles.cursor++;
             puzzle_ctrl->particle_positions = PFX_FIELD_AT(
                 puzzle_ctrl->particle_positions,
                 puzzle_ctrl->particle_position_stride);
@@ -1936,7 +1936,7 @@ static void pzpfx_copy_playpieces(struct PuzzlePlayerState* player) {
         } else {
             continue;
         }
-        puzzle_ctrl->puzzle_pfx->particle_cursor++;
+        puzzle_ctrl->puzzle_pfx->particles.cursor++;
         puzzle_ctrl->particle_positions = PFX_FIELD_AT(
             puzzle_ctrl->particle_positions,
             puzzle_ctrl->particle_position_stride);
@@ -2018,7 +2018,7 @@ static void pzpfx_copy_playpieces(struct PuzzlePlayerState* player) {
             } else {
                 continue;
             }
-            puzzle_ctrl->puzzle_pfx->particle_cursor++;
+            puzzle_ctrl->puzzle_pfx->particles.cursor++;
             puzzle_ctrl->particle_positions = PFX_FIELD_AT(
                 puzzle_ctrl->particle_positions,
                 puzzle_ctrl->particle_position_stride);
@@ -2044,7 +2044,7 @@ static float p_pzpfx_copy_data(void) {
         return -1.0f;
     }
 
-    puzzle_ctrl->puzzle_pfx->particle_cursor = 0;
+    puzzle_ctrl->puzzle_pfx->particles.cursor = 0;
     if (g_fatality_sound == 0) {
         if (puzzle_ctrl->ice_pfx) {
             puzzle_ctrl->flags.copy_ice_particles = 1;
@@ -2079,7 +2079,7 @@ static float p_pzpfx_copy_iceblock_data(void) {
             puzzle_ctrl->ice_timers == 0) {
             goto field_error;
         }
-        puzzle_ctrl->ice_pfx->particle_cursor = 0;
+        puzzle_ctrl->ice_pfx->particles.cursor = 0;
     }
     if (puzzle_ctrl->particle_positions == 0 ||
         puzzle_ctrl->particle_timers == 0) {
@@ -2088,7 +2088,7 @@ field_error:
         return -1.0f;
     }
 
-    puzzle_ctrl->puzzle_pfx->particle_cursor = 0;
+    puzzle_ctrl->puzzle_pfx->particles.cursor = 0;
     if (g_fatality_sound == 0) {
         pzpfx_copy_puzzleblocks(puzzle_ctrl->players[0]);
         pzpfx_copy_puzzleblocks(puzzle_ctrl->players[1]);
@@ -2159,7 +2159,7 @@ static int init_pz_pfx_2d(void) {
     puzzle_effect->effect_state = 0;
     puzzle_ctrl->puzzle_pfx = &puzzle_effect->vm;
     puzzle_ctrl->puzzle_particle_capacity =
-        &puzzle_ctrl->puzzle_pfx->particle_capacity;
+        &puzzle_ctrl->puzzle_pfx->particles.capacity;
     puzzle_ctrl->particle_position_stride =
         pfx_get_struct_size(puzzle_ctrl->puzzle_pfx, 0x100);
     puzzle_ctrl->particle_timer_stride =
@@ -2190,7 +2190,7 @@ static int init_pz_pfx_2d(void) {
     ice_effect->effect_state = 0;
     puzzle_ctrl->ice_pfx = &ice_effect->vm;
     puzzle_ctrl->ice_particle_capacity =
-        &puzzle_ctrl->ice_pfx->particle_capacity;
+        &puzzle_ctrl->ice_pfx->particles.capacity;
     puzzle_ctrl->ice_position_stride =
         pfx_get_struct_size(puzzle_ctrl->ice_pfx, 0x100);
     puzzle_ctrl->ice_timer_stride =
@@ -3387,7 +3387,7 @@ static void update_super_bar_verts(struct PuzzlePlayerState* player) {
         bar_end = bar_start + player->super_bar;
     } else {
         bar_end = bar_start + PUZZLE_SUPER_BAR_MAX;
-        if (g_game_info.pause_flag_bits.controller_disable_guard == 0 &&
+        if (g_game_info.flag_bits.controller_disable_guard == 0 &&
             network_pause_procs == 0) {
             if (player->super_windup_timer != 0) {
                 player->super_windup_timer--;
@@ -8038,7 +8038,7 @@ static float p_pz_mode_exit(void) {
             }
             gamelogic_jump(6, p_ladder_select);
         }
-        g_game_info.pause_flag_bits.ladder_complete = 0;
+        g_game_info.flag_bits.ladder_complete = 0;
         fade_to_black(8, 1);
         ck_do_profile_save();
         gamelogic_jump(10, p_credits_screen);
@@ -8089,7 +8089,7 @@ static float p_puzzle_fighter_real_one(void) {
 
     g_fatality_sound = 0;
     __mini_game_display_ctrl = 1;
-    g_game_info.pselect.field_1f4 = 0;
+    g_game_info.pselect.round_number = 0;
     round_init();
 
     pz_event.type = 0x14;

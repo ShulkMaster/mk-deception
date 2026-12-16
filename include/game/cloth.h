@@ -37,8 +37,7 @@ typedef struct ClothCollisionPlane {
         struct {
             unsigned char flags_80 : 1;
             unsigned char flags_40 : 1;
-            unsigned char flags_rest : 6;
-        } flags_6C_bits;
+        };
     };
     float weights[4];
     MkBone* reference_bones[4];

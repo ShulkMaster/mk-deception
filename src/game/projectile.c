@@ -733,8 +733,8 @@ static void projectile_impale(struct ProjectilePdata* pdata, MkObj* victim) {
         return;
     }
 
-    matcher->flags_08.copy_bone_matrix = 1;
-    matcher->flags_08.preserve_bone_matrix = 1;
+    matcher->flags.copy_bone_matrix = 1;
+    matcher->flags.preserve_bone_matrix = 1;
     matcher->child_offset.x = pdata->impale_info->child_offset.x;
     matcher->child_offset.y = pdata->impale_info->child_offset.y;
     matcher->child_offset.z = pdata->impale_info->child_offset.z;
@@ -766,7 +766,7 @@ static void projectile_impale(struct ProjectilePdata* pdata, MkObj* victim) {
         return;
     }
 
-    victim_bone->flags_54_bits.pose_matrix_applied = 1;
+    victim_bone->flags.pose_matrix_applied = 1;
     if (pdata->flags.bits.random_rotation_set == 1U) {
         float random_x;
         float random_y;
@@ -1062,11 +1062,11 @@ static float p_projectile_handler(void) {
                 proj_pdata->collision_radius, proj_pdata->collision_depth,
                 proj_pdata->collision_height);
             proj_pdata->target.impaled_target->his_plyr_pdata->duck_reaction_active = 1;
-            proj_pdata->target.impaled_target->his_plyr_pdata->saved_position_x =
+            proj_pdata->target.impaled_target->his_plyr_pdata->saved_position.x =
                 object->pos.value.x;
-            proj_pdata->target.impaled_target->his_plyr_pdata->saved_position_y =
+            proj_pdata->target.impaled_target->his_plyr_pdata->saved_position.y =
                 object->pos.value.y;
-            proj_pdata->target.impaled_target->his_plyr_pdata->saved_position_z =
+            proj_pdata->target.impaled_target->his_plyr_pdata->saved_position.z =
                 object->pos.value.z;
 
             if (object->pos.value.y < 0.2f + g_game_info.ground_height) {
@@ -1086,7 +1086,7 @@ static float p_projectile_handler(void) {
                     proj_pdata->reaction_flags != 1) {
                     collision = 4;
                 }
-                if (proj_pdata->target.impaled_target->state_flags.bits
+                if (proj_pdata->target.impaled_target->state_flags
                         .projectile_invulnerable &&
                     collision == 0) {
                     collision = 1;
@@ -1200,11 +1200,11 @@ static float p_ground_target(void) {
     }
 
     proj_pdata->target.impaled_target->his_plyr_pdata->duck_reaction_active = 1;
-    proj_pdata->target.impaled_target->his_plyr_pdata->saved_position_x =
+    proj_pdata->target.impaled_target->his_plyr_pdata->saved_position.x =
         object->pos.value.x;
-    proj_pdata->target.impaled_target->his_plyr_pdata->saved_position_y =
+    proj_pdata->target.impaled_target->his_plyr_pdata->saved_position.y =
         object->pos.value.y;
-    proj_pdata->target.impaled_target->his_plyr_pdata->saved_position_z =
+    proj_pdata->target.impaled_target->his_plyr_pdata->saved_position.z =
         object->pos.value.z;
     if (object->pos.value.y < g_game_info.ground_height) {
         if (proj_pdata->flight_sound != 0) {
@@ -1235,9 +1235,9 @@ static float p_ground_target_collide(void) {
     }
 
     proj_pdata->target.impaled_target->his_plyr_pdata->duck_reaction_active = 1;
-    proj_pdata->target.impaled_target->his_plyr_pdata->saved_position_x = object->pos.value.x;
-    proj_pdata->target.impaled_target->his_plyr_pdata->saved_position_y = object->pos.value.y;
-    proj_pdata->target.impaled_target->his_plyr_pdata->saved_position_z = object->pos.value.z;
+    proj_pdata->target.impaled_target->his_plyr_pdata->saved_position.x = object->pos.value.x;
+    proj_pdata->target.impaled_target->his_plyr_pdata->saved_position.y = object->pos.value.y;
+    proj_pdata->target.impaled_target->his_plyr_pdata->saved_position.z = object->pos.value.z;
     if (proj_pdata->target.impaled_target == g_game_info.plyr0.slot.pdata) {
         player_info = &g_game_info.plyr0;
     } else {
@@ -1261,7 +1261,7 @@ static float p_ground_target_collide(void) {
             &collision_angles,
             proj_pdata->collision_radius, 0.3f) != 0) {
         if (proj_pdata->reaction != -1 &&
-            !proj_pdata->target.impaled_target->state_flags.bits
+            !proj_pdata->target.impaled_target->state_flags
                  .projectile_invulnerable) {
             trial_state_collision_check(
                 1, player_info->plyr_num);
@@ -1328,11 +1328,11 @@ static float p_projectile_downward(void) {
     }
 
     proj_pdata->target.impaled_target->his_plyr_pdata->duck_reaction_active = 1;
-    proj_pdata->target.impaled_target->his_plyr_pdata->saved_position_x =
+    proj_pdata->target.impaled_target->his_plyr_pdata->saved_position.x =
         object->pos.value.x;
-    proj_pdata->target.impaled_target->his_plyr_pdata->saved_position_y =
+    proj_pdata->target.impaled_target->his_plyr_pdata->saved_position.y =
         object->pos.value.y;
-    proj_pdata->target.impaled_target->his_plyr_pdata->saved_position_z =
+    proj_pdata->target.impaled_target->his_plyr_pdata->saved_position.z =
         object->pos.value.z;
     proj_pdata->max_ticks -= game_speed;
     if (proj_pdata->max_ticks < 0.0f) {
@@ -1362,7 +1362,7 @@ static float p_projectile_downward(void) {
     if (dx * dx + dy * dy + dz * dz < 0.2) {
         projectile = proj_pdata;
         victim = projectile->target.impaled_target;
-        if (!victim->state_flags.bits.projectile_invulnerable &&
+        if (!victim->state_flags.projectile_invulnerable &&
             victim->state != 0x1222 && projectile->reaction != -1) {
             call_projectile_hit_script(proj_pdata);
 

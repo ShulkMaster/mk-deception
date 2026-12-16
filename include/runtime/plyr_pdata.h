@@ -34,7 +34,7 @@ typedef struct PlyrMirrorBoneMap {
     PlyrMirrorBoneMapEntry* entries;
 } PlyrMirrorBoneMap;
 
-typedef struct PlyrStateFlagBits {
+typedef struct PlyrStateFlags {
     unsigned int pad_bit7 : 1;
     unsigned int frozen : 1;
     unsigned int pad_bit5 : 1;
@@ -43,11 +43,6 @@ typedef struct PlyrStateFlagBits {
     unsigned int pad_bit2 : 1;
     unsigned int projectile_invulnerable : 1;
     unsigned int projectile_request : 1;
-} PlyrStateFlagBits;
-
-typedef union PlyrStateFlags {
-    unsigned int raw_word;
-    PlyrStateFlagBits bits;
 } PlyrStateFlags;
 
 typedef struct PlyrDisabledMove {
@@ -126,7 +121,10 @@ typedef struct PlyrPdata {
     struct PlyrPdata* his_plyr_pdata;
     MkObj* his_obj;
     PlyrInfo* plyr_info;
-    PlyrStateFlags state_flags;
+    union {
+        unsigned int state_flags_word;
+        PlyrStateFlags state_flags;
+    };
     struct MkProc* own_player_proc;
     unsigned int own_player_proc_instance;
     struct MkProc* aux_player_proc;
@@ -263,9 +261,7 @@ typedef struct PlyrPdata {
     unsigned int next_large_bleed_tick;
     unsigned int next_blood_glop_tick;
     int duck_reaction_active;
-    float saved_position_x;
-    float saved_position_y;
-    float saved_position_z;
+    Vec saved_position;
     AnimPdata saved_anim;
     float facial_damage;
     int attack_region;
@@ -306,6 +302,11 @@ typedef struct PlyrPdata {
 } PlyrPdata;
 
 RETAIL_LAYOUT_CHECK(PlyrPdataSizeCheck, sizeof(PlyrPdata) == PLYR_PDATA_SIZE);
+
+typedef struct PlyrSidekickProcPdata {
+    MkHdr hdr;
+    PlyrPdata* player;
+} PlyrSidekickProcPdata;
 
 #define PLYR_PDATA_POOL_COUNT 2
 

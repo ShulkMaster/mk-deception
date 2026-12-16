@@ -18,7 +18,6 @@ typedef struct BgndObstacleEventData {
         unsigned int flags;
         struct {
             unsigned int player_side : 1;
-            unsigned int pad_low : 31;
         } flag_bits;
     };
 } BgndObstacleEventData;

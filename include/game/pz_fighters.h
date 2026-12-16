@@ -16,22 +16,6 @@ typedef struct PlyrPdata PlyrPdata;
 typedef void (*PuzzleObjectArrivalFn)(int x, int y);
 typedef float (*PuzzleFatalityProcessFn)(void);
 
-typedef struct PuzzleAttackPolicyFlags {
-    unsigned char bit7 : 1;
-    unsigned char special_move_4 : 1;
-    unsigned char special_move_5 : 1;
-    unsigned char bit4 : 1;
-    unsigned char continuation_allowed : 1;
-    unsigned char continuation_pending : 1;
-    unsigned char easy_continuation : 1;
-    unsigned char bit0 : 1;
-} PuzzleAttackPolicyFlags;
-
-typedef struct PuzzleAttackRuntimeFlags {
-    unsigned char enabled : 1;
-    unsigned char low_bits : 7;
-} PuzzleAttackRuntimeFlags;
-
 typedef struct PuzzleFighterMove {
     int event_type;
     float block_count;
@@ -46,8 +30,15 @@ typedef struct PuzzleFighterMove {
     union {
         unsigned int policy_word;
         struct {
-            PuzzleAttackPolicyFlags policy_bits;
-            PuzzleAttackRuntimeFlags runtime_bits;
+            unsigned char policy_bit7 : 1;
+            unsigned char special_move_4 : 1;
+            unsigned char special_move_5 : 1;
+            unsigned char policy_bit4 : 1;
+            unsigned char continuation_allowed : 1;
+            unsigned char continuation_pending : 1;
+            unsigned char easy_continuation : 1;
+            unsigned char policy_bit0 : 1;
+            unsigned char continuation_enabled : 1;
         };
     };
     unsigned int continuation_move;

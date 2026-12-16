@@ -2,6 +2,7 @@
 #define LIBMKPARTICLE_PFXFONT_H
 
 #include "libmkparticle/color.h"
+#include "libmkparticle/pfxmath.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -39,13 +40,6 @@ typedef struct PfxFontSlot {
     FontMetrics* metrics;
 } PfxFontSlot;
 
-typedef struct PfxFontTransform {
-    float rx, ry, rz, field_0x0C;
-    float ux, uy, uz, field_0x1C;
-    float ax, ay, az, field_0x2C;
-    float tx, ty, tz, field_0x3C;
-} PfxFontTransform;
-
 typedef struct PfxFontInstance {
     void* dl;
     unsigned int dl_size;
@@ -68,7 +62,7 @@ typedef struct PfxFontInstance {
 } PfxFontInstance;
 
 typedef struct PfxFontString {
-    PfxFontTransform* transform;
+    PfxMatrix* transform;
     char transform_storage[0x50];
     int height;
     int width;

@@ -69,7 +69,7 @@ static inline void clear_controller_buttons(GameInfo* game) {
             game->pads[port].buttons =
                 game->pads[port].prev_buttons = 0;
     }
-    game->pause_flag_bits.controllers_disabled = 1;
+    game->flag_bits.controllers_disabled = 1;
 }
 
 void vdebug_print_message(const char* format, ...) {
@@ -103,7 +103,7 @@ void flush_controller_switch_buffers(void) {
 }
 
 void turn_controllers_off(void) {
-    int disabled = g_game_info.pause_flag_bits.controller_disable_guard;
+    int disabled = g_game_info.flag_bits.controller_disable_guard;
     if (!disabled) {
         clear_controller_buttons(&g_game_info);
         update_cnt_removed_controller_state();
@@ -128,7 +128,7 @@ void turn_all_ports_on(void) {
 
 void turn_controllers_on(void) {
     int port;
-    g_game_info.pause_flag_bits.controllers_disabled = 0;
+    g_game_info.flag_bits.controllers_disabled = 0;
     for (port = 0; port < 3; port++) {
         if (g_game_info.pads[port].player != 0)
             g_game_info.pads[port].flag_bits.disabled = 0;
@@ -140,7 +140,7 @@ void turn_controllers_on(void) {
 unsigned int get_controller_disabled_state(void) {
     unsigned int state = 0;
     int port;
-    if (g_game_info.pause_flag_bits.controllers_disabled) state = 1;
+    if (g_game_info.flag_bits.controllers_disabled) state = 1;
     for (port = 0; port < 3; port++) {
         state <<= 1;
         if (g_game_info.pads[port].flag_bits.disabled) state |= 1;
@@ -161,8 +161,8 @@ void reapply_controller_disabled_state(unsigned int state) {
         }
         state >>= 1;
     }
-    if (state & 1) g_game_info.pause_flag_bits.controllers_disabled = 1;
-    else g_game_info.pause_flag_bits.controllers_disabled = 0;
+    if (state & 1) g_game_info.flag_bits.controllers_disabled = 1;
+    else g_game_info.flag_bits.controllers_disabled = 0;
 }
 
 void unstack_switches(void) {
@@ -278,7 +278,7 @@ int get_stick_pos(int port, int stick, float* horizontal, float* vertical) {
     int x = 0;
     int y = 0;
     if (port < 0) return 0;
-    if (g_game_info.pause_flag_bits.controllers_disabled) return 0;
+    if (g_game_info.flag_bits.controllers_disabled) return 0;
     if (g_game_info.pads[port].stick_pack == 0) {
         return 0;
     }

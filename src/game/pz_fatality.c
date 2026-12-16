@@ -2367,9 +2367,9 @@ static float pz_fighter_load_and_place_initial_chompers(void) {
     for (i = 0; i < 2; i++) {
         for (j = 0; j < 2; j++) {
             g_pz_fighter_fatality_engine.hazard_groups[i]
-                .objects[j]->flags_08_bits.pos_enabled = 1;
+                .objects[j]->flags.pos_enabled = 1;
             g_pz_fighter_fatality_engine.hazard_groups[i]
-                .objects[j]->flags_08_bits.pos_vel_enabled = 1;
+                .objects[j]->flags.pos_vel_enabled = 1;
             g_pz_fighter_fatality_engine.hazard_groups[i]
                 .objects[j]->pos_vel.y = 0.0f;
             g_pz_fighter_fatality_engine.controller
@@ -2952,9 +2952,9 @@ static float pz_fighter_load_and_place_initial_chompers2(void) {
     for (i = 0; i < 2; i++) {
         for (j = 0; j < 1; j++) {
             g_pz_fighter_fatality_engine.hazard_groups[i]
-                .objects[j]->flags_08_bits.pos_enabled = 1;
+                .objects[j]->flags.pos_enabled = 1;
             g_pz_fighter_fatality_engine.hazard_groups[i]
-                .objects[j]->flags_08_bits.pos_vel_enabled = 1;
+                .objects[j]->flags.pos_vel_enabled = 1;
             g_pz_fighter_fatality_engine.hazard_groups[i]
                 .objects[j]->pos_vel.y = 0.0f;
             g_pz_fighter_fatality_engine.controller
@@ -3032,19 +3032,19 @@ static void pz_fighter_set_objects_falling_obj(
     }
     for (side = 0; side < 2; side++) {
         g_pz_fighter_fatality_engine.hazard_groups[side]
-            .objects[0]->flags_08_bits.pos_vel_enabled = 1;
+            .objects[0]->flags.pos_vel_enabled = 1;
         g_pz_fighter_fatality_engine.hazard_groups[side]
-            .objects[1]->flags_08_bits.pos_vel_enabled = 1;
+            .objects[1]->flags.pos_vel_enabled = 1;
         g_pz_fighter_fatality_engine.hazard_groups[side]
-            .objects[2]->flags_08_bits.pos_vel_enabled = 1;
+            .objects[2]->flags.pos_vel_enabled = 1;
         g_pz_fighter_fatality_engine.hazard_groups[side]
-            .objects[0]->flags_08_bits.pos_enabled = 1;
+            .objects[0]->flags.pos_enabled = 1;
         g_pz_fighter_fatality_engine.hazard_groups[side]
-            .objects[1]->flags_08_bits.pos_enabled = 1;
+            .objects[1]->flags.pos_enabled = 1;
         g_pz_fighter_fatality_engine.hazard_groups[side]
-            .objects[2]->flags_08_bits.pos_enabled = 1;
+            .objects[2]->flags.pos_enabled = 1;
         g_pz_fighter_fatality_engine.hazard_groups[side]
-            .objects[0]->flags_08_bits.scale_enabled = 1;
+            .objects[0]->flags.scale_enabled = 1;
         g_pz_fighter_fatality_engine.hazard_groups[side]
             .objects[0]->scale.x = 0.5f;
         g_pz_fighter_fatality_engine.hazard_groups[side]
@@ -3054,7 +3054,7 @@ static void pz_fighter_set_objects_falling_obj(
         g_pz_fighter_fatality_engine.hazard_groups[side].objects[1]->pos.y -=
             0.65f;
         g_pz_fighter_fatality_engine.hazard_groups[side]
-            .objects[2]->flags_08_bits.scale_enabled = 1;
+            .objects[2]->flags.scale_enabled = 1;
         g_pz_fighter_fatality_engine.hazard_groups[side]
             .objects[2]->scale.x = 0.7f;
         g_pz_fighter_fatality_engine.hazard_groups[side]
@@ -3479,13 +3479,13 @@ static float pz_fighters_objects_falling_fatality_prep(void) {
 
             g_pz_fighter_fatality_engine.active_effect = 2;
             falling_object = g_pz_fighter_fatality_engine.hazard_groups[0].objects[0];
-            falling_object->flags_08_bits.pos_enabled = 1;
-            falling_object->flags_08_bits.pos_vel_enabled = 1;
+            falling_object->flags.pos_enabled = 1;
+            falling_object->flags.pos_vel_enabled = 1;
             falling_object->pos.x = attacker_object->pos.value.x;
             falling_object->pos.z = attacker_object->pos.value.z;
             falling_object->pos.y = 3.2f;
             falling_object->pos_vel.y = -0.052f;
-            falling_object->flags_08_bits.scale_enabled = 1;
+            falling_object->flags.scale_enabled = 1;
             falling_object->scale.x = 0.5f;
             falling_object->scale.y = 0.5f;
             falling_object->scale.z = 0.5f;
@@ -3546,7 +3546,7 @@ static float pz_fighters_objects_falling_fatality_in_progress(void) {
             g_pz_fighters_engine.fatality_victim);
         if (falling_object->pos.y < 0.25f) {
             falling_object->pos_vel.y = 0.0f;
-            falling_object->flags_08_bits.pos_vel_enabled = 0;
+            falling_object->flags.pos_vel_enabled = 0;
         }
         if (victim_data->state == 0) {
             xfer_proc(

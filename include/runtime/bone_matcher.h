@@ -10,7 +10,7 @@
 typedef struct MkObj MkObj;
 typedef struct MkSobj MkSobj;
 
-typedef struct BoneMatcherFlags08 {
+typedef struct BoneMatcherFlags {
     unsigned int inactive : 1;
     unsigned int copy_bone_matrix : 1;
     unsigned int copy_clone_matrix : 1;
@@ -19,22 +19,17 @@ typedef struct BoneMatcherFlags08 {
     unsigned int flip_parent_angle_y : 1;
     unsigned int release_parent_weight : 1;
     unsigned int blend_child_transform : 1;
-} BoneMatcherFlags08;
-
-typedef struct BoneMatcherFlags09 {
-    unsigned int : 8;
     unsigned int use_unmirrored_parent : 1;
     unsigned int copy_child_flip : 1;
     unsigned int snap_child_transform : 1;
     unsigned int pad : 5;
-} BoneMatcherFlags09;
+} BoneMatcherFlags;
 
 typedef struct BoneMatcherState {
     MkHdr hdr;
     union {
         unsigned int flags_word_08;
-        BoneMatcherFlags08 flags_08;
-        BoneMatcherFlags09 flags_09;
+        BoneMatcherFlags flags;
     };
     float child_weight;
     MkObj* parent_obj;

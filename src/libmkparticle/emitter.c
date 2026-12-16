@@ -131,7 +131,7 @@ int _pfx_emitter_get_birthcount(PfxVmEmitter* emitter, float frame_time,
         }
     }
 
-    available = pfx->particle_capacity - pfx->particle_cursor;
+    available = pfx->particles.capacity - pfx->particles.cursor;
     if (birth_count > available) {
         birth_count = available;
     }
@@ -160,7 +160,7 @@ void pfx_emitter_run_frame(PfxVm* pfx, int emitter_index, float frame_time)
         destination.stride = pfx_get_struct_size(pfx, 0x100);
     }
 
-    available = pfx->particle_capacity - pfx->particle_cursor;
+    available = pfx->particles.capacity - pfx->particles.cursor;
     emitter = pfx_get_emitter(pfx, emitter_index);
     if (emitter->flags.emission_enabled != 0) {
         PfxEmitterTransfer* transfer;
@@ -175,7 +175,7 @@ void pfx_emitter_run_frame(PfxVm* pfx, int emitter_index, float frame_time)
             birth_count = available;
         }
 
-        first_particle = pfx->particle_cursor;
+        first_particle = pfx->particles.cursor;
         for (spawn_index = 0; spawn_index < birth_count; spawn_index++) {
             _pfxvm_execute_spawn(pfx, emitter_index);
         }
@@ -205,7 +205,7 @@ void pfx_emitter_run_frame(PfxVm* pfx, int emitter_index, float frame_time)
 
     if (pfx->spawn_callback != 0) {
         pfx->spawn_callback(pfx, first_particle,
-                            pfx->particle_cursor - first_particle);
+                            pfx->particles.cursor - first_particle);
     }
     pfx->emitter_transfers = 0;
     pfx->total_birth_count += birth_count;

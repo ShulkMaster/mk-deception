@@ -27,12 +27,6 @@ int char_for_ending = 0x2C;
 static int champion_bad_guys[2] = {0x1D, 0};
 float p_character_ending_sequence(void);
 
-struct EndingScriptPdata {
-    MkHdr hdr;
-    unsigned int func_index;
-    ScriptSlot* script;
-};
-
 struct EndingScrollPdata {
     MkHdr hdr;
     float step;
@@ -372,9 +366,9 @@ static void scroll_text_strings(MkHdr* object) {
 }
 
 static float p_ending_script_in_proc(void) {
-    struct EndingScriptPdata* pdata;
+    ScriptProcPdata* pdata;
 
-    pdata = (struct EndingScriptPdata*)pdata_of_proc(aproc);
+    pdata = (ScriptProcPdata*)pdata_of_proc(aproc);
     if (pdata->func_index == 0) {
         return -1.0f;
     }
@@ -385,14 +379,14 @@ static float p_ending_script_in_proc(void) {
 
 static void ending_start_script_in_proc_bigstack(ScriptSlot* script, int script_function) {
     MkProc* ending_proc;
-    struct EndingScriptPdata* pdata;
+    ScriptProcPdata* pdata;
 
     pdata = 0;
     ending_proc = _create_mkproc_generic_bigstack(
         0x20A0,
         0x1F,
         p_ending_script_in_proc,
-        sizeof(struct EndingScriptPdata),
+        sizeof(ScriptProcPdata),
         (MkHdr**)&pdata);
     if (ending_proc != 0 && pdata != 0) {
         pdata->func_index = script_function;

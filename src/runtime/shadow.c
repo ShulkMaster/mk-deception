@@ -402,7 +402,7 @@ int SetupShadow(PlyrPdata* owner) {
     obj_create_sobjs(owner->shadowbox);
     sobj = obj_first_sobj(owner->shadowbox);
     if (sobj != NULL) {
-        sobj->flags09_bits.bit7 = 1;
+        sobj->flags.bit09_7 = 1;
         sobj->render_flags = 0x10006;
         sobj_set_priority(sobj, 0xC);
     }

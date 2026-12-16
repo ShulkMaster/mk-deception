@@ -26,7 +26,7 @@ void pfx_texture_animate(PfxVm* vm,
         if ((vm->render_flags & 0x300) == 0) {
             return;
         }
-        if ((vm->particle_flags & 2) == 0) {
+        if ((vm->particles.flags & 2) == 0) {
             return;
         }
     }

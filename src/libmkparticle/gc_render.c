@@ -21,7 +21,7 @@ static PfxColor rgba_white = {255, 255, 255, 255};
 static GXColor opaque_white = {255, 255, 255, 255};
 
 static void set_view_matrix(PfxVm* vm) {
-    _rwDlTransformSetup((RwMatrix*)&vm->transforms[vm->active_transform].matrix, 0);
+    _rwDlTransformSetup((RwMatrix*)&vm->transforms[vm->particles.active_transform].matrix, 0);
 }
 
 static void build_model_to_view_matrix(const RwMatrix* model, Mtx out) {
@@ -92,7 +92,7 @@ static void gc_generic_render(PfxVm* vm) {
     int count, uv_mode;
     float u, v, right, bottom, du, dv;
 
-    count = vm->transforms[vm->active_transform].live;
+    count = vm->transforms[vm->particles.active_transform].live;
     pfx_get_billboard_vector(vm, &axis0, &axis1);
     if (!vm->flag150_02 && !vm->flag150_10) {
         axis1.x = -axis1.x;
@@ -237,7 +237,7 @@ static void setup_lights(PfxVm* vm) {
     GXColor color;
     if (vm->flag150_08) {
         build_model_to_view_matrix(
-            (RwMatrix*)&vm->transforms[vm->active_transform].matrix, matrix);
+            (RwMatrix*)&vm->transforms[vm->particles.active_transform].matrix, matrix);
         PSMTXMultVec(matrix, (Vec*)&vm->light_position, &position);
         color = *(GXColor*)&vm->light_color;
         GXInitLightColor(&light, color);
