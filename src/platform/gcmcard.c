@@ -1360,8 +1360,8 @@ int bad_load_region_data_result_resolution(int* result, int device) {
     }
 }
 
-const char* get_device_reference_name(int device) {
-    const char* name = "";
+char* get_device_reference_name(int device) {
+    char* name = "";
 
     if (device < 0 || device >= STORAGE_MAX_DEVICES) {
         return name;

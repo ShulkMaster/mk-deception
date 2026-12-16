@@ -68,9 +68,9 @@ static inline void set_alt_costume_weapon_zbias(
     RpMaterial* material;
 
     if (player_object->oid == 0x1001) {
-        player = g_game_info.plyr0.slot.pdata;
+        player = g_game_info.plyr0.pdata;
     } else if (player_object->oid == 0x1002) {
-        player = g_game_info.plyr1.slot.pdata;
+        player = g_game_info.plyr1.pdata;
     } else {
         return;
     }
@@ -116,8 +116,8 @@ static inline MkObj* load_goro_weapon_inline(
                 weapon->bones[bone_index]->flags.calculation_locked = 1;
             }
         }
-        specskin_initialize_clump(weapon->clump);
-        specskin_force_clipping_clump(weapon->clump, 1);
+        specskin_initialize_clump(weapon->clumps[0]);
+        specskin_force_clipping_clump(weapon->clumps[0], 1);
     }
     obj_force_culling_off(weapon);
     start_cloth_bones(weapon);
@@ -150,7 +150,7 @@ static inline MkObj* load_goro_reflection_inline(
         return 0;
     }
 
-    SetupShadowPlayerPipeline(reflection->clump);
+    SetupShadowPlayerPipeline(reflection->clumps[0]);
     if (build_bones_tbl(reflection, definition->bone_tags) == 0) {
         if (reflection->hdr.instance != 0) {
             reflection->hdr.typed_vtbl->destroy(&reflection->hdr);
@@ -1054,9 +1054,9 @@ static void start_weapon_trail(MkObj* weapon, MkObj* trail_model) {
         }
         pull_bone_hierarchy_mkobj(trail_model);
 #ifdef VERSION_SLUS_208_81
-        specskin_initialize_clump(trail_model->clump);
-        specskin_force_clipping_clump(trail_model->clump, 1);
-        specskin_turn_off_specularity_on_clump(trail_model->clump);
+        specskin_initialize_clump(trail_model->clumps[0]);
+        specskin_force_clipping_clump(trail_model->clumps[0], 1);
+        specskin_turn_off_specularity_on_clump(trail_model->clumps[0]);
 #endif
     }
 
@@ -1137,8 +1137,8 @@ static void start_weapon(WeaponDefinition* definition, MkObj* weapon,
                 weapon->bones[bone_index]->flags.calculation_locked = 1;
             }
         }
-        specskin_initialize_clump(weapon->clump);
-        specskin_force_clipping_clump(weapon->clump, 1);
+        specskin_initialize_clump(weapon->clumps[0]);
+        specskin_force_clipping_clump(weapon->clumps[0], 1);
     }
     obj_force_culling_off(weapon);
     start_cloth_bones(weapon);
@@ -1187,7 +1187,7 @@ static MkObj* load_weapon_reflection_common(
         return 0;
     }
 
-    SetupShadowPlayerPipeline(reflection->clump);
+    SetupShadowPlayerPipeline(reflection->clumps[0]);
     if (build_bones_tbl(reflection, definition->bone_tags) == 0) {
         if (reflection->hdr.instance != 0) {
             reflection->hdr.typed_vtbl->destroy(&reflection->hdr);

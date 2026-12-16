@@ -55,7 +55,7 @@ void get_storage_device_name_list(char** out) {
     for (i = 0; i < STORAGE_MAX_DEVICES; i++) {
         name = get_storage_device_name(i);
         if (strlen(name) == 0) {
-            name = (char*)get_device_reference_name(i);
+            name = get_device_reference_name(i);
         }
         out[i] = name;
     }
@@ -209,7 +209,7 @@ static inline char* storage_device_display_name(int device) {
     }
     name = get_storage_device_name(device);
     if (strlen(name) == 0) {
-        name = (char*)get_device_reference_name(device);
+        name = get_device_reference_name(device);
     }
     return name;
 }
@@ -223,7 +223,7 @@ char* get_right_storage_device_name(void) {
     }
     name = get_storage_device_name(device);
     if (strlen(name) == 0) {
-        name = (char*)get_device_reference_name(device);
+        name = get_device_reference_name(device);
     }
     return name;
 }

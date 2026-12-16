@@ -4,11 +4,11 @@
 #include "runtime/utils.h"
 
 struct TextTableInfo {
-    const char* (*strings)[NBC_LANGUAGE_COUNT];
+    char* (*strings)[NBC_LANGUAGE_COUNT];
     int count;
 };
 
-const char* nbc_general_text[][NBC_LANGUAGE_COUNT] = {
+char* nbc_general_text[][NBC_LANGUAGE_COUNT] = {
 #include "game/nbc_general_text.inc"
 };
 
@@ -52,9 +52,9 @@ int get_u8_bit(unsigned char* bits, int num_bits, int bit) {
     return (mask & bits[idx]) != 0;
 }
 
-const char* nbc_find_text(int index, int table) {
+char* nbc_find_text(int index, int table) {
     int language;
-    const char* (*strings)[NBC_LANGUAGE_COUNT];
+    char* (*strings)[NBC_LANGUAGE_COUNT];
 
     if (table < 0 || (unsigned int)table >= sizeof(text_table_info) / sizeof(text_table_info[0])) {
         return " ";

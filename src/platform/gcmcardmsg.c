@@ -245,7 +245,7 @@ void (*msg_routine_table[])(void) = {
     mcmsg_nothing,
 };
 
-const char* gc_mc_msg_text[GC_MC_MSG_COUNT][NBC_LANGUAGE_COUNT] = {
+char* gc_mc_msg_text[GC_MC_MSG_COUNT][NBC_LANGUAGE_COUNT] = {
 #include "platform/gcmcardmsg_text_literals.inc"
 };
 

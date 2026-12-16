@@ -676,7 +676,7 @@ void render_2d_objs(int layer) {
                 } else {
                     screen = 0;
                 }
-                if (screen != 0) {
+                if (screen) {
                     if (layer == obj->flag_bits.bit2) {
                         start_2d_render();
                         render_screen_obj(obj);
@@ -688,7 +688,7 @@ void render_2d_objs(int layer) {
                     } else {
                         str = 0;
                     }
-                    if (str != 0) {
+                    if (str) {
                         render_string_obj((StringObj*)obj);
                     } else {
                         if (vtbl == MK_VTABLE_ADDRESS(vtbl_screen_engine)) {

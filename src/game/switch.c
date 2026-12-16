@@ -374,7 +374,7 @@ static int angle_jump_scan_single_check(void) {
     if (player == 0) {
         return 0;
     }
-    state = player->slot.pdata->state;
+    state = player->pdata->state;
     if (state == 0x900) {
         return 0;
     }
@@ -393,16 +393,16 @@ static int angle_jump_scan_single_check(void) {
 }
 
 static inline void set_switch_player_globals(PlyrInfo* player) {
-    plyr_pdata = player->slot.pdata;
-    plyr_obj = player->slot.mirror_a;
-    his_obj = player->slot.pdata->his_obj;
+    plyr_pdata = player->pdata;
+    plyr_obj = player->mirror_a;
+    his_obj = player->pdata->his_obj;
 }
 
 static float angle_duck_scan(PlyrInfo* player) {
     int state;
 
     if (player != 0) {
-        state = player->slot.pdata->state;
+        state = player->pdata->state;
         if (state != 0x900 && state != 0x901) {
             if ((state & 0x4200) == 0) {
                 if (check_switch(player->pad_index, 0xE) &&
@@ -414,7 +414,7 @@ static float angle_duck_scan(PlyrInfo* player) {
                     xfer_proc(player->idle_proc, joy_duck_loop);
                 }
             }
-            player->slot.pdata->last_back_dash_tick = 0;
+            player->pdata->last_back_dash_tick = 0;
         }
     }
     return -1.0f;
@@ -461,7 +461,7 @@ static void dash_back_check(float direction) {
         if ((unsigned int)(exec_tick_ctr - plyr_pdata->last_back_dash_tick) < 13 &&
             direction * which_way_is_towards() < 0.0f &&
             !is_this_move_disabled_exec(0x6208)) {
-            if ((player->slot.pdata->state & 0x4200) == 0) {
+            if ((player->pdata->state & 0x4200) == 0) {
                 xfer_proc(idle_proc, joy_dash_back);
             }
         } else {

@@ -131,7 +131,7 @@ static int background_sounds[35] = {
 static float p_follow_camera(void);
 
 struct LightDefPoint camera_point_light = {
-    2, p_follow_camera, 3, {1.0f, 1.0f, 1.0f, 1.0f}, 8.0f, {0.0f, 3.0f, 0.0f},
+    {2, p_follow_camera, 3, {1.0f, 1.0f, 1.0f, 1.0f}}, 8.0f, {0.0f, 3.0f, 0.0f},
 };
 int footstep_frames[2][2] = {{20, 60}, {15, 37}};
 unsigned int filter_masks[6] = {0x6000, 0x10004, 0, 0x48, 0x220, 0x10};
@@ -512,7 +512,7 @@ float p_krypt_mode(void) {
     set_section_memory_scheme(7);
     proc = _create_mkproc_generic_bigstack(
         0x2001, KRYPT_MODE_PROC_PRIORITY, p_init_krypt_mode, sizeof(KryptPdata),
-        (MkHdr**)&krypt_pdata);
+        &krypt_pdata);
     if (proc != 0) {
         set_process_as_scriptable(proc);
         return -1.0f;
@@ -593,7 +593,7 @@ static float p_setup_krypt(void) {
     krypt_pdata->pfx_numbers->flag_bits.visible = 1;
 
     krypt_pdata->footstep_frame_index = 0;
-    light = load_light((LightDef*)&camera_point_light, &point_light_list, 0);
+    light = load_light(&camera_point_light.def, &point_light_list, 0);
     if (light != 0) {
         light->flags.airborne = 1;
     }
@@ -613,7 +613,7 @@ static float p_setup_krypt(void) {
     monitor_pdata = 0;
     if (_create_mkproc_generic_bigstack(
             0x8241, KRYPT_PROC_PRIORITY, p_monitor_krypt_characters,
-            sizeof(struct KryptCharacterMonitorPdata), (MkHdr**)&monitor_pdata) != 0 &&
+            sizeof(struct KryptCharacterMonitorPdata), &monitor_pdata) != 0 &&
         monitor_pdata != 0) {
         monitor_pdata->elapsed_ticks = 0;
         monitor_pdata->delay_ticks = 0;
@@ -1012,7 +1012,7 @@ void setup_tombstones(void) {
         fog_pdata = 0;
         if (_create_mkproc_generic_tinystack(
                 0x823a, 0x1f, p_fog_follow_camera, sizeof(*fog_pdata),
-                (MkHdr**)&fog_pdata) != 0 && fog_pdata != 0) {
+                &fog_pdata) != 0 && fog_pdata != 0) {
             fog_pdata->obj = &sobj->hdr;
             fog_pdata->obj_instance = sobj->hdr.instance;
         }
@@ -1757,7 +1757,7 @@ static void fade_fog_layer(int alpha_step) {
     pdata = 0;
     if (_create_mkproc_generic_tinystack(
             0x823F, KRYPT_PROC_PRIORITY, p_fade_fog, sizeof(struct KryptFogFadePdata),
-            (MkHdr**)&pdata) != 0 && pdata != 0) {
+            &pdata) != 0 && pdata != 0) {
         pdata->alpha_step = alpha_step;
     }
 }
@@ -2582,7 +2582,7 @@ static float p_monitor_krypt_characters(void) {
             proc = _create_mkproc_generic_bigstack(
                 0x8240, KRYPT_PROC_PRIORITY, p_run_character_animation,
                 sizeof(struct KryptCharacterAnimProcPdata),
-                (MkHdr**)&animation_pdata);
+                &animation_pdata);
             if (proc != 0 && animation_pdata != 0) {
                 zero_pdata_payload(sizeof(struct KryptCharacterAnimProcPdata),
                                    &animation_pdata->hdr);
@@ -2839,7 +2839,7 @@ float p_kontent(void) {
 
     set_section_memory_scheme(7);
     proc = _create_mkproc_generic_bigstack(0x2001, KRYPT_MODE_PROC_PRIORITY, p_kontent_setup, sizeof(struct KontentPdata),
-                                           (MkHdr**)&kontent_pdata);
+                                           &kontent_pdata);
     if (proc != 0) {
         return -1.0f;
     }

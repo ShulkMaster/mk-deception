@@ -351,7 +351,7 @@ const char* get_string_ext(const char** table, int max_id, int id) {
     return rows[id].langs[lang];
 }
 
-const char* get_string(int id) {
+char* get_string(int id) {
     int size;
     int lang;
     size = string_tbl_size;

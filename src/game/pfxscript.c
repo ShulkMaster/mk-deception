@@ -2162,12 +2162,12 @@ void load_effect_bank_with_context(char* name, LoadBgndCtx* context) {
         case 0x3000B:
             language = 0x10;
             owner = 1;
-            parent = g_game_info.plyr0.slot.mirror_a;
+            parent = g_game_info.plyr0.mirror_a;
             break;
         case 0x4000B:
             language = 0x11;
             owner = 2;
-            parent = g_game_info.plyr1.slot.mirror_a;
+            parent = g_game_info.plyr1.mirror_a;
             break;
         case 0xD003C:
             language = 0x11;
@@ -2195,12 +2195,12 @@ void load_effect_bank_with_context(char* name, LoadBgndCtx* context) {
         case 0x70036:
             language = 0x12;
             owner = 4;
-            parent = g_game_info.plyr0.slot.mirror_a;
+            parent = g_game_info.plyr0.mirror_a;
             break;
         case 0x70038:
             language = 0x13;
             owner = 4;
-            parent = g_game_info.plyr0.slot.mirror_a;
+            parent = g_game_info.plyr0.mirror_a;
             break;
         default:
             delete_script_environment(&load);

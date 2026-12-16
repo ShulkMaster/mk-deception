@@ -230,7 +230,7 @@ static inline void pz_fighter_create_projectile(
 
     if (_create_mkproc_generic_tinystack(
             0xC001, 0x1F, p_pz_fighter_projectile_launcher,
-            sizeof(struct PuzzleProjectile), (MkHdr**)&projectile) != 0 &&
+            sizeof(struct PuzzleProjectile), &projectile) != 0 &&
         projectile != 0) {
         MkPfx* effect;
         projectile->object =
@@ -374,10 +374,10 @@ static float p_present_control(void) {
     switch (present->state) {
     case 0:
         get_bone_world_pos(
-            present->owner->plyr_info->slot.mirror_a,
+            present->owner->plyr_info->mirror_a,
             0x1A, &bone_a);
         get_bone_world_pos(
-            present->owner->plyr_info->slot.mirror_a,
+            present->owner->plyr_info->mirror_a,
             0x1B, &bone_b);
         v3_sub_v3(&offset, &bone_b, &bone_a);
         offset.x = 0.5f * offset.x;
@@ -396,11 +396,11 @@ static float p_present_control(void) {
     case 4:
         get_bone_world_pos(
             present->owner->his_plyr_pdata
-                ->plyr_info->slot.mirror_a,
+                ->plyr_info->mirror_a,
             0x1A, &bone_a);
         get_bone_world_pos(
             present->owner->his_plyr_pdata
-                ->plyr_info->slot.mirror_a,
+                ->plyr_info->mirror_a,
             0x1B, &bone_b);
         v3_sub_v3(&offset, &bone_b, &bone_a);
         offset.x = 0.5f * offset.x;
@@ -429,11 +429,11 @@ static float p_present_control(void) {
     case 1:
         get_bone_world_pos(
             present->owner->his_plyr_pdata
-                ->plyr_info->slot.mirror_a,
+                ->plyr_info->mirror_a,
             0x1A, &bone_a);
         get_bone_world_pos(
             present->owner->his_plyr_pdata
-                ->plyr_info->slot.mirror_a,
+                ->plyr_info->mirror_a,
             0x1B, &bone_b);
         v3_sub_v3(&offset, &bone_b, &bone_a);
         offset.x = 0.5f * offset.x;
@@ -480,7 +480,7 @@ static float pz_fighter_present_on_attackers_hand(void) {
 
     if (_create_mkproc_generic_tinystack(
             0xC001, 0x1F, p_present_control,
-            sizeof(struct PuzzlePresentState), (MkHdr**)&present) != 0 &&
+            sizeof(struct PuzzlePresentState), &present) != 0 &&
         present != 0) {
         present->state = 0;
         g_pz_fighters_engine.present = present;
@@ -817,7 +817,7 @@ void pz_fighter_reaction_xfer_him(int reaction) {
 
     if (hold_proc != 0) {
         release_other_player();
-        if (plyr_pdata == g_game_info.plyr0.slot.pdata) {
+        if (plyr_pdata == g_game_info.plyr0.pdata) {
             xfer_player_proc(g_game_info.plyr1.idle_proc, j_exit);
         } else {
             xfer_player_proc(g_game_info.plyr0.idle_proc, j_exit);
@@ -886,7 +886,7 @@ void pz_fighter_force_reaction_in_ticks(int reaction, int ticks) {
 
     if (_create_mkproc_generic_tinystack(
             0xC001, 0x1F, p_force_reaction,
-            sizeof(struct PuzzleReactionDelayPdata), (MkHdr**)&pdata) != 0 &&
+            sizeof(struct PuzzleReactionDelayPdata), &pdata) != 0 &&
         pdata != 0) {
         pdata->ticks = ticks;
         pdata->reaction = reaction;
@@ -2110,7 +2110,7 @@ void pz_fighter_shake_camera(int duration, float strength) {
     g_pz_cam_already_shaking = 1;
     if (_create_mkproc_generic_tinystack(
             0x1007, 0x1E, p_pz_shake_camera,
-            sizeof(CameraShakePdata), (MkHdr**)&pdata) != 0) {
+            sizeof(CameraShakePdata), &pdata) != 0) {
         pdata->count = duration;
         pdata->strength = strength;
     }

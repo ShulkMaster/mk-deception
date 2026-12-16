@@ -108,7 +108,7 @@ void do_lightning_strike(PlyrInfo* owner, Vec* position) {
     struct LightningPdata* pdata;
 
     if (_create_mkproc_generic_tinystack(0x2099, 0x1F, p_lightning_strike_effect, sizeof(struct LightningPdata),
-                                         (MkHdr**)&pdata) == 0) {
+                                         &pdata) == 0) {
         return;
     }
     pdata->position.x = position->x;

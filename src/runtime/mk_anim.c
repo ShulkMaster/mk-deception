@@ -256,7 +256,7 @@ static inline void subtract_script_loop_offset(
     *angle = norm_angle(*angle);
 }
 
-static inline void _alloc_frame_ptrs(AnimPdata* anim) {
+static void _alloc_frame_ptrs(AnimPdata* anim) {
     void** track_data;
     AnimScript* script;
     int track_count;
@@ -624,7 +624,7 @@ BoneMatcherState* start_bone_matcher(
         0x15,
         p_bone_matcher,
         sizeof(BoneMatcherState),
-        (MkHdr**)&matcher);
+        &matcher);
     if (matcher == 0) {
         goto done;
     }
@@ -2990,7 +2990,7 @@ int build_bones_tbl(MkObj* obj, const int* tags) {
         return 1;
     }
 
-    hierarchy = get_hierarchy(obj->clump);
+    hierarchy = get_hierarchy(obj->clumps[0]);
     if (hierarchy == 0) {
         return 0;
     }
@@ -3088,13 +3088,13 @@ static void process_obj_bones(MkObj* obj, int* tags) {
     int first_root;
     MkBone* parent;
 
-    hierarchy = get_hierarchy(obj->clump);
+    hierarchy = get_hierarchy(obj->clumps[0]);
     if (hierarchy == 0) {
         return;
     }
     hierarchy->flags |= 0x4000;
     RpClumpForAllAtomics(
-        obj->clump,
+        obj->clumps[0],
         atomic_set_HAnimHierarchy,
         hierarchy);
 
@@ -3188,7 +3188,7 @@ static void process_obj_bones(MkObj* obj, int* tags) {
 
         context.bone_index = i;
         RpClumpForAllAtomics(
-            obj->clump, ScanForBone_callback, &context);
+            obj->clumps[0], ScanForBone_callback, &context);
         scan_matrix = context.matrix;
         if (scan_matrix != 0) {
             bone->bind_offset.x = -scan_matrix->pos.x;

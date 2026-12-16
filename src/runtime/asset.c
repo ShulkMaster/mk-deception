@@ -57,7 +57,7 @@ static MkObj* _load_model(SecSlotFileEntry* entry, int member_index,
         }
     }
     if (object != NULL && transl != 0)
-        RpClumpForAllAtomics(object->clump, set_transl_callback, NULL);
+        RpClumpForAllAtomics(object->clumps[0], set_transl_callback, NULL);
     return object;
 }
 
@@ -193,7 +193,7 @@ MkObj* load_named_model_for_bgnd(const char* name, int object_type, int transl) 
     MkObj* object = load_named_slot_member(0x2001E, name, object_type, transl);
     if (object != NULL) {
         if (transl != 0)
-            RpClumpForAllAtomics(object->clump, set_transl_callback, NULL);
+            RpClumpForAllAtomics(object->clumps[0], set_transl_callback, NULL);
         return object;
     }
     return NULL;
@@ -202,13 +202,12 @@ MkObj* load_named_model_for_bgnd(const char* name, int object_type, int transl) 
 unsigned int get_artid_of_named_item_in_slot(
     int handle, const char* name, int unused) {
     int file_count;
-    int file_index;
     SecSlotFileEntry* entry;
+    int file_index;
     unsigned int member_index;
 
     file_count = get_slot_file_count(handle);
-    file_index = 1;
-    while (file_index <= file_count) {
+    for (file_index = 1; file_index <= file_count; file_index++) {
         entry = get_nth_sec_slot_file_from_handle(handle, file_index);
         if (entry->section_info->type == SEC_FILE_TYPE_ART) {
             member_index = get_offset_of_named_item(entry, name);
@@ -217,7 +216,6 @@ unsigned int get_artid_of_named_item_in_slot(
                        (member_index & 0xFFFFu);
             }
         }
-        file_index += 1;
     }
     return 0;
 }
@@ -576,9 +574,10 @@ static AniTextureControl* _get_wiff(SecSlotFileEntry* entry,
                                     unsigned int offset) {
     AniTextureControl* control = get_ani_texture_control();
     unsigned int frame;
-    struct WiffTextureSequence* sequence;
     int texture_base;
-    unsigned int member_index;
+    RwTexture* texture;
+    RwTexture* alpha_texture;
+    struct WiffTextureSequence* sequence;
     if (control == NULL) return NULL;
     sequence = (struct WiffTextureSequence*)(entry->buffer + offset);
     set_ani_texture_framerate(control, 1.0f);
@@ -590,9 +589,8 @@ static AniTextureControl* _get_wiff(SecSlotFileEntry* entry,
         }
     }
     texture_base += sequence->first_texture;
-    member_index = texture_base;
     for (frame = 0; frame < sequence->frame_count; frame++) {
-        RwTexture* texture = entry->members[member_index++].data_or_texture;
+        texture = entry->members[texture_base++].data_or_texture;
         if (texture == NULL) {
             destroy_ani_texture_control(control);
             return NULL;
@@ -607,19 +605,20 @@ static AniTextureControl* _get_wiff(SecSlotFileEntry* entry,
                 (texture->filter_flags & 0xFFFF00FF) | 0x3300;
         set_ani_texture_rwtexture(control, frame, texture);
         if (sequence->has_alpha != 0) {
-            texture = entry->members[member_index++].data_or_texture;
-            if (texture == NULL) {
+            alpha_texture = entry->members[texture_base++].data_or_texture;
+            if (alpha_texture == NULL) {
                 destroy_ani_texture_control(control);
                 return NULL;
             }
-            texture->filter_flags = (texture->filter_flags & 0xFFFFFF00) | 2;
-            if (is_raster_power_of_two(texture->raster))
-                texture->filter_flags =
-                    (texture->filter_flags & 0xFFFF00FF) | 0x1100;
+            alpha_texture->filter_flags =
+                (alpha_texture->filter_flags & 0xFFFFFF00) | 2;
+            if (is_raster_power_of_two(alpha_texture->raster))
+                alpha_texture->filter_flags =
+                    (alpha_texture->filter_flags & 0xFFFF00FF) | 0x1100;
             else
-                texture->filter_flags =
-                    (texture->filter_flags & 0xFFFF00FF) | 0x3300;
-            set_ani_texture_rwtexture_a(control, frame, texture);
+                alpha_texture->filter_flags =
+                    (alpha_texture->filter_flags & 0xFFFF00FF) | 0x3300;
+            set_ani_texture_rwtexture_a(control, frame, alpha_texture);
             ani_texture_has_alpha_frames(control);
         }
     }
@@ -648,7 +647,7 @@ static RwTexture* CreateNamedTextureFromStreamImage(RWbastreamUnk02* stream) {
 
     tex = NULL;
     RwStreamRead(stream, &namelen, sizeof(namelen));
-    if (namelen != 0) {
+    if (namelen) {
         RwStreamRead(stream, name_buf, namelen);
     }
     name_buf[namelen] = 0;
@@ -773,7 +772,7 @@ MkObj* load_model_from_slot_transl(int handle, unsigned int art_oid,
         }
     }
     if (object != NULL) {
-        RpClumpForAllAtomics(object->clump, set_transl_callback, NULL);
+        RpClumpForAllAtomics(object->clumps[0], set_transl_callback, NULL);
     }
     return object;
 }

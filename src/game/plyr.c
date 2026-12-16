@@ -266,7 +266,7 @@ void tag_team_activate_player(MkObj* object, int active) {
     RwLLLink* link;
     RwLLLink* sentinel;
 
-    clump = object->clump;
+    clump = object->clumps[0];
     if (clump == 0) {
         return;
     }
@@ -328,7 +328,7 @@ static inline void plyr_start_script_in_slot(
 
     proc = _create_mkproc_generic_tinystack(
         proc_id, 0x1F, p_plyr_script_in_proc, sizeof(*pdata),
-        (MkHdr**)&pdata);
+        &pdata);
     if (proc != 0 && pdata != 0) {
         pdata->script = owner->cmo;
         pdata->func_index = function;
@@ -348,7 +348,7 @@ void plyr_start_script_in_proc(int proc_id, unsigned int function) {
     pdata = 0;
     proc = _create_mkproc_generic_tinystack(
         proc_id, 0x1F, p_plyr_script_in_proc, sizeof(*pdata),
-        (MkHdr**)&pdata);
+        &pdata);
     if (proc != 0 && pdata != 0) {
         pdata->script = plyr_pdata->cmo;
         pdata->func_index = function;
@@ -415,7 +415,7 @@ MkObj* plyr_pdata_get_his_obj(PlyrPdata* pdata) {
 }
 
 MkObj* plyr_pdata_get_plyr_obj(PlyrPdata* pdata) {
-    return pdata->plyr_info->slot.mirror_a;
+    return pdata->plyr_info->mirror_a;
 }
 
 PlyrPdata* plyr_pdata_get_his_plyr_pdata(PlyrPdata* pdata) {
@@ -444,20 +444,20 @@ PlyrPdata* get_his_plyr_pdata(void) {
 
 PlyrPdata* get_plyr_pdata_plyr_num(int player) {
     if (player == 0) {
-        return g_game_info.plyr0.slot.pdata;
+        return g_game_info.plyr0.pdata;
     }
     if (player == 1) {
-        return g_game_info.plyr1.slot.pdata;
+        return g_game_info.plyr1.pdata;
     }
     return 0;
 }
 
 MkObj* get_plyr_obj_plyr_num(int player) {
     if (player == 0) {
-        return g_game_info.plyr0.slot.mirror_a;
+        return g_game_info.plyr0.mirror_a;
     }
     if (player == 1) {
-        return g_game_info.plyr1.slot.mirror_a;
+        return g_game_info.plyr1.mirror_a;
     }
     return 0;
 }
@@ -699,7 +699,7 @@ void start_baraka_blades_monitor(void) {
     struct BarakaBladesPdata* controller = 0;
     MkProc* proc = _create_mkproc_generic_nostack(
         0xC003, 0x1F, p_baraka_blades_controller,
-        sizeof(struct BarakaBladesPdata), (MkHdr**)&controller);
+        sizeof(struct BarakaBladesPdata), &controller);
 
     if (proc != 0) {
         plyr_pdata->baraka_blades_monitor = proc;
@@ -726,17 +726,17 @@ void start_baraka_blades_monitor(void) {
 static float p_baraka_blades_controller(void) {
     struct BarakaBladesPdata* blades = (struct BarakaBladesPdata*)apdata;
     MkBone* blade;
+    Vec* scale;
     float value;
-    float step;
 
     blade = blades->blade_a;
-    value = blade->scale.x;
+    scale = &blade->scale;
+    value = scale->x;
     if (value != blades->blade_a_target) {
-        blade->scale.x = value + blades->blade_a_step;
-        step = blades->blade_a_step;
-        if ((step > 0.0f &&
+        scale->x = value + blades->blade_a_step;
+        if ((blades->blade_a_step > 0.0f &&
              blades->blade_a->scale.x > blades->blade_a_target) ||
-            (step < 0.0f &&
+            (blades->blade_a_step < 0.0f &&
              blades->blade_a->scale.x < blades->blade_a_target)) {
             blades->blade_a->scale.x = blades->blade_a_target;
             if (blades->blade_a_target != 0.0f) {
@@ -745,13 +745,13 @@ static float p_baraka_blades_controller(void) {
         }
     }
     blade = blades->blade_b;
-    value = blade->scale.x;
+    scale = &blade->scale;
+    value = scale->x;
     if (value != blades->blade_b_target) {
-        blade->scale.x = value + blades->blade_b_step;
-        step = blades->blade_b_step;
-        if ((step > 0.0f &&
+        scale->x = value + blades->blade_b_step;
+        if ((blades->blade_b_step > 0.0f &&
              blades->blade_b->scale.x > blades->blade_b_target) ||
-            (step < 0.0f &&
+            (blades->blade_b_step < 0.0f &&
              blades->blade_b->scale.x < blades->blade_b_target)) {
             blades->blade_b->scale.x = blades->blade_b_target;
             if (blades->blade_b_target != 0.0f) {
@@ -769,7 +769,7 @@ void start_baraka_jaw_monitor(void) {
     destroy_mkprocs_pid(0xC002);
     monitor = _create_mkproc_generic_bigstack(
         0xC002, 0x12, p_baraka_jaw_controller, sizeof(struct BarakaJawPdata),
-        (MkHdr**)&jaw);
+        &jaw);
     if (monitor != 0) {
         jaw->animation = plyr_anim_pdata;
         jaw->animation_instance = plyr_anim_pdata->hdr.instance;
@@ -875,7 +875,9 @@ void add_facial_damage(float amount) {
     if (get_ani_texture_numframes(texture) - 1 > 3 &&
         player->facial_damage >= 1.0f) {
         set_ani_texture_frame(texture, 4);
-    } else if (player->facial_damage > 0.85f) {
+        return;
+    }
+    if (player->facial_damage > 0.85f) {
         set_ani_texture_frame(texture, 3);
     } else if (player->facial_damage > 0.5f) {
         set_ani_texture_frame(texture, 2);
@@ -990,14 +992,14 @@ void show_player(PlyrPdata* player) {
 
     info = player->plyr_info;
     if ((g_game_info.section->flags70 & 8) != 0 &&
-        info->slot.mirror_b != 0) {
-        unhide_obj(info->slot.mirror_b);
+        info->mirror_b != 0) {
+        unhide_obj(info->mirror_b);
     }
     info = player->plyr_info;
     if ((g_game_info.section->flags70 & 1) != 0 &&
-        info->slot.pdata != 0 &&
-        info->slot.pdata->shadowbox != 0) {
-        unhide_obj(info->slot.pdata->shadowbox);
+        info->pdata != 0 &&
+        info->pdata->shadowbox != 0) {
+        unhide_obj(info->pdata->shadowbox);
     }
 }
 
@@ -1019,11 +1021,11 @@ void hide_player(PlyrPdata* player, int hide_weapons) {
 
     hide_player_extras(player);
 
-    if (player->plyr_info->slot.mirror_b != 0) {
-        hide_obj(player->plyr_info->slot.mirror_b);
+    if (player->plyr_info->mirror_b != 0) {
+        hide_obj(player->plyr_info->mirror_b);
     }
-    if (player->plyr_info->slot.mirror_b != 0) {
-        hide_obj(player->plyr_info->slot.pdata->shadowbox);
+    if (player->plyr_info->mirror_b != 0) {
+        hide_obj(player->plyr_info->pdata->shadowbox);
     }
 }
 
@@ -1042,10 +1044,10 @@ void move_player(
     object->ang.z = angles->z;
     update_obj_pos(object);
     obj_translate_cloth(object, &translation);
-    if (object == g_game_info.plyr0.slot.mirror_a) {
-        set_constrain_last_pos(g_game_info.plyr0.slot.pdata->plyr_num, position);
+    if (object == g_game_info.plyr0.mirror_a) {
+        set_constrain_last_pos(g_game_info.plyr0.pdata->plyr_num, position);
     } else {
-        set_constrain_last_pos(g_game_info.plyr1.slot.pdata->plyr_num, position);
+        set_constrain_last_pos(g_game_info.plyr1.pdata->plyr_num, position);
     }
 }
 
@@ -1082,7 +1084,7 @@ int load_plyr_model_async(int player, int char_id, const int* flags) {
     pid = player + LOAD_PLYR_MODEL_PID;
     destroy_mkprocs_pid(pid);
     if (_create_mkproc_generic_bigstack(
-            pid, 0x1F, p_load_plyr_model_async, sizeof(struct LoadPlyrModelPdata), (MkHdr**)&pdata) == 0) {
+            pid, 0x1F, p_load_plyr_model_async, sizeof(struct LoadPlyrModelPdata), &pdata) == 0) {
         return 0;
     }
 
@@ -1254,7 +1256,7 @@ int load_player_style_scripts(PlyrPdata* pdata) {
                 if (is_weapon_style(pdata->weapon_styles[index]) != 0) {
                     load_style_weapons(
                         pdata->weapon_styles[index],
-                        pdata->plyr_info->slot.mirror_a);
+                        pdata->plyr_info->mirror_a);
                 }
                 generate_ai_table_moveset(
                     pdata->weapon_styles[index]);
@@ -1317,8 +1319,8 @@ static inline void pw_plyr_inline(void) {
     plyr_lefthand_anim_proc = hand_proc;
     hand_proc = MK_LIVE(plyr_pdata->right_hand_anim.proc, plyr_pdata->right_hand_anim.instance);
     plyr_righthand_anim_proc = hand_proc;
-    if (g_game_info.plyr0.slot.mirror_a != 0 &&
-        g_game_info.plyr1.slot.mirror_a != 0) {
+    if (g_game_info.plyr0.mirror_a != 0 &&
+        g_game_info.plyr1.mirror_a != 0) {
         his_obj = plyr_pdata->his_obj;
         his_pdata = plyr_pdata->his_plyr_pdata;
     }
@@ -1330,11 +1332,11 @@ void pw_plyr(void) {
 
 float p_plyr_aux(void) {
     if (aproc->pid == 0x100A) {
-        if (g_game_info.plyr1.slot.mirror_a == 0) {
+        if (g_game_info.plyr1.mirror_a == 0) {
             return 1.0f;
         }
     } else {
-        if (g_game_info.plyr0.slot.mirror_a == 0) {
+        if (g_game_info.plyr0.mirror_a == 0) {
             return 1.0f;
         }
     }
@@ -1436,7 +1438,7 @@ float p_plyr_start(void) {
         shadow = load_named_model_from_slot(
             shadow_slot, "REFLECT", 0x5002, 0);
         if (shadow != 0) {
-            SetupShadowPlayerPipeline(shadow->clump);
+            SetupShadowPlayerPipeline(shadow->clumps[0]);
             build_bones_tbl(shadow, shadow_bones);
             pull_bone_hierarchy_mkobj(shadow);
             if ((g_game_info.section->flags70 & 1) != 0) {
@@ -1461,9 +1463,9 @@ float p_plyr_start(void) {
         }
     }
     if (aproc->pid == 0x1001) {
-        g_game_info.plyr0.slot.mirror_b = shadow;
+        g_game_info.plyr0.mirror_b = shadow;
     } else {
-        g_game_info.plyr1.slot.mirror_b = shadow;
+        g_game_info.plyr1.mirror_b = shadow;
     }
 
     if (plyr_pdata->plyr_info->flags_14_bits.alternate_costume) {
@@ -1479,27 +1481,27 @@ float p_plyr_start(void) {
     }
 
     if (aproc->pid == 0x1001) {
-        while (g_game_info.plyr1.slot.mirror_a == 0 ||
-               g_game_info.plyr1.slot.pdata == 0) {
+        while (g_game_info.plyr1.mirror_a == 0 ||
+               g_game_info.plyr1.pdata == 0) {
             _mkproc_sleep_ticks = 2.0f;
             aproc->vtbl->sleep();
         }
         plyr_pdata->player_proc_latch.proc = g_game_info.plyr1.idle_proc;
         plyr_pdata->player_proc_latch.instance =
             g_game_info.plyr1.idle_proc->instance;
-        plyr_pdata->his_plyr_pdata = g_game_info.plyr1.slot.pdata;
-        plyr_pdata->his_obj = g_game_info.plyr1.slot.mirror_a;
+        plyr_pdata->his_plyr_pdata = g_game_info.plyr1.pdata;
+        plyr_pdata->his_obj = g_game_info.plyr1.mirror_a;
     } else {
-        while (g_game_info.plyr0.slot.mirror_a == 0 ||
-               g_game_info.plyr0.slot.pdata == 0) {
+        while (g_game_info.plyr0.mirror_a == 0 ||
+               g_game_info.plyr0.pdata == 0) {
             _mkproc_sleep_ticks = 2.0f;
             aproc->vtbl->sleep();
         }
         plyr_pdata->player_proc_latch.proc = g_game_info.plyr0.idle_proc;
         plyr_pdata->player_proc_latch.instance =
             g_game_info.plyr0.idle_proc->instance;
-        plyr_pdata->his_plyr_pdata = g_game_info.plyr0.slot.pdata;
-        plyr_pdata->his_obj = g_game_info.plyr0.slot.mirror_a;
+        plyr_pdata->his_plyr_pdata = g_game_info.plyr0.pdata;
+        plyr_pdata->his_obj = g_game_info.plyr0.mirror_a;
     }
 
     pw_plyr_inline();
@@ -1534,28 +1536,28 @@ void plyr_turn_on_shadowbox(PlyrInfo* player) {
     if ((g_game_info.section->flags70 & 1) == 0) {
         return;
     }
-    fighter = player->slot.pdata;
+    fighter = player->pdata;
     if (fighter != 0 && fighter->shadowbox != 0) {
         unhide_obj(fighter->shadowbox);
     }
 }
 
 void plyr_turn_off_shadowbox(PlyrInfo* player) {
-    if (player->slot.mirror_b != 0) {
-        hide_obj(player->slot.pdata->shadowbox);
+    if (player->mirror_b != 0) {
+        hide_obj(player->pdata->shadowbox);
     }
 }
 
 void plyr_turn_on_mirrorguy(PlyrInfo* player) {
     if ((g_game_info.section->flags70 & 8) != 0 &&
-        player->slot.mirror_b != 0) {
-        unhide_obj(player->slot.mirror_b);
+        player->mirror_b != 0) {
+        unhide_obj(player->mirror_b);
     }
 }
 
 void plyr_turn_off_mirrorguy(PlyrInfo* player) {
-    if (player->slot.mirror_b != 0) {
-        hide_obj(player->slot.mirror_b);
+    if (player->mirror_b != 0) {
+        hide_obj(player->mirror_b);
     }
 }
 
@@ -1591,53 +1593,53 @@ void delete_player(int player_index) {
     } else {
         return;
     }
-    if (player->slot.pdata != 0) {
-        object = MK_HDR_LIVE(player->slot.pdata->tracked_obj.obj, player->slot.pdata->tracked_obj.instance);
+    if (player->pdata != 0) {
+        object = MK_HDR_LIVE(player->pdata->tracked_obj.obj, player->pdata->tracked_obj.instance);
 
         if (object != 0) {
-            MkObj* mirror = player->slot.mirror_a;
+            MkObj* mirror = player->mirror_a;
             if (object == mirror) {
                 if (mirror->hdr.instance != 0) {
                     mirror->hdr.typed_vtbl->destroy(&mirror->hdr);
                 }
-                player->slot.mirror_a = 0;
+                player->mirror_a = 0;
             }
-            player->slot.pdata->tracked_obj.obj = 0;
-            player->slot.pdata->tracked_obj.instance = 0;
-            if (player->slot.mirror_b != 0) {
-                MkHdr* shadow = (MkHdr*)player->slot.mirror_b;
+            player->pdata->tracked_obj.obj = 0;
+            player->pdata->tracked_obj.instance = 0;
+            if (player->mirror_b != 0) {
+                MkHdr* shadow = (MkHdr*)player->mirror_b;
                 if (shadow->instance != 0) {
                     shadow->typed_vtbl->destroy(shadow);
                 }
-                player->slot.mirror_b = 0;
-                TearDownShadow(player->slot.pdata);
+                player->mirror_b = 0;
+                TearDownShadow(player->pdata);
                 destroy_mkprocs_pid(shadow_pid);
             }
         }
 
-        if (player->slot.pdata->plyr_num == 0) {
+        if (player->pdata->plyr_num == 0) {
             destroy_mkprocs_pid(0xC028);
         } else {
             destroy_mkprocs_pid(0xC029);
         }
 
-        pdata = player->slot.pdata;
+        pdata = player->pdata;
         object = MK_HDR_LIVE(pdata->sidekick_obj, pdata->sidekick_instance);
 
         if (object != 0) {
             if (object->hdr.instance != 0) {
                 object->hdr.typed_vtbl->destroy(&object->hdr);
             }
-            player->slot.pdata->sidekick_obj = 0;
-            player->slot.pdata->sidekick_instance = 0;
+            player->pdata->sidekick_obj = 0;
+            player->pdata->sidekick_instance = 0;
         }
-        sidekick_player = player->slot.pdata->plyr_num;
+        sidekick_player = player->pdata->plyr_num;
         if (sidekick_player == 0) {
             destroy_mkprocs_pid(0xC028);
         } else {
             destroy_mkprocs_pid(0xC029);
         }
-        pdata = player->slot.pdata;
+        pdata = player->pdata;
         if (pdata->instance != 0) {
             ((MkHdr*)pdata)->typed_vtbl->destroy((MkHdr*)pdata);
         }
@@ -1646,7 +1648,7 @@ void delete_player(int player_index) {
         } else {
             destroy_mkprocs_pid(0xC029);
         }
-        player->slot.pdata = 0;
+        player->pdata = 0;
         destroy_mkprocs_pid(player->idle_proc->pid);
         destroy_mkprocs_pid(player->field_68->pid);
         destroy_mkprocs_pid(0x1003);
@@ -1689,7 +1691,7 @@ void delete_player(int player_index) {
     } while (0)
 
 static inline void setup_player_movesets(PlyrPdata* pdata) {
-    int moveset_base = pdata == g_game_info.plyr0.slot.pdata ? 0 : 3;
+    int moveset_base = pdata == g_game_info.plyr0.pdata ? 0 : 3;
     int index;
 
     for (index = 0; index < sizeof(pdata->weapon_styles) / sizeof(pdata->weapon_styles[0]); index++) {
@@ -1769,10 +1771,10 @@ static void setup_plyr_anims(PlyrPdata* pdata) {
 static void load_player_anim_files(PlyrPdata* pdata) {
     const char* section_name;
     MkFileInfo* section;
-    int index;
     int slot;
+    int index;
 
-    if (pdata == g_game_info.plyr0.slot.pdata) {
+    if (pdata == g_game_info.plyr0.pdata) {
         slot = 0x3000C;
     } else {
         slot = 0x4000C;
@@ -1854,8 +1856,8 @@ static inline MkObj* load_plyr_model(PlyrPdata* pdata, int pid) {
 static inline void init_player_facial_damage(PlyrInfo* player) {
     int art_slot;
     const char* face_texture;
-    PlyrPdata* pdata = player->slot.pdata;
-    MkObj* object = player->slot.mirror_a;
+    PlyrPdata* pdata = player->pdata;
+    MkObj* object = player->mirror_a;
     FighterRuntimeData* runtime;
     AniTextureControl* texture;
     unsigned int face_art_id;
@@ -1893,7 +1895,7 @@ static inline void init_player_facial_damage(PlyrInfo* player) {
         return;
     }
     texture = append_wiff_to_clump_material(
-        art_slot, face_art_id, object->clump,
+        art_slot, face_art_id, object->clumps[0],
         face_texture);
     if (texture == 0) {
         return;
@@ -1909,23 +1911,23 @@ static inline void init_player_facial_damage(PlyrInfo* player) {
 }
 
 static inline void load_player_particle_banks(PlyrInfo* player) {
-    const char* const* effect_banks;
+    char** effect_banks;
     int index;
     LoadBgndCtx effect_context;
 
     effect_banks = player->flags_14_bits.alternate_costume
-        ? player->slot.pdata->runtime_data->alternate_effect_banks
-        : player->slot.pdata->runtime_data->effect_banks;
+        ? player->pdata->runtime_data->alternate_effect_banks
+        : player->pdata->runtime_data->effect_banks;
     if (effect_banks != 0) {
         effect_context.art_id =
             player->plyr_num == 0 ? 0x3000B : 0x4000B;
-        effect_context.bgnd_obj = player->slot.mirror_a;
+        effect_context.bgnd_obj = player->mirror_a;
         effect_context.field_08 = player;
-        active_cmdscript->mko = player->slot.pdata->cmo;
+        active_cmdscript->mko = player->pdata->cmo;
         active_cmdscript->mko->load_ctx = &effect_context;
         index = 0;
         while (effect_banks[index] != 0) {
-            load_effect_bank((char*)effect_banks[index]);
+            load_effect_bank(effect_banks[index]);
             index++;
         }
         active_cmdscript->mko->load_ctx = 0;
@@ -1965,35 +1967,35 @@ void create_player(int player_index, PlyrInfo* player) {
 
     player_proc = mkproc_get_bigstack_for_animation();
     if (player_proc != 0) {
-        player->slot.pdata = get_mkpdata_plyr();
+        player->pdata = get_mkpdata_plyr();
         player_proc = create_mkproc(
             8, player_proc, player_pid, player_sleep_forever,
-            (MkHdr*)player->slot.pdata);
+            (MkHdr*)player->pdata);
         set_process_as_scriptable(player_proc);
     }
     player->idle_proc = player_proc;
 
-    player->slot.pdata->own_player_proc = player->idle_proc;
-    player->slot.pdata->own_player_proc_instance =
+    player->pdata->own_player_proc = player->idle_proc;
+    player->pdata->own_player_proc_instance =
         player->idle_proc->instance;
-    player->slot.pdata->plyr_info = player;
-    player->slot.pdata->mirror_slots = 0;
+    player->pdata->plyr_info = player;
+    player->pdata->mirror_slots = 0;
 
     aux_proc = mkproc_get_nostack_for_animation();
     if (aux_proc != 0) {
         aux_proc = create_mkproc(
             8, aux_proc, aux_pid, player_sleep_forever,
-            (MkHdr*)player->slot.pdata);
+            (MkHdr*)player->pdata);
     }
     player->field_68 = aux_proc;
-    player->slot.pdata->aux_player_proc = player->field_68;
-    player->slot.pdata->aux_player_proc_instance =
+    player->pdata->aux_player_proc = player->field_68;
+    player->pdata->aux_player_proc_instance =
         player->field_68->instance;
-    player->slot.pdata->saved_anim.script = 0;
-    player->slot.pdata->plyr_num = player_index;
+    player->pdata->saved_anim.script = 0;
+    player->pdata->plyr_num = player_index;
     player->plyr_num = player_index;
     plyr_pdata = 0;
-    player->slot.pdata->character_id = player->player_index;
+    player->pdata->character_id = player->player_index;
 
     if (player->flags_14_bits.alternate_costume) {
         load_ssf(global_player_data[player->player_index].alternate_model_files);
@@ -2001,71 +2003,71 @@ void create_player(int player_index, PlyrInfo* player) {
         load_ssf(global_player_data[player->player_index].model_files);
     }
 
-    if (load_player_script(player->slot.pdata) == 0) {
+    if (load_player_script(player->pdata) == 0) {
         delete_player(player->idle_proc->pid);
         return;
     }
 
-    object = load_plyr_model(player->slot.pdata, player->idle_proc->pid);
-    player->slot.mirror_a = object;
-    if (player->slot.mirror_a == 0) {
+    object = load_plyr_model(player->pdata, player->idle_proc->pid);
+    player->mirror_a = object;
+    if (player->mirror_a == 0) {
         return;
     }
 
-    player->slot.pdata->tracked_obj.obj = player->slot.mirror_a;
-    player->slot.pdata->tracked_obj.instance =
-        player->slot.mirror_a->hdr.instance;
+    player->pdata->tracked_obj.obj = player->mirror_a;
+    player->pdata->tracked_obj.instance =
+        player->mirror_a->hdr.instance;
     init_player_facial_damage(player);
 
-    player->slot.mirror_a->flags.gravity_enabled = 1;
-    player->slot.mirror_a->flags.rotation_enabled = 1;
-    player->slot.pdata->tracked_obj.obj = player->slot.mirror_a;
-    player->slot.pdata->tracked_obj.instance =
-        player->slot.mirror_a->hdr.instance;
-    player->slot.mirror_a->flags.bit09_4 = 1;
-    player->slot.mirror_a->flags.launched = 1;
-    player->slot.mirror_a->flags.tightrope_restricted = 1;
-    player->slot.mirror_a->flags.face_opponent = 0;
-    player->slot.mirror_a->flags.weapon_effect = 1;
-    player->slot.mirror_a->flipped_bone_map = &flipped_human_bones;
+    player->mirror_a->flags.gravity_enabled = 1;
+    player->mirror_a->flags.rotation_enabled = 1;
+    player->pdata->tracked_obj.obj = player->mirror_a;
+    player->pdata->tracked_obj.instance =
+        player->mirror_a->hdr.instance;
+    player->mirror_a->flags.bit09_4 = 1;
+    player->mirror_a->flags.launched = 1;
+    player->mirror_a->flags.tightrope_restricted = 1;
+    player->mirror_a->flags.face_opponent = 0;
+    player->mirror_a->flags.weapon_effect = 1;
+    player->mirror_a->flipped_bone_map = &flipped_human_bones;
     player->life = 1.0f;
 
-    setup_plyr_anims(player->slot.pdata);
-    player->slot.mirror_a->light_flags = 0x100C;
-    obj_create_sobjs(player->slot.mirror_a);
-    specskin_initialize_clump(player->slot.mirror_a->clump);
+    setup_plyr_anims(player->pdata);
+    player->mirror_a->light_flags = 0x100C;
+    obj_create_sobjs(player->mirror_a);
+    specskin_initialize_clump(player->mirror_a->clumps[0]);
     if (player->flags_14_bits.alternate_costume) {
-        build_bones_tbl(player->slot.mirror_a,
-                        player->slot.pdata->runtime_data
+        build_bones_tbl(player->mirror_a,
+                        player->pdata->runtime_data
                             ->alternate_bone_tags);
         plyr_obj_load_bld_data(
-            player->slot.pdata, &player->slot.pdata->blood_model,
-            player->slot.mirror_a, "ALT_BLOODPATH");
+            player->pdata, &player->pdata->blood_model,
+            player->mirror_a, "ALT_BLOODPATH");
     } else {
-        build_bones_tbl(player->slot.mirror_a,
-                        player->slot.pdata->runtime_data
+        build_bones_tbl(player->mirror_a,
+                        player->pdata->runtime_data
                             ->primary_bone_tags);
         plyr_obj_load_bld_data(
-            player->slot.pdata, &player->slot.pdata->blood_model,
-            player->slot.mirror_a, "BLOODPATH");
+            player->pdata, &player->pdata->blood_model,
+            player->mirror_a, "BLOODPATH");
     }
     if (mode_of_play == 6) {
-        puzzle_fighter_scale(player->slot.mirror_a, 1.0f);
+        puzzle_fighter_scale(player->mirror_a, 1.0f);
     }
-    insert_fgnd_mkobj(player->slot.mirror_a);
-    start_cloth_bones(player->slot.mirror_a);
-    limb_sever_hide_z_meat_chunks_all(player->slot.mirror_a);
-    player->slot.mirror_a->pos.value.x = -1.0f;
-    player->slot.mirror_a->pos.value.y = 1.05f;
-    player->slot.mirror_a->pos.value.z = 0.0f;
-    player->slot.mirror_a->flags.launched = 1;
-    ground_me(&player->slot.mirror_a->hdr);
-    player->slot.mirror_a->flags.launched = 0;
-    player->slot.mirror_a->ang.y = 1.5707964f;
+    insert_fgnd_mkobj(player->mirror_a);
+    start_cloth_bones(player->mirror_a);
+    limb_sever_hide_z_meat_chunks_all(player->mirror_a);
+    player->mirror_a->pos.value.x = -1.0f;
+    player->mirror_a->pos.value.y = 1.05f;
+    player->mirror_a->pos.value.z = 0.0f;
+    player->mirror_a->flags.launched = 1;
+    ground_me(&player->mirror_a->hdr);
+    player->mirror_a->flags.launched = 0;
+    player->mirror_a->ang.y = 1.5707964f;
     init_player_collision(player);
-    update_mkobj(player->slot.mirror_a);
+    update_mkobj(player->mirror_a);
     if (player_index == 1) {
-        player->slot.mirror_a->flags.bit0A_6 = 1;
+        player->mirror_a->flags.bit0A_6 = 1;
     }
 
     player->idle_proc->pre_destroy = pw_plyr;
@@ -2075,7 +2077,7 @@ void create_player(int player_index, PlyrInfo* player) {
         player->field_68->destroy_cb = ps_plyr;
         xfer_proc(player->field_68, p_plyr_aux);
     }
-    player->slot.pdata->controller_port = player->pad_index;
+    player->pdata->controller_port = player->pad_index;
 
     load_player_particle_banks(player);
     create_sidekick(player_index, player);
@@ -2091,7 +2093,7 @@ void create_player(int player_index, PlyrInfo* player) {
 }
 
 static void create_sidekick(int player_index, PlyrInfo* player) {
-    PlyrPdata* pdata = player->slot.pdata;
+    PlyrPdata* pdata = player->pdata;
     AniTextureControl* texture;
     PlyrPdata* face_pdata;
     FighterRuntimeData* face_runtime;
@@ -2118,7 +2120,7 @@ static void create_sidekick(int player_index, PlyrInfo* player) {
 
     pdata->sidekick_obj = object;
     pdata->sidekick_instance = object->hdr.instance;
-    face_pdata = player->slot.pdata;
+    face_pdata = player->pdata;
     if (has_sidekick(face_pdata) == 0) {
         face_runtime = face_pdata->runtime_data;
         palette = player->flags_14_bits.alternate_palette;
@@ -2146,7 +2148,7 @@ static void create_sidekick(int player_index, PlyrInfo* player) {
             if (face_art_id != 0) {
                 texture = append_wiff_to_clump_material(
                     art_slot, face_art_id,
-                    object->clump, face_texture);
+                    object->clumps[0], face_texture);
                 if (texture != 0) {
                     frame_count = get_ani_texture_numframes(texture);
                     if (frame_count != 4 && frame_count != 5) {
@@ -2173,13 +2175,13 @@ static void create_sidekick(int player_index, PlyrInfo* player) {
     object->flipped_bone_map = &flipped_human_bones;
     object->light_flags = 0x100C;
     obj_create_sobjs(object);
-    specskin_initialize_clump(object->clump);
+    specskin_initialize_clump(object->clumps[0]);
     if (player->flags_14_bits.alternate_costume) {
         build_bones_tbl(
-            object, player->slot.pdata->runtime_data->primary_bone_tags);
+            object, player->pdata->runtime_data->primary_bone_tags);
     } else {
         build_bones_tbl(
-            object, player->slot.pdata->runtime_data->primary_bone_tags);
+            object, player->pdata->runtime_data->primary_bone_tags);
     }
     insert_fgnd_mkobj(object);
     start_cloth_bones(object);
@@ -2365,10 +2367,10 @@ float active_sidekick_swap(PlyrPdata* pdata, int mode) {
     saved_weight = sidekick_animation->obj_movement_weight;
     saved_frame = sidekick_animation->frame;
     saved_animation_flags = sidekick_animation->flags;
-    player->slot.pdata->sidekick_active =
+    player->pdata->sidekick_active =
         pdata->sidekick_active == 0;
     tag_team_activate_player(
-        player->slot.mirror_a, pdata->sidekick_active == 0);
+        player->mirror_a, pdata->sidekick_active == 0);
     tag_team_activate_player(sidekick, pdata->sidekick_active);
 
     saved_position.x = sidekick->pos.value.x;
@@ -2377,29 +2379,29 @@ float active_sidekick_swap(PlyrPdata* pdata, int mode) {
     saved_angle.x = sidekick->ang.x;
     saved_angle.y = sidekick->ang.y;
     saved_angle.z = sidekick->ang.z;
-    sidekick->pos.value.x = player->slot.mirror_a->pos.value.x;
-    sidekick->pos.value.y = player->slot.mirror_a->pos.value.y;
-    sidekick->pos.value.z = player->slot.mirror_a->pos.value.z;
-    sidekick->ang.x = player->slot.mirror_a->ang.x;
-    sidekick->ang.y = player->slot.mirror_a->ang.y;
-    sidekick->ang.z = player->slot.mirror_a->ang.z;
-    player->slot.mirror_a->pos.value.x = saved_position.x;
-    player->slot.mirror_a->pos.value.y = saved_position.y;
-    player->slot.mirror_a->pos.value.z = saved_position.z;
-    player->slot.mirror_a->ang.x = saved_angle.x;
-    player->slot.mirror_a->ang.y = saved_angle.y;
-    player->slot.mirror_a->ang.z = saved_angle.z;
+    sidekick->pos.value.x = player->mirror_a->pos.value.x;
+    sidekick->pos.value.y = player->mirror_a->pos.value.y;
+    sidekick->pos.value.z = player->mirror_a->pos.value.z;
+    sidekick->ang.x = player->mirror_a->ang.x;
+    sidekick->ang.y = player->mirror_a->ang.y;
+    sidekick->ang.z = player->mirror_a->ang.z;
+    player->mirror_a->pos.value.x = saved_position.x;
+    player->mirror_a->pos.value.y = saved_position.y;
+    player->mirror_a->pos.value.z = saved_position.z;
+    player->mirror_a->ang.x = saved_angle.x;
+    player->mirror_a->ang.y = saved_angle.y;
+    player->mirror_a->ang.z = saved_angle.z;
     set_root_and_obj_movement_weights(
         sidekick_animation, 0.0f, player_animation->obj_movement_weight);
     set_root_and_obj_movement_weights(
         player_animation, 0.0f, saved_weight);
     update_mkobj(sidekick != 0 ? as_mkhdr(&sidekick->hdr) : 0);
     update_mkobj(
-        player->slot.mirror_a != 0
-            ? as_mkhdr(&player->slot.mirror_a->hdr) : 0);
-    sidekick->ground_colls_y = player->slot.mirror_a->ground_colls_y;
+        player->mirror_a != 0
+            ? as_mkhdr(&player->mirror_a->hdr) : 0);
+    sidekick->ground_colls_y = player->mirror_a->ground_colls_y;
     sidekick->flags.bit0A_6 =
-        player->slot.mirror_a->flags.bit0A_6;
+        player->mirror_a->flags.bit0A_6;
 
     if ((player_animation->flags & 8) != 0) {
         set_anim_script_frame(
@@ -2416,11 +2418,11 @@ float active_sidekick_swap(PlyrPdata* pdata, int mode) {
     if (pdata->plyr_num == 0) {
         process = _create_mkproc_generic_tinystack(
             0xC028, 8, p_plyr_sidekick, sizeof(*process_data),
-            (MkHdr**)&process_data);
+            &process_data);
     } else {
         process = _create_mkproc_generic_tinystack(
             0xC029, 8, p_plyr_sidekick, sizeof(*process_data),
-            (MkHdr**)&process_data);
+            &process_data);
     }
     if (process == 0 || process_data == 0) {
         hide_obj(sidekick);
@@ -2428,7 +2430,7 @@ float active_sidekick_swap(PlyrPdata* pdata, int mode) {
         process_data->player = plyr_pdata;
     }
 
-    player->slot.mirror_a->flags.bit0A_6 = saved_hide_bit;
+    player->mirror_a->flags.bit0A_6 = saved_hide_bit;
     if ((saved_animation_flags & 8) != 0) {
         set_anim_script_frame(
             player_animation, saved_animation, 8, saved_frame);
@@ -2437,14 +2439,14 @@ float active_sidekick_swap(PlyrPdata* pdata, int mode) {
             player_animation, saved_animation, 0, saved_frame);
     }
     player_animation->step = saved_step;
-    player->slot.mirror_a->flags.bit09_6 = 1;
-    player->slot.mirror_a->flags.launched = 1;
+    player->mirror_a->flags.bit09_6 = 1;
+    player->mirror_a->flags.launched = 1;
     update_bone_hierarchy(
-        player->slot.mirror_a != 0
-            ? as_mkhdr(&player->slot.mirror_a->hdr) : 0);
+        player->mirror_a != 0
+            ? as_mkhdr(&player->mirror_a->hdr) : 0);
     ground_me(
-        player->slot.mirror_a != 0
-            ? as_mkhdr(&player->slot.mirror_a->hdr) : 0);
+        player->mirror_a != 0
+            ? as_mkhdr(&player->mirror_a->hdr) : 0);
     select_fighter_voice_in_bank(
         pdata->plyr_num, pdata->sidekick_active);
     if (mode != 0) {
@@ -2558,7 +2560,7 @@ static float p_plyr_sidekick(void) {
 int is_sidekick_active(PlyrInfo* player) {
     PlyrPdata* pdata;
 
-    pdata = player->slot.pdata;
+    pdata = player->pdata;
     if (pdata->sidekick_available != 0) {
         return pdata->sidekick_active;
     }
@@ -3068,13 +3070,13 @@ void exit_plyr_proc(void) {
 
 void become_plyr2_proc(void) {
     apdata_save = apdata;
-    apdata = (MkHdr*)g_game_info.plyr1.slot.pdata;
+    apdata = (MkHdr*)g_game_info.plyr1.pdata;
     pw_plyr_inline();
 }
 
 void become_plyr1_proc(void) {
     apdata_save = apdata;
-    apdata = (MkHdr*)g_game_info.plyr0.slot.pdata;
+    apdata = (MkHdr*)g_game_info.plyr0.pdata;
     pw_plyr_inline();
 }
 
@@ -3088,10 +3090,10 @@ void swap_active_plyr_proc(void) {
 void init_plyr_info_struct(PlyrInfo* player) {
     player->player_index = PLYR_CHARACTER_COUNT;
     player->life = 1.0f;
-    player->slot.pdata = 0;
+    player->pdata = 0;
     player->field_14 = 0;
-    player->slot.mirror_a = 0;
-    player->slot.mirror_b = 0;
+    player->mirror_a = 0;
+    player->mirror_b = 0;
     player->idle_proc = 0;
     player->field_68 = 0;
     player->collision_data = 0;

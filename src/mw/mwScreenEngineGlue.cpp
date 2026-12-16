@@ -420,7 +420,7 @@ class mkScreenEngineResourceLibrary : public ScreenResourceLibrary {
 public:
     mkScreenEngineResourceLibrary(ScreenResourceLibrary* parent);
     virtual ~mkScreenEngineResourceLibrary();
-    virtual const char* GetString(char* name);
+    virtual char* GetString(char* name);
     void SetString(char* name, char* value);
 
     Hashtable strings;
@@ -1195,7 +1195,7 @@ ScreenText* mkScreenEngineClient::CreateText(Screen* screen, SEText_t* se) {
         }
 
         lib = screen->m_set->m_resourceLib;
-        text->string = (char*)lib->GetString(se->string0);
+        text->string = lib->GetString(se->string0);
     }
     return text;
 }
@@ -1414,7 +1414,7 @@ void mkScreenEngineClient::HandleAction(ScreenMgr* mgr, const ScreenAction* acti
             activeIndex = mgr->m_activeCount;
             activeScreen = activeIndex < 0 ? 0 : mgr->m_stack[activeIndex];
             activeLibrary = activeScreen->m_set->m_resourceLib;
-            string = (char*)activeLibrary->GetString(name);
+            string = activeLibrary->GetString(name);
 
             text->SetString(string);
         }
@@ -1756,11 +1756,11 @@ mkScreenEngineResourceLibrary::~mkScreenEngineResourceLibrary() {
     hashtable_destroy(&this->strings);
 }
 
-const char* mkScreenEngineResourceLibrary::GetString(char* name) {
+char* mkScreenEngineResourceLibrary::GetString(char* name) {
     ScreenResourceLibrary* parent;
-    const char* result;
+    char* result;
 
-    result = (const char*)hashtable_get(&this->strings, name);
+    result = (char*)hashtable_get(&this->strings, name);
     parent = this->m_parent;
     if (result == 0 && parent != 0) {
         result = parent->GetString(name);
@@ -5225,7 +5225,7 @@ char* mkGameVariables::GetString(int id) {
     case 0x1f75:
         return pselect_get_player_name(1);
     case 200:
-        return (char*)mk6_version_string;
+        return mk6_version_string;
     case 0x1f95:
         return pselect_get_arena_name();
     case 0x1f97:
@@ -5241,9 +5241,9 @@ char* mkGameVariables::GetString(int id) {
     case 0x1f9e:
         return pselect_get_style_name(1, id - 0x1f9c);
     case 0x1fa7:
-        return (char*)get_p1_player_name();
+        return get_p1_player_name();
     case 0x1fa8:
-        return (char*)get_p2_player_name();
+        return get_p2_player_name();
     case 0x1fca:
         sprintf(temp_string_buf, "%d%%", psel_p1_handicap);
         return temp_string_buf;
@@ -5251,9 +5251,9 @@ char* mkGameVariables::GetString(int id) {
         sprintf(temp_string_buf, "%d%%", psel_p2_handicap);
         return temp_string_buf;
     case 0x2719:
-        return (char*)get_screens_online_options_newaccountname();
+        return get_screens_online_options_newaccountname();
     case 0x271a:
-        return (char*)get_screens_online_options_newaccountpassword();
+        return get_screens_online_options_newaccountpassword();
     case 0x1faa:
         return get_popup_title_text();
     case 0x1fab:
@@ -5269,9 +5269,9 @@ char* mkGameVariables::GetString(int id) {
     case 0x1ff8:
         return get_right_storage_device_space_needed();
     case 0x1fbc:
-        return (char*)get_controller_vibration_string(0);
+        return get_controller_vibration_string(0);
     case 0x1fc3:
-        return (char*)get_controller_vibration_string(1);
+        return get_controller_vibration_string(1);
     case 0x1fd1:
         return get_current_create_a_profile_name();
     case 0x2f48:
@@ -5307,11 +5307,11 @@ char* mkGameVariables::GetString(int id) {
         sprintf(temp_string_buf, "%d", get_continue_timer());
         return temp_string_buf;
     case 0x1fec:
-        return (char*)get_current_soundtrack_composer();
+        return get_current_soundtrack_composer();
     case 0x1fed:
-        return (char*)get_current_soundtrack_description();
+        return get_current_soundtrack_description();
     case 0x1feb:
-        return (char*)get_current_soundtrack_title();
+        return get_current_soundtrack_title();
     case 0x47:
         break;
     case 0x1f96:
@@ -5896,7 +5896,7 @@ void load_screen(const char* name, int slot, MkHdr* share_pdata, int unload_slot
     for (port = 0; port < 3; port++) {
         ctrl = _create_mkproc_generic_nostack(SCREEN_ENGINE_CTRL_PID, 0x1F,
                                              p_handle_screen_engine_controller,
-                                             sizeof(ScreenCtrlPdata), (MkHdr**)&ctrl_pdata);
+                                             sizeof(ScreenCtrlPdata), &ctrl_pdata);
         if (ctrl != 0) {
             ctrl_pdata->port = port;
             ctrl_pdata->field0C = 0;
@@ -6153,7 +6153,7 @@ void check_edge_event(int port, int switches, int player, int switchIndex, int e
             proc = _create_mkproc_generic_nostack(
                 0x9020 + player, 0x1F,
                 analog != 0 ? p_repeat_analog_stick_input : p_repeat_button_input,
-                sizeof(RepeatButtonPdata), (MkHdr**)&pdata);
+                sizeof(RepeatButtonPdata), &pdata);
             if (proc != 0) {
                 pdata->port = port;
                 pdata->switchIndex = switchIndex;
@@ -6321,7 +6321,7 @@ int KeyEntry::HandleAction(ScreenMgr* mgr, const ScreenAction* action) {
         Screen* screen = this->m_screen;
         KeyPad* keypad = (KeyPad*)this->m_parent;
         ScreenResourceLibrary* lib = screen->m_set->m_resourceLib;
-        char* key = (char*)lib->GetString(name);
+        char* key = lib->GetString(name);
         keypad->SetKey(mgr, action, key);
         break;
     }

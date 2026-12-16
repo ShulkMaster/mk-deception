@@ -36,7 +36,7 @@
 
 struct SoundtrackTitleEntry {
     const char* meta;
-    const char* title;
+    char* title;
 };
 
 struct SoundtrackScreenPdata {
@@ -45,11 +45,11 @@ struct SoundtrackScreenPdata {
     char pad_05C[0xC];
     struct SoundtrackTitleEntry titles[21];
     char pad_110[0x18];
-    const char* composers[21];
+    char* composers[21];
     char pad_17C[0xC];
-    const char* details[21];
+    char* details[21];
     char pad_1DC[0xC];
-    const char* descriptions[21];
+    char* descriptions[21];
     char pad_23C[0xC];
     int title_count;
     int current;
@@ -246,7 +246,7 @@ void play_current_soundtrack(void) {
     }
 }
 
-const char* get_current_soundtrack_composer(void) {
+char* get_current_soundtrack_composer(void) {
     struct SoundtrackScreenPdata* pdata;
 
     pdata = get_screen_pdata();
@@ -256,7 +256,7 @@ const char* get_current_soundtrack_composer(void) {
     return 0;
 }
 
-const char* get_current_soundtrack_description(void) {
+char* get_current_soundtrack_description(void) {
     struct SoundtrackScreenPdata* pdata;
 
     pdata = get_screen_pdata();
@@ -266,7 +266,7 @@ const char* get_current_soundtrack_description(void) {
     return 0;
 }
 
-const char* get_current_soundtrack_title(void) {
+char* get_current_soundtrack_title(void) {
     struct SoundtrackScreenPdata* pdata;
 
     pdata = get_screen_pdata();
@@ -357,22 +357,22 @@ float p_soundtrack(void) {
     return -1.0f;
 }
 
-const char* get_screens_online_options_newaccountpassword(void) {
+char* get_screens_online_options_newaccountpassword(void) {
     return "NEWACCOUNTPASSWORD";
 }
 
-const char* get_screens_online_options_newaccountname(void) {
+char* get_screens_online_options_newaccountname(void) {
     return "NEWACCOUNTNAME";
 }
 
-const char* get_p2_player_name(void) {
+char* get_p2_player_name(void) {
     if (p2_profile_status == 1) {
         return p2_profile.common.name;
     }
     return get_string_by_id(0x10003);
 }
 
-const char* get_p1_player_name(void) {
+char* get_p1_player_name(void) {
     if (p1_profile_status == 1) {
         return p1_profile.common.name;
     }
@@ -723,7 +723,7 @@ static float p_game_options(void) {
 
     if (_create_mkproc_generic_nostack(0x20A1, 0x1F, p_version_code,
                                        sizeof(struct VersionCodePdata),
-                                       (MkHdr**)&version_pdata) != 0) {
+                                       &version_pdata) != 0) {
         version_pdata->ticks = 0;
     }
 
@@ -963,7 +963,7 @@ float p_pause_menu_switch(void) {
     if (can_pause != 0) {
         player = switch_pdata->player->pad_index;
         proc = _create_mkproc_generic_bigstack(0x208B, 0x1F, p_pause_menu,
-                                               sizeof(struct PauseMenuPdata), (MkHdr**)&pdata);
+                                               sizeof(struct PauseMenuPdata), &pdata);
         if (proc != 0) {
             proc->flags_bits.skip_if_paused = 1;
             pdata->player = player;
@@ -999,7 +999,7 @@ static void start_controller_watcher(void) {
     pdata = 0;
     _create_mkproc_generic_nostack(0x902F, 0x1F, p_controller_watcher,
                                    sizeof(struct ControllerWatcherPdata),
-                                   (MkHdr**)&pdata);
+                                   &pdata);
     if (pdata != 0) {
         pdata->last_num_controllers = get_num_controllers();
     }

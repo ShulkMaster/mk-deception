@@ -141,7 +141,7 @@ static inline ScreenObj* ensure_combo_bolt(
         }
     }
     if (object != 0) {
-        if (player->slot.pdata->breaker_strength > threshold) {
+        if (player->pdata->breaker_strength > threshold) {
             object->flag_bits.hidden = 0;
         } else {
             object->flag_bits.hidden = 1;
@@ -212,7 +212,7 @@ void show_wins_in_a_row(void) {
 }
 
 int check_for_red_light(PlyrInfo* player) {
-    PlyrPdata* pdata = player->slot.pdata;
+    PlyrPdata* pdata = player->pdata;
 
     if (pdata->blocking_disabled != 0) {
         return 1;
@@ -237,7 +237,7 @@ static int check_for_yellow_light(PlyrInfo* player) {
 }
 
 int check_for_green_light(PlyrInfo* player) {
-    PlyrPdata* pdata = player->slot.pdata;
+    PlyrPdata* pdata = player->pdata;
 
     if (pdata->blocking_disabled_2 != 0) {
         return 1;
@@ -245,7 +245,7 @@ int check_for_green_light(PlyrInfo* player) {
     if (pdata->blocking_disable_tick_2 > game_tick_ctr) {
         return 1;
     }
-    if (is_plyr_airborn(player->slot.mirror_a, pdata) != 0) {
+    if (is_plyr_airborn(player->mirror_a, pdata) != 0) {
         return 1;
     }
     return 0;
@@ -262,7 +262,7 @@ static void update_fighting_state_light_flags(void) {
             player = &g_game_info.plyr1;
         }
 
-        if (player->slot.mirror_a == 0) {
+        if (player->mirror_a == 0) {
             break;
         }
         if (check_for_red_light(player) != 0) {
@@ -732,7 +732,7 @@ float p_move_pbars_off_screen(void) {
 }
 
 static void update_combo_break_counts(void) {
-    if (g_game_info.plyr0.slot.pdata->breaker_strength !=
+    if (g_game_info.plyr0.pdata->breaker_strength !=
         p1_last_combo_break_count) {
         ScreenObj* object = MK_LIVE(p1_bolt_1_item.object, p1_bolt_1_item.instance);
 
@@ -746,7 +746,7 @@ static void update_combo_break_counts(void) {
             }
         }
         if (object != 0) {
-            if (g_game_info.plyr0.slot.pdata->breaker_strength > 0) {
+            if (g_game_info.plyr0.pdata->breaker_strength > 0) {
                 object->flag_bits.hidden = 0;
             } else {
                 object->flag_bits.hidden = 1;
@@ -759,9 +759,9 @@ static void update_combo_break_counts(void) {
             &p1_bolt_3_item, 0, 0x69,
             &g_game_info.plyr0, 2);
         p1_last_combo_break_count =
-            g_game_info.plyr0.slot.pdata->breaker_strength;
+            g_game_info.plyr0.pdata->breaker_strength;
     }
-    if (g_game_info.plyr1.slot.pdata->breaker_strength !=
+    if (g_game_info.plyr1.pdata->breaker_strength !=
         p2_last_combo_break_count) {
         ensure_combo_bolt(
             &p2_bolt_1_item, 1, 0x55,
@@ -773,7 +773,7 @@ static void update_combo_break_counts(void) {
             &p2_bolt_3_item, 1, 0x79,
             &g_game_info.plyr1, 2);
         p2_last_combo_break_count =
-            g_game_info.plyr1.slot.pdata->breaker_strength;
+            g_game_info.plyr1.pdata->breaker_strength;
     }
 }
 

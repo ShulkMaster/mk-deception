@@ -487,12 +487,11 @@ struct LadderModelEntry ladder_models[25] = {
 };
 
 struct LightDefDirectional ladder_skinned_obj_light_def = {
-    3, p_track_cam_ang_y_light, 1,
-    {1.0f, 1.0f, 1.0f, 1.0f},
+    {3, p_track_cam_ang_y_light, 1, {1.0f, 1.0f, 1.0f, 1.0f}},
     {6.01f, 3.19f, 0.0f},
 };
 
-struct LightDefAmbient ladder_skinned_obj_ambient_light_def = {
+LightDef ladder_skinned_obj_ambient_light_def = {
     1, 0, 3,
     {0.25f, 0.25f, 0.25f, 1.0f},
 };
@@ -669,10 +668,10 @@ static void place_plyr_on_ladder(int position, int alternate_model) {
     object->flags.bit0A_6 = ladder_small_pos_tbl[position].mirrored;
     object->ground_colls_y = ladder_small_pos_tbl[position].position.y;
     obj_change_to_skinned_obj_light_list(
-        object, (LightDef*)&ladder_skinned_obj_light_def);
+        object, &ladder_skinned_obj_light_def.def);
     if (position == 0U) {
         obj_add_to_skinned_obj_light_list_with_ambient(
-            object, (LightDef*)&ladder_skinned_obj_ambient_light_def);
+            object, &ladder_skinned_obj_ambient_light_def);
     }
 
     obj_create_sobjs(object);
@@ -917,35 +916,35 @@ float p_ladder_select(void) {
             wait_for_cpu_opponent_download(opponent);
         }
         if (opponent->player_index == 27)
-            tag_team_activate_player(opponent->slot.mirror_a, randu0(1));
-        object = opponent->slot.mirror_a;
+            tag_team_activate_player(opponent->mirror_a, randu0(1));
+        object = opponent->mirror_a;
         if (object != 0) {
             placement_position = curr_ladder_pos;
-            opponent->slot.mirror_a->pos.value.x =
+            opponent->mirror_a->pos.value.x =
                 ladder_pos_tbl[placement_position].position.x;
             placement = &ladder_pos_tbl[placement_position];
-            opponent->slot.mirror_a->pos.value.y = placement->position.y;
-            opponent->slot.mirror_a->pos.value.z = placement->position.z;
-            opponent->slot.mirror_a->ang.y = placement->angle_y;
-            opponent->slot.mirror_a->flags.bit0A_6 = placement->mirrored;
-            opponent->slot.mirror_a->flags.launched = 1;
-            opponent->slot.mirror_a->flags.bit09_6 = 1;
-            opponent->slot.mirror_a->ground_colls = char_piece_ground_colls;
+            opponent->mirror_a->pos.value.y = placement->position.y;
+            opponent->mirror_a->pos.value.z = placement->position.z;
+            opponent->mirror_a->ang.y = placement->angle_y;
+            opponent->mirror_a->flags.bit0A_6 = placement->mirrored;
+            opponent->mirror_a->flags.launched = 1;
+            opponent->mirror_a->flags.bit09_6 = 1;
+            opponent->mirror_a->ground_colls = char_piece_ground_colls;
             g_game_info.ground_height = placement->position.y - 10.0f;
-            opponent->slot.mirror_a->ground_colls_y = placement->position.y;
+            opponent->mirror_a->ground_colls_y = placement->position.y;
             cloth_change_ground_plane_for(g_game_info.ground_height);
-            ground_me(opponent->slot.mirror_a);
-            pdata = opponent->slot.pdata;
+            ground_me(opponent->mirror_a);
+            pdata = opponent->pdata;
             animation_proc = MK_HDR_LIVE(pdata->anim_proc, pdata->anim_proc_instance);
             animation = (AnimPdata*)pdata_of_proc(animation_proc);
-            set_anim_script(animation, opponent->slot.pdata->fighter_definition->duck_exit_animation, 0x20);
-            animation->script = opponent->slot.pdata->fighter_definition->duck_exit_animation;
+            set_anim_script(animation, opponent->pdata->fighter_definition->duck_exit_animation, 0x20);
+            animation->script = opponent->pdata->fighter_definition->duck_exit_animation;
             if (opponent->player_index != 12)
-                tracking = create_mkproc_headtracking(0x6006, opponent->slot.mirror_a, opponent->slot.pdata);
+                tracking = create_mkproc_headtracking(0x6006, opponent->mirror_a, opponent->pdata);
             if (opponent->flags_14_bits.alternate_costume)
-                script = opponent->slot.pdata->runtime_data->alternate_script_48;
+                script = opponent->pdata->runtime_data->alternate_script_48;
             else
-                script = opponent->slot.pdata->runtime_data->primary_script_24;
+                script = opponent->pdata->runtime_data->primary_script_24;
             if (script != 0) {
                 CmdScript* previous_script;
                 PlyrPdata* previous_player;
@@ -958,13 +957,13 @@ float p_ladder_select(void) {
                 previous_opponent = his_pdata;
                 previous_object = plyr_obj;
                 previous_other_object = his_obj;
-                plyr_pdata = opponent->slot.pdata;
+                plyr_pdata = opponent->pdata;
                 his_pdata = 0;
-                plyr_obj = opponent->slot.mirror_a;
+                plyr_obj = opponent->mirror_a;
                 his_obj = 0;
                 active_cmdscript = &global_script_interpreter;
-                cmdscript_setup_execution(opponent->slot.pdata->cmo, script);
-                cmdscript_execute(opponent->slot.pdata->cmo);
+                cmdscript_setup_execution(opponent->pdata->cmo, script);
+                cmdscript_execute(opponent->pdata->cmo);
                 active_cmdscript = previous_script;
                 plyr_pdata = previous_player;
                 his_pdata = previous_opponent;

@@ -521,10 +521,10 @@ static void set_block_ani_speed(void) {
     int ticks;
 
     if (aproc->pid == 0x1001) {
-        ticks = g_game_info.plyr1.slot.pdata->shared_attack_until -
+        ticks = g_game_info.plyr1.pdata->shared_attack_until -
                 exec_tick_ctr;
     } else {
-        ticks = g_game_info.plyr0.slot.pdata->shared_attack_until -
+        ticks = g_game_info.plyr0.pdata->shared_attack_until -
                 exec_tick_ctr;
     }
     plyr_anim_pdata->step =
@@ -639,11 +639,11 @@ static void sidekick_exit_now(void) {
     if (player->plyr_num == 0) {
         proc = _create_mkproc_generic_bigstack(
             0xC028, 8, p_sidekick_exit_now, sizeof(PlyrSidekickProcPdata),
-            (MkHdr**)&pdata);
+            &pdata);
     } else {
         proc = _create_mkproc_generic_bigstack(
             0xC029, 8, p_sidekick_exit_now, sizeof(PlyrSidekickProcPdata),
-            (MkHdr**)&pdata);
+            &pdata);
     }
     if (proc != 0 && pdata != 0) {
         pdata->player = player;
@@ -657,11 +657,11 @@ static void launch_sidekick_watchdog_hider(PlyrPdata* player) {
     if (player->plyr_num == 0) {
         proc = _create_mkproc_generic_bigstack(
             0xC028, 8, p_sidekick_watchdog_launcher,
-            sizeof(*watchdog_pdata), (MkHdr**)&watchdog_pdata);
+            sizeof(*watchdog_pdata), &watchdog_pdata);
     } else {
         proc = _create_mkproc_generic_bigstack(
             0xC029, 8, p_sidekick_watchdog_launcher,
-            sizeof(*watchdog_pdata), (MkHdr**)&watchdog_pdata);
+            sizeof(*watchdog_pdata), &watchdog_pdata);
     }
     if (proc != 0 && watchdog_pdata != 0) {
         watchdog_pdata->player = player;
@@ -1059,8 +1059,8 @@ float dizzy(void) {
     player = plyr_pdata;
     player->state_flags.dizzy = 1;
     plyr_obj->flags.head_tracking = 0;
-    g_game_info.plyr0.slot.mirror_a->flags.tightrope_restricted = 0;
-    opponent = g_game_info.plyr1.slot.mirror_a;
+    g_game_info.plyr0.mirror_a->flags.tightrope_restricted = 0;
+    opponent = g_game_info.plyr1.mirror_a;
     opponent->flags.tightrope_restricted = 0;
     dizzy_kill_pfx();
     if (plyr_pdata->character_id == 0x1E) {
@@ -1848,7 +1848,7 @@ float switch_proc_advance_moveset(void) {
         return -1.0f;
     }
 
-    player_data = player->slot.pdata;
+    player_data = player->pdata;
     idle_proc = player->idle_proc;
     player_num = player->plyr_num;
     player_state = player->player_state;
@@ -1877,7 +1877,7 @@ float switch_proc_advance_moveset(void) {
                 if (player_data->state == 0x420D) {
                     xfer_proc(idle_proc, x_advance_moveset);
                 }
-                if (player->slot.pdata->sidekick_available == 0) {
+                if (player->pdata->sidekick_available == 0) {
                     advance_active_moveset(player_data);
                     snd_req(0xDC1);
                 } else {
@@ -1901,9 +1901,9 @@ int is_weapon_style(GlobalMoveset* style) {
 void advance_my_moveset(void) {
     snd_req(0xDC1);
     if (aproc->pid == 0x1001) {
-        advance_active_moveset(g_game_info.plyr0.slot.pdata);
+        advance_active_moveset(g_game_info.plyr0.pdata);
     } else {
-        advance_active_moveset(g_game_info.plyr1.slot.pdata);
+        advance_active_moveset(g_game_info.plyr1.pdata);
     }
 }
 
@@ -1956,7 +1956,7 @@ static float p_plyr_sidekick_switch(void) {
     sidekick = MK_HDR_LIVE(player->sidekick_obj, player->sidekick_instance);
     plyr_info = player->plyr_info;
     opponent = player->his_obj;
-    main_object = plyr_info->slot.mirror_a;
+    main_object = plyr_info->mirror_a;
     sidekick_anim = (AnimPdata*)pdata_of_proc(
         MK_LIVE(player->sidekick_anim_proc, player->sidekick_anim_instance));
 
@@ -1970,11 +1970,11 @@ static float p_plyr_sidekick_switch(void) {
     }
 
     script = moves_get_player_script(player, &player_proc);
-    tag_team_activate_player(sidekick, plyr_info->slot.pdata->sidekick_active);
-    position_y = plyr_info->slot.mirror_a->pos.value.y;
-    angle_x = plyr_info->slot.mirror_a->ang.x;
-    angle_y = plyr_info->slot.mirror_a->ang.y;
-    angle_z = plyr_info->slot.mirror_a->ang.z;
+    tag_team_activate_player(sidekick, plyr_info->pdata->sidekick_active);
+    position_y = plyr_info->mirror_a->pos.value.y;
+    angle_x = plyr_info->mirror_a->ang.x;
+    angle_y = plyr_info->mirror_a->ang.y;
+    angle_z = plyr_info->mirror_a->ang.z;
     if (is_plyr_airborn(opponent, player->his_plyr_pdata) != 0) {
         object_weight = 3.0f;
     }
@@ -2034,11 +2034,11 @@ void advance_sidekick_with_moveset(PlyrPdata* player) {
     if (player->plyr_num == 0) {
         proc = _create_mkproc_generic_bigstack(
             0xC028, 8, p_plyr_sidekick_switch,
-            sizeof(PlyrSidekickProcPdata), (MkHdr**)&pdata);
+            sizeof(PlyrSidekickProcPdata), &pdata);
     } else {
         proc = _create_mkproc_generic_bigstack(
             0xC029, 8, p_plyr_sidekick_switch,
-            sizeof(PlyrSidekickProcPdata), (MkHdr**)&pdata);
+            sizeof(PlyrSidekickProcPdata), &pdata);
     }
     if (proc != 0 && pdata != 0) {
         pdata->player = player;
@@ -2171,7 +2171,7 @@ static float p_plyr_sidekick_charge(void) {
     sidekick = MK_HDR_LIVE(player->sidekick_obj, player->sidekick_instance);
     info = player->plyr_info;
     opponent_object = player->his_obj;
-    main_object = info->slot.mirror_a;
+    main_object = info->mirror_a;
     anim_proc = MK_LIVE(player->sidekick_anim_proc,
                         player->sidekick_anim_instance);
     anim = (AnimPdata*)pdata_of_proc(anim_proc);
@@ -2181,8 +2181,8 @@ static float p_plyr_sidekick_charge(void) {
     player_proc = MK_LIVE(player->own_player_proc, player->own_player_proc_instance);
     get_cmdscript_for_proc(player_proc);
     tag_team_activate_player(
-        sidekick, info->slot.pdata->sidekick_active);
-    angle_object = info->slot.mirror_a;
+        sidekick, info->pdata->sidekick_active);
+    angle_object = info->mirror_a;
     direction.x = main_object->pos.value.x - opponent_object->pos.value.x;
     direction.y = 0.0f;
     direction.z = main_object->pos.value.z - opponent_object->pos.value.z;
@@ -2200,8 +2200,8 @@ static float p_plyr_sidekick_charge(void) {
     lateral.x = direction.z;
     lateral.z = -direction.x;
     if (am_i_on_the_left2(
-            player->plyr_info->slot.mirror_a,
-            player->his_plyr_pdata->plyr_info->slot.mirror_a) != 0) {
+            player->plyr_info->mirror_a,
+            player->his_plyr_pdata->plyr_info->mirror_a) != 0) {
         v3_add_v3_scaled(&offset, &offset, &lateral, 0.45f);
         transition = 0;
     } else {
@@ -2236,7 +2236,7 @@ static float p_plyr_sidekick_charge(void) {
     moves_sleep(1.0f);
     unhide_obj(sidekick);
     anim->step = 1.0f;
-    wrapped_angle = player->plyr_info->slot.mirror_a->ang.y;
+    wrapped_angle = player->plyr_info->mirror_a->ang.y;
     wrapped_angle =
         0.000005992112f *
         (float)(((int)(166886.1f * wrapped_angle)) & 0xFFFFF);
@@ -2303,11 +2303,11 @@ void noobsmoke_sidekick_double_charge(void) {
     if (plyr_pdata->plyr_num == 0) {
         proc = _create_mkproc_generic_bigstack(
             0xC028, 8, p_plyr_sidekick_charge,
-            sizeof(PlyrSidekickProcPdata), (MkHdr**)&pdata);
+            sizeof(PlyrSidekickProcPdata), &pdata);
     } else {
         proc = _create_mkproc_generic_bigstack(
             0xC029, 8, p_plyr_sidekick_charge,
-            sizeof(PlyrSidekickProcPdata), (MkHdr**)&pdata);
+            sizeof(PlyrSidekickProcPdata), &pdata);
     }
     if (proc != 0 && pdata != 0) {
         pdata->player = plyr_pdata;
@@ -2341,19 +2341,19 @@ static float p_plyr_noob_entrance(void) {
     sidekick = MK_HDR_LIVE(player->sidekick_obj, player->sidekick_instance);
     info = player->plyr_info;
     opponent_object = player->his_obj;
-    main_object = info->slot.mirror_a;
+    main_object = info->mirror_a;
     anim = (AnimPdata*)pdata_of_proc(MK_LIVE(player->sidekick_anim_proc, player->sidekick_anim_instance));
     moves_prepare_sidekick_entrance(anim, sidekick);
     moves_prepare_sidekick_entrance(anim, sidekick);
 
     get_cmdscript_for_proc(MK_LIVE(player->own_player_proc,
                                            player->own_player_proc_instance));
-    tag_team_activate_player(sidekick, info->slot.pdata->sidekick_active);
+    tag_team_activate_player(sidekick, info->pdata->sidekick_active);
     direction_z = main_object->pos.value.z - opponent_object->pos.value.z;
     direction_x = main_object->pos.value.x - opponent_object->pos.value.x;
-    angle_x = info->slot.mirror_a->ang.x;
-    angle_y = info->slot.mirror_a->ang.y;
-    angle_z = info->slot.mirror_a->ang.z;
+    angle_x = info->mirror_a->ang.x;
+    angle_y = info->mirror_a->ang.y;
+    angle_z = info->mirror_a->ang.z;
 
     length_sq = direction_x * direction_x + direction_z * direction_z;
     inverse_length = gxMathFastInvSqrt(length_sq);
@@ -2364,8 +2364,8 @@ static float p_plyr_noob_entrance(void) {
     lateral.x = direction_z;
     lateral.z = -direction_x;
     if (am_i_on_the_left2(
-            player->plyr_info->slot.mirror_a,
-            player->his_plyr_pdata->plyr_info->slot.mirror_a) != 0) {
+            player->plyr_info->mirror_a,
+            player->his_plyr_pdata->plyr_info->mirror_a) != 0) {
         v3_add_v3_scaled(&offset, &offset, &lateral, -0.7f);
         transition = 0;
     } else {
@@ -2429,11 +2429,11 @@ void noob_victory_entrance(void) {
     if (plyr_pdata->plyr_num == 0) {
         proc = _create_mkproc_generic_bigstack(
             0xC028, 8, p_plyr_noob_entrance,
-            sizeof(PlyrSidekickProcPdata), (MkHdr**)&pdata);
+            sizeof(PlyrSidekickProcPdata), &pdata);
     } else {
         proc = _create_mkproc_generic_bigstack(
             0xC029, 8, p_plyr_noob_entrance,
-            sizeof(PlyrSidekickProcPdata), (MkHdr**)&pdata);
+            sizeof(PlyrSidekickProcPdata), &pdata);
     }
     if (proc != 0 && pdata != 0) {
         pdata->player = plyr_pdata;
@@ -2467,18 +2467,18 @@ static float p_plyr_smoke_entrance(void) {
     sidekick = MK_HDR_LIVE(player->sidekick_obj, player->sidekick_instance);
     plyr_info = player->plyr_info;
     opponent_object = player->his_obj;
-    main_object = plyr_info->slot.mirror_a;
+    main_object = plyr_info->mirror_a;
     anim = (AnimPdata*)pdata_of_proc(MK_LIVE(player->sidekick_anim_proc, player->sidekick_anim_instance));
     moves_prepare_sidekick_entrance(anim, sidekick);
     sidekick->flags.head_tracking = 0;
 
     get_cmdscript_for_proc(MK_LIVE(player->own_player_proc, player->own_player_proc_instance));
-    tag_team_activate_player(sidekick, plyr_info->slot.pdata->sidekick_active);
+    tag_team_activate_player(sidekick, plyr_info->pdata->sidekick_active);
     direction_z = main_object->pos.value.z - opponent_object->pos.value.z;
     direction_x = main_object->pos.value.x - opponent_object->pos.value.x;
-    angle_x = plyr_info->slot.mirror_a->ang.x;
-    angle_y = plyr_info->slot.mirror_a->ang.y;
-    angle_z = plyr_info->slot.mirror_a->ang.z;
+    angle_x = plyr_info->mirror_a->ang.x;
+    angle_y = plyr_info->mirror_a->ang.y;
+    angle_z = plyr_info->mirror_a->ang.z;
 
     inverse_length =
         gxMathFastInvSqrt(direction_x * direction_x + direction_z * direction_z);
@@ -2489,8 +2489,8 @@ static float p_plyr_smoke_entrance(void) {
     lateral.x = direction_z;
     lateral.z = -direction_x;
     if (am_i_on_the_left2(
-            player->plyr_info->slot.mirror_a,
-            player->his_plyr_pdata->plyr_info->slot.mirror_a) != 0) {
+            player->plyr_info->mirror_a,
+            player->his_plyr_pdata->plyr_info->mirror_a) != 0) {
         v3_add_v3_scaled(&offset, &offset, &lateral, -0.7f);
         transition = 0;
     } else {
@@ -2557,11 +2557,11 @@ void smoke_victory_entrance(void) {
     if (plyr_pdata->plyr_num == 0) {
         proc = _create_mkproc_generic_bigstack(
             0xC028, 8, p_plyr_smoke_entrance,
-            sizeof(PlyrSidekickProcPdata), (MkHdr**)&pdata);
+            sizeof(PlyrSidekickProcPdata), &pdata);
     } else {
         proc = _create_mkproc_generic_bigstack(
             0xC029, 8, p_plyr_smoke_entrance,
-            sizeof(PlyrSidekickProcPdata), (MkHdr**)&pdata);
+            sizeof(PlyrSidekickProcPdata), &pdata);
     }
     if (proc != 0 && pdata != 0) {
         pdata->player = plyr_pdata;
@@ -2614,7 +2614,7 @@ static float p_plyr_sidekick_projectile(void) {
     sidekick = MK_HDR_LIVE(player->sidekick_obj, player->sidekick_instance);
     info = player->plyr_info;
     opponent_object = player->his_obj;
-    main_object = player->plyr_info->slot.mirror_a;
+    main_object = player->plyr_info->mirror_a;
     anim_proc = MK_LIVE(player->sidekick_anim_proc, player->sidekick_anim_instance);
     anim = (AnimPdata*)pdata_of_proc(anim_proc);
 
@@ -2629,17 +2629,17 @@ static float p_plyr_sidekick_projectile(void) {
     }
     moves_prepare_sidekick_entrance(anim, sidekick);
     if (am_i_on_the_left2(
-            player->plyr_info->slot.mirror_a,
-            player->his_plyr_pdata->plyr_info->slot.mirror_a) == 0) {
+            player->plyr_info->mirror_a,
+            player->his_plyr_pdata->plyr_info->mirror_a) == 0) {
         transition = 8;
     }
 
     player_proc = MK_LIVE(player->own_player_proc, player->own_player_proc_instance);
     get_cmdscript_for_proc(player_proc);
     tag_team_activate_player(
-        sidekick, info->slot.pdata->sidekick_active);
+        sidekick, info->pdata->sidekick_active);
 
-    angle_object = info->slot.mirror_a;
+    angle_object = info->mirror_a;
     origin_x = main_object->pos.value.x;
     offset_x = origin_x - opponent_object->pos.value.x;
     origin_z = main_object->pos.value.z;
@@ -2685,7 +2685,7 @@ static float p_plyr_sidekick_projectile(void) {
     anim->step = 1.25f;
     moves_sleep(1.0f);
     unhide_obj(sidekick);
-    wrapped_angle = player->plyr_info->slot.mirror_a->ang.y;
+    wrapped_angle = player->plyr_info->mirror_a->ang.y;
     wrapped_angle = 0.000005992112f * (float)((int)(166886.1f * wrapped_angle) & 0xFFFFF);
     gxMathSin(wrapped_angle);
     gxMathCos(wrapped_angle);
@@ -2733,11 +2733,11 @@ void noobsmoke_sidekick_projectile(void) {
     if (plyr_pdata->plyr_num == 0) {
         proc = _create_mkproc_generic_bigstack(
             0xC028, 8, p_plyr_sidekick_projectile,
-            sizeof(PlyrSidekickProcPdata), (MkHdr**)&pdata);
+            sizeof(PlyrSidekickProcPdata), &pdata);
     } else {
         proc = _create_mkproc_generic_bigstack(
             0xC029, 8, p_plyr_sidekick_projectile,
-            sizeof(PlyrSidekickProcPdata), (MkHdr**)&pdata);
+            sizeof(PlyrSidekickProcPdata), &pdata);
     }
     if (proc != 0 && pdata != 0) {
         pdata->player = plyr_pdata;
@@ -2770,7 +2770,7 @@ static float p_plyr_sidekick_intro(void) {
     sidekick = MK_HDR_LIVE(player->sidekick_obj, player->sidekick_instance);
     player_info = player->plyr_info;
     opponent_object = player->his_obj;
-    main_object = player->plyr_info->slot.mirror_a;
+    main_object = player->plyr_info->mirror_a;
     anim_proc = MK_LIVE(player->sidekick_anim_proc, player->sidekick_anim_instance);
     anim = (AnimPdata*)pdata_of_proc(anim_proc);
     sidekick->flags.head_tracking = 1;
@@ -2778,8 +2778,8 @@ static float p_plyr_sidekick_intro(void) {
     player_proc = MK_LIVE(player->own_player_proc, player->own_player_proc_instance);
     get_cmdscript_for_proc(player_proc);
     tag_team_activate_player(
-        sidekick, player_info->slot.pdata->sidekick_active);
-    angle_object = player_info->slot.mirror_a;
+        sidekick, player_info->pdata->sidekick_active);
+    angle_object = player_info->mirror_a;
     direction.x = main_object->pos.value.x - opponent_object->pos.value.x;
     direction.y = 0.0f;
     direction.z = main_object->pos.value.z - opponent_object->pos.value.z;
@@ -2796,8 +2796,8 @@ static float p_plyr_sidekick_intro(void) {
     lateral.x = direction.z;
     lateral.z = -direction.x;
     if (am_i_on_the_left2(
-            player->plyr_info->slot.mirror_a,
-            player->his_plyr_pdata->plyr_info->slot.mirror_a) != 0) {
+            player->plyr_info->mirror_a,
+            player->his_plyr_pdata->plyr_info->mirror_a) != 0) {
         v3_add_v3_scaled(&offset, &offset, &lateral, 0.55f);
     } else {
         v3_add_v3_scaled(&offset, &offset, &lateral, -0.55f);
@@ -2827,8 +2827,8 @@ static float p_plyr_sidekick_intro(void) {
         destroy_mkprocs_pid(0xC029);
     }
     if (am_i_on_the_left2(
-            player->plyr_info->slot.mirror_a,
-            player->his_plyr_pdata->plyr_info->slot.mirror_a) != 0) {
+            player->plyr_info->mirror_a,
+            player->his_plyr_pdata->plyr_info->mirror_a) != 0) {
         transition_to_anim_script(
             anim, player->weapon_styles[1]->duck_exit_animation, 0, 0.1f);
     } else {
@@ -2838,15 +2838,15 @@ static float p_plyr_sidekick_intro(void) {
     anim->step = 1.0f;
     moves_sleep(1.0f);
     unhide_obj(sidekick);
-    wrapped_angle = player->plyr_info->slot.mirror_a->ang.y;
+    wrapped_angle = player->plyr_info->mirror_a->ang.y;
     wrapped_angle = 0.000005992112f * (float)((int)(166886.1f * wrapped_angle) & 0xFFFFF);
     gxMathSin(wrapped_angle);
     gxMathCos(wrapped_angle);
     moves_sleep(120.0f + randu0(30));
     sidekick->flags.head_tracking = 0;
     if (am_i_on_the_left2(
-            player->plyr_info->slot.mirror_a,
-            player->his_plyr_pdata->plyr_info->slot.mirror_a) != 0) {
+            player->plyr_info->mirror_a,
+            player->his_plyr_pdata->plyr_info->mirror_a) != 0) {
         transition_to_anim_script(
             anim, player->animation_data[0], 3, 0.25f);
     } else {
@@ -2878,21 +2878,21 @@ void sidekick_intro_check(void) {
     MkProc* proc;
     PlyrSidekickProcPdata* pdata;
 
-    if (g_game_info.plyr0.slot.pdata->sidekick_available != 0) {
+    if (g_game_info.plyr0.pdata->sidekick_available != 0) {
         proc = _create_mkproc_generic_bigstack(
             0xC028, 8, p_plyr_sidekick_intro,
-            sizeof(PlyrSidekickProcPdata), (MkHdr**)&pdata);
+            sizeof(PlyrSidekickProcPdata), &pdata);
         if (proc != 0 && pdata != 0) {
-            pdata->player = g_game_info.plyr0.slot.pdata;
+            pdata->player = g_game_info.plyr0.pdata;
         }
     }
 
-    if (g_game_info.plyr1.slot.pdata->sidekick_available != 0) {
+    if (g_game_info.plyr1.pdata->sidekick_available != 0) {
         proc = _create_mkproc_generic_bigstack(
             0xC029, 8, p_plyr_sidekick_intro,
-            sizeof(PlyrSidekickProcPdata), (MkHdr**)&pdata);
+            sizeof(PlyrSidekickProcPdata), &pdata);
         if (proc != 0 && pdata != 0) {
-            pdata->player = g_game_info.plyr1.slot.pdata;
+            pdata->player = g_game_info.plyr1.pdata;
         }
     }
 }
@@ -3094,10 +3094,10 @@ float j_block_loop(void) {
         moves_sleep(1.0f);
 
         if (plyr_pdata->drone_request != 0) {
-            if (plyr_pdata == g_game_info.plyr0.slot.pdata) {
-                opponent_state = g_game_info.plyr1.slot.pdata->state;
+            if (plyr_pdata == g_game_info.plyr0.pdata) {
+                opponent_state = g_game_info.plyr1.pdata->state;
             } else {
-                opponent_state = g_game_info.plyr0.slot.pdata->state;
+                opponent_state = g_game_info.plyr0.pdata->state;
             }
             if (((opponent_state & 0x1000) != 0 &&
                  his_pdata->throw_restriction != 3) ||
@@ -3229,10 +3229,10 @@ float j_duck_block_loop(void) {
         }
 
         if (plyr_pdata->drone_request != 0) {
-            if (plyr_pdata == g_game_info.plyr0.slot.pdata) {
-                opponent_state = g_game_info.plyr1.slot.pdata->state;
+            if (plyr_pdata == g_game_info.plyr0.pdata) {
+                opponent_state = g_game_info.plyr1.pdata->state;
             } else {
-                opponent_state = g_game_info.plyr0.slot.pdata->state;
+                opponent_state = g_game_info.plyr0.pdata->state;
             }
             if (((opponent_state & 0x1000) == 0 ||
                  his_pdata->throw_restriction == 3) &&
@@ -3602,7 +3602,7 @@ static void p2_attack_switch_begin(void) {
 }
 
 static void my_attack_switch_begin(void) {
-    if (plyr_obj == g_game_info.plyr0.slot.mirror_a) {
+    if (plyr_obj == g_game_info.plyr0.mirror_a) {
         p1_attack_switch_begin();
     } else {
         p2_attack_switch_begin();
@@ -3626,7 +3626,7 @@ static void update_p2_last_switch(void) {
 }
 
 void update_my_last_switch(void) {
-    if (plyr_obj == g_game_info.plyr0.slot.mirror_a) {
+    if (plyr_obj == g_game_info.plyr0.mirror_a) {
         update_p1_last_switch();
     } else {
         update_p2_last_switch();
@@ -3722,7 +3722,7 @@ static void advance_p2_current_switch(void) {
 }
 
 void advance_my_current_switch(void) {
-    if (plyr_obj == g_game_info.plyr0.slot.mirror_a) {
+    if (plyr_obj == g_game_info.plyr0.mirror_a) {
         advance_p1_current_switch();
     } else {
         advance_p2_current_switch();
@@ -4643,21 +4643,21 @@ float switch_proc_attack_1(void) {
 
     player = switch_pdata->player;
     if (player != 0) {
-        if (player->slot.pdata->state == 0x6000) {
-            player->slot.pdata->state = 0x6003;
+        if (player->pdata->state == 0x6000) {
+            player->pdata->state = 0x6003;
             mkproc_die();
         }
         if (player->player_state != 2 && player->player_state != 3) {
             mkproc_die();
         }
-        state = player->slot.pdata->state;
+        state = player->pdata->state;
         if ((state & 0x200) != 0 && state != 0x420D) {
             mkproc_die();
         }
-        if ((player->slot.pdata->state & 0x800) != 0) {
+        if ((player->pdata->state & 0x800) != 0) {
             mkproc_die();
         }
-        if (player->slot.pdata->attacks_disabled_until > game_tick_ctr) {
+        if (player->pdata->attacks_disabled_until > game_tick_ctr) {
             mkproc_die();
         }
         if (player->life == 0.0f) {
@@ -4674,21 +4674,21 @@ float switch_proc_attack_2(void) {
 
     player = switch_pdata->player;
     if (player != 0) {
-        if (player->slot.pdata->state == 0x6000) {
-            player->slot.pdata->state = 0x6003;
+        if (player->pdata->state == 0x6000) {
+            player->pdata->state = 0x6003;
             mkproc_die();
         }
         if (player->player_state != 2 && player->player_state != 3) {
             mkproc_die();
         }
-        state = player->slot.pdata->state;
+        state = player->pdata->state;
         if ((state & 0x200) != 0 && state != 0x420D) {
             mkproc_die();
         }
-        if ((player->slot.pdata->state & 0x800) != 0) {
+        if ((player->pdata->state & 0x800) != 0) {
             mkproc_die();
         }
-        if (player->slot.pdata->attacks_disabled_until > game_tick_ctr) {
+        if (player->pdata->attacks_disabled_until > game_tick_ctr) {
             mkproc_die();
         }
         if (player->life == 0.0f) {
@@ -4705,21 +4705,21 @@ float switch_proc_attack_3(void) {
 
     player = switch_pdata->player;
     if (player != 0) {
-        if (player->slot.pdata->state == 0x6000) {
-            g_game_info.plyr0.slot.pdata->state = 0x6002;
+        if (player->pdata->state == 0x6000) {
+            g_game_info.plyr0.pdata->state = 0x6002;
             mkproc_die();
         }
         if (player->player_state != 2 && player->player_state != 3) {
             mkproc_die();
         }
-        state = player->slot.pdata->state;
+        state = player->pdata->state;
         if ((state & 0x200) != 0 && state != 0x420D) {
             mkproc_die();
         }
-        if ((player->slot.pdata->state & 0x800) != 0) {
+        if ((player->pdata->state & 0x800) != 0) {
             mkproc_die();
         }
-        if (player->slot.pdata->attacks_disabled_until > game_tick_ctr) {
+        if (player->pdata->attacks_disabled_until > game_tick_ctr) {
             mkproc_die();
         }
         if (player->life == 0.0f) {
@@ -4736,21 +4736,21 @@ float switch_proc_attack_4(void) {
 
     player = switch_pdata->player;
     if (player != 0) {
-        if (player->slot.pdata->state == 0x6000) {
-            g_game_info.plyr0.slot.pdata->state = 0x6002;
+        if (player->pdata->state == 0x6000) {
+            g_game_info.plyr0.pdata->state = 0x6002;
             mkproc_die();
         }
         if (player->player_state != 2 && player->player_state != 3) {
             mkproc_die();
         }
-        state = player->slot.pdata->state;
+        state = player->pdata->state;
         if ((state & 0x200) != 0 && state != 0x420D) {
             mkproc_die();
         }
-        if ((player->slot.pdata->state & 0x800) != 0) {
+        if ((player->pdata->state & 0x800) != 0) {
             mkproc_die();
         }
-        if (player->slot.pdata->attacks_disabled_until > game_tick_ctr) {
+        if (player->pdata->attacks_disabled_until > game_tick_ctr) {
             mkproc_die();
         }
         if (player->life == 0.0f) {
@@ -4773,10 +4773,10 @@ float switch_proc_pickup(void) {
     if (player->plyr_num == 0x2C) {
         return -1.0f;
     }
-    player_data = player->slot.pdata;
+    player_data = player->pdata;
     pad_index = player->pad_index;
     if ((player_data->state & 0x200) == 0 && is_pX_airborn(pad_index) == 0) {
-        object = player_data->plyr_info->slot.mirror_a;
+        object = player_data->plyr_info->mirror_a;
         if ((player_data->state & 0x200) != 0 ||
             is_plyr_airborn(object, player_data) == 1) {
             can_pick_up = 0;
@@ -4787,21 +4787,21 @@ float switch_proc_pickup(void) {
         if (can_pick_up != 0) {
             PlyrInfo* target = switch_pdata->player;
             if (target != 0) {
-                if (target->slot.pdata->state == 0x6000) {
-                    g_game_info.plyr0.slot.pdata->state = 0x6002;
+                if (target->pdata->state == 0x6000) {
+                    g_game_info.plyr0.pdata->state = 0x6002;
                     mkproc_die();
                 }
                 if (target->player_state != 2 && target->player_state != 3) {
                     mkproc_die();
                 }
-                state = target->slot.pdata->state;
+                state = target->pdata->state;
                 if ((state & 0x200) != 0 && state != 0x420D) {
                     mkproc_die();
                 }
-                if ((target->slot.pdata->state & 0x800) != 0) {
+                if ((target->pdata->state & 0x800) != 0) {
                     mkproc_die();
                 }
-                if (target->slot.pdata->attacks_disabled_until > game_tick_ctr) {
+                if (target->pdata->attacks_disabled_until > game_tick_ctr) {
                     mkproc_die();
                 }
                 if (target->life == 0.0f) {
@@ -4820,20 +4820,20 @@ float switch_proc_attack_5(void) {
 
     player = switch_pdata->player;
     if (player != 0) {
-        if (player->slot.pdata->state == 0x6000) {
+        if (player->pdata->state == 0x6000) {
             mkproc_die();
         }
         if (player->player_state != 2 && player->player_state != 3) {
             mkproc_die();
         }
-        state = player->slot.pdata->state;
+        state = player->pdata->state;
         if ((state & 0x200) != 0 && state != 0x420D) {
             mkproc_die();
         }
-        if ((player->slot.pdata->state & 0x800) != 0) {
+        if ((player->pdata->state & 0x800) != 0) {
             mkproc_die();
         }
-        if (player->slot.pdata->attacks_disabled_until > game_tick_ctr) {
+        if (player->pdata->attacks_disabled_until > game_tick_ctr) {
             mkproc_die();
         }
         if (player->life == 0.0f) {
@@ -4854,7 +4854,7 @@ float p_block(void) {
     if (player == 0) {
         return -1.0f;
     }
-    player_data = player->slot.pdata;
+    player_data = player->pdata;
     player_number = player_data->plyr_num;
     if (mode_of_play == 8 &&
         trial_block_callback(player_number) == 0) {
@@ -4864,20 +4864,20 @@ float p_block(void) {
         is_pX_airborn(player_number) == 0) {
         player = switch_pdata->player;
         if (player != 0) {
-            if (player->slot.pdata->state == 0x6000) {
+            if (player->pdata->state == 0x6000) {
                 mkproc_die();
             }
             if (player->player_state != 2 && player->player_state != 3) {
                 mkproc_die();
             }
-            state = player->slot.pdata->state;
+            state = player->pdata->state;
             if ((state & 0x200) != 0 && state != 0x420D) {
                 mkproc_die();
             }
-            if ((player->slot.pdata->state & 0x800) != 0) {
+            if ((player->pdata->state & 0x800) != 0) {
                 mkproc_die();
             }
-            if (player->slot.pdata->attacks_disabled_until > game_tick_ctr) {
+            if (player->pdata->attacks_disabled_until > game_tick_ctr) {
                 mkproc_die();
             }
             if (player->life == 0.0f) {
@@ -4905,8 +4905,8 @@ float p_swap_levels(void) {
     }
 
     bgnd_swap_level(current_level);
-    if (g_game_info.plyr0.slot.mirror_a != 0 &&
-        g_game_info.plyr1.slot.mirror_a != 0) {
+    if (g_game_info.plyr0.mirror_a != 0 &&
+        g_game_info.plyr1.mirror_a != 0) {
         bgnd_move_plyrs_to_initial_pos();
     }
     g_game_info.active_level = current_level;
@@ -5315,7 +5315,7 @@ void start_special_weapon_monitor(int unused) {
 
     monitor = _create_mkproc_generic_tinystack(
         0xB00B, 0x1F, p_watch_weapon, sizeof(struct MovesWeaponWatchPdata),
-        (MkHdr**)&pdata);
+        &pdata);
     if (monitor != 0 && pdata != 0) {
         if (plyr_pdata->player_slot >= 0 &&
             is_weapon_style(plyr_pdata->fighter_definition) != 0) {
@@ -5427,7 +5427,7 @@ void blast_effect_at_plyr(void) {
     insert_fgnd_mkobj(blast);
 
     proc = _create_mkproc_generic_tinystack(
-        0x2026, 0x1F, p_blast, sizeof(struct MovesBlastPdata), (MkHdr**)&data);
+        0x2026, 0x1F, p_blast, sizeof(struct MovesBlastPdata), &data);
     if (proc == 0) {
         if (blast->hdr.instance != 0) {
             blast->hdr.typed_vtbl->destroy(&blast->hdr);
@@ -5456,7 +5456,7 @@ static float p_scorpion_scale(void) {
     data->timeout -= game_speed;
     if (data->timeout < 0.0f) {
         object->flags.scale_active = 0;
-        if (object == g_game_info.plyr0.slot.mirror_a) {
+        if (object == g_game_info.plyr0.mirror_a) {
             plyr_turn_on_mirrorguy(&g_game_info.plyr0);
         } else {
             plyr_turn_on_mirrorguy(&g_game_info.plyr1);
@@ -5477,7 +5477,7 @@ static float p_scorpion_scale(void) {
     } else {
         data->scale += data->scale_rate;
         if (data->scale > 1.0f) {
-            if (object == g_game_info.plyr0.slot.mirror_a) {
+            if (object == g_game_info.plyr0.mirror_a) {
                 plyr_turn_on_mirrorguy(&g_game_info.plyr0);
             } else {
                 plyr_turn_on_mirrorguy(&g_game_info.plyr1);
@@ -5499,7 +5499,7 @@ void start_scorpion_teleport_scale(float scale_rate, float hold_ticks) {
 
     proc = _create_mkproc_generic_tinystack(
         0xB00D, 0x1F, p_scorpion_scale, sizeof(struct MovesScalePdata),
-        (MkHdr**)&data);
+        &data);
     if (proc == 0) {
         return;
     }
@@ -5515,7 +5515,7 @@ void start_scorpion_teleport_scale(float scale_rate, float hold_ticks) {
     plyr_obj->scale.x = 1.0f;
     plyr_obj->scale.y = 1.0f;
     plyr_obj->scale.z = 1.0f;
-    if (plyr_obj == g_game_info.plyr0.slot.mirror_a) {
+    if (plyr_obj == g_game_info.plyr0.mirror_a) {
         plyr_turn_off_mirrorguy(&g_game_info.plyr0);
     } else {
         plyr_turn_off_mirrorguy(&g_game_info.plyr1);
@@ -5528,25 +5528,25 @@ void switch_plyr_positions(void) {
     float player0_y;
     float player1_y;
 
-    player0_position.x = g_game_info.plyr0.slot.mirror_a->pos.value.x;
-    player0_position.y = g_game_info.plyr0.slot.mirror_a->pos.value.y;
-    player0_position.z = g_game_info.plyr0.slot.mirror_a->pos.value.z;
-    player0_y = g_game_info.plyr0.slot.mirror_a->pos.value.y;
-    player_angle.x = g_game_info.plyr0.slot.mirror_a->ang.x;
-    player_angle.y = g_game_info.plyr0.slot.mirror_a->ang.y;
-    player_angle.z = g_game_info.plyr0.slot.mirror_a->ang.z;
+    player0_position.x = g_game_info.plyr0.mirror_a->pos.value.x;
+    player0_position.y = g_game_info.plyr0.mirror_a->pos.value.y;
+    player0_position.z = g_game_info.plyr0.mirror_a->pos.value.z;
+    player0_y = g_game_info.plyr0.mirror_a->pos.value.y;
+    player_angle.x = g_game_info.plyr0.mirror_a->ang.x;
+    player_angle.y = g_game_info.plyr0.mirror_a->ang.y;
+    player_angle.z = g_game_info.plyr0.mirror_a->ang.z;
 
-    move_player(g_game_info.plyr0.slot.mirror_a,
-                &g_game_info.plyr1.slot.mirror_a->pos.value, &player_angle);
-    g_game_info.plyr0.slot.mirror_a->pos.value.y = player0_y;
+    move_player(g_game_info.plyr0.mirror_a,
+                &g_game_info.plyr1.mirror_a->pos.value, &player_angle);
+    g_game_info.plyr0.mirror_a->pos.value.y = player0_y;
 
-    player_angle.x = g_game_info.plyr1.slot.mirror_a->ang.x;
-    player_angle.y = g_game_info.plyr1.slot.mirror_a->ang.y;
-    player_angle.z = g_game_info.plyr1.slot.mirror_a->ang.z;
-    player1_y = g_game_info.plyr1.slot.mirror_a->pos.value.y;
-    move_player(g_game_info.plyr1.slot.mirror_a, &player0_position,
+    player_angle.x = g_game_info.plyr1.mirror_a->ang.x;
+    player_angle.y = g_game_info.plyr1.mirror_a->ang.y;
+    player_angle.z = g_game_info.plyr1.mirror_a->ang.z;
+    player1_y = g_game_info.plyr1.mirror_a->pos.value.y;
+    move_player(g_game_info.plyr1.mirror_a, &player0_position,
                 &player_angle);
-    g_game_info.plyr1.slot.mirror_a->pos.value.y = player1_y;
+    g_game_info.plyr1.mirror_a->pos.value.y = player1_y;
 }
 
 void disable_mileena_collisions(int disable) {
