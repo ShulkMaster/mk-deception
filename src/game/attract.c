@@ -348,7 +348,7 @@ static void atm_bio_screen(void) {
     load_font(0);
 
     flasher = _create_mkproc_generic_tinystack(
-        0x2005, 0x1F, p_bio_press_start_flasher, sizeof(*pdata), (MkHdr**)&pdata);
+        0x2005, 0x1F, p_bio_press_start_flasher, sizeof(*pdata), &pdata);
     if (flasher != 0 && pdata != 0) {
         StringObj* press_start;
         pdata->press_start_obj = 0;

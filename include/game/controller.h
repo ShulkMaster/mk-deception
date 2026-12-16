@@ -7,7 +7,7 @@ typedef struct PlyrInfo PlyrInfo;
 extern SwitchMapEntry default_switch_map[16];
 
 int find_bit(const SwitchMapEntry* switch_map, unsigned int bit);
-const char* get_controller_vibration_string(int player);
+char* get_controller_vibration_string(int player);
 PlyrInfo* get_player_for_port(int port);
 void set_game_switch_map(PlyrInfo* player);
 void set_default_switch_map(PlyrInfo* player);

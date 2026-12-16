@@ -124,8 +124,8 @@ int is_plyr_controller_enabled(PlyrInfo* player) {
         switch (mode_of_play) {
         case 0:
         case 8:
-        case 9:
         case 10:
+        case 9:
             if (get_game_state() != 0x1A && active == 0) {
                 return 0;
             }
@@ -369,8 +369,8 @@ void bind_player_to_port(PlyrInfo* player, int port) {
     g_game_info.pads[port].player = player;
     g_game_info.pads[port].player->pad_index = port;
     if (g_game_info.pads[port].player != 0 &&
-        g_game_info.pads[port].player->slot.pdata != 0) {
-        g_game_info.pads[port].player->slot.pdata->controller_port = port;
+        g_game_info.pads[port].player->pdata != 0) {
+        g_game_info.pads[port].player->pdata->controller_port = port;
     }
     if (player == &g_game_info.plyr0) {
         g_game_info.pads[port].player->plyr_num = 0;
@@ -524,7 +524,7 @@ void controller_removed(int port) {
     }
     if (find_mkproc_pid(pid) == 0) {
         proc = _create_mkproc_generic_bigstack(
-            pid, 4, p_do_controller_removed, sizeof(struct ControllerRemovedPdata), (MkHdr**)&pdata);
+            pid, 4, p_do_controller_removed, sizeof(struct ControllerRemovedPdata), &pdata);
         if (proc != 0) {
             pdata->port = port;
             pdata->controllers_disabled = g_game_info.flag_bits.controllers_disabled;
@@ -765,7 +765,7 @@ void ck_rumble_controller(int player, int strength, int ticks) {
         return;
     }
     if (_create_mkproc_generic_tinystack(
-            RUMBLE_PROC_PID, 0x1F, p_rumble_controller, sizeof(struct RumblePdata), (MkHdr**)&pdata) == 0) {
+            RUMBLE_PROC_PID, 0x1F, p_rumble_controller, sizeof(struct RumblePdata), &pdata) == 0) {
         return;
     }
 
@@ -800,7 +800,7 @@ void turn_all_rumble_motors_off(void) {
     turn_rumble_off(3);
 }
 
-const char* get_controller_vibration_string(int player) {
+char* get_controller_vibration_string(int player) {
     if (player == 0) {
         if (p1_rumble_on != 0) {
             p1_temp_rumble_state = 1;

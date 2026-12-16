@@ -719,7 +719,7 @@ static void SpecSkinProcessMaterialList(
         (struct SpecDisplayList*)((RwGameCubeVertexArray*)(display_header + 1) +
                                  (display_header->numArrays - 1));
     bLastMatUploadedRoot = 1;
-    mesh_header = (RpMeshHeader*)resource->meshHeader;
+    mesh_header = resource->meshHeader;
     first_mesh = (struct SpecMesh*)(mesh_header + 1);
     num_meshes = mesh_header->numMeshes;
 

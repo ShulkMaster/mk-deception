@@ -142,9 +142,8 @@ int SKEWER_LEFT_OVERHANG = 0x14;
 int SKEWER_RIGHT_OVERHANG = 0xA;
 
 struct LightDefDirectional plyr_freeze_light = {
-    3, 0, 0x20,
-    { 1.0f, 1.0f, 1.0f, 1.0f },
-    { 0.0f, 0.0f, 0.0f },
+    {3, 0, 0x20, {1.0f, 1.0f, 1.0f, 1.0f}},
+    {0.0f, 0.0f, 0.0f},
 };
 Vec sun = { 0.0f, 0.0f, 0.0f };
 Vec yinyang_sun_pos = { -97.4000015f, 58.0f, -29.0f };
@@ -414,7 +413,7 @@ static void start_lensflare(Vec* sun_position,
 
     _create_mkproc_generic_tinystack(
         YINYANG_LENSFLARE_PID, FX_PROC_PRIORITY, lensflare_proc, sizeof(*pdata),
-        (MkHdr**)&pdata);
+        &pdata);
     pdata->sun_position = sun_position;
     pdata->lens_data = lens_data;
     pdata->obstructions = obstructions;
@@ -498,7 +497,7 @@ void show_fighting_style(GlobalMoveset* moveset, int player) {
 
     proc = _create_mkproc_generic_bigstack(
         pid, FX_PROC_PRIORITY, fighting_style_sign_proc, sizeof(*pdata),
-        (MkHdr**)&pdata);
+        &pdata);
     if (proc != 0) {
         pdata->moveset = moveset;
         pdata->player = player;
@@ -550,7 +549,7 @@ static void update_skewer_positions(int player) {
                     (float)(SKEWER_LEFT_OVERHANG + 0x9D +
                             SKEWER_RIGHT_OVERHANG) / 8.0f;
             } else {
-                player_data = g_game_info.plyr0.slot.pdata;
+                player_data = g_game_info.plyr0.pdata;
                 if (player_data->active_move_display != 0) {
                     p1_body->scale_x =
                         (float)(player_data->active_move_display->style_sign_width +
@@ -637,7 +636,7 @@ static void clear_p1_fstyle_sign(void) {
     int width;
 
     if (player_fstyle_sign[0] != 0) {
-        width = g_game_info.plyr0.slot.pdata
+        width = g_game_info.plyr0.pdata
             ->active_move_display->style_sign_width;
         while (player_fstyle_sign[0]->x > width) {
             player_fstyle_sign[0]->x -= 0x1E;
@@ -812,7 +811,7 @@ void load_player_fstyle_signs(PlyrPdata* player) {
     int player_index;
     int slot_group;
 
-    if (player == g_game_info.plyr0.slot.pdata) {
+    if (player == g_game_info.plyr0.pdata) {
         p1_skewer_item.object = 0;
         p1_skewer_item.instance = 0;
         p1_skewer_tip_item.object = 0;
@@ -882,20 +881,20 @@ void kill_fstyle_signs_for_plyr(PlyrInfo* player) {
     GlobalMoveset* moveset;
     ScreenObj* sign;
 
-    if (player == 0 || player->slot.pdata == 0) {
+    if (player == 0 || player->pdata == 0) {
         return;
     }
 
     for (style_index = 0; style_index < 3; style_index++) {
-        moveset = player->slot.pdata->weapon_styles[style_index];
+        moveset = player->pdata->weapon_styles[style_index];
         sign = MK_LIVE(moveset->style_sign, moveset->style_sign_instance);
 
         if (sign != 0) {
             if (sign->instance != 0U) {
                 sign->typed_vtbl->destroy(sign);
             }
-            player->slot.pdata->weapon_styles[style_index]->style_sign = 0;
-            player->slot.pdata->weapon_styles[style_index]->style_sign_instance = 0;
+            player->pdata->weapon_styles[style_index]->style_sign = 0;
+            player->pdata->weapon_styles[style_index]->style_sign_instance = 0;
         }
     }
 
@@ -1004,14 +1003,14 @@ void unfreeze_player(void) {
     MkObj* object;
     MkHdr* hdr;
 
-    if (plyr_pdata == g_game_info.plyr0.slot.pdata) {
-        player_object = g_game_info.plyr0.slot.mirror_a;
-        player = g_game_info.plyr0.slot.pdata;
+    if (plyr_pdata == g_game_info.plyr0.pdata) {
+        player_object = g_game_info.plyr0.mirror_a;
+        player = g_game_info.plyr0.pdata;
         light_latch = &p1_freeze_light_item;
         proc_latch = &p1_freeze_proc_item;
     } else {
-        player_object = g_game_info.plyr1.slot.mirror_a;
-        player = g_game_info.plyr1.slot.pdata;
+        player_object = g_game_info.plyr1.mirror_a;
+        player = g_game_info.plyr1.pdata;
         light_latch = &p2_freeze_light_item;
         proc_latch = &p2_freeze_proc_item;
     }
@@ -1030,7 +1029,7 @@ void unfreeze_player(void) {
 
     player_object->flags.special_texture = 0;
     RpClumpForAllAtomics(
-        player_object->clump,
+        player_object->clumps[0],
         restore_specular_texture_atomic_callback, 0);
     player->state_flags.frozen = 0;
 
@@ -1040,7 +1039,7 @@ void unfreeze_player(void) {
     if (object != 0) {
         object->flags.special_texture = 0;
         RpClumpForAllAtomics(
-            object->clump, restore_specular_texture_atomic_callback, 0);
+            object->clumps[0], restore_specular_texture_atomic_callback, 0);
     }
 
     object = MK_HDR_LIVE(player->mirror_slots->weapon[1].primary.obj,
@@ -1049,7 +1048,7 @@ void unfreeze_player(void) {
     if (object != 0) {
         object->flags.special_texture = 0;
         RpClumpForAllAtomics(
-            object->clump, restore_specular_texture_atomic_callback, 0);
+            object->clumps[0], restore_specular_texture_atomic_callback, 0);
     }
 
     object = MK_HDR_LIVE(player->aux_weapon_latch.obj,
@@ -1058,7 +1057,7 @@ void unfreeze_player(void) {
     if (object != 0) {
         object->flags.special_texture = 0;
         RpClumpForAllAtomics(
-            object->clump, restore_specular_texture_atomic_callback, 0);
+            object->clumps[0], restore_specular_texture_atomic_callback, 0);
     }
 
     player_object->light_flags = 0x1004;
@@ -1107,15 +1106,15 @@ static void apply_special_fx_to_player(void* texture) {
     MkObj* light;
     MkProc* proc;
 
-    if (plyr_pdata == g_game_info.plyr0.slot.pdata) {
-        player_object = g_game_info.plyr0.slot.mirror_a;
-        player = g_game_info.plyr0.slot.pdata;
+    if (plyr_pdata == g_game_info.plyr0.pdata) {
+        player_object = g_game_info.plyr0.mirror_a;
+        player = g_game_info.plyr0.pdata;
         light_latch = &p1_freeze_light_item;
         proc_id = 0x2039;
         proc_latch = &p1_freeze_proc_item;
     } else {
-        player_object = g_game_info.plyr1.slot.mirror_a;
-        player = g_game_info.plyr1.slot.pdata;
+        player_object = g_game_info.plyr1.mirror_a;
+        player = g_game_info.plyr1.pdata;
         light_latch = &p2_freeze_light_item;
         proc_id = 0x203A;
         proc_latch = &p2_freeze_proc_item;
@@ -1130,7 +1129,7 @@ static void apply_special_fx_to_player(void* texture) {
 
     player_object->flags.special_texture = 1;
     RpClumpForAllAtomics(
-        player_object->clump,
+        player_object->clumps[0],
         swap_specular_texture_atomic_callback, texture);
     plyr_pdata->state_flags.frozen = 1;
 
@@ -1140,7 +1139,7 @@ static void apply_special_fx_to_player(void* texture) {
     if (object != 0) {
         object->flags.special_texture = 1;
         RpClumpForAllAtomics(
-            object->clump, swap_specular_texture_atomic_callback, texture);
+            object->clumps[0], swap_specular_texture_atomic_callback, texture);
     }
 
     object = MK_HDR_LIVE(plyr_pdata->mirror_slots->weapon[1].primary.obj,
@@ -1149,7 +1148,7 @@ static void apply_special_fx_to_player(void* texture) {
     if (object != 0) {
         object->flags.special_texture = 1;
         RpClumpForAllAtomics(
-            object->clump, swap_specular_texture_atomic_callback, texture);
+            object->clumps[0], swap_specular_texture_atomic_callback, texture);
     }
 
     object = MK_HDR_LIVE(plyr_pdata->aux_weapon_latch.obj,
@@ -1158,17 +1157,17 @@ static void apply_special_fx_to_player(void* texture) {
     if (object != 0) {
         object->flags.special_texture = 1;
         RpClumpForAllAtomics(
-            object->clump, swap_specular_texture_atomic_callback, texture);
+            object->clumps[0], swap_specular_texture_atomic_callback, texture);
     }
 
     light = load_light(
-        (LightDef*)&plyr_freeze_light, &freeze_light_list, 0);
+        &plyr_freeze_light.def, &freeze_light_list, 0);
     if (light != 0) {
         light_latch->obj = light;
         light_latch->instance = light->hdr.instance;
         proc = _create_mkproc_generic_tinystack(
             proc_id, FX_FREEZE_PROC_PRIORITY, p_freeze_light, sizeof(*proc_data),
-            (MkHdr**)&proc_data);
+            &proc_data);
         if (proc != 0) {
             proc_latch->hdr = &proc->hdr;
             proc_latch->instance = proc->instance;

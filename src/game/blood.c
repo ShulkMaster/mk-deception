@@ -1379,7 +1379,7 @@ GusherPdata* start_gusher(
     }
     if (_create_mkproc_generic_nostack(
             0x501B, BLEED_GUSHER_PRIORITY, p_gusher, sizeof(GusherPdata),
-            (MkHdr**)&pdata) != 0) {
+            &pdata) != 0) {
         pdata->current_step = steps;
         pdata->steps = steps;
         pdata->owner = owner;
@@ -1499,7 +1499,7 @@ void spawn_bld_fall(
             _create_mkproc_generic_nostack(
                 0x601B, BLEED_FALL_WATCHER_PRIORITY, p_watch_bleed_obj_for_gnd_coll,
                 sizeof(struct BleedGroundWatcherPdata),
-                (MkHdr**)&watcher) != 0) {
+                &watcher) != 0) {
             zero_pdata_payload(
                 sizeof(struct BleedGroundWatcherPdata), &watcher->hdr);
             effect = fx_next_emitter(effect);
@@ -1670,7 +1670,7 @@ static MkProc* start_footprint_proc(
     obj_set_bone_calc_world_mat_flag(object, 0xA);
     foot_proc = _create_mkproc_generic_nostack(
         0x5018, BLEED_FOOTPRINT_PRIORITY, p_foot_print_wait,
-        sizeof(struct FootPrintPdata), (MkHdr**)&foot_pdata);
+        sizeof(struct FootPrintPdata), &foot_pdata);
     if (foot_proc == 0) {
         return 0;
     }
@@ -1853,7 +1853,7 @@ void start_decal_emitter_watcher(void) {
 
     proc = _create_mkproc_generic_nostack(
         0x601A, BLEED_DECAL_WATCHER_PRIORITY, p_decal_emitter_watcher,
-        sizeof(struct DecalEmitterWatcherPdata), (MkHdr**)&pdata);
+        sizeof(struct DecalEmitterWatcherPdata), &pdata);
     if (proc != 0) {
         zero_pdata_payload(sizeof(struct DecalEmitterWatcherPdata), &pdata->hdr);
         ncs_pfx_decal_emitter_proc.proc = proc;
@@ -1976,17 +1976,17 @@ void bleed_restart(void) {
     blood_start_processes();
 
     foot_proc = start_footprint_proc(
-        g_game_info.plyr0.slot.mirror_a, g_game_info.plyr0.slot.pdata);
+        g_game_info.plyr0.mirror_a, g_game_info.plyr0.pdata);
     if (foot_proc != 0) {
-        g_game_info.plyr0.slot.pdata->foot_print_proc = foot_proc;
-        g_game_info.plyr0.slot.pdata->foot_print_proc_instance = foot_proc->instance;
+        g_game_info.plyr0.pdata->foot_print_proc = foot_proc;
+        g_game_info.plyr0.pdata->foot_print_proc_instance = foot_proc->instance;
     }
 
     foot_proc = start_footprint_proc(
-        g_game_info.plyr1.slot.mirror_a, g_game_info.plyr1.slot.pdata);
+        g_game_info.plyr1.mirror_a, g_game_info.plyr1.pdata);
     if (foot_proc != 0) {
-        g_game_info.plyr1.slot.pdata->foot_print_proc = foot_proc;
-        g_game_info.plyr1.slot.pdata->foot_print_proc_instance = foot_proc->instance;
+        g_game_info.plyr1.pdata->foot_print_proc = foot_proc;
+        g_game_info.plyr1.pdata->foot_print_proc_instance = foot_proc->instance;
     }
 }
 

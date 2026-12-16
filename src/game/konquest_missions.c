@@ -498,7 +498,7 @@ static void trial_load_monk(void) {
 
     monk_process = load_hero_model(bgnd_animations[TRIAL_ANI_MONK]);
     if (monk_process != 0) {
-        player_object = mission_state->fight->slot.mirror_a;
+        player_object = mission_state->fight->mirror_a;
         player_object->flags.hidden = 1;
         xfer_proc(monk_process, p_animate);
         animation = (AnimPdata*)pdata_of_proc(monk_process);
@@ -637,8 +637,8 @@ static float p_finish_transform_monk(void) {
     struct KonquestMissionState* state = mission_state;
     PlyrPdata* fighter;
 
-    player_object = state->fight->slot.mirror_a;
-    fighter = state->fight->slot.pdata;
+    player_object = state->fight->mirror_a;
+    fighter = state->fight->pdata;
 
     sidekick = MK_HDR_LIVE(fighter->sidekick_obj, fighter->sidekick_instance);
     monk_process = (MkProc*)MK_LIVE(state->monk_process, state->monk_process_instance);
@@ -667,7 +667,7 @@ static float p_finish_transform_monk(void) {
     aproc->vtbl->sleep();
 
     xfer_camera(p_idle, 1);
-    hide_player(mission_state->fight->slot.pdata, 1);
+    hide_player(mission_state->fight->pdata, 1);
     move_player(player_object, &position, &angles);
     if (sidekick != 0) {
         sidekick->pos.value.x = position.x;
@@ -696,7 +696,7 @@ static float p_finish_transform_player(void) {
     MkObj* monk;
 
     mission_state = state;
-    animation_process = MK_LIVE(state->fight->slot.pdata->anim_proc, state->fight->slot.pdata->anim_proc_instance);
+    animation_process = MK_LIVE(state->fight->pdata->anim_proc, state->fight->pdata->anim_proc_instance);
     animation = (AnimPdata*)pdata_of_proc(animation_process);
     monk = trial_get_monk();
 
@@ -974,8 +974,8 @@ void trial_round_init(void) {
         mission_state->progress_required = 0;
         mission_state->field_2E8 = 0;
         mission_state->tick_script_function = 0;
-        g_game_info.plyr0.slot.pdata->breaker_strength = 3;
-        g_game_info.plyr1.slot.pdata->breaker_strength = 3;
+        g_game_info.plyr0.pdata->breaker_strength = 3;
+        g_game_info.plyr1.pdata->breaker_strength = 3;
         if (mission_state->current_setup_function == 0) {
             g_game_info.pselect.round_number = 1;
             mission_state->fight->field_40 = 0;
@@ -1065,7 +1065,7 @@ static float successful_trial_drone_wrapup(void) {
     LipSyncKeyframe* lip_sync;
     int generic;
     struct TrialWrapupData* wrapup =
-        mission_state->drone->slot.pdata->runtime_data->trial_wrapup_data;
+        mission_state->drone->pdata->runtime_data->trial_wrapup_data;
     struct TrialWrapupEntry* entry;
     AnimScript* animation;
     float duration;
@@ -1144,7 +1144,7 @@ static float failed_trial_drone_wrapup(void) {
     LipSyncKeyframe* lip_sync;
     int generic;
     struct TrialWrapupData* wrapup =
-        mission_state->drone->slot.pdata->runtime_data->trial_wrapup_data;
+        mission_state->drone->pdata->runtime_data->trial_wrapup_data;
     struct TrialWrapupEntry* entry;
     AnimScript* animation;
     float duration;
@@ -1271,8 +1271,8 @@ int trial_end_round(void) {
 
     g_game_info.flag_bits.field_bit6 = 0;
     g_game_info.flag_bits.field_bit0 = 1;
-    g_game_info.plyr0.slot.mirror_a->flags.tightrope_restricted = 0;
-    g_game_info.plyr1.slot.mirror_a->flags.tightrope_restricted = 0;
+    g_game_info.plyr0.mirror_a->flags.tightrope_restricted = 0;
+    g_game_info.plyr1.mirror_a->flags.tightrope_restricted = 0;
     destroy_mkprocs_pid(0x9003);
     destroy_mkprocs_pid(0x9004);
     del_string_obj_by_id(0x9005);
@@ -1297,14 +1297,14 @@ int trial_end_round(void) {
     }
 
     turn_controllers_off();
-    g_game_info.plyr0.slot.mirror_a->flags.face_opponent = 0;
-    g_game_info.plyr1.slot.mirror_a->flags.face_opponent = 0;
-    g_game_info.plyr0.slot.mirror_a->pos_vel.z = 0.0f;
-    g_game_info.plyr0.slot.mirror_a->pos_vel.y = 0.0f;
-    g_game_info.plyr0.slot.mirror_a->pos_vel.x = 0.0f;
-    g_game_info.plyr1.slot.mirror_a->pos_vel.z = 0.0f;
-    g_game_info.plyr1.slot.mirror_a->pos_vel.y = 0.0f;
-    g_game_info.plyr1.slot.mirror_a->pos_vel.x = 0.0f;
+    g_game_info.plyr0.mirror_a->flags.face_opponent = 0;
+    g_game_info.plyr1.mirror_a->flags.face_opponent = 0;
+    g_game_info.plyr0.mirror_a->pos_vel.z = 0.0f;
+    g_game_info.plyr0.mirror_a->pos_vel.y = 0.0f;
+    g_game_info.plyr0.mirror_a->pos_vel.x = 0.0f;
+    g_game_info.plyr1.mirror_a->pos_vel.z = 0.0f;
+    g_game_info.plyr1.mirror_a->pos_vel.y = 0.0f;
+    g_game_info.plyr1.mirror_a->pos_vel.x = 0.0f;
 
     if (trial_show_standard_fight_messages()) {
         end_music();
@@ -1452,7 +1452,7 @@ float p_konquest_register_bleeding(void) {
         state->success_conditions[TRIAL_CONDITION_BLEEDING].required_count <= 0) {
         return -1.0f;
     }
-    if (state->drone->slot.pdata->postround_value == 0.0f) {
+    if (state->drone->pdata->postround_value == 0.0f) {
         return -1.0f;
     }
     if (state->fight->plyr_num == 0) {
@@ -1602,10 +1602,10 @@ void trial_state_collision_check(int collision_result, int player) {
             }
             airborne = is_pX_airborn(player);
             if (player == 0) {
-                boost_active = g_game_info.plyr1.slot.pdata
+                boost_active = g_game_info.plyr1.pdata
                     ->damage_boost_until > game_tick_ctr;
             } else {
-                boost_active = g_game_info.plyr0.slot.pdata
+                boost_active = g_game_info.plyr0.pdata
                     ->damage_boost_until > game_tick_ctr;
             }
             condition_mode = mission_state->condition_mode;
@@ -1950,7 +1950,7 @@ void trial_clear_provision(void) {
     if (state == 0) {
         return;
     }
-    if (plyr_obj == state->fight->slot.mirror_a) {
+    if (plyr_obj == state->fight->mirror_a) {
         state->condition_active = 0;
         return;
     }
@@ -2117,13 +2117,13 @@ void drone_set_switch_state(int player, unsigned int switch_state) {
 
     if ((player == 0 && mission_state->fight->plyr_num == 0) ||
         (player == 1 && mission_state->fight->plyr_num == 1)) {
-        first = g_game_info.plyr0.slot.mirror_a;
+        first = g_game_info.plyr0.mirror_a;
         stored_state = &mission_state->player_one_switch_state;
-        second = g_game_info.plyr1.slot.mirror_a;
+        second = g_game_info.plyr1.mirror_a;
     } else {
-        first = g_game_info.plyr1.slot.mirror_a;
+        first = g_game_info.plyr1.mirror_a;
         stored_state = &mission_state->player_two_switch_state;
-        second = g_game_info.plyr0.slot.mirror_a;
+        second = g_game_info.plyr0.mirror_a;
     }
     if (is_a_to_the_right_of_b(first, second) != 0) {
         *stored_state = (switch_state & 0xFFFF5FFF) |
@@ -2156,7 +2156,7 @@ void drone_dispatch_switches(int player) {
             SwitchPdata* pdata;
             MkProc* process = _create_mkproc_generic_tinystack(
                 0x3002, 6, switch_map[index].proc_fn,
-                sizeof(SwitchPdata), (MkHdr**)&pdata);
+                sizeof(SwitchPdata), &pdata);
 
             if (process != 0) {
                 process->pre_destroy = pre_switchp;
@@ -2225,13 +2225,13 @@ void drone_change_to_style(int player, int style) {
     } else {
         info = mission_state->drone;
     }
-    fighter_style = &info->slot.pdata->player_slot;
+    fighter_style = &info->pdata->player_slot;
     wait_for_player_to_stand(player);
     while (*fighter_style != style && attempts < 5) {
         SwitchPdata* pdata;
         MkProc* process = _create_mkproc_generic_tinystack(
             0x3002, 6, switch_proc_advance_moveset,
-            sizeof(SwitchPdata), (MkHdr**)&pdata);
+            sizeof(SwitchPdata), &pdata);
 
         if (process != 0) {
             process->pre_destroy = pre_switchp;
@@ -2258,8 +2258,8 @@ void drone_set_position(
     }
     fighter = player == 0 ? mission_state->fight : mission_state->drone;
     move_player(
-        fighter->slot.mirror_a, &position,
-        &fighter->slot.mirror_a->ang);
+        fighter->mirror_a, &position,
+        &fighter->mirror_a->ang);
     force_midpoint_calculation_update = 1;
 }
 
@@ -2381,7 +2381,7 @@ void trial_set_next_setup_function(int setup_function) {
 
 void drone_set_difficulty_level(int difficulty) {
     PlyrInfo* drone = mission_state->drone;
-    PlyrPdata* fighter = drone->slot.pdata;
+    PlyrPdata* fighter = drone->pdata;
     int* state = &drone->player_state;
 
     wait_for_player_to_stand(1);
@@ -2413,7 +2413,7 @@ static int is_active_player_on_the_right(void) {
     mission_state = state;
     if (state != 0) {
         return is_a_to_the_right_of_b(
-            state->fight->slot.mirror_a, state->drone->slot.mirror_a);
+            state->fight->mirror_a, state->drone->mirror_a);
     }
     return 0;
 }
@@ -2483,7 +2483,7 @@ void trial_show_text_window(
 
     if (_create_mkproc_generic_bigstack(
             0x9002, aproc->priority + 1, p_show_text_window,
-            sizeof(*pdata), (MkHdr**)&pdata) != 0) {
+            sizeof(*pdata), &pdata) != 0) {
         int left;
         int width;
 
@@ -3166,7 +3166,7 @@ static void disable_lip_synch_anim(void) {
 void drone_lip_synch(int sound_id, LipSyncKeyframe* keyframes) {
     KonquestLipSyncPdata* lip;
     MkProc* process = _create_mkproc_generic_nostack(
-        0x8232, TRIAL_PROC_PRIORITY, p_do_lip_synch, sizeof(*lip), (MkHdr**)&lip);
+        0x8232, TRIAL_PROC_PRIORITY, p_do_lip_synch, sizeof(*lip), &lip);
 
     if (process == 0) {
         return;
@@ -3220,9 +3220,9 @@ int current_player_is_drone(void) {
         return 0;
     }
     if (g_game_info.plyr0.player_state == 2) {
-        drone = g_game_info.plyr1.slot.pdata;
+        drone = g_game_info.plyr1.pdata;
     } else {
-        drone = g_game_info.plyr0.slot.pdata;
+        drone = g_game_info.plyr0.pdata;
     }
     if (plyr_pdata == drone) {
         return 1;
@@ -3522,7 +3522,7 @@ void show_text(
 
     if (_create_mkproc_generic_bigstack(
             0x9002, aproc->priority + 1, p_show_text_window,
-            sizeof(*pdata), (MkHdr**)&pdata) != 0) {
+            sizeof(*pdata), &pdata) != 0) {
         zero_pdata_payload(sizeof(*pdata), &pdata->hdr);
         pdata->visible_item_count = 0;
         pdata->top = 0;
@@ -3579,18 +3579,18 @@ float trial_damage_callback(
         if (player_side == state->fight->plyr_num &&
             !is_weapon_style(
                 (&g_game_info.plyr0)[player_side]
-                    .slot.pdata->fighter_definition)) {
+                    .pdata->fighter_definition)) {
             damage = 0.0f;
         }
     } else if (state->restriction_flags & 8) {
         if (player_side == state->fight->plyr_num) {
             if (state->restriction_phase == 0) {
-                if (state->fight->slot.pdata->state == 0x120C) {
+                if (state->fight->pdata->state == 0x120C) {
                     state->restriction_phase = 1;
                 } else {
                     damage = 0.0f;
                 }
-            } else if (state->drone->slot.pdata->state == 0) {
+            } else if (state->drone->pdata->state == 0) {
                 state->restriction_phase = 0;
                 damage = 0.0f;
             }
@@ -3689,12 +3689,12 @@ void drone_start_bleeding(int player, float rate) {
 
     if ((player == 0 && state->fight->plyr_num == 0) ||
         (player == 1 && state->fight->plyr_num == 1)) {
-        mirror = g_game_info.plyr0.slot.mirror_a;
-        fighter = g_game_info.plyr0.slot.pdata;
+        mirror = g_game_info.plyr0.mirror_a;
+        fighter = g_game_info.plyr0.pdata;
         direction.x = 1.0f;
     } else {
-        mirror = g_game_info.plyr1.slot.mirror_a;
-        fighter = g_game_info.plyr1.slot.pdata;
+        mirror = g_game_info.plyr1.mirror_a;
+        fighter = g_game_info.plyr1.pdata;
         direction.x = -1.0f;
     }
 
@@ -3703,7 +3703,7 @@ void drone_start_bleeding(int player, float rate) {
 
     if (_create_mkproc_generic_nostack(
             0x501B, TRIAL_PROC_PRIORITY, p_blood_rush,
-            sizeof(struct KonquestBloodRushPdata), (MkHdr**)&pdata) != 0) {
+            sizeof(struct KonquestBloodRushPdata), &pdata) != 0) {
         pdata->player = fighter->plyr_num;
         pdata->rate = -1.0f * rate;
     }

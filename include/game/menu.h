@@ -37,17 +37,17 @@ void reset_video_defaults(void);
 void adjust_brightness(int delta);
 
 void play_current_soundtrack(void);
-const char* get_current_soundtrack_composer(void);
-const char* get_current_soundtrack_description(void);
-const char* get_current_soundtrack_title(void);
+char* get_current_soundtrack_composer(void);
+char* get_current_soundtrack_description(void);
+char* get_current_soundtrack_title(void);
 int get_current_soundtrack(void);
 void set_current_soundtrack(int index);
 void get_soundtrack_title_list(const char*** titles_out, int* count_out, int* stride_out);
 
-const char* get_screens_online_options_newaccountpassword(void);
-const char* get_screens_online_options_newaccountname(void);
-const char* get_p2_player_name(void);
-const char* get_p1_player_name(void);
+char* get_screens_online_options_newaccountpassword(void);
+char* get_screens_online_options_newaccountname(void);
+char* get_p2_player_name(void);
+char* get_p1_player_name(void);
 
 typedef struct ModeSelectPortrait {
     const char* sec_name;

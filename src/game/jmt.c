@@ -157,8 +157,8 @@ void release_both_players(void) {
 
 void remove_impaled_projectiles(void) {
     destroy_mkprocs_pid(0x2026);
-    g_game_info.plyr0.slot.pdata->impaled_projectile_state = 0;
-    g_game_info.plyr1.slot.pdata->impaled_projectile_state = 0;
+    g_game_info.plyr0.pdata->impaled_projectile_state = 0;
+    g_game_info.plyr1.pdata->impaled_projectile_state = 0;
 }
 
 int is_drone(void) {
@@ -398,11 +398,11 @@ void start_kabal_smoke(float duration) {
     if (plyr_pdata->plyr_num == 0) {
         proc = _create_mkproc_generic_tinystack(
             0xB011, 0x1F, p_kabal_smoke,
-            sizeof(*pdata), (MkHdr**)&pdata);
+            sizeof(*pdata), &pdata);
     } else {
         proc = _create_mkproc_generic_tinystack(
             0xB012, 0x1F, p_kabal_smoke,
-            sizeof(*pdata), (MkHdr**)&pdata);
+            sizeof(*pdata), &pdata);
     }
     if (proc == 0) {
         return;
@@ -539,9 +539,9 @@ void destroy_kabal_smoke(void) {
             }
         }
     }
-    if (pdata->owner == g_game_info.plyr0.slot.mirror_a) {
+    if (pdata->owner == g_game_info.plyr0.mirror_a) {
         drone_ai_clear_avoidance_area_duration(1);
-    } else if (pdata->owner == g_game_info.plyr1.slot.mirror_a) {
+    } else if (pdata->owner == g_game_info.plyr1.mirror_a) {
         drone_ai_clear_avoidance_area_duration(0);
     }
     if (proc->instance != 0) {
@@ -560,9 +560,9 @@ static float p_kabal_smoke(void) {
         return -1.0f;
     }
     player = 0;
-    if (pdata->owner == g_game_info.plyr0.slot.mirror_a) {
+    if (pdata->owner == g_game_info.plyr0.mirror_a) {
         player = &g_game_info.plyr1;
-    } else if (pdata->owner == g_game_info.plyr1.slot.mirror_a) {
+    } else if (pdata->owner == g_game_info.plyr1.mirror_a) {
         player = &g_game_info.plyr0;
     }
     pdata->duration -= game_speed;
@@ -570,7 +570,7 @@ static float p_kabal_smoke(void) {
         trial_state_collision_check(0, player->plyr_num);
         return -1.0f;
     }
-    if (check_for_throw(player->slot.pdata) != 0) {
+    if (check_for_throw(player->pdata) != 0) {
         return 1.0f;
     }
     if (g_game_info.feature_flags.online_game == 0) {
@@ -581,8 +581,8 @@ static float p_kabal_smoke(void) {
         if (collide_cylinder_vs_plyr(
                 player, &center, &angles, 0.25f, 1.75f) != 0) {
             trial_state_collision_check(1, player->plyr_num);
-            if (is_big_boss(player->slot.pdata) == 0 &&
-                !player->slot.pdata->state_flags.projectile_invulnerable) {
+            if (is_big_boss(player->pdata) == 0 &&
+                !player->pdata->state_flags.projectile_invulnerable) {
                 reaction_xfer_him(0xF8, 0.0f, 0);
             }
         }
@@ -643,10 +643,10 @@ void start_subzero_decoy(float duration) {
 
     if (plyr_pdata->plyr_num == 0) {
         proc = _create_mkproc_generic_tinystack(
-            0xB00E, 0x1F, p_create_decoy, sizeof(*pdata), (MkHdr**)&pdata);
+            0xB00E, 0x1F, p_create_decoy, sizeof(*pdata), &pdata);
     } else {
         proc = _create_mkproc_generic_tinystack(
-            0xB00F, 0x1F, p_create_decoy, sizeof(*pdata), (MkHdr**)&pdata);
+            0xB00F, 0x1F, p_create_decoy, sizeof(*pdata), &pdata);
     }
     if (proc == 0) {
         if (decoy->hdr.instance != 0) {
@@ -820,9 +820,9 @@ static float p_decoy(void) {
     if (pdata->source_object == 0) {
         return -1.0f;
     }
-    if (pdata->source_object == g_game_info.plyr0.slot.mirror_a) {
+    if (pdata->source_object == g_game_info.plyr0.mirror_a) {
         player = &g_game_info.plyr1;
-    } else if (pdata->source_object == g_game_info.plyr1.slot.mirror_a) {
+    } else if (pdata->source_object == g_game_info.plyr1.mirror_a) {
         player = &g_game_info.plyr0;
     }
 
@@ -856,7 +856,7 @@ static float p_decoy(void) {
         }
     }
 
-    if (check_for_throw(player->slot.pdata) != 0) {
+    if (check_for_throw(player->pdata) != 0) {
         return 1.0f;
     }
     if (g_game_info.feature_flags.online_game == 0) {
@@ -867,8 +867,8 @@ static float p_decoy(void) {
         if (collide_cylinder_vs_plyr(
                 player, &center, &angles, 0.25f, 1.75f) != 0) {
             trial_state_collision_check(1, player->plyr_num);
-            if (is_big_boss(player->slot.pdata) == 0 &&
-                !player->slot.pdata->state_flags.projectile_invulnerable) {
+            if (is_big_boss(player->pdata) == 0 &&
+                !player->pdata->state_flags.projectile_invulnerable) {
                 reaction_xfer_him(0xA0, 0.0f, 0);
             }
         }
@@ -905,9 +905,9 @@ static float p_decoy_shrink(void) {
         aproc->vtbl->sleep();
     }
 
-    if (pdata->source_object == g_game_info.plyr0.slot.mirror_a) {
+    if (pdata->source_object == g_game_info.plyr0.mirror_a) {
         drone_ai_clear_avoidance_area_duration(1);
-    } else if (pdata->source_object == g_game_info.plyr1.slot.mirror_a) {
+    } else if (pdata->source_object == g_game_info.plyr1.mirror_a) {
         drone_ai_clear_avoidance_area_duration(0);
     }
     return -1.0f;
@@ -936,7 +936,7 @@ void start_bow(int bone, float duration) {
     insert_fgnd_mkobj(bow);
 
     proc = _create_mkproc_generic_tinystack(
-        0xB009, 0x1F, p_bow_ctrl, sizeof(*pdata), (MkHdr**)&pdata);
+        0xB009, 0x1F, p_bow_ctrl, sizeof(*pdata), &pdata);
     if (proc == 0) {
         if (bow->hdr.instance != 0) {
             bow->hdr.typed_vtbl->destroy(&bow->hdr);
@@ -1101,11 +1101,11 @@ float mks_get_victim_to_tr_dot(int player) {
 
     result = 0.0f;
     if (player == 0) {
-        victim = g_game_info.plyr1.slot.mirror_a;
-        target = g_game_info.plyr0.slot.mirror_a;
+        victim = g_game_info.plyr1.mirror_a;
+        target = g_game_info.plyr0.mirror_a;
     } else {
-        victim = g_game_info.plyr0.slot.mirror_a;
-        target = g_game_info.plyr1.slot.mirror_a;
+        victim = g_game_info.plyr0.mirror_a;
+        target = g_game_info.plyr1.mirror_a;
     }
     if (victim != 0 && target != 0) {
         x = victim->pos.value.x;
@@ -1131,8 +1131,8 @@ void resume_effect_at_plyr_num_bid(
     MkObj* object;
     MkPfx* effect;
 
-    if (player_num == g_game_info.plyr0.slot.pdata->plyr_num) {
-        object = g_game_info.plyr0.slot.mirror_a;
+    if (player_num == g_game_info.plyr0.pdata->plyr_num) {
+        object = g_game_info.plyr0.mirror_a;
         if ((requires_blood != 1 ||
              get_blood_level() >= blood_type_list[11]) &&
             (effect = find_pfx_by_handle(handle)) != 0) {
@@ -1151,7 +1151,7 @@ void resume_effect_at_plyr_num_bid(
             fx_resume_emit(handle);
         }
     } else {
-        object = g_game_info.plyr1.slot.mirror_a;
+        object = g_game_info.plyr1.mirror_a;
         if ((requires_blood != 1 ||
              get_blood_level() >= blood_type_list[11]) &&
             (effect = find_pfx_by_handle(handle)) != 0) {
@@ -1220,7 +1220,7 @@ MkHdr* mks_start_gusher(
         info = &g_game_info.plyr0;
     }
     gusher = (MkHdr*)start_gusher(
-        heart_beat, info->slot.pdata, info->slot.mirror_a, bone,
+        heart_beat, info->pdata, info->mirror_a, bone,
         &direction, &velocity);
     if (gusher != 0) {
         mk_insert(gusher, &gusher_list);
@@ -1231,9 +1231,9 @@ MkHdr* mks_start_gusher(
 void mks_victim_bleed(int player, int type) {
     PlyrPdata* victim;
 
-    victim = g_game_info.plyr0.slot.pdata;
+    victim = g_game_info.plyr0.pdata;
     if (player == 1) {
-        victim = g_game_info.plyr1.slot.pdata;
+        victim = g_game_info.plyr1.pdata;
     }
     if (victim != 0) {
         plyr_bleed_large_ext(victim, type, victim);
@@ -1243,9 +1243,9 @@ void mks_victim_bleed(int player, int type) {
 void mks_plyr_stop(int player) {
     MkObj* object;
 
-    object = g_game_info.plyr0.slot.mirror_a;
+    object = g_game_info.plyr0.mirror_a;
     if (player == 1) {
-        object = g_game_info.plyr1.slot.mirror_a;
+        object = g_game_info.plyr1.mirror_a;
     }
     if (object != 0) {
         object->flags.moving = 0;
@@ -1265,9 +1265,9 @@ void mks_set_plyr_to_center_ang_offset(int player, float angle_offset) {
     float angle_sum;
     Vec* position;
 
-    object = g_game_info.plyr0.slot.mirror_a;
+    object = g_game_info.plyr0.mirror_a;
     if (player == 1) {
-        object = g_game_info.plyr1.slot.mirror_a;
+        object = g_game_info.plyr1.mirror_a;
     }
     if (object == 0) {
         return;

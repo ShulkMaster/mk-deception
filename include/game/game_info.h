@@ -97,8 +97,8 @@ typedef struct BgndWallHiderData {
     union {
         unsigned int flags;
         struct {
-            unsigned char disabled : 1;
-            unsigned char kill_process : 1;
+            unsigned int disabled : 1;
+            unsigned int kill_process : 1;
         } flag_bits;
     };
     BgndWallHiderRuntime* runtime;
@@ -140,10 +140,9 @@ typedef struct GameInfo {
     union {
         int field_74;
         struct {
-            unsigned char clean_floor : 1;
-            unsigned char field_74_bit6 : 1;
-            unsigned char blood_enabled : 1;
-            unsigned char field_74_pad_bits : 5;
+            unsigned int clean_floor : 1;
+            unsigned int field_74_bit6 : 1;
+            unsigned int blood_enabled : 1;
         } bgnd_flags;
     };
     int next_placement_id;

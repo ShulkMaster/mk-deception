@@ -134,9 +134,9 @@ fields directly at each semantic use. A cached convenience pointer is appropriat
 only when retail keeps that address live. Repeated retail loads usually mean:
 
 ```c
-use(g_game_info.plyr0.slot.pdata);
+use(g_game_info.plyr0.pdata);
 call();
-use_again(g_game_info.plyr0.slot.pdata);
+use_again(g_game_info.plyr0.pdata);
 ```
 
 rather than one long-lived local. Conversely, when several adjacent member loads

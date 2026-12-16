@@ -353,11 +353,10 @@ typedef struct BgndCollisionItem {
     unsigned int script_function;
     unsigned int collision_mode;
     struct {
-        unsigned char bit7 : 1;
-        unsigned char bit6 : 1;
-        unsigned char return_result : 1;
-        unsigned char disabled : 1;
-        unsigned char pad_low : 4;
+        unsigned int bit7 : 1;
+        unsigned int bit6 : 1;
+        unsigned int return_result : 1;
+        unsigned int disabled : 1;
     } flags;
 } BgndCollisionItem;
 
@@ -830,7 +829,7 @@ static void start_beetle_lair_column_breaking(
     column_data = 0;
     process = _create_mkproc_generic_bigstack(
         0xC01A, 0x1F, p_beetle_lair_column_breaking,
-        sizeof(BlColumnBreakData), (MkHdr**)&column_data);
+        sizeof(BlColumnBreakData), &column_data);
     if (process != 0 && column_data != 0) {
         column_data->player = event->player_pdata;
         if (event->impact_vector != 0) {
@@ -941,7 +940,7 @@ static void bl_launch_column_piece(MkSobj* piece,
 
     process = _create_mkproc_generic_tinystack(
         0x8105, 0x1F, p_launch_column_piece,
-        sizeof(BlFinalColumnPieceData), (MkHdr**)&launch_data);
+        sizeof(BlFinalColumnPieceData), &launch_data);
     if (process != 0 && launch_data != 0) {
         launch_data->piece = piece;
         launch_data->launch_position.x = direction->x;
@@ -963,7 +962,7 @@ static void bl_flip_column_piece_onto_base(MkSobj* piece,
 
     process = _create_mkproc_generic_tinystack(
         0x8105, 0x1F, p_bl_flip_column_piece,
-        sizeof(BlColumnPieceData), (MkHdr**)&flip_data);
+        sizeof(BlColumnPieceData), &flip_data);
     if (process != 0 && flip_data != 0) {
         flip_data->piece = piece;
         flip_data->replacement_sobj_id = replacement_sobj_id;
@@ -984,7 +983,7 @@ static void bl_launch_final_column_piece(MkSobj* piece,
 
     process = _create_mkproc_generic_tinystack(
         0x8105, 0x1F, p_launch_final_column_piece,
-        sizeof(BlFinalColumnPieceData), (MkHdr**)&launch_data);
+        sizeof(BlFinalColumnPieceData), &launch_data);
     if (process != 0 && launch_data != 0) {
         launch_data->piece = piece;
         launch_data->launch_position.x = direction->x;
@@ -1229,7 +1228,7 @@ int load_background(int bgnd_id) {
         return 0;
     }
 
-    if (g_game_info.misc->lights_bgnd != 0) {
+    if (g_game_info.misc->lights_bgnd) {
         g_game_info.bgnd_obj->light_flags = 0x1009;
     } else {
         g_game_info.bgnd_obj->light_flags = 0x1000;
@@ -1374,13 +1373,13 @@ void destroy_background_extras(void) {
             moveset->mirror_slots.weapon[1].primary.instance = 0;
         }
     }
-    if (g_game_info.pickup_items != 0) {
+    if (g_game_info.pickup_items) {
         destroy_list(&g_game_info.pickup_items);
     }
-    if (g_game_info.displayed_items != 0) {
+    if (g_game_info.displayed_items) {
         destroy_list(&g_game_info.displayed_items);
     }
-    if (g_game_info.npc_list != 0) {
+    if (g_game_info.npc_list) {
         destroy_list(&g_game_info.npc_list);
     }
     g_game_info.wall_hider = 0;
@@ -1511,7 +1510,7 @@ float p_track_cam_ang_y_light(void) {
     }
 
     for (;;) {
-        if (light_obj != 0) {
+        if (light_obj) {
             light_obj->ang.y =
                 camera_obj->ang.y - 3.1415927f + initial_yaw;
             update_mkobj(light_obj);
@@ -1570,7 +1569,7 @@ static float p_bgnd_point_light_life_span(void) {
     return -1.0f;
 }
 MkObj* bgnd_place_point_light_for_ticks(
-    LightDef* light_def, int ticks, float radius_step,
+    struct LightDefPoint* light_def, int ticks, float radius_step,
     int offset_from_tightrope) {
     BgndPointLightLifeData* data;
     MkObj* light;
@@ -1583,28 +1582,28 @@ MkObj* bgnd_place_point_light_for_ticks(
     if ((offset_from_tightrope & 1) != 0) {
         perpendicular.x = tightrope_perp_uv.x;
         perpendicular.z = tightrope_perp_uv.z;
-        light_x = light_def->field20;
+        light_x = light_def->position.x;
         if (perpendicular.x * (light_x - camera_obj->pos.value.x) +
                 perpendicular.z *
-                    (light_def->field28 - camera_obj->pos.value.z) >
+                    (light_def->position.z - camera_obj->pos.value.z) >
             0.0f) {
             perpendicular.x = -1.0f * perpendicular.x;
             perpendicular.z = -1.0f * perpendicular.z;
         }
-        half_width = light_def->field1C / 2.0f;
+        half_width = light_def->radius / 2.0f;
         perpendicular.x *= half_width;
         perpendicular.z *= half_width;
-        light_def->field20 = light_x + perpendicular.x;
-        light_def->field28 += perpendicular.z;
+        light_def->position.x = light_x + perpendicular.x;
+        light_def->position.z += perpendicular.z;
     }
 
-    light = load_light(light_def, &point_light_list, 0);
+    light = load_light(&light_def->def, &point_light_list, 0);
     if (light == 0) {
         return 0;
     }
     process = _create_mkproc_generic_tinystack(
         0xA00D, 0x1F, p_bgnd_point_light_life_span,
-        sizeof(BgndPointLightLifeData), (MkHdr**)&data);
+        sizeof(BgndPointLightLifeData), &data);
     if (process != 0 && data != 0) {
         data->light = light;
         data->ticks = ticks;
@@ -1634,8 +1633,8 @@ int bgnd_get_int(int value_id) {
     }
 }
 void bgnd_clear_face_opponent_flags(void) {
-    g_game_info.plyr0.slot.mirror_a->flags.face_opponent = 0;
-    g_game_info.plyr1.slot.mirror_a->flags.face_opponent = 0;
+    g_game_info.plyr0.mirror_a->flags.face_opponent = 0;
+    g_game_info.plyr1.mirror_a->flags.face_opponent = 0;
 }
 unsigned int bgnd_get_u32(int value_id) {
     switch (value_id) {
@@ -2014,9 +2013,9 @@ void bgnd_force_plyr_ground_plane(
     unsigned int player_index, float height) {
     MkObj* object;
 
-    object = g_game_info.plyr0.slot.mirror_a;
+    object = g_game_info.plyr0.mirror_a;
     if (player_index == 1) {
-        object = g_game_info.plyr1.slot.mirror_a;
+        object = g_game_info.plyr1.mirror_a;
     }
     object->ground_colls_y = height;
 }
@@ -2273,11 +2272,12 @@ void bgnd_swap_textures(int sobj_id, int material_id, unsigned int frame) {
         control = find_atc_for_atomic_material_id(object->atomic, material_id);
         if (control != 0) {
             set_ani_texture_frame(control, frame);
-            return;
+        } else {
+            sprintf(material_error,
+                    "Material ID not found. sobj_id = %d, mat_id = %d",
+                    sobj_id, material_id);
         }
-        sprintf(material_error,
-                "Material ID not found. sobj_id = %d, mat_id = %d",
-                sobj_id, material_id);
+        return;
     }
 }
 void bgnd_append_texture_to_material_tbl(
@@ -2399,8 +2399,8 @@ static void plyr_direction_to_normal(PlyrPdata* player, Vec* normal) {
     float y;
     float x;
 
-    target = player->plyr_info->slot.mirror_a;
-    source = player->his_plyr_pdata->plyr_info->slot.mirror_a;
+    target = player->plyr_info->mirror_a;
+    source = player->his_plyr_pdata->plyr_info->mirror_a;
     x = target->pos.value.x - source->pos.value.x;
     y = target->pos.value.y - source->pos.value.y;
     z = target->pos.value.z - source->pos.value.z;
@@ -2682,7 +2682,7 @@ void bgnd_pulsate_object_with_caps(
     if (object != 0) {
         process = _create_mkproc_generic_tinystack(
             0xA00D, 0x1F, p_bgnd_pulsate_object,
-            sizeof(BgndPulsateData), (MkHdr**)&data);
+            sizeof(BgndPulsateData), &data);
         if (process != 0 && data != 0) {
             found = obj_find_sobj_by_id(g_game_info.bgnd_obj, object_id);
             if (found != 0) {
@@ -2728,7 +2728,7 @@ void bgnd_pulsate_object_with_caps_and_scale(
         build_sine_table();
         process = _create_mkproc_generic_tinystack(
             0xA00D, 0x1F, p_bgnd_pulsate_object,
-            sizeof(BgndPulsateData), (MkHdr**)&data);
+            sizeof(BgndPulsateData), &data);
         if (process != 0 && data != 0) {
             found = obj_find_sobj_by_id(g_game_info.bgnd_obj, object_id);
             if (found != 0) {
@@ -2774,7 +2774,7 @@ void bgnd_pulsate_object(
     if (object != 0) {
         process = _create_mkproc_generic_tinystack(
             0xA00D, 0x1F, p_bgnd_pulsate_object,
-            sizeof(BgndPulsateData), (MkHdr**)&data);
+            sizeof(BgndPulsateData), &data);
         if (process != 0 && data != 0) {
             found = obj_find_sobj_by_id(g_game_info.bgnd_obj, object_id);
             if (found != 0) {
@@ -2809,9 +2809,9 @@ void pulsate_object(
     MkHdr* owner, int sobj_id, int max_hold_ticks, int min_hold_ticks,
     float fade_in_step, float fade_out_step) {
     BgndPulsateData* data;
-    MkSobj* object;
     MkObj* owner_object;
     MkProc* process;
+    MkSobj* object;
 
     data = 0;
     owner_object = (MkObj*)owner;
@@ -2819,7 +2819,7 @@ void pulsate_object(
     if (object != 0) {
         process = _create_mkproc_generic_tinystack(
             0xA00D, 0x1F, p_pulsate_object,
-            sizeof(BgndPulsateData), (MkHdr**)&data);
+            sizeof(BgndPulsateData), &data);
         if (process != 0 && data != 0) {
             make_subobject_transl(object);
             data->object = object;
@@ -2879,7 +2879,7 @@ void bgnd_fade_object(int object_id, float fade_step) {
     if (object != 0) {
         process = _create_mkproc_generic_tinystack(
             0xA00D, 0x1F, p_bgnd_fade_object,
-            sizeof(BgndFadeObjectData), (MkHdr**)&data);
+            sizeof(BgndFadeObjectData), &data);
         if (process != 0 && data != 0) {
             found = obj_find_sobj_by_id(g_game_info.bgnd_obj, object_id);
             if (found != 0) {
@@ -2951,19 +2951,19 @@ float bgnd_current_rx_get_info(int info_id) {
     case 1:
         return g_current_reaction_info.flags & 0x40;
     case 2:
-        pdata = g_current_reaction_info.player_info->slot.pdata;
+        pdata = g_current_reaction_info.player_info->pdata;
         return pdata->plyr_num;
     case 3:
         return g_current_reaction_info.power_level;
     case 4:
-        pdata = g_current_reaction_info.player_info->slot.pdata;
+        pdata = g_current_reaction_info.player_info->pdata;
         return pdata->danger_zone_callback;
     case 5:
         return g_game_info.crack_count;
     case 6:
         return g_game_info.ground_height;
     case 10:
-        pdata = g_current_reaction_info.player_info->slot.pdata;
+        pdata = g_current_reaction_info.player_info->pdata;
         return pdata->previous_state;
     default:
         return 0.0f;
@@ -2974,7 +2974,7 @@ void bgnd_current_rx_set_info(int info_id, float value) {
 
     switch (info_id) {
     case 4:
-        player = g_current_reaction_info.player_info->slot.pdata;
+        player = g_current_reaction_info.player_info->pdata;
         player->danger_zone_callback = value;
         if (player->plyr_num == 0) {
             g_game_info.plyr0.fighting_lights.green_trigger = 1;
@@ -2992,7 +2992,7 @@ void bgnd_current_rx_set_info(int info_id, float value) {
         BgndObstacleEventData* data = &event;
 
         data->player_pdata =
-            g_current_reaction_info.player_info->slot.pdata->his_plyr_pdata;
+            g_current_reaction_info.player_info->pdata->his_plyr_pdata;
         data->impact_vector = &impact;
         data->event_id = g_game_info.collision_event_id;
         bgnd_set_collision_info(data);
@@ -3189,9 +3189,9 @@ void bgnd_move_player(unsigned int player, int position_index,
 
     position = &g_bgnd_scratch_pad_vectors[position_index];
     angles = &g_bgnd_scratch_pad_vectors[angle_index];
-    object = g_game_info.plyr0.slot.mirror_a;
+    object = g_game_info.plyr0.mirror_a;
     if (player == 1) {
-        object = g_game_info.plyr1.slot.mirror_a;
+        object = g_game_info.plyr1.mirror_a;
     }
     move_player(object, position, angles);
 }
@@ -3210,24 +3210,24 @@ float bgnd_process_active_sobj_info(
     return 0.0f;
 }
 void bgnd_takeover_plyr(PlyrInfo* player) {
-    player->slot.pdata->state_flags.bit3 = 1;
-    player->slot.mirror_a->flags.launched = 0;
-    player->slot.mirror_a->flags.bit09_6 = 0;
-    player->slot.mirror_a->flags.tightrope_restricted = 0;
-    player->slot.mirror_a->flags.head_tracking = 0;
-    player->slot.mirror_a->flags.bit0B_6 = 1;
-    player->slot.mirror_a->flags.bit0B_3 = 1;
-    player->slot.mirror_a->flags.face_opponent = 0;
+    player->pdata->state_flags.bit3 = 1;
+    player->mirror_a->flags.launched = 0;
+    player->mirror_a->flags.bit09_6 = 0;
+    player->mirror_a->flags.tightrope_restricted = 0;
+    player->mirror_a->flags.head_tracking = 0;
+    player->mirror_a->flags.bit0B_6 = 1;
+    player->mirror_a->flags.bit0B_3 = 1;
+    player->mirror_a->flags.face_opponent = 0;
 }
 static void bgnd_restore_a_plyr(PlyrInfo* player) {
-    player->slot.pdata->state_flags.bit3 = 0;
-    player->slot.mirror_a->flags.launched = 1;
-    player->slot.mirror_a->flags.bit09_6 = 1;
-    player->slot.mirror_a->flags.tightrope_restricted = 1;
-    player->slot.mirror_a->flags.head_tracking = 1;
-    player->slot.mirror_a->flags.bit0B_6 = 0;
-    player->slot.mirror_a->flags.bit0B_3 = 0;
-    player->slot.mirror_a->flags.face_opponent = 1;
+    player->pdata->state_flags.bit3 = 0;
+    player->mirror_a->flags.launched = 1;
+    player->mirror_a->flags.bit09_6 = 1;
+    player->mirror_a->flags.tightrope_restricted = 1;
+    player->mirror_a->flags.head_tracking = 1;
+    player->mirror_a->flags.bit0B_6 = 0;
+    player->mirror_a->flags.bit0B_3 = 0;
+    player->mirror_a->flags.face_opponent = 1;
 }
 void dont_fence_plyr_in(int disabled) {
     plyr_obj->flags.bit0B_6 = disabled;
@@ -3348,11 +3348,10 @@ float bgnd_process_collision_info(
         break;
     }
     case 0x21:
-        g_game_info.collision_player_pdata->his_plyr_pdata->plyr_info->
-            slot.pdata->state_flags.bit3 = 0;
+        g_game_info.collision_player_pdata->his_plyr_pdata->plyr_info->pdata->state_flags.bit3 = 0;
         break;
     case 0x22:
-        g_game_info.collision_player_pdata->plyr_info->slot.pdata->
+        g_game_info.collision_player_pdata->plyr_info->pdata->
             state_flags.bit3 = 0;
         break;
 
@@ -3361,7 +3360,7 @@ float bgnd_process_collision_info(
         CmdScript* script = get_cmdscript_for_proc(process);
 
         run_reaction_cleanup_function(
-            g_game_info.collision_player_info->slot.pdata);
+            g_game_info.collision_player_info->pdata);
         script->unk28 = 0x8E;
         xfer_player_proc(process, r_call_script_function);
         break;
@@ -3388,10 +3387,10 @@ float bgnd_process_collision_info(
     case 0x16: {
         MkObj* first;
         MkObj* second = g_active_obstacle_event_data->player_pdata->
-            his_plyr_pdata->plyr_info->slot.mirror_a;
+            his_plyr_pdata->plyr_info->mirror_a;
         Vec direction;
         first = g_active_obstacle_event_data->player_pdata->
-            plyr_info->slot.mirror_a;
+            plyr_info->mirror_a;
         direction.x = second->pos.value.x - first->pos.value.x;
         direction.y = second->pos.value.y - first->pos.value.y;
         direction.z = second->pos.value.z - first->pos.value.z;
@@ -3402,19 +3401,18 @@ float bgnd_process_collision_info(
     }
     case 0x3A: {
         MkObj* second = g_active_obstacle_event_data->player_pdata->
-            his_plyr_pdata->plyr_info->slot.mirror_a;
+            his_plyr_pdata->plyr_info->mirror_a;
         MkObj* first = g_active_obstacle_event_data->player_pdata->
-            plyr_info->slot.mirror_a;
+            plyr_info->mirror_a;
 
         Vec direction = {0.0f, 0.0f, 0.0f};
         float x_weight;
 
         direction.x = g_active_obstacle_event_data->player_pdata->
-            his_plyr_pdata->plyr_info->slot.mirror_a->pos.value.x -
+            his_plyr_pdata->plyr_info->mirror_a->pos.value.x -
             first->pos.value.x;
         direction.z = second->pos.value.z -
-            g_active_obstacle_event_data->player_pdata->plyr_info->
-                slot.mirror_a->pos.value.z;
+            g_active_obstacle_event_data->player_pdata->plyr_info->mirror_a->pos.value.z;
         x_weight = value1;
         result = value3 * direction.z +
             (x_weight * direction.x + value2 * direction.y);
@@ -3422,14 +3420,11 @@ float bgnd_process_collision_info(
     }
 
     case 0x1F:
-        g_game_info.collision_player_pdata->his_plyr_pdata->plyr_info->
-            slot.mirror_a->pos_vel.x = value1;
-        g_game_info.collision_player_pdata->his_plyr_pdata->plyr_info->
-            slot.mirror_a->pos_vel.z = value2;
+        g_game_info.collision_player_pdata->his_plyr_pdata->plyr_info->mirror_a->pos_vel.x = value1;
+        g_game_info.collision_player_pdata->his_plyr_pdata->plyr_info->mirror_a->pos_vel.z = value2;
         break;
     case 0x3B:
-        return g_active_obstacle_event_data->player_pdata->plyr_info->
-            slot.mirror_a->pos.value.z;
+        return g_active_obstacle_event_data->player_pdata->plyr_info->mirror_a->pos.value.z;
     case 0x30:
         result = g_active_obstacle_event_data->event_id;
         break;
@@ -3472,8 +3467,7 @@ float bgnd_process_collision_info(
         g_game_info.player_objects[1]->ang_vel.z = 0.0f;
         break;
     case 0x23:
-        g_game_info.collision_player_pdata->his_plyr_pdata->plyr_info->
-            slot.mirror_a->ang.y = value1;
+        g_game_info.collision_player_pdata->his_plyr_pdata->plyr_info->mirror_a->ang.y = value1;
         break;
     case 0x2A:
         g_game_info.player_objects[1]->ang.y = value1;
@@ -3484,8 +3478,7 @@ float bgnd_process_collision_info(
         g_game_info.player_objects[1]->pos.value.z = value3;
         break;
     case 0x2F:
-        g_game_info.collision_player_pdata->his_plyr_pdata->plyr_info->
-            slot.mirror_a->pos_vel.y = value1;
+        g_game_info.collision_player_pdata->his_plyr_pdata->plyr_info->mirror_a->pos_vel.y = value1;
         break;
     case 0x2C:
         return g_game_info.player_objects[0]->pos_vel.x;
@@ -3497,12 +3490,9 @@ float bgnd_process_collision_info(
     case 0x2E:
         return g_game_info.player_objects[0]->pos_vel.z;
     case 0x33:
-        g_game_info.collision_player_pdata->his_plyr_pdata->plyr_info->
-            slot.mirror_a->ang.x += value1;
-        g_game_info.collision_player_pdata->his_plyr_pdata->plyr_info->
-            slot.mirror_a->ang.y += value2;
-        g_game_info.collision_player_pdata->his_plyr_pdata->plyr_info->
-            slot.mirror_a->ang.z += value3;
+        g_game_info.collision_player_pdata->his_plyr_pdata->plyr_info->mirror_a->ang.x += value1;
+        g_game_info.collision_player_pdata->his_plyr_pdata->plyr_info->mirror_a->ang.y += value2;
+        g_game_info.collision_player_pdata->his_plyr_pdata->plyr_info->mirror_a->ang.z += value3;
         return 0.0f;
     }
     return result;
@@ -3513,7 +3503,7 @@ void bgnd_xfer_attacker(int script_function) {
 
     process = get_player_proc(g_game_info.player_objects[1]);
     script = get_cmdscript_for_proc(process);
-    run_reaction_cleanup_function(g_game_info.collision_player_info->slot.pdata);
+    run_reaction_cleanup_function(g_game_info.collision_player_info->pdata);
     script->unk28 = script_function;
     xfer_player_proc(process, bgnd_call_script_function);
 }
@@ -3656,29 +3646,29 @@ void spad_set_vector(int index, unsigned int source) {
         output->z = g_game_info.player_objects[1]->ang.z;
         break;
     case 0x12:
-        output->x = g_current_reaction_info.player_info->slot.mirror_a->pos.value.x;
-        output->y = g_current_reaction_info.player_info->slot.mirror_a->pos.value.y;
-        output->z = g_current_reaction_info.player_info->slot.mirror_a->pos.value.z;
+        output->x = g_current_reaction_info.player_info->mirror_a->pos.value.x;
+        output->y = g_current_reaction_info.player_info->mirror_a->pos.value.y;
+        output->z = g_current_reaction_info.player_info->mirror_a->pos.value.z;
         break;
     case 0x13:
-        output->x = g_current_reaction_info.player_info->slot.pdata->his_plyr_pdata->plyr_info->slot.mirror_a->pos.value.x;
-        output->y = g_current_reaction_info.player_info->slot.pdata->his_plyr_pdata->plyr_info->slot.mirror_a->pos.value.y;
-        output->z = g_current_reaction_info.player_info->slot.pdata->his_plyr_pdata->plyr_info->slot.mirror_a->pos.value.z;
+        output->x = g_current_reaction_info.player_info->pdata->his_plyr_pdata->plyr_info->mirror_a->pos.value.x;
+        output->y = g_current_reaction_info.player_info->pdata->his_plyr_pdata->plyr_info->mirror_a->pos.value.y;
+        output->z = g_current_reaction_info.player_info->pdata->his_plyr_pdata->plyr_info->mirror_a->pos.value.z;
         break;
     case 0x15:
-        output->x = g_active_obstacle_event_data->player_pdata->plyr_info->slot.mirror_a->pos.value.x;
-        output->y = g_active_obstacle_event_data->player_pdata->plyr_info->slot.mirror_a->pos.value.y;
-        output->z = g_active_obstacle_event_data->player_pdata->plyr_info->slot.mirror_a->pos.value.z;
+        output->x = g_active_obstacle_event_data->player_pdata->plyr_info->mirror_a->pos.value.x;
+        output->y = g_active_obstacle_event_data->player_pdata->plyr_info->mirror_a->pos.value.y;
+        output->z = g_active_obstacle_event_data->player_pdata->plyr_info->mirror_a->pos.value.z;
         break;
     case 0x14:
-        output->x = g_active_obstacle_event_data->player_pdata->his_plyr_pdata->plyr_info->slot.mirror_a->pos.value.x;
-        output->y = g_active_obstacle_event_data->player_pdata->his_plyr_pdata->plyr_info->slot.mirror_a->pos.value.y;
-        output->z = g_active_obstacle_event_data->player_pdata->his_plyr_pdata->plyr_info->slot.mirror_a->pos.value.z;
+        output->x = g_active_obstacle_event_data->player_pdata->his_plyr_pdata->plyr_info->mirror_a->pos.value.x;
+        output->y = g_active_obstacle_event_data->player_pdata->his_plyr_pdata->plyr_info->mirror_a->pos.value.y;
+        output->z = g_active_obstacle_event_data->player_pdata->his_plyr_pdata->plyr_info->mirror_a->pos.value.z;
         break;
     case 0x1E:
-        output->x = g_active_obstacle_event_data->player_pdata->plyr_info->slot.mirror_a->ang.x;
-        output->y = g_active_obstacle_event_data->player_pdata->plyr_info->slot.mirror_a->ang.y;
-        output->z = g_active_obstacle_event_data->player_pdata->plyr_info->slot.mirror_a->ang.z;
+        output->x = g_active_obstacle_event_data->player_pdata->plyr_info->mirror_a->ang.x;
+        output->y = g_active_obstacle_event_data->player_pdata->plyr_info->mirror_a->ang.y;
+        output->z = g_active_obstacle_event_data->player_pdata->plyr_info->mirror_a->ang.z;
         break;
     case 0x1A:
         output->x = g_active_obstacle_event_data->player_pdata->plyr_num;
@@ -3792,7 +3782,7 @@ void bgnd_act_at_time(int ticks, int script_function,
     data = 0;
     process = _create_mkproc_generic_tinystack(
         0xC013, 0x2E, p_act_at_time, sizeof(BgndActAtTimeData),
-        (MkHdr**)&data);
+        &data);
     if (process != 0) {
         data->ticks = ticks;
         data->script_function = script_function;
@@ -4264,9 +4254,9 @@ static float p_hide_walls(void) {
     return 1.0f;
 }
 void bgnd_remove_wall_from_hider(unsigned int object_id) {
-    BgndWallHiderRuntime* runtime;
     MkPtr* link;
     unsigned int index;
+    BgndWallHiderRuntime* runtime;
     BgndWallHiderData* hider = g_game_info.wall_hider;
 
     if (&hider->walls != 0) {
@@ -4300,7 +4290,7 @@ void bgnd_start_wall_hider(int unused) {
     hider = 0;
     process = _create_mkproc_generic_tinystack(
         0x8107, 0x1F, p_hide_walls, sizeof(BgndWallHiderData),
-        (MkHdr**)&hider);
+        &hider);
     if (process != 0 && hider != 0) {
         hider->walls = 0;
         hider->hide_distance = 100.0f;
@@ -4404,17 +4394,17 @@ void bgnd_enable_wall_hider(unsigned int enabled) {
     }
 }
 void bgnd_set_player_shadow_ground_plane(int player, float ground_y) {
-    if (player == 0 && g_game_info.plyr0.slot.mirror_a != 0) {
-        g_game_info.plyr0.slot.mirror_a->ground_colls_y = ground_y;
+    if (player == 0 && g_game_info.plyr0.mirror_a != 0) {
+        g_game_info.plyr0.mirror_a->ground_colls_y = ground_y;
         shadow_set_new_ground_plane(
-            g_game_info.plyr0.slot.pdata,
-            g_game_info.plyr0.slot.mirror_b, ground_y);
+            g_game_info.plyr0.pdata,
+            g_game_info.plyr0.mirror_b, ground_y);
     }
-    if (player == 1 && g_game_info.plyr1.slot.mirror_a != 0) {
-        g_game_info.plyr1.slot.mirror_a->ground_colls_y = ground_y;
+    if (player == 1 && g_game_info.plyr1.mirror_a != 0) {
+        g_game_info.plyr1.mirror_a->ground_colls_y = ground_y;
         shadow_set_new_ground_plane(
-            g_game_info.plyr1.slot.pdata,
-            g_game_info.plyr1.slot.mirror_b, ground_y);
+            g_game_info.plyr1.pdata,
+            g_game_info.plyr1.mirror_b, ground_y);
     }
 }
 void bgnd_set_new_ground_plane(float ground_y) {
@@ -4428,35 +4418,35 @@ void bgnd_set_new_ground_plane(float ground_y) {
 }
 float bgnd_move_plyrs_to_initial_pos(void) {
     unsigned int player0_state =
-        g_game_info.plyr0.slot.pdata->state_flags_word;
+        g_game_info.plyr0.pdata->state_flags_word;
     unsigned int player1_state =
-        g_game_info.plyr1.slot.pdata->state_flags_word;
+        g_game_info.plyr1.pdata->state_flags_word;
 
-    g_game_info.plyr0.slot.pdata->state_flags.bit3 = 1;
-    g_game_info.plyr1.slot.pdata->state_flags.bit3 = 1;
-    g_game_info.plyr0.slot.mirror_a->flags.tightrope_restricted = 0;
-    g_game_info.plyr1.slot.mirror_a->flags.tightrope_restricted = 0;
-    g_game_info.plyr0.slot.mirror_a->flags.bit0B_6 = 1;
-    g_game_info.plyr1.slot.mirror_a->flags.bit0B_6 = 1;
-    if (g_game_info.plyr0.slot.mirror_a != 0) {
+    g_game_info.plyr0.pdata->state_flags.bit3 = 1;
+    g_game_info.plyr1.pdata->state_flags.bit3 = 1;
+    g_game_info.plyr0.mirror_a->flags.tightrope_restricted = 0;
+    g_game_info.plyr1.mirror_a->flags.tightrope_restricted = 0;
+    g_game_info.plyr0.mirror_a->flags.bit0B_6 = 1;
+    g_game_info.plyr1.mirror_a->flags.bit0B_6 = 1;
+    if (g_game_info.plyr0.mirror_a) {
         Vec* player0_start = &g_game_info.misc->player0_start;
         Vec player0_angles = {0.0f, 1.5707964f, 0.0f};
         player0_start->y = g_game_info.ground_height;
-        move_player(g_game_info.plyr0.slot.mirror_a,
+        move_player(g_game_info.plyr0.mirror_a,
                     player0_start, &player0_angles);
     }
-    if (g_game_info.plyr1.slot.mirror_a != 0) {
+    if (g_game_info.plyr1.mirror_a) {
         Vec* player1_start = &g_game_info.misc->player1_start;
         Vec player1_angles = {0.0f, -1.5707964f, 0.0f};
         player1_start->y = g_game_info.ground_height;
-        move_player(g_game_info.plyr1.slot.mirror_a,
+        move_player(g_game_info.plyr1.mirror_a,
                     player1_start, &player1_angles);
     }
     force_midpoint_calculation_update = 1;
     _mkproc_sleep_ticks = 4.0f;
     aproc->vtbl->sleep();
-    g_game_info.plyr0.slot.pdata->state_flags_word = player0_state;
-    g_game_info.plyr1.slot.pdata->state_flags_word = player1_state;
+    g_game_info.plyr0.pdata->state_flags_word = player0_state;
+    g_game_info.plyr1.pdata->state_flags_word = player1_state;
     return 0.0f;
 }
 void bgnd_swap_level(int level) {
@@ -4494,7 +4484,7 @@ void bgnd_swap_level(int level) {
         } else {
             clear_all_lights_in(&plyr_light_list);
         }
-        if (g_game_info.misc->lights_bgnd != 0) {
+        if (g_game_info.misc->lights_bgnd) {
             g_game_info.bgnd_obj->light_flags = 0x1009;
         } else {
             g_game_info.bgnd_obj->light_flags = 0;
@@ -4540,14 +4530,14 @@ void bgnd_swap_level(int level) {
 }
 static int bgnd_collision_to_script_interface(BgndObstacleEventData* event) {
     unsigned int list_index;
-    BgndCollisionItem* item;
     CmdScript* script;
+    BgndCollisionItem* item;
     CmdScript* previous_script;
     MkPtr** list;
     MkPtr* link;
 
-    if (g_game_info.plyr0.slot.pdata->state != 0x4203 &&
-        g_game_info.plyr1.slot.pdata->state != 0x4203) {
+    if (g_game_info.plyr0.pdata->state != 0x4203 &&
+        g_game_info.plyr1.pdata->state != 0x4203) {
         if (g_game_info.plyr0.life == 0.0f ||
             g_game_info.plyr1.life == 0.0f) {
             return 0;
@@ -4557,7 +4547,7 @@ static int bgnd_collision_to_script_interface(BgndObstacleEventData* event) {
         }
     }
     if (event->player_pdata != 0 &&
-        (event->player_pdata->plyr_info->slot.mirror_a == 0 ||
+        (event->player_pdata->plyr_info->mirror_a == 0 ||
          event->player_pdata->his_obj == 0)) {
         return 0;
     }
@@ -4734,8 +4724,8 @@ void bgnd_collison_if_to_scripts_activate(void) {
     set_arena_obstacle_callback(bgnd_collision_to_script_interface);
 }
 static float p_bgnd_timer_monitor(void) {
-    CmdScript* script;
     unsigned int timer;
+    CmdScript* script;
     CmdScript* previous_script;
 
     if (g_game_info.bgnd_obj == 0) {
@@ -4768,6 +4758,7 @@ void bgnd_start_timer(unsigned int timer, int ticks, int limit) {
     if (timer < 3) {
         g_game_info.bgnd_timer_ticks[timer] = ticks;
         g_game_info.bgnd_timer_limits[timer] = limit;
+        return;
     }
 }
 void bgnd_init_timers(int create_monitor) {
@@ -4845,7 +4836,7 @@ MkObj* bgnd_get_preload_obj(int model_index) {
     MkObj* object;
 
     object = g_bgnd_preloaded_models[model_index];
-    if (object == 0) {
+    if (!object) {
         return 0;
     }
     return object;
@@ -4947,7 +4938,7 @@ void bgnd_launch_fx_at_plyr_pos_and_y(const char* name, float y) {
 }
 void bgnd_launch_plyr_blood_fx(int effect, int bone_id) {
     start_blood_particles(effect, bone_id, plyr_pdata,
-                          plyr_pdata->plyr_info->slot.mirror_a);
+                          plyr_pdata->plyr_info->mirror_a);
 }
 void bgnd_launch_fx_at_sobj_pos(
     const char* name, unsigned int object_id, float y_offset) {
@@ -5056,6 +5047,7 @@ void bgnd_launch_fx_to_sobj(const char* name, int object_id) {
             object = obj_find_sobj_by_id(g_game_info.bgnd_obj, object_id);
             if (object != 0) {
                 pfx_bind_emitter_to_sobj(effect, object, 1);
+                return;
             }
         }
     }
@@ -5139,6 +5131,7 @@ void bgnd_kill_fx(const char* name) {
     effect = fx_by_owner(name, 4);
     if (effect != 0) {
         fx_reset(effect);
+        return;
     }
 }
 static float p_crack_placer(void) {
@@ -5156,8 +5149,8 @@ static float p_crack_placer(void) {
     if (g_bgnd_cracks == 0) {
         return -1.0f;
     }
-    if (g_game_info.plyr0.slot.mirror_a == 0 ||
-            g_game_info.plyr1.slot.mirror_a == 0) {
+    if (g_game_info.plyr0.mirror_a == 0 ||
+            g_game_info.plyr1.mirror_a == 0) {
         return 1.0f;
     }
 
@@ -5167,26 +5160,26 @@ static float p_crack_placer(void) {
     if (placer->delay != 0) {
         placer->delay--;
     } else {
-        get_bone_world_pos(placer->player->slot.mirror_a, 10, &position);
+        get_bone_world_pos(placer->player->mirror_a, 10, &position);
         if (position.y <= g_game_info.ground_height + 0.2f) {
             place_crack = 1;
         } else {
-            get_bone_world_pos(placer->player->slot.mirror_a, 11, &position);
+            get_bone_world_pos(placer->player->mirror_a, 11, &position);
             if (position.y <= g_game_info.ground_height + 0.2f) {
                 place_crack = 1;
             }
         }
     }
     if (place_crack == 0) {
-        get_bone_world_pos(placer->player->slot.mirror_a, 0, &position);
+        get_bone_world_pos(placer->player->mirror_a, 0, &position);
         if (position.y <= g_game_info.ground_height + 0.27f) {
             place_crack = 1;
         } else {
-            get_bone_world_pos(placer->player->slot.mirror_a, 16, &position);
+            get_bone_world_pos(placer->player->mirror_a, 16, &position);
             if (position.y <= g_game_info.ground_height + 0.27f) {
                 place_crack = 1;
             } else {
-                get_bone_world_pos(placer->player->slot.mirror_a, 3, &position);
+                get_bone_world_pos(placer->player->mirror_a, 3, &position);
                 if (position.y <= g_game_info.ground_height + 0.27f) {
                     place_crack = 1;
                 }
@@ -5233,7 +5226,7 @@ void bgnd_place_crack_when_plyr_hits_ground(unsigned int player_index) {
     placer = 0;
     process = _create_mkproc_generic_tinystack(
         0x3018, 0x2E, p_crack_placer, sizeof(BgndCrackPlacer),
-        (MkHdr**)&placer);
+        &placer);
     if (process != 0) {
         if (player_index == 1) {
             player = &g_game_info.plyr1;
@@ -5315,8 +5308,8 @@ static float p_pebble_path_monitor(void) {
     if (g_game_info.bgnd_obj == 0 || pebbles == 0) {
         return -1.0f;
     }
-    if (g_game_info.plyr0.slot.mirror_a == 0 ||
-        g_game_info.plyr1.slot.mirror_a == 0) {
+    if (g_game_info.plyr0.mirror_a == 0 ||
+        g_game_info.plyr1.mirror_a == 0) {
         return 1.0f;
     }
 
@@ -5490,8 +5483,8 @@ static float p_pebble_burst_monitor(void) {
         return 1.0f;
     }
     if (mode_of_play != 9 &&
-        (g_game_info.plyr0.slot.mirror_a == 0 ||
-         g_game_info.plyr1.slot.mirror_a == 0)) {
+        (g_game_info.plyr0.mirror_a == 0 ||
+         g_game_info.plyr1.mirror_a == 0)) {
         return 1.0f;
     }
 
@@ -5639,8 +5632,8 @@ static float p_pebble_manual_monitor(void) {
         return -1.0f;
     }
     if (mode_of_play != 9 && get_game_state() != 5 &&
-        (g_game_info.plyr0.slot.mirror_a == 0 ||
-         g_game_info.plyr1.slot.mirror_a == 0)) {
+        (g_game_info.plyr0.mirror_a == 0 ||
+         g_game_info.plyr1.mirror_a == 0)) {
         return 1.0f;
     }
     for (i = 0; i < monitor->count; i++) {
@@ -6271,46 +6264,46 @@ void pebble_get_pos(int player, int index, Vec* position) {
     position->z = pebbles[index].position.z;
 }
 void pebble_set_vel(int player, int index, Vec* velocity) {
-    BgndPebbleControl* pebble;
+    BgndPebbleControl* pebbles;
 
-    pebble = &((BgndPebbleControl*)g_pebbles_pdata[player]->pebble_data->user_data)[index];
-    pebble->velocity.x = velocity->x;
-    pebble->velocity.y = velocity->y;
-    pebble->velocity.z = velocity->z;
+    pebbles = g_pebbles_pdata[player]->pebble_data->user_data;
+    pebbles[index].velocity.x = velocity->x;
+    pebbles[index].velocity.y = velocity->y;
+    pebbles[index].velocity.z = velocity->z;
 }
 void pebble_set_scale(int player, int index, Vec* scale) {
-    BgndPebbleControl* pebble;
+    BgndPebbleControl* pebbles;
 
-    pebble = &((BgndPebbleControl*)g_pebbles_pdata[player]->pebble_data->user_data)[index];
-    pebble->scale.x = scale->x;
-    pebble->scale.y = scale->y;
-    pebble->scale.z = scale->z;
+    pebbles = g_pebbles_pdata[player]->pebble_data->user_data;
+    pebbles[index].scale.x = scale->x;
+    pebbles[index].scale.y = scale->y;
+    pebbles[index].scale.z = scale->z;
 }
 void pebble_set_ang(int player, int index, Vec* angles) {
-    BgndPebbleControl* pebble;
+    BgndPebbleControl* pebbles;
 
-    pebble = &((BgndPebbleControl*)g_pebbles_pdata[player]->pebble_data->user_data)[index];
-    pebble->angles.x = angles->x;
-    pebble->angles.y = angles->y;
-    pebble->angles.z = angles->z;
+    pebbles = g_pebbles_pdata[player]->pebble_data->user_data;
+    pebbles[index].angles.x = angles->x;
+    pebbles[index].angles.y = angles->y;
+    pebbles[index].angles.z = angles->z;
 }
 void pebble_set_ang_vel(int player, int index, Vec* velocity) {
-    BgndPebbleControl* pebble;
+    BgndPebbleControl* pebbles;
 
-    pebble = &((BgndPebbleControl*)g_pebbles_pdata[player]->pebble_data->user_data)[index];
-    pebble->angular_velocity.x = 57.295776f * velocity->x;
-    pebble->angular_velocity.y = 57.295776f * velocity->y;
-    pebble->angular_velocity.z = 57.295776f * velocity->z;
+    pebbles = g_pebbles_pdata[player]->pebble_data->user_data;
+    pebbles[index].angular_velocity.x = 57.295776f * velocity->x;
+    pebbles[index].angular_velocity.y = 57.295776f * velocity->y;
+    pebbles[index].angular_velocity.z = 57.295776f * velocity->z;
 }
 void pebble_setup_bounce_props(int player, int index, Vec* velocity,
                                int flags) {
-    BgndPebbleControl* pebble;
+    BgndPebbleControl* pebbles;
 
-    pebble = &((BgndPebbleControl*)g_pebbles_pdata[player]->pebble_data->user_data)[index];
-    pebble->bounce_velocity.x = velocity->x;
-    pebble->bounce_velocity.y = velocity->y;
-    pebble->bounce_velocity.z = velocity->z;
-    pebble->bounce_flags = flags;
+    pebbles = g_pebbles_pdata[player]->pebble_data->user_data;
+    pebbles[index].bounce_velocity.x = velocity->x;
+    pebbles[index].bounce_velocity.y = velocity->y;
+    pebbles[index].bounce_velocity.z = velocity->z;
+    pebbles[index].bounce_flags = flags;
 }
 void pebble_hide_me(int player, int index) {
     BgndPebbleControl* pebbles;
@@ -6370,17 +6363,17 @@ BgndPebbleMonitor* ncs_create_pebble_monitor_proc(
     case 0:
         process = _create_mkproc_generic_tinystack(
             0xC014, 0x2E, p_pebble_path_monitor,
-            sizeof(BgndPebbleMonitor), (MkHdr**)&monitor);
+            sizeof(BgndPebbleMonitor), &monitor);
         break;
     case 1:
         process = _create_mkproc_generic_tinystack(
             0xC014, 0x2E, p_pebble_burst_monitor,
-            sizeof(BgndPebbleMonitor), (MkHdr**)&monitor);
+            sizeof(BgndPebbleMonitor), &monitor);
         break;
     case 2:
         process = _create_mkproc_generic_tinystack(
             0xC014, 0x2E, p_pebble_manual_monitor,
-            sizeof(BgndPebbleMonitor), (MkHdr**)&monitor);
+            sizeof(BgndPebbleMonitor), &monitor);
         break;
     }
     if (process == 0) {
@@ -6467,7 +6460,7 @@ void start_chunk_launch_monitor(void) {
     monitor = 0;
     process = _create_mkproc_generic_bigstack(
         0xC018, 0x1F, p_bgnd_launch_chunk_monitor,
-        sizeof(BgndChunkLaunchMonitor), (MkHdr**)&monitor);
+        sizeof(BgndChunkLaunchMonitor), &monitor);
     if (process != 0 && monitor != 0) {
         for (i = 0; i < 25; i++) {
             monitor->entries[i].active = 0;
@@ -6636,7 +6629,7 @@ void start_sobj_launch_monitor(void) {
     monitor = 0;
     process = _create_mkproc_generic_bigstack(
         0xC019, 0x1F, p_bgnd_launch_sobj_monitor,
-        sizeof(BgndSobjLaunchMonitor), (MkHdr**)&monitor);
+        sizeof(BgndSobjLaunchMonitor), &monitor);
     if (process != 0 && monitor != 0) {
         for (i = 0; i < 25; i++) {
             monitor->entries[i].active = 0;
@@ -6793,8 +6786,8 @@ void bgnd_set_sobj_launch_params(
     float z_offset;
 
     velocity = &g_bgnd_scratch_pad_vectors[velocity_index];
-    angles = &g_bgnd_scratch_pad_vectors[angle_index];
     source = &g_game_info.impact_vector;
+    angles = &g_bgnd_scratch_pad_vectors[angle_index];
     velocity->x = source->x * impact_scale;
     velocity->y = source->y * impact_scale;
     velocity->z = source->z * impact_scale;
@@ -6823,8 +6816,8 @@ void bgnd_set_sobj_launch_params_exact(
     Vec* angles;
 
     velocity = &g_bgnd_scratch_pad_vectors[velocity_index];
-    angles = &g_bgnd_scratch_pad_vectors[angle_index];
     velocity->x = g_game_info.impact_vector.x * impact_scale;
+    angles = &g_bgnd_scratch_pad_vectors[angle_index];
     velocity->y = g_game_info.impact_vector.y * impact_scale;
     velocity->z = g_game_info.impact_vector.z * impact_scale;
     angles->x = angle_x;
@@ -6954,7 +6947,7 @@ void bgnd_create_named_npc_in_slot(
         npc->animation->hand_transition = 0.125f;
         npc->command_process = _create_mkproc_generic_bigstack(
             0xC016, 0x1F, bgnd_npc_idle, sizeof(BgndNpcAniCommand),
-            (MkHdr**)&command);
+            &command);
         if (npc->command_process != 0 && command != 0) {
             command->npc = npc;
             npc->animation_command = command;
@@ -7082,7 +7075,7 @@ void bgnd_add_brains_to_npc(
     npc = bgnd_fetch_npc(npc_id);
     npc->brains = _create_mkproc_generic_tinystack(
         0xC015, 0x1F, brain_function, sizeof(BgndNpcAuxData),
-        (MkHdr**)&npc->aux_data);
+        &npc->aux_data);
     npc->aux_data->npc = npc;
     if (g_game_info.bgnd_obj != 0) {
         mk_insert(&npc->brains->hdr, &g_game_info.bgnd_obj->child_list);
@@ -7098,7 +7091,7 @@ void bgnd_add_scripted_brains_to_npc(
     process_data = 0;
     process = _create_mkproc_generic_tinystack(
         0xC015, 0x1F, p_bgnd_script_in_proc, sizeof(BgndScriptProcData),
-        (MkHdr**)&process_data);
+        &process_data);
     if (process != 0 && process_data != 0) {
         process_data->script_index = script_index;
         set_process_as_scriptable(process);
@@ -7186,7 +7179,7 @@ void bgnd_npc_add_collision_shape(
     if (track != 0) {
         npc->collision_track_process = _create_mkproc_generic_tinystack(
             0xC010, 0x1F, p_npc_track_colshape,
-            sizeof(BgndNpcCollisionTrackData), (MkHdr**)&data);
+            sizeof(BgndNpcCollisionTrackData), &data);
         data->npc = npc;
         data->radius = radius;
         data->height = height;
@@ -7245,7 +7238,7 @@ void bgnd_start_script_in_proc(
     data = 0;
     process = _create_mkproc_generic_tinystack(
         process_id, 0x1F, p_bgnd_script_in_proc,
-        sizeof(BgndScriptProcData), (MkHdr**)&data);
+        sizeof(BgndScriptProcData), &data);
     if (process != 0 && data != 0) {
         data->script_index = script_index;
         set_process_as_scriptable(process);
@@ -7259,7 +7252,7 @@ void bgnd_start_script_in_proc_bigstack(
     data = 0;
     process = _create_mkproc_generic_bigstack(
         process_id, 0x1F, p_bgnd_script_in_proc,
-        sizeof(BgndScriptProcData), (MkHdr**)&data);
+        sizeof(BgndScriptProcData), &data);
     if (process != 0 && data != 0) {
         data->script_index = script_index;
         set_process_as_scriptable(process);
@@ -7388,6 +7381,7 @@ void bgnd_create_danger_zone(
 void bgnd_set_active_danger_zone(unsigned int zone) {
     if (zone < 0x18) {
         g_active_bgnd_danger_zone = zone;
+        return;
     }
 }
 void bgnd_enable_danger_zone(unsigned int zone_index, int enabled) {
@@ -7453,6 +7447,7 @@ void bgnd_set_danger_zone_radius(float radius) {
     shape_type = bgnd_danger_zones[g_active_bgnd_danger_zone].shape_type;
     if (shape_type == 1 || shape_type == 2) {
         bgnd_set_danger_zone_width(radius);
+        return;
     }
 }
 void bgnd_set_danger_zone_depth(float depth) {
@@ -7496,8 +7491,8 @@ static int beetle_lair_react_to_glass_danger_zone(PlyrPdata* player) {
     if (player == 0 || player->his_plyr_pdata == 0) {
         return 0;
     }
-    own = player->plyr_info->slot.mirror_a;
-    opponent = player->his_plyr_pdata->plyr_info->slot.mirror_a;
+    own = player->plyr_info->mirror_a;
+    opponent = player->his_plyr_pdata->plyr_info->mirror_a;
     separation.x = own->pos.value.x - wall_target.x;
     opponent_offset.x = opponent->pos.value.x - wall_target.x;
     separation.z = own->pos.value.z - wall_target.z;
@@ -7862,7 +7857,7 @@ static float p_beetle_lair_downstairs_wall_break_cam_control(void) {
     get_target_movement_vector(&look_target, &target, &movement, 2.0f);
     remove_camera_offsets();
     while (--follow_ticks > 0) {
-        MkObj* player_object = data->player->plyr_info->slot.mirror_a;
+        MkObj* player_object = data->player->plyr_info->mirror_a;
         current_target.x = player_object->pos.value.x;
         current_target.y = player_object->pos.value.y;
         current_target.z = player_object->pos.value.z;
@@ -7895,7 +7890,7 @@ static float p_beetle_lair_downstairs_wall_break_cam_control(void) {
                &endpoint, &initial_speed, &final_speed, 0, 3.1f) == 0 &&
            --move_ticks > 0) {
         Vec angle = {-0.33f, 3.1415927f, 0.0f};
-        opponent = data->player->his_plyr_pdata->plyr_info->slot.mirror_a;
+        opponent = data->player->his_plyr_pdata->plyr_info->mirror_a;
         delta_y = camera->pos.value.y - opponent->pos.value.y;
         delta_z = camera->pos.value.z - opponent->pos.value.z;
         delta_x = camera->pos.value.x - opponent->pos.value.x;
@@ -7943,7 +7938,7 @@ static float p_beetle_lair_front_wall_breaking(void) {
     shake_camera_y(3, 0.03f);
 
     wall = obj_find_sobj_by_id(g_game_info.bgnd_obj, 0xBE);
-    player_object = data->player->plyr_info->slot.mirror_a;
+    player_object = data->player->plyr_info->mirror_a;
     wall_position.x = player_object->pos.value.x + wall_offset.x;
     wall_position.y = player_object->pos.value.y + wall_offset.y;
     wall_position.z = player_object->pos.value.z + wall_offset.z;
@@ -7958,7 +7953,7 @@ static float p_beetle_lair_front_wall_breaking(void) {
     wall->scale.z = 3.0f;
     unhide_sobj(wall);
 
-    player_object = data->player->plyr_info->slot.mirror_a;
+    player_object = data->player->plyr_info->mirror_a;
     effect_position.x = player_object->pos.value.x + effect_offset.x;
     effect_position.y = player_object->pos.value.y + effect_offset.y;
     effect_position.z = player_object->pos.value.z + effect_offset.z;
@@ -8099,7 +8094,7 @@ static float victim_fall_down_a_level(void) {
         init_ground_move();
         back_to_normal();
         rotate_towards_him(0.1f);
-        while (do_i_have_life_left() == 0) {
+        while (!do_i_have_life_left()) {
             _mkproc_sleep_ticks = 1.0f;
             aproc->vtbl->sleep();
         }
@@ -8247,9 +8242,9 @@ static float p_beetle_lair_wall_breaking_controller(void) {
     aproc->vtbl->sleep();
     g_go_back_to_fight_position = 0;
 
-    player_object = data->player->plyr_info->slot.mirror_a;
+    player_object = data->player->plyr_info->mirror_a;
     opponent_object =
-        data->player->his_plyr_pdata->plyr_info->slot.mirror_a;
+        data->player->his_plyr_pdata->plyr_info->mirror_a;
     xfer_proc(get_player_proc(player_object), plyr_is_prone);
     xfer_proc(get_player_proc(opponent_object), plyr_is_prone);
 
@@ -8267,7 +8262,7 @@ static float p_beetle_lair_wall_breaking_controller(void) {
     player = data->player;
     process = _create_mkproc_generic_tinystack(
         0xC01C, 0x1F, p_beetle_lair_downstairs_wall_break_cam_control,
-        sizeof(BlWallBreakCameraData), (MkHdr**)&camera_data);
+        sizeof(BlWallBreakCameraData), &camera_data);
     if (process != 0 && camera_data != 0) {
         camera_data->player = player;
         if (g_game_info.bgnd_obj != 0) {
@@ -8387,9 +8382,9 @@ static float p_beetle_lair_wall_breaking_controller(void) {
 
     _mkproc_sleep_ticks = 8.0f;
     aproc->vtbl->sleep();
-    player_object = data->player->plyr_info->slot.mirror_a;
+    player_object = data->player->plyr_info->mirror_a;
     opponent_object =
-        data->player->his_plyr_pdata->plyr_info->slot.mirror_a;
+        data->player->his_plyr_pdata->plyr_info->mirror_a;
     xfer_proc(get_player_proc(player_object), victim_fall_down_a_level);
     xfer_proc(get_player_proc(opponent_object), winner_watching_him_fall);
     _mkproc_sleep_ticks = 75.0f;
@@ -8404,7 +8399,7 @@ static int beetle_lair_react_to_wall_danger_zone_cb(PlyrPdata* player) {
     float dot;
     float target_z;
 
-    target_z = player->plyr_info->slot.mirror_a->pos.value.z;
+    target_z = player->plyr_info->mirror_a->pos.value.z;
     plyr_direction_to_normal(player, &direction);
     dot = wall_normal.x * direction.x + wall_normal.y * direction.y +
           wall_normal.z * direction.z;
@@ -8494,10 +8489,10 @@ float r_beetle_lair_transition(void) {
     launch_me_up(0.025f, 0.0f);
     blend_to_ani(shared_ani[101], 0, 0.1f);
     set_ani_speed(1.0f);
-    g_game_info.plyr0.slot.pdata->state_flags.bit3 = 1;
-    g_game_info.plyr1.slot.pdata->state_flags.bit3 = 1;
+    g_game_info.plyr0.pdata->state_flags.bit3 = 1;
+    g_game_info.plyr1.pdata->state_flags.bit3 = 1;
 
-    while (launched == 0) {
+    while (!launched) {
         ani_loop_more_frames(1.0f);
         if (plyr_obj->pos.value.z > 14.9f) {
             launched = 1;
@@ -8510,7 +8505,7 @@ float r_beetle_lair_transition(void) {
     player = plyr_pdata;
     process = _create_mkproc_generic_tinystack(
         0xC01A, 0x1F, p_beetle_lair_front_wall_breaking,
-        sizeof(BlWallBreakControllerData), (MkHdr**)&front_wall_data);
+        sizeof(BlWallBreakControllerData), &front_wall_data);
     if (process != 0 && front_wall_data != 0) {
         front_wall_data->player = player;
         if (g_game_info.bgnd_obj != 0) {
@@ -8529,7 +8524,7 @@ float r_beetle_lair_transition(void) {
     player = plyr_pdata;
     process = _create_mkproc_generic_bigstack(
         0xC01A, 0x1F, p_beetle_lair_wall_breaking_controller,
-        sizeof(BlWallBreakControllerData), (MkHdr**)&controller_data);
+        sizeof(BlWallBreakControllerData), &controller_data);
     if (process != 0 && controller_data != 0) {
         controller_data->player = player;
         controller_data->initial_delay = 0x28;
@@ -9090,14 +9085,14 @@ static void bl_process_beetle_track_plyr(BlBeetleControl* beetle) {
     if (--beetle->heading_ticks <= 0) {
         if (beetle->movement_state == 2) {
             x = beetle->position.x -
-                g_game_info.plyr0.slot.mirror_a->pos.value.x;
+                g_game_info.plyr0.mirror_a->pos.value.x;
             z = beetle->position.z -
-                g_game_info.plyr0.slot.mirror_a->pos.value.z;
+                g_game_info.plyr0.mirror_a->pos.value.z;
         } else {
             x = beetle->position.x -
-                g_game_info.plyr1.slot.mirror_a->pos.value.x;
+                g_game_info.plyr1.mirror_a->pos.value.x;
             z = beetle->position.z -
-                g_game_info.plyr1.slot.mirror_a->pos.value.z;
+                g_game_info.plyr1.mirror_a->pos.value.z;
         }
         y = 0.0f;
         distance_sq = x * x + y * y + z * z;
@@ -9237,10 +9232,10 @@ static void bl_process_beetle_transition_personality(
         }
         beetle->heading_ticks = 0;
     } else {
-        delta.x = g_game_info.plyr0.slot.mirror_a->pos.value.x -
+        delta.x = g_game_info.plyr0.mirror_a->pos.value.x -
             beetle->position.x;
         delta.y = 0.0f;
-        delta.z = g_game_info.plyr0.slot.mirror_a->pos.value.z -
+        delta.z = g_game_info.plyr0.mirror_a->pos.value.z -
             beetle->position.z;
         if (delta.x * delta.x + delta.y * delta.y + delta.z * delta.z < 7.0f) {
             beetle->movement_state = 1;
@@ -9249,11 +9244,11 @@ static void bl_process_beetle_transition_personality(
             beetle->speed_scale = 1.65f + frand(0.4f);
             beetle->fast_motion = 1;
         } else {
-            delta.x = g_game_info.plyr1.slot.mirror_a->pos.value.x -
+            delta.x = g_game_info.plyr1.mirror_a->pos.value.x -
                 beetle->position.x;
-            delta.y = g_game_info.plyr1.slot.mirror_a->pos.value.y -
+            delta.y = g_game_info.plyr1.mirror_a->pos.value.y -
                 beetle->position.y;
-            delta.z = g_game_info.plyr1.slot.mirror_a->pos.value.z -
+            delta.z = g_game_info.plyr1.mirror_a->pos.value.z -
                 beetle->position.z;
             if (delta.x * delta.x + delta.y * delta.y + delta.z * delta.z < 7.0f) {
                 beetle->movement_state = 1;
@@ -9270,6 +9265,7 @@ static void bl_process_beetle_transition_personality(
                     beetle->fast_motion = 0;
                 } else if (beetle->personality_ticks < 100) {
                     beetle->speed_scale = 1.0f;
+                    return;
                 }
             }
         }
@@ -9288,9 +9284,9 @@ static void bl_process_beetle_runaway_personality(
     Vec delta;
     float distance_sq;
 
-    delta.x = g_game_info.plyr0.slot.mirror_a->pos.value.x - beetle->position.x;
-    delta.y = g_game_info.plyr0.slot.mirror_a->pos.value.y - beetle->position.y;
-    delta.z = g_game_info.plyr0.slot.mirror_a->pos.value.z - beetle->position.z;
+    delta.x = g_game_info.plyr0.mirror_a->pos.value.x - beetle->position.x;
+    delta.y = g_game_info.plyr0.mirror_a->pos.value.y - beetle->position.y;
+    delta.z = g_game_info.plyr0.mirror_a->pos.value.z - beetle->position.z;
     distance_sq = delta.z * delta.z + (delta.x * delta.x + delta.y * delta.y);
     if (distance_sq < 4.0f) {
         beetle->movement_state = 1;
@@ -9299,9 +9295,9 @@ static void bl_process_beetle_runaway_personality(
         beetle->speed_scale = 1.35f + frand(0.2f);
         beetle->fast_motion = 1;
     } else {
-        delta.x = g_game_info.plyr1.slot.mirror_a->pos.value.x - beetle->position.x;
-        delta.y = g_game_info.plyr1.slot.mirror_a->pos.value.y - beetle->position.y;
-        delta.z = g_game_info.plyr1.slot.mirror_a->pos.value.z - beetle->position.z;
+        delta.x = g_game_info.plyr1.mirror_a->pos.value.x - beetle->position.x;
+        delta.y = g_game_info.plyr1.mirror_a->pos.value.y - beetle->position.y;
+        delta.z = g_game_info.plyr1.mirror_a->pos.value.z - beetle->position.z;
         distance_sq = delta.z * delta.z + (delta.x * delta.x + delta.y * delta.y);
         if (distance_sq < 4.0f) {
             beetle->movement_state = 1;
@@ -9320,6 +9316,7 @@ static void bl_process_beetle_runaway_personality(
                     beetle->movement_state = 0;
                     beetle->heading_ticks = 0;
                     bl_choose_new_anchor_point(beetle);
+                    return;
                 }
             } else if (beetle->personality_ticks < 50) {
                 beetle->speed_scale *= 0.96f;
@@ -9340,6 +9337,7 @@ static void bl_process_beetle_under_glass_traveller_personality(
             beetle->personality_ticks = 300;
             beetle->heading_ticks = 0;
             beetle->speed_scale = 1.5f;
+            return;
         } else if (randu0(600) < 1) {
             beetle->movement_state = 4;
             beetle->heading_ticks = 0;
@@ -9384,6 +9382,7 @@ static void bl_process_beetle_under_glass_personality(
             beetle->personality_ticks = 300;
             beetle->heading_ticks = 0;
             beetle->speed_scale = 1.5f;
+            return;
         }
     } else if (beetle->movement_state == 1) {
         beetle->fast_motion = 1;
@@ -9426,6 +9425,7 @@ static void bl_process_beetle_follow_plyr_personality(
                 randu0(300) + 180;
             beetle->heading_ticks = 0;
             beetle->speed_scale = 0.95f + frand(0.3f);
+            return;
         }
     } else {
         if (--beetle->personality_ticks == 0) {
@@ -9459,7 +9459,7 @@ static float xz_dist_to_plyr_bid_squared(PlyrInfo* player, int bone_id,
     Vec offset = {0.0f, 0.0f, 0.0f};
     float distance;
 
-    get_bone_world_pos(player->slot.mirror_a, bone_id, &bone_position);
+    get_bone_world_pos(player->mirror_a, bone_id, &bone_position);
     offset.x = position->x - bone_position.x;
     offset.z = position->z - bone_position.z;
     distance = offset.x * offset.x + offset.z * offset.z;
@@ -9471,7 +9471,7 @@ static float dist_to_plyr_bid_squared(PlyrInfo* player, int bone_id,
     Vec offset = {0.0f, 0.0f, 0.0f};
     float distance;
 
-    get_bone_world_pos(player->slot.mirror_a, bone_id, &bone_position);
+    get_bone_world_pos(player->mirror_a, bone_id, &bone_position);
     offset.x = position->x - bone_position.x;
     offset.y = position->y - bone_position.y;
     offset.z = position->z - bone_position.z;
@@ -9493,7 +9493,7 @@ static int beetle_squashed(
             *squashing_player = &g_game_info.plyr1;
         }
 
-        if ((*squashing_player)->slot.pdata->state != 0) {
+        if ((*squashing_player)->pdata->state != 0) {
             if (xz_dist_to_plyr_bid_squared(
                     *squashing_player, 0, &beetle->position) < 1.0f) {
                 if (dist_to_plyr_bid_squared(
@@ -9533,8 +9533,8 @@ static float p_bl_beetle_brains(void) {
     if (g_bl_beetles == 0) {
         return -1.0f;
     }
-    if (g_game_info.plyr0.slot.mirror_a == 0 ||
-        g_game_info.plyr1.slot.mirror_a == 0) {
+    if (g_game_info.plyr0.mirror_a == 0 ||
+        g_game_info.plyr1.mirror_a == 0) {
         return 1.0f;
     }
 
@@ -9708,7 +9708,7 @@ void start_bl_beetles_live_top_floor(void) {
     if (g_bl_beetles != 0) {
         process = _create_mkproc_generic_tinystack(
             0xA020, 0x2E, p_bl_beetle_brains,
-            sizeof(BlBeetlePdata), (MkHdr**)&data);
+            sizeof(BlBeetlePdata), &data);
         if (process != 0) {
             data->pebble_data = g_bl_beetles;
             g_bl_beetles_pdata = data;
@@ -9840,7 +9840,7 @@ static void start_sh_bottom_floor_blood_fall(void) {
         matrix = RwFrameGetLTM(sobj->frame);
         process = _create_mkproc_generic_tinystack(
             0xA005, 0x2E, p_sh_bottom_floor_blood_fall,
-            sizeof(ShBloodFallProcessData), (MkHdr**)&process_data);
+            sizeof(ShBloodFallProcessData), &process_data);
         if (process != 0) {
             process_data->active_splats = 0;
             process_data->gravity = -0.001f;
@@ -9849,6 +9849,7 @@ static void start_sh_bottom_floor_blood_fall(void) {
             process_data->origin.z = matrix->pos.z;
             sh_init_bottom_floor_blood_fall_pebbles(process_data);
             mk_insert(&process->hdr, &g_game_info.bgnd_obj->child_list);
+            return;
         }
     }
 }
@@ -10447,7 +10448,7 @@ static void sh_start_fatality_body_parts(PlyrPdata* player) {
 
     process = _create_mkproc_generic_nostack(
         0xA011, 0x1F, p_sh_fatality_body_parts,
-        sizeof(ShFatalityBodyPartsProcessData), (MkHdr**)&process_data);
+        sizeof(ShFatalityBodyPartsProcessData), &process_data);
     if (process == 0) {
         return;
     }
@@ -10951,7 +10952,7 @@ int is_bgnd_locked(int bgnd_id) {
     if (mode_of_play == 6) {
         unlocked = gp_data.pz_bgnds.value;
         unlocked |= default_pz_bgnd_bits.value;
-        if ((unlocked & (1ULL << bgnd_id)) != 0) {
+        if ((unlocked & (1ULL << bgnd_id))) {
             return 0;
         }
         return 1;
@@ -10973,23 +10974,23 @@ void bgnd_level_transition_start(void) {
     turn_controllers_off();
     g_game_info.flag_bits.level_transition_active = 1;
     g_game_info.flag_bits.level_fatality_active = 0;
-    plyr_weapon_trail_hide(g_game_info.plyr0.slot.pdata->mirror_slots);
-    plyr_weapon_trail_hide(g_game_info.plyr1.slot.pdata->mirror_slots);
-    g_game_info.plyr0.slot.pdata->collision_disabled = 1;
-    g_game_info.plyr1.slot.pdata->collision_disabled = 1;
+    plyr_weapon_trail_hide(g_game_info.plyr0.pdata->mirror_slots);
+    plyr_weapon_trail_hide(g_game_info.plyr1.pdata->mirror_slots);
+    g_game_info.plyr0.pdata->collision_disabled = 1;
+    g_game_info.plyr1.pdata->collision_disabled = 1;
 }
 void bgnd_level_transition_end(void) {
-    g_game_info.plyr0.slot.mirror_a->flags.bit0B_6 = 0;
-    g_game_info.plyr0.slot.mirror_a->flags.tightrope_restricted = 1;
-    g_game_info.plyr0.slot.pdata->state_flags.bit3 = 0;
-    g_game_info.plyr1.slot.mirror_a->flags.tightrope_restricted = 1;
-    g_game_info.plyr1.slot.mirror_a->flags.bit0B_6 = 0;
-    g_game_info.plyr1.slot.pdata->state_flags.bit3 = 0;
+    g_game_info.plyr0.mirror_a->flags.bit0B_6 = 0;
+    g_game_info.plyr0.mirror_a->flags.tightrope_restricted = 1;
+    g_game_info.plyr0.pdata->state_flags.bit3 = 0;
+    g_game_info.plyr1.mirror_a->flags.tightrope_restricted = 1;
+    g_game_info.plyr1.mirror_a->flags.bit0B_6 = 0;
+    g_game_info.plyr1.pdata->state_flags.bit3 = 0;
     turn_controllers_on();
     g_game_info.flag_bits.level_transition_active = 0;
     g_game_info.flag_bits.level_fatality_active = 0;
-    g_game_info.plyr0.slot.pdata->collision_disabled = 0;
-    g_game_info.plyr1.slot.pdata->collision_disabled = 0;
+    g_game_info.plyr0.pdata->collision_disabled = 0;
+    g_game_info.plyr1.pdata->collision_disabled = 0;
     drone_ai_ok_to_think();
 }
 void bgnd_level_fatality_start(int player) {
@@ -10997,10 +10998,10 @@ void bgnd_level_fatality_start(int player) {
     turn_controllers_off();
     g_game_info.flag_bits.level_fatality_active = 1;
     g_game_info.flag_bits.level_transition_active = 0;
-    plyr_weapon_trail_hide(g_game_info.plyr0.slot.pdata->mirror_slots);
-    plyr_weapon_trail_hide(g_game_info.plyr1.slot.pdata->mirror_slots);
-    g_game_info.plyr0.slot.pdata->collision_disabled = 1;
-    g_game_info.plyr1.slot.pdata->collision_disabled = 1;
+    plyr_weapon_trail_hide(g_game_info.plyr0.pdata->mirror_slots);
+    plyr_weapon_trail_hide(g_game_info.plyr1.pdata->mirror_slots);
+    g_game_info.plyr0.pdata->collision_disabled = 1;
+    g_game_info.plyr1.pdata->collision_disabled = 1;
     g_game_info.field_200 = player;
 }
 
@@ -11009,7 +11010,7 @@ void bgnd_level_fatality_end(void) {
     reset_collision_system();
     g_game_info.flag_bits.level_fatality_active = 0;
     g_game_info.flag_bits.level_transition_active = 0;
-    g_game_info.plyr0.slot.pdata->collision_disabled = 0;
-    g_game_info.plyr1.slot.pdata->collision_disabled = 0;
+    g_game_info.plyr0.pdata->collision_disabled = 0;
+    g_game_info.plyr1.pdata->collision_disabled = 0;
     drone_ai_ok_to_think();
 }

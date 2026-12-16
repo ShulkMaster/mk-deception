@@ -32,12 +32,12 @@ typedef struct ConstrainInfo {
 } ConstrainInfo;
 
 typedef struct ArenaObstacleFlags {
-    unsigned char repel : 1;
-    unsigned char disabled : 1;
-    unsigned char danger_zone : 1;
-    unsigned char inverted : 1;
-    unsigned char callback_handled : 1;
-    unsigned char pad : 3;
+    unsigned int repel : 1;
+    unsigned int disabled : 1;
+    unsigned int danger_zone : 1;
+    unsigned int inverted : 1;
+    unsigned int callback_handled : 1;
+    unsigned int pad : 3;
 } ArenaObstacleFlags;
 
 struct ArenaObstacleInternalBits {

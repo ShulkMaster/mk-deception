@@ -146,7 +146,7 @@ void start_cliff_watcher(float wait_ticks) {
     }
 
     proc = _create_mkproc_generic_tinystack(
-        0xB010, 0x1F, p_watch_cliffs, sizeof(*pdata), (MkHdr**)&pdata);
+        0xB010, 0x1F, p_watch_cliffs, sizeof(*pdata), &pdata);
     if (proc == 0) {
         return;
     }
@@ -334,8 +334,8 @@ static float p_watch_shadow(void) {
     float height;
     float blend;
 
-    if (g_game_info.plyr0.slot.mirror_a == 0 ||
-        g_game_info.plyr1.slot.mirror_a == 0) {
+    if (g_game_info.plyr0.mirror_a == 0 ||
+        g_game_info.plyr1.mirror_a == 0) {
         return 1.0f;
     }
 
@@ -343,8 +343,8 @@ static float p_watch_shadow(void) {
     angles.y = 0.0f;
     angles.x = 0.0f;
     height = 0.5f *
-        (g_game_info.plyr0.slot.mirror_a->pos.value.z +
-         g_game_info.plyr1.slot.mirror_a->pos.value.z);
+        (g_game_info.plyr0.mirror_a->pos.value.z +
+         g_game_info.plyr1.mirror_a->pos.value.z);
     if (height < 0.0f) {
         height = 0.0f;
     }

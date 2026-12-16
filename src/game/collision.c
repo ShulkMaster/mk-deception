@@ -992,22 +992,22 @@ void reset_player_collision(PlyrInfo* player) {
     storage->active_scale = 1.0f;
     storage->attack_radius = 0.0f;
     initialize_vertical_collision_cylinder(&storage->body_shape, &center, 0.3f, 2.5f);
-    storage->object = player->slot.mirror_a;
-    if (player->slot.mirror_a == 0) {
+    storage->object = player->mirror_a;
+    if (player->mirror_a == 0) {
         return;
     }
 
-    definition_count = get_max_victim_regions(player->slot.pdata);
-    joint_scale = is_big_boss(player->slot.pdata) ? 1.3f : 1.0f;
+    definition_count = get_max_victim_regions(player->pdata);
+    joint_scale = is_big_boss(player->pdata) ? 1.3f : 1.0f;
     for (index = 0; index < definition_count; index++) {
         bone_index = col_def_list[index].node_id & 0xFFF;
-        player->slot.mirror_a->bones[
+        player->mirror_a->bones[
             bone_index]->flags.calculation_locked = 1;
 
         if (col_def_list[index].joint_radius) {
             region_index = storage->joint_count;
             build_col_shape_sphere(&sphere, joint_scale * col_def_list[index].joint_radius, 0);
-            storage->joints[region_index].bone = player->slot.mirror_a->bones[bone_index];
+            storage->joints[region_index].bone = player->mirror_a->bones[bone_index];
             storage->joints[region_index].local_shape = sphere;
             storage->joints[region_index].world_shape = sphere;
             storage->joint_count++;
@@ -1015,7 +1015,7 @@ void reset_player_collision(PlyrInfo* player) {
         if (col_def_list[index].active_radius) {
             region_index = storage->active_count;
             build_col_shape_sphere(&sphere, col_def_list[index].active_radius, 0);
-            storage->active_nodes[region_index].bone = player->slot.mirror_a->bones[bone_index];
+            storage->active_nodes[region_index].bone = player->mirror_a->bones[bone_index];
             storage->active_nodes[region_index].local_shape = sphere;
             storage->active_nodes[region_index].world_shape = sphere;
             storage->active_count++;
@@ -1179,7 +1179,7 @@ static void add_plyr_body_attack_nodes(
     movement.z *= attack_radius;
     player = plyr_pdata->plyr_info;
     if (player != 0) {
-        definition_count = get_max_victim_regions(player->slot.pdata);
+        definition_count = get_max_victim_regions(player->pdata);
     } else {
         return;
     }
@@ -1782,7 +1782,7 @@ static int test_collision_vs_obstacles(
     MkHdr* obstacle_header;
 
     result = 0;
-    object = player->slot.mirror_a;
+    object = player->mirror_a;
     if (&constrain_info != 0) {
         obstacle_item = constrain_info.obstacles;
         while (obstacle_item != 0) {
@@ -1815,7 +1815,7 @@ static int test_collision_vs_obstacles(
                             callback_data.flags = 0;
                             callback_data.impact_vector = &direction;
                             direction.y = 0.0f;
-                            callback_data.player_pdata = player->slot.pdata;
+                            callback_data.player_pdata = player->pdata;
                             if (constrain_info.callback(
                                     &callback_data) != 0 &&
                                 obstacle->hdr.instance != 0) {
@@ -3645,7 +3645,7 @@ static int repel_shape_against_obstacle_list(
                             callback_data.flag_bits.player_side = 1;
                             callback_data.impact_vector = movement;
                             movement->y = 0.0f;
-                            callback_data.player_pdata = player->slot.pdata;
+                            callback_data.player_pdata = player->pdata;
                             if (!obstacle->flags.callback_handled) {
                                 if (constrain_info.callback(
                                         &callback_data) != 0) {
@@ -3663,7 +3663,7 @@ static int repel_shape_against_obstacle_list(
                             float push_y;
                             float push_z;
 
-                            collision_data = player->slot.pdata;
+                            collision_data = player->pdata;
                             collision_data->f_constrained = 1;
                             push_x = test_position->x - original_x;
                             push_y = test_position->y - original_y;
@@ -3754,8 +3754,8 @@ void repel_against_obstacle_list(
     }
 
     object = MK_HDR_LIVE(
-        player->slot.pdata->held_by_object_latch.obj,
-        player->slot.pdata->held_by_object_latch.instance);
+        player->pdata->held_by_object_latch.obj,
+        player->pdata->held_by_object_latch.instance);
     if (object != 0) {
         displacement.x = position->x - displacement.x;
         displacement.y = position->y - displacement.y;

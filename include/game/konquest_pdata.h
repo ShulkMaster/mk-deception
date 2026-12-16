@@ -131,8 +131,8 @@ struct KonquestPdata {
     float tile_origin_z;
     Vec fallback_tile_position;
     struct LightDefDirectional directional_light;
-    struct LightDefAmbient sky_ambient_light;
-    struct LightDefAmbient ambient_light;
+    LightDef sky_ambient_light;
+    LightDef ambient_light;
     struct KonquestNpc* movement_npc;
     unsigned int movement_npc_instance;
     int conversation_state_a;
