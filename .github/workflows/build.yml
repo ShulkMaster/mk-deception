@@ -83,32 +83,34 @@ jobs:
         restore-keys: ${{ runner.os }}-${{ matrix.version }}-v2-
 
     - name: Build
+      id: build
+      continue-on-error: ${{ matrix.version == 'GQNE5D' }}
       run: |
         python configure.py --map --version ${{ matrix.version }} \
             --binutils /binutils --compilers /compilers \
             --dtk /tools/dtk --objdiff /tools/objdiff-cli \
             --wrapper /tools/wibo --sjiswrap /tools/sjiswrap.exe
-        ninja all_source progress build/${{ matrix.version }}/report.json
+        ninja -k 0 all_source progress build/${{ matrix.version }}/report.json
 
     - name: Check GameCube link and functions
       id: gc_check
       if: matrix.version == 'GQNE5D'
+      env:
+        BUILD_OUTCOME: ${{ steps.build.outcome }}
       run: |
-        link=0
-        ninja build/GQNE5D/ok || link=1
-        export LINK_BROKEN="${link}"
         python3 - <<'PY'
         import json, os, sys
-        report = json.load(open("build/GQNE5D/report.json"))
-        bad = [
-            f"{u['name']} {f['name']} {f.get('fuzzy_match_percent', 0.0):.2f}%"
-            for u in report["units"]
-            for f in u.get("functions", [])
-            if f.get("fuzzy_match_percent", 0.0) < 100.0
-        ]
-        broken = os.environ["LINK_BROKEN"] == "1"
-        if broken:
-            bad.append("retail SHA-1 or link check failed")
+        bad = []
+        if os.environ["BUILD_OUTCOME"] != "success":
+            bad.append("build, link or retail SHA-1 check failed")
+        if os.path.exists("build/GQNE5D/report.json"):
+            report = json.load(open("build/GQNE5D/report.json"))
+            bad += [
+                f"{u['name']} {f['name']} {f.get('fuzzy_match_percent', 0.0):.2f}%"
+                for u in report["units"]
+                for f in u.get("functions", [])
+                if f.get("fuzzy_match_percent", 0.0) < 100.0
+            ]
         if bad:
             print("\n".join(bad))
             shown = "\n".join(bad[:500])
