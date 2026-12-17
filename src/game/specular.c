@@ -275,7 +275,7 @@ static RpAtomic* specskin_atomic_setup(RpAtomic* atomic, void* data) {
     atom->pipeline = SpecSkinAtomicPipeline;
     RpGeometryForAllMaterials(geometry, specskin_material_setup, 0);
     if (mksobj != 0 && mksobj->matrices == 0) {
-        palette = ((RWbadeviceUnk05*)RwEngineInstance)->unk134.unk00.unk00(0x790, 0x30000);
+        palette = rwEngineRecord()->unk134.unk00.unk00(0x790, 0x30000);
         mksobj->matrices = (RwMatrix*)palette;
         palette->valid_bits = 0;
         for (count = 0; count < 0xF; count++) {

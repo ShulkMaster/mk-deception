@@ -220,14 +220,14 @@ static void gc_generic_render(PfxVm* vm) {
 }
 
 static void rw_set_render_state(void) {
-    RwEngineInstance->dOpenDevice.fpRenderStateSet(12, 1);
-    RwEngineInstance->dOpenDevice.fpRenderStateSet(8, 0);
-    RwEngineInstance->dOpenDevice.fpRenderStateSet(6, 1);
-    RwEngineInstance->dOpenDevice.fpRenderStateSet(20, 1);
+    rwEngineRecord()->unk10.unk10(12, (void*)1);
+    rwEngineRecord()->unk10.unk10(8, 0);
+    rwEngineRecord()->unk10.unk10(6, (void*)1);
+    rwEngineRecord()->unk10.unk10(20, (void*)1);
 }
 
 static void rw_reset_render_state(void) {
-    RwEngineInstance->dOpenDevice.fpRenderStateSet(8, 1);
+    rwEngineRecord()->unk10.unk10(8, (void*)1);
 }
 
 static void setup_lights(PfxVm* vm) {

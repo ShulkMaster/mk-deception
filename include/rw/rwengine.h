@@ -12,4 +12,9 @@ RETAIL_LAYOUT_CHECK(RWrwstringUnk00SizeCheck, sizeof(RWrwstringUnk00) == 0x44);
 RETAIL_LAYOUT_CHECK(RWbadeviceUnk07SizeCheck, sizeof(RWbadeviceUnk07) == 0x38);
 RETAIL_LAYOUT_CHECK(RWbadeviceUnk05SizeCheck, sizeof(RWbadeviceUnk05) == 0x158);
 
+static inline RWbadeviceUnk05* rwEngineRecord(void)
+{
+    return (RWbadeviceUnk05*)RwEngineInstance;
+}
+
 #endif

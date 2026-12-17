@@ -95,7 +95,7 @@ void pfx2d_end_render(void) {
     int dst;
     Pfx2dObj* obj;
 
-    RwEngineInstance->dOpenDevice.fpRenderStateGet(0x14, &saved_cull);
+    rwEngineRecord()->unk10.unk14(0x14, &saved_cull);
     RwRenderStateSet_rwRENDERSTATEZWRITEENABLE(0);
     RwRenderStateSet_rwRENDERSTATEZTESTENABLE(0);
     RwRenderStateSet_rwRENDERSTATECULLMODE(1);

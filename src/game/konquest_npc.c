@@ -2005,7 +2005,7 @@ static RpAtomic* shadow_render_callback(RpAtomic* atomic) {
         return 0;
     }
     light = RpLightCreate(2);
-    world = (RpWorld*)((RWbadeviceUnk05*)RwEngineInstance)->unk04;
+    world = rwEngineRecord()->unk04;
     color = (RwRGBAReal){1.0f, 1.0f, 1.0f, 1.0f};
 
     gc_enable_alpha_writes(1);
@@ -2017,11 +2017,11 @@ static RpAtomic* shadow_render_callback(RpAtomic* atomic) {
     if (world != 0) {
         RpWorldAddLight(world, light);
     }
-    ((RWbadeviceUnk05*)RwEngineInstance)->unk10.unk10(10, (void*)9);
-    ((RWbadeviceUnk05*)RwEngineInstance)->unk10.unk10(11, (void*)8);
+    rwEngineRecord()->unk10.unk10(10, (void*)9);
+    rwEngineRecord()->unk10.unk10(11, (void*)8);
     result = npc_shadows.render(atomic, &npc_shadows);
-    ((RWbadeviceUnk05*)RwEngineInstance)->unk10.unk10(10, (void*)5);
-    ((RWbadeviceUnk05*)RwEngineInstance)->unk10.unk10(11, (void*)6);
+    rwEngineRecord()->unk10.unk10(10, (void*)5);
+    rwEngineRecord()->unk10.unk10(11, (void*)6);
     gc_enable_alpha_writes(0);
     if (light != 0) {
         if (world != 0) {

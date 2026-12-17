@@ -3,8 +3,8 @@
 #include "rw/rwengine.h"
 #include "rw/gamecube.h"
 
-static int pfxaux_set_render_state(int state, int value) {
-    return RwEngineInstance->dOpenDevice.fpRenderStateSet(state, value);
+static int pfxaux_set_render_state(int state, void* value) {
+    return rwEngineRecord()->unk10.unk10(state, value);
 }
 
 void pfxaux_upload_texture(RwTexture* texture) {
@@ -14,7 +14,7 @@ void pfxaux_upload_texture(RwTexture* texture) {
                ((texture->filter_flags & 0xF000) >> 12))
                   ? (texture->filter_flags & 0xF000) >> 12
                   : 0;
-    pfxaux_set_render_state(2, address);
-    pfxaux_set_render_state(1, (int)texture->raster);
+    pfxaux_set_render_state(2, (void*)(uptr)address);
+    pfxaux_set_render_state(1, texture->raster);
     _rwDlTextureRasterFlush();
 }

@@ -354,7 +354,7 @@ void pfxfont_string_render(PfxFontString* ctx, float x, float y) {
 }
 
 static void pfxfont_get_render_state(int state, void* out) {
-    RwEngineInstance->dOpenDevice.fpRenderStateGet(state, out);
+    rwEngineRecord()->unk10.unk14(state, out);
 }
 
 void pfxfont_begin_render(void) {

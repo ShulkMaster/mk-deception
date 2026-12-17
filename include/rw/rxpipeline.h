@@ -9,8 +9,7 @@ typedef int RwBlendFunction;
 
 static inline RWp2coreUnk00* rxPipelinePlatformData(void)
 {
-    return (RWp2coreUnk00*)((unsigned char*)RwEngineInstance +
-                            _rxPipelineGlobalsOffset);
+    return (RWp2coreUnk00*)&RwEngineInstance[_rxPipelineGlobalsOffset];
 }
 
 #endif
