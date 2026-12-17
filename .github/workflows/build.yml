@@ -45,7 +45,7 @@ jobs:
       run: cp -a /orig .
 
     - name: Build PR branch baseline
-      if: github.event_name == 'pull_request'
+      if: github.event_name == 'pull_request' && matrix.version != 'GQNE5D'
       env:
         BASE_REF: ${{ github.event.pull_request.base.ref }}
       run: |
@@ -91,9 +91,12 @@ jobs:
         ninja all_source progress build/${{ matrix.version }}/report.json
 
     - name: Check GameCube link and functions
+      id: gc_check
       if: matrix.version == 'GQNE5D'
       run: |
-        ninja build/GQNE5D/ok
+        link=0
+        ninja build/GQNE5D/ok || link=1
+        export LINK_BROKEN="${link}"
         python3 - <<'PY'
         import json, os, sys
         report = json.load(open("build/GQNE5D/report.json"))
@@ -103,13 +106,44 @@ jobs:
             for f in u.get("functions", [])
             if f.get("fuzzy_match_percent", 0.0) < 100.0
         ]
+        broken = os.environ["LINK_BROKEN"] == "1"
+        if broken:
+            bad.append("retail SHA-1 or link check failed")
         if bad:
-            text = "\n".join(bad)
-            print(text)
+            print("\n".join(bad))
+            shown = "\n".join(bad[:500])
+            if len(bad) > 500:
+                shown += f"\n... and {len(bad) - 500} more"
+            body = "## GameCube regressions\n\n```\n" + shown + "\n```\n"
             with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
-                summary.write("### Functions below 100%\n\n```\n" + text + "\n```\n")
+                summary.write(body)
+            os.makedirs("build/GQNE5D/github_comments", exist_ok=True)
+            with open("build/GQNE5D/github_comments/comment-1.md", "w") as comment:
+                comment.write(body)
             sys.exit(1)
         PY
+
+    - name: Publish GameCube regressions to PR
+      if: failure() && steps.gc_check.outcome == 'failure' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+      uses: actions/github-script@v9
+      with:
+        script: |
+          const post = require('./.github/scripts/post_report.js');
+          await post({
+            github,
+            context,
+            issueNumber: context.issue.number,
+            version: 'GQNE5D',
+            dir: 'build/GQNE5D/github_comments',
+          });
+
+    - name: Remove old GameCube regression comment
+      if: steps.gc_check.outcome == 'success' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+      uses: actions/github-script@v9
+      with:
+        script: |
+          const post = require('./.github/scripts/post_report.js');
+          await post({ github, context, issueNumber: context.issue.number, version: 'GQNE5D', clear: true });
 
     - name: Upload maps
       if: ${{ !startsWith(matrix.version, 'SLUS_') }}
@@ -125,7 +159,7 @@ jobs:
         path: build/${{ matrix.version }}/report.json
 
     - name: Compare PR against branch baseline
-      if: github.event_name == 'pull_request'
+      if: github.event_name == 'pull_request' && matrix.version != 'GQNE5D'
       run: |
         if [ ! -f build/${{ matrix.version }}/baseline.json ]; then
           mkdir -p build/${{ matrix.version }}/github_comments
@@ -162,7 +196,7 @@ jobs:
         fi
 
     - name: Upload PR diff report
-      if: github.event_name == 'pull_request'
+      if: github.event_name == 'pull_request' && matrix.version != 'GQNE5D'
       uses: actions/upload-artifact@v4
       with:
         name: ${{ matrix.version }}_github_report
@@ -173,7 +207,7 @@ jobs:
     - name: Publish objdiff report to PR
       # Tokens for pull requests from forks are read-only. Those reports are
       # published by the Comment fork report workflow.
-      if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+      if: github.event_name == 'pull_request' && matrix.version != 'GQNE5D' && github.event.pull_request.head.repo.full_name == github.repository
       uses: actions/github-script@v9
       with:
         script: |
