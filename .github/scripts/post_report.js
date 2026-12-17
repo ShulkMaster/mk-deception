@@ -5,14 +5,14 @@
 const fs = require('fs');
 const path = require('path');
 
-module.exports = async ({ github, context, issueNumber, version, dir }) => {
-  const files = fs
+module.exports = async ({ github, context, issueNumber, version, dir, clear = false }) => {
+  const files = clear ? [] : fs
     .readdirSync(dir)
     .map(name => ({ name, match: /^comment-(\d+)\.md$/.exec(name) }))
     .filter(entry => entry.match)
     .map(entry => ({ part: Number(entry.match[1]), file: path.join(dir, entry.name) }))
     .sort((a, b) => a.part - b.part);
-  if (files.length === 0) {
+  if (!clear && files.length === 0) {
     throw new Error(`No comment bodies found in ${dir}`);
   }
 
