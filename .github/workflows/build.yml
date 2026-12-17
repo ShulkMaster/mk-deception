@@ -90,6 +90,27 @@ jobs:
             --wrapper /tools/wibo --sjiswrap /tools/sjiswrap.exe
         ninja all_source progress build/${{ matrix.version }}/report.json
 
+    - name: Check GameCube link and functions
+      if: matrix.version == 'GQNE5D'
+      run: |
+        ninja build/GQNE5D/ok
+        python3 - <<'PY'
+        import json, os, sys
+        report = json.load(open("build/GQNE5D/report.json"))
+        bad = [
+            f"{u['name']} {f['name']} {f.get('fuzzy_match_percent', 0.0):.2f}%"
+            for u in report["units"]
+            for f in u.get("functions", [])
+            if f.get("fuzzy_match_percent", 0.0) < 100.0
+        ]
+        if bad:
+            text = "\n".join(bad)
+            print(text)
+            with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+                summary.write("### Functions below 100%\n\n```\n" + text + "\n```\n")
+            sys.exit(1)
+        PY
+
     - name: Upload maps
       if: ${{ !startsWith(matrix.version, 'SLUS_') }}
       uses: actions/upload-artifact@v4
