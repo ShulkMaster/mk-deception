@@ -220,7 +220,7 @@ static int ShadowRasterResample(RwRaster* dest_raster, RwRaster* source_raster, 
     float half_texel;
     float inv_far;
 
-    raster_width = dest_raster->width;
+    raster_width = dest_raster->unk0C;
     half_texel = 0.5f / raster_width;
     inv_far = 1.0f / camera->farPlane;
     camera->frameBuffer = dest_raster;
@@ -254,7 +254,7 @@ int ShadowRasterBlur(RwRaster* src_raster, RwRaster* dst_raster,
     float inv_far;
     int alpha;
 
-    raster_width = src_raster->width;
+    raster_width = src_raster->unk0C;
     inv_width = 1.0f / raster_width;
     inv_far = 1.0f / ip_camera->farPlane;
     for (pass = 0; pass < pass_count; pass++) {

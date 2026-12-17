@@ -19,7 +19,7 @@ void MovieManager_RW_ProcessFrame(void* context, int unused, int width, int heig
     ctx = (_mwMovPlayer*)context;
     pixels = RwRasterLock(TargetRaster, 0, 0xd);
     raster = TargetRaster;
-    mwPlyFxSetOutBufPitchHeight(ctx->player_handle, raster->width << 2, raster->height);
+    mwPlyFxSetOutBufPitchHeight(ctx->player_handle, raster->unk0C << 2, raster->unk10);
     mwPlyFxCnvFrmARGB8888(ctx->player_handle, &ctx->frame, pixels);
     DCFlushRangeNoSync(pixels, (width * height) << 2);
     RwRasterUnlock(TargetRaster);

@@ -1115,8 +1115,8 @@ static inline void animate_effect_texture(
         effect = environment->effect;
         if (effect != 0 && effect->render_texture != 0) {
             texture = effect->render_texture->raster;
-            width = texture->width;
-            height = texture->height;
+            width = texture->unk0C;
+            height = texture->unk10;
             if (effect->is_parametric != 0) {
                 effect->render_flags |= 0x100;
             }
@@ -1682,8 +1682,8 @@ void texture_animation_with_vsize(
         effect = environment->effect;
         if (effect != 0 && effect->render_texture != 0) {
             texture = effect->render_texture->raster;
-            width = texture->width;
-            height = texture->height;
+            width = texture->unk0C;
+            height = texture->unk10;
             if (effect->is_parametric != 0) {
                 effect->render_flags |= 0x100;
             }

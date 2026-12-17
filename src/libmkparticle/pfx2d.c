@@ -59,8 +59,8 @@ void pfx2d_build_default_geometry(Pfx2dObj* obj) {
     float height_f;
     int i;
 
-    obj->tex_w = obj->texture->raster->originalWidth;
-    obj->tex_h = obj->texture->raster->originalHeight;
+    obj->tex_w = obj->texture->raster->unk28;
+    obj->tex_h = obj->texture->raster->unk2C;
     width_f = obj->tex_w;
     height_f = obj->tex_h;
 

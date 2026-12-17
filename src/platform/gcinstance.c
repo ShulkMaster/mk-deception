@@ -260,8 +260,8 @@ int _inplaceNativeTextureRead(RWbastreamUnk02* stream, RwTexture** texture) {
     extension->paletteFormat = raster_header.paletteFormat;
     extension->hasAlpha = raster_header.hasAlpha != 0;
 
-    raster_format_bit = raster->format & 0x10;
-    raster->format &= ~raster_format_bit;
+    raster_format_bit = raster->unk23 & 0x10;
+    raster->unk23 &= ~raster_format_bit;
     if (RwStreamRead(stream, &image_size, sizeof(image_size)) !=
         sizeof(image_size)) {
         return 0;
@@ -274,17 +274,17 @@ int _inplaceNativeTextureRead(RWbastreamUnk02* stream, RwTexture** texture) {
     extension->imageData = stream_data;
     DCFlushRange(extension->imageData, image_size);
 
-    if ((raster->format << 8) & 0x6000) {
+    if ((raster->unk23 << 8) & 0x6000) {
         stream_data = stream->unk0C.span.unk08 + stream->unk0C.span.unk00;
-        RwStreamSkip(stream, (1 << raster->depth) * 2);
+        RwStreamSkip(stream, (1 << raster->unk14) * 2);
         extension->paletteData = stream_data;
-        DCFlushRange(extension->paletteData, (1 << raster->depth) * 2);
+        DCFlushRange(extension->paletteData, (1 << raster->unk14) * 2);
         GXInitTlutObj(&extension->tlut, extension->paletteData,
                       extension->paletteFormat,
-                      (1 << raster->depth));
+                      (1 << raster->unk14));
     }
     GXInvalidateTexAll();
-    raster->format |= raster_format_bit;
+    raster->unk23 |= raster_format_bit;
 
     result = RwTextureCreate(raster);
     if (result == 0) {

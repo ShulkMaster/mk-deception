@@ -7,7 +7,7 @@
 #include "rw/rwdevice.h"
 typedef struct RwTexture RwTexture;
 typedef struct ScreenObj ScreenObj;
-typedef struct RwRaster RwRaster;
+typedef struct RWbarasterUnk00 RwRaster;
 typedef struct FadingScreen {
     u32 field_00; u32 field_04; RwTexture* snapshotTex;
     int fade_active; float alpha; ScreenObj* fade_obj;

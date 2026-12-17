@@ -12,7 +12,7 @@ typedef struct MkSobj MkSobj;
 typedef struct MkObj MkObj;
 typedef struct RwCamera RwCamera;
 struct ScriptSlot;
-typedef struct RwRect RwRect;
+typedef struct RWbarasterUnk03 RwRect;
 
 void CameraDestroy(RwCamera* camera);
 void run_camera_script(

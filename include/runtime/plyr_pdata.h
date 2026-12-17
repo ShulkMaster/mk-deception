@@ -251,8 +251,8 @@ typedef struct PlyrPdata {
     RwSphere shadow_sphere;
     Vec shadow_ground_point;
     float shadow_ground_radius;
-    struct RwRaster* shadow_raster;
-    struct RwRaster* shadow_blur_raster;
+    struct RWbarasterUnk00* shadow_raster;
+    struct RWbarasterUnk00* shadow_blur_raster;
     struct RwTexture* shadow_texture;
     MkObj* shadowbox;
     struct MkProc* shadow_proc;

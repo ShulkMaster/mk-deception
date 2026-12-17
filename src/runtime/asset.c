@@ -663,8 +663,8 @@ static RwTexture* CreateNamedTextureFromStreamImage(RWbastreamUnk02* stream) {
             tex->filter_flags = (tex->filter_flags & 0xFFFFFF00u) | 2u;
         }
         RwTextureSetName(tex, name_buf);
-        tex->raster->originalHeight = source_height;
-        tex->raster->originalWidth = source_width;
+        tex->raster->unk2C = source_height;
+        tex->raster->unk28 = source_width;
     }
     return tex;
 }

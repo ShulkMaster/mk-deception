@@ -161,7 +161,7 @@ static inline void setup_base_z_compare(RwTexture* texture) {
     RwRaster* raster_owner;
 
     if (texture != 0 && texture->raster != 0) {
-        raster_owner = texture->raster->parent;
+        raster_owner = texture->raster->unk00;
         _rwDlRenderStateSetZCompLoc(
             (RW_RASTER_PLATFORM_DATA(raster_owner)->hasAlpha & 1) ^ 1);
     }

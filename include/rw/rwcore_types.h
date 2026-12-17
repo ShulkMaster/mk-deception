@@ -20,12 +20,18 @@ typedef struct RwLinkList {
     RwLLLink link;
 } RwLinkList;
 
-typedef struct RwRect {
-    int x;
-    int y;
-    int w;
-    int h;
-} RwRect;
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#include "gameware/baraster.h"
+
+#ifdef __cplusplus
+}
+#endif
+
+typedef struct RWbarasterUnk00 RwRaster;
+typedef struct RWbarasterUnk03 RwRect;
 
 typedef struct RwObjectHasFrame RwObjectHasFrame;
 typedef RwObjectHasFrame* (*RwObjectHasFrameSyncFunction)(
@@ -53,27 +59,6 @@ typedef struct RwRGBA {
     unsigned char blue;
     unsigned char alpha;
 } RwRGBA;
-
-
-typedef struct RwRaster {
-    struct RwRaster* parent;
-    unsigned char* pixels;
-    unsigned char* palette;
-    int width;
-    int height;
-    int depth;
-    int stride;
-    short offsetX;
-    short offsetY;
-    unsigned char type;
-    unsigned char flags;
-    unsigned char privateFlags;
-    unsigned char format;
-    unsigned char* originalPixels;
-    int originalWidth;
-    int originalHeight;
-    int originalStride;
-} RwRaster;
 
 
 typedef struct RwTexture {
@@ -136,13 +121,6 @@ typedef RwFrame* (*RwFrameCallBack)(RwFrame* frame, void* data);
 #ifdef __cplusplus
 extern "C" {
 #endif
-
-RwRaster* RwRasterCreate(int width, int height, int depth, int flags);
-int RwRasterDestroy(RwRaster* raster);
-RwRaster* RwRasterUnlock(RwRaster* raster);
-int RwRasterGetNumLevels(RwRaster* raster);
-unsigned char* RwRasterLock(RwRaster* raster, unsigned char level, int flags);
-RwRaster* RwRasterSubRaster(RwRaster* raster, RwRaster* parent, RwRect* rect);
 
 RwTexture* RwTextureCreate(RwRaster* raster);
 int RwTextureDestroy(RwTexture* texture);

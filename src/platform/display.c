@@ -248,8 +248,8 @@ static float _print_screen_to_tga(void) {
     RpWorld* camera_world;
 
     if (Camera->frameBuffer != 0) {
-        width = Camera->frameBuffer->width;
-        height = Camera->frameBuffer->height;
+        width = Camera->frameBuffer->unk0C;
+        height = Camera->frameBuffer->unk10;
         fading_screen.fade_active = 1;
         save_screen = 0;
         capture_raster = RwRasterCreate(0x280, 0x1E0, 0x20, 5);

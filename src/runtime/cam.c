@@ -537,9 +537,9 @@ static RwCamera* CameraCreate(int width, int height, int zbuffer) {
             }
         }
         if (camera->object.object.parent != 0 &&
-            camera->frameBuffer != 0 && camera->frameBuffer->parent != 0 &&
+            camera->frameBuffer != 0 && camera->frameBuffer->unk00 != 0 &&
             (zbuffer == 0 ||
-             (camera->zBuffer != 0 && camera->zBuffer->parent != 0))) {
+             (camera->zBuffer != 0 && camera->zBuffer->unk00 != 0))) {
             return camera;
         }
     }
@@ -1038,37 +1038,37 @@ void CameraSize(RwCamera* camera, RwRect* rect, float view_window, float aspect_
         RwEngineGetVideoModeInfo(&video_mode, RwEngineGetCurrentVideoMode());
         if ((video_mode.flags & 1) != 0) {
             rect = &rect_storage;
-            rect_storage.x = rect_storage.y = 0;
-            rect_storage.w = video_mode.width;
-            rect_storage.h = video_mode.height;
+            rect_storage.unk00 = rect_storage.unk04 = 0;
+            rect_storage.unk08 = video_mode.width;
+            rect_storage.unk0C = video_mode.height;
         } else if (rect == 0) {
             rect = &rect_storage;
             raster = camera->frameBuffer;
-            rect_storage.w = raster->width;
-            rect_storage.h = raster->height;
-            rect_storage.x = rect_storage.y = 0;
+            rect_storage.unk08 = raster->unk0C;
+            rect_storage.unk0C = raster->unk10;
+            rect_storage.unk00 = rect_storage.unk04 = 0;
         }
 
-        if (rect->w > 0 && rect->h > 0) {
+        if (rect->unk08 > 0 && rect->unk0C > 0) {
             if ((video_mode.flags & 1) != 0) {
                 view.x = view_window;
                 view.y = view_window / aspect_ratio;
-            } else if (rect->w > rect->h) {
+            } else if (rect->unk08 > rect->unk0C) {
                 view.x = view_window;
-                view.y = ((float)rect->h * view_window) / (float)rect->w;
+                view.y = ((float)rect->unk0C * view_window) / (float)rect->unk08;
             } else {
                 view.y = view_window;
-                view.x = ((float)rect->w * view_window) / (float)rect->h;
+                view.x = ((float)rect->unk08 * view_window) / (float)rect->unk0C;
             }
 
             raster = camera->frameBuffer;
             if (raster != 0) {
-                RwRasterSubRaster(raster, raster->parent, rect);
+                RwRasterSubRaster(raster, raster->unk00, rect);
             }
 
             raster = camera->zBuffer;
             if (raster != 0) {
-                RwRasterSubRaster(raster, raster->parent, rect);
+                RwRasterSubRaster(raster, raster->unk00, rect);
             }
 
             RwCameraSetViewWindow(camera, &view);
@@ -1114,7 +1114,7 @@ void CameraDestroy(RwCamera* camera) {
         }
         frame_buffer = camera->frameBuffer;
         if (frame_buffer != 0) {
-            frame_parent = frame_buffer->parent;
+            frame_parent = frame_buffer->unk00;
             RwRasterDestroy(frame_buffer);
             if (frame_parent != 0 && frame_parent != frame_buffer) {
                 RwRasterDestroy(frame_parent);
@@ -1123,7 +1123,7 @@ void CameraDestroy(RwCamera* camera) {
         }
         z_buffer = camera->zBuffer;
         if (z_buffer != 0) {
-            z_parent = z_buffer->parent;
+            z_parent = z_buffer->unk00;
             RwRasterDestroy(z_buffer);
             if (z_parent != 0 && z_parent != z_buffer) {
                 RwRasterDestroy(z_parent);
@@ -4643,7 +4643,7 @@ void remove_widescreen_bars(void) {
 
 void camera_get_screen_pos_from_world_pos(Vec* world, RwV2d* screen) {
     RwRaster* raster = Camera->frameBuffer;
-    int height = raster->height;
+    int height = raster->unk10;
     float projected_z;
     float projected_y;
     float projected_x;
@@ -4662,10 +4662,10 @@ void camera_get_screen_pos_from_world_pos(Vec* world, RwV2d* screen) {
         (world->z * Camera->viewMatrix.at.x +
          (world->x * Camera->viewMatrix.right.x +
           world->y * Camera->viewMatrix.up.x));
-    offset_y = raster->offsetY;
+    offset_y = raster->unk1E;
     reciprocal_depth = 1.0f / projected_z;
-    screen->x = (float)raster->width * (projected_x * reciprocal_depth) +
-        (float)raster->offsetX;
+    screen->x = (float)raster->unk0C * (projected_x * reciprocal_depth) +
+        (float)raster->unk1C;
     screen->y = (float)height -
         ((float)height * (projected_y * reciprocal_depth) + offset_y);
 }

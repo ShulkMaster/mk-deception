@@ -56,12 +56,12 @@ static inline int image_raster_is_power_of_two(RwRaster* raster) {
     int lw;
     int t;
 
-    w = raster->width;
+    w = raster->unk0C;
     lw = -1;
     for (t = w; t != 0; t >>= 1) {
         lw += 1;
     }
-    h = raster->height;
+    h = raster->unk10;
     lh = -1;
     for (t = h; t != 0; t >>= 1) {
         lh += 1;
@@ -381,12 +381,12 @@ int is_raster_power_of_two(RwRaster* raster) {
     int h;
     int t;
 
-    w = raster->width;
+    w = raster->unk0C;
     lw = -1;
     for (t = w; t != 0; t >>= 1) {
         lw += 1;
     }
-    h = raster->height;
+    h = raster->unk10;
     lh = -1;
     for (t = h; t != 0; t >>= 1) {
         lh += 1;

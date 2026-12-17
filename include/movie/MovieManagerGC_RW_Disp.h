@@ -1,7 +1,7 @@
 #ifndef MOVIE_MANAGER_GC_RW_DISP_H
 #define MOVIE_MANAGER_GC_RW_DISP_H
 
-typedef struct RwRaster RwRaster;
+typedef struct RWbarasterUnk00 RwRaster;
 
 #ifdef __cplusplus
 extern "C" {

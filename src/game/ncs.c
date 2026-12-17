@@ -3169,8 +3169,8 @@ void start_mkpfx_FadeSnapShot(void) {
     }
 
     fading_screen.alpha = 255.0f;
-    fading_screen.snapshotTex->raster->originalWidth = screen_width;
-    fading_screen.snapshotTex->raster->originalHeight = screen_height;
+    fading_screen.snapshotTex->raster->unk28 = screen_width;
+    fading_screen.snapshotTex->raster->unk2C = screen_height;
     fading_screen.fade_obj = load_2d_pfxobj_with_texture(
         0x6001, fading_screen.snapshotTex, 0, 0x12);
     if (fading_screen.fade_obj == 0) {
