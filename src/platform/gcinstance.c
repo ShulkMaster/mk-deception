@@ -57,8 +57,7 @@ RWbastreamUnk02* inplaceSkinGeometryNativeRead(RWbastreamUnk02* stream, RpGeomet
         return 0;
     }
 
-    skin = RwEngineInstance->fpFreeListAlloc(_rpSkinGlobals.skinFreeList,
-                                                 0x30116);
+    skin = rwEngineRecord()->unk134.unk10(_rpSkinGlobals.skinFreeList, 0x30116);
     memset(skin, 0, sizeof(RpSkin));
     if (!RwStreamReadInt32(stream, &packed_counts, sizeof(packed_counts))) {
         return 0;
@@ -71,7 +70,7 @@ RWbastreamUnk02* inplaceSkinGeometryNativeRead(RWbastreamUnk02* stream, RpGeomet
 
     if (skin->maxNumWeights > 1) {
         skin->platformWeights =
-            RwEngineInstance->fpMalloc(chunk_length + 5, 0x30116);
+            rwEngineRecord()->unk134.unk00.unk00(chunk_length + 5, 0x30116);
         skin->platformIndices =
             (unsigned char*)skin->platformWeights +
             skin->maxNumWeights * vertex_count;
@@ -105,7 +104,7 @@ RWbastreamUnk02* inplaceSkinGeometryNativeRead(RWbastreamUnk02* stream, RpGeomet
         }
     } else {
         skin->platformWeights =
-            RwEngineInstance->fpMalloc(chunk_length + 3, 0x30116);
+            rwEngineRecord()->unk134.unk00.unk00(chunk_length + 3, 0x30116);
         skin->skinToBoneMatrices = skin->platformWeights;
         skin->skinToBoneMatrices =
             (RwMatrix*)AlignPointer4(skin->skinToBoneMatrices);
@@ -191,8 +190,8 @@ static void* _rpNativeRead(RWbastreamUnk02* stream, void* owner, RWbaresourUnk03
         return 0;
     }
 
-    *entry = RwEngineInstance->fpMalloc(resource_size + sizeof(RWbaresourUnk03),
-                                         0x3050d);
+    *entry = rwEngineRecord()->unk134.unk00.unk00(resource_size + sizeof(RWbaresourUnk03),
+                                                  0x3050d);
     native_header = (GameCubeNativeMeshHeader*)((*entry) + 1);
     if (RwStreamRead(stream, native_header, resource_size) != resource_size) {
         return 0;

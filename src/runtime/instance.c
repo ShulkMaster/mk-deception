@@ -264,7 +264,7 @@ static RpGeometryList* inplaceGeometryListStreamRead(
         RwMemNative32(&count, sizeof(count));
         geometry_list->numGeometries = 0;
         if (count > 0) {
-            geometry_list->geometries = RwEngineInstance->fpMalloc(
+            geometry_list->geometries = rwEngineRecord()->unk134.unk00.unk00(
                 count * sizeof(*geometry_list->geometries), 0x3000F);
             if (geometry_list->geometries == 0) {
                 RWbaerrUnk01 error;
@@ -447,7 +447,7 @@ static RpGeometry* inplaceGeometryStreamRead(RWbastreamUnk02* stream) {
 
 RpGeometry* inplaceGeometryCreate_80056E98(int num_vertices, int num_triangles,
                                            unsigned int format) {
-    RwGlobals* engine;
+    RWbadeviceUnk05* engine;
     int plugin_size;
     unsigned int num_tex_coord_sets;
     unsigned int tex_coord_flags;
@@ -483,8 +483,8 @@ RpGeometry* inplaceGeometryCreate_80056E98(int num_vertices, int num_triangles,
     format_flags &= ~0x84;
     combined_flags = format_flags | tex_coord_flags;
 
-    engine = RwEngineInstance;
-    geometry = engine->fpMalloc(plugin_size, 0x3000F);
+    engine = rwEngineRecord();
+    geometry = engine->unk134.unk00.unk00(plugin_size, 0x3000F);
     if (geometry == 0) {
         return 0;
     }
@@ -514,7 +514,7 @@ RpGeometry* inplaceGeometryCreate_80056E98(int num_vertices, int num_triangles,
 }
 
 static int inplaceGeometryAddMorphTargets(RpGeometry* geometry, int count) {
-    RwGlobals* engine;
+    RWbadeviceUnk05* engine;
     RpMorphTarget* morph_data;
     RpMorphTarget* morph;
     unsigned int allocation_size;
@@ -531,8 +531,8 @@ static int inplaceGeometryAddMorphTargets(RpGeometry* geometry, int count) {
     if (geometry->morphTarget != 0) {
         return -1;
     }
-    engine = RwEngineInstance;
-    morph_data = engine->fpMalloc(allocation_size, 0x3000F);
+    engine = rwEngineRecord();
+    morph_data = engine->unk134.unk00.unk00(allocation_size, 0x3000F);
     if (morph_data == 0) {
         RWbaerrUnk01 error;
         error.unk00 = 0x116;

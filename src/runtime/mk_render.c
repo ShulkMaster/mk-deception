@@ -333,8 +333,8 @@ void render_mkatomic(RpAtomic* atomic) {
             set_render_state(0xB, (unsigned short)sobj->render_flags);
         }
         if (sobj->flags.bit09_0) {
-            RwEngineInstance->dOpenDevice.fpRenderStateGet(0xE, &saved_state);
-            RwEngineInstance->dOpenDevice.fpRenderStateSet(0xE, 0);
+            rwEngineRecord()->unk10.unk14(0xE, &saved_state);
+            rwEngineRecord()->unk10.unk10(0xE, 0);
         }
         if ((sobj->id_flags & 0x20000000) != 0 || sobj->owner->oid == 0x5004) {
             set_render_state(0x14, 1);
@@ -363,7 +363,7 @@ void render_mkatomic(RpAtomic* atomic) {
             set_render_state(0xB, 6);
         }
         if (sobj->flags.bit09_0)
-            RwEngineInstance->dOpenDevice.fpRenderStateSet(0xE, saved_state);
+            rwEngineRecord()->unk10.unk10(0xE, (void*)(uptr)saved_state);
     }
 }
 

@@ -83,33 +83,34 @@ static void* ColorSetGeometryDestructor(void* object, int offset, int size) {
                 ColorSetEntry* entry = &data->entries[material_index];
                 if (entry->count != 0) {
                     for (slot_index = 0; slot_index < entry->count; slot_index++) {
-                        RwEngineInstance->fpFree(entry->ptr_array[slot_index]);
+                        rwEngineRecord()->unk134.unk00.unk04(entry->ptr_array[slot_index]);
                         for (color_index = 0; color_index < data->count; color_index++) {
-                            RwEngineInstance->fpFree(entry->arrays[color_index][slot_index]);
+                            rwEngineRecord()->unk134.unk00.unk04(
+                                entry->arrays[color_index][slot_index]);
                         }
                         entry->int_arrays_c[slot_index] = 0;
                         entry->int_arrays_10[slot_index] = 0;
                     }
                 }
                 if (entry->ptr_array != 0) {
-                    RwEngineInstance->fpFree(entry->ptr_array);
+                    rwEngineRecord()->unk134.unk00.unk04(entry->ptr_array);
                 }
                 if (entry->arrays != 0) {
-                    RwEngineInstance->fpFree(entry->arrays);
+                    rwEngineRecord()->unk134.unk00.unk04(entry->arrays);
                 }
                 if (entry->arrays != 0) {
-                    RwEngineInstance->fpFree(entry->int_arrays_c);
+                    rwEngineRecord()->unk134.unk00.unk04(entry->int_arrays_c);
                 }
                 if (entry->arrays != 0) {
-                    RwEngineInstance->fpFree(entry->int_arrays_10);
+                    rwEngineRecord()->unk134.unk00.unk04(entry->int_arrays_10);
                 }
             }
-            RwEngineInstance->fpFree(data->entries);
+            rwEngineRecord()->unk134.unk00.unk04(data->entries);
         }
         for (color_index = 0; color_index < data->count; color_index++) {
-            RwEngineInstance->fpFree(data->ptr4[color_index]);
+            rwEngineRecord()->unk134.unk00.unk04(data->ptr4[color_index]);
         }
-        RwEngineInstance->fpFree(data->ptr4);
+        rwEngineRecord()->unk134.unk00.unk04(data->ptr4);
     }
     return object;
 }
@@ -219,7 +220,7 @@ static void* MkmaterialDataReadStream(void* stream, int length, void* object, in
     version_flags = (unsigned int)version >> 16;
     if (stream_version > 1 && (version_flags & 0x4000) != 0) {
         RwStreamReadInt32(stream, &extra_count, sizeof(extra_count));
-        extra_allocation = RwEngineInstance->fpMalloc(
+        extra_allocation = rwEngineRecord()->unk134.unk00.unk00(
             extra_count * sizeof(*extra->data) + sizeof(*extra), 0x30000);
         extra = &extra_allocation->extra;
         extra->field_00 = (version_flags & 0x2000) != 0;
@@ -245,7 +246,7 @@ static void* MkmaterialDataReadStream(void* stream, int length, void* object, in
             RwStreamReadReal(stream, &vec4_values.v1, sizeof(vec4_values.v1));
             RwStreamReadReal(stream, &vec4_values.u2, sizeof(vec4_values.u2));
             RwStreamReadReal(stream, &vec4_values.v2, sizeof(vec4_values.v2));
-            vec4 = RwEngineInstance->fpMalloc(sizeof(*vec4), 0x30000);
+            vec4 = rwEngineRecord()->unk134.unk00.unk00(sizeof(*vec4), 0x30000);
             if (vec4 != 0) {
                 *vec4 = vec4_values;
                 MK_MATERIAL_PLUGIN(object)->vec4 = vec4;
@@ -304,7 +305,8 @@ static void* MkmaterialDataCopier(void* destination, void* source, int offset, i
     source_extra = MK_MATERIAL_PLUGIN(source)->extra;
     if (source_extra != 0) {
         extra_allocation =
-            RwEngineInstance->fpMalloc(source_extra->count * sizeof(*extra_copy->data) + sizeof(*extra_copy), 0x30000);
+            rwEngineRecord()->unk134.unk00.unk00(
+                source_extra->count * sizeof(*extra_copy->data) + sizeof(*extra_copy), 0x30000);
         if (extra_allocation != 0) {
             extra_copy = &extra_allocation->extra;
             MK_MATERIAL_PLUGIN(destination)->extra = extra_copy;
@@ -318,7 +320,7 @@ static void* MkmaterialDataCopier(void* destination, void* source, int offset, i
     }
     source_scroll = MK_MATERIAL_PLUGIN(source)->vec4;
     if (source_scroll != 0) {
-        vec4_copy = RwEngineInstance->fpMalloc(sizeof(*vec4_copy), 0x30000);
+        vec4_copy = rwEngineRecord()->unk134.unk00.unk00(sizeof(*vec4_copy), 0x30000);
         if (vec4_copy != 0) {
             *vec4_copy = *source_scroll;
             MK_MATERIAL_PLUGIN(destination)->vec4 = vec4_copy;
@@ -329,11 +331,11 @@ static void* MkmaterialDataCopier(void* destination, void* source, int offset, i
 
 static void* MkmaterialDataDestructor(void* object, int offset, int size) {
     if (MK_MATERIAL_PLUGIN(object)->extra != 0) {
-        RwEngineInstance->fpFree(MK_MATERIAL_PLUGIN(object)->extra);
+        rwEngineRecord()->unk134.unk00.unk04(MK_MATERIAL_PLUGIN(object)->extra);
         MK_MATERIAL_PLUGIN(object)->extra = 0;
     }
     if (MK_MATERIAL_PLUGIN(object)->vec4 != 0) {
-        RwEngineInstance->fpFree(MK_MATERIAL_PLUGIN(object)->vec4);
+        rwEngineRecord()->unk134.unk00.unk04(MK_MATERIAL_PLUGIN(object)->vec4);
         MK_MATERIAL_PLUGIN(object)->vec4 = 0;
     }
     return object;

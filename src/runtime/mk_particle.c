@@ -672,7 +672,7 @@ void insert_PFXlist_in_transl_tree(void) {
     RwCamera* camera;
     void* frame;
 
-    camera = RwEngineInstance->curCamera;
+    camera = (RwCamera*)rwEngineRecord()->unk00;
     if (camera == 0) {
         return;
     }

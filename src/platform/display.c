@@ -538,7 +538,7 @@ void Render(void) {
             render_transl_atomics();
             setup_default_render_state();
         }
-        RwEngineInstance->dOpenDevice.fpRenderStateSet(0xE, 0);
+        rwEngineRecord()->unk10.unk10(0xE, 0);
         render_post_3D_effect();
         if (!g_game_info.flag_bits.high_res_path &&
             fading_screen.fade_active == 0) {
@@ -613,7 +613,7 @@ static void setup_default_render_state(void) {
     RwRenderStateSet_rwRENDERSTATECULLMODE(2);
     RwRenderStateSet_rwRENDERSTATEZWRITEENABLE(1);
     RwRenderStateSet_rwRENDERSTATEZTESTENABLE(1);
-    RwEngineInstance->dOpenDevice.fpRenderStateSet(7, 2);
+    rwEngineRecord()->unk10.unk10(7, (void*)2);
     cached_rs_src_blend = 5;
     RwRenderStateSet_SRCBLEND_DESTBLEND(5, 6);
     update_fog_render_states();
@@ -632,7 +632,7 @@ int set_render_state(int state, int value) {
             RwRenderStateSet_rwRENDERSTATETEXTUREFILTER(value);
             return 1;
         default:
-            return RwEngineInstance->dOpenDevice.fpRenderStateSet(state, value);
+            return rwEngineRecord()->unk10.unk10(state, (void*)(uptr)value);
         }
     }
     switch (state) {
@@ -648,7 +648,7 @@ int set_render_state(int state, int value) {
         RwRenderStateSet_rwRENDERSTATECULLMODE(value);
         return 1;
     default:
-        return RwEngineInstance->dOpenDevice.fpRenderStateSet(state, value);
+        return rwEngineRecord()->unk10.unk10(state, (void*)(uptr)value);
     }
 }
 

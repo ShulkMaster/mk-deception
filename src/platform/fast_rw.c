@@ -2,26 +2,26 @@
 #include "rw/rwengine.h"
 
 int RwRenderStateSet_SRCBLEND_DESTBLEND(int srcBlend, int destBlend) {
-    RwEngineInstance->dOpenDevice.fpRenderStateSet(0xa, srcBlend);
-    return RwEngineInstance->dOpenDevice.fpRenderStateSet(0xb, destBlend);
+    rwEngineRecord()->unk10.unk10(0xa, (void*)(uptr)srcBlend);
+    return rwEngineRecord()->unk10.unk10(0xb, (void*)(uptr)destBlend);
 }
 
 void RwRenderStateSet_rwRENDERSTATEVERTEXALPHAENABLE(int enable) {
-    RwEngineInstance->dOpenDevice.fpRenderStateSet(0xc, enable);
+    rwEngineRecord()->unk10.unk10(0xc, (void*)(uptr)enable);
 }
 
 void RwRenderStateSet_rwRENDERSTATECULLMODE(int mode) {
-    RwEngineInstance->dOpenDevice.fpRenderStateSet(0x14, mode);
+    rwEngineRecord()->unk10.unk10(0x14, (void*)(uptr)mode);
 }
 
 void RwRenderStateSet_rwRENDERSTATEZTESTENABLE(int enable) {
-    RwEngineInstance->dOpenDevice.fpRenderStateSet(0x6, enable);
+    rwEngineRecord()->unk10.unk10(0x6, (void*)(uptr)enable);
 }
 
 void RwRenderStateSet_rwRENDERSTATEZWRITEENABLE(int enable) {
-    RwEngineInstance->dOpenDevice.fpRenderStateSet(0x8, enable);
+    rwEngineRecord()->unk10.unk10(0x8, (void*)(uptr)enable);
 }
 
 void RwRenderStateSet_rwRENDERSTATETEXTUREFILTER(int filter) {
-    RwEngineInstance->dOpenDevice.fpRenderStateSet(0x9, filter);
+    rwEngineRecord()->unk10.unk10(0x9, (void*)(uptr)filter);
 }

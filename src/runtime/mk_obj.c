@@ -2196,7 +2196,7 @@ void vdestroy_mksobj(MkSobj* sobj) {
         sobj->bound_instance = 0;
     }
     if (sobj->matrices != 0) {
-        RwEngineInstance->fpFree(sobj->matrices);
+        rwEngineRecord()->unk134.unk00.unk04(sobj->matrices);
     }
     _mwMemFree(sobj, 0, 0);
 }
