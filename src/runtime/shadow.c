@@ -9,6 +9,7 @@
 #include "runtime/mk_obj.h"
 #include "runtime/asset.h"
 #include "runtime/mk_struct.h"
+#include "gameware/dl2drend.h"
 #include "rw/gamecube.h"
 #include "rw/rpworld_types.h"
 #include "rw/rwcamera_internal.h"
@@ -33,62 +34,50 @@ static RpAtomic* shadow_getFirstAtomic(RpAtomic* atomic, void* out);
 static int Im2DRenderQuad(int alpha, float p1, float p2, float p3,
                           float p4, float depth, float p6, float p7);
 
-struct Im2DVertex {
-    float u;
-    float v;
-    float z;
-    unsigned char r;
-    unsigned char g;
-    unsigned char b;
-    unsigned char a;
-    float x;
-    float y;
-};
-
 static int Im2DRenderQuad(int alpha, float p1, float p2, float p3,
                           float p4, float depth, float p6, float p7) {
     static unsigned char colorgray;
-    struct Im2DVertex vertices[4];
+    RWdl2drendUnk00 vertices[4];
     float v_top;
 
     v_top = 1.0f + p7;
-    vertices[0].u = p1;
-    vertices[0].v = p2;
-    vertices[0].z = depth;
-    vertices[0].r = colorgray;
-    vertices[0].g = colorgray;
-    vertices[0].b = colorgray;
-    vertices[0].a = alpha;
-    vertices[0].x = p7;
-    vertices[0].y = p7;
-    vertices[1].u = p1;
-    vertices[1].v = p4;
-    vertices[1].z = depth;
-    vertices[1].r = colorgray;
-    vertices[1].g = colorgray;
-    vertices[1].b = colorgray;
-    vertices[1].a = alpha;
-    vertices[1].x = p7;
-    vertices[1].y = v_top;
-    vertices[2].u = p3;
-    vertices[2].v = p2;
-    vertices[2].z = depth;
-    vertices[2].r = colorgray;
-    vertices[2].g = colorgray;
-    vertices[2].b = colorgray;
-    vertices[2].a = alpha;
-    vertices[2].x = v_top;
-    vertices[2].y = p7;
-    vertices[3].u = p3;
-    vertices[3].v = p4;
-    vertices[3].z = depth;
-    vertices[3].r = colorgray;
-    vertices[3].g = colorgray;
-    vertices[3].b = colorgray;
-    vertices[3].a = alpha;
-    vertices[3].x = v_top;
-    vertices[3].y = v_top;
-    RwEngineInstance->dOpenDevice.fpIm2DRenderPrimitive(4, vertices, 4);
+    vertices[0].unk00 = p1;
+    vertices[0].unk04 = p2;
+    vertices[0].unk08 = depth;
+    vertices[0].unk0C[0] = colorgray;
+    vertices[0].unk0C[1] = colorgray;
+    vertices[0].unk0C[2] = colorgray;
+    vertices[0].unk0C[3] = alpha;
+    vertices[0].unk10 = p7;
+    vertices[0].unk14 = p7;
+    vertices[1].unk00 = p1;
+    vertices[1].unk04 = p4;
+    vertices[1].unk08 = depth;
+    vertices[1].unk0C[0] = colorgray;
+    vertices[1].unk0C[1] = colorgray;
+    vertices[1].unk0C[2] = colorgray;
+    vertices[1].unk0C[3] = alpha;
+    vertices[1].unk10 = p7;
+    vertices[1].unk14 = v_top;
+    vertices[2].unk00 = p3;
+    vertices[2].unk04 = p2;
+    vertices[2].unk08 = depth;
+    vertices[2].unk0C[0] = colorgray;
+    vertices[2].unk0C[1] = colorgray;
+    vertices[2].unk0C[2] = colorgray;
+    vertices[2].unk0C[3] = alpha;
+    vertices[2].unk10 = v_top;
+    vertices[2].unk14 = p7;
+    vertices[3].unk00 = p3;
+    vertices[3].unk04 = p4;
+    vertices[3].unk08 = depth;
+    vertices[3].unk0C[0] = colorgray;
+    vertices[3].unk0C[1] = colorgray;
+    vertices[3].unk0C[2] = colorgray;
+    vertices[3].unk0C[3] = alpha;
+    vertices[3].unk10 = v_top;
+    vertices[3].unk14 = v_top;
+    rwEngineRecord()->unk10.unk20(4, vertices, 4);
     return 1;
 }
 
@@ -231,7 +220,7 @@ static int ShadowRasterResample(RwRaster* dest_raster, RwRaster* source_raster, 
     float half_texel;
     float inv_far;
 
-    raster_width = dest_raster->width;
+    raster_width = dest_raster->unk0C;
     half_texel = 0.5f / raster_width;
     inv_far = 1.0f / camera->farPlane;
     camera->frameBuffer = dest_raster;
@@ -244,7 +233,7 @@ static int ShadowRasterResample(RwRaster* dest_raster, RwRaster* source_raster, 
         set_render_state(0x9, 2);
         set_render_state(1, (int)source_raster);
         Im2DRenderQuad(0xFF, 0.0f, 0.0f, raster_width, raster_width,
-                       RwEngineInstance->dOpenDevice.zBufferFar, inv_far,
+                       rwEngineRecord()->unk10.unk0C, inv_far,
                        half_texel);
         set_render_state(0x6, 1);
         set_render_state(0xA, 5);
@@ -265,7 +254,7 @@ int ShadowRasterBlur(RwRaster* src_raster, RwRaster* dst_raster,
     float inv_far;
     int alpha;
 
-    raster_width = src_raster->width;
+    raster_width = src_raster->unk0C;
     inv_width = 1.0f / raster_width;
     inv_far = 1.0f / ip_camera->farPlane;
     for (pass = 0; pass < pass_count; pass++) {
@@ -279,7 +268,7 @@ int ShadowRasterBlur(RwRaster* src_raster, RwRaster* dst_raster,
             set_render_state(0x2, 3);
             set_render_state(1, (int)src_raster);
             Im2DRenderQuad(0xFF, 0.0f, 0.0f, raster_width,
-                           raster_width, RwEngineInstance->dOpenDevice.zBufferFar,
+                           raster_width, rwEngineRecord()->unk10.unk0C,
                            inv_far,
                            inv_width);
             RwCameraEndUpdate(ip_camera);
@@ -292,13 +281,13 @@ int ShadowRasterBlur(RwRaster* src_raster, RwRaster* dst_raster,
             if (pass < pass_count - 1) {
                 Im2DRenderQuad(0xFF, 0.0f, 0.0f, raster_width,
                                raster_width,
-                               RwEngineInstance->dOpenDevice.zBufferFar,
+                               rwEngineRecord()->unk10.unk0C,
                                inv_far, 0.0f);
             } else {
                 alpha = (255.0f * ShadowStrength);
                 Im2DRenderQuad(alpha, 0.0f, 0.0f,
                                raster_width, raster_width,
-                               RwEngineInstance->dOpenDevice.zBufferFar,
+                               rwEngineRecord()->unk10.unk0C,
                                inv_far, 0.0f);
             }
             set_render_state(0x6, 1);

@@ -3,7 +3,7 @@
 
 typedef struct _mwMovPlayer _mwMovPlayer;
 
-typedef struct RwRaster RwRaster;
+typedef struct RWbarasterUnk00 RwRaster;
 typedef struct RwTexture RwTexture;
 typedef int (*MovieTapoutFn)(void);
 

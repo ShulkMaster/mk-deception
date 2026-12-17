@@ -161,7 +161,7 @@ static inline void setup_base_z_compare(RwTexture* texture) {
     RwRaster* raster_owner;
 
     if (texture != 0 && texture->raster != 0) {
-        raster_owner = texture->raster->parent;
+        raster_owner = texture->raster->unk00;
         _rwDlRenderStateSetZCompLoc(
             (RW_RASTER_PLATFORM_DATA(raster_owner)->hasAlpha & 1) ^ 1);
     }
@@ -175,7 +175,7 @@ static void FindGlobalLights(void) {
     pDirLight1 = 0;
     pDirLight2 = 0;
     pAmbLight = 0;
-    world = RwEngineInstance->curWorld;
+    world = (struct SpecWorld*)rwEngineRecord()->unk04;
     if (world != 0) {
         link = world->directional_lights.next;
         end = &world->directional_lights;
@@ -212,7 +212,7 @@ static void FindLocalLights(void) {
 
     pPointLight1 = 0;
     pPointLight2 = 0;
-    world = RwEngineInstance->curWorld;
+    world = (struct SpecWorld*)rwEngineRecord()->unk04;
     if (world != 0) {
         link = world->point_lights.next;
         end = &world->point_lights;
@@ -808,8 +808,8 @@ static void SpecSkinProcessMaterialList(
     }
 
     GXSetTevSwapMode(1, 0, 0);
-    RwEngineInstance->dOpenDevice.fpRenderStateSet(0x14, 1);
-    RwEngineInstance->dOpenDevice.fpRenderStateSet(0x14, 2);
+    rwEngineRecord()->unk10.unk10(0x14, (void*)1);
+    rwEngineRecord()->unk10.unk10(0x14, (void*)2);
 }
 
 static void* MKSpecSkinRenderCallback(
@@ -824,9 +824,9 @@ static void* MKSpecSkinRenderCallback(
     int old_src_blend;
     int old_dst_blend;
 
-    RwEngineInstance->dOpenDevice.fpRenderStateSet(0x14, 1);
-    RwEngineInstance->dOpenDevice.fpRenderStateGet(0x0A, &old_src_blend);
-    RwEngineInstance->dOpenDevice.fpRenderStateGet(0x0B, &old_dst_blend);
+    rwEngineRecord()->unk10.unk10(0x14, (void*)1);
+    rwEngineRecord()->unk10.unk14(0x0A, &old_src_blend);
+    rwEngineRecord()->unk10.unk14(0x0B, &old_dst_blend);
 
     ((struct SpecDisplayResource*)resource->resourceEntry)->header.token = _RwDlTokenCurrent;
     vertex_format = geometry_vertex_format(atomic->geometry);
@@ -854,7 +854,7 @@ static void* MKSpecSkinRenderCallback(
         }
     }
 
-    camera = RwEngineInstance->curCamera;
+    camera = (RwCamera*)rwEngineRecord()->unk00;
     RwMatrixMultiply(
         &object_to_camera,
         RwFrameGetLTM(atomic->object.parent),
@@ -883,10 +883,10 @@ static void* MKSpecSkinRenderCallback(
             viewPort[4], viewPort[5]);
     }
 
-    RwEngineInstance->dOpenDevice.fpRenderStateSet(0x0A, 2);
-    RwEngineInstance->dOpenDevice.fpRenderStateSet(0x0B, 2);
-    RwEngineInstance->dOpenDevice.fpRenderStateSet(0x0A, old_src_blend);
-    RwEngineInstance->dOpenDevice.fpRenderStateSet(0x0B, old_dst_blend);
+    rwEngineRecord()->unk10.unk10(0x0A, (void*)2);
+    rwEngineRecord()->unk10.unk10(0x0B, (void*)2);
+    rwEngineRecord()->unk10.unk10(0x0A, (void*)(uptr)old_src_blend);
+    rwEngineRecord()->unk10.unk10(0x0B, (void*)(uptr)old_dst_blend);
     return object;
 }
 

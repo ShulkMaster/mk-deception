@@ -59,8 +59,8 @@ void pfx2d_build_default_geometry(Pfx2dObj* obj) {
     float height_f;
     int i;
 
-    obj->tex_w = obj->texture->raster->originalWidth;
-    obj->tex_h = obj->texture->raster->originalHeight;
+    obj->tex_w = obj->texture->raster->unk28;
+    obj->tex_h = obj->texture->raster->unk2C;
     width_f = obj->tex_w;
     height_f = obj->tex_h;
 
@@ -95,7 +95,7 @@ void pfx2d_end_render(void) {
     int dst;
     Pfx2dObj* obj;
 
-    RwEngineInstance->dOpenDevice.fpRenderStateGet(0x14, &saved_cull);
+    rwEngineRecord()->unk10.unk14(0x14, &saved_cull);
     RwRenderStateSet_rwRENDERSTATEZWRITEENABLE(0);
     RwRenderStateSet_rwRENDERSTATEZTESTENABLE(0);
     RwRenderStateSet_rwRENDERSTATECULLMODE(1);

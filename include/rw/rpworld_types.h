@@ -13,7 +13,7 @@ typedef struct RpClump RpClump;
 typedef struct RwFrame RwFrame;
 typedef struct RpAtomic RpAtomic;
 typedef struct RwCamera RwCamera;
-typedef struct RpWorld RpWorld;
+typedef struct RWbaworldUnk00 RpWorld;
 typedef struct RpMaterial RpMaterial;
 typedef struct RpTriangle RpTriangle;
 typedef struct RpLight RpLight;

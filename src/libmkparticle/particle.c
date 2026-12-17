@@ -716,10 +716,10 @@ void pfx_set_renderstate(PfxVm* pfx) {
         pfx->light_position.z = pfx->matrix.elements[3][2];
     }
 
-    RwEngineInstance->dOpenDevice.fpRenderStateGet(0x14, &cullmode);
+    rwEngineRecord()->unk10.unk14(0x14, &cullmode);
     RwRenderStateSet_rwRENDERSTATECULLMODE(1);
-    RwEngineInstance->dOpenDevice.fpRenderStateGet(0xA, &srcBlend);
-    RwEngineInstance->dOpenDevice.fpRenderStateGet(0xB, &dstBlend);
+    rwEngineRecord()->unk10.unk14(0xA, &srcBlend);
+    rwEngineRecord()->unk10.unk14(0xB, &dstBlend);
 
     switch (pfx->render_blend_mode) {
     case 0:

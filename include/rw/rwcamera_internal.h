@@ -5,7 +5,7 @@
 #include "gameware/babbox.h"
 
 typedef struct RwCamera RwCamera;
-struct RpWorld;
+struct RWbaworldUnk00;
 
 typedef struct RwPlane {
     RwV3d normal;
@@ -61,9 +61,9 @@ int RwCameraFrustumTestSphere(const RwCamera* camera,
 RwCamera* RwCameraSetViewWindow(RwCamera* camera,
                                 const RwV2d* viewWindow);
 RwCamera* RwCameraShowRaster(RwCamera* camera, void* device, int flags);
-struct RpWorld* RwCameraGetWorld(RwCamera* camera);
-struct RpWorld* RpWorldAddCamera(struct RpWorld* world, RwCamera* camera);
-struct RpWorld* RpWorldRemoveCamera(struct RpWorld* world, RwCamera* camera);
+struct RWbaworldUnk00* RwCameraGetWorld(RwCamera* camera);
+struct RWbaworldUnk00* RpWorldAddCamera(struct RWbaworldUnk00* world, RwCamera* camera);
+struct RWbaworldUnk00* RpWorldRemoveCamera(struct RWbaworldUnk00* world, RwCamera* camera);
 
 #ifdef __cplusplus
 }

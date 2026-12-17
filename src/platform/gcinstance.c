@@ -57,8 +57,7 @@ RWbastreamUnk02* inplaceSkinGeometryNativeRead(RWbastreamUnk02* stream, RpGeomet
         return 0;
     }
 
-    skin = RwEngineInstance->fpFreeListAlloc(_rpSkinGlobals.skinFreeList,
-                                                 0x30116);
+    skin = rwEngineRecord()->unk134.unk10(_rpSkinGlobals.skinFreeList, 0x30116);
     memset(skin, 0, sizeof(RpSkin));
     if (!RwStreamReadInt32(stream, &packed_counts, sizeof(packed_counts))) {
         return 0;
@@ -71,7 +70,7 @@ RWbastreamUnk02* inplaceSkinGeometryNativeRead(RWbastreamUnk02* stream, RpGeomet
 
     if (skin->maxNumWeights > 1) {
         skin->platformWeights =
-            RwEngineInstance->fpMalloc(chunk_length + 5, 0x30116);
+            rwEngineRecord()->unk134.unk00.unk00(chunk_length + 5, 0x30116);
         skin->platformIndices =
             (unsigned char*)skin->platformWeights +
             skin->maxNumWeights * vertex_count;
@@ -105,7 +104,7 @@ RWbastreamUnk02* inplaceSkinGeometryNativeRead(RWbastreamUnk02* stream, RpGeomet
         }
     } else {
         skin->platformWeights =
-            RwEngineInstance->fpMalloc(chunk_length + 3, 0x30116);
+            rwEngineRecord()->unk134.unk00.unk00(chunk_length + 3, 0x30116);
         skin->skinToBoneMatrices = skin->platformWeights;
         skin->skinToBoneMatrices =
             (RwMatrix*)AlignPointer4(skin->skinToBoneMatrices);
@@ -191,8 +190,8 @@ static void* _rpNativeRead(RWbastreamUnk02* stream, void* owner, RWbaresourUnk03
         return 0;
     }
 
-    *entry = RwEngineInstance->fpMalloc(resource_size + sizeof(RWbaresourUnk03),
-                                         0x3050d);
+    *entry = rwEngineRecord()->unk134.unk00.unk00(resource_size + sizeof(RWbaresourUnk03),
+                                                  0x3050d);
     native_header = (GameCubeNativeMeshHeader*)((*entry) + 1);
     if (RwStreamRead(stream, native_header, resource_size) != resource_size) {
         return 0;
@@ -261,8 +260,8 @@ int _inplaceNativeTextureRead(RWbastreamUnk02* stream, RwTexture** texture) {
     extension->paletteFormat = raster_header.paletteFormat;
     extension->hasAlpha = raster_header.hasAlpha != 0;
 
-    raster_format_bit = raster->format & 0x10;
-    raster->format &= ~raster_format_bit;
+    raster_format_bit = raster->unk23 & 0x10;
+    raster->unk23 &= ~raster_format_bit;
     if (RwStreamRead(stream, &image_size, sizeof(image_size)) !=
         sizeof(image_size)) {
         return 0;
@@ -275,17 +274,17 @@ int _inplaceNativeTextureRead(RWbastreamUnk02* stream, RwTexture** texture) {
     extension->imageData = stream_data;
     DCFlushRange(extension->imageData, image_size);
 
-    if ((raster->format << 8) & 0x6000) {
+    if ((raster->unk23 << 8) & 0x6000) {
         stream_data = stream->unk0C.span.unk08 + stream->unk0C.span.unk00;
-        RwStreamSkip(stream, (1 << raster->depth) * 2);
+        RwStreamSkip(stream, (1 << raster->unk14) * 2);
         extension->paletteData = stream_data;
-        DCFlushRange(extension->paletteData, (1 << raster->depth) * 2);
+        DCFlushRange(extension->paletteData, (1 << raster->unk14) * 2);
         GXInitTlutObj(&extension->tlut, extension->paletteData,
                       extension->paletteFormat,
-                      (1 << raster->depth));
+                      (1 << raster->unk14));
     }
     GXInvalidateTexAll();
-    raster->format |= raster_format_bit;
+    raster->unk23 |= raster_format_bit;
 
     result = RwTextureCreate(raster);
     if (result == 0) {

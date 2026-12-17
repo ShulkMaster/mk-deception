@@ -74,8 +74,8 @@ void native2d_instance_geometry(Pfx2dObj* obj) {
     RwRaster* raster;
 
     raster = obj->texture->raster;
-    tex_w = raster->originalWidth;
-    tex_h = raster->originalHeight;
+    tex_w = raster->unk28;
+    tex_h = raster->unk2C;
 
     inv_w = 1.0f / tex_w;
     inv_h = 1.0f / tex_h;

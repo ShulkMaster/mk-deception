@@ -1156,10 +1156,10 @@ void feedback_effect(void) {
     int full_w;
     int full_h;
 
-    RwEngineInstance->dOpenDevice.fpRenderStateSet(0x14, 1);
-    RwEngineInstance->dOpenDevice.fpRenderStateSet(6, 0);
-    RwEngineInstance->dOpenDevice.fpRenderStateSet(0xA, 5);
-    RwEngineInstance->dOpenDevice.fpRenderStateSet(0xB, 2);
+    rwEngineRecord()->unk10.unk10(0x14, (void*)1);
+    rwEngineRecord()->unk10.unk10(6, 0);
+    rwEngineRecord()->unk10.unk10(0xA, (void*)5);
+    rwEngineRecord()->unk10.unk10(0xB, (void*)2);
 
     save_projection_matrix();
     set_2d_projection();
@@ -1215,8 +1215,8 @@ void feedback_effect(void) {
     GXCopyTex(feedbackTexPixels, 0);
     restore_projection_matrix();
 
-    RwEngineInstance->dOpenDevice.fpRenderStateSet(6, 1);
-    RwEngineInstance->dOpenDevice.fpRenderStateSet(0x14, 2);
-    RwEngineInstance->dOpenDevice.fpRenderStateSet(0xA, 5);
-    RwEngineInstance->dOpenDevice.fpRenderStateSet(0xB, 6);
+    rwEngineRecord()->unk10.unk10(6, (void*)1);
+    rwEngineRecord()->unk10.unk10(0x14, (void*)2);
+    rwEngineRecord()->unk10.unk10(0xA, (void*)5);
+    rwEngineRecord()->unk10.unk10(0xB, (void*)6);
 }
