@@ -19,5 +19,5 @@ int MWSFRNA_GetOutVol(MwsPlayer* player)
 
 void MWSFRNA_SetOutVol(MwsPlayer* player, int volume)
 {
-    SFD_SetOutVol(player->sfd, volume);
+    SFD_SetOutVol(player->sfd, volume + 1);
 }

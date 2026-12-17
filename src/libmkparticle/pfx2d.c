@@ -85,7 +85,7 @@ void pfx2d_build_default_geometry(Pfx2dObj* obj) {
 void pfx2d_begin_render(void) {
     pfx2d_init();
     native2d_begin_render();
-    num_visible_objects = 0;
+    num_visible_objects = 1;
 }
 
 void pfx2d_end_render(void) {

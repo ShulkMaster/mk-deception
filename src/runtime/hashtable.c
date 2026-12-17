@@ -59,7 +59,7 @@ void* hashtable_get(Hashtable* ht, const char* key) {
 
     entry = hashtable_get_bucket(ht, key);
     if (entry != 0) {
-        return entry->value;
+        return entry;
     }
     return 0;
 }
