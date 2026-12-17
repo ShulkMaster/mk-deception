@@ -1445,9 +1445,9 @@ void render_collision_regions(void) {
         &camera_matrix,
         &Camera->viewMatrix);
     RwMatrixOrthoNormalize(&inv_cam_rot_mat, &camera_matrix);
-    RwEngineInstance->dOpenDevice.fpRenderStateGet(1, &state_1);
-    RwEngineInstance->dOpenDevice.fpRenderStateGet(6, &state_6);
-    RwEngineInstance->dOpenDevice.fpRenderStateGet(8, &state_8);
+    ((RWbadeviceUnk05*)RwEngineInstance)->unk10.unk14(1, &state_1);
+    ((RWbadeviceUnk05*)RwEngineInstance)->unk10.unk14(6, &state_6);
+    ((RWbadeviceUnk05*)RwEngineInstance)->unk10.unk14(8, &state_8);
     set_render_state(1, 0);
     set_render_state(6, 0);
     set_render_state(8, 0);
