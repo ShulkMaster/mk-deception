@@ -901,8 +901,8 @@ float p_ladder_select(void) {
         position.x = 0.0f;
         position.y = 3.572f * (float)curr_ladder_pos + -26.283203f;
         position.z = 7.376953f;
-        while (!move_to_end_point(&position, &initial_speed,
-                                 &final_speed, 0, 2.0f)) ladder_sleep(1.0f);
+        while (!move_to_end_point(&position, 2.0f, &initial_speed,
+                                 &final_speed, 0)) ladder_sleep(1.0f);
     }
     if (mode_of_play == 0) {
         MkObj* object;

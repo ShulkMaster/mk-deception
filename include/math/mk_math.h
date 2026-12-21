@@ -54,6 +54,9 @@ void interp_v3(Vec* out, Vec* a, Vec* b, float weight_a);
 void norm_angles_v3(Vec* ang);
 float norm_angle(float angle);
 
+#define PI 3.1415927f
+#define TWO_PI 6.2831855f
+
 static inline float norm_angle_inline(float angle) {
     int fixed_angle = 166886.1f * angle;
 

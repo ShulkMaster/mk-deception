@@ -421,7 +421,7 @@ void start_kabal_smoke(float duration) {
 
 static void start_kabal_smoke_pfx(struct JmtKabalSmokePdata* pdata) {
     MkObj* object;
-    unsigned int effect;
+    int effect;
     int emitter_count;
     Vec position;
 
@@ -713,7 +713,7 @@ static float p_create_decoy(void) {
     MkObj* decoy;
     int index;
     MkBone* source_bone;
-    unsigned int effect;
+    int effect;
     int source_index;
 
     pdata = (struct JmtDecoyPdata*)pdata_of_proc(aproc);
@@ -914,7 +914,7 @@ void start_bow(int bone, float duration) {
     MkObj* bow;
     MkProc* proc;
     MkPfx* effect;
-    unsigned int handle;
+    int handle;
     Vec position;
 
     pdata = 0;
@@ -1122,7 +1122,7 @@ float mks_get_victim_to_tr_dot(int player) {
 }
 
 void resume_effect_at_plyr_num_bid(
-    int player_num, int bone, unsigned int handle, int bind_mode,
+    int player_num, int bone, int handle, int bind_mode,
     int requires_blood) {
     MkObj* object;
     MkPfx* effect;
@@ -1169,7 +1169,7 @@ void resume_effect_at_plyr_num_bid(
 }
 
 void resume_effect_at_obj_bid(
-    MkObj* object, int bone, unsigned int handle, int bind_mode,
+    MkObj* object, int bone, int handle, int bind_mode,
     int requires_blood) {
     MkPfx* effect;
     Vec position;

@@ -7881,12 +7881,12 @@ static float p_beetle_lair_downstairs_wall_break_cam_control(void) {
     target.y = -8.6525f;
     target.z = 35.45204f;
     remove_camera_offsets();
-    move_to_end_point(&endpoint, &initial_speed, &final_speed, 1, 2.0f);
+    move_to_end_point(&endpoint, 2.0f, &initial_speed, &final_speed, 1);
     final_speed = 0.01f;
     initial_speed = 0.07f;
 
     while (move_to_end_point(
-               &endpoint, &initial_speed, &final_speed, 0, 3.1f) == 0 &&
+               &endpoint, 3.1f, &initial_speed, &final_speed, 0) == 0 &&
            --move_ticks > 0) {
         Vec angle = {-0.33f, 3.1415927f, 0.0f};
         opponent = data->player->his_plyr_pdata->plyr_info->mirror_a;

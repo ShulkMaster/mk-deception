@@ -1522,7 +1522,7 @@ static void jab_kill_kabal_react_fx(void) {
 }
 
 static void jab_start_kabal_react_fx(void) {
-    unsigned int effect_handle;
+    int effect_handle;
     PlyrPdata* opponent_data;
 
     if (plyr_obj == 0) {

@@ -35,6 +35,13 @@ extern int winner;
 extern int f_fatality_finished;
 extern int f_fatality_available;
 extern int f_fatality_was_done;
+typedef enum RoundWinner {
+    ROUND_WINNER_NONE,
+    ROUND_WINNER_PLYR1,
+    ROUND_WINNER_PLYR2,
+    ROUND_WINNER_DRAW
+} RoundWinner;
+
 extern int round_winner;
 extern int g_GameLossesInARow;
 

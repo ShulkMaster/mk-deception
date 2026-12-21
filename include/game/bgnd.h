@@ -280,7 +280,7 @@ void bgnd_make_mkobj_transl(MkObj* object);
 void init_bgnd_info_struct(void);
 void bgnd_allow_dirty_floor(void);
 void bgnd_kill_all_launched_sobjs(void);
-MkObj* bgnd_fx_get_binded_obj(unsigned int);
+MkObj* bgnd_fx_get_binded_obj(int);
 void bgnd_sh_level_2(void);
 void bgnd_collison_if_set_info(void);
 void bgnd_destroy_sobj_uv_scroll_w_control(unsigned int);
@@ -365,12 +365,12 @@ MkObj* ncs_bgnd_preload_named_model(
     int transl, Vec* position, Vec* angles, Vec* scale);
 void bgnd_launch_fx_at_active_sobj_pos_with_offset(
     const char* name, float x_offset, float y_offset, float z_offset);
-unsigned int bgnd_pfxhandle_spawn_at_bid(const char* name, MkObj* object, int bone);
+int bgnd_pfxhandle_spawn_at_bid(const char* name, MkObj* object, int bone);
 void bgnd_launch_fx_at_bid_of_mkobj(const char* name, MkObj* object, int bone);
 AnimPdata* animate_obj(MkObj* object, AnimScript* script, const int* bone_tags,
                        MkFlippedBoneMap* flipped_bones, void* ground_collisions,
                        float playback_rate, int active);
-unsigned int pfxhandle_bgnd_spawn_at_position(const char* name, float x, float y, float z);
+int pfxhandle_bgnd_spawn_at_position(const char* name, float x, float y, float z);
 void bgnd_launch_fx_at_sobj_pos(const char* name, unsigned int object_id, float y_offset);
 int bgnd_get_first_shape_center_for_obstacle_id(int obstacle_id, int scratch_index);
 void mks_xfer_plyr_to_STYLE_r_make_attacker_prone_in_stance(PlyrPdata* player);

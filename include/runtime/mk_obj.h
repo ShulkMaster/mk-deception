@@ -450,7 +450,7 @@ typedef struct ScalePdata {
 
 extern void insert_ground_me_mkobj(MkObj* obj);
 void remove_fgnd_mkobj(MkObj* obj);
-RpMaterial* obj_find_material_by_id(MkObj* obj, int material_id);
+RpMaterial* obj_find_material_by_id(MkObj* obj, unsigned int material_id);
 void obj_set_gravity(MkObj* object, float gravity);
 void pull_bone_hierarchy_mkobj(MkObj* obj);
 void material_set_zbias(RpMaterial* material, float zbias);

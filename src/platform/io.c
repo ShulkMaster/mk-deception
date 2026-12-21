@@ -455,15 +455,15 @@ void show_sw_log(void) {
 }
 
 static float p_switch_log_fadeoff(void) {
-    int alpha;
+    unsigned char alpha;
 
     _mkproc_sleep_ticks = 180.0f;
     aproc->vtbl->sleep();
     alpha = 0xF7;
-    while ((unsigned char)alpha > 8) {
+    while (alpha > 8) {
         pfx_2d_obj_set_alpha_by_id(0x2083, alpha);
+        alpha = (unsigned char)(alpha - 8);
         _mkproc_sleep_ticks = 1.0f;
-        alpha = (alpha - 8) & 0xFF;
         aproc->vtbl->sleep();
     }
     pfx_2d_obj_set_alpha_by_id(0x2083, 0);

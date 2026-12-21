@@ -93,13 +93,13 @@ void show_shujinko_unlock_screen(int string_id) {
 
 static float p_fade_fullscreen_image(void) {
     float sleep_ticks;
-    unsigned int alpha;
+    unsigned char alpha;
 
     _mkproc_sleep_ticks = 60.0f;
     aproc->vtbl->sleep();
     sleep_ticks = 1.0f;
     alpha = 0xFF;
-    while ((unsigned char)alpha > 2) {
+    while (alpha > 2) {
         pfx_2d_obj_set_alpha_by_id(0x7F01, alpha);
         _mkproc_sleep_ticks = sleep_ticks;
         aproc->vtbl->sleep();
