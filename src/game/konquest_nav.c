@@ -170,11 +170,11 @@ static void setup_per_tile_navigations(void) {
             KonquestTileRecord* tile;
 
             tile = &konquest_pdata->tile_structs[tileIndex];
+            minX = tile->position.x - 30.6f;
+            maxX = tile->position.x + 30.6f;
+            minZ = tile->position.z - 30.6f;
+            maxZ = tile->position.z + 30.6f;
             calc_tile_points(tileCorners, tile);
-            minX = tileCorners[0].x;
-            maxX = tileCorners[2].x;
-            minZ = tileCorners[0].z;
-            maxZ = tileCorners[1].z;
 
             for (vertexIndex = 0; vertexIndex < boundaryCount; vertexIndex++) {
                 Vec* vertex = &intersections[vertexIndex];

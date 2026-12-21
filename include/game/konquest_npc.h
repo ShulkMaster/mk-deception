@@ -248,8 +248,9 @@ void npc_wait_for_wake_up(void);
 void remove_npc_list(KonquestNpcData* list);
 void npc_ani_to_blend_frame(float blend_frames);
 void npc_assign_door_path(const s32 door_id, int travel_mode);
-void npc_assign_path(void* path, int flags, int travel_mode);
-void npc_assign_path_to_him(KonquestNpcData* data, void* path, int flags, int travel_mode);
+void npc_assign_path(KonquestWaypoint* path, int flags, int travel_mode);
+void npc_assign_path_to_him(
+    KonquestNpcData* data, KonquestWaypoint* path, int flags, int travel_mode);
 void npc_at_waypoint_set_flags(int flags, int enabled);
 void npc_attack(int attack_arg_a, int attack_arg_b);
 void npc_blend_to_ani_with_offset(int animation_id, int flags, float blend, float step);

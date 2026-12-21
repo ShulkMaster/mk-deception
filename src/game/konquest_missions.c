@@ -417,6 +417,8 @@ static inline struct TrialWrapupEntry* wrapup_select_entry(
 static struct TrialWrapupEntry* get_wrapup_entry_to_use(
     struct TrialWrapupEntry* table);
 static const char* fn_stub3(void);
+static struct TrialWrapupEntry* get_generic_success_wrapup_entry_to_use(void);
+static struct TrialWrapupEntry* get_generic_failure_wrapup_entry_to_use(void);
 
 MkObj* trial_get_monk(void) {
     struct KonquestMissionState* state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);
@@ -1041,12 +1043,16 @@ static struct TrialWrapupEntry* get_wrapup_entry_to_use(
     struct TrialWrapupEntry* table) {
     unsigned short choice = randu0(
         get_row_count_for_table_by_pointer(plyr_pdata->cmo, table));
-    int i;
 
-    for (i = 0; i < choice; i++) {
-        table++;
-    }
-    return table;
+    return wrapup_select_entry(table, choice);
+}
+
+static struct TrialWrapupEntry* get_generic_success_wrapup_entry_to_use(void) {
+    return wrapup_select_entry(generic_char_success_table, randu0(5));
+}
+
+static struct TrialWrapupEntry* get_generic_failure_wrapup_entry_to_use(void) {
+    return wrapup_select_entry(generic_char_failure_table, randu0(5));
 }
 
 static float successful_trial_player_wrapup(void) {
@@ -1077,7 +1083,7 @@ static float successful_trial_drone_wrapup(void) {
         wrapup->selected_success = entry;
         generic = 0;
     } else {
-        entry = wrapup_select_entry(generic_char_success_table, randu0(5));
+        entry = get_generic_success_wrapup_entry_to_use();
         generic_char_wrapup_data.selected_success = entry;
         generic = 1;
     }
@@ -1156,7 +1162,7 @@ static float failed_trial_drone_wrapup(void) {
         wrapup->selected_failure = entry;
         generic = 0;
     } else {
-        entry = wrapup_select_entry(generic_char_failure_table, randu0(5));
+        entry = get_generic_failure_wrapup_entry_to_use();
         generic_char_wrapup_data.selected_failure = entry;
         generic = 1;
     }

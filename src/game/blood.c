@@ -40,11 +40,6 @@
 #define BLEED_DECAL_WATCHER_PRIORITY 0x2F
 #endif
 
-static int obj_spawn_bld(
-    MkObj* object, struct BloodVelocityState* previous, int batch_count,
-    struct BloodSpawnStep* step, struct BloodPath* path, int point_index,
-    const Vec* position, unsigned int art_id, struct PlyrPdata* owner);
-
 #define BLOOD_SPLAT_COUNT 24
 
 struct BloodSplat {
@@ -66,7 +61,7 @@ struct DecalEmitterWatcherPdata {
 struct GusherPdata {
     MkHdr hdr;
     GusherStep* steps;
-    void* owner;
+    PlyrPdata* owner;
     MkObj* object;
     unsigned int object_instance;
     int bone;
@@ -153,10 +148,14 @@ struct BloodVelocityState {
 };
 
 struct BloodParticlePosition {
-    Vec position;
-    float u;
-    float v;
+    PfxVec3 position;
+    PfxTextureFrame uv;
 };
+
+static int obj_spawn_bld(
+    MkObj* object, struct BloodVelocityState* previous, int batch_count,
+    struct BloodSpawnStep* step, BloodPath* path, int point_index,
+    const PfxVec3* position, unsigned int art_id, PlyrPdata* owner);
 
 extern int scorpion_sweat_bloodpath_outerR_sw_edges[15];
 extern int scorpion_sweat_bloodpath_midR_sw_edges[17];
@@ -1233,8 +1232,6 @@ extern MkProcLatch bleed_proc_item;
 extern MkProcLatch bleed_pfx_proc_item;
 extern MkProcLatch ncs_pfx_decal_emitter_proc;
 
-void fx_resume_emit(unsigned int emitter);
-
 static float p_decal_emitter_watcher(void);
 static float p_gusher(void);
 static float p_watch_bleed_obj_for_gnd_coll(void);
@@ -1245,7 +1242,7 @@ static float p_bleed(void);
 static float p_pfx_bleed(void);
 static void do_pfx_bleed(MkHdr* hdr);
 static int obj_set_bld_vel(
-    MkObj* object, Vec* position, struct BloodVelocityState* state);
+    MkObj* object, PfxVec3* position, struct BloodVelocityState* state);
 static void obj_bld_surface_build_polys(
     MkObj* object, BloodSurface* output, const BloodSurface* source);
 static void bloodfx_init(void* userdata);
@@ -1367,7 +1364,7 @@ void kill_gusher(MkProc* proc) {
 }
 
 GusherPdata* start_gusher(
-    GusherStep* steps, void* owner, MkObj* object, int bone,
+    GusherStep* steps, PlyrPdata* owner, MkObj* object, int bone,
     Vec* position, Vec* direction) {
     GusherPdata* pdata;
 
@@ -2085,9 +2082,9 @@ void plyr_obj_load_bld_data(
 
 static unsigned int get_art_id_by_blood_type(PlyrPdata* pdata, int blood_type) {
     char* name = blood_map[blood_type];
-    int section = get_shared_art_section_for_plyr_pdata(pdata);
 
-    return get_artid_of_named_item_in_slot(section, name, 1);
+    return get_artid_of_named_item_in_slot(
+        get_shared_art_section_for_plyr_pdata(pdata), name, 1);
 }
 
 void plyr_bleed_mouth(PlyrPdata* pdata) {
@@ -2328,23 +2325,23 @@ static float p_bleed(void) {
                                     switch ((unsigned int)pdata->bone) {
                                     case 16:
                                         switch (candidate) {
-                                        case 9:
                                         case 13:
+                                        case 9:
                                             break;
                                         default:
                                             continue;
                                         }
                                         break;
-                                    case 6:
-                                    case 9:
                                     case 13:
+                                    case 9:
+                                    case 6:
                                         switch (candidate) {
-                                        case 3:
-                                        case 6:
                                         case 12:
                                         case 14:
                                         case 15:
                                         case 17:
+                                        case 6:
+                                        case 3:
                                         case 18:
                                         case 19:
                                             break;
@@ -2352,9 +2349,14 @@ static float p_bleed(void) {
                                             continue;
                                         }
                                         break;
-                                    case 0:
                                     case 3:
-                                        if (candidate >= 3 || candidate < 0) {
+                                    case 0:
+                                        switch (candidate) {
+                                        case 0:
+                                        case 1:
+                                        case 2:
+                                            break;
+                                        default:
                                             continue;
                                         }
                                         break;
@@ -2412,19 +2414,16 @@ static float p_bleed(void) {
 spawn:
                     obj_spawn_bld(object, 0, step->blood_type, step, target,
                         index, 0, pdata->art_id, pdata->owner);
-                    if (step->delay >= 0) {
-                        goto advance;
-                    }
+                    if (step->delay < 0) {
 cleanup:
-                    if (pdata->hdr.instance != 0) {
-                        pdata->hdr.typed_vtbl->destroy(&pdata->hdr);
+                        if (pdata->hdr.instance != 0) {
+                            pdata->hdr.typed_vtbl->destroy(&pdata->hdr);
+                        }
+                    } else {
+                        pdata->timer = step->delay;
+                        pdata->step++;
                     }
-                    goto next_item;
-advance:
-                    pdata->timer = step->delay;
-                    pdata->step++;
                 }
-next_item:
                 item = item->next;
             }
         }
@@ -2460,160 +2459,159 @@ static void do_pfx_bleed(MkHdr* hdr) {
                 if (state->spawn_delay > 0.0f) {
                     state->spawn_delay -= game_speed;
                     memcpy(destination, source, position_stride);
-                    goto advance_particle;
-                }
+                } else {
+                    if (state->flag_bits.bit7 == 0) {
+                        state->flag_bits.bit7 = 1;
+                        removed_count += obj_spawn_bld(
+                            apfx_render_obj, state, 1, state->step, state->path,
+                            state->point_index, &source->position, apfx->effect_state,
+                            apfx->blood_owner);
+                    }
 
-                if (state->flag_bits.bit7 == 0) {
-                    state->flag_bits.bit7 = 1;
-                    removed_count += obj_spawn_bld(
-                        apfx_render_obj, state, 1, state->step, state->path,
-                        state->point_index, &source->position, apfx->effect_state,
-                        apfx->blood_owner);
-                }
+                    destination->position.x =
+                        source->position.x + state->velocity.x * game_speed;
+                    destination->position.y =
+                        source->position.y + state->velocity.y * game_speed;
+                    destination->position.z =
+                        source->position.z + state->velocity.z * game_speed;
+                    destination->uv.u = source->uv.u;
+                    destination->uv.v = source->uv.v;
+                    state->travel_ticks -= game_speed;
 
-                destination->position.x =
-                    source->position.x + state->velocity.x * game_speed;
-                destination->position.y =
-                    source->position.y + state->velocity.y * game_speed;
-                destination->position.z =
-                    source->position.z + state->velocity.z * game_speed;
-                destination->u = source->u;
-                destination->v = source->v;
-                state->travel_ticks -= game_speed;
+                    if (!(state->travel_ticks >= 0.0f)) {
+                        int point_index;
+                        BloodPath* path;
+                        BloodSurface* surface;
+                        const int* record_indices;
+                        BloodSurfaceRecord* record;
+                        struct BloodSurfaceEdge* edge;
+                        PlyrPdata* owner;
+                        MkProc* foot_proc;
+                        MkBone* old_bone;
+                        RwMatrix* old_matrix;
+                        RwMatrix* new_matrix;
+                        MKMATRIX inverse;
+                        Vec coordinate;
+                        float edge_distance;
+                        BloodSurfaceRecord* next_record;
+                        unsigned int old_bone_id;
 
-                if (!(state->travel_ticks >= 0.0f)) {
-                    int point_index;
-                    BloodPath* path;
-                    BloodSurface* surface;
-                    const int* record_indices;
-                    BloodSurfaceRecord* record;
-                    struct BloodSurfaceEdge* edge;
-                    PlyrPdata* owner;
-                    MkProc* foot_proc;
-                    MkBone* old_bone;
-                    RwMatrix* old_matrix;
-                    RwMatrix* new_matrix;
-                    MKMATRIX inverse;
-                    Vec coordinate;
-                    float edge_distance;
-                    BloodSurfaceRecord* next_record;
-                    unsigned int old_bone_id;
-
-                    path = state->path;
-                    point_index = state->point_index;
-                    record_indices = path->record_indices;
-                    surface = path->surface;
-                    record = &surface->records[record_indices[point_index]];
-                    edge = &record->edges[path->corner_indices[point_index]];
-                    edge_distance =
-                        0.0005f + v3_dot_v3(&edge->normal, &destination->position);
-                    if (!(edge_distance < edge->plane_distance)) {
-                        state->point_index = ++point_index;
-                        if (point_index >= path->point_count ||
-                            path->corner_indices[point_index] < 0) {
+                        path = state->path;
+                        point_index = state->point_index;
+                        record_indices = path->record_indices;
+                        surface = path->surface;
+                        record = &surface->records[record_indices[point_index]];
+                        edge = &record->edges[path->corner_indices[point_index]];
+                        edge_distance =
+                            0.0005f + v3_dot_v3(&edge->normal, (Vec*)&destination->position);
+                        if (!(edge_distance < edge->plane_distance)) {
+                            state->point_index = ++point_index;
+                            if (point_index >= path->point_count ||
+                                path->corner_indices[point_index] < 0) {
 ground_fall:
-                            if (state->path_point == 0 &&
-                                state->step->definition->disable_ground_splat == 0) {
-                                calc_bone_world_mat(apfx_render_obj, record->bone);
-                                old_bone = apfx_render_obj->bones[record->bone];
-                                coordinate.x =
-                                    state->velocity.x * old_bone->matrix.right.x +
-                                    state->velocity.y * old_bone->matrix.up.x +
-                                    state->velocity.z * old_bone->matrix.at.x;
-                                coordinate.y =
-                                    state->velocity.x * old_bone->matrix.right.y +
-                                    state->velocity.y * old_bone->matrix.up.y +
-                                    state->velocity.z * old_bone->matrix.at.y;
-                                coordinate.z =
-                                    state->velocity.x * old_bone->matrix.right.z +
-                                    state->velocity.y * old_bone->matrix.up.z +
-                                    state->velocity.z * old_bone->matrix.at.z;
-                                coordinate.x += old_bone->delta.value.x;
-                                coordinate.y += old_bone->delta.value.y;
-                                coordinate.z += old_bone->delta.value.z;
-                                coordinate.x = 0.5f * coordinate.x;
-                                coordinate.y = 0.5f * coordinate.y;
-                                coordinate.z = 0.5f * coordinate.z;
-                                coordinate.y -= 0.002f;
-                                spawn_bld_fall("bleedfall", apfx->bone_mat,
-                                               &destination->position, &coordinate,
-                                               apfx->blood_owner);
-                                owner = apfx->blood_owner;
-                                foot_proc =
-                                    MK_HDR_LIVE(owner->foot_print_proc,
-                                                owner->foot_print_proc_instance);
-                                if (foot_proc != 0 &&
-                                    foot_proc->entry == p_foot_print_wait) {
-                                    xfer_proc(foot_proc, p_foot_print);
-                                }
-                            }
-
-                            goto remove_particle;
-                        } else {
-                            next_record = &surface->records[record_indices[point_index]];
-                            record =
-                                &surface->records[record_indices[point_index - 1]];
-                            old_bone_id = record->bone;
-                            if (old_bone_id != next_record->bone) {
-                                if (state->path_point == 0) {
-                                    new_matrix = apfx_render_obj->bones[next_record->bone]->parent_matrix;
-                                    if (new_matrix == 0) {
-                                        goto ground_fall;
-                                    }
-                                    old_bone = apfx_render_obj->bones[old_bone_id];
-                                    if (old_bone == 0) {
-                                        goto remove_particle;
-                                    }
-                                    old_matrix = old_bone->parent_matrix;
-                                    if (old_matrix == 0) {
-                                        goto remove_particle;
-                                    }
+                                if (state->path_point == 0 &&
+                                    state->step->definition->disable_ground_splat == 0) {
+                                    calc_bone_world_mat(apfx_render_obj, record->bone);
+                                    old_bone = apfx_render_obj->bones[record->bone];
                                     coordinate.x =
-                                        destination->position.x * old_matrix->right.x +
-                                        destination->position.y * old_matrix->up.x +
-                                        destination->position.z * old_matrix->at.x +
-                                        old_matrix->pos.x;
+                                        state->velocity.x * old_bone->matrix.right.x +
+                                        state->velocity.y * old_bone->matrix.up.x +
+                                        state->velocity.z * old_bone->matrix.at.x;
                                     coordinate.y =
-                                        destination->position.x * old_matrix->right.y +
-                                        destination->position.y * old_matrix->up.y +
-                                        destination->position.z * old_matrix->at.y +
-                                        old_matrix->pos.y;
+                                        state->velocity.x * old_bone->matrix.right.y +
+                                        state->velocity.y * old_bone->matrix.up.y +
+                                        state->velocity.z * old_bone->matrix.at.y;
                                     coordinate.z =
-                                        destination->position.x * old_matrix->right.z +
-                                        destination->position.y * old_matrix->up.z +
-                                        destination->position.z * old_matrix->at.z +
-                                        old_matrix->pos.z;
-                                    if (apfx_render_obj->bones[next_record->bone] != 0 && new_matrix != 0) {
-                                        coordinate.x -= new_matrix->pos.x;
-                                        coordinate.y -= new_matrix->pos.y;
-                                        coordinate.z -= new_matrix->pos.z;
-                                        RwMatrixInvert(&inverse, new_matrix);
-                                        destination->position.x =
-                                            coordinate.x * inverse.right.x +
-                                            coordinate.y * inverse.up.x +
-                                            coordinate.z * inverse.at.x;
-                                        destination->position.y =
-                                            coordinate.x * inverse.right.y +
-                                            coordinate.y * inverse.up.y +
-                                            coordinate.z * inverse.at.y;
-                                        destination->position.z =
-                                            coordinate.x * inverse.right.z +
-                                            coordinate.y * inverse.up.z +
-                                            coordinate.z * inverse.at.z;
-                                        obj_spawn_bld(
-                                            apfx_render_obj, 0, 1, state->step,
-                                            state->path, point_index,
-                                            &destination->position, apfx->effect_state,
-                                            apfx->blood_owner);
+                                        state->velocity.x * old_bone->matrix.right.z +
+                                        state->velocity.y * old_bone->matrix.up.z +
+                                        state->velocity.z * old_bone->matrix.at.z;
+                                    coordinate.x += old_bone->delta.value.x;
+                                    coordinate.y += old_bone->delta.value.y;
+                                    coordinate.z += old_bone->delta.value.z;
+                                    coordinate.x = 0.5f * coordinate.x;
+                                    coordinate.y = 0.5f * coordinate.y;
+                                    coordinate.z = 0.5f * coordinate.z;
+                                    coordinate.y -= 0.002f;
+                                    spawn_bld_fall("bleedfall", apfx->bone_mat,
+                                                   (Vec*)&destination->position, &coordinate,
+                                                   apfx->blood_owner);
+                                    owner = apfx->blood_owner;
+                                    foot_proc =
+                                        MK_HDR_LIVE(owner->foot_print_proc,
+                                                    owner->foot_print_proc_instance);
+                                    if (foot_proc != 0 &&
+                                        foot_proc->entry == p_foot_print_wait) {
+                                        xfer_proc(foot_proc, p_foot_print);
                                     }
                                 }
+
                                 goto remove_particle;
+                            } else {
+                                next_record = &surface->records[record_indices[point_index]];
+                                record =
+                                    &surface->records[record_indices[point_index - 1]];
+                                old_bone_id = record->bone;
+                                if (old_bone_id != next_record->bone) {
+                                    if (state->path_point == 0) {
+                                        new_matrix = apfx_render_obj->bones[next_record->bone]->parent_matrix;
+                                        if (new_matrix == 0) {
+                                            goto ground_fall;
+                                        }
+                                        old_bone = apfx_render_obj->bones[old_bone_id];
+                                        if (old_bone == 0) {
+                                            goto remove_particle;
+                                        }
+                                        old_matrix = old_bone->parent_matrix;
+                                        if (old_matrix == 0) {
+                                            goto remove_particle;
+                                        }
+                                        coordinate.x =
+                                            destination->position.x * old_matrix->right.x +
+                                            destination->position.y * old_matrix->up.x +
+                                            destination->position.z * old_matrix->at.x +
+                                            old_matrix->pos.x;
+                                        coordinate.y =
+                                            destination->position.x * old_matrix->right.y +
+                                            destination->position.y * old_matrix->up.y +
+                                            destination->position.z * old_matrix->at.y +
+                                            old_matrix->pos.y;
+                                        coordinate.z =
+                                            destination->position.x * old_matrix->right.z +
+                                            destination->position.y * old_matrix->up.z +
+                                            destination->position.z * old_matrix->at.z +
+                                            old_matrix->pos.z;
+                                        if (apfx_render_obj->bones[next_record->bone] != 0 && new_matrix != 0) {
+                                            coordinate.x -= new_matrix->pos.x;
+                                            coordinate.y -= new_matrix->pos.y;
+                                            coordinate.z -= new_matrix->pos.z;
+                                            RwMatrixInvert(&inverse, new_matrix);
+                                            destination->position.x =
+                                                coordinate.x * inverse.right.x +
+                                                coordinate.y * inverse.up.x +
+                                                coordinate.z * inverse.at.x;
+                                            destination->position.y =
+                                                coordinate.x * inverse.right.y +
+                                                coordinate.y * inverse.up.y +
+                                                coordinate.z * inverse.at.y;
+                                            destination->position.z =
+                                                coordinate.x * inverse.right.z +
+                                                coordinate.y * inverse.up.z +
+                                                coordinate.z * inverse.at.z;
+                                            obj_spawn_bld(
+                                                apfx_render_obj, 0, 1, state->step,
+                                                state->path, point_index,
+                                                &destination->position, apfx->effect_state,
+                                                apfx->blood_owner);
+                                        }
+                                    }
+                                    goto remove_particle;
+                                }
                             }
                         }
-                    }
-                    if (!obj_set_bld_vel(apfx_render_obj, &destination->position,
-                                         state)) {
-                        goto ground_fall;
+                        if (!obj_set_bld_vel(apfx_render_obj, &destination->position,
+                                             state)) {
+                            goto ground_fall;
+                        }
                     }
                 }
 
@@ -2737,7 +2735,7 @@ static MkPfx* find_bone_pfx(
 static int obj_spawn_bld(
     MkObj* object, struct BloodVelocityState* previous, int batch_count,
     struct BloodSpawnStep* step, BloodPath* path, int point_index,
-    const Vec* position, unsigned int art_id, PlyrPdata* owner) {
+    const PfxVec3* position, unsigned int art_id, PlyrPdata* owner) {
     int spawned;
     struct BloodParticleDefinition* definition;
     BloodSurfaceRecord* record;
@@ -2832,7 +2830,7 @@ static int obj_spawn_bld(
                         weights.y *= inverse_weight;
                         weights.z *= inverse_weight;
                         v3_blend3(
-                            &particle_position->position, &weights,
+                            (Vec*)&particle_position->position, &weights,
                             &record->points[0],
                             &record->points[1], &record->points[2]);
                     } else {
@@ -2849,10 +2847,9 @@ static int obj_spawn_bld(
                         state->flag_bits.bit7 = 1;
                     }
 
-                    frame = -(
-                        frames_per_path * (float)(last_path_point - path_point) - 16.0f);
-                    particle_position->u = 0.25f * (float)(frame & 3);
-                    particle_position->v = 0.25f * (float)(frame >> 2);
+                    frame = 16.0f - (float)(last_path_point - path_point) * frames_per_path;
+                    particle_position->uv.u = 0.25f * (float)(frame & 3);
+                    particle_position->uv.v = 0.25f * (float)(frame >> 2);
 
                     if (previous != 0) {
                         state->velocity.x = previous->velocity.x;
@@ -2881,7 +2878,7 @@ static int obj_spawn_bld(
 }
 
 static int obj_set_bld_vel(
-    MkObj* object, Vec* position, struct BloodVelocityState* state) {
+    MkObj* object, PfxVec3* position, struct BloodVelocityState* state) {
     BloodSurfaceRecord* record;
     Vec* current;
     Vec* next;

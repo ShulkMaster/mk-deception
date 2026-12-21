@@ -787,8 +787,7 @@ void add_standard_ir_triggers(void) {
         konquest_pdata->script_owner, "standard_ir_exit");
 
     add_temporary_trigger(
-        0x1FE, 1, 1, 1, function, trigger_x, trigger_y, trigger_z,
-        1.0f);
+        0x1FE, 1, trigger_x, trigger_y, trigger_z, 1.0f, 1, 1, function);
 }
 
 const char* get_objects_col_ID(unsigned int id) {
