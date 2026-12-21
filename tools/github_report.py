@@ -287,8 +287,6 @@ def compare(base: Json, head: Json, symbols: Symbols) -> list[str]:
 
     rows = [unit.cells() for unit in changed]
     lines += details("🧩 Units changed", UNIT_COLUMNS, rows, "No unit changed.", len(rows) <= OPEN_ROWS)
-    rows = [unit.cells() for unit in units]
-    lines += details("📋 All units", UNIT_COLUMNS, rows, "No units.", False)
     if changes:
         rows = [["✅", code(c.unit), code(c.name), f"{c.size:,}", percent(c.before)] for c in matches]
         lines += details("✅ Matches", MATCH_COLUMNS, rows, "No new matches.", len(rows) <= OPEN_ROWS)
