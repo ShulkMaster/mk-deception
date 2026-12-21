@@ -8,20 +8,20 @@
 
 ## Project status
 
-### Gamecube:
+### GameCube:
 
-the Gamecube version of the game has been fully decompiled and link but still has a lot of artifacs
-from the matching campaing like made up names for some helpers than can be compare agains te retail .MAP and elf
-files on the ISO. So it needs cleanups and also improvements in some matches like find cleaner ways to remove `gotos`, named struct memebers instead of pointer byte offsets and finding `sizeof` calls and contants to replace magic numbers.
+The GameCube version of the game has been fully decompiled and linked, but it still has a lot of artifacts
+from the matching campaign, like made-up names for some helpers that can be compared against the retail .MAP and ELF
+files on the ISO. It needs cleanups and also improvements in some matches: finding cleaner ways to remove `gotos`, using named struct members instead of pointer byte offsets, and finding `sizeof` calls and constants to replace magic numbers.
 
-### Play Station 2:
+### PlayStation 2:
 
-Probably the most widespread version of the game but the one with least information available still useful to cross ref the gamecube MAP to find the inlined helpers and funcitions the GC linker striped but still left a sing of in the `.data` sections
+Probably the most widespread version of the game, but the one with the least information available. It is still useful to cross-reference the GameCube MAP to find the inlined helpers and functions that the GC linker stripped but still left a sign of in the `.data` sections.
 
 ### Xbox:
-This one its the most helpul for the new cleanup and refiment pass, it was compiled with no optimizations so
-source recontruction its significantly easier. It also means it preserves all function calls directly with no inlining so pairing that with the GC map helps identifiying where a `pragma` in MWCC was used to force a match
-when it could hae been a inline helper or getter accesor or similar. it also helper better recontruct control flow and spelling for expressions.
+
+This one is the most helpful for the new cleanup and refinement pass. It was compiled with no optimizations, so source reconstruction is significantly easier. It also means it preserves all function calls directly with no inlining, so pairing it with the GC map helps identify where a `pragma` in MWCC was used to force a match
+when it could have been an inline helper, a getter, an accessor or similar. It also helps to reconstruct control flow and the spelling of expressions.
 
 
 All files and functions are already present in the repository, and the file structure is expected to remain stable.
