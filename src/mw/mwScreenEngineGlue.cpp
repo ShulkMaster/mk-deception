@@ -437,10 +437,6 @@ enum {
     kSeInstWIFI = 'WIFI'
 };
 
-extern "C" {
-extern void fx_resume_emit(unsigned int handle);
-}
-
 static inline void TextItemFreeScrollState(TextItem* self);
 
 static inline void SpreadSheetSetRowStateFire(SpreadSheet* self, int row, int value);

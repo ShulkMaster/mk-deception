@@ -9,12 +9,16 @@ on:
 permissions:
   contents: read
   packages: read
-  pull-requests: write
+
+concurrency:
+  group: build-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
 
 jobs:
   build:
+    name: build (${{ matrix.version }})
     runs-on: ubuntu-latest
-    # Private build image shared with MK: Deadly Alliance and gameware.
+    timeout-minutes: 20
     container:
       image: ghcr.io/shulkmaster/mk-da-build:main
       credentials:
@@ -23,210 +27,153 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        version: [GQNE5D, SLUS_208.81]
+        include:
+        - version: GQNE5D
+          title: GameCube regressions
+        - version: SLUS_208.81
+          title: Objdiff report · PS2 SLUS_208.81
+        - version: 4D570019
+          title: Objdiff report · Xbox 4D570019
+          configure_args: --msvc /compilers/XBOX/xdk5849
+    env:
+      VERSION: ${{ matrix.version }}
+      TITLE: ${{ matrix.title }}
+      CONFIGURE: >-
+        python configure.py --map --version ${{ matrix.version }}
+        --binutils /binutils --compilers /compilers
+        --dtk /tools/dtk --objdiff /tools/objdiff-cli
+        --wrapper /tools/wibo --sjiswrap /tools/sjiswrap.exe
+        ${{ matrix.configure_args }}
 
     steps:
     - name: Checkout
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
       with:
-        ref: ${{ github.event_name == 'pull_request' && format('refs/pull/{0}/head', github.event.pull_request.number) || github.sha }}
-        fetch-depth: 0
+        fetch-depth: 2
         submodules: recursive
-
-    - name: Git config
-      run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
-
-    - name: Restore timestamps
-      run: |
-        uv run https://raw.githubusercontent.com/MestreLion/git-tools/refs/tags/v2022.12/git-restore-mtime \
-            --merge --commit-time
+        persist-credentials: false
 
     - name: Prepare game files
-      run: cp -a /orig .
-
-    - name: Build PR branch baseline
-      if: github.event_name == 'pull_request' && matrix.version != 'GQNE5D'
-      env:
-        BASE_REF: ${{ github.event.pull_request.base.ref }}
       run: |
-        # Compare with the main commit the PR branch was based on. Using the
-        # event's base SHA would move the baseline whenever main advances and
-        # can report unrelated changes as regressions.
-        base_sha="$(git merge-base HEAD "origin/${BASE_REF}")"
-        echo "Comparing PR progress against ${base_sha} (${BASE_REF} merge base)"
-        if ! git show "${base_sha}:configure.py" | grep -qF '"${{ matrix.version }}"'; then
-          echo "::notice::${{ matrix.version }} is not configured at ${base_sha}; no baseline."
+        git config --global --add safe.directory '*'
+        cp -a /orig .
+
+    - name: Check Xbox toolchain
+      id: xbox
+      if: matrix.version == '4D570019'
+      env:
+        FORK: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
+      run: |
+        if [ "$FORK" = true ]; then
+          reason='Skipped: the Xbox version is not built for pull requests from forks.'
+        elif [ ! -f orig/4D570019/default.xbe ] || [ ! -f /compilers/XBOX/xdk5849/xbox/bin/vc71/CL.Exe ]; then
+          reason='Toolchain unavailable: the build image has no XDK 5849 compiler or no retail XBE, so the Xbox version was skipped.'
+        else
           exit 0
         fi
-        baseline_dir="${RUNNER_TEMP}/mkd-base-${{ matrix.version }}"
-        git worktree add --detach "${baseline_dir}" "${base_sha}"
-        git -C "${baseline_dir}" submodule update --init --recursive
-        cp -a /orig "${baseline_dir}/"
-        cd "${baseline_dir}"
-        python configure.py --map --version ${{ matrix.version }} \
-            --binutils /binutils --compilers /compilers \
-            --dtk /tools/dtk --objdiff /tools/objdiff-cli \
-            --wrapper /tools/wibo --sjiswrap /tools/sjiswrap.exe
-        ninja all_source build/${{ matrix.version }}/report.json
-        mkdir -p "${GITHUB_WORKSPACE}/build/${{ matrix.version }}"
-        cp build/${{ matrix.version }}/report.json \
-            "${GITHUB_WORKSPACE}/build/${{ matrix.version }}/baseline.json"
+        echo 'skip=true' >> "$GITHUB_OUTPUT"
+        printf '## %s\n\n⏭️ %s\n' "$TITLE" "$reason" > "$VERSION.md"
 
-    - name: Cache build
-      uses: actions/cache@v4
-      with:
-        path: |
-          build
-          .ninja_deps
-          .ninja_log
-        key: ${{ runner.os }}-${{ matrix.version }}-v2-${{ github.sha }}
-        restore-keys: ${{ runner.os }}-${{ matrix.version }}-v2-
+    - name: Build baseline in a path of the same length (mwccps2 output depends on it)
+      if: github.event_name == 'pull_request' && matrix.version != 'GQNE5D' && !steps.xbox.outputs.skip
+      continue-on-error: true
+      run: |
+        base="${GITHUB_WORKSPACE%?}_"
+        git worktree add --detach "$base" HEAD^1
+        cd "$base"
+        git submodule update --init --recursive
+        cp -a /orig .
+        $CONFIGURE
+        ninja all_source "build/$VERSION/report.json"
+        cp "build/$VERSION/report.json" "$GITHUB_WORKSPACE/baseline.json"
 
     - name: Build
+      id: build
+      if: ${{ !steps.xbox.outputs.skip }}
+      continue-on-error: ${{ matrix.version == '4D570019' }}
       run: |
-        python configure.py --map --version ${{ matrix.version }} \
-            --binutils /binutils --compilers /compilers \
-            --dtk /tools/dtk --objdiff /tools/objdiff-cli \
-            --wrapper /tools/wibo --sjiswrap /tools/sjiswrap.exe
-        ninja all_source progress build/${{ matrix.version }}/report.json
+        $CONFIGURE
+        ninja all_source "build/$VERSION/report.json"
+
+    - name: Report units and changes
+      if: matrix.version != 'GQNE5D' && steps.build.outcome == 'success'
+      continue-on-error: ${{ matrix.version == '4D570019' }}
+      run: |
+        python tools/github_report.py compare "build/$VERSION/report.json" \
+            --base baseline.json --symbols "config/$VERSION/symbols.txt" \
+            --title "$TITLE" --output "$VERSION.md"
 
     - name: Check GameCube link and functions
-      id: gc_check
       if: matrix.version == 'GQNE5D'
       run: |
-        link=0
-        ninja build/GQNE5D/ok || link=1
-        export LINK_BROKEN="${link}"
-        python3 - <<'PY'
-        import json, os, sys
-        report = json.load(open("build/GQNE5D/report.json"))
-        bad = [
-            f"{u['name']} {f['name']} {f.get('fuzzy_match_percent', 0.0):.2f}%"
-            for u in report["units"]
-            for f in u.get("functions", [])
-            if f.get("fuzzy_match_percent", 0.0) < 100.0
-        ]
-        broken = os.environ["LINK_BROKEN"] == "1"
-        if broken:
-            bad.append("retail SHA-1 or link check failed")
-        if bad:
-            print("\n".join(bad))
-            shown = "\n".join(bad[:500])
-            if len(bad) > 500:
-                shown += f"\n... and {len(bad) - 500} more"
-            body = "## GameCube regressions\n\n```\n" + shown + "\n```\n"
-            with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
-                summary.write(body)
-            os.makedirs("build/GQNE5D/github_comments", exist_ok=True)
-            with open("build/GQNE5D/github_comments/comment-1.md", "w") as comment:
-                comment.write(body)
-            sys.exit(1)
-        PY
-
-    - name: Publish GameCube regressions to PR
-      if: failure() && steps.gc_check.outcome == 'failure' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-      uses: actions/github-script@v9
-      with:
-        script: |
-          const post = require('./.github/scripts/post_report.js');
-          await post({
-            github,
-            context,
-            issueNumber: context.issue.number,
-            version: 'GQNE5D',
-            dir: 'build/GQNE5D/github_comments',
-          });
-
-    - name: Remove old GameCube regression comment
-      if: steps.gc_check.outcome == 'success' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-      uses: actions/github-script@v9
-      with:
-        script: |
-          const post = require('./.github/scripts/post_report.js');
-          await post({ github, context, issueNumber: context.issue.number, version: 'GQNE5D', clear: true });
+        ninja progress || link=--link-broken
+        python tools/github_report.py gate "build/$VERSION/report.json" $link \
+            --title "$TITLE" --output "$VERSION.md"
+        cat "$VERSION.md"
+        test ! -s "$VERSION.md"
 
     - name: Upload maps
-      if: ${{ !startsWith(matrix.version, 'SLUS_') }}
-      uses: actions/upload-artifact@v4
+      if: matrix.version == 'GQNE5D'
+      uses: actions/upload-artifact@v7
       with:
         name: ${{ matrix.version }}_maps
         path: build/${{ matrix.version }}/**/*.MAP
+        retention-days: ${{ github.event_name == 'pull_request' && 1 || 0 }}
 
     - name: Upload progress report
-      uses: actions/upload-artifact@v4
+      if: steps.build.outcome == 'success'
+      uses: actions/upload-artifact@v7
       with:
         name: ${{ matrix.version }}_report
         path: build/${{ matrix.version }}/report.json
+        retention-days: ${{ github.event_name == 'pull_request' && 1 || 0 }}
 
-    - name: Compare PR against branch baseline
-      if: github.event_name == 'pull_request' && matrix.version != 'GQNE5D'
-      run: |
-        if [ ! -f build/${{ matrix.version }}/baseline.json ]; then
-          mkdir -p build/${{ matrix.version }}/github_comments
-          {
-            echo "## Objdiff report · ${{ matrix.version }}"
-            echo
-            echo "No baseline: the merge base does not configure ${{ matrix.version }}."
-          } > build/${{ matrix.version }}/github_report.md
-          cp build/${{ matrix.version }}/github_report.md \
-              build/${{ matrix.version }}/github_comments/comment-1.md
-          cat build/${{ matrix.version }}/github_report.md >> "${GITHUB_STEP_SUMMARY}"
-          exit 0
-        fi
-        /tools/objdiff-cli report changes \
-            --format json-pretty \
-            build/${{ matrix.version }}/baseline.json \
-            build/${{ matrix.version }}/report.json \
-            --output build/${{ matrix.version }}/report_changes.json
-        python3 tools/github_report.py \
-            build/${{ matrix.version }}/report_changes.json \
-            --report build/${{ matrix.version }}/baseline.json \
-            --report build/${{ matrix.version }}/report.json \
-            --symbols config/${{ matrix.version }}/symbols.txt \
-            --title "Objdiff report · ${{ matrix.version }}" \
-            --output build/${{ matrix.version }}/github_report.md \
-            --comments-dir build/${{ matrix.version }}/github_comments
-        # Step summaries are limited to 1 MiB; the artifact always has the
-        # full report.
-        if [ "$(wc -c < build/${{ matrix.version }}/github_report.md)" -lt 1000000 ]; then
-          cat build/${{ matrix.version }}/github_report.md >> "${GITHUB_STEP_SUMMARY}"
-        else
-          cat build/${{ matrix.version }}/github_comments/comment-1.md >> "${GITHUB_STEP_SUMMARY}"
-          echo "Full report is in the ${{ matrix.version }}_github_report artifact." >> "${GITHUB_STEP_SUMMARY}"
-        fi
+    - name: Write job summary
+      if: ${{ !cancelled() }}
+      run: test ! -f "$VERSION.md" || cat "$VERSION.md" >> "$GITHUB_STEP_SUMMARY"
 
-    - name: Upload PR diff report
-      if: github.event_name == 'pull_request' && matrix.version != 'GQNE5D'
-      uses: actions/upload-artifact@v4
+    - name: Upload comment section
+      if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+      uses: actions/upload-artifact@v7
       with:
-        name: ${{ matrix.version }}_github_report
-        path: |
-          build/${{ matrix.version }}/github_report.md
-          build/${{ matrix.version }}/github_comments/
+        name: ${{ matrix.version }}_section
+        path: ${{ matrix.version }}.md
+        if-no-files-found: ignore
+        retention-days: 1
 
-    - name: Publish objdiff report to PR
-      # Tokens for pull requests from forks are read-only. Those reports are
-      # published by the Comment fork report workflow.
-      if: github.event_name == 'pull_request' && matrix.version != 'GQNE5D' && github.event.pull_request.head.repo.full_name == github.repository
+  comment:
+    needs: build
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+    - name: Checkout report script
+      uses: actions/checkout@v7
+      with:
+        sparse-checkout: .github/scripts
+        persist-credentials: false
+
+    - name: Download report sections
+      uses: actions/download-artifact@v8
+      with:
+        pattern: "*_section"
+        path: sections
+        merge-multiple: true
+
+    - name: Publish report to PR
       uses: actions/github-script@v9
       with:
         script: |
-          const post = require('./.github/scripts/post_report.js');
-          await post({
-            github,
-            context,
-            issueNumber: context.issue.number,
-            version: '${{ matrix.version }}',
-            dir: 'build/${{ matrix.version }}/github_comments',
-          });
+          await require('./.github/scripts/post_report.js')({ github, context, core });
 
   pages:
     needs: build
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: read
+    timeout-minutes: 15
     container:
       image: ghcr.io/shulkmaster/mk-da-build:main
       credentials:
@@ -234,29 +181,28 @@ jobs:
         password: ${{ secrets.GITHUB_TOKEN }}
     steps:
     - name: Checkout
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
       with:
         fetch-depth: 0
         submodules: recursive
-
-    - name: Git config
-      run: git config --global --add safe.directory '*'
+        persist-credentials: false
 
     - name: Prepare game files
-      run: cp -a /orig .
-
-    - name: Download progress reports
-      uses: actions/download-artifact@v4
-      with:
-        pattern: "*_report"
-        path: reports
-
-    - name: Place progress reports
       run: |
-        for v in GQNE5D SLUS_208.81; do
-          mkdir -p "build/$v"
-          cp "reports/${v}_report/report.json" "build/$v/report.json"
-        done
+        git config --global --add safe.directory '*'
+        cp -a /orig .
+
+    - name: Download GameCube progress report
+      uses: actions/download-artifact@v8
+      with:
+        name: GQNE5D_report
+        path: build/GQNE5D
+
+    - name: Download PS2 progress report
+      uses: actions/download-artifact@v8
+      with:
+        name: SLUS_208.81_report
+        path: build/SLUS_208.81
 
     - name: Build the DeDuck site
       env:
@@ -270,13 +216,14 @@ jobs:
             --out _site
 
     - name: Upload Pages artifact
-      uses: actions/upload-pages-artifact@v3
+      uses: actions/upload-pages-artifact@v5
       with:
         path: _site
 
   deploy:
     needs: pages
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       pages: write
       id-token: write
@@ -289,4 +236,4 @@ jobs:
     steps:
     - name: Deploy to GitHub Pages
       id: deployment
-      uses: actions/deploy-pages@v4
+      uses: actions/deploy-pages@v5

@@ -1,0 +1,294 @@
+Sections:
+	.text      type:code align:16 start:0x00011000 end:0x002E6B1C
+	D3D        type:code align:16 start:0x002E6B20 end:0x002FA86C
+	D3DX       type:code align:16 start:0x002FA880 end:0x002FAEF8
+	XGRPH      type:code align:16 start:0x002FAF00 end:0x0031C320
+	PSGSFD00   type:code align:16 start:0x0031C320 end:0x0031F620
+	PSGSFD_I   type:rodata align:16 start:0x0031F620 end:0x0031F9F0
+	PSGSFD_B   type:rodata align:16 start:0x0031FA00 end:0x003202A0
+	PSGSFD_P   type:rodata align:16 start:0x003202A0 end:0x003208B0
+	XNET       type:code align:16 start:0x003208C0 end:0x00333690
+	XONLINE    type:code align:16 start:0x003336A0 end:0x0035962C
+	DSOUND     type:code align:16 start:0x00359640 end:0x0037776C
+	XPP        type:code align:16 start:0x00377780 end:0x00380878
+	.rdata     type:rodata align:16 start:0x00380880 end:0x003E3578
+	.data      type:data align:16 start:0x003E3580 end:0x0064007C
+	XON_RD     type:rodata align:16 start:0x00640080 end:0x00641A08
+	DOLBY      type:code align:16 start:0x00641A20 end:0x00648BA0
+	.data1     type:data align:16 start:0x00648BA0 end:0x00648C80
+	$$XTIMAGE  type:rodata align:16 start:0x00648C80 end:0x0064B480
+	$$XSIMAGE  type:rodata align:16 start:0x0064B480 end:0x0064C480
+	dspimage   type:rodata align:16 start:0x0064C480 end:0x00650D30
+
+acb.o:
+	.text       start:0x00011220 end:0x000115B0
+
+attract.o:
+	.text       start:0x00024760 end:0x00024930
+
+bgnd.o:
+	.text       start:0x00027330 end:0x00038E50
+
+bgnd_jtb.o:
+	.text       start:0x00044970 end:0x00045730
+
+bgnd_mab.o:
+	.text       start:0x00046D50 end:0x00049C30
+
+blood.o:
+	.text       start:0x0004C940 end:0x0004E3B0
+
+controller.o:
+	.text       start:0x0006A7D0 end:0x0006A9A0
+
+disc_error.o:
+	.text       start:0x0006B960 end:0x0006B980
+
+display.o:
+	.text       start:0x0006D100 end:0x0006D240
+
+ending.o:
+	.text       start:0x00075BF0 end:0x00076B90
+
+fatality.o:
+	.text       start:0x0007B440 end:0x0007E660
+
+fx.o:
+	.text       start:0x0007F610 end:0x00080100
+
+game.o:
+	.text       start:0x000821A0 end:0x00086BD0
+
+jab.o:
+	.text       start:0x0008B520 end:0x0008F180
+
+jdn.o:
+	.text       start:0x000900F0 end:0x00090490
+
+jmt.o:
+	.text       start:0x000964D0 end:0x00097F20
+
+konquest.o:
+	.text       start:0x000998E0 end:0x000B6CF0
+
+konquest_interior.o:
+	.text       start:0x000B7010 end:0x000B82A0
+
+konquest_items.o:
+	.text       start:0x000B9200 end:0x000B9280
+
+konquest_missions.o:
+	.text       start:0x000B97C0 end:0x000C12A0
+
+konquest_nav.o:
+	.text       start:0x000C2080 end:0x000C2150
+
+konquest_npc.o:
+	.text       start:0x000C97C0 end:0x000D2870
+
+krypt.o:
+	.text       start:0x000D79B0 end:0x000DB780
+
+ladder.o:
+	.text       start:0x000DCE60 end:0x000DE7E0
+
+mcardmsg.o:
+	.text       start:0x000E0430 end:0x000E04E0
+
+menu.o:
+	.text       start:0x000E3C30 end:0x000E4F90
+
+minigames.o:
+	.text       start:0x000E6DF0 end:0x000F44C0
+
+mk_chess.o:
+	.text       start:0x001018F0 end:0x00122220
+
+mk_math.o:
+	.text       start:0x0012F080 end:0x001301F0
+
+mk_obj.o:
+	.text       start:0x00130EE0 end:0x00131A90
+
+mk_struct.o:
+	.text       start:0x0013D5A0 end:0x0013D740
+
+moves.o:
+	.text       start:0x0013E770 end:0x00142CC0
+
+mwFileGlue.o:
+	.text       start:0x0014C080 end:0x0014C190
+
+mwScreenEngineGlue.o:
+	.text       start:0x0014C690 end:0x001599D0
+
+ncs.o:
+	.text       start:0x0015E160 end:0x0015ECB0
+
+nis.o:
+	.text       start:0x00163960 end:0x00163EC0
+
+plyr.o:
+	.text       start:0x0016AC30 end:0x0016E540
+
+plyrprofile.o:
+	.text       start:0x001712B0 end:0x00174DF0
+
+pselect.o:
+	.text       start:0x0017AFA0 end:0x0017C4C0
+
+pwrbar.o:
+	.text       start:0x0017DAA0 end:0x0017E3F0
+
+pz_fatality.o:
+	.text       start:0x001810B0 end:0x0018BA10
+
+pz_fighters.o:
+	.text       start:0x0018D680 end:0x00192920
+
+pz_moves.o:
+	.text       start:0x00193820 end:0x0019A0F0
+
+reactions.o:
+	.text       start:0x0019FC60 end:0x0019FFB0
+
+script_functions.o:
+	.text       start:0x001A2AA0 end:0x001A2AD0
+
+section.o:
+	.text       start:0x001B3170 end:0x001B3210
+
+shadow.o:
+	.text       start:0x001B5120 end:0x001B5380
+
+utils.o:
+	.text       start:0x001BBDE0 end:0x001BF330
+
+mwMem.o:
+	.text       start:0x001DDB10 end:0x001DDC40
+
+mwMemDebug.o:
+	.text       start:0x001DE880 end:0x001DE8C0
+
+mwMemHeap.o:
+	.text       start:0x001DF4F0 end:0x001E0130
+
+MkMovies.o:
+	.text       start:0x001E2EC0 end:0x001E2F40
+
+MovieManager.o:
+	.text       start:0x001E3320 end:0x001E36A0
+
+mwMovie.o:
+	.text       start:0x0021AD30 end:0x0021B4D0
+
+mwsfx_ARGB8888PLN.o:
+	.text       start:0x0021BB40 end:0x0021BBD0
+
+mwsfdlib.o:
+	.text       start:0x0021BD90 end:0x0021C060
+
+mwsfdfrm.o:
+	.text       start:0x0021C670 end:0x0021CA30
+
+mwsfdcre.o:
+	.text       start:0x0021CE70 end:0x0021DDE0
+
+sfx_lib.o:
+	.text       start:0x0021E140 end:0x0021E1F0
+
+sfx_cnv.o:
+	.text       start:0x0021E6D0 end:0x0021ED60
+
+sfx_cnv_to_ARGB8888PLN.o:
+	.text       start:0x0021EFF0 end:0x0021F050
+
+mwsfdsvr.o:
+	.text       start:0x002247D0 end:0x00225780
+
+sfh_main.o:
+	.text       start:0x002263E0 end:0x00226470
+
+sfx_zmv.o:
+	.text       start:0x00228D20 end:0x002291E0
+
+sfd_tst.o:
+	.text       start:0x0022CF10 end:0x0022CFA0
+
+mpv_hdec.o:
+	.text       start:0x0022F1F0 end:0x0022F330
+
+lsc.o:
+	.text       start:0x00242150 end:0x00242320
+
+adx_fs.o:
+	.text       start:0x002425D0 end:0x00242670
+
+svm.o:
+	.text       start:0x00242A90 end:0x00242C50
+
+adx_tlk.o:
+	.text       start:0x00242EB0 end:0x00243B90
+
+adx_stmc.o:
+	.text       start:0x002442C0 end:0x002443F0
+
+cri_cvfs.o:
+	.text       start:0x00245D40 end:0x002462C0
+
+mfci.o:
+	.text       start:0x002462F0 end:0x002466A0
+
+adx_sjd.o:
+	.text       start:0x00248630 end:0x002487B0
+
+lsc_svr.o:
+	.text       start:0x002491C0 end:0x00249230
+
+adx_tsvr.o:
+	.text       start:0x00249BD0 end:0x00249F70
+
+adx_bsc.o:
+	.text       start:0x0024CA70 end:0x0024CC60
+
+particle.o:
+	.text       start:0x0024F9F0 end:0x0024FEA0
+
+compile.o:
+	.text       start:0x00250D90 end:0x00251030
+
+vm_spawn.o:
+	.text       start:0x002519F0 end:0x00252040
+
+ScreenControl.o:
+	.text       start:0x00283230 end:0x00283250
+
+ScreenInstancer.o:
+	.text       start:0x00283D30 end:0x00284060
+
+ScreenSet.o:
+	.text       start:0x00284330 end:0x00284350
+
+ScreenAction.o:
+	.text       start:0x002848F0 end:0x00284910
+
+ScreenNode.o:
+	.text       start:0x00286610 end:0x00286630
+
+ScreenMgr.o:
+	.text       start:0x00288210 end:0x00288280
+
+mwFileAsync.o:
+	.text       start:0x0028AB20 end:0x0028ABD0
+
+mwFileMount.o:
+	.text       start:0x0028D000 end:0x0028D110
+
+mwFileGCPlatform.o:
+	.text       start:0x0028E460 end:0x0028E7C0
+
+mwFileServer.o:
+	.text       start:0x00292F30 end:0x00293060
+
+mwFileXPHandle.o:
+	.text       start:0x002936B0 end:0x00293710

@@ -20,98 +20,53 @@ import os
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, List, Optional
 
-from . import ninja_syntax
-from .project import CHAIN, EXE, is_windows, make_flags_str
+from .project import CHAIN, EXE, make_flags_str
+from .split_project import (
+    SplitNinja,
+    SplitObject,
+    SplitProjectConfig,
+    SplitTarget,
+    generate_objdiff_config,
+)
+
+Ps2Object = SplitObject
 
 
 @dataclass
-class Ps2Object:
-    name: str  # Unit object name in splits.txt, e.g. "mwMem.o"
-    source: str  # Path under src/, e.g. "mw/mwMem.c"
-    extra_cflags: List[str] = field(default_factory=list)
-    progress_category: Optional[str] = None
-
-
-@dataclass
-class Ps2ProjectConfig:
-    version: str = ""
-    build_dir: Path = Path("build")
-    tools_dir: Path = Path("tools")
-    src_dir: Path = Path("src")
+class Ps2ProjectConfig(SplitProjectConfig):
     elf_sha1: str = ""
     compiler: str = ""  # decomp.me compiler id, e.g. "mwcps2-3.0.1-020123"
-    cflags: List[str] = field(default_factory=list)
     asflags: List[str] = field(default_factory=list)
-    objects: List[Ps2Object] = field(default_factory=list)
-    progress_categories: List[Any] = field(default_factory=list)
     # Tool paths; None means download the pinned tag into build/.
     binutils_path: Optional[Path] = None
     binutils_tag: str = ""
     compilers_path: Optional[Path] = None
-    objdiff_path: Optional[Path] = None
-    objdiff_tag: str = ""
-    wrapper: Optional[Path] = None
-    wibo_tag: str = ""
-
-    def out_path(self) -> Path:
-        return self.build_dir / self.version
-
-    def config_dir(self) -> Path:
-        return Path("config") / self.version
 
     def elf_path(self) -> Path:
         return Path("orig") / self.version / self.version
 
-    def target_obj_path(self, name: str) -> Path:
-        return self.out_path() / "obj" / name
-
-    def base_obj_path(self, obj: Ps2Object) -> Path:
-        return self.out_path() / "src" / obj.name
-
     def asm_path(self, name: str) -> Path:
         return (self.out_path() / "asm" / name).with_suffix(".s")
 
-    def report_path(self) -> Path:
-        return self.out_path() / "report.json"
 
-
-def _download(n: ninja_syntax.Writer, output: Path, tool: str, tag: str, script: Path) -> None:
-    n.build(
-        outputs=output,
-        rule="download_tool",
-        implicit=script,
-        variables={"tool": tool, "tag": tag},
-    )
-
-
-@dataclass
-class Ps2Target:
-    name: str  # Unit object name, e.g. "mwMem.o" or "auto_00_00100000_text.o"
-    source: Optional[Ps2Object]  # None for a target-only unit
-    auto: bool
-
-
-def target_units(config: Ps2ProjectConfig) -> List[Ps2Target]:
+def target_units(config: Ps2ProjectConfig) -> List[SplitTarget]:
     """Every unit the split writes: configured objects first, then the
     splits.txt units without source and the generated auto_* units."""
     from . import ps2_split
 
     splits = config.config_dir() / "splits.txt"
     sections, units = ps2_split.read_splits(splits)
-    listed = {unit.name for unit in units}
-    by_name = {obj.name: obj for obj in config.objects}
-    for obj in config.objects:
-        if obj.name not in listed:
-            sys.exit(f"{obj.name}: not listed in {splits}")
-    targets = [Ps2Target(obj.name, obj, False) for obj in config.objects]
+    config.check_objects([unit.name for unit in units])
+    sourced = {obj.name for obj in config.objects}
+    targets = [SplitTarget(obj.name, obj, False) for obj in config.objects]
     for unit in units:
-        if unit.name not in by_name:
+        if unit.name not in sourced:
             print(f"Note: {unit.name} has no source in configure.py; target only")
-            targets.append(Ps2Target(unit.name, None, False))
+            targets.append(SplitTarget(unit.name, None, False))
     autos = ps2_split.auto_units(sections, units, str(splits))
-    targets += [Ps2Target(unit.name, None, True) for unit in autos]
+    targets += [SplitTarget(unit.name, None, True) for unit in autos]
     return targets
 
 
@@ -122,46 +77,20 @@ def generate_build(config: Ps2ProjectConfig) -> None:
             "step will fail.\n"
             "    python3 -m pip install -r tools/requirements-ps2.txt"
         )
-    for obj in config.objects:
-        if Path(obj.name).stem != Path(obj.source).stem:
-            sys.exit(f"{obj.name}: object name must match the stem of {obj.source}")
     targets = target_units(config)
     generate_build_ninja(config, targets)
     generate_objdiff_config(config, targets)
 
 
-def generate_build_ninja(config: Ps2ProjectConfig, targets: List[Ps2Target]) -> None:
-    out = open("build.ninja", "w", encoding="utf-8")
-    n = ninja_syntax.Writer(out)
-    n.variable("ninja_required_version", "1.3")
-    n.newline()
-
-    configure_script = Path(os.path.relpath(os.path.abspath(sys.argv[0])))
-    python_lib = Path(os.path.relpath(__file__))
-    n.comment("The arguments passed to configure.py, for rerunning it.")
-    n.variable("configure_args", sys.argv[1:])
-    n.variable("python", f'"{sys.executable}"')
-    n.newline()
+def generate_build_ninja(config: Ps2ProjectConfig, targets: List[SplitTarget]) -> None:
+    n = SplitNinja(config, __file__)
 
     ###
     # Tooling
     ###
     n.comment("Tooling")
-    # PS2 copies of shared tools, so the two configurations never re-declare
-    # (and re-download) the GameCube build/tools outputs.
-    build_tools = config.out_path() / "tools"
-    download_tool = config.tools_dir / "download_tool.py"
-    n.rule(
-        name="download_tool",
-        command=f"$python {download_tool} $tool $out --tag $tag",
-        description="TOOL $out",
-    )
-
-    if config.objdiff_path is not None:
-        objdiff = config.objdiff_path
-    else:
-        objdiff = build_tools / f"objdiff-cli{EXE}"
-        _download(n, objdiff, "objdiff-cli", config.objdiff_tag, download_tool)
+    n.download_rule()
+    objdiff = n.objdiff()
 
     if config.binutils_path is not None:
         binutils = config.binutils_path
@@ -169,7 +98,7 @@ def generate_build_ninja(config: Ps2ProjectConfig, targets: List[Ps2Target]) -> 
     else:
         binutils = config.build_dir / "ps2_binutils"
         binutils_implicit = binutils
-        _download(n, binutils, "ps2_binutils", config.binutils_tag, download_tool)
+        n.download(binutils, "ps2_binutils", config.binutils_tag)
     gnu_as = binutils / f"mips-ps2-decompals-as{EXE}"
 
     provided_compiler = (
@@ -183,18 +112,10 @@ def generate_build_ninja(config: Ps2ProjectConfig, targets: List[Ps2Target]) -> 
     else:
         compiler_dir = config.build_dir / "ps2_compilers" / "PS2" / config.compiler
         compiler_implicit = compiler_dir
-        _download(n, compiler_dir, "ps2_compiler", config.compiler, download_tool)
+        n.download(compiler_dir, "ps2_compiler", config.compiler)
     mwcc = compiler_dir / "mwccps2.exe"
 
-    wrapper_cmd = ""
-    wrapper_implicit = None
-    if not is_windows():
-        wrapper = config.wrapper
-        if wrapper is None:
-            wrapper = build_tools / "wibo"
-            wrapper_implicit = wrapper
-            _download(n, wrapper, "wibo", config.wibo_tag, download_tool)
-        wrapper_cmd = f"{wrapper} "
+    wrapper_cmd, wrapper_implicit = n.wrapper()
     n.newline()
 
     ###
@@ -249,9 +170,7 @@ def generate_build_ninja(config: Ps2ProjectConfig, targets: List[Ps2Target]) -> 
     ###
     n.comment("Compile source with mwccps2")
     mwcc_cmd = f"{wrapper_cmd}{mwcc} $cflags -MMD -c $in -o $basedir"
-    mwcc_implicit: List[Any] = [compiler_implicit or mwcc]
-    if wrapper_implicit is not None:
-        mwcc_implicit.append(wrapper_implicit)
+    mwcc_implicit: List[Any] = [compiler_implicit or mwcc, *wrapper_implicit]
     if os.name != "nt":
         transform_dep = config.tools_dir / "transform_dep.py"
         mwcc_cmd += f" && $python {transform_dep} $basefile.d $basefile.d"
@@ -284,95 +203,7 @@ def generate_build_ninja(config: Ps2ProjectConfig, targets: List[Ps2Target]) -> 
     )
     n.newline()
 
-    ###
-    # Progress
-    ###
-    n.comment("Generate progress report")
-    report_path = config.report_path()
-    n.rule(
-        name="report",
-        command=f"{objdiff} report generate -o $out",
-        description="REPORT",
-    )
-    n.build(
-        outputs=report_path,
-        rule="report",
-        implicit=[objdiff, "objdiff.json", "all_source", "all_target"],
-    )
-    n.rule(
-        name="progress",
-        command=f"$python {configure_script} $configure_args progress",
-        description="PROGRESS",
-    )
-    n.build(
-        outputs="progress",
-        rule="progress",
-        implicit=[report_path, configure_script, python_lib],
-    )
-    n.newline()
-
-    n.default(["all_source", "all_target"])
-    n.newline()
-
-    ###
-    # Regenerate on change
-    ###
-    n.comment("Reconfigure on change")
-    n.rule(
-        name="configure",
-        command=f"$python {configure_script} $configure_args",
-        generator=True,
-        description=f"RUN {configure_script}",
-    )
-    # The unit list comes from splits.txt, so a change there reconfigures.
-    n.build(
-        outputs=["build.ninja", "objdiff.json"],
-        rule="configure",
-        implicit=[
-            configure_script,
-            python_lib,
-            config.tools_dir / "ninja_syntax.py",
-            config.tools_dir / "ps2_split.py",
-            splits,
-        ],
-    )
-    out.close()
-
-
-def generate_objdiff_config(config: Ps2ProjectConfig, targets: List[Ps2Target]) -> None:
-    units: List[Dict[str, Any]] = []
-    for target in targets:
-        unit: Dict[str, Any] = {
-            "name": f"main/{Path(target.name).with_suffix('')}",
-            "target_path": config.target_obj_path(target.name).as_posix(),
-        }
-        obj = target.source
-        if obj is None:
-            unit["metadata"] = {"progress_categories": [], "auto_generated": target.auto}
-            units.append(unit)
-            continue
-        metadata: Dict[str, Any] = {
-            "complete": False,
-            "source_path": str(config.src_dir / obj.source),
-            "auto_generated": False,
-        }
-        if obj.progress_category is not None:
-            metadata["progress_categories"] = [obj.progress_category]
-        unit["base_path"] = config.base_obj_path(obj).as_posix()
-        unit["metadata"] = metadata
-        units.append(unit)
-    objdiff_config: Dict[str, Any] = {
-        "min_version": "2.0.0-beta.5",
-        "custom_make": "ninja",
-        "build_target": False,
-        "watch_patterns": ["*.c", "*.cpp", "*.h", "*.hpp", "*.inc", "*.py", "*.txt"],
-        "units": units,
-        "progress_categories": [
-            {"id": c.id, "name": c.name} for c in config.progress_categories
-        ],
-    }
-    with open("objdiff.json", "w", encoding="utf-8") as w:
-        json.dump(objdiff_config, w, indent=2)
+    n.finish(objdiff, [objdiff, "objdiff.json", "all_source", "all_target"], split_script)
 
 
 def calculate_progress(config: Ps2ProjectConfig) -> None:

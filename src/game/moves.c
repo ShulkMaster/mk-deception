@@ -830,7 +830,7 @@ float big_boss_end_of_round(void) {
             ticks = 30;
             while (--ticks > 0) {
                 force_midpoint_calculation_update = 1;
-                ((void (*)(int))ani_1_frame)(1);
+                ani_1_frame(1);
                 moves_sleep(1.0f);
             }
             blend_to_ani(
@@ -839,7 +839,7 @@ float big_boss_end_of_round(void) {
             ticks = 30;
             while (--ticks > 0) {
                 force_midpoint_calculation_update = 1;
-                ((void (*)(int))ani_1_frame)(1);
+                ani_1_frame(1);
                 moves_sleep(1.0f);
             }
             ani_to_blend_frame(40.0f);
@@ -852,7 +852,7 @@ float big_boss_end_of_round(void) {
         ticks = 30;
         while (--ticks > 0) {
             force_midpoint_calculation_update = 1;
-            ((void (*)(int))ani_1_frame)(1);
+            ani_1_frame(1);
             moves_sleep(1.0f);
         }
         camera_idle();
@@ -873,7 +873,7 @@ float big_boss_end_of_round(void) {
             ticks = 30;
             while (--ticks > 0) {
                 force_midpoint_calculation_update = 1;
-                ((void (*)(int))ani_1_frame)(1);
+                ani_1_frame(1);
                 moves_sleep(1.0f);
             }
             ani_to_blend_frame(40.0f);

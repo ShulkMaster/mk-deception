@@ -110,8 +110,8 @@ void hero_start_fx_at_position(
 void attach_pfx_to_object(
     struct MkObj* object, const char* effect_name, const struct Vec* offset);
 struct KonquestTriggerStruct* add_temporary_trigger(
-    int id, int type, unsigned int flags, int state,
-    unsigned int script_index, float x, float y, float z, float radius);
+    int id, int type, float x, float y, float z, float radius,
+    unsigned int flags, int state, unsigned int script_index);
 void trial_add_required_sequence(
     const char* message, const char* message_parameter);
 void add_object_to_tile(
@@ -296,4 +296,19 @@ void create_inventory_image_list(GVTexturePair list, int count);
 const char* locate_inventory_text(int mode);
 void konquest_set_current_inventory_item(int item);
 void insert_collision_on_proper_tile_list(struct CollisionObj* object);
+void nis_end_scene(void);
+float p_adjust_directional_light(void);
+float p_adjust_sky_ambient_light(void);
+float p_adjust_ambient_light(void);
+int check_range_for_npc_interaction(float distance, float facing_angle);
+void load_objective_beam(void);
+void set_default_konquest_light_values(void);
+void load_objective_table(void);
+void check_objective_table(void);
+void scan_for_current_objective(void);
+void update_hud_hero_position(void);
+float p_setup_konquest_map(void);
+void vdestroy_konquest_pui(struct KonquestPuiRuntime* pui);
+void load_konquest_data(void);
+void init_tile_layout(void);
 #endif

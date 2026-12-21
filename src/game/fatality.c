@@ -347,8 +347,6 @@ static float end_of_fatality(void);
 static float p_fatality_cam(void);
 static float call_fatality_script_function(void);
 
-extern void fx_resume_emit(unsigned int handle);
-
 #define FATALITY_SLEEP(ticks)                                                \
     do {                                                                     \
         _mkproc_sleep_ticks = (ticks);                                       \

@@ -176,7 +176,6 @@ static float p_burn_controller(void);
 static float p_chomper2_controller(void);
 static float p_chomper_controller(void);
 static float p_snake_controller(void);
-void fx_resume_emit(unsigned int effect);
 
 static void pz_fighter_grinder_entering_fatality(
     int victim, int attacker);

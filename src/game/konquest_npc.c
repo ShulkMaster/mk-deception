@@ -213,7 +213,6 @@ struct KonquestPathVtable vtbl_path_data_struct = {
 };
 
 static float p_wait_for_dialog(void);
-void fx_resume_emit(unsigned int effect);
 
 static void npc_set_state_for_npc(KonquestNpc* npc, int event_index);
 static void npc_set_path(
@@ -250,7 +249,14 @@ static RpMaterial* material_store_texture_pointer(
     RpMaterial* material, void* data);
 static void setup_current_and_next_events(KonquestNpc* npc, int initialize);
 static void npc_check_next_event(KonquestNpc* npc);
-static void npc_get_next_event(KonquestNpc* npc);
+static int npc_get_next_event(KonquestNpc* npc);
+static void set_npc_punch_count(KonquestNpc* npc, int count);
+static void enable_event_for_npc(KonquestNpc* npc, int event_index, int enabled);
+static char* get_model_name_for_npc(KonquestNpc* npc);
+static void add_npc_to_master_list(KonquestNpc* npc);
+static void remove_npc_from_master_list_and_destroy(KonquestNpc* npc);
+static void remove_collision_volume_for_npc(KonquestNpc* npc);
+static void set_npc_position(KonquestNpc* npc, Vec* position);
 static void npc_cmdscript_setup_execution(
     ScriptSlot* slot, unsigned int script_function);
 static void npc_setup_path_for_event(
@@ -281,7 +287,8 @@ static inline struct KonquestNpcEvent* npc_current_event(KonquestNpc* npc) {
 }
 
 static void npc_set_event_script(
-    KonquestNpc* npc, int event_index, unsigned int script_function) {
+    KonquestNpc* npc, int event_index, unsigned int script_function,
+    float distance) {
     if (npc == 0) {
         char message[256];
 
@@ -292,11 +299,9 @@ static void npc_set_event_script(
     } else {
         npc->events[event_index].script_function = script_function;
         npc->events[event_index].enabled = 1;
-        npc->events[event_index].distance = 0.0f;
+        npc->events[event_index].distance = distance;
         if (NPC_EVENT_HAS_ACTIVE_ANIMATION(npc) != 0) {
-            MkObj* object = npc->animation->object;
-
-            object->pos_vel.z = 0.0f;
+            npc->animation->object->pos_vel.z = 0.0f;
             npc->animation->object->pos_vel.y = 0.0f;
             npc->animation->object->pos_vel.x = 0.0f;
             npc->animation->object->ang_vel.z = 0.0f;
@@ -538,7 +543,7 @@ static void save_script_stack(KonquestNpc* npc, CmdScript* script) {
     active_cmdscript = saved_script;
 }
 
-static void npc_remove_from_visible_list(KonquestNpc* npc) {
+static int npc_remove_from_visible_list(KonquestNpc* npc) {
     int index;
 
     for (index = 0; index < 15; index++) {
@@ -549,9 +554,10 @@ static void npc_remove_from_visible_list(KonquestNpc* npc) {
                 npc_manager_pdata->special_count--;
             }
             npc->model_visible = 0;
-            return;
+            return 1;
         }
     }
+    return 0;
 }
 
 static void npc_store_original_textures(MkSobj* sobj) {
@@ -596,6 +602,10 @@ static void initialize_object_for_npc_use(MkObj* object) {
     object->flags.bit09_6 = 1;
     object->ground_colls = npc_ground_colls;
     object->light_flags = 1;
+}
+
+static char* get_model_name_for_npc(KonquestNpc* npc) {
+    return npc->data->model_name;
 }
 
 static unsigned int find_mouth_wiff_artid(MkObj* object) {
@@ -703,9 +713,7 @@ void initialize_npc_data(void) {
 }
 
 static void npc_update_alpha(KonquestNpc* npc) {
-    KonquestNpc* monk = MK_HDR_LIVE(konquest_pdata->hero_grounding, konquest_pdata->grounding_instance);
-
-    if (monk == npc &&
+    if (is_this_the_monk_npc(npc) &&
         (get_konquest_game_mode() == 8 ||
          get_konquest_game_mode() == 9)) {
         return;
@@ -897,7 +905,7 @@ static void npc_manager_find_model_for_npc(KonquestNpc* npc) {
 
     if (npc->data->events[7].script_function != 1) {
         unsigned int art_id = get_artid_of_named_item_in_slot(
-            0x6002B, npc->data->model_name, 1);
+            0x6002B, get_model_name_for_npc(npc), 1);
         int found = 0;
         int index;
 
@@ -986,7 +994,7 @@ static void npc_manager_load_new_npc_model(KonquestNpc* npc) {
         return;
     }
 
-    model_name = npc->data->model_name;
+    model_name = get_model_name_for_npc(npc);
 
     if (is_special == 1) {
         char section_name[0x44];
@@ -1128,7 +1136,7 @@ static int is_it_safe_to_make_this_npc_visible(KonquestNpc* npc) {
     return 1;
 }
 
-static inline void npc_add_to_visible_list(KonquestNpc* npc) {
+static inline int npc_add_to_visible_list(KonquestNpc* npc) {
     int index;
 
     for (index = 0; index < 15; index++) {
@@ -1141,13 +1149,14 @@ static inline void npc_add_to_visible_list(KonquestNpc* npc) {
                 if (special_count > 2) {
                     npc_manager_pdata->visible_count--;
                     npc_manager_pdata->special_count--;
-                    break;
+                    return 0;
                 }
             }
             npc->model_visible = 1;
-            break;
+            return 1;
         }
     }
+    return 0;
 }
 
 void npc_make_visible(KonquestNpc* npc) {
@@ -1171,7 +1180,7 @@ void npc_make_visible(KonquestNpc* npc) {
                 &npc_manager_pdata->special_models[index];
 
             if (candidate->available != 0 &&
-                strcmp(candidate->name, npc->data->model_name) == 0) {
+                strcmp(candidate->name, get_model_name_for_npc(npc)) == 0) {
                 slot = candidate;
                 break;
             }
@@ -1188,7 +1197,7 @@ void npc_make_visible(KonquestNpc* npc) {
     } else {
         int index;
         unsigned int art_id = get_artid_of_named_item_in_slot(
-            0x6002B, npc->data->model_name, 1);
+            0x6002B, get_model_name_for_npc(npc), 1);
 
         for (index = 0; index < 22; index++) {
             if (npc_manager_pdata->models[index].art_id == art_id &&
@@ -1312,22 +1321,10 @@ void npc_make_invisible(KonquestNpc* npc) {
 
     npc->wait_for_animation = 0;
     if (!npc->flags_1D_bit6) {
-        MkObj* object = npc->animation->object;
         CmdScript* script;
 
-        if (object != 0) {
-            Vec* position = &object->pos.value;
-
-            npc->data->position.x = position->x;
-            npc->data->position.y = position->y;
-            npc->data->position.z = position->z;
-            npc->tile_index = get_tile_from_position(position);
-            if (npc_event_has_active_animation(npc) != 0) {
-                npc->animation->object->flags.pin_animation = 0;
-                npc->animation->object->pos.value.x = position->x;
-                npc->animation->object->pos.value.y = position->y;
-                npc->animation->object->pos.value.z = position->z;
-            }
+        if (npc->animation->object != 0) {
+            set_npc_position(npc, &npc->animation->object->pos.value);
             npc->data->angle_y = npc->animation->object->ang.y;
         }
         if (npc->animation->proc != 0) {
@@ -1347,20 +1344,7 @@ void npc_make_invisible(KonquestNpc* npc) {
     }
 
     npc_manager_release_npc_model(npc);
-    if (konquest_editor_mode_on == 0 &&
-        npc->animation->editor_object != 0) {
-        if ((npc->animation->editor_object != 0
-                 ? as_mkhdr(&npc->animation->editor_object->hdr)
-                 : 0)->instance != 0) {
-            (npc->animation->editor_object != 0
-                 ? as_mkhdr(&npc->animation->editor_object->hdr)
-                 : 0)->typed_vtbl->destroy(
-                npc->animation->editor_object != 0
-                    ? as_mkhdr(&npc->animation->editor_object->hdr)
-                    : 0);
-        }
-        npc->animation->editor_object = 0;
-    }
+    remove_collision_volume_for_npc(npc);
     if (npc->animation != 0) {
         if (npc->animation->proc != 0 &&
             npc->animation->proc->instance != 0) {
@@ -1460,19 +1444,6 @@ static void load_model_for_npc(KonquestNpc* npc) {
         insert_fgnd_mkobj(npc->animation->object);
         npc->wait_for_animation = 1;
         return;
-    }
-}
-
-static void set_npc_position(KonquestNpc* npc, Vec* position) {
-    npc->data->position.x = position->x;
-    npc->data->position.y = position->y;
-    npc->data->position.z = position->z;
-    npc->tile_index = get_tile_from_position(position);
-    if (npc_event_has_active_animation(npc) != 0) {
-        npc->animation->object->flags.pin_animation = 0;
-        npc->animation->object->pos.value.x = position->x;
-        npc->animation->object->pos.value.y = position->y;
-        npc->animation->object->pos.value.z = position->z;
     }
 }
 
@@ -1581,7 +1552,7 @@ static void npc_set_path(
     }
 }
 
-void npc_assign_path(void* path, int flags, int travel_mode) {
+void npc_assign_path(KonquestWaypoint* path, int flags, int travel_mode) {
     if (g_active_npc != 0) {
         int row_count = 0;
         int table_index = 0;
@@ -1598,7 +1569,7 @@ void npc_assign_path(void* path, int flags, int travel_mode) {
 }
 
 void npc_assign_path_to_him(
-    KonquestNpcData* data, void* path, int flags, int travel_mode) {
+    KonquestNpcData* data, KonquestWaypoint* path, int flags, int travel_mode) {
     if (data != 0) {
         KonquestNpc* npc = find_npc_by_data(data);
 
@@ -2071,7 +2042,7 @@ static int is_this_a_current_event_for_today(
     }
     return 0;
 }
-static void npc_get_next_event(KonquestNpc* npc) {
+static int npc_get_next_event(KonquestNpc* npc) {
     KonquestTimedEvent* event = npc->data->timed_events;
     int count = get_row_count_for_table_by_pointer(
         konquest_pdata->script_owner, event);
@@ -2084,25 +2055,29 @@ static void npc_get_next_event(KonquestNpc* npc) {
         previous_next_time = npc->next_event_time;
         current = &previous_next_time;
     }
-    while (count-- != 0) {
-        if (is_valid_event_time(&event->time) != 0 &&
-            calc_next_occurrence_of_event(
+    for (; count-- != 0; event++) {
+        if (is_valid_event_time(&event->time) == 0) {
+            continue;
+        }
+        if (calc_next_occurrence_of_event(
                 &next_time, &event->time, current) != 0) {
             if (npc->next_timed_event == 0) {
                 npc->next_timed_event = event;
                 npc->next_event_time = next_time;
             } else if (is_time_a_greater_than_time_b(
-                           &next_time, &npc->next_event_time) == 0 &&
-                       (is_time_a_equal_to_time_b(
-                            &next_time, &npc->next_event_time) == 0 ||
-                        does_event_a_trump_event_b(
-                            event, npc->next_timed_event) != 0)) {
+                           &next_time, &npc->next_event_time) == 0) {
+                if (is_time_a_equal_to_time_b(
+                        &next_time, &npc->next_event_time) != 0 &&
+                    does_event_a_trump_event_b(
+                        event, npc->next_timed_event) == 0) {
+                    continue;
+                }
                 npc->next_timed_event = event;
                 npc->next_event_time = next_time;
             }
         }
-        event++;
     }
+    return npc->next_timed_event != 0;
 }
 
 static void npc_setup_path_for_event(
@@ -2163,6 +2138,10 @@ static void npc_reset_cmdscript(KonquestNpc* npc) {
         script->stack_sp = script->stack_mem;
         script->stack_end = script->stack_sp + 1;
     }
+}
+
+static void set_npc_punch_count(KonquestNpc* npc, int count) {
+    npc->punch_count = count;
 }
 
 static void npc_event_cleanup(KonquestNpc* npc, int old_state) {
@@ -2227,9 +2206,9 @@ void npc_force_state_for_npc(KonquestNpc* npc, int next_state) {
 static void npc_setup_for_timed_event(
     KonquestNpc* npc, KonquestTimedEvent* event, int initialize) {
     if (npc->animation_override == 0) {
-        npc_set_event_script(npc, 0, event->script_function);
+        npc_set_event_script(npc, 0, event->script_function, 0.0f);
         if (event->event_slot_3_script != 0) {
-            npc_set_event_script(npc, 3, event->event_slot_3_script);
+            npc_set_event_script(npc, 3, event->event_slot_3_script, 0.0f);
         }
         npc_setup_path_for_event(npc, event, initialize);
     }
@@ -2247,7 +2226,7 @@ static void npc_check_next_event(KonquestNpc* npc) {
             }
             npc->skip_visibility = 0;
             npc_force_state_for_npc(npc, 0);
-            npc->punch_count = 0;
+            set_npc_punch_count(npc, 0);
         }
         if (npc->flags_1D_field_bit0 == 0 &&
             npc->flags_1C_field_bit1 == 0) {
@@ -2526,41 +2505,54 @@ float p_npc_manager(void) {
     return 1.0f;
 }
 
+static void enable_event_for_npc(
+    KonquestNpc* npc, int event_index, int enabled) {
+    if (event_index < 0 || event_index >= 7) {
+        return;
+    }
+    npc->events[event_index].enabled = enabled;
+}
+
 void npc_enable_his_event(
     KonquestNpcData* data, int event_index, int enabled) {
     KonquestNpc* npc = find_npc_by_data(data);
 
-    if (event_index >= 0 && event_index < 7) {
-        npc->events[event_index].enabled = enabled;
-    }
+    enable_event_for_npc(npc, event_index, enabled);
 }
 
 void npc_enable_event(int event_index, int enabled) {
-    if (g_active_npc != 0 && event_index >= 0 && event_index < 7) {
-        g_active_npc->events[event_index].enabled = enabled;
+    if (g_active_npc != 0) {
+        enable_event_for_npc(g_active_npc, event_index, enabled);
     }
 }
 
-static int npc_plyr_within_range(float distance) {
-    KonquestNpc* npc = g_active_npc;
+static int npc_plyr_within_range(KonquestNpc* npc, float distance) {
     MkObj* monk = MK_HDR_LIVE(
         konquest_pdata->hero_object, konquest_pdata->hero_instance);
+    float dist;
 
     if (monk == 0) {
         return 0;
     }
-    if (dist_xz_to_xz(&npc->data->position, &monk->pos.value) < distance) {
+    dist = dist_xz_to_xz(&npc->data->position, &monk->pos.value);
+    if (dist < distance) {
         return 1;
     }
     return 0;
 }
 
 static int plyr_near_check(float distance) {
-    return npc_plyr_within_range(distance) != 0;
+    if (npc_plyr_within_range(g_active_npc, distance)) {
+        return 1;
+    }
+    return 0;
 }
 
 static int plyr_leave_area_check(float distance) {
-    return npc_plyr_within_range(distance) == 0;
+    if (!npc_plyr_within_range(g_active_npc, distance)) {
+        return 1;
+    }
+    return 0;
 }
 
 static void npc_plyr_violent_setup(KonquestNpc* npc) {
@@ -2919,8 +2911,20 @@ void add_npc(KonquestNpcData* data) {
             npc->art_id = -1;
         }
     }
+    add_npc_to_master_list(npc);
+}
+
+static void add_npc_to_master_list(KonquestNpc* npc) {
     konquest_pdata->npc_count++;
     mk_append(&npc->hdr, &konquest_pdata->npc_list);
+}
+
+static void remove_npc_from_master_list_and_destroy(KonquestNpc* npc) {
+    konquest_pdata->npc_count--;
+    mk_pull_destroy(&npc->hdr, &konquest_pdata->npc_list);
+    if (konquest_pdata->npc_count < 0) {
+        konquest_pdata->npc_count = 0;
+    }
 }
 
 void remove_npc(KonquestNpcData* data) {
@@ -2928,11 +2932,7 @@ void remove_npc(KonquestNpcData* data) {
 
     if (konquest_editor_mode_on == 0 && npc != 0) {
         npc_make_invisible(npc);
-        konquest_pdata->npc_count--;
-        mk_pull_destroy(&npc->hdr, &konquest_pdata->npc_list);
-        if (konquest_pdata->npc_count < 0) {
-            konquest_pdata->npc_count = 0;
-        }
+        remove_npc_from_master_list_and_destroy(npc);
     }
 }
 
@@ -3202,6 +3202,23 @@ void make_collision_volume_for_npc(KonquestNpc* npc) {
         build_col_shape_vertical_cylinder(&shape, &center, 0.3f, 3.0f);
         npc->animation->editor_object =
             add_shape_to_global_collision_list(&shape, npc->data_table_index + 0x10001);
+    }
+}
+
+static void remove_collision_volume_for_npc(KonquestNpc* npc) {
+    if (konquest_editor_mode_on == 0 &&
+        npc->animation->editor_object != 0) {
+        if ((npc->animation->editor_object != 0
+                 ? as_mkhdr(&npc->animation->editor_object->hdr)
+                 : 0)->instance != 0) {
+            (npc->animation->editor_object != 0
+                 ? as_mkhdr(&npc->animation->editor_object->hdr)
+                 : 0)->typed_vtbl->destroy(
+                npc->animation->editor_object != 0
+                    ? as_mkhdr(&npc->animation->editor_object->hdr)
+                    : 0);
+        }
+        npc->animation->editor_object = 0;
     }
 }
 
@@ -4495,12 +4512,14 @@ void npc_lip_synch(int sound_id, LipSyncKeyframe* keyframes) {
 }
 
 void kill_lip_sync_procs(void) {
+    MkHdr* hdr;
     MkPtr* link;
 
     if (mklist_is_valid(&active_proc_list)) {
         link = active_proc_list;
+
         while (link != 0) {
-            MkHdr* hdr = link->hdr;
+            hdr = link->hdr;
 
             if (link->instance != hdr->instance) {
                 MkPtr* next = link->next;
@@ -4509,7 +4528,6 @@ void kill_lip_sync_procs(void) {
                 link = next;
             } else {
                 MkProc* proc = (MkProc*)hdr;
-
                 if (proc->pid == 0x8232) {
                     KonquestLipSyncPdata* lip =
                         (KonquestLipSyncPdata*)pdata_of_proc(proc);
@@ -4624,7 +4642,7 @@ void npc_take_control_of_him(
             npc->name);
         return;
     }
-    npc_set_event_script(npc, 7, script_function);
+    npc_set_event_script(npc, 7, script_function, 0.0f);
     npc_set_state_for_npc(npc, 7);
 }
 
@@ -4634,18 +4652,20 @@ void npc_signal_event(KonquestNpc* npc, int event_index) {
     }
 }
 
+static void npc_get_state_for_npc(KonquestNpc* npc, int* state) {
+    if (npc != 0) {
+        *state = npc->state;
+    }
+}
+
 int npc_collision_callback(unsigned int* collision_id) {
-    unsigned int id = *collision_id;
-
-    if (id != 0 && (id & 0x80000000) == 0 &&
+    if (*collision_id != 0 && (*collision_id & 0x80000000) == 0 &&
         konquest_pdata->hero_state == 2) {
-        unsigned int table_index = id - 0x10001;
+        unsigned int uid = *collision_id - 0x10001;
         int state;
-        KonquestNpc* npc = find_npc_by_uid(table_index);
+        KonquestNpc* npc = find_npc_by_uid(uid);
 
-        if (npc != NULL) {
-            state = npc->state;
-        }
+        npc_get_state_for_npc(npc, &state);
         if (state != 5) {
             npc_signal_event(npc, 5);
         }
@@ -4654,9 +4674,13 @@ int npc_collision_callback(unsigned int* collision_id) {
     return 0;
 }
 
-void vdestroy_konquest_npc_struct(KonquestNpc* npc) {
+static void destroy_konquest_npc_struct(KonquestNpc* npc) {
     npc->hdr.instance = 0;
     mkhdr_memfree(&npc->hdr);
+}
+
+void vdestroy_konquest_npc_struct(KonquestNpc* npc) {
+    destroy_konquest_npc_struct(npc);
 }
 
 struct KonquestPathData* get_new_path_data_struct(void) {
@@ -4672,9 +4696,13 @@ struct KonquestPathData* get_new_path_data_struct(void) {
     return path;
 }
 
-void vdestroy_path_data_struct(struct KonquestPathData* path) {
+static void destroy_path_data_struct(struct KonquestPathData* path) {
     path->hdr.instance = 0;
     mkhdr_memfree(&path->hdr);
+}
+
+void vdestroy_path_data_struct(struct KonquestPathData* path) {
+    destroy_path_data_struct(path);
 }
 
 void npc_start_goro_bone_match(KonquestNpcData* data) {
@@ -4799,45 +4827,6 @@ static float p_wait_for_dialog(void) {
     return -1.0f;
 }
 
-static inline void npc_stop_lip_sync_procs(void) {
-    AniTextureControl* texture;
-    MkProc* proc;
-    MkPtr* link;
-
-    if (mklist_is_valid(&active_proc_list)) {
-        link = active_proc_list;
-
-        while (link != 0) {
-            proc = (MkProc*)link->hdr;
-
-            if (link->instance != proc->instance) {
-                MkPtr* next = link->next;
-
-                discard_stale_mkptr(link);
-                link = next;
-            } else {
-                if (proc->pid == 0x8232) {
-                    KonquestLipSyncPdata* lip =
-                        (KonquestLipSyncPdata*)pdata_of_proc(proc);
-                    unsigned int sound_handle = lip->sound_handle;
-                    texture = MK_LIVE(lip->texture_latch.atc, lip->texture_latch.instance);
-
-                    if (sound_handle != 0) {
-                        snd_stop(sound_handle);
-                    }
-                    if (lip->mode == 1 && texture != 0) {
-                        set_ani_texture_frame(texture, 0);
-                    }
-                    if (proc->instance != 0) {
-                        proc->vtbl->destroy(proc);
-                    }
-                }
-                link = link->next;
-            }
-        }
-    }
-}
-
 void npc_wait_for_dialog(void) {
     int skip_wait;
 
@@ -4856,7 +4845,7 @@ void npc_wait_for_dialog(void) {
                 &g_active_npc->hdr, &wait_proc->pdata_list);
             while (find_mkproc_pid(0x9025) != 0) {
                 if (check_skip_conversation_flag() != 0) {
-                    npc_stop_lip_sync_procs();
+                    kill_lip_sync_procs();
                     destroy_mkprocs_pid(0x9025);
                     destroy_mkprocs_pid(0xA012);
                     return;
@@ -5558,6 +5547,22 @@ void npc_set_anim_proc(MkProcEntryFn entry) {
     }
 }
 
+static void internal_npc_glitch_to_ani(
+    KonquestNpc* npc, int animation_id, int flags) {
+    AnimScript* animation = get_animation(animation_id);
+
+    if (aproc->pid == 0xA014) {
+        npc->queued_animation = animation;
+        npc->animation_flags = flags;
+        npc->queued_animation_frame = 0.0f;
+    } else if (npc->animation != 0) {
+        AnimPdata* animation_pdata =
+            (AnimPdata*)pdata_of_proc(npc->animation->proc);
+
+        set_anim_script(animation_pdata, animation, flags);
+    }
+}
+
 void npc_glitch_him_to_ani(
     KonquestNpcData* data, int animation_id, int flags) {
     AnimScript* animation;
@@ -5578,22 +5583,7 @@ void npc_glitch_him_to_ani(
 }
 
 void npc_glitch_to_ani(int animation_id, int flags) {
-    AnimScript* animation;
-    KonquestNpc* npc;
-
-    npc = g_active_npc;
-    animation = get_animation(animation_id);
-
-    if (aproc->pid == 0xA014) {
-        npc->queued_animation = animation;
-        npc->animation_flags = flags;
-        npc->queued_animation_frame = 0.0f;
-    } else if (npc->animation != 0) {
-        AnimPdata* animation_pdata =
-            (AnimPdata*)pdata_of_proc(npc->animation->proc);
-
-        set_anim_script(animation_pdata, animation, flags);
-    }
+    internal_npc_glitch_to_ani(g_active_npc, animation_id, flags);
 }
 
 void npc_switch_camera_focus(int focus_mode) {
@@ -5819,6 +5809,19 @@ void npc_start_fx_at_his_position(
     }
 }
 
+static void set_npc_position(KonquestNpc* npc, Vec* position) {
+    npc->data->position.x = position->x;
+    npc->data->position.y = position->y;
+    npc->data->position.z = position->z;
+    npc->tile_index = get_tile_from_position(position);
+    if (npc_event_has_active_animation(npc) != 0) {
+        npc->animation->object->flags.pin_animation = 0;
+        npc->animation->object->pos.value.x = position->x;
+        npc->animation->object->pos.value.y = position->y;
+        npc->animation->object->pos.value.z = position->z;
+    }
+}
+
 void npc_set_his_punch_counter(KonquestNpcData* data, int count) {
     KonquestNpc* npc = find_npc_by_data(data);
 
@@ -5831,12 +5834,12 @@ void npc_set_his_punch_counter(KonquestNpcData* data, int count) {
             npc->name);
         return;
     }
-    npc->punch_count = count;
+    set_npc_punch_count(npc, count);
 }
 
 void npc_set_my_punch_counter(int count) {
     if (g_active_npc != 0) {
-        g_active_npc->punch_count = count;
+        set_npc_punch_count(g_active_npc, count);
     }
 }
 
@@ -5979,7 +5982,7 @@ void npc_sleep_until_model_loaded(void) {
     }
 
     if (aproc->pid == 0xA014) {
-        g_active_npc->wait_ticks = 2.0f;
+        npc_set_wait_ticks(1.0f);
         npc_suspend_cmdscript();
     }
 }

@@ -98,10 +98,6 @@ struct JmtBowPdata {
     float scale;
 };
 
-
-void fx_resume_emit(unsigned int effect);
-
-
 static float p_decoy_shrink(void);
 static float p_bow_ctrl(void);
 static float p_bow_retract(void);

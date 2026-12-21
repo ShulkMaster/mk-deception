@@ -9,8 +9,6 @@
 #include "runtime/mk_obj.h"
 #include "platform/main_jump.h"
 
-void fx_resume_emit(unsigned int handle);
-
 void nbc_script_debug_point(int arg0, int arg1, float arg2) {}
 
 float bgnd_get_camera_z_pos(void) {

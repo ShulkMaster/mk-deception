@@ -41,7 +41,7 @@ extern struct MkPtr* gusher_list;
 extern int blood_type_list[12];
 
 GusherPdata* start_gusher(
-    GusherStep* steps, void* owner, MkObj* object, int bone,
+    GusherStep* steps, PlyrPdata* owner, MkObj* object, int bone,
     Vec* position, Vec* direction);
 
 int is_blood_disabled(void);
