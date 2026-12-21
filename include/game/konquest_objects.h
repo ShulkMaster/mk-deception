@@ -45,8 +45,7 @@ struct KonquestChildObject {
     Vec base_position;
     Vec base_angles;
     int state;
-    MkHdr* state_object;
-    unsigned int state_object_instance;
+    MkHdrLatch open_proc;
     KonquestWaypoint* path_waypoints;
 };
 

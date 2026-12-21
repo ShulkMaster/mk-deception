@@ -38,9 +38,32 @@
 #include "game/pz_moves.h"
 #include "game/reactions.h"
 
+enum PuzzleReactionCall {
+    PZ_REACTION_PLAYER_SCRIPT = 0,
+    PZ_REACTION_PROCESS,
+    PZ_REACTION_CHARACTER_SCRIPT,
+    PZ_REACTION_OPPONENT_SCRIPT,
+    PZ_REACTION_SHARED_SCRIPT,
+};
+
+enum PuzzlePresentPhase {
+    PZ_PRESENT_HELD = 0,
+    PZ_PRESENT_RECEIVED,
+    PZ_PRESENT_EXPLODE,
+    PZ_PRESENT_GIVEN,
+    PZ_PRESENT_CHANGE_HANDS,
+    PZ_PRESENT_REMOVE,
+};
+
+enum PuzzleProjectilePhase {
+    PZ_PROJECTILE_CHARGING = 0,
+    PZ_PROJECTILE_LAUNCHED,
+    PZ_PROJECTILE_REMOVE,
+};
+
 struct PuzzlePresentState {
     MkHdr hdr;
-    int state;
+    enum PuzzlePresentPhase state;
     PlyrPdata* owner;
 };
 
@@ -48,15 +71,14 @@ struct PuzzleProjectile {
     MkHdr hdr;
     MkObj* object;
     int launch_immediately;
-    int state;
+    unsigned int state;
     MkObj* launch_bone_owner;
     MkObj* target;
     PlyrPdata* owner;
     PlyrPdata* opponent_pdata;
     int timer;
-    unsigned int effect;
+    int effect;
 };
-
 
 struct PuzzleReactionDelayPdata {
     MkHdr hdr;
@@ -64,7 +86,6 @@ struct PuzzleReactionDelayPdata {
     int reaction;
     void* saved_pdata;
 };
-
 
 struct PuzzleSpacingChoice {
     MkProcEntryFn entry;
@@ -75,7 +96,6 @@ struct PuzzleSpacingTable {
     unsigned int count;
     struct PuzzleSpacingChoice choices[15];
 };
-
 
 int g_pz_cam_already_shaking;
 struct PuzzleProjectile* g_global_projectile;
@@ -102,7 +122,6 @@ static float pz_fighter_shove_brush_back(void);
 static float pz_fighter_uppercut_brush_back(void);
 static float p_force_reaction(void);
 static float p_pz_shake_camera(void);
-static float pz_fighter_shove_brush_back_fast(void);
 static float pz_fighter_shove_large_brush_back_fast(void);
 static void pz_fighter_dash_back_fast(void);
 static void pz_fighter_large_dash_back_fast(void);
@@ -112,6 +131,7 @@ static float pz_fighter_present_explode(void);
 static float pz_fighter_present_given(void);
 static float pz_fighter_present_on_attackers_hand(void);
 static float p_present_control(void);
+static void start_present_control(void);
 static float p_pz_fighter_projectile_launcher(void);
 static float pz_fighter_scorpion_attack_start(void);
 static float pz_fighter_jax_attack_start(void);
@@ -125,89 +145,74 @@ static float r_pz_fighter_dizzyfall3_with_holdface(void);
 static float r_pz_fighter_block_lo(void);
 static float r_pz_fighter_block_hi(void);
 
-static const ReactionXferAddress tbl_xfer_addresses[] = {
-    { { 4, (MkProcEntryFn)0x39 }, 0, 0, 0x1 },
-    { { 4, (MkProcEntryFn)0x3A }, 0, 0, 0x1 },
-    { { 4, (MkProcEntryFn)0x3C }, 0, 0, 0x1 },
-    { { 4, (MkProcEntryFn)0x3F }, 0, 0, 0x1 },
-    { { 4, (MkProcEntryFn)0x3E }, 0, 0, 0x1 },
-    { { 1, r_pz_fighter_block_hi }, 0, 0, 0x1 },
-    { { 1, r_pz_fighter_block_lo }, 0, 0, 0x1 },
-    { { 4, (MkProcEntryFn)0x44 }, 0, 0, 0x2 },
-    { { 4, (MkProcEntryFn)0x45 }, 0, 0, 0x2 },
-    { { 4, (MkProcEntryFn)0x46 }, 0, 0, 0x1 },
-    { { 4, (MkProcEntryFn)0x48 }, 0, 0, 0x1 },
-    { { 4, (MkProcEntryFn)0x49 }, 0, 0, 0x1 },
-    { { 4, (MkProcEntryFn)0x4A }, 0, 0, 0x2 },
-    { { 4, (MkProcEntryFn)0x4C }, 0, 0, 0x1 },
-    { { 4, (MkProcEntryFn)0x4D }, 0, 0, 0x1 },
-    { { 4, (MkProcEntryFn)0x4E }, 0, 0, 0x2 },
-    { { 4, (MkProcEntryFn)0x4B }, 0, 0, 0x2 },
-    { { 4, (MkProcEntryFn)0x50 }, 0, 0, 0x1 },
-    { { 4, (MkProcEntryFn)0x51 }, 0, 0, 0x1 },
-    { { 4, (MkProcEntryFn)0x52 }, 0, 0, 0x12 },
-    { { 4, (MkProcEntryFn)0x4F }, 0, 0, 0x1 },
-    { { 1, r_pz_fighter_grinding }, 0, 0, 0x1 },
-    { { 4, (MkProcEntryFn)0x54 }, 0, 0, 0x1 },
-    { { 4, (MkProcEntryFn)0x55 }, 0, 0, 0x1 },
-    { { 4, (MkProcEntryFn)0x58 }, 0, 0, 0x1 },
-    { { 4, (MkProcEntryFn)0x57 }, 0, 0, 0x1 },
-    { { 1, r_pz_fighter_feet3_swept_out }, 0, 0, 0x2 },
-    { { 4, (MkProcEntryFn)0x59 }, 0, 0, 0x1 },
-    { { 4, (MkProcEntryFn)0x5A }, 0, 0, 0x12 },
-    { { 4, (MkProcEntryFn)0x47 }, 0, 0, 0x1 },
-    { { 1, r_pz_fighter_dizzyfall3_with_holdface }, 0, 0, 0x1 },
-    { { 4, (MkProcEntryFn)0x43 }, 0, 0, 0x1 },
-    { { 4, (MkProcEntryFn)0x56 }, 0, 0, 0x1 },
-    { { 1, r_pz_fighter_almost_in_grinder }, 0, 0, 0x1 },
-    { { 1, r_pz_fighter_spear_hit }, 0, 0, 0x12 },
-    { { 1, r_pz_fighter_spear_tug }, 0, 0, 0x12 },
-    { { 4, (MkProcEntryFn)0x53 }, 0, 0, 0x1 },
-    { { 4, (MkProcEntryFn)0x3B }, 0, 0, 0x1 },
-    { { 4, (MkProcEntryFn)0x42 }, 0, 0, 0x1 },
-    { { 4, (MkProcEntryFn)0xB }, 0, 0, 0x2 },
-    { { 4, (MkProcEntryFn)0x9 }, 0, 0, 0x2 },
-    { { 4, (MkProcEntryFn)0xA }, 0, 0, 0x2 },
-    { { 4, (MkProcEntryFn)0xC }, 0, 0, 0x2 },
-    { { 4, (MkProcEntryFn)0x41 }, 3, 0, 0x1 },
-    { { 4, (MkProcEntryFn)0x40 }, 0, 0, 0x1 },
-    { { 4, (MkProcEntryFn)0x38 }, 0, 0, 0x1 },
-    { { 4, (MkProcEntryFn)0x3D }, 0, 0, 0x1 },
-    { { 1, r_pz_ermac_slam }, 0, 0, 0x32 },
-    { { 3, (MkProcEntryFn)0x12 }, 3, 0, 0x12 },
-    { { 3, (MkProcEntryFn)0x11 }, 0, 0, 0x12 },
-    { { 3, (MkProcEntryFn)0x18 }, 0, 0, 0x12 },
-    { { 3, (MkProcEntryFn)0xE }, 5, 0, 0x42 },
-    { { 3, (MkProcEntryFn)0x14 }, 5, 0, 0x12 },
-    { { 3, (MkProcEntryFn)0x19 }, 0, 0, 0x12 },
-    { { 1, pz_fighter_r_null }, 0, 0, 0x1 },
-    { { 3, (MkProcEntryFn)0x15 }, 3, 0, 0x1 },
-    { { 1, r_pz_fighter_rx_get_to_point }, 3, 0, 0x1 },
-};
+static void pz_fighter_make_current_move_preemptable(int priority);
+static struct PuzzleMasterMoveTable* pz_fighter_fetch_master_table_for_move(
+    unsigned int move);
+static int pz_fighter_select_move_from_master_table(
+    unsigned int move, int distance_class, unsigned int* variation);
+static float pz_fighter_rotate_to_camera_hack(unsigned int ticks, int direction);
+static float pz_finish_him_now(void);
 
-static const PuzzleAttackParameters pz_attack_uppercut = {
-    9.0f, 0.1f, 0.9f, 0x00010000, 0x00060008, 3,
-    0.2f, 0.6f, 0.85f, 14.0f, 11.0f, 0, 1, 0, 0,
-};
-static const PuzzleAttackParameters pz_attack_shove = {
-    45.0f, 0.1f, 1.3f, 0x00010001, 0x00070007, 3,
-    0.4f, 0.8f, 1.1f, 55.0f, 47.0f, 1, 0, 0, 0,
-};
-static const PuzzleAttackParameters pz_attack_common = {
-    45.0f, 0.1f, 3.2f, 0x00010001, 0x00070007, 3,
-    0.4f, 0.8f, 1.1f, 55.0f, 47.0f, 0, 1, 0, 0,
-};
-static const PuzzleAttackParameters pz_attack_showoff_punch = {
-    9.0f, 0.1f, 1.15f, 0x00010001, 0x00070007, 3,
-    0.2f, 0.75f, 0.92f, 13.0f, 11.0f, 1, 1, 0, 0,
-};
-static const PuzzleAttackParameters pz_attack_dizzy_punch = {
-    9.0f, 0.1f, 1.15f, 0x00010001, 0x00070007, 3,
-    0.2f, 0.75f, 0.92f, 13.0f, 11.0f, 1, 1, 0, 0,
-};
-static const PuzzleAttackParameters pz_attack_footstomp = {
-    27.0f, 0.1f, 0.85f, 0x00120000, 0x00120007, 3,
-    0.2f, 0.6f, 0.8f, 33.0f, 18.0f, 1, 0, 2, 1,
+static const ReactionXferAddress tbl_xfer_addresses[] = {
+    { { PZ_REACTION_SHARED_SCRIPT, (MkProcEntryFn)0x39 }, 0, 0, 0x1 },
+    { { PZ_REACTION_SHARED_SCRIPT, (MkProcEntryFn)0x3A }, 0, 0, 0x1 },
+    { { PZ_REACTION_SHARED_SCRIPT, (MkProcEntryFn)0x3C }, 0, 0, 0x1 },
+    { { PZ_REACTION_SHARED_SCRIPT, (MkProcEntryFn)0x3F }, 0, 0, 0x1 },
+    { { PZ_REACTION_SHARED_SCRIPT, (MkProcEntryFn)0x3E }, 0, 0, 0x1 },
+    { { PZ_REACTION_PROCESS, r_pz_fighter_block_hi }, 0, 0, 0x1 },
+    { { PZ_REACTION_PROCESS, r_pz_fighter_block_lo }, 0, 0, 0x1 },
+    { { PZ_REACTION_SHARED_SCRIPT,
+        (MkProcEntryFn)PZ_SHARED_SCRIPT_BOMB_REACTION_FAR }, 0, 0, 0x2 },
+    { { PZ_REACTION_SHARED_SCRIPT,
+        (MkProcEntryFn)PZ_SHARED_SCRIPT_BOMB_REACTION_NEAR }, 0, 0, 0x2 },
+    { { PZ_REACTION_SHARED_SCRIPT, (MkProcEntryFn)0x46 }, 0, 0, 0x1 },
+    { { PZ_REACTION_SHARED_SCRIPT, (MkProcEntryFn)0x48 }, 0, 0, 0x1 },
+    { { PZ_REACTION_SHARED_SCRIPT, (MkProcEntryFn)0x49 }, 0, 0, 0x1 },
+    { { PZ_REACTION_SHARED_SCRIPT, (MkProcEntryFn)0x4A }, 0, 0, 0x2 },
+    { { PZ_REACTION_SHARED_SCRIPT, (MkProcEntryFn)0x4C }, 0, 0, 0x1 },
+    { { PZ_REACTION_SHARED_SCRIPT, (MkProcEntryFn)0x4D }, 0, 0, 0x1 },
+    { { PZ_REACTION_SHARED_SCRIPT, (MkProcEntryFn)0x4E }, 0, 0, 0x2 },
+    { { PZ_REACTION_SHARED_SCRIPT, (MkProcEntryFn)0x4B }, 0, 0, 0x2 },
+    { { PZ_REACTION_SHARED_SCRIPT, (MkProcEntryFn)0x50 }, 0, 0, 0x1 },
+    { { PZ_REACTION_SHARED_SCRIPT, (MkProcEntryFn)0x51 }, 0, 0, 0x1 },
+    { { PZ_REACTION_SHARED_SCRIPT, (MkProcEntryFn)0x52 }, 0, 0, 0x12 },
+    { { PZ_REACTION_SHARED_SCRIPT, (MkProcEntryFn)0x4F }, 0, 0, 0x1 },
+    { { PZ_REACTION_PROCESS, r_pz_fighter_grinding }, 0, 0, 0x1 },
+    { { PZ_REACTION_SHARED_SCRIPT, (MkProcEntryFn)0x54 }, 0, 0, 0x1 },
+    { { PZ_REACTION_SHARED_SCRIPT, (MkProcEntryFn)0x55 }, 0, 0, 0x1 },
+    { { PZ_REACTION_SHARED_SCRIPT, (MkProcEntryFn)0x58 }, 0, 0, 0x1 },
+    { { PZ_REACTION_SHARED_SCRIPT, (MkProcEntryFn)0x57 }, 0, 0, 0x1 },
+    { { PZ_REACTION_PROCESS, r_pz_fighter_feet3_swept_out }, 0, 0, 0x2 },
+    { { PZ_REACTION_SHARED_SCRIPT, (MkProcEntryFn)0x59 }, 0, 0, 0x1 },
+    { { PZ_REACTION_SHARED_SCRIPT, (MkProcEntryFn)0x5A }, 0, 0, 0x12 },
+    { { PZ_REACTION_SHARED_SCRIPT, (MkProcEntryFn)0x47 }, 0, 0, 0x1 },
+    { { PZ_REACTION_PROCESS, r_pz_fighter_dizzyfall3_with_holdface }, 0, 0, 0x1 },
+    { { PZ_REACTION_SHARED_SCRIPT, (MkProcEntryFn)0x43 }, 0, 0, 0x1 },
+    { { PZ_REACTION_SHARED_SCRIPT, (MkProcEntryFn)0x56 }, 0, 0, 0x1 },
+    { { PZ_REACTION_PROCESS, r_pz_fighter_almost_in_grinder }, 0, 0, 0x1 },
+    { { PZ_REACTION_PROCESS, r_pz_fighter_spear_hit }, 0, 0, 0x12 },
+    { { PZ_REACTION_PROCESS, r_pz_fighter_spear_tug }, 0, 0, 0x12 },
+    { { PZ_REACTION_SHARED_SCRIPT, (MkProcEntryFn)0x53 }, 0, 0, 0x1 },
+    { { PZ_REACTION_SHARED_SCRIPT, (MkProcEntryFn)0x3B }, 0, 0, 0x1 },
+    { { PZ_REACTION_SHARED_SCRIPT, (MkProcEntryFn)0x42 }, 0, 0, 0x1 },
+    { { PZ_REACTION_SHARED_SCRIPT, (MkProcEntryFn)0xB }, 0, 0, 0x2 },
+    { { PZ_REACTION_SHARED_SCRIPT, (MkProcEntryFn)0x9 }, 0, 0, 0x2 },
+    { { PZ_REACTION_SHARED_SCRIPT, (MkProcEntryFn)0xA }, 0, 0, 0x2 },
+    { { PZ_REACTION_SHARED_SCRIPT, (MkProcEntryFn)0xC }, 0, 0, 0x2 },
+    { { PZ_REACTION_SHARED_SCRIPT, (MkProcEntryFn)0x41 }, 3, 0, 0x1 },
+    { { PZ_REACTION_SHARED_SCRIPT, (MkProcEntryFn)0x40 }, 0, 0, 0x1 },
+    { { PZ_REACTION_SHARED_SCRIPT, (MkProcEntryFn)0x38 }, 0, 0, 0x1 },
+    { { PZ_REACTION_SHARED_SCRIPT, (MkProcEntryFn)0x3D }, 0, 0, 0x1 },
+    { { PZ_REACTION_PROCESS, r_pz_ermac_slam }, 0, 0, 0x32 },
+    { { PZ_REACTION_OPPONENT_SCRIPT, (MkProcEntryFn)0x12 }, 3, 0, 0x12 },
+    { { PZ_REACTION_OPPONENT_SCRIPT, (MkProcEntryFn)0x11 }, 0, 0, 0x12 },
+    { { PZ_REACTION_OPPONENT_SCRIPT, (MkProcEntryFn)0x18 }, 0, 0, 0x12 },
+    { { PZ_REACTION_OPPONENT_SCRIPT, (MkProcEntryFn)0xE }, 5, 0, 0x42 },
+    { { PZ_REACTION_OPPONENT_SCRIPT, (MkProcEntryFn)0x14 }, 5, 0, 0x12 },
+    { { PZ_REACTION_OPPONENT_SCRIPT, (MkProcEntryFn)0x19 }, 0, 0, 0x12 },
+    { { PZ_REACTION_PROCESS, pz_fighter_r_null }, 0, 0, 0x1 },
+    { { PZ_REACTION_OPPONENT_SCRIPT, (MkProcEntryFn)0x15 }, 3, 0, 0x1 },
+    { { PZ_REACTION_PROCESS, r_pz_fighter_rx_get_to_point }, 3, 0, 0x1 },
 };
 
 MkProcEntryFn pz_fighter_tbl[3] = {
@@ -215,90 +220,6 @@ MkProcEntryFn pz_fighter_tbl[3] = {
     pz_fighter_present_given,
     pz_fighter_present_explode,
 };
-
-static struct PuzzleSpacingTable pz_spacing_table = {
-    2,
-    {
-        {pz_fighter_uppercut_brush_back, 30, 0},
-        {pz_fighter_shove_brush_back, 100, 0},
-    },
-};
-
-static inline void pz_fighter_create_projectile(
-    struct PuzzleProjectile** projectile_out) {
-    struct PuzzleProjectile* projectile = 0;
-
-    if (_create_mkproc_generic_tinystack(
-            0xC001, 0x1F, p_pz_fighter_projectile_launcher,
-            sizeof(struct PuzzleProjectile), &projectile) != 0 &&
-        projectile != 0) {
-        MkPfx* effect;
-        projectile->object =
-            g_pz_fighters_engine.projectile_objects[plyr_pdata->plyr_num];
-        projectile->object->flags.airborne = 1;
-        projectile->object->flags.gravity_enabled = 1;
-        projectile->object->pos_vel.z = 0.0f;
-        projectile->object->pos_vel.y = 0.0f;
-        projectile->object->pos_vel.x = 0.0f;
-        projectile->object->pos.value.z = 0.0f;
-        projectile->object->pos.value.y = 0.0f;
-        projectile->object->pos.value.x = 0.0f;
-        projectile->launch_immediately = 0;
-        projectile->state = 0;
-        projectile->timer = 5000;
-        projectile->launch_bone_owner = plyr_obj;
-        projectile->target = his_obj;
-        projectile->owner = plyr_pdata;
-        projectile->opponent_pdata = his_pdata;
-        if (projectile->owner->character_id != 6) {
-            projectile->effect = fx_by_owner("fireball_fx", 4);
-        } else {
-            projectile->effect = fx_by_owner("green_fireball_fx", 4);
-        }
-        fx_reset(projectile->effect);
-        effect = pfx_from_handle(projectile->effect);
-        pfx_bind_render_to_obj(effect, projectile->object, 0);
-        if (projectile->owner->character_id != 6) {
-            resume_effect("fireball_fx");
-        } else {
-            resume_effect("green_fireball_fx");
-        }
-        g_global_projectile = projectile;
-    }
-    *projectile_out = projectile;
-}
-
-static inline int select_scripted_move(
-    unsigned int move_index,
-    int distance_class,
-    unsigned short roll) {
-    struct PuzzleCharacterMoveTable* table =
-        &g_pz_fighter_tables.characters[move_index];
-    unsigned int index;
-
-    for (index = 0; index < table->count; index++) {
-        if (roll < table->moves[index].chance &&
-            (table->moves[index].conditions & distance_class) != 0) {
-            return table->moves[index].script_move;
-        }
-    }
-
-    for (index = 0; index < table->count; index++) {
-        if ((table->moves[index].conditions & 1) != 0) {
-            return table->moves[index].script_move;
-        }
-    }
-    return table->moves[0].script_move;
-}
-
-
-#define PZ_RUN_SHARED_FIGHTER_SCRIPT(script_index)                              \
-    do {                                                                        \
-        active_cmdscript->unk28 = (script_index);                               \
-        r_pz_call_script_function();                                            \
-        aproc->vtbl->jump_sleep(pz_fighter_exit, 0.0f);                         \
-    } while (0)
-
 
 float r_pz_call_script_function(void) {
     cmdscript_reset_stack();
@@ -344,6 +265,22 @@ float pz_fighter_clear_out_external_forces(void) {
     return 0.0f;
 }
 
+static float pz_fighter_rotate_to_camera_hack(unsigned int ticks, int direction) {
+    unsigned int tick;
+
+    for (tick = 0; tick < ticks; tick++) {
+        if (plyr_pdata->plyr_num == 1) {
+            plyr_obj->ang.y += 3.1415927f / (float)(ticks * 2) * (float)direction;
+        } else {
+            plyr_obj->ang.y -= 3.1415927f / (float)(ticks * 2) * (float)direction;
+        }
+        ani_1_frame();
+        _mkproc_sleep_ticks = 1.0f;
+        aproc->vtbl->sleep();
+    }
+    return 0.0f;
+}
+
 void pz_fighter_allow_continuation(void) {
     g_pz_fighters_engine.fighter_move.easy_continuation = 0;
     g_pz_fighters_engine.fighter_move.continuation_allowed = 1;
@@ -372,7 +309,7 @@ static float p_present_control(void) {
     Vec bone_b;
 
     switch (present->state) {
-    case 0:
+    case PZ_PRESENT_HELD:
         get_bone_world_pos(
             present->owner->plyr_info->mirror_a,
             0x1A, &bone_a);
@@ -390,10 +327,10 @@ static float p_present_control(void) {
         unhide_obj(g_pz_fighters_engine.present_object);
         g_pz_fighters_engine.present_object->flags.airborne = 1;
         return 1.0f;
-    case 3:
-        present->state = 4;
+    case PZ_PRESENT_GIVEN:
+        present->state = PZ_PRESENT_CHANGE_HANDS;
         l_blend_ticks = 5;
-    case 4:
+    case PZ_PRESENT_CHANGE_HANDS:
         get_bone_world_pos(
             present->owner->his_plyr_pdata
                 ->plyr_info->mirror_a,
@@ -423,10 +360,10 @@ static float p_present_control(void) {
             correction.z + g_pz_fighters_engine.present_object->pos.value.z;
         update_mkobj(g_pz_fighters_engine.present_object);
         if (--l_blend_ticks == 0) {
-            present->state = 1;
+            present->state = PZ_PRESENT_RECEIVED;
         }
         return 1.0f;
-    case 1:
+    case PZ_PRESENT_RECEIVED:
         get_bone_world_pos(
             present->owner->his_plyr_pdata
                 ->plyr_info->mirror_a,
@@ -444,7 +381,7 @@ static float p_present_control(void) {
         g_pz_fighters_engine.present_object->pos.value.z = offset.z + bone_a.z;
         update_mkobj(g_pz_fighters_engine.present_object);
         return 1.0f;
-    case 2:
+    case PZ_PRESENT_EXPLODE:
         snd_req(0x1B12);
         hide_obj(g_pz_fighters_engine.present_object);
         bgnd_launch_fx_at_position(
@@ -459,7 +396,7 @@ static float p_present_control(void) {
             g_pz_fighters_engine.present_object->pos.value.z);
         g_pz_fighters_engine.present = 0;
         return -1.0f;
-    case 5:
+    case PZ_PRESENT_REMOVE:
         hide_obj(g_pz_fighters_engine.present_object);
         g_pz_fighters_engine.present = 0;
         return -1.0f;
@@ -468,37 +405,41 @@ static float p_present_control(void) {
     }
 }
 
+static void start_present_control(void) {
+    struct PuzzlePresentState* present = 0;
+
+    if (_create_mkproc_generic_tinystack(
+            PZ_FIGHTER_PROC_PID, 0x1F, p_present_control,
+            sizeof(struct PuzzlePresentState), &present) != 0 &&
+        present != 0) {
+        present->state = PZ_PRESENT_HELD;
+        g_pz_fighters_engine.present = present;
+        present->owner = plyr_pdata;
+    }
+}
+
 void pz_fighter_kill_present(void) {
     if (g_pz_fighters_engine.present == 0) {
         return;
     }
-    g_pz_fighters_engine.present->state = 5;
+    g_pz_fighters_engine.present->state = PZ_PRESENT_REMOVE;
 }
 
 static float pz_fighter_present_on_attackers_hand(void) {
-    struct PuzzlePresentState* present = 0;
-
-    if (_create_mkproc_generic_tinystack(
-            0xC001, 0x1F, p_present_control,
-            sizeof(struct PuzzlePresentState), &present) != 0 &&
-        present != 0) {
-        present->state = 0;
-        g_pz_fighters_engine.present = present;
-        present->owner = plyr_pdata;
-    }
+    start_present_control();
     return 0.0f;
 }
 
 static float pz_fighter_present_given(void) {
     if (g_pz_fighters_engine.present != 0) {
-        g_pz_fighters_engine.present->state = 3;
+        g_pz_fighters_engine.present->state = PZ_PRESENT_GIVEN;
     }
     return 0.0f;
 }
 
 static float pz_fighter_present_explode(void) {
     if (g_pz_fighters_engine.present != 0) {
-        g_pz_fighters_engine.present->state = 2;
+        g_pz_fighters_engine.present->state = PZ_PRESENT_EXPLODE;
     }
     return 0.0f;
 }
@@ -519,14 +460,11 @@ static float r_pz_fighter_block_hi(void) {
     xfer_proc(plyr_anim_proc, p_animate);
     plyr_anim_pdata->step = 1.0f;
     force_forward(0.01f, 6, 0.5f, 3);
-    for (;;) {
+    do {
         nudge_towards_him(0.2f);
         _mkproc_sleep_ticks = 1.0f;
         aproc->vtbl->sleep();
-        if ((plyr_pdata->state & 0x800) == 0 || his_pdata->state == 0) {
-            break;
-        }
-    }
+    } while ((plyr_pdata->state & 0x800) != 0 && his_pdata->state != 0);
     aproc->vtbl->jump_sleep(p_plyr_pz_fighter_entry, 0.0f);
     return 0.0f;
 }
@@ -830,11 +768,11 @@ void pz_fighter_reaction_xfer_him(int reaction) {
         unfreeze_player();
     }
     xfer_proc(plyr_anim_proc, p_anim_idle);
-    if (reaction != 0x2D && g_pz_fighters_engine.present != 0) {
-        g_pz_fighters_engine.present->state = 5;
+    if (reaction != PZ_REACT_PRESENT && g_pz_fighters_engine.present != 0) {
+        g_pz_fighters_engine.present->state = PZ_PRESENT_REMOVE;
     }
-    if (reaction != 4 && g_global_projectile != 0) {
-        g_global_projectile->state = 2;
+    if (reaction != PZ_REACT_FIREBALL && g_global_projectile != 0) {
+        g_global_projectile->state = PZ_PROJECTILE_REMOVE;
     }
     run_reaction_cleanup_function(plyr_pdata);
 
@@ -851,16 +789,16 @@ void pz_fighter_reaction_xfer_him(int reaction) {
     set_my_state(0x600);
     swap_active_plyr_proc();
 
-    if (dispatch.call_type == 4) {
+    if (dispatch.call_type == PZ_REACTION_SHARED_SCRIPT) {
         script->unk28 = (int)dispatch.entry;
         xfer_player_proc(opponent_proc, r_pz_call_script_function);
-    } else if (dispatch.call_type == 0) {
+    } else if (dispatch.call_type == PZ_REACTION_PLAYER_SCRIPT) {
         script->unk28 = (int)dispatch.entry;
         xfer_player_proc(opponent_proc, r_call_player_script_function);
-    } else if (dispatch.call_type == 2) {
+    } else if (dispatch.call_type == PZ_REACTION_CHARACTER_SCRIPT) {
         script->unk28 = (int)dispatch.entry;
         xfer_player_proc(opponent_proc, r_call_character_cmo_function);
-    } else if (dispatch.call_type == 3) {
+    } else if (dispatch.call_type == PZ_REACTION_OPPONENT_SCRIPT) {
         script->unk28 = (int)dispatch.entry;
         xfer_player_proc(
             opponent_proc, r_call_other_pz_player_char_script_function);
@@ -885,7 +823,7 @@ void pz_fighter_force_reaction_in_ticks(int reaction, int ticks) {
     struct PuzzleReactionDelayPdata* pdata;
 
     if (_create_mkproc_generic_tinystack(
-            0xC001, 0x1F, p_force_reaction,
+            PZ_FIGHTER_PROC_PID, 0x1F, p_force_reaction,
             sizeof(struct PuzzleReactionDelayPdata), &pdata) != 0 &&
         pdata != 0) {
         pdata->ticks = ticks;
@@ -921,7 +859,6 @@ float pz_fighter_exit(void) {
 float pz_fighter_superman_move(void) {
     int ticks;
     int reached = 0;
-    void* object;
 
     init_air_move_no_aniproc();
     head_tracking_off();
@@ -941,60 +878,61 @@ float pz_fighter_superman_move(void) {
     }
     stop_me();
     if (reached == 1) {
-        pz_fighter_reaction_xfer_him(0x27);
+        pz_fighter_reaction_xfer_him(PZ_REACT_SUPERMAN);
     }
     ani_to_frame_x(37.0f);
     plyr_obj->flags.launched = 1;
-    object = plyr_obj != 0 ? as_mkhdr((MkHdr*)plyr_obj) : 0;
-    update_bone_hierarchy(object);
-    object = plyr_obj != 0 ? as_mkhdr((MkHdr*)plyr_obj) : 0;
-    ground_me(object);
+    update_bone_hierarchy(plyr_obj != 0 ? as_mkhdr(&plyr_obj->hdr) : 0);
+    ground_me(plyr_obj != 0 ? as_mkhdr(&plyr_obj->hdr) : 0);
     ani_to_end();
     aproc->vtbl->jump_sleep(pz_fighter_exit, 0.0f);
     return 0.0f;
 }
 
 static float pz_fighter_uppercut_brush_back(void) {
-    PuzzleAttackParameters attack = pz_attack_uppercut;
+    PuzzleAttackParameters attack = {
+        9.0f, 0.1f, 0.9f, 0x00010000, 0x00060008, 3,
+        0.2f, 0.6f, 0.85f, 14.0f, 11.0f, 0, 1, 0, 0,
+    };
 
-    pz_fighter_attack(pz_shared_ani[PZ_ANI_UPPERCUT_BRUSH_BACK], &attack, 8);
+    pz_fighter_attack(
+        pz_shared_ani[PZ_ANI_UPPERCUT_BRUSH_BACK], &attack, PZ_REACT_UPPERCUT);
     slow_ani_x(0.3f, 17.0f);
     ani_to_end();
     return 0.0f;
 }
 
 static float pz_fighter_shove_brush_back(void) {
-    pz_fighter_shove_brush_back_fast();
+    PuzzleAttackParameters attack = {
+        45.0f, 0.1f, 1.3f, 0x00010001, 0x00070007, 3,
+        0.4f, 0.8f, 1.1f, 55.0f, 47.0f, 1, 0, 0, 0,
+    };
+    struct PuzzleFighterMove* move = pz_get_fighter_move();
+
+    move->active_flags |= PZ_FIGHTER_REACTION_ENABLED;
+    pz_fighter_attack(
+        pz_shared_ani[PZ_ANI_SHOVE], &attack, PZ_REACT_SHOVE);
+    ani_to_end();
     return 0.0f;
 }
 
 float pz_fighter_shove(void) {
     plyr_pdata->state = 0x120B;
-    pz_fighter_shove_brush_back_fast();
+    pz_fighter_shove_brush_back();
     aproc->vtbl->jump_sleep(pz_fighter_exit, 0.0f);
     return 0.0f;
 }
 
-static float pz_fighter_shove_brush_back_fast(void) {
-    PuzzleAttackParameters attack;
-    struct PuzzleFighterMove* move;
-
-    attack = pz_attack_shove;
-    move = pz_get_fighter_move();
-    move->active_flags |= 1;
-    pz_fighter_attack(pz_shared_ani[PZ_ANI_SHOVE], &attack, 0x14);
-    ani_to_end();
-    return 0.0f;
-}
-
 static float pz_fighter_shove_large_brush_back_fast(void) {
-    PuzzleAttackParameters attack;
-    struct PuzzleFighterMove* move;
+    PuzzleAttackParameters attack = {
+        45.0f, 0.1f, 3.2f, 0x00010001, 0x00070007, 3,
+        0.4f, 0.8f, 1.1f, 55.0f, 47.0f, 0, 1, 0, 0,
+    };
+    struct PuzzleFighterMove* move = pz_get_fighter_move();
 
-    attack = pz_attack_common;
-    move = pz_get_fighter_move();
-    move->active_flags |= 1;
-    pz_fighter_attack(pz_shared_ani[PZ_ANI_SHOVE], &attack, 0x24);
+    move->active_flags |= PZ_FIGHTER_REACTION_ENABLED;
+    pz_fighter_attack(
+        pz_shared_ani[PZ_ANI_SHOVE], &attack, PZ_REACT_LARGE_SHOVE);
     ani_to_end();
     return 0.0f;
 }
@@ -1122,6 +1060,13 @@ float pz_fighter_dash_back(void) {
 }
 
 void pz_fighter_create_space_between_fighters(void) {
+    static struct PuzzleSpacingTable theTable = {
+        2,
+        {
+            {pz_fighter_uppercut_brush_back, 30, 0},
+            {pz_fighter_shove_brush_back, 100, 0},
+        },
+    };
     unsigned int roll = randu0(100);
     float player_distance = xz_distance_between_players();
     float home_distance =
@@ -1135,9 +1080,9 @@ void pz_fighter_create_space_between_fighters(void) {
         pz_fighter_back_flip();
         return;
     }
-    for (index = 0; index < pz_spacing_table.count; index++) {
-        if (roll < pz_spacing_table.choices[index].threshold) {
-            pz_spacing_table.choices[index].entry();
+    for (index = 0; index < theTable.count; index++) {
+        if (roll < theTable.choices[index].threshold) {
+            theTable.choices[index].entry();
             return;
         }
     }
@@ -1151,7 +1096,7 @@ void pz_fighter_step_throw_into_check(void) {
     blend_to_ani(shared_ani[SHARED_ANI_STEP_THROW_INTO], 3, 0.1f);
     plyr_anim_pdata->step = 1.6f;
     ani_to_frame_x(8.0f);
-    pz_fighter_ani_attack(10.0f, 0x12, 9.0f, 1.0f, 2);
+    pz_fighter_ani_attack(10.0f, PZ_REACT_STEP_THROW, 9.0f, 1.0f, 2);
     set_both_face_opponent_flags();
 }
 
@@ -1186,36 +1131,48 @@ void pz_fighter_shaking(void) {
 }
 
 float pz_fighter_perform_taunt(void) {
-    PZ_RUN_SHARED_FIGHTER_SCRIPT(0x30);
+    active_cmdscript->unk28 = PZ_SHARED_SCRIPT_TAUNT;
+    r_pz_call_script_function();
+    aproc->vtbl->jump_sleep(pz_fighter_exit, 0.0f);
     return 0.0f;
 }
 
 float pz_fighter_execute_point(void) {
     head_tracking_off();
-    PZ_RUN_SHARED_FIGHTER_SCRIPT(0x31);
+    active_cmdscript->unk28 = PZ_SHARED_SCRIPT_POINT;
+    r_pz_call_script_function();
+    aproc->vtbl->jump_sleep(pz_fighter_exit, 0.0f);
     return 0.0f;
 }
 
 float pz_fighter_execute_point_no_space_check(void) {
     head_tracking_off();
-    PZ_RUN_SHARED_FIGHTER_SCRIPT(0x33);
+    active_cmdscript->unk28 = PZ_SHARED_SCRIPT_POINT_NO_SPACE_CHECK;
+    r_pz_call_script_function();
+    aproc->vtbl->jump_sleep(pz_fighter_exit, 0.0f);
     return 0.0f;
 }
 
 float pz_fighter_execute_R_coming_down(void) {
     head_tracking_off();
-    PZ_RUN_SHARED_FIGHTER_SCRIPT(0x34);
+    active_cmdscript->unk28 = PZ_SHARED_SCRIPT_R_COMING_DOWN;
+    r_pz_call_script_function();
+    aproc->vtbl->jump_sleep(pz_fighter_exit, 0.0f);
     return 0.0f;
 }
 
 static float pz_fighter_execute_distracts_and_hit(void) {
     head_tracking_off();
-    PZ_RUN_SHARED_FIGHTER_SCRIPT(0x32);
+    active_cmdscript->unk28 = PZ_SHARED_SCRIPT_DISTRACT_AND_HIT;
+    r_pz_call_script_function();
+    aproc->vtbl->jump_sleep(pz_fighter_exit, 0.0f);
     return 0.0f;
 }
 
 float pz_fighter_execute_point_reaction_no_space(void) {
-    PZ_RUN_SHARED_FIGHTER_SCRIPT(0x36);
+    active_cmdscript->unk28 = PZ_SHARED_SCRIPT_POINT_REACTION_NO_SPACE;
+    r_pz_call_script_function();
+    aproc->vtbl->jump_sleep(pz_fighter_exit, 0.0f);
     return 0.0f;
 }
 
@@ -1243,10 +1200,14 @@ int pz_fighter_distance_check_wo_super_check(void) {
 }
 
 float pz_fighter_back_and_forth_showoff(void) {
-    PuzzleAttackParameters attack = pz_attack_showoff_punch;
+    PuzzleAttackParameters attack = {
+        9.0f, 0.1f, 1.15f, 0x00010001, 0x00070007, 3,
+        0.2f, 0.75f, 0.92f, 13.0f, 11.0f, 1, 1, 0, 0,
+    };
 
     head_tracking_off();
-    pz_fighter_attack(pz_shared_ani[PZ_ANI_DIZZY_PUNCH], &attack, 0x1D);
+    pz_fighter_attack(
+        pz_shared_ani[PZ_ANI_DIZZY_PUNCH], &attack, PZ_REACT_SHOWOFF_PUNCH);
     pz_fighter_check_breakout();
     ani_to_frame_x(22.0f);
     aproc->vtbl->jump_sleep(pz_fighter_exit, 0.0f);
@@ -1254,10 +1215,14 @@ float pz_fighter_back_and_forth_showoff(void) {
 }
 
 float pz_fighter_punch_dizzyfall(void) {
-    PuzzleAttackParameters attack = pz_attack_dizzy_punch;
+    PuzzleAttackParameters attack = {
+        9.0f, 0.1f, 1.15f, 0x00010001, 0x00070007, 3,
+        0.2f, 0.75f, 0.92f, 13.0f, 11.0f, 1, 1, 0, 0,
+    };
 
     head_tracking_off();
-    pz_fighter_attack(pz_shared_ani[PZ_ANI_DIZZY_PUNCH], &attack, 0x11);
+    pz_fighter_attack(
+        pz_shared_ani[PZ_ANI_DIZZY_PUNCH], &attack, PZ_REACT_DIZZY_PUNCH);
     pz_fighter_check_breakout();
     ani_to_frame_x(22.0f);
     aproc->vtbl->jump_sleep(pz_fighter_exit, 0.0f);
@@ -1265,12 +1230,15 @@ float pz_fighter_punch_dizzyfall(void) {
 }
 
 float pz_fighter_footstomp(void) {
-    PuzzleAttackParameters attack;
+    PuzzleAttackParameters attack = {
+        27.0f, 0.1f, 0.85f, 0x00120000, 0x00120007, 3,
+        0.2f, 0.6f, 0.8f, 33.0f, 18.0f, 1, 0, 2, 1,
+    };
 
-    attack = pz_attack_footstomp;
     init_ground_move();
-    pz_fighter_force_reaction_in_ticks(0x20, 22);
-    pz_fighter_attack(pz_shared_ani[PZ_ANI_FOOTSTOMP], &attack, 0x20);
+    pz_fighter_force_reaction_in_ticks(PZ_REACT_FOOTSTOMP, 22);
+    pz_fighter_attack(
+        pz_shared_ani[PZ_ANI_FOOTSTOMP], &attack, PZ_REACT_FOOTSTOMP);
     ani_to_frame_x(34.0f);
     aproc->vtbl->jump_sleep(pz_fighter_exit, 0.0f);
     return 0.0f;
@@ -1279,8 +1247,8 @@ float pz_fighter_footstomp(void) {
 float pz_fighter_give_present(void) {
     head_tracking_off();
     init_ground_move();
-    pz_fighter_force_reaction_in_ticks(0x2D, 30);
-    active_cmdscript->unk28 = 0x37;
+    pz_fighter_force_reaction_in_ticks(PZ_REACT_PRESENT, 30);
+    active_cmdscript->unk28 = PZ_SHARED_SCRIPT_GIVE_PRESENT;
     r_pz_call_script_function();
     aproc->vtbl->jump_sleep(p_plyr_pz_fighter_entry, 0.0f);
     return 0.0f;
@@ -1299,50 +1267,30 @@ void pz_fighter_register_move(
         }
         return;
     case 1:
-        index = g_pz_fighter_tables.characters[character].count;
+        index = g_pz_fighter_tables.master_tables[character].count;
         if (index < 15) {
-            g_pz_fighter_tables.characters[character]
+            g_pz_fighter_tables.master_tables[character]
                 .moves[index].script_move = move;
-            g_pz_fighter_tables.characters[character]
-                .moves[g_pz_fighter_tables.characters[character].count]
+            g_pz_fighter_tables.master_tables[character]
+                .moves[g_pz_fighter_tables.master_tables[character].count]
                 .chance = parameter1;
-            g_pz_fighter_tables.characters[character]
-                .moves[g_pz_fighter_tables.characters[character].count]
+            g_pz_fighter_tables.master_tables[character]
+                .moves[g_pz_fighter_tables.master_tables[character].count]
                 .conditions = parameter2;
-            g_pz_fighter_tables.characters[character].count++;
+            g_pz_fighter_tables.master_tables[character].count++;
         }
         return;
     }
 }
 
 float pz_fighter_round_victory(void) {
-    unsigned int frame;
-
     xfer_proc(plyr_anim_proc, p_anim_idle);
     head_tracking_off();
     blend_to_ani(pz_shared_ani[PZ_ANI_ROUND_VICTORY], 3, 0.1f);
     set_ani_speed(0.75f);
-    for (frame = 0; frame < 32; frame++) {
-        if (plyr_pdata->plyr_num == 1) {
-            plyr_obj->ang.y += 0.049087387f;
-        } else {
-            plyr_obj->ang.y -= 0.049087387f;
-        }
-        ani_1_frame();
-        _mkproc_sleep_ticks = 1.0f;
-        aproc->vtbl->sleep();
-    }
+    pz_fighter_rotate_to_camera_hack(32, 1);
     ani_to_frame_x(184.0f);
-    for (frame = 0; frame < 16; frame++) {
-        if (plyr_pdata->plyr_num == 1) {
-            plyr_obj->ang.y += -0.09817477f;
-        } else {
-            plyr_obj->ang.y -= -0.09817477f;
-        }
-        ani_1_frame();
-        _mkproc_sleep_ticks = 1.0f;
-        aproc->vtbl->sleep();
-    }
+    pz_fighter_rotate_to_camera_hack(16, -1);
     aproc->vtbl->jump_sleep(p_plyr_pz_fighter_entry, 0.0f);
     return 0.0f;
 }
@@ -1374,8 +1322,7 @@ static float pz_fighter_peak(void) {
     blend_to_ani(pz_shared_ani[PZ_ANI_PEAK], flags, 0.1f);
     set_ani_speed(1.1f);
     ani_to_frame_x(46.0f);
-    g_pz_fighters_engine.fighter_move.has_followup = 1;
-    g_pz_fighters_engine.fighter_move.mode = 2;
+    pz_fighter_make_current_move_preemptable(3);
     ani_to_blend_frame(10.0f);
     blend_to_stance(0.1f);
     aproc->vtbl->jump_sleep(p_plyr_pz_fighter_entry, 0.0f);
@@ -1410,12 +1357,10 @@ float pz_fighter_big_time_happy(void) {
     plyr_obj->flags.moving = 0;
     blend_to_ani(pz_shared_ani[PZ_ANI_HAPPY_START], flags, 0.1f);
     set_ani_speed(0.8f);
-    loop = 0;
-    do {
+    for (loop = 0; loop < 3; loop++) {
         blend_to_ani(pz_shared_ani[PZ_ANI_HAPPY_LOOP], flags, 0.1f);
         ani_to_end();
-        loop++;
-    } while (loop < 3);
+    }
     blend_to_ani(pz_shared_ani[PZ_ANI_HAPPY_END], flags, 0.1f);
     ani_to_blend_frame(10.0f);
     blend_to_stance(0.05f);
@@ -1511,33 +1456,13 @@ static float pz_fighter_workthecrowd(void) {
 }
 
 float pz_fighter_round_failure(void) {
-    unsigned int frame;
-
     head_tracking_off();
     xfer_proc(plyr_anim_proc, p_anim_idle);
     blend_to_ani(pz_shared_ani[PZ_ANI_ROUND_FAILURE], 3, 0.1f);
     set_ani_speed(0.75f);
-    for (frame = 0; frame < 32; frame++) {
-        if (plyr_pdata->plyr_num == 1) {
-            plyr_obj->ang.y += 0.049087387f;
-        } else {
-            plyr_obj->ang.y -= 0.049087387f;
-        }
-        ani_1_frame();
-        _mkproc_sleep_ticks = 1.0f;
-        aproc->vtbl->sleep();
-    }
+    pz_fighter_rotate_to_camera_hack(32, 1);
     ani_to_frame_x(154.0f);
-    for (frame = 0; frame < 16; frame++) {
-        if (plyr_pdata->plyr_num == 1) {
-            plyr_obj->ang.y += -0.09817477f;
-        } else {
-            plyr_obj->ang.y -= -0.09817477f;
-        }
-        ani_1_frame();
-        _mkproc_sleep_ticks = 1.0f;
-        aproc->vtbl->sleep();
-    }
+    pz_fighter_rotate_to_camera_hack(16, -1);
     aproc->vtbl->jump_sleep(p_plyr_pz_fighter_entry, 0.0f);
     return 0.0f;
 }
@@ -1846,8 +1771,7 @@ float pz_fighter_wipe_blood_off(void) {
     plyr_bleed_medium_cycle(plyr_pdata, 0x18);
     plyr_bleed_medium_cycle(plyr_pdata, 0x1A);
     ani_to_frame_x(80.0f);
-    plyr_bleed_medium_cycle(plyr_pdata, 0x18);
-    plyr_bleed_medium_cycle(plyr_pdata, 0x19);
+    pz_fighter_wipe_blood_off_hands();
     ani_to_frame_x(128.0f);
     aproc->vtbl->jump_sleep(pz_fighter_double_arm_victory, 0.0f);
     return 0.0f;
@@ -1886,14 +1810,14 @@ static float p_pz_fighter_projectile_launcher(void) {
     int passed_target = 0;
     Vec position;
 
-    if ((unsigned int)projectile->state == 2) {
+    if (projectile->state == PZ_PROJECTILE_REMOVE) {
         g_global_projectile = 0;
         return -1.0f;
     }
 
     if (--projectile->timer != 0) {
         switch (projectile->state) {
-        case 0: {
+        case PZ_PROJECTILE_CHARGING: {
             frame = projectile->object->frame;
 
             get_bone_world_pos(
@@ -1911,7 +1835,7 @@ static float p_pz_fighter_projectile_launcher(void) {
             RwFrameUpdateObjects(projectile->object->frame);
             break;
         }
-        case 1: {
+        case PZ_PROJECTILE_LAUNCHED: {
             frame = projectile->object->frame;
 
             RwFrameUpdateObjects(frame);
@@ -1935,7 +1859,7 @@ static float p_pz_fighter_projectile_launcher(void) {
 
                 apdata = (MkHdr*)projectile->owner;
                 fx_reset(projectile->effect);
-                if (projectile->owner->character_id != 6) {
+                if (projectile->owner->character_id != PLYR_CHARACTER_ERMAC) {
                     bgnd_launch_fx_at_position(
                         "fireball_explosion_fx", projectile->target->pos.value.x,
                         projectile->object->pos.value.y, projectile->target->pos.value.z);
@@ -1950,7 +1874,7 @@ static float p_pz_fighter_projectile_launcher(void) {
                         "green_fireball_sparkies_fx", projectile->target->pos.value.x,
                         projectile->object->pos.value.y, projectile->target->pos.value.z);
                 }
-                pz_fighter_reaction_xfer_him(4);
+                pz_fighter_reaction_xfer_him(PZ_REACT_FIREBALL);
                 apdata = saved_pdata;
                 g_global_projectile = 0;
                 return -1.0f;
@@ -1960,15 +1884,15 @@ static float p_pz_fighter_projectile_launcher(void) {
         }
     } else {
         switch (projectile->state) {
-        case 0:
-            projectile->state = 1;
+        case PZ_PROJECTILE_CHARGING:
+            projectile->state = PZ_PROJECTILE_LAUNCHED;
             projectile->object->pos_vel.x = 0.18f;
             if (projectile->owner->plyr_num == 1) {
                 projectile->object->pos_vel.x *= -1.0f;
             }
             projectile->timer = 300;
             break;
-        case 1:
+        case PZ_PROJECTILE_LAUNCHED:
             g_global_projectile = 0;
             return -1.0f;
         }
@@ -1976,10 +1900,57 @@ static float p_pz_fighter_projectile_launcher(void) {
     return 1.0f;
 }
 
+static void pz_fighter_charge_up_fireball(void) {
+    struct PuzzleProjectile* projectile = 0;
+    MkPfx* effect;
+
+    if (_create_mkproc_generic_tinystack(
+            PZ_FIGHTER_PROC_PID, 0x1F, p_pz_fighter_projectile_launcher,
+            sizeof(struct PuzzleProjectile), &projectile) != 0 &&
+        projectile != 0) {
+        projectile->object =
+            g_pz_fighters_engine.projectile_objects[plyr_pdata->plyr_num];
+        projectile->object->flags.airborne = 1;
+        projectile->object->flags.gravity_enabled = 1;
+        projectile->object->pos_vel.x = projectile->object->pos_vel.y =
+            projectile->object->pos_vel.z = 0.0f;
+        projectile->object->pos.value.x = projectile->object->pos.value.y =
+            projectile->object->pos.value.z = 0.0f;
+        projectile->launch_immediately = 0;
+        projectile->state = PZ_PROJECTILE_CHARGING;
+        projectile->timer = 5000;
+        projectile->launch_bone_owner = plyr_obj;
+        projectile->target = his_obj;
+        projectile->owner = plyr_pdata;
+        projectile->opponent_pdata = his_pdata;
+        if (projectile->owner->character_id != PLYR_CHARACTER_ERMAC) {
+            projectile->effect = fx_by_owner("fireball_fx", 4);
+        } else {
+            projectile->effect = fx_by_owner("green_fireball_fx", 4);
+        }
+        fx_reset(projectile->effect);
+        effect = pfx_from_handle(projectile->effect);
+        pfx_bind_render_to_obj(effect, projectile->object, 0);
+        if (projectile->owner->character_id != PLYR_CHARACTER_ERMAC) {
+            resume_effect("fireball_fx");
+        } else {
+            resume_effect("green_fireball_fx");
+        }
+        g_global_projectile = projectile;
+    }
+}
+
 void pz_fighter_kill_global_projectile(void) {
     if (g_global_projectile != 0) {
-        g_global_projectile->state = 2;
+        g_global_projectile->state = PZ_PROJECTILE_REMOVE;
     }
+}
+
+static void pz_fighter_launch_fireball(void) {
+    if (g_global_projectile == 0) {
+        pz_fighter_charge_up_fireball();
+    }
+    g_global_projectile->launch_immediately = 1;
 }
 
 float pz_fighter_bow_warmup(void) {
@@ -2177,16 +2148,59 @@ void pz_fighter_walk_FB_true(
     plyr_anim_pdata->obj_movement_weight = object_weight_setting;
 }
 
+static void pz_fighter_make_current_move_preemptable(int priority) {
+    g_pz_fighters_engine.fighter_move.has_followup = 1;
+    g_pz_fighters_engine.fighter_move.priority = priority - 1;
+}
+
+static struct PuzzleMasterMoveTable* pz_fighter_fetch_master_table_for_move(
+    unsigned int move) {
+    return &g_pz_fighter_tables.master_tables[move];
+}
+
+static int pz_fighter_select_move_from_master_table(
+    unsigned int move, int distance_class, unsigned int* variation) {
+    unsigned int roll = randu0(100);
+    struct PuzzleMasterMoveTable* table =
+        pz_fighter_fetch_master_table_for_move(move);
+    unsigned int index;
+
+    for (index = 0; index < table->count; index++) {
+        if (roll < table->moves[index].chance &&
+            (table->moves[index].conditions & distance_class) != 0) {
+            *variation = index;
+            return table->moves[index].script_move;
+        }
+    }
+    for (index = 0; index < table->count; index++) {
+        if ((table->moves[index].conditions & 1) != 0) {
+            *variation = index;
+            return table->moves[index].script_move;
+        }
+    }
+    *variation = 0;
+    return table->moves[0].script_move;
+}
+
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0xA8); Xbox body ported. */
+float pz_fighter_perform_forced_scripted_move(void) {
+    struct PuzzleFighterMove* move = pz_get_fighter_move();
+    struct PuzzleMasterMoveTable* table =
+        pz_fighter_fetch_master_table_for_move(move->script_move);
+
+    g_pz_fighters_engine.fighter_move.forced_move = 0;
+    active_cmdscript->unk28 = table->moves[move->forced_variation].script_move;
+    r_pz_call_script_function();
+    aproc->vtbl->jump_sleep(pz_fighter_exit, 0.0f);
+    return 0.0f;
+}
+
 float pz_fighter_perform_scripted_move(void) {
     struct PuzzleFighterMove* move = pz_get_fighter_move();
-    unsigned int move_index;
-    int distance_class;
-    int script_move;
-    distance_class = move->distance_class;
-    move_index = move->script_move;
-    script_move =
-        select_scripted_move(move_index, distance_class, randu0(100));
-    active_cmdscript->unk28 = script_move;
+    unsigned int variation;
+
+    active_cmdscript->unk28 = pz_fighter_select_move_from_master_table(
+        move->script_move, move->distance_class, &variation);
     r_pz_call_script_function();
     aproc->vtbl->jump_sleep(pz_fighter_exit, 0.0f);
     return 0.0f;
@@ -2209,7 +2223,7 @@ static float pz_fighter_far_propell(void) {
     for (ticks = 0; ticks < 30; ticks++) {
         if (xz_distance_between_players() <= 0.75f) {
             plyr_pdata->collision_result = 1;
-            pz_fighter_reaction_xfer_him(0x29);
+            pz_fighter_reaction_xfer_him(PZ_REACT_PROPELL);
             stop_me();
             break;
         }
@@ -2240,7 +2254,7 @@ static float pz_fighter_propell(void) {
     for (ticks = 0; ticks < 20; ticks++) {
         if (xz_distance_between_players() <= 0.75f) {
             plyr_pdata->collision_result = 1;
-            pz_fighter_reaction_xfer_him(0x29);
+            pz_fighter_reaction_xfer_him(PZ_REACT_PROPELL);
             stop_me();
             break;
         }
@@ -2271,7 +2285,7 @@ float pz_fighter_light_propell(void) {
     for (ticks = 0; ticks < 20; ticks++) {
         if (xz_distance_between_players() <= 0.65f) {
             plyr_pdata->collision_result = 1;
-            pz_fighter_reaction_xfer_him(0x2B);
+            pz_fighter_reaction_xfer_him(PZ_REACT_LIGHT_PROPELL);
             stop_me();
             break;
         }
@@ -2315,6 +2329,23 @@ float pz_fighter_dummy_propell(void) {
     return 0.0f;
 }
 
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0xB0); Xbox body ported. */
+float pz_fighter_perform_forced_relief_move(void) {
+    struct PuzzleFighterMove* move = pz_get_fighter_move();
+
+    switch (move->forced_variation) {
+    case 1:
+        aproc->vtbl->jump_sleep(pz_fighter_big_time_happy, 0.0f);
+        return 0.0f;
+    case 2:
+        aproc->vtbl->jump_sleep(pz_fighter_round_whew, 0.0f);
+        return 0.0f;
+    default:
+        aproc->vtbl->jump_sleep(pz_fighter_exit, 0.0f);
+        return 0.0f;
+    }
+}
+
 float pz_fighter_perform_relief_move(void) {
     if (randu0(100) < 65 &&
         pz_fighter_is_winning_big(plyr_pdata->plyr_num)) {
@@ -2322,6 +2353,23 @@ float pz_fighter_perform_relief_move(void) {
         return 0.0f;
     } else {
         aproc->vtbl->jump_sleep(pz_fighter_round_whew, 0.0f);
+        return 0.0f;
+    }
+}
+
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0xB0); Xbox body ported. */
+float pz_fighter_perform_forced_peak_move(void) {
+    struct PuzzleFighterMove* move = pz_get_fighter_move();
+
+    switch (move->forced_variation) {
+    case 1:
+        aproc->vtbl->jump_sleep(pz_fighter_peak, 0.0f);
+        return 0.0f;
+    case 2:
+        aproc->vtbl->jump_sleep(pz_fighter_fast_look, 0.0f);
+        return 0.0f;
+    default:
+        aproc->vtbl->jump_sleep(pz_fighter_exit, 0.0f);
         return 0.0f;
     }
 }
@@ -2473,6 +2521,31 @@ float pz_fighter_perform_center_pos_minor_adjustement(void) {
     }
 }
 
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x124); Xbox body ported. */
+float pz_fighter_perform_forced_ohno_move(void) {
+    struct PuzzleFighterMove* move = pz_get_fighter_move();
+
+    switch (move->forced_variation) {
+    case 1:
+        aproc->vtbl->jump_sleep(pz_fighter_WTF, 0.0f);
+        return 0.0f;
+    case 2:
+        aproc->vtbl->jump_sleep(pz_fighter_WTF2, 0.0f);
+        return 0.0f;
+    case 3:
+        aproc->vtbl->jump_sleep(pz_fighter_beg, 0.0f);
+        return 0.0f;
+    case 4:
+        xfer_proc(
+            get_player_proc(his_obj), pz_fighter_execute_distracts_and_hit);
+        aproc->vtbl->jump_sleep(pz_fighter_execute_point_reaction_no_space, 0.0f);
+        return 0.0f;
+    default:
+        aproc->vtbl->jump_sleep(pz_fighter_exit, 0.0f);
+        return 0.0f;
+    }
+}
+
 float pz_fighter_perform_ohno_move(void) {
     unsigned short choice = randu0(100);
 
@@ -2501,6 +2574,29 @@ float pz_fighter_perform_other_guy_super_move_just_enabled(void) {
     return 0.0f;
 }
 
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0x110); Xbox body ported. */
+float pz_fighter_perform_forced_super_move_just_enabled(void) {
+    struct PuzzleFighterMove* move = pz_get_fighter_move();
+
+    switch (move->forced_variation) {
+    case 0:
+        aproc->vtbl->jump_sleep(pz_fighter_go_get_him, 0.0f);
+        return 0.0f;
+    case 1:
+        aproc->vtbl->jump_sleep(pz_fighter_one_arm_swing, 0.0f);
+        return 0.0f;
+    case 2:
+        aproc->vtbl->jump_sleep(pz_fighter_big_time_happy, 0.0f);
+        return 0.0f;
+    case 3:
+        aproc->vtbl->jump_sleep(pz_fighter_gaydance, 0.0f);
+        return 0.0f;
+    default:
+        aproc->vtbl->jump_sleep(pz_fighter_exit, 0.0f);
+        return 0.0f;
+    }
+}
+
 float pz_fighter_perform_super_move_just_enabled(void) {
     unsigned short choice = randu0(100);
 
@@ -2515,6 +2611,26 @@ float pz_fighter_perform_super_move_just_enabled(void) {
         return 0.0f;
     } else {
         aproc->vtbl->jump_sleep(pz_fighter_gaydance, 0.0f);
+        return 0.0f;
+    }
+}
+
+/* TODO: [provisional] linker-stripped (MAP UNUSED 0xE4); Xbox body ported. */
+float pz_fighter_perform_forced_ohyeah_move(void) {
+    struct PuzzleFighterMove* move = pz_get_fighter_move();
+
+    switch (move->forced_variation) {
+    case 1:
+        aproc->vtbl->jump_sleep(pz_fighter_one_arm_swing, 0.0f);
+        return 0.0f;
+    case 2:
+        aproc->vtbl->jump_sleep(pz_fighter_big_time_happy, 0.0f);
+        return 0.0f;
+    case 3:
+        aproc->vtbl->jump_sleep(pz_fighter_gaydance, 0.0f);
+        return 0.0f;
+    default:
+        aproc->vtbl->jump_sleep(pz_fighter_exit, 0.0f);
         return 0.0f;
     }
 }
@@ -2538,16 +2654,15 @@ float pz_fighters_react_to_bomb_explosion(void) {
     if (pz_fighter_fetch_plyr_to_home_post_distance(
             plyr_pdata->plyr_num) >
         6.5f) {
-        active_cmdscript->unk28 = 0x44;
+        active_cmdscript->unk28 = PZ_SHARED_SCRIPT_BOMB_REACTION_FAR;
     } else {
-        active_cmdscript->unk28 = 0x45;
+        active_cmdscript->unk28 = PZ_SHARED_SCRIPT_BOMB_REACTION_NEAR;
     }
     aproc->vtbl->jump_sleep(r_pz_call_script_function, 0.0f);
     return 0.0f;
 }
 
 static float pz_fighter_jax_attack_start(void) {
-    struct PuzzleProjectile* projectile;
     unsigned int ticks;
 
     pz_fighter_create_space_between_fighters_for_special_moves();
@@ -2555,44 +2670,37 @@ static float pz_fighter_jax_attack_start(void) {
     plyr_anim_pdata->flags |= 0x40;
     blend_to_ani(
         plyr_pdata->fighter_definition->spear_throw_start, 3, 0.3f);
-    pz_fighter_create_projectile(&projectile);
+    pz_fighter_charge_up_fireball();
     plyr_anim_pdata->step = 1.0f;
     ani_to_blend_frame(10.0f);
     blend_to_ani(
         plyr_pdata->fighter_definition->spear_throw_loop, 0, 0.3f);
     set_ani_speed(0.3f);
-    ticks = 0;
-    do {
+    for (ticks = 0; ticks < 125; ticks++) {
         ani_1_frame();
         _mkproc_sleep_ticks = 1.0f;
         aproc->vtbl->sleep();
-        if (g_pz_fighters_engine.fighter_move.special_move_4) {
+        if (g_pz_fighters_engine.fighter_move.super_move_windup_done) {
             break;
         }
-        ticks++;
-    } while (ticks < 125);
+    }
 
     blend_to_ani(
         plyr_pdata->fighter_definition->spear_throw_end, 3, 0.3f);
     plyr_anim_pdata->step = 1.5f;
     ani_to_frame_x(21.0f);
-    if (g_global_projectile == 0) {
-        pz_fighter_create_projectile(&projectile);
-    }
-    g_global_projectile->launch_immediately = 1;
+    pz_fighter_launch_fireball();
     ani_to_end();
     blend_to_ani(
         plyr_pdata->fighter_definition->spear_hit, 0, 0.1f);
-    ticks = 0;
-    do {
+    for (ticks = 0; ticks < 125; ticks++) {
         ani_1_frame();
         _mkproc_sleep_ticks = 1.0f;
         aproc->vtbl->sleep();
-        if (g_pz_fighters_engine.fighter_move.special_move_5) {
+        if (g_pz_fighters_engine.fighter_move.super_move_done) {
             break;
         }
-        ticks++;
-    } while (ticks < 125);
+    }
     blend_to_ani(
         plyr_pdata->fighter_definition->spear_tug_start, 3, 0.1f);
     ani_to_blend_frame(15.0f);
@@ -2629,7 +2737,7 @@ static float pz_fighter_scorpion_attack_start(void) {
         plyr_pdata->fighter_definition->spear_throw_end, 3, 0.1f);
     set_ani_speed(0.5f);
     play_sound_1(0x2D4);
-    pz_fighter_reaction_xfer_him(0x23);
+    pz_fighter_reaction_xfer_him(PZ_REACT_SPEAR_TUG);
     ani_to_blend_frame(10.0f);
     blend_to_fstance(0.1f);
     pz_fighter_check_to_toggle_obj_and_ani_flips(plyr_pdata->plyr_num);
@@ -2639,107 +2747,113 @@ static float pz_fighter_scorpion_attack_start(void) {
     return 0.0f;
 }
 
-int pz_finish_him_request(void) {
+static float pz_finish_him_now(void) {
     if (xz_distance_between_players() > 2.0f) {
         aproc->vtbl->jump_sleep(pz_fighter_far_propell, 0.0f);
+        return 0.0f;
     } else {
         active_cmdscript->unk28 = 0x2B;
         r_pz_call_script_function();
         aproc->vtbl->jump_sleep(pz_fighter_exit, 0.0f);
+        return 0.0f;
     }
+}
+
+int pz_finish_him_request(void) {
+    pz_finish_him_now();
     return 0;
 }
 
 float pz_fighter_perform_special_move(void) {
     switch (plyr_pdata->character_id) {
-    case 0:
+    case PLYR_CHARACTER_SCORPION:
         if (g_pz_fighters_engine.fighter_move.script_move == 1) {
             aproc->vtbl->jump_sleep(pz_fighter_scorpion_attack_start, 0.0f);
             return 0.0f;
         }
         break;
-    case 12:
+    case PLYR_CHARACTER_KENSHI:
         if (g_pz_fighters_engine.fighter_move.script_move == 1) {
             active_cmdscript->unk28 = 0x12;
             aproc->vtbl->jump_sleep(r_call_character_cmo_function, 0.0f);
             return 0.0f;
         }
         break;
-    case 19:
+    case PLYR_CHARACTER_KABAL:
         if (g_pz_fighters_engine.fighter_move.script_move == 1) {
             aproc->vtbl->jump_sleep(pz_fighter_jax_attack_start, 0.0f);
             return 0.0f;
         }
         break;
-    case 8:
+    case PLYR_CHARACTER_SINDEL:
         if (g_pz_fighters_engine.fighter_move.script_move == 1) {
             active_cmdscript->unk28 = 0x11;
             aproc->vtbl->jump_sleep(r_call_character_cmo_function, 0.0f);
             return 0.0f;
         }
         break;
-    case 4:
+    case PLYR_CHARACTER_MILEENA:
         if (g_pz_fighters_engine.fighter_move.script_move == 1) {
             active_cmdscript->unk28 = 0x0F;
             aproc->vtbl->jump_sleep(r_call_character_cmo_function, 0.0f);
             return 0.0f;
         }
         break;
-    case 5:
+    case PLYR_CHARACTER_NIGHTWOLF:
         if (g_pz_fighters_engine.fighter_move.script_move == 1) {
             active_cmdscript->unk28 = 0x17;
             aproc->vtbl->jump_sleep(r_call_character_cmo_function, 0.0f);
             return 0.0f;
         }
         break;
-    case 10:
+    case PLYR_CHARACTER_BO_RAI_CHO:
         if (g_pz_fighters_engine.fighter_move.script_move == 1) {
             active_cmdscript->unk28 = 0x0F;
             aproc->vtbl->jump_sleep(r_call_character_cmo_function, 0.0f);
             return 0.0f;
         }
         break;
-    case 1:
+    case PLYR_CHARACTER_BARAKA:
         if (g_pz_fighters_engine.fighter_move.script_move == 1) {
             active_cmdscript->unk28 = 0x0D;
             aproc->vtbl->jump_sleep(r_call_character_cmo_function, 0.0f);
             return 0.0f;
         }
         break;
-    case 3:
+    case PLYR_CHARACTER_SUB_ZERO:
         if (g_pz_fighters_engine.fighter_move.script_move == 1) {
             active_cmdscript->unk28 = 0x13;
             aproc->vtbl->jump_sleep(r_call_character_cmo_function, 0.0f);
             return 0.0f;
         }
         break;
-    case 23:
+    case PLYR_CHARACTER_RAIDEN:
         if (g_pz_fighters_engine.fighter_move.script_move == 1) {
             active_cmdscript->unk28 = 0x18;
             aproc->vtbl->jump_sleep(r_call_character_cmo_function, 0.0f);
             return 0.0f;
         }
         break;
-    case 21:
+    case PLYR_CHARACTER_JADE:
         if (g_pz_fighters_engine.fighter_move.script_move == 1) {
             active_cmdscript->unk28 = 0x16;
             aproc->vtbl->jump_sleep(r_call_character_cmo_function, 0.0f);
             return 0.0f;
         }
         break;
-    case 29:
+    case PLYR_CHARACTER_ONAGA:
         if (g_pz_fighters_engine.fighter_move.script_move == 1) {
             active_cmdscript->unk28 = 0x14;
             aproc->vtbl->jump_sleep(r_call_character_cmo_function, 0.0f);
             return 0.0f;
         }
         break;
-    case 2:
-    case 6:
-    case 7:
-    case 9:
-    case 11:
-    case 33:
+    case PLYR_CHARACTER_NOOB:
+    case PLYR_CHARACTER_ERMAC:
+    case PLYR_CHARACTER_ASHRAH:
+    case PLYR_CHARACTER_LI_MEI:
+    case PLYR_CHARACTER_HOTARU:
+    case PLYR_CHARACTER_JAX:
         if (g_pz_fighters_engine.fighter_move.script_move == 1) {
             aproc->vtbl->jump_sleep(pz_fighter_jax_attack_start, 0.0f);
             return 0.0f;
@@ -2753,13 +2867,11 @@ float pz_fighter_perform_special_move(void) {
 
 int pz_fighter_should_handle_special_move(unsigned int player, unsigned int move) {
     if (move == 4) {
-        g_pz_fighters_engine.fighter_move.special_move_4 = 1;
+        g_pz_fighters_engine.fighter_move.super_move_windup_done = 1;
     } else if (move == 5) {
-        g_pz_fighters_engine.fighter_move.special_move_5 = 1;
+        g_pz_fighters_engine.fighter_move.super_move_done = 1;
     } else if (move == 1) {
         return 1;
     }
     return 0;
 }
-
-#undef PZ_RUN_SHARED_FIGHTER_SCRIPT

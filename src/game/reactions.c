@@ -205,7 +205,7 @@ static void launch_emitter_at_obj_emit_based_with_offset(
     int bone,
     int use_bone,
     float y_offset) {
-    unsigned int effect;
+    int effect;
     Vec position;
 
     if (player == 0) {
@@ -283,7 +283,7 @@ void general_flash_fx(
 }
 
 static void launch_emitter_at_obj_bid_emit_based_with_offset(
-    unsigned int effect, MkObj* object, int bone, Vec* offset) {
+    int effect, MkObj* object, int bone, Vec* offset) {
     MkPfx* particle;
 
     if (effect != 0) {
@@ -297,7 +297,7 @@ static void launch_emitter_at_obj_bid_emit_based_with_offset(
 
 void fight_fx_blades_clash(PlyrPdata* player) {
     MkObj* blade;
-    unsigned int effect;
+    int effect;
     int bone;
     int player_num;
 
@@ -692,7 +692,7 @@ int reaction_xfer_him(int reaction, float damage_scale, int block_type) {
         }
         if (mode_of_play == 8) {
             damage_scale =
-                trial_damage_callback(0, block_type, damage_scale);
+                trial_damage_callback(0, damage_scale, block_type);
         }
         boost_source = g_game_info.plyr1.pdata;
         damage_scale *= 0.8f;
@@ -714,7 +714,7 @@ int reaction_xfer_him(int reaction, float damage_scale, int block_type) {
         }
         if (mode_of_play == 8) {
             damage_scale =
-                trial_damage_callback(1, block_type, damage_scale);
+                trial_damage_callback(1, damage_scale, block_type);
         }
         boost_source = g_game_info.plyr0.pdata;
         damage_scale *= 0.8f;

@@ -3533,9 +3533,9 @@ static MkObj* do_pz_fatality_lightning_strike(Vec* position) {
 }
 
 static float do_pz_fatality_manage_lightning_fx(Vec* position) {
-    unsigned int lightning_smoke;
-    unsigned int spark;
-    unsigned int burning_smoke;
+    int lightning_smoke;
+    int spark;
+    int burning_smoke;
 
     lightning_smoke = fx_by_owner("pz_lightningsmoke", 4);
     spark = fx_by_owner("pz_spark", 4);
@@ -3670,8 +3670,8 @@ static float pz_fighter_lightning_actively_fighting(int active) {
 static float pz_fighters_lightning_fatality_prep(void) {
     static int one_last_hit = 1;
     static int start_pointing = 1;
-    unsigned int lightning_smoke;
-    unsigned int burning_smoke;
+    int lightning_smoke;
+    int burning_smoke;
     float player_distance;
     float signed_distance;
     int event;
@@ -3750,12 +3750,12 @@ static float pz_fighter_lightning_strike_victim_1(void) {
     unsigned int cycle;
     unsigned int frame;
     unsigned int shock_frame = 0;
-    unsigned int spark = fx_by_owner("pz_spark", 4);
-    unsigned int head_zap = fx_by_owner("pz_headzap", 4);
-    unsigned int burning_smoke = fx_by_owner("pz_burningsmoke", 4);
-    unsigned int burning_after = fx_by_owner("pz_burningsmoke_after", 4);
-    unsigned int blood_burst = fx_by_owner("pz_blood_burst", 4);
-    unsigned int chunk = fx_by_owner("pz_chunk", 4);
+    int spark = fx_by_owner("pz_spark", 4);
+    int head_zap = fx_by_owner("pz_headzap", 4);
+    int burning_smoke = fx_by_owner("pz_burningsmoke", 4);
+    int burning_after = fx_by_owner("pz_burningsmoke_after", 4);
+    int blood_burst = fx_by_owner("pz_blood_burst", 4);
+    int chunk = fx_by_owner("pz_chunk", 4);
     int frozen = 0;
     MkObj* bolt;
     int voice_sound;
@@ -3934,8 +3934,8 @@ static float pz_fighter_lightning_unload(void) {
 
 static void pz_fighter_lightning_entering_fatality(
     int victim, int attacker) {
-    unsigned int lightning_smoke = fx_by_owner("pz_lightningsmoke", 4);
-    unsigned int burning_smoke = fx_by_owner("pz_burningsmoke", 4);
+    int lightning_smoke = fx_by_owner("pz_lightningsmoke", 4);
+    int burning_smoke = fx_by_owner("pz_burningsmoke", 4);
 
     fx_pause_emit(burning_smoke);
     fx_pause_emit(lightning_smoke);
@@ -3998,14 +3998,14 @@ static float pz_fighter_fetch_plyr_to_his_snake_distance(
 }
 
 static float r_pz_fighter_eaten(void) {
-    unsigned int blood_burst_handle;
+    int blood_burst_handle;
     MkPfx* blood_burst;
-    unsigned int neck_blood_handle;
+    int neck_blood_handle;
     MkPfx* neck_blood;
-    unsigned int mouth_blood;
-    unsigned int mouth_chunks;
-    unsigned int saliva;
-    unsigned int neck_effect;
+    int mouth_blood;
+    int mouth_chunks;
+    int saliva;
+    int neck_effect;
     unsigned int i;
 
     if (plyr_pdata->plyr_num == 0) {
@@ -4118,7 +4118,7 @@ static float r_pz_fighter_eaten(void) {
 }
 
 static float pz_snake_attack(int snake) {
-    unsigned int saliva;
+    int saliva;
 
     if (snake == 0) {
         saliva = fx_by_owner("saliva1", 4);
@@ -4162,8 +4162,8 @@ static float pz_snake_attack(int snake) {
 }
 
 static float pz_snake_hiss(int snake) {
-    unsigned int saliva;
-    unsigned int burst;
+    int saliva;
+    int burst;
 
     if (snake == 0) {
         pan_snd_req(0x1AC2, -0.7f);
@@ -4406,7 +4406,7 @@ static float pz_fighter_load_and_place_initial_snake(void) {
     AnimPdata* snake_pdata[2];
     unsigned int i;
     MkPfx* particle_effect;
-    unsigned int effect;
+    int effect;
 
     load_art_section(0x70036, &sec_pz_danger_snake);
     pz_fighter_fatality_load_effect_bank("pz_snake_fx.mko");

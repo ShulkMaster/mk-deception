@@ -1405,13 +1405,13 @@ static void trigger_blood_glops(
     }
 }
 
-unsigned int start_blood_particles_scripts(int particle_mask, unsigned int bone) {
+int start_blood_particles_scripts(int particle_mask, unsigned int bone) {
     return start_blood_particles(particle_mask, bone, plyr_pdata, plyr_obj);
 }
 
-unsigned int start_blood_particles(
+int start_blood_particles(
     int particle_mask, unsigned int bone, PlyrPdata* player, MkObj* object) {
-    unsigned int emitter;
+    int emitter;
     CmdScript* saved_script;
     int type;
 
@@ -1470,7 +1470,7 @@ void start_sweat_particles(
     active_cmdscript =
         get_cmdscript_for_proc(player->plyr_info->idle_proc);
     for (type = 0; type < 3; type++) {
-        unsigned int emitter;
+        int emitter;
 
         if (((particle_mask >> type) & 1) == 0) {
             continue;

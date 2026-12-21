@@ -86,7 +86,7 @@ typedef struct ChessPieceEffect {
     ChessEffectFlags flags;
     MkObj* object;
     unsigned int object_instance;
-    unsigned int emitter;
+    int emitter;
     TrackedSound* sound;
     unsigned int sound_instance;
     unsigned int expiry_clock;
@@ -813,7 +813,7 @@ static void start_gnd_light_beam_effect(Vec* position, const char* model_name,
 static inline void mk_chess_special_emitter(const char* name, Vec* position,
     const char* priority_owner, int priority)
 {
-    unsigned int emitter = fx_by_owner(name, 4);
+    int emitter = fx_by_owner(name, 4);
     fx_set_param_v3(emitter, 0x202, position->x, position->y, position->z);
     fx_reset(emitter);
     fx_resume_emit(emitter);
@@ -1673,8 +1673,8 @@ static inline MkSobj* mk_chess_prepare_team_pebbles(MkObj* object,
 static float p_mk_chess_spell_hud(void);
 
 
-static inline unsigned int mk_chess_bind_next_smoke_emitter(
-    unsigned int emitter, MkPfx* particle, int bone, int index)
+static inline int mk_chess_bind_next_smoke_emitter(
+    int emitter, MkPfx* particle, int bone, int index)
 {
     emitter = fx_next_emitter(emitter);
     pfx_bind_emitter_num_to_obj_bone(particle, g_active_piece->object, bone, index);
@@ -3270,7 +3270,7 @@ static inline void mk_chess_start_special_cell(unsigned int x, unsigned int y)
 static inline void mk_chess_cell_initial_activation(unsigned int x, unsigned int y)
 {
     ChessCell* cell = &mk_chess_pdata->board->cells[x][y];
-    unsigned int emitter;
+    int emitter;
     MkPfx* particle;
     MkObj* object;
     float pz, py, px;
@@ -3283,7 +3283,7 @@ static inline void mk_chess_cell_initial_activation(unsigned int x, unsigned int
             pz = cell->position.z;
             py = cell->position.y;
             px = cell->position.x;
-            if ((int)emitter != 0) {
+            if (emitter != 0) {
                 fx_reset_emit(emitter);
                 particle = pfx_from_emitter(emitter);
                 if (particle != 0) {
@@ -3307,11 +3307,11 @@ static inline void mk_chess_cell_initial_activation(unsigned int x, unsigned int
 
 static inline void mk_chess_activate_power_cell(ChessCell* cell)
 {
-    unsigned int effect;
+    int effect;
     MkObj* object;
 
     if (!cell->flag_bits.second_emitter_active) {
-        unsigned int emitter;
+        int emitter;
         MkPfx* particle;
         float pz, py, px;
         cell->flag_bits.second_emitter_active = 1;
@@ -3321,7 +3321,7 @@ static inline void mk_chess_activate_power_cell(ChessCell* cell)
         pz = cell->position.z;
         py = cell->position.y;
         px = cell->position.x;
-        if ((int)emitter != 0) {
+        if (emitter != 0) {
             fx_reset_emit(emitter);
             particle = pfx_from_emitter(emitter);
             if (particle != 0) {
@@ -3348,7 +3348,7 @@ static inline void mk_chess_activate_power_cell(ChessCell* cell)
 static inline void mk_chess_cell_reactivation_after_fight(unsigned int x, unsigned int y)
 {
     ChessCell* cell = &mk_chess_pdata->board->cells[x][y];
-    unsigned int emitter;
+    int emitter;
     MkPfx* particle;
     MkObj* object;
     float pz, py, px;
@@ -3360,7 +3360,7 @@ static inline void mk_chess_cell_reactivation_after_fight(unsigned int x, unsign
         pz = cell->position.z;
         py = cell->position.y;
         px = cell->position.x;
-        if ((int)emitter != 0) {
+        if (emitter != 0) {
             fx_reset_emit(emitter);
             particle = pfx_from_emitter(emitter);
             if (particle != 0) {
@@ -3457,7 +3457,7 @@ static inline float chess_dot_v2(const RwV2d* const a, const RwV2d* const b) {
 #pragma auto_inline on
 
 MkObj* launch_fx_at_pos_with_obj(
-    unsigned int effect, float x, float y, float z) {
+    int effect, float x, float y, float z) {
     MkObj* object;
     MkPfx* particle;
 
@@ -3485,7 +3485,7 @@ MkObj* launch_fx_at_pos_with_obj(
 
 
 MkObj* mk_chess_launch_fx_at_pos_with_obj_emit_based(
-    unsigned int effect, float x, float y, float z) {
+    int effect, float x, float y, float z) {
     MkPfx* particle;
     MkObj* object;
 
@@ -3517,7 +3517,7 @@ void mk_chess_launch_fx_at_active_piece_with_offset(
     MkObj* object = g_active_piece->object;
     float x = object->pos.value.x;
     float z = object->pos.value.z;
-    unsigned int effect;
+    int effect;
 
     x += x_offset;
     z += z_offset;
@@ -3601,7 +3601,7 @@ static void mk_chess_activate_piece_properties(ChessPiece* piece) {
         case 5: {
             Vec first, second;
             Vec midpoint;
-            unsigned int effect;
+            int effect;
             get_bone_world_pos(piece->object, 14, &first);
             get_bone_world_pos(piece->object, 15, &second);
             mk_chess_piece_bone_midpoint(&midpoint, &first, &second);
@@ -13485,7 +13485,7 @@ static void start_imprison_effect(ChessPiece* piece, unsigned int duration) {
 
 static void mk_chess_do_smoke_effect(void)
 {
-    unsigned int emitter;
+    int emitter;
     MkPfx* particle;
     MkObj* anchor;
 

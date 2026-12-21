@@ -150,7 +150,7 @@ struct PfxBank {
     int effect_count;
     int effect_capacity;
     struct PfxEffectLatch* effects;
-    unsigned int* effect_owners;
+    int* transfer_handles;
 };
 
 static void vdestroy_effectbank(struct PfxBank* bank);
@@ -243,7 +243,7 @@ static inline void bank_add_fx(struct PfxBank* bank, MkPfx* effect) {
         bank->effects[bank->effect_capacity].effect = effect;
         bank->effects[bank->effect_capacity].effect_instance =
             effect->hdr.instance;
-        bank->effect_owners[bank->effect_capacity] = 0;
+        bank->transfer_handles[bank->effect_capacity] = 0;
         bank->effect_capacity++;
     }
 }
@@ -252,7 +252,7 @@ static struct PfxBankLatch banks[15];
 static int cached_handle;
 static void bank_run_fx(struct PfxBank* bank);
 
-static unsigned int banks_find_owned_fx(
+static int banks_find_owned_fx(
     const char* name, unsigned int owner);
 static void build_step_effect(
     ScriptSlot* script, struct PfxStepEffectDescription* description, int emitter_count);
@@ -301,12 +301,12 @@ static inline struct PfxScriptEnvironment* pfxscript_globals(void) {
     return 0;
 }
 
-void fx_transfer(unsigned int handle, unsigned int owner) {
+void fx_transfer(int handle, int transfer_handle) {
     struct PfxResolvedHandle resolved;
 
     resolve_pfx_handle(handle, &resolved);
     if (resolved.effect != 0) {
-        resolved.bank->effect_owners[resolved.effect_index] = owner;
+        resolved.bank->transfer_handles[resolved.effect_index] = transfer_handle;
     }
 }
 
@@ -330,18 +330,18 @@ void fxsys_set_v3(int field, float x, float y, float z) {
     }
 }
 
-int emitter_id_from_handle(unsigned int handle) {
+int emitter_id_from_handle(int handle) {
     return (handle & 0xF0000) >> 16;
 }
 
-MkPfx* pfx_from_handle(unsigned int handle) {
+MkPfx* pfx_from_handle(int handle) {
     struct PfxResolvedHandle resolved;
 
     resolve_pfx_handle(handle, &resolved);
     return resolved.effect;
 }
 
-unsigned int fx_next_emitter(unsigned int handle) {
+int fx_next_emitter(int handle) {
     MkPfx* effect;
     int emitter_index;
 
@@ -358,7 +358,7 @@ unsigned int fx_next_emitter(unsigned int handle) {
                 &effect->vm.emitters[emitter_index]) ||
             pfx_emitter_unused(
                 &effect->vm.emitters[emitter_index])) {
-            unsigned int emitter_handle;
+            int emitter_handle;
 
             pfx_emitter_reset(
                 &effect->vm.emitters[emitter_index]);
@@ -371,7 +371,7 @@ unsigned int fx_next_emitter(unsigned int handle) {
     return 0;
 }
 
-MkPfx* pfx_from_emitter(unsigned int handle) {
+MkPfx* pfx_from_emitter(int handle) {
     struct PfxResolvedHandle resolved;
     int type;
 
@@ -383,8 +383,8 @@ MkPfx* pfx_from_emitter(unsigned int handle) {
     return resolved.effect;
 }
 
-static inline unsigned int fx_to_handle(struct PfxBank* bank, int effect_index) {
-    unsigned int handle;
+static inline int fx_to_handle(struct PfxBank* bank, int effect_index) {
+    int handle;
 
     handle = bank->handle_bank & 0xF;
     handle |= (effect_index & 0x3FF) << 4;
@@ -393,7 +393,7 @@ static inline unsigned int fx_to_handle(struct PfxBank* bank, int effect_index) 
     return handle;
 }
 
-unsigned int fx_by_id(int effect_id, unsigned int owner) {
+int fx_by_id(int effect_id, unsigned int owner) {
     struct PfxBankLatch* bank_latch;
     MkPfx* effect;
     struct PfxBank* bank;
@@ -420,11 +420,11 @@ unsigned int fx_by_id(int effect_id, unsigned int owner) {
     return 0;
 }
 
-unsigned int fx_by_owner(const char* name, unsigned int owner) {
+int fx_by_owner(const char* name, unsigned int owner) {
     return banks_find_owned_fx(name, owner);
 }
 
-unsigned int fx(const char* name) {
+int fx(const char* name) {
     unsigned int owner;
 
     if (active_cmdscript != 0 &&
@@ -476,7 +476,7 @@ unsigned int fx(const char* name) {
     return banks_find_owned_fx(name, owner);
 }
 
-static inline unsigned int bank_find_fx(struct PfxBank* bank, const char* name) {
+static inline int bank_find_fx(struct PfxBank* bank, const char* name) {
     struct PfxEffectLatch* effect_latch;
     MkPfx* effect;
     int effect_index;
@@ -495,7 +495,7 @@ static inline unsigned int bank_find_fx(struct PfxBank* bank, const char* name) 
     return 0;
 }
 
-static inline struct PfxBank* bank_from_handle(unsigned int handle)
+static inline struct PfxBank* bank_from_handle(int handle)
 {
     struct PfxBank* bank;
     int bank_index = handle & 0xF;
@@ -518,14 +518,14 @@ static inline struct PfxBank* bank_from_handle(unsigned int handle)
     return bank;
 }
 
-unsigned int fx2(unsigned int bank_handle, const char* name) {
+int fx2(int bank_handle, const char* name) {
     if (bank_handle != PFX_EFFECT_BANK_HANDLE) {
         return 0;
     }
     return bank_find_fx(bank_from_handle(bank_handle), name);
 }
 
-void fx_hide(unsigned int handle, int hidden) {
+void fx_hide(int handle, int hidden) {
     struct PfxResolvedHandle resolved;
 
     resolve_pfx_handle(handle, &resolved);
@@ -534,7 +534,7 @@ void fx_hide(unsigned int handle, int hidden) {
     }
 }
 
-void fx_set(unsigned int handle, int field, float value) {
+void fx_set(int handle, int field, float value) {
     struct PfxResolvedHandle resolved;
     float* destination;
     PfxVm* vm;
@@ -552,7 +552,7 @@ void fx_set(unsigned int handle, int field, float value) {
     }
 }
 
-void fx_get_v3(unsigned int handle, int field, Vec* value) {
+void fx_get_v3(int handle, int field, Vec* value) {
     struct PfxResolvedHandle resolved;
     Vec* source;
     PfxVm* vm;
@@ -573,7 +573,7 @@ void fx_get_v3(unsigned int handle, int field, Vec* value) {
 }
 
 void fx_set_param_v3(
-    unsigned int handle, int parameter, float x, float y, float z) {
+    int handle, int parameter, float x, float y, float z) {
     MkPfx* effect;
     PfxVec3* target;
 
@@ -601,7 +601,7 @@ void fx_set_param_v3(
     }
 }
 
-void fx_disable_ztest(unsigned int handle, int disabled) {
+void fx_disable_ztest(int handle, int disabled) {
     struct PfxResolvedHandle resolved;
 
     resolve_pfx_handle(handle, &resolved);
@@ -610,7 +610,7 @@ void fx_disable_ztest(unsigned int handle, int disabled) {
     }
 }
 
-void fx_set_render_priority(unsigned int handle, int priority) {
+void fx_set_render_priority(int handle, int priority) {
     struct PfxResolvedHandle resolved;
 
     resolve_pfx_handle(handle, &resolved);
@@ -948,10 +948,10 @@ void update_lerp_color(
             for (index = 0; index < (int)row_count; index++) {
                 struct PfxScriptColorRow* row = &table[index];
                 PfxColor* color = &colors[index];
-                color->r = row->red;
-                color->g = row->green;
-                color->b = row->blue;
-                color->a = row->alpha;
+                color->r = (unsigned char)row->red;
+                color->g = (unsigned char)row->green;
+                color->b = (unsigned char)row->blue;
+                color->a = (unsigned char)row->alpha;
             }
             pfxvm_update_lerp_color(
                 behavior, color_field, age_field, duration,
@@ -1455,7 +1455,7 @@ void reset_effect_ppfx(MkPfx* effect) {
     runtime->elapsed_time = 0.0f;
 }
 
-void fx_reset(unsigned int handle) {
+void fx_reset(int handle) {
     struct PfxResolvedHandle resolved;
     MkPfx* effect;
     PfxVm* runtime;
@@ -1472,7 +1472,7 @@ void fx_reset(unsigned int handle) {
     runtime->elapsed_time = 0.0f;
 }
 
-void fx_restart_emit(unsigned int handle) {
+void fx_restart_emit(int handle) {
     PfxVmEmitter* emitter;
     MkPfx* effect;
 
@@ -1486,7 +1486,7 @@ void fx_restart_emit(unsigned int handle) {
     }
 }
 
-void fx_reset_emit(unsigned int handle) {
+void fx_reset_emit(int handle) {
     PfxVmEmitter* emitter;
 
     emitter = emitter_from_handle(handle);
@@ -1530,7 +1530,7 @@ void resume_effect(const char* name) {
     }
 }
 
-void fx_pause_emit(unsigned int handle) {
+void fx_pause_emit(int handle) {
     PfxVmEmitter* emitter;
 
     emitter = emitter_from_handle(handle);
@@ -1540,7 +1540,7 @@ void fx_pause_emit(unsigned int handle) {
     }
 }
 
-void fx_resume_emit(unsigned int handle) {
+void fx_resume_emit(int handle) {
     PfxVmEmitter* emitter;
     MkPfx* effect;
 
@@ -1957,7 +1957,7 @@ void bind_to_bone(int bone_index) {
 }
 
 void fx_bind_emitter_to_obj_bone(
-    unsigned int handle, MkObj* object, int bone_index) {
+    int handle, MkObj* object, int bone_index) {
     struct PfxResolvedHandle resolved;
 
     resolve_pfx_handle(handle, &resolved);
@@ -1967,7 +1967,7 @@ void fx_bind_emitter_to_obj_bone(
     }
 }
 
-void fx_bind_render_to_sobj(unsigned int handle, MkSobj* object) {
+void fx_bind_render_to_sobj(int handle, MkSobj* object) {
     struct PfxResolvedHandle resolved;
 
     resolve_pfx_handle(handle, &resolved);
@@ -1977,7 +1977,7 @@ void fx_bind_render_to_sobj(unsigned int handle, MkSobj* object) {
 }
 
 void fx_bind_render_to_obj_bone(
-    unsigned int handle, MkObj* object, int bone_index) {
+    int handle, MkObj* object, int bone_index) {
     struct PfxResolvedHandle resolved;
 
     resolve_pfx_handle(handle, &resolved);
@@ -2072,14 +2072,14 @@ static inline int init_script_environment(struct PfxLoadScriptLatch* latch) {
 static inline struct PfxBank* bank_alloc(int effect_count, char* name) {
     struct PfxBank* bank;
     unsigned int name_offset;
-    unsigned int owners_offset;
+    unsigned int transfers_offset;
     unsigned int size;
     int effect_index;
 
     size = sizeof(*bank);
     size += effect_count * sizeof(struct PfxEffectLatch);
-    owners_offset = size;
-    size += effect_count * sizeof(unsigned int);
+    transfers_offset = size;
+    size += effect_count * sizeof(int);
     name_offset = size;
     size += strlen(name) + 1;
     bank = (struct PfxBank*)get_mkhdr(&vtbl_effectbank, size);
@@ -2089,20 +2089,20 @@ static inline struct PfxBank* bank_alloc(int effect_count, char* name) {
 
     bank->effects = (struct PfxEffectLatch*)(bank + 1);
     bank->name = (char*)bank + name_offset;
-    bank->effect_owners = (unsigned int*)((char*)bank + owners_offset);
+    bank->transfer_handles = (int*)((char*)bank + transfers_offset);
     bank->effect_capacity = 0;
     bank->effect_count = effect_count;
     strcpy(bank->name, name);
     for (effect_index = 0; effect_index < effect_count; effect_index++) {
         bank->effects[effect_index].effect = 0;
         bank->effects[effect_index].effect_instance = 0;
-        bank->effect_owners[effect_index] = 0;
+        bank->transfer_handles[effect_index] = 0;
     }
     return bank;
 }
 
-static inline unsigned int build_bank_handle(int bank_index) {
-    unsigned int handle;
+static inline int build_bank_handle(int bank_index) {
+    int handle;
 
     if (bank_index < 0 || bank_index >= 15) {
         return 0;
@@ -2113,7 +2113,7 @@ static inline unsigned int build_bank_handle(int bank_index) {
     return handle;
 }
 
-static inline unsigned int get_new_bank(int effect_count, char* name) {
+static inline int get_new_bank(int effect_count, char* name) {
     struct PfxBank* raw_bank;
     struct PfxBank* bank;
     int bank_index;
@@ -2150,7 +2150,7 @@ void load_effect_bank_with_context(char* name, LoadBgndCtx* context) {
     PfxVm* built_effect;
     unsigned int row_count;
     unsigned int row_number;
-    unsigned int bank_handle;
+    int bank_handle;
     int total_effects;
     int remaining_effects[2];
     int language;
@@ -2451,19 +2451,19 @@ static void build_parametric_effect_from_table(
             for (row = 0; row < runtime->parametric->color_curve_count;
                  row++) {
                 runtime->parametric->color_curve[row].r =
-                    color_table[row].red;
+                    (unsigned char)color_table[row].red;
                 runtime->parametric->color_curve[row].g =
-                    color_table[row].green;
+                    (unsigned char)color_table[row].green;
                 runtime->parametric->color_curve[row].b =
-                    color_table[row].blue;
+                    (unsigned char)color_table[row].blue;
                 runtime->parametric->color_curve[row].a =
-                    color_table[row].alpha;
+                    (unsigned char)color_table[row].alpha;
             }
         } else {
-            runtime->color1B4.r = color_table->red;
-            runtime->color1B4.g = color_table->green;
-            runtime->color1B4.b = color_table->blue;
-            runtime->color1B4.a = color_table->alpha;
+            runtime->color1B4.r = (unsigned char)color_table->red;
+            runtime->color1B4.g = (unsigned char)color_table->green;
+            runtime->color1B4.b = (unsigned char)color_table->blue;
+            runtime->color1B4.a = (unsigned char)color_table->alpha;
             runtime->flag150_80 = 1;
         }
     }
@@ -2522,7 +2522,7 @@ static void build_parametric_effect_from_table(
 }
 
 
-MkPfx* find_pfx_by_handle(unsigned int handle) {
+MkPfx* find_pfx_by_handle(int handle) {
     struct PfxResolvedHandle resolved;
 
     resolve_pfx_handle(handle, &resolved);
@@ -2533,7 +2533,7 @@ MkPfx* find_pfx_by_handle(unsigned int handle) {
 MkPfx* find_pfx_by_name_by_bankowner(
     const char* name, unsigned int owner) {
     struct PfxResolvedHandle resolved;
-    unsigned int handle;
+    int handle;
 
     handle = fx_by_owner(name, owner);
     resolve_pfx_handle(handle, &resolved);
@@ -2542,7 +2542,7 @@ MkPfx* find_pfx_by_name_by_bankowner(
 
 MkPfx* find_pfx_by_name(const char* name) {
     struct PfxResolvedHandle resolved;
-    unsigned int handle;
+    int handle;
 
     handle = fx_by_owner(name, 0xFF);
     resolve_pfx_handle(handle, &resolved);
@@ -2696,9 +2696,9 @@ static void bank_run_fx(struct PfxBank* bank) {
             pfx_frame_end(runtime);
         } else {
             pfx_run(runtime, game_speed);
-            if ((int)bank->effect_owners[effect_index] != 0) {
+            if (bank->transfer_handles[effect_index] != 0) {
                 resolve_pfx_handle(
-                    bank->effect_owners[effect_index], &transfer);
+                    bank->transfer_handles[effect_index], &transfer);
                 if (transfer.effect != 0) {
                     pfxvm_create_transfer(
                         &transfer.effect->vm,
@@ -2726,7 +2726,7 @@ static void bank_run_fx(struct PfxBank* bank) {
     }
 }
 
-static unsigned int banks_find_owned_fx(
+static int banks_find_owned_fx(
     const char* name, unsigned int owner) {
     struct PfxBankLatch* bank_latch;
     struct PfxBank* bank;
@@ -2752,7 +2752,7 @@ static inline void destroy_effectbank(struct PfxBank* bank) {
     MkPfx* effect;
 
     for (; effect_index < bank->effect_count; effect_index++) {
-        bank->effect_owners[effect_index] = 0;
+        bank->transfer_handles[effect_index] = 0;
         effect_latch = &bank->effects[effect_index];
         effect = MK_HDR_LIVE(effect_latch->effect, effect_latch->effect_instance);
         if (effect != 0) {

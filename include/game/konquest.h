@@ -71,7 +71,7 @@ void get_konquest_pui_object_pos(
 int get_num_puis(void);
 int get_pui_inventory_bit_index(KonquestPuiDefinition* item);
 int spawn_dynamic_pui_at_pos(
-    KonquestPuiDefinition* item, int source_type, const Vec* position,
+    KonquestPuiDefinition* item, int source_type, Vec* position,
     void* source, int critical);
 
 void konquest_state_init(void);
