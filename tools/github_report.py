@@ -1,25 +1,92 @@
 #!/usr/bin/env python3
-"""Format objdiff report changes as a Markdown pull request report.
+"""Write one version's section of the pull request report as Markdown.
 
-The full report goes to --output. With --comments-dir, the same report is
-also split into numbered comment bodies that fit GitHub's comment size limit;
-every row is kept, and a table that spans comments repeats its header.
+compare  progress, unit and function tables, with deltas when the baseline exists
+gate     the functions below 100%; an empty file when every function matches
 """
 
-from argparse import ArgumentParser
+from argparse import ArgumentParser, RawDescriptionHelpFormatter
+from collections import defaultdict
 from dataclasses import dataclass
 import json
 from pathlib import Path
 import re
-from typing import Any, Optional
+from typing import Any, Iterator, Optional
 
-# GitHub rejects comments longer than 65536 characters. Larger reports are
-# split across several comments; leave room for the workflow's marker line.
-MAX_COMMENT_CHARS = 60000
+Json = dict[str, Any]
+Key = tuple[str, str]
+Symbols = dict[str, Optional[int]]
+
+GENERATED_NAME = re.compile(r"^_?(?:func|fn|lbl)_([0-9A-Fa-f]{8})$")
+SYMBOL_LINE = re.compile(r"^(\S+)\s*=\s*(?:\.?[\w.]+:)?0x([0-9A-Fa-f]+);")
+FUZZY_EPSILON = 1e-4
+MAX_GATE_ROWS = 500
+OPEN_ROWS = 30
+
+NO_SOURCE = "*{} unit{} without source*"
+AUTO = "*{} auto unit{} (target only)*"
+UNIT_COLUMNS = ["", "Unit", "Fuzzy:", "Δ:", "Functions:", "Δ:", "Code bytes:", "Δ:"]
+UNIT_COLUMNS_NO_BASE = ["Unit", "Fuzzy:", "Functions:", "Code bytes:"]
+MATCH_COLUMNS = ["", "Unit", "Function", "Size:", "Before:"]
+CHANGE_COLUMNS = ["", "Unit", "Function", "Before:", "After:", "Change:"]
+PROGRESS = [
+    ("Code", "matched_code_percent", "matched_code", "total_code"),
+    ("Data", "matched_data_percent", "matched_data", "total_data"),
+    ("Functions", "matched_functions_percent", "matched_functions", "total_functions"),
+    ("Fuzzy", "fuzzy_match_percent", None, None),
+]
+
+
+def load(path: Path) -> Json:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def fuzzy(item: Json) -> float:
+    return float(item.get("fuzzy_match_percent", 0.0))
+
+
+def functions(report: Json) -> Iterator[tuple[Key, Json]]:
+    for unit in report.get("units", []):
+        for function in unit.get("functions", []):
+            yield (unit["name"], function["name"]), function
+
+
+def percent(value: float) -> str:
+    return "100%" if value == 100.0 else f"{value:.2f}%"
+
+
+def code(name: str) -> str:
+    return "`" + name.removeprefix("main/").replace("|", "\\|").replace("\n", " ") + "`"
+
+
+def counted(count: int, noun: str, suffix: str = "s") -> str:
+    return f"**{count}** {noun}{suffix if count != 1 else ''}"
+
+
+def table_row(cells: list[str]) -> str:
+    return "| " + " | ".join(cells) + " |"
+
+
+def table(columns: list[str], rows: list[list[str]]) -> list[str]:
+    names = [column.removesuffix(":") for column in columns]
+    alignment = ["---:" if column.endswith(":") else "---" for column in columns]
+    return [table_row(cells) for cells in (names, alignment, *rows)]
+
+
+def details(title: str, columns: list[str], rows: list[list[str]], empty: str, opened: bool) -> list[str]:
+    return [
+        f"<details{' open' if opened else ''}>",
+        f"<summary><b>{title} ({len(rows)})</b></summary>",
+        "",
+        *(table(columns, rows) if rows else [empty]),
+        "",
+        "</details>",
+        "",
+    ]
 
 
 @dataclass
-class FunctionChange:
+class Change:
     unit: str
     name: str
     size: int
@@ -30,127 +97,153 @@ class FunctionChange:
     def delta(self) -> float:
         return self.after - self.before
 
-
-def escape_cell(value: str) -> str:
-    return value.replace("|", "\\|").replace("\n", " ")
-
-
-def unit_name(name: str) -> str:
-    return name.removeprefix("main/")
+    def cells(self, icon: str) -> list[str]:
+        values = [percent(self.before), percent(self.after), f"{self.delta:+.2f}%"]
+        return [icon, code(self.unit), code(self.name), *values]
 
 
-def percent(value: float) -> str:
-    if value == 100.0:
-        return "100%"
-    return f"{value:.2f}%"
+def read_symbols(path: Optional[Path]) -> Symbols:
+    symbols: Symbols = {}
+    for line in path.read_text(encoding="utf-8").splitlines() if path else []:
+        if match := SYMBOL_LINE.match(line):
+            name, address = match.group(1), int(match.group(2), 16)
+            symbols[name] = address if symbols.get(name, address) == address else None
+    return symbols
 
 
-def mood(after: float) -> str:
-    if after >= 99.0:
-        return "🤏"
-    if after >= 90.0:
-        return "🔥"
-    if after >= 70.0:
-        return "💪"
-    if after >= 40.0:
-        return "🛠️"
-    return "🌱"
+def address_of(name: str, symbols: Symbols) -> Optional[int]:
+    if match := GENERATED_NAME.match(name):
+        return int(match.group(1), 16)
+    return symbols.get(name, symbols.get(name.removeprefix("_")))
 
 
-GENERATED_NAME = re.compile(r"^(?:func|fn|lbl)_([0-9A-Fa-f]{8})$")
-SYMBOL_LINE = re.compile(r"^(\S+)\s*=\s*(?:\.?[\w.]+:)?0x([0-9A-Fa-f]+);")
+def function_changes(base: Json, head: Json, symbols: Symbols) -> tuple[list[Change], int]:
+    before, after = dict(functions(base)), dict(functions(head))
+    pairs = {key: key for key in after if key in before}
+    removed: dict[Optional[int], list[Key]] = defaultdict(list)
+    for key in before:
+        if key not in after:
+            removed[address_of(key[1], symbols)].append(key)
+    removed.pop(None, None)
+    for key in after:
+        if key not in before:
+            moved = removed.get(address_of(key[1], symbols), [])
+            if len(moved) == 1:
+                pairs[key] = moved.pop()
+    changes = [
+        Change(*key, int(after[key].get("size", 0)), fuzzy(before[old]), fuzzy(after[key]))
+        for key, old in pairs.items()
+    ]
+    unpaired = len(before) + len(after) - 2 * len(pairs)
+    return [change for change in changes if change.delta], unpaired
 
 
 @dataclass
-class Addresses:
-    """Resolves a function's address, so that symbols which moved to another
-    unit or were renamed (a new split carved out of auto_* units, a renamed
-    function) still pair up between the baseline and the PR."""
+class Stats:
+    fuzzy: float
+    matched_functions: int
+    total_functions: int
+    matched_code: int
+    total_code: int
 
-    reports: dict[tuple[str, str], int]
-    symbols: dict[str, Optional[int]]
+    @staticmethod
+    def of(units: list[Json]) -> Optional["Stats"]:
+        if not units:
+            return None
+        measures = [unit.get("measures") or {} for unit in units]
+        counts = [
+            sum(int(measure.get(key, 0)) for measure in measures)
+            for key in ("matched_functions", "total_functions", "matched_code", "total_code")
+        ]
+        average = fuzzy(measures[0])
+        if len(measures) > 1:
+            weighted = sum(fuzzy(measure) * int(measure.get("total_code", 0)) for measure in measures)
+            average = weighted / counts[-1] if counts[-1] else 0.0
+        return Stats(average, *counts)
 
-    def lookup(self, unit: str, name: str) -> Optional[int]:
-        address = self.reports.get((unit, name))
-        if address is not None:
-            return address
-        match = GENERATED_NAME.match(name)
-        if match:
-            return int(match.group(1), 16)
-        return self.symbols.get(name)
-
-
-def report_addresses(paths: list[Path]) -> dict[tuple[str, str], int]:
-    addresses = {}
-    for path in paths:
-        with path.open(encoding="utf-8") as source:
-            report = json.load(source)
-        for unit in report.get("units", []):
-            for function in unit.get("functions", []):
-                address = (function.get("metadata") or {}).get("virtual_address")
-                if address is not None:
-                    addresses[(unit["name"], function["name"])] = int(address)
-    return addresses
-
-
-def symbol_addresses(paths: list[Path]) -> dict[str, Optional[int]]:
-    """Map each symbol name to its address; a name listed at more than one
-    address maps to None, so it never pairs."""
-    addresses: dict[str, Optional[int]] = {}
-    for path in paths:
-        for line in path.read_text(encoding="utf-8").splitlines():
-            match = SYMBOL_LINE.match(line)
-            if not match:
-                continue
-            name, address = match.group(1), int(match.group(2), 16)
-            if name in addresses and addresses[name] != address:
-                addresses[name] = None
-            else:
-                addresses[name] = address
-    return addresses
+    def cells(self) -> list[str]:
+        return [
+            percent(self.fuzzy),
+            f"{self.matched_functions:,} / {self.total_functions:,}",
+            f"{self.matched_code:,} / {self.total_code:,}",
+        ]
 
 
-def change_row(unit: str, name: str, before: dict[str, Any], after: dict[str, Any]) -> FunctionChange:
-    return FunctionChange(
-        unit=unit_name(unit),
-        name=name,
-        size=int(after.get("size", before.get("size", 0))),
-        before=float(before.get("fuzzy_match_percent", 0.0)),
-        after=float(after.get("fuzzy_match_percent", 0.0)),
-    )
+@dataclass
+class UnitRow:
+    label: str
+    before: Optional[Stats]
+    after: Optional[Stats]
+
+    @property
+    def delta(self) -> float:
+        return (self.after.fuzzy if self.after else 0.0) - (self.before.fuzzy if self.before else 0.0)
+
+    def icon(self) -> str:
+        if not self.before:
+            return "🆕"
+        if not self.after:
+            return "🗑️"
+        if self.after.fuzzy == 100.0 and self.before.fuzzy < 100.0:
+            return "✅"
+        if abs(self.delta) > FUZZY_EPSILON:
+            return "📈" if self.delta > 0.0 else "📉"
+        return "↔️" if self.before.cells()[1:] != self.after.cells()[1:] else ""
+
+    def deltas(self) -> list[str]:
+        if not self.before:
+            return ["new"] * 3
+        if not self.after:
+            return ["removed"] * 3
+        matched = self.after.matched_functions - self.before.matched_functions
+        size = self.after.matched_code - self.before.matched_code
+        return [
+            f"{self.delta:+.2f}%" if abs(self.delta) > FUZZY_EPSILON else "",
+            f"{matched:+,}" if matched else "",
+            f"{size:+,}" if size else "",
+        ]
+
+    def cells(self) -> list[str]:
+        values = self.after.cells() if self.after else ["—"] * 3
+        return [self.icon(), self.label, *(cell for pair in zip(values, self.deltas()) for cell in pair)]
 
 
-def collect(
-    changes: dict[str, Any], addresses: Optional[Addresses] = None
-) -> tuple[list[FunctionChange], int]:
+def unit_rows(base: Json, head: Json) -> list[UnitRow]:
+    reports = [report.get("units", []) for report in (base, head)]
+    metadata = [(unit["name"], unit.get("metadata") or {}) for units in reports for unit in units]
+    sourced = {name for name, data in metadata if data.get("source_path")}
+
+    def grouped(units: list[Json]) -> dict[str, list[Json]]:
+        groups: dict[str, list[Json]] = defaultdict(list)
+        for unit in units:
+            kind = AUTO if (unit.get("metadata") or {}).get("auto_generated") else NO_SOURCE
+            groups[unit["name"] if unit["name"] in sourced else kind].append(unit)
+        return groups
+
+    before, after = map(grouped, reports)
     rows = []
-    removed: dict[int, list[tuple[str, str, dict[str, Any]]]] = {}
-    added: list[tuple[str, str, dict[str, Any]]] = []
-    unpaired = 0
-    for unit in changes.get("units", []):
-        for function in unit.get("functions", []):
-            before = function.get("from")
-            after = function.get("to")
-            if before is not None and after is not None:
-                rows.append(change_row(unit["name"], function["name"], before, after))
-                continue
-            address = addresses.lookup(unit["name"], function["name"]) if addresses else None
-            if address is None:
-                # No address to pair a rename or a move by.
-                unpaired += 1
-            elif after is None:
-                removed.setdefault(address, []).append((unit["name"], function["name"], before))
-            else:
-                added.append((unit["name"], function["name"], after))
-    for unit, name, after in added:
-        candidates = removed.get(addresses.lookup(unit, name)) if addresses else None
-        if candidates and len(candidates) == 1:
-            _, _, before = candidates.pop()
-            rows.append(change_row(unit, name, before, after))
+    for key in [*sorted(sourced), NO_SOURCE, AUTO]:
+        if units := after[key] or before[key]:
+            label = code(key) if key in sourced else key.format(len(units), "s" if len(units) != 1 else "")
+            rows.append(UnitRow(label, Stats.of(before[key]), Stats.of(after[key])))
+    return rows
+
+
+def progress(before: Optional[Json], after: Json) -> list[str]:
+    rows = []
+    for label, key, matched, total in PROGRESS:
+        if key not in after or (total and not any(int((side or {}).get(total, 0)) for side in (before, after))):
+            continue
+        value = f"{after[key]:.4f}%"
+        if total:
+            value += f" ({int(after.get(matched, 0)):,} / {int(after.get(total, 0)):,})"
+        if before is None:
+            rows.append([label, value])
         else:
-            unpaired += 1
-    unpaired += sum(len(candidates) for candidates in removed.values())
-    return [row for row in rows if row.before != row.after], unpaired
+            old = before.get(key, 0.0)
+            rows.append([label, f"{old:.4f}%", value, f"{after[key] - old:+.4f}%"])
+    columns = ["Progress", "Value:"] if before is None else ["Progress", "Before:", "After:", "Change:"]
+    return [*table(columns, rows), ""] if rows else []
 
 
 def headline(matches: int, improvements: int, regressions: int) -> str:
@@ -165,241 +258,85 @@ def headline(matches: int, improvements: int, regressions: int) -> str:
     return "😴 **No kontest.** No function match percentages changed."
 
 
-def progress_table(changes: dict[str, Any]) -> list[str]:
-    before = changes.get("from") or {}
-    after = changes.get("to") or {}
-    rows = [
-        ("Code", "matched_code_percent", "matched_code", "total_code"),
-        ("Data", "matched_data_percent", "matched_data", "total_data"),
-        ("Functions", "matched_functions_percent", "matched_functions", "total_functions"),
-        ("Fuzzy", "fuzzy_match_percent", None, None),
-    ]
+def mood(after: float) -> str:
+    for floor, icon in ((99.0, "🤏"), (90.0, "🔥"), (70.0, "💪"), (40.0, "🛠️")):
+        if after >= floor:
+            return icon
+    return "🌱"
+
+
+def compare(base: Json, head: Json, symbols: Symbols) -> list[str]:
+    changes, unpaired = function_changes(base, head, symbols)
+    changes.sort(key=lambda change: (change.unit, change.name))
+    matches = sorted((c for c in changes if c.after == 100.0), key=lambda c: -c.size)
+    better = sorted((c for c in changes if c.delta > 0.0 and c.after < 100.0), key=lambda c: -c.delta)
+    worse = sorted((c for c in changes if c.delta < 0.0), key=lambda c: c.delta)
+    units = unit_rows(base, head)
+    changed = sorted((unit for unit in units if unit.icon()), key=lambda unit: (-unit.delta, unit.label))
+
     lines = [
-        "| Progress | Before | After | Change |",
-        "| --- | ---: | ---: | ---: |",
+        headline(len(matches), len(better), len(worse)),
+        "",
+        f"✅ {counted(len(matches), 'new match', 'es')} (+{sum(c.size for c in matches):,} bytes) · "
+        f"📈 {counted(len(better), 'improvement')} · 📉 {counted(len(worse), 'regression')}",
+        "",
     ]
-    for label, key, count_key, total_key in rows:
-        if key not in after:
-            continue
-        old = float(before.get(key, 0.0))
-        new = float(after[key])
-        new_text = f"{new:.4f}%"
-        if count_key:
-            new_text += f" ({int(after.get(count_key, 0)):,} / {int(after.get(total_key, 0)):,})"
-        lines.append(f"| {label} | {old:.4f}% | {new_text} | {new - old:+.4f}% |")
-    return lines
-
-
-@dataclass
-class Section:
-    title: str
-    header: list[str]
-    rows: list[str]
-    empty: str
-    open_: bool
-
-
-def build(
-    changes: dict[str, Any], title: str, addresses: Optional[Addresses] = None
-) -> tuple[list[str], list[Section]]:
-    rows, unpaired = collect(changes, addresses)
-    matches = sorted(
-        (row for row in rows if row.after == 100.0),
-        key=lambda row: (-row.size, row.unit, row.name),
-    )
-    improvements = sorted(
-        (row for row in rows if row.after < 100.0 and row.delta > 0.0),
-        key=lambda row: (-row.delta, row.unit, row.name),
-    )
-    regressions = sorted(
-        (row for row in rows if row.delta < 0.0),
-        key=lambda row: (row.delta, row.unit, row.name),
-    )
-    matched_bytes = sum(row.size for row in matches)
-
-    summary = [f"## {title}", "", headline(len(matches), len(improvements), len(regressions)), ""]
-    summary.append(
-        f"✅ **{len(matches)}** new match{'es' if len(matches) != 1 else ''}"
-        f" (+{matched_bytes:,} bytes) · "
-        f"📈 **{len(improvements)}** improvement{'s' if len(improvements) != 1 else ''} · "
-        f"📉 **{len(regressions)}** regression{'s' if len(regressions) != 1 else ''}"
-    )
     if unpaired:
-        summary.extend(["", f"<sub>{unpaired} added or removed symbol(s) not compared.</sub>"])
-    summary.append("")
-    progress = progress_table(changes)
-    if len(progress) > 2:
-        summary.extend(progress)
-        summary.append("")
-    if not rows:
-        return summary, []
+        lines += [f"<sub>{unpaired} added or removed symbol(s) not compared.</sub>", ""]
+    lines += progress(base.get("measures") or {}, head.get("measures") or {})
 
-    change_header = [
-        "| | Unit | Function | Before | After | Change |",
-        "| --- | --- | --- | ---: | ---: | ---: |",
+    rows = [unit.cells() for unit in changed]
+    lines += details("🧩 Units changed", UNIT_COLUMNS, rows, "No unit changed.", len(rows) <= OPEN_ROWS)
+    rows = [unit.cells() for unit in units]
+    lines += details("📋 All units", UNIT_COLUMNS, rows, "No units.", False)
+    if changes:
+        rows = [["✅", code(c.unit), code(c.name), f"{c.size:,}", percent(c.before)] for c in matches]
+        lines += details("✅ Matches", MATCH_COLUMNS, rows, "No new matches.", len(rows) <= OPEN_ROWS)
+        rows = [change.cells(mood(change.after)) for change in better]
+        lines += details("📈 Improvements", CHANGE_COLUMNS, rows, "No improvements.", len(rows) <= OPEN_ROWS)
+        rows = [change.cells("💔" if change.before == 100.0 else "📉") for change in worse]
+        lines += details("📉 Regressions", CHANGE_COLUMNS, rows, "No regressions. 🎉", True)
+    return [*lines, "<sub>Compared against `main`. 💔 = lost a full match.</sub>"]
+
+
+def without_baseline(head: Json) -> list[str]:
+    rows = [[unit.label, *(unit.after.cells() if unit.after else [])] for unit in unit_rows({}, head)]
+    return [
+        "No baseline: values are shown without a delta.",
+        "",
+        *progress(None, head.get("measures") or {}),
+        *details("🧩 Units", UNIT_COLUMNS_NO_BASE, rows, "No units.", len(rows) <= OPEN_ROWS),
     ]
-    sections = [
-        Section(
-            f"✅ Matches ({len(matches)})",
-            ["| | Unit | Function | Size | Before |", "| --- | --- | --- | ---: | ---: |"],
-            [
-                f"| ✅ | `{escape_cell(row.unit)}` | `{escape_cell(row.name)}` | "
-                f"{row.size:,} | {percent(row.before)} |"
-                for row in matches
-            ],
-            "No new matches.",
-            open_=len(matches) <= 30,
-        ),
-        Section(
-            f"📈 Improvements ({len(improvements)})",
-            change_header,
-            [
-                f"| {mood(row.after)} | `{escape_cell(row.unit)}` | `{escape_cell(row.name)}` | "
-                f"{percent(row.before)} | {percent(row.after)} | {row.delta:+.2f}% |"
-                for row in improvements
-            ],
-            "No improvements.",
-            open_=len(improvements) <= 30,
-        ),
-        Section(
-            f"📉 Regressions ({len(regressions)})",
-            change_header,
-            [
-                f"| {'💔' if row.before == 100.0 else '📉'} | `{escape_cell(row.unit)}` | "
-                f"`{escape_cell(row.name)}` | {percent(row.before)} | {percent(row.after)} | "
-                f"{row.delta:+.2f}% |"
-                for row in regressions
-            ],
-            "No regressions. 🎉",
-            open_=True,
-        ),
-    ]
-    return summary, sections
 
 
-FOOTER = "<sub>Compared against the merge base with `main`. 💔 = lost a full match.</sub>"
-
-
-def section_open(section: Section, continued: bool) -> list[str]:
-    title = f"{section.title} (continued)" if continued else section.title
-    return [f"<details{' open' if section.open_ else ''}>", f"<summary><b>{title}</b></summary>", ""]
-
-
-SECTION_CLOSE = ["", "</details>", ""]
-
-
-def format_report(summary: list[str], sections: list[Section]) -> str:
-    lines = list(summary)
-    for section in sections:
-        lines.extend(section_open(section, False))
-        if section.rows:
-            lines.extend(section.header)
-            lines.extend(section.rows)
-        else:
-            lines.append(section.empty)
-        lines.extend(SECTION_CLOSE)
-    if sections:
-        lines.append(FOOTER)
-    return "\n".join(lines) + "\n"
-
-
-def split_comments(summary: list[str], sections: list[Section], limit: int) -> list[str]:
-    parts: list[list[str]] = []
-    current = list(summary)
-
-    def size(lines: list[str]) -> int:
-        return sum(len(line) + 1 for line in lines)
-
-    def flush() -> None:
-        nonlocal current
-        parts.append(current)
-        current = []
-
-    for section in sections:
-        body = section.rows or [section.empty]
-        header = section.header if section.rows else []
-        continued = False
-        index = 0
-        while index < len(body):
-            opening = section_open(section, continued) + header
-            if current and size(current) + size(opening) + size(body[index : index + 1]) + size(
-                SECTION_CLOSE
-            ) > limit:
-                flush()
-            current.extend(opening)
-            # Always place at least one row so an oversized row cannot stall.
-            current.append(body[index])
-            index += 1
-            while index < len(body) and size(current) + len(body[index]) + 1 + size(
-                SECTION_CLOSE
-            ) <= limit:
-                current.append(body[index])
-                index += 1
-            current.extend(SECTION_CLOSE)
-            if index < len(body):
-                flush()
-                continued = True
-    if sections:
-        if size(current) + len(FOOTER) + 1 > limit:
-            flush()
-        current.append(FOOTER)
-    flush()
-
-    count = len(parts)
-    comments = []
-    for number, lines in enumerate(parts, start=1):
-        text = "\n".join(lines) + "\n"
-        if count > 1:
-            text += f"\n<sub>Part {number} of {count}.</sub>\n"
-        comments.append(text)
-    return comments
+def gate(report: Json, link_broken: bool) -> list[str]:
+    bad = [f"{unit} {name} {fuzzy(item):.2f}%" for (unit, name), item in functions(report) if fuzzy(item) < 100.0]
+    if link_broken:
+        bad.append("retail SHA-1 or link check failed")
+    if len(bad) > MAX_GATE_ROWS:
+        bad[MAX_GATE_ROWS:] = [f"... and {len(bad) - MAX_GATE_ROWS} more"]
+    return ["```", *bad, "```"] if bad else []
 
 
 def main() -> None:
-    parser = ArgumentParser(description=__doc__)
-    parser.add_argument("changes", type=Path, help="objdiff report changes JSON")
-    parser.add_argument("-o", "--output", type=Path, help="full Markdown report path")
-    parser.add_argument(
-        "--comments-dir",
-        type=Path,
-        help="directory for comment-N.md bodies sized for GitHub comments",
-    )
-    parser.add_argument("--title", default="Objdiff report", help="report heading")
-    parser.add_argument(
-        "--report",
-        type=Path,
-        action="append",
-        default=[],
-        help="full objdiff report (baseline or PR) whose function addresses pair moved symbols",
-    )
-    parser.add_argument(
-        "--symbols",
-        type=Path,
-        action="append",
-        default=[],
-        help="symbols.txt whose addresses pair moved symbols the reports do not locate",
-    )
+    parser = ArgumentParser(description=__doc__, formatter_class=RawDescriptionHelpFormatter)
+    parser.add_argument("mode", choices=["compare", "gate"])
+    parser.add_argument("report", type=Path, help="objdiff report.json")
+    parser.add_argument("--title", required=True)
+    parser.add_argument("--output", type=Path, required=True, help="Markdown file")
+    parser.add_argument("--base", type=Path, help="compare: baseline report.json; may be missing")
+    parser.add_argument("--symbols", type=Path, help="compare: symbols.txt, pairs renamed functions by address")
+    parser.add_argument("--link-broken", action="store_true", help="gate: the link or SHA-1 check failed")
     args = parser.parse_args()
 
-    addresses = None
-    if args.report or args.symbols:
-        addresses = Addresses(report_addresses(args.report), symbol_addresses(args.symbols))
-    with args.changes.open(encoding="utf-8") as source:
-        summary, sections = build(json.load(source), args.title, addresses)
-
-    output = format_report(summary, sections)
-    if args.output:
-        args.output.write_text(output, encoding="utf-8")
+    report = load(args.report)
+    if args.mode == "gate":
+        lines = gate(report, args.link_broken)
+    elif args.base and args.base.is_file():
+        lines = compare(load(args.base), report, read_symbols(args.symbols))
     else:
-        print(output, end="")
-
-    if args.comments_dir:
-        args.comments_dir.mkdir(parents=True, exist_ok=True)
-        for stale in args.comments_dir.glob("comment-*.md"):
-            stale.unlink()
-        comments = split_comments(summary, sections, MAX_COMMENT_CHARS)
-        for number, text in enumerate(comments, start=1):
-            (args.comments_dir / f"comment-{number}.md").write_text(text, encoding="utf-8")
+        lines = without_baseline(report)
+    args.output.write_text("\n".join([f"## {args.title}", "", *lines, ""]) if lines else "", encoding="utf-8")
 
 
 if __name__ == "__main__":

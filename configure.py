@@ -22,11 +22,9 @@ from tools.project import (
     Object as ProjectObject,
     ProgressCategory,
     ProjectConfig,
-    calculate_progress,
-    generate_build,
     is_windows,
 )
-from tools import ps2_project
+from tools import project, ps2_project, xbox_project
 from extern.sdk import sdk_configure
 
 
@@ -40,8 +38,10 @@ DEFAULT_VERSION = 0
 VERSIONS = [
     "GQNE5D",  # 0 -- USA (DOL-GQNE-USA)
     "SLUS_208.81",  # 1 -- PS2 USA (SLUS-20881)
+    "4D570019",
 ]
 PS2_VERSIONS = ["SLUS_208.81"]
+XBOX_VERSIONS = ["4D570019"]
 
 parser = argparse.ArgumentParser()
 parser.add_argument(
@@ -77,6 +77,12 @@ parser.add_argument(
     metavar="DIR",
     type=Path,
     help="path to compilers (optional)",
+)
+parser.add_argument(
+    "--msvc",
+    metavar="DIR",
+    type=Path,
+    help="path to the MSVC 7.1 x86 toolchain, Xbox only (optional)",
 )
 parser.add_argument(
     "--map",
@@ -3107,18 +3113,30 @@ ps2_config = ps2_project.Ps2ProjectConfig(
     wibo_tag=config.wibo_tag,
 )
 
+xbox_config = xbox_project.XboxProjectConfig(
+    version=config.version,
+    build_dir=args.build_dir,
+    xbe_sha1="ccbcfe58d253e96fdb016907ee80b8a5fe53ca26",
+    compiler_dir=args.msvc,
+    objects=[],
+    progress_categories=config.progress_categories,
+    objdiff_path=args.objdiff,
+    objdiff_tag=config.objdiff_tag,
+    wrapper=getattr(args, "wrapper", None),
+    wibo_tag=config.wibo_tag,
+)
+
+backend, backend_config = project, config
 if config.version in PS2_VERSIONS:
-    if args.mode == "configure":
-        ps2_project.generate_build(ps2_config)
-    elif args.mode == "progress":
-        ps2_project.calculate_progress(ps2_config)
-    else:
-        sys.exit("Unknown mode: " + args.mode)
-elif args.mode == "configure":
+    backend, backend_config = ps2_project, ps2_config
+elif config.version in XBOX_VERSIONS:
+    backend, backend_config = xbox_project, xbox_config
+
+if args.mode == "configure":
     # Write build.ninja and objdiff.json
-    generate_build(config)
+    backend.generate_build(backend_config)
 elif args.mode == "progress":
     # Print progress information
-    calculate_progress(config)
+    backend.calculate_progress(backend_config)
 else:
     sys.exit("Unknown mode: " + args.mode)
