@@ -1,18 +1,19 @@
 # Mortal Kombat: Deception
 
-[![Build Status]][actions] [![Code Progress]][progress] [![Data Progress]][progress] [![Discord]][discord]
+[![Build Status]][actions]
 
 [Build Status]: https://github.com/ShulkMaster/mk-deception/actions/workflows/build.yml/badge.svg
 [actions]: https://github.com/ShulkMaster/mk-deception/actions/workflows/build.yml
-[Code Progress]: https://decomp.dev/ShulkMaster/mk-deception.svg?mode=shield&measure=code&label=Code
-[Data Progress]: https://decomp.dev/ShulkMaster/mk-deception.svg?mode=shield&measure=data&label=Data
-[progress]: https://decomp.dev/ShulkMaster/mk-deception
-[Discord]: https://img.shields.io/discord/727908905392275526?logo=discord&label=Discord
-[discord]: https://discord.com/channels/727908905392275526/1536154697164132452
+[Code Progress GQNE5D]: https://decomp.dev/ShulkMaster/mk-deception.svg?mode=shield&measure=code&label=Code&version=GQNE5D
+[Data Progress GQNE5D]: https://decomp.dev/ShulkMaster/mk-deception.svg?mode=shield&measure=data&label=Data&version=GQNE5D
+[Progress GQNE5D]: https://decomp.dev/ShulkMaster/mk-deception?version=GQNE5D
+[Code Progress SLUS_208.81]: https://decomp.dev/ShulkMaster/mk-deception.svg?mode=shield&measure=code&label=Code&version=SLUS_208.81
+[Data Progress SLUS_208.81]: https://decomp.dev/ShulkMaster/mk-deception.svg?mode=shield&measure=data&label=Data&version=SLUS_208.81
+[Progress SLUS_208.81]: https://decomp.dev/ShulkMaster/mk-deception?version=SLUS_208.81
 
 A work-in-progress decompilation of the Nintendo GameCube version of *Mortal Kombat: Deception*.
 
-Released by Midway in February 2005, *Mortal Kombat: Deception* is the sixth entry in the Mortal Kombat series. The game is also the second entry in the Mortal Kombat 3D era and features improvements over previous installments, such as an expanded Konquest mode.
+*Mortal Kombat: Deception* is the sixth entry in the Mortal Kombat series. The game is also the second entry in the Mortal Kombat 3D era and features improvements over previous installments, such as an expanded Konquest mode.
 
 This repository does **not** contain any game assets or assembly. An existing copy of the game is required.
 
@@ -20,6 +21,15 @@ Supported versions:
 
 - `GQNE5D`: GameCube USA (default)
 - `SLUS_208.81`: PS2 USA
+- `4D570019`: Xbox USA 
+
+## Progress
+
+| Version | Platform | Code | Data | Status |
+| --- | --- | --- | --- | --- |
+| `GQNE5D` | GameCube USA | [![Code Progress GQNE5D]][Progress GQNE5D] | [![Data Progress GQNE5D]][Progress GQNE5D] | Fully linked |
+| `SLUS_208.81` | PS2 NTSC-U | [![Code Progress SLUS_208.81]][Progress SLUS_208.81] | [![Data Progress SLUS_208.81]][Progress SLUS_208.81] | Not linked |
+| `4D570019` | Xbox USA | Not measured yet | Not measured yet | In progress |
 
 ## Local setup
 
