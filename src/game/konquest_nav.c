@@ -41,13 +41,13 @@ struct KonquestNavData {
     struct NavArea* areas[1];
 };
 
-static struct NavArea* nav_get_area(struct KonquestNavData* nav, int areaIndex) {
-    int areaCount = nav->areaCount;
+static struct NavArea* nav_get_area(int areaIndex) {
+    int areaCount = konquest_pdata->nav_data->areaCount;
 
     if (areaIndex < 0 || areaIndex >= areaCount) {
         return 0;
     }
-    return nav->areas[areaIndex];
+    return konquest_pdata->nav_data->areas[areaIndex];
 }
 
 static struct NavBoundary* calculate_vertices_of_nav_area(
@@ -145,16 +145,14 @@ static void setup_per_tile_navigations(void) {
     struct NavBoundary* boundary;
     int tileIndex;
 
-    areaIndex = 0;
     tileCount = konquest_pdata->tile_width * konquest_pdata->tile_height;
     areaCount = konquest_pdata->nav_data->areaCount;
-    for (; areaIndex < areaCount; areaIndex++) {
-        struct NavArea* area = nav_get_area(konquest_pdata->nav_data, areaIndex);
+    for (areaIndex = 0; areaIndex < areaCount; areaIndex++) {
+        struct NavArea* area = nav_get_area(areaIndex);
 
         calculate_vertices_of_nav_area(area, intersections, &boundaryCount);
 
-        tileIndex = 0;
-        while (tileIndex < tileCount) {
+        for (tileIndex = 0; tileIndex < tileCount; tileIndex++) {
             float minX;
             float maxX;
             float minZ;
@@ -201,106 +199,106 @@ static void setup_per_tile_navigations(void) {
                 }
             }
 
-            if (!(allLeft || allRight || allBelow || allAbove)) {
-                if (allVerticesInsideTile) {
-                    add_nav_area_to_tile(tile, areaIndex, &most_navigation_per_tile);
-                } else {
-                    boundary = area->boundaries;
-                    for (boundaryIndex = 0; boundaryIndex < boundaryCount;
-                         boundaryIndex++) {
-                        Vec boundaryNormal;
-                        float boundaryOffset;
-                        int allCornersOutside = 1;
-                        int allCornersInside = 1;
-                        int tileCorner;
+            if (allLeft || allRight || allBelow || allAbove) {
+                continue;
+            }
+            if (allVerticesInsideTile) {
+                add_nav_area_to_tile(tile, areaIndex, &most_navigation_per_tile);
+                continue;
+            }
+            boundary = area->boundaries;
+            for (boundaryIndex = 0; boundaryIndex < boundaryCount;
+                 boundaryIndex++) {
+                Vec boundaryNormal;
+                float boundaryOffset;
+                int allCornersOutside = 1;
+                int allCornersInside = 1;
+                int tileCorner;
+                int previousCorner;
 
-                        boundaryNormal.x = boundary->x;
-                        boundaryNormal.y = 0.0f;
-                        boundaryNormal.z = boundary->z;
-                        boundaryOffset = boundary->offset;
-                        boundary++;
-                        for (tileCorner = 0; tileCorner < 4; tileCorner++) {
-                            float planeDistance = boundaryNormal.x * tileCorners[tileCorner].x +
-                                                  boundaryNormal.z * tileCorners[tileCorner].z;
+                boundaryNormal.x = boundary->x;
+                boundaryNormal.y = 0.0f;
+                boundaryNormal.z = boundary->z;
+                boundaryOffset = boundary->offset;
+                boundary++;
+                for (tileCorner = 0; tileCorner < 4; tileCorner++) {
+                    float planeDistance = boundaryNormal.x * tileCorners[tileCorner].x +
+                                          boundaryNormal.z * tileCorners[tileCorner].z;
 
-                            if (planeDistance > boundaryOffset) {
-                                cornerOutside[tileCorner] = 1;
-                                allCornersInside = 0;
-                                allTileCornersInsideArea = 0;
-                            } else {
-                                cornerOutside[tileCorner] = 0;
-                                allCornersOutside = 0;
-                            }
+                    if (planeDistance > boundaryOffset) {
+                        cornerOutside[tileCorner] = 1;
+                        allCornersInside = 0;
+                        allTileCornersInsideArea = 0;
+                    } else {
+                        cornerOutside[tileCorner] = 0;
+                        allCornersOutside = 0;
+                    }
+                }
+                if (allCornersOutside) {
+                    goto next_tile;
+                }
+                if (allCornersInside) {
+                    continue;
+                }
+                previousCorner = 3;
+                for (cornerIndex = 0; cornerIndex < 4;
+                     cornerIndex++) {
+                    if (cornerOutside[previousCorner] !=
+                        cornerOutside[cornerIndex]) {
+                        float threshold;
+                        float currentComponent;
+                        float nextComponent;
+                        int crosses;
+
+                        if (cornerIndex == 0) {
+                            threshold = minZ;
+                            currentComponent =
+                                intersections[boundaryIndex].z;
+                            nextComponent =
+                                intersections[(boundaryIndex + 1) %
+                                              boundaryCount].z;
+                        } else if (cornerIndex == 1) {
+                            threshold = minX;
+                            currentComponent =
+                                intersections[boundaryIndex].x;
+                            nextComponent =
+                                intersections[(boundaryIndex + 1) %
+                                              boundaryCount].x;
+                        } else if (cornerIndex == 2) {
+                            threshold = maxZ;
+                            currentComponent =
+                                intersections[boundaryIndex].z;
+                            nextComponent =
+                                intersections[(boundaryIndex + 1) %
+                                              boundaryCount].z;
+                        } else {
+                            threshold = maxX;
+                            currentComponent =
+                                intersections[boundaryIndex].x;
+                            nextComponent =
+                                intersections[(boundaryIndex + 1) %
+                                              boundaryCount].x;
                         }
-                        if (allCornersOutside) {
+                        crosses = 0;
+                        if (currentComponent > threshold) {
+                            crosses = 1;
+                        }
+                        if (nextComponent > threshold) {
+                            crosses ^= 1;
+                        }
+                        if (crosses) {
+                            add_nav_area_to_tile(tile, areaIndex, &most_navigation_per_tile);
                             goto next_tile;
                         }
-                        if (!allCornersInside) {
-                            int previousCorner = 3;
-
-                            for (cornerIndex = 0; cornerIndex < 4;
-                                 cornerIndex++) {
-                                if (cornerOutside[previousCorner] !=
-                                    cornerOutside[cornerIndex]) {
-                                    float threshold;
-                                    float currentComponent;
-                                    float nextComponent;
-                                    int crosses;
-
-                                    if (cornerIndex == 0) {
-                                        threshold = minZ;
-                                        currentComponent =
-                                            intersections[boundaryIndex].z;
-                                        nextComponent =
-                                            intersections[(boundaryIndex + 1) %
-                                                          boundaryCount].z;
-                                    } else if (cornerIndex == 1) {
-                                        threshold = minX;
-                                        currentComponent =
-                                            intersections[boundaryIndex].x;
-                                        nextComponent =
-                                            intersections[(boundaryIndex + 1) %
-                                                          boundaryCount].x;
-                                    } else if (cornerIndex == 2) {
-                                        threshold = maxZ;
-                                        currentComponent =
-                                            intersections[boundaryIndex].z;
-                                        nextComponent =
-                                            intersections[(boundaryIndex + 1) %
-                                                          boundaryCount].z;
-                                    } else {
-                                        threshold = maxX;
-                                        currentComponent =
-                                            intersections[boundaryIndex].x;
-                                        nextComponent =
-                                            intersections[(boundaryIndex + 1) %
-                                                          boundaryCount].x;
-                                    }
-                                    crosses = 0;
-                                    if (currentComponent > threshold) {
-                                        crosses = 1;
-                                    }
-                                    if (nextComponent > threshold) {
-                                        crosses ^= 1;
-                                    }
-                                    if (crosses) {
-                                        add_nav_area_to_tile(tile, areaIndex, &most_navigation_per_tile);
-                                        goto next_tile;
-                                    }
-                                }
-                                previousCorner = cornerIndex;
-                            }
-                        }
                     }
-
-                    if (allTileCornersInsideArea) {
-                        add_nav_area_to_tile(tile, areaIndex, &most_navigation_per_tile);
-                    }
+                    previousCorner = cornerIndex;
                 }
             }
 
-        next_tile:
-            tileIndex++;
+            if (allTileCornersInsideArea) {
+                add_nav_area_to_tile(tile, areaIndex, &most_navigation_per_tile);
+            }
+        next_tile:;
         }
     }
 }
@@ -330,14 +328,14 @@ void konquest_nav_init(void) {
     }
 }
 
-static int init_nav_visited_array(struct KonquestNavData* nav, int startArea) {
+static int init_nav_visited_array(int startArea) {
     int areaCount;
     int i;
 
-    if (nav == 0) {
+    if (konquest_pdata->nav_data == 0) {
         return -1;
     }
-    areaCount = nav->areaCount;
+    areaCount = konquest_pdata->nav_data->areaCount;
     if (konquest_pdata->area_queue == 0 ||
         konquest_pdata->area_predecessors == 0) {
         return -1;
@@ -399,7 +397,6 @@ static int nav_find_area_for_point(Vec* position) {
 }
 
 int nav_what_area_is_point_in(Vec* pos, int hintArea) {
-    struct KonquestNavData* nav;
     struct NavArea* area;
     int portalIndex;
     unsigned char* portalCursor;
@@ -409,15 +406,14 @@ int nav_what_area_is_point_in(Vec* pos, int hintArea) {
     if (konquest_pdata->nav_data == 0) {
         return -1;
     }
-    nav = konquest_pdata->nav_data;
     if (hintArea < 0) {
         return nav_find_area_for_point(pos);
     }
-    area = nav_get_area(nav, hintArea);
+    area = nav_get_area(hintArea);
     if (is_point_in_this_area(area, pos)) {
         return hintArea;
     }
-    areaCount = init_nav_visited_array(nav, hintArea);
+    areaCount = init_nav_visited_array(hintArea);
     if (areaCount < 0) {
         return -1;
     }
@@ -428,8 +424,7 @@ int nav_what_area_is_point_in(Vec* pos, int hintArea) {
     for (portalIndex = 0; portalIndex < portalCount;
          portalCursor += sizeof(struct NavPortalEntry), portalIndex++) {
         int adjacentAreaIndex = ((struct NavPortalEntry*)portalCursor)->adjacentArea;
-        struct NavArea* adjacentArea = nav_get_area(konquest_pdata->nav_data,
-                                             adjacentAreaIndex);
+        struct NavArea* adjacentArea = nav_get_area(adjacentAreaIndex);
 
         if (is_point_in_this_area(adjacentArea, pos)) {
             return adjacentAreaIndex;
@@ -492,7 +487,6 @@ static struct NavArea* unit_vector_to_area(struct NavArea* area, Vec* nearestNor
 }
 
 void nav_get_unit_vector_to_area(int areaIndex, Vec* out, Vec* pos) {
-    struct KonquestNavData* nav;
     struct NavArea* area;
     float nearestDistance;
     float farthestDistance;
@@ -502,8 +496,7 @@ void nav_get_unit_vector_to_area(int areaIndex, Vec* out, Vec* pos) {
     float inverseLength;
     float lengthSquared;
 
-    nav = konquest_pdata->nav_data;
-    area = nav_get_area(nav, areaIndex);
+    area = nav_get_area(areaIndex);
     if (area == 0) {
         out->x = out->y = out->z = 0.0f;
         return;
@@ -602,7 +595,7 @@ int nav_which_area_is_next(int fromArea, int toArea) {
     int nextArea;
 
     found = 0;
-    areaCount = init_nav_visited_array(konquest_pdata->nav_data, fromArea);
+    areaCount = init_nav_visited_array(fromArea);
     if (toArea < 0 || toArea >= areaCount) {
         return -1;
     }
@@ -620,7 +613,7 @@ int nav_which_area_is_next(int fromArea, int toArea) {
         int currentArea;
 
         currentArea = konquest_pdata->area_queue[i++];
-        area = nav_get_area(konquest_pdata->nav_data, currentArea);
+        area = nav_get_area(currentArea);
         portalCursor = (unsigned char*)area->boundaries;
         portalCursor += area->boundaryCount * sizeof(struct NavBoundary);
         portalCount = ((struct NavPortalList*)portalCursor)->count;
@@ -667,7 +660,7 @@ void nav_get_unit_vector_to_nav_portal(Vec* out, Vec* pos, int areaIndex, int po
     if (portalId < 0 || portalId >= areaCount) {
         return;
     }
-    area = nav_get_area(nav, areaIndex);
+    area = nav_get_area(areaIndex);
     portalCursor = (unsigned char*)area->boundaries;
     portalCursor += area->boundaryCount * sizeof(struct NavBoundary);
     remaining = ((struct NavPortalList*)portalCursor)->count;

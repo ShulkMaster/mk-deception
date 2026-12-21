@@ -377,11 +377,11 @@ static inline void destroy_screen_latch(ScreenObjLatch* latch) {
     }
 }
 
-static float fn_stub1(void);
+static void trial_camera_init(void);
 
 static float fn_stub2(void);
 static int trial_do_failure(void);
-static void trial_do_success(void);
+static int trial_do_success(void);
 static void trial_announce_success(void);
 
 static inline void destroy_current_countdown_string(void) {
@@ -403,16 +403,6 @@ static void trial_reset_state(void);
 static int register_condition(const struct KonquestMissionCondition* condition);
 static float p_trial_tick(void);
 static int trial_drone_wins_needed(void);
-
-static inline struct TrialWrapupEntry* wrapup_select_entry(
-    struct TrialWrapupEntry* table, unsigned short choice) {
-    int i;
-
-    for (i = 0; i < choice; i++) {
-        table++;
-    }
-    return table;
-}
 
 static struct TrialWrapupEntry* get_wrapup_entry_to_use(
     struct TrialWrapupEntry* table);
@@ -943,21 +933,7 @@ void trial_round_init(void) {
         return;
     }
 
-    state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);
-    mission_state = state;
-    if (state != 0) {
-        turn_camera_on();
-        if (g_game_info.pselect.round_number == 1) {
-            turn_camera_on();
-            skip_camera_intro();
-            if (mission_state->transform_complete == 0) {
-                fade_from_black(20, 0);
-            }
-        } else if (trial_show_standard_fight_messages()) {
-            _mkproc_sleep_ticks = 90.0f;
-            aproc->vtbl->sleep();
-        }
-    }
+    trial_camera_init();
 
     push_game_state(6);
 
@@ -1041,18 +1017,45 @@ void trial_round_init(void) {
 
 static struct TrialWrapupEntry* get_wrapup_entry_to_use(
     struct TrialWrapupEntry* table) {
-    unsigned short choice = randu0(
-        get_row_count_for_table_by_pointer(plyr_pdata->cmo, table));
+    struct TrialWrapupEntry* entry = 0;
+    int num = 0;
+    int i = 0;
 
-    return wrapup_select_entry(table, choice);
+    num = get_row_count_for_table_by_pointer(plyr_pdata->cmo, table);
+    num = randu0(num);
+    entry = table;
+    for (i = 0; i < num; i++) {
+        entry++;
+    }
+    return entry;
 }
 
 static struct TrialWrapupEntry* get_generic_success_wrapup_entry_to_use(void) {
-    return wrapup_select_entry(generic_char_success_table, randu0(5));
+    struct TrialWrapupEntry* entry = 0;
+    int num = 0;
+    int i = 0;
+
+    num = 5;
+    num = randu0(num);
+    entry = generic_char_success_table;
+    for (i = 0; i < num; i++) {
+        entry++;
+    }
+    return entry;
 }
 
 static struct TrialWrapupEntry* get_generic_failure_wrapup_entry_to_use(void) {
-    return wrapup_select_entry(generic_char_failure_table, randu0(5));
+    struct TrialWrapupEntry* entry = 0;
+    int num = 0;
+    int i = 0;
+
+    num = 5;
+    num = randu0(num);
+    entry = generic_char_failure_table;
+    for (i = 0; i < num; i++) {
+        entry++;
+    }
+    return entry;
 }
 
 static float successful_trial_player_wrapup(void) {
@@ -3005,32 +3008,11 @@ int trial_show_standard_fight_messages(void) {
     return 0;
 }
 
-static inline void sign_fade_in(ScreenObj* sign) {
-    unsigned char fade_in_alpha = 0;
-
-    while (fade_in_alpha < 0xF0) {
-        pfx_2d_obj_set_alpha(sign, fade_in_alpha);
-        _mkproc_sleep_ticks = 1.0f;
-        aproc->vtbl->sleep();
-        fade_in_alpha += 8;
-    }
-}
-
-static inline void sign_fade_out(ScreenObj* sign) {
-    unsigned char fade_out_alpha = 0xF0;
-
-    while (fade_out_alpha != 0) {
-        pfx_2d_obj_set_alpha(sign, fade_out_alpha);
-        _mkproc_sleep_ticks = 1.0f;
-        aproc->vtbl->sleep();
-        fade_out_alpha -= 8;
-    }
-}
-
 static void trial_announce_success(void) {
     static unsigned int sign_list[3] = {
         0x0A93000F, 0x0A930010, 0x0A930011
     };
+    unsigned char alpha;
     unsigned short sign_index;
     ScreenObj* sign;
 
@@ -3048,10 +3030,18 @@ static void trial_announce_success(void) {
         ((screen_width - 0x280) / 2) + 0xC0,
         0x138, 0x24);
     if (sign != 0) {
-        sign_fade_in(sign);
+        for (alpha = 0; alpha < 0xF0; alpha += 8) {
+            pfx_2d_obj_set_alpha(sign, alpha);
+            _mkproc_sleep_ticks = 1.0f;
+            aproc->vtbl->sleep();
+        }
         _mkproc_sleep_ticks = 60.0f;
         aproc->vtbl->sleep();
-        sign_fade_out(sign);
+        for (alpha = 0xF0; alpha > 0; alpha -= 8) {
+            pfx_2d_obj_set_alpha(sign, alpha);
+            _mkproc_sleep_ticks = 1.0f;
+            aproc->vtbl->sleep();
+        }
         if (sign->instance != 0) {
             sign->typed_vtbl->destroy(sign);
         }
@@ -3060,18 +3050,18 @@ static void trial_announce_success(void) {
     aproc->vtbl->sleep();
 }
 
-static void trial_do_success(void) {
-    struct KonquestMissionState* state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);
-
-    mission_state = state;
-    if (state != 0) {
-        konquest_save_data.passed_last_mission = 1;
-        if (state->winner_end_function != 0) {
-            cmdscript_setup_execution(
-                state->tick_script, state->winner_end_function);
-            cmdscript_execute(mission_state->tick_script);
-        }
+static int trial_do_success(void) {
+    mission_state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);
+    if (mission_state == 0) {
+        return 0;
     }
+    konquest_save_data.passed_last_mission = 1;
+    if (mission_state->winner_end_function != 0) {
+        cmdscript_setup_execution(
+            mission_state->tick_script, mission_state->winner_end_function);
+        cmdscript_execute(mission_state->tick_script);
+    }
+    return 1;
 }
 
 static int trial_do_failure(void) {
@@ -3510,8 +3500,22 @@ void give_koin_award(int amount, int type) {
     duck_sounds(1.0f);
 }
 
-static float fn_stub1(void) {
-    return 90.0f;
+static void trial_camera_init(void) {
+    mission_state = MK_HDR_LIVE(mission_state_item.state, mission_state_item.instance);
+    if (mission_state == 0) {
+        return;
+    }
+    turn_camera_on();
+    if (g_game_info.pselect.round_number == 1) {
+        turn_camera_on();
+        skip_camera_intro();
+        if (mission_state->transform_complete == 0) {
+            fade_from_black(20, 0);
+        }
+    } else if (trial_show_standard_fight_messages()) {
+        _mkproc_sleep_ticks = 90.0f;
+        aproc->vtbl->sleep();
+    }
 }
 
 int trial_get_background_root(void) {

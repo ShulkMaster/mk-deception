@@ -159,6 +159,7 @@ static char global_fight_data_table_name[0x80];
 static int get_door_enum_from_exterior_door_bits(int door_bits);
 static float p_konq_interior_exit_point(void);
 static void remove_interior_room_objects(void);
+static void remove_interior_room_npcs(void);
 
 
 void add_standard_ir_triggers(void);
@@ -461,8 +462,7 @@ void force_exterior_doors_open(void) {
     int partner_uid;
     int index;
 
-    door_enum = get_door_enum_from_exterior_door_bits(
-        konq_interior_save_data.exterior_door_bits);
+    door_enum = get_primary_door_enum_for_exterior();
     konquest_set_object_to_state(
         konq_interior_save_data.building_id, door_enum, 1);
 
@@ -493,15 +493,7 @@ static float p_konq_interior_exit_point(void) {
     MkObj* hero;
     MkObj* interior_object;
     CameraPdata* camera;
-#ifdef VERSION_GQNE5D
-    int door_enum;
-    struct KonquestObject* building;
-    struct KonquestChildObject* door;
-    struct KonquestChildObject* partner;
-#endif
     unsigned int index;
-    KonquestNpcData** npc_data;
-    unsigned int npc_count;
 
     hero = MK_HDR_LIVE(konquest_pdata->hero_object, konquest_pdata->hero_instance);
 
@@ -548,55 +540,13 @@ static float p_konq_interior_exit_point(void) {
     camera->target_ang.z = konq_interior_save_data.exterior_camera_angle.z;
     resume_weather_effects();
 
-    npc_data = konq_interior_save_data.current_interior->npc_data;
-    if (npc_data != 0) {
-        npc_count = get_row_count_for_table_by_pointer(
-            konquest_pdata->script_owner, npc_data);
-        for (index = 0; index < npc_count; index++, npc_data++) {
-            KonquestNpc* npc = find_npc_by_data(*npc_data);
-
-            if (npc != 0) {
-                npc->reaction_active = 0;
-                remove_npc(*npc_data);
-            }
-        }
-    }
-
+    remove_interior_room_npcs();
     remove_interior_room_objects();
     delete_triggers_from_tile(
         konquest_pdata->tile_width * konquest_pdata->tile_height);
     update_tile_grid();
 
-#ifdef VERSION_GQNE5D
-    door_enum = get_door_enum_from_exterior_door_bits(
-        konq_interior_save_data.exterior_door_bits);
-    konquest_set_object_to_state(
-        konq_interior_save_data.building_id, door_enum, 1);
-
-    building = find_konquest_object_struct_by_uid(
-        konq_interior_save_data.building_id);
-    if (building != 0) {
-        door = find_child_subobject_by_enumeration(building, door_enum);
-        if (door != 0 && door->info != 0 &&
-            konquest_pdata->region_table
-                    ->enumerations[door->info->enumeration_index]
-                    .partner_uid != -1) {
-            partner = find_door_partner_sobj(door);
-            if (partner != 0 && partner->info != 0) {
-                konquest_set_object_to_state(
-                    konq_interior_save_data.building_id,
-                    konquest_pdata->region_table
-                        ->enumerations[
-                            partner->info->enumeration_index]
-                        .enumeration,
-                    1);
-            }
-        }
-    }
-#endif
-#ifdef VERSION_SLUS_208_81
     force_exterior_doors_open();
-#endif
 
     start_time_passing();
     konquest_show_hud();
@@ -817,6 +767,26 @@ void place_interior_room_npcs(void) {
             npc = find_npc_by_data(*npc_data);
             if (npc != 0) {
                 npc->flags_1D_bit6 = 1;
+            }
+        }
+    }
+}
+
+static void remove_interior_room_npcs(void) {
+    KonquestNpcData** npc_data;
+    KonquestNpc* npc;
+    unsigned int index;
+    unsigned int npc_count;
+
+    if (konq_interior_save_data.current_interior->npc_data != 0) {
+        npc_data = konq_interior_save_data.current_interior->npc_data;
+        npc_count = get_row_count_for_table_by_pointer(
+            konquest_pdata->script_owner, npc_data);
+        for (index = 0; index < npc_count; index++, npc_data++) {
+            npc = find_npc_by_data(*npc_data);
+            if (npc != 0) {
+                npc->reaction_active = 0;
+                remove_npc(*npc_data);
             }
         }
     }
