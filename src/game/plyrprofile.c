@@ -181,14 +181,6 @@ static inline void set_profile_to_default_impl(PlayerProfile* profile) {
     profile->common.unlock_cat6 = PROFILE_DEFAULT_UNLOCK_CAT5;
 }
 
-static inline void p1_set_profile_to_default(void) {
-    set_profile_to_default_impl(&p1_profile);
-}
-
-static inline void p2_set_profile_to_default(void) {
-    set_profile_to_default_impl(&p2_profile);
-}
-
 static inline int find_device_display_status_impl(int device, int compact_no_file) {
     int status;
 
@@ -661,11 +653,11 @@ static inline void pne_remove_dashes_from_name(char* name) {
 #define COFFIN_BIT_COUNT 0x258
 
 void init_player_profiles(void) {
-    p1_set_profile_to_default();
+    set_profile_to_default_impl(&p1_profile);
     p1_profile_status = 0;
     p1_profile_device = -1;
     p1_profile_slot = -1;
-    p2_set_profile_to_default();
+    set_profile_to_default_impl(&p2_profile);
     p2_profile_status = 0;
     p2_profile_device = -1;
     p2_profile_slot = -1;
@@ -684,7 +676,7 @@ void unload_p1_player_profile(void) {
     if ((p1_profile_device != -1) & (p1_profile_slot != -1)) {
         mark_profile_as_not_in_use(p1_profile_device, p1_profile_slot);
     }
-    p1_set_profile_to_default();
+    set_profile_to_default_impl(&p1_profile);
     p1_rumble_on = 0;
     p1_profile_status = 0;
     p1_profile_device = -1;
@@ -697,7 +689,7 @@ void unload_p2_player_profile(void) {
     if ((p2_profile_device != -1) & (p2_profile_slot != -1)) {
         mark_profile_as_not_in_use(p2_profile_device, p2_profile_slot);
     }
-    p2_set_profile_to_default();
+    set_profile_to_default_impl(&p2_profile);
     p2_rumble_on = 0;
     p2_profile_status = 0;
     p2_profile_device = -1;
@@ -929,7 +921,7 @@ int move_profile_p1_to_p2(void) {
     p2_profile_device = p1_profile_device;
     p2_profile_slot = p1_profile_slot;
     profile_code_state[1] = profile_code_state[0];
-    p1_set_profile_to_default();
+    set_profile_to_default_impl(&p1_profile);
     p1_profile_status = 0;
     p1_profile_device = -1;
     p1_profile_slot = -1;
@@ -948,7 +940,7 @@ int move_profile_p2_to_p1(void) {
     p1_profile_device = p2_profile_device;
     p1_profile_slot = p2_profile_slot;
     profile_code_state[0] = profile_code_state[1];
-    p2_set_profile_to_default();
+    set_profile_to_default_impl(&p2_profile);
     p2_profile_status = 0;
     p2_profile_device = -1;
     p2_profile_slot = -1;

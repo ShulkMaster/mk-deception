@@ -54,16 +54,13 @@ struct EjbPlyrForcePdata {
 };
 
 
-int is_plyr_blocking(PlyrPdata* pdata);
 static float p_wall_monitor(void);
 static int check_button_and_pad(
     unsigned int button, unsigned int direction, int pad);
 
-void glitch_to_fstance(float blend_rate);
 static float p_force_away(void);
 static void pw_plyr_force(void);
 static void ps_plyr_force(void);
-int is_he_blocking_throw(void);
 
 
 static void tremor_collision_check(void);
@@ -72,14 +69,11 @@ static void scorpion_summon_collide(void);
 static void break_point(void);
 static void taunt_raise_my_life_bar(void);
 static void gut_tumble_air_check(void);
-void impale_him(void);
 static void fan_lift_prep(void);
 static void wait_for_backland(void);
 static void start_impale_bleeding(void);
 static void subzero_propell_collision(void);
 static void disable_supercharge(void);
-void slip_voice(void);
-void electric_shaky_voice(void);
 static void scorpion_voice_call(void);
 static void drift_downwards(void);
 static void zero_my_hit_count(void);
@@ -276,7 +270,7 @@ int is_plyr_airborn(MkObj* object, PlyrPdata* player) {
 int does_he_have_life_left(void) {
     float life;
 
-    if (aproc->pid == 0x1001) {
+    if (aproc->pid == PLYR1_ID) {
         life = g_game_info.plyr1.life;
     } else {
         life = g_game_info.plyr0.life;
@@ -290,7 +284,7 @@ int does_he_have_life_left(void) {
 int do_i_have_life_left(void) {
     float life;
 
-    if (aproc->pid == 0x1001) {
+    if (aproc->pid == PLYR1_ID) {
         life = g_game_info.plyr0.life;
     } else {
         life = g_game_info.plyr1.life;
@@ -578,7 +572,7 @@ static inline int getup_should_stay_down(void) {
     float life;
 
     if (g_game_info.flag_bits.fatality_window) {
-        life = aproc->pid == 0x1001
+        life = aproc->pid == PLYR1_ID
             ? g_game_info.plyr0.life
             : g_game_info.plyr1.life;
         if (life != 0.0f) {
@@ -592,7 +586,7 @@ static inline int getup_should_stay_down(void) {
             return 1;
         }
     } else {
-        life = aproc->pid == 0x1001
+        life = aproc->pid == PLYR1_ID
             ? g_game_info.plyr0.life
             : g_game_info.plyr1.life;
         if (life == 0.0f) {
@@ -770,7 +764,7 @@ float j_getup_back_6(void) {
 float j_getup_back_9(void) {
     float life;
 
-    if (aproc->pid == 0x1001) {
+    if (aproc->pid == PLYR1_ID) {
         life = g_game_info.plyr0.life;
     } else {
         life = g_game_info.plyr1.life;
@@ -836,7 +830,7 @@ void hit_START_chores(
 static inline void check_for_combo_message_impl(void) {
     float displayed_damage;
 
-    int player_number = aproc->pid == 0x1001;
+    int player_number = aproc->pid == PLYR1_ID;
     PlyrPdata* player = plyr_pdata;
     int combo_hits = player->combo_hit_count;
 
@@ -2068,7 +2062,7 @@ static inline int ejb_attack_collide(int attack_region, float horizontal) {
         collision_result = collide_plyr_vs_plyr();
         if (collision_result == 1) {
             trial_state_collision_check(
-                collision_result, aproc->pid == 0x1001);
+                collision_result, aproc->pid == PLYR1_ID);
         }
     }
     return collision_result;
@@ -2448,7 +2442,7 @@ int collision_2(int attack_region, float radius, float extension) {
     collision_result = collide_plyr_vs_plyr();
     if (collision_result == 1) {
         trial_state_collision_check(
-            collision_result, aproc->pid == 0x1001);
+            collision_result, aproc->pid == PLYR1_ID);
     }
     return collision_result;
 }
@@ -2855,7 +2849,7 @@ void adjust_my_damage_multiplier(float multiplier) {
 }
 
 void set_his_damage_multiplier(float multiplier) {
-    if (aproc->pid == 0x1001) {
+    if (aproc->pid == PLYR1_ID) {
         g_game_info.plyr1.pdata->damage_multiplier = multiplier;
         return;
     }
@@ -2870,7 +2864,7 @@ void adjust_his_damage_multiplier(float multiplier) {
 }
 
 int get_his_attack_counter(void) {
-    if (aproc->pid == 0x1001) {
+    if (aproc->pid == PLYR1_ID) {
         return g_game_info.plyr1.pdata->attack_counter;
     }
     return g_game_info.plyr0.pdata->attack_counter;
@@ -3104,7 +3098,7 @@ float j_stay_down_dead(void) {
         skip_end_of_trial_wrapup();
     }
     set_my_state_impl(0x4200);
-    life = aproc->pid == 0x1001
+    life = aproc->pid == PLYR1_ID
         ? g_game_info.plyr0.life
         : g_game_info.plyr1.life;
     if (life == 0.0f && g_game_info.flag_bits.field_bit0 != 0) {
@@ -3131,7 +3125,7 @@ float j_stay_down_dead(void) {
         } else {
             blend_to_stance_inline(0.05f);
 
-            while ((aproc->pid == 0x1001
+            while ((aproc->pid == PLYR1_ID
                         ? g_game_info.plyr0.life
                         : g_game_info.plyr1.life) == 0.0f) {
                 frames = 1.0f;
@@ -3145,7 +3139,7 @@ float j_stay_down_dead(void) {
             }
         }
 
-        while ((aproc->pid == 0x1001
+        while ((aproc->pid == PLYR1_ID
                     ? g_game_info.plyr0.life
                     : g_game_info.plyr1.life) == 0.0f) {
             ejb_sleep_ticks(1.0f);
@@ -3189,11 +3183,11 @@ void shake_hit_voice(
     if (rumble_strength > 10) {
         rumble_strength = 10;
     }
-    if (aproc->pid == 0x1001) {
+    if (aproc->pid == PLYR1_ID) {
         ck_rumble_controller(
             g_game_info.plyr0.plyr_num,
             rumble_strength, shake_ticks * 15);
-    } else if (aproc->pid == 0x1002) {
+    } else if (aproc->pid == PLYR2_ID) {
         ck_rumble_controller(
             g_game_info.plyr1.plyr_num,
             rumble_strength, shake_ticks * 15);
@@ -3312,7 +3306,7 @@ static void taunt_raise_my_life_bar(void) {
     plyr_pdata->taunt_life_scale *= 0.8f;
     if (g_game_info.plyr0.life != 0.0f &&
         g_game_info.plyr1.life != 0.0f) {
-        if (aproc->pid == 0x1001) {
+        if (aproc->pid == PLYR1_ID) {
             adjust_player_life(0, life_amount);
         } else {
             adjust_player_life(1, life_amount);
@@ -3342,7 +3336,7 @@ int taunt_increase_life(float amount, float multiplier) {
     plyr_pdata->taunt_life_scale *= multiplier;
     if (g_game_info.plyr0.life != 0.0f &&
         g_game_info.plyr1.life != 0.0f) {
-        if (aproc->pid == 0x1001) {
+        if (aproc->pid == PLYR1_ID) {
             adjust_player_life(0, life_amount);
         } else {
             adjust_player_life(1, life_amount);
@@ -3557,7 +3551,7 @@ int is_fast_getup(void) {
     float cross;
     int direction_pressed;
 
-    if (aproc->pid == 0x1001) {
+    if (aproc->pid == PLYR1_ID) {
         life = g_game_info.plyr0.life;
     } else {
         life = g_game_info.plyr1.life;
@@ -3602,7 +3596,7 @@ float front_rollup_check(void) {
     if (getup_should_stay_down()) {
         return 0.0f;
     }
-    life = aproc->pid == 0x1001
+    life = aproc->pid == PLYR1_ID
         ? g_game_info.plyr0.life
         : g_game_info.plyr1.life;
     if (life == 0.0f) {
@@ -3655,7 +3649,7 @@ float back_rollup_check_reverse(void) {
     if (getup_should_stay_down()) {
         return 0.0f;
     }
-    life = aproc->pid == 0x1001
+    life = aproc->pid == PLYR1_ID
         ? g_game_info.plyr0.life
         : g_game_info.plyr1.life;
     if (life == 0.0f) {
@@ -3710,7 +3704,7 @@ float back_rollup_check(void) {
     if (getup_should_stay_down()) {
         return 0.0f;
     }
-    life = aproc->pid == 0x1001
+    life = aproc->pid == PLYR1_ID
         ? g_game_info.plyr0.life
         : g_game_info.plyr1.life;
     if (life == 0.0f) {
@@ -3788,10 +3782,10 @@ float end_of_round_check(void) {
     if (g_game_info.flag_bits.field_bit0 == 0) {
         return 0.0f;
     }
-    if (round_winner == 1 && aproc->pid == 0x1001) {
+    if (round_winner == 1 && aproc->pid == PLYR1_ID) {
         winner = 1;
     }
-    if (round_winner == 2 && aproc->pid == 0x1002) {
+    if (round_winner == 2 && aproc->pid == PLYR2_ID) {
         winner = 1;
     }
     if (mode_of_play != 8 ||

@@ -686,18 +686,21 @@ float pfx_react_falling_attach_smoke_to_bones_proc(void) {
     return adjust_colors(vm);
 }
 
-void sh_start_grinder_meat_spew(Vec* position, PlyrPdata* player) {
+static void start_grinder_spew(
+    Vec* position, PlyrPdata* player, const struct FxPfxDefinition* definition,
+    const char* name, int texture_id, int frame_count, int frame_width,
+    int frame_height, int frame_rate) {
     MkPfx* effect;
     MkObj* emitter_object;
 
     create_pfx(
         0xA009, 0xA010, pfx_sh_grinder_meat_spew, &effect,
-        &jab_pfx_table[6], "C - Grinder Meat Spew");
+        definition, name);
     if (effect != 0) {
         set_pfx_texture(
-            &effect->vm, 0x2001E, 0x013F0010);
+            &effect->vm, 0x2001E, texture_id);
         pfx_texture_animate(
-            &effect->vm, 0x80, 0x20, 0x20, 0x10, 4.0f);
+            &effect->vm, frame_count, frame_width, frame_height, frame_rate, 4.0f);
         effect->vm.texture_anim.mode = 1;
         pfx_get_emitter(&effect->vm, 0)->birth_rate = 2.0f;
         effect->vm.particles.capacity = 0x82;
@@ -709,6 +712,12 @@ void sh_start_grinder_meat_spew(Vec* position, PlyrPdata* player) {
         emitter_object->pos.value.y = position->y;
         emitter_object->pos.value.z = position->z;
     }
+}
+
+void sh_start_grinder_meat_spew(Vec* position, PlyrPdata* player) {
+    start_grinder_spew(
+        position, player, &jab_pfx_table[6], "C - Grinder Meat Spew",
+        0x013F0010, 0x80, 0x20, 0x20, 0x10);
 }
 
 float pfx_sh_grinder_meat_spew(void) {
@@ -923,28 +932,9 @@ float pfx_sh_grinder_meat_spew(void) {
 }
 
 void sh_start_grinder_chunk_spew(Vec* position, PlyrPdata* player) {
-    MkPfx* effect;
-    MkObj* emitter_object;
-
-    create_pfx(
-        0xA009, 0xA010, pfx_sh_grinder_meat_spew, &effect,
-        &jab_pfx_table[7], "C - Grinder Chunk Spew");
-    if (effect != 0) {
-        set_pfx_texture(
-            &effect->vm, 0x2001E, 0x013F0013);
-        pfx_texture_animate(
-            &effect->vm, 0x100, 0x40, 0x55, 0xC, 4.0f);
-        effect->vm.texture_anim.mode = 1;
-        pfx_get_emitter(&effect->vm, 0)->birth_rate = 2.0f;
-        effect->vm.particles.capacity = 0x82;
-        effect->depth_bias = -50.0f;
-        effect->field_298 = 120.0f;
-        effect->blood_owner = player;
-        emitter_object = (MkObj*)pfx_get_emitter_obj(effect, 0);
-        emitter_object->pos.value.x = position->x;
-        emitter_object->pos.value.y = position->y;
-        emitter_object->pos.value.z = position->z;
-    }
+    start_grinder_spew(
+        position, player, &jab_pfx_table[7], "C - Grinder Chunk Spew",
+        0x013F0013, 0x100, 0x40, 0x55, 0xC);
 }
 
 void sh_start_grinder_crush_blood(Vec* position, PlyrPdata* player, MkObj* object) {

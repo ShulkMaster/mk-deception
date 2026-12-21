@@ -493,9 +493,9 @@ void start_constrain_proc(void) {
     MkProcInitFlags proc_flags;
 
     proc_flags.value = 0;
-    if (find_mkproc_pid(0x1003) == 0) {
+    if (find_mkproc_pid(CONSTRAIN_PLAYERS_PROC_PID) == 0) {
         create_mkproc(
-            0x1A, get_mkproc_nostack(proc_flags), 0x1003,
+            0x1A, get_mkproc_nostack(proc_flags), CONSTRAIN_PLAYERS_PROC_PID,
             p_constrain_players, 0);
 
         tightrope_perp_uv.z = 0.0f;
@@ -527,7 +527,7 @@ void start_constrain_proc(void) {
 }
 
 void set_constrain_last_pos(int player, Vec* position) {
-    if (find_mkproc_pid(0x1003) != 0) {
+    if (find_mkproc_pid(CONSTRAIN_PLAYERS_PROC_PID) != 0) {
         tightrope_set = 0;
         if (player == 0) {
             gxVectCopy(

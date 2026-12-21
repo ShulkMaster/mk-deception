@@ -6,6 +6,8 @@
 #include "runtime/mk_struct.h"
 #include "runtime/plyr_info.h"
 
+#define COLLISION_UPDATE_PROC_PID 0x4001
+
 typedef struct CollisionPaddedVec {
     Vec value;
     float pad;

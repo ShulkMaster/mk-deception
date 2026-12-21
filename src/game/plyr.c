@@ -229,7 +229,8 @@ int is_special_move_available(PlyrPdata* pdata, int move_id) {
     int special_number;
     int character = pdata->character_id;
 
-    if (character == 0x19 || character == 0x1A) {
+    if (character == PLYR_CHARACTER_SHUJINKO ||
+        character == PLYR_CHARACTER_SHUJINKO_13) {
         if (pdata->plyr_num == 1) {
             profile = &p2_profile;
         }
@@ -891,10 +892,10 @@ void add_facial_damage(float amount) {
 int get_player_number(MkObj* object) {
     int object_id = object->oid;
 
-    if (object_id == 0x1001) {
+    if (object_id == PLYR1_ID) {
         return 0;
     }
-    if (object_id == 0x1002) {
+    if (object_id == PLYR2_ID) {
         return 1;
     }
     return -1;
@@ -1149,14 +1150,14 @@ static float p_load_plyr_model_async(void) {
     }
     load_ssf(model_files);
     if (player == 0) {
-        load_art_section_by_name_async(0x3000A, art_section);
+        load_art_section_by_name_async(PLYR1_ART_SLOT, art_section);
         if (data->shared_art_section != 0) {
-            load_art_section_by_name_async(0x3000B, data->shared_art_section);
+            load_art_section_by_name_async(PLYR1_SHARED_ART_SLOT, data->shared_art_section);
         }
     } else if (player == 1) {
-        load_art_section_by_name_async(0x4000A, art_section);
+        load_art_section_by_name_async(PLYR2_ART_SLOT, art_section);
         if (data->shared_art_section != 0) {
-            load_art_section_by_name_async(0x4000B, data->shared_art_section);
+            load_art_section_by_name_async(PLYR2_SHARED_ART_SLOT, data->shared_art_section);
         }
     }
     return -1.0f;
@@ -1331,7 +1332,7 @@ void pw_plyr(void) {
 }
 
 float p_plyr_aux(void) {
-    if (aproc->pid == 0x100A) {
+    if (aproc->pid == PLYR1_AUX_PID) {
         if (g_game_info.plyr1.mirror_a == 0) {
             return 1.0f;
         }
@@ -1434,7 +1435,7 @@ float p_plyr_start(void) {
 
     if (g_game_info.field_08 != 0 &&
         (g_game_info.section->flags70 & 9) != 0) {
-        shadow_slot = plyr_pdata->plyr_num == 0 ? 0x3000A : 0x4000A;
+        shadow_slot = plyr_pdata->plyr_num == 0 ? PLYR1_ART_SLOT : PLYR2_ART_SLOT;
         shadow = load_named_model_from_slot(
             shadow_slot, "REFLECT", 0x5002, 0);
         if (shadow != 0) {
@@ -1455,14 +1456,14 @@ float p_plyr_start(void) {
                 plyr_pdata->mirror_bone_map =
                     runtime->primary_mirror_bone_map;
             }
-            if (aproc->pid == 0x1001) {
+            if (aproc->pid == PLYR1_ID) {
                 init_plyr_shadow(0x6002, shadow);
             } else {
                 init_plyr_shadow(0x6003, shadow);
             }
         }
     }
-    if (aproc->pid == 0x1001) {
+    if (aproc->pid == PLYR1_ID) {
         g_game_info.plyr0.mirror_b = shadow;
     } else {
         g_game_info.plyr1.mirror_b = shadow;
@@ -1480,7 +1481,7 @@ float p_plyr_start(void) {
         cmdscript_execute(plyr_pdata->cmo);
     }
 
-    if (aproc->pid == 0x1001) {
+    if (aproc->pid == PLYR1_ID) {
         while (g_game_info.plyr1.mirror_a == 0 ||
                g_game_info.plyr1.pdata == 0) {
             _mkproc_sleep_ticks = 2.0f;
@@ -1515,7 +1516,7 @@ float p_plyr_start(void) {
     }
     init_sidekick_plyr();
     player_initialize_chores();
-    player_state = aproc->pid == 0x1001
+    player_state = aproc->pid == PLYR1_ID
         ? g_game_info.plyr0.player_state
         : g_game_info.plyr1.player_state;
     if (mode_of_play == 6) {
@@ -1618,9 +1619,9 @@ void delete_player(int player_index) {
         }
 
         if (player->pdata->plyr_num == 0) {
-            destroy_mkprocs_pid(0xC028);
+            destroy_mkprocs_pid(PLYR1_SIDEKICK_PID);
         } else {
-            destroy_mkprocs_pid(0xC029);
+            destroy_mkprocs_pid(PLYR2_SIDEKICK_PID);
         }
 
         pdata = player->pdata;
@@ -1635,18 +1636,18 @@ void delete_player(int player_index) {
         }
         sidekick_player = player->pdata->plyr_num;
         if (sidekick_player == 0) {
-            destroy_mkprocs_pid(0xC028);
+            destroy_mkprocs_pid(PLYR1_SIDEKICK_PID);
         } else {
-            destroy_mkprocs_pid(0xC029);
+            destroy_mkprocs_pid(PLYR2_SIDEKICK_PID);
         }
         pdata = player->pdata;
         if (pdata->instance != 0) {
             ((MkHdr*)pdata)->typed_vtbl->destroy((MkHdr*)pdata);
         }
         if (sidekick_player == 0) {
-            destroy_mkprocs_pid(0xC028);
+            destroy_mkprocs_pid(PLYR1_SIDEKICK_PID);
         } else {
-            destroy_mkprocs_pid(0xC029);
+            destroy_mkprocs_pid(PLYR2_SIDEKICK_PID);
         }
         player->pdata = 0;
         destroy_mkprocs_pid(player->idle_proc->pid);
@@ -1775,9 +1776,9 @@ static void load_player_anim_files(PlyrPdata* pdata) {
     int index;
 
     if (pdata == g_game_info.plyr0.pdata) {
-        slot = 0x3000C;
+        slot = PLYR1_ANIM_ART_SLOT;
     } else {
-        slot = 0x4000C;
+        slot = PLYR2_ANIM_ART_SLOT;
     }
     unload_section_slot(slot);
     if (pdata->plyr_info->flags_14_bits.alternate_costume) {
@@ -1832,20 +1833,20 @@ static inline MkObj* load_plyr_model(PlyrPdata* pdata, int pid) {
             : runtime->primary_art_section;
     }
 
-    if (pid == 0x1001) {
-        load_art_section_by_name(0x3000A, art_section);
+    if (pid == PLYR1_ID) {
+        load_art_section_by_name(PLYR1_ART_SLOT, art_section);
         if (runtime->shared_art_section != 0) {
-            load_art_section_by_name(0x3000B, runtime->shared_art_section);
+            load_art_section_by_name(PLYR1_SHARED_ART_SLOT, runtime->shared_art_section);
         }
         object = load_named_model_from_slot(
-            0x3000A, "COSTUME", pid, 1);
-    } else if (pid == 0x1002) {
-        load_art_section_by_name(0x4000A, art_section);
+            PLYR1_ART_SLOT, "COSTUME", pid, 1);
+    } else if (pid == PLYR2_ID) {
+        load_art_section_by_name(PLYR2_ART_SLOT, art_section);
         if (runtime->shared_art_section != 0) {
-            load_art_section_by_name(0x4000B, runtime->shared_art_section);
+            load_art_section_by_name(PLYR2_SHARED_ART_SLOT, runtime->shared_art_section);
         }
         object = load_named_model_from_slot(
-            0x4000A, "COSTUME", pid, 1);
+            PLYR2_ART_SLOT, "COSTUME", pid, 1);
     }
     if (object != 0) {
         return object;
@@ -1883,10 +1884,10 @@ static inline void init_player_facial_damage(PlyrInfo* player) {
     if (face_texture == 0) {
         return;
     }
-    if (object->oid == 0x1001) {
-        art_slot = 0x3000A;
-    } else if (object->oid == 0x1002) {
-        art_slot = 0x4000A;
+    if (object->oid == PLYR1_ID) {
+        art_slot = PLYR1_ART_SLOT;
+    } else if (object->oid == PLYR2_ID) {
+        art_slot = PLYR2_ART_SLOT;
     } else {
         art_slot = -1;
     }
@@ -1920,7 +1921,7 @@ static inline void load_player_particle_banks(PlyrInfo* player) {
         : player->pdata->runtime_data->effect_banks;
     if (effect_banks != 0) {
         effect_context.art_id =
-            player->plyr_num == 0 ? 0x3000B : 0x4000B;
+            player->plyr_num == 0 ? PLYR1_SHARED_ART_SLOT : PLYR2_SHARED_ART_SLOT;
         effect_context.bgnd_obj = player->mirror_a;
         effect_context.field_08 = player;
         active_cmdscript->mko = player->pdata->cmo;
@@ -1958,11 +1959,11 @@ void create_player(int player_index, PlyrInfo* player) {
     }
     init_shadow_system();
     if (player_index == 0) {
-        player_pid = 0x1001;
-        aux_pid = 0x100A;
+        player_pid = PLYR1_ID;
+        aux_pid = PLYR1_AUX_PID;
     } else if (player_index == 1) {
-        player_pid = 0x1002;
-        aux_pid = 0x100B;
+        player_pid = PLYR2_ID;
+        aux_pid = PLYR2_AUX_PID;
     }
 
     player_proc = mkproc_get_bigstack_for_animation();
@@ -2136,10 +2137,10 @@ static void create_sidekick(int player_index, PlyrInfo* player) {
             face_texture = face_runtime->alternate_palette_face_texture;
         }
         if (face_texture != 0) {
-            if (object->oid == 0x1001) {
-                art_slot = 0x3000A;
-            } else if (object->oid == 0x1002) {
-                art_slot = 0x4000A;
+            if (object->oid == PLYR1_ID) {
+                art_slot = PLYR1_ART_SLOT;
+            } else if (object->oid == PLYR2_ID) {
+                art_slot = PLYR2_ART_SLOT;
             } else {
                 art_slot = -1;
             }
@@ -2241,9 +2242,9 @@ float active_sidekick_swap_from_behind(PlyrPdata* pdata) {
     float position_z;
 
     if (pdata->plyr_num == 0) {
-        destroy_mkprocs_pid(0xC028);
+        destroy_mkprocs_pid(PLYR1_SIDEKICK_PID);
     } else {
-        destroy_mkprocs_pid(0xC029);
+        destroy_mkprocs_pid(PLYR2_SIDEKICK_PID);
     }
     player = plyr_obj;
     opponent = his_obj;
@@ -2284,9 +2285,9 @@ float active_sidekick_swap_from_sky(PlyrPdata* pdata) {
     float separation;
 
     if (pdata->plyr_num == 0) {
-        destroy_mkprocs_pid(0xC028);
+        destroy_mkprocs_pid(PLYR1_SIDEKICK_PID);
     } else {
-        destroy_mkprocs_pid(0xC029);
+        destroy_mkprocs_pid(PLYR2_SIDEKICK_PID);
     }
     player = plyr_obj;
     opponent = his_obj;
@@ -2417,11 +2418,11 @@ float active_sidekick_swap(PlyrPdata* pdata, int mode) {
     sidekick->flags.launched = 0;
     if (pdata->plyr_num == 0) {
         process = _create_mkproc_generic_tinystack(
-            0xC028, 8, p_plyr_sidekick, sizeof(*process_data),
+            PLYR1_SIDEKICK_PID, 8, p_plyr_sidekick, sizeof(*process_data),
             &process_data);
     } else {
         process = _create_mkproc_generic_tinystack(
-            0xC029, 8, p_plyr_sidekick, sizeof(*process_data),
+            PLYR2_SIDEKICK_PID, 8, p_plyr_sidekick, sizeof(*process_data),
             &process_data);
     }
     if (process == 0 || process_data == 0) {

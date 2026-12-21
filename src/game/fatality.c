@@ -423,7 +423,7 @@ static inline void fatality_adjust_to_radius(
 
 static void post_init_fatality_world(void) {
     fade_fatality_screen();
-    destroy_mkprocs_pid(0x3019);
+    destroy_mkprocs_pid(YINYANG_LENSFLARE_PID);
     destroy_mkprocs_pid(0x501B);
     unimpale_victim(g_game_info.plyr0.pdata);
     unimpale_victim(g_game_info.plyr1.pdata);

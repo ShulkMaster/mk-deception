@@ -4,6 +4,19 @@
 #include "runtime/plyr_pdata.h"
 #include "runtime/mk_proc.h"
 
+#define PLYR1_ID 0x1001
+#define PLYR2_ID 0x1002
+#define PLYR1_AUX_PID 0x100A
+#define PLYR2_AUX_PID 0x100B
+#define PLYR1_SIDEKICK_PID 0xC028
+#define PLYR2_SIDEKICK_PID 0xC029
+#define PLYR1_ART_SLOT 0x3000A
+#define PLYR2_ART_SLOT 0x4000A
+#define PLYR1_SHARED_ART_SLOT 0x3000B
+#define PLYR2_SHARED_ART_SLOT 0x4000B
+#define PLYR1_ANIM_ART_SLOT 0x3000C
+#define PLYR2_ANIM_ART_SLOT 0x4000C
+
 typedef struct AnimPdata AnimPdata;
 typedef struct PlyrPdata PlyrPdata;
 

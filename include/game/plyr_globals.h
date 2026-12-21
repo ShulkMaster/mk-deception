@@ -11,6 +11,9 @@
 #define PLYR_CHARACTER_COUNT 0x29
 #endif
 
+#define PLYR_CHARACTER_SHUJINKO 0x19
+#define PLYR_CHARACTER_SHUJINKO_13 0x1A
+
 struct MkObj;
 
 #ifdef __cplusplus

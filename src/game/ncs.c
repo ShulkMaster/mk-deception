@@ -143,12 +143,8 @@ struct PrisonGrabPdata {
     MkHdr hdr;
     MkObj* object;
     unsigned int object_instance;
-    float target_x;
-    float pad14;
-    float target_z;
-    float current_x;
-    float current_y;
-    float current_z;
+    Vec target;
+    Vec current;
     int done;
     float target_angle;
     int aligned;
@@ -2098,11 +2094,11 @@ static float p_prison_grab(void) {
     }
 
     if (pdata->done != 0) {
-        squared = pdata->target_x * pdata->target_x +
-                  pdata->target_z * pdata->target_z;
+        squared = pdata->target.x * pdata->target.x +
+                  pdata->target.z * pdata->target.z;
         inverse_length = gxMathFastInvSqrt(squared);
-        object->pos_vel.x = pdata->target_x * inverse_length;
-        object->pos_vel.z = pdata->target_z * inverse_length;
+        object->pos_vel.x = pdata->target.x * inverse_length;
+        object->pos_vel.z = pdata->target.z * inverse_length;
         object->pos_vel.x *= 0.1f;
         object->pos_vel.y = 0.0f;
         object->pos_vel.z *= 0.1f;
@@ -2112,32 +2108,32 @@ static float p_prison_grab(void) {
     if (pdata->aligned != 0) {
         object->ang.y = pdata->target_angle;
     } else {
-        if (pdata->current_x < pdata->target_x) {
-            pdata->current_x += 0.1f;
-            if (pdata->current_x > pdata->target_x) {
-                pdata->current_x = pdata->target_x;
+        if (pdata->current.x < pdata->target.x) {
+            pdata->current.x += 0.1f;
+            if (pdata->current.x > pdata->target.x) {
+                pdata->current.x = pdata->target.x;
                 position_axes_done = 1;
             }
-        } else if (pdata->current_x > pdata->target_x) {
-            pdata->current_x -= 0.1f;
-            if (pdata->current_x < pdata->target_x) {
-                pdata->current_x = pdata->target_x;
+        } else if (pdata->current.x > pdata->target.x) {
+            pdata->current.x -= 0.1f;
+            if (pdata->current.x < pdata->target.x) {
+                pdata->current.x = pdata->target.x;
                 position_axes_done = 1;
             }
         } else {
             position_axes_done = 1;
         }
 
-        if (pdata->current_z < pdata->target_z) {
-            pdata->current_z += 0.1f;
-            if (pdata->current_z > pdata->target_z) {
-                pdata->current_z = pdata->target_z;
+        if (pdata->current.z < pdata->target.z) {
+            pdata->current.z += 0.1f;
+            if (pdata->current.z > pdata->target.z) {
+                pdata->current.z = pdata->target.z;
                 position_axes_done++;
             }
-        } else if (pdata->current_z > pdata->target_z) {
-            pdata->current_z -= 0.1f;
-            if (pdata->current_z < pdata->target_z) {
-                pdata->current_z = pdata->target_z;
+        } else if (pdata->current.z > pdata->target.z) {
+            pdata->current.z -= 0.1f;
+            if (pdata->current.z < pdata->target.z) {
+                pdata->current.z = pdata->target.z;
                 position_axes_done++;
             }
         } else {
@@ -2161,8 +2157,8 @@ static float p_prison_grab(void) {
         }
     }
 
-    object->pos.value.x = pdata->current_x;
-    object->pos.value.z = pdata->current_z;
+    object->pos.value.x = pdata->current.x;
+    object->pos.value.z = pdata->current.z;
     return 1.0f;
 }
 
@@ -2197,16 +2193,16 @@ struct PrisonGrabPdata* start_prison_grab_proc(
         inverse_length = gxMathFastInvSqrt(squared);
         normalized_x = x * inverse_length;
         normalized_z = z * inverse_length;
-        pdata->target_x = x - normalized_x * strength;
-        pdata->target_z = direction->z - normalized_z * strength;
+        pdata->target.x = x - normalized_x * strength;
+        pdata->target.z = direction->z - normalized_z * strength;
         if (angle < 0.0f) {
             pdata->target_angle = 6.2831855f + angle;
         } else {
             pdata->target_angle = angle;
         }
-        pdata->current_x = object->pos.value.x;
-        pdata->current_y = object->pos.value.y;
-        pdata->current_z = object->pos.value.z;
+        pdata->current.x = object->pos.value.x;
+        pdata->current.y = object->pos.value.y;
+        pdata->current.z = object->pos.value.z;
         plyr_pdata->blocking_disabled_2 = 1;
         plyr_pdata->blocking_disabled = 0;
         set_my_state(0x600);

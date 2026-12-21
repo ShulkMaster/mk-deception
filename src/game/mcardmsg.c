@@ -23,6 +23,10 @@
 
 #define POPUP_TYPE_DEFAULT 2
 #define POPUP_TYPE_COUNT 0xD
+#define POPUP_OPTIONS_TEXT_MAX 0x80
+#define POPUP_BODY_TEXT_MAX 0x200
+#define POPUP_TITLE_TEXT_MAX 0x100
+#define MCARD_MSG_REMOVE_SCREEN_EVENT 0x1FAB
 
 int memcard_online_save_port = -1;
 unsigned char gap_07_8050FC3C_sdata[4] = {0, 0, 0, 0};
@@ -54,7 +58,7 @@ void set_memcard_popup_message_type(int type) {
 }
 
 void set_memcard_popup_message_options_text(const char* text) {
-    if ((int)strlen(text) >= 0x80) {
+    if ((int)strlen(text) >= POPUP_OPTIONS_TEXT_MAX) {
         set_popup_options_text("uninitalized");
         return;
     }
@@ -62,7 +66,7 @@ void set_memcard_popup_message_options_text(const char* text) {
 }
 
 void set_memcard_popup_message_body_text(const char* text) {
-    if (strlen(text) >= 0x200) {
+    if (strlen(text) >= POPUP_BODY_TEXT_MAX) {
         set_popup_message_text("uninitalized");
         return;
     }
@@ -70,7 +74,7 @@ void set_memcard_popup_message_body_text(const char* text) {
 }
 
 void set_memcard_popup_message_title_text(const char* text) {
-    if (strlen(text) >= 0x100) {
+    if (strlen(text) >= POPUP_TITLE_TEXT_MAX) {
         set_popup_title_text("uninitalized");
         return;
     }
@@ -108,11 +112,11 @@ void fire_up_memcard_mesage_screen(void) {
 void mcmsg_nothing(void) {}
 
 void mcard_msg_remove_screen(void) {
-    fire_screen_studio_event(0x1FAB, 0);
+    fire_screen_studio_event(MCARD_MSG_REMOVE_SCREEN_EVENT, 0);
 }
 
 void init_memcard_msg_screen(void) {
-    fire_screen_studio_event(0x1FAB, 0);
+    fire_screen_studio_event(MCARD_MSG_REMOVE_SCREEN_EVENT, 0);
     screen_engine_process_events();
     turn_all_rumble_motors_off();
 }
@@ -125,7 +129,7 @@ void mcard_msg_handler(void) {
     if ((msg_id < 0) | (msg_id >= MCARD_MSG_ROUTINE_MAX + 1)) {
         mcard_hault_msg_active = 0;
         pause_procs(0);
-        fire_screen_studio_event(0x1FAB, 0);
+        fire_screen_studio_event(MCARD_MSG_REMOVE_SCREEN_EVENT, 0);
     }
     saved_disabled = get_controller_disabled_state();
     turn_controllers_on();

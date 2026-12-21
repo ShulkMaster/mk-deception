@@ -952,11 +952,11 @@ void init_collision_system(void) {
     global_collision_list = 0;
     konquest_shadow_collision_lists = 0;
     global_collision_callback = 0;
-    create_mkproc(0x19, proc, 0x4001, p_collision_update, 0);
+    create_mkproc(0x19, proc, COLLISION_UPDATE_PROC_PID, p_collision_update, 0);
 }
 
 void term_collision_system(void) {
-    destroy_mkprocs_pid(0x4001);
+    destroy_mkprocs_pid(COLLISION_UPDATE_PROC_PID);
 }
 
 void init_player_collision(PlyrInfo* player) {

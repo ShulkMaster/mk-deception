@@ -24,6 +24,8 @@
 #include "game/bgnd_mab.h"
 #include "runtime/anim_pdata.h"
 
+#define MAB_CAMERA_BOUNCE_PROC_PID 0x2092
+
 #ifdef VERSION_GQNE5D
 #define MAB_PROC_PRIORITY 0x1F
 #define MAB_SND_ROCK_BOUNCE_1 0x12C
@@ -451,9 +453,9 @@ void skytemple_player_explode(
     aproc->vtbl->sleep();
     bgnd_launch_fx_at_position("meat_chunk_explode3", x, y, z);
 
-    bounce_proc = find_mkproc_pid(0x2092);
+    bounce_proc = find_mkproc_pid(MAB_CAMERA_BOUNCE_PROC_PID);
     while (bounce_proc != 0) {
-        bounce_proc = find_mkproc_pid(0x2092);
+        bounce_proc = find_mkproc_pid(MAB_CAMERA_BOUNCE_PROC_PID);
         _mkproc_sleep_ticks = 1.0f;
         aproc->vtbl->sleep();
     }
@@ -501,7 +503,7 @@ void bounce_obj_off_camera(struct CameraBounceConfig* config) {
         object->pos_vel.y = camera_delta_y * config->direction_scale;
         object->pos_vel.z = camera_delta_z * config->direction_scale;
         if (_create_mkproc_generic_tinystack(
-                0x2092, MAB_PROC_PRIORITY, p_cam_bounce_monitor,
+                MAB_CAMERA_BOUNCE_PROC_PID, MAB_PROC_PRIORITY, p_cam_bounce_monitor,
                 sizeof(struct CameraBouncePdata),
                 &bounce_pdata) != 0) {
             bounce_pdata->object = object;

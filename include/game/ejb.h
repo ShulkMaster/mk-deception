@@ -231,4 +231,10 @@ void setup_to_match_land_frame(float vertical_velocity, float gravity, float fra
 void blend_to_ani_INOUT(AnimScript* in_animation, AnimScript* out_animation, float blend_rate,
                         float in_speed, float out_speed);
 
+int is_plyr_blocking(PlyrPdata* player);
+void glitch_to_fstance(float blend_rate);
+int is_he_blocking_throw(void);
+void impale_him(void);
+void slip_voice(void);
+void electric_shaky_voice(void);
 #endif
