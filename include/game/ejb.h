@@ -213,7 +213,7 @@ void animpdata_ani_to_end(AnimPdata* anim);
 void animpdata_ani_x_more_frames(AnimPdata* anim, float frames);
 void animpdata_ani_loop_more_frames(AnimPdata* anim, float frames);
 void mks_animpdata_set_cur_frame(AnimPdata* anim, float frame);
-void ani_1_frame(void);
+void ani_1_frame();
 void ani_to_end(void);
 void face_bleed_me(int size);
 void init_air_move(void);

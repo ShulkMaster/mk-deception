@@ -300,7 +300,6 @@ extern ChessPiece* g_active_piece_being_defined;
 extern ChessModeState* mk_chess_pdata;
 extern int g_loser_life_resolved;
 
-void fx_resume_emit(unsigned int effect);
 static void mk_chess_cursor_go_to_new_track(
     ChessPiece* piece, unsigned int axis, unsigned int direction, unsigned int track);
 extern struct GroundCollisionEntry mk_chess_piece_ground_colls[3];

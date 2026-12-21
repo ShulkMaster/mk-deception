@@ -372,7 +372,6 @@ static float p_bgnd_timer_monitor(void);
 
 static void bgnd_pebble_burst_at(int player, const Vec* position,
                                  unsigned int first, unsigned int end);
-void fx_resume_emit(unsigned int effect);
 static int launch_sobj_watch_dist_from_orgin(BgndSobjLaunchEntry* entry,
                                               unsigned int distance_squared);
 static int launch_sobj_watch_y_far_down(BgndSobjLaunchEntry* entry,

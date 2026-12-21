@@ -338,7 +338,6 @@ struct NcsCameraWallPdata {
     int special_alpha_initialized;
 };
 
-void fx_resume_emit(unsigned int handle);
 static float p_sc_spear_blocked(void);
 static float p_sc_spear_retract_victory(void);
 static float p_pfx_sc_spear(void);

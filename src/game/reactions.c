@@ -61,7 +61,6 @@ static float r_face3_onback(void);
 static float r_counter_caught_abort(void);
 static void same_xz(void);
 static void r_top_of_head_slam(void);
-void fx_resume_emit(unsigned int effect);
 static float p_image_fader(void);
 
 #include "src/game/reactions_table_prototypes.inc"

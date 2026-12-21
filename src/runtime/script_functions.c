@@ -103,8 +103,6 @@ static MkProcEntryFn exit_table[22] = {
     joy_dash_back,
 };
 
-void fx_resume_emit(unsigned int handle);
-
 static void _script_hang(void) {
 }
 
