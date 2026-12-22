@@ -3784,7 +3784,7 @@ static void _set_active_projectile_max_ticks(void) {
 }
 
 static void _set_active_projectile_p_handler(void) {
-    set_active_projectile_p_handler((MkProcEntryFn)current_args->slots[0].function);
+    set_active_projectile_p_handler((MkProcEntryFn)current_args->slots[0].pointer);
 }
 
 static void _set_active_projectile_target_ground(void) {

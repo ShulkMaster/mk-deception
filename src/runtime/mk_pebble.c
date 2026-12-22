@@ -50,7 +50,7 @@ PebbleData* create_pebble_userdata(MkSobj* sobj, int count, int user_data_size) 
     }
     for (i = 0; i < count; i++) {
         pebble_data->flags[i].word = 0;
-        pebble_data->flags[i].bits.visible = 1;
+        pebble_data->flags[i].visible = 1;
     }
     atomic->renderCallBack = pebble_render_callback;
     if (atomic->renderCallBack == 0) {
@@ -94,19 +94,19 @@ static int cull_pebbles(RpAtomic* atomic, PebbleData* pebble_data) {
         test_sphere.center.x = position->x;
         test_sphere.center.y = position->y;
         test_sphere.center.z = position->z;
-        pebble_data->flags[i].bits.visible = 1;
+        pebble_data->flags[i].visible = 1;
         switch (RwCameraFrustumTestSphere(camera, &test_sphere)) {
         case 0:
-            pebble_data->flags[i].bits.visible = 0;
+            pebble_data->flags[i].visible = 0;
             break;
         case 2:
-            pebble_data->flags[i].bits.partly_visible = 0;
+            pebble_data->flags[i].partly_visible = 0;
             break;
         case 1:
-            pebble_data->flags[i].bits.partly_visible = 1;
+            pebble_data->flags[i].partly_visible = 1;
             break;
         }
-        if (pebble_data->flags[i].bits.visible) {
+        if (pebble_data->flags[i].visible) {
             visible_count++;
         }
     }
@@ -157,7 +157,7 @@ static RpAtomic* pebble_render_callback(RpAtomic* atomic) {
     saved_sphere = *RpAtomicGetWorldBoundingSphere(atomic);
     render_sphere.radius = saved_sphere.radius;
     for (j = 0; j < pebble_data->count; j++) {
-        if (pebble_data->flags[j].bits.visible) {
+        if (pebble_data->flags[j].visible) {
             RwMatrixMultiply(&frame->ltm, &saved_matrix,
                              &pebble_data->pebbles[j].matrix);
             render_sphere.center.x = saved_sphere.center.x + frame->ltm.pos.x;
