@@ -45,7 +45,6 @@ typedef union PfxUpdateArguments {
         int mode;
         PfxTextureAnim* frame_source;
     } texture_anim;
-    unsigned int words[7];
 } PfxUpdateArguments;
 
 typedef struct PfxKillInstruction {
@@ -118,7 +117,7 @@ RETAIL_LAYOUT_CHECK(PfxUpdateArgumentsSizeCheck,
     (sizeof(PfxUpdateArguments) == 0x1C));
 RETAIL_LAYOUT_CHECK(PfxBehaviorSizeCheck, (sizeof(PfxBehavior) == 0x388));
 #endif
-#ifdef VERSION_SLUS_208_81
+#if defined(VERSION_SLUS_208_81) && !defined(VERSION_4D570019)
 RETAIL_LAYOUT_CHECK(PfxUpdateInstructionSizeCheck,
     (sizeof(PfxUpdateInstruction) == 0x40));
 RETAIL_LAYOUT_CHECK(PfxUpdateArgumentsSizeCheck,

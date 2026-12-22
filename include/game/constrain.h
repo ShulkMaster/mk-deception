@@ -48,15 +48,13 @@ struct ArenaObstacleInternalBits {
     unsigned short flag_0 : 1;
 };
 
-typedef union ArenaObstacleInternalFlags {
-    unsigned short value;
-    struct ArenaObstacleInternalBits bits;
-} ArenaObstacleInternalFlags;
-
 typedef struct ArenaObstacle {
     MkHdr hdr;
     unsigned int obstacle_id;
-    ArenaObstacleInternalFlags internal;
+    union {
+        unsigned short internal_word;
+        struct ArenaObstacleInternalBits internal_bits;
+    };
     union {
         unsigned int flags_word;
         ArenaObstacleFlags flags;

@@ -1000,7 +1000,7 @@ void set_string_obj_alpha(StringObj* obj, float alpha) {
         if (scaled_alpha > 255.0f) {
             scaled_alpha = 255.0f;
         }
-        obj->pfx.instance0.rgba[3] = (signed char)scaled_alpha;
+        obj->pfx.instance0.color.a = (signed char)scaled_alpha;
     }
 }
 
@@ -1288,7 +1288,7 @@ void pfx_2d_string_set_alpha(StringObj* obj, unsigned char alpha) {
 
     part = &obj->pfx.instance0;
     while (part != 0) {
-        part->rgba[3] = alpha;
+        part->color.a = alpha;
         part = part->next;
     }
 }

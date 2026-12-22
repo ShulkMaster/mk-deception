@@ -303,7 +303,7 @@ void credits_add_text(const char* center_text, const char* right_text, int monoc
         text = string_right_xy(
             0x4008, 8, right_text, screen_width - 0x20, -0x1D, 0x10);
         if (text != 0 && monochrome == 1) {
-            text->pfx.instance0.rgba[2] = 0;
+            text->pfx.instance0.color.b = 0;
         }
     }
 
@@ -311,7 +311,7 @@ void credits_add_text(const char* center_text, const char* right_text, int monoc
         text = string_right_xy(
             0x4008, 8, center_text, screen_width / 2, -0x1D, 0x10);
         if (text != 0 && monochrome == 1) {
-            text->pfx.instance0.rgba[2] = 0;
+            text->pfx.instance0.color.b = 0;
         }
     }
 

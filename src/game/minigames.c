@@ -50,6 +50,7 @@
 #include "game/blood.h"
 #include "game/vect_macros.h"
 #include "game/latches.h"
+#include "runtime/stripped_debug.h"
 
 #ifdef VERSION_GQNE5D
 #define PUZZLE_ROUND_OBJECT_COUNT 13
@@ -360,9 +361,9 @@ struct PuzzleAiData {
     int highest_occupied_row;
     int normal_block_count;
     union {
-        unsigned int word;
-        struct PuzzleAiDataBits bits;
-    } flags;
+        unsigned int flags_word;
+        struct PuzzleAiDataBits flag_bits;
+    };
 };
 
 struct PuzzleQuickDropFlagBits {
@@ -4978,7 +4979,7 @@ static void pzsm_ai_get_data(struct PuzzleAiData* data) {
 
     data->breaker_count = 0;
     data->highest_occupied_row = 0;
-    data->flags.word = 0;
+    data->flags_word = 0;
 
     for (row = 0; row < 14; row++) {
         for (column = 0; column < 8; column++) {
@@ -5005,7 +5006,7 @@ static void pzsm_ai_get_data(struct PuzzleAiData* data) {
         data->player->current_pair[1].type == PUZZLE_BLOCK_SUPERBREAKER ||
         data->player->next_pair[0].type == PUZZLE_BLOCK_SUPERBREAKER ||
         data->player->next_pair[1].type == PUZZLE_BLOCK_SUPERBREAKER) {
-        data->flags.bits.has_superbreaker = 1;
+        data->flag_bits.has_superbreaker = 1;
     }
 
     if ((data->player->current_pair[0].type >= 4 &&
@@ -5016,7 +5017,7 @@ static void pzsm_ai_get_data(struct PuzzleAiData* data) {
          data->player->next_pair[0].type <= 7) ||
         (data->player->next_pair[1].type >= 4 &&
          data->player->next_pair[1].type <= 7)) {
-        data->flags.bits.has_breaker = 1;
+        data->flag_bits.has_breaker = 1;
     }
 }
 
@@ -6203,7 +6204,7 @@ static int pzsm_ai_antibreakers(struct PuzzlePlayerState* player,
     if (data.breaker_count < 1) {
         return 0;
     }
-    if (data.flags.bits.has_superbreaker != 0 ||
+    if (data.flag_bits.has_superbreaker != 0 ||
         player->super_active < 2) {
         return 1;
     }
@@ -6222,7 +6223,7 @@ static int pzsm_ai_arrange(struct PuzzlePlayerState* player,
     data.player = player;
     pzsm_ai_get_data(&data);
 
-    if (data.flags.bits.has_superbreaker != 0) {
+    if (data.flag_bits.has_superbreaker != 0) {
         return 0;
     }
 
@@ -6253,7 +6254,7 @@ static int pzsm_ai_arrange(struct PuzzlePlayerState* player,
     if (occupied_blocks > 64) {
         return 1;
     }
-    if (data.flags.bits.has_breaker != 0) {
+    if (data.flag_bits.has_breaker != 0) {
         return 1;
     }
     if (player->super_active < 2) {
@@ -6278,7 +6279,7 @@ static int pzsm_ai_double_bomb(struct PuzzlePlayerState* player,
     if (player->board[6].type == 0) {
         return 1;
     }
-    if (data.flags.bits.has_superbreaker != 0) {
+    if (data.flag_bits.has_superbreaker != 0) {
         return 1;
     }
     return 0;
@@ -6353,13 +6354,13 @@ static int pzsm_ai_freeze(struct PuzzlePlayerState* player,
     if (player->super_active < 2) {
         return 1;
     }
-    if (data.flags.bits.has_superbreaker != 0) {
+    if (data.flag_bits.has_superbreaker != 0) {
         return 0;
     }
     if (opponent->counter_drops_remaining != 0) {
         return 0;
     }
-    if (data.flags.bits.has_breaker != 0) {
+    if (data.flag_bits.has_breaker != 0) {
         return 1;
     }
     if (player->super_active >= opponent->super_active) {
@@ -6421,7 +6422,7 @@ static int pzsm_ai_lower_down(struct PuzzlePlayerState* player,
         data.highest_occupied_row > 2) {
         return 1;
     }
-    if (data.flags.bits.has_superbreaker != 0) {
+    if (data.flag_bits.has_superbreaker != 0) {
         return 1;
     }
     if (player->super_active < 2 && data.normal_block_count > 20) {
@@ -6436,7 +6437,7 @@ static int pzsm_ai_rain_dance(struct PuzzlePlayerState* player,
 
     data.player = opponent;
     pzsm_ai_get_data(&data);
-    return !data.flags.bits.has_superbreaker;
+    return !data.flag_bits.has_superbreaker;
 }
 
 static int pzsm_ai_raise_up(struct PuzzlePlayerState* player,
@@ -6445,7 +6446,7 @@ static int pzsm_ai_raise_up(struct PuzzlePlayerState* player,
 
     data.player = opponent;
     pzsm_ai_get_data(&data);
-    return !data.flags.bits.has_superbreaker;
+    return !data.flag_bits.has_superbreaker;
 }
 
 static int puzzle_fighter_mode_play__sleep(struct PuzzlePlayerState* player,
@@ -7494,8 +7495,12 @@ static float p_pz_mode_start(void) {
     puzzle_ctrl->puzzle_music_channel = PUZZLE_MUSIC_CHANNEL;
     proc = _create_mkproc_generic_nostack(
         0x6011, PUZZLE_PROC_PRIORITY, p_puzzle_music_fade, 0, &proc_data);
-    if (proc == 0 && g_puzzle_music != 0) {
-        set_snd_vol(g_puzzle_music, puzzle_ctrl->puzzle_music_channel, 1.0f);
+    if (proc == 0) {
+        STRIPPED_DEBUG_STATEMENT();
+        if (g_puzzle_music != 0) {
+            set_snd_vol(
+                g_puzzle_music, puzzle_ctrl->puzzle_music_channel, 1.0f);
+        }
     }
     mk_insert(&proc->hdr, &puzzle_ctrl->fight_message_processes);
     puzzle_ctrl->puzzle_music_target_volume = 1.0f;
@@ -7889,8 +7894,8 @@ static float p_pz_mode_endofgame(void) {
         puzzle_ctrl->players[1]->result_portrait = load_2d_pfxobj(
             0x70033, 0x601D,
             art_puzzle_fighter_messages_tbl[7], 0, PUZZLE_LAYER_MESSAGE);
-        g_game_info.plyr1.field_48 = 0;
         g_game_info.plyr0.field_48++;
+        g_game_info.plyr1.field_48 = 0;
         if (puzzle_ctrl->players[0]->result_portrait != 0) {
             puzzle_ctrl->players[0]->result_portrait->x =
                 winner_placement->player1_x;
@@ -7909,8 +7914,8 @@ static float p_pz_mode_endofgame(void) {
         puzzle_ctrl->players[1]->result_portrait = load_2d_pfxobj(
             0x70033, 0x601D,
             art_puzzle_fighter_messages_tbl[6], 0, PUZZLE_LAYER_MESSAGE);
-        g_game_info.plyr0.field_48 = 0;
         g_game_info.plyr1.field_48++;
+        g_game_info.plyr0.field_48 = 0;
         if (puzzle_ctrl->players[0]->result_portrait != 0) {
             puzzle_ctrl->players[0]->result_portrait->x =
                 loser_placement->player1_x;
@@ -7971,7 +7976,9 @@ static float p_pz_mode_endofgame(void) {
             g_game_info.wager_amount;
         losing_profile->common.wager_losses[get_current_wager_koin()] +=
             g_game_info.wager_amount;
-        get_current_wager_koin();
+        if (losing_profile->common.koins[get_current_wager_koin()] < 0) {
+            losing_profile->common.koins[get_current_wager_koin()] = 0;
+        }
         show_koin_award(winner_index, g_game_info.wager_amount,
                         get_current_wager_koin(), 0x3F);
         game_save_loop_count = 5;

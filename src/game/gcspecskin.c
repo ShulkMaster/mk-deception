@@ -1,6 +1,7 @@
 #include "game/specular.h"
 #include "dolphin/gx.h"
 #include "rw/alphapass.h"
+#include "rw/rwplcore.h"
 #include "rw/dltextur.h"
 #include "gameware/dltoken.h"
 #include "rw/gamecube_globals.h"
@@ -495,19 +496,16 @@ static void GCSpecSkinMaterial(struct SpecMesh* mesh, int alpha_pass) {
     RwMatrix* base_transform;
     GXColor default_ambient = {0, 0, 0, 0xFF};
     GXColor specular_color;
-    union {
-        float value;
-        int bits;
-    } encoded_bias;
+    RwSplitBits encoded_bias;
     GXColor ambient;
     GXColor diffuse;
     float ambient_scale;
     float z_offset;
     float scale;
     float material_scale;
-    encoded_bias.value = specular->gloss;
-    if (encoded_bias.bits != 0) {
-        z_offset = z_scale / (z_dist + encoded_bias.value) - base_z_buff;
+    encoded_bias.nReal = specular->gloss;
+    if (encoded_bias.nInt != 0) {
+        z_offset = z_scale / (z_dist + encoded_bias.nReal) - base_z_buff;
         viewPort[4] = oldZNear + z_offset;
         viewPort[5] = oldZFar + z_offset;
         GXSetViewport(viewPort[0], viewPort[1], viewPort[2], viewPort[3],
@@ -612,10 +610,7 @@ static void GCSpecSkinMaterialNoSpecmap(struct SpecMesh* mesh) {
     RwTexture* specular_texture;
     GXColor default_ambient = {0, 0, 0, 0xFF};
     GXColor specular_color;
-    union {
-        float value;
-        int bits;
-    } encoded_bias;
+    RwSplitBits encoded_bias;
     GXColor ambient;
     RwMatrix* base_transform;
     GXColor diffuse;
@@ -625,9 +620,9 @@ static void GCSpecSkinMaterialNoSpecmap(struct SpecMesh* mesh) {
     float material_scale;
 
     GXSetBlendMode(0, 4, 5, 5);
-    encoded_bias.value = specular->gloss;
-    if (encoded_bias.bits != 0) {
-        z_offset = z_scale / (z_dist + encoded_bias.value) - base_z_buff;
+    encoded_bias.nReal = specular->gloss;
+    if (encoded_bias.nInt != 0) {
+        z_offset = z_scale / (z_dist + encoded_bias.nReal) - base_z_buff;
         viewPort[4] = oldZNear + z_offset;
         viewPort[5] = oldZFar + z_offset;
         GXSetViewport(

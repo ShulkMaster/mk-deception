@@ -62,7 +62,7 @@ extern int trial_check_state(void);
 extern void trial_game_init(void);
 extern void trial_setup_fight(void);
 extern float p_show_text_window(void);
-extern int text_window_state;
+extern TextWindowResult text_window_state;
 void drone_start_bleeding(int player, float rate);
 void konquest_run_ending(void);
 void drone_set_health(int player, float health);

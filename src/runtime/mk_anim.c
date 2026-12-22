@@ -2530,7 +2530,7 @@ static void take_y_rot_from_root_apply_to_obj(MkObj* obj, MKMATRIX* yaw_matrix) 
         root_yaw = quat_extract_ang_y(root_rotation);
 
         obj->ang.value.y += root_yaw - obj->bone_angle_68;
-        y_angle_to_MKMATRIX(yaw_matrix, root_yaw);
+        y_angle_to_MKMATRIX(root_yaw, yaw_matrix);
         v3_x_mat_sub_v3(
             &adjusted_position,
             &root->translation.value,
@@ -2542,8 +2542,8 @@ static void take_y_rot_from_root_apply_to_obj(MkObj* obj, MKMATRIX* yaw_matrix) 
             -1.0f);
         obj->bone_angle_68 = root_yaw;
         y_angle_to_MKMATRIX(
-            yaw_matrix,
-            obj->bone_angle_64 - root_yaw);
+            obj->bone_angle_64 - root_yaw,
+            yaw_matrix);
         if (RtQuatConvertFromMatrix(
                 &correction, yaw_matrix)) {
             gxQuatCopy(&old_rotation, root_rotation);

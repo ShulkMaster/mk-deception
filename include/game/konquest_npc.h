@@ -128,7 +128,7 @@ typedef struct KonquestNpc {
     int state;
     AnimScript* queued_animation;
     float queued_animation_frame;
-    unsigned int animation_flags;
+    int animation_flags;
     int conversation_count;
     int punch_count;
     float wait_ticks;

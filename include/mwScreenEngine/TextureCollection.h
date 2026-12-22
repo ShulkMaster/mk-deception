@@ -8,6 +8,15 @@ typedef struct GVTexturePair {
     RwTexture** alphas;
 } GVTexturePair;
 
+#ifdef VERSION_GQNE5D
+typedef GVTexturePair GVTextureOut;
+#define GV_TEXTURE_OUT_COLORS(out_) ((out_).colors)
+#endif
+#ifdef VERSION_SLUS_208_81
+typedef RwTexture** GVTextureOut;
+#define GV_TEXTURE_OUT_COLORS(out_) (out_)
+#endif
+
 typedef struct GVTextureCollection {
     unsigned char pad00[0x08];
     RwTexture** colors;

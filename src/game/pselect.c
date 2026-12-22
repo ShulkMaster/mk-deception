@@ -1554,7 +1554,6 @@ void pselect_player_selected(PlyrInfo* plyr) {
     int locked;
     int focus;
     PlyrInfoFlags* flags;
-    int flag_word;
 
     if (plyr->player_state == 2) {
         return;
@@ -1611,8 +1610,7 @@ void pselect_player_selected(PlyrInfo* plyr) {
     resolve_alternate_palettes(plyr);
 
     if (mode_of_play != 9) {
-        flag_word = plyr->flags_word;
-        load_plyr_model_async(plyr->plyr_num, plyr->player_index, &flag_word);
+        load_plyr_model_async(plyr->plyr_num, plyr->player_index, plyr->flags);
     }
 
     if (pselect_mode == 2) {
@@ -2226,7 +2224,7 @@ float p_pselect(void) {
     gi = &g_game_info;
     plyr1 = &gi->plyr1;
     plyr0 = &gi->plyr0;
-    pad2 = &gi->pads[2].flag_bits;
+    pad2 = &gi->pads[CONTROLLER_PORT_COUNT].flag_bits;
 
     for (;;) {
         n_selecting = 0;
@@ -2268,7 +2266,7 @@ float p_pselect(void) {
                 case 4:
                     unassign_player(menu_player == 0 ? plyr1 : plyr0);
                     pad2->connected = 1;
-                    assign_player(2);
+                    assign_player(CONTROLLER_PORT_COUNT);
                     pad2->connected = 0;
                     gamelogic_jump(2, p_gamelogic);
                     break;

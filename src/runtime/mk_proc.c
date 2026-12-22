@@ -55,7 +55,7 @@ void system_stack_nostack(void) {}
 
 void local_stack_nostack(void) {}
 
-asm void jump_sleep_nostack(MkProcEntryFn entry, float ticks) {
+asm float jump_sleep_nostack(MkProcEntryFn entry, float ticks) {
     SEQ_jump_sleep_nostack();
 }
 
@@ -71,7 +71,7 @@ void system_stack_tinystack(void) {}
 
 void local_stack_tinystack(void) {}
 
-asm void jump_sleep_tinystack(MkProcEntryFn entry, float ticks) {
+asm float jump_sleep_tinystack(MkProcEntryFn entry, float ticks) {
     SEQ_jump_sleep_tinystack();
 }
 
@@ -91,7 +91,7 @@ asm void local_stack_bigstack(void) {
     SEQ_local_stack_bigstack();
 }
 
-asm void jump_sleep_bigstack(MkProcEntryFn entry, float ticks) {
+asm float jump_sleep_bigstack(MkProcEntryFn entry, float ticks) {
     SEQ_jump_sleep_bigstack();
 }
 

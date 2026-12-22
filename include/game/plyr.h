@@ -32,7 +32,7 @@ void plyr_turn_on_mirrorguy(PlyrInfo* player);
 void plyr_turn_off_mirrorguy(PlyrInfo* player);
 void plyr_turn_on_shadowbox(PlyrInfo* player);
 void plyr_turn_off_shadowbox(PlyrInfo* player);
-int load_plyr_model_async(int player, int char_id, const int* flags);
+int load_plyr_model_async(int player, int char_id, PlyrInfoFlags flags);
 void set_player_state(PlyrInfo* player, int state);
 
 int plyr_pdata_get_previous_state(PlyrPdata* pdata);

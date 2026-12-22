@@ -49,7 +49,6 @@ typedef void (*mwFileErrorCallback)(mwFileErrorState state, mwFileError error,
                                     void* context);
 
 typedef union mwFileAsyncValue {
-    void* pointer;
     mwFile* file;
     u32 bytes;
 } mwFileAsyncValue;

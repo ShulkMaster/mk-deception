@@ -217,7 +217,7 @@ struct PfxVm {
     PfxTransform transforms[3];
     PfxParametricState* parametric;
     char pad14C[4];
-#ifdef VERSION_SLUS_208_81
+#if defined(VERSION_SLUS_208_81) && !defined(VERSION_4D570019)
     char pad150[4];
 #endif
     unsigned int flag150_80 : 1;
@@ -298,7 +298,7 @@ RETAIL_LAYOUT_CHECK(PfxSpawnArgumentsSizeCheck,
 RETAIL_LAYOUT_CHECK(PfxVmEmitterSizeCheck, (sizeof(PfxVmEmitter) == 0x2EC));
 RETAIL_LAYOUT_CHECK(PfxVmSizeCheck, (sizeof(PfxVm) == 0x240));
 #endif
-#ifdef VERSION_SLUS_208_81
+#if defined(VERSION_SLUS_208_81) && !defined(VERSION_4D570019)
 RETAIL_LAYOUT_CHECK(PfxEmitterInstructionSizeCheck,
     (sizeof(PfxEmitterInstruction) == 0x60));
 RETAIL_LAYOUT_CHECK(PfxVmEmitterSizeCheck, (sizeof(PfxVmEmitter) == 0x380));

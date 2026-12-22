@@ -22,7 +22,7 @@ typedef struct CoffinEntry {
     char* blurb;
     int award_sound_index;
     unsigned int movie_kind;
-    int unlock_or_movie;
+    unsigned int unlock_or_movie;
     char* long_description;
 } CoffinEntry;
 
@@ -113,10 +113,10 @@ void kill_kontent_bio_text(void);
 void get_gallery_page_number_string(char* out);
 char* get_long_coffin_description(void);
 const char* get_coffin_blurb(void);
-void create_fullscreen_gallery_image_list(GVTexturePair out, int count);
+void create_fullscreen_gallery_image_list(GVTextureOut out, int count);
 void start_loading_kontent_image(void);
 void kontent_set_current_selection(int selection);
-void create_gallery_image_list(GVTexturePair out, int count);
+void create_gallery_image_list(GVTextureOut out, int count);
 int get_number_kontent_items(void);
 float p_kontent_setup(void);
 float p_kontent(void);

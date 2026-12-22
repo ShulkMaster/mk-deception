@@ -23,6 +23,12 @@ typedef struct MkPfxLatch {
         } \
     } while (0)
 
+#define MK_LATCH_CLEAR(pointer_, instance_) \
+    do { \
+        (pointer_) = 0; \
+        (instance_) = 0; \
+    } while (0)
+
 #define MK_LATCH_SET(pointer_, instance_, target_) \
     do { \
         (pointer_) = (target_); \

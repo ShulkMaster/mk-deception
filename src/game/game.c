@@ -696,7 +696,7 @@ static float p_do_damage_text(void) {
         }
         string->render_x += velocity;
         set_string_obj_alpha(
-            string, (float)string->pfx.instance0.rgba[3] - 4.0f);
+            string, (float)string->pfx.instance0.color.a - 4.0f);
         _mkproc_sleep_ticks = 1.0f;
         aproc->vtbl->sleep();
         ticks++;

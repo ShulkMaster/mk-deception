@@ -2619,9 +2619,11 @@ void spawn_decal_emitter(
 
     matrix = &watcher->matrices[watcher->matrix_count];
     if (angle != 0.0f) {
-        y_angle_to_MKMATRIX(matrix, orientation != 0
+        float yaw = orientation != 0
             ? angle - gxMathArcTanYX(orientation->at.x, orientation->at.z)
-            : angle);
+            : angle;
+
+        y_angle_to_MKMATRIX(yaw, matrix);
     } else {
         MKMatrixSetIdentity(matrix);
     }

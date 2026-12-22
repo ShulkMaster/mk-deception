@@ -51,7 +51,7 @@ extern "C" _GameCubeFileEntry* mslBankFileEntryFind(
     wave = bank->asset_info->waves + 1;
     for (i = 1; i <= bank->wave_count; wave++, i++) {
         if (mslNameIsToken(wave->name.offset)) {
-            if ((sptr)name == wave->name.token) {
+            if ((sptr)name == (sptr)wave->name.offset) {
                 return wave;
             }
         } else if (strnicmp(wave->name.pointer, name, name_length) == 0) {
@@ -83,7 +83,7 @@ extern "C" mslBankWaveEntry* mslBankWavesFind(
             if (stricmp(wave->name.pointer, name) == 0) {
                 return wave;
             }
-        } else if (wave->name.token == (sptr)name) {
+        } else if ((sptr)wave->name.offset == (sptr)name) {
             return wave;
         }
     }

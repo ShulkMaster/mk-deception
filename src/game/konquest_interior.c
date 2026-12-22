@@ -21,6 +21,7 @@
 #include "game/collision.h"
 #include "game/vect_macros.h"
 #include "game/latches.h"
+#include "runtime/stripped_debug.h"
 
 struct KonquestRoomObjectTexture {
     unsigned int material_id;
@@ -183,27 +184,30 @@ void initialize_konquest_interior(void) {
 
 void load_room_obj(void) {
     MkObj* interior_object;
-    MkObj* model;
 
     if (konquest_pdata->region_table->interior_art_name == 0) {
         return;
     }
     wait_for_slot_load(0xA002F);
-    interior_object = MK_LIVE(konq_interior_save_data.interior_object.obj, konq_interior_save_data.interior_object.instance);
-
+    interior_object = MK_LIVE(
+        konq_interior_save_data.interior_object.obj,
+        konq_interior_save_data.interior_object.instance);
     if (interior_object == 0) {
-        model = load_named_model_from_slot(
+        interior_object = load_named_model_from_slot(
             0xA002F, "BACKGROUND", 0x301E, 0);
-        if (model != 0) {
-            MK_LATCH_SET(
-                konq_interior_save_data.interior_object.obj,
-                konq_interior_save_data.interior_object.instance,
-                model);
-            obj_create_sobjs(model);
-            GX_VECT_COPY(&model->pos.value, &konquest_pdata->fallback_tile_position);
-            hide_all_interior_pieces(model);
-            model->light_flags = 1;
+        if (interior_object == 0) {
+            STRIPPED_DEBUG_STATEMENT();
+            return;
         }
+        MK_LATCH_SET(
+            konq_interior_save_data.interior_object.obj,
+            konq_interior_save_data.interior_object.instance,
+            interior_object);
+        obj_create_sobjs(interior_object);
+        GX_VECT_COPY(
+            &interior_object->pos.value, &konquest_pdata->fallback_tile_position);
+        hide_all_interior_pieces(interior_object);
+        interior_object->light_flags = 1;
     }
 }
 
@@ -292,12 +296,12 @@ void start_konquest_interior(
 }
 
 static float p_konq_interior_entry_point(void) {
-    MkObj* hero = MK_LIVE(konquest_pdata->hero_object.obj, konquest_pdata->hero_object.instance);
+    MkObj* hero_obj = MK_LIVE(konquest_pdata->hero_object.obj, konquest_pdata->hero_object.instance);
 
     Vec monk_position = {0.0f, 0.0f, 0.0f};
-    Vec monk_angles = {0.0f, 0.0f, 0.0f};
+    Vec monk_angle = {0.0f, 0.0f, 0.0f};
     Vec monk_angle_base = {0.0f, 0.0f, 0.0f};
-    MkObj* interior_object;
+    MkObj* interior;
 
     push_game_state(0x14);
     turn_controllers_off();
@@ -313,26 +317,27 @@ static float p_konq_interior_entry_point(void) {
     aproc->vtbl->sleep();
 
     if (konq_interior_save_data.enter_script_index != 0) {
-        cmdscript_setup_execution(
+        CMDSCRIPT_RUN_FUNCTION(
             konquest_pdata->script_owner,
             konq_interior_save_data.enter_script_index);
-        cmdscript_execute(konquest_pdata->script_owner);
     }
     fade_to_black(4, 0);
 
     load_room_obj();
     pause_weather_effects();
 
-    if (hero != 0) {
+    if (hero_obj != 0) {
         GX_VECT_COPY(&konq_interior_save_data.hero_position, &konq_interior_save_data.trigger_position);
-        konq_interior_save_data.hero_position.y = hero->pos.value.y;
-        GX_VECT_COPY(&konq_interior_save_data.hero_angle, &hero->ang.value);
+        konq_interior_save_data.hero_position.y = hero_obj->pos.value.y;
+        GX_VECT_COPY(&konq_interior_save_data.hero_angle, &hero_obj->ang.value);
         konq_interior_save_data.hero_angle.y =
             norm_angle(konq_interior_save_data.hero_angle.y + 3.1415927f);
         GX_VECT_ADD(&monk_position, &konquest_pdata->fallback_tile_position, &konq_interior_save_data.current_interior->monk_position);
-        GX_VECT_ADD(&monk_angles, &monk_angle_base, &konq_interior_save_data.current_interior->monk_angle);
+        GX_VECT_ADD(&monk_angle, &monk_angle_base, &konq_interior_save_data.current_interior->monk_angle);
         set_monk_position(
-            monk_position.x, monk_position.y, monk_position.z, monk_angles.y);
+            monk_position.x, monk_position.y, monk_position.z, monk_angle.y);
+    } else {
+        STRIPPED_DEBUG_STATEMENT();
     }
 
     get_camera_position(&konq_interior_save_data.exterior_camera_position);
@@ -343,15 +348,17 @@ static float p_konq_interior_entry_point(void) {
     xfer_camera(p_konquest_interior_camera_proc, 1);
     setup_interior_room_lighting();
 
-    interior_object = MK_LIVE(konq_interior_save_data.interior_object.obj, konq_interior_save_data.interior_object.instance);
+    interior = MK_LIVE(konq_interior_save_data.interior_object.obj, konq_interior_save_data.interior_object.instance);
 
-    if (interior_object != 0) {
-        insert_fgnd_mkobj(interior_object);
+    if (interior != 0) {
+        insert_fgnd_mkobj(interior);
         update_mkobj(
-            interior_object != 0 ? as_mkhdr(&interior_object->hdr) : 0);
+            interior != 0 ? as_mkhdr(&interior->hdr) : 0);
+    } else {
+        STRIPPED_DEBUG_STATEMENT();
     }
     konquest_hide_hud(1);
-    hide_all_interior_pieces(interior_object);
+    hide_all_interior_pieces(interior);
     place_interior_room_objects(
         konq_interior_save_data.current_interior->room_objects);
     place_interior_room_objects(
@@ -369,10 +376,9 @@ static float p_konq_interior_entry_point(void) {
     transition_hero_to_anim_script(0x2BD, 0, 0.1f, 1.0f);
     fade_from_black(4, 0);
     if (konq_interior_save_data.enter_done_script_index != 0) {
-        cmdscript_setup_execution(
+        CMDSCRIPT_RUN_FUNCTION(
             konquest_pdata->script_owner,
             konq_interior_save_data.enter_done_script_index);
-        cmdscript_execute(konquest_pdata->script_owner);
     }
     start_hero_collisions();
     resume_hero_state_process();
@@ -384,30 +390,24 @@ static float p_konq_interior_entry_point(void) {
 }
 
 void set_interior_cam_pos_and_ang(void) {
-    Vec position = {0.0f, 0.0f, 0.0f};
+    Vec cam_position = {0.0f, 0.0f, 0.0f};
     Vec angle = {0.0f, 0.0f, 0.0f};
     Vec angle_offset = {0.0f, 0.0f, 0.0f};
-    MkObj* camera;
+    MkObj* camera_object;
 
-    camera = MK_LIVE(camera_item.obj, camera_item.instance);
+    camera_object = MK_LIVE(camera_item.obj, camera_item.instance);
 
-    if (camera != 0) {
-        position.x = konquest_pdata->fallback_tile_position.x +
-                     konq_interior_save_data.current_interior
-                         ->camera_position.x;
-        position.y = konquest_pdata->fallback_tile_position.y +
-                     konq_interior_save_data.current_interior
-                         ->camera_position.y;
-        position.z = konquest_pdata->fallback_tile_position.z +
-                     konq_interior_save_data.current_interior
-                         ->camera_position.z;
+    if (camera_object != 0) {
+        GX_VECT_ADD(
+            &cam_position, &konquest_pdata->fallback_tile_position,
+            &konq_interior_save_data.current_interior->camera_position);
         GX_VECT_ADD(&angle, &angle_offset, &konq_interior_save_data.current_interior->camera_angle);
-        set_camera_position(&position);
+        set_camera_position(&cam_position);
         set_camera_angle(&angle);
-        if (camera == 0) {
-            return;
+        if (camera_object != 0) {
+            update_mkobj(
+                camera_object != 0 ? as_mkhdr(&camera_object->hdr) : 0);
         }
-        update_mkobj(camera != 0 ? as_mkhdr(&camera->hdr) : 0);
     }
 }
 
@@ -459,12 +459,11 @@ void force_exterior_doors_open(void) {
 static float p_konq_interior_exit_point(void) {
     MkObj* hero;
     MkObj* interior_object;
-    CameraPdata* camera;
-    unsigned int index;
+    CameraPdata* cam_pdata;
 
     hero = MK_LIVE(konquest_pdata->hero_object.obj, konquest_pdata->hero_object.instance);
 
-    camera = get_pdata_of_camera();
+    cam_pdata = get_pdata_of_camera();
     interior_object = MK_LIVE(konq_interior_save_data.interior_object.obj, konq_interior_save_data.interior_object.instance);
 
     turn_controllers_off();
@@ -473,10 +472,10 @@ static float p_konq_interior_exit_point(void) {
     suspend_hero_state_process();
     stop_hero_collisions();
 
-    index = konq_interior_save_data.exit_script_index;
-    if (index != 0) {
-        cmdscript_setup_execution(konquest_pdata->script_owner, index);
-        cmdscript_execute(konquest_pdata->script_owner);
+    if (konq_interior_save_data.exit_script_index != 0) {
+        CMDSCRIPT_RUN_FUNCTION(
+            konquest_pdata->script_owner,
+            konq_interior_save_data.exit_script_index);
     }
     fade_to_black(4, 0);
 
@@ -499,8 +498,8 @@ static float p_konq_interior_exit_point(void) {
     set_camera_position(
         &konq_interior_save_data.exterior_camera_position);
     set_camera_angle(&konq_interior_save_data.exterior_camera_angle);
-    GX_VECT_COPY(&camera->target_pos, &konq_interior_save_data.exterior_camera_position);
-    GX_VECT_COPY(&camera->target_ang, &konq_interior_save_data.exterior_camera_angle);
+    GX_VECT_COPY(&cam_pdata->target_pos, &konq_interior_save_data.exterior_camera_position);
+    GX_VECT_COPY(&cam_pdata->target_ang, &konq_interior_save_data.exterior_camera_angle);
     resume_weather_effects();
 
     remove_interior_room_npcs();
@@ -515,10 +514,10 @@ static float p_konq_interior_exit_point(void) {
     konquest_show_hud();
     restore_hero_grounding();
     fade_from_black(4, 0);
-    index = konq_interior_save_data.entry_script_index;
-    if (index != 0) {
-        cmdscript_setup_execution(konquest_pdata->script_owner, index);
-        cmdscript_execute(konquest_pdata->script_owner);
+    if (konq_interior_save_data.entry_script_index != 0) {
+        CMDSCRIPT_RUN_FUNCTION(
+            konquest_pdata->script_owner,
+            konq_interior_save_data.entry_script_index);
     }
     start_hero_collisions();
     resume_hero_state_process();
@@ -533,7 +532,7 @@ static float p_konq_interior_exit_point(void) {
 }
 
 void interior_exit_button_script(void) {
-    MkProc* proc;
+    MkProc* proc = 0;
 
     if (get_konquest_game_mode() != 0) {
         return;
@@ -607,37 +606,33 @@ void remove_interior_room_collisions(KonquestRoomObject* rec) {
 }
 
 static void place_interior_room_objects(KonquestRoomObject* rec) {
-    MkObj* interior_object = MK_LIVE(
+    MkObj* interior = MK_LIVE(
         konq_interior_save_data.interior_object.obj,
         konq_interior_save_data.interior_object.instance);
+    MkSobj* sobj = 0;
     Vec base_angle = {0.0f, 0.0f, 0.0f};
     Vec position = {0.0f, 0.0f, 0.0f};
     Vec angle = {0.0f, 0.0f, 0.0f};
-    MkSobj* sobj;
-    KonquestRoomObjectTexture* tex;
-    const char* name;
+    const char* col_name = 0;
+    KonquestRoomObjectTexture* texture_entry = 0;
+    RwTexture* texture = 0;
 
-    if (interior_object != 0) {
-        if (rec != 0) {
-            for (; rec->id != 0; rec++) {
-                unsigned int artid;
-
-                sobj = obj_find_sobj_by_id(interior_object, rec->id);
-
-                if (sobj == 0) {
-                    continue;
-                }
+    if (interior != 0 && rec != 0) {
+        while (rec->id != 0) {
+            sobj = obj_find_sobj_by_id(interior, rec->id);
+            if (sobj != 0) {
                 sobj_set_priority(sobj, rec->priority);
-                tex = rec->textures;
-                if (tex != 0) {
-                    for (; tex->material_id != 0; tex++) {
-                        RwTexture* texture =
-                            load_named_tga_from_slot(0xA002F, tex->name);
-
-                        if (texture != 0) {
+                texture_entry = rec->textures;
+                if (texture_entry != 0) {
+                    while (texture_entry->material_id != 0) {
+                        texture = load_named_tga_from_slot(0xA002F, texture_entry->name);
+                        if (texture == 0) {
+                            STRIPPED_DEBUG_STATEMENT();
+                        } else {
                             sobj_swap_material_texture(
-                                sobj, tex->material_id, texture);
+                                sobj, texture_entry->material_id, texture);
                         }
+                        texture_entry++;
                     }
                 }
                 unhide_sobj(sobj);
@@ -648,14 +643,17 @@ static void place_interior_room_objects(KonquestRoomObject* rec) {
                 sobj->ang.y = sobj->ang.y + rec->angle;
                 sobj->flags.pos_dirty = 1;
                 sobj->flags.ang_dirty = 1;
-                GX_VECT_ADD(&position, &konquest_pdata->fallback_tile_position, &rec->position);
+                GX_VECT_ADD(
+                    &position, &konquest_pdata->fallback_tile_position,
+                    &rec->position);
                 GX_VECT_COPY(&angle, &base_angle);
                 angle.y = angle.y + rec->angle;
                 rec->collision_list = 0;
-                name = get_objects_col_ID(rec->id);
-                if (name != 0) {
-                    artid = get_artid_of_named_item_in_slot(
-                        0xA002F, name, 1);
+                col_name = get_objects_col_ID(rec->id);
+                if (col_name != 0) {
+                    unsigned int artid = get_artid_of_named_item_in_slot(
+                        0xA002F, col_name, 1);
+
                     generate_collision_objects(
                         0xA002F, artid, &position, &angle,
                         &rec->collision_list);
@@ -663,35 +661,27 @@ static void place_interior_room_objects(KonquestRoomObject* rec) {
                         &rec->collision_list, 0x80000000);
                 }
             }
+            rec++;
         }
     }
-    interior_object->flags.bit08_7 = 1;
+    interior->flags.bit08_7 = 1;
 }
 
 
 void add_standard_ir_triggers(void) {
     KonquestTileRecord* tile;
-    float trigger_z;
-    float trigger_y;
-    float trigger_x;
-    int function;
+    Vec position;
+    int function = 0;
 
     tile = get_nth_tile_struct(
         konquest_pdata->tile_width * konquest_pdata->tile_height);
-    trigger_x =
-        konq_interior_save_data.current_interior->trigger_position.x +
-        tile->position.x;
-    trigger_y =
-        konq_interior_save_data.current_interior->trigger_position.y +
-        tile->position.y;
-    trigger_z =
-        konq_interior_save_data.current_interior->trigger_position.z +
-        tile->position.z;
+    GX_VECT_ADD(
+        &position, &konq_interior_save_data.current_interior->trigger_position,
+        &tile->position);
     function = get_script_function_by_name(
         konquest_pdata->script_owner, "standard_ir_exit");
-
     add_temporary_trigger(
-        0x1FE, 1, trigger_x, trigger_y, trigger_z, 1.0f, 1, 1, function);
+        0x1FE, 1, position.x, position.y, position.z, 1.0f, 1, 1, function);
 }
 
 const char* get_objects_col_ID(unsigned int id) {
@@ -945,23 +935,21 @@ void close_exterior_doors(int building_id, int door_bits) {
 
 void turn_to_face_interior_door(void) {
     Vec delta = {0.0f, 0.0f, 0.0f};
-    Vec direction;
+    MkObj* hero_obj = MK_LIVE(
+        konquest_pdata->hero_object.obj, konquest_pdata->hero_object.instance);
+    struct KonquestTriggerStruct* trigger = 0;
+    Vec dir;
     Vec angles;
-    MkObj* hero;
-    struct KonquestTriggerStruct* trigger;
-
-    hero = MK_LIVE(konquest_pdata->hero_object.obj, konquest_pdata->hero_object.instance);
 
     trigger = find_trigger_by_id(0x1FE);
-    if (trigger == 0) {
-        return;
+    if (trigger != 0) {
+        GX_VECT_SUB_XZ(
+            &delta, &trigger->owned_data->position, &hero_obj->pos.value);
+        GX_VECT_NORMALIZE_TO(&dir, &delta);
+        v3_to_xy_ang(&angles, &dir);
+        hero_obj->ang.value.y = angles.y;
+        update_mkobj(hero_obj != 0 ? as_mkhdr(&hero_obj->hdr) : 0);
     }
-
-    GX_VECT_SUB_XZ(&delta, &trigger->owned_data->position, &hero->pos.value);
-    GX_VECT_NORMALIZE_TO(&direction, &delta);
-    v3_to_xy_ang(&angles, &direction);
-    hero->ang.value.y = angles.y;
-    update_mkobj(hero != 0 ? as_mkhdr(&hero->hdr) : 0);
 }
 
 int is_pui_in_current_interior(const void* pui) {

@@ -113,17 +113,6 @@ struct PuzzleFleshchunkPdata {
     float floor_height;
 };
 
-struct PuzzleFatalityDefinition {
-    float (*load_and_place)(void);
-    int threshold;
-    unsigned int field_0x08;
-};
-
-struct PuzzleFatalityDefinitions {
-    unsigned int field_0x00;
-    struct PuzzleFatalityDefinition entries[15];
-};
-
 struct PuzzleFatalityEngine g_pz_fighter_fatality_engine;
 
 static struct PuzzleFleshchunkPdata* ft_create_flesh_path(
@@ -254,7 +243,7 @@ LightDef skinned_obj_ambient_light_def = {
 
 int pz_snake_bones[9] = {1, 2, 3, 4, 5, 6, 7, 8, 0};
 
-struct PuzzleFatalityDefinitions g_fatalityTable = {
+struct PuzzleProcessTable g_fatalityTable = {
     3, {
         {pz_fighter_load_and_place_initial_grinders, 20, 0},
         {pz_fighter_load_and_place_initial_chompers, 40, 0},
@@ -421,16 +410,14 @@ void cleanup_pz_fatality_stuff(void) {
 }
 
 static void ft_fleshchunk_prewake(void) {
-    MkObj* object;
-
     pdata_fleshchunk = (struct PuzzleFleshchunkPdata*)apdata;
     if (pdata_fleshchunk == 0) {
         mkproc_die();
     }
 
-    object = MK_LIVE(pdata_fleshchunk->object.obj, pdata_fleshchunk->object.instance);
-    fleshchunk_obj = object;
-    if (object == 0) {
+    fleshchunk_obj = MK_LIVE(
+        pdata_fleshchunk->object.obj, pdata_fleshchunk->object.instance);
+    if (fleshchunk_obj == 0) {
         mkproc_die();
     }
 }
@@ -1518,16 +1505,17 @@ static void pz_fighter_grinder_entering_fatality(
 }
 
 static void pz_fighter_make_chomper_bloody(unsigned int player) {
+    MkSobj* chomper =
+        g_pz_fighter_fatality_engine.hazard_groups[player].objects[0];
     RpMaterial* material;
 
-    if (g_pz_fighter_fatality_engine.hazard_groups[player].objects[0] != 0) {
-        material = sobj_find_material_with_texture(
-            g_pz_fighter_fatality_engine.hazard_groups[player].objects[0],
-            "spikes");
-        if (material != 0) {
-            material_set_texture(
-                material, g_pz_fighter_fatality_engine.blood_texture);
-        }
+    if (chomper == 0) {
+        return;
+    }
+    material = sobj_find_material_with_texture(chomper, "spikes");
+    if (material != 0) {
+        material_set_texture(
+            material, g_pz_fighter_fatality_engine.blood_texture);
     }
 }
 
@@ -4846,7 +4834,7 @@ void pz_fighters_fatality_round_over(void) {
 void pz_fighter_load_place_fatality_elements(unsigned int fatality) {
     g_pz_fighter_fatality_engine.scene_objects[0] = 0;
     g_pz_fighter_fatality_engine.scene_objects[1] = 0;
-    g_fatalityTable.entries[fatality].load_and_place();
+    g_fatalityTable.entries[fatality].process();
 }
 
 void pz_fighters_fatality_in_progress(void) {
@@ -4899,11 +4887,10 @@ int pz_fighter_fatality_during_round_stuff_over(void) {
 }
 
 int pz_fighter_check_fatality_random_event(void) {
-    struct PuzzleFightersEngine* engine = &g_pz_fighters_engine;
-    PuzzleFighterMove* move = &engine->fighter_move;
+    PuzzleFighterMove* move = &g_pz_fighters_engine.fighter_move;
 
-    if (engine->random_event_cooldown != 0) {
-        engine->random_event_cooldown = 0;
+    if (g_pz_fighters_engine.random_event_cooldown != 0) {
+        g_pz_fighters_engine.random_event_cooldown = 0;
     }
     if (pz_fighter_close_enough_to_super_move(0) == 1) {
         return 0;
@@ -4915,13 +4902,13 @@ int pz_fighter_check_fatality_random_event(void) {
     move->priority = 3;
     switch (g_pz_fighters_engine.fatality_index) {
     case 0:
-        if (engine->random_event_cooldown == 0) {
+        if (g_pz_fighters_engine.random_event_cooldown == 0) {
             if (g_pz_fighters_engine.balance < -0.65f) {
                 move->distance_class = PZ_DISTANCE_CLOSE;
                 move->player = 0;
                 pz_fighter_process_random_fatality_event(
                     move, pz_fighter_attempt_push_into_grinder);
-                engine->random_event_cooldown =
+                g_pz_fighters_engine.random_event_cooldown =
                     randu0(120) + 180;
                 return 1;
             }
@@ -4930,7 +4917,7 @@ int pz_fighter_check_fatality_random_event(void) {
                 move->player = 1;
                 pz_fighter_process_random_fatality_event(
                     move, pz_fighter_attempt_push_into_grinder);
-                engine->random_event_cooldown =
+                g_pz_fighters_engine.random_event_cooldown =
                     randu0(120) + 180;
                 return 1;
             }

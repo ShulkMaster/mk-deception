@@ -157,22 +157,22 @@ static void call_projectile_hit_script(struct ProjectilePdata* projectile) {
     MkObj* object;
     MkProc* process;
 
-    projectile->target.impaled_target->his_plyr_pdata->duck_reaction_active = 0;
+    projectile->target->his_plyr_pdata->duck_reaction_active = 0;
     if (projectile->sound_handle != 0) {
         snd_stop(projectile->sound_handle);
         projectile->sound_handle = 0;
     }
-    if (projectile->flags.bits.hit_script_set) {
+    if (projectile->flag_bits.hit_script_set) {
         source = MK_LIVE(
             projectile->source_object.obj, projectile->source_object.instance);
         if (source != 0) {
             if (source == g_game_info.plyr0.mirror_a) {
                 process = start_projectile_end_script(
-                    g_game_info.plyr0.pdata, projectile->target.impaled_target,
+                    g_game_info.plyr0.pdata, projectile->target,
                     projectile->hit_script_index);
             } else {
                 process = start_projectile_end_script(
-                    g_game_info.plyr1.pdata, projectile->target.impaled_target,
+                    g_game_info.plyr1.pdata, projectile->target,
                     projectile->hit_script_index);
             }
             if (process != 0) {
@@ -193,22 +193,22 @@ static void call_projectile_block_script(struct ProjectilePdata* projectile) {
     MkObj* object;
     MkProc* process;
 
-    projectile->target.impaled_target->his_plyr_pdata->duck_reaction_active = 0;
+    projectile->target->his_plyr_pdata->duck_reaction_active = 0;
     if (projectile->sound_handle != 0) {
         snd_stop(projectile->sound_handle);
         projectile->sound_handle = 0;
     }
-    if (projectile->flags.bits.block_script_set) {
+    if (projectile->flag_bits.block_script_set) {
         source = MK_LIVE(
             projectile->source_object.obj, projectile->source_object.instance);
         if (source != 0) {
             if (source == g_game_info.plyr0.mirror_a) {
                 process = start_projectile_end_script(
-                    g_game_info.plyr0.pdata, projectile->target.impaled_target,
+                    g_game_info.plyr0.pdata, projectile->target,
                     projectile->block_script_index);
             } else {
                 process = start_projectile_end_script(
-                    g_game_info.plyr1.pdata, projectile->target.impaled_target,
+                    g_game_info.plyr1.pdata, projectile->target,
                     projectile->block_script_index);
             }
             if (process != 0) {
@@ -229,22 +229,22 @@ static void call_projectile_hit_gnd_script(struct ProjectilePdata* projectile) {
     MkObj* object;
     MkProc* process;
 
-    projectile->target.impaled_target->his_plyr_pdata->duck_reaction_active = 0;
+    projectile->target->his_plyr_pdata->duck_reaction_active = 0;
     if (projectile->sound_handle != 0) {
         snd_stop(projectile->sound_handle);
         projectile->sound_handle = 0;
     }
-    if (projectile->flags.bits.ground_script_set) {
+    if (projectile->flag_bits.ground_script_set) {
         source = MK_LIVE(
             projectile->source_object.obj, projectile->source_object.instance);
         if (source != 0) {
             if (source == g_game_info.plyr0.mirror_a) {
                 process = start_projectile_end_script(
-                    g_game_info.plyr0.pdata, projectile->target.impaled_target,
+                    g_game_info.plyr0.pdata, projectile->target,
                     projectile->ground_script_index);
             } else {
                 process = start_projectile_end_script(
-                    g_game_info.plyr1.pdata, projectile->target.impaled_target,
+                    g_game_info.plyr1.pdata, projectile->target,
                     projectile->ground_script_index);
             }
             if (process != 0) {
@@ -265,18 +265,18 @@ static void call_projectile_end_script(struct ProjectilePdata* projectile) {
     MkObj* object;
     MkProc* process;
 
-    projectile->target.impaled_target->his_plyr_pdata->duck_reaction_active = 0;
-    if (projectile->flags.bits.end_script_set) {
+    projectile->target->his_plyr_pdata->duck_reaction_active = 0;
+    if (projectile->flag_bits.end_script_set) {
         source = MK_LIVE(
             projectile->source_object.obj, projectile->source_object.instance);
         if (source != 0) {
             if (source == g_game_info.plyr0.mirror_a) {
                 process = start_projectile_end_script(
-                    g_game_info.plyr0.pdata, projectile->target.impaled_target,
+                    g_game_info.plyr0.pdata, projectile->target,
                     projectile->end_callback_index);
             } else {
                 process = start_projectile_end_script(
-                    g_game_info.plyr1.pdata, projectile->target.impaled_target,
+                    g_game_info.plyr1.pdata, projectile->target,
                     projectile->end_callback_index);
             }
             if (process != 0) {
@@ -303,7 +303,7 @@ float p_projectile_die(void) {
 static float p_projectile_impaled(void) {
     proj_pdata->max_ticks -= game_speed;
     if (proj_pdata->max_ticks < 0.0f) {
-        proj_pdata->target.impaled_target->impaled_projectile_state--;
+        proj_pdata->target->impaled_projectile_state--;
         aproc->vtbl->jump_sleep(p_projectile_die, 0.0f);
         return 0.0f;
     }
@@ -325,12 +325,12 @@ static float p_projectile_downward(void) {
         return 0.0f;
     }
 
-    proj_pdata->target.impaled_target->his_plyr_pdata->duck_reaction_active = 1;
-    proj_pdata->target.impaled_target->his_plyr_pdata->saved_position.x =
+    proj_pdata->target->his_plyr_pdata->duck_reaction_active = 1;
+    proj_pdata->target->his_plyr_pdata->saved_position.x =
         object->pos.value.x;
-    proj_pdata->target.impaled_target->his_plyr_pdata->saved_position.y =
+    proj_pdata->target->his_plyr_pdata->saved_position.y =
         object->pos.value.y;
-    proj_pdata->target.impaled_target->his_plyr_pdata->saved_position.z =
+    proj_pdata->target->his_plyr_pdata->saved_position.z =
         object->pos.value.z;
     proj_pdata->max_ticks -= game_speed;
     if (proj_pdata->max_ticks < 0.0f) {
@@ -343,7 +343,7 @@ static float p_projectile_downward(void) {
     }
 
     if (object->pos.value.y < 0.2 + g_game_info.ground_height) {
-        trial_state_collision_check(0, proj_pdata->target.impaled_target->plyr_num);
+        trial_state_collision_check(0, proj_pdata->target->plyr_num);
         call_projectile_hit_gnd_script(proj_pdata);
 
         if (proj_pdata->flight_sound != 0) {
@@ -353,27 +353,27 @@ static float p_projectile_downward(void) {
         return 0.0f;
     }
 
-    get_bone_world_pos(proj_pdata->retarget_object, 0x10, &target_position);
+    get_bone_world_pos(proj_pdata->target_object, 0x10, &target_position);
     dx = target_position.x - object->pos.value.x;
     dy = target_position.y - object->pos.value.y;
     dz = target_position.z - object->pos.value.z;
     if (dx * dx + dy * dy + dz * dz < 0.2) {
         projectile = proj_pdata;
-        victim = projectile->target.impaled_target;
+        victim = projectile->target;
         if (!victim->state_flags.projectile_invulnerable &&
             victim->state != 0x1222 && projectile->reaction != -1) {
             call_projectile_hit_script(proj_pdata);
 
-            trial_state_collision_check(1, proj_pdata->target.impaled_target->plyr_num);
+            trial_state_collision_check(1, proj_pdata->target->plyr_num);
             reaction_xfer_him(proj_pdata->reaction, proj_pdata->reaction_scale,
                               proj_pdata->reaction_flags);
             projectile = proj_pdata;
-            if (projectile->target.impaled_target->his_plyr_pdata->collision_result ==
+            if (projectile->target->his_plyr_pdata->collision_result ==
                 1) {
                 if (projectile->flight_sound != 0) {
                     snd_req(projectile->flight_sound);
                 }
-            } else if (projectile->target.impaled_target->his_plyr_pdata
+            } else if (projectile->target->his_plyr_pdata
                                ->collision_result == 2 &&
                        projectile->impact_sound != 0) {
                 snd_req(projectile->impact_sound);
@@ -388,7 +388,7 @@ static float p_projectile_downward(void) {
 static float p_projectile_launch_upward(void) {
     MkObj* object;
 
-    proj_pdata->target.impaled_target->his_plyr_pdata->duck_reaction_active = 0;
+    proj_pdata->target->his_plyr_pdata->duck_reaction_active = 0;
     object = MK_LIVE(proj_pdata->object.obj, proj_pdata->object.instance);
     if (object == 0) {
         aproc->vtbl->jump_sleep(p_projectile_die, 0.0f);
@@ -431,11 +431,11 @@ static float p_ground_target_collide(void) {
         return 0.0f;
     }
 
-    proj_pdata->target.impaled_target->his_plyr_pdata->duck_reaction_active = 1;
-    proj_pdata->target.impaled_target->his_plyr_pdata->saved_position.x = object->pos.value.x;
-    proj_pdata->target.impaled_target->his_plyr_pdata->saved_position.y = object->pos.value.y;
-    proj_pdata->target.impaled_target->his_plyr_pdata->saved_position.z = object->pos.value.z;
-    if (proj_pdata->target.impaled_target == g_game_info.plyr0.pdata) {
+    proj_pdata->target->his_plyr_pdata->duck_reaction_active = 1;
+    proj_pdata->target->his_plyr_pdata->saved_position.x = object->pos.value.x;
+    proj_pdata->target->his_plyr_pdata->saved_position.y = object->pos.value.y;
+    proj_pdata->target->his_plyr_pdata->saved_position.z = object->pos.value.z;
+    if (proj_pdata->target == g_game_info.plyr0.pdata) {
         player_info = &g_game_info.plyr0;
     } else {
         player_info = &g_game_info.plyr1;
@@ -448,8 +448,8 @@ static float p_ground_target_collide(void) {
     }
 
     hold_proc = MK_LIVE(
-        proj_pdata->target.impaled_target->his_plyr_pdata->hold.proc,
-        proj_pdata->target.impaled_target->his_plyr_pdata->hold.instance);
+        proj_pdata->target->his_plyr_pdata->hold.proc,
+        proj_pdata->target->his_plyr_pdata->hold.instance);
     if (hold_proc != 0) {
         return 1.0f;
     }
@@ -458,7 +458,7 @@ static float p_ground_target_collide(void) {
             &collision_angles,
             proj_pdata->collision_radius, 0.3f) != 0) {
         if (proj_pdata->reaction != -1 &&
-            !proj_pdata->target.impaled_target->state_flags
+            !proj_pdata->target->state_flags
                  .projectile_invulnerable) {
             trial_state_collision_check(
                 1, player_info->plyr_num);
@@ -487,12 +487,12 @@ static float p_ground_target(void) {
         return 0.0f;
     }
 
-    proj_pdata->target.impaled_target->his_plyr_pdata->duck_reaction_active = 1;
-    proj_pdata->target.impaled_target->his_plyr_pdata->saved_position.x =
+    proj_pdata->target->his_plyr_pdata->duck_reaction_active = 1;
+    proj_pdata->target->his_plyr_pdata->saved_position.x =
         object->pos.value.x;
-    proj_pdata->target.impaled_target->his_plyr_pdata->saved_position.y =
+    proj_pdata->target->his_plyr_pdata->saved_position.y =
         object->pos.value.y;
-    proj_pdata->target.impaled_target->his_plyr_pdata->saved_position.z =
+    proj_pdata->target->his_plyr_pdata->saved_position.z =
         object->pos.value.z;
     if (object->pos.value.y < g_game_info.ground_height) {
         if (proj_pdata->flight_sound != 0) {
@@ -518,13 +518,13 @@ float p_remote_hit(void) {
         aproc->vtbl->jump_sleep(p_projectile_die, 0.0f);
         return 0.0f;
     }
-    if (!proj_pdata->flags.bits.remote_impale) {
-        aproc->vtbl->jump_sleep(p_projectile_die, 0.0f);
+    if (proj_pdata->flag_bits.remote_impale) {
+        projectile_impale(proj_pdata, object);
+        proj_pdata->target->impaled_projectile_state++;
+        aproc->vtbl->jump_sleep(p_projectile_impaled, 0.0f);
         return 0.0f;
     }
-    projectile_impale(proj_pdata, object);
-    proj_pdata->target.impaled_target->impaled_projectile_state++;
-    aproc->vtbl->jump_sleep(p_projectile_impaled, 0.0f);
+    aproc->vtbl->jump_sleep(p_projectile_die, 0.0f);
     return 0.0f;
 }
 
@@ -543,11 +543,11 @@ static float p_projectile_continue(void) {
 
     object = MK_LIVE(proj_pdata->object.obj, proj_pdata->object.instance);
     if (object != 0) {
-        target = proj_pdata->target.impaled_target->his_obj;
+        target = proj_pdata->target->his_obj;
         collision = simple_3d_projectile_collision(
-            &target->pos.value, &proj_pdata->retarget_object->pos.value,
+            &target->pos.value, &proj_pdata->target_object->pos.value,
             &object->pos.value,
-            proj_pdata->flags.bits.collision_info_set != 0,
+            proj_pdata->flag_bits.collision_info_set != 0,
             proj_pdata->collision_radius,
             proj_pdata->collision_depth,
             proj_pdata->collision_height);
@@ -578,16 +578,16 @@ static float p_projectile_handler(void) {
     if (object != 0) {
         proj_pdata->max_ticks -= game_speed;
         if (!(proj_pdata->max_ticks < 0.0f)) {
-            if (proj_pdata->flags.bits.velocity_damping_set) {
+            if (proj_pdata->flag_bits.velocity_damping_set) {
                 object->pos_vel.value.x *= proj_pdata->velocity_damping.x;
                 object->pos_vel.value.y *= proj_pdata->velocity_damping.y;
                 object->pos_vel.value.z *= proj_pdata->velocity_damping.z;
             }
-            if (proj_pdata->flags.bits.track_2d) {
+            if (proj_pdata->flag_bits.track_2d) {
                 get_bone_world_pos(
-                    proj_pdata->retarget_object, 0x10, &bone_position);
-                dx = proj_pdata->retarget_object->pos.value.x - object->pos.value.x;
-                dz = proj_pdata->retarget_object->pos.value.z - object->pos.value.z;
+                    proj_pdata->target_object, 0x10, &bone_position);
+                dx = proj_pdata->target_object->pos.value.x - object->pos.value.x;
+                dz = proj_pdata->target_object->pos.value.z - object->pos.value.z;
                 if (dx * dx + dz * dz < 3.0f) {
                     speed = gxMathFastSqrt(
                         object->pos_vel.value.x * object->pos_vel.value.x +
@@ -599,14 +599,14 @@ static float p_projectile_handler(void) {
                     GX_VECT_SCALE(&object->pos_vel.value, &object->pos_vel.value, speed);
                 }
             }
-            if (proj_pdata->flags.bits.track_3d) {
+            if (proj_pdata->flag_bits.track_3d) {
                 get_bone_world_pos(
-                    proj_pdata->retarget_object, 0x10, &bone_position);
-                dx = proj_pdata->retarget_object->pos.value.x - object->pos.value.x;
-                dz = proj_pdata->retarget_object->pos.value.z - object->pos.value.z;
+                    proj_pdata->target_object, 0x10, &bone_position);
+                dx = proj_pdata->target_object->pos.value.x - object->pos.value.x;
+                dz = proj_pdata->target_object->pos.value.z - object->pos.value.z;
                 distance_squared = dx * dx + dz * dz;
                 if (distance_squared < 0.25f) {
-                    proj_pdata->flags.bits.track_3d = 0;
+                    proj_pdata->flag_bits.track_3d = 0;
                 } else if (distance_squared < 3.0f) {
                     speed = gxMathFastSqrt(projectile_length_squared(&object->pos_vel.value));
                     object->pos_vel.value.x = dx;
@@ -616,21 +616,21 @@ static float p_projectile_handler(void) {
                 }
             }
 
-            impaled = proj_pdata->target.impaled_target;
+            impaled = proj_pdata->target;
             target = impaled->his_obj;
             victim = impaled->his_plyr_pdata;
             collision = simple_3d_projectile_collision(
-                &target->pos.value, &proj_pdata->retarget_object->pos.value,
+                &target->pos.value, &proj_pdata->target_object->pos.value,
                 &object->pos.value,
-                !!proj_pdata->flags.bits.collision_info_set,
+                !!proj_pdata->flag_bits.collision_info_set,
                 proj_pdata->collision_radius, proj_pdata->collision_depth,
                 proj_pdata->collision_height);
-            proj_pdata->target.impaled_target->his_plyr_pdata->duck_reaction_active = 1;
-            proj_pdata->target.impaled_target->his_plyr_pdata->saved_position.x =
+            proj_pdata->target->his_plyr_pdata->duck_reaction_active = 1;
+            proj_pdata->target->his_plyr_pdata->saved_position.x =
                 object->pos.value.x;
-            proj_pdata->target.impaled_target->his_plyr_pdata->saved_position.y =
+            proj_pdata->target->his_plyr_pdata->saved_position.y =
                 object->pos.value.y;
-            proj_pdata->target.impaled_target->his_plyr_pdata->saved_position.z =
+            proj_pdata->target->his_plyr_pdata->saved_position.z =
                 object->pos.value.z;
 
             if (object->pos.value.y < 0.2f + g_game_info.ground_height) {
@@ -642,21 +642,21 @@ static float p_projectile_handler(void) {
                 }
             } else {
                 if (collision == 0 &&
-                    !proj_pdata->flags.bits.not_duckable &&
-                    (proj_pdata->target.impaled_target->state == 0x101 ||
-                     proj_pdata->target.impaled_target->state == 0x302 ||
-                     proj_pdata->target.impaled_target->state == 0x900 ||
-                     proj_pdata->target.impaled_target->state == 0x1300) &&
+                    !proj_pdata->flag_bits.not_duckable &&
+                    (proj_pdata->target->state == 0x101 ||
+                     proj_pdata->target->state == 0x302 ||
+                     proj_pdata->target->state == 0x900 ||
+                     proj_pdata->target->state == 0x1300) &&
                     proj_pdata->reaction_flags != 1) {
                     collision = 4;
                 }
-                if (proj_pdata->target.impaled_target->state_flags
+                if (proj_pdata->target->state_flags
                         .projectile_invulnerable &&
                     collision == 0) {
                     collision = 1;
                 } else if (collision == 0 &&
                            collide_sphere_vs_plyr(
-                               proj_pdata->target.impaled_target->plyr_info,
+                               proj_pdata->target->plyr_info,
                                &object->pos.value,
                                proj_pdata->collision_radius) == 0) {
                     collision = 4;
@@ -666,12 +666,12 @@ static float p_projectile_handler(void) {
                 if (collision == 0) {
                     impale = 0;
                     collision_result = 0;
-                    if (proj_pdata->target.impaled_target->state == 0x1222) {
+                    if (proj_pdata->target->state == 0x1222) {
                         retarget_projectile(proj_pdata);
                         return 1.0f;
                     }
-                    proj_pdata->flags.bits.track_2d = 0;
-                    proj_pdata->flags.bits.track_3d = 0;
+                    proj_pdata->flag_bits.track_2d = 0;
+                    proj_pdata->flag_bits.track_3d = 0;
                     call_projectile_hit_script(proj_pdata);
                     if (proj_pdata->reaction != -1) {
                         if (mode_of_play != 6) {
@@ -685,7 +685,7 @@ static float p_projectile_handler(void) {
                         collision_result = victim->collision_result;
                     }
                     if (collision_result == 1 &&
-                        proj_pdata->flags.bits.impale_info_set == 1 &&
+                        proj_pdata->flag_bits.impale_info_set == 1 &&
                         victim->his_plyr_pdata->impaled_projectile_state < 3) {
                         impale = 1;
                     }
@@ -705,14 +705,14 @@ static float p_projectile_handler(void) {
                         aproc->vtbl->jump_sleep(p_projectile_impaled, 0.0f);
                         return 0.0f;
                     }
-                    if (proj_pdata->flags.bits.continue_through_hit) {
+                    if (proj_pdata->flag_bits.continue_through_hit) {
                         aproc->vtbl->jump_sleep(p_projectile_continue, 0.0f);
                         return 0.0f;
                     }
                 } else if (collision == 4) {
                     return 1.0f;
                 } else if (collision == 1) {
-                    proj_pdata->target.impaled_target->his_plyr_pdata
+                    proj_pdata->target->his_plyr_pdata
                         ->duck_reaction_active = 0;
                     return 1.0f;
                 }
@@ -734,7 +734,7 @@ static void projectile_impale(struct ProjectilePdata* pdata, MkObj* victim) {
     }
 
     matcher = start_bone_matcher(
-        pdata->retarget_object,
+        pdata->target_object,
         pdata->impale_info->parent_bone,
         victim,
         pdata->impale_info->child_bone,
@@ -747,7 +747,7 @@ static void projectile_impale(struct ProjectilePdata* pdata, MkObj* victim) {
     matcher->flags.preserve_bone_matrix = 1;
     GX_VECT_COPY(&matcher->child_offset, &pdata->impale_info->child_offset);
 
-    if (pdata->flags.bits.random_position_set == 1U) {
+    if (pdata->flag_bits.random_position_set == 1U) {
         float random_x;
         float random_y;
         float random_z;
@@ -773,7 +773,7 @@ static void projectile_impale(struct ProjectilePdata* pdata, MkObj* victim) {
     }
 
     victim_bone->flags.pose_matrix_applied = 1;
-    if (pdata->flags.bits.random_rotation_set == 1U) {
+    if (pdata->flag_bits.random_rotation_set == 1U) {
         float random_x;
         float random_y;
         float random_z;
@@ -910,7 +910,7 @@ static void projectile_set_start_pos(
 }
 
 void retarget_projectile(struct ProjectilePdata* pdata) {
-    struct ProjectilePdata* source;
+    PlyrPdata* owner;
     MkObj* object;
     float speed;
     float dx;
@@ -920,22 +920,22 @@ void retarget_projectile(struct ProjectilePdata* pdata) {
     if (pdata == 0) {
         return;
     }
-    source = pdata->target.retarget_source;
+    owner = pdata->target;
     object = MK_LIVE(pdata->object.obj, pdata->object.instance);
     if (object == 0) {
         return;
     }
 
-    pdata->player_process_latch = source->player_process_latch;
-    pdata->target.retarget_source = source->target.retarget_source;
-    pdata->retarget_object = source->retarget_object;
+    pdata->player_process_latch = owner->player_proc_latch;
+    pdata->target = owner->his_plyr_pdata;
+    pdata->target_object = owner->his_obj;
 
     speed = gxMathFastSqrt(
         object->pos_vel.value.x * object->pos_vel.value.x +
         object->pos_vel.value.y * object->pos_vel.value.y +
         object->pos_vel.value.z * object->pos_vel.value.z);
-    dx = pdata->retarget_object->pos.value.x - object->pos.value.x;
-    dz = pdata->retarget_object->pos.value.z - object->pos.value.z;
+    dx = pdata->target_object->pos.value.x - object->pos.value.x;
+    dz = pdata->target_object->pos.value.z - object->pos.value.z;
     inverse_length = gxMathFastInvSqrt(dx * dx + dz * dz);
     object->pos_vel.value.x = dx * inverse_length;
     object->pos_vel.value.z = dz * inverse_length;
@@ -956,10 +956,10 @@ static void ps_projectile(void) {
 
 static void set_default_projectile_pdata(struct ProjectilePdata* projectile) {
     projectile->player_process_latch = plyr_pdata->player_proc_latch;
-    projectile->target.impaled_target = plyr_pdata->his_plyr_pdata;
-    projectile->retarget_object = plyr_pdata->his_obj;
-    projectile->target.impaled_target->his_plyr_pdata->duck_reaction_active = 0;
-    projectile->flags.word = 0;
+    projectile->target = plyr_pdata->his_plyr_pdata;
+    projectile->target_object = plyr_pdata->his_obj;
+    projectile->target->his_plyr_pdata->duck_reaction_active = 0;
+    projectile->flags_word = 0;
     projectile->max_ticks = 240.0f;
     projectile->reaction = -1;
     projectile->reaction_scale = 0.0f;
@@ -1110,13 +1110,13 @@ void set_active_projectile_rx_info(
 
 void set_active_projectile_not_duckable(void) {
     if (proj_pdata != 0) {
-        proj_pdata->flags.bits.not_duckable = 1;
+        proj_pdata->flag_bits.not_duckable = 1;
     }
 }
 
 void set_active_projectile_2d_track(void) {
     if (proj_pdata != 0) {
-        proj_pdata->flags.bits.track_2d = 1;
+        proj_pdata->flag_bits.track_2d = 1;
     }
 }
 
@@ -1174,13 +1174,13 @@ MkObj* set_active_projectile_tracking_light(LightDef* definition) {
 
 void set_active_projectile_3d_track(void) {
     if (proj_pdata != 0) {
-        proj_pdata->flags.bits.track_3d = 1;
+        proj_pdata->flag_bits.track_3d = 1;
     }
 }
 
 void set_active_projectile_continue_thru_hit(void) {
     if (proj_pdata != 0) {
-        proj_pdata->flags.bits.continue_through_hit = 1;
+        proj_pdata->flag_bits.continue_through_hit = 1;
     }
 }
 
@@ -1194,7 +1194,7 @@ void set_active_projectile_impale_info(
         if (object != 0) {
             build_bones_tbl(object, bone_tags);
             proj_pdata->impale_info = info;
-            proj_pdata->flags.bits.impale_info_set = 1;
+            proj_pdata->flag_bits.impale_info_set = 1;
         }
     }
 }
@@ -1204,7 +1204,7 @@ void set_active_projectile_random_pos(float x, float y, float z) {
         proj_pdata->random_position.x = x;
         proj_pdata->random_position.y = y;
         proj_pdata->random_position.z = z;
-        proj_pdata->flags.bits.random_position_set = 1;
+        proj_pdata->flag_bits.random_position_set = 1;
     }
 }
 
@@ -1213,7 +1213,7 @@ void set_active_projectile_random_rot(float x, float y, float z) {
         proj_pdata->random_rotation.x = x;
         proj_pdata->random_rotation.y = y;
         proj_pdata->random_rotation.z = z;
-        proj_pdata->flags.bits.random_rotation_set = 1;
+        proj_pdata->flag_bits.random_rotation_set = 1;
     }
 }
 
@@ -1221,9 +1221,9 @@ void set_active_projectile_collision_info(
     float radius, int enabled, float height, float depth) {
     if (proj_pdata != 0) {
         if (enabled != 0) {
-            proj_pdata->flags.bits.collision_info_set = 1;
+            proj_pdata->flag_bits.collision_info_set = 1;
         } else {
-            proj_pdata->flags.bits.collision_info_set = 0;
+            proj_pdata->flag_bits.collision_info_set = 0;
         }
         proj_pdata->collision_height = height;
         proj_pdata->collision_depth = depth;
@@ -1234,28 +1234,28 @@ void set_active_projectile_collision_info(
 void set_active_projectile_hit_script(unsigned int script_index) {
     if (proj_pdata != 0) {
         proj_pdata->hit_script_index = script_index;
-        proj_pdata->flags.bits.hit_script_set = 1;
+        proj_pdata->flag_bits.hit_script_set = 1;
     }
 }
 
 void set_active_projectile_block_script(unsigned int script_index) {
     if (proj_pdata != 0) {
         proj_pdata->block_script_index = script_index;
-        proj_pdata->flags.bits.block_script_set = 1;
+        proj_pdata->flag_bits.block_script_set = 1;
     }
 }
 
 void set_active_projectile_end_script(unsigned int script_index) {
     if (proj_pdata != 0) {
         proj_pdata->end_callback_index = script_index;
-        proj_pdata->flags.bits.end_script_set = 1;
+        proj_pdata->flag_bits.end_script_set = 1;
     }
 }
 
 void set_active_projectile_hit_gnd_script(unsigned int script_index) {
     if (proj_pdata != 0) {
         proj_pdata->ground_script_index = script_index;
-        proj_pdata->flags.bits.ground_script_set = 1;
+        proj_pdata->flag_bits.ground_script_set = 1;
     }
 }
 
@@ -1384,7 +1384,7 @@ void set_active_projectile_max_ticks(int ticks) {
 
 void set_active_projectile_velocity_damp(Vec* damping) {
     if (proj_pdata != 0) {
-        proj_pdata->flags.bits.velocity_damping_set = 1;
+        proj_pdata->flag_bits.velocity_damping_set = 1;
         GX_VECT_COPY(&proj_pdata->velocity_damping, damping);
     }
 }

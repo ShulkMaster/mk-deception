@@ -13,6 +13,18 @@ typedef struct MkProc MkProc;
 typedef struct PlyrPdata PlyrPdata;
 typedef struct ScriptSlot ScriptSlot;
 
+#ifdef VERSION_GQNE5D
+#define CONTROLLER_PORT_COUNT 2
+#endif
+
+#if defined(VERSION_SLUS_208_81) && !defined(VERSION_4D570019)
+#define CONTROLLER_PORT_COUNT 2
+#endif
+
+#ifdef VERSION_4D570019
+#define CONTROLLER_PORT_COUNT 4
+#endif
+
 typedef struct GcPadFlags {
     unsigned int disabled : 1;
     unsigned int connected : 1;
@@ -136,7 +148,7 @@ typedef struct GameInfo {
     char pad9C[8];
     PlyrInfo plyr0;
     PlyrInfo plyr1;
-    GcPadSlot pads[3];
+    GcPadSlot pads[CONTROLLER_PORT_COUNT + 1];
     unsigned int wager_placed;
     int wager_koin_index;
     int wager_amount;

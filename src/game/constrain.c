@@ -171,10 +171,10 @@ int get_obstacle_type_from_id(unsigned int obstacle_id) {
 }
 
 static void generate_obstacle_internal_id(ArenaObstacle* obstacle) {
-    obstacle->internal.value = 0;
-    obstacle->internal.bits.flag_0 = 0;
-    obstacle->internal.bits.flag_1 = 0;
-    obstacle->internal.bits.internal_id = next_internal_id++;
+    obstacle->internal_word = 0;
+    obstacle->internal_bits.flag_0 = 0;
+    obstacle->internal_bits.flag_1 = 0;
+    obstacle->internal_bits.internal_id = next_internal_id++;
 }
 
 ArenaObstacle* add_shape_to_background_obstacle_list(

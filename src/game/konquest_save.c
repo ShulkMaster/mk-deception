@@ -19,10 +19,7 @@
 #include "runtime/cstring.h"
 #include "game/plyrprofile.h"
 #include "game/vect_macros.h"
-
-#define STRIPPED_DEBUG_STATEMENT() \
-    do {                           \
-    } while (0)
+#include "runtime/stripped_debug.h"
 
 #define KONQUEST_SAVE_PUI_COUNT 0x19
 #define KONQUEST_SAVE_TRIGGER_COUNT 0xC8
@@ -73,21 +70,6 @@ int f_writing_konquest_profile;
 
 KonquestRegionBuffer konq_region_data_buffer;
 
-static inline void copy_common_konquest_profile_data(
-    struct KonquestProfileSave* profile) {
-    MkObj* monk;
-
-    memcpy(&profile->common_time, &konquest_pdata->current_time,
-        sizeof(profile->common_time));
-    monk = MK_LIVE(konquest_pdata->hero_object.obj, konquest_pdata->hero_object.instance);
-    if (monk != 0) {
-        GX_VECT_COPY(&profile->monk_pos, &monk->pos.value);
-        profile->monk_angle = monk->ang.value.y;
-    }
-    profile->profile_valid = 1;
-    profile->profile_serial = 1;
-}
-
 void clear_region_buffer(void) {
     memset(&konq_region_data_buffer, 0, sizeof(konq_region_data_buffer));
 }
@@ -107,7 +89,18 @@ int validate_region_buffer(int region) {
 }
 
 void save_konq_common_data_to_buffer(void) {
-    copy_common_konquest_profile_data(p1_profile_konquest);
+    struct KonquestProfileSave* profile = p1_profile_konquest;
+    MkObj* monk;
+
+    memcpy(&profile->common_time, &konquest_pdata->current_time,
+        sizeof(profile->common_time));
+    monk = MK_LIVE(konquest_pdata->hero_object.obj, konquest_pdata->hero_object.instance);
+    if (monk != 0) {
+        GX_VECT_COPY(&profile->monk_pos, &monk->pos.value);
+        profile->monk_angle = monk->ang.value.y;
+    }
+    profile->profile_valid = 1;
+    profile->profile_serial = 1;
 }
 
 int save_konq_memory_to_krd_buffer(int region) {
@@ -496,17 +489,16 @@ void load_konq_common_data_from_buffer(void) {
 }
 
 void full_konquest_load_from_memcard(void) {
-    KonquestRegionBuffer* buffer;
+    KonquestRegionBuffer* buffer = &konq_region_data_buffer;
 
-    buffer = &konq_region_data_buffer;
     load_konq_common_data_from_buffer();
-    if (p1_profile_konquest->active_region > 0) {
-        if (buffer->region_id != p1_profile_konquest->active_region) {
-            load_konquest_region_data();
-        } else {
-            load_konq_memory_from_krd_buffer();
-            return;
-        }
+    if (p1_profile_konquest->active_region <= 0) {
+        return;
+    }
+    if (buffer->region_id != p1_profile_konquest->active_region) {
+        load_konquest_region_data();
+    } else {
+        load_konq_memory_from_krd_buffer();
     }
 }
 
@@ -526,10 +518,12 @@ int load_konquest_region_data(void) {
 
     result = load_krd_buffer_from_memcard(0, 1);
     if (result == 0) {
+        STRIPPED_DEBUG_STATEMENT();
         return 0;
     }
     result = load_konq_memory_from_krd_buffer();
     if (result == 0) {
+        STRIPPED_DEBUG_STATEMENT();
         return 0;
     }
     return 1;
@@ -540,9 +534,13 @@ int full_konquest_save_to_memcard(int region, int profile_valid, int arg) {
 
     save_konq_common_data_to_buffer();
     p1_profile_konquest->profile_valid = profile_valid;
-    if (region > 0 && region < 9) {
-        p1_profile_konquest->regions_dirty |= 1 << (region - 1);
-        p1_profile_konquest->regions_loaded_mask ^= 1 << (region - 1);
+    if (region > 0) {
+        if (region < 9) {
+            p1_profile_konquest->regions_dirty |= 1 << (region - 1);
+            p1_profile_konquest->regions_loaded_mask ^= 1 << (region - 1);
+        } else {
+            STRIPPED_DEBUG_STATEMENT();
+        }
     }
 #ifdef VERSION_GQNE5D
     f_writing_konquest_profile = 1;
@@ -553,6 +551,7 @@ int full_konquest_save_to_memcard(int region, int profile_valid, int arg) {
     }
     result = save_konquest_region_data(region, arg);
     if (result == 0) {
+        STRIPPED_DEBUG_STATEMENT();
         return 0;
     }
 #ifdef VERSION_GQNE5D

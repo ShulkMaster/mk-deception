@@ -17,7 +17,7 @@ typedef union PebbleFlags {
         int visible : 1;
         unsigned int partly_visible : 1;
         unsigned int pad_high : 6;
-    } bits;
+    };
 } PebbleFlags;
 
 typedef struct Pebble {

@@ -20,13 +20,6 @@ struct ScreenParamValue {
     };
 };
 
-struct ScreenColor {
-    union {
-        unsigned int value;
-        ScreenColor_t rgba;
-    };
-};
-
 class ScreenParams {
 public:
     unsigned int m_count;
@@ -42,7 +35,7 @@ public:
     ScreenObject* GetScreenObject(unsigned int index);
     char* GetScreenName(unsigned int index);
     char* GetName(unsigned int index);
-    ScreenColor GetColor(unsigned int index);
+    ScreenColor_t GetColor(unsigned int index);
 };
 
 #endif

@@ -273,13 +273,11 @@ struct Gore2FlagBits {
     int pad_high : 3;
 };
 
-union Gore2Flags {
-    unsigned int word;
-    struct Gore2FlagBits bits;
-};
-
 struct Gore2Particle {
-    union Gore2Flags flags;
+    union {
+        unsigned int flags_word;
+        struct Gore2FlagBits flag_bits;
+    };
     Vec rotation;
     Vec scale;
     Vec translation;
@@ -1487,24 +1485,24 @@ static float p_gore2_update(void) {
              particle_index < pool->capacity; particle_index++) {
             PebbleFlags* state = &pool->flags[particle_index];
 
-            if (state->bits.visible) {
+            if (state->visible) {
                 struct Gore2Particle* particle =
                     &((struct Gore2Particle*)pool->user_data)[particle_index];
 
-                if (!particle->flags.bits.attached) {
-                    if (!particle->flags.bits.settled) {
-                        if (particle->flags.bits.has_rotation) {
+                if (!particle->flag_bits.attached) {
+                    if (!particle->flag_bits.settled) {
+                        if (particle->flag_bits.has_rotation) {
                             YXZ_angles_to_MKMATRIX(
                                 &particle->rotation,
                                 &pool->pebbles[particle_index].matrix);
                         }
-                        if (particle->flags.bits.has_scale) {
+                        if (particle->flag_bits.has_scale) {
                             mat_scaled_by_v3(
                                 &pool->pebbles[particle_index].matrix,
                                 &pool->pebbles[particle_index].matrix,
                                 &particle->scale);
                         }
-                        if (particle->flags.bits.has_translation) {
+                        if (particle->flag_bits.has_translation) {
                             particle->translation.y +=
                                 particle->vertical_acceleration;
                             GX_VECT_ADD(&pool->pebbles[particle_index].matrix.pos, &particle->translation, &pool->pebbles[particle_index].matrix.pos);
@@ -1520,10 +1518,10 @@ static float p_gore2_update(void) {
                                 particle->translation.y *=
                                     -particle->bounce_scale;
                             } else {
-                                particle->flags.bits.settled = 1;
-                                particle->flags.bits.has_rotation = 0;
-                                particle->flags.bits.has_scale = 0;
-                                particle->flags.bits.has_translation = 0;
+                                particle->flag_bits.settled = 1;
+                                particle->flag_bits.has_rotation = 0;
+                                particle->flag_bits.has_scale = 0;
+                                particle->flag_bits.has_translation = 0;
                                 spawn_decal_emitter(
                                     "blsplat", particle->decal_owner,
                                     &pool->pebbles[particle_index]
@@ -1536,7 +1534,7 @@ static float p_gore2_update(void) {
                     MkObj* owner = MK_LIVE(particle->owner.obj,
                                                particle->owner.instance);
                     if (owner == 0) {
-                        state->bits.visible = 0;
+                        state->visible = 0;
                     } else {
                         MKMATRIX* owner_matrix =
                             owner->matrix;
@@ -1550,7 +1548,7 @@ static float p_gore2_update(void) {
                             }
                         }
                         matrix = &pool->pebbles[particle_index].matrix;
-                        if (particle->flags.bits.has_rotation) {
+                        if (particle->flag_bits.has_rotation) {
                             MKMATRIX rotation_matrix;
 
                             YXZ_angles_to_MKMATRIX(
@@ -1561,7 +1559,7 @@ static float p_gore2_update(void) {
                             memcpy(matrix, owner_matrix,
                                    sizeof(*matrix) - sizeof(matrix->pos_row));
                         }
-                        if (particle->flags.bits.has_translation) {
+                        if (particle->flag_bits.has_translation) {
                             v3_x_mat_add_v3(
                                 &matrix->pos_row.value, &particle->translation,
                                 owner_matrix, &owner_matrix->pos_row.value);
@@ -1626,7 +1624,7 @@ void start_gore2_update(void) {
                         for (particle = 0;
                              particle < *particle_count;
                              particle++) {
-                            pdata->pools[type]->flags[particle].bits.visible = 0;
+                            pdata->pools[type]->flags[particle].visible = 0;
                             pdata->pools[type]->pebbles[particle].matrix.pos.z = 0.0f;
                             pdata->pools[type]->pebbles[particle].matrix.pos.y = 0.0f;
                             pdata->pools[type]->pebbles[particle].matrix.pos.x = 0.0f;
@@ -1665,34 +1663,34 @@ void start_gore2_pebbles(
             pool = mkpdata_pbl_gore2_update->pools[type];
             particle = &((struct Gore2Particle*)pool->user_data)[particle_index];
 
-            particle->flags.word = 0;
+            particle->flags_word = 0;
             get_bone_world_pos(source, bone, &pool->pebbles[particle_index].matrix.pos_row.value);
             calc_bone_world_mat(source, bone);
             if (rotation != 0) {
-                particle->flags.bits.has_rotation = 1;
+                particle->flag_bits.has_rotation = 1;
                 GX_VECT_COPY(&particle->rotation, rotation);
             } else {
-                particle->flags.bits.has_rotation = 0;
+                particle->flag_bits.has_rotation = 0;
                 particle->rotation.z = 0.0f;
                 particle->rotation.y = 0.0f;
                 particle->rotation.x = 0.0f;
             }
             if (scale != 0) {
-                particle->flags.bits.has_scale = 1;
+                particle->flag_bits.has_scale = 1;
                 GX_VECT_COPY(&particle->scale, scale);
             } else {
-                particle->flags.bits.has_scale = 0;
+                particle->flag_bits.has_scale = 0;
                 particle->scale.z = 0.0f;
                 particle->scale.y = 0.0f;
                 particle->scale.x = 0.0f;
             }
             if (velocity != 0) {
-                particle->flags.bits.has_translation = 1;
+                particle->flag_bits.has_translation = 1;
                 v3_x_mat(
                     &particle->translation, velocity,
                     &source_bone->matrix);
             } else {
-                particle->flags.bits.has_translation = 0;
+                particle->flag_bits.has_translation = 0;
                 particle->translation.z = 0.0f;
                 particle->translation.y = 0.0f;
                 particle->translation.x = 0.0f;
@@ -1700,10 +1698,10 @@ void start_gore2_pebbles(
             if (position_offset != 0) {
                 Vec transformed_offset;
 
-                if (particle->flags.bits.has_rotation) {
+                if (particle->flag_bits.has_rotation) {
                     YXZ_angles_to_MKMATRIX(rotation, &pool->pebbles[particle_index].matrix);
                 }
-                if (particle->flags.bits.has_scale) {
+                if (particle->flag_bits.has_scale) {
                     mat_scaled_by_v3(
                         &pool->pebbles[particle_index].matrix,
                         &pool->pebbles[particle_index].matrix, scale);
@@ -1713,12 +1711,12 @@ void start_gore2_pebbles(
                     &source_bone->matrix);
                 GX_VECT_ADD(&pool->pebbles[particle_index].matrix.pos_row.value, &transformed_offset, &pool->pebbles[particle_index].matrix.pos_row.value);
             }
-            particle->flags.bits.settled = 0;
+            particle->flag_bits.settled = 0;
             particle->vertical_acceleration = vertical_acceleration;
             particle->bounce_count = bounce_count;
             particle->bounce_scale = bounce_scale;
             particle->decal_owner = decal_owner;
-            pool->flags[particle_index].bits.visible = 1;
+            pool->flags[particle_index].visible = 1;
             particle_index++;
             if (particle_index >= pool->capacity) {
                 particle_index = 0;
@@ -1758,29 +1756,29 @@ int attach_gore2_obj(
     pool = mkpdata_pbl_gore2_update->pools[type];
     particle_index = mkpdata_pbl_gore2_update->next_particle[type];
     particle = &((struct Gore2Particle*)pool->user_data)[particle_index];
-    particle->flags.word = 0;
+    particle->flags_word = 0;
     if (rotation != 0) {
-        particle->flags.bits.has_rotation = 1;
+        particle->flag_bits.has_rotation = 1;
         GX_VECT_COPY(&particle->rotation, rotation);
     } else {
-        particle->flags.bits.has_rotation = 0;
+        particle->flag_bits.has_rotation = 0;
         particle->rotation.z = 0.0f;
         particle->rotation.y = 0.0f;
         particle->rotation.x = 0.0f;
     }
     if (offset != 0) {
-        particle->flags.bits.has_translation = 1;
+        particle->flag_bits.has_translation = 1;
         GX_VECT_COPY(&particle->translation, offset);
     } else {
-        particle->flags.bits.has_translation = 0;
+        particle->flag_bits.has_translation = 0;
         particle->translation.z = 0.0f;
         particle->translation.y = 0.0f;
         particle->translation.x = 0.0f;
     }
-    particle->flags.bits.attached = 1;
+    particle->flag_bits.attached = 1;
     MK_LATCH_SET(particle->owner.obj, particle->owner.instance, owner);
     particle->bone = bone;
-    pool->flags[particle_index].bits.visible = 1;
+    pool->flags[particle_index].visible = 1;
 
     result = particle_index;
     particle_index++;
@@ -1808,7 +1806,7 @@ void destroy_gore2_obj(unsigned int object_id, int particle_index) {
     if (particle_index >= pool->capacity) {
         return;
     }
-    pool->flags[particle_index].bits.visible = 0;
+    pool->flags[particle_index].visible = 0;
 }
 
 static float p_camera_wall_show_hide_alpha(void) {

@@ -54,16 +54,11 @@
 
 #define LOAD_PLYR_MODEL_PID 0x9032
 
-union LoadPlyrFlags {
-    unsigned int word;
-    PlyrInfoFlags bits;
-};
-
 struct LoadPlyrModelPdata {
     MkHdr hdr;
     int player;
     int char_id;
-    union LoadPlyrFlags flags;
+    PlyrInfoFlags flags;
 };
 
 AnimScript* shared_ani[SHARED_ANI_COUNT];
@@ -1072,7 +1067,7 @@ void xfer_player_proc(MkProc* proc, MkProcEntryFn entry) {
     xfer_proc(proc, entry);
 }
 
-int load_plyr_model_async(int player, int char_id, const int* flags) {
+int load_plyr_model_async(int player, int char_id, PlyrInfoFlags flags) {
     struct LoadPlyrModelPdata* pdata;
     int pid;
 
@@ -1085,7 +1080,7 @@ int load_plyr_model_async(int player, int char_id, const int* flags) {
 
     pdata->player = player;
     pdata->char_id = char_id;
-    pdata->flags.word = *flags;
+    pdata->flags = flags;
     return 1;
 }
 
@@ -1099,7 +1094,7 @@ static float p_load_plyr_model_async(void) {
     ScriptSlot* script;
     FighterRuntimeData* data;
     const char* art_section;
-    union LoadPlyrFlags flags;
+    PlyrInfoFlags flags;
     int char_id;
 
     if (pdata == 0) {
@@ -1113,7 +1108,7 @@ static float p_load_plyr_model_async(void) {
     } else {
         language = 7;
     }
-    alternate = flags.bits.alternate_costume;
+    alternate = flags.alternate_costume;
     if (alternate != 0) {
         model_files =
             global_player_data[char_id].alternate_model_files;
@@ -1132,12 +1127,12 @@ static float p_load_plyr_model_async(void) {
     data = get_data_table(
         script, script->table_count);
     if (alternate != 0) {
-        if (flags.bits.alternate_palette) {
+        if (flags.alternate_palette) {
             art_section = data->alternate_palette_art_section;
         } else {
             art_section = data->alternate_art_section;
         }
-    } else if (flags.bits.alternate_palette) {
+    } else if (flags.alternate_palette) {
         art_section = data->palette_art_section;
     } else {
         art_section = data->primary_art_section;

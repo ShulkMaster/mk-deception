@@ -10,6 +10,8 @@
 [Code Progress SLUS_208.81]: https://decomp.dev/ShulkMaster/mk-deception.svg?mode=shield&measure=code&label=Code&version=SLUS_208.81
 [Data Progress SLUS_208.81]: https://decomp.dev/ShulkMaster/mk-deception.svg?mode=shield&measure=data&label=Data&version=SLUS_208.81
 [Progress SLUS_208.81]: https://decomp.dev/ShulkMaster/mk-deception?version=SLUS_208.81
+[Code Progress 4D570019]: https://decomp.dev/ShulkMaster/mk-deception.svg?mode=shield&measure=code&label=Code&version=4D570019
+[Progress 4D570019]: https://decomp.dev/ShulkMaster/mk-deception?version=4D570019
 
 A work-in-progress decompilation of the Nintendo GameCube version of *Mortal Kombat: Deception*.
 
@@ -29,7 +31,7 @@ Supported versions:
 | --- | --- | --- | --- | --- |
 | `GQNE5D` | GameCube USA | [![Code Progress GQNE5D]][Progress GQNE5D] | [![Data Progress GQNE5D]][Progress GQNE5D] | Fully linked |
 | `SLUS_208.81` | PS2 NTSC-U | [![Code Progress SLUS_208.81]][Progress SLUS_208.81] | [![Data Progress SLUS_208.81]][Progress SLUS_208.81] | Not linked |
-| `4D570019` | Xbox USA | Not measured yet | Not measured yet | In progress |
+| `4D570019` | Xbox USA | [![Code Progress 4D570019]][Progress 4D570019] | Not measured yet | In progress |
 
 ## Local setup
 

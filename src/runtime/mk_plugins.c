@@ -181,7 +181,7 @@ static void* MkmaterialDataWriteStream(void* stream, int length, void* object, i
             RwStreamWriteInt32(stream, &value, sizeof(value));
         }
     }
-    RwStreamWriteInt32(stream, &MK_MATERIAL_PLUGIN(object)->word_08, sizeof(MK_MATERIAL_PLUGIN(object)->word_08));
+    RwStreamWriteInt32(stream, &MK_MATERIAL_PLUGIN(object)->tint, sizeof(MK_MATERIAL_PLUGIN(object)->tint));
     RwStreamWriteReal(stream, &MK_MATERIAL_PLUGIN(object)->field_0C, sizeof(MK_MATERIAL_PLUGIN(object)->field_0C));
     RwStreamWriteReal(stream, &MK_MATERIAL_PLUGIN(object)->z_bias, sizeof(MK_MATERIAL_PLUGIN(object)->z_bias));
     if (vec4 != 0) {
@@ -206,7 +206,7 @@ static void* MkmaterialDataReadStream(void* stream, int length, void* object, in
     int stream_version;
     unsigned int version_flags;
     unsigned int index;
-    unsigned int* word_08;
+    RwRGBA* tint;
     float field_0C;
     MkmaterialUvScroll* vec4;
 
@@ -233,9 +233,9 @@ static void* MkmaterialDataReadStream(void* stream, int length, void* object, in
         MK_MATERIAL_PLUGIN(object)->extra = extra;
     }
     if (stream_version > 2) {
-        word_08 = &MK_MATERIAL_PLUGIN(object)->word_08;
-        RwStreamReadInt32(stream, word_08, sizeof(*word_08));
-        RwMemNative32(word_08, sizeof(*word_08));
+        tint = &MK_MATERIAL_PLUGIN(object)->tint;
+        RwStreamReadInt32(stream, tint, sizeof(*tint));
+        RwMemNative32(tint, sizeof(*tint));
     }
     if (stream_version > 3) {
         RwStreamReadReal(stream, &field_0C, sizeof(field_0C));
@@ -294,8 +294,8 @@ static void* MkmaterialDataCopier(void* destination, void* source, int offset, i
         MK_MATERIAL_PLUGIN(source)->flags;
     MK_MATERIAL_PLUGIN(destination)->field_04 =
         MK_MATERIAL_PLUGIN(source)->field_04;
-    MK_MATERIAL_PLUGIN(destination)->word_08 =
-        MK_MATERIAL_PLUGIN(source)->word_08;
+    MK_MATERIAL_PLUGIN(destination)->tint =
+        MK_MATERIAL_PLUGIN(source)->tint;
     MK_MATERIAL_PLUGIN(destination)->field_0C =
         MK_MATERIAL_PLUGIN(source)->field_0C;
     MK_MATERIAL_PLUGIN(destination)->z_bias =

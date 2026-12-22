@@ -71,20 +71,18 @@ typedef struct ChessPieceMoveMap {
     unsigned int target_count;
 } ChessPieceMoveMap;
 
-typedef union ChessEffectFlags {
-    unsigned int word;
-    struct {
-        unsigned char bit7 : 1;
-        unsigned char bit6 : 1;
-        unsigned char bit5 : 1;
-        unsigned char bit4 : 1;
-        unsigned char remaining : 4;
-    } bits;
-} ChessEffectFlags;
-
 typedef struct ChessPieceEffect {
     MkHdr hdr;
-    ChessEffectFlags flags;
+    union {
+        unsigned int flags_word;
+        struct {
+            unsigned char bit7 : 1;
+            unsigned char bit6 : 1;
+            unsigned char bit5 : 1;
+            unsigned char bit4 : 1;
+            unsigned char remaining : 4;
+        } flag_bits;
+    };
     MkObjRef object;
     int emitter;
     TrackedSound* sound;
@@ -1136,7 +1134,7 @@ static inline int mk_chess_start_pick_string_fade(ChessSpellState* hud,
                 discard_stale_mkptr(link);
                 link = next;
             } else {
-                string->pfx.instance0.rgba[3] = 255;
+                string->pfx.instance0.color.a = 255;
                 has_strings = 1;
                 link = link->next;
             }
@@ -1882,9 +1880,9 @@ static inline void mk_chess_update_rescue_prompt_text(StringObj* string, ChessPi
 {
     if (strcmp(string->text, get_string_by_id(0x2001E)) != 0) {
         update_string_obj(string, 8, g_board_game_controller.class_definitions[piece->type].text->rescue_name);
-        string->pfx.instance0.rgba[0] = 0x66;
-        string->pfx.instance0.rgba[1] = 0x33;
-        string->pfx.instance0.rgba[2] = 0;
+        string->pfx.instance0.color.r = 0x66;
+        string->pfx.instance0.color.g = 0x33;
+        string->pfx.instance0.color.b = 0;
     }
 }
 
@@ -1920,10 +1918,10 @@ static inline void mk_chess_hide_bottom_team_image(ChessSideHudState* hud, int i
 }
 
 static inline void mk_chess_stop_attached_item(ChessPieceEffect* effect) {
-    if (effect->flags.bits.bit7) {
+    if (effect->flag_bits.bit7) {
         fx_pause_emit(effect->emitter);
     }
-    if (effect->flags.bits.bit4) {
+    if (effect->flag_bits.bit4) {
         TrackedSound* sound = MK_LIVE(effect->sound, effect->sound_instance);
 
         if (sound != 0) {
@@ -1935,7 +1933,7 @@ static inline void mk_chess_stop_attached_item(ChessPieceEffect* effect) {
         effect->sound = 0;
         effect->sound_instance = 0;
     }
-    if (effect->flags.bits.bit6) {
+    if (effect->flag_bits.bit6) {
         if (effect->kind == 2) {
             effect->expiry_clock = 0xFFFFFFFF;
         } else {
@@ -1954,7 +1952,7 @@ static inline void mk_chess_stop_attached_item(ChessPieceEffect* effect) {
 static inline int mk_chess_should_attached_item_stop(ChessPieceEffect* effect)
 {
     ChessManagerInfo* manager = mk_chess_pdata != 0 ? &mk_chess_pdata->manager : 0;
-    if (effect->flags.bits.bit5 && effect->expiry_clock < manager->clock) {
+    if (effect->flag_bits.bit5 && effect->expiry_clock < manager->clock) {
         mk_chess_stop_attached_item(effect);
         if (effect->hdr.instance != 0) effect->hdr.vtbl->destroy(&effect->hdr);
         return 1;
@@ -2979,7 +2977,7 @@ static inline int prepare_chess_spell_strings(MkPtr** strings) {
                 discard_stale_mkptr(link);
                 link = next;
             } else {
-                string->pfx.instance0.rgba[3] = 0;
+                string->pfx.instance0.color.a = 0;
                 has_strings = 1;
                 link = link->next;
             }
@@ -3023,7 +3021,7 @@ static inline int restore_chess_spell_string_opacity(MkPtr** strings) {
                 discard_stale_mkptr(link);
                 link = next;
             } else {
-                string->pfx.instance0.rgba[3] = 255;
+                string->pfx.instance0.color.a = 255;
                 has_strings = 1;
                 link = link->next;
             }
@@ -3064,13 +3062,13 @@ static inline void append_chess_spell_row(ChessSpellState* hud, ChessPiece* cast
             .spell_definitions[spell].name_id | 0x20000),
         *text_x, screen_height / 2 + 101 - row * 28, 0x4E);
     if (caster->type == 3) {
-        string->pfx.instance0.rgba[0] = 0x13;
-        string->pfx.instance0.rgba[1] = 0x8A;
-        string->pfx.instance0.rgba[2] = 0xFC;
+        string->pfx.instance0.color.r = 0x13;
+        string->pfx.instance0.color.g = 0x8A;
+        string->pfx.instance0.color.b = 0xFC;
     } else {
-        string->pfx.instance0.rgba[0] = 0xFC;
-        string->pfx.instance0.rgba[1] = 0x84;
-        string->pfx.instance0.rgba[2] = 0x1A;
+        string->pfx.instance0.color.r = 0xFC;
+        string->pfx.instance0.color.g = 0x84;
+        string->pfx.instance0.color.b = 0x1A;
     }
     mk_insert(&string->hdr, &hud->strings);
 }
@@ -3089,7 +3087,7 @@ static inline void mk_chess_start_rescue_string_fade(
                 discard_stale_mkptr(link);
                 link = next;
             } else {
-                string->pfx.instance0.rgba[3] = 0;
+                string->pfx.instance0.color.a = 0;
                 has_strings = 1;
                 link = link->next;
             }
@@ -3251,7 +3249,7 @@ static inline void mk_chess_start_special_cell(unsigned int x, unsigned int y)
     case 1:
         cell->emitter = fx_by_owner("health_effect", 4);
         cell->emitter = fx_next_emitter(cell->emitter);
-        if ((int)cell->emitter != 0) {
+        if (cell->emitter != 0) {
             mk_chess_start_cell_emitter(cell->emitter, cell->position.x, cell->position.y, cell->position.z);
             cell->flag_bits.emitter_active = 1;
         }
@@ -3271,7 +3269,7 @@ static inline void mk_chess_cell_initial_activation(unsigned int x, unsigned int
     case 1:
         cell->emitter = fx_by_owner("health_effect", 4);
         cell->emitter = fx_next_emitter(cell->emitter);
-        if ((int)cell->emitter != 0) {
+        if (cell->emitter != 0) {
             emitter = cell->emitter;
             pz = cell->position.z;
             py = cell->position.y;
@@ -3525,28 +3523,28 @@ static void mk_chess_game_over(void) {
     if (winner == 0) {
         name = string_center_xy(0xC01C, 3, get_string_by_id(0x2004E),
             screen_width / 2, screen_height / 2 - 5, 0x4E);
-        name->pfx.instance0.rgba[2] = 200;
-        name->pfx.instance0.rgba[1] = 100;
-        name->pfx.instance0.rgba[0] = 100;
+        name->pfx.instance0.color.b = 200;
+        name->pfx.instance0.color.g = 100;
+        name->pfx.instance0.color.r = 100;
         snd_req_delay(0x2A, 190);
     } else {
         name = string_center_xy(0xC01C, 3, get_string_by_id(0x2004F),
             screen_width / 2, screen_height / 2 - 5, 0x4E);
-        name->pfx.instance0.rgba[2] = 100;
-        name->pfx.instance0.rgba[1] = 100;
-        name->pfx.instance0.rgba[0] = 200;
+        name->pfx.instance0.color.b = 100;
+        name->pfx.instance0.color.g = 100;
+        name->pfx.instance0.color.r = 200;
         snd_req_delay(0x2B, 190);
     }
     title = string_center_xy(0xC01C, 3, get_string_by_id(0x2004D),
         screen_width / 2, screen_height / 2 - 35, 0x4E);
     if (winner == 0) {
-        title->pfx.instance0.rgba[2] = 200;
-        title->pfx.instance0.rgba[1] = 100;
-        title->pfx.instance0.rgba[0] = 100;
+        title->pfx.instance0.color.b = 200;
+        title->pfx.instance0.color.g = 100;
+        title->pfx.instance0.color.r = 100;
     } else {
-        title->pfx.instance0.rgba[2] = 100;
-        title->pfx.instance0.rgba[1] = 100;
-        title->pfx.instance0.rgba[0] = 230;
+        title->pfx.instance0.color.b = 100;
+        title->pfx.instance0.color.g = 100;
+        title->pfx.instance0.color.r = 230;
     }
     unhide_string_obj(name);
     unhide_string_obj(title);
@@ -6140,9 +6138,9 @@ static void mk_chess_show_select_trap_hud(void)
     image->y = screen_height - 130;
     hud->title = image;
     string = string_center_xy(0xC01C, 6, get_string_by_id(0x20034), screen_width / 2, 80, 0x58);
-    string->pfx.instance0.rgba[0] = 255;
-    string->pfx.instance0.rgba[1] = 255;
-    string->pfx.instance0.rgba[2] = 48;
+    string->pfx.instance0.color.r = 255;
+    string->pfx.instance0.color.g = 255;
+    string->pfx.instance0.color.b = 48;
     mk_chess_blink_string(string, 25);
     string = string_left_xy(0xC01C, 5, get_string_by_id(0x20031), screen_width / 2 + (-150), 60, 0x58);
     mk_insert(&string->hdr, &hud->strings);
@@ -6537,9 +6535,9 @@ static void mk_chess_request_for_target(ChessSpellState* hud) {
         string = string_center_xy(0xC01F, 8,
             g_board_game_controller.class_definitions[piece->type].text->rescue_name,
             text_x, 155, 0x4E);
-        string->pfx.instance0.rgba[0] = 0x66;
-        string->pfx.instance0.rgba[1] = 0x33;
-        string->pfx.instance0.rgba[2] = 0;
+        string->pfx.instance0.color.r = 0x66;
+        string->pfx.instance0.color.g = 0x33;
+        string->pfx.instance0.color.b = 0;
         mk_insert(&string->hdr, &hud->strings);
         mk_chess_start_rescue_string_fade(&hud->strings, hud);
     } else {
@@ -6939,12 +6937,12 @@ static float p_mk_chess_spell_hud_string_fade(void) {
                 link = next;
             } else {
                 step = pdata->step;
-                alpha = string->pfx.instance0.rgba[3];
+                alpha = string->pfx.instance0.color.a;
                 if ((alpha < -step && step < 0) ||
                     (alpha > 255 - step && step > 0)) {
                     finished = 1;
                 } else {
-                    string->pfx.instance0.rgba[3] = alpha + step;
+                    string->pfx.instance0.color.a = alpha + step;
                 }
                 link = link->next;
             }
@@ -7148,16 +7146,16 @@ static void mk_chess_spell_hud_show_page(ChessSpellState* hud, int forward) {
     string = string_center_xy(0xC01C, 8,
         get_string_by_id(page->line_ids[0] | 0x20000),
         screen_width / 2, (2.0f * height + 15.0f), 0x4E);
-    string->pfx.instance0.rgba[0] = 0x66;
-    string->pfx.instance0.rgba[1] = 0x33;
-    string->pfx.instance0.rgba[2] = 0;
+    string->pfx.instance0.color.r = 0x66;
+    string->pfx.instance0.color.g = 0x33;
+    string->pfx.instance0.color.b = 0;
     mk_insert(&string->hdr, &hud->strings);
     string = string_center_xy(0xC01C, 8,
         get_string_by_id(page->line_ids[1] | 0x20000),
         screen_width / 2, (15.0f + height), 0x4E);
-    string->pfx.instance0.rgba[0] = 0x66;
-    string->pfx.instance0.rgba[1] = 0x33;
-    string->pfx.instance0.rgba[2] = 0;
+    string->pfx.instance0.color.r = 0x66;
+    string->pfx.instance0.color.g = 0x33;
+    string->pfx.instance0.color.b = 0;
     mk_insert(&string->hdr, &hud->strings);
     has_strings = prepare_chess_spell_strings(&hud->strings);
     if (has_strings && _create_mkproc_generic_tinystack(
@@ -7233,9 +7231,9 @@ static void mk_chess_spell_targetting_display_hud(ChessSpellState* hud, int hide
         vertical_step = (8.0f * game_speed);
         string_obj = string_center_xy(0xC01C, 8, get_string_by_id(page->title_id | 0x20000),
             screen_width / 2, screen_height - 67, 0x4E);
-        string_obj->pfx.instance0.rgba[0] = 0x66;
-        string_obj->pfx.instance0.rgba[1] = 0x33;
-        string_obj->pfx.instance0.rgba[2] = 0;
+        string_obj->pfx.instance0.color.r = 0x66;
+        string_obj->pfx.instance0.color.g = 0x33;
+        string_obj->pfx.instance0.color.b = 0;
         hide_string_obj(string_obj);
     } else {
         int horizontal_step;
@@ -7449,9 +7447,9 @@ static float p_mk_chess_spell_hud(void)
             hud->strings = 0;
             string = string_center_xy(0xC01C, 8, get_string_by_id(0x2001E),
                 x, screen_height / 2 + 87, 0x4E);
-            string->pfx.instance0.rgba[0] = 0x66;
-            string->pfx.instance0.rgba[1] = 0x33;
-            string->pfx.instance0.rgba[2] = 0;
+            string->pfx.instance0.color.r = 0x66;
+            string->pfx.instance0.color.g = 0x33;
+            string->pfx.instance0.color.b = 0;
             mk_insert(&string->hdr, &hud->strings);
             mk_chess_request_for_target(hud);
             turn_controllers_on();
@@ -9218,10 +9216,10 @@ static int mk_chess_hide_all_except_selected_pieces_cb(
                 discard_stale_mkptr(link);
                 link = next;
             } else {
-                if (effect->flags.bits.bit7) {
+                if (effect->flag_bits.bit7) {
                     fx_pause_emit(effect->emitter);
                 }
-                if (effect->flags.bits.bit4) {
+                if (effect->flag_bits.bit4) {
                     sound = MK_LIVE(effect->sound, effect->sound_instance);
                     if (sound != 0) {
                         stop_tracked_sound(&mk_chess_pdata->manager.tracked_sounds, sound);
@@ -9232,7 +9230,7 @@ static int mk_chess_hide_all_except_selected_pieces_cb(
                     effect->sound = 0;
                     effect->sound_instance = 0;
                 }
-                if (effect->flags.bits.bit6) {
+                if (effect->flag_bits.bit6) {
                     object = MK_LIVE(effect->object.obj, effect->object.instance);
                     if (object != 0) {
                         hide_obj(object);
@@ -11273,17 +11271,17 @@ void mk_chess_game_just_ended(void)
     unhide_screen_obj(background);
     if (round_winner == 1) {
         message = string_center_xy(0xC01C, 3, get_string_by_id(0x20000), screen_width / 2, screen_height / 2 - 5, 0x4E);
-        message->pfx.instance0.rgba[2] = 200;
-        message->pfx.instance0.rgba[1] = 100;
-        message->pfx.instance0.rgba[0] = 100;
+        message->pfx.instance0.color.b = 200;
+        message->pfx.instance0.color.g = 100;
+        message->pfx.instance0.color.r = 100;
         if (leader_lost == 0) snd_req_delay(0x24, 40);
         else { snd_req_delay(0x29, 20); snd_req_delay(0x2A, 120); }
     } else {
         winner_info = &g_game_info.plyr1;
         message = string_center_xy(0xC01C, 3, get_string_by_id(0x20001), screen_width / 2, screen_height / 2 - 5, 0x4E);
-        message->pfx.instance0.rgba[2] = 100;
-        message->pfx.instance0.rgba[1] = 100;
-        message->pfx.instance0.rgba[0] = 200;
+        message->pfx.instance0.color.b = 100;
+        message->pfx.instance0.color.g = 100;
+        message->pfx.instance0.color.r = 200;
         if (leader_lost == 0) snd_req_delay(0x25, 40);
         else { snd_req_delay(0x29, 20); snd_req_delay(0x2B, 120); }
     }
@@ -11292,13 +11290,13 @@ void mk_chess_game_just_ended(void)
     else
         message = string_center_xy(0xC01C, 3, get_string_by_id(0x2004A), screen_width / 2, screen_height / 2 - 35, 0x4E);
     if (round_winner == 1) {
-        message->pfx.instance0.rgba[2] = 200;
-        message->pfx.instance0.rgba[1] = 100;
-        message->pfx.instance0.rgba[0] = 100;
+        message->pfx.instance0.color.b = 200;
+        message->pfx.instance0.color.g = 100;
+        message->pfx.instance0.color.r = 100;
     } else {
-        message->pfx.instance0.rgba[2] = 100;
-        message->pfx.instance0.rgba[1] = 100;
-        message->pfx.instance0.rgba[0] = 230;
+        message->pfx.instance0.color.b = 100;
+        message->pfx.instance0.color.g = 100;
+        message->pfx.instance0.color.r = 230;
     }
     if (leader_lost != 0) {
         _mkproc_sleep_ticks = 160.0f;
@@ -11763,33 +11761,33 @@ static void mk_chess_display_stats(MkPtr** strings, const int* values, int winni
         string = string_center_xy(0xC01C, g_mkc_stats_str_locations[0].font,
             get_string_by_id(g_mkc_stats_str_locations[0].string_id | 0x20000),
             margin + 160, g_mkc_stats_str_locations[0].y, 0x4E);
-        string->pfx.instance0.rgba[0] = 100;
-        string->pfx.instance0.rgba[1] = 100;
-        string->pfx.instance0.rgba[2] = 200;
+        string->pfx.instance0.color.r = 100;
+        string->pfx.instance0.color.g = 100;
+        string->pfx.instance0.color.b = 200;
     } else {
         winner = 2;
         string = string_center_xy(0xC01C, g_mkc_stats_str_locations[0].font,
             get_string_by_id(g_mkc_stats_str_locations[0].string_id | 0x20000),
             margin + 480, g_mkc_stats_str_locations[0].y, 0x4E);
-        string->pfx.instance0.rgba[0] = 200;
-        string->pfx.instance0.rgba[1] = 100;
-        string->pfx.instance0.rgba[2] = 100;
+        string->pfx.instance0.color.r = 200;
+        string->pfx.instance0.color.g = 100;
+        string->pfx.instance0.color.b = 100;
     }
     mk_insert(&string->hdr, strings);
     if (winning_side != 0) {
         string = string_center_xy(0xC01C, g_mkc_stats_str_locations[1].font,
             get_string_by_id(g_mkc_stats_str_locations[1].string_id | 0x20000),
             margin + 160, g_mkc_stats_str_locations[1].y, 0x4E);
-        string->pfx.instance0.rgba[0] = 100;
-        string->pfx.instance0.rgba[1] = 100;
-        string->pfx.instance0.rgba[2] = 200;
+        string->pfx.instance0.color.r = 100;
+        string->pfx.instance0.color.g = 100;
+        string->pfx.instance0.color.b = 200;
     } else {
         string = string_center_xy(0xC01C, g_mkc_stats_str_locations[1].font,
             get_string_by_id(g_mkc_stats_str_locations[1].string_id | 0x20000),
             margin + 480, g_mkc_stats_str_locations[1].y, 0x4E);
-        string->pfx.instance0.rgba[0] = 200;
-        string->pfx.instance0.rgba[1] = 100;
-        string->pfx.instance0.rgba[2] = 100;
+        string->pfx.instance0.color.r = 200;
+        string->pfx.instance0.color.g = 100;
+        string->pfx.instance0.color.b = 100;
     }
     mk_insert(&string->hdr, strings);
     second_heading = get_string_by_id(0x2003F);
@@ -11809,15 +11807,15 @@ static void mk_chess_display_stats(MkPtr** strings, const int* values, int winni
         if (i < 5) {
             string = string_center_xy(0xC01C, 8, number,
                 margin + 160, 280 - i * 42, 0x4E);
-            string->pfx.instance0.rgba[2] = 200;
-            string->pfx.instance0.rgba[1] = 100;
-            string->pfx.instance0.rgba[0] = 100;
+            string->pfx.instance0.color.b = 200;
+            string->pfx.instance0.color.g = 100;
+            string->pfx.instance0.color.r = 100;
         } else {
             string = string_center_xy(0xC01C, 8, number,
                 margin + 480, 280 - (i - 5) * 42, 0x4E);
-            string->pfx.instance0.rgba[2] = 100;
-            string->pfx.instance0.rgba[1] = 100;
-            string->pfx.instance0.rgba[0] = 200;
+            string->pfx.instance0.color.b = 100;
+            string->pfx.instance0.color.g = 100;
+            string->pfx.instance0.color.r = 200;
         }
         mk_insert(&string->hdr, strings);
     }
@@ -13132,11 +13130,11 @@ static void start_protect_effect(ChessPiece* piece, int duration)
     for (i = 0; i < 3; i++) {
         MkObj* object;
         effects[i]->kind = 1;
-        effects[i]->flags.word = 0;
-        effects[i]->flags.bits.bit5 = 1;
+        effects[i]->flags_word = 0;
+        effects[i]->flag_bits.bit5 = 1;
         effects[i]->expiry_clock = (unsigned int)duration + manager->clock;
-        effects[i]->flags.bits.bit7 = 1;
-        effects[i]->flags.bits.bit6 = 1;
+        effects[i]->flag_bits.bit7 = 1;
+        effects[i]->flag_bits.bit6 = 1;
         object = MK_LIVE(effects[i]->object.obj, effects[i]->object.instance);
         if (object != 0) {
             object->flags.angular_velocity_enabled =
@@ -13153,7 +13151,7 @@ static void start_protect_effect(ChessPiece* piece, int duration)
             effects[i]->sound_instance = 0;
         }
     }
-    effects[0]->flags.bits.bit4 = 1;
+    effects[0]->flag_bits.bit4 = 1;
     sound = get_sound_tracker_data();
     MK_LATCH_SET(effects[0]->sound, effects[0]->sound_instance, sound);
     if (sound != 0) {
@@ -13232,8 +13230,8 @@ static void start_imprison_effect(ChessPiece* piece, unsigned int duration) {
             MK_LATCH_SET(effect->object.obj, effect->object.instance, object);
             effect->kind = 2;
             effect->expiry_clock = duration + manager->clock;
-            effect->flags.word = 0;
-            effect->flags.bits.bit6 = 1;
+            effect->flags_word = 0;
+            effect->flag_bits.bit6 = 1;
             object->flags.scale_active = 1;
             object->scale.value.x = 1.0f;
             object->scale.value.y = 0.0f;

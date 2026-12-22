@@ -64,7 +64,7 @@ typedef struct MkPtr {
     unsigned int instance;
     union {
         unsigned int flags_word;
-        unsigned char no_own : 1;
+        unsigned int no_own : 1;
     };
 } MkPtr;
 

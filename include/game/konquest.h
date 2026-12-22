@@ -44,8 +44,8 @@ struct KonquestPuiDefinition {
     const char* model_name;
     const char* award_art_name;
     int value;
-    int name_id;
-    int desc_id;
+    unsigned int name_id;
+    unsigned int desc_id;
     Vec position;
     float angle_y;
     float radius;

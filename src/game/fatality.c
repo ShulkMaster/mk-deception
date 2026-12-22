@@ -2562,7 +2562,7 @@ static float p_sd_sonic_waves(void) {
             obj_for_all_atomics_set_material_alpha(
                 wave, (int)(185.0f * fade + 70.0f));
             MKMatrixSetIdentity(&data->pebble->pebbles[index].matrix);
-            y_angle_to_MKMATRIX(&data->pebble->pebbles[index].matrix, owner->ang.value.y);
+            y_angle_to_MKMATRIX(owner->ang.value.y, &data->pebble->pebbles[index].matrix);
             scale_step = data->wave_offsets[index].x;
             if (scale_step < 1.0f) {
                 GX_VECT_SCALE(&matrix_scale, &scale_proj, scale_step);
@@ -2802,8 +2802,8 @@ static float p_3d_distance_handler(void) {
         if (object != 0) {
             data->max_ticks -= 1.0f;
             if (simple_3d_projectile_collision(
-                    &data->target.retarget_source->retarget_object->pos.value,
-                    &data->retarget_object->pos.value, &object->pos.value, 0, 0.2f,
+                    &data->target->his_obj->pos.value,
+                    &data->target_object->pos.value, &object->pos.value, 0, 0.2f,
                     225.0f, 0.0f) != 2 &&
                 !(data->max_ticks < 0.0f)) {
                 return 1.0f;

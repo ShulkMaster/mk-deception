@@ -60,7 +60,6 @@ typedef union ScriptRawArg {
     unsigned int u;
     float f;
     void* pointer;
-    void (*function)(void);
 } ScriptRawArg;
 
 typedef struct ScriptRawArgs {
@@ -162,11 +161,25 @@ unsigned int check_script_function_exists(ScriptSlot* slot, const char* name);
 char* get_name_of_table_by_pointer(ScriptSlot* slot, void* table);
 char* get_name_of_table(ScriptSlot* slot, unsigned int index);
 unsigned int get_table_index_by_pointer(ScriptSlot* slot, void* table);
-unsigned int get_row_count_for_table_by_pointer(ScriptSlot* slot, void* table);
+int get_row_count_for_table_by_pointer(ScriptSlot* slot, void* table);
 unsigned int get_row_count_for_table(ScriptSlot* slot, unsigned int index);
 void* get_data_table(ScriptSlot* slot, unsigned int index);
 void cmdscript_execute(ScriptSlot* slot);
 void cmdscript_setup_execution(ScriptSlot* slot, unsigned int func_index);
+
+#define CMDSCRIPT_RUN_FUNCTION(script, function) \
+    do { \
+        cmdscript_setup_execution(script, function); \
+        cmdscript_execute(script); \
+    } while (0)
+
+#define CMDSCRIPT_CALL_PLAYER_FUNCTION(script, function) \
+    do { \
+        cmdscript_reset_stack(); \
+        cmdscript_setup_execution(script, function); \
+        call_player_script_function(script); \
+    } while (0)
+
 void cmdscript_set_parameters(CmdScript* script, unsigned int count, ...);
 float call_player_script_function(ScriptSlot* slot);
 void cmdscript_unload(ScriptSlot* slot);

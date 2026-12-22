@@ -23,7 +23,9 @@ float atan2f(float y, float x);
 #define floorf(value) ((float)floor(value))
 #define ceilf(value) ((float)ceil(value))
 #define powf(x, y) ((float)pow((x), (y)))
-#define atan2f(y, x) ((float)atan2((y), (x)))
+inline float atan2f(float y, float x) {
+    return (float)atan2((double)y, (double)x);
+}
 #endif
 
 #ifdef __cplusplus

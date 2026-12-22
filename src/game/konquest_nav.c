@@ -104,7 +104,6 @@ static void calc_tile_points(Vec* corners, KonquestTileRecord* tile) {
 }
 
 static void setup_per_tile_navigations(void) {
-    int cornerIndex;
     Vec intersections[15];
     Vec tileCorners[4];
     int cornerOutside[4];
@@ -118,9 +117,12 @@ static void setup_per_tile_navigations(void) {
     tileCount = konquest_pdata->tile_width * konquest_pdata->tile_height;
     areaCount = konquest_pdata->nav_data->areaCount;
     for (areaIndex = 0; areaIndex < areaCount; areaIndex++) {
-        float* area = nav_get_area(areaIndex);
+        float* firstBoundary;
 
-        calculate_vertices_of_nav_area(area, intersections, &boundaryCount);
+        boundary = nav_get_area(areaIndex);
+        firstBoundary = boundary;
+        firstBoundary++;
+        calculate_vertices_of_nav_area(boundary, intersections, &boundaryCount);
 
         for (tileIndex = 0; tileIndex < tileCount; tileIndex++) {
             float minX;
@@ -176,30 +178,30 @@ static void setup_per_tile_navigations(void) {
                 add_nav_area_to_tile(tile, areaIndex);
                 continue;
             }
-            boundary = area + 1;
+            boundary = firstBoundary;
             for (boundaryIndex = 0; boundaryIndex < boundaryCount;
                  boundaryIndex++) {
                 Vec boundaryNormal;
                 float boundaryOffset;
+                int corner;
                 int allCornersOutside = 1;
                 int allCornersInside = 1;
-                int tileCorner;
                 int previousCorner;
 
                 boundaryNormal.x = *boundary++;
                 boundaryNormal.y = 0.0f;
                 boundaryNormal.z = *boundary++;
                 boundaryOffset = *boundary++;
-                for (tileCorner = 0; tileCorner < 4; tileCorner++) {
-                    float planeDistance = boundaryNormal.x * tileCorners[tileCorner].x +
-                                          boundaryNormal.z * tileCorners[tileCorner].z;
+                for (corner = 0; corner < 4; corner++) {
+                    float planeDistance = boundaryNormal.x * tileCorners[corner].x +
+                                          boundaryNormal.z * tileCorners[corner].z;
 
                     if (planeDistance > boundaryOffset) {
-                        cornerOutside[tileCorner] = 1;
+                        cornerOutside[corner] = 1;
                         allCornersInside = 0;
                         allTileCornersInsideArea = 0;
                     } else {
-                        cornerOutside[tileCorner] = 0;
+                        cornerOutside[corner] = 0;
                         allCornersOutside = 0;
                     }
                 }
@@ -210,30 +212,29 @@ static void setup_per_tile_navigations(void) {
                     continue;
                 }
                 previousCorner = 3;
-                for (cornerIndex = 0; cornerIndex < 4;
-                     cornerIndex++) {
+                for (corner = 0; corner < 4; corner++) {
                     if (cornerOutside[previousCorner] !=
-                        cornerOutside[cornerIndex]) {
+                        cornerOutside[corner]) {
                         float threshold;
                         float currentComponent;
                         float nextComponent;
                         int crosses;
 
-                        if (cornerIndex == 0) {
+                        if (corner == 0) {
                             threshold = minZ;
                             currentComponent =
                                 intersections[boundaryIndex].z;
                             nextComponent =
                                 intersections[(boundaryIndex + 1) %
                                               boundaryCount].z;
-                        } else if (cornerIndex == 1) {
+                        } else if (corner == 1) {
                             threshold = minX;
                             currentComponent =
                                 intersections[boundaryIndex].x;
                             nextComponent =
                                 intersections[(boundaryIndex + 1) %
                                               boundaryCount].x;
-                        } else if (cornerIndex == 2) {
+                        } else if (corner == 2) {
                             threshold = maxZ;
                             currentComponent =
                                 intersections[boundaryIndex].z;
@@ -260,7 +261,7 @@ static void setup_per_tile_navigations(void) {
                             goto next_tile;
                         }
                     }
-                    previousCorner = cornerIndex;
+                    previousCorner = corner;
                 }
             }
 
@@ -286,11 +287,11 @@ void konquest_nav_init(void) {
         konquest_pdata->nav_data = nav;
         areaCount = nav->areaCount;
         konquest_pdata->area_queue = get_mem(areaCount * sizeof(int));
-        if (konquest_pdata->area_queue == 0) {
+        if (!konquest_pdata->area_queue) {
             return;
         }
         konquest_pdata->area_predecessors = get_mem(areaCount * sizeof(int));
-        if (konquest_pdata->area_predecessors == 0) {
+        if (!konquest_pdata->area_predecessors) {
             return;
         }
         setup_per_tile_navigations();
@@ -510,32 +511,33 @@ void nav_get_unit_vector_to_closest_area(Vec* out, Vec* pos) {
         if (farthestDistance < selectedFarthest) {
             selectedFarthest = farthestDistance;
             selectedNearest = nearestDistance;
-            selectedNearNormal.x = nearestNormal.x;
-            selectedNearNormal.z = nearestNormal.z;
-            selectedFarNormal.x = farthestNormal.x;
-            selectedFarNormal.z = farthestNormal.z;
+            GX_VECT_COPY_XZ(&selectedNearNormal, &nearestNormal);
+            GX_VECT_COPY_XZ(&selectedFarNormal, &farthestNormal);
         }
     }
-    selectedNearNormal.x *= selectedNearest / selectedFarthest;
-    selectedNearNormal.z *= selectedNearest / selectedFarthest;
+    GX_VECT_SCALE_XZ(
+        &selectedNearNormal, &selectedNearNormal,
+        selectedNearest / selectedFarthest);
     selectedNearNormal.x += selectedFarNormal.x * (1.0f - selectedNearest / selectedFarthest);
     selectedNearNormal.z += selectedFarNormal.z * (1.0f - selectedNearest / selectedFarthest);
     GX_VECT_NORMALIZE_XZ_TO(out, &selectedNearNormal);
-    out->x = -out->x;
-    out->z = -out->z;
+    GX_VECT_NEGATE_XZ(out);
     out->y = 0.0f;
 }
 
 int nav_which_area_is_next(int fromArea, int toArea) {
     int areaCount;
+    int count;
+    int result;
+    int boundaryCount;
+    int found = 0;
+    int i;
     float* cursor;
+    int nextArea;
+    int currentArea;
     int head;
     int tail;
-    int found;
-    int result;
-    int nextArea;
 
-    found = 0;
     areaCount = init_nav_visited_array(fromArea);
     if (toArea < 0 || toArea >= areaCount) {
         return -1;
@@ -548,15 +550,10 @@ int nav_which_area_is_next(int fromArea, int toArea) {
     tail = 0;
     konquest_pdata->area_queue[tail++] = fromArea;
     while (tail != head && found == 0) {
-        float* area;
-        int count;
-        int i;
-        int currentArea;
-
         currentArea = konquest_pdata->area_queue[head++];
-        area = nav_get_area(currentArea);
-        cursor = area + 1;
-        cursor += *(int*)area * NAV_BOUNDARY_VALUE_COUNT;
+        cursor = nav_get_area(currentArea);
+        boundaryCount = *(int*)cursor++;
+        cursor += boundaryCount * NAV_BOUNDARY_VALUE_COUNT;
         count = *(int*)cursor++;
         for (i = 0; i < count; i++) {
             nextArea = *(int*)cursor;
@@ -575,16 +572,18 @@ int nav_which_area_is_next(int fromArea, int toArea) {
     if (found == 0) {
         return -1;
     }
+    nextArea = toArea;
     do {
-        result = toArea;
-        toArea = konquest_pdata->area_predecessors[toArea];
-    } while (toArea != fromArea);
+        result = nextArea;
+        nextArea = konquest_pdata->area_predecessors[result];
+    } while (nextArea != fromArea);
     return result;
 }
 
 void nav_get_unit_vector_to_nav_portal(Vec* out, Vec* pos, int areaIndex, int portalId) {
     int areaCount = konquest_pdata->nav_data->areaCount;
     float* area;
+    int boundaryCount;
     int count;
     int i;
 
@@ -598,8 +597,8 @@ void nav_get_unit_vector_to_nav_portal(Vec* out, Vec* pos, int areaIndex, int po
         return;
     }
     area = nav_get_area(areaIndex);
-    count = *(int*)area++;
-    area += count * NAV_BOUNDARY_VALUE_COUNT;
+    boundaryCount = *(int*)area++;
+    area += boundaryCount * NAV_BOUNDARY_VALUE_COUNT;
     count = *(int*)area++;
     for (i = 0; i < count; i++) {
         int adjacentIndex = *(int*)area;
@@ -626,8 +625,7 @@ void nav_get_unit_vector_to_nav_portal(Vec* out, Vec* pos, int areaIndex, int po
             delta.y = 0.0f;
             side = direction.x * delta.x + direction.z * delta.z;
             if (side >= length * 0.25f || side <= length * -0.25f) {
-                out->x = delta.x;
-                out->z = delta.z;
+                GX_VECT_COPY_XZ(out, &delta);
                 normalize_xz(out);
                 out->y = 0.0f;
             } else {

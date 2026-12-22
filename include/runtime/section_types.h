@@ -36,13 +36,12 @@ struct SecFileHeader {
 struct SecArtMember {
     unsigned int type;
     union {
-        void* data_or_texture;
+        void* data;
         unsigned int data_offset;
-        struct RwTexture* texture;
     };
     unsigned int size;
     union {
-        char* name_or_data;
+        char* name;
         unsigned int name_offset;
     };
 };

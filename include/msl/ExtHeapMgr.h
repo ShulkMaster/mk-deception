@@ -4,22 +4,8 @@
 #include "dolphin/types.h"
 #include "msl/RedBlackTree.h"
 
-typedef struct ExternalHeapBlockState {
-    RedBlackNode* parent;
-    RedBlackNode* left;
-    RedBlackNode* right;
-    unsigned char black;
-    unsigned char is_free;
-} ExternalHeapBlockState;
-
-RETAIL_LAYOUT_CHECK(ExternalHeapBlockStateSize,
-    sizeof(ExternalHeapBlockState) == 0x10);
-
 typedef struct ExternalHeapBlock {
-    union {
-        RedBlackNode size_node;
-        ExternalHeapBlockState state;
-    };
+    RedBlackNode size_node;
     RedBlackNode address_node;
     union {
         struct ExternalHeapBlock* next_free;
