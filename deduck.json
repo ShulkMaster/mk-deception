@@ -38,6 +38,15 @@
       "retail": {
         "elf": "orig/SLUS_208.81/SLUS_208.81"
       }
+    },
+    {
+      "id": "4D570019",
+      "platform": "xbox",
+      "platformName": "Xbox",
+      "region": "USA",
+      "symbols": "config/4D570019/symbols.txt",
+      "splits": "config/4D570019/splits.txt",
+      "report": "build/4D570019/report.json"
     }
   ],
   "dependencies": [

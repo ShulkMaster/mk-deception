@@ -109,7 +109,7 @@ struct BloodFallPdata {
     MkHdr hdr;
     float ground_y;
     MkObjRef objects[3];
-    unsigned int emitters[3];
+    int emitters[3];
 };
 
 struct KonquestWaypointScriptPdata {
@@ -485,10 +485,11 @@ static void npc_set_current_nav_area(KonquestNpc* npc, int area) {
 static int npc_get_new_navigation_direction(
     KonquestNpc* npc, Vec* direction) {
     int destination_area = npc->destination_nav_area;
+    int area_hint = npc->nav_area >= 0 ? npc->nav_area : 0;
     int current_area;
 
-    current_area = nav_what_area_is_point_in(
-        &npc->data->position, npc->nav_area >= 0 ? npc->nav_area : 0);
+    current_area =
+        nav_what_area_is_point_in(&npc->data->position, area_hint);
     if (current_area >= 0) {
         npc_set_current_nav_area(npc, current_area);
     }
@@ -4196,10 +4197,12 @@ void npc_travel_path(
             get_npc_travel_destination(g_active_npc, &target);
             if (target.x != g_active_npc->nav_destination.x ||
                 target.z != g_active_npc->nav_destination.z) {
-                g_active_npc->destination_nav_area = nav_what_area_is_point_in(
-                    &target, g_active_npc->destination_nav_area >= 0
-                                 ? g_active_npc->destination_nav_area
-                                 : 0);
+                int area_hint = g_active_npc->destination_nav_area >= 0
+                                    ? g_active_npc->destination_nav_area
+                                    : 0;
+
+                g_active_npc->destination_nav_area =
+                    nav_what_area_is_point_in(&target, area_hint);
                 g_active_npc->nav_destination.x = target.x;
                 g_active_npc->nav_destination.z = target.z;
             }
@@ -4991,10 +4994,12 @@ static int npc_update_pos_on_path(
         if (npc->path->current_waypoint == -1) {
             if (target.x != npc->nav_destination.x ||
                 target.z != npc->nav_destination.z) {
-                npc->destination_nav_area = nav_what_area_is_point_in(
-                    &target, npc->destination_nav_area >= 0
-                                 ? npc->destination_nav_area
-                                 : 0);
+                int area_hint = npc->destination_nav_area >= 0
+                                    ? npc->destination_nav_area
+                                    : 0;
+
+                npc->destination_nav_area =
+                    nav_what_area_is_point_in(&target, area_hint);
                 npc->nav_destination.x = target.x;
                 npc->nav_destination.z = target.z;
             }
@@ -5549,7 +5554,7 @@ void npc_start_fx_at_position(
     Vec position = {0.0f, 0.0f, 0.0f};
 
     if (g_active_npc != 0) {
-        unsigned int effect = fx_by_owner(effect_name, 4);
+        int effect = fx_by_owner(effect_name, 4);
         KonquestNpcData* data = g_active_npc->data;
 
         position.x = data->position.x + offset->x;
@@ -5562,7 +5567,7 @@ void npc_start_fx_at_position(
 }
 
 static void konquest_spawn_blood_splat(Vec* position) {
-    unsigned int splat_effect = fx_by_owner("blood_splat", 4);
+    int splat_effect = fx_by_owner("blood_splat", 4);
 
     if (splat_effect != 0) {
         MkPfx* particle = pfx_from_emitter(splat_effect);
@@ -5610,7 +5615,7 @@ void npc_start_blood_fall(void) {
     struct BloodFallPdata* pdata;
     MkProc* proc;
     MkPfx* particle;
-    unsigned int effect;
+    int effect;
     int index;
 
     if (is_blood_disabled() != 0) {
@@ -5631,7 +5636,7 @@ void npc_start_blood_fall(void) {
         return;
     }
     zero_pdata_payload(sizeof(*pdata), &pdata->hdr);
-    if ((int)effect == 0) {
+    if (effect == 0) {
         if (proc->instance != 0) {
             proc->vtbl->destroy(proc);
         }
@@ -5712,7 +5717,7 @@ MkObj* npc_get_obj(KonquestNpcData* data) {
 void npc_start_fx_at_his_position(
     KonquestNpcData* data, const char* effect_name, const Vec* offset) {
     Vec position = {0.0f, 0.0f, 0.0f};
-    unsigned int effect;
+    int effect;
 
     if (data == 0) {
         return;

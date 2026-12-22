@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from .project import CHAIN, is_windows, make_flags_str
+from .project import make_flags_str
 from .split_project import (
     SplitNinja,
     SplitObject,
@@ -26,6 +26,7 @@ MSVC_LINK_CFLAGS = ["/GL"]
 @dataclass
 class XboxProjectConfig(SplitProjectConfig):
     cflags: List[str] = field(default_factory=lambda: list(MSVC_CFLAGS))
+    include_dirs: List[Path] = field(default_factory=list)
     xbe_sha1: str = ""
     compiler_dir: Optional[Path] = None
 
@@ -70,13 +71,6 @@ def find_msvc(root: Optional[Path]) -> Optional[MsvcToolchain]:
         if cl is not None:
             return MsvcToolchain(cl)
     return None
-
-
-def windows_path(path: Path) -> str:
-    absolute = path.resolve()
-    if is_windows():
-        return str(absolute)
-    return "Z:" + absolute.as_posix()
 
 
 def load_layout(config: XboxProjectConfig) -> Dict[str, Any]:
@@ -166,19 +160,21 @@ def generate_build_ninja(
     sources = [target.source for target in targets if target.source is not None]
     if toolchain is not None:
         n.comment("Compile source with MSVC 7.1 (XDK 5849)")
-        include = windows_path(toolchain.include) if toolchain.include is not None else ""
-        normalize = f"$python {split_script} normalize $out"
-        if is_windows():
-            cl_cmd = f'{CHAIN}"set INCLUDE={include}&& {toolchain.cl} $cflags /Fo$out $in && {normalize}"'
-        else:
-            cl_cmd = f"INCLUDE='{include}' {wrapper_cmd}{toolchain.cl} $cflags /Fo$out $in && {normalize}"
-        n.rule(name="xbox_cl", command=cl_cmd, description="CL $out")
+        cl_script = config.tools_dir / "xbox_cl.py"
+        cl_cmd = f"$python {cl_script} --cl {toolchain.cl} --work-dir {config.out_path()}"
+        if wrapper_cmd:
+            cl_cmd += f" --wrapper {wrapper_cmd.strip()}"
+        if toolchain.include is not None:
+            cl_cmd += f" --toolchain-include {toolchain.include}"
+        cl_cmd += "".join(f" --include-dir {path}" for path in config.include_dirs)
+        cl_cmd += " --depfile $out.d --output $out $in $cflags"
+        n.rule(name="xbox_cl", command=cl_cmd, description="CL $out", depfile="$out.d", deps="gcc")
         for obj in sources:
             n.build(
                 outputs=config.base_obj_path(obj),
                 rule="xbox_cl",
                 inputs=config.src_dir / obj.source,
-                implicit=[toolchain.cl, split_script, *wrapper_implicit],
+                implicit=[toolchain.cl, cl_script, split_script, *wrapper_implicit],
                 variables={"cflags": make_flags_str([*config.cflags, *obj.extra_cflags])},
             )
     n.build(outputs="all_source", rule="phony", inputs=[config.base_obj_path(obj) for obj in sources])

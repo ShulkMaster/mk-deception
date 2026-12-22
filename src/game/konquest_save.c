@@ -19,6 +19,10 @@
 #include "runtime/cstring.h"
 #include "game/plyrprofile.h"
 
+#define STRIPPED_DEBUG_STATEMENT() \
+    do {                           \
+    } while (0)
+
 #define KONQUEST_SAVE_PUI_COUNT 0x19
 #define KONQUEST_SAVE_TRIGGER_COUNT 0xC8
 #define KONQUEST_SAVE_NPC_COUNT 0x96
@@ -97,35 +101,16 @@ void clear_region_buffer(void) {
 }
 
 int validate_region_buffer(int region) {
-    struct KonquestProfileSave* profile;
     KonquestRegionBuffer* buffer;
-#ifdef VERSION_GQNE5D
     int loaded;
 
-    profile = p1_profile_konquest;
     buffer = &konq_region_data_buffer;
-    loaded = (profile->regions_loaded_mask & (1 << (region - 1))) != 0;
-    if ((profile->regions_dirty & (1 << (region - 1))) &&
-        (buffer->header_valid == 0 ||
-         buffer->loaded_snapshot != loaded ||
+    loaded = p1_profile_konquest->regions_loaded_mask & (1 << (region - 1)) ? 1 : 0;
+    if ((p1_profile_konquest->regions_dirty & (1 << (region - 1))) &&
+        (buffer->header_valid == 0 || buffer->loaded_snapshot != loaded ||
          buffer->region_id != region)) {
         return 0;
     }
-#endif
-#ifdef VERSION_SLUS_208_81
-    int bit;
-
-    buffer = &konq_region_data_buffer;
-    bit = 1 << (region - 1);
-    profile = p1_profile_konquest;
-    if ((profile->regions_dirty & bit) &&
-        (buffer->header_valid == 0 ||
-         buffer->loaded_snapshot !=
-             ((profile->regions_loaded_mask & bit) != 0) ||
-         buffer->region_id != region)) {
-        return 0;
-    }
-#endif
     return 1;
 }
 
@@ -436,6 +421,7 @@ int save_krd_buffer_to_memcard(int player, int arg) {
         slot = p2_profile_slot;
     }
     if (device < 0 || device >= 2) {
+        STRIPPED_DEBUG_STATEMENT();
         f_writing_to_memcard = 0;
         return 0;
     }
@@ -451,7 +437,6 @@ int load_krd_buffer_from_memcard(int player, int arg) {
     KonquestRegionBuffer* buffer;
     int device;
     int status;
-    unsigned char region;
     struct KonquestProfileSave* profile;
     int slot;
 
@@ -464,15 +449,14 @@ int load_krd_buffer_from_memcard(int player, int arg) {
         status = p2_profile_status;
         profile = p2_profile_konquest;
     }
-    region = profile->active_region;
-    if (region == 0) {
+    if (profile->active_region == 0) {
         return 1;
     }
-    if (region == 0 || region >= 9) {
+    if (profile->active_region <= 0 || profile->active_region >= 9) {
         return 0;
     }
-    if (buffer->region_id != region &&
-        (profile->regions_dirty & (1 << (region - 1)))) {
+    if (buffer->region_id != profile->active_region &&
+        (profile->regions_dirty & (1 << (profile->active_region - 1)))) {
         if (status != 1) {
             f_writing_to_memcard = 0;
             return 0;
@@ -489,6 +473,7 @@ int load_krd_buffer_from_memcard(int player, int arg) {
             slot = p2_profile_slot;
         }
         if (device < 0 || device >= 2) {
+            STRIPPED_DEBUG_STATEMENT();
             f_writing_to_memcard = 0;
             return 0;
         }
@@ -529,9 +514,7 @@ void full_konquest_load_from_memcard(void) {
     load_konq_common_data_from_buffer();
     if (p1_profile_konquest->active_region > 0) {
         if (buffer->region_id != p1_profile_konquest->active_region) {
-            if (load_krd_buffer_from_memcard(0, 1) != 0) {
-                load_konq_memory_from_krd_buffer();
-            }
+            load_konquest_region_data();
         } else {
             load_konq_memory_from_krd_buffer();
             return;
@@ -539,32 +522,48 @@ void full_konquest_load_from_memcard(void) {
     }
 }
 
+int save_konquest_region_data(int region, int arg) {
+    int result = 0;
+
+    result = save_konq_memory_to_krd_buffer(region);
+    if (result == 0) {
+        return 0;
+    }
+    result = save_krd_buffer_to_memcard(0, arg);
+    return result;
+}
+
+int load_konquest_region_data(void) {
+    int result = 0;
+
+    result = load_krd_buffer_from_memcard(0, 1);
+    if (result == 0) {
+        return 0;
+    }
+    result = load_konq_memory_from_krd_buffer();
+    if (result == 0) {
+        return 0;
+    }
+    return 1;
+}
+
 int full_konquest_save_to_memcard(int region, int profile_valid, int arg) {
-    unsigned int bit;
     int result;
 
     save_konq_common_data_to_buffer();
     p1_profile_konquest->profile_valid = profile_valid;
     if (region > 0 && region < 9) {
-        bit = 1 << (region - 1);
-        p1_profile_konquest->regions_dirty |= bit;
-        p1_profile_konquest->regions_loaded_mask ^= bit;
+        p1_profile_konquest->regions_dirty |= 1 << (region - 1);
+        p1_profile_konquest->regions_loaded_mask ^= 1 << (region - 1);
     }
 #ifdef VERSION_GQNE5D
     f_writing_konquest_profile = 1;
 #endif
-    if (save_profile(0, arg) == 0) {
+    result = save_profile(0, arg);
+    if (result == 0) {
         return 0;
     }
-    result = save_konq_memory_to_krd_buffer(region);
-#ifdef VERSION_GQNE5D
-    result = result == 0 ? 0 : save_krd_buffer_to_memcard(0, arg);
-#endif
-#ifdef VERSION_SLUS_208_81
-    if (result != 0) {
-        result = save_krd_buffer_to_memcard(0, arg);
-    }
-#endif
+    result = save_konquest_region_data(region, arg);
     if (result == 0) {
         return 0;
     }
