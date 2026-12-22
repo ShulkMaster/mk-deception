@@ -14,7 +14,6 @@ typedef struct AnimPdata AnimPdata;
 typedef struct AnimScript AnimScript;
 typedef struct MkFlippedBoneMap MkFlippedBoneMap;
 struct LightDefPoint;
-typedef union ProfileUnlockBits64 ProfileUnlockBits64;
 
 typedef struct BgndUvScrollEntry {
     unsigned int object_id;
@@ -463,8 +462,8 @@ void bgnd_make_object_available_pickupable(int item_id);
 
 extern int konquest_npc_bones[18];
 
-extern ProfileUnlockBits64 default_bgnd_bits;
-extern ProfileUnlockBits64 default_pz_bgnd_bits;
+extern unsigned long long default_bgnd_bits;
+extern unsigned long long default_pz_bgnd_bits;
 
 #ifdef __cplusplus
 }

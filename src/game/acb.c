@@ -34,23 +34,14 @@ static const char movelist_charmap[] = "lrRLYBAX...../.:.";
 static const char movelist_charmap[] = "LRlrABXY...../.:.";
 #endif
 
-struct MovelistVtable {
-    MkVtableCastFn fn0;
-    MkVtableCastFn fn1;
-    MkVtableCastFn fn2;
-    MkVtblFn fn3;
-    void (*destroy)(MovelistPdata* owner);
-};
-RETAIL_LAYOUT_CHECK(check_MovelistVtable_size, (sizeof(struct MovelistVtable) == sizeof(MkVtable5)));
-
 static void vdestroy_movelist(MovelistPdata* pdata);
 
-struct MovelistVtable vtbl_movelist = {
+MkHdrVtable vtbl_movelist = {
     not_mkproc,
     is_mkpdata,
     not_mksobj,
     not_mkmaterial,
-    vdestroy_movelist,
+    (MkHdrDestroyFn)vdestroy_movelist,
 };
 
 static char space[] = " ";
@@ -70,7 +61,7 @@ static inline void movelist_show_style(MovelistPdata* screen_pdata) {
     ScreenObj* pfx_obj;
 
     hide_or_show_2d_obj_by_id(0x9012, 1);
-    pfx_obj = MK_LIVE(screen_pdata->styles[screen_pdata->style_idx].pfx_obj, screen_pdata->styles[screen_pdata->style_idx].pfx_inst);
+    pfx_obj = MK_LIVE(screen_pdata->styles[screen_pdata->style_idx].pfx_obj.object, screen_pdata->styles[screen_pdata->style_idx].pfx_obj.instance);
     if (pfx_obj == 0) {
         return;
     }
@@ -166,9 +157,9 @@ void start_movelist(void) {
     proc = _create_mkproc_generic_bigstack(0x9008, MOVELIST_PROC_PRIORITY, p_loop_movelist, sizeof(MovelistPdata),
                                            &movelist_pdata);
     if (proc != 0) {
-        movelist_pdata->hdr.vtbl = MK_VTABLE_ADDRESS(vtbl_movelist);
+        movelist_pdata->hdr.vtbl = &vtbl_movelist;
         zero_pdata_payload(sizeof(MovelistPdata), &movelist_pdata->hdr);
-        proc->flags_bits.skip_if_paused = 1;
+        proc->flags.bits.skip_if_paused = 1;
         if (pause_player == 1) {
             pad_ptr = &g_game_info.plyr1;
             movelist_pdata->plyr = pad_ptr;
@@ -284,16 +275,16 @@ static void init_movelist(MovelistPdata* movelist_pdata) {
         ScreenObj* screen;
         Pfx2dObj* pfx2d;
 
-        screen = MK_LIVE(char_data->weapon_styles[style_slot]->style_sign, char_data->weapon_styles[style_slot]->style_sign_instance);
+        screen = MK_LIVE(char_data->weapon_styles[style_slot]->style_sign.object, char_data->weapon_styles[style_slot]->style_sign.instance);
 
         if (screen != 0) {
             pfx2d = screen->pfx2d;
             pfx_obj = load_2d_pfxobj_with_texture(0x9012, pfx2d->texture, 0, 5);
             if (pfx_obj != 0) {
                 movelist_set_pfx_byte_flags(pfx_obj, 1, 1);
-                movelist_pdata->styles[style_slot].pfx_obj = pfx_obj;
-                movelist_pdata->styles[style_slot].pfx_inst = pfx_obj->instance;
-                mk_insert((MkHdr*)pfx_obj, &movelist_pdata->obj_list);
+                movelist_pdata->styles[style_slot].pfx_obj.object = pfx_obj;
+                movelist_pdata->styles[style_slot].pfx_obj.instance = pfx_obj->hdr.instance;
+                mk_insert(&pfx_obj->hdr, &movelist_pdata->obj_list);
                 half_obj_w = char_data->weapon_styles[style_slot]->definition->style_sign_width / 2;
                 half_screen_w = screen_width / 2;
                 pfx_obj->x = half_screen_w - half_obj_w;
@@ -306,11 +297,11 @@ static void init_movelist(MovelistPdata* movelist_pdata) {
             0x10005, 0x9012, "STYLE_SPECIAL", 0, 5);
         if (named_pfx != 0) {
             movelist_set_pfx_byte_flags(named_pfx, 1, 1);
-            movelist_pdata->styles[movelist_pdata->style_count - 1].pfx_obj =
+            movelist_pdata->styles[movelist_pdata->style_count - 1].pfx_obj.object =
                 named_pfx;
-            movelist_pdata->styles[movelist_pdata->style_count - 1].pfx_inst =
-                named_pfx->instance;
-            mk_insert((MkHdr*)named_pfx, &movelist_pdata->obj_list);
+            movelist_pdata->styles[movelist_pdata->style_count - 1].pfx_obj.instance =
+                named_pfx->hdr.instance;
+            mk_insert(&named_pfx->hdr, &movelist_pdata->obj_list);
             half_screen_w = screen_width / 2;
             named_pfx->x = half_screen_w - 0x6F;
             named_pfx->y = screen_height - 0x188;

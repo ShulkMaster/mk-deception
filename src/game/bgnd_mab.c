@@ -102,19 +102,15 @@ struct FishAttackPdata {
     int active;
     struct YinyangFishPair* pairs;
     int use_bad_fish;
-    MkObj* target;
-    unsigned int target_instance;
-    MkObj* fish;
-    unsigned int fish_instance;
+    MkObjRef target;
+    MkObjRef fish;
 };
 
 struct FishAttackData {
     int target_bone;
     int model_index;
     int lifetime;
-    float offset_x;
-    float offset_y;
-    float offset_z;
+    Vec offset;
     float field_18;
 };
 
@@ -124,23 +120,17 @@ struct MabGenericPositionPdata {
     Vec position;
 };
 
-struct CameraBouncePdata {
-    MkHdr hdr;
-    MkObj* object;
-    unsigned int object_instance;
+struct CameraBounceConfig {
+    MkObjRef object;
     float saved_gravity;
     float trigger_distance;
     float velocity_scale;
     float direction_scale;
 };
 
-struct CameraBounceConfig {
-    MkObj* object;
-    unsigned int object_instance;
-    float saved_gravity;
-    float trigger_distance;
-    float velocity_scale;
-    float direction_scale;
+struct CameraBouncePdata {
+    MkHdr hdr;
+    struct CameraBounceConfig bounce;
 };
 
 struct SkyTempleExplodeMonitorPdata {
@@ -171,8 +161,7 @@ struct ObjectMonitorPdata {
     float vertical_step;
     float settle_height;
     void (*callback)(MkSobj* object);
-    MkObj* target;
-    unsigned int target_instance;
+    MkObjRef target;
 };
 
 struct ObjectMonitorConfig {
@@ -341,7 +330,7 @@ void skytemple_player_explode(
     init_plyr_severed_limb_list(player);
 
     limb_sever_show_z_meat_chunks_all(player->mirror_a);
-    anim_proc = MK_HDR_LIVE(player->pdata->anim_proc, player->pdata->anim_proc_instance);
+    anim_proc = MK_LIVE(player->pdata->anim.proc, player->pdata->anim.instance);
 
     xfer_proc(anim_proc, p_anim_idle);
 
@@ -350,7 +339,7 @@ void skytemple_player_explode(
 
     limb_y = y + 0.35f;
     for (limb_index = 0; limb_index < 15; limb_index++) {
-        limb = MK_HDR_LIVE(
+        limb = MK_LIVE(
             player->pdata->severed_limbs[limb_index].obj,
             player->pdata->severed_limbs[limb_index].instance);
         if (limb == 0) {
@@ -373,17 +362,17 @@ void skytemple_player_explode(
             MkHdr* gusher;
 
             mkobj_zero_bone_rots(limb);
-            limb->ang_vel.x = 0.09f;
-            limb->ang_vel.y = 0.08f;
-            limb->ang.x = 3.1415927f;
-            limb->ang.y = 3.1415927f;
-            limb->ang.z = 0.0f;
+            limb->ang_vel.value.x = 0.09f;
+            limb->ang_vel.value.y = 0.08f;
+            limb->ang.value.x = 3.1415927f;
+            limb->ang.value.y = 3.1415927f;
+            limb->ang.value.z = 0.0f;
             bounce.trigger_distance = 0.59f;
             bounce.saved_gravity = limb->gravity;
             bounce.direction_scale = 0.025f;
             bounce.velocity_scale = 0.95f;
-            bounce.object = limb;
-            bounce.object_instance = limb->hdr.instance;
+            bounce.object.obj = limb;
+            bounce.object.instance = limb->hdr.instance;
             bounce_obj_off_camera(&bounce);
 
             gusher_position.x = 0.0f;
@@ -401,24 +390,24 @@ void skytemple_player_explode(
         } else {
             float velocity;
 
-            limb->pos_vel.y = 0.03f + frand(0.03f);
+            limb->pos_vel.value.y = 0.03f + frand(0.03f);
             velocity = sfrand(0.02f);
             if (velocity > 0.0f) {
                 velocity += 0.03f;
             } else {
                 velocity -= 0.03f;
             }
-            limb->pos_vel.x = velocity;
+            limb->pos_vel.value.x = velocity;
             velocity = sfrand(0.02f);
             if (velocity > 0.0f) {
                 velocity += 0.03f;
             } else {
                 velocity -= 0.03f;
             }
-            limb->pos_vel.z = velocity;
-            limb->ang_vel.x = sfrand(0.1f);
-            limb->ang_vel.y = sfrand(0.1f);
-            limb->ang_vel.z = sfrand(0.1f);
+            limb->pos_vel.value.z = velocity;
+            limb->ang_vel.value.x = sfrand(0.1f);
+            limb->ang_vel.value.y = sfrand(0.1f);
+            limb->ang_vel.value.z = sfrand(0.1f);
         }
     }
 
@@ -436,8 +425,8 @@ void skytemple_player_explode(
         splat_effect->x = 0;
         splat_effect->y = 0x48;
         splat_effect->flag_bits.scaled = 1;
-        splat_effect->scale_x = 2.0f;
-        splat_effect->scale_y = 2.0f;
+        splat_effect->scale.x = 2.0f;
+        splat_effect->scale.y = 2.0f;
     }
 
     if (proc_create(p_skytemple_bodysplat, 0x208F) != 0) {
@@ -460,7 +449,7 @@ void skytemple_player_explode(
         aproc->vtbl->sleep();
     }
 
-    limb = MK_HDR_LIVE(player->pdata->severed_limbs[0].obj,
+    limb = MK_LIVE(player->pdata->severed_limbs[0].obj,
         player->pdata->severed_limbs[0].instance);
     if (limb != 0) {
         ScreenObj* effect;
@@ -474,8 +463,8 @@ void skytemple_player_explode(
             effect->x = 0xA0;
             effect->y = 0x5A;
             effect->flag_bits.scaled = 1;
-            effect->scale_x = 2.0f;
-            effect->scale_y = 2.0f;
+            effect->scale.x = 2.0f;
+            effect->scale.y = 2.0f;
             effect->flag_bits.flip_u = 1;
         }
     }
@@ -493,26 +482,26 @@ void bounce_obj_off_camera(struct CameraBounceConfig* config) {
     float camera_delta_z;
     float camera_delta_x;
 
-    object = MK_HDR_LIVE(config->object, config->object_instance);
+    object = MK_LIVE(config->object.obj, config->object.instance);
     camera = camera_obj;
     if (camera != 0 && object != 0) {
         camera_delta_y = camera->pos.value.y - object->pos.value.y;
         camera_delta_z = camera->pos.value.z - object->pos.value.z;
         camera_delta_x = camera->pos.value.x - object->pos.value.x;
-        object->pos_vel.x = camera_delta_x * config->direction_scale;
-        object->pos_vel.y = camera_delta_y * config->direction_scale;
-        object->pos_vel.z = camera_delta_z * config->direction_scale;
+        object->pos_vel.value.x = camera_delta_x * config->direction_scale;
+        object->pos_vel.value.y = camera_delta_y * config->direction_scale;
+        object->pos_vel.value.z = camera_delta_z * config->direction_scale;
         if (_create_mkproc_generic_tinystack(
                 MAB_CAMERA_BOUNCE_PROC_PID, MAB_PROC_PRIORITY, p_cam_bounce_monitor,
                 sizeof(struct CameraBouncePdata),
                 &bounce_pdata) != 0) {
-            bounce_pdata->object = object;
-            bounce_pdata->object_instance = object->hdr.instance;
-            bounce_pdata->trigger_distance = config->trigger_distance;
-            bounce_pdata->saved_gravity = config->saved_gravity;
-            bounce_pdata->direction_scale = config->direction_scale;
-            bounce_pdata->velocity_scale = config->velocity_scale;
-            bounce_pdata->saved_gravity = object->gravity;
+            bounce_pdata->bounce.object.obj = object;
+            bounce_pdata->bounce.object.instance = object->hdr.instance;
+            bounce_pdata->bounce.trigger_distance = config->trigger_distance;
+            bounce_pdata->bounce.saved_gravity = config->saved_gravity;
+            bounce_pdata->bounce.direction_scale = config->direction_scale;
+            bounce_pdata->bounce.velocity_scale = config->velocity_scale;
+            bounce_pdata->bounce.saved_gravity = object->gravity;
             object->gravity = 0.0f;
         }
     }
@@ -527,15 +516,15 @@ static float p_cam_bounce_monitor(void) {
     float distance;
 
     pdata = (struct CameraBouncePdata*)apdata;
-    object = MK_HDR_LIVE(pdata->object, pdata->object_instance);
+    object = MK_LIVE(pdata->bounce.object.obj, pdata->bounce.object.instance);
     if (camera_obj == 0 || object == 0) {
         return -1.0f;
     }
 
     distance = dist_v3_to_v3(
         &camera_obj->pos.value, &object->pos.value);
-    while (__fabs(distance) > pdata->trigger_distance) {
-        object = MK_HDR_LIVE(pdata->object, pdata->object_instance);
+    while (__fabs(distance) > pdata->bounce.trigger_distance) {
+        object = MK_LIVE(pdata->bounce.object.obj, pdata->bounce.object.instance);
         if (object == 0) {
             return -1.0f;
         }
@@ -545,28 +534,28 @@ static float p_cam_bounce_monitor(void) {
         aproc->vtbl->sleep();
     }
 
-    object = MK_HDR_LIVE(pdata->object, pdata->object_instance);
+    object = MK_LIVE(pdata->bounce.object.obj, pdata->bounce.object.instance);
     if (object == 0) {
         return -1.0f;
     }
 
-    saved_velocity = object->pos_vel;
-    saved_angular_velocity = object->ang_vel;
-    zero_v3(&object->pos_vel);
-    zero_v3(&object->ang_vel);
+    saved_velocity = object->pos_vel.value;
+    saved_angular_velocity = object->ang_vel.value;
+    zero_v3(&object->pos_vel.value);
+    zero_v3(&object->ang_vel.value);
     snd_req(MAB_SND_ROCK_BOUNCE_4);
     _mkproc_sleep_ticks = 4.0f;
     aproc->vtbl->sleep();
-    object->pos_vel = saved_velocity;
-    object->ang_vel = saved_angular_velocity;
+    object->pos_vel.value = saved_velocity;
+    object->ang_vel.value = saved_angular_velocity;
 
     camera_normal =
         (Vec*)&((RwFrame*)Camera->object.object.parent)->modelling.at;
     normalize_v3(camera_normal);
-    reflection_vector(&object->pos_vel, camera_normal);
-    v3_add_v3(&object->pos.value, &object->pos.value, &object->pos_vel);
+    reflection_vector(&object->pos_vel.value, camera_normal);
+    v3_add_v3(&object->pos.value, &object->pos.value, &object->pos_vel.value);
     scale_v3(
-        &object->pos_vel, &object->pos_vel, pdata->velocity_scale);
+        &object->pos_vel.value, &object->pos_vel.value, pdata->bounce.velocity_scale);
     return -1.0f;
 }
 
@@ -587,20 +576,20 @@ static float p_skytemple_bodysplat(void) {
         object->pos.value.y = pdata->position.y;
         object->pos.value.z = pdata->position.z;
         object->flags.scale_active = 1;
-        object->scale.x = 1.0f;
+        object->scale.value.x = 1.0f;
 #ifdef VERSION_GQNE5D
-        object->scale.y = 1.0f;
+        object->scale.value.y = 1.0f;
 #endif
-        object->scale.z = 1.0f;
+        object->scale.value.z = 1.0f;
         splat.instance = object->hdr.instance;
     }
 
     scale = 1.0f;
     while (scale < 2.5f) {
-        object = MK_HDR_LIVE(splat.obj, splat.instance);
+        object = MK_LIVE(splat.obj, splat.instance);
         if (object != 0) {
-            object->scale.x = scale;
-            object->scale.z = scale;
+            object->scale.value.x = scale;
+            object->scale.value.z = scale;
             scale += 0.2f;
         }
         _mkproc_sleep_ticks = 1.0f;
@@ -624,33 +613,33 @@ static float p_xpd_obj_monitor(void) {
         for (limb = 0; limb < 15; limb++) {
             MkObj* object;
 
-            object = MK_HDR_LIVE(pdata->player->pdata->severed_limbs[limb].obj, pdata->player->pdata->severed_limbs[limb].instance);
+            object = MK_LIVE(pdata->player->pdata->severed_limbs[limb].obj, pdata->player->pdata->severed_limbs[limb].instance);
 
             if (object != 0) {
                 if (object->pos.value.y < 0.35f + g_game_info.ground_height) {
                     object->pos.value.y = 0.35f + g_game_info.ground_height;
-                    reflection_vector(&object->pos_vel, &ground_normal);
+                    reflection_vector(&object->pos_vel.value, &ground_normal);
                     scale_v3(
-                        &object->pos_vel, &object->pos_vel, 0.45f);
+                        &object->pos_vel.value, &object->pos_vel.value, 0.45f);
 
-                    if (__fabs(object->pos_vel.x) < 0.004f &&
-                        __fabs(object->pos_vel.y) < 0.004f &&
-                        __fabs(object->pos_vel.z) < 0.004f) {
-                        zero_v3(&object->pos_vel);
+                    if (__fabs(object->pos_vel.value.x) < 0.004f &&
+                        __fabs(object->pos_vel.value.y) < 0.004f &&
+                        __fabs(object->pos_vel.value.z) < 0.004f) {
+                        zero_v3(&object->pos_vel.value);
                         object->gravity = 0.0f;
-                        zero_v3(&object->ang_vel);
+                        zero_v3(&object->ang_vel.value);
                     } else {
-                        object->ang_vel.x *= 0.6f;
-                        if (object->ang_vel.x < 0.005f) {
-                            object->ang_vel.x = 0.0f;
+                        object->ang_vel.value.x *= 0.6f;
+                        if (object->ang_vel.value.x < 0.005f) {
+                            object->ang_vel.value.x = 0.0f;
                         }
-                        object->ang_vel.y *= 0.6f;
-                        if (object->ang_vel.y < 0.005f) {
-                            object->ang_vel.y = 0.0f;
+                        object->ang_vel.value.y *= 0.6f;
+                        if (object->ang_vel.value.y < 0.005f) {
+                            object->ang_vel.value.y = 0.0f;
                         }
-                        object->ang_vel.z *= 0.6f;
-                        if (object->ang_vel.z < 0.005f) {
-                            object->ang_vel.z = 0.0f;
+                        object->ang_vel.value.z *= 0.6f;
+                        if (object->ang_vel.value.z < 0.005f) {
+                            object->ang_vel.value.z = 0.0f;
                         }
                     }
                 }
@@ -736,8 +725,8 @@ static void monitor_sobj_explosion(struct ObjectMonitorConfig* config) {
             0x2095, MAB_PROC_PRIORITY, p_monitor_objs_sobjs,
             sizeof(struct ObjectMonitorPdata), &pdata) != 0) {
         pdata->velocity_scale = config->velocity_scale;
-        pdata->target = config->target;
-        pdata->target_instance = config->target->hdr.instance;
+        pdata->target.obj = config->target;
+        pdata->target.instance = config->target->hdr.instance;
         pdata->thresholds.min_pos = config->thresholds.min_pos;
         pdata->thresholds.min_vel = config->thresholds.min_vel;
         pdata->vertical_step = config->vertical_step;
@@ -756,7 +745,7 @@ static float p_monitor_objs_sobjs(void) {
 
     pdata = (struct ObjectMonitorPdata*)apdata;
     all_settled = 1;
-    target = MK_HDR_LIVE(pdata->target, pdata->target_instance);
+    target = MK_LIVE(pdata->target.obj, pdata->target.instance);
 
     if (target != 0) {
         iterator = first_mkptr(&target->sobj_list);
@@ -864,7 +853,7 @@ void yinyang_make_fish_jump(struct YinyangFishPair* fish, int count) {
         current->good_fish->pos.value.z = jump_position.z;
         angle = 0.63f + (1.57f + xz_to_y_ang(&jump_direction));
         index++;
-        current->good_fish->ang.y = norm_angle_inline(angle);
+        current->good_fish->ang.value.y = norm_angle_inline(angle);
         current->good_fish->flags.angular_velocity_enabled = 1;
         current->good_fish->flags.airborne = 1;
 
@@ -872,7 +861,7 @@ void yinyang_make_fish_jump(struct YinyangFishPair* fish, int count) {
         current->active_fish->flags |= 3;
         jump_position.y = 2.0f;
         current->bad_fish->pos.value = current->good_fish->pos.value;
-        current->bad_fish->ang = current->good_fish->ang;
+        current->bad_fish->ang.value = current->good_fish->ang.value;
         bad_hidden = current->bad_fish->flags.hidden;
         current->bad_fish->flags_word_08 =
             current->good_fish->flags_word_08;
@@ -902,8 +891,8 @@ void yinyang_set_good_fish_hide_flag(
             object->flags.hidden = hide;
         }
         if (hide == 0) {
-            fish[index].active_fish->obj = fish[index].good_fish;
-            fish[index].active_fish->obj_instance =
+            fish[index].active_fish->object.obj = fish[index].good_fish;
+            fish[index].active_fish->object.instance =
                 fish[index].good_fish->hdr.instance;
         }
     }
@@ -920,8 +909,8 @@ void yinyang_set_bad_fish_hide_flag(
             object->flags.hidden = hide;
         }
         if (hide == 0) {
-            fish[index].active_fish->obj = fish[index].bad_fish;
-            fish[index].active_fish->obj_instance =
+            fish[index].active_fish->object.obj = fish[index].bad_fish;
+            fish[index].active_fish->object.instance =
                 fish[index].bad_fish->hdr.instance;
         }
     }
@@ -931,7 +920,7 @@ void init_plyr_severed_limb_list(PlyrInfo* player) {
     int limb_index;
 
     for (limb_index = 0; limb_index < 15; limb_index++) {
-        MkObj* limb = MK_HDR_LIVE(
+        MkObj* limb = MK_LIVE(
             player->pdata->severed_limbs[limb_index].obj,
             player->pdata->severed_limbs[limb_index].instance);
 
@@ -999,7 +988,7 @@ static float p_player_body_explode(void) {
     init_plyr_severed_limb_list(player);
 
     limb_sever_show_z_meat_chunks_all(player->mirror_a);
-    anim_proc = MK_LIVE(player->pdata->anim_proc, player->pdata->anim_proc_instance);
+    anim_proc = MK_LIVE(player->pdata->anim.proc, player->pdata->anim.instance);
 
     xfer_proc(anim_proc, p_anim_idle);
 
@@ -1007,7 +996,7 @@ static float p_player_body_explode(void) {
         PlyrPdata* fighter;
 
         fighter = player->pdata;
-        object = MK_HDR_LIVE(fighter->severed_limbs[body_part].obj,
+        object = MK_LIVE(fighter->severed_limbs[body_part].obj,
             fighter->severed_limbs[body_part].instance);
         if (object != 0) {
             object->flags.gravity_enabled = 1;
@@ -1015,14 +1004,14 @@ static float p_player_body_explode(void) {
             object->flags.rotation_enabled = 1;
             object->flags.moving = 1;
             object->gravity = -0.003f;
-            object->pos_vel.x =
+            object->pos_vel.value.x =
                 pdata->direction.x * pdata->scale + sfrand(0.05f);
-            object->pos_vel.y = 0.0f;
-            object->pos_vel.x =
+            object->pos_vel.value.y = 0.0f;
+            object->pos_vel.value.x =
                 pdata->direction.z * pdata->scale + sfrand(0.05f);
-            object->ang_vel.x = sfrand(0.15f);
-            object->ang_vel.y = sfrand(0.15f);
-            object->ang_vel.z = sfrand(0.15f);
+            object->ang_vel.value.x = sfrand(0.15f);
+            object->ang_vel.value.y = sfrand(0.15f);
+            object->ang_vel.value.z = sfrand(0.15f);
         }
     }
     return -1.0f;
@@ -1042,8 +1031,8 @@ void start_fish_attack(
                 &fish_pdata) != 0) {
             fish_pdata->use_bad_fish = use_bad_fish;
             fish_pdata->pairs = pairs;
-            fish_pdata->target = target;
-            fish_pdata->target_instance = target->hdr.instance;
+            fish_pdata->target.obj = target;
+            fish_pdata->target.instance = target->hdr.instance;
             fish_pdata->fish_index = fish_index;
             fish_pdata->active = 1;
         }
@@ -1153,15 +1142,15 @@ static float p_fish_attack(void) {
             fish = pdata->pairs[fish_index].good_fish;
         }
         if (fish != 0) {
-            pdata->fish = fish;
-            pdata->fish_instance = fish->hdr.instance;
+            pdata->fish.obj = fish;
+            pdata->fish.instance = fish->hdr.instance;
             obj_change_to_skinned_obj_light_list(
                 fish, &skinned_obj_light_def.def);
             if (build_bones_tbl(fish, fish_bones) != 0) {
                 insert_fgnd_mkobj(fish);
             } else {
                 if (fish->hdr.instance != 0) {
-                    fish->hdr.typed_vtbl->destroy(&fish->hdr);
+                    fish->hdr.vtbl->destroy(&fish->hdr);
                 }
                 return -1.0f;
             }
@@ -1169,7 +1158,7 @@ static float p_fish_attack(void) {
             return -1.0f;
         }
 
-        target = MK_HDR_LIVE(pdata->target, pdata->target_instance);
+        target = MK_LIVE(pdata->target.obj, pdata->target.instance);
         plyr_obj = target;
         if (target == 0) {
             return -1.0f;
@@ -1188,9 +1177,9 @@ static float p_fish_attack(void) {
         pdata->turn_limit = randu0(10) + 5;
         pdata->turning_left = 1;
 
-        target = MK_HDR_LIVE(pdata->target, pdata->target_instance);
+        target = MK_LIVE(pdata->target.obj, pdata->target.instance);
         plyr_obj = target;
-        fish = MK_HDR_LIVE(pdata->fish, pdata->fish_instance);
+        fish = MK_LIVE(pdata->fish.obj, pdata->fish.instance);
         if (target == 0 || fish == 0) {
             return -1.0f;
         }
@@ -1200,7 +1189,7 @@ static float p_fish_attack(void) {
             &direction, &fish->pos.value, &target_position);
         scale_v3(
             &direction, &direction, distance / 15.0f);
-        gxVectCopy(&fish->pos_vel, &direction);
+        gxVectCopy(&fish->pos_vel.value, &direction);
         fish->flags.gravity_enabled = 1;
         fish->flags.angular_velocity_enabled = 1;
     }
@@ -1210,9 +1199,9 @@ static float p_fish_attack(void) {
         PlyrPdata* fighter;
         MkObj* severed_object;
 
-        target = MK_HDR_LIVE(pdata->target, pdata->target_instance);
+        target = MK_LIVE(pdata->target.obj, pdata->target.instance);
         plyr_obj = target;
-        fish = MK_HDR_LIVE(pdata->fish, pdata->fish_instance);
+        fish = MK_LIVE(pdata->fish.obj, pdata->fish.instance);
         if (target == 0 || fish == 0) {
             return -1.0f;
         }
@@ -1227,9 +1216,9 @@ static float p_fish_attack(void) {
         if (pdata->state_ticks <= 0) {
             if (pdata->lifetime < 15 && pdata->state < 4) {
                 pdata->state = 4;
-                target = MK_HDR_LIVE(pdata->target, pdata->target_instance);
+                target = MK_LIVE(pdata->target.obj, pdata->target.instance);
                 plyr_obj = target;
-                fish = MK_HDR_LIVE(pdata->fish, pdata->fish_instance);
+                fish = MK_LIVE(pdata->fish.obj, pdata->fish.instance);
                 if (target == 0 || fish == 0) {
                     return -1.0f;
                 }
@@ -1240,7 +1229,7 @@ static float p_fish_attack(void) {
                     &direction, &fish->pos.value, &target_position);
                 scale_v3(
                     &direction, &direction, distance / 10.0f);
-                gxVectCopy(&fish->pos_vel, &direction);
+                gxVectCopy(&fish->pos_vel.value, &direction);
                 pdata->state_ticks = 10;
                 pdata->lifetime = 12;
                 return 1.0f;
@@ -1248,7 +1237,7 @@ static float p_fish_attack(void) {
 
             switch (pdata->state) {
             case 0:
-                scale_v3(&fish->pos_vel, &fish->pos_vel, -1.0f);
+                scale_v3(&fish->pos_vel.value, &fish->pos_vel.value, -1.0f);
                 pdata->state_ticks = 10;
                 pdata->state = 2;
                 continue;
@@ -1261,29 +1250,29 @@ static float p_fish_attack(void) {
                 pdata->state_ticks = 10;
                 scale_v3(&direction, &direction,
                          distance / (float)pdata->state_ticks);
-                gxVectCopy(&fish->pos_vel, &direction);
+                gxVectCopy(&fish->pos_vel.value, &direction);
                 pdata->state = 0;
                 continue;
             case 4:
             {
                 Vec* forward;
 
-                target = MK_HDR_LIVE(pdata->target, pdata->target_instance);
+                target = MK_LIVE(pdata->target.obj, pdata->target.instance);
                 plyr_obj = target;
-                fish = MK_HDR_LIVE(pdata->fish, pdata->fish_instance);
+                fish = MK_LIVE(pdata->fish.obj, pdata->fish.instance);
                 if (target == 0 || fish == 0) {
                     return -1.0f;
                 }
                 pdata->state_ticks = 8;
                 pdata->lifetime = pdata->state_ticks + 2;
-                fish->ang.x = 0.0f;
+                fish->ang.value.x = 0.0f;
                 forward = (Vec*)&fish->frame->modelling.at;
                 normalize_v3(forward);
                 scale_v3(
                     forward, forward,
                     -(1.0f / (float)pdata->state_ticks));
-                gxVectCopy(&fish->pos_vel, forward);
-                fish->pos_vel.y = 0.0f;
+                gxVectCopy(&fish->pos_vel.value, forward);
+                fish->pos_vel.value.y = 0.0f;
                 pdata->state = 5;
                 continue;
             }
@@ -1294,7 +1283,7 @@ static float p_fish_attack(void) {
                 pdata->lifetime = pdata->state_ticks + 2;
                 scale_v3(&direction, &direction,
                          distance / (float)pdata->state_ticks);
-                gxVectCopy(&fish->pos_vel, &direction);
+                gxVectCopy(&fish->pos_vel.value, &direction);
                 pdata->state = 6;
                 continue;
             case 6:
@@ -1302,9 +1291,9 @@ static float p_fish_attack(void) {
                 continue;
             }
         } else {
-            target = MK_HDR_LIVE(pdata->target, pdata->target_instance);
+            target = MK_LIVE(pdata->target.obj, pdata->target.instance);
             plyr_obj = target;
-            fish = MK_HDR_LIVE(pdata->fish, pdata->fish_instance);
+            fish = MK_LIVE(pdata->fish.obj, pdata->fish.instance);
             if (target == 0 || fish == 0) {
                 return -1.0f;
             }
@@ -1316,41 +1305,41 @@ static float p_fish_attack(void) {
                     target, fish_data_tbl[fish_index].target_bone,
                     &target_position);
                 uv_v3_to_v3(&direction, &fish->pos.value, &target_position);
-                v3_to_xy_ang(&fish->ang, &direction);
+                v3_to_xy_ang(&fish->ang.value, &direction);
                 pdata->state_ticks--;
                 break;
             case 5:
                 get_bone_world_pos(
                     target, fish_data_tbl[fish_index].target_bone,
                     &target_position);
-                fish->ang.x = 0.0f;
+                fish->ang.value.x = 0.0f;
                 if (fish->pos.value.y > -0.05f) {
                     fish->pos.value.y -= 0.05f;
                 }
-                reverse_direction.x = -1.0f * fish->pos_vel.x;
-                reverse_direction.y = -1.0f * fish->pos_vel.y;
-                reverse_direction.z = -1.0f * fish->pos_vel.z;
-                v3_to_xy_ang(&fish->ang, &reverse_direction);
+                reverse_direction.x = -1.0f * fish->pos_vel.value.x;
+                reverse_direction.y = -1.0f * fish->pos_vel.value.y;
+                reverse_direction.z = -1.0f * fish->pos_vel.value.z;
+                v3_to_xy_ang(&fish->ang.value, &reverse_direction);
                 pdata->state_ticks--;
                 break;
             case 6:
                 if (pdata->turning_left != 0) {
-                    rotate_xz(&fish->pos_vel, &fish->pos_vel, 0.07f);
+                    rotate_xz(&fish->pos_vel.value, &fish->pos_vel.value, 0.07f);
                     pdata->turn_step++;
                     if (pdata->turn_step > pdata->turn_limit) {
                         pdata->turning_left = 0;
                     }
                 } else {
-                    rotate_xz(&fish->pos_vel, &fish->pos_vel, -0.07f);
+                    rotate_xz(&fish->pos_vel.value, &fish->pos_vel.value, -0.07f);
                     pdata->turn_step--;
                     if (pdata->turn_step < -pdata->turn_limit) {
                         pdata->turning_left = 1;
                     }
                 }
-                v3_to_xy_ang(&fish->ang, &fish->pos_vel);
+                v3_to_xy_ang(&fish->ang.value, &fish->pos_vel.value);
                 fighter = player->pdata;
                 severed_object =
-                    MK_HDR_LIVE(fighter->severed_limbs[fish_index].obj, fighter->severed_limbs[fish_index].instance);
+                    MK_LIVE(fighter->severed_limbs[fish_index].obj, fighter->severed_limbs[fish_index].instance);
                 if (severed_object != 0 && pdata->state_ticks < 20) {
                     fish->pos.value.y -= 0.1f;
                 }
@@ -1361,9 +1350,9 @@ static float p_fish_attack(void) {
         }
     }
 
-    fish = MK_HDR_LIVE(pdata->fish, pdata->fish_instance);
+    fish = MK_LIVE(pdata->fish.obj, pdata->fish.instance);
     if (fish != 0 && fish->hdr.instance != 0) {
-        fish->hdr.typed_vtbl->destroy(&fish->hdr);
+        fish->hdr.vtbl->destroy(&fish->hdr);
     }
     return -1.0f;
 }
@@ -1387,19 +1376,19 @@ static float p_fish_attack_bloodsplat(void) {
         object->pos.value.y = pdata->position.y;
         object->pos.value.z = pdata->position.z;
         object->flags.scale_active = 1;
-        object->scale.x = 0.5f;
-        object->scale.z = 0.5f;
+        object->scale.value.x = 0.5f;
+        object->scale.value.z = 0.5f;
         uv_v3_to_v3(&direction, &effect_origin, &object->pos.value);
-        v3_to_xy_ang(&object->ang, &direction);
+        v3_to_xy_ang(&object->ang.value, &direction);
         splat.obj = object;
         splat.instance = object->hdr.instance;
     }
 
     while (scale < 0.75f) {
-        object = MK_HDR_LIVE(splat.obj, splat.instance);
+        object = MK_LIVE(splat.obj, splat.instance);
         if (object != 0) {
-            object->scale.x = scale;
-            object->scale.z = scale;
+            object->scale.value.x = scale;
+            object->scale.value.z = scale;
             scale += 0.05f;
         }
         _mkproc_sleep_ticks = 1.0f;
@@ -1412,9 +1401,9 @@ void debug_create_axis_indicator(PlyrInfo* player, Vec* position) {
     MkObj* object;
 
     if (player->plyr_num == 0) {
-        object = MK_HDR_LIVE(debug_p1_axis_item.obj, debug_p1_axis_item.instance);
+        object = MK_LIVE(debug_p1_axis_item.obj, debug_p1_axis_item.instance);
     } else {
-        object = MK_HDR_LIVE(debug_p2_axis_item.obj, debug_p2_axis_item.instance);
+        object = MK_LIVE(debug_p2_axis_item.obj, debug_p2_axis_item.instance);
     }
 
     if (object == 0) {

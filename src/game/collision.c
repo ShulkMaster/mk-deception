@@ -21,6 +21,7 @@
 #include "rw/rtquat.h"
 #include "runtime/cam.h"
 #include "game/konquest.h"
+#include "game/vect_macros.h"
 #include "math/mk_float_limits.h"
 
 struct CdfCollisionGroup {
@@ -572,9 +573,7 @@ static inline void get_center_for_box(Vec* center, const CollisionBox* box) {
     base_center.x = box->corners[0].value.x + box->corners[1].value.x;
     base_center.y = box->corners[0].value.y + box->corners[1].value.y;
     base_center.z = box->corners[0].value.z + box->corners[1].value.z;
-    base_center.x = 0.5f * base_center.x;
-    base_center.y = 0.5f * base_center.y;
-    base_center.z = 0.5f * base_center.z;
+    GX_VECT_SCALE(&base_center, &base_center, 0.5f);
     base_center.x += 0.5f * (box->corners[2].value.x - box->corners[1].value.x);
     base_center.y += 0.5f * (box->corners[2].value.y - box->corners[1].value.y);
     base_center.z += 0.5f * (box->corners[2].value.z - box->corners[1].value.z);
@@ -944,7 +943,7 @@ static float p_collision_update(void) {
 }
 
 void init_collision_system(void) {
-    MkProcInitFlags flags;
+    MkProcFlags flags;
     MkProc* proc;
 
     flags.value = 0;
@@ -1099,7 +1098,7 @@ static void generate_weapon_collision_nodes(
         weapon != 0 ? as_mkhdr(&weapon->hdr) : 0);
     get_weapon_collision_def(weapon, &definition);
 
-    facing_angle = plyr_pdata->plyr_info->collision_data->object->ang.y;
+    facing_angle = plyr_pdata->plyr_info->collision_data->object->ang.value.y;
     attack_radius = plyr_pdata->plyr_info->collision_data->attack_radius;
     movement.x = gxMathSin(facing_angle);
     movement.y = 0.0f;
@@ -1170,7 +1169,7 @@ static void add_plyr_body_attack_nodes(
     entries = attack_region_list[region_id];
     storage = plyr_pdata->plyr_info->collision_data;
     object = storage->object;
-    facing_angle = object->ang.y;
+    facing_angle = object->ang.value.y;
     attack_radius = storage->attack_radius;
     movement.x = gxMathSin(facing_angle);
     movement.y = 0.0f;
@@ -1274,10 +1273,10 @@ void set_plyr_attack_region(
         MkObj* weapon_0;
         MkObj* weapon_1;
         if (mirror_slots != 0) {
-            weapon_0 = MK_HDR_LIVE(
+            weapon_0 = MK_LIVE(
                 mirror_slots->weapon[0].primary.obj,
                 mirror_slots->weapon[0].primary.instance);
-            weapon_1 = MK_HDR_LIVE(
+            weapon_1 = MK_LIVE(
                 mirror_slots->weapon[1].primary.obj,
                 mirror_slots->weapon[1].primary.instance);
             if (weapon_0 != 0 || weapon_1 != 0) {
@@ -1522,9 +1521,7 @@ static inline void get_center_for_quad(Vec* center, const CollisionQuad* quad) {
     center->x += quad->vertices[3].value.x;
     center->y += quad->vertices[3].value.y;
     center->z += quad->vertices[3].value.z;
-    center->x = 0.25f * center->x;
-    center->y = 0.25f * center->y;
-    center->z = 0.25f * center->z;
+    GX_VECT_SCALE(center, center, 0.25f);
 }
 
 static void xz_unit_vector_to_shape(
@@ -1819,7 +1816,7 @@ static int test_collision_vs_obstacles(
                             if (constrain_info.callback(
                                     &callback_data) != 0 &&
                                 obstacle->hdr.instance != 0) {
-                                obstacle->hdr.typed_vtbl->destroy(
+                                obstacle->hdr.vtbl->destroy(
                                     &obstacle->hdr);
                             }
                         }
@@ -2051,13 +2048,9 @@ static void render_col_shape_as_cylinder(
     projection = shape->cylinder.center.value.z * shape->cylinder.axis.value.z +
         (shape->cylinder.center.value.x * shape->cylinder.axis.value.x +
          shape->cylinder.center.value.y * shape->cylinder.axis.value.y);
-    axis_min.x = shape->cylinder.axis.value.x * projection;
-    axis_min.y = shape->cylinder.axis.value.y * projection;
-    axis_min.z = shape->cylinder.axis.value.z * projection;
+    GX_VECT_SCALE(&axis_min, &shape->cylinder.axis.value, projection);
     projection += shape->cylinder.height;
-    axis_max.x = shape->cylinder.axis.value.x * projection;
-    axis_max.y = shape->cylinder.axis.value.y * projection;
-    axis_max.z = shape->cylinder.axis.value.z * projection;
+    GX_VECT_SCALE(&axis_max, &shape->cylinder.axis.value, projection);
     cross.x = shape->cylinder.axis.value.y * UNITVECT_Y.z -
         shape->cylinder.axis.value.z * UNITVECT_Y.y;
     cross.y = shape->cylinder.axis.value.z * UNITVECT_Y.x -
@@ -2069,9 +2062,7 @@ static void render_col_shape_as_cylinder(
         (cross.x * cross.x + cross.y * cross.y);
     length = gxMathFastSqrt(length_squared);
     inverse_length = length > 0.0f ? 1.0f / length : length;
-    radial_0.x = cross.x * inverse_length;
-    radial_0.y = cross.y * inverse_length;
-    radial_0.z = cross.z * inverse_length;
+    GX_VECT_SCALE(&radial_0, &cross, inverse_length);
     if (length == 0.0f) {
         radial_0 = UNITVECT_NEGX;
     }
@@ -2183,9 +2174,7 @@ static void render_col_shape_as_box(
     RwIm3DVertex* vertex;
 
     height = shape->box.axis_0_max - shape->box.axis_0_min;
-    displacement.x = shape->box.axis_0.x * height;
-    displacement.y = shape->box.axis_0.y * height;
-    displacement.z = shape->box.axis_0.z * height;
+    GX_VECT_SCALE(&displacement, &shape->box.axis_0, height);
     corners[0].x = shape->box.corners[3].value.x + displacement.x;
     corners[0].y = shape->box.corners[3].value.y + displacement.y;
     corners[0].z = shape->box.corners[3].value.z + displacement.z;
@@ -2385,21 +2374,11 @@ void build_col_shape_vertical_box(
         shape->box.axis_1_max += axis_1_center;
     }
 
-    axis_2.x = shape->box.axis_2.x * shape->box.axis_2_min;
-    axis_2.y = shape->box.axis_2.y * shape->box.axis_2_min;
-    axis_2.z = shape->box.axis_2.z * shape->box.axis_2_min;
-    axis_2_max_part.x = shape->box.axis_2.x * shape->box.axis_2_max;
-    axis_2_max_part.y = shape->box.axis_2.y * shape->box.axis_2_max;
-    axis_2_max_part.z = shape->box.axis_2.z * shape->box.axis_2_max;
-    axis_0_min_part.x = shape->box.axis_0.x * shape->box.axis_0_min;
-    axis_0_min_part.y = shape->box.axis_0.y * shape->box.axis_0_min;
-    axis_0_min_part.z = shape->box.axis_0.z * shape->box.axis_0_min;
-    axis_1.x = shape->box.axis_1.x * shape->box.axis_1_max;
-    axis_1.y = shape->box.axis_1.y * shape->box.axis_1_max;
-    axis_1.z = shape->box.axis_1.z * shape->box.axis_1_max;
-    axis_1_min_part.x = shape->box.axis_1.x * shape->box.axis_1_min;
-    axis_1_min_part.y = shape->box.axis_1.y * shape->box.axis_1_min;
-    axis_1_min_part.z = shape->box.axis_1.z * shape->box.axis_1_min;
+    GX_VECT_SCALE(&axis_2, &shape->box.axis_2, shape->box.axis_2_min);
+    GX_VECT_SCALE(&axis_2_max_part, &shape->box.axis_2, shape->box.axis_2_max);
+    GX_VECT_SCALE(&axis_0_min_part, &shape->box.axis_0, shape->box.axis_0_min);
+    GX_VECT_SCALE(&axis_1, &shape->box.axis_1, shape->box.axis_1_max);
+    GX_VECT_SCALE(&axis_1_min_part, &shape->box.axis_1, shape->box.axis_1_min);
 
     add_collision_vectors(
         &shape->box.corners[0].value, &axis_2, &axis_0_min_part);
@@ -2474,9 +2453,7 @@ static int repel_cylinders(
 
     gxVectCopy(&direction, movement);
     normalize_xz(&direction);
-    start.x = -1.01f * movement->x;
-    start.y = -1.01f * movement->y;
-    start.z = -1.01f * movement->z;
+    GX_VECT_SCALE(&start, movement, -1.01f);
     add_collision_vectors(&start, &start, &moving->cylinder.center.value);
 
     expanded = fixed->cylinder;
@@ -3650,7 +3627,7 @@ static int repel_shape_against_obstacle_list(
                                 if (constrain_info.callback(
                                         &callback_data) != 0) {
                                     if (obstacle->hdr.instance != 0) {
-                                        obstacle->hdr.typed_vtbl->destroy(
+                                        obstacle->hdr.vtbl->destroy(
                                             &obstacle->hdr);
                                     }
                                     break;
@@ -3730,9 +3707,7 @@ void repel_against_obstacle_list(
     step_count = (int)(length / 0.27f) + 1;
     for (step_index = 0; step_index < step_count; step_index++) {
         fraction = (float)(step_index + 1) / (float)step_count;
-        step.x = movement->x * fraction;
-        step.y = movement->y * fraction;
-        step.z = movement->z * fraction;
+        GX_VECT_SCALE(&step, movement, fraction);
         candidate.x = previous_position->x + step.x;
         candidate.y = previous_position->y + step.y;
         candidate.z = previous_position->z + step.z;
@@ -3753,7 +3728,7 @@ void repel_against_obstacle_list(
         }
     }
 
-    object = MK_HDR_LIVE(
+    object = MK_LIVE(
         player->pdata->held_by_object_latch.obj,
         player->pdata->held_by_object_latch.instance);
     if (object != 0) {

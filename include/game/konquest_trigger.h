@@ -47,8 +47,7 @@ struct KonquestTriggerStruct {
     struct KonquestObject* object;
     unsigned int id;
     int tile_index;
-    MkProc* script_proc;
-    unsigned int script_proc_instance;
+    MkProcLatch script_proc;
     struct KonquestTriggerFlags flag_bits;
     KonquestTime action_time;
     int timed_action;

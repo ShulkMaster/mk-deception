@@ -13,10 +13,7 @@ struct FxPfxDefinition {
     int field_08;
     Vec origin;
     float particle_size;
-    float red;
-    float green;
-    float blue;
-    float alpha;
+    RwRGBAReal color;
     int birth_rate;
     int particle_capacity;
     int emitter_field_40;
@@ -30,9 +27,7 @@ struct FxPfxDefinition {
     int kill_plane_x;
     int kill_plane_y;
     int kill_plane_z;
-    float plane_x;
-    float plane_y;
-    float plane_z;
+    Vec plane;
     int lifetime_mode;
     int lifetime_minimum;
     int lifetime_maximum;

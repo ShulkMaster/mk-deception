@@ -49,12 +49,9 @@ struct ProjectilePdata {
     MkProcLatch player_process_latch;
     union ProjectileTarget target;
     MkObj* retarget_object;
-    struct MkProc* process;
-    unsigned int process_instance;
-    MkObj* source_object;
-    unsigned int source_object_instance;
-    MkObj* object;
-    unsigned int object_instance;
+    MkProcLatch process;
+    MkObjRef source_object;
+    MkObjRef object;
     float max_ticks;
     unsigned int hit_script_index;
     unsigned int end_callback_index;
@@ -74,8 +71,7 @@ struct ProjectilePdata {
     Vec random_position;
     Vec random_rotation;
     MslSoundHandle sound_handle;
-    MkObj* tracking_light;
-    unsigned int tracking_light_instance;
+    MkObjRef tracking_light;
     int flight_sound;
     int impact_sound;
     int down_sound;

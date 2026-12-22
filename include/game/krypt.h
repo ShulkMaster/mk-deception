@@ -43,8 +43,7 @@ typedef struct KontentPdata {
     int player_port;
     struct PlayerProfile* profile;
     struct ProfileCommon* profile_common;
-    StringObj* bio_text;
-    unsigned int bio_text_instance;
+    StringObjLatch bio_text;
 } KontentPdata;
 
 struct MkPfx;

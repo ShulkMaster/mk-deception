@@ -45,10 +45,8 @@ struct BioFileEntry {
 
 struct BioFlasherPdata {
     MkHdr hdr;
-    StringObj* press_start_obj;
-    unsigned int press_start_inst;
-    StringObj* bio_text_obj;
-    unsigned int bio_text_inst;
+    StringObjLatch press_start_obj;
+    StringObjLatch bio_text_obj;
 };
 
 static const float sleep_ticks_one = 1.0f;
@@ -153,8 +151,8 @@ static void atm_init(void) {
     set_section_memory_scheme(SECTION_MEMORY_SCHEME_ATTRACT);
     g_game_info.plyr0.player_index = 0x2C;
     g_game_info.plyr1.player_index = 0x2C;
-    g_game_info.plyr0.field_14 = zero;
-    g_game_info.plyr1.field_14 = zero;
+    g_game_info.plyr0.flags_word = zero;
+    g_game_info.plyr1.flags_word = zero;
     g_game_info.feature_flags.powerbars_locked = zero;
     set_mode_of_play(0xD);
     atm_logo_tapped_out = zero;
@@ -211,7 +209,7 @@ static void plot_startup_message(void) {
         proc->pre_destroy = pre_atm_flash;
         proc->destroy_cb = post_atm_flash;
         press_start_proc_item.proc = proc;
-        press_start_proc_item.instance = proc->instance;
+        press_start_proc_item.instance = proc->hdr.instance;
     }
 
     text = get_string(1);
@@ -219,7 +217,7 @@ static void plot_startup_message(void) {
     str_obj = string_center_xy(0x2010, 0, text, x, 0x41, 0x1D);
     if (str_obj != 0) {
         press_start_item.object = str_obj;
-        press_start_item.instance = str_obj->instance;
+        press_start_item.instance = str_obj->hdr.instance;
     }
 }
 
@@ -251,8 +249,8 @@ static void atm_old_mkda_logo(void) {
         if (pressed != 0) {
             turn_controllers_off();
             start_item = MK_LIVE(press_start_item.object, press_start_item.instance);
-            if (start_item != 0 && start_item->instance != 0) {
-                start_item->typed_vtbl->destroy(start_item);
+            if (start_item != 0 && start_item->hdr.instance != 0) {
+                start_item->hdr.vtbl->destroy(&start_item->hdr);
             }
             g_game_info.feature_flags.powerbars_locked = 0;
             reset_game_speed();
@@ -302,7 +300,7 @@ static void pick_a_bio_character(int* bio_index, int* use_alt) {
 
     for (;;) {
         index = next_bio_screen;
-        if (gp_unlock_bit_set(gp_data.cat7.value, bio_file_table[index].unlock_bit) != 0) {
+        if (gp_unlock_bit_set(gp_data.cat7, bio_file_table[index].unlock_bit) != 0) {
             break;
         }
         next_bio_screen = index + 1;
@@ -315,7 +313,7 @@ static void pick_a_bio_character(int* bio_index, int* use_alt) {
     *use_alt = 0;
     if (randu0(2U) != 0) {
         unlock_bit = bio_file_table[next_bio_screen].unlock_bit;
-        if (gp_unlock_bit_set(gp_data.cat8.value, unlock_bit)) {
+        if (gp_unlock_bit_set(gp_data.cat8, unlock_bit)) {
             *use_alt = 1;
         }
     }
@@ -351,14 +349,14 @@ static void atm_bio_screen(void) {
         0x2005, 0x1F, p_bio_press_start_flasher, sizeof(*pdata), &pdata);
     if (flasher != 0 && pdata != 0) {
         StringObj* press_start;
-        pdata->press_start_obj = 0;
-        pdata->press_start_inst = 0;
-        pdata->bio_text_obj = 0;
-        pdata->bio_text_inst = 0;
+        pdata->press_start_obj.object = 0;
+        pdata->press_start_obj.instance = 0;
+        pdata->bio_text_obj.object = 0;
+        pdata->bio_text_obj.instance = 0;
         press_start = string_center_xy(0x2010, 0, get_string(1), 0xA6, 0x2E, 0x1D);
         if (press_start != 0) {
-            pdata->press_start_obj = press_start;
-            pdata->press_start_inst = press_start->instance;
+            pdata->press_start_obj.object = press_start;
+            pdata->press_start_obj.instance = press_start->hdr.instance;
         }
     }
 
@@ -473,14 +471,14 @@ static float p_bio_press_start_flasher(void) {
 
     pdata = (struct BioFlasherPdata*)apdata;
 
-    raw = pdata->press_start_obj;
-    obj = MK_LIVE(raw, pdata->press_start_inst);
+    raw = pdata->press_start_obj.object;
+    obj = MK_LIVE(raw, pdata->press_start_obj.instance);
     if (obj != 0) {
         obj->visibility.hidden = 0;
     }
 
-    raw = pdata->bio_text_obj;
-    obj = MK_LIVE(raw, pdata->bio_text_inst);
+    raw = pdata->bio_text_obj.object;
+    obj = MK_LIVE(raw, pdata->bio_text_obj.instance);
     if (obj != 0) {
         obj->visibility.hidden = 0;
     }
@@ -488,14 +486,14 @@ static float p_bio_press_start_flasher(void) {
     _mkproc_sleep_ticks = sleep_ticks_twenty;
     aproc->vtbl->sleep();
 
-    raw = pdata->press_start_obj;
-    obj = MK_LIVE(raw, pdata->press_start_inst);
+    raw = pdata->press_start_obj.object;
+    obj = MK_LIVE(raw, pdata->press_start_obj.instance);
     if (obj != 0) {
         obj->visibility.hidden = 1;
     }
 
-    raw = pdata->bio_text_obj;
-    obj = MK_LIVE(raw, pdata->bio_text_inst);
+    raw = pdata->bio_text_obj.object;
+    obj = MK_LIVE(raw, pdata->bio_text_obj.instance);
     if (obj != 0) {
         obj->visibility.hidden = 1;
     }
@@ -638,7 +636,7 @@ float p_atm_start_button(void) {
     turn_controllers_off();
     game->feature_flags.powerbars_locked = 0;
     proc = aproc;
-    proc->flags_bits.skip_if_paused = 1;
+    proc->flags.bits.skip_if_paused = 1;
     pause_procs(1);
     snd_req_vol(0x1AA5, sleep_ticks_one_point_five);
     _mkproc_sleep_ticks = sleep_ticks_fifteen;
@@ -682,8 +680,8 @@ float p_attract_mode(void) {
     game = &g_game_info;
     game->plyr0.player_index = 0x2C;
     game->plyr1.player_index = 0x2C;
-    game->plyr0.field_14 = zero;
-    game->plyr1.field_14 = zero;
+    game->plyr0.flags_word = zero;
+    game->plyr1.flags_word = zero;
     game->feature_flags.powerbars_locked = zero;
     set_mode_of_play(0xD);
     atm_logo_tapped_out = zero;
@@ -726,11 +724,11 @@ float p_attract_mode(void) {
         destroy_fade_box();
         turn_camera_off();
 
-        if (legal_a != 0 && legal_a->instance != 0) {
-            legal_a->typed_vtbl->destroy(legal_a);
+        if (legal_a != 0 && legal_a->hdr.instance != 0) {
+            legal_a->hdr.vtbl->destroy(&legal_a->hdr);
         }
-        if (legal_b != 0 && legal_b->instance != 0) {
-            legal_b->typed_vtbl->destroy(legal_b);
+        if (legal_b != 0 && legal_b->hdr.instance != 0) {
+            legal_b->hdr.vtbl->destroy(&legal_b->hdr);
         }
 
         memcard_boot_screen_displayed = 1;

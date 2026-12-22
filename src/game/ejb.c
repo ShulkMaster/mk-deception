@@ -13,7 +13,6 @@
 #include "game/plyr.h"
 #include "game/anim_tables.h"
 #include "game/trial.h"
-#include "msl/msl_types.h"
 #include "platform/main.h"
 #include "platform/io_log.h"
 #include "runtime/cam.h"
@@ -44,10 +43,8 @@
 
 struct EjbPlyrForcePdata {
     MkHdr hdr;
-    MkObj* object;
-    unsigned int object_instance;
-    PlyrPdata* player;
-    unsigned int player_instance;
+    MkObjRef object;
+    PlyrPdataLatch player;
     int delay;
     float velocity_scale;
     int iterations;
@@ -186,12 +183,12 @@ static inline int blend_to_stance_inline(float blend_rate) {
         crouching = 1;
         transition_to_anim_script(
             plyr_anim_pdata,
-            plyr_pdata->fighter_definition->duck_animation,
+            plyr_pdata->fighter_definition->animation_data[STYLE_ANI_DUCK],
             0x20, blend_rate);
     } else {
         transition_to_anim_script(
             plyr_anim_pdata,
-            plyr_pdata->fighter_definition->duck_exit_animation,
+            plyr_pdata->fighter_definition->animation_data[STYLE_ANI_DUCK_EXIT],
             0x20, blend_rate);
     }
     xfer_proc(plyr_anim_proc, p_animate);
@@ -229,7 +226,7 @@ static inline int is_plyr_airborn_impl(MkObj* object, PlyrPdata* player) {
     if (state == 0x60C) {
         return 0;
     }
-    if (object->pos_vel.y != 0.0f && object->gravity != 0.0f) {
+    if (object->pos_vel.value.y != 0.0f && object->gravity != 0.0f) {
         return 1;
     }
     return 0;
@@ -381,12 +378,12 @@ int is_plyr_blocking(PlyrPdata* player) {
         return (state & 0x800) != 0;
     }
 
-    object = MK_HDR_LIVE(player->tracked_obj.obj, player->tracked_obj.instance);
+    object = MK_LIVE(player->tracked_obj.obj, player->tracked_obj.instance);
 
     if (object == 0) {
         return 0;
     }
-    if (object->pos_vel.y != 0.0f &&
+    if (object->pos_vel.value.y != 0.0f &&
         object->gravity != 0.0f &&
         state != 0x60C) {
         return 0;
@@ -590,9 +587,9 @@ static inline int getup_should_stay_down(void) {
             ? g_game_info.plyr0.life
             : g_game_info.plyr1.life;
         if (life == 0.0f) {
-            plyr_obj->pos_vel.z = 0.0f;
-            plyr_obj->pos_vel.y = 0.0f;
-            plyr_obj->pos_vel.x = 0.0f;
+            plyr_obj->pos_vel.value.z = 0.0f;
+            plyr_obj->pos_vel.value.y = 0.0f;
+            plyr_obj->pos_vel.value.x = 0.0f;
             return 1;
         }
     }
@@ -793,7 +790,7 @@ float aniproc_land(void) {
         anim_pdata, anim_pdata->landing_end);
     fighter = plyr_pdata->fighter_definition;
     transition_to_anim_script(
-        anim_pdata, fighter->duck_exit_animation, 0, 0.1f);
+        anim_pdata, fighter->animation_data[STYLE_ANI_DUCK_EXIT], 0, 0.1f);
     plyr_pdata->saved_anim.script = 0;
     aproc->vtbl->jump_sleep(p_animate, 0.0f);
     return 0.0f;
@@ -802,13 +799,13 @@ float aniproc_land(void) {
 static inline void stop_plyr_pdata(PlyrPdata* player, MkObj* object) {
     MkProc* process;
 
-    process = MK_LIVE(player->transient_proc, player->transient_proc_instance);
-    if (process != 0 && process != aproc && process->instance != 0) {
+    process = MK_LIVE(player->transient.proc, player->transient.instance);
+    if (process != 0 && process != aproc && process->hdr.instance != 0) {
         process->vtbl->destroy(process);
     }
-    object->pos_vel.x = 0.0f;
-    object->pos_vel.y = 0.0f;
-    object->pos_vel.z = 0.0f;
+    object->pos_vel.value.x = 0.0f;
+    object->pos_vel.value.y = 0.0f;
+    object->pos_vel.value.z = 0.0f;
     object->gravity = 0.0f;
 }
 
@@ -893,7 +890,7 @@ void launch_n_land_ani(
         ejb_anim_advance_to_frame(plyr_anim_pdata, launch_frame);
         plyr_anim_pdata->step = 1.0f;
     }
-    plyr_obj->pos_vel.y = velocity_y;
+    plyr_obj->pos_vel.value.y = velocity_y;
     plyr_obj->gravity = gravity;
     plyr_obj->flags.moving = 1;
     plyr_obj->flags.launched = 1;
@@ -924,7 +921,7 @@ void launch_n_land_ani(
 }
 
 void launch_me_up(float vertical_velocity, float gravity) {
-    plyr_obj->pos_vel.y = vertical_velocity;
+    plyr_obj->pos_vel.value.y = vertical_velocity;
     plyr_obj->gravity = gravity;
     plyr_obj->flags.moving = 1;
     plyr_obj->flags.launched = 1;
@@ -935,10 +932,10 @@ void setup_to_match_land_frame(
     float landing_ticks;
     float absolute_ticks;
 
-    plyr_obj->pos_vel.y = vertical_velocity;
+    plyr_obj->pos_vel.value.y = vertical_velocity;
     plyr_obj->gravity = gravity;
     landing_ticks =
-        2.0f * (plyr_obj->pos_vel.y / plyr_obj->gravity);
+        2.0f * (plyr_obj->pos_vel.value.y / plyr_obj->gravity);
     absolute_ticks = MK_FABS(landing_ticks);
     plyr_anim_pdata->step = frames / absolute_ticks;
 }
@@ -956,16 +953,16 @@ void nudge_towards_him(float max_step) {
     desired_angle = gxMathArcTanYX(
         his_obj->pos.value.x - plyr_obj->pos.value.x,
         his_obj->pos.value.z - plyr_obj->pos.value.z);
-    error = ang_sub_ang(desired_angle, plyr_obj->ang.y);
+    error = ang_sub_ang(desired_angle, plyr_obj->ang.value.y);
     absolute_error = MK_FABS(error);
     if (absolute_error < max_step) {
-        plyr_obj->ang.y = desired_angle;
+        plyr_obj->ang.value.y = desired_angle;
         return;
     }
     if (error < 0.0f) {
         max_step = -max_step;
     }
-    plyr_obj->ang.y += max_step;
+    plyr_obj->ang.value.y += max_step;
 }
 
 void rotate_towards_position(Vec* target, float max_step) {
@@ -982,7 +979,7 @@ void rotate_towards_position(Vec* target, float max_step) {
     dx = target->x - plyr_obj->pos.value.x;
     dz = target->z - plyr_obj->pos.value.z;
     desired = gxMathArcTanYX(dx, dz);
-    difference = ang_sub_ang(desired, plyr_obj->ang.y);
+    difference = ang_sub_ang(desired, plyr_obj->ang.value.y);
     absolute_difference = MK_FABS(difference);
     if (absolute_difference > 2.7f) {
         set_my_state_impl(0x201);
@@ -1010,18 +1007,18 @@ void rotate_towards_position(Vec* target, float max_step) {
     } else {
         while (MK_FABS(difference) > max_step) {
             if (difference < 0.0f) {
-                plyr_obj->ang.y -= max_step;
+                plyr_obj->ang.value.y -= max_step;
             } else {
-                plyr_obj->ang.y += max_step;
+                plyr_obj->ang.value.y += max_step;
             }
             ejb_sleep_ticks(1.0f);
             dx = target->x - plyr_obj->pos.value.x;
             dz = target->z - plyr_obj->pos.value.z;
             desired = gxMathArcTanYX(dx, dz);
-            difference = ang_sub_ang(desired, plyr_obj->ang.y);
+            difference = ang_sub_ang(desired, plyr_obj->ang.value.y);
         }
     }
-    plyr_obj->ang.y = desired;
+    plyr_obj->ang.value.y = desired;
 }
 
 void rotate_towards_him(float max_step) {
@@ -1039,7 +1036,7 @@ void rotate_towards_him(float max_step) {
         delta_x = his_obj->pos.value.x - plyr_obj->pos.value.x;
         delta_z = his_obj->pos.value.z - plyr_obj->pos.value.z;
         desired = gxMathArcTanYX(delta_x, delta_z);
-        difference = ang_sub_ang(desired, plyr_obj->ang.y);
+        difference = ang_sub_ang(desired, plyr_obj->ang.value.y);
         if (rotate_towards_sync(difference) == 1) {
             set_my_state_impl(0x201);
             xfer_proc(plyr_anim_proc, p_anim_idle);
@@ -1053,11 +1050,11 @@ void rotate_towards_him(float max_step) {
                 ejb_sleep_ticks(1.0f);
             }
             plyr_anim_pdata->flags |= 0x1000;
-            plyr_obj->ang.y += 3.1415927f;
+            plyr_obj->ang.value.y += 3.1415927f;
             toggle_obj_and_ani_flips(plyr_anim_pdata);
             fighter = plyr_pdata->fighter_definition;
             transition_to_anim_script(
-                plyr_anim_pdata, fighter->duck_exit_animation, 0, 0.125f);
+                plyr_anim_pdata, fighter->animation_data[STYLE_ANI_DUCK_EXIT], 0, 0.125f);
             plyr_anim_pdata->step = 1.0f;
             ejb_sleep_ticks(1.0f);
             while (plyr_anim_pdata->frame < 8.0f) {
@@ -1070,18 +1067,18 @@ void rotate_towards_him(float max_step) {
         } else {
             while (MK_FABS(difference) > max_step) {
                 if (difference < 0.0f) {
-                    plyr_obj->ang.y -= max_step;
+                    plyr_obj->ang.value.y -= max_step;
                 } else {
-                    plyr_obj->ang.y += max_step;
+                    plyr_obj->ang.value.y += max_step;
                 }
                 ejb_sleep_ticks(1.0f);
                 delta_x = his_obj->pos.value.x - plyr_obj->pos.value.x;
                 delta_z = his_obj->pos.value.z - plyr_obj->pos.value.z;
                 desired = gxMathArcTanYX(delta_x, delta_z);
-                difference = ang_sub_ang(desired, plyr_obj->ang.y);
+                difference = ang_sub_ang(desired, plyr_obj->ang.value.y);
             }
         }
-        plyr_obj->ang.y = desired;
+        plyr_obj->ang.value.y = desired;
     }
 }
 
@@ -1101,7 +1098,7 @@ static float ani_with_new_angle_y(
 
     old_x = plyr_obj->pos.value.x;
     old_z = plyr_obj->pos.value.z;
-    plyr_obj->ang.y += 3.1428f;
+    plyr_obj->ang.value.y += 3.1428f;
     plyr_anim_pdata->frame = frame + 1.0f;
     pose_anim(plyr_anim_pdata, 1);
     plyr_obj->pos.value.x = old_x;
@@ -1116,15 +1113,15 @@ float get_my_angle_y_error(void) {
     angle = gxMathArcTanYX(
         his_obj->pos.value.x - plyr_obj->pos.value.x,
         his_obj->pos.value.z - plyr_obj->pos.value.z);
-    return ang_sub_ang(angle, plyr_obj->ang.y);
+    return ang_sub_ang(angle, plyr_obj->ang.value.y);
 }
 
 void face_opponent_180(void) {
-    plyr_obj->ang.y = his_obj->ang.y;
+    plyr_obj->ang.value.y = his_obj->ang.value.y;
 }
 
 void face_position_now(Vec* position) {
-    plyr_obj->ang.y = gxMathArcTanYX(
+    plyr_obj->ang.value.y = gxMathArcTanYX(
         position->x - plyr_obj->pos.value.x,
         position->z - plyr_obj->pos.value.z);
 }
@@ -1139,7 +1136,7 @@ void face_opponent_now(void) {
             his_obj->pos.value.x - plyr_obj->pos.value.x,
             his_obj->pos.value.z - plyr_obj->pos.value.z);
     }
-    plyr_obj->ang.y = angle;
+    plyr_obj->ang.value.y = angle;
 }
 
 void face_ang_from_pos_to_him(
@@ -1155,7 +1152,7 @@ void face_ang_from_pos_to_him(
 }
 
 void face_point(float x, float y, float z) {
-    plyr_obj->ang.y =
+    plyr_obj->ang.value.y =
         gxMathArcTanYX(x - plyr_obj->pos.value.x, z - plyr_obj->pos.value.z);
 }
 
@@ -1629,18 +1626,18 @@ static inline void exit_reaction_common(void) {
     xfer_proc(plyr_anim_proc, p_animate);
     frames = plyr_anim_pdata->high_frame - plyr_anim_pdata->frame;
     ticks = frames / plyr_anim_pdata->step;
-    if (plyr_pdata->script_exit_value_int > 100 ||
-        plyr_pdata->script_exit_value_int < 3) {
-        plyr_pdata->script_exit_value_int = 20;
+    if (plyr_pdata->my_int_1 > 100 ||
+        plyr_pdata->my_int_1 < 3) {
+        plyr_pdata->my_int_1 = 20;
     }
-    if (plyr_pdata->script_exit_args[0] != 0) {
-        if (plyr_pdata->script_exit_args[0] > 60 ||
-            plyr_pdata->script_exit_args[0] < 2) {
-            plyr_pdata->script_exit_args[0] = 2;
+    if (plyr_pdata->my_int_2 != 0) {
+        if (plyr_pdata->my_int_2 > 60 ||
+            plyr_pdata->my_int_2 < 2) {
+            plyr_pdata->my_int_2 = 2;
         }
         plyr_pdata->attacks_disabled_until =
             game_tick_ctr +
-            (int)(plyr_pdata->script_exit_args[0] *
+            (int)(plyr_pdata->my_int_2 *
                   inverse_game_speed + 0.5f);
     }
     duration = plyr_pdata->input_unlock_tick;
@@ -1655,11 +1652,11 @@ static inline void exit_reaction_common(void) {
             game_tick_ctr +
             (int)(duration * inverse_game_speed + 0.5f);
     }
-    if (plyr_pdata->script_exit_args[1] != 0) {
+    if (plyr_pdata->my_int_3 != 0) {
         his_pdata->blocking_disabled_2 = 0;
     }
 
-    exit_ticks = plyr_pdata->script_exit_value_int;
+    exit_ticks = plyr_pdata->my_int_1;
     if (ticks > exit_ticks) {
         ejb_sleep_ticks((int)(ticks - exit_ticks));
         frames = plyr_anim_pdata->high_frame - plyr_anim_pdata->frame;
@@ -1672,7 +1669,7 @@ static inline void exit_reaction_common(void) {
         plyr_anim_pdata->step *= ticks / exit_ticks;
     }
     blend_rate = 1.0f / exit_ticks;
-    switch (plyr_pdata->script_exit_arg_2) {
+    switch (plyr_pdata->my_int_4) {
     case 0:
         blend_to_stance_inline(blend_rate);
         break;
@@ -1701,25 +1698,25 @@ float j_exit_6(void) {
     xfer_proc(plyr_anim_proc, p_animate);
     frames = plyr_anim_pdata->high_frame - plyr_anim_pdata->frame;
     ticks = frames / plyr_anim_pdata->step;
-    if (plyr_pdata->script_exit_value_int > 100 ||
-        plyr_pdata->script_exit_value_int < 3) {
-        plyr_pdata->script_exit_value_int = 20;
+    if (plyr_pdata->my_int_1 > 100 ||
+        plyr_pdata->my_int_1 < 3) {
+        plyr_pdata->my_int_1 = 20;
     }
-    if (plyr_pdata->script_exit_args[0] != 0) {
-        if (plyr_pdata->script_exit_args[0] > 60 ||
-            plyr_pdata->script_exit_args[0] < 2) {
-            plyr_pdata->script_exit_args[0] = 2;
+    if (plyr_pdata->my_int_2 != 0) {
+        if (plyr_pdata->my_int_2 > 60 ||
+            plyr_pdata->my_int_2 < 2) {
+            plyr_pdata->my_int_2 = 2;
         }
         if (is_plyr_airborn_impl(
                 plyr_pdata->his_obj,
                 plyr_pdata->his_plyr_pdata) == 1 &&
-            plyr_pdata->script_exit_args[0] == 15 &&
+            plyr_pdata->my_int_2 == 15 &&
             his_pdata->hit_count > 0) {
-            plyr_pdata->script_exit_args[0] = 6;
+            plyr_pdata->my_int_2 = 6;
         }
         plyr_pdata->attacks_disabled_until =
             game_tick_ctr +
-            (int)(plyr_pdata->script_exit_args[0] *
+            (int)(plyr_pdata->my_int_2 *
                   inverse_game_speed + 0.5f);
     }
     duration = plyr_pdata->input_unlock_tick;
@@ -1734,12 +1731,12 @@ float j_exit_6(void) {
             game_tick_ctr +
             (int)(duration * inverse_game_speed + 0.5f);
     }
-    if (plyr_pdata->script_exit_args[1] != 0) {
+    if (plyr_pdata->my_int_3 != 0) {
         his_pdata->blocking_disabled_2 = 0;
     }
 
     exit_ticks =
-        plyr_pdata->script_exit_value_int;
+        plyr_pdata->my_int_1;
     if (ticks > exit_ticks) {
         ejb_sleep_ticks((int)(ticks - exit_ticks));
         frames = plyr_anim_pdata->high_frame - plyr_anim_pdata->frame;
@@ -1752,7 +1749,7 @@ float j_exit_6(void) {
         plyr_anim_pdata->step *= ticks / exit_ticks;
     }
     blend_rate = 1.0f / exit_ticks;
-    switch (plyr_pdata->script_exit_arg_2) {
+    switch (plyr_pdata->my_int_4) {
     case 0:
         blend_to_stance_inline(blend_rate);
         break;
@@ -1770,14 +1767,14 @@ float j_exit_6(void) {
 float j_blend_to_fstance_in_x(void) {
     float remaining_frames;
 
-    if (plyr_pdata->summon_position_x > 30.0f ||
-        plyr_pdata->summon_position_x < 3.0f) {
-        plyr_pdata->summon_position_x = 3.0f;
+    if (plyr_pdata->my_float_1 > 30.0f ||
+        plyr_pdata->my_float_1 < 3.0f) {
+        plyr_pdata->my_float_1 = 3.0f;
     }
     remaining_frames =
         plyr_anim_pdata->high_frame - plyr_anim_pdata->frame;
-    if (remaining_frames > plyr_pdata->summon_position_x) {
-        ani_to_blend_frame(plyr_pdata->summon_position_x);
+    if (remaining_frames > plyr_pdata->my_float_1) {
+        ani_to_blend_frame(plyr_pdata->my_float_1);
     }
     remaining_frames =
         plyr_anim_pdata->high_frame - plyr_anim_pdata->frame;
@@ -1786,9 +1783,9 @@ float j_blend_to_fstance_in_x(void) {
         pose_anim(plyr_anim_pdata, 1);
     } else {
         plyr_anim_pdata->step =
-            remaining_frames / plyr_pdata->summon_position_x;
+            remaining_frames / plyr_pdata->my_float_1;
     }
-    blend_to_fstance(1.0f / plyr_pdata->summon_position_x);
+    blend_to_fstance(1.0f / plyr_pdata->my_float_1);
     aproc->vtbl->jump_sleep(j_exit, 0.0f);
     return 0.0f;
 }
@@ -1797,14 +1794,14 @@ float j_blend_to_stance_in_x(void) {
     float remaining_frames;
     float blend_rate;
 
-    if (plyr_pdata->summon_position_x > 30.0f ||
-        plyr_pdata->summon_position_x < 3.0f) {
-        plyr_pdata->summon_position_x = 3.0f;
+    if (plyr_pdata->my_float_1 > 30.0f ||
+        plyr_pdata->my_float_1 < 3.0f) {
+        plyr_pdata->my_float_1 = 3.0f;
     }
     remaining_frames =
         plyr_anim_pdata->high_frame - plyr_anim_pdata->frame;
-    if (remaining_frames > plyr_pdata->summon_position_x) {
-        ani_to_blend_frame(plyr_pdata->summon_position_x);
+    if (remaining_frames > plyr_pdata->my_float_1) {
+        ani_to_blend_frame(plyr_pdata->my_float_1);
     }
     remaining_frames =
         plyr_anim_pdata->high_frame - plyr_anim_pdata->frame;
@@ -1813,9 +1810,9 @@ float j_blend_to_stance_in_x(void) {
         pose_anim(plyr_anim_pdata, 1);
     } else {
         plyr_anim_pdata->step =
-            remaining_frames / plyr_pdata->summon_position_x;
+            remaining_frames / plyr_pdata->my_float_1;
     }
-    blend_rate = 1.0f / plyr_pdata->summon_position_x;
+    blend_rate = 1.0f / plyr_pdata->my_float_1;
     blend_to_stance_inline(blend_rate);
     aproc->vtbl->jump_sleep(j_exit, 0.0f);
     return 0.0f;
@@ -1831,12 +1828,12 @@ static inline void glitch_to_stance_impl(float blend_rate) {
         (plyr_pdata->state & 0x100)) {
         transition_to_anim_script(
             plyr_anim_pdata,
-            plyr_pdata->fighter_definition->duck_animation,
+            plyr_pdata->fighter_definition->animation_data[STYLE_ANI_DUCK],
             0x20, blend_rate);
     } else {
         set_anim_script(
             plyr_anim_pdata,
-            plyr_pdata->fighter_definition->duck_exit_animation,
+            plyr_pdata->fighter_definition->animation_data[STYLE_ANI_DUCK_EXIT],
             0x20);
     }
     xfer_proc(plyr_anim_proc, p_animate);
@@ -1865,8 +1862,8 @@ float p_reverse_to_stance_in_10(void) {
 }
 
 float p_comboexit_to_stance(void) {
-    plyr_anim_pdata->step = plyr_pdata->summon_position_x;
-    ejb_anim_advance_to_frame(plyr_anim_pdata, plyr_pdata->summon_position_z);
+    plyr_anim_pdata->step = plyr_pdata->my_float_1;
+    ejb_anim_advance_to_frame(plyr_anim_pdata, plyr_pdata->my_float_2);
     blend_to_stance_inline(0.1f);
     aproc->vtbl->jump_sleep(j_exit, 0.0f);
     return 0.0f;
@@ -1878,7 +1875,7 @@ void glitch_to_ani(AnimScript* animation, int transition) {
 }
 
 void turn_me_pi(void) {
-    plyr_obj->ang.y += 3.1415927f;
+    plyr_obj->ang.value.y += 3.1415927f;
 }
 
 void ejb_release_other_player(int reaction) {
@@ -1915,13 +1912,13 @@ static inline void idle_victim_impl(void) {
     }
 
     opponent = plyr_pdata->his_plyr_pdata;
-    process = MK_LIVE(opponent->anim_proc, opponent->anim_proc_instance);
+    process = MK_LIVE(opponent->anim.proc, opponent->anim.instance);
 
     if (process != 0) {
         xfer_proc(process, p_anim_idle);
     }
 
-    tracked_object = MK_HDR_LIVE(opponent->tracked_obj.obj, opponent->tracked_obj.instance);
+    tracked_object = MK_LIVE(opponent->tracked_obj.obj, opponent->tracked_obj.instance);
 
     if (tracked_object != 0) {
         stop_plyr_pdata(opponent, tracked_object);
@@ -1935,7 +1932,7 @@ static inline void _two_player_animation_blend_core(
     MkProc* opponent_anim_proc;
     AnimPdata* opponent_anim;
 
-    if (MK_HDR_LIVE(plyr_pdata->his_plyr_pdata->held_by_object_latch.obj,
+    if (MK_LIVE(plyr_pdata->his_plyr_pdata->held_by_object_latch.obj,
                     plyr_pdata->his_plyr_pdata->held_by_object_latch.instance) == 0) {
         plyr_pdata->his_plyr_pdata->held_by_object_latch.obj = plyr_obj;
         plyr_pdata->his_plyr_pdata->held_by_object_latch.instance =
@@ -1943,9 +1940,9 @@ static inline void _two_player_animation_blend_core(
     }
 
     opponent = plyr_pdata->his_plyr_pdata;
-    opponent_anim_proc = opponent->anim_proc;
+    opponent_anim_proc = opponent->anim.proc;
     opponent_anim_proc =
-        MK_LIVE(opponent_anim_proc, opponent->anim_proc_instance);
+        MK_LIVE(opponent_anim_proc, opponent->anim.instance);
     if (opponent_anim_proc != 0) {
         opponent_anim = (AnimPdata*)pdata_of_proc(opponent_anim_proc);
         if (opponent_anim != 0) {
@@ -2038,13 +2035,13 @@ void idle_victim(void) {
     }
 
     opponent = plyr_pdata->his_plyr_pdata;
-    process = MK_LIVE(opponent->anim_proc, opponent->anim_proc_instance);
+    process = MK_LIVE(opponent->anim.proc, opponent->anim.instance);
 
     if (process != 0) {
         xfer_proc(process, p_anim_idle);
     }
 
-    tracked_object = MK_HDR_LIVE(opponent->tracked_obj.obj, opponent->tracked_obj.instance);
+    tracked_object = MK_LIVE(opponent->tracked_obj.obj, opponent->tracked_obj.instance);
 
     if (tracked_object != 0) {
         stop_plyr_pdata(opponent, tracked_object);
@@ -2177,7 +2174,7 @@ int ani_col_abort(
         }
         if (reversal_check() != 0) {
             reaction_xfer_him(0xBE, 0.0f, 2);
-            plyr_pdata->script_exit_value_int = attack_region;
+            plyr_pdata->my_int_1 = attack_region;
             aproc->vtbl->jump_sleep(
                 j_counter_caught, 0.0f);
             return 0;
@@ -2377,7 +2374,7 @@ float ani_to_frame_x_col(
                     }
                     if (reversal_check() != 0) {
                         reaction_xfer_him(0xBE, 0.0f, 2);
-                        plyr_pdata->script_exit_value_int = attack_region;
+                        plyr_pdata->my_int_1 = attack_region;
                         aproc->vtbl->jump_sleep(
                             j_counter_caught, 0.0f);
                         return 0.0f;
@@ -2566,9 +2563,9 @@ static inline void create_force_proc(
     MkProc* process;
 
     force_data = 0;
-    process = plyr_pdata->transient_proc;
-    process = MK_LIVE(process, plyr_pdata->transient_proc_instance);
-    if (process != 0 && process->instance != 0) {
+    process = plyr_pdata->transient.proc;
+    process = MK_LIVE(process, plyr_pdata->transient.instance);
+    if (process != 0 && process->hdr.instance != 0) {
         process->vtbl->destroy(process);
     }
     if (plyr_obj == g_game_info.plyr0.mirror_a) {
@@ -2581,17 +2578,17 @@ static inline void create_force_proc(
             sizeof(struct EjbPlyrForcePdata), &force_data);
     }
     if (process != 0) {
-        force_data->object = plyr_obj;
-        force_data->object_instance = plyr_obj->hdr.instance;
-        force_data->player = plyr_pdata;
-        force_data->player_instance = plyr_pdata->instance;
+        force_data->object.obj = plyr_obj;
+        force_data->object.instance = plyr_obj->hdr.instance;
+        force_data->player.pdata = plyr_pdata;
+        force_data->player.instance = plyr_pdata->hdr.instance;
         force_data->delay = duration;
         force_data->velocity_scale = damping;
         force_data->iterations = animation;
         process->pre_destroy = pw_plyr_force;
         process->destroy_cb = ps_plyr_force;
-        plyr_pdata->transient_proc = process;
-        plyr_pdata->transient_proc_instance = process->instance;
+        plyr_pdata->transient.proc = process;
+        plyr_pdata->transient.instance = process->hdr.instance;
     }
 }
 
@@ -2612,13 +2609,13 @@ static float p_force_away(void) {
     ejb_sleep_ticks(plyr_force_pdata->delay);
     if (plyr_force_pdata->iterations > 0 && plyr_force_pdata->iterations < 60) {
         for (iteration = 0; iteration < plyr_force_pdata->iterations; iteration++) {
-            plyr_obj->pos_vel.x *= plyr_force_pdata->velocity_scale;
-            plyr_obj->pos_vel.z *= plyr_force_pdata->velocity_scale;
+            plyr_obj->pos_vel.value.x *= plyr_force_pdata->velocity_scale;
+            plyr_obj->pos_vel.value.z *= plyr_force_pdata->velocity_scale;
             ejb_sleep_ticks(1.0f);
         }
     }
-    plyr_obj->pos_vel.x = 0.0f;
-    plyr_obj->pos_vel.z = 0.0f;
+    plyr_obj->pos_vel.value.x = 0.0f;
+    plyr_obj->pos_vel.value.z = 0.0f;
     return -1.0f;
 }
 
@@ -2670,8 +2667,8 @@ static void ps_plyr_force(void) {
 
 static void pw_plyr_force(void) {
     plyr_force_pdata = (struct EjbPlyrForcePdata*)apdata;
-    plyr_obj = MK_HDR_LIVE(plyr_force_pdata->object, plyr_force_pdata->object_instance);
-    plyr_pdata = MK_LIVE(plyr_force_pdata->player, plyr_force_pdata->player_instance);
+    plyr_obj = MK_LIVE(plyr_force_pdata->object.obj, plyr_force_pdata->object.instance);
+    plyr_pdata = MK_LIVE(plyr_force_pdata->player.pdata, plyr_force_pdata->player.instance);
 }
 
 void stop_me(void) {
@@ -2693,14 +2690,14 @@ static inline void uv_his_angle_y(Vec* direction, float angle_offset) {
     float angle;
 
     if (plyr_pdata == g_game_info.plyr0.pdata) {
-        angle = g_game_info.plyr1.mirror_a->ang.y + angle_offset;
+        angle = g_game_info.plyr1.mirror_a->ang.value.y + angle_offset;
         angle = 0.000005992112f *
                 (float)((int)(166886.1f * angle) & 0xFFFFF);
         direction->x = gxMathSin(angle);
         direction->y = 0.0f;
         direction->z = gxMathCos(angle);
     } else if (plyr_pdata == g_game_info.plyr1.pdata) {
-        angle = g_game_info.plyr0.mirror_a->ang.y + angle_offset;
+        angle = g_game_info.plyr0.mirror_a->ang.value.y + angle_offset;
         angle = 0.000005992112f *
                 (float)((int)(166886.1f * angle) & 0xFFFFF);
         direction->x = gxMathSin(angle);
@@ -2726,14 +2723,14 @@ void myvel_his_angle_y_inout(
         }
     }
     uv_his_angle_y(&direction, angle_offset);
-    plyr_obj->pos_vel.x = direction.x * x_velocity;
-    plyr_obj->pos_vel.z = direction.z * z_velocity;
+    plyr_obj->pos_vel.value.x = direction.x * x_velocity;
+    plyr_obj->pos_vel.value.z = direction.z * z_velocity;
 }
 
 static inline void uv_my_angle_y_impl(Vec* direction, float angle_offset) {
     float angle;
 
-    angle = plyr_obj->ang.y + angle_offset;
+    angle = plyr_obj->ang.value.y + angle_offset;
     angle = 0.000005992112f * (float)((int)(166886.1f * angle) & 0xFFFFF);
     direction->x = gxMathSin(angle);
     direction->y = 0.0f;
@@ -2746,13 +2743,13 @@ void myvel_my_angle_y(
     Vec direction;
     int flipped;
 
-    process = MK_LIVE(plyr_pdata->transient_proc, plyr_pdata->transient_proc_instance);
+    process = MK_LIVE(plyr_pdata->transient.proc, plyr_pdata->transient.instance);
 
-    if (process != 0 && process->instance != 0) {
+    if (process != 0 && process->hdr.instance != 0) {
         process->vtbl->destroy(process);
     }
-    plyr_pdata->transient_proc = 0;
-    plyr_pdata->transient_proc_instance = 0;
+    plyr_pdata->transient.proc = 0;
+    plyr_pdata->transient.instance = 0;
     swap_active_plyr_proc();
     flipped = 0;
     if (plyr_obj->flags.bit0A_6 == 1) {
@@ -2768,8 +2765,8 @@ void myvel_my_angle_y(
     } else {
         uv_my_angle_y_impl(&direction, angle_offset);
     }
-    plyr_obj->pos_vel.x = direction.x * x_velocity;
-    plyr_obj->pos_vel.z = direction.z * z_velocity;
+    plyr_obj->pos_vel.value.x = direction.x * x_velocity;
+    plyr_obj->pos_vel.value.z = direction.z * z_velocity;
 }
 
 void myvel_his_angle_y(
@@ -2792,8 +2789,8 @@ void myvel_his_angle_y(
     } else {
         uv_his_angle_y(&direction, angle_offset);
     }
-    plyr_obj->pos_vel.x = direction.x * x_velocity;
-    plyr_obj->pos_vel.z = direction.z * z_velocity;
+    plyr_obj->pos_vel.value.x = direction.x * x_velocity;
+    plyr_obj->pos_vel.value.z = direction.z * z_velocity;
 }
 
 void uv_my_angle_y(Vec* direction, float angle_offset) {
@@ -2809,10 +2806,10 @@ int super_charge_me(void) {
         plyr_pdata->damage_boost = 1.3f;
         plyr_pdata->damage_boost_until = game_tick_ctr +
             (int)(60.0f * inverse_game_speed + 0.5f);
-        scale_pdata = MK_HDR_LIVE(plyr_pdata->scale_pdata, plyr_pdata->scale_pdata_instance);
+        scale_pdata = MK_LIVE(plyr_pdata->scale_pdata, plyr_pdata->scale_pdata_instance);
 
         if (scale_pdata != 0) {
-            scale_pdata->prior_scale = plyr_obj->scale;
+            scale_pdata->prior_scale = plyr_obj->scale.value;
             scale_pdata->script_start = scale_script_chargeup;
             scale_pdata->script = scale_script_chargeup;
             scale_pdata->elapsed = 0.0f;
@@ -3195,7 +3192,7 @@ void shake_hit_voice(
 }
 
 void electric_shaky_voice(void) {
-    his_obj->pos_vel.y = 0.0f;
+    his_obj->pos_vel.value.y = 0.0f;
     his_obj->gravity = 0.0f;
 }
 
@@ -3259,7 +3256,7 @@ static void wait_for_backland(void) {
 
     plyr_obj->flags.moving = 1;
     plyr_obj->gravity = -0.01f;
-    plyr_obj->pos_vel.y = -0.1f;
+    plyr_obj->pos_vel.value.y = -0.1f;
     while ((object = plyr_obj)->flags.moving) {
         ejb_sleep_ticks(1.0f);
     }
@@ -3278,8 +3275,8 @@ void impale_him(void) {
     }
 
     fighter = plyr_pdata->fighter_definition;
-    source = MK_HDR_LIVE(fighter->mirror_slots.weapon[0].primary.obj, fighter->mirror_slots.weapon[0].primary.instance);
-    target = MK_HDR_LIVE(fighter->mirror_slots.weapon[1].primary.obj, fighter->mirror_slots.weapon[1].primary.instance);
+    source = MK_LIVE(fighter->mirror_slots.weapon[0].primary.obj, fighter->mirror_slots.weapon[0].primary.instance);
+    target = MK_LIVE(fighter->mirror_slots.weapon[1].primary.obj, fighter->mirror_slots.weapon[1].primary.instance);
     player_impale(source, target);
 }
 
@@ -3364,7 +3361,7 @@ int player_area_collision_check(
     }
     if (collide_cylinder_vs_plyr(
             plyr_pdata->his_plyr_pdata->plyr_info,
-            &plyr_obj->pos.value, &plyr_obj->ang, radius, height) != 0) {
+            &plyr_obj->pos.value, &plyr_obj->ang.value, radius, height) != 0) {
         trial_state_collision_check(
             1, plyr_pdata == g_game_info.plyr0.pdata);
         if (is_plyr_blocking(his_pdata) != 0) {
@@ -3384,8 +3381,8 @@ static void scorpion_summon_collide(void) {
     float distance_x;
     float distance_z;
 
-    delta_x = his_obj->pos.value.x - plyr_pdata->summon_position_x;
-    delta_z = his_obj->pos.value.z - plyr_pdata->summon_position_z;
+    delta_x = his_obj->pos.value.x - plyr_pdata->my_float_1;
+    delta_z = his_obj->pos.value.z - plyr_pdata->my_float_2;
     distance_x = delta_x * delta_x;
     distance_z = delta_z * delta_z;
     if (his_pdata->state_flags.projectile_invulnerable != 1) {
@@ -3400,8 +3397,8 @@ static void scorpion_summon_collide(void) {
 }
 
 static void scorpion_summon_read(void) {
-    plyr_pdata->summon_position_x = his_obj->pos.value.x;
-    plyr_pdata->summon_position_z = his_obj->pos.value.z;
+    plyr_pdata->my_float_1 = his_obj->pos.value.x;
+    plyr_pdata->my_float_2 = his_obj->pos.value.z;
 }
 
 static void tremor_collision_check(void) {
@@ -3438,17 +3435,17 @@ int disable_impale_check(void) {
 }
 
 void set_my_float_1(float value) {
-    plyr_pdata->summon_position_x = value;
+    plyr_pdata->my_float_1 = value;
 }
 
 void set_jump_towards_velocities(void) {
     Vec direction;
 
     uv_to_opponent(&direction);
-    plyr_obj->pos_vel.x = 0.03f * direction.x;
-    plyr_obj->pos_vel.z = 0.03f * direction.z;
+    plyr_obj->pos_vel.value.x = 0.03f * direction.x;
+    plyr_obj->pos_vel.value.z = 0.03f * direction.z;
     xfer_proc(plyr_anim_proc, p_animate);
-    plyr_obj->pos_vel.y = 0.11f;
+    plyr_obj->pos_vel.value.y = 0.11f;
     plyr_obj->gravity = -0.007f;
 }
 
@@ -3585,7 +3582,7 @@ static inline void face_opponent_for_reverse_roll(void) {
             his_obj->pos.value.x - plyr_obj->pos.value.x,
             his_obj->pos.value.z - plyr_obj->pos.value.z);
     }
-    plyr_obj->ang.y = angle;
+    plyr_obj->ang.value.y = angle;
     init_ground_move();
 }
 
@@ -3765,7 +3762,7 @@ float back_to_crouch(void) {
     ejb_anim_advance_to_frame(plyr_anim_pdata, 12.0f);
     transition_to_anim_script(
         plyr_anim_pdata,
-        plyr_pdata->fighter_definition->duck_animation,
+        plyr_pdata->fighter_definition->animation_data[STYLE_ANI_DUCK],
         0, 0.1f);
     ejb_sleep_ticks(1.0f);
     xfer_proc(plyr_anim_proc, p_animate);
@@ -3881,9 +3878,9 @@ void back_to_normal(void) {
     plyr_pdata->attack_region = 0x10;
     plyr_pdata->pending_reaction = 0xFFFF;
     plyr_pdata->weapon_impact = 0;
-    plyr_pdata->summon_position_x = 0.0f;
-    plyr_pdata->summon_position_z = 0.0f;
-    plyr_pdata->summon_position_y = 0.0f;
+    plyr_pdata->my_float_1 = 0.0f;
+    plyr_pdata->my_float_2 = 0.0f;
+    plyr_pdata->my_float_3 = 0.0f;
     plyr_pdata->strafe_direction = 0;
     plyr_pdata->attack_type = 0;
     if (plyr_pdata->state_flags.frozen) {
@@ -3902,9 +3899,9 @@ void back_to_normal(void) {
     plyr_pdata->reaction_hit_count = 0;
     plyr_pdata->combo_hit_count = 0;
     plyr_pdata->combo_flags = 0;
-    plyr_pdata->script_exit_value_int = 0;
-    plyr_pdata->script_exit_args[0] = 0;
-    plyr_pdata->script_exit_args[1] = 0;
+    plyr_pdata->my_int_1 = 0;
+    plyr_pdata->my_int_2 = 0;
+    plyr_pdata->my_int_3 = 0;
     plyr_pdata->collision_disabled = 0;
     plyr_pdata->push_blocked = 0;
     plyr_pdata->field_234 = 0;
@@ -4129,12 +4126,12 @@ static void start_impale_bleeding(void) {
 void scale_me_normal(void) {
     ScalePdata* scale_pdata;
 
-    scale_pdata = MK_HDR_LIVE(plyr_pdata->scale_pdata, plyr_pdata->scale_pdata_instance);
+    scale_pdata = MK_LIVE(plyr_pdata->scale_pdata, plyr_pdata->scale_pdata_instance);
     if (scale_pdata == 0) {
         return;
     }
 
-    scale_pdata->prior_scale = plyr_obj->scale;
+    scale_pdata->prior_scale = plyr_obj->scale.value;
     scale_pdata->script_start = scale_script_normal;
     scale_pdata->script = scale_script_normal;
     scale_pdata->elapsed = 0.0f;
@@ -4146,7 +4143,7 @@ void set_anim_hiframe(float frame) {
 
 void plyr_rotate_obj_y180(void) {
     plyr_anim_pdata->flags |= 0x1000;
-    plyr_obj->ang.y += 3.1415927f;
+    plyr_obj->ang.value.y += 3.1415927f;
 }
 
 void init_debug_variables(void) {

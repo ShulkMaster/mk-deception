@@ -80,7 +80,7 @@ static inline float tightrope_projection(const MkObj* object) {
 
 static void destroy_obstacle(ArenaObstacle* obstacle) {
     if (obstacle->hdr.instance != 0) {
-        obstacle->hdr.typed_vtbl->destroy(&obstacle->hdr);
+        obstacle->hdr.vtbl->destroy(&obstacle->hdr);
     }
 }
 
@@ -366,13 +366,13 @@ float dist_behind_me(void) {
     Vec direction;
     float distance;
 
-    object = MK_HDR_LIVE(plyr_pdata->tracked_obj.obj, plyr_pdata->tracked_obj.instance);
+    object = MK_LIVE(plyr_pdata->tracked_obj.obj, plyr_pdata->tracked_obj.instance);
 
     if (object == 0) {
         return 0.0f;
     }
 
-    uv_from_angle_y(&direction, object->ang.y + 3.1415927f);
+    uv_from_angle_y(&direction, object->ang.value.y + 3.1415927f);
     distance =
         dist_from_plyr_pos_to_arena_edge(&object->pos.value, &direction);
     if (distance < 0.0f) {
@@ -490,7 +490,7 @@ void uv_to_opponent(Vec* direction) {
 Vec tightrope_uv;
 
 void start_constrain_proc(void) {
-    MkProcInitFlags proc_flags;
+    MkProcFlags proc_flags;
 
     proc_flags.value = 0;
     if (find_mkproc_pid(CONSTRAIN_PLAYERS_PROC_PID) == 0) {
@@ -549,11 +549,11 @@ static void keep_players_facing_opponent(void) {
         delta_z =
             CONSTRAIN_P2_OBJECT->pos.value.z - CONSTRAIN_P1_OBJECT->pos.value.z;
         if (CONSTRAIN_P1_OBJECT->flags.face_opponent) {
-            CONSTRAIN_P1_OBJECT->ang.y =
+            CONSTRAIN_P1_OBJECT->ang.value.y =
                 gxMathArcTanYX(delta_x, delta_z);
         }
         if (CONSTRAIN_P2_OBJECT->flags.face_opponent) {
-            CONSTRAIN_P2_OBJECT->ang.y =
+            CONSTRAIN_P2_OBJECT->ang.value.y =
                 gxMathArcTanYX(-delta_x, -delta_z);
         }
     }
@@ -595,7 +595,7 @@ static void ground_players(void) {
     if (CONSTRAIN_P1_OBJECT != 0) {
         pdata = g_game_info.plyr0.pdata;
         if (pdata->sidekick_available != 0) {
-            sidekick = MK_HDR_LIVE(pdata->sidekick_obj, pdata->sidekick_instance);
+            sidekick = MK_LIVE(pdata->sidekick.obj, pdata->sidekick.instance);
 
             if (sidekick->flags.launched) {
                 ground_me(sidekick);
@@ -606,7 +606,7 @@ static void ground_players(void) {
     if (CONSTRAIN_P2_OBJECT != 0) {
         pdata = g_game_info.plyr1.pdata;
         if (pdata->sidekick_available != 0) {
-            sidekick = MK_HDR_LIVE(pdata->sidekick_obj, pdata->sidekick_instance);
+            sidekick = MK_LIVE(pdata->sidekick.obj, pdata->sidekick.instance);
 
             if (sidekick->flags.launched) {
                 ground_me(sidekick);

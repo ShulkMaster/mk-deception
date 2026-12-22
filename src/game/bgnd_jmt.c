@@ -2,6 +2,7 @@
 #include "runtime/anim_api_ext.h"
 #include "game/bgnd_jmt.h"
 #include "game/bgnd.h"
+#include "game/vect_macros.h"
 #include "math/gxMat.h"
 #include "math/gxMath.h"
 #include "math/mk_math.h"
@@ -276,8 +277,8 @@ static float p_watch_cliffs(void) {
         cmdscript_setup_execution(g_game_info.cmdscript, 0x25);
         cmdscript_execute(g_game_info.cmdscript);
         active_cmdscript = previous_script;
-        if (script->instance != 0) {
-            ((int (*)(CmdScript*))script->vtbl->destroy)(script);
+        if (script->hdr.instance != 0) {
+            ((int (*)(CmdScript*))script->hdr.vtbl->destroy)(script);
         }
     }
     return 1.0f;
@@ -356,7 +357,7 @@ static float p_watch_shadow(void) {
     blend = height / 4.5f;
     angles.x =
         1.5707964f * blend + 0.7853982f * (1.0f - blend);
-    UpdateShadowCameraLightSource(&angles.x);
+    UpdateShadowCameraLightSource(&angles);
     return 1.0f;
 }
 
@@ -702,7 +703,7 @@ void mks_set_sin_update_by_group(
 }
 
 void start_sobj_ctrl_proc(void) {
-    MkProcInitFlags flags;
+    MkProcFlags flags;
     MkProc* proc;
 
     if (sobj_ctrl_proc_item.proc != 0) {
@@ -716,7 +717,7 @@ void start_sobj_ctrl_proc(void) {
         g_delay_rnd = 0;
         g_ticks_delay = 0;
         sobj_ctrl_proc_item.proc = proc;
-        sobj_ctrl_proc_item.instance = proc->instance;
+        sobj_ctrl_proc_item.instance = proc->hdr.instance;
         if (g_game_info.bgnd_obj != 0) {
             mk_insert(&proc->hdr, &g_game_info.bgnd_obj->child_list);
         }
@@ -727,7 +728,7 @@ void destroy_sobj_ctrl_proc(void) {
     MkProc* proc;
 
     proc = MK_LIVE(sobj_ctrl_proc_item.proc, sobj_ctrl_proc_item.instance);
-    if (proc != 0 && proc->instance != 0) {
+    if (proc != 0 && proc->hdr.instance != 0) {
         proc->vtbl->destroy(proc);
     }
     sobj_ctrl_proc_item.proc = 0;
@@ -852,7 +853,7 @@ static void obj_ctrl_update(struct BgndUpdateData* update) {
                     hide_sobj(update->object);
                 }
                 if (update->hdr.instance != 0) {
-                    update->hdr.typed_vtbl->destroy(&update->hdr);
+                    update->hdr.vtbl->destroy(&update->hdr);
                 }
             }
         }
@@ -899,7 +900,7 @@ static void update_func_shadow_scale(struct BgndUpdateData* update, int index) {
             hide_sobj(object);
         }
         if (update->hdr.instance != 0) {
-            update->hdr.typed_vtbl->destroy(&update->hdr);
+            update->hdr.vtbl->destroy(&update->hdr);
         }
         return;
     }
@@ -989,9 +990,7 @@ static void update_func_fall(struct BgndUpdateData* update, int index) {
         return;
     }
 
-    movement.x = update_seconds_per_frame * update->commands[index].slot.direction.x;
-    movement.y = update_seconds_per_frame * update->commands[index].slot.direction.y;
-    movement.z = update_seconds_per_frame * update->commands[index].slot.direction.z;
+    GX_VECT_SCALE(&movement, &update->commands[index].slot.direction, update_seconds_per_frame);
     object->pos.x += movement.x;
     object->pos.y += movement.y;
     object->pos.z += movement.z;
@@ -1164,7 +1163,7 @@ void bgnd_preload_obj_attach_rope(int model_index) {
 }
 
 void start_rope_proc(void) {
-    MkProcInitFlags flags;
+    MkProcFlags flags;
     MkProc* proc;
 
     if (rope_proc_item.proc != 0) {
@@ -1176,7 +1175,7 @@ void start_rope_proc(void) {
     proc = create_mkproc(0x16, proc, 0xB003, p_rope, 0);
     if (proc != 0) {
         rope_proc_item.proc = proc;
-        rope_proc_item.instance = proc->instance;
+        rope_proc_item.instance = proc->hdr.instance;
         if (g_game_info.bgnd_obj != 0) {
             mk_insert(&proc->hdr, &g_game_info.bgnd_obj->child_list);
         }
@@ -1445,9 +1444,7 @@ static void rope_controller_update(struct RopeControllerData* rope) {
                 }
             }
 
-            segment->velocity.x *= segment->velocity_scale;
-            segment->velocity.y *= segment->velocity_scale;
-            segment->velocity.z *= segment->velocity_scale;
+            GX_VECT_SCALE(&segment->velocity, &segment->velocity, segment->velocity_scale);
         }
 
         bone->parent_matrix->pos.x =

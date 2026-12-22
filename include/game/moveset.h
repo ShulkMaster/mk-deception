@@ -76,68 +76,56 @@ typedef struct PlyrMirrorSlots {
     PlyrWeaponMirrorSlot weapon[PLYR_WEAPON_SLOT_COUNT];
 } PlyrMirrorSlots;
 
+enum StyleAnimation {
+    STYLE_ANI_DUCK_EXIT,
+    STYLE_ANI_WALK_FORWARD_START,
+    STYLE_ANI_WALK_BACKWARD_START,
+    STYLE_ANI_STRAFE_LEFT_START,
+    STYLE_ANI_STRAFE_RIGHT_START,
+    STYLE_ANI_WALK_FORWARD_LOOP,
+    STYLE_ANI_WALK_BACKWARD_LOOP,
+    STYLE_ANI_STRAFE_LEFT_LOOP,
+    STYLE_ANI_STRAFE_RIGHT_LOOP,
+    STYLE_ANI_WEAPON_BLOCK,
+    STYLE_ANI_WEAPON_BLOCK_LOOP,
+    STYLE_ANI_DUCK_BLOCK_INTRO = 13,
+    STYLE_ANI_DUCK_BLOCK,
+    STYLE_ANI_WEAPON_BLOCK_REACTION,
+    STYLE_ANI_DUCK = 20,
+    STYLE_ANI_SPEAR_THROW_START = 32,
+    STYLE_ANI_SPEAR_THROW_LOOP,
+    STYLE_ANI_SPEAR_THROW_END,
+    STYLE_ANI_SPEAR_HIT,
+    STYLE_ANI_SPEAR_TUG_START,
+    STYLE_ANI_SPEAR_TUG_LOOP,
+    STYLE_ANI_SPEAR_TUG_END,
+    STYLE_ANI_ALTERNATE_FIRST = 57,
+    STYLE_ANI_JUDO_THROW_REACTION = 57,
+    STYLE_ANI_WEAPON_REST = 77,
+    STYLE_ANI_COUNT
+};
+
 typedef struct GlobalMoveset {
     int fighter_id;
     PlyrStyleDefinition* definition;
     ScriptSlot* cmo;
     PlyrMirrorSlots mirror_slots;
-    ScreenObj* style_sign;
-    unsigned int style_sign_instance;
-    union {
-        AnimScript* animation_data[78];
-        struct {
-            AnimScript* duck_exit_animation;
-            AnimScript* walk_forward_start;
-            AnimScript* walk_backward_start;
-            AnimScript* strafe_left_start;
-            AnimScript* strafe_right_start;
-            AnimScript* walk_forward_loop;
-            AnimScript* walk_backward_loop;
-            AnimScript* strafe_left_loop;
-            AnimScript* strafe_right_loop;
-            AnimScript* weapon_block_animation;
-            AnimScript* weapon_block_loop;
-            AnimScript* animations_A0[2];
-            AnimScript* duck_block_intro;
-            AnimScript* duck_block_animation;
-            AnimScript* weapon_block_reaction;
-            AnimScript* animations_B4[4];
-            AnimScript* duck_animation;
-            AnimScript* animations_C8[11];
-            AnimScript* spear_throw_start;
-            AnimScript* spear_throw_loop;
-            AnimScript* spear_throw_end;
-            AnimScript* spear_hit;
-            AnimScript* spear_tug_start;
-            AnimScript* spear_tug_loop;
-            AnimScript* spear_tug_end;
-            AnimScript* animations_110[18];
-            union {
-                AnimScript* alternate_animations[21];
-                struct {
-                    AnimScript* judo_throw_reaction;
-                    AnimScript* animations_15C[19];
-                    AnimScript* weapon_rest_animation;
-                };
-            };
-        };
-    };
+    ScreenObjLatch style_sign;
+    AnimScript* animation_data[STYLE_ANI_COUNT];
 } GlobalMoveset;
 
 
 #ifdef VERSION_GQNE5D
 RETAIL_LAYOUT_CHECK(GlobalMovesetSizeCheck, sizeof(GlobalMoveset) == 0x1AC);
 #ifndef __cplusplus
-RETAIL_LAYOUT_CHECK(GlobalMovesetPrimaryCheck, (unsigned int)&((GlobalMoveset*)0)->duck_exit_animation == 0x74);
-RETAIL_LAYOUT_CHECK(GlobalMovesetAlternateCheck, (unsigned int)&((GlobalMoveset*)0)->alternate_animations == 0x158);
+RETAIL_LAYOUT_CHECK(GlobalMovesetPrimaryCheck, (unsigned int)&((GlobalMoveset*)0)->animation_data[STYLE_ANI_DUCK_EXIT] == 0x74);
 #endif
 #endif
 
 #ifdef VERSION_SLUS_208_81
 RETAIL_LAYOUT_CHECK(GlobalMovesetSizeCheck, sizeof(GlobalMoveset) == 0x17C);
 #ifndef __cplusplus
-RETAIL_LAYOUT_CHECK(GlobalMovesetPrimaryCheck, (unsigned int)&((GlobalMoveset*)0)->duck_exit_animation == 0x44);
-RETAIL_LAYOUT_CHECK(GlobalMovesetAlternateCheck, (unsigned int)&((GlobalMoveset*)0)->alternate_animations == 0x128);
+RETAIL_LAYOUT_CHECK(GlobalMovesetPrimaryCheck, (unsigned int)&((GlobalMoveset*)0)->animation_data[STYLE_ANI_DUCK_EXIT] == 0x44);
 #endif
 #endif
 
