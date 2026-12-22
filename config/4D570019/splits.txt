@@ -21,100 +21,202 @@ Sections:
 	dspimage   type:rodata align:16 start:0x0064C480 end:0x00650D30
 
 acb.o:
-	.text       start:0x00011220 end:0x000115B0
+	.text       start:0x00011190 end:0x00011910
+
+ai.o:
+	.text       start:0x00011980 end:0x000229E0
+
+anims.o:
+	.text       start:0x000229E0 end:0x00022B80
+
+asset.o:
+	.text       start:0x00022B80 end:0x00023FD0
 
 attract.o:
-	.text       start:0x00024760 end:0x00024930
+	.text       start:0x00024290 end:0x00024F30
 
 bgnd.o:
-	.text       start:0x00027330 end:0x00038E50
+	.text       start:0x00025020 end:0x00040AD0
+
+bgnd_jmt.o:
+	.text       start:0x00041B90 end:0x00044410
 
 bgnd_jtb.o:
-	.text       start:0x00044970 end:0x00045730
+	.text       start:0x000445B0 end:0x00046CE0
 
 bgnd_mab.o:
-	.text       start:0x00046D50 end:0x00049C30
+	.text       start:0x00046CE0 end:0x0004A330
+
+bgnd_nbc.o:
+	.text       start:0x0004A330 end:0x0004A500
 
 blood.o:
-	.text       start:0x0004C940 end:0x0004E3B0
+	.text       start:0x0004A550 end:0x0004E950
+
+cam.o:
+	.text       start:0x0004E970 end:0x0005A240
+
+cloth.o:
+	.text       start:0x0005A430 end:0x0005F040
+
+collision.o:
+	.text       start:0x0005F040 end:0x000688D0
+
+constrain.o:
+	.text       start:0x000688D0 end:0x0006A200
 
 controller.o:
-	.text       start:0x0006A7D0 end:0x0006A9A0
+	.text       start:0x0006A200 end:0x0006B820
 
 disc_error.o:
-	.text       start:0x0006B960 end:0x0006B980
+	.text       start:0x0006B880 end:0x0006B980
 
 display.o:
-	.text       start:0x0006D100 end:0x0006D240
+	.text       start:0x0006BC60 end:0x0006D9D0
+
+ejb.o:
+	.text       start:0x0006D9D0 end:0x00075B70
 
 ending.o:
-	.text       start:0x00075BF0 end:0x00076B90
+	.text       start:0x00075B70 end:0x00076F70
+
+fast_rw.o:
+	.text       start:0x00077010 end:0x00077040
 
 fatality.o:
-	.text       start:0x0007B440 end:0x0007E660
+	.text       start:0x00077630 end:0x0007E660
+
+fog.o:
+	.text       start:0x0007EA50 end:0x0007EB70
+
+fonts.o:
+	.text       start:0x0007EB70 end:0x0007F4F0
 
 fx.o:
-	.text       start:0x0007F610 end:0x00080100
+	.text       start:0x0007F610 end:0x00081F20
 
 game.o:
-	.text       start:0x000821A0 end:0x00086BD0
+	.text       start:0x00081F60 end:0x000870A0
+
+hashtable.o:
+	.text       start:0x00087100 end:0x000875D0
+
+image.o:
+	.text       start:0x000875D0 end:0x00088CB0
+
+instance.o:
+	.text       start:0x00088D20 end:0x00089D30
+
+io.o:
+	.text       start:0x00089D30 end:0x0008B4E0
 
 jab.o:
-	.text       start:0x0008B520 end:0x0008F180
+	.text       start:0x0008B630 end:0x0008FFA0
 
 jdn.o:
-	.text       start:0x000900F0 end:0x00090490
+	.text       start:0x0008FFA0 end:0x00091170
 
 jmt.o:
-	.text       start:0x000964D0 end:0x00097F20
+	.text       start:0x00094590 end:0x00098780
+
+joy.o:
+	.text       start:0x00098790 end:0x00099830
 
 konquest.o:
-	.text       start:0x000998E0 end:0x000B6CF0
+	.text       start:0x00099880 end:0x000B7010
 
 konquest_interior.o:
-	.text       start:0x000B7010 end:0x000B82A0
+	.text       start:0x000B7010 end:0x000B8BC0
 
 konquest_items.o:
-	.text       start:0x000B9200 end:0x000B9280
+	.text       start:0x000B8BC0 end:0x000B95A0
 
 konquest_missions.o:
-	.text       start:0x000B97C0 end:0x000C12A0
+	.text       start:0x000B95A0 end:0x000C2080
 
 konquest_nav.o:
-	.text       start:0x000C2080 end:0x000C2150
+	.text       start:0x000C2080 end:0x000C36D0
 
 konquest_npc.o:
-	.text       start:0x000C97C0 end:0x000D2870
+	.text       start:0x000C36D0 end:0x000D29A0
+
+konquest_save.o:
+	.text       start:0x000D2A70 end:0x000D3C10
+
+konquest_time.o:
+	.text       start:0x000D3C10 end:0x000D4F20
 
 krypt.o:
-	.text       start:0x000D79B0 end:0x000DB780
+	.text       start:0x000D4F20 end:0x000DCDE0
 
 ladder.o:
 	.text       start:0x000DCE60 end:0x000DE7E0
 
+light.o:
+	.text       start:0x000DE7E0 end:0x000DFB00
+
+mab.o:
+	.text       start:0x000DFB00 end:0x000DFD70
+
 mcardmsg.o:
-	.text       start:0x000E0430 end:0x000E04E0
+	.text       start:0x000E0240 end:0x000E0670
+
+memcard.o:
+	.text       start:0x000E0940 end:0x000E2350
 
 menu.o:
-	.text       start:0x000E3C30 end:0x000E4F90
+	.text       start:0x000E3D70 end:0x000E57A0
 
 minigames.o:
-	.text       start:0x000E6DF0 end:0x000F44C0
+	.text       start:0x000E65D0 end:0x000F90B0
+
+mk_anim.o:
+	.text       start:0x000F9530 end:0x00101290
 
 mk_chess.o:
-	.text       start:0x001018F0 end:0x00122220
+	.text       start:0x00101300 end:0x00129C20
+
+mk_cmdscript.o:
+	.text       start:0x0012A260 end:0x0012CB40
+
+mk_fileinfo.o:
+	.text       start:0x0012CB90 end:0x0012D2F0
+
+mk_hwfile.o:
+	.text       start:0x0012D3A0 end:0x0012DD10
 
 mk_math.o:
-	.text       start:0x0012F080 end:0x001301F0
+	.text       start:0x0012DD10 end:0x001302C0
+
+mk_mem.o:
+	.text       start:0x001302C0 end:0x00130410
 
 mk_obj.o:
-	.text       start:0x00130EE0 end:0x00131A90
+	.text       start:0x00130430 end:0x00138250
+
+mk_particle.o:
+	.text       start:0x001382E0 end:0x00139D40
+
+mk_pdata.o:
+	.text       start:0x00139D40 end:0x00139FB0
+
+mk_pebble.o:
+	.text       start:0x00139FB0 end:0x0013A7F0
+
+mk_plugins.o:
+	.text       start:0x0013A890 end:0x0013B480
+
+mk_render.o:
+	.text       start:0x0013CDC0 end:0x0013D1B0
 
 mk_struct.o:
-	.text       start:0x0013D5A0 end:0x0013D740
+	.text       start:0x0013D5A0 end:0x0013E200
 
 moves.o:
-	.text       start:0x0013E770 end:0x00142CC0
+	.text       start:0x0013E260 end:0x0014BDB0
+
+mtRand2.o:
+	.text       start:0x0014BDB0 end:0x0014C050
 
 mwFileGlue.o:
 	.text       start:0x0014C080 end:0x0014C190
@@ -122,56 +224,107 @@ mwFileGlue.o:
 mwScreenEngineGlue.o:
 	.text       start:0x0014C690 end:0x001599D0
 
+nbc.o:
+	.text       start:0x0015BBF0 end:0x0015BEE0
+
 ncs.o:
-	.text       start:0x0015E160 end:0x0015ECB0
+	.text       start:0x0015BF70 end:0x00163560
 
 nis.o:
-	.text       start:0x00163960 end:0x00163EC0
+	.text       start:0x00163560 end:0x00163EC0
+
+pfxscript.o:
+	.text       start:0x00164470 end:0x001693B0
 
 plyr.o:
-	.text       start:0x0016AC30 end:0x0016E540
+	.text       start:0x001693B0 end:0x001702F0
 
 plyrprofile.o:
-	.text       start:0x001712B0 end:0x00174DF0
+	.text       start:0x00170A10 end:0x00175B90
+
+projectile.o:
+	.text       start:0x00175B90 end:0x00179A60
 
 pselect.o:
-	.text       start:0x0017AFA0 end:0x0017C4C0
+	.text       start:0x00179D70 end:0x0017DAA0
 
 pwrbar.o:
-	.text       start:0x0017DAA0 end:0x0017E3F0
+	.text       start:0x0017DAA0 end:0x00180EE0
 
 pz_fatality.o:
-	.text       start:0x001810B0 end:0x0018BA10
+	.text       start:0x00180EE0 end:0x0018C120
 
 pz_fighters.o:
-	.text       start:0x0018D680 end:0x00192920
+	.text       start:0x0018C120 end:0x001929A0
 
 pz_moves.o:
-	.text       start:0x00193820 end:0x0019A0F0
+	.text       start:0x00193570 end:0x0019A2F0
 
 reactions.o:
-	.text       start:0x0019FC60 end:0x0019FFB0
+	.text       start:0x0019A370 end:0x001A05D0
 
 script_functions.o:
-	.text       start:0x001A2AA0 end:0x001A2AD0
+	.text       start:0x001A0810 end:0x001B2FD0
 
 section.o:
 	.text       start:0x001B3170 end:0x001B3210
 
+section_slot_file.o:
+	.text       start:0x001B3220 end:0x001B3D10
+
+settings.o:
+	.text       start:0x001B3DC0 end:0x001B46B0
+
 shadow.o:
-	.text       start:0x001B5120 end:0x001B5380
+	.text       start:0x001B46B0 end:0x001B68C0
+
+sound.o:
+	.text       start:0x001B68D0 end:0x001B8DB0
+
+specular.o:
+	.text       start:0x001B8E30 end:0x001B9AC0
+
+switch.o:
+	.text       start:0x001B9B10 end:0x001BAD20
+
+tga.o:
+	.text       start:0x001BB640 end:0x001BB900
 
 utils.o:
-	.text       start:0x001BBDE0 end:0x001BF330
+	.text       start:0x001BB900 end:0x001BF6F0
+
+weapon.o:
+	.text       start:0x001BF6F0 end:0x001C19A0
 
 mwMem.o:
-	.text       start:0x001DDB10 end:0x001DDC40
+	.text       start:0x001DCD20 end:0x001DE880
 
 mwMemDebug.o:
-	.text       start:0x001DE880 end:0x001DE8C0
+	.text       start:0x001DE880 end:0x001DE8A0
+
+mwMemFixed.o:
+	.text       start:0x001DE8C0 end:0x001DEFA0
+
+mwMemHdrless.o:
+	.text       start:0x001DF130 end:0x001DF230
 
 mwMemHeap.o:
-	.text       start:0x001DF4F0 end:0x001E0130
+	.text       start:0x001DF920 end:0x001E0130
+
+mwMemNormal.o:
+	.text       start:0x001E0270 end:0x001E1070
+
+mwMemPriv.o:
+	.text       start:0x001E11C0 end:0x001E1550
+
+gxMat.o:
+	.text       start:0x001E1550 end:0x001E1B90
+
+gxMath.o:
+	.text       start:0x001E1B90 end:0x001E2480
+
+gxQuat.o:
+	.text       start:0x001E2480 end:0x001E24E0
 
 MkMovies.o:
 	.text       start:0x001E2EC0 end:0x001E2F40

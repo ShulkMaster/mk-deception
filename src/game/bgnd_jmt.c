@@ -15,6 +15,8 @@
 #include "runtime/cstring.h"
 #include "runtime/mk_vtbl.h"
 
+#define BGND_CLIFF_WATCH_PROC_PID 0xB010
+
 struct BgndDamageState {
     float wait_ticks;
     int cliff_index;
@@ -141,12 +143,12 @@ void start_cliff_watcher(float wait_ticks) {
     MkProc* proc;
 
     pdata = 0;
-    if (find_mkproc_pid(0xB010) != 0) {
+    if (find_mkproc_pid(BGND_CLIFF_WATCH_PROC_PID) != 0) {
         return;
     }
 
     proc = _create_mkproc_generic_tinystack(
-        0xB010, 0x1F, p_watch_cliffs, sizeof(*pdata), &pdata);
+        BGND_CLIFF_WATCH_PROC_PID, 0x1F, p_watch_cliffs, sizeof(*pdata), &pdata);
     if (proc == 0) {
         return;
     }
@@ -167,7 +169,7 @@ static struct BgndDamagePdata* get_cliff_watcher_pdata(void) {
     MkProc* proc;
     struct BgndDamagePdata* pdata;
 
-    proc = find_mkproc_pid(0xB010);
+    proc = find_mkproc_pid(BGND_CLIFF_WATCH_PROC_PID);
     if (proc == 0) {
         pdata = 0;
     } else {

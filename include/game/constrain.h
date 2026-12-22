@@ -5,6 +5,8 @@
 #include "math/gxVect.h"
 #include "runtime/mk_struct.h"
 
+#define CONSTRAIN_PLAYERS_PROC_PID 0x1003
+
 extern Vec tightrope_perp_uv;
 
 struct PlyrPdata;

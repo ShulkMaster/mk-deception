@@ -77,19 +77,15 @@ static mwFile* async_to_mwFile(MkHwFileRequest* request) {
     return request->mwFile;
 }
 
-static inline void internal_wait_for_completion(void** command) {
-    mwFileAsyncResult result;
-
-    if (command != 0) {
-        if (*command != 0) {
-            while (*command != 0 &&
-                   !mwFileIsCommandCompleted(*command, &result)) {
-                if (aproc != 0 && aproc->stack_top != 0) {
-                    _mkproc_sleep_ticks = 1.0f;
-                    aproc->vtbl->sleep();
-                } else {
-                    mwFileTick();
-                }
+static inline void internal_wait_for_completion(void** command,
+                                                mwFileAsyncResult* result) {
+    if (command && *command && result) {
+        while (*command != 0 && !mwFileIsCommandCompleted(*command, result)) {
+            if (aproc != 0 && aproc->stack_top != 0) {
+                _mkproc_sleep_ticks = 1.0f;
+                aproc->vtbl->sleep();
+            } else {
+                mwFileTick();
             }
         }
     }
@@ -143,7 +139,9 @@ static inline void hwfile_pool_release(MkHwFileHandlePool* pool,
     }
 }
 
-MkHwFileRequest* mk_hwfile_open(const char* path, const char* mode) {
+static inline MkHwFileRequest* mk_hwfile_open_async_withcallback(
+    const char* path, const char* mode, MkHwFileOpenCallback callback,
+    void* callback_arg) {
     char path_buffer[256];
     MkHwFileRequest* request;
 
@@ -161,8 +159,8 @@ MkHwFileRequest* mk_hwfile_open(const char* path, const char* mode) {
             request = 0;
         } else {
             memset(request, 0, sizeof(*request));
-            request->lateOpenCallback = 0;
-            request->lateOpenCallbackArg = 0;
+            request->lateOpenCallback = callback;
+            request->lateOpenCallbackArg = callback_arg;
             request->openCommand = mwFileOpenAsync(
                 path_buffer, mwFileOpenModeToFlags(mode), open_callback, request);
             if (request->openCommand == 0) {
@@ -174,10 +172,13 @@ MkHwFileRequest* mk_hwfile_open(const char* path, const char* mode) {
     return request;
 }
 
+MkHwFileRequest* mk_hwfile_open(const char* path, const char* mode) {
+    return mk_hwfile_open_async_withcallback(path, mode, 0, 0);
+}
+
 int mk_hwfile_read(MkHwFileRequest* request, void* buffer, int length) {
-    mwFileCommand* command;
+    void* command;
     mwFileAsyncResult result;
-    mwFileCommand** saved_command = &command;
     int bytes;
 
     if (buffer == 0) {
@@ -194,18 +195,9 @@ int mk_hwfile_read(MkHwFileRequest* request, void* buffer, int length) {
     if (command == 0) {
         return -1;
     }
+    internal_wait_for_completion(&command, &result);
     if (command != 0) {
-        while (command != 0 && !mwFileIsCommandCompleted(command, &result)) {
-            if (aproc != 0 && aproc->stack_top != 0) {
-                _mkproc_sleep_ticks = 1.0f;
-                aproc->vtbl->sleep();
-            } else {
-                mwFileTick();
-            }
-        }
-    }
-    if (command != 0) {
-        mwFileFreeCommand(*saved_command);
+        mwFileFreeCommand(command);
     }
     if (result.error != 0) {
         return -1;
@@ -289,11 +281,15 @@ void mk_hwfile_close(MkHwFileRequest* request) {
 }
 
 void mk_hwfile_wait_for_completion_or_null_request(void** command) {
-    internal_wait_for_completion(command);
+    mwFileAsyncResult result;
+
+    internal_wait_for_completion(command, &result);
 }
 
 void mk_hwfile_wait_for_completion(void** command) {
-    internal_wait_for_completion(command);
+    mwFileAsyncResult result;
+
+    internal_wait_for_completion(command, &result);
 }
 
 void mk_hwfile_free_request(void* command) {

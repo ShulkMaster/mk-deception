@@ -4,6 +4,41 @@
 typedef struct MkObj MkObj;
 struct PuzzleProjectile;
 
+typedef enum PuzzleReaction {
+    PZ_REACT_FIREBALL = 0x04,
+    PZ_REACT_BLOCK_HI = 0x05,
+    PZ_REACT_BLOCK_LO = 0x06,
+    PZ_REACT_UPPERCUT = 0x08,
+    PZ_REACT_DIZZY_PUNCH = 0x11,
+    PZ_REACT_STEP_THROW = 0x12,
+    PZ_REACT_SHOVE = 0x14,
+    PZ_REACT_MEDIUM_SHOVE = 0x16,
+    PZ_REACT_HUGE_SHOVE = 0x17,
+    PZ_REACT_SOLID_KICK = 0x18,
+    PZ_REACT_SHOWOFF_PUNCH = 0x1D,
+    PZ_REACT_FOOTSTOMP = 0x20,
+    PZ_REACT_ALMOST_IN_GRINDER = 0x21,
+    PZ_REACT_SPEAR_TUG = 0x23,
+    PZ_REACT_LARGE_SHOVE = 0x24,
+    PZ_REACT_SUPERMAN = 0x27,
+    PZ_REACT_PROPELL = 0x29,
+    PZ_REACT_LIGHT_PROPELL = 0x2B,
+    PZ_REACT_PRESENT = 0x2D,
+    PZ_REACT_GET_TO_POINT = 0x38,
+} PuzzleReaction;
+
+typedef enum PuzzleSharedScript {
+    PZ_SHARED_SCRIPT_TAUNT = 0x30,
+    PZ_SHARED_SCRIPT_POINT = 0x31,
+    PZ_SHARED_SCRIPT_DISTRACT_AND_HIT = 0x32,
+    PZ_SHARED_SCRIPT_POINT_NO_SPACE_CHECK = 0x33,
+    PZ_SHARED_SCRIPT_R_COMING_DOWN = 0x34,
+    PZ_SHARED_SCRIPT_POINT_REACTION_NO_SPACE = 0x36,
+    PZ_SHARED_SCRIPT_GIVE_PRESENT = 0x37,
+    PZ_SHARED_SCRIPT_BOMB_REACTION_FAR = 0x44,
+    PZ_SHARED_SCRIPT_BOMB_REACTION_NEAR = 0x45,
+} PuzzleSharedScript;
+
 float pz_fighter_laugh(void);
 float pz_fighter_whatever2(void);
 void pz_fighter_shaking(void);
@@ -98,5 +133,12 @@ float pz_fighter_clear_out_external_forces(void);
 void pz_fighter_clear_out_all_external_forces(MkObj* fighter);
 
 extern struct PuzzleProjectile* g_global_projectile;
+
+float pz_fighter_perform_forced_scripted_move(void);
+float pz_fighter_perform_forced_relief_move(void);
+float pz_fighter_perform_forced_peak_move(void);
+float pz_fighter_perform_forced_ohno_move(void);
+float pz_fighter_perform_forced_ohyeah_move(void);
+float pz_fighter_perform_forced_super_move_just_enabled(void);
 
 #endif

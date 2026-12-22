@@ -113,7 +113,7 @@ void unhide_kontent_bio_text(void);
 void kill_kontent_bio_text(void);
 void get_gallery_page_number_string(char* out);
 char* get_long_coffin_description(void);
-char* get_coffin_blurb(void);
+const char* get_coffin_blurb(void);
 void create_fullscreen_gallery_image_list(GVTexturePair out, int count);
 void start_loading_kontent_image(void);
 void kontent_set_current_selection(int selection);

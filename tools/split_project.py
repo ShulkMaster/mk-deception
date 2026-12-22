@@ -15,6 +15,7 @@ class SplitObject:
     source: str
     extra_cflags: List[str] = field(default_factory=list)
     progress_category: Optional[str] = None
+    completed: bool = False
 
 
 @dataclass
@@ -156,7 +157,7 @@ def generate_objdiff_config(config: SplitProjectConfig, targets: List[SplitTarge
         else:
             unit["base_path"] = config.base_obj_path(obj).as_posix()
             unit["metadata"] = {
-                "complete": False,
+                "complete": obj.completed,
                 "source_path": str(config.src_dir / obj.source),
                 "auto_generated": False,
             }

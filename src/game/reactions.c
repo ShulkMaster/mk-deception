@@ -205,7 +205,7 @@ static void launch_emitter_at_obj_emit_based_with_offset(
     int bone,
     int use_bone,
     float y_offset) {
-    unsigned int effect;
+    int effect;
     Vec position;
 
     if (player == 0) {
@@ -283,7 +283,7 @@ void general_flash_fx(
 }
 
 static void launch_emitter_at_obj_bid_emit_based_with_offset(
-    unsigned int effect, MkObj* object, int bone, Vec* offset) {
+    int effect, MkObj* object, int bone, Vec* offset) {
     MkPfx* particle;
 
     if (effect != 0) {
@@ -297,7 +297,7 @@ static void launch_emitter_at_obj_bid_emit_based_with_offset(
 
 void fight_fx_blades_clash(PlyrPdata* player) {
     MkObj* blade;
-    unsigned int effect;
+    int effect;
     int bone;
     int player_num;
 
@@ -369,7 +369,7 @@ int reaction_xfer_remote(
             force_air = 1;
         }
     }
-    if (aproc->pid != 0x1002 && aproc->pid != 0x1001) {
+    if (aproc->pid != PLYR2_ID && aproc->pid != PLYR1_ID) {
         return 0;
     }
 
@@ -540,8 +540,8 @@ int reaction_xfer_him(int reaction, float damage_scale, int block_type) {
     }
 
     switch (aproc->pid) {
-    case 0x1001:
-    case 0x1002:
+    case PLYR1_ID:
+    case PLYR2_ID:
         swap_active_plyr_proc();
         break;
     case 0x501D:
@@ -686,13 +686,13 @@ int reaction_xfer_him(int reaction, float damage_scale, int block_type) {
     } else {
         damage_scale *= plyr_pdata->damage_multiplier;
     }
-    if (opponent_proc->pid == 0x1001) {
+    if (opponent_proc->pid == PLYR1_ID) {
         if (check_damage_valid_fc(0, damage_scale) != 0) {
             damage_scale = 0.0f;
         }
         if (mode_of_play == 8) {
             damage_scale =
-                trial_damage_callback(0, block_type, damage_scale);
+                trial_damage_callback(0, damage_scale, block_type);
         }
         boost_source = g_game_info.plyr1.pdata;
         damage_scale *= 0.8f;
@@ -714,7 +714,7 @@ int reaction_xfer_him(int reaction, float damage_scale, int block_type) {
         }
         if (mode_of_play == 8) {
             damage_scale =
-                trial_damage_callback(1, block_type, damage_scale);
+                trial_damage_callback(1, damage_scale, block_type);
         }
         boost_source = g_game_info.plyr0.pdata;
         damage_scale *= 0.8f;
@@ -835,7 +835,7 @@ int reaction_xfer_him(int reaction, float damage_scale, int block_type) {
         }
     }
 
-    if (aproc->pid == 0x1001 || aproc->pid == 0x1002) {
+    if (aproc->pid == PLYR1_ID || aproc->pid == PLYR2_ID) {
         swap_active_plyr_proc();
     } else {
         exit_plyr_proc();
@@ -997,7 +997,7 @@ void damage_him(float amount) {
     float damage;
 
     if (plyr_pdata != 0) {
-        if (aproc->pid == 0x1001) {
+        if (aproc->pid == PLYR1_ID) {
             boost_source = g_game_info.plyr0.pdata;
             damage = amount;
             damage *= 0.8f;
@@ -1032,7 +1032,7 @@ void damage_me(float amount) {
     float damage;
 
     if (plyr_pdata != 0) {
-        if (aproc->pid == 0x1001) {
+        if (aproc->pid == PLYR1_ID) {
             boost_source = g_game_info.plyr1.pdata;
             damage = amount;
             damage *= 0.8f;
@@ -1203,7 +1203,7 @@ static float r_complete_ermac_slam(void) {
     snd_req(0x255);
     snd_req(0x1D7);
     if (plyr_pdata != 0) {
-        if (aproc->pid == 0x1001) {
+        if (aproc->pid == PLYR1_ID) {
             boost_source = g_game_info.plyr1.pdata;
             damage = 0.07f;
             damage *= 0.8f;
@@ -1606,7 +1606,7 @@ static float r_mileena_hit(void) {
     float damage;
 
     if (plyr_pdata != 0) {
-        if (aproc->pid == 0x1001) {
+        if (aproc->pid == PLYR1_ID) {
             boost_source = g_game_info.plyr1.pdata;
             damage = 0.12f;
             damage *= 0.8f;
@@ -2270,7 +2270,7 @@ static float r_esp1_B(void) {
     ani_to_frame_x(19.0f);
     got_hit_fx(4, 9, 1, 0, 0, 0.0f, 0);
     if (plyr_pdata != 0) {
-        if (aproc->pid == 0x1001) {
+        if (aproc->pid == PLYR1_ID) {
             damage = 0.14f;
             damage *= 0.8f;
             if (g_game_info.plyr1.pdata->damage_boost_until >
@@ -2459,7 +2459,7 @@ float r_hit_wall(void) {
     set_my_state(0x601);
     init_air_move_no_aniproc();
     if (plyr_pdata != 0) {
-        if (aproc->pid == 0x1001) {
+        if (aproc->pid == PLYR1_ID) {
             boost_source = g_game_info.plyr1.pdata;
             damage = 0.06f;
             damage *= 0.8f;

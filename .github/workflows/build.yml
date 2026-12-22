@@ -204,13 +204,20 @@ jobs:
         name: SLUS_208.81_report
         path: build/SLUS_208.81
 
+    - name: Download Xbox progress report
+      continue-on-error: true
+      uses: actions/download-artifact@v8
+      with:
+        name: 4D570019_report
+        path: build/4D570019
+
     - name: Build the DeDuck site
       env:
         NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       run: |
         echo "@shulkmaster:registry=https://npm.pkg.github.com" >> ~/.npmrc
         echo "//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}" >> ~/.npmrc
-        npx -y @shulkmaster/deduck@0.4.0 build \
+        npx -y @shulkmaster/deduck@0.5.1 build \
             --config deduck.json \
             --base "/${{ github.event.repository.name }}/" \
             --out _site

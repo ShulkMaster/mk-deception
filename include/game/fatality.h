@@ -30,14 +30,14 @@ int fatality_check_distance(unsigned int action);
 int fatality_boraicho_light_fart_torch(struct MkObj* torch);
 void fire_multi_emitter_pfx_via_tbl(
     const char* name, struct FatalityEmitterBind* table,
-    struct MkObj* object, unsigned int* handles);
-unsigned int pfxhandle_bgnd_spawn_at_sobj_id(
+    struct MkObj* object, int* handles);
+int pfxhandle_bgnd_spawn_at_sobj_id(
     const char* name, unsigned int sobj_id);
-unsigned int pfxhandle_spawn_at_bid_next_bind_render(
-    unsigned int effect, struct MkObj* object, int bone_id);
-unsigned int pfxhandle_spawn_at_bid_next(
-    unsigned int effect, struct MkObj* object, int bone_id);
-unsigned int pfxhandle_spawn_at_bid(
+int pfxhandle_spawn_at_bid_next_bind_render(
+    int effect, struct MkObj* object, int bone_id);
+int pfxhandle_spawn_at_bid_next(
+    int effect, struct MkObj* object, int bone_id);
+int pfxhandle_spawn_at_bid(
     const char* name, struct MkObj* object, int bone_id);
 void start_obj_scalar_proc(struct MkObj* object, Vec* start, Vec* target, Vec* step);
 void sindel_scream_react_sound_start(void);

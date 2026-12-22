@@ -23,6 +23,8 @@
 #include "runtime/cstring.h"
 #include "game/konquest_missions.h"
 
+#define ENDING_SCRIPT_PROC_PID 0x20A0
+
 int char_for_ending = 0x2C;
 static int champion_bad_guys[2] = {0x1D, 0};
 float p_character_ending_sequence(void);
@@ -383,7 +385,7 @@ static void ending_start_script_in_proc_bigstack(ScriptSlot* script, int script_
 
     pdata = 0;
     ending_proc = _create_mkproc_generic_bigstack(
-        0x20A0,
+        ENDING_SCRIPT_PROC_PID,
         0x1F,
         p_ending_script_in_proc,
         sizeof(ScriptProcPdata),
@@ -736,13 +738,13 @@ void run_ending(int fighter) {
         get_script_function_by_name(script, ending_data_table[index].script_function);
     ending_start_script_in_proc_bigstack(script, script_function);
 
-    while (find_mkproc_pid(0x20A0) != 0) {
+    while (find_mkproc_pid(ENDING_SCRIPT_PROC_PID) != 0) {
         if (check_exit_button() != 0) {
             turn_controllers_off();
             fade_to_black(8, 1);
             if (mode_of_play == 5) {
                 turn_controllers_on();
-                destroy_mkprocs_pid(0x20A0);
+                destroy_mkprocs_pid(ENDING_SCRIPT_PROC_PID);
                 destroy_mkprocs_pid(0x9002);
                 snd_stop_all();
                 break;

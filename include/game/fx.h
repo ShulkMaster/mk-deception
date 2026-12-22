@@ -5,6 +5,8 @@
 #include "game/moveset.h"
 #include "runtime/mk_particle.h"
 
+#define YINYANG_LENSFLARE_PID 0x3019
+
 struct FxPfxDefinition {
     unsigned int flags;
     int field_04;

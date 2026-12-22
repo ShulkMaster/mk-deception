@@ -653,7 +653,7 @@ static void _camera_setup_for_custom_orbit_to_relative_point(void) {
     if (npc->animation != 0) {
         camera_set_movement_focus_obj(npc->animation->object);
         camera_set_lookat_focus(npc->animation->object);
-        camera_set_look_mode(8);
+        camera_set_look_mode(CAMERA_LOOK_FOCUS_FIXED_Y_SNAP);
         camera_set_movement_mode(mode);
         camera_set_movement_offset(&movement);
         camera_set_lookat_offset(&lookat);
@@ -686,7 +686,7 @@ static void _camera_set_position_relative_to_npc(void) {
     if (npc->animation != 0) {
         camera_set_movement_focus_obj(npc->animation->object);
         camera_set_lookat_focus(npc->animation->object);
-        camera_set_look_mode(9);
+        camera_set_look_mode(CAMERA_LOOK_FOCUS_LOCAL);
         camera_set_movement_mode(mode);
         camera_set_movement_offset(&movement);
         camera_set_lookat_offset(&lookat);
@@ -711,8 +711,8 @@ static void _camera_setup_for_tracking_npc(void) {
     if (npc->animation != 0) {
         camera_set_movement_focus_obj(npc->animation->object);
         camera_set_lookat_focus(npc->animation->object);
-        camera_set_look_mode(0);
-        camera_set_movement_mode(2);
+        camera_set_look_mode(CAMERA_LOOK_NONE);
+        camera_set_movement_mode(CAMERA_MOVE_FOCUS_OFFSET);
         camera_set_movement_offset(&movement);
         camera_set_lookat_offset(&lookat);
         camera_set_movement_rate(0.1f);
@@ -739,8 +739,8 @@ static void _camera_setup_for_orbiting_npc(void) {
         camera_set_movement_focus_obj(npc->animation->object);
         camera_set_lookat_focus(npc->animation->object);
         camera_setup_simple_rotation(direction, speed);
-        camera_set_look_mode(8);
-        camera_set_movement_mode(7);
+        camera_set_look_mode(CAMERA_LOOK_FOCUS_FIXED_Y_SNAP);
+        camera_set_movement_mode(CAMERA_MOVE_RADIAL_SWEEP);
         camera_set_movement_offset(&movement);
         camera_set_lookat_offset(&lookat);
         camera_set_movement_rate(0.1f);
@@ -1565,7 +1565,7 @@ static void _fx_pause_emit(void) {
 }
 
 static void _fx_resume_emit(void) {
-    fx_resume_emit(current_args->slots[0].u);
+    fx_resume_emit(current_args->slots[0].i);
 }
 
 static void _fx_next_emitter(void) {
@@ -2460,14 +2460,14 @@ static void _fire_multi_emitter_pfx_via_tbl(void) {
 }
 
 static void _pfxhandle_spawn_at_bid_next_bind_render(void) {
-    active_cmdscript->registers[0].u =
-        pfxhandle_spawn_at_bid_next_bind_render(current_args->slots[0].u,
+    active_cmdscript->registers[0].i =
+        pfxhandle_spawn_at_bid_next_bind_render(current_args->slots[0].i,
                                                 current_args->slots[1].pointer,
                                                 current_args->slots[2].i);
 }
 
 static void _pfxhandle_bgnd_spawn_at_sobj_id(void) {
-    active_cmdscript->registers[0].u =
+    active_cmdscript->registers[0].i =
         pfxhandle_bgnd_spawn_at_sobj_id(get_script_string_arg(1),
                                         current_args->slots[1].u);
 }
@@ -2475,13 +2475,13 @@ static void _pfxhandle_bgnd_spawn_at_sobj_id(void) {
 static void _pfxhandle_spawn_at_bid(void) {
     struct ScriptRawArgs* args = current_args;
     char* name = get_script_string_arg(1);
-    active_cmdscript->registers[0].u =
+    active_cmdscript->registers[0].i =
         pfxhandle_spawn_at_bid(name, args->slots[1].pointer, args->slots[2].i);
 }
 
 static void _pfxhandle_spawn_at_bid_next(void) {
-    active_cmdscript->registers[0].u =
-        pfxhandle_spawn_at_bid_next(current_args->slots[0].u,
+    active_cmdscript->registers[0].i =
+        pfxhandle_spawn_at_bid_next(current_args->slots[0].i,
                                     current_args->slots[1].pointer,
                                     current_args->slots[2].i);
 }
@@ -2590,7 +2590,7 @@ static void _kill_gusher(void) { kill_gusher(current_args->slots[0].pointer); }
 static void _start_sweat_particles_scripts(void) { start_sweat_particles_scripts(current_args->slots[0].i, current_args->slots[1].i); }
 
 static void _start_blood_particles_scripts(void) {
-    active_cmdscript->registers[0].u =
+    active_cmdscript->registers[0].i =
         start_blood_particles_scripts(current_args->slots[0].i,
                                       current_args->slots[1].i);
 }
@@ -2601,7 +2601,7 @@ static void _start_sweat_particles(void) {
 }
 
 static void _start_blood_particles(void) {
-    active_cmdscript->registers[0].u =
+    active_cmdscript->registers[0].i =
         start_blood_particles(current_args->slots[0].i, current_args->slots[1].i,
                               current_args->slots[2].pointer, current_args->slots[3].pointer);
 }

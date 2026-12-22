@@ -3,6 +3,7 @@
 #include "game/konquest_missions.h"
 #include "game/pwrbar.h"
 #include "game/game_info.h"
+#include "game/plyr.h"
 #include "game/plyr_globals.h"
 #include "runtime/fonts.h"
 #include "runtime/cam_shake.h"
@@ -1263,7 +1264,7 @@ void init_pwr_bars(void) {
         p1_name_item.object = name;
         p1_name_item.instance = name->instance;
         object = load_named_2d_pfxobj_xy(
-            0x3000B, 0x2050, "LILHEAD", 0,
+            PLYR1_SHARED_ART_SLOT, 0x2050, "LILHEAD", 0,
             BAR_BACK_X + 0xC, 0x184, 0x1C);
         if (object != 0) {
             object->flag_bits.hidden = 0;
@@ -1281,7 +1282,7 @@ void init_pwr_bars(void) {
         p2_name_item.object = name;
         p2_name_item.instance = name->instance;
         object = load_named_2d_pfxobj_xy(
-            0x4000B, 0x2051, "LILHEAD", p2_flags.word,
+            PLYR2_SHARED_ART_SLOT, 0x2051, "LILHEAD", p2_flags.word,
             screen_width - (BAR_BACK_X + 0x8C), 0x184, 0x1C);
         if (object != 0) {
             object->flag_bits.hidden = 0;

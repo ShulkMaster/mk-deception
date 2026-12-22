@@ -2475,7 +2475,7 @@ void material_set_zbias(RpMaterial* material, float zbias) {
     spec->gloss = zbias;
 }
 
-RpMaterial* obj_find_material_by_id(MkObj* obj, int id) {
+RpMaterial* obj_find_material_by_id(MkObj* obj, unsigned int id) {
     MkPtr* ptr;
     MkSobj* sobj;
     RpMaterial* material;

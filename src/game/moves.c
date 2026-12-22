@@ -520,7 +520,7 @@ static inline void flying_punch_airborne(void) {
 static void set_block_ani_speed(void) {
     int ticks;
 
-    if (aproc->pid == 0x1001) {
+    if (aproc->pid == PLYR1_ID) {
         ticks = g_game_info.plyr1.pdata->shared_attack_until -
                 exec_tick_ctr;
     } else {
@@ -638,11 +638,11 @@ static void sidekick_exit_now(void) {
     player = plyr_pdata;
     if (player->plyr_num == 0) {
         proc = _create_mkproc_generic_bigstack(
-            0xC028, 8, p_sidekick_exit_now, sizeof(PlyrSidekickProcPdata),
+            PLYR1_SIDEKICK_PID, 8, p_sidekick_exit_now, sizeof(PlyrSidekickProcPdata),
             &pdata);
     } else {
         proc = _create_mkproc_generic_bigstack(
-            0xC029, 8, p_sidekick_exit_now, sizeof(PlyrSidekickProcPdata),
+            PLYR2_SIDEKICK_PID, 8, p_sidekick_exit_now, sizeof(PlyrSidekickProcPdata),
             &pdata);
     }
     if (proc != 0 && pdata != 0) {
@@ -656,11 +656,11 @@ static void launch_sidekick_watchdog_hider(PlyrPdata* player) {
 
     if (player->plyr_num == 0) {
         proc = _create_mkproc_generic_bigstack(
-            0xC028, 8, p_sidekick_watchdog_launcher,
+            PLYR1_SIDEKICK_PID, 8, p_sidekick_watchdog_launcher,
             sizeof(*watchdog_pdata), &watchdog_pdata);
     } else {
         proc = _create_mkproc_generic_bigstack(
-            0xC029, 8, p_sidekick_watchdog_launcher,
+            PLYR2_SIDEKICK_PID, 8, p_sidekick_watchdog_launcher,
             sizeof(*watchdog_pdata), &watchdog_pdata);
     }
     if (proc != 0 && watchdog_pdata != 0) {
@@ -1900,7 +1900,7 @@ int is_weapon_style(GlobalMoveset* style) {
 
 void advance_my_moveset(void) {
     snd_req(0xDC1);
-    if (aproc->pid == 0x1001) {
+    if (aproc->pid == PLYR1_ID) {
         advance_active_moveset(g_game_info.plyr0.pdata);
     } else {
         advance_active_moveset(g_game_info.plyr1.pdata);
@@ -2007,9 +2007,9 @@ static float p_plyr_sidekick_switch(void) {
     ground_me(sidekick != 0 ? as_mkhdr(&sidekick->hdr) : 0);
 
     if (player->plyr_num == 0) {
-        destroy_mkprocs_pid(0xC028);
+        destroy_mkprocs_pid(PLYR1_SIDEKICK_PID);
     } else {
-        destroy_mkprocs_pid(0xC029);
+        destroy_mkprocs_pid(PLYR2_SIDEKICK_PID);
     }
     set_anim_script(sidekick_anim, player->fighter_definition->walk_forward_loop, 0);
     moves_sleep(1.0f);
@@ -2033,11 +2033,11 @@ void advance_sidekick_with_moveset(PlyrPdata* player) {
 
     if (player->plyr_num == 0) {
         proc = _create_mkproc_generic_bigstack(
-            0xC028, 8, p_plyr_sidekick_switch,
+            PLYR1_SIDEKICK_PID, 8, p_plyr_sidekick_switch,
             sizeof(PlyrSidekickProcPdata), &pdata);
     } else {
         proc = _create_mkproc_generic_bigstack(
-            0xC029, 8, p_plyr_sidekick_switch,
+            PLYR2_SIDEKICK_PID, 8, p_plyr_sidekick_switch,
             sizeof(PlyrSidekickProcPdata), &pdata);
     }
     if (proc != 0 && pdata != 0) {
@@ -2087,9 +2087,9 @@ int advance_my_sidekick_from_behind_with_moveset(void) {
     active_sidekick_swap(plyr_pdata, 0);
 
     if (plyr_pdata->plyr_num == 0) {
-        destroy_mkprocs_pid(0xC028);
+        destroy_mkprocs_pid(PLYR1_SIDEKICK_PID);
     } else {
-        destroy_mkprocs_pid(0xC029);
+        destroy_mkprocs_pid(PLYR2_SIDEKICK_PID);
     }
     sidekick_exit_now();
 
@@ -2228,9 +2228,9 @@ static float p_plyr_sidekick_charge(void) {
     ground_me(sidekick != 0 ? as_mkhdr(&sidekick->hdr) : 0);
 
     if (player->plyr_num == 0) {
-        destroy_mkprocs_pid(0xC028);
+        destroy_mkprocs_pid(PLYR1_SIDEKICK_PID);
     } else {
-        destroy_mkprocs_pid(0xC029);
+        destroy_mkprocs_pid(PLYR2_SIDEKICK_PID);
     }
     set_anim_script(anim, shared_ani[SHARED_ANI_COMBO_BREAKER], transition);
     moves_sleep(1.0f);
@@ -2302,11 +2302,11 @@ void noobsmoke_sidekick_double_charge(void) {
 
     if (plyr_pdata->plyr_num == 0) {
         proc = _create_mkproc_generic_bigstack(
-            0xC028, 8, p_plyr_sidekick_charge,
+            PLYR1_SIDEKICK_PID, 8, p_plyr_sidekick_charge,
             sizeof(PlyrSidekickProcPdata), &pdata);
     } else {
         proc = _create_mkproc_generic_bigstack(
-            0xC029, 8, p_plyr_sidekick_charge,
+            PLYR2_SIDEKICK_PID, 8, p_plyr_sidekick_charge,
             sizeof(PlyrSidekickProcPdata), &pdata);
     }
     if (proc != 0 && pdata != 0) {
@@ -2391,9 +2391,9 @@ static float p_plyr_noob_entrance(void) {
     update_mkobj(sidekick != 0 ? as_mkhdr(&sidekick->hdr) : 0);
 
     if (player->plyr_num == 0) {
-        destroy_mkprocs_pid(0xC028);
+        destroy_mkprocs_pid(PLYR1_SIDEKICK_PID);
     } else {
-        destroy_mkprocs_pid(0xC029);
+        destroy_mkprocs_pid(PLYR2_SIDEKICK_PID);
     }
     transition |= 3;
     set_anim_script(
@@ -2428,11 +2428,11 @@ void noob_victory_entrance(void) {
 
     if (plyr_pdata->plyr_num == 0) {
         proc = _create_mkproc_generic_bigstack(
-            0xC028, 8, p_plyr_noob_entrance,
+            PLYR1_SIDEKICK_PID, 8, p_plyr_noob_entrance,
             sizeof(PlyrSidekickProcPdata), &pdata);
     } else {
         proc = _create_mkproc_generic_bigstack(
-            0xC029, 8, p_plyr_noob_entrance,
+            PLYR2_SIDEKICK_PID, 8, p_plyr_noob_entrance,
             sizeof(PlyrSidekickProcPdata), &pdata);
     }
     if (proc != 0 && pdata != 0) {
@@ -2520,9 +2520,9 @@ static float p_plyr_smoke_entrance(void) {
     update_mkobj(sidekick != 0 ? as_mkhdr(&sidekick->hdr) : 0);
 
     if (player->plyr_num == 0) {
-        destroy_mkprocs_pid(0xC028);
+        destroy_mkprocs_pid(PLYR1_SIDEKICK_PID);
     } else {
-        destroy_mkprocs_pid(0xC029);
+        destroy_mkprocs_pid(PLYR2_SIDEKICK_PID);
     }
     snd_req(0x333);
     set_anim_script(
@@ -2556,11 +2556,11 @@ void smoke_victory_entrance(void) {
 
     if (plyr_pdata->plyr_num == 0) {
         proc = _create_mkproc_generic_bigstack(
-            0xC028, 8, p_plyr_smoke_entrance,
+            PLYR1_SIDEKICK_PID, 8, p_plyr_smoke_entrance,
             sizeof(PlyrSidekickProcPdata), &pdata);
     } else {
         proc = _create_mkproc_generic_bigstack(
-            0xC029, 8, p_plyr_smoke_entrance,
+            PLYR2_SIDEKICK_PID, 8, p_plyr_smoke_entrance,
             sizeof(PlyrSidekickProcPdata), &pdata);
     }
     if (proc != 0 && pdata != 0) {
@@ -2677,9 +2677,9 @@ static float p_plyr_sidekick_projectile(void) {
     ground_me(sidekick != 0 ? as_mkhdr(&sidekick->hdr) : 0);
 
     if (player->plyr_num == 0) {
-        destroy_mkprocs_pid(0xC028);
+        destroy_mkprocs_pid(PLYR1_SIDEKICK_PID);
     } else {
-        destroy_mkprocs_pid(0xC029);
+        destroy_mkprocs_pid(PLYR2_SIDEKICK_PID);
     }
     set_anim_script(anim, actions->animation_data[7], transition);
     anim->step = 1.25f;
@@ -2732,11 +2732,11 @@ void noobsmoke_sidekick_projectile(void) {
 
     if (plyr_pdata->plyr_num == 0) {
         proc = _create_mkproc_generic_bigstack(
-            0xC028, 8, p_plyr_sidekick_projectile,
+            PLYR1_SIDEKICK_PID, 8, p_plyr_sidekick_projectile,
             sizeof(PlyrSidekickProcPdata), &pdata);
     } else {
         proc = _create_mkproc_generic_bigstack(
-            0xC029, 8, p_plyr_sidekick_projectile,
+            PLYR2_SIDEKICK_PID, 8, p_plyr_sidekick_projectile,
             sizeof(PlyrSidekickProcPdata), &pdata);
     }
     if (proc != 0 && pdata != 0) {
@@ -2822,9 +2822,9 @@ static float p_plyr_sidekick_intro(void) {
     ground_me(sidekick != 0 ? as_mkhdr(&sidekick->hdr) : 0);
 
     if (player->plyr_num == 0) {
-        destroy_mkprocs_pid(0xC028);
+        destroy_mkprocs_pid(PLYR1_SIDEKICK_PID);
     } else {
-        destroy_mkprocs_pid(0xC029);
+        destroy_mkprocs_pid(PLYR2_SIDEKICK_PID);
     }
     if (am_i_on_the_left2(
             player->plyr_info->mirror_a,
@@ -2880,7 +2880,7 @@ void sidekick_intro_check(void) {
 
     if (g_game_info.plyr0.pdata->sidekick_available != 0) {
         proc = _create_mkproc_generic_bigstack(
-            0xC028, 8, p_plyr_sidekick_intro,
+            PLYR1_SIDEKICK_PID, 8, p_plyr_sidekick_intro,
             sizeof(PlyrSidekickProcPdata), &pdata);
         if (proc != 0 && pdata != 0) {
             pdata->player = g_game_info.plyr0.pdata;
@@ -2889,7 +2889,7 @@ void sidekick_intro_check(void) {
 
     if (g_game_info.plyr1.pdata->sidekick_available != 0) {
         proc = _create_mkproc_generic_bigstack(
-            0xC029, 8, p_plyr_sidekick_intro,
+            PLYR2_SIDEKICK_PID, 8, p_plyr_sidekick_intro,
             sizeof(PlyrSidekickProcPdata), &pdata);
         if (proc != 0 && pdata != 0) {
             pdata->player = g_game_info.plyr1.pdata;
@@ -5218,8 +5218,6 @@ void attack_opponent_with(
 
 static float p_hide_and_die(void) {
     struct MovesWeaponWatchPdata* pdata;
-
-    PlyrMirrorSlots* slots;
     PlyrPdata* player;
 
     MkProc* player_proc;
@@ -5243,34 +5241,7 @@ static float p_hide_and_die(void) {
         plyr_weapon_trail_hide(player->mirror_slots);
         player->mirror_slots =
             &player->fighter_definition->mirror_slots;
-        slots = player->mirror_slots;
-        if (slots != 0) {
-            if (is_weapon_style(player->fighter_definition) != 0) {
-                if (MK_HDR_LIVE(slots->weapon[0].primary.obj, slots->weapon[0].primary.instance) != 0) {
-                    plyr_weapon_grab(
-                        player, MK_HDR_LIVE(slots->weapon[0].primary.obj, slots->weapon[0].primary.instance));
-                }
-                if (MK_HDR_LIVE(slots->weapon[1].primary.obj, slots->weapon[1].primary.instance) != 0) {
-                    plyr_weapon2_grab(
-                        player, MK_HDR_LIVE(slots->weapon[1].primary.obj, slots->weapon[1].primary.instance));
-                }
-                if (MK_HDR_LIVE(slots->weapon[2].primary.obj, slots->weapon[2].primary.instance) != 0) {
-                    plyr_weapon3_grab(
-                        player, MK_HDR_LIVE(slots->weapon[2].primary.obj, slots->weapon[2].primary.instance));
-                }
-                if (MK_HDR_LIVE(slots->weapon[3].primary.obj, slots->weapon[3].primary.instance) != 0) {
-                    plyr_weapon4_grab(
-                        player, MK_HDR_LIVE(slots->weapon[3].primary.obj, slots->weapon[3].primary.instance));
-                }
-                plyr_weapon_show(player, 1, slots);
-                if (player->baraka_moveset_callback != 0) {
-                    player->baraka_moveset_callback(player, slots);
-                }
-            }
-            if (player->baraka_moveset_callback != 0) {
-                player->baraka_moveset_callback(player, slots);
-            }
-        }
+        activate_weapons(player, player->mirror_slots);
     }
     return -1.0f;
 }

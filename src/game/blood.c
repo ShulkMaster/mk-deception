@@ -77,7 +77,7 @@ struct BleedGroundWatcherPdata {
     PlyrPdata* decal_owner;
     MkObj* blood_object;
     unsigned int blood_object_instance;
-    unsigned int effect_handle;
+    int effect_handle;
     int create_decal : 1;
     unsigned int pad_flags : 31;
 };
@@ -2593,7 +2593,7 @@ void spawn_decal_emitter(
     PfxVmEmitter* emitter_vm;
     int emitter;
     int emitter_index;
-    unsigned int handle;
+    int handle;
     MKMATRIX* matrix;
     static unsigned int counter = 0;
 

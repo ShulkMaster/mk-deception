@@ -27,6 +27,7 @@ static int net_instance_value = 0;
 int global_instance_ctr = 0;
 
 static void pull_mkptr(MkPtr* ptr);
+void insert_mkptr_on_freelist(MkPtr* ptr);
 void append_mkptr(MkPtr* insert, MkPtr** list);
 
 static void discard_mkptr(MkPtr* ptr) {
@@ -208,7 +209,7 @@ void init_free_mkptrs(void) {
     }
     free_mkptrs = 0;
     for (i = 0; i < count; i++) {
-        insert_mkptr(&mkptr_list[i], &free_mkptrs);
+        insert_mkptr_on_freelist(&mkptr_list[i]);
     }
 }
 
@@ -360,10 +361,8 @@ void destroy_mkptr(MkPtr* ptr) {
     }
     ptr->instance = 0;
     ptr->hdr = 0;
-    insert_mkptr(ptr, &free_mkptrs);
+    insert_mkptr_on_freelist(ptr);
 }
-
-
 
 void destroy_mkptrs(MkPtr* head) {
     MkPtr* next;
@@ -388,6 +387,16 @@ void discard_mkptrs(MkPtr* head) {
 void discard_list(MkPtr** list) {
     discard_mkptrs(*list);
     *list = 0;
+}
+
+void insert_mkptr_on_freelist(MkPtr* ptr) {
+    ptr->list = &free_mkptrs;
+    ptr->next = free_mkptrs;
+    ptr->prev = 0;
+    if (free_mkptrs != 0) {
+        free_mkptrs->prev = ptr;
+    }
+    free_mkptrs = ptr;
 }
 
 void insert_mkptr(MkPtr* insert, MkPtr** list) {

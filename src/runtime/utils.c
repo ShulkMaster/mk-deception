@@ -217,6 +217,7 @@ static void* material_scroll_uvs_callback(void* mat, void* data);
 static RpAtomic* atomic_scroll_uvs_callback(RpAtomic* atomic, void* data);
 static float p_process_uvscrolling(void);
 static UvScrollControl* get_uv_scroll_control(void);
+static void insert_uv_scroll_control(UvScrollControl* ctrl);
 
 static void fn_stub1(void);
 
@@ -556,14 +557,11 @@ unsigned int random(void) {
 
 unsigned short randu0(unsigned short max) {
     char message[80];
-    unsigned int first_random;
     unsigned int limit;
     unsigned int random_value;
     unsigned int result;
 
-    first_random = genlrand();
-    random_value = (unsigned char)first_random |
-                   ((unsigned char)genlrand() << 8);
+    random_value = ((random() & 0xff) << 8) | (random() & 0xff);
     limit = max;
     result = limit * random_value;
     result >>= 16;
@@ -645,24 +643,30 @@ float sfrand_ab(float a, float b) {
     return low + frand(high - low);
 }
 
+static AniTextureControl* replace_sobj_texture_with_wiff(
+    MkSobj* sobj, int handle, unsigned int art_oid, const char* wiff) {
+    AniTextureControl* result;
+
+    if (sobj != 0) {
+        result = attach_wiff_to_atomic_material(handle, art_oid, sobj->atomic, (char*)wiff);
+    } else {
+        return 0;
+    }
+    return result;
+}
+
 AniTextureControl* replace_sobj_texture_with_named_wiff(
     MkSobj* sobj, int handle, const char* texture, const char* wiff) {
     AniTextureControl* result;
     unsigned int art_oid;
 
     art_oid = get_artid_of_named_item_in_slot(handle, texture, 1);
-    switch (art_oid) {
-    default:
-        if (sobj != 0) {
-            result = attach_wiff_to_atomic_material(
-                handle, art_oid, sobj->atomic, (char*)wiff);
-        } else {
-            return 0;
-        }
-        return result;
-    case 0:
+    if (art_oid != 0) {
+        result = replace_sobj_texture_with_wiff(sobj, handle, art_oid, wiff);
+    } else {
         return 0;
     }
+    return result;
 }
 
 UvScrollControl* start_sobj_uv_scroll(
@@ -737,7 +741,7 @@ UvScrollControl* sobj_start_uv_scroll(MkObj* owner, MkSobj* subobject, float u1,
         }
         ctrl->atomic = subobject->atomic;
         ctrl->target_is_atomic = 1;
-        mk_insert(&ctrl->hdr, &uv_scroll_control_list);
+        insert_uv_scroll_control(ctrl);
     } else {
         return 0;
     }
@@ -788,11 +792,15 @@ UvScrollControl* material_start_uv_scroll(MkObj* owner, RpMaterial* material,
         }
         ctrl->material = material;
         ctrl->target_is_atomic = 0;
-        mk_insert(&ctrl->hdr, &uv_scroll_control_list);
+        insert_uv_scroll_control(ctrl);
     } else {
         return 0;
     }
     return ctrl;
+}
+
+static void insert_uv_scroll_control(UvScrollControl* ctrl) {
+    mk_insert(&ctrl->hdr, &uv_scroll_control_list);
 }
 
 static UvScrollControl* get_uv_scroll_control(void) {
@@ -1270,7 +1278,7 @@ void pfx_2d_obj_set_alpha(ScreenObj* obj, unsigned char alpha) {
     obj->pfx2d->mirror = 1;
 }
 
-void pfx_2d_obj_set_alpha_by_id(int id, int alpha) {
+void pfx_2d_obj_set_alpha_by_id(int id, unsigned char alpha) {
     set_2dobj_alpha = alpha;
     set_2dobj_oid = id;
     apply_to_mklist(obj_set_alpha_by_id, &screen_obj_list);
@@ -1457,7 +1465,6 @@ float p_load_profile(void) {
     return -1.0f;
 }
 
-#pragma dont_inline on
 void save_both_profiles(int unused) {
     save_profile(0, 2);
     save_profile(1, 2);
@@ -1467,6 +1474,7 @@ int save_profile(int player, int mode) {
     int profile_status;
     int device;
     int slot;
+    int result = 0;
 
     if (mode_of_play == 8) {
         return 0;
@@ -1503,11 +1511,11 @@ int save_profile(int player, int mode) {
 
     device_status = &storage_status[device];
     memory_save_profile(player, &device_status->profiles[slot]);
-    return save_to_memcard_w_error(
+    result = save_to_memcard_w_error(
         device, mode, nbc_find_text(0x30, 1), &device_status->settings, 0,
         &device_status->freeBlocks, &device_status->freeBytes);
+    return result;
 }
-#pragma dont_inline reset
 
 void sobj_set_color_for_all_materials(MkSobj* sobj, const RwRGBA* color) {
     RpAtomic* atomic;
@@ -1711,8 +1719,7 @@ void blink_cursor(ScreenObj* obj, int proc_id, int on_ticks, int off_ticks) {
     MkProc* proc;
     struct BlinkCursorPdata* pdata;
 
-    proc = _create_mkproc_generic_bigstack(
-        proc_id, 0x1F, p_blink_cursor, 0x28, &mab_generic_pdata);
+    proc = proc_create(p_blink_cursor, proc_id);
     if (proc != 0) {
         pdata = mab_generic_pdata;
         pdata->obj = obj;

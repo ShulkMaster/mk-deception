@@ -8,7 +8,7 @@ typedef struct PfxBuildInfo {
     int behavior_count;
     int metrics_frame_count;
     int emitter_count;
-    signed char emitter_user_data : 1;
+    int emitter_user_data : 1;
     int emitter_user_data_size;
     int particle_user_data_size;
     const char* name;

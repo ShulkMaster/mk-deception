@@ -1,6 +1,8 @@
 #ifndef MKD_GAME_PZ_FATALITY_H
 #define MKD_GAME_PZ_FATALITY_H
 
+#include "runtime/plyr_num.h"
+
 typedef struct Vec Vec;
 
 typedef struct PuzzleAttackParameters {
@@ -36,7 +38,7 @@ void pz_fighters_fatality_unload(void);
 void pz_fighters_fatality_start(int victim, int attacker);
 void pz_fighter_load_place_fatality_elements(unsigned int fatality);
 
-void pz_fighter_get_grinder_post(int player, Vec* post);
+void pz_fighter_get_grinder_post(PLYR_NUM player, Vec* post);
 
 float pz_fighter_attempt_push_into_grinder(void);
 

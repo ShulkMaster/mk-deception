@@ -15,7 +15,7 @@ extern Vec Zaxis;
 extern Quat identity_quat;
 extern MKMATRIX tmp_matrix;
 
-int intersect_xz_lines(const Vec* p, const Vec* dir, Vec* out, float a, float b);
+int intersect_xz_lines(const Vec* p, float a, const Vec* dir, float b, Vec* out);
 void parametric_ray_to_point(Vec* out, Vec* origin, Vec* dir, float t);
 int ray_cyl_intersection(const Vec* origin, const Vec* dir, const Vec* cyl_pos,
                          const Vec* cyl_axis, float radius, float* t_near, float* t_far);
@@ -53,6 +53,9 @@ void scale_v3(Vec* out, Vec* v, float s);
 void interp_v3(Vec* out, Vec* a, Vec* b, float weight_a);
 void norm_angles_v3(Vec* ang);
 float norm_angle(float angle);
+
+#define PI 3.1415927f
+#define TWO_PI 6.2831855f
 
 static inline float norm_angle_inline(float angle) {
     int fixed_angle = 166886.1f * angle;

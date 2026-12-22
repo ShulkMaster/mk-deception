@@ -48,7 +48,7 @@ float plyr_get_anim_hiframe(void);
 float plyr_get_anim_frame(void);
 void check_bgnd_effect(void);
 void start_subzero_decoy(float duration);
-void resume_effect_at_obj_bid(MkObj*, int, unsigned int, int, int);
+void resume_effect_at_obj_bid(MkObj*, int, int, int, int);
 float mks_get_victim_to_tr_dot(int);
 void destroy_kabal_smoke(void);
 void start_kabal_smoke(float duration);
@@ -67,7 +67,7 @@ int is_reaction_xfer_him_allowed(void);
 void destroy_subzero_decoy(void);
 
 void resume_effect_at_plyr_num_bid(
-    int player_num, int bone, unsigned int handle, int bind_mode,
+    int player_num, int bone, int handle, int bind_mode,
     int requires_blood);
 int single_frame_collision_check(
     int region, float radius, float height, int reaction, int strength,

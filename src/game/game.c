@@ -52,6 +52,8 @@
 #include "game/constrain.h"
 #include "game/reactions.h"
 
+#define DEMO_FIGHT_TIMER_PROC_PID 0x2070
+
 char* mk6_version_string = MK6_VERSION_STRING;
 int b_game_timer_off = 1;
 
@@ -1265,7 +1267,7 @@ void reset_fight(int death_trap) {
                 blend_to_stance_j_exit);
         }
 
-        if (find_mkproc_pid(0x1003) == 0) {
+        if (find_mkproc_pid(CONSTRAIN_PLAYERS_PROC_PID) == 0) {
             start_constrain_proc();
         }
         pos_cam_for_current_level();
@@ -1318,7 +1320,7 @@ int round_over(void) {
 
     round_winner_info = 0;
     if (g_game_info.feature_flags.powerbars_locked) {
-        destroy_mkprocs_pid(0x1003);
+        destroy_mkprocs_pid(CONSTRAIN_PLAYERS_PROC_PID);
         turn_controllers_off();
         return 1;
     }
@@ -1644,7 +1646,7 @@ void round_init(void) {
         g_game_info.plyr1.mirror_a->flags.bit0B_6 = 0;
     }
 
-    if (find_mkproc_pid(0x1003) == 0) {
+    if (find_mkproc_pid(CONSTRAIN_PLAYERS_PROC_PID) == 0) {
         start_constrain_proc();
     }
     if (mode_of_play != 8) {
@@ -1744,7 +1746,7 @@ int update_game_timer(void) {
     if (game_time_tick <= 0) {
         game_time_tick = 0x3C;
         if (g_game_info.feature_flags.powerbars_locked &&
-            find_mkproc_pid(0x2070) == 0) {
+            find_mkproc_pid(DEMO_FIGHT_TIMER_PROC_PID) == 0) {
             return 0;
         }
         g_game_info.round_timer--;
@@ -2585,7 +2587,7 @@ float p_gamelogic(void) {
     }
 
     if (g_game_info.feature_flags.powerbars_locked) {
-        proc_create(p_demo_fight_timer, 0x2070);
+        proc_create(p_demo_fight_timer, DEMO_FIGHT_TIMER_PROC_PID);
         push_game_state(3);
     } else {
         push_game_state(7);

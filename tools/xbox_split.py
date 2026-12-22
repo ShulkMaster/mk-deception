@@ -888,7 +888,7 @@ def ms_string_literal_name(data: bytes) -> str:
 
 
 def decorate(name: str) -> str:
-    if name.startswith(("?", "@", "__imp_")):
+    if name.startswith(("?", "@", "__imp_")) or "@" not in name:
         return name
     return "_" + name
 
@@ -951,6 +951,7 @@ class Namer:
 IMAGE_SCN_CNT_CODE = 0x00000020
 IMAGE_SCN_CNT_INITIALIZED_DATA = 0x00000040
 IMAGE_SCN_CNT_UNINITIALIZED_DATA = 0x00000080
+IMAGE_SCN_LNK_INFO = 0x00000200
 IMAGE_SCN_MEM_EXECUTE = 0x20000000
 IMAGE_SCN_MEM_READ = 0x40000000
 IMAGE_SCN_MEM_WRITE = 0x80000000
@@ -961,6 +962,9 @@ IMAGE_SYM_CLASS_EXTERNAL = 2
 IMAGE_SYM_CLASS_STATIC = 3
 IMAGE_SYM_CLASS_WEAK_EXTERNAL = 105
 SELECT_ANY_PREFIXES = (b"??_C@", b"__real@")
+SPLIT_NOTE_SECTION = ".note.split"
+SPLIT_NOTE_OWNER = b"Split\0"
+SPLIT_NOTE_ADDRESSES = b"VIRT"
 
 
 @dataclass
@@ -971,6 +975,7 @@ class CoffSymbol:
     type: int
     storage: int
     aux: bytes = b""
+    address: int = 0
 
 
 @dataclass
@@ -981,6 +986,13 @@ class CoffSection:
     relocs: List[Tuple[int, Union[str, int], int]] = field(default_factory=list)
     size: int = 0
     selection: int = 0
+
+
+def split_note(addresses: List[int]) -> bytes:
+    header = struct.pack(
+        "<III", len(SPLIT_NOTE_OWNER), len(addresses) * 4, int.from_bytes(SPLIT_NOTE_ADDRESSES, "big")
+    )
+    return header + SPLIT_NOTE_OWNER.ljust(8, b"\0") + struct.pack(f"<{len(addresses)}I", *addresses)
 
 
 class CoffWriter:
@@ -1004,11 +1016,14 @@ class CoffWriter:
         )
         return number
 
-    def define(self, name: str, value: int, section: int, function: bool, storage: int) -> None:
+    def define(
+        self, name: str, value: int, section: int, function: bool, storage: int, address: int
+    ) -> None:
         if name in self.index:
             return
         self.index[name] = -1
-        self.symbols.append(CoffSymbol(name, value, section, 0x20 if function else 0, storage))
+        kind = 0x20 if function else 0
+        self.symbols.append(CoffSymbol(name, value, section, kind, storage, address=address))
 
     def reference(self, name: str, function: bool) -> None:
         if name not in self.index and name not in self.externs:
@@ -1023,7 +1038,9 @@ class CoffWriter:
         table_index: Dict[str, int] = {}
         section_symbol: Dict[int, int] = {}
         position = 0
+        addresses: List[int] = []
         for symbol in self.symbols:
+            addresses += [symbol.address] + [0] * (len(symbol.aux) // 18)
             if symbol.storage == IMAGE_SYM_CLASS_STATIC and symbol.aux and symbol.value == 0:
                 section_symbol.setdefault(symbol.section, position)
             table_index.setdefault(symbol.name, position)
@@ -1032,14 +1049,21 @@ class CoffWriter:
         strings = bytearray()
         headers = bytearray()
         bodies = bytearray()
-        offset = 20 + 40 * len(self.sections)
-        for section in self.sections:
+        note = CoffSection(
+            SPLIT_NOTE_SECTION, split_note(addresses), IMAGE_SCN_LNK_INFO | ALIGN_FLAGS[4]
+        )
+        sections = [*self.sections, note]
+        offset = 20 + 40 * len(sections)
+        for section in sections:
+            padding = -offset % 4
+            bodies += bytes(padding)
+            offset += padding
             raw_size = len(section.data)
             data_ptr = offset if raw_size else 0
             offset += raw_size
             reloc_ptr = offset if section.relocs else 0
             offset += 10 * len(section.relocs)
-            headers += self._name_field(section.name, strings)
+            headers += self._section_name_field(section.name, strings)
             headers += struct.pack(
                 "<IIIIIIHHI",
                 0,
@@ -1066,9 +1090,18 @@ class CoffWriter:
             )
             table += symbol.aux
         header = struct.pack(
-            "<HHIIIHH", 0x14C, len(self.sections), 0, symbol_ptr, symbol_count, 0, 0
+            "<HHIIIHH", 0x14C, len(sections), 0, symbol_ptr, symbol_count, 0, 0
         )
         return bytes(header + headers + bodies + table + struct.pack("<I", 4 + len(strings)) + strings)
+
+    @staticmethod
+    def _section_name_field(name: str, strings: bytearray) -> bytes:
+        raw = name.encode("latin1")
+        if len(raw) <= 8:
+            return raw.ljust(8, b"\0")
+        offset = 4 + len(strings)
+        strings += raw + b"\0"
+        return f"/{offset}".encode("ascii").ljust(8, b"\0")
 
     @staticmethod
     def _name_field(name: str, strings: bytearray) -> bytes:
@@ -1116,7 +1149,7 @@ def _add_code_section(
     number = len(writer.sections) + 1
     data = bytearray()
     relocs: List[Tuple[int, Union[str, int], int]] = []
-    placed: List[Tuple[str, int]] = []
+    placed: List[Tuple[str, int, int]] = []
     for function in _unit_functions(image, split):
         base = len(data)
         name = namer.target(Reloc(0, REL32, function.start)).name
@@ -1137,7 +1170,7 @@ def _add_code_section(
             body[where:where + 4] = struct.pack("<i", target.addend if reloc.kind == DIR32 else 0)
             relocs.append((base + where, target.name, coff_type))
         data += body
-        placed.append((name, base))
+        placed.append((name, base, function.start))
         result.functions.append(
             {
                 "name": name,
@@ -1157,8 +1190,8 @@ def _add_code_section(
         relocs,
     )
     writer.add_section(section)
-    for name, offset in placed:
-        writer.define(name, offset, number, True, IMAGE_SYM_CLASS_EXTERNAL)
+    for name, offset, address in placed:
+        writer.define(name, offset, number, True, IMAGE_SYM_CLASS_EXTERNAL, address)
 
 
 def _add_data_section(
@@ -1197,11 +1230,13 @@ def _add_data_section(
         key=lambda s: s.address,
     )
     if not symbols or symbols[0].address != split.start:
-        writer.define(decorate(f"lbl_{split.start:08X}"), 0, number, False, IMAGE_SYM_CLASS_EXTERNAL)
+        writer.define(
+            decorate(f"lbl_{split.start:08X}"), 0, number, False, IMAGE_SYM_CLASS_EXTERNAL, split.start
+        )
     for symbol in symbols:
         writer.define(
             decorate(symbol.name), symbol.address - split.start, number,
-            symbol.kind == "function", IMAGE_SYM_CLASS_EXTERNAL,
+            symbol.kind == "function", IMAGE_SYM_CLASS_EXTERNAL, symbol.address,
         )
 
 
@@ -1263,6 +1298,29 @@ def normalize_coff(blob: bytes) -> bytes:
             struct.pack_into("<I", data, reloc_ptr + entry * 10 + 4, section_symbol[section])
     for symbol in labels:
         struct.pack_into("<h", data, symbol_ptr + symbol * 18 + 12, -1)
+    return bytes(data)
+
+
+def undecorate_cdecl(blob: bytes) -> bytes:
+    data = bytearray(blob)
+    symbol_ptr, symbol_count = struct.unpack_from("<II", data, 8)
+    strings = symbol_ptr + symbol_count * 18
+    index = 0
+    while index < symbol_count:
+        offset = symbol_ptr + index * 18
+        long_name = data[offset:offset + 4] == b"\0\0\0\0"
+        if long_name:
+            position, = struct.unpack_from("<I", data, offset + 4)
+            start = strings + position
+            name = bytes(data[start:data.index(b"\0", start)])
+        else:
+            name = bytes(data[offset:offset + 8]).rstrip(b"\0")
+        if name.startswith(b"_") and len(name) > 1 and b"@" not in name:
+            if long_name:
+                struct.pack_into("<I", data, offset + 4, position + 1)
+            else:
+                data[offset:offset + 8] = name[1:].ljust(8, b"\0")
+        index += 1 + data[offset + 17]
     return bytes(data)
 
 

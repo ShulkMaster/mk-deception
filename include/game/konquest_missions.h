@@ -8,6 +8,13 @@ typedef struct PlyrPdata PlyrPdata;
 typedef struct AnimScript AnimScript;
 typedef struct ScreenObj ScreenObj;
 
+typedef enum TextWindowResult {
+    TEXT_WINDOW_OPEN,
+    TEXT_WINDOW_ACCEPTED,
+    TEXT_WINDOW_CANCELLED,
+    TEXT_WINDOW_TIMED_OUT
+} TextWindowResult;
+
 struct TextWindowPdata {
     MkHdr hdr;
     int left;
@@ -100,7 +107,7 @@ void drone_dispatch_switches(int player);
 void trial_set_round_timer(int ticks);
 extern char danton20_charmap[];
 void trial_set_combo_requirement(int hits, float damage);
-float trial_damage_callback(int player, int damage_type, float damage);
+float trial_damage_callback(int player, float damage, int damage_type);
 void trial_mirror_anims_if_needed(void);
 void play_background_music(int sound);
 

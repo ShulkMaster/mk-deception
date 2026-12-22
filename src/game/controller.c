@@ -21,6 +21,8 @@
 #include "platform/display_metrics.h"
 
 #define RUMBLE_PROC_PID 0x2064
+#define CONTROLLER_REMOVED_PROC_PID_P1 0x2065
+#define CONTROLLER_REMOVED_PROC_PID_P2 0x2066
 #define CONTROLLER_FADEBOX_OID 0x2081
 #define CONTROLLER_ACCEPT_SWITCH 0xB
 #define CONTROLLER_SCREEN_CENTER ((screen_width - 0x280) / 2)
@@ -518,9 +520,9 @@ void controller_removed(int port) {
     turn_all_rumble_motors_off();
 
     player = g_game_info.pads[port].player;
-    pid = 0x2066;
+    pid = CONTROLLER_REMOVED_PROC_PID_P2;
     if (player->plyr_num == 0) {
-        pid = 0x2065;
+        pid = CONTROLLER_REMOVED_PROC_PID_P1;
     }
     if (find_mkproc_pid(pid) == 0) {
         proc = _create_mkproc_generic_bigstack(
@@ -550,7 +552,7 @@ void update_cnt_removed_controller_state(void) {
     MkProc* proc;
     struct ControllerRemovedPdata* pdata;
 
-    proc = find_mkproc_pid(0x2065);
+    proc = find_mkproc_pid(CONTROLLER_REMOVED_PROC_PID_P1);
     if (proc != 0) {
         pdata = (struct ControllerRemovedPdata*)pdata_of_proc(proc);
         if (pdata != 0) {
@@ -558,7 +560,7 @@ void update_cnt_removed_controller_state(void) {
         }
     }
 
-    proc = find_mkproc_pid(0x2066);
+    proc = find_mkproc_pid(CONTROLLER_REMOVED_PROC_PID_P2);
     if (proc != 0) {
         pdata = (struct ControllerRemovedPdata*)pdata_of_proc(proc);
         if (pdata != 0) {
@@ -570,7 +572,8 @@ void update_cnt_removed_controller_state(void) {
 int is_controller_removed(void) {
     int removed;
 
-    if (find_mkproc_pid(0x2065) != 0 || find_mkproc_pid(0x2066) != 0) {
+    if (find_mkproc_pid(CONTROLLER_REMOVED_PROC_PID_P1) != 0 ||
+        find_mkproc_pid(CONTROLLER_REMOVED_PROC_PID_P2) != 0) {
         removed = 1;
     } else {
         removed = 0;
@@ -638,12 +641,12 @@ static float p_do_controller_removed(void) {
         player_pad = g_game_info.plyr0.pad_index;
         player_x = 0;
         screen_oid = 0x207F;
-        other_proc_pid = 0x2066;
+        other_proc_pid = CONTROLLER_REMOVED_PROC_PID_P2;
     } else if (player_side == 1) {
         player_pad = g_game_info.plyr1.pad_index;
         player_x = 0x140;
         screen_oid = 0x2080;
-        other_proc_pid = 0x2065;
+        other_proc_pid = CONTROLLER_REMOVED_PROC_PID_P1;
     } else {
         return -1.0f;
     }

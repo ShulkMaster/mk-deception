@@ -28,7 +28,10 @@
 #include "game/game.h"
 #include "game/plyr.h"
 
-#define YINYANG_LENSFLARE_PID 0x3019
+#define FX_STYLE_SIGN_PROC_PID_P1 0x3003
+#define FX_STYLE_SIGN_PROC_PID_P2 0x3004
+#define FX_FREEZE_PROC_PID_P1 0x2039
+#define FX_FREEZE_PROC_PID_P2 0x203A
 
 #ifdef VERSION_GQNE5D
 #define FX_PROC_PRIORITY 0x20
@@ -457,9 +460,9 @@ static inline int fx_fatality_available_for(int player) {
 static inline unsigned int fighting_style_sign_pid(int player) {
     unsigned int pid;
 
-    pid = 0x3004;
+    pid = FX_STYLE_SIGN_PROC_PID_P2;
     if (player == 0) {
-        pid = 0x3003;
+        pid = FX_STYLE_SIGN_PROC_PID_P1;
     }
     return pid;
 }
@@ -1110,13 +1113,13 @@ static void apply_special_fx_to_player(void* texture) {
         player_object = g_game_info.plyr0.mirror_a;
         player = g_game_info.plyr0.pdata;
         light_latch = &p1_freeze_light_item;
-        proc_id = 0x2039;
+        proc_id = FX_FREEZE_PROC_PID_P1;
         proc_latch = &p1_freeze_proc_item;
     } else {
         player_object = g_game_info.plyr1.mirror_a;
         player = g_game_info.plyr1.pdata;
         light_latch = &p2_freeze_light_item;
-        proc_id = 0x203A;
+        proc_id = FX_FREEZE_PROC_PID_P2;
         proc_latch = &p2_freeze_proc_item;
     }
 

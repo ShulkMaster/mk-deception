@@ -28,6 +28,30 @@ void initialize_background_danger_zones(void);
 void set_danger_zone_properties(
     BackgroundDangerZone* zone, float scale, float y_offset);
 
+enum CameraMovementMode {
+    CAMERA_MOVE_NONE = 0,
+    CAMERA_MOVE_FOCUS_OFFSET_FIXED_Y = 1,
+    CAMERA_MOVE_FOCUS_OFFSET = 2,
+    CAMERA_MOVE_FOCUS_DIRECTION = 3,
+    CAMERA_MOVE_POINT = 4,
+    CAMERA_MOVE_FOCUS_LOCAL = 5,
+    CAMERA_MOVE_FOCUS_LOCAL_FIXED_Y = 6,
+    CAMERA_MOVE_RADIAL_SWEEP = 7,
+};
+
+enum CameraLookMode {
+    CAMERA_LOOK_NONE = 0,
+    CAMERA_LOOK_ANGLES = 1,
+    CAMERA_LOOK_ANGLES_SNAP = 2,
+    CAMERA_LOOK_FOCUS_ANGLE = 3,
+    CAMERA_LOOK_POINT = 4,
+    CAMERA_LOOK_FOCUS = 5,
+    CAMERA_LOOK_FOCUS_SNAP = 6,
+    CAMERA_LOOK_FOCUS_FIXED_Y = 7,
+    CAMERA_LOOK_FOCUS_FIXED_Y_SNAP = 8,
+    CAMERA_LOOK_FOCUS_LOCAL = 9,
+};
+
 typedef struct VictoryCameraConfig {
     float radius;
     float side_angle;
@@ -225,8 +249,8 @@ int is_a_to_the_right_of_b(MkObj* a, MkObj* b);
 
 float p_attract_camera(void);
 float p_idle_camera(void);
-int move_to_end_point(const Vec* endpoint, float* initial_speed,
-                      float* final_speed, int reset, float time);
+int move_to_end_point(const Vec* endpoint, float time, float* initial_speed,
+                      float* final_speed, int reset);
 float p_animate_and_freeze(void);
 float p_animated_intro_done(void);
 void render_background_danger_areas(void);
@@ -262,8 +286,8 @@ void CameraSize(RwCamera* camera, RwRect* rect, float view_window, float aspect_
 float p_scripted_camera(void);
 void get_play_camera_position(Vec* position);
 int orbit_position_to_end_point(
-    Vec* center, Vec* endpoint, float* initial_speed, float* final_speed,
-    float time, unsigned int direction, int reset);
+    Vec* center, Vec* endpoint, float time, float* initial_speed,
+    float* final_speed, unsigned int direction, int reset);
 int keep_camera_out_of_danger_zones(Vec* position);
 void cam_calc_right_at_up_offsets(
     const Vec* position, float* forward_offset, float* right_offset,
