@@ -314,7 +314,7 @@ void set_wls_left_cursor(int device) {
     wls_device_cursor = device;
 }
 
-static int is_value_in_list(const int* states, int status, int count) {
+static int is_value_in_list(const int* states, int count, int status) {
     int i;
 
     for (i = 0; i < count; i++) {
@@ -328,25 +328,25 @@ static int is_value_in_list(const int* states, int status, int count) {
 int is_device_unformatted(int device) {
     int status = DEVICE_AT(device)->status;
 
-    return is_value_in_list(states_when_device_unformatted, status, 1);
+    return is_value_in_list(states_when_device_unformatted, 1, status);
 }
 
 int is_device_error(int device) {
     int status = DEVICE_AT(device)->status;
 
-    return is_value_in_list(states_when_device_error, status, 4);
+    return is_value_in_list(states_when_device_error, 4, status);
 }
 
 int is_device_full(int device) {
     int status = DEVICE_AT(device)->status;
 
-    return is_value_in_list(states_when_device_full, status, 1);
+    return is_value_in_list(states_when_device_full, 1, status);
 }
 
 int is_device_present(int device) {
     int status = DEVICE_AT(device)->status;
 
-    return is_value_in_list(states_when_device_present, status, 7);
+    return is_value_in_list(states_when_device_present, 7, status);
 }
 
 int is_storage_device_full(int device) {

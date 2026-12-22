@@ -9,7 +9,7 @@ typedef struct MkObj MkObj;
 
 void init_shadow(PlyrPdata* owner, MkObj* object);
 void UpdateShadow(MkObj* fighter, PlyrPdata* owner, MkObj* object);
-int UpdateShadowCameraLightSource(const float* angles);
+int UpdateShadowCameraLightSource(const Vec* angles);
 void destroy_shadow_system(void);
 void TearDownShadow(PlyrPdata* owner);
 void shadow_set_new_ground_plane(PlyrPdata* owner, MkObj* ground, float y);

@@ -40,8 +40,7 @@ struct LightDefSpot {
 struct MkxRpLight {
     MkHdr hdr;
     RpLight* light;
-    MkObj* obj;
-    unsigned int obj_instance;
+    MkObjRef object;
 };
 
 RETAIL_LAYOUT_CHECK(LightDefSizeCheck, sizeof(LightDef) == 0x1C);
@@ -65,7 +64,7 @@ void load_lights(LightDef** defs, MkPtr** list);
 MkObj* load_light(LightDef* def, MkPtr** list, MkObj* parent);
 MkxRpLight* find_mkx_rplight_in_obj(MkObj* obj);
 MkxRpLight* get_mkx_rplight(RpLight* light);
-void vdestroy_mkx_rplight(MkxRpLight* light);
+void vdestroy_mkx_rplight(MkHdr* hdr);
 
 extern MkObj* light_obj;
 extern MkxRpLight* light_pdata;

@@ -333,7 +333,7 @@ void pfxvm_spawn_value(PfxVmEmitter* emitter, unsigned int field, float value)
 {
     PfxEmitterInstruction* instruction = add_emitter_insn(emitter, 2, field);
     if (instruction != 0) {
-        instruction->spawn.scalars[0] = value;
+        instruction->spawn.scalar_range.minimum = value;
     }
 }
 
@@ -447,7 +447,7 @@ void __pfxvm_execute_spawn(PfxVm* pfx, PfxVmEmitter* emitter)
                             (int*)destination);
                 break;
             case 2:
-                *(float*)destination = instruction->spawn.scalars[0];
+                *(float*)destination = instruction->spawn.scalar_range.minimum;
                 break;
             case 1:
                 *(PfxTextureFrame*)destination = instruction->spawn.uv;

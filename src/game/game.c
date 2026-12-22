@@ -51,6 +51,8 @@
 #include "game/konquest_pdata.h"
 #include "game/constrain.h"
 #include "game/reactions.h"
+#include "game/vect_macros.h"
+#include "game/latches.h"
 
 #define DEMO_FIGHT_TIMER_PROC_PID 0x2070
 
@@ -80,8 +82,7 @@ static char timer_string[10];
 struct DamageTextPdata {
     MkHdr hdr;
     int player;
-    float x;
-    float y;
+    RwV2d position;
     int font_size;
     char text[0x1C];
 };
@@ -123,8 +124,7 @@ struct LoadScreenPdata {
     float file_count;
     int section_slot;
     struct LoadingScreenEntry* table;
-    ScreenObj* meter;
-    unsigned int meter_instance;
+    ScreenObjLatch meter;
 };
 
 struct EndingTiming plyr_ending_timings[] = {
@@ -320,21 +320,21 @@ static inline void win_effect_sleep(float ticks) {
 
 static inline void center_fight_effect(ScreenObj* object) {
     object->x = (float)(screen_width / 2) -
-                (float)(object->pfx2d->tex_w / 2) * object->scale_x;
+                (float)(object->pfx2d->tex_w / 2) * object->scale.x;
     object->y = (int)((float)(screen_height / 2) -
-                      (float)(object->pfx2d->tex_h / 2) * object->scale_y) +
+                      (float)(object->pfx2d->tex_h / 2) * object->scale.y) +
                 20;
 }
 
 void init_bet_info_struct(void) {
-    g_game_info.pselect.wager_placed = 0;
-    g_game_info.pselect.wager_koin_index = 0;
-    g_game_info.pselect.wager_amount = 0;
-    g_game_info.pselect.wager_awarded = 0;
-    g_game_info.pselect.field_1e0 = 1;
-    g_game_info.pselect.award_koin_type = 6;
-    g_game_info.pselect.last_koin_award = 0;
-    g_game_info.pselect.award_koin_amount = 0;
+    g_game_info.wager_placed = 0;
+    g_game_info.wager_koin_index = 0;
+    g_game_info.wager_amount = 0;
+    g_game_info.wager_awarded = 0;
+    g_game_info.field_1e0 = 1;
+    g_game_info.award_koin_type = 6;
+    g_game_info.last_koin_award = 0;
+    g_game_info.award_koin_amount = 0;
 }
 
 int is_timer_off(void) {
@@ -355,11 +355,11 @@ static void do_fight_effect(void) {
     }
     round_number = load_2d_pfxobj(
         0x10005, 0x201D,
-        round_numbers_tbl[g_game_info.pselect.round_number - 1], 0, 0x2C);
+        round_numbers_tbl[g_game_info.round_number - 1], 0, 0x2C);
     if (round_number == 0) {
         if (round != 0) {
-            if (round->instance != 0) {
-                round->typed_vtbl->destroy(round);
+            if (round->hdr.instance != 0) {
+                round->hdr.vtbl->destroy(&round->hdr);
             }
             return;
         }
@@ -368,20 +368,20 @@ static void do_fight_effect(void) {
         load_named_2d_pfxobj(0x10005, 0x201D, "FIGHT29", 0, 0x2C);
     if (fight == 0) {
         if (round != 0) {
-            if (round->instance != 0) {
-                round->typed_vtbl->destroy(round);
+            if (round->hdr.instance != 0) {
+                round->hdr.vtbl->destroy(&round->hdr);
             }
         } else if (round_number != 0) {
-            if (round_number->instance != 0) {
-                round_number->typed_vtbl->destroy(round_number);
+            if (round_number->hdr.instance != 0) {
+                round_number->hdr.vtbl->destroy(&round_number->hdr);
             }
             return;
         }
         return;
     }
 
-    fight->scale_x = 0.0f;
-    fight->scale_y = 0.0f;
+    fight->scale.x = 0.0f;
+    fight->scale.y = 0.0f;
     center_fight_effect(fight);
     fight->flag_bits.scaled = 1;
 
@@ -390,7 +390,7 @@ static void do_fight_effect(void) {
     round_number->x = round->x + 0xC6;
     round_number->y = round->y;
 
-    switch (g_game_info.pselect.round_number) {
+    switch (g_game_info.round_number) {
     case 1:
         snd_req(0x46);
         snd_req_delay(0, 0x6E);
@@ -427,8 +427,8 @@ static void do_fight_effect(void) {
         round->pfx2d->mirror = 1;
         round_number->pfx2d->mirror = 1;
 
-        fight->scale_x += 0.033333335f;
-        fight->scale_y += 0.033333335f;
+        fight->scale.x += 0.033333335f;
+        fight->scale.y += 0.033333335f;
         center_fight_effect(fight);
 
         _mkproc_sleep_ticks = 1.0f;
@@ -440,25 +440,25 @@ static void do_fight_effect(void) {
     _mkproc_sleep_ticks = 60.0f;
     aproc->vtbl->sleep();
 
-    if (fight->instance != 0) {
-        fight->typed_vtbl->destroy(fight);
+    if (fight->hdr.instance != 0) {
+        fight->hdr.vtbl->destroy(&fight->hdr);
     }
-    if (round->instance != 0) {
-        round->typed_vtbl->destroy(round);
+    if (round->hdr.instance != 0) {
+        round->hdr.vtbl->destroy(&round->hdr);
     }
-    if (round_number->instance != 0) {
-        round_number->typed_vtbl->destroy(round_number);
+    if (round_number->hdr.instance != 0) {
+        round_number->hdr.vtbl->destroy(&round_number->hdr);
     }
 }
 
 static void start_plyrs_animating(void) {
     MkProc* proc;
 
-    proc = MK_LIVE(g_game_info.plyr0.pdata->anim_proc, g_game_info.plyr0.pdata->anim_proc_instance);
+    proc = MK_LIVE(g_game_info.plyr0.pdata->anim.proc, g_game_info.plyr0.pdata->anim.instance);
     if (proc != 0) {
         xfer_proc(proc, p_animate);
     }
-    proc = MK_LIVE(g_game_info.plyr1.pdata->anim_proc, g_game_info.plyr1.pdata->anim_proc_instance);
+    proc = MK_LIVE(g_game_info.plyr1.pdata->anim.proc, g_game_info.plyr1.pdata->anim.instance);
     if (proc != 0) {
         xfer_proc(proc, p_animate);
     }
@@ -580,8 +580,8 @@ float do_join_in(void) {
         overlay->x = 0x8F;
         overlay->y = 0xBE;
         overlay->flag_bits.scaled = 1;
-        overlay->scale_x = 22.0f;
-        overlay->scale_y = 8.0f;
+        overlay->scale.x = 22.0f;
+        overlay->scale.y = 8.0f;
         pfx_2d_obj_set_alpha_by_id(0x2020, 0xB4);
     }
 
@@ -611,7 +611,7 @@ float do_join_in(void) {
 
     pause_procs(1);
     g_game_info.assigned_player_count = 2;
-    aproc->flags_bits.skip_if_paused = 1;
+    aproc->flags.bits.skip_if_paused = 1;
     _mkproc_sleep_ticks = 60.0f;
     aproc->vtbl->sleep();
     fade_to_black(8, 1);
@@ -669,10 +669,10 @@ static float p_do_damage_text(void) {
 
     if (pdata->player == 0) {
         string = string_right_xy(
-            0x201C, 0, pdata->text, 0, pdata->y, 0x1D);
+            0x201C, 0, pdata->text, 0, pdata->position.y, 0x1D);
     } else if (pdata->player == 1) {
         string = string_left_xy(
-            0x201C, 0, pdata->text, screen_width, pdata->y, 0x1D);
+            0x201C, 0, pdata->text, screen_width, pdata->position.y, 0x1D);
         velocity *= -1;
     }
 
@@ -702,8 +702,8 @@ static float p_do_damage_text(void) {
         ticks++;
     } while (ticks < 62);
 
-    if (string->instance != 0) {
-        string->typed_vtbl->destroy(string);
+    if (string->hdr.instance != 0) {
+        string->hdr.vtbl->destroy(&string->hdr);
     }
 
     return -1.0f;
@@ -720,8 +720,8 @@ void show_damage_text(int player, int damage, int total) {
             pdata->font_size = 21;
         }
         pdata->player = player;
-        pdata->x = 135.0f;
-        pdata->y = 345.0f;
+        pdata->position.x = 135.0f;
+        pdata->position.y = 345.0f;
         sprintf(pdata->text, get_string(8), damage);
     }
 
@@ -730,8 +730,8 @@ void show_damage_text(int player, int damage, int total) {
             &pdata) != 0) {
         pdata->font_size = ((damage - 1) * 2) + 10;
         pdata->player = player;
-        pdata->x = 90.0f;
-        pdata->y = 345.0f - (float)(pdata->font_size + 5);
+        pdata->position.x = 90.0f;
+        pdata->position.y = 345.0f - (float)(pdata->font_size + 5);
         sprintf(pdata->text, get_string(9), total);
     }
 }
@@ -741,11 +741,9 @@ static inline void move_player0_to_round_start(void)
     Vec angles;
     BgndMisc* starts = g_game_info.misc;
 
-    angles.x = starts->player0_angles.x;
-    angles.y = starts->player0_angles.y;
-    angles.z = starts->player0_angles.z;
-    starts->player0_start.y = g_game_info.plyr0.mirror_a->pos.value.y;
-    move_player(g_game_info.plyr0.mirror_a, &starts->player0_start, &angles);
+    GX_VECT_COPY(&angles, &starts->player0.angles);
+    starts->player0.position.y = g_game_info.plyr0.mirror_a->pos.value.y;
+    move_player(g_game_info.plyr0.mirror_a, &starts->player0.position, &angles);
 }
 
 static inline void move_player1_to_round_start(void)
@@ -753,11 +751,9 @@ static inline void move_player1_to_round_start(void)
     Vec angles;
     BgndMisc* starts = g_game_info.misc;
 
-    angles.x = starts->player1_angles.x;
-    angles.y = starts->player1_angles.y;
-    angles.z = starts->player1_angles.z;
-    starts->player1_start.y = g_game_info.plyr1.mirror_a->pos.value.y;
-    move_player(g_game_info.plyr1.mirror_a, &starts->player1_start, &angles);
+    GX_VECT_COPY(&angles, &starts->player1.angles);
+    starts->player1.position.y = g_game_info.plyr1.mirror_a->pos.value.y;
+    move_player(g_game_info.plyr1.mirror_a, &starts->player1.position, &angles);
 }
 
 void move_plyrs_to_round_start(void) {
@@ -770,7 +766,7 @@ void move_plyrs_to_round_start(void) {
     }
 
     if (mode_of_play == 8) {
-        if (g_game_info.pselect.round_number != 1) {
+        if (g_game_info.round_number != 1) {
             show_player(g_game_info.plyr0.pdata);
             show_player(g_game_info.plyr1.pdata);
         }
@@ -866,6 +862,34 @@ static int count_active_players(void) {
         count++;
     }
     return count;
+}
+
+static void ck_exit_to_attract(void) {
+    if (mode_of_play == 4) {
+        return;
+    }
+    if (mode_of_play == 10) {
+        return;
+    }
+    if (g_game_info.feature_flags.online_game) {
+        return;
+    }
+    if (g_game_info.plyr0.life + g_game_info.plyr1.life ==
+        g_game_info.plyr0.max_life + g_game_info.plyr1.max_life) {
+        ck_restore_kiddy();
+        fade_to_black(12, 1);
+        save_both_profiles(2);
+        game_save_loop_count = 0;
+        turn_controllers_off();
+        snd_req(0x10);
+        _mkproc_sleep_ticks = 45.0f;
+        aproc->vtbl->sleep();
+        atm_reset_current_page(1);
+        fade_to_black(10, 1);
+        set_player_state(&g_game_info.plyr0, 0);
+        set_player_state(&g_game_info.plyr1, 0);
+        gamelogic_jump(0, p_attract_mode);
+    }
 }
 
 void do_win_effect(void) {
@@ -984,8 +1008,7 @@ void do_win_effect(void) {
     winner_text = string_center_xy(
         0x2023, 0x11, message, screen_width / 2, 0x154, 0x1D);
     if (winner_text != 0) {
-        winner_text_latch.object = winner_text;
-        winner_text_latch.instance = winner_text->instance;
+        MK_LATCH_SET(winner_text_latch.object, winner_text_latch.instance, winner_text);
     }
 
     win_effect_sleep(intro_ticks);
@@ -1020,8 +1043,8 @@ void do_win_effect(void) {
 
         alpha = 0;
         if (fatality_left != 0 && fatality_right != 0) {
-            unsigned int* left_instance_address = &fatality_left->instance;
-            unsigned int* right_instance_address = &fatality_right->instance;
+            unsigned int* left_instance_address = &fatality_left->hdr.instance;
+            unsigned int* right_instance_address = &fatality_right->hdr.instance;
 
             fatality_left_latch.object = fatality_left;
             fatality_left_latch.instance = *left_instance_address;
@@ -1069,7 +1092,7 @@ void do_win_effect(void) {
                g_game_info.plyr1.life == g_game_info.plyr1.max_life) {
         flawless_text = string_center_xy(
             0x2023, 0x11, get_string(6), screen_width / 2, 0x12C, 0x1D);
-        flawless_text_latch.instance = flawless_text->instance;
+        flawless_text_latch.instance = flawless_text->hdr.instance;
         flawless_text_latch.object = flawless_text;
         snd_req(0x16);
         win_effect_sleep(hold_ticks);
@@ -1110,28 +1133,28 @@ void do_win_effect(void) {
         win_effect_sleep(1.0f);
     }
 
-    if (flawless_text != 0 && flawless_text->instance != 0) {
-        flawless_text->typed_vtbl->destroy(flawless_text);
+    if (flawless_text != 0 && flawless_text->hdr.instance != 0) {
+        flawless_text->hdr.vtbl->destroy(&flawless_text->hdr);
     }
-    if (winner_text != 0 && winner_text->instance != 0) {
-        winner_text->typed_vtbl->destroy(winner_text);
+    if (winner_text != 0 && winner_text->hdr.instance != 0) {
+        winner_text->hdr.vtbl->destroy(&winner_text->hdr);
     }
-    if (fatality_left != 0 && fatality_left->instance != 0) {
-        fatality_left->typed_vtbl->destroy(fatality_left);
+    if (fatality_left != 0 && fatality_left->hdr.instance != 0) {
+        fatality_left->hdr.vtbl->destroy(&fatality_left->hdr);
     }
-    if (fatality_right != 0 && fatality_right->instance != 0) {
-        fatality_right->typed_vtbl->destroy(fatality_right);
+    if (fatality_right != 0 && fatality_right->hdr.instance != 0) {
+        fatality_right->hdr.vtbl->destroy(&fatality_right->hdr);
     }
 
     if (g_game_info.flag_bits.fatality_window != 0) {
         active_profiles = count_active_players();
         if (active_profiles == 2) {
-            if (victor != 0 && g_game_info.pselect.wager_awarded > 0) {
+            if (victor != 0 && g_game_info.wager_awarded > 0) {
                 icon_x = MK_LIVE(victor->name_latch.object, victor->name_latch.instance) != 0
                              ? 0x58
                              : 0x3F;
                 show_koin_award(
-                    victor->plyr_num, g_game_info.pselect.wager_awarded,
+                    victor->plyr_num, g_game_info.wager_awarded,
                     get_current_wager_koin(), icon_x);
                 game_save_loop_count = 5;
                 init_wagering();
@@ -1152,8 +1175,8 @@ void do_win_effect(void) {
                          ? 0x58
                          : 0x3F;
             show_koin_award(
-                victor->plyr_num, g_game_info.pselect.last_koin_award,
-                g_game_info.pselect.award_koin_type, icon_x);
+                victor->plyr_num, g_game_info.last_koin_award,
+                g_game_info.award_koin_type, icon_x);
             win_effect_sleep(60.0f);
         }
     }
@@ -1188,30 +1211,28 @@ void reset_fight(int death_trap) {
         g_game_info.plyr0.mirror_a->pos.value.y = g_game_info.ground_height;
         g_game_info.plyr1.mirror_a->pos.value.y = g_game_info.ground_height;
         if (g_game_info.plyr0.mirror_a != 0) {
-            player1_angles.x = g_game_info.misc->player0_angles.x;
+            player1_angles.x = g_game_info.misc->player0.angles.x;
             misc = g_game_info.misc;
-            player1_angles.y = misc->player0_angles.y;
-            player1_angles.z = misc->player0_angles.z;
-            misc->player0_start.y = g_game_info.plyr0.mirror_a->pos.value.y;
+            player1_angles.y = misc->player0.angles.y;
+            player1_angles.z = misc->player0.angles.z;
+            misc->player0.position.y = g_game_info.plyr0.mirror_a->pos.value.y;
             move_player(
                 g_game_info.plyr0.mirror_a,
-                &misc->player0_start,
+                &misc->player0.position,
                 &player1_angles);
         }
         if (g_game_info.plyr1.mirror_a != 0) {
             misc = g_game_info.misc;
-            player2_angles.x = misc->player1_angles.x;
-            player2_angles.y = misc->player1_angles.y;
-            player2_angles.z = misc->player1_angles.z;
-            misc->player1_start.y = g_game_info.plyr1.mirror_a->pos.value.y;
+            GX_VECT_COPY(&player2_angles, &misc->player1.angles);
+            misc->player1.position.y = g_game_info.plyr1.mirror_a->pos.value.y;
             move_player(
                 g_game_info.plyr1.mirror_a,
-                &misc->player1_start,
+                &misc->player1.position,
                 &player2_angles);
         }
 
         if (mode_of_play == 8) {
-            if (g_game_info.pselect.round_number != 1) {
+            if (g_game_info.round_number != 1) {
                 show_player(g_game_info.plyr0.pdata);
                 show_player(g_game_info.plyr1.pdata);
             }
@@ -1333,24 +1354,7 @@ int round_over(void) {
     g_game_info.plyr0.mirror_a->flags.tightrope_restricted = 0;
     g_game_info.plyr1.mirror_a->flags.tightrope_restricted = 0;
 
-    if (mode_of_play != 4 && mode_of_play != 10 &&
-        !g_game_info.feature_flags.online_game &&
-        g_game_info.plyr0.life + g_game_info.plyr1.life ==
-            g_game_info.plyr0.max_life + g_game_info.plyr1.max_life) {
-        ck_restore_kiddy();
-        fade_to_black(12, 1);
-        save_both_profiles(2);
-        game_save_loop_count = 0;
-        turn_controllers_off();
-        snd_req(0x10);
-        _mkproc_sleep_ticks = 45.0f;
-        aproc->vtbl->sleep();
-        atm_reset_current_page(1);
-        fade_to_black(10, 1);
-        set_player_state(&g_game_info.plyr0, 0);
-        set_player_state(&g_game_info.plyr1, 0);
-        gamelogic_jump(0, p_attract_mode);
-    }
+    ck_exit_to_attract();
 
     if (round_winner == 1) {
         round_winner_info = &g_game_info.plyr0;
@@ -1391,16 +1395,16 @@ int round_over(void) {
             if (round_winner == 1 &&
                 g_game_info.plyr0.player_state == 2) {
                 award_koins_to_player(
-                    0, g_game_info.pselect.award_koin_amount,
-                    g_game_info.pselect.award_koin_type);
+                    0, g_game_info.award_koin_amount,
+                    g_game_info.award_koin_type);
             }
             if (round_winner == 2 &&
                 g_game_info.plyr1.player_state == 2) {
                 award_koins_to_player(
-                    1, g_game_info.pselect.award_koin_amount,
-                    g_game_info.pselect.award_koin_type);
+                    1, g_game_info.award_koin_amount,
+                    g_game_info.award_koin_type);
             }
-        } else if (g_game_info.pselect.wager_placed != 0) {
+        } else if (g_game_info.wager_placed != 0) {
             award_bet();
         }
         ck_do_fatality();
@@ -1504,7 +1508,7 @@ int round_over(void) {
         reset_fight(g_game_info.flag_bits.level_fatality_done);
     }
     if (mode_of_play != 4) {
-        g_game_info.pselect.round_number++;
+        g_game_info.round_number++;
     }
     return 0;
 }
@@ -1513,8 +1517,8 @@ static void reset_game_timer(void) {
     StringObj* timer;
 
     timer = MK_LIVE(game_timer_item.object, game_timer_item.instance);
-    if (timer != 0 && timer->instance != 0) {
-        timer->typed_vtbl->destroy(timer);
+    if (timer != 0 && timer->hdr.instance != 0) {
+        timer->hdr.vtbl->destroy(&timer->hdr);
     }
 
     switch (mode_of_play) {
@@ -1580,47 +1584,45 @@ void round_init(void) {
             &empty_pdata);
         if (process != 0) {
             df_press_start_proc_item.hdr = (MkHdr*)process;
-            df_press_start_proc_item.instance = process->instance;
+            df_press_start_proc_item.instance = process->hdr.instance;
         }
         string = string_center_xy(
             0x2010, 0, get_string(1), screen_width / 2, 0x50, 0x1D);
         if (string != 0) {
-            df_press_start_item.hdr = (MkHdr*)string;
-            df_press_start_item.instance = string->instance;
+            df_press_start_item.hdr = &string->hdr;
+            df_press_start_item.instance = string->hdr.instance;
         }
     }
 
-    if (g_game_info.pselect.round_number == 1) {
+    if (g_game_info.round_number == 1) {
         Vec player2_angles;
         Vec player1_angles;
 
         if (g_game_info.plyr0.mirror_a != 0) {
             BgndMisc* starts = g_game_info.misc;
 
-            player1_angles.x = g_game_info.misc->player0_angles.x;
-            player1_angles.y = g_game_info.misc->player0_angles.y;
-            player1_angles.z = starts->player0_angles.z;
-            starts->player0_start.y =
+            player1_angles.x = g_game_info.misc->player0.angles.x;
+            player1_angles.y = g_game_info.misc->player0.angles.y;
+            player1_angles.z = starts->player0.angles.z;
+            starts->player0.position.y =
                 g_game_info.plyr0.mirror_a->pos.value.y;
             move_player(
                 g_game_info.plyr0.mirror_a,
-                &starts->player0_start,
+                &starts->player0.position,
                 &player1_angles);
         }
         if (g_game_info.plyr1.mirror_a != 0) {
             BgndMisc* starts = g_game_info.misc;
 
-            player2_angles.x = g_game_info.misc->player1_angles.x;
-            player2_angles.y = g_game_info.misc->player1_angles.y;
-            player2_angles.z = g_game_info.misc->player1_angles.z;
-            g_game_info.misc->player1_start.y = g_game_info.plyr1.mirror_a->pos.value.y;
+            GX_VECT_COPY(&player2_angles, &g_game_info.misc->player1.angles);
+            g_game_info.misc->player1.position.y = g_game_info.plyr1.mirror_a->pos.value.y;
             move_player(
                 g_game_info.plyr1.mirror_a,
-                &starts->player1_start,
+                &starts->player1.position,
                 &player2_angles);
         }
         if (mode_of_play == 8) {
-            if (g_game_info.pselect.round_number != 1) {
+            if (g_game_info.round_number != 1) {
                 show_player(g_game_info.plyr0.pdata);
                 show_player(g_game_info.plyr1.pdata);
             }
@@ -1667,7 +1669,7 @@ void game_init(void) {
     g_game_info.plyr0.field_40 = 0;
     g_game_info.plyr1.field_40 = 0;
     winner = -1;
-    g_game_info.pselect.round_number = 1;
+    g_game_info.round_number = 1;
     g_game_info.flag_bits.field_bit6 = 0;
     f_fatality_available = 0;
     set_level_fatality_done_flag_state(0);
@@ -1699,8 +1701,8 @@ void game_init(void) {
     create_wall_monitor();
 
     timer = MK_LIVE(game_timer_item.object, game_timer_item.instance);
-    if (timer != 0 && timer->instance != 0) {
-        timer->typed_vtbl->destroy(timer);
+    if (timer != 0 && timer->hdr.instance != 0) {
+        timer->hdr.vtbl->destroy(&timer->hdr);
     }
 
     reset_camera_paths();
@@ -1713,6 +1715,24 @@ void game_init(void) {
 }
 
 #pragma dont_inline reset
+
+static void select_and_load_background(void) {
+    if (force_bgnd_num >= 0 && force_bgnd_num < 0x23) {
+        g_game_info.bgnd_id = force_bgnd_num;
+    }
+    force_bgnd_num = -1;
+    if (g_game_info.bgnd_id < 0 || g_game_info.bgnd_id >= 0x23) {
+        if (count_active_players() == 1 && mode_of_play == 0) {
+            g_game_info.bgnd_id = ladder_get_current_bgnd();
+        }
+    }
+    if (g_game_info.bgnd_id < 0 || g_game_info.bgnd_id >= 0x23) {
+        gamelogic_jump(6, p_main_menu);
+    }
+    if (load_background(g_game_info.bgnd_id) == 0) {
+        turn_camera_on();
+    }
+}
 
 static float p_demo_fight_timer(void) {
     _mkproc_sleep_ticks = 2100.0f;
@@ -1763,15 +1783,14 @@ int update_game_timer(void) {
         sprintf(timer_string, "%02d", g_game_info.round_timer);
 
         timer = MK_LIVE(game_timer_item.object, game_timer_item.instance);
-        if (timer != 0 && timer->instance != 0) {
-            timer->typed_vtbl->destroy(timer);
+        if (timer != 0 && timer->hdr.instance != 0) {
+            timer->hdr.vtbl->destroy(&timer->hdr);
         }
 
         timer = string_center_xy(
             0x2013, 4, timer_string, screen_width / 2, 0x196, 0x14);
         if (timer != 0) {
-            game_timer_item.object = timer;
-            game_timer_item.instance = timer->instance;
+            MK_LATCH_SET(game_timer_item.object, game_timer_item.instance, timer);
         }
     }
     return 1;
@@ -1847,7 +1866,7 @@ static float p_load_screen(void) {
     float progress;
 
     pdata = (struct LoadScreenPdata*)apdata;
-    meter = MK_LIVE(pdata->meter, pdata->meter_instance);
+    meter = MK_LIVE(pdata->meter.object, pdata->meter.instance);
 
     if (meter == 0) {
         ScreenObj* image;
@@ -1870,8 +1889,8 @@ static float p_load_screen(void) {
             image->x = -50;
             image->y = -50;
             image->flag_bits.scaled = 1;
-            image->scale_x = 50.0f;
-            image->scale_y = 40.0f;
+            image->scale.x = 50.0f;
+            image->scale.y = 40.0f;
         }
 
         meter = load_named_2d_pfxobj(
@@ -1879,9 +1898,8 @@ static float p_load_screen(void) {
         if (meter == 0) {
             return 1.0f;
         }
-        pdata->meter = meter;
-        pdata->meter_instance = meter->instance;
-        mk_insert((MkHdr*)meter, &aproc->pdata_list_b);
+        MK_LATCH_SET(pdata->meter.object, pdata->meter.instance, meter);
+        mk_insert(&meter->hdr, &aproc->pdata_list_b);
 
         if (is_widescreen_mode() != 0) {
             x = -0x20;
@@ -1894,24 +1912,24 @@ static float p_load_screen(void) {
             pdata->table[pdata->image_index].left_image, 0,
             x, 0x70, 0x34);
         if (last_image != 0) {
-            mk_insert((MkHdr*)last_image, &aproc->pdata_list_b);
+            mk_insert(&last_image->hdr, &aproc->pdata_list_b);
             if ((int)pdata->table[pdata->image_index].right_image != -1) {
                 last_image = load_2d_pfxobj_xy(
                     pdata->section_slot, 0x2058,
                     pdata->table[pdata->image_index].right_image, 0,
                     x + 0x200, 0x70, 0x34);
                 if (last_image != 0) {
-                    mk_insert((MkHdr*)last_image, &aproc->pdata_list_b);
+                    mk_insert(&last_image->hdr, &aproc->pdata_list_b);
                 }
             }
 
             line = load_named_2d_pfxobj(
                 pdata->section_slot, 0x2058, "LOADING_LINE", 0, 0x34);
             if (line != 0) {
-                mk_insert((MkHdr*)line, &aproc->pdata_list_b);
+                mk_insert(&line->hdr, &aproc->pdata_list_b);
                 line->flag_bits.scaled = 1;
-                line->scale_x = 640.0f;
-                line->scale_y = 1.0f;
+                line->scale.x = 640.0f;
+                line->scale.y = 1.0f;
                 line->x = 0;
                 line->y = last_image->y - 3;
             }
@@ -1919,10 +1937,10 @@ static float p_load_screen(void) {
             line = load_named_2d_pfxobj(
                 pdata->section_slot, 0x2058, "LOADING_LINE", 0, 0x34);
             if (line != 0) {
-                mk_insert((MkHdr*)line, &aproc->pdata_list_b);
+                mk_insert(&line->hdr, &aproc->pdata_list_b);
                 line->flag_bits.scaled = 1;
-                line->scale_x = 640.0f;
-                line->scale_y = 1.0f;
+                line->scale.x = 640.0f;
+                line->scale.y = 1.0f;
                 line->x = 0;
                 line->y = last_image->y + 0x101;
             }
@@ -1931,7 +1949,7 @@ static float p_load_screen(void) {
         loading_icon = load_named_2d_pfxobj(
             pdata->section_slot, 0x2058, "LOADING_IMAGE", 0, 0x32);
         if (loading_icon != 0) {
-            mk_insert((MkHdr*)loading_icon, &aproc->pdata_list_b);
+            mk_insert(&loading_icon->hdr, &aproc->pdata_list_b);
             if (is_widescreen_mode() != 0) {
                 loading_icon->x = ((screen_width - 0x280) / 2) + 0x17C;
             } else {
@@ -1944,7 +1962,7 @@ static float p_load_screen(void) {
         }
     } else {
         if (g_game_info.flag_bits.load_complete) {
-            meter->scale_x = 91.0f;
+            meter->scale.x = 91.0f;
             _mkproc_sleep_ticks = 6.0f;
             aproc->vtbl->sleep();
             delete_screen_obj_oid(0x2058);
@@ -1959,7 +1977,7 @@ static float p_load_screen(void) {
             progress = 1.0f;
         }
         progress = 183.0f * progress;
-        meter->scale_x = (int)(progress / 2.0f);
+        meter->scale.x = (int)(progress / 2.0f);
     }
     return 1.0f;
 }
@@ -2021,8 +2039,8 @@ void display_load_meter(int section_slot) {
         return;
     }
 
-    pdata->meter = 0;
-    pdata->meter_instance = 0;
+    pdata->meter.object = 0;
+    pdata->meter.instance = 0;
     pdata->image_index = get_loading_image_offset();
     pdata->section_slot = section_slot;
     pdata->table = get_loading_table();
@@ -2096,7 +2114,7 @@ int ck_fatality_available(void) {
 
     fatality = victor->pdata->runtime_data->fatality_definition;
     if (fatality != 0) {
-        if (victor->flags_14_bits.alternate_costume &&
+        if (victor->flags.alternate_costume &&
             fatality->secondary_script == 0) {
             return 0;
         }
@@ -2142,15 +2160,15 @@ static float p_say_finish_him(void) {
         second->flag_bits.scaled = 1;
         for (tick = 0; tick <= 30; tick += 2) {
             scale = (float)tick / 30.0f;
-            first->scale_x = scale;
-            first->scale_y = scale;
-            first->x = -((float)combined_width * first->scale_x -
+            first->scale.x = scale;
+            first->scale.y = scale;
+            first->x = -((float)combined_width * first->scale.x -
                          (float)(screen_width / 2));
             first->y = -((float)(first->pfx2d->tex_h / 2) *
-                         first->scale_x - (float)(screen_width / 2));
-            second->scale_x = scale;
-            second->scale_y = scale;
-            second->x = (float)first->pfx2d->tex_w * first->scale_x +
+                         first->scale.x - (float)(screen_width / 2));
+            second->scale.x = scale;
+            second->scale.y = scale;
+            second->x = (float)first->pfx2d->tex_w * first->scale.x +
                         (float)first->x;
             second->y = first->y;
             _mkproc_sleep_ticks = 1.0f;
@@ -2178,11 +2196,11 @@ static float p_say_finish_him(void) {
             aproc->vtbl->sleep();
         }
 
-        if (first->instance != 0) {
-            first->typed_vtbl->destroy(first);
+        if (first->hdr.instance != 0) {
+            first->hdr.vtbl->destroy(&first->hdr);
         }
-        if (second->instance != 0) {
-            second->typed_vtbl->destroy(second);
+        if (second->hdr.instance != 0) {
+            second->hdr.vtbl->destroy(&second->hdr);
         }
     }
     return -1.0f;
@@ -2369,7 +2387,7 @@ float p_game_loop(void) {
     if (mode_of_play == 8) {
         trial_start_new_round();
         trial_round_init();
-    } else if (g_game_info.pselect.round_number == 1) {
+    } else if (g_game_info.round_number == 1) {
         sidekick_intro_check();
         if (bgnd_animations[BGND_ANI_INTRO_CAMERA] != 0 && mode_of_play != 4) {
             set_intro_camera_path((void*)1);
@@ -2421,7 +2439,7 @@ float p_game_loop(void) {
         xfer_camera(p_camera_proc, 1);
     }
 
-    if (g_game_info.pselect.round_number == 1 &&
+    if (g_game_info.round_number == 1 &&
         (is_big_boss(g_game_info.plyr0.pdata) != 0 ||
          is_big_boss(g_game_info.plyr1.pdata) != 0)) {
         if (is_big_boss(g_game_info.plyr0.pdata) != 0) {
@@ -2525,9 +2543,7 @@ float p_game_loop(void) {
                 (g_game_info.plyr1.player_state == 2 && winner == 2)) {
                 g_GameLossesInARow = 0;
                 if (game_save_loop_count >= 5) {
-                    fade_to_black(12, 1);
-                    save_both_profiles(2);
-                    game_save_loop_count = 0;
+                    ck_do_profile_save();
                 } else {
                     fade_to_black(12, 1);
                 }
@@ -2547,18 +2563,14 @@ float p_game_loop(void) {
         if (g_game_info.plyr0.life + g_game_info.plyr1.life ==
             2.0f) {
             if (game_save_loop_count != 0) {
-                fade_to_black(12, 1);
-                save_both_profiles(2);
-                game_save_loop_count = 0;
+                ck_do_profile_save();
             } else {
                 fade_to_black(8, 1);
             }
             gamelogic_jump(0, p_attract_mode);
         }
         if (game_save_loop_count >= 5) {
-            fade_to_black(12, 1);
-            save_both_profiles(2);
-            game_save_loop_count = 0;
+            ck_do_profile_save();
         } else {
             fade_to_black(12, 1);
         }
@@ -2620,23 +2632,8 @@ float p_gamelogic(void) {
         break;
     }
 
-    g_game_info.pselect.round_number = 1;
-    if (force_bgnd_num >= 0 && force_bgnd_num < 0x23) {
-        g_game_info.bgnd_id = force_bgnd_num;
-    }
-    force_bgnd_num = -1;
-    if (g_game_info.bgnd_id < 0 || g_game_info.bgnd_id >= 0x23) {
-        active_players = count_active_players();
-        if (active_players == 1 && mode_of_play == 0) {
-            g_game_info.bgnd_id = ladder_get_current_bgnd();
-        }
-    }
-    if (g_game_info.bgnd_id < 0 || g_game_info.bgnd_id >= 0x23) {
-        gamelogic_jump(6, p_main_menu);
-    }
-    if (load_background(g_game_info.bgnd_id) == 0) {
-        turn_camera_on();
-    }
+    g_game_info.round_number = 1;
+    select_and_load_background();
 
     setup_sound_banks(0xE);
     start_plyrs();

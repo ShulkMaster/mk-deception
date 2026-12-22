@@ -25,6 +25,14 @@ struct ListPool {
     u32 peak_allocated;
 };
 
+typedef union ListNodeId {
+    u32 value;
+    struct {
+        u16 index;
+        u16 generation;
+    } parts;
+} ListNodeId;
+
 RETAIL_LAYOUT_CHECK(ListNodeSizeCheck, sizeof(_ListNode) == 0x10);
 RETAIL_LAYOUT_CHECK(ListPoolSizeCheck, sizeof(ListPool) == 0x1C);
 
@@ -40,6 +48,7 @@ _ListNode* ListGetTailFromHead(_ListNode** list);
 void ListNext(_ListNode** node);
 _ListNode* ListRemove(_ListNode** list);
 void ListInsert(_ListNode** list, _ListNode* node);
+
 u32 ListNodeID(ListPool* pool, _ListNode* node);
 _ListNode* ListNodeFind(ListPool* pool, u32 id);
 void* ListNodeData(ListPool* pool, _ListNode* node);

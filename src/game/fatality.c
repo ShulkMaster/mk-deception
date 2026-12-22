@@ -44,6 +44,8 @@
 #include "game/game.h"
 #include "game/plyr_globals.h"
 #include "game/ncs.h"
+#include "game/latches.h"
+#include "game/vect_macros.h"
 
 #ifdef VERSION_GQNE5D
 #define FAT_PROC_PRIORITY 0x1F
@@ -105,14 +107,15 @@ typedef struct FatalityFakeBoneMatcher FatalityFakeBoneMatcher;
 typedef struct RaidenLightningBoltPdata {
     MkHdr hdr;
     PlyrPdata* owner;
-    MkObj* bolt;
-    unsigned int bolt_instance;
+    MkObjRef bolt;
     int frame;
     int bone_id;
     int orientation;
     unsigned int alpha;
     unsigned int fade_step;
 } RaidenLightningBoltPdata;
+
+#define FATALITY_SLOT_COUNT 10
 
 typedef struct FatalityState {
     PlyrInfo* context;
@@ -128,44 +131,29 @@ typedef struct FatalityState {
     AnimPdata* victim_anim_pdata;
     PlyrPdata* opponent;
     int mirror_camera;
-    union {
-        struct {
-            char pad34[4];
-            BoneMatcherState* bone_matcher;
-            char pad3C[2];
-        } fields34;
-        unsigned char reset34[10];
-    } range34;
-    char pad40[0x1C];
-    FatalityFakeBoneMatcher* fake_bone_matcher;
-    char pad60[0x24];
-    unsigned char reset84[10];
-    char pad8E[0x1E];
-    unsigned char resetAC[10];
-    char padB6[0x1E];
+    BoneMatcherState* bone_matchers[FATALITY_SLOT_COUNT];
+    FatalityFakeBoneMatcher* fake_bone_matchers[FATALITY_SLOT_COUNT];
+    unsigned int field_84[FATALITY_SLOT_COUNT];
+    unsigned int field_AC[FATALITY_SLOT_COUNT];
 } FatalityState;
 
 typedef struct FatalityScalePdata {
     MkHdr hdr;
-    MkObj* object;
-    unsigned int object_instance;
+    MkObjRef object;
     float maximum;
     float step;
 } FatalityScalePdata;
 
 typedef struct FatalityObjectMatcherPdata {
     MkHdr hdr;
-    MkObj* source;
-    unsigned int source_instance;
-    MkObj* destination;
-    unsigned int destination_instance;
+    MkObjRef source;
+    MkObjRef destination;
     float blend;
 } FatalityObjectMatcherPdata;
 
 typedef struct FatalityGroundBouncePdata {
     MkHdr hdr;
-    MkObj* object;
-    unsigned int object_instance;
+    MkObjRef object;
     float ground_offset;
     int bounce_count;
     float restitution;
@@ -173,8 +161,7 @@ typedef struct FatalityGroundBouncePdata {
 
 typedef struct FatalityBodySplatPdata {
     MkHdr hdr;
-    MkObj* object;
-    unsigned int object_instance;
+    MkObjRef object;
     float current_scale;
     float target_scale;
     float step;
@@ -189,8 +176,7 @@ typedef struct FatalityObjectScalarPdata {
         int swap_limits : 1;
         int pad_low : 4;
     } flag_bits;
-    MkObj* object;
-    unsigned int object_instance;
+    MkObjRef object;
     Vec start;
     Vec target;
     Vec step;
@@ -199,10 +185,8 @@ typedef struct FatalityObjectScalarPdata {
 typedef struct FatalityFaceObjectPdata {
     MkHdr hdr;
     FatalityFakeBoneMatcher* matcher;
-    MkObj* source;
-    unsigned int source_instance;
-    MkObj* target;
-    unsigned int target_instance;
+    MkObjRef source;
+    MkObjRef target;
     int source_bone;
     int target_bone;
 } FatalityFaceObjectPdata;
@@ -217,12 +201,9 @@ typedef struct FatalityFakeMatcherFlags {
 
 struct FatalityFakeBoneMatcher {
     MkHdr hdr;
-    MkProc* process;
-    unsigned int process_instance;
-    MkObj* parent;
-    unsigned int parent_instance;
-    MkObj* child;
-    unsigned int child_instance;
+    MkProcLatch process;
+    MkObjRef parent;
+    MkObjRef child;
     FatalityFakeMatcherFlags flags;
     int child_bone;
     Vec angles;
@@ -235,8 +216,7 @@ struct FatalityFakeBoneMatcher {
 
 typedef struct FatalityLightningFlashPdata {
     MkHdr hdr;
-    MkObj* object;
-    unsigned int object_instance;
+    MkObjRef object;
     UvScrollControl* scroll;
     float scroll_step;
     int frame;
@@ -245,8 +225,7 @@ typedef struct FatalityLightningFlashPdata {
 
 typedef struct FatalityLightningScrollPdata {
     MkHdr hdr;
-    MkObj* object;
-    unsigned int object_instance;
+    MkObjRef object;
     Vec scalar_start;
     Vec scalar_target;
     Vec scalar_step;
@@ -262,10 +241,8 @@ typedef struct FatalityLightningScaling {
 
 typedef struct FatalityIceChunkPdata {
     MkHdr hdr;
-    MkObj* owner;
-    unsigned int owner_instance;
-    MkObj* model;
-    unsigned int model_instance;
+    MkObjRef owner;
+    MkObjRef model;
     PebbleData* chunks[9];
 } FatalityIceChunkPdata;
 
@@ -276,8 +253,7 @@ typedef struct FatalityIceChunkMap {
 
 typedef struct FatalityIceblockAlphaPdata {
     MkHdr hdr;
-    MkObj* object;
-    unsigned int object_instance;
+    MkObjRef object;
     RwRGBA color;
     int active_material;
     unsigned char material_alpha[6];
@@ -286,10 +262,8 @@ typedef struct FatalityIceblockAlphaPdata {
 typedef struct FatalitySonicWavePdata {
     MkHdr hdr;
     int finished;
-    MkObj* owner;
-    unsigned int owner_instance;
-    MkObj* projectile;
-    unsigned int projectile_instance;
+    MkObjRef owner;
+    MkObjRef projectile;
     MkObjRef waves[5];
     PebbleData* pebble;
     Vec wave_offsets[5];
@@ -413,7 +387,7 @@ static inline void fatality_adjust_to_radius(
     fatality_state.attacker_object->pos.value.z += z;
     fatality_state.victim_object->pos.value.x += x;
     fatality_state.victim_object->pos.value.z += z;
-    camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
+    camera = MK_LIVE(camera_item.obj, camera_item.instance);
     if (camera != 0) {
         camera->pos.value.x += x;
         camera->pos.value.z += z;
@@ -456,12 +430,12 @@ static void post_init_fatality_world(void) {
 static inline void fatality_hide_opponent_auxiliaries(PlyrPdata* opponent) {
     MkObj* object;
 
-    object = MK_HDR_LIVE(opponent->aux_weapon_latch.obj,
+    object = MK_LIVE(opponent->aux_weapon_latch.obj,
                          opponent->aux_weapon_latch.instance);
     if (object != 0) {
         object->flags.hidden = 1;
     }
-    object = MK_HDR_LIVE(opponent->mirror_obj.obj,
+    object = MK_LIVE(opponent->mirror_obj.obj,
                          opponent->mirror_obj.instance);
     if (object != 0) {
         object->flags.hidden = 1;
@@ -637,16 +611,16 @@ static int init_fatality_world(void) {
     fatality_state.player_info =
         plyr_pdata->his_plyr_pdata->plyr_info;
     fatality_state.victim_object = his_obj;
-    process = MK_HDR_LIVE(plyr_pdata->player_proc_latch.proc,
+    process = MK_LIVE(plyr_pdata->player_proc_latch.proc,
                           plyr_pdata->player_proc_latch.instance);
     fatality_state.victim_proc = process;
-    process = MK_HDR_LIVE(his_pdata->anim_proc, his_pdata->anim_proc_instance);
+    process = MK_LIVE(his_pdata->anim.proc, his_pdata->anim.instance);
     fatality_state.victim_anim_proc = process;
     fatality_state.victim_anim_pdata = (AnimPdata*)pdata_of_proc(process);
     fatality_state.opponent = plyr_pdata->his_plyr_pdata;
-    memset(fatality_state.range34.reset34, 0, sizeof(fatality_state.range34.reset34));
-    memset(fatality_state.reset84, 0, sizeof(fatality_state.reset84));
-    memset(fatality_state.resetAC, 0, sizeof(fatality_state.resetAC));
+    memset(fatality_state.bone_matchers, 0, FATALITY_SLOT_COUNT);
+    memset(fatality_state.field_84, 0, FATALITY_SLOT_COUNT);
+    memset(fatality_state.field_AC, 0, FATALITY_SLOT_COUNT);
 
     if (fatality_state.victim_proc != 0 &&
         fatality_state.victim_anim_proc != 0 &&
@@ -687,7 +661,7 @@ static void run_fatality_sequence(
     his_pdata->blocking_disabled = 1;
 
     attacker = plyr_obj;
-    his_obj->ang.y = attacker->ang.y + 3.1415927f;
+    his_obj->ang.value.y = attacker->ang.value.y + 3.1415927f;
     two_player_animation_blend(
         plyr_pdata->animation_data[PLYR_ANI_FATALITY], 1.0f, 0.0f,
         0, fatality_state.mirror_camera);
@@ -793,7 +767,7 @@ void set_victim_v3_units_away(float x, float z) {
     offset.x = x;
     offset.y = 0.0f;
     offset.z = z;
-    v3_x_mat_add_v3(&his_obj->pos.value, &offset, plyr_obj->field_24,
+    v3_x_mat_add_v3(&his_obj->pos.value, &offset, plyr_obj->matrix,
                     &plyr_obj->pos.value);
     his_obj->pos.value.y = original_y;
 }
@@ -925,13 +899,17 @@ void clone_weapon_to_secondary(
     style = source->pdata->weapon_styles[2];
     weapon = load_weapon(definition, source->mirror_a);
     if (weapon != 0) {
-        style->mirror_slots.weapon[1].primary.obj = weapon;
-        style->mirror_slots.weapon[1].primary.instance = weapon->hdr.instance;
+        MK_LATCH_SET(
+            style->mirror_slots.weapon[1].primary.obj,
+            style->mirror_slots.weapon[1].primary.instance,
+            weapon);
         mk_insert(&weapon->hdr, &style->cmo->pdata_list);
         reflection = load_weapon_reflection(definition, source->mirror_a);
         if (reflection != 0) {
-            style->mirror_slots.weapon[1].mirror.obj = reflection;
-            style->mirror_slots.weapon[1].mirror.instance = reflection->hdr.instance;
+            MK_LATCH_SET(
+                style->mirror_slots.weapon[1].mirror.obj,
+                style->mirror_slots.weapon[1].mirror.instance,
+                reflection);
             mk_insert(&reflection->hdr, &style->cmo->pdata_list);
             obj_create_sobjs(reflection);
             sobj_set_priority(obj_first_sobj(reflection), 6);
@@ -966,13 +944,13 @@ MkObj* show_single_weapon(PlyrPdata* player, int secondary) {
     }
 
     if (secondary == 0 &&
-        (weapon = MK_HDR_LIVE(
+        (weapon = MK_LIVE(
              player->fighter_definition->mirror_slots.weapon[0].primary.obj,
              player->fighter_definition->mirror_slots.weapon[0].primary.instance)) != 0) {
         plyr_weapon_grab(player, weapon);
         weapon->flags.hidden = 0;
         if ((g_game_info.section->flags70 & 8) != 0) {
-            reflection = MK_HDR_LIVE(
+            reflection = MK_LIVE(
                 plyr_pdata->fighter_definition->mirror_slots.weapon[0].mirror.obj,
                 plyr_pdata->fighter_definition->mirror_slots.weapon[0].mirror.instance);
             if (reflection != 0) {
@@ -980,14 +958,14 @@ MkObj* show_single_weapon(PlyrPdata* player, int secondary) {
             }
         }
     } else {
-        weapon = MK_HDR_LIVE(
+        weapon = MK_LIVE(
             player->fighter_definition->mirror_slots.weapon[1].primary.obj,
             player->fighter_definition->mirror_slots.weapon[1].primary.instance);
         if (weapon != 0) {
             plyr_weapon2_grab(player, weapon);
             weapon->flags.hidden = 0;
             if ((g_game_info.section->flags70 & 8) != 0) {
-                reflection = MK_HDR_LIVE(
+                reflection = MK_LIVE(
                     plyr_pdata->fighter_definition->mirror_slots.weapon[1].mirror.obj,
                     plyr_pdata->fighter_definition->mirror_slots.weapon[1].mirror.instance);
                 if (reflection != 0) {
@@ -1004,7 +982,7 @@ void weapon_reflection_show_hide(
     MkObj* object;
 
     if (secondary == 0) {
-        object = MK_HDR_LIVE(
+        object = MK_LIVE(
             player->fighter_definition->mirror_slots.weapon[0].mirror.obj,
             player->fighter_definition->mirror_slots.weapon[0].mirror.instance);
         if (object != 0) {
@@ -1012,7 +990,7 @@ void weapon_reflection_show_hide(
             return;
         }
     }
-    object = MK_HDR_LIVE(
+    object = MK_LIVE(
         player->fighter_definition->mirror_slots.weapon[1].mirror.obj,
         player->fighter_definition->mirror_slots.weapon[1].mirror.instance);
     if (object != 0) {
@@ -1027,11 +1005,11 @@ BoneMatcherState* regrab_weapon(
     MkBone* bone;
 
     if (secondary == 0) {
-        attachment = MK_HDR_LIVE(
+        attachment = MK_LIVE(
             plyr_pdata->mirror_slots->weapon[0].secondary.matcher,
             plyr_pdata->mirror_slots->weapon[0].secondary.instance);
     } else {
-        attachment = MK_HDR_LIVE(
+        attachment = MK_LIVE(
             plyr_pdata->mirror_slots->weapon[1].secondary.matcher,
             plyr_pdata->mirror_slots->weapon[1].secondary.instance);
     }
@@ -1044,24 +1022,19 @@ BoneMatcherState* regrab_weapon(
             matrix->pos.y = 0.0f;
             matrix->pos.x = 0.0f;
             ZYX_angles_to_MKMATRIX(angles, matrix);
-            YXZ_angles_to_quat(angles, &bone->rotation);
+            YXZ_angles_to_quat(angles, &bone->rotations[0]);
         }
         if (scale != 0) {
-            object->scale.x = scale->x;
-            object->scale.y = scale->y;
-            object->scale.z = scale->z;
+            GX_VECT_COPY(&object->scale.value, scale);
             object->flags.scale_active = 1;
         }
         if (position != 0) {
-            attachment->parent_offset.x = position->x;
-            attachment->parent_offset.y = position->y;
-            attachment->parent_offset.z = position->z;
+            GX_VECT_COPY(&attachment->parent_offset, position);
             attachment->child_offset.z = 0.0f;
             attachment->child_offset.y = 0.0f;
             attachment->child_offset.x = 0.0f;
         }
-        attachment->parent_obj = bound_object;
-        attachment->parent_instance = bound_object->hdr.instance;
+        MK_LATCH_SET(attachment->parent.obj, attachment->parent.instance, bound_object);
         attachment->parent_bid = bone_id;
         attachment->flags.copy_bone_matrix = 1;
         attachment->flags.blend_child_transform = 0;
@@ -1073,12 +1046,12 @@ BoneMatcherState* weapon_bm_ignore(int weapon, int ignored) {
     BoneMatcherState* matcher;
 
     if (weapon == 0 &&
-        (matcher = MK_HDR_LIVE(
+        (matcher = MK_LIVE(
              plyr_pdata->mirror_slots->weapon[0].secondary.matcher,
              plyr_pdata->mirror_slots->weapon[0].secondary.instance)) != 0) {
         matcher->flags.inactive = ignored;
     } else {
-        matcher = MK_HDR_LIVE(
+        matcher = MK_LIVE(
             plyr_pdata->mirror_slots->weapon[1].secondary.matcher,
             plyr_pdata->mirror_slots->weapon[1].secondary.instance);
         if (matcher != 0) {
@@ -1097,7 +1070,7 @@ void bone_matcher_set_ang_pos(
             angles,
             object->bones[bone_index]->parent_matrix);
         YXZ_angles_to_quat(
-            angles, &object->bones[bone_index]->rotation);
+            angles, &object->bones[bone_index]->rotations[0]);
     }
     if (offset != 0) {
         bone_matcher_parent_set_offset(matcher, offset);
@@ -1107,10 +1080,10 @@ void bone_matcher_set_ang_pos(
 void bone_matcher_reset_dest_mat_rot(MkObj* object, int bone_index) {
     MKMatrixSetIdentity(
         object->bones[bone_index]->parent_matrix);
-    object->bones[bone_index]->rotation.x = 0.0f;
-    object->bones[bone_index]->rotation.y = 0.0f;
-    object->bones[bone_index]->rotation.z = 0.0f;
-    object->bones[bone_index]->rotation.w = 1.0f;
+    object->bones[bone_index]->rotations[0].x = 0.0f;
+    object->bones[bone_index]->rotations[0].y = 0.0f;
+    object->bones[bone_index]->rotations[0].z = 0.0f;
+    object->bones[bone_index]->rotations[0].w = 1.0f;
 }
 
 void obj_hide_material_by_id(MkObj* object, int id) {
@@ -1140,34 +1113,23 @@ static float p_obj_pos_matcher(void) {
     if (data == 0) {
         return -1.0f;
     }
-    source = MK_HDR_LIVE(data->source, data->source_instance);
+    source = MK_LIVE(data->source.obj, data->source.instance);
     if (source == 0) {
         return -1.0f;
     }
-    destination = MK_HDR_LIVE(data->destination, data->destination_instance);
+    destination = MK_LIVE(data->destination.obj, data->destination.instance);
     if (destination == 0) {
         return -1.0f;
     }
     if (data->blend == 1.0f) {
-        destination->pos.value.x = source->pos.value.x;
-        destination->pos.value.y = source->pos.value.y;
-        destination->pos.value.z = source->pos.value.z;
+        GX_VECT_COPY(&destination->pos.value, &source->pos.value);
     } else {
         float blend = data->blend;
         Vec displacement;
 
-        displacement.x =
-            source->pos.value.x - destination->pos.value.x;
-        displacement.y =
-            source->pos.value.y - destination->pos.value.y;
-        displacement.z =
-            source->pos.value.z - destination->pos.value.z;
-        displacement.x *= blend;
-        displacement.y *= blend;
-        displacement.z *= blend;
-        destination->pos.value.x = destination->pos.value.x + displacement.x;
-        destination->pos.value.y += displacement.y;
-        destination->pos.value.z += displacement.z;
+        GX_VECT_SUB(&displacement, &source->pos.value, &destination->pos.value);
+        GX_VECT_SCALE(&displacement, &displacement, blend);
+        GX_VECT_ADD(&destination->pos.value, &destination->pos.value, &displacement);
     }
     return 1.0f;
 }
@@ -1182,14 +1144,10 @@ void obj_match_obj_pos(
             &data) != 0) {
         zero_pdata_payload(
             sizeof(FatalityObjectMatcherPdata), &data->hdr);
-        data->source = source;
-        data->source_instance = source->hdr.instance;
-        data->destination = destination;
-        data->destination_instance = destination->hdr.instance;
+        MK_LATCH_SET(data->source.obj, data->source.instance, source);
+        MK_LATCH_SET(data->destination.obj, data->destination.instance, destination);
         if (snap) {
-            destination->pos.value.x = source->pos.value.x;
-            destination->pos.value.y = source->pos.value.y;
-            destination->pos.value.z = source->pos.value.z;
+            GX_VECT_COPY(&destination->pos.value, &source->pos.value);
         }
         destination->flags.airborne = 1;
         data->blend = blend;
@@ -1206,20 +1164,20 @@ static float p_obj_scalar_proc(void) {
     if (data == 0) {
         return -1.0f;
     }
-    object = MK_HDR_LIVE(data->object, data->object_instance);
+    object = MK_LIVE(data->object.obj, data->object.instance);
     if (object == 0) {
         return -1.0f;
     }
-    if (object->scale.x != data->target.x) {
+    if (object->scale.value.x != data->target.x) {
         active++;
         if (data->flag_bits.multiply != 0) {
-            object->scale.x *= data->step.x;
+            object->scale.value.x *= data->step.x;
         } else {
-            object->scale.x += data->step.x;
+            object->scale.value.x += data->step.x;
         }
-        if ((data->step.x > 0.0f && object->scale.x > data->target.x) ||
-            (data->step.x < 0.0f && object->scale.x < data->target.x)) {
-            object->scale.x = data->target.x;
+        if ((data->step.x > 0.0f && object->scale.value.x > data->target.x) ||
+            (data->step.x < 0.0f && object->scale.value.x < data->target.x)) {
+            object->scale.value.x = data->target.x;
             if (data->flag_bits.ping_pong != 0 &&
                 data->flag_bits.swap_limits != 0) {
                 data->step.x = -data->step.x;
@@ -1229,16 +1187,16 @@ static float p_obj_scalar_proc(void) {
             }
         }
     }
-    if (object->scale.y != data->target.y) {
+    if (object->scale.value.y != data->target.y) {
         active++;
         if (data->flag_bits.multiply != 0) {
-            object->scale.y *= data->step.y;
+            object->scale.value.y *= data->step.y;
         } else {
-            object->scale.y += data->step.y;
+            object->scale.value.y += data->step.y;
         }
-        if ((data->step.y > 0.0f && object->scale.y > data->target.y) ||
-            (data->step.y < 0.0f && object->scale.y < data->target.y)) {
-            object->scale.y = data->target.y;
+        if ((data->step.y > 0.0f && object->scale.value.y > data->target.y) ||
+            (data->step.y < 0.0f && object->scale.value.y < data->target.y)) {
+            object->scale.value.y = data->target.y;
             if (data->flag_bits.ping_pong != 0 &&
                 data->flag_bits.swap_limits != 0) {
                 data->step.y = -data->step.y;
@@ -1248,16 +1206,16 @@ static float p_obj_scalar_proc(void) {
             }
         }
     }
-    if (object->scale.z != data->target.z) {
+    if (object->scale.value.z != data->target.z) {
         active++;
         if (data->flag_bits.multiply != 0) {
-            object->scale.z *= data->step.z;
+            object->scale.value.z *= data->step.z;
         } else {
-            object->scale.z += data->step.z;
+            object->scale.value.z += data->step.z;
         }
-        if ((data->step.z > 0.0f && object->scale.z > data->target.z) ||
-            (data->step.z < 0.0f && object->scale.z < data->target.z)) {
-            object->scale.z = data->target.z;
+        if ((data->step.z > 0.0f && object->scale.value.z > data->target.z) ||
+            (data->step.z < 0.0f && object->scale.value.z < data->target.z)) {
+            object->scale.value.z = data->target.z;
             if (data->flag_bits.ping_pong != 0 &&
                 data->flag_bits.swap_limits != 0) {
                 data->step.z = -data->step.z;
@@ -1302,21 +1260,12 @@ void start_obj_scalar_proc(
             &data) != 0) {
         zero_pdata_payload(
             sizeof(FatalityObjectScalarPdata), &data->hdr);
-        data->object = object;
-        data->object_instance = object->hdr.instance;
+        MK_LATCH_SET(data->object.obj, data->object.instance, object);
         object->flags.scale_active = 1;
-        data->start.x = start->x;
-        data->start.y = start->y;
-        data->start.z = start->z;
-        data->target.x = target->x;
-        data->target.y = target->y;
-        data->target.z = target->z;
-        data->step.x = step->x;
-        data->step.y = step->y;
-        data->step.z = step->z;
-        object->scale.x = start->x;
-        object->scale.y = start->y;
-        object->scale.z = start->z;
+        GX_VECT_COPY(&data->start, start);
+        GX_VECT_COPY(&data->target, target);
+        GX_VECT_COPY(&data->step, step);
+        GX_VECT_COPY(&object->scale.value, start);
         update_mkobj(object);
     }
 }
@@ -1329,17 +1278,17 @@ static float p_obj_grnd_bounce(void) {
     if (data == 0) {
         return -1.0f;
     }
-    object = MK_HDR_LIVE(data->object, data->object_instance);
+    object = MK_LIVE(data->object.obj, data->object.instance);
     if (object == 0) {
         return -1.0f;
     }
-    if (!(object->pos_vel.y >= 0.0f) &&
+    if (!(object->pos_vel.value.y >= 0.0f) &&
         !(object->pos.value.y > g_game_info.ground_height + data->ground_offset)) {
         if (data->bounce_count != 0) {
             fatality_ground_bounce_sound(data->bounce_count);
-            object->pos_vel.y =
+            object->pos_vel.value.y =
                 (float)data->bounce_count *
-                (-object->pos_vel.y * data->restitution);
+                (-object->pos_vel.value.y * data->restitution);
             data->bounce_count--;
         } else {
             object->flags.rotation_enabled = 0;
@@ -1366,12 +1315,9 @@ void obj_grnd_bounce(
             &data) != 0) {
         zero_pdata_payload(
             sizeof(FatalityGroundBouncePdata), &data->hdr);
-        data->object = object;
-        data->object_instance = object->hdr.instance;
+        MK_LATCH_SET(data->object.obj, data->object.instance, object);
         if (velocity != 0) {
-            object->pos_vel.x = velocity->x;
-            object->pos_vel.y = velocity->y;
-            object->pos_vel.z = velocity->z;
+            GX_VECT_COPY(&object->pos_vel.value, velocity);
         }
         object->flags.gravity_enabled = 1;
         object->gravity = gravity;
@@ -1389,7 +1335,7 @@ MkProc* get_fake_bone_matcher_proc(FatalityFakeBoneMatcher* matcher) {
     MkProc* result = 0;
 
     if (matcher != 0) {
-        result = MK_LIVE(matcher->process, matcher->process_instance);
+        result = MK_LIVE(matcher->process.proc, matcher->process.instance);
     }
     return result;
 }
@@ -1408,24 +1354,24 @@ static float p_fake_bone_matcher_proc(void) {
     if (matcher == 0) {
         return -1.0f;
     }
-    parent = MK_HDR_LIVE(matcher->parent, matcher->parent_instance);
+    parent = MK_LIVE(matcher->parent.obj, matcher->parent.instance);
     if (parent == 0) {
         return -1.0f;
     }
-    child = MK_HDR_LIVE(matcher->child, matcher->child_instance);
+    child = MK_LIVE(matcher->child.obj, matcher->child.instance);
     if (child == 0) {
         if (parent->hdr.instance != 0) {
-            parent->hdr.typed_vtbl->destroy(&parent->hdr);
+            parent->hdr.vtbl->destroy(&parent->hdr);
         }
         return -1.0f;
     }
 
-    child_matrix = child->field_24;
+    child_matrix = child->matrix;
     if (matcher->child_bone >= 0 &&
         child->bones[matcher->child_bone] != 0) {
         child_matrix = &child->bones[matcher->child_bone]->matrix;
     }
-    parent_matrix = parent->field_24;
+    parent_matrix = parent->matrix;
     if (matcher->flags.has_angles) {
         if (matcher->flags.mode) {
             YXZ_angles_to_MKMATRIX(
@@ -1447,25 +1393,19 @@ static float p_fake_bone_matcher_proc(void) {
             &position, &matcher->offset, child_matrix,
             &child_matrix->pos_vec);
     } else {
-        position.x = child_matrix->pos.x;
-        position.y = child_matrix->pos.y;
-        position.z = child_matrix->pos.z;
+        GX_VECT_COPY(&position, &child_matrix->pos);
     }
     if (matcher->blend > 0.0f) {
         blend_scale =
             (game_speed * (matcher->blend_target - matcher->blend)) /
             matcher->blend_target;
-        position.x -= matcher->parent_position.x;
-        position.y -= matcher->parent_position.y;
-        position.z -= matcher->parent_position.z;
+        GX_VECT_SUB(&position, &position, &matcher->parent_position);
         position.x = position.x * blend_scale + matcher->parent_position.x;
         position.y = position.y * blend_scale + matcher->parent_position.y;
         position.z = position.z * blend_scale + matcher->parent_position.z;
         matcher->blend -= game_speed;
     }
-    parent_matrix->pos.x = position.x;
-    parent_matrix->pos.y = position.y;
-    parent_matrix->pos.z = position.z;
+    GX_VECT_COPY(&parent_matrix->pos, &position);
     RwMatrixUpdate(parent_matrix);
     RwFrameUpdateObjects(parent->frame);
     return 1.0f;
@@ -1486,35 +1426,26 @@ FatalityFakeBoneMatcher* ft_fake_bone_matcher(
     if (process != 0) {
         zero_pdata_payload(
             sizeof(FatalityFakeBoneMatcher), &matcher->hdr);
-        matcher->process = process;
-        matcher->process_instance = process->hdr.instance;
-        matcher->parent = parent;
-        matcher->parent_instance = parent->hdr.instance;
-        matcher->child = child;
-        matcher->child_instance = child->hdr.instance;
+        MK_LATCH_SET(matcher->process.proc, matcher->process.instance, process);
+        MK_LATCH_SET(matcher->parent.obj, matcher->parent.instance, parent);
+        MK_LATCH_SET(matcher->child.obj, matcher->child.instance, child);
         if (angles != 0) {
-            matcher->angles.x = angles->x;
-            matcher->angles.y = angles->y;
-            matcher->angles.z = angles->z;
+            GX_VECT_COPY(&matcher->angles, angles);
             matcher->flags.has_angles = 1;
         }
         if (scale != 0) {
-            matcher->scale.x = scale->x;
-            matcher->scale.y = scale->y;
-            matcher->scale.z = scale->z;
+            GX_VECT_COPY(&matcher->scale, scale);
             matcher->flags.has_scale = 1;
         }
         if (offset != 0) {
-            matcher->offset.x = offset->x;
-            matcher->offset.y = offset->y;
-            matcher->offset.z = offset->z;
+            GX_VECT_COPY(&matcher->offset, offset);
             matcher->flags.has_offset = 1;
         }
         matcher->flags.mode = mode;
         matcher->child_bone = child_bone;
         if (child->bones[matcher->child_bone] == 0) {
             if (matcher->hdr.instance != 0) {
-                matcher->hdr.typed_vtbl->destroy(&matcher->hdr);
+                matcher->hdr.vtbl->destroy(&matcher->hdr);
             }
             matcher = 0;
         } else {
@@ -1523,9 +1454,7 @@ FatalityFakeBoneMatcher* ft_fake_bone_matcher(
             if (blend != 0.0f) {
                 matcher->blend = blend;
                 matcher->blend_target = blend;
-                matcher->parent_position.x = parent->pos.value.x;
-                matcher->parent_position.y = parent->pos.value.y;
-                matcher->parent_position.z = parent->pos.value.z;
+                GX_VECT_COPY(&matcher->parent_position, &parent->pos.value);
             }
             mk_insert(&parent->hdr, &process->pdata_list_b);
         }
@@ -1540,31 +1469,24 @@ void reset_fake_bone_matcher(
     MkObj* parent;
     MkBone* bone;
 
-    parent = MK_HDR_LIVE(matcher->parent, matcher->parent_instance);
+    parent = MK_LIVE(matcher->parent.obj, matcher->parent.instance);
     if (parent == 0 || child == 0) {
         return;
     }
 
     matcher->blend = blend;
     matcher->blend_target = blend;
-    matcher->child = child;
-    matcher->child_instance = child->hdr.instance;
+    MK_LATCH_SET(matcher->child.obj, matcher->child.instance, child);
     if (angles != 0) {
-        matcher->angles.x = angles->x;
-        matcher->angles.y = angles->y;
-        matcher->angles.z = angles->z;
+        GX_VECT_COPY(&matcher->angles, angles);
         matcher->flags.has_angles = 1;
     }
     if (scale != 0) {
-        matcher->scale.x = scale->x;
-        matcher->scale.y = scale->y;
-        matcher->scale.z = scale->z;
+        GX_VECT_COPY(&matcher->scale, scale);
         matcher->flags.has_scale = 1;
     }
     if (offset != 0) {
-        matcher->offset.x = offset->x;
-        matcher->offset.y = offset->y;
-        matcher->offset.z = offset->z;
+        GX_VECT_COPY(&matcher->offset, offset);
         matcher->flags.has_offset = 1;
     }
     matcher->child_bone = child_bone;
@@ -1576,9 +1498,7 @@ void reset_fake_bone_matcher(
     if (blend != 0.0f) {
         matcher->blend = blend;
         matcher->blend_target = blend;
-        matcher->parent_position.x = parent->field_24->pos.x;
-        matcher->parent_position.y = parent->field_24->pos.y;
-        matcher->parent_position.z = parent->field_24->pos.z;
+        GX_VECT_COPY(&matcher->parent_position, &parent->matrix->pos);
     }
 }
 
@@ -1593,11 +1513,11 @@ static float p_face_obj(void) {
     if (data == 0) {
         return -1.0f;
     }
-    source = MK_HDR_LIVE(data->source, data->source_instance);
+    source = MK_LIVE(data->source.obj, data->source.instance);
     if (source == 0) {
         return -1.0f;
     }
-    target = MK_HDR_LIVE(data->target, data->target_instance);
+    target = MK_LIVE(data->target.obj, data->target.instance);
     if (target == 0) {
         return -1.0f;
     }
@@ -1609,20 +1529,14 @@ static float p_face_obj(void) {
         get_bone_world_pos(
             source, data->source_bone, &source_position);
     } else {
-        source_position.x = source->pos.value.x;
-        source_position.y = source->pos.value.y;
-        source_position.z = source->pos.value.z;
+        GX_VECT_COPY(&source_position, &source->pos.value);
     }
     if (data->target_bone != 0x40000000) {
         get_bone_world_pos(target, data->target_bone, &direction);
     } else {
-        direction.x = target->pos.value.x;
-        direction.y = target->pos.value.y;
-        direction.z = target->pos.value.z;
+        GX_VECT_COPY(&direction, &target->pos.value);
     }
-    direction.x = source_position.x - direction.x;
-    direction.y = source_position.y - direction.y;
-    direction.z = source_position.z - direction.z;
+    GX_VECT_SUB(&direction, &source_position, &direction);
     v3_to_xy_ang(&data->matcher->angles, &direction);
     data->matcher->flags.has_angles = 1;
     return 1.0f;
@@ -1639,10 +1553,8 @@ void fkbm_obj_face_obj(
             &data) != 0) {
         zero_pdata_payload(
             sizeof(FatalityFaceObjectPdata), &data->hdr);
-        data->source = source;
-        data->source_instance = source->hdr.instance;
-        data->target = target;
-        data->target_instance = target->hdr.instance;
+        MK_LATCH_SET(data->source.obj, data->source.instance, source);
+        MK_LATCH_SET(data->target.obj, data->target.instance, target);
         data->source_bone = source_bone;
         data->target_bone = target_bone;
         data->matcher = matcher;
@@ -1656,8 +1568,8 @@ static float end_of_fatality(void) {
         xfer_proc(fatality_state.victim_proc, player_sleep_forever);
         if (fatality_state.player_info->player_index == 0x1B) {
             PlyrPdata* player = fatality_state.player_info->pdata;
-            MkProc* animation_proc = MK_HDR_LIVE(
-                player->sidekick_anim_proc, player->sidekick_anim_instance);
+            MkProc* animation_proc = MK_LIVE(
+                player->sidekick_anim.proc, player->sidekick_anim.instance);
             if (animation_proc != 0) {
                 xfer_proc(animation_proc, p_anim_idle);
             }
@@ -1670,8 +1582,8 @@ static float end_of_fatality(void) {
     } else {
         if (fatality_state.context->player_index == 0x1B) {
             PlyrPdata* player = fatality_state.context->pdata;
-            MkProc* animation_proc = MK_HDR_LIVE(
-                player->sidekick_anim_proc, player->sidekick_anim_instance);
+            MkProc* animation_proc = MK_LIVE(
+                player->sidekick_anim.proc, player->sidekick_anim.instance);
             if (animation_proc != 0) {
                 xfer_proc(animation_proc, p_anim_idle);
             }
@@ -1695,12 +1607,12 @@ static float p_fatality_cam(void) {
     Vec angle;
     Vec position;
 
-    gxVectCopy(&angle, &camera_obj->ang);
+    GX_VECT_COPY(&angle, &camera_obj->ang.value);
     angle.x = 0.0f;
     angle.z = 0.0f;
     angle.y -= 1.5707964f;
     camera_set_animation_parent_angle(&angle, 0);
-    gxVectCopy(&position, &fatality_state.attacker_object->pos.value);
+    GX_VECT_COPY(&position, &fatality_state.attacker_object->pos.value);
     position.y = camera_obj->ground_colls_y;
     camera_set_animation_parent_position(&position);
     if (fatality_state.mirror_camera != 0) {
@@ -1892,14 +1804,14 @@ void fatality_explode_victim(PlyrInfo* player_info, float arg1, float arg2) {
     limb_sever_explode_apart(player_info, arg1, arg2, 0.25f, 3);
     pfx_spawn_at_bid("meatchunk", player_info->mirror_a, 0xD);
 
-    limb = MK_HDR_LIVE(player_info->pdata->severed_limbs[0].obj,
+    limb = MK_LIVE(player_info->pdata->severed_limbs[0].obj,
                        player_info->pdata->severed_limbs[0].instance);
     if (limb != 0) {
         auto_calc_limbobj_bone_world_pos(limb, 0x10);
         start_blood_particles(0x18, 0x10, player_info->pdata, limb);
     }
 
-    limb = MK_HDR_LIVE(player_info->pdata->severed_limbs[13].obj,
+    limb = MK_LIVE(player_info->pdata->severed_limbs[13].obj,
                        player_info->pdata->severed_limbs[13].instance);
     if (limb != 0) {
         bone_id = limb->bones[3] != 0 ? 3 : 0;
@@ -1907,13 +1819,13 @@ void fatality_explode_victim(PlyrInfo* player_info, float arg1, float arg2) {
         start_blood_particles(0x18, bone_id, player_info->pdata, limb);
         start_blood_particles(2, bone_id, player_info->pdata, limb);
     }
-    limb = MK_HDR_LIVE(player_info->pdata->severed_limbs[3].obj,
+    limb = MK_LIVE(player_info->pdata->severed_limbs[3].obj,
                        player_info->pdata->severed_limbs[3].instance);
     if (limb != 0) {
         auto_calc_limbobj_bone_world_pos(limb, 0x13);
         start_blood_particles(2, 0x13, player_info->pdata, limb);
     }
-    limb = MK_HDR_LIVE(player_info->pdata->severed_limbs[11].obj,
+    limb = MK_LIVE(player_info->pdata->severed_limbs[11].obj,
                        player_info->pdata->severed_limbs[11].instance);
     if (limb != 0) {
         auto_calc_limbobj_bone_world_pos(limb, 4);
@@ -1922,32 +1834,32 @@ void fatality_explode_victim(PlyrInfo* player_info, float arg1, float arg2) {
 
     FATALITY_SLEEP(10.0f);
 
-    limb = MK_HDR_LIVE(player_info->pdata->severed_limbs[14].obj,
+    limb = MK_LIVE(player_info->pdata->severed_limbs[14].obj,
                        player_info->pdata->severed_limbs[14].instance);
     if (limb != 0) {
         auto_calc_limbobj_bone_world_pos(limb, 0xF);
         start_blood_particles(0x18, 0xF, player_info->pdata, limb);
     }
-    limb = MK_HDR_LIVE(player_info->pdata->severed_limbs[8].obj,
+    limb = MK_LIVE(player_info->pdata->severed_limbs[8].obj,
                        player_info->pdata->severed_limbs[8].instance);
     if (limb != 0) {
         auto_calc_limbobj_bone_world_pos(limb, 5);
         start_blood_particles(0x18, 5, player_info->pdata, limb);
     }
-    limb = MK_HDR_LIVE(player_info->pdata->severed_limbs[14].obj,
+    limb = MK_LIVE(player_info->pdata->severed_limbs[14].obj,
                        player_info->pdata->severed_limbs[14].instance);
     if (limb != 0) {
         bone_id = limb->bones[13] != 0 ? 0xD : 9;
         auto_calc_limbobj_bone_world_pos(limb, bone_id);
         start_blood_particles(1, bone_id, player_info->pdata, limb);
     }
-    limb = MK_HDR_LIVE(player_info->pdata->severed_limbs[12].obj,
+    limb = MK_LIVE(player_info->pdata->severed_limbs[12].obj,
                        player_info->pdata->severed_limbs[12].instance);
     if (limb != 0) {
         auto_calc_limbobj_bone_world_pos(limb, 1);
         start_blood_particles(1, 1, player_info->pdata, limb);
     }
-    limb = MK_HDR_LIVE(player_info->pdata->severed_limbs[9].obj,
+    limb = MK_LIVE(player_info->pdata->severed_limbs[9].obj,
                        player_info->pdata->severed_limbs[9].instance);
     if (limb != 0) {
         auto_calc_limbobj_bone_world_pos(limb, 2);
@@ -1996,18 +1908,17 @@ void start_bodyslam_bodysplat(
     object = load_named_model_from_slot(
         slot, "BODYSPLAT", 0x6008, 0);
     if (object != 0) {
-        data->object = object;
-        data->object_instance = object->hdr.instance;
+        MK_LATCH_SET(data->object.obj, data->object.instance, object);
         insert_fgnd_mkobj(object);
         object->pos.value.x = x;
         object->pos.value.y = g_game_info.ground_height + 0.001f;
         object->pos.value.z = z;
         object->flags.scale_active = 1;
-        object->scale.x = 1.0f;
+        object->scale.value.x = 1.0f;
 #ifdef VERSION_GQNE5D
-        object->scale.y = 1.0f;
+        object->scale.value.y = 1.0f;
 #endif
-        object->scale.z = 1.0f;
+        object->scale.value.z = 1.0f;
         data->current_scale = scale;
         data->target_scale = target_scale;
         data->step = step;
@@ -2023,7 +1934,7 @@ float p_bodyslam_bodysplat(void) {
     if (data == 0) {
         return -1.0f;
     }
-    object = MK_HDR_LIVE(data->object, data->object_instance);
+    object = MK_LIVE(data->object.obj, data->object.instance);
     if (object == 0) {
         return -1.0f;
     }
@@ -2032,8 +1943,8 @@ float p_bodyslam_bodysplat(void) {
     if (next >= data->target_scale) {
         return -1.0f;
     }
-    object->scale.x = next;
-    object->scale.z = data->current_scale;
+    object->scale.value.x = next;
+    object->scale.value.z = data->current_scale;
     return 1.0f;
 }
 
@@ -2069,7 +1980,7 @@ MkObj* fatality_ashrah_get_doll(
         matcher = ft_fake_bone_matcher(
             doll, fatality_state.attacker_object, destination_bone,
             angles, scale, offset, 1, 0.0f);
-        fatality_state.fake_bone_matcher = matcher;
+        fatality_state.fake_bone_matchers[0] = matcher;
     }
     return doll;
 }
@@ -2097,8 +2008,8 @@ MkObj* fatality_boraicho_get_torch(
         matcher = ft_fake_bone_matcher(
             torch, fatality_state.attacker_object, destination_bone,
             angles, 0, offset, 1, 0.0f);
-        fatality_state.fake_bone_matcher = matcher;
-        if (fatality_state.context->flags_14_bits.alternate_costume) {
+        fatality_state.fake_bone_matchers[0] = matcher;
+        if (fatality_state.context->flags.alternate_costume) {
             obj_create_sobjs(torch);
             material = obj_find_material_by_id(torch, 1);
             if (material != 0) {
@@ -2141,7 +2052,7 @@ MkObj* fatality_boraicho_get_jug(Vec* angles, Vec* offset) {
     int player;
     int parent_bone;
 
-    if (fatality_state.player->plyr_info->flags_14_bits.alternate_costume) {
+    if (fatality_state.player->plyr_info->flags.alternate_costume) {
         material = obj_find_material_by_id(
             fatality_state.attacker_object, 0x9A);
         if (material != 0) {
@@ -2205,13 +2116,13 @@ MkObj* fatality_boraicho_get_jug(Vec* angles, Vec* offset) {
             jug,
             0,
             0.0f);
-        fatality_state.range34.fields34.bone_matcher = matcher;
+        fatality_state.bone_matchers[1] = matcher;
         matcher->flags.copy_bone_matrix = 1;
         YXZ_angles_to_MKMATRIX(
             angles, jug->bones[0]->parent_matrix);
-        YXZ_angles_to_quat(angles, &jug->bones[0]->rotation);
+        YXZ_angles_to_quat(angles, &jug->bones[0]->rotations[0]);
         bone_matcher_parent_set_offset(
-            fatality_state.range34.fields34.bone_matcher, offset);
+            fatality_state.bone_matchers[1], offset);
     }
     return jug;
 }
@@ -2226,8 +2137,7 @@ void fat_goro_fold_arms(
     }
     if (create_mkproc_anim(
             0x5002, p_animate, &animation) != 0) {
-        animation->obj = object;
-        animation->obj_instance = object->hdr.instance;
+        MK_LATCH_SET(animation->object.obj, animation->object.instance, object);
         set_anim_script(
             animation, player->animation_data[PLYR_ANI_GORO_FOLD], transition);
         animation->step = speed;
@@ -2257,8 +2167,7 @@ void ft_mileena_start_veil_ripoff(void) {
     veil->flipped_bone_map = &veil_flipped_bones;
     if (create_mkproc_anim(0x2091, p_animate, &animation) != 0) {
         insert_fgnd_mkobj(veil);
-        animation->obj = veil;
-        animation->obj_instance = veil->hdr.instance;
+        MK_LATCH_SET(animation->object.obj, animation->object.instance, veil);
         set_root_and_obj_movement_weights(animation, 0.0f, 1.0f);
         set_anim_script(
             animation, plyr_pdata->animation_data[PLYR_ANI_MILEENA_VEIL], 3);
@@ -2277,7 +2186,7 @@ void ft_mileena_start_veil_ripoff(void) {
 void fix_axe_angle(const Vec* angles) {
     BoneMatcherState* axe;
 
-    axe = MK_HDR_LIVE(
+    axe = MK_LIVE(
         fatality_state.player->mirror_slots->weapon[0].secondary.matcher,
         fatality_state.player->mirror_slots->weapon[0].secondary.instance);
 
@@ -2302,7 +2211,7 @@ static float p_raiden_summon_lightning_bolt(void) {
     if (data == 0) {
         return -1.0f;
     }
-    bolt = MK_HDR_LIVE(data->bolt, data->bolt_instance);
+    bolt = MK_LIVE(data->bolt.obj, data->bolt.instance);
     if (bolt == 0) {
         return -1.0f;
     }
@@ -2324,35 +2233,35 @@ static float p_raiden_summon_lightning_bolt(void) {
         bolt->flags.hidden = 1;
     } else {
         bolt->flags.hidden = 0;
-        owner_object = MK_HDR_LIVE(
+        owner_object = MK_LIVE(
             data->owner->tracked_obj.obj, data->owner->tracked_obj.instance);
         if (owner_object == 0) {
             data->bone_id = -1;
         }
         if (data->bone_id < 0) {
             if (bolt->hdr.instance != 0) {
-                bolt->hdr.typed_vtbl->destroy(&bolt->hdr);
+                bolt->hdr.vtbl->destroy(&bolt->hdr);
             }
             return -1.0f;
         }
 
         get_bone_world_pos(owner_object, data->bone_id, &bolt->pos.value);
         get_camera_angle(&camera_angle);
-        bolt->ang.y = camera_angle.y;
+        bolt->ang.value.y = camera_angle.y;
         switch (data->orientation) {
         case 0:
-            bolt->ang.x = 0.0f;
-            bolt->ang.z = 0.0f;
+            bolt->ang.value.x = 0.0f;
+            bolt->ang.value.z = 0.0f;
             break;
         case 1:
-            bolt->ang.y += 3.1415927f;
+            bolt->ang.value.y += 3.1415927f;
             break;
         case 2:
-            bolt->ang.z += 3.1415927f;
+            bolt->ang.value.z += 3.1415927f;
             bolt->pos.value.y += y_offset;
             break;
         case 3:
-            bolt->ang.y += 3.1415927f;
+            bolt->ang.value.y += 3.1415927f;
             bolt->pos.value.y += y_offset;
             data->orientation = -1;
             break;
@@ -2404,10 +2313,9 @@ RaidenLightningBoltPdata* ft_raiden_summon_lightning_bolt(
     if (model != 0) {
         subobject = obj_create_sobjs_by_id(model, 1);
         if (subobject != 0) {
-            parent = MK_HDR_LIVE(player->tracked_obj.obj, player->tracked_obj.instance);
+            parent = MK_LIVE(player->tracked_obj.obj, player->tracked_obj.instance);
             if (parent != 0) {
-                data->bolt = model;
-                data->bolt_instance = model->hdr.instance;
+                MK_LATCH_SET(data->bolt.obj, data->bolt.instance, model);
                 mk_insert(&model->hdr, &parent->child_list);
                 insert_fgnd_mkobj(model);
                 sobj_set_priority(subobject, 0x12);
@@ -2416,9 +2324,9 @@ RaidenLightningBoltPdata* ft_raiden_summon_lightning_bolt(
                 model->flags.airborne = 1;
                 model->flags.angular_velocity_enabled = 1;
                 model->flags.scale_active = 1;
-                model->scale.x = 0.25f;
-                model->scale.y = 0.25f;
-                model->scale.z = 0.25f;
+                model->scale.value.x = 0.25f;
+                model->scale.value.y = 0.25f;
+                model->scale.value.z = 0.25f;
                 data->owner = player;
                 data->bone_id = bone_id;
                 return data;
@@ -2426,11 +2334,11 @@ RaidenLightningBoltPdata* ft_raiden_summon_lightning_bolt(
         }
     }
 
-    if (process != 0 && process->instance != 0) {
+    if (process != 0 && process->hdr.instance != 0) {
         process->vtbl->destroy(process);
     }
     if (model != 0 && model->hdr.instance != 0) {
-        model->hdr.typed_vtbl->destroy(&model->hdr);
+        model->hdr.vtbl->destroy(&model->hdr);
     }
     return 0;
 }
@@ -2458,7 +2366,7 @@ static float p_raiden_lightning_scrolling(void) {
     if (data == 0) {
         return -1.0f;
     }
-    object = MK_HDR_LIVE(data->object, data->object_instance);
+    object = MK_LIVE(data->object.obj, data->object.instance);
     if (object == 0) {
         return -1.0f;
     }
@@ -2481,7 +2389,7 @@ static float p_raiden_lightning_flash(void) {
     if (data == 0) {
         return -1.0f;
     }
-    object = MK_HDR_LIVE(data->object, data->object_instance);
+    object = MK_LIVE(data->object.obj, data->object.instance);
     if (object == 0) {
         return -1.0f;
     }
@@ -2520,8 +2428,7 @@ void start_raiden_lightning_scroll(
     }
     zero_pdata_payload(
         sizeof(FatalityLightningScrollPdata), &scroll_data->hdr);
-    scroll_data->object = object;
-    scroll_data->object_instance = object->hdr.instance;
+    MK_LATCH_SET(scroll_data->object.obj, scroll_data->object.instance, object);
     scroll_data->scalar_start.y = u_step;
     scroll_data->scalar_start.z = 1.0f;
     scroll_data->scalar_target.y = u_step;
@@ -2539,8 +2446,7 @@ void start_raiden_lightning_scroll(
         zero_pdata_payload(
             sizeof(FatalityLightningFlashPdata),
             &flash_data->hdr);
-        flash_data->object = object;
-        flash_data->object_instance = object->hdr.instance;
+        MK_LATCH_SET(flash_data->object.obj, flash_data->object.instance, object);
         flash_data->scroll = control;
         flash_data->scroll_step = scroll_step;
         flash_data->flash_range =
@@ -2571,12 +2477,12 @@ static float p_sd_sonic_waves(void) {
     started = 0;
     alive = 0;
     data = (FatalitySonicWavePdata*)apdata;
-    projectile = MK_HDR_LIVE(data->projectile, data->projectile_instance);
+    projectile = MK_LIVE(data->projectile.obj, data->projectile.instance);
     if (projectile != 0 && data->finished == 0) {
         if (data == 0) {
             return -1.0f;
         }
-        owner = MK_HDR_LIVE(data->owner, data->owner_instance);
+        owner = MK_LIVE(data->owner.obj, data->owner.instance);
         if (owner == 0) {
             owner_bone.z = 0.0f;
             owner_bone.y = 0.0f;
@@ -2586,7 +2492,7 @@ static float p_sd_sonic_waves(void) {
         }
 
         for (index = 0; index < 5; index++) {
-            wave = MK_HDR_LIVE(data->waves[index].obj, data->waves[index].instance);
+            wave = MK_LIVE(data->waves[index].obj, data->waves[index].instance);
             if (wave == 0) {
                 continue;
             }
@@ -2605,9 +2511,7 @@ static float p_sd_sonic_waves(void) {
                 data->wave_offsets[index].x = 0.01f;
                 data->wave_offsets[index].y = 0.01f;
                 data->wave_offsets[index].z = 0.01f;
-                data->wave_positions[index].x = owner_bone.x;
-                data->wave_positions[index].y = owner_bone.y;
-                data->wave_positions[index].z = owner_bone.z;
+                GX_VECT_COPY(&data->wave_positions[index], &owner_bone);
                 data->spawn_delay = SD_SONIC_WAVES_TBS;
                 if (f_fatality_was_done != 0) {
                     data->spawn_delay *= 0.5f;
@@ -2633,16 +2537,9 @@ static float p_sd_sonic_waves(void) {
                     data->velocity.y * (game_speed * (data->wave_offsets[index].x * SD_SONIC_WAVE_DIST_SCALE));
                 data->wave_positions[index].z +=
                     data->velocity.z * (game_speed * (data->wave_offsets[index].x * SD_SONIC_WAVE_DIST_SCALE));
-                wave->pos.value.x = data->origin.x +
-                    data->wave_positions[index].x;
-                wave->pos.value.y = data->origin.y +
-                    data->wave_positions[index].y;
-                wave->pos.value.z = data->origin.z +
-                    data->wave_positions[index].z;
+                GX_VECT_ADD(&wave->pos.value, &data->origin, &data->wave_positions[index]);
                 data->wave_offsets[index].z += 3.0f * scale_step;
-                wave->scale.x = data->wave_offsets[index].x;
-                wave->scale.y = data->wave_offsets[index].y;
-                wave->scale.z = data->wave_offsets[index].z;
+                GX_VECT_COPY(&wave->scale.value, &data->wave_offsets[index]);
             } else {
                 if (game_speed < 1.0f) {
                     growth = 1.0f +
@@ -2650,47 +2547,32 @@ static float p_sd_sonic_waves(void) {
                 } else {
                     growth = SD_SONIC_WAVE_SCALE_GROWTH * game_speed;
                 }
-                data->wave_offsets[index].x *= growth;
-                data->wave_offsets[index].y *= growth;
-                data->wave_offsets[index].z *= growth;
-                wave->scale.x = data->wave_offsets[index].x;
-                wave->scale.y = data->wave_offsets[index].y;
-                wave->scale.z = data->wave_offsets[index].z;
+                GX_VECT_SCALE(&data->wave_offsets[index], &data->wave_offsets[index], growth);
+                GX_VECT_COPY(&wave->scale.value, &data->wave_offsets[index]);
                 data->wave_positions[index].x +=
                     data->velocity.x * (game_speed * (data->wave_offsets[index].z * SD_SONIC_WAVE_DIST_SCALE));
                 data->wave_positions[index].y +=
                     data->velocity.y * (game_speed * (data->wave_offsets[index].z * SD_SONIC_WAVE_DIST_SCALE));
                 data->wave_positions[index].z +=
                     data->velocity.z * (game_speed * (data->wave_offsets[index].z * SD_SONIC_WAVE_DIST_SCALE));
-                wave->pos.value.x = data->origin.x +
-                    data->wave_positions[index].x;
-                wave->pos.value.y = data->origin.y +
-                    data->wave_positions[index].y;
-                wave->pos.value.z = data->origin.z +
-                    data->wave_positions[index].z;
+                GX_VECT_ADD(&wave->pos.value, &data->origin, &data->wave_positions[index]);
             }
 
             fade = 1.0f - data->wave_progress[index] / 20.0f;
             obj_for_all_atomics_set_material_alpha(
                 wave, (int)(185.0f * fade + 70.0f));
             MKMatrixSetIdentity(&data->pebble->pebbles[index].matrix);
-            y_angle_to_MKMATRIX(&data->pebble->pebbles[index].matrix, owner->ang.y);
+            y_angle_to_MKMATRIX(&data->pebble->pebbles[index].matrix, owner->ang.value.y);
             scale_step = data->wave_offsets[index].x;
             if (scale_step < 1.0f) {
-                matrix_scale.x = scale_proj.x * scale_step;
-                matrix_scale.y = scale_proj.y * scale_step;
-                matrix_scale.z = scale_proj.z * scale_step;
+                GX_VECT_SCALE(&matrix_scale, &scale_proj, scale_step);
             } else {
-                matrix_scale.x = scale_proj.x;
-                matrix_scale.y = scale_proj.y;
-                matrix_scale.z = scale_proj.z;
+                GX_VECT_COPY(&matrix_scale, &scale_proj);
             }
             mat_scaled_by_v3(
                 &data->pebble->pebbles[index].matrix, &data->pebble->pebbles[index].matrix,
                 &matrix_scale);
-            data->pebble->pebbles[index].matrix.pos.x = wave->pos.value.x;
-            data->pebble->pebbles[index].matrix.pos.y = wave->pos.value.y;
-            data->pebble->pebbles[index].matrix.pos.z = wave->pos.value.z;
+            GX_VECT_COPY(&data->pebble->pebbles[index].matrix.pos, &wave->pos.value);
             if ((index & 1) != 0) {
                 data->pebble->pebbles[index].matrix.pos.y += 0.1f * index;
             } else {
@@ -2710,16 +2592,16 @@ static float p_sd_sonic_waves(void) {
     }
 
     if (projectile != 0 && projectile->hdr.instance != 0) {
-        projectile->hdr.typed_vtbl->destroy(&projectile->hdr);
+        projectile->hdr.vtbl->destroy(&projectile->hdr);
     }
     if (data->pebble != 0 && data->pebble->hdr.instance != 0) {
-        data->pebble->hdr.typed_vtbl->destroy(&data->pebble->hdr);
+        data->pebble->hdr.vtbl->destroy(&data->pebble->hdr);
     }
     data->pebble = 0;
     for (index = 0; index < 5; index++) {
-        wave = MK_HDR_LIVE(data->waves[index].obj, data->waves[index].instance);
+        wave = MK_LIVE(data->waves[index].obj, data->waves[index].instance);
         if (wave != 0 && wave->hdr.instance != 0) {
-            wave->hdr.typed_vtbl->destroy(&wave->hdr);
+            wave->hdr.vtbl->destroy(&wave->hdr);
         }
     }
     if (data->finished != 0) {
@@ -2752,8 +2634,7 @@ static void sindel_load_projectile_obj_for_sonic_waves(
             data->pebble = create_pebble_userdata(subobject, 5, 0);
             if (data->pebble != 0) {
                 insert_fgnd_mkobj(projectile);
-                data->projectile = projectile;
-                data->projectile_instance = projectile->hdr.instance;
+                MK_LATCH_SET(data->projectile.obj, data->projectile.instance, projectile);
                 projectile->light_flags = plyr_obj->light_flags;
                 mk_insert(&projectile->hdr, &plyr_obj->child_list);
                 subobject->flags_word_08 = 0;
@@ -2770,7 +2651,7 @@ static void sindel_load_projectile_obj_for_sonic_waves(
         }
     }
     if (projectile != 0 && projectile->hdr.instance != 0) {
-        projectile->hdr.typed_vtbl->destroy(&projectile->hdr);
+        projectile->hdr.vtbl->destroy(&projectile->hdr);
     }
 }
 #pragma dont_inline reset
@@ -2805,8 +2686,7 @@ FatalitySonicWavePdata* sindel_sonic_waves(float duration) {
                     goto cleanup;
                 }
                 insert_fgnd_mkobj(wave);
-                data->waves[index].obj = wave;
-                data->waves[index].instance = wave->hdr.instance;
+                MK_LATCH_SET(data->waves[index].obj, data->waves[index].instance, wave);
                 wave->flags_word_08 = 0;
                 wave->flags.airborne = 1;
                 wave->flags.angular_velocity_enabled = 1;
@@ -2814,27 +2694,24 @@ FatalitySonicWavePdata* sindel_sonic_waves(float duration) {
                 wave->pos.value.x = 0.0f;
                 wave->pos.value.y = -10000.0f;
                 wave->pos.value.z = 0.0f;
-                wave->ang.x = 0.0f;
-                wave->ang.y = plyr_obj->ang.y;
-                wave->ang_vel.x = 0.0f;
-                wave->ang_vel.y = 0.0f;
+                wave->ang.value.x = 0.0f;
+                wave->ang.value.y = plyr_obj->ang.value.y;
+                wave->ang_vel.value.x = 0.0f;
+                wave->ang_vel.value.y = 0.0f;
                 if (f_fatality_was_done != 0) {
                     wave->flags.rotation_enabled = 1;
-                    wave->ang.z = angle;
-                    wave->ang_vel.z = 0.9424778f;
+                    wave->ang.value.z = angle;
+                    wave->ang_vel.value.z = 0.9424778f;
                     angle += 3.1415927f;
                 } else {
-                    wave->ang.z =
+                    wave->ang.value.z =
                         am_i_on_the_left() != 0 ? 0.0f : 3.1415927f;
-                    wave->ang_vel.z = 0.62831855f;
+                    wave->ang_vel.value.z = 0.62831855f;
                 }
             }
-            data->owner = plyr_obj;
-            data->owner_instance = plyr_obj->hdr.instance;
+            MK_LATCH_SET(data->owner.obj, data->owner.instance, plyr_obj);
             sindel_sonic_waves_set_origin(&data);
-            data->velocity.x = 0.05f * plyr_obj->field_24->at.x;
-            data->velocity.y = 0.05f * plyr_obj->field_24->at.y;
-            data->velocity.z = 0.05f * plyr_obj->field_24->at.z;
+            GX_VECT_SCALE(&data->velocity, &plyr_obj->matrix->at, 0.05f);
             data->velocity.y = 0.005f;
             for (index = 0; index < 5; index++) {
                 data->wave_progress[index] = 0.0f;
@@ -2864,23 +2741,23 @@ FatalitySonicWavePdata* sindel_sonic_waves(float duration) {
 
 cleanup:
     for (index = 0; index < 5; index++) {
-        object = MK_HDR_LIVE(data->waves[index].obj,
+        object = MK_LIVE(data->waves[index].obj,
                              data->waves[index].instance);
         if (object != 0 && object->hdr.instance != 0) {
-            object->hdr.typed_vtbl->destroy(&object->hdr);
+            object->hdr.vtbl->destroy(&object->hdr);
         }
     }
-    object = MK_HDR_LIVE(data->projectile, data->projectile_instance);
+    object = MK_LIVE(data->projectile.obj, data->projectile.instance);
     if (object != 0 && object->hdr.instance != 0) {
-        object->hdr.typed_vtbl->destroy(&object->hdr);
+        object->hdr.vtbl->destroy(&object->hdr);
     }
     if (data != 0) {
         if (data->pebble != 0 && data->pebble->hdr.instance != 0) {
-            data->pebble->hdr.typed_vtbl->destroy(&data->pebble->hdr);
+            data->pebble->hdr.vtbl->destroy(&data->pebble->hdr);
         }
         data->pebble = 0;
         if (data->hdr.instance != 0) {
-            data->hdr.typed_vtbl->destroy(&data->hdr);
+            data->hdr.vtbl->destroy(&data->hdr);
         }
     }
     return 0;
@@ -2894,7 +2771,7 @@ void sindel_scream_react_sound_start(void) {
 }
 
 void sindel_sonic_sounds(FatalitySonicWavePdata* data, int finished) {
-    MkObj* projectile = MK_HDR_LIVE(data->projectile, data->projectile_instance);
+    MkObj* projectile = MK_LIVE(data->projectile.obj, data->projectile.instance);
 
     if (projectile != 0 && finished == 0) {
         data->finished = 1;
@@ -2915,14 +2792,13 @@ float subzero_his_tinkle_snd(void) {
     return 0.0f;
 }
 
-#pragma opt_common_subs off
 static float p_3d_distance_handler(void) {
     struct ProjectilePdata* data;
     MkObj* object;
 
     data = (struct ProjectilePdata*)apdata;
     if (data != 0) {
-        object = MK_HDR_LIVE(data->object, data->object_instance);
+        object = MK_LIVE(data->object.obj, data->object.instance);
         if (object != 0) {
             data->max_ticks -= 1.0f;
             if (simple_3d_projectile_collision(
@@ -2935,17 +2811,9 @@ static float p_3d_distance_handler(void) {
         }
     }
 
-    object = MK_HDR_LIVE(data->object, data->object_instance);
-    if (object != 0) {
-        if (data->object->hdr.instance != 0) {
-            data->object->hdr.typed_vtbl->destroy(&data->object->hdr);
-        }
-        data->object = 0;
-        data->object_instance = 0;
-    }
+    MK_LATCH_DESTROY(data->object.obj, data->object.instance);
     return -1.0f;
 }
-#pragma opt_common_subs reset
 
 static float sz_kill_myself(void) {
     struct ProjectilePdata* data;
@@ -2992,10 +2860,10 @@ static void start_3d_projectile_iceball(MkProcEntryFn entry) {
     active_projectile_setup_done();
 
     iceball->flags.scale_active = 1;
-    iceball->scale.x = 1.3f;
-    iceball->scale.y = 1.3f;
-    iceball->scale.z = 1.3f;
-    iceball->ang.y += 1.57f;
+    iceball->scale.value.x = 1.3f;
+    iceball->scale.value.y = 1.3f;
+    iceball->scale.value.z = 1.3f;
+    iceball->ang.value.y += 1.57f;
     iceball->flags.angular_velocity_enabled = 1;
 
     subobject = obj_create_sobjs_by_id(iceball, 1);
@@ -3042,12 +2910,12 @@ static float p_sz2_iceblock_scalar(void) {
     if (data == 0) {
         return -1.0f;
     }
-    object = MK_HDR_LIVE(data->object, data->object_instance);
+    object = MK_LIVE(data->object.obj, data->object.instance);
     if (object == 0) {
         return -1.0f;
     }
-    object->scale.y += data->step;
-    if (object->scale.y > data->maximum) {
+    object->scale.value.y += data->step;
+    if (object->scale.value.y > data->maximum) {
         return -1.0f;
     }
     return 1.0f;
@@ -3078,19 +2946,13 @@ MkObj* subzero_start_iceblock(void) {
         obj_set_color_for_all_materials(iceblock, &color);
         obj_set_all_sobjs_priority(iceblock, 0x13);
         iceblock->light_flags = fatality_state.victim_object->light_flags;
-        iceblock->pos.value.x = fatality_state.victim_object->pos.value.x;
-        iceblock->pos.value.y = fatality_state.victim_object->pos.value.y;
-        iceblock->pos.value.z = fatality_state.victim_object->pos.value.z;
+        GX_VECT_COPY(&iceblock->pos.value, &fatality_state.victim_object->pos.value);
         mkobj_get_matrix_at(fatality_state.victim_object, &at);
         mkobj_get_matrix_right(fatality_state.victim_object, &right);
         if (fatality_state.mirror_camera != 0) {
-            right.x = 0.1f * right.x;
-            right.y = 0.1f * right.y;
-            right.z = 0.1f * right.z;
+            GX_VECT_SCALE(&right, &right, 0.1f);
         } else {
-            right.x = -0.1f * right.x;
-            right.y = -0.1f * right.y;
-            right.z = -0.1f * right.z;
+            GX_VECT_SCALE(&right, &right, -0.1f);
         }
         iceblock->pos.value.y = g_game_info.ground_height;
         if (fatality_state.opponent->character_id == 0xA) {
@@ -3104,18 +2966,17 @@ MkObj* subzero_start_iceblock(void) {
         }
         iceblock->pos.value.x -= at.x * forward;
         iceblock->pos.value.z -= at.z * forward;
-        iceblock->pos.value.x += right.x;
-        iceblock->pos.value.z += right.z;
+        GX_VECT_ADD_XZ(&iceblock->pos.value, &iceblock->pos.value, &right);
         iceblock->flags.scale_active = 1;
-        iceblock->scale.x = 1.0f;
-        iceblock->scale.y = 0.05f;
-        iceblock->scale.z = 1.0f;
+        iceblock->scale.value.x = 1.0f;
+        iceblock->scale.value.y = 0.05f;
+        iceblock->scale.value.z = 1.0f;
         if (_create_mkproc_generic_nostack(
                 FAT_ICEBLOCK_SCALAR_PID, FAT_PROC_PRIORITY, p_sz2_iceblock_scalar,
                 sizeof(FatalityScalePdata),
                 &scale_data) != 0) {
-            scale_data->object = iceblock;
-            scale_data->object_instance = iceblock->hdr.instance;
+            scale_data->object.obj = iceblock;
+            scale_data->object.instance = iceblock->hdr.instance;
             scale_data->maximum = maximum;
             scale_data->step = step;
         }
@@ -3132,7 +2993,7 @@ static float p_subzero_iceblock_alpha(void) {
     if (data == 0) {
         return -1.0f;
     }
-    object = MK_HDR_LIVE(data->object, data->object_instance);
+    object = MK_LIVE(data->object.obj, data->object.instance);
     if (object == 0) {
         return -1.0f;
     }
@@ -3178,7 +3039,7 @@ static inline void subzero_set_iceman_material_depth(const int* material_ids) {
     int index;
 
     ids = material_ids;
-    if (fatality_state.context->flags_14_bits.alternate_costume) {
+    if (fatality_state.context->flags.alternate_costume) {
         ids = alternate_material_ids;
     }
     for (index = 0; ids[index] >= 0; index++) {
@@ -3204,14 +3065,13 @@ MkObj* subzero_start_iceman(void) {
         sizeof(FatalityIceblockAlphaPdata),
         &alpha_data) == 0) {
             if (iceman->hdr.instance != 0) {
-                iceman->hdr.typed_vtbl->destroy(&iceman->hdr);
+                iceman->hdr.vtbl->destroy(&iceman->hdr);
             }
             iceman = 0;
         } else {
             zero_pdata_payload(
             sizeof(FatalityIceblockAlphaPdata), &alpha_data->hdr);
-            alpha_data->object = iceman;
-            alpha_data->object_instance = iceman->hdr.instance;
+            MK_LATCH_SET(alpha_data->object.obj, alpha_data->object.instance, iceman);
             alpha_data->color.red = 0xFF;
             alpha_data->color.green = 0xFF;
             alpha_data->color.blue = 0xFF;
@@ -3225,19 +3085,19 @@ MkObj* subzero_start_iceman(void) {
             iceman->light_flags = fatality_state.attacker_object->light_flags;
             mkobj_get_matrix_right(fatality_state.attacker_object, &right);
             iceman->pos.value.y = g_game_info.ground_height - 0.075f;
-            iceman->ang.y = fatality_state.attacker_object->ang.y;
+            iceman->ang.value.y = fatality_state.attacker_object->ang.value.y;
             if (fatality_state.mirror_camera != 0) {
                 iceman->pos.value.x = fatality_state.attacker_object->pos.value.x +
                 0.05f * right.x;
                 iceman->pos.value.z = fatality_state.attacker_object->pos.value.z +
                 0.05f * right.z;
-                iceman->ang.y -= 1.5707964f;
+                iceman->ang.value.y -= 1.5707964f;
             } else {
                 iceman->pos.value.x = fatality_state.attacker_object->pos.value.x -
                 0.05f * right.x;
                 iceman->pos.value.z = fatality_state.attacker_object->pos.value.z -
                 0.05f * right.z;
-                iceman->ang.y += 1.5707964f;
+                iceman->ang.value.y += 1.5707964f;
             }
 
             subzero_adjust_iceman_material_depth();
@@ -3308,7 +3168,7 @@ static float p_subzero_ice_chunk(void) {
     if (data == 0) {
         return -1.0f;
     }
-    owner = MK_HDR_LIVE(data->owner, data->owner_instance);
+    owner = MK_LIVE(data->owner.obj, data->owner.instance);
     if (owner != 0) {
         fix_index = 0;
         for (chunk_index = 0; chunk_index < 9; chunk_index++) {
@@ -3326,21 +3186,19 @@ static float p_subzero_ice_chunk(void) {
                 } else {
                     fighter = g_game_info.plyr1.pdata;
                 }
-                limb = MK_HDR_LIVE(
+                limb = MK_LIVE(
                     fighter->severed_limbs[bone_index].obj,
                     fighter->severed_limbs[bone_index].instance);
                 if (limb == 0) {
                     goto cleanup;
                 }
                 chunk_matrix = &chunk->pebbles[matrix_index].matrix;
-                limb_matrix = limb->field_24;
+                limb_matrix = limb->matrix;
                 YXZ_angles_to_MKMATRIX(
                     &sz_ice_chunk_ang_fix[bone_index], &rotation);
                 mat_x_mat(
                     chunk_matrix, &rotation, limb_matrix);
-                offset.x = sz_ice_chunk_pos_fix[bone_index].x;
-                offset.y = sz_ice_chunk_pos_fix[bone_index].y;
-                offset.z = sz_ice_chunk_pos_fix[bone_index].z;
+                GX_VECT_COPY(&offset, &sz_ice_chunk_pos_fix[bone_index]);
                 if (fatality_state.mirror_camera != 0) {
                     offset.x = -offset.x;
                     offset.z = -offset.z;
@@ -3355,14 +3213,14 @@ static float p_subzero_ice_chunk(void) {
     }
 
 cleanup:
-    model = MK_HDR_LIVE(data->model, data->model_instance);
+    model = MK_LIVE(data->model.obj, data->model.instance);
     if (model != 0 && model->hdr.instance != 0) {
-        model->hdr.typed_vtbl->destroy(&model->hdr);
+        model->hdr.vtbl->destroy(&model->hdr);
     }
     for (chunk_index = 0; chunk_index < 9; chunk_index++) {
         chunk = data->chunks[chunk_index];
         if (chunk != 0 && chunk->hdr.instance != 0) {
-            chunk->hdr.typed_vtbl->destroy(&chunk->hdr);
+            chunk->hdr.vtbl->destroy(&chunk->hdr);
         }
     }
     return -1.0f;
@@ -3383,15 +3241,15 @@ void subzero_start_ice_chunks(PlyrPdata* player) {
         sizeof(FatalityIceChunkPdata), &data);
     if (process != 0) {
         zero_pdata_payload(sizeof(FatalityIceChunkPdata), &data->hdr);
-        data->owner = fatality_state.attacker_object;
-        data->owner_instance =
+        data->owner.obj = fatality_state.attacker_object;
+        data->owner.instance =
             fatality_state.attacker_object->hdr.instance;
         model = load_named_model_for_player(
             "ICESUICIDE", player->plyr_num, 0x6014, 1);
         if (model != 0) {
             obj_create_sobjs(model);
-            data->model = model;
-            data->model_instance = model->hdr.instance;
+            data->model.obj = model;
+            data->model.instance = model->hdr.instance;
             insert_fgnd_mkobj(model);
             model->light_flags = plyr_obj->light_flags;
             mk_insert(&model->hdr, &plyr_obj->child_list);
@@ -3432,9 +3290,9 @@ void subzero_start_ice_chunks(PlyrPdata* player) {
     }
 
     if (model != 0 && model->hdr.instance != 0) {
-        model->hdr.typed_vtbl->destroy(&model->hdr);
+        model->hdr.vtbl->destroy(&model->hdr);
     }
-    if (process != 0 && process->instance != 0) {
+    if (process != 0 && process->hdr.instance != 0) {
         process->vtbl->destroy(process);
     }
 }

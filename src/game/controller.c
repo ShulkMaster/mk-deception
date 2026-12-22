@@ -6,6 +6,7 @@
 #include "game/plyrprofile.h"
 #include "game/switch.h"
 #include "game/trial.h"
+#include "game/latches.h"
 #include "platform/display.h"
 #include "platform/gcio.h"
 #include "platform/io.h"
@@ -655,8 +656,8 @@ static float p_do_controller_removed(void) {
     if (fadebox == 0) {
         fadebox = load_2d_pfxobj(0, CONTROLLER_FADEBOX_OID, 0x10017, 0, 3);
         if (fadebox != 0) {
-            cnt_rem_fadebox_item.object = fadebox;
-            cnt_rem_fadebox_item.instance = fadebox->hdr.instance;
+            MK_LATCH_SET(
+                cnt_rem_fadebox_item.object, cnt_rem_fadebox_item.instance, fadebox);
             fadebox->x = -0x32;
             fadebox->y = -0x32;
             fadebox->flag_bits.scaled = 1;
@@ -677,8 +678,8 @@ static float p_do_controller_removed(void) {
         if (fadebox == 0) {
             fadebox = load_2d_pfxobj(0, CONTROLLER_FADEBOX_OID, 0x10017, 0, 3);
             if (fadebox != 0) {
-                cnt_rem_fadebox_item.object = fadebox;
-                cnt_rem_fadebox_item.instance = fadebox->hdr.instance;
+                MK_LATCH_SET(
+                    cnt_rem_fadebox_item.object, cnt_rem_fadebox_item.instance, fadebox);
                 fadebox->x = -0x32;
                 fadebox->y = -0x32;
                 fadebox->flag_bits.scaled = 1;

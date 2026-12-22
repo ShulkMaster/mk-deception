@@ -49,12 +49,9 @@ typedef struct AnimScript {
 
 typedef struct AnimPdata {
     MkHdr hdr;
-    MkProc* proc;
-    unsigned int proc_instance;
-    MkObj* obj;
-    unsigned int obj_instance;
-    PlyrPdata* owner;
-    unsigned int owner_instance;
+    MkProcLatch process;
+    MkObjRef object;
+    PlyrPdataLatch owner;
     int auxiliary_track;
     unsigned int last_exec_tick;
     unsigned int updates_this_tick;

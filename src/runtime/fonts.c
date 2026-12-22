@@ -119,7 +119,7 @@ StringObj* create_wrapped_string(int oid, PfxFontSlot* font, const char* text, i
 
     obj = (StringObj*)get_mkhdr(&vtbl_mkpdata_string_obj, sizeof(StringObj));
     if (obj != NULL) {
-        mk_insert((MkHdr*)obj, &master_clean_up_list);
+        mk_insert(&obj->hdr, &master_clean_up_list);
         obj->flags = 0;
         obj->oid = 0;
     }
@@ -253,7 +253,7 @@ void pull_string_obj(StringObj* obj) {
     MkPtr* node;
 
     if (obj != NULL) {
-        hdr = as_mkhdr((MkHdr*)obj);
+        hdr = as_mkhdr(&obj->hdr);
     } else {
         hdr = NULL;
     }
@@ -268,16 +268,16 @@ void destroy_string_obj(StringObj* obj) {
     if (obj->pfx.face != NULL) {
         pfxfont_string_cleanup(&obj->pfx);
     }
-    obj->instance = 0;
-    mkhdr_memfree((MkHdr*)obj);
+    obj->hdr.instance = 0;
+    mkhdr_memfree(&obj->hdr);
 }
 
 void vdestroy_string_obj(StringObj* obj) {
     if (obj->pfx.face != NULL) {
         pfxfont_string_cleanup(&obj->pfx);
     }
-    obj->instance = 0;
-    mkhdr_memfree((MkHdr*)obj);
+    obj->hdr.instance = 0;
+    mkhdr_memfree(&obj->hdr);
 }
 
 void del_string_obj_by_id(int oid) {
@@ -298,7 +298,7 @@ static void _destroy_string_obj_oid_mask(MkHdr* hdr) {
     int oid;
     int mask;
 
-    if (hdr->vtbl == MK_VTABLE_ADDRESS(vtbl_mkpdata_string_obj)) {
+    if (hdr->vtbl == &vtbl_mkpdata_string_obj) {
         obj = (StringObj*)hdr;
     } else {
         obj = NULL;
@@ -314,8 +314,8 @@ static void _destroy_string_obj_oid_mask(MkHdr* hdr) {
     if (obj->pfx.face != NULL) {
         pfxfont_string_cleanup(&obj->pfx);
     }
-    obj->instance = 0;
-    mkhdr_memfree((MkHdr*)obj);
+    obj->hdr.instance = 0;
+    mkhdr_memfree(&obj->hdr);
 }
 
 void render_string_obj(StringObj* obj) {

@@ -21,6 +21,8 @@
 #include "runtime/fonts.h"
 #include "runtime/mk_cmdscript.h"
 #include "game/ncs.h"
+#include "game/vect_macros.h"
+#include "game/latches.h"
 #include "runtime/mk_obj.h"
 #include "runtime/mk_pdata.h"
 #include "runtime/mk_proc.h"
@@ -129,14 +131,11 @@ void release_kamidogu(MkObj* owner, void* bonematcher) {
     if (_create_mkproc_generic_nostack(0x902E, NIS_PROC_PRIORITY, p_drop_kamidogu, sizeof(struct KamidoguDropPdata), &pdata) == 0) {
         return;
     }
-    set_mat(&matrix, owner->field_24);
-    owner->pos.value.x = matrix.pos.x;
-    owner->pos.value.y = matrix.pos.y;
-    owner->pos.value.z = matrix.pos.z;
+    set_mat(&matrix, owner->matrix);
+    GX_VECT_COPY(&owner->pos.value, &matrix.pos);
     matrix.pos.x = matrix.pos.y = matrix.pos.z = 0.0f;
     mat_to_quat(&pdata->quat, &matrix);
-    pdata->owner = owner;
-    pdata->owner_id = owner->hdr.instance;
+    MK_LATCH_SET(pdata->owner, pdata->owner_id, owner);
     snd_req_vol(NIS_KAMIDOGU_DROP_SOUND, 2.0f);
 }
 
@@ -148,12 +147,12 @@ static float p_drop_kamidogu(void) {
     if (pdata == 0) {
         return -1.0f;
     }
-    owner = MK_HDR_LIVE(pdata->owner, pdata->owner_id);
+    owner = MK_LIVE(pdata->owner, pdata->owner_id);
     if (owner == 0) {
         return -1.0f;
     }
     interp_quat(&pdata->quat, &identity_quat, &pdata->quat, 0.025f);
-    quat_to_mat(owner->field_24, &pdata->quat);
+    quat_to_mat(owner->matrix, &pdata->quat);
     if (owner->pos.value.y >= 1.4f) {
         owner->pos.value.y -= 0.005f;
         if (owner->pos.value.y <= 1.4f) {
@@ -178,10 +177,10 @@ float p_konquest_ending(void) {
     info = &g_game_info;
     info->plyr0.player_state = 2;
     info->plyr0.player_index = 0x19;
-    info->plyr0.field_14 = 0;
+    info->plyr0.flags_word = 0;
     info->plyr1.player_state = 2;
     info->plyr1.player_index = 0x1D;
-    info->plyr1.field_14 = 0;
+    info->plyr1.flags_word = 0;
     start_plyrs();
     setup_sound_banks(8);
     wait_for_sound_banks_to_load();
@@ -246,7 +245,7 @@ static float p_init_skip_nis(void) {
     load_font(6);
     str_obj = string_center_xy(0x900F, 6, text, screen_width / 2, NIS_SKIP_TEXT_Y, 0xB);
     if (str_obj != 0) {
-        mk_insert((MkHdr*)str_obj, &aproc->pdata_list_b);
+        mk_insert(&str_obj->hdr, &aproc->pdata_list_b);
     }
     aproc->vtbl->jump_sleep(p_check_skip_nis, 0.0f);
     return 0.0f;

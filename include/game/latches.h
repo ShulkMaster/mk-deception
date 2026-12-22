@@ -23,4 +23,10 @@ typedef struct MkPfxLatch {
         } \
     } while (0)
 
+#define MK_LATCH_SET(pointer_, instance_, target_) \
+    do { \
+        (pointer_) = (target_); \
+        (instance_) = (target_)->hdr.instance; \
+    } while (0)
+
 #endif

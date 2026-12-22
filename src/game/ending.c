@@ -322,7 +322,7 @@ void credits_add_text(const char* center_text, const char* right_text, int monoc
 static void count_scrolling_text_strings(MkHdr* object) {
     StringObj* text;
 
-    if (object->vtbl == MK_VTABLE_ADDRESS(vtbl_mkpdata_string_obj)) {
+    if (object->vtbl == &vtbl_mkpdata_string_obj) {
         text = (StringObj*)object;
     } else {
         text = 0;
@@ -353,7 +353,7 @@ static float p_scrolling_text(void) {
 static void scroll_text_strings(MkHdr* object) {
     StringObj* text;
 
-    if (object->vtbl == MK_VTABLE_ADDRESS(vtbl_mkpdata_string_obj)) {
+    if (object->vtbl == &vtbl_mkpdata_string_obj) {
         text = (StringObj*)object;
     } else {
         text = 0;
@@ -362,7 +362,7 @@ static void scroll_text_strings(MkHdr* object) {
     if (text != 0 && text->oid == 0x4008) {
         text->render_y++;
         if (text->render_y >= 0x1E0 && object->instance != 0) {
-            object->typed_vtbl->destroy(object);
+            object->vtbl->destroy(object);
         }
     }
 }
@@ -698,7 +698,7 @@ void run_ending(int fighter) {
         if (image != 0) {                                             \
             image->flag_bits.hidden = 1;                                     \
             (item).object = image;                                    \
-            (item).instance = image->instance;                         \
+            (item).instance = image->hdr.instance;                         \
         }                                                             \
     } while (0)
 

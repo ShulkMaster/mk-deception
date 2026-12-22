@@ -51,7 +51,7 @@ float joy_duck_loop(void) {
     }
     if (round_winner != 0 && f_fatality_available == 0) {
         if (plyr_pdata->state & 0x100) {
-            blend_to_ani(plyr_pdata->fighter_definition->duck_exit_animation,
+            blend_to_ani(plyr_pdata->fighter_definition->animation_data[STYLE_ANI_DUCK_EXIT],
                          0x20, 0.1f);
             _mkproc_sleep_ticks = 5.0f;
             aproc->vtbl->sleep();
@@ -64,14 +64,14 @@ float joy_duck_loop(void) {
     }
 
     xfer_proc(plyr_anim_proc, p_animate);
-    plyr_pdata->duck_loop_counter = 10;
+    plyr_pdata->my_int_4 = 10;
     if (plyr_pdata->state != 0x101) {
-        plyr_pdata->duck_loop_counter = 0;
+        plyr_pdata->my_int_4 = 0;
         set_my_state(0x100);
         if (plyr_anim_pdata->script !=
-            plyr_pdata->fighter_definition->duck_animation) {
+            plyr_pdata->fighter_definition->animation_data[STYLE_ANI_DUCK]) {
             plyr_anim_pdata->flags |= 0x40;
-            blend_to_ani(plyr_pdata->fighter_definition->duck_animation, 0,
+            blend_to_ani(plyr_pdata->fighter_definition->animation_data[STYLE_ANI_DUCK], 0,
                          0.1f);
         }
     }
@@ -86,7 +86,7 @@ float joy_duck_loop(void) {
             if (am_i_blocking() != 0) {
                 if (should_i_weapon_block() != 0) {
                     blend_to_ani(
-                        plyr_pdata->fighter_definition->duck_block_animation,
+                        plyr_pdata->fighter_definition->animation_data[STYLE_ANI_DUCK_BLOCK],
                         0, 0.1f);
                 } else {
                     blend_to_ani(shared_ani[SHARED_ANI_DUCK_BLOCK_LOOP], 0, 0.1f);
@@ -101,7 +101,7 @@ float joy_duck_loop(void) {
             g_drone_blocking_in_reaction = 0;
         if (should_i_weapon_block() != 0) {
                 blend_to_ani(
-                    plyr_pdata->fighter_definition->duck_block_animation, 0,
+                    plyr_pdata->fighter_definition->animation_data[STYLE_ANI_DUCK_BLOCK], 0,
                     0.1f);
             } else {
                 blend_to_ani(shared_ani[SHARED_ANI_DUCK_BLOCK_LOOP], 0, 0.1f);
@@ -111,7 +111,7 @@ float joy_duck_loop(void) {
             return 0.0f;
         } else if (plyr_pdata->field_728 == 3) {
             plyr_pdata->state = 0xA00;
-            blend_to_ani(plyr_pdata->fighter_definition->duck_exit_animation,
+            blend_to_ani(plyr_pdata->fighter_definition->animation_data[STYLE_ANI_DUCK_EXIT],
                          0x20, 0.1f);
             _mkproc_sleep_ticks = 5.0f;
             aproc->vtbl->sleep();
@@ -120,18 +120,18 @@ float joy_duck_loop(void) {
             return 0.0f;
         }
 
-        plyr_pdata->duck_loop_counter++;
+        plyr_pdata->my_int_4++;
         if (his_pdata->state & 0x1000) {
-            plyr_pdata->duck_loop_counter += 3;
+            plyr_pdata->my_int_4 += 3;
         }
-        if (plyr_pdata->duck_loop_counter > 5) {
+        if (plyr_pdata->my_int_4 > 5) {
             set_my_state(0x101);
         }
         _mkproc_sleep_ticks = 1.0f;
         aproc->vtbl->sleep();
     }
 
-    blend_to_ani(plyr_pdata->fighter_definition->duck_exit_animation, 0x20,
+    blend_to_ani(plyr_pdata->fighter_definition->animation_data[STYLE_ANI_DUCK_EXIT], 0x20,
                  0.1f);
     _mkproc_sleep_ticks = 5.0f;
     aproc->vtbl->sleep();
@@ -142,7 +142,7 @@ float joy_duck_loop(void) {
 }
 
 float joy_duck_remote_end(void) {
-    blend_to_ani(plyr_pdata->fighter_definition->duck_exit_animation, 0x20,
+    blend_to_ani(plyr_pdata->fighter_definition->animation_data[STYLE_ANI_DUCK_EXIT], 0x20,
                  0.1f);
     _mkproc_sleep_ticks = 5.0f;
     aproc->vtbl->sleep();
@@ -154,14 +154,14 @@ float joy_duck_remote_end(void) {
 
 float joy_duck_remote_start(void) {
     xfer_proc(plyr_anim_proc, p_animate);
-    plyr_pdata->duck_loop_counter = 10;
+    plyr_pdata->my_int_4 = 10;
     if (plyr_pdata->state != 0x101) {
-        plyr_pdata->duck_loop_counter = 0;
+        plyr_pdata->my_int_4 = 0;
         set_my_state(0x100);
         if (plyr_anim_pdata->script !=
-            plyr_pdata->fighter_definition->duck_animation) {
+            plyr_pdata->fighter_definition->animation_data[STYLE_ANI_DUCK]) {
             plyr_anim_pdata->flags |= 0x40;
-            blend_to_ani(plyr_pdata->fighter_definition->duck_animation, 0,
+            blend_to_ani(plyr_pdata->fighter_definition->animation_data[STYLE_ANI_DUCK], 0,
                          0.1f);
         }
     }
@@ -170,11 +170,11 @@ float joy_duck_remote_start(void) {
         if (round_winner != 0 && f_fatality_available == 0) {
             break;
         }
-        plyr_pdata->duck_loop_counter++;
+        plyr_pdata->my_int_4++;
         if (his_pdata->state & 0x1000) {
-            plyr_pdata->duck_loop_counter += 3;
+            plyr_pdata->my_int_4 += 3;
         }
-        if (plyr_pdata->duck_loop_counter > 5) {
+        if (plyr_pdata->my_int_4 > 5) {
             set_my_state(0x101);
         }
         _mkproc_sleep_ticks = 1.0f;
@@ -274,7 +274,7 @@ float p_joy_loop(void) {
     }
     if (allow_stance_transition != 0 &&
         plyr_anim_pdata->script ==
-            plyr_pdata->fighter_definition->duck_animation) {
+            plyr_pdata->fighter_definition->animation_data[STYLE_ANI_DUCK]) {
         set_my_state(0);
         blend_to_stance(0.1f);
         aproc->vtbl->jump_sleep(j_exit, 0.0f);

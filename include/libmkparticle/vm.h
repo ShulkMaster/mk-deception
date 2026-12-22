@@ -144,7 +144,6 @@ typedef union PfxSpawnArguments {
         int clamp_y;
         float y;
     } from_position;
-    float scalars[8];
 } PfxSpawnArguments;
 
 typedef struct PfxEmitterInstruction {

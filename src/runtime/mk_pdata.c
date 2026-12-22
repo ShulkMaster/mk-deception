@@ -5,7 +5,7 @@
 #include "runtime/mk_struct.h"
 
 void zero_pdata_payload(int size, MkHdr* dest) {
-    MkVtable5* saved_vtbl;
+    MkHdrVtable* saved_vtbl;
     unsigned int saved_instance;
 
     saved_vtbl = dest->vtbl;
@@ -34,11 +34,11 @@ MkProc* _create_mkproc_generic_bigstack(int proc_id, int priority, MkProcEntryFn
                                         int pdata_size, void* pdata_out) {
     MkProc* mkproc;
     MkHdr* pdata;
-    MkProcInitFlags flags;
+    MkProcFlags flags;
 
     flags.value = 0;
     if (pdata_out != 0) {
-        flags.bits.has_pdata = 1;
+        flags.bits.requires_pdata = 1;
     }
 
     mkproc = get_mkproc_bigstack(flags);
@@ -56,11 +56,11 @@ MkProc* _create_mkproc_generic_tinystack(int proc_id, int priority, MkProcEntryF
                                          int pdata_size, void* pdata_out) {
     MkProc* mkproc;
     MkHdr* pdata;
-    MkProcInitFlags flags;
+    MkProcFlags flags;
 
     flags.value = 0;
     if (pdata_out != 0) {
-        flags.bits.has_pdata = 1;
+        flags.bits.requires_pdata = 1;
     }
 
     mkproc = get_mkproc_tinystack(flags);
@@ -78,11 +78,11 @@ MkProc* _create_mkproc_generic_nostack(int proc_id, int priority, MkProcEntryFn 
                                        int pdata_size, void* pdata_out) {
     MkProc* mkproc;
     MkHdr* pdata;
-    MkProcInitFlags flags;
+    MkProcFlags flags;
 
     flags.value = 0;
     if (pdata_out != 0) {
-        flags.bits.has_pdata = 1;
+        flags.bits.requires_pdata = 1;
     }
 
     mkproc = get_mkproc_nostack(flags);

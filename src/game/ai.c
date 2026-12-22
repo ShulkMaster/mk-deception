@@ -35,6 +35,8 @@
 #include "game/konquest_missions.h"
 #include "game/mk_chess.h"
 #include "game/ncs.h"
+#include "game/vect_macros.h"
+#include "game/latches.h"
 #include "runtime/cam_shake.h"
 #include "runtime/utils.h"
 
@@ -496,9 +498,7 @@ static inline void ai_dist_to_arena_edge(float* right, float* left) {
         left_distance = 100.0f;
     } else {
         probe_length = 100.0f;
-        origin.x = plyr_obj->pos.value.x;
-        origin.y = plyr_obj->pos.value.y;
-        origin.z = plyr_obj->pos.value.z;
+        GX_VECT_COPY(&origin, &plyr_obj->pos.value);
         unit.x = gxMathSin(plyr_obj->ang.value.y);
         unit.y = 0.0f;
         unit.z = gxMathCos(plyr_obj->ang.value.y);
@@ -541,17 +541,13 @@ static inline float ai_dist_behind_me(void) {
     if (plyr_obj == 0) {
         return -1.0f;
     }
-    origin.x = plyr_obj->pos.value.x;
-    origin.y = plyr_obj->pos.value.y;
-    origin.z = plyr_obj->pos.value.z;
+    GX_VECT_COPY(&origin, &plyr_obj->pos.value);
     direction.x = gxMathSin(plyr_obj->ang.value.y);
     direction.y = 0.0f;
     direction.z = gxMathCos(plyr_obj->ang.value.y);
     direction.x = -100.0f * direction.x;
     direction.z = -100.0f * direction.z;
-    direction.x += origin.x;
-    direction.y += origin.y;
-    direction.z += origin.z;
+    GX_VECT_ADD(&direction, &direction, &origin);
     if (segment_against_obstacle_list(
             &origin, &direction, &hit, &constrain_info.obstacles)) {
         return uv_v3_to_v3_dist(&unit, &hit, &origin);
@@ -640,8 +636,7 @@ float big_boss_taunt_cam_cut(void) {
             at_cam_data.height = 0.6f;
             at_cam_data.depth = -1.1f;
             at_cam_data.active = 1;
-            at_cam_data.object.obj = plyr_obj;
-            at_cam_data.object.instance = plyr_obj->hdr.instance;
+            MK_LATCH_SET(at_cam_data.object.obj, at_cam_data.object.instance, plyr_obj);
             xfer_camera(p_lookat_cam, 0);
         } else {
             at_cam_data.ticks = 0x11D;
@@ -650,8 +645,7 @@ float big_boss_taunt_cam_cut(void) {
             at_cam_data.height = 0.6f;
             at_cam_data.depth = -1.1f;
             at_cam_data.active = 1;
-            at_cam_data.object.obj = plyr_obj;
-            at_cam_data.object.instance = plyr_obj->hdr.instance;
+            MK_LATCH_SET(at_cam_data.object.obj, at_cam_data.object.instance, plyr_obj);
             xfer_camera(p_lookat_cam, 0);
         }
     } else if (camera_roll < 66) {
@@ -662,8 +656,7 @@ float big_boss_taunt_cam_cut(void) {
             at_cam_data.height = 0.6f;
             at_cam_data.depth = 2.0f;
             at_cam_data.active = 1;
-            at_cam_data.object.obj = plyr_obj;
-            at_cam_data.object.instance = plyr_obj->hdr.instance;
+            MK_LATCH_SET(at_cam_data.object.obj, at_cam_data.object.instance, plyr_obj);
             xfer_camera(p_lookat_cam, 0);
         } else {
             at_cam_data.ticks = 0x11D;
@@ -672,8 +665,7 @@ float big_boss_taunt_cam_cut(void) {
             at_cam_data.height = 0.6f;
             at_cam_data.depth = 2.1f;
             at_cam_data.active = 1;
-            at_cam_data.object.obj = plyr_obj;
-            at_cam_data.object.instance = plyr_obj->hdr.instance;
+            MK_LATCH_SET(at_cam_data.object.obj, at_cam_data.object.instance, plyr_obj);
             xfer_camera(p_lookat_cam, 0);
         }
     }
@@ -750,12 +742,8 @@ static float p_lookat_cam(void) {
         return 0.0f;
     }
 
-    saved_position.x = camera->pos.value.x;
-    saved_position.y = camera->pos.value.y;
-    saved_position.z = camera->pos.value.z;
-    saved_target.x = camera->ang.value.x;
-    saved_target.y = camera->ang.value.y;
-    saved_target.z = camera->ang.value.z;
+    GX_VECT_COPY(&saved_position, &camera->pos.value);
+    GX_VECT_COPY(&saved_target, &camera->ang.value);
     if (at_cam_data.ticks != 0) {
         angle = target->ang.value.y + at_cam_data.angle;
         angle =
@@ -770,9 +758,7 @@ static float p_lookat_cam(void) {
             camera->pos.value.x = target->pos.value.x + offset_x;
             camera->pos.value.y = target->pos.value.y + position_y_offset;
             camera->pos.value.z = target->pos.value.z + offset_z;
-            look_target.x = target->pos.value.x;
-            look_target.y = target->pos.value.y;
-            look_target.z = target->pos.value.z;
+            GX_VECT_COPY(&look_target, &target->pos.value);
             look_target.y += at_cam_data.height;
             look_at_target(&look_target);
             AI_SLEEP(1.0f);
@@ -786,12 +772,8 @@ static float p_lookat_cam(void) {
         show_player(g_game_info.plyr0.pdata);
     }
     if (at_cam_data.active != 0) {
-        camera->pos.value.x = saved_position.x;
-        camera->pos.value.y = saved_position.y;
-        camera->pos.value.z = saved_position.z;
-        camera->ang.value.x = saved_target.x;
-        camera->ang.value.y = saved_target.y;
-        camera->ang.value.z = saved_target.z;
+        GX_VECT_COPY(&camera->pos.value, &saved_position);
+        GX_VECT_COPY(&camera->ang.value, &saved_target);
     }
     force_midpoint_calculation_update = 1;
     aproc->vtbl->jump_sleep(p_camera_proc, 0.0f);
@@ -3982,7 +3964,7 @@ int drone_ai_check_all_over_ground_phase1(
     return 0;
 }
 
-static inline int ai_not_facing(void) {
+static inline int IAmNotFacing(void) {
     Vec to_opponent;
     Vec facing;
     float dot;
@@ -3997,7 +3979,7 @@ static inline int ai_not_facing(void) {
 }
 
 int drone_ai_check_cant_dodge_attack(struct DroneAI* drone) {
-    if (drone->opponent_distance > 9.0f || ai_not_facing() == 1) {
+    if (drone->opponent_distance > 9.0f || IAmNotFacing() == 1) {
         return 0;
     }
     drone->special_reaction_active = 1;
@@ -4143,7 +4125,7 @@ int drone_ai_check_projectile_head_on(struct DroneAI* drone) {
         if (roll < 50 || drone->opponent_distance < 5.9457946f) {
             should_block = 1;
         }
-        if (ai_not_facing() == 1 &&
+        if (IAmNotFacing() == 1 &&
             (drone->difficulty_index > 5 || randu0(100) < 20)) {
             AI_XFER_PLAYER_PROC(drone_ai_counter_attack_now);
             return 1;
@@ -4582,7 +4564,7 @@ int drone_ai_attacker_not_facing_watcher(void) {
     if (am_i_airborn() == 1) {
         return 0;
     }
-    if (ai_not_facing() == 0) {
+    if (IAmNotFacing() == 0) {
         return 0;
     }
     if ((g_DroneOverrideInfo.flags & 0x20) != 0) {
@@ -6306,7 +6288,7 @@ static float drone_ai_attack_obstacle_now(void) {
 
     plyr_obj->flags.bit0B_3 = 1;
     plyr_obj->flags.tightrope_restricted = 0;
-    rotate_towards_position(&drone->obstacle_target, 0.2f);
+    rotate_towards_position(0.2f, &drone->obstacle_target);
     script = get_random_fightstyle_attack(
         plyr_pdata->fighter_definition, AI_MOVE_KNOCKDOWN, 0);
     if (script == 0) {
@@ -7002,7 +6984,7 @@ int drone_ai_check_next_block_state(unsigned int tick) {
     int is_not_facing;
 
     drone = drone_get_ai();
-    is_not_facing = ai_not_facing();
+    is_not_facing = IAmNotFacing();
     if (plyr_pdata->drone_request == 0) {
         return 0;
     }
@@ -7552,7 +7534,7 @@ int drone_ai_should_be_blocking(struct DroneAI* drone, int reaction) {
             return 0;
         }
         if (drone->opponent_distance < 9.0f) {
-            if (ai_not_facing() == 0) {
+            if (IAmNotFacing() == 0) {
                 facing_opponent = 1;
             } else {
                 facing_opponent = 0;
@@ -8394,6 +8376,10 @@ static unsigned int handicap_calc_likelihood_of_blocking_in_reaction(
     return (float)likelihood * g_DroneOverrideInfo.likelihood_scale;
 }
 
+static inline int drone_ai_get_big_boss_block_adjuster(struct DroneAI* drone) {
+    return g_bigBossBlockAdjuster[drone->difficulty_index];
+}
+
 unsigned int handicap_calc_likelihood_of_blocking(struct DroneAI* drone) {
     int likelihood;
 
@@ -8412,8 +8398,7 @@ unsigned int handicap_calc_likelihood_of_blocking(struct DroneAI* drone) {
     }
     if (is_big_boss(plyr_pdata)) {
         if (drone->big_boss_block_state == 0) {
-            likelihood +=
-                g_bigBossBlockAdjuster[drone->difficulty_index];
+            likelihood += drone_ai_get_big_boss_block_adjuster(drone);
             likelihood -= 5;
             if (likelihood < 0) {
                 likelihood = 0;
@@ -8826,8 +8811,8 @@ void drone_walk_FB_true(
                                    ->walk_backward_start_step;
         plyr_anim_pdata->obj_movement_weight = plyr_pdata->fighter_definition->definition
                                      ->walk_backward_start_weight;
-        ani_to_frame_x_call(face_opponent_now,
-                            plyr_anim_pdata->high_frame - 14.0f);
+        ani_to_frame_x_call(plyr_anim_pdata->high_frame - 14.0f,
+                            face_opponent_now);
     }
 
     while (test() == 0 &&
@@ -9052,9 +9037,7 @@ void drone_ai_set_avoidance_area(Vec* position, float duration) {
             drone = drone_get_ai_from_pnum(opponent->plyr_num);
             if (duration != 0.0f) {
                 drone->avoidance_area_duration = duration;
-                drone->avoidance_position.x = position->x;
-                drone->avoidance_position.y = position->y;
-                drone->avoidance_position.z = position->z;
+                GX_VECT_COPY(&drone->avoidance_position, position);
             }
         }
     }

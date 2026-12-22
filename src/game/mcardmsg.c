@@ -161,7 +161,7 @@ void recover_from_message(void) {
     proc = aproc;
     f_writing_to_memcard = 0;
     if (proc != 0) {
-        proc->flags_bits.skip_if_paused = 0;
+        proc->flags.bits.skip_if_paused = 0;
     }
     pause_procs(0);
     if (is_this_a_hault_message() != 0) {
@@ -178,7 +178,7 @@ void prepare_for_haulting_message(void) {
     proc = aproc;
     mcard_hault_msg_active = 1;
     if (proc != 0) {
-        proc->flags_bits.skip_if_paused = 0;
+        proc->flags.bits.skip_if_paused = 0;
     }
     pause_procs(1);
     if (get_game_state() != GAME_STATE_MCARD_HAULT) {
@@ -191,6 +191,6 @@ void prepare_for_sleeping_message(void) {
 
     proc = aproc;
     mcard_hault_msg_active = 0;
-    proc->flags_bits.skip_if_paused = 1;
+    proc->flags.bits.skip_if_paused = 1;
     pause_procs(1);
 }

@@ -16,8 +16,7 @@ struct PlyrPdata;
 struct SpearProcPdata;
 
 typedef struct PfxSlot {
-    MkHdr* hdr;
-    unsigned int instance;
+    MkHdrLatch bind;
     int owns_bind : 1;
 } PfxSlot;
 
@@ -37,10 +36,8 @@ typedef struct PfxClone {
     };
     MkPfx* parent;
     void* matrix_copy;
-    MkHdr* bind_hdr;
-    unsigned int bind_inst;
-    MkHdr* bind2_hdr;
-    unsigned int bind2_inst;
+    MkHdrLatch bind;
+    MkHdrLatch bind2;
     float depth_bias;
     int priority;
 } PfxClone;
@@ -60,11 +57,9 @@ struct MkPfx {
         unsigned int flags_word;
         struct MkPfxFlagBits flag_bits;
     };
-    MkHdr* proc;
-    unsigned int proc_inst;
+    MkHdrLatch process;
     void* bone_mat;
-    MkHdr* bind_hdr;
-    unsigned int bind_inst;
+    MkHdrLatch bind;
     PfxSlot* slot_table;
     MkObj* bound_obj;
     float depth_bias;
@@ -74,8 +69,7 @@ struct MkPfx {
     float accum_38;
     void* mem;
     PfxVm vm;
-    MkObj* tracked_object;
-    unsigned int tracked_object_instance;
+    MkObjRef tracked_object;
     int effect_state;
 
     union {
@@ -90,13 +84,8 @@ struct MkPfx {
     float field_2A4;
     float field_2A8;
     Vec effect_center;
-    union {
-        int field_2B8;
-        struct PlyrPdata* blood_owner;
-        PfxColor* glass_alphas;
-        struct SpearProcPdata* spear_pdata;
-    };
-    int field_2BC;
+    void* user_data;
+    unsigned int user_data_instance;
 };
 
 RETAIL_LAYOUT_CHECK(PfxSlotSizeCheck, sizeof(PfxSlot) == 0x0C);
@@ -110,7 +99,7 @@ RETAIL_LAYOUT_CHECK(MkPfxSizeCheck, sizeof(MkPfx) == 0x320);
 #endif
 #endif
 
-void mkpfx_get_origin(MkPfx* pfx, float origin[3]);
+void mkpfx_get_origin(MkPfx* pfx, Vec* origin);
 void mkpfx_camera_end(void);
 void mkpfx_camera_begin(void);
 void mkpfx_set_environment(void);

@@ -3,6 +3,7 @@
 #include "game/bgnd_jmt.h"
 #include "game/bgnd.h"
 #include "game/vect_macros.h"
+#include "game/latches.h"
 #include "math/gxMat.h"
 #include "math/gxMath.h"
 #include "math/mk_math.h"
@@ -716,8 +717,7 @@ void start_sobj_ctrl_proc(void) {
     if (proc != 0) {
         g_delay_rnd = 0;
         g_ticks_delay = 0;
-        sobj_ctrl_proc_item.proc = proc;
-        sobj_ctrl_proc_item.instance = proc->hdr.instance;
+        MK_LATCH_SET(sobj_ctrl_proc_item.proc, sobj_ctrl_proc_item.instance, proc);
         if (g_game_info.bgnd_obj != 0) {
             mk_insert(&proc->hdr, &g_game_info.bgnd_obj->child_list);
         }
@@ -785,9 +785,7 @@ static void insert_obj_ctrl_section(MkSobj* object, int section) {
     update->object = object;
     update->group_id = section;
     object->flags.pos_enabled = 1;
-    update->origin.x = object->pos.x;
-    update->origin.y = object->pos.y;
-    update->origin.z = object->pos.z;
+    GX_VECT_COPY(&update->origin, &object->pos);
     length_squared = update->origin.z * update->origin.z +
                      (update->origin.x * update->origin.x +
                       update->origin.y * update->origin.y);
@@ -948,9 +946,7 @@ static void update_func_awayxz(struct BgndUpdateData* update, int index) {
     delta.x = update->commands[index].slot.direction.x * distance;
     delta.y = 0.0f;
     delta.z = update->commands[index].slot.direction.z * distance;
-    object->pos.x += delta.x;
-    object->pos.y += delta.y;
-    object->pos.z += delta.z;
+    GX_VECT_ADD(&object->pos, &object->pos, &delta);
 }
 
 static void update_func_rotate(struct BgndUpdateData* update, int index) {
@@ -991,9 +987,7 @@ static void update_func_fall(struct BgndUpdateData* update, int index) {
     }
 
     GX_VECT_SCALE(&movement, &update->commands[index].slot.direction, update_seconds_per_frame);
-    object->pos.x += movement.x;
-    object->pos.y += movement.y;
-    object->pos.z += movement.z;
+    GX_VECT_ADD(&object->pos, &object->pos, &movement);
     update->commands[index].slot.direction.y +=
         update_seconds_per_frame * update->commands[index].slot.fall_acceleration;
 }
@@ -1174,8 +1168,7 @@ void start_rope_proc(void) {
     proc = get_mkproc_nostack(flags);
     proc = create_mkproc(0x16, proc, 0xB003, p_rope, 0);
     if (proc != 0) {
-        rope_proc_item.proc = proc;
-        rope_proc_item.instance = proc->hdr.instance;
+        MK_LATCH_SET(rope_proc_item.proc, rope_proc_item.instance, proc);
         if (g_game_info.bgnd_obj != 0) {
             mk_insert(&proc->hdr, &g_game_info.bgnd_obj->child_list);
         }
@@ -1447,12 +1440,7 @@ static void rope_controller_update(struct RopeControllerData* rope) {
             GX_VECT_SCALE(&segment->velocity, &segment->velocity, segment->velocity_scale);
         }
 
-        bone->parent_matrix->pos.x =
-            segment->span.x + parent->parent_matrix->pos.x;
-        bone->parent_matrix->pos.y =
-            segment->span.y + parent->parent_matrix->pos.y;
-        bone->parent_matrix->pos.z =
-            segment->span.z + parent->parent_matrix->pos.z;
+        GX_VECT_ADD(&bone->parent_matrix->pos, &segment->span, &parent->parent_matrix->pos);
     }
 
     for (i = 0; i < rope->segment_count; i++) {
@@ -1472,30 +1460,16 @@ static void rope_controller_update(struct RopeControllerData* rope) {
                 rope->attached_model->bones[rope->attached_object_id];
             get_bone_world_mat(
                 attached_bone, rope->attached_model, &attached_matrix);
-            attached_position.x = attached_matrix.pos.x;
-            attached_position.y = attached_matrix.pos.y;
-            attached_position.z = attached_matrix.pos.z;
+            GX_VECT_COPY(&attached_position, &attached_matrix.pos);
             gxMat33Tx31(
                 &local_position, &attached_position,
                 (Mat33*)&inverse_model_matrix);
-            local_position.x += inverse_model_matrix.pos.x;
-            local_position.y += inverse_model_matrix.pos.y;
-            local_position.z += inverse_model_matrix.pos.z;
-            bone->parent_matrix->pos.x = local_position.x;
-            bone->parent_matrix->pos.y = local_position.y;
-            bone->parent_matrix->pos.z = local_position.z;
+            GX_VECT_ADD(&local_position, &local_position, &inverse_model_matrix.pos);
+            GX_VECT_COPY(&bone->parent_matrix->pos, &local_position);
 
             parent = bone->transform_parent;
             if (parent != 0) {
-                segment->span.x =
-                    bone->parent_matrix->pos.x -
-                    parent->parent_matrix->pos.x;
-                segment->span.y =
-                    bone->parent_matrix->pos.y -
-                    parent->parent_matrix->pos.y;
-                segment->span.z =
-                    bone->parent_matrix->pos.z -
-                    parent->parent_matrix->pos.z;
+                GX_VECT_SUB(&segment->span, &bone->parent_matrix->pos, &parent->parent_matrix->pos);
             }
         }
 

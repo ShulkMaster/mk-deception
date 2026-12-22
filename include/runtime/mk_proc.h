@@ -12,58 +12,50 @@ typedef float (*MkProcEntryFn)(void);
 typedef void (*MkProcCallbackFn)(void);
 typedef void (*MkProcJumpSleepFn)(MkProcEntryFn entry, float ticks);
 
-typedef struct MkProcCreateFlagBits {
-    unsigned int has_pdata : 1;
-    unsigned int animation_pdata : 1;
+typedef struct MkProcFlagBits {
+    unsigned int requires_pdata : 1;
+    unsigned int requires_pdata_once_created : 1;
     unsigned int no_destroy : 1;
-    unsigned int pad : 29;
-} MkProcCreateFlagBits;
+    unsigned int use_game_speed : 1;
+    unsigned int skip_if_paused : 1;
+    unsigned int game_info : 1;
+    unsigned int pad : 26;
+} MkProcFlagBits;
 
-typedef union MkProcInitFlags {
+typedef union MkProcFlags {
     int value;
-    MkProcCreateFlagBits bits;
-} MkProcInitFlags;
+    MkProcFlagBits bits;
+} MkProcFlags;
 
-static inline MkProcInitFlags mkproc_init_flags_none(void) {
-    MkProcInitFlags flags;
+static inline MkProcFlags mkproc_init_flags_none(void) {
+    MkProcFlags flags;
 
     flags.value = 0;
     return flags;
 }
 
-static inline MkProcInitFlags mkproc_init_flags_for_pdata(MkHdr** pdata_out) {
-    MkProcInitFlags flags;
+static inline MkProcFlags mkproc_init_flags_for_pdata(MkHdr** pdata_out) {
+    MkProcFlags flags;
 
     flags.value = 0;
     if (pdata_out != 0) {
-        flags.bits.has_pdata = 1;
+        flags.bits.requires_pdata = 1;
     }
     return flags;
 }
 
-static inline MkProcInitFlags mkproc_init_flags_for_animation(void) {
-    MkProcInitFlags flags;
+static inline MkProcFlags mkproc_init_flags_with_pdata(void) {
+    MkProcFlags flags;
 
     flags.value = 0;
-    flags.bits.animation_pdata = 1;
-    return flags;
-}
-
-static inline MkProcInitFlags mkproc_init_flags_with_pdata(void) {
-    MkProcInitFlags flags;
-
-    flags.value = 0;
-    flags.bits.has_pdata = 1;
+    flags.bits.requires_pdata = 1;
     return flags;
 }
 
 struct MkProc {
     union {
         MkHdr hdr;
-        struct {
-            MkVtableMkproc* vtbl;
-            unsigned int instance;
-        };
+        MkVtableMkproc* vtbl;
     };
     int pid;
     float sleep_ticks;
@@ -130,18 +122,7 @@ struct MkProc {
     float saved_f30;
     float saved_f31;
 #endif
-    union {
-        int flags;
-        struct {
-            unsigned int one_shot : 1;
-            unsigned int defer_run : 1;
-            unsigned int no_destroy : 1;
-            unsigned int use_game_speed : 1;
-            unsigned int skip_if_paused : 1;
-            unsigned int game_info : 1;
-            unsigned int pad_low : 2;
-        } flags_bits;
-    };
+    MkProcFlags flags;
     int priority;
     MkProcCallbackFn pre_destroy;
     MkProcCallbackFn destroy_cb;
@@ -154,13 +135,6 @@ struct MkProc {
 };
 
 #define MKPROC_FROM_HDR(hdr_) ((MkProc*)(hdr_))
-
-#define MKPROC_FLAG_GAME_INFO_BIT  0x00000004
-#define MKPROC_FLAG_SKIP_IF_PAUSED 0x00000008
-#define MKPROC_FLAG_USE_GAME_SPEED 0x00000010
-#define MKPROC_FLAG_NO_DESTROY     0x00000020
-#define MKPROC_FLAG_DEFER_RUN      0x00000040
-#define MKPROC_FLAG_ONE_SHOT       0x00000080
 
 extern int _paused;
 extern MkHdr* apdata;
@@ -192,23 +166,23 @@ extern "C"
 #endif
 MkHdr* pdata_of_proc(MkProc* proc);
 MkHdr* next_apdata(void);
-MkProc* get_mkproc_bigstack(MkProcInitFlags flags);
-MkProc* get_mkproc_tinystack(MkProcInitFlags flags);
-MkProc* get_mkproc_nostack(MkProcInitFlags flags);
+MkProc* get_mkproc_bigstack(MkProcFlags flags);
+MkProc* get_mkproc_tinystack(MkProcFlags flags);
+MkProc* get_mkproc_nostack(MkProcFlags flags);
 
 static inline MkProc* mkproc_get_bigstack_for_animation(void) {
-    MkProcInitFlags flags;
+    MkProcFlags flags;
 
     flags.value = 0;
-    flags.bits.animation_pdata = 1;
+    flags.bits.requires_pdata_once_created = 1;
     return get_mkproc_bigstack(flags);
 }
 
 static inline MkProc* mkproc_get_nostack_for_animation(void) {
-    MkProcInitFlags flags;
+    MkProcFlags flags;
 
     flags.value = 0;
-    flags.bits.animation_pdata = 1;
+    flags.bits.requires_pdata_once_created = 1;
     return get_mkproc_nostack(flags);
 }
 void xfer_proc(MkProc* proc, MkProcEntryFn entry);

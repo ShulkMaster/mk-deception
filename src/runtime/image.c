@@ -41,8 +41,8 @@ static inline AniTextureControl* image_allocate_ani_texture_control(void) {
         atc->name = 0;
         memset(atc->materials, 0, sizeof(atc->materials));
         atc->atomic = 0;
-        atc->screen_obj = 0;
-        atc->screen_obj_instance = 0;
+        atc->screen.object = 0;
+        atc->screen.instance = 0;
         memset(atc->textures, 0, sizeof(atc->textures));
         memset(atc->alpha_textures, 0, sizeof(atc->alpha_textures));
     }
@@ -79,8 +79,8 @@ static inline void image_release_screen_obj(ScreenObj* obj) {
     if (obj->pfx2d != 0) {
         pfx2d_free_obj(obj->pfx2d);
     }
-    obj->instance = 0;
-    mkhdr_memfree((MkHdr*)obj);
+    obj->hdr.instance = 0;
+    mkhdr_memfree(&obj->hdr);
 }
 
 void toggle_normal_2d_rendering(int enable) {
@@ -89,7 +89,7 @@ void toggle_normal_2d_rendering(int enable) {
 
 void insert_ani_texture_control_item(AniTextureControl* atc, AniTextureControlItem* item) {
     item->atc = atc;
-    item->instance = atc->instance;
+    item->instance = atc->hdr.instance;
 }
 
 AniTextureControl* ck_ani_texture_control_item(AniTextureControlItem* item) {
@@ -127,8 +127,8 @@ AniTextureControl* append_texture_by_name_to_atomic_material_id(int slot, char* 
     atc->numframes = 2;
     tex = load_named_tga_from_slot(slot, name);
     if (tex == 0) {
-        atc->instance = 0;
-        mkhdr_memfree((MkHdr*)atc);
+        atc->hdr.instance = 0;
+        mkhdr_memfree(&atc->hdr);
         return 0;
     }
     raster = tex->raster;
@@ -144,25 +144,25 @@ AniTextureControl* append_texture_by_name_to_atomic_material_id(int slot, char* 
         tex->filter_flags = (tex->filter_flags & 0xffff00ff) | 0x3300;
     }
     atc->textures[1] = tex;
-    atc->material_id_bits.material_id = material_id;
+    atc->flags.material_id = material_id;
     if (flag != 0) {
-        atc->flag_bits.filter = 1;
+        atc->flags.filter = 1;
     }
     if (atomic->geometry != 0) {
         RpGeometryForAllMaterials(atomic->geometry, MaterialFindAniTexture, atc);
-        fbits = &atc->flag_bits;
+        fbits = &atc->flags;
         if (fbits->multi == 0 && fbits->count != 0) {
             atc->atomic = atomic;
         }
     }
     if (atc->materials[0] == 0) {
-        atc->instance = 0;
-        mkhdr_memfree((MkHdr*)atc);
+        atc->hdr.instance = 0;
+        mkhdr_memfree(&atc->hdr);
         return 0;
     }
     atc->textures[0] = material_get_texture_pointer(atc->materials[0], flag);
-    mk_insert((MkHdr*)atc, &ani_texture_control_list);
-    mk_insert((MkHdr*)atc, &owner->child_list);
+    mk_insert(&atc->hdr, &ani_texture_control_list);
+    mk_insert(&atc->hdr, &owner->child_list);
     return atc;
 }
 
@@ -172,13 +172,13 @@ static void set_atc_materials_to_current_texture(AniTextureControl* atc) {
     int count;
     RwTexture* tex;
     RwTexture* alpha;
-    fbits = &atc->flag_bits;
+    fbits = &atc->flags;
     count = fbits->count;
     tex = atc->textures[atc->frame];
     alpha = atc->alpha_textures[atc->frame];
     i = 0;
     while (i < count) {
-        fbits = &atc->flag_bits;
+        fbits = &atc->flags;
         material_set_texture_pointer(atc->materials[i], tex, fbits->filter);
         if (fbits->alpha) {
             RpMaterialSetAlphaPassTexture(atc->materials[i], alpha);
@@ -209,19 +209,19 @@ AniTextureControl* attach_named_wiff_to_first_material(int slot, char* name, MkS
     atc->framerate = 0.5f;
     if (atomic->geometry != 0) {
         RpGeometryForAllMaterials(atomic->geometry, MaterialFindAniTexture, atc);
-        fbits = &atc->flag_bits;
+        fbits = &atc->flags;
         if (fbits->multi == 0 && fbits->count != 0) {
             atc->atomic = atomic;
         }
     }
     if (atc->materials[0] == 0) {
-        atc->instance = 0;
-        mkhdr_memfree((MkHdr*)atc);
+        atc->hdr.instance = 0;
+        mkhdr_memfree(&atc->hdr);
         return 0;
     }
     set_atc_materials_to_current_texture(atc);
-    mk_insert((MkHdr*)atc, &ani_texture_control_list);
-    mk_insert((MkHdr*)atc, &owner->child_list);
+    mk_insert(&atc->hdr, &ani_texture_control_list);
+    mk_insert(&atc->hdr, &owner->child_list);
     return atc;
 }
 
@@ -248,19 +248,19 @@ AniTextureControl* attach_wiff_to_atomic_material(
     atc->framerate = 0.5f;
     if (atomic->geometry != 0) {
         RpGeometryForAllMaterials(atomic->geometry, MaterialFindAniTexture, atc);
-        fbits = &atc->flag_bits;
+        fbits = &atc->flags;
         if (fbits->multi == 0 && fbits->count != 0) {
             atc->atomic = atomic;
         }
     }
     if (atc->materials[0] == 0) {
-        atc->instance = 0;
-        mkhdr_memfree((MkHdr*)atc);
+        atc->hdr.instance = 0;
+        mkhdr_memfree(&atc->hdr);
         return 0;
     }
     set_atc_materials_to_current_texture(atc);
-    mk_insert((MkHdr*)atc, &ani_texture_control_list);
-    mk_insert((MkHdr*)atc, &owner->child_list);
+    mk_insert(&atc->hdr, &ani_texture_control_list);
+    mk_insert(&atc->hdr, &owner->child_list);
     return atc;
 }
 
@@ -268,7 +268,7 @@ AniTextureControl* attach_wiff_to_atomic_material(
     for (; (index) >= 0; (index)--) { \
         int destination = (index) + 1; \
         (control)->textures[destination] = (control)->textures[index]; \
-        if ((with_alpha) && (control)->flag_bits.alpha) { \
+        if ((with_alpha) && (control)->flags.alpha) { \
             (control)->alpha_textures[destination] = \
                 (control)->alpha_textures[index]; \
         } \
@@ -290,14 +290,14 @@ AniTextureControl* append_wiff_to_clump_material(int slot, unsigned int art_oid,
     if (atc == 0) {
         return 0;
     }
-    atc->flag_bits.multi = 1;
+    atc->flags.multi = 1;
     atc->name = tex_name;
     atc->framerate = 0.0f;
     RpClumpForAllAtomics(clump, AtomicFindAniTexture, atc);
     mat = atc->materials[0];
     if (mat == 0) {
-        atc->instance = 0;
-        mkhdr_memfree((MkHdr*)atc);
+        atc->hdr.instance = 0;
+        mkhdr_memfree(&atc->hdr);
         return 0;
     }
     n = atc->numframes;
@@ -305,8 +305,8 @@ AniTextureControl* append_wiff_to_clump_material(int slot, unsigned int art_oid,
     atc->numframes = n + 1;
     IMAGE_SHIFT_WIFF_FRAMES(atc, i, 0)
     atc->textures[0] = mat->texture;
-    mk_insert((MkHdr*)atc, &ani_texture_control_list);
-    mk_insert((MkHdr*)atc, &owner->child_list);
+    mk_insert(&atc->hdr, &ani_texture_control_list);
+    mk_insert(&atc->hdr, &owner->child_list);
     return atc;
 }
 
@@ -327,29 +327,29 @@ AniTextureControl* append_wiff_to_clump_material_id(int slot, unsigned int art_o
     if (atc == 0) {
         return 0;
     }
-    atc->material_id_bits.material_id = material_id;
+    atc->flags.material_id = material_id;
     atc->framerate = 0.0f;
     RpClumpForAllAtomics(clump, AtomicFindAniTexture, atc);
     mat = atc->materials[0];
     if (mat == 0) {
-        atc->instance = 0;
-        mkhdr_memfree((MkHdr*)atc);
+        atc->hdr.instance = 0;
+        mkhdr_memfree(&atc->hdr);
         return 0;
     }
     alpha = RpMaterialGetAlphaPassTexture(mat);
     if (alpha != 0) {
-        atc->flag_bits.alpha = 1;
+        atc->flags.alpha = 1;
     }
     n = atc->numframes;
     i = n - 1;
     atc->numframes = n + 1;
     IMAGE_SHIFT_WIFF_FRAMES(atc, i, 1)
     atc->textures[0] = mat->texture;
-    if (atc->flag_bits.alpha) {
+    if (atc->flags.alpha) {
         atc->alpha_textures[0] = alpha;
     }
-    mk_insert((MkHdr*)atc, &ani_texture_control_list);
-    mk_insert((MkHdr*)atc, &owner->child_list);
+    mk_insert(&atc->hdr, &ani_texture_control_list);
+    mk_insert(&atc->hdr, &owner->child_list);
     return atc;
 }
 
@@ -361,7 +361,7 @@ static RpAtomic* AtomicFindAniTexture(RpAtomic* atomic, void* data) {
     geom = atomic->geometry;
     if (geom != 0) {
         RpGeometryForAllMaterials(geom, MaterialFindAniTexture, atc);
-        fbits = &atc->flag_bits;
+        fbits = &atc->flags;
         if (fbits->multi == 0) {
             if (fbits->count != 0) {
                 atc->atomic = atomic;
@@ -407,17 +407,17 @@ ScreenObj* load_wiff_screen_pfxobj(int a, int b, int oid, AniTextureControl** ou
         return 0;
     }
     obj = load_2d_pfxobj_with_texture(oid, atc->textures[0], flags, priority);
-    if (atc->flag_bits.alpha) {
+    if (atc->flags.alpha) {
         obj->pfx2d->alpha_texture = atc->alpha_textures[atc->frame];
     }
     if (obj == 0) {
-        atc->instance = 0;
-        mkhdr_memfree((MkHdr*)atc);
+        atc->hdr.instance = 0;
+        mkhdr_memfree(&atc->hdr);
         return 0;
     }
-    atc->screen_obj = obj;
-    atc->screen_obj_instance = obj->instance;
-    mk_insert((MkHdr*)atc, &ani_texture_control_list);
+    atc->screen.object = obj;
+    atc->screen.instance = obj->hdr.instance;
+    mk_insert(&atc->hdr, &ani_texture_control_list);
     if (obj->flag_bits.flip_u) {
         obj->pfx2d->scale_x = -1.0f;
         obj->pfx2d->mirror = 1;
@@ -427,8 +427,8 @@ ScreenObj* load_wiff_screen_pfxobj(int a, int b, int oid, AniTextureControl** ou
 }
 
 void set_ani_texture_screen_obj(AniTextureControl* atc, ScreenObj* obj) {
-    atc->screen_obj = obj;
-    atc->screen_obj_instance = obj->instance;
+    atc->screen.object = obj;
+    atc->screen.instance = obj->hdr.instance;
 }
 
 RpMaterial* MaterialFindAniTexture(RpMaterial* material, void* data) {
@@ -446,7 +446,7 @@ RpMaterial* MaterialFindAniTexture(RpMaterial* material, void* data) {
                 return material;
             }
         } else {
-            mid = atc->material_id_bits.material_id;
+            mid = atc->flags.material_id;
             if (mid != 0) {
                 mat_plugin = MK_MATERIAL_PLUGIN(material);
                 mat_id = mat_plugin->flags & 0xfff;
@@ -455,7 +455,7 @@ RpMaterial* MaterialFindAniTexture(RpMaterial* material, void* data) {
                 }
             }
         }
-        fbits = &atc->flag_bits;
+        fbits = &atc->flags;
         atc->materials[fbits->count] = material;
         fbits->count = fbits->count + 1;
         if (fbits->multi == 0 || fbits->count >= 3) {
@@ -466,7 +466,7 @@ RpMaterial* MaterialFindAniTexture(RpMaterial* material, void* data) {
 }
 
 void ani_texture_has_alpha_frames(AniTextureControl* atc) {
-    atc->flag_bits.alpha = 1;
+    atc->flags.alpha = 1;
 }
 
 void set_ani_texture_framerate(AniTextureControl* atc, float rate) {
@@ -503,7 +503,7 @@ void stop_ani_texture_control(void) {
 }
 
 void start_ani_texture_control(void) {
-    MkProcInitFlags flags;
+    MkProcFlags flags;
     MkProc* proc;
 
     ani_texture_control_list = 0;
@@ -525,7 +525,7 @@ AniTextureControl* find_atc_for_atomic_material_id(RpAtomic* atomic, unsigned in
         ptr = ani_texture_control_list;
         while (ptr != 0) {
             atc = (AniTextureControl*)ptr->hdr;
-            if (ptr->instance != atc->instance) {
+            if (ptr->instance != atc->hdr.instance) {
                 next = ptr->next;
                 discard_stale_mkptr(ptr);
                 ptr = next;
@@ -556,13 +556,13 @@ static inline void atc_update_materials(AniTextureControl* atc, int frame, RwTex
     AtcFlagBits* fbits;
     RwTexture* alpha;
 
-    fbits = &atc->flag_bits;
+    fbits = &atc->flags;
     count = fbits->count;
     if (count != 0) {
         i = 0;
         alpha = atc->alpha_textures[frame];
         while (i < count) {
-            fbits = &atc->flag_bits;
+            fbits = &atc->flags;
             material_set_texture_pointer(atc->materials[i], tex, fbits->filter);
             if (fbits->alpha) {
                 RpMaterialSetAlphaPassTexture(atc->materials[i], alpha);
@@ -583,14 +583,14 @@ static void update_atc_block(MkHdr* hdr) {
     }
     atc->frame = atc->frame_f;
     tex = get_ani_texture_rwtexture(atc, atc->frame);
-    if (atc->screen_obj != 0) {
-        screen = MK_LIVE(atc->screen_obj, atc->screen_obj_instance);
+    if (atc->screen.object != 0) {
+        screen = MK_LIVE(atc->screen.object, atc->screen.instance);
         if (screen == 0) {
-            atc->instance = 0;
-            mkhdr_memfree((MkHdr*)atc);
+            atc->hdr.instance = 0;
+            mkhdr_memfree(&atc->hdr);
         } else if (screen->pfx2d != 0) {
             screen->pfx2d->texture = tex;
-            if (atc->flag_bits.alpha) {
+            if (atc->flags.alpha) {
                 screen->pfx2d->alpha_texture = atc->alpha_textures[atc->frame];
             }
         }
@@ -604,21 +604,21 @@ AniTextureControl* get_ani_texture_control(void) {
 }
 
 void pull_ani_texture_control(AniTextureControl* atc) {
-    mk_pull((MkHdr*)atc, &ani_texture_control_list);
+    mk_pull(&atc->hdr, &ani_texture_control_list);
 }
 
 void insert_ani_texture_control(AniTextureControl* atc) {
-    mk_insert((MkHdr*)atc, &ani_texture_control_list);
+    mk_insert(&atc->hdr, &ani_texture_control_list);
 }
 
 void vdestroy_ani_texture_control(AniTextureControl* atc) {
-    atc->instance = 0;
-    mkhdr_memfree((MkHdr*)atc);
+    atc->hdr.instance = 0;
+    mkhdr_memfree(&atc->hdr);
 }
 
 int destroy_ani_texture_control(AniTextureControl* atc) {
-    atc->instance = 0;
-    mkhdr_memfree((MkHdr*)atc);
+    atc->hdr.instance = 0;
+    mkhdr_memfree(&atc->hdr);
 }
 
 static void end_2d_render(void) {
@@ -642,8 +642,8 @@ static void render_screen_obj(ScreenObj* obj) {
         }
         obj->pfx2d->x = obj->x;
         obj->pfx2d->y = obj->y;
-        obj->pfx2d->scale_x = obj->scale_x;
-        obj->pfx2d->scale_y = obj->scale_y;
+        obj->pfx2d->scale_x = obj->scale.x;
+        obj->pfx2d->scale_y = obj->scale.y;
         pfx2d_render(obj->pfx2d);
         if (obj->blend != 0) {
             set_render_state(0xa, 5);
@@ -659,19 +659,19 @@ void render_2d_objs(int layer) {
     ScreenObj* screen;
     StringObj* str;
     ScreenObj* eng;
-    MkVtable5* vtbl;
+    MkHdrVtable* vtbl;
 
     if (mklist_is_valid(&screen_obj_list)) {
         ptr = screen_obj_list;
         while (ptr != 0) {
             obj = (ScreenObj*)ptr->hdr;
-            if (ptr->instance != obj->instance) {
+            if (ptr->instance != obj->hdr.instance) {
                 next = ptr->next;
                 discard_stale_mkptr(ptr);
                 ptr = next;
             } else {
-                vtbl = obj->vtbl;
-                if (vtbl == MK_VTABLE_ADDRESS(vtbl_mkpdata_screen_obj)) {
+                vtbl = obj->hdr.vtbl;
+                if (vtbl == &vtbl_mkpdata_screen_obj) {
                     screen = obj;
                 } else {
                     screen = 0;
@@ -683,7 +683,7 @@ void render_2d_objs(int layer) {
                         end_2d_render();
                     }
                 } else {
-                    if (vtbl == MK_VTABLE_ADDRESS(vtbl_mkpdata_string_obj)) {
+                    if (vtbl == &vtbl_mkpdata_string_obj) {
                         str = (StringObj*)obj;
                     } else {
                         str = 0;
@@ -691,7 +691,7 @@ void render_2d_objs(int layer) {
                     if (str) {
                         render_string_obj((StringObj*)obj);
                     } else {
-                        if (vtbl == MK_VTABLE_ADDRESS(vtbl_screen_engine)) {
+                        if (vtbl == &vtbl_screen_engine) {
                             eng = obj;
                         } else {
                             eng = 0;
@@ -776,11 +776,11 @@ static ScreenObj* get_screen_obj(void) {
         obj->priority = 0;
         obj->field_0x20 = 0;
         obj->field_0x24 = 0;
-        obj->scale_x = 1.0f;
-        obj->scale_y = 1.0f;
+        obj->scale.x = 1.0f;
+        obj->scale.y = 1.0f;
         obj->blend = 0;
         obj->pfx2d = 0;
-        mk_insert((MkHdr*)obj, &master_clean_up_list);
+        mk_insert(&obj->hdr, &master_clean_up_list);
     }
     return obj;
 }
@@ -838,7 +838,7 @@ static void _destroy_screen_obj_oid_mask(MkHdr* hdr) {
     ScreenObj* obj = (ScreenObj*)hdr;
     ScreenObj* screen;
 
-    if (obj->vtbl == MK_VTABLE_ADDRESS(vtbl_mkpdata_screen_obj)) {
+    if (obj->hdr.vtbl == &vtbl_mkpdata_screen_obj) {
         screen = obj;
     } else {
         screen = 0;
@@ -847,15 +847,15 @@ static void _destroy_screen_obj_oid_mask(MkHdr* hdr) {
         if (screen->pfx2d != 0) {
             pfx2d_free_obj(screen->pfx2d);
         }
-        screen->instance = 0;
-        mkhdr_memfree((MkHdr*)screen);
+        screen->hdr.instance = 0;
+        mkhdr_memfree(&screen->hdr);
     }
 }
 
 void vdestroy_screen_obj(ScreenObj* obj) {
     ScreenObj* screen;
 
-    if (obj->vtbl == MK_VTABLE_ADDRESS(vtbl_mkpdata_screen_obj)) {
+    if (obj->hdr.vtbl == &vtbl_mkpdata_screen_obj) {
         screen = obj;
     } else {
         screen = 0;
@@ -863,16 +863,16 @@ void vdestroy_screen_obj(ScreenObj* obj) {
     if (screen->pfx2d != 0) {
         pfx2d_free_obj(screen->pfx2d);
     }
-    screen->instance = 0;
-    mkhdr_memfree((MkHdr*)screen);
+    screen->hdr.instance = 0;
+    mkhdr_memfree(&screen->hdr);
 }
 
 int destroy_screen_obj(ScreenObj* obj) {
     if (obj->pfx2d != 0) {
         pfx2d_free_obj(obj->pfx2d);
     }
-    obj->instance = 0;
-    mkhdr_memfree((MkHdr*)obj);
+    obj->hdr.instance = 0;
+    mkhdr_memfree(&obj->hdr);
 }
 
 void pull_screen_obj(ScreenObj* obj) {
@@ -880,7 +880,7 @@ void pull_screen_obj(ScreenObj* obj) {
     MkPtr* ptr;
 
     if (obj != 0) {
-        hdr = as_mkhdr((MkHdr*)obj);
+        hdr = as_mkhdr(&obj->hdr);
     } else {
         hdr = 0;
     }
@@ -891,21 +891,21 @@ void pull_screen_obj(ScreenObj* obj) {
 }
 
 int get_2d_obj_z_depth(ScreenObj* obj) {
-    MkVtable5* vtbl;
+    MkHdrVtable* vtbl;
     ScreenObj* as_screen;
     StringObj* as_string;
     ScreenObj* as_engine;
 
-    vtbl = obj->vtbl;
-    as_screen = vtbl == MK_VTABLE_ADDRESS(vtbl_mkpdata_screen_obj) ? obj : 0;
+    vtbl = obj->hdr.vtbl;
+    as_screen = vtbl == &vtbl_mkpdata_screen_obj ? obj : 0;
     if (as_screen != 0) {
         return as_screen->priority;
     }
-    as_string = vtbl == MK_VTABLE_ADDRESS(vtbl_mkpdata_string_obj) ? (StringObj*)obj : 0;
+    as_string = vtbl == &vtbl_mkpdata_string_obj ? (StringObj*)obj : 0;
     if (as_string != 0) {
         return as_string->priority;
     }
-    as_engine = vtbl == MK_VTABLE_ADDRESS(vtbl_screen_engine) ? obj : 0;
+    as_engine = vtbl == &vtbl_screen_engine ? obj : 0;
     if (as_engine != 0) {
         return 0x11;
     }
@@ -921,20 +921,20 @@ ScreenObj* insert_2d_obj(ScreenObj* obj) {
 
     pri = get_2d_obj_z_depth(obj);
     if (pri == 0) {
-        mk_append((MkHdr*)obj, &screen_obj_list);
+        mk_append(&obj->hdr, &screen_obj_list);
         return obj;
     }
     if (mklist_is_valid(&screen_obj_list)) {
         ptr = screen_obj_list;
         while (ptr != 0) {
             cur = (ScreenObj*)ptr->hdr;
-            if (ptr->instance != cur->instance) {
+            if (ptr->instance != cur->hdr.instance) {
                 next = ptr->next;
                 discard_stale_mkptr(ptr);
                 ptr = next;
             } else {
                 if (pri >= get_2d_obj_z_depth(cur)) {
-                    insert = get_mkptr_owns_mkhdr((MkHdr*)obj);
+                    insert = get_mkptr_owns_mkhdr(&obj->hdr);
                     insert_mkptr_before(insert, ptr);
                     return obj;
                 }
@@ -942,7 +942,7 @@ ScreenObj* insert_2d_obj(ScreenObj* obj) {
             }
         }
     }
-    mk_append((MkHdr*)obj, &screen_obj_list);
+    mk_append(&obj->hdr, &screen_obj_list);
     return obj;
 }
 

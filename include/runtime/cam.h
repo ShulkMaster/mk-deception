@@ -83,10 +83,8 @@ typedef struct CameraPdata {
     char pad48[4];
     VictoryCameraConfig* victory_camera_config;
     float speed;
-    AnimPdata* anim_pdata;
-    unsigned int anim_instance;
-    MkObj* bone_obj;
-    unsigned int bone_instance;
+    AnimPdataLatch animation;
+    MkObjRef bone_object;
     AnimScript* anim_path;
     struct CameraAnimEvent* aux_data;
     CameraPdataFlags flags;

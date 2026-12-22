@@ -14,7 +14,6 @@ static void open_callback(mwFileCommand* command, mwFileAsyncResult result,
                           void* arg);
 static void require_file_opened(MkHwFileRequest* request);
 
-#define HANDLE_POOL_AVAILABLE(pool) ((pool) != 0)
 #define HANDLE_POOL_STORAGE_AVAILABLE(pool, handles, freelist) \
     ((pool) != 0 && (handles) != 0 && (freelist) != 0)
 

@@ -33,6 +33,7 @@
 #include "movie/movie_info.h"
 #include "game/mk_chess.h"
 #include "game/bgnd.h"
+#include "game/latches.h"
 
 struct BioFileEntry {
     MkFileInfo* primary;
@@ -208,16 +209,14 @@ static void plot_startup_message(void) {
     if (proc != 0) {
         proc->pre_destroy = pre_atm_flash;
         proc->destroy_cb = post_atm_flash;
-        press_start_proc_item.proc = proc;
-        press_start_proc_item.instance = proc->hdr.instance;
+        MK_LATCH_SET(press_start_proc_item.proc, press_start_proc_item.instance, proc);
     }
 
     text = get_string(1);
     x = screen_width / 2;
     str_obj = string_center_xy(0x2010, 0, text, x, 0x41, 0x1D);
     if (str_obj != 0) {
-        press_start_item.object = str_obj;
-        press_start_item.instance = str_obj->hdr.instance;
+        MK_LATCH_SET(press_start_item.object, press_start_item.instance, str_obj);
     }
 }
 

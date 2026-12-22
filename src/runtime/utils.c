@@ -171,8 +171,7 @@ static void show_or_hide_2dobj(MkHdr* hdr);
 
 struct DebugDamagePdata {
     MkHdr hdr;
-    StringObj* object;
-    unsigned int object_instance;
+    StringObjLatch string;
     int direction;
     int alpha;
     int delay;
@@ -697,8 +696,8 @@ UvScrollControl* sobj_start_uv_scroll(MkObj* owner, MkSobj* subobject, float u1,
     }
     ctrl = get_uv_scroll_control();
     if (ctrl != 0) {
-        ctrl->owner = owner;
-        ctrl->owner_instance = owner->hdr.instance;
+        ctrl->owner.obj = owner;
+        ctrl->owner.instance = owner->hdr.instance;
         RwMatrixSetIdentityMacro(&ctrl->mtx1);
         RwMatrixSetIdentityMacro(&ctrl->mtx2);
         skin = RpSkinGeometryGetSkin(subobject->atomic->geometry);
@@ -764,8 +763,8 @@ UvScrollControl* material_start_uv_scroll(MkObj* owner, RpMaterial* material,
         RwBlendFunction src;
         RwBlendFunction dst;
 
-        ctrl->owner = owner;
-        ctrl->owner_instance = owner->hdr.instance;
+        ctrl->owner.obj = owner;
+        ctrl->owner.instance = owner->hdr.instance;
         mk_insert(&ctrl->hdr, &owner->child_list);
         RwMatrixSetIdentityMacro(&ctrl->mtx1);
         RwMatrixSetIdentityMacro(&ctrl->mtx2);
@@ -836,7 +835,7 @@ static float p_process_uvscrolling(void) {
                 node = next;
                 continue;
             }
-            owner = MK_HDR_LIVE(ctrl->owner, ctrl->owner_instance);
+            owner = MK_LIVE(ctrl->owner.obj, ctrl->owner.instance);
             if (owner != 0) {
                 if (ctrl->target_is_atomic != 0) {
                     if (ctrl->atomic != 0) {
@@ -870,7 +869,7 @@ UvScrollControl* find_uv_scroll_control_for_obj(MkObj* object) {
                 node = next;
                 continue;
             }
-            owner = MK_HDR_LIVE(ctrl->owner, ctrl->owner_instance);
+            owner = MK_LIVE(ctrl->owner.obj, ctrl->owner.instance);
             if (owner == object) {
                 return ctrl;
             }
@@ -1056,7 +1055,7 @@ static void fade_screen(int frames, int color, int flag, int to_fade) {
                 pdata->alpha = 0xFF;
             }
 
-            proc->flags_bits.skip_if_paused = 1;
+            proc->flags.bits.skip_if_paused = 1;
 
             if (pdata->color == 1) {
                 obj = load_named_2d_pfxobj(
@@ -1067,13 +1066,13 @@ static void fade_screen(int frames, int color, int flag, int to_fade) {
             }
 
             if (obj != 0) {
-                pdata->screen_obj = obj;
-                pdata->screen_instance = obj->instance;
+                pdata->screen.object = obj;
+                pdata->screen.instance = obj->hdr.instance;
                 obj->x = -0x32;
                 obj->y = -0x32;
                 obj->flag_bits.scaled = 1;
-                obj->scale_x = 50.0f;
-                obj->scale_y = 40.0f;
+                obj->scale.x = 50.0f;
+                obj->scale.y = 40.0f;
                 obj->priority = 0x13;
 
                 initial_fade = pdata;
@@ -1088,7 +1087,7 @@ static void fade_screen(int frames, int color, int flag, int to_fade) {
                         initial_fade->alpha = next_alpha;
                     }
 
-                    obj = MK_LIVE(initial_fade->screen_obj, initial_fade->screen_instance);
+                    obj = MK_LIVE(initial_fade->screen.object, initial_fade->screen.instance);
 
                     if (obj != 0) {
                         pfx_2d_obj_set_alpha(obj, initial_fade->alpha);
@@ -1112,7 +1111,7 @@ static void fade_screen(int frames, int color, int flag, int to_fade) {
                             initial_fade->alpha - (unsigned char)initial_fade->frames;
                     }
 
-                    obj = MK_LIVE(initial_fade->screen_obj, initial_fade->screen_instance);
+                    obj = MK_LIVE(initial_fade->screen.object, initial_fade->screen.instance);
 
                     if (obj != 0) {
                         pfx_2d_obj_set_alpha(obj, initial_fade->alpha);
@@ -1167,7 +1166,7 @@ static float p_fade_screen(void) {
         return -1.0f;
     }
 
-    obj = MK_LIVE(pdata->screen_obj, pdata->screen_instance);
+    obj = MK_LIVE(pdata->screen.object, pdata->screen.instance);
     if (obj == 0) {
         return -1.0f;
     }
@@ -1181,7 +1180,7 @@ static float p_fade_screen(void) {
             pdata->alpha = next_alpha;
         }
 
-        obj = MK_LIVE(pdata->screen_obj, pdata->screen_instance);
+        obj = MK_LIVE(pdata->screen.object, pdata->screen.instance);
 
         if (obj != 0) {
             pfx_2d_obj_set_alpha(obj, pdata->alpha);
@@ -1212,7 +1211,7 @@ static float p_fade_screen(void) {
             pdata->alpha = next_alpha;
         }
 
-        obj = MK_LIVE(pdata->screen_obj, pdata->screen_instance);
+        obj = MK_LIVE(pdata->screen.object, pdata->screen.instance);
 
         if (obj != 0) {
             pfx_2d_obj_set_alpha(obj, pdata->alpha);
@@ -1237,9 +1236,9 @@ static float p_fade_screen(void) {
         done = branch_done;
 
         if (done != 0) {
-            obj = MK_LIVE(pdata->screen_obj, pdata->screen_instance);
-            if (obj != 0 && obj->instance != 0) {
-                obj->typed_vtbl->destroy(obj);
+            obj = MK_LIVE(pdata->screen.object, pdata->screen.instance);
+            if (obj != 0 && obj->hdr.instance != 0) {
+                obj->hdr.vtbl->destroy(&obj->hdr);
             }
         }
     }
@@ -1258,8 +1257,8 @@ void create_fade_box(void) {
         obj->x = -0x32;
         obj->y = -0x32;
         obj->flag_bits.scaled = 1;
-        obj->scale_x = 50.0f;
-        obj->scale_y = 40.0f;
+        obj->scale.x = 50.0f;
+        obj->scale.y = 40.0f;
     }
 }
 
@@ -1299,7 +1298,7 @@ static void obj_set_alpha_by_id(MkHdr* hdr) {
     StringObj* text;
     int i;
 
-    if (hdr->vtbl == MK_VTABLE_ADDRESS(vtbl_mkpdata_screen_obj)) {
+    if (hdr->vtbl == &vtbl_mkpdata_screen_obj) {
         screen = (ScreenObj*)hdr;
     } else {
         screen = 0;
@@ -1315,7 +1314,7 @@ static void obj_set_alpha_by_id(MkHdr* hdr) {
         return;
     }
 
-    if (hdr->vtbl == MK_VTABLE_ADDRESS(vtbl_mkpdata_string_obj)) {
+    if (hdr->vtbl == &vtbl_mkpdata_string_obj) {
         text = (StringObj*)hdr;
     } else {
         text = 0;
@@ -1639,7 +1638,7 @@ void display_numerical_change(
                 int step_magnitude;
 
                 tick_count = 0;
-                live = MK_HDR_LIVE(latch.hdr, latch.instance);
+                live = MK_LIVE(latch.hdr, latch.instance);
                 if (live == 0) {
                     return;
                 }
@@ -1684,7 +1683,7 @@ static void show_or_hide_2dobj(MkHdr* hdr) {
     ScreenObj* screen;
     StringObj* text;
 
-    if (hdr->vtbl == MK_VTABLE_ADDRESS(vtbl_mkpdata_screen_obj)) {
+    if (hdr->vtbl == &vtbl_mkpdata_screen_obj) {
         screen = (ScreenObj*)hdr;
     } else {
         screen = 0;
@@ -1695,7 +1694,7 @@ static void show_or_hide_2dobj(MkHdr* hdr) {
         }
     }
 
-    if (hdr->vtbl == MK_VTABLE_ADDRESS(vtbl_mkpdata_string_obj)) {
+    if (hdr->vtbl == &vtbl_mkpdata_string_obj) {
         text = (StringObj*)hdr;
     } else {
         text = 0;
@@ -1747,7 +1746,7 @@ static float p_blink_cursor(void) {
         on_ticks = pdata->on_ticks;
         off_ticks = pdata->off_ticks;
         if (object != 0) {
-            instance = object->instance;
+            instance = object->hdr.instance;
         } else {
             return -1.0f;
         }
@@ -1811,7 +1810,7 @@ MkObj* find_obj_by_id(int id) {
         MkObj* object = (MkObj*)link->hdr;
         MkObj* resolved;
 
-        if (object->hdr.vtbl == MK_VTABLE_ADDRESS(vtbl_mkobj)) {
+        if (object->hdr.vtbl == &vtbl_mkobj) {
             resolved = object;
         } else {
             resolved = 0;
@@ -1888,7 +1887,7 @@ void load_and_set_refl_on_weapon(void) {
     }
 
     latch = &plyr_pdata->mirror_slots->weapon[0].primary;
-    object = MK_HDR_LIVE(latch->obj, latch->instance);
+    object = MK_LIVE(latch->obj, latch->instance);
 
     if (object != 0) {
         RpClumpForAllAtomics(
@@ -1896,7 +1895,7 @@ void load_and_set_refl_on_weapon(void) {
     }
 
     latch = &plyr_pdata->mirror_slots->weapon[1].primary;
-    object = MK_HDR_LIVE(latch->obj, latch->instance);
+    object = MK_LIVE(latch->obj, latch->instance);
 
     if (object != 0) {
         RpClumpForAllAtomics(
@@ -1904,7 +1903,7 @@ void load_and_set_refl_on_weapon(void) {
     }
 
     latch = &plyr_pdata->aux_weapon_latch;
-    object = MK_HDR_LIVE(latch->obj, latch->instance);
+    object = MK_LIVE(latch->obj, latch->instance);
 
     if (object != 0) {
         RpClumpForAllAtomics(
@@ -2055,7 +2054,7 @@ void award_koins_to_player(int player, int amount, int koin_type) {
         profile = player == 0 ? &p1_profile : &p2_profile;
         profile->common.koins[koin_type] += amount;
         profile->common.lifetime_koins[koin_type] += amount;
-        g_game_info.pselect.last_koin_award = g_game_info.pselect.award_koin_amount;
+        g_game_info.last_koin_award = g_game_info.award_koin_amount;
     }
 }
 
@@ -2174,8 +2173,8 @@ void display_debug_damage(PlyrInfo* player, float damage) {
     if (_create_mkproc_generic_nostack(
             0x209D, 0x1F, p_debug_damage_txt,
             sizeof(struct DebugDamagePdata), &pdata) != 0) {
-        pdata->object = object;
-        pdata->object_instance = object->instance;
+        pdata->string.object = object;
+        pdata->string.instance = object->hdr.instance;
         pdata->delay = 60;
         pdata->alpha = 0xFF;
         pdata->direction = player->plyr_num;
@@ -2192,7 +2191,7 @@ static float p_debug_damage_txt(void) {
     }
 
     if (pdata->delay > 0) {
-        object = MK_LIVE(pdata->object, pdata->object_instance);
+        object = MK_LIVE(pdata->string.object, pdata->string.instance);
         if (object != 0) {
             if (pdata->direction == 0) {
                 object->render_x--;
@@ -2208,7 +2207,7 @@ static float p_debug_damage_txt(void) {
 
     if (pdata->alpha > 0) {
         pdata->alpha -= 8;
-        object = MK_LIVE(pdata->object, pdata->object_instance);
+        object = MK_LIVE(pdata->string.object, pdata->string.instance);
         if (object != 0) {
             pfx_2d_string_set_alpha(object, pdata->alpha);
             if (pdata->direction == 0) {
@@ -2225,9 +2224,9 @@ static float p_debug_damage_txt(void) {
         return 1.0f;
     }
 
-    object = MK_LIVE(pdata->object, pdata->object_instance);
-    if (object != 0 && object->instance != 0) {
-        object->typed_vtbl->destroy(object);
+    object = MK_LIVE(pdata->string.object, pdata->string.instance);
+    if (object != 0 && object->hdr.instance != 0) {
+        object->hdr.vtbl->destroy(&object->hdr);
     }
     return -1.0f;
 }

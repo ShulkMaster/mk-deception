@@ -8,29 +8,13 @@ extern "C" {
 #endif
 
 typedef struct MkHdr MkHdr;
-typedef void (*MkHdrDestroyFn)(MkHdr* hdr);
-typedef MkHdr* (*MkHdrCastFn)(MkHdr* hdr);
-
-typedef struct MkHdrVtable {
-    MkHdrCastFn fn0;
-    MkHdrCastFn fn1;
-    MkHdrCastFn fn2;
-    MkVtblFn fn3;
-    MkHdrDestroyFn destroy;
-} MkHdrVtable;
 
 struct MkHdr {
-    union {
-        MkVtable5* vtbl;
-        MkHdrVtable* typed_vtbl;
-        MkVtableMkxRpLight* light_vtbl;
-    };
+    MkHdrVtable* vtbl;
     unsigned int instance;
 };
 
-#define MK_LIVE(p, inst) ((p) ? ((p)->instance == (inst) ? (p) : 0) : 0)
-#define MK_HDR_LIVE(p, inst) \
-    ((p) ? (((MkHdr*)(p))->instance == (inst) ? (p) : 0) : 0)
+#define MK_LIVE(p, inst) ((p) ? (((MkHdr*)(p))->instance == (inst) ? (p) : 0) : 0)
 
 typedef struct MkHdrLatch {
     MkHdr* hdr;
@@ -57,11 +41,20 @@ typedef struct StringObjLatch {
     unsigned int instance;
 } StringObjLatch;
 
-typedef struct MkObjLatch {
+typedef struct PlyrPdataLatch {
+    struct PlyrPdata* pdata;
+    unsigned int instance;
+} PlyrPdataLatch;
+
+typedef struct AnimPdataLatch {
+    struct AnimPdata* anim;
+    unsigned int instance;
+} AnimPdataLatch;
+
+typedef struct MkHdrLatchPdata {
     MkHdr hdr;
-    MkHdr* obj;
-    unsigned int obj_instance;
-} MkObjLatch;
+    MkHdrLatch target;
+} MkHdrLatchPdata;
 
 typedef struct MkPtr {
     MkHdr* hdr;
@@ -75,8 +68,6 @@ typedef struct MkPtr {
     };
 } MkPtr;
 
-#define MKPTR_NO_OWN(p) ((p)->no_own != 0)
-
 typedef void (*MkListApplyFn)(MkHdr* hdr);
 
 extern MkPtr* free_mkptrs;
@@ -86,7 +77,7 @@ extern int global_instance_ctr;
 
 MkHdr* get_mkhdr_generic(unsigned int size);
 void vdestroy_mkhdr_generic(MkHdr* hdr);
-MkHdr* get_mkhdr(void* vtbl, unsigned int size);
+MkHdr* get_mkhdr(MkHdrVtable* vtbl, unsigned int size);
 void apply_to_mklist(MkListApplyFn fn, MkPtr** list);
 MkPtr* find_in_mklist(MkHdr* hdr, MkPtr** list);
 void insert_mkptr_before(MkPtr* insert, MkPtr* before);

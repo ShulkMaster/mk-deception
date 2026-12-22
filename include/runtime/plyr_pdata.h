@@ -115,8 +115,10 @@ typedef struct FatalityRadiusCheck {
 #endif
 
 typedef struct PlyrPdata {
-    void* vtbl;
-    unsigned int instance;
+    union {
+        MkHdr hdr;
+        struct PlyrPdata* next_free;
+    };
     MkProcLatch player_proc_latch;
     struct PlyrPdata* his_plyr_pdata;
     MkObj* his_obj;
@@ -125,18 +127,15 @@ typedef struct PlyrPdata {
         unsigned int state_flags_word;
         PlyrStateFlags state_flags;
     };
-    struct MkProc* own_player_proc;
-    unsigned int own_player_proc_instance;
-    struct MkProc* aux_player_proc;
-    unsigned int aux_player_proc_instance;
+    MkProcLatch own_player;
+    MkProcLatch aux_player;
     MkObjRef tracked_obj;
     MkObjRef held_opponent_latch;
     MkObjRef aux_weapon_latch;
     MkObjRef mirror_obj;
     MkProcLatch hold;
     MkPtr* item_links;
-    struct MkProc* anim_proc;
-    unsigned int anim_proc_instance;
+    MkProcLatch anim;
     MkProcLatch left_hand_anim;
     MkProcLatch right_hand_anim;
     MkProcLatch face_anim;
@@ -146,26 +145,22 @@ typedef struct PlyrPdata {
 #ifdef VERSION_GQNE5D
     MkProcLatch goro_hand_anim[4];
 #endif
-    struct MkProc* transient_proc;
-    unsigned int transient_proc_instance;
+    MkProcLatch transient;
     unsigned int reserved_BC[8];
     MkObjRef impaled_item_a;
     MkObjRef impaled_item_b;
     BoneMatcherLatch impaled_item_a_secondary;
     BoneMatcherLatch impaled_item_b_secondary;
     unsigned int reserved_FC;
-    struct MkProc* spear_proc;
-    unsigned int spear_proc_instance;
+    MkProcLatch spear;
     unsigned int reserved_108;
     struct ScalePdata* scale_pdata;
     unsigned int scale_pdata_instance;
     AniTextureControlItem facial_texture;
-    struct MkProc* foot_print_proc;
-    unsigned int foot_print_proc_instance;
+    MkProcLatch foot_print;
     unsigned int reserved_124[4];
     MkPtr* active_weapon_links;
-    struct MkProc* limb_update_proc;
-    unsigned int limb_update_proc_instance;
+    MkProcLatch limb_update;
     MkPtr* attach_proc_list;
     MkObjRef severed_limbs[15];
     MkObjRef held_by_object_latch;
@@ -217,17 +212,15 @@ typedef struct PlyrPdata {
     float combo_damage;
     float damage_multiplier;
     int his_attack_counter;
-    int script_exit_value_int;
-    int script_exit_args[2];
-    union {
-        int script_exit_arg_2;
-        int duck_loop_counter;
-    };
+    int my_int_1;
+    int my_int_2;
+    int my_int_3;
+    int my_int_4;
     int fatality_advance;
     int facial_damage_complete;
-    float summon_position_x;
-    float summon_position_z;
-    float summon_position_y;
+    float my_float_1;
+    float my_float_2;
+    float my_float_3;
     int drone_request;
     int drone_handoff_pending;
     int collision_disabled;
@@ -278,10 +271,8 @@ typedef struct PlyrPdata {
     int death_type;
     FighterRuntimeData* runtime_data;
     int fatality_shove_active;
-    struct MkProc* jaw_monitor;
-    unsigned int jaw_monitor_instance;
-    struct MkProc* baraka_blades_monitor;
-    unsigned int baraka_blades_monitor_instance;
+    MkProcLatch jaw_monitor;
+    MkProcLatch baraka_blades_monitor;
     unsigned int reserved_710[2];
     int (*baraka_moveset_callback)(
         struct PlyrPdata*, PlyrMirrorSlots*);
@@ -289,10 +280,8 @@ typedef struct PlyrPdata {
     int danger_zone_callback;
     int impaled_projectile_state;
     int field_728;
-    MkObj* sidekick_obj;
-    unsigned int sidekick_instance;
-    struct MkProc* sidekick_anim_proc;
-    unsigned int sidekick_anim_instance;
+    MkObjRef sidekick;
+    MkProcLatch sidekick_anim;
     int sidekick_active;
     int sidekick_available;
     int angle_jump_pending;

@@ -16,14 +16,6 @@ typedef struct ScreenObj ScreenObj;
 typedef struct MkSobj MkSobj;
 typedef struct StringObj StringObj;
 
-typedef struct ScreenObjVtable {
-    MkVtableCastFn fn0;
-    MkVtableCastFn fn1;
-    MkVtableCastFn fn2;
-    MkVtblFn fn3;
-    void (*destroy)(ScreenObj* object);
-} ScreenObjVtable;
-
 typedef struct ScreenObjFlags {
     unsigned int on : 1;
     unsigned int bit6 : 1;
@@ -36,18 +28,12 @@ typedef struct ScreenObjFlags {
 } ScreenObjFlags;
 
 typedef struct AtcFlagBits {
-    unsigned char filter : 1;
-    unsigned char alpha : 1;
-    unsigned char multi : 1;
-    unsigned char count : 2;
-    unsigned char pad : 3;
+    unsigned int filter : 1;
+    unsigned int alpha : 1;
+    unsigned int multi : 1;
+    unsigned int count : 2;
+    unsigned int material_id : 8;
 } AtcFlagBits;
-
-typedef struct AtcMaterialIdBits {
-    unsigned short : 5;
-    unsigned short material_id : 8;
-    unsigned short : 3;
-} AtcMaterialIdBits;
 
 struct AniTextureControlItem {
     AniTextureControl* atc;
@@ -55,13 +41,11 @@ struct AniTextureControlItem {
 };
 
 struct AniTextureControl {
-    MkVtable5* vtbl;
-    unsigned int instance;
+    MkHdr hdr;
     int frame;
     union {
         unsigned int flags_word;
-        AtcFlagBits flag_bits;
-        AtcMaterialIdBits material_id_bits;
+        AtcFlagBits flags;
     };
     float frame_f;
     int numframes;
@@ -69,18 +53,13 @@ struct AniTextureControl {
     const char* name;
     RpMaterial* materials[3];
     RpAtomic* atomic;
-    ScreenObj* screen_obj;
-    unsigned int screen_obj_instance;
+    ScreenObjLatch screen;
     RwTexture* textures[44];
     RwTexture* alpha_textures[44];
 };
 
 struct ScreenObj {
-    union {
-        MkVtable5* vtbl;
-        ScreenObjVtable* typed_vtbl;
-    };
-    unsigned int instance;
+    MkHdr hdr;
     int oid;
     union {
         unsigned int flags_word;
@@ -92,8 +71,7 @@ struct ScreenObj {
     int priority;
     int field_0x20;
     int field_0x24;
-    float scale_x;
-    float scale_y;
+    RwV2d scale;
     unsigned int blend;
     Pfx2dObj* pfx2d;
 };

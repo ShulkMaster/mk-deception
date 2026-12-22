@@ -414,7 +414,7 @@ static void display_practice_log(int player, int* list) {
     old_proc = find_mkproc_pid(0x206C);
     if (old_proc != 0) {
         pfx_2d_obj_set_alpha_by_id(0x2083, 0xFF);
-        if (old_proc->instance != 0) old_proc->vtbl->destroy(old_proc);
+        if (old_proc->hdr.instance != 0) old_proc->vtbl->destroy(old_proc);
     }
     proc_create(p_switch_log_fadeoff, 0x206C);
     for (; count < 5 && list[index] != -1; count++) {

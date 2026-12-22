@@ -62,8 +62,8 @@ PebbleData* create_pebble_userdata(MkSobj* sobj, int count, int user_data_size) 
     sobj->flags.has_pebbles = 1;
     pebble_data->count = count;
     pebble_data->capacity = count;
-    sobj->bound_hdr = &pebble_data->hdr;
-    sobj->bound_instance = pebble_data->hdr.instance;
+    sobj->bound.hdr = &pebble_data->hdr;
+    sobj->bound.instance = pebble_data->hdr.instance;
     return pebble_data;
 }
 
@@ -134,7 +134,7 @@ static RpAtomic* pebble_render_callback(RpAtomic* atomic) {
     if (sobj == 0) {
         return atomic;
     }
-    pebble_data = MK_HDR_LIVE((PebbleData*)sobj->bound_hdr, sobj->bound_instance);
+    pebble_data = MK_LIVE((PebbleData*)sobj->bound.hdr, sobj->bound.instance);
     if (pebble_data == 0) {
         return atomic;
     }

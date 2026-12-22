@@ -31,6 +31,7 @@ MkHdr* mks_start_gusher(
     float velocity_y, float velocity_z, float direction_x,
     float direction_y, float direction_z);
 void mks_plyr_stop(int player);
+void run_bgnd_cmdscript(unsigned int function_id);
 void mks_set_plyr_to_center_ang_offset(int player, float angle_offset);
 void mks_bgnd_cam_offset_away(float distance, float height);
 void mks_bgnd_pfx_bind_to_sobj(

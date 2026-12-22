@@ -121,7 +121,7 @@ void repel_against_obstacle_list(
     Vec* position, struct ConstrainInfo* info);
 
 void build_col_shape_vertical_cylinder(
-    CollisionShape* shape, const Vec* center, float radius, float height);
+    CollisionShape* shape, float radius, float height, const Vec* center);
 void build_col_shape_vertical_box(
     CollisionShape* shape, const Vec* center, float width, float height,
     float depth, float angle);

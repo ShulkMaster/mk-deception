@@ -107,8 +107,8 @@ struct BgPselectPdata {
     struct BgPselectTeamRecord teams[2];
 };
 
-ProfileUnlockBits64 default_char_bits = {0xC97C4EFB};
-ProfileUnlockBits64 default_pz_char_bits = {0x16B};
+unsigned long long default_char_bits = 0xC97C4EFBULL;
+unsigned long long default_pz_char_bits = 0x16BULL;
 
 static void check_reset_player_selection(int player, int start_pos);
 static float p_enter_profile_code(void);
@@ -136,7 +136,7 @@ static RwTexture* p2_alternate_alpha;
 int psel_p1_handicap;
 int psel_p2_handicap;
 static int f_arena_select_active;
-ProfileUnlockBits64 default_alt_char_bits;
+unsigned long long default_alt_char_bits;
 
 static const float sleep_ticks_one = 1.0f;
 static const float sleep_ticks_neg_one = -1.0f;
@@ -362,7 +362,7 @@ void pselect_random_select(int player) {
         pdata->num_chars = 0x1B;
     }
 
-    plyr = &(&g_game_info.plyr0)[player];
+    plyr = &g_game_info.plyr0 + player;
     pad = plyr->pad_index;
     g_game_info.pads[pad].flag_bits.disabled = 1;
 }
@@ -384,16 +384,16 @@ static inline int pselect_character_locked_impl(int char_id, int alt_bit) {
 
     switch (mode_of_play) {
     case 6:
-        mask = gp_data.pz_chars.value;
-        mask |= default_pz_char_bits.value;
+        mask = gp_data.pz_chars;
+        mask |= default_pz_char_bits;
         break;
     default:
         if (alt_bit != 0) {
-            mask = gp_data.cat2.value;
-            mask |= default_alt_char_bits.value;
+            mask = gp_data.cat2;
+            mask |= default_alt_char_bits;
         } else {
-            mask = gp_data.cat1.value;
-            mask |= default_char_bits.value;
+            mask = gp_data.cat1;
+            mask |= default_char_bits;
         }
     }
 
@@ -442,21 +442,21 @@ void award_bet(void) {
     int winner_num;
     int koin;
 
-    koin = wager_koin_order[g_game_info.pselect.wager_koin_index];
+    koin = wager_koin_order[g_game_info.wager_koin_index];
     if (koin < 0 || koin > 6) {
-        g_game_info.pselect.wager_koin_index = 0;
-        g_game_info.pselect.wager_amount = 0;
-        g_game_info.pselect.wager_awarded = 0;
-        g_game_info.pselect.wager_placed = 0;
-        g_game_info.pselect.field_1e0 = 1;
-        g_game_info.pselect.wager_step = 1;
+        g_game_info.wager_koin_index = 0;
+        g_game_info.wager_amount = 0;
+        g_game_info.wager_awarded = 0;
+        g_game_info.wager_placed = 0;
+        g_game_info.field_1e0 = 1;
+        g_game_info.wager_step = 1;
         set_default_button_repeat_time();
         wager_completed_ran = 0;
         return;
     }
 
     if (g_game_info.assigned_player_count == 2 &&
-        g_game_info.pselect.wager_placed != 0) {
+        g_game_info.wager_placed != 0) {
         winner_num = check_for_winner();
         if (winner_num == 1) {
             winner = &p1_profile;
@@ -468,22 +468,22 @@ void award_bet(void) {
             return;
         }
 
-        if (g_game_info.pselect.wager_awarded == 0) {
-            winner->common.koins[koin] += g_game_info.pselect.wager_amount * 2;
-            winner->common.wager_wins[koin] += g_game_info.pselect.wager_amount;
-            loser->common.wager_losses[koin] += g_game_info.pselect.wager_amount;
-            g_game_info.pselect.wager_awarded = g_game_info.pselect.wager_amount;
+        if (g_game_info.wager_awarded == 0) {
+            winner->common.koins[koin] += g_game_info.wager_amount * 2;
+            winner->common.wager_wins[koin] += g_game_info.wager_amount;
+            loser->common.wager_losses[koin] += g_game_info.wager_amount;
+            g_game_info.wager_awarded = g_game_info.wager_amount;
         }
     }
 }
 
 void wager_cancelled(void) {
-    g_game_info.pselect.wager_koin_index = 0;
-    g_game_info.pselect.wager_amount = 0;
-    g_game_info.pselect.wager_awarded = 0;
-    g_game_info.pselect.wager_placed = 0;
-    g_game_info.pselect.field_1e0 = 1;
-    g_game_info.pselect.wager_step = 1;
+    g_game_info.wager_koin_index = 0;
+    g_game_info.wager_amount = 0;
+    g_game_info.wager_awarded = 0;
+    g_game_info.wager_placed = 0;
+    g_game_info.field_1e0 = 1;
+    g_game_info.wager_step = 1;
     set_default_button_repeat_time();
     wager_completed_ran = 0;
 }
@@ -496,16 +496,16 @@ static float p_wager_save_profiles(void) {
     p1_saved = save_profile(0, 2);
     p2_saved = save_profile(1, 2);
     if (p1_saved == 0 || p2_saved == 0) {
-        int amount = g_game_info.pselect.wager_amount;
+        int amount = g_game_info.wager_amount;
         if (amount > 0) {
-            p1_profile.common.koins[wager_koin_order[g_game_info.pselect.wager_koin_index]] += amount;
-            p2_profile.common.koins[wager_koin_order[g_game_info.pselect.wager_koin_index]] += amount;
-            g_game_info.pselect.wager_koin_index = 0;
-            g_game_info.pselect.wager_amount = 0;
-            g_game_info.pselect.wager_awarded = 0;
-            g_game_info.pselect.wager_placed = 0;
-            g_game_info.pselect.field_1e0 = 1;
-            g_game_info.pselect.wager_step = 1;
+            p1_profile.common.koins[wager_koin_order[g_game_info.wager_koin_index]] += amount;
+            p2_profile.common.koins[wager_koin_order[g_game_info.wager_koin_index]] += amount;
+            g_game_info.wager_koin_index = 0;
+            g_game_info.wager_amount = 0;
+            g_game_info.wager_awarded = 0;
+            g_game_info.wager_placed = 0;
+            g_game_info.field_1e0 = 1;
+            g_game_info.wager_step = 1;
             set_default_button_repeat_time();
             wager_completed_ran = 0;
             game_save_loop_count = 0;
@@ -526,8 +526,8 @@ static int can_i_wager_this_koin(int koin) {
         if (p1_count > p2_count) {
             p1_count = p2_count;
         }
-        if (g_game_info.pselect.wager_amount > p1_count) {
-            g_game_info.pselect.wager_amount = p1_count;
+        if (g_game_info.wager_amount > p1_count) {
+            g_game_info.wager_amount = p1_count;
         }
         return 1;
     }
@@ -543,48 +543,48 @@ void wager_completed(void) {
     wager_completed_ran = 1;
     set_default_button_repeat_time();
 
-    koin = wager_koin_order[g_game_info.pselect.wager_koin_index];
+    koin = wager_koin_order[g_game_info.wager_koin_index];
     if (koin < 0 || koin > 6) {
         wager_cancelled();
         return;
     }
-    if (g_game_info.pselect.wager_amount == 0) {
+    if (g_game_info.wager_amount == 0) {
         wager_cancelled();
         return;
     }
 
-    g_game_info.pselect.wager_placed = 1;
-    if (!can_i_wager_this_koin(wager_koin_order[g_game_info.pselect.wager_koin_index])) {
+    g_game_info.wager_placed = 1;
+    if (!can_i_wager_this_koin(wager_koin_order[g_game_info.wager_koin_index])) {
         wager_cancelled();
         return;
     }
 
-    p1_profile.common.koins[koin] -= g_game_info.pselect.wager_amount;
-    p2_profile.common.koins[koin] -= g_game_info.pselect.wager_amount;
+    p1_profile.common.koins[koin] -= g_game_info.wager_amount;
+    p2_profile.common.koins[koin] -= g_game_info.wager_amount;
     proc_create(p_wager_save_profiles, 0x209F);
 }
 
 int get_current_wager_koin(void) {
-    return wager_koin_order[g_game_info.pselect.wager_koin_index];
+    return wager_koin_order[g_game_info.wager_koin_index];
 }
 
 void ck_decrement_wager_koin_type(void) {
     int attempts;
     int old_type;
 
-    old_type = g_game_info.pselect.wager_koin_index;
+    old_type = g_game_info.wager_koin_index;
     attempts = 0;
     do {
-        g_game_info.pselect.wager_koin_index -= 1;
-        if (g_game_info.pselect.wager_koin_index < 0) {
-            g_game_info.pselect.wager_koin_index = 5;
+        g_game_info.wager_koin_index -= 1;
+        if (g_game_info.wager_koin_index < 0) {
+            g_game_info.wager_koin_index = 5;
         }
         attempts += 1;
-    } while (!can_i_wager_this_koin(wager_koin_order[g_game_info.pselect.wager_koin_index]) &&
+    } while (!can_i_wager_this_koin(wager_koin_order[g_game_info.wager_koin_index]) &&
              attempts <= 6);
 
     if (attempts > 6) {
-        g_game_info.pselect.wager_koin_index = old_type;
+        g_game_info.wager_koin_index = old_type;
     }
 }
 
@@ -592,19 +592,19 @@ void ck_increment_wager_koin_type(void) {
     int attempts;
     int old_type;
 
-    old_type = g_game_info.pselect.wager_koin_index;
+    old_type = g_game_info.wager_koin_index;
     attempts = 0;
     do {
-        g_game_info.pselect.wager_koin_index += 1;
-        if (g_game_info.pselect.wager_koin_index >= 6) {
-            g_game_info.pselect.wager_koin_index = 0;
+        g_game_info.wager_koin_index += 1;
+        if (g_game_info.wager_koin_index >= 6) {
+            g_game_info.wager_koin_index = 0;
         }
         attempts += 1;
-    } while (!can_i_wager_this_koin(wager_koin_order[g_game_info.pselect.wager_koin_index]) &&
+    } while (!can_i_wager_this_koin(wager_koin_order[g_game_info.wager_koin_index]) &&
              attempts <= 6);
 
     if (attempts > 6) {
-        g_game_info.pselect.wager_koin_index = old_type;
+        g_game_info.wager_koin_index = old_type;
     }
 }
 
@@ -614,7 +614,7 @@ static float p_wager_repeat_process(void) {
     pdata = (struct WagerRepeatPdata*)apdata;
     pdata->ticks -= 1;
     if (pdata->ticks < 0) {
-        g_game_info.pselect.wager_step = 1;
+        g_game_info.wager_step = 1;
         return sleep_ticks_neg_one;
     }
     return sleep_ticks_one;
@@ -632,17 +632,17 @@ void ck_decrement_bet(void) {
 
     proc = find_mkproc_pid(0x20A4);
     if (proc != 0) {
-        g_game_info.pselect.wager_step = 1;
-        if (proc->instance != 0) {
+        g_game_info.wager_step = 1;
+        if (proc->hdr.instance != 0) {
             proc->vtbl->destroy(proc);
         }
     }
 
     if (p1_profile_status == 1 && p2_profile_status == 1) {
-        if (g_game_info.pselect.wager_amount > 0) {
-            g_game_info.pselect.wager_amount -= g_game_info.pselect.wager_step;
-            if (g_game_info.pselect.wager_amount < 0) {
-                g_game_info.pselect.wager_amount = 0;
+        if (g_game_info.wager_amount > 0) {
+            g_game_info.wager_amount -= g_game_info.wager_step;
+            if (g_game_info.wager_amount < 0) {
+                g_game_info.wager_amount = 0;
             }
         }
 
@@ -651,16 +651,16 @@ void ck_decrement_bet(void) {
             pdata = pdata_of_proc(proc);
             if (pdata != 0) {
                 ((struct WagerRepeatPdata*)pdata)->ticks = 7;
-                g_game_info.pselect.wager_step += 3;
-                if (g_game_info.pselect.wager_step < 0x32) {
-                    g_game_info.pselect.wager_step = 0x32;
+                g_game_info.wager_step += 3;
+                if (g_game_info.wager_step < 0x32) {
+                    g_game_info.wager_step = 0x32;
                 }
-                if (g_game_info.pselect.wager_step < 0x1E) {
-                    g_game_info.pselect.wager_step = 7;
+                if (g_game_info.wager_step < 0x1E) {
+                    g_game_info.wager_step = 7;
                 }
             }
         } else {
-            g_game_info.pselect.wager_step = 1;
+            g_game_info.wager_step = 1;
             proc = _create_mkproc_generic_tinystack(
                 0x20A3, 0x1F, p_wager_repeat_process, sizeof(struct WagerRepeatPdata), &pdata);
             if (proc != 0) {
@@ -682,30 +682,30 @@ void ck_increment_bet(void) {
 
     proc = find_mkproc_pid(0x20A3);
     if (proc != 0) {
-        g_game_info.pselect.wager_step = 1;
-        if (proc->instance != 0) {
+        g_game_info.wager_step = 1;
+        if (proc->hdr.instance != 0) {
             proc->vtbl->destroy(proc);
         }
     }
 
     if (p1_profile_status == 1 && p2_profile_status == 1) {
         if (p1_profile.common.koins[koin] >=
-                g_game_info.pselect.wager_amount + g_game_info.pselect.wager_step &&
+                g_game_info.wager_amount + g_game_info.wager_step &&
             p2_profile.common.koins[koin] >=
-                g_game_info.pselect.wager_amount + g_game_info.pselect.wager_step) {
-            g_game_info.pselect.wager_amount += g_game_info.pselect.wager_step;
+                g_game_info.wager_amount + g_game_info.wager_step) {
+            g_game_info.wager_amount += g_game_info.wager_step;
             proc = find_mkproc_pid(0x20A4);
             if (proc != 0) {
                 pdata = pdata_of_proc(proc);
                 if (pdata != 0) {
                     ((struct WagerRepeatPdata*)pdata)->ticks = 7;
-                    g_game_info.pselect.wager_step += 3;
-                    if (g_game_info.pselect.wager_step > 0x32) {
-                        g_game_info.pselect.wager_step = 3;
+                    g_game_info.wager_step += 3;
+                    if (g_game_info.wager_step > 0x32) {
+                        g_game_info.wager_step = 3;
                     }
                 }
             } else {
-                g_game_info.pselect.wager_step = 1;
+                g_game_info.wager_step = 1;
                 proc = _create_mkproc_generic_tinystack(
                     0x20A4, 0x1F, p_wager_repeat_process, sizeof(struct WagerRepeatPdata), &pdata);
                 if (proc != 0) {
@@ -756,7 +756,7 @@ int ok_to_bring_out_wager_screen(void) {
     if (!ck_enough_coins_to_bet()) {
         return 0;
     }
-    if (g_game_info.pselect.wager_placed != 0) {
+    if (g_game_info.wager_placed != 0) {
         return 0;
     }
 
@@ -765,12 +765,12 @@ int ok_to_bring_out_wager_screen(void) {
 }
 
 void init_wagering(void) {
-    g_game_info.pselect.wager_koin_index = 0;
-    g_game_info.pselect.wager_amount = 0;
-    g_game_info.pselect.wager_awarded = 0;
-    g_game_info.pselect.wager_placed = 0;
-    g_game_info.pselect.field_1e0 = 1;
-    g_game_info.pselect.wager_step = 1;
+    g_game_info.wager_koin_index = 0;
+    g_game_info.wager_amount = 0;
+    g_game_info.wager_awarded = 0;
+    g_game_info.wager_placed = 0;
+    g_game_info.field_1e0 = 1;
+    g_game_info.wager_step = 1;
     set_default_button_repeat_time();
     wager_completed_ran = 0;
 }
@@ -819,10 +819,10 @@ int pselect_bgnd_has_deathtrap(void) {
 void ck_restore_kiddy(void) {
     int amount;
 
-    amount = g_game_info.pselect.wager_amount;
+    amount = g_game_info.wager_amount;
     if (amount > 0) {
-        p1_profile.common.koins[wager_koin_order[g_game_info.pselect.wager_koin_index]] += amount;
-        p2_profile.common.koins[wager_koin_order[g_game_info.pselect.wager_koin_index]] += amount;
+        p1_profile.common.koins[wager_koin_order[g_game_info.wager_koin_index]] += amount;
+        p2_profile.common.koins[wager_koin_order[g_game_info.wager_koin_index]] += amount;
         wager_cancelled();
         game_save_loop_count = 0;
     }
@@ -914,7 +914,7 @@ static float p_enter_profile_code(void) {
         if (get_game_state() == 0x1B) {
             pop_game_state(0x1B);
         }
-        set_player_state(&(&g_game_info.plyr0)[pdata->player], pdata->old_player_state);
+        set_player_state(&g_game_info.plyr0 + pdata->player, pdata->old_player_state);
         return sleep_ticks_neg_one;
     }
     return sleep_ticks_one;
@@ -930,16 +930,16 @@ int is_char_locked(int char_id, int alt_bit) {
 
     switch (mode_of_play) {
     case 6:
-        mask = gp_data.pz_chars.value;
-        mask |= default_pz_char_bits.value;
+        mask = gp_data.pz_chars;
+        mask |= default_pz_char_bits;
         break;
     default:
         if (alt_bit != 0) {
-            mask = gp_data.cat2.value;
-            mask |= default_alt_char_bits.value;
+            mask = gp_data.cat2;
+            mask |= default_alt_char_bits;
         } else {
-            mask = gp_data.cat1.value;
-            mask |= default_char_bits.value;
+            mask = gp_data.cat1;
+            mask |= default_char_bits;
         }
     }
 
@@ -1467,19 +1467,19 @@ void pselect_player_canceled(int player) {
     int start;
 
     other_player = player == 0;
-    if (g_game_info.players[other_player].player_state == 2) {
+    if ((&g_game_info.plyr0)[other_player].player_state == 2) {
         return;
     }
 
-    g_game_info.players[player].player_state = 1;
+    (&g_game_info.plyr0)[player].player_state = 1;
     name_sound_state -= 1;
-    g_game_info.players[player].field_14 = 0;
+    (&g_game_info.plyr0)[player].flags_word = 0;
 
     stop_alternate_load(player);
 
     refresh_active_screen();
     if (mode_of_play == 4) {
-        g_game_info.players[other_player].player_state = 0;
+        (&g_game_info.plyr0)[other_player].player_state = 0;
     }
     fire_screen_studio_event(0x1FEC, player + 1);
     start = (player == 0) ? p1_selbox_start_pos : p2_selbox_start_pos;
@@ -1496,29 +1496,29 @@ void resolve_alternate_palettes(PlyrInfo* plyr) {
     }
 
     if (g_game_info.plyr0.player_index != g_game_info.plyr1.player_index ||
-        g_game_info.plyr0.flags_14_bits.alternate_costume !=
-            g_game_info.plyr1.flags_14_bits.alternate_costume) {
-        plyr->flags_14_bits.alternate_palette = 0;
+        g_game_info.plyr0.flags.alternate_costume !=
+            g_game_info.plyr1.flags.alternate_costume) {
+        plyr->flags.alternate_palette = 0;
         return;
     }
 
     if (plyr->player_state == 2 && other->player_state == 2) {
-        plyr->flags_14_bits.alternate_palette = 1;
-        other->flags_14_bits.alternate_palette = 0;
+        plyr->flags.alternate_palette = 1;
+        other->flags.alternate_palette = 0;
     } else if (plyr->player_state == 0 && other->player_state == 0) {
         bit = randu0(2);
-        plyr->flags_14_bits.alternate_palette = bit;
-        other->flags_14_bits.alternate_palette = 1 - plyr->flags_14_bits.alternate_palette;
+        plyr->flags.alternate_palette = bit;
+        other->flags.alternate_palette = 1 - plyr->flags.alternate_palette;
     } else {
         if (plyr->player_state == 0 || plyr->player_state == 3) {
-            plyr->flags_14_bits.alternate_palette = 1;
+            plyr->flags.alternate_palette = 1;
         } else {
-            plyr->flags_14_bits.alternate_palette = 0;
+            plyr->flags.alternate_palette = 0;
         }
         if (other->player_state == 0 || other->player_state == 3) {
-            other->flags_14_bits.alternate_palette = 1;
+            other->flags.alternate_palette = 1;
         } else {
-            other->flags_14_bits.alternate_palette = 0;
+            other->flags.alternate_palette = 0;
         }
     }
 }
@@ -1553,7 +1553,7 @@ void pselect_player_selected(PlyrInfo* plyr) {
     int pad;
     int locked;
     int focus;
-    PlyrInfoFlags14* flags;
+    PlyrInfoFlags* flags;
     int flag_word;
 
     if (plyr->player_state == 2) {
@@ -1564,9 +1564,9 @@ void pselect_player_selected(PlyrInfo* plyr) {
         if (mode_of_play == 4) {
             if (plyr->plyr_num == menu_player) {
                 set_player_state(plyr, 2);
-                other = &g_game_info.players[0];
+                other = &g_game_info.plyr0;
                 if (plyr == other) {
-                    other = &g_game_info.players[1];
+                    other = &g_game_info.plyr1;
                 }
                 set_player_state(other, 1);
             } else {
@@ -1589,11 +1589,11 @@ void pselect_player_selected(PlyrInfo* plyr) {
 
     char_id = get_char_from_tbl(*sel_pos);
     plyr->player_index = char_id;
-    flags = &plyr->flags_14_bits;
+    flags = &plyr->flags;
     flags->alternate_costume = 0;
 
     if (mode_of_play == 4) {
-        pad = g_game_info.players[menu_player].pad_index;
+        pad = (&g_game_info.plyr0)[menu_player].pad_index;
     } else {
         pad = plyr->pad_index;
     }
@@ -1611,7 +1611,7 @@ void pselect_player_selected(PlyrInfo* plyr) {
     resolve_alternate_palettes(plyr);
 
     if (mode_of_play != 9) {
-        flag_word = plyr->field_14;
+        flag_word = plyr->flags_word;
         load_plyr_model_async(plyr->plyr_num, plyr->player_index, &flag_word);
     }
 
@@ -1705,7 +1705,7 @@ int pselect_get_body_texture_index(int player) {
     int pos;
 
     if (pselect_mode == 0) {
-        if ((&g_game_info.plyr0)[player].flags_14_bits.alternate_costume != 0) {
+        if ((&g_game_info.plyr0)[player].flags.alternate_costume != 0) {
             return player == 0 ? 0x1b : 0x1c;
         }
     }
@@ -1825,7 +1825,7 @@ static void check_reset_player_selection(int player, int start_pos) {
     int pos;
     int char_id;
 
-    if (g_game_info.players[player].player_state != 1) {
+    if ((&g_game_info.plyr0)[player].player_state != 1) {
         return;
     }
 
@@ -2115,8 +2115,8 @@ float p_pz_pselect(void) {
     int bgnd;
     int n_selecting;
     GameInfo* gi;
-    PlyrInfoFlags14* f0;
-    PlyrInfoFlags14* f1;
+    PlyrInfoFlags* f0;
+    PlyrInfoFlags* f1;
 
     pselect_mode = 2;
     turn_controllers_off();
@@ -2159,8 +2159,8 @@ float p_pz_pselect(void) {
             wait_for_screen_close();
 
             if (target_game_mode == 1) {
-                f0 = &gi->plyr0.flags_14_bits;
-                f1 = &gi->plyr1.flags_14_bits;
+                f0 = &gi->plyr0.flags;
+                f1 = &gi->plyr1.flags;
                 f0->alternate_costume = 0;
                 f1->alternate_costume = 0;
                 pop_game_state();
@@ -2371,8 +2371,8 @@ static void pselect_init(void) {
     background_selbox_pos = 0;
     name_sound_state = 0;
     name_sound_active = 0;
-    g_game_info.plyr0.field_14 = 0;
-    g_game_info.plyr1.field_14 = 0;
+    g_game_info.plyr0.flags_word = 0;
+    g_game_info.plyr1.flags_word = 0;
     g_game_info.plyr0.max_life = sleep_ticks_one;
     g_game_info.plyr1.max_life = sleep_ticks_one;
     psel_p1_handicap = 100;
@@ -2380,7 +2380,7 @@ static void pselect_init(void) {
     load_lights(pselect_light_list, &bgnd_light_list);
 
     camera_obj->pos.value.z = 7.0f;
-    camera_obj->ang.y = 3.1415927f;
+    camera_obj->ang.value.y = 3.1415927f;
 
     g_game_info.bgnd_id = 0x23;
     init_wagering();

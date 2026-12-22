@@ -39,6 +39,7 @@
 #include "game/fx.h"
 #include "game/weapon.h"
 #include "game/pz_fighters.h"
+#include "game/latches.h"
 #include "platform/io.h"
 
 struct EjbPlyrForcePdata {
@@ -438,7 +439,7 @@ void enable_all_my_blocking(void) {
     plyr_pdata->blocking_disable_tick_2 = 0;
 }
 
-static inline float which_way_is_towards_impl(MkObj* object, MkObj* opponent) {
+static inline float which_way_is_towards2(MkObj* object, MkObj* opponent) {
     float camera_z = camera_obj->pos.value.z;
     float camera_x = camera_obj->pos.value.x;
     float direction =
@@ -470,10 +471,17 @@ static inline int visual_flip_state(void) {
     return flipped;
 }
 
+static inline int is_pad_towards(void) {
+    if (which_way_is_towards2(plyr_obj, his_obj) < 0.0f) {
+        return check_switch(plyr_pdata->controller_port, 0xF);
+    }
+    return check_switch(plyr_pdata->controller_port, 0xD);
+}
+
 int is_my_chest_to_screen(void) {
     float cross;
 
-    cross = which_way_is_towards_impl(plyr_obj, his_obj);
+    cross = which_way_is_towards2(plyr_obj, his_obj);
 
     if (cross < 0.0f) {
         if (visual_flip_state() != 0) {
@@ -489,13 +497,13 @@ int is_my_chest_to_screen(void) {
 }
 
 int am_i_on_the_left2(MkObj* opponent, MkObj* me) {
-    return which_way_is_towards_impl(opponent, me) < 0.0f;
+    return which_way_is_towards2(opponent, me) < 0.0f;
 }
 
 int am_i_on_the_left(void) {
     float cross;
 
-    cross = which_way_is_towards_impl(plyr_obj, his_obj);
+    cross = which_way_is_towards2(plyr_obj, his_obj);
     if (cross < 0.0f) {
         return 1;
     }
@@ -547,7 +555,7 @@ int am_i_flipped_or_turned(void) {
         flipped ^= 1;
     }
 
-    cross = which_way_is_towards_impl(plyr_obj, his_obj);
+    cross = which_way_is_towards2(plyr_obj, his_obj);
     if (cross > 0.0f) {
         flipped ^= 1;
     }
@@ -842,7 +850,7 @@ static inline void check_for_combo_message_impl(void) {
     trial_register_combo(
         plyr_pdata->plyr_num,
         plyr_pdata->combo_hit_count,
-        plyr_pdata, plyr_pdata->combo_damage);
+        plyr_pdata->combo_damage);
     plyr_pdata->hit_count = 0;
     plyr_pdata->reaction_hit_count = 0;
     plyr_pdata->combo_damage = 0.0f;
@@ -965,7 +973,7 @@ void nudge_towards_him(float max_step) {
     plyr_obj->ang.value.y += max_step;
 }
 
-void rotate_towards_position(Vec* target, float max_step) {
+void rotate_towards_position(float max_step, Vec* target) {
     float desired;
     float difference;
     float absolute_difference;
@@ -1458,7 +1466,7 @@ void ani_loop_more_frames(float frames) {
 }
 
 void ani_to_frame_x_call(
-    void (*callback)(void), float target_frame) {
+    float target_frame, void (*callback)(void)) {
     while (plyr_anim_pdata->frame <= target_frame) {
         advance_anim(plyr_anim_pdata);
         pose_anim(plyr_anim_pdata, 1);
@@ -1926,17 +1934,18 @@ static inline void idle_victim_impl(void) {
 }
 
 static inline void _two_player_animation_blend_core(
-    BoneMatcherState* matcher, AnimScript* animation, int attacker_mode,
-    float attacker_step, float victim_frame) {
+    BoneMatcherState* matcher, AnimScript* animation, float attacker_step,
+    float victim_frame, int attacker_mode) {
     PlyrPdata* opponent;
     MkProc* opponent_anim_proc;
     AnimPdata* opponent_anim;
 
     if (MK_LIVE(plyr_pdata->his_plyr_pdata->held_by_object_latch.obj,
                     plyr_pdata->his_plyr_pdata->held_by_object_latch.instance) == 0) {
-        plyr_pdata->his_plyr_pdata->held_by_object_latch.obj = plyr_obj;
-        plyr_pdata->his_plyr_pdata->held_by_object_latch.instance =
-            plyr_obj->hdr.instance;
+        MK_LATCH_SET(
+            plyr_pdata->his_plyr_pdata->held_by_object_latch.obj,
+            plyr_pdata->his_plyr_pdata->held_by_object_latch.instance,
+            plyr_obj);
     }
 
     opponent = plyr_pdata->his_plyr_pdata;
@@ -1980,7 +1989,7 @@ float two_player_animation_match_attacker(
         plyr_grab_other_flip_states(0, 1);
     }
     plyr_obj->flags.still_move = 0;
-    _two_player_animation_blend_core(0, animation, 1, attacker_step, 0.0f);
+    _two_player_animation_blend_core(0, animation, attacker_step, 0.0f, 1);
     return 0.0f;
 }
 
@@ -1997,7 +2006,7 @@ float two_player_animation_blend(
     }
     plyr_obj->flags.still_move = 0;
     _two_player_animation_blend_core(
-        matcher, animation, attacker_mode, attacker_step, victim_frame);
+        matcher, animation, attacker_step, victim_frame, attacker_mode);
     return 0.0f;
 }
 
@@ -2008,7 +2017,7 @@ float two_player_animation_flip(
     idle_victim_impl();
     matcher = (BoneMatcherState*)plyr_grab_other_flip_states(2, 2);
     plyr_obj->flags.still_move = 0;
-    _two_player_animation_blend_core(matcher, animation, 1, attacker_step, 0.0f);
+    _two_player_animation_blend_core(matcher, animation, attacker_step, 0.0f, 1);
     return 0.0f;
 }
 
@@ -2481,12 +2490,12 @@ static inline int joypad_state_5_impl(PlyrPdata* pdata) {
         return 2;
     }
     if (check_switch(pdata->controller_port, 0xD) != 0) {
-        float direction = which_way_is_towards_impl(pdata->plyr_info->mirror_a, pdata->his_plyr_pdata->plyr_info->mirror_a);
+        float direction = which_way_is_towards2(pdata->plyr_info->mirror_a, pdata->his_plyr_pdata->plyr_info->mirror_a);
 
         return direction < 0.0f ? 3 : 4;
     }
     if (check_switch(pdata->controller_port, 0xF) != 0) {
-        float direction = which_way_is_towards_impl(pdata->plyr_info->mirror_a, pdata->his_plyr_pdata->plyr_info->mirror_a);
+        float direction = which_way_is_towards2(pdata->plyr_info->mirror_a, pdata->his_plyr_pdata->plyr_info->mirror_a);
 
         return direction > 0.0f ? 3 : 4;
     }
@@ -2510,12 +2519,12 @@ int joypad_state_5(PlyrPdata* pdata) {
         return state == 0x100 ? 0 : 2;
     }
     if (check_switch(pdata->controller_port, 0xD) != 0) {
-        float direction = which_way_is_towards_impl(pdata->plyr_info->mirror_a, pdata->his_plyr_pdata->plyr_info->mirror_a);
+        float direction = which_way_is_towards2(pdata->plyr_info->mirror_a, pdata->his_plyr_pdata->plyr_info->mirror_a);
 
         return direction < 0.0f ? 3 : 4;
     }
     if (check_switch(pdata->controller_port, 0xF) != 0) {
-        float direction = which_way_is_towards_impl(pdata->plyr_info->mirror_a, pdata->his_plyr_pdata->plyr_info->mirror_a);
+        float direction = which_way_is_towards2(pdata->plyr_info->mirror_a, pdata->his_plyr_pdata->plyr_info->mirror_a);
 
         return direction > 0.0f ? 3 : 4;
     }
@@ -2545,7 +2554,7 @@ int my_pad_position(void) {
 }
 
 float which_way_is_towards(void) {
-    return which_way_is_towards_impl(plyr_obj, his_obj);
+    return which_way_is_towards2(plyr_obj, his_obj);
 }
 
 void play_sound_1(int sound) {
@@ -2558,7 +2567,7 @@ void play_sound_2(int first_sound, int second_sound) {
 }
 
 static inline void create_force_proc(
-    int duration, int animation, float damping) {
+    float (*entry)(void), int duration, float damping, int iterations) {
     struct EjbPlyrForcePdata* force_data;
     MkProc* process;
 
@@ -2570,37 +2579,34 @@ static inline void create_force_proc(
     }
     if (plyr_obj == g_game_info.plyr0.mirror_a) {
         process = _create_mkproc_generic_tinystack(
-            0x1005, 0xA, p_force_away,
+            0x1005, 0xA, entry,
             sizeof(struct EjbPlyrForcePdata), &force_data);
     } else if (plyr_obj == g_game_info.plyr1.mirror_a) {
         process = _create_mkproc_generic_tinystack(
-            0x1006, 0xA, p_force_away,
+            0x1006, 0xA, entry,
             sizeof(struct EjbPlyrForcePdata), &force_data);
     }
     if (process != 0) {
-        force_data->object.obj = plyr_obj;
-        force_data->object.instance = plyr_obj->hdr.instance;
-        force_data->player.pdata = plyr_pdata;
-        force_data->player.instance = plyr_pdata->hdr.instance;
+        MK_LATCH_SET(force_data->object.obj, force_data->object.instance, plyr_obj);
+        MK_LATCH_SET(force_data->player.pdata, force_data->player.instance, plyr_pdata);
         force_data->delay = duration;
         force_data->velocity_scale = damping;
-        force_data->iterations = animation;
+        force_data->iterations = iterations;
         process->pre_destroy = pw_plyr_force;
         process->destroy_cb = ps_plyr_force;
-        plyr_pdata->transient.proc = process;
-        plyr_pdata->transient.instance = process->hdr.instance;
+        MK_LATCH_SET(plyr_pdata->transient.proc, plyr_pdata->transient.instance, process);
     }
 }
 
 void force_forward(
     float force, int duration, float damping, int animation) {
     myvel_my_angle_y(0.0f, force, force);
-    create_force_proc(duration, animation, damping);
+    create_force_proc(p_force_away, duration, damping, animation);
 }
 
 void force_away(float force, int duration, float damping, int animation) {
     myvel_my_angle_y(3.1428f, force, force);
-    create_force_proc(duration, animation, damping);
+    create_force_proc(p_force_away, duration, damping, animation);
 }
 
 static float p_force_away(void) {
@@ -2712,12 +2718,12 @@ void myvel_his_angle_y_inout(
     Vec direction;
 
     if (is_his_chest_to_screen() != 0) {
-        cross = which_way_is_towards_impl(plyr_obj, his_obj);
+        cross = which_way_is_towards2(plyr_obj, his_obj);
         if (cross < 0.0f) {
             angle_offset *= -1.0f;
         }
     } else {
-        cross = which_way_is_towards_impl(plyr_obj, his_obj);
+        cross = which_way_is_towards2(plyr_obj, his_obj);
         if (!(cross < 0.0f)) {
             angle_offset *= -1.0f;
         }
@@ -2816,8 +2822,8 @@ int super_charge_me(void) {
         } else {
             scale_pdata = start_scale_proc(
                 plyr_obj, scale_script_chargeup);
-            plyr_pdata->scale_pdata = scale_pdata;
-            plyr_pdata->scale_pdata_instance = scale_pdata->hdr.instance;
+            MK_LATCH_SET(
+                plyr_pdata->scale_pdata, plyr_pdata->scale_pdata_instance, scale_pdata);
         }
         return 1;
     }
@@ -3560,7 +3566,7 @@ int is_fast_getup(void) {
         return drone_ai_should_roll(0) == 1;
     }
 
-    cross = which_way_is_towards_impl(plyr_obj, his_obj);
+    cross = which_way_is_towards2(plyr_obj, his_obj);
     if (cross < 0.0f) {
         direction_pressed = check_switch(plyr_pdata->controller_port, 0xF);
     } else {
@@ -3588,7 +3594,6 @@ static inline void face_opponent_for_reverse_roll(void) {
 
 float front_rollup_check(void) {
     float life;
-    int direction_pressed;
 
     if (getup_should_stay_down()) {
         return 0.0f;
@@ -3619,12 +3624,7 @@ float front_rollup_check(void) {
             return 0.0f;
         }
     }
-    if (which_way_is_towards_impl(plyr_obj, his_obj) < 0.0f) {
-        direction_pressed = check_switch(plyr_pdata->controller_port, 0xF);
-    } else {
-        direction_pressed = check_switch(plyr_pdata->controller_port, 0xD);
-    }
-    if (direction_pressed != 0) {
+    if (is_pad_towards() != 0) {
         aproc->vtbl->jump_sleep(front_rollup, 0.0f);
         return 0.0f;
     }
@@ -3641,7 +3641,6 @@ float front_rollup_check(void) {
 
 float back_rollup_check_reverse(void) {
     float life;
-    int direction_pressed;
 
     if (getup_should_stay_down()) {
         return 0.0f;
@@ -3673,12 +3672,7 @@ float back_rollup_check_reverse(void) {
             return 0.0f;
         }
     }
-    if (which_way_is_towards_impl(plyr_obj, his_obj) < 0.0f) {
-        direction_pressed = check_switch(plyr_pdata->controller_port, 0xF);
-    } else {
-        direction_pressed = check_switch(plyr_pdata->controller_port, 0xD);
-    }
-    if (direction_pressed != 0) {
+    if (is_pad_towards() != 0) {
         face_opponent_for_reverse_roll();
         aproc->vtbl->jump_sleep(j_ass_rollup, 0.0f);
         return 0.0f;
@@ -3696,7 +3690,6 @@ float back_rollup_check_reverse(void) {
 
 float back_rollup_check(void) {
     float life;
-    int direction_pressed;
 
     if (getup_should_stay_down()) {
         return 0.0f;
@@ -3736,12 +3729,7 @@ float back_rollup_check(void) {
         aproc->vtbl->jump_sleep(j_back_rollup_OUT, 0.0f);
         return 0.0f;
     }
-    if (which_way_is_towards_impl(plyr_obj, his_obj) < 0.0f) {
-        direction_pressed = check_switch(plyr_pdata->controller_port, 0xF);
-    } else {
-        direction_pressed = check_switch(plyr_pdata->controller_port, 0xD);
-    }
-    if (direction_pressed != 0) {
+    if (is_pad_towards() != 0) {
         aproc->vtbl->jump_sleep(j_ass_rollup, 0.0f);
         return 0.0f;
     }
@@ -3891,7 +3879,7 @@ void back_to_normal(void) {
     set_my_state_impl(0);
     trial_register_combo(
         plyr_pdata->plyr_num, plyr_pdata->combo_hit_count,
-        plyr_pdata, plyr_pdata->combo_damage);
+        plyr_pdata->combo_damage);
     check_for_combo_message_impl();
     plyr_pdata->combo_damage = 0.0f;
     plyr_pdata->damage_multiplier = 1.0f;

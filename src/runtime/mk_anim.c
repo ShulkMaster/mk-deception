@@ -195,7 +195,7 @@ static RpHAnimHierarchy* get_hierarchy(RpClump* clump) {
 
 static inline void select_flip_map(
     AnimPdata* anim, unsigned int* flags) {
-    MkObj* obj = MK_HDR_LIVE(anim->obj, anim->obj_instance);
+    MkObj* obj = MK_LIVE(anim->object.obj, anim->object.instance);
     int flipped;
 
     flipped = obj != 0 && obj->flags.bit0A_6 != 0;
@@ -215,44 +215,40 @@ static inline void select_flip_map(
 static inline void add_script_loop_offset(
     AnimScript* script, Vec* offset, float* angle) {
     float scale = 0.000030518044f;
-    float scaled_x;
-    float scaled_y;
-    float scaled_z;
+    Vec scaled;
 
     if (script == 0) {
         return;
     }
-    scaled_x = script->loop_offset_x;
-    scaled_x *= scale;
-    offset->x = flip_factor * scaled_x + offset->x;
-    scaled_y = script->loop_offset_y;
-    scaled_y *= scale;
-    offset->y = offset->y + scaled_y;
-    scaled_z = script->loop_offset_z;
-    scaled_z *= scale;
-    offset->z = offset->z + scaled_z;
+    scaled.x = script->loop_offset_x;
+    scaled.x *= scale;
+    offset->x = flip_factor * scaled.x + offset->x;
+    scaled.y = script->loop_offset_y;
+    scaled.y *= scale;
+    offset->y = offset->y + scaled.y;
+    scaled.z = script->loop_offset_z;
+    scaled.z *= scale;
+    offset->z = offset->z + scaled.z;
     *angle = norm_angle(*angle);
 }
 
 static inline void subtract_script_loop_offset(
     AnimScript* script, Vec* offset, float* angle) {
     float scale = 0.000030518044f;
-    float scaled_x;
-    float scaled_y;
-    float scaled_z;
+    Vec scaled;
 
     if (script == 0) {
         return;
     }
-    scaled_x = script->loop_offset_x;
-    scaled_x *= scale;
-    offset->x = -(flip_factor * scaled_x - offset->x);
-    scaled_y = script->loop_offset_y;
-    scaled_y *= scale;
-    offset->y = offset->y - scaled_y;
-    scaled_z = script->loop_offset_z;
-    scaled_z *= scale;
-    offset->z = offset->z - scaled_z;
+    scaled.x = script->loop_offset_x;
+    scaled.x *= scale;
+    offset->x = -(flip_factor * scaled.x - offset->x);
+    scaled.y = script->loop_offset_y;
+    scaled.y *= scale;
+    offset->y = offset->y - scaled.y;
+    scaled.z = script->loop_offset_z;
+    scaled.z *= scale;
+    offset->z = offset->z - scaled.z;
     *angle = norm_angle(*angle);
 }
 
@@ -596,7 +592,7 @@ struct MorphState* obj_start_morph(
 }
 
 void start_morph_proc(void) {
-    MkProcInitFlags flags;
+    MkProcFlags flags;
 
     flags.value = 0;
     morph_proc = get_mkproc_nostack(flags);
@@ -630,8 +626,8 @@ BoneMatcherState* start_bone_matcher(
     }
     matcher->flags_word_08 = 0;
     matcher->child_weight = 0.0f;
-    matcher->parent_obj = parent_obj;
-    matcher->parent_instance = parent_obj->hdr.instance;
+    matcher->parent.obj = parent_obj;
+    matcher->parent.instance = parent_obj->hdr.instance;
     matcher->parent_bid = parent_bid;
     zero_v3(&matcher->parent_offset);
 
@@ -645,14 +641,14 @@ BoneMatcherState* start_bone_matcher(
     }
 
     parent_bone->flags.calculation_locked = 1;
-    matcher->child_obj = child_obj;
-    matcher->child_instance = child_obj->hdr.instance;
+    matcher->child.obj = child_obj;
+    matcher->child.instance = child_obj->hdr.instance;
     matcher->fake_child_bid = child_bid;
     zero_v3(&matcher->child_offset);
     matcher->clone_obj = 0;
     matcher->clone_instance = 0;
     matcher->mirrored_parent_rotation =
-        (matcher->parent_rotation = child_bone->rotation);
+        (matcher->parent_rotation = child_bone->rotations[0]);
     matcher->mirrored_parent_rotation.y *= -1.0f;
     matcher->mirrored_parent_rotation.z *= -1.0f;
     memcpy(
@@ -669,7 +665,7 @@ done:
     return matcher;
 failed:
     if (matcher->hdr.instance != 0) {
-        matcher->hdr.typed_vtbl->destroy(&matcher->hdr);
+        matcher->hdr.vtbl->destroy(&matcher->hdr);
     }
     return 0;
 }
@@ -722,13 +718,13 @@ static float p_bone_matcher(void) {
         return 1.0f;
     }
 
-    parent_obj = MK_HDR_LIVE(matcher->parent_obj, matcher->parent_instance);
+    parent_obj = MK_LIVE(matcher->parent.obj, matcher->parent.instance);
 
     if (parent_obj == 0) {
         mkproc_die();
     }
 
-    child_obj = MK_HDR_LIVE(matcher->child_obj, matcher->child_instance);
+    child_obj = MK_LIVE(matcher->child.obj, matcher->child.instance);
 
     if (child_obj == 0) {
         mkproc_die();
@@ -787,7 +783,7 @@ static float p_bone_matcher(void) {
     }
 
     if (matcher->flags.copy_clone_matrix != 0) {
-        clone_obj = MK_HDR_LIVE(matcher->clone_obj, matcher->clone_instance);
+        clone_obj = MK_LIVE(matcher->clone_obj, matcher->clone_instance);
 
         if (clone_obj == 0) {
             mkproc_die();
@@ -797,25 +793,25 @@ static float p_bone_matcher(void) {
     }
 
     if (matcher->flags.copy_parent_angles != 0) {
-        child_obj->ang.x = parent_obj->ang.x;
-        child_obj->ang.y = parent_obj->ang.y;
-        child_obj->ang.z = parent_obj->ang.z;
+        child_obj->ang.value.x = parent_obj->ang.value.x;
+        child_obj->ang.value.y = parent_obj->ang.value.y;
+        child_obj->ang.value.z = parent_obj->ang.value.z;
         child_obj->flags.transform_dirty = 1;
         update_mkobj(
             child_obj != 0 ? as_mkhdr(&child_obj->hdr) : 0);
     }
     if (matcher->flags.flip_parent_angle_y != 0) {
-        child_obj->ang.x = parent_obj->ang.x;
-        child_obj->ang.y = parent_obj->ang.y;
-        child_obj->ang.z = parent_obj->ang.z;
-        child_obj->ang.y += 3.1415927f;
+        child_obj->ang.value.x = parent_obj->ang.value.x;
+        child_obj->ang.value.y = parent_obj->ang.value.y;
+        child_obj->ang.value.z = parent_obj->ang.value.z;
+        child_obj->ang.value.y += 3.1415927f;
         child_obj->flags.transform_dirty = 1;
         update_mkobj(
             child_obj != 0 ? as_mkhdr(&child_obj->hdr) : 0);
     }
 
     if (matcher->flags.copy_bone_matrix != 0) {
-        child_matrix = child_obj->field_24;
+        child_matrix = child_obj->matrix;
         memcpy(child_matrix, &parent_bone->matrix, sizeof(Mat33));
         if (parent_bone->flags.collision_deferred != 0) {
             child_matrix->right.x = 0.0001f;
@@ -841,9 +837,9 @@ static float p_bone_matcher(void) {
             target_rotation);
 
         interp_quat(
-            &child_bone->rotation,
+            &child_bone->rotations[0],
             &composed_rotation,
-            &child_bone->rotation,
+            &child_bone->rotations[0],
             0.2f);
         interp_v3(
             &matcher->child_offset,
@@ -870,9 +866,9 @@ static float p_bone_matcher(void) {
             target_rotation);
 
         interp_quat(
-            &child_bone->rotation,
+            &child_bone->rotations[0],
             &composed_rotation,
-            &child_bone->rotation,
+            &child_bone->rotations[0],
             1.0f);
         interp_v3(
             &matcher->child_offset,
@@ -885,9 +881,9 @@ static float p_bone_matcher(void) {
 
     if (child_obj->flags.scale_active != 0) {
         mat_scaled_by_v3(
-            child_obj->field_24,
-            child_obj->field_24,
-            &child_obj->scale);
+            child_obj->matrix,
+            child_obj->matrix,
+            &child_obj->scale.value);
         RwFrameUpdateObjects(child_obj->frame);
     }
 
@@ -1031,7 +1027,7 @@ static inline int advance_anim_state(AnimPdata* anim) {
     float speed;
 
     speed = game_speed;
-    obj = MK_HDR_LIVE(anim->obj, anim->obj_instance);
+    obj = MK_LIVE(anim->object.obj, anim->object.instance);
     if (obj != 0 && obj->flags.force_anim_speed) {
         speed = 1.0f;
     }
@@ -1091,11 +1087,11 @@ static void ps_anim(void) {
 
 static void pw_anim(void) {
     anim_pdata = (AnimPdata*)apdata;
-    anim_obj = MK_HDR_LIVE(anim_pdata->obj, anim_pdata->obj_instance);
+    anim_obj = MK_LIVE(anim_pdata->object.obj, anim_pdata->object.instance);
     if (anim_obj == 0) {
         mkproc_die();
     }
-    plyr_pdata = MK_LIVE(anim_pdata->owner, anim_pdata->owner_instance);
+    plyr_pdata = MK_LIVE(anim_pdata->owner.pdata, anim_pdata->owner.instance);
 }
 
 int advance_anim(AnimPdata* anim) {
@@ -1279,19 +1275,19 @@ int pose_anim(AnimPdata* anim, int update_object) {
         anim->updates_this_tick++;
     }
 
-    owner = MK_LIVE(anim->owner, anim->owner_instance);
+    owner = MK_LIVE(anim->owner.pdata, anim->owner.instance);
 
-    obj = MK_HDR_LIVE(anim->obj, anim->obj_instance);
+    obj = MK_LIVE(anim->object.obj, anim->object.instance);
     active_channel_obj = obj;
 
     if (obj != 0) {
         if (owner != 0 && owner->mirror_slots != 0) {
             channel_objects[0] =
-                MK_HDR_LIVE(owner->mirror_slots->weapon[0].primary.obj, owner->mirror_slots->weapon[0].primary.instance);
+                MK_LIVE(owner->mirror_slots->weapon[0].primary.obj, owner->mirror_slots->weapon[0].primary.instance);
             channel_objects[1] =
-                MK_HDR_LIVE(owner->mirror_slots->weapon[1].primary.obj, owner->mirror_slots->weapon[1].primary.instance);
+                MK_LIVE(owner->mirror_slots->weapon[1].primary.obj, owner->mirror_slots->weapon[1].primary.instance);
             channel_objects[2] =
-                MK_HDR_LIVE(owner->held_opponent_latch.obj, owner->held_opponent_latch.instance);
+                MK_LIVE(owner->held_opponent_latch.obj, owner->held_opponent_latch.instance);
         } else {
             channel_objects[0] = 0;
             channel_objects[1] = 0;
@@ -1498,7 +1494,7 @@ int pose_anim(AnimPdata* anim, int update_object) {
                         bone->flags.preserve_rotation != 0 &&
                         transition_weight < 1.0f &&
                         bone->field_60 < 0.0001f) {
-                        bone->rotation = bone->rotation_e0;
+                        bone->rotations[0] = bone->rotations[1];
                         bone->field_60 = remaining_channel_weight;
                     }
                     break;
@@ -1628,7 +1624,7 @@ int pose_anim(AnimPdata* anim, int update_object) {
                 interpolate_quat:
                     if (!bone->field_60) {
                         gxQuatInterpQuat(
-                            &bone->rotation,
+                            &bone->rotations[0],
                             &previous_quat,
                             &next_quat,
                             previous_weight);
@@ -1640,8 +1636,8 @@ int pose_anim(AnimPdata* anim, int update_object) {
                             &next_quat,
                             previous_weight);
                         gxQuatInterpQuat(
-                            &bone->rotation,
-                            &bone->rotation,
+                            &bone->rotations[0],
+                            &bone->rotations[0],
                             &previous_quat,
                             anim_accumulate_weight(
                                 &bone->field_60, channel_weight));
@@ -1754,13 +1750,13 @@ int pose_anim(AnimPdata* anim, int update_object) {
                     }
                     switch (group) {
                     case 1:
-                        pose = MK_HDR_LIVE(owner->mirror_slots->weapon[0].secondary.matcher, owner->mirror_slots->weapon[0].secondary.instance);
+                        pose = MK_LIVE(owner->mirror_slots->weapon[0].secondary.matcher, owner->mirror_slots->weapon[0].secondary.instance);
                         break;
                     case 2:
-                        pose = MK_HDR_LIVE(owner->mirror_slots->weapon[1].secondary.matcher, owner->mirror_slots->weapon[1].secondary.instance);
+                        pose = MK_LIVE(owner->mirror_slots->weapon[1].secondary.matcher, owner->mirror_slots->weapon[1].secondary.instance);
                         break;
                     case 3:
-                        pose = MK_HDR_LIVE((BoneMatcherState*)owner->hold.proc, owner->hold.instance);
+                        pose = MK_LIVE((BoneMatcherState*)owner->hold.proc, owner->hold.instance);
                         break;
                     default:
                         pose = 0;
@@ -1896,7 +1892,7 @@ int pose_anim(AnimPdata* anim, int update_object) {
                         (struct AnimQuatFrame*)sample;
 
                     if (!bone->field_60) {
-                        unpack_quat160_frame(&bone->rotation, frame);
+                        unpack_quat160_frame(&bone->rotations[0], frame);
                         bone->field_60 = channel_weight;
                         continue;
                     }
@@ -1908,7 +1904,7 @@ int pose_anim(AnimPdata* anim, int update_object) {
                         (struct AnimPackedQuatFrame*)sample;
                     Quat* exact_quat = bone->field_60
                         ? &previous_quat
-                        : &bone->rotation;
+                        : &bone->rotations[0];
 
                     unpack_quat64_frame(exact_quat, frame);
                     if (!bone->field_60) {
@@ -1918,8 +1914,8 @@ int pose_anim(AnimPdata* anim, int update_object) {
                 }
                 blend_exact_quat:
                     gxQuatInterpQuat(
-                        &bone->rotation,
-                        &bone->rotation,
+                        &bone->rotations[0],
+                        &bone->rotations[0],
                         &previous_quat,
                         anim_accumulate_weight(
                             &bone->field_60, channel_weight));
@@ -2045,13 +2041,13 @@ int pose_anim(AnimPdata* anim, int update_object) {
                     }
                     switch (group) {
                     case 1:
-                        pose = MK_HDR_LIVE(owner->fighter_definition->mirror_slots.weapon[0].secondary.matcher, owner->fighter_definition->mirror_slots.weapon[0].secondary.instance);
+                        pose = MK_LIVE(owner->fighter_definition->mirror_slots.weapon[0].secondary.matcher, owner->fighter_definition->mirror_slots.weapon[0].secondary.instance);
                         break;
                     case 2:
-                        pose = MK_HDR_LIVE(owner->fighter_definition->mirror_slots.weapon[1].secondary.matcher, owner->fighter_definition->mirror_slots.weapon[1].secondary.instance);
+                        pose = MK_LIVE(owner->fighter_definition->mirror_slots.weapon[1].secondary.matcher, owner->fighter_definition->mirror_slots.weapon[1].secondary.instance);
                         break;
                     case 3:
-                        pose = MK_HDR_LIVE((BoneMatcherState*)owner->hold.proc, owner->hold.instance);
+                        pose = MK_LIVE((BoneMatcherState*)owner->hold.proc, owner->hold.instance);
                         break;
                     default:
                         pose = 0;
@@ -2091,7 +2087,7 @@ int pose_anim(AnimPdata* anim, int update_object) {
                 }
                 continue;
             preset_rotation:
-                bone->rotation = bone->rotation_e0;
+                bone->rotations[0] = bone->rotations[1];
                 bone->field_60 += channel_weight;
             }
             if (transition_pass == 0) {
@@ -2103,9 +2099,9 @@ int pose_anim(AnimPdata* anim, int update_object) {
                     obj->bones[active_channel_obj->fallback_bone_index];
 
                 quat_x_quat(
-                    &root->rotation,
+                    &root->rotations[0],
                     &qy180,
-                    &root->rotation);
+                    &root->rotations[0]);
             }
         } while (1);
 
@@ -2204,7 +2200,7 @@ static void apply_anim_offset(
     offset->z *= root_weight;
 
     if (apply_to_object != 0 && anim->obj_movement_weight) {
-        v3_x_mat(&world_delta, &delta, obj->field_24);
+        v3_x_mat(&world_delta, &delta, obj->matrix);
         object_scale = frame_scale * anim->obj_movement_weight;
         world_delta.x *= object_scale;
         world_delta.y *= object_scale;
@@ -2218,7 +2214,7 @@ static void apply_anim_offset(
 
 void set_root_and_obj_movement_weights(
     AnimPdata* anim, float root_weight, float obj_weight) {
-    MkObj* obj = MK_HDR_LIVE(anim->obj, anim->obj_instance);
+    MkObj* obj = MK_LIVE(anim->object.obj, anim->object.instance);
     RwMatrix* root_matrix;
     Vec world_delta;
     Vec local_delta;
@@ -2234,7 +2230,7 @@ void set_root_and_obj_movement_weights(
     root_matrix->pos.x += local_delta.x;
     root_matrix->pos.y += local_delta.y;
     root_matrix->pos.z += local_delta.z;
-    v3_x_mat(&world_delta, &local_delta, obj->field_24);
+    v3_x_mat(&world_delta, &local_delta, obj->matrix);
     obj->pos.value.x -= world_delta.x;
     obj->pos.value.y -= world_delta.y;
     obj->pos.value.z -= world_delta.z;
@@ -2530,10 +2526,10 @@ static void take_y_rot_from_root_apply_to_obj(MkObj* obj, MKMATRIX* yaw_matrix) 
         Vec adjusted_position;
         float root_yaw;
 
-        root_rotation = &root->rotation;
+        root_rotation = &root->rotations[0];
         root_yaw = quat_extract_ang_y(root_rotation);
 
-        obj->ang.y += root_yaw - obj->bone_angle_68;
+        obj->ang.value.y += root_yaw - obj->bone_angle_68;
         y_angle_to_MKMATRIX(yaw_matrix, root_yaw);
         v3_x_mat_sub_v3(
             &adjusted_position,
@@ -2619,7 +2615,7 @@ int transition_to_anim_script_frame(
     }
 
     if ((flags & 0x80) == 0) {
-        obj = MK_HDR_LIVE(anim->obj, anim->obj_instance);
+        obj = MK_LIVE(anim->object.obj, anim->object.instance);
         if (obj != 0) {
             if ((flags & 0x200) != 0) {
                 obj->flags.bit0A_0 = 1;
@@ -2637,10 +2633,10 @@ int transition_to_anim_script_frame(
                 MkBone* bone = obj->bones[i];
 
                 if (bone != 0) {
-                    bone->rotation_e0.x = bone->rotation.x;
-                    bone->rotation_e0.y = bone->rotation.y;
-                    bone->rotation_e0.z = bone->rotation.z;
-                    bone->rotation_e0.w = bone->rotation.w;
+                    bone->rotations[1].x = bone->rotations[0].x;
+                    bone->rotations[1].y = bone->rotations[0].y;
+                    bone->rotations[1].z = bone->rotations[0].z;
+                    bone->rotations[1].w = bone->rotations[0].w;
                 }
             }
             if (&obj->list_44 != 0) {
@@ -2660,10 +2656,10 @@ int transition_to_anim_script_frame(
                             MkBone* bone = child->bones[j];
 
                             if (bone != 0) {
-                                bone->rotation_e0.x = bone->rotation.x;
-                                bone->rotation_e0.y = bone->rotation.y;
-                                bone->rotation_e0.z = bone->rotation.z;
-                                bone->rotation_e0.w = bone->rotation.w;
+                                bone->rotations[1].x = bone->rotations[0].x;
+                                bone->rotations[1].y = bone->rotations[0].y;
+                                bone->rotations[1].z = bone->rotations[0].z;
+                                bone->rotations[1].w = bone->rotations[0].w;
                             }
                         }
                         child_link = child_link->next;
@@ -2682,7 +2678,7 @@ int transition_to_anim_script_frame(
     advance_anim_state(anim);
     anim->step = saved_step;
     anim->frame = frame;
-    obj = MK_HDR_LIVE(anim->obj, anim->obj_instance);
+    obj = MK_LIVE(anim->object.obj, anim->object.instance);
     if (obj != 0 && obj->flags.pin_animation != 0) {
         float ground_restore_x;
         float ground_restore_y;
@@ -2761,7 +2757,7 @@ int set_anim_script_frame(
     }
 
     if ((flags & 0x80) == 0) {
-        obj = MK_HDR_LIVE(anim->obj, anim->obj_instance);
+        obj = MK_LIVE(anim->object.obj, anim->object.instance);
 
         if (obj != 0) {
             if ((flags & 0x200) != 0) {
@@ -2775,7 +2771,7 @@ int set_anim_script_frame(
         }
     }
 
-    obj = MK_HDR_LIVE(anim->obj, anim->obj_instance);
+    obj = MK_LIVE(anim->object.obj, anim->object.instance);
 
     if (obj != 0 && obj->flags.pin_animation != 0) {
         float ground_restore_x;
@@ -2805,7 +2801,7 @@ void set_anim_script(
 }
 
 void toggle_obj_and_ani_flips(AnimPdata* anim) {
-    MkObj* obj = MK_HDR_LIVE(anim->obj, anim->obj_instance);
+    MkObj* obj = MK_LIVE(anim->object.obj, anim->object.instance);
 
     obj->flags.bit0A_6 = 1 - obj->flags.bit0A_6;
     anim->flags ^= 8;
@@ -2834,15 +2830,19 @@ void reset_ani_data_space(void) {
 
 static MkProc* create_mkproc_anim_pp(
     int priority, int pid, MkProcEntryFn entry, AnimPdata** out_anim) {
-    MkProcInitFlags flags = mkproc_init_flags_for_animation();
-    MkProc* proc = get_mkproc_tinystack(flags);
-    AnimPdata* anim = get_mkpdata_anim();
+    MkProcFlags flags;
+    MkProc* proc;
+    AnimPdata* anim;
 
+    flags.value = 0;
+    flags.bits.requires_pdata_once_created = 1;
+    proc = get_mkproc_tinystack(flags);
+    anim = get_mkpdata_anim();
     *out_anim = anim;
     proc = create_mkproc(priority, proc, pid, entry, &anim->hdr);
     if (proc != 0) {
-        anim->proc = proc;
-        anim->proc_instance = proc->instance;
+        anim->process.proc = proc;
+        anim->process.instance = proc->hdr.instance;
         proc->pre_destroy = pw_anim;
         proc->destroy_cb = ps_anim;
     }
@@ -2892,12 +2892,12 @@ AnimPdata* get_mkpdata_anim(void) {
         (AnimPdata*)get_mkhdr(&vtbl_mkpdata_anim, sizeof(AnimPdata));
 
     if (anim != 0) {
-        anim->proc = 0;
-        anim->proc_instance = 0;
-        anim->obj = 0;
-        anim->obj_instance = 0;
-        anim->owner = 0;
-        anim->owner_instance = 0;
+        anim->process.proc = 0;
+        anim->process.instance = 0;
+        anim->object.obj = 0;
+        anim->object.instance = 0;
+        anim->owner.pdata = 0;
+        anim->owner.instance = 0;
         anim->script = 0;
         anim->old_script = 0;
         anim->flags = 0;
@@ -3255,7 +3255,7 @@ void mkbone_insert_child_of_clone_parent(MkBone* bone, MkBone* parent) {
 void bone_make_parents_my_children(MkBone* bone) {
     _bone_make_parents_my_children(bone);
     bone->translation = bone->parent_matrix->pos_row;
-    RtQuatConvertFromMatrix(&bone->rotation, bone->parent_matrix);
+    RtQuatConvertFromMatrix(&bone->rotations[0], bone->parent_matrix);
 }
 
 static inline void quat_to_normalized_matrix(RwMatrix* matrix, const Quat* const rotation) {
@@ -3352,8 +3352,8 @@ static void _bone_make_parents_my_children(MkBone* bone) {
         }
         parent->transform_parent = bone;
     }
-    parent->rotation = bone->rotation;
-    parent->rotation.w *= -1.0f;
+    parent->rotations[0] = bone->rotations[0];
+    parent->rotations[0].w *= -1.0f;
     PSVECSubtract(
         &parent->parent_matrix->pos_vec,
         &bone->parent_matrix->pos_vec,

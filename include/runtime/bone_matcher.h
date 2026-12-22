@@ -32,12 +32,10 @@ typedef struct BoneMatcherState {
         BoneMatcherFlags flags;
     };
     float child_weight;
-    MkObj* parent_obj;
-    unsigned int parent_instance;
+    MkObjRef parent;
     int parent_bid;
     Vec parent_offset;
-    MkObj* child_obj;
-    unsigned int child_instance;
+    MkObjRef child;
     MkSobj* clone_obj;
     unsigned int clone_instance;
     int fake_child_bid;

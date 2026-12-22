@@ -157,14 +157,6 @@ void ListInsert(_ListNode** list, _ListNode* node) {
     link_node(list, node);
 }
 
-typedef union ListNodeId {
-    u32 value;
-    struct {
-        u16 index;
-        u16 generation;
-    } parts;
-} ListNodeId;
-
 u32 ListNodeID(ListPool* pool, _ListNode* node) {
     ListNodeId id;
 

@@ -40,6 +40,8 @@
 #include "game/konquest_missions.h"
 #include "game/pz_moves.h"
 #include "game/reactions.h"
+#include "game/vect_macros.h"
+#include "game/latches.h"
 
 #ifdef VERSION_GQNE5D
 #define NCS_PROC_PRIORITY 0x1F
@@ -71,10 +73,8 @@ struct NcsLimbAttachPdata {
     PlyrInfo* player;
     PlyrPdata* fighter;
     LimbSet* limbset;
-    MkObj* owner;
-    unsigned int owner_instance;
-    MkObj* target;
-    unsigned int target_instance;
+    MkObjRef owner;
+    MkObjRef target;
     int limb;
     int target_bone;
     int owner_bone;
@@ -127,22 +127,18 @@ struct SpearProcPdata {
         struct SpearProcFlagBits flag_bits;
     };
     PlyrPdata* owner;
-    MkObj* spear_object;
-    unsigned int spear_object_instance;
+    MkObjRef spear_object;
     BoneMatcherState* bonematcher;
-    MkHdr* bound_object;
-    unsigned int bound_object_instance;
+    MkHdrLatch bound_object;
     int hit_bone;
     int blocked_ticks;
-    MkPfx* effect;
-    unsigned int effect_instance;
+    MkPfxLatch effect;
     int field_44;
 };
 
 struct PrisonGrabPdata {
     MkHdr hdr;
-    MkObj* object;
-    unsigned int object_instance;
+    MkObjRef object;
     Vec target;
     Vec current;
     int done;
@@ -409,7 +405,7 @@ void set_pdata_anim_step(AnimPdata* pdata, float step) {
 }
 
 MkProc* proc_of_anim_pdata(AnimPdata* data) {
-    return MK_LIVE(data->proc, data->proc_instance);
+    return MK_LIVE(data->process.proc, data->process.instance);
 }
 
 void limb_sever_update_slide_end_coeff(
@@ -452,19 +448,19 @@ MslSoundHandle play_his_snd_req(int sound) {
 
 void mkscripts_destroy_gusher(MkHdr* gusher) {
     if (gusher->instance != 0) {
-        gusher->typed_vtbl->destroy(gusher);
+        gusher->vtbl->destroy(gusher);
     }
 }
 
 void mkscripts_destroy_bonematcher(MkHdr* bonematcher) {
     if (bonematcher->instance != 0) {
-        bonematcher->typed_vtbl->destroy(bonematcher);
+        bonematcher->vtbl->destroy(bonematcher);
     }
 }
 
 void mkscripts_destroy_fk_bonematcher(MkHdr* bonematcher) {
     if (bonematcher->instance != 0) {
-        bonematcher->typed_vtbl->destroy(bonematcher);
+        bonematcher->vtbl->destroy(bonematcher);
     }
 }
 
@@ -515,92 +511,92 @@ static float p_limb_sever_update(void) {
     for (limb = 0; limb < 15; limb++) {
         if (((pdata->severed_mask >> limb) & 1) != 0 &&
             ((pdata->limbset->moved_bones >> limb) & 1) != 0) {
-            MkObj* object = MK_HDR_LIVE(
+            MkObj* object = MK_LIVE(
                 pdata->fighter->severed_limbs[limb].obj,
                 pdata->fighter->severed_limbs[limb].instance);
 
             if (((pdata->gravity_trigger_mask >> limb) & 1) != 0 &&
-                object->pos_vel.y < pdata->horizontal_bounce_scale) {
+                object->pos_vel.value.y < pdata->horizontal_bounce_scale) {
                 pdata->gravity_trigger_mask &= ~(1U << limb);
                 object->gravity = pdata->bounce_gravity;
             }
             if (((pdata->x_collision_mask >> limb) & 1) != 0 &&
-                ((object->pos_vel.x >= 0.0f &&
+                ((object->pos_vel.value.x >= 0.0f &&
                   object->pos.value.x > pdata->x_collision_limit[limb]) ||
-                 (object->pos_vel.x < 0.0f &&
+                 (object->pos_vel.value.x < 0.0f &&
                   object->pos.value.x < pdata->x_collision_limit[limb]))) {
-                object->pos_vel.x *= -1.0f;
+                object->pos_vel.value.x *= -1.0f;
                 pdata->x_collision_mask &= ~(1U << limb);
                 if (((pdata->damp_bounce_mask >> limb) & 1) != 0) {
                     object->gravity = pdata->bounce_gravity;
-                    object->pos_vel.x *= pdata->horizontal_bounce_scale;
+                    object->pos_vel.value.x *= pdata->horizontal_bounce_scale;
                 }
             }
             if (((pdata->z_collision_mask >> limb) & 1) != 0 &&
-                ((object->pos_vel.z >= 0.0f &&
+                ((object->pos_vel.value.z >= 0.0f &&
                   object->pos.value.z > pdata->z_collision_limit[limb]) ||
-                 (object->pos_vel.z < 0.0f &&
+                 (object->pos_vel.value.z < 0.0f &&
                   object->pos.value.z < pdata->z_collision_limit[limb]))) {
-                object->pos_vel.z *= -1.0f;
+                object->pos_vel.value.z *= -1.0f;
                 pdata->z_collision_mask &= ~(1U << limb);
                 if (((pdata->damp_bounce_mask >> limb) & 1) != 0) {
                     object->gravity = pdata->bounce_gravity;
-                    object->pos_vel.z *= pdata->horizontal_bounce_scale;
+                    object->pos_vel.value.z *= pdata->horizontal_bounce_scale;
                 }
             }
 
             if (((pdata->ground_mask >> limb) & 1) == 0 ||
                 object->pos.value.y > pdata->ground_height[limb]) {
-                object->pos_vel.x *= pdata->slide_end_coefficient;
-                object->pos_vel.z *= pdata->slide_end_coefficient;
+                object->pos_vel.value.x *= pdata->slide_end_coefficient;
+                object->pos_vel.value.z *= pdata->slide_end_coefficient;
             } else if (pdata->ground_value[limb] != 0) {
                 int bounce_count = pdata->ground_value[limb];
 
-                object->pos_vel.y =
+                object->pos_vel.value.y =
                     (float)bounce_count *
-                    (-object->pos_vel.y * pdata->vertical_bounce_scale);
+                    (-object->pos_vel.value.y * pdata->vertical_bounce_scale);
                 pdata->ground_value[limb]--;
                 random_hit(0x0B);
                 if (((pdata->first_bounce_mask >> limb) & 1) != 0) {
                     pdata->first_bounce_mask &= ~(1U << limb);
                     object->gravity = pdata->bounce_gravity;
-                    object->pos_vel.x *= pdata->horizontal_bounce_scale;
-                    object->pos_vel.z *= pdata->horizontal_bounce_scale;
+                    object->pos_vel.value.x *= pdata->horizontal_bounce_scale;
+                    object->pos_vel.value.z *= pdata->horizontal_bounce_scale;
                 }
             } else {
                 Vec position;
 
                 object->pos.value.y = pdata->ground_height[limb];
-                object->pos_vel.y = 0.0f;
+                object->pos_vel.value.y = 0.0f;
                 object->flags.rotation_enabled = 0;
                 object->flags.moving = 0;
                 object->flags.launched = 1;
                 object->flags.bit09_6 = 1;
                 if (((pdata->slide_mask >> limb) & 1) != 0) {
-                    if (object->pos_vel.x > 0.0f) {
-                        object->pos_vel.x -= pdata->slide_deceleration;
-                        if (object->pos_vel.x < 0.0f) {
-                            object->pos_vel.x = 0.0f;
+                    if (object->pos_vel.value.x > 0.0f) {
+                        object->pos_vel.value.x -= pdata->slide_deceleration;
+                        if (object->pos_vel.value.x < 0.0f) {
+                            object->pos_vel.value.x = 0.0f;
                         }
                     } else {
-                        object->pos_vel.x += pdata->slide_deceleration;
-                        if (object->pos_vel.x > 0.0f) {
-                            object->pos_vel.x = 0.0f;
+                        object->pos_vel.value.x += pdata->slide_deceleration;
+                        if (object->pos_vel.value.x > 0.0f) {
+                            object->pos_vel.value.x = 0.0f;
                         }
                     }
-                    if (object->pos_vel.z > 0.0f) {
-                        object->pos_vel.z -= pdata->slide_deceleration;
-                        if (object->pos_vel.z < 0.0f) {
-                            object->pos_vel.z = 0.0f;
+                    if (object->pos_vel.value.z > 0.0f) {
+                        object->pos_vel.value.z -= pdata->slide_deceleration;
+                        if (object->pos_vel.value.z < 0.0f) {
+                            object->pos_vel.value.z = 0.0f;
                         }
                     } else {
-                        object->pos_vel.z += pdata->slide_deceleration;
-                        if (object->pos_vel.z > 0.0f) {
-                            object->pos_vel.z = 0.0f;
+                        object->pos_vel.value.z += pdata->slide_deceleration;
+                        if (object->pos_vel.value.z > 0.0f) {
+                            object->pos_vel.value.z = 0.0f;
                         }
                     }
-                    if (object->pos_vel.x != 0.0f ||
-                        object->pos_vel.z != 0.0f) {
+                    if (object->pos_vel.value.x != 0.0f ||
+                        object->pos_vel.value.z != 0.0f) {
                         continue;
                     }
                     pdata->slide_mask &= ~(1U << limb);
@@ -643,22 +639,22 @@ static float p_limb_sever_attach(void) {
         mkproc_die();
     }
 
-    severed = MK_HDR_LIVE(pdata->fighter->severed_limbs[pdata->limb].obj,
+    severed = MK_LIVE(pdata->fighter->severed_limbs[pdata->limb].obj,
         pdata->fighter->severed_limbs[pdata->limb].instance);
     if (severed == 0) {
         return -1.0f;
     }
-    owner = MK_HDR_LIVE(pdata->owner, pdata->owner_instance);
+    owner = MK_LIVE(pdata->owner.obj, pdata->owner.instance);
     if (owner == 0) {
         return -1.0f;
     }
-    target = MK_HDR_LIVE(pdata->target, pdata->target_instance);
+    target = MK_LIVE(pdata->target.obj, pdata->target.instance);
     if (target == 0) {
         return -1.0f;
     }
     if (((pdata->limbset->moved_bones >> pdata->limb) & 1U) == 0) {
         if (severed->hdr.instance != 0) {
-            severed->hdr.typed_vtbl->destroy(&severed->hdr);
+            severed->hdr.vtbl->destroy(&severed->hdr);
         }
         return -1.0f;
     }
@@ -666,7 +662,7 @@ static float p_limb_sever_attach(void) {
         return -1.0f;
     }
 
-    target_matrix = target->field_24;
+    target_matrix = target->matrix;
     if (pdata->owner_bone >= 0) {
         MkBone* target_bone = target->bones[pdata->owner_bone];
 
@@ -674,24 +670,20 @@ static float p_limb_sever_attach(void) {
             target_matrix = &target_bone->matrix;
         }
     }
-    severed_matrix = severed->field_24;
+    severed_matrix = severed->matrix;
     YXZ_angles_to_MKMATRIX(&pdata->rotation, &rotation_matrix);
     mat_x_mat(severed_matrix, &rotation_matrix, target_matrix);
     if (severed->flags.scale_active) {
         mat_scaled_by_v3(
-            severed_matrix, severed_matrix, &severed->scale);
+            severed_matrix, severed_matrix, &severed->scale.value);
     }
 
     source_matrix = severed
         ->bones[limbbid_bid_map[pdata->target_bone]->bone_id]->parent_matrix;
-    offset.x = pdata->offset.x - source_matrix->pos.x;
-    offset.y = pdata->offset.y - source_matrix->pos.y;
-    offset.z = pdata->offset.z - source_matrix->pos.z;
+    GX_VECT_SUB(&offset, &pdata->offset, &source_matrix->pos);
     v3_x_mat_add_v3(
         &severed->pos.value, &offset, target_matrix, &target_matrix->pos_row.value);
-    severed_matrix->pos.x = severed->pos.value.x;
-    severed_matrix->pos.y = severed->pos.value.y;
-    severed_matrix->pos.z = severed->pos.value.z;
+    GX_VECT_COPY(&severed_matrix->pos, &severed->pos.value);
     update_mkobj(severed);
     pdata->frames_left--;
     return 1.0f;
@@ -707,7 +699,7 @@ MkObj* limb_sever_set_motion(
         PlyrPdata* fighter;
         fighter = owner == g_game_info.plyr0.mirror_a
             ? g_game_info.plyr0.pdata : g_game_info.plyr1.pdata;
-        severed = MK_HDR_LIVE(fighter->severed_limbs[limb].obj,
+        severed = MK_LIVE(fighter->severed_limbs[limb].obj,
             fighter->severed_limbs[limb].instance);
         if (severed == 0) {
             severed = obj_sever_limb(owner, limb, 0, include_children);
@@ -718,9 +710,7 @@ MkObj* limb_sever_set_motion(
             fighter->severed_limbs[limb].instance = severed->hdr.instance;
         }
         motion->severed_mask |= 1 << limb;
-        severed->pos_vel.x = velocity->x;
-        severed->pos_vel.y = velocity->y;
-        severed->pos_vel.z = velocity->z;
+        GX_VECT_COPY(&severed->pos_vel.value, velocity);
         severed->flags.gravity_enabled = 1;
         severed->gravity = gravity;
         if (gravity != 0.0f) {
@@ -754,8 +744,8 @@ MkProc* plyr_spawn_his_anim_limb(
         severed = obj_sever_limb(
             player->mirror_a, limb, 0, include_children);
         if (severed == 0) {
-            if (proc->instance != 0) {
-                proc->hdr.typed_vtbl->destroy(&proc->hdr);
+            if (proc->hdr.instance != 0) {
+                proc->hdr.vtbl->destroy(&proc->hdr);
             }
             proc = 0;
         } else {
@@ -764,11 +754,11 @@ MkProc* plyr_spawn_his_anim_limb(
             severed->flags.launched = 1;
             insert_ground_me_mkobj(severed);
             severed->light_flags = player->mirror_a->light_flags;
-            animation->obj = severed;
-            animation->obj_instance = severed->hdr.instance;
-            player->pdata->severed_limbs[limb].obj = severed;
-            player->pdata->severed_limbs[limb].instance =
-                severed->hdr.instance;
+            MK_LATCH_SET(animation->object.obj, animation->object.instance, severed);
+            MK_LATCH_SET(
+                player->pdata->severed_limbs[limb].obj,
+                player->pdata->severed_limbs[limb].instance,
+                severed);
             severed->ground_colls = player->mirror_a->ground_colls;
             severed->ground_colls_y = player->mirror_a->ground_colls_y;
             severed->flags.pivot_enabled = 0;
@@ -809,16 +799,16 @@ struct NcsLimbUpdatePdata* limb_sever_find_existing_update_proc(
 
     limb_sever_destroy_existing_attach_proc(player, limb);
     fighter = player->pdata;
-    update_proc = MK_LIVE(fighter->limb_update_proc,
-                          fighter->limb_update_proc_instance);
+    update_proc = MK_LIVE(fighter->limb_update.proc,
+                          fighter->limb_update.instance);
     if (update_proc == 0 ||
         (pdata = (struct NcsLimbUpdatePdata*)pdata_of_proc(update_proc)) == 0) {
         update_proc = limb_sever_create_new_proc(player, proc_id, &pdata);
         if (update_proc == 0) {
             return 0;
         }
-        player->pdata->limb_update_proc = update_proc;
-        player->pdata->limb_update_proc_instance = update_proc->instance;
+        MK_LATCH_SET(
+            player->pdata->limb_update.proc, player->pdata->limb_update.instance, update_proc);
     }
     pdata->expire_tick = exec_tick_ctr + 60;
     return pdata;
@@ -830,8 +820,8 @@ static void limb_sever_disable_existing_update_proc(
     MkProc* process;
 
     fighter = player->pdata;
-    process = MK_HDR_LIVE(
-        fighter->limb_update_proc, fighter->limb_update_proc_instance);
+    process = MK_LIVE(
+        fighter->limb_update.proc, fighter->limb_update.instance);
     if (process != 0) {
         struct NcsLimbUpdatePdata* update =
             (struct NcsLimbUpdatePdata*)pdata_of_proc(process);
@@ -856,7 +846,7 @@ struct NcsLimbAttachPdata* limb_sever_find_existing_attach_proc(
         link = *list;
         while (link != 0) {
             process = (MkProc*)link->hdr;
-            if (link->instance != process->instance) {
+            if (link->instance != process->hdr.instance) {
                 next = link->next;
 
                 discard_stale_mkptr(link);
@@ -905,8 +895,8 @@ void limb_sever_destroy_existing_attach_proc(
                         (struct NcsLimbAttachPdata*)pdata_of_proc(proc);
 
                     if (pdata != 0 && pdata->limb == limb) {
-                        if (proc->instance != 0) {
-                            proc->hdr.typed_vtbl->destroy(&proc->hdr);
+                        if (proc->hdr.instance != 0) {
+                            proc->hdr.vtbl->destroy(&proc->hdr);
                         }
                         break;
                     }
@@ -924,12 +914,14 @@ MkObj* mks_limb_sever(
 
     fighter = object == g_game_info.plyr0.mirror_a
         ? g_game_info.plyr0.pdata : g_game_info.plyr1.pdata;
-    severed = MK_HDR_LIVE(fighter->severed_limbs[limb].obj, fighter->severed_limbs[limb].instance);
+    severed = MK_LIVE(fighter->severed_limbs[limb].obj, fighter->severed_limbs[limb].instance);
     if (severed == 0) {
         severed = obj_sever_limb(object, limb, 0, include_children);
         if (severed != 0) {
-            fighter->severed_limbs[limb].obj = severed;
-            fighter->severed_limbs[limb].instance = severed->hdr.instance;
+            MK_LATCH_SET(
+                fighter->severed_limbs[limb].obj,
+                fighter->severed_limbs[limb].instance,
+                severed);
             severed->light_flags = object->light_flags;
         }
     }
@@ -1121,7 +1113,7 @@ void limb_sever_bone_attach(
     if (pdata == 0) {
         return;
     }
-    severed = MK_HDR_LIVE(
+    severed = MK_LIVE(
         pdata->fighter->severed_limbs[limb].obj,
         pdata->fighter->severed_limbs[limb].instance);
     if (severed == 0) {
@@ -1129,7 +1121,7 @@ void limb_sever_bone_attach(
             owner_player->mirror_a, limb, 0, include_children);
         if (severed == 0) {
             if (pdata->hdr.instance != 0) {
-                pdata->hdr.typed_vtbl->destroy(&pdata->hdr);
+                pdata->hdr.vtbl->destroy(&pdata->hdr);
             }
             return;
         }
@@ -1137,22 +1129,18 @@ void limb_sever_bone_attach(
 
     obj_set_bone_calc_world_mat_flag(
         target_player->mirror_a, owner_bone);
-    pdata->offset.x = offset->x;
-    pdata->offset.y = offset->y;
-    pdata->offset.z = offset->z;
-    pdata->rotation.x = rotation->x;
-    pdata->rotation.y = rotation->y;
-    pdata->rotation.z = rotation->z;
+    GX_VECT_COPY(&pdata->offset, offset);
+    GX_VECT_COPY(&pdata->rotation, rotation);
     severed->flags.airborne = 1;
     severed->flags.gravity_enabled = 0;
     severed->flags.moving = 0;
     severed->light_flags = owner_player->mirror_a->light_flags;
-    pdata->owner = owner_player->mirror_a;
-    pdata->owner_instance = owner_player->mirror_a->hdr.instance;
-    pdata->target = target_player->mirror_a;
-    pdata->target_instance = target_player->mirror_a->hdr.instance;
-    pdata->fighter->severed_limbs[limb].obj = severed;
-    pdata->fighter->severed_limbs[limb].instance = severed->hdr.instance;
+    MK_LATCH_SET(pdata->owner.obj, pdata->owner.instance, owner_player->mirror_a);
+    MK_LATCH_SET(pdata->target.obj, pdata->target.instance, target_player->mirror_a);
+    MK_LATCH_SET(
+        pdata->fighter->severed_limbs[limb].obj,
+        pdata->fighter->severed_limbs[limb].instance,
+        severed);
     pdata->limb = limb;
     pdata->target_bone = target_bone;
     pdata->owner_bone = owner_bone;
@@ -1240,13 +1228,9 @@ void mks_spawn_blood_pool_at_bid(
         }
     } else {
         if (object != 0) {
-            position.x = object->pos.value.x;
-            position.y = object->pos.value.y;
-            position.z = object->pos.value.z;
+            GX_VECT_COPY(&position, &object->pos.value);
         } else {
-            position.x = source->mirror_a->pos.value.x;
-            position.y = source->mirror_a->pos.value.y;
-            position.z = source->mirror_a->pos.value.z;
+            GX_VECT_COPY(&position, &source->mirror_a->pos.value);
         }
     }
     position.y = g_game_info.ground_height + 0.01f;
@@ -1282,7 +1266,7 @@ static float p_watch_obj_for_gnd_coll(void) {
     }
 
     for (index = 0; index < 3; index++) {
-        MkObj* object = MK_HDR_LIVE(pdata->objects[index].obj,
+        MkObj* object = MK_LIVE(pdata->objects[index].obj,
             pdata->objects[index].instance);
         if (object != 0) {
             active_count++;
@@ -1294,7 +1278,7 @@ static float p_watch_obj_for_gnd_coll(void) {
                 pdata->objects[index].obj = 0;
                 pdata->objects[index].instance = 0;
                 if (object->hdr.instance != 0) {
-                    object->hdr.typed_vtbl->destroy(&object->hdr);
+                    object->hdr.vtbl->destroy(&object->hdr);
                 }
                 pdata->emitters[index] = 0;
             }
@@ -1341,7 +1325,7 @@ static void trigger_blood_glops(
                 effect = fx_next_emitter(effect);
                 if (effect == 0) {
                     if (glop->hdr.instance != 0) {
-                        glop->hdr.typed_vtbl->destroy(&glop->hdr);
+                        glop->hdr.vtbl->destroy(&glop->hdr);
                     }
                     return;
                 }
@@ -1374,9 +1358,9 @@ static void trigger_blood_glops(
                     }
                 }
                 mkobj_get_matrix_right(source, &bone_right);
-                glop->pos_vel.x = gxMathSin(angle) * (0.02f + frand(0.03f));
-                glop->pos_vel.y = frand(0.005f);
-                glop->pos_vel.z = gxMathCos(angle) * (0.02f + frand(0.03f));
+                glop->pos_vel.value.x = gxMathSin(angle) * (0.02f + frand(0.03f));
+                glop->pos_vel.value.y = frand(0.005f);
+                glop->pos_vel.value.z = gxMathCos(angle) * (0.02f + frand(0.03f));
                 glop->gravity = -0.002f;
                 update_mkobj(glop);
                 watcher->objects[index].obj = glop;
@@ -1391,16 +1375,16 @@ static void trigger_blood_glops(
 
     if (watcher != 0) {
         for (index = 0; index < 3; index++) {
-            glop = MK_HDR_LIVE(watcher->objects[index].obj, watcher->objects[index].instance);
+            glop = MK_LIVE(watcher->objects[index].obj, watcher->objects[index].instance);
             if (glop != 0 && glop->hdr.instance != 0) {
-                glop->hdr.typed_vtbl->destroy(&glop->hdr);
+                glop->hdr.vtbl->destroy(&glop->hdr);
             }
             if (watcher->emitters[index] != 0) {
                 fx_reset_emit(watcher->emitters[index]);
             }
         }
         if (watcher->hdr.instance != 0) {
-            watcher->hdr.typed_vtbl->destroy(&watcher->hdr);
+            watcher->hdr.vtbl->destroy(&watcher->hdr);
         }
     }
 }
@@ -1523,15 +1507,7 @@ static float p_gore2_update(void) {
                         if (particle->flags.bits.has_translation) {
                             particle->translation.y +=
                                 particle->vertical_acceleration;
-                            pool->pebbles[particle_index].matrix.pos.x =
-                                particle->translation.x +
-                                pool->pebbles[particle_index].matrix.pos.x;
-                            pool->pebbles[particle_index].matrix.pos.y =
-                                particle->translation.y +
-                                pool->pebbles[particle_index].matrix.pos.y;
-                            pool->pebbles[particle_index].matrix.pos.z =
-                                particle->translation.z +
-                                pool->pebbles[particle_index].matrix.pos.z;
+                            GX_VECT_ADD(&pool->pebbles[particle_index].matrix.pos, &particle->translation, &pool->pebbles[particle_index].matrix.pos);
                         }
                         if (!(pool->pebbles[particle_index].matrix.pos.y >
                             g_game_info.ground_height +
@@ -1557,13 +1533,13 @@ static float p_gore2_update(void) {
                         }
                     }
                 } else {
-                    MkObj* owner = MK_HDR_LIVE(particle->owner.obj,
+                    MkObj* owner = MK_LIVE(particle->owner.obj,
                                                particle->owner.instance);
                     if (owner == 0) {
                         state->bits.visible = 0;
                     } else {
                         MKMATRIX* owner_matrix =
-                            owner->field_24;
+                            owner->matrix;
                         MKMATRIX* matrix;
 
                         if (particle->bone != 0x40000000) {
@@ -1590,9 +1566,7 @@ static float p_gore2_update(void) {
                                 &matrix->pos_row.value, &particle->translation,
                                 owner_matrix, &owner_matrix->pos_row.value);
                         } else {
-                            matrix->pos.x = owner_matrix->pos.x;
-                            matrix->pos.y = owner_matrix->pos.y;
-                            matrix->pos.z = owner_matrix->pos.z;
+                            GX_VECT_COPY(&matrix->pos, &owner_matrix->pos);
                         }
                     }
                 }
@@ -1637,9 +1611,9 @@ void start_gore2_update(void) {
                         object->pos.value.z = 0.0f;
                         object->pos.value.y = 0.0f;
                         object->pos.value.x = 0.0f;
-                        object->ang.z = 0.0f;
-                        object->ang.y = 0.0f;
-                        object->ang.x = 0.0f;
+                        object->ang.value.z = 0.0f;
+                        object->ang.value.y = 0.0f;
+                        object->ang.value.x = 0.0f;
                         sobj->flags_word_08 = 0;
                         sobj->flags.pos_enabled = 1;
                         sobj->flags.bit08_0 = 0;
@@ -1671,7 +1645,7 @@ void start_gore2_pebbles(
     PlyrPdata* decal_owner, Vec* velocity,
     const Vec* rotation, Vec* scale,
     Vec* position_offset, float vertical_acceleration,
-    float bounce_scale, int bounce_count) {
+    int bounce_count, float bounce_scale) {
     int type;
     struct Gore2Particle* particle;
 
@@ -1696,9 +1670,7 @@ void start_gore2_pebbles(
             calc_bone_world_mat(source, bone);
             if (rotation != 0) {
                 particle->flags.bits.has_rotation = 1;
-                particle->rotation.x = rotation->x;
-                particle->rotation.y = rotation->y;
-                particle->rotation.z = rotation->z;
+                GX_VECT_COPY(&particle->rotation, rotation);
             } else {
                 particle->flags.bits.has_rotation = 0;
                 particle->rotation.z = 0.0f;
@@ -1707,9 +1679,7 @@ void start_gore2_pebbles(
             }
             if (scale != 0) {
                 particle->flags.bits.has_scale = 1;
-                particle->scale.x = scale->x;
-                particle->scale.y = scale->y;
-                particle->scale.z = scale->z;
+                GX_VECT_COPY(&particle->scale, scale);
             } else {
                 particle->flags.bits.has_scale = 0;
                 particle->scale.z = 0.0f;
@@ -1741,9 +1711,7 @@ void start_gore2_pebbles(
                 v3_x_mat(
                     &transformed_offset, position_offset,
                     &source_bone->matrix);
-                pool->pebbles[particle_index].matrix.pos_row.value.x = transformed_offset.x + pool->pebbles[particle_index].matrix.pos_row.value.x;
-                pool->pebbles[particle_index].matrix.pos_row.value.y = transformed_offset.y + pool->pebbles[particle_index].matrix.pos_row.value.y;
-                pool->pebbles[particle_index].matrix.pos_row.value.z = transformed_offset.z + pool->pebbles[particle_index].matrix.pos_row.value.z;
+                GX_VECT_ADD(&pool->pebbles[particle_index].matrix.pos_row.value, &transformed_offset, &pool->pebbles[particle_index].matrix.pos_row.value);
             }
             particle->flags.bits.settled = 0;
             particle->vertical_acceleration = vertical_acceleration;
@@ -1793,9 +1761,7 @@ int attach_gore2_obj(
     particle->flags.word = 0;
     if (rotation != 0) {
         particle->flags.bits.has_rotation = 1;
-        particle->rotation.x = rotation->x;
-        particle->rotation.y = rotation->y;
-        particle->rotation.z = rotation->z;
+        GX_VECT_COPY(&particle->rotation, rotation);
     } else {
         particle->flags.bits.has_rotation = 0;
         particle->rotation.z = 0.0f;
@@ -1804,9 +1770,7 @@ int attach_gore2_obj(
     }
     if (offset != 0) {
         particle->flags.bits.has_translation = 1;
-        particle->translation.x = offset->x;
-        particle->translation.y = offset->y;
-        particle->translation.z = offset->z;
+        GX_VECT_COPY(&particle->translation, offset);
     } else {
         particle->flags.bits.has_translation = 0;
         particle->translation.z = 0.0f;
@@ -1814,8 +1778,7 @@ int attach_gore2_obj(
         particle->translation.x = 0.0f;
     }
     particle->flags.bits.attached = 1;
-    particle->owner.obj = owner;
-    particle->owner.instance = owner->hdr.instance;
+    MK_LATCH_SET(particle->owner.obj, particle->owner.instance, owner);
     particle->bone = bone;
     pool->flags[particle_index].bits.visible = 1;
 
@@ -2002,8 +1965,8 @@ void ncs_camera_wall_show_hide_alpha(
     int region_index;
     int index;
 
-    process = MK_HDR_LIVE(
-        g_game_info.camera_proc, g_game_info.camera_proc_instance);
+    process = MK_LIVE(
+        g_game_info.camera_proc.proc, g_game_info.camera_proc.instance);
     pdata = 0;
     if (process != 0) {
         pdata = (struct NcsCameraWallPdata*)pdata_of_proc(process);
@@ -2021,8 +1984,7 @@ void ncs_camera_wall_show_hide_alpha(
     }
 
     zero_pdata_payload(sizeof(struct NcsCameraWallPdata), &pdata->hdr);
-    g_game_info.camera_proc = process;
-    g_game_info.camera_proc_instance = process->instance;
+    MK_LATCH_SET(g_game_info.camera_proc.proc, g_game_info.camera_proc.instance, process);
     pdata->regions = regions;
     pdata->active_region = -1;
 
@@ -2062,7 +2024,7 @@ void ncs_dkp_camera_konqchar_show_hide_alpha(
     MkProc* process;
     struct NcsCameraWallPdata* pdata;
 
-    process = MK_LIVE(g_game_info.camera_proc, g_game_info.camera_proc_instance);
+    process = MK_LIVE(g_game_info.camera_proc.proc, g_game_info.camera_proc.instance);
     if (process == 0) {
         return;
     }
@@ -2088,7 +2050,7 @@ static float p_prison_grab(void) {
     if (pdata == 0) {
         return -1.0f;
     }
-    object = MK_HDR_LIVE(pdata->object, pdata->object_instance);
+    object = MK_LIVE(pdata->object.obj, pdata->object.instance);
     if (object == 0) {
         return -1.0f;
     }
@@ -2097,16 +2059,16 @@ static float p_prison_grab(void) {
         squared = pdata->target.x * pdata->target.x +
                   pdata->target.z * pdata->target.z;
         inverse_length = gxMathFastInvSqrt(squared);
-        object->pos_vel.x = pdata->target.x * inverse_length;
-        object->pos_vel.z = pdata->target.z * inverse_length;
-        object->pos_vel.x *= 0.1f;
-        object->pos_vel.y = 0.0f;
-        object->pos_vel.z *= 0.1f;
+        object->pos_vel.value.x = pdata->target.x * inverse_length;
+        object->pos_vel.value.z = pdata->target.z * inverse_length;
+        object->pos_vel.value.x *= 0.1f;
+        object->pos_vel.value.y = 0.0f;
+        object->pos_vel.value.z *= 0.1f;
         return -1.0f;
     }
 
     if (pdata->aligned != 0) {
-        object->ang.y = pdata->target_angle;
+        object->ang.value.y = pdata->target_angle;
     } else {
         if (pdata->current.x < pdata->target.x) {
             pdata->current.x += 0.1f;
@@ -2140,19 +2102,19 @@ static float p_prison_grab(void) {
             position_axes_done++;
         }
 
-        if (object->ang.y < pdata->target_angle) {
-            object->ang.y += 0.02f;
-            if (object->ang.y > pdata->target_angle) {
-                object->ang.y = pdata->target_angle;
+        if (object->ang.value.y < pdata->target_angle) {
+            object->ang.value.y += 0.02f;
+            if (object->ang.value.y > pdata->target_angle) {
+                object->ang.value.y = pdata->target_angle;
             }
-        } else if (object->ang.y > pdata->target_angle) {
-            object->ang.y -= 0.02f;
-            if (object->ang.y < pdata->target_angle) {
-                object->ang.y = pdata->target_angle;
+        } else if (object->ang.value.y > pdata->target_angle) {
+            object->ang.value.y -= 0.02f;
+            if (object->ang.value.y < pdata->target_angle) {
+                object->ang.value.y = pdata->target_angle;
             }
         }
         if (position_axes_done > 1) {
-            object->ang.y = pdata->target_angle;
+            object->ang.value.y = pdata->target_angle;
             pdata->aligned = 1;
         }
     }
@@ -2183,8 +2145,7 @@ struct PrisonGrabPdata* start_prison_grab_proc(
             NCS_PRISON_GRAB_PID, NCS_PROC_PRIORITY, p_prison_grab,
             sizeof(struct PrisonGrabPdata), &pdata) != 0) {
         zero_pdata_payload(sizeof(struct PrisonGrabPdata), &pdata->hdr);
-        pdata->object = object;
-        pdata->object_instance = object->hdr.instance;
+        MK_LATCH_SET(pdata->object.obj, pdata->object.instance, object);
         x = direction->x;
         z = direction->z;
         x_squared = x * x;
@@ -2200,9 +2161,7 @@ struct PrisonGrabPdata* start_prison_grab_proc(
         } else {
             pdata->target_angle = angle;
         }
-        pdata->current.x = object->pos.value.x;
-        pdata->current.y = object->pos.value.y;
-        pdata->current.z = object->pos.value.z;
+        GX_VECT_COPY(&pdata->current, &object->pos.value);
         plyr_pdata->blocking_disabled_2 = 1;
         plyr_pdata->blocking_disabled = 0;
         set_my_state(0x600);
@@ -2216,8 +2175,8 @@ void stop_prison_grab_proc(void) {
     proc = find_mkproc_pid(NCS_PRISON_GRAB_PID);
     if (proc != 0 && g_game_info.bgnd_id == 2) {
         do {
-            if (proc->instance != 0) {
-                proc->hdr.typed_vtbl->destroy(&proc->hdr);
+            if (proc->hdr.instance != 0) {
+                proc->hdr.vtbl->destroy(&proc->hdr);
             }
             proc = find_mkproc_pid(NCS_PRISON_GRAB_PID);
         } while (proc != 0);
@@ -2256,7 +2215,7 @@ static void sc_spear_prewake(void) {
     if (pdata_sc_spear == 0) {
         mkproc_die();
     }
-    object = MK_HDR_LIVE(pdata_sc_spear->spear_object, pdata_sc_spear->spear_object_instance);
+    object = MK_LIVE(pdata_sc_spear->spear_object.obj, pdata_sc_spear->spear_object.instance);
     sc_spear_obj = object;
     if (object == 0) {
         mkproc_die();
@@ -2278,7 +2237,7 @@ MkObj* get_spearobj_from_spearproc(MkProc* proc) {
     if (pdata == 0) {
         return 0;
     }
-    return MK_HDR_LIVE(pdata->spear_object, pdata->spear_object_instance);
+    return MK_LIVE(pdata->spear_object.obj, pdata->spear_object.instance);
 }
 
 void insert_mkobj_spearproc_parentobjitem(MkObj* parent, MkProc* proc) {
@@ -2286,8 +2245,8 @@ void insert_mkobj_spearproc_parentobjitem(MkObj* parent, MkProc* proc) {
 
     pdata = (struct SpearProcPdata*)pdata_of_proc(proc);
     if (pdata != 0) {
-        pdata->bonematcher->parent_obj = parent;
-        pdata->bonematcher->parent_instance = parent->hdr.instance;
+        MK_LATCH_SET(
+            pdata->bonematcher->parent.obj, pdata->bonematcher->parent.instance, parent);
     }
 }
 
@@ -2299,7 +2258,7 @@ void destroy_spearproc_bonematcher(MkProc* proc) {
     if (pdata != 0) {
         matcher = pdata->bonematcher;
         if (matcher->hdr.instance != 0) {
-            matcher->hdr.typed_vtbl->destroy(&matcher->hdr);
+            matcher->hdr.vtbl->destroy(&matcher->hdr);
         }
         pdata->bonematcher = 0;
     }
@@ -2337,12 +2296,12 @@ static float p_pfx_sc_spear(void) {
         mkproc_die();
     }
     effect = (MkPfx*)apfx;
-    spear_pdata = MK_HDR_LIVE(effect->spear_pdata, effect->field_2BC);
+    spear_pdata = MK_LIVE(effect->user_data, effect->user_data_instance);
     if (spear_pdata == 0) {
         return -1.0f;
     }
     owner = spear_pdata->owner;
-    target = MK_HDR_LIVE(owner->tracked_obj.obj, owner->tracked_obj.instance);
+    target = MK_LIVE(owner->tracked_obj.obj, owner->tracked_obj.instance);
     if (target == 0) {
         return -1.0f;
     }
@@ -2437,14 +2396,14 @@ static float p_pfx_sc_spear(void) {
 float p_sc_spear_kill(void) {
     MkPfx* effect;
 
-    effect = MK_HDR_LIVE(pdata_sc_spear->effect, pdata_sc_spear->effect_instance);
+    effect = MK_LIVE(pdata_sc_spear->effect.pfx, pdata_sc_spear->effect.instance);
     if (effect != 0 && effect->hdr.instance != 0) {
-        effect->hdr.typed_vtbl->destroy(&effect->hdr);
+        effect->hdr.vtbl->destroy(&effect->hdr);
     }
 
     if (pdata_sc_spear->bonematcher != 0) {
         if (pdata_sc_spear->bonematcher->hdr.instance != 0) {
-            pdata_sc_spear->bonematcher->hdr.typed_vtbl->destroy(
+            pdata_sc_spear->bonematcher->hdr.vtbl->destroy(
                 &pdata_sc_spear->bonematcher->hdr);
         }
         pdata_sc_spear->bonematcher = 0;
@@ -2473,9 +2432,8 @@ static float p_sc_spear4_getup(void) {
     MkObj* target_object;
     Vec target;
     float speed;
-    float inverse_length;
 
-    target_object = MK_HDR_LIVE(pdata_sc_spear->owner->tracked_obj.obj, pdata_sc_spear->owner->tracked_obj.instance);
+    target_object = MK_LIVE(pdata_sc_spear->owner->tracked_obj.obj, pdata_sc_spear->owner->tracked_obj.instance);
     if (target_object == 0) {
         aproc->vtbl->jump_sleep(p_sc_spear_kill, 0.0f);
         return 0.0f;
@@ -2488,23 +2446,15 @@ static float p_sc_spear4_getup(void) {
     }
 
     speed = gxMathFastSqrt(
-        sc_spear_obj->pos_vel.x * sc_spear_obj->pos_vel.x +
-        sc_spear_obj->pos_vel.y * sc_spear_obj->pos_vel.y +
-        sc_spear_obj->pos_vel.z * sc_spear_obj->pos_vel.z);
+        sc_spear_obj->pos_vel.value.x * sc_spear_obj->pos_vel.value.x +
+        sc_spear_obj->pos_vel.value.y * sc_spear_obj->pos_vel.value.y +
+        sc_spear_obj->pos_vel.value.z * sc_spear_obj->pos_vel.value.z);
 
-    sc_spear_obj->pos_vel.x = target.x - sc_spear_obj->pos.value.x;
-    sc_spear_obj->pos_vel.y = target.y - sc_spear_obj->pos.value.y;
-    sc_spear_obj->pos_vel.z = target.z - sc_spear_obj->pos.value.z;
-    inverse_length = gxMathFastInvSqrt(
-        sc_spear_obj->pos_vel.x * sc_spear_obj->pos_vel.x +
-        sc_spear_obj->pos_vel.y * sc_spear_obj->pos_vel.y +
-        sc_spear_obj->pos_vel.z * sc_spear_obj->pos_vel.z);
-    sc_spear_obj->pos_vel.x = sc_spear_obj->pos_vel.x * inverse_length;
-    sc_spear_obj->pos_vel.y = sc_spear_obj->pos_vel.y * inverse_length;
-    sc_spear_obj->pos_vel.z = sc_spear_obj->pos_vel.z * inverse_length;
-    sc_spear_obj->pos_vel.x *= speed;
-    sc_spear_obj->pos_vel.y *= speed;
-    sc_spear_obj->pos_vel.z *= speed;
+    sc_spear_obj->pos_vel.value.x = target.x - sc_spear_obj->pos.value.x;
+    sc_spear_obj->pos_vel.value.y = target.y - sc_spear_obj->pos.value.y;
+    sc_spear_obj->pos_vel.value.z = target.z - sc_spear_obj->pos.value.z;
+    GX_VECT_NORMALIZE(&sc_spear_obj->pos_vel.value);
+    GX_VECT_SCALE(&sc_spear_obj->pos_vel.value, &sc_spear_obj->pos_vel.value, speed);
     return 1.0f;
 }
 
@@ -2516,10 +2466,8 @@ static float p_sc_spear4_victory(void) {
     float dx;
     float dz;
     float speed;
-    float direction_squared;
-    float inverse_length;
 
-    target_object = MK_HDR_LIVE(pdata_sc_spear->owner->tracked_obj.obj, pdata_sc_spear->owner->tracked_obj.instance);
+    target_object = MK_LIVE(pdata_sc_spear->owner->tracked_obj.obj, pdata_sc_spear->owner->tracked_obj.instance);
     if (target_object == 0) {
         aproc->vtbl->jump_sleep(p_sc_spear_kill, 0.0f);
         return 0.0f;
@@ -2536,24 +2484,13 @@ static float p_sc_spear4_victory(void) {
     }
 
     speed = gxMathFastSqrt(
-        spear->pos_vel.x * spear->pos_vel.x +
-        spear->pos_vel.y * spear->pos_vel.y +
-        spear->pos_vel.z * spear->pos_vel.z);
+        spear->pos_vel.value.x * spear->pos_vel.value.x +
+        spear->pos_vel.value.y * spear->pos_vel.value.y +
+        spear->pos_vel.value.z * spear->pos_vel.value.z);
 
-    sc_spear_obj->pos_vel.x = target.x - sc_spear_obj->pos.value.x;
-    sc_spear_obj->pos_vel.y = target.y - sc_spear_obj->pos.value.y;
-    sc_spear_obj->pos_vel.z = target.z - sc_spear_obj->pos.value.z;
-    direction_squared =
-        sc_spear_obj->pos_vel.x * sc_spear_obj->pos_vel.x +
-        sc_spear_obj->pos_vel.y * sc_spear_obj->pos_vel.y +
-        sc_spear_obj->pos_vel.z * sc_spear_obj->pos_vel.z;
-    inverse_length = gxMathFastInvSqrt(direction_squared);
-    sc_spear_obj->pos_vel.x = sc_spear_obj->pos_vel.x * inverse_length;
-    sc_spear_obj->pos_vel.y *= inverse_length;
-    sc_spear_obj->pos_vel.z *= inverse_length;
-    sc_spear_obj->pos_vel.x *= speed;
-    sc_spear_obj->pos_vel.y *= speed;
-    sc_spear_obj->pos_vel.z *= speed;
+    GX_VECT_SUB(&sc_spear_obj->pos_vel.value, &target, &sc_spear_obj->pos.value);
+    GX_VECT_NORMALIZE(&sc_spear_obj->pos_vel.value);
+    GX_VECT_SCALE(&sc_spear_obj->pos_vel.value, &sc_spear_obj->pos_vel.value, speed);
     return 1.0f;
 }
 
@@ -2561,7 +2498,7 @@ static float p_sc_spear4(void) {
     MkObj* target;
     int collision;
 
-    target = MK_HDR_LIVE(pdata_sc_spear->owner->tracked_obj.obj, pdata_sc_spear->owner->tracked_obj.instance);
+    target = MK_LIVE(pdata_sc_spear->owner->tracked_obj.obj, pdata_sc_spear->owner->tracked_obj.instance);
     if (target == 0) {
         aproc->vtbl->jump_sleep(p_sc_spear_kill, 0.0f);
         return 0.0f;
@@ -2579,9 +2516,9 @@ static float p_sc_spear4(void) {
         return 0.0f;
     }
     if (!pdata_sc_spear->flag_bits.no_hit_reaction) {
-        if (sc_spear_obj->field_24->at.x * target->field_24->at.x +
-                sc_spear_obj->field_24->at.y * target->field_24->at.y +
-                sc_spear_obj->field_24->at.z * target->field_24->at.z <
+        if (sc_spear_obj->matrix->at.x * target->matrix->at.x +
+                sc_spear_obj->matrix->at.y * target->matrix->at.y +
+                sc_spear_obj->matrix->at.z * target->matrix->at.z <
             0.75f) {
             aproc->vtbl->jump_sleep(p_sc_spear_kill, 0.0f);
             return 0.0f;
@@ -2597,7 +2534,7 @@ static float p_sc_spear4(void) {
 static float p_sc_spear3(void) {
     MkPfx* effect;
 
-    effect = MK_HDR_LIVE(pdata_sc_spear->effect, pdata_sc_spear->effect_instance);
+    effect = MK_LIVE(pdata_sc_spear->effect.pfx, pdata_sc_spear->effect.instance);
     if (effect != 0) {
         effect->field_298 = 1.0f;
         effect->field_29C = 0.0f;
@@ -2613,7 +2550,7 @@ static float p_sc_spear3(void) {
 static float p_sc_spear3_pre(void) {
     Vec angle;
 
-    v3_to_xy_ang(&angle, (Vec*)&sc_spear_obj->field_24->at);
+    v3_to_xy_ang(&angle, (Vec*)&sc_spear_obj->matrix->at);
     aproc->vtbl->jump_sleep(p_sc_spear3, 50.0f);
     return 50.0f;
 }
@@ -2625,7 +2562,7 @@ static float p_sc_spear_retract_victory(void) {
     owner_object = pdata_sc_spear->owner->plyr_info->mirror_a;
     if (pdata_sc_spear->bonematcher != 0) {
         if (pdata_sc_spear->bonematcher->hdr.instance != 0) {
-            pdata_sc_spear->bonematcher->hdr.typed_vtbl->destroy(
+            pdata_sc_spear->bonematcher->hdr.vtbl->destroy(
                 &pdata_sc_spear->bonematcher->hdr);
         }
         pdata_sc_spear->bonematcher = 0;
@@ -2638,12 +2575,8 @@ static float p_sc_spear_retract_victory(void) {
     } else {
         get_bone_world_pos(owner_object, 0x19, &target);
     }
-    sc_spear_obj->pos_vel.x = target.x - sc_spear_obj->pos.value.x;
-    sc_spear_obj->pos_vel.y = target.y - sc_spear_obj->pos.value.y;
-    sc_spear_obj->pos_vel.z = target.z - sc_spear_obj->pos.value.z;
-    sc_spear_obj->pos_vel.x = 0.035f * sc_spear_obj->pos_vel.x;
-    sc_spear_obj->pos_vel.y = 0.035f * sc_spear_obj->pos_vel.y;
-    sc_spear_obj->pos_vel.z = 0.035f * sc_spear_obj->pos_vel.z;
+    GX_VECT_SUB(&sc_spear_obj->pos_vel.value, &target, &sc_spear_obj->pos.value);
+    GX_VECT_SCALE(&sc_spear_obj->pos_vel.value, &sc_spear_obj->pos_vel.value, 0.035f);
     sc_spear_obj->flags.gravity_enabled = 1;
     aproc->vtbl->jump_sleep(p_sc_spear4_victory, 1.0f);
     return 1.0f;
@@ -2656,7 +2589,7 @@ float p_sc_spear_retract(void) {
     pdata_sc_spear->owner->duck_reaction_active = 0;
     if (pdata_sc_spear->bonematcher != 0) {
         if (pdata_sc_spear->bonematcher->hdr.instance != 0) {
-            pdata_sc_spear->bonematcher->hdr.typed_vtbl->destroy(
+            pdata_sc_spear->bonematcher->hdr.vtbl->destroy(
                 &pdata_sc_spear->bonematcher->hdr);
         }
         pdata_sc_spear->bonematcher = 0;
@@ -2668,18 +2601,14 @@ float p_sc_spear_retract(void) {
 
             get_bone_world_pos(owner_object,
                                get_bid_with_flip(owner_object, 0x19), &target);
-            sc_spear_obj->pos_vel.x = target.x - sc_spear_obj->pos.value.x;
-            sc_spear_obj->pos_vel.y = target.y - sc_spear_obj->pos.value.y;
-            sc_spear_obj->pos_vel.z = target.z - sc_spear_obj->pos.value.z;
-            sc_spear_obj->pos_vel.x = 0.065f * sc_spear_obj->pos_vel.x;
-            sc_spear_obj->pos_vel.y = 0.065f * sc_spear_obj->pos_vel.y;
-            sc_spear_obj->pos_vel.z = 0.065f * sc_spear_obj->pos_vel.z;
+            GX_VECT_SUB(&sc_spear_obj->pos_vel.value, &target, &sc_spear_obj->pos.value);
+            GX_VECT_SCALE(&sc_spear_obj->pos_vel.value, &sc_spear_obj->pos_vel.value, 0.065f);
             aproc->vtbl->jump_sleep(p_sc_spear4_getup, 1.0f);
             return 1.0f;
         }
-        sc_spear_obj->pos_vel.x *= -2.25f;
-        sc_spear_obj->pos_vel.y = 0.0f;
-        sc_spear_obj->pos_vel.z *= -2.25f;
+        sc_spear_obj->pos_vel.value.x *= -2.25f;
+        sc_spear_obj->pos_vel.value.y = 0.0f;
+        sc_spear_obj->pos_vel.value.z *= -2.25f;
         if (sc_spear_obj->pos.value.y < 1.0f) {
             sc_spear_obj->pos.value.y = 1.0f;
         }
@@ -2692,7 +2621,7 @@ float p_sc_spear_retract(void) {
 static float p_sc_spear_blocked(void) {
     MkPfx* effect;
 
-    effect = MK_HDR_LIVE(pdata_sc_spear->effect, pdata_sc_spear->effect_instance);
+    effect = MK_LIVE(pdata_sc_spear->effect.pfx, pdata_sc_spear->effect.instance);
     if (effect == 0) {
         aproc->vtbl->jump_sleep(p_sc_spear_kill, 0.0f);
         return 0.0f;
@@ -2716,9 +2645,9 @@ static float p_sc_spear_blocked(void) {
 
     pdata_sc_spear->owner->state &= ~0x1000;
     sc_spear_obj->flags.gravity_enabled = 1;
-    sc_spear_obj->pos_vel.x *= -2.25f;
-    sc_spear_obj->pos_vel.y = 0.0f;
-    sc_spear_obj->pos_vel.z *= -2.25f;
+    sc_spear_obj->pos_vel.value.x *= -2.25f;
+    sc_spear_obj->pos_vel.value.y = 0.0f;
+    sc_spear_obj->pos_vel.value.z *= -2.25f;
     aproc->vtbl->jump_sleep(p_sc_spear4, 1.0f);
     return 1.0f;
 }
@@ -2726,7 +2655,7 @@ static float p_sc_spear_blocked(void) {
 static void dampen_rope_waves(void) {
     MkPfx* effect;
 
-    effect = MK_HDR_LIVE(pdata_sc_spear->effect, pdata_sc_spear->effect_instance);
+    effect = MK_LIVE(pdata_sc_spear->effect.pfx, pdata_sc_spear->effect.instance);
     if (effect != 0) {
         effect->field_2A0 = 0.75f;
         effect->field_2A8 = 0.005f;
@@ -2745,10 +2674,10 @@ static void react_from_spear(void) {
 
 static float p_sc_spear2_getup(void) {
     if (sc_spear_obj->pos.value.y > g_game_info.ground_height + 4.0f &&
-        sc_spear_obj->pos_vel.y) {
-        sc_spear_obj->pos_vel.z = 0.0f;
-        sc_spear_obj->pos_vel.y = 0.0f;
-        sc_spear_obj->pos_vel.x = 0.0f;
+        sc_spear_obj->pos_vel.value.y) {
+        sc_spear_obj->pos_vel.value.z = 0.0f;
+        sc_spear_obj->pos_vel.value.y = 0.0f;
+        sc_spear_obj->pos_vel.value.x = 0.0f;
         dampen_rope_waves();
     }
     return 1.0f;
@@ -2760,7 +2689,7 @@ static float p_sc_spear2_victory(void) {
     float dz;
     float root;
 
-    camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
+    camera = MK_LIVE(camera_item.obj, camera_item.instance);
     if (camera == 0) {
         return 1.0f;
     }
@@ -2770,9 +2699,9 @@ static float p_sc_spear2_victory(void) {
     root = gxMathFastSqrt(dx * dx + dz * dz);
 
     if (root < 0.3f) {
-        sc_spear_obj->pos_vel.z = 0.0f;
-        sc_spear_obj->pos_vel.y = 0.0f;
-        sc_spear_obj->pos_vel.x = 0.0f;
+        sc_spear_obj->pos_vel.value.z = 0.0f;
+        sc_spear_obj->pos_vel.value.y = 0.0f;
+        sc_spear_obj->pos_vel.value.x = 0.0f;
         dampen_rope_waves();
     }
     return 1.0f;
@@ -2784,7 +2713,7 @@ static float p_sc_spear2(void) {
     int collision;
     int outcome;
 
-    target = MK_HDR_LIVE(pdata_sc_spear->owner->tracked_obj.obj, pdata_sc_spear->owner->tracked_obj.instance);
+    target = MK_LIVE(pdata_sc_spear->owner->tracked_obj.obj, pdata_sc_spear->owner->tracked_obj.instance);
     if (target == 0) {
         aproc->vtbl->jump_sleep(p_sc_spear_kill, 0.0f);
         return 0.0f;
@@ -2837,7 +2766,7 @@ static float p_sc_spear2(void) {
         pdata_sc_spear->owner->duck_reaction_active = 0;
         if (pdata_sc_spear->flag_bits.no_hit_reaction) {
             YXZ_angles_to_quat(
-                &spear_rotation, &sc_spear_obj->bones[0]->rotation);
+                &spear_rotation, &sc_spear_obj->bones[0]->rotations[0]);
         }
         pdata_sc_spear->bonematcher = start_bone_matcher(
             pdata_sc_spear->owner->his_obj, pdata_sc_spear->hit_bone, sc_spear_obj, 0, 2.0f);
@@ -2897,25 +2826,25 @@ static float p_sc_spear1(void) {
 
     sc_spear_obj->flags.gravity_enabled = 1;
     plyr_aux_weapon_release(pdata_sc_spear->owner);
-    target = MK_HDR_LIVE(pdata_sc_spear->owner->tracked_obj.obj, pdata_sc_spear->owner->tracked_obj.instance);
+    target = MK_LIVE(pdata_sc_spear->owner->tracked_obj.obj, pdata_sc_spear->owner->tracked_obj.instance);
     if (target == 0) {
         aproc->vtbl->jump_sleep(p_sc_spear_kill, 0.0f);
         return 0.0f;
     }
 
-    sc_spear_obj->ang.x = 0.0f;
-    sc_spear_obj->ang.y = target->ang.y;
-    sc_spear_obj->ang.z = 1.5707964f;
+    sc_spear_obj->ang.value.x = 0.0f;
+    sc_spear_obj->ang.value.y = target->ang.value.y;
+    sc_spear_obj->ang.value.z = 1.5707964f;
     sc_spear_obj->flags.transform_dirty = 1;
     if (pdata_sc_spear->flag_bits.getup) {
-        sc_spear_obj->ang.x = -0.9f;
+        sc_spear_obj->ang.value.x = -0.9f;
     } else if (pdata_sc_spear->flag_bits.victory) {
         if (am_i_on_the_left2(
                 pdata_sc_spear->owner->plyr_info->mirror_a,
                 pdata_sc_spear->owner->his_plyr_pdata->plyr_info->mirror_a) != 0) {
-            sc_spear_obj->ang.y = target->ang.y - 1.5707964f;
+            sc_spear_obj->ang.value.y = target->ang.value.y - 1.5707964f;
         } else {
-            sc_spear_obj->ang.y = target->ang.y + 1.5707964f;
+            sc_spear_obj->ang.value.y = target->ang.value.y + 1.5707964f;
         }
     }
 
@@ -2927,11 +2856,9 @@ static float p_sc_spear1(void) {
         return 0.0f;
     }
     mkproc_change_priority(effect_proc, NCS_SPEAR_PRIORITY);
-    pdata_sc_spear->effect = effect;
-    pdata_sc_spear->effect_instance = effect->hdr.instance;
+    MK_LATCH_SET(pdata_sc_spear->effect.pfx, pdata_sc_spear->effect.instance, effect);
     pfx_bind_emitter_to_obj(effect, sc_spear_obj, 0);
-    effect->spear_pdata = pdata_sc_spear;
-    effect->field_2BC = pdata_sc_spear->hdr.instance;
+    MK_LATCH_SET(effect->user_data, effect->user_data_instance, pdata_sc_spear);
     if (pdata_sc_spear->flag_bits.victory) {
         effect->field_28C = 0x18;
         if (am_i_on_the_left2(
@@ -2979,7 +2906,7 @@ MkProc* fire_sc_spear(
     MkProc* proc;
 
     proc = 0;
-    weapon = MK_HDR_LIVE(player->aux_weapon_latch.obj, player->aux_weapon_latch.instance);
+    weapon = MK_LIVE(player->aux_weapon_latch.obj, player->aux_weapon_latch.instance);
     if (weapon != 0) {
         if (weapon->field_60 == 0) {
             weapon->field_60 = 1;
@@ -3013,23 +2940,22 @@ MkProc* fire_sc_spear(
             pdata->flag_bits.getup = getup;
             pdata->flag_bits.victory = 0;
             if (bound_object != 0) {
-                pdata->bound_object = bound_object;
-                pdata->bound_object_instance = bound_object->instance;
+                pdata->bound_object.hdr = bound_object;
+                pdata->bound_object.instance = bound_object->instance;
             } else {
-                pdata->bound_object = 0;
-                pdata->bound_object_instance = 0;
+                pdata->bound_object.hdr = 0;
+                pdata->bound_object.instance = 0;
             }
 
             weapon->flags.gravity_enabled = 0;
-            weapon->pos_vel = *velocity;
+            weapon->pos_vel.value = *velocity;
             proc->pre_destroy = sc_spear_prewake;
             proc->destroy_cb = sc_spear_postsleep;
             proc->sleep_ticks = 2.0f;
             pdata->owner = player;
-            pdata->spear_object = weapon;
-            pdata->spear_object_instance = weapon->hdr.instance;
-            pdata->effect = 0;
-            pdata->effect_instance = 0;
+            MK_LATCH_SET(pdata->spear_object.obj, pdata->spear_object.instance, weapon);
+            pdata->effect.pfx = 0;
+            pdata->effect.instance = 0;
             pdata->field_44 = 0;
         }
     }
@@ -3046,9 +2972,9 @@ MkProc* fire_spear_at_camera(PlyrPdata* player, unsigned int ticks) {
     Vec delta;
 
     proc = 0;
-    camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
+    camera = MK_LIVE(camera_item.obj, camera_item.instance);
     if (camera != 0) {
-        weapon = MK_HDR_LIVE(player->aux_weapon_latch.obj, player->aux_weapon_latch.instance);
+        weapon = MK_LIVE(player->aux_weapon_latch.obj, player->aux_weapon_latch.instance);
         if (weapon != 0) {
             if (weapon->field_60 == 0) {
                 weapon->field_60 = 1;
@@ -3081,8 +3007,8 @@ MkProc* fire_spear_at_camera(PlyrPdata* player, unsigned int ticks) {
                 pdata->flag_bits.no_hit_reaction = 0;
                 pdata->flag_bits.getup = 0;
                 pdata->flag_bits.victory = 1;
-                pdata->bound_object = 0;
-                pdata->bound_object_instance = 0;
+                pdata->bound_object.hdr = 0;
+                pdata->bound_object.instance = 0;
 
                 weapon->flags.gravity_enabled = 0;
                 target = player->plyr_info->mirror_a;
@@ -3091,20 +3017,16 @@ MkProc* fire_spear_at_camera(PlyrPdata* player, unsigned int ticks) {
                 delta.y += 0.8f;
                 delta.z = target->pos.value.z - camera->pos.value.z;
                 inverse_ticks = -1.0f / (float)ticks;
-                delta.x *= inverse_ticks;
-                delta.y *= inverse_ticks;
-                delta.z *= inverse_ticks;
-                weapon->pos_vel.x = delta.x;
-                weapon->pos_vel.y = delta.y;
-                weapon->pos_vel.z = delta.z;
+                GX_VECT_SCALE(&delta, &delta, inverse_ticks);
+                GX_VECT_COPY(&weapon->pos_vel.value, &delta);
                 proc->pre_destroy = sc_spear_prewake;
                 proc->destroy_cb = sc_spear_postsleep;
                 proc->sleep_ticks = 2.0f;
                 pdata->owner = player;
-                pdata->spear_object = weapon;
-                pdata->spear_object_instance = weapon->hdr.instance;
-                pdata->effect = 0;
-                pdata->effect_instance = 0;
+                pdata->spear_object.obj = weapon;
+                pdata->spear_object.instance = weapon->hdr.instance;
+                pdata->effect.pfx = 0;
+                pdata->effect.instance = 0;
                 pdata->field_44 = 0;
             }
         }
@@ -3117,8 +3039,8 @@ MkProc* start_scorpion_spear(int hit_bone) {
     float facing_x;
     float facing_z;
 
-    facing_x = gxMathSin(plyr_obj->ang.y);
-    facing_z = gxMathCos(plyr_obj->ang.y);
+    facing_x = gxMathSin(plyr_obj->ang.value.y);
+    facing_z = gxMathCos(plyr_obj->ang.value.y);
     xz_unit_vector(&velocity, &plyr_obj->pos.value, &his_obj->pos.value);
     if (facing_x * velocity.x + facing_z * velocity.z < 0.0f) {
         velocity.x = facing_x;

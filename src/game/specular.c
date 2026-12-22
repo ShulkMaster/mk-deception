@@ -1,6 +1,7 @@
 #include "game/gcspecskin.h"
 #include "math/gxMath.h"
 #include "game/specular.h"
+#include "game/vect_macros.h"
 #include "math/mk_math.h"
 #include "platform/display.h"
 #include "platform/gcdisplay.h"
@@ -30,29 +31,6 @@ static void* MKSpecularClose(void* instance, int offset, int size);
 
 static inline MkSobj* atomic_mksobj(RpAtomic* atomic) {
     return MK_ATOMIC_PLUGIN(atomic)->sobj;
-}
-
-static inline void specular_normalize(RwV3d* vector) {
-    float x = vector->x;
-    float x_squared = x * x;
-    float y_squared = vector->y * vector->y;
-    float z_squared = vector->z * vector->z;
-    float inverse_length =
-        gxMathFastInvSqrt(z_squared + (x_squared + y_squared));
-
-    vector->x = x * inverse_length;
-    vector->y *= inverse_length;
-    vector->z *= inverse_length;
-}
-
-static inline void specular_normalize_in_place(RwV3d* vector) {
-    float inverse_length = gxMathFastInvSqrt(
-        vector->z * vector->z +
-        (vector->x * vector->x + vector->y * vector->y));
-
-    vector->x *= inverse_length;
-    vector->y *= inverse_length;
-    vector->z *= inverse_length;
 }
 
 static RpMaterial* restore_specular_texture_material_callback(RpMaterial* material, void* data) {
@@ -152,15 +130,13 @@ void SpecularMaterialCalcMatrix(RpMaterial* material) {
             reflected.z += scaled_z;
         }
 
-        matrix.at.x = reflected.x + light_matrix->at.x;
-        matrix.at.y = reflected.y + light_matrix->at.y;
-        matrix.at.z = reflected.z + light_matrix->at.z;
-        specular_normalize(&matrix.at);
+        GX_VECT_ADD(&matrix.at, &reflected, &light_matrix->at);
+        GX_VECT_NORMALIZE(&matrix.at);
 
         matrix.right.x = Yaxis.y * matrix.at.z - Yaxis.z * matrix.at.y;
         matrix.right.y = Yaxis.z * matrix.at.x - Yaxis.x * matrix.at.z;
         matrix.right.z = Yaxis.x * matrix.at.y - Yaxis.y * matrix.at.x;
-        specular_normalize_in_place(&matrix.right);
+        GX_VECT_NORMALIZE(&matrix.right);
 
         matrix.up.x = matrix.at.y * matrix.right.z - matrix.at.z * matrix.right.y;
         matrix.up.y = matrix.at.z * matrix.right.x - matrix.at.x * matrix.right.z;

@@ -19,6 +19,7 @@
 #include "game/bgnd.h"
 #include "game/weapon.h"
 #include "game/vect_macros.h"
+#include "game/latches.h"
 
 static float p_cloth(void);
 static float p_wind(void);
@@ -182,12 +183,10 @@ static MkObj* start_axis_indicator(
             if (pdata != 0) {
                 proc->pre_destroy = pw_axis;
                 proc->destroy_cb = ps_axis;
-                pdata->axis.obj = axis;
-                pdata->axis.instance = axis->hdr.instance;
+                MK_LATCH_SET(pdata->axis.obj, pdata->axis.instance, axis);
                 pdata->target = target;
                 if (target != 0) {
-                    target_obj_item.obj = target;
-                    target_obj_item.instance = target->hdr.instance;
+                    MK_LATCH_SET(target_obj_item.obj, target_obj_item.instance, target);
                 }
                 pdata->state = 0;
                 pdata->bone_index = bone_index;
@@ -661,9 +660,7 @@ static void calc_cloth_dwp(ClothBone* bone) {
                 transformed_normal.z * cloth_obj_mat->at.z +
                 (transformed_normal.x * cloth_obj_mat->right.z +
                  transformed_normal.y * cloth_obj_mat->up.z);
-            transformed_normal.x = wind_v3.x - velocity.x;
-            transformed_normal.y = wind_v3.y - velocity.y;
-            transformed_normal.z = wind_v3.z - velocity.z;
+            GX_VECT_SUB(&transformed_normal, &wind_v3, &velocity);
             wind_scale =
                 PSVECDotProduct(&adjustment, &transformed_normal);
             if (wind_scale < 0.0f) {
@@ -672,9 +669,7 @@ static void calc_cloth_dwp(ClothBone* bone) {
             wind_scale *= bone->initial_z;
             wind_scale += bone->initial_x;
             GX_VECT_SCALE(&adjustment, &wind_v3, wind_scale);
-            velocity.x += adjustment.x;
-            velocity.y += adjustment.y;
-            velocity.z += adjustment.z;
+            GX_VECT_ADD(&velocity, &velocity, &adjustment);
         }
         PSVECAdd(
             &render_bone->matrix.pos_vec, &velocity,
@@ -1136,11 +1131,9 @@ static void cloth_coll_point_cyl_inside(void) {
         collided = collide_pt_against_coll_bone_inside_GX(&world_point);
         if (collided) {
             position_weight = 1.0f - cloth_bone->table_scale;
-            gxVectScale(&pt_displacement_v.value, &pt_displacement_v.value,
+            GX_VECT_SCALE(&pt_displacement_v.value, &pt_displacement_v.value,
                         position_weight);
-            cloth_bone->force_position.value.x += pt_displacement_v.value.x;
-            cloth_bone->force_position.value.y += pt_displacement_v.value.y;
-            cloth_bone->force_position.value.z += pt_displacement_v.value.z;
+            GX_VECT_ADD(&cloth_bone->force_position.value, &cloth_bone->force_position.value, &pt_displacement_v.value);
             coll_cnt++;
         }
     }
@@ -1500,9 +1493,7 @@ void mks_bgnd_start_wind(float x, float y, float z) {
     base_wind_v3.x = x;
     base_wind_v3.y = y;
     base_wind_v3.z = z;
-    wind_v3.x = base_wind_v3.x;
-    wind_v3.y = base_wind_v3.y;
-    wind_v3.z = base_wind_v3.z;
+    GX_VECT_COPY(&wind_v3, &base_wind_v3);
 
     proc = _create_mkproc_generic_nostack(
         0x500D,

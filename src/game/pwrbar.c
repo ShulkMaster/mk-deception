@@ -5,6 +5,7 @@
 #include "game/game_info.h"
 #include "game/plyr.h"
 #include "game/plyr_globals.h"
+#include "game/latches.h"
 #include "runtime/fonts.h"
 #include "runtime/cam_shake.h"
 #include "runtime/plyr_pdata.h"
@@ -137,8 +138,7 @@ static inline ScreenObj* ensure_combo_bolt(
                 object->x = screen_width - (BAR_BACK_X + x_offset);
             }
             object->y = 0x18C;
-            latch->object = object;
-            latch->instance = object->instance;
+            MK_LATCH_SET(latch->object, latch->instance, object);
         }
     }
     if (object != 0) {
@@ -191,7 +191,7 @@ void show_wins_in_a_row(void) {
             if (string != 0) {
                 latch = &g_game_info.plyr0.name_latch;
                 latch->object = string;
-                latch->instance = string->instance;
+                latch->instance = string->hdr.instance;
             }
         } else {
             right_x = screen_width - 0x14;
@@ -201,7 +201,7 @@ void show_wins_in_a_row(void) {
             if (string != 0) {
                 latch = &g_game_info.plyr1.name_latch;
                 latch->object = string;
-                latch->instance = string->instance;
+                latch->instance = string->hdr.instance;
             }
         }
         if (string != 0 && f_powerbars_retracted != 0) {
@@ -365,20 +365,20 @@ static void destroy_fighting_state_lights(void) {
         state->flags_word = 0;
 
         screen = MK_LIVE(state->base.object, state->base.instance);
-        if (screen != 0 && screen->instance != 0) {
-            screen->typed_vtbl->destroy(screen);
+        if (screen != 0 && screen->hdr.instance != 0) {
+            screen->hdr.vtbl->destroy(&screen->hdr);
         }
         screen = MK_LIVE(state->red.object, state->red.instance);
-        if (screen != 0 && screen->instance != 0) {
-            screen->typed_vtbl->destroy(screen);
+        if (screen != 0 && screen->hdr.instance != 0) {
+            screen->hdr.vtbl->destroy(&screen->hdr);
         }
         screen = MK_LIVE(state->green.object, state->green.instance);
-        if (screen != 0 && screen->instance != 0) {
-            screen->typed_vtbl->destroy(screen);
+        if (screen != 0 && screen->hdr.instance != 0) {
+            screen->hdr.vtbl->destroy(&screen->hdr);
         }
         screen = MK_LIVE(state->airborne.object, state->airborne.instance);
-        if (screen != 0 && screen->instance != 0) {
-            screen->typed_vtbl->destroy(screen);
+        if (screen != 0 && screen->hdr.instance != 0) {
+            screen->hdr.vtbl->destroy(&screen->hdr);
         }
         destroy_mkprocs_pid(0x2093);
     }
@@ -414,8 +414,7 @@ void init_fighting_state_lights(void) {
                 base->x = (screen_width - 0x280) / 2 + 0xAB;
                 base->y = 0x18D;
             }
-            state->base.object = base;
-            state->base.instance = base->instance;
+            MK_LATCH_SET(state->base.object, state->base.instance, base);
         } else {
             flags.bits.flip_u = 1;
             base = load_2d_pfxobj(
@@ -425,8 +424,7 @@ void init_fighting_state_lights(void) {
                           (screen_width - 0x280) / 2;
                 base->y = 0x18D;
             }
-            state->base.object = base;
-            state->base.instance = base->instance;
+            MK_LATCH_SET(state->base.object, state->base.instance, base);
         }
 
         light = load_2d_pfxobj(
@@ -445,8 +443,7 @@ void init_fighting_state_lights(void) {
             light->pfx2d->verts[1].a += 0x28;
             light->pfx2d->verts[2].a += 0x28;
             light->pfx2d->verts[3].a += 0x28;
-            state->red.object = light;
-            state->red.instance = light->instance;
+            MK_LATCH_SET(state->red.object, state->red.instance, light);
         }
 
         light = load_2d_pfxobj(
@@ -465,8 +462,7 @@ void init_fighting_state_lights(void) {
             light->pfx2d->verts[1].a += 0x28;
             light->pfx2d->verts[2].a += 0x28;
             light->pfx2d->verts[3].a += 0x28;
-            state->green.object = light;
-            state->green.instance = light->instance;
+            MK_LATCH_SET(state->green.object, state->green.instance, light);
         }
 
         light = load_2d_pfxobj(
@@ -485,8 +481,7 @@ void init_fighting_state_lights(void) {
             light->pfx2d->verts[1].a += 0x28;
             light->pfx2d->verts[2].a += 0x28;
             light->pfx2d->verts[3].a += 0x28;
-            state->airborne.object = light;
-            state->airborne.instance = light->instance;
+            MK_LATCH_SET(state->airborne.object, state->airborne.instance, light);
         }
     }
     if (find_mkproc_pid(0x2093) == 0) {
@@ -544,7 +539,7 @@ static float p_unhide_pbar_items(void) {
 }
 
 static int ok_to_slide_pwr_bars(void) {
-    if (g_game_info.pselect.round_number == 1) {
+    if (g_game_info.round_number == 1) {
         switch (mode_of_play) {
         case 4:
         case 8:
@@ -742,8 +737,7 @@ static void update_combo_break_counts(void) {
             if (object != 0) {
                 object->x = BAR_BACK_X + 0x45;
                 object->y = 0x18C;
-                p1_bolt_1_item.object = object;
-                p1_bolt_1_item.instance = object->instance;
+                MK_LATCH_SET(p1_bolt_1_item.object, p1_bolt_1_item.instance, object);
             }
         }
         if (object != 0) {
@@ -1023,15 +1017,15 @@ void destroy_pwr_bars(void) {
 
     process = MK_LIVE(pwr_bar_proc_item.proc, pwr_bar_proc_item.instance);
 
-    if (process != 0 && process->instance != 0) {
+    if (process != 0 && process->hdr.instance != 0) {
         process->vtbl->destroy(process);
     }
     for (screen_index = 0;
          pbar_item_list[screen_index] != 0; screen_index++) {
         screen_latch = pbar_item_list[screen_index];
         screen = MK_LIVE(screen_latch->object, screen_latch->instance);
-        if (screen != 0 && screen->instance != 0) {
-            screen->typed_vtbl->destroy(screen);
+        if (screen != 0 && screen->hdr.instance != 0) {
+            screen->hdr.vtbl->destroy(&screen->hdr);
         }
     }
     delete_screen_obj_oid(0x2015);
@@ -1039,8 +1033,8 @@ void destroy_pwr_bars(void) {
          pbar_string_item_list[string_index] != 0; string_index++) {
         string_latch = pbar_string_item_list[string_index];
         string = MK_LIVE(string_latch->object, string_latch->instance);
-        if (string != 0 && string->instance != 0) {
-            string->typed_vtbl->destroy(string);
+        if (string != 0 && string->hdr.instance != 0) {
+            string->hdr.vtbl->destroy(&string->hdr);
         }
     }
     init_plyr_medals();
@@ -1058,8 +1052,8 @@ static void pbar_show_center_dragon(void) {
         if (object != 0) {
             pull_screen_obj(object);
             insert_screen_obj(object);
-            pbar_cntr_dragon_item.object = object;
-            pbar_cntr_dragon_item.instance = object->instance;
+            MK_LATCH_SET(
+                pbar_cntr_dragon_item.object, pbar_cntr_dragon_item.instance, object);
             object->x = PB_CNTR_RING_X;
             object->y = 0x165;
         }
@@ -1070,8 +1064,7 @@ static void pbar_show_center_dragon(void) {
         if (object != 0) {
             pull_screen_obj(object);
             insert_screen_obj(object);
-            pbar_cntr_item.object = object;
-            pbar_cntr_item.instance = object->instance;
+            MK_LATCH_SET(pbar_cntr_item.object, pbar_cntr_item.instance, object);
         }
     }
 }
@@ -1101,8 +1094,7 @@ void start_powerbar_monitor(void) {
         pwr_bar_proc_item.instance = 0;
         proc = create_mkproc_fx(0x2003, p_power_bar_proc, &pdata);
         if (proc != 0) {
-            pwr_bar_proc_item.proc = proc;
-            pwr_bar_proc_item.instance = proc->instance;
+            MK_LATCH_SET(pwr_bar_proc_item.proc, pwr_bar_proc_item.instance, proc);
         }
     }
 }
@@ -1164,8 +1156,7 @@ void init_pwr_bars(void) {
     object = load_2d_pfxobj(
         0x10005, 0x2017, 0x20012, 0, 0x19);
     if (object != 0) {
-        p1_pbar_item.object = object;
-        p1_pbar_item.instance = object->instance;
+        MK_LATCH_SET(p1_pbar_item.object, p1_pbar_item.instance, object);
         object->flag_bits.on = 0;
     }
     object = load_2d_pfxobj(
@@ -1184,16 +1175,14 @@ void init_pwr_bars(void) {
             262.0f + (24.0f + (float)BAR_BACK_X);
         object->pfx2d->verts[3].y = 417.0f;
         object->flag_bits.on = 0;
-        p1_pbar_red_item.object = object;
-        p1_pbar_red_item.instance = object->instance;
+        MK_LATCH_SET(p1_pbar_red_item.object, p1_pbar_red_item.instance, object);
     }
 
     p2_flags.bits.flip_u = 1;
     object = load_2d_pfxobj(
         0x10005, 0x2017, 0x20012, p2_flags.word, 0x19);
     if (object != 0) {
-        p2_pbar_item.object = object;
-        p2_pbar_item.instance = object->instance;
+        MK_LATCH_SET(p2_pbar_item.object, p2_pbar_item.instance, object);
         object->flag_bits.on = 0;
     }
     object = load_2d_pfxobj(
@@ -1217,15 +1206,13 @@ void init_pwr_bars(void) {
              ((262.0f + (24.0f + (float)BAR_BACK_X)) - 262.0f));
         object->pfx2d->verts[3].y = 417.0f;
         object->flag_bits.on = 0;
-        p2_pbar_red_item.object = object;
-        p2_pbar_red_item.instance = object->instance;
+        MK_LATCH_SET(p2_pbar_red_item.object, p2_pbar_red_item.instance, object);
     }
 
     back = load_2d_pfxobj(
         0x10005, 0x2015, 0x20013, 0, 0x18);
     if (back != 0) {
-        p1_pbar_back_item.object = back;
-        p1_pbar_back_item.instance = back->instance;
+        MK_LATCH_SET(p1_pbar_back_item.object, p1_pbar_back_item.instance, back);
         back->x = BAR_BACK_X;
         back->y = 0x189;
         object = load_2d_pfxobj(
@@ -1233,16 +1220,14 @@ void init_pwr_bars(void) {
         if (object != 0) {
             object->x = back->x + back->pfx2d->tex_w;
             object->y = 0x189;
-            p1_pbar_backb_item.object = object;
-            p1_pbar_backb_item.instance = object->instance;
+            MK_LATCH_SET(p1_pbar_backb_item.object, p1_pbar_backb_item.instance, object);
         }
     }
 
     back = load_2d_pfxobj(
         0x10005, 0x2015, 0x20013, p2_flags.word, 0x18);
     if (back != 0) {
-        p2_pbar_back_item.object = back;
-        p2_pbar_back_item.instance = back->instance;
+        MK_LATCH_SET(p2_pbar_back_item.object, p2_pbar_back_item.instance, back);
         back->x = screen_width - (BAR_BACK_X + back->pfx2d->tex_w);
         back->y = 0x189;
         object = load_2d_pfxobj(
@@ -1250,8 +1235,7 @@ void init_pwr_bars(void) {
         if (object != 0) {
             object->x = back->x - (object->pfx2d->tex_w - 8);
             object->y = 0x189;
-            p2_pbar_backb_item.object = object;
-            p2_pbar_backb_item.instance = object->instance;
+            MK_LATCH_SET(p2_pbar_backb_item.object, p2_pbar_backb_item.instance, object);
         }
     }
 
@@ -1261,15 +1245,13 @@ void init_pwr_bars(void) {
         BAR_BACK_X + 0x23, 0x1A3, 0x17);
     if (name != 0) {
         name->visibility.hidden = 0;
-        p1_name_item.object = name;
-        p1_name_item.instance = name->instance;
+        MK_LATCH_SET(p1_name_item.object, p1_name_item.instance, name);
         object = load_named_2d_pfxobj_xy(
             PLYR1_SHARED_ART_SLOT, 0x2050, "LILHEAD", 0,
             BAR_BACK_X + 0xC, 0x184, 0x1C);
         if (object != 0) {
             object->flag_bits.hidden = 0;
-            p1_bar_icon_item.object = object;
-            p1_bar_icon_item.instance = object->instance;
+            MK_LATCH_SET(p1_bar_icon_item.object, p1_bar_icon_item.instance, object);
         }
     }
 
@@ -1279,15 +1261,13 @@ void init_pwr_bars(void) {
         screen_width - (BAR_BACK_X + 0x23), 0x1A3, 0x17);
     if (name != 0) {
         name->visibility.hidden = 0;
-        p2_name_item.object = name;
-        p2_name_item.instance = name->instance;
+        MK_LATCH_SET(p2_name_item.object, p2_name_item.instance, name);
         object = load_named_2d_pfxobj_xy(
             PLYR2_SHARED_ART_SLOT, 0x2051, "LILHEAD", p2_flags.word,
             screen_width - (BAR_BACK_X + 0x8C), 0x184, 0x1C);
         if (object != 0) {
             object->flag_bits.hidden = 0;
-            p2_bar_icon_item.object = object;
-            p2_bar_icon_item.instance = object->instance;
+            MK_LATCH_SET(p2_bar_icon_item.object, p2_bar_icon_item.instance, object);
         }
     }
 

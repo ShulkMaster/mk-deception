@@ -396,7 +396,7 @@ int SetupShadow(PlyrPdata* owner) {
         sobj_set_priority(sobj, 0xC);
     }
     owner->shadowbox->pos.value.y = 0.005f;
-    owner->shadowbox->scale.y = 1.0f;
+    owner->shadowbox->scale.value.y = 1.0f;
     return 1;
 }
 
@@ -428,7 +428,7 @@ void TearDownShadow(PlyrPdata* owner) {
     box = owner->shadowbox;
     if (box != 0) {
         if (box->hdr.instance != 0) {
-            box->hdr.typed_vtbl->destroy(&box->hdr);
+            box->hdr.vtbl->destroy(&box->hdr);
         }
         owner->shadowbox = 0;
     }
@@ -453,8 +453,8 @@ void destroy_shadow_system(void) {
     }
 }
 
-int UpdateShadowCameraLightSource(const float* angles) {
-    YXZ_angles_to_MKMATRIX((const Vec*)angles, &ShadowDirectionMatrix);
+int UpdateShadowCameraLightSource(const Vec* angles) {
+    YXZ_angles_to_MKMATRIX(angles, &ShadowDirectionMatrix);
     return 1;
 }
 
@@ -480,12 +480,8 @@ void UpdateShadow(MkObj* fighter, PlyrPdata* owner, MkObj* object) {
     Vec corner_c_spread;
     Vec corner_c_offset;
     Vec plane_point;
-    float right_x;
-    float right_y;
-    float right_z;
-    float up_x;
-    float up_y;
-    float up_z;
+    Vec right;
+    Vec up;
     float shadow_scale;
     float proj_scale;
     float angle;
@@ -506,24 +502,24 @@ void UpdateShadow(MkObj* fighter, PlyrPdata* owner, MkObj* object) {
     ShadowCameraUpdate_flag = 1;
     ShadowCameraUpdate(ShadowCamera, object->clumps[0], 1);
     if (owner->mirror_slots != NULL) {
-        validated = MK_HDR_LIVE(owner->mirror_slots->weapon[0].primary.obj, owner->mirror_slots->weapon[0].primary.instance);
+        validated = MK_LIVE(owner->mirror_slots->weapon[0].primary.obj, owner->mirror_slots->weapon[0].primary.instance);
         if (validated != NULL && !validated->flags.hidden) {
-            validated = MK_HDR_LIVE(owner->mirror_slots->weapon[0].mirror.obj, owner->mirror_slots->weapon[0].mirror.instance);
+            validated = MK_LIVE(owner->mirror_slots->weapon[0].mirror.obj, owner->mirror_slots->weapon[0].mirror.instance);
             if (validated != NULL) {
                 ShadowCameraUpdate(ShadowCamera, validated->clumps[0], 0);
             }
         }
-        validated = MK_HDR_LIVE(owner->mirror_slots->weapon[1].primary.obj, owner->mirror_slots->weapon[1].primary.instance);
+        validated = MK_LIVE(owner->mirror_slots->weapon[1].primary.obj, owner->mirror_slots->weapon[1].primary.instance);
         if (validated != NULL && !validated->flags.hidden) {
-            validated = MK_HDR_LIVE(owner->mirror_slots->weapon[1].mirror.obj, owner->mirror_slots->weapon[1].mirror.instance);
+            validated = MK_LIVE(owner->mirror_slots->weapon[1].mirror.obj, owner->mirror_slots->weapon[1].mirror.instance);
             if (validated != NULL) {
                 ShadowCameraUpdate(ShadowCamera, validated->clumps[0], 0);
             }
         }
     }
-    validated = MK_HDR_LIVE(owner->aux_weapon_latch.obj, owner->aux_weapon_latch.instance);
+    validated = MK_LIVE(owner->aux_weapon_latch.obj, owner->aux_weapon_latch.instance);
     if (validated != NULL && !validated->flags.hidden) {
-        validated = MK_HDR_LIVE(owner->mirror_obj.obj, owner->mirror_obj.instance);
+        validated = MK_LIVE(owner->mirror_obj.obj, owner->mirror_obj.instance);
         if (validated != NULL) {
             ShadowCameraUpdate(ShadowCamera, validated->clumps[0], 0);
         }
@@ -544,15 +540,15 @@ void UpdateShadow(MkObj* fighter, PlyrPdata* owner, MkObj* object) {
     plane_normal.y = 1.0f;
     plane_point.x = 0.0f;
     plane_point.z = 0.0f;
-    right_x = dir_matrix->right.x;
+    right.x = dir_matrix->right.x;
     light_pos.x = fighter->pos.value.x;
-    right_y = dir_matrix->right.y;
-    right_z = dir_matrix->right.z;
+    right.y = dir_matrix->right.y;
+    right.z = dir_matrix->right.z;
     light_pos.y = fighter->pos.value.y;
-    up_x = dir_matrix->up.x;
-    up_y = dir_matrix->up.y;
+    up.x = dir_matrix->up.x;
+    up.y = dir_matrix->up.y;
     light_pos.z = fighter->pos.value.z;
-    up_z = dir_matrix->up.z;
+    up.z = dir_matrix->up.z;
     plane_point.y = fighter->ground_colls_y;
     delta_pos.x = light_pos.x - plane_point.x;
     delta_pos.y = light_pos.y - plane_point.y;
@@ -568,28 +564,28 @@ void UpdateShadow(MkObj* fighter, PlyrPdata* owner, MkObj* object) {
     PSVECAdd(&light_pos, &center_offset, &center);
     owner->shadowbox->pos.value.x = center.x;
     owner->shadowbox->pos.value.z = center.z;
-    owner->shadowbox->ang.y = gxVectAngleZX(&light_dir) - 3.1415927f;
-    corner_a_spread.x = (up_x - right_x) * shadow_scale;
-    corner_a_spread.y = (up_y - right_y) * shadow_scale;
-    corner_a_spread.z = (up_z - right_z) * shadow_scale;
+    owner->shadowbox->ang.value.y = gxVectAngleZX(&light_dir) - 3.1415927f;
+    corner_a_spread.x = (up.x - right.x) * shadow_scale;
+    corner_a_spread.y = (up.y - right.y) * shadow_scale;
+    corner_a_spread.z = (up.z - right.z) * shadow_scale;
     PSVECAdd(&light_pos, &corner_a_spread, &corner);
     angle = -PSVECDotProduct(&plane_normal, &corner) * proj_scale;
     corner_a_offset.x = angle * light_dir.x;
     corner_a_offset.y = angle * light_dir.y;
     corner_a_offset.z = angle * light_dir.z;
     PSVECAdd(&corner, &corner_a_offset, &corner_a);
-    corner_b_spread.x = (right_x + up_x) * shadow_scale;
-    corner_b_spread.y = (right_y + up_y) * shadow_scale;
-    corner_b_spread.z = (right_z + up_z) * shadow_scale;
+    corner_b_spread.x = (right.x + up.x) * shadow_scale;
+    corner_b_spread.y = (right.y + up.y) * shadow_scale;
+    corner_b_spread.z = (right.z + up.z) * shadow_scale;
     PSVECAdd(&light_pos, &corner_b_spread, &corner);
     angle = -PSVECDotProduct(&plane_normal, &corner) * proj_scale;
     corner_b_offset.x = angle * light_dir.x;
     corner_b_offset.y = angle * light_dir.y;
     corner_b_offset.z = angle * light_dir.z;
     PSVECAdd(&corner, &corner_b_offset, &corner_b);
-    corner_c_spread.x = (-up_x - right_x) * shadow_scale;
-    corner_c_spread.y = (-up_y - right_y) * shadow_scale;
-    corner_c_spread.z = (-up_z - right_z) * shadow_scale;
+    corner_c_spread.x = (-up.x - right.x) * shadow_scale;
+    corner_c_spread.y = (-up.y - right.y) * shadow_scale;
+    corner_c_spread.z = (-up.z - right.z) * shadow_scale;
     PSVECAdd(&light_pos, &corner_c_spread, &corner);
     angle = -PSVECDotProduct(&plane_normal, &corner) * proj_scale;
     corner_c_offset.x = angle * light_dir.x;
@@ -599,9 +595,9 @@ void UpdateShadow(MkObj* fighter, PlyrPdata* owner, MkObj* object) {
     PSVECSubtract(&corner_b, &corner_a, &edge_a);
     PSVECSubtract(&corner_c, &corner_a, &edge_b);
     mag_a = PSVECMag(&edge_a);
-    owner->shadowbox->scale.x = mag_a;
+    owner->shadowbox->scale.value.x = mag_a;
     mag_b = PSVECMag(&edge_b);
-    owner->shadowbox->scale.z = 0.5f * mag_b;
+    owner->shadowbox->scale.value.z = 0.5f * mag_b;
     gc_enable_alpha_writes(0);
 }
 

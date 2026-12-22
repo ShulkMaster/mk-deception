@@ -16,6 +16,7 @@
 #include "game/blood_asset.h"
 #include "game/ncs.h"
 #include "game/vect_macros.h"
+#include "game/latches.h"
 #include "libmkparticle/color.h"
 #include "libmkparticle/emitter.h"
 #include "libmkparticle/fields.h"
@@ -1387,7 +1388,7 @@ static void obj_bld_surface_build_polys(
 
 static void bld_path_build_edges(
     BloodModelData* model, int path_index,
-    BloodPath* source, Vec* weights) {
+    Vec* weights, BloodPath* source) {
     BloodPath* destination = &model->paths[path_index];
     BloodSurface* surface;
     BloodSurfaceRecord* record;
@@ -1713,9 +1714,7 @@ static int obj_spawn_bld(
                             &record->points[0],
                             &record->points[1], &record->points[2]);
                     } else {
-                        particle_position->position.x = position->x;
-                        particle_position->position.y = position->y;
-                        particle_position->position.z = position->z;
+                        GX_VECT_COPY(&particle_position->position, position);
                     }
 
                     if (prior_state != 0) {
@@ -1730,9 +1729,7 @@ static int obj_spawn_bld(
                     set_bleed_frame(&particle_position->uv, frame);
 
                     if (previous != 0) {
-                        state->velocity.x = previous->velocity.x;
-                        state->velocity.y = previous->velocity.y;
-                        state->velocity.z = previous->velocity.z;
+                        GX_VECT_COPY(&state->velocity, &previous->velocity);
                         state->travel_ticks = previous->travel_ticks;
                     } else {
                         obj_set_bld_vel(
@@ -1849,9 +1846,7 @@ ground_fall:
                                         state->velocity.x * old_bone->matrix.right.z +
                                         state->velocity.y * old_bone->matrix.up.z +
                                         state->velocity.z * old_bone->matrix.at.z;
-                                    coordinate.x += old_bone->delta.value.x;
-                                    coordinate.y += old_bone->delta.value.y;
-                                    coordinate.z += old_bone->delta.value.z;
+                                    GX_VECT_ADD(&coordinate, &coordinate, &old_bone->delta.value);
                                     GX_VECT_SCALE(&coordinate, &coordinate, 0.5f);
                                     coordinate.y -= 0.002f;
                                     spawn_bld_fall("bleedfall", apfx->bone_mat,
@@ -1903,9 +1898,7 @@ ground_fall:
                                             destination->position.z * old_matrix->at.z +
                                             old_matrix->pos.z;
                                         if (apfx_render_obj->bones[next_record->bone] != 0 && new_matrix != 0) {
-                                            coordinate.x -= new_matrix->pos.x;
-                                            coordinate.y -= new_matrix->pos.y;
-                                            coordinate.z -= new_matrix->pos.z;
+                                            GX_VECT_SUB(&coordinate, &coordinate, &new_matrix->pos);
                                             RwMatrixInvert(&inverse, new_matrix);
                                             destination->position.x =
                                                 coordinate.x * inverse.right.x +
@@ -2139,8 +2132,7 @@ static void start_bleed_proc(void) {
     allocated_proc = get_mkproc_nostack(flags);
     proc = create_mkproc(BLEED_PROC_PRIORITY, allocated_proc, 0x5013, p_bleed, 0);
     if (proc != 0) {
-        bleed_proc_item.proc = proc;
-        bleed_proc_item.instance = proc->hdr.instance;
+        MK_LATCH_SET(bleed_proc_item.proc, bleed_proc_item.instance, proc);
     }
 }
 
@@ -2158,8 +2150,7 @@ static void start_bleed_pfx_proc(void) {
     allocated_proc = get_mkproc_nostack(flags);
     proc = create_mkproc(BLEED_PFX_PROC_PRIORITY, allocated_proc, 0x5014, p_pfx_bleed, 0);
     if (proc != 0) {
-        bleed_pfx_proc_item.proc = proc;
-        bleed_pfx_proc_item.instance = proc->hdr.instance;
+        MK_LATCH_SET(bleed_pfx_proc_item.proc, bleed_pfx_proc_item.instance, proc);
     }
 }
 
@@ -2177,8 +2168,7 @@ static void obj_start_bleed(
     if (pdata == 0) {
         return;
     }
-    pdata->object.obj = object;
-    pdata->object.instance = object->hdr.instance;
+    MK_LATCH_SET(pdata->object.obj, pdata->object.instance, object);
     pdata->step = step;
     pdata->spawn_state = spawn_state;
     pdata->timer = timer;
@@ -2439,16 +2429,16 @@ void plyr_obj_load_bld_data(
     }
 
     obj_bld_surface_build_polys(object, &model->surface, source_surface);
-    bld_path_build_edges(model, 0, source_paths[0], &std_bp_parms);
-    bld_path_build_edges(model, 1, source_paths[1], &std_bp_parms);
-    bld_path_build_edges(model, 2, source_paths[2], &std_bp_parms);
-    bld_path_build_edges(model, 3, source_paths[3], &std_bp_parms);
-    bld_path_build_edges(model, 4, source_paths[4], &std_bp_parms);
-    bld_path_build_edges(model, 5, source_paths[5], &std_bp_parms);
-    bld_path_build_edges(model, 6, source_paths[6], &std_bp_parms);
-    bld_path_build_edges(model, 7, source_paths[7], &std_bp_parms);
-    bld_path_build_edges(model, 8, source_paths[8], &std_bp_parms);
-    bld_path_build_edges(model, 9, source_paths[9], &std_bp_parms);
+    bld_path_build_edges(model, 0, &std_bp_parms, source_paths[0]);
+    bld_path_build_edges(model, 1, &std_bp_parms, source_paths[1]);
+    bld_path_build_edges(model, 2, &std_bp_parms, source_paths[2]);
+    bld_path_build_edges(model, 3, &std_bp_parms, source_paths[3]);
+    bld_path_build_edges(model, 4, &std_bp_parms, source_paths[4]);
+    bld_path_build_edges(model, 5, &std_bp_parms, source_paths[5]);
+    bld_path_build_edges(model, 6, &std_bp_parms, source_paths[6]);
+    bld_path_build_edges(model, 7, &std_bp_parms, source_paths[7]);
+    bld_path_build_edges(model, 8, &std_bp_parms, source_paths[8]);
+    bld_path_build_edges(model, 9, &std_bp_parms, source_paths[9]);
 }
 
 static int bleed_startup__fire_off_splat_watcher_func = 0;
@@ -2489,15 +2479,19 @@ void bleed_restart(void) {
     foot_proc = start_footprint_proc(
         g_game_info.plyr0.mirror_a, g_game_info.plyr0.pdata);
     if (foot_proc != 0) {
-        g_game_info.plyr0.pdata->foot_print.proc = foot_proc;
-        g_game_info.plyr0.pdata->foot_print.instance = foot_proc->hdr.instance;
+        MK_LATCH_SET(
+            g_game_info.plyr0.pdata->foot_print.proc,
+            g_game_info.plyr0.pdata->foot_print.instance,
+            foot_proc);
     }
 
     foot_proc = start_footprint_proc(
         g_game_info.plyr1.mirror_a, g_game_info.plyr1.pdata);
     if (foot_proc != 0) {
-        g_game_info.plyr1.pdata->foot_print.proc = foot_proc;
-        g_game_info.plyr1.pdata->foot_print.instance = foot_proc->hdr.instance;
+        MK_LATCH_SET(
+            g_game_info.plyr1.pdata->foot_print.proc,
+            g_game_info.plyr1.pdata->foot_print.instance,
+            foot_proc);
     }
 }
 
@@ -2561,8 +2555,8 @@ void start_decal_emitter_watcher(void) {
         sizeof(struct DecalEmitterWatcherPdata), &pdata);
     if (proc != 0) {
         zero_pdata_payload(sizeof(struct DecalEmitterWatcherPdata), &pdata->hdr);
-        ncs_pfx_decal_emitter_proc.proc = proc;
-        ncs_pfx_decal_emitter_proc.instance = proc->hdr.instance;
+        MK_LATCH_SET(
+            ncs_pfx_decal_emitter_proc.proc, ncs_pfx_decal_emitter_proc.instance, proc);
         for (index = 0; index < 10; index++) {
             MKMatrixSetIdentity(&pdata->matrices[index]);
         }
@@ -2631,9 +2625,7 @@ void spawn_decal_emitter(
     } else {
         MKMatrixSetIdentity(matrix);
     }
-    matrix->pos.x = position->x;
-    matrix->pos.y = position->y;
-    matrix->pos.z = position->z;
+    GX_VECT_COPY(&matrix->pos, position);
 
     if (owner != 0) {
         int owner_index;
@@ -2741,8 +2733,7 @@ static MkProc* start_footprint_proc(
     }
     foot_proc->flags.bits.use_game_speed = 1;
     foot_proc->sleep_ticks = 60.0f;
-    foot_pdata->object.obj = object;
-    foot_pdata->object.instance = object->hdr.instance;
+    MK_LATCH_SET(foot_pdata->object.obj, foot_pdata->object.instance, object);
     foot_pdata->decal_owner = fighter;
     foot_pdata->left_position.x = -1000.0f;
     foot_pdata->left_position.y = -1000.0f;
@@ -2779,7 +2770,7 @@ static float p_watch_bleed_obj_for_gnd_coll(void) {
             spawn_bld_splat("blsplat", pdata->decal_owner, &object->pos.value);
         }
         if (object->hdr.instance != 0) {
-            object->hdr.vtbl->destroy((MkHdr*)object);
+            object->hdr.vtbl->destroy(&object->hdr);
         }
     }
     fx_reset_emit(pdata->effect_handle);
@@ -2852,9 +2843,7 @@ void spawn_bld_fall(
                              position->y * bone->matrix.up.z +
                              position->z * bone->matrix.at.z);
                     } else {
-                        object->pos.value.x = position->x;
-                        object->pos.value.y = position->y;
-                        object->pos.value.z = position->z;
+                        GX_VECT_COPY(&object->pos.value, position);
                     }
 
                     object->pos_vel.value.x =
@@ -2907,9 +2896,7 @@ void spawn_bld_fall(
                         splat->reuse_count = 0;
                     reset_splat:
                         splat->splat_count = 0;
-                        splat->position.x = object->pos.value.x;
-                        splat->position.y = object->pos.value.y;
-                        splat->position.z = object->pos.value.z;
+                        GX_VECT_COPY(&splat->position, &object->pos.value);
                         splat->expiry_tick =
                             (unsigned int)exec_tick_ctr + 180;
                     add_splat:
@@ -2927,8 +2914,8 @@ void spawn_bld_fall(
                             }
                         }
                     }
-                    watcher->blood_object.obj = object;
-                    watcher->blood_object.instance = object->hdr.instance;
+                    MK_LATCH_SET(
+                        watcher->blood_object.obj, watcher->blood_object.instance, object);
                     watcher->effect_handle = effect;
                     watcher->decal_owner = owner;
                     return;
@@ -2939,7 +2926,7 @@ void spawn_bld_fall(
 
     if (watcher != 0) {
         if (object != 0 && object->hdr.instance != 0) {
-            object->hdr.vtbl->destroy((MkHdr*)object);
+            object->hdr.vtbl->destroy(&object->hdr);
         }
         if (effect != 0) {
             fx_reset_emit(effect);
@@ -3025,18 +3012,11 @@ GusherPdata* start_gusher(
         pdata->current_step = steps;
         pdata->steps = steps;
         pdata->owner = owner;
-        pdata->object.obj = object;
-        pdata->object.instance = object->hdr.instance;
+        MK_LATCH_SET(pdata->object.obj, pdata->object.instance, object);
         pdata->bone = bone;
-        pdata->position.x = position->x;
-        pdata->position.y = position->y;
-        pdata->position.z = position->z;
-        pdata->position.x = position->x;
-        pdata->position.y = position->y;
-        pdata->position.z = position->z;
-        pdata->direction.x = direction->x;
-        pdata->direction.y = direction->y;
-        pdata->direction.z = direction->z;
+        GX_VECT_COPY(&pdata->position, position);
+        GX_VECT_COPY(&pdata->position, position);
+        GX_VECT_COPY(&pdata->direction, direction);
         pdata->velocity_max = 0.18f;
         pdata->velocity_min = 0.15f;
     }

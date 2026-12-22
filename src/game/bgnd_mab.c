@@ -22,6 +22,8 @@
 #include "runtime/light.h"
 #include "game/bgnd.h"
 #include "game/bgnd_mab.h"
+#include "game/vect_macros.h"
+#include "game/latches.h"
 #include "runtime/anim_pdata.h"
 
 #define MAB_CAMERA_BOUNCE_PROC_PID 0x2092
@@ -495,8 +497,8 @@ void bounce_obj_off_camera(struct CameraBounceConfig* config) {
                 MAB_CAMERA_BOUNCE_PROC_PID, MAB_PROC_PRIORITY, p_cam_bounce_monitor,
                 sizeof(struct CameraBouncePdata),
                 &bounce_pdata) != 0) {
-            bounce_pdata->bounce.object.obj = object;
-            bounce_pdata->bounce.object.instance = object->hdr.instance;
+            MK_LATCH_SET(
+                bounce_pdata->bounce.object.obj, bounce_pdata->bounce.object.instance, object);
             bounce_pdata->bounce.trigger_distance = config->trigger_distance;
             bounce_pdata->bounce.saved_gravity = config->saved_gravity;
             bounce_pdata->bounce.direction_scale = config->direction_scale;
@@ -725,8 +727,7 @@ static void monitor_sobj_explosion(struct ObjectMonitorConfig* config) {
             0x2095, MAB_PROC_PRIORITY, p_monitor_objs_sobjs,
             sizeof(struct ObjectMonitorPdata), &pdata) != 0) {
         pdata->velocity_scale = config->velocity_scale;
-        pdata->target.obj = config->target;
-        pdata->target.instance = config->target->hdr.instance;
+        MK_LATCH_SET(pdata->target.obj, pdata->target.instance, config->target);
         pdata->thresholds.min_pos = config->thresholds.min_pos;
         pdata->thresholds.min_vel = config->thresholds.min_vel;
         pdata->vertical_step = config->vertical_step;
@@ -891,9 +892,10 @@ void yinyang_set_good_fish_hide_flag(
             object->flags.hidden = hide;
         }
         if (hide == 0) {
-            fish[index].active_fish->object.obj = fish[index].good_fish;
-            fish[index].active_fish->object.instance =
-                fish[index].good_fish->hdr.instance;
+            MK_LATCH_SET(
+                fish[index].active_fish->object.obj,
+                fish[index].active_fish->object.instance,
+                fish[index].good_fish);
         }
     }
 }
@@ -909,9 +911,10 @@ void yinyang_set_bad_fish_hide_flag(
             object->flags.hidden = hide;
         }
         if (hide == 0) {
-            fish[index].active_fish->object.obj = fish[index].bad_fish;
-            fish[index].active_fish->object.instance =
-                fish[index].bad_fish->hdr.instance;
+            MK_LATCH_SET(
+                fish[index].active_fish->object.obj,
+                fish[index].active_fish->object.instance,
+                fish[index].bad_fish);
         }
     }
 }
@@ -929,10 +932,10 @@ void init_plyr_severed_limb_list(PlyrInfo* player) {
                 player->mirror_a, limb_index,
                 player->pdata->runtime_data->half_sever_velocities, 1);
             if (limb != 0) {
-                player->pdata->severed_limbs[limb_index].obj =
-                    limb;
-                player->pdata->severed_limbs[limb_index].instance =
-                    limb->hdr.instance;
+                MK_LATCH_SET(
+                    player->pdata->severed_limbs[limb_index].obj,
+                    player->pdata->severed_limbs[limb_index].instance,
+                    limb);
             }
         }
     }
@@ -1031,8 +1034,7 @@ void start_fish_attack(
                 &fish_pdata) != 0) {
             fish_pdata->use_bad_fish = use_bad_fish;
             fish_pdata->pairs = pairs;
-            fish_pdata->target.obj = target;
-            fish_pdata->target.instance = target->hdr.instance;
+            MK_LATCH_SET(fish_pdata->target.obj, fish_pdata->target.instance, target);
             fish_pdata->fish_index = fish_index;
             fish_pdata->active = 1;
         }
@@ -1142,8 +1144,7 @@ static float p_fish_attack(void) {
             fish = pdata->pairs[fish_index].good_fish;
         }
         if (fish != 0) {
-            pdata->fish.obj = fish;
-            pdata->fish.instance = fish->hdr.instance;
+            MK_LATCH_SET(pdata->fish.obj, pdata->fish.instance, fish);
             obj_change_to_skinned_obj_light_list(
                 fish, &skinned_obj_light_def.def);
             if (build_bones_tbl(fish, fish_bones) != 0) {
@@ -1189,7 +1190,7 @@ static float p_fish_attack(void) {
             &direction, &fish->pos.value, &target_position);
         scale_v3(
             &direction, &direction, distance / 15.0f);
-        gxVectCopy(&fish->pos_vel.value, &direction);
+        GX_VECT_COPY(&fish->pos_vel.value, &direction);
         fish->flags.gravity_enabled = 1;
         fish->flags.angular_velocity_enabled = 1;
     }
@@ -1229,7 +1230,7 @@ static float p_fish_attack(void) {
                     &direction, &fish->pos.value, &target_position);
                 scale_v3(
                     &direction, &direction, distance / 10.0f);
-                gxVectCopy(&fish->pos_vel.value, &direction);
+                GX_VECT_COPY(&fish->pos_vel.value, &direction);
                 pdata->state_ticks = 10;
                 pdata->lifetime = 12;
                 return 1.0f;
@@ -1250,7 +1251,7 @@ static float p_fish_attack(void) {
                 pdata->state_ticks = 10;
                 scale_v3(&direction, &direction,
                          distance / (float)pdata->state_ticks);
-                gxVectCopy(&fish->pos_vel.value, &direction);
+                GX_VECT_COPY(&fish->pos_vel.value, &direction);
                 pdata->state = 0;
                 continue;
             case 4:
@@ -1271,7 +1272,7 @@ static float p_fish_attack(void) {
                 scale_v3(
                     forward, forward,
                     -(1.0f / (float)pdata->state_ticks));
-                gxVectCopy(&fish->pos_vel.value, forward);
+                GX_VECT_COPY(&fish->pos_vel.value, forward);
                 fish->pos_vel.value.y = 0.0f;
                 pdata->state = 5;
                 continue;
@@ -1283,7 +1284,7 @@ static float p_fish_attack(void) {
                 pdata->lifetime = pdata->state_ticks + 2;
                 scale_v3(&direction, &direction,
                          distance / (float)pdata->state_ticks);
-                gxVectCopy(&fish->pos_vel.value, &direction);
+                GX_VECT_COPY(&fish->pos_vel.value, &direction);
                 pdata->state = 6;
                 continue;
             case 6:
@@ -1380,8 +1381,7 @@ static float p_fish_attack_bloodsplat(void) {
         object->scale.value.z = 0.5f;
         uv_v3_to_v3(&direction, &effect_origin, &object->pos.value);
         v3_to_xy_ang(&object->ang.value, &direction);
-        splat.obj = object;
-        splat.instance = object->hdr.instance;
+        MK_LATCH_SET(splat.obj, splat.instance, object);
     }
 
     while (scale < 0.75f) {
@@ -1410,11 +1410,9 @@ void debug_create_axis_indicator(PlyrInfo* player, Vec* position) {
         object = load_model_from_slot(0, 0x1000C, 0x5001);
         if (object != 0) {
             if (player->plyr_num == 0) {
-                debug_p1_axis_item.obj = object;
-                debug_p1_axis_item.instance = object->hdr.instance;
+                MK_LATCH_SET(debug_p1_axis_item.obj, debug_p1_axis_item.instance, object);
             } else {
-                debug_p2_axis_item.obj = object;
-                debug_p2_axis_item.instance = object->hdr.instance;
+                MK_LATCH_SET(debug_p2_axis_item.obj, debug_p2_axis_item.instance, object);
             }
             insert_fgnd_mkobj(object);
         }
@@ -1486,8 +1484,10 @@ MkObj* cut_player_in_half(MkObj* player_object) {
         severed->flags.gravity_enabled = 1;
         severed->flags.angular_velocity_enabled = 1;
         severed->flags.rotation_enabled = 1;
-        player->pdata->severed_limbs[0xE].obj = severed;
-        player->pdata->severed_limbs[0xE].instance = severed->hdr.instance;
+        MK_LATCH_SET(
+            player->pdata->severed_limbs[0xE].obj,
+            player->pdata->severed_limbs[0xE].instance,
+            severed);
         return severed;
     }
     return 0;

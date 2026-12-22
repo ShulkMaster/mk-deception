@@ -25,8 +25,7 @@ typedef struct ReactionXferAddress {
 
 struct ReactionTransferPdata {
     MkHdr hdr;
-    MkProc* opponent_proc;
-    unsigned int opponent_proc_instance;
+    MkProcLatch opponent_proc;
     PlyrPdata* opponent_pdata;
     MkObj* opponent_obj;
 };

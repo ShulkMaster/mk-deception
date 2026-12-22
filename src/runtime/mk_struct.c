@@ -35,7 +35,7 @@ static void discard_mkptr(MkPtr* ptr) {
     destroy_mkptr(ptr);
 }
 
-MkHdr* get_mkhdr(void* vtbl, unsigned int size) {
+MkHdr* get_mkhdr(MkHdrVtable* vtbl, unsigned int size) {
     MkHdr* hdr;
 
     if (size <= 0x40U) {
@@ -354,7 +354,7 @@ void destroy_mkptr(MkPtr* ptr) {
         if (ptr->no_own == 0) {
             if (ptr->instance == hdr->instance) {
                 if (hdr->instance != 0) {
-                    hdr->typed_vtbl->destroy(hdr);
+                    hdr->vtbl->destroy(hdr);
                 }
             }
         }
