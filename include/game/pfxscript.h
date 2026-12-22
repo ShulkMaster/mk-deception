@@ -20,20 +20,20 @@ void create_multiemit_parametric_fx(struct PfxParametricEffectDescription* effec
 void create_parametric_fx(struct PfxParametricEffectDescription* effect, char* name);
 
 struct MkObj;
-void fx_bind_render_to_obj_bone(unsigned int handle, struct MkObj* object, int bone_index);
-void fx_bind_emitter_to_obj_bone(unsigned int handle, struct MkObj* object, int bone_index);
+void fx_bind_render_to_obj_bone(int handle, struct MkObj* object, int bone_index);
+void fx_bind_emitter_to_obj_bone(int handle, struct MkObj* object, int bone_index);
 
-unsigned int fx(const char* name);
-unsigned int fx_by_owner(const char* name, unsigned int owner);
-unsigned int fx_by_id(int effect_id, unsigned int owner);
-void fx_reset(unsigned int handle);
-void fx_reset_emit(unsigned int handle);
+int fx(const char* name);
+int fx_by_owner(const char* name, unsigned int owner);
+int fx_by_id(int effect_id, unsigned int owner);
+void fx_reset(int handle);
+void fx_reset_emit(int handle);
 void resume_effect(const char* name);
 void restart_effect(const char* name);
 void spawn_random_size(float* table);
 
-void fx_transfer(unsigned int handle, unsigned int owner);
-void fx_hide(unsigned int handle, int hidden);
+void fx_transfer(int handle, int transfer_handle);
+void fx_hide(int handle, int hidden);
 void update_fade_alpha(int color_field, int age_field, float start_time, float duration);
 void change_on_y_less_than_field(int field, int source);
 void enable_profiling(int enabled);
@@ -58,7 +58,7 @@ void set_drag_coefficient(float coefficient);
 void update_bounce(int field, int velocity_field, int bounce_count_field, float scale);
 void set_rotation(float angle, float variance);
 void create_y_mirror_effect(int priority);
-unsigned int fx2(unsigned int bank_handle, const char* name);
+int fx2(int bank_handle, const char* name);
 void set_bounding_radius(float radius);
 void initial_reflect(int field);
 void set_growth_coefficient(float coefficient);
@@ -81,7 +81,7 @@ void particle_size(float size);
 void emit_disc(int field, float x, float y, float z, float outer_radius);
 void face_y(void);
 void emit_value(int field, float value);
-void fx_disable_ztest(unsigned int handle, int disabled);
+void fx_disable_ztest(int handle, int disabled);
 void kill_at_plane(float plane);
 void update_add_constant_v3(int field, float x, float y, float z);
 void set_vertex_color(const struct PfxScriptColorRow* color);
@@ -109,8 +109,8 @@ void reset_effect_ppfx(MkPfx* effect);
 void pfxscript_initialize(void);
 void load_effect_bank_with_context(char* name, LoadBgndCtx* context);
 
-void fx_bind_render_to_sobj(unsigned int handle, MkSobj* object);
-void fx_get_v3(unsigned int handle, int field, Vec* value);
+void fx_bind_render_to_sobj(int handle, MkSobj* object);
+void fx_get_v3(int handle, int field, Vec* value);
 void update_lerp_color(
     int color_field, int age_field, float duration, int color_count,
     int first_color, struct PfxScriptColorRow* table);

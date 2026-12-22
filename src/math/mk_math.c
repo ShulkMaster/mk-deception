@@ -34,7 +34,7 @@ static inline float mk_inv_sqrt(float x) {
 #endif
 }
 
-int intersect_xz_lines(const Vec* p, const Vec* dir, Vec* out, float a, float b) {
+int intersect_xz_lines(const Vec* p, float a, const Vec* dir, float b, Vec* out) {
     float px;
     float pz;
     float dx;

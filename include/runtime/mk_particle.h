@@ -138,10 +138,11 @@ extern "C"
 void pfx_start_batch(void);
 void insert_PFXlist_in_transl_tree(void);
 void set_pfx_texture(PfxVm* vm, int handle, unsigned int art_oid);
+void pfx_clone_bind_render_to_obj(PfxClone* clone, MkObj* obj, int flag);
 MkObj* pfx_clone_bind_render_to_new_obj(PfxClone* clone, int object_type);
 void pfx_bind_emitter_num_to_obj_bone(MkPfx* pfx, MkObj* obj, unsigned int bone, int emitter);
-void pfx_bind_emitter_to_obj_bone(MkPfx* pfx, MkObj* obj, int bone);
-void pfx_bind_render_to_obj_bone(MkPfx* pfx, MkObj* obj, int bone);
+void pfx_bind_emitter_to_obj_bone(MkPfx* pfx, MkObj* obj, unsigned int bone);
+void pfx_bind_render_to_obj_bone(MkPfx* pfx, MkObj* obj, unsigned int bone);
 void pfx_bind_emitter_num_to_sobj(MkPfx* pfx, MkSobj* sobj, int flag, int emitter);
 void pfx_bind_emitter_to_sobj(MkPfx* pfx, MkSobj* sobj, int flag);
 void pfx_bind_render_to_sobj(MkPfx* pfx, MkSobj* sobj, int flag);
@@ -151,12 +152,12 @@ void pfx_bind_emitter_to_obj(MkPfx* pfx, MkObj* obj, int flag);
 void pfx_bind_emitter_num_to_obj(MkPfx* pfx, MkObj* obj, int flag, int emitter);
 void pfx_bind_render_to_obj(MkPfx* pfx, MkObj* obj, int flag);
 PfxClone* pfx_create_clone(MkPfx* pfx);
-MkPfx* pfx_from_handle(unsigned int handle);
-MkPfx* pfx_from_emitter(unsigned int handle);
+MkPfx* pfx_from_handle(int handle);
+MkPfx* pfx_from_emitter(int handle);
 #ifdef __cplusplus
 extern "C"
 #endif
-MkPfx* find_pfx_by_handle(unsigned int handle);
+MkPfx* find_pfx_by_handle(int handle);
 MkPfx* find_pfx_by_name_by_bankowner(const char* name, unsigned int owner);
 MkPfx* find_pfx_by_name(const char* name);
 void restart_effect_ppfx(MkPfx* effect);

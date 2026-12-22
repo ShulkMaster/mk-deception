@@ -89,8 +89,8 @@ typedef struct ChessPieceMovement {
 typedef struct ChessPieceRuntimeFields {
     unsigned int timers[1];
     Vec cell_offset;
-    unsigned int primary_effect;
-    unsigned int secondary_effect;
+    int primary_effect;
+    int secondary_effect;
     int queued_event;
     unsigned int event_time;
     unsigned int event_script;
@@ -143,8 +143,8 @@ typedef struct ChessCell {
     Vec position;
     ChessPiece* piece;
     MkObj* object;
-    unsigned int emitter;
-    unsigned int second_emitter;
+    int emitter;
+    int second_emitter;
     int square_type;
     union {
         unsigned int flags_word;
@@ -561,7 +561,7 @@ float p_mk_chess(void);
 int mk_chess_fetch_bp_num_based_on_pchr_num(unsigned int character_number);
 void mk_chess_launch_up(float vertical_speed, float gravity);
 void mk_chess_stop_me(void);
-MkObj* launch_fx_at_pos_with_obj( unsigned int effect, float x, float y, float z);
+MkObj* launch_fx_at_pos_with_obj(int effect, float x, float y, float z);
 void mk_chess_rotate_towards_cell(float x, float y, float step, int track_other, float offset);
 void mk_chess_piece_die(void);
 void mk_chess_piece_event_from_script(int);
@@ -593,7 +593,7 @@ void mk_chess_ani_to_frame_x(float target);
 void mk_chess_init_piece(int slot, int character);
 unsigned int mk_chess_request_piece_script_for_action(int action);
 int mk_chess_should_i_fall_down(void);
-MkObj* mk_chess_launch_fx_at_pos_with_obj_emit_based(unsigned int effect, float x, float y, float z);
+MkObj* mk_chess_launch_fx_at_pos_with_obj_emit_based(int effect, float x, float y, float z);
 void mk_chess_init_bgnd_for_fight_mode(void);
 void mk_chess_set_breaker_value(void);
 int mk_chess_did_the_king_just_lose(void);

@@ -15,7 +15,7 @@ extern Vec Zaxis;
 extern Quat identity_quat;
 extern MKMATRIX tmp_matrix;
 
-int intersect_xz_lines(const Vec* p, const Vec* dir, Vec* out, float a, float b);
+int intersect_xz_lines(const Vec* p, float a, const Vec* dir, float b, Vec* out);
 void parametric_ray_to_point(Vec* out, Vec* origin, Vec* dir, float t);
 int ray_cyl_intersection(const Vec* origin, const Vec* dir, const Vec* cyl_pos,
                          const Vec* cyl_axis, float radius, float* t_near, float* t_far);

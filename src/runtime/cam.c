@@ -120,7 +120,7 @@ static float p_move_widescreen_bars(void);
 static void look_at_interaction_target(Vec* target, int snap_angles);
 static void check_reverse_interaction_cam_targets(void);
 
-static inline void make_interaction_cyl_offset(Vec* cart, float angle, Vec* cyl);
+static void convert_cyl_coords_to_cart_coords(float angle, float height, float radius, Vec* cart);
 
 BezierCamera g_bezier_cam;
 static Vec cam_right_uv;
@@ -261,7 +261,6 @@ static float p_shake_camera(void);
 
 static float generic_victory_camera(void);
 
-static inline void reset_camera_motion(Vec* endpoint, float* initial_speed, float* final_speed);
 
 static inline void camera_copy_look_target(Vec* const target, const Vec* source) {
     Vec position;
@@ -339,47 +338,22 @@ static int move_to_game_position(Vec* target, float rate) {
 
 static Vec conversation_midpoint;
 
-static inline void interaction_camera_distance_squared(
-    Vec* delta, const Vec* position, const Vec* camera_position,
-    float* distance_squared) {
-    float x_squared;
-    float z_squared;
-
-    delta->x = position->x - camera_position->x;
-    delta->z = position->z - camera_position->z;
-    x_squared = delta->x * delta->x;
-    z_squared = delta->z * delta->z;
-    *distance_squared = x_squared + z_squared;
-}
-
-static inline void make_interaction_camera_position(
-    Vec* out, const Vec* midpoint, float angle, float height, float radius) {
-    Vec cyl;
-
-    cyl.y = radius;
-    cyl.z = height;
-    make_interaction_cyl_offset(out, angle, &cyl);
-    out->x += midpoint->x;
-    out->y += midpoint->y;
-    out->z += midpoint->z;
-}
-
 static int rotate_to_game_angle(Vec* angles, float rate, int snap) {
     MkObj* camera;
     Vec delta;
 
     RESOLVE_CAMERA_OBJ(camera);
     delta.x = angles->x - camera->ang.x;
-    if (delta.x > 3.1415927f) {
-        delta.x -= 6.2831855f;
-    } else if (delta.x < -3.1415927f) {
-        delta.x += 6.2831855f;
+    if (delta.x > PI) {
+        delta.x -= TWO_PI;
+    } else if (delta.x < -PI) {
+        delta.x += TWO_PI;
     }
     delta.y = angles->y - camera->ang.y;
-    if (delta.y > 3.1415927f) {
-        delta.y -= 6.2831855f;
-    } else if (delta.y < -3.1415927f) {
-        delta.y += 6.2831855f;
+    if (delta.y > PI) {
+        delta.y -= TWO_PI;
+    } else if (delta.y < -PI) {
+        delta.y += TWO_PI;
     }
     if (delta.x * delta.x + delta.y * delta.y < 1.0000001e-6f) {
         if (snap) {
@@ -408,14 +382,6 @@ static inline float camera_clamp(float value, float min, float max) {
     return value <= max ? value : max;
 }
 
-static inline void camera_place_orbit_position(Vec* position, Vec* center,
-                                               Vec* offset, float height) {
-    position->x = center->x + offset->x;
-    position->y = center->y + offset->y;
-    position->z = center->z + offset->z;
-    position->y = height;
-}
-
 static inline float camera_vector_length_sq(const Vec* vector) {
     return vector->x * vector->x + vector->y * vector->y +
            vector->z * vector->z;
@@ -424,9 +390,6 @@ static void prewake_camera(void);
 static void calc_frustum_vars(void);
 static void update_shake_matrix(void);
 static RwCamera* CameraCreate(int width, int height, int zbuffer);
-
-
-
 
 void turn_camera_on(void) {
     if (Camera == 0) {
@@ -455,33 +418,13 @@ MkProc* get_camera_proc(void) {
     return camera_info.proc;
 }
 
-static CameraPdata* get_mkpdata_camera(void);
+static MkProc* create_mkproc_camera(int pid, MkProcEntryFn entry, CameraPdata** pdata);
+static void get_players_midpoint(Vec* midpoint);
 
-int init_camera(void) {
-    int height;
-    MkProc* process;
-
-    RwCamera* camera;
-
-    memset(&camera_info, 0, sizeof(camera_info));
-    camera_speed = 0.05f;
-    cam_rot_speed = 0.05f;
-    if (Camera != 0) {
-        return 0;
-    }
-    height = screen_height;
-    camera = CameraCreate(screen_width, height, 1);
-    Camera = camera;
-    if (camera == 0) {
-        debug_error_message("Cannot create camera.");
-        return 0;
-    }
-
-    RwCameraSetNearClipPlane(camera, 0.25f);
-    RwCameraSetFarClipPlane(Camera, 125.0f);
+static void reset_camera_defaults(void) {
     if (Camera != 0) {
         CameraSize(Camera, 0,
-                   gxMathTan((3.1415927f * DEFAULT_FIELD_OF_VIEW) /
+                   gxMathTan((PI * DEFAULT_FIELD_OF_VIEW) /
                              360.0f),
                    DEFAULT_ASPECTRATIO);
         RwCameraSetProjection(Camera, 1);
@@ -491,6 +434,24 @@ int init_camera(void) {
         camera_obj->flags.rotation_enabled = 1;
         camera_obj->flags.gravity_enabled = 1;
     }
+}
+
+int init_camera(void) {
+    memset(&camera_info, 0, sizeof(camera_info));
+    camera_speed = 0.05f;
+    cam_rot_speed = 0.05f;
+    if (Camera != 0) {
+        return 0;
+    }
+    Camera = CameraCreate(screen_width, screen_height, 1);
+    if (Camera == 0) {
+        debug_error_message("Cannot create camera.");
+        return 0;
+    }
+
+    RwCameraSetNearClipPlane(Camera, 0.25f);
+    RwCameraSetFarClipPlane(Camera, 125.0f);
+    reset_camera_defaults();
     camera_obj = get_mkobj_frame(0x1003, rwCameraParentFrame(Camera));
     if (camera_obj != 0) {
         camera_item.obj = camera_obj;
@@ -502,10 +463,7 @@ int init_camera(void) {
         update_mkobj(camera_obj);
     }
 
-    process = get_mkproc_bigstack(mkproc_init_flags_for_animation());
-    camera_info.pdata = get_mkpdata_camera();
-    camera_info.proc = create_mkproc(0x1D, process, 0x5005,
-                                     p_camera_proc, &camera_info.pdata->hdr);
+    camera_info.proc = create_mkproc_camera(0x5005, p_camera_proc, &camera_info.pdata);
     camera_info.proc->pre_destroy = prewake_camera;
     camera_info.pdata->camera = Camera;
     zero_pdata_payload(sizeof(CameraPdata), &camera_info.pdata->hdr);
@@ -558,7 +516,7 @@ void xfer_camera(MkProcEntryFn entry, int reset_projection) {
         return;
     }
     if (Camera != 0) {
-        tan_half_fov = gxMathTan((3.1415927f * DEFAULT_FIELD_OF_VIEW) / 360.0f);
+        tan_half_fov = gxMathTan((PI * DEFAULT_FIELD_OF_VIEW) / 360.0f);
         CameraSize(Camera, 0, tan_half_fov, DEFAULT_ASPECTRATIO);
         RwCameraSetProjection(Camera, 1);
     }
@@ -676,9 +634,7 @@ void get_play_camera_position(Vec* position) {
     MkObj* camera;
     Vec camera_direction = {0.0f, 0.0f, 0.0f};
     Vec separation;
-    float midpoint_x;
-    float midpoint_y;
-    float midpoint_z;
+    Vec midpoint;
     float distance_squared;
     float player_distance;
     float half_span;
@@ -706,18 +662,7 @@ void get_play_camera_position(Vec* position) {
     half_span += g_game_info.plyr1.pdata->fighter_definition->definition
                      ->camera_distance_offset;
 
-    if (g_game_info.plyr0.mirror_a != 0 &&
-        g_game_info.plyr1.mirror_a != 0) {
-        midpoint_x =
-            0.5f * (g_game_info.plyr1.mirror_a->pos.value.x +
-                     g_game_info.plyr0.mirror_a->pos.value.x);
-        midpoint_y =
-            0.5f * (g_game_info.plyr1.mirror_a->pos.value.y +
-                     g_game_info.plyr0.mirror_a->pos.value.y);
-        midpoint_z =
-            0.5f * (g_game_info.plyr1.mirror_a->pos.value.z +
-                     g_game_info.plyr0.mirror_a->pos.value.z);
-    }
+    get_players_midpoint(&midpoint);
 
     inverse_distance = gxMathFastInvSqrt(distance_squared);
     separation.z *= inverse_distance;
@@ -730,10 +675,10 @@ void get_play_camera_position(Vec* position) {
 
     scaled_x = camera_direction.x * camera_distance;
     scaled_y = camera_direction.y * camera_distance;
-    position->x = midpoint_x + scaled_x;
+    position->x = midpoint.x + scaled_x;
     scaled_z = camera_direction.z * camera_distance;
-    position->y = midpoint_y + scaled_y;
-    position->z = midpoint_z + scaled_z;
+    position->y = midpoint.y + scaled_y;
+    position->z = midpoint.z + scaled_z;
     if (camera_distance < 3.8999999f) {
         position->y = 1.55f + camera->ground_colls_y;
     } else {
@@ -869,6 +814,17 @@ static void get_players_midpoint(Vec* midpoint) {
     }
 }
 
+static void get_play_camera_target(Vec* target) {
+    MkObj* camera;
+
+    if (g_game_info.plyr0.mirror_a != 0 &&
+        g_game_info.plyr1.mirror_a != 0) {
+        camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
+        get_players_midpoint(target);
+        target->y = 1.55f + camera->ground_colls_y - 3.0f * gxMathTan(0.1f);
+    }
+}
+
 void adj_cam_pos(void) {
     static Vec midpoint_to_cam_vector;
     static Vec cam_unit_vector = {0.0f, 0.0f, 1.0f};
@@ -917,7 +873,7 @@ void adj_cam_pos(void) {
             cam_unit_vector.y = -tightrope_perp_uv.y;
             cam_unit_vector.z = -tightrope_perp_uv.z;
             v3_to_xy_ang(&camera_info.pdata->target_ang, &cam_unit_vector);
-            camera_info.pdata->target_ang.y += 3.1415927f;
+            camera_info.pdata->target_ang.y += PI;
 
             desired_distance = camera_clamp(
                 1.03f * (0.75f + half_span) * field_of_view_ratio, 2.6f, 7.5f);
@@ -972,7 +928,7 @@ void adj_cam_pos(void) {
                 camera_info.pdata->target_pos.x = candidate.x;
                 camera_info.pdata->target_pos.y = candidate.y;
                 camera_info.pdata->target_pos.z = candidate.z;
-                camera_info.pdata->target_ang.y += 3.1415927f;
+                camera_info.pdata->target_ang.y += PI;
             }
         }
     }
@@ -991,7 +947,7 @@ void adj_cam_pos(void) {
         midpoint_to_cam_vector.z *= inverse_length;
         v3_to_xy_ang_high_freq(&camera_info.pdata->target_ang,
                                &midpoint_to_cam_vector);
-        camera_info.pdata->target_ang.y += 3.1415927f;
+        camera_info.pdata->target_ang.y += PI;
     }
 
     distance_divisor = last_camera_distance / 2.6f;
@@ -1026,6 +982,14 @@ static void destroy_mkpdata_camera(MkHdr* pdata) {
 
 void vdestroy_mkpdata_camera(MkHdr* pdata) {
     destroy_mkpdata_camera(pdata);
+}
+
+static MkProc* create_mkproc_camera(int pid, MkProcEntryFn entry, CameraPdata** pdata) {
+    MkProc* process;
+
+    process = get_mkproc_bigstack(mkproc_init_flags_for_animation());
+    *pdata = get_mkpdata_camera();
+    return create_mkproc(0x1D, process, pid, entry, &(*pdata)->hdr);
 }
 
 void CameraSize(RwCamera* camera, RwRect* rect, float view_window, float aspect_ratio) {
@@ -1267,8 +1231,8 @@ void look_at_target(Vec* target) {
     camera->ang.z = angle.z;
 }
 
-int move_to_end_point(const Vec* endpoint, float* initial_speed,
-                      float* final_speed, int reset, float time) {
+int move_to_end_point(const Vec* endpoint, float time, float* initial_speed,
+                      float* final_speed, int reset) {
     static unsigned int num_ticks = 0;
     static float desired_speed = 0.0f;
     static int initializing = 1;
@@ -1379,9 +1343,9 @@ int move_to_end_point(const Vec* endpoint, float* initial_speed,
     return 0;
 }
 
-int orbit_position_to_end_point(Vec* center, Vec* endpoint,
+int orbit_position_to_end_point(Vec* center, Vec* endpoint, float time,
                                 float* initial_speed, float* final_speed,
-                                float time, unsigned int direction, int reset) {
+                                unsigned int direction, int reset) {
     static unsigned int num_ticks = 0;
     static Vec swing_vector = {0.0f, 0.0f, 0.0f};
     static float desired_speed = 0.0f;
@@ -1409,6 +1373,7 @@ int orbit_position_to_end_point(Vec* center, Vec* endpoint,
     float dz;
     float radius_squared;
     float inverse_radius;
+    float height;
     float radius;
     float deceleration_sum = 0.0f;
     float absolute_angle_rotated;
@@ -1459,10 +1424,10 @@ int orbit_position_to_end_point(Vec* center, Vec* endpoint,
         angle = final_angles.y - initial_angles.y;
         if (angle < 0.0f) {
             if (direction == 1U) {
-                angle += 6.2831855f;
+                angle += TWO_PI;
             }
         } else if (direction == 0U) {
-            angle -= 6.2831855f;
+            angle -= TWO_PI;
         }
         if (*initial_speed == -1.0f && *final_speed == -1.0f) {
             desired_speed = angle / (float)num_ticks;
@@ -1483,7 +1448,7 @@ int orbit_position_to_end_point(Vec* center, Vec* endpoint,
         }
 
         if (*final_speed == -1.0f) {
-            decelerate_angle = 6.2831855f;
+            decelerate_angle = TWO_PI;
             final_speed_increment = 0.0f;
         } else {
             final_speed_increment =
@@ -1531,8 +1496,11 @@ int orbit_position_to_end_point(Vec* center, Vec* endpoint,
     swing_vector.y *= radius;
     swing_vector.z *= radius;
     rotate_xz(&swing_vector, &swing_vector, current_speed);
-    camera_place_orbit_position(&camera->pos.value, center, &swing_vector,
-        height_increment * angle_rotated + initial_height);
+    height = height_increment * angle_rotated + initial_height;
+    camera->pos.value.x = center->x + swing_vector.x;
+    camera->pos.value.y = center->y + swing_vector.y;
+    camera->pos.value.z = center->z + swing_vector.z;
+    camera->pos.value.y = height;
     return 0;
 }
 
@@ -1575,10 +1543,10 @@ static int radial_move_to_game_position(Vec* target_position,
     radius_delta = target_radius - current_radius;
     next_radius = current_radius + radius_delta * rate;
 
-    if (angle_delta < -3.1415927f) {
-        angle_delta += 6.2831855f;
-    } else if (angle_delta > 3.1415927f) {
-        angle_delta -= 6.2831855f;
+    if (angle_delta < -PI) {
+        angle_delta += TWO_PI;
+    } else if (angle_delta > PI) {
+        angle_delta -= TWO_PI;
     }
     next_angle = current_angle + angle_delta * rate;
     absolute_angle_delta = MK_FABS(angle_delta);
@@ -1608,24 +1576,13 @@ int intro_done(void) {
 }
 
 void skip_camera_intro(void) {
-    MkObj* camera;
     Vec position;
-    Vec endpoint;
-    float final_speed;
-    float initial_speed;
 
-    reset_camera_motion(&endpoint, &initial_speed, &final_speed);
+    reset_camera_paths();
     get_play_camera_position(&position);
     set_camera_position(&position);
 
-    if (g_game_info.plyr0.mirror_a != 0 &&
-        g_game_info.plyr1.mirror_a != 0) {
-        RESOLVE_CAMERA_OBJ(camera);
-        get_players_midpoint(&position);
-        position.y =
-            -(3.0f * gxMathTan(0.1f) -
-              (1.55f + camera->ground_colls_y));
-    }
+    get_play_camera_target(&position);
 
     look_at_target(&position);
     update_mkobj(camera_obj);
@@ -1988,14 +1945,7 @@ static void attract_glitch_move_gamecam(struct AttractCameraState* state) {
     Vec direction;
 
     get_play_camera_position(&state->current_position);
-    if (g_game_info.plyr0.mirror_a != 0 &&
-        g_game_info.plyr1.mirror_a != 0) {
-        camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
-        get_players_midpoint(&state->target_position);
-        state->target_position.y =
-            -((3.0f * gxMathTan(0.1f)) -
-              (1.55f + camera->ground_colls_y));
-    }
+    get_play_camera_target(&state->target_position);
 
     direction.x = state->target_position.x - state->current_position.x;
     direction.y = state->target_position.y - state->current_position.y;
@@ -2172,29 +2122,6 @@ void camera_set_custom_camera_movement_flag(int enabled) {
     scripted_camera_data.custom_movement = enabled;
 }
 
-static inline void camera_init_reverse_offsets(
-    Vec* offset, Vec* reverse_x, Vec* reverse_z,
-    const Vec* source) {
-    float z;
-    float y;
-    float x;
-
-    x = source->x;
-    y = source->y;
-    z = source->z;
-    offset->x = x;
-    offset->y = y;
-    offset->z = z;
-    reverse_x->x = x;
-    reverse_x->y = y;
-    reverse_x->z = z;
-    reverse_z->x = x;
-    reverse_z->y = y;
-    reverse_z->z = z;
-    reverse_x->x = -x;
-    reverse_z->z = -z;
-}
-
 void camera_check_reverse_move_offset(int expected_mask, int skip_mask) {
     int reverse_x = 0;
     int reverse_z = 0;
@@ -2206,9 +2133,17 @@ void camera_check_reverse_move_offset(int expected_mask, int skip_mask) {
     Vec world_offset;
     float original_distance;
 
-    camera_init_reverse_offsets(
-        &offset, &reverse_x_offset, &reverse_z_offset,
-        &scripted_camera_data.movement_offset);
+    offset.x = scripted_camera_data.movement_offset.x;
+    offset.y = scripted_camera_data.movement_offset.y;
+    offset.z = scripted_camera_data.movement_offset.z;
+    reverse_x_offset.x = scripted_camera_data.movement_offset.x;
+    reverse_x_offset.y = scripted_camera_data.movement_offset.y;
+    reverse_x_offset.z = scripted_camera_data.movement_offset.z;
+    reverse_z_offset.x = scripted_camera_data.movement_offset.x;
+    reverse_z_offset.y = scripted_camera_data.movement_offset.y;
+    reverse_z_offset.z = scripted_camera_data.movement_offset.z;
+    reverse_x_offset.x = -reverse_x_offset.x;
+    reverse_z_offset.z = -reverse_z_offset.z;
     if (scripted_camera_data.movement_focus != 0) {
         v3_x_mat_add_v3(
             &world_offset, &offset,
@@ -2263,8 +2198,8 @@ void camera_check_reverse_move_offset(int expected_mask, int skip_mask) {
         scripted_camera_data.glitch = 1;
         _mkproc_sleep_ticks = 1.0f;
         mkproc_sleep();
-        scripted_camera_data.movement_mode = 0;
-        scripted_camera_data.look_mode = 0;
+        scripted_camera_data.movement_mode = CAMERA_MOVE_NONE;
+        scripted_camera_data.look_mode = CAMERA_LOOK_NONE;
     }
 }
 
@@ -2416,7 +2351,7 @@ void camera_setup_radial_sweep(float travel_time, float rotation_step,
 void camera_setup_radial_position(float distance, float angle,
                                   float height) {
     if (scripted_camera_data.mirror != 0) {
-        angle = 6.2831855f - angle;
+        angle = TWO_PI - angle;
         angle = norm_angle_inline(angle);
     }
     scripted_camera_data.center_of_rotation.z = angle;
@@ -2426,7 +2361,7 @@ void camera_setup_radial_position(float distance, float angle,
 
 void camera_setup_tightrope_angle_offset(float height, float angle) {
     if (scripted_camera_data.mirror != 0) {
-        angle = 6.2831855f - angle;
+        angle = TWO_PI - angle;
         angle = norm_angle_inline(angle);
     }
     scripted_camera_data.lookat_offset.x = height;
@@ -2503,7 +2438,6 @@ void camera_unpause_player(void) {
 }
 
 void camera_special_function(int function) {
-    MkObj* camera;
     Vec player_delta;
     Vec position;
     Vec side;
@@ -2553,13 +2487,7 @@ void camera_special_function(int function) {
     case 4:
         get_play_camera_position(&position);
         set_camera_position(&position);
-        if (g_game_info.plyr0.mirror_a != 0 &&
-            g_game_info.plyr1.mirror_a != 0) {
-            camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
-            get_players_midpoint(&position);
-            position.y = -((3.0f * gxMathTan(0.1f)) -
-                           (1.55f + camera->ground_colls_y));
-        }
+        get_play_camera_target(&position);
         look_at_target(&position);
         turn_camera_off();
         _mkproc_sleep_ticks = 1.0f;
@@ -2603,9 +2531,9 @@ float p_scripted_camera(void) {
 
         focus = scripted_camera_data.movement_focus;
         switch (scripted_camera_data.movement_mode) {
-        case 0:
+        case CAMERA_MOVE_NONE:
             break;
-        case 1:
+        case CAMERA_MOVE_FOCUS_OFFSET_FIXED_Y:
             target_position.x =
                 focus->pos.value.x + scripted_camera_data.movement_offset.x;
             target_position.y =
@@ -2614,7 +2542,7 @@ float p_scripted_camera(void) {
                 focus->pos.value.z + scripted_camera_data.movement_offset.z;
             target_position.y = scripted_camera_data.movement_offset.y;
             break;
-        case 2:
+        case CAMERA_MOVE_FOCUS_OFFSET:
             target_position.x =
                 focus->pos.value.x + scripted_camera_data.movement_offset.x;
             target_position.y =
@@ -2622,7 +2550,7 @@ float p_scripted_camera(void) {
             target_position.z =
                 focus->pos.value.z + scripted_camera_data.movement_offset.z;
             break;
-        case 3:
+        case CAMERA_MOVE_FOCUS_DIRECTION:
             rotate_xz(&target_position, &scripted_camera_data.focus_direction,
                       scripted_camera_data.center_of_rotation.z);
             target_position.x *= scripted_camera_data.center_of_rotation.y;
@@ -2633,23 +2561,23 @@ float p_scripted_camera(void) {
             target_position.z += focus->pos.value.z;
             target_position.y = scripted_camera_data.movement_offset.y;
             break;
-        case 4:
+        case CAMERA_MOVE_POINT:
             target_position.x = scripted_camera_data.movement_offset.x;
             target_position.y = scripted_camera_data.movement_offset.y;
             target_position.z = scripted_camera_data.movement_offset.z;
             break;
-        case 5:
+        case CAMERA_MOVE_FOCUS_LOCAL:
             v3_x_mat_add_v3(&target_position,
                             &scripted_camera_data.movement_offset,
                             focus->field_24, &focus->pos.value);
             break;
-        case 6:
+        case CAMERA_MOVE_FOCUS_LOCAL_FIXED_Y:
             v3_x_mat_add_v3(&target_position,
                             &scripted_camera_data.movement_offset,
                             focus->field_24, &focus->pos.value);
             target_position.y = scripted_camera_data.movement_offset.y;
             break;
-        case 7:
+        case CAMERA_MOVE_RADIAL_SWEEP:
             rotate_xz(&scripted_camera_data.movement.radial_vector,
                       &scripted_camera_data.movement.radial_vector,
                       scripted_camera_data.radial.radial_step);
@@ -2665,45 +2593,45 @@ float p_scripted_camera(void) {
 
         focus = scripted_camera_data.lookat_focus;
         switch (scripted_camera_data.look_mode) {
-        case 0:
+        case CAMERA_LOOK_NONE:
             break;
-        case 1:
-        case 2:
+        case CAMERA_LOOK_ANGLES:
+        case CAMERA_LOOK_ANGLES_SNAP:
             target_angles.x = scripted_camera_data.lookat_offset.x;
             target_angles.y = scripted_camera_data.lookat_offset.y;
             target_angles.z = scripted_camera_data.lookat_offset.z;
             break;
-        case 4:
+        case CAMERA_LOOK_POINT:
             look_target.x = scripted_camera_data.lookat_offset.x;
             look_target.y = scripted_camera_data.lookat_offset.y;
             look_target.z = scripted_camera_data.lookat_offset.z;
             break;
-        case 5:
-        case 6:
+        case CAMERA_LOOK_FOCUS:
+        case CAMERA_LOOK_FOCUS_SNAP:
             look_target.x = focus->pos.value.x;
             look_target.y = focus->pos.value.y;
             look_target.z = focus->pos.value.z;
             break;
-        case 7:
-        case 8:
+        case CAMERA_LOOK_FOCUS_FIXED_Y:
+        case CAMERA_LOOK_FOCUS_FIXED_Y_SNAP:
             look_target.x = focus->pos.value.x;
             look_target.y = focus->pos.value.y;
             look_target.z = focus->pos.value.z;
             look_target.y = scripted_camera_data.lookat_offset.y;
             break;
-        case 9:
+        case CAMERA_LOOK_FOCUS_LOCAL:
             v3_x_mat_add_v3(&look_target,
                             &scripted_camera_data.lookat_offset,
                             focus->field_24, &focus->pos.value);
             break;
-        case 3:
+        case CAMERA_LOOK_FOCUS_ANGLE:
             target_angles.y = scripted_camera_data.focus_angle +
                               scripted_camera_data.lookat_offset.y;
             target_angles.x = scripted_camera_data.lookat_offset.x;
             break;
         }
 
-        if (scripted_camera_data.movement_mode != 0) {
+        if (scripted_camera_data.movement_mode != CAMERA_MOVE_NONE) {
             if (scripted_camera_data.glitch != 0) {
                 set_camera_position(&target_position);
                 scripted_camera_data.pos_move_done = 1;
@@ -2715,8 +2643,8 @@ float p_scripted_camera(void) {
                     target_position.x = collision_point.x;
                     target_position.y = collision_point.y;
                     target_position.z = collision_point.z;
-                    scripted_camera_data.movement_mode = 0;
-                    scripted_camera_data.look_mode = 0;
+                    scripted_camera_data.movement_mode = CAMERA_MOVE_NONE;
+                    scripted_camera_data.look_mode = CAMERA_LOOK_NONE;
                 }
                 if (scripted_camera_data.custom_movement != 0) {
                     if (scripted_camera_data.radial.radial_movement != 0) {
@@ -2724,16 +2652,16 @@ float p_scripted_camera(void) {
                             orbit_position_to_end_point(
                                 &scripted_camera_data.center_of_rotation,
                                 &target_position,
+                                scripted_camera_data.movement.travel.travel_time,
                                 &scripted_camera_data.movement.travel.initial_speed,
                                 &scripted_camera_data.final_speed,
-                                scripted_camera_data.movement.travel.travel_time,
                                 scripted_camera_data.movement.travel.rotation_direction, 0);
                     } else {
                         scripted_camera_data.pos_move_done = move_to_end_point(
                             &target_position,
+                            scripted_camera_data.movement.travel.travel_time,
                             &scripted_camera_data.movement.travel.initial_speed,
-                            &scripted_camera_data.final_speed, 0,
-                            scripted_camera_data.movement.travel.travel_time);
+                            &scripted_camera_data.final_speed, 0);
                     }
                 } else {
                     scripted_camera_data.pos_move_done =
@@ -2744,23 +2672,23 @@ float p_scripted_camera(void) {
             }
         }
 
-        if (scripted_camera_data.look_mode != 0) {
-            if (scripted_camera_data.look_mode == 3 ||
-                scripted_camera_data.look_mode == 1 ||
-                scripted_camera_data.look_mode == 2) {
+        if (scripted_camera_data.look_mode != CAMERA_LOOK_NONE) {
+            if (scripted_camera_data.look_mode == CAMERA_LOOK_FOCUS_ANGLE ||
+                scripted_camera_data.look_mode == CAMERA_LOOK_ANGLES ||
+                scripted_camera_data.look_mode == CAMERA_LOOK_ANGLES_SNAP) {
                 if (scripted_camera_data.glitch != 0) {
                     set_camera_angle(&target_angles);
                     scripted_camera_data.ang_move_done = 1;
                 } else {
-                    int snap_angles = scripted_camera_data.look_mode == 2;
+                    int snap_angles = scripted_camera_data.look_mode == CAMERA_LOOK_ANGLES_SNAP;
                     scripted_camera_data.ang_move_done =
                         rotate_to_game_angle(
                             &target_angles, scripted_camera_data.rotation_rate,
                             snap_angles);
                 }
             } else if (scripted_camera_data.glitch != 0 ||
-                       scripted_camera_data.look_mode == 8 ||
-                       scripted_camera_data.look_mode == 6) {
+                       scripted_camera_data.look_mode == CAMERA_LOOK_FOCUS_FIXED_Y_SNAP ||
+                       scripted_camera_data.look_mode == CAMERA_LOOK_FOCUS_SNAP) {
                 look_at_target(&look_target);
             } else {
                 if (scripted_camera_data.custom_movement != 0) {
@@ -2813,7 +2741,7 @@ static float p_run_camera_script(void) {
         if (Camera != 0) {
             CameraSize(
                 Camera, 0,
-                gxMathTan((3.1415927f * DEFAULT_FIELD_OF_VIEW) / 360.0f),
+                gxMathTan((PI * DEFAULT_FIELD_OF_VIEW) / 360.0f),
                 DEFAULT_ASPECTRATIO);
             RwCameraSetProjection(Camera, 1);
         }
@@ -2856,7 +2784,7 @@ void run_camera_script(
             if (Camera != 0) {
                 CameraSize(
                     Camera, 0,
-                    gxMathTan((3.1415927f * DEFAULT_FIELD_OF_VIEW) / 360.0f),
+                    gxMathTan((PI * DEFAULT_FIELD_OF_VIEW) / 360.0f),
                     DEFAULT_ASPECTRATIO);
                 RwCameraSetProjection(Camera, 1);
             }
@@ -2878,7 +2806,7 @@ void camera_exit_script(void) {
         xfer_proc(camera_info.proc, restore_fn);
         if (Camera != 0) {
             CameraSize(Camera, 0,
-                       gxMathTan((3.1415927f * DEFAULT_FIELD_OF_VIEW) / 360.0f),
+                       gxMathTan((PI * DEFAULT_FIELD_OF_VIEW) / 360.0f),
                        DEFAULT_ASPECTRATIO);
             RwCameraSetProjection(Camera, 1);
         }
@@ -3039,28 +2967,28 @@ static float p_special_move_cam(void) {
 
     delta_ang_x = target_angles.x -
         (start_ang_x = camera->ang.x);
-    if (delta_ang_x > 3.1415927f) {
-        delta_ang_x -= 6.2831855f;
-    } else if (delta_ang_x < -3.1415927f) {
-        delta_ang_x += 6.2831855f;
+    if (delta_ang_x > PI) {
+        delta_ang_x -= TWO_PI;
+    } else if (delta_ang_x < -PI) {
+        delta_ang_x += TWO_PI;
     }
     delta_ang_y = target_angles.y -
         (start_ang_y = camera->ang.y);
-    if (delta_ang_y > 3.1415927f) {
-        delta_ang_y -= 6.2831855f;
-    } else if (delta_ang_y < -3.1415927f) {
-        delta_ang_y += 6.2831855f;
+    if (delta_ang_y > PI) {
+        delta_ang_y -= TWO_PI;
+    } else if (delta_ang_y < -PI) {
+        delta_ang_y += TWO_PI;
     }
     delta_ang_z = target_angles.z -
         (start_ang_z = camera->ang.z);
-    if (delta_ang_z > 3.1415927f) {
-        delta_ang_z -= 6.2831855f;
-    } else if (delta_ang_z < -3.1415927f) {
-        delta_ang_z += 6.2831855f;
+    if (delta_ang_z > PI) {
+        delta_ang_z -= TWO_PI;
+    } else if (delta_ang_z < -PI) {
+        delta_ang_z += TWO_PI;
     }
 
     phase = 0.0f;
-    phase_step = 3.1415927f * (1.0f / (float)smc_data.ease_ticks);
+    phase_step = PI * (1.0f / (float)smc_data.ease_ticks);
     do {
         if (smc_data.ease_ticks != 0) {
             phase += phase_step;
@@ -3145,43 +3073,24 @@ void special_move_cam_end(void) {
     xfer_camera(p_camera_proc, 1);
 }
 
-static inline void reset_camera_motion(Vec* endpoint, float* initial_speed, float* final_speed) {
-    *initial_speed = 0.0f;
-    *final_speed = 0.0f;
-    *endpoint = (Vec){0.0f, 0.0f, 0.0f};
-    move_to_end_point(endpoint, initial_speed, final_speed, 1, 0.0f);
-    orbit_position_to_end_point(0, 0, initial_speed, final_speed, 0.0f, 1, 1);
-}
-
 void reset_camera_paths(void) {
-    float initial_speed;
-    float final_speed;
-    Vec endpoint;
+    float initial_speed = 0.0f;
+    float final_speed = 0.0f;
+    Vec endpoint = {0.0f, 0.0f, 0.0f};
 
-    reset_camera_motion(&endpoint, &initial_speed, &final_speed);
-}
-
-static inline void make_interaction_orbit_offset(Vec* out, float angle,
-                                                 float height,
-                                                 float radius) {
-    Vec cyl;
-
-    cyl.y = radius;
-    cyl.z = height;
-    make_interaction_cyl_offset(out, angle, &cyl);
+    move_to_end_point(&endpoint, 0.0f, &initial_speed, &final_speed, 1);
+    orbit_position_to_end_point(0, 0, 0.0f, &initial_speed, &final_speed, 1, 1);
 }
 
 int interaction_cam_glitched(void) {
     return g_ic_data.glitched;
 }
 
-static inline void make_interaction_cyl_offset(Vec* cart, float angle, Vec* cyl) {
+static void convert_cyl_coords_to_cart_coords(float angle, float height, float radius, Vec* cart) {
     Vec unit_z = {0.0f, 0.0f, 1.0f};
     float length_squared;
     float inverse_length;
-    float radius;
 
-    radius = cyl->y;
     rotate_xz(cart, &unit_z, angle);
     length_squared = cart->x * cart->x + cart->z * cart->z;
     inverse_length = gxMathFastInvSqrt(length_squared);
@@ -3189,24 +3098,19 @@ static inline void make_interaction_cyl_offset(Vec* cart, float angle, Vec* cyl)
     cart->z *= inverse_length;
     cart->x *= radius;
     cart->z *= radius;
-    cart->y = cyl->z;
+    cart->y = height;
 }
 
-static void convert_cyl_coords_to_cart_coords(Vec* cart, Vec* cyl) {
-    make_interaction_cyl_offset(cart, cyl->x, cyl);
-}
-
-static void convert_cart_coords_to_cyl_coords(Vec* cart, Vec* origin, float* angle, float* radius, float* height) {
+static void convert_cart_coords_to_cyl_coords(Vec* cart, Vec* origin, float* angle, float* height, float* radius) {
     Vec offset;
-    float yaw;
 
     offset.x = cart->x - origin->x;
     offset.y = cart->y - origin->y;
     offset.z = cart->z - origin->z;
-    yaw = gxMathArcTanYX(offset.x, offset.z);
-    *radius = gxMathFastSqrt(offset.x * offset.x + offset.z * offset.z);
-    *angle = yaw - conversation_interaction_angle;
+    *angle = gxMathArcTanYX(offset.x, offset.z);
     *height = offset.y;
+    *radius = offset.x * offset.x + offset.z * offset.z;
+    *radius = gxMathFastSqrt(*radius);
 }
 
 static float get_interaction_angle(void) {
@@ -3252,19 +3156,6 @@ static void get_interaction_midpoint(Vec* midpoint) {
     }
 }
 
-static inline void interaction_camera_collision_origin(
-    Vec* origin, const MkObj* camera, const MkObj* target) {
-    if (g_ic_data.glitched != 0) {
-        origin->x = target->pos.value.x;
-        origin->y = target->pos.value.y;
-        origin->z = target->pos.value.z;
-    } else {
-        origin->x = camera->pos.value.x;
-        origin->y = camera->pos.value.y;
-        origin->z = camera->pos.value.z;
-    }
-}
-
 static void check_reverse_interaction_cam_targets(void) {
     MkObj* hero;
     const MkObj* target;
@@ -3297,13 +3188,13 @@ static void check_reverse_interaction_cam_targets(void) {
 
         if (konquest_pdata->conversation_mode_b == 2) {
             collision_target = target;
-            g_ic_data.camera_yaw_offset += 3.1415927f;
-            g_ic_data.look_yaw_offset += 3.1415927f;
+            g_ic_data.camera_yaw_offset += PI;
+            g_ic_data.look_yaw_offset += PI;
         }
         if (g_ic_data.reversed != 0) {
             g_ic_data.camera_yaw_offset =
-                6.2831855f - g_ic_data.camera_yaw_offset;
-            g_ic_data.look_yaw_offset = 6.2831855f - g_ic_data.look_yaw_offset;
+                TWO_PI - g_ic_data.camera_yaw_offset;
+            g_ic_data.look_yaw_offset = TWO_PI - g_ic_data.look_yaw_offset;
         }
         g_ic_data.camera_yaw_offset =
             norm_angle_inline(g_ic_data.camera_yaw_offset);
@@ -3316,24 +3207,20 @@ static void check_reverse_interaction_cam_targets(void) {
             float angle;
 
             angle = conversation_interaction_angle + g_ic_data.camera_yaw_offset;
-            make_interaction_orbit_offset(
-                &candidate_0, angle,
-                g_ic_data.camera_height, g_ic_data.camera_radius);
+            convert_cyl_coords_to_cart_coords(
+                angle, g_ic_data.camera_height, g_ic_data.camera_radius, &candidate_0);
             angle = conversation_interaction_angle +
-                    (6.2831855f - g_ic_data.camera_yaw_offset);
-            make_interaction_orbit_offset(
-                &candidate_1, angle,
-                g_ic_data.camera_height, g_ic_data.camera_radius);
+                    (TWO_PI - g_ic_data.camera_yaw_offset);
+            convert_cyl_coords_to_cart_coords(
+                angle, g_ic_data.camera_height, g_ic_data.camera_radius, &candidate_1);
             angle = conversation_interaction_angle +
-                    (3.1415927f - g_ic_data.camera_yaw_offset);
-            make_interaction_orbit_offset(
-                &candidate_2, angle,
-                g_ic_data.camera_height, g_ic_data.camera_radius);
+                    (PI - g_ic_data.camera_yaw_offset);
+            convert_cyl_coords_to_cart_coords(
+                angle, g_ic_data.camera_height, g_ic_data.camera_radius, &candidate_2);
             angle = conversation_interaction_angle +
-                    (3.1415927f + g_ic_data.camera_yaw_offset);
-            make_interaction_orbit_offset(
-                &candidate_3, angle,
-                g_ic_data.camera_height, g_ic_data.camera_radius);
+                    (PI + g_ic_data.camera_yaw_offset);
+            convert_cyl_coords_to_cart_coords(
+                angle, g_ic_data.camera_height, g_ic_data.camera_radius, &candidate_3);
 
             candidate_0.x += conversation_midpoint.x;
             candidate_0.z += conversation_midpoint.z;
@@ -3347,28 +3234,32 @@ static void check_reverse_interaction_cam_targets(void) {
             camera_yaw = g_ic_data.camera_yaw_offset;
             look_yaw = g_ic_data.look_yaw_offset;
 
-            interaction_camera_distance_squared(
-                &camera_delta, &candidate_0, &camera->pos.value, &best_distance);
+            camera_delta.x = candidate_0.x - camera->pos.value.x;
+            camera_delta.z = candidate_0.z - camera->pos.value.z;
+            best_distance = camera_delta.x * camera_delta.x + camera_delta.z * camera_delta.z;
 
-            interaction_camera_distance_squared(
-                &camera_delta, &candidate_2, &camera->pos.value, &distance);
+            camera_delta.x = candidate_2.x - camera->pos.value.x;
+            camera_delta.z = candidate_2.z - camera->pos.value.z;
+            distance = camera_delta.x * camera_delta.x + camera_delta.z * camera_delta.z;
             if (distance < best_distance) {
                 best_distance = distance;
                 selection = 2;
             }
-            interaction_camera_distance_squared(
-                &camera_delta, &candidate_3, &camera->pos.value, &distance);
+            camera_delta.x = candidate_3.x - camera->pos.value.x;
+            camera_delta.z = candidate_3.z - camera->pos.value.z;
+            distance = camera_delta.x * camera_delta.x + camera_delta.z * camera_delta.z;
             if (distance < best_distance) {
                 best_distance = distance;
                 selection = 3;
             }
-            interaction_camera_distance_squared(
-                &camera_delta, &candidate_1, &camera->pos.value, &distance);
+            camera_delta.x = candidate_1.x - camera->pos.value.x;
+            camera_delta.z = candidate_1.z - camera->pos.value.z;
+            distance = camera_delta.x * camera_delta.x + camera_delta.z * camera_delta.z;
             if (distance < best_distance) {
                 selection = 1;
                 g_ic_data.reversed = 1;
-                camera_yaw = 6.2831855f - g_ic_data.camera_yaw_offset;
-                look_yaw = 6.2831855f - g_ic_data.look_yaw_offset;
+                camera_yaw = TWO_PI - g_ic_data.camera_yaw_offset;
+                look_yaw = TWO_PI - g_ic_data.look_yaw_offset;
             }
             g_ic_data.camera_yaw_offset =
                 norm_angle_inline(camera_yaw);
@@ -3380,23 +3271,43 @@ static void check_reverse_interaction_cam_targets(void) {
             }
         }
 
-        make_interaction_camera_position(
-            &candidate_0, &conversation_midpoint,
+        convert_cyl_coords_to_cart_coords(
             g_ic_data.camera_yaw_offset + conversation_interaction_angle,
-            g_ic_data.camera_height, g_ic_data.camera_radius);
-        interaction_camera_collision_origin(&candidate_1, camera, collision_target);
+            g_ic_data.camera_height, g_ic_data.camera_radius, &candidate_0);
+        candidate_0.x += conversation_midpoint.x;
+        candidate_0.y += conversation_midpoint.y;
+        candidate_0.z += conversation_midpoint.z;
+        if (g_ic_data.glitched != 0) {
+            candidate_1.x = collision_target->pos.value.x;
+            candidate_1.y = collision_target->pos.value.y;
+            candidate_1.z = collision_target->pos.value.z;
+        } else {
+            candidate_1.x = camera->pos.value.x;
+            candidate_1.y = camera->pos.value.y;
+            candidate_1.z = camera->pos.value.z;
+        }
         if (collide_segment_against_global_collision_list(
                 &candidate_1, &candidate_0, &camera_delta, 0x10002) == 0) {
             return;
         }
 
-        g_ic_data.camera_yaw_offset = 6.2831855f - g_ic_data.camera_yaw_offset;
-        g_ic_data.look_yaw_offset = 6.2831855f - g_ic_data.look_yaw_offset;
-        make_interaction_camera_position(
-            &candidate_0, &conversation_midpoint,
+        g_ic_data.camera_yaw_offset = TWO_PI - g_ic_data.camera_yaw_offset;
+        g_ic_data.look_yaw_offset = TWO_PI - g_ic_data.look_yaw_offset;
+        convert_cyl_coords_to_cart_coords(
             g_ic_data.camera_yaw_offset + conversation_interaction_angle,
-            g_ic_data.camera_height, g_ic_data.camera_radius);
-        interaction_camera_collision_origin(&candidate_1, camera, collision_target);
+            g_ic_data.camera_height, g_ic_data.camera_radius, &candidate_0);
+        candidate_0.x += conversation_midpoint.x;
+        candidate_0.y += conversation_midpoint.y;
+        candidate_0.z += conversation_midpoint.z;
+        if (g_ic_data.glitched != 0) {
+            candidate_1.x = collision_target->pos.value.x;
+            candidate_1.y = collision_target->pos.value.y;
+            candidate_1.z = collision_target->pos.value.z;
+        } else {
+            candidate_1.x = camera->pos.value.x;
+            candidate_1.y = camera->pos.value.y;
+            candidate_1.z = camera->pos.value.z;
+        }
         if (collide_segment_against_global_collision_list(
                 &candidate_1, &candidate_0, &camera_delta, 0x10002) != 0) {
             g_ic_data.blocked = 1;
@@ -3433,22 +3344,22 @@ static void look_at_interaction_target(Vec* target, int snap_angles) {
         camera->ang.z = target_angles.z;
     } else {
         delta.x = target_angles.x - camera->ang.x;
-        if (delta.x > 3.1415927f) {
-            delta.x -= 6.2831855f;
-        } else if (delta.x < -3.1415927f) {
-            delta.x += 6.2831855f;
+        if (delta.x > PI) {
+            delta.x -= TWO_PI;
+        } else if (delta.x < -PI) {
+            delta.x += TWO_PI;
         }
         delta.y = target_angles.y - camera->ang.y;
-        if (delta.y > 3.1415927f) {
-            delta.y -= 6.2831855f;
-        } else if (delta.y < -3.1415927f) {
-            delta.y += 6.2831855f;
+        if (delta.y > PI) {
+            delta.y -= TWO_PI;
+        } else if (delta.y < -PI) {
+            delta.y += TWO_PI;
         }
         delta.z = target_angles.z - camera->ang.z;
-        if (delta.z > 3.1415927f) {
-            delta.z -= 6.2831855f;
-        } else if (delta.z < -3.1415927f) {
-            delta.z += 6.2831855f;
+        if (delta.z > PI) {
+            delta.z -= TWO_PI;
+        } else if (delta.z < -PI) {
+            delta.z += TWO_PI;
         }
         camera->ang.x = 0.1f * delta.x + camera->ang.x;
         camera->ang.y = 0.1f * delta.y + camera->ang.y;
@@ -3456,51 +3367,31 @@ static void look_at_interaction_target(Vec* target, int snap_angles) {
     }
 }
 
-static inline void make_interaction_look_target(Vec* out) {
-    float radius;
-    float height;
-    float yaw;
-    Vec cyl;
-
-    radius = g_ic_data.look_radius;
-    height = g_ic_data.look_height;
-    yaw = g_ic_data.look_yaw_offset + conversation_interaction_angle;
-    cyl.y = radius;
-    cyl.z = height;
-    make_interaction_cyl_offset(out, yaw, &cyl);
-    out->x += conversation_midpoint.x;
-    out->y += conversation_midpoint.y;
-    out->z += conversation_midpoint.z;
-}
-
 static float p_interaction_cam(void) {
-    MkObj* entry_camera;
-    MkObj* active_camera;
+    MkObj* camera;
     Vec hit_point;
-    Vec desired_camera_position;
+    Vec camera_position;
     Vec look_target;
-    Vec entry_offset;
-    Vec cyl;
-    float entry_radius;
-    float entry_relative_yaw;
+    float start_yaw;
+    float start_height;
+    float start_radius;
+    float yaw;
+    float height;
+    float radius;
     float ease_step;
     float ease_phase;
-    float yaw_delta;
-    float camera_yaw;
-    float camera_height;
-    float camera_radius;
     float blend;
+    int fixed_yaw;
     int snap_angles;
     int track_targets;
-    int fixed_camera_yaw;
 
     track_targets = g_ic_data.created_process;
     check_reverse_interaction_cam_targets();
     g_ic_data.created_process = 0;
     snap_angles = g_ic_data.ticks == 1;
-    entry_camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
+    RESOLVE_CAMERA_OBJ(camera);
 
-    if (entry_camera == 0) {
+    if (camera == 0) {
         return -1.0f;
     }
     if (g_ic_data.blocked != 0) {
@@ -3510,16 +3401,24 @@ static float p_interaction_cam(void) {
         }
     }
 
+    ease_step = PI * (1.0f / (float)g_ic_data.ticks);
     ease_phase = 0.0f;
-    ease_step = 3.1415927f * (1.0f / (float)g_ic_data.ticks);
-    convert_cart_coords_to_cyl_coords(&entry_camera->pos.value, &conversation_midpoint,
-                                      &entry_relative_yaw, &entry_radius, &entry_offset.y);
-    entry_relative_yaw = norm_angle_inline(entry_relative_yaw);
+    convert_cart_coords_to_cyl_coords(&camera->pos.value, &conversation_midpoint,
+                                      &start_yaw, &start_height, &start_radius);
+    start_yaw -= conversation_interaction_angle;
+    start_yaw = norm_angle_inline(start_yaw);
 
-    make_interaction_look_target(&look_target);
-    desired_camera_position.x = entry_camera->pos.value.x;
-    desired_camera_position.y = entry_camera->pos.value.y;
-    desired_camera_position.z = entry_camera->pos.value.z;
+    yaw = g_ic_data.look_yaw_offset + conversation_interaction_angle;
+    convert_cyl_coords_to_cart_coords(yaw, g_ic_data.look_height, g_ic_data.look_radius, &look_target);
+    look_target.x += conversation_midpoint.x;
+    look_target.y += conversation_midpoint.y;
+    look_target.z += conversation_midpoint.z;
+    camera_position.x = camera->pos.value.x;
+    camera_position.y = camera->pos.value.y;
+    camera_position.z = camera->pos.value.z;
+    yaw = start_yaw;
+    height = start_height;
+    radius = start_radius;
 
     while (1) {
         if (g_ic_data.ticks != 0 && g_ic_data.blocked == 0) {
@@ -3528,50 +3427,42 @@ static float p_interaction_cam(void) {
 
             if (track_targets != 0) {
                 get_interaction_midpoint(&conversation_midpoint);
-
                 conversation_interaction_angle = get_interaction_angle();
             }
 
-            yaw_delta = g_ic_data.camera_yaw_offset - entry_relative_yaw;
-            if (yaw_delta > 3.1415927f) {
-                yaw_delta -= 6.2831855f;
-            } else if (yaw_delta < -3.1415927f) {
-                yaw_delta += 6.2831855f;
+            yaw = g_ic_data.camera_yaw_offset - start_yaw;
+            if (yaw > PI) {
+                yaw -= TWO_PI;
+            } else if (yaw < -PI) {
+                yaw += TWO_PI;
             }
-            camera_yaw = conversation_interaction_angle + (yaw_delta * blend + entry_relative_yaw);
-            fixed_camera_yaw = 166886.1f * camera_yaw;
-            fixed_camera_yaw &= 0xFFFFF;
-            camera_yaw = 0.000005992112f * (float)fixed_camera_yaw;
-            camera_height =
-                blend * (g_ic_data.camera_height - entry_offset.y) +
-                entry_offset.y;
-            camera_radius =
-                blend * (g_ic_data.camera_radius - entry_radius) +
-                entry_radius;
-            cyl.y = camera_radius;
-            cyl.x = camera_yaw;
-            cyl.z = camera_height;
-            convert_cyl_coords_to_cart_coords(&desired_camera_position, &cyl);
-            desired_camera_position.x += conversation_midpoint.x;
-            desired_camera_position.y += conversation_midpoint.y;
-            desired_camera_position.z += conversation_midpoint.z;
-            make_interaction_look_target(&look_target);
+            yaw = yaw * blend + start_yaw + conversation_interaction_angle;
+            fixed_yaw = 166886.1f * yaw;
+            fixed_yaw &= 0xFFFFF;
+            yaw = 0.000005992112f * (float)fixed_yaw;
+            height = (g_ic_data.camera_height - start_height) * blend + start_height;
+            radius = (g_ic_data.camera_radius - start_radius) * blend + start_radius;
+            convert_cyl_coords_to_cart_coords(yaw, height, radius, &camera_position);
+            camera_position.x += conversation_midpoint.x;
+            camera_position.y += conversation_midpoint.y;
+            camera_position.z += conversation_midpoint.z;
+            yaw = g_ic_data.look_yaw_offset + conversation_interaction_angle;
+            convert_cyl_coords_to_cart_coords(yaw, g_ic_data.look_height, g_ic_data.look_radius, &look_target);
+            look_target.x += conversation_midpoint.x;
+            look_target.y += conversation_midpoint.y;
+            look_target.z += conversation_midpoint.z;
 
             if (collide_segment_against_global_collision_list(
-                    &entry_camera->pos.value, &desired_camera_position,
-                    &hit_point, 0x10002) != 0) {
-                desired_camera_position.x = hit_point.x;
-                desired_camera_position.y = hit_point.y;
-                desired_camera_position.z = hit_point.z;
+                    &camera->pos.value, &camera_position, &hit_point, 0x10002) != 0) {
+                camera_position.x = hit_point.x;
+                camera_position.y = hit_point.y;
+                camera_position.z = hit_point.z;
                 g_ic_data.blocked = 1;
             }
             g_ic_data.ticks--;
         }
 
-        active_camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
-        active_camera->pos.value.x = desired_camera_position.x;
-        active_camera->pos.value.y = desired_camera_position.y;
-        active_camera->pos.value.z = desired_camera_position.z;
+        set_camera_position(&camera_position);
         look_at_interaction_target(&look_target, snap_angles);
         add_camera_offsets();
         _mkproc_sleep_ticks = 1.0f;
@@ -3820,7 +3711,7 @@ float p_krypt_camera_loop(void) {
     CameraPdata* pdata = get_pdata_of_camera();
     int pos_done;
     Vec default_pos = {-28.5f, 4.4f, 55.0f};
-    Vec default_ang = {0.42f, 3.1415927f, 0.0f};
+    Vec default_ang = {0.42f, PI, 0.0f};
 
     if (pdata == 0) {
         return -1.0f;
@@ -5091,8 +4982,8 @@ static float generic_victory_camera(void) {
     get_target_movement_vector(&current_look_target, &look_target,
                                     &look_step, travel_time);
 
-    while (move_to_end_point(&destination, &initial_speed, &final_speed, 0,
-                             travel_time) == 0) {
+    while (move_to_end_point(&destination, travel_time, &initial_speed,
+                             &final_speed, 0) == 0) {
         get_new_target(&look_target, &look_step, &current_look_target);
 
         look_at_target(&current_look_target);
@@ -5193,7 +5084,7 @@ static float kick_camera(void) {
 }
 
 void kick_the_camera(void) {
-    xfer_proc(camera_info.proc, kick_camera);
+    xfer_proc(get_camera_proc(), kick_camera);
 }
 
 static void mkproc_sleep(void) {

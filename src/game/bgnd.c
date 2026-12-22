@@ -264,7 +264,7 @@ struct BgndWallHiderRuntime {
     unsigned int hide_count;
     int walls_to_unhide[8];
     unsigned int unhide_count;
-    unsigned int hidden_effects[4];
+    int hidden_effects[4];
     unsigned int hidden_effect_count;
     Vec normal;
     float normal_distance;
@@ -853,7 +853,7 @@ static void start_beetle_lair_column_breaking(
 }
 
 static inline void beetle_lair_emit_glass_smoke(const Vec* smoke_position) {
-    unsigned int handle;
+    int handle;
 
     bgnd_launch_fx_at_position("glass_base_explosion_fx", -1.0f, 0.2f, 1.9f);
     handle = fx_by_owner("glass_base_explosion_fx", 4);
@@ -4951,7 +4951,7 @@ void bgnd_launch_fx_at_sobj_pos(
 void bgnd_launch_fx_at_bid_of_mkobj(const char* name, MkObj* object,
                                     int bone) {
     MkPfx* effect;
-    unsigned int handle;
+    int handle;
 
     handle = fx_by_owner(name, 4);
     if (handle != 0 && object != 0) {
@@ -4963,7 +4963,7 @@ void bgnd_launch_fx_at_bid_of_mkobj(const char* name, MkObj* object,
         }
     }
 }
-unsigned int bgnd_pfxhandle_spawn_at_bid(const char* name, MkObj* object,
+int bgnd_pfxhandle_spawn_at_bid(const char* name, MkObj* object,
                                          int bone) {
     MkPfx* effect;
     int handle;
@@ -4993,7 +4993,7 @@ unsigned int bgnd_pfxhandle_spawn_at_bid(const char* name, MkObj* object,
 void bgnd_launch_fx_at_plyr_bid(const char* name, int bone) {
     bgnd_launch_fx_at_bid_of_mkobj(name, plyr_obj, bone);
 }
-MkObj* bgnd_fx_get_binded_obj(unsigned int handle) {
+MkObj* bgnd_fx_get_binded_obj(int handle) {
     MkPfx* effect;
     MkObj* object;
 
@@ -5010,7 +5010,7 @@ MkObj* bgnd_fx_get_binded_obj(unsigned int handle) {
 }
 void bgnd_launch_fx_at_position(const char* name, float x, float y, float z) {
     MkPfx* effect;
-    unsigned int handle;
+    int handle;
 
     handle = fx_by_owner(name, 4);
     if (handle != 0) {
@@ -5036,7 +5036,7 @@ void bgnd_launch_fx_at_position(const char* name, float x, float y, float z) {
 void bgnd_launch_fx_to_sobj(const char* name, int object_id) {
     MkPfx* effect;
     MkSobj* object;
-    unsigned int handle;
+    int handle;
 
     handle = fx_by_owner(name, 4);
     if (handle != 0) {
@@ -5051,7 +5051,7 @@ void bgnd_launch_fx_to_sobj(const char* name, int object_id) {
         }
     }
 }
-unsigned int pfxhandle_bgnd_spawn_at_position(
+int pfxhandle_bgnd_spawn_at_position(
     const char* name, float x, float y, float z) {
     MkPfx* effect;
     MkObj* object;

@@ -18,8 +18,8 @@ typedef struct MkObj MkObj;
 typedef struct PlyrPdata PlyrPdata;
 typedef struct MkProc MkProc;
 
-unsigned int start_blood_particles_scripts(int particle_mask, unsigned int bone);
-unsigned int start_blood_particles(
+int start_blood_particles_scripts(int particle_mask, unsigned int bone);
+int start_blood_particles(
     int particle_mask, unsigned int bone, struct PlyrPdata* player,
     struct MkObj* object);
 void limb_sever_explode_apart(

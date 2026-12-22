@@ -69,7 +69,7 @@ int save_profile(int player, int mode);
 void save_both_profiles(int unused);
 float p_load_profile(void);
 int load_profile(int player, int port, unsigned char* code);
-void pfx_2d_obj_set_alpha_by_id(int id, int alpha);
+void pfx_2d_obj_set_alpha_by_id(int id, unsigned char alpha);
 void pfx_2d_string_set_alpha(StringObj* obj, unsigned char alpha);
 void pfx_2d_obj_set_alpha(ScreenObj* obj, unsigned char alpha);
 void destroy_fade_box(void);

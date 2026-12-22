@@ -1735,9 +1735,9 @@ void pfx_spawn_at_bid(
     }
 }
 
-unsigned int pfxhandle_spawn_at_bid(
+int pfxhandle_spawn_at_bid(
     const char* name, MkObj* object, int bone_id) {
-    unsigned int emitter;
+    int emitter;
     MkPfx* effect;
     int handle;
     int emitter_id;
@@ -1764,8 +1764,8 @@ unsigned int pfxhandle_spawn_at_bid(
     return emitter;
 }
 
-unsigned int pfxhandle_spawn_at_bid_next(
-    unsigned int effect, MkObj* object, int bone_id) {
+int pfxhandle_spawn_at_bid_next(
+    int effect, MkObj* object, int bone_id) {
     MkPfx* pfx;
     int emitter_id;
 
@@ -1787,8 +1787,8 @@ unsigned int pfxhandle_spawn_at_bid_next(
     return effect;
 }
 
-unsigned int pfxhandle_spawn_at_bid_next_bind_render(
-    unsigned int effect_handle, MkObj* object, int bone_id)
+int pfxhandle_spawn_at_bid_next_bind_render(
+    int effect_handle, MkObj* object, int bone_id)
 {
     MkPfx* effect;
 
@@ -1810,10 +1810,10 @@ unsigned int pfxhandle_spawn_at_bid_next_bind_render(
     return effect_handle;
 }
 
-unsigned int pfxhandle_bgnd_spawn_at_sobj_id(
+int pfxhandle_bgnd_spawn_at_sobj_id(
     const char* name, unsigned int sobj_id) {
     int effect_handle;
-    unsigned int emitter;
+    int emitter;
     MkSobj* sobj;
     MkPfx* effect;
 
@@ -1842,12 +1842,12 @@ unsigned int pfxhandle_bgnd_spawn_at_sobj_id(
 
 void fire_multi_emitter_pfx_via_tbl(
     const char* effect_name, FatalityEmitterBind* table,
-    MkObj* object, unsigned int* handles) {
+    MkObj* object, int* handles) {
     int index;
     FatalityEmitterBind* bind;
     MkPfx* effect;
     int emitter_id;
-    unsigned int emitter;
+    int emitter;
 
     emitter = fx_by_owner(
         effect_name,

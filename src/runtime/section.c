@@ -242,8 +242,9 @@ int load_art_section_async(int handle, MkFileInfo* info) {
     SecSlotFileEntry* file;
     SecSlot* slot = get_sec_slot_from_handle(handle);
 
-    if (slot->files != 0) {
-        if (info == slot->files->section_info && slot->files->next == 0) {
+    file = get_sec_slot_file(slot);
+    if (file != 0) {
+        if (info == file->section_info && file->next == 0) {
             return 1;
         }
         unload_section_slot(handle);
@@ -372,7 +373,7 @@ int is_section_loading_or_loaded(int handle, MkFileInfo* info) {
 
 SecSlotFileEntry* get_nth_sec_slot_file_from_handle(int handle, int index) {
     SecSlot* slot = get_sec_slot_from_handle(handle);
-    SecSlotFileEntry* file = slot->files;
+    SecSlotFileEntry* file = get_sec_slot_file(slot);
     int ordinal;
 
     if (index < 1 || index > slot->file_count) {
