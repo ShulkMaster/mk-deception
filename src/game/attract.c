@@ -336,7 +336,7 @@ static void atm_bio_screen(void) {
     struct BioFlasherPdata* pdata;
     const char* text;
     struct BioFileEntry* entry;
-    unsigned char color[4];
+    PfxColor color;
 
     atm_init();
     g_game_info.assigned_player_count = 0;
@@ -390,11 +390,11 @@ static void atm_bio_screen(void) {
             bio_text_scale_b * (float)height, 0x14A,
             bio_text_scale_c * (float)height, 0, 1);
         bio_text->priority = 0x10;
-        color[0] = 0xFF;
-        color[1] = 0xFF;
-        color[2] = 0xFF;
-        color[3] = 0xFF;
-        pfxfont_set_string_color(&bio_text->pfx, (unsigned int*)color);
+        color.r = 0xFF;
+        color.g = 0xFF;
+        color.b = 0xFF;
+        color.a = 0xFF;
+        pfxfont_set_string_color(&bio_text->pfx, &color);
         insert_string_obj((ScreenObj*)bio_text);
     }
 
@@ -435,7 +435,7 @@ StringObj* put_bio_text(int unlock_bit, int use_alt) {
     const char* text;
     int height;
     StringObj* str_obj;
-    unsigned char color[4];
+    PfxColor color;
 
     index = get_bio_char_table_offset(unlock_bit);
     if (index == -1) {
@@ -454,11 +454,11 @@ StringObj* put_bio_text(int unlock_bit, int use_alt) {
         (bio_text_scale_b * (float)height), 0x14A,
         (bio_text_scale_c * (float)height), 0, 1);
     str_obj->priority = 0x10;
-    color[0] = 0xFF;
-    color[1] = 0xFF;
-    color[2] = 0xFF;
-    color[3] = 0xFF;
-    pfxfont_set_string_color(&str_obj->pfx, (unsigned int*)color);
+    color.r = 0xFF;
+    color.g = 0xFF;
+    color.b = 0xFF;
+    color.a = 0xFF;
+    pfxfont_set_string_color(&str_obj->pfx, &color);
     insert_string_obj((ScreenObj*)str_obj);
     return str_obj;
 }

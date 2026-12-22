@@ -222,6 +222,17 @@ struct PuzzleMasterMoveTable {
     struct PuzzleRegisteredMove moves[15];
 };
 
+struct PuzzleProcessEntry {
+    PuzzleFatalityProcessFn process;
+    unsigned int chance;
+    unsigned int conditions;
+};
+
+struct PuzzleProcessTable {
+    unsigned int count;
+    struct PuzzleProcessEntry entries[15];
+};
+
 struct PuzzleFighterMoveTables {
     unsigned int common_count;
     int common_moves[15];

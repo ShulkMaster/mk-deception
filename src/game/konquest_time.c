@@ -1,4 +1,5 @@
 #include "game/konquest_time.h"
+#include "runtime/stripped_debug.h"
 
 void add_years_to_time(KonquestTime* time, int years) {
     time->year += years;
@@ -61,7 +62,7 @@ void add_minutes_to_time(KonquestTime* time, int minutes) {
 
 static void find_next_day_of_week(
     int day_of_week, const KonquestTime* current, KonquestTime* result) {
-    int amount;
+    int amount = 0;
 
     *result = *current;
     amount = day_of_week - result->day_of_week;
@@ -86,25 +87,26 @@ static void find_next_day_of_month(
 static void find_next_day_of_week_and_day_of_month(
     int day_of_week, int day_of_month, const KonquestTime* current,
     KonquestTime* result) {
-    int amount;
-    int months_to_add;
+    int days_to_add;
+    int weekday_offset;
+    int num_months_to_add;
 
     *result = *current;
-    amount = day_of_month - result->day_of_month;
-    if (amount < 0) {
-        amount += 30;
+    days_to_add = day_of_month - result->day_of_month;
+    if (days_to_add < 0) {
+        days_to_add += 30;
     }
-    add_days_to_time(result, amount);
-    amount = day_of_week - result->day_of_week;
-    if (amount < 0) {
-        amount += 7;
+    add_days_to_time(result, days_to_add);
+    weekday_offset = day_of_week - result->day_of_week;
+    if (weekday_offset < 0) {
+        weekday_offset += 7;
     }
-    if (amount & 1) {
-        months_to_add = (amount + 7) / 2;
+    if (weekday_offset & 1) {
+        num_months_to_add = (weekday_offset + 7) / 2;
     } else {
-        months_to_add = amount / 2;
+        num_months_to_add = weekday_offset / 2;
     }
-    add_months_to_time(result, months_to_add);
+    add_months_to_time(result, num_months_to_add);
 }
 
 static void find_next_month(
@@ -112,105 +114,112 @@ static void find_next_month(
     int amount;
 
     *result = *current;
-    if (current->month != month) {
-        amount = month - result->month;
-        if (amount < 0) {
-            amount += 12;
-        }
-        add_months_to_time(result, amount);
-        result->day_of_week = (result->year * 3 + result->month * 2) % 7;
-        result->day_of_month = 0;
+    if (current->month == month) {
+        return;
     }
+    amount = month - result->month;
+    if (amount < 0) {
+        amount += 12;
+    }
+    add_months_to_time(result, amount);
+    result->day_of_week = (result->year * 3 + result->month * 2) % 7;
+    result->day_of_month = 0;
 }
 
 static void find_next_day_of_week_in_month(
     int day_of_week, int month, KonquestTime* current,
     KonquestTime* result) {
-    int amount;
+    int weekday_offset;
+    int months_to_add;
+    int days_to_next_month;
+    int total_days;
 
     *result = *current;
-    amount = day_of_week - result->day_of_week;
-    if (amount < 0) {
-        amount += 7;
+    weekday_offset = day_of_week - result->day_of_week;
+    if (weekday_offset < 0) {
+        weekday_offset += 7;
     }
-    add_days_to_time(result, amount);
-    amount = month - result->month;
-    if (amount < 0) {
-        amount += 12;
+    add_days_to_time(result, weekday_offset);
+    months_to_add = month - result->month;
+    if (months_to_add < 0) {
+        months_to_add += 12;
     }
-    if (amount > 0) {
-        amount = 30 - result->day_of_month + (amount - 1) * 30;
-        amount = (amount + 6) / 7 * 7;
-        add_days_to_time(result, amount);
+    if (months_to_add > 0) {
+        days_to_next_month = 30 - result->day_of_month;
+        total_days = days_to_next_month + (months_to_add - 1) * 30;
+        total_days = (total_days + 6) / 7 * 7;
+        add_days_to_time(result, total_days);
     }
 }
 
 static void find_next_day_of_month_in_month(
     int day_of_month, int month, const KonquestTime* current,
     KonquestTime* result) {
-    int amount;
+    int days_to_add;
+    int months_to_add;
 
     *result = *current;
-    amount = day_of_month - result->day_of_month;
-    if (amount < 0) {
-        amount += 30;
+    days_to_add = day_of_month - result->day_of_month;
+    if (days_to_add < 0) {
+        days_to_add += 30;
     }
-    add_days_to_time(result, amount);
-    amount = month - result->month;
-    if (amount < 0) {
-        amount += 12;
+    add_days_to_time(result, days_to_add);
+    months_to_add = month - result->month;
+    if (months_to_add < 0) {
+        months_to_add += 12;
     }
-    add_months_to_time(result, amount);
+    add_months_to_time(result, months_to_add);
 }
 
 static void find_next_day_of_week_and_day_of_month_in_month(
     int day_of_week, int day_of_month, int month,
     KonquestTime* current, KonquestTime* result) {
-    int amount;
-    int years_to_add;
+    int num_days;
+    int months_to_go;
+    int days_until_weekday;
+    int remainder;
+    int years_to_go;
 
     *result = *current;
-    amount = day_of_month - result->day_of_month;
-    if (amount < 0) {
-        amount += 30;
+    num_days = day_of_month - result->day_of_month;
+    if (num_days < 0) {
+        num_days += 30;
     }
-    add_days_to_time(result, amount);
-    amount = month - result->month;
-    if (amount < 0) {
-        amount += 12;
+    add_days_to_time(result, num_days);
+    months_to_go = month - result->month;
+    if (months_to_go < 0) {
+        months_to_go += 12;
     }
-    add_months_to_time(result, amount);
-    amount = day_of_week - result->day_of_week;
-    if (amount < 0) {
-        amount += 7;
+    add_months_to_time(result, months_to_go);
+    days_until_weekday = day_of_week - result->day_of_week;
+    if (days_until_weekday < 0) {
+        days_until_weekday += 7;
     }
-    if (amount % 3 == 2) {
-        years_to_add = (amount + 7) / 3;
-    } else if (amount % 3 == 1) {
-        years_to_add = (amount + 14) / 3;
+    remainder = days_until_weekday % 3;
+    if (remainder == 2) {
+        years_to_go = (days_until_weekday + 7) / 3;
+    } else if (remainder == 1) {
+        years_to_go = (days_until_weekday + 14) / 3;
     } else {
-        years_to_add = amount / 3;
+        years_to_go = days_until_weekday / 3;
     }
-    add_years_to_time(result, years_to_add);
+    add_years_to_time(result, years_to_go);
 }
 
 static int find_a_year(
     int year, const KonquestTime* current, KonquestTime* result) {
-    int success;
-
     *result = *current;
     if (year < result->year) {
-        success = 0;
-    } else if (year == result->year) {
-        success = 1;
-    } else {
-        result->year = year;
-        result->month = 0;
-        result->day_of_week = (year * 3) % 7;
-        result->day_of_month = 0;
-        success = 1;
+        return 0;
     }
-    return success;
+    if (year == result->year) {
+        return 1;
+    }
+    result->year = year;
+    result->month = 0;
+    result->day_of_week = (year * 3) % 7;
+    result->day_of_month = 0;
+    return 1;
 }
 
 static int find_next_day_of_week_in_a_year(
@@ -264,12 +273,13 @@ static int find_next_day_of_week_and_day_of_month_in_a_year(
         }
     } else {
         KonquestTime first_day;
-        int first_day_weekday_offset = year * 3;
+        int day_of_week_of_first_day;
 
+        day_of_week_of_first_day = year * 3 % 7;
         first_day.year = year;
         first_day.month = 0;
         first_day.day_of_month = 0;
-        first_day.day_of_week = first_day_weekday_offset % 7;
+        first_day.day_of_week = day_of_week_of_first_day;
         first_day.hour = current->hour;
         first_day.minute = current->minute;
 
@@ -294,11 +304,13 @@ static int find_next_day_of_month_and_month_in_a_year(
         }
     } else {
         KonquestTime first_day;
+        int day_of_week_of_first_day;
 
+        day_of_week_of_first_day = year * 3 % 7;
         first_day.year = year;
         first_day.month = 0;
         first_day.day_of_month = 0;
-        first_day.day_of_week = year * 3 % 7;
+        first_day.day_of_week = day_of_week_of_first_day;
         first_day.hour = current->hour;
         first_day.minute = current->minute;
 
@@ -323,11 +335,13 @@ static int find_next_day_of_week_and_month_in_a_year(
         }
     } else {
         KonquestTime first_day;
+        int day_of_week_of_first_day;
 
+        day_of_week_of_first_day = year * 3 % 7;
         first_day.year = year;
         first_day.month = 0;
         first_day.day_of_month = 0;
-        first_day.day_of_week = (year * 3) % 7;
+        first_day.day_of_week = day_of_week_of_first_day;
         first_day.hour = current->hour;
         first_day.minute = current->minute;
 
@@ -407,6 +421,7 @@ int calc_next_occurrence_of_event(
     unsigned int specified;
 
     if (result == 0 || current == 0 || event_time == 0) {
+        STRIPPED_DEBUG_STATEMENT();
         return 0;
     }
 
@@ -424,58 +439,80 @@ int calc_next_occurrence_of_event(
         *result = next;
         return 1;
     case 1:
-        return find_a_year(event_time->year, &next, result) != 0;
+        if (find_a_year(event_time->year, &next, result) == 0) {
+            return 0;
+        }
+        return 1;
     case 2:
         find_next_month(event_time->month, &next, result);
         return 1;
     case 3:
-        return find_month_in_a_year(
-                   event_time->month, event_time->year, &next, result) != 0;
+        if (find_month_in_a_year(
+                event_time->month, event_time->year, &next, result) == 0) {
+            return 0;
+        }
+        return 1;
     case 4:
         find_next_day_of_week(event_time->day_of_week, &next, result);
         return 1;
     case 5:
-        return find_next_day_of_week_in_a_year(
-                   event_time->day_of_week, event_time->year, &next,
-                   result) != 0;
+        if (find_next_day_of_week_in_a_year(
+                event_time->day_of_week, event_time->year, &next,
+                result) == 0) {
+            return 0;
+        }
+        return 1;
     case 6:
         find_next_day_of_week_in_month(
             event_time->day_of_week, event_time->month, &next, result);
         return 1;
     case 7:
-        return find_next_day_of_week_and_month_in_a_year(
-                   event_time->day_of_week, event_time->month,
-                   event_time->year, &next, result) != 0;
+        if (find_next_day_of_week_and_month_in_a_year(
+                event_time->day_of_week, event_time->month,
+                event_time->year, &next, result) == 0) {
+            return 0;
+        }
+        return 1;
     case 8:
         find_next_day_of_month(event_time->day_of_month, &next, result);
         return 1;
     case 9:
-        return find_next_day_of_month_in_a_year(
-                   event_time->day_of_month, event_time->year, &next,
-                   result) != 0;
+        if (find_next_day_of_month_in_a_year(
+                event_time->day_of_month, event_time->year, &next,
+                result) == 0) {
+            return 0;
+        }
+        return 1;
     case 10:
         find_next_day_of_month_in_month(
             event_time->day_of_month, event_time->month, &next, result);
         return 1;
     case 11:
-        return find_next_day_of_month_and_month_in_a_year(
-                   event_time->day_of_month, event_time->month,
-                   event_time->year, &next, result) != 0;
+        if (find_next_day_of_month_and_month_in_a_year(
+                event_time->day_of_month, event_time->month,
+                event_time->year, &next, result) == 0) {
+            return 0;
+        }
+        return 1;
     case 12:
         find_next_day_of_week_and_day_of_month(
             event_time->day_of_week, event_time->day_of_month, &next,
             result);
         return 1;
     case 13:
-        return find_next_day_of_week_and_day_of_month_in_a_year(
-                   event_time->day_of_week, event_time->day_of_month,
-                   event_time->year, &next, result) != 0;
+        if (find_next_day_of_week_and_day_of_month_in_a_year(
+                event_time->day_of_week, event_time->day_of_month,
+                event_time->year, &next, result) == 0) {
+            return 0;
+        }
+        return 1;
     case 14:
         find_next_day_of_week_and_day_of_month_in_month(
             event_time->day_of_week, event_time->day_of_month,
             event_time->month, &next, result);
         return 1;
     case 15:
+        STRIPPED_DEBUG_STATEMENT();
         return 0;
     }
     return 0;
@@ -535,25 +572,26 @@ int is_time_a_equal_to_time_b(
 
 int does_event_a_trump_event_b(
     const KonquestTimedEvent* event_a, const KonquestTimedEvent* event_b) {
-    unsigned int specificity_a;
-    unsigned int specificity_b;
+    unsigned int priority_a;
+    unsigned int priority_b;
 
-    specificity_a = calc_priority_value_for_event(&event_a->time);
-    specificity_b = calc_priority_value_for_event(&event_b->time);
-    if (specificity_a > specificity_b) {
+    priority_a = calc_priority_value_for_event(&event_a->time);
+    priority_b = calc_priority_value_for_event(&event_b->time);
+    if (priority_a > priority_b) {
         return 1;
     }
-    if (specificity_b > specificity_a) {
+    if (priority_b > priority_a) {
         return 0;
     }
+    STRIPPED_DEBUG_STATEMENT();
     return 1;
 }
 
 static KonquestTimedEvent* which_event_is_more_recent(
     const KonquestTime* current, KonquestTimedEvent* event_a,
     KonquestTimedEvent* event_b) {
-    int delta_a;
-    int delta_b;
+    int hour_diff_a;
+    int hour_diff_b;
 
     if (event_a == 0) {
         return event_b;
@@ -562,24 +600,24 @@ static KonquestTimedEvent* which_event_is_more_recent(
         return event_a;
     }
 
-    delta_a = current->hour - event_a->time.hour;
-    if (delta_a < 0) {
-        delta_a += 24;
-    } else if (delta_a == 0 && current->minute < event_a->time.minute) {
-        delta_a += 24;
+    hour_diff_a = current->hour - event_a->time.hour;
+    if (hour_diff_a < 0) {
+        hour_diff_a += 24;
+    } else if (hour_diff_a == 0 && current->minute < event_a->time.minute) {
+        hour_diff_a += 24;
     }
 
-    delta_b = current->hour - event_b->time.hour;
-    if (delta_b < 0) {
-        delta_b += 24;
-    } else if (delta_b == 0 && current->minute < event_b->time.minute) {
-        delta_b += 24;
+    hour_diff_b = current->hour - event_b->time.hour;
+    if (hour_diff_b < 0) {
+        hour_diff_b += 24;
+    } else if (hour_diff_b == 0 && current->minute < event_b->time.minute) {
+        hour_diff_b += 24;
     }
 
-    if (delta_a < delta_b) {
+    if (hour_diff_a < hour_diff_b) {
         return event_a;
     }
-    if (delta_b < delta_a) {
+    if (hour_diff_b < hour_diff_a) {
         return event_b;
     }
     if (event_a->time.minute > event_b->time.minute) {
@@ -597,15 +635,25 @@ static KonquestTimedEvent* which_event_is_more_recent(
 KonquestTimedEvent* npc_which_event_is_more_recent(
     const KonquestTime* current, KonquestTimedEvent* event_a,
     KonquestTimedEvent* event_b) {
-    if (which_event_is_more_recent(current, event_a, event_b) == event_a) {
+    KonquestTimedEvent* most_recent_event;
+
+    most_recent_event = which_event_is_more_recent(current, event_a, event_b);
+    if (most_recent_event == event_a) {
         return event_a;
     }
     return event_b;
 }
 
 int is_valid_event_time(const KonquestTime* time) {
-    if (calc_priority_value_for_event(time) == 0xF) {
+    unsigned int specified;
+
+    specified = calc_priority_value_for_event(time);
+    if (specified == 0xF) {
+        STRIPPED_DEBUG_STATEMENT();
         return 0;
     }
-    return time->hour != -1;
+    if (time->hour == -1) {
+        return 0;
+    }
+    return 1;
 }

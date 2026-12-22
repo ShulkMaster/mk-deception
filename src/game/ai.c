@@ -9086,7 +9086,7 @@ static inline void generate_ai_table(FighterAiTable* table, ScriptSlot* cmo) {
                 table->usable_row_count = row_count - 1;
             }
             if (table->usable_row_count > 0 &&
-                rows[table->usable_row_count].move_id != -1) {
+                rows[table->usable_row_count].commands[0] != -1) {
                 table->usable_row_count++;
             }
         }

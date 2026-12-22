@@ -17,11 +17,6 @@ typedef struct MkObj MkObj;
 typedef struct LightDef LightDef;
 typedef struct PlyrPdata PlyrPdata;
 
-union ProjectileTarget {
-    PlyrPdata* impaled_target;
-    struct ProjectilePdata* retarget_source;
-};
-
 struct ProjectileFlagBits {
     unsigned int impale_info_set : 1;
     unsigned int random_position_set : 1;
@@ -39,16 +34,11 @@ struct ProjectileFlagBits {
     unsigned int remote_impale : 1;
 };
 
-union ProjectileFlags {
-    unsigned int word;
-    struct ProjectileFlagBits bits;
-};
-
 struct ProjectilePdata {
     MkHdr hdr;
     MkProcLatch player_process_latch;
-    union ProjectileTarget target;
-    MkObj* retarget_object;
+    PlyrPdata* target;
+    MkObj* target_object;
     MkProcLatch process;
     MkObjRef source_object;
     MkObjRef object;
@@ -75,7 +65,10 @@ struct ProjectilePdata {
     int flight_sound;
     int impact_sound;
     int down_sound;
-    union ProjectileFlags flags;
+    union {
+        unsigned int flags_word;
+        struct ProjectileFlagBits flag_bits;
+    };
 };
 
 #ifdef __cplusplus
