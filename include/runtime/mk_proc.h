@@ -10,7 +10,7 @@ typedef unsigned int MkProcStackWord;
 
 typedef float (*MkProcEntryFn)(void);
 typedef void (*MkProcCallbackFn)(void);
-typedef void (*MkProcJumpSleepFn)(MkProcEntryFn entry, float ticks);
+typedef float (*MkProcJumpSleepFn)(MkProcEntryFn entry, float ticks);
 
 typedef struct MkProcFlagBits {
     unsigned int requires_pdata : 1;
@@ -99,7 +99,7 @@ struct MkProc {
     int saved_cr;
     int return_sp;
 #endif
-#ifdef VERSION_SLUS_208_81
+#if defined(VERSION_SLUS_208_81) && !defined(VERSION_4D570019)
     unsigned int saved_s8[4];
     unsigned int saved_s0[4];
     unsigned int saved_s1[4];
@@ -121,6 +121,12 @@ struct MkProc {
     float saved_f29;
     float saved_f30;
     float saved_f31;
+#endif
+#ifdef VERSION_4D570019
+    unsigned int saved_ebx;
+    unsigned int saved_esi;
+    unsigned int saved_edi;
+    unsigned int saved_ebp;
 #endif
     MkProcFlags flags;
     int priority;
@@ -149,17 +155,17 @@ void dispatch_nostack(void);
 void sleep_nostack(void);
 void system_stack_nostack(void);
 void local_stack_nostack(void);
-void jump_sleep_nostack(MkProcEntryFn entry, float ticks);
+float jump_sleep_nostack(MkProcEntryFn entry, float ticks);
 void dispatch_tinystack(void);
 void sleep_tinystack(void);
 void system_stack_tinystack(void);
 void local_stack_tinystack(void);
-void jump_sleep_tinystack(MkProcEntryFn entry, float ticks);
+float jump_sleep_tinystack(MkProcEntryFn entry, float ticks);
 void dispatch_bigstack(void);
 void sleep_bigstack(void);
 void system_stack_bigstack(void);
 void local_stack_bigstack(void);
-void jump_sleep_bigstack(MkProcEntryFn entry, float ticks);
+float jump_sleep_bigstack(MkProcEntryFn entry, float ticks);
 void mkproc_dispatch(void);
 #ifdef __cplusplus
 extern "C"

@@ -51,12 +51,12 @@ void ExternalHeap_Free(
     }
 
     address_node = RBTK_FindQuickNodeEqualToKey(
-        &heap->address_tree, (const void*)(uptr)address);
+        &heap->address_tree, (const void*)address);
     if (address_node != 0) {
         ExternalHeapBlock* block =
             BLOCK_FROM_ADDRESS_NODE(address_node);
 
-        if (block->state.is_free == 0) {
+        if (block->size_node.user_flag == 0) {
             RedBlackNode* next_node;
             RedBlackNode* previous_node;
 
@@ -70,7 +70,7 @@ void ExternalHeap_Free(
                 ExternalHeapBlock* next =
                     BLOCK_FROM_ADDRESS_NODE(next_node);
 
-                if (next->state.is_free != 0) {
+                if (next->size_node.user_flag != 0) {
                     RBT_RemoveNode(&heap->size_tree, &next->size_node);
                     RBT_RemoveNode(
                         &heap->address_tree, &block->address_node);
@@ -86,7 +86,7 @@ void ExternalHeap_Free(
                 ExternalHeapBlock* previous =
                     BLOCK_FROM_ADDRESS_NODE(previous_node);
 
-                if (previous->state.is_free != 0) {
+                if (previous->size_node.user_flag != 0) {
                     RBT_RemoveNode(
                         &heap->size_tree, &previous->size_node);
                     RBT_RemoveNode(
@@ -98,7 +98,7 @@ void ExternalHeap_Free(
                 }
             }
 
-            block->state.is_free = 1;
+            block->size_node.user_flag = 1;
             RBT_InsertNode(&heap->size_tree, &block->size_node);
         }
     }
@@ -155,7 +155,7 @@ static u32 ExternalHeap_AlignAlloc(
     inverse_mask = ~mask;
     aligned_size = (size + mask) & inverse_mask;
     RBTK_GetPrevNextToKey(
-        &heap->size_tree, (const void*)(uptr)size,
+        &heap->size_tree, (const void*)size,
         &previous, &candidate_node);
     prefix_block = 0;
     while (result == 0 && (node = candidate_node) != 0) {
@@ -182,7 +182,7 @@ static u32 ExternalHeap_AlignAlloc(
                 if (split_block != 0) {
                     split_block->link.address = aligned_address;
                     split_block->size = candidate->size - prefix;
-                    split_block->state.is_free = 1;
+                    split_block->size_node.user_flag = 1;
                     RBT_InsertNode(
                         &heap->address_tree, &split_block->address_node);
                     candidate->size = prefix;
@@ -204,13 +204,13 @@ static u32 ExternalHeap_AlignAlloc(
                     suffix->link.address =
                         candidate->link.address + aligned_size;
                     suffix->size = candidate->size - aligned_size;
-                    suffix->state.is_free = 1;
+                    suffix->size_node.user_flag = 1;
                     RBT_InsertNode(
                         &heap->address_tree, &suffix->address_node);
                     RBT_InsertNode(
                         &heap->size_tree, &suffix->size_node);
                     candidate->size = aligned_size;
-                    candidate->state.is_free = 0;
+                    candidate->size_node.user_flag = 0;
                     result = candidate->link.address;
                     candidate_node = 0;
                     heap->allocation_count++;
@@ -240,7 +240,7 @@ static u32 ExternalHeap_AlignAlloc(
                     }
                 }
             } else {
-                candidate->state.is_free = 0;
+                candidate->size_node.user_flag = 0;
                 result = candidate->link.address;
                 candidate_node = 0;
                 heap->allocation_count++;
@@ -289,7 +289,7 @@ static void iExternalHeap_Reset(ExternalHeap* heap) {
 
         blocks[0].link.address = heap->base;
         blocks[0].size = heap->size;
-        blocks[0].state.is_free = 1;
+        blocks[0].size_node.user_flag = 1;
 
         heap->address_tree.root = 0;
         heap->address_tree.compare_nodes = CompareBlocksByAddress;

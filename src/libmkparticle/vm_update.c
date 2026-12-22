@@ -555,20 +555,18 @@ void pfxvm_execute_behavior_update(PfxBehavior* behavior, float frame_time)
         case 9:
         case 11:
         case 15: {
-            int storage = instruction->arguments.words[0] & 0xF00;
+            PfxFieldDescription* argument_field = &instruction->arguments.field;
+            int storage = instruction->arguments.field.description & 0xF00;
             if (storage == 0x200 || storage == 0x500) {
                 argument_value = pfx_get_field(
-                    behavior->effect, -1,
-                    instruction->arguments.field.description);
+                    behavior->effect, -1, argument_field->description);
             } else {
                 argument_value =
-                    behavior->previous_streams[
-                        instruction->arguments.field.stream].data +
-                    pfx_field_get_offset(&instruction->arguments.field);
+                    behavior->previous_streams[argument_field->stream].data +
+                    pfx_field_get_offset(argument_field);
             }
             argument_stride =
-                behavior->previous_streams[
-                    instruction->arguments.field.stream].stride;
+                behavior->previous_streams[argument_field->stream].stride;
             break;
         }
         default:

@@ -8,6 +8,7 @@ typedef struct RedBlackNode {
     struct RedBlackNode* left;
     struct RedBlackNode* right;
     unsigned char black;
+    unsigned char user_flag;
 } RedBlackNode;
 
 RETAIL_LAYOUT_CHECK(RedBlackNodeSize, sizeof(RedBlackNode) == 0x10);

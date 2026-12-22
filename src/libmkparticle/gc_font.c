@@ -42,18 +42,18 @@ void nativefont_string_render(PfxFontString* ctx, float x, float y) {
     PfxFontInstance* inst;
     Mtx pos;
     GXColor mat;
-    unsigned char* rgba;
+    ScreenColor_t* color;
     PfxMatrix* src;
 
     inst = &ctx->instance0;
     pfxaux_upload_texture(ctx->face);
 
     while (inst != 0) {
-        rgba = inst->rgba;
-        mat.r = rgba[0];
-        mat.g = rgba[1];
-        mat.b = rgba[2];
-        mat.a = rgba[3];
+        color = &inst->color;
+        mat.r = color->r;
+        mat.g = color->g;
+        mat.b = color->b;
+        mat.a = color->a;
         GXSetChanMatColor(4, mat);
 
         src = ctx->transform;

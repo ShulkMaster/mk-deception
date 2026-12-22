@@ -25,7 +25,6 @@ typedef SoundBuffer_Playable mslPlayable;
 template <class T>
 union mslRelocPtr {
     uptr offset;
-    s32 token;
     T* pointer;
 };
 

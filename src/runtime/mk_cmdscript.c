@@ -15,9 +15,6 @@
 #include "runtime/section.h"
 #include "runtime/script_functions.h"
 
-static void fixup_data_tables(ScriptSlot* slot);
-static float p_run_one_shot_script(void);
-
 typedef void (*ScriptBuiltinFn)(void);
 
 static void _set_bit_field(void);
@@ -42,6 +39,8 @@ static void _copy_variable_to_register(void);
 static void _copy_register_to_register(void);
 static void _copy_constant_to_register(void);
 static void _copy_register_to_instruction(void);
+
+int pop_script_stack_frame(void);
 
 static ScriptBuiltinFn builtin_script_function_table[22] = {
     _copy_register_to_instruction,
@@ -70,962 +69,22 @@ static ScriptBuiltinFn builtin_script_function_table[22] = {
 
 enum { SCRIPT_SLOT_COUNT = 20 };
 
-static ScriptSlotEntry script_slot_list[SCRIPT_SLOT_COUNT];
-static Hashtable c_table_list;
 CmdScript global_script_interpreter;
+static Hashtable c_table_list;
+static ScriptSlotEntry script_slot_list[SCRIPT_SLOT_COUNT];
 
 CmdScript* active_cmdscript;
 ScriptRawArgs* current_args;
 
-
-static inline ScriptSlotEntry* slot_entry_at(int index) {
-    return &script_slot_list[index];
-}
-
-static inline void* resolve_table_row(ScriptSlot* slot, unsigned int table_id) {
-    ScriptTableDef* def;
-
-    if (table_id > slot->max_table || table_id == 0) {
-        return 0;
-    }
-    def = &slot->table_defs[table_id - 1];
-    if (def->is_internal > 0) {
-        return slot->table_data + def->data_index;
-    }
-    return (void*)def->data_index;
-}
-
-static inline char* script_string(ScriptSlot* slot, int name_offset) {
-    return &slot->string_reloc[name_offset - 1];
-}
-
-static inline CmdScript* find_cmdscript_for_process(MkProc* proc) {
-    MkPtr* ptr;
-    MkHdr* hdr;
-
-    if (&proc->pdata_list != 0) {
-        ptr = proc->pdata_list;
-        while (ptr != 0) {
-            hdr = ptr->hdr;
-            if (ptr->instance != hdr->instance) {
-                MkPtr* next = ptr->next;
-                discard_stale_mkptr(ptr);
-                ptr = next;
-            } else {
-                CmdScript* script = hdr->vtbl == &vtbl_cmdscript
-                    ? (CmdScript*)hdr : 0;
-                if (script != 0) {
-                    return script;
-                }
-                ptr = ptr->next;
-            }
-        }
-    }
-    return 0;
-}
-
-static void init_cmdscript(CmdScript* cs) {
-    cs->func_name = 0;
-    cs->mko = 0;
-    cs->pc = 0;
-    cs->prev_pc = 0;
-    cs->arg_word_count = 0;
-    cs->state = 0;
-    cs->stack_sp = cs->stack_mem;
-    cs->stack_end = cs->stack_sp + 1;
-    cs->arg_header = 0;
-    cs->continuation = 0;
-    memset(cs->stack_mem, 0, sizeof(cs->stack_mem));
-    memset(cs->registers, 0, sizeof(cs->registers));
-}
-
-static inline void dispatch_cmdscript_until_end(ScriptSlot* slot) {
-    unsigned int header;
-    ScriptBuiltinFn builtin;
-
-    while (active_cmdscript->pc != slot->bytecode_end) {
-        while (*active_cmdscript->pc == 0 &&
-            active_cmdscript->stack_sp != active_cmdscript->stack_mem) {
-            active_cmdscript->stack_end = active_cmdscript->stack_sp;
-            active_cmdscript->stack_sp--;
-            if ((unsigned int)active_cmdscript->stack_sp < (unsigned int)active_cmdscript->stack_mem) {
-                active_cmdscript->state = 2;
-            }
-            active_cmdscript->prev_pc = active_cmdscript->stack_sp->saved_prev_pc;
-            active_cmdscript->pc = active_cmdscript->stack_sp->return_pc;
-            if (active_cmdscript->stack_sp->keep_alive == 0) {
-                return;
-            }
-        }
-        if (*active_cmdscript->pc == 0 || active_cmdscript->state == 2) {
-            break;
-        }
-
-        active_cmdscript->prev_pc = active_cmdscript->pc;
-        builtin = *(ScriptBuiltinFn*)active_cmdscript->pc++;
-        current_args = (ScriptRawArgs*)active_cmdscript->pc++;
-        active_cmdscript->arg_header = current_args;
-        header = current_args->header;
-        active_cmdscript->arg_word_count = header >> 16;
-        active_cmdscript->pc += header & 0xffff;
-        builtin();
-    }
-
-}
-
-static inline void execute_cmdscript(ScriptSlot* slot) {
-    if (active_cmdscript == 0) {
-        return;
-    }
-    active_cmdscript->mko = slot;
-    active_cmdscript->state = 1;
-    active_cmdscript->unk28 = 0;
-    dispatch_cmdscript_until_end(slot);
-    active_cmdscript->stack_sp = active_cmdscript->stack_mem;
-    active_cmdscript->stack_end = active_cmdscript->stack_sp + 1;
-    active_cmdscript->state = 0;
-}
-
-void one_shot_script_func(ScriptSlot* script, unsigned int function, int wait) {
-    unsigned int instance;
-    MkProc* proc;
-    OneShotScriptPdata* pdata;
-    float one;
-
-    proc = _create_mkproc_generic_tinystack(
-        0x9028, 0x1f, p_run_one_shot_script,
-        sizeof(OneShotScriptPdata), &pdata);
-    if (proc != 0) {
-        set_process_as_scriptable(proc);
-        pdata->script = script;
-        pdata->func_index = function;
-        instance = proc->hdr.instance;
-        if (wait != 0) {
-            one = 1.0f;
-            while (MK_LIVE(proc, instance)) {
-                _mkproc_sleep_ticks = one;
-                aproc->vtbl->sleep();
-            }
-        }
-    }
-}
-
-static float p_run_one_shot_script(void) {
-    OneShotScriptPdata* pdata;
-
-    pdata = (OneShotScriptPdata*)apdata;
-    if (pdata != 0) {
-        cmdscript_setup_execution(pdata->script, pdata->func_index);
-        execute_cmdscript(pdata->script);
-    }
-    return -1.0f;
-}
-
-void load_string_bank_async(unsigned int bank, char* name) {
-    cmdscript_loadfile_language_by_name_async((int)(bank >> 16) - 1, name);
-}
-
-void load_string_bank(unsigned int bank, const char* name) {
-    cmdscript_loadfile_language_by_name((int)(bank >> 16) - 1, name);
-}
-
-static inline unsigned int validated_string_table_count(
-    ScriptSlot* slot, unsigned int* row)
-{
-    unsigned int row_id;
-    ScriptTableDef* def;
-    if ((unsigned int)row < (unsigned int)slot->table_data ||
-        (unsigned int)row > (unsigned int)(slot->table_data + slot->data_words)) {
-        return 0;
-    }
-    row_id = row[-1];
-    if (row_id < 1 || row_id > slot->max_table) {
-        return 0;
-    }
-    def = &slot->table_defs[row_id - 1];
-    if (slot->table_data + def->data_index != row) {
-        return 0;
-    }
-    return def->row_count;
-}
-static inline ScriptSlot* loaded_string_bank(unsigned int bank)
-{
-    ScriptSlotEntry* entry = slot_entry_at((int)bank - 1);
-    if (entry->state != 2) {
-        return 0;
-    }
-    return &entry->body;
-}
-char* get_string_by_id(unsigned int id) {
-    unsigned int bank;
-    unsigned int index;
-    ScriptSlot* slot;
-    unsigned int* row;
-    unsigned int nstrings;
-
-    bank = id >> 16;
-    index = id & 0xffff;
-    if (bank == 0) {
-        return 0;
-    }
-    slot = loaded_string_bank(bank);
-    if (slot == 0) {
-        return 0;
-    }
-    row = resolve_table_row(slot, slot->table_count);
-    nstrings = validated_string_table_count(slot, row);
-    if (index >= nstrings) {
-        return 0;
-    }
-    return ((char**)row)[index];
-}
-
-void cmdscript_reset_stack(void) {
-    CmdScript* cs;
-
-    cs = active_cmdscript;
-    cs->stack_sp = cs->stack_mem;
-    active_cmdscript->state = 0;
-}
-
-void cmdscript_step_backward(void) {
-    CmdScript* cs;
-
-    cs = active_cmdscript;
-    cs->pc = cs->prev_pc;
-}
-
-unsigned int get_script_stack_depth(void) {
-    return ((unsigned int)active_cmdscript->stack_sp -
-            (unsigned int)active_cmdscript->stack_mem) /
-           (sizeof(CmdScriptStackFrame) / sizeof(int)) / sizeof(int);
-}
-
-void push_script_stack_frame(int keep_alive) {
-    active_cmdscript->stack_sp->return_pc = active_cmdscript->pc;
-    active_cmdscript->stack_sp->keep_alive = keep_alive;
-    active_cmdscript->stack_sp->saved_prev_pc = active_cmdscript->prev_pc;
-    active_cmdscript->stack_sp = active_cmdscript->stack_end;
-    active_cmdscript->stack_end++;
-    if (active_cmdscript->stack_sp >= &active_cmdscript->stack_mem[4])
-        active_cmdscript->state = 2;
-}
-
-void register_c_table(const char* name, void* table) {
-    hashtable_store(&c_table_list, name, table);
-}
-
-void parse_args(const char* fmt, ...) {
-    __va_list ap;
-    int arg_index;
-    unsigned int val;
-    char* strings;
-
-    va_start(ap, fmt);
-    arg_index = 1;
-    while (*fmt != '\0') {
-        if (*fmt == 'i') {
-            int* out = va_arg(ap, int*);
-            *out = current_args->slots[arg_index - 1].u;
-        } else if (*fmt == 'u') {
-            unsigned int* out = va_arg(ap, unsigned int*);
-            *out = current_args->slots[arg_index - 1].u;
-        } else if (*fmt == 'f') {
-            float* out = va_arg(ap, float*);
-            *out = current_args->slots[arg_index - 1].f;
-        } else if (*fmt == 's') {
-            char** out = va_arg(ap, char**);
-            char* result;
-
-            val = current_args->slots[arg_index - 1].u;
-            if (val == 0) {
-                result = 0;
-            } else {
-                result = (char*)val;
-                strings = (char*)active_cmdscript->mko->string_base;
-                if (val < (unsigned int)strings &&
-                    val < active_cmdscript->mko->string_limit) {
-                    result = strings - 1 + val;
-                }
-            }
-            *out = result;
-        } else if (*fmt == 'v') {
-            void** out = va_arg(ap, void**);
-            *out = current_args->slots[arg_index - 1].pointer;
-        } else if (*fmt == 'c') {
-            ScriptBuiltinFn* out = va_arg(ap, ScriptBuiltinFn*);
-            val = current_args->slots[arg_index - 1].u;
-            if (val == 0) {
-                val = 0;
-            } else if (val < (unsigned int)number_of_script_functions) {
-                val = (unsigned int)script_callable_function_table[val - 1];
-            }
-            *out = (ScriptBuiltinFn)val;
-        }
-        fmt++;
-        arg_index++;
-    }
-    va_end(ap);
-}
-
-char* get_script_string_arg(int index) {
-    unsigned int value;
-    ScriptSlot* script;
-    unsigned int strings;
-
-    value = current_args->slots[index - 1].u;
-    if (value == 0) {
-        return 0;
-    }
-    script = active_cmdscript->mko;
-    strings = script->string_base;
-    if (value < strings) {
-        if (value < script->string_limit) {
-            value = strings + value - 1;
-        }
-    }
-    return (char*)value;
-}
-
-ScriptSlot* get_cmo_by_index(int index) {
-    return &script_slot_list[index].body;
-}
-
-void* get_function_attributes_table(ScriptSlot* slot, int func_index) {
-    unsigned int attrs_id;
-    unsigned int* attributes;
-
-    func_index--;
-    attributes = &slot->func_defs[func_index].attrs_id;
-    attrs_id = *attributes;
-    if (attrs_id != 0) {
-        return resolve_table_row(slot, attrs_id);
-    }
-    return 0;
-}
-
-void* get_data_table_by_name(const char* name) {
-    ScriptTableDef* def;
-    ScriptSlot* slot;
-    ScriptSlotEntry* entry;
-    unsigned int i;
-    unsigned int t;
-    int cmp;
-    void* found;
-
-    found = hashtable_get(&c_table_list, name);
-    if (found != 0) {
-        return found;
-    }
-    for (i = 0; i < SCRIPT_SLOT_COUNT; i++) {
-        entry = slot_entry_at(i);
-        if (entry->state == 2) {
-            slot = &entry->body;
-            for (t = 0; t < slot->max_table; t++) {
-                def = &slot->table_defs[t];
-                if (def->is_internal != 0) {
-                    cmp = strcmp(name, script_string(slot, (int)def->name));
-                    if (cmp == 0) {
-                        return slot->table_data + def->data_index;
-                    }
-                }
-            }
-        }
-    }
-    return 0;
-}
-
-int get_script_function_by_name(ScriptSlot* slot, const char* name) {
-    unsigned int i;
-
-    for (i = 0; i < slot->func_count; i++) {
-        if (strcmp(name, script_string(slot, slot->func_defs[i].name_offset)) == 0) {
-            return (int)i + 1;
-        }
-    }
-    return 0;
-}
-
-unsigned int check_script_function_exists(ScriptSlot* slot, const char* name) {
-    unsigned int i;
-
-    for (i = 0; i < slot->func_count; i++) {
-        if (strcmp(name, script_string(slot, slot->func_defs[i].name_offset)) == 0) {
-            return i + 1;
-        }
-    }
-    return 0;
-}
-
-char* get_name_of_table_by_pointer(ScriptSlot* slot, void* table) {
-    unsigned int* base = slot->table_data;
-    unsigned int id;
-    ScriptTableDef* def;
-
-    if ((unsigned int*)table < base || (unsigned int*)table > base + slot->data_words) {
-        return 0;
-    }
-    id = ((unsigned int*)table)[-1];
-    if (id < 1 || id > slot->max_table) {
-        return 0;
-    }
-    def = &slot->table_defs[id - 1];
-    if (base + def->data_index != (unsigned int*)table) {
-        return 0;
-    }
-    return script_string(slot, (int)def->name);
-}
-
-char* get_name_of_table(ScriptSlot* slot, unsigned int index) {
-    int table_index;
-    unsigned int name_offset;
-    unsigned int name_address;
-
-    if (index > slot->max_table || index == 0) {
-        return 0;
-    }
-    table_index = index - 1;
-    name_offset = (unsigned int)slot->table_defs[table_index].name;
-    name_address = (unsigned int)slot->string_reloc;
-    name_address = name_offset + name_address;
-    name_address -= 1;
-    return (char*)name_address;
-}
-
-unsigned int get_table_index_by_pointer(ScriptSlot* slot, void* table) {
-    unsigned int* base = slot->table_data;
-    unsigned int id;
-    ScriptTableDef* def;
-    if ((unsigned int*)table < base || (unsigned int*)table > base + slot->data_words) {
-        return 0;
-    }
-    id = ((unsigned int*)table)[-1];
-    if (id < 1 || id > slot->max_table) {
-        return 0;
-    }
-    def = &slot->table_defs[id - 1];
-    if (base + def->data_index != (unsigned int*)table) {
-        return 0;
-    }
-    return id;
-}
-
-unsigned int get_row_count_for_table_by_pointer(ScriptSlot* slot, void* table) {
-    unsigned int* base;
-    unsigned int id;
-    ScriptTableDef* def;
-
-    base = slot->table_data;
-    if ((unsigned int*)table < base || (unsigned int*)table > base + slot->data_words) {
-        return 0;
-    }
-    id = ((unsigned int*)table)[-1];
-    if (id < 1 || id > slot->max_table) {
-        return 0;
-    }
-    def = &slot->table_defs[id - 1];
-    if (base + def->data_index != table) {
-        return 0;
-    }
-    return def->row_count;
-}
-
-unsigned int get_row_count_for_table(ScriptSlot* slot, unsigned int index) {
-    if (index > slot->max_table || index == 0) {
-        return 0;
-    }
-    return slot->table_defs[index - 1].row_count;
-}
-
-void* get_data_table(ScriptSlot* slot, unsigned int index) {
-    return resolve_table_row(slot, index);
-}
-
-void cmdscript_execute(ScriptSlot* slot)
-{
-    execute_cmdscript(slot);
-}
-
-void cmdscript_setup_execution(ScriptSlot* slot, unsigned int func_index) {
-    ScriptFuncDef* def;
-    void* attrs_table;
-
-    if (active_cmdscript == 0 || func_index > slot->func_count ||
-        func_index == 0) {
-        return;
-    }
-    active_cmdscript->mko = slot;
-    active_cmdscript->stack_end = active_cmdscript->stack_sp + 1;
-    attrs_table = get_function_attributes_table(slot, func_index);
-    active_cmdscript->attrs_table = attrs_table;
-    trial_register_script_function(func_index);
-    def = &slot->func_defs[func_index - 1];
-    active_cmdscript->func_name = script_string(slot, def->name_offset);
-    active_cmdscript->continuation = 0;
-    active_cmdscript->pc = slot->bytecode + def->code_offset;
-    active_cmdscript->prev_pc = active_cmdscript->pc;
-}
-
-void cmdscript_set_parameters(CmdScript* script, unsigned int count, ...) {
-    unsigned int i;
-    __va_list ap;
-
-    if (script != 0 && count <= 5 && count != 0) {
-        va_start(ap, count);
-        for (i = 0; i < count; i++) {
-            script->stack_sp->args[i] = va_arg(ap, int);
-        }
-        va_end(ap);
-    }
-}
-
-float call_player_script_function(ScriptSlot* slot) {
-    execute_cmdscript(slot);
-    if (active_cmdscript->continuation != 0) {
-        aproc->vtbl->jump_sleep(active_cmdscript->continuation, 0.0f);
-        return 0.0f;
-    } else {
-        aproc->vtbl->jump_sleep(j_exit, 0.0f);
-        return 0.0f;
-    }
-}
-
-void cmdscript_unload(ScriptSlot* slot) {
-    ScriptSlotEntry* entry;
-
-    if (slot == 0) {
-        return;
-    }
-    entry = slot_entry_at(slot->slot_index);
-    entry->state = 0;
-    if (entry->async_req != 0) {
-        MkProc* saved = 0;
-        if (aproc != 0) {
-            saved = aproc;
-            aproc = 0;
-        }
-        mk_hwfile_cancel(&entry->async_req);
-        if (saved != 0) {
-            aproc = saved;
-        }
-        mk_hwfile_free_request(entry->async_req);
-        entry->async_req = 0;
-    }
-    if (entry->file != 0) {
-        mk_file_close(entry->file);
-        entry->file = 0;
-    }
-    entry->file_info = 0;
-    if (slot->load_buf != 0) {
-        _mwMemFree(slot->load_buf, 0, 0);
-    }
-    destroy_list(&slot->pdata_list);
-    memset(slot, 0, sizeof(ScriptSlot));
-}
-
-void vdestroy_cmdscript(CmdScript* script) {
-    script->hdr.instance = 0;
-    mkhdr_memfree(&script->hdr);
-}
-
-void unload_script(int slot_index) {
-    ScriptSlotEntry* entry;
-
-    entry = &script_slot_list[slot_index];
-    if (entry->state == 2 || entry->state == 1) {
-        cmdscript_unload(&entry->body);
-    }
-}
-
-ScriptSlot* cmdscript_loadfile_language_by_name_async(int language, char* name) {
-    MkFileInfo* section;
-
-    section = find_section_by_name(name);
-    if (section != 0) {
-        return cmdscript_loadfile_language_async(language, section);
-    }
-    return 0;
-}
-
-ScriptSlot* cmdscript_loadfile_language_by_name(int language, const char* name) {
-    MkFileInfo* section;
-
-    section = find_section_by_name(name);
-    if (section != 0) {
-        return cmdscript_loadfile_language(language, section);
-    }
-    return 0;
-}
-
-ScriptSlot* cmdscript_loadfile_by_name(int language, const char* name) {
-    MkFileInfo* section = find_section_by_name(name);
-    if (section != 0) {
-        return cmdscript_loadfile(language, section);
-    }
-    return 0;
-}
-
-ScriptSlot* cmdscript_loadfile_language_async(int language, MkFileInfo* file_info) {
-    MkFileInfo* info;
-    ScriptSlot* body;
-    MkProc* saved;
-    ScriptSlotEntry* entry;
-    int selected_language;
-
-    selected_language = get_language();
-    info = offset_mk_file_info(file_info, selected_language);
-    saved = aproc;
-    aproc = 0;
-    saved_aproc = saved;
-    entry = &script_slot_list[language];
-    body = &entry->body;
-    if (info->name != body->name) {
-        strcpy(body->name, info->name);
-    }
-    entry->state = 1;
-    entry->file_info = info;
-    body->slot_index = language;
-    entry->file = mk_file_open(info, "rb", (void*)3);
-    if (entry->file == 0) {
-        body = 0;
-    } else {
-        unsigned int size = ((unsigned int)mk_file_length(entry->file) + 0x7ff) & 0xfffff800;
-        body->load_buf = _mwMemMalloc(SystemSwappableHeap, size, 5, 0, 0, 0);
-        body->load_size = size;
-        entry->async_req = mk_file_read_async(body->load_buf, 1, size, entry->file);
-        mk_file_close(entry->file);
-        entry->file = 0;
-    }
-    aproc = saved_aproc;
-    return body;
-}
-
-
-ScriptSlot* cmdscript_loadfile_language(int language, MkFileInfo* file_info) {
-    MkFileInfo* info;
-    int selected_language;
-
-    selected_language = get_language();
-    info = offset_mk_file_info(file_info, selected_language);
-    return cmdscript_loadfile(language, info);
-}
-
-static ScriptSlot* cmdscript_loadfile_background(
-    int slot_index, MkFileInfo* file_info) {
-    ScriptSlotEntry* entry;
-    ScriptSlot* body;
-    unsigned int size;
-
-    entry = slot_entry_at(slot_index);
-    body = &entry->body;
-    if (file_info->name != body->name) {
-        strcpy(body->name, file_info->name);
-    }
-    entry->state = 1;
-    entry->file_info = file_info;
-    body->slot_index = slot_index;
-    entry->file = mk_file_open(file_info, "rb", (void*)3);
-    if (entry->file == 0) {
-        return 0;
-    }
-    size = mk_file_length(entry->file);
-    size = (size + 0x7ff) & 0xfffff800;
-    body->load_buf = _mwMemMalloc(SystemSwappableHeap, size, 5, 0, 0, 0);
-    body->load_size = size;
-    entry->async_req = mk_file_read_async(body->load_buf, 1, size, entry->file);
-    mk_file_close(entry->file);
-    entry->file = 0;
-    return body;
-}
-
-ScriptSlot* cmdscript_loadfile(int slot_index, MkFileInfo* file_info) {
-    ScriptSlotEntry* entry;
-    ScriptSlot* body;
-
-    entry = slot_entry_at(slot_index);
-    if (entry->state == 2 || entry->state == 1) {
-        ScriptSlot* loaded_body = &entry->body;
-        if (entry->file_info == file_info) {
-            cmdscript_finish_load(slot_index);
-            if (entry->state == 2) {
-                return loaded_body;
-            }
-        } else {
-            cmdscript_unload(loaded_body);
-        }
-    }
-    body = cmdscript_loadfile_background(slot_index, file_info);
-    cmdscript_finish_load(slot_index);
-    return body;
-}
-
-static void fixup_function_references(ScriptSlot* slot) {
-    unsigned int* walk;
-
-    walk = slot->bytecode;
-    while (walk < slot->bytecode_end) {
-        unsigned int function_id;
-        unsigned int argument_count;
-        ScriptBuiltinFn resolved;
-
-        if (*walk == 0) {
-            walk++;
-            continue;
-        }
-        function_id = *walk;
-        function_id -= 1;
-        if ((function_id & 0xff000000) != 0) {
-            resolved = builtin_script_function_table[function_id & 0x00ffffff];
-        } else {
-            if (function_id >= (unsigned int)number_of_script_functions) {
-                return;
-            }
-            resolved = script_callable_function_table[function_id];
-        }
-        *walk = (unsigned int)resolved;
-        argument_count = walk[1];
-        walk += 2;
-        walk += argument_count & 0xffff;
-    }
-}
-
-static void process_cmdscript_data(ScriptSlot* slot) {
-    unsigned int* header;
-    unsigned char* cursor;
-
-    header = slot->load_buf;
-    slot->func_count = *header++;
-    slot->bytecode_size = *header++;
-    slot->name_section_size = *header++;
-    slot->string_limit = *header++;
-    slot->schema_section_size = *header++;
-    slot->table_count = *header++;
-    slot->max_table = *header++;
-    slot->data_words = *header++;
-    cursor = (unsigned char*)header;
-    slot->func_defs = (ScriptFuncDef*)cursor;
-    cursor += slot->func_count * sizeof(ScriptFuncDef);
-    slot->table_defs = (ScriptTableDef*)cursor;
-    cursor += slot->max_table * sizeof(ScriptTableDef);
-    slot->string_reloc = (char*)cursor;
-    cursor += slot->name_section_size;
-    slot->string_base = (int)cursor;
-    cursor += slot->string_limit;
-    slot->table_schema_base = (int)cursor;
-    cursor += slot->schema_section_size;
-    slot->table_data = (unsigned int*)cursor;
-    cursor += slot->data_words;
-    slot->bytecode = (unsigned int*)cursor;
-    slot->bytecode_end = (unsigned int*)(cursor + slot->bytecode_size);
-    fixup_data_tables(slot);
-    fixup_function_references(slot);
-}
-
-ScriptSlot* cmdscript_finish_load(int slot_index) {
-    ScriptSlotEntry* entry;
-    int state;
-
-    entry = slot_entry_at(slot_index);
-    state = entry->state;
-    if (state != 2 && state != 1) {
-        return 0;
-    }
-    if (state == 1) {
-        mk_hwfile_wait_for_completion(&entry->async_req);
-        mk_hwfile_free_request(entry->async_req);
-        if (entry->state != 2) {
-            entry->state = 2;
-            entry->async_req = 0;
-            process_cmdscript_data(&entry->body);
-        }
-    }
-    return &entry->body;
-}
-
-void deactivate_cmdscript(void) {
-    active_cmdscript = 0;
-}
-
-void activate_cmdscript(void) {
-    active_cmdscript = find_cmdscript_for_process(aproc);
-}
-
-void set_process_as_scriptable(MkProc* proc) {
-    CmdScript* cs;
-
-    if (find_cmdscript_for_process(proc) == 0) {
-        cs = (CmdScript*)get_mkhdr(&vtbl_cmdscript, sizeof(CmdScript));
-        if (cs == 0) {
-            cs = 0;
-        } else {
-            init_cmdscript(cs);
-        }
-        if (cs != 0) {
-            mk_append(&cs->hdr, &proc->pdata_list);
-            proc->flags.bits.game_info = 1;
-        }
-        return;
-    }
-}
-
-CmdScript* get_cmdscript_for_proc(MkProc* proc) {
-    MkPtr* ptr;
-    MkHdr* hdr;
-
-    if (&proc->pdata_list != 0) {
-        ptr = proc->pdata_list;
-        while (ptr != 0) {
-            hdr = ptr->hdr;
-            if (ptr->instance != hdr->instance) {
-                MkPtr* next = ptr->next;
-                discard_stale_mkptr(ptr);
-                ptr = next;
-            } else {
-                CmdScript* script = hdr->vtbl == &vtbl_cmdscript
-                    ? (CmdScript*)hdr : 0;
-                if (script != 0) {
-                    return script;
-                }
-                ptr = ptr->next;
-            }
-        }
-    }
-    return 0;
-}
-
-CmdScript* alloc_cmdscript(void) {
-    CmdScript* cs;
-
-    cs = (CmdScript*)get_mkhdr(&vtbl_cmdscript, sizeof(CmdScript));
-    if (cs == 0) {
-        return 0;
-    }
-    init_cmdscript(cs);
-    return cs;
-}
-
-static inline void fixup_external_data_tables(ScriptSlot* slot) {
-    unsigned int table_index;
-    ScriptTableDef* def;
-
-    for (table_index = 0; table_index < slot->max_table; table_index++) {
-        def = &slot->table_defs[table_index];
-
-        if (def->is_internal == 0) {
-            char* name = script_string(slot, (int)def->name);
-            void* table = get_data_table_by_name(name);
-
-            def->data_index = (int)table;
-        }
-    }
-}
-
-static void fixup_data_tables(ScriptSlot* slot) {
-    unsigned int table_index;
-    ScriptTableDef* def;
-
-    if (slot->tables_fixed_up != 0) {
-        return;
-    }
-
-    fixup_external_data_tables(slot);
-
-    for (table_index = 0; table_index < slot->max_table; table_index++) {
-        def = &slot->table_defs[table_index];
-
-        if (def->is_internal != 0) {
-            unsigned int* value;
-            unsigned char* schema =
-                (unsigned char*)(def->is_internal + slot->table_schema_base);
-            unsigned int column_count = schema[3];
-            unsigned int row;
-
-            value = slot->table_data + def->data_index;
-
-            for (row = def->row_count; row != 0; row--) {
-                unsigned char* column_type = schema + 4;
-                unsigned int column;
-
-                for (column = 0; column < column_count; column++) {
-                    switch (column_type[column]) {
-                    case 4: {
-                        unsigned int offset = *value;
-                        if (offset != 0) {
-                            offset += slot->string_base;
-                            *value = offset - 1;
-                        }
-                        break;
-                    }
-                    case 0x85:
-                        if (*value != 0) {
-                            ScriptTableDef* referenced = &slot->table_defs[*value - 1];
-
-                            if (referenced->is_internal != 0) {
-                                *value = (unsigned int)(slot->table_data +
-                                                        referenced->data_index);
-                            } else {
-                                *value = def->data_index;
-                            }
-                        }
-                        break;
-                    case 6:
-                        if (*value != 0) {
-                            *value = (unsigned int)script_callable_function_table[*value - 1];
-                        }
-                        break;
-                    default:
-                        break;
-                    }
-                    value++;
-                }
-            }
-        }
-    }
-    slot->tables_fixed_up = 1;
-}
-
-void script_system_reset(void) {
-    ScriptSlotEntry* current;
-    unsigned int i;
-
-    for (i = 1; i < SCRIPT_SLOT_COUNT; i++) {
-        current = &script_slot_list[i];
-
-        if (current->state == 2 || current->state == 1) {
-            cmdscript_unload(&script_slot_list[i].body);
-        }
-        current->state = 0;
-    }
-    init_cmdscript(&global_script_interpreter);
-}
-
-
-void init_cmdscript_system(void) {
-    hashtable_dynamic_init(&c_table_list, 0x17, SystemSwappableHeap);
-    memset(script_slot_list, 0, sizeof(script_slot_list));
-}
+static void init_cmdscript(CmdScript* cs);
+
+static ScriptSlot* cmdscript_loadfile_background(int slot_index, MkFileInfo* file_info);
+static void fixup_function_references(ScriptSlot* slot);
+static void process_cmdscript_data(ScriptSlot* slot);
 
 static inline const unsigned int* cmdscript_register_slot(
     const CmdScript* script, unsigned int index) {
     return &script->registers[index].u;
-}
-
-static void _set_bit_field(void) {
-    ScriptRawArgs* args;
-    CmdScript* cs;
-    unsigned int* dst;
-    unsigned int shift;
-    unsigned int src;
-    unsigned int mask;
-
-    args = current_args;
-    cs = active_cmdscript;
-    shift = args->slots[2].u;
-    dst = (unsigned int*)*cmdscript_register_slot(cs, args->slots[0].u);
-    shift >>= 16;
-    mask = args->slots[3].u;
-    src = *cmdscript_register_slot(cs, args->slots[1].u);
-    *dst = (*dst & ~mask) | (src << shift);
 }
 
 static inline unsigned int* cmdscript_mutable_register_slot(
@@ -1033,115 +92,143 @@ static inline unsigned int* cmdscript_mutable_register_slot(
     return &script->registers[index].u;
 }
 
-static void _get_bit_field(void) {
+static void _copy_register_to_instruction(void) {
     ScriptRawArgs* args;
     CmdScript* cs;
-    unsigned int mask;
-    unsigned int shift;
-    unsigned int val;
 
     args = current_args;
     cs = active_cmdscript;
-    shift = args->slots[2].u;
-    val = *cmdscript_register_slot(cs, args->slots[1].u);
-    mask = args->slots[3].u;
-    val &= mask;
-    shift >>= 16;
-    val >>= shift;
-    *cmdscript_mutable_register_slot(cs, args->slots[0].u) = val;
+    cs->pc[args->slots[1].u] = *cmdscript_register_slot(cs, args->slots[0].u);
 }
 
-static void _copy_stream_to_address(void) {
+static void _copy_constant_to_register(void) {
+    unsigned int* slot = &active_cmdscript->registers[current_args->slots[0].u].u;
+    *slot = current_args->slots[1].u;
+}
+
+static void _copy_register_to_register(void) {
+    CmdScript* cs;
+    unsigned int* source_slot;
+    unsigned int* destination_slot;
+
+    cs = active_cmdscript;
+    source_slot = &cs->registers[current_args->slots[1].u].u;
+    destination_slot = &cs->registers[current_args->slots[0].u].u;
+    *destination_slot = *source_slot;
+}
+
+static void _copy_variable_to_register(void) {
+    unsigned int* slot = &active_cmdscript->registers[current_args->slots[0].u].u;
+    *slot = ((unsigned int*)active_cmdscript->stack_sp)[current_args->slots[1].u];
+}
+
+static void _copy_register_to_variable(void) {
+    CmdScript* script = active_cmdscript;
+    int variable_index = current_args->slots[0].u;
+    int register_index = current_args->slots[1].u;
+    unsigned int* variables = (unsigned int*)script->stack_sp;
+    const ScriptRawArg* source = &script->registers[register_index];
+
+    variables[variable_index] = source->u;
+}
+
+static void _copy_constant_to_variable(void) {
     ScriptRawArgs* args;
     CmdScript* cs;
-    void* dst;
+    unsigned int* stack_words;
+
+    args = current_args;
+    cs = active_cmdscript;
+    stack_words = (unsigned int*)cs->stack_sp;
+    stack_words[args->slots[0].u] = args->slots[1].u;
+}
+
+static void _copy_column_to_register(void) {
+    ScriptRawArgs* args;
+    CmdScript* script;
+    const unsigned int* row_slot;
+    unsigned int destination;
+    unsigned int offset;
+    unsigned int table;
+    unsigned int stride;
+    unsigned int row;
     unsigned int size;
+    unsigned int value;
 
+    value = 0;
     args = current_args;
-    cs = active_cmdscript;
-    dst = (void*)*cmdscript_register_slot(cs, args->slots[0].u);
-    size = args->slots[1].u * sizeof(args->slots[0]);
-    memcpy(dst, &args->slots[2], size);
-}
+    script = active_cmdscript;
+    row_slot = cmdscript_register_slot(script, args->slots[2].u);
+    destination = args->slots[0].u;
+    offset = args->slots[3].u;
+    stride = args->slots[4].u;
+    size = args->slots[5].u;
+    row = *row_slot;
+    table = *cmdscript_register_slot(script, args->slots[1].u);
+    if (table != 0) {
+        unsigned int* destination_slot;
 
-static void _call_script_function(void) {
-    ScriptRawArgs* args;
-    int func_index;
-    int argument_count;
-    ScriptSlot* slot;
-    ScriptFuncDef* function;
-
-    args = current_args;
-    argument_count = (unsigned short)args->header - 1;
-    func_index = args->slots[0].u;
-    push_script_stack_frame(1);
-    memcpy(active_cmdscript->stack_sp->args, &current_args->slots[1],
-           argument_count * sizeof(unsigned int));
-    func_index--;
-    slot = active_cmdscript->mko;
-    active_cmdscript->pc =
-        slot->bytecode + slot->func_defs[func_index].code_offset;
-    function = &active_cmdscript->mko->func_defs[func_index];
-    active_cmdscript->func_name =
-        &active_cmdscript->mko->string_reloc[function->name_offset - 1];
-}
-
-static void _load_table_address(void)
-{
-    ScriptRawArgs* args;
-    CmdScript* cs;
-    unsigned int table_id;
-    unsigned int idx;
-    void* table;
-    unsigned int* destination;
-
-    args = current_args;
-    idx = args->slots[0].u;
-    table_id = args->slots[1].u;
-    cs = active_cmdscript;
-    table = get_data_table(cs->mko, table_id);
-    destination = &cs->registers[idx].u;
-    *destination = (unsigned int)table;
-}
-
-static void _unconditional_branch(void) {
-    ScriptRawArgs* args;
-    CmdScript* cs;
-    int rel;
-    unsigned int* base;
-
-    args = current_args;
-    cs = active_cmdscript;
-    rel = args->slots[0].u;
-    base = cs->pc;
-    cs->pc = base + rel;
-}
-
-static void _conditional_branch(void) {
-    CmdScript* cs;
-    ScriptRawArgs* args;
-    int rel;
-    unsigned int* base;
-
-    cs = active_cmdscript;
-    args = current_args;
-    rel = args->slots[0].u;
-    if (cs->registers[0].u != 0) {
-    } else {
-        base = cs->pc;
-        cs->pc = base + rel;
+        table += row * stride + offset;
+        memcpy(&value, (void*)table, size);
+        destination_slot = cmdscript_mutable_register_slot(active_cmdscript, destination);
+        *destination_slot = value;
+        return;
     }
 }
 
-static void _compare_float_float(void) {
+static void _copy_column_address_to_register(void) {
+    CmdScript* script;
+    unsigned int* table_slot;
+    unsigned int* row_slot;
+    unsigned int destination;
+    unsigned int offset;
+    unsigned int table;
+    unsigned int stride;
+    unsigned int row;
+
+    destination = current_args->slots[0].u;
+    offset = current_args->slots[3].u;
+    stride = current_args->slots[4].u;
+
+    script = active_cmdscript;
+    table_slot = &script->registers[current_args->slots[1].u].u;
+    row_slot = &script->registers[current_args->slots[2].u].u;
+    row = *row_slot;
+    table = *table_slot;
+
+    if (table != 0) {
+        unsigned int* destination_slot = &script->registers[destination].u;
+        *destination_slot = row * stride + offset + table;
+        return;
+    }
+}
+
+static void _copy_register_to_address(void) {
+    ScriptRawArgs* args;
+    CmdScript* script;
+    unsigned int value;
+    unsigned int source_index;
+    unsigned int destination_index;
+    unsigned int size;
+
+    args = current_args;
+    script = active_cmdscript;
+    source_index = args->slots[1].u;
+    destination_index = args->slots[0].u;
+    size = args->slots[2].u;
+    value = *cmdscript_register_slot(script, source_index);
+    memcpy((void*)*cmdscript_register_slot(script, destination_index), &value, size);
+}
+
+static void _combine_int_int(void) {
     ScriptRawArgs* args;
     CmdScript* cs;
     CmdScriptReg index;
     ScriptRawArg* destination;
     ScriptRawArg* right;
-    float a;
-    float b;
-    unsigned int result;
+    int a;
+    int b;
+    int result;
     CmdScriptOp op;
 
     result = 0;
@@ -1151,8 +238,151 @@ static void _compare_float_float(void) {
     index = args->slots[0].u;
     destination = &cs->registers[index];
     right = &cs->registers[args->slots[1].u];
+    a = destination->u;
+    b = right->u;
+    switch (op) {
+    case CMDSCRIPT_OP_ADD:
+        result = a + b;
+        break;
+    case CMDSCRIPT_OP_SUB:
+        result = a - b;
+        break;
+    case CMDSCRIPT_OP_MUL:
+        result = a * b;
+        break;
+    case CMDSCRIPT_OP_DIV:
+        result = a / b;
+        break;
+    case CMDSCRIPT_OP_MOD:
+        result = a % b;
+        break;
+    case CMDSCRIPT_OP_AND:
+        result = a & b;
+        break;
+    case CMDSCRIPT_OP_OR:
+        result = a | b;
+        break;
+    case CMDSCRIPT_OP_SHL:
+        result = a << b;
+        break;
+    case CMDSCRIPT_OP_SHR:
+        result = a >> b;
+        break;
+    }
+    destination->u = result;
+}
+
+static void _combine_uint_uint(void) {
+    ScriptRawArg* destination;
+    CmdScript* cs;
+    unsigned int a;
+    const unsigned int* right;
+    unsigned int b;
+    unsigned int result;
+    CmdScriptOp op;
+    ScriptRawArgs* args;
+    CmdScriptReg source_index;
+    CmdScriptReg destination_index;
+
+    result = 0;
+    cs = active_cmdscript;
+    args = current_args;
+    op = args->slots[2].u;
+    destination_index = args->slots[0].u;
+    destination = &cs->registers[destination_index];
+    source_index = args->slots[1].u;
+    right = cmdscript_register_slot(cs, source_index);
+    a = destination->u;
+    b = *right;
+    switch (op) {
+    case CMDSCRIPT_OP_ADD:
+        result = a + b;
+        break;
+    case CMDSCRIPT_OP_SUB:
+        result = a - b;
+        break;
+    case CMDSCRIPT_OP_MUL:
+        result = a * b;
+        break;
+    case CMDSCRIPT_OP_DIV:
+        result = a / b;
+        break;
+    case CMDSCRIPT_OP_MOD:
+        result = a % b;
+        break;
+    case CMDSCRIPT_OP_AND:
+        result = a & b;
+        break;
+    case CMDSCRIPT_OP_OR:
+        result = a | b;
+        break;
+    case CMDSCRIPT_OP_SHL:
+        result = a << b;
+        break;
+    case CMDSCRIPT_OP_SHR:
+        result = a >> b;
+        break;
+    }
+    destination->u = result;
+}
+
+static void _combine_float_float(void) {
+    ScriptRawArgs* args;
+    CmdScript* cs;
+    CmdScriptReg index;
+    ScriptRawArg* destination;
+    ScriptRawArg* right;
+    float a;
+    float b;
+    float result;
+    CmdScriptOp op;
+
+    result = 0.0f;
+    cs = active_cmdscript;
+    args = current_args;
+    op = args->slots[2].u;
+    index = args->slots[0].u;
+    destination = &cs->registers[index];
+    right = &cs->registers[args->slots[1].u];
     a = destination->f;
     b = right->f;
+    switch (op) {
+    case CMDSCRIPT_OP_ADD:
+        result = a + b;
+        break;
+    case CMDSCRIPT_OP_SUB:
+        result = a - b;
+        break;
+    case CMDSCRIPT_OP_MUL:
+        result = a * b;
+        break;
+    case CMDSCRIPT_OP_DIV:
+        result = a / b;
+        break;
+    }
+    destination->f = result;
+}
+
+static void _compare_int_int(void) {
+    ScriptRawArgs* args;
+    CmdScript* cs;
+    CmdScriptReg index;
+    ScriptRawArg* destination;
+    ScriptRawArg* right;
+    int a;
+    int b;
+    int result;
+    CmdScriptOp op;
+
+    result = 0;
+    cs = active_cmdscript;
+    args = current_args;
+    index = args->slots[0].u;
+    destination = &cs->registers[index];
+    right = &cs->registers[args->slots[1].u];
+    op = args->slots[2].u;
+    a = destination->u;
+    b = right->u;
     switch (op) {
     case CMDSCRIPT_OP_LT:
         if (a < b)
@@ -1176,6 +406,14 @@ static void _compare_float_float(void) {
         break;
     case CMDSCRIPT_OP_GE:
         if (a >= b)
+            result = 1;
+        break;
+    case CMDSCRIPT_OP_LOGICAL_OR:
+        if (a != 0 || b != 0)
+            result = 1;
+        break;
+    case CMDSCRIPT_OP_LOGICAL_AND:
+        if (a != 0 && b != 0)
             result = 1;
         break;
     }
@@ -1239,26 +477,26 @@ static void _compare_uint_uint(void) {
     destination->u = result;
 }
 
-static void _compare_int_int(void) {
+static void _compare_float_float(void) {
     ScriptRawArgs* args;
     CmdScript* cs;
     CmdScriptReg index;
     ScriptRawArg* destination;
     ScriptRawArg* right;
-    int a;
-    int b;
-    int result;
+    float a;
+    float b;
+    unsigned int result;
     CmdScriptOp op;
 
     result = 0;
     cs = active_cmdscript;
     args = current_args;
+    op = args->slots[2].u;
     index = args->slots[0].u;
     destination = &cs->registers[index];
     right = &cs->registers[args->slots[1].u];
-    op = args->slots[2].u;
-    a = destination->u;
-    b = right->u;
+    a = destination->f;
+    b = right->f;
     switch (op) {
     case CMDSCRIPT_OP_LT:
         if (a < b)
@@ -1284,285 +522,929 @@ static void _compare_int_int(void) {
         if (a >= b)
             result = 1;
         break;
-    case CMDSCRIPT_OP_LOGICAL_OR:
-        if (a != 0 || b != 0)
-            result = 1;
-        break;
-    case CMDSCRIPT_OP_LOGICAL_AND:
-        if (a != 0 && b != 0)
-            result = 1;
-        break;
     }
     destination->u = result;
 }
 
-static void _combine_float_float(void) {
-    ScriptRawArgs* args;
-    CmdScript* cs;
-    CmdScriptReg index;
-    ScriptRawArg* destination;
-    ScriptRawArg* right;
-    float a;
-    float b;
-    float result;
-    CmdScriptOp op;
+static void _conditional_branch(void) {
+    int offset;
 
-    result = 0.0f;
-    cs = active_cmdscript;
-    args = current_args;
-    op = args->slots[2].u;
-    index = args->slots[0].u;
-    destination = &cs->registers[index];
-    right = &cs->registers[args->slots[1].u];
-    a = destination->f;
-    b = right->f;
-    switch (op) {
-    case CMDSCRIPT_OP_ADD:
-        result = a + b;
-        break;
-    case CMDSCRIPT_OP_SUB:
-        result = a - b;
-        break;
-    case CMDSCRIPT_OP_MUL:
-        result = a * b;
-        break;
-    case CMDSCRIPT_OP_DIV:
-        result = a / b;
-        break;
+    offset = current_args->slots[0].u;
+    if (active_cmdscript->registers[0].u == 0) {
+        active_cmdscript->pc += offset;
     }
-    destination->f = result;
 }
 
-static void _combine_uint_uint(void) {
-    ScriptRawArg* destination;
-    CmdScript* cs;
-    unsigned int a;
-    const unsigned int* right;
-    unsigned int b;
-    unsigned int result;
-    CmdScriptOp op;
-    ScriptRawArgs* args;
-    CmdScriptReg source_index;
-    CmdScriptReg destination_index;
-
-    result = 0;
-    cs = active_cmdscript;
-    args = current_args;
-    op = args->slots[2].u;
-    destination_index = args->slots[0].u;
-    destination = &cs->registers[destination_index];
-    source_index = args->slots[1].u;
-    right = cmdscript_register_slot(cs, source_index);
-    a = destination->u;
-    b = *right;
-    switch (op) {
-    case CMDSCRIPT_OP_ADD:
-        result = a + b;
-        break;
-    case CMDSCRIPT_OP_SUB:
-        result = a - b;
-        break;
-    case CMDSCRIPT_OP_MUL:
-        result = a * b;
-        break;
-    case CMDSCRIPT_OP_DIV:
-        result = a / b;
-        break;
-    case CMDSCRIPT_OP_MOD:
-        result = a % b;
-        break;
-    case CMDSCRIPT_OP_AND:
-        result = a & b;
-        break;
-    case CMDSCRIPT_OP_OR:
-        result = a | b;
-        break;
-    case CMDSCRIPT_OP_SHL:
-        result = a << b;
-        break;
-    case CMDSCRIPT_OP_SHR:
-        result = a >> b;
-        break;
-    }
-    destination->u = result;
-}
-
-static void _combine_int_int(void) {
+static void _unconditional_branch(void) {
     ScriptRawArgs* args;
     CmdScript* cs;
-    CmdScriptReg index;
-    ScriptRawArg* destination;
-    ScriptRawArg* right;
-    int a;
-    int b;
-    int result;
-    CmdScriptOp op;
+    int rel;
+    unsigned int* base;
 
-    result = 0;
-    cs = active_cmdscript;
     args = current_args;
-    op = args->slots[2].u;
-    index = args->slots[0].u;
-    destination = &cs->registers[index];
-    right = &cs->registers[args->slots[1].u];
-    a = destination->u;
-    b = right->u;
-    switch (op) {
-    case CMDSCRIPT_OP_ADD:
-        result = a + b;
-        break;
-    case CMDSCRIPT_OP_SUB:
-        result = a - b;
-        break;
-    case CMDSCRIPT_OP_MUL:
-        result = a * b;
-        break;
-    case CMDSCRIPT_OP_DIV:
-        result = a / b;
-        break;
-    case CMDSCRIPT_OP_MOD:
-        result = a % b;
-        break;
-    case CMDSCRIPT_OP_AND:
-        result = a & b;
-        break;
-    case CMDSCRIPT_OP_OR:
-        result = a | b;
-        break;
-    case CMDSCRIPT_OP_SHL:
-        result = a << b;
-        break;
-    case CMDSCRIPT_OP_SHR:
-        result = a >> b;
-        break;
-    }
-    destination->u = result;
+    cs = active_cmdscript;
+    rel = args->slots[0].u;
+    base = cs->pc;
+    cs->pc = base + rel;
 }
 
-static void _copy_register_to_address(void) {
+static void _load_table_address(void)
+{
     ScriptRawArgs* args;
-    CmdScript* script;
-    unsigned int value;
-    unsigned int source_index;
-    unsigned int destination_index;
+    CmdScript* cs;
+    unsigned int table_id;
+    unsigned int idx;
+    void* table;
+    unsigned int* destination;
+
+    args = current_args;
+    idx = args->slots[0].u;
+    table_id = args->slots[1].u;
+    cs = active_cmdscript;
+    table = get_data_table(cs->mko, table_id);
+    destination = &cs->registers[idx].u;
+    *destination = (unsigned int)table;
+}
+
+static void _call_script_function(void) {
+    ScriptRawArgs* args;
+    int func_index;
+    int argument_count;
+    ScriptSlot* slot;
+    ScriptFuncDef* function;
+
+    args = current_args;
+    argument_count = (unsigned short)args->header - 1;
+    func_index = args->slots[0].u;
+    push_script_stack_frame(1);
+    memcpy(active_cmdscript->stack_sp->args, &current_args->slots[1],
+           argument_count * sizeof(unsigned int));
+    func_index--;
+    slot = active_cmdscript->mko;
+    active_cmdscript->pc =
+        slot->bytecode + slot->func_defs[func_index].code_offset;
+    function = &active_cmdscript->mko->func_defs[func_index];
+    active_cmdscript->func_name =
+        &active_cmdscript->mko->string_reloc[function->name_offset - 1];
+}
+
+static void _copy_stream_to_address(void) {
+    ScriptRawArgs* args;
+    CmdScript* cs;
+    void* dst;
     unsigned int size;
 
     args = current_args;
-    script = active_cmdscript;
-    source_index = args->slots[1].u;
-    destination_index = args->slots[0].u;
-    size = args->slots[2].u;
-    value = *cmdscript_register_slot(script, source_index);
-    memcpy((void*)*cmdscript_register_slot(script, destination_index), &value, size);
+    cs = active_cmdscript;
+    dst = (void*)*cmdscript_register_slot(cs, args->slots[0].u);
+    size = args->slots[1].u * sizeof(args->slots[0]);
+    memcpy(dst, &args->slots[2], size);
 }
 
-static void _copy_column_address_to_register(void) {
-    CmdScript* script;
-    unsigned int* table_slot;
-    unsigned int* row_slot;
-    unsigned int destination;
-    unsigned int offset;
-    unsigned int table;
-    unsigned int stride;
-    unsigned int row;
+static void _get_bit_field(void) {
+    ScriptRawArgs* args;
+    CmdScript* cs;
+    unsigned int mask;
+    unsigned int shift;
+    unsigned int val;
 
-    destination = current_args->slots[0].u;
-    offset = current_args->slots[3].u;
-    stride = current_args->slots[4].u;
+    args = current_args;
+    cs = active_cmdscript;
+    shift = args->slots[2].u;
+    val = *cmdscript_register_slot(cs, args->slots[1].u);
+    mask = args->slots[3].u;
+    val &= mask;
+    shift >>= 16;
+    val >>= shift;
+    *cmdscript_mutable_register_slot(cs, args->slots[0].u) = val;
+}
 
-    script = active_cmdscript;
-    table_slot = &script->registers[current_args->slots[1].u].u;
-    row_slot = &script->registers[current_args->slots[2].u].u;
-    row = *row_slot;
-    table = *table_slot;
+static void _set_bit_field(void) {
+    ScriptRawArgs* args;
+    CmdScript* cs;
+    unsigned int* dst;
+    unsigned int shift;
+    unsigned int src;
+    unsigned int mask;
 
-    if (table != 0) {
-        unsigned int* destination_slot = &script->registers[destination].u;
-        *destination_slot = row * stride + offset + table;
+    args = current_args;
+    cs = active_cmdscript;
+    shift = args->slots[2].u;
+    dst = (unsigned int*)*cmdscript_register_slot(cs, args->slots[0].u);
+    shift >>= 16;
+    mask = args->slots[3].u;
+    src = *cmdscript_register_slot(cs, args->slots[1].u);
+    *dst = (*dst & ~mask) | (src << shift);
+}
+
+void init_cmdscript_system(void) {
+    hashtable_dynamic_init(&c_table_list, 0x17, SystemSwappableHeap);
+    memset(script_slot_list, 0, sizeof(script_slot_list));
+}
+
+void script_system_reset(void) {
+    ScriptSlotEntry* current;
+    unsigned int i;
+
+    for (i = 1; i < SCRIPT_SLOT_COUNT; i++) {
+        current = &script_slot_list[i];
+
+        if (current->state == 2 || current->state == 1) {
+            cmdscript_unload(&script_slot_list[i].body);
+        }
+        current->state = 0;
+    }
+    init_cmdscript(&global_script_interpreter);
+}
+
+static void fixup_data_tables(ScriptSlot* slot) {
+    ScriptTableDef* def;
+    unsigned int table_index;
+    char* name;
+
+    if (slot->tables_fixed_up != 0) {
         return;
+    }
+
+    for (table_index = 0; table_index < slot->max_table; table_index++) {
+        def = &slot->table_defs[table_index];
+
+        if (def->is_internal == 0) {
+            name = &slot->string_reloc[(int)def->name - 1];
+            def->data_index = (int)get_data_table_by_name(name);
+        }
+    }
+
+    for (table_index = 0; table_index < slot->max_table; table_index++) {
+        def = &slot->table_defs[table_index];
+
+        if (def->is_internal != 0) {
+            unsigned int* value;
+            unsigned char* schema =
+                (unsigned char*)(def->is_internal - 1 + slot->table_schema_base);
+            unsigned int column_count = schema[4];
+            unsigned int row;
+
+            value = slot->table_data + def->data_index;
+
+            for (row = def->row_count; row != 0; row--) {
+                unsigned char* column_type = schema + 5;
+                unsigned int column;
+
+                for (column = 0; column < column_count; column++) {
+                    switch (column_type[column]) {
+                    case 4: {
+                        unsigned int offset = *value;
+                        if (offset != 0) {
+                            *value = offset - 1 + slot->string_base;
+                        }
+                        break;
+                    }
+                    case 0x85:
+                        if (*value != 0) {
+                            ScriptTableDef* referenced = &slot->table_defs[*value - 1];
+
+                            if (referenced->is_internal != 0) {
+                                *value = (unsigned int)(slot->table_data +
+                                                        referenced->data_index);
+                            } else {
+                                *value = def->data_index;
+                            }
+                        }
+                        break;
+                    case 6:
+                        if (*value != 0) {
+                            *value = (unsigned int)script_callable_function_table[*value - 1];
+                        }
+                        break;
+                    default:
+                        break;
+                    }
+                    value++;
+                }
+            }
+        }
+    }
+    slot->tables_fixed_up = 1;
+}
+
+CmdScript* alloc_cmdscript(void) {
+    CmdScript* cs;
+
+    cs = (CmdScript*)get_mkhdr(&vtbl_cmdscript, sizeof(CmdScript));
+    if (cs == 0) {
+        return 0;
+    }
+    init_cmdscript(cs);
+    return cs;
+}
+
+CmdScript* get_cmdscript_for_proc(MkProc* proc) {
+    MkPtr* ptr;
+    MkHdr* hdr;
+
+    if (&proc->pdata_list != 0) {
+        ptr = proc->pdata_list;
+        while (ptr != 0) {
+            hdr = ptr->hdr;
+            if (ptr->instance != hdr->instance) {
+                MkPtr* next = ptr->next;
+                discard_stale_mkptr(ptr);
+                ptr = next;
+            } else {
+                CmdScript* script = hdr->vtbl == &vtbl_cmdscript
+                    ? (CmdScript*)hdr : 0;
+                if (script != 0) {
+                    return script;
+                }
+                ptr = ptr->next;
+            }
+        }
+    }
+    return 0;
+}
+
+void set_process_as_scriptable(MkProc* proc) {
+    CmdScript* script;
+
+    if (get_cmdscript_for_proc(proc) != 0) {
+        return;
+    }
+    script = alloc_cmdscript();
+    if (script != 0) {
+        mk_append(&script->hdr, &proc->pdata_list);
+        proc->flags.bits.game_info = 1;
     }
 }
 
-static void _copy_column_to_register(void) {
-    ScriptRawArgs* args;
-    CmdScript* script;
-    const unsigned int* row_slot;
-    unsigned int destination;
-    unsigned int offset;
-    unsigned int table;
-    unsigned int stride;
-    unsigned int row;
+void activate_cmdscript(void) {
+    active_cmdscript = get_cmdscript_for_proc(aproc);
+}
+
+void deactivate_cmdscript(void) {
+    active_cmdscript = 0;
+}
+
+ScriptSlot* cmdscript_finish_load(int slot_index) {
+    ScriptSlotEntry* entry;
+
+    entry = &script_slot_list[slot_index];
+    if (entry->state != 2 && entry->state != 1) {
+        return 0;
+    }
+    if (entry->state == 1) {
+        mk_hwfile_wait_for_completion(&entry->async_req);
+        mk_hwfile_free_request(entry->async_req);
+#ifdef VERSION_GQNE5D
+        if (entry->state != 2)
+#endif
+        {
+            entry->state = 2;
+            entry->async_req = 0;
+            process_cmdscript_data(&entry->body);
+        }
+    }
+    return &entry->body;
+}
+
+static void process_cmdscript_data(ScriptSlot* slot) {
+    unsigned int* header;
+    unsigned char* cursor;
+
+    header = slot->load_buf;
+    slot->func_count = *header++;
+    slot->bytecode_size = *header++;
+    slot->name_section_size = *header++;
+    slot->string_limit = *header++;
+    slot->schema_section_size = *header++;
+    slot->table_count = *header++;
+    slot->max_table = *header++;
+    slot->data_words = *header++;
+    cursor = (unsigned char*)header;
+    slot->func_defs = (ScriptFuncDef*)cursor;
+    cursor += slot->func_count * sizeof(ScriptFuncDef);
+    slot->table_defs = (ScriptTableDef*)cursor;
+    cursor += slot->max_table * sizeof(ScriptTableDef);
+    slot->string_reloc = (char*)cursor;
+    cursor += slot->name_section_size;
+    slot->string_base = (int)cursor;
+    cursor += slot->string_limit;
+    slot->table_schema_base = (int)cursor;
+    cursor += slot->schema_section_size;
+    slot->table_data = (unsigned int*)cursor;
+    cursor += slot->data_words;
+    slot->bytecode = (unsigned int*)cursor;
+    slot->bytecode_end = (unsigned int*)(cursor + slot->bytecode_size);
+    fixup_data_tables(slot);
+    fixup_function_references(slot);
+}
+
+static void fixup_function_references(ScriptSlot* slot) {
+    unsigned int* walk;
+
+    walk = slot->bytecode;
+    while (walk < slot->bytecode_end) {
+        unsigned int function_id;
+        unsigned int argument_count;
+        ScriptBuiltinFn resolved;
+
+        if (*walk == 0) {
+            walk++;
+            continue;
+        }
+        function_id = *walk;
+        function_id -= 1;
+        if ((function_id & 0xff000000) != 0) {
+            resolved = builtin_script_function_table[function_id & 0x00ffffff];
+        } else {
+            if (function_id >= (unsigned int)number_of_script_functions) {
+                return;
+            }
+            resolved = script_callable_function_table[function_id];
+        }
+        *walk = (unsigned int)resolved;
+        argument_count = walk[1];
+        walk += 2;
+        walk += argument_count & 0xffff;
+    }
+}
+
+ScriptSlot* cmdscript_loadfile(int slot_index, MkFileInfo* file_info) {
+    ScriptSlotEntry* entry;
+    ScriptSlot* body;
+
+    entry = &script_slot_list[slot_index];
+    if (entry->state == 2 || entry->state == 1) {
+        ScriptSlot* loaded_body = &entry->body;
+        if (entry->file_info == file_info) {
+            cmdscript_finish_load(slot_index);
+            if (entry->state == 2) {
+                return loaded_body;
+            }
+        } else {
+            cmdscript_unload(loaded_body);
+        }
+    }
+    body = cmdscript_loadfile_background(slot_index, file_info);
+    cmdscript_finish_load(slot_index);
+    return body;
+}
+
+static ScriptSlot* cmdscript_loadfile_background(
+    int slot_index, MkFileInfo* file_info) {
+    ScriptSlotEntry* entry;
+    ScriptSlot* body;
+    int length;
     unsigned int size;
+
+    entry = &script_slot_list[slot_index];
+    body = &script_slot_list[slot_index].body;
+    if (file_info->name != body->name) {
+        strcpy(body->name, file_info->name);
+    }
+    entry->state = 1;
+    entry->file_info = file_info;
+    body->slot_index = slot_index;
+    entry->file = mk_file_open(file_info, "rb", (void*)3);
+    if (entry->file == 0) {
+        return 0;
+    }
+    length = mk_file_length(entry->file);
+    size = (length + 0x7ff) & 0xfffff800;
+    body->load_buf = _mwMemMalloc(SystemSwappableHeap, size, 5, 0, 0, 0);
+    body->load_size = size;
+    entry->async_req = mk_file_read_async(body->load_buf, 1, size, entry->file);
+    mk_file_close(entry->file);
+    entry->file = 0;
+    return body;
+}
+
+ScriptSlot* cmdscript_loadfile_async(int slot_index, MkFileInfo* file_info) {
+    ScriptSlot* slot;
+
+    saved_aproc = aproc;
+    aproc = 0;
+    slot = cmdscript_loadfile_background(slot_index, file_info);
+    aproc = saved_aproc;
+    return slot;
+}
+
+ScriptSlot* cmdscript_loadfile_language(int language, MkFileInfo* file_info) {
+    MkFileInfo* info;
+    int selected_language;
+
+    selected_language = get_language();
+    info = offset_mk_file_info(file_info, selected_language);
+    return cmdscript_loadfile(language, info);
+}
+
+ScriptSlot* cmdscript_loadfile_language_async(int language, MkFileInfo* file_info) {
+    MkFileInfo* info;
+    int selected_language;
+
+    selected_language = get_language();
+    info = offset_mk_file_info(file_info, selected_language);
+    return cmdscript_loadfile_async(language, info);
+}
+
+ScriptSlot* cmdscript_loadfile_by_name(int language, const char* name) {
+    MkFileInfo* section = find_section_by_name(name);
+    if (section != 0) {
+        return cmdscript_loadfile(language, section);
+    }
+    return 0;
+}
+
+ScriptSlot* cmdscript_loadfile_language_by_name(int language, const char* name) {
+    MkFileInfo* section;
+
+    section = find_section_by_name(name);
+    if (section != 0) {
+        return cmdscript_loadfile_language(language, section);
+    }
+    return 0;
+}
+
+ScriptSlot* cmdscript_loadfile_language_by_name_async(int language, char* name) {
+    MkFileInfo* section;
+
+    section = find_section_by_name(name);
+    if (section != 0) {
+        return cmdscript_loadfile_language_async(language, section);
+    }
+    return 0;
+}
+
+void unload_script(int slot_index) {
+    ScriptSlotEntry* entry;
+
+    entry = &script_slot_list[slot_index];
+    if (entry->state == 2 || entry->state == 1) {
+        cmdscript_unload(&entry->body);
+    }
+}
+
+void vdestroy_cmdscript(CmdScript* script) {
+    script->hdr.instance = 0;
+    mkhdr_memfree(&script->hdr);
+}
+
+void cmdscript_unload(ScriptSlot* slot) {
+    ScriptSlotEntry* entry;
+
+    if (slot == 0) {
+        return;
+    }
+    entry = &script_slot_list[slot->slot_index];
+    entry->state = 0;
+    if (entry->async_req != 0) {
+        MkProc* saved = 0;
+        if (aproc != 0) {
+            saved = aproc;
+            aproc = 0;
+        }
+        mk_hwfile_cancel(&entry->async_req);
+        if (saved != 0) {
+            aproc = saved;
+        }
+        mk_hwfile_free_request(entry->async_req);
+        entry->async_req = 0;
+    }
+    if (entry->file != 0) {
+        mk_file_close(entry->file);
+        entry->file = 0;
+    }
+    entry->file_info = 0;
+    if (slot->load_buf != 0) {
+        _mwMemFree(slot->load_buf, 0, 0);
+    }
+    destroy_list(&slot->pdata_list);
+    memset(slot, 0, sizeof(ScriptSlot));
+}
+
+float call_player_script_function(ScriptSlot* slot) {
+    cmdscript_execute(slot);
+    if (active_cmdscript->continuation != 0) {
+        aproc->vtbl->jump_sleep(active_cmdscript->continuation, 0.0f);
+        return 0.0f;
+    } else {
+        aproc->vtbl->jump_sleep(j_exit, 0.0f);
+        return 0.0f;
+    }
+}
+
+void cmdscript_set_parameters(CmdScript* script, unsigned int count, ...) {
+    unsigned int i;
+    __va_list ap;
+
+    if (script != 0 && count <= 5 && count != 0) {
+        va_start(ap, count);
+        for (i = 0; i < count; i++) {
+            script->stack_sp->args[i] = va_arg(ap, int);
+        }
+        va_end(ap);
+    }
+}
+
+void cmdscript_setup_execution(ScriptSlot* slot, unsigned int func_index) {
+    ScriptFuncDef* def;
+
+    if (active_cmdscript == 0 || func_index > slot->func_count ||
+        func_index == 0) {
+        return;
+    }
+    active_cmdscript->mko = slot;
+    active_cmdscript->stack_end = active_cmdscript->stack_sp + 1;
+    active_cmdscript->attrs_table = get_function_attributes_table(slot, func_index);
+    trial_register_script_function(func_index);
+    def = &slot->func_defs[func_index - 1];
+    active_cmdscript->func_name = &slot->string_reloc[def->name_offset - 1];
+    active_cmdscript->continuation = 0;
+    active_cmdscript->pc = slot->bytecode + def->code_offset;
+    active_cmdscript->prev_pc = active_cmdscript->pc;
+}
+
+void cmdscript_execute(ScriptSlot* slot) {
+    unsigned int header;
+    ScriptBuiltinFn builtin;
+
+    if (active_cmdscript == 0) {
+        return;
+    }
+    active_cmdscript->mko = slot;
+    active_cmdscript->state = 1;
+    active_cmdscript->unk28 = 0;
+    while (active_cmdscript->pc != slot->bytecode_end) {
+        while (*active_cmdscript->pc == 0 &&
+            active_cmdscript->stack_sp != active_cmdscript->stack_mem) {
+            if (pop_script_stack_frame() == 0) {
+                goto done;
+            }
+        }
+        if (*active_cmdscript->pc == 0 || active_cmdscript->state == 2) {
+            break;
+        }
+
+        active_cmdscript->prev_pc = active_cmdscript->pc;
+        builtin = *(ScriptBuiltinFn*)active_cmdscript->pc++;
+        current_args = (ScriptRawArgs*)active_cmdscript->pc++;
+        active_cmdscript->arg_header = current_args;
+        header = current_args->header;
+        active_cmdscript->arg_word_count = (header & 0xffff0000) >> 16;
+        active_cmdscript->pc += header & 0xffff;
+        builtin();
+    }
+done:
+    active_cmdscript->stack_sp = active_cmdscript->stack_mem;
+    active_cmdscript->stack_end = active_cmdscript->stack_sp + 1;
+    active_cmdscript->state = 0;
+}
+
+void* get_data_table(ScriptSlot* slot, unsigned int index) {
+    ScriptTableDef* def;
+
+    if (index > slot->max_table || index == 0) {
+        return 0;
+    }
+    def = &slot->table_defs[index - 1];
+    if (def->is_internal > 0) {
+        return slot->table_data + def->data_index;
+    }
+    return (void*)def->data_index;
+}
+
+unsigned int get_row_count_for_table(ScriptSlot* slot, unsigned int index) {
+    if (index > slot->max_table || index == 0) {
+        return 0;
+    }
+    return slot->table_defs[index - 1].row_count;
+}
+
+int get_row_count_for_table_by_pointer(ScriptSlot* slot, void* table) {
+    unsigned int* base;
+    unsigned int id;
+    ScriptTableDef* def;
+
+    base = slot->table_data;
+    if ((unsigned int*)table < base || (unsigned int*)table > base + slot->data_words) {
+        return 0;
+    }
+    id = ((unsigned int*)table)[-1];
+    if (id < 1 || id > slot->max_table) {
+        return 0;
+    }
+    def = &slot->table_defs[id - 1];
+    if (base + def->data_index != table) {
+        return 0;
+    }
+    return def->row_count;
+}
+
+unsigned int get_table_index_by_pointer(ScriptSlot* slot, void* table) {
+    unsigned int* base = slot->table_data;
+    unsigned int id;
+    ScriptTableDef* def;
+    if ((unsigned int*)table < base || (unsigned int*)table > base + slot->data_words) {
+        return 0;
+    }
+    id = ((unsigned int*)table)[-1];
+    if (id < 1 || id > slot->max_table) {
+        return 0;
+    }
+    def = &slot->table_defs[id - 1];
+    if (base + def->data_index != (unsigned int*)table) {
+        return 0;
+    }
+    return id;
+}
+
+char* get_name_of_table(ScriptSlot* slot, unsigned int index) {
+    ScriptTableDef* def;
+
+    if (index > slot->max_table || index == 0) {
+        return 0;
+    }
+    def = &slot->table_defs[index - 1];
+    return &slot->string_reloc[(int)def->name - 1];
+}
+
+char* get_name_of_table_by_pointer(ScriptSlot* slot, void* table) {
+    unsigned int* base = slot->table_data;
+    unsigned int id;
+    ScriptTableDef* def;
+
+    if ((unsigned int*)table < base || (unsigned int*)table > base + slot->data_words) {
+        return 0;
+    }
+    id = ((unsigned int*)table)[-1];
+    if (id < 1 || id > slot->max_table) {
+        return 0;
+    }
+    def = &slot->table_defs[id - 1];
+    if (base + def->data_index != (unsigned int*)table) {
+        return 0;
+    }
+    return &slot->string_reloc[(int)def->name - 1];
+}
+
+unsigned int check_script_function_exists(ScriptSlot* slot, const char* name) {
+    unsigned int i;
+
+    for (i = 0; i < slot->func_count; i++) {
+        if (strcmp(name, &slot->string_reloc[slot->func_defs[i].name_offset - 1]) == 0) {
+            return i + 1;
+        }
+    }
+    return 0;
+}
+
+int get_script_function_by_name(ScriptSlot* slot, const char* name) {
+    unsigned int i;
+
+    for (i = 0; i < slot->func_count; i++) {
+        if (strcmp(name, &slot->string_reloc[slot->func_defs[i].name_offset - 1]) == 0) {
+            return (int)i + 1;
+        }
+    }
+    return 0;
+}
+
+void* get_data_table_by_name(const char* name) {
+    ScriptTableDef* def;
+    ScriptSlot* slot;
+    ScriptSlotEntry* entry;
+    unsigned int i;
+    unsigned int t;
+    int cmp;
+    void* found;
+
+    found = hashtable_get(&c_table_list, name);
+    if (found != 0) {
+        return found;
+    }
+    for (i = 0; i < SCRIPT_SLOT_COUNT; i++) {
+        entry = &script_slot_list[i];
+        if (entry->state == 2) {
+            slot = &entry->body;
+            for (t = 0; t < slot->max_table; t++) {
+                def = &slot->table_defs[t];
+                if (def->is_internal != 0) {
+                    cmp = strcmp(name, &slot->string_reloc[(int)def->name - 1]);
+                    if (cmp == 0) {
+                        return slot->table_data + def->data_index;
+                    }
+                }
+            }
+        }
+    }
+    return 0;
+}
+
+void* get_function_attributes_table(ScriptSlot* slot, int func_index) {
+    ScriptFuncDef* def;
+
+    def = &slot->func_defs[func_index - 1];
+    if (def->attrs_id != 0) {
+        return get_data_table(slot, def->attrs_id);
+    }
+    return 0;
+}
+
+ScriptSlot* get_cmo_by_index(int index) {
+#ifdef VERSION_GQNE5D
+    if (script_slot_list[index].state != 2) {
+        return 0;
+    }
+#endif
+    return &script_slot_list[index].body;
+}
+
+char* get_script_string_arg(int index) {
     unsigned int value;
 
-    value = 0;
-    args = current_args;
-    script = active_cmdscript;
-    row_slot = cmdscript_register_slot(script, args->slots[2].u);
-    destination = args->slots[0].u;
-    offset = args->slots[3].u;
-    stride = args->slots[4].u;
-    size = args->slots[5].u;
-    row = *row_slot;
-    table = *cmdscript_register_slot(script, args->slots[1].u);
-    if (table != 0) {
-        unsigned int* destination_slot;
+    value = current_args->slots[index - 1].u;
+    if (value == 0) {
+        return 0;
+    }
+    if (value < active_cmdscript->mko->string_base
+#ifdef VERSION_GQNE5D
+        && value < active_cmdscript->mko->string_limit
+#endif
+    ) {
+        return (char*)active_cmdscript->mko->string_base - 1 + value;
+    }
+    return (char*)value;
+}
 
-        table += row * stride + offset;
-        memcpy(&value, (void*)table, size);
-        destination_slot = cmdscript_mutable_register_slot(active_cmdscript, destination);
-        *destination_slot = value;
-        return;
+ScriptBuiltinFn get_script_function_pointer_arg(int index) {
+    unsigned int value;
+
+    value = current_args->slots[index - 1].u;
+    if (value == 0) {
+        return 0;
+    }
+    if (value < (unsigned int)number_of_script_functions) {
+        return script_callable_function_table[value - 1];
+    }
+    return (ScriptBuiltinFn)value;
+}
+
+void parse_args(const char* fmt, ...) {
+    __va_list ap;
+    int arg_index;
+
+    va_start(ap, fmt);
+    arg_index = 1;
+    while (*fmt != '\0') {
+        if (*fmt == 'i') {
+            int* out = va_arg(ap, int*);
+            *out = current_args->slots[arg_index - 1].u;
+        } else if (*fmt == 'u') {
+            unsigned int* out = va_arg(ap, unsigned int*);
+            *out = current_args->slots[arg_index - 1].u;
+        } else if (*fmt == 'f') {
+            float* out = va_arg(ap, float*);
+            *out = current_args->slots[arg_index - 1].f;
+        } else if (*fmt == 's') {
+            char** out = va_arg(ap, char**);
+
+            *out = get_script_string_arg(arg_index);
+        } else if (*fmt == 'v') {
+            void** out = va_arg(ap, void**);
+            *out = current_args->slots[arg_index - 1].pointer;
+        } else if (*fmt == 'c') {
+            ScriptBuiltinFn* out = va_arg(ap, ScriptBuiltinFn*);
+
+            *out = get_script_function_pointer_arg(arg_index);
+        }
+        fmt++;
+        arg_index++;
+    }
+    va_end(ap);
+}
+
+void register_c_table(const char* name, void* table) {
+    hashtable_store(&c_table_list, name, table);
+}
+
+void push_script_stack_frame(int keep_alive) {
+    active_cmdscript->stack_sp->return_pc = active_cmdscript->pc;
+    active_cmdscript->stack_sp->keep_alive = keep_alive;
+    active_cmdscript->stack_sp->saved_prev_pc = active_cmdscript->prev_pc;
+    active_cmdscript->stack_sp = active_cmdscript->stack_end;
+    active_cmdscript->stack_end++;
+    if (active_cmdscript->stack_sp >= &active_cmdscript->stack_mem[4])
+        active_cmdscript->state = 2;
+}
+
+int pop_script_stack_frame(void) {
+    active_cmdscript->stack_end = active_cmdscript->stack_sp;
+    active_cmdscript->stack_sp--;
+    if (active_cmdscript->stack_sp < active_cmdscript->stack_mem) {
+        active_cmdscript->state = 2;
+    }
+    active_cmdscript->prev_pc = active_cmdscript->stack_sp->saved_prev_pc;
+    active_cmdscript->pc = active_cmdscript->stack_sp->return_pc;
+    return active_cmdscript->stack_sp->keep_alive;
+}
+
+unsigned int get_script_stack_depth(void) {
+    return ((unsigned int)active_cmdscript->stack_sp -
+            (unsigned int)active_cmdscript->stack_mem) /
+           (sizeof(CmdScriptStackFrame) / sizeof(int)) / sizeof(int);
+}
+
+void cmdscript_step_backward(void) {
+    CmdScript* cs;
+
+    cs = active_cmdscript;
+    cs->pc = cs->prev_pc;
+}
+
+void cmdscript_reset_stack(void) {
+    CmdScript* cs;
+
+    cs = active_cmdscript;
+    cs->stack_sp = cs->stack_mem;
+    active_cmdscript->state = 0;
+}
+char* get_string_by_id(unsigned int id) {
+    unsigned int bank;
+    unsigned int index;
+    ScriptSlot* slot;
+    char** strings;
+
+    bank = id >> 16;
+    index = id & 0xffff;
+    if (bank == 0) {
+        return 0;
+    }
+    bank--;
+    slot = get_cmo_by_index(bank);
+    if (slot == 0) {
+        return 0;
+    }
+    strings = get_data_table(slot, slot->table_count);
+    if (index >= get_row_count_for_table_by_pointer(slot, strings)) {
+        return 0;
+    }
+    return strings[index];
+}
+
+void load_string_bank(unsigned int bank, const char* name) {
+    cmdscript_loadfile_language_by_name((int)(bank >> 16) - 1, name);
+}
+
+void load_string_bank_async(unsigned int bank, char* name) {
+    cmdscript_loadfile_language_by_name_async((int)(bank >> 16) - 1, name);
+}
+
+static float p_run_one_shot_script(void) {
+    OneShotScriptPdata* pdata;
+
+    pdata = (OneShotScriptPdata*)apdata;
+    if (pdata != 0) {
+        cmdscript_setup_execution(pdata->script, pdata->func_index);
+        cmdscript_execute(pdata->script);
+    }
+    return -1.0f;
+}
+
+void one_shot_script_func(ScriptSlot* script, unsigned int function, int wait) {
+    unsigned int instance;
+    MkProc* proc;
+    OneShotScriptPdata* pdata;
+    float one;
+
+    proc = _create_mkproc_generic_tinystack(
+        0x9028, 0x1f, p_run_one_shot_script,
+        sizeof(OneShotScriptPdata), &pdata);
+    if (proc != 0) {
+        set_process_as_scriptable(proc);
+        pdata->script = script;
+        pdata->func_index = function;
+        instance = proc->hdr.instance;
+        if (wait != 0) {
+            one = 1.0f;
+            while (MK_LIVE(proc, instance)) {
+                _mkproc_sleep_ticks = one;
+                aproc->vtbl->sleep();
+            }
+        }
     }
 }
 
-static void _copy_constant_to_variable(void) {
-    ScriptRawArgs* args;
-    CmdScript* cs;
-    unsigned int* stack_words;
-
-    args = current_args;
-    cs = active_cmdscript;
-    stack_words = (unsigned int*)cs->stack_sp;
-    stack_words[args->slots[0].u] = args->slots[1].u;
-}
-
-static void _copy_register_to_variable(void) {
-    CmdScript* script = active_cmdscript;
-    int variable_index = current_args->slots[0].u;
-    int register_index = current_args->slots[1].u;
-    unsigned int* variables = (unsigned int*)script->stack_sp;
-    const ScriptRawArg* source = &script->registers[register_index];
-
-    variables[variable_index] = source->u;
-}
-
-static void _copy_variable_to_register(void) {
-    unsigned int* slot = &active_cmdscript->registers[current_args->slots[0].u].u;
-    *slot = ((unsigned int*)active_cmdscript->stack_sp)[current_args->slots[1].u];
-}
-
-static void _copy_register_to_register(void) {
-    CmdScript* cs;
-    unsigned int* source_slot;
-    unsigned int* destination_slot;
-
-    cs = active_cmdscript;
-    source_slot = &cs->registers[current_args->slots[1].u].u;
-    destination_slot = &cs->registers[current_args->slots[0].u].u;
-    *destination_slot = *source_slot;
-}
-
-static void _copy_constant_to_register(void) {
-    unsigned int* slot = &active_cmdscript->registers[current_args->slots[0].u].u;
-    *slot = current_args->slots[1].u;
-}
-
-static void _copy_register_to_instruction(void) {
-    ScriptRawArgs* args;
-    CmdScript* cs;
-
-    args = current_args;
-    cs = active_cmdscript;
-    cs->pc[args->slots[1].u] = *cmdscript_register_slot(cs, args->slots[0].u);
+static void init_cmdscript(CmdScript* cs) {
+    cs->func_name = 0;
+    cs->mko = 0;
+    cs->pc = 0;
+    cs->prev_pc = 0;
+    cs->arg_word_count = 0;
+    cs->state = 0;
+    cs->stack_sp = cs->stack_mem;
+    cs->stack_end = cs->stack_sp + 1;
+    cs->arg_header = 0;
+    cs->continuation = 0;
+    memset(cs->stack_mem, 0, sizeof(cs->stack_mem));
+    memset(cs->registers, 0, sizeof(cs->registers));
 }

@@ -91,7 +91,7 @@ int pfxfont_get_height(FontMetrics* metrics, const char* text) {
 }
 #pragma opt_common_subs reset
 
-void pfxfont_set_string_color(PfxFontString* dest, unsigned int* color) {
+void pfxfont_set_string_color(PfxFontString* dest, PfxColor* color) {
     PfxFontInstance* inst;
 
     inst = &dest->instance0;
@@ -105,7 +105,7 @@ void pfxfont_set_string_color(PfxFontString* dest, unsigned int* color) {
 
 void pfxfont_string_init(PfxFontString* ctx) {
     memset(ctx, 0, sizeof(*ctx));
-    pfx_native_set_rgba(&ctx->instance0.native_color, 255.0f, 255.0f, 255.0f, 255.0f);
+    pfx_native_set_rgba(&ctx->instance0.color, 255.0f, 255.0f, 255.0f, 255.0f);
 
     ctx->transform = (PfxMatrix*)(((uptr)ctx->transform_storage + 0xF) & ~(uptr)0xF);
     ctx->transform->elements[0][0] = 1.0f;
@@ -138,7 +138,7 @@ static unsigned char hex_char(const char* p) {
 static int find_drawable_boundary(const char* text, int* pos, PfxFontInstance* inst) {
     int count;
     int c;
-    unsigned char* rgba;
+    ScreenColor_t* color;
 
     count = 0;
     while (*text != '\0') {
@@ -148,11 +148,11 @@ static int find_drawable_boundary(const char* text, int* pos, PfxFontInstance* i
                 break;
             }
             *pos += 0x12;
-            rgba = inst->rgba;
-            rgba[0] = hex_char(text + 9);
-            rgba[1] = hex_char(text + 0xB);
-            rgba[2] = hex_char(text + 0xD);
-            rgba[3] = hex_char(text + 0xF);
+            color = &inst->color;
+            color->r = hex_char(text + 9);
+            color->g = hex_char(text + 0xB);
+            color->b = hex_char(text + 0xD);
+            color->a = hex_char(text + 0xF);
             text += 0x12;
             inst->color_override = 1;
             continue;

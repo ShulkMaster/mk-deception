@@ -85,7 +85,7 @@ void mat_to_quat(Quat* out, const MKMATRIX* m);
 void XYZ_angles_to_MKMATRIX(const Vec* angles, MKMATRIX* m);
 void ZYX_angles_to_MKMATRIX(const Vec* angles, MKMATRIX* m);
 void YXZ_angles_to_MKMATRIX(const Vec* angles, MKMATRIX* m);
-void y_angle_to_MKMATRIX(MKMATRIX* m, float angle_y);
+void y_angle_to_MKMATRIX(float angle_y, MKMATRIX* m);
 MKMATRIX* MKMatrixRotateScaleTranslate(MKMATRIX* m, const Vec* axis, float angle, const Vec* scale,
                                        const Vec* translate);
 MKMATRIX* MKMatrixRotatXZYScaleTranslate(MKMATRIX* m, float angle_x, float angle_z, float angle_y,

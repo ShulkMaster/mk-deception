@@ -34,10 +34,7 @@ typedef struct MkmaterialUvScroll {
 typedef struct MkmaterialPluginData {
     unsigned int flags;
     float field_04;
-    union {
-        RwRGBA tint;
-        unsigned int word_08;
-    };
+    RwRGBA tint;
     float field_0C;
     float z_bias;
     MkmaterialUvScroll* vec4;

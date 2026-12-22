@@ -79,7 +79,7 @@ static int get_offset_of_named_item(SecSlotFileEntry* entry, const char* name) {
     if (entry->section_info->type != SEC_FILE_TYPE_ART)
         return -1;
     for (member_index = 0; member_index < entry->member_count; member_index++) {
-        if (strcmp(entry->members[member_index].name_or_data, name) == 0)
+        if (strcmp(entry->members[member_index].name, name) == 0)
             return member_index;
     }
     return -1;
@@ -115,7 +115,7 @@ void annihilate_art_section_data(SecSlotFileEntry* entry) {
         member = &entry->members[i];
         mtype = (member->type & 0x3FFFFFFFu);
         if (mtype == SEC_MEMBER_TEXTURE || mtype == SEC_MEMBER_TEXTURE_ALT) {
-            tex = member->texture;
+            tex = member->data;
             if (tex != NULL) {
                 tex->ref_count = 1;
                 RwTextureDestroy(tex);
@@ -146,7 +146,7 @@ void process_anim_section_data(SecSlotFileEntry* entry) {
         if (palette_table != NULL) {
             int palette_index = 0;
             while (palette_index < (int)sec->member_count) {
-                data = palette_members[palette_index].data_or_texture;
+                data = palette_members[palette_index].data;
                 if (data != NULL) data->palette_index = palette_index;
                 *palette = data;
                 palette++;
@@ -161,7 +161,7 @@ void process_anim_section_data(SecSlotFileEntry* entry) {
 static inline const char* section_model_member_name(const SecArtMember* members,
                                                    int member_index)
 {
-    return members[member_index].name_or_data;
+    return members[member_index].name;
 }
 
 MkObj* load_named_model_for_player(const char* name, PLYR_NUM player,
@@ -417,10 +417,10 @@ RwTexture* load_named_alpha_texture_from_slot(int handle, const char* name) {
                 member_index += 1;
                 if ((unsigned int)member_index <
                     (unsigned int)entry->member_count) {
-                    if (strcmp(entry->members[member_index].name_or_data,
+                    if (strcmp(entry->members[member_index].name,
                                name) == 0) {
                         if (entry != NULL) {
-                            tex = entry->members[member_index].texture;
+                            tex = entry->members[member_index].data;
                             if (tex != NULL) {
                                 tex->ref_count = 2;
                             }
@@ -445,7 +445,7 @@ static RwTexture* _load_tga(
     RwTexture* tex;
 
     if (entry != NULL) {
-        tex = entry->members[member_index].texture;
+        tex = entry->members[member_index].data;
         if (tex != NULL) {
             tex->ref_count = 2;
         }
@@ -590,7 +590,7 @@ static AniTextureControl* _get_wiff(SecSlotFileEntry* entry,
     }
     texture_base += sequence->first_texture;
     for (frame = 0; frame < sequence->frame_count; frame++) {
-        texture = entry->members[texture_base++].data_or_texture;
+        texture = entry->members[texture_base++].data;
         if (texture == NULL) {
             destroy_ani_texture_control(control);
             return NULL;
@@ -605,7 +605,7 @@ static AniTextureControl* _get_wiff(SecSlotFileEntry* entry,
                 (texture->filter_flags & 0xFFFF00FF) | 0x3300;
         set_ani_texture_rwtexture(control, frame, texture);
         if (sequence->has_alpha != 0) {
-            alpha_texture = entry->members[texture_base++].data_or_texture;
+            alpha_texture = entry->members[texture_base++].data;
             if (alpha_texture == NULL) {
                 destroy_ani_texture_control(control);
                 return NULL;
@@ -700,7 +700,7 @@ void process_art_section_data(SecSlotFileEntry* entry) {
                     last_non_tex = i;
                 }
                 rel = member->name_offset;
-                member->name_or_data = table_end + rel;
+                member->name = table_end + rel;
                 if (mtype == SEC_MEMBER_RELOC) {
                     fixup_navigation_data((int*)(entry->buffer + member->data_offset));
                 }
@@ -726,7 +726,7 @@ void process_art_section_data(SecSlotFileEntry* entry) {
                             RwStreamSkip(stream, skip);
                         }
 
-                        texture_member->data_or_texture =
+                        texture_member->data =
                             CreateNamedTextureFromStreamImage(stream);
                         last_non_tex += 1;
                     }
@@ -833,7 +833,7 @@ static RpClump* LoadDffFromSecInMemory(SecSlotFileEntry* entry,
                 unsigned int i;
                 for (i = 0; i < (unsigned int)texture_count; i++) {
                     RwTexture* texture =
-                        entry->members[member_index++].texture;
+                        entry->members[member_index++].data;
                     if (texture != NULL)
                         RwTexDictionaryAddTexture(dictionary, texture);
                 }

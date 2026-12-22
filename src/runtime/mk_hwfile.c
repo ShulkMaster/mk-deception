@@ -55,7 +55,7 @@ static void open_callback(mwFileCommand* command, mwFileAsyncResult result,
     int success;
 
     if (result.error == 0) {
-        request->mwFile = result.value.pointer;
+        request->mwFile = result.value.file;
         success = 1;
     } else {
         last_error = result.error;

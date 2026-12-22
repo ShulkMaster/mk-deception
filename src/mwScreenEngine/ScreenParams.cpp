@@ -59,8 +59,7 @@ char* ScreenParams::GetName(unsigned int index) {
     return m_entries[index]->string_data;
 }
 
-ScreenColor ScreenParams::GetColor(unsigned int index) {
-    ScreenColor color;
-    color.value = m_entries[index]->data;
-    return color;
+ScreenColor_t ScreenParams::GetColor(unsigned int index) {
+    int data = m_entries[index]->data;
+    return *(ScreenColor_t*)&data;
 }

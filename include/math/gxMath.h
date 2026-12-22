@@ -11,12 +11,14 @@ float gxMathArcTanYX(float y, float x);
 float gxMathArcTan(float x);
 float gxMathArcCos(float x);
 
+typedef union GxFloatBits {
+    float f;
+    unsigned int u;
+} GxFloatBits;
+
 #ifdef VERSION_GQNE5D
 static inline float gxMathFastInvSqrt(float value) {
-    union {
-        float f;
-        unsigned int u;
-    } guess;
+    GxFloatBits guess;
     float product;
     float correction;
 
@@ -32,10 +34,7 @@ static inline float gxMathFastInvSqrt(float value) {
 }
 
 static inline float gxMathFastSqrt(float value) {
-    union {
-        float f;
-        unsigned int u;
-    } out;
+    GxFloatBits out;
     float guess;
     float correction;
 

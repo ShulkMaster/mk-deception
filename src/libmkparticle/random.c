@@ -4,14 +4,9 @@
 #include "runtime/utils.h"
 #include "fdlibm.h"
 
-union RandomFloatBits {
-    float f;
-    unsigned int u;
-};
-
 static inline float rnd_inverse_sqrt(float value) {
 #ifdef VERSION_GQNE5D
-    union RandomFloatBits estimate;
+    GxFloatBits estimate;
     float product;
     float correction;
 

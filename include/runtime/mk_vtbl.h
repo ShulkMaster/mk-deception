@@ -15,7 +15,7 @@ typedef struct MkHdr* (*MkVtableCastFn)(struct MkHdr* hdr);
 typedef void (*MkProcDestroyFn)(struct MkProc* proc);
 typedef void (*MkSobjFn)(struct MkSobj* sobj);
 typedef void (*MkProcFn)(void);
-typedef void (*MkProcJumpFn)(float (*entry)(void), float ticks);
+typedef float (*MkProcJumpFn)(float (*entry)(void), float ticks);
 
 typedef void (*MkHdrDestroyFn)(struct MkHdr* hdr);
 

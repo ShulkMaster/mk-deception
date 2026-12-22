@@ -627,7 +627,7 @@ static inline void ScreenTextRenderString(StringObj* obj, ScreenRenderInfo* info
     unsigned char b;
     unsigned char g;
     unsigned char r;
-    ScreenColor color;
+    ScreenColor_t color;
     Vec delta;
 
     switch (obj->visibility.hidden) {
@@ -642,15 +642,15 @@ static inline void ScreenTextRenderString(StringObj* obj, ScreenRenderInfo* info
         }
         current_render_state = 2;
 
-        r = obj->pfx.instance0.rgba[0];
-        g = obj->pfx.instance0.rgba[1];
-        b = obj->pfx.instance0.rgba[2];
-        a = obj->pfx.instance0.rgba[3];
-        color.rgba.r = ScreenPolyModulateChannel(r, info->colorTranslation.x, info->colorScale.x);
-        color.rgba.g = ScreenPolyModulateChannel(g, info->colorTranslation.y, info->colorScale.y);
-        color.rgba.b = ScreenPolyModulateChannel(b, info->colorTranslation.z, info->colorScale.z);
-        color.rgba.a = ScreenPolyModulateChannel(a, info->colorTranslation.w, info->colorScale.w);
-        pfxfont_set_string_color(&obj->pfx, &color.value);
+        r = obj->pfx.instance0.color.r;
+        g = obj->pfx.instance0.color.g;
+        b = obj->pfx.instance0.color.b;
+        a = obj->pfx.instance0.color.a;
+        color.r = ScreenPolyModulateChannel(r, info->colorTranslation.x, info->colorScale.x);
+        color.g = ScreenPolyModulateChannel(g, info->colorTranslation.y, info->colorScale.y);
+        color.b = ScreenPolyModulateChannel(b, info->colorTranslation.z, info->colorScale.z);
+        color.a = ScreenPolyModulateChannel(a, info->colorTranslation.w, info->colorScale.w);
+        pfxfont_set_string_color(&obj->pfx, &color);
         pfxfont_set_transform(&obj->pfx, ltm);
 
         delta.x = obj->render_x - obj->x;
@@ -664,10 +664,10 @@ static inline void ScreenTextRenderString(StringObj* obj, ScreenRenderInfo* info
             pfxfont_string_render(&obj->pfx, obj->x, obj->y);
         }
 
-        obj->pfx.instance0.rgba[0] = r;
-        obj->pfx.instance0.rgba[1] = g;
-        obj->pfx.instance0.rgba[2] = b;
-        obj->pfx.instance0.rgba[3] = a;
+        obj->pfx.instance0.color.r = r;
+        obj->pfx.instance0.color.g = g;
+        obj->pfx.instance0.color.b = b;
+        obj->pfx.instance0.color.a = a;
         break;
     }
 }
@@ -1159,7 +1159,7 @@ void mkScreenEngineClient::unload_custom_fonts(int unloadId) {
 int ScreenText::InstanceText() {
     SEText_t* se;
     StringObj* created;
-    ScreenColor color;
+    ScreenColor_t color;
 
     se = this->seData;
     created = create_wrapped_string(kScreenTextStringOid, this->font, this->string,
@@ -1169,11 +1169,11 @@ int ScreenText::InstanceText() {
         this->stringObj = created;
         this->stringObjInstance = created->hdr.instance;
         se = this->seData;
-        color.rgba.r = se->color[0];
-        color.rgba.g = se->color[1];
-        color.rgba.b = se->color[2];
-        color.rgba.a = se->color[3];
-        pfxfont_set_string_color(&created->pfx, &color.value);
+        color.r = se->color[0];
+        color.g = se->color[1];
+        color.b = se->color[2];
+        color.a = se->color[3];
+        pfxfont_set_string_color(&created->pfx, &color);
     }
     return created != 0;
 }
@@ -1368,24 +1368,24 @@ void mkScreenEngineClient::HandleAction(ScreenMgr* mgr, const ScreenAction* acti
             ScreenText* text;
 
             text = (ScreenText*)params->GetScreenObject(0);
-            ScreenColor colorValue = params->GetColor(1);
-            text->SetColor(&colorValue.rgba);
+            ScreenColor_t colorValue = params->GetColor(1);
+            text->SetColor(&colorValue);
         }
         break;
     case 0x1394: {
         node = params->GetScreenObject(0);
         value = params->GetInt(1);
-        ScreenColor vertexColor = params->GetColor(2);
-        ((ScreenPoly*)node)->SetColor(value, &vertexColor.rgba);
+        ScreenColor_t vertexColor = params->GetColor(2);
+        ((ScreenPoly*)node)->SetColor(value, &vertexColor);
         break;
     }
     case 0x1395: {
         ScreenObject* object = params->GetScreenObject(0);
-        ScreenColor colorValue = params->GetColor(1);
-        colorScale.x = (float)colorValue.rgba.r / 255.0f;
-        colorScale.y = (float)colorValue.rgba.g / 255.0f;
-        colorScale.z = (float)colorValue.rgba.b / 255.0f;
-        colorScale.w = (float)colorValue.rgba.a / 255.0f;
+        ScreenColor_t colorValue = params->GetColor(1);
+        colorScale.x = (float)colorValue.r / 255.0f;
+        colorScale.y = (float)colorValue.g / 255.0f;
+        colorScale.z = (float)colorValue.b / 255.0f;
+        colorScale.w = (float)colorValue.a / 255.0f;
         object->SetColorScale(&colorScale);
         break;
     }
@@ -1875,12 +1875,12 @@ int ScreenText::GetWidth() {
 void ScreenText::SetColor(ScreenColor_t* color) {
     StringObj* live = screen_text_live_string(this);
     if (live != 0) {
-        ScreenColor packed;
-        packed.rgba.r = color->r;
-        packed.rgba.g = color->g;
-        packed.rgba.b = color->b;
-        packed.rgba.a = color->a;
-        pfxfont_set_string_color(&live->pfx, &packed.value);
+        ScreenColor_t packed;
+        packed.r = color->r;
+        packed.g = color->g;
+        packed.b = color->b;
+        packed.a = color->a;
+        pfxfont_set_string_color(&live->pfx, &packed);
         this->m_flags |= 1;
     }
 }
@@ -1894,23 +1894,23 @@ void ScreenText::GetColor(ScreenColor_t* color) {
         color->b = this->seData->color[2];
         color->a = this->seData->color[3];
     } else {
-        color->r = live->pfx.instance0.rgba[0];
-        color->g = live->pfx.instance0.rgba[1];
-        color->b = live->pfx.instance0.rgba[2];
-        color->a = live->pfx.instance0.rgba[3];
+        color->r = live->pfx.instance0.color.r;
+        color->g = live->pfx.instance0.color.g;
+        color->b = live->pfx.instance0.color.b;
+        color->a = live->pfx.instance0.color.a;
     }
 }
 
 void ScreenText::SetString(char* string) {
     StringObj* live = screen_text_live_string(this);
     if (live != 0) {
-        ScreenColor savedColor;
-        savedColor.rgba.r = live->pfx.instance0.rgba[0];
-        savedColor.rgba.g = live->pfx.instance0.rgba[1];
-        savedColor.rgba.b = live->pfx.instance0.rgba[2];
-        savedColor.rgba.a = live->pfx.instance0.rgba[3];
+        ScreenColor_t savedColor;
+        savedColor.r = live->pfx.instance0.color.r;
+        savedColor.g = live->pfx.instance0.color.g;
+        savedColor.b = live->pfx.instance0.color.b;
+        savedColor.a = live->pfx.instance0.color.a;
         update_string_obj_pfx(live, this->font, string);
-        pfxfont_set_string_color(&live->pfx, &savedColor.value);
+        pfxfont_set_string_color(&live->pfx, &savedColor);
     }
 }
 
@@ -2000,10 +2000,10 @@ void ScreenText::SetComponent(ScreenAnimControl* ctrl, float* values, int) {
                 values[i] = 0.0f;
             }
         }
-        obj->pfx.instance0.rgba[3] = (int)(255.0f * values[3]);
-        obj->pfx.instance0.rgba[1] = (int)(255.0f * values[1]);
-        obj->pfx.instance0.rgba[2] = (int)(255.0f * values[2]);
-        obj->pfx.instance0.rgba[0] = (int)(255.0f * values[0]);
+        obj->pfx.instance0.color.a = (int)(255.0f * values[3]);
+        obj->pfx.instance0.color.g = (int)(255.0f * values[1]);
+        obj->pfx.instance0.color.b = (int)(255.0f * values[2]);
+        obj->pfx.instance0.color.r = (int)(255.0f * values[0]);
         break;
     case 3:
         string_obj_set_halign(obj, (int)values[0] & 0xff);
@@ -3977,8 +3977,8 @@ void SpreadSheet::ProcessParams(ScreenParams* params) {
     this->hasScrollSound =
         params->GetBoolean(nextIndex++);
     if (this->useColor != 0) {
-        ScreenColor colorWord = params->GetColor(nextIndex++);
-        this->color = colorWord.rgba;
+        ScreenColor_t colorWord = params->GetColor(nextIndex++);
+        this->color = colorWord;
     }
     if (this->hasScrollSound != 0) {
         this->scrollSoundId =
@@ -4587,7 +4587,7 @@ void SpreadSheet_text::ClearContents() {
     int count;
     ScreenText* text;
     StringObj* live;
-    ScreenColor color;
+    ScreenColor_t color;
 
     count = this->visibleColumns * this->visibleRows;
     if (this->cells == 0) {
@@ -4598,12 +4598,12 @@ void SpreadSheet_text::ClearContents() {
         if (text != 0) {
             live = screen_text_live_string(text);
             if (live != 0) {
-                color.rgba.r = live->pfx.instance0.rgba[0];
-                color.rgba.g = live->pfx.instance0.rgba[1];
-                color.rgba.b = live->pfx.instance0.rgba[2];
-                color.rgba.a = live->pfx.instance0.rgba[3];
+                color.r = live->pfx.instance0.color.r;
+                color.g = live->pfx.instance0.color.g;
+                color.b = live->pfx.instance0.color.b;
+                color.a = live->pfx.instance0.color.a;
                 update_string_obj_pfx(live, text->font, "");
-                pfxfont_set_string_color(&live->pfx, &color.value);
+                pfxfont_set_string_color(&live->pfx, &color);
             }
         }
     }

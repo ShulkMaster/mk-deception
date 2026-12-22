@@ -4567,10 +4567,12 @@ float p_mk_chess_cam_control(void) {
             }
             if (moved != 0) {
                 if (horizontal != 0.0f) {
+                    float yaw;
                     MKMATRIX yaw_matrix;
                     Vec rotated_position;
 
-                    y_angle_to_MKMATRIX(&yaw_matrix, 0.02f * horizontal);
+                    yaw = horizontal * 0.02f;
+                    y_angle_to_MKMATRIX(yaw, &yaw_matrix);
                     v3_x_mat(&rotated_position, &camera_obj->pos.value, &yaw_matrix);
                     camera_obj->pos.value.x = rotated_position.x;
                     camera_obj->pos.value.y = rotated_position.y;

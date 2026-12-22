@@ -30,10 +30,7 @@ typedef struct PlyrFightingLightState {
 } PlyrFightingLightState;
 
 typedef struct FighterAiMoveRow {
-    union {
-        int move_id;
-        int commands[16];
-    };
+    int commands[16];
 } FighterAiMoveRow;
 
 typedef struct FighterAiTable {
@@ -104,7 +101,7 @@ typedef struct GlobalPlayerEntry {
 typedef struct PlyrInfoFlags {
     unsigned int alternate_costume : 1;
     unsigned int alternate_palette : 1;
-    unsigned int pad : 6;
+    unsigned int pad : 30;
 } PlyrInfoFlags;
 
 typedef struct PlyrInfo {

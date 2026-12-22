@@ -9,7 +9,6 @@
 #include "libmkparticle/vm.h"
 
 typedef void (*PfxInitCb)(void* vm);
-typedef struct PfxColor PfxColor;
 typedef struct PfxMetrics PfxMetrics;
 struct BloodParticleDefinition;
 struct PlyrPdata;
