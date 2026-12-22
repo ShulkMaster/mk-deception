@@ -41,21 +41,28 @@ typedef struct PfxFontSlot {
 } PfxFontSlot;
 
 typedef struct PfxFontInstance {
+#ifndef VERSION_4D570019
     void* dl;
     unsigned int dl_size;
     unsigned int size;
     unsigned int pad0c;
     int locked;
-    int color_override;
-    union {
-        unsigned int color;
-#ifdef VERSION_GQNE5D
-        PfxColor native_color;
 #endif
-        unsigned char rgba[4];
-    };
+#ifdef VERSION_4D570019
+    int field_00;
+    int quad_count;
+    void* vertex_buffer;
+    void* locked_verts;
+    float shader_offset[4];
+    float shader_color[4];
+    float shader_matrix[2][4];
+#endif
+    int color_override;
+    ScreenColor_t color;
     int char_count;
+#ifndef VERSION_4D570019
     void* verts;
+#endif
     int verts_bytes;
     void* verts_raw;
     struct PfxFontInstance* next;
@@ -74,7 +81,7 @@ void pfxfont_system_init(PfxFontAllocFn alloc_fn, PfxFontFreeFn free_fn);
 void pfxfont_system_shutdown(void);
 int pfxfont_get_width(FontMetrics* metrics, const char* text);
 int pfxfont_get_height(FontMetrics* metrics, const char* text);
-void pfxfont_set_string_color(PfxFontString* dest, unsigned int* color);
+void pfxfont_set_string_color(PfxFontString* dest, PfxColor* color);
 void pfxfont_string_init(PfxFontString* ctx);
 void pfxfont_string_set(PfxFontString* ctx, PfxFontSlot* font, const char* text, float wrap_w,
                         int halign);

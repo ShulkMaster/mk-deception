@@ -738,7 +738,6 @@ float p_ladder_select(void) {
     int character;
     float initial_speed;
     float final_speed;
-    int flags;
     int resume_frames;
     int award;
     int frames;
@@ -820,8 +819,7 @@ float p_ladder_select(void) {
         player->player_index = curr_ladder_char;
     opponent->flags_word = 0;
     resolve_alternate_palettes(player);
-    flags = opponent->flags_word;
-    load_plyr_model_async(opponent->plyr_num, opponent->player_index, &flags);
+    load_plyr_model_async(opponent->plyr_num, opponent->player_index, opponent->flags);
     g_game_info.bgnd_id = ladder_get_current_bgnd();
     build_ladder_hud_data();
     set_intro_camera_path((void*)1);

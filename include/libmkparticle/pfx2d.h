@@ -18,7 +18,13 @@ typedef struct Pfx2dVert {
     unsigned char b;
     unsigned char a;
 #endif
-#ifdef VERSION_SLUS_208_81
+#ifdef VERSION_4D570019
+    unsigned char r;
+    unsigned char g;
+    unsigned char b;
+    unsigned char a;
+#endif
+#if defined(VERSION_SLUS_208_81) && !defined(VERSION_4D570019)
     int r;
     int g;
     int b;
