@@ -6,7 +6,6 @@
 #include "runtime/image.h"
 #include "runtime/mk_vtbl.h"
 
-#define MOVELIST_STYLE_STRIDE 0x1B0
 #define MOVELIST_MOVES_PER_STYLE 35
 
 typedef struct MovelistRow {
@@ -28,8 +27,7 @@ typedef struct MovelistMoveEntry {
 
 typedef struct MovelistStyleSlot {
     MovelistMoveEntry moves[MOVELIST_MOVES_PER_STYLE];
-    ScreenObj* pfx_obj;
-    unsigned int pfx_inst;
+    ScreenObjLatch pfx_obj;
     int max_move;
 } MovelistStyleSlot;
 

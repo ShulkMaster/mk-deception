@@ -73,13 +73,7 @@ typedef struct MkBone {
     RwMatrixPosition delta;
     union {
         struct {
-            union {
-                struct {
-                    Quat rotation;
-                    Quat rotation_e0;
-                };
-                Quat rotations[2];
-            };
+            Quat rotations[2];
             RwMatrixPosition velocity;
             Vec bind_offset;
             char pad10C[4];
@@ -96,11 +90,6 @@ typedef struct ClothBoneFlags30 {
     unsigned char use_ground_y : 1;
     unsigned char pad : 7;
 } ClothBoneFlags30;
-
-typedef struct ClothCollisionPoint {
-    Vec position;
-    char pad_0C[4];
-} ClothCollisionPoint;
 
 typedef struct ClothBone {
     int collision_point_count;
@@ -129,37 +118,19 @@ typedef struct ClothBone {
     char pad_5C[4];
     Vec collision_offset;
     char pad_6C[4];
-    ClothCollisionPoint collision_points[2];
+    RwMatrixPosition collision_points[2];
     Vec local_cloth_position;
     char pad_9C[4];
     Vec target_vector;
     char pad_AC[4];
     Vec world_target;
     char pad_BC[4];
-    union {
-        struct {
-            Vec force_position;
-            char pad_CC[4];
-        };
-        RwMatrixPosition force_position_row;
-    };
+    RwMatrixPosition force_position;
     Vec velocity;
     char pad_DC[4];
     Quat collision_rotation;
-    union {
-        struct {
-            Vec collision_local_position;
-            char pad_FC[4];
-        };
-        RwMatrixPosition collision_local_position_row;
-    };
-    union {
-        struct {
-            Vec previous_collision_local_position;
-            char pad_10C[4];
-        };
-        RwMatrixPosition previous_collision_local_position_row;
-    };
+    RwMatrixPosition collision_local_position;
+    RwMatrixPosition previous_collision_local_position;
     char pad_110[0x20];
 } ClothBone;
 
@@ -198,8 +169,7 @@ typedef struct MkSobj {
     RpAtomic* atomic;
     RwFrame* frame;
     struct MkObj* owner;
-    MkHdr* bound_hdr;
-    unsigned int bound_instance;
+    MkHdrLatch bound;
     float z_offset;
     unsigned int render_flags;
     Vec pos;
@@ -257,14 +227,13 @@ typedef struct MkObj {
     int clump_count;
     RpClump* clumps[2];
     RwFrame* frame;
-    struct RwMatrix* field_24;
+    struct RwMatrix* matrix;
     MkPtr* child_list;
     unsigned int light_flags;
     float gravity;
     float field_34;
     int ground_bone;
-    MkHdr* parent_hdr;
-    unsigned int parent_inst;
+    MkHdrLatch parent;
     MkPtr* list_44;
     MkBone** bones;
     unsigned int bone_count;
@@ -287,36 +256,12 @@ typedef struct MkObj {
     Vec ground_restore_pos;
     char pad9C[4];
     RwMatrixPosition pos;
-    union {
-        struct {
-            Vec pos_vel;
-            unsigned int pos_vel_pad;
-        };
-        RwMatrixPosition pos_vel_row;
-    };
+    RwMatrixPosition pos_vel;
     Vec pivot;
     char padCC[4];
-    union {
-        struct {
-            Vec ang;
-            unsigned int ang_pad;
-        };
-        RwMatrixPosition ang_row;
-    };
-    union {
-        struct {
-            Vec ang_vel;
-            unsigned int ang_vel_pad;
-        };
-        RwMatrixPosition ang_vel_row;
-    };
-    union {
-        struct {
-            Vec scale;
-            unsigned int scale_pad;
-        };
-        RwMatrixPosition scale_row;
-    };
+    RwMatrixPosition ang;
+    RwMatrixPosition ang_vel;
+    RwMatrixPosition scale;
 } MkObj;
 
 static inline MkBone* mk_obj_get_bone(MkObj* object, unsigned int index) {
@@ -326,8 +271,6 @@ static inline MkBone* mk_obj_get_bone(MkObj* object, unsigned int index) {
 #ifndef __cplusplus
 RETAIL_LAYOUT_CHECK(MkFlippedBoneMapSizeCheck,
     sizeof(MkFlippedBoneMap) == 0x08);
-RETAIL_LAYOUT_CHECK(ClothCollisionPointSizeCheck,
-    sizeof(ClothCollisionPoint) == 0x10);
 RETAIL_LAYOUT_CHECK(ClothBoneSizeCheck, sizeof(ClothBone) == 0x130);
 RETAIL_LAYOUT_CHECK(MkxMemSizeCheck, sizeof(MkxMem) == 0x0C);
 RETAIL_LAYOUT_CHECK(MkSobjSizeCheck, sizeof(MkSobj) == 0x84);
@@ -440,8 +383,7 @@ typedef struct ScaleScriptEntry {
 
 typedef struct ScalePdata {
     MkHdr hdr;
-    MkObj* obj;
-    unsigned int obj_instance;
+    MkObjRef object;
     ScaleScriptEntry* script_start;
     ScaleScriptEntry* script;
     Vec prior_scale;

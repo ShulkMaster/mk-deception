@@ -37,6 +37,8 @@
 #include "game/ncs.h"
 #include "game/pz_moves.h"
 #include "game/reactions.h"
+#include "game/vect_macros.h"
+#include "game/latches.h"
 
 enum PuzzleReactionCall {
     PZ_REACTION_PLAYER_SCRIPT = 0,
@@ -255,13 +257,13 @@ static float r_call_other_pz_player_char_script_function(void) {
 
 void pz_fighter_clear_out_all_external_forces(
     MkObj* fighter) {
-    fighter->pos_vel.x = 0.0f;
-    fighter->pos_vel.z = 0.0f;
+    fighter->pos_vel.value.x = 0.0f;
+    fighter->pos_vel.value.z = 0.0f;
 }
 
 float pz_fighter_clear_out_external_forces(void) {
-    plyr_obj->pos_vel.x = 0.0f;
-    plyr_obj->pos_vel.z = 0.0f;
+    plyr_obj->pos_vel.value.x = 0.0f;
+    plyr_obj->pos_vel.value.z = 0.0f;
     return 0.0f;
 }
 
@@ -270,9 +272,9 @@ static float pz_fighter_rotate_to_camera_hack(unsigned int ticks, int direction)
 
     for (tick = 0; tick < ticks; tick++) {
         if (plyr_pdata->plyr_num == 1) {
-            plyr_obj->ang.y += 3.1415927f / (float)(ticks * 2) * (float)direction;
+            plyr_obj->ang.value.y += 3.1415927f / (float)(ticks * 2) * (float)direction;
         } else {
-            plyr_obj->ang.y -= 3.1415927f / (float)(ticks * 2) * (float)direction;
+            plyr_obj->ang.value.y -= 3.1415927f / (float)(ticks * 2) * (float)direction;
         }
         ani_1_frame();
         _mkproc_sleep_ticks = 1.0f;
@@ -317,12 +319,8 @@ static float p_present_control(void) {
             present->owner->plyr_info->mirror_a,
             0x1B, &bone_b);
         v3_sub_v3(&offset, &bone_b, &bone_a);
-        offset.x = 0.5f * offset.x;
-        offset.y = 0.5f * offset.y;
-        offset.z = 0.5f * offset.z;
-        g_pz_fighters_engine.present_object->pos.value.x = offset.x + bone_a.x;
-        g_pz_fighters_engine.present_object->pos.value.y = offset.y + bone_a.y;
-        g_pz_fighters_engine.present_object->pos.value.z = offset.z + bone_a.z;
+        GX_VECT_SCALE(&offset, &offset, 0.5f);
+        GX_VECT_ADD(&g_pz_fighters_engine.present_object->pos.value, &offset, &bone_a);
         update_mkobj(g_pz_fighters_engine.present_object);
         unhide_obj(g_pz_fighters_engine.present_object);
         g_pz_fighters_engine.present_object->flags.airborne = 1;
@@ -340,24 +338,13 @@ static float p_present_control(void) {
                 ->plyr_info->mirror_a,
             0x1B, &bone_b);
         v3_sub_v3(&offset, &bone_b, &bone_a);
-        offset.x = 0.5f * offset.x;
-        offset.y = 0.5f * offset.y;
-        offset.z = 0.5f * offset.z;
-        offset.x += bone_a.x;
-        offset.y += bone_a.y;
-        offset.z += bone_a.z;
+        GX_VECT_SCALE(&offset, &offset, 0.5f);
+        GX_VECT_ADD(&offset, &offset, &bone_a);
         v3_sub_v3(
             &correction, &offset,
             &g_pz_fighters_engine.present_object->pos.value);
-        correction.x = 0.2f * correction.x;
-        correction.y = 0.2f * correction.y;
-        correction.z = 0.2f * correction.z;
-        g_pz_fighters_engine.present_object->pos.value.x =
-            correction.x + g_pz_fighters_engine.present_object->pos.value.x;
-        g_pz_fighters_engine.present_object->pos.value.y =
-            correction.y + g_pz_fighters_engine.present_object->pos.value.y;
-        g_pz_fighters_engine.present_object->pos.value.z =
-            correction.z + g_pz_fighters_engine.present_object->pos.value.z;
+        GX_VECT_SCALE(&correction, &correction, 0.2f);
+        GX_VECT_ADD(&g_pz_fighters_engine.present_object->pos.value, &correction, &g_pz_fighters_engine.present_object->pos.value);
         update_mkobj(g_pz_fighters_engine.present_object);
         if (--l_blend_ticks == 0) {
             present->state = PZ_PRESENT_RECEIVED;
@@ -373,12 +360,8 @@ static float p_present_control(void) {
                 ->plyr_info->mirror_a,
             0x1B, &bone_b);
         v3_sub_v3(&offset, &bone_b, &bone_a);
-        offset.x = 0.5f * offset.x;
-        offset.y = 0.5f * offset.y;
-        offset.z = 0.5f * offset.z;
-        g_pz_fighters_engine.present_object->pos.value.x = offset.x + bone_a.x;
-        g_pz_fighters_engine.present_object->pos.value.y = offset.y + bone_a.y;
-        g_pz_fighters_engine.present_object->pos.value.z = offset.z + bone_a.z;
+        GX_VECT_SCALE(&offset, &offset, 0.5f);
+        GX_VECT_ADD(&g_pz_fighters_engine.present_object->pos.value, &offset, &bone_a);
         update_mkobj(g_pz_fighters_engine.present_object);
         return 1.0f;
     case PZ_PRESENT_EXPLODE:
@@ -531,13 +514,13 @@ static float r_pz_fighter_dizzyfall3_with_holdface(void) {
 }
 
 void suspend_in_midair(float ticks) {
-    float saved_velocity = plyr_obj->pos_vel.y;
+    float saved_velocity = plyr_obj->pos_vel.value.y;
 
     plyr_obj->flags.moving = 0;
-    plyr_obj->pos_vel.y = 0.0f;
+    plyr_obj->pos_vel.value.y = 0.0f;
     _mkproc_sleep_ticks = ticks;
     aproc->vtbl->sleep();
-    plyr_obj->pos_vel.y = saved_velocity;
+    plyr_obj->pos_vel.value.y = saved_velocity;
     plyr_obj->flags.moving = 1;
 }
 
@@ -553,8 +536,8 @@ float pz_fighter_inline_force_away_with_ani(
         aproc->vtbl->sleep();
     }
     for (ticks = 0; ticks < damping_ticks; ticks++) {
-        plyr_obj->pos_vel.x *= damping;
-        plyr_obj->pos_vel.z *= damping;
+        plyr_obj->pos_vel.value.x *= damping;
+        plyr_obj->pos_vel.value.z *= damping;
         ani_1_frame();
         _mkproc_sleep_ticks = 1.0f;
         aproc->vtbl->sleep();
@@ -646,7 +629,7 @@ static float r_pz_fighter_spear_hit(void) {
     init_air_move();
     set_my_state(0x603);
     got_hit_fx(2, 5, 1, 0, 0, 0.0f, 0);
-    blend_to_ani(his_pdata->fighter_definition->spear_hit, 3, 0.1f);
+    blend_to_ani(his_pdata->fighter_definition->animation_data[STYLE_ANI_SPEAR_HIT], 3, 0.1f);
     ani_to_frame_x(83.0f);
     set_my_state(0x604);
     ani_to_end();
@@ -658,12 +641,12 @@ static float r_pz_fighter_spear_tug(void) {
     int ticks;
 
     blend_to_ani(
-        his_pdata->fighter_definition->spear_tug_start, 3, 0.1f);
+        his_pdata->fighter_definition->animation_data[STYLE_ANI_SPEAR_TUG_START], 3, 0.1f);
     ani_to_end();
     snd_req(0xD70);
     myvel_his_angle_y(0.0f, -0.05f, -0.05f);
     blend_to_ani(
-        his_pdata->fighter_definition->spear_tug_loop, 0, 0.1f);
+        his_pdata->fighter_definition->animation_data[STYLE_ANI_SPEAR_TUG_LOOP], 0, 0.1f);
     plyr_anim_pdata->step = 0.45f;
     ticks = 0;
     while (xz_distance_between_players() > 1.0f && ticks < 120) {
@@ -675,7 +658,7 @@ static float r_pz_fighter_spear_tug(void) {
     stop_me();
     set_my_state(0x4204);
     blend_to_ani(
-        his_pdata->fighter_definition->spear_tug_end, 3, 0.2f);
+        his_pdata->fighter_definition->animation_data[STYLE_ANI_SPEAR_TUG_END], 3, 0.2f);
     plyr_anim_pdata->step = 1.3f;
     ani_loop_more_frames(120.0f);
     aproc->vtbl->jump_sleep(pz_fighter_exit, 0.0f);
@@ -738,7 +721,7 @@ void pz_fighter_reaction_xfer_him(int reaction) {
 
     reaction_data = (struct ReactionTransferPdata*)apdata;
     dispatch = tbl_xfer_addresses[reaction].dispatch;
-    opponent_proc = MK_LIVE(reaction_data->opponent_proc, reaction_data->opponent_proc_instance);
+    opponent_proc = MK_LIVE(reaction_data->opponent_proc.proc, reaction_data->opponent_proc.instance);
 
     his_obj = reaction_data->opponent_obj;
     his_pdata = reaction_data->opponent_pdata;
@@ -833,10 +816,10 @@ void pz_fighter_force_reaction_in_ticks(int reaction, int ticks) {
 }
 
 float pz_fighter_long_exit(void) {
-    plyr_pdata->script_exit_value_int = 20;
-    plyr_pdata->script_exit_args[0] = 0;
-    plyr_pdata->script_exit_args[1] = 0;
-    plyr_pdata->script_exit_arg_2 = 0;
+    plyr_pdata->my_int_1 = 20;
+    plyr_pdata->my_int_2 = 0;
+    plyr_pdata->my_int_3 = 0;
+    plyr_pdata->my_int_4 = 0;
     plyr_pdata->input_unlock_tick = 0;
     plyr_pdata->blocking_disable_tick_1 = 0;
     plyr_pdata->blocking_disable_tick_2 = 0;
@@ -845,10 +828,10 @@ float pz_fighter_long_exit(void) {
 }
 
 float pz_fighter_exit(void) {
-    plyr_pdata->script_exit_value_int = 10;
-    plyr_pdata->script_exit_args[0] = 0;
-    plyr_pdata->script_exit_args[1] = 0;
-    plyr_pdata->script_exit_arg_2 = 0;
+    plyr_pdata->my_int_1 = 10;
+    plyr_pdata->my_int_2 = 0;
+    plyr_pdata->my_int_3 = 0;
+    plyr_pdata->my_int_4 = 0;
     plyr_pdata->input_unlock_tick = 0;
     plyr_pdata->blocking_disable_tick_1 = 0;
     plyr_pdata->blocking_disable_tick_2 = 0;
@@ -1096,7 +1079,7 @@ void pz_fighter_step_throw_into_check(void) {
     blend_to_ani(shared_ani[SHARED_ANI_STEP_THROW_INTO], 3, 0.1f);
     plyr_anim_pdata->step = 1.6f;
     ani_to_frame_x(8.0f);
-    pz_fighter_ani_attack(10.0f, PZ_REACT_STEP_THROW, 9.0f, 1.0f, 2);
+    pz_fighter_ani_attack(10.0f, 9.0f, PZ_REACT_STEP_THROW, 1.0f, 2);
     set_both_face_opponent_flags();
 }
 
@@ -1822,16 +1805,12 @@ static float p_pz_fighter_projectile_launcher(void) {
 
             get_bone_world_pos(
                 projectile->launch_bone_owner, 0x1B, &position);
-            projectile->object->pos.value.x = position.x;
-            projectile->object->pos.value.y = position.y;
-            projectile->object->pos.value.z = position.z;
+            GX_VECT_COPY(&projectile->object->pos.value, &position);
             if (projectile->launch_immediately == 1) {
                 projectile->timer = 1;
             }
             RwFrameUpdateObjects(projectile->object->frame);
-            frame->modelling.pos.x = projectile->object->pos.value.x;
-            frame->modelling.pos.y = projectile->object->pos.value.y;
-            frame->modelling.pos.z = projectile->object->pos.value.z;
+            GX_VECT_COPY(&frame->modelling.pos, &projectile->object->pos.value);
             RwFrameUpdateObjects(projectile->object->frame);
             break;
         }
@@ -1839,15 +1818,11 @@ static float p_pz_fighter_projectile_launcher(void) {
             frame = projectile->object->frame;
 
             RwFrameUpdateObjects(frame);
-            projectile->object->pos.value.x += projectile->object->pos_vel.x;
-            projectile->object->pos.value.y += projectile->object->pos_vel.y;
-            projectile->object->pos.value.z += projectile->object->pos_vel.z;
-            frame->modelling.pos.x = projectile->object->pos.value.x;
-            frame->modelling.pos.y = projectile->object->pos.value.y;
-            frame->modelling.pos.z = projectile->object->pos.value.z;
+            GX_VECT_ADD(&projectile->object->pos.value, &projectile->object->pos.value, &projectile->object->pos_vel.value);
+            GX_VECT_COPY(&frame->modelling.pos, &projectile->object->pos.value);
             RwFrameUpdateObjects(projectile->object->frame);
             get_bone_world_pos(projectile->target, 9, &position);
-            if (projectile->object->pos_vel.x > 0.0f) {
+            if (projectile->object->pos_vel.value.x > 0.0f) {
                 if (projectile->object->pos.value.x > position.x) {
                     passed_target = 1;
                 }
@@ -1857,7 +1832,7 @@ static float p_pz_fighter_projectile_launcher(void) {
             if (passed_target == 1) {
                 saved_pdata = apdata;
 
-                apdata = (MkHdr*)projectile->owner;
+                apdata = &projectile->owner->hdr;
                 fx_reset(projectile->effect);
                 if (projectile->owner->character_id != PLYR_CHARACTER_ERMAC) {
                     bgnd_launch_fx_at_position(
@@ -1886,9 +1861,9 @@ static float p_pz_fighter_projectile_launcher(void) {
         switch (projectile->state) {
         case PZ_PROJECTILE_CHARGING:
             projectile->state = PZ_PROJECTILE_LAUNCHED;
-            projectile->object->pos_vel.x = 0.18f;
+            projectile->object->pos_vel.value.x = 0.18f;
             if (projectile->owner->plyr_num == 1) {
-                projectile->object->pos_vel.x *= -1.0f;
+                projectile->object->pos_vel.value.x *= -1.0f;
             }
             projectile->timer = 300;
             break;
@@ -1912,8 +1887,8 @@ static void pz_fighter_charge_up_fireball(void) {
             g_pz_fighters_engine.projectile_objects[plyr_pdata->plyr_num];
         projectile->object->flags.airborne = 1;
         projectile->object->flags.gravity_enabled = 1;
-        projectile->object->pos_vel.x = projectile->object->pos_vel.y =
-            projectile->object->pos_vel.z = 0.0f;
+        projectile->object->pos_vel.value.x = projectile->object->pos_vel.value.y =
+            projectile->object->pos_vel.value.z = 0.0f;
         projectile->object->pos.value.x = projectile->object->pos.value.y =
             projectile->object->pos.value.z = 0.0f;
         projectile->launch_immediately = 0;
@@ -2104,32 +2079,32 @@ void pz_fighter_walk_FB_true(
         set_my_state(0x2000);
         plyr_anim_pdata->flags |= 0x40;
         blend_to_ani(
-            plyr_pdata->fighter_definition->walk_forward_start, 0x23, 0.2f);
+            plyr_pdata->fighter_definition->animation_data[STYLE_ANI_WALK_FORWARD_START], 0x23, 0.2f);
         plyr_anim_pdata->step = forward_speed;
         plyr_anim_pdata->obj_movement_weight = object_weight_setting;
         ani_to_frame_x_call(
-            face_opponent_now, plyr_anim_pdata->high_frame - 13.0f);
+            plyr_anim_pdata->high_frame - 13.0f, face_opponent_now);
     } else {
         set_my_state(0x2001);
         plyr_anim_pdata->flags |= 0x40;
         blend_to_ani(
-            plyr_pdata->fighter_definition->walk_backward_start, 0x23,
+            plyr_pdata->fighter_definition->animation_data[STYLE_ANI_WALK_BACKWARD_START], 0x23,
             0.2f);
         plyr_anim_pdata->step = backward_speed;
         plyr_anim_pdata->obj_movement_weight = object_weight_setting;
         ani_to_frame_x_call(
-            face_opponent_now, plyr_anim_pdata->high_frame - 14.0f);
+            plyr_anim_pdata->high_frame - 14.0f, face_opponent_now);
     }
     random_foot(1);
     if (continue_test() == 0 &&
         exec_tick_ctr - start_tick < duration) {
         if (forward != 0) {
             blend_to_ani(
-                plyr_pdata->fighter_definition->walk_forward_loop, 0, 0.2f);
+                plyr_pdata->fighter_definition->animation_data[STYLE_ANI_WALK_FORWARD_LOOP], 0, 0.2f);
             plyr_anim_pdata->step = forward_speed;
         } else {
             blend_to_ani(
-                plyr_pdata->fighter_definition->walk_backward_loop, 0, 0.2f);
+                plyr_pdata->fighter_definition->animation_data[STYLE_ANI_WALK_BACKWARD_LOOP], 0, 0.2f);
             plyr_anim_pdata->step = backward_speed;
         }
         while (continue_test() == 0 &&
@@ -2144,7 +2119,7 @@ void pz_fighter_walk_FB_true(
         return;
     }
     ani_to_frame_x_call(
-        face_opponent_now, plyr_anim_pdata->high_frame - 10.0f);
+        plyr_anim_pdata->high_frame - 10.0f, face_opponent_now);
     plyr_anim_pdata->obj_movement_weight = object_weight_setting;
 }
 
@@ -2669,12 +2644,12 @@ static float pz_fighter_jax_attack_start(void) {
 
     plyr_anim_pdata->flags |= 0x40;
     blend_to_ani(
-        plyr_pdata->fighter_definition->spear_throw_start, 3, 0.3f);
+        plyr_pdata->fighter_definition->animation_data[STYLE_ANI_SPEAR_THROW_START], 3, 0.3f);
     pz_fighter_charge_up_fireball();
     plyr_anim_pdata->step = 1.0f;
     ani_to_blend_frame(10.0f);
     blend_to_ani(
-        plyr_pdata->fighter_definition->spear_throw_loop, 0, 0.3f);
+        plyr_pdata->fighter_definition->animation_data[STYLE_ANI_SPEAR_THROW_LOOP], 0, 0.3f);
     set_ani_speed(0.3f);
     for (ticks = 0; ticks < 125; ticks++) {
         ani_1_frame();
@@ -2686,13 +2661,13 @@ static float pz_fighter_jax_attack_start(void) {
     }
 
     blend_to_ani(
-        plyr_pdata->fighter_definition->spear_throw_end, 3, 0.3f);
+        plyr_pdata->fighter_definition->animation_data[STYLE_ANI_SPEAR_THROW_END], 3, 0.3f);
     plyr_anim_pdata->step = 1.5f;
     ani_to_frame_x(21.0f);
     pz_fighter_launch_fireball();
     ani_to_end();
     blend_to_ani(
-        plyr_pdata->fighter_definition->spear_hit, 0, 0.1f);
+        plyr_pdata->fighter_definition->animation_data[STYLE_ANI_SPEAR_HIT], 0, 0.1f);
     for (ticks = 0; ticks < 125; ticks++) {
         ani_1_frame();
         _mkproc_sleep_ticks = 1.0f;
@@ -2702,7 +2677,7 @@ static float pz_fighter_jax_attack_start(void) {
         }
     }
     blend_to_ani(
-        plyr_pdata->fighter_definition->spear_tug_start, 3, 0.1f);
+        plyr_pdata->fighter_definition->animation_data[STYLE_ANI_SPEAR_TUG_START], 3, 0.1f);
     ani_to_blend_frame(15.0f);
     blend_to_stance(0.15f);
     aproc->vtbl->jump_sleep(pz_fighter_exit, 0.0f);
@@ -2719,22 +2694,21 @@ static float pz_fighter_scorpion_attack_start(void) {
     plyr_pdata->saved_position.z = plyr_obj->pos.value.z;
     plyr_pdata->duck_reaction_active = 1;
     blend_to_ani(
-        plyr_pdata->fighter_definition->spear_throw_start, 3, 0.1f);
+        plyr_pdata->fighter_definition->animation_data[STYLE_ANI_SPEAR_THROW_START], 3, 0.1f);
     set_ani_speed(0.9f);
     ani_to_frame_x(12.0f);
     snd_req_vol(0x1AF2, 0.75f);
     ani_to_end();
     set_my_state(0xD200);
     spear_proc = start_scorpion_spear(9);
-    plyr_pdata->spear_proc = spear_proc;
-    plyr_pdata->spear_proc_instance = spear_proc->instance;
+    MK_LATCH_SET(plyr_pdata->spear.proc, plyr_pdata->spear.instance, spear_proc);
     blend_to_ani(
-        plyr_pdata->fighter_definition->spear_throw_loop, 0, 0.1f);
+        plyr_pdata->fighter_definition->animation_data[STYLE_ANI_SPEAR_THROW_LOOP], 0, 0.1f);
     set_ani_speed(0.9f);
     ani_x_more_frames(10.0f);
     ani_to_end();
     blend_to_ani(
-        plyr_pdata->fighter_definition->spear_throw_end, 3, 0.1f);
+        plyr_pdata->fighter_definition->animation_data[STYLE_ANI_SPEAR_THROW_END], 3, 0.1f);
     set_ani_speed(0.5f);
     play_sound_1(0x2D4);
     pz_fighter_reaction_xfer_him(PZ_REACT_SPEAR_TUG);

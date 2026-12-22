@@ -150,14 +150,14 @@ void InsertPFXCloneInTranslTree(MkHdr* clone_hdr) {
         return;
     }
     candidate = clone->parent;
-    if (candidate->hdr.vtbl == MK_VTABLE_ADDRESS(vtbl_pfx)) {
+    if (candidate->hdr.vtbl == &vtbl_pfx) {
         valid_pfx = candidate;
     } else {
         valid_pfx = 0;
     }
     if (valid_pfx == 0) {
         if (clone->hdr.instance != 0) {
-            clone->hdr.typed_vtbl->destroy(&clone->hdr);
+            clone->hdr.vtbl->destroy(&clone->hdr);
         }
         return;
     }
@@ -203,7 +203,7 @@ void InsertPFXInTranslTree(MkHdr* pfx_hdr) {
     MkPfx* pfx = (MkPfx*)pfx_hdr;
     struct TranslSortNode* node;
     union TranslNodeFlags flags_pair[2];
-    RwV3d origin;
+    Vec origin;
     RwMatrix* camera_matrix;
     float depth;
     int node_index;
@@ -212,7 +212,7 @@ void InsertPFXInTranslTree(MkHdr* pfx_hdr) {
         float delta_x;
         float delta_y;
 
-        mkpfx_get_origin(pfx, &origin.x);
+        mkpfx_get_origin(pfx, &origin);
         camera_matrix = camera_mat;
         flags_pair[1].word = 0;
         flags_pair[1].bits.pfx = 1;

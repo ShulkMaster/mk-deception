@@ -9,6 +9,8 @@
 #include "runtime/mk_struct.h"
 #include "game/bgnd.h"
 #include "game/game_info.h"
+#include "game/latches.h"
+#include "game/vect_macros.h"
 #include "libmkparticle/color.h"
 #include "libmkparticle/behavior.h"
 #include "libmkparticle/compile.h"
@@ -127,12 +129,7 @@ struct PfxBank;
 
 struct PfxBankLatch {
     struct PfxBank* bank;
-    unsigned int bank_instance;
-};
-
-struct PfxEffectLatch {
-    MkPfx* effect;
-    unsigned int effect_instance;
+    unsigned int instance;
 };
 
 struct PfxResolvedHandle {
@@ -149,7 +146,7 @@ struct PfxBank {
     int owner_flags;
     int effect_capacity;
     int effect_count;
-    struct PfxEffectLatch* effects;
+    MkPfxLatch* effects;
     int* transfer_handles;
 };
 
@@ -173,21 +170,12 @@ static struct PfxScriptEnvironment pfxscript_environment = {
     0,
     0,
 };
-struct PfxBankVtable {
-    MkVtableCastFn fn0;
-    MkVtableCastFn fn1;
-    MkVtableCastFn fn2;
-    MkVtblFn fn3;
-    void (*destroy)(struct PfxBank* owner);
-};
-RETAIL_LAYOUT_CHECK(check_PfxBankVtable_size, (sizeof(struct PfxBankVtable) == sizeof(MkVtable5)));
-
-static struct PfxBankVtable vtbl_effectbank = {
+static MkHdrVtable vtbl_effectbank = {
     not_mkproc,
     not_mkpdata,
     not_mksobj,
     not_mkmaterial,
-    vdestroy_effectbank,
+    (MkHdrDestroyFn)vdestroy_effectbank,
 };
 static unsigned int bank_instance_counter[15] = { 0 };
 static PfxBehavior* behavior_buffer;
@@ -234,8 +222,10 @@ static inline void bank_add_fx(struct PfxBank* bank, MkPfx* effect) {
     if (bank->effect_count >= bank->effect_capacity) {
         return;
     }
-    bank->effects[bank->effect_count].effect = effect;
-    bank->effects[bank->effect_count].effect_instance = effect->hdr.instance;
+    MK_LATCH_SET(
+        bank->effects[bank->effect_count].pfx,
+        bank->effects[bank->effect_count].instance,
+        effect);
     bank->transfer_handles[bank->effect_count] = 0;
     bank->effect_count++;
 }
@@ -404,7 +394,7 @@ int fx_by_id(int effect_id, unsigned int owner) {
     struct PfxBank* bank;
 
     for (bank_index = 0; bank_index < 15; bank_index++) {
-        bank = MK_HDR_LIVE(banks[bank_index].bank, banks[bank_index].bank_instance);
+        bank = MK_LIVE(banks[bank_index].bank, banks[bank_index].instance);
         if (bank == 0) {
             continue;
         }
@@ -412,8 +402,8 @@ int fx_by_id(int effect_id, unsigned int owner) {
             continue;
         }
         for (effect_index = 0; effect_index < bank->effect_capacity; effect_index++) {
-            effect = MK_HDR_LIVE(bank->effects[effect_index].effect,
-                                 bank->effects[effect_index].effect_instance);
+            effect = MK_LIVE(bank->effects[effect_index].pfx,
+                                 bank->effects[effect_index].instance);
             if (effect == 0) {
                 continue;
             }
@@ -479,8 +469,8 @@ static inline int bank_find_fx(struct PfxBank* bank, const char* name) {
     MkPfx* effect;
 
     for (effect_index = 0; effect_index < bank->effect_capacity; effect_index++) {
-        effect = MK_HDR_LIVE(bank->effects[effect_index].effect,
-                             bank->effects[effect_index].effect_instance);
+        effect = MK_LIVE(bank->effects[effect_index].pfx,
+                             bank->effects[effect_index].instance);
         if (effect == 0) {
             continue;
         }
@@ -503,12 +493,12 @@ static inline struct PfxBank* bank_from_handle(int handle)
         return 0;
     }
     bank_index--;
-    bank = MK_HDR_LIVE(banks[bank_index].bank,
-        banks[bank_index].bank_instance);
+    bank = MK_LIVE(banks[bank_index].bank,
+        banks[bank_index].instance);
     if (bank == 0) {
         return 0;
     }
-    generation = banks[bank_index].bank_instance;
+    generation = banks[bank_index].instance;
     generation &= 0xFFFFFFF0;
     if (generation != (handle & 0xFFFFFFF0)) {
         return 0;
@@ -570,9 +560,7 @@ void fx_get_v3(int handle, int field, Vec* value) {
     }
     source = pfx_get_field(vm, -2, field);
     if (source != 0) {
-        value->x = source->x;
-        value->y = source->y;
-        value->z = source->z;
+        GX_VECT_COPY(value, source);
     }
 }
 
@@ -634,9 +622,9 @@ void create_y_mirror_effect(int priority) {
         clone = pfx_create_clone(environment->source_effect);
         render_object = pfx_clone_bind_render_to_new_obj(clone, 0xFF00);
         clone->priority = priority;
-        render_object->scale.x = 1.0f;
-        render_object->scale.y = -1.0f;
-        render_object->scale.z = 1.0f;
+        render_object->scale.value.x = 1.0f;
+        render_object->scale.value.y = -1.0f;
+        render_object->scale.value.z = 1.0f;
         render_object->flags.scale_active = 1;
         update_mkobj(render_object != 0 ? as_mkhdr(&render_object->hdr) : 0);
     }
@@ -724,12 +712,8 @@ void set_decal_plane(Vec* axes) {
     effect = pfxscript_globals()->effect;
     if (effect != 0) {
         effect->flag150_10 = 1;
-        effect->geometry_axis0.x = axes[0].x;
-        effect->geometry_axis0.y = axes[0].y;
-        effect->geometry_axis0.z = axes[0].z;
-        effect->geometry_axis1.x = axes[1].x;
-        effect->geometry_axis1.y = axes[1].y;
-        effect->geometry_axis1.z = axes[1].z;
+        GX_VECT_COPY(&effect->geometry_axis0, &axes[0]);
+        GX_VECT_COPY(&effect->geometry_axis1, &axes[1]);
     }
 }
 
@@ -2014,7 +1998,7 @@ static inline void destroy_active_pfxscript_banks(void) {
     for (index = 0; index < 15; index++) {
         struct PfxBank* bank;
 
-        bank = MK_HDR_LIVE(banks[index].bank, banks[index].bank_instance);
+        bank = MK_LIVE(banks[index].bank, banks[index].instance);
         if (bank != 0) {
             bank_destroy(bank);
         }
@@ -2027,7 +2011,7 @@ void unload_all_effect_banks(void) {
     destroy_active_pfxscript_banks();
     for (clear_index = 0; clear_index < 15; clear_index++) {
         banks[clear_index].bank = 0;
-        banks[clear_index].bank_instance = 0;
+        banks[clear_index].instance = 0;
     }
 }
 
@@ -2054,9 +2038,8 @@ struct PfxLoadScriptLatch {
 
 static inline void pfx_release_load_script(struct PfxLoadScriptLatch* latch) {
     if (latch->command != 0) {
-        if (latch->command->instance != 0) {
-            ((MkHdr*)latch->command)->typed_vtbl->destroy(
-                (MkHdr*)latch->command);
+        if (latch->command->hdr.instance != 0) {
+            latch->command->hdr.vtbl->destroy(&latch->command->hdr);
         }
         latch->command = 0;
         cmdscript_unload(latch->script);
@@ -2091,7 +2074,7 @@ static inline struct PfxBank* bank_alloc(int effect_count, char* name) {
     int effect_index;
 
     size = sizeof(*bank);
-    size += effect_count * sizeof(struct PfxEffectLatch);
+    size += effect_count * sizeof(MkPfxLatch);
     transfers_offset = size;
     size += effect_count * sizeof(int);
     name_offset = size;
@@ -2101,15 +2084,15 @@ static inline struct PfxBank* bank_alloc(int effect_count, char* name) {
         return 0;
     }
 
-    bank->effects = (struct PfxEffectLatch*)(bank + 1);
+    bank->effects = (MkPfxLatch*)(bank + 1);
     bank->name = (char*)bank + name_offset;
     bank->transfer_handles = (int*)((char*)bank + transfers_offset);
     bank->effect_count = 0;
     bank->effect_capacity = effect_count;
     strcpy(bank->name, name);
     for (effect_index = 0; effect_index < effect_count; effect_index++) {
-        bank->effects[effect_index].effect = 0;
-        bank->effects[effect_index].effect_instance = 0;
+        bank->effects[effect_index].pfx = 0;
+        bank->effects[effect_index].instance = 0;
         bank->transfer_handles[effect_index] = 0;
     }
     return bank;
@@ -2121,7 +2104,7 @@ static inline int build_bank_handle(int bank_index) {
     if (bank_index < 0 || bank_index >= 15) {
         return 0;
     }
-    handle = banks[bank_index].bank_instance;
+    handle = banks[bank_index].instance;
     handle &= 0xFFFFFFF0;
     handle |= (bank_index + 1) & 0xF;
     return handle;
@@ -2132,7 +2115,7 @@ static inline int get_new_bank(int effect_count, char* name) {
     struct PfxBank* bank;
 
     for (bank_index = 0; bank_index < 15; bank_index++) {
-        if (MK_HDR_LIVE(banks[bank_index].bank, banks[bank_index].bank_instance) == 0) {
+        if (MK_LIVE(banks[bank_index].bank, banks[bank_index].instance) == 0) {
             break;
         }
     }
@@ -2143,8 +2126,7 @@ static inline int get_new_bank(int effect_count, char* name) {
     if (bank == 0) {
         return 0;
     }
-    banks[bank_index].bank = bank;
-    banks[bank_index].bank_instance = bank->hdr.instance;
+    MK_LATCH_SET(banks[bank_index].bank, banks[bank_index].instance, bank);
     bank->handle_bank = bank_index + 1;
     bank_instance_counter[bank_index] =
         (bank_instance_counter[bank_index] + 1) & 0xFF000000;
@@ -2384,9 +2366,7 @@ static void build_parametric_effect_from_table(
 
     first_emitter = pfx_get_emitter(
         &effect->vm, 0);
-    first_emitter->position.x = description->emitter->origin.x;
-    first_emitter->position.y = description->emitter->origin.y;
-    first_emitter->position.z = description->emitter->origin.z;
+    GX_VECT_COPY(&first_emitter->position, &description->emitter->origin);
     if (build.emitter_user_data) {
         memset(first_emitter->transform, 0,
                sizeof(*first_emitter->transform));
@@ -2492,9 +2472,7 @@ static void build_parametric_effect_from_table(
         first_emitter->transform->elements[3][2] =
             description->emitter->origin.z;
     }
-    runtime->parametric->acceleration.x = description->acceleration.x;
-    runtime->parametric->acceleration.y = description->acceleration.y;
-    runtime->parametric->acceleration.z = description->acceleration.z;
+    GX_VECT_COPY(&runtime->parametric->acceleration, &description->acceleration);
     pfx_render_set_blendmode(runtime, description->blend_mode);
     runtime->parametric->damping = environment->drag_coefficient;
     runtime->parametric->texture_rate = environment->growth_coefficient;
@@ -2583,7 +2561,7 @@ static inline void banks_init(void)
 
     for (index = 0; index < 15; index++) {
         banks[index].bank = 0;
-        banks[index].bank_instance = 0;
+        banks[index].instance = 0;
     }
 }
 
@@ -2592,7 +2570,7 @@ static inline void reset_cache(void) {
 }
 
 void pfxscript_initialize(void) {
-    MkProcInitFlags flags;
+    MkProcFlags flags;
 
     banks_init();
     reset_cache();
@@ -2608,7 +2586,7 @@ static inline void banks_run_fx(void) {
     for (index = 0; index < 15; index++) {
         struct PfxBank* bank;
 
-        bank = MK_HDR_LIVE(banks[index].bank, banks[index].bank_instance);
+        bank = MK_LIVE(banks[index].bank, banks[index].instance);
         if (bank != 0) {
             bank_run_fx(bank);
         }
@@ -2626,23 +2604,23 @@ void fxbanks_unload_by_owner(unsigned int owner_flags) {
     for (index = 0; index < 15; index++) {
         struct PfxBank* bank;
 
-        bank = MK_HDR_LIVE(banks[index].bank, banks[index].bank_instance);
+        bank = MK_LIVE(banks[index].bank, banks[index].instance);
         if (bank != 0 && (bank->owner_flags & owner_flags) != 0) {
             if (bank->hdr.instance != 0U) {
                 MkHdrVtable* vtbl;
 
-                vtbl = bank->hdr.typed_vtbl;
+                vtbl = bank->hdr.vtbl;
                 vtbl->destroy(&bank->hdr);
             }
             banks[index].bank = 0;
-            banks[index].bank_instance = 0;
+            banks[index].instance = 0;
         }
     }
 }
 
 static void bank_destroy(struct PfxBank* bank) {
     if (bank->hdr.instance != 0) {
-        bank->hdr.typed_vtbl->destroy(&bank->hdr);
+        bank->hdr.vtbl->destroy(&bank->hdr);
     }
 }
 
@@ -2655,8 +2633,8 @@ static void bank_run_fx(struct PfxBank* bank) {
     PfxVmEmitter* emitter;
 
     for (effect_index = 0; effect_index < bank->effect_count; effect_index++) {
-        effect = MK_HDR_LIVE(bank->effects[effect_index].effect,
-                             bank->effects[effect_index].effect_instance);
+        effect = MK_LIVE(bank->effects[effect_index].pfx,
+                             bank->effects[effect_index].instance);
         if (effect == 0) {
             continue;
         }
@@ -2709,7 +2687,7 @@ static int banks_find_owned_fx(
     struct PfxBank* bank;
 
     for (bank_index = 0; bank_index < 15; bank_index++) {
-        bank = MK_HDR_LIVE(banks[bank_index].bank, banks[bank_index].bank_instance);
+        bank = MK_LIVE(banks[bank_index].bank, banks[bank_index].instance);
         if (bank == 0) {
             continue;
         }
@@ -2726,17 +2704,17 @@ static int banks_find_owned_fx(
 
 static inline void destroy_effectbank(struct PfxBank* bank) {
     int effect_index = 0;
-    struct PfxEffectLatch* effect_latch;
+    MkPfxLatch* effect_latch;
     MkPfx* effect;
 
     for (; effect_index < bank->effect_capacity; effect_index++) {
         bank->transfer_handles[effect_index] = 0;
         effect_latch = &bank->effects[effect_index];
-        effect = MK_HDR_LIVE(effect_latch->effect, effect_latch->effect_instance);
+        effect = MK_LIVE(effect_latch->pfx, effect_latch->instance);
         if (effect != 0) {
-            effect = effect->hdr.vtbl == MK_VTABLE_ADDRESS(vtbl_pfx) ? effect : 0;
+            effect = effect->hdr.vtbl == &vtbl_pfx ? effect : 0;
             if (effect != 0 && effect->hdr.instance != 0) {
-                effect->hdr.typed_vtbl->destroy(&effect->hdr);
+                effect->hdr.vtbl->destroy(&effect->hdr);
             }
         }
     }
@@ -2768,15 +2746,15 @@ static void resolve_pfx_handle(int handle, struct PfxResolvedHandle* resolved) {
     if (handle_type != 1 || bank_index < 1 || bank_index > 15 || effect_index < 0) {
         return;
     }
-    bank = MK_HDR_LIVE(banks[bank_index - 1].bank, banks[bank_index - 1].bank_instance);
+    bank = MK_LIVE(banks[bank_index - 1].bank, banks[bank_index - 1].instance);
     if (bank == 0 || bank->handle_bank != bank_index || generation != bank->handle_generation) {
         return;
     }
     if (effect_index >= bank->effect_count) {
         return;
     }
-    live_effect = MK_HDR_LIVE(bank->effects[effect_index].effect,
-                              bank->effects[effect_index].effect_instance);
+    live_effect = MK_LIVE(bank->effects[effect_index].pfx,
+                              bank->effects[effect_index].instance);
     if (live_effect == 0) {
         return;
     }

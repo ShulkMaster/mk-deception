@@ -313,7 +313,7 @@ static void _destroy_item_obj(void) {
     if (script_live_item_object(ref) != 0) {
         MkHdr* object = ref->hdr;
         if (object->instance != 0) {
-            MkHdrVtable* vtable = object->typed_vtbl;
+            MkHdrVtable* vtable = object->vtbl;
             vtable->destroy(object);
         }
         ref->hdr = 0;
@@ -550,17 +550,17 @@ static void _pz_fighter_attack(void) {
 }
 
 static void _exit_attack_with(void) {
-    plyr_pdata->script_exit_value_int =
+    plyr_pdata->my_int_1 =
         current_args->slots[0].i;
-    plyr_pdata->script_exit_args[0] =
+    plyr_pdata->my_int_2 =
         current_args->slots[1].i;
     plyr_pdata->input_unlock_tick =
         current_args->slots[2].i;
     plyr_pdata->blocking_disable_tick_1 =
         current_args->slots[3].i;
-    plyr_pdata->script_exit_args[1] =
+    plyr_pdata->my_int_3 =
         current_args->slots[4].i;
-    plyr_pdata->script_exit_arg_2 =
+    plyr_pdata->my_int_4 =
         current_args->slots[5].i;
     active_cmdscript->continuation = j_exit_6;
     active_cmdscript->state = 2;
@@ -979,7 +979,7 @@ static void _glitch_him_to_ani(void) {
     active_cmdscript->registers[1].pointer =
         get_animation(current_args->slots[0].i);
     opponent = plyr_pdata->his_plyr_pdata;
-    proc = MK_LIVE(opponent->anim_proc, opponent->anim_proc_instance);
+    proc = MK_LIVE(opponent->anim.proc, opponent->anim.instance);
     if (proc != 0) {
         pdata = (AnimPdata*)pdata_of_proc(proc);
         set_anim_script(pdata,
@@ -1126,23 +1126,23 @@ static void _blend_to_ani(void) {
 }
 
 static void _exit_react(void) {
-    plyr_pdata->script_exit_value_int = current_args->slots[0].i;
-    plyr_pdata->script_exit_args[0] = current_args->slots[1].i;
+    plyr_pdata->my_int_1 = current_args->slots[0].i;
+    plyr_pdata->my_int_2 = current_args->slots[1].i;
     plyr_pdata->input_unlock_tick = current_args->slots[2].i;
     plyr_pdata->blocking_disable_tick_2 = current_args->slots[3].i;
-    plyr_pdata->script_exit_args[1] = current_args->slots[4].i;
-    plyr_pdata->script_exit_arg_2 = current_args->slots[5].i;
+    plyr_pdata->my_int_3 = current_args->slots[4].i;
+    plyr_pdata->my_int_4 = current_args->slots[5].i;
     active_cmdscript->continuation = j_exit_react;
     active_cmdscript->state = 2;
 }
 
 static void _exit_6(void) {
-    plyr_pdata->script_exit_value_int = current_args->slots[0].i;
-    plyr_pdata->script_exit_args[0] = current_args->slots[1].i;
+    plyr_pdata->my_int_1 = current_args->slots[0].i;
+    plyr_pdata->my_int_2 = current_args->slots[1].i;
     plyr_pdata->input_unlock_tick = current_args->slots[2].i;
     plyr_pdata->blocking_disable_tick_1 = current_args->slots[3].i;
-    plyr_pdata->script_exit_args[1] = current_args->slots[4].i;
-    plyr_pdata->script_exit_arg_2 = current_args->slots[5].i;
+    plyr_pdata->my_int_3 = current_args->slots[4].i;
+    plyr_pdata->my_int_4 = current_args->slots[5].i;
     active_cmdscript->continuation = j_exit_6;
     active_cmdscript->state = 2;
 }
@@ -1150,8 +1150,8 @@ static void _exit_6(void) {
 static void _exit_float_int(void) {
     active_cmdscript->continuation =
         exit_table[current_args->slots[0].u];
-    plyr_pdata->summon_position_x = current_args->slots[1].f;
-    plyr_pdata->script_exit_value_int = current_args->slots[2].i;
+    plyr_pdata->my_float_1 = current_args->slots[1].f;
+    plyr_pdata->my_int_1 = current_args->slots[2].i;
     active_cmdscript->state = 2;
 }
 
@@ -1269,7 +1269,7 @@ void* get_animation(int animation_id) {
         animations = &his_pdata->animation_data[PLYR_ANI_REACTION];
         animation_id -= 600;
     } else if (animation_id >= 500) {
-        animations = his_pdata->fighter_definition->alternate_animations;
+        animations = &his_pdata->fighter_definition->animation_data[STYLE_ANI_ALTERNATE_FIRST];
         animation_id -= 500;
     } else if (animation_id >= 400) {
         animations = plyr_pdata->animation_data;
@@ -2554,8 +2554,8 @@ static void _start_gore2_pebbles(void) {
         args->slots[6].pointer,
         args->slots[7].pointer,
         args->slots[8].f,
-        args->slots[10].f,
-        args->slots[9].i);
+        args->slots[9].i,
+        args->slots[10].f);
 }
 
 static void _start_bodyslam_bodysplat(void) {
@@ -4751,7 +4751,7 @@ static void _mk_chess_set_piece_event_script(void) {
     struct ScriptRawArgs* args;
 
     args = current_args;
-    mk_chess_set_piece_event_script(args->slots[0].i, args->slots[1].function);
+    mk_chess_set_piece_event_script(args->slots[0].u, args->slots[1].u);
 }
 
 static void _mk_chess_piece_test_and_set_timer(void) {
@@ -8313,7 +8313,7 @@ static void _npc_set_random_dialog_and_anim_sequence(void) {
     struct ScriptRawArgs* args;
 
     args = current_args;
-    npc_set_random_dialog_and_anim_sequence(args->slots[0].i, args->slots[1].i);
+    npc_set_random_dialog_and_anim_sequence(args->slots[0].i, args->slots[1].pointer);
 }
 
 static void _npc_play_random_dialog_sequence(void) {
@@ -8324,7 +8324,7 @@ static void _npc_play_dialog_and_anim_sequence(void) {
     struct ScriptRawArgs* args;
 
     args = current_args;
-    npc_play_dialog_and_anim_sequence(args->slots[0].i, args->slots[1].i);
+    npc_play_dialog_and_anim_sequence(args->slots[0].i, args->slots[1].pointer);
 }
 
 static void _play_beam_advance_sound(void) {
@@ -8481,7 +8481,7 @@ static void _npc_enable_his_event(void) {
 }
 
 static void _npc_set_dialog_anim(void) {
-    npc_set_dialog_anim(current_args->slots[0].i);
+    npc_set_dialog_anim(current_args->slots[0].pointer);
 }
 
 static void _npc_turn_and_face_next_waypoint(void) {
@@ -8500,7 +8500,7 @@ static void _npc_play_conversation_part(void) {
     struct ScriptRawArgs* args;
 
     args = current_args;
-    npc_play_conversation_part(args->slots[0].i, args->slots[1].i, args->slots[2].i);
+    npc_play_conversation_part(args->slots[0].i, args->slots[1].pointer, args->slots[2].i);
 }
 
 static void _conversation_term(void) {

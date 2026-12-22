@@ -48,6 +48,8 @@
 #include "runtime/sound.h"
 #include "runtime/utils.h"
 #include "game/blood.h"
+#include "game/vect_macros.h"
+#include "game/latches.h"
 
 #ifdef VERSION_GQNE5D
 #define PUZZLE_ROUND_OBJECT_COUNT 13
@@ -338,7 +340,7 @@ struct PuzzlePlayerState {
 #ifdef VERSION_GQNE5D
     char pad540[4];
 #endif
-    MkProc* block_count_message_proc;
+    MkHdr* block_count_message_proc;
     ScreenObj* result_portrait;
     int round_result_value;
     StringObj* block_count_font_11;
@@ -404,12 +406,9 @@ struct PuzzleMessagePdata {
     int velocity_x;
     int velocity_y;
     int acceleration;
-    StringObj* text;
-    unsigned int text_instance;
-    ScreenObj* secondary_image;
-    unsigned int secondary_instance;
-    ScreenObj* primary_image;
-    unsigned int primary_instance;
+    StringObjLatch text;
+    ScreenObjLatch secondary_image;
+    ScreenObjLatch primary_image;
     struct PuzzlePlayerState* player;
 };
 
@@ -492,11 +491,6 @@ struct PuzzleNetworkArrayEntry {
 struct PuzzleArcadeBackground {
     int field_00;
     int background_data;
-};
-
-struct PuzzleBlockOffset {
-    float x;
-    float y;
 };
 
 struct PuzzlePfx2dElements {
@@ -585,7 +579,7 @@ struct PuzzleControl {
     ScreenObj* fight_message;
     StringObj* result_message;
     int fight_message_alpha;
-    struct PuzzleBlockOffset* block_offsets;
+    RwV2d* block_offsets;
     char pad124[4];
     StringObj* score_text[2];
     int player1_score;
@@ -1343,7 +1337,7 @@ static void minigame_puzzlefighter_destroy(void) {
                     process_item = next_item;
                 } else {
                     if (hdr != 0 && hdr->instance != 0) {
-                        hdr->typed_vtbl->destroy(hdr);
+                        hdr->vtbl->destroy(hdr);
                     }
                     process_item = process_item->next;
                 }
@@ -1820,7 +1814,7 @@ static void pzpfx_copy_puzzleblocks(struct PuzzlePlayerState* player) {
                         goto advance;
                     }
                 } else if (puzzle_ctrl->particle_effect_distance < 90.0f) {
-                    struct PuzzleBlockOffset* offset =
+                    RwV2d* offset =
                         &puzzle_ctrl->block_offsets[index];
 
                     puzzle_ctrl->particle_positions->x +=
@@ -1840,12 +1834,7 @@ static void pzpfx_copy_puzzleblocks(struct PuzzlePlayerState* player) {
 
             if (cell->flags.matched != 0 &&
                 player->invisibility_fade > 0) {
-                puzzle_ctrl->ice_positions->x =
-                    puzzle_ctrl->particle_positions->x;
-                puzzle_ctrl->ice_positions->y =
-                    puzzle_ctrl->particle_positions->y;
-                puzzle_ctrl->ice_positions->z =
-                    puzzle_ctrl->particle_positions->z;
+                GX_VECT_COPY(puzzle_ctrl->ice_positions, puzzle_ctrl->particle_positions);
                 *puzzle_ctrl->ice_timers =
                     player->invisibility_fade;
                 puzzle_ctrl->ice_pfx->particles.cursor++;
@@ -2241,8 +2230,8 @@ static int puzzle_fighter_mode_start(int message) {
     default:
         puzzle_ctrl->fight_message->x = 290;
         puzzle_ctrl->fight_message->y = 250;
-        puzzle_ctrl->fight_message->scale_x = 0.1f;
-        puzzle_ctrl->fight_message->scale_y = 0.1f;
+        puzzle_ctrl->fight_message->scale.x = 0.1f;
+        puzzle_ctrl->fight_message->scale.y = 0.1f;
         puzzle_ctrl->fight_message->flag_bits.scaled = 1;
         puzzle_ctrl->fight_message_alpha = 255;
         if (message == 4) {
@@ -2275,14 +2264,14 @@ static float p_puzzle_fighter_fight_msg(void) {
         return -1.0f;
     }
 
-    puzzle_ctrl->fight_message->scale_x +=
+    puzzle_ctrl->fight_message->scale.x +=
         puzzle_ctrl->fight_message_scale_step;
-    puzzle_ctrl->fight_message->scale_y +=
+    puzzle_ctrl->fight_message->scale.y +=
         puzzle_ctrl->fight_message_scale_step;
     puzzle_ctrl->fight_message->x -= puzzle_ctrl->fight_message_x_step;
     puzzle_ctrl->fight_message->y -= puzzle_ctrl->fight_message_y_step;
 
-    if (puzzle_ctrl->fight_message->scale_x >
+    if (puzzle_ctrl->fight_message->scale.x >
         puzzle_ctrl->fight_message_scale_limit) {
         puzzle_ctrl->fight_message_alpha -=
             puzzle_ctrl->fight_message_alpha_step;
@@ -2306,9 +2295,8 @@ static void puzzle_fighter_mode_end(int show_winner) {
                     global_player_data[puzzle_ctrl->winner_character_id].name);
             strcat(temp_80_char, get_string(7));
             if (puzzle_ctrl->result_message != 0 &&
-                puzzle_ctrl->result_message->instance != 0) {
-                puzzle_ctrl->result_message->typed_vtbl->destroy(
-                    puzzle_ctrl->result_message);
+                puzzle_ctrl->result_message->hdr.instance != 0) {
+                puzzle_ctrl->result_message->hdr.vtbl->destroy(&puzzle_ctrl->result_message->hdr);
             }
             puzzle_ctrl->result_message = string_center_xy(
                 0x2023, PUZZLE_FONT, temp_80_char,
@@ -2332,9 +2320,8 @@ static void puzzle_fighter_mode_end(int show_winner) {
             puzzle_ctrl->players[1]->result_portrait = 0;
         }
         if (puzzle_ctrl->result_message != 0 &&
-            puzzle_ctrl->result_message->instance != 0) {
-            puzzle_ctrl->result_message->typed_vtbl->destroy(
-                puzzle_ctrl->result_message);
+            puzzle_ctrl->result_message->hdr.instance != 0) {
+            puzzle_ctrl->result_message->hdr.vtbl->destroy(&puzzle_ctrl->result_message->hdr);
         }
         puzzle_ctrl->result_message = 0;
     }
@@ -3024,11 +3011,11 @@ static float p_puzzle_fighter_chain_msg(void) {
         return -1.0f;
     }
 
-    text = MK_LIVE(pdata->text, pdata->text_instance);
+    text = MK_LIVE(pdata->text.object, pdata->text.instance);
 
-    secondary = MK_LIVE(pdata->secondary_image, pdata->secondary_instance);
+    secondary = MK_LIVE(pdata->secondary_image.object, pdata->secondary_image.instance);
 
-    primary = MK_LIVE(pdata->primary_image, pdata->primary_instance);
+    primary = MK_LIVE(pdata->primary_image.object, pdata->primary_image.instance);
 
     if ((primary != 0 || text != 0) && pdata->lifetime_ticks != 0 &&
         puzzle_ctrl != 0) {
@@ -3143,14 +3130,13 @@ static void puzzle_fighter_display_floor_msg(struct PuzzlePlayerState* player,
 
     image = load_2d_pfxobj(0x70033, 0x601D, image_id, 0, PUZZLE_LAYER_TEXT);
     if (image == 0) {
-        if (proc->instance != 0) {
-            proc->hdr.typed_vtbl->destroy(&proc->hdr);
+        if (proc->hdr.instance != 0) {
+            proc->hdr.vtbl->destroy(&proc->hdr);
         }
         return;
     }
 
-    pdata->primary_image = image;
-    pdata->primary_instance = image->instance;
+    MK_LATCH_SET(pdata->primary_image.object, pdata->primary_image.instance, image);
     if (player == puzzle_ctrl->players[0]) {
         x = placement->player1_x;
     } else {
@@ -3205,13 +3191,13 @@ static void puzzle_fighter_display_chain_msg(struct PuzzlePlayerState* player) {
         art_puzzle_fighter_chains_tbl[player->best_chain_count + 1],
         0, PUZZLE_LAYER_TEXT);
     if (count_image == 0) {
-        if (proc->instance != 0) {
-            proc->hdr.typed_vtbl->destroy(&proc->hdr);
+        if (proc->hdr.instance != 0) {
+            proc->hdr.vtbl->destroy(&proc->hdr);
         }
         return;
     }
-    pdata->secondary_image = count_image;
-    pdata->secondary_instance = count_image->instance;
+    MK_LATCH_SET(
+        pdata->secondary_image.object, pdata->secondary_image.instance, count_image);
     count_image->x = x;
     count_image->y = y;
 
@@ -3219,13 +3205,12 @@ static void puzzle_fighter_display_chain_msg(struct PuzzlePlayerState* player) {
         0x70033, 0x601D, art_puzzle_fighter_chains_tbl[1],
         0, PUZZLE_LAYER_TEXT);
     if (chain_image == 0) {
-        if (proc->instance != 0) {
-            proc->hdr.typed_vtbl->destroy(&proc->hdr);
+        if (proc->hdr.instance != 0) {
+            proc->hdr.vtbl->destroy(&proc->hdr);
         }
         return;
     }
-    pdata->primary_image = chain_image;
-    pdata->primary_instance = chain_image->instance;
+    MK_LATCH_SET(pdata->primary_image.object, pdata->primary_image.instance, chain_image);
     chain_image->x = x + 25;
     chain_image->y = y;
 
@@ -3233,7 +3218,6 @@ static void puzzle_fighter_display_chain_msg(struct PuzzlePlayerState* player) {
     pan_snd_req(chain_sound_burst_table[sound_index], player->sound_pan);
 }
 
-#pragma opt_common_subs off
 static void puzzle_fighter_display_block_count_msg(
     struct PuzzlePlayerState* player) {
     struct PuzzleMessagePdata* pdata;
@@ -3242,16 +3226,16 @@ static void puzzle_fighter_display_block_count_msg(
     int placement_index;
 
     if (player->block_count_message_proc != 0) {
-        proc = player->block_count_message_proc;
+        proc = (MkProc*)player->block_count_message_proc;
         if (proc != 0) {
             pdata = (struct PuzzleMessagePdata*)pdata_of_proc(proc);
-            text = MK_LIVE(pdata->text, pdata->text_instance);
+            text = MK_LIVE(pdata->text.object, pdata->text.instance);
 
             if (text != 0) {
                 destroy_string_obj(text);
             }
-            if (proc->instance != 0) {
-                proc->hdr.typed_vtbl->destroy(&proc->hdr);
+            if (proc->hdr.instance != 0) {
+                proc->hdr.vtbl->destroy(&proc->hdr);
             }
         }
     }
@@ -3270,7 +3254,7 @@ static void puzzle_fighter_display_block_count_msg(
         pdata->velocity_x = 0;
         pdata->velocity_y = -5;
         pdata->player = player;
-        player->block_count_message_proc = proc;
+        player->block_count_message_proc = &proc->hdr;
     }
 
     sprintf(temp_80_char, "%d",
@@ -3280,12 +3264,12 @@ static void puzzle_fighter_display_block_count_msg(
         art_puzzle_fighter_static_tbl[placement_index].x + 100,
         screen_height, PUZZLE_LAYER_PIECES);
     if (text == 0) {
-        if (proc->instance != 0) {
-            proc->hdr.typed_vtbl->destroy(&proc->hdr);
+        if (proc->hdr.instance != 0) {
+            proc->hdr.vtbl->destroy(&proc->hdr);
         }
     } else {
-        pdata->text = text;
-        pdata->text_instance = text->instance;
+        pdata->text.object = text;
+        pdata->text.instance = text->hdr.instance;
     }
 
     if (player->flags.block_count_visible == 0) {
@@ -3310,7 +3294,6 @@ static void puzzle_fighter_display_block_count_msg(
         pull_string_obj(player->block_count_font_10);
     }
 }
-#pragma opt_common_subs reset
 
 int puzzle_fighter_plyr_winning_big_based_on_points(void) {
     if (puzzle_ctrl->player1_score > puzzle_ctrl->player2_score + 65) {
@@ -3559,14 +3542,13 @@ pz_display_supermove_msg_sideways(struct PuzzlePlayerState* player) {
         pz_super_move_table[player->selected_supermove].message_art, 0,
         PUZZLE_LAYER_TEXT);
     if (image == 0) {
-        if (proc->instance != 0) {
-            proc->hdr.typed_vtbl->destroy(&proc->hdr);
+        if (proc->hdr.instance != 0) {
+            proc->hdr.vtbl->destroy(&proc->hdr);
         }
         return 0;
     }
 
-    pdata->primary_image = image;
-    pdata->primary_instance = image->instance;
+    MK_LATCH_SET(pdata->primary_image.object, pdata->primary_image.instance, image);
     image->x = x;
     image->y = y;
     snd_req(pz_super_move_table[player->selected_supermove].message_sound);
@@ -4624,8 +4606,8 @@ static int pzsm_rain_dance(struct PuzzlePlayerState* player,
         pzsm_raindance_data.rain_object->x =
             art_puzzle_fighter_static_tbl[opponent->event_player + 1].x;
         pzsm_raindance_data.rain_object->y = screen_height;
-        pzsm_raindance_data.rain_object->scale_x = 1.65f;
-        pzsm_raindance_data.rain_object->scale_y = 1.35f;
+        pzsm_raindance_data.rain_object->scale.x = 1.65f;
+        pzsm_raindance_data.rain_object->scale.y = 1.35f;
         set_ani_texture_framerate(pzsm_raindance_data.rain_anim, 0.35f);
 
         pzsm_raindance_data.splash_object->x = -1000;
@@ -7257,7 +7239,7 @@ static void puzzle_update_winner(int winner, struct PuzzlePlayerState* player) {
             victory_object->y =
                 art_puzzle_fighter_victory_tbl[victory_index].y;
             pull_screen_obj(victory_object);
-            mk_append((MkHdr*)victory_object, &screen_obj_list);
+            mk_append(&victory_object->hdr, &screen_obj_list);
             victory_object->flag_bits.bit2 = 1;
         }
     }
@@ -7617,7 +7599,7 @@ static float p_pz_mode_play(void) {
 static float p_pz_mode_who_won(void) {
     float x;
     int rounds_to_win;
-    struct PuzzleBlockOffset* offset;
+    RwV2d* offset;
     int row;
     int column;
 
@@ -7961,10 +7943,10 @@ static float p_pz_mode_endofgame(void) {
          (winner_index == 1 && p2_profile_status == 1))) {
         _mkproc_sleep_ticks = 180.0f;
         aproc->vtbl->sleep();
-        award_koins_to_player(winner_index, g_game_info.pselect.award_koin_amount,
-                              g_game_info.pselect.award_koin_type);
-        show_koin_award(winner_index, g_game_info.pselect.last_koin_award,
-                        g_game_info.pselect.award_koin_type, 0x3F);
+        award_koins_to_player(winner_index, g_game_info.award_koin_amount,
+                              g_game_info.award_koin_type);
+        show_koin_award(winner_index, g_game_info.last_koin_award,
+                        g_game_info.award_koin_type, 0x3F);
         game_save_loop_count = 5;
         init_wagering();
         _mkproc_sleep_ticks = 60.0f;
@@ -7973,7 +7955,7 @@ static float p_pz_mode_endofgame(void) {
 
     if (puzzle_ctrl->players[0]->flags.ai_controlled == 0 &&
         puzzle_ctrl->players[1]->flags.ai_controlled == 0 &&
-        g_game_info.pselect.wager_amount > 0) {
+        g_game_info.wager_amount > 0) {
         if (winner_index == 0) {
             winning_profile = &p1_profile;
             losing_profile = &p2_profile;
@@ -7984,13 +7966,13 @@ static float p_pz_mode_endofgame(void) {
         _mkproc_sleep_ticks = 180.0f;
         aproc->vtbl->sleep();
         winning_profile->common.koins[get_current_wager_koin()] +=
-            g_game_info.pselect.wager_amount * 2;
+            g_game_info.wager_amount * 2;
         winning_profile->common.wager_wins[get_current_wager_koin()] +=
-            g_game_info.pselect.wager_amount;
+            g_game_info.wager_amount;
         losing_profile->common.wager_losses[get_current_wager_koin()] +=
-            g_game_info.pselect.wager_amount;
+            g_game_info.wager_amount;
         get_current_wager_koin();
-        show_koin_award(winner_index, g_game_info.pselect.wager_amount,
+        show_koin_award(winner_index, g_game_info.wager_amount,
                         get_current_wager_koin(), 0x3F);
         game_save_loop_count = 5;
         init_wagering();
@@ -8089,7 +8071,7 @@ static float p_puzzle_fighter_real_one(void) {
 
     g_fatality_sound = 0;
     __mini_game_display_ctrl = 1;
-    g_game_info.pselect.round_number = 0;
+    g_game_info.round_number = 0;
     round_init();
 
     pz_event.type = 0x14;
@@ -8105,14 +8087,10 @@ static float p_puzzle_fighter_real_one(void) {
     turn_camera_on();
     skip_camera_intro();
 
-    camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
+    camera = MK_LIVE(camera_item.obj, camera_item.instance);
 
-    camera->pos.value.x = puzzle_cam_start_pos.x;
-    camera->pos.value.y = puzzle_cam_start_pos.y;
-    camera->pos.value.z = puzzle_cam_start_pos.z;
-    camera->ang.x = puzzle_cam_start_ang.x;
-    camera->ang.y = puzzle_cam_start_ang.y;
-    camera->ang.z = puzzle_cam_start_ang.z;
+    GX_VECT_COPY(&camera->pos.value, &puzzle_cam_start_pos);
+    GX_VECT_COPY(&camera->ang.value, &puzzle_cam_start_ang);
     xfer_camera(p_puzzle_game_camera_proc, 1);
 
     turn_controllers_on();
@@ -8144,11 +8122,11 @@ static int pz_select_rnd_char(PlyrInfo* plyr) {
         character = alternate;
     }
     plyr->player_index = character;
-    plyr->flags_14_bits.alternate_palette = alternate;
+    plyr->flags.alternate_palette = alternate;
     if (character == 0x15) {
-        plyr->flags_14_bits.alternate_costume = 1;
+        plyr->flags.alternate_costume = 1;
     } else {
-        plyr->flags_14_bits.alternate_costume = 0;
+        plyr->flags.alternate_costume = 0;
     }
     return character;
 }
@@ -8197,7 +8175,7 @@ float p_puzzle_fighter(void) {
 
     display_load_meter(get_pause_menu_ssh());
     g_game_info.field_08 = 1;
-    UpdateShadowCameraLightSource(&g_game_info.misc->shadow_cam_light.x);
+    UpdateShadowCameraLightSource(&g_game_info.misc->shadow_cam_light);
     ShadowStrength = g_game_info.misc->shadow_strength;
     if (g_game_info.misc->lights_plyr != 0) {
         load_lights(g_game_info.misc->lights_plyr, &plyr_light_list);
@@ -8211,14 +8189,14 @@ float p_puzzle_fighter(void) {
     }
 
     if (g_game_info.plyr0.player_index == 0x15) {
-        g_game_info.plyr0.flags_14_bits.alternate_costume = 1;
+        g_game_info.plyr0.flags.alternate_costume = 1;
     } else {
-        g_game_info.plyr0.flags_14_bits.alternate_costume = 0;
+        g_game_info.plyr0.flags.alternate_costume = 0;
     }
     if (g_game_info.plyr1.player_index == 0x15) {
-        g_game_info.plyr1.flags_14_bits.alternate_costume = 1;
+        g_game_info.plyr1.flags.alternate_costume = 1;
     } else {
-        g_game_info.plyr1.flags_14_bits.alternate_costume = 0;
+        g_game_info.plyr1.flags.alternate_costume = 0;
     }
     resolve_alternate_palettes(&g_game_info.plyr1);
 

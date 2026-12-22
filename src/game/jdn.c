@@ -1,8 +1,8 @@
 #include "game/game_info.h"
-#include "fdlibm.h"
 #include "runtime/cmath.h"
 #include "game/jdn.h"
 #include "game/fx.h"
+#include "game/vect_macros.h"
 #include "libmkparticle/color.h"
 #include "libmkparticle/emitter.h"
 #include "libmkparticle/fields.h"
@@ -54,25 +54,21 @@ MkPfx* start_pfx_glass_shards(
         emitter_object = (MkObj*)pfx_get_emitter_obj(glass, 0);
         if (emitter_object == 0) {
             if (pfx->hdr.instance != 0) {
-                pfx->hdr.typed_vtbl->destroy(&pfx->hdr);
+                pfx->hdr.vtbl->destroy(&pfx->hdr);
             }
             return 0;
         }
 
-        emitter_object->pos.value.x = position->x;
-        emitter_object->pos.value.y = position->y;
-        emitter_object->pos.value.z = position->z;
+        GX_VECT_COPY(&emitter_object->pos.value, position);
         emitter_object->flags.airborne = 1;
         update_mkobj(emitter_object != 0 ? as_mkhdr(&emitter_object->hdr) : 0);
 
         glass->depth_bias = -50.0f;
-        glass->effect_center.x = center->x;
-        glass->effect_center.y = center->y;
-        glass->effect_center.z = center->z;
+        GX_VECT_COPY(&glass->effect_center, center);
         glass->effect_state = bounce_limit;
         glass->field_29C = 0.1f;
         glass->field_28C = 0xB4;
-        glass->glass_alphas = glass_fragment_alphas;
+        glass->user_data = glass_fragment_alphas;
         glass->field_290 = 1;
         glass->field_298 = 0.5f;
         glass->field_294 = motion_mode;
@@ -153,6 +149,7 @@ static float pfx_glass_break_run(void) {
     float* last_angle;
     float* src_angle;
     int bounce_limit;
+    PfxColor* alphas;
 
     bounce_limit = apfx->effect_state;
     moving_damping = powf(0.99f, game_speed);
@@ -209,9 +206,7 @@ static float pfx_glass_break_run(void) {
             last_life = PFX_FIELD_AT(last_life, -vstride);
         } else {
             Vec displacement;
-            dst_vel->x = src_vel->x;
-            dst_vel->y = src_vel->y;
-            dst_vel->z = src_vel->z;
+            GX_VECT_COPY(dst_vel, src_vel);
             *dst_life = *src_life;
             *dst_time = *src_time;
             if (src_pos->y < 0.5f * *src_scale + g_game_info.ground_height &&
@@ -227,35 +222,26 @@ static float pfx_glass_break_run(void) {
             if (apfx->field_294 == 6) {
                 dst_vel->x *= moving_damping;
                 dst_vel->z *= moving_damping;
-                displacement.x = dst_vel->x * game_speed;
-                displacement.y = dst_vel->y * game_speed;
-                displacement.z = dst_vel->z * game_speed;
+                GX_VECT_SCALE(&displacement, dst_vel, game_speed);
                 dst_vel->y -= gravity;
-                dst_pos->x = src_pos->x + displacement.x;
-                dst_pos->y = src_pos->y + displacement.y;
-                dst_pos->z = src_pos->z + displacement.z;
+                GX_VECT_ADD(dst_pos, src_pos, &displacement);
                 *dst_time = *src_time + game_speed;
             } else if (*dst_state < bounce_limit) {
                 dst_vel->x *= moving_damping;
                 dst_vel->z *= moving_damping;
-                displacement.x = dst_vel->x * game_speed;
-                displacement.y = dst_vel->y * game_speed;
-                displacement.z = dst_vel->z * game_speed;
+                GX_VECT_SCALE(&displacement, dst_vel, game_speed);
                 dst_vel->y -= gravity;
-                dst_pos->x = src_pos->x + displacement.x;
-                dst_pos->y = src_pos->y + displacement.y;
-                dst_pos->z = src_pos->z + displacement.z;
+                GX_VECT_ADD(dst_pos, src_pos, &displacement);
             } else {
                 dst_vel->x *= resting_damping;
                 dst_vel->z *= resting_damping;
-                gxVectScale(&displacement, dst_vel, game_speed);
-                dst_pos->x = src_pos->x + displacement.x;
-                dst_pos->y = src_pos->y + displacement.y;
-                dst_pos->z = src_pos->z + displacement.z;
+                GX_VECT_SCALE(&displacement, dst_vel, game_speed);
+                GX_VECT_ADD(dst_pos, src_pos, &displacement);
             }
             *dst_scale = *src_scale;
             *dst_angle = *src_angle;
-            *dst_color = apfx->glass_alphas[(int)*src_life];
+            alphas = apfx->user_data;
+            *dst_color = alphas[(int)*src_life];
             if (*dst_state < bounce_limit) {
                 *dst_time = *src_time + game_speed;
             } else {

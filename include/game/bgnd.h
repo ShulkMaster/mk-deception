@@ -7,6 +7,9 @@ typedef struct MkObj MkObj;
 typedef struct MkHdr MkHdr;
 typedef struct MkSobj MkSobj;
 typedef struct PlyrPdata PlyrPdata;
+struct ArenaObstacle;
+struct BgndDisplayedItem;
+struct BgndWallHiderData;
 typedef struct PlyrInfo PlyrInfo;
 typedef struct RpAtomic RpAtomic;
 typedef struct PebbleData PebbleData;
@@ -14,7 +17,6 @@ typedef struct AnimPdata AnimPdata;
 typedef struct AnimScript AnimScript;
 typedef struct MkFlippedBoneMap MkFlippedBoneMap;
 struct LightDefPoint;
-typedef union ProfileUnlockBits64 ProfileUnlockBits64;
 
 typedef struct BgndUvScrollEntry {
     unsigned int object_id;
@@ -61,6 +63,30 @@ void bgnd_start_script_in_proc(int process_id, unsigned int script_index);
 void bgnd_anim_camera_ended(void);
 void bgnd_anim_camera_setup(void);
 void bgnd_clear_danger_zone_callback(PlyrPdata* pdata);
+struct ArenaObstacle* bgnd_create_rect_danger_zone_obstacle(
+    unsigned int obstacle_id, Vec* center, float width, float height,
+    float depth, float y_angle);
+struct ArenaObstacle* bgnd_create_cyl_danger_zone_obstacle(
+    unsigned int obstacle_id, Vec* center, float radius, float height);
+void generate_bgnd_obj_internal_id(struct BgndDisplayedItem* item);
+void bgnd_suspend_wall_hider(struct BgndWallHiderData* hider);
+void bgnd_continue_wall_hider(struct BgndWallHiderData* hider);
+void bgnd_delete_wall_hider_list(struct BgndWallHiderData* hider);
+void bgnd_switch_wall_hider_data_level(struct BgndWallHiderData* hider);
+void bgnd_rx_init(void);
+void bgnd_rx_set_vars(PlyrInfo* player_info, int reaction,
+                      unsigned int power_level, unsigned int flags);
+void bl_start_wall_break_downstrairs_cam(PlyrPdata* player);
+void bgnd_setup_fog(void);
+void run_background_startup_script(void);
+void load_background_particle_banks(int art_id);
+void load_background_script(int bgnd_id);
+void start_bl_beetles_live_bottom_floor(void);
+void bl_init_beetle_pebbles_show_full_second_floor(void);
+float ani_loop_until_close_to_ground(float distance);
+void start_beetle_lair_wall_breaking_fx(PlyrPdata* player);
+void start_beetle_lair_wall_breaking_controller(
+    PlyrPdata* player, int initial_delay, int remaining_scene_ticks);
 void bgnd_rx_notify(PlyrInfo* player_info, int reaction,
                     unsigned int power_level, unsigned int flags);
 float bgnd_current_rx_get_info(int info_id);
@@ -340,6 +366,7 @@ void bgnd_active_sobj_no_zwrite(void);
 void bgnd_hide_sobj(unsigned int);
 
 RpAtomic* force_atomic_material_alpha(RpAtomic* atomic, void* alpha);
+void load_bgnd_anim_files(int player, const char* section_name);
 
 void bgnd_end_the_game_and_restart(void);
 void bgnd_hide_mirror_guys(void);
@@ -376,6 +403,10 @@ int bgnd_get_first_shape_center_for_obstacle_id(int obstacle_id, int scratch_ind
 void mks_xfer_plyr_to_STYLE_r_make_attacker_prone_in_stance(PlyrPdata* player);
 void mks_xfer_collision_info_plyr_to_bgnd_script(PlyrPdata* player, int script_function);
 void bgnd_restore_player(void);
+void bgnd_collison_if_monitor_col_set(
+    int list_index, unsigned int collision_id, int monitor_mode, int bit7,
+    int bit6, unsigned int script_function, int return_result,
+    int collision_mode);
 void bgnd_collison_if_monitor_col(
     int list_index, unsigned int collision_id, int monitor_mode, int bit7,
     int bit6, unsigned int script_function, int return_result);
@@ -456,15 +487,15 @@ float p_bgnd_script_in_proc(void);
 float p_sh_throw_plyr_in_grinder(void);
 float r_beetle_lair_transition(void);
 float bgnd_launch_chunk(MkSobj* object, const Vec* position, const Vec* velocity,
-                        const Vec* angular_velocity, const Vec* angles, unsigned int end_mode,
-                        const Vec* scale, int field_0C, float vertical_accel, int field_10);
+                        const Vec* angular_velocity, const Vec* angles, float vertical_accel,
+                        unsigned int end_mode, const Vec* scale, int field_0C, int field_10);
 float bgnd_npc_idle(void);
 void bgnd_make_object_available_pickupable(int item_id);
 
 extern int konquest_npc_bones[18];
 
-extern ProfileUnlockBits64 default_bgnd_bits;
-extern ProfileUnlockBits64 default_pz_bgnd_bits;
+extern unsigned long long default_bgnd_bits;
+extern unsigned long long default_pz_bgnd_bits;
 
 #ifdef __cplusplus
 }

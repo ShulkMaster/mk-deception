@@ -289,7 +289,7 @@ float p_track_sound(void) {
         return -1.0f;
     }
 
-    camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
+    camera = MK_LIVE(camera_item.obj, camera_item.instance);
     if (camera == 0) {
         return -1.0f;
     }
@@ -481,7 +481,7 @@ void start_tunes(void) {
     if (g_game_info.bgnd_id == 0x15) {
         yinyang_start_music();
     } else {
-        if (g_game_info.pselect.round_number < 2) {
+        if (g_game_info.round_number < 2) {
             sound_id = g_game_info.section->music_id_round_0_1;
         } else {
             sound_id = g_game_info.section->music_id_round_2_plus;

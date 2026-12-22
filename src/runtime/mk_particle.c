@@ -31,7 +31,7 @@ static const float kOne = 1.0f;
 static const float kDefaultKillPlane = -10000.0f;
 
 static inline MkObj* as_mkobj(MkHdr* hdr) {
-    if (hdr->vtbl == MK_VTABLE_ADDRESS(vtbl_mkobj)) {
+    if (hdr->vtbl == &vtbl_mkobj) {
         return (MkObj*)hdr;
     }
     return 0;
@@ -39,7 +39,7 @@ static inline MkObj* as_mkobj(MkHdr* hdr) {
 
 static inline MkSobj* vtbl_call_get_sobj(MkHdr* hdr) {
     if (hdr != 0) {
-        return (MkSobj*)hdr->vtbl->fn2(hdr);
+        return (MkSobj*)hdr->vtbl->as_mksobj(hdr);
     }
     return 0;
 }
@@ -50,7 +50,7 @@ static inline void vtbl_call_destroy(MkHdr* hdr) {
     if (hdr == 0 || hdr->instance == 0) {
         return;
     }
-    vtbl = hdr->typed_vtbl;
+    vtbl = hdr->vtbl;
     vtbl->destroy(hdr);
 }
 
@@ -118,8 +118,8 @@ void pfx_pre_wake(void) {
     apfx_render_obj = 0;
     apfx_render_sobj = 0;
 
-    if (pfx->bind_hdr != 0) {
-        render_hdr = MK_LIVE(pfx->bind_hdr, pfx->bind_inst);
+    if (pfx->bind.hdr != 0) {
+        render_hdr = MK_LIVE(pfx->bind.hdr, pfx->bind.instance);
         if (render_hdr == 0) {
             mkproc_die();
         }
@@ -131,7 +131,7 @@ void pfx_pre_wake(void) {
 
     emitter_slot = apfx->slot_table;
     if (emitter_slot != 0) {
-        emitter_hdr = MK_LIVE(emitter_slot->hdr, emitter_slot->instance);
+        emitter_hdr = MK_LIVE(emitter_slot->bind.hdr, emitter_slot->bind.instance);
         if (emitter_hdr != 0) {
             apfx_emitter_obj = as_mkobj(emitter_hdr);
             apfx_emitter_sobj = vtbl_call_get_sobj(emitter_hdr);
@@ -141,12 +141,12 @@ void pfx_pre_wake(void) {
     begin_rc = pfx_frame_begin(&apfx->vm);
     if (begin_rc != 0) {
         pfx_frame_end(&apfx->vm);
-        proc_hdr = MK_LIVE(apfx->proc, apfx->proc_inst);
+        proc_hdr = MK_LIVE(apfx->process.hdr, apfx->process.instance);
         if (apfx->hdr.instance != 0) {
-            apfx->hdr.typed_vtbl->destroy(&apfx->hdr);
+            apfx->hdr.vtbl->destroy(&apfx->hdr);
         }
         if (proc_hdr != 0 && proc_hdr->instance != 0) {
-            proc_hdr->typed_vtbl->destroy(proc_hdr);
+            proc_hdr->vtbl->destroy(proc_hdr);
         }
         apfx = 0;
         apdata = 0;
@@ -264,7 +264,7 @@ void* new_pfx_create_raw_userdata(PfxBuildInfo* build, int extra_size, int parti
     MkProc* created_proc;
     MkPfx* pfx;
 
-    MkProcInitFlags proc_nostack_slot;
+    MkProcFlags proc_nostack_slot;
     PfxVmEmitter emitter_buf;
     int ready;
 
@@ -278,12 +278,12 @@ void* new_pfx_create_raw_userdata(PfxBuildInfo* build, int extra_size, int parti
 
     zero = kZero;
 
-    pfx->proc = 0;
-    pfx->proc_inst = 0;
+    pfx->process.hdr = 0;
+    pfx->process.instance = 0;
     pfx->flags_word = 0;
     pfx->bone_mat = 0;
-    pfx->bind_hdr = 0;
-    pfx->bind_inst = 0;
+    pfx->bind.hdr = 0;
+    pfx->bind.instance = 0;
     pfx->slot_table = 0;
     pfx->depth_bias = zero;
     pfx->priority = 0x12;
@@ -297,8 +297,8 @@ void* new_pfx_create_raw_userdata(PfxBuildInfo* build, int extra_size, int parti
     pfx->vm.particles.capacity = particle_capacity;
     pfx->vm.render_flags = render_flags;
     pfx->vm.particles.flags = particle_flags;
-    pfx->tracked_object = 0;
-    pfx->tracked_object_instance = 0;
+    pfx->tracked_object.obj = 0;
+    pfx->tracked_object.instance = 0;
     pfx->effect_state = 0;
     pfx->field_28C = 0;
     pfx->field_290 = 0;
@@ -308,8 +308,8 @@ void* new_pfx_create_raw_userdata(PfxBuildInfo* build, int extra_size, int parti
     pfx->field_2A0 = zero;
     pfx->field_2A4 = zero;
     pfx->field_2A8 = zero;
-    pfx->field_2B8 = 0;
-    pfx->field_2BC = 0;
+    pfx->user_data = 0;
+    pfx->user_data_instance = 0;
     pfx->vm.kill_plane = kDefaultKillPlane;
 
     memset(&emitter_buf, 0, sizeof(emitter_buf));
@@ -325,7 +325,7 @@ void* new_pfx_create_raw_userdata(PfxBuildInfo* build, int extra_size, int parti
 
     if (ready == 0) {
         if (pfx->hdr.instance != 0) {
-            pfx->hdr.typed_vtbl->destroy(&pfx->hdr);
+            pfx->hdr.vtbl->destroy(&pfx->hdr);
         }
         return 0;
     }
@@ -336,15 +336,15 @@ void* new_pfx_create_raw_userdata(PfxBuildInfo* build, int extra_size, int parti
 
     if (entry != 0) {
         proc_nostack_slot.value = 0;
-        proc_nostack_slot.bits.has_pdata = 1;
+        proc_nostack_slot.bits.requires_pdata = 1;
 
         created_proc = create_mkproc(0x2E, get_mkproc_nostack(proc_nostack_slot), pid, entry,
                              &pfx->hdr);
         if (created_proc != 0) {
             created_proc->pre_destroy = pfx_pre_wake;
             created_proc->destroy_cb = pfx_post_sleep;
-            pfx->proc = &created_proc->hdr;
-            pfx->proc_inst = created_proc->instance;
+            pfx->process.hdr = &created_proc->hdr;
+            pfx->process.instance = created_proc->hdr.instance;
             mk_insert(&pfx->hdr, &pfx_render_list);
         } else {
             pfx = 0;
@@ -376,10 +376,10 @@ PfxClone* pfx_create_clone(MkPfx* pfx) {
     if (clone != 0) {
         clone->parent = pfx;
         clone->matrix_copy = 0;
-        clone->bind_hdr = 0;
-        clone->bind_inst = 0;
-        clone->bind2_hdr = 0;
-        clone->bind2_inst = 0;
+        clone->bind.hdr = 0;
+        clone->bind.instance = 0;
+        clone->bind2.hdr = 0;
+        clone->bind2.instance = 0;
         clone->flags_word = 0;
         clone->depth_bias = kZero;
         clone->priority = 0x12;
@@ -390,8 +390,8 @@ PfxClone* pfx_create_clone(MkPfx* pfx) {
 
 void pfx_bind_render_to_obj(MkPfx* pfx, MkObj* obj, int flag) {
     pfx->flag_bits.owns_bind = flag;
-    pfx->bind_hdr = &obj->hdr;
-    pfx->bind_inst = obj->hdr.instance;
+    pfx->bind.hdr = &obj->hdr;
+    pfx->bind.instance = obj->hdr.instance;
     pfx->vm.transform_callback = apfx_set_transform_matrix;
     pfx->bone_mat = &obj->frame->modelling;
 }
@@ -404,8 +404,8 @@ void pfx_bind_emitter_num_to_obj(MkPfx* pfx, MkObj* obj, int flag, int emitter) 
         return;
     }
     pfx->slot_table[emitter].owns_bind = flag;
-    pfx->slot_table[emitter].hdr = &obj->hdr;
-    pfx->slot_table[emitter].instance = obj->hdr.instance;
+    pfx->slot_table[emitter].bind.hdr = &obj->hdr;
+    pfx->slot_table[emitter].bind.instance = obj->hdr.instance;
     ltm = &obj->frame->modelling;
     emitter_vm = pfx_get_emitter(&pfx->vm, emitter);
     emitter_vm->transform = ltm;
@@ -429,7 +429,7 @@ MkObj* pfx_bind_emitter_num_to_new_obj(MkPfx* pfx, int object_type, int emitter)
         MkHdr* bound;
 
         existing = 0;
-        bound = MK_LIVE(slot->hdr, slot->instance);
+        bound = MK_LIVE(slot->bind.hdr, slot->bind.instance);
         if (bound != 0) {
             existing = (MkObj*)bound;
         }
@@ -452,8 +452,8 @@ MkObj* pfx_bind_to_new_obj(MkPfx* pfx, int object_type) {
 
 void pfx_bind_render_to_sobj(MkPfx* pfx, MkSobj* sobj, int flag) {
     pfx->flag_bits.owns_bind = flag;
-    pfx->bind_hdr = &sobj->hdr;
-    pfx->bind_inst = sobj->hdr.instance;
+    pfx->bind.hdr = &sobj->hdr;
+    pfx->bind.instance = sobj->hdr.instance;
     pfx->vm.transform_callback = apfx_set_transform_matrix;
     pfx->bone_mat = RwFrameGetLTM(sobj->frame);
 }
@@ -467,8 +467,8 @@ void pfx_bind_emitter_num_to_sobj(MkPfx* pfx, MkSobj* sobj, int flag, int emitte
     PfxVmEmitter* emitter_vm;
 
     pfx->slot_table[emitter].owns_bind = flag;
-    pfx->slot_table[emitter].hdr = &sobj->hdr;
-    pfx->slot_table[emitter].instance = sobj->hdr.instance;
+    pfx->slot_table[emitter].bind.hdr = &sobj->hdr;
+    pfx->slot_table[emitter].bind.instance = sobj->hdr.instance;
     ltm = RwFrameGetLTM(sobj->frame);
     emitter_vm = pfx_get_emitter(&pfx->vm, emitter);
     emitter_vm->transform = ltm;
@@ -476,12 +476,12 @@ void pfx_bind_emitter_num_to_sobj(MkPfx* pfx, MkSobj* sobj, int flag, int emitte
 
 void pfx_bind_render_to_obj_bone(MkPfx* pfx, MkObj* obj, unsigned int bone) {
     pfx->flag_bits.owns_bind = 0;
-    pfx->bind_hdr = &obj->hdr;
-    pfx->bind_inst = obj->hdr.instance;
+    pfx->bind.hdr = &obj->hdr;
+    pfx->bind.instance = obj->hdr.instance;
     pfx->vm.transform_callback = apfx_set_transform_matrix;
 
     if (obj->bones[bone] == 0) {
-        pfx->bone_mat = obj->field_24;
+        pfx->bone_mat = obj->matrix;
     } else {
         pfx->bone_mat = obj->bones[bone];
         calc_bone_world_mat(obj, bone);
@@ -498,12 +498,12 @@ void pfx_bind_emitter_num_to_obj_bone(MkPfx* pfx, MkObj* obj, unsigned int bone,
     void* bone_mat;
 
     pfx->slot_table[emitter].owns_bind = 0;
-    pfx->slot_table[emitter].hdr = &obj->hdr;
-    pfx->slot_table[emitter].instance = obj->hdr.instance;
+    pfx->slot_table[emitter].bind.hdr = &obj->hdr;
+    pfx->slot_table[emitter].bind.instance = obj->hdr.instance;
 
     bone_mat = obj->bones[bone];
     if (bone_mat == 0) {
-        bone_mat = obj->field_24;
+        bone_mat = obj->matrix;
         emitter_vm = pfx_get_emitter(&pfx->vm, emitter);
         emitter_vm->transform = bone_mat;
     } else {
@@ -516,8 +516,8 @@ void pfx_bind_emitter_num_to_obj_bone(MkPfx* pfx, MkObj* obj, unsigned int bone,
 
 void pfx_clone_bind_render_to_obj(PfxClone* clone, MkObj* obj, int flag) {
     clone->flag_bits.owns_bind = flag;
-    clone->bind_hdr = &obj->hdr;
-    clone->bind_inst = obj->hdr.instance;
+    clone->bind.hdr = &obj->hdr;
+    clone->bind.instance = obj->hdr.instance;
     clone->matrix_copy = &obj->frame->modelling;
 }
 
@@ -600,12 +600,12 @@ void render_pfx(MkPfx* pfx) {
     MkObj* mkobj;
     MkHdr* parent;
 
-    bound = MK_LIVE(pfx->slot_table->hdr, pfx->slot_table->instance);
+    bound = MK_LIVE(pfx->slot_table->bind.hdr, pfx->slot_table->bind.instance);
     if (bound != 0) {
         mkobj = as_mkobj(bound);
         if (mkobj != 0) {
             if (mkobj->flags_0C_bits.parented != 0) {
-                parent = MK_LIVE(mkobj->parent_hdr, mkobj->parent_inst);
+                parent = MK_LIVE(mkobj->parent.hdr, mkobj->parent.instance);
                 if (parent == 0 || ((MkObj*)parent)->flags.hidden) {
                     return;
                 }
@@ -672,14 +672,14 @@ void destroy_pfx(MkPfx* pfx) {
     pfx->flag_bits.destroyed = 1;
 
     if (pfx->flag_bits.owns_bind) {
-        MkHdr* hdr = MK_LIVE(pfx->bind_hdr, pfx->bind_inst);
+        MkHdr* hdr = MK_LIVE(pfx->bind.hdr, pfx->bind.instance);
         vtbl_call_destroy(hdr);
     }
 
     if (pfx->slot_table != 0) {
         for (i = 0; i < pfx->vm.emitter_count; i++) {
             if (pfx->slot_table[i].owns_bind) {
-                MkHdr* hdr = MK_LIVE(pfx->slot_table[i].hdr, pfx->slot_table[i].instance);
+                MkHdr* hdr = MK_LIVE(pfx->slot_table[i].bind.hdr, pfx->slot_table[i].bind.instance);
                 vtbl_call_destroy(hdr);
             }
         }
@@ -709,11 +709,11 @@ void destroy_pfx_clone(PfxClone* clone) {
     clone->flag_bits.destroyed = 1;
 
     if (clone->flag_bits.owns_bind) {
-        hdr = MK_LIVE(clone->bind_hdr, clone->bind_inst);
+        hdr = MK_LIVE(clone->bind.hdr, clone->bind.instance);
         vtbl_call_destroy(hdr);
     }
     if (clone->flag_bits.owns_bind2) {
-        hdr = MK_LIVE(clone->bind2_hdr, clone->bind2_inst);
+        hdr = MK_LIVE(clone->bind2.hdr, clone->bind2.instance);
         vtbl_call_destroy(hdr);
     }
 
@@ -733,7 +733,7 @@ MkHdr* pfx_get_emitter_obj(MkPfx* pfx, int index) {
     if (index >= count || index < 0) {
         return 0;
     }
-    emitter = MK_LIVE(pfx->slot_table[index].hdr, pfx->slot_table[index].instance);
+    emitter = MK_LIVE(pfx->slot_table[index].bind.hdr, pfx->slot_table[index].bind.instance);
     result = 0;
     if (emitter != 0) {
         result = emitter;
@@ -754,7 +754,7 @@ void mkpfx_camera_end(void) {
     pfx_count_end();
 }
 
-void mkpfx_get_origin(MkPfx* pfx, float origin[3]) {
+void mkpfx_get_origin(MkPfx* pfx, Vec* origin) {
     int slot;
     MkHdr* bound;
     MkObj* mkobj;
@@ -764,27 +764,27 @@ void mkpfx_get_origin(MkPfx* pfx, float origin[3]) {
 
     slot = pfx->vm.particles.active_transform;
     transform = &pfx->vm.transforms[slot];
-    bound = MK_LIVE(pfx->slot_table->hdr, pfx->slot_table->instance);
+    bound = MK_LIVE(pfx->slot_table->bind.hdr, pfx->slot_table->bind.instance);
 
     if (bound != 0) {
         mkobj = as_mkobj(bound);
         sobj = vtbl_call_get_sobj(bound);
         if (mkobj != 0) {
             ltm = RwFrameGetLTM(mkobj->frame);
-            origin[0] = ltm->pos.x;
-            origin[1] = ltm->pos.y;
-            origin[2] = ltm->pos.z;
+            origin->x = ltm->pos.x;
+            origin->y = ltm->pos.y;
+            origin->z = ltm->pos.z;
         } else if (sobj != 0) {
             ltm = RwFrameGetLTM(sobj->frame);
-            origin[0] = ltm->pos.x;
-            origin[1] = ltm->pos.y;
-            origin[2] = ltm->pos.z;
+            origin->x = ltm->pos.x;
+            origin->y = ltm->pos.y;
+            origin->z = ltm->pos.z;
         } else {
             return;
         }
     } else {
-        origin[0] = transform->matrix.elements[3][0];
-        origin[1] = transform->matrix.elements[3][1];
-        origin[2] = transform->matrix.elements[3][2];
+        origin->x = transform->matrix.elements[3][0];
+        origin->y = transform->matrix.elements[3][1];
+        origin->z = transform->matrix.elements[3][2];
     }
 }

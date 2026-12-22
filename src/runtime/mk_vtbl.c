@@ -38,15 +38,15 @@ struct MkHdr* not_mkproc(struct MkHdr* hdr) {
 
 struct MkHdr* is_mkproc(struct MkHdr* hdr) { return hdr; }
 
-MkVtableMkxMem vtbl_mkx_mem = {
+MkHdrVtable vtbl_mkx_mem = {
     not_mkproc,
     not_mkpdata,
     not_mksobj,
     not_mkmaterial,
-    vdestroy_mkx_mem,
+    (MkHdrDestroyFn)vdestroy_mkx_mem,
 };
 
-MkVtableMkxRpLight vtbl_mkx_rplight = {
+MkHdrVtable vtbl_mkx_rplight = {
     not_mkproc,
     not_mkpdata,
     not_mksobj,
@@ -102,84 +102,84 @@ MkVtableMksobj vtbl_mksobj = {
     update_mksobj,
 };
 
-MkVtableMkobj vtbl_mkobj = {
+MkHdrVtable vtbl_mkobj = {
     not_mkproc,
     is_mkpdata,
     not_mksobj,
     not_mkmaterial,
-    vdestroy_mkobj,
+    (MkHdrDestroyFn)vdestroy_mkobj,
 };
 
-ScreenObjVtable vtbl_mkpdata_screen_obj = {
+MkHdrVtable vtbl_mkpdata_screen_obj = {
     not_mkproc,
     is_mkpdata,
     not_mksobj,
     not_mkmaterial,
-    vdestroy_screen_obj,
+    (MkHdrDestroyFn)vdestroy_screen_obj,
 };
 
-StringObjVtable vtbl_mkpdata_string_obj = {
+MkHdrVtable vtbl_mkpdata_string_obj = {
     not_mkproc,
     is_mkpdata,
     not_mksobj,
     not_mkmaterial,
-    vdestroy_string_obj,
+    (MkHdrDestroyFn)vdestroy_string_obj,
 };
 
-MkVtablePebble vtbl_pebble = {
+MkHdrVtable vtbl_pebble = {
     not_mkproc,
     is_mkpdata,
     not_mksobj,
     not_mkmaterial,
-    vdestroy_pebble,
+    (MkHdrDestroyFn)vdestroy_pebble,
 };
 
-MkVtablePfx vtbl_pfx = {
+MkHdrVtable vtbl_pfx = {
     not_mkproc,
     is_mkpdata,
     not_mksobj,
     not_mkmaterial,
-    vdestroy_pfx,
+    (MkHdrDestroyFn)vdestroy_pfx,
 };
 
-MkVtablePfxClone vtbl_pfx_clone = {
+MkHdrVtable vtbl_pfx_clone = {
     not_mkproc,
     is_mkpdata,
     not_mksobj,
     not_mkmaterial,
-    vdestroy_pfx_clone,
+    (MkHdrDestroyFn)vdestroy_pfx_clone,
 };
 
-MkVtableAnim vtbl_mkpdata_anim = {
+MkHdrVtable vtbl_mkpdata_anim = {
     not_mkproc,
     is_mkpdata,
     not_mksobj,
     not_mkmaterial,
-    vdestroy_mkpdata_anim,
+    (MkHdrDestroyFn)vdestroy_mkpdata_anim,
 };
 
-MkVtableAniTextureControl vtbl_ani_texture_control = {
+MkHdrVtable vtbl_ani_texture_control = {
     not_mkproc,
     is_mkpdata,
     not_mksobj,
     not_mkmaterial,
-    vdestroy_ani_texture_control,
+    (MkHdrDestroyFn)vdestroy_ani_texture_control,
 };
 
-MkVtableTrigger vtbl_trigger_struct = {
+MkHdrVtable vtbl_trigger_struct = {
     not_mkproc,
     is_mkpdata,
     not_mksobj,
     not_mkmaterial,
-    vdestroy_trigger_struct,
+    (MkHdrDestroyFn)vdestroy_trigger_struct,
 };
 
-MkVtablePlyr vtbl_mkpdata_plyr = {
+MkHdrVtable vtbl_mkpdata_plyr = {
     not_mkproc,
     is_mkpdata,
     not_mksobj,
     not_mkmaterial,
-    vdestroy_mkpdata_plyr,
+    (MkHdrDestroyFn)vdestroy_mkpdata_plyr,
 };
 
 MkHdrVtable vtbl_mkpdata_camera = {
@@ -214,12 +214,12 @@ MkHdrVtable vtbl_cloth_coll_volume = {
     vdestroy_cloth_coll_volume,
 };
 
-MkVtableCmdscript vtbl_cmdscript = {
+MkHdrVtable vtbl_cmdscript = {
     not_mkproc,
     is_mkpdata,
     not_mksobj,
     not_mkmaterial,
-    vdestroy_cmdscript,
+    (MkHdrDestroyFn)vdestroy_cmdscript,
 };
 
 MkHdrVtable vtbl_screen_engine = {

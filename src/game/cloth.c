@@ -18,6 +18,8 @@
 #include "rw/rwframe.h"
 #include "game/bgnd.h"
 #include "game/weapon.h"
+#include "game/vect_macros.h"
+#include "game/latches.h"
 
 static float p_cloth(void);
 static float p_wind(void);
@@ -51,8 +53,7 @@ struct ClothForcePdata {
 
 struct AxisPdata {
     MkHdr hdr;
-    MkObj* axis;
-    unsigned int axis_instance;
+    MkObjRef axis;
     MkObj* target;
     int state;
     int bone_index;
@@ -136,9 +137,9 @@ static void set_ground_y(ClothBone* bone, float ground_y) {
 
 static void add_coll_pt(ClothBone* bone, float x, float y, float z) {
     if (bone != 0) {
-        bone->collision_points[bone->collision_point_count].position.x = x;
-        bone->collision_points[bone->collision_point_count].position.y = y;
-        bone->collision_points[bone->collision_point_count].position.z = z;
+        bone->collision_points[bone->collision_point_count].value.x = x;
+        bone->collision_points[bone->collision_point_count].value.y = y;
+        bone->collision_points[bone->collision_point_count].value.z = z;
         bone->collision_point_count++;
     }
 }
@@ -182,12 +183,10 @@ static MkObj* start_axis_indicator(
             if (pdata != 0) {
                 proc->pre_destroy = pw_axis;
                 proc->destroy_cb = ps_axis;
-                pdata->axis = axis;
-                pdata->axis_instance = axis->hdr.instance;
+                MK_LATCH_SET(pdata->axis.obj, pdata->axis.instance, axis);
                 pdata->target = target;
                 if (target != 0) {
-                    target_obj_item.obj = target;
-                    target_obj_item.instance = target->hdr.instance;
+                    MK_LATCH_SET(target_obj_item.obj, target_obj_item.instance, target);
                 }
                 pdata->state = 0;
                 pdata->bone_index = bone_index;
@@ -200,7 +199,7 @@ static MkObj* start_axis_indicator(
             axis->flags.scale_active = 0;
         } else {
             axis->flags.scale_active = 1;
-            axis->scale.x = axis->scale.y = axis->scale.z = scale;
+            axis->scale.value.x = axis->scale.value.y = axis->scale.value.z = scale;
         }
     }
     return axis;
@@ -315,33 +314,33 @@ static int collide_vector_to_cylinder_GX(const Vec* point) {
         (along_axis = -point->y) > cloth_coll->cylinder_bottom &&
         along_axis <= cloth_coll->cylinder_top) {
         PSVECSubtract(
-            point, &cloth_bone->previous_collision_local_position,
+            point, &cloth_bone->previous_collision_local_position.value,
             &displacement.value);
         PSVECScale(&displacement.value, &direction.value, 0.5f);
         PSVECAdd(
-            &direction.value, &cloth_bone->previous_collision_local_position,
+            &direction.value, &cloth_bone->previous_collision_local_position.value,
             &direction.value);
         direction.value.y = 0.0f;
         PSVECAdd(&direction.value, &cloth_bone->collision_offset, &direction.value);
         PSVECNormalize(&direction.value, &direction.value);
-        previous_y = cloth_bone->previous_collision_local_position.y;
+        previous_y = cloth_bone->previous_collision_local_position.value.y;
         PSVECScale(
             &direction.value, &target_position.value,
             cloth_coll->radius + 0.01f);
         target_position.value.y = previous_y;
         PSVECSubtract(&target_position.value, point, &displacement.value);
         PSVECAdd(
-            &cloth_bone->collision_local_position, &displacement.value,
-            &cloth_bone->collision_local_position);
+            &cloth_bone->collision_local_position.value, &displacement.value,
+            &cloth_bone->collision_local_position.value);
         gxMat33Tx31(
-            &displacement.value, &cloth_bone->collision_local_position,
+            &displacement.value, &cloth_bone->collision_local_position.value,
             (Mat33*)&cloth_coll_bone->transform_parent->matrix);
         PSVECAdd(
             &displacement.value,
             &cloth_coll_bone->transform_parent->matrix.pos_vec,
             &world_position.value);
         PSVECSubtract(
-            &world_position.value, &cloth_bone->force_position,
+            &world_position.value, &cloth_bone->force_position.value,
             &pt_displacement_v.value);
         return 1;
     }
@@ -353,7 +352,7 @@ static int collide_vector_to_cylinder_GX(const Vec* point) {
 static void pw_axis(void) {
     axis_pdata = (struct AxisPdata*)apdata;
     if (axis_pdata != 0) {
-        axis_obj = MK_HDR_LIVE(axis_pdata->axis, axis_pdata->axis_instance);
+        axis_obj = MK_LIVE(axis_pdata->axis.obj, axis_pdata->axis.instance);
         if (axis_obj == 0) {
             mkproc_die();
         }
@@ -389,7 +388,7 @@ float p_axis_track_bone_world_mat(void) {
     memcpy(matrix, &target_bone->matrix, sizeof(*matrix));
     if (axis_obj->flags.scale_active) {
         gxMatScaledByV3(
-            (Mat33*)matrix, (Mat33*)matrix, &axis_obj->scale);
+            (Mat33*)matrix, (Mat33*)matrix, &axis_obj->scale.value);
     }
     RwMatrixUpdate(matrix);
     RwFrameUpdateObjects(frame);
@@ -518,19 +517,19 @@ void start_cloth_bones(MkObj* obj) {
                 bone->world_target.x = 0.0f;
                 bone->world_target.y = 0.0f;
                 bone->world_target.z = 0.0f;
-                bone->force_position.x = 0.0f;
-                bone->force_position.y = 0.0f;
-                bone->force_position.z = 0.0f;
+                bone->force_position.value.x = 0.0f;
+                bone->force_position.value.y = 0.0f;
+                bone->force_position.value.z = 0.0f;
                 bone->velocity.x = 0.0f;
                 bone->velocity.y = 0.0f;
                 bone->velocity.z = 0.0f;
                 gxQuatSetZero(&bone->collision_rotation);
-                bone->previous_collision_local_position.x = 0.0f;
-                bone->previous_collision_local_position.y = 0.0f;
-                bone->previous_collision_local_position.z = 0.0f;
-                bone->collision_local_position.x = 0.0f;
-                bone->collision_local_position.y = 0.0f;
-                bone->collision_local_position.z = 0.0f;
+                bone->previous_collision_local_position.value.x = 0.0f;
+                bone->previous_collision_local_position.value.y = 0.0f;
+                bone->previous_collision_local_position.value.z = 0.0f;
+                bone->collision_local_position.value.x = 0.0f;
+                bone->collision_local_position.value.y = 0.0f;
+                bone->collision_local_position.value.z = 0.0f;
                 bone->collision_amount = 0.0f;
                 bone->target_bone = 0;
                 bone->wind_normal.x = 0.0f;
@@ -609,7 +608,7 @@ static void calc_cloth_dwp(ClothBone* bone) {
             parent_cloth = parent_bone->cloth_link;
             if (parent_cloth != 0 &&
                 parent_bone->flags.hierarchy_driven) {
-                target_origin = &parent_cloth->force_position;
+                target_origin = &parent_cloth->force_position.value;
             } else {
                 target_origin = &parent_bone->matrix.pos_vec;
             }
@@ -661,9 +660,7 @@ static void calc_cloth_dwp(ClothBone* bone) {
                 transformed_normal.z * cloth_obj_mat->at.z +
                 (transformed_normal.x * cloth_obj_mat->right.z +
                  transformed_normal.y * cloth_obj_mat->up.z);
-            transformed_normal.x = wind_v3.x - velocity.x;
-            transformed_normal.y = wind_v3.y - velocity.y;
-            transformed_normal.z = wind_v3.z - velocity.z;
+            GX_VECT_SUB(&transformed_normal, &wind_v3, &velocity);
             wind_scale =
                 PSVECDotProduct(&adjustment, &transformed_normal);
             if (wind_scale < 0.0f) {
@@ -671,19 +668,15 @@ static void calc_cloth_dwp(ClothBone* bone) {
             }
             wind_scale *= bone->initial_z;
             wind_scale += bone->initial_x;
-            adjustment.x = wind_v3.x * wind_scale;
-            adjustment.y = wind_v3.y * wind_scale;
-            adjustment.z = wind_v3.z * wind_scale;
-            velocity.x += adjustment.x;
-            velocity.y += adjustment.y;
-            velocity.z += adjustment.z;
+            GX_VECT_SCALE(&adjustment, &wind_v3, wind_scale);
+            GX_VECT_ADD(&velocity, &velocity, &adjustment);
         }
         PSVECAdd(
             &render_bone->matrix.pos_vec, &velocity,
-            &bone->force_position);
+            &bone->force_position.value);
         if (bone->flags_30_bits.use_ground_y &&
-            bone->force_position.y < bone->ground_y + cloth_ground_plane) {
-            bone->force_position.y = bone->ground_y + cloth_ground_plane;
+            bone->force_position.value.y < bone->ground_y + cloth_ground_plane) {
+            bone->force_position.value.y = bone->ground_y + cloth_ground_plane;
         }
     }
 }
@@ -710,11 +703,11 @@ static void calc_cloth_stretch(ClothBone* bone) {
             if (parent_cloth != 0 &&
                 parent_bone->flags.hierarchy_driven) {
                 PSVECSubtract(
-                    &bone->force_position,
-                    &parent_cloth->force_position, &difference);
+                    &bone->force_position.value,
+                    &parent_cloth->force_position.value, &difference);
             } else {
                 PSVECSubtract(
-                    &bone->force_position,
+                    &bone->force_position.value,
                     &parent_bone->matrix.pos_vec, &difference);
             }
             distance_squared = PSVECDotProduct(&difference, &difference);
@@ -740,13 +733,13 @@ static void calc_cloth_stretch(ClothBone* bone) {
                          parent_cloth->stretch_weight);
                     PSVECScale(&direction, &parent_push, -parent_adjustment);
                     PSVECAdd(
-                        &parent_cloth->force_position, &parent_push,
-                        &parent_cloth->force_position);
+                        &parent_cloth->force_position.value, &parent_push,
+                        &parent_cloth->force_position.value);
                 } else {
                     parent_adjustment = 0.0f;
                 }
                 PSVECScale(&direction, &push, correction - parent_adjustment);
-                PSVECAdd(&bone->force_position, &push, &bone->force_position);
+                PSVECAdd(&bone->force_position.value, &push, &bone->force_position.value);
             } else {
                 Vec parent_pull;
                 Vec pull;
@@ -762,13 +755,13 @@ static void calc_cloth_stretch(ClothBone* bone) {
                          parent_cloth->stretch_weight);
                     PSVECScale(&direction, &parent_pull, parent_adjustment);
                     PSVECAdd(
-                        &parent_cloth->force_position, &parent_pull,
-                        &parent_cloth->force_position);
+                        &parent_cloth->force_position.value, &parent_pull,
+                        &parent_cloth->force_position.value);
                 } else {
                     parent_adjustment = 0.0f;
                 }
                 PSVECScale(&direction, &pull, parent_adjustment - correction);
-                PSVECAdd(&bone->force_position, &pull, &bone->force_position);
+                PSVECAdd(&bone->force_position.value, &pull, &bone->force_position.value);
             }
         }
     }
@@ -792,9 +785,9 @@ static void set_cloth_pos(ClothBone* bone) {
         render_bone->flags.hierarchy_driven) {
         parent_bone = render_bone->transform_parent;
         PSVECSubtract(
-            &bone->force_position, &render_bone->matrix.pos_vec,
+            &bone->force_position.value, &render_bone->matrix.pos_vec,
             &bone->velocity);
-        render_bone->matrix.pos_row = bone->force_position_row;
+        render_bone->matrix.pos_row = bone->force_position;
         PSVECSubtract(
             &render_bone->matrix.pos_vec, &cloth_obj_mat->pos_vec,
             &object_position);
@@ -804,8 +797,8 @@ static void set_cloth_pos(ClothBone* bone) {
 
         if (bone->target_bone != 0) {
             PSVECSubtract(
-                &bone->target_bone->force_position,
-                &bone->force_position, &object_position);
+                &bone->target_bone->force_position.value,
+                &bone->force_position.value, &object_position);
             gxMat33Tx31(
                 &target_direction, &object_position,
                 (Mat33*)&cloth_obj_mat_inv);
@@ -822,7 +815,7 @@ static void set_cloth_pos(ClothBone* bone) {
                                     ? 1.0f
                                     : render_bone->field_60;
                 gxQuatInterpQuat(
-                    &rotation, &render_bone->rotation, &rotation,
+                    &rotation, &render_bone->rotations[0], &rotation,
                     interpolation);
             }
             gxQuatQuatToMat((Mat33*)&inverse_parent, &rotation);
@@ -871,7 +864,7 @@ static void set_cloth_pos(ClothBone* bone) {
                                 ? 1.0f
                                 : render_bone->field_60;
             gxQuatInterpQuat(
-                &rotation, &render_bone->rotation, &rotation,
+                &rotation, &render_bone->rotations[0], &rotation,
                 interpolation);
         }
         gxQuatQuatToMat((Mat33*)&inverse_parent, &rotation);
@@ -941,26 +934,26 @@ static void cloth_coll_point_cyl_rel(void) {
     int index;
     float position_weight;
 
-    if (collide_pt_against_coll_bone_rel_GX(&cloth_bone->force_position)) {
+    if (collide_pt_against_coll_bone_rel_GX(&cloth_bone->force_position.value)) {
         PSVECAdd(
-            &cloth_bone->force_position, &pt_displacement_v.value,
-            &cloth_bone->force_position);
+            &cloth_bone->force_position.value, &pt_displacement_v.value,
+            &cloth_bone->force_position.value);
         coll_cnt++;
     }
     for (index = 0; index < cloth_bone->collision_point_count; index++) {
         gxMatV3MatAddV3(
             &world_point,
-            &cloth_bone->collision_points[index].position,
+            &cloth_bone->collision_points[index].value,
             (Mat33*)&cloth_bone->bone->matrix,
-            &cloth_bone->force_position);
+            &cloth_bone->force_position.value);
         if (collide_pt_against_coll_bone_rel_GX(&world_point)) {
             position_weight = 1.0f - cloth_bone->table_scale;
             PSVECScale(
                 &pt_displacement_v.value, &pt_displacement_v.value,
                 position_weight);
             PSVECAdd(
-                &cloth_bone->force_position, &pt_displacement_v.value,
-                &cloth_bone->force_position);
+                &cloth_bone->force_position.value, &pt_displacement_v.value,
+                &cloth_bone->force_position.value);
             coll_cnt++;
         }
     }
@@ -1014,26 +1007,26 @@ static void cloth_coll_point_cyl_abs(void) {
     int index;
     float position_weight;
 
-    if (collide_pt_against_coll_bone_abs_GX(&cloth_bone->force_position)) {
+    if (collide_pt_against_coll_bone_abs_GX(&cloth_bone->force_position.value)) {
         PSVECAdd(
-            &cloth_bone->force_position, &pt_displacement_v.value,
-            &cloth_bone->force_position);
+            &cloth_bone->force_position.value, &pt_displacement_v.value,
+            &cloth_bone->force_position.value);
         coll_cnt++;
     }
     for (index = 0; index < cloth_bone->collision_point_count; index++) {
         gxMatV3MatAddV3(
             &world_point,
-            &cloth_bone->collision_points[index].position,
+            &cloth_bone->collision_points[index].value,
             (Mat33*)&cloth_bone->bone->matrix,
-            &cloth_bone->force_position);
+            &cloth_bone->force_position.value);
         if (collide_pt_against_coll_bone_abs_GX(&world_point)) {
             position_weight = 1.0f - cloth_bone->table_scale;
             PSVECScale(
                 &pt_displacement_v.value, &pt_displacement_v.value,
                 position_weight);
             PSVECAdd(
-                &cloth_bone->force_position, &pt_displacement_v.value,
-                &cloth_bone->force_position);
+                &cloth_bone->force_position.value, &pt_displacement_v.value,
+                &cloth_bone->force_position.value);
             coll_cnt++;
         }
     }
@@ -1046,29 +1039,29 @@ static void cloth_coll_vector_cyl(void) {
     int index;
     float position_weight;
 
-    cloth_bone->previous_collision_local_position_row =
-        cloth_bone->collision_local_position_row;
+    cloth_bone->previous_collision_local_position =
+        cloth_bone->collision_local_position;
     PSVECSubtract(
-        &cloth_bone->force_position,
+        &cloth_bone->force_position.value,
         &cloth_coll_bone->transform_parent->matrix.pos_vec,
         &object_offset);
     gxMat33Tx31(
         &local_position.value, &object_offset,
         (Mat33*)&cloth_coll_bone_parent_world_mat_inv);
-    cloth_bone->collision_local_position_row = local_position;
+    cloth_bone->collision_local_position = local_position;
     if (collide_vector_to_cylinder_GX(
-            &cloth_bone->collision_local_position)) {
+            &cloth_bone->collision_local_position.value)) {
         PSVECAdd(
-            &cloth_bone->force_position, &pt_displacement_v.value,
-            &cloth_bone->force_position);
+            &cloth_bone->force_position.value, &pt_displacement_v.value,
+            &cloth_bone->force_position.value);
         coll_cnt++;
     }
     for (index = 0; index < cloth_bone->collision_point_count; index++) {
         gxMatV3MatAddV3(
             &world_point,
-            &cloth_bone->collision_points[index].position,
+            &cloth_bone->collision_points[index].value,
             (Mat33*)&cloth_bone->bone->matrix,
-            &cloth_bone->force_position);
+            &cloth_bone->force_position.value);
         PSVECSubtract(
             &world_point,
             &cloth_coll_bone->transform_parent->matrix.pos_vec,
@@ -1082,8 +1075,8 @@ static void cloth_coll_vector_cyl(void) {
                 &pt_displacement_v.value, &pt_displacement_v.value,
                 position_weight);
             PSVECAdd(
-                &cloth_bone->force_position, &pt_displacement_v.value,
-                &cloth_bone->force_position);
+                &cloth_bone->force_position.value, &pt_displacement_v.value,
+                &cloth_bone->force_position.value);
             coll_cnt++;
         }
     }
@@ -1122,27 +1115,25 @@ static void cloth_coll_point_cyl_inside(void) {
     int collided;
     float position_weight;
 
-    collided = collide_pt_against_coll_bone_inside_GX(&cloth_bone->force_position);
+    collided = collide_pt_against_coll_bone_inside_GX(&cloth_bone->force_position.value);
     if (collided) {
         PSVECAdd(
-            &cloth_bone->force_position, &pt_displacement_v.value,
-            &cloth_bone->force_position);
+            &cloth_bone->force_position.value, &pt_displacement_v.value,
+            &cloth_bone->force_position.value);
         coll_cnt++;
     }
     for (index = 0; index < cloth_bone->collision_point_count; index++) {
         gxMatV3MatAddV3(
             &world_point,
-            &cloth_bone->collision_points[index].position,
+            &cloth_bone->collision_points[index].value,
             (Mat33*)&cloth_bone->bone->matrix,
-            &cloth_bone->force_position);
+            &cloth_bone->force_position.value);
         collided = collide_pt_against_coll_bone_inside_GX(&world_point);
         if (collided) {
             position_weight = 1.0f - cloth_bone->table_scale;
-            gxVectScale(&pt_displacement_v.value, &pt_displacement_v.value,
+            GX_VECT_SCALE(&pt_displacement_v.value, &pt_displacement_v.value,
                         position_weight);
-            cloth_bone->force_position.x += pt_displacement_v.value.x;
-            cloth_bone->force_position.y += pt_displacement_v.value.y;
-            cloth_bone->force_position.z += pt_displacement_v.value.z;
+            GX_VECT_ADD(&cloth_bone->force_position.value, &cloth_bone->force_position.value, &pt_displacement_v.value);
             coll_cnt++;
         }
     }
@@ -1168,7 +1159,7 @@ static void do_cloth_colls(MkHdr* collision) {
     float plane_distance;
     float point_distance;
 
-    if (collision->vtbl == MK_VTABLE_ADDRESS(vtbl_cloth_coll)) {
+    if (collision->vtbl == &vtbl_cloth_coll) {
         volume = (ClothCollisionVolume*)collision;
     } else {
         volume = 0;
@@ -1202,7 +1193,7 @@ static void do_cloth_colls(MkHdr* collision) {
         }
 
     } else {
-        if (collision->vtbl == MK_VTABLE_ADDRESS(vtbl_cloth_coll_plane)) {
+        if (collision->vtbl == &vtbl_cloth_coll_plane) {
             plane = (ClothCollisionPlane*)collision;
         } else {
             plane = 0;
@@ -1228,11 +1219,11 @@ static void do_cloth_colls(MkHdr* collision) {
                 for (plane_index = 0; plane_index < plane->bone_count; plane_index++) {
                     cloth_bone = plane->bones[plane_index];
                     point_distance = PSVECDotProduct(
-                        &world_normal, &cloth_bone->force_position);
+                        &world_normal, &cloth_bone->force_position.value);
                     if (point_distance < plane_distance) {
                         Vec push;
 
-                        position = &cloth_bone->force_position;
+                        position = &cloth_bone->force_position.value;
 
                         PSVECScale(
                             &world_normal, &push,
@@ -1278,13 +1269,13 @@ static void do_cloth_colls(MkHdr* collision) {
                 for (deformed_index = 0; deformed_index < plane->bone_count; deformed_index++) {
                     cloth_bone = plane->bones[deformed_index];
                     PSVECSubtract(
-                        &cloth_bone->force_position, &point_0.value, &offset);
+                        &cloth_bone->force_position.value, &point_0.value, &offset);
                     point_distance =
                         PSVECDotProduct(&offset, &plane->normal);
                     if (point_distance < 0.0f) {
                         Vec push;
 
-                        position = &cloth_bone->force_position;
+                        position = &cloth_bone->force_position.value;
 
                         PSVECScale(&plane->normal, &push, -point_distance);
                         PSVECAdd(position, &push, position);
@@ -1294,7 +1285,7 @@ static void do_cloth_colls(MkHdr* collision) {
         } else {
             ClothCollisionVolume* coll_volume;
 
-            if (collision->vtbl == MK_VTABLE_ADDRESS(vtbl_cloth_coll_volume)) {
+            if (collision->vtbl == &vtbl_cloth_coll_volume) {
                 coll_volume = (ClothCollisionVolume*)collision;
             } else {
                 coll_volume = 0;
@@ -1322,8 +1313,8 @@ static void do_cloth_force(MkHdr* header) {
 
     first = force->first;
     second = force->second;
-    first_position = &first->force_position;
-    second_position = &second->force_position;
+    first_position = &first->force_position.value;
+    second_position = &second->force_position.value;
     PSVECSubtract(second_position, first_position, &difference);
     distance_squared = PSVECDotProduct(&difference, &difference);
     distance = gxMathFastSqrt(distance_squared);
@@ -1424,7 +1415,7 @@ static float p_cloth(void) {
 }
 
 void start_cloth_proc(void) {
-    MkProcInitFlags flags;
+    MkProcFlags flags;
     MkProc* proc;
 
     cloth_mkobj_list = 0;
@@ -1502,9 +1493,7 @@ void mks_bgnd_start_wind(float x, float y, float z) {
     base_wind_v3.x = x;
     base_wind_v3.y = y;
     base_wind_v3.z = z;
-    wind_v3.x = base_wind_v3.x;
-    wind_v3.y = base_wind_v3.y;
-    wind_v3.z = base_wind_v3.z;
+    GX_VECT_COPY(&wind_v3, &base_wind_v3);
 
     proc = _create_mkproc_generic_nostack(
         0x500D,

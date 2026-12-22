@@ -18,6 +18,7 @@
 #include "runtime/utils.h"
 #include "runtime/cstring.h"
 #include "game/plyrprofile.h"
+#include "game/vect_macros.h"
 
 #define STRIPPED_DEBUG_STATEMENT() \
     do {                           \
@@ -30,9 +31,7 @@
 
 typedef struct KonquestPuiSaveEntry {
     int inventory_bit;
-    float pos_x;
-    float pos_y;
-    float pos_z;
+    Vec position;
 } KonquestPuiSaveEntry;
 
 typedef struct KonquestTriggerSaveEntry {
@@ -44,12 +43,7 @@ typedef struct KonquestNpcSaveEntry {
     char pad00[4];
     union {
         int flags;
-        struct {
-            unsigned int pad_flags0 : 3;
-            unsigned int cleared_flag : 1;
-            unsigned int pad_flags1 : 4;
-            unsigned char flags_rest[3];
-        } flag_bits;
+        KonquestNpcFlagBits flag_bits;
     };
     float pos_x;
     float pos_z;
@@ -85,12 +79,10 @@ static inline void copy_common_konquest_profile_data(
 
     memcpy(&profile->common_time, &konquest_pdata->current_time,
         sizeof(profile->common_time));
-    monk = MK_HDR_LIVE(konquest_pdata->hero_object, konquest_pdata->hero_instance);
+    monk = MK_LIVE(konquest_pdata->hero_object.obj, konquest_pdata->hero_object.instance);
     if (monk != 0) {
-        profile->monk_pos.x = monk->pos.value.x;
-        profile->monk_pos.y = monk->pos.value.y;
-        profile->monk_pos.z = monk->pos.value.z;
-        profile->monk_angle = monk->ang.y;
+        GX_VECT_COPY(&profile->monk_pos, &monk->pos.value);
+        profile->monk_angle = monk->ang.value.y;
     }
     profile->profile_valid = 1;
     profile->profile_serial = 1;
@@ -189,9 +181,7 @@ int save_konq_memory_to_krd_buffer(int region) {
                     get_konquest_pui_inventory_bit_index(pui);
                 get_konquest_pui_object_pos(&pui_position,
                                             pui);
-                buffer->pui_entries[pui_count].pos_x = pui_position.x;
-                buffer->pui_entries[pui_count].pos_y = pui_position.y;
-                buffer->pui_entries[pui_count].pos_z = pui_position.z;
+                GX_VECT_COPY(&buffer->pui_entries[pui_count].position, &pui_position);
                 pui_count++;
             }
             pui_node = pui_node->next;
@@ -219,7 +209,7 @@ int save_konq_memory_to_krd_buffer(int region) {
                 buffer->npc_entries[npc_count].pos_x = npc->data->position.x;
                 buffer->npc_entries[npc_count].pos_z = npc->data->position.z;
                 buffer->npc_entries[npc_count].flags = npc->flags;
-                buffer->npc_entries[npc_count].flag_bits.cleared_flag = 0;
+                buffer->npc_entries[npc_count].flag_bits.model_visible = 0;
                 if (npc->path != 0) {
                     buffer->npc_entries[npc_count].path_id = npc->path->table_index;
                     buffer->npc_entries[npc_count].current_waypoint =
@@ -311,9 +301,7 @@ int load_konq_memory_from_krd_buffer(void) {
         item = get_pui_item_at_inv_bit_index(
             buffer->pui_entries[pui_index].inventory_bit);
         if (item != 0) {
-            pos.x = buffer->pui_entries[pui_index].pos_x;
-            pos.y = buffer->pui_entries[pui_index].pos_y;
-            pos.z = buffer->pui_entries[pui_index].pos_z;
+            GX_VECT_COPY(&pos, &buffer->pui_entries[pui_index].position);
             spawn_dynamic_pui_at_pos(item, 3, &pos, 0, 1);
         }
     }
@@ -495,7 +483,7 @@ void load_konq_common_data_from_buffer(void) {
         set_current_time(&profile->common_time);
     }
     if (profile->profile_valid != 0) {
-        monk = MK_HDR_LIVE(konquest_pdata->hero_object, konquest_pdata->hero_instance);
+        monk = MK_LIVE(konquest_pdata->hero_object.obj, konquest_pdata->hero_object.instance);
         if (monk != 0) {
             set_monk_position(profile->monk_pos.x, profile->monk_pos.y,
                               profile->monk_pos.z, profile->monk_angle);

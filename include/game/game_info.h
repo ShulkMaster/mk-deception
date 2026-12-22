@@ -74,22 +74,6 @@ typedef struct GameInfoFlags {
     unsigned int eat_switches : 1;
 } GameInfoFlags;
 
-#define GC_PAD_SLOT_STRIDE 0x1C
-#define GC_PAD_SLOTS_OFF 0x17C
-
-typedef struct GameInfoPselectTail {
-    unsigned int wager_placed;
-    int wager_koin_index;
-    int wager_amount;
-    int wager_awarded;
-    int field_1e0;
-    int award_koin_type;
-    int award_koin_amount;
-    int last_koin_award;
-    int wager_step;
-    int round_number;
-} GameInfoPselectTail;
-
 typedef struct BgndWallHiderData {
     MkHdr hdr;
     MkPtr* walls;
@@ -135,8 +119,7 @@ typedef struct GameInfo {
     MkPtr* displayed_items;
     MkPtr* pickup_items;
     BgndWallHiderData* wall_hider;
-    MkProc* camera_proc;
-    unsigned int camera_proc_instance;
+    MkProcLatch camera_proc;
     union {
         int field_74;
         struct {
@@ -151,24 +134,19 @@ typedef struct GameInfo {
     MkPtr* npc_list;
     float crack_count;
     char pad9C[8];
-    union {
-        struct {
-            PlyrInfo plyr0;
-            PlyrInfo plyr1;
-        };
-        PlyrInfo players[2];
-    };
-    union {
-        GcPadSlot pads[4];
-        struct {
-            GcPadSlot first_three_pads[3];
-            GameInfoPselectTail pselect;
-        } pad_overlay;
-        struct {
-            GcPadSlot first_three_pads[3];
-            GameInfoPselectTail pselect;
-        };
-    };
+    PlyrInfo plyr0;
+    PlyrInfo plyr1;
+    GcPadSlot pads[3];
+    unsigned int wager_placed;
+    int wager_koin_index;
+    int wager_amount;
+    int wager_awarded;
+    int field_1e0;
+    int award_koin_type;
+    int award_koin_amount;
+    int last_koin_award;
+    int wager_step;
+    int round_number;
     int assigned_player_count;
     int field_1FC;
     int field_200;

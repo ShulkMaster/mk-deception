@@ -98,7 +98,7 @@ static float p_lightning_strike_effect(void) {
         }
 
         if (bolt->hdr.instance != 0) {
-            bolt->hdr.typed_vtbl->destroy(&bolt->hdr);
+            bolt->hdr.vtbl->destroy(&bolt->hdr);
         }
     }
     return -1.0f;

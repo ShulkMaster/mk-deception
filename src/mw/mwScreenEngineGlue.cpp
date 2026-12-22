@@ -150,8 +150,7 @@ public:
 
     int slot;
     ScreenFontCacheRow fontCache[7];
-    MkHdr* share_pdata;
-    int share_instance;
+    MkHdrLatch shared;
 };
 
 RETAIL_LAYOUT_CHECK(ScreenEngineClientSizeCheck, sizeof(mkScreenEngineClient) == 0x80);
@@ -911,8 +910,8 @@ void mkScreenEngineClient::UnloadScreenSet(int unloadId) {
 
 void mkScreenEngineClient::cleanup() {
     memset(this->fontCache, 0, sizeof(this->fontCache));
-    this->share_pdata = 0;
-    this->share_instance = 0;
+    this->shared.hdr = 0;
+    this->shared.instance = 0;
 }
 
 class ScreenActionOnlineChallenge : public ScreenAction {
@@ -1168,7 +1167,7 @@ int ScreenText::InstanceText() {
                                     se->yOff, se->halign, se->valign);
     if (created != 0) {
         this->stringObj = created;
-        this->stringObjInstance = created->instance;
+        this->stringObjInstance = created->hdr.instance;
         se = this->seData;
         color.rgba.r = se->color[0];
         color.rgba.g = se->color[1];
@@ -1254,9 +1253,9 @@ void mkScreenEngineClient::HandleEvent(ScreenObject* object, int event, int arg)
     switch (event) {
     case 0x92824:
     case 0x92825:
-        player = &g_game_info.players[1];
+        player = &g_game_info.plyr1;
         if (event == 0x92824) {
-            player = &g_game_info.players[0];
+            player = &g_game_info.plyr0;
         }
         pselect_player_selected(player);
         break;
@@ -1485,17 +1484,17 @@ void mkScreenEngineClient::HandleAction(ScreenMgr* mgr, const ScreenAction* acti
         snd_stop_all();
         break;
     case 0x1f56:
-        g_game_info.players[0].player_state = 1;
+        g_game_info.plyr0.player_state = 1;
         fire_screen_studio_event(0x1fa4, 0);
         break;
     case 0x1f57:
-        g_game_info.players[1].player_state = 1;
+        g_game_info.plyr1.player_state = 1;
         fire_screen_studio_event(0x1fa4, 1);
         break;
     case 0x1f45: {
         PlyrInfo* playerInfo = action->m_flags - 1 == 0 ?
-            &g_game_info.players[0] : &g_game_info.players[1];
-        playerInfo->flags_14_bits.alternate_costume = 1;
+            &g_game_info.plyr0 : &g_game_info.plyr1;
+        playerInfo->flags.alternate_costume = 1;
         break;
     }
     case 0x1f42:
@@ -1507,10 +1506,10 @@ void mkScreenEngineClient::HandleAction(ScreenMgr* mgr, const ScreenAction* acti
         value = params->GetInt(0);
         value2 = params->GetInt(1);
         if (value - 1 == 0) {
-            playerInfo = &g_game_info.players[0];
+            playerInfo = &g_game_info.plyr0;
             playerInfo->plyr_num = value - 1;
         } else if (value - 1 == 1) {
-            playerInfo = &g_game_info.players[1];
+            playerInfo = &g_game_info.plyr1;
             playerInfo->plyr_num = value - 1;
         }
         if (playerInfo != 0) {
@@ -1524,12 +1523,12 @@ void mkScreenEngineClient::HandleAction(ScreenMgr* mgr, const ScreenAction* acti
     case 0x1f43:
         player = action->m_flags - 1;
         pselect_start_code_entry(
-            player, g_game_info.players[player].pad_index);
+            player, (&g_game_info.plyr0)[player].pad_index);
         break;
     case 0x2ee1:
         player = action->m_flags - 1;
         pselect_start_code_entry(
-            0, g_game_info.players[player].pad_index);
+            0, (&g_game_info.plyr0)[player].pad_index);
         break;
     case 1: {
         animScreen = action->m_object->m_screen;
@@ -1664,7 +1663,7 @@ void mkScreenEngineClient::HandleAction(ScreenMgr* mgr, const ScreenAction* acti
         pselect_random_select(action->m_flags - 1);
         break;
     case 0x1f62:
-        if (g_game_info.pad_overlay.pselect.wager_placed != 0) {
+        if (g_game_info.wager_placed != 0) {
             action->m_object->ProcessSubActions(action, 0);
         }
         break;
@@ -1708,16 +1707,16 @@ void set_target_game_mode(int menu_player_arg, int mode) {
     case 11:
     case 21:
         if (menu_player_arg == 0) {
-            set_player_state(&g_game_info.players[0], 1);
-            set_player_state(&g_game_info.players[1], 0);
+            set_player_state(&g_game_info.plyr0, 1);
+            set_player_state(&g_game_info.plyr1, 0);
         } else if (menu_player_arg == 1) {
-            set_player_state(&g_game_info.players[1], 1);
-            set_player_state(&g_game_info.players[0], 0);
+            set_player_state(&g_game_info.plyr1, 1);
+            set_player_state(&g_game_info.plyr0, 0);
         }
         break;
     case 7:
-        set_player_state(&g_game_info.players[0], 1);
-        set_player_state(&g_game_info.players[1], 1);
+        set_player_state(&g_game_info.plyr0, 1);
+        set_player_state(&g_game_info.plyr1, 1);
         break;
     case 10:
     case 12:
@@ -1823,8 +1822,8 @@ ScreenText::~ScreenText() {
 void ScreenText::Close() {
     if (screen_text_live_string(this) != 0) {
         StringObj* obj = this->stringObj;
-        if (obj->instance != 0) {
-            obj->typed_vtbl->destroy(obj);
+        if (obj->hdr.instance != 0) {
+            obj->hdr.vtbl->destroy(&obj->hdr);
         }
         this->stringObj = 0;
         this->stringObjInstance = 0;
@@ -2196,8 +2195,8 @@ ScreenPoly::~ScreenPoly() {
 void ScreenPoly::Close() {
     if (screen_poly_live_object(this) != 0) {
         ScreenObj* obj = this->screenObj;
-        if (obj->instance != 0) {
-            obj->typed_vtbl->destroy(obj);
+        if (obj->hdr.instance != 0) {
+            obj->hdr.vtbl->destroy(&obj->hdr);
         }
         this->screenObj = 0;
         this->screenObjInstance = 0;
@@ -2308,7 +2307,7 @@ void ScreenPoly::Render(ScreenRenderInfo* info) {
         }
         pull_screen_obj(obj);
         this->screenObj = obj;
-        this->screenObjInstance = obj->instance;
+        this->screenObjInstance = obj->hdr.instance;
 
         this->SetTexture(this->colorTex);
         this->SetAlphaTexture(this->alphaTex);
@@ -2509,7 +2508,7 @@ void ScreenModel::Dispose() {
     if (ScreenModelLive(this) != 0) {
         MkObj* mkobj = this->model;
         if (mkobj->hdr.instance != 0) {
-            mkobj->hdr.typed_vtbl->destroy(&mkobj->hdr);
+            mkobj->hdr.vtbl->destroy(&mkobj->hdr);
         }
         this->model = 0;
         this->modelInstance = 0;
@@ -3366,8 +3365,8 @@ void WifImage::Dispose() {
     ScreenControl::Dispose();
     if (wif_image_live_texture(this) != 0) {
         AniTextureControl* texture = this->curTexture;
-        if (texture->instance != 0) {
-            ((MkVtableAniTextureControl*)texture->vtbl)->destroy(texture);
+        if (texture->hdr.instance != 0) {
+            texture->hdr.vtbl->destroy(&texture->hdr);
         }
         this->curTexture = 0;
         this->curTextureInstance = 0;
@@ -3378,8 +3377,8 @@ void WifImage::Close() {
     this->started = 0;
     if (wif_image_live_texture(this) != 0) {
         AniTextureControl* texture = this->curTexture;
-        if (texture->instance != 0) {
-            ((MkVtableAniTextureControl*)texture->vtbl)->destroy(texture);
+        if (texture->hdr.instance != 0) {
+            texture->hdr.vtbl->destroy(&texture->hdr);
         }
         this->curTexture = 0;
         this->curTextureInstance = 0;
@@ -3431,7 +3430,7 @@ void WifImage::HandleEvent(ScreenMgr* mgr, int event, int arg) {
         set_ani_texture_screen_obj(atc, live);
         insert_ani_texture_control(atc);
         this->curTexture = atc;
-        this->curTextureInstance = atc->instance;
+        this->curTextureInstance = atc->hdr.instance;
         this->started = 1;
         break;
     }
@@ -4889,9 +4888,9 @@ int mkGameVariables::GetInt(int id) {
         return bg_pselect_get_stage(1);
     case 0x1f72:
     case 0x1f73:
-        player = &g_game_info.players[1];
+        player = &g_game_info.plyr1;
         if (id == 0x1f72) {
-            player = &g_game_info.players[0];
+            player = &g_game_info.plyr0;
         }
         switch (player->player_state) {
         case 0:
@@ -4968,7 +4967,7 @@ int mkGameVariables::GetInt(int id) {
     case 0x1fe1:
         return ok_to_bring_out_wager_screen();
     case 0x1fa6:
-        return g_game_info.pad_overlay.pselect.wager_koin_index;
+        return g_game_info.wager_koin_index;
     case 0x1fe7:
         return pselect_bgnd_has_deathtrap();
     case 0x1fe8:
@@ -5297,7 +5296,7 @@ char* mkGameVariables::GetString(int id) {
         sprintf(temp_string_buf, "%d", g_game_info.field_214);
         return temp_string_buf;
     case 0x1fe5:
-        sprintf(temp_string_buf, "%d", g_game_info.pad_overlay.pselect.wager_amount);
+        sprintf(temp_string_buf, "%d", g_game_info.wager_amount);
         return temp_string_buf;
     case 0x1fef:
         sprintf(temp_string_buf, "%d", get_continue_timer());
@@ -5855,11 +5854,11 @@ void load_screen(const char* name, int slot, MkHdr* share_pdata, int unload_slot
         unload_section_slot(slot);
     }
 
-    current = MK_LIVE(screen_engine_client.share_pdata, screen_engine_client.share_instance);
+    current = MK_LIVE(screen_engine_client.shared.hdr, screen_engine_client.shared.instance);
 
     if ((share_pdata == 0 || current == 0 || share_pdata == current) && share_pdata != 0) {
-        screen_engine_client.share_pdata = share_pdata;
-        screen_engine_client.share_instance = share_pdata->instance;
+        screen_engine_client.shared.hdr = share_pdata;
+        screen_engine_client.shared.instance = share_pdata->instance;
     }
 
     loaded = screen_manager.LoadScreen((char*)name, 1);
@@ -5886,8 +5885,8 @@ void load_screen(const char* name, int slot, MkHdr* share_pdata, int unload_slot
         return;
     }
 
-    tick->flags_bits.skip_if_paused = 1;
-    mk_insert((MkHdr*)screen_obj, &tick->pdata_list_b);
+    tick->flags.bits.skip_if_paused = 1;
+    mk_insert(&screen_obj->hdr, &tick->pdata_list_b);
 
     for (port = 0; port < 3; port++) {
         ctrl = _create_mkproc_generic_nostack(SCREEN_ENGINE_CTRL_PID, 0x1F,
@@ -5897,7 +5896,7 @@ void load_screen(const char* name, int slot, MkHdr* share_pdata, int unload_slot
             ctrl_pdata->port = port;
             ctrl_pdata->field0C = 0;
             ctrl_pdata->field10 = 0;
-            ctrl->flags_bits.skip_if_paused = 1;
+            ctrl->flags.bits.skip_if_paused = 1;
         }
         mk_insert(&ctrl->hdr, &tick->pdata_list_b);
     }
@@ -5936,19 +5935,19 @@ void wait_for_screen_close(void) {
 void screen_share_pdata(MkHdr* share) {
     MkHdr* current;
 
-    current = MK_LIVE(screen_engine_client.share_pdata, screen_engine_client.share_instance);
+    current = MK_LIVE(screen_engine_client.shared.hdr, screen_engine_client.shared.instance);
     if (share != 0 && current != 0 && share != current) {
         return;
     }
     if (share == 0) {
         return;
     }
-    screen_engine_client.share_pdata = share;
-    screen_engine_client.share_instance = share->instance;
+    screen_engine_client.shared.hdr = share;
+    screen_engine_client.shared.instance = share->instance;
 }
 
 void* get_screen_pdata(void) {
-    return MK_LIVE(screen_engine_client.share_pdata, screen_engine_client.share_instance);
+    return MK_LIVE(screen_engine_client.shared.hdr, screen_engine_client.shared.instance);
 }
 
 void screen_engine_render(void) {
@@ -6157,7 +6156,7 @@ void check_edge_event(int port, int switches, int player, int switchIndex, int e
                 pdata->repeating = 0;
                 pdata->delayLeft = 0x1E;
                 proc->sleep_ticks = button_repeat_time;
-                proc->flags_bits.skip_if_paused = 1;
+                proc->flags.bits.skip_if_paused = 1;
                 if (analog != 0) {
                     s_nRepeatedStickBits |= bit;
                 }

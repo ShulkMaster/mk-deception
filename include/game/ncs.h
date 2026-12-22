@@ -100,7 +100,7 @@ void start_gore2_pebbles(
     PlyrPdata* decal_owner, Vec* velocity,
     const Vec* rotation, Vec* scale,
     Vec* position_offset, float vertical_acceleration,
-    float bounce_scale, int bounce_count);
+    int bounce_count, float bounce_scale);
 int attach_gore2_obj(
     MkObj* owner, int bone, unsigned int object_id,
     const Vec* offset, const Vec* rotation);

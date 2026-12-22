@@ -15,7 +15,7 @@ float bgnd_get_camera_z_pos(void) {
     MkObj* cam;
 
     cam = camera_item.obj;
-    cam = MK_HDR_LIVE(cam, camera_item.instance);
+    cam = MK_LIVE(cam, camera_item.instance);
     if (cam != 0) {
         return cam->pos.value.z;
     }
@@ -26,9 +26,9 @@ float bgnd_get_camera_y_angle(void) {
     MkObj* cam;
 
     cam = camera_item.obj;
-    cam = MK_HDR_LIVE(cam, camera_item.instance);
+    cam = MK_LIVE(cam, camera_item.instance);
     if (cam != 0) {
-        return cam->ang.y;
+        return cam->ang.value.y;
     }
     return 0.0f;
 }

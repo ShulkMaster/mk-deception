@@ -60,14 +60,16 @@ struct ControllerWatcherPdata {
     int last_num_controllers;
 };
 
+struct ControllerConfigPlayer {
+    int last_button;
+    int cell;
+    int save;
+};
+
 struct ControllerConfigPdata {
     MkHdr hdr;
-    int p1_last_button;
-    int p1_cell;
-    int p1_save;
-    int p2_last_button;
-    int p2_cell;
-    int p2_save;
+    struct ControllerConfigPlayer p1;
+    struct ControllerConfigPlayer p2;
 };
 
 struct VersionCodePdata {
@@ -423,9 +425,9 @@ void controller_setup_save_to_profile(int player, int save) {
     if (proc != 0) {
         pdata = (struct ControllerConfigPdata*)pdata_of_proc(proc);
         if (player == 0) {
-            pdata->p1_save = save;
+            pdata->p1.save = save;
         } else {
-            pdata->p2_save = save;
+            pdata->p2.save = save;
         }
     }
 
@@ -475,9 +477,9 @@ int controller_get_player_last_button(int player) {
             return 0;
         }
         if (player == 0) {
-            return pdata->p1_last_button;
+            return pdata->p1.last_button;
         }
-        return pdata->p2_last_button;
+        return pdata->p2.last_button;
     }
     return 0;
 }
@@ -496,12 +498,12 @@ void cconfig_assign_button(int player, int button) {
     if (pdata != 0) {
         if (player == 0) {
             plyr = &g_game_info.plyr0;
-            cell = pdata->p1_cell;
+            cell = pdata->p1.cell;
             temp_map = p1_temp_switch_map;
             rumble_on = &p1_rumble_on;
         } else {
             plyr = &g_game_info.plyr1;
-            cell = pdata->p2_cell;
+            cell = pdata->p2.cell;
             temp_map = p2_temp_switch_map;
             rumble_on = &p2_rumble_on;
         }
@@ -553,9 +555,9 @@ void cconfig_set_current_cell(int player, int cell) {
         pdata = (struct ControllerConfigPdata*)pdata_of_proc(proc);
         if (pdata != 0) {
             if (player == 0) {
-                pdata->p1_cell = cell - 1;
+                pdata->p1.cell = cell - 1;
             } else {
-                pdata->p2_cell = cell - 1;
+                pdata->p2.cell = cell - 1;
             }
         }
     }
@@ -598,10 +600,10 @@ static void cconfig_set_default(int player) {
         pdata = (struct ControllerConfigPdata*)pdata_of_proc(proc);
         if (pdata != 0) {
             init_temp_switch_map(player, 1);
-            pdata->p1_last_button = 1;
-            pdata->p2_last_button = 1;
-            pdata->p1_cell = 1;
-            pdata->p2_cell = 1;
+            pdata->p1.last_button = 1;
+            pdata->p2.last_button = 1;
+            pdata->p1.cell = 1;
+            pdata->p2.cell = 1;
         }
     }
 }
@@ -639,18 +641,18 @@ static float p_controller_config(void) {
 
     while (target_game_mode == MENU_TARGET_IDLE) {
         for (player = 0; player < 2; player++) {
-            if (g_game_info.players[player].player_state == 1) {
+            if ((&g_game_info.plyr0)[player].player_state == 1) {
                 int pad;
 
-                pad = g_game_info.players[player].pad_index;
+                pad = (&g_game_info.plyr0)[player].pad_index;
                 button_index = 0;
                 button_ptr = button_checklist;
                 do {
                     if (check_switch_edge(pad, *button_ptr) != 0) {
                         if (player == 0) {
-                            pdata->p1_last_button = button_index + 1;
+                            pdata->p1.last_button = button_index + 1;
                         } else {
-                            pdata->p2_last_button = button_index + 1;
+                            pdata->p2.last_button = button_index + 1;
                         }
                         cconfig_assign_button(player, *button_ptr);
                         break;
@@ -665,10 +667,10 @@ static float p_controller_config(void) {
     }
 
     wait_for_screen_close();
-    if (pdata->p1_save != 0) {
+    if (pdata->p1.save != 0) {
         save_profile(0, 1);
     }
-    if (pdata->p2_save != 0) {
+    if (pdata->p2.save != 0) {
         save_profile(1, 1);
     }
     set_default_switch_map(p1);
@@ -965,7 +967,7 @@ float p_pause_menu_switch(void) {
         proc = _create_mkproc_generic_bigstack(0x208B, 0x1F, p_pause_menu,
                                                sizeof(struct PauseMenuPdata), &pdata);
         if (proc != 0) {
-            proc->flags_bits.skip_if_paused = 1;
+            proc->flags.bits.skip_if_paused = 1;
             pdata->player = player;
             was_paused = g_game_info.flag_bits.controllers_disabled;
             turn_controllers_on();
@@ -1111,7 +1113,7 @@ float p_main_menu(void) {
                 game_settings.konquest_loading_image = 0;
                 set_mode_of_play(7);
                 clear_region_buffer();
-                konquestPort = g_game_info.players[menu_player].pad_index;
+                konquestPort = (&g_game_info.plyr0)[menu_player].pad_index;
                 unassign_player(p1);
                 unassign_player(p2);
                 assign_player(konquestPort);

@@ -87,8 +87,7 @@ struct FadeScreenPdata {
     int frames;
     int color;
     int audio_flag;
-    ScreenObj* screen_obj;
-    unsigned int screen_instance;
+    ScreenObjLatch screen;
     unsigned char color_r;
     unsigned char color_g;
     unsigned char color_b;
@@ -97,8 +96,7 @@ struct FadeScreenPdata {
 
 typedef struct UvScrollControl {
     MkHdr hdr;
-    MkObj* owner;
-    unsigned int owner_instance;
+    MkObjRef owner;
     union {
         RpAtomic* atomic;
         RpMaterial* material;

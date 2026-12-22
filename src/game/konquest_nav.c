@@ -1,5 +1,6 @@
 #include "game/konquest_nav.h"
 #include "game/konquest_pdata.h"
+#include "game/vect_macros.h"
 #include "math/mk_float_limits.h"
 #include "math/mk_math.h"
 #include "math/gxMath.h"
@@ -47,9 +48,7 @@ static float* calculate_vertices_of_nav_area(
     previous.y = 0.0f;
     previous.z = *area++;
     previousOffset = *area++;
-    first.x = previous.x;
-    first.y = previous.y;
-    first.z = previous.z;
+    GX_VECT_COPY(&first, &previous);
     firstOffset = previousOffset;
     for (boundaryIndex = 1; boundaryIndex < *boundaryCount; boundaryIndex++) {
         current.x = *area++;
@@ -58,9 +57,7 @@ static float* calculate_vertices_of_nav_area(
         currentOffset = *area++;
         intersect_xz_lines(&previous, previousOffset, &current, currentOffset,
                            &intersections[outputIndex++]);
-        previous.x = current.x;
-        previous.y = current.y;
-        previous.z = current.z;
+        GX_VECT_COPY(&previous, &current);
         previousOffset = currentOffset;
     }
     intersect_xz_lines(&previous, previousOffset, &first, firstOffset,
@@ -458,8 +455,6 @@ void nav_get_unit_vector_to_area(int areaIndex, Vec* out, Vec* pos) {
     Vec farthestNormal;
     Vec nearestNormal;
     float ratio;
-    float inverseLength;
-    float lengthSquared;
 
     area = nav_get_area(areaIndex);
     if (area == 0) {
@@ -476,11 +471,7 @@ void nav_get_unit_vector_to_area(int areaIndex, Vec* out, Vec* pos) {
     nearestNormal.z *= ratio;
     nearestNormal.x += farthestNormal.x * (1.0f - ratio);
     nearestNormal.z += farthestNormal.z * (1.0f - ratio);
-    lengthSquared = nearestNormal.x * nearestNormal.x +
-                    nearestNormal.z * nearestNormal.z;
-    inverseLength = gxMathFastInvSqrt(lengthSquared);
-    out->x = nearestNormal.x * inverseLength;
-    out->z = nearestNormal.z * inverseLength;
+    GX_VECT_NORMALIZE_XZ_TO(out, &nearestNormal);
     out->x = -out->x;
     out->z = -out->z;
     out->y = 0.0f;
@@ -492,7 +483,6 @@ void nav_get_unit_vector_to_closest_area(Vec* out, Vec* pos) {
     float selectedFarthest = MK_FLT_MAX;
     Vec selectedNearNormal;
     Vec selectedFarNormal;
-    float inverseLength;
     int count;
     int areaIndex;
     float* area;
@@ -530,11 +520,7 @@ void nav_get_unit_vector_to_closest_area(Vec* out, Vec* pos) {
     selectedNearNormal.z *= selectedNearest / selectedFarthest;
     selectedNearNormal.x += selectedFarNormal.x * (1.0f - selectedNearest / selectedFarthest);
     selectedNearNormal.z += selectedFarNormal.z * (1.0f - selectedNearest / selectedFarthest);
-    inverseLength = gxMathFastInvSqrt(
-        selectedNearNormal.x * selectedNearNormal.x +
-        selectedNearNormal.z * selectedNearNormal.z);
-    out->x = selectedNearNormal.x * inverseLength;
-    out->z = selectedNearNormal.z * inverseLength;
+    GX_VECT_NORMALIZE_XZ_TO(out, &selectedNearNormal);
     out->x = -out->x;
     out->z = -out->z;
     out->y = 0.0f;
@@ -636,8 +622,7 @@ void nav_get_unit_vector_to_nav_portal(Vec* out, Vec* pos, int areaIndex, int po
             midpoint.x += direction.x * (length * 0.5f);
             midpoint.y += direction.y * (length * 0.5f);
             midpoint.z += direction.z * (length * 0.5f);
-            delta.x = midpoint.x - pos->x;
-            delta.z = midpoint.z - pos->z;
+            GX_VECT_SUB_XZ(&delta, &midpoint, pos);
             delta.y = 0.0f;
             side = direction.x * delta.x + direction.z * delta.z;
             if (side >= length * 0.25f || side <= length * -0.25f) {
@@ -651,9 +636,7 @@ void nav_get_unit_vector_to_nav_portal(Vec* out, Vec* pos, int areaIndex, int po
                 tangent.x = direction.z;
                 tangent.z = -direction.x;
                 tangent.y = 0.0f;
-                out->x = tangent.x;
-                out->y = tangent.y;
-                out->z = tangent.z;
+                GX_VECT_COPY(out, &tangent);
             }
             return;
         }

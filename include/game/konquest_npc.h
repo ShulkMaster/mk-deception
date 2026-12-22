@@ -20,10 +20,7 @@ struct KonquestNpcAnimState {
     MkObj* object;
     struct CollisionObj* editor_object;
     AniTextureControlItem texture_latch;
-    union {
-        int dialog_anim;
-        struct KonquestDialogAnimation* dialog_sequence;
-    };
+    struct KonquestDialogAnimation* dialog_sequence;
     MkProc* proc;
     struct KonquestNpc* owner_npc;
     char pad28[4];
@@ -77,6 +74,41 @@ struct KonquestNpcEvent {
     int enabled;
 };
 
+struct KonquestNpcSavedState {
+    union {
+        unsigned int object_flags;
+        MkObjFlags object_flag_bits;
+    };
+    Vec position;
+    char pad10[8];
+    float gravity;
+    float animation_step;
+};
+
+typedef struct KonquestNpcFlagBits {
+    unsigned int flags_1C_bit7 : 1;
+    unsigned int reaction_active : 1;
+    unsigned int flags_1C_bit5 : 1;
+    unsigned int model_visible : 1;
+    unsigned int ignore_events : 1;
+    unsigned int flags_1C_field_bit2 : 1;
+    unsigned int flags_1C_field_bit1 : 1;
+    unsigned int flags_1C_field_bit0 : 1;
+    unsigned int flags_1D_bit7 : 1;
+    unsigned int flags_1D_bit6 : 1;
+    unsigned int flags_1D_bit5 : 1;
+    unsigned int skip_visibility : 1;
+    unsigned int flags_1D_pad_mid : 1;
+    unsigned int reaction_mode : 1;
+    unsigned int flags_1D_field_bit1 : 1;
+    unsigned int flags_1D_field_bit0 : 1;
+    unsigned int animation_override : 1;
+    unsigned int wait_for_animation : 1;
+    unsigned int state_change_pending : 1;
+    unsigned int reset_timed_events : 1;
+    unsigned int timed_event_pad_low : 4;
+} KonquestNpcFlagBits;
+
 typedef struct KonquestNpc {
     MkHdr hdr;
     char* name;
@@ -86,43 +118,9 @@ typedef struct KonquestNpc {
     MkProc* proc;
     union {
         int flags;
-        struct {
-            unsigned int flags_1C_bit7 : 1;
-            unsigned int reaction_active : 1;
-            unsigned int flags_1C_bit5 : 1;
-            unsigned int model_visible : 1;
-            unsigned int ignore_events : 1;
-            unsigned int flags_1C_field_bit2 : 1;
-            unsigned int flags_1C_field_bit1 : 1;
-            unsigned int flags_1C_field_bit0 : 1;
-            unsigned int flags_1D_bit7 : 1;
-            unsigned int flags_1D_bit6 : 1;
-            unsigned int flags_1D_bit5 : 1;
-            unsigned int skip_visibility : 1;
-            unsigned int flags_1D_pad_mid : 1;
-            unsigned int reaction_mode : 1;
-            unsigned int flags_1D_field_bit1 : 1;
-            unsigned int flags_1D_field_bit0 : 1;
-            unsigned int animation_override : 1;
-            unsigned int wait_for_animation : 1;
-            unsigned int state_change_pending : 1;
-            unsigned int reset_timed_events : 1;
-            unsigned int timed_event_pad_low : 4;
-        };
+        KonquestNpcFlagBits flag_bits;
     };
-    union {
-        char runtime_state[0x20];
-        struct {
-            union {
-                unsigned int saved_object_flags;
-                MkObjFlags saved_object_flag_bits;
-            };
-            Vec saved_position;
-            char pad30[8];
-            float saved_gravity;
-            float saved_animation_step;
-        };
-    };
+    struct KonquestNpcSavedState saved;
     int tile_index;
     int data_table_index;
     Vec initial_position;
@@ -144,8 +142,7 @@ typedef struct KonquestNpc {
     KonquestTimedEvent* next_timed_event;
     KonquestTime next_event_time;
     KonquestTime wake_time;
-    MkProc* turn_proc;
-    unsigned int turn_proc_instance;
+    MkProcLatch turn_proc;
     int previous_nav_area;
     int nav_area;
     int destination_nav_area;
@@ -224,7 +221,7 @@ void npc_run_shove_animation(int animation_id);
 void npc_set_ani_flags(unsigned int flags);
 void npc_set_ani_frame(float frame);
 void npc_set_ani_speed(float speed);
-void npc_set_dialog_anim(int animation);
+void npc_set_dialog_anim(struct KonquestDialogAnimation* sequence);
 void npc_set_gravity(float gravity);
 void npc_set_my_ang_y(float angle);
 void npc_set_my_conversation_counter(int count);
@@ -261,8 +258,10 @@ void npc_glitch_him_to_ani(KonquestNpcData* data, int animation_id, int flags);
 void npc_glitch_to_ani(int animation_id, int flags);
 void npc_ignore_his_events(KonquestNpcData* data, int enabled);
 void npc_lip_synch(int sound_id, LipSyncKeyframe* keyframes);
-void npc_play_conversation_part(int dialog_id, int animation_id, int conversation_mode);
-void npc_play_dialog_and_anim_sequence(int dialog_id, int animation_id);
+void npc_play_conversation_part(
+    int dialog_id, struct KonquestDialogAnimation* sequence, int conversation_mode);
+void npc_play_dialog_and_anim_sequence(
+    int dialog_id, struct KonquestDialogAnimation* sequence);
 void npc_play_two_player_one_shot_anims(int npc_animation_id, int monk_animation_id);
 void npc_run_punch_animation(
     int animation_id, int flags, int unused, int use_blend,
@@ -277,7 +276,8 @@ void npc_set_my_ground_level(float ground_level);
 void npc_set_my_movement_weight(float root_weight, float object_weight);
 void npc_set_my_pos(float x, float y, float z);
 void npc_set_my_world_pos(float x, float y, float z);
-void npc_set_random_dialog_and_anim_sequence(int dialog, int animation);
+void npc_set_random_dialog_and_anim_sequence(
+    int dialog, struct KonquestDialogAnimation* sequence);
 void npc_set_wake_up_time(int unit, int amount);
 void npc_start_fx_at_his_position(
     KonquestNpcData* data, const char* effect_name, const Vec* offset);

@@ -113,7 +113,7 @@ static void dispatch_proc_list(MkPtr** list) {
     link = *list;
     while (link != 0) {
         MkProc* current = MKPROC_FROM_HDR(link->hdr);
-        if (link->instance != current->instance) {
+        if (link->instance != current->hdr.instance) {
             MkPtr* next = link->next;
             discard_stale_mkptr(link);
             link = next;
@@ -121,8 +121,8 @@ static void dispatch_proc_list(MkPtr** list) {
         }
         aproc_nodestroy = 0;
         aproc = current;
-        if (aproc != 0 && (*paused == 0 || aproc->flags_bits.skip_if_paused)) {
-            if (aproc->flags_bits.use_game_speed) {
+        if (aproc != 0 && (*paused == 0 || aproc->flags.bits.skip_if_paused)) {
+            if (aproc->flags.bits.use_game_speed) {
                 aproc->sleep_ticks -= game_speed;
             } else {
                 aproc->sleep_ticks -= 1.0f;
@@ -131,8 +131,8 @@ static void dispatch_proc_list(MkPtr** list) {
                 do {
                     aproc_mkptr = first_mkptr(&aproc->pdata_list);
                     if (aproc_mkptr == 0) {
-                        if (aproc->flags_bits.one_shot) {
-                            if (aproc->instance != 0) {
+                        if (aproc->flags.bits.requires_pdata) {
+                            if (aproc->hdr.instance != 0) {
                                 aproc->vtbl->destroy(aproc);
                             }
                             break;
@@ -141,7 +141,7 @@ static void dispatch_proc_list(MkPtr** list) {
                     } else {
                         apdata = aproc_mkptr->hdr;
                         if (apdata == 0) {
-                            if (aproc->instance != 0) {
+                            if (aproc->hdr.instance != 0) {
                                 aproc->vtbl->destroy(aproc);
                             }
                             break;
@@ -149,9 +149,9 @@ static void dispatch_proc_list(MkPtr** list) {
                     }
                     aproc_nodestroy = 0;
                     if (aproc->pre_destroy == 0 ||
-                        (aproc->pre_destroy(), aproc->instance != 0)) {
+                        (aproc->pre_destroy(), aproc->hdr.instance != 0)) {
                         aproc_nodestroy = aproc;
-                        if (aproc->flags_bits.game_info) {
+                        if (aproc->flags.bits.game_info) {
                             activate_cmdscript();
                         }
                         aproc->vtbl->dispatch();
@@ -168,7 +168,7 @@ MkHdr* pdata_of_proc(MkProc* proc) {
     MkHdr* pdata = first_mkhdr(&proc->pdata_list);
 
     if (pdata != 0) {
-        return pdata->typed_vtbl->fn1(pdata);
+        return pdata->vtbl->as_mkpdata(pdata);
     }
     return 0;
 }
@@ -188,13 +188,13 @@ static MkProc* _get_mkproc(void) {
 
     if (proc != 0) {
         proc->vtbl = 0;
-        mk_set_instance(&proc->instance);
+        mk_set_instance(&proc->hdr.instance);
         proc->pdata_list = 0;
         proc->pdata_list_b = 0;
         proc->sleep_ticks = 0.0f;
         proc->pre_destroy = 0;
         proc->destroy_cb = 0;
-        proc->flags = 0;
+        proc->flags.value = 0;
     }
     return proc;
 }
@@ -218,7 +218,7 @@ static unsigned char* _get_bigstack(void) {
 }
 
 static void free_mkproc(MkProc* proc) {
-    proc->instance = 0;
+    proc->hdr.instance = 0;
     _mwMemFree(proc, 0, 0);
 }
 
@@ -230,12 +230,12 @@ static void free_bigstack(unsigned char* stack) {
     _mwMemFree(stack - (MKPROC_BIGSTACK_BYTES - MKPROC_BIGSTACK_RESERVE), 0, 0);
 }
 
-MkProc* get_mkproc_bigstack(MkProcInitFlags flags) {
+MkProc* get_mkproc_bigstack(MkProcFlags flags) {
     MkProc* proc = _get_mkproc();
 
     if (proc != 0) {
         proc->vtbl = &vtbl_mkproc_bigstack;
-        proc->flags = flags.value;
+        proc->flags = flags;
         proc->stack_top = _get_bigstack();
         proc->stack_ptr = proc->stack_top;
         if (proc->stack_top == 0) {
@@ -246,12 +246,12 @@ MkProc* get_mkproc_bigstack(MkProcInitFlags flags) {
     return proc;
 }
 
-MkProc* get_mkproc_tinystack(MkProcInitFlags flags) {
+MkProc* get_mkproc_tinystack(MkProcFlags flags) {
     MkProc* proc = _get_mkproc();
 
     if (proc != 0) {
         proc->vtbl = &vtbl_mkproc_tinystack;
-        proc->flags = flags.value;
+        proc->flags = flags;
         proc->stack_top = _get_tinystack();
         proc->stack_ptr = proc->stack_top;
         if (proc->stack_top == 0) {
@@ -262,12 +262,12 @@ MkProc* get_mkproc_tinystack(MkProcInitFlags flags) {
     return proc;
 }
 
-MkProc* get_mkproc_nostack(MkProcInitFlags flags) {
+MkProc* get_mkproc_nostack(MkProcFlags flags) {
     MkProc* proc = _get_mkproc();
 
     if (proc != 0) {
         proc->vtbl = &vtbl_mkproc_nostack;
-        proc->flags = flags.value;
+        proc->flags = flags;
         proc->stack_top = 0;
         proc->stack_ptr = proc->stack_top;
     }
@@ -287,7 +287,7 @@ MkProc* find_mkproc_pid(int pid) {
         link = active_proc_list;
         while (link != 0) {
             MkProc* proc = MKPROC_FROM_HDR(link->hdr);
-            if (link->instance != proc->instance) {
+            if (link->instance != proc->hdr.instance) {
                 MkPtr* next = link->next;
                 discard_stale_mkptr(link);
                 link = next;
@@ -318,20 +318,20 @@ static void _destroy_proc_pid_mask(MkHdr* hdr) {
     MkProc* proc;
 
     if (hdr != 0) {
-        proc = MKPROC_FROM_HDR(hdr->typed_vtbl->fn0(hdr));
+        proc = MKPROC_FROM_HDR(hdr->vtbl->as_mkproc(hdr));
     } else {
         proc = 0;
     }
     if (proc != 0 && proc != aproc_nodestroy &&
         (unsigned int)pid_to_kill == ((unsigned int)proc->pid & pid_to_kill_mask) &&
-        proc->instance != 0) {
+        proc->hdr.instance != 0) {
         proc->vtbl->destroy(proc);
     }
 }
 
 void vdestroy_mkproc_bigstack(MkProc* proc) {
-    if (proc != aproc_nodestroy && !proc->flags_bits.no_destroy) {
-        proc->instance = 0;
+    if (proc != aproc_nodestroy && !proc->flags.bits.no_destroy) {
+        proc->hdr.instance = 0;
         free_bigstack(proc->stack_top);
         destroy_list(&proc->pdata_list);
         destroy_list(&proc->pdata_list_b);
@@ -340,8 +340,8 @@ void vdestroy_mkproc_bigstack(MkProc* proc) {
 }
 
 void vdestroy_mkproc_tinystack(MkProc* proc) {
-    if (proc != aproc_nodestroy && !proc->flags_bits.no_destroy) {
-        proc->instance = 0;
+    if (proc != aproc_nodestroy && !proc->flags.bits.no_destroy) {
+        proc->hdr.instance = 0;
         free_tinystack(proc->stack_top);
         destroy_list(&proc->pdata_list);
         destroy_list(&proc->pdata_list_b);
@@ -350,8 +350,8 @@ void vdestroy_mkproc_tinystack(MkProc* proc) {
 }
 
 void vdestroy_mkproc_nostack(MkProc* proc) {
-    if (proc != aproc_nodestroy && !proc->flags_bits.no_destroy) {
-        proc->instance = 0;
+    if (proc != aproc_nodestroy && !proc->flags.bits.no_destroy) {
+        proc->hdr.instance = 0;
         destroy_list(&proc->pdata_list);
         destroy_list(&proc->pdata_list_b);
         free_mkproc(proc);
@@ -359,8 +359,8 @@ void vdestroy_mkproc_nostack(MkProc* proc) {
 }
 
 void destroy_mkproc_nostack(MkProc* proc) {
-    if (proc != aproc_nodestroy && !proc->flags_bits.no_destroy) {
-        proc->instance = 0;
+    if (proc != aproc_nodestroy && !proc->flags.bits.no_destroy) {
+        proc->hdr.instance = 0;
         destroy_list(&proc->pdata_list);
         destroy_list(&proc->pdata_list_b);
         free_mkproc(proc);
@@ -376,13 +376,13 @@ void destroy_all_mkprocs(void) {
         link = active_proc_list;
         while (link != 0) {
             MkProc* proc = MKPROC_FROM_HDR(link->hdr);
-            if (link->instance != proc->instance) {
+            if (link->instance != proc->hdr.instance) {
                 next = link->next;
                 discard_stale_mkptr(link);
                 link = next;
             } else {
-                proc->flags_bits.no_destroy = 0;
-                if (proc->instance != 0) {
+                proc->flags.bits.no_destroy = 0;
+                if (proc->hdr.instance != 0) {
                     proc->vtbl->destroy(proc);
                 }
                 link = link->next;
@@ -401,16 +401,16 @@ void init_mkproc(void) {
 
 MkProc* create_mkproc(int priority, MkProc* proc, int pid, MkProcEntryFn entry, MkHdr* pdata) {
     if (proc != 0) {
-        if (proc->flags_bits.defer_run) {
-            proc->flags_bits.one_shot = 1;
+        if (proc->flags.bits.requires_pdata_once_created) {
+            proc->flags.bits.requires_pdata = 1;
         }
         proc->priority = priority;
         proc->entry = entry;
         proc->pid = pid;
         if (pdata != 0) {
             mk_insert(pdata, &proc->pdata_list);
-        } else if (proc->flags_bits.one_shot) {
-            if (proc->instance != 0) {
+        } else if (proc->flags.bits.requires_pdata) {
+            if (proc->hdr.instance != 0) {
                 proc->vtbl->destroy(proc);
             }
             proc = 0;
@@ -419,7 +419,7 @@ MkProc* create_mkproc(int priority, MkProc* proc, int pid, MkProcEntryFn entry, 
             insert_new_mkproc(proc);
         }
     } else if (pdata != 0 && pdata->instance != 0) {
-        pdata->typed_vtbl->destroy(pdata);
+        pdata->vtbl->destroy(pdata);
     }
     return proc;
 }
@@ -439,7 +439,7 @@ static void _insert_mkproc(MkProc* proc, MkPtr** list) {
         link = *list;
         while (link != 0) {
             MkProc* current = MKPROC_FROM_HDR(link->hdr);
-            if (link->instance != current->instance) {
+            if (link->instance != current->hdr.instance) {
                 next = link->next;
                 discard_stale_mkptr(link);
                 link = next;

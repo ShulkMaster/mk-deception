@@ -273,6 +273,8 @@ void get_current_time(void* value);
 extern float p_konquest_mode(void);
 struct KonquestRegionTable* get_konquest_region_table(void);
 extern void konquest_transition_from_fight(void);
+void konquest_save_current_state(void);
+void force_trigger_update_next_tick(void);
 
 void attach_pfx_to_object_by_uid(
     int uid, const char* effect_name, const Vec* offset, int keep_attached);

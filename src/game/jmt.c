@@ -13,7 +13,6 @@
 #include "game/fatality.h"
 #include "game/pwrbar.h"
 #include "platform/main.h"
-#include "libmkparticle/particle.h"
 #include "libmkparticle/emitter.h"
 #include "math/gxMath.h"
 #include "runtime/asset.h"
@@ -33,6 +32,8 @@
 #include "game/bgnd.h"
 #include "game/ncs.h"
 #include "game/reactions.h"
+#include "game/vect_macros.h"
+#include "game/latches.h"
 
 static inline void jmt_init_decoy_visuals(
     Vec* angles, RwRGBA* light, RwRGBA* dark) {
@@ -50,8 +51,7 @@ struct JmtDecoyPdata {
     MkProcLatch player_proc_latch;
     PlyrPdata* his_plyr_pdata;
     MkObj* his_obj;
-    MkObj* decoy_object;
-    unsigned int decoy_instance;
+    MkObjRef decoy_object;
     MkObj* source_object;
     PlyrInfo* owner_info;
     char zeroed_payload[0x508];
@@ -90,8 +90,7 @@ struct JmtKabalSmokePdata {
 
 struct JmtBowPdata {
     MkHdr hdr;
-    MkObj* bow;
-    unsigned int bow_instance;
+    MkObjRef bow;
     MkObj* owner;
     int bone;
     float duration;
@@ -331,23 +330,19 @@ static float kabal_collide_victim_falldown(void) {
     return 0.0f;
 }
 
-#pragma opt_common_subs off
 static float kabal_collide_victim(void) {
-    PlyrPdata* opponent;
-    int ticks;
+    int ticks = 0;
 
-    ticks = 0;
     face_opponent_now();
     init_air_move();
-    opponent = his_pdata;
-    blend_to_ani(opponent->animation_data[PLYR_ANI_ESP1_REACTION], 3, 0.1f);
+    blend_to_ani(his_pdata->animation_data[PLYR_ANI_ESP1_REACTION], 3, 0.1f);
     plyr_anim_pdata->step = 2.0f;
     force_away(0.11f, 15, 0.975f, 6);
     ani_to_frame_x(15.0f);
     force_away(-0.18f, 15, 0.975f, 20);
     ani_to_blend_frame(15.0f);
 
-    do {
+    while (ticks < 50) {
         _mkproc_sleep_ticks = 2.0f;
         aproc->vtbl->sleep();
         if (his_pdata != 0 && his_pdata->state != 0x1200) {
@@ -356,7 +351,7 @@ static float kabal_collide_victim(void) {
             return 0.0f;
         }
         ticks++;
-    } while (ticks < 50);
+    }
 
     blend_to_ani(his_pdata->animation_data[PLYR_ANI_SCREEN_TAUNT], 3, 0.2f);
     ani_to_frame_x(20.0f);
@@ -365,7 +360,6 @@ static float kabal_collide_victim(void) {
     (aproc->vtbl)->jump_sleep(j_getup_back_6, 0.0f);
     return 0.0f;
 }
-#pragma opt_common_subs reset
 
 void jmt_debug_script(int command, int value, float scalar) {
 }
@@ -409,9 +403,7 @@ void start_kabal_smoke(float duration) {
     pdata->his_obj = plyr_pdata->his_obj;
     pdata->owner = plyr_obj;
     pdata->duration = duration;
-    pdata->origin.x = plyr_obj->pos.value.x;
-    pdata->origin.y = plyr_obj->pos.value.y;
-    pdata->origin.z = plyr_obj->pos.value.z;
+    GX_VECT_COPY(&pdata->origin, &plyr_obj->pos.value);
     for (index = 0; index < 10; index++) {
         pdata->emitters[index] = 0;
     }
@@ -540,8 +532,8 @@ void destroy_kabal_smoke(void) {
     } else if (pdata->owner == g_game_info.plyr1.mirror_a) {
         drone_ai_clear_avoidance_area_duration(0);
     }
-    if (proc->instance != 0) {
-        proc->hdr.typed_vtbl->destroy(&proc->hdr);
+    if (proc->hdr.instance != 0) {
+        proc->hdr.vtbl->destroy(&proc->hdr);
     }
 }
 
@@ -570,9 +562,7 @@ static float p_kabal_smoke(void) {
         return 1.0f;
     }
     if (g_game_info.feature_flags.online_game == 0) {
-        center.x = pdata->origin.x;
-        center.y = pdata->origin.y;
-        center.z = pdata->origin.z;
+        GX_VECT_COPY(&center, &pdata->origin);
         center.y -= 1.0f;
         if (collide_cylinder_vs_plyr(
                 player, &center, &angles, 0.25f, 1.75f) != 0) {
@@ -619,18 +609,14 @@ void start_subzero_decoy(float duration) {
     }
     if (build_bones_tbl(decoy, clone_bones) == 0) {
         if (decoy->hdr.instance != 0) {
-            decoy->hdr.typed_vtbl->destroy(&decoy->hdr);
+            decoy->hdr.vtbl->destroy(&decoy->hdr);
         }
         return;
     }
 
     pull_bone_hierarchy_mkobj(decoy);
-    decoy->pos.value.x = plyr_obj->pos.value.x;
-    decoy->pos.value.y = plyr_obj->pos.value.y;
-    decoy->pos.value.z = plyr_obj->pos.value.z;
-    decoy->ang.x = plyr_obj->ang.x;
-    decoy->ang.y = plyr_obj->ang.y;
-    decoy->ang.z = plyr_obj->ang.z;
+    GX_VECT_COPY(&decoy->pos.value, &plyr_obj->pos.value);
+    GX_VECT_COPY(&decoy->ang.value, &plyr_obj->ang.value);
     hide_obj(decoy);
     decoy->light_flags = 0x2000;
     obj_create_sobjs(decoy);
@@ -646,14 +632,13 @@ void start_subzero_decoy(float duration) {
     }
     if (proc == 0) {
         if (decoy->hdr.instance != 0) {
-            decoy->hdr.typed_vtbl->destroy(&decoy->hdr);
+            decoy->hdr.vtbl->destroy(&decoy->hdr);
         }
         return;
     }
 
     zero_pdata_payload(sizeof(*pdata), &pdata->hdr);
-    pdata->decoy_object = decoy;
-    pdata->decoy_instance = decoy->hdr.instance;
+    MK_LATCH_SET(pdata->decoy_object.obj, pdata->decoy_object.instance, decoy);
     mk_insert(&decoy->hdr, &proc->pdata_list_b);
     pdata->player_proc_latch = plyr_pdata->player_proc_latch;
     pdata->his_plyr_pdata = plyr_pdata->his_plyr_pdata;
@@ -690,19 +675,19 @@ void destroy_subzero_decoy(void) {
     if (pdata == 0) {
         return;
     }
-    object = MK_HDR_LIVE(pdata->decoy_object, pdata->decoy_instance);
+    object = MK_LIVE(pdata->decoy_object.obj, pdata->decoy_object.instance);
 
     if (object == 0) {
-        if (proc->instance != 0) {
-            proc->hdr.typed_vtbl->destroy(&proc->hdr);
+        if (proc->hdr.instance != 0) {
+            proc->hdr.vtbl->destroy(&proc->hdr);
         }
         return;
     }
 
     object->flags.scale_active = 1;
-    object->scale.x = 1.0f;
-    object->scale.y = 1.0f;
-    object->scale.z = 1.0f;
+    object->scale.value.x = 1.0f;
+    object->scale.value.y = 1.0f;
+    object->scale.value.z = 1.0f;
     pdata->lifetime = 15.0f;
     xfer_proc(proc, p_decoy_shrink);
 }
@@ -717,7 +702,7 @@ static float p_create_decoy(void) {
     int source_index;
 
     pdata = (struct JmtDecoyPdata*)pdata_of_proc(aproc);
-    decoy = MK_HDR_LIVE(pdata->decoy_object, pdata->decoy_instance);
+    decoy = MK_LIVE(pdata->decoy_object.obj, pdata->decoy_object.instance);
 
     if (decoy == 0) {
         return -1.0f;
@@ -745,7 +730,7 @@ static float p_create_decoy(void) {
             }
         }
     }
-    memcpy(decoy->field_24, source->field_24, sizeof(*decoy->field_24));
+    memcpy(decoy->matrix, source->matrix, sizeof(*decoy->matrix));
     RwFrameUpdateObjects(decoy->frame);
 
     effect = fx_by_owner(
@@ -808,7 +793,7 @@ static float p_decoy(void) {
     jmt_init_decoy_visuals(&angles, &light_color, &dark_color);
     player = 0;
     pdata = (struct JmtDecoyPdata*)pdata_of_proc(aproc);
-    decoy = MK_HDR_LIVE(pdata->decoy_object, pdata->decoy_instance);
+    decoy = MK_LIVE(pdata->decoy_object.obj, pdata->decoy_object.instance);
 
     if (decoy == 0) {
         return -1.0f;
@@ -826,9 +811,9 @@ static float p_decoy(void) {
     if (pdata->lifetime < 0.0f || g_game_info.flag_bits.field_bit0) {
         trial_state_collision_check(0, player->plyr_num);
         decoy->flags.scale_active = 1;
-        decoy->scale.x = 1.0f;
-        decoy->scale.y = 1.0f;
-        decoy->scale.z = 1.0f;
+        decoy->scale.value.x = 1.0f;
+        decoy->scale.value.y = 1.0f;
+        decoy->scale.value.z = 1.0f;
         pdata->lifetime = 15.0f;
         aproc->vtbl->jump_sleep(p_decoy_shrink, 0.0f);
         return 0.0f;
@@ -856,9 +841,7 @@ static float p_decoy(void) {
         return 1.0f;
     }
     if (g_game_info.feature_flags.online_game == 0) {
-        center.x = decoy->pos.value.x;
-        center.y = decoy->pos.value.y;
-        center.z = decoy->pos.value.z;
+        GX_VECT_COPY(&center, &decoy->pos.value);
         center.y -= 1.0f;
         if (collide_cylinder_vs_plyr(
                 player, &center, &angles, 0.25f, 1.75f) != 0) {
@@ -886,7 +869,7 @@ static float p_decoy_shrink(void) {
     }
 
     while (pdata->lifetime > 0.0f) {
-        decoy = MK_HDR_LIVE(pdata->decoy_object, pdata->decoy_instance);
+        decoy = MK_LIVE(pdata->decoy_object.obj, pdata->decoy_object.instance);
 
         if (decoy == 0) {
             return -1.0f;
@@ -926,30 +909,27 @@ void start_bow(int bone, float duration) {
     bow->flags.airborne = 1;
     bow->flags.angular_velocity_enabled = 1;
     bow->flags.scale_active = 1;
-    bow->scale.x = 1.0f;
-    bow->scale.y = 0.0f;
-    bow->scale.z = 1.0f;
+    bow->scale.value.x = 1.0f;
+    bow->scale.value.y = 0.0f;
+    bow->scale.value.z = 1.0f;
     insert_fgnd_mkobj(bow);
 
     proc = _create_mkproc_generic_tinystack(
         0xB009, 0x1F, p_bow_ctrl, sizeof(*pdata), &pdata);
     if (proc == 0) {
         if (bow->hdr.instance != 0) {
-            bow->hdr.typed_vtbl->destroy(&bow->hdr);
+            bow->hdr.vtbl->destroy(&bow->hdr);
         }
         return;
     }
-    pdata->bow = bow;
-    pdata->bow_instance = bow->hdr.instance;
+    MK_LATCH_SET(pdata->bow.obj, pdata->bow.instance, bow);
     mk_insert(&bow->hdr, &proc->pdata_list_b);
     pdata->owner = plyr_obj;
     pdata->bone = bone;
     pdata->duration = duration;
     get_bone_world_pos(pdata->owner, pdata->bone, &position);
-    bow->pos.value.x = position.x;
-    bow->pos.value.y = position.y;
-    bow->pos.value.z = position.z;
-    bow->ang.y = pdata->owner->ang.y;
+    GX_VECT_COPY(&bow->pos.value, &position);
+    bow->ang.value.y = pdata->owner->ang.value.y;
     pdata->scale = 0.0f;
 
     handle = fx("bowmagic");
@@ -974,7 +954,7 @@ static float p_bow_ctrl(void) {
     Vec position;
 
     pdata = (struct JmtBowPdata*)pdata_of_proc(aproc);
-    bow = MK_HDR_LIVE(pdata->bow, pdata->bow_instance);
+    bow = MK_LIVE(pdata->bow.obj, pdata->bow.instance);
 
     if (bow == 0) {
         return -1.0f;
@@ -988,17 +968,15 @@ static float p_bow_ctrl(void) {
         return 0.0f;
     }
     get_bone_world_pos(pdata->owner, pdata->bone, &position);
-    bow->pos.value.x = position.x;
-    bow->pos.value.y = position.y;
-    bow->pos.value.z = position.z;
-    bow->ang.y = pdata->owner->ang.y;
+    GX_VECT_COPY(&bow->pos.value, &position);
+    bow->ang.value.y = pdata->owner->ang.value.y;
     pdata->scale += 0.1f;
     if (pdata->scale > 1.0f) {
         pdata->scale = 1.0f;
     }
-    bow->scale.x = 1.0f;
-    bow->scale.y = pdata->scale;
-    bow->scale.z = 1.0f;
+    bow->scale.value.x = 1.0f;
+    bow->scale.value.y = pdata->scale;
+    bow->scale.value.z = 1.0f;
     return 1.0f;
 }
 
@@ -1008,7 +986,7 @@ static float p_bow_retract(void) {
     Vec position;
 
     pdata = (struct JmtBowPdata*)pdata_of_proc(aproc);
-    bow = MK_HDR_LIVE(pdata->bow, pdata->bow_instance);
+    bow = MK_LIVE(pdata->bow.obj, pdata->bow.instance);
 
     if (bow == 0) {
         return -1.0f;
@@ -1017,17 +995,15 @@ static float p_bow_retract(void) {
         return -1.0f;
     }
     get_bone_world_pos(pdata->owner, pdata->bone, &position);
-    bow->pos.value.x = position.x;
-    bow->pos.value.y = position.y;
-    bow->pos.value.z = position.z;
-    bow->ang.y = pdata->owner->ang.y;
+    GX_VECT_COPY(&bow->pos.value, &position);
+    bow->ang.value.y = pdata->owner->ang.value.y;
     pdata->scale -= 0.2f;
     if (pdata->scale < 0.0f) {
         return -1.0f;
     }
-    bow->scale.x = 1.0f;
-    bow->scale.y = pdata->scale;
-    bow->scale.z = 1.0f;
+    bow->scale.value.x = 1.0f;
+    bow->scale.value.y = pdata->scale;
+    bow->scale.value.z = 1.0f;
     return 1.0f;
 }
 
@@ -1060,19 +1036,19 @@ void plyr_set_vel_xz_y(float xz_velocity, float y_velocity) {
     float x_velocity;
     float z_velocity;
 
-    sine = gxMathSin(plyr_obj->ang.y);
-    cosine = gxMathCos(plyr_obj->ang.y);
+    sine = gxMathSin(plyr_obj->ang.value.y);
+    cosine = gxMathCos(plyr_obj->ang.value.y);
     x_velocity = sine * xz_velocity;
     z_velocity = cosine * xz_velocity;
-    plyr_obj->pos_vel.x = x_velocity;
-    plyr_obj->pos_vel.y = y_velocity;
-    plyr_obj->pos_vel.z = z_velocity;
+    plyr_obj->pos_vel.value.x = x_velocity;
+    plyr_obj->pos_vel.value.y = y_velocity;
+    plyr_obj->pos_vel.value.z = z_velocity;
 }
 
 void plyr_scale_pos_vel(float x_scale, float y_scale, float z_scale) {
-    plyr_obj->pos_vel.x *= x_scale;
-    plyr_obj->pos_vel.y *= y_scale;
-    plyr_obj->pos_vel.z *= z_scale;
+    plyr_obj->pos_vel.value.x *= x_scale;
+    plyr_obj->pos_vel.value.y *= y_scale;
+    plyr_obj->pos_vel.value.z *= z_scale;
 }
 
 void plyr_set_gravity(float gravity) {
@@ -1246,9 +1222,9 @@ void mks_plyr_stop(int player) {
     if (object != 0) {
         object->flags.moving = 0;
         object->gravity = 0.0f;
-        object->pos_vel.z = 0.0f;
-        object->pos_vel.y = 0.0f;
-        object->pos_vel.x = 0.0f;
+        object->pos_vel.value.z = 0.0f;
+        object->pos_vel.value.y = 0.0f;
+        object->pos_vel.value.x = 0.0f;
     }
 }
 
@@ -1284,7 +1260,7 @@ void mks_set_plyr_to_center_ang_offset(int player, float angle_offset) {
         direction_x = -1.0f * direction_x;
         direction_z = -1.0f * direction_z;
         angle_sum = angle_offset + gxMathArcTanYX(direction_x, direction_z);
-        object->ang.y = 0.000005992112f *
+        object->ang.value.y = 0.000005992112f *
             (float)(((int)(166886.1f * angle_sum)) & 0xFFFFF);
     }
 }
@@ -1344,20 +1320,22 @@ void mks_npc_build_bones_tbl(int model_index, const int* bone_tags) {
     }
 }
 
-void check_bgnd_effect(void) {
-    CmdScript* saved_script;
-    CmdScript* script;
+void run_bgnd_cmdscript(unsigned int function_id) {
+    CmdScript* script = alloc_cmdscript();
+    CmdScript* saved_script = active_cmdscript;
 
+    active_cmdscript = script;
+    cmdscript_setup_execution(g_game_info.cmdscript, function_id);
+    cmdscript_execute(g_game_info.cmdscript);
+    active_cmdscript = saved_script;
+    if (script->hdr.instance != 0) {
+        script->hdr.vtbl->destroy(&script->hdr);
+    }
+}
+
+void check_bgnd_effect(void) {
     if (g_game_info.bgnd_id == 6 && mode_of_play != 6) {
-        script = alloc_cmdscript();
-        saved_script = active_cmdscript;
-        active_cmdscript = script;
-        cmdscript_setup_execution(g_game_info.cmdscript, 0x2B);
-        cmdscript_execute(g_game_info.cmdscript);
-        active_cmdscript = saved_script;
-        if (script->instance != 0) {
-            ((MkHdr*)script)->typed_vtbl->destroy((MkHdr*)script);
-        }
+        run_bgnd_cmdscript(0x2B);
     }
 }
 

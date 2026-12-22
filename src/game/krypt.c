@@ -41,8 +41,9 @@
 #include "runtime/sound.h"
 #include "runtime/utils.h"
 #include "gameware/baresour.h"
-#include "game/memcard.h"
 #include "game/ending.h"
+#include "game/latches.h"
+#include "game/vect_macros.h"
 
 #ifdef VERSION_GQNE5D
 #define KRYPT_PROC_PRIORITY 0x1F
@@ -97,8 +98,7 @@ struct KryptFogFadePdata {
 
 struct KryptCharacterAnimProcPdata {
     MkHdr hdr;
-    MkObj* obj;
-    unsigned int obj_instance;
+    MkObjRef obj;
     unsigned int script_index;
 };
 
@@ -309,7 +309,7 @@ static int is_gold_tombstone(int row, int column) {
 static inline ScreenObj* krypt_pdata_live_open_button_obj(KryptPdata* owner) {
     ScreenObj* object = owner->open_button.object;
     if (object != 0) {
-        if (object->instance == owner->open_button.instance) {
+        if (object->hdr.instance == owner->open_button.instance) {
             return object;
         }
         object = 0;
@@ -322,7 +322,7 @@ static inline ScreenObj* krypt_pdata_live_open_button_obj(KryptPdata* owner) {
 static inline ScreenObj* krypt_pdata_live_exit_button_obj(KryptPdata* owner) {
     ScreenObj* object = owner->exit_button.object;
     if (object != 0) {
-        if (object->instance == owner->exit_button.instance) {
+        if (object->hdr.instance == owner->exit_button.instance) {
             return object;
         }
         object = 0;
@@ -345,8 +345,10 @@ static void set_koin_values(void) {
         } else {
             string_obj = string_center_xy(
                 0x8310, 0, value, screen_width / 2 + koin_position_offsets[i], 0x22, KRYPT_DIALOG_BUTTON_PRIORITY);
-            krypt_pdata->wallet_text[i].object = string_obj;
-            krypt_pdata->wallet_text[i].instance = string_obj->instance;
+            MK_LATCH_SET(
+                krypt_pdata->wallet_text[i].object,
+                krypt_pdata->wallet_text[i].instance,
+                string_obj);
         }
     }
 }
@@ -761,23 +763,21 @@ static float p_follow_camera(void) {
     MkxRpLight* pdata;
     MkObj* obj;
 
-    camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
+    camera = MK_LIVE(camera_item.obj, camera_item.instance);
 
     pdata = (MkxRpLight*)pdata_of_proc(aproc);
     if (pdata == 0) {
         return -1.0f;
     }
 
-    obj = MK_HDR_LIVE(pdata->obj, pdata->obj_instance);
+    obj = MK_LIVE(pdata->object.obj, pdata->object.instance);
 
     if (obj == 0) {
         return -1.0f;
     }
 
     if (pdata != 0 && obj != 0 && camera != 0) {
-        obj->pos.value.x = camera->pos.value.x;
-        obj->pos.value.y = camera->pos.value.y;
-        obj->pos.value.z = camera->pos.value.z;
+        GX_VECT_COPY(&obj->pos.value, &camera->pos.value);
 
         if (krypt_pdata->pfx_koins != 0) {
             krypt_pdata->pfx_koins->vm.light_position.x = camera->pos.value.x;
@@ -798,16 +798,22 @@ static float p_follow_camera(void) {
     return 1.0f;
 }
 
+struct KryptFogPdata {
+    MkHdr hdr;
+    MkSobj* fog;
+    unsigned int fog_instance;
+};
+
 static float p_fog_follow_camera(void) {
     MkObj* camera;
-    MkObjLatch* pdata;
+    struct KryptFogPdata* pdata;
     MkSobj* fog;
 
-    pdata = (MkObjLatch*)pdata_of_proc(aproc);
-    camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
+    pdata = (struct KryptFogPdata*)pdata_of_proc(aproc);
+    camera = MK_LIVE(camera_item.obj, camera_item.instance);
 
     if (pdata != 0 && camera != 0) {
-        fog = MK_HDR_LIVE((MkSobj*)pdata->obj, pdata->obj_instance);
+        fog = MK_LIVE(pdata->fog, pdata->fog_instance);
         if (fog != 0) {
             fog->pos.z = camera->pos.value.z;
         }
@@ -841,9 +847,7 @@ static void position_fire_pots(void) {
 
     for (i = 0; i < 6; i++) {
         krypt_pdata->fire_pot_sounds[i] = get_sound_tracker_data();
-        krypt_pdata->fire_pot_sounds[i]->pos.x = pots->pebbles[i].matrix.pos.x;
-        krypt_pdata->fire_pot_sounds[i]->pos.y = pots->pebbles[i].matrix.pos.y;
-        krypt_pdata->fire_pot_sounds[i]->pos.z = pots->pebbles[i].matrix.pos.z;
+        GX_VECT_COPY(&krypt_pdata->fire_pot_sounds[i]->pos, &pots->pebbles[i].matrix.pos);
         krypt_pdata->fire_pot_sounds[i]->pos.y = 1.0f;
         krypt_pdata->fire_pot_sounds[i]->sound_id = KRYPT_FIRE_POT_SOUND;
         krypt_pdata->fire_pot_sounds[i]->min_dist = 5.0f;
@@ -855,14 +859,13 @@ static void position_fire_pots(void) {
 }
 
 static void start_follow_camera_process(MkSobj* sobj) {
-    MkObjLatch* fog_pdata;
+    struct KryptFogPdata* fog_pdata;
 
     fog_pdata = 0;
     if (_create_mkproc_generic_tinystack(
             0x823a, 0x1f, p_fog_follow_camera, sizeof(*fog_pdata),
             &fog_pdata) != 0 && fog_pdata != 0) {
-        fog_pdata->obj = &sobj->hdr;
-        fog_pdata->obj_instance = sobj->hdr.instance;
+        MK_LATCH_SET(fog_pdata->fog, fog_pdata->fog_instance, sobj);
     }
 }
 
@@ -936,12 +939,7 @@ void setup_tombstones(void) {
                 position->y = 0.0f;
                 position->z =
                     -(5.0f * (float)((row + 1) * 4 - 1) - 50.0f);
-                krypt_pdata->pebble_grid_b->pebbles[i].matrix.pos.x =
-                    krypt_pdata->pebble_grid_a->pebbles[i].matrix.pos.x;
-                krypt_pdata->pebble_grid_b->pebbles[i].matrix.pos.y =
-                    krypt_pdata->pebble_grid_a->pebbles[i].matrix.pos.y;
-                krypt_pdata->pebble_grid_b->pebbles[i].matrix.pos.z =
-                    krypt_pdata->pebble_grid_a->pebbles[i].matrix.pos.z;
+                GX_VECT_COPY(&krypt_pdata->pebble_grid_b->pebbles[i].matrix.pos, &krypt_pdata->pebble_grid_a->pebbles[i].matrix.pos);
             }
         }
     }
@@ -1063,9 +1061,7 @@ void set_pebble_positions_for_row(int start_row, int start_col, int count, Vec* 
         }
         if (pebble != 0) {
             pebble_count = pebble->count;
-            pebble->pebbles[pebble_count].matrix.pos.x = position->x + lid_offset.x;
-            pebble->pebbles[pebble_count].matrix.pos.y = position->y + lid_offset.y;
-            pebble->pebbles[pebble_count].matrix.pos.z = position->z + lid_offset.z;
+            GX_VECT_ADD(&pebble->pebbles[pebble_count].matrix.pos, position, &lid_offset);
             pebble->pebbles[pebble_count].matrix.pos.y = 0.0f;
             pebble->count++;
         }
@@ -1306,17 +1302,17 @@ static int do_dialog(int dialog_type) {
         aproc->vtbl->sleep();
     }
 
-    if (dialog_left->instance != 0) dialog_left->typed_vtbl->destroy(dialog_left);
-    if (dialog_right->instance != 0) dialog_right->typed_vtbl->destroy(dialog_right);
-    if (dialog_bottom != 0 && dialog_bottom->instance != 0)
-        dialog_bottom->typed_vtbl->destroy(dialog_bottom);
-    if (dialog_text->instance != 0) dialog_text->typed_vtbl->destroy(dialog_text);
-    if (yes_button != 0 && yes_button->instance != 0)
-        yes_button->typed_vtbl->destroy(yes_button);
-    if (no_button != 0 && no_button->instance != 0)
-        no_button->typed_vtbl->destroy(no_button);
-    if (ok_button != 0 && ok_button->instance != 0)
-        ok_button->typed_vtbl->destroy(ok_button);
+    if (dialog_left->hdr.instance != 0) dialog_left->hdr.vtbl->destroy(&dialog_left->hdr);
+    if (dialog_right->hdr.instance != 0) dialog_right->hdr.vtbl->destroy(&dialog_right->hdr);
+    if (dialog_bottom != 0 && dialog_bottom->hdr.instance != 0)
+        dialog_bottom->hdr.vtbl->destroy(&dialog_bottom->hdr);
+    if (dialog_text->hdr.instance != 0) dialog_text->hdr.vtbl->destroy(&dialog_text->hdr);
+    if (yes_button != 0 && yes_button->hdr.instance != 0)
+        yes_button->hdr.vtbl->destroy(&yes_button->hdr);
+    if (no_button != 0 && no_button->hdr.instance != 0)
+        no_button->hdr.vtbl->destroy(&no_button->hdr);
+    if (ok_button != 0 && ok_button->hdr.instance != 0)
+        ok_button->hdr.vtbl->destroy(&ok_button->hdr);
     return result;
 }
 
@@ -1519,7 +1515,7 @@ static float handle_controller_input(void) {
             TrackedSound* sound = krypt_pdata->fire_pot_sounds[i];
             if (sound != 0) {
                 if (sound->hdr.instance != 0) {
-                    sound->hdr.typed_vtbl->destroy(&sound->hdr);
+                    sound->hdr.vtbl->destroy(&sound->hdr);
                 }
                 krypt_pdata->fire_pot_sounds[i] = 0;
             }
@@ -1559,9 +1555,7 @@ static void move_coffin_to_position(Vec* position) {
 
     coffin = obj_find_sobj_by_id(g_game_info.bgnd_obj, 0x3C);
     if (coffin != 0) {
-        coffin->pos.x = position->x + offset.x;
-        coffin->pos.y = position->y + offset.y;
-        coffin->pos.z = position->z + offset.z;
+        GX_VECT_ADD(&coffin->pos, position, &offset);
     }
 }
 static void start_opening_coffin_effects(Vec* origin) {
@@ -1589,10 +1583,8 @@ static void start_opening_coffin_effects(Vec* origin) {
     for (i = 0; i < 5; i++) {
         object = get_mkobj_frame(0x8311, 0);
         if (object != 0) {
-            object->pos.value.x = origin->x + object_offsets[i].x;
-            object->pos.value.y = origin->y + object_offsets[i].y;
-            object->pos.value.z = origin->z + object_offsets[i].z;
-            object->ang.y = object_angles[i];
+            GX_VECT_ADD(&object->pos.value, origin, &object_offsets[i]);
+            object->ang.value.y = object_angles[i];
             insert_particle_mkobj(object);
             update_mkobj(krypt_object_header(object));
             emitter = fx_next_emitter(dirt_effect);
@@ -1607,9 +1599,7 @@ static void start_opening_coffin_effects(Vec* origin) {
     }
     dust_effect = fx_by_owner("coffin_dust_pfx", 4);
     fx_reset(dust_effect);
-    dust_position.x = origin->x + dust_offset.x;
-    dust_position.y = origin->y + dust_offset.y;
-    dust_position.z = origin->z + dust_offset.z;
+    GX_VECT_ADD(&dust_position, origin, &dust_offset);
     fx_set_param_v3(dust_effect, 0x202, dust_position.x, dust_position.y, dust_position.z);
     fx_restart_emit(dust_effect);
 }
@@ -1621,9 +1611,7 @@ static void start_closing_coffin_effects(Vec* origin) {
     int fountain;
     dust = fx_by_owner("coffin_dust_pfx", 4);
     fx_reset(dust);
-    effect_position.x = origin->x + dust_offset.x;
-    effect_position.y = origin->y + dust_offset.y;
-    effect_position.z = origin->z + dust_offset.z;
+    GX_VECT_ADD(&effect_position, origin, &dust_offset);
     fx_set_param_v3(
         dust, 0x202, effect_position.x, effect_position.y,
         effect_position.z);
@@ -1638,23 +1626,23 @@ void move_picture_to_camera(ScreenObjLatch* picture_latch) {
 
     picture = MK_LIVE(picture_latch->object, picture_latch->instance);
     unhide_screen_obj(picture);
-    picture->scale_x = 0.1f;
-    picture->scale_y = 0.1f;
+    picture->scale.x = 0.1f;
+    picture->scale.y = 0.1f;
     picture->x = screen_width / 2;
     picture->y = screen_height / 2;
-    while (picture->scale_x < 2.0f) {
-        picture->scale_x += 0.1f;
-        picture->scale_y += 0.1f;
+    while (picture->scale.x < 2.0f) {
+        picture->scale.x += 0.1f;
+        picture->scale.y += 0.1f;
         picture->x = screen_width / 2 -
-            (int)(256.0f * picture->scale_x / 2.0f);
+            (int)(256.0f * picture->scale.x / 2.0f);
         picture->y = screen_height / 2 -
-            (int)(256.0f * picture->scale_y / 2.0f);
+            (int)(256.0f * picture->scale.y / 2.0f);
         _mkproc_sleep_ticks = 1.0f;
         aproc->vtbl->sleep();
     }
     hide_screen_obj(picture);
-    picture->scale_x = 1.0f;
-    picture->scale_y = 1.0f;
+    picture->scale.x = 1.0f;
+    picture->scale.y = 1.0f;
 }
 static void show_coffin_pic(void) {
     ScreenObj* notice_top;
@@ -1703,12 +1691,12 @@ static void hide_coffin_pic(void) {
     object = krypt_pdata->award_image_left;
     hide_screen_obj(object);
     object = krypt_pdata->award_image_left;
-    if (object->instance != 0) object->typed_vtbl->destroy(object);
+    if (object->hdr.instance != 0) object->hdr.vtbl->destroy(&object->hdr);
     krypt_pdata->award_image_left = 0;
     object = krypt_pdata->award_image_right;
     hide_screen_obj(object);
     object = krypt_pdata->award_image_right;
-    if (object->instance != 0) object->typed_vtbl->destroy(object);
+    if (object->hdr.instance != 0) object->hdr.vtbl->destroy(&object->hdr);
     krypt_pdata->award_image_right = 0;
 }
 
@@ -1875,12 +1863,8 @@ static float p_move_camera_and_open_coffin(void) {
 
     fade_fog_layer(-8);
 
-    camera->target_pos.x = coffin_position.x + camera_offset.x;
-    camera->target_pos.y = coffin_position.y + camera_offset.y;
-    camera->target_pos.z = coffin_position.z + camera_offset.z;
-    camera->target_ang.x = camera_angles.x;
-    camera->target_ang.y = camera_angles.y;
-    camera->target_ang.z = camera_angles.z;
+    GX_VECT_ADD(&camera->target_pos, &coffin_position, &camera_offset);
+    GX_VECT_COPY(&camera->target_ang, &camera_angles);
     camera->flags.pos_done = 0;
     _mkproc_sleep_ticks = 1.0f;
     aproc->vtbl->sleep();
@@ -1910,8 +1894,8 @@ static float p_move_camera_and_open_coffin(void) {
         _mkproc_sleep_ticks = 1.0f;
         aproc->vtbl->sleep();
     }
-    if (object->instance != 0) {
-        object->typed_vtbl->destroy(object);
+    if (object->hdr.instance != 0) {
+        object->hdr.vtbl->destroy(&object->hdr);
     }
 
     destroy_mkobjs_oid(0x8311);
@@ -1920,9 +1904,7 @@ static float p_move_camera_and_open_coffin(void) {
 
     close_coffin();
 
-    camera->target_pos.x = coffin_position.x;
-    camera->target_pos.y = coffin_position.y;
-    camera->target_pos.z = coffin_position.z;
+    GX_VECT_COPY(&camera->target_pos, &coffin_position);
     camera->target_pos.y = 4.4f;
     camera->target_pos.z += 5.0f;
     camera->target_ang.x = 0.42f;
@@ -1957,67 +1939,77 @@ void init_heads_up_display(void) {
     if (screen_obj != 0) {
         screen_obj->x = screen_width - 0x32 - screen_obj->pfx2d->tex_w;
         screen_obj->y = screen_height - 0x52;
-        krypt_pdata->open_button.object = screen_obj;
-        krypt_pdata->open_button.instance = screen_obj->instance;
+        MK_LATCH_SET(
+            krypt_pdata->open_button.object, krypt_pdata->open_button.instance, screen_obj);
     }
     screen_obj = load_named_2d_pfxobj_xy(
         0x140066, 0x830F, "EXIT_BUTTON", 0, 0x32, screen_height - 0x52, KRYPT_DIALOG_PRIORITY);
-    krypt_pdata->exit_button.object = screen_obj;
-    krypt_pdata->exit_button.instance = screen_obj->instance;
+    MK_LATCH_SET(
+        krypt_pdata->exit_button.object, krypt_pdata->exit_button.instance, screen_obj);
 
     string_obj = string_left_xy(0x8310, 7, "l", 0x32, 0x32, 0x4D);
-    krypt_pdata->hud_label_l.object = string_obj;
-    krypt_pdata->hud_label_l.instance = string_obj->instance;
+    MK_LATCH_SET(
+        krypt_pdata->hud_label_l.object, krypt_pdata->hud_label_l.instance, string_obj);
     string = get_string_by_id(0x20011);
     string_obj = string_left_xy(0x8310, 0, string, 0x56, 0x37, 0x4D);
-    krypt_pdata->hud_string_20011.object = string_obj;
-    krypt_pdata->hud_string_20011.instance = string_obj->instance;
+    MK_LATCH_SET(
+        krypt_pdata->hud_string_20011.object,
+        krypt_pdata->hud_string_20011.instance,
+        string_obj);
     right_label = string_right_xy(
         0x8310, 7, "R", screen_width - 0x32, 0x32, 0x4D);
-    krypt_pdata->hud_label_r.object = right_label;
-    krypt_pdata->hud_label_r.instance = right_label->instance;
+    MK_LATCH_SET(
+        krypt_pdata->hud_label_r.object, krypt_pdata->hud_label_r.instance, right_label);
     string = get_string_by_id(0x20012);
     right_text = string_right_xy(
         0x8310, 0, string, screen_width - 0x5A, 0x37, 0x4D);
-    krypt_pdata->use_key_string.object = right_text;
-    krypt_pdata->use_key_string.instance = right_text->instance;
+    MK_LATCH_SET(
+        krypt_pdata->use_key_string.object, krypt_pdata->use_key_string.instance, right_text);
 
     screen_obj = load_named_2d_pfxobj_xy(
         0x140066, 0x830F, "WALLET_A", 0, screen_width / 2 - 0x140, 0, KRYPT_DIALOG_PRIORITY);
-    krypt_pdata->wallet_back.object = screen_obj;
-    krypt_pdata->wallet_back.instance = screen_obj->instance;
+    MK_LATCH_SET(
+        krypt_pdata->wallet_back.object, krypt_pdata->wallet_back.instance, screen_obj);
     screen_obj = load_named_2d_pfxobj_xy(
         0x140066, 0x830F, "WALLET_B", 0, screen_width / 2 + 0xC0, 0, KRYPT_DIALOG_PRIORITY);
-    krypt_pdata->wallet_front.object = screen_obj;
-    krypt_pdata->wallet_front.instance = screen_obj->instance;
+    MK_LATCH_SET(
+        krypt_pdata->wallet_front.object, krypt_pdata->wallet_front.instance, screen_obj);
 
     set_koin_values();
 
     award_notice_top = load_named_2d_pfxobj_xy(
         0x140066, 0x830F, "AWARD_NOTICE_TOP", 0,
         screen_width / 2 - 0x100, screen_height / 2 + 0x80, KRYPT_DIALOG_PRIORITY);
-    krypt_pdata->award_notice_top.object = award_notice_top;
-    krypt_pdata->award_notice_top.instance = award_notice_top->instance;
+    MK_LATCH_SET(
+        krypt_pdata->award_notice_top.object,
+        krypt_pdata->award_notice_top.instance,
+        award_notice_top);
     award_notice_left = load_named_2d_pfxobj_xy(
         0x140066, 0x830F, "AWARD_NOTICE_LEFT", 0,
         screen_width / 2 - 0xD0, screen_height / 2 - 0x80, KRYPT_DIALOG_PRIORITY);
-    krypt_pdata->award_notice_left.object = award_notice_left;
-    krypt_pdata->award_notice_left.instance = award_notice_left->instance;
+    MK_LATCH_SET(
+        krypt_pdata->award_notice_left.object,
+        krypt_pdata->award_notice_left.instance,
+        award_notice_left);
     award_notice_right = load_named_2d_pfxobj_xy(
         0x140066, 0x830F, "AWARD_NOTICE_RIGHT", 0,
         screen_width / 2 + 0xC0, screen_height / 2 - 0x80, KRYPT_DIALOG_PRIORITY);
-    krypt_pdata->award_notice_right.object = award_notice_right;
-    krypt_pdata->award_notice_right.instance = award_notice_right->instance;
+    MK_LATCH_SET(
+        krypt_pdata->award_notice_right.object,
+        krypt_pdata->award_notice_right.instance,
+        award_notice_right);
     award_notice_bottom = load_named_2d_pfxobj_xy(
         0x140066, 0x830F, "AWARD_NOTICE_BOTTOM", 0,
         screen_width / 2 - 0x100, screen_height / 2 - 0xC0, KRYPT_DIALOG_PRIORITY);
-    krypt_pdata->award_notice_bottom.object = award_notice_bottom;
-    krypt_pdata->award_notice_bottom.instance = award_notice_bottom->instance;
+    MK_LATCH_SET(
+        krypt_pdata->award_notice_bottom.object,
+        krypt_pdata->award_notice_bottom.instance,
+        award_notice_bottom);
     award_frame = load_named_2d_pfxobj_xy(
         0x140066, 0x830F, "AWARDFRAME", 0,
         screen_width / 2 - 0x80, screen_height / 2 - 0x80, KRYPT_DIALOG_PRIORITY);
-    krypt_pdata->award_frame.object = award_frame;
-    krypt_pdata->award_frame.instance = award_frame->instance;
+    MK_LATCH_SET(
+        krypt_pdata->award_frame.object, krypt_pdata->award_frame.instance, award_frame);
 
     krypt_pdata->wallet_open_ticks = 0x78;
     krypt_pdata->wallet_open = 1;
@@ -2147,8 +2139,8 @@ static void force_koin_position(int y) {
         } else {
             text = string_center_xy(0x8310, 0, value,
                                     screen_width / 2 + koin_position_offsets[i], 0x22, KRYPT_DIALOG_BUTTON_PRIORITY);
-            krypt_pdata->wallet_text[i].object = text;
-            krypt_pdata->wallet_text[i].instance = text->instance;
+            MK_LATCH_SET(
+                krypt_pdata->wallet_text[i].object, krypt_pdata->wallet_text[i].instance, text);
         }
     }
 }
@@ -2227,9 +2219,7 @@ static void set_koin_positions_and_colors(PfxVm* pfx) {
     front_row = get_front_row();
     leftmost_column = get_leftmost_column(9);
     get_row_and_column_position(front_row, leftmost_column, &origin);
-    current.x = origin.x;
-    current.y = origin.y;
-    current.z = origin.z;
+    GX_VECT_COPY(&current, &origin);
 
     for (row = 0; row < rows; row++) {
         for (column = 0; column < columns; column++) {
@@ -2284,9 +2274,7 @@ static void set_number_positions_and_values(PfxVm* pfx) {
     front_row = get_front_row();
     leftmost_column = get_leftmost_column(9);
     get_row_and_column_position(front_row, leftmost_column, &origin);
-    current.x = origin.x;
-    current.y = origin.y;
-    current.z = origin.z;
+    GX_VECT_COPY(&current, &origin);
 
     for (row = 0; row < rows; row++) {
         for (column = 0; column < columns; column++) {
@@ -2433,9 +2421,7 @@ static void set_letter_positions_and_values(PfxVm* pfx) {
     front_row = get_front_row();
     leftmost_column = get_leftmost_column(9);
     get_row_and_column_position(front_row, leftmost_column, &origin);
-    current.x = origin.x;
-    current.y = origin.y;
-    current.z = origin.z;
+    GX_VECT_COPY(&current, &origin);
 
     for (row = 0; row < rows; row++) {
         for (column = 0; column < columns; column++) {
@@ -2631,8 +2617,7 @@ static void run_krypt_character_script(MkObj* object, unsigned int script_index)
     if (proc != 0 && animation_pdata != 0) {
         zero_pdata_payload(sizeof(struct KryptCharacterAnimProcPdata),
                            &animation_pdata->hdr);
-        animation_pdata->obj = object;
-        animation_pdata->obj_instance = object->hdr.instance;
+        MK_LATCH_SET(animation_pdata->obj.obj, animation_pdata->obj.instance, object);
         animation_pdata->script_index = script_index;
         set_process_as_scriptable(proc);
         mk_insert(&object->hdr, &proc->pdata_list_b);
@@ -2694,7 +2679,7 @@ static void check_krypt_footsteps(void) {
                       (float)footstep_frames[0][krypt_pdata->footstep_frame_index];
         frame_delta = MK_FABS(frame_delta);
         if (frame_delta < animation->step) {
-            object = MK_HDR_LIVE(animation->obj, animation->obj_instance);
+            object = MK_LIVE(animation->object.obj, animation->object.instance);
 
             volume = get_volume_from_distance(&object->pos.value, 40.0f, 10.0f);
             if (volume) {
@@ -2711,7 +2696,7 @@ static void check_krypt_footsteps(void) {
                       (float)footstep_frames[1][krypt_pdata->footstep_frame_index];
         frame_delta = MK_FABS(frame_delta);
         if (frame_delta < animation->step) {
-            object = MK_HDR_LIVE(animation->obj, animation->obj_instance);
+            object = MK_LIVE(animation->object.obj, animation->object.instance);
 
             volume = get_volume_from_distance(&object->pos.value, 40.0f, 10.0f);
             if (volume) {
@@ -2755,14 +2740,14 @@ static void initialize_krypt_character(MkObj* object) {
     object->ground_colls = monk_ground_colls;
     object->light_flags = 4;
     hide_obj(object);
-    object->scale.x = scale.x;
-    object->scale.y = scale.y;
-    object->scale.z = scale.z;
+    GX_VECT_COPY(&object->scale.value, &scale);
     krypt_pdata->anim_proc =
         create_mkproc_anim(0x5002, p_krypt_animate, &krypt_pdata->anim_pdata);
     if (krypt_pdata->anim_proc != 0) {
-        krypt_pdata->anim_pdata->obj = object;
-        krypt_pdata->anim_pdata->obj_instance = object->hdr.instance;
+        MK_LATCH_SET(
+            krypt_pdata->anim_pdata->object.obj,
+            krypt_pdata->anim_pdata->object.instance,
+            object);
         set_root_and_obj_movement_weights(krypt_pdata->anim_pdata, 0.0f, 1.0f);
         krypt_pdata->anim_pdata->step = 1.0f;
         set_anim_script(
@@ -2803,18 +2788,12 @@ static float p_run_character_animation(void) {
     cmdscript_setup_execution(g_game_info.cmdscript, pdata->script_index);
     cmdscript_execute(g_game_info.cmdscript);
 
-    obj = MK_HDR_LIVE(pdata->obj, pdata->obj_instance);
+    obj = MK_LIVE(pdata->obj.obj, pdata->obj.instance);
 
     if (obj != 0) {
-        if (MK_LIVE(((MkProcLatch*)&krypt_pdata->anim_pdata->proc)->proc, ((MkProcLatch*)&krypt_pdata->anim_pdata->proc)->instance)) {
-            if (krypt_pdata->anim_pdata->proc->instance != 0) {
-                krypt_pdata->anim_pdata->proc->hdr.typed_vtbl->destroy(&krypt_pdata->anim_pdata->proc->hdr);
-            }
-            krypt_pdata->anim_pdata->proc = 0;
-            krypt_pdata->anim_pdata->proc_instance = 0;
-        }
+        MK_LATCH_DESTROY(krypt_pdata->anim_pdata->process.proc, krypt_pdata->anim_pdata->process.instance);
         if (krypt_pdata->anim_pdata->hdr.instance != 0) {
-            krypt_pdata->anim_pdata->hdr.typed_vtbl->destroy(&krypt_pdata->anim_pdata->hdr);
+            krypt_pdata->anim_pdata->hdr.vtbl->destroy(&krypt_pdata->anim_pdata->hdr);
         }
         krypt_pdata->anim_pdata = 0;
         krypt_pdata->anim_proc = 0;
@@ -2827,12 +2806,10 @@ void set_krypt_character_pos(Vec* position) {
 
     pdata = (struct KryptCharacterAnimProcPdata*)pdata_of_proc(aproc);
     if (pdata != 0) {
-        obj = MK_HDR_LIVE(pdata->obj, pdata->obj_instance);
+        obj = MK_LIVE(pdata->obj.obj, pdata->obj.instance);
         if (obj != 0) {
             obj->flags.pin_animation = 0;
-            obj->pos.value.x = position->x;
-            obj->pos.value.y = position->y;
-            obj->pos.value.z = position->z;
+            GX_VECT_COPY(&obj->pos.value, position);
             update_mkobj(obj);
         }
     }
@@ -2843,10 +2820,10 @@ void set_krypt_character_angle(float angle) {
 
     pdata = (struct KryptCharacterAnimProcPdata*)pdata_of_proc(aproc);
     if (pdata != 0) {
-        obj = MK_HDR_LIVE(pdata->obj, pdata->obj_instance);
+        obj = MK_LIVE(pdata->obj.obj, pdata->obj.instance);
         if (obj != 0) {
             obj->flags.pin_animation = 0;
-            obj->ang.y = angle;
+            obj->ang.value.y = angle;
             update_mkobj(obj);
         }
     }
@@ -2857,7 +2834,7 @@ void set_krypt_character_previous_root_angle(float angle) {
 
     pdata = (struct KryptCharacterAnimProcPdata*)pdata_of_proc(aproc);
     if (pdata != 0) {
-        obj = MK_HDR_LIVE(pdata->obj, pdata->obj_instance);
+        obj = MK_LIVE(pdata->obj.obj, pdata->obj.instance);
         if (obj != 0) {
             obj->bone_angle_68 = angle;
             update_mkobj(obj);
@@ -2897,7 +2874,7 @@ void* get_krypt_character_obj(void) {
         return 0;
     }
 
-    obj = MK_HDR_LIVE(pdata->obj, pdata->obj_instance);
+    obj = MK_LIVE(pdata->obj.obj, pdata->obj.instance);
     if (obj != 0) {
         return obj;
     }
@@ -3099,8 +3076,8 @@ void create_fullscreen_gallery_image_list(GVTexturePair out, int count) {
         entry = &coffin_data[coffin];
         text = put_bio_text(entry->unlock_or_movie, entry->kontent_type != 0xD);
         if (text != 0) {
-            kontent_pdata->bio_text = text;
-            kontent_pdata->bio_text_instance = text->instance;
+            MK_LATCH_SET(
+                kontent_pdata->bio_text.object, kontent_pdata->bio_text.instance, text);
         }
     }
 }
@@ -3135,20 +3112,20 @@ void get_gallery_page_number_string(char* out) {
 void kill_kontent_bio_text(void) {
     StringObj* text;
 
-    text = MK_LIVE(kontent_pdata->bio_text, kontent_pdata->bio_text_instance);
+    text = MK_LIVE(kontent_pdata->bio_text.object, kontent_pdata->bio_text.instance);
     if (text != 0) {
-        if (text->instance != 0) {
-            text->typed_vtbl->destroy(text);
+        if (text->hdr.instance != 0) {
+            text->hdr.vtbl->destroy(&text->hdr);
         }
-        kontent_pdata->bio_text = 0;
-        kontent_pdata->bio_text_instance = 0;
+        kontent_pdata->bio_text.object = 0;
+        kontent_pdata->bio_text.instance = 0;
     }
 }
 
 void unhide_kontent_bio_text(void) {
     StringObj* text;
 
-    text = MK_LIVE(kontent_pdata->bio_text, kontent_pdata->bio_text_instance);
+    text = MK_LIVE(kontent_pdata->bio_text.object, kontent_pdata->bio_text.instance);
     if (text != 0) {
         unhide_string_obj(text);
     }
@@ -3157,7 +3134,7 @@ void unhide_kontent_bio_text(void) {
 void hide_kontent_bio_text(void) {
     StringObj* text;
 
-    text = MK_LIVE(kontent_pdata->bio_text, kontent_pdata->bio_text_instance);
+    text = MK_LIVE(kontent_pdata->bio_text.object, kontent_pdata->bio_text.instance);
     if (text != 0) {
         hide_string_obj(text);
     }

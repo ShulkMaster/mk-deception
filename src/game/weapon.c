@@ -19,6 +19,8 @@
 #include "game/plyr.h"
 #include "game/moves.h"
 #include "game/fatality.h"
+#include "game/vect_macros.h"
+#include "game/latches.h"
 #include "runtime/cam.h"
 
 #ifdef VERSION_GQNE5D
@@ -75,7 +77,7 @@ static inline void set_alt_costume_weapon_zbias(
         return;
     }
     if (player->character_id == 0xA &&
-        player->plyr_info->flags_14_bits.alternate_costume) {
+        player->plyr_info->flags.alternate_costume) {
         obj_create_sobjs(weapon);
         material = obj_find_material_by_id(weapon, 1);
         if (material != 0) {
@@ -145,7 +147,7 @@ static inline MkObj* load_goro_reflection_inline(
     }
     if (definition->bone_tags == 0) {
         if (reflection->hdr.instance != 0) {
-            reflection->hdr.typed_vtbl->destroy(&reflection->hdr);
+            reflection->hdr.vtbl->destroy(&reflection->hdr);
         }
         return 0;
     }
@@ -153,7 +155,7 @@ static inline MkObj* load_goro_reflection_inline(
     SetupShadowPlayerPipeline(reflection->clumps[0]);
     if (build_bones_tbl(reflection, definition->bone_tags) == 0) {
         if (reflection->hdr.instance != 0) {
-            reflection->hdr.typed_vtbl->destroy(&reflection->hdr);
+            reflection->hdr.vtbl->destroy(&reflection->hdr);
         }
         return 0;
     }
@@ -180,16 +182,19 @@ void mks_start_goro_xtra_weapons(void) {
     weapon = load_goro_weapon_inline(
         &goro_gauntlets_weapon_desc_lr, plyr_obj);
     if (weapon != 0) {
-        style->mirror_slots.weapon[2].primary.obj = weapon;
-        style->mirror_slots.weapon[2].primary.instance = weapon->hdr.instance;
+        MK_LATCH_SET(
+            style->mirror_slots.weapon[2].primary.obj,
+            style->mirror_slots.weapon[2].primary.instance,
+            weapon);
         mk_insert(&weapon->hdr, &style->cmo->pdata_list);
 
         reflection = load_goro_reflection_inline(
             &goro_gauntlets_weapon_desc_lr, plyr_obj);
         if (reflection != 0) {
-            style->mirror_slots.weapon[2].mirror.obj = reflection;
-            style->mirror_slots.weapon[2].mirror.instance =
-                reflection->hdr.instance;
+            MK_LATCH_SET(
+                style->mirror_slots.weapon[2].mirror.obj,
+                style->mirror_slots.weapon[2].mirror.instance,
+                reflection);
             mk_insert(&reflection->hdr, &style->cmo->pdata_list);
             obj_create_sobjs(reflection);
             sobj_set_priority(obj_first_sobj(reflection), 6);
@@ -199,16 +204,19 @@ void mks_start_goro_xtra_weapons(void) {
     weapon = load_goro_weapon_inline(
         &goro_gauntlets_weapon_desc_ll, plyr_obj);
     if (weapon != 0) {
-        style->mirror_slots.weapon[3].primary.obj = weapon;
-        style->mirror_slots.weapon[3].primary.instance = weapon->hdr.instance;
+        MK_LATCH_SET(
+            style->mirror_slots.weapon[3].primary.obj,
+            style->mirror_slots.weapon[3].primary.instance,
+            weapon);
         mk_insert(&weapon->hdr, &style->cmo->pdata_list);
 
         reflection = load_goro_reflection_inline(
             &goro_gauntlets_weapon_desc_ll, plyr_obj);
         if (reflection != 0) {
-            style->mirror_slots.weapon[3].mirror.obj = reflection;
-            style->mirror_slots.weapon[3].mirror.instance =
-                reflection->hdr.instance;
+            MK_LATCH_SET(
+                style->mirror_slots.weapon[3].mirror.obj,
+                style->mirror_slots.weapon[3].mirror.instance,
+                reflection);
             mk_insert(&reflection->hdr, &style->cmo->pdata_list);
             obj_create_sobjs(reflection);
             sobj_set_priority(obj_first_sobj(reflection), 6);
@@ -264,34 +272,30 @@ void unimpale_victim(PlyrPdata* victim) {
     }
 }
 
-static void impale_victim(PlyrPdata* victim, MkObj* weapon,
-                          WeaponImpaleData* impale) {
+static void impale_victim(
+    int reset_bones, PlyrPdata* victim, MkObjRef* impaled_item,
+    BoneMatcherLatch* item_matcher, MkObj* weapon, WeaponImpaleData* impale) {
     MkObj* victim_object;
     BoneMatcherState* attachment;
 
-    if (impale->bone_index > 0) {
-        victim_object = MK_HDR_LIVE(victim->tracked_obj.obj,
-                                    victim->tracked_obj.instance);
-        if (victim_object != 0) {
-            mkobj_zero_bone_rots(weapon);
-            update_bone_hierarchy(weapon != 0 ? as_mkhdr(&weapon->hdr) : 0);
-            if (plyr_obj_item_grab(
-                    victim, &victim->impaled_item_a,
-                    &victim->impaled_item_a_secondary, weapon,
-                    impale->bone_index, &impale->position,
-                    &impale->child_offset, &impale->rotation, 0) != 0) {
-                attachment = MK_HDR_LIVE(
-                    victim->impaled_item_a_secondary.matcher,
-                    victim->impaled_item_a_secondary.instance);
-                if (attachment != 0) {
-                    attachment->blend_ticks = 5.0f;
-                }
-                start_gusher(
-                    heart_beat, victim, victim_object,
-                    impale->bone_index, &impale->position,
-                    &impale->gusher_direction);
-            }
+    victim_object = MK_LIVE(victim->tracked_obj.obj, victim->tracked_obj.instance);
+    if (victim_object == 0) {
+        return;
+    }
+    if (reset_bones != 0) {
+        mkobj_zero_bone_rots(weapon);
+        update_bone_hierarchy(weapon != 0 ? as_mkhdr(&weapon->hdr) : 0);
+    }
+    if (plyr_obj_item_grab(
+            victim, impaled_item, item_matcher, weapon, impale->bone_index,
+            &impale->position, &impale->child_offset, &impale->rotation, 0) != 0) {
+        attachment = MK_LIVE(item_matcher->matcher, item_matcher->instance);
+        if (attachment != 0) {
+            attachment->blend_ticks = 5.0f;
         }
+        start_gusher(
+            heart_beat, victim, victim_object, impale->bone_index,
+            &impale->position, &impale->gusher_direction);
     }
 }
 
@@ -314,11 +318,19 @@ void player_impale(MkObj* weapon, MkObj* second_weapon) {
     }
 
     plyr_weapon_trail_hide(plyr_pdata->mirror_slots);
-    impale_victim(victim, weapon, impale);
+    if (impale->bone_index > 0) {
+        impale_victim(
+            1, victim, &victim->impaled_item_a,
+            &victim->impaled_item_a_secondary, weapon, impale);
+    }
 
     if (second_weapon != 0) {
-        impale_victim(victim, second_weapon,
-                      second_weapon->weapon_definition->impale_data);
+        impale = second_weapon->weapon_definition->impale_data;
+        if (impale->bone_index > 0) {
+            impale_victim(
+                1, victim, &victim->impaled_item_a,
+                &victim->impaled_item_a_secondary, second_weapon, impale);
+        }
     }
 
     advance_my_moveset();
@@ -334,9 +346,7 @@ void player_impale(MkObj* weapon, MkObj* second_weapon) {
 
 void get_weapon_collision_def(MkObj* object, WeaponCollisionDef* collision) {
     collision->radius = object->weapon_definition->collision.radius;
-    collision->offset.x = object->weapon_definition->collision.offset.x;
-    collision->offset.y = object->weapon_definition->collision.offset.y;
-    collision->offset.z = object->weapon_definition->collision.offset.z;
+    GX_VECT_COPY(&collision->offset, &object->weapon_definition->collision.offset);
 }
 
 static inline MkObj* weapon_latch_object(MkObjRef* latch) {
@@ -355,9 +365,9 @@ static inline MkObj* weapon_latch_object(MkObjRef* latch) {
 static void mkobj_show_weapon_trail(MkObj* trail) {
     MkProc* fade_proc;
 
-    if (MK_HDR_LIVE((MkObj*)trail->parent_hdr, trail->parent_inst) == 0) {
+    if (MK_LIVE((MkObj*)trail->parent.hdr, trail->parent.instance) == 0) {
         if (trail->hdr.instance != 0) {
-            trail->hdr.typed_vtbl->destroy(&trail->hdr);
+            trail->hdr.vtbl->destroy(&trail->hdr);
         }
     } else {
         if (!trail->flags.hidden) {
@@ -388,14 +398,14 @@ static void _weapon_trail_show(MkObj* weapon) {
 
 void plyr_weapon_trail_show(PlyrMirrorSlots* slots) {
     if (slots != 0) {
-        _weapon_trail_show(MK_HDR_LIVE(slots->weapon[0].primary.obj,
+        _weapon_trail_show(MK_LIVE(slots->weapon[0].primary.obj,
                                        slots->weapon[0].primary.instance));
-        _weapon_trail_show(MK_HDR_LIVE(slots->weapon[1].primary.obj,
+        _weapon_trail_show(MK_LIVE(slots->weapon[1].primary.obj,
                                        slots->weapon[1].primary.instance));
 #ifdef VERSION_GQNE5D
-        _weapon_trail_show(MK_HDR_LIVE(slots->weapon[2].primary.obj,
+        _weapon_trail_show(MK_LIVE(slots->weapon[2].primary.obj,
                                        slots->weapon[2].primary.instance));
-        _weapon_trail_show(MK_HDR_LIVE(slots->weapon[3].primary.obj,
+        _weapon_trail_show(MK_LIVE(slots->weapon[3].primary.obj,
                                        slots->weapon[3].primary.instance));
 #endif
     }
@@ -555,28 +565,28 @@ static int plyr_obj_item_grab(PlyrPdata* player,
     BoneMatcherState* matcher;
 
     matcher = 0;
-    player_object = MK_HDR_LIVE(
+    player_object = MK_LIVE(
         player->tracked_obj.obj, player->tracked_obj.instance);
     if (player_object == 0) {
         return 0;
     }
 
-    current_item = MK_HDR_LIVE(item_latch->obj, item_latch->instance);
+    current_item = MK_LIVE(item_latch->obj, item_latch->instance);
     if (current_item == item) {
         plyr_obj_item_release(player, item_latch, secondary_latch);
     } else {
         plyr_obj_item_release(player, item_latch, secondary_latch);
     }
 
-    item->parent_hdr = &player_object->hdr;
-    item->parent_inst = player_object->hdr.instance;
+    item->parent.hdr = &player_object->hdr;
+    item->parent.instance = player_object->hdr.instance;
     bone = item->bones[item->fallback_bone_index];
     bone_matrix = bone->parent_matrix;
     bone_matrix->pos.z = 0.0f;
     bone_matrix->pos.y = 0.0f;
     bone_matrix->pos.x = 0.0f;
     ZYX_angles_to_MKMATRIX(rotation, bone_matrix);
-    RtQuatConvertFromMatrix(&bone->rotation, bone_matrix);
+    RtQuatConvertFromMatrix(&bone->rotations[0], bone_matrix);
 
     if (insert_at_head) {
         mk_insert(&item->hdr, &player_object->list_44);
@@ -587,7 +597,7 @@ static int plyr_obj_item_grab(PlyrPdata* player,
     }
 
     if (secondary_latch != 0) {
-        matcher = MK_HDR_LIVE(secondary_latch->matcher, secondary_latch->instance);
+        matcher = MK_LIVE(secondary_latch->matcher, secondary_latch->instance);
     }
     if (matcher == 0) {
         matcher = start_bone_matcher(
@@ -595,18 +605,10 @@ static int plyr_obj_item_grab(PlyrPdata* player,
     }
     if (matcher != 0) {
         mk_insert(&matcher->hdr, &item->child_list);
-        matcher->parent_offset.x = position->x;
-        matcher->parent_offset.y = position->y;
-        matcher->parent_offset.z = position->z;
-        matcher->child_offset.x = child_offset->x;
-        matcher->child_offset.y = child_offset->y;
-        matcher->child_offset.z = child_offset->z;
-        matcher->parent_translation.x = child_offset->x;
-        matcher->parent_translation.y = child_offset->y;
-        matcher->parent_translation.z = child_offset->z;
-        matcher->mirrored_parent_translation.x = child_offset->x;
-        matcher->mirrored_parent_translation.y = child_offset->y;
-        matcher->mirrored_parent_translation.z = child_offset->z;
+        GX_VECT_COPY(&matcher->parent_offset, position);
+        GX_VECT_COPY(&matcher->child_offset, child_offset);
+        GX_VECT_COPY(&matcher->parent_translation, child_offset);
+        GX_VECT_COPY(&matcher->mirrored_parent_translation, child_offset);
         matcher->mirrored_parent_translation.x *= -1.0f;
         if (insert_at_head) {
             matcher->flags.inactive = 0;
@@ -619,13 +621,11 @@ static int plyr_obj_item_grab(PlyrPdata* player,
         }
 
         if (secondary_latch != 0) {
-            secondary_latch->matcher = matcher;
-            secondary_latch->instance = matcher->hdr.instance;
+            MK_LATCH_SET(secondary_latch->matcher, secondary_latch->instance, matcher);
         } else {
             mk_insert(&matcher->hdr, &player->item_links);
         }
-        item_latch->obj = item;
-        item_latch->instance = item->hdr.instance;
+        MK_LATCH_SET(item_latch->obj, item_latch->instance, item);
         return 1;
     }
     return 0;
@@ -643,7 +643,7 @@ static MkHdr* find_bone_matcher_for_obj(MkPtr** list, MkObj* item) {
             } else {
                 if (hdr != 0) {
                     BoneMatcherState* matcher = (BoneMatcherState*)hdr;
-                    if (MK_HDR_LIVE(matcher->child_obj, matcher->child_instance) == item) {
+                    if (MK_LIVE(matcher->child.obj, matcher->child.instance) == item) {
                         return hdr;
                     }
                 }
@@ -662,13 +662,13 @@ static MkObj* plyr_obj_item_release(PlyrPdata* player,
     MkPtr* link_ptr;
     MkPtr* next;
 
-    player_object = MK_HDR_LIVE(
+    player_object = MK_LIVE(
         player->tracked_obj.obj, player->tracked_obj.instance);
     if (player_object == 0) {
         return 0;
     }
 
-    item = MK_HDR_LIVE(item_latch->obj, item_latch->instance);
+    item = MK_LIVE(item_latch->obj, item_latch->instance);
     if (item != 0) {
         MkHdr* object_to_destroy;
 
@@ -679,14 +679,14 @@ static MkObj* plyr_obj_item_release(PlyrPdata* player,
             BoneMatcherState* matcher;
 
             matcher =
-                MK_HDR_LIVE(secondary_latch->matcher, secondary_latch->instance);
+                MK_LIVE(secondary_latch->matcher, secondary_latch->instance);
             object_to_destroy = (MkHdr*)matcher;
         } else {
             object_to_destroy = find_bone_matcher_for_obj(&player->item_links, item);
         }
 
         if (object_to_destroy != 0 && object_to_destroy->instance != 0) {
-            object_to_destroy->typed_vtbl->destroy(object_to_destroy);
+            object_to_destroy->vtbl->destroy(object_to_destroy);
         }
 
         if (mklist_is_valid(&item->child_list)) {
@@ -713,23 +713,23 @@ void plyr_weapon_show(PlyrPdata* player, int show_aux,
         return;
     }
 
-    object = MK_HDR_LIVE(slots->weapon[0].primary.obj,
+    object = MK_LIVE(slots->weapon[0].primary.obj,
                          slots->weapon[0].primary.instance);
     if (object != 0) {
         object->flags.hidden = 0;
     }
-    object = MK_HDR_LIVE(slots->weapon[1].primary.obj,
+    object = MK_LIVE(slots->weapon[1].primary.obj,
                          slots->weapon[1].primary.instance);
     if (object != 0) {
         object->flags.hidden = 0;
     }
 #ifdef VERSION_GQNE5D
-    object = MK_HDR_LIVE(slots->weapon[2].primary.obj,
+    object = MK_LIVE(slots->weapon[2].primary.obj,
                          slots->weapon[2].primary.instance);
     if (object != 0) {
         object->flags.hidden = 0;
     }
-    object = MK_HDR_LIVE(slots->weapon[3].primary.obj,
+    object = MK_LIVE(slots->weapon[3].primary.obj,
                          slots->weapon[3].primary.instance);
     if (object != 0) {
         object->flags.hidden = 0;
@@ -737,10 +737,10 @@ void plyr_weapon_show(PlyrPdata* player, int show_aux,
 #endif
 
     if (player->character_id == 0x12) {
-        object = MK_HDR_LIVE(
+        object = MK_LIVE(
             player->tracked_obj.obj, player->tracked_obj.instance);
         if (object != 0) {
-            if (player->plyr_info->flags_14_bits.alternate_costume) {
+            if (player->plyr_info->flags.alternate_costume) {
                 obj_hide_material_by_id(object, 0x83);
                 obj_hide_material_by_id(object, 0x65);
             } else {
@@ -751,12 +751,12 @@ void plyr_weapon_show(PlyrPdata* player, int show_aux,
     }
 
     if (show_aux) {
-        object = MK_HDR_LIVE(player->aux_weapon_latch.obj,
+        object = MK_LIVE(player->aux_weapon_latch.obj,
                              player->aux_weapon_latch.instance);
         if (object != 0) {
             object->flags.hidden = 0;
         }
-        object = MK_HDR_LIVE(player->mirror_obj.obj, player->mirror_obj.instance);
+        object = MK_LIVE(player->mirror_obj.obj, player->mirror_obj.instance);
         if (object != 0) {
             object->flags.hidden = 0;
         }
@@ -764,12 +764,12 @@ void plyr_weapon_show(PlyrPdata* player, int show_aux,
 
     if (g_game_info.section != 0 &&
         (g_game_info.section->flags70 & 8) != 0) {
-        object = MK_HDR_LIVE(slots->weapon[0].mirror.obj,
+        object = MK_LIVE(slots->weapon[0].mirror.obj,
                              slots->weapon[0].mirror.instance);
         if (object != 0) {
             object->flags.hidden = 0;
         }
-        object = MK_HDR_LIVE(slots->weapon[1].mirror.obj,
+        object = MK_LIVE(slots->weapon[1].mirror.obj,
                              slots->weapon[1].mirror.instance);
         if (object != 0) {
             object->flags.hidden = 0;
@@ -785,26 +785,26 @@ void plyr_weapon_hide(PlyrPdata* player, int show_aux,
         return;
     }
 
-    object = MK_HDR_LIVE(slots->weapon[0].primary.obj,
+    object = MK_LIVE(slots->weapon[0].primary.obj,
                          slots->weapon[0].primary.instance);
     if (object != 0) {
         object->flags.hidden = 1;
         plyr_weapon_trail_hide(slots);
     }
-    object = MK_HDR_LIVE(slots->weapon[1].primary.obj,
+    object = MK_LIVE(slots->weapon[1].primary.obj,
                          slots->weapon[1].primary.instance);
     if (object != 0) {
         object->flags.hidden = 1;
         plyr_weapon_trail_hide(slots);
     }
 #ifdef VERSION_GQNE5D
-    object = MK_HDR_LIVE(slots->weapon[2].primary.obj,
+    object = MK_LIVE(slots->weapon[2].primary.obj,
                          slots->weapon[2].primary.instance);
     if (object != 0) {
         object->flags.hidden = 1;
         plyr_weapon_trail_hide(slots);
     }
-    object = MK_HDR_LIVE(slots->weapon[3].primary.obj,
+    object = MK_LIVE(slots->weapon[3].primary.obj,
                          slots->weapon[3].primary.instance);
     if (object != 0) {
         object->flags.hidden = 1;
@@ -813,10 +813,10 @@ void plyr_weapon_hide(PlyrPdata* player, int show_aux,
 #endif
 
     if (player->character_id == 0x12) {
-        object = MK_HDR_LIVE(
+        object = MK_LIVE(
             player->tracked_obj.obj, player->tracked_obj.instance);
         if (object != 0) {
-            if (player->plyr_info->flags_14_bits.alternate_costume) {
+            if (player->plyr_info->flags.alternate_costume) {
                 obj_unhide_material_by_id(object, 0x83);
                 obj_unhide_material_by_id(object, 0x65);
             } else {
@@ -827,22 +827,22 @@ void plyr_weapon_hide(PlyrPdata* player, int show_aux,
     }
 
     if (show_aux) {
-        object = MK_HDR_LIVE(player->aux_weapon_latch.obj,
+        object = MK_LIVE(player->aux_weapon_latch.obj,
                              player->aux_weapon_latch.instance);
         if (object != 0) {
             object->flags.hidden = 0;
         }
-        object = MK_HDR_LIVE(player->mirror_obj.obj, player->mirror_obj.instance);
+        object = MK_LIVE(player->mirror_obj.obj, player->mirror_obj.instance);
         if (object != 0) {
             object->flags.hidden = 0;
         }
     }
 
-    object = MK_HDR_LIVE(slots->weapon[0].mirror.obj, slots->weapon[0].mirror.instance);
+    object = MK_LIVE(slots->weapon[0].mirror.obj, slots->weapon[0].mirror.instance);
     if (object != 0) {
         object->flags.hidden = 1;
     }
-    object = MK_HDR_LIVE(slots->weapon[1].mirror.obj, slots->weapon[1].mirror.instance);
+    object = MK_LIVE(slots->weapon[1].mirror.obj, slots->weapon[1].mirror.instance);
     if (object != 0) {
         object->flags.hidden = 1;
     }
@@ -852,20 +852,20 @@ void plyr_match_weapon_flip_to_obj_flip(PlyrPdata* player) {
     MkObj* player_object;
     MkObj* weapon_object;
 
-    player_object = MK_HDR_LIVE(
+    player_object = MK_LIVE(
         player->tracked_obj.obj, player->tracked_obj.instance);
     if (player_object == 0) {
         return;
     }
 
-    weapon_object = MK_HDR_LIVE(
+    weapon_object = MK_LIVE(
         player->mirror_slots->weapon[0].primary.obj,
         player->mirror_slots->weapon[0].primary.instance);
     if (weapon_object != 0) {
         weapon_object->flags.bit0A_6 =
             player_object->flags.bit0A_6;
     }
-    weapon_object = MK_HDR_LIVE(
+    weapon_object = MK_LIVE(
         player->mirror_slots->weapon[1].primary.obj,
         player->mirror_slots->weapon[1].primary.instance);
     if (weapon_object != 0) {
@@ -873,14 +873,14 @@ void plyr_match_weapon_flip_to_obj_flip(PlyrPdata* player) {
             player_object->flags.bit0A_6;
     }
 #ifdef VERSION_GQNE5D
-    weapon_object = MK_HDR_LIVE(
+    weapon_object = MK_LIVE(
         player->mirror_slots->weapon[2].primary.obj,
         player->mirror_slots->weapon[2].primary.instance);
     if (weapon_object != 0) {
         weapon_object->flags.bit0A_6 =
             player_object->flags.bit0A_6;
     }
-    weapon_object = MK_HDR_LIVE(
+    weapon_object = MK_LIVE(
         player->mirror_slots->weapon[3].primary.obj,
         player->mirror_slots->weapon[3].primary.instance);
     if (weapon_object != 0) {
@@ -917,7 +917,7 @@ void mkobj_update_weapon_trail(MkHdr* hdr) {
     MKMATRIX rotation_matrix;
     int map_index;
 
-    weapon = MK_HDR_LIVE((MkObj*)trail_model->parent_hdr, trail_model->parent_inst);
+    weapon = MK_LIVE((MkObj*)trail_model->parent.hdr, trail_model->parent.instance);
     if (weapon == 0 || weapon->weapon_definition == 0 ||
         trail_model->weapon_definition == 0) {
         goto invalid_trail;
@@ -977,16 +977,12 @@ void mkobj_update_weapon_trail(MkHdr* hdr) {
                        sizeof(*child_matrix));
                 trail_cache = &trail_bone->trail_matrix;
 #ifdef VERSION_GQNE5D
-                child_matrix->pos.x -= displacement.x;
-                child_matrix->pos.y -= displacement.y;
-                child_matrix->pos.z -= displacement.z;
+                GX_VECT_SUB(&child_matrix->pos, &child_matrix->pos, &displacement);
 #endif
                 memcpy(trail_cache, trail_bone->parent_matrix,
                        sizeof(*trail_cache));
 #ifdef VERSION_GQNE5D
-                trail_cache->pos.x -= displacement.x;
-                trail_cache->pos.y -= displacement.y;
-                trail_cache->pos.z -= displacement.z;
+                GX_VECT_SUB(&trail_cache->pos, &trail_cache->pos, &displacement);
 #endif
             } while (!trail_bone->flags.transform_parented);
 
@@ -1026,7 +1022,7 @@ void mkobj_update_weapon_trail(MkHdr* hdr) {
 
     invalid_trail:
     if (trail_model->hdr.instance != 0) {
-        trail_model->hdr.typed_vtbl->destroy(&trail_model->hdr);
+        trail_model->hdr.vtbl->destroy(&trail_model->hdr);
     }
 }
 
@@ -1078,8 +1074,8 @@ static void start_weapon_trail(MkObj* weapon, MkObj* trail_model) {
     }
 
     mk_insert(&trail_model->hdr, &weapon_trail_mkobj_list);
-    trail_model->parent_hdr = &weapon->hdr;
-    trail_model->parent_inst = weapon->hdr.instance;
+    trail_model->parent.hdr = &weapon->hdr;
+    trail_model->parent.instance = weapon->hdr.instance;
     mk_insert(&trail_model->hdr, &weapon->list_44);
     mk_insert(&trail_model->hdr, &weapon->child_list);
     trail_model->weapon_definition = weapon->weapon_definition;
@@ -1117,7 +1113,7 @@ static void start_weapon_trail(MkObj* weapon, MkObj* trail_model) {
 
 fail:
     if (trail_model->hdr.instance != 0) {
-        trail_model->hdr.typed_vtbl->destroy(&trail_model->hdr);
+        trail_model->hdr.vtbl->destroy(&trail_model->hdr);
     }
 }
 
@@ -1182,7 +1178,7 @@ static MkObj* load_weapon_reflection_common(
     WeaponDefinition* definition, MkObj* reflection) {
     if (definition->bone_tags == 0) {
         if (reflection->hdr.instance != 0) {
-            reflection->hdr.typed_vtbl->destroy(&reflection->hdr);
+            reflection->hdr.vtbl->destroy(&reflection->hdr);
         }
         return 0;
     }
@@ -1190,7 +1186,7 @@ static MkObj* load_weapon_reflection_common(
     SetupShadowPlayerPipeline(reflection->clumps[0]);
     if (build_bones_tbl(reflection, definition->bone_tags) == 0) {
         if (reflection->hdr.instance != 0) {
-            reflection->hdr.typed_vtbl->destroy(&reflection->hdr);
+            reflection->hdr.vtbl->destroy(&reflection->hdr);
         }
         return 0;
     }

@@ -18,6 +18,7 @@
 #include "rw/rwvector.h"
 #include "math/gxMath.h"
 #include "game/gcspecskin.h"
+#include "game/vect_macros.h"
 #include "runtime/mk_plugins.h"
 
 struct SpecWorld {
@@ -417,9 +418,7 @@ static RpAtomic* GCSpecSkinLighting(
             atomic_ltm = RwFrameGetLTM(atomic->object.parent);
             light_ltm = RwFrameGetLTM(rpLightParentFrame(pPointLight1));
             point1 = pPointLight1;
-            point1_delta.x = light_ltm->pos.x - atomic_ltm->pos.x;
-            point1_delta.y = light_ltm->pos.y - atomic_ltm->pos.y;
-            point1_delta.z = light_ltm->pos.z - atomic_ltm->pos.z;
+            GX_VECT_SUB(&point1_delta, &light_ltm->pos, &atomic_ltm->pos);
             spec_point_metrics(
                 &point1_distance_sq, &point1_radius, &point1_delta, point1);
             point1_dist = point1_delta.x * point1_delta.x +
@@ -428,9 +427,7 @@ static RpAtomic* GCSpecSkinLighting(
             if (pPointLight2 != 0) {
                 light_ltm = RwFrameGetLTM(rpLightParentFrame(pPointLight2));
                 point2 = pPointLight2;
-                point2_delta.x = light_ltm->pos.x - atomic_ltm->pos.x;
-                point2_delta.y = light_ltm->pos.y - atomic_ltm->pos.y;
-                point2_delta.z = light_ltm->pos.z - atomic_ltm->pos.z;
+                GX_VECT_SUB(&point2_delta, &light_ltm->pos, &atomic_ltm->pos);
                 spec_point_metrics(
                     &point2_distance_sq, &point2_radius, &point2_delta, point2);
                 point2_dist = point2_delta.x * point2_delta.x +

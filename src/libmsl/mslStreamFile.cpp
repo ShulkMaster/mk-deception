@@ -2,15 +2,8 @@
 #include "msl/mslStreamFile_internal.h"
 #include "dolphin/os.h"
 #include "runtime/cstring.h"
+#include "msl/listpool.h"
 #include "msl/mslsupport.h"
-
-union mslDSB_RequestHandle {
-    unsigned int value;
-    struct {
-        unsigned short index;
-        unsigned short generation;
-    } parts;
-};
 
 struct mslDSB_PendingAsyncRead;
 
@@ -42,7 +35,7 @@ struct mslDSB_PendingAsyncRead {
     unsigned char final_issued;
     unsigned char error;
     int active_reads;
-    mslDSB_RequestHandle handle;
+    ListNodeId handle;
     mslStreamFileCallback callback;
     void* callback_data;
 
@@ -121,7 +114,7 @@ static void DSB_PAR_reset_values(mslDSB_PendingAsyncRead* request) {
 
 static mslDSB_PendingAsyncRead* DSP_PAR_convert_handle_to_request(
     unsigned long handle) {
-    mslDSB_RequestHandle value;
+    ListNodeId value;
     int index;
     mslDSB_PendingAsyncRead* request;
 

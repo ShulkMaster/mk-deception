@@ -29,7 +29,7 @@ static inline MkxRpLight* probe_mkx(MkHdr* hdr) {
 
     ok = 0;
     if (hdr != 0) {
-        if (hdr->light_vtbl->destroy == vdestroy_mkx_rplight) {
+        if (hdr->vtbl->destroy == vdestroy_mkx_rplight) {
             ok = 1;
         }
     }
@@ -44,7 +44,7 @@ static MkxRpLight* fetch_light_associated_with_obj(MkObj* obj)
     unsigned int index;
     for (index = 0; index < 2; ++index) {
         MkxRpLight* entry = fetch_light(&point_light_list, 2, index);
-        if (entry != 0 && MK_HDR_LIVE(entry->obj, entry->obj_instance) == obj) {
+        if (entry != 0 && MK_LIVE(entry->object.obj, entry->object.instance) == obj) {
             return entry;
         }
     }
@@ -136,9 +136,9 @@ RpLight* create_soft_spot_light(MkObj* parent, struct LightDefSpot* def) {
     mkobj->pos.value.x = def->position.x;
     mkobj->pos.value.y = def->position.y;
     mkobj->pos.value.z = def->position.z;
-    mkobj->ang_row.value.x = def->angles.x;
-    mkobj->ang_row.value.y = def->angles.y;
-    mkobj->ang_row.value.z = def->angles.z;
+    mkobj->ang.value.x = def->angles.x;
+    mkobj->ang.value.y = def->angles.y;
+    mkobj->ang.value.z = def->angles.z;
     insert_fgnd_mkobj(mkobj);
     update_mkobj(mkobj);
     RpWorldAddLight(World, light);
@@ -175,9 +175,9 @@ RpLight* create_spot_light(MkObj* parent, struct LightDefSpot* def) {
         mkobj->pos.value.x = def->position.x;
         mkobj->pos.value.y = def->position.y;
         mkobj->pos.value.z = def->position.z;
-        mkobj->ang_row.value.x = def->angles.x;
-        mkobj->ang_row.value.y = def->angles.y;
-        mkobj->ang_row.value.z = def->angles.z;
+        mkobj->ang.value.x = def->angles.x;
+        mkobj->ang.value.y = def->angles.y;
+        mkobj->ang.value.z = def->angles.z;
         insert_fgnd_mkobj(mkobj);
         update_mkobj(mkobj);
         RpWorldAddLight(World, light);
@@ -304,12 +304,12 @@ void load_back_in_lights(LightDef** defs, MkPtr** list) {
                 }
                 spotIndex++;
                 restore_light_world(spot_light, def);
-                obj = MK_HDR_LIVE(entry->obj, entry->obj_instance);
+                obj = MK_LIVE(entry->object.obj, entry->object.instance);
                 if (obj != 0) {
                     directional = (const struct LightDefDirectional*)def;
-                    obj->ang.x = directional->angles.x;
-                    obj->ang.y = directional->angles.y;
-                    obj->ang.z = directional->angles.z;
+                    obj->ang.value.x = directional->angles.x;
+                    obj->ang.value.y = directional->angles.y;
+                    obj->ang.value.z = directional->angles.z;
                     update_mkobj(obj);
                 }
                 break;
@@ -474,13 +474,13 @@ MkObj* load_light(LightDef* def, MkPtr** list, MkObj* parent) {
         }
         if (count > 1) {
             headMkx = MKX_RPLIGHT_FROM_HDR(point_light_list->hdr);
-            if (MK_HDR_LIVE(headMkx->obj, headMkx->obj_instance) != 0) {
-                MkObj* owner = headMkx->obj;
+            if (MK_LIVE(headMkx->object.obj, headMkx->object.instance) != 0) {
+                MkObj* owner = headMkx->object.obj;
                 if (owner->hdr.instance != 0) {
-                    owner->hdr.typed_vtbl->destroy(&owner->hdr);
+                    owner->hdr.vtbl->destroy(&owner->hdr);
                 }
-                headMkx->obj = 0;
-                headMkx->obj_instance = 0;
+                headMkx->object.obj = 0;
+                headMkx->object.instance = 0;
             }
         }
         if (parent == 0) {
@@ -554,9 +554,9 @@ MkObj* load_light(LightDef* def, MkPtr** list, MkObj* parent) {
         mkobj->flags.angular_velocity_enabled = 1;
         if (parent == 0) {
             directional = (struct LightDefDirectional*)def;
-            mkobj->ang_row.value.x = directional->angles.x;
-            mkobj->ang_row.value.y = directional->angles.y;
-            mkobj->ang_row.value.z = directional->angles.z;
+            mkobj->ang.value.x = directional->angles.x;
+            mkobj->ang.value.y = directional->angles.y;
+            mkobj->ang.value.z = directional->angles.z;
             insert_fgnd_mkobj(mkobj);
             update_mkobj(mkobj);
         }
@@ -583,7 +583,7 @@ MkObj* load_light(LightDef* def, MkPtr** list, MkObj* parent) {
 failed:
     if (mkobj != 0 && parent == 0) {
         if (mkobj->hdr.instance != 0) {
-            mkobj->hdr.typed_vtbl->destroy(&mkobj->hdr);
+            mkobj->hdr.vtbl->destroy(&mkobj->hdr);
         }
         mkobj = 0;
     }
@@ -606,11 +606,11 @@ created:
                 if (mkobj == 0) {
                     goto failed;
                 }
-                ((MkxRpLight*)lp)->obj = 0;
-                ((MkxRpLight*)lp)->obj_instance = 0;
+                ((MkxRpLight*)lp)->object.obj = 0;
+                ((MkxRpLight*)lp)->object.instance = 0;
             }
-            ((MkxRpLight*)lp)->obj = mkobj;
-            ((MkxRpLight*)lp)->obj_instance = mkobj->hdr.instance;
+            ((MkxRpLight*)lp)->object.obj = mkobj;
+            ((MkxRpLight*)lp)->object.instance = mkobj->hdr.instance;
         }
     }
 
@@ -619,8 +619,8 @@ created:
     if (mkobj != 0) {
         if (mkx != 0) {
             mk_insert(&mkx->hdr, &mkobj->child_list);
-            mkx->obj = mkobj;
-            mkx->obj_instance = mkobj->hdr.instance;
+            mkx->object.obj = mkobj;
+            mkx->object.instance = mkobj->hdr.instance;
         } else {
             bind_rplight_to_obj(light, mkobj);
         }
@@ -639,5 +639,5 @@ static void post_light(void) {
 
 static void pre_light(void) {
     light_pdata = MKX_RPLIGHT_FROM_HDR(apdata);
-    light_obj = MK_HDR_LIVE(light_pdata->obj, light_pdata->obj_instance);
+    light_obj = MK_LIVE(light_pdata->object.obj, light_pdata->object.instance);
 }

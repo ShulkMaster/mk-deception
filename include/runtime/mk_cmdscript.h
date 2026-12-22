@@ -107,8 +107,7 @@ typedef enum CmdScriptOp {
 } CmdScriptOp;
 
 typedef struct CmdScript {
-    MkVtable5* vtbl;
-    unsigned int instance;
+    MkHdr hdr;
     ScriptSlot* mko;
     char* func_name;
     int arg_word_count;

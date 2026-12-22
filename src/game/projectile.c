@@ -9,6 +9,8 @@
 #include "game/konquest_missions.h"
 #include "game/pz_moves.h"
 #include "game/reactions.h"
+#include "game/vect_macros.h"
+#include "game/latches.h"
 #include "math/gxVect.h"
 #include "math/gxMath.h"
 #include "math/mk_math.h"
@@ -40,8 +42,7 @@ struct ProjectileFollowerPdata {
 
 struct ProjectileWatchPdata {
     MkHdr hdr;
-    MkObj* object;
-    unsigned int object_instance;
+    MkObjRef object;
     float ticks;
 };
 
@@ -138,9 +139,7 @@ void get_projectile_script_last_pos(Vec* position) {
     struct ProjectileScriptPdata* pdata = (struct ProjectileScriptPdata*)apdata;
 
     if (pdata != 0) {
-        position->x = pdata->last_position.x;
-        position->y = pdata->last_position.y;
-        position->z = pdata->last_position.z;
+        GX_VECT_COPY(position, &pdata->last_position);
     }
 }
 
@@ -148,9 +147,7 @@ void get_projectile_script_velocity(Vec* velocity) {
     struct ProjectileScriptPdata* pdata = (struct ProjectileScriptPdata*)apdata;
 
     if (pdata != 0) {
-        velocity->x = pdata->velocity.x;
-        velocity->y = pdata->velocity.y;
-        velocity->z = pdata->velocity.z;
+        GX_VECT_COPY(velocity, &pdata->velocity);
     }
 }
 
@@ -166,8 +163,8 @@ static void call_projectile_hit_script(struct ProjectilePdata* projectile) {
         projectile->sound_handle = 0;
     }
     if (projectile->flags.bits.hit_script_set) {
-        source = MK_HDR_LIVE(
-            projectile->source_object, projectile->source_object_instance);
+        source = MK_LIVE(
+            projectile->source_object.obj, projectile->source_object.instance);
         if (source != 0) {
             if (source == g_game_info.plyr0.mirror_a) {
                 process = start_projectile_end_script(
@@ -180,14 +177,10 @@ static void call_projectile_hit_script(struct ProjectilePdata* projectile) {
             }
             if (process != 0) {
                 script_data = (struct ProjectileScriptPdata*)pdata_of_proc(process);
-                object = MK_HDR_LIVE(projectile->object, projectile->object_instance);
+                object = MK_LIVE(projectile->object.obj, projectile->object.instance);
                 if (script_data != 0 && object != 0) {
-                    script_data->last_position.x = object->pos.value.x;
-                    script_data->last_position.y = object->pos.value.y;
-                    script_data->last_position.z = object->pos.value.z;
-                    script_data->velocity.x = object->pos_vel.x;
-                    script_data->velocity.y = object->pos_vel.y;
-                    script_data->velocity.z = object->pos_vel.z;
+                    GX_VECT_COPY(&script_data->last_position, &object->pos.value);
+                    GX_VECT_COPY(&script_data->velocity, &object->pos_vel.value);
                 }
             }
         }
@@ -206,8 +199,8 @@ static void call_projectile_block_script(struct ProjectilePdata* projectile) {
         projectile->sound_handle = 0;
     }
     if (projectile->flags.bits.block_script_set) {
-        source = MK_HDR_LIVE(
-            projectile->source_object, projectile->source_object_instance);
+        source = MK_LIVE(
+            projectile->source_object.obj, projectile->source_object.instance);
         if (source != 0) {
             if (source == g_game_info.plyr0.mirror_a) {
                 process = start_projectile_end_script(
@@ -220,14 +213,10 @@ static void call_projectile_block_script(struct ProjectilePdata* projectile) {
             }
             if (process != 0) {
                 script_data = (struct ProjectileScriptPdata*)pdata_of_proc(process);
-                object = MK_HDR_LIVE(projectile->object, projectile->object_instance);
+                object = MK_LIVE(projectile->object.obj, projectile->object.instance);
                 if (script_data != 0 && object != 0) {
-                    script_data->last_position.x = object->pos.value.x;
-                    script_data->last_position.y = object->pos.value.y;
-                    script_data->last_position.z = object->pos.value.z;
-                    script_data->velocity.x = object->pos_vel.x;
-                    script_data->velocity.y = object->pos_vel.y;
-                    script_data->velocity.z = object->pos_vel.z;
+                    GX_VECT_COPY(&script_data->last_position, &object->pos.value);
+                    GX_VECT_COPY(&script_data->velocity, &object->pos_vel.value);
                 }
             }
         }
@@ -246,8 +235,8 @@ static void call_projectile_hit_gnd_script(struct ProjectilePdata* projectile) {
         projectile->sound_handle = 0;
     }
     if (projectile->flags.bits.ground_script_set) {
-        source = MK_HDR_LIVE(
-            projectile->source_object, projectile->source_object_instance);
+        source = MK_LIVE(
+            projectile->source_object.obj, projectile->source_object.instance);
         if (source != 0) {
             if (source == g_game_info.plyr0.mirror_a) {
                 process = start_projectile_end_script(
@@ -260,14 +249,10 @@ static void call_projectile_hit_gnd_script(struct ProjectilePdata* projectile) {
             }
             if (process != 0) {
                 script_data = (struct ProjectileScriptPdata*)pdata_of_proc(process);
-                object = MK_HDR_LIVE(projectile->object, projectile->object_instance);
+                object = MK_LIVE(projectile->object.obj, projectile->object.instance);
                 if (script_data != 0 && object != 0) {
-                    script_data->last_position.x = object->pos.value.x;
-                    script_data->last_position.y = object->pos.value.y;
-                    script_data->last_position.z = object->pos.value.z;
-                    script_data->velocity.x = object->pos_vel.x;
-                    script_data->velocity.y = object->pos_vel.y;
-                    script_data->velocity.z = object->pos_vel.z;
+                    GX_VECT_COPY(&script_data->last_position, &object->pos.value);
+                    GX_VECT_COPY(&script_data->velocity, &object->pos_vel.value);
                 }
             }
         }
@@ -282,8 +267,8 @@ static void call_projectile_end_script(struct ProjectilePdata* projectile) {
 
     projectile->target.impaled_target->his_plyr_pdata->duck_reaction_active = 0;
     if (projectile->flags.bits.end_script_set) {
-        source = MK_HDR_LIVE(
-            projectile->source_object, projectile->source_object_instance);
+        source = MK_LIVE(
+            projectile->source_object.obj, projectile->source_object.instance);
         if (source != 0) {
             if (source == g_game_info.plyr0.mirror_a) {
                 process = start_projectile_end_script(
@@ -296,14 +281,10 @@ static void call_projectile_end_script(struct ProjectilePdata* projectile) {
             }
             if (process != 0) {
                 script_data = (struct ProjectileScriptPdata*)pdata_of_proc(process);
-                object = MK_HDR_LIVE(projectile->object, projectile->object_instance);
+                object = MK_LIVE(projectile->object.obj, projectile->object.instance);
                 if (script_data != 0 && object != 0) {
-                    script_data->last_position.x = object->pos.value.x;
-                    script_data->last_position.y = object->pos.value.y;
-                    script_data->last_position.z = object->pos.value.z;
-                    script_data->velocity.x = object->pos_vel.x;
-                    script_data->velocity.y = object->pos_vel.y;
-                    script_data->velocity.z = object->pos_vel.z;
+                    GX_VECT_COPY(&script_data->last_position, &object->pos.value);
+                    GX_VECT_COPY(&script_data->velocity, &object->pos_vel.value);
                 }
             }
         }
@@ -338,7 +319,7 @@ static float p_projectile_downward(void) {
     float dy;
     float dz;
 
-    object = MK_HDR_LIVE(proj_pdata->object, proj_pdata->object_instance);
+    object = MK_LIVE(proj_pdata->object.obj, proj_pdata->object.instance);
     if (object == 0) {
         aproc->vtbl->jump_sleep(p_projectile_die, 0.0f);
         return 0.0f;
@@ -408,7 +389,7 @@ static float p_projectile_launch_upward(void) {
     MkObj* object;
 
     proj_pdata->target.impaled_target->his_plyr_pdata->duck_reaction_active = 0;
-    object = MK_HDR_LIVE(proj_pdata->object, proj_pdata->object_instance);
+    object = MK_LIVE(proj_pdata->object.obj, proj_pdata->object.instance);
     if (object == 0) {
         aproc->vtbl->jump_sleep(p_projectile_die, 0.0f);
         return 0.0f;
@@ -418,9 +399,7 @@ static float p_projectile_launch_upward(void) {
     if (proj_pdata->max_ticks < 0.0f) {
         object->pos.value.x = proj_pdata->target_position.x;
         object->pos.value.z = proj_pdata->target_position.z;
-        object->pos_vel.x = -1.0f * object->pos_vel.x;
-        object->pos_vel.y = -1.0f * object->pos_vel.y;
-        object->pos_vel.z = -1.0f * object->pos_vel.z;
+        GX_VECT_SCALE(&object->pos_vel.value, &object->pos_vel.value, -1.0f);
         proj_pdata->max_ticks = 300.0f;
         if (proj_pdata->down_sound != 0) {
             snd_req(proj_pdata->down_sound);
@@ -446,7 +425,7 @@ static float p_ground_target_collide(void) {
     MkObj* object;
     MkProc* hold_proc;
 
-    object = MK_HDR_LIVE(proj_pdata->object, proj_pdata->object_instance);
+    object = MK_LIVE(proj_pdata->object.obj, proj_pdata->object.instance);
     if (object == 0) {
         aproc->vtbl->jump_sleep(p_projectile_die, 0.0f);
         return 0.0f;
@@ -496,7 +475,7 @@ static float p_ground_target_collide(void) {
 static float p_ground_target(void) {
     MkObj* object;
 
-    object = MK_HDR_LIVE(proj_pdata->object, proj_pdata->object_instance);
+    object = MK_LIVE(proj_pdata->object.obj, proj_pdata->object.instance);
     if (object == 0) {
         aproc->vtbl->jump_sleep(p_projectile_die, 0.0f);
         return 0.0f;
@@ -521,9 +500,9 @@ static float p_ground_target(void) {
         }
         call_projectile_hit_script(proj_pdata);
 
-        object->pos_vel.z = 0.0f;
-        object->pos_vel.y = 0.0f;
-        object->pos_vel.x = 0.0f;
+        object->pos_vel.value.z = 0.0f;
+        object->pos_vel.value.y = 0.0f;
+        object->pos_vel.value.x = 0.0f;
         proj_pdata->max_ticks = proj_pdata->ground_collision_ticks;
         aproc->vtbl->jump_sleep(p_ground_target_collide, 0.0f);
         return 0.0f;
@@ -534,7 +513,7 @@ static float p_ground_target(void) {
 float p_remote_hit(void) {
     MkObj* object;
 
-    object = MK_HDR_LIVE(proj_pdata->object, proj_pdata->object_instance);
+    object = MK_LIVE(proj_pdata->object.obj, proj_pdata->object.instance);
     if (object == 0) {
         aproc->vtbl->jump_sleep(p_projectile_die, 0.0f);
         return 0.0f;
@@ -562,7 +541,7 @@ static float p_projectile_continue(void) {
     MkObj* target;
     int collision;
 
-    object = MK_HDR_LIVE(proj_pdata->object, proj_pdata->object_instance);
+    object = MK_LIVE(proj_pdata->object.obj, proj_pdata->object.instance);
     if (object != 0) {
         target = proj_pdata->target.impaled_target->his_obj;
         collision = simple_3d_projectile_collision(
@@ -588,7 +567,6 @@ static float p_projectile_handler(void) {
     MkObj* target;
     Vec bone_position;
     float speed;
-    float inverse_length;
     float dx;
     float dz;
     float distance_squared;
@@ -596,14 +574,14 @@ static float p_projectile_handler(void) {
     int collision_result;
     int impale;
 
-    object = MK_HDR_LIVE(proj_pdata->object, proj_pdata->object_instance);
+    object = MK_LIVE(proj_pdata->object.obj, proj_pdata->object.instance);
     if (object != 0) {
         proj_pdata->max_ticks -= game_speed;
         if (!(proj_pdata->max_ticks < 0.0f)) {
             if (proj_pdata->flags.bits.velocity_damping_set) {
-                object->pos_vel.x *= proj_pdata->velocity_damping.x;
-                object->pos_vel.y *= proj_pdata->velocity_damping.y;
-                object->pos_vel.z *= proj_pdata->velocity_damping.z;
+                object->pos_vel.value.x *= proj_pdata->velocity_damping.x;
+                object->pos_vel.value.y *= proj_pdata->velocity_damping.y;
+                object->pos_vel.value.z *= proj_pdata->velocity_damping.z;
             }
             if (proj_pdata->flags.bits.track_2d) {
                 get_bone_world_pos(
@@ -612,21 +590,13 @@ static float p_projectile_handler(void) {
                 dz = proj_pdata->retarget_object->pos.value.z - object->pos.value.z;
                 if (dx * dx + dz * dz < 3.0f) {
                     speed = gxMathFastSqrt(
-                        object->pos_vel.x * object->pos_vel.x +
-                        object->pos_vel.y * object->pos_vel.y +
-                        object->pos_vel.z * object->pos_vel.z);
-                    object->pos_vel.y =
+                        object->pos_vel.value.x * object->pos_vel.value.x +
+                        object->pos_vel.value.y * object->pos_vel.value.y +
+                        object->pos_vel.value.z * object->pos_vel.value.z);
+                    object->pos_vel.value.y =
                         (bone_position.y - object->pos.value.y) / 5.0f;
-                    inverse_length = gxMathFastInvSqrt(
-                        object->pos_vel.x * object->pos_vel.x +
-                        object->pos_vel.y * object->pos_vel.y +
-                        object->pos_vel.z * object->pos_vel.z);
-                    object->pos_vel.x = object->pos_vel.x * inverse_length;
-                    object->pos_vel.y *= inverse_length;
-                    object->pos_vel.z *= inverse_length;
-                    object->pos_vel.x *= speed;
-                    object->pos_vel.y *= speed;
-                    object->pos_vel.z *= speed;
+                    GX_VECT_NORMALIZE(&object->pos_vel.value);
+                    GX_VECT_SCALE(&object->pos_vel.value, &object->pos_vel.value, speed);
                 }
             }
             if (proj_pdata->flags.bits.track_3d) {
@@ -638,19 +608,11 @@ static float p_projectile_handler(void) {
                 if (distance_squared < 0.25f) {
                     proj_pdata->flags.bits.track_3d = 0;
                 } else if (distance_squared < 3.0f) {
-                    speed = gxMathFastSqrt(projectile_length_squared(&object->pos_vel));
-                    object->pos_vel.x = dx;
-                    object->pos_vel.z = dz;
-                    inverse_length = gxMathFastInvSqrt(
-                        object->pos_vel.x * object->pos_vel.x +
-                        object->pos_vel.y * object->pos_vel.y +
-                        object->pos_vel.z * object->pos_vel.z);
-                    object->pos_vel.x = object->pos_vel.x * inverse_length;
-                    object->pos_vel.y *= inverse_length;
-                    object->pos_vel.z *= inverse_length;
-                    object->pos_vel.x *= speed;
-                    object->pos_vel.y *= speed;
-                    object->pos_vel.z *= speed;
+                    speed = gxMathFastSqrt(projectile_length_squared(&object->pos_vel.value));
+                    object->pos_vel.value.x = dx;
+                    object->pos_vel.value.z = dz;
+                    GX_VECT_NORMALIZE(&object->pos_vel.value);
+                    GX_VECT_SCALE(&object->pos_vel.value, &object->pos_vel.value, speed);
                 }
             }
 
@@ -783,9 +745,7 @@ static void projectile_impale(struct ProjectilePdata* pdata, MkObj* victim) {
 
     matcher->flags.copy_bone_matrix = 1;
     matcher->flags.preserve_bone_matrix = 1;
-    matcher->child_offset.x = pdata->impale_info->child_offset.x;
-    matcher->child_offset.y = pdata->impale_info->child_offset.y;
-    matcher->child_offset.z = pdata->impale_info->child_offset.z;
+    GX_VECT_COPY(&matcher->child_offset, &pdata->impale_info->child_offset);
 
     if (pdata->flags.bits.random_position_set == 1U) {
         float random_x;
@@ -801,15 +761,13 @@ static void projectile_impale(struct ProjectilePdata* pdata, MkObj* victim) {
         matcher->parent_offset.y = pdata->impale_info->parent_offset.y + random_y;
         matcher->parent_offset.z = pdata->impale_info->parent_offset.z + random_z;
     } else {
-        matcher->parent_offset.x = pdata->impale_info->parent_offset.x;
-        matcher->parent_offset.y = pdata->impale_info->parent_offset.y;
-        matcher->parent_offset.z = pdata->impale_info->parent_offset.z;
+        GX_VECT_COPY(&matcher->parent_offset, &pdata->impale_info->parent_offset);
     }
 
     victim_bone = victim->bones[victim->fallback_bone_index];
     if (victim_bone == 0) {
         if (matcher->hdr.instance != 0) {
-            matcher->hdr.typed_vtbl->destroy(&matcher->hdr);
+            matcher->hdr.vtbl->destroy(&matcher->hdr);
         }
         return;
     }
@@ -878,9 +836,9 @@ static void projectile_set_velocity_angy_tol(
     inverse_length = gxMathFastInvSqrt(dx * dx + dz * dz);
     direction_x = dx * inverse_length;
     direction_z = dz * inverse_length;
-    forward.x = gxMathSin(plyr_obj->ang.y);
+    forward.x = gxMathSin(plyr_obj->ang.value.y);
     forward.y = 0.0f;
-    forward.z = gxMathCos(plyr_obj->ang.y);
+    forward.z = gxMathCos(plyr_obj->ang.value.y);
     dot = forward.x * direction_x + forward.z * direction_z;
 
     if (dot > cone_cos) {
@@ -889,7 +847,7 @@ static void projectile_set_velocity_angy_tol(
         launch_direction.x = direction_x;
         launch_direction.y = 0.0f;
         launch_direction.z = direction_z;
-        gxVectScale(&object->pos_vel, &launch_direction, speed);
+        GX_VECT_SCALE(&object->pos_vel.value, &launch_direction, speed);
         return;
     }
 
@@ -904,35 +862,28 @@ static void projectile_set_velocity_angy_tol(
     inverse_length = gxMathFastInvSqrt(
         side_direction.x * side_direction.x + side_direction.z * side_direction.z);
     normalized_side_x = side_direction.x * inverse_length;
-    object->pos_vel.x = normalized_side_x * cone_sin;
+    object->pos_vel.value.x = normalized_side_x * cone_sin;
     normalized_side_z = side_direction.z * inverse_length;
-    object->pos_vel.z = normalized_side_z * cone_sin;
-    gxVectScale(&forward_component, &forward, cone_cos);
-    object->pos_vel.x += forward_component.x;
-    object->pos_vel.z += forward_component.z;
-    inverse_length = gxMathFastInvSqrt(
-        object->pos_vel.x * object->pos_vel.x +
-        object->pos_vel.z * object->pos_vel.z);
-    object->pos_vel.x = object->pos_vel.x * inverse_length;
-    object->pos_vel.z *= inverse_length;
-    object->pos_vel.x *= speed;
-    object->pos_vel.y *= speed;
-    object->pos_vel.z *= speed;
+    object->pos_vel.value.z = normalized_side_z * cone_sin;
+    GX_VECT_SCALE(&forward_component, &forward, cone_cos);
+    GX_VECT_ADD_XZ(&object->pos_vel.value, &object->pos_vel.value, &forward_component);
+    GX_VECT_NORMALIZE_XZ(&object->pos_vel.value);
+    GX_VECT_SCALE(&object->pos_vel.value, &object->pos_vel.value, speed);
 }
 
 static void projectile_set_angle(MkObj* object) {
     float length_squared;
     float inverse_length;
 
-    if (object->pos_vel.x == 0.0f && object->pos_vel.y == 0.0f) {
-        object->ang.y = plyr_obj->ang.y;
+    if (object->pos_vel.value.x == 0.0f && object->pos_vel.value.y == 0.0f) {
+        object->ang.value.y = plyr_obj->ang.value.y;
     } else {
-        length_squared = object->pos_vel.x * object->pos_vel.x +
-                         object->pos_vel.z * object->pos_vel.z;
+        length_squared = object->pos_vel.value.x * object->pos_vel.value.x +
+                         object->pos_vel.value.z * object->pos_vel.value.z;
         inverse_length = gxMathFastInvSqrt(length_squared);
-        object->ang.y = gxMathArcTanYX(
-            object->pos_vel.x * inverse_length,
-            object->pos_vel.z * inverse_length);
+        object->ang.value.y = gxMathArcTanYX(
+            object->pos_vel.value.x * inverse_length,
+            object->pos_vel.value.z * inverse_length);
     }
 }
 
@@ -945,8 +896,8 @@ static void projectile_set_start_pos(
         get_bone_offset_world_pos(
             plyr_obj, bone_id, bone_offset, &position);
     } else {
-        launch_object = MK_HDR_LIVE(
-            plyr_pdata->sidekick_obj, plyr_pdata->sidekick_instance);
+        launch_object = MK_LIVE(
+            plyr_pdata->sidekick.obj, plyr_pdata->sidekick.instance);
         if (launch_object == 0) {
             get_bone_offset_world_pos(
                 plyr_obj, bone_id, bone_offset, &position);
@@ -955,9 +906,7 @@ static void projectile_set_start_pos(
                 launch_object, bone_id, bone_offset, &position);
         }
     }
-    object->pos.value.x = position.x;
-    object->pos.value.y = position.y;
-    object->pos.value.z = position.z;
+    GX_VECT_COPY(&object->pos.value, &position);
 }
 
 void retarget_projectile(struct ProjectilePdata* pdata) {
@@ -972,7 +921,7 @@ void retarget_projectile(struct ProjectilePdata* pdata) {
         return;
     }
     source = pdata->target.retarget_source;
-    object = MK_HDR_LIVE(pdata->object, pdata->object_instance);
+    object = MK_LIVE(pdata->object.obj, pdata->object.instance);
     if (object == 0) {
         return;
     }
@@ -982,18 +931,16 @@ void retarget_projectile(struct ProjectilePdata* pdata) {
     pdata->retarget_object = source->retarget_object;
 
     speed = gxMathFastSqrt(
-        object->pos_vel.x * object->pos_vel.x +
-        object->pos_vel.y * object->pos_vel.y +
-        object->pos_vel.z * object->pos_vel.z);
+        object->pos_vel.value.x * object->pos_vel.value.x +
+        object->pos_vel.value.y * object->pos_vel.value.y +
+        object->pos_vel.value.z * object->pos_vel.value.z);
     dx = pdata->retarget_object->pos.value.x - object->pos.value.x;
     dz = pdata->retarget_object->pos.value.z - object->pos.value.z;
     inverse_length = gxMathFastInvSqrt(dx * dx + dz * dz);
-    object->pos_vel.x = dx * inverse_length;
-    object->pos_vel.z = dz * inverse_length;
-    object->pos_vel.y = 0.0f;
-    object->pos_vel.x *= speed;
-    object->pos_vel.y *= speed;
-    object->pos_vel.z *= speed;
+    object->pos_vel.value.x = dx * inverse_length;
+    object->pos_vel.value.z = dz * inverse_length;
+    object->pos_vel.value.y = 0.0f;
+    GX_VECT_SCALE(&object->pos_vel.value, &object->pos_vel.value, speed);
 
     projectile_set_angle(object);
     pdata->max_ticks = 300.0f;
@@ -1035,8 +982,8 @@ static void set_default_projectile_pdata(struct ProjectilePdata* projectile) {
     projectile->sound_handle = 0;
     projectile->flight_sound = 0;
     projectile->impact_sound = 0;
-    projectile->tracking_light = 0;
-    projectile->tracking_light_instance = 0;
+    projectile->tracking_light.obj = 0;
+    projectile->tracking_light.instance = 0;
     projectile->ground_height = g_game_info.ground_height;
 }
 
@@ -1058,7 +1005,7 @@ MkObj* start_projectile_from_sidekick_bone(
 
 static float p_proj_obj_watch(void) {
     struct ProjectileWatchPdata* watch = (struct ProjectileWatchPdata*)apdata;
-    MkObj* object = MK_HDR_LIVE(watch->object, watch->object_instance);
+    MkObj* object = MK_LIVE(watch->object.obj, watch->object.instance);
 
     if (object == 0) {
         return -1.0f;
@@ -1066,7 +1013,7 @@ static float p_proj_obj_watch(void) {
     watch->ticks -= game_speed;
     if (watch->ticks < 0.0f) {
         if (object->hdr.instance != 0) {
-            object->hdr.typed_vtbl->destroy(&object->hdr);
+            object->hdr.vtbl->destroy(&object->hdr);
         }
         return -1.0f;
     }
@@ -1084,8 +1031,7 @@ static MkProc* start_proj_obj_watch(MkObj* object) {
     if (process == 0) {
         return 0;
     }
-    watch->object = object;
-    watch->object_instance = object->hdr.instance;
+    MK_LATCH_SET(watch->object.obj, watch->object.instance, object);
     watch->ticks = 30.0f;
     return process;
 }
@@ -1125,13 +1071,11 @@ static MkObj* start_projectile_from_specific_plyr_bone(
         sizeof(struct ProjectilePdata), &projectile);
     if (process == 0) {
         if (object != existing_object && object->hdr.instance != 0) {
-            object->hdr.typed_vtbl->destroy(&object->hdr);
+            object->hdr.vtbl->destroy(&object->hdr);
         }
         return 0;
     }
-    projectile->process = process;
-    projectile->process_instance =
-        process->instance;
+    MK_LATCH_SET(projectile->process.proc, projectile->process.instance, process);
     process->pre_destroy = pw_projectile;
     process->destroy_cb = ps_projectile;
     if (object != existing_object) {
@@ -1147,12 +1091,9 @@ static MkObj* start_projectile_from_specific_plyr_bone(
     }
     object->flags.hidden = 0;
 
-    projectile->source_object = plyr_obj;
-    projectile->source_object_instance =
-        plyr_obj->hdr.instance;
-    projectile->object = object;
-    projectile->object_instance =
-        object->hdr.instance;
+    MK_LATCH_SET(
+        projectile->source_object.obj, projectile->source_object.instance, plyr_obj);
+    MK_LATCH_SET(projectile->object.obj, projectile->object.instance, object);
     set_default_projectile_pdata(projectile);
     proj_pdata = projectile;
     return object;
@@ -1186,17 +1127,15 @@ static float p_point_light_follower(void) {
     MkObj* object;
     MkObj* light;
 
-    projectile = MK_HDR_LIVE(projectile, follower->projectile_instance);
+    projectile = MK_LIVE(projectile, follower->projectile_instance);
     if (projectile != 0) {
-        object = MK_HDR_LIVE(projectile->object, projectile->object_instance);
+        object = MK_LIVE(projectile->object.obj, projectile->object.instance);
 
         if (object != 0) {
-            light = MK_HDR_LIVE(projectile->tracking_light, projectile->tracking_light_instance);
+            light = MK_LIVE(projectile->tracking_light.obj, projectile->tracking_light.instance);
 
             if (light != 0) {
-                light->pos.value.x = object->pos.value.x;
-                light->pos.value.y = object->pos.value.y;
-                light->pos.value.z = object->pos.value.z;
+                GX_VECT_COPY(&light->pos.value, &object->pos.value);
                 update_obj_pos(light);
                 return 1.0f;
             }
@@ -1218,15 +1157,14 @@ MkObj* set_active_projectile_tracking_light(LightDef* definition) {
                 sizeof(struct ProjectileFollowerPdata), &follower);
             if (process == 0) {
                 if (light->hdr.instance != 0) {
-                    light->hdr.typed_vtbl->destroy(&light->hdr);
+                    light->hdr.vtbl->destroy(&light->hdr);
                 }
                 return 0;
             }
 
-            proj_pdata->tracking_light = light;
-            proj_pdata->tracking_light_instance = light->hdr.instance;
-            follower->projectile = proj_pdata;
-            follower->projectile_instance = proj_pdata->hdr.instance;
+            MK_LATCH_SET(
+                proj_pdata->tracking_light.obj, proj_pdata->tracking_light.instance, light);
+            MK_LATCH_SET(follower->projectile, follower->projectile_instance, proj_pdata);
             mk_insert(&light->hdr, &process->pdata_list_b);
             return light;
         }
@@ -1251,7 +1189,7 @@ void set_active_projectile_impale_info(
     MkObj* object;
 
     if (proj_pdata != 0) {
-        object = MK_HDR_LIVE(proj_pdata->object, proj_pdata->object_instance);
+        object = MK_LIVE(proj_pdata->object.obj, proj_pdata->object.instance);
 
         if (object != 0) {
             build_bones_tbl(object, bone_tags);
@@ -1326,12 +1264,12 @@ void set_active_add_ang_y(float angle) {
     int fixed;
 
     if (proj_pdata != 0) {
-        object = MK_HDR_LIVE(proj_pdata->object, proj_pdata->object_instance);
+        object = MK_LIVE(proj_pdata->object.obj, proj_pdata->object.instance);
 
         if (object != 0) {
-            object->ang.y += angle;
-            fixed = (int)(166886.1f * object->ang.y) & 0xFFFFF;
-            object->ang.y = 0.000005992112f * (float)fixed;
+            object->ang.value.y += angle;
+            fixed = (int)(166886.1f * object->ang.value.y) & 0xFFFFF;
+            object->ang.value.y = 0.000005992112f * (float)fixed;
         }
     }
 }
@@ -1341,13 +1279,11 @@ void set_active_projectile_velocity(Vec* velocity) {
     float inverse_length;
 
     if (proj_pdata != 0) {
-        object = MK_HDR_LIVE(proj_pdata->object, proj_pdata->object_instance);
+        object = MK_LIVE(proj_pdata->object.obj, proj_pdata->object.instance);
 
         if (object != 0) {
             object->flags.gravity_enabled = 1;
-            object->pos_vel.x = velocity->x;
-            object->pos_vel.y = velocity->y;
-            object->pos_vel.z = velocity->z;
+            GX_VECT_COPY(&object->pos_vel.value, velocity);
             projectile_set_angle(object);
         }
     }
@@ -1390,18 +1326,18 @@ void set_active_projectile_velocity_to_hit_gnd(float ticks) {
     if (proj_pdata == 0) {
         return;
     }
-    object = MK_HDR_LIVE(proj_pdata->object, proj_pdata->object_instance);
+    object = MK_LIVE(proj_pdata->object.obj, proj_pdata->object.instance);
     if (object == 0) {
         return;
     }
 
     object->flags.gravity_enabled = 1;
     speed = gxMathFastSqrt(
-        object->pos_vel.x * object->pos_vel.x +
-        object->pos_vel.y * object->pos_vel.y +
-        object->pos_vel.z * object->pos_vel.z);
-    target_x = object->pos_vel.x;
-    target_z = object->pos_vel.z;
+        object->pos_vel.value.x * object->pos_vel.value.x +
+        object->pos_vel.value.y * object->pos_vel.value.y +
+        object->pos_vel.value.z * object->pos_vel.value.z);
+    target_x = object->pos_vel.value.x;
+    target_z = object->pos_vel.value.z;
     horizontal_inverse_length = gxMathFastInvSqrt(
         target_x * target_x + target_z * target_z);
     target_x *= horizontal_inverse_length;
@@ -1417,9 +1353,9 @@ void set_active_projectile_velocity_to_hit_gnd(float ticks) {
     target_x *= target_inverse_length;
     target_y *= target_inverse_length;
     target_z *= target_inverse_length;
-    object->pos_vel.x = target_x * speed;
-    object->pos_vel.y = target_y * speed;
-    object->pos_vel.z = target_z * speed;
+    object->pos_vel.value.x = target_x * speed;
+    object->pos_vel.value.y = target_y * speed;
+    object->pos_vel.value.z = target_z * speed;
     projectile_set_angle(object);
 }
 
@@ -1427,7 +1363,7 @@ void set_active_projectile_p_handler(MkProcEntryFn handler) {
     MkProc* process;
 
     if (proj_pdata != 0) {
-        process = MK_LIVE(proj_pdata->process, proj_pdata->process_instance);
+        process = MK_LIVE(proj_pdata->process.proc, proj_pdata->process.instance);
         if (process != 0) {
             xfer_proc(process, handler);
         }
@@ -1436,9 +1372,7 @@ void set_active_projectile_p_handler(MkProcEntryFn handler) {
 
 void set_active_projectile_target_pos(Vec* position) {
     if (proj_pdata != 0) {
-        proj_pdata->target_position.x = position->x;
-        proj_pdata->target_position.y = position->y;
-        proj_pdata->target_position.z = position->z;
+        GX_VECT_COPY(&proj_pdata->target_position, position);
     }
 }
 
@@ -1451,9 +1385,7 @@ void set_active_projectile_max_ticks(int ticks) {
 void set_active_projectile_velocity_damp(Vec* damping) {
     if (proj_pdata != 0) {
         proj_pdata->flags.bits.velocity_damping_set = 1;
-        proj_pdata->velocity_damping.x = damping->x;
-        proj_pdata->velocity_damping.y = damping->y;
-        proj_pdata->velocity_damping.z = damping->z;
+        GX_VECT_COPY(&proj_pdata->velocity_damping, damping);
     }
 }
 

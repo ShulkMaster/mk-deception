@@ -13,20 +13,8 @@ typedef struct StringObjVisBits {
 struct StringObj;
 struct SwitchMapEntry;
 
-typedef struct StringObjVtable {
-    MkVtableCastFn fn0;
-    MkVtableCastFn fn1;
-    MkVtableCastFn fn2;
-    MkVtblFn fn3;
-    void (*destroy)(struct StringObj* object);
-} StringObjVtable;
-
 typedef struct StringObj {
-    union {
-        MkVtable5* vtbl;
-        StringObjVtable* typed_vtbl;
-    };
-    unsigned int instance;
+    MkHdr hdr;
     int oid;
     union {
         int flags;

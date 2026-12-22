@@ -20,6 +20,7 @@
 #include "game/bgnd_jmt.h"
 #include "game/ai.h"
 #include "game/reactions.h"
+#include "game/vect_macros.h"
 
 struct NbNpcProcPdata {
     MkHdr hdr;
@@ -50,9 +51,7 @@ static void convert_to_new_coord_sys(
 static void restore_to_orig_coord_sys(Vec* v, Vec* orig_x, Vec* orig_z) {
     Vec temp;
 
-    temp.x = v->x;
-    temp.y = v->y;
-    temp.z = v->z;
+    GX_VECT_COPY(&temp, v);
     v->x = temp.x * orig_x->x + temp.z * orig_x->z;
     v->z = temp.x * orig_z->x + temp.z * orig_z->z;
     v->y = temp.y;
@@ -66,7 +65,7 @@ static int is_behind_relative_to_cam(MkObj* object, MkObj* reference) {
     float camera_to_object_z;
     float camera_to_object_x;
 
-    camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
+    camera = MK_LIVE(camera_item.obj, camera_item.instance);
     camera_to_object_z = camera->pos.value.z - object->pos.value.z;
     camera_to_reference_z = camera->pos.value.z - reference->pos.value.z;
     camera_x = camera->pos.value.x;
@@ -83,27 +82,13 @@ static int is_behind_relative_to_cam(MkObj* object, MkObj* reference) {
 
 void rd_set_impact_vector(float scale) {
     Vec impact = {0.0f, 0.0f, 0.0f};
-    float squared_length;
-    float inverse_length;
 
-    impact.x =
-        g_game_info.player_objects[1]->pos.value.x -
-        g_game_info.player_objects[0]->pos.value.x;
-    impact.z =
-        g_game_info.player_objects[1]->pos.value.z -
-        g_game_info.player_objects[0]->pos.value.z;
+    GX_VECT_SUB_XZ(&impact, &g_game_info.player_objects[1]->pos.value, &g_game_info.player_objects[0]->pos.value);
 
-    squared_length = impact.x * impact.x + impact.z * impact.z;
-    inverse_length = gxMathFastInvSqrt(squared_length);
-    impact.x *= inverse_length;
-    impact.z *= inverse_length;
+    GX_VECT_NORMALIZE_XZ(&impact);
 
-    g_game_info.impact_vector.y = impact.y;
-    g_game_info.impact_vector.x = impact.x;
-    g_game_info.impact_vector.z = impact.z;
-    g_game_info.impact_vector.x *= scale;
-    g_game_info.impact_vector.y *= scale;
-    g_game_info.impact_vector.z *= scale;
+    GX_VECT_COPY(&g_game_info.impact_vector, &impact);
+    GX_VECT_SCALE(&g_game_info.impact_vector, &g_game_info.impact_vector, scale);
 }
 
 void nb_place_slave_in_bgnd(
@@ -150,12 +135,12 @@ void nb_place_slave_in_bgnd(
     npc->phase = 0.17444445f * (float)(unsigned int)npc_id;
     npc->swing_ticks = 3000;
 
-    npc->object->ang_vel.z = 0.0f;
-    npc->object->ang_vel.y = 0.0f;
-    npc->object->ang_vel.x = 0.0f;
-    npc->object->ang.x = object_angle_x;
-    npc->object->ang.y = object_angle_y;
-    npc->object->ang.z = object_angle_z;
+    npc->object->ang_vel.value.z = 0.0f;
+    npc->object->ang_vel.value.y = 0.0f;
+    npc->object->ang_vel.value.x = 0.0f;
+    npc->object->ang.value.x = object_angle_x;
+    npc->object->ang.value.y = object_angle_y;
+    npc->object->ang.value.z = object_angle_z;
 
     object_position = &npc->object->pos.value;
     local_angles.x = local_angle_x;
@@ -186,8 +171,6 @@ static void nb_get_desired_acceleration(
     Vec force;
     float swing_angle;
     float scale;
-    float inv_length;
-    float squared_length;
     float normal_component;
     Vec normal;
     float tangent_force_y;
@@ -217,18 +200,10 @@ static void nb_get_desired_acceleration(
         }
     }
 
-    squared_length =
-        force.z * force.z + (force.x * force.x + force.y * force.y);
-    inv_length = gxMathFastInvSqrt(squared_length);
-
-    force.y *= inv_length;
-    force.x *= inv_length;
-    force.z *= inv_length;
+    GX_VECT_NORMALIZE(&force);
     nb_scale_desired_force(&force, state->acceleration_scale);
 
-    normal.x = surface_normal->x;
-    normal.y = surface_normal->y;
-    normal.z = surface_normal->z;
+    GX_VECT_COPY(&normal, surface_normal);
     normal_component =
         -(float)(force.z * normal.z +
                  (force.x * normal.x + force.y * normal.y));
@@ -256,28 +231,19 @@ static inline void nb_apply_tangent_momentum(
         0.0f) {
         speed *= -1.0f;
     }
-    npc->momentum.x = tangent->x * speed;
-    npc->momentum.y = tangent->y * speed;
-    npc->momentum.z = tangent->z * speed;
+    GX_VECT_SCALE(&npc->momentum, tangent, speed);
 }
 
 static inline void nb_get_rope_angle(
     BgndNpc* npc, const Vec* displacement, const Vec* world_up,
     Vec* angle_vector) {
     Vec horizontal_direction;
-    float inverse_length;
     float angle;
 
     horizontal_direction.x = displacement->x;
     horizontal_direction.y = 0.0f;
     horizontal_direction.z = displacement->z;
-    inverse_length = gxMathFastInvSqrt(
-        horizontal_direction.x * horizontal_direction.x +
-        horizontal_direction.y * horizontal_direction.y +
-        horizontal_direction.z * horizontal_direction.z);
-    horizontal_direction.x = horizontal_direction.x * inverse_length;
-    horizontal_direction.y = horizontal_direction.y * inverse_length;
-    horizontal_direction.z = horizontal_direction.z * inverse_length;
+    GX_VECT_NORMALIZE(&horizontal_direction);
     angle_vector->x =
         horizontal_direction.y * world_up->z -
         horizontal_direction.z * world_up->y;
@@ -287,13 +253,7 @@ static inline void nb_get_rope_angle(
     angle_vector->z =
         horizontal_direction.x * world_up->y -
         horizontal_direction.y * world_up->x;
-    inverse_length = gxMathFastInvSqrt(
-        angle_vector->x * angle_vector->x +
-        angle_vector->y * angle_vector->y +
-        angle_vector->z * angle_vector->z);
-    angle_vector->x *= inverse_length;
-    angle_vector->y *= inverse_length;
-    angle_vector->z *= inverse_length;
+    GX_VECT_NORMALIZE(angle_vector);
     angle = gxMathArcCos(-1.0f * displacement->y / npc->rope_length);
     angle *= 1.25f;
     if (horizontal_direction.x * displacement->x +
@@ -302,9 +262,7 @@ static inline void nb_get_rope_angle(
         0.0f) {
         angle *= -1.0f;
     }
-    angle_vector->x *= angle;
-    angle_vector->y *= angle;
-    angle_vector->z *= angle;
+    GX_VECT_SCALE(angle_vector, angle_vector, angle);
 }
 
 static inline void nb_vec_add_scaled(Vec* dst, const Vec* src, const float* scale) {
@@ -314,15 +272,11 @@ static inline void nb_vec_add_scaled(Vec* dst, const Vec* src, const float* scal
 }
 
 static inline void nb_vec_add(Vec* dst, const Vec* a, const Vec* b) {
-    dst->x = a->x + b->x;
-    dst->y = a->y + b->y;
-    dst->z = a->z + b->z;
+    GX_VECT_ADD(dst, a, b);
 }
 
 static inline void nb_vec_sub(Vec* dst, const Vec* a, const Vec* b) {
-    dst->x = a->x - b->x;
-    dst->y = a->y - b->y;
-    dst->z = a->z - b->z;
+    GX_VECT_SUB(dst, a, b);
 }
 
 static float p_npc_on_pendulum_rope(void) {
@@ -350,9 +304,7 @@ static float p_npc_on_pendulum_rope(void) {
         npc->swing_ticks++;
         npc->phase += 0.018f;
 
-        displacement.x = object->pos.value.x - npc->anchor.x;
-        displacement.y = object->pos.value.y - npc->anchor.y;
-        displacement.z = object->pos.value.z - npc->anchor.z;
+        GX_VECT_SUB(&displacement, &object->pos.value, &npc->anchor);
         distance = gxMathFastSqrt(
             displacement.x * displacement.x +
             displacement.y * displacement.y +
@@ -380,44 +332,26 @@ static float p_npc_on_pendulum_rope(void) {
             acceleration.y = 0.0f;
             acceleration.x = 0.0f;
             acceleration.y = -npc->acceleration_scale;
-            gxVectCopy(&acceleration, &acceleration);
+            GX_VECT_COPY(&acceleration, &acceleration);
             nb_vec_add(&npc->momentum, &npc->momentum, &acceleration);
         } else {
             if (distance > npc->rope_length + 0.002f ||
                 distance < npc->rope_length - 0.002f) {
-                inverse_length = gxMathFastInvSqrt(
-                    displacement.x * displacement.x +
-                    displacement.y * displacement.y +
-                    displacement.z * displacement.z);
-                displacement.x *= inverse_length;
-                displacement.y *= inverse_length;
-                displacement.z *= inverse_length;
-                displacement.x *= npc->rope_length;
-                displacement.y *= npc->rope_length;
-                displacement.z *= npc->rope_length;
-                object->pos.value.x = npc->anchor.x + displacement.x;
-                object->pos.value.y = npc->anchor.y + displacement.y;
-                object->pos.value.z = npc->anchor.z + displacement.z;
+                GX_VECT_NORMALIZE(&displacement);
+                GX_VECT_SCALE(&displacement, &displacement, npc->rope_length);
+                GX_VECT_ADD(&object->pos.value, &npc->anchor, &displacement);
             }
 
             acceleration.z = 0.0f;
             acceleration.y = 0.0f;
             acceleration.x = 0.0f;
-            inverse_length = gxMathFastInvSqrt(
-                displacement.x * displacement.x +
-                displacement.y * displacement.y +
-                displacement.z * displacement.z);
-            normal.x = displacement.x * inverse_length;
-            normal.y = displacement.y * inverse_length;
-            normal.z = displacement.z * inverse_length;
-            normal.x = -1.0f * normal.x;
-            normal.y = -1.0f * normal.y;
-            normal.z = -1.0f * normal.z;
+            GX_VECT_NORMALIZE_TO(&normal, &displacement);
+            GX_VECT_SCALE(&normal, &normal, -1.0f);
             nb_get_desired_acceleration(
                 npc, &acceleration, &normal);
 
             nb_vec_add_scaled(&acceleration, &npc->momentum, &npc->field_8C);
-            gxVectCopy(&acceleration, &acceleration);
+            GX_VECT_COPY(&acceleration, &acceleration);
             nb_vec_add(&npc->momentum, &npc->momentum, &acceleration);
 
             if (npc->momentum.x * normal.x +
@@ -431,9 +365,7 @@ static float p_npc_on_pendulum_rope(void) {
                     npc->momentum.y * npc->momentum.y +
                     npc->momentum.z * npc->momentum.z;
                 inverse_length = gxMathFastInvSqrt(speed_squared);
-                velocity_direction.x = npc->momentum.x * inverse_length;
-                velocity_direction.y = npc->momentum.y * inverse_length;
-                velocity_direction.z = npc->momentum.z * inverse_length;
+                GX_VECT_SCALE(&velocity_direction, &npc->momentum, inverse_length);
 
                 cross.x = velocity_direction.y * normal.z - velocity_direction.z * normal.y;
                 cross.y = velocity_direction.z * normal.x - velocity_direction.x * normal.z;
@@ -441,19 +373,12 @@ static float p_npc_on_pendulum_rope(void) {
                 tangent.x = cross.y * normal.z - cross.z * normal.y;
                 tangent.y = cross.z * normal.x - cross.x * normal.z;
                 tangent.z = cross.x * normal.y - cross.y * normal.x;
-                inverse_length = gxMathFastInvSqrt(
-                    tangent.x * tangent.x + tangent.y * tangent.y +
-                    tangent.z * tangent.z);
-                tangent.x *= inverse_length;
-                tangent.y *= inverse_length;
-                tangent.z *= inverse_length;
+                GX_VECT_NORMALIZE(&tangent);
                 nb_apply_tangent_momentum(npc, &tangent, speed_squared);
             }
         }
 
-        object->pos.value.x += npc->momentum.x;
-        object->pos.value.y += npc->momentum.y;
-        object->pos.value.z += npc->momentum.z;
+        GX_VECT_ADD(&object->pos.value, &object->pos.value, &npc->momentum);
         bgnd_pebble_set_current_pebble(8, npc->id - 1);
         bgnd_pebble_set_current_info(
             9, npc->object->pos.value.x);
@@ -466,32 +391,32 @@ static float p_npc_on_pendulum_rope(void) {
                 npc->swing_angle > -0.008f) {
                 npc->swing_angle = 0.0f;
             }
-            npc->object->ang.y += npc->swing_angle;
+            npc->object->ang.value.y += npc->swing_angle;
         }
 
         nb_get_rope_angle(npc, &displacement, &world_up, &angle_vector);
-        rotate_xz(&angle_vector, &angle_vector, -1.0f * npc->object->ang.y);
+        rotate_xz(&angle_vector, &angle_vector, -1.0f * npc->object->ang.value.y);
 
-        if (angle_vector.x < 0.0f && npc->object->ang.x > 3.1415927f) {
+        if (angle_vector.x < 0.0f && npc->object->ang.value.x > 3.1415927f) {
             angle_vector.x = norm_angle_inline(angle_vector.x);
         }
         if (angle_vector.x >= 0.0f && angle_vector.x < 3.1415927f &&
-            npc->object->ang.x > 3.1415927f) {
-            npc->object->ang.x -= 6.2831855f;
+            npc->object->ang.value.x > 3.1415927f) {
+            npc->object->ang.value.x -= 6.2831855f;
         }
-        if (angle_vector.z < 0.0f && npc->object->ang.z > 3.1415927f) {
+        if (angle_vector.z < 0.0f && npc->object->ang.value.z > 3.1415927f) {
             angle_vector.z = norm_angle_inline(angle_vector.z);
         }
         if (angle_vector.z >= 0.0f && angle_vector.z < 3.1415927f &&
-            npc->object->ang.z > 3.1415927f) {
-            npc->object->ang.z -= 6.2831855f;
+            npc->object->ang.value.z > 3.1415927f) {
+            npc->object->ang.value.z -= 6.2831855f;
         }
 
         response = (npc->active & 1) != 0 ? 60.0f : 4.0f;
-        npc->object->ang.x -=
-            (npc->object->ang.x - angle_vector.x) / response;
-        npc->object->ang.z -=
-            (npc->object->ang.z - angle_vector.z) / response;
+        npc->object->ang.value.x -=
+            (npc->object->ang.value.x - angle_vector.x) / response;
+        npc->object->ang.value.z -=
+            (npc->object->ang.value.z - angle_vector.z) / response;
         _mkproc_sleep_ticks = 1.0f;
         aproc->vtbl->sleep();
     }
@@ -529,8 +454,6 @@ static int nb_npc_hurt_player(
     PlyrPdata* fighter;
     Vec facing;
     Vec direction;
-    float hit_length_inverse;
-    float facing_length_inverse;
     float alignment;
 
     player_object = g_game_info.plyr0.mirror_a;
@@ -541,16 +464,9 @@ static int nb_npc_hurt_player(
     }
 
     random_hit(0xD);
-    uv_from_angle_y(&facing, player_object->ang.y);
-    hit_length_inverse = gxMathFastInvSqrt(
-        hit->momentum.x * hit->momentum.x +
-        hit->momentum.z * hit->momentum.z);
-    direction.x = hit->momentum.x * hit_length_inverse;
-    direction.z = hit->momentum.z * hit_length_inverse;
-    facing_length_inverse = gxMathFastInvSqrt(
-        facing.x * facing.x + facing.z * facing.z);
-    facing.x *= facing_length_inverse;
-    facing.z *= facing_length_inverse;
+    uv_from_angle_y(&facing, player_object->ang.value.y);
+    GX_VECT_NORMALIZE_XZ_TO(&direction, &hit->momentum);
+    GX_VECT_NORMALIZE_XZ(&facing);
     alignment = direction.x * facing.x + direction.z * facing.z;
 
     if (impact > 0.115f && alignment > 0.7f && alignment < 1.3f) {
@@ -587,7 +503,6 @@ static void nb_npc_slave_hit_by_plyr(int npc_id) {
     float player_side;
     float previous_hit;
     float force;
-    float inverse_length;
     Vec old;
     Vec blended_momentum;
     float target_weight;
@@ -627,7 +542,7 @@ static void nb_npc_slave_hit_by_plyr(int npc_id) {
         delta.x = spad_get_pos(0, 0);
         delta.y = spad_get_pos(0, 1);
         delta.z = spad_get_pos(0, 2);
-        gxVectCopy(&old, &npc->momentum);
+        GX_VECT_COPY(&old, &npc->momentum);
 
         player_index = player_side;
         power = reaction_fetch_current_power_level(player_index);
@@ -641,23 +556,20 @@ static void nb_npc_slave_hit_by_plyr(int npc_id) {
             force = 0.05f + frand(0.05f);
         }
 
-        inverse_length = gxMathFastInvSqrt(
-            delta.x * delta.x + delta.z * delta.z);
-        target.x = delta.x * inverse_length;
-        target.z = delta.z * inverse_length;
+        GX_VECT_NORMALIZE_XZ_TO(&target, &delta);
         target.x *= force;
         target.z *= force;
         target_weight = 1.0f;
         correction_weight = 0.9f;
         divisor = npc->acceleration_divisor;
-        gxVectScale(&weighted_momentum, &old, divisor);
-        gxVectScale(&weighted_target, &target, target_weight);
-        gxVectCopy(&weighted_target, &weighted_target);
+        GX_VECT_SCALE(&weighted_momentum, &old, divisor);
+        GX_VECT_SCALE(&weighted_target, &target, target_weight);
+        GX_VECT_COPY(&weighted_target, &weighted_target);
         nb_vec_sub(&old, &target, &old);
         nb_vec_add(&weighted_momentum, &weighted_momentum, &weighted_target);
-        gxVectScale(&old, &old, correction_weight);
+        GX_VECT_SCALE(&old, &old, correction_weight);
         nb_vec_add(&blended_momentum, &weighted_momentum, &old);
-        gxVectScale(
+        GX_VECT_SCALE(
             &blended_momentum, &blended_momentum, 1.0f / (divisor + target_weight));
 
         if ((reaction_fetch_current_flags(player_index) & 0x80) != 0) {
@@ -675,7 +587,7 @@ static void nb_npc_slave_hit_by_plyr(int npc_id) {
 
         snd_req(0x110);
         random_hit(1);
-        gxVectCopy(&npc->momentum, &blended_momentum);
+        GX_VECT_COPY(&npc->momentum, &blended_momentum);
     }
 
     bgnd_collision_if_enable_col(5, collision_id);
@@ -754,9 +666,7 @@ void nb_npc_slave_plyr_process_collision(unsigned int npc_id) {
         push_direction.y = 0.0f;
         push_direction.z = spad_get_pos(0, 2);
         rotate_xz(&push_direction, &push_direction, 0.5235988f);
-        npc->momentum.x = push_direction.x;
-        npc->momentum.y = push_direction.y;
-        npc->momentum.z = push_direction.z;
+        GX_VECT_COPY(&npc->momentum, &push_direction);
         bgnd_collision_if_enable_col(5, npc_id + 0x12C);
         return;
     }
@@ -834,9 +744,7 @@ void nb_npc_slave_plyr_process_collision(unsigned int npc_id) {
         swap_y = side.y;
         swap_z = side.z;
 
-        side.x = facing.x;
-        side.y = facing.y;
-        side.z = facing.z;
+        GX_VECT_COPY(&side, &facing);
         facing.x = swap_x;
         facing.y = swap_y;
         facing.z = swap_z;
@@ -911,8 +819,8 @@ void lower_mines_ani_to_point(
     delta_x -= plyr_obj->pos.value.x;
     delta_z = target->z - plyr_obj->pos.value.z;
     delta_x *= inverse_frames;
-    plyr_obj->pos_vel.x = delta_x;
-    plyr_obj->pos_vel.z = delta_z * inverse_frames;
+    plyr_obj->pos_vel.value.x = delta_x;
+    plyr_obj->pos_vel.value.z = delta_z * inverse_frames;
     ani_to_frame_x(end_frame);
 
     plyr_obj->flags.launched = 1;

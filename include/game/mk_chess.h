@@ -11,7 +11,6 @@
 #define MK_CHESS_SPELL_TARGET_COUNT 2
 #define MK_CHESS_CURSOR_COUNT 3
 
-typedef void (*ChessPieceEventScript)(void);
 typedef struct MkObj MkObj;
 typedef struct ScreenObj ScreenObj;
 struct MkPtr;
@@ -43,10 +42,7 @@ typedef struct ChessClassDefinition {
     float initial_power;
     ChessMovementSkill movement_skills[MK_CHESS_MOVEMENT_SKILL_COUNT];
     unsigned int movement_skill_count;
-    union {
-        ChessPieceEventScript event_scripts[MK_CHESS_PIECE_EVENT_COUNT];
-        unsigned int event_script_words[MK_CHESS_PIECE_EVENT_COUNT];
-    };
+    unsigned int event_scripts[MK_CHESS_PIECE_EVENT_COUNT];
     union {
         ChessClassFlags flags;
         unsigned int flags_word;
@@ -86,21 +82,6 @@ typedef struct ChessPieceMovement {
     float desired_cell_blend;
 } ChessPieceMovement;
 
-typedef struct ChessPieceRuntimeFields {
-    unsigned int timers[1];
-    Vec cell_offset;
-    int primary_effect;
-    int secondary_effect;
-    int queued_event;
-    unsigned int event_time;
-    unsigned int event_script;
-} ChessPieceRuntimeFields;
-
-typedef union ChessPieceRuntime {
-    unsigned int timer_slots[9];
-    ChessPieceRuntimeFields fields;
-} ChessPieceRuntime;
-
 typedef struct ChessPiece {
     unsigned char id;
     int current_event;
@@ -118,7 +99,13 @@ typedef struct ChessPiece {
     unsigned char side;
     unsigned char cell_x;
     unsigned char cell_y;
-    ChessPieceRuntime runtime;
+    unsigned int timers[1];
+    Vec cell_offset;
+    int primary_effect;
+    int secondary_effect;
+    int queued_event;
+    unsigned int event_time;
+    unsigned int event_script;
     unsigned int normal_stance_script;
     unsigned int initial_stance_script;
     unsigned int requested_script;
@@ -131,13 +118,6 @@ typedef struct ChessPiece {
     struct ChessPieceSpellData* spells;
     unsigned int used_spells;
 } ChessPiece;
-
-typedef struct ChessGameEventData {
-    union {
-        struct { ChessPiece* piece; ChessPiece* other_piece; };
-        ChessPiece* pieces[2];
-    };
-} ChessGameEventData;
 
 typedef struct ChessCell {
     Vec position;
@@ -207,8 +187,7 @@ typedef struct ChessSideState {
     ScreenObjLatch team_art[5];
     ScreenObjLatch portraits[6];
     unsigned int field_C4[6][2];
-    MkObj* team_model;
-    unsigned int team_model_instance;
+    MkObjRef team_model;
     unsigned int saved_field_FC;
     unsigned int saved_field_100;
     unsigned int think_delay;
@@ -378,7 +357,7 @@ typedef struct ChessManagerInfo {
     int input_state;
     int saved_input_state;
     ChessPiece* active_piece_by_side[2];
-    ChessGameEventData event_data;
+    ChessPiece* event_pieces[2];
     ChessPiece* fight_defender;
     ScreenObjLatch spell_hud[19];
     ChessSpellState* spell;
@@ -393,8 +372,7 @@ typedef struct ChessManagerInfo {
 } ChessManagerInfo;
 
 typedef struct ChessCursor {
-    MkObj* object;
-    unsigned int object_instance;
+    MkObjRef object;
     unsigned char cell_x;
     unsigned char cell_y;
 } ChessCursor;
@@ -470,7 +448,7 @@ int mk_chess_fetch_active_defined_teams_class(int class_slot);
 int mk_chess_fetch_active_defined_team(void);
 void mk_chess_make_spellcaster(const struct ChessSpellDefinition* definitions);
 void mk_chess_set_piece_event_script(unsigned int event,
-                                     ChessPieceEventScript script);
+                                     unsigned int script);
 void mk_chess_add_movement_skill(int move_type, unsigned int limit_a,
                                  unsigned int limit_b, int flags);
 void mk_chess_define_class_initial_power(float power);

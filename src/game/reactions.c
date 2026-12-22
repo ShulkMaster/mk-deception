@@ -36,8 +36,7 @@
 
 struct ReactionImageFaderPdata {
     MkHdr hdr;
-    ScreenObj* object;
-    unsigned int object_instance;
+    ScreenObjLatch object;
     int direction;
     int alpha;
     int delay;
@@ -73,6 +72,7 @@ static float p_image_fader(void);
 #include "game/konquest_missions.h"
 #include "game/jmt.h"
 #include "game/mk_chess.h"
+#include "game/latches.h"
 
 void run_reaction_cleanup_function(PlyrPdata* player) {
     CmdScript* saved_script;
@@ -90,9 +90,9 @@ void run_reaction_cleanup_function(PlyrPdata* player) {
         saved_object = plyr_obj;
         saved_opponent_object = his_obj;
         his_pdata = player->his_plyr_pdata;
-        object = MK_HDR_LIVE(player->tracked_obj.obj, player->tracked_obj.instance);
+        object = MK_LIVE(player->tracked_obj.obj, player->tracked_obj.instance);
         plyr_obj = object;
-        opponent_object = MK_HDR_LIVE(player->his_plyr_pdata->tracked_obj.obj, player->his_plyr_pdata->tracked_obj.instance);
+        opponent_object = MK_LIVE(player->his_plyr_pdata->tracked_obj.obj, player->his_plyr_pdata->tracked_obj.instance);
         his_obj = opponent_object;
         if (object == 0 || opponent_object == 0) {
             return;
@@ -121,8 +121,8 @@ static float p_image_fader(void) {
     }
 
     if (pdata->delay > 0) {
-        object = pdata->object;
-        object = MK_LIVE(object, pdata->object_instance);
+        object = pdata->object.object;
+        object = MK_LIVE(object, pdata->object.instance);
         if (object != 0) {
             if (pdata->direction == 0) {
                 object->x--;
@@ -138,8 +138,8 @@ static float p_image_fader(void) {
 
     if (pdata->alpha > 0) {
         pdata->alpha -= 8;
-        object = pdata->object;
-        object = MK_LIVE(object, pdata->object_instance);
+        object = pdata->object.object;
+        object = MK_LIVE(object, pdata->object.instance);
         if (object != 0) {
             pfx_2d_obj_set_alpha(object, pdata->alpha);
             if (pdata->direction == 0) {
@@ -156,10 +156,10 @@ static float p_image_fader(void) {
         return 2.0f;
     }
 
-    object = pdata->object;
-    object = MK_LIVE(object, pdata->object_instance);
-    if (object != 0 && object->instance != 0) {
-        object->typed_vtbl->destroy(object);
+    object = pdata->object.object;
+    object = MK_LIVE(object, pdata->object.instance);
+    if (object != 0 && object->hdr.instance != 0) {
+        object->hdr.vtbl->destroy(&object->hdr);
     }
     return -1.0f;
 }
@@ -189,8 +189,7 @@ ScreenObj* display_image_by_plyr(
             0xC02A, 0x1F, p_image_fader,
             sizeof(struct ReactionImageFaderPdata),
             &fader) != 0) {
-        fader->object = image;
-        fader->object_instance = image->instance;
+        MK_LATCH_SET(fader->object.object, fader->object.instance, image);
         fader->delay = 60;
         fader->alpha = 0xFF;
         fader->direction = source->plyr_num;
@@ -303,7 +302,7 @@ void fight_fx_blades_clash(PlyrPdata* player) {
 
     player_num = player->plyr_num;
     bone = 0;
-    blade = MK_HDR_LIVE(player->fighter_definition->mirror_slots.weapon[0].primary.obj, player->fighter_definition->mirror_slots.weapon[0].primary.instance);
+    blade = MK_LIVE(player->fighter_definition->mirror_slots.weapon[0].primary.obj, player->fighter_definition->mirror_slots.weapon[0].primary.instance);
     if (blade == 0 || blade->flags.hidden == 1) {
         bone = 0x1C;
         blade = player->plyr_info->mirror_a;
@@ -378,7 +377,7 @@ int reaction_xfer_remote(
     saved_state = plyr_pdata->state;
     original_previous_state = plyr_pdata->previous_state;
     plyr_obj->flags.wall_restricted = 0;
-    hold_proc = MK_HDR_LIVE(plyr_pdata->hold.proc, plyr_pdata->hold.instance);
+    hold_proc = MK_LIVE(plyr_pdata->hold.proc, plyr_pdata->hold.instance);
     if (hold_proc != 0) {
         release_other_player();
         if (plyr_pdata == g_game_info.plyr0.pdata) {
@@ -485,7 +484,7 @@ int reaction_xfer_him(int reaction, float damage_scale, int block_type) {
     }
 
     transfer = (struct ReactionTransferPdata*)apdata;
-    opponent_proc = MK_HDR_LIVE(transfer->opponent_proc, transfer->opponent_proc_instance);
+    opponent_proc = MK_LIVE(transfer->opponent_proc.proc, transfer->opponent_proc.instance);
 
     victim_obj = transfer->opponent_obj;
     victim = transfer->opponent_pdata;
@@ -571,14 +570,14 @@ int reaction_xfer_him(int reaction, float damage_scale, int block_type) {
     plyr_pdata->his_plyr_pdata->duck_reaction_active = 0;
     scale_me_normal();
     fighter = plyr_pdata->fighter_definition;
-    if (fighter->weapon_rest_animation != 0) {
-        plyr_spawn_anim(fighter->weapon_rest_animation, p_animate_weapon_rest);
+    if (fighter->animation_data[STYLE_ANI_WEAPON_REST] != 0) {
+        plyr_spawn_anim(fighter->animation_data[STYLE_ANI_WEAPON_REST], p_animate_weapon_rest);
     }
 
     saved_state = plyr_pdata->state;
     original_previous_state = plyr_pdata->previous_state;
     plyr_obj->flags.wall_restricted = 0;
-    hold_proc = MK_HDR_LIVE(plyr_pdata->hold.proc, plyr_pdata->hold.instance);
+    hold_proc = MK_LIVE(plyr_pdata->hold.proc, plyr_pdata->hold.instance);
 
     if (hold_proc != 0) {
         release_other_player();
@@ -631,7 +630,7 @@ int reaction_xfer_him(int reaction, float damage_scale, int block_type) {
         if (blocked != 0 && block_type == 6) {
             blocked = 0;
         }
-        if (plyr_obj->pos_vel.y != 0.0f && plyr_obj->gravity != 0.0f) {
+        if (plyr_obj->pos_vel.value.y != 0.0f && plyr_obj->gravity != 0.0f) {
             blocked = 0;
         }
         if (plyr_pdata->blocking_disabled != 0) {
@@ -1145,7 +1144,7 @@ static float r_cyrus_stomp(void) {
     disable_both_repel_flags();
     got_hit_fx(2, 5, 1, 0xA, 0, 0.05f, 0);
     blend_to_ani(shared_ani[SHARED_ANI_CYRUS_STOMP], 3, 0.2f);
-    ani_to_frame_x_call(same_xz, 8.0f);
+    ani_to_frame_x_call(8.0f, same_xz);
     got_hit_fx(4, 8, 1, 0, 0, 0.0f, 0);
     init_ground_move();
     ani_to_end();
@@ -1302,7 +1301,7 @@ float j_counter_caught(void) {
     random_voice(9);
     shake_hit_voice(2, 0.02f, 6, 5);
     disable_blocking();
-    reaction = plyr_pdata->script_exit_value_int;
+    reaction = plyr_pdata->my_int_1;
     switch (reaction) {
     case 9:
         blend_to_ani(shared_ani[SHARED_ANI_COUNTER_CAUGHT_9], 0, 0.1f);
@@ -1350,7 +1349,7 @@ static float r_counter_catch_med(void) {
     _mkproc_sleep_ticks = 70.0f;
     aproc->vtbl->sleep();
     reaction_xfer_him(0xBF, 0.0f, 2);
-    plyr_pdata->summon_position_x = 20.0f;
+    plyr_pdata->my_float_1 = 20.0f;
     aproc->vtbl->jump_sleep(j_blend_to_stance_in_x, 0.0f);
     return 0.0f;
 }
@@ -1509,7 +1508,7 @@ static float j_block_common_reaction(void) {
         if (should_i_weapon_block() != 0) {
             xfer_proc(plyr_anim_proc, p_anim_idle);
             blend_to_ani(
-                plyr_pdata->fighter_definition->weapon_block_reaction,
+                plyr_pdata->fighter_definition->animation_data[STYLE_ANI_WEAPON_BLOCK_REACTION],
                 3, 0.2f);
             plyr_anim_pdata->step = 1.0f;
             ani_to_end();
@@ -1549,7 +1548,7 @@ static float j_block_common_reaction(void) {
         } else {
             set_my_state(0xA00);
             blend_to_ani(
-                plyr_pdata->fighter_definition->weapon_block_animation,
+                plyr_pdata->fighter_definition->animation_data[STYLE_ANI_WEAPON_BLOCK],
                 3, 0.1f);
             plyr_anim_pdata->step = 1.0f;
         }
@@ -1557,7 +1556,7 @@ static float j_block_common_reaction(void) {
     if (am_i_duck_blocking() != 0) {
         if (should_i_weapon_block() != 0) {
             blend_to_ani(
-                plyr_pdata->fighter_definition->duck_block_animation,
+                plyr_pdata->fighter_definition->animation_data[STYLE_ANI_DUCK_BLOCK],
                 0, 0.2f);
         } else {
             blend_to_ani(shared_ani[SHARED_ANI_DUCK_BLOCK_LOOP], 0, 0.2f);
@@ -1702,14 +1701,14 @@ static float r_cyrax_blade(void) {
     float sine;
     float cosine;
 
-    angle = his_obj->ang.y;
+    angle = his_obj->ang.value.y;
     angle = 0.000005992112f * (float)(((int)(166886.1f * angle)) & 0xFFFFF);
     sine = gxMathSin(angle);
     cosine = gxMathCos(angle);
     plyr_obj->pos.value.x = his_obj->pos.value.x + 2.0f * sine;
     plyr_obj->pos.value.z = his_obj->pos.value.z + 2.0f * cosine;
-    plyr_obj->pos_vel.x = 0.0f;
-    plyr_obj->pos_vel.z = 0.0f;
+    plyr_obj->pos_vel.value.x = 0.0f;
+    plyr_obj->pos_vel.value.z = 0.0f;
     plyr_obj->gravity = -0.0075f;
     face_opponent_now();
     wall_eligible_off();
@@ -2024,7 +2023,7 @@ static float r_sidehead3_spin(void) {
     launch_me_up(0.06f, -0.003f);
     plyr_anim_pdata->step =
         27.0f /
-        MK_FABS(2.0f * (plyr_obj->pos_vel.y / plyr_obj->gravity));
+        MK_FABS(2.0f * (plyr_obj->pos_vel.value.y / plyr_obj->gravity));
     ani_to_frame_x(27.0f);
     wait_to_land();
     tightrope_restrictions_on();
@@ -2202,7 +2201,7 @@ static float r_jax_piston_lo(void) {
     blend_to_ani(shared_ani[SHARED_ANI_JAX_PISTON_LOW], 3, 0.2f);
     plyr_anim_pdata->obj_movement_weight = 0.0f;
     ani_to_frame_x(20.0f);
-    plyr_pdata->summon_position_x = 15.0f;
+    plyr_pdata->my_float_1 = 15.0f;
     aproc->vtbl->jump_sleep(j_blend_to_stance_in_x, 0.0f);
     return 0.0f;
 }
@@ -2251,7 +2250,7 @@ static float r_esp1_B(void) {
     ticks = 0x1E;
     face_opponent_now();
     plyr_obj->gravity = 0.0f;
-    plyr_obj->pos_vel.y = 0.0f;
+    plyr_obj->pos_vel.value.y = 0.0f;
     plyr_obj->flags.face_opponent = 0;
     random_voice(0xD);
     wall_eligible_on();
@@ -2309,7 +2308,7 @@ static float r_esp1_A(void) {
     plyr_obj->gravity = -0.0075f;
     plyr_anim_pdata->step = 0.8f;
     ani_to_blend_frame(10.0f);
-    plyr_pdata->summon_position_x = 10.0f;
+    plyr_pdata->my_float_1 = 10.0f;
     aproc->vtbl->jump_sleep(j_blend_to_stance_in_x, 0.0f);
     return 0.0f;
 }
@@ -2325,7 +2324,7 @@ static float r_summon_flames(void) {
     ani_to_end();
     blend_to_ani(his_pdata->animation_data[PLYR_ANI_REACTION_C], 3, 0.1f);
     ani_to_end();
-    plyr_pdata->summon_position_x = 15.0f;
+    plyr_pdata->my_float_1 = 15.0f;
     aproc->vtbl->jump_sleep(j_blend_to_stance_in_x, 0.0f);
     return 0.0f;
 }
@@ -2370,13 +2369,13 @@ static float r_subzero_iceball(void) {
         set_my_state(0);
         got_hit_fx(4, 8, 1, 0, 0, 0.0f, 0);
         face_opponent_now();
-        plyr_pdata->summon_position_x = plyr_obj->pos.value.x;
-        plyr_pdata->summon_position_z = plyr_obj->pos.value.z;
+        plyr_pdata->my_float_1 = plyr_obj->pos.value.x;
+        plyr_pdata->my_float_2 = plyr_obj->pos.value.z;
         glitch_to_ani(shared_ani[SHARED_ANI_FALLING_BACK], 3);
         plyr_anim_pdata->frame = 23.0f;
         ani_1_frame();
-        plyr_obj->pos.value.x = plyr_pdata->summon_position_x;
-        plyr_obj->pos.value.z = plyr_pdata->summon_position_z;
+        plyr_obj->pos.value.x = plyr_pdata->my_float_1;
+        plyr_obj->pos.value.z = plyr_pdata->my_float_2;
         back_rollup_check();
         ani_to_end();
         aproc->vtbl->jump_sleep(j_getup_back_6, 0.0f);
@@ -2407,7 +2406,7 @@ static float r_subzero_iceball(void) {
     aproc->vtbl->sleep();
     unfreeze_player();
     set_my_state(0);
-    plyr_pdata->summon_position_x = 25.0f;
+    plyr_pdata->my_float_1 = 25.0f;
     aproc->vtbl->jump_sleep(j_blend_to_fstance_in_x, 0.0f);
     return 0.0f;
 }
@@ -2423,7 +2422,7 @@ static float r_iceball_reversal(void) {
     aproc->vtbl->sleep();
     unfreeze_player();
     set_my_state(0);
-    plyr_pdata->summon_position_x = 25.0f;
+    plyr_pdata->my_float_1 = 25.0f;
     aproc->vtbl->jump_sleep(j_blend_to_fstance_in_x, 0.0f);
     return 0.0f;
 }
@@ -2444,7 +2443,7 @@ static float r_throw(void) {
     ani_to_frame_x(39.0f);
     land_chores(0xD7F, 0xCB8, 3.0f, 0.03f);
     ani_to_end();
-    plyr_obj->ang.y += 3.14f;
+    plyr_obj->ang.value.y += 3.14f;
     set_anim_script(plyr_anim_pdata, shared_ani[SHARED_ANI_BACK_GETUP_12], 3);
     aproc->vtbl->jump_sleep(j_getup_back_12, 0.0f);
     return 0.0f;
@@ -2496,14 +2495,14 @@ float r_hit_wall(void) {
     ani_to_frame_x(7.0f);
     plyr_obj->gravity = -0.0075f;
     if (plyr_pdata->drone_request != 0) {
-        plyr_pdata->script_exit_value_int = randu0(2) + 1;
+        plyr_pdata->my_int_1 = randu0(2) + 1;
         aproc->vtbl->jump_sleep(wall_dodge, 0.0f);
         return 0.0f;
     }
     while (plyr_anim_pdata->frame < 23.0f) {
-        plyr_pdata->script_exit_value_int = my_joypad_state_5();
-        if (plyr_pdata->script_exit_value_int == 1 ||
-            plyr_pdata->script_exit_value_int == 2) {
+        plyr_pdata->my_int_1 = my_joypad_state_5();
+        if (plyr_pdata->my_int_1 == 1 ||
+            plyr_pdata->my_int_1 == 2) {
             aproc->vtbl->jump_sleep(wall_dodge, 0.0f);
             return 0.0f;
         }
@@ -2547,7 +2546,7 @@ static float r_scorpion_spear_2(void) {
         blend_to_ani(his_pdata->animation_data[PLYR_ANI_REACTION_C], 3, 0.2f);
     }
     plyr_anim_pdata->step = 1.2f;
-    plyr_pdata->summon_position_x = 20.0f;
+    plyr_pdata->my_float_1 = 20.0f;
     aproc->vtbl->jump_sleep(j_blend_to_fstance_in_x, 0.0f);
     return 0.0f;
 }
@@ -2574,7 +2573,7 @@ static float r_judo_throw1(void) {
     GlobalMoveset* fighter;
 
     fighter = his_pdata->fighter_definition;
-    glitch_to_ani(fighter->judo_throw_reaction, 3);
+    glitch_to_ani(fighter->animation_data[STYLE_ANI_JUDO_THROW_REACTION], 3);
     ani_to_end();
     aproc->vtbl->jump_sleep(j_getup_back_12, 0.0f);
     return 0.0f;

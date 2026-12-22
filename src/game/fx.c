@@ -25,8 +25,9 @@
 #include "platform/main.h"
 #include "platform/io.h"
 #include "platform/display_metrics.h"
-#include "game/game.h"
 #include "game/plyr.h"
+#include "game/vect_macros.h"
+#include "game/latches.h"
 
 #define FX_STYLE_SIGN_PROC_PID_P1 0x3003
 #define FX_STYLE_SIGN_PROC_PID_P2 0x3004
@@ -229,7 +230,7 @@ static int cam_to_sun_blocked(
     if (count == 0 || planes == 0) {
         return 0;
     }
-    camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
+    camera = MK_LIVE(camera_item.obj, camera_item.instance);
     if (camera == 0) {
         return 0;
     }
@@ -247,12 +248,10 @@ static void calc_angle_cam_to_sun(Vec* angles) {
     MkObj* camera;
     Vec direction;
 
-    camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
+    camera = MK_LIVE(camera_item.obj, camera_item.instance);
     uv_v3_to_v3(&direction, &camera->pos.value, &sun);
     v3_to_xy_ang(angles, &direction);
-    angles->x -= camera->ang.x;
-    angles->y -= camera->ang.y;
-    angles->z -= camera->ang.z;
+    GX_VECT_SUB(angles, angles, &camera->ang.value);
     norm_angles_v3(angles);
     if (angles->x > 3.1415927f) {
         angles->x -= 6.2831855f;
@@ -336,7 +335,7 @@ float lensflare_proc2(void) {
     float horizontal;
 
     pdata = (struct LensflarePdata*)apdata;
-    camera = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
+    camera = MK_LIVE(camera_item.obj, camera_item.instance);
 
     if (camera == 0) {
         mkproc_die();
@@ -381,15 +380,13 @@ float lensflare_proc(void) {
 
     definition = pdata->lens_data;
     sun_position = pdata->sun_position;
-    sun.x = sun_position->x;
-    sun.y = sun_position->y;
-    sun.z = sun_position->z;
+    GX_VECT_COPY(&sun, sun_position);
     count = 0;
     while (definition->texture_name != 0 && count < 10) {
         flare = &flare_data.entries[count];
         flare->line_position = definition->line_position;
         flare->object = make_one_flare(definition->texture_name);
-        mk_insert((MkHdr*)flare->object, &aproc->pdata_list_b);
+        mk_insert(&flare->object->hdr, &aproc->pdata_list_b);
         flare->half_height = flare->object->pfx2d->tex_h / 2.0f;
         flare->half_width = flare->object->pfx2d->tex_w / 2.0f;
         definition++;
@@ -481,7 +478,7 @@ void show_fighting_style(GlobalMoveset* moveset, int player) {
     }
 
     pid = fighting_style_sign_pid(player);
-    sign = MK_LIVE(moveset->style_sign, moveset->style_sign_instance);
+    sign = MK_LIVE(moveset->style_sign.object, moveset->style_sign.instance);
 
     if (sign == 0 ||
         (player_fstyle_sign[player] == sign &&
@@ -529,13 +526,12 @@ static void update_skewer_positions(int player) {
             p1_body = load_2d_pfxobj(
                 0x10005, 0x2052, 0x2001A, flags.value, 0x2B);
             if (p1_body != 0) {
-                p1_skewer_item.object = p1_body;
-                p1_skewer_item.instance = p1_body->instance;
+                MK_LATCH_SET(p1_skewer_item.object, p1_skewer_item.instance, p1_body);
                 p1_tip = load_2d_pfxobj(
                     0x10005, 0x2052, 0x2001B, 0, 0x2B);
                 if (p1_tip != 0) {
-                    p1_skewer_tip_item.object = p1_tip;
-                    p1_skewer_tip_item.instance = p1_tip->instance;
+                    MK_LATCH_SET(
+                        p1_skewer_tip_item.object, p1_skewer_tip_item.instance, p1_tip);
                 }
             }
         } else {
@@ -548,19 +544,19 @@ static void update_skewer_positions(int player) {
             p1_body->y = sign->y +
                 (sign->pfx2d->tex_h / 2 - p1_body->pfx2d->tex_h / 2);
             if (f_p1_showing_fatatality != 0) {
-                p1_body->scale_x =
+                p1_body->scale.x =
                     (float)(SKEWER_LEFT_OVERHANG + 0x9D +
                             SKEWER_RIGHT_OVERHANG) / 8.0f;
             } else {
                 player_data = g_game_info.plyr0.pdata;
                 if (player_data->active_move_display != 0) {
-                    p1_body->scale_x =
+                    p1_body->scale.x =
                         (float)(player_data->active_move_display->style_sign_width +
                                 SKEWER_LEFT_OVERHANG +
                                 SKEWER_RIGHT_OVERHANG) / 8.0f;
                 }
             }
-            p1_tip->x = 8.0f * p1_body->scale_x + (float)p1_body->x;
+            p1_tip->x = 8.0f * p1_body->scale.x + (float)p1_body->x;
             p1_tip->y = p1_body->y - 1;
         }
     }
@@ -574,16 +570,15 @@ static void update_skewer_positions(int player) {
             p2_body = load_2d_pfxobj(
                 0x10005, 0x2053, 0x2001A, flags.value, 0x2B);
             if (p2_body != 0) {
-                p2_skewer_item.object = p2_body;
-                p2_skewer_item.instance = p2_body->instance;
+                MK_LATCH_SET(p2_skewer_item.object, p2_skewer_item.instance, p2_body);
                 flags.flag_bits.flip_u = 1;
                 flags.flag_bits.scaled = 0;
                 p2_tip = load_2d_pfxobj(
                     0x10005, 0x2053, 0x2001B,
                     flags.value, 0x2B);
                 if (p2_tip != 0) {
-                    p2_skewer_tip_item.object = p2_tip;
-                    p2_skewer_tip_item.instance = p2_tip->instance;
+                    MK_LATCH_SET(
+                        p2_skewer_tip_item.object, p2_skewer_tip_item.instance, p2_tip);
                 }
             }
         } else {
@@ -595,7 +590,7 @@ static void update_skewer_positions(int player) {
             p2_body->x = sign->x - SKEWER_RIGHT_OVERHANG;
             p2_body->y = sign->y +
                 (sign->pfx2d->tex_h / 2 - p2_body->pfx2d->tex_h / 2);
-            p2_body->scale_x =
+            p2_body->scale.x =
                 ((float)screen_width - (float)p2_body->x) / 8.0f;
             p2_tip->x = p2_body->x - p2_tip->pfx2d->tex_w;
             p2_tip->y = p2_body->y - 1;
@@ -621,13 +616,13 @@ static void clear_p2_fstyle_sign(void) {
 
         skewer = MK_LIVE(p2_skewer_item.object, p2_skewer_item.instance);
 
-        if (skewer != 0 && skewer->instance != 0U) {
-            skewer->typed_vtbl->destroy(skewer);
+        if (skewer != 0 && skewer->hdr.instance != 0U) {
+            skewer->hdr.vtbl->destroy(&skewer->hdr);
         }
         skewer = MK_LIVE(p2_skewer_tip_item.object, p2_skewer_tip_item.instance);
 
-        if (skewer != 0 && skewer->instance != 0U) {
-            skewer->typed_vtbl->destroy(skewer);
+        if (skewer != 0 && skewer->hdr.instance != 0U) {
+            skewer->hdr.vtbl->destroy(&skewer->hdr);
         }
         _mkproc_sleep_ticks = 5.0f;
         aproc->vtbl->sleep();
@@ -655,13 +650,13 @@ static void clear_p1_fstyle_sign(void) {
 
         skewer = MK_LIVE(p1_skewer_item.object, p1_skewer_item.instance);
 
-        if (skewer != 0 && skewer->instance != 0U) {
-            skewer->typed_vtbl->destroy(skewer);
+        if (skewer != 0 && skewer->hdr.instance != 0U) {
+            skewer->hdr.vtbl->destroy(&skewer->hdr);
         }
         skewer = MK_LIVE(p1_skewer_tip_item.object, p1_skewer_tip_item.instance);
 
-        if (skewer != 0 && skewer->instance != 0U) {
-            skewer->typed_vtbl->destroy(skewer);
+        if (skewer != 0 && skewer->hdr.instance != 0U) {
+            skewer->hdr.vtbl->destroy(&skewer->hdr);
         }
         _mkproc_sleep_ticks = 5.0f;
         aproc->vtbl->sleep();
@@ -688,7 +683,7 @@ static float fighting_style_sign_proc(void) {
         }
         clear_p1_fstyle_sign();
 
-        sign = MK_LIVE(moveset->style_sign, moveset->style_sign_instance);
+        sign = MK_LIVE(moveset->style_sign.object, moveset->style_sign.instance);
 
         player_fstyle_sign[0] = sign;
         if (sign == 0) {
@@ -740,7 +735,7 @@ static float fighting_style_sign_proc(void) {
         }
         clear_p2_fstyle_sign();
 
-        sign = MK_LIVE(moveset->style_sign, moveset->style_sign_instance);
+        sign = MK_LIVE(moveset->style_sign.object, moveset->style_sign.instance);
 
         player_fstyle_sign[1] = sign;
         if (sign == 0) {
@@ -799,8 +794,7 @@ void load_bgnd_fstyle_sign(int player) {
             moveset->definition->style_sign_name, 0,
             FSTYLE_SIGN_PRIORITY);
         if (sign != 0) {
-            moveset->style_sign = sign;
-            moveset->style_sign_instance = sign->instance;
+            MK_LATCH_SET(moveset->style_sign.object, moveset->style_sign.instance, sign);
             pull_screen_obj(sign);
         }
     }
@@ -848,8 +842,7 @@ void load_player_fstyle_signs(PlyrPdata* player) {
                 slot, FSTYLE_SIGN_OID,
                 moveset->definition->style_sign_name, 0,
                 FSTYLE_SIGN_PRIORITY);
-            moveset->style_sign = sign;
-            moveset->style_sign_instance = sign->instance;
+            MK_LATCH_SET(moveset->style_sign.object, moveset->style_sign.instance, sign);
             pull_screen_obj(sign);
         }
     }
@@ -866,14 +859,14 @@ void kill_all_fstyle_signs(void) {
     for (player = 0; player < 2; player++) {
         moveset = &global_movesets[player + 6];
         if (moveset != 0) {
-            sign = MK_LIVE(moveset->style_sign, moveset->style_sign_instance);
+            sign = MK_LIVE(moveset->style_sign.object, moveset->style_sign.instance);
 
             if (sign != 0) {
-                if (sign->instance != 0) {
-                    sign->typed_vtbl->destroy(sign);
+                if (sign->hdr.instance != 0) {
+                    sign->hdr.vtbl->destroy(&sign->hdr);
                 }
-                moveset->style_sign = 0;
-                moveset->style_sign_instance = 0;
+                moveset->style_sign.object = 0;
+                moveset->style_sign.instance = 0;
             }
         }
     }
@@ -890,40 +883,40 @@ void kill_fstyle_signs_for_plyr(PlyrInfo* player) {
 
     for (style_index = 0; style_index < 3; style_index++) {
         moveset = player->pdata->weapon_styles[style_index];
-        sign = MK_LIVE(moveset->style_sign, moveset->style_sign_instance);
+        sign = MK_LIVE(moveset->style_sign.object, moveset->style_sign.instance);
 
         if (sign != 0) {
-            if (sign->instance != 0U) {
-                sign->typed_vtbl->destroy(sign);
+            if (sign->hdr.instance != 0U) {
+                sign->hdr.vtbl->destroy(&sign->hdr);
             }
-            player->pdata->weapon_styles[style_index]->style_sign = 0;
-            player->pdata->weapon_styles[style_index]->style_sign_instance = 0;
+            player->pdata->weapon_styles[style_index]->style_sign.object = 0;
+            player->pdata->weapon_styles[style_index]->style_sign.instance = 0;
         }
     }
 
     if (player->plyr_num == 0) {
         sign = MK_LIVE(p1_skewer_item.object, p1_skewer_item.instance);
 
-        if (sign != 0 && sign->instance != 0U) {
-            sign->typed_vtbl->destroy(sign);
+        if (sign != 0 && sign->hdr.instance != 0U) {
+            sign->hdr.vtbl->destroy(&sign->hdr);
         }
 
         sign = MK_LIVE(p1_skewer_tip_item.object, p1_skewer_tip_item.instance);
 
-        if (sign != 0 && sign->instance != 0U) {
-            sign->typed_vtbl->destroy(sign);
+        if (sign != 0 && sign->hdr.instance != 0U) {
+            sign->hdr.vtbl->destroy(&sign->hdr);
         }
     } else {
         sign = MK_LIVE(p2_skewer_item.object, p2_skewer_item.instance);
 
-        if (sign != 0 && sign->instance != 0U) {
-            sign->typed_vtbl->destroy(sign);
+        if (sign != 0 && sign->hdr.instance != 0U) {
+            sign->hdr.vtbl->destroy(&sign->hdr);
         }
 
         sign = MK_LIVE(p2_skewer_tip_item.object, p2_skewer_tip_item.instance);
 
-        if (sign != 0 && sign->instance != 0U) {
-            sign->typed_vtbl->destroy(sign);
+        if (sign != 0 && sign->hdr.instance != 0U) {
+            sign->hdr.vtbl->destroy(&sign->hdr);
         }
     }
     player_fstyle_sign[player->plyr_num] = 0;
@@ -982,18 +975,18 @@ static float p_freeze_light(void) {
 
     pdata = (struct FreezeLightPdata*)apdata;
     item = pdata->light;
-    light = MK_HDR_LIVE(item->obj, item->instance);
+    light = MK_LIVE(item->obj, item->instance);
 
     if (pdata->player->state_flags.frozen == 0) {
         if (light != 0 && light->hdr.instance != 0) {
-            light->hdr.typed_vtbl->destroy(&light->hdr);
+            light->hdr.vtbl->destroy(&light->hdr);
         }
         return -1.0f;
     }
 
     if (camera_obj != 0) {
-        light->ang.x = camera_obj->ang.x;
-        light->ang.y = camera_obj->ang.y;
+        light->ang.value.x = camera_obj->ang.value.x;
+        light->ang.value.y = camera_obj->ang.value.y;
     }
     return 1.0f;
 }
@@ -1036,7 +1029,7 @@ void unfreeze_player(void) {
         restore_specular_texture_atomic_callback, 0);
     player->state_flags.frozen = 0;
 
-    object = MK_HDR_LIVE(player->mirror_slots->weapon[0].primary.obj,
+    object = MK_LIVE(player->mirror_slots->weapon[0].primary.obj,
                          player->mirror_slots->weapon[0].primary.instance);
 
     if (object != 0) {
@@ -1045,7 +1038,7 @@ void unfreeze_player(void) {
             object->clumps[0], restore_specular_texture_atomic_callback, 0);
     }
 
-    object = MK_HDR_LIVE(player->mirror_slots->weapon[1].primary.obj,
+    object = MK_LIVE(player->mirror_slots->weapon[1].primary.obj,
                          player->mirror_slots->weapon[1].primary.instance);
 
     if (object != 0) {
@@ -1054,7 +1047,7 @@ void unfreeze_player(void) {
             object->clumps[0], restore_specular_texture_atomic_callback, 0);
     }
 
-    object = MK_HDR_LIVE(player->aux_weapon_latch.obj,
+    object = MK_LIVE(player->aux_weapon_latch.obj,
                          player->aux_weapon_latch.instance);
 
     if (object != 0) {
@@ -1064,16 +1057,16 @@ void unfreeze_player(void) {
     }
 
     player_object->light_flags = 0x1004;
-    object = MK_HDR_LIVE(light_latch->obj, light_latch->instance);
+    object = MK_LIVE(light_latch->obj, light_latch->instance);
 
     if (object != 0 && object->hdr.instance != 0U) {
-        object->hdr.typed_vtbl->destroy(&object->hdr);
+        object->hdr.vtbl->destroy(&object->hdr);
     }
 
     hdr = MK_LIVE(proc_latch->hdr, proc_latch->instance);
 
     if (hdr != 0 && hdr->instance != 0U) {
-        hdr->typed_vtbl->destroy(hdr);
+        hdr->vtbl->destroy(hdr);
     }
 }
 
@@ -1136,7 +1129,7 @@ static void apply_special_fx_to_player(void* texture) {
         swap_specular_texture_atomic_callback, texture);
     plyr_pdata->state_flags.frozen = 1;
 
-    object = MK_HDR_LIVE(plyr_pdata->mirror_slots->weapon[0].primary.obj,
+    object = MK_LIVE(plyr_pdata->mirror_slots->weapon[0].primary.obj,
                          plyr_pdata->mirror_slots->weapon[0].primary.instance);
 
     if (object != 0) {
@@ -1145,7 +1138,7 @@ static void apply_special_fx_to_player(void* texture) {
             object->clumps[0], swap_specular_texture_atomic_callback, texture);
     }
 
-    object = MK_HDR_LIVE(plyr_pdata->mirror_slots->weapon[1].primary.obj,
+    object = MK_LIVE(plyr_pdata->mirror_slots->weapon[1].primary.obj,
                          plyr_pdata->mirror_slots->weapon[1].primary.instance);
 
     if (object != 0) {
@@ -1154,7 +1147,7 @@ static void apply_special_fx_to_player(void* texture) {
             object->clumps[0], swap_specular_texture_atomic_callback, texture);
     }
 
-    object = MK_HDR_LIVE(plyr_pdata->aux_weapon_latch.obj,
+    object = MK_LIVE(plyr_pdata->aux_weapon_latch.obj,
                          plyr_pdata->aux_weapon_latch.instance);
 
     if (object != 0) {
@@ -1166,14 +1159,13 @@ static void apply_special_fx_to_player(void* texture) {
     light = load_light(
         &plyr_freeze_light.def, &freeze_light_list, 0);
     if (light != 0) {
-        light_latch->obj = light;
-        light_latch->instance = light->hdr.instance;
+        MK_LATCH_SET(light_latch->obj, light_latch->instance, light);
         proc = _create_mkproc_generic_tinystack(
             proc_id, FX_FREEZE_PROC_PRIORITY, p_freeze_light, sizeof(*proc_data),
             &proc_data);
         if (proc != 0) {
             proc_latch->hdr = &proc->hdr;
-            proc_latch->instance = proc->instance;
+            proc_latch->instance = proc->hdr.instance;
             proc_data->light = light_latch;
             proc_data->player_object = player_object;
             proc_data->player = player;
@@ -1249,7 +1241,7 @@ MkPfx* create_pfx(
     if ((definition->flags & 1) != 0 &&
         pfx_bind_to_new_obj(*effect_out, bind_source) == 0) {
         if (effect->hdr.instance != 0U) {
-            effect->hdr.typed_vtbl->destroy(&effect->hdr);
+            effect->hdr.vtbl->destroy(&effect->hdr);
         }
         *effect_out = 0;
         return 0;
@@ -1257,9 +1249,7 @@ MkPfx* create_pfx(
 
     vm = &(*effect_out)->vm;
     origin = pfx_get_field(vm, 0, 0x200);
-    origin->x = definition->origin.x;
-    origin->y = definition->origin.y;
-    origin->z = definition->origin.z;
+    GX_VECT_COPY(origin, &definition->origin);
     if ((definition->field_04 & 0x20) == 0) {
         vm->flag150_40 = 1;
         vm->billboard_size = definition->particle_size;
@@ -1268,8 +1258,8 @@ MkPfx* create_pfx(
     }
     vm->flag150_80 = 1;
     pfx_native_set_rgba(
-        &vm->color1B4, definition->red, definition->green,
-        definition->blue, definition->alpha);
+        &vm->color1B4, definition->color.red, definition->color.green,
+        definition->color.blue, definition->color.alpha);
 
     pfx_get_emitter(vm, 0)->birth_rate = definition->birth_rate;
     vm->particles.capacity = definition->particle_capacity;
@@ -1293,15 +1283,15 @@ MkPfx* create_pfx(
 
     if (definition->kill_plane_x != 0) {
         behavior = pfx_behavior(vm, 0);
-        pfxvm_kill_on_intersect_plane_x(behavior, definition->plane_x);
+        pfxvm_kill_on_intersect_plane_x(behavior, definition->plane.x);
     }
     if (definition->kill_plane_y != 0) {
         behavior = pfx_behavior(vm, 0);
-        pfxvm_kill_on_intersect_plane_y(behavior, definition->plane_y);
+        pfxvm_kill_on_intersect_plane_y(behavior, definition->plane.y);
     }
     if (definition->kill_plane_z != 0) {
         behavior = pfx_behavior(vm, 0);
-        pfxvm_kill_on_intersect_plane_z(behavior, definition->plane_z);
+        pfxvm_kill_on_intersect_plane_z(behavior, definition->plane.z);
     }
 
     if (definition->lifetime_mode != 0) {

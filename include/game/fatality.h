@@ -4,7 +4,6 @@
 typedef struct Vec Vec;
 
 struct MkObj;
-struct MkHdr;
 struct BoneMatcherState;
 struct FatalityRadiusCheck;
 struct FatalityEmitterBind;

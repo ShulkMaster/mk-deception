@@ -12,7 +12,6 @@
 #include "platform/gcmcardmsg.h"
 #include "platform/gcmcard.h"
 #include "platform/io.h"
-#include "platform/main.h"
 #include "platform/main_jump.h"
 #include "runtime/cam.h"
 #include "runtime/mk_pdata.h"
@@ -177,7 +176,7 @@ static inline void set_profile_to_default_impl(PlayerProfile* profile) {
     memset(konquest, 0, sizeof(profile->konquest));
     konquest->last_character_trained_with =
         PROFILE_DEFAULT_LAST_CHARACTER_TRAINED_WITH;
-    profile->common.unlock_cat7.value = PROFILE_DEFAULT_UNLOCK_CAT7_LO;
+    profile->common.unlock_cat7 = PROFILE_DEFAULT_UNLOCK_CAT7_LO;
     profile->common.unlock_cat6 = PROFILE_DEFAULT_UNLOCK_CAT5;
 }
 
@@ -374,17 +373,16 @@ static inline void initialize_player_name_entry(void)
     }
 }
 
-static inline void pp_store_player_name_char(unsigned char value, int position)
-{
-    char* out = player_name;
-    int i;
+static inline void pp_store_player_name_char(
+    char* name, int position, unsigned char value) {
+    int i = 0;
 
     if (position > 0) {
         for (i = 0; i < position; i++) {
-            out++;
+            name++;
         }
     }
-    *out = value;
+    *name = value;
 }
 
 static inline void create_profile_sleep(float ticks) {
@@ -403,13 +401,17 @@ static inline void clear_profile_code(unsigned char code[6], int* digit) {
     *digit = 0;
 }
 
+static inline int ppc_get_button_answer(void) {
+    return button_answer;
+}
+
 static inline void initialize_profile_code(unsigned char code[6], int* digit) {
     profile_code_state[pprofile_player] = 0;
     fire_screen_studio_event(0x1FAA, pprofile_player + 1);
     clear_profile_code(code, digit);
 }
 
-static inline int scan_profile_code(unsigned char code[6], int* digit,
+static inline int ppc_scan_for_code(unsigned char code[6], int* digit,
     int scan_pad, int scan_player) {
     unsigned char* cursor;
     int i;
@@ -464,8 +466,8 @@ static inline int find_free_profile_slot(StorageDevice* storage) {
 }
 
 static inline unsigned long long profile_unlock_bits_masked(
-    ProfileUnlockBits64* bits, unsigned long long mask) {
-    return bits->value & mask;
+    unsigned long long* bits, unsigned long long mask) {
+    return *bits & mask;
 }
 
 static inline int is_name_the_same(
@@ -714,7 +716,7 @@ void set_profile_to_default(PlayerProfile* profile) {
     memset(konquest, 0, sizeof(profile->konquest));
     konquest->last_character_trained_with =
         PROFILE_DEFAULT_LAST_CHARACTER_TRAINED_WITH;
-    profile->common.unlock_cat7.value = PROFILE_DEFAULT_UNLOCK_CAT7_LO;
+    profile->common.unlock_cat7 = PROFILE_DEFAULT_UNLOCK_CAT7_LO;
     profile->common.unlock_cat6 = PROFILE_DEFAULT_UNLOCK_CAT5;
 }
 
@@ -912,11 +914,15 @@ int count_all_profiles(void) {
     return total;
 }
 
+static inline void memory_move_profile(PlayerProfile* out, const PlayerProfile* in) {
+    memcpy(out, in, PROFILE_SIZE);
+}
+
 int move_profile_p1_to_p2(void) {
     if (p2_profile_status != 0) {
         return 0;
     }
-    memcpy(&p2_profile, &p1_profile, PROFILE_SIZE);
+    memory_move_profile(&p2_profile, &p1_profile);
     p2_profile_status = p1_profile_status;
     p2_profile_device = p1_profile_device;
     p2_profile_slot = p1_profile_slot;
@@ -935,7 +941,7 @@ int move_profile_p2_to_p1(void) {
     if (p1_profile_status != 0) {
         return 0;
     }
-    memcpy(&p1_profile, &p2_profile, PROFILE_SIZE);
+    memory_move_profile(&p1_profile, &p2_profile);
     p1_profile_status = p2_profile_status;
     p1_profile_device = p2_profile_device;
     p1_profile_slot = p2_profile_slot;
@@ -1496,15 +1502,15 @@ void summarize_unlocked_items(void) {
     int device;
     int slot;
 
-    gp_data.cat1.value = default_char_bits.value;
-    gp_data.cat2.value = default_alt_char_bits.value;
-    gp_data.cat3.value = default_bgnd_bits.value;
+    gp_data.cat1 = default_char_bits;
+    gp_data.cat2 = default_alt_char_bits;
+    gp_data.cat3 = default_bgnd_bits;
     gp_data.cat5 = 0;
-    gp_data.cat7.value = PROFILE_DEFAULT_UNLOCK_CAT7_LO;
+    gp_data.cat7 = PROFILE_DEFAULT_UNLOCK_CAT7_LO;
     gp_data.cat5 = PROFILE_DEFAULT_UNLOCK_CAT5;
-    gp_data.cat8.value = 0;
-    gp_data.pz_chars.value = default_pz_char_bits.value;
-    gp_data.pz_bgnds.value = default_pz_bgnd_bits.value;
+    gp_data.cat8 = 0;
+    gp_data.pz_chars = default_pz_char_bits;
+    gp_data.pz_bgnds = default_pz_bgnd_bits;
 
     for (device = 0; device < STORAGE_MAX_DEVICES; device++) {
         if (find_device_display_status_impl(device, 0) != 0) {
@@ -1514,20 +1520,20 @@ void summarize_unlocked_items(void) {
             if (DEVICE_AT(device)->profiles[slot].present == 0) {
                 continue;
             }
-            gp_data.cat1.value |=
-                DEVICE_AT(device)->profiles[slot].common.unlock_cat1.value;
-            gp_data.cat2.value |=
-                DEVICE_AT(device)->profiles[slot].common.unlock_cat2.value;
-            gp_data.cat3.value |=
+            gp_data.cat1 |=
+                DEVICE_AT(device)->profiles[slot].common.unlock_cat1;
+            gp_data.cat2 |=
+                DEVICE_AT(device)->profiles[slot].common.unlock_cat2;
+            gp_data.cat3 |=
                 DEVICE_AT(device)->profiles[slot].common.unlock_cat3;
             gp_data.cat5 |= DEVICE_AT(device)->profiles[slot].common.unlock_cat6;
-            gp_data.cat7.value |=
-                DEVICE_AT(device)->profiles[slot].common.unlock_cat7.value;
-            gp_data.cat8.value |=
-                DEVICE_AT(device)->profiles[slot].common.unlock_cat8.value;
-            gp_data.pz_chars.value |=
-                DEVICE_AT(device)->profiles[slot].common.unlock_cat9.value;
-            gp_data.pz_bgnds.value |=
+            gp_data.cat7 |=
+                DEVICE_AT(device)->profiles[slot].common.unlock_cat7;
+            gp_data.cat8 |=
+                DEVICE_AT(device)->profiles[slot].common.unlock_cat8;
+            gp_data.pz_chars |=
+                DEVICE_AT(device)->profiles[slot].common.unlock_cat9;
+            gp_data.pz_bgnds |=
                 DEVICE_AT(device)->profiles[slot].common.unlock_cat10;
         }
     }
@@ -1536,7 +1542,7 @@ void summarize_unlocked_items(void) {
 
 void mark_as_unlocked(PlayerProfile* profile, int category, int character) {
     unsigned long long mask;
-    ProfileUnlockBits64* bits;
+    unsigned long long* bits;
 
     if (profile != &p1_profile && profile != &p2_profile) {
         return;
@@ -1545,12 +1551,12 @@ void mark_as_unlocked(PlayerProfile* profile, int category, int character) {
     case 1:
         if (character < 0 || character >= 44) return;
         mask = 1ULL << character;
-        profile->common.unlock_cat1.value |= mask;
+        profile->common.unlock_cat1 |= mask;
         return;
     case 2:
         if (character < 0 || character >= 44) return;
         mask = 1ULL << character;
-        profile->common.unlock_cat2.value |= mask;
+        profile->common.unlock_cat2 |= mask;
         return;
     case 3:
         if (character < 0 || character >= 35) return;
@@ -1559,7 +1565,7 @@ void mark_as_unlocked(PlayerProfile* profile, int category, int character) {
     case 6:
         if (character < 0 || character >= 44) return;
         mask = 1ULL << character;
-        profile->common.unlock_cat4.value |= mask;
+        profile->common.unlock_cat4 |= mask;
         return;
     case 4:
         if (character < 0 || character >= 11) return;
@@ -1574,12 +1580,12 @@ void mark_as_unlocked(PlayerProfile* profile, int category, int character) {
         if (character < 0 || character >= 44) return;
         bits = category == 7 ? &profile->common.unlock_cat7 : &profile->common.unlock_cat8;
         mask = 1ULL << character;
-        bits->value = bits->value | mask;
+        *bits = *bits | mask;
         return;
     case 9:
         if (character < 0 || character >= 44) return;
         mask = 1ULL << character;
-        profile->common.unlock_cat9.value |= mask;
+        profile->common.unlock_cat9 |= mask;
         return;
     case 10:
         if (character < 0 || character >= 35) return;
@@ -1592,7 +1598,7 @@ void mark_as_unlocked(PlayerProfile* profile, int category, int character) {
 
 void mark_as_locked(PlayerProfile* profile, int category, int character) {
     unsigned long long mask;
-    ProfileUnlockBits64* bits;
+    unsigned long long* bits;
 
     if (profile != &p1_profile && profile != &p2_profile) {
         return;
@@ -1602,13 +1608,13 @@ void mark_as_locked(PlayerProfile* profile, int category, int character) {
         if (character < 0 || character >= 44) return;
         mask = 1;
         mask <<= character;
-        profile->common.unlock_cat1.value &= ~mask;
+        profile->common.unlock_cat1 &= ~mask;
         return;
     case 2:
         if (character < 0 || character >= 44) return;
         mask = 1;
         mask <<= character;
-        profile->common.unlock_cat2.value &= ~mask;
+        profile->common.unlock_cat2 &= ~mask;
         return;
     case 3:
         if (character < 0 || character >= 35) return;
@@ -1620,7 +1626,7 @@ void mark_as_locked(PlayerProfile* profile, int category, int character) {
         if (character < 0 || character >= 44) return;
         mask = 1;
         mask <<= character;
-        profile->common.unlock_cat4.value &= ~mask;
+        profile->common.unlock_cat4 &= ~mask;
         return;
     case 4:
         if (character < 0 || character >= 11) return;
@@ -1640,13 +1646,13 @@ void mark_as_locked(PlayerProfile* profile, int category, int character) {
         bits = category == 7 ? &profile->common.unlock_cat7 : &profile->common.unlock_cat8;
         mask = 1;
         mask <<= character;
-        bits->value &= ~mask;
+        *bits &= ~mask;
         return;
     case 9:
         if (character < 0 || character >= 44) return;
         mask = 1;
         mask <<= character;
-        profile->common.unlock_cat9.value &= ~mask;
+        profile->common.unlock_cat9 &= ~mask;
         return;
     case 10:
         if (character < 0 || character >= 35) return;
@@ -1662,7 +1668,7 @@ void mark_as_locked(PlayerProfile* profile, int category, int character) {
 int is_mark_as_unlocked(PlayerProfile* profile, int category, int character) {
     unsigned long long mask;
     unsigned long long unlocked;
-    ProfileUnlockBits64* bits;
+    unsigned long long* bits;
 
     unlocked = 0;
     if (profile != &p1_profile && profile != &p2_profile) {
@@ -1676,14 +1682,14 @@ int is_mark_as_unlocked(PlayerProfile* profile, int category, int character) {
         }
         mask = 1ULL << character;
         unlocked =
-            (profile->common.unlock_cat1.value | default_char_bits.value) & mask;
+            (profile->common.unlock_cat1 | default_char_bits) & mask;
         break;
     case 2:
         if (character < 0 || character >= 44) {
             return 0;
         }
         mask = 1ULL << character;
-        unlocked = profile->common.unlock_cat2.value & mask;
+        unlocked = profile->common.unlock_cat2 & mask;
         break;
     case 3:
         if (character < 0 || character >= 35) {
@@ -1697,7 +1703,7 @@ int is_mark_as_unlocked(PlayerProfile* profile, int category, int character) {
             return 0;
         }
         mask = 1ULL << character;
-        unlocked = profile->common.unlock_cat4.value & mask;
+        unlocked = profile->common.unlock_cat4 & mask;
         break;
     case 4:
         if (character < 0 || character >= 11) {
@@ -1727,7 +1733,7 @@ int is_mark_as_unlocked(PlayerProfile* profile, int category, int character) {
             return 0;
         }
         mask = 1ULL << character;
-        unlocked = profile->common.unlock_cat9.value & mask;
+        unlocked = profile->common.unlock_cat9 & mask;
         break;
     case 10:
         if (character < 0 || character >= 35) {
@@ -1814,9 +1820,9 @@ float p_create_profile(void) {
     name_entry_done = 0;
     pprofile_player = menu_player;
     if (pprofile_player == 0 || pprofile_player == 1) {
-        pprofile_pad = g_game_info.players[pprofile_player].pad_index;
+        pprofile_pad = (&g_game_info.plyr0)[pprofile_player].pad_index;
         push_game_state(0xD);
-        set_player_state(&g_game_info.players[pprofile_player], 2);
+        set_player_state(&g_game_info.plyr0 + pprofile_player, 2);
         setup_sound_banks(1);
         wait_for_sound_banks_to_load();
         first_button_press = 1;
@@ -1843,17 +1849,17 @@ float p_create_profile(void) {
 
             while (name_entry_done == 0) {
                 create_profile_sleep(1.0f);
-                if (button_answer == 2) {
+                if (ppc_get_button_answer() == 2) {
                     answered = 0;
                     fire_screen_studio_event(PROFILE_MENU_EVENT_CANCEL_ASK, 0);
                     button_answer = 0;
                     create_profile_sleep(kInitialCancelDelay);
                     while (!answered) {
                         create_profile_sleep(1.0f);
-                        if (button_answer == 1) {
+                        if (ppc_get_button_answer() == 1) {
                             goto exit;
                         }
-                        if (button_answer == 2) {
+                        if (ppc_get_button_answer() == 2) {
                             fire_screen_studio_event(PROFILE_MENU_EVENT_CANCEL_NO, 0);
                             answered = 1;
                         }
@@ -1874,10 +1880,10 @@ float p_create_profile(void) {
             ppc_set_stage_value(1);
             fire_screen_studio_event(PROFILE_CREATE_EVENT_STAGE, 0);
             button_answer = 0;
-            while (button_answer == 0) {
+            while (ppc_get_button_answer() == 0) {
                 create_profile_sleep(1.0f);
             }
-            if (button_answer != 1 && button_answer == 2) {
+            if (ppc_get_button_answer() != 1 && ppc_get_button_answer() == 2) {
                 continue;
             }
 
@@ -1886,18 +1892,18 @@ float p_create_profile(void) {
             ppc_set_stage_value(2);
             fire_screen_studio_event(PROFILE_CREATE_EVENT_STAGE, 0);
             button_answer = 0;
-            while (button_answer != 1) {
+            while (ppc_get_button_answer() != 1) {
                 create_profile_sleep(1.0f);
-                if (button_answer == 2) {
+                if (ppc_get_button_answer() == 2) {
                     answered = 0;
                     fire_screen_studio_event(PROFILE_MENU_EVENT_CANCEL_ASK, 0);
                     button_answer = 0;
                     while (!answered) {
                         create_profile_sleep(1.0f);
-                        if (button_answer == 1) {
+                        if (ppc_get_button_answer() == 1) {
                             goto exit;
                         }
-                        if (button_answer == 2) {
+                        if (ppc_get_button_answer() == 2) {
                             fire_screen_studio_event(PROFILE_MENU_EVENT_CANCEL_NO, 0);
                             answered = 1;
                         }
@@ -1910,7 +1916,7 @@ float p_create_profile(void) {
                 ppc_set_stage_value(3);
                 fire_screen_studio_event(PROFILE_CREATE_EVENT_STAGE, 0);
                 initialize_profile_code(player_kode, &player_kode_current_digit);
-                while (scan_profile_code(player_kode, &player_kode_current_digit,
+                while (ppc_scan_for_code(player_kode, &player_kode_current_digit,
                                          pprofile_pad, pprofile_player)) {
                     create_profile_sleep(1.0f);
                     if (check_switch_edge(pprofile_pad, 0xB)) {
@@ -1937,7 +1943,7 @@ float p_create_profile(void) {
                     attempts--;
                     initialize_profile_code(player_confirm_kode,
                                             &player_confirm_kode_current_digit);
-                    while (scan_profile_code(player_confirm_kode,
+                    while (ppc_scan_for_code(player_confirm_kode,
                                              &player_confirm_kode_current_digit,
                                              pprofile_pad, pprofile_player)) {
                         create_profile_sleep(1.0f);
@@ -1980,7 +1986,7 @@ float p_create_profile(void) {
                 }
 
                 create_profile_sleep(1.0f);
-                if (button_answer == 1) {
+                if (ppc_get_button_answer() == 1) {
                     device = get_wls_left_cursor();
                     if (device >= 0 && device < STORAGE_MAX_DEVICES) {
                         update_storage_status(0);
@@ -2026,16 +2032,16 @@ float p_create_profile(void) {
                     }
                     button_answer = 0;
                 }
-                if (button_answer == 2) {
+                if (ppc_get_button_answer() == 2) {
                     answered = 0;
                     fire_screen_studio_event(PROFILE_MENU_EVENT_CANCEL_ASK, 0);
                     button_answer = 0;
                     while (!answered) {
                         create_profile_sleep(1.0f);
-                        if (button_answer == 1) {
+                        if (ppc_get_button_answer() == 1) {
                             goto exit;
                         }
-                        if (button_answer == 2) {
+                        if (ppc_get_button_answer() == 2) {
                             fire_screen_studio_event(PROFILE_MENU_EVENT_CANCEL_NO, 0);
                             answered = 1;
                         }
@@ -2050,7 +2056,7 @@ float p_create_profile(void) {
             ppc_set_stage_value(6);
             fire_screen_studio_event(PROFILE_CREATE_EVENT_STAGE, 0);
             button_answer = 0;
-            while (button_answer != 1) {
+            while (ppc_get_button_answer() != 1) {
                 create_profile_sleep(1.0f);
             }
             break;
@@ -2064,7 +2070,7 @@ exit:
     pop_game_state();
     set_mode_of_play(0xD);
     fade_to_black(PROFILE_MENU_FADE_FRAMES, 1);
-    set_player_state(&g_game_info.players[pprofile_player], 0);
+    set_player_state(&g_game_info.plyr0 + pprofile_player, 0);
     gamelogic_jump(6, p_main_menu);
     return -1.0f;
 }
@@ -2154,7 +2160,7 @@ void pp_name_entry_proces_char_entry(const char* key_name) {
             initialize_player_name_entry();
             if (pne_char_position < 10) {
                 value = pne_alpha_data_table[key].value;
-                pp_store_player_name_char(value, pne_char_position);
+                pp_store_player_name_char(player_name, pne_char_position, value);
                 fire_screen_studio_event(0x2FA8, 0);
                 if (pne_char_position < 10) {
                     pne_char_position++;
@@ -2169,7 +2175,7 @@ void pp_name_entry_proces_char_entry(const char* key_name) {
             if (pne_char_position >= 1) {
                 pne_char_position--;
                 value = pne_alpha_data_table[key].value;
-                pp_store_player_name_char(value, pne_char_position);
+                pp_store_player_name_char(player_name, pne_char_position, value);
                 fire_screen_studio_event(0x2FA8, 0);
             }
             break;
@@ -2200,10 +2206,10 @@ float p_view_profile(void) {
     player = begin_profile_view();
 
     if (player == 0 || player == 1) {
-        pprofile_pad = g_game_info.players[player].pad_index;
+        pprofile_pad = (&g_game_info.plyr0)[player].pad_index;
         set_mode_of_play(3);
         push_game_state(0xD);
-        set_player_state(&g_game_info.players[pprofile_player], 2);
+        set_player_state(&g_game_info.plyr0 + pprofile_player, 2);
         setup_sound_banks(1);
         wait_for_sound_banks_to_load();
         pv_recalculate_profiles_and_position(&pos_device, &pos_slot, &number_profiles, &position);
@@ -2212,7 +2218,7 @@ float p_view_profile(void) {
         turn_controllers_on();
         button_answer = 0;
 
-        while (button_answer != 2) {
+        while (ppc_get_button_answer() != 2) {
             statusChanged = scan_cards_timer;
             scan_cards_timer = statusChanged - 1;
             if (statusChanged == 0) {
@@ -2232,7 +2238,7 @@ float p_view_profile(void) {
 
     pop_game_state();
     set_mode_of_play(0xD);
-    set_player_state(&g_game_info.players[pprofile_player], 0);
+    set_player_state(&g_game_info.plyr0 + pprofile_player, 0);
     gamelogic_jump(6, p_main_menu);
     return -1.0f;
 }
@@ -2427,10 +2433,10 @@ float p_delete_profile(void) {
     begin_profile_view();
 
     if (pprofile_player == 0 || pprofile_player == 1) {
-        pprofile_pad = g_game_info.players[pprofile_player].pad_index;
+        pprofile_pad = (&g_game_info.plyr0)[pprofile_player].pad_index;
         set_mode_of_play(3);
         push_game_state(0xD);
-        set_player_state(&g_game_info.players[pprofile_player], 2);
+        set_player_state(&g_game_info.plyr0 + pprofile_player, 2);
         setup_sound_banks(1);
         wait_for_sound_banks_to_load();
         unload_player_profiles();
@@ -2441,7 +2447,7 @@ float p_delete_profile(void) {
         turn_controllers_on();
         button_answer = 0;
 
-        while (button_answer != 2) {
+        while (ppc_get_button_answer() != 2) {
             statusChanged = scan_cards_timer;
             scan_cards_timer = statusChanged - 1;
             if (statusChanged == 0) {
@@ -2453,7 +2459,7 @@ float p_delete_profile(void) {
                 scan_cards_timer = 0x1E;
             }
 
-            if (pos_device != -1 && pos_slot != -1 && number_profiles > 0 && button_answer == 1) {
+            if (pos_device != -1 && pos_slot != -1 && number_profiles > 0 && ppc_get_button_answer() == 1) {
                 mcard_msg_confirm_erase();
                 while (mcard_msg_confirm_erase_answer == 0) {
                     _mkproc_sleep_ticks = 1.0f;
@@ -2481,7 +2487,7 @@ float p_delete_profile(void) {
         fade_to_black(PROFILE_MENU_FADE_FRAMES, 1);
     }
 
-    set_player_state(&g_game_info.players[pprofile_player], 0);
+    set_player_state(&g_game_info.plyr0 + pprofile_player, 0);
     set_mode_of_play(0xD);
     pop_game_state();
     gamelogic_jump(6, p_main_menu);

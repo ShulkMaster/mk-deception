@@ -13,12 +13,12 @@
 
 struct AnimPdata;
 struct CollisionObjList;
+struct KonquestDialogAnimation;
 struct KonquestNavData;
 struct KonquestNpc;
 struct KonquestNpcData;
 struct KonquestObjectiveRow;
 struct KonquestRegionTable;
-struct MkObj;
 struct MkSobj;
 struct ScriptSlot;
 
@@ -40,6 +40,21 @@ typedef struct KonquestTileRecord {
 
 RETAIL_LAYOUT_CHECK(KonquestTileRecordSizeCheck,
     sizeof(KonquestTileRecord) == 0x150);
+
+typedef struct KonquestNpcLatch {
+    struct KonquestNpc* npc;
+    unsigned int instance;
+} KonquestNpcLatch;
+
+typedef struct KonquestTriggerLatch {
+    struct KonquestTriggerStruct* trigger;
+    unsigned int instance;
+} KonquestTriggerLatch;
+
+struct KonquestTriggerScriptPdata {
+    MkHdr hdr;
+    KonquestTriggerLatch trigger;
+};
 
 struct KonquestPdataFlags {
     unsigned int region_loaded : 1;
@@ -65,7 +80,7 @@ struct KonquestObjectiveState {
 
 struct KonquestRandomDialogSequence {
     int dialog;
-    int animation;
+    struct KonquestDialogAnimation* sequence;
 };
 
 struct KonquestPdata {
@@ -97,10 +112,8 @@ struct KonquestPdata {
     StringObjLatch award_text;
     ScreenObjLatch award_art;
     MkProc* collision_proc;
-    struct MkObj* hero_object;
-    unsigned int hero_instance;
-    struct KonquestNpc* hero_grounding;
-    unsigned int grounding_instance;
+    MkObjRef hero_object;
+    KonquestNpcLatch hero_grounding;
     struct AnimPdata* hero_anim;
     int input_port;
     int current_tile;
@@ -119,10 +132,8 @@ struct KonquestPdata {
     int region_index;
     KonquestTileRecord* tile_structs;
     MkPtr* sobj_infos;
-    struct MkObj* tile_objects;
-    unsigned int tile_objects_instance;
-    struct MkObj* tile_model;
-    unsigned int tile_model_instance;
+    MkObjRef tile_objects;
+    MkObjRef tile_model;
     float field_174;
     unsigned int visible_tile_bits;
     int tile_width;
@@ -133,24 +144,21 @@ struct KonquestPdata {
     struct LightDefDirectional directional_light;
     LightDef sky_ambient_light;
     LightDef ambient_light;
-    struct KonquestNpc* movement_npc;
-    unsigned int movement_npc_instance;
-    int conversation_state_a;
-    int conversation_state_b;
-    int conversation_mode_a;
-    int conversation_mode_b;
+    KonquestNpcLatch movement_npc;
+    int conversation_dialog;
+    struct KonquestDialogAnimation* conversation_sequence;
+    int conversation_mode;
+    int conversation_camera_mode;
     int conversation_event;
     struct KonquestRandomDialogSequence random_dialog_sequences[20];
     int random_dialog_sequence_count;
-    struct MkObj* objective_beam;
-    unsigned int objective_beam_instance;
+    MkObjRef objective_beam;
     struct KonquestObjectiveState objective;
     int objective_field_2F0;
     MkPtr* pui_list;
     int selected_item;
     KonquestPuiDefinition* reference_pui;
-    struct KonquestTriggerStruct* active_trigger;
-    unsigned int active_trigger_instance;
+    KonquestTriggerLatch active_trigger;
     unsigned char pui_inventory_bits[0xDB];
     unsigned int pui_begin;
     unsigned int pui_end;
@@ -175,10 +183,8 @@ struct KonquestPdata {
     MslSoundHandle ambient_sound_a;
     MslSoundHandle ambient_sound_b;
     MslSoundHandle ambient_sound_main;
-    struct MkObj* damashi_object;
-    unsigned int damashi_instance;
-    struct KonquestNpc* hero_npc;
-    unsigned int hero_npc_instance;
+    MkObjRef damashi_object;
+    KonquestNpcLatch hero_npc;
     MslSoundHandle damashi_sound;
 };
 

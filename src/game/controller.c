@@ -6,6 +6,7 @@
 #include "game/plyrprofile.h"
 #include "game/switch.h"
 #include "game/trial.h"
+#include "game/latches.h"
 #include "platform/display.h"
 #include "platform/gcio.h"
 #include "platform/io.h"
@@ -530,7 +531,7 @@ void controller_removed(int port) {
         if (proc != 0) {
             pdata->port = port;
             pdata->controllers_disabled = g_game_info.flag_bits.controllers_disabled;
-            proc->flags_bits.skip_if_paused = 1;
+            proc->flags.bits.skip_if_paused = 1;
             if (sounds_muted == 0) {
                 mute_all_game_sounds();
             }
@@ -655,14 +656,14 @@ static float p_do_controller_removed(void) {
     if (fadebox == 0) {
         fadebox = load_2d_pfxobj(0, CONTROLLER_FADEBOX_OID, 0x10017, 0, 3);
         if (fadebox != 0) {
-            cnt_rem_fadebox_item.object = fadebox;
-            cnt_rem_fadebox_item.instance = fadebox->instance;
+            MK_LATCH_SET(
+                cnt_rem_fadebox_item.object, cnt_rem_fadebox_item.instance, fadebox);
             fadebox->x = -0x32;
             fadebox->y = -0x32;
             fadebox->flag_bits.scaled = 1;
             fadebox->flag_bits.bit1 = 1;
-            fadebox->scale_x = 50.0f;
-            fadebox->scale_y = 40.0f;
+            fadebox->scale.x = 50.0f;
+            fadebox->scale.y = 40.0f;
             pfx_2d_obj_set_alpha(fadebox, 0xA5);
         }
     }
@@ -677,14 +678,14 @@ static float p_do_controller_removed(void) {
         if (fadebox == 0) {
             fadebox = load_2d_pfxobj(0, CONTROLLER_FADEBOX_OID, 0x10017, 0, 3);
             if (fadebox != 0) {
-                cnt_rem_fadebox_item.object = fadebox;
-                cnt_rem_fadebox_item.instance = fadebox->instance;
+                MK_LATCH_SET(
+                    cnt_rem_fadebox_item.object, cnt_rem_fadebox_item.instance, fadebox);
                 fadebox->x = -0x32;
                 fadebox->y = -0x32;
                 fadebox->flag_bits.scaled = 1;
                 fadebox->flag_bits.bit1 = 1;
-                fadebox->scale_x = 50.0f;
-                fadebox->scale_y = 40.0f;
+                fadebox->scale.x = 50.0f;
+                fadebox->scale.y = 40.0f;
                 pfx_2d_obj_set_alpha(fadebox, 0xA5);
             }
             print_controller_message(screen_oid, player_x, player_pad);
@@ -794,7 +795,7 @@ void turn_all_rumble_motors_off(void) {
     MkProc* proc;
 
     proc = find_mkproc_pid(RUMBLE_PROC_PID);
-    if (proc != 0 && proc->instance != 0) {
+    if (proc != 0 && proc->hdr.instance != 0) {
         proc->vtbl->destroy(proc);
     }
     turn_rumble_off(0);

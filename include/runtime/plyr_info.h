@@ -101,11 +101,11 @@ typedef struct GlobalPlayerEntry {
     const char* model_script;
 } GlobalPlayerEntry;
 
-typedef struct PlyrInfoFlags14 {
+typedef struct PlyrInfoFlags {
     unsigned int alternate_costume : 1;
     unsigned int alternate_palette : 1;
     unsigned int pad : 6;
-} PlyrInfoFlags14;
+} PlyrInfoFlags;
 
 typedef struct PlyrInfo {
     int pad_index;
@@ -114,8 +114,8 @@ typedef struct PlyrInfo {
     float life;
     float max_life;
     union {
-        int field_14;
-        PlyrInfoFlags14 flags_14_bits;
+        int flags_word;
+        PlyrInfoFlags flags;
     };
     PlayerCollisionData* collision_data;
     PlyrFightingLightState fighting_lights;

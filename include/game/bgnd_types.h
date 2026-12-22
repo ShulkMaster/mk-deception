@@ -2,18 +2,22 @@
 #define MKD_BGND_TYPES_H
 
 #include "dolphin/types.h"
+#include "rw/rwcore_types.h"
 #include "math/gxVect.h"
 
 typedef struct LightDef LightDef;
+
+typedef struct BgndPlayerStart {
+    Vec position;
+    Vec angles;
+} BgndPlayerStart;
 
 typedef struct BgndMisc {
     float ground_plane;
     unsigned int enter_script;
     unsigned int fatality_script;
-    Vec player0_start;
-    Vec player0_angles;
-    Vec player1_start;
-    Vec player1_angles;
+    BgndPlayerStart player0;
+    BgndPlayerStart player1;
     Vec beetle_target;
     LightDef** lights_bgnd;
     LightDef** lights_spec;
@@ -29,17 +33,11 @@ typedef struct BgndDataTable {
     char* art_name;
     float near_clip;
     float far_clip_cam;
-    float fog_r;
-    float fog_g;
-    float fog_b;
-    float fog_a;
+    RwRGBAReal fog_color;
     float fog_density;
     float fog_distance;
     int fog_enable;
-    float bg_r;
-    float bg_g;
-    float bg_b;
-    float bg_a;
+    RwRGBAReal background_color;
     int sound_bank_0;
     int sound_bank_1;
     int sound_bank_2;

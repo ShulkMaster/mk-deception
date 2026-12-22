@@ -112,7 +112,7 @@ static inline CmdScript* find_cmdscript_for_process(MkProc* proc) {
                 discard_stale_mkptr(ptr);
                 ptr = next;
             } else {
-                CmdScript* script = hdr->vtbl == MK_VTABLE_ADDRESS(vtbl_cmdscript)
+                CmdScript* script = hdr->vtbl == &vtbl_cmdscript
                     ? (CmdScript*)hdr : 0;
                 if (script != 0) {
                     return script;
@@ -199,10 +199,10 @@ void one_shot_script_func(ScriptSlot* script, unsigned int function, int wait) {
         set_process_as_scriptable(proc);
         pdata->script = script;
         pdata->func_index = function;
-        instance = proc->instance;
+        instance = proc->hdr.instance;
         if (wait != 0) {
             one = 1.0f;
-            while (MK_HDR_LIVE(proc, instance)) {
+            while (MK_LIVE(proc, instance)) {
                 _mkproc_sleep_ticks = one;
                 aproc->vtbl->sleep();
             }
@@ -624,8 +624,8 @@ void cmdscript_unload(ScriptSlot* slot) {
 }
 
 void vdestroy_cmdscript(CmdScript* script) {
-    script->instance = 0;
-    mkhdr_memfree((MkHdr*)script);
+    script->hdr.instance = 0;
+    mkhdr_memfree(&script->hdr);
 }
 
 void unload_script(int slot_index) {
@@ -861,8 +861,8 @@ void set_process_as_scriptable(MkProc* proc) {
             init_cmdscript(cs);
         }
         if (cs != 0) {
-            mk_append((MkHdr*)cs, &proc->pdata_list);
-            proc->flags_bits.game_info = 1;
+            mk_append(&cs->hdr, &proc->pdata_list);
+            proc->flags.bits.game_info = 1;
         }
         return;
     }
@@ -881,7 +881,7 @@ CmdScript* get_cmdscript_for_proc(MkProc* proc) {
                 discard_stale_mkptr(ptr);
                 ptr = next;
             } else {
-                CmdScript* script = hdr->vtbl == MK_VTABLE_ADDRESS(vtbl_cmdscript)
+                CmdScript* script = hdr->vtbl == &vtbl_cmdscript
                     ? (CmdScript*)hdr : 0;
                 if (script != 0) {
                     return script;

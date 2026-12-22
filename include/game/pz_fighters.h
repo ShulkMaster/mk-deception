@@ -271,7 +271,7 @@ MkProc* pz_fighter_get_player_proc(unsigned int player);
 PlyrPdata* pz_get_pdata_by_id(unsigned int player);
 float pz_fighter_handle_distance_attack(PuzzleFighterMove* move);
 float pz_fighter_ani_attack(
-    float end_frame, int reaction, float reaction_frame,
+    float end_frame, float reaction_frame, int reaction,
     float hit_distance, unsigned int reaction_mode);
 float pz_fighter_process_random_fatality_event(
     PuzzleFighterMove* move, PuzzleFatalityProcessFn reaction);

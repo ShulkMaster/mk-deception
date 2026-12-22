@@ -21,10 +21,10 @@
 #include "runtime/asset.h"
 #include "runtime/cstring.h"
 #include "runtime/utils.h"
-#include "fdlibm.h"
 #include "game/moves.h"
 #include "game/pz_moves.h"
 #include "game/pfxscript.h"
+#include "game/vect_macros.h"
 
 struct FirstMoveMadeRow {
     MkProcEntryFn reaction;
@@ -42,9 +42,7 @@ struct PuzzleObjectMotion {
     int complete;
     Vec start;
     Vec target;
-    float velocity_x;
-    float velocity_y;
-    int field_2C;
+    Vec velocity;
     PuzzleObjectArrivalFn arrival;
     ScreenObj* object;
     float gravity_step;
@@ -239,14 +237,16 @@ static inline void pz_fighter_begin_super_move(void) {
     pz_fighter_kill_global_projectile();
 }
 
-static inline void pz_fighter_queue_super_move(unsigned int player) {
+static inline void pz_fighter_buffer_move(
+    unsigned int request_type, unsigned int player, float block_count,
+    float chain_count) {
     PuzzleFighterMove pending;
 
     if (g_pz_fighters_engine.pending_move_count < PZ_PENDING_MOVE_COUNT) {
+        pending.request_type = request_type;
         pending.player = player;
-        pending.request_type = PZ_MOVE_REQUEST_END_OF_ROUND;
-        pending.block_count = 0.0f;
-        pending.chain_count = 0.0f;
+        pending.block_count = block_count;
+        pending.chain_count = chain_count;
         pending.priority = PZ_PRIORITY_END_OF_ROUND;
         memcpy(
             &g_pz_fighters_engine.pending_moves[
@@ -436,8 +436,8 @@ void pz_fighter_event(PuzzleFighterEvent* event) {
         pull_screen_obj(g_pz_fighters_engine.screen_objects[0]);
         pull_ani_texture_control(g_pz_fighters_engine.texture_controls[0]);
         g_pz_fighters_engine.screen_objects[0]->flag_bits.scaled = 1;
-        g_pz_fighters_engine.screen_objects[0]->scale_x = 0.5f;
-        g_pz_fighters_engine.screen_objects[0]->scale_y = 0.5f;
+        g_pz_fighters_engine.screen_objects[0]->scale.x = 0.5f;
+        g_pz_fighters_engine.screen_objects[0]->scale.y = 0.5f;
 
         g_pz_fighters_engine.present_object =
             load_model_from_slot(0x70038, 0x08160002, 0x6029);
@@ -447,9 +447,9 @@ void pz_fighter_event(PuzzleFighterEvent* event) {
         g_pz_fighters_engine.present_object->light_flags = 20;
         g_pz_fighters_engine.present_object->flags.airborne = 1;
         g_pz_fighters_engine.present_object->flags.scale_active = 1;
-        g_pz_fighters_engine.present_object->scale.x = 0.045f;
-        g_pz_fighters_engine.present_object->scale.y = 0.045f;
-        g_pz_fighters_engine.present_object->scale.z = 0.045f;
+        g_pz_fighters_engine.present_object->scale.value.x = 0.045f;
+        g_pz_fighters_engine.present_object->scale.value.y = 0.045f;
+        g_pz_fighters_engine.present_object->scale.value.z = 0.045f;
         insert_fgnd_mkobj(g_pz_fighters_engine.present_object);
         hide_obj(g_pz_fighters_engine.present_object);
 
@@ -466,11 +466,11 @@ void pz_fighter_event(PuzzleFighterEvent* event) {
         move_player(
             g_game_info.plyr0.mirror_a,
             &g_pz_fighters_engine.player1_idle,
-            &g_game_info.plyr0.mirror_a->ang);
+            &g_game_info.plyr0.mirror_a->ang.value);
         move_player(
             g_game_info.plyr1.mirror_a,
             &g_pz_fighters_engine.player2_idle,
-            &g_game_info.plyr1.mirror_a->ang);
+            &g_game_info.plyr1.mirror_a->ang.value);
         g_pz_fighters_engine.start_flag_bits.player0_started = 0;
         g_pz_fighters_engine.start_flag_bits.player1_started = 0;
         g_pz_fighters_engine.start_flag_bits.player0_scored = 0;
@@ -505,7 +505,8 @@ void pz_fighter_event(PuzzleFighterEvent* event) {
     case PZ_EVENT_ROUND_WON:
         g_pz_fighters_engine.round_running = 1;
         g_pz_fighters_engine.pending_move_count = 0;
-        pz_fighter_queue_super_move(event->player);
+        pz_fighter_buffer_move(
+            PZ_MOVE_REQUEST_END_OF_ROUND, event->player, 0.0f, 0.0f);
         pz_fighter_begin_super_move();
         break;
     case PZ_EVENT_MATCH_WON:
@@ -659,22 +660,12 @@ void pz_fighter_event(PuzzleFighterEvent* event) {
             Vec player2_position;
             Vec player1_position;
 
-            player1_position.x =
-                g_game_info.plyr0.mirror_a->pos.value.x - separation.x;
-            player1_position.y =
-                g_game_info.plyr0.mirror_a->pos.value.y - separation.y;
-            player1_position.z =
-                g_game_info.plyr0.mirror_a->pos.value.z - separation.z;
-            player2_position.x =
-                g_game_info.plyr1.mirror_a->pos.value.x + separation.x;
-            player2_position.y =
-                g_game_info.plyr1.mirror_a->pos.value.y + separation.y;
-            player2_position.z =
-                g_game_info.plyr1.mirror_a->pos.value.z + separation.z;
+            GX_VECT_SUB(&player1_position, &g_game_info.plyr0.mirror_a->pos.value, &separation);
+            GX_VECT_ADD(&player2_position, &g_game_info.plyr1.mirror_a->pos.value, &separation);
             move_player(g_game_info.plyr0.mirror_a, &player1_position,
-                        &g_game_info.plyr0.mirror_a->ang);
+                        &g_game_info.plyr0.mirror_a->ang.value);
             move_player(g_game_info.plyr1.mirror_a, &player2_position,
-                        &g_game_info.plyr1.mirror_a->ang);
+                        &g_game_info.plyr1.mirror_a->ang.value);
         }
         break;
     case PZ_EVENT_PREROUND:
@@ -701,7 +692,8 @@ void pz_fighter_event(PuzzleFighterEvent* event) {
     }
 }
 
-static void pz_fighter_clear_out_buffered_msgs(unsigned int priority)
+static void pz_fighter_clear_out_buffered_msgs(
+    unsigned int player, unsigned int move, unsigned int priority)
 {
     unsigned int index;
     unsigned int copy_index;
@@ -729,7 +721,7 @@ static void pz_fighter_clear_out_buffered_msgs(unsigned int priority)
 }
 
 static void pz_fighter_should_issue_move_breakout(
-    unsigned int player, unsigned int priority)
+    unsigned int player, unsigned int move, unsigned int priority)
 {
     if (g_pz_fighters_engine.move_active == 1) {
         if (g_pz_fighters_engine.fighter_move.player != player) {
@@ -754,7 +746,7 @@ static void pz_fighter_should_issue_move_breakout(
 }
 
 static int pz_fighter_accept_new_move(
-    unsigned int move, unsigned int priority)
+    unsigned int player, unsigned int move, unsigned int priority)
 {
     unsigned int index;
     if (move == PZ_SCRIPT_MOVE_FLOOR_CLEAR) {
@@ -778,6 +770,13 @@ static int pz_fighter_accept_new_move(
 
 static inline int pz_super_bar_above(unsigned int player, float level) {
     if (puzzle_fighter_get_super_bar_level(player) > level) {
+        return 1;
+    }
+    return 0;
+}
+
+static inline int pz_fighter_really_close_enough_to_super_move(unsigned int player) {
+    if (puzzle_fighter_get_super_bar_level(player) > 0.98f) {
         return 1;
     }
     return 0;
@@ -825,7 +824,7 @@ static void pz_fighter_fight_request(
         return;
     }
 
-    accepted = pz_fighter_accept_new_move(move, priority);
+    accepted = pz_fighter_accept_new_move(player, move, priority);
 
     if (!accepted) {
         return;
@@ -851,9 +850,9 @@ static void pz_fighter_fight_request(
         return;
     }
 
-    pz_fighter_clear_out_buffered_msgs(priority);
+    pz_fighter_clear_out_buffered_msgs(player, move, priority);
 
-    pz_fighter_should_issue_move_breakout(player, priority);
+    pz_fighter_should_issue_move_breakout(player, move, priority);
 
     if (fight_request == PZ_FIGHT_REQUEST_SPECIAL_MOVE) {
         pz_fighter_buffer_new_move(
@@ -1226,6 +1225,22 @@ static float p_puzzle_fighter_master(void) {
     return 1.0f;
 }
 
+static inline void pz_fighter_get_overall_request_pending(
+    unsigned int* player1_busy, unsigned int* player2_busy) {
+    if (g_pz_fighters_engine.fighter_state[0] == PZ_FIGHTER_STATE_IDLE ||
+        g_pz_fighters_engine.fighter_state[0] == PZ_FIGHTER_STATE_MOVING) {
+        *player1_busy = 0;
+    } else {
+        *player1_busy = 10;
+    }
+    if (g_pz_fighters_engine.fighter_state[1] == PZ_FIGHTER_STATE_IDLE ||
+        g_pz_fighters_engine.fighter_state[1] == PZ_FIGHTER_STATE_MOVING) {
+        *player2_busy = 0;
+    } else {
+        *player2_busy = 10;
+    }
+}
+
 static int pz_fighter_check_for_player_to_center_position_control(void) {
     float player1_distance;
     float player2_distance;
@@ -1245,26 +1260,15 @@ static int pz_fighter_check_for_player_to_center_position_control(void) {
         g_pz_fighters_engine.fighter_state[1] == PZ_FIGHTER_STATE_WARMUP ||
         g_pz_fighters_engine.fighter_state[0] == PZ_FIGHTER_STATE_ACTING ||
         g_pz_fighters_engine.fighter_state[1] == PZ_FIGHTER_STATE_ACTING ||
-        pz_super_bar_above(0, 0.98f) == 1 ||
-        pz_super_bar_above(1, 0.98f) == 1 ||
+        pz_fighter_really_close_enough_to_super_move(0) == 1 ||
+        pz_fighter_really_close_enough_to_super_move(1) == 1 ||
         g_pz_fighters_engine.super_move_active == 1 ||
         g_game_info.plyr0.pdata->state == 0x605 ||
         g_game_info.plyr1.pdata->state == 0x605) {
         return 0;
     }
 
-    if (g_pz_fighters_engine.fighter_state[0] == PZ_FIGHTER_STATE_IDLE ||
-        g_pz_fighters_engine.fighter_state[0] == PZ_FIGHTER_STATE_MOVING) {
-        player1_busy = 0;
-    } else {
-        player1_busy = 10;
-    }
-    if (g_pz_fighters_engine.fighter_state[1] == PZ_FIGHTER_STATE_IDLE ||
-        g_pz_fighters_engine.fighter_state[1] == PZ_FIGHTER_STATE_MOVING) {
-        player2_busy = 0;
-    } else {
-        player2_busy = 10;
-    }
+    pz_fighter_get_overall_request_pending(&player1_busy, &player2_busy);
     if (player1_busy == 0 || player2_busy == 0) {
         dx = g_game_info.plyr0.mirror_a->pos.value.x;
         dx -= g_pz_fighters_engine.player1_idle.x;
@@ -1591,10 +1595,10 @@ static int pz_fighters_inside_super_move_scenerio(void) {
     }
 
     if (g_pz_fighters_engine.super_move_request_pending == 1) {
-        if (pz_super_bar_above(0, 0.98f) && !pz_super_bar_above(1, 0.95f)) {
+        if (pz_fighter_really_close_enough_to_super_move(0) && !pz_super_bar_above(1, 0.95f)) {
             player = 0;
             dispatch = 1;
-        } else if (pz_super_bar_above(1, 0.98f) &&
+        } else if (pz_fighter_really_close_enough_to_super_move(1) &&
                    !pz_super_bar_above(0, 0.95f)) {
             player = 1;
             dispatch = 1;
@@ -1720,32 +1724,28 @@ void pz_fighter_anim_object_to(
             PZ_FIGHTER_PROC_PID, 0x1F, p_objects_moving,
             sizeof(struct PuzzleObjectMotion), &motion) != 0 &&
         motion != 0) {
-        motion->start.x = start->x;
-        motion->start.y = start->y;
-        motion->start.z = start->z;
-        motion->target.x = target->x;
-        motion->target.y = target->y;
-        motion->target.z = target->z;
+        GX_VECT_COPY(&motion->start, start);
+        GX_VECT_COPY(&motion->target, target);
         motion->arrival = arrival;
         motion->object = g_pz_fighters_engine.screen_objects[object];
         motion->texture_control =
             g_pz_fighters_engine.texture_controls[object];
         if (velocity == 0) {
-            motion->velocity_x =
+            motion->velocity.x =
                 (target->x - start->x) / (float)target_ticks;
-            motion->velocity_y =
+            motion->velocity.y =
                 (target->y - start->y) / (float)target_ticks;
         } else {
-            motion->velocity_x = velocity->x;
-            motion->velocity_y = velocity->y;
+            motion->velocity.x = velocity->x;
+            motion->velocity.y = velocity->y;
         }
 
         motion->object->flag_bits.flip_u = mirror;
-        if (mirror == 1 && motion->object->scale_x > 0.0f) {
-            motion->object->scale_x *= -1.0f;
+        if (mirror == 1 && motion->object->scale.x > 0.0f) {
+            motion->object->scale.x *= -1.0f;
             motion->object->pfx2d->mirror = 1;
-        } else if (mirror == 0 && motion->object->scale_x < 0.0f) {
-            motion->object->scale_x *= -1.0f;
+        } else if (mirror == 0 && motion->object->scale.x < 0.0f) {
+            motion->object->scale.x *= -1.0f;
             motion->object->pfx2d->mirror = 1;
         }
 
@@ -1779,15 +1779,15 @@ static float p_objects_moving(void) {
     }
 
     if (motion->target_ticks > 0) {
-        motion->velocity_x =
+        motion->velocity.x =
             (motion->target.x - (float)motion->object->x) /
             (float)motion->target_ticks;
-        motion->velocity_y =
+        motion->velocity.y =
             (motion->target.y - (float)motion->object->y) /
             (float)motion->target_ticks;
     }
-    motion->object->x += (int)motion->velocity_x;
-    motion->object->y += (int)motion->velocity_y;
+    motion->object->x += (int)motion->velocity.x;
+    motion->object->y += (int)motion->velocity.y;
     motion->target_ticks--;
 
     if (motion->bounce_enabled == 1) {
@@ -1810,21 +1810,21 @@ static float p_objects_moving(void) {
     motion->gravity_accumulator += motion->gravity_step;
     if (motion->gravity_accumulator > 100.0f) {
         motion->gravity_accumulator = 0.0f;
-        motion->velocity_y -= 1.0f;
+        motion->velocity.y -= 1.0f;
     }
-    if (motion->velocity_y < (float)motion->minimum_velocity_y) {
-        motion->velocity_y = motion->minimum_velocity_y;
+    if (motion->velocity.y < (float)motion->minimum_velocity_y) {
+        motion->velocity.y = motion->minimum_velocity_y;
     }
 
     if (motion->arrived == 0 &&
         (((float)motion->object->x >= motion->target.x &&
-          motion->velocity_x > 0.0f) ||
+          motion->velocity.x > 0.0f) ||
          ((float)motion->object->x <= motion->target.x &&
-          motion->velocity_x < 0.0f) ||
+          motion->velocity.x < 0.0f) ||
          ((float)motion->object->y >= motion->target.y &&
-          motion->velocity_y > 0.0f) ||
+          motion->velocity.y > 0.0f) ||
         ((float)motion->object->y <= motion->target.y &&
-          motion->velocity_y < 0.0f))) {
+          motion->velocity.y < 0.0f))) {
         if (motion->arrival != 0) {
             motion->arrival(motion->object->x, motion->object->y);
         }
@@ -2633,7 +2633,7 @@ void pz_fighter_attack(
         weight, attack->voice_event, attack->whoosh_event, attack->transition,
         attack->reaction_mode, attack->desired_distance);
     pz_fighter_ani_attack(
-        attack->end_frame, reaction, attack->reaction_frame,
+        attack->end_frame, attack->reaction_frame, reaction,
         attack->hit_distance, attack->reaction_mode);
     g_pz_fighters_engine.force_repel = 0;
 }
@@ -2643,7 +2643,7 @@ void pz_fighter_dont_fudge_desired_distance(void) {
 }
 
 float pz_fighter_ani_attack(
-    float end_frame, const int reaction, float reaction_frame,
+    float end_frame, float reaction_frame, const int reaction,
     float hit_distance, unsigned int reaction_mode) {
     int frame_clamped = 0;
     int reaction_started;
@@ -2874,18 +2874,10 @@ static void pz_fighter_snap_to_distance(
     desired_distance = gxMathFastSqrt(desired_distance_squared);
     correction = (current_distance - desired_distance) / 2.0f;
 
-    my_position.x = plyr_obj->pos.value.x;
-    my_position.y = plyr_obj->pos.value.y;
-    my_position.z = plyr_obj->pos.value.z;
-    my_angle.x = plyr_obj->ang.x;
-    my_angle.y = plyr_obj->ang.y;
-    my_angle.z = plyr_obj->ang.z;
-    his_position.x = his_obj->pos.value.x;
-    his_position.y = his_obj->pos.value.y;
-    his_position.z = his_obj->pos.value.z;
-    his_angle.x = his_obj->ang.x;
-    his_angle.y = his_obj->ang.y;
-    his_angle.z = his_obj->ang.z;
+    GX_VECT_COPY(&my_position, &plyr_obj->pos.value);
+    GX_VECT_COPY(&my_angle, &plyr_obj->ang.value);
+    GX_VECT_COPY(&his_position, &his_obj->pos.value);
+    GX_VECT_COPY(&his_angle, &his_obj->ang.value);
 
     xz_unit_vector(&direction, &my_position, &his_position);
     my_angle.y = gxMathArcTanYX(direction.x, direction.z);

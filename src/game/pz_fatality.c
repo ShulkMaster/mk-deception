@@ -1,4 +1,3 @@
-#include "dolphin/types.h"
 #include "fdlibm.h"
 #include "math/gxVect.h"
 #include "math/mk_math.h"
@@ -37,6 +36,8 @@
 #include "game/pz_moves.h"
 #include "game/ejb.h"
 #include "game/plyr_globals.h"
+#include "game/vect_macros.h"
+#include "game/latches.h"
 
 struct PuzzleFatalityHazardGroup {
     MkSobj* objects[4];
@@ -101,8 +102,7 @@ struct PuzzleFaceBleedPdata {
 
 struct PuzzleFleshchunkPdata {
     MkHdr hdr;
-    MkObj* object;
-    unsigned int object_instance;
+    MkObjRef object;
     int bounce_count;
     Vec initial_velocity;
     float gravity;
@@ -428,7 +428,7 @@ static void ft_fleshchunk_prewake(void) {
         mkproc_die();
     }
 
-    object = MK_HDR_LIVE(pdata_fleshchunk->object, pdata_fleshchunk->object_instance);
+    object = MK_LIVE(pdata_fleshchunk->object.obj, pdata_fleshchunk->object.instance);
     fleshchunk_obj = object;
     if (object == 0) {
         mkproc_die();
@@ -445,21 +445,21 @@ static float p_ft_bounce_path(void) {
 
     complete = 0;
     if (fleshchunk_obj->pos.value.y > pdata_fleshchunk->floor_height ||
-        fleshchunk_obj->pos_vel.y > 0.0f) {
-        fleshchunk_obj->pos_vel.y += pdata_fleshchunk->gravity;
+        fleshchunk_obj->pos_vel.value.y > 0.0f) {
+        fleshchunk_obj->pos_vel.value.y += pdata_fleshchunk->gravity;
     } else {
         pdata_fleshchunk->bounce_count++;
-        fleshchunk_obj->pos_vel.x =
+        fleshchunk_obj->pos_vel.value.x =
             pdata_fleshchunk->initial_velocity.x *
             (float)pow(
                 pdata_fleshchunk->bounce_decay,
                 pdata_fleshchunk->bounce_count);
-        fleshchunk_obj->pos_vel.y =
+        fleshchunk_obj->pos_vel.value.y =
             pdata_fleshchunk->initial_velocity.y *
             (float)pow(
                 pdata_fleshchunk->bounce_decay,
                 pdata_fleshchunk->bounce_count);
-        fleshchunk_obj->pos_vel.z =
+        fleshchunk_obj->pos_vel.value.z =
             pdata_fleshchunk->initial_velocity.z *
             (float)pow(
                 pdata_fleshchunk->bounce_decay,
@@ -467,10 +467,10 @@ static float p_ft_bounce_path(void) {
         if (pdata_fleshchunk->completion_callback != 0) {
             complete = pdata_fleshchunk->completion_callback();
         }
-        if (complete != 0 || fleshchunk_obj->pos_vel.y < 0.01f) {
+        if (complete != 0 || fleshchunk_obj->pos_vel.value.y < 0.01f) {
             fleshchunk_obj->flags.gravity_enabled = 0;
             fleshchunk_obj->flags.rotation_enabled = 0;
-            fleshchunk_obj->pos_vel.y = 0.01f;
+            fleshchunk_obj->pos_vel.value.y = 0.01f;
             fleshchunk_obj->flags.launched = 1;
             fleshchunk_obj->pos.value.y = pdata_fleshchunk->floor_height;
             fleshchunk_obj->flags.bit08_7 = 1;
@@ -513,26 +513,25 @@ static struct PuzzleFleshchunkPdata* ft_create_flesh_path(
         pdata->initial_velocity.y = initial_velocity->y;
         pdata->initial_velocity.z = initial_velocity->z;
     }
-    pdata->object = object;
-    pdata->object_instance = object->hdr.instance;
+    MK_LATCH_SET(pdata->object.obj, pdata->object.instance, object);
     object->pos.value.x = position->x;
     object->pos.value.y = position->y;
     object->pos.value.z = position->z;
     if (mode != 0) {
-        object->ang_vel.x = sfrand(0.04f);
-        object->ang_vel.y = sfrand(0.02f);
+        object->ang_vel.value.x = sfrand(0.04f);
+        object->ang_vel.value.y = sfrand(0.02f);
     } else {
-        object->ang_vel.x = terminal_velocity->x;
-        object->ang_vel.y = terminal_velocity->y;
+        object->ang_vel.value.x = terminal_velocity->x;
+        object->ang_vel.value.y = terminal_velocity->y;
     }
-    object->ang_vel.z = 0.0f;
-    object->pos_vel.x = pdata->initial_velocity.x;
+    object->ang_vel.value.z = 0.0f;
+    object->pos_vel.value.x = pdata->initial_velocity.x;
     if (active != 0) {
-        object->pos_vel.y = -pdata->initial_velocity.y;
+        object->pos_vel.value.y = -pdata->initial_velocity.y;
     } else {
-        object->pos_vel.y = pdata->initial_velocity.y;
+        object->pos_vel.value.y = pdata->initial_velocity.y;
     }
-    object->pos_vel.z = pdata->initial_velocity.z;
+    object->pos_vel.value.z = pdata->initial_velocity.z;
     object->flags.gravity_enabled = 1;
     object->flags.rotation_enabled = 1;
     process->pre_destroy = ft_fleshchunk_prewake;
@@ -809,15 +808,11 @@ static void pz_fighter_set_grinder_obj(MkObj* left, MkObj* right) {
 
 void pz_fighter_get_grinder_post(PLYR_NUM player, Vec* post) {
     if (player == 0) {
-        post->x = g_pz_fighters_engine.fighter_posts[1].x;
-        post->y = g_pz_fighters_engine.fighter_posts[1].y;
-        post->z = g_pz_fighters_engine.fighter_posts[1].z;
+        GX_VECT_COPY(post, &g_pz_fighters_engine.fighter_posts[1]);
         return;
     }
 
-    post->x = g_pz_fighters_engine.fighter_posts[0].x;
-    post->y = g_pz_fighters_engine.fighter_posts[0].y;
-    post->z = g_pz_fighters_engine.fighter_posts[0].z;
+    GX_VECT_COPY(post, &g_pz_fighters_engine.fighter_posts[0]);
 }
 
 static float pz_fighter_fetch_plyr_to_his_grinder_distance(PLYR_NUM player) {
@@ -858,9 +853,7 @@ static void pz_fighter_launch_chunk1(void) {
     get_bone_world_pos(plyr_obj, 9, &position);
     position.y = 0.8f;
     unhide_obj(g_pz_fighters_engine.chunk1);
-    velocity.x = 0.1f * bone_matrix->at.x;
-    velocity.y = 0.1f * bone_matrix->at.y;
-    velocity.z = 0.1f * bone_matrix->at.z;
+    GX_VECT_SCALE(&velocity, &bone_matrix->at, 0.1f);
     velocity.y = 0.05f;
     velocity.x = 0.02f * direction;
     velocity.z = 0.003f * direction;
@@ -885,9 +878,7 @@ static void pz_fighter_launch_chunk2(void) {
     get_bone_world_pos(plyr_obj, 9, &position);
     position.y = 0.6f;
     unhide_obj(g_pz_fighters_engine.chunk2);
-    velocity.x = 0.1f * bone_matrix->at.x;
-    velocity.y = 0.1f * bone_matrix->at.y;
-    velocity.z = 0.1f * bone_matrix->at.z;
+    GX_VECT_SCALE(&velocity, &bone_matrix->at, 0.1f);
     velocity.y = 0.08f;
     velocity.x = 0.04f * direction;
     velocity.z = -0.005f * direction;
@@ -912,9 +903,7 @@ static void pz_fighter_launch_bloodyrib(void) {
     get_bone_world_pos(plyr_obj, 9, &position);
     position.y = 0.45f;
     unhide_obj(g_pz_fighters_engine.bloodyrib);
-    velocity.x = 0.1f * bone_matrix->at.x;
-    velocity.y = 0.1f * bone_matrix->at.y;
-    velocity.z = 0.1f * bone_matrix->at.z;
+    GX_VECT_SCALE(&velocity, &bone_matrix->at, 0.1f);
     velocity.y = 0.04f;
     velocity.x = 0.04f * direction;
     velocity.z = 0.003f * direction;
@@ -939,9 +928,7 @@ static void pz_fighter_launch_left_arm(void) {
     get_bone_world_pos(plyr_obj, 20, &position);
     position.y = 0.8f;
     unhide_obj(g_pz_fighters_engine.left_arm);
-    velocity.x = 0.1f * bone_matrix->at.x;
-    velocity.y = 0.1f * bone_matrix->at.y;
-    velocity.z = 0.1f * bone_matrix->at.z;
+    GX_VECT_SCALE(&velocity, &bone_matrix->at, 0.1f);
     velocity.y = 0.03f;
     velocity.x = 0.02f * direction;
     velocity.z = 0.003f * direction;
@@ -1263,11 +1250,11 @@ static float p_grinder_controller(void) {
                      0.001f &&
              g_pz_fighter_fatality_engine.controller
                      ->hazard_motion[i][0] > 0.0f)) {
-            g_pz_fighter_fatality_engine.scene_objects[i]->ang_vel.y +=
+            g_pz_fighter_fatality_engine.scene_objects[i]->ang_vel.value.y +=
                 g_pz_fighter_fatality_engine.controller
                     ->hazard_motion[i][0];
             g_pz_fighter_fatality_engine.controller->grinder_position[i] =
-                g_pz_fighter_fatality_engine.scene_objects[i]->ang_vel.y;
+                g_pz_fighter_fatality_engine.scene_objects[i]->ang_vel.value.y;
         }
     }
     return 1.0f;
@@ -1291,9 +1278,9 @@ static void pz_fighter_grinder_controller_on(int on) {
             controller->loop_sound = 0;
             g_pz_fighter_fatality_engine.controller = controller;
             controller->grinder_position[0] =
-                g_pz_fighter_fatality_engine.scene_objects[0]->ang_vel.y;
+                g_pz_fighter_fatality_engine.scene_objects[0]->ang_vel.value.y;
             g_pz_fighter_fatality_engine.controller->grinder_position[1] =
-                g_pz_fighter_fatality_engine.scene_objects[1]->ang_vel.y;
+                g_pz_fighter_fatality_engine.scene_objects[1]->ang_vel.value.y;
             g_pz_fighter_fatality_engine.controller->grinder_target[0] =
                 g_pz_fighter_fatality_engine.controller->grinder_position[0];
             g_pz_fighter_fatality_engine.controller->grinder_target[1] =
@@ -1491,11 +1478,11 @@ static float pz_fighter_load_and_place_initial_grinders(void) {
         grinders[i]->pos.value.y = 0.0f;
         grinders[i]->pos.value.z = 0.0f;
         grinders[i]->flags.rotation_enabled = 1;
-        grinders[i]->ang_vel.y = 0.05f;
+        grinders[i]->ang_vel.value.y = 0.05f;
         grinders[i]->flags.scale_active = 1;
-        grinders[i]->scale.x = 0.6f;
-        grinders[i]->scale.y = 0.6f;
-        grinders[i]->scale.z = 0.6f;
+        grinders[i]->scale.value.x = 0.6f;
+        grinders[i]->scale.value.y = 0.6f;
+        grinders[i]->scale.value.z = 0.6f;
         insert_fgnd_mkobj(grinders[i]);
     }
 
@@ -1616,19 +1603,11 @@ static void pz_fighter_get_chomper_post(PLYR_NUM player, Vec* post) {
     Vec offset = {0.5f, 0.0f, 0.0f};
 
     if (player == 0) {
-        post->x = g_pz_fighters_engine.fighter_posts[1].x;
-        post->y = g_pz_fighters_engine.fighter_posts[1].y;
-        post->z = g_pz_fighters_engine.fighter_posts[1].z;
-        post->x += offset.x;
-        post->y += offset.y;
-        post->z += offset.z;
+        GX_VECT_COPY(post, &g_pz_fighters_engine.fighter_posts[1]);
+        GX_VECT_ADD(post, post, &offset);
     } else {
-        post->x = g_pz_fighters_engine.fighter_posts[0].x;
-        post->y = g_pz_fighters_engine.fighter_posts[0].y;
-        post->z = g_pz_fighters_engine.fighter_posts[0].z;
-        post->x -= offset.x;
-        post->y -= offset.y;
-        post->z -= offset.z;
+        GX_VECT_COPY(post, &g_pz_fighters_engine.fighter_posts[0]);
+        GX_VECT_SUB(post, post, &offset);
     }
 }
 
@@ -1662,9 +1641,9 @@ static void pz_fighter_place_heart_on_spike(unsigned int player) {
     }
     g_pz_fighters_engine.heart->pos.value.y = 0.2f;
     g_pz_fighters_engine.heart->flags.gravity_enabled = 1;
-    g_pz_fighters_engine.heart->pos_vel.x = 0.0f;
-    g_pz_fighters_engine.heart->pos_vel.y = 0.0f;
-    g_pz_fighters_engine.heart->pos_vel.z = 0.0f;
+    g_pz_fighters_engine.heart->pos_vel.value.x = 0.0f;
+    g_pz_fighters_engine.heart->pos_vel.value.y = 0.0f;
+    g_pz_fighters_engine.heart->pos_vel.value.z = 0.0f;
 }
 
 static float p_chomper_controller(void) {
@@ -1866,16 +1845,16 @@ static float pz_fighters_chomper_fatality_prep(void) {
 
         if (g_pz_fighters_engine.fatality_attacker == 0) {
             if (g_pz_fighter_fatality_engine.scene_objects[0]->pos.value.x < -edge) {
-                g_pz_fighter_fatality_engine.scene_objects[0]->pos_vel.x = 0.02f;
+                g_pz_fighter_fatality_engine.scene_objects[0]->pos_vel.value.x = 0.02f;
             } else {
-                g_pz_fighter_fatality_engine.scene_objects[0]->pos_vel.x = 0.0f;
+                g_pz_fighter_fatality_engine.scene_objects[0]->pos_vel.value.x = 0.0f;
             }
         } else {
             if (g_pz_fighter_fatality_engine.scene_objects[1]->pos.value.x > edge) {
-                g_pz_fighter_fatality_engine.scene_objects[1]->pos_vel.x =
+                g_pz_fighter_fatality_engine.scene_objects[1]->pos_vel.value.x =
                         -0.02f;
             } else {
-                g_pz_fighter_fatality_engine.scene_objects[1]->pos_vel.x = 0.0f;
+                g_pz_fighter_fatality_engine.scene_objects[1]->pos_vel.value.x = 0.0f;
             }
         }
 
@@ -1891,7 +1870,7 @@ static float pz_fighters_chomper_fatality_prep(void) {
                                 .objects[0]
                                 ->pos_vel.y == 0.0f &&
                 g_pz_fighter_fatality_engine.scene_objects[attacker]
-                                ->pos_vel.x == 0.0f) {
+                                ->pos_vel.value.x == 0.0f) {
             hazard_ready = 1;
         }
 
@@ -2056,11 +2035,11 @@ static float pz_fighters_chomper_fatality_in_progress(void) {
         if (spike->pos.y < 3.95f) {
             spike->pos_vel.y = 0.12f;
             rising_attacker->flags.launched = 0;
-            rising_attacker->pos_vel.y = 0.09f;
+            rising_attacker->pos_vel.value.y = 0.09f;
             mode_timer = 0;
         } else if (mode_timer == 0) {
             spike->pos_vel.y = 0.0f;
-            rising_attacker->pos_vel.y = 0.0f;
+            rising_attacker->pos_vel.value.y = 0.0f;
             mode_timer = 200;
         } else if (mode_timer == 120) {
             rising_attacker->flags.moving = 1;
@@ -2104,7 +2083,7 @@ static float pz_fighters_chomper_fatality_in_progress(void) {
             }
         } else {
             spike->pos_vel.y = 0.0f;
-            attacker_object->pos_vel.y = 0.0f;
+            attacker_object->pos_vel.value.y = 0.0f;
             pz_fighter_shake_camera(1, 0.03f);
             snd_req(0x1ADB);
             snd_req_vol(0x1AAE, 1.0f);
@@ -2129,7 +2108,7 @@ static float pz_fighters_chomper_fatality_in_progress(void) {
                     .objects[0];
         if (spike->pos.y < 3.55f) {
             spike->pos_vel.y = 0.3f;
-            g_pz_fighters_engine.heart->pos_vel.y = 0.206f;
+            g_pz_fighters_engine.heart->pos_vel.value.y = 0.206f;
             unhide_obj(g_pz_fighters_engine.heart);
             if (randu0(100) < 70) {
                 Vec velocity = {0.0f, -0.001f, 0.0f};
@@ -2142,7 +2121,7 @@ static float pz_fighters_chomper_fatality_in_progress(void) {
             }
         } else if (spike->pos.y < 3.95f) {
             spike->pos_vel.y = 0.17f;
-            g_pz_fighters_engine.heart->pos_vel.y = 0.138f;
+            g_pz_fighters_engine.heart->pos_vel.value.y = 0.138f;
             flesh_path_timer = 5.0f;
             if (randu0(100) < 70) {
                 Vec velocity = {0.0f, -0.001f, 0.0f};
@@ -2156,7 +2135,7 @@ static float pz_fighters_chomper_fatality_in_progress(void) {
         } else {
             flesh_path_timer -= 1.0f;
             spike->pos_vel.y = 0.0f;
-            g_pz_fighters_engine.heart->pos_vel.y = 0.0f;
+            g_pz_fighters_engine.heart->pos_vel.value.y = 0.0f;
             if (g_pz_fighters_engine.fatality_motion == 1.0f &&
                 flesh_path_timer <= 0.0f) {
                 pz_fighter_chomper_drop_heart();
@@ -2211,21 +2190,21 @@ static float pz_fighter_load_and_place_initial_chompers(void) {
             columns[i]->pos.value.x = i != 0 ? 4.1f : -4.1f;
             columns[i]->pos.value.y = 0.0f;
             columns[i]->pos.value.z = -0.24f;
-            columns[i]->scale.x = 1.1f;
-            columns[i]->scale.y = 0.7f;
-            columns[i]->scale.z = 1.14f;
+            columns[i]->scale.value.x = 1.1f;
+            columns[i]->scale.value.y = 0.7f;
+            columns[i]->scale.value.z = 1.14f;
         } else {
             columns[i]->pos.value.x = i != 0 ? 3.6f : -3.6f;
             columns[i]->pos.value.y = 0.0f;
             columns[i]->pos.value.z = -0.24f;
-            columns[i]->scale.x = 1.0f;
-            columns[i]->scale.y = 0.7f;
-            columns[i]->scale.z = 1.04f;
+            columns[i]->scale.value.x = 1.0f;
+            columns[i]->scale.value.y = 0.7f;
+            columns[i]->scale.value.z = 1.04f;
         }
         columns[i]->flags.gravity_enabled = 1;
-        columns[i]->pos_vel.x = 0.0f;
-        columns[i]->pos_vel.y = 0.0f;
-        columns[i]->pos_vel.z = 0.0f;
+        columns[i]->pos_vel.value.x = 0.0f;
+        columns[i]->pos_vel.value.y = 0.0f;
+        columns[i]->pos_vel.value.z = 0.0f;
         insert_fgnd_mkobj(columns[i]);
     }
 
@@ -2293,19 +2272,11 @@ static void pz_fighter_get_chomper2_post(PLYR_NUM player, Vec* post) {
     Vec offset = {0.05f, 0.0f, 0.0f};
 
     if (player == 0) {
-        post->x = g_pz_fighters_engine.fighter_posts[1].x;
-        post->y = g_pz_fighters_engine.fighter_posts[1].y;
-        post->z = g_pz_fighters_engine.fighter_posts[1].z;
-        post->x += offset.x;
-        post->y += offset.y;
-        post->z += offset.z;
+        GX_VECT_COPY(post, &g_pz_fighters_engine.fighter_posts[1]);
+        GX_VECT_ADD(post, post, &offset);
     } else {
-        post->x = g_pz_fighters_engine.fighter_posts[0].x;
-        post->y = g_pz_fighters_engine.fighter_posts[0].y;
-        post->z = g_pz_fighters_engine.fighter_posts[0].z;
-        post->x -= offset.x;
-        post->y -= offset.y;
-        post->z -= offset.z;
+        GX_VECT_COPY(post, &g_pz_fighters_engine.fighter_posts[0]);
+        GX_VECT_SUB(post, post, &offset);
     }
 }
 
@@ -2547,16 +2518,16 @@ static float pz_fighters_chomper2_fatality_prep(void) {
         edge = 1.15f;
         if (g_pz_fighters_engine.fatality_attacker == 0) {
             if (g_pz_fighter_fatality_engine.scene_objects[0]->pos.value.x < -edge) {
-                g_pz_fighter_fatality_engine.scene_objects[0]->pos_vel.x = 0.02f;
+                g_pz_fighter_fatality_engine.scene_objects[0]->pos_vel.value.x = 0.02f;
             } else {
-                g_pz_fighter_fatality_engine.scene_objects[0]->pos_vel.x = 0.0f;
+                g_pz_fighter_fatality_engine.scene_objects[0]->pos_vel.value.x = 0.0f;
             }
         } else {
             if (g_pz_fighter_fatality_engine.scene_objects[1]->pos.value.x > edge) {
-                g_pz_fighter_fatality_engine.scene_objects[1]->pos_vel.x =
+                g_pz_fighter_fatality_engine.scene_objects[1]->pos_vel.value.x =
                         -0.02f;
             } else {
-                g_pz_fighter_fatality_engine.scene_objects[1]->pos_vel.x = 0.0f;
+                g_pz_fighter_fatality_engine.scene_objects[1]->pos_vel.value.x = 0.0f;
             }
         }
 
@@ -2572,7 +2543,7 @@ static float pz_fighters_chomper2_fatality_prep(void) {
                                 .objects[0]
                                 ->pos_vel.y == 0.0f &&
                 g_pz_fighter_fatality_engine.scene_objects[attacker]
-                                ->pos_vel.x == 0.0f) {
+                                ->pos_vel.value.x == 0.0f) {
             hazard_ready = 1;
         }
 
@@ -2736,7 +2707,7 @@ static float pz_fighters_chomper2_fatality_in_progress(void) {
                 .hazard_groups[g_pz_fighters_engine.fatality_attacker]
                 .objects[0]
                 ->pos_vel.y = 0.0f;
-            attacker_object->pos_vel.y = 0.0f;
+            attacker_object->pos_vel.value.y = 0.0f;
             snd_req(0x1ADB);
             snd_req_vol(0x1AAE, 1.0f);
             snd_req_delay(0x1AAF, 7);
@@ -2770,21 +2741,21 @@ static float pz_fighter_load_and_place_initial_chompers2(void) {
             columns[i]->pos.value.x = i != 0 ? 2.15f : -2.15f;
             columns[i]->pos.value.y = 0.0f;
             columns[i]->pos.value.z = -0.1f;
-            columns[i]->scale.x = 1.2f;
-            columns[i]->scale.y = 0.8f;
-            columns[i]->scale.z = 1.3f;
+            columns[i]->scale.value.x = 1.2f;
+            columns[i]->scale.value.y = 0.8f;
+            columns[i]->scale.value.z = 1.3f;
         } else {
             columns[i]->pos.value.x = i != 0 ? 1.75f : -1.75f;
             columns[i]->pos.value.y = 0.0f;
             columns[i]->pos.value.z = -0.1f;
-            columns[i]->scale.x = 1.0f;
-            columns[i]->scale.y = 0.8f;
-            columns[i]->scale.z = 1.1f;
+            columns[i]->scale.value.x = 1.0f;
+            columns[i]->scale.value.y = 0.8f;
+            columns[i]->scale.value.z = 1.1f;
         }
         columns[i]->flags.gravity_enabled = 1;
-        columns[i]->pos_vel.x = 0.0f;
-        columns[i]->pos_vel.y = 0.0f;
-        columns[i]->pos_vel.z = 0.0f;
+        columns[i]->pos_vel.value.x = 0.0f;
+        columns[i]->pos_vel.value.y = 0.0f;
+        columns[i]->pos_vel.value.z = 0.0f;
         insert_fgnd_mkobj(columns[i]);
     }
 
@@ -2912,19 +2883,11 @@ static void pz_fighter_get_objects_falling_post(PLYR_NUM player, Vec* post) {
     Vec offset = {0.05f, 0.0f, 0.0f};
 
     if (player == 0) {
-        post->x = g_pz_fighters_engine.fighter_posts[1].x;
-        post->y = g_pz_fighters_engine.fighter_posts[1].y;
-        post->z = g_pz_fighters_engine.fighter_posts[1].z;
-        post->x += offset.x;
-        post->y += offset.y;
-        post->z += offset.z;
+        GX_VECT_COPY(post, &g_pz_fighters_engine.fighter_posts[1]);
+        GX_VECT_ADD(post, post, &offset);
     } else {
-        post->x = g_pz_fighters_engine.fighter_posts[0].x;
-        post->y = g_pz_fighters_engine.fighter_posts[0].y;
-        post->z = g_pz_fighters_engine.fighter_posts[0].z;
-        post->x -= offset.x;
-        post->y -= offset.y;
-        post->z -= offset.z;
+        GX_VECT_COPY(post, &g_pz_fighters_engine.fighter_posts[0]);
+        GX_VECT_SUB(post, post, &offset);
     }
 }
 
@@ -3197,11 +3160,11 @@ static void pz_fighter_fatality_launch_eyes(void) {
     } else {
         angle_offset = -1.5707964f;
     }
-    left_eye->ang.y = fighter->ang.y + angle_offset;
-    right_eye->ang.y = fighter->ang.y + angle_offset;
+    left_eye->ang.value.y = fighter->ang.value.y + angle_offset;
+    right_eye->ang.value.y = fighter->ang.value.y + angle_offset;
     rotate_xz(
         &launch_offset, &launch_offset,
-        fighter->ang.y + angle_offset);
+        fighter->ang.value.y + angle_offset);
 
     get_bone_world_pos(fighter, 0x10, &bone_position);
     calc_bone_world_mat(fighter, 0x10);
@@ -3212,27 +3175,23 @@ static void pz_fighter_fatality_launch_eyes(void) {
 
     v3_x_mat_add_v3(
         &eye_position, &left_offset, bone_matrix, &bone_position);
-    left_eye->pos.value.x = eye_position.x;
-    left_eye->pos.value.y = eye_position.y;
-    left_eye->pos.value.z = eye_position.z;
+    GX_VECT_COPY(&left_eye->pos.value, &eye_position);
     v3_x_mat_add_v3(
         &eye_position, &right_offset, bone_matrix, &bone_position);
-    right_eye->pos.value.x = eye_position.x;
-    right_eye->pos.value.y = eye_position.y;
-    right_eye->pos.value.z = eye_position.z;
+    GX_VECT_COPY(&right_eye->pos.value, &eye_position);
 
     left_eye->flags.gravity_enabled = 1;
     get_camera_position(&camera_position);
     v3_sub_v3(
         &camera_direction, &camera_position, &left_eye->pos.value);
     scale_v3(
-        &left_eye->pos_vel, &camera_direction, 0.02f);
-    left_eye->pos_vel.y -= 0.0008f;
+        &left_eye->pos_vel.value, &camera_direction, 0.02f);
+    left_eye->pos_vel.value.y -= 0.0008f;
 
     right_eye->flags.gravity_enabled = 1;
     scale_v3(
-        &right_eye->pos_vel, &camera_direction, 0.03f);
-    right_eye->pos_vel.y += 0.0013f;
+        &right_eye->pos_vel.value, &camera_direction, 0.03f);
+    right_eye->pos_vel.value.y += 0.0013f;
 
     _mkproc_sleep_ticks = 2.0f;
     aproc->vtbl->sleep();
@@ -3375,9 +3334,7 @@ static float pz_fighters_objects_falling_fatality_in_progress(void) {
         falling_object =
             g_pz_fighter_fatality_engine.hazard_groups[0].objects[0];
         get_bone_world_pos(attacker, 0x10, &impact_position);
-        impact_position.x += bone_offset.x;
-        impact_position.y += bone_offset.y;
-        impact_position.z += bone_offset.z;
+        GX_VECT_ADD(&impact_position, &impact_position, &bone_offset);
 
         if (falling_object->pos.y <= impact_position.y) {
             g_pz_fighter_fatality_engine.active_effect = 3;
@@ -3472,19 +3429,11 @@ static void pz_fighter_get_lightning_post(PLYR_NUM player, Vec* post) {
         offset.x = 0.35f;
     }
     if (player == 0) {
-        post->x = g_pz_fighters_engine.fighter_posts[1].x;
-        post->y = g_pz_fighters_engine.fighter_posts[1].y;
-        post->z = g_pz_fighters_engine.fighter_posts[1].z;
-        post->x += offset.x;
-        post->y += offset.y;
-        post->z += offset.z;
+        GX_VECT_COPY(post, &g_pz_fighters_engine.fighter_posts[1]);
+        GX_VECT_ADD(post, post, &offset);
     } else {
-        post->x = g_pz_fighters_engine.fighter_posts[0].x;
-        post->y = g_pz_fighters_engine.fighter_posts[0].y;
-        post->z = g_pz_fighters_engine.fighter_posts[0].z;
-        post->x -= offset.x;
-        post->y -= offset.y;
-        post->z -= offset.z;
+        GX_VECT_COPY(post, &g_pz_fighters_engine.fighter_posts[0]);
+        GX_VECT_SUB(post, post, &offset);
     }
 }
 
@@ -3587,9 +3536,9 @@ static float p_lightning_controller(void) {
         bolt_instance = bolt->hdr.instance;
         pan_snd_req(0x1ABA, -0.7f);
         do_pz_fatality_manage_lightning_fx(&position);
-        bolt = MK_HDR_LIVE(bolt, bolt_instance);
+        bolt = MK_LIVE(bolt, bolt_instance);
         if (bolt != 0 && bolt->hdr.instance != 0) {
-            bolt->hdr.typed_vtbl->destroy(&bolt->hdr);
+            bolt->hdr.vtbl->destroy(&bolt->hdr);
         }
         _mkproc_sleep_ticks = 60.0f;
         aproc->vtbl->sleep();
@@ -3598,9 +3547,9 @@ static float p_lightning_controller(void) {
         bolt_instance = bolt->hdr.instance;
         pan_snd_req(0x1ABA, 0.7f);
         do_pz_fatality_manage_lightning_fx(&position);
-        bolt = MK_HDR_LIVE(bolt, bolt_instance);
+        bolt = MK_LIVE(bolt, bolt_instance);
         if (bolt != 0 && bolt->hdr.instance != 0) {
-            bolt->hdr.typed_vtbl->destroy(&bolt->hdr);
+            bolt->hdr.vtbl->destroy(&bolt->hdr);
         }
         g_pz_fighter_fatality_engine.controller->preround_active = 0;
     } else if (g_pz_fighter_fatality_engine.controller->phase == 1 &&
@@ -3617,9 +3566,9 @@ static float p_lightning_controller(void) {
             pan_snd_req(0x1ABA, 0.7f);
         }
         do_pz_fatality_manage_lightning_fx(&position);
-        bolt = MK_HDR_LIVE(bolt, bolt_instance);
+        bolt = MK_LIVE(bolt, bolt_instance);
         if (bolt != 0 && bolt->hdr.instance != 0) {
-            bolt->hdr.typed_vtbl->destroy(&bolt->hdr);
+            bolt->hdr.vtbl->destroy(&bolt->hdr);
         }
         _mkproc_sleep_ticks = 5.0f;
         aproc->vtbl->sleep();
@@ -3768,9 +3717,7 @@ static float pz_fighter_lightning_strike_victim_1(void) {
     snd_req(0x1ABB);
     ani_loop_more_frames(5.0f);
 
-    head.x = plyr_obj->pos.value.x;
-    head.y = plyr_obj->pos.value.y;
-    head.z = plyr_obj->pos.value.z;
+    GX_VECT_COPY(&head, &plyr_obj->pos.value);
     head.y = 0.0f;
     get_bone_world_pos(plyr_obj, 0x10, &head);
     head.y = 0.1f + head.y;
@@ -3798,7 +3745,7 @@ static float pz_fighter_lightning_strike_victim_1(void) {
     pz_fighter_shake_camera(3, 0.03f);
     voice_sound = plyr_snd_req(0x4E);
     random_hit(1);
-    plyr_obj->ang.y = 0.0f;
+    plyr_obj->ang.value.y = 0.0f;
 
     for (cycle = 0; cycle < 8; cycle++) {
         glitch_to_ani(pz_shared_ani[PZ_ANI_HEAD_POKED], 3);
@@ -3818,9 +3765,7 @@ static float pz_fighter_lightning_strike_victim_1(void) {
             aproc->vtbl->sleep();
             get_bone_world_pos(plyr_obj, 0x10, &head);
             head.y = 0.1f + head.y;
-            bolt->pos.value.x = head.x;
-            bolt->pos.value.y = head.y;
-            bolt->pos.value.z = head.z;
+            GX_VECT_COPY(&bolt->pos.value, &head);
         }
     }
     if (frozen != 0) {
@@ -3853,7 +3798,7 @@ static float pz_fighter_lightning_strike_victim_1(void) {
     fx_resume_emit(chunk);
     fx_set_param_v3(chunk, 0x202, head.x, head.y, head.z);
     if (bolt->hdr.instance != 0) {
-        bolt->hdr.typed_vtbl->destroy(&bolt->hdr);
+        bolt->hdr.vtbl->destroy(&bolt->hdr);
     }
     obj_set_bone_collapse_flag(plyr_obj, 0x10);
 
@@ -4249,9 +4194,9 @@ static void pz_fighter_snake_controller_on(int on) {
             controller->loop_sound = 0;
             g_pz_fighter_fatality_engine.controller = controller;
             controller->grinder_position[0] =
-                g_pz_fighter_fatality_engine.scene_objects[0]->ang_vel.y;
+                g_pz_fighter_fatality_engine.scene_objects[0]->ang_vel.value.y;
             g_pz_fighter_fatality_engine.controller->grinder_position[1] =
-                g_pz_fighter_fatality_engine.scene_objects[1]->ang_vel.y;
+                g_pz_fighter_fatality_engine.scene_objects[1]->ang_vel.value.y;
             g_pz_fighter_fatality_engine.controller->grinder_target[0] =
                 g_pz_fighter_fatality_engine.controller->grinder_position[0];
             g_pz_fighter_fatality_engine.controller->grinder_target[1] =
@@ -4425,12 +4370,12 @@ static float pz_fighter_load_and_place_initial_snake(void) {
         snakes[i]->pos.value.y = 0.3f;
         snakes[i]->pos.value.z = -0.28f;
         snakes[i]->flags.angular_velocity_enabled = 1;
-        snakes[i]->ang.y =
+        snakes[i]->ang.value.y =
             i != 0 ? -1.0207963f : 1.0207963f;
         snakes[i]->flags.scale_active = 1;
-        snakes[i]->scale.x = 0.48f;
-        snakes[i]->scale.y = 0.48f;
-        snakes[i]->scale.z = 0.48f;
+        snakes[i]->scale.value.x = 0.48f;
+        snakes[i]->scale.value.y = 0.48f;
+        snakes[i]->scale.value.z = 0.48f;
         insert_fgnd_mkobj(snakes[i]);
         snake_pdata[i] = animate_obj(
             snakes[i], pz_shared_ani[PZ_ANI_SNAKE_IDLE], pz_snake_bones,
@@ -4793,9 +4738,9 @@ static float pz_fighter_load_and_place_initial_burn(void) {
         burners[i]->pos.value.y = 0.0f;
         burners[i]->pos.value.z = 0.0f;
         burners[i]->flags.scale_active = 1;
-        burners[i]->scale.x = 0.3f;
-        burners[i]->scale.y = 0.3f;
-        burners[i]->scale.z = 0.3f;
+        burners[i]->scale.value.x = 0.3f;
+        burners[i]->scale.value.y = 0.3f;
+        burners[i]->scale.value.z = 0.3f;
         insert_fgnd_mkobj(burners[i]);
     }
 

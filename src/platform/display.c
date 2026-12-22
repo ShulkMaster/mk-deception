@@ -87,15 +87,15 @@ void end_first_pass_render(void) {
 
 
 void start_first_pass_render(void) {
-    MkObj* camera_object = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
+    MkObj* camera_object = MK_LIVE(camera_item.obj, camera_item.instance);
 
     if (camera_object != 0) {
         camera_object->pos.value.x = 0.0f;
         camera_object->pos.value.y = 0.0f;
         camera_object->pos.value.z = -50.0f;
-        camera_object->ang.x = 0.0f;
-        camera_object->ang.y = 0.0f;
-        camera_object->ang.z = 0.0f;
+        camera_object->ang.value.x = 0.0f;
+        camera_object->ang.value.y = 0.0f;
+        camera_object->ang.value.z = 0.0f;
         update_mkobj(camera_object);
     }
     f_render_all_atomics = 1;
@@ -108,8 +108,8 @@ void DeleteCameraSnapShot(void) {
         fading_screen.snapshotTex = 0;
     }
     if (fading_screen.fade_obj != 0) {
-        if (fading_screen.fade_obj->instance != 0) {
-            fading_screen.fade_obj->typed_vtbl->destroy(fading_screen.fade_obj);
+        if (fading_screen.fade_obj->hdr.instance != 0) {
+            fading_screen.fade_obj->hdr.vtbl->destroy(&fading_screen.fade_obj->hdr);
         }
         fading_screen.fade_obj = 0;
     }
@@ -465,7 +465,7 @@ void Render(void) {
                     MkObj* flag_obj = fighter->shadowbox;
 
                     if (flag_obj != 0) {
-                        MkObj* shadow_obj = MK_HDR_LIVE(fighter->tracked_obj.obj, fighter->tracked_obj.instance);
+                        MkObj* shadow_obj = MK_LIVE(fighter->tracked_obj.obj, fighter->tracked_obj.instance);
 
                         if (shadow_obj == 0) {
                             plyr_turn_off_mirrorguy(&g_game_info.plyr0);
@@ -488,7 +488,7 @@ void Render(void) {
                     MkObj* flag_obj = fighter->shadowbox;
 
                     if (flag_obj != 0) {
-                        MkObj* shadow_obj = MK_HDR_LIVE(fighter->tracked_obj.obj, fighter->tracked_obj.instance);
+                        MkObj* shadow_obj = MK_LIVE(fighter->tracked_obj.obj, fighter->tracked_obj.instance);
 
                         if (shadow_obj == 0) {
                             plyr_turn_off_mirrorguy(&g_game_info.plyr1);
@@ -563,10 +563,10 @@ void Render(void) {
                 capture_proc = _create_mkproc_generic_bigstack(
                     0x7005, 0x1F, _print_screen_to_tga, 0, 0);
                 if (capture_proc != 0) {
-                    capture_proc->flags_bits.skip_if_paused = 1;
+                    capture_proc->flags.bits.skip_if_paused = 1;
                     halt_proc = proc_create(halt_during_screen_save, 0x208A);
                     if (halt_proc != 0) {
-                        halt_proc->flags_bits.skip_if_paused = 1;
+                        halt_proc->flags.bits.skip_if_paused = 1;
                     }
                 }
             }
@@ -655,13 +655,13 @@ int set_render_state(int state, int value) {
 
 
 void update_camera_facing_matrix(void) {
-    MkObj* camera_object = MK_HDR_LIVE(camera_item.obj, camera_item.instance);
+    MkObj* camera_object = MK_LIVE(camera_item.obj, camera_item.instance);
 
     if (camera_object != 0) {
         Vec angles;
         angles.z = 0.0f;
         angles.x = 0.0f;
-        angles.y = 3.1415927f + camera_object->ang.y;
+        angles.y = 3.1415927f + camera_object->ang.value.y;
         if (angles.y > 6.2831855f) {
             angles.y -= 6.2831855f;
         }
