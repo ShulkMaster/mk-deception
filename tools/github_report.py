@@ -285,6 +285,9 @@ def compare(base: Json, head: Json, symbols: Symbols) -> list[str]:
         lines += [f"<sub>{unpaired} added or removed symbol(s) not compared.</sub>", ""]
     lines += progress(base.get("measures") or {}, head.get("measures") or {})
 
+    if changes:
+        rows = [change.cells("💔" if change.before == 100.0 else "📉") for change in worse]
+        lines += details("📉 Regressions", CHANGE_COLUMNS, rows, "No regressions. 🎉", True)
     rows = [unit.cells() for unit in changed]
     lines += details("🧩 Units changed", UNIT_COLUMNS, rows, "No unit changed.", len(rows) <= OPEN_ROWS)
     if changes:
@@ -292,8 +295,6 @@ def compare(base: Json, head: Json, symbols: Symbols) -> list[str]:
         lines += details("✅ Matches", MATCH_COLUMNS, rows, "No new matches.", len(rows) <= OPEN_ROWS)
         rows = [change.cells(mood(change.after)) for change in better]
         lines += details("📈 Improvements", CHANGE_COLUMNS, rows, "No improvements.", len(rows) <= OPEN_ROWS)
-        rows = [change.cells("💔" if change.before == 100.0 else "📉") for change in worse]
-        lines += details("📉 Regressions", CHANGE_COLUMNS, rows, "No regressions. 🎉", True)
     return [*lines, "<sub>Compared against `main`. 💔 = lost a full match.</sub>"]
 
 
